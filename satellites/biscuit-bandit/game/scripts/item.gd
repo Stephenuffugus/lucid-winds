@@ -5,6 +5,8 @@ class_name Item
 ##  sausages  a string that dangles, swings and drags, and snags on legs (class M)
 ##  platter   heavy: slow, no jump, bark blocked; the buns slide if the dog sprints
 ##  bun       one bun that slid off the platter (class XS)
+##  held      (5 Dec) anything a person gave her (dog.take_from): a crust, a
+##            letter, a ball. Its picture is the given node itself. Not food.
 ## States: home, carried, dropped, delivered, fetched (a person has it).
 
 signal snagged(it)
@@ -83,6 +85,25 @@ func setup(k: String, home_xf: Transform3D, slot_xf: Transform3D) -> void:
 			speed_mult = 1.0
 			jump_mult = 1.0
 			bark_radius = 8.0
+
+## 5 Dec: wrap a thing from a person's hand (any Node3D) as a carried Item of
+## kind "held", in the same scene, where it is now. The thing itself becomes the
+## picture (its own look is kept; meta "mouth_xf" says how it sits in her jaws).
+static func wrap_held(thing: Node3D) -> Item:
+	var it := Item.new()
+	it.kind = "held"
+	it.name = "Held_" + str(thing.name)
+	var xf := thing.global_transform
+	it.home = Transform3D(Basis(), xf.origin)
+	it.slot = it.home
+	var scene: Node = thing.get_tree().current_scene if thing.get_tree().current_scene else thing.get_tree().root
+	scene.add_child(it)
+	thing.reparent(it.vis, true)
+	# the picture keeps its size; its turn in the hand becomes the wrapper's, so the
+	# glide into her jaws starts exactly where the hand held it (no pop)
+	it.vis.global_transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
+	thing.transform = Transform3D(Basis.from_scale(xf.basis.get_scale()), Vector3.ZERO)
+	return it
 
 func _ready() -> void:
 	vis = Node3D.new()
@@ -172,7 +193,7 @@ func can_grab() -> bool:
 	return state == "home" or state == "dropped"
 
 func is_food() -> bool:
-	return true
+	return kind != "held"
 
 ## --- carrying -------------------------------------------------------------
 ## The collision proxy that rides on the dog while carried: size and centre in
@@ -223,6 +244,14 @@ func _place_in_mouth() -> void:
 			vis.rotation = Vector3(-0.1, 0, 0)
 		"bun":
 			vis.position = Vector3(0.012, -0.012, -0.02)
+		"held":
+			# held across the front of the jaws, a little to her right (as the loaf)
+			var mx = _held_thing().get_meta("mouth_xf") if _held_thing() and _held_thing().has_meta("mouth_xf") else null
+			if mx is Transform3D:
+				vis.transform = mx
+			else:
+				vis.position = Vector3(0.02, -0.012, -0.02)
+				vis.rotation = Vector3(0, 0.12, -0.08)
 
 func turn_item() -> void:
 	if not long:
@@ -243,6 +272,14 @@ func on_dropped(p: Vector3, yaw: float) -> void:
 	vis.transform = Transform3D()
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), p + _rest_lift())
 	orient = "cross"
+
+func _held_thing() -> Node3D:
+	if vis == null:
+		return null
+	for c in vis.get_children():
+		if c is Node3D:
+			return c
+	return null
 
 func _rest_lift() -> Vector3:
 	match kind:

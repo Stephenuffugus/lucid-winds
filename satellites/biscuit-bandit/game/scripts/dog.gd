@@ -471,6 +471,7 @@ func _physics_process(dt: float) -> void:
 	_greet_tick(dt)
 	_hi_tick(dt)
 	_give_tick(dt)
+	_take_tick(dt)
 	_nose_tick(dt)
 	_wear_tick(dt)
 	_come_tick(dt)
@@ -501,6 +502,9 @@ func _physics_process(dt: float) -> void:
 	pleasure = p
 	body.heavy = 1.0 if heavy else 0.0
 	body.jaw_open = 0.12 if carrying else 0.0
+	if take_w > 0.0 and take_thing != null:
+		# the take: the mouth opens softly as the nose comes to the hand, closes on it
+		body.jaw_open = maxf(body.jaw_open, 0.2 * take_w * clampf((take_clock - 0.3) / 0.4, 0.0, 1.0))
 	var hx := 0.0
 	if bump_t > 0.0:
 		hx = sin(bump_t / 0.4 * PI) * -0.25
@@ -633,6 +637,19 @@ func _feel(dt: float) -> void:
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.25 * give_w)
 		if give_at is Vector3:
 			channels["look"] = give_at
+	if take_w > 0.0:
+		# take (the mirror of give): eyes on the hand, the nose reaching up to it,
+		# ears forward, a slow hopeful wag, a gentle face
+		channels = channels.duplicate()
+		channels["take"] = take_w
+		channels["ear_alert"] = maxf(float(channels.get("ear_alert", 0.0)), 0.6 * take_w)
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.2, take_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.55, take_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 2.5, take_w)
+		channels["tail_spin"] = 0.0
+		channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.5, take_w)
+		if take_at is Vector3:
+			channels["look"] = take_at
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -1219,6 +1236,122 @@ func _give_tick(dt: float) -> void:
 	if give_w <= 0.0:
 		give_at = null
 
+## Take (5 Dec, asked by the CAST lane): the mirror of Give. A person holds a
+## thing out to her (a crust, a letter, a ball, a biscuit) and the story or the
+## cast calls dog.take_from(thing): she LOOKS at the hand (eyes, then head, then
+## she turns to face it), reaches her nose up to it with her mouth softly open,
+## and at TAKE_AT the thing glides the last few centimetres into her mouth
+## (TAKE_GLIDE s, no pop) and she CARRIES it like anything she picked up herself:
+## Grab puts it down, Give gives it, a person's hand takes it (on_fetched). The
+## thing may be any Node3D (the cast's CastTreat, a ball, a letter): it is
+## wrapped in an Item of kind "held" (not food: given, not stolen; the watcher
+## does not mind it). Meta "mouth_xf" (a Transform3D) on the thing sets how it
+## sits in her jaws. She must be on the ground, not caught, her mouth empty, the
+## thing within TAKE_R of her middle; the thumb moving before the take calls it
+## off (the thing stays in the hand). Channel take (0..1); state taking, takes;
+## signals took(thing, item) when it is in her mouth, take_refused(thing) if called off.
+## Returns false (and does nothing) when she cannot take it.
+const TAKE_R := 1.6
+const TAKE_AT := 0.9          # seconds: the look (0.35 s), the reach, then the take
+const TAKE_GLIDE := 0.25
+signal took(thing: Node3D, it: Item)
+signal take_refused(thing: Node3D)
+var take_thing: Node3D = null
+var take_at = null
+var take_clock := 0.0
+var take_w := 0.0
+var takes := 0
+var _take_item: Item = null
+var _take_from_xf := Transform3D()
+var _take_glide := -1.0
+
+func can_take(thing: Node3D) -> bool:
+	if thing == null or not is_instance_valid(thing) or not thing.is_inside_tree():
+		return false
+	if carrying != null or not is_on_floor() or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0 or tugging:
+		return false
+	var d := thing.global_position - global_position
+	if absf(d.y) > 1.4:
+		return false
+	d.y = 0.0
+	return d.length() <= TAKE_R
+
+func take_from(thing: Node3D) -> bool:
+	if not can_take(thing) or take_thing != null:
+		return false
+	take_thing = thing
+	take_at = thing.global_position
+	take_clock = 0.0
+	give_t = 0.0
+	bow_t = 0.0
+	hello_t = 0.0
+	speed = 0.0
+	happy_t = maxf(happy_t, 1.5)
+	mood.set_mood("curious", 0.6, 1.0)
+	return true
+
+func taking() -> bool:
+	return take_thing != null
+
+func _take_tick(dt: float) -> void:
+	if take_thing != null:
+		if not is_instance_valid(take_thing) or move_input.length() > 0.15 or guilty_t > 0.0 or carrying != null:
+			var t0 := take_thing
+			take_thing = null
+			take_refused.emit(t0 if is_instance_valid(t0) else null)
+		else:
+			take_clock += dt
+			take_at = take_thing.global_position
+			# she turns to face the hand (as for Give), gently
+			var d: Vector3 = (take_at as Vector3) - global_position
+			if take_clock > 0.2 and Vector2(d.x, d.z).length() > 0.05:
+				var want := atan2(-d.x, -d.z)
+				heading += clampf(wrapf(want - heading, -PI, PI), -2.6 * dt, 2.6 * dt)
+				rotation.y = heading
+			if take_clock >= TAKE_AT:
+				_take_now()
+	take_w = move_toward(take_w, 1.0 if take_thing != null else 0.0, dt * (2.5 if take_thing != null else 1.5))
+	if take_w <= 0.0 and take_thing == null:
+		take_at = null
+	# the last few centimetres: from the hand into her jaws
+	if _take_glide >= 0.0 and _take_item != null and is_instance_valid(_take_item) and carrying == _take_item:
+		_take_glide += dt
+		var k := smoothstep(0.0, 1.0, minf(_take_glide / TAKE_GLIDE, 1.0))
+		_take_item._place_in_mouth()
+		var goal: Transform3D = _take_item.vis.global_transform
+		_take_item.vis.global_transform = _take_from_xf.interpolate_with(goal, k)
+		if _take_glide >= TAKE_GLIDE:
+			_take_item._place_in_mouth()
+			_take_glide = -1.0
+	elif _take_glide >= 0.0:
+		_take_glide = -1.0
+
+func _take_now() -> void:
+	var thing := take_thing
+	take_thing = null
+	var it: Item = thing as Item
+	if it == null:
+		it = Item.wrap_held(thing)
+	_take_from_xf = it.vis.global_transform if it.vis else thing.global_transform
+	sitting = sitting                       # a take given sitting stays sitting
+	carrying = it
+	it.highlight = 0.0
+	target = null
+	it._dog_hint = self
+	it.on_grabbed(self, body.mouth)
+	_set_proxy(it.proxy())
+	proxy_cs.disabled = _proxy_overlaps()
+	_take_item = it
+	_take_glide = -1.0
+	if it.kind != "sausages":            # a string of links has no single picture to glide
+		_take_glide = 0.0
+		it.vis.global_transform = _take_from_xf
+	takes += 1
+	happy_t = maxf(happy_t, 2.0)
+	mood.set_mood("pleased", 1.0, 2.5)
+	sound.emit("take")
+	took.emit(thing, it)
+
 ## Tug (brief 79; M5 tug with the puppy, the washing line). The story calls
 ## dog.tug(anchor) when she takes hold of something another holds or that is
 ## tied (`anchor` is where the other end is held). She plants her paws a mouth's
@@ -1742,7 +1875,7 @@ func snapshot() -> Dictionary:
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"greet_near": str(greet_near.name) if greet_near else "", "greet_kind": greet_kind(), "hellos": hellos, "said_to": said_to, "hello_hold": snappedf(hi_hold, 0.01),
-		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
+		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives, "taking": taking(), "takes": takes, "take": snappedf(take_w, 0.01),
 		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,

@@ -1337,6 +1337,13 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if gv > 0.0:
 		hx += 0.12 * gv
 		greet_off += Vector3(0, 0.02, -0.02) * gv
+	# take (5 Dec, the mirror of give): the nose reaches forward and a little up to
+	# the hand (the look channel already turns the head to it), slowly
+	var tkw := clampf(_c("take"), 0.0, 1.0)
+	tkw = tkw * tkw * (3.0 - 2.0 * tkw)
+	if tkw > 0.0:
+		hx += 0.1 * tkw
+		greet_off += Vector3(0, 0.015, -0.07) * tkw
 	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))

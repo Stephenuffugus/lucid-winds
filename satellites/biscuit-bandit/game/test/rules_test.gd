@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks"]
+		"lens_rests", "hello_asks", "take_from"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -81,6 +81,7 @@ func _ready() -> void:
 			"hello_button": r = await case_hello_button()
 			"lens_rests": r = await case_lens_rests()
 			"hello_asks": r = await case_hello_asks()
+			"take_from": r = await case_take_from()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -2289,3 +2290,105 @@ func case_hello_asks() -> Dictionary:
 	return {"pass": ok, "paw": {"lit": lit, "gone_when_left_list": gone, "back_when_rejoined": back}, "sitting": {"sat": sat, "pat_stays": pat_sits, "pat_pose": snappedf(pat_pose, 0.01),
 		"play_stays": play_sits, "play_bow_max": snappedf(bow_max, 0.01), "play_hello_max": snappedf(hello_max, 0.01), "greet_stays": greet_sits, "greet_ok": greeted}, "told": [told1, told2],
 		"standing_play_bow": snappedf(bow_standing, 0.01)}
+
+## 5 Dec, asked by the CAST lane: one call puts an offered thing from a person's
+## hand into her mouth, the mirror of Give. A stand-in hand holds a crust out 0.95 m
+## ahead of her, 40 degrees off her nose, at her mouth's height. dog.take_from(crust):
+## she LOOKS at it first (eyes on the crust while it is still in the hand), turns to
+## face it, reaches (channel take), and at 0.9 s it glides into her jaws (no pop: the
+## first frame it is where the hand held it, a quarter second later at her mouth);
+## she does not lunge (her middle moves under 0.12 m); signal took once; she carries
+## it (kind "held", not food) for a walk; Grab puts it down. Too far, already
+## carrying: refused. The thumb moving before the take: called off, it stays in the hand.
+func case_take_from() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(5)
+	var hand := Node3D.new()
+	hand.name = "Hand"
+	g.add_child(hand)
+	var a := deg_to_rad(40.0)
+	hand.global_position = Vector3(sin(a) * 0.95, Y + 0.45, -cos(a) * 0.95)
+	var crust := MeshInstance3D.new()
+	crust.name = "Crust"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.09, 0.03, 0.05)
+	crust.mesh = bm
+	hand.add_child(crust)
+	await frames(2)
+	var heard := []
+	g.dog.took.connect(func(t, it): heard.append(str(t.name)))
+	# refused: too far
+	hand.global_position = Vector3(0, Y + 0.45, -2.4)
+	var far_refused: bool = not g.dog.take_from(crust)
+	hand.global_position = Vector3(sin(a) * 0.95, Y + 0.45, -cos(a) * 0.95)
+	var p0: Vector3 = g.dog.global_position
+	var started: bool = g.dog.take_from(crust)
+	await frames(18)
+	var lk = chn().get("look", null)
+	var looks_first: bool = lk is Vector3 and (lk as Vector3).distance_to(crust.global_position) < 0.1 and crust.get_parent() == hand
+	await frames(14)
+	var take_ch: float = float(chn().get("take", 0.0))
+	var at_hand := Vector3.ZERO
+	var first_after := Vector3.ZERO
+	var taken_f := -1
+	for i in 40:
+		at_hand = crust.global_position
+		await frames(1)
+		if heard.size() > 0:
+			taken_f = i
+			first_after = crust.global_position
+			break
+	var to: Vector3 = hand.global_position - g.dog.global_position
+	var face_off: float = rad_to_deg(g.dog.forward().angle_to(Vector3(to.x, 0, to.z).normalized()))
+	var no_pop: float = first_after.distance_to(at_hand)
+	await frames(18)
+	var in_mouth: float = crust.global_position.distance_to(g.dog.body.mouth.global_position)
+	var lunge: float = Vector2(g.dog.global_position.x - p0.x, g.dog.global_position.z - p0.z).length()
+	var carried: Item = g.dog.carrying
+	var kind: String = carried.kind if carried else ""
+	var mouth_anc: bool = g.dog.body.mouth.is_ancestor_of(crust)
+	var not_food: bool = carried != null and not carried.is_food()
+	var again_refused: bool = not g.dog.take_from(hand)
+	# a walk with it
+	stick(Vector3(0, 0, -1), 0.6)
+	await frames(90)
+	_release_all()
+	await frames(20)
+	var still_has: bool = g.dog.carrying == carried and g.dog.body.mouth.is_ancestor_of(crust)
+	# Grab: put down
+	await press("grab")
+	await frames(10)
+	var put_down: bool = g.dog.carrying == null and carried.state == "dropped"
+	# called off: the thumb moves before the take
+	var hand2 := Node3D.new()
+	g.add_child(hand2)
+	var letter := MeshInstance3D.new()
+	letter.name = "Letter"
+	var lm := BoxMesh.new()
+	lm.size = Vector3(0.1, 0.005, 0.07)
+	letter.mesh = lm
+	hand2.add_child(letter)
+	hand2.global_position = g.dog.global_position + g.dog.forward() * 0.9 + Vector3(0, 0.45, 0)
+	await frames(2)
+	var offs := []
+	g.dog.take_refused.connect(func(t): offs.append(t))
+	var started2: bool = g.dog.take_from(letter)
+	await frames(20)
+	stick(Vector3(1, 0, 0), 0.8)
+	await frames(40)
+	_release_all()
+	await frames(10)
+	var called_off: bool = started2 and offs.size() == 1 and letter.get_parent() == hand2 and g.dog.carrying == null and heard.size() == 1
+	hand.queue_free()
+	hand2.queue_free()
+	if is_instance_valid(carried):
+		carried.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = far_refused and started and looks_first and take_ch > 0.5 and taken_f >= 0 and heard == ["Crust"] and face_off < 15.0 \
+		and no_pop < 0.03 and in_mouth < 0.08 and lunge < 0.12 and kind == "held" and mouth_anc and not_food and again_refused and still_has and put_down and called_off
+	return {"pass": ok, "far_refused": far_refused, "started": started, "looks_first": looks_first, "take_channel": snappedf(take_ch, 0.01), "taken_at_frame": 32 + taken_f,
+		"took": heard, "facing_off_deg": snappedf(face_off, 0.1), "glide_first_frame_m": snappedf(no_pop, 0.001), "crust_to_mouth_m": snappedf(in_mouth, 0.001), "lunge_m": snappedf(lunge, 0.01),
+		"kind": kind, "in_mouth_socket": mouth_anc, "not_food": not_food, "second_refused": again_refused, "carried_on_walk": still_has, "grab_puts_down": put_down, "called_off": called_off}
