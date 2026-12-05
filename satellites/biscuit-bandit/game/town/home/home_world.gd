@@ -1786,7 +1786,7 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
 const GROUND := [
 	# her kitchen (step 10): the basket's blanket, the door mat, the bowls' mat, the quarry tiles; her yard
-	["carpet", Rect2(8.92, -8.18, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(6.7, -7.29, 0.6, 0.38)],
+	["carpet", Rect2(8.92, -8.18, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(9.98, -7.82, 0.7, 0.4)],
 	["tile", Rect2(6.7, -11.8, 5.1, 5.1)],
 	["pavement", Rect2(7.85, -6.3, 0.85, 8.6)],                                  # the step and the stepping stones to her gate
 	["pavement", Rect2(4.8, -12.0, 1.7, 5.5)],                                    # the side path to the hole

@@ -1,5 +1,43 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
+- DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
+  street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.
+- BEFORE this shift (page, evening, everyone in, merged build 2b5dd941): green_street 137 / 60,747 OVER; the page died
+  after 22 of 34 views (box load 5 to 10).
+- DONE 2a4bdb1dc: the old lady's corner's small things (no side over 0.75 m in the world) go to "_fine" pieces drawn
+  to 16 m, no sun shadow (StreetGeo.fine_split, set only while HOME bakes the corner): corner at the green end
+  12,376 -> 7,896. Census honours visibility_range_begin (it had counted the viaduct's far face, ~1,900).
+- DONE b58a517f3: with rounds=1 the page no longer also makes the town's four stand-in folk (the same postman,
+  child, gardener, baker twice; the STORY lane's evening never had them): about 1,600 to 2,300 at the green end.
+- Page after 2a4bdb1dc (build 8d1793f0): hopscotch 130 / 57,585 then 59,285 a run later (the eight passers-by
+  walking in and out of view swing a view by up to 7,600), green_street 56,628 / 50,982.
+- DONE 14:46: the budget on the page, all 34 views at evening and night (build 6dd35981 = b58a517f3): EVERY view under
+  58,000 and 150; worst evening hopscotch 127 / 55,817, night hopscotch 116 / 49,590 (table below). story 41/41 on
+  this head (the corner's change reaches the STORY lane's evening through HomeWorld).
+- DONE 34bf3611b: (2) the sink window's roller blind most of the way down (from her basket the sky in it outshone the
+  open door). DONE 6022cb532: the filled spots' views tip the lens down to see over her back; the hose from the
+  strip's front end (the 14:55 pictures: the reel behind the cottage's corner, the heap and the duck behind her body).
+- DONE cb7923f17: the lit-window panes are one-sided, facing out (from inside her kitchen the street's lit pane over
+  the sink was a glowing panel brighter than the door: the blind alone did not mend it). Seen 15:30: from the basket
+  the door is now the brightest thing; from the street the windows are still lit.
+- DONE 15:33: sheet `sheets/home-fits.png` (9 pictures, 632 KB, OPENED): OLD/NEW second one, the hopscotch and the
+  green end with everyone in, hose, junk heap + duck (from the viaduct path), conkers, out of her gate, the pane
+  before the fix. `/tmp/biscuit-scratch-town/fits-sheet3.sh` recomposes it (shots, shots2, shots3, keep/).
+- Wrong in it: a resident stands against the lens at her gate (a third of the frame); the hopscotch box at the
+  lens is a speckled panel and its arc rings her; the conkers read as a brown mound; the junk's own view still
+  shows the heap behind her (the viaduct path shows it); the side strip is a flat purple wall; the tiles still
+  read brick-red at evening.
+- Rules at the end: home 13/13 (ratchet 86 of 712), the budget rule passes at evening and night (34 views each),
+  town 28/28, street 15/15 (on cb7923f17), story 41/41 (on 34bf3611b). Report 130 written.
+- NEXT (next shift): ask answered by CAST (squirrel, puppy, the passers-by's far build: they swing a view by 7,600;
+  the worst case at the hopscotch with all eight in view is about 57,700); the junk's view; the conkers bigger or
+  in a scuffed ring of earth; the hopscotch box at the lens.
+- Asked of CAST: the squirrel keeps its full build (1,166) at 53 m from the green end and the puppy (dog_kind.gd)
+  1,568 at 17 m: a cheap build or no drawing beyond 10 to 20 m, as the people have; a cheaper far build for the
+  passers-by (about 950 each, eight of them in one view at the hopscotch: 7,600); a resident stood against the lens
+  at her gate (the `out` view, 15:30): people keep a metre from the dog's camera.
+
 **RESUME (brief "Home fits", step 10, 5 Dec from 10:44 UTC; stop 13:15 or at the box; keep true):**
 - Order: (1) the budget with the cast, all 24 views at evening and night, every view under 58,000 / 150; a rule that
   fails over 60,000; (2) second one: the door the brightest thing, not behind her; the kitchen warm, not red; (3) the
@@ -42,6 +80,50 @@
   about 12,000 there (CAST asks: people's shadow stand-in, cheap build from about 6 m); on my side: the corner's
   front wall and the gardener's hedge as screens, a far build for the south fronts beyond 30 m, the sky dome
   (WORLD's mesh: 1,152). Re-shoot the hose reel from the side strip's south end, a lower angle.
+
+### HOME FITS, second shift (5 Dec 13:27 on): the budget table, before and after, everyone in
+Page counters at 422x195 (the 844x390 frustum), `test/town-home-budget.mjs`, the residents on their evening rounds
+and eight passers-by. BEFORE: the merged build 2b5dd941 (dog 8f950b3da + cast 7f876d456), evening; the page died
+after 22 views, so the five marked * are the 12:36 final build's numbers. AFTER: b58a517f3 (build 6dd35981), all 34
+views in two page loads a part. The passers-by walk: one view moves by up to 7,600 between runs (hopscotch read
+57,585 and 59,285 on 2a4bdb1dc, the second with the stand-ins).
+| View | BEFORE evening | AFTER evening | AFTER night |
+|---|---|---|---|
+| hopscotch | 125 / 61,514 * | 127 / 55,817 | 116 / 49,590 |
+| green_street | 137 / 60,747 | 125 / 54,724 | 112 / 48,277 |
+| door | 105 / 57,222 * | 96 / 51,494 | 81 / 44,856 |
+| basket | 105 / 56,600 * | 96 / 51,288 | 76 / 42,446 |
+| bench_back | 123 / 54,725 | 115 / 49,044 | 101 / 42,082 |
+| out | 95 / 51,646 * | 85 / 49,018 | 77 / 41,550 |
+| her_gate | under 50,000 (12:36) | 87 / 47,785 | 72 / 38,029 |
+| arch_street | 120 / 56,213 | 116 / 46,955 | 113 / 43,447 |
+| lane_join | 93 / 50,014 | 85 / 46,662 | 85 / 44,576 |
+| yard | 102 / 52,860 * | 88 / 46,026 | 73 / 38,646 |
+| gate | 91 / 45,519 | 103 / 44,898 | 90 / 39,556 |
+| postman_step | 79 / 46,043 | 76 / 44,539 | 70 / 47,387 |
+| lane | 111 / 49,248 | 104 / 43,654 | 89 / 37,555 |
+| street_mid | 65 / 39,233 | 88 / 41,055 | 93 / 40,779 |
+| postman | 125 / 51,000 | 78 / 40,935 | 72 / 39,377 |
+| baker | 87 / 42,768 | 77 / 40,930 | 70 / 38,444 |
+| over_wall | 78 / 37,979 | 76 / 36,761 | 61 / 35,009 |
+| gardener | 62 / 37,718 | 54 / 35,814 | 53 / 33,466 |
+| small | 61 / 35,490 | 61 / 35,490 | 66 / 36,432 |
+| child_step | 51 / 34,670 | 51 / 34,670 | 53 / 34,924 |
+| child | 66 / 36,226 | 58 / 34,322 | 57 / 34,458 |
+| small_step | under 50,000 (12:36) | 48 / 33,404 | 51 / 33,900 |
+| hose | under 50,000 (12:36) | 66 / 33,133 | 61 / 31,522 |
+| kitchen | under 50,000 (12:36) | 34 / 32,999 | 34 / 33,106 |
+| along_viaduct | 59 / 29,454 | 69 / 32,180 | 60 / 28,966 |
+| arch_out | 40 / 29,858 | 40 / 29,856 | 51 / 33,412 |
+| green | 45 / 28,386 | 49 / 28,909 | 43 / 27,511 |
+| grass | 53 / 29,929 | 50 / 28,369 | 48 / 27,813 |
+| lockup | 59 / 28,690 | 56 / 27,346 | 63 / 28,784 |
+| junk | under 50,000 (12:36) | 59 / 26,404 | 63 / 28,316 |
+| leaves | 37 / 25,719 | 37 / 25,719 | 31 / 24,317 |
+| edge_sw | under 50,000 (12:36) | 30 / 25,217 | 30 / 25,507 |
+| gap_out | 47 / 24,733 | 47 / 24,733 | 53 / 25,929 |
+| conkers | under 50,000 (12:36) | 28 / 24,224 | 29 / 24,444 |
+NIGHT, everyone in (34 views, two loads): worst hopscotch 116 / 49,590; the rule passes at both parts.
 
 ### HOME FITS (brief 130, step 10): the budget table, before and after
 Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and

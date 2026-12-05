@@ -2594,7 +2594,15 @@ func _case_night_lit() -> Dictionary:
 			lit = lit or (across < 1.2 and at.y > 1.2 and c.r > c.b + 0.3 and float(l["range"]) >= 3.0)
 		res[place] = {"light_across_m": snappedf(best, 0.01), "lit": lit}
 		ok = ok and lit
-	return {"pass": ok and need.size() >= 3, "places": res}
+	# (14:50) a place OUTSIDE (a front step behind a front wall) is stood at, not sat at: sat on his
+	# step the postman was wholly behind his wall and gate post from the street at night
+	var sat_outside := []
+	for role in CastRounds.DAY:
+		var e: Dictionary = (CastRounds.DAY[role] as Dictionary).get("night", {})
+		if bool(e.get("shown", true)) and str(e.get("place", "")).ends_with("_step") and str(e.get("pose", "")) == "sit":
+			sat_outside.append(role)
+	ok = ok and sat_outside.is_empty()
+	return {"pass": ok and need.size() >= 3, "places": res, "sat_on_a_step_at_night": sat_outside}
 
 ## (brief 128) A bubble stays inside the picture: the chase lens on the old lady on her step
 ## (her head near the top of an 844 x 390 frame) and with her at the right edge.
@@ -2613,11 +2621,16 @@ func _case_bubble_on_screen() -> Dictionary:
 	_run(p, 10)
 	var res := {}
 	var ok := true
-	for view in ["chase_on_step", "right_edge", "far_14m"]:
+	for view in ["chase_on_step", "right_edge", "far_14m", "beat_close"]:
 		var eye := Vector3(0, 0.79, 3.3) if view == "chase_on_step" else (Vector3(-1.9, 1.2, 3.0) if view == "right_edge" else Vector3(0, 0.79, 14.0))
 		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), eye)
 		p.perform("tut_tut")
-		_run(p, int(0.25 * 3.9 * 60.0))
+		# beat_close (brief 128): the beat lens bent down to the dog, 1.35 m from her, low, looking up
+		_run(p, int((0.36 if view == "beat_close" else 0.25) * 3.9 * 60.0))
+		if view == "beat_close":
+			cam.fov = 55.0
+			var aim := p.global_position + Vector3(0, 0.75, -0.4)
+			cam.global_transform = Transform3D(Basis(), aim + Vector3(-1.2, -0.2, 0.6)).looking_at(aim, Vector3.UP)
 		var b: CastBubble = p.bubble
 		b._fit(cam)
 		var r := b.screen_rect(cam)
@@ -2625,7 +2638,7 @@ func _case_bubble_on_screen() -> Dictionary:
 		var head := cam.unproject_position(p.global_transform * p.bone_global("head").origin)
 		var words_px := r.size.y / 2.2
 		res[view] = {"rect": [int(r.position.x), int(r.position.y), int(r.end.x), int(r.end.y)], "head_px": [int(head.x), int(head.y)], "inside": inside, "text": b.text, "words_px": snappedf(words_px, 0.1)}
-		ok = ok and inside and b.visible and words_px >= 10.5
+		ok = ok and inside and b.visible and words_px >= 10.5 and words_px <= 27.0
 		p.stop_act()
 		_run(p, 2)
 	sv.queue_free()
@@ -2690,6 +2703,9 @@ func _case_perform_tut_tut() -> Dictionary:
 		if absf(k - 0.6) < 0.005:
 			# the hand over her mouth: the wrist within 0.2 m of the head's middle (the palm on the mouth)
 			at["fight_hand_face_m"] = snappedf(hand_r.distance_to(hg * Vector3(0, -0.3 * p.hr, 0)), 0.01)
+		if absf(k - 0.72) < 0.005:
+			# (15:25) she comes half up for the laugh: her head above where it was bent over the dog
+			at["laugh_head_up_m"] = snappedf(hg.origin.y - head_min, 0.01)
 		if absf(k - 0.76) < 0.005:
 			at["laugh_smile"] = snappedf(float(p.sm.get("smile", -9.0)), 0.01)
 			at["laugh_eye_happy"] = snappedf(float(p.sm.get("eye_happy", -9.0)), 0.01)
@@ -2705,6 +2721,7 @@ func _case_perform_tut_tut() -> Dictionary:
 	var r := {"pass": ok_call and p.act_len <= 4.0 and float(at.get("gasp_cheek_m", 9)) < 0.15 and hip_gap == [true, true]
 		and float(at.get("windup_over_head_m", -9)) > 0.1 and stand_head - head_min > 0.35 and wag_range > 0.3 and wag_fwd > 0.25
 		and float(at.get("fight_hand_face_m", 9)) < 0.2 and float(at.get("laugh_smile", 0)) > 0.7 and float(at.get("laugh_eye_happy", 0)) > 0.5
+		and float(at.get("laugh_head_up_m", 0)) > 0.12
 		and float(at.get("ruffle_hand_dog_m", 9)) < 0.16 and words.has("Tut tut!") and words.has("Go on, you.") and said == ["tut_tut"] and moods_ok and done,
 		"seconds": p.act_len, "at": at, "hands_on_hips": hip_gap, "bent_down_m": snappedf(stand_head - head_min, 0.01),
 		"wag_across_m": snappedf(wag_range, 0.01), "wag_in_front_m": snappedf(wag_fwd, 0.01), "bubbles": words.keys(), "sound": said,
@@ -2941,15 +2958,18 @@ func _case_rim_hook() -> Dictionary:
 		if m != CastRig._shared_mat:
 			bad.append(str(f.name) + ":own material")
 	var vals := []
+	var faces := []          # (brief 128) the face's own fill rides the same hook: night 1.2, else 0.55
 	for k in [0.35, 0.2, 0.06]:
 		(figs[0 if k == 0.35 else 1] as Node).call("set_rim", k)
 		vals.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001))
+		faces.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("self_light")), 0.001))
 	x.set_rim(0.14)
 	var back := snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001)
 	for f in figs + [x]:
 		f.queue_free()
 	var close := absf(float(vals[0]) - 0.35) < 0.002 and absf(float(vals[1]) - 0.2) < 0.002 and absf(float(vals[2]) - 0.06) < 0.002 and absf(back - 0.14) < 0.002
-	return {"pass": bad.is_empty() and close, "bad": bad, "rim_after_calls": vals, "rim_back": back}
+	var face_ok := absf(float(faces[0]) - CastRig.NIGHT_FACE_LIGHT) < 0.002 and absf(float(faces[1]) - CastRig.DAY_FACE_LIGHT) < 0.002 and absf(float(faces[2]) - CastRig.DAY_FACE_LIGHT) < 0.002
+	return {"pass": bad.is_empty() and close and face_ok, "bad": bad, "rim_after_calls": vals, "rim_back": back, "face_light_after_calls": faces}
 
 # ------------------------------------------------------------------ step 10: the budget (far people are cheap)
 ## Beyond 10 m from the dog a person draws the cheap build (the extras' own) on the same bones and

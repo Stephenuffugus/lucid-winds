@@ -27,13 +27,22 @@ func _ground() -> void:
 ## further than DECO_FAR: from the far end of the street they are specks (the budget, the book's 2.3).
 ## Only this instance's drawing is set; the corner's file and its own scene are as they are.
 const DECO_FAR := 12.0             # (step 10: 15 -> 12, the corner in 6 m pieces now) was 18 (5 Dec: from the green end her back garden's flowers, behind her cottage, were 2,268)
+## (step 10, "Home fits": the green end) the corner's main group's small things (no side over this, as HOME's
+## spots': a pot, a latch, her gate's ironwork) are drawn only near (HomeGeo.FINE_FAR), with no sun shadow
+const HOME_FINE_SIZE := 0.75
 const KITCHEN_FAR := 16.0          # her kitchen's inside is not drawn from further (it is seen only through its door and window)
 func _ready() -> void:
+	StreetGeo.fine_split = HOME_FINE_SIZE
 	super()
+	StreetGeo.fine_split = 0.0
 	_resplit()
 	for mi in baked:
 		if str(mi.name).begins_with("Baked_deco"):
 			mi.visibility_range_end = DECO_FAR
+		if str(mi.name).begins_with("Baked__fine"):
+			# (step 10, "Home fits") the corner's small things, as HOME's spots' own: no sun shadow, drawn near
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = HomeGeo.FINE_FAR
 		if str(mi.name).begins_with("Baked_kitchen"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # lit, not a dark box (as her room)
 			mi.visibility_range_end = KITCHEN_FAR
@@ -95,12 +104,15 @@ const BASKET_AT := Vector3(9.3, 0.0, -7.8)    # her basket: just inside the door
 const BASKET_FACE := Vector3(9.47, 0.0, -6.82)
 const C_HOUSE := Color(0.72, 0.5, 0.42)
 const C_KPAINT := Color(0.88, 0.8, 0.58)       # a butter-yellow kitchen
-const C_KTILE := Color(0.56, 0.37, 0.28)       # quarry tiles, warm and worn (step 10: the reds shouted at evening;
-const C_KTILE2 := Color(0.5, 0.32, 0.24)       # a tone quieter than the sky through the door)
+const C_KTILE := Color(0.78, 0.7, 0.56)        # ("Home eye") a warm cream and terracotta check (the quarry reds read as
+const C_KTILE2 := Color(0.66, 0.38, 0.26)      # brick at evening: one flat red floor); muted, so the door stays the bright thing
+const C_UNIT := Color(0.55, 0.6, 0.46)         # painted cupboards, an old sage (the cool duck-egg read as blue slabs at evening)
+const C_MUD := Color(0.33, 0.24, 0.16)
 const C_SCRUB := Color(0.82, 0.72, 0.56)       # the scrubbed table
 const C_DRESSER := Color(0.33, 0.48, 0.52)     # a painted dresser
 const C_KDOOR := Color(0.42, 0.5, 0.42)       # the kitchen door, open against the wall: a faded sage (it was red)
 const C_WICKER := Color(0.66, 0.5, 0.3)
+const C_BLIND := Color(0.7, 0.58, 0.42)        # an oatmeal linen roller blind (not bright: the door is the bright thing)
 const C_TARTAN := Color(0.6, 0.28, 0.23)      # a faded tartan (it was a shouting red)
 const C_WOOD_DK := Color(0.42, 0.3, 0.2)
 const C_BRASS := Color(0.85, 0.68, 0.28)
@@ -189,10 +201,16 @@ func _kitchen_inside() -> void:
 	var sz := Vector2(iz.y - 0.6, iz.y)
 	g.box(Vector3(sx.y - sx.x, 0.86, 0.6), Vector3((sx.x + sx.y) * 0.5, 0.43, (sz.x + sz.y) * 0.5), Color(0.86, 0.84, 0.76))
 	g.box(Vector3(sx.y - sx.x + 0.02, 0.05, 0.62), Vector3((sx.x + sx.y) * 0.5, 0.885, (sz.x + sz.y) * 0.5), C_SCRUB.darkened(0.1), false)
+	# ("Home eye") cupboards that read as cupboards from her basket (they were three flat blue slabs): a dark
+	# plinth, a drawer over each door, each door a frame round a sunk panel, a brass bar on the drawer, a knob
+	g.box(Vector3(sx.y - sx.x, 0.1, 0.012), Vector3((sx.x + sx.y) * 0.5, 0.05, sz.x - 0.004), C_WOOD_DK, false)
 	for k in 3:
 		var dx := sx.x + 0.33 + k * 0.62
-		g.box(Vector3(0.56, 0.7, 0.01), Vector3(dx, 0.42, sz.x - 0.006), Color(0.62, 0.74, 0.66), false)
-		g.box(Vector3(0.12, 0.025, 0.025), Vector3(dx, 0.68, sz.x - 0.02), C_BRASS, false)
+		g.box(Vector3(0.56, 0.54, 0.012), Vector3(dx, 0.4, sz.x - 0.006), C_UNIT, false)
+		g.box(Vector3(0.4, 0.38, 0.006), Vector3(dx, 0.4, sz.x - 0.014), C_UNIT.darkened(0.14), false)
+		g.box(Vector3(0.56, 0.13, 0.012), Vector3(dx, 0.76, sz.x - 0.006), C_UNIT.lightened(0.06), false)
+		g.box(Vector3(0.18, 0.03, 0.035), Vector3(dx, 0.76, sz.x - 0.03), C_BRASS, false)
+		g.sphere(0.03, Vector3(dx + (0.21 if k % 2 == 0 else -0.21), 0.58, sz.x - 0.03), C_BRASS, Vector3(1, 1, 0.7), 6, 3)
 	g.box(Vector3(0.62, 0.06, 0.44), Vector3(10.4, 0.92, (sz.x + sz.y) * 0.5), Color(0.96, 0.96, 0.94), false)
 	g.box(Vector3(0.52, 0.02, 0.34), Vector3(10.4, 0.952, (sz.x + sz.y) * 0.5), Color(0.72, 0.76, 0.78), false)
 	g.cyl(0.018, 0.22, Vector3(10.4, 1.02, sz.y - 0.08), Color(0.8, 0.8, 0.82), -1.0, 6)
@@ -202,12 +220,24 @@ func _kitchen_inside() -> void:
 	g.cyl(0.07, 0.12, Vector3(10.7, KWIN_Y.x + 0.1, iz.y - 0.08), C_POT, 0.08, 7)
 	g.sphere(0.1, Vector3(10.7, KWIN_Y.x + 0.24, iz.y - 0.08), Color(0.3, 0.55, 0.28), Vector3(1, 0.8, 1), 6, 3)
 	g.cyl(0.035, 0.18, Vector3(11.2, 1.0, iz.y - 0.2), Color(0.3, 0.7, 0.4), -1.0, 6)        # the washing-up liquid
+	# (step 10, "Home fits": second one) the sink window's roller blind pulled most of the way down against the low
+	# evening sun: from her basket the bright sky in it outshone the open door; now the door is the way out
+	var bw := KWIN.y - KWIN.x - 0.04
+	g.box(Vector3(bw, 0.62, 0.012), Vector3((KWIN.x + KWIN.y) * 0.5, KWIN_Y.y - 0.31, iz.y - 0.035), C_BLIND, false)
+	g.box(Vector3(bw + 0.03, 0.04, 0.03), Vector3((KWIN.x + KWIN.y) * 0.5, KWIN_Y.y - 0.62, iz.y - 0.04), C_WOOD_DK, false)
+	g.box(Vector3(bw + 0.08, 0.06, 0.06), Vector3((KWIN.x + KWIN.y) * 0.5, KWIN_Y.y + 0.01, iz.y - 0.05), C_BLIND.darkened(0.2), false)
 	# the range on the east wall: cream enamel, a black top, the oven door, a kettle; a shelf of jars over it
 	var rz := Vector2(-9.55, -8.45)
 	g.box(Vector3(0.62, 0.9, rz.y - rz.x), Vector3(ix.y - 0.31, 0.45, (rz.x + rz.y) * 0.5), Color(0.9, 0.86, 0.72))
 	g.box(Vector3(0.64, 0.04, rz.y - rz.x + 0.02), Vector3(ix.y - 0.31, 0.92, (rz.x + rz.y) * 0.5), Color(0.14, 0.14, 0.15), false)
 	g.box(Vector3(0.01, 0.42, 0.7), Vector3(ix.y - 0.625, 0.4, (rz.x + rz.y) * 0.5), Color(0.2, 0.2, 0.22), false)
 	g.box(Vector3(0.04, 0.03, 0.6), Vector3(ix.y - 0.65, 0.68, (rz.x + rz.y) * 0.5), Color(0.8, 0.8, 0.82), false)
+	# ("Home eye") a tea towel over the oven door's rail: cream, a red stripe near each end, folded over the top
+	var towel_z := (rz.x + rz.y) * 0.5 + 0.12
+	g.box(Vector3(0.012, 0.36, 0.24), Vector3(ix.y - 0.675, 0.5, towel_z), Color(0.93, 0.9, 0.8), false)
+	g.box(Vector3(0.012, 0.1, 0.24), Vector3(ix.y - 0.63, 0.64, towel_z), Color(0.9, 0.87, 0.77), false)
+	for sy in [0.39, 0.6]:
+		g.box(Vector3(0.014, 0.035, 0.242), Vector3(ix.y - 0.677, sy, towel_z), Color(0.78, 0.2, 0.18), false)
 	g.sphere(0.12, Vector3(ix.y - 0.3, 1.04, rz.x + 0.3), Color(0.82, 0.24, 0.2), Vector3(1, 0.85, 1), 8, 4)
 	g.box(Vector3(0.1, 0.03, 0.03), Vector3(ix.y - 0.42, 1.06, rz.x + 0.3), Color(0.82, 0.24, 0.2), false, Basis(Vector3.BACK, 0.5))
 	g.box(Vector3(0.22, 0.03, 0.9), Vector3(ix.y - 0.11, 1.65, (rz.x + rz.y) * 0.5), C_WOOD, false)
@@ -216,12 +246,16 @@ func _kitchen_inside() -> void:
 	# a tall fridge in the north-east corner, a clock and a calendar on the north wall, the table's lamp
 	g.box(Vector3(0.62, 1.7, 0.62), Vector3(ix.y - 0.31, 0.85, iz.x + 0.31), Color(0.92, 0.92, 0.88))
 	g.box(Vector3(0.02, 0.3, 0.03), Vector3(ix.y - 0.63, 1.2, iz.x + 0.5), Color(0.7, 0.7, 0.7), false)
-	g.box(Vector3(0.1, 0.1, 0.01), Vector3(ix.y - 0.4, 1.3, iz.x + 0.625), Color(0.95, 0.75, 0.2), false)       # a magnet, a drawing
-	g.box(Vector3(0.22, 0.28, 0.01), Vector3(ix.y - 0.25, 1.1, iz.x + 0.625), Color(0.95, 0.95, 0.9), false)
-	g.cyl(0.16, 0.03, Vector3(9.2, 2.0, iz.x + 0.015), Color(0.95, 0.93, 0.86), -1.0, 12, "", Basis(Vector3.RIGHT, PI * 0.5))
-	g.cyl(0.175, 0.02, Vector3(9.2, 2.0, iz.x + 0.008), Color(0.25, 0.2, 0.15), -1.0, 12, "", Basis(Vector3.RIGHT, PI * 0.5))
-	g.box(Vector3(0.015, 0.11, 0.01), Vector3(9.2, 2.04, iz.x + 0.035), C_IRON, false)
-	g.box(Vector3(0.08, 0.015, 0.01), Vector3(9.23, 2.0, iz.x + 0.035), C_IRON, false)
+	_drawing(Vector3(ix.y - 0.3, 1.18, iz.x + 0.622))
+	# the wall clock (lower: a turned-round lens at her height saw only its bottom edge at 2 m)
+	var ck := Vector3(9.2, 1.78, iz.x)
+	g.cyl(0.17, 0.03, ck + Vector3(0, 0, 0.015), Color(0.95, 0.93, 0.86), -1.0, 12, "", Basis(Vector3.RIGHT, PI * 0.5))
+	g.cyl(0.19, 0.02, ck + Vector3(0, 0, 0.008), Color(0.25, 0.2, 0.15), -1.0, 12, "", Basis(Vector3.RIGHT, PI * 0.5))
+	for k in 4:
+		var ta := TAU * k / 4.0
+		g.box(Vector3(0.02, 0.02, 0.01), ck + Vector3(sin(ta) * 0.13, cos(ta) * 0.13, 0.033), C_IRON, false)
+	g.box(Vector3(0.016, 0.12, 0.01), ck + Vector3(0.02, 0.05, 0.036), C_IRON, false, Basis(Vector3.BACK, -0.35))
+	g.box(Vector3(0.085, 0.016, 0.01), ck + Vector3(-0.03, -0.015, 0.038), C_IRON, false, Basis(Vector3.BACK, 0.4))
 	g.box(Vector3(0.36, 0.48, 0.01), Vector3(7.9, 1.5, iz.x + 0.006), Color(0.95, 0.94, 0.9), false)
 	g.box(Vector3(0.36, 0.2, 0.012), Vector3(7.9, 1.62, iz.x + 0.008), Color(0.45, 0.65, 0.85), false)
 	# the scrubbed table and two chairs (she goes under it: only its top is solid), a teapot, apples, mugs
@@ -265,20 +299,64 @@ func _kitchen_inside() -> void:
 		g.cyl(0.1, 0.015, Vector3(dxw + 0.1, 1.83, pz + 0.05), [Color(0.35, 0.5, 0.75), Color(0.95, 0.95, 0.9)][k % 2], -1.0, 10, "", Basis(Vector3.BACK, PI * 0.5 - 0.2))
 	for k in 6:
 		g.cyl(0.04, 0.08, Vector3(dxw + 0.2, 1.21, dzr.x + 0.3 + k * 0.32), [Color(0.85, 0.25, 0.2), Color(0.95, 0.8, 0.3), Color(0.3, 0.55, 0.4), Color(0.95, 0.95, 0.92), Color(0.4, 0.45, 0.75), Color(0.85, 0.5, 0.6)][k], -1.0, 7)
-	# by the door: a hook with her lead, her bowls on a mat
-	g.box(Vector3(0.04, 0.04, 0.08), Vector3(KDOOR.x - 0.35, 1.45, iz.y - 0.04), C_BRASS, false)
-	g.box(Vector3(0.025, 0.62, 0.02), Vector3(KDOOR.x - 0.35, 1.14, iz.y - 0.06), Color(0.15, 0.35, 0.7), false)
-	g.box(Vector3(0.1, 0.16, 0.02), Vector3(KDOOR.x - 0.35, 0.8, iz.y - 0.06), Color(0.15, 0.35, 0.7), false)
-	g.box(Vector3(0.6, 0.012, 0.38), Vector3(ix.x + 0.36, 0.026, iz.y - 0.3), Color(0.3, 0.42, 0.58), false)
-	g.cyl(0.13, 0.07, Vector3(ix.x + 0.2, 0.06, iz.y - 0.3), Color(0.25, 0.45, 0.8), 0.15, 12)
-	g.cyl(0.11, 0.005, Vector3(ix.x + 0.2, 0.09, iz.y - 0.3), Color(0.55, 0.72, 0.9), -1.0, 12)
-	g.cyl(0.12, 0.07, Vector3(ix.x + 0.5, 0.06, iz.y - 0.3), Color(0.85, 0.25, 0.22), 0.14, 12)
-	for k in 5:
-		g.sphere(0.025, Vector3(ix.x + 0.47 + (k % 3) * 0.03, 0.095, iz.y - 0.32 + (k % 2) * 0.04), Color(0.55, 0.36, 0.2), Vector3.ONE, 4, 2)
+	# ("Home eye") HER THINGS WHERE THE LENS SEES THEM AT SECOND ONE (the hook and the bowls stood west of the door,
+	# behind its open leaf: never in a frame). Her lead on a peg between the door and the window: red webbing, the
+	# handle's loop over the peg, the clip hanging at the bottom.
+	var lead_x := KDOOR.y + 0.45
+	var lead_z := iz.y - 0.02
+	var c_lead := Color(0.8, 0.2, 0.17)
+	g.box(Vector3(0.13, 0.11, 0.016), Vector3(lead_x, 1.6, lead_z - 0.008), C_WOOD, false)
+	g.box(Vector3(0.035, 0.035, 0.09), Vector3(lead_x, 1.56, lead_z - 0.05), C_BRASS, false)
+	g.box(Vector3(0.11, 0.035, 0.014), Vector3(lead_x, 1.585, lead_z - 0.1), c_lead, false)
+	for sxo in [-0.04, 0.04]:
+		g.box(Vector3(0.035, 0.2, 0.014), Vector3(lead_x + sxo, 1.47, lead_z - 0.1), c_lead, false)
+	g.box(Vector3(0.04, 0.6, 0.014), Vector3(lead_x, 1.08, lead_z - 0.1), c_lead, false)
+	g.box(Vector3(0.045, 0.09, 0.035), Vector3(lead_x, 0.74, lead_z - 0.1), C_BRASS, false)
+	# her bowls on a mat on the floor by her basket (left of her in the second-one frame): kibble in the red one,
+	# water in the blue; a paw printed on the mat
+	var bm := Vector3(10.33, 0.0, -7.62)
+	g.box(Vector3(0.7, 0.012, 0.4), bm + Vector3(0, 0.027, 0), Color(0.3, 0.42, 0.58), false)
+	_paw(bm + Vector3(0.0, 0.035, 0.14), 0.0, Color(0.85, 0.82, 0.72), 0.55)
+	g.cyl(0.13, 0.07, bm + Vector3(0.17, 0.065, -0.03), Color(0.25, 0.45, 0.8), 0.15, 12)
+	g.cyl(0.11, 0.005, bm + Vector3(0.17, 0.095, -0.03), Color(0.6, 0.78, 0.92), -1.0, 12)
+	g.cyl(0.125, 0.07, bm + Vector3(-0.17, 0.065, -0.03), Color(0.85, 0.25, 0.22), 0.145, 12)
+	for k in 7:
+		g.sphere(0.024, bm + Vector3(-0.21 + (k % 4) * 0.028, 0.1 + (0.012 if k >= 4 else 0.0), -0.06 + (k % 3) * 0.03), Color(0.55, 0.36, 0.2), Vector3.ONE, 4, 2)
+	g.sphere(0.022, bm + Vector3(0.05, 0.04, 0.12), Color(0.55, 0.36, 0.2), Vector3.ONE, 4, 2)       # one that got away
+	# muddy paw prints in from the garden: off the mat, across the tiles to her basket
+	for pp in [[Vector3(8.15, 0.0, -7.28), PI], [Vector3(8.38, 0.0, -7.56), PI * 0.82], [Vector3(8.6, 0.0, -7.4), PI * 0.62], [Vector3(8.82, 0.0, -7.68), PI * 0.55]]:
+		_paw((pp[0] as Vector3) + Vector3(0, 0.025, 0), float(pp[1]), C_MUD, 1.0)
 	# the mat at the door (coir, worn in the middle)
 	g.box(Vector3(1.0, 0.014, 0.5), Vector3((KDOOR.x + KDOOR.y) * 0.5, 0.027, iz.y - 0.27), Color(0.62, 0.48, 0.3), false)
 	g.box(Vector3(0.5, 0.004, 0.24), Vector3((KDOOR.x + KDOOR.y) * 0.5, 0.036, iz.y - 0.27), Color(0.52, 0.4, 0.25), false)
+	_paw(Vector3((KDOOR.x + KDOOR.y) * 0.5 + 0.12, 0.039, iz.y - 0.35), PI, C_MUD, 1.0)
 	g.default_group = gp
+
+## ("Home eye") a paw print, toes toward local +z turned by yaw: a pad and four toes, flat on whatever it lies on.
+func _paw(c: Vector3, yaw: float, col: Color, s: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	g.cyl(0.034 * s, 0.003, c, col, -1.0, 8, "", b * Basis.from_scale(Vector3(1.15, 1, 0.9)))
+	for k in 4:
+		var a := -0.9 + k * 0.6
+		g.cyl(0.014 * s, 0.003, c + b * Vector3(sin(a) * 0.046 * s, 0, (cos(a) * 0.046 + 0.008) * s), col, -1.0, 6)
+
+## ("Home eye") a child's drawing of her on the fridge, held by a red magnet: a blue sky, green grass, a yellow
+## sun, the ginger dog (body, head, an ear, four legs, a waving tail), a red heart. Faces +z (the room). No name.
+func _drawing(c: Vector3) -> void:
+	var f := Basis(Vector3.RIGHT, PI * 0.5)
+	g.box(Vector3(0.32, 0.25, 0.006), c, Color(0.97, 0.96, 0.9), false)
+	g.box(Vector3(0.3, 0.035, 0.004), c + Vector3(0, 0.1, 0.004), Color(0.45, 0.65, 0.9), false)
+	g.box(Vector3(0.3, 0.045, 0.004), c + Vector3(0, -0.095, 0.004), Color(0.35, 0.68, 0.3), false)
+	g.cyl(0.035, 0.004, c + Vector3(-0.11, 0.07, 0.006), Color(0.98, 0.82, 0.2), -1.0, 8, "", f)
+	var dg := Color(0.88, 0.5, 0.2)
+	g.box(Vector3(0.12, 0.06, 0.004), c + Vector3(0.02, -0.03, 0.007), dg, false)
+	g.cyl(0.032, 0.004, c + Vector3(0.095, 0.0, 0.007), dg, -1.0, 8, "", f)
+	g.box(Vector3(0.02, 0.045, 0.004), c + Vector3(0.105, -0.01, 0.009), Color(0.6, 0.3, 0.12), false, Basis(Vector3.BACK, 0.3))
+	for lxo in [-0.03, 0.0, 0.04, 0.065]:
+		g.box(Vector3(0.012, 0.04, 0.004), c + Vector3(lxo, -0.075, 0.007), dg, false)
+	g.box(Vector3(0.012, 0.05, 0.004), c + Vector3(-0.055, 0.0, 0.007), dg, false, Basis(Vector3.BACK, 0.6))
+	g.box(Vector3(0.025, 0.025, 0.004), c + Vector3(0.12, 0.075, 0.007), Color(0.9, 0.2, 0.25), false, Basis(Vector3.BACK, PI * 0.25))
+	g.cyl(0.022, 0.016, c + Vector3(0, 0.115, 0.012), Color(0.85, 0.15, 0.15), -1.0, 8, "", f)
 
 ## Her basket: an oval of wicker, its front lip low where she steps in, a cushion, a tartan blanket with
 ## a chewed corner hanging over the lip, a chewed rubber bone. Not solid (she walks in and out).
