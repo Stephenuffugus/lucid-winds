@@ -465,6 +465,11 @@ func _tour(steps: Array) -> void:
 				c.set("shot", d["cam"] if d["cam"] is Dictionary else null)
 		if d.has("part"):
 			get_tree().call_group("day_listener", "on_day_part", str(d["part"]), 0.0)
+			# the cast's rounds walk to the new part's spots; a measure wants them THERE (as Continue does)
+			if str(d["part"]) in CastRounds.PARTS:
+				for n in get_tree().get_nodes_in_group("day_listener"):
+					if n is CastRounds:
+						(n as CastRounds).settle(str(d["part"]))
 		if d.has("frames"):
 			for f in int(d["frames"]):
 				await RenderingServer.frame_post_draw

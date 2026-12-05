@@ -571,6 +571,8 @@ func _switch(id: String) -> void:
 		light.show(id, node)
 	if look != null:
 		look.show(id, node)
+	if id == "home" or id == "town":
+		_home_cast.call_deferred(node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:
@@ -708,3 +710,32 @@ func _exit_tree() -> void:
 		for b in _bodies[k].values():
 			if is_instance_valid(b) and b.get_parent() == null:
 				b.queue_free()
+
+## Step 10 (brief 129, the look's second pass): the CAST lane's neighbours on their rounds stand in Home,
+## so every view of Home is measured, and played, with the cast present. Added ONCE under the place's
+## HomeWorld at its origin, as the cast's notes say. If the STORY lane's evening (or anyone) has put a
+## CastRounds there already, nothing is added. `?cast=0` leaves Home empty (the old measure).
+func _home_cast(node: Node) -> void:
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('cast') || ''", true)) == "0":
+		return
+	for k in 60:
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			return
+		var hw = node.get("home")
+		if hw is Node3D and is_instance_valid(hw):
+			for c in (hw as Node).get_children():
+				if c is CastRounds:
+					return
+			for n in get_tree().get_nodes_in_group("day_listener"):
+				if n is CastRounds:
+					return
+			var r := CastRounds.new()
+			r.name = "CastRounds"
+			(hw as Node).add_child(r)
+			r.populate()
+			var lp = look.get("part") if look != null else null
+			if lp is String and str(lp) in CastRounds.PARTS:
+				r.settle(str(lp))
+			print("world: the cast's rounds in Home (%d), at %s" % [r.members.size(), r.part])
+			return
+		await get_tree().process_frame
