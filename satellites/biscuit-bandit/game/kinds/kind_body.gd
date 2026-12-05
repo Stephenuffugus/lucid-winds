@@ -104,6 +104,8 @@ func _build_shapes() -> void:
 		# brief 133: today's dog keeps every triangle but its eyes, which become the kinds' dark beads
 		_drop_bones(["eye_l", "eye_r", "pupil_l", "pupil_r"])
 		_build_eyes(0)
+		if K.has("ginger_face"):
+			_ginger_face()
 		return
 	_geo()
 	_rebuild_bones()
@@ -173,7 +175,7 @@ func _geo() -> void:
 	G["head"] = neck + nd * nl + Vector3(0, 0, -0.02 * (1.0 - minf(nl, 1.0)))
 	var hs := float(K["head"])
 	G["hs"] = hs
-	G["HR"] = Vector3(0.138 * float(K["headw"]), 0.125, 0.13 * float(K["headl"])) * hs
+	G["HR"] = Vector3(0.138 * float(K["headw"]), 0.125 * float(K["headh"]), 0.13 * float(K["headl"])) * hs
 	G["tail0"] = Vector3(0, _top_at(0.29 * bl) - 0.012 * gi, 0.3 * bl - 0.004)
 	G["tseg"] = 0.07 * float(K["tail_len"])
 
@@ -229,9 +231,12 @@ func _rebuild_bones() -> void:
 		# brief 133: the eye bone sits at the dark bead's centre, on the head's surface (eye_place)
 		_bone("eye_" + s[0], "head", eye_place(sx)[0])
 		_bone("pupil_" + s[0], "eye_" + s[0], Vector3.ZERO)
-		_bone("brow_" + s[0], "head", Vector3(sx * 0.052 * hw * eset * hs, 0.058 * hs + ey * 0.8 + float(F["eye"] - 1.0) * 0.02 * hs, ez - 0.001 * hs))
+		var hh := float(K["headh"])
+		var epz: Vector3 = eye_place(sx)[0]
+		_bone("brow_" + s[0], "head", Vector3(sx * 0.052 * hw * eset * hs, (0.058 * hh) * hs + ey * 0.8 + float(F["eye"] - 1.0) * 0.012 * hs, minf(ez - 0.001 * hs, epz.z + 0.012 * hs)))
 		var t := et if et != "odd" else ("hang" if sx < 0.0 else "prick")
 		var e: Array = _ear_bones(t, sx)
+		e[0] = Vector3((e[0] as Vector3).x, (e[0] as Vector3).y * hh, (e[0] as Vector3).z)
 		_bone("ear_" + s[0] + "1", "head", e[0])
 		_bone("ear_" + s[0] + "2", "ear_" + s[0] + "1", e[1])
 	var hips: Array = G["hips"]
@@ -414,6 +419,24 @@ func _build_muzzle(lod: int) -> void:
 	var jl := maxf(jr * 2.0, jz - (zf + r1 * 0.6)) + ush * 0.05 * hs
 	_cap("jaw", jr * (1.0 + 0.5 * ush), jl, Vector3(0, 0.002 * hs - ush * 0.006 * hs, -jl * 0.5), Color.WHITE, Vector3(PI * 0.5, 0, 0), Vector3(1.3 + 0.5 * ush, 0.62 + 0.4 * ush, 1), 10 if lod == 0 else 6)
 	_T(REG_MUZZLE)
+	if m >= 1.3:
+		# brief 133: the BRIDGE of a long head, from between the eyes down to the top of the nose: one narrow
+		# ridge that carries the forehead's line into the muzzle (the whippet, the collie, the sausage dog,
+		# the spotted one were a ball with a tube stuck on). Narrow enough to pass between the eyes.
+		var HRb: Vector3 = G["HR"]
+		var ya := 0.026 * hs * float(K["headh"])
+		var a := Vector3(0, ya, -HRb.z * sqrt(maxf(0.05, 1.0 - pow(ya / HRb.y, 2.0))) + 0.012 * hs)
+		var b := Vector3(0, -0.046 * hs + r1 * 0.9, zf + r1 * 0.9)
+		var dvec := b - a
+		var ln := dvec.length()
+		var ex := absf((eye_place(1.0)[0] as Vector3).x)
+		var erad: float = eye_place(1.0)[2]
+		var wx := clampf(ex - erad * 1.35, r1 * 0.7, r0 * 0.75)
+		var hy := 0.032 * hs * float(K["muzzle_base"])
+		var pitch := atan2(dvec.y, -dvec.z)
+		var bas := Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3(wx, hy, ln * 0.62))
+		_add("head", _ball(1.0, 12 if lod == 0 else 8, 7 if lod == 0 else 4), Transform3D(bas, (a + b) * 0.5 + Vector3(0, -hy * 0.55, 0)), Color.WHITE)
+		_T(REG_HEAD)
 	_build_face_extras(lod, zb, zf, r0, r1, hg)
 	if lod == 0:
 		_box("tongue", Vector3(0.046, 0.01, 0.075) * hs, Vector3(0, 0.012, -0.03) * hs, C_TONGUE)
@@ -446,6 +469,14 @@ func _build_face_extras(lod: int, zb: float, zf: float, r0: float, r1: float, hg
 		var nw := minf(r0 * 0.95, ex * 0.7)
 		var nfold: Color = (col["dark"] as Color).lightened(0.12) if (K["marks"] as Array).has("mask") else fold
 		_crease(hg, HR, [Vector3(-nw, ny - 0.008 * hs, 0), Vector3(-nw * 0.5, ny + 0.002 * hs, 0), Vector3(0, ny + 0.005 * hs, 0), Vector3(nw * 0.5, ny + 0.002 * hs, 0), Vector3(nw, ny - 0.008 * hs, 0)], 0.006 * hs, nfold, zf + r1 * 0.2)
+	if (K["marks"] as Array).has("ruff_white"):
+		# brief 133: a white ruff UNDER the chin and round the throat (the collie's), seen from the front
+		var cn := 7 if lod == 0 else 4
+		for i in cn:
+			var t3 := (float(i) / float(cn - 1)) * 2.0 - 1.0
+			var p3 := Vector3(t3 * HR.x * 0.8, -HR.y * 0.62 - absf(t3) * 0.01 * hs, -HR.z * 0.35 + absf(t3) * 0.05 * hs)
+			_tuft("head", p3, Vector3(t3 * 0.5, -1.0, -0.35), 0.085 * hs, 0.034 * hs, col["under"], (col["under"] as Color).lightened(0.3), Vector3(0, -0.1, 0.12), 0.45, 6 if lod == 0 else 4)
+			_T(REG_KEEP)
 	var bd := float(F["beard"])
 	if bd > 0.0:
 		# a square beard: tufts hanging straight down from the end of the muzzle and the chin
@@ -488,6 +519,20 @@ func _crease(hg: Vector3, HR: Vector3, pts: Array, r: float, col: Color, z_at :=
 		lob.append(0.0)
 	_loft(path, rad, cols, wts, 6, lob, 0, 0.0, NOCOL, NOCOL, Vector3.FORWARD, Vector2(1.0, 0.7), true)
 	_T(REG_KEEP)
+
+## brief 133: the scruffy ginger's own face on today's dog: whiskers (rough tufts out of the muzzle's
+## sides) and a rough beard under the chin. Added after every triangle of today's dog.
+func _ginger_face() -> void:
+	var cream := Color(0.88, 0.73, 0.55)
+	var cheek := Color(0.80, 0.60, 0.42)
+	for sx in [-1.0, 1.0]:
+		for k in 2:
+			_tuft("head", Vector3(sx * 0.034, -0.03 - 0.014 * k, -0.19 + 0.02 * k), Vector3(sx * 0.95, -0.25 - 0.2 * k, -0.35), 0.044 - 0.006 * k, 0.011, cream, cream.lightened(0.25), Vector3(0, -0.15, 0), 0.5, 5)
+			_T(REG_KEEP)
+	for i in 5:
+		var t := (float(i) / 4.0) * 2.0 - 1.0
+		_tuft("jaw", Vector3(t * 0.022, -0.012, -0.095 + absf(t) * 0.012), Vector3(t * 0.25, -1.0, -0.3), 0.05 - absf(t) * 0.01, 0.017, cheek, cream, Vector3(0, -0.1, 0.06), 0.55, 5)
+		_T(REG_KEEP)
 
 ## The eye (brief 133): ONE dark wet bead and ONE small catch-light. No white ball under an iris
 ## disc any more: those were two surfaces a hair apart (white goggles, a speckle where they met).
@@ -993,6 +1038,30 @@ func _build_spots(lod: int) -> void:
 		_add("root", _ball(rr, 7 if lod == 0 else 5, 3 if lod == 0 else 2), Transform3D(bs * Basis.from_scale(Vector3(1, 1, 0.3)), p + nrm * 0.001), dark)
 		_T(REG_KEEP)
 		n += 1
+	# brief 133: spots ON the face (never on an eye), and a dark patch round one eye
+	var marks: Array = K["marks"]
+	if marks.has("face_spots"):
+		var HRf: Vector3 = G["HR"]
+		var hs2: float = G["hs"]
+		var spots := [[0.55, 0.55, 0.012], [-0.7, 0.35, 0.011], [0.25, 0.85, 0.009], [-0.3, 0.95, 0.01], [1.05, 0.15, 0.012], [-1.1, -0.05, 0.011], [0.75, -0.35, 0.009]]
+		var cnt := spots.size() if lod == 0 else 3
+		for j in cnt:
+			var sp0: Array = _surf(Vector3.ZERO, HRf, float(spots[j][0]), float(spots[j][1]))
+			var nrm0: Vector3 = sp0[1]
+			var bs0 := Basis.looking_at(-nrm0, Vector3.UP if absf(nrm0.y) < 0.9 else Vector3.BACK)
+			_add("head", _ball(float(spots[j][2]) * hs2, 7 if lod == 0 else 5, 3 if lod == 0 else 2), Transform3D(bs0 * Basis.from_scale(Vector3(1, 1, 0.3)), (sp0[0] as Vector3) + nrm0 * 0.0012), dark)
+			_T(REG_KEEP)
+	if marks.has("eye_patch"):
+		var ep: Array = eye_place(1.0)
+		var HRe: Vector3 = G["HR"]
+		var c0: Vector3 = ep[0]
+		var erd: float = ep[2]
+		var q := 1.0 - pow(c0.x / HRe.x, 2.0) - pow(c0.y / HRe.y, 2.0)
+		var sp1 := Vector3(c0.x, c0.y + erd * 0.15, -HRe.z * sqrt(maxf(0.05, q)))
+		var nrm1 := Vector3(sp1.x / (HRe.x * HRe.x), sp1.y / (HRe.y * HRe.y), sp1.z / (HRe.z * HRe.z)).normalized()
+		var bs1 := Basis.looking_at(-nrm1, Vector3.UP)
+		_add("head", _ball(erd * 2.0, 10 if lod == 0 else 6, 4 if lod == 0 else 3), Transform3D(bs1 * Basis.from_scale(Vector3(1.1, 1.0, 0.22)), sp1 - nrm1 * erd * 0.2), dark)
+		_T(REG_KEEP)
 	# a few on the legs and the head
 	if lod == 0:
 		for j in 6:
@@ -1072,13 +1141,20 @@ func _paint() -> void:
 					c = c.lerp(dark, _ss(0.085, 0.055, pd) * _ss(0.012, 0.03, absf(ph.x) / hs))
 				if marks.has("blaze"):
 					c = c.lerp(under, _ss(0.03, 0.012, absf(ph.x) / hs) * _ss(0.0, -0.3, n.z))
+				if marks.has("tan_cheeks"):
+					# black and tan: tan cheeks and the underside of the face
+					c = c.lerp(under, _ss(-0.004, -0.03, ph.y / hs) * _ss(-0.1, -0.55, n.z))
 				if marks.has("patches") and not marks.has("headpatch"):
 					c = c.lerp(dark, _ss(0.01, 0.03, ph.x / hs))
 				if marks.has("back_grey"):
 					c = c.lerp(dark, _ss(0.6, 1.0, n.z) * 0.3)
 				c = c.lerp(under, _ss(-0.45, -0.9, n.y) * 0.5)
 			REG_MUZZLE:
-				if marks.has("muzzle_pale") or marks.has("blaze") or marks.has("facemask"):
+				if marks.has("blaze") and not marks.has("muzzle_pale") and not marks.has("facemask"):
+					# brief 133: the blaze runs on down the bridge to the nose; the chin pale; the rest the coat
+					# (a muzzle painted all pale read as a white tube on a long head)
+					c = c.lerp(under, maxf(_ss(0.035, 0.014, absf(ph.x) / hs) * _ss(0.2, 0.6, n.y), _ss(-0.25, -0.65, n.y)))
+				elif marks.has("muzzle_pale") or marks.has("blaze") or marks.has("facemask"):
 					c = under
 					if marks.has("muzzle_pale") and not marks.has("blaze"):
 						c = c.lerp(base, _ss(0.42, 0.72, n.dot(Vector3(0, 1, -0.3).normalized())))
@@ -1138,10 +1214,18 @@ func stride_rate(speed: float) -> float:
 
 func set_channels(c: Dictionary) -> void:
 	if exact:
+		if K.has("ear_up_r"):
+			# brief 133: the scruffy ginger carries one ear up (the other hangs); the spring tips it over
+			var d0 := c.duplicate()
+			d0["ear_r"] = clampf(float(d0.get("ear_r", 0.0)) + float(K["ear_up_r"]), -1.0, 1.0)
+			super.set_channels(d0)
+			return
 		super.set_channels(c)
 		return
 	var d := c.duplicate()
 	var gt: Dictionary = K["gait"]
+	if K.has("ear_up_r"):
+		d["ear_r"] = clampf(float(d.get("ear_r", 0.0)) + float(K["ear_up_r"]), -1.0, 1.0)
 	if d.has("tail_height"):
 		d["tail_height"] = clampf(float(d["tail_height"]) + float(K["tail_set"]) * 0.45, -1.0, 1.0)
 	if d.has("tail_wag"):

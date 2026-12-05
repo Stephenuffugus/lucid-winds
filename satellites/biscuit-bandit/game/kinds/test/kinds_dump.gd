@@ -54,6 +54,7 @@ func _skin(b: Node3D, head_only := false) -> Dictionary:
 	var hd := {}
 	if head_only:
 		var hb: int = b.B["head"]
+		hd[int(b.B["neck"])] = true
 		for i in b._parent.size():
 			var j: int = i
 			while j >= 0:
@@ -104,4 +105,5 @@ func _skin(b: Node3D, head_only := false) -> Dictionary:
 	var hr: Vector3 = (b.G.get("HR", Vector3(0.138, 0.125, 0.13)) as Vector3) if b.get("G") != null else Vector3(0.138, 0.125, 0.13)
 	return {"v": V, "n": N, "c": C, "i": I, "t": Array(T), "tris": b.tris, "size": szv, "face_w": 2.0 * hr.x * szv,
 		"eye_r": (b.eye_place(1.0)[2] as float) * szv if b.has_method("eye_place") else 0.0,
-		"face": b.K.get("face", {}) if b.get("K") != null else {}}
+		"face": b.K.get("face", {}) if b.get("K") != null else {},
+		"head_c": [b._G[b.B["head"]].origin.x, b._G[b.B["head"]].origin.y, b._G[b.B["head"]].origin.z], "head_r": [hr.x * szv, hr.y * szv, hr.z * szv]}

@@ -17,6 +17,9 @@ class_name DogKinds
 ##             waist the belly (below 1 tucked up, above 1 a barrel); rump the hips
 ##   neck      neck length; head head size; headw, headl its width and length;
 ##             muzzle its length (0.15 a flat face ... 1.8 a long nose); muzzlew its width;
+##             headh the skull's height (below 1 a long low head: the whippet, the collie); muzzle_base how
+##             thick the muzzle is where it leaves the skull (above 1 a head that runs into its nose, not a ball
+##             with a tube on it)
 ##             carry how the head is carried (+ high, - low)
 ##   ears      "hang" "long" "hound" "prick" "bat" "fold" "rose" "odd"; ear_len, ear_w
 ##   tail      "brush" "plume" "whip" "curl" "stub" "sabre" "feather" "pom" "none"; tail_len, tail_w
@@ -38,27 +41,27 @@ class_name DogKinds
 const KINDS := [
 	{"id": "painted", "look": "the painted ginger", "body_kind": "hero", "like": "ginger",
 		"temper": {"bold": 0.6, "lively": 0.75, "greedy": 0.8, "friendly": 0.85}, "bark": 1.0},
-	{"id": "ginger", "look": "the scruffy ginger (the dog of shapes)", "exact": true,
+	{"id": "ginger", "look": "the scruffy ginger (the dog of shapes)", "exact": true, "ginger_face": true, "ear_up_r": 0.65,
 		"col": {"base": Color(0.68, 0.45, 0.29), "under": Color(0.93, 0.80, 0.62), "dark": Color(0.50, 0.31, 0.18), "ear": Color(0.30, 0.17, 0.10), "collar": Color(0.09, 0.36, 0.86)},
 		"marks": ["saddle", "bib", "muzzle_pale", "ear_left_dark", "tipped"], "coat": "scruffy", "ears": "odd_dark", "tail": "brush",
 		"gait": {"bounce": 1.0, "wiggle": 1.0, "ears": 1.0, "tail": 1.0, "turn": 300.0, "sit": "neat"},
 		"temper": {"bold": 0.6, "lively": 0.75, "greedy": 0.8, "friendly": 0.85}, "bark": 1.0},
 	{"id": "sausage", "look": "sausage dog: a long low body on tiny legs, long ears",
-		"face": {"eye": 0.9, "nose": 1.15, "lid": 0.15, "eye_out": 0.45},
+		"face": {"eye": 1.0, "nose": 1.15, "eye_out": 0.42, "eye_round": 0.9, "brow_mark": true},
 		"size": 0.8, "leg": 0.42, "legw": 1.05, "body": 1.4, "girth": 0.8, "chest": 1.1, "waist": 0.95, "rump": 0.9,
-		"neck": 1.15, "head": 1.0, "headw": 0.85, "headl": 1.15, "muzzle": 1.45, "muzzlew": 0.75, "carry": 0.05,
+		"neck": 1.15, "head": 1.0, "headw": 0.82, "headl": 1.2, "headh": 0.84, "muzzle": 1.6, "muzzlew": 0.74, "muzzle_base": 1.35, "carry": 0.05,
 		"ears": "long", "ear_len": 1.25, "ear_w": 1.0, "tail": "whip", "tail_len": 1.05, "tail_w": 0.9, "tail_set": 0.2, "coat": "smooth",
-		"col": {"base": Color(0.55, 0.25, 0.12), "under": Color(0.66, 0.36, 0.18), "dark": Color(0.36, 0.15, 0.07), "nose": Color(0.1, 0.06, 0.05), "collar": Color(0.95, 0.78, 0.2)},
-		"marks": ["cap"],
+		"col": {"base": Color(0.2, 0.14, 0.12), "under": Color(0.78, 0.5, 0.26), "dark": Color(0.14, 0.1, 0.09), "brow": Color(0.82, 0.54, 0.28), "ear": Color(0.17, 0.12, 0.1), "nose": Color(0.08, 0.05, 0.05), "collar": Color(0.95, 0.78, 0.2)},
+		"marks": ["muzzle_pale", "bib", "socks", "tan_cheeks"],
 		"gait": {"bounce": 0.6, "wiggle": 1.4, "ears": 1.5, "tail": 1.1, "turn": 280.0, "sit": "neat"},
 		"temper": {"bold": 0.85, "lively": 0.7, "greedy": 0.9, "friendly": 0.6}, "bark": 1.35},
 	{"id": "whippet", "look": "whippet: thin and tall, a deep chest, a tucked waist, a thin whip tail",
-		"face": {"eye": 0.85, "eye_out": 0.5, "eye_round": 0.7, "nose": 0.85},
+		"face": {"eye": 1.08, "eye_out": 0.42, "eye_round": 0.9, "nose": 0.85, "eye_y": 0.004},
 		"size": 0.95, "leg": 1.38, "legw": 0.66, "body": 1.02, "girth": 0.74, "chest": 1.22, "waist": 0.55, "rump": 0.82,
-		"neck": 1.45, "head": 0.82, "headw": 0.72, "headl": 1.25, "muzzle": 1.6, "muzzlew": 0.62, "carry": 0.05,
+		"neck": 1.45, "head": 0.86, "headw": 0.7, "headl": 1.3, "headh": 0.74, "muzzle": 1.65, "muzzlew": 0.66, "muzzle_base": 1.45, "carry": 0.05,
 		"ears": "rose", "ear_len": 0.8, "tail": "whip", "tail_len": 1.3, "tail_w": 0.5, "tail_set": -0.55, "coat": "smooth",
-		"col": {"base": Color(0.62, 0.6, 0.62), "under": Color(0.95, 0.93, 0.9), "dark": Color(0.4, 0.38, 0.4), "collar": Color(0.86, 0.18, 0.2)},
-		"marks": ["bib", "socks"],
+		"col": {"base": Color(0.8, 0.64, 0.46), "under": Color(0.97, 0.95, 0.91), "dark": Color(0.58, 0.44, 0.3), "ear": Color(0.62, 0.47, 0.33), "collar": Color(0.86, 0.18, 0.2)},
+		"marks": ["bib", "socks", "blaze", "ears_dark"],
 		"gait": {"bounce": 0.7, "wiggle": 0.5, "ears": 0.6, "tail": 0.8, "turn": 340.0, "sit": "fold"},
 		"temper": {"bold": 0.3, "lively": 0.6, "greedy": 0.5, "friendly": 0.7}, "bark": 1.1},
 	{"id": "bulldog", "look": "bulldog: a wide chest on bowed front legs, a big head low on the shoulders, an undershot jaw, a screw of a tail",
@@ -80,12 +83,12 @@ const KINDS := [
 		"gait": {"bounce": 1.4, "wiggle": 0.6, "ears": 1.0, "tail": 0.6, "turn": 320.0, "sit": "neat"},
 		"temper": {"bold": 0.5, "lively": 0.85, "greedy": 0.5, "friendly": 0.75}, "bark": 1.2},
 	{"id": "collie", "look": "collie: a long nose, a white collar of fur, a long low plume of a tail",
-		"face": {"eye": 0.8, "eye_out": 0.45, "eye_round": 0.65, "nose": 0.9},
+		"face": {"eye": 0.95, "eye_out": 0.45, "eye_round": 0.75, "nose": 0.9},
 		"size": 1.05, "leg": 1.05, "body": 1.05, "girth": 1.0, "chest": 1.05, "waist": 0.85,
-		"neck": 1.15, "head": 0.92, "headw": 0.78, "headl": 1.25, "muzzle": 1.85, "muzzlew": 0.62, "carry": 0.0,
+		"neck": 1.15, "head": 0.95, "headw": 0.8, "headl": 1.3, "headh": 0.8, "muzzle": 1.85, "muzzlew": 0.66, "muzzle_base": 1.4, "carry": 0.0,
 		"ears": "fold", "ear_len": 0.95, "tail": "plume", "tail_len": 1.2, "tail_w": 1.25, "tail_set": -0.45, "coat": "thick",
 		"col": {"base": Color(0.78, 0.5, 0.22), "under": Color(0.98, 0.96, 0.92), "dark": Color(0.55, 0.32, 0.12), "collar": Color(0.2, 0.3, 0.75)},
-		"marks": ["ruff_white", "blaze", "socks", "tipped", "bib", "muzzle_pale"],
+		"marks": ["ruff_white", "blaze", "socks", "tipped", "bib"],
 		"gait": {"bounce": 0.9, "wiggle": 0.8, "ears": 0.6, "tail": 1.2, "turn": 330.0, "sit": "neat"},
 		"temper": {"bold": 0.5, "lively": 0.8, "greedy": 0.5, "friendly": 0.8}, "bark": 1.05},
 	{"id": "terrier", "look": "terrier: small and square, white with tan patches, a beard, a tail straight up",
@@ -136,10 +139,10 @@ const KINDS := [
 	{"id": "spotted", "look": "a spotted one: white with black spots, black ears, a long thin tail",
 		"face": {"eye": 1.0, "eye_round": 0.85, "loll": 0.3},
 		"size": 1.08, "leg": 1.15, "legw": 0.9, "body": 1.02, "girth": 0.9, "chest": 1.1, "waist": 0.72, "rump": 0.9,
-		"neck": 1.2, "head": 0.95, "headw": 0.88, "headl": 1.12, "muzzle": 1.35, "muzzlew": 0.8, "carry": 0.05,
+		"neck": 1.2, "head": 0.95, "headw": 0.86, "headl": 1.15, "headh": 0.88, "muzzle": 1.4, "muzzlew": 0.8, "muzzle_base": 1.2, "carry": 0.05,
 		"ears": "hang", "ear_len": 0.95, "ear_w": 0.9, "tail": "whip", "tail_len": 1.15, "tail_w": 0.75, "tail_set": -0.1, "coat": "smooth",
 		"col": {"base": Color(0.97, 0.96, 0.94), "under": Color(0.97, 0.96, 0.94), "dark": Color(0.08, 0.08, 0.09), "ear": Color(0.08, 0.08, 0.09), "collar": Color(0.86, 0.18, 0.2)},
-		"marks": ["spots", "ears_dark"],
+		"marks": ["spots", "face_spots", "eye_patch", "ear_left_dark"],
 		"gait": {"bounce": 1.1, "wiggle": 0.7, "ears": 1.0, "tail": 1.0, "turn": 330.0, "sit": "neat"},
 		"temper": {"bold": 0.65, "lively": 0.9, "greedy": 0.6, "friendly": 0.8}, "bark": 1.0},
 	{"id": "great_shaggy", "look": "a great shaggy one: a big warm rug of a dog, wheaten, hair over kind eyes, a heavy feathered tail",
@@ -233,7 +236,7 @@ static func full(id: String) -> Dictionary:
 	return k
 
 const DEFAULTS := {"size": 1.0, "leg": 1.0, "legw": 1.0, "hipw": 1.0, "body": 1.0, "girth": 1.0, "chest": 1.0, "waist": 1.0, "rump": 1.0,
-	"neck": 1.0, "head": 1.0, "headw": 1.0, "headl": 1.0, "muzzle": 1.0, "muzzlew": 1.0, "carry": 0.0, "jowls": 0.0, "hipw_f": 1.0, "hipw_r": 1.0, "bow": 0.0,
+	"neck": 1.0, "head": 1.0, "headw": 1.0, "headl": 1.0, "muzzle": 1.0, "muzzlew": 1.0, "headh": 1.0, "muzzle_base": 1.0, "carry": 0.0, "jowls": 0.0, "hipw_f": 1.0, "hipw_r": 1.0, "bow": 0.0,
 	"ears": "hang", "ear_len": 1.0, "ear_w": 1.0, "tail": "brush", "tail_len": 1.0, "tail_w": 1.0, "tail_set": 0.0,
 	"coat": "scruffy", "marks": [], "bark": 1.0, "body_kind": "shapes", "exact": false,
 	"temper": {"bold": 0.5, "lively": 0.5, "greedy": 0.5, "friendly": 0.5}}

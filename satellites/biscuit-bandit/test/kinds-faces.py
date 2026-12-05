@@ -22,6 +22,16 @@ def head_view(m, yaw_deg, cell, dist=2.0, fill=0.78, ss=2, z2=False):
     v = m["v"][used]
     lo, hi = v.min(0), v.max(0)
     c = (lo + hi) / 2
+    if m.get("head_c") is not None:
+        # framed on the HEAD (not the neck, not the ears' full hang): every head the same share of its cell
+        hc = np.array(m["head_c"], float); hr = np.array(m["head_r"], float)
+        c = hc + np.array([0.0, -0.2 * hr[1], -0.6 * hr[2]])
+        ext = 3.4 * math.sqrt(hr[0] * hr[1])
+        a = math.radians(yaw_deg)
+        d = np.array([math.sin(a), 0.0, -math.cos(a)])
+        eye = c + d * dist + np.array([0, 0.02, 0])
+        fov = math.degrees(2 * math.atan(ext / 2 / dist))
+        return zr.render([(m, (0, 0, 0), 0.0)], tuple(eye), tuple(c), fov=fov, W=cell, H=cell, ss=ss, want_z2=z2), fov, eye
     a = math.radians(yaw_deg)
     d = np.array([math.sin(a), 0.0, -math.cos(a)])        # the dog faces -z
     eye = c + d * dist + np.array([0, 0.02, 0])

@@ -19,8 +19,22 @@
   and 3/4: the OLD faces fail it in 13 of 17). A band rule was tried and is NOT a rule: it cannot tell a stripe
   from a blaze or mask the data asked for (old and new score alike); printed as INFO.
   Full run on the step-1 tree: 19/19 (346 s).
-- NEXT: (2) the five faces (whippet, collie, sausage, ginger, spotted) + grids front and 3/4 (work in progress
-  set aside in /tmp/biscuit-scratch-kinds/s2wip if the box stops, it is gone: redo from this block).
+- (2) FIVE FACES DONE: new data `headh` (the skull's height: a long low head) and `muzzle_base`; a long head
+  (muzzle >= 1.3) gets a BRIDGE from between the eyes to the nose (`_build_muzzle`), so it is a head that runs
+  into its nose, not a ball with a tube. The blaze now runs down the bridge (a muzzle painted all pale read as
+  a white tube). Whippet: fawn and white, long low head, rose ears, eyes 1.08, a blaze. Collie: long muzzle, a
+  blaze, a white RUFF under the chin (`ruff_white` tufts on the head). Sausage dog: black and tan, a long
+  muzzle, long ears, tan dots for brows, tan cheeks (`tan_cheeks`). Ginger (today's dog): whiskers and a rough
+  beard (`_ginger_face`, after today's triangles) and its right ear carried up (`ear_up_r` 0.65, a channel
+  bias: the ear's own spring tips it over), for the full and the cheap body. Spotted: spots ON the face
+  (`face_spots`), one black ear and one white (`ear_left_dark`), a dark patch round one eye (`eye_patch`).
+  Grids: `python3 test/kinds-faces.py DUMP OUT 6 200` writes OUT-front.png and OUT-3q.png (35 deg), each head
+  framed on its own head (same share of the cell); head-only dumps now keep the neck (the ruff, the collar).
+  `ginger_exact`: today's triangles but the eyes, then the ginger's own 405; bones but the right ear.
+  Full run on the step-2 tree 18/19 (cheap_body red: the cheap ginger lacked the ear), mended, then
+  cheap_body, ginger_exact, ground, moves_kind green.
+- NEXT: (3) the hall (work in progress in /tmp/biscuit-scratch-kinds/s3wip: `vc_mesh.gd`, `choose.gd`
+  `_hall`, `_aim`, the outline measure; gone if the box stops).
 
 ## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW
