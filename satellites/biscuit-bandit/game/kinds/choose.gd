@@ -174,10 +174,11 @@ const MAT_LIGHT := Color(0.70, 0.68, 0.62)
 const MAT_DARK := Color(0.30, 0.40, 0.34)
 const WALL_Z := -3.0
 const RAIL_Y := 0.62
-const LEAD_X0 := -0.74
-const LEAD_DX := 0.27
+const LEAD_X0 := -1.75
+const LEAD_DX := 0.2
 var _wall: MeshInstance3D
 var _sun: DirectionalLight3D
+var _leads: MeshInstance3D
 var _hide_front := false
 var outline := {}
 var hall_tris := 0
@@ -196,15 +197,20 @@ func _hall() -> void:
 	m.box(Vector3(16, 0.14, 0.05), Vector3(0, 0.07, wz + 0.07), Color(0.36, 0.25, 0.17))
 	m.box(Vector3(16, 0.035, 0.04), Vector3(0, 1.36, wz + 0.06), Color(0.42, 0.3, 0.2))
 	# the peg rail and the leads hanging from it, each its own colour (whole in the frame for every dog)
-	m.box(Vector3(1.4, 0.08, 0.05), Vector3(LEAD_X0 + 0.56, RAIL_Y, wz + 0.08), Color(0.36, 0.24, 0.15))
+	# the leads are their own mesh: held sideways they hang to the left of the dog in front, clear of every
+	# dog; held upright the frame is too narrow for them and they are not drawn (never cut by the edge)
+	var VCl := preload("res://kinds/vc_mesh.gd")
+	var lm = VCl.new()
+	lm.box(Vector3(LEAD_DX * 4.0 + 0.3, 0.08, 0.05), Vector3(LEAD_X0 + LEAD_DX * 2.0, RAIL_Y, wz + 0.08), Color(0.36, 0.24, 0.15))
 	var leads := [Color(0.85, 0.2, 0.2), Color(0.15, 0.4, 0.85), Color(0.2, 0.62, 0.3), Color(0.95, 0.72, 0.15), Color(0.6, 0.3, 0.7)]
 	for i in leads.size():
 		var x := LEAD_X0 + i * LEAD_DX
-		m.sphere(0.026, Vector3(x, RAIL_Y, wz + 0.13), Color(0.32, 0.21, 0.13), Vector3.ONE, 6, 3)
+		lm.sphere(0.026, Vector3(x, RAIL_Y, wz + 0.13), Color(0.32, 0.21, 0.13), Vector3.ONE, 6, 3)
 		var ln := 0.3 + 0.06 * float(i % 3)
-		m.box(Vector3(0.022, ln, 0.018), Vector3(x - 0.02, RAIL_Y - ln * 0.5, wz + 0.15), leads[i])
-		m.box(Vector3(0.022, ln * 0.82, 0.018), Vector3(x + 0.03, RAIL_Y - ln * 0.41, wz + 0.15), (leads[i] as Color).darkened(0.15))
-		m.box(Vector3(0.07, 0.03, 0.02), Vector3(x + 0.005, RAIL_Y - ln * 0.98, wz + 0.15), Color(0.75, 0.7, 0.62))
+		lm.box(Vector3(0.022, ln, 0.018), Vector3(x - 0.02, RAIL_Y - ln * 0.5, wz + 0.15), leads[i])
+		lm.box(Vector3(0.022, ln * 0.82, 0.018), Vector3(x + 0.03, RAIL_Y - ln * 0.41, wz + 0.15), (leads[i] as Color).darkened(0.15))
+		lm.box(Vector3(0.07, 0.03, 0.02), Vector3(x + 0.005, RAIL_Y - ln * 0.98, wz + 0.15), Color(0.75, 0.7, 0.62))
+	_leads = lm.commit(g, "HallLeads")
 	# the front door to the right, blue, a brass knob, a small window above
 	m.box(Vector3(1.05, 2.15, 0.06), Vector3(2.4, 1.075, wz + 0.04), Color(0.28, 0.44, 0.6))
 	m.box(Vector3(1.2, 0.08, 0.08), Vector3(2.4, 2.18, wz + 0.05), Color(0.9, 0.88, 0.82))
@@ -220,7 +226,7 @@ func _hall() -> void:
 	var w = VC.new()
 	w.box(Vector3(16, 4.0, 0.1), Vector3(0, 2.0, wz), Color.WHITE)
 	_wall = w.commit(g, "HallWall", wall_of(DogKinds.FIRST))
-	hall_tris = m.tris() + w.tris()
+	hall_tris = m.tris() + w.tris() + lm.tris()
 	# the small round mat under the dog in front (its own mesh: it grows and shrinks with the dog)
 	var mm = VC.new()
 	mm.cyl(1.0, 0.016, Vector3(0, 0.008, 0), Color.WHITE, -1.0, 32)
@@ -351,6 +357,7 @@ func _process(dt: float) -> void:
 	wm.albedo_color = wm.albedo_color.lerp(_wall_for(ids[index]), kk)
 	var mm := _mat.mesh.surface_get_material(0) as StandardMaterial3D
 	mm.albedo_color = mm.albedo_color.lerp(_mat_for(ids[index]), kk)
+	_leads.visible = screen().x >= screen().y
 	# the lens: the front dog about half the screen's height, its mat ending above the marks
 	_aim(hf, maxf(mr, _mat.scale.x))
 

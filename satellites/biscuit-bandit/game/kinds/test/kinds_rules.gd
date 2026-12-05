@@ -702,22 +702,27 @@ func case_choose_no_overlap() -> Dictionary:
 				bad.append([tag, sc.ids[i], "front share", snappedf(share, 0.01)])
 			if W < H and (wshare < 0.25 or wshare > 0.95):
 				bad.append([tag, sc.ids[i], "front width share", snappedf(wshare, 0.01)])
-			# the leads: each from its peg to its clip
+			# the leads: each from its peg to its clip (upright they are not drawn: none can be cut)
 			var cut := 0
 			var whole := 0
-			for li in 5:
+			for li in (5 if sc._leads.visible else 0):
 				var x: float = sc.LEAD_X0 + li * sc.LEAD_DX
 				var ln: float = 0.3 + 0.06 * float(li % 3)
 				var top: Vector2 = sc.px(Vector3(x, sc.RAIL_Y + 0.04, sc.WALL_Z + 0.13))
 				var bot: Vector2 = sc.px(Vector3(x + 0.03, sc.RAIL_Y - ln, sc.WALL_Z + 0.15))
 				var inside := func(p3: Vector2) -> bool: return p3.x >= 0.0 and p3.x <= W and p3.y >= 30.0 and p3.y <= H
 				var n_in: int = int(inside.call(top)) + int(inside.call(bot))
+				# and not hidden behind a dog (sideways): the lead's strip from its peg to its clip
+				var lr := Rect2(Vector2(minf(top.x, bot.x) - 3.0, top.y), Vector2(absf(bot.x - top.x) + 6.0, bot.y - top.y))
+				for rd in rects:
+					if W > H and n_in == 2 and (rd[1] as Rect2).intersects(lr):
+						n_in = 1
 				if n_in == 2:
 					whole += 1
 				elif n_in == 1:
 					cut += 1
 			leads_seen[tag + " " + sc.ids[i]] = [whole, cut]
-			if (W > H and whole < 5) or cut > 0:
+			if (W > H and (whole < 5 or not sc._leads.visible)) or cut > 0:
 				bad.append([tag, sc.ids[i], "leads whole, cut", whole, cut])
 	sc.queue_free()
 	KindsDress.clear_choice()
