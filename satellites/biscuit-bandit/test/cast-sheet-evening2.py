@@ -48,15 +48,14 @@ def main(shots, shots127, old_sheet, out):
     rows = []   # (title, [(image, caption)])
     olds = [(old_tut(old_sheet, i), f'OLD {i + 1}/6') for i in range(6)]
     rows.append(('OLD (10:20 sheet): the "Tut tut" two-shot, 4.0 s: hands on hips, a wagging forearm, the shake, "Go on, you."', olds))
-    rows.append(('NEW two-shot, 3.9 s (the framing ASKED of the DOG lane: aimed at her chest; frame_two as it stands is in the last row)',
+    rows.append(('NEW two-shot, 3.9 s: the BEAT LENS asked of the DOG lane (her head, hands, hips and the dog\'s head fill the frame; 1.9 m -> 1.35 m as she bends)',
                  [(tile(f'{shots}/cast5-tt_ask_{k}.png', f'tt_ask_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
     rows.append(('NEW from the CHASE lens behind the dog (the player\'s own camera), the same moments',
                  [(tile(f'{shots}/cast5-tt_chase_{k}.png', f'tt_chase_{k}')[0], f'{k}: {K_SAYS[k]}') for k in KS]))
     rows.append(('OLD from the chase lens (tut_tut_v1), and the DOG lane\'s frame_two AS IT STANDS (aimed at the waist: her head and arm leave the frame)',
                  [(tile(f'{shots}/cast5-tt_oldchase_30.png', 'tt_oldchase_30')[0], 'OLD chase, k .30'),
                   (tile(f'{shots}/cast5-tt_oldchase_80.png', 'tt_oldchase_80')[0], 'OLD chase, k .80'),
-                  (tile(f'{shots}/cast5-tt_two_05.png', 'tt_two_05')[0], 'frame_two as is, k .05'),
-                  (tile(f'{shots}/cast5-tt_two_23.png', 'tt_two_23')[0], 'frame_two as is, k .23: the arm is OUT')]))
+                  (tile(f'{shots}/cast5-tt_two_23.png', 'tt_two_23')[0], 'frame_two as it stands, k .23')]))
     rows.append(('A friend\'s marker IS that friend: five friends 2, 4 and 6 m ahead (steps 1, 2, 3, 3, 2); step one beside step four at 12 and 7 m',
                  [(tile(f'{shots}/cast5-marks_2.png', 'marks_2')[0], 'markers, 2 m'),
                   (tile(f'{shots}/cast5-marks_4.png', 'marks_4')[0], 'markers, 4 m'),
@@ -70,12 +69,20 @@ def main(shots, shots127, old_sheet, out):
         spec = importlib.util.spec_from_file_location('csf', os.path.join(os.path.dirname(__file__), 'cast-sheet-faces.py'))
         csf = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(csf)
-        for d, name, label in [(shots, 'tone0_v2', 'deep test tone BEFORE (lifted to a mid brown), midday'),
-                               (shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
+        # BEFORE: the 08:18 sheet's own row (cast-faces.png, "darkest (test) NEW": lifted to a mid brown)
+        before = None
+        fs_path = os.path.join(os.path.dirname(old_sheet), 'cast-faces.png')
+        if os.path.exists(fs_path):
+            fim = Image.open(fs_path).convert('RGB')
+            before = [fim.crop((x0, 166, x0 + 96, 262)) for x0 in [150, 250, 350, 450, 550, 666, 766, 866, 966, 1066]]
+        face_rows.append(('deep test tone BEFORE (08:18: lifted to a mid brown), midday', before))
+        for d, name, label in [(shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
                                (shots127, 'tone0_v2_ev', 'deep tone NEW, evening'),
                                (shots127, 'tone0_v2_nt', 'deep tone NEW, night'),
-                               (shots, 'tone3_v2', 'dark test tone, midday (for comparison)'),
-                               (shots, 'tone4_v2', 'the child, midday (for comparison)'),
+                               (shots127, 'tone3_v2_nt', 'dark test tone, night'),
+                               (shots127, 'tone4_v2_nt', 'the child, night'),
+                               (shots127, 'tone1_v2_nt', 'pale test tone, night'),
+                               (shots127, 'tone5_v2_ev', 'the old lady, evening'),
                                (shots127, 'tone5_v2_nt', 'the old lady, night (darker, thicker brows)')]:
             jj = f'{d}/cast4-shots.json'
             if os.path.exists(jj) and os.path.exists(f'{d}/cast4-{name}.png'):

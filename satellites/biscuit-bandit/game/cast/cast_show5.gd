@@ -74,16 +74,22 @@ func _reuse() -> void:
 			f.set("hello_step", "")
 			f.set("_h_down", 0.0)
 
+var world_rim := false
 func _light(part: String) -> void:
 	if part != "night":
 		for l in _night_lights:
 			if is_instance_valid(l):
 				l.queue_free()
 		_night_lights = []
+	# the WORLD lane's step 10 light has a FULL look (the game's default: lamps, glowing windows, the moon,
+	# its own rim on the cast's layer 20); step 9's light has none and ignores the set
+	if light.get("full") != null:
+		light.set("full", true)
 	light.call("show", "home", self)
 	light.call("pick", part)
 	CastRig.rim_all({"evening": 0.2, "night": 0.35}.get(part, 0.06))
 	rim_part = part
+	world_rim = light.get("_rim_cast") != null
 	if rim_light == null:
 		rim_light = DirectionalLight3D.new()
 		rim_light.name = "CastRimStandIn"
@@ -92,7 +98,8 @@ func _light(part: String) -> void:
 		rim_light.light_specular = 0.0
 		add_child(rim_light)
 	rim_light.light_color = Color(1.0, 0.86, 0.62)
-	rim_light.light_energy = {"evening": 0.35, "night": 0.7}.get(part, 0.0)
+	# the stand-in only where the WORLD lane's light brings no rim of its own for the cast
+	rim_light.light_energy = 0.0 if world_rim else {"evening": 0.35, "night": 0.7}.get(part, 0.0)
 
 ## The stand-in rim comes from behind the figures toward the lens, a little from above.
 func _aim_rim() -> void:
