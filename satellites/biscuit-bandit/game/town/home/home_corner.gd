@@ -26,7 +26,7 @@ func _ground() -> void:
 ## In HOME the corner's flowers and leaves (its "deco" meshes, no shadow already) are not drawn from
 ## further than DECO_FAR: from the far end of the street they are specks (the budget, the book's 2.3).
 ## Only this instance's drawing is set; the corner's file and its own scene are as they are.
-const DECO_FAR := 15.0             # was 18 (5 Dec: from the green end her back garden's flowers, behind her cottage, were 2,268)
+const DECO_FAR := 12.0             # (step 10: 15 -> 12, the corner in 6 m pieces now) was 18 (5 Dec: from the green end her back garden's flowers, behind her cottage, were 2,268)
 const KITCHEN_FAR := 16.0          # her kitchen's inside is not drawn from further (it is seen only through its door and window)
 func _ready() -> void:
 	super()
@@ -48,6 +48,7 @@ func _ready() -> void:
 ## settings; the frustum, the shadow pass and the draw distances can now leave out what is not in view.
 const PIECE_M := 6.0
 const PIECE_MIN := 300
+const PIECE_SPLIT_Y := 1.3      # the low part apart (under her 1.7 m hedges and the lens's height): the screens hide it
 func _resplit() -> void:
 	var pm := PIECE_M
 	var pmin := PIECE_MIN
@@ -62,7 +63,7 @@ func _resplit() -> void:
 		if nm.begins_with("Baked_ground") or nm.begins_with("Baked_far"):
 			out.append(mi)
 			continue
-		out.append_array(HomeGeo.resplit(mi, pm, pmin))
+		out.append_array(HomeGeo.resplit(mi, pm, pmin, PIECE_SPLIT_Y))
 	baked = out
 	room_meshes.clear()
 	for mi in baked:
@@ -87,16 +88,20 @@ const KDOOR := Vector2(7.4, 8.6)           # the kitchen door (south wall, 1.2 m
 const KDOOR_H := 2.15
 const KWIN := Vector2(9.85, 10.95)         # the window over the sink
 const KWIN_Y := Vector2(1.1, 2.1)
-const BASKET_AT := Vector3(9.0, 0.0, -7.75)   # her basket: just inside the door, its long side along her
-const BASKET_FACE := Vector3(8.0, 0.0, -6.75) # she faces the open door from it (the camera behind her has the room's diagonal)
+const BASKET_AT := Vector3(9.3, 0.0, -7.8)    # her basket: just inside the door, its long side along her
+# (step 10, "Home fits": second one) she faced the door straight, so the lens behind her looked THROUGH her at
+# the way out. A step east, turned to the sink window: the open door and the street beyond it stand clear at
+# her right shoulder, 12 to 28 degrees off the middle of the frame, with 6 degrees of room between them.
+const BASKET_FACE := Vector3(9.47, 0.0, -6.82)
 const C_HOUSE := Color(0.72, 0.5, 0.42)
 const C_KPAINT := Color(0.88, 0.8, 0.58)       # a butter-yellow kitchen
-const C_KTILE := Color(0.62, 0.3, 0.22)        # red quarry tiles
-const C_KTILE2 := Color(0.55, 0.25, 0.18)
+const C_KTILE := Color(0.56, 0.37, 0.28)       # quarry tiles, warm and worn (step 10: the reds shouted at evening;
+const C_KTILE2 := Color(0.5, 0.32, 0.24)       # a tone quieter than the sky through the door)
 const C_SCRUB := Color(0.82, 0.72, 0.56)       # the scrubbed table
 const C_DRESSER := Color(0.33, 0.48, 0.52)     # a painted dresser
+const C_KDOOR := Color(0.42, 0.5, 0.42)       # the kitchen door, open against the wall: a faded sage (it was red)
 const C_WICKER := Color(0.66, 0.5, 0.3)
-const C_TARTAN := Color(0.7, 0.2, 0.2)
+const C_TARTAN := Color(0.6, 0.28, 0.23)      # a faded tartan (it was a shouting red)
 const C_WOOD_DK := Color(0.42, 0.3, 0.2)
 const C_BRASS := Color(0.85, 0.68, 0.28)
 const C_IRON := Color(0.12, 0.12, 0.13)
@@ -132,7 +137,7 @@ func _kitchen_shell() -> void:
 	# the door: open INTO the kitchen against the wall (red, a dog flap low in it), the frame, a step outside
 	_frame(Vector3((KDOOR.x + KDOOR.y) * 0.5, KDOOR_H * 0.5, z1 + 0.01), KDOOR.y - KDOOR.x, KDOOR_H, false)
 	var dz := z1 - KT - 0.55
-	g.box(Vector3(0.05, 2.05, 1.05), Vector3(KDOOR.x + 0.06, 1.03, z1 - KT - 0.55), C_RED, false)
+	g.box(Vector3(0.05, 2.05, 1.05), Vector3(KDOOR.x + 0.06, 1.03, z1 - KT - 0.55), C_KDOOR, false)
 	g.box(Vector3(0.06, 0.34, 0.36), Vector3(KDOOR.x + 0.06, 0.32, dz + 0.15), Color(0.3, 0.3, 0.32), false)   # the dog flap
 	g.box(Vector3(0.08, 0.05, 0.05), Vector3(KDOOR.x + 0.1, 1.0, dz - 0.4), C_BRASS, false)
 	g.box(Vector3(1.0, 0.12, 0.5), Vector3(8.0, 0.06, -6.2), C_STONE)                                      # the step

@@ -128,7 +128,15 @@ func _ready() -> void:
 	for mi in g.finish():
 		# (step 10, "Home fits") the far ring round HOME was ONE mesh, drawn whole in every view, the half
 		# behind the lens too: cut in FAR_PIECE_M pieces so the frustum leaves out what is behind
-		fin.append_array(HomeGeo.resplit(mi, FAR_PIECE_M, 150) if str(mi.name) == "Baked_far" else [mi])
+		# and a spot's small things ("_fine": no side over 1.5 m) in FINE_PIECE_M pieces, so their draw distance
+		# (FINE_FAR) is judged from near each of them, not from the middle of a 24 m piece
+		var mn := str(mi.name)
+		if mn == "Baked_far":
+			fin.append_array(HomeGeo.resplit(mi, FAR_PIECE_M, 150))
+		elif mn.contains("_fine"):
+			fin.append_array(HomeGeo.resplit(mi, FINE_PIECE_M, 120))
+		else:
+			fin.append(mi)
 	for mi in fin:
 		var nm := str(mi.name).replace("Baked_", "")
 		var grp := nm.split("_")[0] + ("_fine" if nm.contains("_fine") else "")
@@ -175,6 +183,7 @@ func _ready() -> void:
 
 var build_cpu_ms := 0.0
 const FAR_PIECE_M := 30.0
+const FINE_PIECE_M := 8.0
 
 ## HER KITCHEN'S PORTALS (step 10, the budget): with the camera inside her kitchen, only what can be seen
 ## through its door or its window is drawn. Her basket at evening with the passers-by was 74 / 62,645: the
@@ -343,6 +352,12 @@ const OCCLUDERS := [
 	[1, -9.0, -1, Vector2(12.8, 32.8), Vector2(0.0, 5.6)],     # their backs (from the back yards and the lane)
 	[1, -4.0, 1, Vector2(-6.0, -2.0), Vector2(0.0, 2.7)],      # the cottage's solid west part, front
 	[1, -9.0, -1, Vector2(-6.0, -2.0), Vector2(0.0, 2.7)],     # and back
+	# her cottage's back wall, from the front (the street, her garden, her room): her back garden lies behind it
+	# (the back door's cat flap is a hole: the wall either side of the door, and the door above the flap)
+	[1, -9.0, 1, Vector2(-6.0, 0.85), Vector2(0.0, 2.7)],
+	[1, -9.0, 1, Vector2(1.55, 2.0), Vector2(0.0, 2.7)],
+	[1, -9.0, 1, Vector2(0.75, 1.65), Vector2(0.95, 2.7)],
+	[1, -9.0, 1, Vector2(12.8, 32.8), Vector2(0.0, 5.6)],      # the north houses' backs, from the street
 ]
 func _occluders_for(c: Vector3) -> Array:
 	var out := []
@@ -380,7 +395,7 @@ func _behind(box: AABB, c: Vector3, o: Array) -> bool:
 		if u < span.x + OCC_MARGIN or u > span.y - OCC_MARGIN:
 			return false
 		var y := c.y + (p.y - c.y) * t
-		if y < hy.x - 0.5 or y > hy.y - OCC_MARGIN:
+		if y < (hy.x + OCC_MARGIN if hy.x > 0.0 else -0.5) or y > hy.y - OCC_MARGIN:
 			return false
 	return true
 
@@ -1716,7 +1731,7 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
 const GROUND := [
 	# her kitchen (step 10): the basket's blanket, the door mat, the bowls' mat, the quarry tiles; her yard
-	["carpet", Rect2(8.62, -8.13, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(6.7, -7.29, 0.6, 0.38)],
+	["carpet", Rect2(8.92, -8.18, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(6.7, -7.29, 0.6, 0.38)],
 	["tile", Rect2(6.7, -11.8, 5.1, 5.1)],
 	["pavement", Rect2(7.85, -6.3, 0.85, 8.6)],                                  # the step and the stepping stones to her gate
 	["pavement", Rect2(4.8, -12.0, 1.7, 5.5)],                                    # the side path to the hole
