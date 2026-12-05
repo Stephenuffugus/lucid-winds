@@ -12,6 +12,9 @@ UNSEEN: the title's new frame, the dream's second mend, the pool's whole reach, 
 end + `goals_visible`; (3) asleep she breathes; (4) dust lit by the hour; (5) caught from behind, the gulp, the lean; then the
 wall test with the beat lens (cottage door swept), the press table, sheet `sheets/dog-lens.png`, report 133.
 
+**KINDS lane (brief 133, eyes, faces, the hall, the bulldog, the green, the hand-off; branch `biscuit-kinds-dec05`), 5 Dec 2026, 16:02 UTC, DONE:** merged the DOG head 8f950b3da. Eyes dark beads + rules face_eyes / face_one_skin; five faces; the chooser 8-10 draw calls (was 121) with each kind's wall measured; the bulldog; the green at second one; WORLD's one call `KindsDress.open_chooser` (top of `NOTES-kinds.md`). Sheet `sheets/dogs-3.png` made and opened; report 133 written. Read the RESUME block at the top of `NOTES-kinds.md`.
+Rules: `BB_SCRATCH=/tmp/biscuit-scratch-kinds tools/check.sh 1 && node test/kinds-rules.mjs`.
+
 **State, 5 Dec 2026, 12:05 UTC, the DOG lane, brief 127 (the feel you can SEE), DONE:** all five in, 66/66 at every commit:
 eb3c127da (1) twice as much; 6ce0f328e (2) dust, (3) the steal + the caught look, (5) yawn and stretch; e0b70e327 bigger skid puffs;
 7271da342 (4) the lens LOW behind her shoulder in tight places (`SHOULDER_ON`; room sweep nearest 1.12 m, HOME 1.78 m, never in a
