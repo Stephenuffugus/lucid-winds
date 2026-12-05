@@ -73,6 +73,13 @@ const MAX_GROW := 2.6
 const MAX_PX := 26.0               # (brief 128) the words' most on the screen, however near the lens
 const MIN_SHRINK := 0.35
 
+func _enter_tree() -> void:
+	if not (self in _all):
+		_all.append(self)
+
+func _exit_tree() -> void:
+	_all.erase(self)
+
 func show_text(t: String) -> void:
 	if t != text:
 		text = t
@@ -113,9 +120,67 @@ func _fit(cam: Camera3D = null) -> void:
 			if top.y < EDGE_PX:
 				off.y -= (EDGE_PX - top.y) * wpp / grow
 	if off != off_now:
-		off_now = off
-		_mat.set_shader_parameter("offset", off)
-		label.offset = Vector2(off.x, off.y + 0.03) / label.pixel_size
+		_set_off(off)
+	if cam != null:
+		_keep_clear(cam)
+
+func _set_off(off: Vector2) -> void:
+	off_now = off
+	_mat.set_shader_parameter("offset", off)
+	label.offset = Vector2(off.x, off.y + 0.03) / label.pixel_size
+
+## (brief 137 item 3) Never over another bubble or a head: the card tries its own side, then the
+## other side, then higher (a taller neighbour's head), up to about a metre; where every place covers
+## something it is hidden this frame (a hail's waits its turn). `blocked` says so (the rules read it).
+static var _all: Array = []
+var blocked := false
+func _keep_clear(cam: Camera3D) -> void:
+	var others := []
+	for b in _all:
+		if b != self and is_instance_valid(b) and not (b as Node).is_queued_for_deletion() and (b as Node3D).is_visible_in_tree() and not bool(b.get("blocked")):
+			others.append((b as CastBubble).screen_rect(cam).grow(2.0))
+	var own := get_parent()
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group("greetable"):
+			if n == own or not (n is CastPerson) or n.is_queued_for_deletion() or not (n as Node3D).is_visible_in_tree():
+				continue
+			var hr := float(n.get("hr"))
+			var hc: Vector3 = (n as Node3D).global_transform * (n.call("bone_global", "head") as Transform3D).origin
+			if cam.is_position_behind(hc) or cam.global_position.distance_to(hc) > 30.0:
+				continue
+			var c := cam.unproject_position(hc)
+			var e := cam.unproject_position(hc + cam.global_transform.basis.y * hr * 1.3)
+			var rr := absf(c.y - e.y)
+			others.append(Rect2(c - Vector2(rr * 0.8, rr), Vector2(rr * 1.6, rr * 1.9)))
+	if others.is_empty():
+		blocked = false
+		return
+	var base := off_now
+	var vs := cam.get_viewport().get_visible_rect().size
+	var cands := [base, Vector2(-base.x, base.y)]
+	for up in [1.6, 3.2, 4.8]:
+		cands.append_array([Vector2(base.x, base.y + TEXT_H * up), Vector2(-base.x, base.y + TEXT_H * up)])
+	for cand in cands:
+		_set_off(cand)
+		var r := screen_rect(cam)
+		if r.position.y < EDGE_PX * 0.5 or r.position.x < EDGE_PX * 0.5 or r.end.x > vs.x - EDGE_PX * 0.5:
+			continue                  # (the fit's own rule: the card stays inside the picture)
+		var hit := false
+		for o in others:
+			if r.intersects(o):
+				hit = true
+				break
+		if not hit:
+			blocked = false
+			card.visible = true
+			label.visible = true
+			return
+	_set_off(base)
+	# only a hail's call waits its turn (hidden); a beat's words ("Tut tut!") always show, on its own side
+	var own_perf = own.get("performing") if own != null else null
+	blocked = own_perf != null and str(own_perf) == "hail"
+	card.visible = not blocked
+	label.visible = not blocked
 
 ## The card's corners on the screen of `cam` (the rules).
 func screen_rect(cam: Camera3D) -> Rect2:

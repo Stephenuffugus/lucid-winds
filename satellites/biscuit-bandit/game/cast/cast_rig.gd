@@ -392,6 +392,10 @@ render_mode cull_back;
 uniform float self_light = 0.55;
 uniform float edge_light = 0.35;
 uniform float rim = 0.14;            // the ONE material hook (CastRig.set_rim): the WORLD lane's night rim
+// (brief 137 item 4) at night: near-white is a soft pale grey (white hair was the brightest thing in the
+// frame) and the outline light leaves the face (its small parts each had a bright rim: pale speckles)
+uniform float bright_cap = 1.0;
+uniform float face_edge = 1.0;
 varying float v_glow;
 void vertex() {
 	// sRGB vertex colours, converted exactly where StandardMaterial3D converts them
@@ -402,16 +406,20 @@ void vertex() {
 	v_glow = 1.0 - COLOR.a;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	// the cap is a brightness (sRGB luma) and scales the colour (its hue kept); in linear output it is converted
+	float capl = OUTPUT_IS_SRGB ? bright_cap : pow(bright_cap, 2.2);
+	float lum = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 c = COLOR.rgb * min(1.0, capl / max(lum, 0.0001));
+	ALBEDO = c;
 	ROUGHNESS = 0.9;
 	RIM = rim;
 	RIM_TINT = 0.5;
 	// the face's own soft light is a FILL: the same share of every colour on the face, so a
 	// brow keeps its contrast against the skin in sun and in shade (shade lowers it evenly)
-	EMISSION = COLOR.rgb * v_glow * self_light;
+	EMISSION = c * v_glow * self_light;
 	// a soft light round the outline (sun or shade): dark clothes part from a dark wall
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION += mix(COLOR.rgb, vec3(0.3, 0.29, 0.27), 0.5) * fr * edge_light;
+	EMISSION += mix(c, vec3(0.3, 0.29, 0.27), 0.5) * fr * edge_light * mix(1.0, 1.0 - min(v_glow * 3.0, 1.0), 1.0 - face_edge);
 }
 """
 const SHADER_V1 := """
@@ -532,10 +540,18 @@ static func rim_all(strength: float) -> void:
 	# WORLD's night as it was (fill 0.55): 23 of 30 faces under the floor 1.5, brows on dark skins worst
 	# (a black brow cannot reach 1.5 on a skin of luminance 0.02). Costs nothing: no light, no pass.
 	face_light_now = face_light_override if face_light_override > 0.0 else (NIGHT_FACE_LIGHT if rim_now >= 0.3 else DAY_FACE_LIGHT)
+	night_now = rim_now >= 0.3
 	if _shared_mat != null:
 		(_shared_mat as ShaderMaterial).set_shader_parameter("rim", rim_now)
 		(_shared_mat as ShaderMaterial).set_shader_parameter("self_light", face_light_now)
+		(_shared_mat as ShaderMaterial).set_shader_parameter("bright_cap", NIGHT_BRIGHT_CAP if night_now else 1.0)
+		(_shared_mat as ShaderMaterial).set_shader_parameter("face_edge", 0.0 if night_now else 1.0)
 
+## (brief 137 item 4) the night's cap on brightness (sRGB luma; the colour scaled, its hue kept): white
+## hair (0.92) reads as a soft pale grey; a pale skin (about 0.8) is a tenth darker, the dog's ginger,
+## the coats and darker skins are under it and unchanged
+const NIGHT_BRIGHT_CAP := 0.7
+static var night_now := false
 const DAY_FACE_LIGHT := 0.55
 const NIGHT_FACE_LIGHT := 1.45           # (15:42) the sweep: 1.0 3 of 10 under, 1.2 14 of 60, 1.45 5 of 60 (all in porch shade)
 static var face_light_now := 0.55
@@ -559,6 +575,8 @@ func _material() -> Material:
 		m.shader = sh
 		m.set_shader_parameter("rim", rim_now)
 		m.set_shader_parameter("self_light", face_light_now)
+		m.set_shader_parameter("bright_cap", NIGHT_BRIGHT_CAP if night_now else 1.0)
+		m.set_shader_parameter("face_edge", 0.0 if night_now else 1.0)
 		_shared_mat = m
 	return _shared_mat
 
@@ -736,6 +754,7 @@ func _process(dt: float) -> void:
 	if _pos_seen and dt > 0.0:
 		var v := Vector2(gp.x - _last_pos.x, gp.z - _last_pos.z).length() / dt
 		speed = lerpf(speed, minf(v, 12.0), minf(1.0, dt * 8.0))
+		_own_v = lerpf(_own_v, minf(v, 12.0), minf(1.0, dt * 8.0))
 		yaw_rate = lerpf(yaw_rate, wrapf(gy - _last_yaw, -PI, PI) / dt, minf(1.0, dt * 6.0))
 	_pos_seen = true
 	_last_pos = gp
@@ -746,7 +765,9 @@ func _process(dt: float) -> void:
 	if _sh_t <= 0.0:
 		_sh_t = 0.25
 		shadow_by_distance()
+		lens_check()
 	build_by_distance()
+	_aside_step(dt)
 	_acc += dt
 	_skip += 1
 	if _skip < pose_every:
@@ -755,6 +776,137 @@ func _process(dt: float) -> void:
 	pose_frame(_acc)
 	_acc = 0.0
 	_flush()
+
+# ------------------------------------------------------------------ out of her lens (brief 137 item 2)
+## A figure at REST never stands within a metre of the lens, nor between the lens and the dog, nor
+## (a person) with a gate pillar, a post or a door's jamb over its chest or face from the lens: it
+## steps aside to the open side (the side it is on, else the other), up to 1.7 m. The step is DRAWN
+## (`aside`, in the figure's own frame: its meshes, its blob and bone_global move, so its marker, its
+## bubble and its beat's frame points go with it), so whoever owns its place (the rounds, a STORY
+## beat) keeps it; when the owner walks it on, the step goes back as it walks. Checked four times a
+## second, never during a hello or a beat. `lens_courtesy = false` switches it off.
+var lens_courtesy := true
+var aside := Vector3.ZERO
+var _aside_to := Vector3.ZERO
+var _own_v := 0.0
+var aside_log: Array = []           # each step: [why, metres] (the rules read it)
+var _last_cam := Vector3.INF
+var _snap_aside := false
+const ASIDE_SPEED := 1.0
+const LENS_CLEAR := 1.0
+
+## Why this figure, drawn at world point `q`, is in her lens ("" when it is not): "near" the lens,
+## "between" the lens and the dog, "covered" (a person whose chest or face a wall, pillar or post hides).
+func lens_trouble(q: Vector3, cam: Vector3, d: Node3D, rays := true) -> String:
+	var r := blob_radius()
+	if Vector2(q.x - cam.x, q.z - cam.z).length() < LENS_CLEAR + r:
+		return "near"
+	if d != null:
+		var dh := dog_head_of(d)
+		var a := Vector2(cam.x, cam.z)
+		var b := Vector2(dh.x, dh.z)
+		var ab := b - a
+		var t := (Vector2(q.x, q.z) - a).dot(ab) / maxf(ab.length_squared(), 1e-4)
+		if t > 0.0 and t < 1.0 and (Vector2(q.x, q.z) - (a + ab * t)).length() < r + 0.2:
+			return "between"
+	var hv = get("H")
+	if rays and hv != null and is_inside_tree() and cam.distance_to(q) < 16.0:
+		var space := get_world_3d().direct_space_state
+		var ex := []
+		if d is CollisionObject3D:
+			ex.append((d as CollisionObject3D).get_rid())
+		# the chest and the face hidden while the rest shows (a pillar, a post, a jamb in front): "covered";
+		# all of it hidden (behind a house wall, from inside her kitchen) is out of view, not in her lens
+		var across := (q - cam).cross(Vector3.UP).normalized() * 0.3
+		var hid := func(tgt: Vector3) -> bool:
+			var pq := PhysicsRayQueryParameters3D.create(cam, tgt)
+			pq.exclude = ex
+			var hit := space.intersect_ray(pq)
+			return not hit.is_empty() and (hit["position"] as Vector3).distance_to(tgt) > 0.35
+		var Hh := float(hv)
+		if hid.call(q + Vector3(0, Hh * 0.72, 0)) or hid.call(q + Vector3(0, Hh * 0.92, 0)):
+			for o in [Vector3(0, Hh * 1.02, 0), Vector3(0, Hh * 0.3, 0), Vector3(0, Hh * 0.8, 0) + across, Vector3(0, Hh * 0.8, 0) - across]:
+				if not hid.call(q + o):
+					return "covered"
+	return ""
+
+func lens_check() -> void:
+	if not lens_courtesy or not built or host != null or not is_visible_in_tree():
+		return
+	if _own_v > 0.35:
+		_aside_to = Vector3.ZERO
+		return
+	if build_held():
+		return
+	var lp = lens_pos(false)
+	if not (lp is Vector3):
+		return
+	var cam: Vector3 = lp
+	var cut := _last_cam != Vector3.INF and cam.distance_to(_last_cam) > 2.5    # the lens jumped: a cut, a new view
+	_last_cam = cam
+	var d := dog_node()
+	var me := global_position + global_basis * aside
+	var why := lens_trouble(me, cam, d)
+	if why == "":
+		return
+	_snap_aside = cut
+	# the open side: across the line from the lens to the dog (or to this figure), the side it is on first
+	var fwd := (dog_head_of(d) - cam) if d != null else (me - cam)
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		fwd = -global_basis.z
+	var side := fwd.normalized().cross(Vector3.UP)
+	var on := signf(side.dot(global_position - cam))
+	if on == 0.0:
+		on = 1.0
+	var best = null
+	for sg in [on, -on]:
+		for m in [0.5, 0.8, 1.1, 1.4, 1.7]:
+			var q: Vector3 = global_position + side * (sg * m)
+			if lens_trouble(q, cam, d) != "":
+				continue
+			if not _floor_free(global_position, q):
+				continue
+			best = q
+			break
+		if best != null:
+			break
+	if best == null:
+		aside_log.append([why + "_stuck", 0.0])
+		return
+	var loc: Vector3 = global_basis.inverse() * ((best as Vector3) - global_position)
+	loc.y = 0.0
+	_aside_to = loc
+	aside_log.append([why, snappedf(loc.length(), 0.01)])
+	if _snap_aside:
+		aside = loc                          # on a cut nobody sees the step: be there already
+		_aside_step(0.0)
+
+## Nothing solid between where it stands and where it would step (a wall, a fence, a gate).
+func _floor_free(a: Vector3, b: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var space := get_world_3d().direct_space_state
+	for h in [0.3, 0.9]:
+		var pq := PhysicsRayQueryParameters3D.create(a + Vector3(0, h, 0), b + Vector3(0, h, 0) + (b - a).normalized() * 0.25)
+		var d := dog_node()
+		if d is CollisionObject3D:
+			pq.exclude = [(d as CollisionObject3D).get_rid()]
+		if not space.intersect_ray(pq).is_empty():
+			return false
+	return true
+
+func _aside_step(dt: float) -> void:
+	if mesh_inst == null or (aside == _aside_to and dt > 0.0):
+		return
+	aside = aside.move_toward(_aside_to, ASIDE_SPEED * dt)
+	if dt > 0.0:
+		speed = maxf(speed, ASIDE_SPEED * 0.9)
+	for m in [mesh_inst] + build_meshes.slice(1):
+		if m != null:
+			(m as Node3D).position = aside
+	if blob != null:
+		blob.position = aside + Vector3(0, 0.012, 0)
 
 # ------------------------------------------------------------------ far builds (brief 137)
 ## Far from the LENS a figure wears a cheaper build of itself: made once on first use, on the
@@ -774,13 +926,15 @@ var build_tris: Array = []            # triangles per build; [0] the full one
 var build_log: Array = []             # each change: [level, metres from the lens, held] (the rules read it)
 static var lens_cam: Node3D = null
 
-func lens_pos() -> Variant:
+func lens_pos(or_dog := true) -> Variant:
 	if lens_cam != null and is_instance_valid(lens_cam) and lens_cam.is_inside_tree():
 		return lens_cam.global_position
 	if is_inside_tree():
 		var c := get_viewport().get_camera_3d()
 		if c != null:
 			return c.global_position
+	if not or_dog:
+		return null
 	var d := dog_node()
 	return d.global_position if d != null else null
 
@@ -872,6 +1026,7 @@ func _make_build(level: int) -> void:
 	mi.layers = mesh_inst.layers
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
+	mi.position = aside
 	mi.tree_entered.connect(_attach_build.bind(mi))
 	add_child(mi)
 	_attach_build(mi)
@@ -972,7 +1127,7 @@ func pose_frame(_dt: float) -> void:
 
 # ------------------------------------------------------------------ tests and looks
 func bone_global(nm: String) -> Transform3D:
-	return _G[B[nm]]
+	return _G[B[nm]] if aside == Vector3.ZERO else Transform3D(Basis(), aside) * _G[B[nm]]
 
 func snapshot() -> Array:
 	return _G.duplicate()

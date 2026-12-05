@@ -264,8 +264,10 @@ func _process(dt: float) -> void:
 	_place(dt)
 	_builds_by_distance()
 
+var _cam_now = null
 func _place(dt: float) -> void:
 	var dog: Node3D = (figs[0] as CastRig).dog_node()
+	_cam_now = (figs[0] as CastRig).lens_pos(false)
 	var dog_head := CastRig.dog_head_of(dog) if dog != null else Vector3.ZERO
 	var mm := blobs.multimesh
 	for i in count:
@@ -307,6 +309,13 @@ func _place(dt: float) -> void:
 			e["dir"] = o["dir"]
 			e["stop"] = o["stop"]
 			e["win"] = o["win"]
+		# (brief 137 item 2) one stopped at a window in her lens moves along the glass, out of it
+		if float(e["stop"]) > 0.0 and lead and dog != null and _cam_now is Vector3:
+			var here: Vector3 = f.global_position
+			if f.lens_trouble(here, _cam_now, dog, false) != "":
+				e["side"] = clampf(float(e["side"]) + (0.6 if float(e["side"]) <= 0.0 else -0.6) * -1.0, -1.6, 1.6)
+				if pr >= 0:
+					(st[pr] as Dictionary)["side"] = float(e["side"]) + 0.62
 		var at: Array = _at(float(e["d"]))
 		var p: Vector3 = at[0]
 		var fwd: Vector3 = at[1] * float(e["dir"])

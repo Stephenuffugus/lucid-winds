@@ -43,7 +43,7 @@ func _ready() -> void:
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
 		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far", "night_lit", "bubble_on_screen",
-		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod", "far_switch"]
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod", "far_switch", "marks_on_screen", "lens_clear", "one_hail", "gather_not_parade"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2395,6 +2395,62 @@ func _case_marks_clear() -> Dictionary:
 	cam.queue_free()
 	return {"pass": ok, "views": res}
 
+## (brief 137 item 5) Markers stay on the screen: in a phone's 844 x 390 frame from the chase lens,
+## the five friends at 2, 3, 4, 6 and 10 m: every marker drawn is whole inside the frame, below the
+## goal strip (the top 12 %), clear of the button columns (13 % each side), and never on a face.
+func _case_marks_on_screen() -> Dictionary:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(844, 390)
+	add_child(sv)
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	sv.add_child(cam)
+	cam.current = true
+	var m := CastFriendMarks.new()
+	m.cam = cam
+	add_child(m)
+	var d := _fake_dog(Vector3(0, 0, 0))
+	d.rotation.y = 0.0
+	m.dog = d
+	CastRig.the_dog = d
+	var res := {}
+	var ok := true
+	var roles := ["postman", "old_lady", "baker", "gardener", "child"]
+	var at := [[2.0, 0.35], [3.0, -0.6], [4.0, 1.1], [6.0, -1.6], [10.0, 0.4]]
+	var ps := []
+	for i in roles.size():
+		var p := _person(roles[i])
+		p.global_position = Vector3(float(at[i][1]), 0, -float(at[i][0]))
+		p.rotation.y = 0.0
+		ps.append(p)
+		m.watch(p)
+		m.set_step(p, 3, true)
+	for dz in [0.0, -1.0, -2.0]:
+		d.global_position = Vector3(0, 0, dz)
+		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), d.global_position + Vector3(0, 0.79, 1.975))
+		for p in ps:
+			_run(p, 20)
+		for k in 20:
+			m.tick(1.0 / 60.0)
+		for e in m.shown_list:
+			var n: Node3D = e[0]
+			var tr: Transform3D = e[1]
+			var r := Rect2(cam.unproject_position(tr.origin), Vector2.ZERO)
+			for sx in [-0.5, 0.5]:
+				for sy in [-0.5, 0.5]:
+					r = r.expand(cam.unproject_position(tr * Vector3(sx, sy, 0)))
+			var face: Rect2 = _marks_rects(m, n, cam)[0]
+			var inside := r.position.x >= 0.13 * 844 - 1 and r.end.x <= 0.87 * 844 + 1 and r.position.y >= 0.12 * 390 - 1 and r.end.y <= 390
+			var off_face := not r.intersects(face)
+			var key := "%s_%dm" % [n.get("role"), int(round(-n.global_position.z + d.global_position.z + 1.975))]
+			res[key] = {"rect": [int(r.position.x), int(r.position.y), int(r.end.x), int(r.end.y)], "ok": inside and off_face}
+			ok = ok and inside and off_face
+	var shown := res.size()
+	CastRig.the_dog = null
+	for n in ps + [m, d, sv]:
+		n.queue_free()
+	return {"pass": ok and shown >= 6, "shown": shown, "marks": res}
+
 ## (brief 128 item 2) A friend's marker IS that friend: their own face from their own body's
 ## colours and shapes (a table row each: skin or coat, hair and its style, hat, glasses), the
 ## rows all different; a stranger has none until the first hello (met(), or the dog's own
@@ -2514,9 +2570,11 @@ func _case_best_from_far() -> Dictionary:
 		for lv in [1, 3]:
 			var p := _person(role)
 			p.set_friend(lv)
+			CastPerson.hail_speaker = null
 			var d := Node3D.new()
 			add_child(d)
 			CastRig.the_dog = d
+			CastRig.lens_cam = d          # the lens where she is (a camera left by another rule must not count)
 			var said := []
 			p.voice.connect(func(w): said.append(w))
 			var start_at := -1.0
@@ -2558,17 +2616,201 @@ func _case_best_from_far() -> Dictionary:
 				"head_down_at_7m": snappedf(head_drop_7, 0.01), "hand_out_front_at_7m": snappedf(hand_out_7, 0.01),
 				"turned_off_her_at_7m_rad": snappedf(face_turn_7, 0.01), "step_m": snappedf(stepped, 0.01), "hand_out": palm, "bubble": bubble, "sound": said}
 			CastRig.the_dog = null
+			CastRig.lens_cam = null
 			p.queue_free()
 			d.queue_free()
+		# (brief 137 item 3) from 12 m the call is the arm and the "hail_far" sound (words were 6 px there);
+		# a hail inside 8 m is the call in a bubble with the "hail" sound
+		var q := _person(role)
+		q.set_friend(3)
+		var dq := Node3D.new()
+		add_child(dq)
+		CastRig.the_dog = dq
+		dq.global_position = Vector3(0.5, 0, -6.5)
+		CastRig.lens_cam = dq
+		var said_q := []
+		q.voice.connect(func(w): said_q.append(w))
+		_run(q, 5)
+		q.hail_quiet = false
+		q.perform("hail", dq)
+		var bq := ""
+		for k in 60:
+			_run(q, 1)
+			if q.bubble != null and q.bubble.visible and bq == "":
+				bq = str(q.bubble.get("text"))
+		rows["near_call"] = {"bubble": bq, "sound": said_q}
+		CastRig.the_dog = null
+		CastRig.lens_cam = null
+		q.queue_free()
+		dq.queue_free()
 		var b: Dictionary = rows["lv3"]
 		var o: Dictionary = rows["lv1"]
 		var r_ok: bool = float(b["starts_at_m"]) <= 12.0 and float(b["starts_at_m"]) >= 10.0 and b["first"] == "hail" and (float(b["hand_over_head_at_7m"]) > 0.15 or (float(b["head_down_at_7m"]) > 0.1 and float(b["hand_out_front_at_7m"]) > 0.35)) \
-			and float(b["step_m"]) > 0.4 and bool(b["hand_out"]) and str(b["bubble"]) == CastWords.say(role, "call") and "hail" in b["sound"] \
+			and float(b["step_m"]) > 0.4 and bool(b["hand_out"]) and str(b["bubble"]) == "" and "hail_far" in b["sound"] and str(rows["near_call"]["bubble"]) == CastWords.say(role, "call") and "hail" in rows["near_call"]["sound"] \
 			and float(o["starts_at_m"]) <= 5.0 and float(o["hand_over_head_at_7m"]) < -0.3 and float(o["head_down_at_7m"]) < 0.05 and float(o["hand_out_front_at_7m"]) < 0.2 and float(b["turned_off_her_at_7m_rad"]) < 0.6
 		rows["ok"] = r_ok
 		ok = ok and r_ok
 		out[role] = rows
 	return {"pass": ok, "roles": out}
+
+## (brief 137 item 3) NOT A PARADE: three best friends side by side as she trots in from 14 m: ONE
+## calls (the nearest, words only once inside 8 m), the others wave without a bubble or a sound;
+## never two hail bubbles at once. Two people walking side by side at one pace are never in step.
+func _case_one_hail() -> Dictionary:
+	var d := Node3D.new()
+	add_child(d)
+	CastRig.the_dog = d
+	CastRig.lens_cam = d
+	CastPerson.hail_speaker = null
+	var ps := []
+	var calls := {}
+	var roles := ["old_lady", "postman", "child"]
+	for i in roles.size():
+		var p := _person(roles[i])
+		p.set_friend(3)
+		p.global_position = Vector3(-1.2 + 1.2 * i, 0, 0.3 * i)
+		ps.append(p)
+		calls[roles[i]] = []
+		var r: String = roles[i]
+		p.voice.connect(func(w): calls[r].append(w))
+	var max_bubbles := 0
+	var dist := 14.0
+	while dist > 4.0:
+		d.global_position = Vector3(0.3, 0, -dist)
+		for p in ps:
+			_run(p, 1)
+		var nb := 0
+		for p in ps:
+			if p.bubble != null and p.bubble.visible and not bool(p.bubble.get("blocked")) and p.performing == "hail":
+				nb += 1
+		max_bubbles = maxi(max_bubbles, nb)
+		dist -= 1.6 / 60.0
+	# all three see her at once at 7 m (round a corner): one call in ONE bubble, two waves
+	var max_near := 0
+	CastPerson.hail_speaker = null
+	for p in ps:
+		p.act_name = ""
+		p.performing = ""
+		p._far_armed = true
+		p.hail_quiet = false
+	# the player's lens 2 m behind her (words only inside 8 m of it): she is 5.6 m from them
+	d.global_position = Vector3(0.3, 0, -5.6)
+	var sv := SubViewport.new()
+	sv.size = Vector2i(844, 390)
+	add_child(sv)
+	var lens := Camera3D.new()
+	lens.fov = 58.0
+	sv.add_child(lens)
+	lens.global_transform = Transform3D().looking_at(Vector3(0, 1.3, 0) - Vector3(0.3, 0.8, -7.6), Vector3.UP).translated(Vector3(0.3, 0.8, -7.6))
+	lens.current = true
+	CastRig.lens_cam = lens
+	var quiet_near := 0
+	var dbg := {}
+	for k in 150:
+		for p in ps:
+			_run(p, 1)
+			if p.bubble != null and p.bubble.visible:
+				p.bubble._fit(lens)          # as the phone's 844 x 390 lens sees it
+		var nb := 0
+		for p in ps:
+			if p.bubble != null and p.bubble.visible and not bool(p.bubble.get("blocked")) and p.performing == "hail":
+				nb += 1
+		max_near = maxi(max_near, nb)
+		if k == 40:
+			for p in ps:
+				if p.performing == "hail" and not p.hail_quiet:
+					dbg = {"k": snappedf(p.act_k(), 0.01), "bubble": p.bubble != null, "vis": p.bubble.visible if p.bubble != null else false,
+						"blocked": p.bubble.get("blocked") if p.bubble != null else null, "text": p.bubble.get("text") if p.bubble != null else "",
+						"rect": str(p.bubble.screen_rect(lens)) if p.bubble != null else "", "lens_m": snappedf(p._lens_m(), 0.1)}
+	for p in ps:
+		if p.hail_quiet:
+			quiet_near += 1
+	var callers := 0
+	var wavers := 0
+	var hailed := 0
+	for r in roles:
+		var c: Array = calls[r]
+		if "hail" in c or "hail_far" in c:
+			callers += 1
+	for p in ps:
+		if int(p.act_count.get("hail", 0)) > 0:
+			hailed += 1
+			if p.hail_quiet:
+				wavers += 1
+	# in step? two people walking side by side at one pace
+	var a := _person("gardener")
+	var b := _person("baker")
+	a.idle = true
+	b.idle = true
+	for k in 30:
+		a.position += Vector3(0, 0, -1.2 / 60.0)
+		b.position += Vector3(0, 0, -1.2 / 60.0)
+		a._process(1.0 / 60.0)
+		b._process(1.0 / 60.0)
+	var ph := absf(wrapf(a.phase - b.phase, -0.5, 0.5))
+	CastRig.the_dog = null
+	CastRig.lens_cam = null
+	CastPerson.hail_speaker = null
+	for n in ps + [a, b, d, sv]:
+		n.queue_free()
+	var ok := callers == 1 and hailed == 3 and wavers == 2 and max_bubbles <= 1 and max_near == 1 and quiet_near == 2 and ph > 0.08
+	return {"pass": ok, "callers": callers, "wavers": wavers, "hailed": hailed, "most_hail_bubbles_at_once": max_bubbles, "at_7m_bubbles": max_near, "at_7m_waving": quiet_near, "caller_at_k": dbg, "calls": calls, "walk_phase_apart": snappedf(ph, 0.01)}
+
+## (brief 137 item 3) FRIENDS WHO COME TO HER (rounds.gather): five from where each was, one after
+## another (each arrives 0.6 s or more after the last), each at their own pace, never three level with
+## each other at any moment (two abreast at most), and never in step (walk phases apart).
+func _case_gather_not_parade() -> Dictionary:
+	var r := _rounds("evening")
+	r.settle("evening")
+	for k in 30:
+		r.tick(1.0 / 60.0)
+	var roles := ["old_lady", "postman", "child", "gardener", "baker"]
+	var her := Vector3(4.0, 0, 4.4)
+	var places := r.gather(her, Vector3(1, 0, 0), roles)
+	var arrive := {}
+	r.arrived.connect(func(role, _p): if not arrive.has(role): arrive[role] = t_now)
+	var most_level := 0
+	var in_step := 0
+	var step_run := {}
+	for f in 2700:
+		t_now = f / 60.0
+		r.tick(1.0 / 60.0)
+		for role in roles:
+			(r.members[role] as CastRig)._process(1.0 / 60.0)
+		# level with each other: along the way she looks within 0.4 m, and within 1.6 m across
+		var going := roles.filter(func(role): return float((r._m[role] as Dictionary)["wait"]) <= 0.0)
+		var pos := going.map(func(role): return (r.members[role] as Node3D).position)
+		var lvl := func(a: Vector3, b: Vector3) -> bool:
+			return absf((a - her).x - (b - her).x) < 0.4 and a.distance_to(b) < 1.7
+		for i in pos.size():
+			for j in range(i + 1, pos.size()):
+				if not lvl.call(pos[i], pos[j]):
+					continue
+				most_level = maxi(most_level, 2)
+				for k in range(j + 1, pos.size()):
+					if lvl.call(pos[i], pos[k]) and lvl.call(pos[j], pos[k]):
+						most_level = 3
+		# in step: two walking with the same foot forward (phases within 0.05) for more than a second
+		var walking := roles.filter(func(role): return r.walking(role) and float((r._m[role] as Dictionary)["wait"]) <= 0.0 and (r.members[role] as CastPerson).speed > 0.3)
+		for i in walking.size():
+			for j in range(i + 1, walking.size()):
+				var key: String = walking[i] + walking[j]
+				var pa: float = (r.members[walking[i]] as CastPerson).phase
+				var pb: float = (r.members[walking[j]] as CastPerson).phase
+				var near_pair: bool = (r.members[walking[i]] as Node3D).position.distance_to((r.members[walking[j]] as Node3D).position) < 3.0
+				step_run[key] = int(step_run.get(key, 0)) + 1 if near_pair and absf(wrapf(pa - pb, -0.5, 0.5)) < 0.05 else 0
+				if int(step_run[key]) > 60:
+					in_step += 1
+	var times := arrive.values()
+	times.sort()
+	var gaps := []
+	for i in range(1, times.size()):
+		gaps.append(snappedf(float(times[i]) - float(times[i - 1]), 0.01))
+	var gaps_ok := times.size() == roles.size() and (gaps.is_empty() or float(gaps.min()) >= 0.6)
+	r.queue_free()
+	var ok := gaps_ok and most_level <= 2 and in_step == 0
+	return {"pass": ok, "arrived_s": arrive, "gaps_s": gaps, "most_level_at_once": most_level, "in_step_frames_past_1s": in_step}
+var t_now := 0.0
 
 ## (brief 128 item 4) Every place a resident is SHOWN at night (and the old lady's door, the night
 ## "Tut tut") has its light in CastRounds.NIGHT_LIGHTS: within 1.2 m across and over the head (the
@@ -2959,17 +3201,20 @@ func _case_rim_hook() -> Dictionary:
 			bad.append(str(f.name) + ":own material")
 	var vals := []
 	var faces := []          # (brief 128) the face's own fill rides the same hook: night 1.2, else 0.55
+	var caps := []           # (brief 137 item 4) and the night's soft grey for near-white, no outline light on a face
 	for k in [0.35, 0.2, 0.06]:
 		(figs[0 if k == 0.35 else 1] as Node).call("set_rim", k)
 		vals.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001))
 		faces.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("self_light")), 0.001))
+		caps.append([snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("bright_cap")), 0.001), float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("face_edge"))])
 	x.set_rim(0.14)
 	var back := snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001)
 	for f in figs + [x]:
 		f.queue_free()
 	var close := absf(float(vals[0]) - 0.35) < 0.002 and absf(float(vals[1]) - 0.2) < 0.002 and absf(float(vals[2]) - 0.06) < 0.002 and absf(back - 0.14) < 0.002
 	var face_ok := absf(float(faces[0]) - CastRig.NIGHT_FACE_LIGHT) < 0.002 and absf(float(faces[1]) - CastRig.DAY_FACE_LIGHT) < 0.002 and absf(float(faces[2]) - CastRig.DAY_FACE_LIGHT) < 0.002
-	return {"pass": bad.is_empty() and close and face_ok, "bad": bad, "rim_after_calls": vals, "rim_back": back, "face_light_after_calls": faces}
+	var cap_ok: bool = absf(float(caps[0][0]) - CastRig.NIGHT_BRIGHT_CAP) < 0.002 and float(caps[0][1]) == 0.0 and float(caps[1][0]) == 1.0 and float(caps[1][1]) == 1.0 and float(caps[2][0]) == 1.0
+	return {"pass": bad.is_empty() and close and face_ok and cap_ok, "bad": bad, "rim_after_calls": vals, "rim_back": back, "face_light_after_calls": faces, "night_cap_and_face_edge": caps}
 
 # ------------------------------------------------------------------ step 10: the budget (far people are cheap)
 ## Beyond 10 m from the dog a person draws the cheap build (the extras' own) on the same bones and
@@ -3126,3 +3371,67 @@ func _case_far_switch() -> Dictionary:
 		"beat_starts_full_from": before_beat, "beat_full": beat_full, "beat_kept_at_30m": beat_kept}
 
 const BUILD_MIN_T := 9.0
+
+## (brief 137 item 2) Nobody stands in her lens: the lens 3 m behind the dog; a person at rest
+## between them, one at the lens's elbow, and the cat between, all step aside (drawn: their own
+## place is kept) out of the line and a metre or more from the lens; one behind a wall post from
+## the lens steps where the post covers neither chest nor face; whoever is walked on by the owner
+## comes back to the owner's place; one in a hello stays.
+func _case_lens_clear() -> Dictionary:
+	var cam := Camera3D.new()
+	add_child(cam)
+	CastRig.lens_cam = cam
+	var d := _fake_dog(Vector3(0, 0, 0))
+	d.rotation.y = 0.0
+	CastRig.the_dog = d
+	cam.global_position = Vector3(0, 1.2, 3.0)
+	var a := _person("postman")
+	a.global_position = Vector3(0.15, 0, 1.6)            # between the lens and the dog
+	var b := _person("baker")
+	b.global_position = Vector3(-0.5, 0, 3.4)            # at the lens's elbow
+	var c := _cat()
+	c.global_position = Vector3(-0.1, 0, 1.0)            # the cat between
+	# a post between the lens and a person 6 m off to the side (the gate pillar)
+	var e := _person("gardener")
+	e.global_position = Vector3(3.0, 0, -4.0)
+	var post := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(0.4, 1.3, 0.4)          # a gate pillar: hides a chest, not a whole person
+	cs.shape = bx
+	post.add_child(cs)
+	add_child(post)
+	post.global_position = cam.global_position.lerp(e.global_position + Vector3(0, 1.2, 0), 0.8) * Vector3(1, 0, 1) + Vector3(0, 0.65, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var before := {}
+	for f in [a, b, c, e]:
+		before[f.name] = [f.global_position, f.lens_trouble(f.global_position, cam.global_position, d)]
+	for k in 150:
+		await get_tree().process_frame
+	var res := {}
+	var ok := true
+	for f in [a, b, c, e]:
+		var drawn: Vector3 = f.global_position + f.global_basis * f.aside
+		var why: String = f.lens_trouble(drawn, cam.global_position, d)
+		var kept: bool = f.global_position.is_equal_approx(before[f.name][0])
+		res[str(f.get("role")) if f.get("role") != null and str(f.get("role")) != "" else "cat"] = {"was": before[f.name][1], "now": why, "step_m": snappedf(f.aside.length(), 0.01), "own_place_kept": kept}
+		ok = ok and str(before[f.name][1]) != "" and why == "" and kept
+	# walked on by the owner: the step goes back
+	for k in 60:
+		a.global_position += Vector3(0.02, 0, -0.03)
+		await get_tree().process_frame
+	var back := a.aside.length() < 0.35
+	# in a hello: stays
+	b.aside = Vector3.ZERO
+	b._aside_to = Vector3.ZERO
+	b.perform("gasp", d)
+	for k in 40:
+		await get_tree().process_frame
+	var held := b.aside.length() < 0.01 and b.performing != ""
+	ok = ok and back and held
+	CastRig.lens_cam = null
+	CastRig.the_dog = null
+	for n in [a, b, c, e, post, d, cam]:
+		n.queue_free()
+	return {"pass": ok, "figures": res, "walked_back": back, "held_in_a_beat": held}

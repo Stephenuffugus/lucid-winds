@@ -485,6 +485,62 @@ func visit(role: String, place: String, face = null) -> void:
 	m["route"] = route(n.position, place)
 	m["i"] = 0
 
+## (brief 137 item 3) FRIENDS WHO COME TO HER, not a parade: each from where they are, one after
+## another (the nearest first; each next one 0.9 to 1.6 s later), at their own pace (SPEED) and gait,
+## to their own place in a loose arc in front of her: every place at its own distance (2.0, 2.6, 3.2,
+## 3.9, 4.6 m) and side, so no more than two are ever level with each other, and never in step (each
+## walk starts at its own place in the stride). `around` is where she stands, `facing` the way she
+## looks (the arc opens toward it). STORY calls it (and come_back(role) to send each home).
+## Returns the place given to each role.
+const GATHER_R := [2.0, 2.6, 3.2, 3.9, 4.6]
+const GATHER_A := [0.0, -0.55, 0.5, -0.95, 0.9]
+func gather(around: Vector3, facing: Vector3, roles: Array) -> Dictionary:
+	var fw := Vector3(facing.x, 0, facing.z).normalized() if Vector3(facing.x, 0, facing.z).length() > 0.01 else Vector3.FORWARD
+	var have := roles.filter(func(r): return members.has(r))
+	# each one's walk to her; ARRIVALS spaced 0.9 to 1.6 s apart (a near one waits the gap, one from far
+	# away simply arrives later); whoever arrives later stands further out (2.0, 2.6, 3.2 ... m), on the
+	# side they come from: nobody walks through those already there, and no three stand in a row
+	var out := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 137
+	var plan := []
+	for role in have:
+		var walk_s := (members[role] as Node3D).position.distance_to(around) / float(SPEED.get(role, 1.2))
+		plan.append([role, walk_s])
+	plan.sort_custom(func(x, y): return float(x[1]) < float(y[1]))
+	var free := range(GATHER_A.size())
+	var last := -INF
+	for i in plan.size():
+		var role: String = plan[i][0]
+		var n: Node3D = members[role]
+		var from := n.position - around
+		var ang := atan2(-(fw.cross(Vector3.UP)).dot(from), fw.dot(from)) if Vector3(from.x, 0, from.z).length() > 0.1 else 0.0
+		var pick: int = free[0] if not free.is_empty() else i % GATHER_A.size()
+		for k in free:
+			if absf(float(GATHER_A[k]) - ang) < absf(float(GATHER_A[pick]) - ang):
+				pick = k
+		free.erase(pick)
+		if free.is_empty():
+			free = range(GATHER_A.size())
+		var rad := float(GATHER_R[mini(i, GATHER_R.size() - 1)]) + 0.6 * float(maxi(0, i - GATHER_R.size() + 1))
+		var spot := around + fw.rotated(Vector3.UP, float(GATHER_A[pick])) * rad
+		var walk_s := n.position.distance_to(spot) / float(SPEED.get(role, 1.2))
+		var arrive_at := maxf(walk_s, last + rng.randf_range(0.9, 1.6))
+		last = arrive_at
+		var m: Dictionary = _m[role]
+		m["spot"] = {"face": around, "shown": true, "visit": true}
+		m["arrived"] = false
+		m["wait"] = arrive_at - walk_s
+		m["route"] = [spot]
+		m["i"] = 0
+		n.visible = true
+		if n.has_method("set_pose"):
+			n.call("set_pose", "stand")
+		if n.has_method("set_knitting"):
+			n.call("set_knitting", false)
+		out[role] = spot
+	return out
+
 func come_back(role: String) -> void:
 	if members.has(role):
 		_go(role)
