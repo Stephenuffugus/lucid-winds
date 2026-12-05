@@ -338,8 +338,9 @@ func play(fresh: bool) -> void:
 		s.call("start_evening", fresh)
 		# the title showed the evening; the clock (the STORY lane's) holds the part of day she was in: every
 		# day listener hears it again (Continue at night is night)
+		# (only when it differs: telling the same evening again re-lit the whole place inside the tap on Play)
 		var ck = s.get("clock") if is_instance_valid(s) else null
-		if ck != null and (ck as Object).has_method("tell"):
+		if ck != null and (ck as Object).has_method("tell") and str(ck.get("part")) != "evening":
 			(ck as Object).call("tell", 0.0)
 	elif place != null:
 		world.call("_settle", place)

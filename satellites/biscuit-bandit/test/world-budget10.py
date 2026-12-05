@@ -1,42 +1,49 @@
-# The WORLD lane's step 10 budget table (brief 119): the census (headless, the phone's 844 x 390 frame) for every beat
-# and part, beside the browser's own counter where a browser run measured that view.
-# python3 -I test/world-budget10.py CENSUS.json SHOTS_DIR > table.md
+# The WORLD lane's step 10 budget table (brief 119): per beat and part of the day, the BROWSER's own counter where a
+# browser run measured that view on the phone build (draw calls / triangles), else the headless census, marked "est."
+# (it read 15 % low to 60 % high against the browser: an estimate, not a measure).
+# python3 -I test/world-budget10.py CENSUS.json SHOTS_DIR [prefer-tag-for-b00] > table.md
 import json, sys, glob, os
 cen = json.load(open(sys.argv[1]))
+pref = sys.argv[3] if len(sys.argv) > 3 else 'ti2'
 br = {}
-for f in glob.glob(os.path.join(sys.argv[2], 'beats-*.json')):
+files = sorted(glob.glob(os.path.join(sys.argv[2], 'beats-*.json')), key=lambda f: (os.path.getmtime(f)))
+for f in files:
+    tag = os.path.basename(f)[6:-5]
     for k, v in json.load(open(f)).items():
         if isinstance(v, dict) and 'draw_calls' in v:
+            if k.startswith('b00_') and tag != pref:
+                continue                      # the title: only the run of the released framing
             br[k] = v
 parts = ['morning', 'midday', 'evening', 'night']
-beats = sorted({k.rsplit('_', 1)[0] for k in cen})
+beats = sorted({k.rsplit('_', 1)[0] for k in cen} | {k.rsplit('_', 1)[0] for k in br})
 print('| Beat | ' + ' | '.join(parts) + ' |')
 print('|---|' + '---|' * len(parts))
-worst = None
+wm = we = None
+nm = ne = 0
 for b in beats:
-    label = next((cen[f'{b}_{p}']['label'] for p in parts if f'{b}_{p}' in cen), b)
+    label = next((d[f'{b}_{p}']['label'] for d in (br, cen) for p in parts if f'{b}_{p}' in d), b)
     cells = []
     for p in parts:
-        c = cen.get(f'{b}_{p}')
-        if not c:
-            cells.append('(evening only)' if b in ('b00', 'b12', 'b13') else '-')
-            continue
-        s = f"{c['draw_calls']} / {c['triangles']:,}"
-        m = br.get(f'{b}_{p}')
+        k = f'{b}_{p}'
+        m, c = br.get(k), cen.get(k)
         if m:
-            s += f" (browser {m['draw_calls']} / {m['triangles']:,})"
-        over = c['draw_calls'] >= 150 or c['triangles'] >= 60000 or (m and (m['draw_calls'] >= 150 or m['triangles'] >= 60000))
-        if over:
-            s = '**' + s + ' OVER**'
+            nm += 1
+            s = f"**{m['draw_calls']} / {m['triangles']:,}**"
+            if m['draw_calls'] >= 150 or m['triangles'] >= 60000:
+                s += ' OVER'
+            if wm is None or m['triangles'] > wm[0]:
+                wm = (m['triangles'], label, p, m)
+        elif c:
+            ne += 1
+            s = f"{c['draw_calls']} / {c['triangles']:,} est."
+            if c['draw_calls'] >= 150 or c['triangles'] >= 60000:
+                s += ' (est. over)'
+            if we is None or c['triangles'] > we[0]:
+                we = (c['triangles'], label, p, c)
+        else:
+            s = '(evening only)' if b in ('b00', 'b12', 'b13') else '-'
         cells.append(s)
-        t = max(c['triangles'], m['triangles'] if m else 0)
-        if worst is None or t > worst[0]:
-            worst = (t, b, p, label, c, m)
     print(f'| {label} | ' + ' | '.join(cells) + ' |')
 print()
-t, b, p, label, c, m = worst
-print(f"WORST: {label} at {p}: census {c['draw_calls']} / {c['triangles']:,}" + (f", browser {m['draw_calls']} / {m['triangles']:,}" if m else '') +
-      f" (3D {c['draws_3d']} / {c['tris_3d']:,}, the sun's shadow {c['sh_draws']} / {c['sh_tris']:,}); biggest: {c['biggest']}")
-pairs = [(cen[k], br[k]) for k in br if k in cen]
-if pairs:
-    print('CHECK (census against the browser, same view): ' + '; '.join(f"{k['id']}_{k['part']} {k['draw_calls']}/{k['triangles']:,} vs {v['draw_calls']}/{v['triangles']:,}" for k, v in pairs))
+print(f"Measured in the browser (bold): {nm} views; worst {wm[1]} at {wm[2]}: {wm[3]['draw_calls']} / {wm[3]['triangles']:,}.")
+print(f"Estimated only (census, est.): {ne} views; worst estimate {we[1]} at {we[2]}: {we[3]['draw_calls']} / {we[3]['triangles']:,}.")
