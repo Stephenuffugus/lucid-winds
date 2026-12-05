@@ -44,6 +44,9 @@ const B = {
   // middle (2.0 s left) and near its end (0.6 s left); run right after b09, the part of the day not told again
   b09b: { label: '7b Tut tut, the middle', steps: [{ tut_left: 2.0 }] },
   b09c: { label: '7b Tut tut, near its end', steps: [{ tut_left: 0.6 }] },
+  // step 10b: the old lady's front gate (CornerWorld GATE_X -1.9..-0.4 at z 2.6), the dog in the gap coming in off the
+  // pavement on a slant, as the clumsy player meets it (a placed frame, not caught mid-slide)
+  b18: { label: 'x her gate, in through the gap', steps: [{ ev_step: 'cat' }, { dog: [-0.95, 0.02, 2.95], yaw: 0.35, cam_off: 0, cam_hold: H }, { frames: 2 }] },
   // 8. back to the basket
   // (seen 18:32: placed at the kitchen door facing out, the lens snapped into the house's outside wall) from inside
   // her kitchen, walking to the basket
