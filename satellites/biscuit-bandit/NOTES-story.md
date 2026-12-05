@@ -29,8 +29,9 @@
   opened, what is wrong in it below. Commits: 1351e30c3 (steps 1 to 3), 267441233, 289381e26, aca5ee787, 47eb55ac4
   (fixes from the pictures: budget, framing, bubbles, Grab at the butt, prints), 9433c330f (CAST shift 3 worn),
   4d8bf0869 (the old lady's cheap far body), c9872cafb (NOTES). Rules 49/49 at every commit.
-- OPEN at the stop: run33 (nap, bench, knit) re-measures the nap view with the old lady's far body (it read 61,515
-  before it); if it lands, recompose the sheet. The dog's shadow stand-in (asked of DOG).
+- 07:07 run33 landed: the nap view 74 / 59,499 (was 61,515), the bench 70 / 52,212; the sheet recomposed.
+- OPEN at the stop: the dog's shadow stand-in (asked of DOG); the knitting picture is from before the cheap far
+  body (no change to how she looks near).
 - DONE 06:43 merged `biscuit-cast-dec04` 60d551250 (CAST shift 3, what I had asked): she KNITS on her bench
   (`set_knitting`, whenever she is not busy with the dog) and the cat sleeps CURLED UP (`set_pose("curl")`, the
   director's fault 3). The cast's new "friendship shown by what they do" reactions come with it, untouched.
@@ -70,7 +71,7 @@
 | At her feet, she cheers (the pavement, looking east) | 38 / 47,011 |
 | Fetch, the ball in the dog's mouth, her hand out | 35 / 40,503 |
 | Turn three, the ball on the water butt (the passage) | 67 / 46,694 |
-| For the record: the bench hello with the CAST old lady 61 / 48,611; her face (bench, two-shot) 61 / 48,607; the biscuit 62 / 48,689; the sill 58 / 48,542; dig x3 78 / 56,722 |
+| For the record: the bench hello with the CAST old lady 70 / 52,212; her face (bench, two-shot) 65 / 51,683; the biscuit 62 / 48,689; the sill 58 / 48,530; dig x3 78 / 56,722; the can x3 56 / 55,865; the nap 74 / 59,499 (was 61,515) |
 NOT the mission, but seen while shooting it: the can x3 on her lawn read 61.0k in one frame (58,961 the next)
 and the wool trail 60.1k (56,120): the wet paw prints I made bigger were little cylinders (132 triangles each, 64
 of them: up to 8,400); they are flat fans now (28 each: up to 1,800), and the far child is the cheap build.
@@ -103,7 +104,8 @@ The child is on the pavement in every street view now: the street views were the
 ## What is wrong in `sheets/story-corner-4.png` (opened 07:05; 18 pictures, all from the player's chase camera at
 844 x 390 on the real page; a picture shot before its fix says OLD)
 1. THE NAP VIEW (the lawn, her cottage front) read 74 / 61,515: OVER. Cause: the CAST old lady (2,872) and the
-   cat on the same lawn; she is now her cheap build past 6.5 m (4d8bf0869): re-measure queued (run33). The bigger
+   cat on the same lawn; she is now her cheap build past 6.5 m (4d8bf0869): RE-MEASURED 07:06, 74 / 59,499
+   (under, by 501: the thinnest margin in the corner; the sheet's cell is the new picture). The bigger
    lever is the DOG lane's: the story's cheap shadow stand-in for the dog no longer attaches (the dog body's
    RenderingServer skeleton is not valid in the corner), so the dog's full 7,825 triangles are drawn again in
    every view's shadow pass.
