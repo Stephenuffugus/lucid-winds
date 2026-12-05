@@ -1993,7 +1993,10 @@ func case_ev_hint() -> void:
 	if h != null:
 		var aabb := h.get_aabb()
 		var mid := h.global_transform * aabb.get_center()
-		toward = Vector2(mid.x - dpos().x, mid.z - dpos().z).normalized().dot(Vector2(8.3 - dpos().x, 3.6 - dpos().z).normalized())
+		# (brief 131) toward the walk's next point: in HOME's kitchen that is the kitchen door (then her gate);
+		# the TOWN lane's basket now faces the sink window with the door at her right shoulder (970708c80)
+		var way: Vector3 = s.evening._waypoint(dpos(), s.evening.GATE_OUT)
+		toward = Vector2(mid.x - dpos().x, mid.z - dpos().z).normalized().dot(Vector2(way.x - dpos().x, way.z - dpos().z).normalized())
 	s.drive = Vector3(0.3, 0, 1.0)              # she gets on: they go
 	await wait(40)
 	s.drive = Vector3.ZERO

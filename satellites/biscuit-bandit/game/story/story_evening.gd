@@ -374,13 +374,18 @@ func on_caught() -> void:
 	tuts += 1
 	tut_t = TUT_S
 	var d: Dog = main.dog
-	if d.has_method("set_mood"):
-		d.set_mood("guilty", 1.0, TUT_S)
 	var lady: Node = main.lady
 	var body = lady.cast_body.body if lady.get("cast_body") != null and lady.cast_body.get("body") != null else null
+	# (brief 131, the CAST lane's brief 128 contract) her tut is aimed AT the dog: she makes the dog hear her and
+	# look guilty for 2.6 s, then ruffles it (pleased): the dog's mood is hers to call. Our own 4 s guilty only
+	# when her tut cannot play (a later guilty of ours would push the dog's hopeful wag past her laugh).
+	var played := false
 	if body != null and body.has_method("perform"):
-		body.call("perform", "tut_tut")
-		performs += 1
+		played = bool(body.call("perform", "tut_tut", d))
+		if played:
+			performs += 1
+	if not played and d.has_method("set_mood"):
+		d.set_mood("guilty", 1.0, TUT_S)
 	var cam = main.cam
 	if cam != null and cam.has_method("frame_two"):
 		cam.call("frame_two", lady, d, TUT_S)       # the lens out to their side: her face and the dog's both in the picture

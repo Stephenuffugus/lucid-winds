@@ -53,27 +53,32 @@ const V = {
 };
 const browser = await launch();
 const tEnd = Date.now() + 165000;
+const T0 = Date.now();
+const el = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
 try {
   const o = await open(browser, { width: 844, height: 390, touch: true }, `test=1&place=corner&prebuild=0&warm=0`);
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
   await rafFrames(page, 2);
-  console.log('world_home', JSON.stringify(await q(page, 'debug', JSON.stringify({ world_home: true }))).slice(0, 80));
-  const t = await q(page, 'title', { on: true });
-  console.log('title', JSON.stringify(t));
+  console.log(el(), 'loaded; world_home', JSON.stringify(await q(page, 'debug', JSON.stringify({ world_home: true }))).slice(0, 40));
+  // the page's own title (its HTML words, Play, mute, full screen over the 3D frame), as a phone opens it
+  // (a test page skips it unless asked: asked here, after HOME is pointed at the story's evening)
+  await page.evaluate(() => { window.bbTitleWanted = true; window.bbTitle(); });
+  console.log(el(), 'title', JSON.stringify(await page.evaluate(() => ({ on: !!window.bbTitleOn, play: !document.getElementById('t-play').hidden }))));
   await rafFrames(page, 3);
   const first = want[0];
   for (const name of want) {
     if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
     const v = V[name];
     if (name !== 'h00' && !v.steps.some(s => s.play) && name === first) {
-      console.log('play', JSON.stringify(await q(page, 'title', { play: true })));     // a later view: Play first
+      await page.tap('#t-play');                                                    // a later view: Play first (a real touch)
+      console.log('play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null)));
       await rafFrames(page, 3);
     }
     for (const s of v.steps) {
       if (s.wait_ms) { await new Promise(r => setTimeout(r, s.wait_ms)); continue; }
       if (s.frames) { await rafFrames(page, s.frames); continue; }
-      if (s.play) { console.log('play', JSON.stringify(await q(page, 'title', { play: true }))); continue; }
+      if (s.play) { await page.tap('#t-play'); console.log('play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null))); continue; }
       await q(page, 'debug', JSON.stringify(s));
     }
     await rafFrames(page, v.wait);
@@ -81,7 +86,7 @@ try {
     await page.screenshot({ path: file });
     const perf = await q(page, 'perf');
     out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives };
-    console.log(name, file, JSON.stringify(out[name]));
+    console.log(el(), name, file, JSON.stringify(out[name]));
   }
   const errs = o.logs.filter(l => /SCRIPT ERROR|pageerror|ERROR:/.test(l));
   console.log('console errors', errs.length, errs.slice(0, 5).join(' | ').slice(0, 600));
