@@ -18,7 +18,7 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var cases := ["census", "lift_round", "ferry_round", "water", "stranded"]
+	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded"]
 	if only.size() > 0 and str(only[0]).begins_with("timer"):
 		cases = only
 	for c in cases:
@@ -201,6 +201,64 @@ func case_stranded() -> void:
 	var came := await until(func(): return f.state == "docked" and f.side == "isle", 60 * 75)
 	var good: bool = came > 0 and came < 60 * 60 and f.worst_ashore_without < 60.0
 	ok("stranded", good, {"frames": came, "s": snappedf(came / 60.0, 0.1), "worst_without_boat_s": snappedf(f.worst_ashore_without, 0.1), "empty_runs": f.empty_runs})
+
+## THE EDGES: with the boat away (both berths' gates shut), a ray at her height (0.3 m) and at the top of her
+## jump (0.95 m) every metre across every closing line is stopped: the avenue's hoarding, the park railing,
+## the south hoarding, the quay's two gates and its water's edge, the island's railing all round, the roof's
+## railing all round. Openings counted (none wanted).
+func case_edges() -> void:
+	var f := s.ferry
+	f.state = "sailing"
+	f.side = "isle"
+	f._place(Vector3(98.0, 0, 0), CityFerry.YAW_ISLE)
+	f._gate(false)
+	s._freeze_ferry = true
+	s.chunks["island"].build_now()
+	s.chunks["roof"].build_now()
+	await wait(3)
+	var space := s.get_world_3d().direct_space_state
+	var mask := Mk.L_WORLD | Mk.L_CAM_SKIP
+	var lines := []
+	# [name, from-a, from-b, outward step]
+	lines.append(["west_hoarding", Vector3(-45.5, 0, -10.8), Vector3(-45.5, 0, 10.8), Vector3(-3.5, 0, 0)])
+	lines.append(["north_railing", Vector3(-21.8, 0, -26.0), Vector3(-6.2, 0, -26.0), Vector3(0, 0, -3.5)])
+	lines.append(["south_hoarding", Vector3(-21.8, 0, 26.0), Vector3(-6.2, 0, 26.0), Vector3(0, 0, 3.5)])
+	lines.append(["quay_north_gate", Vector3(35.6, 0, -26.0), Vector3(46.8, 0, -26.0), Vector3(0, 0, -3.5)])
+	lines.append(["quay_south_gate", Vector3(35.6, 0, 26.0), Vector3(46.8, 0, 26.0), Vector3(0, 0, 3.5)])
+	lines.append(["quay_water", Vector3(45.6, 0, -27.4), Vector3(45.6, 0, 27.4), Vector3(3.5, 0, 0)])
+	var I := CityIsland.GROUND
+	# the island's west wall, but for the landing stage's mouth (the stage is walled by its own rails and its end's gate)
+	lines.append(["island_west_n", Vector3(I.position.x + 1.6, 0, I.position.y + 0.8), Vector3(I.position.x + 1.6, 0, CityIsland.STAGE.position.y - 0.3), Vector3(-3.5, 0, 0)])
+	lines.append(["island_west_s", Vector3(I.position.x + 1.6, 0, CityIsland.STAGE.end.y + 0.3), Vector3(I.position.x + 1.6, 0, I.end.y - 0.8), Vector3(-3.5, 0, 0)])
+	var S := CityIsland.STAGE
+	lines.append(["stage_north", Vector3(S.position.x + 1.0, 0, S.get_center().y), Vector3(S.end.x - 0.5, 0, S.get_center().y), Vector3(0, 0, -3.5)])
+	lines.append(["stage_south", Vector3(S.position.x + 1.0, 0, S.get_center().y), Vector3(S.end.x - 0.5, 0, S.get_center().y), Vector3(0, 0, 3.5)])
+	lines.append(["island_east", Vector3(I.end.x - 1.6, 0, I.position.y + 0.8), Vector3(I.end.x - 1.6, 0, I.end.y - 0.8), Vector3(3.5, 0, 0)])
+	lines.append(["island_north", Vector3(I.position.x + 0.8, 0, I.position.y + 1.6), Vector3(I.end.x - 0.8, 0, I.position.y + 1.6), Vector3(0, 0, -3.5)])
+	lines.append(["island_south", Vector3(I.position.x + 0.8, 0, I.end.y - 1.6), Vector3(I.end.x - 0.8, 0, I.end.y - 1.6), Vector3(0, 0, 3.5)])
+	lines.append(["stage_end", Vector3(CityIsland.STAGE.position.x + 1.2, 0, CityIsland.STAGE.position.y + 0.4), Vector3(CityIsland.STAGE.position.x + 1.2, 0, CityIsland.STAGE.end.y - 0.4), Vector3(-3.0, 0, 0)])
+	var R := CityStreet.roof_y()
+	var T := CityStreet.TOP
+	lines.append(["roof_south", Vector3(T.position.x + 0.8, R, T.end.y - 1.2), Vector3(T.end.x - 0.8, R, T.end.y - 1.2), Vector3(0, 0, 3.0)])
+	lines.append(["roof_east", Vector3(T.end.x - 1.2, R, T.position.y + 0.8), Vector3(T.end.x - 1.2, R, T.end.y - 0.8), Vector3(3.0, 0, 0)])
+	lines.append(["roof_west", Vector3(T.position.x + 1.2, R, T.position.y + 0.8), Vector3(T.position.x + 1.2, R, T.end.y - 0.8), Vector3(-3.0, 0, 0)])
+	lines.append(["roof_north", Vector3(T.position.x + 0.8, R, T.position.y + 1.2), Vector3(T.end.x - 0.8, R, T.position.y + 1.2), Vector3(0, 0, -3.0)])
+	var rays := 0
+	var open_at := []
+	for ln in lines:
+		var a: Vector3 = ln[1]
+		var b: Vector3 = ln[2]
+		var n := int(a.distance_to(b))
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / maxf(n, 1))
+			for h: float in [0.3, 0.95]:
+				var from := p + Vector3(0, CityStreet.PAV + h, 0)
+				var q := PhysicsRayQueryParameters3D.create(from, from + ln[3], mask)
+				rays += 1
+				if space.intersect_ray(q).is_empty():
+					open_at.append([ln[0], V(p), h])
+	s._freeze_ferry = false
+	ok("edges", open_at.is_empty(), {"lines": lines.size(), "rays": rays, "openings": open_at.slice(0, 12), "n_open": open_at.size()})
 
 # ---------------------------------------------------------------- the native timer
 ## A plain walk in the street (the bar: its worst frame), then ten rides each way.

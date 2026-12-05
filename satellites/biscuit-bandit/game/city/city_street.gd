@@ -354,7 +354,9 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 		wx0 = door_x + 0.75
 	B.call(wx0, wx1, PAV, 0.75, 0.0, 0.38, frame.darkened(0.15))
 	# the window: a lit back, glazing bars, a shelf
-	B.call(wx0, wx1, 0.75, 2.88, 0.0, 0.03, sk[3])
+	var lit: Color = (sk[3] as Color).darkened(0.4)
+	lit.a = CityGeo.A_LAMP
+	B.call(wx0, wx1, 0.75, 2.88, 0.0, 0.03, lit)          # the window's back, lit (a shop is lit inside)
 	B.call(wx0, wx1, 0.75, 0.8, 0.0, 0.4, frame)
 	B.call((wx0 + wx1) * 0.5 - 0.04, (wx0 + wx1) * 0.5 + 0.04, 0.8, 2.88, 0.3, 0.38, frame)
 	B.call(wx0, wx1, 2.3, 2.36, 0.3, 0.38, frame)
