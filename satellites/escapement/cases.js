@@ -13,7 +13,7 @@ var ESC_CASES = [
   { spec: '?>?', bench: [16, 8, 32, 24], want: [1, 3], motor: -1, line: 'Both places are empty.' }
  ] },
  { key: 'mantel', name: 'The mantel clock', idea: 'Two wheels on one axle turn together.',
-   sentence: 'Behind every clock face the hour hand is geared down twelve times from the minute hand, two wheels on one axle doing it in two steps.',
+   sentence: 'Behind every clock face the hour hand turns twelve times slower than the minute hand. Two wheels on one axle do it in two steps.',
    clocks: [
   { spec: '10>20=10>?', bench: [30, 20, 40], want: [1, 4], motor: 1, line: 'Two wheels on one axle turn together.' },
   { spec: '10>30=?>40', bench: [10, 8, 20], want: [1, 6], motor: 1, line: 'The second step is missing its small wheel.' },
@@ -29,13 +29,13 @@ var ESC_CASES = [
   { spec: '?>(?)>36', bench: [9, 20, 18, 12], want: [1, 2], motor: 1, dir: true, line: 'The wheel between can be any size.' },
   { spec: '?>(?)>?', bench: [15, 10, 40, 20], want: [1, 4], motor: 1, dir: true, line: 'Three places, one tower clock.' }
  ] },
- { key: 'regulator', name: 'The regulator', idea: 'The pendulum sets the beat.',
-   sentence: 'The pendulum swings at a steady beat and the escape wheel lets one tooth go for every two beats. With 30 teeth and a seconds pendulum the seconds hand goes round once a minute.',
+ { key: 'regulator', name: 'The tall clock', idea: 'The pendulum sets the beat.',
+   sentence: 'The pendulum swings at a steady beat. Each swing there and back lets its wheel move one tooth. With 30 teeth and a pendulum that takes a second each way, the hand goes round once a minute.',
    clocks: [
-  { spec: 'E?', bench: ['e15', 'e30', 'e60'], want: [1, 60], beat: 1, kind: 'esc', line: 'Pick the escape wheel the pendulum lets go.' },
-  { spec: 'E?', bench: ['e30', 'e45', 'e60'], want: [1, 120], beat: 0.5, kind: 'esc', line: 'A shorter pendulum beats faster.' },
-  { spec: 'E15:8>?', bench: [24, 8, 16], want: [1, 60], beat: 1, kind: 'esc', line: 'A small escape wheel runs fast. Slow it down.' },
-  { spec: 'E?:10>?', bench: ['e15', 20, 'e30', 15, 30], want: [1, 90], beat: 2 / 3, kind: 'esc', line: 'The escape wheel and one pair.' }
+  { spec: 'E?', bench: ['e15', 'e30', 'e60'], want: [1, 60], beat: 1, kind: 'esc', line: 'Each swing lets one tooth go. Which keeps time?' },
+  { spec: 'E?', bench: ['e30', 'e45', 'e60'], want: [1, 120], beat: 0.5, kind: 'esc', line: 'A shorter pendulum swings faster.' },
+  { spec: 'E15:8>?', bench: [24, 8, 16], want: [1, 60], beat: 1, kind: 'esc', line: 'A wheel with few teeth goes round fast. Slow it down.' },
+  { spec: 'E?:10>?', bench: ['e15', 20, 'e30', 15, 30], want: [1, 90], beat: 2 / 3, kind: 'esc', line: 'Pick the pendulum\'s wheel, then one pair.' }
  ] },
  { key: 'striker', name: 'The striking clock', idea: 'Pins lift the hammer.',
    sentence: 'A wheel of pins lifts the hammer and lets it fall on the bell. Real striking clocks also count: one blow at one o’clock, twelve at noon.',
