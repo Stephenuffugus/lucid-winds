@@ -87,21 +87,23 @@ const FULL := {
 		"grade": {"lift": Color(0.05, 0.03, 0.09), "gain": Color(1.0, 0.94, 0.84), "sat": 1.12},
 	},
 	"night": {
-		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.62, 0.72, 1.0), "sun_e": 0.36, "shadow": 0.5,
-		"amb_col": Color(0.4, 0.46, 0.76), "amb_e": 0.82,
-		"fog_col": Color(0.2, 0.26, 0.46), "fog_d": 0.0065,
-		"sky": [Color(0.22, 0.28, 0.5), Color(0.05, 0.08, 0.22), Color(0.12, 0.14, 0.24)], "sky_glow": [Color(0.32, 0.38, 0.62), 0.4],
+		# step 10, second look: the near ground darker (the pools of lamp light must show against it), the far
+		# haze lighter and sooner (the far end of the street is a lit blue, never black)
+		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.62, 0.72, 1.0), "sun_e": 0.3, "shadow": 0.5,
+		"amb_col": Color(0.4, 0.46, 0.76), "amb_e": 0.58,
+		"fog_col": Color(0.26, 0.32, 0.54), "fog_d": 0.009,
+		"sky": [Color(0.24, 0.3, 0.52), Color(0.05, 0.08, 0.22), Color(0.12, 0.14, 0.24)], "sky_glow": [Color(0.32, 0.38, 0.62), 0.4],
 		"glow": 1.0, "lamps": 1.0, "moon": true,
 		"dog": [Color(1.0, 0.8, 0.6), 0.35, 0.55], "rim": [0.9, 0.45],
 		"grade": {"lift": Color(0.04, 0.05, 0.1), "gain": Color(0.96, 0.97, 1.0), "sat": 0.9},
 	},
 	"dream": {
 		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.76, 0.9), "sun_e": 0.8, "shadow": 0.3,
-		"amb_col": Color(0.62, 0.78, 0.9), "amb_e": 0.8,
+		"amb_col": Color(0.62, 0.78, 0.9), "amb_e": 0.68,
 		"fog_col": Color(0.86, 0.74, 0.94), "fog_d": 0.012,
 		"sky": [Color(0.98, 0.8, 0.92), Color(0.5, 0.82, 0.86), Color(0.7, 0.6, 0.86)], "sky_glow": [Color(1.0, 0.92, 0.7), 0.9],
 		"glow": 0.3, "lamps": 0.5, "moon": true,
-		"dog": [Color(1.0, 0.92, 0.96), 0.3, 0.6], "rim": [0.8, 0.4],
+		"dog": [Color(1.0, 0.92, 0.96), 0.45, 0.7], "rim": [1.0, 0.5],
 		"grade": {"lift": Color(0.12, 0.08, 0.16), "gain": Color(1.0, 0.94, 0.98), "sat": 0.82},
 	},
 }
@@ -790,6 +792,8 @@ func _lamps(node: Node, strength: float) -> void:
 	node.add_child(holder)
 	_extras.append(holder)
 	var warm := Color(1.0, 0.6, 0.24)     # deep enough to stay gold over the moon's blue (0.74 read as white)
+	if full:
+		warm = Color(1.0, 0.5, 0.16)       # step 10: deeper still, softer at the heart: a pool of gold, not a white patch
 	print("light: %d lamps on %s (%s), first %s" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools", str(spots.slice(-3).map(func(x): return x[0]))])
 	if real_lamps:
 		for s in spots:
@@ -943,8 +947,8 @@ func _glow(a: Array, head: Vector3, gy: float, warm: Color, k: float, pool: bool
 			var o0 := Vector3(c0.x, 0, c0.z) + d0 * r2
 			var o1 := Vector3(c0.x, 0, c0.z) + d1 * r2
 			i0.y = y0; i1.y = y1; o0.y = z0; o1.y = z1
-			var cc := Color(warm, 0.95 * k)    # a strong warm heart, so the pool reads from the chase camera
-			var cm := Color(warm, 0.7 * k)
+			var cc := Color(warm, (0.7 if full else 0.95) * k)    # a strong warm heart, so the pool reads from the chase camera
+			var cm := Color(warm, (0.5 if full else 0.7) * k)
 			var ce := Color(warm, 0.0)
 			for t in [[c0, cc], [i0, cm], [i1, cm], [i0, cm], [o0, ce], [o1, ce], [i0, cm], [o1, ce], [i1, cm]]:
 				V.append(t[0])
@@ -1011,7 +1015,7 @@ func _near(dt: float) -> void:
 	var lk := _glow_mat.albedo_color.a
 	for ol in _near_lights:
 		if is_instance_valid(ol):
-			(ol as OmniLight3D).light_energy = 1.7 * lk
+			(ol as OmniLight3D).light_energy = 2.2 * lk
 	if _near_t > 0.0:
 		return
 	_near_t = 0.5

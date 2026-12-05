@@ -37,6 +37,15 @@ const TOURS = {
     { cam: { yaw_off: 0.9, boom: 0.9, h: 0.35, look_h: 0.05, fov: 45 }, part: 'midday', shot: 'paw-contact' },
     { cam: null, view: 'h:gate', settle: 2 }, { part: 'midday', cam: { yaw_off: 0.0, boom: 2.4, h: 0.9, look_h: 0.6, fov: 60 }, shot: 'doorway-shade' },
   ] },
+  // the second look at the night (after 03cb7c0fe and the night's darker ground), the doorway first
+  special2: { q: '?place=home&title=0&light=evening', steps: [
+    { view: 'h:gate', settle: 2 }, { part: 'midday', cam: { yaw_off: 0.0, boom: 2.4, h: 0.9, look_h: 0.6, fov: 60 }, shot: 'doorway-shade' },
+    { cam: null, view: 'h:street_mid', settle: 2 }, { part: 'night', look: 'light', shot: 'light-street_mid-night' }, { look: 'full', shot: 'full-street_mid-night' },
+    { part: 'dream', shot: 'dream-street_mid' },
+    { view: 'h:postman', settle: 2 }, { part: 'night', cam: { yaw_off: 0.5, boom: 2.2, h: 0.9, look_h: 0.35, fov: 55 }, shot: 'night-close-lamp' },
+    { cam: null, view: 'h:arch_street', settle: 2 }, { part: 'night', shot: 'night-far-street' },
+    { view: 'h:lane', settle: 2 }, { part: 'night', shot: 'worst-darkest-lane-night' },
+  ] },
   // the budget, full look, evening and night, every place in the drawer (cast present where the place has one)
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },
