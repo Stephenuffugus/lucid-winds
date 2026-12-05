@@ -21,7 +21,9 @@
   frown), bigger brows, cheeks that lift with a smile, shoulders up when cross or worried, a lean to her when fond;
   `set_friend(0..3)`: stranger, knows her, friend, best friend, each its own outline. Rules 30/30 (`mouth_shapes`,
   `friend_levels`).
-- NEXT: item 3, down to her level by default.
+- DONE item 3 02:37 DOWN TO HER LEVEL by default (crouch, the old bend, the child kneels; hands on knees); through
+  the chase lens at her hello distance the postman's head goes from cut off (-3 px) to 64 px inside. Rules 31/31.
+- NEXT: item 7, the crow ("CROW READY"); then the puppy, the squirrel, the baker; then the sheet cast-2.png.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -62,6 +64,16 @@ toward the dog when kind or fond and she is near.
 
 The levels show while the mood is neutral, kind, happy or the resident's own (`role_mood`: the postman's nervous);
 a cross or worried moment shows over them. A shopkeeper unfolds his arms from friend up. Rule `friend_levels`.
+
+## DOWN TO HER LEVEL (item 3): the default
+
+When she has stopped (0.6 s) within `DOWN_R` (2 m) in front of or beside a person, they come down to her by
+themselves: a grown-up crouches (heels down, hands resting on the knees), the old lady bends at the waist with her
+hands on her knees, the child kneels with her hands on her thighs. They stand again when she goes. A stranger
+(`set_friend(0)`) stays up. `down_to_her = false` switches it off for a person the STORY wants standing. Rule
+`down_default`, through the chase camera's own numbers (2 m boom, 0.79 m up, pitch -9, FOV 58, 844 x 390) with
+her 0.9 m from them: the top of the head standing / down, in pixels from the top of the frame: postman -3 / 64,
+gardener 10 / 74, old lady 36 / 71, child 76 / 115.
 
 ## HELLO: the contract, the CAST side (for DOG, STORY, WORLD)
 

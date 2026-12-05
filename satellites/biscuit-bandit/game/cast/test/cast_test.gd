@@ -36,7 +36,7 @@ func _ready() -> void:
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
-		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels"]
+		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -983,3 +983,57 @@ func _case_friend_levels() -> Dictionary:
 		ok = ok and good
 		p.queue_free()
 	return {"pass": ok, "people": res}
+
+
+# ------------------------------------------------------------------ down to her level (item 3)
+## She stops 0.9 m in front (her hello spot is 0.8 m): grown-ups crouch (the old lady bends), the child kneels,
+## by themselves; through the chase camera (2 m behind her, 0.79 m up, pitched -9,
+## FOV 58, 844 x 390) the whole head is then in the frame. She goes: they stand.
+## A stranger stays up.
+func _case_down_default() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	var res := {}
+	var ok := true
+	for role in ["postman", "gardener", "old_lady", "child", "stranger"]:
+		var p := _person(role if role != "stranger" else "postman")
+		if role == "stranger":
+			p.set_friend(0)
+		var d := _fake_dog(Vector3(0, 0, -0.9))
+		CastRig.the_dog = d
+		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), PI, 0)), d.global_position + Vector3(0, 0.79, -1.975))
+		var k := 390.0 / get_viewport().get_visible_rect().size.y
+		var top_y := func() -> float:
+			var hb: Transform3D = p.global_transform * p.bone_global("head")
+			return cam.unproject_position(hb.origin + Vector3(0, p.hr * 1.1, 0)).y * k
+		var stand_top: float = top_y.call()
+		var head0 := p.to_global(p.bone_global("head").origin).y
+		_run(p, 180)
+		var head1 := p.to_global(p.bone_global("head").origin).y
+		var hips1 := p.to_global(p.bone_global("hips").origin).y
+		var down_top: float = top_y.call()
+		var knee_l := p.to_global(p.bone_global("leg1_l").origin)
+		var hand_l := p.to_global(p.bone_global("hand_l").origin)
+		d.global_position = Vector3(4.0, 0, -5.0)
+		_run(p, 30)
+		d.global_position = Vector3(4.5, 0, -6.0)
+		_run(p, 150)
+		var head2 := p.to_global(p.bone_global("head").origin).y
+		var r := {"head_m": [snappedf(head0, 0.01), snappedf(head1, 0.01), snappedf(head2, 0.01)], "hips_m": snappedf(hips1, 0.01),
+			"head_top_px": [snappedf(stand_top, 0.1), snappedf(down_top, 0.1)], "hand_to_knee_m": snappedf(hand_l.distance_to(knee_l), 0.01)}
+		var good: bool
+		if role == "stranger":
+			good = head1 > head0 - 0.05
+		elif role == "child":
+			good = hips1 < 0.5 and down_top > 0.0 and absf(head2 - head0) < 0.05
+		else:
+			good = head1 < head0 - 0.25 and down_top > 4.0 and absf(head2 - head0) < 0.05 and float(r["hand_to_knee_m"]) < 0.25
+		r["ok"] = good
+		res[role] = r
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	cam.queue_free()
+	return {"pass": ok, "people": res, "note": "head_top_px: the top of the head on a 390 px tall frame (negative: cut off), standing then down"}

@@ -203,6 +203,12 @@ var _follow = null                # the dog's head while she is near
 var _turn_to = null               # the dog, when she has stopped in front
 var _dog_still := 0.0
 var _dog_last := Vector3.INF
+## (item 3) Down to her level by default: when she has stopped within DOWN_R, a
+## grown-up crouches (the old bend at the waist) with hands on the knees, a child
+## kneels, so the face is in the chase camera's frame. A stranger (friend 0) stays up.
+const DOWN_R := 2.0
+var down_to_her := true
+var _near_still := false
 
 func _seed() -> void:
 	_seeded = true
@@ -233,10 +239,13 @@ func _life_tick(dt: float, moving: bool) -> void:
 		_dog_still = _dog_still + dt if sp < 0.3 else 0.0
 		var lp := global_transform.affine_inverse() * dp
 		var dist := Vector2(lp.x, lp.z).length()
+		_near_still = dist < DOWN_R and lp.z < 0.6 and _dog_still > 0.6 and not moving
 		if dist < FOLLOW:
 			_follow = CastRig.dog_head_of(d)
 			if dist < TURN_R and lp.z < 0.4 and _dog_still > 0.6 and not moving:
 				_turn_to = dp
+	else:
+		_near_still = false
 	if not idle:
 		return
 	# weight from foot to foot
@@ -435,6 +444,8 @@ func _hello_tick(dt: float) -> void:
 	_h_face = null
 	if hello_step == "":
 		_want_item(dt)
+		if _near_still and down_to_her and friend != 0 and act_name == "":
+			_h_down = 1.0
 		return
 	var d := _hello_dog
 	if d == null or not is_instance_valid(d) or not d.is_inside_tree():
@@ -1724,6 +1735,14 @@ func pose_frame(dt: float) -> void:
 			var r: Array = ik2("leg0_" + e, "leg1_" + e, "foot_" + e, ft, true, sx * 0.05 * dn)
 			pose("foot_" + e, Vector3(-(hip_p + float(r[0]) + float(r[1])), 0, 0))
 	var reaches: Array = []
+	# resting down by her: hands on the knees (a child's on her thighs)
+	if hello_step == "" and dn > 0.05 and _h_reach.is_empty() and act_reach.is_empty() and reach == null:
+		_compute()
+		for e in ["l", "r"]:
+			var kn: Vector3 = (_G[B["leg1_" + e]] as Transform3D).origin
+			if ds == "kneel":
+				kn = kn.lerp((_G[B["leg0_" + e]] as Transform3D).origin, 0.45)
+			reaches.append([e, global_transform * (kn + Vector3(0, 0.035 * H, -0.015 * H)), dn * 0.85, "grip"])
 	if reach != null and float(reach[2]) > 0.001:
 		reaches.append([reach[0], reach[1], reach[2], "pat" if reach[1] is Vector3 else "mouth"])
 	for rc in _h_reach + act_reach:
