@@ -27,6 +27,7 @@ const LINE := [
 	["postman", 1.35, 1.45, 2.41],
 	["cat", -1.35, -1.6],
 	["child", 1.45, -4.6],
+	["puppy", 1.0, -3.7],
 	["gardener", -1.55, -8.4],
 	["shopkeeper", 1.6, -12.2],
 	["scruffy", -1.3, -16.0],
@@ -34,9 +35,16 @@ const LINE := [
 const BENCH_Z := 1.9                 # her bench, behind the old lady
 const POTS_Z := -7.6                 # the gardener's flower pots
 const FAR := 3.0                     # metres: the cast's own line, farther than this a person is set_far
+## Step 9 (the owner, 5 Dec: "give it more like the extras ... people more realistic"): the CAST lane's
+## eight passers-by walk the lane's two lawns, down one side and back up the other, and stop at the
+## cottage windows over the walls. One draw call for all eight (and one for their soft shadows).
+const EXTRA_PATH := [Vector3(1.95, 0, -22.0), Vector3(1.95, 0, 3.4), Vector3(-1.95, 0, 3.4), Vector3(-1.95, 0, -22.0)]
+const EXTRA_WINDOWS := [[Vector3(-1.95, 0, -6.0), Vector3(-7.18, 2.5, -6.4)], [Vector3(1.95, 0, -14.0), Vector3(7.18, 2.5, -14.4)],
+	[Vector3(-1.95, 0, -18.0), Vector3(-7.18, 2.5, -18.0)]]
 const LANE_Z := Vector2(-29.0, 4.0)
 const SAY := {"cat": "the cat", "child": "the child", "old_lady": "the old lady", "postman": "the postman",
-	"gardener": "the gardener", "shopkeeper": "the shopkeeper", "scruffy": "the scruffy dog next door"}
+	"gardener": "the gardener", "shopkeeper": "the shopkeeper", "scruffy": "the scruffy dog next door",
+	"puppy": "the child's puppy"}
 
 var room: Node3D
 var dog: Dog
@@ -49,6 +57,7 @@ var who := []                        # [{role, node, home, near, cd, answers, sa
 var game_t := 0.0
 var answers := 0
 var caption: Label3D
+var extras: Node3D
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -115,9 +124,10 @@ func _line() -> void:
 			n = CastCat.new(1)
 			n.set_pose("sit")
 			n.set_mood("calm")
-		elif role == "scruffy":
-			# the CAST lane's cheap dog next door (1,824 triangles; the old one wore the dog's own 8,103)
-			n = CastDog.new("scruffy")
+		elif role == "scruffy" or role == "puppy":
+			# the CAST lane's cheap dogs (kinds as data): the dog next door (1,824 triangles; the old one
+			# wore the dog's own 8,103) and the child's puppy (1,568)
+			n = CastDog.new(role)
 		else:
 			n = CastResidents.make(role)
 		n.name = role
@@ -129,6 +139,10 @@ func _line() -> void:
 		if n.has_method("set_shadow"):
 			n.set_shadow("blob")
 		who.append({"role": role, "node": n, "home": home, "near": false, "cd": 0.0, "answers": 0, "barks": 0})
+	extras = CastExtras.new()
+	extras.name = "Extras"
+	extras.call("setup", EXTRA_PATH, EXTRA_WINDOWS, 8)
+	add_child(extras)
 	caption = Label3D.new()
 	caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	caption.font_size = 40
@@ -184,7 +198,7 @@ func _process(dt: float) -> void:
 		if n.has_method("set_far") and bool(n.get_meta("far", true)) != far:
 			n.set_far(far)
 			n.set_meta("far", far)
-		if e["role"] == "scruffy":
+		if e["role"] == "scruffy" or e["role"] == "puppy":
 			_scruffy(e, d, dt)
 		elif d < SEE:
 			n.set_channels({"look": head})
@@ -207,6 +221,7 @@ func _top(role: String) -> float:
 	match role:
 		"cat": return 0.45
 		"scruffy": return 0.6
+		"puppy": return 0.4
 		"child": return 1.15
 		"old_lady": return 1.55
 	return 1.85
@@ -256,7 +271,10 @@ func _answer(e: Dictionary) -> void:
 		"scruffy":
 			n.act("bow")
 			sfx.play_at("yip", mouth, -3.0)
-	if dog.has_method("hear_person") and e["role"] != "cat" and e["role"] != "scruffy":
+		"puppy":
+			n.act("bounce")
+			sfx.play_at("yip", mouth, -1.0)
+	if dog.has_method("hear_person") and not (e["role"] in ["cat", "scruffy", "puppy"]):
 		dog.hear_person(mouth)
 
 ## A bark near them: the second answer.
@@ -288,7 +306,7 @@ func _on_bark(pos: Vector3, radius: float, _muffled: bool) -> void:
 			"shopkeeper":
 				n.act("tut")
 				sfx.play_at("tut", mouth)
-			"scruffy":
+			"scruffy", "puppy":
 				n.act("yap")
 				sfx.play_at("bark", mouth, -4.0)
 
