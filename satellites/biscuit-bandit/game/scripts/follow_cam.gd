@@ -236,8 +236,17 @@ func orbit(dyaw: float, dpitch: float) -> void:
 	idle_t = 0.0
 	opening = false
 
+## The held picture (step 10, the steal's hit-stop): the lens does not move for
+## `seconds` (the game clock and the sound run on).
+var hold_t := 0.0
+func hold(seconds: float) -> void:
+	hold_t = maxf(hold_t, seconds)
+
 func _physics_process(dt: float) -> void:
 	if dog == null:
+		return
+	if hold_t > 0.0:
+		hold_t -= dt
 		return
 	idle_t += dt
 	var new_mode := "explore"

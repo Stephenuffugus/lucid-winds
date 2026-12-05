@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -90,6 +90,7 @@ func _ready() -> void:
 			"press_motion": r = await case_press_motion()
 			"feel": r = await case_feel()
 			"shadow_standin": r = await case_shadow_standin()
+			"steal_caught": r = await case_steal_caught()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -3053,3 +3054,86 @@ func case_shadow_standin() -> Dictionary:
 	var ok: bool = mi != null and pr != null and pr.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
 		and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and ptris > 100 and ptris < 800
 	return {"pass": ok, "proxy": pr != null, "proxy_tris": ptris, "dog_tris": b.get("tris"), "mesh_casts": mi.cast_shadow if mi else -1}
+
+## Step 10 (5): the steal beat and the caught look. steal_beat(item): the picture
+## holds about a tenth of a second (her pose and the lens do not change while the
+## game's frames run on), the jaw snaps, the food glides into her mouth, a gulp
+## (hidden, ate(item)), the tail spins, one buzz; she can walk again soon after.
+## set_mood("guilty", 1, 4): ears flat, eyes wide, tail low, a cower; at the end one
+## hopeful wag with the ears half up.
+func case_steal_caught() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	var food := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.14, 0.05, 0.1)
+	food.mesh = bm
+	food.name = "Meal"
+	g.add_child(food)
+	food.global_position = Vector3(0, Y + 0.45, -0.75)
+	var ate := []
+	g.dog.ate.connect(func(it): ate.append(str(it.name)))
+	var b = g.dog.body
+	var pose0: Transform3D = b.bone_pose("head") if b.has_method("bone_pose") else Transform3D()
+	var cam0: Transform3D = g.cam.global_transform
+	var ok_start: bool = g.dog.steal_beat(food)
+	var held_frames := 0
+	var still_pose := true
+	var still_cam := true
+	for i in 12:
+		await frames(1)
+		if g.dog.held_picture():
+			held_frames += 1
+			if b.has_method("bone_pose") and not b.bone_pose("head").is_equal_approx(pose0):
+				still_pose = false
+			if not g.cam.global_transform.is_equal_approx(cam0):
+				still_cam = false
+	var near_mouth := 9.0
+	var spin_max := 0.0
+	var jaw_max := 0.0
+	for i in 60:
+		await frames(1)
+		if food.visible:
+			near_mouth = minf(near_mouth, food.global_position.distance_to(g.dog.mouth_pos()))
+		spin_max = maxf(spin_max, float(chn().get("tail_spin", 0.0)))
+		jaw_max = maxf(jaw_max, b.jaw_open)
+	var gone: bool = not food.visible and ate == ["Meal"]
+	# she walks again
+	for i in 40:
+		stick(Vector3(0, 0, -1), 0.7)
+		await frames(1)
+	var walks: bool = g.dog.ground_speed > 1.0
+	_release_all()
+	await frames(80)
+	var steal := {"started": ok_start, "held_frames": held_frames, "held_ms": snappedf(held_frames * 1000.0 / 60.0, 0.1), "pose_still": still_pose, "lens_still": still_cam,
+		"to_mouth_m": snappedf(near_mouth, 0.01), "gone": gone, "tail_spin": snappedf(spin_max, 0.01), "buzzes": g.dog.buzzes, "walks_after": walks, "null_refused": not g.dog.steal_beat(null)}
+	var steal_ok: bool = ok_start and held_frames >= 5 and held_frames <= 8 and still_pose and still_cam and near_mouth < 0.06 and gone and spin_max > 0.6 and g.dog.buzzes == 1 and walks
+	food.queue_free()
+	# the caught look
+	g.dog.set_mood("guilty", 1.0, 4.0)
+	var early := {}
+	var late_wag := 0.0
+	var late_ear := -1.0
+	var moved_early := false
+	var p0: Vector3 = g.dog.global_position
+	for i in 240:
+		if i < 30:
+			stick(Vector3(0, 0, -1), 1.0)
+		else:
+			_release_all()
+		await frames(1)
+		if i == 29:
+			moved_early = g.dog.global_position.distance_to(p0) > 0.05
+		if i == 20:
+			early = {"ear": snappedf(float(chn().get("ear_l", 0.0)), 0.01), "eye_wide": snappedf(float(chn().get("eye_wide", 0.0)), 0.01),
+				"tail": snappedf(float(chn().get("tail_height", 0.0)), 0.01), "cower": snappedf(b.get("guilty_w") if b.get("guilty_w") != null else -1.0, 0.01)}
+		if i > 240 - 54:
+			late_wag = maxf(late_wag, float(chn().get("tail_wag", 0.0)))
+			late_ear = maxf(late_ear, float(chn().get("ear_l", -1.0)))
+	_release_all()
+	fl.queue_free()
+	var caught := {"early": early, "late_wag": snappedf(late_wag, 0.01), "late_ear": snappedf(late_ear, 0.01), "moved_in_first_half_s": moved_early}
+	var caught_ok: bool = float(early["ear"]) < -0.85 and float(early["eye_wide"]) > 0.8 and float(early["tail"]) < -0.6 and late_wag > 0.4 and late_ear > -0.5 and not moved_early
+	return {"pass": steal_ok and caught_ok, "steal": steal, "caught": caught}

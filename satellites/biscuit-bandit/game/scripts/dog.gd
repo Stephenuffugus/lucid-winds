@@ -74,6 +74,168 @@ var test_channels := {}           # test pictures only: channels held over the b
 ## seconds 0 holds the mood until the next held call (see dog_mood.gd).
 func set_mood(name: String, strength := 1.0, seconds := 0.0) -> void:
 	mood.set_mood(name, strength, seconds)
+	if name == "guilty" and strength > 0.3:
+		# step 10: the caught look ("Tut tut"), a cower that ends in one hopeful wag
+		caught_len = seconds if seconds > 0.0 else 4.0
+		caught_t = caught_len
+		lie_on = false
+		sitting = false
+	elif caught_t > 0.0:
+		caught_t = 0.0
+
+## THE STEAL BEAT (step 10; the STORY lane decides when, `dog.steal_beat(item)`):
+## the PICTURE holds for HITSTOP s (her body and the camera freeze; the sound and
+## the game clock run on), the jaw snaps shut on it, the food glides into her mouth,
+## one happy gulp (the head tips up, the throat swallows, the food is gone), and the
+## tail spins. Sound name "steal" then "gulp" (the SOUND lane's), and a short buzz
+## in the hand: the page's window.buzz(ms) if it has one (the WORLD lane's), else
+## navigator.vibrate; a phone that cannot buzz does nothing. The item is hidden
+## (never freed: it is the story's) and the signal ate(item) says so. Control is
+## back after STEAL_LOCK s. Returns false for a null or freed item.
+const HITSTOP := 0.1
+const STEAL_SNAP := 0.12
+const STEAL_GULP := 0.55
+const STEAL_LOCK := 0.45
+const STEAL_SPIN := 1.6
+const STEAL_BUZZ_MS := 45
+signal ate(item: Node3D)
+var steal_t := -1.0
+var steal_item: Node3D = null
+var steals := 0
+var buzzes := 0
+var _steal_from := Transform3D()
+var _steal_scale := Vector3.ONE
+func steal_beat(item: Node3D) -> bool:
+	if item == null or not is_instance_valid(item):
+		return false
+	if carrying == item:
+		carrying = null
+		_update_proxy()
+	steal_item = item
+	steal_t = 0.0
+	steals += 1
+	_steal_from = item.global_transform
+	_steal_scale = item.scale
+	lie_on = false
+	sitting = false
+	speed = 0.0
+	mood.set_mood("excited", 1.0, STEAL_SPIN + 0.6)
+	happy_t = maxf(happy_t, STEAL_SPIN + 0.6)
+	sound.emit("steal")
+	buzz(STEAL_BUZZ_MS)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and cam.has_method("hold"):
+		cam.hold(HITSTOP)
+	return true
+
+## A short buzz in the player's hand (any lane may call it): the page's own
+## window.buzz(ms) (the WORLD lane's), else navigator.vibrate, else nothing.
+func buzz(ms: int) -> void:
+	buzzes += 1
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(function(m){try{if(window.buzz){window.buzz(m)}else if(navigator.vibrate){navigator.vibrate(m)}}catch(e){}})(%d)" % ms, true)
+
+func stealing() -> bool:
+	return steal_t >= 0.0
+
+## true while the picture holds (the body and the camera do not move)
+func held_picture() -> bool:
+	return steal_t >= 0.0 and steal_t < HITSTOP
+
+func _steal_tick(dt: float) -> void:
+	if steal_t < 0.0:
+		return
+	steal_t += dt
+	var it := steal_item
+	if it != null and not is_instance_valid(it):
+		it = null
+		steal_item = null
+	var t1 := steal_t - HITSTOP
+	if it != null:
+		if t1 <= 0.0:
+			pass                                 # the held picture: it stays where it was
+		elif t1 < STEAL_SNAP:
+			var k := smoothstep(0.0, 1.0, t1 / STEAL_SNAP)
+			var to := Transform3D(global_transform.basis, mouth_pos())
+			it.global_transform = _steal_from.interpolate_with(to, k)
+		elif t1 < STEAL_SNAP + STEAL_GULP:
+			# in her mouth, going down: smaller and smaller
+			var k2 := clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0)
+			it.global_transform = Transform3D(global_transform.basis.scaled(_steal_scale * (1.0 - k2 * 0.9)), mouth_pos() - Vector3(0, 0.03 * k2, 0))
+		else:
+			it.visible = false
+			it.scale = _steal_scale
+			it.global_transform = _steal_from
+			if steal_item != null:
+				steal_item = null
+				sound.emit("gulp")
+				ate.emit(it)
+	if t1 > STEAL_SNAP + STEAL_GULP + STEAL_SPIN:
+		steal_t = -1.0
+
+## The steal's channels: the jaw wide at the hold, snapped shut, chewing once and a
+## gulp with the head up; then the tail spins, eyes squeezed happy.
+func _steal_channels() -> void:
+	if steal_t < 0.0:
+		return
+	var t1 := steal_t - HITSTOP
+	channels = channels.duplicate()
+	var jaw := 0.0
+	if t1 <= 0.0:
+		jaw = 0.55
+	elif t1 < STEAL_SNAP:
+		jaw = 0.55 * (1.0 - t1 / STEAL_SNAP)
+	elif t1 < STEAL_SNAP + STEAL_GULP:
+		var k := (t1 - STEAL_SNAP) / STEAL_GULP
+		jaw = 0.12 * maxf(0.0, sin(k * TAU * 2.0))    # a chomp, two
+		channels["eye_happy"] = 1.0
+	body.jaw_open = jaw
+	var gulp := 0.0
+	if t1 > STEAL_SNAP and t1 < STEAL_SNAP + STEAL_GULP:
+		gulp = sin(clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0) * PI)
+	body.head_extra = body.head_extra + Vector3(-0.32 * gulp, 0, 0)
+	if t1 > STEAL_SNAP + STEAL_GULP * 0.6:
+		var ks := clampf((STEAL_SNAP + STEAL_GULP + STEAL_SPIN - t1) / 0.4, 0.0, 1.0)
+		channels["tail_spin"] = ks
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.7, ks)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.8 * ks)
+	channels["steal"] = 1.0
+	if t1 <= 0.0 and steal_item != null and is_instance_valid(steal_item):
+		channels["look"] = steal_item.global_position
+
+## THE CAUGHT LOOK (step 10, "Tut tut": the STORY lane calls set_mood("guilty", 1, 4)):
+## ears flat, eyes wide, tail low, a small cower; then, in its last CAUGHT_HOPE s,
+## one hopeful wag (ears half up, brows up, the tail sweeping once). She cannot move
+## for the first CAUGHT_LOCK s (the stick's touch after that walks her off).
+const CAUGHT_HOPE := 0.9
+const CAUGHT_LOCK := 0.8
+var caught_t := 0.0
+var caught_len := 0.0
+func _caught_channels() -> void:
+	if caught_t <= 0.0:
+		return
+	channels = channels.duplicate()
+	var age := caught_len - caught_t
+	var hope := clampf((CAUGHT_HOPE - caught_t) / CAUGHT_HOPE, 0.0, 1.0)
+	var low := 1.0 - hope
+	channels["ear_l"] = lerpf(-1.0, -0.25, hope)
+	channels["ear_r"] = lerpf(-1.0, -0.25, hope)
+	channels["eye_wide"] = maxf(float(channels.get("eye_wide", 0.0)), clampf(1.0 - maxf(0.0, age - 1.0) / 1.2, 0.35, 1.0) * low + 0.3 * hope)
+	channels["brow"] = lerpf(-1.0, 0.75, hope)
+	channels["tail_height"] = lerpf(-0.9, -0.1, hope)
+	channels["tail_spin"] = 0.0
+	# one hopeful sweep of the tail, then still
+	channels["tail_wag"] = 0.9 * hope * (1.0 - clampf((CAUGHT_HOPE * 0.25 - caught_t) / 0.2, 0.0, 1.0))
+	channels["tail_rate"] = 1.3
+	channels["caught"] = low
+	channels["look"] = person_pos_or_ahead()
+
+func person_pos_or_ahead() -> Vector3:
+	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:
+		return mood.person_pos
+	return global_position + forward() * 2.0 + Vector3(0, 0.9, 0)
+
+
 
 ## A person nearby said something ("Hm"): the head tilts, the alert ear pops up.
 func hear_person(pos: Vector3, text := "") -> void:
@@ -367,8 +529,15 @@ func _physics_process(dt: float) -> void:
 		elif mood.chase_t > 0.0:
 			# chasing its tail: spin on the spot
 			heading = wrapf(heading + dt * 8.5, -PI, PI)
-	if guilty_t > 0.0 or hi_hold > 0.0:
+	caught_t = maxf(0.0, caught_t - dt)
+	if guilty_t > 0.0 or hi_hold > 0.0 or (steal_t >= 0.0 and steal_t < STEAL_LOCK) or (caught_t > 0.0 and caught_len - caught_t < CAUGHT_LOCK):
 		mi = Vector3.ZERO
+	if steal_t >= 0.0 and steal_t < HITSTOP:
+		# the held picture: she does not move or change at all (the clock runs on)
+		steal_t += dt
+		velocity = Vector3.ZERO
+		speed = 0.0
+		return
 	if lie_on:
 		# lying down: the stick (or a jump) gets her up at once
 		if mi.length() > 0.3 or buffer_t > 0.0 or not is_on_floor():
@@ -517,6 +686,7 @@ func _physics_process(dt: float) -> void:
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
 	_dust_tick(dt, real)
+	_steal_tick(dt)
 	_greet_tick(dt)
 	_hi_tick(dt)
 	_give_tick(dt)
@@ -577,7 +747,7 @@ func _physics_process(dt: float) -> void:
 		hx += sin(yank_t / 0.4 * PI) * 0.3
 	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
 	_feel(dt)
-	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0)
+	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0 or caught_t > CAUGHT_HOPE)
 
 var _feel_ctx := {}
 var channels := {}
@@ -723,6 +893,8 @@ func _feel(dt: float) -> void:
 		channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.5, take_w)
 		if take_at is Vector3:
 			channels["look"] = take_at
+	_steal_channels()
+	_caught_channels()
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -2088,6 +2260,7 @@ func snapshot() -> Dictionary:
 		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
+		"steal": snappedf(steal_t, 0.01), "steals": steals, "buzzes": buzzes, "caught": snappedf(caught_t, 0.01),
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}
