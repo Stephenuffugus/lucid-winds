@@ -123,6 +123,46 @@ func _stand_in_hand() -> Node3D:
 func goal_waiting() -> bool:
 	return not won
 
+var dbg_lady: CastPerson = null
+## Picture page only: the room at night (the sun and the fill turned right down, blue) with one warm lamp
+## at [x, z] (an omni light and a marker in the group "lamp"); the paw dust told it is night. false: day.
+func _dbg_night(v) -> void:
+	var we: WorldEnvironment = find_child("WorldEnvironment*", false, false) as WorldEnvironment
+	if we == null:
+		for n in get_children():
+			if n is WorldEnvironment:
+				we = n
+	var sun: DirectionalLight3D = null
+	for n in get_children():
+		if n is DirectionalLight3D:
+			sun = n
+	var on: bool = v is Array
+	if we:
+		we.environment.ambient_light_color = Color(0.3, 0.36, 0.55) if on else Color(0.76, 0.68, 0.6)
+		we.environment.ambient_light_energy = 0.3 if on else 0.6
+	if sun:
+		sun.light_energy = 0.12 if on else 0.8
+		sun.light_color = Color(0.55, 0.65, 1.0) if on else Color(1.0, 0.95, 0.86)
+	var old := get_node_or_null("DbgLamp")
+	if old:
+		old.queue_free()
+	if on:
+		var lamp := Marker3D.new()
+		lamp.name = "DbgLamp"
+		lamp.add_to_group("lamp")
+		lamp.set_meta("colour", Color(1.0, 0.8, 0.5))
+		lamp.set_meta("reach", 2.6)
+		lamp.set_meta("on", true)
+		add_child(lamp)
+		lamp.global_position = Vector3(float(v[0]), 2.2, float(v[1]))
+		var ol := OmniLight3D.new()
+		ol.light_color = Color(1.0, 0.8, 0.5)
+		ol.light_energy = 2.2
+		ol.omni_range = 3.0
+		lamp.add_child(ol)
+	if dog.dust:
+		dog.dust.on_day_part("night" if on else "midday", 0.0)
+
 func _env() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
@@ -693,6 +733,35 @@ func _debug(a) -> Variant:
 			args.append(Vector3(ca[0], ca[1], ca[2]) if ca is Array and ca.size() == 3 else ca)
 		if dog.has_method(str(c[0])):
 			dog.callv(str(c[0]), args)
+	# brief 133 picture page: the old lady (the CAST lane's CastPerson), her "Tut tut" with the beat lens
+	# (tut true: as the STORY lane calls it) or from the chase lens (tut false: no camera call)
+	if d.has("lady"):
+		var la: Array = d["lady"]
+		if dbg_lady == null or not is_instance_valid(dbg_lady):
+			dbg_lady = CastResidents.make("old_lady")
+			add_child(dbg_lady)
+		dbg_lady.global_position = Vector3(la[0], la[1], la[2])
+		var tl: Vector3 = dog.global_position
+		dbg_lady.look_at(Vector3(tl.x, dbg_lady.global_position.y, tl.z), Vector3.UP, true)
+	if d.has("tut") and dbg_lady != null and is_instance_valid(dbg_lady):
+		dbg_lady.perform("tut_tut", dog)
+		if bool(d["tut"]):
+			cam.place_t = maxf(cam.place_t, 30.0)
+			cam.frame_two(dbg_lady, dog, 4.0)
+	if d.has("nap"):
+		if bool(d["nap"]):
+			dog.nap()
+		else:
+			dog.wake_up()
+	if d.has("night"):
+		_dbg_night(d["night"])
+	if d.has("friend_dog"):
+		var fa: Array = d["friend_dog"]
+		var fd: Node3D = preload("res://scripts/friend_dog_stub.gd").new()
+		add_child(fd)
+		fd.global_position = Vector3(fa[0], fa[1], fa[2])
+		var tf: Vector3 = dog.global_position
+		fd.look_at(Vector3(tf.x, fd.global_position.y, tf.z), Vector3.UP)
 	if d.has("wear_sheet"):
 		var sh := MeshInstance3D.new()
 		sh.name = "TestSheet"
