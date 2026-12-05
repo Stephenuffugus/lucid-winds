@@ -11,10 +11,17 @@
 - DONE a3378258f (3) HomeRoad, 4dd8193f8 (4) chalk, 714e66164 (5) the spots, f11c2cbcb (6) ground + indoors,
   e8ad317a7 the kitchen's tones after the 17:06 look. Each state's home suite green before its commit (split/S3..S6:
   14/14, 15/15, 16/16, 16/16); the final tree street 15/15, town 28/28. Ratchet 86 -> 81 -> 80.
-- 17:20 the final built from its own source copy (build d6d06d39 == e8ad317a7's game/): final-run.sh = pictures D
-  (out, basket, hopscotch, evening), E (conkers, hose, junk), F (out, kitchen at night), the budget's worst 16 views
-  at evening and night (eye-<part>-A.log). OLD shots in /tmp/biscuit-scratch-town/old, the 33d50724 basket in new/.
-- NEXT: the sheet home-eye.png (eye-sheet.py), the table, report 135 (an early one is written).
+- DONE 3df6b32cd: the one road mesh not drawn while the lens is in her kitchen (second one 97 / 54,613 -> 93 / 51,534).
+  Page budget on build b9f85573 (== 3df6b32cd's game/): evening, the worst 16 views, PASS, worst hopscotch 129 / 56,916
+  (table below). NOT RUN: night; the other 18 views (the lock had 8-9 waiters on 2 cores, load 12-17).
+- DONE 18:12 sheet `sheets/home-eye.png` (9 tiles, 575 KB, OPENED): OLD/NEW second one + 1:1, OLD/NEW her gate at
+  evening + 1:1 of the road, OLD turned round, NEW before the tones. Wrong in it: cupboards still slate in the shade,
+  the check loud, the prints specks, the road's patches faint at evening and a damp patch reads as a hole, a flat tan
+  disc at her gate's bottom right (not traced). NOT SHOT: the chalk, the three spots, the night road, a worst angle.
+  Report 135 written (final).
+- NEXT (next shift): night budget + the 18 other views; shoot hopscotch, conkers, hose, junk, out at night, basket_turn
+  (shoot one view a run: the page takes 80-117 s to come up on this box); warm the cupboards (cream?) and quiet the
+  check; trace edge_sw 25k -> 53k and kitchen 33k -> 40.5k; the tan disc; merge the cast's far builds (7154098de).
 - Asked (see the end of this block): CAST, STORY, WORLD, SOUND.
 - Asked of CAST: (a) read HomePlaces.RESIDENT_STOPS in CastRounds.spot/place_of (by place name, and "role/part"
   keys first) so the STORY evening has the moved stops too (today only HOME's page wears them, via HomeRounds);
