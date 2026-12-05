@@ -20,7 +20,7 @@ def row(title, items, w=CW, h=CH):
 O = lambda n: os.path.join(old, 'feel-' + n + '.png')
 N = lambda n: os.path.join(new, 'feel-' + n + '.png')
 row('THE JUMP, OLD (d348a3763, three-quarter): steps 1, 3, 7, 16 after the press', [('OLD 1', O('jump-1')), ('OLD 3', O('jump-3')), ('OLD 7', O('jump-7')), ('OLD 16', O('jump-16'))])
-row('THE JUMP, NEW, from the chase camera: the crouch (held for the picture), rising, the top (the lens keeps half her take-off height), landed', [('NEW crouch', N('chase-crouch')), ('NEW rising', N('chase-rise')), ('NEW top', N('chase-top')), ('NEW landed', N('chase-land'))])
+row('THE JUMP, NEW, from the chase camera: the crouch (held for the picture), rising, the top (the lens follows 0.6 of her rise), landed', [('NEW crouch', N('chase-crouch')), ('NEW rising', N('chase-rise')), ('NEW top', N('chase-top')), ('NEW landed', N('chase-land'))])
 row('the jump NEW, quick look (her shape alone): crouch, rising, top, falling', [('crouch', os.path.join(quick, 'crouch.png')), ('rising', os.path.join(quick, 'rise.png')), ('top', os.path.join(quick, 'apex.png')), ('falling', os.path.join(quick, 'fall.png'))], 300, 300)
 row('THE LEAN and THE SKID: OLD lean, NEW lean (chase), OLD skid (pale tile), NEW skid (gravel: the back end out, grit, marks)', [('OLD lean', O('lean')), ('NEW lean', N('chase-lean')), ('OLD skid', O('skid-11')), ('NEW skid', N('dust-gravel'))])
 row('THE STEAL, OLD: before, held, snap, gulp', [('OLD before', O('steal-0')), ('OLD held', O('steal-1hold')), ('OLD snap', O('steal-2snap')), ('OLD gulp', O('steal-3gulp'))])
@@ -35,7 +35,7 @@ for t, cs in rows:
     H += 26 + max(c.height for _, c in cs) + 20
 sheet = Image.new('RGB', (W, H), (24, 20, 18))
 d = ImageDraw.Draw(sheet)
-d.text((8, 8), 'BISCUIT BANDIT, the DOG lane, brief 127: the feel you can SEE. OLD = d348a3763, NEW = 6c333a729, 844 x 390 with the controls on', fill=(240, 200, 110), font=F)
+d.text((8, 8), 'BISCUIT BANDIT, the DOG lane, brief 127: the feel you can SEE. OLD = d348a3763, NEW = 6c333a729 (the jump row: 558eed88a), 844 x 390 with the controls on', fill=(240, 200, 110), font=F)
 y = 34
 for t, cs in rows:
     d.text((8, y), t, fill=(240, 200, 110), font=F); y += 22

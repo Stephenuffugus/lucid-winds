@@ -21,9 +21,9 @@ sheet maker. Nothing of the body contract renamed or removed (KINDS: `dog_body.g
 - **TOWN**: `ground_kind` could answer `puddle` (and `water`) where there is one: she splashes.
 - **WORLD**: nothing new; the dust is still one draw call (64 quads, 128 triangles at most).
 
-### What is wrong in `sheets/dog-feel-2.png` (final, made 11:52 UTC from 6c333a729, 386 KB, opened)
-- The top of the jump: she is high and tucked, but her ears touch the goal strip at the top of the screen (the lens followed 0.5 of
-  her rise; 0.6 after this sheet, not shot). From behind the crouch is HELD for the picture (the real one is three frames).
+### What is wrong in `sheets/dog-feel-2.png` (final, 12:04 UTC, 6c333a729 and the jump row 558eed88a, opened)
+- The top of the jump (re-shot 12:03 at 558eed88a, the lens following 0.6 of her rise): high (0.93 m) and tucked, her body just
+  under the goal strip, the tail's tip at its edge. From behind the crouch is HELD for the picture (the real one is three frames).
 - The lean still does not read in a still from behind at a trot: she is small, the roll is lost in her outline. In motion it shows;
   as one frame a stranger would call it "turning".
 - The steal: the pink chop shows at her nose before and in the lunge, but is small (about 15 px); the lunge reads as "head down to
