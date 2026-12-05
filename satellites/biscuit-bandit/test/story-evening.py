@@ -29,7 +29,15 @@ CELLS = [
 import calendar, time
 def _utc(hhmm):
     return calendar.timegm(time.strptime("2026-12-05 " + hhmm, "%Y-%m-%d %H:%M"))
-FIXED_AT = {}   # picture name -> (UTC time of the build with the fix, what the older picture still shows)
+FIXED_AT = {   # picture name -> (UTC time of the build with the fix, what the older picture still shows)
+    "e03": (_utc("09:00"), "OLD: over, 62,699"),
+    "e04": (_utc("09:00"), "OLD: at the pillar box"),
+    "e10": (_utc("09:23"), "OLD: over by 122"),
+    "e11": (_utc("09:23"), "OLD: before the lids"),
+    "e12": (_utc("09:36"), "OLD: 95 draws of 2D"),
+    "e13": (_utc("09:36"), "OLD: the dream still up"),
+    "e14": (_utc("09:36"), "OLD: the dream still up"),
+}
 C, W, H, pad, lab = 4, 422, 195, 8, 36
 rows = (len(CELLS) + C - 1) // C
 sheet = Image.new("RGB", (C * W + (C + 1) * pad, rows * (H + lab) + (rows + 1) * pad), (24, 19, 16))
