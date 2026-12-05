@@ -64,7 +64,7 @@ def main(shots, shots127, old_sheet, out):
                   (tile(f'{shots}/cast5-marks_6.png', 'marks_6')[0], 'markers, 6 m'),
                   (tile(f'{shots}/cast5-steps_12.png', 'steps_12')[0], '12 m: best friends hail (pairs: step 1, step 4)'),
                   (tile(f'{shots}/cast5-steps_7.png', 'steps_7')[0], '7 m, trotting in: still waving'),
-                  (tile(f'{shots}/cast5-street_nt.png', 'street_nt')[0], 'NIGHT: the postman 10 m, porch lamp (stand-in)')]))
+                  (tile(f'{shots}/cast5-street_nt.png', 'street_nt')[0], 'NIGHT: the postman 10 m, porch lamp (stand-in), night face 1.2')]))
     # 1:1 crops at the screen's own pixels (a 352 x 163 window of the 844 x 390 frame, never enlarged)
     def crop(name, cx, cy):
         f = f'{shots}/cast5-{name}.png'
