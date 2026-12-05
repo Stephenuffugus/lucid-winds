@@ -32,7 +32,17 @@ func _ready() -> void:
 				mode = "light"
 	Bridge.handle("look_probe", func(a): return probe(str(a)))
 	Bridge.handle("look_snap", func(a): return snap(a if a is Dictionary else {}))
+	Bridge.handle("look_probe_all", func(a):
+		if a is Array:
+			_probe_all.call_deferred(a)
+			return {"ok": true, "started": a.size()}
+		return probe_out)
 	Bridge.handle("look", func(_a): return info())
+	Bridge.handle("look_reads", func(a):
+		if a is Dictionary:
+			_reads_all.call_deferred(a)
+			return {"ok": true}
+		return reads_out)
 	# the plan's part 4: anything that changes with the part of the day joins `day_listener`
 	add_to_group("day_listener")
 	_grade_layer = CanvasLayer.new()
@@ -43,6 +53,9 @@ func _ready() -> void:
 	_grade_layer.add_child(_vig)
 	if light != null:
 		light.set("full", mode == "full")
+	ground = preload("res://world/world_ground.gd").new()
+	ground.set("look", self)
+	add_child(ground)
 
 func _parts() -> Dictionary:
 	var out := {"sun": null, "env": null}
@@ -148,6 +161,19 @@ func probe(fx: String) -> Dictionary:
 			cl2.add_child(vignette_rect(0.5))
 			add_child(cl2)
 			_probe_nodes.append(cl2)
+		"omni2":
+			# two real lamp lights near her, no shadow (what the night's near lamps cost)
+			var cam := get_viewport().get_camera_3d()
+			var d = cam.get("dog") if cam else null
+			var at: Vector3 = (d as Node3D).global_position if d is Node3D else Vector3.ZERO
+			for k in 2:
+				var ol := OmniLight3D.new()
+				ol.light_color = Color(1.0, 0.66, 0.34)
+				ol.light_energy = 2.0
+				ol.omni_range = 6.5
+				(_place as Node).add_child(ol)
+				ol.global_position = at + Vector3(-2.0 + 4.0 * k, 3.6, 1.5)
+				_probe_nodes.append(ol)
 		"fog_off":
 			if env == null:
 				return {"error": "no environment"}
@@ -157,6 +183,33 @@ func probe(fx: String) -> Dictionary:
 			return {"error": "no effect " + fx}
 	return {"ok": true, "fx": fx, "place": _place_id, "said": said,
 		"env": env != null, "sun": sun != null, "soft_q": ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", -1)}
+
+## The whole probe inside the game, so the page asks only now and then (every bridge call costs a frame
+## here): for each effect, the frame drawn just before it is the base, the effect goes on, one frame is
+## drawn with it and the next one is timed (the time between two frames, which on the web is the page's
+## own frame), then the picture is read back and compared, the engine's counters read, and it goes off.
+var probe_out := {"done": false, "rows": []}
+func _probe_all(list: Array) -> void:
+	probe_out = {"done": false, "rows": []}
+	for fx in list:
+		await RenderingServer.frame_post_draw
+		snap({"store": true})
+		var said := probe(str(fx))
+		await RenderingServer.frame_post_draw
+		var t0 := Time.get_ticks_usec()
+		await RenderingServer.frame_post_draw
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var d := snap({})
+		var row := {"fx": fx, "ms": snappedf(ms, 1.0),
+			"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			"tris": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)}
+		row.merge(d)
+		row["said"] = said.get("said", said.get("error", ""))
+		(probe_out["rows"] as Array).append(row)
+		print("PROBE ", JSON.stringify(row))
+		if str(fx) != "keep":
+			_probe_reset()
+	probe_out["done"] = true
 
 func _probe_reset() -> void:
 	var p := _parts()
@@ -227,6 +280,114 @@ func snap(a: Dictionary) -> Dictionary:
 	return {"ok": true, "diff": snappedf(d / (w * h), 0.0001), "moved": snappedf(float(moved) / (w * h), 0.001),
 		"lum": snappedf(lum, 0.001), "corner_dl": snappedf(corner / (4 * 12 * 8), 0.001), "centre_dl": snappedf(centre / (24 * 16), 0.001)}
 
+# ---------------------------------------------------------------- she reads first (step 7)
+## The rule: in fixed views at each part of the day, her brightness against what is right round her stays
+## above READ_FLOOR. Her pixels: her own skinned points (the body of shapes) projected into a coarse grid
+## (GW cells across), each cell she covers marked; round her: the cells two to four cells out that she does
+## not cover. The picture is read back and shrunk to the same grid. her - round = how she stands out
+## (luminance 0..1; positive: she is lighter than what is round her).
+const READ_FLOOR := 0.08
+const GW := 160
+var reads_out := {"done": false, "rows": []}
+
+func reads(cam: Camera3D) -> Dictionary:
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return {"error": "no picture"}
+	var vp := Vector2(img.get_size())
+	var gh := int(round(GW * vp.y / vp.x))
+	var dog: Node = null
+	for d in get_tree().get_nodes_in_group("player_dog"):
+		if _place != null and _place.is_ancestor_of(d):
+			dog = d
+	if dog == null:
+		return {"error": "no dog"}
+	var body = dog.get("body")
+	if body == null or body.get("_V") == null:
+		return {"error": "the body has no points to read (the painted dog)"}
+	var Vs: PackedVector3Array = body.get("_V")
+	var G: Array = body.get("_G")
+	var RI: Array = body.get("_rest_inv")
+	var BI: PackedInt32Array = body.get("_BI")
+	var gx: Transform3D = (body as Node3D).global_transform
+	var M: Array[Transform3D] = []
+	for i in G.size():
+		M.append(gx * (G[i] as Transform3D) * (RI[i] as Transform3D))
+	var mask := PackedByteArray()
+	mask.resize(GW * gh)
+	var n := 0
+	for k in range(0, Vs.size(), 2):
+		var w: Vector3 = M[BI[k * 4]] * Vs[k]
+		if cam.is_position_behind(w):
+			continue
+		var sp := cam.unproject_position(w) * Vector2(float(GW) / get_viewport().get_visible_rect().size.x, float(gh) / get_viewport().get_visible_rect().size.y)
+		var cx := int(sp.x)
+		var cy := int(sp.y)
+		if cx < 0 or cy < 0 or cx >= GW or cy >= gh:
+			continue
+		if mask[cy * GW + cx] == 0:
+			mask[cy * GW + cx] = 1
+			n += 1
+	if n < 6:
+		return {"error": "she is not in the frame", "cells": n}
+	img.resize(GW, gh, Image.INTERPOLATE_BILINEAR)
+	var lh := 0.0
+	var lr := 0.0
+	var nr := 0
+	for y in gh:
+		for x in GW:
+			var c := img.get_pixel(x, y)
+			var l := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+			if mask[y * GW + x] == 1:
+				lh += l
+				continue
+			# round her: a cell of hers 2 to 4 cells away, none nearer than 2
+			var near := 99
+			for dy in range(-4, 5):
+				for dx in range(-4, 5):
+					var xx := x + dx
+					var yy := y + dy
+					if xx < 0 or yy < 0 or xx >= GW or yy >= gh:
+						continue
+					if mask[yy * GW + xx] == 1:
+						near = mini(near, maxi(absi(dx), absi(dy)))
+			if near >= 2 and near <= 4:
+				lr += l
+				nr += 1
+	lh /= n
+	lr = lr / nr if nr > 0 else lh
+	return {"her": snappedf(lh, 0.001), "round": snappedf(lr, 0.001), "d": snappedf(lh - lr, 0.001),
+		"cells": n, "share": snappedf(float(n) / (GW * gh), 0.001), "pass": absf(lh - lr) >= READ_FLOOR}
+
+## views: [names of the place's own views], parts: [...]. For each view: the place's view, three frames
+## for the camera and the town's blocks, then each part put on at once, one frame, the measure.
+func _reads_all(a: Dictionary) -> void:
+	reads_out = {"done": false, "rows": []}
+	var views: Array = a.get("views", [])
+	var parts: Array = a.get("parts", ["morning", "midday", "evening", "night"])
+	var was := str(light.get("which")) if light else "midday"
+	for v in views:
+		if _place == null or not _place.has_method("view"):
+			break
+		_place.call("view", str(v))
+		for f in int(a.get("settle", 3)):
+			await RenderingServer.frame_post_draw
+		for pt in parts:
+			if light:
+				light.call("pick", str(pt))
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var r := reads(get_viewport().get_camera_3d())
+			r["view"] = v
+			r["part"] = pt
+			r["draws"] = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			r["tris"] = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			(reads_out["rows"] as Array).append(r)
+			print("READS ", JSON.stringify(r))
+	if light:
+		light.call("pick", was)
+	reads_out["done"] = true
+
 # ---------------------------------------------------------------- shared pieces
 const SCREEN_GRADE := """
 shader_type canvas_item;
@@ -279,6 +440,10 @@ static func vignette_rect(corner: float) -> TextureRect:
 const VIGNETTE := 0.1               # the corners a tenth darker, no more
 var part := "midday"
 var _grade_layer: CanvasLayer
+var ground: Node = null             # world_ground.gd: contact shadows and the shade at walls' feet
+## How dark the contact shadows are in each part (the night's are lighter: the moon is soft, the shade
+## is lit by the sky; the dream's lighter still).
+const CONTACT := {"morning": 0.95, "midday": 1.0, "evening": 0.95, "night": 0.8, "dream": 0.6}
 var _vig: TextureRect
 var _grade_env: Environment = null  # the place environment the grade was put on (put back on leaving)
 var _grade_kept := []
@@ -315,7 +480,8 @@ func on_day_part(p: String, fade_seconds: float) -> void:
 
 func info() -> Dictionary:
 	return {"look": mode, "part": part, "light": light.get("which") if light else "", "place": _place_id,
-		"grade": _grade_said, "vignette": _vig.visible if _vig else false}
+		"grade": _grade_said, "vignette": _vig.visible if _vig else false,
+		"ground": ground.get("stats") if ground else {}}
 
 # ---------------------------------------------------------------- the grade
 ## One grade for each part (world_light FULL[...]["grade"]: lift, gain, sat), mixed through a fade with the
@@ -373,11 +539,26 @@ func _grade_off() -> void:
 
 func _process(dt: float) -> void:
 	_grade(dt)
+	if ground != null and light != null:
+		ground.set("sun_dir", light.get("_sun_dir"))
+		ground.set("strength", lerpf(float(ground.get("strength")), float(CONTACT.get(str(light.get("which")), 1.0)), minf(1.0, dt * 2.0)))
 
 ## What the full look puts on a place beyond the light (each step adds its piece here).
 func _dress() -> void:
 	if _vig:
 		_vig.visible = mode == "full"
+	if ground != null:
+		_ground_later()
+
+func _ground_later() -> void:
+	# the place's solids are in the physics space only after a physics step: the rays need them
+	var at := _place
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if at != _place or ground == null:
+		return
+	ground.call("show", _place_id, _place)
+	ground.call("put_on", mode == "full" and _place is Node3D and _place_id != "sounds")
 
 # ---------------------------------------------------------------- the place in view
 func show(id: String, node: Node) -> void:

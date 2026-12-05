@@ -13,10 +13,13 @@ const T0 = Date.now();
 const late = (s) => Date.now() - T0 > s * 1000;
 const browser = await launch();
 try {
-  const { page, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, '?test=1&light=evening&look=' + (process.env.LOOK || 'light'));
+  const W = +(process.env.W || 844), H = Math.round(W * 390 / 844);
+  const { page, firstFrameMs } = await open(browser, { width: W, height: H, touch: true }, '?test=1&light=evening&look=' + (process.env.LOOK || 'light'));
   const settle = async (n = 2) => { await page.evaluate((n) => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n + 1); };
+  // the time of the next n frames, in the page (the game draws inside requestAnimationFrame)
+  const frameMs = async (n = 2) => page.evaluate((n) => new Promise(r => { const ts = []; const f = (t) => { ts.push(t); if (ts.length > n) r((ts[n] - ts[0]) / n); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), n);
   const state = async () => (await q(page, 'state')) || {};
-  for (let i = 0; i < 300 && ((await state()).t || 0) < 1.0; i++) await sleep(200);
+  await settle(2);
   console.log('first frame', Math.round(firstFrameMs), 'ms');
   for (const job of JOBS) {
     if (job === 'probe') {
@@ -30,25 +33,21 @@ try {
       const one = async (fx, how) => {
         if (late(178)) { console.log('out of time before', fx); return; }
         const r = await q(page, 'look_probe', fx);
-        await settle(1);
+        const ms = await frameMs(2);      // the first frame draws the change, the second is timed with it
         const s = await q(page, 'look_snap', how === 'store' ? { store: true } : {});
         const p = await q(page, 'perf');
-        const t = await rafTimes(page, 3000);
-        const row = { fx, draws: p.draw_calls, tris: p.primitives, ms: t.median, mean: t.mean, n: t.n, ...s, said: r.said || r.error || '' };
+        const row = { fx, draws: p.draw_calls, tris: p.primitives, ms: Math.round(ms), ...s, said: r.said || r.error || '' };
         out.push(row);
         console.log('PROBE', JSON.stringify(row));
         if (['glow', 'screen', 'shadow_soft', 'ssao'].includes(fx)) await page.screenshot({ path: `${SHOTS}/probe-${fx}.png` });
       };
-      const only = (process.env.FX || '').split(',').filter(Boolean);
-      if (only.length) { await one('base', 'store'); for (const fx of only) await one(fx); fs.writeFileSync(`${SHOTS}/probe2.json`, JSON.stringify(out, null, 1)); continue; }
-      await one('base', 'store');
-      await one('base');          // the noise floor: the same view, nothing changed
-      await one('shadow_off');
-      await one('shadow_hard', 'store');     // soft is compared against hard: does the soft filter change anything?
-      await one('shadow_soft');
-      await one('base', 'store');
-      for (const fx of ['glow', 'ssao', 'adjust', 'lut', 'screen', 'vignette', 'fog_off']) await one(fx);
-      await one('base');
+      // the whole list runs inside the game (look_probe_all); the page asks every 3 s whether it is done
+      const list = (process.env.FX || 'base,glow,ssao,lut,adjust,screen,vignette,fog_off,omni2,shadow_off,shadow_hard,shadow_soft,base').split(',');
+      await q(page, 'look_probe_all', list);
+      let r = null;
+      for (let i = 0; i < 80 && !late(185); i++) { await sleep(3000); r = await q(page, 'look_probe_all', null); if (r && r.done) break; }
+      for (const row of (r && r.rows) || []) { out.push(row); console.log('PROBE', JSON.stringify(row)); }
+      console.log('done', r && r.done, (r && r.rows || []).length, 'of', list.length);
       fs.writeFileSync(`${SHOTS}/probe.json`, JSON.stringify(out, null, 1));
     }
   }

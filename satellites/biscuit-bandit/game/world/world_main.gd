@@ -49,6 +49,7 @@ var town_t := 0.0               # game seconds spent in the town (the town keeps
 var probe: Node = null          # step 9's proofs (world_probe.gd): which way she faces
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
 var look: Node = null           # step 10's look (world_look.gd): the drawer's "Look: full / light"
+var title: Node = null          # step 10's title (world_title.gd): the world behind the page's title
 ## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
 ## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
 ## "blob" (a soft round disc under her, no shadow pass). `?dogshadow=` picks; the bridge "dog_shadow".
@@ -69,6 +70,10 @@ func _ready() -> void:
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
+	title = preload("res://world/world_title.gd").new()
+	title.set("world", self)
+	add_child(title)
+	Bridge.handle("title", func(a): return title.call("handle", a))
 	look = preload("res://world/world_look.gd").new()
 	look.set("world", self)
 	look.set("light", light)
