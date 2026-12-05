@@ -10,17 +10,17 @@ class_name CastWords
 const WORDS_ON := true
 
 const LINES := {
-	"old_lady": {"tut_tut": "Tut tut!", "shoo_kind": "Go on, you.", "gasp": "Well I never!", "laugh": "Oh, you!",
+	"old_lady": {"call": "Yoo-hoo, sweetheart!", "tut_tut": "Tut tut!", "shoo_kind": "Go on, you.", "gasp": "Well I never!", "laugh": "Oh, you!",
 		"hello": "Hello, you.", "shoo": "Shoo, shoo!", "call_cat": "Puss, puss!", "thanks": "Thank you, dear.", "biscuit": "A biscuit, dear?"},
-	"postman": {"hello": "Morning!", "tut_tut": "Oi! My letters!", "gasp": "My letters!", "laugh": "Ha! Good dog.",
+	"postman": {"call": "There she is!", "hello": "Morning!", "tut_tut": "Oi! My letters!", "gasp": "My letters!", "laugh": "Ha! Good dog.",
 		"catch": "Catch!", "thanks": "Ta very much."},
-	"child": {"hello": "Hello, dog!", "tut_tut": "Hey! Naughty!", "gasp": "My ball!", "laugh": "Hee hee!",
+	"child": {"call": "Doggy! Over here!", "hello": "Hello, dog!", "tut_tut": "Hey! Naughty!", "gasp": "My ball!", "laugh": "Hee hee!",
 		"catch": "Fetch!", "thanks": "Good dog!"},
-	"gardener": {"hello": "Hmph. Good dog.", "tut_tut": "Hmph! Off!", "gasp": "My marrow!", "laugh": "Ho ho!",
+	"gardener": {"call": "Ahoy there, pal!", "hello": "Hmph. Good dog.", "tut_tut": "Hmph! Off!", "gasp": "My marrow!", "laugh": "Ho ho!",
 		"thanks": "Hmph. Thank you."},
-	"baker": {"hello": "Hello, trouble.", "tut_tut": "Shoo, you!", "gasp": "Not again!", "laugh": "Oh, go on.",
+	"baker": {"call": "Look who it is!", "hello": "Hello, trouble.", "tut_tut": "Shoo, you!", "gasp": "Not again!", "laugh": "Oh, go on.",
 		"thanks": "Good dog!"},
-	"anyone": {"hello": "Hello!", "tut_tut": "Tut tut!", "shoo_kind": "Go on.", "gasp": "Oh!", "laugh": "Ha ha!",
+	"anyone": {"call": "Hello there!", "hello": "Hello!", "tut_tut": "Tut tut!", "shoo_kind": "Go on.", "gasp": "Oh!", "laugh": "Ha ha!",
 		"thanks": "Thank you!"},
 }
 

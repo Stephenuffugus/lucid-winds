@@ -1,12 +1,64 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
-- SHIFT 6 (brief 127?, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
+- SHIFT 6 (brief 128, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
   night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
   Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
   now carries a SHADOWS_ONLY stand-in mesh, so `scruffy_dog` counts the meshes that are SEEN.
-  NEXT: 1 the Tut tut (person.gd act "tut_tut", show 5 shots in frame_two's place + chase), 2 the marker as the
-  friend's own face, 3 step four from 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
+  DONE 1a (10:49, rules 71/71): THE "TUT TUT" AS A COMIC BEAT in person.gd, `perform("tut_tut", dog)`, 3.9 s:
+  the gasp (hands to the cheeks), hands to hips, the WINDUP (the finger high over her head), bent right down to
+  the dog (the hello's own bend: feet planted, hips back, the free hand on her knee), ONE huge wag of the STRAIGHT
+  arm across in front of the dog's face ("Tut tut!"), the FIGHT (her hand over her mouth, the lips twitching),
+  the LAUGH (she slaps her thighs, the head back), a RUFFLE of the dog's head ("Go on, you."), up and a kind shoo.
+  She TIMES the dog's caught look: hear_person (the dog looks up) + set_mood("guilty", 1, 2.6) so the DOG lane's
+  hopeful wag lands in her fight, set_mood("pleased", 1, 1.2) at the ruffle. Mended on the way: a 0-weight
+  hand in act_reach marked the hand busy (a bent figure's free hand never rested on its knee). The old beat
+  is kept as act "tut_tut_v1" ONLY for the sheet's OLD row. Rule perform_tut_tut rewritten (every part measured).
+  Quick look: `test/cast-look.sh` views "two" (frame_two's place) + the dump's "perform" key.
+  DONE 2 (11:03, 73/73) A FRIEND'S MARKER IS THAT FRIEND (friend_marks.gd): their own small face drawn by ONE
+  shader from a 4 x 16 table texture made in code (one row a friend: skin/coat, hair + style, hat, glasses,
+  cheeks; a cat's ears and iris, the puppy's floppy ears) in a ring of four parts that fill (met = one part,
+  best friend all four, golden). Still ONE draw call. A stranger has NO marker until the first hello
+  (`marks.met(n)`, the dog's `said_hello` signal, or step >= 1). Size: at most 0.24 of the person's own height
+  (0.3 m cap; animals 0.2): measured 16-23 % of the body on screen from 7 m. Fades out by the lens (gone within
+  1.0 m, whole from 1.6 m; a screen-door dither, still opaque). Rule marks_are_friends; marks_one_draw/clear
+  adjusted (the square marker, strangers hidden). THE SHADER IS NOT SEEN YET (headless compiles none).
+  DONE 3 (11:03) STEP FOUR FROM 12 M (person.gd): a best friend (friend 3) who sees her within BEST_R 12 m (in
+  front, ~110 deg) performs "hail" (4.2 s): the WHOLE arm waved high on her toes, the other hand cupped at the
+  mouth with a call (CastWords "call": "Yoo-hoo, sweetheart!", "There she is!", "Doggy! Over here!", "Ahoy
+  there, pal!", "Look who it is!"), a step toward her (0.55 m), then down to her with a hand held out palm up;
+  the body stays turned to her from 12 m. Step one (friend 1) does nothing until 5 m (the nod). Rule
+  best_from_far (old lady, postman, child: hail starts at 11.9 m; at 7 m down with the hand out 0.5 m in front,
+  step one stands). friend_react keeps the near ladder only (_far_armed off).
+  SEEN 11:22 (browser runs 22-23, build c6bbc848 served = built): the page draws one frame in 3.5-6.7 s on this
+  box: 1 to 3 shots a run. (a) frame_two AS IT STANDS (aim = the lower + 0.7 m, 2.3 m out, the game's side: the
+  garden) crops her: her head at the top edge, at the windup her finger and "Tut tut!" leave the frame, the rose
+  arch's bush covers her lower half in the foreground; the dog is big in the middle. (b) the chase lens behind the
+  dog at the gasp: her hands at her face over the dog's back: it reads. Costs: two-shot 76-78 draws / 47.2k tris,
+  chase 42 / 38.5k. ASK OF DOG: aim a two-shot with a standing grown-up at her chest (max(lower + 0.7, taller's
+  feet + 0.6 x her height)), lens level with it: she and her raised hand stay in. ASK OF TOWN: the rose arch in
+  `cam_fade`. Show: "tt_ask_KK" = that framing (labelled), "tt_two_KK" = frame_two as is.
+  DONE 5 in code (11:40, 74/74) ONE TRULY DEEP SKIN, BACK (cast_rig.gd): a skin keeps its own colour down to
+  DEEP_FLOOR 0.2 (it was lifted to SKIN_FLOOR 0.3: the darkest became a mid brown); under SKIN_FLOOR (is_deep)
+  the face reads by LIGHTER, WARMER features: rosy-brown lips >= 1.6 x the skin's luma (lip_of), a warm sheen
+  >= 1.75 x on the nose's bridge and tip, the cheekbones and the LIDS (sheen_of; the lid sheen is for the
+  squeezed "fond" eye that read 1.39 at night), lighter palms. The cast's deep tone: the tall man in the grey
+  coat (extras LOOKS[0], skin 0.3/0.19/0.13, luma 0.22). Rule face_contrast knows deep skins (lips >= 1.55,
+  sheen >= 1.7) and wants one in the cast. NOT YET MEASURED in pixels (tone0 rows: sun, shade, evening, night).
+  DONE 4 in code (11:40): the old lady's brows darker (0.22 of the skin's luma, was 0.32) and thicker (the far
+  brow at the head's edge against white hair, 1.04-1.09 at night); CastRounds.NIGHT_LIGHTS: the light each
+  night place needs (the postman's porch lamp, her table lamp, her door lamp: where, colour, reach, strength)
+  for TOWN's lamps and WORLD's look; add_stand_in_lights() for a show; rule night_lit. Show street_nt: the
+  postman from 10 m under the stand-in porch lamp. NOT YET SEEN.
+  PICTURES 11:51: the box draws a frame in 7-12 s; a run opens the page in ~40 s, sets a shot in ~8 s and its
+  screenshot took 20-35 s: ONE shot a run. The chain /tmp/biscuit-scratch-cast/runs127.sh runs in tmux
+  "cast127" (log runs127.log); the page's pck swapped 11:50:58 for the bubble fix (d8300173; engine files
+  identical). Shot so far: tt_two_05/23 (frame_two as is), tt_ask_05/23, tt_chase_05/23. The sheet:
+  `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots-127
+  /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png` (empty tiles say "not shot").
+  NEXT: shoot tt_ask + tt_chase at 05 23 36 60 72 84 (3 a run), OLD (tut_tut_v1) chase 2 frames; marks_2/4/6;
+  steps_12/7; street_nt; the faces rows tone0_v2(_ev,_nt) + tone5_v2_nt (test/cast-faces.mjs, then
+  test/cast-faces.py --check). Sheet: sheets/cast-evening-2.png.
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
 - FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:

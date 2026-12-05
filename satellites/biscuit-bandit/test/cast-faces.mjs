@@ -21,10 +21,13 @@ try {
     if (Date.now() > tEnd - 14000) { console.log('out of time before', name); break; }
     const four = name.startsWith('tone');
     const r = await q(page, four ? 'cast4' : 'cast3', name);
-    await rafFrames(page, 3);
+    await rafFrames(page, 1);
     const file = `${SHOTS}/${four ? 'cast4' : 'cast3'}-${name}.png`;
-    await page.screenshot({ path: file });
-    const perf = await q(page, 'perf');
+    const tsh = Date.now();
+    await page.screenshot({ path: file, optimizeForSpeed: true, captureBeyondViewport: false });
+    console.log(name, 'screenshot', Math.round((Date.now() - tsh) / 1000), 's');
+    // each ask costs a slow frame (12 s on a busy box): the costs only when CAST_PERF=1
+    const perf = process.env.CAST_PERF === '1' ? await q(page, 'perf') : null;
     out[name] = { ok: r && r.ok, r: four ? r : null, draw_calls: perf && perf.draw_calls, triangles: perf && perf.primitives, at: new Date().toISOString() };
     console.log(name, r && r.ok, perf && perf.draw_calls, perf && perf.primitives);
     fs.writeFileSync(jf, JSON.stringify(out, null, 1));

@@ -63,16 +63,56 @@ func _ready() -> void:
 	add_child(label)
 	visible = false
 
+var _w := 0.0
+var _base := Vector2.ZERO
+var off_now := Vector2.ZERO        # where it is this frame, beside the head in the lens's plane (m)
+const EDGE_PX := 8.0
+
 func show_text(t: String) -> void:
 	if t != text:
 		text = t
 		label.text = t
-		var w := 0.2 + float(t.length()) * TEXT_H * 0.56
-		var off := Vector2(0.2 + w * 0.5, 0.2)
-		_mat.set_shader_parameter("size", Vector2(w, TEXT_H * 2.2))
+		_w = 0.2 + float(t.length()) * TEXT_H * 0.56
+		_base = Vector2(0.2 + _w * 0.5, 0.2)
+		_mat.set_shader_parameter("size", Vector2(_w, TEXT_H * 2.2))
+		off_now = Vector2.INF
+	visible = true
+	_fit()
+
+## (brief 128) It stays INSIDE the picture: a head near the top of the frame (the chase lens on a
+## grown-up on her step: "Tut tut!" was cut off) puts it lower beside the head; near the right
+## edge it goes to the head's other side.
+func _fit(cam: Camera3D = null) -> void:
+	var off := _base
+	if cam == null and is_inside_tree():
+		cam = get_viewport().get_camera_3d()
+	if cam != null:
+		var vs := cam.get_viewport().get_visible_rect().size
+		var up := cam.global_transform.basis.y
+		var rt := cam.global_transform.basis.x
+		var depth := -(cam.global_transform.affine_inverse() * global_position).z
+		if depth > 0.1 and vs.y > 1.0:
+			var wpp := 2.0 * depth * tan(deg_to_rad(cam.fov) * 0.5) / vs.y
+			var right := cam.unproject_position(global_position + rt * (off.x + _w * 0.5))
+			if right.x > vs.x - EDGE_PX:
+				off.x = -off.x
+			var top := cam.unproject_position(global_position + up * (off.y + TEXT_H * 1.1) + rt * off.x)
+			if top.y < EDGE_PX:
+				off.y -= (EDGE_PX - top.y) * wpp
+	if off != off_now:
+		off_now = off
 		_mat.set_shader_parameter("offset", off)
 		label.offset = Vector2(off.x, off.y + 0.03) / label.pixel_size
-	visible = true
+
+## The card's corners on the screen of `cam` (the rules).
+func screen_rect(cam: Camera3D) -> Rect2:
+	var up := cam.global_transform.basis.y
+	var rt := cam.global_transform.basis.x
+	var r := Rect2(cam.unproject_position(global_position + rt * off_now.x + up * off_now.y), Vector2.ZERO)
+	for sx in [-0.5, 0.5]:
+		for sy in [-0.5, 0.5]:
+			r = r.expand(cam.unproject_position(global_position + rt * (off_now.x + sx * _w) + up * (off_now.y + sy * TEXT_H * 2.2)))
+	return r
 
 func hide_now() -> void:
 	visible = false
