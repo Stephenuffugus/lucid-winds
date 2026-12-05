@@ -1,5 +1,10 @@
 # RESUME.md (keep the top block true)
 
+**State, 5 Dec 2026, 16:05 UTC, the DOG lane, brief 133 (the beat lens + asks), IN PROGRESS:** cast 478985c58 merged
+(fast-forward). DONE: (1) BEAT LENS READY e2ac70748 (16:05), rule `beat_lens`, 67/67. NEXT: (2) a dog-to-dog hello held to its
+end + `goals_visible`; (3) asleep she breathes; (4) dust lit by the hour; (5) caught from behind, the gulp, the lean; then the
+wall test with the beat lens (cottage door swept), the press table, sheet `sheets/dog-lens.png`, report 133.
+
 **State, 5 Dec 2026, 12:05 UTC, the DOG lane, brief 127 (the feel you can SEE), DONE:** all five in, 66/66 at every commit:
 eb3c127da (1) twice as much; 6ce0f328e (2) dust, (3) the steal + the caught look, (5) yawn and stretch; e0b70e327 bigger skid puffs;
 7271da342 (4) the lens LOW behind her shoulder in tight places (`SHOULDER_ON`; room sweep nearest 1.12 m, HOME 1.78 m, never in a

@@ -1,5 +1,15 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026, brief 133 (the beat lens and the asks): what changed
+
+- **THE BEAT LENS (BEAT LENS READY):** when a person PERFORMS a beat at her (the old lady's `perform("tut_tut", dog)`; any person
+  with `frame_points()`), the lens frames that person's head, hands and hips and the dog's head: from her side swung 20 degrees
+  toward the dog, at the dog's eye height, 1.2 to 1.9 m out, in over 0.4 s, holding for the beat, back behind her in 0.3 s; never in
+  a wall (the side with room, then pulled in), not in a place's first 20 s, a push of the stick ends it at once. **STORY's call:**
+  `cam.frame_beat(person, dog)` (seconds 0 = while she performs); STORY's present `frame_two(lady, dog, 4)` right after
+  `perform` already takes it (the lady node or its `cast_body.body` both work). Rule `beat_lens`: her head 51 to 58 px at 844 x 390
+  (the chase lens: 30), both heads in every frame.
+
 ## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
 
 Commits (66/66 at each, press table unchanged, worst line the jump at 83 ms): eb3c127da (1), 6ce0f328e (2) (3) (5), 48e4fd424 the
