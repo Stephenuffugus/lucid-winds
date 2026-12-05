@@ -955,32 +955,16 @@ static func _cars(ch: CityChunk, g: CityGeo) -> void:
 ## Behind them the city goes on (CityFar's shells). Solid to the dog; the camera passes above.
 static func _edges(ch: CityChunk, g: CityGeo) -> void:
 	g.begin("build|w")
-	var cols := [Color(0.95, 0.75, 0.25), Color(0.3, 0.55, 0.8), Color(0.9, 0.4, 0.35), Color(0.45, 0.7, 0.45)]
-	# west: across the avenue and its pavements at x = X0 + 0.3
-	var x := X0 + 0.3
-	var k := 0
-	var z := -AV_P
-	while z < AV_P - 0.01:
-		var zz := minf(z + 2.4, AV_P)
-		g.slab(Vector3(x - 0.08, 0.0, z), Vector3(x + 0.08, 2.4, zz), cols[k % 4])
-		# a picture on each board: a sun, a tree, a house, a dog
-		var c := Vector3(x + 0.1, 1.4, (z + zz) * 0.5)
-		match k % 4:
-			0: g.sph(0.45, c, Color(1.0, 0.95, 0.7), Vector3(0.1, 1, 1), 8, 4)
-			1:
-				g.sph(0.5, c + Vector3(0, 0.2, 0), C_LEAF2, Vector3(0.1, 1, 1), 8, 4)
-				g.box(Vector3(0.04, 0.6, 0.12), c + Vector3(0, -0.45, 0), C_WOOD)
-			2:
-				g.box(Vector3(0.04, 0.6, 0.8), c + Vector3(0, -0.2, 0), Color(0.98, 0.95, 0.88))
-				g.tri(c + Vector3(0.03, 0.1, -0.5), c + Vector3(0.03, 0.1, 0.5), c + Vector3(0.03, 0.6, 0), Color(0.7, 0.25, 0.2))
-			3:
-				g.sph(0.35, c + Vector3(0, -0.1, 0), Color(0.9, 0.6, 0.3), Vector3(0.1, 0.6, 1.2), 8, 4)
-				g.sph(0.22, c + Vector3(0, 0.25, 0.5), Color(0.9, 0.6, 0.3), Vector3(0.1, 1, 1), 8, 4)
-		k += 1
-		z = zz
-	g.slab(Vector3(x - 0.1, 2.4, -AV_P), Vector3(x + 0.1, 2.5, AV_P), Color(0.95, 0.95, 0.92))
-	ch.solid(Vector3(0.4, 2.6, AV_P * 2.0), Vector3(x, 1.3, 0))
-	ch.solid(Vector3(0.4, 4.0, AV_P * 2.0), Vector3(x, 4.6, 0), Mk.L_CAM_SKIP)
+	# WEST (5 Dec, second shift: no painted fence): the avenue runs on under a railway bridge, between the
+	# next blocks, into the haze. Under the bridge a row of big stone planters with bollards between them
+	# closes the road to her at dog height; the eye goes over them and on down the avenue.
+	var x := X0 + 0.7
+	_bridge(g, x - 1.2, -AV_P - 0.4, AV_P + 0.4)
+	_planters(g, Vector3(x, 0.0, -AV_P + 0.9), Vector3(x, 0.0, AV_P - 0.9), true)
+	ch.solid(Vector3(0.9, 2.6, AV_P * 2.0), Vector3(x, 1.3, 0))
+	ch.solid(Vector3(0.9, 4.0, AV_P * 2.0), Vector3(x, 4.6, 0), Mk.L_CAM_SKIP)
+	g.end()
+	g.begin("build|ne")
 	# north: the park railing across the cross street (tall iron rails, a closed gate with gold tips)
 	var zn := Z0 + 0.3
 	var xx := CX_P.x
@@ -995,22 +979,62 @@ static func _edges(ch: CityChunk, g: CityGeo) -> void:
 		g.sph(0.2, Vector3(gx, 2.5, zn), Color(0.7, 0.66, 0.6), Vector3.ONE, 6, 3)
 	ch.solid(Vector3(CX_P.y - CX_P.x, 2.0, 0.4), Vector3((CX_P.x + CX_P.y) * 0.5, 1.0, zn))
 	ch.solid(Vector3(CX_P.y - CX_P.x, 4.0, 0.4), Vector3((CX_P.x + CX_P.y) * 0.5, 4.0, zn), Mk.L_CAM_SKIP)
-	# south: a hoarding across the cross street
-	var zs := Z1 - 0.3
-	k = 1
-	var x0 := CX_P.x
-	while x0 < CX_P.y - 0.01:
-		var x1 := minf(x0 + 2.4, CX_P.y)
-		g.slab(Vector3(x0, 0.0, zs - 0.08), Vector3(x1, 2.4, zs + 0.08), cols[k % 4])
-		g.sph(0.45, Vector3((x0 + x1) * 0.5, 1.4, zs - 0.1), Color(1.0, 0.95, 0.75), Vector3(1, 1, 0.1), 8, 4)
-		k += 1
-		x0 = x1
-	g.slab(Vector3(CX_P.x, 2.4, zs - 0.1), Vector3(CX_P.y, 2.5, zs + 0.1), Color(0.95, 0.95, 0.92))
 	g.end()
-	ch.solid(Vector3(CX_P.y - CX_P.x, 2.6, 0.4), Vector3((CX_P.x + CX_P.y) * 0.5, 1.3, zs))
-	ch.solid(Vector3(CX_P.y - CX_P.x, 4.0, 0.4), Vector3((CX_P.x + CX_P.y) * 0.5, 4.6, zs), Mk.L_CAM_SKIP)
+	g.begin("build|se")
+	# south: the cross street closed by the same planters and bollards (the road runs on beyond between the blocks)
+	var zs := Z1 - 0.7
+	_planters(g, Vector3(CX_P.x + 0.9, 0.0, zs), Vector3(CX_P.y - 0.9, 0.0, zs), false)
+	g.end()
+	ch.solid(Vector3(CX_P.y - CX_P.x, 2.6, 0.9), Vector3((CX_P.x + CX_P.y) * 0.5, 1.3, zs))
+	ch.solid(Vector3(CX_P.y - CX_P.x, 4.0, 0.9), Vector3((CX_P.x + CX_P.y) * 0.5, 4.6, zs), Mk.L_CAM_SKIP)
 	# and the backs of the chunk: nobody reaches them (the buildings close it), but the dog never walks off the edge
 	ch.solid(Vector3(0.4, 6.0, Z1 - Z0), Vector3(X0 - 0.2, 3.0, 0))
+
+## A railway bridge across the avenue at x: iron girders painted dark green with a row of rivets, a
+## parapet, brick abutments against the end buildings, a lamp under it each side.
+static func _bridge(g: CityGeo, x: float, z0: float, z1: float) -> void:
+	var under := 6.4
+	var green := Color(0.2, 0.36, 0.3)
+	var brick := C_BRICK.darkened(0.1)
+	# the abutments (against the buildings' ends), the deck, the girders each side
+	for zz: Array in [[z0 - 1.6, z0], [z1, z1 + 1.6]]:
+		g.slab(Vector3(x - 1.6, 0.0, zz[0]), Vector3(x + 1.6, under + 2.4, zz[1]), brick)
+		g.slab(Vector3(x - 1.75, under - 0.3, zz[0] - 0.1), Vector3(x + 1.75, under, zz[1] + 0.1), C_STONE)
+	g.slab(Vector3(x - 1.5, under, z0), Vector3(x + 1.5, under + 0.35, z1), C_DARK)
+	for sx: float in [-1.5, 1.5]:
+		g.slab(Vector3(x + sx - 0.12, under - 0.25, z0), Vector3(x + sx + 0.12, under + 1.7, z1), green)
+		g.slab(Vector3(x + sx - 0.16, under + 1.6, z0), Vector3(x + sx + 0.16, under + 1.8, z1), green.darkened(0.2))
+		var zz2 := z0 + 0.6
+		while zz2 < z1:
+			g.box(Vector3(0.06, 1.7, 0.14), Vector3(x + sx * 1.06, under + 0.72, zz2), green.lightened(0.12))
+			zz2 += 1.5
+	# a lamp under the bridge each side (it is dark under there)
+	for zz3: float in [z0 + 1.2, z1 - 1.2]:
+		g.sph(0.22, Vector3(x, under - 0.45, zz3), Color(1.0, 0.9, 0.6, CityGeo.A_LAMP), Vector3.ONE, 6, 3)
+
+## A row of big round stone planters with flowers and short bollards between them.
+static func _planters(g: CityGeo, a: Vector3, b: Vector3, along_z: bool) -> void:
+	var L := a.distance_to(b)
+	var n := int(L / 2.0) + 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(a.x * 7.0 + a.z * 13.0)
+	for i in n:
+		var p := a.lerp(b, float(i) / maxf(n - 1, 1))
+		var y := PAV if absf(p.z) > AV or not along_z else 0.0
+		if not along_z and (p.x > CX.x and p.x < CX.y):
+			y = 0.0
+		p.y = y
+		g.cyl(0.72, 0.8, p, Color(0.66, 0.62, 0.56), 1.1, 8)
+		g.cyl(0.78, 0.1, p + Vector3(0, 0.8, 0), Color(0.74, 0.7, 0.64), 1.0, 8)
+		g.sph(0.66, p + Vector3(0, 1.05, 0), C_LEAF, Vector3(1, 0.62, 1), 6, 3)
+		for f in 3:
+			var ang := rng.randf() * TAU
+			g.sph(0.16, p + Vector3(cos(ang) * 0.45, 1.25, sin(ang) * 0.45), Color.from_hsv(rng.randf(), 0.55, 0.95), Vector3.ONE, 4, 2)
+		if i < n - 1:
+			var q := a.lerp(b, (i + 0.5) / maxf(n - 1, 1))
+			q.y = y
+			g.cyl(0.13, 0.9, q, C_DARK, 0.9, 6)
+			g.sph(0.14, q + Vector3(0, 0.92, 0), C_GOLD, Vector3(1, 0.7, 1), 4, 2)
 
 ## Windows in this chunk (counted from the pattern's pitches, for the notes).
 static func window_count() -> Dictionary:

@@ -14,7 +14,7 @@
   child and a man waiting at the avenue crossing, one on the quay; four cheap dogs (CastDog 1,824 / 1,568) with
   their people (two walk beside crowd extras). Rule `people`: 7 people and a dog in the player's frame at second
   one. Rules 7/7. Browser budget NOT yet measured with people.
-- DONE 2 (07:58): THE ROOF. `CityBelow` (shown only while the roof is built): one mesh of the low city out to
+- DONE 2 (07:42): THE ROOF. `CityBelow` (shown only while the roof is built): one mesh of the low city out to
   440 m (warm roofs, parks, roof gardens, water tanks, washing on lines on the shells and the street's own roofs,
   the harbour's piers and moored boats, a lighthouse, the tram's rails), 72 people as dots walking the pavements
   (one MultiMesh), a tram running to and fro on the north road, a boat with a red sail round the bay; 10,250
@@ -22,7 +22,12 @@
   the east railing on a stone stand with a paw rest; Grab in front of it, a hello, or just stopping in front of it
   puts her paws up (the DOG lane's `paws_up`) and the view goes into a round eyepiece for 4.5 s on the island's
   own near statue (built once at load, hidden but then). Rule `roof`. Rules 8/8. Not yet looked at in the browser.
-- NEXT: 3 the street's ends.
+- DONE 3 (07:52): THE STREET'S ENDS. The painted boards are gone. West: a railway bridge over the avenue (green
+  riveted girders, brick abutments against the end buildings, a lamp under it each side) and under it a row of big
+  stone planters with flowers and gold-tipped bollards: the eye goes over them and on down the avenue between the
+  shells. South end of the cross street: the same planters. Three meshes now (west 3,540, north railing 2,772,
+  south 2,148) so a view draws only the end it faces (they were one box of 4,422 over the whole west). Rules 8/8.
+- NEXT: 4 the statue's presence.
 
 ## Run it
 ```
