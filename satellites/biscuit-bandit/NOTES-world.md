@@ -20,8 +20,17 @@
 - ITEMS 3 + 4 first cut in code 68e2f146b (NOT in b14): midday's own sun/shade/sky/grade (FULL "midday"), her
   fill 0.62..0.85; the grade is a 3D LUT `grade_lut3` with SAT_CEIL 0.6 / VAL_CEIL 0.86 outside HER_HUE 14..44
   degrees (`?ceiling=0` = the 1D lift/gain); the night glass `room` gradient (emission 0.78, brighter up a storey).
-- NEXT: items 5 (dream), 6 (title + second one); then build b15, shoot, tables, rules for pool/reads/ceiling,
-  the sheet look-2.png.
+- SEEN b14 night (chain16 night2, opened 11:08 `look-n1.png`): darker than 118 but the road still a lit violet;
+  the pool from 10 m faint; standing in the pool: a strong warm pool round her (she reads -0.004 against it).
+  Mended 0a0b20dc1: moon 0.13, shade 0.24, lift lower; the pool a deep orange (0.95, 0.44, 0.11), heart 0.78.
+- ITEM 5 in code b9bb2850b: dream(on) adds `DreamWorld` (a ring of 18 cloud puffs 13-22 m out, a biscuit, a bone,
+  a sausage, a ball floating and turning; ~2,600 tris, 2 draws); FULL "dream" mint/violet sky, fog 0.045.
+- ITEM 6 in code 0a0b20dc1: world_title `_basket` (TOWN's group `dog_basket` when merged; else `StandInBasket`
+  at HOME (7.4, -5.0) facing her gate, meta stand_in); she naps in it; the lens at her left, 1.9 m; her body's
+  scale breathes (title only); Play: `wake_up()` + the follow camera behind her.
+- RULES c80e870bb: headless +5 (basket, lens close, second one, the ceiling x2, the 3D table) = 28 with the
+  script check; from the tours' rows: the pool (margin 0.12, tour step `px`), reads-first 11 of 12 per part.
+- b15 = 61a8c23fb (everything above); chain17 (night2, title, special3, reads1..3, budget).
 
 ## Step 10, THE LOOK (brief 118, started 07:51 UTC 5 Dec) — RESUME (keep true)
 - Built on step 9 (biscuit-world-dec04 0ced1f3ff). No lane merged, nothing released (brief 119 does that).
