@@ -87,6 +87,16 @@ try {
     await dbg({ move: [0.6, 0.0] }); await gameWait(0.8, 8000); await shot('sneak-behind');
     await dbg({ cam_yaw: H + 1.45, cam_hold: -6 }); await gameWait(0.5, 6000); await shot('sneak-side');
     await dbg({ stop: true, call: ['set_sneak', false] });
+  } else if (mode === 'skid') {
+    await page.touchscreen.tap(470, 170); await sleep(300);
+    // the skid along the kitchen's open south side (+x), then hard back: on gravel (held)
+    await dbg({ greeters_clear: 1, props: [], ground: 'gravel', dog: [0.35, 0.02, 1.9], yaw: H, stop: true }); await gameWait(0.4, 6000);
+    await dbg({ move: [1.0, 0.0, true] });
+    { const w0 = Date.now(); for (;;) { s = await q(page, 'state'); if (s.dog.speed >= 5.0 || s.dog.pos[0] >= 3.4 || Date.now() - w0 > 30000) break; await sleep(120); } }
+    await dbg({ catchup: 1, move: [-0.6, -1.0, true] }); await steps(3); await shot('skid-4');
+    await steps(6); await shot('skid-11');
+    await steps(10); await shot('skid-23');
+    await dbg({ catchup: 12, stop: true, ground: '' });
   } else if (mode === 'steal') {
     await page.touchscreen.tap(470, 170); await sleep(300);
     // the steal from her right side: hold, snap, glide, gulp, the tail spinning

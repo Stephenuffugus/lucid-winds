@@ -69,6 +69,38 @@ times slower: 3.8 ms, 23 % of a 60 Hz frame. Not measured: the ui's drawing (in 
 She is 8,095 triangles (was 7,825: the nape ruff), 1 draw call; her shadow 452 triangles (was 7,825 drawn
 again); the dust 1 draw call, at most 96 triangles; the controls unchanged (one triangle array + labels).
 
+### Other lanes' suites with this dog (5 Dec, 09:30-09:45, own scratch /tmp/biscuit-scratch/lanes)
+story 41/41, town-home 5/5, sniff 11/11 (after keeping the walk's old speed ramp: its first-person walk was
+tuned to it), street 14/15: `ball` FAILS on STAGING, not on her: the kick puts her 2 m east of wherever the
+carried ball came to rest, and with the step 10 body (the lean moves her mouth) the dropped ball rolls 2 m
+further west, with a static (`Static1`) between her and it; she runs into it. **Asked of the TOWN lane:** stage
+the kick at a fixed open spot (or ray-check the 2 m). Not edited (their file).
+
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` (opened). What is wrong in it
+- Builds: the layout and the panel from 7f43e274 (before the softer ruff); the moves, the steal and the skid
+  from the served build of their run (f48cff35 from 09:48 on). The proof from behind is the quick look (her
+  mesh, not the game's light).
+- The crouch before the jump is hard to see at this size (0.05 s, a squash); the jump is low from her side.
+- The lean frame does not show a clear lean (she is near the door frame, the turn is gentle).
+- The steal: the jaw snap and the gulp's head-up are small at phone size; the food is a plain yellow block
+  (the STORY lane's meal will be the real thing); the tail spin reads as a curl, not a spin, in a still.
+- The kitchen corner: the lens climbs high and looks steeply down on her (the tight rise), she is small.
+- From behind at 0.9 m the nape ruff still shows three soft lumps.
+- The first skid shots ran into the partition wall (she rears up against it): re-shot along the kitchen's open
+  side (skid-4/11/23 in the sheet if the re-shoot landed).
+
+### The two straight answers
+- **Which move still answers late?** None by the limits. The latest is the jump, 83 ms (the crouch, on
+  purpose; the limit is 120). The run's KICK past a trot is late on smooth ground for 0.35 s on purpose (the
+  scrabble); she leaves the mark at once (67 ms to 0.5 m/s).
+- **Where can the camera still be pushed into a wall?** In the sweeps (3,750 frames, the room and HOME's
+  passage, lane, churchyard wall and viaduct) nowhere. Still possible: (1) inside a MESH with no collider (a
+  tree crown, a washing line): the lens casts only against colliders; (2) during a glide (frame_two's hand
+  back, take_back) the lens moves on a straight line that is not cast, so it can cut a wall's corner for a
+  few frames; (3) right after a place moves her (a teleport into a corner) it comes to 0.66 m of her for two
+  frames; (4) the player's own drag toward a wall is pulled in by the cast, but not swept in every place;
+  (5) the STORY corner's cottage kitchen was not swept (TOWN's home.tscn was).
+
 ### Decided alone
 - Bark sits LEFT of Jump on the bottom row (not above it), the paw above both; Actions at the top RIGHT corner
   (the STORY lane's panel is top left).
