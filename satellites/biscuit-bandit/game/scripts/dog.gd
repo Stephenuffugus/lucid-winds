@@ -349,6 +349,14 @@ func _physics_process(dt: float) -> void:
 			heading = wrapf(heading + dt * 8.5, -PI, PI)
 	if guilty_t > 0.0 or hi_hold > 0.0:
 		mi = Vector3.ZERO
+	if lie_on:
+		# lying down: the stick (or a jump) gets her up at once
+		if mi.length() > 0.3 or buffer_t > 0.0 or not is_on_floor():
+			lie_on = false
+			buffer_t = 0.0
+		else:
+			mi = Vector3.ZERO
+	lie_w = move_toward(lie_w, 1.0 if lie_on else 0.0, dt * (2.2 if lie_on else 4.0))
 	var m := minf(mi.length(), 1.0)
 	noisy_t += dt
 	if m > 0.15 and sitting:
@@ -578,6 +586,12 @@ func _feel(dt: float) -> void:
 	if dig > 0.0:
 		channels = channels.duplicate()
 		channels["dig"] = dig
+	if lie_w > 0.0:
+		# lying down awake: head up, a slow sweep of the tail on the floor
+		channels = channels.duplicate()
+		channels["lie"] = maxf(float(channels.get("lie", 0.0)), LIE_AWAKE * lie_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.35, lie_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 1.6, lie_w)
 	if tug_w > 0.0 or tumble_w > 0.0:
 		# tug: tail high and going fast, ears back a little with the effort;
 		# the tumble: eyes wide for a moment, then a happy face
@@ -1036,7 +1050,8 @@ func greet_kind(n = null) -> String:
 		n = greet_near
 	if n == null or not is_instance_valid(n):
 		return ""
-	if carrying != null:
+	var k0 := str(n.hello_kind()) if n.has_method("hello_kind") else ""
+	if carrying != null and not (k0 in ["take", "nap"]):
 		# "Give" only where a give can happen (Give's reach); further off she greets
 		var gd := greet_spot_of(n) - global_position
 		if Vector2(gd.x, gd.z).length() <= GIVE_R:
@@ -1044,7 +1059,7 @@ func greet_kind(n = null) -> String:
 	var k := "pat"
 	if n.has_method("hello_kind"):
 		k = str(n.hello_kind())
-	return k if k in ["pat", "play", "give", "ask"] else "pat"
+	return k if k in ["pat", "play", "give", "ask", "take", "nap"] else "pat"
 
 func _greet_ok(n: Node, r: float, cone: float) -> bool:
 	if n == self or not (n is Node3D) or not is_instance_valid(n) or not n.is_inside_tree():
@@ -1099,6 +1114,20 @@ func say_hello(node = null) -> bool:
 		return false
 	var spot := greet_spot_of(node as Node3D)
 	hello_cd = HELLO_CD
+	var gk0 := greet_kind(node)
+	if gk0 in ["take", "nap"]:
+		# the paw for a thing, not a someone (step 10): the plate's take, the basket's
+		# nap. She turns to it; the thing decides (STORY: dog.steal_beat, the nap).
+		_hi_spot = spot
+		_hi_turn_t = 0.35
+		lie_on = false
+		if gk0 == "take":
+			mood.set_mood("excited", 0.7, 0.8)
+			nose_at = spot
+		if node.has_method("on_dog_hello"):
+			node.on_dog_hello(self)
+		said_hello.emit(node)
+		return true
 	hellos += 1
 	said_to = str(node.name)
 	_hi_spot = spot
@@ -1808,6 +1837,9 @@ func turn_item() -> void:
 	sound.emit("turn")
 
 func jump() -> void:
+	if lie_on:
+		lie_on = false          # lying down, Jump gets her up (no jump)
+		return
 	buffer_t = BUFFER
 
 ## A soft bark (asked by the STORY lane): a bark given sitting or standing still
@@ -1843,8 +1875,41 @@ func toggle_sit() -> void:
 	if not is_on_floor():
 		return
 	sitting = not sitting
+	lie_on = false
 	if sitting:
 		speed = 0.0
+
+## Lie down (step 10, the Actions panel; key X): she lies flat with her head up,
+## awake (channel lie at LIE_AWAKE); the stick, a jump or the panel again gets her up.
+const LIE_AWAKE := 0.8
+var lie_on := false
+var lie_w := 0.0
+func toggle_lie() -> void:
+	if not is_on_floor() or carrying != null:
+		lie_on = false
+		return
+	lie_on = not lie_on
+	sitting = false
+	if lie_on:
+		speed = 0.0
+
+func lying() -> bool:
+	return lie_on
+
+## Sneak (step 10): a toggle from the Actions panel (key C). Belly low, slow
+## (SNEAK_SPEED at the most), soft paws, quiet. The STORY and CAST lanes read
+## is_sneaking() and heard_r (how far she can be heard, metres, every frame).
+const SNEAK_SPEED := 1.1
+var sneak_on := false
+func toggle_sneak() -> void:
+	sneak_on = not sneak_on
+	sound.emit("sneak_on" if sneak_on else "sneak_off")
+
+func set_sneak(on: bool) -> void:
+	sneak_on = on
+
+func is_sneaking() -> bool:
+	return sneak_on
 
 ## The watcher caught the dog carrying food: put it down, look sorry.
 func caught() -> void:

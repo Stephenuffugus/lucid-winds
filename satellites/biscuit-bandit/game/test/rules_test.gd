@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -85,6 +85,7 @@ func _ready() -> void:
 			"paw_her_front": r = await case_paw_her_front()
 			"sausages_after": r = await case_sausages_after()
 			"lens_up": r = await case_lens_up()
+			"screen_layout": r = await case_screen_layout()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -1139,7 +1140,7 @@ func case_controls_clear() -> Dictionary:
 				var near := Vector2(clampf(c2.x, bxr.position.x, bxr.end.x), clampf(c2.y, bxr.position.y, bxr.end.y))
 				if near.distance_to(c2) < float(hits[id][1]):
 					bad.append(id + " over the dog")
-		out["%dx%d" % [sz.x, sz.y]] = {"bad": bad, "dog": boxes[k]["box"], "dog_run": run_boxes[k]["box"], "sit": [L["buttons"]["sit"][0].x, L["buttons"]["sit"][0].y]}
+		out["%dx%d" % [sz.x, sz.y]] = {"bad": bad, "dog": boxes[k]["box"], "dog_run": run_boxes[k]["box"], "jump": [L["buttons"]["jump"][0].x, L["buttons"]["jump"][0].y]}
 		ok = ok and bad.is_empty()
 	out["pass"] = ok
 	return out
@@ -2617,3 +2618,166 @@ func case_lens_up() -> Dictionary:
 		"lens_lowest_m": snappedf(lowest, 0.01), "lens_nearest_her_m": snappedf(nearest, 0.01), "after_1s_run_deg": snappedf(after_run, 0.1),
 		"tall": {"before_deg": snappedf(before_rise, 0.1), "risen_deg": snappedf(risen, 0.1), "top_in_picture": top_in, "top_px": [roundi(tp.x), roundi(tp.y)], "lens_y": snappedf(tall_lowest, 0.01), "yaw_off_deg": snappedf(yaw_off, 0.1), "page": [vs.x, vs.y], "after_1s_stick_deg": snappedf(tall_after, 0.1)},
 		"out_of_reach_deg": snappedf(far_deg, 0.1)}
+
+## Step 10, the screen as the owner ordered it: the stick on the left, Bark and Jump
+## on the right, the paw above them only while something is in reach (a someone, a
+## food), one small Actions button in a top corner; every button 48 CSS px or more as
+## drawn, at a side edge, clear of the notch and the corners (SAFE_SIDE, SAFE_BOTTOM);
+## nothing above GOAL_STRIP px between a quarter and three quarters of the width. The
+## Actions panel pauses the game, its buttons are big, a touch outside closes it, a
+## lane's add_action() shows and answers.
+func case_screen_layout() -> Dictionary:
+	var out := {}
+	var bad := []
+	var U = g.ui
+	var sizes := [Vector2(844, 390), Vector2(667, 375), Vector2(568, 320), Vector2(1024, 768), Vector2(1180, 820), Vector2(390, 844), Vector2(768, 1024)]
+	for sz in sizes:
+		var L: Dictionary = U.layout_for(sz.x, sz.y)
+		var up: bool = sz.y > sz.x
+		var side: float = U.SAFE_SIDE_UP if up else U.SAFE_SIDE
+		var bot: float = U.SAFE_BOTTOM_UP if up else U.SAFE_BOTTOM
+		var ids: Array = (L["buttons"] as Dictionary).keys()
+		var have := ["jump", "bark", "hello", "actions"]
+		for id in have:
+			if not ids.has(id):
+				bad.append("%s missing at %s" % [id, sz])
+		for id in ["grab", "run", "sit"]:
+			if ids.has(id):
+				bad.append("%s still on screen at %s" % [id, sz])
+		var items := []
+		for id in ids:
+			items.append([id, L["buttons"][id][0], float(L["buttons"][id][1])])
+		items.append(["stick", L["stick"], float(L["stick_r"])])
+		for it in items:
+			var c: Vector2 = it[1]
+			var r: float = it[2]
+			if r * 2.0 < 48.0:
+				bad.append("%s %.0f px at %s" % [it[0], r * 2.0, sz])
+			if c.x - r < side - 0.5 or c.x + r > sz.x - side + 0.5 or c.y + r > sz.y - bot + 0.5 or c.y - r < 0.0:
+				bad.append("%s in the unsafe edge at %s" % [it[0], sz])
+			if it[0] != "stick" and c.x > sz.x * 0.37 and c.x < sz.x * 0.63:
+				bad.append("%s not at a side edge at %s" % [it[0], sz])
+			# the goal line's strip: no control (its touch area) above GOAL_STRIP in the middle half
+			var hr: float = r + 8.0
+			if c.y - hr < U.GOAL_STRIP and c.x + hr > sz.x * 0.25 and c.x - hr < sz.x * 0.75:
+				bad.append("%s in the goal strip at %s" % [it[0], sz])
+		if L["stick"].x > sz.x * 0.3:
+			bad.append("stick not on the left at %s" % sz)
+		for id in ["jump", "bark", "hello"]:
+			if (L["buttons"][id][0] as Vector2).x < sz.x * 0.6:
+				bad.append("%s not on the right at %s" % [id, sz])
+		var hy: float = (L["buttons"]["hello"][0] as Vector2).y
+		if hy >= (L["buttons"]["jump"][0] as Vector2).y or hy >= (L["buttons"]["bark"][0] as Vector2).y:
+			bad.append("the paw is not above Jump and Bark at %s" % sz)
+	out["layout_bad"] = bad
+	# the paw appears and goes: nothing near, a someone ahead, gone when she turns away; a food ahead
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(6)
+	var paw := {"none": U.button_visible("hello")}
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Neighbour"
+	gs.kind = "pat"
+	g.add_child(gs)
+	gs.global_position = Vector3(0, Y, -1.5)
+	await frames(3)
+	paw["someone"] = U.button_visible("hello")
+	paw["word"] = U._paw_word()
+	gs.global_position = Vector3(0, Y, 6.0)
+	await frames(3)
+	paw["gone"] = U.button_visible("hello")
+	gs.queue_free()
+	await frames(2)
+	# a food in reach: the sausages put down under her nose; the paw says Take and takes them through Grab
+	var sp: Vector3 = g.items["sausages"].grab_point()
+	await place(Vector3(sp.x - 0.62, 0.02, sp.z), -PI * 0.5)
+	await frames(4)
+	paw["food_seen"] = U.button_visible("hello") and U.paw_item
+	paw["target"] = st()["dog"]["target"]
+	paw["carry0"] = st()["dog"]["carrying"]
+	paw["food_word"] = U._paw_word()
+	U.touch_mode = true
+	await _tap(U.buttons["hello"]["c"])
+	await frames(3)
+	paw["food_taken"] = st()["dog"]["carrying"]
+	out["paw"] = paw
+	var paw_ok: bool = not paw["none"] and paw["someone"] and paw["word"] == "Hello" and not paw["gone"]
+	# the Actions panel: opened by a real touch on its button, the game pauses
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(4)
+	U.touch_mode = true
+	var ac: Vector2 = U.buttons["actions"]["c"]
+	await _tap(ac)
+	await frames(2)
+	var opened: bool = U.actions_open and get_tree().paused
+	var p0: Vector3 = g.dog.global_position
+	Input.action_press("move_forward")
+	await frames(20)
+	var still_paused: bool = g.dog.global_position.distance_to(p0) < 0.01
+	Input.action_release("move_forward")
+	var rects: Dictionary = U._act_rects
+	var small := []
+	for id in rects:
+		var r: Rect2 = rects[id]
+		if minf(r.size.x, r.size.y) / U.u < 48.0:
+			small.append(id)
+	var listed := []
+	for a in U.action_list():
+		listed.append(a[0])
+	# the Sneak button: the panel closes, the game goes on, she sneaks
+	var sr: Rect2 = rects.get("sneak", Rect2())
+	await _tap(sr.get_center())
+	await frames(3)
+	var sneak_ok: bool = not U.actions_open and not get_tree().paused and g.dog.is_sneaking()
+	# a touch outside the card closes it; a lane's own action answers
+	var called := [0]
+	U.add_action("lane_thing", "Lane thing", "star", func(): called[0] += 1)
+	await _tap(ac)
+	await frames(2)
+	var listed2 := []
+	for a in U.action_list():
+		listed2.append(a[0])
+	var vs: Vector2 = U.canvas.get_viewport_rect().size
+	await _tap(Vector2(6, vs.y - 6))
+	await frames(2)
+	var outside_closes: bool = not U.actions_open and not get_tree().paused
+	await _tap(ac)
+	await frames(2)
+	var lr: Rect2 = U._act_rects.get("lane_thing", Rect2())
+	await _tap(lr.get_center())
+	await frames(2)
+	U.remove_action("lane_thing")
+	# the keyboard: Tab opens, Escape closes
+	var k1 := InputEventKey.new()
+	k1.physical_keycode = KEY_TAB
+	k1.pressed = true
+	Input.parse_input_event(k1)
+	await frames(2)
+	var tab_opens: bool = U.actions_open
+	var k2 := InputEventKey.new()
+	k2.physical_keycode = KEY_ESCAPE
+	k2.pressed = true
+	Input.parse_input_event(k2)
+	await frames(2)
+	var esc_closes: bool = not U.actions_open and not get_tree().paused
+	g.dog.set_sneak(false)
+	fl.queue_free()
+	out["panel"] = {"opened": opened, "paused_holds_her": still_paused, "small": small, "listed": listed, "sneak_ok": sneak_ok,
+		"lane_listed": listed2.has("lane_thing"), "outside_closes": outside_closes, "lane_called": called[0], "tab_opens": tab_opens, "esc_closes": esc_closes}
+	var panel_ok: bool = opened and still_paused and small.is_empty() and listed.slice(0, 5) == ["sit", "lie", "shake", "sneak", "grab"] \
+		and sneak_ok and listed2.has("lane_thing") and outside_closes and called[0] == 1 and tab_opens and esc_closes
+	out["pass"] = bad.is_empty() and paw_ok and panel_ok and paw.get("food_seen", false) and paw.get("food_word", "") == "Take" and paw.get("food_taken", "") == "sausages"
+	return out
+
+func _tap(p: Vector2) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = 5
+	t.position = p
+	t.pressed = true
+	Input.parse_input_event(t)
+	await frames(1)
+	var t2 := t.duplicate()
+	t2.pressed = false
+	Input.parse_input_event(t2)
+	await frames(1)

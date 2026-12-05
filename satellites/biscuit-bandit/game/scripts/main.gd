@@ -338,6 +338,8 @@ func _process(dt: float) -> void:
 		var g := 0.6 + 0.4 * sin(t * 2.4)
 		bed_glow.albedo_color = Color(1.0, 0.8, 0.42).lerp(Color(1, 1, 0.85), g * 0.5)
 	ui.carrying = dog.carrying != null
+	# the paw says Drop on the bed (step 10: Grab and drop live in the Actions panel)
+	ui.drop_here = dog.carrying != null and room.on_bed(dog.global_position + dog.forward() * 0.3)
 	ui.can_turn = dog.carrying != null and dog.carrying.long
 	ui.turn_prompt = dog.turn_prompt > 0.0
 	ui.goals = {"loaf": _delivered("loaf"), "sausages": _delivered("sausages"), "platter": _platter_count()}

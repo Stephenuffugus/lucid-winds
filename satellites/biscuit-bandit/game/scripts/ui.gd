@@ -55,9 +55,25 @@ var hello_giving := false        # she carries a thing and is within Give's reac
 ## screen, pressed a key or a mouse button, or moved a pad's stick. The camera reads
 ## it (group "bb_controls") so the portrait waits for a screen left alone.
 var touch_age := 99.0
+## Step 10: the paw also stands for a food in reach in the room (dog.target: Take,
+## through the scene's own grab) and for a drop spot the scene marks (drop_here).
+var paw_item := false
+var drop_here := false
+## The Actions panel (step 10): opened by the small button at the top right (or Tab),
+## it PAUSES the game; big buttons with pictures; a touch outside the card closes it.
+## A lane adds its own with add_action(id, label, picture, callable).
+var actions_open := false
+var _paused_by_me := false
+var actions: Array = []            # [{id, label, pic, call}], the lanes' after the dog's own
+var _act_rects := {}               # id -> Rect2 (canvas px), while the panel is open
+var _card := Rect2()
+var _close_c := Vector2.ZERO
+var sneak_on := false              # mirrors dog.is_sneaking() (the mark on screen)
+const DOG_ACTIONS := ["sit", "lie", "shake", "sneak", "grab"]
 
 func _ready() -> void:
 	layer = 5
+	process_mode = Node.PROCESS_MODE_ALWAYS      # the Actions panel works while the game is paused
 	add_to_group("bb_controls")
 	canvas = Control.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -88,32 +104,47 @@ func _layout() -> void:
 var _layout_n := 0
 
 ## Where the stick and the buttons go on a screen of w x h CSS pixels:
-## {"stick": centre, "stick_r", "buttons": {id: [centre, radius]}}. The buttons
-## are a small cluster in the bottom right corner and the stick sits bottom left,
-## so the middle of the picture, where the dog is, stays clear; every button is
-## whole on screen from 568 x 320 up (the Sit button too). Touch areas are the
-## drawn circle plus 8 px, never under 48 px across (_hit_button).
+## {"stick": centre, "stick_r", "buttons": {id: [centre, radius]}}.
+## Step 10 (the owner's order, 5 Dec): the stick on the left; Bark and Jump on the
+## right; the paw (the one context button: hello, take, nap, a latch) above them,
+## only while something is in reach (Turn shares its place); one small Actions
+## button at the top right corner opens the paused Actions panel (Sit, Lie down,
+## Shake, Sneak, Grab and drop, and whatever a lane adds with add_action()). The
+## gait is the stick's reach (a small push walks, half trots, full runs), so there
+## is no Run button. Every button is 48 CSS px or more across as drawn, sits at a
+## side edge and keeps SAFE_SIDE from the side (a phone's notch on its side is
+## about 47 px, its rounded corners lie inside that) and SAFE_BOTTOM from the bottom
+## (the home bar); the top middle (a quarter to three quarters of the width, the
+## top GOAL_STRIP px) is the goal line's and holds no control (rule screen_layout).
+const SAFE_SIDE := 48.0
+const SAFE_BOTTOM := 22.0
+const SAFE_SIDE_UP := 16.0         # held upright: the notch is at the top instead
+const SAFE_TOP_UP := 47.0
+const SAFE_BOTTOM_UP := 34.0
+const GOAL_STRIP := 44.0
+const RUN_REACH := 0.9             # the stick pushed this far (of its radius) runs
+const RUN_LET := 0.8               # and runs on until it comes back under this
 func layout_for(w: float, h: float) -> Dictionary:
 	var B := {}
 	var st: Vector2
 	if h > w:
-		st = Vector2(92, h - 124)
-		B["grab"] = [Vector2(w - 72, h - 86), 36.0]
-		B["jump"] = [Vector2(w - 166, h - 58), 29.0]
-		B["bark"] = [Vector2(w - 58, h - 180), 29.0]
-		B["run"] = [Vector2(w - 152, h - 150), 29.0]
-		B["sit"] = [Vector2(w - 58, h - 262), 27.0]
-		B["turn"] = [Vector2(w - 156, h - 240), 31.0]
-		B["hello"] = [Vector2(w - 156, h - 240), 34.0]
+		var sd := SAFE_SIDE_UP
+		var sb := SAFE_BOTTOM_UP
+		st = Vector2(sd + 58.0 + 18.0, h - sb - 58.0 - 20.0)
+		B["jump"] = [Vector2(w - sd - 44.0, h - sb - 48.0), 36.0]
+		B["bark"] = [Vector2(w - sd - 126.0, h - sb - 36.0), 30.0]
+		B["hello"] = [Vector2(w - sd - 76.0, h - sb - 150.0), 34.0]
+		B["turn"] = [Vector2(w - sd - 76.0, h - sb - 150.0), 31.0]
+		B["actions"] = [Vector2(w - sd - 26.0, SAFE_TOP_UP + 30.0), 25.0]
 	else:
-		st = Vector2(112, h - 104)
-		B["grab"] = [Vector2(w - 70, h - 70), 36.0]
-		B["jump"] = [Vector2(w - 160, h - 50), 29.0]
-		B["bark"] = [Vector2(w - 56, h - 160), 29.0]
-		B["run"] = [Vector2(w - 142, h - 136), 29.0]
-		B["sit"] = [Vector2(w - 56, h - 236), 27.0]
-		B["turn"] = [Vector2(w - 150, h - 222), 31.0]
-		B["hello"] = [Vector2(w - 150, h - 222), 34.0]
+		var sd2 := SAFE_SIDE
+		var sb2 := SAFE_BOTTOM
+		st = Vector2(sd2 + 58.0 + 12.0, h - sb2 - 58.0 - 14.0)
+		B["jump"] = [Vector2(w - sd2 - 42.0, h - sb2 - 46.0), 36.0]
+		B["bark"] = [Vector2(w - sd2 - 126.0, h - sb2 - 34.0), 30.0]
+		B["hello"] = [Vector2(w - sd2 - 72.0, h - sb2 - 144.0), 34.0]
+		B["turn"] = [Vector2(w - sd2 - 72.0, h - sb2 - 144.0), 31.0]
+		B["actions"] = [Vector2(w - sd2 - 26.0, 12.0 + 25.0), 25.0]
 	return {"stick": st, "stick_r": 58.0, "buttons": B}
 
 ## The part of a w x h screen clear of the stick, every button and every strip
@@ -134,6 +165,8 @@ func clear_rect(w: float, h: float) -> Rect2:
 const SHARED := [["turn", "hello"]]
 
 func button_visible(id: String) -> bool:
+	if actions_open and id != "actions":
+		return false
 	if id == "hello":
 		return hello_on and not (can_turn and turn_prompt)
 	if id == "turn":
@@ -156,30 +189,183 @@ func _the_dog() -> Node:
 
 func _say_hello() -> void:
 	var d := _the_dog()
+	if paw_item:
+		pressed.emit("grab")          # a food in reach (or a drop spot): the scene's own Grab
+		return
 	if d != null and d.has_method("say_hello"):
 		d.say_hello()
 
+## A lane's own action in the panel (one line): `ui.add_action("sniff", "Sniff", "nose")`.
+## Pressing it closes the panel (the game goes on) and calls `call` if given, else
+## emits pressed(id). Pictures the panel draws: sit lie shake sneak grab drop nose
+## (anything else: a star). Added again with the same id it is replaced.
+func add_action(id: String, label: String, pic := "", call := Callable()) -> void:
+	remove_action(id)
+	actions.append({"id": id, "label": label, "pic": pic if pic != "" else id, "call": call})
+
+func remove_action(id: String) -> void:
+	for i in range(actions.size() - 1, -1, -1):
+		if actions[i]["id"] == id:
+			actions.remove_at(i)
+
+## The panel's list as it shows now: [[id, label, picture, lit]].
+func action_list() -> Array:
+	var d := _the_dog()
+	var carrying_now: bool = carrying or (d != null and d.get("carrying") != null)
+	var sat: bool = d != null and bool(d.get("sitting"))
+	var lying: bool = d != null and d.has_method("lying") and d.lying()
+	var out := [
+		["sit", "Stand up" if sat else "Sit", "sit", sat],
+		["lie", "Get up" if lying else "Lie down", "lie", lying],
+		["shake", "Shake", "shake", false],
+		["sneak", "Sneak", "sneak", sneak_on],
+		["grab", "Drop" if carrying_now else "Grab", "drop" if carrying_now else "grab", false],
+	]
+	for a in actions:
+		out.append([a["id"], a["label"], a["pic"], false])
+	return out
+
+func open_actions() -> void:
+	if actions_open:
+		return
+	actions_open = true
+	stick_idx = -1
+	move_vec = Vector2.ZERO
+	run_on = false
+	stick_origin = stick_home
+	stick_pos = stick_home
+	cam_idx = -1
+	held.clear()
+	if is_inside_tree() and not get_tree().paused:
+		get_tree().paused = true
+		_paused_by_me = true
+	_kcache = {}
+
+func close_actions() -> void:
+	if not actions_open:
+		return
+	actions_open = false
+	if _paused_by_me and is_inside_tree():
+		get_tree().paused = false
+	_paused_by_me = false
+	_act_rects = {}
+	_kcache = {}
+
+## What a panel button does: the dog's own (lie, shake, sneak) are called on the
+## dog; Sit and Grab go through the scene (pressed), as their keys always did;
+## a lane's goes to its callable or pressed(id).
+func do_action(id: String) -> void:
+	close_actions()
+	var d := _the_dog()
+	match id:
+		"lie":
+			if d != null and d.has_method("toggle_lie"):
+				d.toggle_lie()
+		"shake":
+			if d != null and d.has_method("shake_off"):
+				d.shake_off(1.2)
+		"sneak":
+			if d != null and d.has_method("toggle_sneak"):
+				d.toggle_sneak()
+		"sit", "grab":
+			pressed.emit(id)
+		_:
+			for a in actions:
+				if a["id"] == id:
+					if (a["call"] as Callable).is_valid():
+						(a["call"] as Callable).call()
+					else:
+						pressed.emit(id)
+					return
+			pressed.emit(id)
+
+func _panel_hit(p: Vector2) -> String:
+	if _close_c != Vector2.ZERO and p.distance_to(_close_c) <= 30.0 * u:
+		return "_close"
+	for id in _act_rects:
+		if (_act_rects[id] as Rect2).grow(4.0 * u).has_point(p):
+			return id
+	if _card.has_point(p):
+		return "_card"
+	return ""
+
+func _panel_press(p: Vector2) -> void:
+	var id := _panel_hit(p)
+	if id == "_card":
+		return
+	if id == "" or id == "_close":
+		close_actions()
+		return
+	do_action(id)
+
 func _hit_button(p: Vector2) -> String:
+	var best := ""
+	var best_k := INF
 	for id in buttons:
 		if not button_visible(id):
 			continue
 		var b: Dictionary = buttons[id]
-		# the hit area is a little larger than the drawing (and never under 48 px)
+		# the hit area is a little larger than the drawing (and never under 48 px);
+		# where two touch, the nearer centre wins
 		var r: float = maxf(b["r"] + 8.0 * u, 26.0 * u)
-		if p.distance_to(b["c"]) <= r:
-			return id
-	return ""
+		var k: float = p.distance_to(b["c"]) / r
+		if k <= 1.0 and k < best_k:
+			best_k = k
+			best = id
+	return best
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch or ev is InputEventScreenDrag or (ev is InputEventKey and ev.pressed) \
 			or (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.3) \
 			or (ev is InputEventJoypadButton and ev.pressed):
 		touch_age = 0.0
+	if actions_open:
+		# the panel is up: it takes every touch, click and key (the game is paused)
+		if ev is InputEventScreenTouch:
+			touch_mode = true
+			if ev.pressed:
+				_panel_press(ev.position)
+			get_viewport().set_input_as_handled()
+		elif ev is InputEventMouseButton:
+			if ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				_panel_press(ev.position)
+			get_viewport().set_input_as_handled()
+		elif ev is InputEventScreenDrag:
+			get_viewport().set_input_as_handled()
+		elif ev is InputEventKey and ev.pressed and not ev.echo:
+			if ev.physical_keycode in [KEY_ESCAPE, KEY_TAB]:
+				close_actions()
+			else:
+				var n: int = ev.physical_keycode - KEY_1
+				var L := action_list()
+				if n >= 0 and n < L.size():
+					do_action(L[n][0])
+			get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.physical_keycode:
+			KEY_TAB:
+				open_actions()
+				get_viewport().set_input_as_handled()
+				return
+			KEY_C:
+				do_action("sneak")
+				get_viewport().set_input_as_handled()
+				return
+			KEY_X:
+				do_action("lie")
+				get_viewport().set_input_as_handled()
+				return
+			KEY_H:
+				do_action("shake")
+				get_viewport().set_input_as_handled()
+				return
 	if ev is InputEventScreenTouch:
 		touch_mode = true
 		var p: Vector2 = ev.position
 		if ev.pressed:
 			if won and restart_rect.has_point(p):
+
 				pressed.emit("restart")
 				get_viewport().set_input_as_handled()
 				return
@@ -187,9 +373,9 @@ func _input(ev: InputEvent) -> void:
 			var vs := canvas.get_viewport_rect().size
 			if id != "":
 				held[id] = ev.index
-				if id == "run":
-					run_on = not run_on
-				if id == "hello":
+				if id == "actions":
+					open_actions()
+				elif id == "hello":
 					_say_hello()
 				else:
 					pressed.emit(id)
@@ -205,6 +391,7 @@ func _input(ev: InputEvent) -> void:
 			if ev.index == stick_idx:
 				stick_idx = -1
 				move_vec = Vector2.ZERO
+				run_on = false
 				stick_origin = stick_home
 				stick_pos = stick_home
 			if ev.index == cam_idx:
@@ -224,6 +411,9 @@ func _input(ev: InputEvent) -> void:
 				d = stick_pos - stick_origin
 			var v := d / stick_r
 			move_vec = v if v.length() > 0.12 else Vector2.ZERO
+			# the gait is the reach: full runs (scenes read run_on as Run, as before)
+			var reach := v.length()
+			run_on = reach >= RUN_REACH or (run_on and reach >= RUN_LET)
 		elif ev.index == cam_idx:
 			var dd: Vector2 = ev.position - cam_last
 			cam_last = ev.position
@@ -245,6 +435,18 @@ func _process(dt: float) -> void:
 	hello_on = d != null and d.get("greet_near") != null
 	hello_kind = d.greet_kind() if hello_on else ""
 	hello_giving = hello_on and hello_kind == "give" and d.get("carrying") != null
+	paw_item = false
+	if not hello_on and d != null:
+		# a food in reach (the room's items) or a drop spot the scene marks
+		if d.get("carrying") == null and d.get("target") != null:
+			hello_on = true
+			paw_item = true
+			hello_kind = "take"
+		elif d.get("carrying") != null and drop_here:
+			hello_on = true
+			paw_item = true
+			hello_kind = "drop"
+	sneak_on = d != null and d.has_method("is_sneaking") and d.is_sneaking()
 	hello_pop = hello_pop + dt if (hello_on and was) else 0.0
 	if keys_seen:
 		key_line_t += dt
@@ -277,10 +479,14 @@ func _on_draw() -> void:
 	_kc = PackedColorArray()
 	_ki = PackedInt32Array()
 	_labels = []
-	if touch_mode:
+	if touch_mode and not actions_open:
 		_k_buttons()
 		_draw_stick()
+	if sneak_on and not actions_open:
+		_draw_sneak_mark(vs)
 	_draw_goals(vs)
+	if actions_open:
+		_draw_panel_actions(vs)
 	if hello_on and not touch_mode:
 		_draw_hello_key(vs)
 	_k_flush()
@@ -293,7 +499,7 @@ func _on_draw() -> void:
 				else:
 					canvas.draw_string(font, pos, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], C_ICON)
 	if not touch_mode and key_line_t < 25.0:
-		var line := "Move: WASD   Run: Shift   Grab or drop: E   Jump: Space   Bark: Q   Sit: R"
+		var line := "Move: WASD   Run: Shift   Jump: Space   Bark: Q   Hello / grab: E   Sneak: C   Sit: R   Actions: Tab"
 		var fs := int(13 * u)
 		var tw := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var a := clampf((25.0 - key_line_t) / 3.0, 0.0, 1.0)
@@ -312,7 +518,7 @@ func _on_draw() -> void:
 
 ## The buttons' shapes and labels, from the kept copy unless something changed.
 func _k_buttons() -> void:
-	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, hello_giving, snappedf(minf(hello_pop, 0.25), 0.05)])
+	var key := str([carrying, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, hello_giving, snappedf(minf(hello_pop, 0.25), 0.05)])
 	if _kcache.get("key", "") != key:
 		for id in buttons:
 			if button_visible(id):
@@ -492,9 +698,6 @@ func _draw_button(id: String) -> void:
 	var line := C_LINE
 	if held.has(id):
 		face = C_DOWN
-	if id == "run" and run_on:
-		face = Color(1.0, 0.72, 0.35, 0.34)
-		line = Color(1.0, 0.82, 0.45, 0.95)
 	if id == "turn":
 		face = Color(1.0, 0.7, 0.3, 0.32)
 		line = Color(1.0, 0.82, 0.45, 0.95)
@@ -552,13 +755,138 @@ func _draw_button(id: String) -> void:
 			"hello":
 				_k_paw(ic + Vector2(-4, 3) * k * 0.95, k * 0.92, col)
 				_k_hello_sign(ic + Vector2(15, -12) * k, k * 1.45, col, "give" if hello_giving else hello_kind)
+			"actions":
+				# three short bars: the panel of more things to do
+				for i in 3:
+					_k_line(ic + Vector2(-11, -3 + i * 8) * k * 1.3, ic + Vector2(11, -3 + i * 8) * k * 1.3, w * 0.9, col)
 	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn",
-		"hello": "Give" if hello_giving else "Hello"}[id]
+		"hello": _paw_word(), "actions": ""}.get(id, id.capitalize())
+	if label == "":
+		return
 	var fs := int(12 * u)
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.7), fs])
 
+## The paw's word: what pressing it does.
+func _paw_word() -> String:
+	if hello_giving:
+		return "Give"
+	match hello_kind:
+		"take": return "Take"
+		"nap": return "Nap"
+		"drop": return "Drop"
+		"play": return "Play"
+	return "Hello"
+
+## The sneak mark: while Sneak is on, a small tiptoe sign above the stick (or at the
+## bottom left with no touch controls), never in the goal line's strip.
+func _draw_sneak_mark(vs: Vector2) -> void:
+	var c := stick_home + Vector2(-8.0 * u, -stick_r - 34.0 * u) if touch_mode else Vector2(70.0 * u, vs.y - 60.0 * u)
+	var pulse := 0.75 + 0.25 * sin(t * 2.5)
+	_k_disc(c, 22.0 * u, Color(0.1, 0.08, 0.06, 0.4), 20)
+	_k_ring(c, 22.0 * u, 1.6 * u, Color(0.75, 0.9, 1.0, 0.8 * pulse), 24)
+	_k_sign(c, 0.9 * u, Color(0.85, 0.95, 1.0, 0.95), "sneak")
+	var fs := int(12 * u)
+	_labels.append(["Sneak", c + Vector2(26.0 * u, 5.0 * u), fs])
+
+## The Actions panel: the game dimmed and paused behind; a card of big buttons
+## (88 CSS px, never under 56), a picture and a word each; a close cross; a touch
+## outside the card closes it. All in the one triangle array (one draw call) + labels.
+func _draw_panel_actions(vs: Vector2) -> void:
+	_k_rect(Rect2(Vector2.ZERO, vs), Color(0.02, 0.015, 0.01, 0.5))
+	var L := action_list()
+	var bw := 88.0 * u
+	var gap := 14.0 * u
+	var pad := 18.0 * u
+	var head := 40.0 * u
+	var avail := vs.x - 2.0 * (SAFE_SIDE * u) - 2.0 * pad
+	var cols := clampi(int(floor((avail + gap) / (bw + gap))), 1, L.size())
+	var rows := int(ceil(float(L.size()) / cols))
+	var cw := cols * bw + (cols - 1) * gap + 2.0 * pad
+	var ch := head + rows * bw + (rows - 1) * gap + pad
+	if ch > vs.y - 16.0 * u:
+		# a very short screen: smaller buttons, never under 56 px
+		var k := clampf((vs.y - 16.0 * u - head - pad - (rows - 1) * gap) / (rows * bw), 56.0 / 88.0, 1.0)
+		bw *= k
+		cw = cols * bw + (cols - 1) * gap + 2.0 * pad
+		ch = head + rows * bw + (rows - 1) * gap + pad
+	_card = Rect2((vs.x - cw) * 0.5, (vs.y - ch) * 0.5, cw, ch)
+	_k_rect(_card, Color(0.1, 0.075, 0.055, 0.92))
+	_k_poly(PackedVector2Array([_card.position, Vector2(_card.end.x, _card.position.y), _card.end, Vector2(_card.position.x, _card.end.y), _card.position]), 2.0 * u, Color(1.0, 0.82, 0.45, 0.9))
+	_labels.append(["Actions", _card.position + Vector2(pad, 27.0 * u), int(17 * u)])
+	_labels.append(["(the game waits)", _card.position + Vector2(pad + 78.0 * u, 27.0 * u), int(12 * u)])
+	# the close cross, top right of the card (a 48 px touch at least)
+	_close_c = Vector2(_card.end.x - 22.0 * u, _card.position.y + 20.0 * u)
+	_k_line(_close_c + Vector2(-7, -7) * u, _close_c + Vector2(7, 7) * u, 2.4 * u, C_ICON)
+	_k_line(_close_c + Vector2(-7, 7) * u, _close_c + Vector2(7, -7) * u, 2.4 * u, C_ICON)
+	_act_rects = {}
+	for i in L.size():
+		var cx := i % cols
+		var cy := i / cols
+		var r := Rect2(_card.position.x + pad + cx * (bw + gap), _card.position.y + head + cy * (bw + gap), bw, bw)
+		_act_rects[L[i][0]] = r
+		var lit: bool = L[i][3]
+		_k_rect(r, Color(1.0, 0.78, 0.4, 0.32) if lit else Color(1.0, 0.96, 0.88, 0.08))
+		_k_poly(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]), 1.5 * u, C_LINE if not lit else Color(1.0, 0.86, 0.5))
+		var sk := bw / (88.0 * u)
+		_k_sign(r.get_center() + Vector2(0, -10.0 * u) * sk, sk * 1.25 * u, C_ICON, str(L[i][2]))
+		var fs := int(13 * u)
+		var lab: String = L[i][1]
+		var tw := font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_labels.append([lab, Vector2(r.get_center().x - tw * 0.5, r.end.y - 10.0 * u), fs])
+		_labels.append([str(i + 1), r.position + Vector2(6.0 * u, 16.0 * u), int(11 * u)])
+
+## The panel's pictures (centred on c, about 40 px across at k = u).
+func _k_sign(c: Vector2, k: float, col: Color, pic: String) -> void:
+	var w := 2.6 * k
+	match pic:
+		"sit":
+			# a dog sitting: a round head over an upright body, the tail on the floor
+			_k_disc(c + Vector2(4, -12) * k, 5.0 * k, col, 12)
+			_k_poly(PackedVector2Array([c + Vector2(2, -7) * k, c + Vector2(-4, 6) * k, c + Vector2(-8, 12) * k, c + Vector2(8, 12) * k, c + Vector2(6, -6) * k]), w, col)
+			_k_line(c + Vector2(-8, 12) * k, c + Vector2(-15, 10) * k, w, col)
+		"lie":
+			# lying flat: head on the paws, a long low body, a small z
+			_k_disc(c + Vector2(12, 2) * k, 5.0 * k, col, 12)
+			_k_poly(PackedVector2Array([c + Vector2(7, 4) * k, c + Vector2(-12, 2) * k, c + Vector2(-14, 9) * k, c + Vector2(16, 9) * k]), w, col)
+			_k_poly(PackedVector2Array([c + Vector2(4, -12) * k, c + Vector2(10, -12) * k, c + Vector2(4, -6) * k, c + Vector2(10, -6) * k]), w * 0.7, col)
+		"shake":
+			# a round dog with drops flying off both sides
+			_k_ring(c, 8.0 * k, w, col, 18)
+			for sx in [-1.0, 1.0]:
+				for i in 3:
+					_k_disc(c + Vector2(sx * (14 + i * 2), -6 + i * 6) * k, 1.8 * k, col, 6)
+				_k_arc(c, 12.0 * k, (0.0 if sx > 0 else PI) - 0.6, (0.0 if sx > 0 else PI) + 0.6, 1.4 * k, col, 8)
+		"sneak":
+			# two paw prints on tiptoe, small and light
+			_k_paw(c + Vector2(-7, 4) * k, 0.45 * k, col)
+			_k_paw(c + Vector2(7, -6) * k, 0.45 * k, col)
+		"grab":
+			# a bone: something to carry
+			_k_line(c + Vector2(-11, -2.5) * k, c + Vector2(11, -2.5) * k, w, col)
+			_k_line(c + Vector2(-11, 2.5) * k, c + Vector2(11, 2.5) * k, w, col)
+			for sx in [-1.0, 1.0]:
+				_k_ring(c + Vector2(14 * sx, -4.5) * k, 4.6 * k, w * 0.9, col, 12)
+				_k_ring(c + Vector2(14 * sx, 4.5) * k, 4.6 * k, w * 0.9, col, 12)
+		"drop":
+			_k_line(c + Vector2(0, -15) * k, c + Vector2(0, 7) * k, w, col)
+			_k_poly(PackedVector2Array([c + Vector2(-9, -1) * k, c + Vector2(0, 8) * k, c + Vector2(9, -1) * k]), w, col)
+			_k_line(c + Vector2(-15, 14) * k, c + Vector2(15, 14) * k, w, col)
+		"nose":
+			_k_disc(c + Vector2(-3.5, 4) * k, 7.0 * k, col, 14)
+			_k_disc(c + Vector2(3.5, 4) * k, 7.0 * k, col, 14)
+			for i in 3:
+				_k_arc(c + Vector2((i - 1) * 6.0, -8) * k, 3.0 * k, -PI * 0.9, -PI * 0.1, 1.6 * k, col, 8)
+		_:
+			# a star
+			var pts := PackedVector2Array()
+			for i in 11:
+				var a := -PI * 0.5 + TAU * i / 10.0
+				pts.append(c + Vector2(cos(a), sin(a)) * (12.0 if i % 2 == 0 else 5.0) * k)
+			_k_poly(pts, w * 0.8, col)
+
 ## A paw print: a wide heel pad and four toes in an arc (filled).
+
 func _k_paw(c: Vector2, k: float, col: Color) -> void:
 	_k_oval(c + Vector2(0, 6) * k, 9.5 * k, 7.5 * k, col)
 	for i in 4:
@@ -577,6 +905,17 @@ func _k_hello_sign(c: Vector2, k: float, col: Color, kind: String) -> void:
 			# a cupped palm (a bowl) with a ball held up in it
 			_k_arc(c + Vector2(0, -2) * k, 6.2 * k, 0.15, PI - 0.15, 2.2 * k, col, 10)
 			_k_disc(c + Vector2(0, -2.2) * k, 3.1 * k, col, 10)
+		"take":
+			# a biscuit with a bite out of it
+			_k_arc(c, 5.0 * k, 0.9, TAU - 0.2, 2.6 * k, col, 14)
+			_k_disc(c + Vector2(-1.5, 0.5) * k, 1.0 * k, col, 6)
+		"nap":
+			_k_line(c + Vector2(-4, -4) * k, c + Vector2(3, -4) * k, 1.8 * k, col)
+			_k_line(c + Vector2(3, -4) * k, c + Vector2(-4, 4) * k, 1.8 * k, col)
+			_k_line(c + Vector2(-4, 4) * k, c + Vector2(3, 4) * k, 1.8 * k, col)
+		"drop":
+			_k_line(c + Vector2(0, -5) * k, c + Vector2(0, 3) * k, 1.8 * k, col)
+			_k_poly(PackedVector2Array([c + Vector2(-3.5, 0) * k, c + Vector2(0, 3.5) * k, c + Vector2(3.5, 0) * k]), 1.8 * k, col)
 		"ask":
 			_k_arc(c + Vector2(0, -3) * k, 3.8 * k, PI * 1.05, PI * 2.45, 1.9 * k, col, 10)
 			_k_line(c + Vector2(0.6, 0.6) * k, c + Vector2(0, 3) * k, 1.9 * k, col)
@@ -639,6 +978,11 @@ func snapshot() -> Dictionary:
 	var b := {}
 	for id in buttons:
 		b[id] = {"c": [buttons[id]["c"].x, buttons[id]["c"].y], "r": buttons[id]["r"], "visible": button_visible(id)}
-	return {"touch_mode": touch_mode, "u": u, "stick_home": [stick_home.x, stick_home.y], "stick_r": stick_r,
+	var ar := {}
+	for id in _act_rects:
+		var r: Rect2 = _act_rects[id]
+		ar[id] = [r.position.x, r.position.y, r.size.x, r.size.y]
+	return {"actions_open": actions_open, "action_rects": ar, "card": [_card.position.x, _card.position.y, _card.size.x, _card.size.y],
+		"close": [_close_c.x, _close_c.y], "paw_item": paw_item, "hello_kind": hello_kind, "sneak_on": sneak_on, "touch_mode": touch_mode, "u": u, "stick_home": [stick_home.x, stick_home.y], "stick_r": stick_r,
 		"move": [snappedf(move_vec.x, 0.01), snappedf(move_vec.y, 0.01)], "run_on": run_on, "buttons": b,
 		"stick_used": stick_used, "won": won, "restart": [restart_rect.position.x, restart_rect.position.y, restart_rect.size.x, restart_rect.size.y]}
