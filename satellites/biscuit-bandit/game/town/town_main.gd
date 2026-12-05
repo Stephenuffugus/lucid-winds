@@ -172,7 +172,7 @@ func _warm_bubbles() -> void:
 
 # ---------------------------------------------------------------- HOME (the dog's own corner)
 var home: HomeWorld
-const HOME_REACT_FAR := 24.0      # HOME: a reaction's meshes are not drawn further away (the town's: 32 m)
+const HOME_REACT_FAR := 22.0      # HOME: a reaction's meshes are not drawn further away (the town's: 32 m; 24 until 5 Dec: now as the small things)
 const HOME_PEOPLE_FAR := 30.0     # HOME: a person further than this is not drawn (the town's: 40 m)
 var view_still := false          # a HOME view holds the camera's idle clock (the dog does not turn round to the lens while it settles)
 ## HOME's views for pictures and the budget table: [x, z, facing x, facing z, pitch] in HOME's own coordinates.
@@ -370,6 +370,21 @@ func _process(dt: float) -> void:
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+	if home:
+		_home_sky()
+
+## HOME: while the dog stands in HOME (not in a funnel) the town's skyline pieces are not drawn. In HOME
+## they hold only the town beyond the viaduct (no town block is ever made north of it), and from inside
+## HOME the viaduct (7.6 m) hides them: from the green end 1,830 triangles were drawn behind it. In a
+## funnel, and in the town beyond, they are drawn as before. The top view (h:map) shows them.
+var home_sky_shown := true
+func _home_sky() -> void:
+	var show: bool = stream.here != 0 or (over_cam != null and over_cam.current)
+	if show and home_sky_shown:
+		return
+	home_sky_shown = show       # while hidden, every frame (a piece made meanwhile is hidden too; a handful of nodes)
+	for key in stream.sky_chunks:
+		(stream.sky_chunks[key] as MeshInstance3D).visible = show
 
 # ---------------------------------------------------------------- the funnels
 ## Something to do where nothing can be seen: the street's puddle (a splash, wet paw prints that
@@ -774,6 +789,50 @@ func _bridge() -> void:
 		return {"poked": n, "stamps": stamp_log})
 	Bridge.handle("mischief", func(_a): return {"reactors": reactors.size(), "people": people.map(func(p): return p.role),
 		"heat": heat.snapshot(), "stamps": stamp_log})
+	# measuring only (the budget table's breakdown): hide one group, read the counters next frame, show it again
+	Bridge.handle("hide_group", func(a): return hide_group(str(a)))
+
+## Measuring only: the nodes of one owner of the frame, for the budget's breakdown. "" shows everything again.
+var _hidden: Array = []
+func hide_group(g: String) -> Dictionary:
+	for n in _hidden:
+		if is_instance_valid(n):
+			(n as Node3D).visible = true
+	_hidden.clear()
+	var want: Array = []
+	match g:
+		"corner":
+			if home and home.corner:
+				want.append(home.corner)
+		"home":
+			if home:
+				for ch in home.get_children():
+					if ch is Node3D and ch != home.corner:
+						want.append(ch)
+		"dog":
+			want.append(dog)
+		"people":
+			for p in people:
+				if p is Node3D:
+					want.append(p)
+		"reacts":
+			for k in reactors:
+				want.append(reactors[k])
+		"base":
+			for ch in tw.get_children():
+				if ch is Node3D:
+					want.append(ch)
+		"south":
+			if stream.sec_root.size() > 1:
+				want.append(stream.sec_root[1])
+		"sky":
+			for key in stream.sky_chunks:
+				want.append(stream.sky_chunks[key])
+	for n in want:
+		if n is Node3D and (n as Node3D).visible:
+			(n as Node3D).visible = false
+			_hidden.append(n)
+	return {"hidden": _hidden.size(), "group": g}
 
 ## HOME's top view: where each spot's name goes on the picture (pixels), for the sheet.
 func _map_labels() -> Dictionary:

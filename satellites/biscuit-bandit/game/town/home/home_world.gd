@@ -136,7 +136,35 @@ func _ready() -> void:
 		"passage": Rect2(2.0, -9.0, 2.5, 4.6),
 		"back": Rect2(-7.6, -12.0, 11.6, 3.0),
 	}
+	for mi in meshes:
+		if str(mi.name).begins_with("Home_lane_fine"):
+			lane_low.append(mi)
+	for m in mm:
+		if str(m.name).begins_with("Home_lane_cobbles"):
+			lane_low.append(m)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+## The back lane's floor and its small things (the setts, the bins' shapes, the glove, the gutter's bits:
+## nothing taller than 1.5 m) cannot be seen from the street: between them stand the north houses and
+## 1.8 to 2.0 m back walls, and the camera there is lower than the walls. They are not drawn while the
+## camera is down on the street side, east of the green (open to the lane) and west of the lock-up yard
+## (open to it through its gates). The walls, gates, washing line and reactions stay as they are.
+## (The budget, the book's 2.3: the street from the green end drew 1,140 triangles of setts behind houses.)
+var lane_low: Array = []
+var lane_shown := true
+const LANE_HIDE_X := Vector2(-8.0, 30.0)   # camera x between these (home-local): no line of sight into the lane
+const LANE_HIDE_Z := 2.0                   # camera south of this (the north front gardens' back walls are at -3.5)
+const LANE_HIDE_Y := 1.7                   # and lower than this above the ground (a perched camera sees over)
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or lane_low.is_empty():
+		return
+	var c := to_local(cam.global_position)
+	var show := not (c.z > LANE_HIDE_Z and c.x > LANE_HIDE_X.x and c.x < LANE_HIDE_X.y and c.y < LANE_HIDE_Y)
+	if show != lane_shown:
+		lane_shown = show
+		for n in lane_low:
+			(n as Node3D).visible = show
 
 # ---------------------------------------------------------------- helpers
 func B(size: Vector3, pos: Vector3, col: Color, solid := true, grp := "", rot := Basis()) -> void:
