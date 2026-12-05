@@ -22,6 +22,14 @@
   wholly behind his wall and gate post: 1402022c0 stands him in his lit doorway; re-shoot in tmux cast128e with
   street_ev+/worst+ for the costs, pck 45d4032e). Queued in cast128b: faces tone0/5/3_nt, tone1/2/4_nt, the old
   chase + tt_two_23, tone0_v2/_ev + tone5_v2_ev, the costs again (kill it before its last run if cast128e has them).
+  15:00 MEASURED the night faces under WORLD's night as it is (tone0/3/5 _nt, cast-faces.py): 23 of 30 under the floor
+  1.5 (worst 1.00; the commit 96a2a7258 says 13: WRONG, it is 23), mostly brows on the deep and dark tones: on a skin
+  that dark (luminance ~0.02) even a black brow cannot reach 1.5. Nothing lights a face at night (WORLD's RimCast is
+  from behind; the porch lamps hang over the doors, BEHIND whoever stands there). Asked of WORLD: a CAST FILL (show 5's
+  `_cast_fill`: the twin of its `_dog_light`, layer 20 only, from the lens's side); measuring 0.5 and 0.3 in tmux
+  cast128f (tone0-5 _ntf50, tone0 _ntf30). The night street re-shot (pck 45d4032e): the postman STANDS in his lit
+  doorway: cap and face read ~15 px at 10 m, the gate pillar hides his chest from straight across. COSTS (WORLD's
+  full look): street_ev 65 draws / 43,775 tris, worst 66 / 51,770, street_nt 55 / 37,931.
   NEXT: compose `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
   /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png`, OPEN it, `python3
   test/cast-faces.py /tmp/biscuit-scratch-cast/shots --check --v 2` for the night floor, the report.

@@ -96,12 +96,13 @@ def main(shots, shots127, old_sheet, out):
         face_rows.append(('deep test tone BEFORE (08:18: lifted to a mid brown), midday', before))
         for d, name, label in [(shots127, 'tone0_v2', 'deep tone NEW, midday: sun | porch shade'),
                                (shots127, 'tone0_v2_ev', 'deep tone NEW, evening'),
-                               (shots127, 'tone0_v2_nt', 'deep tone NEW, night'),
-                               (shots127, 'tone3_v2_nt', 'dark test tone, night'),
-                               (shots127, 'tone4_v2_nt', 'the child, night'),
-                               (shots127, 'tone1_v2_nt', 'pale test tone, night'),
-                               (shots127, 'tone5_v2_ev', 'the old lady, evening'),
-                               (shots127, 'tone5_v2_nt', 'the old lady, night (darker, thicker brows)')]:
+                               (shots127, 'tone0_v2_nt', 'deep tone NEW, night: WORLD\'s night as it is'),
+                               (shots127, 'tone0_v2_ntf50', 'deep tone NEW, night + the CAST FILL 0.5 (asked)'),
+                               (shots127, 'tone3_v2_nt', 'dark test tone, night as it is'),
+                               (shots127, 'tone3_v2_ntf50', 'dark test tone, night + fill 0.5'),
+                               (shots127, 'tone5_v2_nt', 'the old lady, night as it is'),
+                               (shots127, 'tone5_v2_ntf50', 'the old lady, night + fill 0.5'),
+                               (shots127, 'tone4_v2_ntf50', 'the child, night + fill 0.5')]:
             jj = f'{d}/cast4-shots.json'
             if os.path.exists(jj) and os.path.exists(f'{d}/cast4-{name}.png'):
                 j4 = json.load(open(jj))
@@ -111,10 +112,33 @@ def main(shots, shots127, old_sheet, out):
             face_rows.append((label, None))
     except Exception as e:  # noqa
         face_rows.append((f'face rows failed: {e}', None))
+    # the floor, counted per light (cast-faces.py's own measure: brows, the weaker eye, the mouth vs the skin)
+    counts = []
+    try:
+        spec2 = importlib.util.spec_from_file_location('cfm', os.path.join(os.path.dirname(__file__), 'cast-faces.py'))
+        cfm = importlib.util.module_from_spec(spec2)
+        spec2.loader.exec_module(cfm)
+        rr = cfm.measure(shots127, 2)
+        groups = {}
+        for w in rr:
+            sh = w['shot']
+            key = 'midday' if sh.endswith('_v2') else sh.split('_v2_')[1]
+            groups.setdefault(key, []).append(w)
+        names = {'midday': 'midday', 'ev': 'evening', 'nt': 'night as it is', 'ntf50': 'night + fill 0.5', 'ntf30': 'night + fill 0.3'}
+        for key in ['midday', 'ev', 'nt', 'ntf30', 'ntf50']:
+            if key not in groups:
+                continue
+            g = groups[key]
+            q = [min(w['brow_q'], w['eye_q'], w['mouth_q']) for w in g]
+            under = sum(1 for x in q if x < cfm.FLOOR)
+            tones = sorted(set(w['tone'] for w in g))
+            counts.append(f"{names[key]:<17} tones {','.join(str(t) for t in tones):<12} {len(g):3d} faces, {under:2d} under the floor {cfm.FLOOR}, worst {min(q):.2f}")
+    except Exception as e:  # noqa
+        counts.append(f'count failed: {e}')
     FT = 72
     W = 6 * TW + 7 * GAP
     row_h = 22 + TH + 18
-    fh = 26 + len(face_rows) * (FT + 6)
+    fh = 26 + len(face_rows) * (FT + 6) + 20 + 18 * len(counts)
     H = 40 + len(rows) * row_h + fh + 10
     sheet = Image.new('RGB', (W, H), BG)
     d = ImageDraw.Draw(sheet)
@@ -138,6 +162,10 @@ def main(shots, shots127, old_sheet, out):
             for i, t in enumerate(tl):
                 sheet.paste(t.resize((FT, FT), Image.LANCZOS), (GAP + 430 + i * (FT + 3), y))
         y += FT + 6
+    y += 6
+    for line in counts:
+        d.text((GAP, y), line, font=FM, fill=INK)
+        y += 18
     q = sheet.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
     q.save(out, optimize=True)
     print(out, sheet.size, os.path.getsize(out), 'bytes')
