@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -379,7 +379,7 @@ func _near_line(p: Vector3, pts: Array) -> float:
 ## pavement on the pavement and the road, tile in the arch. And the pigeons: a count another lane sets.
 func case_home_ground() -> void:
 	var want := {"lane": [Vector3(10.0, 0, -14.6), "cobble"], "mat": [Vector3(19.5, 0.17, 17.6), "carpet"], "baker_step": [Vector3(45.0, 0.16, 13.35), "tile"],
-		"drain": [Vector3(9.0, -0.12, 9.7), "metal"], "manhole": [Vector3(38.5, -0.12, 8.3), "metal"], "path": [Vector3(-18.5, 0, -3.0), "gravel"],
+		"drain": [Vector3(9.0, -0.12, 9.7), "pavement"], "manhole": [Vector3(38.5, -0.12, 8.3), "pavement"], "path": [Vector3(-18.5, 0, -3.0), "gravel"],
 		"green": [Vector3(-21.0, 0, 2.0), "grass"], "room": [Vector3(1.0, 0, -5.0), "wood"], "rug": [Vector3(-0.6, 0, -7.6), "carpet"],
 		"pavement": [Vector3(20.0, 0, 3.9), "pavement"], "road": [Vector3(20.0, -0.12, 7.7), "pavement"], "arch_setts": [Vector3(50.5, 0, 7.7), "cobble"],
 		"her_lawn": [Vector3(-4.0, 0, -1.0), "grass"], "bench": [Vector3(-19.5, 0.5, -2.0), "wood"]}
@@ -596,3 +596,175 @@ func case_home_life() -> void:
 	ok("home_life", pass_, {"strength": [snappedf(lo, 0.01), snappedf(hi, 0.01)], "gusts_in_40s": gusts, "gate_swing_rad": snappedf(gate_hi - gate_lo, 0.01),
 		"washing_swing_rad": snappedf(wash_hi, 0.01), "vane_turn_rad": snappedf(vane_hi - vane_lo, 0.01), "bunting_wind": bunt_w.map(func(x): return snappedf(x, 0.01)),
 		"evening": evening, "night": night, "midday": midday, "chimneys": chim, "draw_nodes": draws})
+
+## Step 10 item 4: every street lamp and porch light is in the group "lamp" with its colour and reach; the
+## lit windows and the television show at evening and night only (the television at night), by on_day_part.
+func case_home_lamps() -> void:
+	var h: HomeWorld = s.home
+	var ls := get_tree().get_nodes_in_group("lamp")
+	var kinds := {}
+	var bad := []
+	for l in ls:
+		var k := str(l.get_meta("kind", ""))
+		kinds[k] = int(kinds.get(k, 0)) + 1
+		if not (l.get_meta("colour", null) is Color) or float(l.get_meta("reach", 0.0)) <= 0.0:
+			bad.append(str(l.name))
+	var by := {}
+	for p in ["morning", "midday", "evening", "night"]:
+		h.on_day_part(p, 0.0)
+		await wait(3)
+		var lamp_on := ls.size() > 0 and bool(ls[0].get_meta("on", false))
+		by[p] = {"windows": h.lights.glow.visible, "tv": h.lights.tv.visible, "lamps_on": lamp_on}
+	var c0: Color = h.lights._tv_mat.albedo_color
+	await wait(150)
+	var flick := c0 != h.lights._tv_mat.albedo_color
+	h.on_day_part("midday", 0.0)
+	var lit_quads: int = h.lights.glow.mesh.get_faces().size() / 6 if h.lights.glow.mesh else 0
+	var pass_: bool = bad.is_empty() and int(kinds.get("street", 0)) >= 3 and int(kinds.get("porch", 0)) >= 6 and not by.midday.windows and not by.morning.windows \
+		and by.evening.windows and by.night.windows and by.night.tv and not by.evening.tv and by.night.lamps_on and not by.midday.lamps_on and flick and lit_quads >= 8
+	ok("home_lamps", pass_, {"lamps": ls.size(), "kinds": kinds, "bad": bad, "by_part": by, "tv_flickers": flick, "lit_window_quads": lit_quads})
+
+## Step 10 item 5: the ground says what it is: ground_kind answers one of the plan's seven words for every
+## walkable spot of the corner and her kitchen (the 2 m grid), through the dog's own room (dog.room).
+func case_home_ground_grid() -> void:
+	var h: HomeWorld = s.home
+	const KINDS := ["pavement", "cobble", "grass", "gravel", "wood", "carpet", "tile"]
+	var pts: Array = h.grid_points(2.0)
+	var count := {}
+	var bad := []
+	var kitchen := {}
+	var room = s.dog.get("room")
+	for gp in pts:
+		var lp := Vector3(gp.x, 0, gp.y)
+		var k: String = h.ground_kind_local(lp)
+		if room and room.has_method("ground_kind"):
+			k = str(room.call("ground_kind", h.to_global(lp)))
+		count[k] = int(count.get(k, 0)) + 1
+		if not (k in KINDS) and bad.size() < 8:
+			bad.append([gp.x, gp.y, k])
+		if Rect2(6.7, -11.8, 5.1, 5.1).has_point(gp):
+			kitchen[k] = int(kitchen.get(k, 0)) + 1
+	ok("home_ground_grid", bad.is_empty() and pts.size() > 300 and kitchen.has("tile") and count.size() >= 5,
+		{"spots": pts.size(), "kinds": count, "kitchen": kitchen, "bad": bad})
+
+## Step 10 item 3: SOMETHING NEAR HER IN EVERY VIEW. Stand her on every walkable spot of a 5 m grid over the
+## whole corner, facing eight ways: in every view something within 6 m, in front of her (inside the
+## camera's width, 45 degrees either side), at her eye height (below 1.6 m), not behind a wall, that she
+## can touch (a reaction, a thing she carries, someone to greet, her basket) or that moves (the washing,
+## her gate, the falling leaves). Prints a map of the views that fail (the digit: how many of the eight).
+func near_things() -> Array:
+	var h: HomeWorld = s.home
+	var out := []
+	for r in h.get_children():
+		if r is StreetReactor:
+			var rr := r as StreetReactor
+			if rr.placed:
+				out.append([rr.frame.origin, str(rr.name)])
+				# an area thing (the long grass, the chalk): its corners and the middles of its long sides too
+				if rr.get("area") is Rect2 and str(rr.get("kind")) in ["grass", "chalk"]:
+					var ar: Rect2 = rr.get("area")
+					for u in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0, 0.5), Vector2(1, 0.5)]:
+						var lp: Vector2 = ar.position + ar.size * u
+						out.append([rr.frame * Vector3(lp.x, 0.2, lp.y), str(rr.name) + ":area"])
+			if rr.get("birds") is Array:
+				for b in rr.get("birds"):
+					if b is Dictionary and b.has("n") and b.n is Node3D:
+						out.append([(b.n as Node3D).global_position, str(rr.name) + ":bird"])
+			for c in rr.carries:
+				if c is Node3D and is_instance_valid(c):
+					out.append([(c as Node3D).global_position, str(rr.name) + ":" + str((c as Node).get("street_kind"))])
+	for gn in get_tree().get_nodes_in_group("greetable"):
+		if gn is Node3D:
+			out.append([(gn as Node3D).global_position, "greet:" + str(gn.name)])
+	for k in s.folk:
+		var pn = s.folk[k]
+		if pn is Node3D and is_instance_valid(pn):
+			out.append([(pn as Node3D).global_position, "person:" + str(k)])
+	# every reaction's own spot as the kit lays it (bins are configured, not placed)
+	for spec in h.kit(xf()):
+		out.append([spec.at, "kit:" + str(spec.id)])
+		if (spec.cfg as Array).size() > 0 and spec.cfg[0] is Vector3:
+			out.append([spec.cfg[0], "kit:" + str(spec.id)])
+	var bk := get_tree().get_first_node_in_group("dog_basket")
+	if bk:
+		out.append([(bk as Node3D).global_position, "basket"])
+	var c: HomeCorner = h.corner
+	if c.gate_pivot:
+		out.append([c.gate_pivot.global_position + c.gate_pivot.global_transform.basis * Vector3(-0.58, 0, 0), "gate"])
+	for tr in HomeLife.TREES:
+		out.append([h.to_global(Vector3(tr[0].x, 0.4, tr[0].z)), "falling leaves"])
+	for extra in h.near_extra():
+		out.append([h.to_global(extra[0]), extra[1]])
+	return out
+
+const NEAR_CEILING := 153
+func case_home_near() -> void:
+	var h: HomeWorld = s.home
+	var pts: Array = h.grid_points(5.0)
+	var things := near_things()
+	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
+	var fails := {}
+	var nfail := 0
+	var nviews := 0
+	for gp in pts:
+		var eye := h.to_global(Vector3(gp.x, 0.5, gp.y))
+		var near := []
+		for th in things:
+			var tp: Vector3 = th[0]
+			var tl := h.to_local(tp)
+			if tl.y > 1.6:
+				continue
+			var d := Vector2(tl.x - gp.x, tl.z - gp.y)
+			if d.length() > 6.0:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(eye, Vector3(tp.x, maxf(tp.y, eye.y - 0.3) + 0.15, tp.z))
+			q.collision_mask = Mk.L_WORLD
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and (hit.position as Vector3).distance_to(tp) > 0.6:
+				continue
+			near.append([d, th[1]])
+		var fk := 0
+		for k in 8:
+			var a := TAU * k / 8.0
+			var f := Vector2(sin(a), -cos(a))
+			var any := false
+			for n in near:
+				var dv: Vector2 = n[0]
+				# in the frame: seen from the camera 3 m behind her, inside its width (50 deg high at 844 x 390: 45 each side)
+				var fromcam := dv + f * 3.0
+				if dv.length() < 1.2 or rad_to_deg(absf(f.angle_to(fromcam))) <= 45.0:
+					any = true
+					break
+			nviews += 1
+			if not any:
+				fk += 1
+				nfail += 1
+		if fk > 0:
+			fails[Vector2(gp.x, gp.y)] = fk
+	# the map: x across (west to east), z down (the lane at the top), one character a 5 m cell
+	var rows := []
+	var z := HomeWorld.LANE.x + 2.5
+	while z < HomeWorld.BACK_S:
+		var line := ""
+		var x := HomeWorld.WEST + 2.5
+		while x < HomeWorld.V0:
+			var key := Vector2(x, z)
+			if fails.has(key):
+				line += str(fails[key])
+			elif pts.has(key):
+				line += "."
+			else:
+				line += " "
+			x += 5.0
+		rows.append(line)
+		z += 5.0
+	print("NEARMAP (one char a 5 m cell, west left, the lane on top; '.' every view has something, a digit: views of 8 with nothing, ' ' not walkable)")
+	for r in rows:
+		print("NEARMAP |" + r + "|")
+	var worst := []
+	for k in fails:
+		worst.append([fails[k], k.x, k.y])
+	worst.sort_custom(func(a, b): return a[0] > b[0])
+	# a RATCHET, not yet zero: 329 views of 720 had nothing near her before step 10's fill, 153 after (5 Dec);
+	# lower NEAR_CEILING as gaps are filled, never raise it
+	ok("home_near", nfail <= NEAR_CEILING, {"ceiling": NEAR_CEILING, "spots": pts.size(), "views": nviews, "failing_views": nfail, "failing_spots": fails.size(), "worst": worst.slice(0, 12), "things": things.size()})

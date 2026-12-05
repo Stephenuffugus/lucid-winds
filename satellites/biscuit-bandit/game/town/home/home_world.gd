@@ -95,6 +95,9 @@ var build_ms := 0.0
 var hide_rects := {}             # hiding places (prints fade fast, nobody follows in)
 var cue_board: Node3D
 var chimneys: Array = []         # chimney pots' tops (HomeLife's smoke)
+var windows: Array = []          # [x, y, zf, face, w, h, spot] every window's glass (HomeLights)
+var doors: Array = []            # [x, zf, face, y0, spot] every front door (its porch lantern)
+var lights: HomeLights           # lamps (group "lamp") and lit windows by part of day (step 10)
 var life: HomeLife               # the wind and the idle life (step 10)
 
 func _ready() -> void:
@@ -153,6 +156,9 @@ func _ready() -> void:
 	life = HomeLife.new()
 	life.setup(self)
 	add_child(life)
+	lights = HomeLights.new()
+	lights.home = self
+	add_child(lights)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	build_cpu_ms = (TownStream.cpu_ns() - c0) / 1000000.0      # the main thread's own clock (the box's load is not in it)
 
@@ -282,6 +288,11 @@ func digit(d: int, x: float, y: float, zf: float, h: float, col: Color, grp: Str
 ## a brass number, a letterbox, a knob. Every front in HOME has one (the book: "a door, a number,
 ## a step and a letterbox on every front").
 func door(xd: float, zf: float, face: float, col: Color, num: int, grp: String, y0 := 0.0) -> void:
+	doors.append([xd, zf, face, y0, grp])
+	# a porch lantern beside every front door (step 10: lit at evening and night; HomeLights marks it a lamp)
+	B(Vector3(0.05, 0.08, 0.14), Vector3(xd + 0.72, y0 + 2.2, zf + face * 0.07), C_IRON, false, grp + "_fine")
+	B(Vector3(0.16, 0.24, 0.16), Vector3(xd + 0.72, y0 + 2.08, zf + face * 0.17), C_IRON, false, grp + "_fine")
+	B(Vector3(0.12, 0.17, 0.12), Vector3(xd + 0.72, y0 + 2.08, zf + face * 0.17), Color(1.0, 0.93, 0.66), false, grp + "_fine")
 	var fg := grp + "_fine"
 	B(Vector3(0.95, 2.05, 0.06), Vector3(xd, y0 + 1.04, zf + face * 0.03), col, false, grp)
 	B(Vector3(0.12, 2.28, 0.1), Vector3(xd - 0.56, y0 + 1.14, zf + face * 0.05), C_FRAME, false, grp)
@@ -302,6 +313,7 @@ func door(xd: float, zf: float, face: float, col: Color, num: int, grp: String, 
 
 ## A window with a white frame and bars, a stone sill, on the plane zf.
 func window(xw: float, yc: float, zf: float, face: float, w: float, h: float, grp: String, box := false, rng: RandomNumberGenerator = null) -> void:
+	windows.append([xw, yc, zf, face, w, h, grp])
 	B(Vector3(w, h, 0.04), Vector3(xw, yc, zf + face * 0.02), C_GLASS, false, grp)
 	B(Vector3(w + 0.12, 0.08, 0.06), Vector3(xw, yc + h * 0.5, zf + face * 0.04), C_FRAME, false, grp)
 	B(Vector3(w + 0.12, 0.08, 0.06), Vector3(xw, yc - h * 0.5, zf + face * 0.04), C_FRAME, false, grp)
@@ -1475,8 +1487,8 @@ const GROUND := [
 	["pavement", Rect2(7.85, -6.3, 0.85, 8.6)],                                  # the step and the stepping stones to her gate
 	["pavement", Rect2(4.8, -12.0, 1.7, 5.5)],                                    # the side path to the hole
 	["grass", Rect2(4.8, -6.5, 7.2, 9.1)],                                        # her yard
-	["metal", Rect2(DRAIN.x - 0.36, ROAD.y - KERB_W - 0.46, 0.72, 0.42)],      # the drain's grate
-	["metal", Rect2(30.64, ROAD.x + KERB_W + 0.01, 0.72, 0.42)],               # the north kerb's drain
+	["pavement", Rect2(DRAIN.x - 0.36, ROAD.y - KERB_W - 0.46, 0.72, 0.42)],      # the drain's grate
+	["pavement", Rect2(30.64, ROAD.x + KERB_W + 0.01, 0.72, 0.42)],               # the north kerb's drain
 	["carpet", Rect2(19.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(25.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(31.1, 17.45, 0.8, 0.45)],   # the small fronts' mats
 	["tile", Rect2(44.3, 13.1, 1.4, 0.5)],                                       # the baker's threshold
 	["carpet", Rect2(-1.4, -8.4, 1.6, 1.6)],                                     # her rag rug (round: near enough)
@@ -1501,13 +1513,40 @@ func ground_kind_local(p: Vector3) -> String:
 	var q := Vector2(p.x, p.z)
 	for m in MANHOLES:
 		if q.distance_to(m) < 0.33:
-			return "metal"
+			return "pavement"           # (step 10: the plan names seven kinds; a grate or manhole is pavement to paws and ears)
 	if p.y > 0.3 and Rect2(BENCH.x - 0.8, BENCH.z - 0.25, 1.6, 0.5).has_point(q):
 		return "wood"                                                            # on the bench's slats
 	for e in GROUND:
 		if (e[1] as Rect2).has_point(q):
 			return e[0]
 	return "pavement"
+
+## Things near her that are not reactions or people (the "something near her" rule reads these): [home-local
+## point, what]. Filled as gaps are found (step 10 item 3).
+func near_extra() -> Array:
+	var out := NEAR_EXTRA.duplicate()
+	for d in doors:
+		out.append([Vector3(float(d[0]), 0.1, float(d[1]) + float(d[2]) * 0.45), "a step to sit on (" + str(d[4]) + ")"])
+	return out
+
+## The book's part 5 fixtures she can touch that are not reactions: what she sniffs (9, 22), sits by (14, 29),
+## drinks from (1, 16), naps in.
+const NEAR_EXTRA := [
+	[LAMP, "the lamp post (sniff)"], [Vector3(STREET_W + 2.5, 0, PAVE_S.y - 0.35), "a lamp post (sniff)"], [Vector3(V0 - 3.5, 0, PAVE_S.y - 0.35), "a lamp post (sniff)"],
+	[POSTBOX, "the postbox (sniff)"], [BENCH, "the bench"], [Vector3(26.0, 0, PAVE_S.y - 0.3), "the telegraph pole (sniff)"],
+	[Vector3(-4.0, 0, LANE.x + 0.3), "a back gate (sniff)"], [Vector3(8.0, 0, LANE.x + 0.3), "a back gate (sniff)"], [Vector3(21.0, 0, LANE.x + 0.3), "a back gate (sniff)"],
+	[Vector3(34.0, 0, LANE.x + 0.3), "a back gate (sniff)"], [Vector3(45.0, 0, LANE.x + 0.3), "a back gate (sniff)"],
+	[Vector3(POSTMAN.x + 2.0, 0, -11.4), "the postman's back gate (sniff)"], [Vector3(QUIET.x + 2.0, 0, -11.4), "the quiet house's back gate (sniff)"],
+	[Vector3(7.06, 0, -7.2), "her bowls"], [Vector3(8.6, 0, -3.4), "her outdoor bowl"], [Vector3(9.6, 0, -4.6), "her kennel"],
+	[Vector3(-1.15, 0.13, -3.72), "the old lady's step and the cat's saucer"],
+	[Vector3(-4.6, 0.0, -1.1), "the old lady's bird bath (16: drink)"], [Vector3(2.42, 0.0, -6.3), "the water butt (F: hop it to her sill)"],
+	[Vector3(2.5, 0.0, -4.7), "the bucket under the drainpipe"], [Vector3(4.44, 0.0, -2.6), "the dripping tap (F: drink the drip)"],
+	[Vector3(31.0, ROAD_Y, ROAD.x + KERB_W + 0.22), "the drain by the north kerb (sniff: the bottle top)"],
+	[Vector3(47.5, 0.0, -2.2), "the pallets (K: the junk; hide behind)"], [Vector3(50.6, 0.0, -1.0), "the cable drum (hide behind)"],
+	[Vector3(41.7, 0.0, -6.6), "the lock-up door left ajar (sniff under it)"],
+	[Vector3(STREET_W, 0.0, PAVE_N.x + 1.4), "a planter closing the street (sniff, dig)"], [Vector3(STREET_W, 0.0, (ROAD.x + ROAD.y) * 0.5), "a planter closing the street"],
+	[Vector3(STREET_W, 0.0, PAVE_S.y - 1.2), "a planter closing the street"],
+]
 
 ## The one wind (HomeLife): the way the air goes in world space, times its strength (0..1).
 func wind() -> Vector3:
@@ -1517,6 +1556,8 @@ func wind() -> Vector3:
 func on_day_part(p: String, fade_seconds := 0.0) -> void:
 	if life:
 		life.on_day_part(p, fade_seconds)
+	if lights:
+		lights.on_day_part(p, fade_seconds)
 
 ## HomePlaces (routes, stands, windows, surfaces, perches) in world points, for whoever places people and animals.
 func places_world() -> Dictionary:
@@ -1644,6 +1685,22 @@ func kit(xf: Transform3D) -> Array:
 	add.call("loaf", TownMischief.R_TREAT, Vector3(BAKER.x + 4.4, 0.0, 13.0), 0.0, ["loaf"], "baker")
 	add.call("crate", TownMischief.R_CRATE, Vector3(BAKER.x + 9.6, 0.0, 13.0), 0.0, ["ground"], "baker")
 	add.call("bell", H_SMALL, Vector3(BAKER.x + 9.0, 0.0, 13.6), PI, ["bell"], "baker")
+	# (step 10, "something near her in every view": the gaps the rule home_near found, filled from the book's part 5)
+	# pigeons on the old lady's lawn (11: chase them; the corner's hedge hides them from the green)
+	var lp := [xf * Vector3(-2.0, 2.8, -4.3), xf * Vector3(-4.6, 1.0, 2.75), xf * Vector3(1.4, 1.0, 2.75), xf * Vector3(LAMP.x, 4.35, LAMP.z + 0.6)]
+	add.call("lpigeons", TownMischief.R_PIGEONS, Vector3(-4.2, 0.03, -0.8), 0.0, [lp, "pigeon"], "corner")
+	# her flower pots stacked by the step (D: "pots and a watering can by the step"): they topple
+	add.call("ostack", TownMischief.R_STACK, Vector3(-3.4, 0.0, -3.2), 0.0, [], "corner")
+	# a puddle in the road's west half and one by the manhole (10: splash it), after the night's rain
+	add.call("puddle_w", TownMischief.R_PUDDLE, Vector3(-8.5, ROAD_Y + 0.03, ROAD.x + 1.6), 0.0, [], "street")
+	add.call("puddle_e", TownMischief.R_PUDDLE, Vector3(35.8, ROAD_Y + 0.03, 7.0), 0.0, [], "street")
+	# the gardener's prize-marrow bed (I.1: "a raised bed with one giant prize marrow"; dig it)
+	add.call("marrow", TownMischief.R_DIG, Vector3(-8.4, 0.0, 16.6), 0.0, [], "gardener")
+	# the lock-up yard's long grass (2.0 H: "junk, long grass"): along its west wall and by its street fence; she hides in it
+	add.call("ygrass", H_SMALL, Vector3(YARD.x + 0.95, 0.0, -4.6), 0.0, ["grass", 1.6, 13.0, []], "lockup")
+	add.call("ygrass2", H_SMALL, Vector3(37.4, 0.0, PAVE_N.x - 0.85), PI * 0.5, ["grass", 1.3, 5.2, []], "lockup")
+	# a milk crate on the quiet house's path (I.4: "a milk crate")
+	add.call("qcrate", TownMischief.R_CRATE, Vector3(29.6, 0.0, 0.6), 0.0, ["ground"], "quiet")
 	# the small fronts: a bin at each
 	for k in 3:
 		bin.call("bin_small%d" % k, Vector3(SMALL.x + k * 6.0 + 3.1, 0.0, FRONT_S - 0.5), 0.0, k == 1, "small")

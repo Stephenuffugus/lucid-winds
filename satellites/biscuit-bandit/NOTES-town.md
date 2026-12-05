@@ -38,8 +38,26 @@
   is in `day_listener`; HOME passes it on too (`home.on_day_part`). Rule `home_life`.
 - home_basket's timer bar: the box's load was 8 to 9 all morning; one walk frame of 31.7 ms (median 5.8) failed
   "four medians"; the bar is now 50 ms or six medians (a load hitch shows as 100+ ms, as the fresh scene's do).
-- Rules: home 10/10, town 28/28, street 15/15.
-- NEXT: (b) the sheet `sheets/home-fronts.png`; (c) soften her shadow in Home; items 3 to 6.
+- DONE item 4: LAMPS AND WINDOWS (`h_lights.gd` HomeLights, `h_lamp.gd` HomeLamp). Asked of the WORLD lane: every
+  lamp is a HomeLamp in the group `lamp` (13: 3 street, 9 porch lanterns, 1 shop), `colour`, `reach` (m), `kind`,
+  `on` (also as metas); pool them. Every front door got a porch lantern (bulb colour = your LAMP_KEY). Windows:
+  ONE mesh of warm quads over 14 of 16 windows (two left dark), about half with curtains drawn part across, and ONE
+  television's flicker in a small front's window; lit at evening and night (the TV at night), off by day: 2 draw
+  calls, only at evening and night. Rule `home_lamps`.
+- DONE item 5: `ground_kind` answers only the plan's seven words now (drains and manholes said "metal": now
+  "pavement"); rule `home_ground_grid`: 490 walkable spots on a 2 m grid (via dog.room), kitchen tile and carpet.
+- Item 3, NOT finished: rule `home_near` (5 m grid x 8 headings = 720 views of 90 spots; a thing within 6 m, below
+  1.6 m, in the camera's 45-deg half-width seen from 3 m behind her, not behind a wall; prints NEARMAP). BEFORE
+  the fill 329 of 720 views had nothing (65 spots); AFTER 153 (45 spots). Filled from the book: pigeons on the old
+  lady's lawn, her flower pots by the step (topple), two road puddles, the gardener's prize-marrow bed (dig), a
+  milk crate at the quiet house, long grass in the lock-up yard (two strips: hide in it); counted the book's
+  fixtures she sniffs/sits by/drinks from (lamp posts, postbox, bench, steps, gates, bowls, kennel, bird bath,
+  water butt, tap, drains, junk, planters). The rule is a RATCHET at 153 (NEAR_CEILING): lower it, never raise.
+  Worst left (all 8 headings empty): the yard's east end (48.5,-8.7), the green's south-west (-21.5,16.3), the road
+  and pavement at x -1.5 (z 6.3, 11.3), her back garden (-6.5,-8.7).
+- Rules: home 13/13, town 28/28, street 15/15.
+- NEXT: the pictures (b) `sheets/home-fronts.png` and `sheets/home-alive.png`; (c) her shadow; item 6 the budget at
+  evening and night with the cast.
 
 **RESUME (brief "Home: places, play street, fronts", 5 Dec from 07:19 UTC; stop 09:19 or at 108-biscuit-step-nine.done; keep true):**
 - DONE 1. Places for people (commit "places"): `game/town/home/home_places.gd`. **How to read it:** home-local

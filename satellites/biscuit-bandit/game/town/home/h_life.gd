@@ -48,7 +48,7 @@ const TREES := [[Vector3(-20.0, 5.6, -9.5), 2.6], [Vector3(11.2, 2.9, 0.8), 1.1]
 const PERCH_X := 52.97
 const PERCH_Y := 7.76
 const BIRD_Z := [-9.4, -8.1, -7.6, -3.0, 1.2, 1.9, 6.4]
-const LAMP_HEAD := Vector3(17.0, 4.15, 4.75)
+const LAMP_HEAD := Vector3(17.0, 4.0, 5.37)      # the bulb of the lamp in the middle of the street
 
 func setup(h: Node3D) -> void:
 	home = h
