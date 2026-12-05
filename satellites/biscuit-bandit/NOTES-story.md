@@ -9,13 +9,21 @@ a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few
   while a mission is under way (`StoryMain.in_mission()`, her sausages in the dog's mouth counts); `advance()` is the
   nap (a night's end is a new day: `StoryClock.today`, and StoryMission.due() is now "a new day", not 60 s); the WORLD
   lane's four lights worn from it (their world_light.gd, used as it stands); bridge `day_part`. Rules 52/52.
-- BUILT, rules being made green (08:20): (2) her basket `story_basket.gd` + second one; (3) the goal line
-  (`story_words.gd` GOAL, `story_ui.gd` _draw_goal, pop + sound, hint paw prints after 20 s in `story_evening.gd`);
-  (4) the evening chain `story_evening.gd` (+ the postman `story_neighbours.gd`, the plate's paw "take", the
-  steal beat call, the "Tut tut" beat, side games held off until after the meal); (5) the nap, the lids, THE DREAM
-  `story_dream.gd`; (6) save v2 (`remembers`, `StorySave.title()`); (7) the friend-faces row; (8) bubbles four
-  words at most + the BUBBLES switch. Director's faults: the eye small at an edge, the bird bath moved and dulled,
-  the two-shot called (`StoryMain.two_shot`, a no-op until DOG's `frame_two`), the old panel gone.
+- DONE (2)-(7) b2d71cba9 (08:47; 55/55 in the long run + the 6 cut off by the old 800 s limit, 8/8 on the code):
+  her basket `story_basket.gd` + second one (behind her, facing her yard's gate; the stand-in wake 2.6 s); the goal
+  line (`story_words.gd` GOAL, drawn in `story_ui.gd` under the top band: the page's pill holds the top left), a pop
+  and a chime at each change, paw prints pulsing IN THE WORLD after 20 s without getting on; the chain
+  (`story_evening.gd`): wake, out, two hellos (the child; the POSTMAN at the pillar box, `story_neighbours.gd`), the
+  cat, her door, her window, the paw at her plate ("take", `PlatePaw`), away unseen or the 4 s "Tut tut" beat, back
+  to the basket, the paw is "nap", the lids close, THE DREAM (`story_dream.gd`, any touch), she wakes at the next
+  part; save v2 (group `remembers`, where she stands, the plate, what she moved, page hidden; a v1 save starts
+  fresh; `StorySave.title()`); the friend-faces row (four steps: the mouth and three hearts) under the book; bubbles
+  four words at most; the director's faults (eye, bird bath, two-shot hook, old panel gone); a stranger cat runs
+  only from a dog running AT it.
+- DONE (8) 75b66247b: every bubble through ONE table `StoryWords.SAY` (113 lines), BUBBLES = false is "sounds only".
+- The bot, from a fresh save, no drawer: unseen 73.7 s of game time, caught 71.8 s (dream 10 s each).
+- IN PROGRESS 08:55: the sheet (`test/story-evening.mjs` sets e01..e14, `python3 test/story-evening.py OUT`); shot
+  so far e01 (52 / 52,545), e02 (48 / 53,118). A full run `rules-s4.log` on b2d71cba9.
 - Rules: `BB_SCRATCH=/tmp/biscuit-scratch-story tools/check.sh 1 res://story/corner.tscn` then `node test/story-rules.mjs`
   (a second scratch `/tmp/biscuit-scratch-story-dev` for quick runs). The old rules run with StoryEvening.ON off;
   the `ev_*` rules with it on.
