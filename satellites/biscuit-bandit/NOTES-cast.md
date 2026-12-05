@@ -46,6 +46,11 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## RESIDENTS READY TO ADOPT (for STORY: one line each to wear them)
+
+Each is `CastResidents.make(role)`, then `add_child`; move the node; everything below is by itself unless named.
+
+- **OLD LADY READY** (`old_lady`, 2,872 triangles): short and round (1.56 m), white bun, glasses on a chain, a lilac cardigan open over a cream blouse with buttons, a navy skirt with a darker hem, thick tights. Mood `kind`; small quick steps with a sway; she rubs her hands now and then; her gesture `laugh` (whole body). Down to the dog she BENDS at the waist, hands on her knees. Hello: a pat, then a biscuit held to the dog's mouth (`offers("biscuit")`); a second hello, a scratch with both hands and both hands to her cheeks ("Well I never"). The four friendship looks as in the table. For the STORY's table round and her window: `set_pose("sit")` with `seat`, `act("eat")`, `act("tut")`, `act("shoo")`, `look`.
 ## COSTS (5 Dec): each member with and without a real shadow
 
 | Member | Triangles | With a real shadow: draws, triangles | With a blob: draws, triangles |
