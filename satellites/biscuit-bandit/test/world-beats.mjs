@@ -41,13 +41,15 @@ const B = {
   // 7b. seen: "Tut tut" (the beat lens)
   b09: { label: '7b Tut tut', steps: [{ cam_age: 30 }, { lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { cam_age: 30 }, { ev_end: 'tut' }, { frames: 3 }] },
   // 8. back to the basket
-  b10: { label: '8 back to the basket', steps: [{ ev_step: 'home' }, { dog: [8.25, 0.02, -6.85], yaw: -0.75, cam_off: 0, cam_hold: H }] },
+  // (seen 18:32: placed at the kitchen door facing out, the lens snapped into the house's outside wall) from inside
+  // her kitchen, walking to the basket
+  b10: { label: '8 back to the basket', steps: [{ ev_step: 'home' }, { dog: [8.1, 0.02, -7.6], yaw: -1.41, cam_off: 0, cam_hold: H }, { frames: 1 }] },
   // 9a. the nap, the lids closing
   b11: { label: '9a the nap', steps: [{ dog: [9.0, 0.07, -7.75], yaw: 2.36, cam_off: 0, cam_hold: H }, { ev_nap: true }, { wait_ms: 2300 }, { ev_close: 0.6 }] },
   // 9b. the dream
   b12: { label: '9b the dream', steps: [{ ev_dream: true }, { wait_ms: 3500 }] },
   // 10. the day has moved on: out at her door after waking
-  b13: { label: '10 woken, the next part', steps: [{ ev_skip: true }, { wait_ms: 5000 }, { ev_step: 'free' }, { dog: [8.1, 0.02, -5.2], yaw: PI, cam_off: 0, cam_hold: H }] },
+  b13: { label: '10 woken, the next part', steps: [{ ev_skip: true }, { ev_part: 'night' }, { ev_step: 'free' }, { dog: [8.1, 0.02, -5.2], yaw: PI, cam_off: 0, cam_hold: H }, { frames: 1 }] },
   // the next day, the plate still empty: morning, at her window after the meal was taken
   b17: { label: '11 the next day, the plate empty', steps: [{ ev_end: 'away' }, { ev_step: 'free' }, { ev_part: 'morning' }, { lady: 'empty' }, { dog: [3.2, 0.02, -3.9], yaw: 0.0, cam_off: 0, cam_hold: H }] },
   // the street from the green end (the heaviest view of Home in TOWN's table) and her gate from the street
