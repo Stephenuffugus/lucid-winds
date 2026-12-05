@@ -54,6 +54,7 @@ var bubbles: StoryBubbleKeeper
 var ball_game = null                    # StoryBall (the book's M4), when the child is in the corner
 var birds: StreetReactor
 var line: StreetReactor
+var clock: StoryClock                   # step 10: the part of day (story_clock.gd)
 const GLOVE_AT := Vector3(-0.35, 0.03, 1.95)       # her gardening glove, dropped inside the gate
 
 func _ready() -> void:
@@ -63,6 +64,11 @@ func _ready() -> void:
 		test_mode = str(q).find("test=1") >= 0
 	save_file.load_file()
 	_env()
+	clock = StoryClock.new()
+	clock.name = "Clock"
+	clock.busy = func(): return in_mission() != null
+	add_child(clock)
+	add_to_group("day_listener")
 	corner = CornerWorld.new()
 	corner.name = "World"
 	world = corner
@@ -152,6 +158,7 @@ func _ready() -> void:
 		lunch.take_away()             # done for today: her plate is empty until it comes round
 	_bridge()
 	_panel()
+	clock.tell.call_deferred(0.0)
 	# the opening look, once per page load (never in headless rule tests)
 	if not StoryIntro.played and DisplayServer.get_name() != "headless":
 		intro = StoryIntro.new()
@@ -522,6 +529,8 @@ func in_mission() -> StoryMission:
 		return hs_mission
 	if mission.running and (mission.step >= 2 or cat.mode in ["follow", "to_step", "call", "fussed"]):
 		return mission
+	if lunch != null and dog.carrying == lunch:
+		return mission                         # her sausages in the dog's mouth: under way whatever the step says
 	if ball_game != null and ball_game.player_in():
 		return ball_game.mission
 	return null
@@ -994,6 +1003,23 @@ func lunch_given_back() -> void:
 	round_flags["given_back"] = int(round_flags.get("given_back", 0)) + 1
 	_note("lunch given back")
 
+## THE PART OF DAY'S LIGHT (step 10): the WORLD lane's four lights (world_light.gd, used as it
+## stands, not edited). In the phone build its own at the root (until it listens itself); in this
+## scene on its own, an instance of ours.
+var own_light: Node = null
+func on_day_part(part: String, _fade: float) -> void:
+	var w := get_tree().root.get_node_or_null("World")
+	var l = w.get("light") if w != null and w != self else null
+	if l is Node:
+		if not (l as Node).is_in_group("day_listener") and (l as Node).has_method("pick"):
+			l.call("pick", part)
+		return
+	if own_light == null:
+		own_light = load("res://world/world_light.gd").new()
+		add_child(own_light)
+		own_light.call("show", "corner", self)
+	own_light.call("pick", part)
+
 func _note(s: String) -> void:
 	story_events.append("%.1f %s" % [game_t, s])
 	if story_events.size() > 40:
@@ -1006,6 +1032,13 @@ func _bridge() -> void:
 	Bridge.handle("story_reset", func(_a): return story_reset())
 	Bridge.handle("story_next", func(_a): return story_next())
 	Bridge.handle("debug", func(a): return _debug(a))
+	# the part of day: {"part": "night"} sets it (the drawer's Light pick should do the same), "nap" moves it on
+	Bridge.handle("day_part", func(a):
+		if a is Dictionary and a.has("part"):
+			clock.set_part(str(a["part"]), float(a.get("fade", 0.0)), "bridge")
+		elif str(a) == "nap":
+			clock.advance(StoryClock.FADE_S, "bridge")
+		return clock.snapshot())
 	Bridge.handle("p", func(_a): return [snappedf(dog.global_position.x, 0.01), snappedf(dog.global_position.y, 0.01),
 		snappedf(dog.global_position.z, 0.01), snappedf(cam.cam_yaw, 0.01), cat.mode, lady.plan, str(mission.cur().get("id", "")),
 		Engine.get_process_frames()])
@@ -1033,7 +1066,7 @@ func state() -> Dictionary:
 		"shoos": shoos, "hop_queue": hop_queue.size(), "cam": cam.snapshot(),
 		"intro": intro != null and is_instance_valid(intro) and not intro.done, "glances": glances, "glance_on": glance_cam != null,
 		"things": things.snapshot(), "hide": hide.snapshot(), "hs": hs_mission.snapshot(), "offered": offered().id,
-		"face": _face_snap(), "ball": ball_game.snapshot() if ball_game != null else {}}
+		"face": _face_snap(), "ball": ball_game.snapshot() if ball_game != null else {}, "clock": clock.snapshot()}
 
 ## Her face (the rule "face"): the CAST body's mood when she wears it, else StoryFace's O.
 func _face_snap() -> Dictionary:

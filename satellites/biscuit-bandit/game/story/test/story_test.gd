@@ -198,7 +198,8 @@ func _run() -> void:
 		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face",
 		"hello_contract", "hello_cat", "hello_cat_play", "hello_cat_nap", "hello_lady", "hello_lady_give", "hello_lady_trick",
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
-		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello"]
+		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
+		"clock_parts", "clock_moves", "clock_hold"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -1845,3 +1846,73 @@ func case_ball_hello() -> void:
 		far_tris = int(B().child_far.cost().get("tris", 0))
 	log["far_tris"] = far_tris
 	ok("ball_hello", log["out"] == "dropped" and log["took"] and log["back"] and log["level"] >= 1 and far_tris > 0 and far_tris < 1200, log)
+
+# ---------------------------------------------------------------- STEP 10: the clock
+## A listener the rules hang in the group day_listener: what it was told.
+class DayEar extends Node:
+	var heard: Array = []
+	func _ready() -> void:
+		add_to_group("day_listener")
+	func on_day_part(part: String, fade: float) -> void:
+		heard.append([part, fade])
+
+## A fresh save starts at evening; set_part tells every day_listener (part and fade) and the
+## WORLD lane's light; a nap moves it on; a night's nap is a new morning, a new day, and her
+## lunch (done today) comes round again.
+func case_clock_parts() -> void:
+	var ear := DayEar.new()
+	add_child(ear)
+	await wait(3)
+	var c: StoryClock = s.clock
+	var start: String = c.part
+	c.set_part("night", 1.5, "rule")
+	await wait(2)
+	var told: bool = ear.heard.size() > 0 and ear.heard[-1] == ["night", 1.5]
+	var lit: String = str(s.own_light.get("which")) if s.own_light != null else ""
+	s.save_file.mission("her_lunch")["done_at"] = 1.0
+	s.save_file.mission("her_lunch")["done_day"] = c.day
+	var due_before: bool = s.mission.due()
+	var d0: int = c.day
+	c.advance(0.5, "rule")
+	await wait(2)
+	ok("clock_parts", start == "evening" and told and lit == "night" and c.part == "morning" and c.day == d0 + 1
+		and StoryClock.today == d0 + 1 and not due_before and s.mission.due() and ear.heard[-1][0] == "morning",
+		{"start": start, "heard": ear.heard, "lit": lit, "part": c.part, "day": c.day, "due_before": due_before})
+	ear.queue_free()
+
+## The day moves by itself (one number for its length; one switch to stop it).
+func case_clock_moves() -> void:
+	var c: StoryClock = s.clock
+	var keep := StoryClock.DAY_MINUTES
+	StoryClock.DAY_MINUTES = 0.08              # a 4.8 s day: evening lasts 1.2 s
+	s.mission.step = 0
+	await wait(100)
+	var moved: String = c.part
+	StoryClock.AUTO = false
+	c.set_part("evening", 0.0, "rule")
+	await wait(150)
+	var still: String = c.part
+	StoryClock.AUTO = true
+	StoryClock.DAY_MINUTES = keep
+	ok("clock_moves", moved == "night" and still == "evening", {"moved": moved, "still": still, "log": c.log})
+
+## The part NEVER changes while a mission is under way: it waits, then moves when the mission ends.
+func case_clock_hold() -> void:
+	var c: StoryClock = s.clock
+	var keep := StoryClock.DAY_MINUTES
+	dbg({"dog": [3.2, 0.02, -9.0], "yaw": 0.0})   # in her side passage, out of her sight
+	await wait(5)
+	s.dog.grab(s.lunch)                        # her sausages in the dog's mouth: "take it home" is under way
+	await wait(5)
+	var under: bool = s.in_mission() != null
+	StoryClock.DAY_MINUTES = 0.08
+	await wait(200)
+	var held_part: String = c.part
+	var held: bool = c.held
+	s.dog.drop(true)
+	s.lunch.return_home()                       # back on her plate: the try is over, nothing under way
+	await wait(20)
+	var after: String = c.part
+	StoryClock.DAY_MINUTES = keep
+	ok("clock_hold", under and held_part == "evening" and held and after == "night",
+		{"under": under, "held_part": held_part, "held": held, "after": after, "step": s.mission.snapshot()["step"]})
