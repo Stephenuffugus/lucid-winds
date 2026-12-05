@@ -18,7 +18,8 @@ const WAV = SCR + '/wav/';
 const only = process.argv[2] || 'bake,paws,board,files,music';   // 'run' alone: five real minutes
 const t0 = Date.now();
 // the run case is real time (no --fixed-fps), the others fixed at 60 frames a second
-const fixed = only.split(',').includes('run') ? [] : ['--fixed-fps', '60'];
+const REAL = ['run', 'mix8', 'beds', 'evening'];   // real time: a sound lasts as long in game time as to the ear
+const fixed = only.split(',').some(c => REAL.includes(c)) ? [] : ['--fixed-fps', '60'];
 const mainCases = only.split(',').filter(c => c !== 'files' && c !== 'music');
 const fileCases = only.split(',').filter(c => c === 'files' || c === 'music');
 let out = '';
@@ -185,7 +186,73 @@ if (sounds.length) {
   ok(bad.length === 0, 'every_sound', { three_measures: BAD3, mended: sounds.filter(s => s.mended).length, still_failing_turned_down: down, worst_tone: Math.max(...table.map(t => t.tone)), worst_harsh_not_down: Math.max(...table.filter(t => !(t.turned <= -8)).map(t => t.harsh)), slowest_variant_ms: slow, sounds: sounds.length, buffers: table.length, failing: bad.map(t => t.name), loudness_spread_db_by_class: spread,
     band_share_min: bands[0], band_share_median: bands[bands.length >> 1], longest_s: Math.max(...table.map(t => t.len)) });
 }
-for (const res of results) { const { case: name, pass, ...rest } = res; ok(pass, name, rest); }
+// ---------------------------------------------------------------- step 10: the offline mixdown
+// Every play the engine made (its made buffer: the bake case's WAV of that variant), at its pitch,
+// from its start, times its gain frame by frame (the master, its group, the duck, the limiter and
+// the distance, as the engine set them), summed in mono at 16 kHz: what the browser sums.
+const MIXRATE = 16000;
+const wavCache = {};
+function mixdown(path) {
+  const d = JSON.parse(fs.readFileSync(path, 'utf8'));
+  const gains = {};          // id -> [[t, g], ...]
+  for (const fr of d.frames) { const t = fr[0]; for (let i = 1; i < fr.length; i++) (gains[fr[i][0]] ||= []).push([t, fr[i][1]]); }
+  let tEnd = 0; for (const fr of d.frames) tEnd = Math.max(tEnd, fr[0]);
+  const plays = d.plays.filter(p => p[2] > 0);
+  for (const p of plays) { const w = wavCache[p[1] + '_' + p[2]] ||= readWav(`${WAV}${p[1]}_${p[2]}.wav`); if (!p[6]) tEnd = Math.max(tEnd, p[3] + w.x.length / w.rate / p[4]); }
+  const out = new Float64Array(Math.ceil((tEnd + 0.1) * MIXRATE));
+  const layers = {};
+  for (const [id, nm, v, t0, pitch, rate, loop] of plays) {
+    const w = wavCache[nm + '_' + v], g = gains[id] || [];
+    if (!g.length) continue;
+    const step = w.rate * pitch / MIXRATE, last = g[g.length - 1][0] + 1 / 60;
+    const n0 = Math.floor(t0 * MIXRATE);
+    let gi = 0, e = 0;
+    for (let n = n0; n < out.length; n++) {
+      const t = n / MIXRATE, sp = (n - n0) * step;
+      if (loop ? t > last : sp >= w.x.length - 1) break;
+      while (gi + 1 < g.length && g[gi + 1][0] <= t) gi++;
+      let i = Math.floor(sp), fr = sp - i; if (loop) i %= (w.x.length - 1);
+      const v2 = (w.x[i] * (1 - fr) + w.x[i + 1] * fr) * g[gi][1];
+      out[n] += v2; e += v2 * v2;
+    }
+    layers[nm] = (layers[nm] || 0) + e;
+  }
+  return { x: out, layers, extra: d };
+}
+function levels(x) {
+  const W = MIXRATE; let best = { peak: 0, rms: 0, t: 0 }, clip = 0, peak = 0; const perSec = [];
+  for (const v of x) { if (Math.abs(v) >= 1.0) clip++; peak = Math.max(peak, Math.abs(v)); }
+  for (let i0 = 0; i0 + 1 <= x.length; i0 += W / 4) { let p = 0, s = 0; const i1 = Math.min(i0 + W, x.length); for (let i = i0; i < i1; i++) { p = Math.max(p, Math.abs(x[i])); s += x[i] * x[i]; }
+    const r = Math.sqrt(s / Math.max(1, i1 - i0)); if (i0 % W === 0) perSec.push([+(20 * Math.log10(p + 1e-9)).toFixed(2), +(20 * Math.log10(r + 1e-9)).toFixed(2)]); if (p > best.peak) best = { peak: p, rms: r, t: i0 / W }; if (i1 >= x.length) break; }
+  const db = v => +(20 * Math.log10(v + 1e-9)).toFixed(2);
+  return { loudest_second_at_s: best.t, loudest_second_peak_dbfs: db(best.peak), loudest_second_rms_dbfs: db(best.rms), peak_dbfs: db(peak), clipped_samples: clip, perSec };
+}
+function writeWav16(path, x) {
+  const b = Buffer.alloc(44 + x.length * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(MIXRATE, 24); b.writeUInt32LE(MIXRATE * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40);
+  for (let i = 0; i < x.length; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[i])) * 32767), 44 + i * 2);
+  fs.writeFileSync(path, b);
+}
+for (const res of results) {
+  const { case: name, pass, ...rest } = res;
+  let good = pass;
+  if (name === 'mix8') {
+    for (const w of ['before', 'after']) { const m = mixdown(`${SCR}/mix8-${w}.json`); const L = levels(m.x); delete L.perSec; rest[w] = L; writeWav16(`${SCR}/mix8-${w}.wav`, m.x); }
+    good = good && rest.after.clipped_samples === 0 && rest.after.peak_dbfs <= -2.5 && rest.before.peak_dbfs > rest.after.peak_dbfs;
+  }
+  if (name === 'beds') {
+    rest.mix = {};
+    for (const pt of ['morning', 'midday', 'evening', 'night', 'evening_indoors']) { const m = mixdown(`${SCR}/bed-${pt}.json`); const L = levels(m.x); writeWav16(`${SCR}/bed-${pt}.wav`, m.x);
+      fs.writeFileSync(`${SCR}/bed-${pt}-layers.json`, JSON.stringify(m.layers)); rest.mix[pt] = { loudest_second_rms_dbfs: L.loudest_second_rms_dbfs, peak_dbfs: L.peak_dbfs, quiet_seconds: L.perSec.filter(s => s[1] < -60).length }; }
+    good = good && rest.mix.evening_indoors.loudest_second_rms_dbfs < rest.mix.evening.loudest_second_rms_dbfs;
+  }
+  if (name === 'evening') {
+    const m = mixdown(`${SCR}/evening.json`); const L = levels(m.x); writeWav16(`${SCR}/evening.wav`, m.x);
+    fs.writeFileSync(`${SCR}/evening-level.json`, JSON.stringify(L.perSec)); delete L.perSec; rest.mix = L;
+    good = good && L.clipped_samples === 0;
+  }
+  ok(good, name, rest);
+}
 if ((out.match(/^DONE$/mg) || []).length < (mainCases.length ? 1 : 0) + (fileCases.length ? 1 : 0)) { console.log('runner did not finish'); fail++; }
 if (errors.length) { console.log('engine errors (a fail):\n' + errors.slice(0, 20).join('\n')); fail++; }
 console.log(`${n - fail}/${n} passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

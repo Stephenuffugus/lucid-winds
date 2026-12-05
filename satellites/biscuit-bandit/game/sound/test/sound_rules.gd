@@ -33,6 +33,9 @@ func _ready() -> void:
 		await case_board()
 	if _want("run"):
 		await case_run()
+	for c in ["mix8", "beds", "evening"]:
+		if only.split(",").has(c):
+			await call("case_" + c)
 	if only.split(",").has("files"):
 		await case_files()
 	if only.split(",").has("music"):
@@ -282,6 +285,150 @@ func case_run() -> void:
 		place.queue_free()
 		await frames(10)
 	emit({"case": "run", "pass": all_ok, "game_seconds": secs * places.size(), "places": report})
+
+# ---------------------------------------------------------------- step 10: the mix, recorded
+## Start recording every play and gain (the runner sums them offline, as the browser sums them).
+func _rec_start() -> void:
+	SoundEngine.recording = true
+	SoundEngine.rec_plays = []
+	SoundEngine.rec_frames = []
+
+func _rec_dump(path: String, extra := {}) -> void:
+	SoundEngine.recording = false
+	var d := {"plays": SoundEngine.rec_plays, "frames": SoundEngine.rec_frames}
+	for k in extra:
+		d[k] = extra[k]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+
+## Eight barks in one frame, flat: the limiter off ("before"), then on ("after").
+func case_mix8() -> void:
+	Engine.max_fps = 60
+	SoundEngine.bake("bark")
+	var out := {}
+	for which in ["before", "after"]:
+		var e: Node = SoundEngine.new()
+		add_child(e)
+		SoundEngine.limit_on = which == "after"
+		SoundEngine.limit_db = 0.0
+		SoundEngine.limit_stats = {"acts": 0, "min_db": 0.0}
+		await frames(3)
+		_rec_start()
+		for i in 8:
+			e.play("bark")
+		await frames(90)
+		_rec_dump("/tmp/biscuit-scratch-sound/mix8-%s.json" % which)
+		out[which] = {"voices": e.stats["max_voices"], "limit_min_db": snappedf(SoundEngine.limit_stats["min_db"], 0.01), "acts": SoundEngine.limit_stats["acts"]}
+		e.stop_all()
+		e.queue_free()
+		await frames(3)
+	SoundEngine.limit_on = true
+	SoundEngine.limit_db = 0.0
+	emit({"case": "mix8", "pass": true, "engine": out})
+
+## A minute of each part's bed (and the evening indoors), recorded, on a quiet test host.
+func case_beds() -> void:
+	Engine.max_fps = 60
+	var secs := 60.0
+	var host := Node3D.new()
+	add_child(host)
+	var cam := Camera3D.new()
+	host.add_child(cam)
+	cam.current = true
+	var e: Node = SoundEngine.new()
+	host.add_child(e)
+	await frames(2)
+	for nm in SoundEngine.R:
+		if SoundEngine.R[nm][0] == "air" or nm == "miaow" or nm == "clock":
+			SoundEngine.bake(nm)
+	var out := {}
+	for pt in ["morning", "midday", "evening", "night", "evening_indoors"]:
+		var air: Node = preload("res://sound/air.gd").new()
+		air.setup(e, host)
+		host.add_child(air)
+		await frames(1)
+		air.kind = "room" if pt == "evening_indoors" else "home"
+		air.flowers = [Vector3(2.0, 0.3, -3.0), Vector3(-3.0, 0.3, -2.0)]
+		air.clock_at = Vector3(1.0, 1.7, -2.0)
+		air.lull_next = 25.0
+		_rec_start()
+		air.on_day_part(pt.trim_suffix("_indoors"), 0.0)
+		await frames(int(secs * 60.0))
+		_rec_dump("/tmp/biscuit-scratch-sound/bed-%s.json" % pt, {"layers": air.layer_counts, "lulls": air.counts.get("lull", 0)})
+		out[pt] = {"layers": air.layer_counts.duplicate(), "lulls": air.counts.get("lull", 0), "clock": air.counts["clock"], "max_voices": e.stats["max_voices"]}
+		air.queue_free()
+		e.stop_all()
+		await frames(2)
+	# the cross-fade: from evening to night over 4 s, the weights at the half
+	var air2: Node = preload("res://sound/air.gd").new()
+	air2.setup(e, host)
+	host.add_child(air2)
+	await frames(1)
+	air2.on_day_part("evening", 0.0)
+	await frames(30)
+	air2.on_day_part("night", 4.0)
+	await frames(120)
+	var half := {"evening": snappedf(air2.w["evening"], 0.01), "night": snappedf(air2.w["night"], 0.01)}
+	await frames(150)
+	var done := {"evening": snappedf(air2.w["evening"], 0.01), "night": snappedf(air2.w["night"], 0.01)}
+	host.queue_free()
+	var ok := true
+	for pt in ["morning", "midday", "evening", "night"]:
+		ok = ok and (out[pt]["layers"] as Dictionary).size() >= 3
+	ok = ok and half["evening"] > 0.3 and half["evening"] < 0.7 and half["night"] > 0.3 and done["night"] == 1.0 and done["evening"] == 0.0
+	emit({"case": "beds", "pass": ok, "parts": out, "crossfade_half": half, "crossfade_done": done})
+
+## Five real minutes of the evening at Home, driven at random (as the run), recorded.
+func case_evening() -> void:
+	Engine.max_fps = 60
+	var secs := float(OS.get_environment("BB_EVENING_S")) if OS.get_environment("BB_EVENING_S") != "" else 300.0
+	var place: Node = load("res://town/home/home.tscn").instantiate()
+	add_child(place)
+	await frames(30)
+	get_tree().call_group("day_listener", "on_day_part", "evening", 0.0)
+	var eng: Node = place.sfx.engine
+	var cam: Node = place.get("cam")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	_rec_start()
+	var t0 := Time.get_ticks_msec()
+	var maxv := 0
+	var change := 0
+	var dir := Vector3(1, 0, 0)
+	var mag := 0.8
+	var f := 0
+	while (Time.get_ticks_msec() - t0) / 1000.0 < secs:
+		if f >= change:
+			change = f + rng.randi_range(30, 180)
+			var a := rng.randf() * TAU
+			dir = Vector3(cos(a), 0, sin(a))
+			mag = [0.0, 0.35, 0.8, 1.0, 1.0][rng.randi_range(0, 4)]
+			if mag >= 1.0 and rng.randf() < 0.6:
+				Input.action_press("sprint")
+			else:
+				Input.action_release("sprint")
+			var r := rng.randf()
+			var act := "bark" if r < 0.2 else ("jump" if r < 0.3 else ("sit" if r < 0.36 else ""))
+			if act != "":
+				Input.action_press(act)
+				await frames(1)
+				f += 1
+				Input.action_release(act)
+		if cam != null and mag > 0.0:
+			_hold(dir, mag, cam)
+		elif mag == 0.0:
+			for a2 in ["move_left", "move_right", "move_forward", "move_back"]:
+				Input.action_release(a2)
+		await frames(1)
+		f += 1
+		maxv = maxi(maxv, eng.voices())
+	_release()
+	var ds: Node = place.sfx.dog_sound
+	_rec_dump("/tmp/biscuit-scratch-sound/evening.json", {"secs": secs})
+	emit({"case": "evening", "pass": maxv <= 12 and eng.stats["played"] > 100, "seconds": secs, "frames": f, "max_voices": maxv, "played": eng.stats["played"], "stolen": eng.stats["stolen"], "dropped": eng.stats["dropped"],
+		"limit": SoundEngine.limit_stats, "grounds": ds.by_ground if ds else {}, "air": place.sfx.air.layer_counts if place.sfx.air else {}})
+	place.queue_free()
 
 func _mean(a: Array) -> float:
 	if a.is_empty():
