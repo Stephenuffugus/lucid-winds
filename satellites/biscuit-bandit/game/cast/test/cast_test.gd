@@ -41,7 +41,7 @@ func _ready() -> void:
 		"greet_height", "takes_a_give", "offer_handover", "shadow_auto", "wall_top_reads",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
-		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
+		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -1240,8 +1240,8 @@ func _case_faces_read() -> Dictionary:
 	# features keep their contrast), and the colours take the path StandardMaterial3D takes
 	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION") \
 		and str((mat as ShaderMaterial).shader.code).contains("if (!OUTPUT_IS_SRGB)")
-	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and absf(lit["dark"]["face_front_light"] - lit["light"]["face_front_light"]) < 0.03 \
-		and lit["dark"]["face_front_light"] >= 0.15
+	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] >= lit["light"]["face_front_light"] - 0.005 \
+		and lit["light"]["face_front_light"] >= 0.12
 	var ok: bool = not reads.values().has(false) and least >= 1.5 and shader_ok and light_ok
 	return {"pass": ok, "reads": reads, "least_px_apart": snappedf(least, 0.01), "moods": res, "own_light": lit, "shader": shader_ok}
 
@@ -2082,3 +2082,52 @@ func _case_baker() -> Dictionary:
 	var r := {"pass": ok, "loaf_at": [snappedf(loaf.x, 0.01), snappedf(loaf.y, 0.01), snappedf(loaf.z, 0.01)], "forearm_vs_face_light": [snappedf(fore, 0.01), snappedf(face, 0.01)], "puffs": puffs, "tris": p.tris}
 	p.queue_free()
 	return r
+
+
+# ------------------------------------------------------------------ brief 125: every face reads
+## (headless, at every commit; the browser rule is test/cast-faces.py --check on the real
+## pixels) For every skin tone the game uses and the test tones: the skin lies in the
+## window (luma 0.3 to 0.64: never near black, never blown white), the brows at most 0.4
+## of its luma, the pupils 0.3, the lips at most 0.55 AND redder (5 degrees of hue at
+## least), and every part of the face takes the same fill (shade lowers it evenly).
+func _case_face_contrast() -> Dictionary:
+	var tones := []
+	for r in ["old_lady", "postman", "child", "gardener", "baker"]:
+		var pr := CastResidents.make(r)
+		tones.append([r, pr.spec.get("skin", Color(0.94, 0.76, 0.62)), pr.spec.get("hair", Color(0.28, 0.18, 0.12)), str(pr.spec.get("age", ""))])
+		pr.free()
+	for e in CastExtras.LOOKS:
+		tones.append(["extra", e.get("skin", Color(0.94, 0.76, 0.62)), e.get("hair", Color(0.28, 0.18, 0.12)), str(e.get("age", ""))])
+	for c in [Color(0.33, 0.21, 0.15), Color(0.42, 0.28, 0.2), Color(0.6, 0.42, 0.3), Color(0.93, 0.78, 0.68)]:
+		tones.append(["test", c, Color(0.08, 0.06, 0.05), ""])
+	var bad := []
+	var rows := []
+	var hue := func(c: Color) -> float: return c.h * 360.0
+	for t in tones:
+		var sk := CastRig.safe_skin(t[1])
+		var ys := CastRig.luma(sk)
+		var bc: Color = (t[2] as Color).darkened(0.25) if t[3] != "old" else Color(0.62, 0.6, 0.58)
+		var br := CastRig.darker(bc, sk, 0.4)
+		var ir := CastRig.darker(Color(0.2, 0.12, 0.07), sk, 0.3)
+		var lp := CastRig.lip_of(sk)
+		var dh := absf(fposmod(float(hue.call(lp)) - float(hue.call(sk)) + 180.0, 360.0) - 180.0)
+		var row := {"who": t[0], "skin": [snappedf(sk.r, 0.01), snappedf(sk.g, 0.01), snappedf(sk.b, 0.01)], "luma": snappedf(ys, 0.01),
+			"brow": snappedf(CastRig.luma(br) / ys, 0.01), "pupil": snappedf(CastRig.luma(ir) / ys, 0.01), "lips": snappedf(CastRig.luma(lp) / ys, 0.01), "lip_hue": snappedf(dh, 0.1)}
+		rows.append(row)
+		if ys < 0.299 or ys > 0.645 or row["brow"] > 0.401 or row["pupil"] > 0.301 or row["lips"] > 0.551 or dh < 5.0 or not (sk.r >= sk.g and sk.g >= sk.b):
+			bad.append(row)
+	# one fill over the whole face (the dark test face): the head's front, the eyes, the brows, the mouth
+	var q := CastPerson.new({"skin": Color(0.33, 0.21, 0.15)})
+	q.idle = false
+	add_child(q)
+	var want := CastRig.face_fill(CastRig.safe_skin(Color(0.33, 0.21, 0.15)))
+	var fills := {}
+	for i in q._V.size():
+		var bn: String = q.bone_names[q._BI[i * 4]]
+		if bn in ["eye_l", "iris_l", "brow_l", "mouth_c", "mouth_o"]:
+			fills[bn] = maxf(float(fills.get(bn, 0.0)), 1.0 - q._C[i].a)
+	q.queue_free()
+	var even := true
+	for bn in ["eye_l", "brow_l", "mouth_o"]:
+		even = even and absf(float(fills.get(bn, -1.0)) - want) < 0.02
+	return {"pass": bad.is_empty() and even and rows.size() >= 9, "tones": rows.size(), "bad": bad, "fill_wanted": snappedf(want, 0.01), "fills": fills, "rows": rows}

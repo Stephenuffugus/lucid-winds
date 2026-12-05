@@ -1081,7 +1081,7 @@ func _shapes() -> void:
 	var skin_lum := skin.r * 0.3 + skin.g * 0.59 + skin.b * 0.11
 	glow_front = lerpf(0.3, 0.06, clampf((skin_lum - 0.3) / 0.45, 0.0, 1.0)) if not lo else 0.0
 	if v2:
-		glow_front = CastRig.FACE_FILL if not lo else 0.0
+		glow_front = CastRig.face_fill(skin) if not lo else 0.0
 	sph("head", hr, Vector3(0, 0.04 * hr, 0.03 * hr), skin, Vector3(0.74, 1.0, 0.86), 10, 6)
 	sph("head", hr * 0.6, Vector3(0, -0.45 * hr, -0.2 * hr), skin, Vector3(1.0, 0.85, 1.05), 8, 4)
 	if not lo:
@@ -1111,7 +1111,7 @@ func _shapes() -> void:
 	# 0.66 and redder), and all of them take the face's one fill (FACE_FILL), so shade
 	# lowers the whole face evenly; the whites are an eye's white, not a lamp
 	var white := Color(0.9, 0.88, 0.84) if v2 else Color(0.97, 0.96, 0.93)
-	var ff := CastRig.FACE_FILL if v2 else 0.0
+	var ff := CastRig.face_fill(skin) if v2 else 0.0
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
@@ -1146,7 +1146,7 @@ func _shapes() -> void:
 	_hair_and_things(skin, hair, top)
 
 func _mouth(hg: Transform3D, lips: Color, skin := Color(0.8, 0.6, 0.5), v2 := false) -> void:
-	var ff := CastRig.FACE_FILL if v2 else 0.0
+	var ff := CastRig.face_fill(skin) if v2 else 0.0
 	glow = ff if v2 else 0.18
 	tube([hg * Vector3(-0.24 * hr, -0.5 * hr, -0.78 * hr), hg * Vector3(-0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0, -0.52 * hr, -0.85 * hr), hg * Vector3(0.12 * hr, -0.515 * hr, -0.83 * hr), hg * Vector3(0.24 * hr, -0.5 * hr, -0.78 * hr)],
 		[0.05 * hr, 0.065 * hr, 0.068 * hr, 0.065 * hr, 0.05 * hr],

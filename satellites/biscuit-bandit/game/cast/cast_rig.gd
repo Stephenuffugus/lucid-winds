@@ -389,6 +389,7 @@ const SHADER := """
 shader_type spatial;
 render_mode cull_back;
 uniform float self_light = 0.55;
+uniform float edge_light = 0.35;
 varying float v_glow;
 void vertex() {
 	// sRGB vertex colours, converted exactly where StandardMaterial3D converts them
@@ -406,6 +407,9 @@ void fragment() {
 	// the face's own soft light is a FILL: the same share of every colour on the face, so a
 	// brow keeps its contrast against the skin in sun and in shade (shade lowers it evenly)
 	EMISSION = COLOR.rgb * v_glow * self_light;
+	// a soft light round the outline (sun or shade): dark clothes part from a dark wall
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION += mix(COLOR.rgb, vec3(0.3, 0.29, 0.27), 0.5) * fr * edge_light;
 }
 """
 const SHADER_V1 := """
@@ -435,6 +439,14 @@ static var face_v := 2
 ## (sRGB luma 0.3/0.59/0.11): no skin darker than this, its hue kept.
 const FACE_FILL := 0.6
 const SKIN_FLOOR := 0.3
+## Above this luma a skin is pressed down (the town's sun turns a skin of 0.93 white: run 2
+## measured 255/255/253 on the pale faces); 0.81 -> 0.62.
+const SKIN_KNEE := 0.5
+
+## The face's fill for a skin: more for a darker face (it sits nearer the black of the fog
+## in shade), the SAME over every part of that face, so its contrasts are kept.
+static func face_fill(skin: Color) -> float:
+	return lerpf(1.0, 0.45, clampf((luma(skin) - SKIN_FLOOR) / 0.3, 0.0, 1.0))
 
 static func luma(c: Color) -> float:
 	return c.r * 0.3 + c.g * 0.59 + c.b * 0.11
@@ -446,6 +458,9 @@ static func safe_skin(c: Color) -> Color:
 	if y < SKIN_FLOOR:
 		var k := SKIN_FLOOR / maxf(y, 0.01)
 		c = Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0))
+	elif y > SKIN_KNEE:
+		var k2 := (SKIN_KNEE + (y - SKIN_KNEE) * 0.4) / y
+		c = Color(c.r * k2, c.g * k2, c.b * k2)
 	c.r = maxf(c.r, minf(c.g * 1.2, 1.0))
 	c.b = minf(c.b, c.g * 0.85)
 	return c
@@ -462,7 +477,9 @@ static func darker(c: Color, than: Color, ratio: float) -> Color:
 
 ## Lips: deeper AND redder than the skin (a hue of their own, not just a darker skin).
 static func lip_of(skin: Color) -> Color:
-	return darker(Color(skin.r * 0.84, skin.g * 0.46, skin.b * 0.5), skin, 0.55)
+	# deeper on a darker skin (a closed mouth on a dark face in shade read at 1.36:1 in run 2)
+	var ratio := lerpf(0.42, 0.55, clampf((luma(skin) - SKIN_FLOOR) / 0.25, 0.0, 1.0))
+	return darker(Color(skin.r * 0.84, skin.g * 0.46, skin.b * 0.5), skin, ratio)
 
 static var _shared_mat: Material
 static var _shared_mat_v1: Material

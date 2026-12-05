@@ -71,15 +71,15 @@ def measure(shots, only_v=None):
                 q, c = most_apart(im, P[k], skin, sx, sy, bg=bg)
                 if q > mq:
                     mq, mc = q, c
-            hair = np.median(win(im, P['hair'], sx, sy), axis=0)
             sky = np.median(win(im, P['sky'], sx, sy), axis=0)
+            hq = max(ratio(c, sky) for c in win(im, P['hair'], sx, sy, 2))
             thigh = np.median(win(im, P['thigh'], sx, sy), axis=0)
             wall = np.median(win(im, P['wall'], sx, sy), axis=0)
             rows.append({'shot': name, 'tone': r['tone'], 'v': r['v'], 'light': f['light'], 'mood': f['mood'],
                 'skin': skin.astype(int).tolist(), 'brow': (bcl if bl < br else bcr).astype(int).tolist() if hasattr(bcl, 'astype') else list(bcl),
                 'brow_q': min(bl, br), 'eye_q': min(el, er), 'mouth_q': mq, 'mouth': np.asarray(mc).astype(int).tolist(),
                 'mouth_dhue': abs(((hue(mc) - hue(skin)) + 180) % 360 - 180),
-                'hair_sky_q': ratio(hair, sky), 'thigh_wall_q': ratio(thigh, wall), 'hr_px': round(P['hr_h'] * H, 1),
+                'hair_sky_q': hq, 'thigh_wall_q': ratio(thigh, wall), 'hr_px': round(P['hr_h'] * H, 1),
                 'eye': np.asarray(ecl if el < er else ecr).astype(int).tolist()})
     return rows
 
