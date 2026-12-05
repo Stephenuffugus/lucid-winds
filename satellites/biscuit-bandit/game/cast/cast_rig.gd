@@ -392,6 +392,10 @@ render_mode cull_back;
 uniform float self_light = 0.55;
 uniform float edge_light = 0.35;
 uniform float rim = 0.14;            // the ONE material hook (CastRig.set_rim): the WORLD lane's night rim
+// (brief 137 item 4) at night: near-white is a soft pale grey (white hair was the brightest thing in the
+// frame) and the outline light leaves the face (its small parts each had a bright rim: pale speckles)
+uniform float bright_cap = 1.0;
+uniform float face_edge = 1.0;
 varying float v_glow;
 void vertex() {
 	// sRGB vertex colours, converted exactly where StandardMaterial3D converts them
@@ -402,16 +406,20 @@ void vertex() {
 	v_glow = 1.0 - COLOR.a;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	// the cap is a brightness (sRGB luma) and scales the colour (its hue kept); in linear output it is converted
+	float capl = OUTPUT_IS_SRGB ? bright_cap : pow(bright_cap, 2.2);
+	float lum = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 c = COLOR.rgb * min(1.0, capl / max(lum, 0.0001));
+	ALBEDO = c;
 	ROUGHNESS = 0.9;
 	RIM = rim;
 	RIM_TINT = 0.5;
 	// the face's own soft light is a FILL: the same share of every colour on the face, so a
 	// brow keeps its contrast against the skin in sun and in shade (shade lowers it evenly)
-	EMISSION = COLOR.rgb * v_glow * self_light;
+	EMISSION = c * v_glow * self_light;
 	// a soft light round the outline (sun or shade): dark clothes part from a dark wall
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION += mix(COLOR.rgb, vec3(0.3, 0.29, 0.27), 0.5) * fr * edge_light;
+	EMISSION += mix(c, vec3(0.3, 0.29, 0.27), 0.5) * fr * edge_light * mix(1.0, 1.0 - min(v_glow * 3.0, 1.0), 1.0 - face_edge);
 }
 """
 const SHADER_V1 := """
@@ -532,10 +540,18 @@ static func rim_all(strength: float) -> void:
 	# WORLD's night as it was (fill 0.55): 23 of 30 faces under the floor 1.5, brows on dark skins worst
 	# (a black brow cannot reach 1.5 on a skin of luminance 0.02). Costs nothing: no light, no pass.
 	face_light_now = face_light_override if face_light_override > 0.0 else (NIGHT_FACE_LIGHT if rim_now >= 0.3 else DAY_FACE_LIGHT)
+	night_now = rim_now >= 0.3
 	if _shared_mat != null:
 		(_shared_mat as ShaderMaterial).set_shader_parameter("rim", rim_now)
 		(_shared_mat as ShaderMaterial).set_shader_parameter("self_light", face_light_now)
+		(_shared_mat as ShaderMaterial).set_shader_parameter("bright_cap", NIGHT_BRIGHT_CAP if night_now else 1.0)
+		(_shared_mat as ShaderMaterial).set_shader_parameter("face_edge", 0.0 if night_now else 1.0)
 
+## (brief 137 item 4) the night's cap on brightness (sRGB luma; the colour scaled, its hue kept): white
+## hair (0.92) reads as a soft pale grey; a pale skin (about 0.8) is a tenth darker, the dog's ginger,
+## the coats and darker skins are under it and unchanged
+const NIGHT_BRIGHT_CAP := 0.7
+static var night_now := false
 const DAY_FACE_LIGHT := 0.55
 const NIGHT_FACE_LIGHT := 1.45           # (15:42) the sweep: 1.0 3 of 10 under, 1.2 14 of 60, 1.45 5 of 60 (all in porch shade)
 static var face_light_now := 0.55
@@ -559,6 +575,8 @@ func _material() -> Material:
 		m.shader = sh
 		m.set_shader_parameter("rim", rim_now)
 		m.set_shader_parameter("self_light", face_light_now)
+		m.set_shader_parameter("bright_cap", NIGHT_BRIGHT_CAP if night_now else 1.0)
+		m.set_shader_parameter("face_edge", 0.0 if night_now else 1.0)
 		_shared_mat = m
 	return _shared_mat
 

@@ -3201,17 +3201,20 @@ func _case_rim_hook() -> Dictionary:
 			bad.append(str(f.name) + ":own material")
 	var vals := []
 	var faces := []          # (brief 128) the face's own fill rides the same hook: night 1.2, else 0.55
+	var caps := []           # (brief 137 item 4) and the night's soft grey for near-white, no outline light on a face
 	for k in [0.35, 0.2, 0.06]:
 		(figs[0 if k == 0.35 else 1] as Node).call("set_rim", k)
 		vals.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001))
 		faces.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("self_light")), 0.001))
+		caps.append([snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("bright_cap")), 0.001), float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("face_edge"))])
 	x.set_rim(0.14)
 	var back := snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001)
 	for f in figs + [x]:
 		f.queue_free()
 	var close := absf(float(vals[0]) - 0.35) < 0.002 and absf(float(vals[1]) - 0.2) < 0.002 and absf(float(vals[2]) - 0.06) < 0.002 and absf(back - 0.14) < 0.002
 	var face_ok := absf(float(faces[0]) - CastRig.NIGHT_FACE_LIGHT) < 0.002 and absf(float(faces[1]) - CastRig.DAY_FACE_LIGHT) < 0.002 and absf(float(faces[2]) - CastRig.DAY_FACE_LIGHT) < 0.002
-	return {"pass": bad.is_empty() and close and face_ok, "bad": bad, "rim_after_calls": vals, "rim_back": back, "face_light_after_calls": faces}
+	var cap_ok: bool = absf(float(caps[0][0]) - CastRig.NIGHT_BRIGHT_CAP) < 0.002 and float(caps[0][1]) == 0.0 and float(caps[1][0]) == 1.0 and float(caps[1][1]) == 1.0 and float(caps[2][0]) == 1.0
+	return {"pass": bad.is_empty() and close and face_ok and cap_ok, "bad": bad, "rim_after_calls": vals, "rim_back": back, "face_light_after_calls": faces, "night_cap_and_face_edge": caps}
 
 # ------------------------------------------------------------------ step 10: the budget (far people are cheap)
 ## Beyond 10 m from the dog a person draws the cheap build (the extras' own) on the same bones and

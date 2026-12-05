@@ -12,7 +12,36 @@
   puppy 172, crow 146, cat 187. Extras: still ONE mesh: all three builds of all eight in one vertex list, each extra's
   build is a choice of index list (`_set_index`), 8 at 20 m = 1,768 tris, all far 752 (was 7,600 always).
   Rules person_lod (rewritten) and far_switch (the lens walks 45 m -> 1 m -> 45 m: nearest change 9.36 m).
-  NEXT: costs before/after at hopscotch + green_street (TOWN head merged in scratch), item 2 (lens), 3, 4, 5.
+  COSTS (TOWN head db55e04eb, scratch only, /tmp/biscuit-scratch-cast/tw): the cast's OWN triangles, headless,
+  same walk (seeded) and same views (game/cast/test/cast_home_cost.tscn): green_street 12,792 -> 3,460,
+  hopscotch 14,526 -> 4,666 (5,848 at 6 s). Page totals (one sample each; the passers-by walk in and out between
+  loads, TOWN saw a view swing 7,600): BEFORE green_street 68 / 47,483, hopscotch 60 / 45,577; AFTER (far builds
+  only) 74 / 53,237 and 62 / 46,507. The page sample is NOT a like-for-like comparison: the headless one is.
+  16:2x-16:45 items 2, 3, 5 and 4 BUILT (rules 81; full run in rules137e.log):
+  (2) cast_rig.gd "out of her lens": a figure at REST within 1 m of the lens, between the lens and the dog, or (a
+  person) with chest or face covered while the rest shows (a pillar) steps aside to the open side, DRAWN (`aside`
+  moves its meshes, blob and bone_global; owners keep their places), instantly on a camera cut, walks back when its
+  owner walks it on; never during a hello or a beat; needs a real camera (never the dog). Extras stopped at a window
+  move along the glass. Rule lens_clear; HOME's 36 views headless (cast_home_lens.tscn, TOWN head in scratch):
+  evening/midday/night re-run in tmux cast137hc after "covered" was narrowed (logs tw/lens/run2-*.log).
+  (3) person.gd: ONE hail at a time (`hail_speaker`; a nearer armed best friend calls, the others wave:
+  `hail_quiet`); words only within 8 m of the lens, beyond it the arm + voice "hail_far" (ASK SOUND); bubble.gd
+  keeps a card off other cards and heads (a hail's waits its turn, a beat's always shows); own walk phase + own
+  stride, and a walker in step with a neighbour within 3 m lengthens the stride; rounds.gather(around, facing,
+  roles): arrivals 0.9-1.6 s apart, later ones further out on their own side. Rules one_hail, gather_not_parade,
+  best_from_far updated (no words at 12 m).
+  (5) friend_marks.gd keep_on_screen: whole inside the frame below the top 12 % (goal strip), clear of 13 % each
+  side (buttons), beside the head when there is no room above. Rule marks_on_screen.
+  (4) the cast shader at night (rim_all >= 0.3): brightness capped at 0.7 sRGB luma (hue kept; white hair a soft
+  grey), no outline light on faces (the speckle). Rule rim_hook extended. Porch faces: ASK WORLD (see report).
+  COMMITTED: aa2333af2 (17:07, items 2, 3, 5, 80/80), then item 4 (the night shader, 80/80 at 17:03 on the
+  same files). HOME's 36 views headless after "covered" was narrowed: evening, midday, night ALL CLEAR at second one
+  (8, 15, 15 figures stepped aside). The cast's own triangles, worst views after: out 7,720 (evening), her_gate 6,014.
+  NEXT: the sheet. show 6 (cast_show6.tscn) built in /tmp/biscuit-scratch-cast/s6 from sat6 (tw/mk6.sh: TOWN head
+  + my cast + WORLD's current world_light.gd, pck 1d4204a0); shots tw/shoot6.sh (tmux cast137shoot2, log
+  tw/shoot6b.log; the first run at 17:01 ran out of time: the page took 123 s to open at load 17); compose
+  `python3 test/cast-sheet-far.py /tmp/biscuit-scratch-cast/s6/shots .../sheets/cast-evening-2.png
+  .../sheets/cast-far.png`, OPEN it, report 137 (an early 3-line one is written).
 - FINAL SHIFT 6b (brief 128, 15:50 UTC 5 Dec): ALL FIVE BUILT; sheet `sheets/cast-evening-2.png` composed and OPENED
   (`python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
   .../sheets/cast-evening.png .../sheets/cast-evening-2.png`). Report: reports/128-biscuit-cast-a-tut-tut-worth-
