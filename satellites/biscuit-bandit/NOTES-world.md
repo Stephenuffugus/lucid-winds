@@ -92,6 +92,21 @@
   9. The wall-foot shade (doorway cell) is so light it is hardly there: clean, never dirty, but faint.
   10. Second one after Play: NOT SHOT (the page died after the click).
   11. The sheet's own 200-colour palette bands the skies (the sheet maker's, not the game's).
+- WHAT THE FULL LOOK COSTS (engine counters; Home, no cast of its own in HOME on this branch: 5 movers = her and
+  four small animals):
+  * the contact shadows of everything that moves: 1 draw call, 372 triangles (her with paw spots, 4 movers);
+  * the still things' ovals and the wall-foot shade: 1 draw call, 1,512 triangles in Home (91 things, 68 walls),
+    552 in the Street (25, 30);
+  * the vignette: 1 draw call; the grade: 0 (the environment's own colour correction and saturation);
+  * the lamps: step 9's pools and posts plus a halo (+30 triangles a lamp); by day not drawn (7f1a6d551, unmeasured);
+  * the two real near lights: 0 draw calls by the counter (the frame time here moved within its noise, +22 %);
+  * the rim lights: 0 (two directional lights without shadow on her and the cast's layers);
+  * the sun's shadow: reach 30 m at most (Home's own 12 m unchanged).
+  Side by side, Home's street at night: LIGHT 84 / 38,542, FULL 88 / 40,652 (+4 draw calls, +2,110 triangles).
+  Home, every view and part measured: 77 to 123 draw calls, 40,012 to 59,497 triangles; the worst triangles the
+  gate at Evening, 59,497 (503 to spare; the low sun's shadow takes in more), the most draw calls the postman's
+  corner at Evening, 123. **With the cast in HOME (the CAST lane's residents are not on this branch) Home at
+  Evening will pass 60,000**: asked of TOWN and CAST below.
 - NEXT: chain13: reads2, budget; chain14: reads3; then the tables into these notes, the report.
 
 ## Asked of the STORY lane (step 10, the look)
@@ -105,6 +120,10 @@
    (`set_mood("sleepy")`) where she stands; if the basket is elsewhere, tell me its place and the title's
    camera goes there.
 ## Asked of the TOWN lane (step 10, the look)
+0. **Home at Evening is at 59,497 triangles with no resident in it** (the gate view, the full look; 57,000 to
+   58,600 elsewhere at Evening): the residents will take it over 60,000. The shadow pass is the big one (in the
+   Street it is 16,400 of 55,300): fewer casters in Home's shadow (`cast_shadow` off on the flat fronts and
+   small details, which the contact shadows now seat) would pay for the cast.
 1. **Mark every lamp:** `add_to_group("lamp")` on a Node3D whose origin is the BULB (optional meta
    `lamp_strength`, 0 to 1). A marked lamp pools light, gets a halo, and the two real near lights follow it.
    Until then the look reads Home's three from `home_world.gd`'s own constants (`LAMP`, `STREET_W`, `V0`, `PAVE_S`).
