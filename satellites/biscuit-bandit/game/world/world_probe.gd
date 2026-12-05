@@ -37,6 +37,43 @@ func facing(ids: PackedStringArray) -> void:
 			await get_tree().physics_frame
 	get_tree().quit()
 
+## --portrait=corner:x:z:heading;x:z:heading  her still for eight seconds at each spot: does the chase
+## camera's portrait drift happen, and is the lens ever on the far side of a solid from her head?
+func portrait(id: String, spots: Array) -> void:
+	world.call("_switch", id)
+	for i in 30:
+		await get_tree().physics_frame
+	var it = world.get("place").get("intro")
+	if it != null and is_instance_valid(it):
+		it.call("finish")
+	for sp in spots:
+		var cam := get_viewport().get_camera_3d()
+		var dog := player_dog(cam)
+		dog.global_position = Vector3(sp[0], 0.05, sp[1])
+		dog.set("heading", float(sp[2]))
+		dog.rotation.y = float(sp[2])
+		dog.set("velocity", Vector3.ZERO)
+		if "cam_yaw" in cam:
+			cam.set("cam_yaw", float(sp[2]))
+			cam.set("idle_t", 0.0)
+			cam.set("front_w", 0.0)
+			cam.call("snap")
+		var held0 := int(world.get("portrait_held"))
+		var fw_max := 0.0
+		var blocked := 0
+		for i in 480:
+			await get_tree().physics_frame
+			cam = get_viewport().get_camera_3d()
+			fw_max = maxf(fw_max, float(cam.get("front_w")) if "front_w" in cam else 0.0)
+			var head := dog.global_position + Vector3(0, 0.45, 0)
+			var q := PhysicsRayQueryParameters3D.create(head, cam.global_position, 0xFFFFFFFF, [(dog as CollisionObject3D).get_rid()])
+			if not dog.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+				blocked += 1
+		print("PORTRAIT " + JSON.stringify({"place": id, "spot": sp, "front_w_max": snappedf(fw_max, 0.01),
+			"held": int(world.get("portrait_held")) - held0, "frames_lens_behind_a_solid": blocked,
+			"cam": [snappedf(cam.global_position.x, 0.01), snappedf(cam.global_position.y, 0.01), snappedf(cam.global_position.z, 0.01)]}))
+	get_tree().quit()
+
 ## The player's dog: the one the active camera follows, else the one any follow camera in the place follows.
 func player_dog(cam: Camera3D) -> Node3D:
 	if cam != null and "dog" in cam and cam.get("dog") is Node3D:

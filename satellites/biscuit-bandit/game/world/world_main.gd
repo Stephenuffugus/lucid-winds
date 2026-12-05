@@ -118,8 +118,18 @@ func _ready() -> void:
 				prebuild = false
 			elif a == "--no-warm":
 				warm = false
+			elif a == "--no-guard":
+				guard_on = false
 			elif a.begins_with("--tour="):    # headless measure: change place every second
 				_tour.call_deferred(a.substr(7).split(","))
+			elif a.begins_with("--portrait="):  # headless proof: the portrait drift never behind a wall
+				var parts := a.substr(11).split(":", true, 1)
+				var spots := []
+				for t in parts[1].split(";"):
+					var v := t.split(",")
+					spots.append([float(v[0]), float(v[1]), float(v[2])])
+				probe.call_deferred("portrait", parts[0], spots)
+				start = ""
 			elif a.begins_with("--facing="):  # headless proof: which way she faces at second one (world_probe.gd)
 				probe.call_deferred("facing", a.substr(9).split(","))
 				start = ""
@@ -267,6 +277,81 @@ func _physics_process(dt: float) -> void:
 	if current == "town" or current == "home":
 		town_t += dt
 	_hold_behind()
+	_guard_portrait(dt)
+
+## Step 9 (STEP8-LOOK 4): "Her lunch opens on the table and the lady without the dog in frame". The
+## story's opening look (its own camera, its own file) starts at her window. From outside, one shot
+## is put in front of it: from behind and above the dog, looking past her to the old lady's cottage,
+## so second one is the dog and what she wants; then the story's look glides on to the window as before.
+func _open_on_dog(node: Node) -> void:
+	var it = node.get("intro")
+	var d = node.get("dog")
+	if it == null or not is_instance_valid(it) or bool(it.get("done")) or float(it.get("t")) > 0.0 or d == null:
+		return
+	var keys: Array = it.get("keys")
+	if keys.size() < 2:
+		return
+	var dp: Vector3 = (d as Node3D).global_position
+	var f: Vector3 = d.call("forward")
+	var lady: Vector3 = keys[0][1]
+	var eye := dp - f * 2.5 + Vector3(0, 1.55, 0)
+	var aim := (dp + Vector3(0, 0.45, 0)).lerp(lady, 0.3)
+	keys.insert(0, [eye, aim, 0.0])
+	keys[1][2] = 2.2
+	it.set("keys", keys)
+	(it as Camera3D).global_position = eye
+	(it as Camera3D).look_at(aim, Vector3.UP)
+	(it as Camera3D).fov = 58.0
+
+## Step 9 (STEP8-LOOK 4, the worst view of step 8): the chase camera's portrait (after five still seconds
+## it drifts round to her face) must never pass through a wall. Before it starts and every quarter second
+## while it drifts, the arc from where the lens is now round to her front is tested: a ray from her head
+## to the lens at nine points along it, against any solid but her own body. Anything in the way: the
+## portrait does not start, or it turns back behind her. The camera is the DOG lane's: only its idle clock
+## is set from here (asked of the DOG lane: the same test inside follow_cam.gd).
+var _guard_t := 0.0
+var portrait_held := 0
+var guard_on := true                # --no-guard (headless): the proof's "before"
+func _guard_portrait(dt: float) -> void:
+	_guard_t -= dt
+	if not guard_on or _guard_t > 0.0 or place == null or not is_instance_valid(place) or not place.is_inside_tree():
+		return
+	var c := get_viewport().get_camera_3d()
+	if c == null or not ("front_w" in c and "idle_t" in c and "cam_yaw" in c and "boom" in c):
+		return
+	var d = c.get("dog")
+	if d == null or not is_instance_valid(d) or not (d as Node3D).is_inside_tree():
+		return
+	var fa := 5.0
+	var idle := float(c.get("idle_t"))
+	var fw := float(c.get("front_w"))
+	if idle < fa - 0.4 and fw <= 0.0:
+		return
+	_guard_t = 0.25
+	if not portrait_clear(c, d):
+		c.set("idle_t", minf(idle, fa - 1.0))
+		portrait_held += 1
+
+func portrait_clear(c: Camera3D, d: Node3D) -> bool:
+	var head := d.global_position + Vector3(0, 0.45, 0)
+	var y0 := float(c.get("cam_yaw"))
+	var y1 := float(d.get("heading")) + PI
+	if float(c.get("front_w")) > 0.0 and "front_yaw" in c:
+		y1 = float(c.get("front_yaw"))
+	var b0 := float(c.get("boom"))
+	var p0 := deg_to_rad(float(c.get("pitch"))) if "pitch" in c else -0.26
+	var ss := (d as Node3D).get_world_3d().direct_space_state
+	for i in 9:
+		var k := i / 8.0
+		var y := lerp_angle(y0, y1, k)
+		var b := lerpf(b0, 1.35, k)
+		var p := lerpf(p0, deg_to_rad(-3.0), k)
+		var look := Vector3(-sin(y) * cos(p), sin(p), -cos(y) * cos(p))
+		var lens := head - look * (b + 0.2)
+		var q := PhysicsRayQueryParameters3D.create(head, lens, 0xFFFFFFFF, [(d as CollisionObject3D).get_rid()])
+		if not ss.intersect_ray(q).is_empty():
+			return false
+	return true
 
 ## While a place's own opening look plays (the story's "Her lunch": about six seconds on its own camera),
 ## the chase camera underneath would count her as idle and drift round to her face, so the opening look
@@ -445,6 +530,8 @@ func _switch(id: String) -> void:
 				(c as Camera3D).make_current()
 				break
 	_settle(node)
+	if id == "corner":
+		_open_on_dog(node)
 	_shade_dogs.call_deferred(node)
 	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])

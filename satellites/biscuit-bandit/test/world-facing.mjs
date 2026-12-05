@@ -1,0 +1,52 @@
+// Step 9, the WORLD lane's rules that cannot rot: which way she faces, and the portrait drift.
+//   facing    every place in the drawer where the player steers her (Home, Her lunch, Town, Street, Meet the
+//             neighbours, Kitchen, Garden), at SECOND ONE: her forward and the lens's forward agree (dot
+//             above 0.7), her head is farther from the lens than her middle (the player sees the back of
+//             her head), and with the stick held forward one second she moves AWAY from the lens and still
+//             agrees. Not covered, with reason: "Sounds" (a board, no dog) and "Meet the dog" (a model
+//             stand: no stick, the player drags round her face on purpose).
+//   portrait  the chase camera's slow drift to her face never puts the lens behind a solid (STEP8-LOOK 4):
+//             her still for eight seconds in the open garden (the portrait must still come) and three
+//             times facing the cat's wall (where it went over the wall at step 8).
+// Usage: BB_SCRATCH=/tmp/biscuit-scratch-world node test/world-facing.mjs [facing,portrait]
+// (copy and import first: tools/check.sh 1 res://world/world.tscn)
+import { spawnSync } from 'child_process';
+const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64';
+const PROJ = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-world') + '/proj';
+const only = (process.argv[2] || 'facing,portrait').split(',');
+const PLACES = ['home', 'corner', 'town', 'street', 'lineup', 'kitchen', 'garden'];
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else fail++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
+const godot = (frames, args) => {
+  const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', String(frames), '--path', PROJ, 'res://world/world.tscn', '--', ...args],
+    { encoding: 'utf8', timeout: 400000, maxBuffer: 64 << 20 });
+  return (r.stdout || '') + (r.stderr || '');
+};
+const errors = (out) => out.split('\n').filter(l => /SCRIPT ERROR|Parse Error|USER ERROR/.test(l));
+if (only.includes('facing')) {
+  const out = godot(4000, ['--facing=' + PLACES.join(',')]);
+  const rows = out.split('\n').filter(l => l.startsWith('FACING ')).map(l => JSON.parse(l.slice(7)));
+  for (const id of PLACES) {
+    const r = rows.find(x => x.place === id);
+    if (!r || !r.second_one || r.second_one.error) { ok(false, `${id}: measured at second one (${r ? JSON.stringify(r.second_one) : 'no line'})`); continue; }
+    const a = r.second_one, b = r.after_push || {};
+    ok(a.dot > 0.7, `${id}: second one, her forward . the lens's forward = ${a.dot} (above 0.7; camera ${a.cam})`);
+    ok(a.head_farther_m > 0.1, `${id}: second one, her head ${a.head_farther_m} m farther from the lens than her middle`);
+    ok(r.moved_m > 0.5 && r.moved_away > 0.7, `${id}: the stick held forward 1 s: she went ${r.moved_m} m, ${r.moved_away} of it away from the lens`);
+    ok(b.dot > 0.7 && b.head_farther_m > 0.1, `${id}: after the push, forward . lens ${b.dot}, head ${b.head_farther_m} m farther`);
+  }
+  const e = errors(out); ok(e.length === 0, 'facing: no script errors' + (e.length ? ': ' + e.slice(0, 3).join(' | ') : ''));
+}
+if (only.includes('portrait')) {
+  // [x, z, heading]: the open front garden (the portrait must come), then facing the cat's wall three ways
+  const spots = [[2.6, -0.6, -0.3], [3.9, -3.2, -1.5708], [5.3, -3.2, 1.5708], [4.05, -1.5, -1.5708]];
+  const arg = '--portrait=corner:' + spots.map(s => s.join(',')).join(';');
+  const out = godot(3000, [arg]);
+  const rows = out.split('\n').filter(l => l.startsWith('PORTRAIT ')).map(l => JSON.parse(l.slice(9)));
+  ok(rows.length === spots.length, `portrait: ${rows.length} of ${spots.length} spots measured`);
+  if (rows[0]) ok(rows[0].front_w_max > 0.9, `portrait: in the open garden the drift to her face still comes (front ${rows[0].front_w_max})`);
+  for (const r of rows) ok(r.frames_lens_behind_a_solid === 0, `portrait at ${JSON.stringify(r.spot)}: lens behind a solid ${r.frames_lens_behind_a_solid} frames of 480 (held ${r.held} times, front ${r.front_w_max})`);
+  const e = errors(out); ok(e.length === 0, 'portrait: no script errors' + (e.length ? ': ' + e.slice(0, 3).join(' | ') : ''));
+}
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
