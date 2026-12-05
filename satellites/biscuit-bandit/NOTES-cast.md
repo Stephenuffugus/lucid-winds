@@ -62,8 +62,14 @@
   material hook `set_rim(strength)` on every body (people, cat, dogs, squirrel, crow, extras): it sets `rim`
   on the ONE material they all share (the look calls it by part: night 0.35, evening 0.2, day 0.06). Rule
   `rim_hook`. 70/70. Evening and night faces: to be SEEN in `sheets/cast-evening.png` (not yet measured).
-- NEXT: `sheets/cast-evening.png` (show 5: HOME + the rounds + marks + the old lady + the meal + the cat, the
-  WORLD lane's evening and night presets, the chase lens 844 x 390), the costs table (rounds, markers, the old lady's evening + perform, the cat never
+- UNDER WAY 08:50: `sheets/cast-evening.png`. Show 5 (`game/cast/cast_show5.tscn`, extends show 4): HOME
+  (HomeWorld alone, without the town's reactions) worn with the WORLD lane's evening/night (`world_light.gd`
+  put on from outside), the rounds, the markers, the old lady and her meal, the cat on its wall, a stand-in
+  dog; 13 shots (`node test/cast-shots5.mjs a,b,...` under the lock; at most 8 a run) + the face rows in the
+  evening/night (`BB_SHOTS=/tmp/biscuit-scratch-cast/shots-ev node test/cast-faces.mjs tone0_v2_ev,...`, then
+  `python3 test/cast-faces.py /tmp/biscuit-scratch-cast/shots-ev --check`). Compose:
+  `python3 test/cast-sheet-evening.py /tmp/biscuit-scratch-cast/shots OUT`. Run 9 queued 08:46 on build
+  3eaeba44 (shots without the evening faces); the build with them is commit 6c0cc0132 (rebuild before run 10). (rounds, markers, the old lady's evening + perform, the cat never
   stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.
