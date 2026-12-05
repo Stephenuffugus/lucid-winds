@@ -68,6 +68,38 @@ Result on the world page: from the green **101 / 57,861** (before the ground was
   (163 tufts, one MultiMesh: those near her lean away and spring back slowly; in it she is hidden, hide rect "grass").
   The green now answers five times (rule `home_spots`).
 - HOME's build went from 57 to 288 ms with the new ground marks made a triangle a call; one call a patch: 69 ms.
+  The census now also gives the main thread's own clock: 57.5 ms CPU (the wall clock read 170 to 280 ms at a load of 12).
+
+### Also on the street (8eccde969)
+The chalk is bold enough to read from the dog's height (outlined hopscotch boxes, some coloured in, a filled sun, a
+dog, hearts); the children chalk the ROAD too (a racetrack loop with a start line and arrows: a play street); patched
+tarmac, two manhole covers, leaves along both gutters; long grass at the foot of the corner's west hedge on the
+green's side (it parts, she hides in it), which breaks the hedge's dark slab at the dog's eye.
+
+### The timer, natively, on 1d7bf54a3 (the merged head with tonight's budget and green; CPU clock of the main thread)
+`timeout 1500 $GODOT --headless --path <copy> --fixed-fps 60 res://town/home/home.tscn -- run=cross legs=plain_trot,
+plain_sprint,arch_trot,gap_trot,arch_sprint,gap_sprint,turn_arch,turn_gap trips=5` (log in the scratch:
+`timer-1d7bf54a3.log`). The box ran at a load of 10 to 12 all through (last night 6 to 8): every number is about
+1 ms higher than last night's, the plain runs too.
+| Leg | Frames (in funnels) | Worst frame, CPU | p99 | Worst in the funnel | Slices over 4 ms (longest) | Exits into a built place |
+|---|---|---|---|---|---|---|
+| plain trot (HOME, 4 laps) | 20,001 (0) | **42.67 ms** (frames 1 to 182 only: see below) | 3.67 | | 0 (0.97) | |
+| plain sprint (HOME, 4 laps) | 20,001 (0) | **4.27 ms** | 3.35 | | 0 (0.63) | |
+| arch trot | 11,534 (3,556) | 5.90 | 4.06 | 5.90 (p99 4.38) | 0 (1.96) | 10 of 10 |
+| gap trot | 8,473 (4,249) | 5.57 | 4.40 | 5.57 (p99 4.59) | 0 (1.94) | 10 of 10 |
+| arch sprint | 6,530 (1,955) | 7.39 | 5.35 | 6.57 (p99 5.38) | 0 (2.13) | 10 of 10 |
+| gap sprint | 6,836 (4,008) | 6.62 | 4.97 | 6.62 (p99 5.12) | 0 (2.24) | 10 of 10 |
+| turn arch / turn gap | 666 / 735 | 6.22 / 5.50 | | 6.22 / 5.50 | 0 | 1 / 1 |
+No frame was ever spent standing in an unbuilt block; the section ahead was ready 0.4 to 3.0 m in.
+**The bar, straight: NOT met** (as last night): the crossings' worst frames are 5.5 to 6.6 ms against the warm plain
+run's 4.27 (the plain trot's 42.67 is not a fair bar: it is the start). Why, as last night: HOME is laid whole and its
+plain play builds nothing, so a crossing frame is the game plus one slice of the town ahead (the longest slices: a
+person being made 1.9 to 2.0 ms, a shops block's piece 1.8 to 1.9, the market's 1.7 to 1.9).
+**NEW since the merge: the first three seconds after HOME loads** have long frames (17 to 42.7 ms of CPU, frames 1 to
+182, nothing building): the SOUND lane's engine (`sound/sound.gd`, merged tonight) makes its sounds in code, lazily,
+"one stage of one variant at a time", and one stage of a long sound takes 30 to 40 ms. Last night's head (18457d571)
+has none; the merge (de3569598, before any of tonight's town work) has them. Its cache is shared by every place, so on
+the world page the cost falls in the first place opened, not in HOME. Asked of SOUND below.
 
 ### Run it
 ```
@@ -691,6 +723,25 @@ None. The street's pieces are used as they stand: `TownGeo extends StreetGeo` (o
 block per group instead of one per 20 m cell), `TownWorld extends StreetWorld` (only for the room
 interface the dog and the camera ask for; none of the street block is built), the street's
 `r_bin.gd` bins, `street_ui.gd` (controls + HUD), `street_sfx.gd`.
+
+## Asked of the lanes, 5 Dec (brief 78): still open from the night, and new
+- **STORY:** (1) and (2) below are still open on `biscuit-story-dec04` 64ec1b59d (no `_garden_ground`, no back
+  gate). NEW (3): the corner is the heaviest owner of every HOME view from the north side: 19,046 triangles from the
+  green end, 13,716 from the bench (the page's own counter with the corner hidden). Its room group holds the cottage's
+  walls and roof with the furniture, so HOME cannot leave the room out at distance; a separate group for what is only
+  seen through the window (the table, the dresser, the range, the rug) would let HOME draw it within 12 m.
+- **CAST:** the four people in HOME are still the street kit's by role (the baker is the kit's man with a broom; the
+  book's baker is a woman). The green has nobody on it: a person on the bench (the book: the old lady knits on her
+  front bench; someone reads on the green's) and the squirrel in the tree are what would make it a place. The bench
+  is at `HomeWorld.BENCH`, facing the tree; the tree's hollow at the dog's height is `TREE + (0.3, 0.55, 0.58)`.
+- **DOG:** the dog is 7,689 triangles in every HOME view, the third heaviest owner after the corner and HOME itself.
+  In several HOME pictures from behind her the back of her head still reads as a face (the director's step 8 fault).
+- **SOUND:** `sound/sound.gd` bakes one stage of one sound variant a frame, and one stage of a long sound takes 30 to
+  40 ms of CPU (natively, the first 3 s after a place loads: frames of 17 to 42.7 ms, nothing else running). Please cut a
+  stage to under 2 ms (fewer samples a step), or bake under the loading screen; the owner's "worst N ms" pill will show
+  it in whichever place he opens first.
+- **WORLD:** HOME is in the drawer (done, thank you). The world page is about 860 triangles heavier than HOME's own
+  page in the same view (the painted body): measure HOME there, as the table below does.
 
 ## Asked of the STORY lane (night, 4 to 5 Dec)
 1. **Split `CornerWorld._ground()`** into the gardens' ground and the street's (say `_garden_ground()` and
