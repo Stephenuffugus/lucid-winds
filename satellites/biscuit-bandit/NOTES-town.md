@@ -32,7 +32,11 @@
   is five panels in folds, blown out at the hem (carry.gd "sheet"). NOT YET: the dark strip along the viaduct:
   it is no mesh (a probe found only HOME's ground there), so a shadow; to be looked at in the browser.
   Home tris 23,540 -> 28,652 (the lane's ivy and valerian, the yard's weeds), lock-up meshes 5 -> 9.
-- NEXT: look at the viaduct strip; the sheet `sheets/home-fronts.png` (HOME's page) and the budget on the world page.
+- STOPPED 07:53 UTC: `108-biscuit-step-nine.done` appeared after item 4's commit (the brief: stop and report).
+  NOT DONE: the viaduct's dark strip; the sheet `sheets/home-fronts.png` was never shot, so nothing of items 2 to
+  4 has been LOOKED at; the budget was not measured on the world page (Home's own meshes grew 21,144 -> 28,652
+  triangles; last measured worst view, before this shift: from the bench 108 / about 58,300 on the world page, so
+  the margin may be gone). New views for it: h:child_step, h:postman_step, h:small0, h:small_step.
 
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
