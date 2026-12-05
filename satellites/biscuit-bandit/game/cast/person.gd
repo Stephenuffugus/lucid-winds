@@ -1644,7 +1644,10 @@ func pose_frame(dt: float) -> void:
 	_life_tick(dt, moving)
 	_hello_tick(dt)
 	if performing == "tut_tut" and a == "tut_tut":
-		_h_down = maxf(_h_down, _ss(0.18, 0.26, k) * (1.0 - _ss(0.86, 0.93, k)))     # bent right down to the dog
+		# bent right down to the dog; (15:25) she comes HALF UP for the laugh (head back, the shoulders going:
+		# bent double the laugh read as hands on her knees) and goes back down for the ruffle
+		var up_laugh := _ss(0.63, 0.67, k) * (1.0 - _ss(0.73, 0.76, k))
+		_h_down = maxf(_h_down, _ss(0.18, 0.26, k) * (1.0 - _ss(0.86, 0.93, k)) * (1.0 - 0.6 * up_laugh))
 	if not (_h_face is Vector3) and _turn_to is Vector3:
 		_h_face = _turn_to
 	if not (_h_face is Vector3) and performing in ["tut_tut", "hail"] and perform_target != null and act_at is Vector3:

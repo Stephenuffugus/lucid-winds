@@ -2703,6 +2703,9 @@ func _case_perform_tut_tut() -> Dictionary:
 		if absf(k - 0.6) < 0.005:
 			# the hand over her mouth: the wrist within 0.2 m of the head's middle (the palm on the mouth)
 			at["fight_hand_face_m"] = snappedf(hand_r.distance_to(hg * Vector3(0, -0.3 * p.hr, 0)), 0.01)
+		if absf(k - 0.72) < 0.005:
+			# (15:25) she comes half up for the laugh: her head above where it was bent over the dog
+			at["laugh_head_up_m"] = snappedf(hg.origin.y - head_min, 0.01)
 		if absf(k - 0.76) < 0.005:
 			at["laugh_smile"] = snappedf(float(p.sm.get("smile", -9.0)), 0.01)
 			at["laugh_eye_happy"] = snappedf(float(p.sm.get("eye_happy", -9.0)), 0.01)
@@ -2718,6 +2721,7 @@ func _case_perform_tut_tut() -> Dictionary:
 	var r := {"pass": ok_call and p.act_len <= 4.0 and float(at.get("gasp_cheek_m", 9)) < 0.15 and hip_gap == [true, true]
 		and float(at.get("windup_over_head_m", -9)) > 0.1 and stand_head - head_min > 0.35 and wag_range > 0.3 and wag_fwd > 0.25
 		and float(at.get("fight_hand_face_m", 9)) < 0.2 and float(at.get("laugh_smile", 0)) > 0.7 and float(at.get("laugh_eye_happy", 0)) > 0.5
+		and float(at.get("laugh_head_up_m", 0)) > 0.12
 		and float(at.get("ruffle_hand_dog_m", 9)) < 0.16 and words.has("Tut tut!") and words.has("Go on, you.") and said == ["tut_tut"] and moods_ok and done,
 		"seconds": p.act_len, "at": at, "hands_on_hips": hip_gap, "bent_down_m": snappedf(stand_head - head_min, 0.01),
 		"wag_across_m": snappedf(wag_range, 0.01), "wag_in_front_m": snappedf(wag_fwd, 0.01), "bubbles": words.keys(), "sound": said,
