@@ -523,12 +523,20 @@ func _follow(dt: float) -> bool:
 		counts["invites"] = int(counts.get("invites", 0)) + 1
 	if invite_t > 0.0:
 		invite_t -= dt
+		if dog.ground_speed > 0.6:
+			invite_t = 0.0
+			return false
+		# round in front of her nose first (where she and the camera both see it), then the crouch
+		var front := d + dog.forward() * 1.0
+		front.y = world.ground_y(front.x, front.z)
+		if Vector2(front.x - p.x, front.z - p.z).length() > 0.15 and invite_t > INVITE_S - 1.2:
+			inviting_front = false
+			return _walk_to(front, 2.6, dt)
+		inviting_front = true
 		var to := d - p
 		cy = atan2(-to.x, -to.z)
 		tail.rotation.z = sin(t * 11.0) * 0.8
 		model.rotation.x = -0.2
-		if dog.ground_speed > 0.6:
-			invite_t = 0.0
 		return false
 	var dist := Vector2(d.x - p.x, d.z - p.z).length()
 	far_t = far_t + dt if dist > 9.0 else 0.0
@@ -644,7 +652,8 @@ func snapshot() -> Dictionary:
 ## 3 NAP: she sits: it sits against her at once and purrs; keep sitting and it curls up
 ##   asleep against her side. She gets up: it stretches and follows.
 const GREET_MODES := ["wall", "back", "follow", "lean", "nap", "wake", "rub", "call", "fussed", "play"]
-const INVITE_S := 1.4
+const INVITE_S := 3.2             # up to 1.2 s to get round in front of her, then the crouch and the wiggle
+var inviting_front := false
 const NAP_AFTER := 6.0           # leaning this long against a sitting dog, it curls up asleep
 var hello_t := -100.0
 var hello_n := 0
@@ -727,7 +736,7 @@ func _lean(dt: float) -> bool:
 		return false
 	var d := dog.global_position
 	var side := dog.global_basis.x.normalized()
-	var tgt := d + side * (0.38 + 0.08 * SIZE) - dog.forward() * 0.1
+	var tgt := d + side * (0.38 + 0.08 * SIZE) + dog.forward() * 0.3     # against her shoulder, where her nose can reach
 	tgt.y = world.ground_y(tgt.x, tgt.z)
 	var far := Vector2(tgt.x - p.x, tgt.z - p.z).length()
 	if far > 0.08:

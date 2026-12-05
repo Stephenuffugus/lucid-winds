@@ -82,7 +82,7 @@ func drive(sc: Node, _dt: float) -> void:
 				pounced = true
 				body.act("pounce")
 		"follow", "to_step":
-			if mode == "follow" and float(sc.invite_t) > 0.0:
+			if mode == "follow" and float(sc.invite_t) > 0.0 and bool(sc.inviting_front):
 				# the play invite: low at the front, rump up, tail lashing, round eyes on her
 				body.set_pose("crouch")
 				ch = {"look": dog_head, "pupil": 1.0, "tail_lash": 0.9, "ear_l": 1.0, "ear_r": 1.0}

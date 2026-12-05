@@ -195,7 +195,9 @@ func case_small_things() -> void:
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
 		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min",
-		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face"]
+		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face",
+		"hello_contract", "hello_cat", "hello_cat_play", "hello_cat_nap", "hello_lady", "hello_lady_give", "hello_lady_trick",
+		"hello_worth", "lady_bench"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -1219,3 +1221,335 @@ func case_face() -> void:
 	await wait(80)
 	var o2: bool = st()["face"]["o"]
 	ok("face", on and not o0 and o1 and not o2, {"on": on, "o": [o0, o1, o2]})
+
+# ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
+const CAT_FOOT := [3.2, 0.02, -3.2]          # 0.85 m from the foot of the cat's wall, under its sunny spot
+const BENCH_FRONT := [-4.2, 0.02, -1.9]      # on her lawn, in front of her bench (she faces south)
+
+func _hello() -> void:
+	dbg({"paw": true})
+	await wait(2)
+
+func _answers(who: Node) -> Array:
+	return who.hello_log.duplicate()
+
+## Both residents are greetable with the contract's methods; the cast body the cat wears is not;
+## the corner's own paw shows only for one in front of her nose (and steps aside for the DOG lane's).
+func case_hello_contract() -> void:
+	var g: Array = get_tree().get_nodes_in_group("greetable")
+	var names := []
+	var methods := true
+	for n in g:
+		names.append(str(n.name))
+		methods = methods and n.has_method("on_dog_hello") and n.has_method("greet_spot") and n.has_method("hello_kind") \
+			and str(n.hello_kind()) in ["pat", "play", "give", "ask"]
+	dbg({"dog": CAT_FOOT, "yaw": -PI * 0.5})
+	await wait(4)
+	var facing_cat: Node = s.nearest_greetable()
+	var btn: bool = s.ui.hello_on
+	dbg({"dog": CAT_FOOT, "yaw": PI * 0.5})              # her back to it
+	await wait(4)
+	var away: Node = s.nearest_greetable()
+	var btn_away: bool = s.ui.hello_on
+	var dog_btn: bool = s.dog_has_hello()
+	ok("hello_contract", g.has(s.cat) and g.has(s.lady) and g.size() == 2 and methods and facing_cat == s.cat
+		and (btn or dog_btn) and away == null and not btn_away,
+		{"greetable": names, "methods": methods, "facing": str(facing_cat.name) if facing_cat else "", "button": btn,
+		"away": str(away.name) if away else "", "dog_lane_button": dog_btn})
+
+## The cat's first thing (and what a hello is worth to it): a stranger on its wall gives her
+## the slow blink and knows her; a second hello soon after brings it down nose to nose, it
+## rubs along her and follows: a friend.
+func case_hello_cat() -> void:
+	dbg({"dog": CAT_FOOT, "yaw": -PI * 0.5})
+	await wait(8)
+	var lv0: int = s.level("cat")
+	await _hello()
+	var blink: bool = s.cat.blink_t > 0.0
+	var lv1: int = s.level("cat")
+	var mode1: String = s.cat.mode
+	await wait(40)
+	await _hello()
+	var came := false
+	for i in 500:
+		await get_tree().physics_frame
+		if s.cat.mode in ["hop", "rub"]:
+			came = true
+		if s.cat.mode == "follow":
+			break
+	var a := st()
+	ok("hello_cat", lv0 == 0 and blink and lv1 == 1 and mode1 == "wall" and came and a["cat"]["mode"] == "follow"
+		and a["cat"]["level"] == 2 and int(a["cat"]["counts"].get("hellos", 0)) == 1 and a["cat"]["counts"]["spooks"] == 0,
+		{"lv": [lv0, lv1, a["cat"]["level"]], "blink": blink, "answers": _answers(s.cat), "mode": a["cat"]["mode"],
+		"counts": a["cat"]["counts"]})
+
+## A friend cat that follows her down onto the lawn.
+func _cat_following() -> bool:
+	dbg({"level": {"cat": 2}})
+	dbg({"dog": CAT_FOOT, "yaw": -PI * 0.5})
+	await wait(5)
+	await _hello()
+	for i in 500:
+		await get_tree().physics_frame
+		if s.cat.mode == "follow":
+			break
+	await steer_to(Vector3(0.5, 0, -1.2), 300, false, 0.25, true)
+	return s.cat.mode == "follow"
+
+## The second thing: following her, when she stands still it crouches and wiggles at her
+## (the invite, the button shows a ball); a hello: a play bow and the chase round the lawn.
+func case_hello_cat_play() -> void:
+	var fol := await _cat_following()
+	var invited := false
+	var kind := ""
+	var in_view := false
+	for i in 480:
+		await get_tree().physics_frame
+		if s.cat.invite_t > 0.0:
+			invited = true
+		if invited and s.cat.inviting_front:
+			kind = s.cat.hello_kind()
+			in_view = s.ui.hello_on or s.dog_has_hello()
+			break
+	await _hello()
+	var started: bool = s.cat.mode == "play"
+	var bow := 0.0
+	for i in 600:
+		await get_tree().physics_frame
+		bow = maxf(bow, float(s.dog.bow_w))
+		if s.cat.mode != "play":
+			break
+	ok("hello_cat_play", fol and invited and in_view and kind == "play" and started and bow > 0.3 and s.cat.mode == "follow"
+		and _answers(s.cat).has("play"),
+		{"following": fol, "invited": invited, "paw_shows": in_view, "kind": kind, "started": started, "bow": snappedf(bow, 0.01),
+		"mode": s.cat.mode, "answers": _answers(s.cat), "invites": s.cat.counts.get("invites", 0)})
+
+## The third thing: she sits: it comes round and sits against her and purrs; she keeps
+## sitting: it curls up asleep; a hello opens one eye; she gets up: it stretches and follows.
+func case_hello_cat_nap() -> void:
+	var fol := await _cat_following()
+	dbg({"sit": true})
+	var leaned := false
+	var near := 9.0
+	for i in 200:
+		await get_tree().physics_frame
+		if s.cat.mode == "lean":
+			leaned = true
+		if s.cat.mode == "lean" and s.cat.lean_t > 0.2:
+			near = Vector2(s.cat.p.x - dpos().x, s.cat.p.z - dpos().z).length()
+			break
+	var napped := false
+	for i in int((StoryCat.NAP_AFTER + 2.0) * 60):
+		await get_tree().physics_frame
+		if s.cat.mode == "nap":
+			napped = true
+			break
+	await wait(30)
+	await _hello()
+	var still_nap: bool = s.cat.mode == "nap"
+	dbg({"sit": false})
+	var woke := false
+	for i in 120:
+		await get_tree().physics_frame
+		if s.cat.mode == "wake":
+			woke = true
+		if s.cat.mode == "follow":
+			break
+	ok("hello_cat_nap", fol and leaned and near < 0.9 and napped and still_nap and woke and s.cat.mode == "follow"
+		and _answers(s.cat).back() == "one_eye",
+		{"following": fol, "leaned": leaned, "near_m": snappedf(near, 0.01), "napped": napped, "hello_in_nap": still_nap,
+		"woke": woke, "mode": s.cat.mode, "answers": _answers(s.cat)})
+
+## Her first thing: on her bench (after lunch) a hello: she bends, a pat, one heart; a
+## second hello soon after is a scratch under the chin (different), no second heart, and
+## then a biscuit comes out of her pinny (the third thing's tell).
+func case_hello_lady() -> void:
+	dbg({"lady_bench": true})
+	dbg({"dog": BENCH_FRONT, "yaw": 0.0})
+	await wait(10)
+	var target: Node = s.nearest_greetable()
+	var lv0: int = s.level("old_lady")
+	await _hello()
+	var bent := 0.0
+	for i in 40:
+		await get_tree().physics_frame
+		bent = maxf(bent, s.lady.greet_k)
+	var lv1: int = s.level("old_lady")
+	var say1: String = s.lady.bubble.text
+	await wait(60)
+	await _hello()
+	var say2: String = s.lady.bubble.text
+	var lv2: int = s.level("old_lady")
+	var asked := false
+	for i in 200:
+		await get_tree().physics_frame
+		if s.lady.trick_i >= 0:
+			asked = true
+			break
+	var a := st()
+	var ans: Array = _answers(s.lady)
+	ok("hello_lady", target == s.lady and lv0 == 0 and bent > 0.8 and lv1 == 1 and lv2 == 1 and ans.slice(0, 3) == ["pat", "chin", "ask_sit"]
+		and say1 != say2 and asked and s.lady.biscuit != null and s.lady.biscuit.visible and a["lady"]["plan"] == "bench",
+		{"target": str(target.name) if target else "", "lv": [lv0, lv1, lv2], "bent": snappedf(bent, 0.01), "says": [say1, say2],
+		"answers": ans, "biscuit": s.lady.biscuit != null and s.lady.biscuit.visible, "plan": a["lady"]["plan"]})
+
+## Her second thing: anything in the dog's mouth near her: her hand comes out (the button
+## shows a hand); a hello gives it: her glove (thanks, a heart), her wool, a carrot ("For my
+## soup"), and her own lunch, a friend: a laugh, no Tut tut, no paw print, no fall.
+func case_hello_lady_give() -> void:
+	dbg({"lady_bench": true})
+	dbg({"level": {"old_lady": 1}})
+	dbg({"dog": BENCH_FRONT, "yaw": 0.0})
+	await wait(5)
+	var log := {}
+	# the glove
+	dbg({"give_lost": true})
+	await wait(40)
+	log["hand_glove"] = snappedf(s.lady.hand_out, 0.01)
+	log["kind_glove"] = s.lady.hello_kind()
+	var lv_a: int = s.level("old_lady")
+	var thanks_a: int = s.lady.lines["thanks"]
+	await _hello()
+	await wait(150)
+	log["glove"] = [s.dog.carrying == null, int(s.lady.lines["thanks"]) - thanks_a, s.level("old_lady") - lv_a]
+	# a carrot from her bed
+	var car: StoryCarry = s.spawn_thing("carrot", Transform3D(Basis(), dpos() + Vector3(0.3, 0.06, 0)))
+	await wait(2)
+	s.dog.grab(car)
+	await wait(30)
+	await _hello()
+	await wait(150)
+	log["carrot"] = [s.dog.carrying == null, s.lady.bubble.text, car.state]
+	# her lunch, as a friend
+	dbg({"level": {"old_lady": 2}})
+	dbg({"dog": BENCH_FRONT, "yaw": 0.0})
+	dbg({"give_lunch": true})
+	await wait(40)
+	log["hand_lunch"] = snappedf(s.lady.hand_out, 0.01)
+	var tut0: int = s.lady.lines["tut"]
+	await _hello()
+	await wait(150)
+	var a := st()
+	log["lunch"] = [a["lunch"]["state"], s.level("old_lady"), int(s.lady.lines["tut"]) - tut0, snappedf(float(a["heat"]["heat"]), 0.1)]
+	var ans: Array = _answers(s.lady)
+	ok("hello_lady_give", log["hand_glove"] > 0.8 and log["kind_glove"] == "give" and log["glove"] == [true, 1, 1]
+		and log["carrot"][0] and str(log["carrot"][1]).begins_with("For my soup") and log["hand_lunch"] > 0.8
+		and log["lunch"][0] == "home" and log["lunch"][1] == 2 and log["lunch"][2] == 0 and log["lunch"][3] < 10.0
+		and ans.has("give_glove") and ans.has("give_carrot") and ans.has("give_lunch"),
+		{"log": log, "answers": ans})
+
+## Her third thing: a biscuit held up: "Sit!" (a jump first: "Ha ha, no"), then "Speak!" (a
+## bark), then "Up!" (a jump); nobody doing it: she eats it herself; three a day, then none.
+func case_hello_lady_trick() -> void:
+	dbg({"lady_bench": true})
+	dbg({"level": {"old_lady": 2}})
+	dbg({"dog": BENCH_FRONT, "yaw": 0.0})
+	await wait(5)
+	var log := {}
+	# ignored: she eats it
+	await _hello()
+	await wait(200)
+	log["asked0"] = s.lady.trick_name()
+	await wait(1000)
+	log["ignored"] = _answers(s.lady).back()
+	s.lady.new_day()
+	# Sit (a jump first is wrong)
+	await wait(400)
+	await _hello()
+	for i in 200:
+		await get_tree().physics_frame
+		if s.lady.trick_i >= 0:
+			break
+	log["asked1"] = s.lady.trick_name()
+	s.dog.jump()
+	await wait(50)
+	dbg({"sit": true})
+	await wait(40)
+	# Speak: the next biscuit comes straight out after a good Sit
+	for i in 300:
+		await get_tree().physics_frame
+		if s.lady.trick_i >= 0:
+			break
+	log["asked2"] = s.lady.trick_name()
+	await wait(40)
+	s.dog.bark_cd = 0.0
+	s.dog.bark()
+	await wait(40)
+	dbg({"sit": false})
+	await wait(30)
+	# Up
+	for i in 300:
+		await get_tree().physics_frame
+		if s.lady.trick_i >= 0:
+			break
+	log["asked3"] = s.lady.trick_name()
+	await wait(30)
+	s.dog.jump()
+	await wait(60)
+	log["biscuits"] = s.lady.biscuits
+	# her tin is empty: a hello is a chin scratch and nothing more
+	await wait(30)
+	await _hello()
+	await wait(200)
+	log["after"] = s.lady.trick_i
+	var ans: Array = _answers(s.lady)
+	ok("hello_lady_trick", log["asked0"] == "sit" and log["ignored"] == "ate_sit" and log["asked1"] == "sit"
+		and ans.has("wrong_jump") and ans.has("biscuit_sit") and log["asked2"] == "speak" and ans.has("biscuit_speak")
+		and log["asked3"] == "up" and ans.has("biscuit_up") and log["biscuits"] == 0 and log["after"] == -1
+		and s.level("old_lady") == 2,
+		{"log": log, "answers": ans, "lv": s.level("old_lady")})
+
+## What a hello is worth: the old lady one heart a day and never past friend on hellos;
+## the cat "knows you" for a hello on its wall; a hello never lowers anyone.
+func case_hello_worth() -> void:
+	dbg({"lady_bench": true})
+	dbg({"dog": BENCH_FRONT, "yaw": 0.0})
+	await wait(5)
+	var lv := []
+	for day in 3:
+		for k in 2:
+			await _hello()
+			await wait(int(StoryData.HELLO_AGAIN_S * 60) + 30)      # each a FIRST hello, not a second
+		lv.append(s.level("old_lady"))
+		s.save_file.data["today"] = {}                              # a new day
+		s.lady.new_day()
+	# the cat: a stranger on its wall knows her after a hello; never higher than the hello's own worth
+	dbg({"dog": CAT_FOOT, "yaw": -PI * 0.5})
+	await wait(5)
+	var c0: int = s.level("cat")
+	await _hello()
+	var c1: int = s.level("cat")
+	ok("hello_worth", lv == [1, 2, 2] and c0 == 0 and c1 == 1, {"lady_by_day": lv, "cat": [c0, c1], "answers": _answers(s.lady)})
+
+## Her front bench: when her lunch is done for today she goes out to knit; when it comes
+## round she goes back in (not while the dog is busy with her) and the round begins.
+func case_lady_bench() -> void:
+	dbg({"dog": [6.0, 0.02, -1.0], "yaw": 0.0})
+	await wait(5)
+	s.mission._finish()
+	var out := false
+	for i in 1500:
+		await get_tree().physics_frame
+		if s.lady.plan == "bench":
+			out = true
+			break
+	var at: float = s.lady.global_position.distance_to(StoryLady.BENCH_SIT)
+	var door_closed: bool = s.corner.door_want == 0.0
+	# the dog busy with her: it comes round but she stays out
+	dbg({"dog": BENCH_FRONT, "yaw": 0.0})
+	await wait(5)
+	await _hello()
+	s.save_file.mission("her_lunch")["done_at"] = 0.0
+	await wait(300)
+	var stayed: bool = s.lady.plan == "bench" and not s.mission.running
+	# the dog goes off: she goes in, the round begins with her at her table
+	dbg({"dog": [6.0, 0.02, -1.0], "yaw": 0.0})
+	var back := false
+	for i in 2400:
+		await get_tree().physics_frame
+		if s.mission.running and s.lady.plan == "table":
+			back = true
+			break
+	ok("lady_bench", out and at < 0.1 and door_closed and stayed and back,
+		{"out": out, "at_m": snappedf(at, 0.01), "door_closed": door_closed, "stayed": stayed, "back": back,
+		"plan": s.lady.plan, "running": s.mission.running})

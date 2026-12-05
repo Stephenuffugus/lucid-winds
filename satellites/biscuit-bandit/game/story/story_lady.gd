@@ -657,6 +657,9 @@ func _end_trick(ok: bool) -> void:
 		DogVerbs.eat(dog)
 		story.raise("old_lady", "trick")
 		_log("biscuit_" + name)
+		if biscuits > 0:
+			trick_cd = 0.0
+			biscuit_after = 2.5                  # the next one straight out: Sit, Speak, Up is one little game
 
 ## The dog's bark, told by the story (for "Speak!").
 func on_dog_bark(soft: bool) -> void:

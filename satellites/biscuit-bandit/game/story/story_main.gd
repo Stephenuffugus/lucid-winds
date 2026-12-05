@@ -1187,7 +1187,7 @@ func _debug(a) -> Variant:
 			it.return_home()
 		if dog.carrying == null:
 			dog.grab(it)
-	if d.has("hello"):
+	if d.has("paw"):
 		# the paw button (the corner's own, or the DOG lane's once it lands): the nearest greetable
 		say_hello()
 	if d.has("hello_to"):
