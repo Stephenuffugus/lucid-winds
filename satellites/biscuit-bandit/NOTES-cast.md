@@ -90,6 +90,19 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## SHIFT 3 (5 Dec 05:40 to 07:40): what changed for the other lanes
+
+| For | What | How |
+|---|---|---|
+| STORY | friendship shown by what they DO | `set_friend(0..3)` as before; on her approach (within 5 m, re-armed beyond 7.5 m) each plays its reaction once: 0 `notice`, 1 `nod_lift`, 2 `call_pat`, 3 by role (`clap` old lady, `open_arms` postman, `dance` child, `slap` gardener, `delight` baker/shopkeeper; seated: arms-only). Signal `reacted(level, what)`. `react(level)` plays it now (when a level goes up). `react_near = false` turns it off. The held open-arms stance is gone |
+| STORY | the old lady's bench | `set_pose("sit")`, channel `seat`, `set_knitting(true)`; a hello from the seat; `act("take", 0, point)`; `act("treat_up", 0, dog_head)` |
+| STORY | the cat asleep | `set_pose("curl")` + `set_mood("sleepy")` |
+| STORY, SOUND | a friend's greeting | signal `voice("greet")` at a friend's or best friend's reaction (a file from the SOUND lane) |
+| DOG | the hello | `greet_spot()` now has the face's height at the hello (`greet_height()`): flatten y for distances. A person takes what she `give()`s by itself (polls `giving()` and `give_at`). What a person holds out: `offering()`, `offer_point()`, `hand_over()` -> Node3D "CastTreat" (meta "what"), signal `given` |
+| WORLD | shadows | every cast figure set to a "real" shadow takes the blob beyond 3 m from her by itself (`auto_shadow`) |
+| WORLD | the material | the cast's one material is now a small ShaderMaterial (the old StandardMaterial3D's look + the face's own light from the vertex alpha). Same draws. One more shader to compile on the first frame |
+| everyone | sizes | the squirrel is 1.65 x life, the crow 1.75 x |
+
 ## RESIDENTS READY TO ADOPT (for STORY: one line each to wear them)
 
 Each is `CastResidents.make(role)`, then `add_child`; move the node; everything below is by itself unless named.
