@@ -112,6 +112,7 @@ const CROUCH_DROP := -0.08       # and the whole of her lower (m)
 const AIR_PITCH := 0.3           # nose up rising, down coming down (radians at full speed)
 const LEAN_K := 0.08             # roll per (rad/s of turn x m/s): twice step 10's 0.04
 const LEAN_MAX := 0.8            # radians
+var CAUGHT_EAR := Vector2(-0.72, 0.5)   # caught: the flaps pressed back and DOWN along the cheeks (never up like horns)
 var guilty_w := 0.0
 var tail_ph := 0.0
 ## The tail LAGS (step 10): a spring on the brush, x pitch, y sideways; pushed by her
@@ -1305,8 +1306,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var bw := clampf(_c("bow"), 0.0, 1.0)
 	bw = bw * bw * (3.0 - 2.0 * bw)
 	bow_a = 0.0
+	var stw := clampf(_c("stretch"), 0.0, 1.0)
 	if bw > 0.0:
-		bow_a = -0.42 * bw
+		bow_a = -0.42 * bw - 0.2 * stw
 		var R2 := Basis(Vector3.RIGHT, bow_a)
 		var hr := Vector3(0, 0.35, 0.2)
 		root_rot.x += bow_a
@@ -1314,9 +1316,11 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		for i in 4:
 			var l: Vector3 = _leg[i]
 			if i < 2:
-				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
+				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)).lerp(Vector3(1.55, 0.05, (-0.12 if i == 0 else 0.12)), stw), bw)
 			else:
-				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)).lerp(Vector3(0.45, 0.25, (-0.1 if i == 2 else 0.1)), stw), bw)
+		# brief 127: the long stretch draws her out (front paws far ahead, her whole length longer)
+		root_pos.z -= 0.05 * stw
 	# brief 127: the crouch before the spring: chest nearly to the floor, the rump
 	# up, hind legs coiled (ears back and tail up: _animate_ears, _animate_tail)
 	if crouch_w > 0.0:
@@ -1332,6 +1336,32 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				_leg[i] = l.lerp(Vector3(1.1, 0.85, (-0.12 if i == 0 else 0.12)), cw2)
 			else:
 				_leg[i] = l.lerp(Vector3(0.95, -1.35, (-0.1 if i == 2 else 0.1)), cw2)
+	# brief 127, the steal's LUNGE (channel lunge): the front drops and reaches,
+	# the hind legs push, the whole of her shoots at the food
+	var lg := clampf(_c("lunge"), 0.0, 1.0)
+	if lg > 0.0:
+		root_rot.x += -0.2 * lg
+		root_pos += Vector3(0, -0.035, -0.07) * lg
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(0.55, 0.45, (-0.1 if i == 0 else 0.1)), lg)
+			else:
+				_leg[i] = l.lerp(Vector3(-0.45, 0.35, (-0.08 if i == 2 else 0.08)), lg)
+	# THE CAUGHT LOOK made big (channel caught): the whole of her low, legs folded
+	# under, and the front right paw lifted, trembling a little
+	var cg := clampf(_c("caught"), 0.0, 1.0)
+	if cg > 0.0:
+		root_pos.y -= 0.1 * cg
+		root_rot.x += -0.08 * cg
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i == 1:
+				_leg[i] = l.lerp(Vector3(0.75 + sin(t * TAU * 5.0) * 0.06, -2.1, 0.12), cg)
+			elif i == 0:
+				_leg[i] = l.lerp(Vector3(0.3, 0.35, -0.12), cg)
+			else:
+				_leg[i] = l.lerp(Vector3(0.85, -1.25, (-0.12 if i == 2 else 0.12)), cg)
 	# in the air: hind legs thrust out behind off the ground, all four tucked at
 	# the top, the front reaching down and forward to land; nose up rising, down falling
 	if air_w > 0.0 and ch.has("air_v"):
@@ -1405,7 +1435,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		# bowing, lying and on a top; in the swing of a step it lags and curls
 		var lev := -(root_rot.x + l.x + l.y) * PAW_LEVEL
 		_pose("paw%d" % i, Vector3(lev, 0, 0))
-	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.16, 1.0 - squash * 0.24, 1.0 + squash * 0.06))
+	_pose("root", root_rot, root_pos, Vector3(1.0 + squash * 0.16, 1.0 - squash * 0.24, 1.0 + squash * 0.06 + 0.12 * clampf(_c("stretch"), 0.0, 1.0)))
 	# head: bark lift, carry weight, guilt, the look, the tilt, the shake
 	var want_y := 0.0
 	var want_p := 0.0
@@ -1495,7 +1525,24 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if tkw > 0.0:
 		hx += 0.1 * tkw
 		greet_off += Vector3(0, 0.015, -0.07) * tkw
-	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
+	# brief 127, the yawn (channel yawn): the head thrown back, ears back
+	var yw := clampf(_c("yawn"), 0.0, 1.0)
+	if yw > 0.0:
+		hx += 0.75 * yw
+		hz += 0.12 * yw
+	# the steal's lunge: the head shoots forward and a little down at the food
+	if lg > 0.0:
+		greet_off += Vector3(0, -0.03, -0.1) * lg
+		hx += -0.12 * lg
+	if cg > 0.0:
+		hx += -0.18 * cg
+	# the gulp: a swell that runs from under the jaw down the throat (the neck's
+	# girth; the head takes the swell back off so it keeps its size)
+	var gp := _c("gulp", -1.0)
+	var gsw := _bump(gp, 0.5, 0.45) if gp >= 0.0 else 0.0
+	if gsw > 0.0:
+		_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6, Vector3(1.0 + 0.32 * gsw, 1.0 + 0.12 * gsw, 1.0 + 0.32 * gsw))
+	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off, Vector3(1.0 / (1.0 + 0.32 * gsw), 1.0 / (1.0 + 0.12 * gsw), 1.0 / (1.0 + 0.32 * gsw)))
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
 	# the tongue stays back in the mouth unless the dog pants or barks
@@ -1682,6 +1729,10 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# brief 127: pinned back in the crouch; streaming down off the ground, then
 		# floating up and out as she tops out and comes down
 		tgt = tgt.lerp(Vector2(-0.95, 0.3), crouch_w)
+		# the yawn and the stretch: ears back
+		tgt = tgt.lerp(Vector2(-0.7, 0.55), maxf(clampf(_c("yawn"), 0.0, 1.0), clampf(_c("stretch"), 0.0, 1.0)) * 0.8)
+		# caught: flat to the skull, close in
+		tgt = tgt.lerp(Vector2(CAUGHT_EAR.x, CAUGHT_EAR.y), clampf(_c("caught"), 0.0, 1.0))
 		tgt = tgt.lerp(Vector2(-0.25, 1.45), air_w * clampf(0.5 - air_v, 0.0, 1.0))
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)

@@ -3082,9 +3082,13 @@ func case_steal_caught() -> Dictionary:
 	var ate := []
 	g.dog.ate.connect(func(it): ate.append(str(it.name)))
 	var b = g.dog.body
-	var pose0: Transform3D = b.bone_pose("head") if b.has_method("bone_pose") else Transform3D()
+	var head_before: Vector3 = g.dog.mouth_pos()
 	var cam0: Transform3D = g.cam.global_transform
+	var cam_d0: float = g.cam.global_position.distance_to(g.dog.global_position)
 	var ok_start: bool = g.dog.steal_beat(food)
+	# brief 127: the held picture IS the lunge (posed at once): the head shot out
+	var pose0: Transform3D = b.bone_pose("head") if b.has_method("bone_pose") else Transform3D()
+	var lunge_m: float = g.dog.mouth_pos().distance_to(head_before)
 	var held_frames := 0
 	var still_pose := true
 	var still_cam := true
@@ -3099,8 +3103,12 @@ func case_steal_caught() -> Dictionary:
 	var near_mouth := 9.0
 	var spin_max := 0.0
 	var jaw_max := 0.0
+	var cam_dmin := 99.0
+	var gulp_seen := false
 	for i in 60:
 		await frames(1)
+		cam_dmin = minf(cam_dmin, g.cam.global_position.distance_to(g.dog.global_position))
+		gulp_seen = gulp_seen or chn().has("gulp")
 		if food.visible:
 			near_mouth = minf(near_mouth, food.global_position.distance_to(g.dog.mouth_pos()))
 		spin_max = maxf(spin_max, float(chn().get("tail_spin", 0.0)))
@@ -3114,8 +3122,9 @@ func case_steal_caught() -> Dictionary:
 	_release_all()
 	await frames(80)
 	var steal := {"started": ok_start, "held_frames": held_frames, "held_ms": snappedf(held_frames * 1000.0 / 60.0, 0.1), "pose_still": still_pose, "lens_still": still_cam,
-		"to_mouth_m": snappedf(near_mouth, 0.01), "gone": gone, "tail_spin": snappedf(spin_max, 0.01), "buzzes": g.dog.buzzes, "walks_after": walks, "null_refused": not g.dog.steal_beat(null)}
-	var steal_ok: bool = ok_start and held_frames >= 5 and held_frames <= 8 and still_pose and still_cam and near_mouth < 0.06 and gone and spin_max > 0.6 and g.dog.buzzes == 1 and walks
+		"to_mouth_m": snappedf(near_mouth, 0.01), "gone": gone, "lunge_m": snappedf(lunge_m, 0.01), "push_in": snappedf(1.0 - cam_dmin / cam_d0, 0.02), "gulp": gulp_seen, "tail_spin": snappedf(spin_max, 0.01), "buzzes": g.dog.buzzes, "walks_after": walks, "null_refused": not g.dog.steal_beat(null)}
+	var steal_ok: bool = ok_start and held_frames >= 5 and held_frames <= 8 and still_pose and still_cam and near_mouth < 0.06 and gone and spin_max > 0.6 and g.dog.buzzes == 1 and walks \
+		and lunge_m > 0.06 and cam_dmin < cam_d0 * 0.85 and gulp_seen
 	food.queue_free()
 	# the caught look
 	g.dog.set_mood("guilty", 1.0, 4.0)

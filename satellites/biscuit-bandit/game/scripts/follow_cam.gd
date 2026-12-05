@@ -34,8 +34,16 @@ const DOG_LEN := 0.9
 ## three rises, two rises that start a little behind her (she is under the boards,
 ## so a rise straight from her middle meets them at once), then the low way.
 const TIGHT := [[0.0, 0.0, 0.0], [-0.35, 0.0, 0.0], [-0.65, 0.0, 0.0], [-0.95, 0.0, 0.0],
-	[-0.65, 0.0, 0.45], [-0.95, 0.0, 0.45], [0.12, -0.24, 0.0]]
+	[-0.65, 0.0, 0.45], [-0.95, 0.0, 0.45], [0.12, -0.24, 0.0], [0.04, -0.12, 0.0]]
 const LOW_I := 6
+## Brief 127: in a tight place the lens first comes in LOW behind her SHOULDER
+## (TIGHT[SHOULDER_I]: the pivot a little lower, level, swung SHOULDER_YAW round to
+## the open side, as close as SHOULDER_NEED), and only rises to look down over her
+## when that does not fit either. The order the places are tried in:
+const SHOULDER_I := 7
+const SHOULDER_YAW := 0.55
+const SHOULDER_NEED := 1.05
+const TRY_ORDER := [0, 1, 2, 3, 4, 5, 6]     # brief 127 (4): the shoulder place (7) is OFF until it passes the wall sweep (it went into a wall once)
 var rise := 0.0          # the eased extra pitch of the tight-place search (negative: looking down over her)
 var low := 0.0           # the eased pivot drop of the low way
 var back := 0.0          # the eased step back the rise starts from
@@ -364,6 +372,22 @@ var hold_t := 0.0
 func hold(seconds: float) -> void:
 	hold_t = maxf(hold_t, seconds)
 
+## Brief 127, the steal: after the held picture the lens pushes in on her (PUSH_IN
+## of its distance, in PUSH_T_IN s) and eases back out over PUSH_T_OUT s. It moves
+## only nearer her along the free line, so it can never meet a wall.
+const PUSH_IN := 0.32
+const PUSH_T_IN := 0.16
+const PUSH_T_OUT := 0.9
+var push_t := -1.0
+func push_in() -> void:
+	push_t = 0.0
+func push_k() -> float:
+	if push_t < 0.0:
+		return 0.0
+	if push_t < PUSH_T_IN:
+		return PUSH_IN * smoothstep(0.0, 1.0, push_t / PUSH_T_IN)
+	return PUSH_IN * (1.0 - smoothstep(0.0, 1.0, (push_t - PUSH_T_IN) / PUSH_T_OUT))
+
 func _physics_process(dt: float) -> void:
 	if dog != null and dog.prof_on:
 		var t0 := Time.get_ticks_usec()
@@ -378,6 +402,10 @@ func _cam_step(dt: float) -> void:
 	if hold_t > 0.0:
 		hold_t -= dt
 		return
+	if push_t >= 0.0:
+		push_t += dt
+		if push_t > PUSH_T_IN + PUSH_T_OUT:
+			push_t = -1.0
 	if not two_shot.is_empty():
 		_two_step(dt)
 		if not two_shot.is_empty():
@@ -601,10 +629,25 @@ func _place(dt: float) -> void:
 	var best_i := 0
 	var best_d := -1.0
 	var flat := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
-	for i in (1 if legacy else TIGHT.size()):
+	var shoulder_off := 0.0
+	for i in (TRY_ORDER.slice(0, 1) if legacy else TRY_ORDER):
 		var pp := clampf(p + float(TIGHT[i][0]), -1.4, 0.7)
 		var bk := float(TIGHT[i][2])
 		var d := 0.0
+		if i == SHOULDER_I:
+			# low behind her shoulder: try the side the lens is already on first
+			var sides := [SHOULDER_YAW, -SHOULDER_YAW] if dodge >= 0.0 else [-SHOULDER_YAW, SHOULDER_YAW]
+			for off in sides:
+				var yy: float = cam_yaw + off
+				var lk := Vector3(-sin(yy) * cos(pp), sin(pp), -cos(yy) * cos(pp))
+				var ds := _free(pivot + Vector3(0, float(TIGHT[i][1]), 0), lk, boom)
+				if ds >= minf(boom, SHOULDER_NEED) - 0.02:
+					shoulder_off = off
+					break
+			if shoulder_off != 0.0:
+				pick = i
+				break
+			continue
 		if bk > 0.0:
 			# first a step straight back at her middle's height, then the rise
 			var d1 := _free(pivot, flat, bk)
@@ -621,7 +664,7 @@ func _place(dt: float) -> void:
 			best_i = i
 	# step 10: nothing fits behind or over her (a corner under a counter): DODGE round
 	# her to the open side, the smallest swing that stands her length back
-	var dodge_to := 0.0
+	var dodge_to := shoulder_off
 	if pick < 0 and not legacy:
 		for off in [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4]:
 			var yy: float = cam_yaw + off
@@ -644,7 +687,7 @@ func _place(dt: float) -> void:
 		flat = Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
 	if pick < 0:
 		pick = best_i
-	if pick == tight_i or (pick > tight_i and tight_i < LOW_I) or pick == LOW_I:
+	if pick == tight_i or (TRY_ORDER.find(pick) > TRY_ORDER.find(tight_i) and tight_i != LOW_I) or pick == LOW_I:
 		tight_hold = 0.0
 		tight_i = pick
 	else:
@@ -694,7 +737,7 @@ func _place(dt: float) -> void:
 		cur_boom = free_d                       # pull in at once
 	else:
 		cur_boom = minf(free_d, cur_boom + boom / 0.5 * dt)   # ease out over 0.5 s
-	global_position = pv - look * cur_boom
+	global_position = pv - look * cur_boom * (1.0 - push_k())
 	# a rise that starts behind her still aims at her, not at the point behind her
 	aim_pitch = p
 	var ap := clampf(p_want + rise, -1.4, TILT_MAX)   # the same rise as the lens (a tight place looks down over her)

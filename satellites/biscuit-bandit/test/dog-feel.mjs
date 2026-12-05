@@ -117,6 +117,24 @@ try {
     await dbg({ cam_hold: 0, dog: [3.9, 0.02, -1.6], yaw: -2.3, stop: true }); await gameWait(0.4, 6000);
     await dbg({ move: [0.7, -0.7] }); await gameWait(1.6, 10000); await shot('cam-kitchen-corner');
     await dbg({ stop: true, cam_yaw: -2.3 + Math.PI, cam_hold: -6 }); await gameWait(1.0, 8000); await shot('cam-worst');
+  } else if (mode === 'dust') {
+    // brief 127: from the CHASE camera (behind her): the crouch and the jump's top, the
+    // stop (ears and tail flung forward), then a skid's dust and marks on four grounds
+    // (a patch of ground laid under her: dark street, pale tile, a lawn, gravel)
+    await page.touchscreen.tap(470, 170); await sleep(300);
+    await dbg({ greeters_clear: 1, props: [], dog: [0.35, 0.02, 1.9], yaw: H, stop: true, cam_yaw: H, cam_hold: 0 }); await gameWait(1.0, 8000);
+    await dbg({ catchup: 1 });
+    await dbg({ call: ['jump'] }); await steps(2); await shot('chase-crouch');
+    await steps(16); await shot('chase-top');
+    await dbg({ catchup: 12 }); await gameWait(1.0, 6000);
+    for (const [tag, kind, rgb] of [['street', 'pavement', [0.2, 0.2, 0.22]], ['tile', 'tile', [0.9, 0.88, 0.84]], ['lawn', 'grass', [0.3, 0.5, 0.2]], ['gravel', 'gravel', [0.55, 0.5, 0.44]]]) {
+      await dbg({ ground: kind, dog: [0.35, 0.02, 1.9], yaw: H, stop: true }); await dbg({ patch: rgb }); await gameWait(0.3, 5000);
+      await dbg({ move: [1.0, 0.0, true] });
+      { const w0 = Date.now(); for (;;) { s = await q(page, 'state'); if (s.dog.speed >= 5.0 || s.dog.pos[0] >= 3.2 || Date.now() - w0 > 20000) break; await sleep(120); } }
+      await dbg({ catchup: 1, move: [-0.6, -1.0, true] }); await steps(9); await shot('dust-' + tag);
+      await dbg({ catchup: 12, stop: true }); await gameWait(0.5, 5000);
+    }
+    await dbg({ patch: [], ground: '' });
   }
   console.log('errors', logs.length ? logs.slice(0, 5).join(' | ') : 'none', 'in', ((Date.now() - t00) / 1000).toFixed(0), 's');
 } finally {

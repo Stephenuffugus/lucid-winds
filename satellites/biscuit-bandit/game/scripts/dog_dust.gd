@@ -6,18 +6,44 @@ class_name DogDust
 ## by the ground under her (`dog.ground_kind()`, the plan's part 4). Indoors on
 ## carpet nothing; on tile and wood a faint haze; grass throws green flecks.
 ## About 2 x N triangles, no shadow, unshaded.
+## Brief 127 (dust you can SEE on any ground): every puff is TWO-TONED (a light
+## core and a darker rim, from one texture), so it shows on dark and pale ground
+## alike; the tone is chosen against the ground (darker scuffs on pale tile and
+## wood, light dust on the street); grass throws green flecks that fall back,
+## gravel a spray of grit, a puddle a splash of drops; a skid leaves MARKS lying
+## flat on the ground that fade in about two seconds. Still ONE draw call.
 
-const N := 48
+const N := 64
 const GROUND := {
-	"pavement": Color(0.76, 0.72, 0.66, 0.55),
-	"cobble": Color(0.68, 0.63, 0.56, 0.55),
-	"gravel": Color(0.72, 0.61, 0.46, 0.62),
-	"grass": Color(0.42, 0.6, 0.27, 0.85),
-	"wood": Color(0.82, 0.75, 0.64, 0.22),
-	"tile": Color(0.92, 0.9, 0.86, 0.16),
+	"pavement": Color(0.97, 0.93, 0.85, 0.85),
+	"cobble": Color(0.96, 0.9, 0.8, 0.85),
+	"gravel": Color(0.9, 0.8, 0.64, 0.85),
+	"grass": Color(0.42, 0.66, 0.22, 1.0),
+	"wood": Color(0.42, 0.3, 0.2, 0.6),
+	"tile": Color(0.5, 0.46, 0.42, 0.55),
+	"puddle": Color(0.86, 0.94, 1.0, 0.95),
+	"water": Color(0.86, 0.94, 1.0, 0.95),
 	"carpet": Color(0, 0, 0, 0),
 }
-var ps: Array = []          # [pos, vel, age, life, size, color]
+## the bits thrown with the dust: [colour, how many per puff, size, gravity] by ground
+const BITS := {
+	"grass": [Color(0.3, 0.55, 0.16, 1.0), 2, 0.055, 7.0],
+	"gravel": [Color(0.36, 0.33, 0.3, 1.0), 2, 0.035, 9.0],
+	"puddle": [Color(0.75, 0.88, 1.0, 1.0), 3, 0.045, 8.0],
+	"water": [Color(0.75, 0.88, 1.0, 1.0), 3, 0.045, 8.0],
+}
+## a skid's mark on the ground, by ground (a darker smear; none on grass's flecks)
+const MARK := {
+	"pavement": Color(0.3, 0.27, 0.24, 0.45),
+	"cobble": Color(0.3, 0.27, 0.24, 0.45),
+	"gravel": Color(0.4, 0.33, 0.25, 0.6),
+	"grass": Color(0.22, 0.38, 0.12, 0.55),
+	"wood": Color(0.25, 0.17, 0.1, 0.4),
+	"tile": Color(0.35, 0.32, 0.3, 0.35),
+	"puddle": Color(0.2, 0.25, 0.3, 0.4),
+	"water": Color(0.2, 0.25, 0.3, 0.4),
+}
+var ps: Array = []          # [pos, vel, age, life, size, color, gravity, flat (Vector3: a mark's length and way, or ZERO)]
 var spawned := 0            # all puffs ever (tests)
 var mm: MultiMesh
 
@@ -40,9 +66,10 @@ func _ready() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.no_depth_test = false
+	# brief 127: a light core and a darker rim (the vertex colour is multiplied in)
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
+	g.offsets = PackedFloat32Array([0.0, 0.45, 0.72, 0.9, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.95), Color(0.42, 0.42, 0.42, 0.9), Color(0.42, 0.42, 0.42, 0.5), Color(0.42, 0.42, 0.42, 0)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill = GradientTexture2D.FILL_RADIAL
@@ -55,13 +82,34 @@ func _ready() -> void:
 	global_transform = Transform3D()
 
 ## One puff at p (world), moving v, `size` metres across at its biggest.
-func puff(p: Vector3, v: Vector3, size: float, col: Color, life := 0.55) -> void:
+func puff(p: Vector3, v: Vector3, size: float, col: Color, life := 0.55, grav := 1.2) -> void:
 	if col.a <= 0.0:
 		return
 	spawned += 1
 	if ps.size() >= N:
 		ps.pop_front()
-	ps.append([p, v, 0.0, life, size, col])
+	ps.append([p, v, 0.0, life, size, col, grav, Vector3.ZERO])
+
+## Bits thrown with a puff on this ground (grass flecks, grit, drops): they fly
+## up and fall back fast.
+func bits(kind: String, p: Vector3, v: Vector3, scale := 1.0) -> void:
+	var b = BITS.get(kind, null)
+	if b == null:
+		return
+	for i in int(b[1]):
+		var jv := Vector3(randf_range(-0.7, 0.7), randf_range(0.9, 1.8), randf_range(-0.7, 0.7)) * scale
+		puff(p, v * 0.6 + jv, float(b[2]) * randf_range(0.8, 1.3) * scale, b[0], randf_range(0.35, 0.55), float(b[3]))
+
+## A mark lying flat on the ground at p along `way` (its length in metres),
+## `width` across; it fades over `life` seconds.
+func mark(kind: String, p: Vector3, way: Vector3, width: float, life := 2.0) -> void:
+	var c = MARK.get(kind, null)
+	if c == null or way.length() < 0.02:
+		return
+	spawned += 1
+	if ps.size() >= N:
+		ps.pop_front()
+	ps.append([Vector3(p.x, p.y - 0.02, p.z), Vector3.ZERO, 0.0, life, width, c, 0.0, Vector3(way.x, 0, way.z)])
 
 func tick(dt: float) -> void:
 	global_transform = Transform3D()
@@ -73,8 +121,11 @@ func tick(dt: float) -> void:
 		if q[2] >= q[3]:
 			continue
 		var v: Vector3 = q[1]
-		v.y -= 1.2 * dt                     # grit falls back; a puff of dust barely
-		v *= maxf(0.0, 1.0 - 3.0 * dt)      # and the air slows it
+		var gr: float = q[6]
+		v.y -= gr * dt                      # grit falls back; a puff of dust barely
+		v *= maxf(0.0, 1.0 - (3.0 if gr < 3.0 else 0.8) * dt)      # and the air slows it
+		if gr >= 3.0 and q[0].y + v.y * dt < q[0].y - 0.5:
+			v = Vector3.ZERO
 		q[1] = v
 		q[0] += v * dt
 		keep.append(q)
@@ -83,7 +134,16 @@ func tick(dt: float) -> void:
 	for i in ps.size():
 		var q: Array = ps[i]
 		var k: float = q[2] / q[3]
-		var s: float = q[4] * (0.45 + 0.55 * sqrt(k))
-		mm.set_instance_transform(i, Transform3D(cb.scaled(Vector3(s, s, s)), q[0]))
 		var c: Color = q[5]
+		var fl: Vector3 = q[7]
+		if fl != Vector3.ZERO:
+			# a mark: flat on the ground, stretched along the slide, fading
+			var L := fl.length()
+			var ax := fl / L
+			var side := Vector3(-ax.z, 0, ax.x)
+			mm.set_instance_transform(i, Transform3D(Basis(ax * L, side * float(q[4]), Vector3.UP), q[0] + Vector3(0, 0.035, 0)))
+			mm.set_instance_color(i, Color(c.r, c.g, c.b, c.a * (1.0 - k * k)))
+			continue
+		var s: float = q[4] * (0.45 + 0.55 * sqrt(k)) if float(q[6]) < 3.0 else q[4]
+		mm.set_instance_transform(i, Transform3D(cb.scaled(Vector3(s, s, s)), q[0]))
 		mm.set_instance_color(i, Color(c.r, c.g, c.b, c.a * (1.0 - k) * minf(1.0, k * 8.0 + 0.3)))
