@@ -17,6 +17,10 @@ except OSError:
 for i, it in enumerate(items):
     parts = it.split('|')
     if len(parts) < 2 or not parts[1]:
+        if parts[0]:
+            x = (i % 2) * (W + 6)
+            y = (i // 2) * (H + LH) + 2
+            d.text((x + 4, y + 2), parts[0] + '  (NOT SHOT)', fill=(236, 150, 120), font=font)
         continue
     im = Image.open(parts[1]).convert('RGB')
     if len(parts) > 2 and parts[2]:
