@@ -893,6 +893,9 @@ func _north_houses() -> void:
 		# front walls with a gate gap, the path to the step
 		low_wall(p.x, p.y, PAVE_N.x + 0.12, xd - 0.55, xd + 0.55, gr)
 		GQ(xd, (HOUSE_Z.y + PAVE_N.x) * 0.5, 1.0, PAVE_N.x - HOUSE_Z.y, 0.006, C_STONE, gr)
+		if k == 0:
+			_front_dress({"xa": p.x, "xb": p.y, "zf": HOUSE_Z.y, "face": 1.0, "door": xd, "win": [p.x + 6.2, 2.0], "up": [[p.x + 2.4, 1.3], [p.x + 6.6, 1.3]], "up_y": 4.2,
+				"brick": Color(0.6, 0.36, 0.28), "render": Color(0.84, 0.66, 0.54), "grp": gr, "who": "postman"})
 		# the party wall between the plots (front: 1 m; back yard: 1.8 m)
 		if k == 1:
 			B(Vector3(0.25, 1.0, PAVE_N.x - HOUSE_Z.y), Vector3(p.x, 0.5, (HOUSE_Z.y + PAVE_N.x) * 0.5), C_BRICK, true, gr)
@@ -984,8 +987,10 @@ func _south_fronts() -> void:
 	window(14.4, 1.45, zf, -1.0, 2.0, 1.2, gr, true, rng)
 	window(10.4, 4.2, zf, -1.0, 1.2, 1.1, gr, true, rng)
 	window(14.6, 4.2, zf, -1.0, 1.4, 1.1, gr)
+	_front_dress({"xa": 8.0, "xb": CHILD.y, "zf": zf, "face": -1.0, "door": 10.2, "win": [14.4, 2.0], "up": [[10.4, 1.2], [14.6, 1.4]], "up_y": 4.2,
+		"brick": Color(0.55, 0.33, 0.27), "render": Color(0.72, 0.55, 0.56), "grp": gr, "who": "child"})
 	wall_x(CHILD.x, 8.0, zf, zf + 0.3, 2.0, C_BRICK, gr)
-	low_wall(CHILD.x, CHILD.y, PAVE_S.y + 0.12, 9.7, 10.7, gr, Color(0.85, 0.85, 0.82))
+	low_wall(CHILD.x, CHILD.y, PAVE_S.y + 0.12, 9.7, 10.7, gr, Color(0.58, 0.36, 0.29))     # brick (was white: it glared)
 	GQ(10.2, (PAVE_S.y + zf) * 0.5, 1.0, zf - PAVE_S.y, 0.006, C_STONE, gr)
 	_gardener_front(rng)
 	_child_front(rng)
@@ -999,6 +1004,9 @@ func _south_fronts() -> void:
 		window(xa + 4.2, 1.45, zf, -1.0, 1.8, 1.2, gr, k != 1, rng)
 		window(xa + 2.0, 4.1, zf, -1.0, 1.2, 1.0, gr)
 		window(xa + 4.4, 4.1, zf, -1.0, 1.2, 1.0, gr, k == 1, rng)
+		if k == 0:
+			_front_dress({"xa": xa, "xb": xa + 6.0, "zf": zf, "face": -1.0, "door": xd, "win": [xa + 4.2, 1.8], "up": [[xa + 2.0, 1.2], [xa + 4.4, 1.2]], "up_y": 4.1,
+				"brick": Color(0.5, 0.33, 0.27), "render": Color(0.88, 0.8, 0.66), "grp": gr, "who": "small"})
 		low_wall(xa, xa + 6.0, PAVE_S.y + 0.12, xd - 0.55, xd + 0.55, gr, [C_BRICK, Color(0.85, 0.85, 0.82), C_BRICK2][k])
 		GQ(xd, (PAVE_S.y + zf) * 0.5, 1.0, zf - PAVE_S.y, 0.006, C_STONE, gr)
 		if k > 0:
@@ -1018,6 +1026,108 @@ func _south_fronts() -> void:
 				B(Vector3(0.36, 0.22, 0.3), Vector3(xd + 0.95, 0.27, zf - 0.32), Color(0.85, 0.82, 0.75), false, sf)    # the fish parcel (some mornings)
 	# the closing line's corners: from the baker's back to the viaduct (the shop is the line)
 	wall_x(BAKER.x, 38.0, zf, zf + 0.3, 2.0, C_BRICK, "baker")
+
+## A FRONT FINISHED AT A DOG'S EYE HEIGHT (5 Dec: "the houses are flat boxes of one colour with nothing at a dog's
+## eye height"). The recipe, the same for every front (the child's, the postman's and the first small one now; the
+## rest later): the wall is brick to the first floor over a dark plinth, render above a stone string course, stone
+## lintels and surrounds at the windows; a mat on the step, a knocker over the letterbox, a boot scraper by the step,
+## a pot by the door, the drainpipe's hopper and shoe, the low window dressed behind its glass (curtains, a net, a
+## gleam), the step and the path worn where feet go; and ONE thing that is only theirs ("who").
+## o: xa, xb (the front's ends), zf (its plane), face (+1 south, -1 north), door (x), win [x, w] (the low window),
+## up [[x, w], ...] (the upper windows), up_y, brick, render (colours), grp (the spot), who.
+func _front_dress(o: Dictionary) -> void:
+	var xa: float = o.xa
+	var xb: float = o.xb
+	var zf: float = o.zf
+	var f: float = o.face
+	var xd: float = o.door
+	var gr: String = o.grp
+	var fg := gr + "_fine"
+	var brick: Color = o.brick
+	var render: Color = o.render
+	var w := xb - xa
+	var cx := (xa + xb) * 0.5
+	var zw := zf + f * 0.006
+	# the wall: plinth, brick with a few mortar courses, the string course, render above
+	qv(cx, 0.25, w, 0.5, zw, brick.darkened(0.35), gr, f)
+	qv(cx, 1.725, w, 2.45, zw, brick, gr, f)
+	for k in 6:
+		qv(cx, 0.75 + k * 0.38, w, 0.025, zw + f * 0.002, brick.lightened(0.18), gr, f)
+	B(Vector3(w + 0.04, 0.16, 0.06), Vector3(cx, 3.05, zf + f * 0.03), C_STONE, false, gr)
+	qv(cx, 4.32, w, 2.34, zw, render, gr, f)
+	# stone lintels and side surrounds round every window, a lintel over the door
+	var wins: Array = [[(o.win as Array)[0], (o.win as Array)[1], 1.45, 1.2]]
+	for u in o.up:
+		wins.append([u[0], u[1], o.up_y, 1.1])
+	for wv in wins:
+		var wx: float = wv[0]
+		var ww: float = wv[1]
+		var yc: float = wv[2]
+		var wh: float = wv[3]
+		B(Vector3(ww + 0.36, 0.2, 0.08), Vector3(wx, yc + wh * 0.5 + 0.12, zf + f * 0.04), C_STONE.lightened(0.08), false, gr)
+		for sx in [-1.0, 1.0]:
+			qv(wx + sx * (ww * 0.5 + 0.1), yc, 0.12, wh + 0.1, zf + f * 0.012, C_STONE.lightened(0.05), gr, f)
+	B(Vector3(1.5, 0.22, 0.08), Vector3(xd, 2.78, zf + f * 0.04), C_STONE.lightened(0.08), false, gr)
+	# the low window, behind its glass: curtains drawn back, a net over the lower half, a gleam
+	var wx0: float = (o.win as Array)[0]
+	var ww0: float = (o.win as Array)[1]
+	var zg := zf + f * 0.043
+	var cur: Color = {"postman": Color(0.35, 0.45, 0.62), "child": Color(0.95, 0.78, 0.35), "small": Color(0.62, 0.3, 0.3)}[o.who]
+	for sx in [-1.0, 1.0]:
+		qv(wx0 + sx * (ww0 * 0.5 - 0.2), 1.48, 0.3, 1.12, zg, cur, fg, f)
+	qv(wx0, 1.12, ww0 - 0.7, 0.42, zg, Color(0.9, 0.9, 0.86), fg, f)
+	qv(wx0 + 0.25, 1.75, 0.5, 0.08, zg + f * 0.001, C_GLASS.lightened(0.45), fg, f)
+	# the step: a mat, its nose worn dark, the path worn before it
+	var zs := zf + f * 0.25
+	B(Vector3(0.8, 0.025, 0.36), Vector3(xd, 0.172, zs), Color(0.55, 0.42, 0.24), false, fg)
+	B(Vector3(0.66, 0.027, 0.24), Vector3(xd, 0.173, zs), Color(0.62, 0.5, 0.3), false, fg)
+	qd(xd, zf + f * 0.47, 0.6, 0.06, 0.163, C_STONE.darkened(0.18), fg)
+	blob(xd, zf + f * 0.85, 0.42, 0.009, C_STONE.darkened(0.22), fg, int(xd * 13.0), 8, 0.7)
+	# a knocker over the letterbox (a brass ring on a plate), the drainpipe's hopper and its shoe on a gully
+	var zp := zf + f * 0.075
+	B(Vector3(0.12, 0.14, 0.02), Vector3(xd, 1.32, zp), C_BRASS, false, fg)
+	g.cyl(0.065, 0.02, Vector3(xd, 1.24, zp + f * 0.02), C_BRASS.darkened(0.1), -1.0, 10, fg, Basis(Vector3.RIGHT, PI * 0.5))
+	var hp := zf + f * 0.08
+	B(Vector3(0.24, 0.22, 0.2), Vector3(xb - 0.25, 5.1 if o.who != "small" else 4.95, hp), C_METAL, false, gr)
+	B(Vector3(0.2, 0.08, 0.26), Vector3(xb - 0.25, 0.06, hp + f * 0.05), C_METAL, false, fg)
+	qd(xb - 0.25, zf + f * 0.4, 0.32, 0.26, 0.01, C_IRON, fg)
+	# a boot scraper by the step (two posts and a blade), a pot by the door
+	var bx := xd - 0.85
+	for sx in [-0.12, 0.12]:
+		B(Vector3(0.03, 0.2, 0.03), Vector3(bx + sx, 0.1, zf + f * 0.3), C_IRON, false, fg)
+	B(Vector3(0.27, 0.025, 0.02), Vector3(bx, 0.16, zf + f * 0.3), C_IRON, false, fg)
+	var px := xd + 0.95
+	g.cyl(0.17, 0.32, Vector3(px, 0.16, zf + f * 0.32), Color(0.68, 0.38, 0.24), 0.21, 8, fg)
+	g.sphere(0.24, Vector3(px, 0.48, zf + f * 0.32), C_LEAF.darkened(0.05), Vector3(1, 1.1, 1), 7, 4, fg)
+	for k in 3:
+		g.sphere(0.06, Vector3(px - 0.1 + k * 0.1, 0.62 + (k % 2) * 0.05, zf + f * (0.32 + 0.12 * (k - 1))), FLOWERS[(k + int(xd)) % FLOWERS.size()], Vector3.ONE, 5, 3, fg)
+	# ONE thing that is only theirs
+	match o.who:
+		"child":
+			# her drawing taped inside the window: a big fish tank with an orange fish (the goldfish mission's
+			# "drawing of the big tank over the bridge", the book's part 1); her chalk sticks are on the step already
+			var dx := wx0 - 0.45
+			qv(dx, 1.4, 0.5, 0.38, zg + f * 0.002, Color(0.97, 0.96, 0.92), fg, f)
+			qv(dx, 1.37, 0.4, 0.24, zg + f * 0.003, Color(0.45, 0.72, 0.92), fg, f)
+			qv(dx + 0.04, 1.38, 0.12, 0.07, zg + f * 0.004, Color(0.98, 0.55, 0.15), fg, f)
+			qv(dx - 0.05, 1.38, 0.05, 0.09, zg + f * 0.004, Color(0.98, 0.55, 0.15), fg, f)
+			qv(dx, 1.26, 0.4, 0.04, zg + f * 0.004, Color(0.4, 0.7, 0.35), fg, f)
+		"postman":
+			# his spare post bag on a hook by the door, its strap looped over
+			var bgx := xd - 0.75
+			B(Vector3(0.04, 0.04, 0.1), Vector3(bgx, 1.62, zf + f * 0.07), C_IRON, false, fg)
+			B(Vector3(0.38, 0.4, 0.14), Vector3(bgx, 1.28, zf + f * 0.1), Color(0.72, 0.16, 0.14), false, fg)
+			B(Vector3(0.39, 0.12, 0.15), Vector3(bgx, 1.42, zf + f * 0.105), Color(0.62, 0.12, 0.1), false, fg)
+			B(Vector3(0.04, 0.32, 0.02), Vector3(bgx - 0.12, 1.62, zf + f * 0.17), Color(0.3, 0.2, 0.14), false, fg, Basis(Vector3.BACK, 0.35))
+		"small":
+			# a cast-iron hedgehog by the step (a present someone was given, on a street of milk crates), and the
+			# number painted gold on the fanlight
+			var hx := xd + 0.55
+			g.sphere(0.14, Vector3(hx, 0.09, zf + f * 0.55), Color(0.2, 0.18, 0.16), Vector3(1.3, 0.7, 1.0), 7, 3, fg)
+			g.sphere(0.05, Vector3(hx - 0.19, 0.07, zf + f * 0.55), Color(0.2, 0.18, 0.16), Vector3(1.4, 0.8, 0.9), 5, 3, fg)
+			for k in 5:
+				B(Vector3(0.02, 0.06, 0.02), Vector3(hx - 0.08 + k * 0.05, 0.17, zf + f * 0.55), Color(0.15, 0.13, 0.12), false, fg, Basis(Vector3.BACK, 0.4 - k * 0.2))
+			qv(xd, 2.48, 0.3, 0.16, zf + f * 0.07, C_BRASS, fg, f)
 
 ## The gardener's front (the book, I.1): a striped lawn (stripes you can mess up), a raised bed with one
 ## giant prize marrow, a deckchair with a folded newspaper, a shed, a bird table, a watering can.

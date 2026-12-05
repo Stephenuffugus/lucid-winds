@@ -15,7 +15,16 @@
   chalked on the ROAD, a second drain, a newer tarmac patch; a skipping rope (new carry kind "rope") and a ball
   against the kerb she can carry. Flat marks batched (`qd`/`qv`: one add per colour per 24 m piece). Rule
   home_road: from 238 street spots the nearest road thing is at worst 7.4 m. Home tris 21,144 -> 21,812.
-- NEXT: 3 three fronts, 4 the four eyesores, then the sheet `sheets/home-fronts.png`.
+- DONE 3. Three fronts at a dog's eye (`_front_dress`, one recipe): the child's, the postman's, the first small
+  one. Brick ground floor over a dark plinth, a stone string course, render above, stone lintels and surrounds;
+  a mat, a knocker, a boot scraper, a pot, the drainpipe's hopper and shoe on a gully, curtains, a net and a gleam
+  behind the low window, the step's nose and the path worn; ONE thing each: her drawing of the big fish tank in
+  the window (the goldfish mission), his spare post bag on a hook, a cast-iron hedgehog and a gold fanlight number.
+  The child's low wall is brick now (it glared white). **A finished front costs about 580 triangles and no draw
+  call** (it joins its spot's meshes; most of it is the spot's no-shadow detail, drawn to 22 m): Home tris
+  21,812 -> 23,540 for three. So every front of Home (eleven) is about 4,600 more triangles in the whole section,
+  and a view sees two to four fronts close: about 1,200 to 2,300 a view.
+- NEXT: 4 the four eyesores, then the sheet `sheets/home-fronts.png` (and the budget on the world page).
 
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
