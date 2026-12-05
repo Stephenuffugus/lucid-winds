@@ -57,10 +57,64 @@ const PRESETS := {
 		"dog": [Color(1.0, 0.84, 0.62), 0.55, 0.75],
 	},
 }
-const NAMES := {"morning": "Morning", "midday": "Midday", "evening": "Evening", "night": "Night"}
+## Step 10 (brief 118): the FULL look's parts of the day. Same keys as above, plus a grade for each:
+## lift (what black becomes), gain (what white becomes), sat (how much colour). Morning and Night keep
+## their step 7 character; Evening has its warmth back (a gold key light low in the west, a rose haze,
+## a violet-blue shade and sky above: warm against cool, never one orange-brown, never grey); Midday is
+## each place's own light with a clean grade; the dream (the nap) is strange and soft.
+const FULL := {
+	"morning": {
+		"sun_rot": Vector3(-16, 72, 0), "sun_col": Color(1.0, 0.82, 0.56), "sun_e": 1.0, "shadow": 0.62,
+		"amb_col": Color(0.55, 0.66, 0.88), "amb_e": 0.55,
+		"fog_col": Color(0.9, 0.82, 0.7), "fog_d": 0.0058,
+		"sky": [Color(0.98, 0.86, 0.68), Color(0.46, 0.64, 0.9), Color(0.52, 0.56, 0.54)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.8],
+		"glow": 0.0, "lamps": 0.0, "moon": false,
+		"dog": [Color(1.0, 0.92, 0.82), 0.1, 0.5],
+		"grade": {"lift": Color(0.03, 0.035, 0.07), "gain": Color(1.0, 0.97, 0.9), "sat": 1.05},
+	},
+	"midday": {
+		"grade": {"lift": Color(0.02, 0.025, 0.04), "gain": Color(1.0, 0.99, 0.96), "sat": 1.05},
+		"dog": [Color(1.0, 0.95, 0.88), 0.0, 0.42],
+	},
+	"evening": {
+		"sun_rot": Vector3(-11, -66, 0), "sun_col": Color(1.0, 0.7, 0.4), "sun_e": 1.0, "shadow": 0.62,
+		"amb_col": Color(0.52, 0.5, 0.78), "amb_e": 0.55,
+		"fog_col": Color(0.86, 0.64, 0.62), "fog_d": 0.005,
+		"sky": [Color(1.0, 0.74, 0.52), Color(0.3, 0.36, 0.7), Color(0.4, 0.34, 0.44)], "sky_glow": [Color(1.0, 0.6, 0.34), 1.0],
+		"glow": 0.5, "lamps": 0.25, "moon": false,
+		"dog": [Color(1.0, 0.86, 0.72), 0.12, 0.55],
+		"grade": {"lift": Color(0.05, 0.03, 0.09), "gain": Color(1.0, 0.94, 0.84), "sat": 1.12},
+	},
+	"night": {
+		"sun_rot": Vector3(-42, -150, 0), "sun_col": Color(0.62, 0.72, 1.0), "sun_e": 0.36, "shadow": 0.5,
+		"amb_col": Color(0.4, 0.46, 0.76), "amb_e": 0.82,
+		"fog_col": Color(0.2, 0.26, 0.46), "fog_d": 0.0065,
+		"sky": [Color(0.22, 0.28, 0.5), Color(0.05, 0.08, 0.22), Color(0.12, 0.14, 0.24)], "sky_glow": [Color(0.32, 0.38, 0.62), 0.4],
+		"glow": 1.0, "lamps": 1.0, "moon": true,
+		"dog": [Color(1.0, 0.84, 0.62), 0.6, 0.8],
+		"grade": {"lift": Color(0.04, 0.05, 0.1), "gain": Color(0.96, 0.97, 1.0), "sat": 0.9},
+	},
+	"dream": {
+		"sun_rot": Vector3(-24, 30, 0), "sun_col": Color(1.0, 0.76, 0.9), "sun_e": 0.8, "shadow": 0.3,
+		"amb_col": Color(0.62, 0.78, 0.9), "amb_e": 0.8,
+		"fog_col": Color(0.86, 0.74, 0.94), "fog_d": 0.012,
+		"sky": [Color(0.98, 0.8, 0.92), Color(0.5, 0.82, 0.86), Color(0.7, 0.6, 0.86)], "sky_glow": [Color(1.0, 0.92, 0.7), 0.9],
+		"glow": 0.3, "lamps": 0.5, "moon": true,
+		"dog": [Color(1.0, 0.92, 0.96), 0.3, 0.6],
+		"grade": {"lift": Color(0.12, 0.08, 0.16), "gain": Color(1.0, 0.94, 0.98), "sat": 0.82},
+	},
+}
+const NAMES := {"morning": "Morning", "midday": "Midday", "evening": "Evening", "night": "Night", "dream": "Dream"}
 const ORDER := ["morning", "midday", "evening", "night"]
 
 var which := "midday"
+## Step 10: the full look (world_look.gd's switch). Full: every part cross-fades, the windows, lamps and
+## moon are always there and only their strength changes, Midday gets its own sky, and there is a dream.
+## Not full: step 9's four lights exactly (a pick is instant).
+var full := false
+var _fade := {}                      # {from, to, t, secs} while a part of the day fades into the next
+var _sky_t := 0.0
+var now := {}                        # the values in effect this frame (the grade is world_look's to show)
 var real_lamps := false             # ?lamps=real : omni lights instead of the painted pools (to measure)
 var dog_light_on := true            # ?doglight=0 : no light of the dog's own (to measure)
 var real_energy := 2.2               # the real lamps' energy and range (measuring only)
@@ -129,14 +183,134 @@ func show(id: String, node: Node) -> void:
 	_apply()
 
 func pick(w: String) -> Dictionary:
-	if w != "midday" and not PRESETS.has(w):
+	if w != "midday" and not PRESETS.has(w) and not (full and FULL.has(w)):
 		return {"error": "no light " + w}
 	var t0 := Time.get_ticks_usec()
 	which = w
+	_fade = {}
 	if _place != null and is_instance_valid(_place):
 		_undo(_place)
 		_apply()
+	now = _snapshot()
+	_put(now)
 	return {"ok": true, "light": which, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
+
+func _pr() -> Dictionary:
+	return FULL.get(which, {}) if full else PRESETS.get(which, {})
+
+## A part of the day fades in over `secs` (step 10, the full look): what is drawn now is kept, the new
+## part is put on, its values read, and every frame draws the mix (sun, shade, haze, sky, windows,
+## lamps, moon, the dog's light, the grade). Not full, or no time: the instant pick of step 9.
+func fade_to(w: String, secs: float) -> Dictionary:
+	if not full or secs <= 0.05 or _place == null or not is_instance_valid(_place) or not outdoor(_place_id):
+		return pick(w)
+	if w != "midday" and not FULL.has(w):
+		return {"error": "no light " + w}
+	var from := now if not now.is_empty() else _snapshot()
+	var r := pick(w)
+	var to := _snapshot()
+	_fade = {"from": from, "to": to, "t": 0.0, "secs": secs}
+	_put(from)
+	r["fade"] = secs
+	return r
+
+## Every value the look draws, as numbers that can be mixed.
+func _snapshot() -> Dictionary:
+	var d := {}
+	if _place == null or not is_instance_valid(_place):
+		return d
+	var p := _parts(_place)
+	if p.sun:
+		var sn: DirectionalLight3D = p.sun
+		d["sun"] = [sn.quaternion, sn.light_color, sn.light_energy, sn.shadow_opacity]
+	if p.env:
+		var e: Environment = p.env
+		d["env"] = [e.ambient_light_color, e.ambient_light_energy, e.fog_light_color, e.fog_density, e.background_color]
+	d["sky"] = _sky_now.duplicate()
+	d["win"] = float(_night_mat.get_shader_parameter("glow")) if _night_mat and _swapped.size() > 0 else 0.0
+	d["lamps"] = _glow_mat.albedo_color.a
+	d["moon"] = _moon_mat.albedo_color.a
+	var de: Array = _dog_light.get_meta("e", [0.0, 0.42])
+	d["dog"] = [_dog_light.light_color, float(de[0]), float(de[1])]
+	var g: Dictionary = _pr().get("grade", {})
+	d["grade"] = [g.get("lift", Color.BLACK), g.get("gain", Color.WHITE), float(g.get("sat", 1.0))]
+	return d
+
+func _mix(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
+	var d := {}
+	for key in b:
+		if not a.has(key):
+			d[key] = b[key]
+			continue
+		var x = a[key]
+		var y = b[key]
+		if x is Array and y is Array and (x as Array).size() == (y as Array).size():
+			var o := []
+			for i in (y as Array).size():
+				o.append(_mix1(x[i], y[i], k))
+			d[key] = o
+		else:
+			d[key] = _mix1(x, y, k)
+	return d
+
+func _mix1(x, y, k: float):
+	if x is float and y is float:
+		return lerpf(x, y, k)
+	if x is Color and y is Color:
+		return (x as Color).lerp(y, k)
+	if x is Quaternion and y is Quaternion:
+		return (x as Quaternion).slerp(y, k)
+	if x is Vector3 and y is Vector3:
+		return (x as Vector3).lerp(y, k)
+	return y if k >= 0.5 else x
+
+## Draw these values.
+func _put(d: Dictionary) -> void:
+	now = d
+	if _place == null or not is_instance_valid(_place) or d.is_empty():
+		return
+	var p := _parts(_place)
+	if p.sun and d.has("sun"):
+		var sn: DirectionalLight3D = p.sun
+		sn.quaternion = d["sun"][0]
+		sn.light_color = d["sun"][1]
+		sn.light_energy = d["sun"][2]
+		sn.shadow_opacity = d["sun"][3]
+		_sun_dir = -sn.global_basis.z
+	if p.env and d.has("env"):
+		var e: Environment = p.env
+		e.ambient_light_color = d["env"][0]
+		e.ambient_light_energy = d["env"][1]
+		e.fog_light_color = d["env"][2]
+		e.fog_density = d["env"][3]
+		e.background_color = d["env"][4]
+	if _night_mat and d.has("win"):
+		_night_mat.set_shader_parameter("glow", d["win"])
+	if d.has("lamps"):
+		_glow_mat.albedo_color = Color(1, 1, 1, d["lamps"])
+	if d.has("moon"):
+		_moon_mat.albedo_color = Color(1, 1, 1, d["moon"])
+	if d.has("dog"):
+		_dog_light.light_color = d["dog"][0]
+		_dog_light.set_meta("e", [d["dog"][1], d["dog"][2]])
+
+func _fade_step(dt: float) -> void:
+	if _fade.is_empty():
+		return
+	_fade["t"] = float(_fade["t"]) + dt
+	var k := clampf(float(_fade["t"]) / float(_fade["secs"]), 0.0, 1.0)
+	k = k * k * (3.0 - 2.0 * k)
+	var d := _mix(_fade["from"], _fade["to"], k)
+	_put(d)
+	_sky_t -= dt
+	if (_sky_t <= 0.0 or k >= 1.0) and d.has("sky") and (d["sky"] as Array).size() == 6:
+		_sky_t = 0.12
+		var p := _parts(_place)
+		if p.dome:
+			var sk: Array = d["sky"]
+			_recolour_dome(p.dome, [sk[0], sk[1], sk[2]], [sk[3], sk[4]], sk[5])
+	if k >= 1.0:
+		_fade = {}
 
 ## May this place wear the four lights? The outdoor ones: the street, the town, the story's corner.
 static func outdoor(id: String) -> bool:
@@ -181,14 +355,16 @@ func _apply() -> void:
 		if p.dome:
 			k["dome"] = (p.dome as MeshInstance3D).mesh
 		_kept[key] = k
-	var pr: Dictionary = PRESETS.get(which, {})
-	if which == "midday":
+	var pr: Dictionary = _pr()
+	if full:
+		_apply_full(node, p, pr)
+	elif which == "midday":
 		# the places' own light; only the town's far haze is put right (STEP6-LOOK 2: it bleached the far
 		# houses white): toward the sky's blue, so far things keep their colour
 		if (_place_id == "town" or _place_id == "home") and p.env:
 			(p.env as Environment).fog_light_color = Color(0.6, 0.71, 0.86)
 			if p.dome:
-				_recolour_dome(p.dome, [Color(0.72, 0.81, 0.91), Color(0.34, 0.56, 0.86), Color(0.55, 0.6, 0.55)], [Color.WHITE, 0.0])
+				_recolour_dome(p.dome, [Color(0.72, 0.81, 0.91), Color(0.34, 0.56, 0.86), Color(0.55, 0.6, 0.55)], [Color.WHITE, 0.0], Vector3.ZERO)
 	else:
 		if p.sun:
 			var s: DirectionalLight3D = p.sun
@@ -204,7 +380,7 @@ func _apply() -> void:
 			e.fog_density = pr["fog_d"]
 			e.background_color = (pr["sky"] as Array)[0]
 		if p.dome:
-			_recolour_dome(p.dome, pr["sky"], pr["sky_glow"])
+			_recolour_dome(p.dome, pr["sky"], pr["sky_glow"], _sun_from(pr))
 		if float(pr["glow"]) > 0.0:
 			_glow_windows(node, float(pr["glow"]))
 		if bool(pr["moon"]) and p.dome:
@@ -214,11 +390,45 @@ func _apply() -> void:
 	if p.sun:
 		_sun_dir = -(p.sun as DirectionalLight3D).global_basis.z
 	_dog_light.visible = dog_light_on
+	_glow_mat.albedo_color = Color(1, 1, 1, float(pr.get("lamps", 0.0)) if full else 1.0)
+	_moon_mat.albedo_color = Color(1, 1, 1, (1.0 if bool(pr.get("moon", false)) else 0.0) if full else 1.0)
 	var dl: Array = pr.get("dog", [Color(1.0, 0.95, 0.88), 0.0, 0.42])
 	_dog_light.light_color = dl[0]
 	_dog_light.set_meta("e", [dl[1], dl[2]])
 	_tag_dogs()
 	print("light: %s on %s (sun %s, windows %d, extras %d)" % [which, _place_id, p.sun != null, _swapped.size(), _extras.size()])
+
+## The full look on a place (step 10): the part's sun, shade, haze and sky (Midday: the place's own sun
+## and shade with the full look's sky), and ALWAYS the glowing windows, the lamps and the moon, each at
+## the part's strength (0 by day), so a fade from one part to the next has something to fade.
+const MIDDAY_SKY := [Color(0.78, 0.86, 0.94), Color(0.4, 0.62, 0.9), Color(0.56, 0.6, 0.56)]
+func _apply_full(node: Node, p: Dictionary, pr: Dictionary) -> void:
+	if pr.has("sun_rot"):
+		if p.sun:
+			var s: DirectionalLight3D = p.sun
+			s.rotation_degrees = pr["sun_rot"]
+			s.light_color = pr["sun_col"]
+			s.light_energy = pr["sun_e"]
+			s.shadow_opacity = pr["shadow"]
+		if p.env:
+			var e: Environment = p.env
+			e.ambient_light_color = pr["amb_col"]
+			e.ambient_light_energy = pr["amb_e"]
+			e.fog_light_color = pr["fog_col"]
+			e.fog_density = pr["fog_d"]
+			e.background_color = (pr["sky"] as Array)[0]
+	elif (_place_id == "town" or _place_id == "home") and p.env:
+		(p.env as Environment).fog_light_color = Color(0.6, 0.71, 0.86)
+	if p.dome:
+		var sf := _sun_from(pr)
+		if sf == Vector3.ZERO and p.sun:
+			sf = -(p.sun as DirectionalLight3D).global_basis.z * -1.0
+			sf.y = 0.0
+			sf = sf.normalized()
+		_recolour_dome(p.dome, pr.get("sky", MIDDAY_SKY), pr.get("sky_glow", [Color(1.0, 0.97, 0.88), 0.35]), sf)
+		_moon(p.dome)
+	_glow_windows(node, float(pr.get("glow", 0.0)))
+	_lamps(node, 1.0)
 
 func _undo(node: Node) -> void:
 	for pair in _swapped:
@@ -256,19 +466,26 @@ func _undo(node: Node) -> void:
 # ---------------------------------------------------------------- the sky
 ## The dome keeps its shape and its one draw call; only its vertex colours change: horizon to zenith,
 ## the ground colour below the horizon, and a glow low in the sky on the sun's side.
-func _recolour_dome(dome: MeshInstance3D, sky: Array, glow: Array) -> void:
+func _sun_from(pr: Dictionary) -> Vector3:
+	if not pr.has("sun_rot"):
+		return Vector3.ZERO
+	var b := Basis.from_euler(Vector3(deg_to_rad(pr["sun_rot"].x), deg_to_rad(pr["sun_rot"].y), 0))
+	var sf := b.z           # the light travels along -z: the sun sits at +z
+	sf.y = 0.0
+	return sf.normalized()
+
+var _sky_now := []                   # [horizon, zenith, ground, glow colour, glow, the sun's side] last drawn
+var _dome_r := {}                    # dome instance id -> its radius (read once: the recolour replaces the mesh)
+func _recolour_dome(dome: MeshInstance3D, sky: Array, glow: Array, sun_from: Vector3) -> void:
 	# a NEW sphere made here on the CPU, the dome's size: reading the dome's own points back would make the
 	# page wait for the graphics chip (2 to 3 s a pick here; see the town's warm-up in world_main.gd)
-	var r := dome.get_aabb().size.y * 0.5
+	var did := dome.get_instance_id()
+	if not _dome_r.has(did):
+		_dome_r[did] = dome.get_aabb().size.y * 0.5
+	var r: float = _dome_r[did]
 	if r <= 0.0:
 		return
-	var sun_from := Vector3.ZERO
-	var pr: Dictionary = PRESETS.get(which, {})
-	if pr.has("sun_rot"):
-		var b := Basis.from_euler(Vector3(deg_to_rad(pr["sun_rot"].x), deg_to_rad(pr["sun_rot"].y), 0))
-		sun_from = b.z           # the light travels along -z: the sun sits at +z
-		sun_from.y = 0.0
-		sun_from = sun_from.normalized()
+	_sky_now = [sky[0], sky[1], sky[2], glow[0], float(glow[1]), sun_from]
 	var radial := 24
 	var rings := 12
 	var V := PackedVector3Array()
@@ -655,6 +872,7 @@ func _tag_dogs() -> void:
 			(gi as GeometryInstance3D).layers |= DOG_LAYER
 
 func _process(_dt: float) -> void:
+	_fade_step(_dt)
 	var cs := get_tree().current_scene
 	if _place_id != "" and cs != null and cs != _place and cs.get_parent() == get_tree().root and cs.name != "World":
 		show(_place_id, cs)      # the place in view restarted itself (a new scene of the same place)

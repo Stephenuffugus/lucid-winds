@@ -48,6 +48,7 @@ var warm_ms := -1.0             # how long that one frame of warm-up took to set
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
 var probe: Node = null          # step 9's proofs (world_probe.gd): which way she faces
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
+var look: Node = null           # step 10's look (world_look.gd): the drawer's "Look: full / light"
 ## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
 ## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
 ## "blob" (a soft round disc under her, no shadow pass). `?dogshadow=` picks; the bridge "dog_shadow".
@@ -68,6 +69,10 @@ func _ready() -> void:
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
+	look = preload("res://world/world_look.gd").new()
+	look.set("world", self)
+	look.set("light", light)
+	add_child(look)
 	# step 9: which way she faces (world_probe.gd), with her forward as an arrow in screen pixels
 	probe = preload("res://world/world_probe.gd").new()
 	probe.set("world", self)
@@ -438,6 +443,8 @@ func info() -> Dictionary:
 ## Other choices the drawer shows: [{id, name, current, options: [{id, name}]}].
 func choices() -> Array:
 	var out := []
+	if look != null:
+		out.append(look.choice())
 	if light != null:
 		out.append(light.choice())
 	if has_painted():
@@ -450,8 +457,15 @@ func has_painted() -> bool:
 
 func choose(a) -> Dictionary:
 	var d: Dictionary = a if a is Dictionary else {}
+	if str(d.get("key", "")) == "look" and look != null:
+		return look.set_mode(str(d.get("value", "")))
 	if str(d.get("key", "")) == "light" and light != null:
-		return light.pick(str(d.get("value", "")))
+		# step 10: the drawer's pick is the same call the STORY lane's clock makes (plan part 4)
+		var w := str(d.get("value", ""))
+		if w != "midday" and not light.PRESETS.has(w) and not light.FULL.has(w):
+			return {"error": "no light " + w}
+		get_tree().call_group("day_listener", "on_day_part", w, float(d.get("fade", 0.0)))
+		return {"ok": true, "light": light.get("which"), "look": look.get("mode") if look else ""}
 	if str(d.get("key", "")) == "dog" and has_painted():
 		var want := str(d.get("value", ""))
 		if want != "blocks" and want != "painted":
@@ -550,6 +564,8 @@ func _switch(id: String) -> void:
 		_town_bridge(node)
 	if light != null:
 		light.show(id, node)
+	if look != null:
+		look.show(id, node)
 	if not fresh:
 		# the bridge answers for the place in view again (each place registers in _bridge)
 		if node.has_method("_bridge") and node.get_method_argument_count("_bridge") == 0:

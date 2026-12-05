@@ -1,0 +1,388 @@
+extends Node
+## THE LOOK (step 10, WORLD lane, brief 118): "one grade per time of day. Soft sun and contact shadows,
+## light AO, lamps that pool light at night, bloom on lamps only, gentle vignette. She reads first in
+## every frame (rim light at night)." Everything here sits behind ONE switch in the drawer, "Look: full /
+## light": "light" is step 9's look (world_light.gd alone), so a phone that cannot carry it loses nothing.
+##
+## Step 1 of the brief: what this renderer (Compatibility, the web build) really gives, BY TEST. The
+## bridge "look_probe" turns ONE effect on in the place in view (everything else as the place has it),
+## "look_snap" reads the drawn frame back and says how much of it changed against a stored frame. The
+## browser test (test/world-look.mjs probe) times frames with each and writes the table into NOTES-world.
+
+var world: Node = null              # world_main.gd
+var light: Node = null              # world_light.gd (the four lights of step 7)
+var mode := "full"                  # "full" or "light" (the drawer's Look); ?look=light
+var _place: Node = null
+var _place_id := ""
+
+# ---------------------------------------------------------------- step 1: the probe
+var _probe_kept := {}               # what a probe changed, to put back
+var _probe_nodes: Array = []
+var _base_img: Image = null
+
+func _ready() -> void:
+	name = "Look"
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("location.search", true))
+		if q.find("look=light") >= 0:
+			mode = "light"
+	else:
+		for a in OS.get_cmdline_user_args():
+			if a == "--look=light":
+				mode = "light"
+	Bridge.handle("look_probe", func(a): return probe(str(a)))
+	Bridge.handle("look_snap", func(a): return snap(a if a is Dictionary else {}))
+	Bridge.handle("look", func(_a): return info())
+	# the plan's part 4: anything that changes with the part of the day joins `day_listener`
+	add_to_group("day_listener")
+	_grade_layer = CanvasLayer.new()
+	_grade_layer.name = "LookLayer"
+	_grade_layer.layer = -1          # under every button, strip and drawer of every lane (the 3D is under it)
+	add_child(_grade_layer)
+	_vig = vignette_rect(VIGNETTE)
+	_grade_layer.add_child(_vig)
+	if light != null:
+		light.set("full", mode == "full")
+
+func _parts() -> Dictionary:
+	var out := {"sun": null, "env": null}
+	if _place == null or not is_instance_valid(_place):
+		return out
+	var s = _place.get("sun")
+	if s is DirectionalLight3D:
+		out["sun"] = s
+	else:
+		for l in _place.find_children("*", "DirectionalLight3D", true, false):
+			if (l as DirectionalLight3D).light_cull_mask & 1:
+				out["sun"] = l
+				break
+	for we in _place.find_children("*", "WorldEnvironment", true, false):
+		out["env"] = (we as WorldEnvironment).environment
+		break
+	if out["env"] == null:
+		var w3 := (_place as Node3D).get_world_3d() if _place is Node3D else null
+		if w3 and w3.environment:
+			out["env"] = w3.environment
+	return out
+
+## One effect on (fx), the rest as the place has it. "base" puts everything back.
+##   shadow_off   the sun's real shadow off (what the shadow pass costs)
+##   shadow_hard  the sun's real shadow, no blur, the hard filter
+##   shadow_soft  the sun's real shadow, blur 2.5 and the soft-medium filter
+##   glow         the environment's glow (bloom), threshold 0.8
+##   ssao         the environment's ambient occlusion
+##   adjust       the environment's adjustments (brightness, contrast, saturation)
+##   lut          the environment's colour correction (a gradient per channel: a lift and a gain)
+##   screen       a full-screen pass: a canvas shader reading the drawn picture (lift, gain, saturation, vignette)
+##   vignette     a gradient picture over the screen, under the buttons (no read of the picture)
+##   fog_off      the place's depth fog off (what fog costs)
+func probe(fx: String) -> Dictionary:
+	_probe_reset()
+	var p := _parts()
+	var sun: DirectionalLight3D = p["sun"]
+	var env: Environment = p["env"]
+	var said := ""
+	match fx:
+		"base":
+			pass
+		"shadow_off", "shadow_hard", "shadow_soft":
+			if sun == null:
+				return {"error": "no sun"}
+			_probe_kept["sun"] = [sun.shadow_enabled, sun.shadow_blur]
+			_probe_kept["soft"] = true
+			sun.shadow_enabled = fx != "shadow_off"
+			if fx == "shadow_hard":
+				sun.shadow_blur = 0.0
+				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+			elif fx == "shadow_soft":
+				sun.shadow_blur = 2.5
+				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+			said = "sun shadow %s blur %.1f" % [sun.shadow_enabled, sun.shadow_blur]
+		"glow":
+			if env == null:
+				return {"error": "no environment"}
+			_probe_kept["glow"] = [env.glow_enabled, env.glow_intensity, env.glow_hdr_threshold, env.glow_bloom]
+			env.glow_enabled = true
+			env.glow_intensity = 1.2
+			env.glow_hdr_threshold = 0.8
+			env.glow_bloom = 0.0
+		"ssao":
+			if env == null:
+				return {"error": "no environment"}
+			_probe_kept["ssao"] = [env.ssao_enabled, env.ssao_intensity]
+			env.ssao_enabled = true
+			env.ssao_intensity = 4.0
+		"adjust":
+			if env == null:
+				return {"error": "no environment"}
+			_probe_kept["adjust"] = [env.adjustment_enabled, env.adjustment_brightness, env.adjustment_contrast, env.adjustment_saturation, env.adjustment_color_correction]
+			env.adjustment_enabled = true
+			env.adjustment_brightness = 1.1
+			env.adjustment_contrast = 1.15
+			env.adjustment_saturation = 0.6
+		"lut":
+			if env == null:
+				return {"error": "no environment"}
+			_probe_kept["adjust"] = [env.adjustment_enabled, env.adjustment_brightness, env.adjustment_contrast, env.adjustment_saturation, env.adjustment_color_correction]
+			env.adjustment_enabled = true
+			env.adjustment_color_correction = lift_gain_texture(Color(0.08, 0.02, 0.1), Color(1.0, 0.85, 0.7))
+		"screen":
+			var cl := CanvasLayer.new()
+			cl.layer = -1
+			var r := ColorRect.new()
+			r.set_anchors_preset(Control.PRESET_FULL_RECT)
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sm := ShaderMaterial.new()
+			sm.shader = Shader.new()
+			sm.shader.code = SCREEN_GRADE
+			sm.set_shader_parameter("lift", Vector3(0.08, 0.02, 0.1))
+			sm.set_shader_parameter("gain", Vector3(1.0, 0.85, 0.7))
+			sm.set_shader_parameter("sat", 0.7)
+			r.material = sm
+			cl.add_child(r)
+			add_child(cl)
+			_probe_nodes.append(cl)
+		"vignette":
+			var cl2 := CanvasLayer.new()
+			cl2.layer = -1
+			cl2.add_child(vignette_rect(0.5))
+			add_child(cl2)
+			_probe_nodes.append(cl2)
+		"fog_off":
+			if env == null:
+				return {"error": "no environment"}
+			_probe_kept["fog"] = env.fog_enabled
+			env.fog_enabled = false
+		_:
+			return {"error": "no effect " + fx}
+	return {"ok": true, "fx": fx, "place": _place_id, "said": said,
+		"env": env != null, "sun": sun != null, "soft_q": ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", -1)}
+
+func _probe_reset() -> void:
+	var p := _parts()
+	var sun: DirectionalLight3D = p["sun"]
+	var env: Environment = p["env"]
+	if sun and _probe_kept.has("sun"):
+		sun.shadow_enabled = _probe_kept["sun"][0]
+		sun.shadow_blur = _probe_kept["sun"][1]
+	if _probe_kept.has("soft"):
+		RenderingServer.directional_soft_shadow_filter_set_quality(int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 2)))
+	if env:
+		if _probe_kept.has("glow"):
+			var g: Array = _probe_kept["glow"]
+			env.glow_enabled = g[0]; env.glow_intensity = g[1]; env.glow_hdr_threshold = g[2]; env.glow_bloom = g[3]
+		if _probe_kept.has("ssao"):
+			env.ssao_enabled = _probe_kept["ssao"][0]; env.ssao_intensity = _probe_kept["ssao"][1]
+		if _probe_kept.has("adjust"):
+			var a: Array = _probe_kept["adjust"]
+			env.adjustment_enabled = a[0]; env.adjustment_brightness = a[1]; env.adjustment_contrast = a[2]
+			env.adjustment_saturation = a[3]; env.adjustment_color_correction = a[4]
+		if _probe_kept.has("fog"):
+			env.fog_enabled = _probe_kept["fog"]
+	_probe_kept.clear()
+	for n in _probe_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_probe_nodes.clear()
+
+## The drawn frame read back (small): {store: true} keeps it as the base; otherwise how much of it
+## differs from the base (mean of |difference| over the picture, and the share of pixels that moved by
+## more than 2 %). A probe whose picture does not differ from the base did nothing in this renderer.
+func snap(a: Dictionary) -> Dictionary:
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return {"error": "no picture"}
+	img.resize(211, 98, Image.INTERPOLATE_BILINEAR)
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	var lum := 0.0
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			lum += c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+	lum /= img.get_width() * img.get_height()
+	if bool(a.get("store", false)) or _base_img == null:
+		_base_img = img
+		return {"ok": true, "stored": true, "lum": snappedf(lum, 0.001)}
+	var d := 0.0
+	var moved := 0
+	var corner := 0.0
+	var centre := 0.0
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in h:
+		for x in w:
+			var c := img.get_pixel(x, y)
+			var b := _base_img.get_pixel(x, y)
+			var dd := (absf(c.r - b.r) + absf(c.g - b.g) + absf(c.b - b.b)) / 3.0
+			d += dd
+			if dd > 0.02:
+				moved += 1
+			var lc := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+			var lb := b.r * 0.2126 + b.g * 0.7152 + b.b * 0.0722
+			if (x < 12 or x >= w - 12) and (y < 8 or y >= h - 8):
+				corner += lc - lb
+			if absi(x - w / 2) < 12 and absi(y - h / 2) < 8:
+				centre += lc - lb
+	return {"ok": true, "diff": snappedf(d / (w * h), 0.0001), "moved": snappedf(float(moved) / (w * h), 0.001),
+		"lum": snappedf(lum, 0.001), "corner_dl": snappedf(corner / (4 * 12 * 8), 0.001), "centre_dl": snappedf(centre / (24 * 16), 0.001)}
+
+# ---------------------------------------------------------------- shared pieces
+const SCREEN_GRADE := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform vec3 lift = vec3(0.0);
+uniform vec3 gain = vec3(1.0);
+uniform float sat = 1.0;
+void fragment() {
+	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+	c = lift + c * (gain - lift);
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	c = mix(vec3(l), c, sat);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+## A colour correction texture that is a lift and a gain: each channel maps 0 -> lift, 1 -> gain.
+static func lift_gain_texture(lift: Color, gain: Color) -> GradientTexture1D:
+	var g := Gradient.new()
+	g.set_color(0, Color(lift.r, lift.g, lift.b, 1.0))
+	g.set_color(1, Color(gain.r, gain.g, gain.b, 1.0))
+	var t := GradientTexture1D.new()
+	t.width = 64
+	t.gradient = g
+	return t
+
+## The vignette: a radial gradient stretched over the screen, clear in the middle, `corner` black at
+## the corners (0.1 = the corners a tenth darker).
+static func vignette_rect(corner: float) -> TextureRect:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, corner)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 1.0)
+	t.width = 128
+	t.height = 64
+	var r := TextureRect.new()
+	r.name = "Vignette"
+	r.texture = t
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+# ---------------------------------------------------------------- the switch and the parts of the day
+const VIGNETTE := 0.1               # the corners a tenth darker, no more
+var part := "midday"
+var _grade_layer: CanvasLayer
+var _vig: TextureRect
+var _grade_env: Environment = null  # the place environment the grade was put on (put back on leaving)
+var _grade_kept := []
+
+func choice() -> Dictionary:
+	return {"id": "look", "name": "Look", "current": mode,
+		"options": [{"id": "full", "name": "Full"}, {"id": "light", "name": "Light"}]}
+
+func set_mode(m: String) -> Dictionary:
+	if m != "full" and m != "light":
+		return {"error": "no look " + m}
+	var t0 := Time.get_ticks_usec()
+	mode = m
+	if light != null:
+		light.set("full", mode == "full")
+		var w := str(light.get("which"))
+		if mode == "light" and w == "dream":
+			w = "night"
+		light.call("pick", w)
+	_dress()
+	return {"ok": true, "look": mode, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
+
+## The STORY lane's clock (and the drawer's Light pick) calls every `day_listener` with the new part.
+func on_day_part(p: String, fade_seconds: float) -> void:
+	part = p
+	if light == null:
+		return
+	if mode == "full":
+		light.call("fade_to", p, fade_seconds)
+	elif p != "dream":
+		light.call("pick", p)
+	else:
+		light.call("pick", "night")
+
+func info() -> Dictionary:
+	return {"look": mode, "part": part, "light": light.get("which") if light else "", "place": _place_id,
+		"grade": _grade_said, "vignette": _vig.visible if _vig else false}
+
+# ---------------------------------------------------------------- the grade
+## One grade for each part (world_light FULL[...]["grade"]: lift, gain, sat), mixed through a fade with the
+## rest of the light. Put on the place's own environment as its colour correction (a lift and a gain per
+## channel) and its saturation: no pass of our own (step 1: see NOTES-world, "What this renderer gives").
+var _grade_said := {}
+var _lut_lift := Color.BLACK
+var _lut_gain := Color.WHITE
+var _lut: GradientTexture1D = null
+func _grade(dt: float) -> void:
+	var env: Environment = _parts()["env"]
+	if env != _grade_env:
+		_grade_off()
+		_grade_env = env
+		if env != null:
+			_grade_kept = [env.adjustment_enabled, env.adjustment_brightness, env.adjustment_contrast, env.adjustment_saturation, env.adjustment_color_correction]
+	if env == null:
+		return
+	var on := mode == "full" and light != null and bool(light.call("outdoor", _place_id))
+	if not on:
+		_grade_off()
+		_grade_env = env
+		_grade_said = {}
+		return
+	var nw: Dictionary = light.get("now")
+	var g: Array = nw.get("grade", [Color.BLACK, Color.WHITE, 1.0])
+	var lift: Color = g[0]
+	var gain: Color = g[1]
+	if _lut == null:
+		_lut = lift_gain_texture(lift, gain)
+		_lut_lift = lift
+		_lut_gain = gain
+	elif not lift.is_equal_approx(_lut_lift) or not gain.is_equal_approx(_lut_gain):
+		_lut.gradient.set_color(0, Color(lift, 1.0))
+		_lut.gradient.set_color(1, Color(gain, 1.0))
+		_lut_lift = lift
+		_lut_gain = gain
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = 1.0
+	env.adjustment_saturation = float(g[2])
+	env.adjustment_color_correction = _lut
+	_grade_said = {"lift": [snappedf(lift.r, 0.01), snappedf(lift.g, 0.01), snappedf(lift.b, 0.01)],
+		"gain": [snappedf(gain.r, 0.01), snappedf(gain.g, 0.01), snappedf(gain.b, 0.01)], "sat": snappedf(float(g[2]), 0.01)}
+
+func _grade_off() -> void:
+	if _grade_env != null and _grade_kept.size() == 5:
+		_grade_env.adjustment_enabled = _grade_kept[0]
+		_grade_env.adjustment_brightness = _grade_kept[1]
+		_grade_env.adjustment_contrast = _grade_kept[2]
+		_grade_env.adjustment_saturation = _grade_kept[3]
+		_grade_env.adjustment_color_correction = _grade_kept[4]
+	_grade_env = null
+	_grade_kept = []
+
+func _process(dt: float) -> void:
+	_grade(dt)
+
+## What the full look puts on a place beyond the light (each step adds its piece here).
+func _dress() -> void:
+	if _vig:
+		_vig.visible = mode == "full"
+
+# ---------------------------------------------------------------- the place in view
+func show(id: String, node: Node) -> void:
+	_probe_reset()
+	_grade_off()
+	_place = node
+	_place_id = id
+	_dress()
