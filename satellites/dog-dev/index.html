@@ -79,6 +79,7 @@ window.bbQuery = function (cmd, arg) {
 // counters, read twice a second), and in every place the longest single frame of the last ten seconds
 // ("worst 84 ms"): a hitch the player would feel, timed by the page between two drawn frames.
 try { window.bbMuted = localStorage.getItem('bb_muted') === '1' || /[?&]mute=1/.test(location.search); } catch (e) {}
+try { window.bbMusicOff = localStorage.getItem('bb_music') === '0' || /[?&]music=0/.test(location.search); } catch (e) {}
 (function () {
   var bar = document.getElementById('devbar');
   var drawer = document.getElementById('drawer');
@@ -120,6 +121,15 @@ try { window.bbMuted = localStorage.getItem('bb_muted') === '1' || /[?&]mute=1/.
       window.bbMuted = !muted;
       try { localStorage.setItem('bb_muted', window.bbMuted ? '1' : '0'); } catch (e) {}
     }, 'sep'));
+    // the music on its own (the SOUND lane's music.gd reads window.bbMusicOff and localStorage bb_music);
+    // shown only when the release carries songs (release-web.sh fills in the flag)
+    if ('false' === 'true') {
+      var musicOff = window.bbMusicOff === true;
+      drawer.appendChild(button('Music ' + (musicOff ? 'off' : 'on'), false, function () {
+        window.bbMusicOff = !musicOff;
+        try { localStorage.setItem('bb_music', window.bbMusicOff ? '0' : '1'); } catch (e) {}
+      }, 'sep'));
+    }
     (w.notes || []).forEach(note);
   }
   tag.addEventListener('click', function () {
@@ -167,7 +177,7 @@ try { window.bbMuted = localStorage.getItem('bb_muted') === '1' || /[?&]mute=1/.
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2078300,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2404636,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -203,7 +213,7 @@ const engine = new Engine(GODOT_CONFIG);
     // Keep the engine and this build on the phone for next time. Registered after the game
     // has started, so the first visit never downloads the engine twice.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js?v=a00c04eb5a').catch(function () {});
+      navigator.serviceWorker.register('./sw.js?v=11ba92ff9b').catch(function () {});
     }
   }, fail);
 }());
