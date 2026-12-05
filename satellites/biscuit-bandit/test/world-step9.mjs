@@ -117,15 +117,16 @@ try {
     fact({ tag: 'lineup', when: 'walked', faces: await q(page, 'lineup_faces') });
     await num('lineup-walked'); await shot('lineup-walked');
   } else if (PART === 'handback') {
-    // her lunch: the opening look from its first frame to the chase camera taking her back
-    const st = async () => (await q(page, 'story')) || {};
-    await shot('lunch-0'); await num('lunch-0');
-    for (const [k, s] of [[1, 2.2], [2, 4.4], [3, 6.2], [4, 8.0]]) {
-      for (let i = 0; i < 80 && !late(170); i++) { const x = await st(); if ((x.t || 0) >= s || (k === 4 && !x.intro)) break; await sleep(250); }
-      const x = await st();
-      fact({ tag: 'handback', k, story_t: x.t, intro: x.intro, ...(await q(page, 'facing')) });
+    // her lunch: the opening look runs on frame time (about seven seconds), this page draws about one frame
+    // a second: a picture every frame or two until it hands the camera back, then two more
+    let after = 0;
+    for (let k = 0; k < 14 && after < 3 && !late(170); k++) {
+      const x = (await q(page, 'story')) || {};
+      const f = await q(page, 'facing');
+      fact({ tag: 'handback', k, intro: x.intro, story_t: x.t, cam: f.cam, dot: f.dot, front_w: f.front_w });
       await shot(`lunch-${k}`);
-      if (late(170)) break;
+      if (!x.intro) after++;
+      await frames(1);
     }
   } else if (PART === 'lights') {
     await light('evening'); await num('street-evening'); await shot('street-evening');
