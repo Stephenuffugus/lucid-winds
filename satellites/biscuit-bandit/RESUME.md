@@ -1,6 +1,15 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 10:20 UTC, the DOG lane, brief 127 (the feel you can SEE), STARTED:** from d348a3763. Order: (1) twice as much (crouch, jump, lean, skid, ears and tail), shot at 844 x 390 from the chase camera; (2) dust and marks that show on any ground; (3) the steal as the game's moment + the caught look as big; (4) the lens LOW behind her shoulder in tight places; (5) the yawn wide, the stretch long. Proof sheet: `sheets/dog-feel-2.png`. Done so far: nothing. Next: (1).
+**State, 5 Dec 2026, 10:47 UTC, the DOG lane, brief 127 (the feel you can SEE), IN PROGRESS:** from d348a3763. DONE, 66/66 at each:
+eb3c127da (1) twice as much (crouch, tuck, hang at canon height, lens holds take-off height, landing squash, lean x2, skid, ears/tail
+overshoot); 6ce0f328e (2) dust you can see (two-toned, by ground, flecks, grit, splash, flat skid marks, one MultiMesh), (3) the steal
+(lunge held, lens push-in, gulp down the throat, eyes shut; a chop in the picture page) + the big caught look, (5) the yawn and the long
+stretch. NOT DONE: (4) the low over-the-shoulder lens is written in follow_cam.gd but OFF (`TRY_ORDER` without 7): ON, rule camera_walls
+put the lens in a wall once (in_solid at the room's east side, tight 7) and 0.36 m from her; camera_tight at rest chose it (cam 0.53 m up)
+and she was over 62 % of the height for 15 frames. Uncommitted after 6ce0f328e: bigger skid puffs (dog.gd, dog_dust.gd). Pictures so far
+(gone at restart): /tmp/biscuit-scratch/l127/new (chase jump + dust on four grounds, build sha1 12551746 = 6ce0f328e minus nothing in game/
+but the TRY_ORDER switch); OLD frames from d348a3763 in /tmp/biscuit-scratch/l127/old. NEXT: (4) fix and turn on; the moves and steal
+picture runs (`test/dog-feel.mjs <url> moves|steal|dust`, BB_SHOTS=/tmp/biscuit-scratch/l127/new); the sheet `sheets/dog-feel-2.png`.
 
 **State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
 (9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
