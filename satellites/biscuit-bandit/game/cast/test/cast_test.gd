@@ -43,7 +43,7 @@ func _ready() -> void:
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
 		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far", "night_lit", "bubble_on_screen",
-		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod"]
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod", "far_switch"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2975,25 +2975,154 @@ func _case_rim_hook() -> Dictionary:
 ## Beyond 10 m from the dog a person draws the cheap build (the extras' own) on the same bones and
 ## material, no real shadow; back near, the full person. HOME's evening view was 64,716 triangles.
 func _case_person_lod() -> Dictionary:
+	# (brief 137) the far builds: a person 300 or fewer beyond 10 m, 120 or fewer beyond 25 m; an
+	# animal 200 or fewer beyond 12 m; on the same bones and material, no shadow of their own
 	var res := {}
 	var ok := true
+	var cam := Camera3D.new()
+	add_child(cam)
+	CastRig.lens_cam = cam
 	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
 		var p := _person(role)
-		var d := _fake_dog(Vector3(0, 0, 12.0))
-		CastRig.the_dog = d
-		p.shadow_by_distance()
-		var far_ok := p.lod_far and p.lo_mesh != null and p.lo_mesh.visible and not p.mesh_inst.visible and p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var same := p.lo_mesh != null and p.lo_mesh.mesh.surface_get_material(0) == p.mesh_inst.mesh.surface_get_material(0)
-		var lo_t := p.lo_tris
-		var hi_t := p.tris
-		d.global_position = Vector3(0, 0, 2.0)
-		p.shadow_by_distance()
-		var near_ok := not p.lod_far and p.mesh_inst.visible and not p.lo_mesh.visible
+		var r := {}
+		var good := true
+		for e in [[5.0, 0], [12.0, 1], [20.0, 1], [40.0, 2]]:
+			cam.global_position = Vector3(0, 1.5, float(e[0]))
+			for k in 3:
+				p.build_by_distance()
+			good = good and p.build_level == int(e[1])
+		cam.global_position = Vector3(0, 1.5, 12.0)
+		p.build_by_distance()
+		var m1: MeshInstance3D = p.build_meshes[1]
+		var m2: MeshInstance3D = p.build_meshes[2]
+		var same := m1.mesh.surface_get_material(0) == p.mesh_inst.mesh.surface_get_material(0) and m2.mesh.surface_get_material(0) == p.mesh_inst.mesh.surface_get_material(0)
+		var shown := m1.visible and not m2.visible and not p.mesh_inst.visible and m1.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var nb := p._parent.size()
+		var bones_ok := true
+		for m in [m1, m2]:
+			for bi in ((m.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_BONES] as PackedInt32Array):
+				bones_ok = bones_ok and bi < nb
+		cam.global_position = Vector3(0, 1.5, 2.0)
+		p.build_by_distance()
+		var near_ok := p.mesh_inst.visible and not m1.visible and not m2.visible
 		_run(p, 10)
-		var good: bool = far_ok and same and near_ok and lo_t <= 1100 and lo_t >= 300 and hi_t == p.mesh_inst.mesh.surface_get_array_index_len(0) / 3
-		res[role] = {"hi": hi_t, "lo": lo_t, "ok": good}
+		good = good and same and shown and bones_ok and near_ok and int(p.build_tris[1]) <= 300 and int(p.build_tris[2]) <= 120 and p.tris == p.mesh_inst.mesh.surface_get_array_index_len(0) / 3
+		res[role] = {"near": p.tris, "10m": p.build_tris[1], "25m": p.build_tris[2], "ok": good}
 		ok = ok and good
-		CastRig.the_dog = null
 		p.queue_free()
-		d.queue_free()
-	return {"pass": ok, "people": res}
+	var an := {}
+	for k in ["squirrel", "puppy", "crow", "cat"]:
+		var a: CastRig
+		match k:
+			"squirrel": a = CastSquirrel.new()
+			"puppy": a = CastDog.new("puppy")
+			"crow": a = CastCrow.new()
+			"cat": a = CastCat.new(0)
+		a.set("idle", false)
+		add_child(a)
+		cam.global_position = Vector3(0, 1.5, 11.0)
+		a.build_by_distance()
+		var at11 := a.build_level
+		cam.global_position = Vector3(0, 1.5, 13.0)
+		a.build_by_distance()
+		var good := at11 == 0 and a.build_level == 1 and int(a.build_tris[1]) <= 200 and int(a.build_tris[1]) >= 60 and (a.build_meshes[1] as MeshInstance3D).visible
+		an[k] = {"near": a.tris, "12m": a.build_tris[1], "ok": good}
+		ok = ok and good
+		a.queue_free()
+	for c in [1, 2]:
+		var a := CastCat.new(c)
+		a.idle = false
+		add_child(a)
+		a.set_build(1)
+		an["cat%d" % c] = a.build_tris[1]
+		ok = ok and int(a.build_tris[1]) <= 200
+		a.queue_free()
+	# the eight extras: still ONE draw call, each wearing its own build by distance
+	var x := CastExtras.new()
+	x.setup([Vector3(-15, 0, 0), Vector3(15, 0, 0)], [], 8)
+	add_child(x)
+	var draws := x.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
+	var builds: Array = x.cost()["per_look_builds"]
+	var xb_ok := true
+	for b in builds:
+		xb_ok = xb_ok and int(b[1]) <= 300 and int(b[2]) <= 120
+	cam.global_position = Vector3(0, 1.5, 60.0)
+	x._builds_by_distance()
+	var far_t: int = x.tris
+	var lv_far: Array = x.levels.duplicate()
+	cam.global_position = Vector3(0, 1.5, 20.0)
+	x._builds_by_distance()
+	var t20: int = x.tris
+	var all20 := true
+	for i in 8:
+		var d: float = cam.global_position.distance_to((x.figs[i] as Node3D).global_position)
+		all20 = all20 and (int(x.levels[i]) == 1 if d > 10.0 and d < 24.4 else true)
+	var xr := {"draws": draws, "builds": builds, "tris_all_far": far_t, "tris_at_20m": t20, "levels_20m": x.levels.duplicate(), "levels_60m": lv_far}
+	var xok := draws == 1 and xb_ok and far_t <= 8 * 120 and t20 <= 8 * 300 and all20
+	ok = ok and xok
+	x.queue_free()
+	CastRig.lens_cam = null
+	cam.queue_free()
+	return {"pass": ok, "people": res, "animals": an, "extras": xr, "extras_ok": xok}
+
+## (brief 137) the change of build is never seen up close: the lens walks in from 45 m to 1 m and
+## out again (a sprint's step a frame) past a resident, an extra and the puppy: every change is
+## beyond 9 m; a person in a hello or a beat keeps the build she wears; a beat begins on the full one.
+func _case_far_switch() -> Dictionary:
+	var cam := Camera3D.new()
+	add_child(cam)
+	CastRig.lens_cam = cam
+	var p := _person("old_lady")
+	var pup := CastDog.new("puppy")
+	pup.idle = false
+	add_child(pup)
+	pup.global_position = Vector3(1.0, 0, 0)
+	var x := CastExtras.new()
+	x.setup([Vector3(-1, 0, -0.5), Vector3(1, 0, -0.5)], [], 2)
+	add_child(x)
+	x.set_process(false)
+	var walk := []
+	for k in 880:
+		walk.append(45.0 - 0.05 * k)
+	for k in 880:
+		walk.append(1.0 + 0.05 * k)
+	for z in walk:
+		cam.global_position = Vector3(0.3, 1.4, z)
+		p.build_by_distance()
+		pup.build_by_distance()
+		x._builds_by_distance()
+	var dists := []
+	for l in p.build_log + pup.build_log:
+		dists.append(float(l[1]))
+	for l in x.build_log:
+		dists.append(float(l[2]))
+	var min_d: float = dists.min() if not dists.is_empty() else 0.0
+	var changes := [p.build_log.size(), pup.build_log.size(), x.build_log.size()]
+	# held: in a hello she keeps her build while the lens comes in past 9.4 m
+	cam.global_position = Vector3(0, 1.4, 12.0)
+	p.build_by_distance()
+	var lv12 := p.build_level
+	p.hello_step = "turn"
+	cam.global_position = Vector3(0, 1.4, 9.2)
+	p.build_by_distance()
+	var held := p.build_level == lv12
+	p.hello_step = ""
+	p.build_by_distance()
+	var after := p.build_level
+	# a beat begins on the full build (at 12 m), and stays on it to its end however far she is
+	cam.global_position = Vector3(0, 1.4, 12.0)
+	p.build_by_distance()
+	var before_beat := p.build_level
+	p.perform("hail", null)
+	var beat_full := p.build_level == 0
+	cam.global_position = Vector3(0, 1.4, 30.0)
+	p.build_by_distance()
+	var beat_kept := p.build_level == 0
+	var ok: bool = min_d > BUILD_MIN_T and changes[0] >= 4 and changes[1] >= 2 and changes[2] >= 4 and lv12 == 1 and held and after == 0 and before_beat == 1 and beat_full and beat_kept
+	CastRig.lens_cam = null
+	for n in [p, pup, x, cam]:
+		n.queue_free()
+	return {"pass": ok, "nearest_change_m": snappedf(min_d, 0.01), "changes_lady_puppy_extras": changes, "held_in_hello": held, "after_hello": after,
+		"beat_starts_full_from": before_beat, "beat_full": beat_full, "beat_kept_at_30m": beat_kept}
+
+const BUILD_MIN_T := 9.0

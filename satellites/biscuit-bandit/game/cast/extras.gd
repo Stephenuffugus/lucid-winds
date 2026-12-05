@@ -59,6 +59,16 @@ var _cum: Array = []
 var _len := 0.0
 var _rng := RandomNumberGenerator.new()
 var attach_count := 0
+# (brief 137) the far builds: per extra its index lists for builds 0 (the cheap near one, ~950),
+# 1 (beyond 10 m from the lens, ~300) and 2 (beyond 25 m, ~120), the build it wears, the changes
+var idx: Array = []
+var look_tris: Array = []
+var levels: Array = []
+var build_log: Array = []
+var _arrays: Array = []
+var _am: ArrayMesh
+var _mat: Material
+var auto_build := true
 
 func setup(p: Array, wins := [], n := 8) -> void:
 	path = p
@@ -101,7 +111,6 @@ func _make() -> void:
 	var C := PackedColorArray()
 	var BI := PackedInt32Array()
 	var BW := PackedFloat32Array()
-	var I := PackedInt32Array()
 	for k in count:
 		var f := CastPerson.new(LOOKS[k % LOOKS.size()].duplicate())
 		f.host = self
@@ -111,17 +120,28 @@ func _make() -> void:
 		f.pose_every = 2
 		add_child(f)
 		f.make()
-		var base := V.size()
-		V.append_array(f._V)
-		N.append_array(f._N)
-		C.append_array(f._C)
-		for b in f._BI:
-			BI.append(b + bones)
-		BW.append_array(f._BW)
-		for ix in f._I:
-			I.append(ix + base)
+		# (brief 137) all three builds of every extra live in the one vertex list; which one each
+		# extra wears is only a choice of its index list, so the crowd stays ONE draw call
+		var per := []
+		var per_t := []
+		for lv in 3:
+			var a: Array = [f._V, f._N, f._C, f._BI, f._BW, f._I] if lv == 0 else f.build_arrays(lv)
+			var base := V.size()
+			V.append_array(a[0])
+			N.append_array(a[1])
+			C.append_array(a[2])
+			for b in (a[3] as PackedInt32Array):
+				BI.append(b + bones)
+			BW.append_array(a[4])
+			var ix := PackedInt32Array()
+			for q in (a[5] as PackedInt32Array):
+				ix.append(q + base)
+			per.append(ix)
+			per_t.append(ix.size() / 3)
+		idx.append(per)
+		look_tris.append(per_t)
+		levels.append(0)
 		bones += f._parent.size()
-		tris += f.tris
 		figs.append(f)
 	# where each starts: spread along the path, some each way; a pair shares one place
 	for k in count:
@@ -135,17 +155,16 @@ func _make() -> void:
 			e["v"] = o["v"]
 			e["side"] = float(o["side"]) + 0.62
 		st.append(e)
-	var am := ArrayMesh.new()
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = V
-	arrays[Mesh.ARRAY_NORMAL] = N
-	arrays[Mesh.ARRAY_COLOR] = C
-	arrays[Mesh.ARRAY_BONES] = BI
-	arrays[Mesh.ARRAY_WEIGHTS] = BW
-	arrays[Mesh.ARRAY_INDEX] = I
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	am.surface_set_material(0, (figs[0] as CastRig)._material())
+	_arrays = []
+	_arrays.resize(Mesh.ARRAY_MAX)
+	_arrays[Mesh.ARRAY_VERTEX] = V
+	_arrays[Mesh.ARRAY_NORMAL] = N
+	_arrays[Mesh.ARRAY_COLOR] = C
+	_arrays[Mesh.ARRAY_BONES] = BI
+	_arrays[Mesh.ARRAY_WEIGHTS] = BW
+	_am = ArrayMesh.new()
+	_mat = (figs[0] as CastRig)._material()
+	_set_index()
 	_skel = RenderingServer.skeleton_create()
 	RenderingServer.skeleton_allocate_data(_skel, bones)
 	for f in figs:
@@ -153,7 +172,7 @@ func _make() -> void:
 	mesh_inst = MeshInstance3D.new()
 	mesh_inst.name = "ExtrasMesh"
 	mesh_inst.layers |= CastRig.CAST_LAYER
-	mesh_inst.mesh = am
+	mesh_inst.mesh = _am
 	mesh_inst.skeleton = NodePath("")
 	var lo := Vector3(INF, INF, INF)
 	var hi := Vector3(-INF, -INF, -INF)
@@ -179,6 +198,42 @@ func _make() -> void:
 	set_shadow(shadow)
 	_place(0.0)
 
+## The crowd's one surface from each extra's chosen build (only the index list changes).
+func _set_index() -> void:
+	var I := PackedInt32Array()
+	for i in figs.size():
+		I.append_array(idx[i][levels[i]])
+	_arrays[Mesh.ARRAY_INDEX] = I
+	_am.clear_surfaces()
+	_am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays)
+	_am.surface_set_material(0, _mat)
+	tris = I.size() / 3
+	_attach()
+
+## Each frame: each extra's build by its distance from the lens (never inside 9 m, never in a hello).
+func _builds_by_distance() -> void:
+	if not auto_build:
+		return
+	var changed := false
+	for i in figs.size():
+		var f: CastPerson = figs[i]
+		var p = f.lens_pos()
+		if not (p is Vector3):
+			return
+		var dist := (p as Vector3).distance_to(f.global_position)
+		var want := f.want_build(dist, int(levels[i]))
+		if want != int(levels[i]) and not f.build_held():
+			build_log.append([i, want, snappedf(dist, 0.01)])
+			levels[i] = want
+			changed = true
+	if changed:
+		_set_index()
+
+## Wear build `lv` for extra `i` (the rules and the shows).
+func set_build(i: int, lv: int) -> void:
+	levels[i] = clampi(lv, 0, 2)
+	_set_index()
+
 func _attach() -> void:
 	attach_count += 1
 	if mesh_inst != null and _skel.is_valid():
@@ -199,14 +254,15 @@ func set_shadow(mode: String) -> void:
 
 ## What the crowd costs: one mesh for all of them.
 func cost() -> Dictionary:
-	return {"extras": count, "tris": tris, "draws": 1, "blob_draws": 1 if shadow == "blob" else 0, "blob_tris": 12 * count if shadow == "blob" else 0,
+	return {"extras": count, "tris": tris, "levels": levels.duplicate(), "draws": 1, "blob_draws": 1 if shadow == "blob" else 0, "blob_tris": 12 * count if shadow == "blob" else 0,
 		"shadow_draws": 1 if shadow == "real" else 0, "shadow_tris": tris if shadow == "real" else 0, "bones": bones,
-		"per_look": figs.slice(0, mini(count, LOOKS.size())).map(func(f): return f.tris)}
+		"per_look": look_tris.slice(0, mini(count, LOOKS.size())).map(func(t): return t[0]), "per_look_builds": look_tris.slice(0, mini(count, LOOKS.size()))}
 
 func _process(dt: float) -> void:
 	if figs.is_empty():
 		return
 	_place(dt)
+	_builds_by_distance()
 
 func _place(dt: float) -> void:
 	var dog: Node3D = (figs[0] as CastRig).dog_node()

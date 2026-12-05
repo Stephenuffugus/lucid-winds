@@ -174,6 +174,7 @@ func _sheen(p: Vector3, n: Vector3, c: Color, tag: String) -> Color:
 	return c.lerp(C_SHEEN, k * 0.4)
 
 func _build() -> void:
+	far_at = [12.0]                  # (brief 137) the cheap build beyond 12 m from the lens
 	var S := SIZE
 	bone("root", "", Vector3.ZERO)
 	bone("body", "root", Vector3(0, 0.15, 0) * S, Vector3(0.0, 0, 0))
@@ -513,3 +514,19 @@ func pose_frame(dt: float) -> void:
 
 func shown() -> Dictionary:
 	return sm.duplicate()
+
+# ------------------------------------------------------------------ the far build (brief 137)
+## Beyond 12 m from the lens: about 130 triangles: the black body, head and beak, the wings
+## folded or spread, the legs and the tail. (A crow at 12 m is a dark shape; the wings read.)
+func _far_shapes(_level: int) -> void:
+	var S := SIZE
+	var bk := C_BLACK
+	tube([Vector3(0, 0.178, -0.088) * S, Vector3(0, 0.16, -0.03) * S, Vector3(0, 0.138, 0.052) * S, Vector3(0, 0.124, 0.098) * S],
+		[Vector2(0.03, 0.03) * S, Vector2(0.055, 0.06) * S, Vector2(0.044, 0.047) * S, Vector2(0.02, 0.018) * S],
+		[["neck", "body", 0.6], ["body", "body", 0.0], ["body", "body", 0.0], ["body", "tail", 0.3]], bk, 5, true, true)
+	far_ball("head", Vector3(0, -0.002, 0.004) * S, Vector3(0.92, 0.9, 1.15) * 0.041 * S, 5, 3, func(_d): return bk)
+	cone("head", 0.017 * S, 0.075 * S, Vector3(0, -0.006, -0.03) * S, C_BEAK, Vector3(-PI * 0.5 - 0.1, 0, 0), Vector3(0.82, 1.0, 1.0), 4, 0.0)
+	for e in ["l", "r"]:
+		far_chain(["wing_" + e, "wing1_" + e, "wing2_" + e], [Vector2(0.006, 0.03) * S, Vector2(0.005, 0.03) * S, Vector2(0.004, 0.018) * S], bk, 3, Vector3(0, 0, 0.06) * S)
+		far_chain(["leg_" + e, "shin_" + e, "foot_" + e], [0.009 * S, 0.004 * S, 0.004 * S], C_LEG, 3)
+	far_chain(["tail"], [Vector2(0.03, 0.006) * S, Vector2(0.036, 0.004) * S], bk, 3, Vector3(0, -0.01, 0.1) * S)

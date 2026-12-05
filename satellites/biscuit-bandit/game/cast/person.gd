@@ -248,93 +248,160 @@ func signature(at = null) -> bool:
 func acting() -> String:
 	return act_name
 
-# ------------------------------------------------------------------ far away: the cheap build (step 10, the budget)
-## HOME's busiest evening view drew 64,716 triangles with the cast present (19,944 of it the cast):
-## over the 60,000. Beyond LOD_FAR metres from the dog a person draws the extras' own cheap build
-## (`lo`, about 800 triangles) on the SAME bones and the same material, made once, the first time
-## they are far; back within LOD_FAR - 0.5 m the full person again. At 10 m a head is about 10 px:
-## the face is not what reads there, the body is (the stance, the friendship look, the walk).
-## (brief 128) 10 -> 8 m: the WORLD lane's merged HOME evening street still drew 63,687 triangles with
-## the cast (report 129); at 8 m a head is about 12 px, the body is what reads (the hail, the stance).
-const LOD_FAR := 8.0
-var auto_lod := true
-var lod_far := false
-var lo_mesh: MeshInstance3D = null
-var lo_tris := 0
+# ------------------------------------------------------------------ far away: the cheap builds (brief 137)
+## Beyond 10 m from the lens a person wears a build of about 300 triangles, beyond 25 m about 120
+## (CastRig's far builds: the same bones, pose and material, no shadow of its own, made once on
+## first use). Both keep what reads at that size: the height and build, the coat's and the
+## trousers' colours, the hair or the hat, arms and legs that walk and wave. Never a change inside
+## 9 m of the lens, never during a hello or a beat; a beat begins on the full build (perform()).
+## (Was: the ~900 triangle `lo` build beyond 8 m from the DOG, which changed in plain view.)
+const FAR_AT := [10.0, 25.0]
 
-func shadow_by_distance() -> void:
-	super.shadow_by_distance()
-	if not auto_lod or mesh_inst == null:
-		return
-	var d := dog_node()
-	if d == null:
-		return
-	var dist := Vector2(d.global_position.x - global_position.x, d.global_position.z - global_position.z).length()
-	if dist > LOD_FAR and not lod_far:
-		set_lod(true)
-	elif dist < LOD_FAR - 0.5 and lod_far:
-		set_lod(false)
+func build_held() -> bool:
+	return hello_step != "" or performing != ""
 
-## The cheap build on (far) or off. (Not the rig's `set_far`, which is the blob and every third frame.)
-func set_lod(far: bool) -> void:
-	if far and lo_mesh == null:
-		_make_lo()
-	lod_far = far and lo_mesh != null
-	mesh_inst.visible = not lod_far
-	if lo_mesh != null:
-		lo_mesh.visible = lod_far
-	if lod_far:
-		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if blob != null and shadow_wanted == "real":
-			blob.visible = true
-	elif shadow_wanted == "real":
-		_apply_shadow(shadow_mode)
+## Is she far? (kept for older callers: true on either cheap build)
+var lod_far: bool:
+	get:
+		return build_level > 0
 
-func _make_lo() -> void:
-	if lo_mesh != null or mesh_inst == null or lo or host != null:
-		return
-	var keep := [_V, _N, _C, _BI, _BW, _I, tri_log.duplicate(), tris, _tri_at]
-	_tri_at = 0
-	_V = PackedVector3Array()
-	_N = PackedVector3Array()
-	_C = PackedColorArray()
-	_BI = PackedInt32Array()
-	_BW = PackedFloat32Array()
-	_I = PackedInt32Array()
-	lo = true
-	_shapes()
+func _far_shapes(level: int) -> void:
+	var was_lo := lo
 	lo = false
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _V
-	arrays[Mesh.ARRAY_NORMAL] = _N
-	arrays[Mesh.ARRAY_COLOR] = _C
-	arrays[Mesh.ARRAY_BONES] = _BI
-	arrays[Mesh.ARRAY_WEIGHTS] = _BW
-	arrays[Mesh.ARRAY_INDEX] = _I
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	am.surface_set_material(0, _mat)
-	lo_tris = _I.size() / 3
-	_V = keep[0]; _N = keep[1]; _C = keep[2]; _BI = keep[3]; _BW = keep[4]; _I = keep[5]
-	tri_log = keep[6]
-	tris = keep[7]
-	_tri_at = keep[8]
-	lo_mesh = MeshInstance3D.new()
-	lo_mesh.name = "CastMeshLo"
-	lo_mesh.mesh = am
-	lo_mesh.skeleton = NodePath("")
-	lo_mesh.custom_aabb = _aabb()
-	lo_mesh.layers = mesh_inst.layers
-	lo_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lo_mesh.visible = false
-	lo_mesh.tree_entered.connect(_attach_lo)
-	add_child(lo_mesh)
-	_attach_lo()
-
-func _attach_lo() -> void:
-	if lo_mesh != null and _skel.is_valid():
-		RenderingServer.instance_attach_skeleton(lo_mesh.get_instance(), _skel)
+	var v2 := CastRig.face_v >= 2
+	var skin := _c("skin", Color(0.94, 0.76, 0.62))
+	if v2:
+		skin = CastRig.safe_skin(skin)
+	var hair := _c("hair", Color(0.28, 0.18, 0.12))
+	var top := _c("top", Color(0.3, 0.45, 0.7))
+	var bottom := _c("bottom", Color(0.28, 0.3, 0.38))
+	var shoes := _c("shoes", Color(0.2, 0.15, 0.12))
+	var legs_col := _c("legs_col", skin)
+	var bottom_kind := str(spec.get("bottom_kind", "trousers"))
+	var top_kind := str(spec.get("top_kind", "shirt"))
+	var jk := top_kind in ["jacket", "cardigan"]
+	var apron = spec.get("apron", null)
+	var coat_col: Color = apron if apron is Color and level == 2 else top
+	var sleeves := str(spec.get("sleeves", "short" if (top_kind == "shirt" and age == "child") else ("rolled" if top_kind == "shirt" else "long")))
+	var style := str(spec.get("hair_style", "short"))
+	var hat := str(spec.get("hat", ""))
+	var hcol := _c("hat_col", Color(0.2, 0.25, 0.45))
+	var u := H
+	var mid := level == 1
+	var sides_l := 4 if mid else 3
+	var knee := leg - thigh
+	# ---- legs: hip, knee, ankle (the far one: the ankle ring in the shoe's colour)
+	for e in [["l", -1.0], ["r", 1.0]]:
+		var x: float = float(e[1]) * hw
+		var l0: String = "leg0_" + e[0]
+		var l1: String = "leg1_" + e[0]
+		var ft: String = "foot_" + e[0]
+		var trous := bottom_kind == "trousers"
+		var c_hip := bottom if bottom_kind != "skirt" else legs_col
+		var c_knee := bottom if trous else legs_col
+		var c_ank := (bottom.darkened(0.12) if trous else legs_col) if mid else shoes
+		var r0 := (0.056 + 0.014 * build) * u * (1.04 if trous else 1.0)
+		var r1 := (0.036 + 0.006 * build) * u * (1.2 if trous else 1.0)
+		var r2 := (0.031 if trous else 0.022) * u
+		tube([Vector3(x, leg + 0.03 * u, 0.0), Vector3(x, knee, 0.0), Vector3(x, ankle + 0.008 * u, 0.006 * u)],
+			[r0, r1, r2], [[l0, l0, 0.0], [l0, l1, 0.5], [l1, ft, 0.3]], [c_hip, c_knee, c_ank], sides_l, false, false)
+		if mid:
+			boxm(ft, Vector3(0.06 * u, 0.045 * u, 0.15 * u), Vector3(0, -ankle + 0.022 * u, -0.03 * u), shoes)
+	mark("far_legs")
+	# ---- the torso: (a skirt's hem), the hips, the waist, the chest, the shoulders, the neck
+	var us := [-0.16, 0.3, 0.64, 0.9] if mid else [-0.16, 0.5, 0.9]
+	var hem_u := -0.07 if jk else 0.3
+	var tpath := []
+	var trad := []
+	var twts := []
+	var tcols := []
+	if bottom_kind == "skirt":
+		var hem_y := leg - thigh - 0.05 * u
+		var hr2 := (0.15 + 0.035 * build) * u
+		tpath.append(Vector3(0, hem_y, 0.0))
+		trad.append(Vector2(hr2, hr2 * 0.9))
+		twts.append(["hips", "hips", 0.0])
+		tcols.append(bottom)
+	for uu in us:
+		var r := _ring(uu)
+		tpath.append(Vector3(0, leg + uu * T, r.z))
+		trad.append(Vector2(r.x, r.y) * (1.04 if uu < 0.0 and jk else 1.0))
+		twts.append(_torso_w(uu))
+		tcols.append(bottom if uu < hem_u else coat_col)
+	if mid:
+		tpath.append(Vector3(0, neck_base + 0.03 * u, 0.004 * u))
+		trad.append(Vector2(0.034, 0.034) * u)
+		twts.append(["neck", "neck", 0.0])
+		tcols.append(skin)
+	if apron is Color and mid:
+		paint = func(p: Vector3, n: Vector3, c: Color, tag: String) -> Color:
+			return apron if tag == "torso" and n.z < -0.5 and p.y > leg + 0.05 * T and p.y < leg + 0.9 * T else c
+		paint_tag = "torso"
+	tube(tpath, trad, twts, tcols, 5 if mid else 4, true, true, Vector3(0, 0, -1))
+	paint_tag = ""
+	paint = Callable()
+	mark("far_torso")
+	# ---- arms: the shoulder, the elbow, the wrist, the hand
+	for e in [["l", -1.0], ["r", 1.0]]:
+		var sx: float = e[1]
+		var a0: String = "arm0_" + e[0]
+		var a1: String = "arm1_" + e[0]
+		var hd: String = "hand_" + e[0]
+		var sh := rest_at(a0)
+		var el := rest_at(a1)
+		var wr := rest_at(hd)
+		var tip := wr + Vector3(0, -hand_l * 0.85, 0)
+		var ra := (0.034 + 0.01 * build) * u * (1.12 if jk else 1.0)
+		var c_el := top if sleeves != "short" else skin
+		var c_wr := top if sleeves == "long" else skin
+		if mid:
+			tube([sh + Vector3(0, 0.01 * u, 0), el, wr, wr + Vector3(0, -0.012 * u, 0), tip],
+				[ra, ra * 0.78, ra * 0.62, 0.022 * u, 0.018 * u],
+				[[a0, a0, 0.0], [a0, a1, 0.5], [a1, a1, 0.0], [hd, hd, 0.0], [hd, hd, 0.0]],
+				[top, c_el, c_wr, skin, skin], 4, false, true)
+		else:
+			tube([sh + Vector3(0, 0.01 * u, 0), el, tip], [ra, ra * 0.72, 0.02 * u],
+				[[a0, a0, 0.0], [a0, a1, 0.5], [hd, hd, 0.0]], [top, c_el, skin], 3, false, false)
+	mark("far_arms")
+	# ---- the head: one ball, painted hair (or a hat) over the face; the hair's own shape where it reads
+	var cap_col: Color = hair
+	var cap_h := 0.4                     # the hairline: hair above it, lower behind (+z is the back of the head)
+	if hat in ["cap", "flatcap", "kerchief", "beanie"]:
+		cap_col = hcol
+		cap_h = 0.32 if hat != "beanie" else 0.12
+	var hair_back := style in ["bun", "long", "bob", "pony", "curly"]
+	var colf := func(d: Vector3) -> Color:
+		if style == "bald" and hat == "":
+			return hair if d.z > 0.35 and absf(d.y) < 0.3 else skin
+		if d.y > cap_h - 0.45 * (d.z + 1.0):
+			return cap_col if (hat == "" or d.y > cap_h - 0.12 * (d.z + 1.0)) else hair
+		if hair_back and d.z > -0.1 and d.y > -0.75:
+			return hair
+		return skin
+	var hs := Vector3(hx, hr, hz) * (Vector3(1.08, 1.04, 1.04) if style == "curly" else Vector3.ONE)
+	far_ball("head", Vector3(0, 0.02 * hr, 0.02 * hr), hs, 6 if mid else 5, 4 if mid else 3, colf)
+	if mid:
+		match style:
+			"bun":
+				if hat == "":
+					far_ball("head", Vector3(0, 0.64 * hr, 0.82 * hr), Vector3.ONE * hr * 0.34, 4, 3, func(_d): return hair)
+			"pony":
+				tube([Vector3(0, 0.45 * hr, 0.85 * hr), Vector3(0, -0.2 * hr, 1.05 * hr), Vector3(0, -0.95 * hr, 0.92 * hr)].map(func(q): return rest_at("head") + q),
+					[hr * 0.2, hr * 0.18, hr * 0.06], [["head", "head", 0.0], ["head", "head", 0.0], ["head", "head", 0.0]], hair, 3, false, false)
+			"long":
+				far_ball("head", Vector3(0, -0.55 * hr, 0.55 * hr), Vector3(0.82, 1.2, 0.46) * hr, 4, 3, func(_d): return hair)
+		match hat:
+			"cap", "flatcap":
+				boxm("head", Vector3(hx * 1.5, hr * 0.06, hr * 0.5), Vector3(0, 0.48 * hr, -0.78 * hr), hcol.darkened(0.35), Vector3(-0.2, 0, 0))
+			"sunhat":
+				tube([Vector3(0, 0.5 * hr, 0.06 * hr), Vector3(0, 0.56 * hr, 0.06 * hr)].map(func(q): return rest_at("head") + q),
+					[hr * 1.55, hr * 1.5], [["head", "head", 0.0], ["head", "head", 0.0]], hcol, 6, true, true)
+				far_ball("head", Vector3(0, 0.62 * hr, 0.08 * hr), Vector3(hx * 1.12, hr * 0.42, hz * 1.1), 5, 3, func(_d): return hcol)
+	elif hat == "sunhat":
+		tube([Vector3(0, 0.5 * hr, 0.06 * hr), Vector3(0, 0.6 * hr, 0.06 * hr)].map(func(q): return rest_at("head") + q),
+			[hr * 1.5, hr * 1.0], [["head", "head", 0.0], ["head", "head", 0.0]], hcol, 5, false, true)
+	mark("far_head")
+	lo = was_lo
 
 # ------------------------------------------------------------------ performances (step 10, item 3)
 ## A beat a scene asks for by name: the act, the words in a bubble (CastWords, four words at
@@ -367,6 +434,11 @@ func frame_points() -> Array:
 func perform(what: String, at = null) -> bool:
 	if not act(what):
 		return false
+	# (brief 137) a beat is played on the full build: changed now, as it begins (her whole arm
+	# goes up at that instant), and held until it ends; from beyond 25 m it stays the far one
+	if build_level > 0 and host == null and lens_dist() < float(FAR_AT[1]):
+		build_log.append([0, snappedf(lens_dist(), 0.01), true])
+		set_build(0)
 	performing = what
 	perform_target = at
 	_perf_fired = {}
@@ -938,6 +1010,7 @@ func _c(k: String, d: Color) -> Color:
 ## clothes in two or three colours with one detail each. Widths are fractions of the
 ## height, so a tall thin postman and a short round old lady come from one recipe.
 func _build() -> void:
+	far_at = FAR_AT.duplicate()
 	age = str(spec.get("age", "grown"))
 	lo = int(spec.get("lod", 0)) >= 1
 	H = float(spec.get("height", 1.27 if age == "child" else (1.58 if age == "old" else 1.72)))
