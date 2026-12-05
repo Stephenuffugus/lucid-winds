@@ -197,7 +197,10 @@ func _place_cam() -> void:
 			var to_door := Vector3(_through.x - _at.x, 0.0, _through.z - _at.z)
 			if to_door.length() > 0.3:
 				var right := to_door.normalized().cross(Vector3.UP)
-				var hy := atan2(-right.x, -right.z)
+				# (seen 17:28: across the line her head tucked away and her tail hung over the rim at the lens) her
+				# nose turned three quarters toward the lens, so her face reads and her tail lies away from it
+				var face := (right - to_door.normalized() * 0.85).normalized()
+				var hy := atan2(-face.x, -face.z)
 				if "heading" in d:
 					d.set("heading", hy)
 				(d as Node3D).rotation.y = hy
