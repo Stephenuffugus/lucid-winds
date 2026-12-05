@@ -218,7 +218,7 @@ func _run() -> void:
 		"clock_parts", "clock_moves", "clock_hold",
 		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat", "ev_seen_gate", "ev_seen_door", "ev_tut_lens", "ev_one_meal", "ev_budget"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
-	var LONG := ["answers_10min"]
+	var LONG := ["answers_10min", "ev_budget"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
