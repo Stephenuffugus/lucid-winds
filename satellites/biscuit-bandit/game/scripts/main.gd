@@ -618,6 +618,34 @@ func _debug(a) -> Variant:
 	if d.has("follower"):
 		var fp = d["follower"]
 		dog.follower = Vector3(fp[0], fp[1], fp[2]) if fp is Array else null
+	# step 10 (pictures only): a plate of food in front of her to steal; the ground's kind
+	# held (the room has only wood, tile and carpet); the Actions panel
+	if d.has("steal_food"):
+		var sp: Array = d["steal_food"]
+		var food := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.16, 0.06, 0.11)
+		food.mesh = bm
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = Color(0.92, 0.72, 0.42)
+		food.material_override = fm
+		food.name = "Lunch"
+		add_child(food)
+		food.global_position = Vector3(sp[0], sp[1], sp[2])
+		if d.get("now", false):
+			dog.steal_beat(food)
+	if d.has("steal_now"):
+		var f = get_node_or_null("Lunch")
+		if f:
+			dog.steal_beat(f)
+	if d.has("ground"):
+		dog._gk = str(d["ground"])
+		dog._gk_t = 99999.0 if str(d["ground"]) != "" else 0.0
+	if d.has("panel"):
+		if d["panel"]:
+			ui.open_actions()
+		else:
+			ui.close_actions()
 	if d.has("call"):
 		var c: Array = d["call"]
 		var args := []

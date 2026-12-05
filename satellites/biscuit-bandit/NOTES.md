@@ -1,5 +1,88 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026, STEP 10 (brief 114, the feel): what other lanes call now
+
+Branch `biscuit-dec04`, the world's step 9 head (0ced1f3ff) merged in first (22d2acfbd, 54/54 on it). Built on
+the plan's recommendations for: none of the ten questions directly; "Tut tut is the worst" (a comic beat: the
+caught look ends in a hopeful wag) and "she may eat what she steals" (the gulp) are the owner's own order.
+A commit and a rule each; the rules are 66 (`node test/rules.mjs`, about 3 to 4 minutes on this busy box) plus
+`node test/dog-walls.mjs` (HOME, the camera's wall sweep).
+
+### Asked of other lanes (step 10)
+- **STORY**: call `dog.steal_beat(item)` at the take (it hides the item, never frees it; `ate(item)` says when);
+  for "Tut tut" `dog.set_mood("guilty", 1, 4)` and `cam.frame_two(lady, dog, 4)` (`cam.end_two()` ends it early);
+  the nap: `dog.nap()` then `dog.wake_up()` (signal `woke`); `dog.is_sneaking()` and `dog.heard_r` (metres)
+  for the cat and the old lady; your Sniff button can go into the paused panel with one line,
+  `ui.add_action("sniff", "Sniff", "nose", hide.toggle_sniff)` (on screen it sits 3 px into Bark's touch area
+  at 844 x 390; the nearer centre wins, so it still works); the plate and the basket join `greetable` with
+  `hello_kind()` "take" and "nap" (the paw says Take / Nap and calls their `on_dog_hello`).
+- **WORLD**: the page's `window.buzz(ms)` (the dog calls it at the steal; without it she uses
+  navigator.vibrate). Her shadow's stand-in is on her own body now (a "ShadowProxy" beside DogMesh,
+  SHADOWS_ONLY, 452 triangles): `_shade_dogs` finds it and still flips real/blob as before. The dust is ONE
+  more draw call (MultiMesh "PawDust", at most 96 triangles, none indoors on carpet).
+- **SOUND**: names `steal`, `gulp`, `yawn`, `sneak_on`, `sneak_off` (plus `hello`). Footsteps by
+  `dog.ground_kind()` and quieter while `dog.is_sneaking()`.
+- **TOWN**: `ground_kind(p)` on the section root is read (`dog.room`); things that should FADE between the lens
+  and her instead of stopping the lens (lamp posts, branches, signs): add them to the group `cam_fade`.
+- **CAST**: your `offers(what, at)` after a hello is now answered: she takes a biscuit or a crust and gulps
+  (`dog.eat_treat(at)`); hide the offer mesh at about 1.0 s (she closes on it at 0.9 s).
+
+| Piece | What it is | Rule |
+|---|---|---|
+| The screen (ui.gd) | Stick left; Jump (bottom right) and Bark (left of it); the paw ABOVE them only while something is in reach (a greetable; a food in reach in the room, "Take"; the bed while carrying, "Drop"); Turn shares the paw's place; one small Actions button top right. Every button 48 px+ as drawn, SAFE_SIDE 48 px from the sides (a notch on its side is 47), SAFE_BOTTOM 22 (the home bar); upright 16/47/34. Nothing above 44 px between a quarter and three quarters of the width. The touch nearest a button's centre wins. | `screen_layout`, `controls_clear` |
+| The Actions panel | `ui.open_actions()` / `close_actions()` (the button or Tab; Escape closes; keys 1-9 pick). PAUSES the game (`get_tree().paused`, the ui runs ALWAYS). Sit, Lie down, Shake, Sneak, Grab/Drop (88 px buttons with pictures), then the lanes' own: `ui.add_action(id, label, picture, callable)`, `ui.remove_action(id)`; pressing closes the panel first. A touch outside the card closes it. Keys: C sneak, X lie down, H shake. | `screen_layout` |
+| Gait by reach | The touch stick: under 0.42 of its reach a walk, a trot by 0.72, from 0.9 a run (`ui.run_on`, every scene already reads it), back to a trot under 0.8. Keyboard: keys trot, Shift runs, Alt walks. | `gait_sneak` |
+| Sneak | `dog.toggle_sneak()`, `set_sneak(on)`, `is_sneaking()`; belly low (channel sneak 1, standing too), at most 1.1 m/s, quiet, no dust, a mark over the stick. The part-way walk keeps careful paws (sneak 0.35). `dog.heard_r` / `heard_radius()`: still 1 m, walk 4.6, trot 7.8, run 13.2; x0.3 sneaking; 10 m for 0.8 s after a bark, a landing, a skid. | `gait_sneak`, `quiet_walk` |
+| Lie down | `dog.toggle_lie()`, `lying()`: lies with her head up (lie 0.8); the stick or Jump gets her up. | `screen_layout` |
+| The feel | A crouch before the jump (0.05 s; signal `jumped`, `landed(strength)`); the scrabble never holds her off the mark (only the run's kick past a trot is late); a lean into every turn from a walk; the skid slides 1.7x on tile and wood, 0.6x on carpet (`dog.ground_kind()`, `skid_slip()`); the tail LAGS on a spring (`body.tail_lag`); paw dust by ground in ONE MultiMesh (`DogDust`). | `feel`, `press_motion`, `moves_cute` |
+| The steal | `dog.steal_beat(item)`: the picture holds 0.1 s (her pose and the lens, `cam.hold()`; clock and sound run on), the jaw snaps, the food glides in, a gulp, the tail spins; `buzz(ms)`; control back at 0.45 s. `stealing()`, `held_picture()`. | `steal_caught` |
+| The caught look | `set_mood("guilty", 1, s)`: ears flat, eyes wide, tail low, a cower, no walking for 0.8 s; the last quarter (at most 0.9 s) one hopeful wag, ears half up. | `steal_caught`, `ears_spring` |
+| Waking | `dog.nap()`, `dog.wake_up()` (2.87 s: head up, yawn, stretch, shake, steps out; the stick or Jump cuts it at once), signal `woke`. | `wake_up` |
+| The camera | Look-ahead on the aim (`cam.ahead`); `cam.frame_two(a, b, s)`, `end_two()`, `two_shot_on()`; `cam.hold(s)`; the fade group `cam_fade`; never in a wall (cut to the tight place, a DODGE round her out of a corner, a false perch mended); a take or a treat swings it to her side. | `camera_walls`, `frame_two`, `hand_two_shot`, test/dog-walls.mjs |
+| Her shadow | The body builds its own ShadowProxy (452 shadow triangles instead of 8,095). | `shadow_standin` |
+| From behind | No pale underside or pale nape tips; a ruff over the collar's back; one dark ear only. 8,095 triangles. | `faces_away` (lens dot -0.97, head 0.26 m farther than her middle) |
+
+### Press to motion (rule `press_motion`, physics frames at 60 a second, through the input actions)
+| Move | Before (step 9 head) | After | Limit |
+|---|---|---|---|
+| Jump (press to 1 cm up) | 2 frames, 33 ms | 5 frames, 83 ms (the crouch) | 120 ms |
+| Start (still to 5 cm/s) | 1, 17 ms | 1, 17 ms | 2 frames |
+| Stop (let go at a trot to slowing) | 1, 17 ms | 1, 17 ms | 2 frames |
+| Turn (stick swung 90 degrees to her heading moving) | 1, 17 ms | 1, 17 ms | the frame the stick moves |
+| Run start (full stick + run, to 0.5 m/s) | **10, 167 ms** (the scrabble held her) | 4, 67 ms | 4 frames |
+Worst line now: the jump, 83 ms (by design: the crouch).
+
+### The camera's wall tests
+- Room (`camera_walls`): both rooms' eight walls, hugging and straight into each, 1,520 frames: never in a solid,
+  never nearer her middle than 0.72 m after the first 8 frames of a leg (nearest 1.12 m); right after the test
+  teleports her into the NW corner the lens is 0.66 m for two frames (not a place a player reaches).
+- HOME (`test/dog-walls.mjs`, TOWN's home.tscn): the passage (in, both sides, at a run), the back lane (north
+  wall, south wall, at a run), the churchyard wall, the viaduct's face (along both ways, at a run): 2,230
+  frames, never in a solid, nearest 1.78 m. Before the fixes: 7 frames inside the lane's north wall (a false
+  perch) and 22 in the room (the 0.7 m floor pushed the lens into walls).
+
+### Her scripts' share of a frame (rule `frame_share`, headless, this busy 2-core box, 600 frames of trotting,
+turns, runs and skids): brain 290 us, body 391 us, camera 248 us, dust 30 us = 0.96 ms a frame. A phone four
+times slower: 3.8 ms, 23 % of a 60 Hz frame. Not measured: the ui's drawing (in the page's 2D pass).
+
+### Budget (her part)
+She is 8,095 triangles (was 7,825: the nape ruff), 1 draw call; her shadow 452 triangles (was 7,825 drawn
+again); the dust 1 draw call, at most 96 triangles; the controls unchanged (one triangle array + labels).
+
+### Decided alone
+- Bark sits LEFT of Jump on the bottom row (not above it), the paw above both; Actions at the top RIGHT corner
+  (the STORY lane's panel is top left).
+- The paw also answers a food in reach in the room (Take) and the bed while carrying (Drop), so the room plays
+  without opening the panel.
+- The part-way stick is a careful walk (sneak 0.35), the Sneak toggle is the belly-low creep.
+- Old rules re-cut to the brief: `moves_cute` (the scrabble may not slow her off the mark; the skid may last
+  longer on tile), `camera_tight` (8 frames over 62 % allowed: she stands taller in the walk), `quiet_walk`,
+  `under_table` (stick values mapped to the new reach). The watchdog 900 s, the runner 420 s.
+- At a run the lens does not ease further back (the director wanted her a third of the screen at a sprint,
+  brief 79); the look-ahead eases out instead.
+- The fade: no lane's geometry fades today (none is in `cam_fade` yet); the room's table still dithers.
+
+
 ## The DOG lane, 5 Dec 2026, the short job (the director's asks after the sheet of 05:15 UTC)
 
 Branch `biscuit-dec04`, from c0aef336a. A commit and a rule each; 54/54 rules at the end. What the other

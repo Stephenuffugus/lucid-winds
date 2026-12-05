@@ -1,9 +1,12 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 07:55 UTC, the DOG lane, brief 114 (step 10, the feel), IN PROGRESS:** the world's step 9 head
-(0ced1f3ff) merged in. Order: (1) the screen, (2) trot/run/sneak, (3) feel + press-to-motion table, (4) camera,
-(5) steal beat + caught look, (6) wake_up, (7) shadow stand-in + two-shot to her side, (8) back of her head,
-(9) scripts' share of a frame. Done so far: the merge.
+**State, 5 Dec 2026, 09:20 UTC, the DOG lane, brief 114 (step 10, the feel):** world step 9 merged (22d2acfbd). DONE,
+a commit each: (1) the screen + paused Actions panel 9dd3988e8; (2) gait by reach, Sneak, heard_r 32741cf1f; (3) the feel +
+press-to-motion 3f48bce8c; (7a) shadow stand-in on her body 134ba4b9a; (5) steal_beat + caught look c26b982b1; (6) nap/wake_up
+7d140d0a1; (8) from behind 46443738d; (4) camera (look-ahead, frame_two, never in a wall, dodge, perch fix) + (7b) the treat and
+the two-shot + (9) frame share 4ef30f3a7. Rules 66/66 + test/dog-walls.mjs 1/1. NOTES.md top block has the tables and asks.
+NEXT: the sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` from test/dog-feel.mjs (layout|moves|steal, room build on
+8955, check the pck sha1) + test/dog-feel-sheet.py, then report 114 in lw-drafts/week-dec03/reports/.
 
 **State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
 all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
