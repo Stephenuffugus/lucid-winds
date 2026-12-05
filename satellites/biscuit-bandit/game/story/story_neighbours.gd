@@ -2,16 +2,16 @@ class_name StoryNeighbours
 extends Node3D
 ## THE NEIGHBOURS ON THE WAY (STORY lane, step 10): so a new player meets two people between her
 ## gate and the old lady's without looking for them. The child is the ball game's (story_ball.gd,
-## on the pavement by her gate). This adds the POSTMAN on his evening round, at the pillar box
-## west of her gate, emptying it (the CAST lane's postman, worn as it stands: his hello is the
+## on the pavement by her gate). This adds the POSTMAN on his evening round, by the old lady's gate
+## with her post (the CAST lane's postman, worn as it stands: his hello is the
 ## CAST's own, a letter held out, then a tip of the cap). Roles only, no names.
 ## Cost: his full body (about 2,900 triangles, a blob shadow) to FAR_M, then the CAST lane's cheap
 ## build (about 880); 2 draw calls near, 1 far.
 ## When the CAST lane's rounds by part of day land in this corner, the evening rounds replace this.
 
-const POSTMAN_AT := Vector3(3.55, 0.0, 3.75)    # on the pavement, west of the pillar box (5.4, 3.3), on her way west to the old lady's gate
-const POSTMAN_YAW := -2.2                        # facing east-south-east: toward the dog coming out of her gate
-const FAR_M := 8.0
+const POSTMAN_AT := Vector3(0.6, 0.0, 4.45)     # on the pavement by the old lady's gate (her post), on the dog's way west; clear of the pillar box (5.4, 3.3) and not in line behind the child (5 Dec sheet)
+const POSTMAN_YAW := -1.75                       # facing east, a little toward the kerb: toward the dog coming along from her gate
+const FAR_M := 6.0                               # (5 Dec: the street view from her gate read 62,699 triangles with his full body at 7 m)
 
 var story: Node
 var postman: Node3D = null

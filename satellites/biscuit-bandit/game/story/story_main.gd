@@ -269,7 +269,7 @@ func _env() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.65
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 14.0        # was 18: the shadow pass drew the far terraces again (the street views went over 60,000)
+	sun.directional_shadow_max_distance = 11.0        # was 18, then 14: the shadow pass drew the far terraces again (5 Dec, step 10: the street view from her gate 62,699 with the evening's long shadows)
 	add_child(sun)
 	# her face lit (it was in shade): NOT a lamp (in this renderer an omni light draws every
 	# lit thing again: the paws-up view went to 82 draw calls), a warm glow in her own colours

@@ -43,6 +43,7 @@ func _ready() -> void:
 		g.cyl(0.1, 0.004, Vector3(0.62, 0.062, -0.42), Color(0.55, 0.7, 0.9), -1.0, 12))
 	mesh.name = "Basket"
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.visibility_range_end = 16.0
 	add_child(mesh)
 
 ## The yaw that faces her yard's gate from the basket (the dog's heading convention: atan2(-x, -z)).

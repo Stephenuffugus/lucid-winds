@@ -22,7 +22,7 @@ const V = {
   // 3. out to Home: the street at evening, the child at her gate, the postman at the pillar box
   e03: { steps: [{ dog: [8.1, 0.02, 4.5], yaw: PI * 0.5, cam_off: 0, cam_hold: H }, { ev_step: 'hello' }], wait: 3 },
   // 4. meet the neighbours: a hello to the postman, the two dots filling
-  e04: { steps: [{ ev_greet: ['child'] }, { dog: [4.4, 0.02, 4.05], yaw: 1.85, cam_off: 0, cam_hold: H }, { frames: 2 }, { paw: true }, { frames: 4 }], wait: 1 },
+  e04: { steps: [{ ev_greet: ['child'] }, { dog: [1.45, 0.02, 4.35], yaw: 1.75, cam_off: 0, cam_hold: H }, { frames: 2 }, { paw: true }, { frames: 4 }], wait: 1 },
   // 5. win the cat: sitting quietly under its wall
   e05: { steps: [{ ev_greet: ['child', 'postman'] }, { dog: [2.0, 0.02, -2.8], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { sit: true }], wait: 4 },
   // 6. the cat at her door, she comes out to fuss: "In her window! Take the sausages"
