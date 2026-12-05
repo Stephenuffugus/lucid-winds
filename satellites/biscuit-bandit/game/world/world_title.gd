@@ -26,7 +26,7 @@ func handle(a) -> Dictionary:
 	elif bool(d.get("continue", false)):
 		play(false)
 	return {"on": on, "has_save": has_save(), "place": world.get("current") if world else "",
-		"story": _story() != null}
+		"story": _story() != null, "button_sounds": button_sounds}
 
 func _story() -> Node:
 	for n in get_tree().get_nodes_in_group("story_loop"):
@@ -294,6 +294,7 @@ func play(fresh: bool) -> void:
 			(c as CanvasLayer).visible = _ui_was[c]
 	_ui_was.clear()
 	var place: Node = world.get("place")
+	_button_sound(place)
 	var d = place.get("dog") if place else null
 	if d != null and d.get("body") is Node3D:
 		(d.get("body") as Node3D).scale = _body_scale
@@ -305,9 +306,26 @@ func play(fresh: bool) -> void:
 	var s := _story()
 	if s != null:
 		s.call("start_evening", fresh)
+		# the title showed the evening; the clock (the STORY lane's) holds the part of day she was in: every
+		# day listener hears it again (Continue at night is night)
+		var ck = s.get("clock") if is_instance_valid(s) else null
+		if ck != null and (ck as Object).has_method("tell"):
+			(ck as Object).call("tell", 0.0)
 	elif place != null:
 		world.call("_settle", place)
 		for c in place.find_children("*", "Camera3D", true, false):
 			if "front_w" in c:
 				(c as Camera3D).make_current()
 				break
+
+## The SOUND lane's "button" (step 10, brief 119): the title's Play and Continue are pressed on the page, so the
+## engine never saw a touch; the press IS the player's first gesture, so the sound is armed here and played.
+const _SoundEngine := preload("res://sound/sound.gd")
+var button_sounds := 0
+func _button_sound(place: Node) -> void:
+	var fx = place.get("sfx") if place != null else null
+	if fx == null or not (fx as Object).has_method("play"):
+		return
+	_SoundEngine.armed = true
+	(fx as Object).call("play", "button")
+	button_sounds += 1

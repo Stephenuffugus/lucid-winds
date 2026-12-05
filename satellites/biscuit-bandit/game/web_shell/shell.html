@@ -191,6 +191,8 @@ try { window.bbMusicOff = localStorage.getItem('bb_music') === '0' || /[?&]music
 })();
 // A short buzz in the hand where the phone can (the game calls it: WorldPage.buzz(ms)); nothing where it cannot.
 window.bbBuzz = function (ms) { try { if (navigator.vibrate) navigator.vibrate(Math.max(1, Math.min(400, ms | 0))); } catch (e) {} };
+// the DOG lane's steal beat calls window.buzz(ms) (step 10): the same buzz
+window.buzz = window.bbBuzz;
 // The title (step 10): shown when the game has drawn its first picture, over the corner at evening
 // (the game puts it there: bbCall title {on}). Play starts the evening (asking once when a save would be
 // lost), Continue only with a save, the mute is the page's (the same as the drawer's), full screen only

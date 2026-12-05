@@ -12,9 +12,15 @@ extends Node
 const PLACES := [
 	# the TOWN lane's first neighbourhood: the town with `home=1` (its north section laid by hand, the
 	# south section streaming in beyond the viaduct), not built under the loading screen, like the town
-	{"id": "home", "name": "Home", "scene": "res://town/home/home.tscn", "painted": true, "prebuild": false},
-	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch"
-	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
+	# step 10 (brief 119): Home IS the evening: the STORY lane's brain on the TOWN lane's Home (her basket by the
+	# kitchen door, the cast's rounds, the clock, the save). The title and Play open it; the drawer keeps the rest.
+	{"id": "home", "name": "Home", "scene": "res://story/home_evening.tscn", "painted": true, "prebuild": false},
+	# the TOWN lane's own Home page (the town past the viaduct streaming in), kept for testing
+	{"id": "home_town", "name": "Home, the town's page", "scene": "res://town/home/home.tscn", "painted": true, "prebuild": false},
+	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch" (not built under the
+	# loading screen since step 10: its clock tells the hour one frame after _ready, and a place built and
+	# taken straight out of the tree is not in it by then)
+	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true, "prebuild": false},
 	# the town is NOT built under the loading screen: it streams its blocks in while the dog runs,
 	# and that is what the owner's phone is testing (the "worst" number on the pill)
 	{"id": "town", "name": "Town", "scene": "res://town/town.tscn", "painted": true, "prebuild": false},
@@ -26,9 +32,12 @@ const PLACES := [
 	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
 	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
 	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
+	# the KINDS lane (brief 133), drawer places only, not part of the evening: the chooser and the green
+	{"id": "choose", "name": "Choose a dog", "scene": "res://kinds/choose.tscn", "painted": false, "prebuild": false},
+	{"id": "dogs_green", "name": "Dogs on the green", "scene": "res://kinds/dogs_green.tscn", "painted": false, "prebuild": false},
 ]
 ## The page opens here unless `?place=` says otherwise (falls back to the first place in the build).
-const START_PLACE := "street"
+const START_PLACE := "home"     # step 10: the page opens on the title over Home (the evening)
 ## The painted dog (HERO lane): a body on the body contract, over a model that is not in git.
 const HERO_BODY := "res://hero/hero_body.gd"
 const HERO_MODEL := "res://hero/assets/dog_rigged.glb"
@@ -150,7 +159,9 @@ func _ready() -> void:
 ## put in and taken straight out of the tree in the same moment, so no two places ever share a
 ## physics step. Then every change of place is a swap that takes a few milliseconds.
 func _start(start: String, all: bool) -> void:
-	if all:
+	# step 10: the page opens on the title over Home, and a player never needs the drawer: its places are
+	# built when first opened (a few hundred ms each), not all under the loading screen at every visit
+	if all and start != START_PLACE:
 		for p in places:
 			if p["id"] == start or not bool(p.get("prebuild", true)):
 				continue
@@ -469,7 +480,13 @@ func choose(a) -> Dictionary:
 		var w := str(d.get("value", ""))
 		if w != "midday" and not light.PRESETS.has(w) and not light.FULL.has(w):
 			return {"error": "no light " + w}
-		get_tree().call_group("day_listener", "on_day_part", w, float(d.get("fade", 0.0)))
+		# brief 119 (the STORY lane's ask): in a place with the story's clock the pick SETS the clock, which tells
+		# every listener and is saved; anywhere else it tells the listeners itself
+		var ck = place.get("clock") if place != null else null
+		if ck != null and (ck as Object).has_method("set_part") and w in ["morning", "midday", "evening", "night"]:
+			(ck as Object).call("set_part", w, float(d.get("fade", 0.0)), "drawer")
+		else:
+			get_tree().call_group("day_listener", "on_day_part", w, float(d.get("fade", 0.0)))
 		return {"ok": true, "light": light.get("which"), "look": look.get("mode") if look else ""}
 	if str(d.get("key", "")) == "dog" and has_painted():
 		var want := str(d.get("value", ""))
