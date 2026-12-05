@@ -6,8 +6,9 @@
   .../sheets/cast-evening.png .../sheets/cast-evening-2.png`). Report: reports/128-biscuit-cast-a-tut-tut-worth-
   laughing-at.md. The night face is 1.45 (fe7b1c2b2): night 5 of 60 under the floor (all in porch shade, worst
   1.05; was 23 of 30); evening 2 of 20 (1.44, 1.46); midday deep tone 0 of 10. The laugh comes half up (c7b9984b7).
-  NOT SHOT: frame_two as it stands (tt_two_23: out of time twice); the street at night WITH the night face and the
-  two-shot's cost were queued last (tmux cast128g / cast128k2).
+  Shot last (15:46, 15:52, pck bb734248, night face then 1.2): the night street (the postman's face reads in his
+  lit doorway), frame_two as it stands (tt_two_23: her small behind the rose bush), the beat lens's cost: 66 draws /
+  44,850 triangles (k .36, the whole HOME built, the WORLD's full look).
   NEXT (a later shift): the porch-shade faces at night (5 left: a lamp in front of a face, or a brow a shade
   darker under a roof); the call bubbles at 12 m (6 px: MAX_GROW 2.6 is the limit); the fight and the laugh from
   the chase lens (too small at 3 m); the old lady's white hair glows at night, before and with the night face
