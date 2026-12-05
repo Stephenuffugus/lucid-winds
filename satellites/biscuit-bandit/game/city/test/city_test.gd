@@ -92,6 +92,10 @@ func case_census() -> void:
 		near += CityFar.tris_of(mi)
 		parts += 1
 	var wc := CityStreet.window_count()
+	var top: Array = []
+	for i in st.slices.size():
+		top.append([st.slices[i], i])
+	top.sort_custom(func(a, b): return a[0] > b[0])
 	var movers := 0
 	for m in st.movers:
 		if is_instance_valid(m):
@@ -99,7 +103,7 @@ func case_census() -> void:
 	var good: bool = st.state == "ready" and sky < CityFar.SKY_CAP and sf < CityFar.STATUE_CAP and near < 12000 and near > 0 and movers == 11
 	ok("census", good, {"street_meshes": c[0], "street_tris": c[1], "jobs_ms": snappedf(st.build_us / 1000.0, 0.1), "job_max_ms": snappedf(st.job_max_us / 1000.0, 0.1), "job_max": st.job_max_name,
 		"skyline_tris": sky, "skyline_towers": s.cw.far["skyline"].get_meta("towers"), "statue_far_tris": sf, "statue_near_tris": near, "statue_parts": parts, "statue_h": CityStatue.height(),
-		"shells_tris": shells, "self_far_tris": selfb, "windows": wc, "movers": movers})
+		"shells_tris": shells, "self_far_tris": selfb, "windows": wc, "movers": movers, "top_jobs": top.slice(0, 8).map(func(t): return [t[1], snappedf(t[0] / 1000.0, 0.1)])})
 
 ## In by the held-open side door, across the lobby, into the lift; up; out onto the roof and round
 ## it; back in; down; out to the street. The chunk left behind is dead each time.

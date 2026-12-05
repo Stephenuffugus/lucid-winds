@@ -90,6 +90,7 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 	jobs.append(func(): _lobby_inside(ch, g))
 	jobs.append(func(): _quay(ch, g))
 	jobs.append(func(): _furniture(ch, g, 0))
+	jobs.append(func(): _furniture(ch, g, 3))
 	jobs.append(func(): _furniture(ch, g, 1))
 	jobs.append(func(): _furniture(ch, g, 2))
 	jobs.append(func(): _cars(ch, g))
@@ -760,9 +761,9 @@ static func _quay(ch: CityChunk, g: CityGeo) -> void:
 ## the hot food cart, the bus shelter, a post box, bike racks; bollards and railings at the corners.
 static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 	match part:
-		0:
-			# lamps and trees along both avenue pavements
-			for zs: float in [-1.0, 1.0]:
+		0, 3:
+			# lamps and trees along an avenue pavement (0 north, 3 south: a job each)
+			for zs: float in ([-1.0] if part == 0 else [1.0]):
 				var zl := zs * (AV + 0.6)
 				var x := X0 + 6.0
 				var i := 0
@@ -781,7 +782,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 							ch.solid(Vector3(0.3, 3.0, 0.3), Vector3(x, 1.5, zl))
 					x += 7.5
 					i += 1
-			for zz: float in [Z0 + 5.0, Z1 - 5.0]:
+			for zz: float in ([Z0 + 5.0] if part == 0 else [Z1 - 5.0]):
 				for xx: float in [CX_P.x + 0.6, CX_P.y - 0.6]:
 					g.begin(_k("build", xx))
 					_lamp(g, Vector3(xx, PAV, zz), signf(xx - (CX.x + CX.y) * 0.5))

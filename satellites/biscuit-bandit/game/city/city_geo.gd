@@ -24,7 +24,6 @@ const FLOOR0 := 4.6          # the first floor line: windows only above the shop
 var V := PackedVector3Array()
 var N := PackedVector3Array()
 var C := PackedColorArray()
-var I := PackedInt32Array()
 var key := ""
 var parts := {}              # key -> Array of [V, N, C, I]
 var tris := {}               # key -> triangles filed so far
@@ -43,12 +42,11 @@ func end() -> void:
 		if not parts.has(key):
 			parts[key] = []
 			tris[key] = 0
-		parts[key].append([V, N, C, I])
-		tris[key] += I.size() / 3
+		parts[key].append([V, N, C])
+		tris[key] += V.size() / 3
 	V = PackedVector3Array()
 	N = PackedVector3Array()
 	C = PackedColorArray()
-	I = PackedInt32Array()
 	key = ""
 
 ## One mesh from every part filed under k (parts are then forgotten).
@@ -73,24 +71,15 @@ static func join(list: Array) -> ArrayMesh:
 	var aV := PackedVector3Array()
 	var aN := PackedVector3Array()
 	var aC := PackedColorArray()
-	var aI := PackedInt32Array()
 	for p in list:
-		var base := aV.size()
 		aV.append_array(p[0])
 		aN.append_array(p[1])
 		aC.append_array(p[2])
-		var ix: PackedInt32Array = p[3]
-		if base == 0:
-			aI.append_array(ix)
-		else:
-			for k in ix:
-				aI.append(base + k)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = aV
 	arr[Mesh.ARRAY_NORMAL] = aN
 	arr[Mesh.ARRAY_COLOR] = aC
-	arr[Mesh.ARRAY_INDEX] = aI
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
@@ -136,17 +125,22 @@ static func _prim(k: String) -> Array:
 	return a
 
 func _add(a: Array, xf: Transform3D, col: Color) -> void:
+	# plain triangles (no index): a mesh is then joined by appending arrays, with no loop in script
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var nb := xf.basis.inverse().transposed() if absf(xf.basis.determinant()) > 1e-12 else Basis()
-	var base := V.size()
+	var tv := PackedVector3Array()
+	var tn := PackedVector3Array()
+	tv.resize(vs.size())
+	tn.resize(vs.size())
 	for k in vs.size():
-		V.append(xf * vs[k])
-		N.append((nb * ns[k]).normalized())
-		C.append(col)
+		tv[k] = xf * vs[k]
+		tn[k] = (nb * ns[k]).normalized()
 	for k in ix:
-		I.append(base + k)
+		V.append(tv[k])
+		N.append(tn[k])
+		C.append(col)
 
 ## A box of `size` centred at `pos`, turned by `rot`.
 func box(size: Vector3, pos: Vector3, col: Color, rot := Basis()) -> void:
@@ -192,20 +186,16 @@ func sph(r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 8, rings
 ## One flat triangle (both sides draw: the material does not cull).
 func tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	var n := (b - a).cross(c - a).normalized()
-	var base := V.size()
 	V.append_array([a, b, c])
 	N.append_array([n, n, n])
 	C.append_array([col, col, col])
-	I.append_array([base, base + 1, base + 2])
 
 ## A flat quad a b c d (in order round its edge).
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	var n := (b - a).cross(c - a).normalized()
-	var base := V.size()
-	V.append_array([a, b, c, d])
-	N.append_array([n, n, n, n])
-	C.append_array([col, col, col, col])
-	I.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	V.append_array([a, b, c, a, c, d])
+	N.append_array([n, n, n, n, n, n])
+	C.append_array([col, col, col, col, col, col])
 
 ## A prism: the closed outline `pts` (x, z in the plane, centred on `at`) from y0 to y1, sides and top.
 func prism(pts: PackedVector2Array, at: Vector3, y0: float, y1: float, col: Color, top_col := Color(0, 0, 0, 0), rot := Basis()) -> void:
@@ -226,7 +216,9 @@ func prism(pts: PackedVector2Array, at: Vector3, y0: float, y1: float, col: Colo
 ## A turned shape: profile [[radius, y], ...] bottom to top, seg sides; cols per ring (or one colour).
 ## sq squashes the depth (z) to make a robe's oval; wob(angle, ring) may push a radius in and out (folds).
 func lathe(at: Vector3, prof: Array, seg: int, cols, rot := Basis(), sq := 1.0, wob := Callable()) -> void:
-	var base := V.size()
+	var gv := PackedVector3Array()
+	var gn := PackedVector3Array()
+	var gc := PackedColorArray()
 	var rings := prof.size()
 	for r in rings:
 		var rr: float = prof[r][0]
@@ -235,17 +227,19 @@ func lathe(at: Vector3, prof: Array, seg: int, cols, rot := Basis(), sq := 1.0, 
 		for s in seg + 1:
 			var a := TAU * float(s) / seg
 			var rad := rr * (1.0 + (float(wob.call(a, r)) if wob.is_valid() else 0.0))
-			var lp := Vector3(cos(a) * rad, yy, sin(a) * rad * sq)
-			V.append(at + rot * lp)
+			gv.append(at + rot * Vector3(cos(a) * rad, yy, sin(a) * rad * sq))
 			var dr: float = (prof[mini(r + 1, rings - 1)][0] - prof[maxi(r - 1, 0)][0])
 			var dy: float = (prof[mini(r + 1, rings - 1)][1] - prof[maxi(r - 1, 0)][1])
-			N.append((rot * Vector3(cos(a) * dy, -dr, sin(a) * dy / maxf(sq, 0.01))).normalized())
-			C.append(col)
+			gn.append((rot * Vector3(cos(a) * dy, -dr, sin(a) * dy / maxf(sq, 0.01))).normalized())
+			gc.append(col)
 	for r in rings - 1:
 		for s in seg:
-			var a0 := base + r * (seg + 1) + s
+			var a0 := r * (seg + 1) + s
 			var b0 := a0 + seg + 1
-			I.append_array([a0, b0, a0 + 1, a0 + 1, b0, b0 + 1])
+			for k in [a0, b0, a0 + 1, a0 + 1, b0, b0 + 1]:
+				V.append(gv[k])
+				N.append(gn[k])
+				C.append(gc[k])
 
 # ---------------------------------------------------------------- the one material
 static func city_mat() -> ShaderMaterial:

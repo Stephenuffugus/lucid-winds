@@ -503,7 +503,9 @@ func release_movers(ch: CityChunk) -> void:
 			pool[str(w.name)] = fig
 			_borrowed.erase(str(w.name))
 
-func _exit_tree() -> void:
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
 	for k in pool:
 		if is_instance_valid(pool[k]):
 			(pool[k] as Node).free()

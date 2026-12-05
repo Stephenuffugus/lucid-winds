@@ -26,7 +26,9 @@ static func _mi(name: String, mesh: ArrayMesh, parent: Node3D) -> MeshInstance3D
 static func tris_of(mi: MeshInstance3D) -> int:
 	var t := 0
 	for s in mi.mesh.get_surface_count():
-		t += (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		var arr := mi.mesh.surface_get_arrays(s)
+		var ix = arr[Mesh.ARRAY_INDEX]
+		t += (ix as PackedInt32Array).size() / 3 if ix != null and (ix as PackedInt32Array).size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	return t
 
 ## The skyline: four groups of towers on the land round the bay (west, north, south, and the
