@@ -108,7 +108,7 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 ## mesh a group, so a view draws only the pieces in front of it, and a piece's draw distance is judged
 ## from its own middle (the small things are not drawn past DETAIL_FAR).
 const CELL := 24.0
-const DETAIL_FAR := 20.0
+const DETAIL_FAR := 16.0
 static func _k(group: String, x: float, z := 0.0) -> String:
 	return "%s|%d|%s" % [group, floori((x + 0.01) / CELL), "n" if z < 0.0 else "s"]
 
@@ -388,7 +388,7 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 	for i in n_goods:
 		var gx := wx0 + 0.25 + (i + 0.5) * ((wx1 - wx0 - 0.5) / n_goods)
 		for shelf: float in [0.8, 1.5]:
-			if rng.randf() < 0.18:
+			if rng.randf() < (0.15 if shelf < 1.0 else 0.5):
 				continue
 			_good(g, kind, P.call(gx, shelf, 0.17 + rng.randf() * 0.1), rng)
 	# outside the shop, on the pavement: what that kind of shop puts out
@@ -944,7 +944,7 @@ static func _cars(ch: CityChunk, g: CityGeo) -> void:
 			g.slab(p + Vector3(1.88, 0.55, 0.35), p + Vector3(1.92, 0.75, 0.6), Color(1.0, 0.95, 0.8, CityGeo.A_LAMP))
 		for wx: float in [-1.3, 1.3]:
 			for wz: float in [-0.85, 0.85]:
-				g.cyl(0.36, 0.22, p + Vector3(wx, 0.36, wz - 0.11 * signf(wz) + 0.0), C_DARK, 1.0, 10, Basis.from_euler(Vector3(PI * 0.5, 0, 0)))
+				g.cyl(0.36, 0.22, p + Vector3(wx, 0.36, wz - 0.11 * signf(wz) + 0.0), C_DARK, 1.0, 8, Basis.from_euler(Vector3(PI * 0.5, 0, 0)))
 		g.end()
 		ch.solid(Vector3(5.0 if c[2] == "van" else 3.8, 2.0, 2.0), p + Vector3(0, 1.0, 0))
 
