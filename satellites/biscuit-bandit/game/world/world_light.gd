@@ -73,11 +73,19 @@ const FULL := {
 		"dog": [Color(1.0, 0.92, 0.82), 0.3, 0.6], "rim": [0.4, 0.1],
 		"grade": {"lift": Color(0.03, 0.035, 0.07), "gain": Color(1.0, 0.97, 0.9), "sat": 1.05},
 	},
-	# step 10, second look (the reads table: at midday she melted into the pale paving, +0.01 to +0.07): her
-	# fill up and a rim of sun on her edges, and the grade's top end a touch lower so pale paving is not white
+	# step 10, second pass (brief 129 item 3, "midday has a sun"; at midday she failed in half the views, a
+	# ginger dog on pale grey): a real high sun, warm and a step stronger than the place's own; the shade a
+	# cool blue and lower, so a sunlit wall is a step brighter than a shaded one and every shadow has a colour;
+	# a bluer sky; the grade's top end down so pale paving and road sit at a mid tone; her own fill and a rim
+	# of sun up, so the ginger dog is the warmest, brightest, most saturated thing in the frame
 	"midday": {
-		"grade": {"lift": Color(0.02, 0.025, 0.04), "gain": Color(0.95, 0.94, 0.92), "sat": 1.08},
-		"dog": [Color(1.0, 0.95, 0.88), 0.34, 0.55], "rim": [0.5, 0.12],
+		"sun_rot": Vector3(-54, 35, 0), "sun_col": Color(1.0, 0.94, 0.82), "sun_e": 0.92, "shadow": 0.86,
+		"amb_col": Color(0.46, 0.58, 0.88), "amb_e": 0.4,
+		"fog_col": Color(0.66, 0.78, 0.94), "fog_d": 0.0032,
+		"sky": [Color(0.66, 0.8, 0.96), Color(0.2, 0.44, 0.86), Color(0.48, 0.54, 0.5)], "sky_glow": [Color(1.0, 0.97, 0.88), 0.3],
+		"glow": 0.0, "lamps": 0.0, "moon": false,
+		"grade": {"lift": Color(0.015, 0.02, 0.04), "gain": Color(0.86, 0.87, 0.88), "sat": 1.12},
+		"dog": [Color(1.0, 0.9, 0.76), 0.62, 0.85], "rim": [0.7, 0.14],
 	},
 	"evening": {
 		"sun_rot": Vector3(-11, -66, 0), "sun_col": Color(1.0, 0.7, 0.4), "sun_e": 1.0, "shadow": 0.62,
@@ -666,7 +674,11 @@ void fragment() {
 	float kl = 1.0 - smoothstep(0.025, 0.06, distance(c, lamp_key));
 	ALBEDO = mix(c, c * 0.35, kg * glow);
 	ROUGHNESS = 0.9;
-	EMISSION = warm * (kg * 0.95 + kl * 1.3) * glow;
+	// step 10, second pass (no surface screams): a lit window is a room, not a flat yellow wall: softer, and
+	// brighter toward the top of each storey (the lamp inside hangs high), so a long shop front breaks up
+	float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	float room = 0.58 + 0.42 * smoothstep(0.1, 0.95, fract(wy / 2.9));
+	EMISSION = warm * (kg * 0.78 * room + kl * 1.3) * glow;
 }
 """
 		_night_mat = ShaderMaterial.new()

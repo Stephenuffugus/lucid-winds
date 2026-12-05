@@ -26,10 +26,13 @@ func _ready() -> void:
 		var q := str(JavaScriptBridge.eval("location.search", true))
 		if q.find("look=light") >= 0:
 			mode = "light"
+		ceiling = q.find("ceiling=0") < 0
 	else:
 		for a in OS.get_cmdline_user_args():
 			if a == "--look=light":
 				mode = "light"
+			elif a == "--ceiling=0":
+				ceiling = false
 	Bridge.handle("look_probe", func(a): return probe(str(a)))
 	Bridge.handle("look_snap", func(a): return snap(a if a is Dictionary else {}))
 	Bridge.handle("look_probe_all", func(a):
@@ -717,7 +720,52 @@ func info() -> Dictionary:
 var _grade_said := {}
 var _lut_lift := Color.BLACK
 var _lut_gain := Color.WHITE
-var _lut: GradientTexture1D = null
+var _lut: Texture = null
+var _lut1: GradientTexture1D = null
+var _lut3: ImageTexture3D = null
+var _lut3_t := 0.0
+## Step 10, second pass (brief 129 item 4, "no surface screams"): the grade is a 3D colour table that is the
+## lift and the gain AND a ceiling: outside her own band of hue (ginger, 14 to 44 degrees) no colour may be
+## more saturated than SAT_CEIL (above it, a quarter of the excess is kept), and no saturated colour brighter
+## than VAL_CEIL. The red wall at the evening gate, a hot yellow front: held down; she is not touched.
+## `?ceiling=0` gives the plain lift and gain of the first pass.
+const SAT_CEIL := 0.6
+const VAL_CEIL := 0.86
+const HER_HUE := Vector2(14.0, 44.0)
+const LUT_N := 16
+var ceiling := true
+static func grade_lut3(lift: Color, gain: Color, on := true) -> Array[Image]:
+	var imgs: Array[Image] = []
+	var n := LUT_N
+	var k := 1.0 / float(n - 1)
+	for bz in n:
+		var data := PackedByteArray()
+		data.resize(n * n * 3)
+		var o := 0
+		for gy in n:
+			for rx in n:
+				var c := Color(lift.r + rx * k * (gain.r - lift.r), lift.g + gy * k * (gain.g - lift.g), lift.b + bz * k * (gain.b - lift.b))
+				if on:
+					var h := c.h * 360.0
+					var sa := c.s
+					var va := c.v
+					var her := h >= HER_HUE.x and h <= HER_HUE.y
+					var changed := false
+					if not her and sa > SAT_CEIL:
+						sa = SAT_CEIL + (sa - SAT_CEIL) * 0.25
+						changed = true
+					if sa > 0.45 and va > VAL_CEIL and not her:
+						va = VAL_CEIL + (va - VAL_CEIL) * 0.35
+						changed = true
+					if changed:
+						c = Color.from_hsv(c.h, sa, va)
+				data[o] = clampi(int(round(c.r * 255.0)), 0, 255)
+				data[o + 1] = clampi(int(round(c.g * 255.0)), 0, 255)
+				data[o + 2] = clampi(int(round(c.b * 255.0)), 0, 255)
+				o += 3
+		imgs.append(Image.create_from_data(n, n, false, Image.FORMAT_RGB8, data))
+	return imgs
+
 func _grade(dt: float) -> void:
 	var env: Environment = _parts()["env"]
 	if env != _grade_env:
@@ -737,15 +785,31 @@ func _grade(dt: float) -> void:
 	var g: Array = nw.get("grade", [Color.BLACK, Color.WHITE, 1.0])
 	var lift: Color = g[0]
 	var gain: Color = g[1]
-	if _lut == null:
-		_lut = lift_gain_texture(lift, gain)
-		_lut_lift = lift
-		_lut_gain = gain
-	elif not lift.is_equal_approx(_lut_lift) or not gain.is_equal_approx(_lut_gain):
-		_lut.gradient.set_color(0, Color(lift, 1.0))
-		_lut.gradient.set_color(1, Color(gain, 1.0))
-		_lut_lift = lift
-		_lut_gain = gain
+	_lut3_t -= dt
+	if ceiling:
+		if _lut3 == null:
+			_lut3 = ImageTexture3D.new()
+			_lut3.create(Image.FORMAT_RGB8, LUT_N, LUT_N, LUT_N, false, grade_lut3(lift, gain))
+			_lut_lift = lift
+			_lut_gain = gain
+		elif (not lift.is_equal_approx(_lut_lift) or not gain.is_equal_approx(_lut_gain)) and _lut3_t <= 0.0:
+			# through a fade the table is made again four times a second (4,096 colours)
+			_lut3.update(grade_lut3(lift, gain))
+			_lut_lift = lift
+			_lut_gain = gain
+			_lut3_t = 0.25
+		_lut = _lut3
+	else:
+		if _lut1 == null:
+			_lut1 = lift_gain_texture(lift, gain)
+			_lut_lift = lift
+			_lut_gain = gain
+		elif not lift.is_equal_approx(_lut_lift) or not gain.is_equal_approx(_lut_gain):
+			_lut1.gradient.set_color(0, Color(lift, 1.0))
+			_lut1.gradient.set_color(1, Color(gain, 1.0))
+			_lut_lift = lift
+			_lut_gain = gain
+		_lut = _lut1
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = 1.0
