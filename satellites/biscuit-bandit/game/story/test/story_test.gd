@@ -62,10 +62,34 @@ func steer_to(p: Vector3, n: int, run := false, stop := 0.25, walk := false) -> 
 	s.drive_run = false
 	return false
 
+## (brief 136, item 5) THE CLUMSY PLAYER: set, the bot plays as a seven-year-old does: a wrong turn at each choice
+## (0.6 to 1 s the wrong way first), every press a quarter second late, the jumps a little short or long, one bark at
+## the cat. null: the tidy bot.
+var clumsy: RandomNumberGenerator = null
+var clumsy_log := []
+func late() -> void:
+	if clumsy != null:
+		await wait(15)
+func wrong_turn(p: Vector3) -> void:
+	if clumsy == null:
+		return
+	var d := Vector3(p.x - dpos().x, 0, p.z - dpos().z)
+	if d.length() < 0.8:
+		return
+	var side := d.normalized().cross(Vector3.UP) * (1.0 if clumsy.randf() < 0.5 else -1.0)
+	var n := clumsy.randi_range(36, 60)
+	for i in n:
+		s.drive = (side * 0.8 + d.normalized() * 0.2).normalized()
+		await get_tree().physics_frame
+	s.drive = Vector3.ZERO
+
 ## Follow a list of points.
 func route(pts: Array, n_each := 400, run := false, walk := false) -> bool:
 	for p in pts:
+		await wrong_turn(p)
 		if not await steer_to(p, n_each, run, 0.3, walk):
+			if clumsy != null:
+				clumsy_log.append(["stuck", snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), "to", p.x, p.z, ev()["step"] if s.get("evening") else ""])
 			return false
 	await wait(20)
 	return true
@@ -85,10 +109,19 @@ func face(dir: Vector3) -> void:
 ## each the DOG lane's assisted hop). Stops on her sill (or in her room).
 func climb() -> int:
 	await face(Vector3(-1, 0, 0))
+	if clumsy != null:
+		# a step too near or too far before the first jump (a little short or long)
+		var push := clumsy.randf_range(-1.0, 1.0)
+		for i in 10:
+			s.drive = Vector3(-signf(push) * 0.35, 0, 0)
+			await get_tree().physics_frame
+		s.drive = Vector3.ZERO
+		await face(Vector3(-1, 0, 0))
 	var jumps := 0
-	for k in 4:
+	for k in (6 if clumsy != null else 4):
 		if s.corner.on_sill(dpos()) or s.corner.in_room(dpos()):
 			break
+		await late()
 		s.dog.jump()
 		jumps += 1
 		await wait(40)
@@ -97,6 +130,7 @@ func climb() -> int:
 ## Face dir and press Jump: the dog's own assisted hop.
 func hop(dir: Vector3) -> void:
 	await face(dir)
+	await late()
 	s.dog.jump()
 	await wait(40)
 
@@ -216,9 +250,9 @@ func _run() -> void:
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
 		"clock_parts", "clock_moves", "clock_hold",
-		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat", "ev_seen_gate", "ev_seen_door", "ev_tut_lens", "ev_one_meal", "ev_budget"]
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat", "ev_seen_gate", "ev_seen_door", "ev_tut_lens", "ev_one_meal", "ev_budget", "ev_clumsy"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
-	var LONG := ["answers_10min", "ev_budget"]
+	var LONG := ["answers_10min", "ev_budget", "ev_clumsy"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -2012,6 +2046,7 @@ func hello_to(n: Node3D) -> bool:
 	await steer_to(Vector3(at.x, 0, at.z), 500, false, 0.25)
 	await face(Vector3(n.global_position.x - dpos().x, 0, n.global_position.z - dpos().z))
 	await wait(5)
+	await late()
 	var ok_ := bool(s.say_hello())
 	await wait(200)
 	return ok_
@@ -2046,12 +2081,17 @@ func ev_bot(caught: bool) -> Dictionary:
 	# "Sit quietly by the cat": the last of the way at a walk (a trot at it sends a stranger cat off its wall);
 	# if it has gone off, wait for it to come back to its wall first (as the goal line's player would)
 	await route([Vector3(-0.5, 0, -2.8)], 900, false, true)
+	if clumsy != null:
+		s.dog.bark()                                     # a bark at the cat, once (a child tries it)
+		log["barked_at_cat"] = s.cat.mode
+		await wait(30)
 	for i in 1800:
 		if s.cat.mode == "wall":
 			break
 		await get_tree().physics_frame
 	await steer_to(Vector3(2.0, 0, -2.8), 400, false, 0.2, true)
 	await wait(20)
+	await late()
 	if not s.dog.sitting:
 		dbg({"sit": true})
 	for i in 1200:
@@ -2107,6 +2147,7 @@ func ev_bot(caught: bool) -> Dictionary:
 		await face(Vector3(-1, 0, 0))
 		log["line_in"] = s.ui.goal_text
 		log["paw_kind"] = s.dog.greet_kind(s.plate_paw) if s.dog.has_method("greet_kind") else ""
+		await late()
 		log["paw"] = s.say_hello()
 		for i in 200:
 			await get_tree().physics_frame
@@ -2140,6 +2181,7 @@ func ev_bot(caught: bool) -> Dictionary:
 	await face(bk - dpos())
 	await wait(5)
 	log["nap_paw"] = s.dog.greet_kind(s.basket) if s.dog.has_method("greet_kind") else ""
+	await late()
 	log["nap"] = s.say_hello()
 	var part0: String = s.clock.part
 	var dream_s := 0.0
@@ -3051,3 +3093,28 @@ func case_ev_budget() -> void:
 				print("BUDGET ", part, " ", k, " ", r)
 	out["part_now"] = s.clock.part
 	ok("ev_budget", worst > 0 and worst <= 58000, out)
+
+
+## (brief 136, item 5) The clumsy player plays the evening ten times (five away unseen, five caught), each with its
+## own dice: it must finish (back in her basket, the nap, the next part of the day) eight times in ten, each inside
+## four minutes of game time. Where it sticks is written down (the step and the place).
+func case_ev_clumsy() -> void:
+	var runs := []
+	var good := 0
+	var n := int(OS.get_environment("CLUMSY_N")) if OS.get_environment("CLUMSY_N") != "" else 10
+	for k in n:
+		if k > 0:
+			await fresh()
+		clumsy = RandomNumberGenerator.new()
+		clumsy.seed = 1000 + k
+		clumsy_log = []
+		var caught := k % 2 == 1
+		var g0: float = s.game_t
+		var log := await ev_bot(caught)
+		var done: bool = log.get("after_nap", "") == "free" and log.get("ending", "") == ("tut" if caught else "away") and float(log.get("game_s", 999.0)) <= 240.0
+		if done:
+			good += 1
+		runs.append({"k": k, "caught": caught, "done": done, "game_s": log.get("game_s"), "ending": log.get("ending"), "after_nap": log.get("after_nap"),
+			"cat": log.get("cat"), "barked": log.get("barked_at_cat"), "home_back": log.get("home_back"), "stuck": clumsy_log.slice(0, 3)})
+		clumsy = null
+	ok("ev_clumsy", good * 10 >= n * 8, {"good": good, "of": n, "runs": runs})

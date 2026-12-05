@@ -1,5 +1,28 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
+## RESUME, BRIEF 136 (STEP 10 "one corner you can live in", the director's notes on story-evening-2; from 16:07 UTC 5 Dec)
+Brief: `/home/codespace/lw-drafts/week-dec03/briefs/136-*` (story lane). Report: `/home/codespace/lw-drafts/week-dec03/reports/136-biscuit-story-*.md`.
+- DONE merges: town db55e04eb (095105645), dog 993204983 with BEAT LENS READY e2ac70748 (carries cast 478985c58)
+  (b201f26bc). Rules on it: the first 55 green (the runner hit its old 30 min cap under load 14), the other 12 green
+  on a96490ab3 (1299 s). The cap is 60 min now.
+- DONE (1) CAT SEEN 5fc19ab61 (16:30): her climbing rose + window-box geraniums are the "rose" group, faded for the lens
+  by points (`story/fade_proxy.gd`, StoryFadeProxy) in the DOG lane's `cam_fade` group. NOT the mesh itself: a
+  VisualInstance3D in that group stops the lens's whole step (follow_cam.gd 542: AABB.intersects_segment is a
+  Variant put into a bool): asked of DOG. Rules `ev_seen_cat` (cover 0.16), and a96490ab3: `ev_seen_gate` (the
+  TOWN lane's fence piece and gate leaf faded by points from story_home: 0.27 -> 0.12), `ev_seen_door` (box round her
+  clear, the lens 1.18 m off her, opaque). The framing measure: rays against the real meshes (test-only colliders).
+- DONE (4) e116dfbf4 the tut asks `cam.frame_beat(lady, dog)`; it held only 0.2 s because OUR code broke her
+  performance (her friend step changed during it -> CAST friend markers played her signature laugh; and the dog was
+  put out of the window at the old 1.8 s). Rule `ev_tut_lens` (235 frames held; the dog's head at y <= 370 of 390).
+- DONE (3) fbd997bb7 ONE MEAL: one string of four pink 12 cm sausages (story_carry PER 1, SIDE 0.12), drawn on her
+  plate; the CAST plate's food handed our mash. Rule `ev_one_meal`.
+- (2) budget: `ev_budget` (named only) is a headless estimate (uncalibrated: plate 30k, tut 36k est. vs the page's
+  63.5k/61.1k on the old heads); the real numbers come from the picture run's counters.
+- RUNNING: `ev_clumsy` (named only; log /tmp/biscuit-scratch-story/clumsy1.log), the web build of world.tscn
+  (/tmp/biscuit-scratch-story-b, log build4.log). Old pictures kept in /tmp/biscuit-scratch-story/old2/.
+- NEXT: the clumsy bot's two worst places mended; pictures (cat x4, gate, meal x3, tut, away, lids, worst angle,
+  clumsy before/after) -> `sheets/story-evening-3.png`; the report.
+
 ## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home"; the box stopped about 12:30, restarted 13:28 UTC): DONE 16:10
 Brief: `/home/codespace/lw-drafts/week-dec03/briefs/131-biscuit-story-the-evening-lives-in-home.md`. Report:
 `/home/codespace/lw-drafts/week-dec03/reports/131-biscuit-story-the-evening-lives-in-home.md`.
