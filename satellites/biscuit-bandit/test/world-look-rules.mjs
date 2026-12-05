@@ -9,8 +9,12 @@ import { spawnSync } from 'child_process';
 import fs from 'fs';
 const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64';
 const PROJ = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-world') + '/proj';
+// a fresh user:// each run (no save: the title's Play then starts the evening, it does not rebuild Home over a save)
+const xdg = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-world') + '/xdg-look-' + process.pid;
+fs.mkdirSync(xdg, { recursive: true });
 const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '900', '--path', PROJ, 'res://world/world.tscn', '--', '--place=street', '--look-rules'],
-  { encoding: 'utf8', timeout: 300000, maxBuffer: 64 << 20 });
+  { encoding: 'utf8', timeout: 300000, maxBuffer: 64 << 20, env: { ...process.env, XDG_DATA_HOME: xdg } });
+fs.rmSync(xdg, { recursive: true, force: true });
 const out = (r.stdout || '') + (r.stderr || '');
 let pass = 0, fail = 0;
 for (const l of out.split('\n')) {

@@ -1116,8 +1116,8 @@ func _ground_later() -> void:
 	var at := _place
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	if at != _place or ground == null:
-		return
+	if at != _place or ground == null or not is_instance_valid(_place):
+		return                     # brief 119: a place rebuilt from nothing (Play over a save) freed the old one meanwhile
 	ground.call("show", _place_id, _place)
 	ground.call("put_on", mode == "full" and _place is Node3D and _place_id != "sounds")
 
