@@ -754,9 +754,11 @@ static func _quay(ch: CityChunk, g: CityGeo) -> void:
 	g.box(Vector3(0.3, 0.25, 0.3), t + Vector3(0, 1.15, 0), C_GREEN)
 	# a lifebuoy on a post (red and white, a ring of eight)
 	var lb := Vector3(xe - 0.15, PAV + 1.0, 12.0)
-	for i in 8:
-		var a := TAU * i / 8.0
-		g.box(Vector3(0.12, 0.13, 0.26), lb + Vector3(0, sin(a) * 0.32, cos(a) * 0.32), Color(0.9, 0.2, 0.18) if i % 2 == 0 else Color(0.97, 0.96, 0.95), Basis.from_euler(Vector3(-a, 0, 0)))
+	g.box(Vector3(0.1, 0.9, 0.1), lb + Vector3(0.05, -0.4, 0), C_GREEN)
+	for i in 12:
+		var a0 := TAU * i / 12.0
+		var a1 := TAU * (i + 1) / 12.0
+		g.beam(lb + Vector3(-0.08, sin(a0) * 0.3, cos(a0) * 0.3), lb + Vector3(-0.08, sin(a1) * 0.3, cos(a1) * 0.3), 0.12, 0.1, Color(0.9, 0.2, 0.18) if (i / 3) % 2 == 0 else Color(0.97, 0.96, 0.95), Vector3.RIGHT)
 	g.end()
 
 # ---------------------------------------------------------------- street furniture

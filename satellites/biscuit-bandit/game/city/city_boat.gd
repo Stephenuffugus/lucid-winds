@@ -79,10 +79,11 @@ static func shape(g: CityGeo) -> void:
 	g.rod(Vector3(0, P + 3.3, fz - 0.4), Vector3(0, P + 3.42, fz - 0.95), 0.06, C_BRASS, 8, 2.6)
 	# lifebuoys on the cabin's sides (red and white rings)
 	for sx: float in [-1.0, 1.0]:
-		var c := Vector3(sx * 1.63, P + 0.95, 2.6)
-		for k in 10:
-			var a := TAU * k / 10.0
-			g.box(Vector3(0.08, 0.12, 0.2), c + Vector3(0, sin(a) * 0.3, cos(a) * 0.3), C_RED if k % 2 == 0 else C_WHITE, Basis.from_euler(Vector3(-a, 0, 0)))
+		var c := Vector3(sx * 1.66, P + 0.95, 2.6)
+		for k in 12:
+			var a0 := TAU * k / 12.0
+			var a1 := TAU * (k + 1) / 12.0
+			g.beam(c + Vector3(0, sin(a0) * 0.28, cos(a0) * 0.28), c + Vector3(0, sin(a1) * 0.28, cos(a1) * 0.28), 0.11, 0.08, C_RED if (k / 3) % 2 == 0 else C_WHITE, Vector3.RIGHT)
 	# two benches on the fore deck, looking out to either side; a bell on a post
 	for sx: float in [-1.0, 1.0]:
 		var b := Vector3(sx * 1.55, P, -1.8)

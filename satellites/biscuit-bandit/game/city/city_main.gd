@@ -113,7 +113,7 @@ func _open(where: String) -> void:
 		"quay":
 			chunks["street"].build_now()
 			# on the quay north of the berth: the boat side-on to the right, the statue across the water
-			_put(Vector3(40.5, CityStreet.PAV, -8.5), Vector3(1, 0, 0.1))
+			_put(Vector3(42.5, CityStreet.PAV, -10.5), Vector3(1, 0, 0.22))
 		"lobby":
 			chunks["street"].build_now()
 			_put(Vector3(21.5, CityStreet.PAV, -13.5), Vector3(0, 0, -1))
@@ -232,6 +232,9 @@ func _physics_process(dt: float) -> void:
 	elif hold:
 		dog.move_input = Vector3.ZERO
 		cam.idle_t = 0.0
+		# a held view keeps her facing where the view set her (left alone she turns round to the lens)
+		dog.heading = view_heading
+		dog.rotation.y = view_heading
 	else:
 		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		if ui.move_vec.length() > v.length():
@@ -675,7 +678,7 @@ const VIEWS := {
 	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
 	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
 	"roof": ["roof", 30.9, 0.0, -21.0, 1.0, 0.15, -0.28],
-	"quay": ["street", 40.5, 0.0, -8.5, 1.0, 0.1, 0.08],
+	"quay": ["street", 42.5, 0.0, -10.5, 1.0, 0.22, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
 	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
@@ -733,6 +736,7 @@ func view(nm: String) -> Dictionary:
 		if need == "roof":
 			lift.position.y = lift.top
 			lift.at_top = true
+	view_heading = dog.heading
 	_far_vis()
 	# looking up: the follow camera's lens goes below her when it tilts up, and its full boom meets the
 	# ground; pulled in to 1.3 m it can look up 26 degrees (the player can do this only by tilting: see the asks)
@@ -744,3 +748,4 @@ func view(nm: String) -> Dictionary:
 	return {"ok": true, "view": nm}
 
 var _freeze_ferry := false
+var view_heading := 0.0
