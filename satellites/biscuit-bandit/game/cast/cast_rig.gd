@@ -441,6 +441,34 @@ func _blob_mat() -> StandardMaterial3D:
 ## "blob": a round soft disc (1 small draw); "none".
 func set_shadow(mode: String) -> void:
 	shadow_mode = mode
+	shadow_wanted = mode
+	_apply_shadow(mode)
+
+## (5 Dec, item 5) A figure more than SHADOW_NEAR metres from the dog takes the blob
+## by itself (a real shadow draws the whole mesh again: the book's cap does not fit a
+## street otherwise); back within the range (less a little), the real one. Only for a
+## figure whose wanted shadow is "real"; `auto_shadow = false` switches it off.
+const SHADOW_NEAR := 3.0
+var auto_shadow := true
+var shadow_wanted := "real"
+var _sh_t := 0.0
+func shadow_by_distance() -> void:
+	if not auto_shadow or shadow_wanted != "real" or mesh_inst == null:
+		return
+	var d := dog_node()
+	if d == null:
+		return
+	var dist := Vector2(d.global_position.x - global_position.x, d.global_position.z - global_position.z).length()
+	var want := shadow_mode
+	if dist > SHADOW_NEAR + 0.25:
+		want = "blob"
+	elif dist < SHADOW_NEAR - 0.25:
+		want = "real"
+	if want != shadow_mode:
+		shadow_mode = want
+		_apply_shadow(want)
+
+func _apply_shadow(mode: String) -> void:
 	if mesh_inst == null:
 		return
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mode == "real" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -556,6 +584,10 @@ func _process(dt: float) -> void:
 	_last_yaw = gy
 	if speed_override >= 0.0:
 		speed = speed_override
+	_sh_t -= dt
+	if _sh_t <= 0.0:
+		_sh_t = 0.25
+		shadow_by_distance()
 	_acc += dt
 	_skip += 1
 	if _skip < pose_every:

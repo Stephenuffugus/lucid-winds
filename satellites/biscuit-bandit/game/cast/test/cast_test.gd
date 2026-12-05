@@ -38,7 +38,7 @@ func _ready() -> void:
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
 		"friend_react", "no_straight_arms", "faces_read", "old_lady_bench", "cat_curl", "skirt_whole",
-		"greet_height", "takes_a_give", "offer_handover",
+		"greet_height", "takes_a_give", "offer_handover", "shadow_auto", "wall_top_reads",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
@@ -1474,6 +1474,75 @@ func _case_offer_handover() -> Dictionary:
 		p.queue_free()
 		d.queue_free()
 	return {"pass": ok, "people": res}
+
+
+# ------------------------------------------------------------------ small things (5 Dec 05:15, item 5)
+## A figure more than three metres from her takes the blob shadow by itself, and the
+## real one again when she comes near; one set to "blob" or "none" stays so.
+func _case_shadow_auto() -> Dictionary:
+	var res := {}
+	var p := _person("postman")
+	var cat := _cat()
+	var q := _person("child")
+	q.set_shadow("none")
+	var d := _fake_dog(Vector3(0, 0, -2.0))
+	CastRig.the_dog = d
+	for f in [p, cat, q]:
+		(f as CastRig).shadow_by_distance()
+	res["near"] = [p.shadow_mode, cat.shadow_mode, q.shadow_mode, p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON]
+	d.global_position = Vector3(0, 0, -5.0)
+	for f in [p, cat, q]:
+		(f as CastRig).shadow_by_distance()
+	res["far"] = [p.shadow_mode, cat.shadow_mode, q.shadow_mode, p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and p.blob.visible]
+	d.global_position = Vector3(0, 0, -3.1)
+	p.shadow_by_distance()
+	res["edge_3.1m"] = p.shadow_mode
+	d.global_position = Vector3(0, 0, -2.5)
+	p.shadow_by_distance()
+	res["back_2.5m"] = p.shadow_mode
+	CastRig.the_dog = null
+	for f in [p, cat, q, d]:
+		f.queue_free()
+	var ok: bool = res["near"] == ["real", "real", "none", true] and res["far"] == ["blob", "blob", "none", true] and res["edge_3.1m"] == "blob" and res["back_2.5m"] == "real"
+	return {"pass": ok, "modes": res}
+
+## On a wall top 8 m ahead of the chase lens (1.8 m high), the squirrel and the crow are
+## big enough (side-on: squirrel 55 px long or more, crow 70), and the crow flying 2.5 m
+## along the wall top to the next perch stays inside the 844 x 390 frame all the way.
+func _case_wall_top_reads() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	var vp := Vector2(844, 390)
+	var sq := _squirrel()
+	sq.global_position = Vector3(-1.2, 1.8, -8.0)
+	sq.rotation.y = PI * 0.5
+	var c := _crow()
+	c.global_position = Vector3(0.6, 1.8, -8.0)
+	c.rotation.y = -PI * 0.5
+	_run(sq, 30)
+	_run(c, 30)
+	var rs := sq.screen_rect(cam, vp)
+	var rc := c.screen_rect(cam, vp)
+	var a := Vector3(0.6, 1.8, -8.0)
+	var b := Vector3(3.1, 1.8, -8.0)
+	c.act("fly")
+	var inside := true
+	var worst := Rect2(Vector2(9999, 9999), Vector2.ZERO)
+	for f in int(CastCrow.ACTS["fly"] * 60.0):
+		_run(c, 1)
+		if c.air_k() >= 0.0:
+			c.global_position = CastCrow.arc(a, b, c.air_k(), 0.6)
+		var r := c.screen_rect(cam, vp)
+		worst = worst.merge(r) if worst.size != Vector2.ZERO else r
+		inside = inside and r.position.x >= 0.0 and r.position.y >= 0.0 and r.end.x <= vp.x and r.end.y <= vp.y
+	sq.queue_free()
+	c.queue_free()
+	cam.queue_free()
+	var ok: bool = rs.size.x >= 55.0 and rc.size.x >= 70.0 and inside
+	return {"pass": ok, "squirrel_px": [snappedf(rs.size.x, 0.1), snappedf(rs.size.y, 0.1)], "crow_px": [snappedf(rc.size.x, 0.1), snappedf(rc.size.y, 0.1)],
+		"flight_in_frame": inside, "flight_box": [snappedf(worst.position.x, 1), snappedf(worst.position.y, 1), snappedf(worst.end.x, 1), snappedf(worst.end.y, 1)], "sizes": [CastSquirrel.SIZE, CastCrow.SIZE]}
 
 
 # ------------------------------------------------------------------ down to her level (item 3)
