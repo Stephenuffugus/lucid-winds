@@ -95,21 +95,22 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 	jobs.append(func(): _furniture(ch, g, 2))
 	jobs.append(func(): _cars(ch, g))
 	jobs.append(func(): _edges(ch, g))
-	for k: String in ["build|w", "build|e", "build|q"]:
-		jobs.append(func(): g.finish(k, ch.root, true))
-	for k: String in ["detail|w", "detail|e", "detail|q"]:
-		jobs.append(func(): g.finish(k, ch.root, false, 34.0))
-	for k: String in ["upper|w", "upper|e", "upper|t"]:
-		jobs.append(func(): g.finish(k, ch.root, false))
+	# one job a mesh, for every piece that was filled (known only now)
+	jobs.append(func():
+		g.end()
+		for k in g.parts.keys():
+			var grp: String = str(k).split("|")[0]
+			ch.jobs.append(func(): g.finish(k, ch.root, grp == "build", DETAIL_FAR if grp == "detail" else 0.0)))
 	jobs.append(func(): host.call("street_movers", ch))
 	return jobs
 
-## Which piece a point belongs to (west of the cross street, east, or the quay end): each piece one mesh a group.
-static func _side(x: float) -> String:
-	return "w" if x < -6.0 else ("e" if x < 30.0 else "q")
-
-static func _k(group: String, x: float) -> String:
-	return group + "|" + _side(x)
+## Which piece a point belongs to: 24 m along the avenue, its north or south side. Each piece is one
+## mesh a group, so a view draws only the pieces in front of it, and a piece's draw distance is judged
+## from its own middle (the small things are not drawn past DETAIL_FAR).
+const CELL := 24.0
+const DETAIL_FAR := 30.0
+static func _k(group: String, x: float, z := 0.0) -> String:
+	return "%s|%d|%s" % [group, floori((x + 0.01) / CELL), "n" if z < 0.0 else "s"]
 
 # ---------------------------------------------------------------- the ground
 static func _ground(ch: CityChunk, g: CityGeo) -> void:
@@ -200,7 +201,7 @@ static func height(b: Dictionary) -> float:
 ## The ground floor: a solid base (the tower's is its lobby, built apart), a cornice over it.
 static func _base(ch: CityChunk, g: CityGeo, b: Dictionary) -> void:
 	var r: Rect2 = b.r
-	g.begin(_k("build", r.get_center().x))
+	g.begin(_k("build", r.get_center().x, r.get_center().y))
 	var bc: Color = b.base
 	if b.id != "tower":
 		g.slab(Vector3(r.position.x, PAV, r.position.y), Vector3(r.end.x, GF, r.end.y), bc)
@@ -214,7 +215,7 @@ static func _base(ch: CityChunk, g: CityGeo, b: Dictionary) -> void:
 ## a heavier cornice at the top; on the roof what the building keeps there.
 static func _upper(ch: CityChunk, g: CityGeo, b: Dictionary) -> void:
 	var r: Rect2 = b.r
-	var k := ("upper|t" if b.id == "tower" else _k("upper", r.get_center().x))
+	var k := ("upper|t" if b.id == "tower" else _k("upper", r.get_center().x, r.get_center().y))
 	g.begin(k)
 	var top := height(b)
 	var tiers: Array = b.tiers.duplicate()
@@ -323,7 +324,7 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 	var frame: Color = sk[0]
 	var fascia: Color = sk[1]
 	var awn: Color = sk[2]
-	g.begin(_k("build", c.x))
+	g.begin(_k("build", c.x, c.z))
 	var hw := w * 0.5
 	if kind == "door":
 		# a side entrance: a stone surround, a panelled door, a lamp each side, two steps
@@ -333,7 +334,7 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 		B.call(-1.4, 1.4, PAV, PAV + 0.15, 0.0, 0.9, Color(0.7, 0.68, 0.64))
 		B.call(-1.2, 1.2, PAV + 0.15, PAV + 0.3, 0.0, 0.55, Color(0.74, 0.72, 0.68))
 		g.end()
-		g.begin(_k("detail", c.x))
+		g.begin(_k("detail", c.x, c.z))
 		g.sph(0.06, P.call(0.55, 1.5, 0.36), C_GOLD, Vector3.ONE, 6, 3)
 		for sx: float in [-1.0, 1.0]:
 			g.box(Vector3(0.22, 0.42, 0.22), P.call(sx * 1.55, 2.5, 0.35), Color(1.0, 0.88, 0.55, 0.4))
@@ -364,7 +365,7 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 	B.call(door_x - 0.85, door_x + 0.85, PAV, PAV + 0.14, 0.0, 0.7, Color(0.66, 0.64, 0.6))
 	g.end()
 	# the awning: sloping out over the pavement in stripes, a scalloped hem
-	g.begin(_k("build", c.x))
+	g.begin(_k("build", c.x, c.z))
 	var stripes := int((wx1 - wx0 + 1.6) / 0.55)
 	var ax0 := -hw + 0.3
 	var aw := (w - 0.6) / stripes
@@ -375,7 +376,7 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 		g.quad(P.call(x0, 2.45, 1.75), P.call(x0 + aw, 2.45, 1.75), P.call(x0 + aw, 2.15, 1.76), P.call(x0, 2.15, 1.76), col.darkened(0.1))
 	g.end()
 	# the sign: a picture on the fascia (no words), and the shop's goods in its window
-	g.begin(_k("detail", c.x))
+	g.begin(_k("detail", c.x, c.z))
 	var sc: Vector3 = P.call((wx0 + wx1) * 0.5, 3.45, 0.4)
 	_picture(g, kind, sc, lx, nrm, 0.42)
 	B.call(wx0 + 0.1, wx1 - 0.1, 1.45, 1.5, 0.03, 0.32, frame.lightened(0.2))
@@ -769,12 +770,12 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 				var i := 0
 				while x < QX - 1.0:
 					if absf(x - (CX.x + CX.y) * 0.5) > 7.0:
-						g.begin(_k("build", x))
+						g.begin(_k("build", x, zl))
 						if i % 2 == 0:
 							_lamp(g, Vector3(x, PAV, zl), zs)
 						g.end()
 						if i % 2 == 1:
-							g.begin(_k("build", x))
+							g.begin(_k("build", x, zl))
 							_tree(g, Vector3(x, PAV, zl + zs * 0.6))
 							g.end()
 							ch.solid(Vector3(0.4, 3.0, 0.4), Vector3(x, 1.5, zl + zs * 0.6))
@@ -784,19 +785,19 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 					i += 1
 			for zz: float in ([Z0 + 5.0] if part == 0 else [Z1 - 5.0]):
 				for xx: float in [CX_P.x + 0.6, CX_P.y - 0.6]:
-					g.begin(_k("build", xx))
+					g.begin(_k("build", xx, zz))
 					_lamp(g, Vector3(xx, PAV, zz), signf(xx - (CX.x + CX.y) * 0.5))
 					g.end()
 		1:
 			# small things at the dog's height: bins, hydrants, benches, planters, a post box, bike racks
 			for p: Vector3 in [Vector3(-40.0, PAV, -7.0), Vector3(-25.0, PAV, 7.0), Vector3(-3.5, PAV, -7.0), Vector3(17.0, PAV, 7.0), Vector3(33.5, PAV, -7.2), Vector3(-7.0, PAV, 20.0)]:
-				g.begin(_k("detail", p.x))
+				g.begin(_k("detail", p.x, p.z))
 				g.cyl(0.28, 0.9, p, Color(0.2, 0.32, 0.25), 0.92, 10)
 				g.cyl(0.3, 0.08, p + Vector3(0, 0.9, 0), Color(0.15, 0.24, 0.19), 0.85, 10)
 				g.end()
 				ch.solid(Vector3(0.56, 1.0, 0.56), p + Vector3(0, 0.5, 0))
 			for p: Vector3 in [Vector3(-46.0, PAV, 6.8), Vector3(-9.0, PAV, -6.8), Vector3(29.0, PAV, 6.8), Vector3(-21.3, PAV, 24.0)]:
-				g.begin(_k("detail", p.x))
+				g.begin(_k("detail", p.x, p.z))
 				g.cyl(0.15, 0.6, p, Color(0.85, 0.2, 0.15), 1.0, 8)
 				g.sph(0.15, p + Vector3(0, 0.62, 0), Color(0.85, 0.2, 0.15), Vector3(1, 0.8, 1), 8, 3)
 				g.cyl(0.2, 0.08, p + Vector3(0, 0.5, 0), Color(0.75, 0.15, 0.12), 1.0, 8)
@@ -806,7 +807,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 				g.end()
 				ch.solid(Vector3(0.4, 0.8, 0.4), p + Vector3(0, 0.4, 0))
 			for p: Vector3 in [Vector3(-30.0, PAV, -10.0), Vector3(3.0, PAV, 10.0), Vector3(-41.0, PAV, 10.0)]:
-				g.begin(_k("detail", p.x))
+				g.begin(_k("detail", p.x, p.z))
 				var zs := -1.0 if p.z < 0 else 1.0
 				g.box(Vector3(1.8, 0.06, 0.45), p + Vector3(0, 0.45, 0), C_WOOD)
 				g.box(Vector3(1.8, 0.4, 0.06), p + Vector3(0, 0.75, 0.22 * zs), C_WOOD)
@@ -815,7 +816,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 				g.end()
 				ch.solid(Vector3(1.9, 0.5, 0.5), p + Vector3(0, 0.25, 0))
 			for p: Vector3 in [Vector3(-23.0, PAV, -10.0), Vector3(-5.0, PAV, -10.0), Vector3(-23.0, PAV, 10.0), Vector3(-5.0, PAV, 10.0), Vector3(36.5, PAV, -10.0), Vector3(36.5, PAV, 10.0)]:
-				g.begin(_k("detail", p.x))
+				g.begin(_k("detail", p.x, p.z))
 				g.slab(p + Vector3(-0.6, 0, -0.6), p + Vector3(0.6, 0.6, 0.6), Color(0.66, 0.62, 0.56))
 				g.sph(0.55, p + Vector3(0, 0.85, 0), C_LEAF, Vector3(1, 0.7, 1), 8, 4)
 				g.sph(0.15, p + Vector3(0.3, 1.1, 0.2), Color(0.95, 0.55, 0.65), Vector3.ONE, 6, 3)
@@ -824,7 +825,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 				ch.solid(Vector3(1.2, 0.7, 1.2), p + Vector3(0, 0.35, 0))
 			# a post box (round, red, no crest) and a bike rack with one bike
 			var pb := Vector3(-8.0, PAV, 10.2)
-			g.begin(_k("detail", pb.x))
+			g.begin(_k("detail", pb.x, pb.z))
 			g.cyl(0.3, 1.3, pb, Color(0.8, 0.12, 0.1), 1.0, 10)
 			g.sph(0.31, pb + Vector3(0, 1.3, 0), Color(0.8, 0.12, 0.1), Vector3(1, 0.5, 1), 10, 3)
 			g.box(Vector3(0.3, 0.05, 0.05), pb + Vector3(0, 1.05, 0.3), C_DARK)
@@ -840,12 +841,12 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 		2:
 			# the news stand on the corner: a green hut, racks of papers and magazines (colours only)
 			var ns := Vector3(-3.0, PAV, -9.3)
-			g.begin(_k("build", ns.x))
+			g.begin(_k("build", ns.x, ns.z))
 			g.slab(ns + Vector3(-1.4, 0, -0.9), ns + Vector3(1.4, 2.3, 0.9), C_GREEN)
 			g.slab(ns + Vector3(-1.6, 2.3, -1.1), ns + Vector3(1.6, 2.5, 1.4), C_GREEN.darkened(0.2))
 			g.slab(ns + Vector3(-1.3, 0.9, 0.9), ns + Vector3(1.3, 1.9, 0.95), Color(0.95, 0.9, 0.8))
 			g.end()
-			g.begin(_k("detail", ns.x))
+			g.begin(_k("detail", ns.x, ns.z))
 			for row in 3:
 				for i in 6:
 					g.box(Vector3(0.32, 0.4, 0.03), ns + Vector3(-1.05 + i * 0.42, 0.25 + row * 0.55, 1.0), Color.from_hsv(fmod(0.13 * (i + row * 3), 1.0), 0.6, 0.9), Basis.from_euler(Vector3(-0.2, 0, 0)))
@@ -853,7 +854,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 			ch.solid(Vector3(2.9, 2.4, 1.9), ns + Vector3(0, 1.2, 0))
 			# the hot food cart: a steel box on wheels, an umbrella in stripes, a steaming pot, a sausage on the sign
 			var hc := Vector3(-27.0, PAV, 8.4)
-			g.begin(_k("detail", hc.x))
+			g.begin(_k("detail", hc.x, hc.z))
 			g.slab(hc + Vector3(-1.0, 0.35, -0.55), hc + Vector3(1.0, 1.05, 0.55), Color(0.78, 0.8, 0.82))
 			g.slab(hc + Vector3(-1.05, 1.05, -0.6), hc + Vector3(1.05, 1.1, 0.6), Color(0.6, 0.62, 0.64))
 			for sx: float in [-0.7, 0.7]:
@@ -872,7 +873,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 			ch.solid(Vector3(2.2, 1.2, 1.3), hc + Vector3(0, 0.6, 0))
 			# the bus shelter (no bus: a bench, a glass roof, a map of colours)
 			var bs := Vector3(8.0, PAV, 9.6)
-			g.begin(_k("build", bs.x))
+			g.begin(_k("build", bs.x, bs.z))
 			g.slab(bs + Vector3(-2.0, 2.4, -0.9), bs + Vector3(2.0, 2.5, 0.9), Color(0.3, 0.45, 0.55))
 			for sx: float in [-1.9, 1.9]:
 				g.box(Vector3(0.08, 2.4, 0.08), bs + Vector3(sx, 1.2, 0.7), C_METAL)
@@ -887,13 +888,13 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 				pass
 			for x: float in [-46.0, -44.5, -43.0, 33.8, 34.3, 34.8]:
 				for zs: float in [-1.0, 1.0]:
-					g.begin(_k("detail", x))
+					g.begin(_k("detail", x, zs))
 					g.cyl(0.13, 0.85, Vector3(x, PAV, zs * (AV + 0.5)), C_DARK, 0.85, 8)
 					g.sph(0.13, Vector3(x, PAV + 0.85, zs * (AV + 0.5)), C_DARK, Vector3.ONE, 8, 3)
 					g.end()
 			# a railed light well along the NE1 front (a cellar's skylight: the railing at her height)
 			var lw := Rect2(-5.0, -11.0 + 0.3, 6.0, 1.2)
-			g.begin(_k("detail", lw.position.x))
+			g.begin(_k("detail", lw.position.x, lw.position.y))
 			g.slab(Vector3(lw.position.x, PAV - 0.01, lw.position.y), Vector3(lw.end.x, PAV + 0.005, lw.end.y), Color(0.15, 0.15, 0.16))
 			var x2 := lw.position.x
 			while x2 <= lw.end.x + 0.01:
@@ -925,7 +926,7 @@ static func _cars(ch: CityChunk, g: CityGeo) -> void:
 	for c in cars:
 		var p: Vector3 = c[0]
 		var col: Color = c[1]
-		g.begin(_k("build", p.x))
+		g.begin(_k("build", p.x, p.z))
 		if c[2] == "van":
 			g.slab(p + Vector3(-2.6, 0.45, -1.0), p + Vector3(1.4, 2.5, 1.0), col)
 			g.slab(p + Vector3(1.4, 0.45, -1.0), p + Vector3(2.5, 1.7, 1.0), col)

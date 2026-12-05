@@ -545,10 +545,20 @@ func _make_mover(ch: CityChunk, sp: Dictionary) -> void:
 		w.far_dog = fd
 	else:
 		var p := fig as CastPerson
+		p.visible = true
+		p.set_process(true)
 		w.add_child(p)
 		w.figure = p
 		p.set_far(true)
 		w.near = false
+		var ff := MeshInstance3D.new()
+		ff.name = "FarFigure"
+		ff.mesh = CityWalker.far_person_mesh(sp.spec)
+		ff.material_override = CityGeo.city_mat()
+		ff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ff.visible = false
+		w.add_child(ff)
+		w.far_fig = ff
 	ch.root.add_child(w)
 	if sp.has("stand"):
 		w.global_position = sp.stand

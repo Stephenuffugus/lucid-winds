@@ -8,6 +8,10 @@ extends Node3D
 ## stand-in of one mesh (the body's 8,000 triangles are for close up).
 
 const FAR_DOG := 14.0
+const FAR_PERSON := 24.0
+var far_fig: MeshInstance3D
+var far_shown := false
+var _bob := 0.0
 var path := PackedVector3Array()
 var speed := 1.3
 var s := 0.0
@@ -88,6 +92,16 @@ func _process(dt: float) -> void:
 		if nn2 != near:
 			near = nn2
 			(figure as CastRig).set_far(not near)
+		# past FAR_PERSON a person is a small stand-in of one mesh (about 120 triangles, their colours)
+		var vf := dist > FAR_PERSON
+		if far_fig and vf != far_shown:
+			far_shown = vf
+			figure.visible = not vf
+			figure.set_process(not vf)
+			far_fig.visible = vf
+		if far_shown and far_fig:
+			_bob += dt * v_now * 5.0
+			far_fig.position.y = absf(sin(_bob)) * 0.05
 
 func _at(d: float) -> Vector3:
 	for k in path.size() - 1:
@@ -112,4 +126,26 @@ static func far_dog_mesh() -> ArrayMesh:
 		for sz: float in [-0.22, 0.22]:
 			g.box(Vector3(0.07, 0.32, 0.07) * s, Vector3(sx * s, 0.16 * s, sz * s), tan)
 	g.beam(Vector3(0, 0.5 * s, 0.35 * s), Vector3(0, 0.75 * s, 0.55 * s), 0.05 * s, 0.05 * s, grey)
+	return g.one_mesh()
+
+## A person far off: legs, a coat, arms, a head and its hair, in their own colours (about 120 triangles).
+static func far_person_mesh(sp: Dictionary) -> ArrayMesh:
+	var g := CityGeo.new()
+	g.begin("fp")
+	var h: float = sp.get("height", 1.7)
+	var k := h / 1.7
+	var top: Color = sp.get("top", Color(0.4, 0.4, 0.5))
+	var bot: Color = sp.get("bottom", Color(0.25, 0.25, 0.3))
+	var skin: Color = sp.get("skin", Color(0.85, 0.7, 0.58))
+	var hair: Color = sp.get("hair", Color(0.2, 0.15, 0.1))
+	var wide := 1.0 + 0.25 * float(sp.get("build", 0.4))
+	for sx: float in [-0.1, 0.1]:
+		g.box(Vector3(0.13, 0.8, 0.15) * k, Vector3(sx * k * wide, 0.42 * k, 0), bot)
+		g.box(Vector3(0.1, 0.62, 0.12) * k, Vector3(sx * 2.6 * k * wide, 1.12 * k, 0), top.darkened(0.05))
+	g.box(Vector3(0.38 * wide, 0.66, 0.24) * k, Vector3(0, 1.15 * k, 0), top)
+	g.sph(0.12 * k, Vector3(0, 1.58 * k, 0), skin, Vector3(0.95, 1.1, 1.0), 6, 4)
+	if str(sp.get("hair_style", "short")) != "bald":
+		g.sph(0.125 * k, Vector3(0, 1.63 * k, 0.02), hair, Vector3(1.0, 0.75, 1.05), 6, 3)
+	if sp.has("hat_col"):
+		g.cyl(0.13 * k, 0.08 * k, Vector3(0, 1.68 * k, 0), sp.hat_col, 1.0, 8)
 	return g.one_mesh()
