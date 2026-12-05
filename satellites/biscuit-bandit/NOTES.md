@@ -25,10 +25,8 @@ Made by `test/dog-moves-make.sh` (480 KB): the four camera faults OLD beside NEW
 moves at their best and at their worst angle, all from the player's camera at 844 x 390 with the controls
 on. Last night's sheet is kept beside it as `dog-moves-before-hello.png`; its cells (the staged tight place,
 the crate, the hand back, the six moves) are reused, cut from it. What is still wrong in it:
-- **Three cells are NOT SHOT:** the real gap OLD and NEW (the town build's cross runner did not reach the
-  lock-up within 175 s in a browser on this box, both runs) and the room sprint OLD/NEW (the debug drive did
-  not move her in that script, twice, while the same build moved her in the hello script; not explained, and
-  headless she sprints with either camera). Camera fault 3 has only the street NEW (34 % of the height at
+- **Three cells are NOT SHOT** in the 04:02 sheet: the real gap OLD and NEW and the room sprint OLD/NEW (the
+  runs were served the wrong build: see "Why three pictures were missing" below; a retake is queued). Camera fault 3 has only the street NEW (34 % of the height at
   6.3 m/s) and the rule `dog_share`; fault 1 only the staged lock-up.
 - **The paw reads:** a gold disc that pops in and pulses, a white paw print, the heart for pat. The open
   hand for Give was too small to read at phone size; after the sheet the sign is half again as big and
@@ -45,17 +43,16 @@ the crate, the hand back, the six moves) are reused, cut from it. What is still 
   part and lie close; a soft brush to a cream point (`sheets/dog-tail.png`, the quick look before and after).
 - The last worst-angle frame was shot before a `play` neighbour got the play bow (it shows the hello pose).
 
-### An open fault in the browser pictures (5 Dec, not explained)
-In a browser on this box the dog sometimes does not move at all while game time runs: the debug drive
-(`{"move": ...}`) moved her in `test/dog-hello.mjs` at 02:25 and did not at 02:57, 03:40 (`dog-moves.mjs
-sprint`, the same build) or 04:33 (`dog-hello.mjs` again, the newer build): `cmd_speed` stays 0, no script
-error, not sitting, not caught, on the floor. Real keys moved her in the street build's NEW sprint run and not
-in its OLD run. Headless she moves every time, also at 1 frame a second with 12 physics steps a frame (the
-browser's crawl reproduced). So it is the page on this box, not the frame rate; whether a slow phone can hit
-it is not known. Every picture of the hello in the sheet is from the 02:25 run. The 04:33 run overwrote
-`/tmp/biscuit-scratch/shots/hello-none.png` and `hello-paw.png` with frames where she never moved: do not
-rerun `test/dog-moves-make.sh` without reshooting the hello. The paw's enlarged sign (50c606cf4) has NOT been
-seen in a browser.
+### Why three pictures were missing (5 Dec, 04:40: MY mistake, not a fault in the game)
+A server I started at 02:33 for the street build (`tools/serve.sh` with `BB_SCRATCH=.../worldweb`) kept port
+8955; every later `serve.sh start` without that scratch printed a pid but could not bind. So every browser run
+from 02:33 to 04:35 was served the WORLD build: the room's debug drive (`{"move": ...}`) and the town's gap
+runner (`run=cross`) were not in it, and she "never moved" (that frame in the street with a van at 03:40 was
+the world build). Headless she moves every time, also at 1 frame a second with 12 physics steps a frame. There
+is no fault in the dog here. The fix: the picture turn now checks that the served `index.pck` is the build it
+names (`/tmp/biscuit-scratch/pics2.sh`, a sha1 of the file against the one served) before shooting. Lesson for
+`tools/serve.sh`: a start that cannot bind must fail, not print a pid. Every hello picture in the 04:02 sheet
+is from the 02:25 run, which was served the right build.
 
 ### The straight answer (with the hello)
 A child laughs at the **tug's tumble**, the **shake** in motion and **wear** with the real sheet. The
@@ -71,8 +68,7 @@ Asked of the STORY lane: what a hello is worth (signal `said_hello(node)`, state
 end the opening look with `main.cam.take_back(self, 1.2)`. Asked of the SOUND lane: a sound for the name
 `hello` (a soft happy whine or a snort), with the eight names of brief 79. Asked of the TOWN lane: the
 cross runner's gap leg on a busy box (the dog lane's gap pictures never reached it); `dog.shake_off(1.2)` at
-the puddle. Asked of the WORLD lane: step 9 carries the paw with no lane's line; on the phone, watch for a dog that will
-not move while the world runs (the open fault above); a gamepad has no hello yet
+the puddle. Asked of the WORLD lane: step 9 carries the paw with no lane's line; a gamepad has no hello yet
 (A is Grab; the contract names only the paw and E): the owner's call if pads matter.
 
 ## The DOG lane, brief 79 (4 Dec 2026, night): the camera's four faults and six new moves

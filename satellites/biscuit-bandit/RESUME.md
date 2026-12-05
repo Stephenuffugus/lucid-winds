@@ -14,11 +14,11 @@ this busy box) and the room sprint OLD/NEW (`test/dog-moves.mjs sprint`: the deb
 that script, unexplained; the hello script on the same build moved her). See the top of NOTES.md: the hello
 table, what is wrong in the sheet, the straight answer, the asks of other lanes. After the sheet: the tail's
 tufts mended and the paw's sign enlarged (50c606cf4; the tail looked at in the quick look, `sheets/dog-tail.png`).
-The browser turn for the hello pictures on the new build (04:31) failed: she never moved (the open fault
-at the top of NOTES.md), and it overwrote hello-none.png and hello-paw.png in scratch with bad frames; the
-sheet in lw-drafts is good (made 04:02 from the 02:25 run). The enlarged paw sign is not yet seen in a
-browser. Next for this lane: find why the page sometimes will not move her (an un-throttled browser, or a
-phone), reshoot the hello, the real gap and the room sprint, remake the sheet; then brief 110 (kinds of dog).
+The pictures after 02:33 failed because a world-build server I left running held port 8955 (NOTES: "Why three
+pictures were missing"; no game fault). At 04:45 a retake was queued in one lock turn,
+/tmp/biscuit-scratch/pics2.sh (checks the served build by sha1): the hello on the newest room build, the room
+sprint OLD/NEW, the real gap OLD/NEW on the town build. When it lands: `test/dog-moves-make.sh`, open the sheet,
+NOTES. Then brief 110 (kinds of dog).
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of
