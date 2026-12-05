@@ -31,6 +31,15 @@ CELLS = [
     ("face", "Her face, close (NOT the player's camera)"),
     ("worst", "Worst angle: nose into the pink wall"),
 ]
+import calendar, time
+def _utc(hhmm):
+    return calendar.timegm(time.strptime("2026-12-05 " + hhmm, "%Y-%m-%d %H:%M"))
+FIXED_AT = {   # picture name -> (UTC time of the fix, what the old picture still shows)
+    "invite": (_utc("03:03"), "OLD: hidden behind her"),
+    "nap": (_utc("03:03"), "OLD: still sat up"),
+    "found": (_utc("03:12"), "OLD: cat at the lens"),
+    "bell": (_utc("03:17"), "OLD: before the cut"),
+}
 C, W, H, pad, lab = 4, 422, 195, 8, 36
 rows = (len(CELLS) + C - 1) // C
 sheet = Image.new("RGB", (C * W + (C + 1) * pad, rows * (H + lab) + (rows + 1) * pad), (24, 19, 16))
@@ -49,6 +58,10 @@ for i, (name, label) in enumerate(CELLS):
         d.text((x + 2, y + 18), "%s draw calls, %s triangles" % (n.get("draw_calls"), format(n.get("triangles", 0), ",")),
                fill=(200, 190, 160), font=small)
     p = os.path.join(shots, "s3-%s.png" % name)
+    # a picture shot BEFORE the fix its label describes says so (never a label the picture does not show)
+    fix = FIXED_AT.get(name)
+    if fix and os.path.exists(p) and os.path.getmtime(p) < fix[0]:
+        d.text((x + 230, y + 18), fix[1], fill=(240, 120, 100), font=small)
     if os.path.exists(p):
         sheet.paste(Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS), (x, y + lab))
     else:
