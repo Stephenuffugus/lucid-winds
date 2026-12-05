@@ -22,6 +22,19 @@ const GRAVITY := 18.0
 const JUMP_H := 0.9
 const JUMP_H_SPRINT := 1.1
 const COYOTE := 0.12
+const JUMP_CROUCH := 0.05    # step 10: the crouch before the spring (press to air under 120 ms)
+## brief 127: longer in the air at the SAME top height (the canon's 0.9 / 1.1 m):
+## gravity is HANG_G of itself while she moves slower than HANG_V up or down near
+## the top of a jump, and she leaves the ground a little slower to match, so she
+## hangs about a fifth longer (0.63 s became 0.77 s standing)
+const HANG_V := 1.4
+const HANG_G := 0.5
+var hang := false                 # in the air from a jump of her own (the camera holds its height)
+var jump_base_y := 0.0            # where her feet were when she last stood on the ground
+signal jumped
+signal landed(strength: float)
+var crouch_t := -1.0
+var _crouch_jm := 1.0
 const BUFFER := 0.15
 const ACCEL := 10.0
 const DECEL := 7.5          # stopping takes ~0.5 s from a trot: a little weight
@@ -69,6 +82,330 @@ var test_channels := {}           # test pictures only: channels held over the b
 ## seconds 0 holds the mood until the next held call (see dog_mood.gd).
 func set_mood(name: String, strength := 1.0, seconds := 0.0) -> void:
 	mood.set_mood(name, strength, seconds)
+	if name == "guilty" and strength > 0.3:
+		# step 10: the caught look ("Tut tut"), a cower that ends in one hopeful wag
+		caught_len = seconds if seconds > 0.0 else 4.0
+		caught_t = caught_len
+		lie_on = false
+		sitting = false
+	elif caught_t > 0.0:
+		caught_t = 0.0
+
+## A TREAT FROM A HAND (step 10, 7b): after her hello a person of the CAST lane may
+## hold a biscuit or a crust to her mouth (their signal offers(what, at)). She takes
+## it: eyes on it, her nose up to it, the jaw closes on it at TREAT_TAKE s (just
+## before the person's hand lets it go), one happy gulp, the tail going. The two-
+## shot swings to her side meanwhile (the camera reads treat_w), so her own body does
+## not hide the person. dog.eat_treat(at) does the same for any lane.
+const TREAT_TAKE := 0.9
+const TREAT_LEN := 1.9
+var treat_t := -1.0
+var treat_at := Vector3.ZERO
+var treat_w := 0.0
+var treats := 0
+func eat_treat(at: Vector3) -> void:
+	treat_t = 0.0
+	treat_at = at
+	treats += 1
+	mood.set_mood("pleased", 1.0, TREAT_LEN + 0.5)
+
+func _on_offers(what: String, at: Vector3) -> void:
+	if what in ["biscuit", "crust", "treat"]:
+		eat_treat(at)
+
+func _treat_tick(dt: float) -> void:
+	if treat_t < 0.0:
+		treat_w = move_toward(treat_w, 0.0, dt * 3.0)
+		return
+	treat_t += dt
+	treat_w = move_toward(treat_w, 1.0, dt * 4.0)
+	if treat_t >= TREAT_TAKE and treat_t - dt < TREAT_TAKE:
+		sound.emit("gulp")
+	if treat_t >= TREAT_LEN:
+		treat_t = -1.0
+
+func _treat_channels() -> void:
+	if treat_w <= 0.0:
+		return
+	channels = channels.duplicate()
+	var t := treat_t if treat_t >= 0.0 else TREAT_LEN
+	channels["take"] = maxf(float(channels.get("take", 0.0)), treat_w * (1.0 - clampf((t - TREAT_TAKE) / 0.5, 0.0, 1.0)))
+	channels["look"] = treat_at
+	channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 1.0, treat_w)
+	channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 5.0, treat_w)
+	if t < TREAT_TAKE:
+		body.jaw_open = maxf(body.jaw_open, 0.25 * clampf(t / 0.5, 0.0, 1.0))
+	elif t < TREAT_TAKE + 0.5:
+		var k := (t - TREAT_TAKE) / 0.5
+		body.jaw_open = 0.1 * maxf(0.0, sin(k * TAU * 1.5))
+		body.head_extra = body.head_extra + Vector3(-0.22 * sin(k * PI), 0, 0)
+		channels["eye_happy"] = 1.0
+
+## NAP and WAKING (step 10). dog.nap(): curled asleep (lie 1, eyes shut) where she
+## stands, until wake_up() or the stick. dog.wake_up(): the head lifts, a yawn, a
+## long stretch (front down, rump up), a shake, and she steps out (of the basket)
+## a few steps forward: WAKE_LEN s in all, and a touch on the stick cuts it short
+## at once (she simply gets up and goes). Signals woke (the end, or cut short).
+## Sound names "yawn" (at the yawn).
+const WAKE_LIFT := 0.5
+const WAKE_YAWN := 1.1
+const WAKE_STRETCH := 1.85
+const WAKE_SHAKE := 2.35
+const WAKE_LEN := 2.85
+signal woke
+var napping := false
+var wake_t := -1.0
+var _wake_shook := false
+var _wake_yawned := false
+func nap() -> void:
+	napping = true
+	wake_t = -1.0
+	lie_on = false
+	sitting = false
+	speed = 0.0
+	mood.set_mood("sleepy", 1.0, 0.0)
+
+func wake_up() -> void:
+	napping = false
+	wake_t = 0.0
+	_wake_shook = false
+	_wake_yawned = false
+	mood.set_mood("", 1.0, 0.0)
+	mood.still_t = 0.0
+
+func waking() -> bool:
+	return wake_t >= 0.0
+
+func _wake_end() -> void:
+	wake_t = -1.0
+	mood.still_t = 0.0
+	woke.emit()
+
+## Called before the stick is read: the wake's own steps, or the stick cutting it short.
+func _wake_move(mi: Vector3, dt: float) -> Vector3:
+	if napping:
+		if mi.length() > 0.2:
+			wake_up()
+			_wake_end()           # the stick on a sleeping dog: she gets up and goes
+			return mi
+		return Vector3.ZERO
+	if wake_t < 0.0:
+		return mi
+	if mi.length() > 0.2:
+		_wake_end()
+		return mi
+	wake_t += dt
+	if wake_t >= WAKE_YAWN - 0.5 and not _wake_yawned:
+		_wake_yawned = true
+		sound.emit("yawn")
+	if wake_t >= WAKE_STRETCH and not _wake_shook:
+		_wake_shook = true
+		shake_off(WAKE_SHAKE - WAKE_STRETCH + 0.05)
+	if wake_t >= WAKE_LEN:
+		_wake_end()
+		return Vector3.ZERO
+	if wake_t >= WAKE_SHAKE:
+		return forward() * 0.5           # out of the basket: a few slow steps
+	return Vector3.ZERO
+
+func _wake_channels() -> void:
+	if not napping and wake_t < 0.0:
+		return
+	mood.still_t = 0.0            # asleep or waking: the idle chain (scratch, tail chase) waits
+	channels = channels.duplicate()
+	if napping:
+		channels["lie"] = 1.0
+		channels["blink"] = 1.0
+		channels["tail_wag"] = 0.0
+		channels.erase("look")
+		return
+	var t := wake_t
+	# lying: asleep (1) to head up (LIE_AWAKE) over the lift, up off the floor in the stretch
+	var lie := 1.0
+	if t < WAKE_LIFT:
+		lie = lerpf(1.0, LIE_AWAKE, t / WAKE_LIFT)
+	elif t < WAKE_YAWN:
+		lie = LIE_AWAKE
+	elif t < WAKE_STRETCH:
+		lie = lerpf(LIE_AWAKE, 0.0, clampf((t - WAKE_YAWN) / 0.35, 0.0, 1.0))
+	else:
+		lie = 0.0
+	channels["lie"] = lie
+	channels["blink"] = clampf(1.0 - t / WAKE_LIFT, 0.0, 1.0)
+	# the yawn: the jaw wide, eyes squeezed, the head up a little
+	if t >= WAKE_LIFT and t < WAKE_YAWN:
+		var k := sin((t - WAKE_LIFT) / (WAKE_YAWN - WAKE_LIFT) * PI)
+		body.jaw_open = maxf(body.jaw_open, 0.62 * k)
+		channels["blink"] = maxf(float(channels["blink"]), 0.85 * k)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.6 * k)
+		body.head_extra = body.head_extra + Vector3(-0.25 * k, 0, 0)
+	# the stretch: a long play-bow (front down, rump up), the tail out, a slow sweep
+	if t >= WAKE_YAWN and t < WAKE_STRETCH:
+		var ks := sin((t - WAKE_YAWN) / (WAKE_STRETCH - WAKE_YAWN) * PI)
+		channels["bow"] = maxf(float(channels.get("bow", 0.0)), ks)
+		channels["blink"] = maxf(float(channels["blink"]), 0.5 * ks)
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.3, ks)
+	channels["wake"] = clampf(t / WAKE_LEN, 0.0, 1.0)
+
+## THE STEAL BEAT (step 10; the STORY lane decides when, `dog.steal_beat(item)`):
+## the PICTURE holds for HITSTOP s (her body and the camera freeze; the sound and
+## the game clock run on), the jaw snaps shut on it, the food glides into her mouth,
+## one happy gulp (the head tips up, the throat swallows, the food is gone), and the
+## tail spins. Sound name "steal" then "gulp" (the SOUND lane's), and a short buzz
+## in the hand: the page's window.buzz(ms) if it has one (the WORLD lane's), else
+## navigator.vibrate; a phone that cannot buzz does nothing. The item is hidden
+## (never freed: it is the story's) and the signal ate(item) says so. Control is
+## back after STEAL_LOCK s. Returns false for a null or freed item.
+const HITSTOP := 0.1
+const STEAL_SNAP := 0.12
+const STEAL_GULP := 0.55
+const STEAL_LOCK := 0.45
+const STEAL_SPIN := 1.6
+const STEAL_BUZZ_MS := 45
+signal ate(item: Node3D)
+var steal_t := -1.0
+var steal_item: Node3D = null
+var steals := 0
+var buzzes := 0
+var _steal_from := Transform3D()
+var _steal_scale := Vector3.ONE
+func steal_beat(item: Node3D) -> bool:
+	if item == null or not is_instance_valid(item):
+		return false
+	if carrying == item:
+		carrying = null
+		_update_proxy()
+	steal_item = item
+	steal_t = 0.0
+	steals += 1
+	_steal_from = item.global_transform
+	_steal_scale = item.scale
+	lie_on = false
+	sitting = false
+	speed = 0.0
+	mood.set_mood("excited", 1.0, STEAL_SPIN + 0.6)
+	happy_t = maxf(happy_t, STEAL_SPIN + 0.6)
+	sound.emit("steal")
+	buzz(STEAL_BUZZ_MS)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and cam.has_method("hold"):
+		cam.hold(HITSTOP)
+	return true
+
+## A short buzz in the player's hand (any lane may call it): the page's own
+## window.buzz(ms) (the WORLD lane's), else navigator.vibrate, else nothing.
+func buzz(ms: int) -> void:
+	buzzes += 1
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(function(m){try{if(window.buzz){window.buzz(m)}else if(navigator.vibrate){navigator.vibrate(m)}}catch(e){}})(%d)" % ms, true)
+
+func stealing() -> bool:
+	return steal_t >= 0.0
+
+## true while the picture holds (the body and the camera do not move)
+func held_picture() -> bool:
+	return steal_t >= 0.0 and steal_t < HITSTOP
+
+func _steal_tick(dt: float) -> void:
+	if steal_t < 0.0:
+		return
+	steal_t += dt
+	var it := steal_item
+	if it != null and not is_instance_valid(it):
+		it = null
+		steal_item = null
+	var t1 := steal_t - HITSTOP
+	if it != null:
+		if t1 <= 0.0:
+			pass                                 # the held picture: it stays where it was
+		elif t1 < STEAL_SNAP:
+			var k := smoothstep(0.0, 1.0, t1 / STEAL_SNAP)
+			var to := Transform3D(global_transform.basis, mouth_pos())
+			it.global_transform = _steal_from.interpolate_with(to, k)
+		elif t1 < STEAL_SNAP + STEAL_GULP:
+			# in her mouth, going down: smaller and smaller
+			var k2 := clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0)
+			it.global_transform = Transform3D(global_transform.basis.scaled(_steal_scale * (1.0 - k2 * 0.9)), mouth_pos() - Vector3(0, 0.03 * k2, 0))
+		else:
+			it.visible = false
+			it.scale = _steal_scale
+			it.global_transform = _steal_from
+			if steal_item != null:
+				steal_item = null
+				sound.emit("gulp")
+				ate.emit(it)
+	if t1 > STEAL_SNAP + STEAL_GULP + STEAL_SPIN:
+		steal_t = -1.0
+
+## The steal's channels: the jaw wide at the hold, snapped shut, chewing once and a
+## gulp with the head up; then the tail spins, eyes squeezed happy.
+func _steal_channels() -> void:
+	if steal_t < 0.0:
+		return
+	var t1 := steal_t - HITSTOP
+	channels = channels.duplicate()
+	var jaw := 0.0
+	if t1 <= 0.0:
+		jaw = 0.55
+	elif t1 < STEAL_SNAP:
+		jaw = 0.55 * (1.0 - t1 / STEAL_SNAP)
+	elif t1 < STEAL_SNAP + STEAL_GULP:
+		var k := (t1 - STEAL_SNAP) / STEAL_GULP
+		jaw = 0.12 * maxf(0.0, sin(k * TAU * 2.0))    # a chomp, two
+		channels["eye_happy"] = 1.0
+	body.jaw_open = jaw
+	var gulp := 0.0
+	if t1 > STEAL_SNAP and t1 < STEAL_SNAP + STEAL_GULP:
+		gulp = sin(clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0) * PI)
+	body.head_extra = body.head_extra + Vector3(-0.32 * gulp, 0, 0)
+	if t1 > STEAL_SNAP + STEAL_GULP * 0.6:
+		var ks := clampf((STEAL_SNAP + STEAL_GULP + STEAL_SPIN - t1) / 0.4, 0.0, 1.0)
+		channels["tail_spin"] = ks
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.7, ks)
+		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.8 * ks)
+	channels["steal"] = 1.0
+	if t1 <= 0.0 and steal_item != null and is_instance_valid(steal_item):
+		channels["look"] = steal_item.global_position
+
+## THE CAUGHT LOOK (step 10, "Tut tut": the STORY lane calls set_mood("guilty", 1, 4)):
+## ears flat, eyes wide, tail low, a small cower; then, in its last CAUGHT_HOPE s,
+## one hopeful wag (ears half up, brows up, the tail sweeping once). She cannot move
+## for the first CAUGHT_LOCK s (the stick's touch after that walks her off).
+const CAUGHT_HOPE := 0.9
+const CAUGHT_LOCK := 0.8
+var caught_t := 0.0
+var caught_len := 0.0
+func _caught_channels() -> void:
+	if caught_t <= 0.0:
+		return
+	channels = channels.duplicate()
+	var age := caught_len - caught_t
+	var hl := _hope_len()
+	var hope := clampf((hl - caught_t) / hl, 0.0, 1.0)
+	var low := 1.0 - hope
+	channels["ear_l"] = lerpf(-1.0, -0.25, hope)
+	channels["ear_r"] = lerpf(-1.0, -0.25, hope)
+	channels["eye_wide"] = maxf(float(channels.get("eye_wide", 0.0)), clampf(1.0 - maxf(0.0, age - 1.0) / 1.2, 0.35, 1.0) * low + 0.3 * hope)
+	channels["brow"] = lerpf(-1.0, 0.75, hope)
+	channels["tail_height"] = lerpf(-0.9, -0.1, hope)
+	channels["tail_spin"] = 0.0
+	# one hopeful sweep of the tail, then still
+	channels["tail_wag"] = 0.9 * hope * (1.0 - clampf((hl * 0.25 - caught_t) / 0.2, 0.0, 1.0))
+	channels["tail_rate"] = 1.3
+	channels["caught"] = low
+	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:
+		channels["look"] = mood.person_pos       # up at who caught her, if the story said who
+
+## the hopeful end: CAUGHT_HOPE s, or a quarter of a short caught mood
+func _hope_len() -> float:
+	return maxf(0.1, minf(CAUGHT_HOPE, caught_len * 0.25))
+
+func person_pos_or_ahead() -> Vector3:
+	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:
+		return mood.person_pos
+	return global_position + forward() * 2.0 + Vector3(0, 0.9, 0)
+
+
 
 ## A person nearby said something ("Hm"): the head tilts, the alert ear pops up.
 func hear_person(pos: Vector3, text := "") -> void:
@@ -121,8 +458,21 @@ func still_time() -> float:
 ## startling sound (a bark, a hard landing, a bump, a scrabble, a skid, a drop)
 ## for QUIET_AFTER seconds. A trot or a sprint is never quiet. A cat or a person
 ## in a story asks `dog.quiet` (the bridge: state's dog.quiet). No new button.
-const QUIET_STICK := 0.55
+const QUIET_STICK := 0.42
 const QUIET_AFTER := 0.8
+## Step 10: the reach that ends the walk (the stick's push, 0..1); a trot by +0.3
+const WALK_REACH := 0.42
+const WALK_RAMP := 0.55           # the walk's speed ramp (unchanged since 4 Dec)
+const SOFT_WALK_SNEAK := 0.35
+## How far she can be heard: `heard_r` (metres), for the STORY and CAST lanes
+const HEARD_STILL := 1.0
+const HEARD_BASE := 2.0
+const HEARD_PER_MS := 1.6         # walk 4.6 m, trot 7.8, run 13.2
+const HEARD_SNEAK := 0.3          # sneaking: under 1.5 m
+const HEARD_LOUD := 10.0
+var heard_r := 1.0
+func heard_radius() -> float:
+	return heard_r
 const LOUD := ["bark", "bark_muffled", "land", "thunk", "drop", "snag", "deliver"]
 var quiet := true
 var sneaking := false             # moving, softly (the quiet walk)
@@ -161,6 +511,9 @@ func _ready() -> void:
 	rotation.y = heading
 	sound.connect(_on_own_sound)
 	add_to_group("player_dog")
+	dust = preload("res://scripts/dog_dust.gd").new()
+	add_child(dust)
+	landed.connect(_dust_land)
 
 ## The test bridge's "dog_screen": the dog in view, its drawn box as fractions
 ## of the screen. Each dog takes the command over when it enters the tree (the
@@ -327,7 +680,23 @@ func mouth_pos() -> Vector3:
 func in_cover() -> bool:
 	return room.in_cover(global_position) and is_on_floor()
 
+## Step 10 (9): her scripts' share of a frame, for tests only (prof_on): microseconds
+## summed per piece ("dog" the whole physics step, "body" the body's animate, "dust").
+var prof_on := false
+var prof := {}
+func _prof(nm: String, t0: int) -> void:
+	var a: Array = prof.get(nm, [0, 0])
+	prof[nm] = [int(a[0]) + Time.get_ticks_usec() - t0, int(a[1]) + 1]
+
 func _physics_process(dt: float) -> void:
+	if prof_on:
+		var t0 := Time.get_ticks_usec()
+		_physics_step(dt)
+		_prof("dog", t0)
+	else:
+		_physics_step(dt)
+
+func _physics_step(dt: float) -> void:
 	_greet_scan()
 	bark_cd = maxf(0.0, bark_cd - dt)
 	guilty_t = maxf(0.0, guilty_t - dt)
@@ -347,8 +716,24 @@ func _physics_process(dt: float) -> void:
 		elif mood.chase_t > 0.0:
 			# chasing its tail: spin on the spot
 			heading = wrapf(heading + dt * 8.5, -PI, PI)
-	if guilty_t > 0.0 or hi_hold > 0.0:
+	caught_t = maxf(0.0, caught_t - dt)
+	if guilty_t > 0.0 or hi_hold > 0.0 or (steal_t >= 0.0 and steal_t < STEAL_LOCK) or (caught_t > 0.0 and caught_len - caught_t < CAUGHT_LOCK):
 		mi = Vector3.ZERO
+	if steal_t >= 0.0 and steal_t < HITSTOP:
+		# the held picture: she does not move or change at all (the clock runs on)
+		steal_t += dt
+		velocity = Vector3.ZERO
+		speed = 0.0
+		return
+	mi = _wake_move(mi, dt)
+	if lie_on:
+		# lying down: the stick (or a jump) gets her up at once
+		if mi.length() > 0.3 or buffer_t > 0.0 or not is_on_floor():
+			lie_on = false
+			buffer_t = 0.0
+		else:
+			mi = Vector3.ZERO
+	lie_w = move_toward(lie_w, 1.0 if lie_on else 0.0, dt * (2.2 if lie_on else 4.0))
 	var m := minf(mi.length(), 1.0)
 	noisy_t += dt
 	if m > 0.15 and sitting:
@@ -358,13 +743,21 @@ func _physics_process(dt: float) -> void:
 	var target_speed := 0.0
 	var sprinting := false
 	if m > 0.05 and not sitting:
-		if (sprint_input and m > 0.3) or auto_sprint:
+		# the gait is the stick's reach (step 10): a small push walks, half trots,
+		# full runs (the touch stick sets sprint_input at full reach, ui.run_on);
+		# Sneak caps it all at a creep
+		if ((sprint_input and m > 0.3) or auto_sprint) and not sneak_on:
 			target_speed = SPRINT if not auto_sprint else 5.6
 			sprinting = not auto_sprint
-		elif walk_input or m < 0.55:
-			target_speed = WALK * clampf(m / 0.55, 0.35, 1.0)
+		elif walk_input or m < WALK_REACH:
+			# the walk's own ramp is the old one (a lane that steers with a small push,
+			# the sniff garden's first person, keeps its speed); the walk ends at
+			# WALK_REACH and the trot ramps on from there
+			target_speed = WALK * clampf(m / WALK_RAMP, 0.35, 1.0)
 		else:
-			target_speed = lerpf(WALK, TROT, clampf((m - 0.55) / 0.35, 0.0, 1.0))
+			target_speed = lerpf(WALK * WALK_REACH / WALK_RAMP, TROT, clampf((m - WALK_REACH) / 0.3, 0.0, 1.0))
+		if sneak_on:
+			target_speed = minf(target_speed, SNEAK_SPEED * clampf(m / 0.6, 0.4, 1.0))
 		target_speed *= mult
 		var want := atan2(-mi.x, -mi.z)
 		var delta := wrapf(want - heading, -PI, PI)
@@ -390,7 +783,9 @@ func _physics_process(dt: float) -> void:
 	var sprint_start := sprinting and not _was_sprinting and ground_speed < 2.0
 	_was_sprinting = sprinting
 	var acc := HEAVY_ACCEL if heavy else (ACCEL if target_speed > speed else DECEL)
-	if mood.scrabble_t > 0.0 and target_speed > speed:
+	# the scrabble (paws spinning before a run bites) never holds her back off the
+	# mark: she leaves at full grip; only the run's kick past a trot is late
+	if mood.scrabble_t > 0.0 and target_speed > speed and speed > TROT:
 		acc *= DogMood.SCRABBLE_GRIP
 	speed = move_toward(speed, target_speed, acc * dt)
 	if yank_t > 0.0:
@@ -398,7 +793,8 @@ func _physics_process(dt: float) -> void:
 	# a skid: the dog slides on along the old way for a moment while it turns
 	var f0 := forward()
 	if mood.skid_t > 0.0 and _slide_dir != Vector3.ZERO:
-		_slide_dir = _slide_dir.slerp(f0, minf(1.0, dt * 5.0)).normalized()
+		# a skid slides on further on smooth ground (tile, wood), less on grass
+		_slide_dir = _slide_dir.slerp(f0, minf(1.0, dt * 5.0 / skid_slip())).normalized()
 	else:
 		_slide_dir = f0
 	var hv := _slide_dir * speed
@@ -428,7 +824,7 @@ func _physics_process(dt: float) -> void:
 		body.jaw_open = 0.18 if tugging else 0.0
 		body.animate(dt, 0.0, 1.0, false, false, false)
 		return
-	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting:
+	if buffer_t > 0.0 and coyote_t > 0.0 and not sitting and crouch_t < 0.0:
 		var jm := carrying.jump_mult if carrying else 1.0
 		if jm > 0.0 and on_floor and _try_assisted_hop(jm):
 			buffer_t = 0.0
@@ -436,16 +832,28 @@ func _physics_process(dt: float) -> void:
 			sound.emit("hop")
 			return
 		if jm > 0.0:
-			var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * jm
-			vy = sqrt(2.0 * GRAVITY * h)
-			coyote_t = 0.0
-			jump_count += 1
-			sound.emit("hop")
+			# anticipation (step 10): a quick crouch, JUMP_CROUCH s, then up; she
+			# keeps moving meanwhile, and leaves the ground well inside 120 ms
+			crouch_t = JUMP_CROUCH
+			_crouch_jm = jm
+			body.land(0.6)
 		else:
 			bumped.emit("heavy")
 		buffer_t = 0.0
+	if crouch_t >= 0.0:
+		crouch_t -= dt
+		if crouch_t < 0.0:
+			if coyote_t > 0.0 or on_floor:
+				var h := (JUMP_H_SPRINT if ground_speed > 4.5 else JUMP_H) * _crouch_jm
+				vy = sqrt(maxf(0.5, 2.0 * GRAVITY * h - HANG_V * HANG_V * (1.0 / HANG_G - 1.0)))
+				hang = true
+				coyote_t = 0.0
+				jump_count += 1
+				sound.emit("hop")
+				jumped.emit()
+			crouch_t = -1.0
 	if not on_floor:
-		vy -= GRAVITY * dt
+		vy -= GRAVITY * dt * (HANG_G if hang and absf(vy) < HANG_V else 1.0)
 	velocity = Vector3(hv.x, vy, hv.z)
 	rotation.y = heading
 	move_and_slide()
@@ -461,26 +869,50 @@ func _physics_process(dt: float) -> void:
 	if not is_on_floor():
 		air_peak = maxf(air_peak, -velocity.y)
 	elif was_air:
+		hang = false
 		body.land(air_peak / 6.0)
+		landed.emit(air_peak / 6.0)
 		mood.on_land(air_peak / 6.0)
 		if air_peak > 2.0:
 			sound.emit("land")
 		air_peak = 0.0
 	was_air = not is_on_floor()
+	if not was_air:
+		jump_base_y = global_position.y
 	_check_gap_bump(target_speed, real, dt)
+	_dust_tick(dt, real)
+	_steal_tick(dt)
+	_treat_tick(dt)
 	_greet_tick(dt)
 	_hi_tick(dt)
 	_give_tick(dt)
+	_take_tick(dt)
 	_nose_tick(dt)
 	_wear_tick(dt)
 	_come_tick(dt)
 	_shake_tick(dt)
-	# the quiet walk: a part-way stick, on the ground, at a walk
-	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
+	# the quiet walk: a part-way stick, on the ground, at a walk; or the Sneak toggle
+	var soft_walk := is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
+	sneaking = soft_walk or (sneak_on and is_on_floor() and real <= SNEAK_SPEED + 0.2)
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
 		noisy_t = 0.0
-	sneak = move_toward(sneak, 1.0 if sneaking else 0.0, dt * 4.0)
+	# the body's channel: the Sneak toggle is belly low (1, standing still too); the
+	# part-way stick only careful paws and a lowered head (SOFT_WALK_SNEAK)
+	var sneak_to := 0.0
+	if sneak_on and not sitting and not lie_on:
+		sneak_to = 1.0
+	elif soft_walk:
+		sneak_to = SOFT_WALK_SNEAK
+	sneak = move_toward(sneak, sneak_to, dt * 4.0)
 	quiet = is_on_floor() and noisy_t >= QUIET_AFTER and (sneaking or real < 0.2)
+	# how far she can be heard (metres): paws and collar by her speed, a fifth of
+	# it sneaking, anything startling (a bark, a landing, a skid) loud for a moment
+	var hr := HEARD_STILL if real < 0.15 else HEARD_BASE + real * HEARD_PER_MS
+	if sneak_on:
+		hr *= HEARD_SNEAK
+	if noisy_t < QUIET_AFTER:
+		hr = maxf(hr, HEARD_LOUD)
+	heard_r = hr if hr > heard_r else move_toward(heard_r, hr, dt * 6.0)
 	# carried thing
 	if carrying:
 		# the sausages hang from one corner of the mouth, not its middle
@@ -501,6 +933,9 @@ func _physics_process(dt: float) -> void:
 	pleasure = p
 	body.heavy = 1.0 if heavy else 0.0
 	body.jaw_open = 0.12 if carrying else 0.0
+	if take_w > 0.0 and take_thing != null:
+		# the take: the mouth opens softly as the nose comes to the hand, closes on it
+		body.jaw_open = maxf(body.jaw_open, 0.2 * take_w * clampf((take_clock - 0.3) / 0.4, 0.0, 1.0))
 	var hx := 0.0
 	if bump_t > 0.0:
 		hx = sin(bump_t / 0.4 * PI) * -0.25
@@ -508,7 +943,10 @@ func _physics_process(dt: float) -> void:
 		hx += sin(yank_t / 0.4 * PI) * 0.3
 	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
 	_feel(dt)
-	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0)
+	var tb := Time.get_ticks_usec() if prof_on else 0
+	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0 or caught_t > _hope_len())
+	if prof_on:
+		_prof("body", tb)
 
 var _feel_ctx := {}
 var channels := {}
@@ -520,7 +958,9 @@ func _feel(dt: float) -> void:
 	var smooth := true
 	if room and room.has_method("is_rug"):
 		smooth = not room.is_rug(global_position)
+	_gk_t -= dt
 	var ctx := {
+		"slip": skid_slip(),
 		"speed": ground_speed, "input": move_input.length(), "sprint_start": _feel_ctx.get("sprint_start", false),
 		"turn_off": turn_off, "smooth_floor": smooth, "carrying": carrying.kind if carrying else "",
 		"heavy": carrying != null and carrying.heavy, "sitting": sitting, "airborne": not is_on_floor(),
@@ -574,6 +1014,12 @@ func _feel(dt: float) -> void:
 	if dig > 0.0:
 		channels = channels.duplicate()
 		channels["dig"] = dig
+	if lie_w > 0.0:
+		# lying down awake: head up, a slow sweep of the tail on the floor
+		channels = channels.duplicate()
+		channels["lie"] = maxf(float(channels.get("lie", 0.0)), LIE_AWAKE * lie_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.35, lie_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 1.6, lie_w)
 	if tug_w > 0.0 or tumble_w > 0.0:
 		# tug: tail high and going fast, ears back a little with the effort;
 		# the tumble: eyes wide for a moment, then a happy face
@@ -633,6 +1079,24 @@ func _feel(dt: float) -> void:
 		channels["eye_happy"] = maxf(float(channels.get("eye_happy", 0.0)), 0.25 * give_w)
 		if give_at is Vector3:
 			channels["look"] = give_at
+	if take_w > 0.0:
+		# take (the mirror of give): eyes on the hand, the nose reaching up to it,
+		# ears forward, a slow hopeful wag, a gentle face
+		channels = channels.duplicate()
+		channels["take"] = take_w
+		channels["ear_alert"] = maxf(float(channels.get("ear_alert", 0.0)), 0.6 * take_w)
+		channels["tail_height"] = lerpf(float(channels.get("tail_height", 0.0)), 0.2, take_w)
+		channels["tail_wag"] = lerpf(float(channels.get("tail_wag", 0.0)), 0.55, take_w)
+		channels["tail_rate"] = lerpf(float(channels.get("tail_rate", 2.0)), 2.5, take_w)
+		channels["tail_spin"] = 0.0
+		channels["brow"] = lerpf(float(channels.get("brow", 0.0)), 0.5, take_w)
+		if take_at is Vector3:
+			channels["look"] = take_at
+	_steal_channels()
+	_treat_channels()
+	_caught_channels()
+	_wake_channels()
+	_jump_channels()
 	if not test_channels.is_empty():
 		channels = channels.duplicate()
 		for k in test_channels:
@@ -642,6 +1106,13 @@ func _feel(dt: float) -> void:
 		sound.emit(mood.voice_q.pop_front())
 	if body.has_method("set_channels"):
 		body.set_channels(channels)
+
+## brief 127: the jump's channels for the body: crouch (1 while she gathers
+## herself) and air_v (+1 rising fast .. -1 falling fast, 0 on the ground).
+func _jump_channels() -> void:
+	channels = channels.duplicate()
+	channels["crouch"] = 1.0 if crouch_t >= 0.0 else 0.0
+	channels["air_v"] = 0.0 if is_on_floor() else clampf(velocity.y / 5.0, -1.0, 1.0)
 
 ## Assisted hop (Simple Controls "B: hop / highlighted traversal", canon C§13.1):
 ## Jump beside a top the dog can reach (a stool, the sofa, a chair) lands it on
@@ -937,7 +1408,8 @@ func hello(point: Vector3, seconds := 2.6) -> bool:
 	hello_at = point
 	hello_t = seconds
 	bow_t = 0.0
-	sitting = false
+	# 5 Dec (the STORY lane): a hello given sitting stays sitting (the pose is her
+	# head and her tail; a cat leaning on a sitting dog must not stand her up)
 	return true
 
 func play_bow(seconds := 1.6, point = null) -> bool:
@@ -984,8 +1456,12 @@ func _greet_tick(dt: float) -> void:
 ## State: greet_near (its name or ""), greet_kind, hellos, said_to.
 const GREET_R := 2.2
 const GREET_CONE := deg_to_rad(70.0)
-const GREET_KEEP_R := 2.5
-const GREET_KEEP_CONE := deg_to_rad(85.0)
+## 5 Dec (the director: "the paw only for someone in front of HER, whatever the
+## lens is doing"): measured from her nose and her middle only, never the camera;
+## the margin that stops the paw blinking at the edge is now small (it was 2.5 m
+## and 85 degrees: one chosen at 70 kept the paw up 15 degrees further round).
+const GREET_KEEP_R := 2.3
+const GREET_KEEP_CONE := deg_to_rad(75.0)
 const GREET_DY := 2.0
 const HELLO_CD := 0.6
 signal said_hello(node: Node)
@@ -1014,7 +1490,8 @@ func greet_kind(n = null) -> String:
 		n = greet_near
 	if n == null or not is_instance_valid(n):
 		return ""
-	if carrying != null:
+	var k0 := str(n.hello_kind()) if n.has_method("hello_kind") else ""
+	if carrying != null and not (k0 in ["take", "nap"]):
 		# "Give" only where a give can happen (Give's reach); further off she greets
 		var gd := greet_spot_of(n) - global_position
 		if Vector2(gd.x, gd.z).length() <= GIVE_R:
@@ -1022,12 +1499,16 @@ func greet_kind(n = null) -> String:
 	var k := "pat"
 	if n.has_method("hello_kind"):
 		k = str(n.hello_kind())
-	return k if k in ["pat", "play", "give", "ask"] else "pat"
+	return k if k in ["pat", "play", "give", "ask", "take", "nap"] else "pat"
 
 func _greet_ok(n: Node, r: float, cone: float) -> bool:
 	if n == self or not (n is Node3D) or not is_instance_valid(n) or not n.is_inside_tree():
 		return false
 	if not (n as Node3D).is_visible_in_tree() or not n.has_method("on_dog_hello"):
+		return false
+	# 5 Dec (the STORY lane): one that has LEFT the hello list (a cat gone to hide)
+	# is let go at once, so the paw goes with it
+	if not n.is_in_group("greetable"):
 		return false
 	var d := greet_spot_of(n as Node3D) - global_position
 	if absf(d.y) > GREET_DY:
@@ -1073,6 +1554,20 @@ func say_hello(node = null) -> bool:
 		return false
 	var spot := greet_spot_of(node as Node3D)
 	hello_cd = HELLO_CD
+	var gk0 := greet_kind(node)
+	if gk0 in ["take", "nap"]:
+		# the paw for a thing, not a someone (step 10): the plate's take, the basket's
+		# nap. She turns to it; the thing decides (STORY: dog.steal_beat, the nap).
+		_hi_spot = spot
+		_hi_turn_t = 0.35
+		lie_on = false
+		if gk0 == "take":
+			mood.set_mood("excited", 0.7, 0.8)
+			nose_at = spot
+		if node.has_method("on_dog_hello"):
+			node.on_dog_hello(self)
+		said_hello.emit(node)
+		return true
 	hellos += 1
 	said_to = str(node.name)
 	_hi_spot = spot
@@ -1089,9 +1584,18 @@ func say_hello(node = null) -> bool:
 		# play, a play bow at them; ask, the hello pose with a head tilt (what is it?);
 		# pat (and anything else), the hello pose, nose up to them, tail going
 		hello_at = spot
-		sitting = false
+		# 5 Dec: a hello given sitting stays sitting (a play bow would stand her up:
+		# sitting, "play" is the seated hello with an excited wag instead)
 		speed = minf(speed, WALK)          # a quick check-step, then the hold brakes her
-		match greet_kind(node):
+		var gk := greet_kind(node)
+		if sitting and gk == "play":
+			hello_t = 1.8
+			bow_t = 0.0
+			mood.set_mood("excited", 1.0, 1.8)
+			gk = ""
+		match gk:
+			"":
+				pass
 			"play":
 				bow_t = 1.4
 				hello_t = 0.0
@@ -1103,6 +1607,8 @@ func say_hello(node = null) -> bool:
 			_:
 				hello_t = 1.8
 				bow_t = 0.0
+	if node.has_signal("offers") and not node.is_connected("offers", _on_offers):
+		node.connect("offers", _on_offers)
 	if node.has_method("on_dog_hello"):
 		node.on_dog_hello(self)
 	said_hello.emit(node)
@@ -1204,6 +1710,122 @@ func _give_tick(dt: float) -> void:
 		offered.emit(give_at, carrying)
 	if give_w <= 0.0:
 		give_at = null
+
+## Take (5 Dec, asked by the CAST lane): the mirror of Give. A person holds a
+## thing out to her (a crust, a letter, a ball, a biscuit) and the story or the
+## cast calls dog.take_from(thing): she LOOKS at the hand (eyes, then head, then
+## she turns to face it), reaches her nose up to it with her mouth softly open,
+## and at TAKE_AT the thing glides the last few centimetres into her mouth
+## (TAKE_GLIDE s, no pop) and she CARRIES it like anything she picked up herself:
+## Grab puts it down, Give gives it, a person's hand takes it (on_fetched). The
+## thing may be any Node3D (the cast's CastTreat, a ball, a letter): it is
+## wrapped in an Item of kind "held" (not food: given, not stolen; the watcher
+## does not mind it). Meta "mouth_xf" (a Transform3D) on the thing sets how it
+## sits in her jaws. She must be on the ground, not caught, her mouth empty, the
+## thing within TAKE_R of her middle; the thumb moving before the take calls it
+## off (the thing stays in the hand). Channel take (0..1); state taking, takes;
+## signals took(thing, item) when it is in her mouth, take_refused(thing) if called off.
+## Returns false (and does nothing) when she cannot take it.
+const TAKE_R := 1.6
+const TAKE_AT := 0.9          # seconds: the look (0.35 s), the reach, then the take
+const TAKE_GLIDE := 0.25
+signal took(thing: Node3D, it: Item)
+signal take_refused(thing: Node3D)
+var take_thing: Node3D = null
+var take_at = null
+var take_clock := 0.0
+var take_w := 0.0
+var takes := 0
+var _take_item: Item = null
+var _take_from_xf := Transform3D()
+var _take_glide := -1.0
+
+func can_take(thing: Node3D) -> bool:
+	if thing == null or not is_instance_valid(thing) or not thing.is_inside_tree():
+		return false
+	if carrying != null or not is_on_floor() or guilty_t > 0.0 or paws_t >= 0.0 or hop_t >= 0.0 or tugging:
+		return false
+	var d := thing.global_position - global_position
+	if absf(d.y) > 1.4:
+		return false
+	d.y = 0.0
+	return d.length() <= TAKE_R
+
+func take_from(thing: Node3D) -> bool:
+	if not can_take(thing) or take_thing != null:
+		return false
+	take_thing = thing
+	take_at = thing.global_position
+	take_clock = 0.0
+	give_t = 0.0
+	bow_t = 0.0
+	hello_t = 0.0
+	speed = 0.0
+	happy_t = maxf(happy_t, 1.5)
+	mood.set_mood("curious", 0.6, 1.0)
+	return true
+
+func taking() -> bool:
+	return take_thing != null
+
+func _take_tick(dt: float) -> void:
+	if take_thing != null:
+		if not is_instance_valid(take_thing) or move_input.length() > 0.15 or guilty_t > 0.0 or carrying != null:
+			var t0 := take_thing
+			take_thing = null
+			take_refused.emit(t0 if is_instance_valid(t0) else null)
+		else:
+			take_clock += dt
+			take_at = take_thing.global_position
+			# she turns to face the hand (as for Give), gently
+			var d: Vector3 = (take_at as Vector3) - global_position
+			if take_clock > 0.2 and Vector2(d.x, d.z).length() > 0.05:
+				var want := atan2(-d.x, -d.z)
+				heading += clampf(wrapf(want - heading, -PI, PI), -2.6 * dt, 2.6 * dt)
+				rotation.y = heading
+			if take_clock >= TAKE_AT:
+				_take_now()
+	take_w = move_toward(take_w, 1.0 if take_thing != null else 0.0, dt * (2.5 if take_thing != null else 1.5))
+	if take_w <= 0.0 and take_thing == null:
+		take_at = null
+	# the last few centimetres: from the hand into her jaws
+	if _take_glide >= 0.0 and _take_item != null and is_instance_valid(_take_item) and carrying == _take_item:
+		_take_glide += dt
+		var k := smoothstep(0.0, 1.0, minf(_take_glide / TAKE_GLIDE, 1.0))
+		_take_item._place_in_mouth()
+		var goal: Transform3D = _take_item.vis.global_transform
+		_take_item.vis.global_transform = _take_from_xf.interpolate_with(goal, k)
+		if _take_glide >= TAKE_GLIDE:
+			_take_item._place_in_mouth()
+			_take_glide = -1.0
+	elif _take_glide >= 0.0:
+		_take_glide = -1.0
+
+func _take_now() -> void:
+	var thing := take_thing
+	take_thing = null
+	var it: Item = thing as Item
+	if it == null:
+		it = Item.wrap_held(thing)
+	_take_from_xf = it.vis.global_transform if it.vis else thing.global_transform
+	sitting = sitting                       # a take given sitting stays sitting
+	carrying = it
+	it.highlight = 0.0
+	target = null
+	it._dog_hint = self
+	it.on_grabbed(self, body.mouth)
+	_set_proxy(it.proxy())
+	proxy_cs.disabled = _proxy_overlaps()
+	_take_item = it
+	_take_glide = -1.0
+	if it.kind != "sausages":            # a string of links has no single picture to glide
+		_take_glide = 0.0
+		it.vis.global_transform = _take_from_xf
+	takes += 1
+	happy_t = maxf(happy_t, 2.0)
+	mood.set_mood("pleased", 1.0, 2.5)
+	sound.emit("take")
+	took.emit(thing, it)
 
 ## Tug (brief 79; M5 tug with the puppy, the washing line). The story calls
 ## dog.tug(anchor) when she takes hold of something another holds or that is
@@ -1656,7 +2278,99 @@ func turn_item() -> void:
 	stuck_t = 0.0
 	sound.emit("turn")
 
+## Paw dust (step 10), by the ground: a scrabble kicks it back off the hind paws,
+## a skid sprays it from all four, a run puffs at each footfall, a landing rings
+## her. Sneaking makes none. All of it in DogDust's one draw call.
+var dust: DogDust
+var _dust_acc := 0.0
+var _dust_side := 1.0
+func _paw_at(fx: float, fz: float) -> Vector3:
+	return global_transform * Vector3(fx, 0.03, fz)
+
+func _dust_tick(dt: float, real: float) -> void:
+	if dust == null:
+		return
+	var td := Time.get_ticks_usec() if prof_on else 0
+	dust.tick(dt)
+	if prof_on:
+		_prof("dust", td)
+	if not is_on_floor() or sneak_on:
+		return
+	var col: Color = DogDust.GROUND.get(ground_kind(), DogDust.GROUND["pavement"])
+	if col.a <= 0.0:
+		return
+	var rate := 0.0
+	var kind := ""
+	if mood.scrabble_t > 0.0 and real > 0.05:
+		rate = 40.0
+		kind = "scrabble"
+	elif mood.skid_t > 0.0:
+		rate = 46.0
+		kind = "skid"
+	elif real > 4.5:
+		rate = 11.0
+		kind = "run"
+	elif real > 2.4 and ground_kind() in ["grass", "gravel"]:
+		rate = 4.0
+		kind = "run"
+	if rate <= 0.0:
+		_dust_acc = 0.0
+		return
+	_dust_acc += dt * rate
+	var bx := global_transform.basis
+	while _dust_acc >= 1.0:
+		_dust_acc -= 1.0
+		_dust_side = -_dust_side
+		match kind:
+			"scrabble":
+				var p := _paw_at(0.12 * _dust_side, 0.3)
+				dust.puff(p, bx.z * randf_range(1.2, 2.2) + Vector3(randf_range(-0.4, 0.4), randf_range(0.5, 1.0), 0), randf_range(0.12, 0.2), col, 0.5)
+			"skid":
+				var sx := float(mood.skid_dir)
+				var p2 := _paw_at(randf_range(-0.14, 0.14), randf_range(-0.3, 0.3))
+				dust.puff(p2, -velocity * 0.25 + bx.x * sx * randf_range(0.6, 1.4) + Vector3(0, randf_range(0.3, 0.8), 0), randf_range(0.14, 0.24), col, 0.65 * skid_slip())
+			_:
+				var p3 := _paw_at(0.11 * _dust_side, 0.28 if randf() < 0.6 else -0.28)
+				dust.puff(p3, bx.z * 0.5 + Vector3(0, 0.35, 0), randf_range(0.1, 0.16), col, 0.45)
+
+func _dust_land(strength: float) -> void:
+	if dust == null or strength < 0.2 or sneak_on:
+		return
+	var col: Color = DogDust.GROUND.get(ground_kind(), DogDust.GROUND["pavement"])
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector3(cos(a), 0, sin(a))
+		dust.puff(global_position + d * 0.25 + Vector3(0, 0.03, 0), d * (0.8 + strength) + Vector3(0, 0.3, 0), 0.16 + 0.08 * strength, col, 0.55)
+
+## The ground under her (the plan's part 4): asked of the place (`room`, which is
+## the TOWN lane's section root or this room) as `ground_kind(p)`; kept 0.15 s.
+var _gk := "pavement"
+var _gk_t := 0.0
+func ground_kind() -> String:
+	if _gk_t > 0.0:
+		return _gk
+	_gk_t = 0.15
+	if room != null and is_instance_valid(room) and room.has_method("ground_kind"):
+		_gk = str(room.ground_kind(global_position))
+	return _gk
+
+## How much further a skid slides here (1 = pavement).
+func skid_slip() -> float:
+	match ground_kind():
+		"tile", "wood": return 1.7
+		"carpet": return 0.6
+		"grass", "gravel": return 0.8
+	return 1.0
+
 func jump() -> void:
+	if napping or wake_t >= 0.0:
+		if napping:
+			wake_up()
+		_wake_end()             # Jump on a sleeping or waking dog: she is up at once
+		return
+	if lie_on:
+		lie_on = false          # lying down, Jump gets her up (no jump)
+		return
 	buffer_t = BUFFER
 
 ## A soft bark (asked by the STORY lane): a bark given sitting or standing still
@@ -1692,8 +2406,41 @@ func toggle_sit() -> void:
 	if not is_on_floor():
 		return
 	sitting = not sitting
+	lie_on = false
 	if sitting:
 		speed = 0.0
+
+## Lie down (step 10, the Actions panel; key X): she lies flat with her head up,
+## awake (channel lie at LIE_AWAKE); the stick, a jump or the panel again gets her up.
+const LIE_AWAKE := 0.8
+var lie_on := false
+var lie_w := 0.0
+func toggle_lie() -> void:
+	if not is_on_floor() or carrying != null:
+		lie_on = false
+		return
+	lie_on = not lie_on
+	sitting = false
+	if lie_on:
+		speed = 0.0
+
+func lying() -> bool:
+	return lie_on
+
+## Sneak (step 10): a toggle from the Actions panel (key C). Belly low, slow
+## (SNEAK_SPEED at the most), soft paws, quiet. The STORY and CAST lanes read
+## is_sneaking() and heard_r (how far she can be heard, metres, every frame).
+const SNEAK_SPEED := 1.1
+var sneak_on := false
+func toggle_sneak() -> void:
+	sneak_on = not sneak_on
+	sound.emit("sneak_on" if sneak_on else "sneak_off")
+
+func set_sneak(on: bool) -> void:
+	sneak_on = on
+
+func is_sneaking() -> bool:
+	return sneak_on
 
 ## The watcher caught the dog carrying food: put it down, look sorry.
 func caught() -> void:
@@ -1724,14 +2471,16 @@ func snapshot() -> Dictionary:
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
-		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
+		"quiet": quiet, "sneaking": sneaking, "sneak_on": sneak_on, "heard_r": snappedf(heard_r, 0.01), "lie_on": lie_on, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"greet_near": str(greet_near.name) if greet_near else "", "greet_kind": greet_kind(), "hellos": hellos, "said_to": said_to, "hello_hold": snappedf(hi_hold, 0.01),
-		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
+		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives, "taking": taking(), "takes": takes, "take": snappedf(take_w, 0.01),
 		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),
 		"nose": snappedf(nose_w, 0.01), "nosed": last_nosed, "noses": noses,
+		"napping": napping, "wake": snappedf(wake_t, 0.01),
+		"steal": snappedf(steal_t, 0.01), "steals": steals, "buzzes": buzzes, "caught": snappedf(caught_t, 0.01),
 		"tugging": tugging, "tug_force": snappedf(tug_force, 0.01), "tug_shakes": tug_shakes, "tumbles": tumbles, "tumble": snappedf(tumble_w, 0.01),
 		"body_tris": body.get("tris") if body.get("tris") != null else -1,
 	}

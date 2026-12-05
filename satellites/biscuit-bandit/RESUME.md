@@ -1,10 +1,34 @@
 # RESUME.md (keep the top block true)
 
+**WORLD lane, brief 129 (step 10, the look's second pass: night is night), started 10:35 UTC 5 Dec on
+`biscuit-world-dec04`:** DONE: merged the dog (eb3c127da). NEXT: merge the cast (ef5dea5f8), then the six items
+in order (1 room/budget, 2 night, 3 midday, 4 saturation ceiling, 5 dream, 6 title + second one). Not released
+(brief 119 does that). The top block of NOTES-world.md "Step 10, second pass" says which items are in.
+
 **WORLD lane, brief 118 (step 10, the look), 07:51 to 10:30 UTC 5 Dec on `biscuit-world-dec04`: DONE.** All
 eight steps in, behind the drawer's "Full look / Light look" (light = step 9). Rules: world-look-rules 22/22,
 world-facing 39/39. Step 1's table, the reads-first table (38 of 48 pass; midday 6 of 12), the budget table (every
 place under 150 / 60,000; thinnest Meet the neighbours 59,981) and what is wrong in `sheets/look.png` are in the
 top block of NOTES-world.md. Report 118 written. Nothing merged, released or pushed. Next: brief 119 (the take).
+
+**State, 5 Dec 2026, 10:20 UTC, the DOG lane, brief 127 (the feel you can SEE), STARTED:** from d348a3763. Order: (1) twice as much (crouch, jump, lean, skid, ears and tail), shot at 844 x 390 from the chase camera; (2) dust and marks that show on any ground; (3) the steal as the game's moment + the caught look as big; (4) the lens LOW behind her shoulder in tight places; (5) the yawn wide, the stretch long. Proof sheet: `sheets/dog-feel-2.png`. Done so far: nothing. Next: (1).
+
+**State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
+(9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
+c6bed9103 from behind, 4ef30f3a7 camera + hand two-shot + frame share). Rules 66/66; test/dog-walls.mjs (HOME) 1/1. The
+sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-feel.png` (opened; faults in NOTES). Report: lw-drafts/week-dec03/reports/
+114-biscuit-the-feel.md. The skid re-shot at 10:08 and in the sheet. NEXT for this lane: the asks in NOTES (dust that
+shows on pale floors, the crouch and the steal's snap bigger at phone size), then brief 110 (kinds).
+
+**State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
+all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
+(2) the STORY lane's asks (9f8dd1d02, `hello_asks`); (3) Take, `dog.take_from(thing)` (0012f168f, `take_from`);
+(4) the paw only for someone in front of HER (db237d24c, `paw_her_front`); (5) the looks: sausages hang and swing
+after a hand-over (0aec9d9a8, `sausages_after`), sprint ears low and long + a lighter cheek (03f2de130, ee013df6d);
+(6) the lens can look UP, `cam.add_tall` (937d302f4, `lens_up`). Table for other lanes and what is wrong in the
+sheet: top of NOTES.md. Sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png` (443 KB, opened). Picture
+builds (gone at restart): /tmp/biscuit-scratch/asksboth/web/{new,old}. NEXT for this lane: step 10 is the next
+brief's (do not start it); the sprint ears from straight behind still read short in the game frame.
 
 **WORLD lane, brief 108 (step 9), started 05:07 UTC 5 Dec on `biscuit-world-dec04`:** MERGED (05:08 to 05:27):
 dog c0aef336a (fast-forward, HELLO READY 7f3fbd59c), story 7714f9c9c (it carried cast 8dbcea4c9: OLD LADY, CHILD,

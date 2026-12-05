@@ -86,6 +86,15 @@ def render(d, pose, view, ss=2):
         p = math.radians(9)
         eye = [0, 0.5 + math.sin(p) * 2.15, math.cos(p) * 2.15]
         tgt = [0, 0.5, 0]
+    elif view.startswith("bk") or view.startswith("fr"):
+        # step 10: straight behind (bk) or in front (fr) at a distance, at the chase lens's
+        # height (0.48 m pivot, 9 degrees down): bk2.0 is the player's view, phone size
+        d = float(view[2:])
+        W, H, fov = 300, 300, 58.0 if d >= 1.5 else 40.0
+        sgn = 1.0 if view.startswith("bk") else -1.0
+        p = math.radians(9)
+        eye = [0.0, 0.48 + math.sin(p) * d, sgn * math.cos(p) * d]
+        tgt = [0, 0.48, 0]
     elif view == "behind":
         eye = [0.0, 0.75, 2.2]
     elif view == "lowb":
