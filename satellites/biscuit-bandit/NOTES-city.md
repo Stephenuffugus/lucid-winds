@@ -5,14 +5,16 @@
   (and `/tmp/biscuit-scratch-city2/`: build there, then `rsync -a .../city2/web/ .../city/web/` when no city browser
   run is going, so a queued run never loads half a build).
 - Owns `game/city/`, `test/city-*`, `NOTES-city.md`. No shared file changed.
-- DONE: 1 the street chunk; 2 the skyline and far shapes; 3 the lift (funnel) and the roof chunk; 4 the crossing
-  (funnel) and the island chunk, grey boxes first; 5 the statue (21 m, 4,740 triangles, far 277) and the toy ferry;
-  6 the asks (WORLD: two drawer places). Both native timers: bar met. Rules 6/6 (`node test/city-rules.mjs`).
-- DONE: the browser budget table (every view inside: worst the street at second one, 62 calls, 57,418 triangles),
-  the sheet `sheets/city-first.png` (opened, what is wrong in it written below), both timers on the final code.
-- NEXT (a later shift): the asks below; the city below the roof (roofs with things on them, the window pattern
-  from above); her far skyline denser; the boat's hull seen from the quay (it sits below the quay's edge).
-- The browser on this box draws a frame in 1 to 4 s (load 12 on 2 cores): a look run holds 4 to 6 views at most.
+- SHIFT 2 (brief 5 Dec 05:50, "Not wider: better"), from 07:20 UTC. Merged `biscuit-cast-dec04` 4e958806b (clean),
+  rules 6/6 on it. Order: 1 people, 2 the roof, 3 the street's ends, 4 the statue, 5 the boat seen whole, 6 a
+  tower's top; then the budget table with people, both timers, sheet `sheets/city-second.png`.
+- DONE 1 (07:55): two CROWDS (CityCrowd = the cast's extras with the city's looks: 7 a pavement, 1 draw + 1 blob
+  draw each, 5,538 and 5,760 triangles) cross at the zebras and stop at 14 shop windows; who stays put: the doorman
+  (CityDoorman: a hello = down, a fuss, his cap), the cart's cook, one on a bench, one at a cafe table, a woman and a
+  child and a man waiting at the avenue crossing, one on the quay; four cheap dogs (CastDog 1,824 / 1,568) with
+  their people (two walk beside crowd extras). Rule `people`: 7 people and a dog in the player's frame at second
+  one. Rules 7/7. Browser budget NOT yet measured with people.
+- NEXT: 2 the roof.
 
 ## Run it
 ```

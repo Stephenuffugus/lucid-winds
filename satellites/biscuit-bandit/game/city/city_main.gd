@@ -68,6 +68,7 @@ func _ready() -> void:
 	dog.name = "Dog"
 	dog.room = world
 	add_child(dog)
+	CastRig.the_dog = dog
 	lift = CityLift.new()
 	add_child(lift)
 	lift.setup(self, CityStreet.LIFT, 0.0, CityStreet.roof_y() - CityStreet.PAV)
@@ -431,9 +432,16 @@ func _paddle(dt: float) -> void:
 	sfx.play("shake")
 
 # ---------------------------------------------------------------- people and dogs
-## The street's eight passers-by and three dogs: one job each (a person is built in one go).
-## And the birds (the street lane's flock: a run or a bark sends them up to the lamps and roofs; they come back).
+## The street's people (5 Dec, second shift): a CROWD on each pavement (the CAST lane's extras,
+## seven cheap people merged into one draw call plus one for their blob shadows: they walk, cross
+## at the zebras, stop at the shop windows and turn their heads to her within 8 m); and the people
+## who stay put, each the CAST lane's full person who answers a hello: the doorman at the tower's
+## side door, the hot food cart's cook, one on a bench, one at a cafe table, three waiting at the
+## avenue's crossing, one on the quay. Four dogs with their people (the cast's cheap dogs).
+## And the birds (the street lane's flock: a run or a bark sends them up to the lamps and roofs).
 func street_movers(ch: CityChunk) -> void:
+	for side in ["n", "s"]:
+		ch.jobs.append(func(): _lend_crowd(ch, side))
 	var specs := _street_people()
 	for k in specs.size():
 		var sp: Dictionary = specs[k]
@@ -455,25 +463,135 @@ func _flock(ch: CityChunk, id: String, at: Vector3, perches: Array, kind: String
 	add_reactor(r)
 	ch.reactors.append(id)
 
+## THE CROWDS: the path along each pavement (crossing the cross street at its zebra), the shop
+## windows they stop at, their looks and where each starts (so a fresh page shows some at once).
+const CROWD_N := 7
+const CROWD_S := 7
+static func crowd_path(side: String) -> Array:
+	var P := CityStreet.PAV
+	if side == "n":
+		return [Vector3(-44, P, -7.9), Vector3(-22.6, P, -7.9), Vector3(-21.8, P, -10.4), Vector3(-18.25, P, -10.4), Vector3(-17.85, 0.0, -10.4),
+			Vector3(-10.15, 0.0, -10.4), Vector3(-9.75, P, -10.4), Vector3(-7.0, P, -7.9), Vector3(31.0, P, -7.9)]
+	return [Vector3(-36.5, P, 8.0), Vector3(-29.5, P, 8.0), Vector3(-28.6, P, 7.6), Vector3(-25.4, P, 7.6), Vector3(-24.5, P, 8.0), Vector3(-22.6, P, 8.0),
+		Vector3(-21.8, P, 10.4), Vector3(-18.25, P, 10.4), Vector3(-17.85, 0.0, 10.4), Vector3(-10.15, 0.0, 10.4), Vector3(-9.75, P, 10.4),
+		Vector3(-8.9, P, 8.0), Vector3(33.0, P, 8.0)]
+
+## Each shop window on a pavement: [the point on the crowd's line in front of it, what they look at].
+static func crowd_windows(side: String) -> Array:
+	var out := []
+	var zl: float = -7.9 if side == "n" else 8.0
+	for b in CityStreet.BUILDINGS:
+		var face := "s" if side == "n" else "n"
+		if not (b.shops as Dictionary).has(face):
+			continue
+		var r: Rect2 = b.r
+		var kinds: Array = b.shops[face]
+		var n := kinds.size()
+		var L := r.size.x
+		var w := minf(8.0, L / n - 0.6)
+		for k in n:
+			if kinds[k] == "door":
+				continue
+			var cx := r.position.x + L * (k + 0.5) / n if face == "s" else r.end.x - L * (k + 0.5) / n
+			var hw := w * 0.5
+			var door_x := hw - 1.75 if k % 2 == 0 else -hw + 1.75
+			var mid := (-hw + 0.45 + door_x - 0.75) * 0.5 if door_x > 0 else (door_x + 0.75 + hw - 0.45) * 0.5
+			var wx := cx + (mid if face == "s" else -mid)
+			var wz: float = r.end.y if face == "s" else r.position.y
+			if side == "s" and absf(wx + 27.0) < 3.0:
+				continue  # the hot food cart stands in front of this one
+			out.append([Vector3(wx, CityStreet.PAV, zl), Vector3(wx, 1.25, wz)])
+	return out
+
+const LOOKS_S := [
+	# a tall woman in a long camel coat, black hair in a bun, a red handbag
+	{"height": 1.76, "build": 0.25, "frame": 0.35, "bust": 0.35, "skin": Color(0.88, 0.7, 0.58), "hair": Color(0.07, 0.06, 0.06), "hair_style": "bun",
+		"top": Color(0.72, 0.55, 0.36), "top_kind": "jacket", "collar": Color(0.6, 0.45, 0.3), "bottom": Color(0.16, 0.16, 0.2), "shoes": Color(0.1, 0.08, 0.08),
+		"bag": "handbag", "bag_col": Color(0.75, 0.15, 0.18)},
+	# a broad man, dark skin, a green jacket, grey trousers, a beanie
+	{"height": 1.84, "build": 0.6, "frame": 0.85, "skin": Color(0.36, 0.24, 0.17), "hair": Color(0.05, 0.04, 0.04), "hair_style": "short",
+		"top": Color(0.25, 0.42, 0.3), "top_kind": "jacket", "collar": Color(0.2, 0.32, 0.24), "bottom": Color(0.45, 0.46, 0.48), "shoes": Color(0.15, 0.12, 0.1),
+		"hat": "beanie", "hat_col": Color(0.85, 0.55, 0.15)},
+	# a teenage girl, curly hair, a purple top, jeans, white trainers, a satchel
+	{"height": 1.6, "build": 0.15, "frame": 0.3, "skin": Color(0.6, 0.42, 0.3), "hair": Color(0.12, 0.08, 0.06), "hair_style": "curly",
+		"top": Color(0.55, 0.3, 0.65), "sleeves": "long", "bottom": Color(0.3, 0.4, 0.6), "shoes": Color(0.95, 0.95, 0.95), "bag": "satchel", "bag_col": Color(0.9, 0.75, 0.3)},
+	# her friend: a short bob, a teal raincoat, a yellow scarf
+	{"height": 1.57, "build": 0.2, "frame": 0.3, "skin": Color(0.95, 0.8, 0.7), "hair": Color(0.85, 0.7, 0.4), "hair_style": "bob",
+		"top": Color(0.15, 0.55, 0.6), "top_kind": "jacket", "collar": Color(0.15, 0.55, 0.6), "bottom": Color(0.2, 0.2, 0.26), "shoes": Color(0.55, 0.3, 0.2),
+		"scarf": Color(0.95, 0.8, 0.2)},
+	# an old man, white hair, a brown cardigan, a flat cap, glasses
+	{"age": "old", "height": 1.68, "build": 0.45, "frame": 0.5, "skin": Color(0.85, 0.68, 0.56), "hair": Color(0.9, 0.9, 0.88), "hair_style": "short",
+		"top": Color(0.5, 0.36, 0.24), "top_kind": "cardigan", "bottom": Color(0.32, 0.32, 0.3), "shoes": Color(0.2, 0.14, 0.1),
+		"hat": "flatcap", "hat_col": Color(0.4, 0.38, 0.32), "glasses": true},
+	# a woman in a white shirt and a blue skirt, a cup in her hand
+	{"height": 1.68, "build": 0.4, "frame": 0.35, "bust": 0.45, "skin": Color(0.5, 0.34, 0.24), "hair": Color(0.1, 0.07, 0.05), "hair_style": "pony",
+		"top": Color(0.95, 0.94, 0.9), "top_kind": "shirt", "bottom": Color(0.2, 0.3, 0.6), "bottom_kind": "skirt", "legs_col": Color(0.45, 0.32, 0.24),
+		"shoes": Color(0.6, 0.15, 0.2), "hand_r": "cup"},
+	# a young man in shorts and a red top, a sun hat
+	{"height": 1.8, "build": 0.2, "frame": 0.55, "skin": Color(0.92, 0.76, 0.64), "hair": Color(0.45, 0.28, 0.15), "hair_style": "short",
+		"top": Color(0.85, 0.25, 0.22), "top_kind": "shirt", "bottom": Color(0.55, 0.5, 0.4), "bottom_kind": "shorts", "shoes": Color(0.25, 0.3, 0.45),
+		"hat": "sunhat", "hat_col": Color(0.92, 0.88, 0.7)},
+]
+const LOOK_N7 := {"height": 1.72, "build": 0.3, "frame": 0.45, "skin": Color(0.78, 0.58, 0.44), "hair": Color(0.15, 0.1, 0.07), "hair_style": "short",
+	"top": Color(0.62, 0.62, 0.6), "top_kind": "jacket", "collar": Color(0.4, 0.4, 0.42), "bottom": Color(0.15, 0.17, 0.25), "shoes": Color(0.08, 0.08, 0.08),
+	"bag": "satchel", "bag_col": Color(0.35, 0.22, 0.15), "glasses": true}
+
+static func crowd_starts(side: String) -> Array:
+	if side == "n":
+		return [[5.0, 1.0], [11.0, -1.0], [17.5, 1.0], [17.5, 1.0], [42.0, -1.0], [56.0, 1.0], [70.0, -1.0]]
+	return [[4.5, 1.0], [10.0, -1.0], [14.5, 1.0], [14.5, 1.0], [38.0, -1.0], [52.0, 1.0], [65.0, -1.0]]
+
+func _new_crowd(side: String) -> CityCrowd:
+	var c := CityCrowd.new()
+	c.name = "crowd_" + side
+	c.setup(crowd_path(side), crowd_windows(side), CROWD_N if side == "n" else CROWD_S)
+	if side == "n":
+		var lk: Array = CastExtras.LOOKS.duplicate()
+		lk.append(LOOK_N7)
+		c.looks = lk
+		c.side_k = 0.4
+	else:
+		c.looks = LOOKS_S
+		c.side_k = 0.3
+		c.pairs = [[2, 3]]
+	c.starts = crowd_starts(side)
+	return c
+
+var crowds := {}
+func _lend_crowd(ch: CityChunk, side: String) -> void:
+	var c: CityCrowd = pool.get("crowd_" + side, null)
+	if c == null:
+		c = _new_crowd(side)
+	pool.erase("crowd_" + side)
+	_borrowed["crowd_" + side] = true
+	c.visible = true
+	c.set_process(true)
+	ch.root.add_child(c)
+	c.global_transform = Transform3D()
+	crowds[side] = c
+
+## Who stays put, and the dogs. "stand": where, "face": which way, "sit": the seat's height
+## (a bench, a cafe chair), "follow": a walker's id or "crowd_n:1" (that crowd's second extra).
 func _street_people() -> Array:
 	var P := CityStreet.PAV
 	return [
-		{"id": "p_north", "path": [Vector3(-44, P, -8.6), Vector3(31, P, -8.6)], "speed": 1.25, "spec": {"height": 1.78, "build": 0.3, "skin": Color(0.85, 0.66, 0.52), "hair": Color(0.2, 0.13, 0.08), "hair_style": "short", "top": Color(0.28, 0.32, 0.45), "top_kind": "jacket", "bottom": Color(0.22, 0.22, 0.25), "shoes": Color(0.1, 0.1, 0.1), "bag": "satchel", "bag_col": Color(0.45, 0.3, 0.2)}},
-		{"id": "p_child", "follow": "p_north", "offset": Vector3(0.75, 0, 0.3), "spec": {"age": "child", "height": 1.18, "build": 0.4, "skin": Color(0.85, 0.66, 0.52), "hair": Color(0.55, 0.32, 0.15), "hair_style": "pony", "top": Color(0.95, 0.45, 0.5), "bottom": Color(0.3, 0.4, 0.7), "bottom_kind": "skirt", "shoes": Color(0.95, 0.85, 0.3), "hand_r": "ball", "cheeks": true}},
-		{"id": "p_south", "path": [Vector3(32, P, 8.8), Vector3(-44, P, 8.8)], "speed": 1.15, "spec": {"height": 1.66, "build": 0.6, "skin": Color(0.55, 0.36, 0.25), "hair": Color(0.08, 0.06, 0.05), "hair_style": "curly", "top": Color(0.85, 0.6, 0.2), "top_kind": "cardigan", "bottom": Color(0.35, 0.25, 0.4), "bottom_kind": "skirt", "shoes": Color(0.3, 0.15, 0.12), "bag": "handbag", "bag_col": Color(0.7, 0.2, 0.25)}},
-		{"id": "d_south", "dog": true, "follow": "p_south", "offset": Vector3(-0.8, 0, 0.2)},
-		{"id": "p_cross", "path": [Vector3(-20.4, P, -24), Vector3(-20.4, P, -12), Vector3(-20.4, 0.0, -3), Vector3(-20.4, 0.0, 3), Vector3(-20.4, P, 12), Vector3(-20.4, P, 24)], "speed": 1.35, "spec": {"age": "old", "height": 1.7, "build": 0.4, "skin": Color(0.92, 0.78, 0.68), "hair": Color(0.9, 0.9, 0.9), "hair_style": "short", "hat": "cap", "hat_col": Color(0.35, 0.3, 0.25), "top": Color(0.45, 0.35, 0.28), "top_kind": "jacket", "bottom": Color(0.4, 0.4, 0.38), "shoes": Color(0.2, 0.15, 0.1), "glasses": true}},
-		{"id": "p_quay", "path": [Vector3(37.5, P, -20), Vector3(37.5, P, 20)], "speed": 1.1, "spec": {"height": 1.82, "build": 0.7, "skin": Color(0.7, 0.5, 0.36), "hair": Color(0.15, 0.1, 0.06), "hair_style": "bald", "top": Color(0.2, 0.45, 0.4), "top_kind": "shirt", "bottom": Color(0.6, 0.55, 0.45), "bottom_kind": "shorts", "shoes": Color(0.9, 0.9, 0.9), "hat": "sunhat", "hat_col": Color(0.9, 0.85, 0.6), "hand_r": "cup"}},
-		{"id": "d_quay", "dog": true, "follow": "p_quay", "offset": Vector3(0.9, 0, 0.3)},
-		{"id": "p_door", "stand": Vector3(28.9, P, -10.3), "face": Vector3(0, 0, 1), "spec": {"height": 1.85, "build": 0.55, "skin": Color(0.45, 0.3, 0.2), "hair": Color(0.08, 0.06, 0.05), "hair_style": "short", "top": Color(0.15, 0.2, 0.35), "top_kind": "jacket", "bottom": Color(0.15, 0.2, 0.35), "shoes": Color(0.05, 0.05, 0.05), "hat": "cap", "hat_col": Color(0.15, 0.2, 0.35), "cap_badge": true}},
+		{"id": "p_door", "doorman": true, "stand": Vector3(28.9, P, -10.3), "face": Vector3(0, 0, 1), "spec": {"height": 1.85, "build": 0.55, "skin": Color(0.45, 0.3, 0.2), "hair": Color(0.08, 0.06, 0.05), "hair_style": "short", "top": Color(0.15, 0.2, 0.35), "top_kind": "jacket", "bottom": Color(0.15, 0.2, 0.35), "shoes": Color(0.05, 0.05, 0.05), "hat": "cap", "hat_col": Color(0.15, 0.2, 0.35), "cap_badge": true}},
 		{"id": "p_cart", "stand": Vector3(-27.0, P, 9.7), "face": Vector3(0, 0, -1), "spec": {"height": 1.7, "build": 0.8, "skin": Color(0.9, 0.72, 0.58), "hair": Color(0.6, 0.35, 0.2), "hair_style": "bun", "top": Color(0.95, 0.95, 0.92), "bottom": Color(0.3, 0.3, 0.35), "shoes": Color(0.15, 0.12, 0.1), "apron": Color(0.9, 0.3, 0.25)}},
-		{"id": "p_east", "path": [Vector3(0, P, -9.6), Vector3(33, P, -9.6), Vector3(33.5, P, -8.0), Vector3(1, P, -8.0)], "speed": 1.4, "spec": {"height": 1.6, "build": 0.2, "skin": Color(0.95, 0.82, 0.72), "hair": Color(0.85, 0.65, 0.3), "hair_style": "pony", "top": Color(0.4, 0.6, 0.35), "top_kind": "jacket", "bottom": Color(0.2, 0.25, 0.4), "shoes": Color(0.8, 0.8, 0.85), "bag": "satchel", "bag_col": Color(0.2, 0.3, 0.5)}},
-		{"id": "d_cafe", "dog": true, "stand": Vector3(5.6, P, -10.0), "face": Vector3(0, 0, 1), "sit": true},
+		{"id": "p_bench", "stand": Vector3(-30.0, P, -10.05), "face": Vector3(0, 0, 1), "sit": 0.48, "spec": {"age": "old", "height": 1.64, "build": 0.55, "skin": Color(0.66, 0.46, 0.33), "hair": Color(0.85, 0.85, 0.85), "hair_style": "curly", "top": Color(0.62, 0.3, 0.38), "top_kind": "cardigan", "bottom": Color(0.28, 0.28, 0.35), "bottom_kind": "skirt", "shoes": Color(0.25, 0.18, 0.15), "glasses": true, "hand_r": "sandwich"}},
+		{"id": "p_wait1", "stand": Vector3(-19.9, P, -6.7), "face": Vector3(-0.1, 0, 1), "lod": 1, "spec": {"height": 1.74, "build": 0.35, "skin": Color(0.95, 0.8, 0.7), "hair": Color(0.3, 0.2, 0.12), "hair_style": "short", "top": Color(0.2, 0.3, 0.5), "top_kind": "jacket", "bottom": Color(0.3, 0.3, 0.32), "shoes": Color(0.1, 0.1, 0.1), "bag": "satchel", "bag_col": Color(0.3, 0.2, 0.15)}},
+		{"id": "p_wait2", "stand": Vector3(-21.1, P, 6.7), "face": Vector3(0.1, 0, -1), "spec": {"height": 1.66, "build": 0.45, "skin": Color(0.55, 0.36, 0.25), "hair": Color(0.08, 0.06, 0.05), "hair_style": "curly", "top": Color(0.85, 0.6, 0.2), "top_kind": "cardigan", "bottom": Color(0.35, 0.25, 0.4), "bottom_kind": "skirt", "shoes": Color(0.3, 0.15, 0.12), "bag": "handbag", "bag_col": Color(0.7, 0.2, 0.25)}},
+		{"id": "p_kid", "stand": Vector3(-20.3, P, 6.75), "face": Vector3(0, 0, -1), "spec": {"age": "child", "height": 1.18, "build": 0.4, "skin": Color(0.55, 0.36, 0.25), "hair": Color(0.1, 0.07, 0.05), "hair_style": "pony", "top": Color(0.95, 0.45, 0.5), "bottom": Color(0.3, 0.4, 0.7), "bottom_kind": "skirt", "shoes": Color(0.95, 0.85, 0.3), "hand_r": "ball", "cheeks": true}},
+		{"id": "p_cafe", "stand": Vector3(7.05, P, -9.75), "face": Vector3(-1, 0, 0), "sit": 0.47, "spec": {"height": 1.75, "build": 0.4, "skin": Color(0.92, 0.78, 0.66), "hair": Color(0.65, 0.4, 0.2), "hair_style": "short", "top": Color(0.3, 0.5, 0.65), "top_kind": "shirt", "bottom": Color(0.25, 0.22, 0.2), "shoes": Color(0.4, 0.25, 0.15), "hand_r": "cup"}},
+		{"id": "d_cafe", "dog": "puppy", "stand": Vector3(7.1, P, -8.75), "face": Vector3(-0.5, 0, 0.8), "sitdog": true},
+		{"id": "p_quay", "path": [Vector3(37.5, P, -20), Vector3(37.5, P, 20)], "speed": 1.1, "lod": 1, "spec": {"height": 1.82, "build": 0.7, "skin": Color(0.7, 0.5, 0.36), "hair": Color(0.15, 0.1, 0.06), "hair_style": "bald", "top": Color(0.2, 0.45, 0.4), "top_kind": "shirt", "bottom": Color(0.6, 0.55, 0.45), "bottom_kind": "shorts", "shoes": Color(0.9, 0.9, 0.9), "hat": "sunhat", "hat_col": Color(0.9, 0.85, 0.6), "hand_r": "cup"}},
+		{"id": "d_quay", "dog": "scruffy", "follow": "p_quay", "offset": Vector3(0.9, 0, 0.3)},
+		{"id": "d_n", "dog": "scruffy", "follow": "crowd_n:1", "offset": Vector3(0.75, 0, 0.35)},
+		{"id": "d_s", "dog": "puppy", "follow": "crowd_s:0", "offset": Vector3(-0.7, 0, 0.3)},
 	]
 
-## THE POOL: every person's and dog's figure is made ONCE, at load (a scruffy dog's body is
-## about 130 ms of building on this box: never inside a funnel). A chunk borrows them; when it
-## is let go its figures leave the scene (nothing drawn, nothing ticking) and wait here.
+## THE POOL: every figure is made ONCE, at load (a person is 20 to 60 ms of building on this box,
+## a crowd more: never inside a funnel). A chunk borrows them; when it is let go its figures leave
+## the scene (nothing drawn, nothing ticking) and wait here.
 var pool := {}
 func _prewarm() -> void:
 	var holder := Node3D.new()
@@ -490,30 +608,30 @@ func _prewarm() -> void:
 		holder.add_child(fig)
 		holder.remove_child(fig)
 		pool[sp.id] = fig
+	for side in ["n", "s"]:
+		if pool.has("crowd_" + side) or _borrowed.has("crowd_" + side):
+			continue
+		var c := _new_crowd(side)
+		holder.add_child(c)
+		holder.remove_child(c)
+		pool["crowd_" + side] = c
 	holder.queue_free()
 
 var _borrowed := {}
 func _new_figure(sp: Dictionary) -> Node3D:
-	if sp.get("dog", false):
-		var body: Node3D = load("res://cast/scruffy_dog.gd").new()
-		body.name = "Body"
-		body.ready.connect(func():
-			for m in body.find_children("*", "GeometryInstance3D", true, false):
-				(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var mi = body.get("mesh_inst")
-			if mi is MeshInstance3D:
-				# the dog's body does not attach its skeleton again when it re-enters the scene: we do
-				(mi as MeshInstance3D).tree_entered.connect(func():
-					var sk = body.get("_rs_skel")
-					if sk is RID and (sk as RID).is_valid():
-						RenderingServer.instance_attach_skeleton((mi as MeshInstance3D).get_instance(), sk)), CONNECT_ONE_SHOT)
-		return body
-	var p := CastPerson.new(sp.spec)
+	if sp.has("dog"):
+		var d := CastDog.new(str(sp.dog) if sp.dog is String else "scruffy")
+		d.name = "Figure"
+		return d
+	var spec: Dictionary = (sp.spec as Dictionary).duplicate()
+	if sp.has("lod"):
+		spec["lod"] = sp.lod
+	var p: CastPerson = CityDoorman.new(spec) if sp.get("doorman", false) else CastPerson.new(spec)
 	p.name = "Figure"
 	p.set_far(true)
 	return p
 
-## A chunk is let go: its figures go back to the pool before its walkers are freed.
+## A chunk is let go: its figures and crowds go back to the pool before its walkers are freed.
 func release_movers(ch: CityChunk) -> void:
 	for w in ch.movers:
 		if not is_instance_valid(w):
@@ -523,6 +641,13 @@ func release_movers(ch: CityChunk) -> void:
 			w.remove_child(fig)
 			pool[str(w.name)] = fig
 			_borrowed.erase(str(w.name))
+	for side in crowds.keys():
+		var c: CityCrowd = crowds[side]
+		if is_instance_valid(c) and c.get_parent() == ch.root:
+			ch.root.remove_child(c)
+			pool["crowd_" + side] = c
+			_borrowed.erase("crowd_" + side)
+			crowds.erase(side)
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
@@ -540,22 +665,28 @@ func _make_mover(ch: CityChunk, sp: Dictionary) -> void:
 		w.path = PackedVector3Array(sp.path)
 		w.speed = float(sp.get("speed", 1.3))
 	if sp.has("follow"):
-		for m in ch.movers:
-			if is_instance_valid(m) and m.name == sp.follow:
-				w.follow = m
+		var f := str(sp.follow)
+		if f.begins_with("crowd_"):
+			var c: CityCrowd = crowds.get(f.substr(6, 1), null)
+			if c != null:
+				w.follow = c.figs[int(f.split(":")[1])]
+		else:
+			for m in ch.movers:
+				if is_instance_valid(m) and m.name == f:
+					w.follow = m
 		w.offset = sp.get("offset", Vector3(0.9, 0, 0.4))
 	var fig: Node3D = pool.get(sp.id, null)
 	if fig == null:
 		fig = _new_figure(sp)
 	pool.erase(sp.id)
 	_borrowed[sp.id] = true
-	if sp.get("dog", false):
+	if sp.has("dog"):
 		w.is_dog = true
-		w.sitting = bool(sp.get("sit", false))
-		var body: Node3D = fig
-		body.visible = true
-		w.add_child(body)
-		w.figure = body
+		w.sitting = bool(sp.get("sitdog", false))
+		fig.visible = true
+		fig.set_process(true)
+		w.add_child(fig)
+		w.figure = fig
 		var fd := MeshInstance3D.new()
 		fd.name = "FarDog"
 		fd.mesh = CityWalker.far_dog_mesh()
@@ -572,22 +703,54 @@ func _make_mover(ch: CityChunk, sp: Dictionary) -> void:
 		w.figure = p
 		p.set_far(true)
 		w.near = false
-		var ff := MeshInstance3D.new()
-		ff.name = "FarFigure"
-		ff.mesh = CityWalker.far_person_mesh(sp.spec)
-		ff.material_override = CityGeo.city_mat()
-		ff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ff.visible = false
-		w.add_child(ff)
-		w.far_fig = ff
+		if sp.has("sit"):
+			# seated: no standing stand-in far off; the whole person, not drawn past 32 m
+			p.set_pose("sit")
+			p.set_channels({"seat": float(sp.sit)})
+			if p.mesh_inst:
+				p.mesh_inst.visibility_range_end = 32.0
+		else:
+			var ff := MeshInstance3D.new()
+			ff.name = "FarFigure"
+			ff.mesh = CityWalker.far_person_mesh(sp.spec)
+			ff.material_override = CityGeo.city_mat()
+			ff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ff.visible = false
+			w.add_child(ff)
+			w.far_fig = ff
 	ch.root.add_child(w)
 	if sp.has("stand"):
 		w.global_position = sp.stand
-		var f: Vector3 = sp.face
-		w.rotation.y = atan2(-f.x, -f.z)
+		var fc: Vector3 = sp.face
+		w.rotation.y = atan2(-fc.x, -fc.z)
 	elif w.follow:
 		w.global_position = w.follow.global_position + w.offset
 	ch.movers.append(w)
+
+## Everyone in the street a camera sees at once (in its view, nearer than `far`, not behind a wall):
+## the crowds' people, and every person who stands or sits.
+func people_seen(c: Camera3D, far := 60.0) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var n := 0
+	for side in crowds:
+		n += (crowds[side] as CityCrowd).seen_by(c, far, space, Mk.L_WORLD)
+	var dogs := 0
+	var st: CityChunk = chunks["street"]
+	for w in st.movers:
+		if not is_instance_valid(w):
+			continue
+		var cw2 := w as CityWalker
+		var head := cw2.global_position + Vector3(0, 0.5 if cw2.is_dog else 1.3, 0)
+		if not c.is_position_in_frustum(head) or c.global_position.distance_to(head) > far:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(c.global_position, head, Mk.L_WORLD)
+		if not space.intersect_ray(q).is_empty():
+			continue
+		if cw2.is_dog:
+			dogs += 1
+		else:
+			n += 1
+	return {"people": n, "dogs": dogs}
 
 func _roof_people() -> Array:
 	var R := CityStreet.roof_y()

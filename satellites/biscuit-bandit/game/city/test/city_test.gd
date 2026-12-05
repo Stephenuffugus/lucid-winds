@@ -18,7 +18,7 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded"]
+	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people"]
 	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump"):
 		cases = only
 	for c in cases:
@@ -77,6 +77,89 @@ func V(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1), snappedf(v.z, 0.1)]
 
 # ---------------------------------------------------------------- cases
+## The street's people (5 Dec, second shift): at second one the player's camera sees five people
+## or more; the two crowds walk and stop at windows; a person she comes near turns the head to her
+## (the doorman, a crowd's extra, a seated one); a dog near her looks at her; the doorman answers a
+## hello with his own answer (down to her, a fuss, then the cap).
+func _head_err(p: CastRig) -> float:
+	var hd: Transform3D = p.global_transform * p.bone_global("head")
+	var to := CastRig.dog_head_of(dog()) - hd.origin
+	var fw := -hd.basis.z
+	return absf(Vector2(fw.x, fw.z).angle_to(Vector2(to.x, to.z)))
+
+func _walker(id: String) -> CityWalker:
+	for m in s.chunks["street"].movers:
+		if is_instance_valid(m) and m.name == id:
+			return m
+	return null
+
+func case_people() -> void:
+	await wait(60)
+	var seen: Dictionary = s.people_seen(s.cam)
+	var res := {"second_one": seen}
+	# the crowds walk (every extra moved or is stopped at a window) and some stop at windows
+	var cn: CityCrowd = s.crowds["n"]
+	var cs: CityCrowd = s.crowds["s"]
+	var p0: Array = cn.figs.map(func(f): return (f as Node3D).global_position)
+	var stops := 0
+	for i in 600:
+		await get_tree().physics_frame
+		for c in [cn, cs]:
+			for e in (c as CityCrowd).st:
+				if int(e["win"]) >= 0:
+					stops += 1
+	var moved := 0
+	for k in cn.figs.size():
+		if (cn.figs[k] as Node3D).global_position.distance_to(p0[k]) > 1.0:
+			moved += 1
+	res["crowd_moved_n"] = moved
+	res["window_frames"] = stops
+	res["windows"] = [cn.windows.size(), cs.windows.size()]
+	# heads turn: the doorman, a seated one, a crowd's extra; a dog looks
+	var turns := {}
+	var door := _walker("p_door")
+	s._put(door.global_position + Vector3(0.6, 0, 2.6), Vector3(0, 0, -1))
+	await wait(90)
+	turns["doorman"] = snappedf(_head_err(door.figure), 0.01)
+	var bench := _walker("p_bench")
+	s._put(bench.global_position + Vector3(1.4, 0, 2.4), Vector3(0, 0, -1))
+	await wait(90)
+	turns["bench"] = snappedf(_head_err(bench.figure), 0.01)
+	var ex: CastPerson = cn.figs[4]
+	s._put(ex.global_position + Vector3(0, 0, 2.2), Vector3(0, 0, -1))
+	await wait(4)
+	s._put(ex.global_position + Vector3(0, 0, 2.2), Vector3(0, 0, -1))
+	await wait(40)
+	turns["extra"] = snappedf(_head_err(ex), 0.01)
+	var to_her := dog().global_position - ex.global_position
+	var bf := -ex.global_basis.z
+	turns["extra_body"] = snappedf(absf(Vector2(bf.x, bf.z).angle_to(Vector2(to_her.x, to_her.z))), 0.01)
+	var dn := _walker("d_n")
+	s._put(dn.global_position + Vector3(0.5, 0, 2.0), Vector3(0, 0, -1))
+	await wait(20)
+	turns["dog_looks"] = (dn.figure as CastDog).ch.has("look")
+	turns["dog_cheap_tris"] = (dn.figure as CastRig).tris
+	res["turns"] = turns
+	# the doorman answers a hello: he comes down to her, a fuss, then tips his cap
+	s._put(door.global_position + Vector3(0, 0, 1.6), Vector3(0, 0, -1))
+	await wait(10)
+	var dm: CastPerson = door.figure
+	dm.on_dog_hello(dog())
+	var steps := {}
+	for i in 420:
+		await get_tree().physics_frame
+		if dm.hello_step != "":
+			steps[dm.hello_step] = true
+	res["doorman"] = {"answer": dm.hello_answer, "steps": steps.keys(), "greetable": dm.is_in_group("greetable")}
+	var greet := 0
+	for n in get_tree().get_nodes_in_group("greetable"):
+		if s.chunks["street"].root.is_ancestor_of(n):
+			greet += 1
+	res["greetable"] = greet
+	var good: bool = int(seen.people) >= 5 and moved >= 4 and stops > 0 and float(turns.doorman) < 0.35 and float(turns.bench) < 0.45 \
+		and float(turns.extra) < float(turns.extra_body) - 0.35 and turns.dog_looks and int(turns.dog_cheap_tris) < 3000 and dm.hello_answer == "tip_cap" and steps.has("down") and steps.has("own") and greet >= 24
+	ok("people", good, res)
+
 func case_census() -> void:
 	var st: CityChunk = s.chunks["street"]
 	var c := st.cost()
@@ -105,10 +188,10 @@ func case_census() -> void:
 	for m in st.movers:
 		if is_instance_valid(m):
 			movers += 1
-	var good: bool = st.state == "ready" and sky < CityFar.SKY_CAP and sf < CityFar.STATUE_CAP and near < 12000 and near > 0 and movers == 11
+	var good: bool = st.state == "ready" and sky < CityFar.SKY_CAP and sf < CityFar.STATUE_CAP and near < 12000 and near > 0 and movers == 12 and s.crowds.size() == 2
 	ok("census", good, {"street_meshes": c[0], "street_tris": c[1], "jobs_ms": snappedf(st.build_us / 1000.0, 0.1), "job_max_ms": snappedf(st.job_max_us / 1000.0, 0.1), "job_max": st.job_max_name,
 		"skyline_tris": sky, "skyline_towers": s.cw.far["skyline"].get_meta("towers"), "statue_far_tris": sf, "statue_near_tris": near, "statue_parts": parts, "statue_h": CityStatue.height(),
-		"shells_tris": shells, "self_far_tris": selfb, "windows": wc, "movers": movers, "meshes": meshes.slice(0, 60), "top_jobs": top.slice(0, 8).map(func(t): return [t[1], snappedf(t[0] / 1000.0, 0.1)])})
+		"shells_tris": shells, "self_far_tris": selfb, "windows": wc, "movers": movers, "crowd_tris": s.crowds.values().map(func(c): return c.tris), "meshes": meshes.slice(0, 60), "top_jobs": top.slice(0, 8).map(func(t): return [t[1], snappedf(t[0] / 1000.0, 0.1)])})
 
 ## In by the held-open side door, across the lobby, into the lift; up; out onto the roof and round
 ## it; back in; down; out to the street. The chunk left behind is dead each time.

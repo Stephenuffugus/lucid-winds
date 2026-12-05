@@ -1,13 +1,15 @@
 class_name CityWalker
 extends Node3D
 ## A passer-by or a dog in the city: walks a path to and fro (or stands, or sits),
-## or keeps beside the person it walks with. People are the CAST lane's people
-## (CastPerson: they walk by themselves from their own speed; on their blob
-## shadow and posed every third frame past 8 m). Dogs are the CAST lane's scruffy
-## dog (the dog's own body with other numbers) near, and past FAR_DOG a small
-## stand-in of one mesh (the body's 8,000 triangles are for close up).
+## or keeps beside the person it walks with (a walker, or one of a crowd's extras).
+## People are the CAST lane's people (CastPerson: they walk by themselves from their
+## own speed; on their blob shadow and posed every third frame past 8 m). Dogs are
+## the CAST lane's cheap dogs (CastDog: "scruffy" 1,824 triangles, "puppy" 1,568),
+## and past FAR_DOG a small stand-in of one mesh. A dog looks at her when she is
+## near, and sits when the person it walks with stands still a while.
 
-const FAR_DOG := 14.0
+const FAR_DOG := 18.0
+const LOOK_R := 6.0
 const FAR_PERSON := 15.0
 var far_fig: MeshInstance3D
 var far_shown := false
@@ -20,7 +22,10 @@ var pause_t := 0.0
 var figure: Node3D
 var is_dog := false
 var sitting := false
-var follow: CityWalker
+var follow: Node3D                # a CityWalker, or a crowd's extra (a CastPerson)
+var _fl_last := Vector3.ZERO
+var _fl_v := 0.0
+var still_t := 0.0
 var offset := Vector3(0.9, 0, 0.5)
 var far_dog: MeshInstance3D
 var main
@@ -37,17 +42,23 @@ func _process(dt: float) -> void:
 	if dt <= 0.0:
 		return
 	var p := global_position
-	if follow != null and is_instance_valid(follow):
-		var want: Vector3 = follow.global_position + follow.global_transform.basis * offset
+	if follow != null and is_instance_valid(follow) and follow.is_inside_tree():
+		var fp := follow.global_position
+		_fl_v = lerpf(_fl_v, Vector2(fp.x - _fl_last.x, fp.z - _fl_last.z).length() / dt, minf(1.0, dt * 6.0)) if _fl_last != Vector3.ZERO else 0.0
+		_fl_last = fp
+		var fv: float = follow.v_now if follow is CityWalker else _fl_v
+		var want: Vector3 = fp + follow.global_transform.basis * offset
 		var d := want - p
 		d.y = 0
-		var step := minf(d.length(), maxf(follow.v_now * 1.15, 0.4) * dt) if d.length() > 0.05 else 0.0
+		var step := minf(d.length(), maxf(fv * 1.15, 0.4) * dt) if d.length() > 0.05 else 0.0
 		if step > 0.0:
 			p += d.normalized() * step
 			rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), minf(1.0, dt * 6.0))
-		elif follow.v_now < 0.1:
-			rotation.y = lerp_angle(rotation.y, follow.rotation.y, minf(1.0, dt * 2.0))
+		elif fv < 0.1:
+			rotation.y = lerp_angle(rotation.y, follow.global_rotation.y, minf(1.0, dt * 2.0))
+		p.y = want.y
 		global_position = p
+		still_t = still_t + dt if fv < 0.1 else 0.0
 	elif path.size() > 1:
 		if pause_t > 0.0:
 			pause_t -= dt
@@ -81,12 +92,22 @@ func _process(dt: float) -> void:
 		if nn != near:
 			near = nn
 			figure.visible = near
+			figure.set_process(near)
 			if far_dog:
 				far_dog.visible = not near
-		if near and figure.has_method("animate"):
-			figure.call("set_gait", "walk" if v_now > 0.2 else "stand")
-			figure.call("set_channels", {"tail_wag": 0.8, "tail_rate": 2.6, "tail_height": 0.55})
-			figure.call("animate", dt, v_now, 0.7, sitting and v_now < 0.1, false, false)
+		if near and figure is CastDog:
+			(figure as CastDog).pose_every = 1 if dist < 8.0 else 3
+			var cd := figure as CastDog
+			var her: Node3D = cd.dog_node()
+			var ch := {}
+			if her != null and her.global_position.distance_to(global_position) < LOOK_R:
+				ch["look"] = CastRig.dog_head_of(her)
+				ch["tail_wag"] = 1.0
+			cd.set_channels(ch)
+			var sit := (sitting or still_t > 2.5) and v_now < 0.1
+			var want_pose := "sit" if sit else "stand"
+			if cd.pose_name != want_pose:
+				cd.set_pose(want_pose)
 	elif figure is CastRig:
 		var nn2 := dist < 8.0
 		if nn2 != near:
