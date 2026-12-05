@@ -423,6 +423,8 @@ const BEAT_APART := 3.5           # the beat lens lets go when the two are furth
 const BEAT_WALL_S := 0.3          # or when a wall stands between her and the dog this long (s)
 const BEAT_LIFT := 0.7           # the lens rises this share of the way from the dog's eye to the middle of them
 const BEAT_EASE := 6.0            # the beat's own follow rate (1 - exp(-6 dt)): a finger flung up is followed in time
+const BEAT_HEAD_MIN_PX := 46.0    # (brief 140) the opening never makes her head smaller than this
+const BEAT_FOV_MAX := 80.0        # (brief 140) the beat's lens opens up to this to keep both heads in (pulled in by a wall)
 const BEAT_HEAD_PX := 52.0        # her head at least this tall on the screen (the rule asks 45 at 844 x 390)
 var beat_vp := Vector2.ZERO       # tests and pictures: the screen to fit for (zero: the viewport's own)
 var beat_lens := {}               # for tests and pictures: on, dist_m, side, ended_by
@@ -506,31 +508,57 @@ func _beat_place() -> Transform3D:
 	var head_h := 2.0 * (float(hr) if hr != null else 0.12)
 	var hc: Vector3 = pts[0] - Vector3(0, head_h * 0.6, 0)
 	var head_far := head_h * vs.y / (2.0 * tv * BEAT_HEAD_PX)
-	var head_cap := head_far
+	var cx := {"pts": pts, "aim": aim, "dd": dd, "span": span, "n0": n0, "eye_y": eye_y, "tv": tv, "th": th, "hc": hc, "head_far": head_far}
 	if float(two_shot["side"]) == 0.0:
-		# the side with room for the fitted lens; the side the lens is on first
+		# (brief 140) BEAT LENS BOTH SIDES: each side placed as it would stand (pulled in against its wall), and
+		# kept only if both heads are in its frame with 8 % to spare; of two that hold, the freer (the side the
+		# lens is on first when equal); if neither holds, the one that comes nearest to holding them
 		var first := 1.0 if (global_position - aim).dot(n0) >= 0.0 else -1.0
 		var pick := first
-		var best := -1.0
+		var best := -1e9
+		var seen := []
 		for sd in [first, -first]:
-			var nn: Vector3 = n0 * sd
-			if span > 0.05:
-				nn = (nn * cos(BEAT_SWING) + dd / span * sin(BEAT_SWING)).normalized()
-			var want := Vector3(aim.x, eye_y, aim.z) + nn * 1.9
-			var dir: Vector3 = (want - aim).normalized()
-			var fr := _free(aim, -dir, (want - aim).length())
-			if fr > best + 0.25:
-				best = fr
+			var r := _beat_side(cx, sd)
+			var sc: float = float(r["fr"]) + (100.0 if bool(r["holds"]) else -10.0 * float(r["over"]))
+			seen.append([sd, r["holds"], snappedf(float(r["over"]), 0.01), snappedf(float(r["fr"]), 0.01), snappedf(float(r["dist"]), 0.01),
+				(r["xf"] as Transform3D).origin.snapped(Vector3.ONE * 0.01)])
+			if sc > best + 0.25:
+				best = sc
 				pick = sd
+		beat_lens["sides"] = seen
+		beat_lens["pair"] = [(two_shot["a"] as Node3D).global_position.snapped(Vector3.ONE * 0.01), (two_shot["b"] as Node3D).global_position.snapped(Vector3.ONE * 0.01)]
 		two_shot["side"] = pick
-	var n := n0 * float(two_shot["side"])
+	var res := _beat_side(cx, float(two_shot["side"]))
+	two_shot["aim"] = aim
+	two_shot["keys"] = [pts[0], pts[pts.size() - 3], pts[pts.size() - 1]]
+	two_shot["head_h"] = head_h
+	beat_lens["dist_m"] = snappedf(float(res["dist"]), 0.01)
+	beat_lens["free_m"] = snappedf(float(res["fr"]), 0.01)
+	beat_lens["side"] = two_shot["side"]
+	beat_lens["holds"] = res["holds"]
+	return res["xf"]
+
+## One side of the beat: the least distance that keeps every point in with 12 % to spare, then no further than
+## her head's size allows, pulled in against a wall along its line. "holds": her head top and the dog's head
+## top and chin are in that frame with BEAT_KEY_SPARE; "over": how far the worst of them is past it (0 = in).
+func _beat_side(cx: Dictionary, sd: float) -> Dictionary:
+	var pts: Array = cx["pts"]
+	var aim: Vector3 = cx["aim"]
+	var dd: Vector3 = cx["dd"]
+	var span: float = cx["span"]
+	var eye_y: float = cx["eye_y"]
+	var tv: float = cx["tv"]
+	var th: float = cx["th"]
+	var hc: Vector3 = cx["hc"]
+	var head_far: float = cx["head_far"]
+	var n: Vector3 = cx["n0"] * sd
 	if span > 0.05:
 		n = (n * cos(BEAT_SWING) + dd / span * sin(BEAT_SWING)).normalized()
 	# the cap along n: her head stands (hc - aim).n nearer the lens than the aim, and off to the side
 	var ho := Vector3(hc.x - aim.x, 0, hc.z - aim.z)
 	var h_along := ho.dot(n)
 	var h_side2 := maxf(ho.length_squared() - h_along * h_along, 0.0)
-	head_cap = sqrt(maxf(head_far * head_far - pow(hc.y - eye_y, 2.0) - h_side2, 0.25)) + h_along
+	var head_cap := sqrt(maxf(head_far * head_far - pow(hc.y - eye_y, 2.0) - h_side2, 0.25)) + h_along
 	# the least distance that keeps every point in with 12 % to spare; then no further than her
 	# head's size allows, but never so near that her head top or the dog's head leaves the frame
 	# (her raised finger may touch the edge at the gasp before her face shrinks)
@@ -560,11 +588,30 @@ func _beat_place() -> Transform3D:
 	var dir2 := (e2 - aim).normalized()
 	var fr2 := _free(aim, -dir2, (e2 - aim).length())
 	var pos := aim + dir2 * maxf(fr2, 0.9)
-	two_shot["aim"] = aim
-	beat_lens["dist_m"] = snappedf(dist, 0.01)
-	beat_lens["free_m"] = snappedf(fr2, 0.01)
-	beat_lens["side"] = two_shot["side"]
-	return Transform3D(Basis(), pos).looking_at(aim, Vector3.UP)
+	var out := Transform3D(Basis(), pos).looking_at(aim, Vector3.UP)
+	var inv2 := out.affine_inverse()
+	var over := 0.0
+	for qi in [0, pts.size() - 3, pts.size() - 1]:
+		var lp: Vector3 = inv2 * (pts[qi] as Vector3)
+		if lp.z > -0.05:
+			over = maxf(over, 9.0)
+			continue
+		over = maxf(over, maxf(absf(lp.y) * BEAT_KEY_SPARE / tv, absf(lp.x) * BEAT_KEY_SPARE / th) / -lp.z - 1.0)
+	return {"xf": out, "holds": over <= 0.0, "over": over, "fr": fr2, "dist": dist}
+
+## The least vertical field of view (degrees) that holds every key point in this lens's frame with
+## BEAT_KEY_SPARE to spare; 0 when none is in front of it.
+func _beat_fov_need(keys: Array) -> float:
+	var vs := beat_vp if beat_vp.x > 0.0 else (get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(844, 390))
+	var asp := vs.x / maxf(vs.y, 1.0)
+	var inv := global_transform.affine_inverse()
+	var t_need := 0.0
+	for q in keys:
+		var lp: Vector3 = inv * (q as Vector3)
+		if lp.z > -0.05:
+			continue
+		t_need = maxf(t_need, maxf(absf(lp.y), absf(lp.x) / asp) * BEAT_KEY_SPARE / -lp.z)
+	return rad_to_deg(2.0 * atan(t_need)) if t_need > 0.0 else 0.0
 
 func _beat_stick() -> float:
 	var v := dog.move_input.length() if dog != null else 0.0
@@ -679,6 +726,25 @@ func _two_step(dt: float) -> void:
 			var fr := _free(am, -dv / L, L)
 			if fr < L - 0.005:
 				global_position = am + dv / L * maxf(fr, 0.05)
+	# (brief 140) BEAT LENS BOTH SIDES: from where the lens now stands, her head top and the dog's head top and
+	# chin in the frame with 8 % to spare: the lens opens as wide as that needs (never past BEAT_FOV_MAX), at
+	# once, and narrows back slowly
+	if beat and two_shot.get("keys") is Array:
+		var need := _beat_fov_need(two_shot["keys"])
+		# never so wide that her head drops under BEAT_HEAD_MIN_PX (the beat_lens rule asks 45)
+		var hh: float = float(two_shot.get("head_h", 0.0))
+		if hh > 0.0:
+			var vs2 := beat_vp if beat_vp.x > 0.0 else (get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(844, 390))
+			var dh := maxf(global_position.distance_to((two_shot["keys"] as Array)[0]), 0.1)
+			need = minf(need, maxf(rad_to_deg(2.0 * atan(hh * vs2.y / (2.0 * BEAT_HEAD_MIN_PX * dh))), 55.0))
+		var hold_f := float(two_shot.get("fov_hold", 0.0))
+		hold_f = need if need > hold_f else lerpf(hold_f, need, 1.0 - exp(-dt * 1.5))
+		two_shot["fov_hold"] = hold_f
+		# weighted by the glide in (k): on the way there the lens is still turning to them, so no pop of zoom
+		fov = clampf(maxf(fov, lerpf(fov, hold_f, k)), 1.0, BEAT_FOV_MAX)
+		beat_lens["fov"] = snappedf(fov, 0.1)
+		if k >= 1.0:
+			beat_lens["fov_max"] = maxf(float(beat_lens.get("fov_max", 0.0)), snappedf(fov, 0.1))
 	# the follow keeps its own place up to date behind her meanwhile (pivot, yaw)
 	pivot = dog.global_position + Vector3(0, pivot_h, 0)
 	cam_yaw = dog.heading
