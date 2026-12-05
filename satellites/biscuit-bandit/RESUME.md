@@ -1,14 +1,14 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 07:05 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), ALL SIX
-ITEMS DONE, the sheet pending:** a commit and a rule each, 54/54: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
-(2) the STORY lane's asks (9f8dd1d02, `hello_asks`); (3) Take, `dog.take_from(thing)` (0012f168f, `take_from`); (4) the
-paw only for someone in front of HER (db237d24c, `paw_her_front`); (5) the looks: sausages hang and swing after a
-hand-over (0aec9d9a8, `sausages_after`), sprint ears low and streaming + a lighter cheek (03f2de130); (6) the lens can
-look UP, `cam.add_tall` (937d302f4, `lens_up`). Table for other lanes: top of NOTES.md. Pictures: builds in
-/tmp/biscuit-scratch/asksnew (NEW, pck sha1 7b5ac453) and asksold (0aec9d9a8, 21e67aac); `test/dog-asks.mjs
-<url> new|old` (served on 8955 from asksnew), then `python3 test/dog-asks-sheet.py` into
-`lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png`. NEXT for this lane: step 10 is the next brief's (do not start it).
+**State, 5 Dec 2026, 07:47 UTC, the DOG lane's short job (the director's asks after the sheet, 05:15 UTC), DONE:**
+all six asks in, a commit and a rule each, 54/54 rules: (1) the lens rests BEHIND her (11ff5c3d4, `lens_rests`);
+(2) the STORY lane's asks (9f8dd1d02, `hello_asks`); (3) Take, `dog.take_from(thing)` (0012f168f, `take_from`);
+(4) the paw only for someone in front of HER (db237d24c, `paw_her_front`); (5) the looks: sausages hang and swing
+after a hand-over (0aec9d9a8, `sausages_after`), sprint ears low and long + a lighter cheek (03f2de130, ee013df6d);
+(6) the lens can look UP, `cam.add_tall` (937d302f4, `lens_up`). Table for other lanes and what is wrong in the
+sheet: top of NOTES.md. Sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png` (443 KB, opened). Picture
+builds (gone at restart): /tmp/biscuit-scratch/asksboth/web/{new,old}. NEXT for this lane: step 10 is the next
+brief's (do not start it); the sprint ears from straight behind still read short in the game frame.
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8

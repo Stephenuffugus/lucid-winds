@@ -19,6 +19,28 @@ functions are all still there):
 Pictures: `test/dog-asks.mjs new|old` on the room build (debug commands `cam_goal`, `cam_place`, `hand`,
 `hand_crust`, `take_crust`, `hand_fetch`: test pages only).
 
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-asks.png` (07:45 UTC, 443 KB, opened)
+From the player's camera at 844 x 390 with the controls on; builds checked by sha1 before each run (NEW 8bb364cb
+for the sprint, 7b5ac453 for the rest: the same game but the sprint ears; OLD 21e67aac = 0aec9d9a8). Runs:
+`test/dog-asks.mjs` modes old, newa, newb, sprint_old, sprint_new (each under two minutes), sheet by
+`test/dog-asks-sheet.py`. What is wrong in it:
+- **Second one and second eight:** the lens is behind her both times. But at second eight her ear scratch (the
+  idle chain at six still seconds) turns her head back over her shoulder, so a bit of her face shows from behind.
+  Sparkles from the bed's goal outline float beside her.
+- **The sprint OLD and NEW are not one staging:** the OLD run on this box did not reach full speed in its time
+  (5.4 m/s), so OLD is last shift's 7.1 m/s frame in the living room and NEW is 7.0 m/s along the kitchen. NEW:
+  the ears hang lower, at the sides of her head, not as two discs on top; but at this size and from a lens 1 m
+  up still rising off the partition wall, they read as short rounded flaps, not long streaming ears. The quick
+  look from straight behind (no browser) shows them long and pointed: the game frame is weaker than that.
+- **Profile OLD and NEW:** the change is small at this size: a cream cheek and a lighter ear set a little back;
+  the dark ear still covers the back half of the side of her head.
+- **Sausages handed over and not taken:** they lie down (the rule `sausages_after` proves it), but in the crop
+  they are a small pink heap half hidden by her paws, beside the crust she dropped.
+- **Sausages in the hand:** they swing in an arc (no post), but the stand-in hand is out of the frame, so the
+  string seems to hang from nothing.
+- **Take:** it reads at 2x: she reaches, then the crust is in her mouth and Drop is up. The stand-in hand is a pale
+  disc on a blue stick with no person, and the crust is small. The CAST lane's people will make this frame.
+
 ## The DOG lane, 5 Dec 2026 (after the owner played step 8): HELLO READY, the hello contract's dog side
 
 Branch `biscuit-dec04` with the world's step 8 head (90fd57aa0) merged in first (47/47 on it). What
