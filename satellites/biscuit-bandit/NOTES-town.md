@@ -10,7 +10,12 @@
   (0..16, or the reactor's `set_count(n)`); the gap runner: `?run=cross&legs=once_trot_gap&trips=1&settle_max=40`,
   poll `window.bbCrossTag` every 250 ms for `once_trot_gap:in` (it never settled on a slow page: now it stops
   waiting after `settle_max` frames). Rules home 7/7.
-- NEXT: 2 the play street, 3 three fronts, 4 the four eyesores, then the sheet `sheets/home-fronts.png`.
+- DONE 2. The play street (`_play_street` in home_world.gd): kerbstones with a face and a dark foot line, moss
+  along both gutters, leaves blown off the green, a hopscotch, a sun with a face, a big wobbly dog and a target
+  chalked on the ROAD, a second drain, a newer tarmac patch; a skipping rope (new carry kind "rope") and a ball
+  against the kerb she can carry. Flat marks batched (`qd`/`qv`: one add per colour per 24 m piece). Rule
+  home_road: from 238 street spots the nearest road thing is at worst 7.4 m. Home tris 21,144 -> 21,812.
+- NEXT: 3 three fronts, 4 the four eyesores, then the sheet `sheets/home-fronts.png`.
 
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:

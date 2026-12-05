@@ -111,6 +111,7 @@ func _ready() -> void:
 	_south_fronts()
 	_baker()
 	_ring()
+	_qflush()
 	for k in HomePlaces.PADS:
 		var pp: Vector3 = HomePlaces.PERCHES.crow[k]
 		g.collide(Vector3(0.3, 0.1, 0.3), Transform3D(Basis(), pp - Vector3(0, 0.05, 0)), L_PERCH)
@@ -469,8 +470,189 @@ func _street() -> void:
 	for lx in [STREET_W + 2.5, V0 - 3.5]:
 		g.collide(Vector3(0.2, 1.0, 0.2), Transform3D(Basis(), Vector3(lx, 0.5, PAVE_S.y - 0.35)))
 	B(Vector3(1.4, 0.1, 0.1), Vector3(26.0, 6.7, PAVE_S.y - 0.3), C_WOOD_D, false, gr)
+	_play_street()
 
-# ---------------------------------------------------------------- the green (west end)
+# ---------------------------------------------------------------- the play street (5 Dec)
+## Flat marks batched: every quad of one colour in one group and one 24 m piece is ONE add to the baker
+## (a triangle an add cost the build about 0.1 ms each, and the piece's draw range is judged from its middle).
+var _qbuf := {}
+func qd(cx: float, cz: float, w: float, d: float, y: float, col: Color, grp: String, yaw := 0.0) -> void:
+	var key := "%s|%s|%d|up" % [grp, col.to_html(), floori(cx / HomeGeo.CELL_M)]
+	if not _qbuf.has(key):
+		_qbuf[key] = [[], Vector3(cx, y, cz), col, grp, Vector3.UP]            # a plain Array (a Packed one is copied on `as`)
+	var e: Array = _qbuf[key]
+	var o: Vector3 = e[1]
+	var bs := Basis(Vector3.UP, yaw)
+	var c := Vector3(cx, y, cz) - o
+	var a := c + bs * Vector3(-w * 0.5, 0, -d * 0.5)
+	var b := c + bs * Vector3(w * 0.5, 0, -d * 0.5)
+	var f := c + bs * Vector3(w * 0.5, 0, d * 0.5)
+	var h := c + bs * Vector3(-w * 0.5, 0, d * 0.5)
+	(e[0] as Array).append_array([a, b, f, a, f, h])     # wound to face up (as T winds a face up)
+
+## A flat quad on the wall plane z = zf facing +z (face 1) or -z (face -1), batched as qd.
+func qv(cx: float, cy: float, w: float, h: float, zf: float, col: Color, grp: String, face := 1.0) -> void:
+	var key := "%s|%s|%d|%d" % [grp, col.to_html(), floori(cx / HomeGeo.CELL_M), int(face)]
+	if not _qbuf.has(key):
+		_qbuf[key] = [[], Vector3(cx, cy, zf), col, grp, Vector3(0, 0, face)]
+	var e: Array = _qbuf[key]
+	var c := Vector3(cx, cy, zf) - (e[1] as Vector3)
+	var a := c + Vector3(-w * 0.5, -h * 0.5, 0)
+	var b := c + Vector3(w * 0.5, -h * 0.5, 0)
+	var f := c + Vector3(w * 0.5, h * 0.5, 0)
+	var d := c + Vector3(-w * 0.5, h * 0.5, 0)
+	(e[0] as Array).append_array([a, b, f, a, f, d])
+
+## A chalk stroke along points (x, z), w wide.
+func stroke(pts: Array, y: float, w: float, col: Color, grp: String) -> void:
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var d := b - a
+		qd((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, d.length() + w * 0.6, w, y, col, grp, atan2(-d.y, d.x))
+
+## A ring of chalk, r, n pieces.
+func ring(cx: float, cz: float, r: float, y: float, w: float, col: Color, grp: String, n := 16, squash := 1.0) -> void:
+	var pts := []
+	for k in n + 1:
+		var a := k * TAU / n
+		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r * squash))
+	stroke(pts, y, w, col, grp)
+
+func _qflush() -> void:
+	for key in _qbuf:
+		var e: Array = _qbuf[key]
+		var v := PackedVector3Array(e[0])
+		var nv: Vector3 = e[4]
+		var n := PackedVector3Array()
+		n.resize(v.size())
+		n.fill(nv)
+		var ix := PackedInt32Array()
+		ix.resize(v.size())
+		for k in v.size():
+			ix[k] = k
+		# the winding check T makes, once for the batch
+		if (v[1] - v[0]).cross(v[2] - v[0]).dot(nv) > 0.0:
+			for k in range(0, ix.size(), 3):
+				var t := ix[k + 1]
+				ix[k + 1] = ix[k + 2]
+				ix[k + 2] = t
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_INDEX] = ix
+		g._add(arr, Transform3D(Basis(), e[1]), e[2], e[3])
+	_qbuf.clear()
+
+## THE ROAD IS A PLAY STREET, NOT A CAR PARK (the director, 5 Dec: "in most views the lower half of the screen
+## is one flat grey road with nothing on it"). No car ever comes here, so the road is where the street lives:
+## children's chalk (a hopscotch by the green, a sun with a face, a wobbly dog, a target by the ball), a
+## skipping rope left down and a ball against the kerb (she can carry both: the kit's), a second drain,
+## a patch of newer tarmac, moss along both gutters, leaves blown off the green, and kerbs with a height.
+## Marks are flat (batched, no shadow, drawn to 22 m); the things are few. ROAD_THINGS lists where each is:
+## the rule `home_road` checks that from any spot in the street the nearest is under 8 m.
+const ROAD_THINGS := {
+	"hopscotch": Vector2(-11.6, 7.0), "leaves": Vector2(-13.5, 6.2), "bike": Vector2(-4.0, 7.7), "sun": Vector2(2.5, 6.6),
+	"drain": Vector2(9.0, 9.7), "puddle": Vector2(7.6, 9.1), "manhole_w": Vector2(3.0, 8.3), "dog": Vector2(15.0, 8.4),
+	"rope": Vector2(20.6, 6.3), "race_w": Vector2(22.8, 7.7), "race_e": Vector2(33.2, 7.7), "drain_n": Vector2(31.0, 5.65),
+	"manhole_e": Vector2(38.5, 8.3), "patch": Vector2(41.0, 6.9), "target": Vector2(44.2, 7.6), "ball": Vector2(45.6, 9.6),
+}
+func _play_street() -> void:
+	var fg := "street_fine"
+	var y := ROAD_Y + 0.007
+	var white := Color(0.97, 0.97, 0.93)
+	var pink := Color(0.98, 0.66, 0.78)
+	var blue := Color(0.62, 0.84, 0.98)
+	var yellow := Color(0.99, 0.9, 0.45)
+	var green := Color(0.62, 0.92, 0.6)
+	# kerbs with a height: a kerbstone along each edge (its face drops to the road), a dark line at its foot
+	var kl := V0 - 5.0 - STREET_W
+	var kx := (STREET_W + V0 - 5.0) * 0.5
+	B(Vector3(kl, 0.13, 0.16), Vector3(kx, -0.06, ROAD.x + 0.08), C_KERB, false, "street_ns")
+	B(Vector3(kl, 0.13, 0.16), Vector3(kx, -0.06, ROAD.y - 0.08), C_KERB, false, "street_ns")
+	for z in [ROAD.x + 0.19, ROAD.y - 0.19]:
+		qd(kx, z, kl, 0.07, ROAD_Y + 0.004, Color(0.2, 0.2, 0.21), "street_ns")
+	# moss along both gutters, and a weed or two where the kerb meets the pavement
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1205
+	var x := STREET_W + 1.2
+	while x < V0 - 6.0:
+		for side in [0, 1]:
+			if rng.randf() < 0.55:
+				var z: float = ROAD.x + 0.3 if side == 0 else ROAD.y - 0.3
+				qd(x + rng.randf_range(-0.3, 0.3), z, rng.randf_range(0.35, 0.9), rng.randf_range(0.07, 0.13), ROAD_Y + 0.005, Color(0.3, 0.42, 0.2).lerp(Color(0.42, 0.5, 0.24), rng.randf()), fg, rng.randf_range(-0.08, 0.08))
+		x += 0.75
+	# leaves blown off the green onto the road's west end (a drift in the north gutter, a scatter)
+	for k in 46:
+		var lx := rng.randf_range(STREET_W + 0.6, -8.0)
+		var lz := ROAD.x + 0.35 + absf(rng.randfn(0.0, 1.1)) if k % 3 != 0 else rng.randf_range(ROAD.x + 0.4, ROAD.y - 0.4)
+		qd(lx, lz, 0.13, 0.08, ROAD_Y + 0.009, [Color(0.66, 0.36, 0.12), Color(0.78, 0.56, 0.2), Color(0.5, 0.3, 0.14), Color(0.72, 0.28, 0.12)][k % 4], fg, rng.randf() * TAU)
+	# the hopscotch on the road by the green: boxes 1, 1, 2, 1, 2, 1, 1, the half moon, two filled in
+	var hz := 7.0
+	var cells := [[0.0], [0.0], [-0.31, 0.31], [0.0], [-0.31, 0.31], [0.0], [0.0]]
+	for k in cells.size():
+		var cx := -14.0 + k * 0.62
+		for sz in cells[k]:
+			var c: Color = [white, yellow, pink, blue][k % 4]
+			if k == 2 or k == 5:
+				qd(cx, hz + sz, 0.54, 0.54, y - 0.001, c.lerp(C_ROAD, 0.45), fg)
+			for e in [-0.3, 0.3]:
+				qd(cx + e, hz + sz, 0.07, 0.62, y, c, fg)
+				qd(cx, hz + sz + e, 0.62, 0.07, y, c, fg)
+	var hm := []
+	for k in 9:
+		var a := -PI * 0.5 + k * PI / 8.0
+		hm.append(Vector2(-14.0 + 6.5 * 0.62 + 0.3 + cos(a) * 0.45, hz + sin(a) * 0.45))
+	stroke(hm, y, 0.07, white, fg)
+	# a sun with a face, rays round it
+	var sc := Vector2(2.5, 6.6)
+	blob(sc.x, sc.y, 0.55, y - 0.001, yellow.lerp(C_ROAD, 0.3), fg, 501, 12)
+	ring(sc.x, sc.y, 0.6, y, 0.07, yellow, fg, 14)
+	for k in 12:
+		var a := k * TAU / 12.0
+		stroke([sc + Vector2(cos(a), sin(a)) * 0.78, sc + Vector2(cos(a), sin(a)) * (1.15 if k % 2 == 0 else 1.0)], y, 0.07, yellow, fg)
+	for ex in [-0.2, 0.2]:
+		qd(sc.x + ex, sc.y - 0.15, 0.09, 0.09, y + 0.001, Color(0.25, 0.25, 0.3), fg)
+	var sm := []
+	for k in 7:
+		var a := 0.5 + k * (PI - 1.0) / 6.0
+		sm.append(sc + Vector2(cos(a), sin(a)) * 0.3)
+	stroke(sm, y + 0.001, 0.06, Color(0.95, 0.45, 0.3), fg)
+	# a wobbly dog, big (a child drew it kneeling on the road): body, head, ears, legs, a tail up, a smile
+	var dc := Vector2(15.0, 8.4)
+	var body := []
+	for k in 13:
+		var a := k * TAU / 12.0
+		body.append(dc + Vector2(cos(a) * 0.75 + sin(k * 2.3) * 0.04, sin(a) * 0.38))
+	stroke(body, y, 0.08, pink, fg)
+	var head := []
+	for k in 11:
+		var a := k * TAU / 10.0
+		head.append(dc + Vector2(-0.95, -0.42) + Vector2(cos(a) * 0.3, sin(a) * 0.27))
+	stroke(head, y, 0.08, pink, fg)
+	stroke([dc + Vector2(-1.15, -0.62), dc + Vector2(-1.32, -0.3), dc + Vector2(-1.2, -0.2)], y, 0.08, pink, fg)        # a floppy ear
+	for k in 4:
+		var lx := -0.5 + k * 0.33
+		stroke([dc + Vector2(lx, 0.36), dc + Vector2(lx + 0.05 * (k % 2), 0.82)], y, 0.08, pink, fg)
+	stroke([dc + Vector2(0.72, -0.1), dc + Vector2(0.98, -0.45), dc + Vector2(1.08, -0.7)], y, 0.08, pink, fg)            # the tail up
+	qd(dc.x - 1.02, dc.y - 0.5, 0.08, 0.08, y + 0.001, Color(0.25, 0.25, 0.3), fg)                                        # an eye
+	qd(dc.x - 1.25, dc.y - 0.36, 0.11, 0.1, y + 0.001, Color(0.25, 0.25, 0.3), fg)                                        # the nose
+	# a target by the ball (three rings and a bull), chalked for kicking at
+	for k in 3:
+		ring(44.2, 7.6, 0.3 + k * 0.32, y, 0.07, [white, blue, pink][k], fg, 14 + k * 4)
+	blob(44.2, 7.6, 0.16, y + 0.001, pink, fg, 505, 8)
+	# a second drain on the north kerb (iron grate, bars), and a patch of newer tarmac with a sealed edge
+	var dz := ROAD.x + KERB_W + 0.22
+	qd(31.0, dz, 0.7, 0.4, ROAD_Y + 0.005, C_IRON, "street_ns")
+	for k in 5:
+		qd(30.72 + k * 0.14, dz, 0.05, 0.36, ROAD_Y + 0.008, Color(0.35, 0.35, 0.37), "street_ns")
+	qd(41.0, 6.9, 2.8, 1.3, ROAD_Y + 0.004, Color(0.2, 0.2, 0.22), "street_ns", 0.04)
+	for e in [[0.0, -0.66, 2.86, 0.06], [0.0, 0.66, 2.86, 0.06], [-1.41, 0.0, 0.06, 1.36], [1.41, 0.0, 0.06, 1.36]]:
+		var bs := Basis(Vector3.UP, 0.04)
+		var o: Vector3 = bs * Vector3(e[0], 0, e[1])
+		qd(41.0 + o.x, 6.9 + o.z, e[2], e[3], ROAD_Y + 0.005, Color(0.14, 0.14, 0.15), "street_ns", 0.04)
+
 func _green() -> void:
 	var gr := "green"
 	# the big tree: a thick trunk leaning over the lane, roots, a hollow at the dog's height, a wide crown
@@ -1064,6 +1246,7 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
 const GROUND := [
 	["metal", Rect2(DRAIN.x - 0.36, ROAD.y - KERB_W - 0.46, 0.72, 0.42)],      # the drain's grate
+	["metal", Rect2(30.64, ROAD.x + KERB_W + 0.01, 0.72, 0.42)],               # the north kerb's drain
 	["carpet", Rect2(19.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(25.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(31.1, 17.45, 0.8, 0.45)],   # the small fronts' mats
 	["tile", Rect2(44.3, 13.1, 1.4, 0.5)],                                       # the baker's threshold
 	["carpet", Rect2(-1.4, -8.4, 1.6, 1.6)],                                     # her rag rug (round: near enough)
@@ -1138,6 +1321,9 @@ func kit(xf: Transform3D) -> Array:
 		pw.append(xf * p)
 	add.call("pigeons", TownMischief.R_PIGEONS, Vector3(21.0, ROAD_Y + 0.03, 7.4), 0.0, [pw, "pigeon"], "street")
 	add.call("chalk", H_SMALL, Vector3(13.8, 0.0, PAVE_S.x + 1.15), 0.0, ["chalk", 11.0, 1.9], "street")
+	# (5 Dec) the play street: a skipping rope left down on the road, a ball against the south kerb
+	add.call("rope", H_SMALL, Vector3(20.6, ROAD_Y, 6.3), 0.4, ["rope"], "street")
+	add.call("kerbball", TownMischief.R_BALL, Vector3(45.6, ROAD_Y + 0.03, 9.62), 0.0, [], "street")
 	# the postman's front: the bin by his gate (tip it: clang), his washing line (socks up high), a stack of crates
 	bin.call("bin_postman", Vector3(POSTMAN.x + 3.1, 0.0, PAVE_N.x + 0.45), 0.0, false, "postman")
 	add.call("pline", TownMischief.R_LINE, Vector3(17.8, 0.0, -0.4), PI * 0.5, [], "postman")

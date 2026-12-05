@@ -101,6 +101,7 @@ func _box_size() -> Vector3:
 		"letter": return Vector3(0.18, 0.012, 0.11)
 		"fish": return Vector3(0.32, 0.06, 0.1)
 		"loaf": return Vector3(0.26, 0.12, 0.13)
+		"rope": return Vector3(0.5, 0.04, 0.3)
 	return Vector3(0.1, 0.1, 0.1)
 
 func _build_vis() -> void:
@@ -145,6 +146,18 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 			for sx in [-0.12, 0.12]:
 				for sz in [-0.025, 0.025]:
 					g.sphere(0.032, Vector3(sx, 0, sz), Color(0.96, 0.93, 0.84), Vector3.ONE, 8, 4)
+		"rope":
+			# a skipping rope dropped in loops, a wooden handle at each end (red and blue)
+			var pts := []
+			for i in 15:
+				var t := i / 14.0
+				pts.append(Vector3(-0.24 + t * 0.48, -0.005, sin(t * TAU * 1.5) * 0.11 + cos(t * 5.0) * 0.03))
+			for i in pts.size() - 1:
+				var a: Vector3 = pts[i]
+				var b: Vector3 = pts[i + 1]
+				g.box(Vector3(a.distance_to(b) + 0.01, 0.014, 0.014), (a + b) * 0.5, Color(0.95, 0.85, 0.3), false, Basis(Vector3.UP, atan2(-(b - a).z, (b - a).x)))
+			g.cyl(0.018, 0.1, (pts[0] as Vector3) + Vector3(-0.05, 0.0, 0.0), Color(0.85, 0.2, 0.2), -1.0, 6, "build", Basis(Vector3.BACK, PI * 0.5))
+			g.cyl(0.018, 0.1, (pts[14] as Vector3) + Vector3(0.05, 0.0, 0.0), Color(0.2, 0.4, 0.85), -1.0, 6, "build", Basis(Vector3.BACK, PI * 0.5))
 		"letter":
 			g.box(bs, Vector3.ZERO, Color(0.97, 0.96, 0.9), false)
 			g.box(Vector3(0.03, 0.014, 0.03), Vector3(0.06, 0.002, -0.03), Color(0.85, 0.2, 0.2), false)

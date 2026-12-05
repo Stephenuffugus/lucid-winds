@@ -56,6 +56,7 @@ func build() -> void:
 		"swing": _build_swing()
 		"leaves": _build_leaves()
 		"grass": _build_grass()
+		"rope": make_carry("rope", Transform3D(frame.basis, wp(Vector3(0, 0.04, 0))))     # left down on the road; she can carry it
 
 # ---------------------------------------------------------------- chalk
 func _build_chalk() -> void:

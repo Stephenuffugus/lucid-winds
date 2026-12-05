@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -408,3 +408,36 @@ func case_home_ground() -> void:
 	var flying: int = pg.counts().fly + pg.counts().perch
 	var pig_ok := seen == [[3, 3, 3], [11, 11, 11], [6, 6, 6]] and flying == 6
 	ok("home_ground", wrong.is_empty() and room_ok and pig_ok, {"got": got, "wrong": wrong, "dog_room_asks_here": room_ok, "pigeons": seen, "scattered": flying})
+
+## THE PLAY STREET (5 Dec): from any spot in the street (a 2 m grid over both pavements and the road) the nearest
+## thing on the road (a chalk drawing, the rope, the ball, a drain, a manhole, the patch, the puddle, the leaves)
+## is under 8 m; the rope and the kerb's ball are things she can carry, lying on the road.
+func case_home_road() -> void:
+	var worst := [0.0, 0.0, 0.0, ""]
+	var spots := 0
+	var x := HomeWorld.STREET_W + 1.0
+	while x <= HomeWorld.V0 - 1.0:
+		for z in [3.0, 4.6, 6.0, 7.7, 9.4, 11.0, 12.0]:
+			spots += 1
+			var best := 1e9
+			var nm := ""
+			for k in HomeWorld.ROAD_THINGS:
+				var d: float = Vector2(x, z).distance_to(HomeWorld.ROAD_THINGS[k])
+				if d < best:
+					best = d
+					nm = k
+			if best > worst[0]:
+				worst = [snappedf(best, 0.01), x, z, nm]
+		x += 2.0
+	await wait(90)
+	var carries := {}
+	for id in ["rope", "kerbball"]:
+		var r: StreetReactor = R(id)
+		if r and not r.carries.is_empty():
+			var c: StreetCarry = r.carries[0]
+			var lp: Vector3 = s.home.to_local(c.pos())
+			carries[id] = [c.street_kind, snappedf(lp.x, 0.1), snappedf(lp.y, 0.01), snappedf(lp.z, 0.1)]
+	var lying := carries.size() == 2
+	for id in carries:
+		lying = lying and float(carries[id][2]) < 0.05 and float(carries[id][2]) > -0.2
+	ok("home_road", float(worst[0]) < 8.0 and lying, {"spots": spots, "worst_nearest": worst, "carries": carries, "things": HomeWorld.ROAD_THINGS.size()})
