@@ -106,7 +106,9 @@ const DAY := {
 		"morning": {"place": "arch", "round": [["arch", "", 2.0], ["baker_door", "tip_cap", 3.0], ["child_gate_in", "", 0.5], ["gardener_gate", "tip_cap", 2.0], ["lady_step", "tip_cap", 3.0], ["dog_door", "", 2.0], ["postman_step", "", 6.0]], "mood": "nervous"},
 		"midday":  {"place": "postman_step", "face": Vector3(15.0, 1.0, 6.0), "pose": "sit", "ch": {"seat": 0.22}, "loop": "eat", "every": 7.0, "mood": "kind"},
 		"evening": {"place": "catch_postman", "face": Vector3(2.4, 1.0, 6.3), "loop": "wave", "every": 5.0, "offset": 2.2, "mood": "happy"},
-		"night":   {"place": "postman_step", "face": Vector3(15.0, 1.0, 6.0), "pose": "sit", "ch": {"seat": 0.22}, "loop": "sip", "every": 6.0, "mood": "fond"},
+		# (brief 128, 14:50) at night he STANDS in his lit doorway with his mug: sat on his step he was
+		# wholly behind his front wall and gate post from the street (seen: street_nt, not a pixel of him)
+		"night":   {"place": "postman_step", "face": Vector3(15.0, 1.6, 6.0), "loop": "sip", "every": 6.0, "mood": "fond"},
 	},
 	"child": {
 		"morning": {"place": "arch", "shown": false, "mood": "happy"},

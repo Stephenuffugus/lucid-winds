@@ -354,6 +354,16 @@ const TUT_CAUGHT_S := 2.6
 var perform_target = null          # the dog (a Node3D) or a point the beat is played AT
 var _perf_fired := {}
 
+## What a lens must keep in to tell this person's beat (brief 128, asked of the DOG lane's
+## frame_two): the top of her head (hair, a bun, a cap), both hands (a finger wagged high over
+## her head, a hand on a dog's head) and her hips (the bend), in the world, this frame.
+func frame_points() -> Array:
+	var gt := global_transform
+	var hr := H / heads
+	return [(gt * bone_global("head")).origin + Vector3(0, 0.62 * hr, 0),
+		(gt * bone_global("finger_l")).origin, (gt * bone_global("finger_r")).origin,
+		(gt * bone_global("hips")).origin]
+
 func perform(what: String, at = null) -> bool:
 	if not act(what):
 		return false
@@ -1634,7 +1644,10 @@ func pose_frame(dt: float) -> void:
 	_life_tick(dt, moving)
 	_hello_tick(dt)
 	if performing == "tut_tut" and a == "tut_tut":
-		_h_down = maxf(_h_down, _ss(0.18, 0.26, k) * (1.0 - _ss(0.86, 0.93, k)))     # bent right down to the dog
+		# bent right down to the dog; (15:25) she comes HALF UP for the laugh (head back, the shoulders going:
+		# bent double the laugh read as hands on her knees) and goes back down for the ruffle
+		var up_laugh := _ss(0.63, 0.67, k) * (1.0 - _ss(0.73, 0.76, k))
+		_h_down = maxf(_h_down, _ss(0.18, 0.26, k) * (1.0 - _ss(0.86, 0.93, k)) * (1.0 - 0.6 * up_laugh))
 	if not (_h_face is Vector3) and _turn_to is Vector3:
 		_h_face = _turn_to
 	if not (_h_face is Vector3) and performing in ["tut_tut", "hail"] and perform_target != null and act_at is Vector3:
@@ -2041,7 +2054,9 @@ func pose_frame(dt: float) -> void:
 			if wag_w > 0.001:
 				var side := global_transform.basis.x.normalized()
 				var fwd := (Vector3(tgt.x, 0, tgt.z) - Vector3(global_position.x, 0, global_position.z)).normalized()
-				act_reach.append(["r", tgt + Vector3(0, 0.38 * s, 0) + fwd * 0.2 + side * s * (0.14 + 0.3 * sweep), wag_w, "grip"])
+				# (13:58) wide and high enough to clear the dog's head seen from BEHIND the dog (the chase
+				# lens): the sweep was +-0.3 m at 0.38 m over its head and hid inside the dog's silhouette
+				act_reach.append(["r", tgt + Vector3(0, 0.46 * s, 0) + fwd * 0.2 + side * s * (0.1 + 0.48 * sweep), wag_w, "grip"])
 			hd_y += -0.22 * sweep * wag_w
 			ch_y += -0.18 * sweep * wag_w
 			hd_r += 0.12 * sweep * wag_w

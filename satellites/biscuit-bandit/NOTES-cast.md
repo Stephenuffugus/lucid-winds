@@ -1,6 +1,58 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- FINAL SHIFT 6b (brief 128, 15:50 UTC 5 Dec): ALL FIVE BUILT; sheet `sheets/cast-evening-2.png` composed and OPENED
+  (`python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
+  .../sheets/cast-evening.png .../sheets/cast-evening-2.png`). Report: reports/128-biscuit-cast-a-tut-tut-worth-
+  laughing-at.md. The night face is 1.45 (fe7b1c2b2): night 5 of 60 under the floor (all in porch shade, worst
+  1.05; was 23 of 30); evening 2 of 20 (1.44, 1.46); midday deep tone 0 of 10. The laugh comes half up (c7b9984b7).
+  Shot last (15:46, 15:52, pck bb734248, night face then 1.2): the night street (the postman's face reads in his
+  lit doorway), frame_two as it stands (tt_two_23: her small behind the rose bush), the beat lens's cost: 66 draws /
+  44,850 triangles (k .36, the whole HOME built, the WORLD's full look).
+  NEXT (a later shift): the porch-shade faces at night (5 left: a lamp in front of a face, or a brow a shade
+  darker under a roof); the call bubbles at 12 m (6 px: MAX_GROW 2.6 is the limit); the fight and the laugh from
+  the chase lens (too small at 3 m); the old lady's white hair glows at night, before and with the night face
+  (the cause not looked into: the rim, the edge light or the grade).
+- SHIFT 6b (brief 128 resumed after the box restarted 13:03 UTC 5 Dec; every shot of 11:51-12:23 was in /tmp and is
+  GONE; stop by 16:25). 13:30 engine back; merged the dog's newer head 8f950b3da (brief 127 done): 75/75 on it.
+  13:45 (3e80edafd) THE BEAT LENS asked of DOG: `person.frame_points()` (the top of her head, both fingers, her
+  hips, in the world); the show's "ask" two-shot fits those + the dog's head and chest with 12 % to spare, at the
+  dog's eye, 34 deg toward the dog: 1.88 m at the gasp, 1.84 at the windup, 1.33-1.41 m at the bend/fight/laugh/
+  ruffle (was a fixed 2.3 m: her face ~25 px). Built (pck d37ec28e) and served on 8962; the chain
+  /tmp/biscuit-scratch-cast/runs128.sh runs in tmux "cast128" (log runs128.log): tt ask+chase at 05..84, marks,
+  steps, street_nt+, the night face rows tone0-5 _nt, old chase, tone0 midday/_ev, street_ev+/worst+.
+  13:40 show 5 wears the WORLD lane's step 10 light (biscuit-world-dec04 42f8a8345's world_light.gd copied into a
+  SCRATCH copy of the satellite, /tmp/biscuit-scratch-cast/sat, never committed; full look on; its RimCast, my
+  stand-in rim dark). SEEN runs 1-2 (13:47, 13:56): the beat lens doubles her (head ~50 px); at the wag (k .36) the
+  bubble was an empty card off the top (stale fit + 53 px words) and from the chase lens the dog's head hid the wag.
+  FIXED 2e8f26729 (75/75): words at most 26 px (bubble.MAX_PX), the show refits after its lens, the wag 0.59 m across
+  and 0.46 m over the dog's head. Round b: build /tmp/biscuit-scratch-cast/b2/web (pck 04b53b5c) swapped into
+  /tmp/biscuit-scratch-cast/web; chain runs128b.sh in tmux "cast128b" (log runs128b.log), tt first.
+  14:20 SEEN the swing (tt_ask0/ask20 at .36 and .84): at 34 deg the back of the dog's head fills the middle; 20 deg
+  shows both faces at the wag: the ask is now 20 deg (bb9521a3a). Shot so far (round b+d, pck b152c5c4): tt_ask20 05-84,
+  tt_chase 05-84, tt_ask 36-84 (34 deg), marks_2/4/6, steps_12/7, street_nt (SEEN: the postman sat on his step was
+  wholly behind his wall and gate post: 1402022c0 stands him in his lit doorway; re-shoot in tmux cast128e with
+  street_ev+/worst+ for the costs, pck 45d4032e). Queued in cast128b: faces tone0/5/3_nt, tone1/2/4_nt, the old
+  chase + tt_two_23, tone0_v2/_ev + tone5_v2_ev, the costs again (kill it before its last run if cast128e has them).
+  15:00 MEASURED the night faces under WORLD's night as it is (tone0/3/5 _nt, cast-faces.py): 23 of 30 under the floor
+  1.5 (worst 1.00; the commit 96a2a7258 says 13: WRONG, it is 23), mostly brows on the deep and dark tones: on a skin
+  that dark (luminance ~0.02) even a black brow cannot reach 1.5. Nothing lights a face at night (WORLD's RimCast is
+  from behind; the porch lamps hang over the doors, BEHIND whoever stands there). Asked of WORLD: a CAST FILL (show 5's
+  `_cast_fill`: the twin of its `_dog_light`, layer 20 only, from the lens's side); measuring 0.5 and 0.3 in tmux
+  cast128f (tone0-5 _ntf50, tone0 _ntf30). The night street re-shot (pck 45d4032e): the postman STANDS in his lit
+  doorway: cap and face read ~15 px at 10 m, the gate pillar hides his chest from straight across. COSTS (WORLD's
+  full look): street_ev 65 draws / 43,775 tris, worst 66 / 51,770, street_nt 55 / 37,931.
+  15:05 THE NIGHT FACE instead of an asked light (ca304c49e): the cast's shared shader already gives each face its
+  own soft fill (`self_light` 0.55, the same share of every colour on the face); at night it now rises to 1.2 on the
+  hook WORLD already calls each part (`CastRig.rim_all`: rim >= 0.3 is night). No light, no pass, no ask. Rule
+  rim_hook checks it (1.2 at night, 0.55 else). The cast-fill-light stand-in (`_ntf`) is kept in show 5, unshot.
+  Sweep `tone<k>_v2_ntn<NNN>`: the first sweep (15:14) was spoiled by two steps after the face points (heads turned
+  to the dog: the eye windows read skin; brows passed at 1.2 and 1.7); fixed 6a8c110dc, re-shot in tmux cast128h
+  (tone0/5/3/4/1 at 1.2, tone0 at 1.0) and cast128g (tone2 1.2, tone4/1/2 1.7; tone0 midday, tone0/5 evening; the
+  old chase + tt_two_23 + tt_ask20_36+ cost; street_nt+ with the night face). pck cccacaff.
+  NEXT: compose `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots
+  /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png`, OPEN it, `python3
+  test/cast-faces.py /tmp/biscuit-scratch-cast/shots --check --v 2` for the night floor, the report.
 - SHIFT 6 (brief 128, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
   night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
   Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
@@ -321,17 +373,55 @@
   and `set_mood("pleased", 1, 1.2)` at the ruffle. Your own later `set_mood("guilty", 1, 4)` would push the wag
   past her laugh. Put the dog within ~0.9 m of her for the ruffle (she reaches 0.6 m). Friendship markers:
   `marks.met(node)` on a first hello, or the DOG lane's `said_hello` does it once `marks.dog` is the dog.
-- DOG: frame_two for a STANDING grown-up and the dog: today it aims at the lower + 0.7 m with the lens 0.3 m
-  over: her head touches the top edge, her raised arm and the bubble leave the frame, and from the side she is
-  in profile (the back of her head when she bends to the dog). ASKED: aim at her chest (her feet + 0.6 of her
-  height), the lens LOW at the dog's eye (dog's feet + 0.55 m), swung ~34 degrees toward the dog's side (over
-  its shoulder, looking up into her face), 2.3 m out. Show 5's "tt_ask_*" frames are that framing.
+- DOG (13:45 replaces the 11:22 ask): THE BEAT LENS. frame_two for a grown-up's beat and the dog: today it aims
+  at the lower + 0.7 m from 2.3 m, 0.3 m over: her head touches the top edge, her raised arm and the bubble
+  leave the frame, she is in profile, her face ~25 px. ASKED: when `a.has_method("frame_points")` (every
+  CastPerson has it), keep IN the frame her `frame_points()` (top of her head, both fingers, her hips; world
+  points, read every frame) plus the dog's head (+0.12 m) and chest (feet + 0.2 m): aim at the middle of
+  their box; the lens at the dog's eye height (feet + 0.55 m), on the side you pick swung 0.35 rad (20 deg)
+  toward the dog (14:20, SEEN: at 34 deg the back of the dog's head fills the middle; at 20 both faces read
+  at the wag: her glasses and eyes bent to the dog, the dog's eye and muzzle looking up; at 0 both in profile,
+  best at the ruffle); distance = the least that keeps every point inside
+  the frame with 12 % to spare (FOV 55, the screen's own aspect), clamped 1.3 to 2.6 m; eased at your own
+  rate (1 - exp(-4 dt)). The lens then BREATHES with the beat: 1.88 m at the gasp, 1.84 at the finger
+  wound up over her head, 1.33-1.41 m bent down to the dog for the wag, the fight, the laugh, the ruffle.
+  Show 5's `_fit_beat` (game/cast/cast_show5.gd) is the whole of it in 30 lines: copy it. Still your
+  `_free()` pull-in against walls.
 - TOWN: (1) lamps at the residents' night places, CastRounds.NIGHT_LIGHTS (the postman's porch lamp over his
   door, her table lamp by her window, a lamp over her door: where, colour, reach, strength); (2) the rose arch's
   bush by her door in the `cam_fade` group (it fills a third of every two-shot at her door).
-- WORLD: nothing new for the rim (set_rim + layer 20 stand); the cheap build now starts at 8 m (was 10) for
-  your over-cap evening street (63,687): measure it again with this head.
+- WORLD (the rim, exactly; 13:50): from the cast you need nothing more than is there: every cast body's
+  meshes on layer 20 (`CastRig.CAST_LAYER`, bit 19, still on layer 1) and the ONE shared material's
+  `CastRig.rim_all(s)` (you call it: night 0.35, evening 0.2, dream 0.25, else 0.06; keep those). Your
+  RimCast (night 0.5, evening 0.25, from behind toward the lens, following `_rim`) is what the night face
+  rows of sheets/cast-evening-2.png were measured under (show 5 wears YOUR step 10 light, full look, from
+  biscuit-world-dec04 42f8a8345, put in a scratch copy only; my stand-in rim is dark when yours is there).
+  What the cast needs from the LIGHTS (not the rim): CastRounds.NIGHT_LIGHTS, the three places someone
+  stands at night: the postman's porch lamp over his door (15.0, 2.35, -3.35), her table lamp (-0.35, 1.25,
+  -6.75), a lamp over her door (-1.15, 2.3, -4.45): warm, 3.2-4.5 m reach, no shadow (each is one omni: 3
+  lights). Your full look has 3 street lamps on Home ((17.0, 4.0, 5.37) is the nearest to his step: 8 m off,
+  it does not light him). The cheap build starts at 8 m (was 10) for your over-cap evening street.
 - SOUND: new voice ids: `<role>.call` (a best friend's hail from 12 m, CastWords "call"), and "hail".
+- WORLD (15:30, replaces the cast-fill ask): NOTHING new to add for night faces: the cast's own night face rides
+  `CastRig.rim_all` (you call it each part; rim >= 0.3 = night raises the faces' own fill 0.55 -> 1.2). Keep
+  calling it with 0.35 at night. Measured under YOUR night (full look, 42f8a8345) before it: 23 of 30 faces under
+  the floor. Your porch lamps hang over the doors, BEHIND whoever stands there: they light hair and shoulders,
+  never a face (that is why the face carries its own fill).
+- TOWN (15:30): (1) the rose arch's bush by her door into `cam_fade` (it fills the left third of the two-shot at
+  the gasp); (2) from straight across the road the postman's left gate pillar (its ball) hides his chest in his
+  doorway at night: a lower pillar cap, or his step a little to the right, if you agree.
+- STORY: nothing new to call. The beat is the same 3.9 s `perform("tut_tut", dog)`; she now comes half up for
+  the laugh (k .63-.76) and goes back down for the ruffle (.8).
+
+## STEP 10, SHIFT 6: decisions made alone (brief 128)
+- The beat lens's numbers (12 % to spare, 1.3-2.6 m, the dog's eye height, 20 degrees toward the dog) are mine,
+  chosen from four swings shot side by side (0, 20, 34); the DOG lane may tune them.
+- The night face is a fill in the cast's own shader on the part hook, NOT a light WORLD adds: free, my lane, and
+  no wait on another lane. Its value 1.2 is from one sweep (1.0 / 1.2 / 1.7); 1.7 made the darker faces as bright at night
+  as at noon.
+- At night the postman STANDS in his doorway instead of sitting on his step (the book says "on his step").
+- The bubble's words are capped at 26 px on the screen (the close lens made them 53 px).
+- The pictures wear the WORLD lane's step 10 light (42f8a8345) copied into a scratch copy only, never committed.
 
 ## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
 ## town's reactions; the WORLD lane's evening/night; the cast present)
