@@ -30,7 +30,7 @@ func _bench(at: Vector3, yaw := 0.0) -> void:
 	for sx in [-0.6, 0.6]:
 		var l := _box(Vector3(0.08, 0.43, 0.36), at + Vector3(sx, 0.215, 0).rotated(Vector3.UP, yaw), Color(0.32, 0.3, 0.28))
 		l.rotation.y = yaw
-	var bk := _box(Vector3(1.5, 0.45, 0.06), at + Vector3(0, 0.72, 0.2).rotated(Vector3.UP, yaw), Color(0.55, 0.38, 0.24))
+	var bk := _box(Vector3(1.5, 0.45, 0.06), at + Vector3(0, 0.72, -0.22).rotated(Vector3.UP, yaw), Color(0.55, 0.38, 0.24))     # behind her (she faces +z)
 	bk.rotation.y = yaw
 
 func _plain(spec: Dictionary, at: Vector3, face) -> CastPerson:
@@ -113,7 +113,7 @@ func set_shot(name: String) -> Dictionary:
 			_chase(d.position)
 		"cat_sleep":
 			_dog()
-			var c := _add(CastCat.new(0), Vector3(0.25, 0, -1.7), PI * 0.3) as CastCat
+			var c := _add(CastCat.new(0), Vector3(0.75, 0, -1.25), PI * 0.3) as CastCat
 			c.set_pose("curl")
 			c.set_mood("sleepy")
 			_step(240)
