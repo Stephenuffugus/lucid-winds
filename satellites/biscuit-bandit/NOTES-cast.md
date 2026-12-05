@@ -3,12 +3,12 @@
 ## RESUME (keep this true after every commit)
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
-- STATE 10:05: ALL SIX ITEMS BUILT and committed, rules 71/71 at e02df2170. Sheets `sheets/cast-faces.png`
-  (midday, OLD beside NEW, 9 rows) and `sheets/cast-evening.png` (11 shots, opened). OPEN: the friend marker's
-  browser drawing (fixed-slot change e02df2170 not yet seen: runs 19/20 queued 10:02 for street_ev, street_nt,
-  hello_ev, tut_4, tut_6; recompose with `python3 test/cast-sheet-evening.py /tmp/biscuit-scratch-cast/shots
-  /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png`); the night faces rule 34/40 (the old
-  lady's far brow, the darkest fond eyes); a marker's hearts are specks beyond ~5 m.
+- STATE 10:18: ALL SIX ITEMS BUILT and committed, rules 71/71 at e02df2170. Sheets `sheets/cast-faces.png`
+  (midday, OLD beside NEW, 9 rows) and `sheets/cast-evening.png` (opened). The marker fault is FIXED and seen
+  (run 19). Run 20 (tut_4, tut_6 with markers) queued 10:02; recompose with `python3 test/cast-sheet-evening.py
+  /tmp/biscuit-scratch-cast/shots /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png`.
+  OPEN: the night faces rule 34/40 (the old lady's far brow, the darkest fond eyes); a marker's hearts are
+  specks beyond ~5 m.
 - NEXT (a later shift): see whether the markers draw in every frame; bigger hearts or a face that changes more
   between steps (a child cannot tell step one from four at 7 m); the night far-brow; a cheaper far cat (2,826).
 - DONE 0 "EVERY FACE READS" (08:2x): browser run 3 (08:02, build 1e4356e9 = 1bb43244e) and run 4 (08:1x, build
@@ -100,7 +100,8 @@
   the finger up with "Tut tut!", the shake, "Go on, you." with the shoo (frame 6 not shot: out of time);
   friends at step one and four (a line-up of ten, 74,256 triangles: a test, not a game view): at 7 m the
   marker's face reads (golden at best friend), its hearts are specks, and the two stances look alike.
-  OPEN FAULT: the friend marker draws in some browser frames (the street, the chase hello, tut 1 and 2) and
+  FIXED AND SEEN (run 19, e02df2170): the markers draw in every frame now (fixed MultiMesh slots, unused ones
+  shrunk far below, instead of changing visible_instance_count). WAS: the friend marker drew in some browser frames (the street, the chase hello, tut 1 and 2) and
   NOT in others (the side hello, tut 3 to 5) though headless it is placed, faced to the lens and counted in
   every one (`shown_list`); a MultiMesh update in the web renderer? Next: draw it as a plain mesh rebuilt
   per frame, or set `mm.instance_count` each frame instead of `visible_instance_count`.
