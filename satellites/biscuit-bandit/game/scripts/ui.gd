@@ -540,8 +540,8 @@ func _draw_button(id: String) -> void:
 				_k_poly(PackedVector2Array([tip + Vector2(-8, -4) * k, tip, tip + Vector2(2, -9) * k]), w, col)
 				_k_line(ic + Vector2(-5, -5) * k, ic + Vector2(5, 5) * k, 4.0 * k, C_HOT)
 			"hello":
-				_k_paw(ic + Vector2(-3, 2) * k, k, col)
-				_k_hello_sign(ic + Vector2(14, -11) * k, k, col, hello_kind)
+				_k_paw(ic + Vector2(-4, 3) * k * 0.95, k * 0.92, col)
+				_k_hello_sign(ic + Vector2(15, -12) * k, k * 1.45, col, "give" if hello_giving else hello_kind)
 	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn",
 		"hello": "Give" if hello_giving else "Hello"}[id]
 	var fs := int(12 * u)
@@ -564,8 +564,9 @@ func _k_hello_sign(c: Vector2, k: float, col: Color, kind: String) -> void:
 			_k_ring(c, 5.0 * k, 1.8 * k, col, 14)
 			_k_arc(c + Vector2(-6.5, 0) * k, 6.0 * k, -0.7, 0.7, 1.4 * k, col, 6)
 		"give":
-			_k_arc(c + Vector2(0, -1) * k, 6.0 * k, 0.2, PI - 0.2, 2.0 * k, col, 8)
-			_k_disc(c + Vector2(0, -3) * k, 2.4 * k, col, 8)
+			# a cupped palm (a bowl) with a ball held up in it
+			_k_arc(c + Vector2(0, -2) * k, 6.2 * k, 0.15, PI - 0.15, 2.2 * k, col, 10)
+			_k_disc(c + Vector2(0, -2.2) * k, 3.1 * k, col, 10)
 		"ask":
 			_k_arc(c + Vector2(0, -3) * k, 3.8 * k, PI * 1.05, PI * 2.45, 1.9 * k, col, 10)
 			_k_line(c + Vector2(0.6, 0.6) * k, c + Vector2(0, 3) * k, 1.9 * k, col)
