@@ -56,6 +56,60 @@ var built := false
 var pose_every := 1
 var _skip := 0
 var _acc := 0.0
+## Drawn by a host (CastExtras: many cheap figures as ONE mesh): no mesh of its own;
+## each frame its bones are written into the host's skeleton from bone host_off on.
+var host: Node3D = null
+var host_skel := RID()
+var host_off := 0
+
+# ------------------------------------------------------------------ the dog
+## The dog every cast member watches and answers. Whoever owns a scene may set it
+## once (`CastRig.the_dog = dog`); if nobody does, the cast finds the node named
+## "Dog" that the dog lanes make (searched at most once a second, for all of them).
+static var the_dog: Node3D = null
+static var _seek_frame := -100000
+
+func dog_node() -> Node3D:
+	if the_dog != null and is_instance_valid(the_dog) and the_dog.is_inside_tree():
+		return the_dog
+	if not is_inside_tree():
+		return null
+	var f := Engine.get_process_frames()
+	if f - _seek_frame < 60:
+		return null
+	_seek_frame = f
+	var root := get_tree().current_scene
+	if root == null:
+		return null
+	var n := root.find_child("Dog", true, false)
+	if n is Node3D and n.has_method("set_mood"):
+		the_dog = n
+		return the_dog
+	return null
+
+## Where a dog's head is (its body's `head` socket, or a guess from its size).
+static func dog_head_of(d: Node3D) -> Vector3:
+	var own = d.get("head")
+	if own is Node3D and (own as Node3D).is_inside_tree():
+		return (own as Node3D).global_position
+	var b = d.get("body")
+	if b is Node3D:
+		var h = b.get("head")
+		if h is Node3D and (h as Node3D).is_inside_tree():
+			return (h as Node3D).global_position
+	return d.global_position + Vector3(0, 0.45, 0) - d.global_basis.z * 0.28
+
+## Where a dog's mouth is (its body's `mouth` socket, or just under the head).
+static func dog_mouth_of(d: Node3D) -> Vector3:
+	var own = d.get("mouth")
+	if own is Node3D and (own as Node3D).is_inside_tree():
+		return (own as Node3D).global_position
+	var b = d.get("body")
+	if b is Node3D:
+		var m = b.get("mouth")
+		if m is Node3D and (m as Node3D).is_inside_tree():
+			return (m as Node3D).global_position
+	return dog_head_of(d) - d.global_basis.z * 0.14 - Vector3(0, 0.07, 0)
 
 # ------------------------------------------------------------------ bones
 func bone(nm: String, parent: String, pos: Vector3, rot := Vector3.ZERO) -> void:
@@ -262,6 +316,9 @@ func make() -> void:
 	built = true
 	_build()
 	tris = _I.size() / 3
+	if host != null:
+		process_priority = 100
+		return
 	var am := ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -400,6 +457,12 @@ func _compute() -> void:
 
 func _flush() -> void:
 	_compute()
+	if host != null:
+		if host_skel.is_valid():
+			var xf := host.global_transform.affine_inverse() * global_transform
+			for i in _G.size():
+				RenderingServer.skeleton_bone_set_transform(host_skel, host_off + i, xf * _G[i] * _rest_inv[i])
+		return
 	if _skel.is_valid():
 		for i in _G.size():
 			RenderingServer.skeleton_bone_set_transform(_skel, i, _G[i] * _rest_inv[i])

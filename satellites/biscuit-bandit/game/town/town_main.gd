@@ -151,18 +151,38 @@ func _ready() -> void:
 		tc.setup(self, names, int(args.get("trips", "5")))
 		add_child(tc)
 	gap_cap = str(args.get("gap_cap", "1")) != "0"
+	_warm_bubbles()
 	_bridge()
+
+## The first speech bubble in a session cost about 10 ms of CPU in one frame (its letters drawn at 96 points with
+## an outline, the first time): the timer found it as HOME's one long plain frame, at the street's pigeons. The
+## letters are drawn once now, while the scene loads, out of sight, as a bubble draws them.
+func _warm_bubbles() -> void:
+	var warm := Label3D.new()
+	warm.name = "BubbleWarm"
+	warm.font_size = 96
+	warm.pixel_size = 0.004
+	warm.outline_size = 28
+	warm.outline_modulate = Color(0.15, 0.1, 0.08)
+	warm.no_depth_test = true
+	warm.text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?.,'-"
+	warm.position = Vector3(0, -60, 0)
+	add_child(warm)
+	get_tree().create_timer(1.0).timeout.connect(warm.queue_free)
 
 # ---------------------------------------------------------------- HOME (the dog's own corner)
 var home: HomeWorld
+const HOME_REACT_FAR := 22.0      # HOME: a reaction's meshes are not drawn further away (the town's: 32 m; 24 until 5 Dec: now as the small things)
+const HOME_PEOPLE_FAR := 30.0     # HOME: a person further than this is not drawn (the town's: 40 m)
 var view_still := false          # a HOME view holds the camera's idle clock (the dog does not turn round to the lens while it settles)
 ## HOME's views for pictures and the budget table: [x, z, facing x, facing z, pitch] in HOME's own coordinates.
 const HOME_VIEWS := {
 	"green_street": [-12.0, 7.7, 1, 0], "arch_street": [49.0, 7.7, -1, 0], "gate": [-1.15, 4.6, 0, -1], "lane_join": [10.5, -14.6, -1, 0.15],
-	"child": [11.0, 11.0, 0.2, 1], "green": [-15.0, 1.5, -0.6, -1], "postman": [17.8, 4.0, 0, -1], "lane": [-14.0, -14.1, 1, 0],
-	"gardener": [-8.0, 11.0, -0.3, 1], "lockup": [42.0, 1.0, 0.3, -1], "baker": [43.5, 11.0, 0.15, 1], "arch_out": [46.0, 7.7, 1, 0],
+	"child": [11.0, 11.0, 0.2, 1], "green": [-14.0, -1.0, -1, -0.45], "postman": [20.0, 4.4, -0.25, -1], "lane": [-14.0, -14.1, 1, 0],
+	"gardener": [-2.4, 15.3, -1, 0.04], "lockup": [42.0, 1.0, 0.3, -1], "baker": [41.0, 4.4, 0.25, 1], "arch_out": [46.0, 7.7, 1, 0],
 	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
 	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
+	"leaves": [-18.4, -5.6, -1, -0.45], "grass": [-22.7, -2.6, -0.15, 1],
 }
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.
@@ -182,7 +202,7 @@ func _home_build() -> void:
 		r.place(spec.at, spec.yaw, data.seed + (spec.id as String).hash() % 1000)
 		if not (spec.cfg as Array).is_empty():
 			r.callv("config", spec.cfg)
-		r.vis_range = TownStream.MISCHIEF_FAR
+		r.vis_range = HOME_REACT_FAR
 		r.stamp_part = "homes"
 		r.set_meta("spot", spec.part)
 		r.top_level = true
@@ -351,6 +371,30 @@ func _process(dt: float) -> void:
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c:
 		dome.global_position = c.global_position
+	if home:
+		_home_sky()
+
+## HOME: while the dog stands in HOME (not in a funnel) the town's skyline pieces and the town's ground
+## are not drawn. In HOME the skyline holds only the town beyond the viaduct (no town block is ever made
+## north of it), and the ground mesh is the far land, the sea and the south section's roads: from inside
+## HOME its walls, the ring and the viaduct (7.6 m) hide all of it (HOME lays its own ground). From the
+## green end they were 1,830 and 3,772 triangles drawn behind them. In a funnel, and in the town beyond,
+## they are drawn as before; the top view (h:map) shows them.
+var home_sky_shown := true
+var home_ground: Array = []
+func _home_sky() -> void:
+	var show: bool = stream.here != 0 or (over_cam != null and over_cam.current)
+	if show and home_sky_shown:
+		return
+	home_sky_shown = show       # while hidden, every frame (a piece made meanwhile is hidden too; a handful of nodes)
+	for key in stream.sky_chunks:
+		(stream.sky_chunks[key] as MeshInstance3D).visible = show
+	if home_ground.is_empty():
+		for mi in tw.baked:
+			if str(mi.name) == "Baked_ground":
+				home_ground.append(mi)
+	for mi in home_ground:
+		(mi as Node3D).visible = show
 
 # ---------------------------------------------------------------- the funnels
 ## Something to do where nothing can be seen: the street's puddle (a splash, wet paw prints that
@@ -539,7 +583,7 @@ func _make_person_now(sp: Dictionary) -> void:
 	pe.street = self
 	pe.world = world
 	pe.dog = dog
-	pe.far_end = PEOPLE_FAR
+	pe.far_end = HOME_PEOPLE_FAR if data.home and data.section_at(sp.at) == 0 else PEOPLE_FAR
 	pe.config(sp.role, sp.cols, route, sp.at, sp.yaw)
 	pe.staged = true
 	# a person hangs under its section's root: hidden with it in a funnel
@@ -755,6 +799,50 @@ func _bridge() -> void:
 		return {"poked": n, "stamps": stamp_log})
 	Bridge.handle("mischief", func(_a): return {"reactors": reactors.size(), "people": people.map(func(p): return p.role),
 		"heat": heat.snapshot(), "stamps": stamp_log})
+	# measuring only (the budget table's breakdown): hide one group, read the counters next frame, show it again
+	Bridge.handle("hide_group", func(a): return hide_group(str(a)))
+
+## Measuring only: the nodes of one owner of the frame, for the budget's breakdown. "" shows everything again.
+var _hidden: Array = []
+func hide_group(g: String) -> Dictionary:
+	for n in _hidden:
+		if is_instance_valid(n):
+			(n as Node3D).visible = true
+	_hidden.clear()
+	var want: Array = []
+	match g:
+		"corner":
+			if home and home.corner:
+				want.append(home.corner)
+		"home":
+			if home:
+				for ch in home.get_children():
+					if ch is Node3D and ch != home.corner:
+						want.append(ch)
+		"dog":
+			want.append(dog)
+		"people":
+			for p in people:
+				if p is Node3D:
+					want.append(p)
+		"reacts":
+			for k in reactors:
+				want.append(reactors[k])
+		"base":
+			for ch in tw.get_children():
+				if ch is Node3D:
+					want.append(ch)
+		"south":
+			if stream.sec_root.size() > 1:
+				want.append(stream.sec_root[1])
+		"sky":
+			for key in stream.sky_chunks:
+				want.append(stream.sky_chunks[key])
+	for n in want:
+		if n is Node3D and (n as Node3D).visible:
+			(n as Node3D).visible = false
+			_hidden.append(n)
+	return {"hidden": _hidden.size(), "group": g}
 
 ## HOME's top view: where each spot's name goes on the picture (pixels), for the sheet.
 func _map_labels() -> Dictionary:
@@ -820,6 +908,8 @@ func view(nm: String) -> Dictionary:
 			cam.user_pitch = float(v[4]) if v.size() > 4 else -0.12
 			cam.idle_t = 0.0
 			cam.snap()
+			if key == "leaves" and reactors.has("home_leaves"):
+				reactors["home_leaves"].call_deferred("poke")      # pictures: the heap bursting
 		return {"ok": true, "view": nm}
 	match kind:
 		"map":

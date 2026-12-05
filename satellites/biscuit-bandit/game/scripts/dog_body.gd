@@ -30,7 +30,7 @@ extends Node3D
 const C_COAT := Color(0.68, 0.45, 0.29)
 const C_SADDLE := Color(0.50, 0.31, 0.18)
 const C_WHITE := Color(0.93, 0.80, 0.62)
-const C_EAR_DARK := Color(0.30, 0.17, 0.10)
+const C_EAR_DARK := Color(0.37, 0.21, 0.12)   # 5 Dec: a shade lighter (was 0.30, 0.17, 0.10): her profile was dark under it
 const C_EAR_IN := Color(0.76, 0.5, 0.42)     # calmer than pink: the lifted ear must not shout
 const C_IRIS := Color(0.55, 0.32, 0.13)     # a warm brown, light enough that the pupil shows
 const C_PUPIL := Color(0.05, 0.035, 0.03)
@@ -42,9 +42,10 @@ const C_BROW := Color(0.90, 0.72, 0.50)     # pale brows on the ginger head
 const C_BELLY := Color(0.84, 0.67, 0.49)      # between the coat and the pale chest
 const C_CROWN := Color(0.60, 0.39, 0.24)      # the top of the head, a shade darker
 const C_EAR_TIP := Color(0.40, 0.24, 0.14)    # the ginger ear's tip
-const C_EAR_DARKER := Color(0.20, 0.11, 0.07) # the dark ear's tip
+const C_EAR_DARKER := Color(0.26, 0.14, 0.08) # the dark ear's tip (5 Dec: was 0.20, 0.11, 0.07)
 const C_MOUTH := Color(0.36, 0.13, 0.14)
 const C_GLINT := Color(1.0, 1.0, 1.0)
+const C_CHEEK := Color(0.80, 0.60, 0.42)     # 5 Dec: the cheek tufts, between the coat and the muzzle
 const C_MUZZLE := Color(0.88, 0.73, 0.55)    # the short soft muzzle, a warm cream (paler glared in the game light)
 const TAIL_END := Color(0.86, 0.71, 0.52)      # the tail's end: a warm cream, not white (brief 79)
 const C_SADDLE_D := Color(0.40, 0.24, 0.13)  # the wiry crest along the back
@@ -105,6 +106,17 @@ var bark_t := 0.0
 var squash := 0.0
 var guilty_w := 0.0
 var tail_ph := 0.0
+## The tail LAGS (step 10): a spring on the brush, x pitch, y sideways; pushed by her
+## turning and by her speeding up or braking; it overshoots a little and settles.
+var tail_lag := Vector2.ZERO
+var _tl_v := Vector2.ZERO
+var _tl_p := Vector3.ZERO
+var _tl_fwd := 0.0
+var _tl_seen := false
+const TAIL_LAG_K := 70.0
+const TAIL_LAG_D := 5.0
+const TAIL_LAG_TURN := 8.0
+const TAIL_LAG_ACC := 1.6
 var spin_ph := 0.0
 var scr_ph := 0.0
 var look_y := 0.0                # head yaw toward the look point (smoothed)
@@ -536,6 +548,58 @@ func _ready() -> void:
 	RenderingServer.skeleton_allocate_data(_rs_skel, _parent.size())
 	RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _rs_skel)
 	_make_pose_tree()
+	_make_shadow_standin()
+
+## Her shadow's cheap stand-in (step 10, the biggest saving left: the shadow pass
+## drew all 7,800 of her triangles a second time): the body puts it on ITSELF at
+## build, so it no longer hangs on another lane dressing her from outside. About
+## 450 triangles of ellipsoids and bars (the STORY lane's ShadowProxy shapes) skinned
+## to her own skeleton, SHADOWS_ONLY; her own mesh casts no shadow. A lane that wants
+## the real shadow (or a blob) still flips them as before (WORLD's _shade_dogs finds
+## the "ShadowProxy" beside DogMesh).
+var shadow_standin: MeshInstance3D = null
+func _make_shadow_standin() -> void:
+	if mesh_inst == null or not ResourceLoader.exists("res://story/shadow_proxy.gd"):
+		return
+	if mesh_inst.get_parent().get_node_or_null("ShadowProxy") != null:
+		return
+	var SP = load("res://story/shadow_proxy.gd")
+	var p = SP.new()
+	var at := func(n: String) -> Vector3: return (_rest_global[n] as Transform3D).origin
+	p.ell(B["root"], Vector3(0, 0.40, 0.0), Vector3(0.115, 0.12, 0.33), 10, 5)
+	p.ell(B["neck"], (at.call("neck") + at.call("head")) * 0.5 + Vector3(0, -0.02, 0.02), Vector3(0.075, 0.09, 0.08), 8, 3)
+	p.ell(B["head"], at.call("head") + Vector3(0, 0.0, -0.02), Vector3(0.095, 0.09, 0.1), 8, 4)
+	p.bar(B["head"], at.call("head") + Vector3(0, -0.03, -0.08), at.call("head") + Vector3(0, -0.03, -0.17), 0.075, 0.07)
+	for sd in ["l", "r"]:
+		if B.has("ear_" + sd + "1"):
+			var e: Vector3 = at.call("ear_" + sd + "1")
+			p.bar(B["ear_" + sd + "1"], e, e + Vector3(0, -0.12, 0.01), 0.05, 0.03)
+	for i in 4:
+		var hp: Vector3 = at.call("hip%d" % i)
+		var kp: Vector3 = at.call("knee%d" % i)
+		var wp: Vector3 = at.call("paw%d" % i)
+		p.bar(B["hip%d" % i], hp + Vector3(0, 0.04, 0), kp, 0.075 if i >= 2 else 0.065, 0.08)
+		p.bar(B["knee%d" % i], kp, wp, 0.045, 0.045)
+		p.bar(B["paw%d" % i], wp, wp + Vector3(0, -0.06, -0.03), 0.055, 0.07)
+	for i in 5:
+		if B.has("tail%d" % i):
+			var t0: Vector3 = at.call("tail%d" % i)
+			p.bar(B["tail%d" % i], t0, t0 + Vector3(0, 0, 0.075), 0.06 if i > 1 else 0.045, 0.06 if i > 1 else 0.045)
+	var pm := MeshInstance3D.new()
+	pm.name = "ShadowProxy"
+	pm.mesh = p.mesh()
+	pm.skeleton = NodePath("")
+	pm.custom_aabb = mesh_inst.custom_aabb
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.material_override = m
+	mesh_inst.add_sibling(pm)
+	pm.transform = mesh_inst.transform
+	if _rs_skel.is_valid():
+		RenderingServer.instance_attach_skeleton(pm.get_instance(), _rs_skel)
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow_standin = pm
 
 func _make_pose_tree() -> void:
 	# the pose tree (same names and places as the old body of shapes)
@@ -724,7 +788,11 @@ func _build_shapes() -> void:
 	# ---- the head: big and round, a short but real muzzle with the nose at its
 	# end, big bright eyes on ginger fur, pale brows that move
 	var HR := Vector3(0.138, 0.125, 0.13)
-	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 14, 10, C_CROWN, C_BELLY, 0.5, -0.45)
+	# step 10 (from behind she must read as seen from behind): no pale underside all
+	# round the skull (it showed at the nape as a "muzzle"); the pale throat is painted
+	# toward the front and down only
+	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 14, 10, C_CROWN, NOCOL, 0.5, -0.45,
+		[[Vector3(0, -0.55, -0.83).normalized(), 0.5, 0.82, C_BELLY]])
 	# the muzzle: cream, a ginger bridge running down its top from the forehead
 	_sph("head", 1.0, Vector3(0, -0.042, -0.128), C_MUZZLE, Vector3(0.054, 0.048, 0.088), 12, 8, NOCOL, NOCOL, 0.35, -0.3,
 		[[Vector3(0, 1, -0.3).normalized(), 0.42, 0.72, C_COAT]])
@@ -773,14 +841,18 @@ func _build_shapes() -> void:
 		for k in 3:
 			var sp: Array = _surf(Vector3(0, -0.02, 0), HR, sx * (1.2 + k * 0.28), -0.28 - k * 0.2)
 			var nrm: Vector3 = sp[1]
-			_tuft("head", sp[0] - nrm * 0.014, nrm * 0.4 + Vector3(sx * 0.15, -0.35, 1.0), 0.066 - k * 0.006, 0.024, C_COAT, C_TUFT, Vector3(0, -0.2, 0.05), 0.45, 6, nrm)
+			# 5 Dec: a LIGHTER cheek (warm cream, as the muzzle), so in profile her
+			# face does not go dark under the dark ear
+			_tuft("head", sp[0] - nrm * 0.014, nrm * 0.4 + Vector3(sx * 0.15, -0.35, 1.0), 0.066 - k * 0.006, 0.024, C_CHEEK, C_MUZZLE, Vector3(0, -0.2, 0.05), 0.45, 6, nrm)
 		# ears: ONE soft flap each, skinned over its two bones (no two balls
 		# stacked), narrow at the root, broad in the middle, a rounded tip; set high
 		# and out, hanging past the head's outline. The left one dark (the stray's
 		# mark), the right one ginger with a dark tip; pinkish inside
 		var s := "l" if sx < 0 else "r"
 		var oc := C_EAR_DARK if sx < 0 else C_COAT
-		var tc := C_EAR_DARKER if sx < 0 else C_EAR_TIP
+		# step 10: the ginger ear has no dark tip any more: from straight behind two
+		# dark flaps at the sides of her head read as a pair of EYES; one dark ear does not
+		var tc := C_EAR_DARKER if sx < 0 else C_COAT.lerp(C_EAR_TIP, 0.25)
 		var e1: Vector3 = _rest_global["ear_" + s + "1"].origin
 		var e2: Vector3 = _rest_global["ear_" + s + "2"].origin
 		var hb: int = B["head"]
@@ -813,10 +885,23 @@ func _build_shapes() -> void:
 		var nrm: Vector3 = sp[1]
 		# lying close to the chest, overlapping, the bib's own colour: fluff, not a row of scales
 		_tuft("root", sp[0] - nrm * 0.022, nrm * 0.32 + Vector3(0, -0.9, 0), rf[2] * 1.1, 0.044, C_WHITE.lerp(C_BELLY, 0.2), C_WHITE.lerp(C_WHITE_TIP, 0.5), Vector3(0, -0.1, 0.08), 0.42, 6, nrm)
+	# step 10: the neck's tufts end in the coat's own colour (their pale tips at the
+	# nape read as a nose from behind); one plain coat colour on the back of the head
+	var NAPE_TIP := C_COAT.lerp(C_TUFT, 0.25)
 	for sx in [-1.0, 1.0]:
-		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
+		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, NAPE_TIP, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
+	# (the two nape tufts lie DOWN the neck now: one pointing straight back at the
+	# chase lens was a round blob in the middle of the back of her head, a "nose")
 	for nt in [[0.056, 0.058, 0.06], [0.104, 0.012, 0.052]]:
-		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_COAT, C_TUFT, Vector3(0, -0.4, 0), 0.5, 6, UP)
+		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, -0.75, 0.65), nt[2], 0.03, C_COAT, NAPE_TIP, Vector3(0, -0.3, 0.05), 0.5, 6, Vector3(0, 0.6, 0.8))
+	# a ruff at the nape lying down over the BACK of the collar (from behind the blue
+	# ring read as a chin strap): the collar shows at the sides and the front only
+	# (the collar's back is at about (0, 0.07, 0.055) in the neck's frame: the ruff
+	# grows just above it and hangs down over it)
+	# (a row of five round tips read as knuckles or teeth from behind: three broad flat
+	# tufts at staggered heights, lying down the neck, all one coat colour)
+	for rf in [[-0.05, -0.01, 0.0], [0.0, 0.012, 0.0], [0.05, -0.01, 0.0]]:
+		_tuft("neck", Vector3(rf[0], 0.096 + rf[1], 0.048 - absf(rf[0]) * 0.2), Vector3(rf[0] * 4.0, -0.95, 0.32), 0.085, 0.05, C_COAT, C_COAT.lerp(C_SADDLE, 0.12), Vector3(0, -0.2, 0.04), 0.4, 6, Vector3(rf[0] * 5.0, 0.55, 0.85).normalized())
 	# (no dark crest along the back any more: on the one smooth skin its tufts lay
 	# flat and read as a row of dark spots down her spine; the saddle colour stays)
 	_mark("fur")
@@ -1019,7 +1104,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	_last_yaw = yaw_now
 	_yaw_seen = true
 	turn_rate = lerpf(turn_rate, clampf(yr, -12.0, 12.0), minf(1.0, dt * 8.0))
-	var fast := clampf((speed - 1.5) / 3.0, 0.0, 1.0)
+	# step 10: she leans into EVERY turn, a little at a walk, more at a trot and a run
+	var fast := clampf((speed - 0.6) / 2.6, 0.0, 1.0)
 	var lean := clampf(turn_rate * speed * 0.04, -0.5, 0.5) * fast
 	var swing := clampf(turn_rate * 0.16, -0.42, 0.42) * fast
 	var tuck := absf(lean) / 0.5
@@ -1337,6 +1423,13 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if gv > 0.0:
 		hx += 0.12 * gv
 		greet_off += Vector3(0, 0.02, -0.02) * gv
+	# take (5 Dec, the mirror of give): the nose reaches forward and a little up to
+	# the hand (the look channel already turns the head to it), slowly
+	var tkw := clampf(_c("take"), 0.0, 1.0)
+	tkw = tkw * tkw * (3.0 - 2.0 * tkw)
+	if tkw > 0.0:
+		hx += 0.1 * tkw
+		greet_off += Vector3(0, 0.015, -0.07) * tkw
 	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off)
 	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
 	_pose("jaw", Vector3(j, 0, 0))
@@ -1379,6 +1472,22 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		rate = 1.5 + 7.0 * pleased
 		spin = 0.0
 	wag = lerpf(wag, w, minf(1.0, dt * 6.0))
+	if dt > 0.0:
+		var gpos := global_position
+		var fwd_v := 0.0
+		if _tl_seen:
+			fwd_v = -(global_transform.basis.inverse() * ((gpos - _tl_p) / dt)).z
+		var acc_f := (fwd_v - _tl_fwd) / dt if _tl_seen else 0.0
+		_tl_p = gpos
+		_tl_fwd = fwd_v
+		_tl_seen = true
+		var hs := minf(dt, 1.0 / 30.0)
+		var ft := -tail_lag * TAIL_LAG_K - _tl_v * TAIL_LAG_D
+		ft.y += -turn_rate * TAIL_LAG_TURN
+		ft.x += clampf(acc_f, -30.0, 30.0) * TAIL_LAG_ACC
+		_tl_v += ft * hs
+		tail_lag += _tl_v * hs
+		tail_lag = Vector2(clampf(tail_lag.x, -0.6, 0.6), clampf(tail_lag.y, -0.8, 0.8))
 	tail_ph = fposmod(tail_ph + dt * rate, 1.0)
 	spin_ph = fposmod(spin_ph + dt * 3.2, 1.0)
 	# height: -1 tucked under, 0 out behind (a little up), +1 high
@@ -1412,6 +1521,9 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 			yy += (cos(a) * (0.9 if i == 0 else 0.3)) * spin
 		# lying down, the tail wraps round beside the body
 		yy += 0.32 * _c("lie")
+		# the lag: more toward the tip
+		xx += tail_lag.x * (0.35 + 0.12 * i)
+		yy += tail_lag.y * (0.45 + 0.18 * i)
 		# the shake runs on down the tail, a beat behind the body
 		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake") * (1.0 - clampf(_c("shake_body"), 0.0, 1.0)) + sin(t * TAU * 7.5 - 2.4 - i * 0.5) * 0.7 * sk_tail
 		# a scruffy tail is a little floppy at the tip
@@ -1438,6 +1550,10 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+const EAR_BACK := -0.14          # 5 Dec: at rest the flaps hang a little back, so her cheek shows in profile
+const SPRINT_EAR := Vector2(-0.32, 0.36)   # 5 Dec: at a sprint, back and down along the neck, close in
+const SPRINT_TIP := Vector2(-0.2, 0.06)    # the tip carries on back (unfolded), a little out
+const SPRINT_EAR_LONG := 0.3               # and the flap is drawn out this much longer in the wind
 var sk_head := 0.0              # the whole-body shake's weight at the head, shoulders, hips, tail
 var sk_shoulder := 0.0
 var sk_hip := 0.0
@@ -1473,15 +1589,15 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		var nm := "l" if i == 0 else "r"
 		var base := clampf(_c("ear_" + nm), -1.0, 1.0)
 		# target: x = tip forward (+) / back (-); y = outward (+) / in against the head (-)
-		var tgt := Vector2(0.0, EAR_OUT)
+		var tgt := Vector2(EAR_BACK, EAR_OUT)
 		if base >= 0.0:
 			tgt.y = lerpf(EAR_OUT, 1.15, base)
-			tgt.x = lerpf(0.0, -0.15, base)
+			tgt.x = lerpf(EAR_BACK, -0.15, base)
 		else:
 			# flat back along the neck, a little out so they do not stand up like
 			# horns when the head drops (the head pitch is taken off the angle)
 			tgt.y = lerpf(EAR_OUT, 0.3, -base)
-			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.3
+			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.08     # step 10: the cower keeps them FLAT (was + 0.3)
 		tgt.y += bark_k * 0.35 + 0.08 * moving
 		# at a run and in a skid the ears stream back and a little out
 		tgt.x -= 0.6 * stream
@@ -1489,11 +1605,19 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		# behind at a trot and a sprint (never up like a cat's)
 		tgt.y = lerpf(tgt.y, 0.75, stream * 0.8)
 		# at a full sprint they lie back along the neck, only a little out: flared
-		# wide at that speed they read as wings from the chase camera (brief 79)
-		tgt.y = lerpf(tgt.y, 0.4, sprint_w * 0.75)
-		tgt.x -= 0.35 * sprint_w
+		# wide at that speed they read as wings from the chase camera (brief 79).
+		# 5 Dec: and LOW: swung back level with the top of her head, each flap was
+		# seen end-on from straight behind, two round mouse ears; now they stream
+		# back and DOWN along the sides of her neck, close in, long, the tips
+		# fluttering in the wind (SPRINT_EAR)
+		tgt = tgt.lerp(SPRINT_EAR, sprint_w)
 		# the flap folds down again at its middle: the tip hangs, so the ear flops
 		var tgt2 := Vector2(0.0, EAR_FOLD) if base >= 0.0 else Vector2(lerpf(0.0, -0.35, -base), 0.1)
+		if sprint_w > 0.0:
+			# at a sprint the tip unfolds and carries the flap on back (a long ear,
+			# not a folded round one), and flutters
+			var flut := Vector2(sin(t * TAU * 7.0 + i * 1.7) * 0.16, sin(t * TAU * 9.0 + i * 0.9) * 0.2)
+			tgt2 = tgt2.lerp(SPRINT_TIP + flut, sprint_w)
 		if i == 1 and alert > 0.0:            # the ALERT ear: a floppy ear that half lifts, out
 			tgt = tgt.lerp(Vector2(0.1, 1.45 - absf(tilt) * 0.6), alert)   # out to the side and up a little
 			tgt2 = tgt2.lerp(Vector2(0.25, -0.75), alert)  # (less when the head tilts); the tip flops over and down
@@ -1522,7 +1646,7 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 		a2 = Vector2(clampf(a2.x, -1.2, 1.5), clampf(a2.y, -1.0, 1.2))
 		ear_debug = Vector2(maxf(ear_debug.x, absf(a1.x - st[0].x) / h), maxf(ear_debug.y, absf(a1.y - st[0].y) / h))
 		ear_s[i] = [a1, v1, a2, v2]
-		_pose("ear_" + nm + "1", Vector3(a1.x, 0, sx * a1.y))
+		_pose("ear_" + nm + "1", Vector3(a1.x, 0, sx * a1.y), Vector3.ZERO, Vector3(1.0, 1.0 + SPRINT_EAR_LONG * sprint_w, 1.0))
 		# the alert ear's tip shrinks a little as it lifts, so it is not a rabbit's
 		var tip_s := 1.0 - 0.2 * alert if i == 1 else 1.0
 		_pose("ear_" + nm + "2", Vector3(a2.x, 0, sx * a2.y), Vector3.ZERO, Vector3.ONE * tip_s)

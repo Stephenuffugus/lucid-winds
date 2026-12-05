@@ -126,6 +126,43 @@ func stop_act() -> void:
 	act_name = ""
 	act_t = 0.0
 
+# ------------------------------------------------------------------ hello (BISCUIT-COMMON, 01:40 UTC 5 Dec)
+## The cat is greetable: a first hello, it rubs along her, friendly (tail up and
+## hooked); a second soon after, it purrs with slow blinks; then it washes (a cat's
+## "that will do"). A story that drives the cat itself sets hello_enabled = false.
+signal hello_answered(answer: String)
+const HELLO_AGAIN := 25.0
+var greetable := true
+var hello_enabled := true
+var hello_n := 0
+var hello_answer := ""
+var _hello_last := -100.0
+
+func _enter_tree() -> void:
+	if greetable:
+		add_to_group("greetable")
+
+func greet_spot() -> Vector3:
+	return to_global(Vector3(0, 0, -0.45))
+
+func hello_kind() -> String:
+	return "pat"
+
+func on_dog_hello(dog: Node) -> void:
+	if not hello_enabled:
+		return
+	hello_n = hello_n + 1 if (_hello_last > -50.0 and t - _hello_last < HELLO_AGAIN) else 0
+	_hello_last = t
+	hello_answer = ["rub", "purr", "wash"][mini(hello_n, 2)]
+	if hello_n < 2:
+		set_mood("friendly")
+	act(hello_answer)
+	if dog is Node3D:
+		set_channels({"look": CastRig.dog_head_of(dog)})
+		if dog.has_method("greet"):
+			dog.call("greet", 2.5, global_position + Vector3(0, 0.2, 0))
+	hello_answered.emit(hello_answer)
+
 func acting() -> String:
 	return act_name
 

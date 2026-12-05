@@ -11,6 +11,7 @@ const SoundEngine := preload("res://sound/sound.gd")
 const DogSound := preload("res://sound/dog_sound.gd")
 const AirScript := preload("res://sound/air.gd")
 const CastScript := preload("res://sound/cast_sound.gd")
+const MusicScript := preload("res://sound/music.gd")
 var streams := {}                 # old streams still made by files that extend this one
 var players: Array[AudioStreamPlayer] = []
 var next := 0
@@ -24,6 +25,8 @@ func _ready() -> void:
 	engine = SoundEngine.new()
 	engine.name = "Sound"
 	add_child(engine)
+	# the one music player of the game (brief 109): silent unless levels.gd gives the place music
+	MusicScript.ensure(get_tree())
 	_hook.call_deferred()
 
 ## After the place has made its dog: her sounds, and the air of the place.

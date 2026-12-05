@@ -80,6 +80,11 @@ rm -rf "$STAGE"; mkdir -p "$STAGE"
 ENGINE_FILES=(index.wasm index.js index.audio.worklet.js index.audio.position.worklet.js)
 SHELL_FILES=(index.html index.pck privacy.html manifest.webmanifest icon.svg)
 for f in "${ENGINE_FILES[@]}" "${SHELL_FILES[@]}"; do cp "$WEB/$f" "$STAGE/$f"; done
+# The owner's songs (SOUND lane, brief 109): never packed into the data, they sit beside the page in
+# music/ and are fetched after the game has started; the service worker neither precaches nor holds them.
+HAS_MUSIC=false
+if [ -d "$WEB/music" ] && [ -n "$(ls -A "$WEB/music" 2>/dev/null)" ]; then cp -r "$WEB/music" "$STAGE/"; HAS_MUSIC=true; fi
+sed -i "s/@HAS_MUSIC@/$HAS_MUSIC/g" "$STAGE/index.html"
 
 # 3. The engine's own script holds three plain addresses, all inside comments, never requested.
 #    The site's gate refuses any absolute address in a served script, so the scheme is dropped from
@@ -183,6 +188,7 @@ var SHELL_VERSION = '$SHELL_CACHE';
 var ENGINE_CACHE = '$ENGINE_CACHE';
 var ENGINE_FILES = ['./index.wasm', './index.js', './index.audio.worklet.js', './index.audio.position.worklet.js'];
 var SHELL_FILES = ['./', './index.pck', './privacy.html', './manifest.webmanifest', './icon.svg'];
+// music/ (the owner's songs, when there are any) is in neither list: fetched from the host when played.
 
 function base(u) { var p = new URL(u, self.location.href).pathname; return p.slice(p.lastIndexOf('/') + 1); }
 var ENGINE_NAMES = ENGINE_FILES.map(base);
@@ -250,6 +256,8 @@ eng = ["index.wasm", "index.js", "index.audio.worklet.js", "index.audio.position
 upd = ["index.html", "sw.js", "index.pck"]
 rows, tot, totz, engz, updz, upd_raw = [], 0, 0, 0, 0, 0
 for f in sorted(os.listdir(d)):
+    if os.path.isdir(d + "/" + f):
+        continue
     b = open(d + "/" + f, "rb").read()
     z = len(gzip.compress(b, 9)); n = len(b)
     tot += n; totz += z

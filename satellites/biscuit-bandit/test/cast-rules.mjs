@@ -2,10 +2,10 @@
 // and the people's channels, acts, poses, gaits, costs and a crowd of ten.
 // Runs game/cast/test/cast_test.tscn in Godot headless at a fixed 60 fps.
 // Usage: node test/cast-rules.mjs [case,case]
-// (first: rsync game/ to $BB_SCRATCH/proj and import; test/cast-rules.sh does both)
+// (first: rsync game/ to $BB_SCRATCH/rules and import; test/cast-rules.sh does both; never the build's proj folder)
 import { spawnSync } from 'child_process';
 const GODOT = process.env.GODOT || '/tmp/godot/bin/Godot_v4.7.2-stable_linux.x86_64';
-const PROJ = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-cast') + '/proj';
+const PROJ = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-cast') + '/rules';
 const only = process.argv[2] ? ['--', '--only=' + process.argv[2]] : [];
 const t0 = Date.now();
 const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '200000', '--path', PROJ, 'res://cast/test/cast_test.tscn', ...only],

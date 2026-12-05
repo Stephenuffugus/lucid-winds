@@ -77,9 +77,9 @@ try {
       await q(page, 'story_reset');
     }
     for (const s of v.steps) await q(page, 'debug', JSON.stringify(s));
-    await rafFrames(page, v.wait);
+    await rafFrames(page, process.env.STORY_NOPIC ? 2 : v.wait);
     const file = `${SHOTS}/story-${name}.png`;
-    await page.screenshot({ path: file });
+    if (!process.env.STORY_NOPIC) await page.screenshot({ path: file });   // STORY_NOPIC=1: the counters only (the budget table)
     const perf = await q(page, 'perf');
     const st = await q(page, 'p');
     out[name] = { draw_calls: perf.draw_calls, triangles: perf.primitives, objects: perf.objects, p: st };

@@ -1,6 +1,212 @@
-# NOTES-story.md: the STORY lane (the old lady's corner, the mission "Her lunch")
+# NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat")
 
-## RESUME (second pass, brief "the corner becomes a place", 4 Dec from 21:12 UTC; keep this true)
+## RESUME (5 Dec from 01:37 UTC, after the box restarted at 00:29; keep this true)
+The owner played step 8 at 01:30 and asked to interact with the people: the hello contract (BISCUIT-COMMON,
+"Added 01:40 UTC 5 Dec") came FIRST, then brief 105 goes on (its steps 1 to 5 were already committed).
+Merged: world 90fd57aa0, cast c0707fddd (no OLD LADY READY, no CHILD READY at 02:17), dog 7f3fbd59c (HELLO READY).
+Rules: `node test/story-rules.mjs` 39/39 (about 200 to 290 s under tonight's load).
+DONE (5 Dec):
+- b54f6c144 rule hs_wrong starts its run 2.5 m or more back along the cat's way (flaky after the merge).
+- 64ec1b59d / 99cb8b025 / 12b1eb8a4 THE HELLO CONTRACT, the story's side (section "The hello" below): the cat and the old
+  lady are `greetable`; what a hello is worth (StoryData); three things with each, each with a tell; she knits on
+  her front bench when her lunch is done for today; 9 rules (hello_contract, hello_cat, hello_cat_play,
+  hello_cat_nap, hello_lady, hello_lady_give, hello_lady_trick, hello_worth, lady_bench). Every hello goes through
+  the DOG lane's `dog.say_hello` (its paw sits in Turn's place in the corner too: the corner's controls extend
+  the dog's). Found on the way: her table pose (look out, bite, sip) never drew: the plan returned first.
+- 03:00 to 03:17, from LOOKING at the pictures: the old lady's knitting arms were a V that read as hooray (hands in
+  her lap now); the cat's invite stood straight ahead of her nose, which from the chase camera is behind her body
+  (now her front quarter); the nap kept the lean's purr act (stopped); found, the cat left her nose at once and the
+  picture caught it at the lens's edge (it stays 1.6 s now); budget: lean 60,273 and bell 61,285 triangles on the
+  page: sausage links and face trimmed, thin gate and pickets no shadow, the sun's shadow reach 18 m to 14 m.
+- Merged again 03:11: dog 061447bcc (the hello is a two-shot), cast 835e90c4b (no OLD LADY / CHILD READY).
+PICTURES: `/tmp/biscuit-scratch-story/chain.sh` then `chain2.sh` (runs 9 to 12, bud1, bud2; logs beside them),
+build in `/tmp/biscuit-scratch-story-b`, served from `/tmp/biscuit-scratch-story/web` on 8961. The page draws about
+ONE frame a second under tonight's load: game time crawls, so the hello pictures set their states straight
+(debug trick, cat_invite, cat_lean, cat_nap) and wait in frames.
+- 03:20 to 04:35: the sheet made (`python3 test/story-sheet3.py OUT`, saved to the drops folder), the budget
+  table (below), bench spot never under her (rule hs_bench_spot), found and rub now two-shots (hs_found_two_shot);
+  41/41 at ccd9afa68. The last re-shoot (found, end, nap) came in at 04:47; the sheet is final (370 KB).
+DONE at 04:50: the report `/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`.
+NEXT (a next pass): M4 when CHILD READY lands; swap story_face.gd for the CAST old lady at OLD LADY READY; make
+the small things' marks readable from the chase camera; the five pictures never shot; the six budget views never
+measured (first, start, worst, plate, cat, edge). (Old line kept for the record:) the report
+`/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`. Stop at 05:37 UTC.
+
+## The budget, 5 Dec (844 x 390, the web build in headless Chrome, the engine's own counters: draw calls / triangles)
+The page drew about ONE frame a second under load 11 with nine other lanes queued on the browser: a run of 200 s
+measured 1 to 4 views. Measured, every one under 150 draw calls; triangles:
+| View | Build | Draw calls / triangles |
+|---|---|---|
+| The dog's yard, looking back (the heaviest last pass) | 87d15b920 (after the cut) | 92 / 59,063 |
+| Away with the lunch, she at the empty plate | 87d15b920 | 83 / 56,613 |
+| Her step, she at the door fussing the cat | 87d15b920 | 77 / 52,839 |
+| THE GATE BELL from the street (worst measured) | before the cut / after | 101 / 61,285, after the cut 95 / 58,687 |
+| Hide and seek: the win's rub / found (re-shot 04:47, two-shot) | ccd9afa68 | 78 / 50,121; 51 / 43,097 |
+| The cat asleep against her (re-shot 04:47) | ccd9afa68 | 84 / 59,305 |
+| The cat leaning on her, cottage front from the lawn | sausage/face trim, before the shadow cut | 84 / 59,713 (was 60,273) |
+| The cat's play invite, same place | same | 84 / 57,951 |
+| Hide and seek: she counts (busiest of the mission) | before the cut | 77 / 54,265 |
+| Hide and seek: found (second busiest) | before the cut | 50 / 52,443 |
+| The can x3 | before the cut | 67 / 54,677 |
+| The glove given on her bench / the pat / the biscuit | 02:20 to 03:17 builds | 69 / 50,863; 71 / 48,293; 70 / 48,359 |
+| On her sill | 87d15b920 | 71 / 48,142 |
+| Her lunch from behind | 02:20 | 45 / 44,845 |
+| Dig x3 / bath x3 / the sniff view / up high | before the cut | 68 / 44,661; 54 / 43,799; 53 / 36,100; 27 / 33,385 |
+NOT measured tonight: first, start (the run's "start" stayed at the yard's spot: 59,040), worst, plate, cat, edge.
+The cut (87d15b920): the sun's shadow reach 18 m to 14 m; her gate's slats and the yard's pickets cast no
+shadow; earlier the sausage links (1,568 to 1,152) and her face (800 to 656).
+
+## What is wrong in `sheets/story-corner-3.png` (opened 03:58 and 04:30; every picture from the chase camera at
+844 x 390 on the real page; a picture shot before the fix its label names says "OLD")
+1. Not shot (the browser queue: nine lanes, one frame a second): her face close, the worst angle, her lost things,
+   the wool trail, the hose. The invite picture is from before its fix (marked OLD).
+2. Found and the win's rub: from straight behind, the cat at her nose was hidden by her own head. Mended (the
+   dog's hello pose now takes, the DOG lane's lens swings to her side) and re-shot at 04:47: the rub is good (both
+   in frame, "Purr"); found is better but the water butt still hides most of the cat at her nose.
+2b. The nap: the cat sits against her but reads as SAT, not asleep (the cast cat's loaf is upright; asked of CAST).
+3. Dig and the can: what stays changed (the boot, the holes, the rolled can, the wet prints) are specks from the
+   chase camera; the water butt fills the left of the dig picture. They need to be bigger or brighter.
+4. On her sill: her face cannot be seen past the dog's head; "Oh! Hello, you" is huge and clipped at the top; a
+   green lump sits against the lens; the blue shutters are louder than her blue door.
+5. The town's "nobody sees you" eye sits over my panel's title (the bench pictures, the bath).
+6. Hide and seek's count: she faces the lens (the dog lane's set shot, meant) but no number showed over her,
+   and the paw said "Hello" for a cat that was hiding (asked of DOG).
+7. The west hedge is one flat green slab with bumps on top.
+8. The old lady: her face reads (glasses, white hair) but small; her arms are tubes; the knitting V is mended.
+Good: the sausages show from behind (pink links each side of her head); the dog's paw button appears and names
+what it will do ("Hello", "Give", a "?" for her trick); the cat leaning at her shoulder looks back at the lens.
+
+## The straight answer (5 Dec)
+After both missions are done once: yes, about five minutes now, where last pass there were two or three. What
+was added is mostly people: the old lady comes out to her bench after lunch and you can pat her, give her
+things (and her own lunch back, with a laugh), and do Sit, Speak, Up for three biscuits; the cat plays chase when
+it invites you and falls asleep against you if you sit. With ten small things of three answers each and the
+missions' later turns, a curious player has about five minutes. It is five minutes of toys, not of purpose:
+nothing is collected, nothing opens up, and her best friend level cannot be reached until "Her glasses" exists.
+I could not FEEL the pacing: the page drew one frame a second all night; this is a count, not a play.
+
+## Asked of the other lanes (5 Dec)
+- DOG: (1) `dog._greet_ok` keeps a target that has LEFT the group `greetable` (the hiding cat kept the paw lit
+  through hide and seek's count): one more test, `n.is_in_group("greetable")`. (2) The hello pose stands her up
+  (`sitting = false`): a hello given sitting could stay sitting (the napping cat now waits 2.5 s for her to sit
+  again or walk off). (3) Still asked: a way for a scene to hold the chase camera behind; a drink and a dig pose;
+  a sniff verb of her own; a roll.
+- CAST: (1) OLD LADY READY, and with it what the story's old lady now does: sit on a bench, hands in her lap
+  knitting; bend while seated to pat; a hand held out palm up; a biscuit held low, at her ear, and high; a scratch
+  under the chin. (2) CHILD READY for M4 (unchanged). (3) The cat: a curled-up sleep (the nap is a loaf with
+  shut eyes tonight) and a crouch with the rump wiggle but no leap (the play invite).
+- TOWN: the street views are the heaviest in the corner (bell 61,285 before tonight's cut): the terraces and the
+  far rows; the pigeons' N is a const (a count the placer could set would help the budget).
+- WORLD: after her lunch is done for today the old lady is on her FRONT BENCH, not at her table
+  (`StoryMain.BENCH_AFTER_LUNCH`); the cottage-front views from the lawn are the thinnest budget (lean 59,713).
+
+## Decisions made alone (5 Dec)
+- A hello is one kind act a day; the old lady never past friend on hellos (best friend needs a deed); the cat's
+  hello on its wall is worth "knows you". A hello never lowers anyone; her lunch brought to her is a give.
+- Her front bench after lunch (the book's always-day round 5 to 8), behind a switch.
+- Her tricks use words ("Sit!", "Speak!", "Up!"): people speaking words is the owner's open question; they are
+  data (`StoryData.TRICKS`), one line each to change.
+- The book's give rule at her door (a friend holds out her hand 3 s before the Tut tut).
+- Her table pose (the look out, the bite, the sip) is now drawn; it never was (the plan returned first): what
+  she SEES is unchanged, what the player sees now matches it.
+- The budget cuts above, all chosen as invisible at phone size; the sun's shorter shadow reach is the one a
+  sharp eye could notice (no shadows past 14 m).
+
+## The hello (the contract of 01:40 UTC 5 Dec, the story's side)
+- WORTH: one kind act a day per resident, the gentlest the book has. The cat: a stranger on its wall gives her the
+  slow blink and knows her (act `hello`, min 1); one who knows her comes down nose to nose, rubs, follows: a friend
+  (the old `sit` act). The old lady: one heart a day (`hello`, add 1, max 2): never past friend on hellos alone
+  (best friend needs a deed). A hello NEVER lowers anyone: her lunch brought to her is a give, not a theft. A
+  second hello within 20 s answers differently and is worth nothing more.
+- THE CAT, three things: (1) NOSE: hello on its wall (the tell: it watches her, the paw shows at its wall foot).
+  (2) PLAY: following her, when she stands still it runs round IN FRONT of her nose and crouches, rump wiggling,
+  tail lashing (the invite; the paw shows a ball): hello (or a soft bark) = play bow and the chase. (3) NAP: she
+  sits: it comes and sits against her shoulder and purrs; 6 s more and it curls up asleep; a hello opens one eye;
+  she walks off: it stretches and follows.
+- THE OLD LADY, three things: (1) PAT: hello, she bends, a hand comes down; a second hello is a scratch under the
+  chin. (2) GIVE: anything in the dog's mouth near her: her hand comes out, palm up (the dog's paw says "Give"):
+  her glove, hat, trowel, wool (thanks, a heart), a carrot ("For my soup?"), the fish ("That's for puss"), her
+  LUNCH: a laugh, no Tut tut, no paw print, no fall, the try goes back a step. The book's give rule at her door: a
+  friend who sees her with the lunch holds out her hand 3 s ("Ah ah ah...") before the Tut tut. (3) TRICK: after
+  the chin scratch (a friend: after any pat) a biscuit comes out of her pinny, held up: "Sit!", "Speak!" (a bark),
+  "Up!" (a jump), one straight after another; wrong: "Ha ha, no. Sit!"; ignored 16 s: "Well, I'll have it then";
+  three biscuits a day.
+- WHERE SHE CAN BE REACHED: at her door fussing the cat (the mission), on her sill at level 1+ (a pat in her
+  chair), and on her FRONT BENCH, knitting, from when her lunch is done for today until it comes round (she goes in
+  only when nobody has been busy with her for 15 s). Switch: `StoryMain.BENCH_AFTER_LUNCH`.
+
+## RESUME (third pass, brief 105 "worth staying in", 4 Dec from 22:40 UTC; kept for the record)
+Merged first: `biscuit-world-dec04` 33de5ae9c, `biscuit-cast-dec04` a8772aa75, `biscuit-dec04` aa924420c (no conflicts).
+Rules: `node test/story-rules.mjs` 30/30 (about 100 s); `node test/story-rules.mjs answers_10min` by name (3 min).
+DONE (a commit each):
+- 1 THE SAUSAGES (8fd5da876): WHY they did not show, shot on the page with `test/story-probe.mjs` (front, side,
+  behind, a red control box on her mouth): the sausage ACROSS her mouth always drew (from the chase camera her
+  head and ears cover it); the two hanging STRINGS are one MultiMesh, and the web renderer culled it by the
+  MultiMesh's OWN bounds, worked out round her plate and never moved (the instance's custom_aabb alone did not
+  stop it): the moment she left her room they were gone. Fixed with `MultiMesh.custom_aabb` (the town's pigeons
+  already did this). The strings are four fatter links a side with a twist between, pinker than her coat,
+  swung out and back beside her shoulders; they bounce on the ground at a trot. Seen from behind on the page.
+- WHY SHE FACED THE LENS in the last sheet: the DOG lane's camera swings round to her face after 5 s standing
+  still (`follow_cam.gd FRONT_AFTER`); the picture script left her standing with `cam_hold: 0`. The new picture
+  script `test/story-sheet3.mjs` holds the camera behind (`cam_hold: -100`) and drives her (`drive`).
+- 2 SMALL THINGS (a8cdaca9e): ten things in `story/story_things.gd`, the answers as data (`ANSWERS`: three rows a
+  thing; `lady` line if she watches, `cat` line if only the cat on its wall does, nobody otherwise), a mark that
+  stays for the visit (holes, boot, the can where it rolled, wet paw prints, crooked bell, feathers, a sock on
+  her head, pegs, glove on the basket, sun hat on the old lady, trowel in a pot, hose unrolled, wool trail).
+  Four new from the book: the bird bath (#16), slippers (#15), hose (#20), wool trail (#18). `tidy()` no longer
+  tidies (a new day would). Rules `answers_each` and `answers_10min` (156 answers in 10 min, 0 repeats).
+- 3 HIDE AND SEEK (a48488080): data `StoryData.MISSIONS["hide_seek"]`, the game `story/story_hide.gd`. Asked by a
+  SOFT BARK at the foot of the cat's wall (`StoryHide.WALL_FOOT`); count (the dog lane's `cam.shot` swung to her
+  face, a number over her); the cat runs its route to a spot (never the last one); its green "animal" ribbon
+  (the SNIFF lane's `snout/scent.gd`) along its way; a new Sniff button (`story_ui.gd layout_for/_draw_button`,
+  key V) glides into her eyes (the SNIFF lane's `snout/snout_cam.gd`, used as is); near it, sit or soft bark:
+  found; between rounds it waits at the wall foot; three finds: rub, Purr, cat to 3, stamp `found_you`.
+  Turns low / high / turned (the cat counts to ten and patrols; 20 s still in a hiding place wins). Wrong: a run
+  or a loud bark near it, it slips to another spot; 90 s nobody comes, it goes back up; turned, out in the open
+  or any bark near it: found. Panel: `offered()` shows one, the other's title beside it ("or ...").
+  Rules hs_low, hs_wrong, hs_high, hs_turned, hs_turned_wrong, hs_panel.
+- 4 HER FACE (86a329c48): no "OLD LADY READY" on the CAST lane (checked 23:33, 23:50, 23:54): `story/story_face.gd`
+  on the street figure's head: eyes with a light, brows, round gold glasses, rosy cheeks, a smile that becomes
+  an O while she says something surprised. Rule `face`. (The commit says "00:10": it was 23:52.)
+- 5 THE PINK WALL (267c3c98a): eave band + its shadow line, damp band, weathered patches, blue shutters, a
+  drainpipe with hopper, brackets and shoe, a window box under the front window, the rose's dappled shadow.
+- 6 M4 "The ball over the wall": NOT BUILT. The DOG lane's give is on `biscuit-dec04` (ce2dd144a) but the CAST
+  lane has no "CHILD READY" (checked 23:54). What it needs: under "Asked of", third pass.
+NEXT (00:00): the sheet `sheets/story-corner-3.png` (`test/story-sheet3.mjs` in four runs, log
+`/tmp/biscuit-scratch-story/sheet3-runs.log`), the budget table (`test/story-look.mjs` ten views), the report
+`/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`.
+
+## Asked of the other lanes (third pass)
+- DOG: (1) the portrait swing (`FRONT_AFTER` 5 s) turns the camera to her face whenever she stands still: in
+  hide and seek's seek and while a small thing answers, the player loses the view they were using; a way for a
+  scene to hold the chase camera behind (a flag, or a longer wait while she is "busy") would help. (2) A drink
+  pose and a dig pose still asked (the dig channel is used: `dog.dig`). (3) A sniff verb of the dog's own (head
+  down, nose working) for the Sniff button; tonight only the eye camera glides. (4) A roll (for the long grass).
+- CAST: (1) the old lady's body ("OLD LADY READY"), then `story_face.gd` goes. (2) The child ("CHILD READY") for
+  M4: a child who stands on tiptoe ("Oh no!"), who picks up what is dropped at her feet, who cheers arms up and
+  throws a ball (three throws of fetch); her own sound. (3) The cat acts asked before (chatter, sniff, eat) and
+  a "peek" pose for hide and seek (crouched low with only the head and the tail tip showing).
+- TOWN: (1) every MultiMesh that moves must carry `MultiMesh.custom_aabb` (the pigeons do; the stack, the puddle
+  and the line's pegs: check they never leave their first bounds). (2) The book's hiding spots outside this
+  corner (the gardener's deckchair, the baker's awning, the puppy's basket, a lock-up, the postman's bike basket)
+  are `StoryHide.SPOTS` rows when HOME's places exist: a position, a way there, low or high.
+- WORLD: nothing shared changed. The corner now uses `res://snout/scent.gd` and `res://snout/snout_cam.gd` from
+  the SNIFF lane (read only): keep them in the build.
+- For M4 (when the child is ready): the child at her front on the street; the ball (the town's `ball` carry)
+  kicked over the cat's wall into the old lady's rose bed; the rose bed bends under a quiet walk and flattens
+  under a trot (a story-side reaction); the hand-over via the dog lane's `dog.give(to)` / `dog.hand_over()`.
+
+## Decisions made alone (third pass)
+- Hide and seek is asked for with a SOFT BARK under the wall, not by sitting (the book's beat 1): sitting near a
+  friend cat already brings it down to follow her for "Her lunch".
+- The corner's hiding spots are its own (the book's eight are across the whole neighbourhood, not built yet).
+- A Sniff button in the corner (left of Jump), a toggle; a sprint or 12 s ends it.
+- The panel offers one mission and names the other beside it; "Her lunch" first on a fresh save.
+- The old lady's own face, the dig's order (boot, carrot, worm: the carrot came up under her nose and the next
+  grab picked it up instead of digging), slippers moved to the lawn under her window (by the can they stole the
+  can's grab).
+
+## RESUME (second pass, kept for the record)
 Branch `biscuit-story-dec04` (fast-forwarded to `biscuit-world-dec04` d3ed2d97a first: the dog's new verbs).
 22 story rules (`node test/story-rules.mjs`, about 40 s), green at every commit.
 DONE (a commit each):

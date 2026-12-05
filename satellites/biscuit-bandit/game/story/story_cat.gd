@@ -241,6 +241,7 @@ func tick(dt: float) -> void:
 				var tw := watch_at - p
 				want = atan2(-tw.x, -tw.z)
 			model.rotation.x = 0.25 if chatter_t > 0.0 else 0.0
+			blink_t = maxf(0.0, blink_t - dt)
 			if chatter_t > 0.0:
 				tail.rotation.z = sin(t * 9.0) * 0.7
 			cy += clampf(wrapf(want - cy, -PI, PI), -dt * 1.5, dt * 1.5)
@@ -327,6 +328,11 @@ func tick(dt: float) -> void:
 				cy = atan2(-to.x, -to.z)
 				if t - dt <= 0.0:
 					counts["hellos"] = int(counts.get("hellos", 0)) + 1
+					rub_greeted = false
+				# the dog's hello pose once it is really at her nose (from further, it never took, and the
+				# lens never swung to her side: the win's rub was hidden behind her)
+				if not rub_greeted and Vector2(tg.x - p.x, tg.z - p.z).length() < 0.3:
+					rub_greeted = true
 					DogVerbs.greet(dog, HELLO_T + 0.6, p + Vector3(0, 0.28 * SIZE, 0))
 				tail.rotation.x = -0.8
 			else:
@@ -350,6 +356,17 @@ func tick(dt: float) -> void:
 				far_t = 0.0
 		"follow":
 			moving = _follow(dt)
+		"lean":
+			moving = _lean(dt)
+		"nap":
+			_nap(dt)
+		"wake":
+			model.scale = model.scale.lerp(Vector3.ONE, minf(1.0, dt * 6.0))
+			model.rotation.z = 0.0
+			if t > 0.8:
+				mode = "follow"
+				t = 0.0
+				far_t = 0.0
 		"play":
 			moving = _play(dt)
 		"to_step":
@@ -407,6 +424,8 @@ func tick(dt: float) -> void:
 				far_t = 0.0
 		"home":
 			moving = _go_home_step(dt)
+		"hs":
+			moving = story.hide.cat_tick(self, dt)
 	cat.global_position = p
 	cat.rotation = Vector3(0, cy, 0)
 	if mode != "eat":
@@ -414,6 +433,13 @@ func tick(dt: float) -> void:
 	if moving:
 		walk_ph += dt * 12.0
 		model.position.y = absf(sin(walk_ph)) * 0.02
+	# greetable only while a hello makes sense (not running off, hiding, hopping, eating)
+	var can_greet := cat.visible and mode in GREET_MODES
+	if can_greet != is_in_group("greetable"):
+		if can_greet:
+			add_to_group("greetable")
+		else:
+			remove_from_group("greetable")
 	if cast != null:
 		cast.drive(self, dt)
 
@@ -480,6 +506,51 @@ func _follow(dt: float) -> bool:
 		return false
 	if _fish_near():
 		mode = "to_fish"
+		return false
+	# SIT WITH IT (the third thing): she sits on the ground near it: it comes round and sits against her
+	if DogVerbs.sitting(dog) and not up and dog.is_on_floor() and dog_dist(p) < 3.0:
+		sit_with_t += dt
+		if sit_with_t > 0.8:
+			mode = "lean"
+			t = 0.0
+			lean_t = 0.0
+			up_t = 0.0
+			counts["leans"] = int(counts.get("leans", 0)) + 1
+			return false
+	else:
+		sit_with_t = 0.0
+	# THE PLAY INVITE (the tell for the second thing): she stands still near it: it crouches,
+	# wiggles its rump and lashes its tail at her, now and then
+	invite_cd -= dt
+	if invite_t <= 0.0 and invite_cd <= 0.0 and not up and dog.ground_speed < 0.2 and dog_dist(p) < 2.8 \
+			and not DogVerbs.sitting(dog) and story.may_play():
+		invite_t = INVITE_S
+		invite_cd = 5.0
+		counts["invites"] = int(counts.get("invites", 0)) + 1
+	if invite_t > 0.0:
+		invite_t -= dt
+		if dog.ground_speed > 0.6:
+			invite_t = 0.0
+			return false
+		# round to her FRONT QUARTER first (inside her nose's cone, clear of her body as the camera
+		# behind her sees it: straight ahead it hid behind her), then the crouch and the wiggle
+		var sd: Vector3 = dog.global_basis.x.normalized()
+		if sd.dot(p - d) < 0.0:
+			sd = -sd
+		var front := d + dog.forward() * 1.05 + sd * 0.7
+		var other := d + dog.forward() * 1.05 - sd * 0.7
+		var st := CornerWorld.STEP
+		if story.want_cat_call() and Vector2(other.x - st.x, other.z - st.z).length() > Vector2(front.x - st.x, front.z - st.z).length():
+			front = other                      # the side away from her step (near it, the mission sends the cat to call)
+		front.y = world.ground_y(front.x, front.z)
+		if Vector2(front.x - p.x, front.z - p.z).length() > 0.15 and invite_t > INVITE_S - 1.2:
+			inviting_front = false
+			return _walk_to(front, 2.6, dt)
+		inviting_front = true
+		var to := d - p
+		cy = atan2(-to.x, -to.z)
+		tail.rotation.z = sin(t * 11.0) * 0.8
+		model.rotation.x = -0.2
 		return false
 	var dist := Vector2(d.x - p.x, d.z - p.z).length()
 	far_t = far_t + dt if dist > 9.0 else 0.0
@@ -580,4 +651,139 @@ func pose_at(q: Vector3, m: String) -> void:
 
 func snapshot() -> Dictionary:
 	return {"mode": mode, "level": level(), "pos": Item._v(p), "visible": cat.visible, "counts": counts,
-		"sit_t": snappedf(sit_t, 0.01)}
+		"sit_t": snappedf(sit_t, 0.01), "hello": {"n": hello_n, "answers": hello_log.slice(maxi(0, hello_log.size() - 12)),
+		"kind": hello_kind(), "greetable": is_in_group("greetable"), "invite": invite_t > 0.0, "blink": blink_t > 0.0,
+		"lean_t": snappedf(lean_t, 0.1)}}
+
+# ---------------------------------------------------------------- THE HELLO (contract of 01:40 UTC 5 Dec)
+## It is `greetable` (in GREET_MODES). What a hello is worth: StoryData (a stranger comes
+## to know her; one who knows her comes down nose to nose and is a friend). The three
+## things to do WITH it (StoryData.WITH["cat"]), each with a tell:
+## 1 NOSE: hello on its wall: a stranger gives her the slow blink; one who knows her
+##   comes down, nose to nose, rubs along her, follows.
+## 2 PLAY: following her, when she stands still it crouches and wiggles at her (the
+##   invite); a hello (or a soft bark) and it is a play bow and a chase round the lawn.
+## 3 NAP: she sits: it sits against her at once and purrs; keep sitting and it curls up
+##   asleep against her side. She gets up: it stretches and follows.
+const GREET_MODES := ["wall", "back", "follow", "lean", "nap", "wake", "rub", "call", "fussed", "play"]
+const INVITE_S := 3.2             # up to 1.2 s to get round in front of her, then the crouch and the wiggle
+var inviting_front := false
+const NAP_AFTER := 6.0           # leaning this long against a sitting dog, it curls up asleep
+var hello_t := -100.0
+var hello_n := 0
+var hello_log: Array = []
+var blink_t := 0.0               # the slow blink (a cat's hello) while > 0
+var invite_t := 0.0
+var invite_cd := 2.0
+var sit_with_t := 0.0
+var lean_t := 0.0
+var up_t := 0.0
+var rub_greeted := false
+
+func _enter_tree() -> void:
+	add_to_group("greetable")
+
+func greet_spot() -> Vector3:
+	if mode in ["wall", "back"]:
+		# on its wall: the foot of the wall on the dog's side, under it
+		var x: float = CornerWorld.CAT_WALL_X.x - 0.45 if dog.global_position.x < (CornerWorld.CAT_WALL_X.x + CornerWorld.CAT_WALL_X.y) * 0.5 \
+			else CornerWorld.CAT_WALL_X.y + 0.45
+		return Vector3(x, 0.0, p.z)
+	return p
+
+func hello_kind() -> String:
+	return "play" if mode in ["follow", "play", "wake"] else "pat"
+
+func _log(a: String) -> void:
+	hello_log.append(a)
+	if hello_log.size() > 40:
+		hello_log.pop_front()
+
+func on_dog_hello(_d: Node) -> void:
+	if not (mode in GREET_MODES):
+		return
+	var now: float = story.game_t
+	hello_n = hello_n + 1 if now - hello_t < StoryData.HELLO_AGAIN_S else 1
+	hello_t = now
+	counts["hello_btn"] = int(counts.get("hello_btn", 0)) + 1
+	match mode:
+		"wall", "back":
+			if level() == 0:
+				# a stranger: it looks down at her and gives her the slow blink (a cat's hello)
+				blink_t = 1.8
+				watch_t = 2.5
+				watch_at = dog.global_position + Vector3(0, 0.5, 0)
+				say("Mrr?", 1.2)
+				story.raise("cat", "hello")
+				_log("blink")
+			else:
+				say("Mew", 1.0)
+				_come_down("rub")
+				_log("down")
+		"follow", "wake":
+			if story.has_method("may_play") and story.may_play() and not corner.in_room(dog.global_position):
+				invite_t = 0.0
+				start_play()
+				_log("play")
+			else:
+				say("Mrrp", 1.0)
+				_log("mrrp")
+		"lean", "nap":
+			# it opens one eye, a slow blink, and goes back to sleep against her
+			blink_t = 1.2
+			say("Prrp", 1.0)
+			_log("one_eye")
+		"rub":
+			say("Purr", 1.4)
+			_log("purr")
+		"play":
+			say("Mrrp!", 0.8)
+			_log("mrrp")
+		_:
+			say("Mew", 1.0)
+			_log("mew")
+
+## Sat against her side, facing the way she faces, purring; a long while: asleep.
+## She stood up: for a hello (the dog lane's hello pose stands her) it stays; walking off,
+## or up a while, it gets up too.
+func _she_left(dt: float) -> bool:
+	up_t = 0.0 if DogVerbs.sitting(dog) else up_t + dt
+	return up_t > 2.5 or dog.ground_speed > 0.35 or dog_dist(p) > 3.5
+
+func _lean(dt: float) -> bool:
+	if _she_left(dt):
+		mode = "follow"
+		t = 0.0
+		model.rotation.z = 0.0
+		return false
+	var d := dog.global_position
+	var side := dog.global_basis.x.normalized()
+	var tgt := d + side * (0.38 + 0.08 * SIZE) + dog.forward() * 0.3     # against her shoulder, where her nose can reach
+	tgt.y = world.ground_y(tgt.x, tgt.z)
+	var far := Vector2(tgt.x - p.x, tgt.z - p.z).length()
+	if far > 0.08:
+		_walk_to(tgt, 1.4, dt)
+		return true
+	cy += clampf(wrapf(dog.heading - cy, -PI, PI), -dt * 3.0, dt * 3.0)
+	lean_t += dt
+	tail.rotation.x = -0.2
+	model.rotation.z = -0.08                     # leaning on her
+	if fposmod(lean_t, 3.5) < dt:
+		say("Purr", 1.8)
+	if lean_t > NAP_AFTER:
+		mode = "nap"
+		t = 0.0
+		counts["naps"] = int(counts.get("naps", 0)) + 1
+		say("Zz", 2.0)
+	return false
+
+func _nap(dt: float) -> void:
+	model.scale = model.scale.lerp(Vector3(1.05, 0.72, 1.05), minf(1.0, dt * 3.0))
+	model.rotation.z = 0.0
+	if fposmod(t, 4.0) < dt:
+		say("Zz", 1.6)
+	if _she_left(dt):
+		# she got up: it wakes, stretches, follows
+		mode = "wake"
+		t = 0.0
+		say("Mrrp", 0.8)

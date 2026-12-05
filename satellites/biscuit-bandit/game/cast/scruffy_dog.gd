@@ -19,6 +19,72 @@ func _ready() -> void:
 	super()
 	scale = Vector3.ONE * size
 
+# ------------------------------------------------------------------ hello (BISCUIT-COMMON, 01:40 UTC 5 Dec)
+## Another dog: a first hello, a play bow with the tail going; a second soon after,
+## a helicopter tail and a bark; then he sits back and scratches an ear. Shown on top
+## of whatever channels its driver sets (set_channels is merged).
+signal hello_answered(answer: String)
+const HELLO_AGAIN := 25.0
+var greetable := true
+var hello_enabled := true
+var hello_n := 0
+var hello_answer := ""
+var _hello_last := -100.0
+var _hello_t := -1.0
+var _clock := 0.0
+
+func _enter_tree() -> void:
+	if greetable:
+		add_to_group("greetable")
+
+func greet_spot() -> Vector3:
+	return to_global(Vector3(0, 0, -1.0))
+
+func hello_kind() -> String:
+	return "play"
+
+func on_dog_hello(dog: Node) -> void:
+	if not hello_enabled:
+		return
+	hello_n = hello_n + 1 if (_hello_last > -50.0 and _clock - _hello_last < HELLO_AGAIN) else 0
+	_hello_last = _clock
+	_hello_t = 0.0
+	hello_answer = ["bow", "spin", "scratch"][mini(hello_n, 2)]
+	if hello_answer == "spin":
+		do_bark()
+	if dog is Node3D and dog.has_method("play_bow") and hello_answer == "bow":
+		dog.call("play_bow", 1.6, global_position)
+	hello_answered.emit(hello_answer)
+
+func hello_channels() -> Dictionary:
+	if _hello_t < 0.0:
+		return {}
+	var w := clampf(_hello_t / 0.25, 0.0, 1.0) * (1.0 - clampf((_hello_t - 1.9) / 0.4, 0.0, 1.0))
+	match hello_answer:
+		"bow":
+			return {"bow": w, "tail_wag": w, "tail_rate": 4.0, "tail_height": 0.6 * w, "ear_l": 0.4 * w, "ear_r": 0.4 * w}
+		"spin":
+			return {"tail_spin": w, "tail_height": w, "eye_happy": 0.6 * w}
+	return {"scratch": w, "tail_wag": 0.3 * w}
+
+func set_channels(c: Dictionary) -> void:
+	var h := hello_channels()
+	if h.is_empty():
+		super(c)
+		return
+	var m := c.duplicate()
+	for k in h:
+		m[k] = h[k]
+	super(m)
+
+func _process(dt: float) -> void:
+	super(dt)
+	_clock += dt
+	if _hello_t >= 0.0:
+		_hello_t += dt
+		if _hello_t > 2.3:
+			_hello_t = -1.0
+
 func _build_shapes() -> void:
 	super()
 	var rng := RandomNumberGenerator.new()

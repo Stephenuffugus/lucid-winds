@@ -46,6 +46,8 @@ for f in privacy.html manifest.webmanifest icon.svg; do
   sed -e "s/@GAME_TITLE@/$TITLE/g" -e "s/@VERSION@/$VERSION/g" "$SAT/web/$f" > "$OUT/$f"
 done
 
+rm -rf "$OUT/music"   # (SOUND lane) the music folder is laid again at the end, after the sizes
+
 # 4. Sizes and hashes. The engine files (index.js, index.wasm, the two audio
 #    worklets) must not change between builds; only index.pck and index.html do.
 {
@@ -55,3 +57,11 @@ done
     printf '%-34s %10s bytes  gzip %9s  %s\n' "$n" "$b" "$gz" "$(sha256sum "$f" | cut -c1-16)"
   done
 } | tee "$SCR/SIZES.txt"
+
+# 5. (SOUND lane, 5 Dec) The music: game/sound/music/ is never packed (its .gdignore); its songs go
+#    beside the page as music/, fetched by the game only after it has started (NOTES-sound.md).
+if find "$SAT/game/sound/music" -maxdepth 1 -type f \( -name '*.ogg' -o -name '*.mp3' -o -name '*.wav' \) 2>/dev/null | grep -q .; then
+  mkdir -p "$OUT/music"
+  find "$SAT/game/sound/music" -maxdepth 1 -type f \( -name '*.ogg' -o -name '*.mp3' -o -name '*.wav' \) -exec cp {} "$OUT/music/" \;
+  echo "music: $(ls "$OUT/music" | wc -l) files, $(du -sb "$OUT/music" | cut -f1) bytes, beside the page (not in the pck)" | tee -a "$SCR/SIZES.txt"
+fi

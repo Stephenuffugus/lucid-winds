@@ -19,14 +19,21 @@ d = ImageDraw.Draw(sheet)
 for i, (label, path) in enumerate(items):
     im = Image.open(path).convert('RGB')
     sw, sh = im.size
+    im = im.resize((W, H), Image.LANCZOS)
     if path.endswith('h:map.png') and labels:
+        # names drawn after shrinking (short), so they can be read
+        short = {"the street": "street", "the green": "green", "the back lane": "back lane", "the old lady's (story)": "old lady",
+                 "the postman's": "postman", "the quiet house": "quiet", "the lock-up yard": "lock-ups", "the gardener's": "gardener",
+                 "the child's": "child", "three small fronts": "3 fronts", "the baker's": "baker", "the ARCH": "ARCH", "the GAP": "GAP"}
         di = ImageDraw.Draw(im)
         for name, (x, y) in labels.items():
-            if 0 <= x < sw and 0 <= y < sh:
-                tw = len(name) * 6 + 6
-                di.rectangle([x - tw // 2, y - 7, x + tw // 2, y + 7], fill=(20, 18, 16))
-                di.text((x - tw // 2 + 3, y - 6), name, fill=(255, 236, 160))
-    im = im.resize((W, H), Image.LANCZOS)
+            dy = {"the postman's": -7, "the quiet house": 7, "the child's": -7, "three small fronts": 7, "the lock-up yard": 7, "the baker's": -7}.get(name, 0)
+            x, y = int(x * W / sw), int(y * H / sh) + dy
+            t = short.get(name, name)
+            if 0 <= x < W and 0 <= y < H:
+                tw = len(t) * 6 + 4
+                di.rectangle([x - tw // 2, y - 6, x + tw // 2, y + 6], fill=(20, 18, 16))
+                di.text((x - tw // 2 + 2, y - 6), t, fill=(255, 236, 160))
     x = pad + (i % cols) * (W + pad)
     y = pad + (i // cols) * (H + lab + pad)
     d.text((x + 2, y + 2), label, fill=(240, 226, 200))
