@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests"]
+		"lens_rests", "hello_asks"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -80,6 +80,7 @@ func _ready() -> void:
 			"shake_wave": r = await case_shake_wave()
 			"hello_button": r = await case_hello_button()
 			"lens_rests": r = await case_lens_rests()
+			"hello_asks": r = await case_hello_asks()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -2221,3 +2222,70 @@ func case_lens_rests() -> Dictionary:
 		"goal_waiting": goal_seen, "front_goal": front_goal, "dot_goal": snappedf(dot_goal, 0.01), "treat_front": snappedf(treat, 0.01), "treat_dot": snappedf(dot_treat, 0.01),
 		"stick": {"dot_after_20f": snappedf(dot_back, 0.01), "nearest_m": snappedf(nearest, 0.01), "yaw_off_at_once": snappedf(yaw_at_once, 0.01), "her_turn": snappedf(turned, 0.01)},
 		"switch_off_front": front_off, "hello": {"told": told, "side_max": snappedf(side, 0.01), "dot_5s_after": snappedf(dot_hello, 0.01), "front": front_hello}}
+
+## 5 Dec, what the STORY lane asked of the hello: (1) the paw goes the moment its
+## someone leaves the hello list (a cat that hides takes itself out of the group
+## `greetable`; it kept the paw lit), and comes back when it rejoins; (2) a hello
+## given sitting stays sitting: the paw with a pat, the paw with a play sign (a
+## seated wag, no bow), the story's own greet() and hello() (a cat leaning on her).
+## Standing, the play sign is still a play bow.
+func case_hello_asks() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(5)
+	var gs: GreeterStub = preload("res://scripts/greeter_stub.gd").new()
+	gs.name = "Cat"
+	g.add_child(gs)
+	gs.global_position = Vector3(0.3, Y, -1.3)
+	await frames(3)
+	var lit: bool = g.ui.button_visible("hello")
+	gs.remove_from_group("greetable")
+	await frames(2)
+	var gone: bool = not g.ui.button_visible("hello") and g.dog.greet_near == null
+	gs.add_to_group("greetable")
+	await frames(2)
+	var back: bool = g.ui.button_visible("hello")
+	# sitting: the paw (pat)
+	await press("sit")
+	await frames(20)
+	var sat: bool = g.dog.sitting
+	await _key_e()
+	await frames(50)
+	var pat_sits: bool = g.dog.sitting
+	var pat_pose: float = float(chn().get("hello", 0.0))
+	var told1 := gs.told
+	await frames(90)
+	# sitting: the paw with a play sign: a seated wag, no bow
+	gs.kind = "play"
+	await _key_e()
+	var bow_max := 0.0
+	var hello_max := 0.0
+	var play_sits := true
+	for i in 50:
+		await frames(1)
+		bow_max = maxf(bow_max, float(chn().get("bow", 0.0)))
+		hello_max = maxf(hello_max, float(chn().get("hello", 0.0)))
+		play_sits = play_sits and g.dog.sitting
+	var told2 := gs.told
+	await frames(90)
+	# sitting: the story's greet() with a point (the cat leaning on her)
+	var greeted: bool = g.dog.greet(2.0, g.dog.global_position + g.dog.forward() * 0.6 + Vector3(0, 0.3, 0))
+	await frames(40)
+	var greet_sits: bool = g.dog.sitting and float(chn().get("hello", 0.0)) > 0.3
+	await frames(150)
+	# standing, the play sign is still a play bow
+	await press("sit")
+	await frames(30)
+	var stood: bool = not g.dog.sitting
+	await _key_e()
+	await frames(30)
+	var bow_standing: float = float(chn().get("bow", 0.0))
+	gs.queue_free()
+	fl.queue_free()
+	await frames(2)
+	var ok: bool = lit and gone and back and sat and pat_sits and pat_pose > 0.5 and told1 == 1 and play_sits and bow_max < 0.05 and hello_max > 0.5 \
+		and told2 == 2 and greeted and greet_sits and stood and bow_standing > 0.5
+	return {"pass": ok, "paw": {"lit": lit, "gone_when_left_list": gone, "back_when_rejoined": back}, "sitting": {"sat": sat, "pat_stays": pat_sits, "pat_pose": snappedf(pat_pose, 0.01),
+		"play_stays": play_sits, "play_bow_max": snappedf(bow_max, 0.01), "play_hello_max": snappedf(hello_max, 0.01), "greet_stays": greet_sits, "greet_ok": greeted}, "told": [told1, told2],
+		"standing_play_bow": snappedf(bow_standing, 0.01)}

@@ -937,7 +937,8 @@ func hello(point: Vector3, seconds := 2.6) -> bool:
 	hello_at = point
 	hello_t = seconds
 	bow_t = 0.0
-	sitting = false
+	# 5 Dec (the STORY lane): a hello given sitting stays sitting (the pose is her
+	# head and her tail; a cat leaning on a sitting dog must not stand her up)
 	return true
 
 func play_bow(seconds := 1.6, point = null) -> bool:
@@ -1029,6 +1030,10 @@ func _greet_ok(n: Node, r: float, cone: float) -> bool:
 		return false
 	if not (n as Node3D).is_visible_in_tree() or not n.has_method("on_dog_hello"):
 		return false
+	# 5 Dec (the STORY lane): one that has LEFT the hello list (a cat gone to hide)
+	# is let go at once, so the paw goes with it
+	if not n.is_in_group("greetable"):
+		return false
 	var d := greet_spot_of(n as Node3D) - global_position
 	if absf(d.y) > GREET_DY:
 		return false
@@ -1089,9 +1094,18 @@ func say_hello(node = null) -> bool:
 		# play, a play bow at them; ask, the hello pose with a head tilt (what is it?);
 		# pat (and anything else), the hello pose, nose up to them, tail going
 		hello_at = spot
-		sitting = false
+		# 5 Dec: a hello given sitting stays sitting (a play bow would stand her up:
+		# sitting, "play" is the seated hello with an excited wag instead)
 		speed = minf(speed, WALK)          # a quick check-step, then the hold brakes her
-		match greet_kind(node):
+		var gk := greet_kind(node)
+		if sitting and gk == "play":
+			hello_t = 1.8
+			bow_t = 0.0
+			mood.set_mood("excited", 1.0, 1.8)
+			gk = ""
+		match gk:
+			"":
+				pass
 			"play":
 				bow_t = 1.4
 				hello_t = 0.0
