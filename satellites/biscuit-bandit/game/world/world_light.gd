@@ -92,7 +92,7 @@ const FULL := {
 		"amb_col": Color(0.54, 0.52, 0.8), "amb_e": 0.64,
 		"fog_col": Color(0.92, 0.72, 0.66), "fog_d": 0.005,
 		"sky": [Color(1.0, 0.74, 0.52), Color(0.3, 0.36, 0.7), Color(0.4, 0.34, 0.44)], "sky_glow": [Color(1.0, 0.6, 0.34), 1.0],
-		"glow": 0.5, "lamps": 0.25, "moon": false, "reach": 10.0,
+		"glow": 0.5, "lamps": 0.25, "moon": false, "reach": 7.5,
 		"dog": [Color(1.0, 0.86, 0.72), 0.12, 0.55], "rim": [0.55, 0.25],
 		"grade": {"lift": Color(0.05, 0.03, 0.09), "gain": Color(1.0, 0.94, 0.84), "sat": 1.12},
 	},
