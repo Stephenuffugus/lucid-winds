@@ -30,8 +30,16 @@
   the body stays turned to her from 12 m. Step one (friend 1) does nothing until 5 m (the nod). Rule
   best_from_far (old lady, postman, child: hail starts at 11.9 m; at 7 m down with the hand out 0.5 m in front,
   step one stands). friend_react keeps the near ladder only (_far_armed off).
-  NEXT: 1b show 5 shots (the two-shot in frame_two's place, the chase lens; OLD v1 beside) + the markers + step
-  one/four at 7 and 12 m, 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
+  SEEN 11:22 (browser runs 22-23, build c6bbc848 served = built): the page draws one frame in 3.5-6.7 s on this
+  box: 1 to 3 shots a run. (a) frame_two AS IT STANDS (aim = the lower + 0.7 m, 2.3 m out, the game's side: the
+  garden) crops her: her head at the top edge, at the windup her finger and "Tut tut!" leave the frame, the rose
+  arch's bush covers her lower half in the foreground; the dog is big in the middle. (b) the chase lens behind the
+  dog at the gasp: her hands at her face over the dog's back: it reads. Costs: two-shot 76-78 draws / 47.2k tris,
+  chase 42 / 38.5k. ASK OF DOG: aim a two-shot with a standing grown-up at her chest (max(lower + 0.7, taller's
+  feet + 0.6 x her height)), lens level with it: she and her raised hand stay in. ASK OF TOWN: the rose arch in
+  `cam_fade`. Show: "tt_ask_KK" = that framing (labelled), "tt_two_KK" = frame_two as is.
+  NEXT: shoot tt_ask + tt_chase at 05 23 36 60 72 84 (3 a run), OLD (tut_tut_v1) chase 2 frames; marks_2/4/6;
+  steps_12/7; then 4 night, 5 the deep tone. Sheet: sheets/cast-evening-2.png.
 - SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
   Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
 - FINAL 10:20 (shift 5 stopped): `sheets/cast-evening.png` (12 shots, 227 KB) composed and OPENED. Wrong in it:

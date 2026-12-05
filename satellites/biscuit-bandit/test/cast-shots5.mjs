@@ -16,14 +16,17 @@ try {
   const o = await open(browser, { width: 844, height: 390, touch: true });
   const page = o.page;
   out.first_frame_ms = Math.round(o.firstFrameMs);
-  for (const name of want) {
+  for (const raw of want) {
+    // a name ending in "+" also asks the page for its costs (each ask costs a slow frame)
+    const perfOn = raw.endsWith('+') || process.env.CAST_PERF === '1';
+    const name = raw.replace(/\+$/, '');
     if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
     const r = await q(page, 'cast5', name);
     await rafFrames(page, 2);
     const file = `${SHOTS}/cast5-${name}.png`;
     await page.screenshot({ path: file });
-    const perf = await q(page, 'perf');
-    const inf = await q(page, 'cast2_info');
+    const perf = perfOn ? await q(page, 'perf') : null;
+    const inf = perfOn ? await q(page, 'cast2_info') : null;
     const ok = !!(inf && inf.figures);
     out[name] = { ok: r && r.ok, draw_calls: perf && perf.draw_calls, triangles: perf && perf.primitives, objects: perf && perf.objects,
       cast_tris: ok ? inf.tris : null, cast_figures: ok ? inf.figures.length : null, extras: ok ? (inf.extras || null) : null };

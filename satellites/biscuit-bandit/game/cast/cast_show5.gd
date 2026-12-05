@@ -383,6 +383,8 @@ func _tut_shot(name: String) -> Dictionary:
 	shot = name
 	if camk.ends_with("chase"):
 		_chase_yaw(sdog.position, 0.0)
+	elif camk.ends_with("ask"):
+		_two_place(_lady, sdog, true)
 	else:
 		_two_place(_lady, sdog)
 	_aim_rim()
@@ -392,7 +394,9 @@ func _tut_shot(name: String) -> Dictionary:
 ## The lens where follow_cam.gd's _two_place puts it for a and b (both whole, from the side of their
 ## line, 2.3 m or more out, 0.3 m over the aim, FOV 55); the side the game picks (the garden, -x). No
 ## wall stands in the way on that side (the garden), so its pull-in along the line (_free) changes nothing.
-func _two_place(a: Node3D, b: Node3D) -> void:
+## `ask`: the framing ASKED of the DOG lane (NOTES): the aim at a standing grown-up's chest (her feet +
+## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m).
+func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
 	var mid := (pa + pb) * 0.5
@@ -400,9 +404,14 @@ func _two_place(a: Node3D, b: Node3D) -> void:
 	var span := dd.length()
 	var n := Vector3(-dd.z, 0, dd.x).normalized()     # the side the game picks from the chase lens behind the dog (side +1)
 	var aim := Vector3(mid.x, minf(pa.y, pb.y) + 0.7, mid.z)
+	var up := 0.3
+	if ask:
+		var ha = a.get("H")
+		aim.y = maxf(aim.y, pa.y + 0.6 * (float(ha) if ha != null else 1.7))
+		up = 0.05
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
-	cam.global_transform = Transform3D(Basis(), aim + n * dist + Vector3(0, 0.3, 0)).looking_at(aim, Vector3.UP)
+	cam.global_transform = Transform3D(Basis(), aim + n * dist + Vector3(0, up, 0)).looking_at(aim, Vector3.UP)
 
 ## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
 ## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old
