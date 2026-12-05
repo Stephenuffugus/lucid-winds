@@ -171,8 +171,12 @@ func _start_count() -> void:
 func _choose_spot() -> void:
 	var low := turn_id != "high"
 	var pool: Array = []
+	# not under her bench while she sits on it (it would hide inside her skirt), nor on her sill while she is out
+	var lady_out: bool = str(story.lady.plan) in ["bench", "out", "in"]
 	for k in SPOTS:
 		if bool(SPOTS[k]["low"]) == low and k != last_spot and k != spot_id:
+			if lady_out and k == "bench":
+				continue
 			pool.append(k)
 	spot_id = pool[rng.randi_range(0, pool.size() - 1)]
 	last_spot = spot_id

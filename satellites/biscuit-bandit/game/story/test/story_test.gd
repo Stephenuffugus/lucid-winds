@@ -197,7 +197,7 @@ func _run() -> void:
 		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things", "answers_each", "answers_10min",
 		"hs_low", "hs_wrong", "hs_high", "hs_turned", "hs_turned_wrong", "hs_panel", "face",
 		"hello_contract", "hello_cat", "hello_cat_play", "hello_cat_nap", "hello_lady", "hello_lady_give", "hello_lady_trick",
-		"hello_worth", "lady_bench"]
+		"hello_worth", "lady_bench", "hs_bench_spot"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -1557,3 +1557,15 @@ func case_lady_bench() -> void:
 	ok("lady_bench", out and at < 0.1 and door_closed and stayed and back,
 		{"out": out, "at_m": snappedf(at, 0.01), "door_closed": door_closed, "stayed": stayed, "back": back,
 		"plan": s.lady.plan, "running": s.mission.running})
+
+## Hide and seek never sends the cat under her bench while she sits on it (it hid inside her skirt).
+func case_hs_bench_spot() -> void:
+	dbg({"lady_bench": true})
+	await wait(3)
+	var picks := {}
+	s.hide.turn_id = "low"
+	for i in 60:
+		s.hide._choose_spot()
+		picks[s.hide.spot_id] = int(picks.get(s.hide.spot_id, 0)) + 1
+	var a := st()
+	ok("hs_bench_spot", not picks.has("bench") and picks.size() >= 4 and a["lady"]["plan"] == "bench", {"picks": picks})
