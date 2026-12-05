@@ -89,6 +89,9 @@ func dog_node() -> Node3D:
 
 ## Where a dog's head is (its body's `head` socket, or a guess from its size).
 static func dog_head_of(d: Node3D) -> Vector3:
+	var own = d.get("head")
+	if own is Node3D and (own as Node3D).is_inside_tree():
+		return (own as Node3D).global_position
 	var b = d.get("body")
 	if b is Node3D:
 		var h = b.get("head")
@@ -98,6 +101,9 @@ static func dog_head_of(d: Node3D) -> Vector3:
 
 ## Where a dog's mouth is (its body's `mouth` socket, or just under the head).
 static func dog_mouth_of(d: Node3D) -> Vector3:
+	var own = d.get("mouth")
+	if own is Node3D and (own as Node3D).is_inside_tree():
+		return (own as Node3D).global_position
 	var b = d.get("body")
 	if b is Node3D:
 		var m = b.get("mouth")

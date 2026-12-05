@@ -1021,7 +1021,7 @@ func _case_down_default() -> Dictionary:
 		var hips1 := p.to_global(p.bone_global("hips").origin).y
 		var down_top: float = top_y.call()
 		var knee_l := p.to_global(p.bone_global("leg1_l").origin)
-		var hand_l := p.to_global(p.bone_global("hand_l").origin)
+		var hand_l := p.to_global(p.bone_global("hand_l") * Vector3(0, -0.05 * p.H, 0))     # the palm, not the wrist
 		d.global_position = Vector3(4.0, 0, -5.0)
 		_run(p, 30)
 		d.global_position = Vector3(4.5, 0, -6.0)
@@ -1035,7 +1035,7 @@ func _case_down_default() -> Dictionary:
 		elif role == "child":
 			good = hips1 < 0.5 and down_top > 0.0 and absf(head2 - head0) < 0.05
 		else:
-			good = head1 < head0 - 0.25 and down_top > 4.0 and absf(head2 - head0) < 0.05 and float(r["hand_to_knee_m"]) < 0.25
+			good = head1 < head0 - 0.25 and down_top > 4.0 and absf(head2 - head0) < 0.05 and float(r["hand_to_knee_m"]) < 0.12
 		r["ok"] = good
 		res[role] = r
 		ok = ok and good
