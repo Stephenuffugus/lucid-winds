@@ -37,6 +37,22 @@
   (midday, the evening gate, the dream, the worst shop fronts), reads1..3 (the reads-first table) and the budget
   tour. So: item 1's table is b14's (12 Home rows), items 3, 4, 5 are UNSEEN, and the rules' browser cases
   (pool, reads by part) read whatever rows are in `$BB_SCRATCH/shots` (`node test/world-look-rules.mjs`).
+- SEEN on b15 (61a8c23fb), opened: night2 (11:20, `look-n2.png`) and the title (11:30); the sheet
+  `sheets/look-2.png` (225 KB, 20 cells, OLD = brief 118's look beside NEW; 7 cells NOT SHOT). Rows: n-gate 71 /
+  50,703; n-green 36 / 27,909; in the pool 80 / 39,768; the pool from 10 m 85 / 45,053; n-green_street 100 / 52,383;
+  darkest lane 90 / 49,331; by the viaduct 55 / 29,967; the title 67 / 52.3k (the pill). Reads at night on b15: 6 of 7
+  (in the pool +0.05: her ginger against the orange pool). The pool rule: +0.318 (kerb in the pool 0.632 against the
+  kerb 5 m off 0.314; zoomed, an orange band across the road round the post). The rules at the head: 29 passed,
+  4 failed (reads by part: the rows are b13/b14's and incomplete, NOT the final build).
+- WRONG IN look-2.png: (1) night is darker than 118 and pools read, but it is still a strong blue-violet, not a
+  dark warm night; no pool is in the view from her gate (Home has three lamps in 95 m); (2) standing in a pool, the
+  pool is a big flat salmon-orange disc, too saturated, and her ginger is lost against it; (3) the pool from 10 m
+  is a thin band, small in the frame; (4) the title: she is cut by the bottom edge (the lens 1.9 m, 1.0 m up: raise
+  and pull back a little), a large salmon brick wall fills the right half, the "In development" pill with debug
+  numbers crowds the top left; (5) at night her cream chest and trousers read white under the rim; (6) lit
+  windows' patches on the pavement do not show in these views; (7) midday, the evening gate, the dream and
+  second one after Play are NOT SHOT (the page died after the title picture again: TargetCloseError in the
+  first q() after the screenshot, before Play).
 - TO FINISH THE PROOF (brief 119 or the next shift; /tmp may be gone): build the head, serve on 8959 (check the
   served index.pck sha256 against the build's), then one run each (W=844, budget W=640):
   `BB_SCRATCH=/tmp/biscuit-scratch-world BB_URL=http://127.0.0.1:8959/ W=844 flock -w 1200 /tmp/batch-browser.lock
