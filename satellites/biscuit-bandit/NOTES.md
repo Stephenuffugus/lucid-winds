@@ -1,5 +1,84 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, brief 79 (4 Dec 2026, night): the camera's four faults and six new moves
+
+Branch `biscuit-dec04`, with the head of `biscuit-world-dec04` (48ff94b8f) merged in first. Rules
+`node test/rules.mjs`: 47/47 (38 before + 9 new), green at every commit. The body contract's surface
+is unchanged; everything below is ADDED. The dog is still 7,689 triangles, ONE draw call plus its
+shadow (rule dog_share checks the mesh).
+
+### The camera (`follow_cam.gd`), a rule each
+| Fault | What it does now | Rule |
+|---|---|---|
+| Inside her in a tight place (funnel.png 7) | When the lens cannot stand behind her at 0.75 of its boom it does not slide onto her back: it tries `TIGHT` in order: rise 20, 37, 54 degrees over her; the same rises from a step (0.45 m) behind her when she is under boards; then low along the floor. The first that stands at least her length (0.9 m) back wins; a fast swing (a cut) when the eased place is blocked; back to normal only after 0.4 s clear. Snapshot: `tight`, `rise` | `camera_tight` (a lock-up of boxes: at rest 2.09 m from her, 1.45 m above, she is 37 % of the height; walking out and back in, never under 0.9 m, never inside a solid) |
+| Does not rise on furniture (the STORY lane's ask 5) | `perch`: four rays 0.7 m round her measure how far the ground drops; from 0.28 m (full at 0.6) the lens rises 24 degrees more, steps 29 degrees round to her right shoulder and leans its aim 0.35 m past her. Snapshot: `perch`, `perch_h` | `camera_perch` (on a 0.7 m crate the lens is 1.57 m over her paws, the plate 0.95 m past her middle is seen 0.24 m clear of her head, both on screen; on the ground 0.79) |
+| Small at a sprint, ears like wings | Sprint mode boom 1.6, lens 60 (was 1.8, 64): 30 % of the height at 844 x 390 (walk 33 %, trot 30 %); the mode eases (boom under 3 cm, lens under half a degree a frame). The body: at a sprint the ears lie back along the neck (`sprint_w` in `dog_body.gd`) | `dog_share` (every pace at least 25 %, the easing) |
+| Left under the buttons after another lane's opening look (world-step7.png) | `cam.take_back(other_camera, seconds)`: this camera is current at once, starts where the other stood and glides to its own place AIMED AT HER the whole way. `cam.handback()` reads 0 to 1. `ui.clear_rect(w, h)`: the part of the screen clear of the stick, every button and the strips | `camera_handback` (she starts under the buttons; from the first frame of the hand back her middle is in the clear part; at rest her whole box is, on three phones) |
+
+Also (decided alone, after the sheet showed Give and Tug saying nothing from behind): while she gives
+or tugs, and the player is not holding the camera, the lens swings round to her side (`VERB_SIDE` 1.0
+rad, the side it is already on); rule `give` checks it is at least 0.7 rad round after 2 s.
+
+The night picture of "Her lunch" in `world-step7.png` was taken a few frames into the corner, while
+the STORY lane's opening look was still easing down to the chase camera (its last 1.2 s look at a
+point between the cat and the dog). See "Asked of the STORY lane" below.
+
+### The moves (`dog.gd` the brain, `dog_body.gd` the poses), a rule each
+| Move | Call (the STORY lane) | Signal | Channels (body) | State (`dog.snapshot()`) | Rule |
+|---|---|---|---|---|---|
+| Give | `dog.give(to: Vector3, seconds := 4.0) -> bool` (carrying, still, within 1.6 m); `dog.hand_over() -> Item` (lets go: the item is put down under her mouth for the story to move into their hands; she is proud); `dog.can_give(to)` | `offered(at, item)` once when the offer is up | `give` (sitting tall, nose up to them, right front paw patting the air, tail sweeping, hopeful brows) | `give`, `giving`, `gives` | `give` |
+| Tug | `dog.tug(anchor: Vector3) -> bool` (not carrying; anchor = where the other end is held); Grab lets go; `dog.tug_release()` = the OTHER side lets go | `tug_tumbled` | `tug`, `tug_pull`, `tug_shake` (front low, rump up, heaving back, head shaking in bursts), `tumble` (down on her bottom, eyes wide) | `tugging`, `tug_force` (0.35 to 1: the thumb away from the anchor pulls harder; the story judges who wins), `tug_shakes`, `tumbles`, `tumble` | `tug` |
+| Nose | `dog.add_nose_target(id, point)` / `remove_nose_target(id)`; Grab with nothing to take pushes the nearest one within 0.85 m ahead (0 to 1 m up); or `dog.nose(point, id) -> bool` | `nosed(id, at)` at the touch | `nose` (a quick push of the nose, the body leaning in) | `nose`, `nosed` (last id), `noses` | `nose` |
+| Wear | `dog.wear(thing: Node3D, seconds := 14.0) -> bool` hangs it from the body socket `body.wear` (`DogBody.WEAR_AT`, on her shoulders; a body without one: the body); `dog.take_off() -> Node3D` | `unworn(thing)` | `wear` (head lower, ears flat), `peep` (every 3.2 s her face pokes out and looks one way, then the other) | `wearing` (the thing's name), `wear`, `peep` | `wear` (it slips off by itself after `seconds`, and at any shake) |
+| Come on | set `dog.follower` (a Vector3 or a Node3D) while something could follow; Bark with it behind her (over 60 degrees off her nose, within 12 m) is "come on"; or `dog.come_on(at) -> bool` | `called(at)` (the story moves the follower) | `come_on`, `come_on_side` (+1 over her LEFT shoulder, -1 her right) | `come_on`, `calls` | `come_on` |
+| Shake | `dog.shake_off(seconds := 1.2)` (as before, now the whole body) | | `shake` (the contract's, 1 throughout), `shake_body`, `shake_wave` (0 at her nose to 1 at her tail end) | `shakes` | `shake_wave` |
+
+New sound names the brain emits (the SOUND lane's `sfx.gd` ignores names it does not have):
+`give`, `tug`, `tumble`, `nose`, `wear`, `unwear`, `come_on`, `shake`.
+
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (opened, 5 Dec 00:00)
+Made with `test/dog-moves.mjs cam|hand|moves1|moves2` (the room build, test blocks staged in the
+living room), `test/dog-sprint.mjs old|new` (the phone build's street, real keys, `?oldcam=1` for the
+old camera) and `test/dog-moves-sheet.py`. OLD beside NEW for the tight place, the crate and the hand
+back (OLD there is the director's own step 7 frame); each move at its best moment and at its worst
+angle on purpose, all from the player's camera with the controls on. What is still wrong in it:
+- **The tight place NEW is mended but not lovely:** the lens rises from a step behind her and looks
+  down steeply (54 degrees more), so she is small, seen from above, and the boards are a brown band
+  across the top third. It is staged with test blocks in the room, not the town's real gap: the first
+  look in the real gap is still owed (in the phone build, `?place=town`).
+- **The crate NEW works:** the table, the plates and the bun are beyond her; her head is low in the
+  frame and the view is from high on her right.
+- **Give** from the player's camera reads only as "she sits": the thing in her mouth is small and the
+  paw patting the air is hidden by her own body from behind. **Tug** without a rope or a puppy reads as
+  a play bow; the dropped sausages stood up beside her like a post. **Nose** reads as sniffing a board;
+  the latch is a speck. **Wear** with my test sheet (a white box with straight sides) reads as a little
+  table on her back: the real sheet is the street lane's; her face does poke out under it. In the worst
+  wear frame she had walked on into the doorway.
+- **Come on** reads at once: her face turned back over her shoulder at the camera. From in front the
+  same turn reads as a stare.
+- **Shake** cannot be judged in a still: one frame is a dog with a fanned tail. It needs moving pictures.
+- The labels of the first row overlap (the sheet maker's text is wider than its column).
+
+### The straight answer
+A child would laugh at the **tug's tumble** (the other side lets go and she flops back on her bottom,
+eyes wide, then wags) and at the **shake** in motion (the wave from her nose to the end of her tail with
+the ears flapping), and at **wear** once it is the real sheet (the silly ghost already made the director
+laugh; now she peeps out). **Come on** is charming, not funny. **Give** and **Nose** are only poses: sweet
+and clear in the quick look, but from behind they say nothing without a person or a latch that answers.
+
+### Asked of other lanes
+- **STORY:** end the opening look with `main.cam.take_back(self, 1.2)` (in `story_intro.gd`, where the
+  last segment now eases to the chase camera by itself), so the dog is aimed at from the first frame of
+  the hand back. Use the six moves by the names above (M4/M2 give, M5 tug, M9/M7 nose and come on, M11
+  wear). `dog.paws_up` and the perch camera together show the plate at the take.
+- **TOWN:** call `dog.shake_off(1.2)` when she comes out of the arch's puddle (and any water). The gap
+  under the lock-up's boards is now handled by the camera (it rises from a step behind her, then goes
+  low under the boards); no change to the gap's shape is needed.
+- **SOUND:** the eight new sound names above, if you want them heard (a soft "come on" woof, a
+  tug growl, a nose "boop", a shake's flapping ears).
+- **HERO (the painted dog):** the six new channels are not shown by `hero_body.gd`; `shake` still is.
+
+
 ## The DOG lane (4 Dec 2026, second evening pass): from the side and from behind, a dog and not parts
 
 The director's seven, from the close-up sheet, in his order, a commit and a rules run (38/38) each.

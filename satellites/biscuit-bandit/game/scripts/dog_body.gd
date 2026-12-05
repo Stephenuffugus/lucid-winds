@@ -46,6 +46,7 @@ const C_EAR_DARKER := Color(0.20, 0.11, 0.07) # the dark ear's tip
 const C_MOUTH := Color(0.36, 0.13, 0.14)
 const C_GLINT := Color(1.0, 1.0, 1.0)
 const C_MUZZLE := Color(0.88, 0.73, 0.55)    # the short soft muzzle, a warm cream (paler glared in the game light)
+const TAIL_END := Color(0.86, 0.71, 0.52)      # the tail's end: a warm cream, not white (brief 79)
 const C_SADDLE_D := Color(0.40, 0.24, 0.13)  # the wiry crest along the back
 const C_CREAM := Color(0.97, 0.89, 0.74)     # trousers, the tail's end
 const C_WHITE_TIP := Color(1.0, 0.97, 0.9)   # the tail's tip
@@ -59,6 +60,8 @@ const MOUTH_AT := Vector3(0, -0.08, -0.165)
 
 # ---- the contract surface (never rename) ----
 var mouth: Node3D                # the socket a carried thing hangs from
+var wear: Node3D                 # the socket a worn thing (a sheet, a hat) hangs from (brief 79)
+const WEAR_AT := Vector3(0, 0.5, -0.06)
 var head: Node3D                 # where a bark comes from, what the camera can frame
 var gait := "stand"              # "stand" "walk" "trot" "gallop" (the sprint gait)
 var wag := 0.3
@@ -545,6 +548,12 @@ func _make_pose_tree() -> void:
 	# the face shows from the front (4 Dec evening; was (0, -0.04, -0.2))
 	mouth.position = MOUTH_AT
 	head.add_child(mouth)
+	# the socket a worn thing hangs from (brief 79: a sheet, a hat): on top of her
+	# back at the shoulders, so it moves with the body, not the head
+	wear = Node3D.new()
+	wear.name = "Wear"
+	wear.position = WEAR_AT
+	model.add_child(wear)
 	for s in ["l", "r"]:
 		ears.append(_pnode(head, "Ear_" + s, "ear_" + s + "1"))
 	for i in 4:
@@ -667,6 +676,24 @@ func _build_shapes() -> void:
 		[0.16, 0.386, 0.133, 0.126], [0.215, 0.387, 0.13, 0.12], [0.26, 0.388, 0.11, 0.1],
 		[0.29, 0.389, 0.075, 0.068], [0.304, 0.39, 0.032, 0.03]], 16, C_COAT, NOCOL, C_BELLY,
 		[saddle, cap, [Vector3(0, -0.35, -1).normalized(), 0.15, 0.55, C_WHITE]])
+	# the line of her back (brief 79: it was one bare smooth line): a soft ridge of
+	# fur along the top from the withers to the rump, low and wide, the saddle's own
+	# colour with a little light on its top, fur ridges spiralling along it. One
+	# continuous ridge, so it can never read as a row of spots.
+	var rp := []
+	var rr := []
+	var rc := []
+	var rw := []
+	var rl := []
+	var tops := [[-0.2, 0.497], [-0.13, 0.501], [-0.07, 0.499], [-0.012, 0.491], [0.045, 0.49], [0.1, 0.497], [0.16, 0.503], [0.215, 0.498], [0.26, 0.48]]
+	for i in tops.size():
+		var s := float(i) / float(tops.size() - 1)
+		rp.append(Vector3(0, float(tops[i][1]) - 0.004, float(tops[i][0])))
+		rr.append(lerpf(0.012, 0.027, sin(s * PI)))
+		rc.append(C_SADDLE.lerp(C_COAT, 0.15))
+		rw.append([B["root"], B["root"], 0.0])
+		rl.append(0.34 * sin(s * PI))
+	_loft(rp, rr, rc, rw, 8, rl, 4, 38.0, C_SADDLE.lerp(C_COAT, 0.35), NOCOL, Vector3.UP, Vector2(1.6, 0.72), true)
 	# soft tufts under the belly (lying back along it, a fringe, not a row of
 	# teats) and along the back of the neck
 	for bz in [[-0.085, 0.05], [-0.03, 0.045], [-0.06, 0.0]]:
@@ -871,8 +898,8 @@ func _build_shapes() -> void:
 		var z := 0.285 + s * TL
 		tp.append(Vector3(0, 0.45, z))
 		# slim at the root, fullest two thirds along, closing to a soft round end
-		trd.append(lerpf(0.03, 0.06, _ss(0.0, 0.62, s)) * (1.0 - 0.55 * _ss(0.8, 1.0, s)))
-		tcl.append(C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s)))
+		trd.append(lerpf(0.03, 0.06, _ss(0.0, 0.62, s)) * (1.0 - 0.78 * _ss(0.74, 1.0, s)))
+		tcl.append(C_COAT.lerp(TAIL_END, _ss(0.68, 0.97, s)))
 		twt.append(_chain_w("tail", 5, 0.3, 0.07, z))
 		tlb.append(lerpf(0.05, 0.2, _ss(0.1, 0.6, s)))
 	_loft(tp, trd, tcl, twt, 12, tlb, 6, 11.0, C_SADDLE, C_TUFT)
@@ -884,14 +911,17 @@ func _build_shapes() -> void:
 		var bi := clampi(int(round((z - 0.3) / 0.07)), 0, 4)
 		var bz := 0.3 + bi * 0.07
 		var r := lerpf(0.03, 0.06, _ss(0.0, 0.62, s))
-		var c0 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s))
-		var c1 := C_COAT.lerp(C_CREAM, _ss(0.6, 0.92, s + 0.12)).lerp(C_TUFT, 0.2)
+		var c0 := C_COAT.lerp(TAIL_END, _ss(0.68, 0.97, s))
+		var c1 := C_COAT.lerp(TAIL_END, _ss(0.68, 0.97, s + 0.12)).lerp(C_TUFT, 0.2)
 		for k in 4:
 			var a := TAU * (k + 0.5 * (ri % 2)) / 4.0 + 0.4
 			var u := Vector3(cos(a), sin(a), 0)
 			_tuft("tail%d" % bi, Vector3(u.x * r * 0.7, u.y * r * 0.7, z - bz), u * (0.45 - ri * 0.1) + Vector3(0, 0, 1), 0.075 + ri * 0.004, 0.03, c0, c1, Vector3(0, -0.1, 0.02), 0.5, 5, u)
 	# the soft end
-	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.06, 1), 0.06, 0.03, C_CREAM, C_CREAM.lightened(0.08), Vector3(0, -0.15, 0), 0.75, 6)
+	# (brief 79: from three quarters behind the cream end read as a cotton puff:
+	# now the cream is warmer and only the last quarter, and the end is a soft
+	# point lying in line, not a ball)
+	_tuft("tail4", Vector3(0, 0, 0.1), Vector3(0, -0.04, 1), 0.075, 0.02, TAIL_END, TAIL_END.lightened(0.05), Vector3(0, -0.1, 0), 0.5, 6)
 	_mark("tail")
 
 func _ball(r: float, seg: int, rings: int) -> SphereMesh:
@@ -1081,6 +1111,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 			else:
 				hip_a = lerpf(hip_a, -0.3, dig)
 				knee_a = lerpf(knee_a, 0.35, dig)
+		# the whole-body shake: legs braced wide
+		hip_z += (-0.14 if i % 2 == 0 else 0.14) * clampf(_c("shake_body"), 0.0, 1.0)
 		# the zoomies' tuck: hind legs come forward under the body
 		if tuck > 0.0 and i >= 2:
 			hip_a -= 0.35 * tuck
@@ -1108,15 +1140,26 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# with a big wag, the rump swings with the tail (the whole back end wags)
 	trot_w = clampf(1.0 - absf(speed - 3.3) / 1.8, 0.0, 1.0) * moving
 	var wig := sin(phase * TAU) * 0.11 * trot_w + wag_swing * 0.22 * wag * (1.0 - moving) * (1.0 - lie)
-	var ry := skid * 0.88 + swing + wig
-	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
+	# the whole-body shake (shake_body, shake_wave): a bump of shaking that rolls
+	# from the nose (wave 0) to the tail's end (wave 1); here the shoulders and hips
+	var sb := clampf(_c("shake_body"), 0.0, 1.0)
+	var sw := clampf(_c("shake_wave"), 0.0, 1.0)
+	sk_head = sb * _bump(sw, 0.18, 0.3)
+	sk_shoulder = sb * _bump(sw, 0.4, 0.3)
+	sk_hip = sb * _bump(sw, 0.62, 0.3)
+	sk_tail = sb * _bump(sw, 0.85, 0.3)
+	var shake_old := shake * (1.0 - sb)
+	var ry := skid * 0.88 + swing + wig + sin(t * TAU * 7.5 - 1.6) * 0.32 * sk_hip
+	var rz := roll * 1.35 + sin(t * TAU * 7.0) * 0.3 * shake_old + sin(t * TAU * 7.5 - 0.8) * 0.42 * sk_shoulder + lean + skid * 0.28 + sin(phase * TAU) * 0.06 * trot_w
 	var root_pos := Vector3(0.26 * sin(ry), bob + bark_k * 0.018 - sit_e * 0.075 - guilty_w * 0.06 - squash * 0.04 - lie * 0.2 + breathe + roll * 0.04, 0)
 	root_pos.x += roll * 0.32
 	# digging: nose down, the rear up
 	root_pos.y += dig * 0.03
 	root_pos.y -= 0.04 * sneak
 	root_pos.y += 0.02 * clampf(_c("give"), 0.0, 1.0) * sit_e
-	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry, rz)
+	root_pos.z -= 0.05 * clampf(_c("nose"), 0.0, 1.0)
+	var cw0 := clampf(_c("come_on"), 0.0, 1.0)
+	var root_rot := Vector3(pitch + sit_e * 0.42 + 0.08 * clampf(_c("give"), 0.0, 1.0) * sit_e - guilty_w * 0.06 - lie * 0.06 + tuck * 0.12 - dig * 0.2, ry + 0.3 * signf(_c("come_on_side", 1.0)) * cw0, rz)
 	# paws up at an edge (channels paws_up 0..1, paws_h the edge's height over her
 	# paws): she rears onto her hind legs, the hind feet step in under her, front
 	# paws on the edge PAWS_EDGE ahead, her head out over the top
@@ -1164,6 +1207,38 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 				_leg[i] = l.lerp(Vector3(1.02, 0.62, (-0.1 if i == 0 else 0.1)), bw)
 			else:
 				_leg[i] = l.lerp(Vector3(0.42, 0.0, (-0.06 if i == 2 else 0.06)), bw)
+	# tug (channels tug, tug_pull, tug_shake): front low and braced, rump up, the
+	# whole body heaving back; the tumble (channel tumble): down on her bottom with
+	# the front paws coming up, a bump
+	var tg := clampf(_c("tug"), 0.0, 1.0)
+	tg = tg * tg * (3.0 - 2.0 * tg)
+	var tpull := clampf(_c("tug_pull"), 0.0, 1.0)
+	var tsh := clampf(_c("tug_shake"), 0.0, 1.0)
+	var tb := clampf(_c("tumble"), 0.0, 1.0)
+	tb = tb * tb * (3.0 - 2.0 * tb)
+	tug_a = 0.0
+	if tg > 0.0:
+		tug_a = (-0.22 - 0.12 * tpull) * tg
+		var R3 := Basis(Vector3.RIGHT, tug_a)
+		var hr3 := Vector3(0, 0.35, 0.2)
+		root_rot.x += tug_a
+		root_pos += (hr3 - R3 * hr3) + Vector3(0, -0.02 * tg, 0.05 * tpull * tg)
+		root_rot.y += sin(t * TAU * 4.5) * 0.12 * tsh * tg
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(0.62 + 0.1 * tpull, 0.35, (-0.1 if i == 0 else 0.1)), tg)
+			else:
+				_leg[i] = l.lerp(Vector3(0.12 - 0.15 * tpull, 0.32, (-0.08 if i == 2 else 0.08)), tg)
+	if tb > 0.0:
+		root_rot.x += 0.45 * tb
+		root_pos.y -= 0.06 * tb
+		for i in 4:
+			var l: Vector3 = _leg[i]
+			if i < 2:
+				_leg[i] = l.lerp(Vector3(-0.2, -0.9, (-0.15 if i == 0 else 0.15)), tb)
+			else:
+				_leg[i] = l.lerp(Vector3(1.0, -1.7, (-0.2 if i == 2 else 0.2)), tb)
 	# give (channel give): sitting tall to offer, the right front paw lifting and
 	# patting the air now and then, as a dog does when it wants you to take it
 	var gv := clampf(_c("give"), 0.0, 1.0)
@@ -1206,7 +1281,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# under the platter the head tips back
 	var hx := bark_k * 0.28 - guilty_w * 0.32 + heavy * 0.34 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
 	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0) - wig
-	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake
+	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake_old + sin(t * TAU * 7.5 + 0.9) * 0.75 * sk_head
 	hx -= dig * 0.6
 	hx -= 0.32 * sneak
 	if scratch > 0.0:
@@ -1223,6 +1298,39 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var greet_off := Vector3(0, -0.05, -0.1) * hw
 	if hw > 0.0:
 		hx += -0.1 * hw + sin(t * TAU * 7.0) * 0.03 * hw * (1.0 if sin(t * TAU * 0.7) > 0.0 else 0.0)
+	# tug: the head low and pulled back, shaking side to side in bursts
+	if tg > 0.0:
+		hx += (-0.15 - tug_a * 0.8) * tg
+		hy += sin(t * TAU * 4.5) * 0.5 * tsh * tg
+		hz += sin(t * TAU * 4.5 + 0.7) * 0.3 * tsh * tg
+		greet_off += Vector3(0, 0, 0.03 * tpull) * tg
+	if tb > 0.0:
+		hx += 0.25 * tb
+	# come on (channels come_on, come_on_side): the body twists and the head
+	# turns right round over one shoulder, chin up, to look back at the follower
+	var cw := clampf(_c("come_on"), 0.0, 1.0)
+	cw = cw * cw * (3.0 - 2.0 * cw)
+	if cw > 0.0:
+		var cs := signf(_c("come_on_side", 1.0))
+		hy += 1.45 * cs * cw
+		hx += 0.12 * cw
+		hz += 0.18 * cs * cw
+	# wear (channel wear): under the sheet her head is lower and her ears flat;
+	# peep (channel peep): now and then her face pokes out at the front edge and
+	# looks one way, then the other
+	var ww := clampf(_c("wear"), 0.0, 1.0)
+	var pp := clampf(_c("peep"), 0.0, 1.0)
+	pp = pp * pp * (3.0 - 2.0 * pp)
+	if ww > 0.0:
+		hx -= 0.12 * ww * (1.0 - pp)
+		hy += sin(t * TAU * 0.45) * 0.55 * pp
+		greet_off += Vector3(0, -0.015, -0.09) * pp
+	# nose (channel nose): a quick push of the nose forward into the thing; the
+	# body leans in behind it
+	var nw := clampf(_c("nose"), 0.0, 1.0)
+	if nw > 0.0:
+		greet_off += Vector3(0, -0.01, -0.13) * nw
+		hx += 0.08 * nw
 	# give: the nose comes up to them (the thing held up), a little forward
 	if gv > 0.0:
 		hx += 0.12 * gv
@@ -1303,7 +1411,7 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		# lying down, the tail wraps round beside the body
 		yy += 0.32 * _c("lie")
 		# the shake runs on down the tail, a beat behind the body
-		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake")
+		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake") * (1.0 - clampf(_c("shake_body"), 0.0, 1.0)) + sin(t * TAU * 7.5 - 2.4 - i * 0.5) * 0.7 * sk_tail
 		# a scruffy tail is a little floppy at the tip
 		if i >= 3:
 			xx += 0.05 * (1.0 - stiff)
@@ -1328,9 +1436,19 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 
 const EAR_OUT := 0.42           # the ears flare out from the head at rest (seen past its outline from behind)
 const EAR_FOLD := -0.32         # and fold down at their middle, so the tips hang
+var sk_head := 0.0              # the whole-body shake's weight at the head, shoulders, hips, tail
+var sk_shoulder := 0.0
+var sk_hip := 0.0
+var sk_tail := 0.0
+var tug_a := 0.0                # the tug's forward pitch of the body (front low, rump up)
 var sprint_w := 0.0             # how much of a full sprint this is (the ears lie back)
 var trot_w := 0.0               # how much of a trot this is (0 at a stand or a sprint), for the bounces
 var tag_s := [Vector2.ZERO, Vector2.ZERO]   # the tag's swing [angle (x fore/aft, y sideways), velocity]
+
+## A soft bump: 1 at c, 0 at c +- w.
+static func _bump(x: float, c: float, w: float) -> float:
+	var k := clampf(1.0 - absf(x - c) / w, 0.0, 1.0)
+	return k * k * (3.0 - 2.0 * k)
 
 func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream := 0.0) -> void:
 	# the head's acceleration, in the body's frame: the ears lag behind it
