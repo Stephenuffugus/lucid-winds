@@ -1,20 +1,18 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 03:40 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top):**
-the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8 head (90fd57aa0) is merged
-in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings the lens to her side and
-is a two-shot (the AIM leans toward them, 061447bcc); what she does matches the paw's sign (pat the hello pose,
-play a play bow, ask a head tilt, carrying a give; a40df8f5b). Rules 48/48 (`hello_button` new). The other
-lanes' suites with this dog: story 22/22, street 15/15, sniff 11/11, town 28/28, home 5/5. All of brief 79
-(camera four faults, six moves, back and tail) was in before the restart. See the top of NOTES.md.
-Pictures: `test/dog-hello.mjs` (the room build; shots in /tmp/biscuit-scratch/shots/hello-*.png, shot before
-the play bow), the street sprint NEW (`test/dog-sprint.mjs new` on the world build in
-/tmp/biscuit-scratch/worldweb; its OLD run never moved her: a page with no touch yet holds her still, and the
-old camera run had no touch), the room sprint OLD/NEW (`test/dog-moves.mjs sprint`, taps first) and the real
-gap OLD/NEW (`test/dog-gap.mjs` on the town build in /tmp/biscuit-scratch/townweb) queued in ONE lock turn by
-/tmp/biscuit-scratch/pics.sh (the server serves the symlink /tmp/biscuit-scratch/cur, started outside the
-lock). Last night's cells are cut from the 23:55 sheet into /tmp/biscuit-scratch/oldcells/ (a copy of that
-sheet: /tmp/biscuit-scratch/dog-moves-2355.png). Then `test/dog-moves-make.sh` makes the sheet, then the report.
+**State, 5 Dec 2026, 04:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
+but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
+head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings
+the lens to her side and is a two-shot (061447bcc); what she does matches the paw's sign (pat the hello pose,
+play a play bow, ask a head tilt; a40df8f5b); a hello is a short stop even with the stick held (d8fc4b7a4);
+the paw says Give only within Give's reach (bba768b4d). Rules 48/48 (`hello_button` new). The other lanes'
+suites with this dog: story 22/22, street 15/15, sniff 11/11, town 28/28, home 5/5. All of brief 79 (camera
+four faults, six moves, back and tail) was in before the restart. The sheet `dog-moves.png` is remade
+(`test/dog-moves-make.sh`; last night's kept as `dog-moves-before-hello.png`), with three cells NOT SHOT: the
+real gap OLD/NEW (`test/dog-gap.mjs` on a town build: the cross runner did not reach the gap in 175 s on
+this busy box) and the room sprint OLD/NEW (`test/dog-moves.mjs sprint`: the debug drive did not move her in
+that script, unexplained; the hello script on the same build moved her). See the top of NOTES.md: the hello
+table, what is wrong in the sheet, the straight answer, the asks of other lanes.
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of

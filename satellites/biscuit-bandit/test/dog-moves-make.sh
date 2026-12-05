@@ -21,12 +21,12 @@ PAW="597,123,791,213"
 python3 "$HERE/dog-moves-sheet.py" "$OUT" \
   "1 TIGHT OLD (staged): the lens slides onto her back|$O/tight-old.png" \
   "1 TIGHT NEW (staged): rises from a step behind, looks down|$O/tight-new.png" \
-  "1 REAL GAP OLD (the lock-up, town build)|$(pick $SH/gap-old-$GO.png)" \
-  "1 REAL GAP NEW (the lock-up, town build)|$(pick $SH/gap-new-$GN.png)" \
+  "1 REAL GAP OLD (the lock-up, town build; see NOTES)|$(pick $SH/gap-old-$GO.png)" \
+  "1 REAL GAP NEW (the lock-up, town build; see NOTES)|$(pick $SH/gap-new-$GN.png)" \
   "2 ON A CRATE OLD: her head hides the table|$O/perch-old.png" \
   "2 ON A CRATE NEW: over her right shoulder, the table beyond|$O/perch-new.png" \
-  "3 SPRINT OLD (the room, old camera)|$(pick $SH/moves-sprint-old.png)" \
-  "3 SPRINT NEW (the room)|$(pick $SH/moves-sprint-new.png)" \
+  "3 SPRINT OLD (the room, old camera; see NOTES)|$(pick $SH/moves-sprint-old.png)" \
+  "3 SPRINT NEW (the room; see NOTES)|$(pick $SH/moves-sprint-new.png)" \
   "4 HAND BACK OLD (step 7, Her lunch at Night)|$O/handback-old.png" \
   "4 HAND BACK NEW: 0.4 s into the glide, aimed at her|$O/handback-glide.png" \
   "4 HAND BACK NEW: at rest, in the clear part|$O/handback-rest.png" \
@@ -38,7 +38,7 @@ python3 "$HERE/dog-moves-sheet.py" "$OUT" \
   "HELLO carrying: the paw says Give|$SH/hello-give-paw.png" \
   "HELLO = GIVE: she sits and offers the sausages up|$SH/hello-give.png" \
   "HELLO worst: lens held in front, they are behind it|$SH/hello-worst-paw.png" \
-  "HELLO worst: after the tap (the player holds the lens)|$SH/hello-worst-said.png" \
+  "HELLO worst: after the tap, lens held (shot before play = a bow)|$SH/hello-worst-said.png" \
   "the paw close (pat: a heart)|$SH/hello-paw.png|$PAW" \
   "the paw close (give: an open hand, label Give)|$SH/hello-give-paw.png|$PAW" \
   "GIVE (by call): sits and offers it|$O/give.png" \

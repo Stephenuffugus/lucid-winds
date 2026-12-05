@@ -20,10 +20,45 @@ the CAST and STORY lanes build against (the contract is in BISCUIT-COMMON.md, 01
 With this dog (5 Dec, 02:10 UTC, each lane's own suite in its own scratch under /tmp/biscuit-scratch/lanes):
 story 22/22, street 15/15, sniff 11/11, town 28/28, home 5/5.
 
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (remade 04:05 UTC 5 Dec, opened)
+Made by `test/dog-moves-make.sh` (480 KB): the four camera faults OLD beside NEW, the hello button, the six
+moves at their best and at their worst angle, all from the player's camera at 844 x 390 with the controls
+on. Last night's sheet is kept beside it as `dog-moves-before-hello.png`; its cells (the staged tight place,
+the crate, the hand back, the six moves) are reused, cut from it. What is still wrong in it:
+- **Three cells are NOT SHOT:** the real gap OLD and NEW (the town build's cross runner did not reach the
+  lock-up within 175 s in a browser on this box, both runs) and the room sprint OLD/NEW (the debug drive did
+  not move her in that script, twice, while the same build moved her in the hello script; not explained, and
+  headless she sprints with either camera). Camera fault 3 has only the street NEW (34 % of the height at
+  6.3 m/s) and the rule `dog_share`; fault 1 only the staged lock-up.
+- **The paw reads:** a gold disc that pops in and pulses, a white paw print, the heart for pat. The open
+  hand for Give is too small to read at phone size (the word Give does the work).
+- **The two-shot works but faces do not meet:** she is in profile looking up at the stand-in, whose head is
+  at the top edge. A grown-up 1.6 m off is mostly legs from a dog's-eye lens: the CAST lane's crouch is what
+  makes the hello read. Her face in profile is dark (the dark left ear over her cheek, in shade).
+- **The worst angle:** with the player holding the lens in front of her, the paw lights for someone behind
+  the lens; nothing on screen says who.
+- **HELLO no one:** the lens had not settled after the test placed her (she fills the middle). A staging
+  frame, not the game.
+- **Her tail from behind and three quarters reads as a splayed whisk** (the cream tip's tufts fan out): not
+  the cotton puff any more, but not a soft brush either.
+- The last worst-angle frame was shot before a `play` neighbour got the play bow (it shows the hello pose).
+
+### The straight answer (with the hello)
+A child laughs at the **tug's tumble**, the **shake** in motion and **wear** with the real sheet. The
+**hello's play bow** at the child or a puppy is a smile; the hello's laugh comes from the answer (the ball
+thrown, the crust, the fuss), which is the CAST lane's. **Come on** is charming. **Give**, **Nose** and the
+plain **hello** (pat) are poses: clear, but they say nothing without someone who answers.
+
 Asked of the CAST lane: put every person and animal in `greetable` with `on_dog_hello`; give a
 `greet_spot()` at the height of their hands or face (she faces it; the button measures to it). For a
 person holding out a hand for the thing in her mouth: connect `dog.offered` (or check `dog.giving()`
-in `on_dog_hello`) and call `dog.hand_over()`.
+in `on_dog_hello`) and call `dog.hand_over()`. Crouch or bend so faces meet at her height (the two-shot shows only legs otherwise).
+Asked of the STORY lane: what a hello is worth (signal `said_hello(node)`, state `hellos`, `said_to`); still:
+end the opening look with `main.cam.take_back(self, 1.2)`. Asked of the SOUND lane: a sound for the name
+`hello` (a soft happy whine or a snort), with the eight names of brief 79. Asked of the TOWN lane: the
+cross runner's gap leg on a busy box (the dog lane's gap pictures never reached it); `dog.shake_off(1.2)` at
+the puddle. Asked of the WORLD lane: step 9 carries the paw with no lane's line; a gamepad has no hello yet
+(A is Grab; the contract names only the paw and E): the owner's call if pads matter.
 
 ## The DOG lane, brief 79 (4 Dec 2026, night): the camera's four faults and six new moves
 
