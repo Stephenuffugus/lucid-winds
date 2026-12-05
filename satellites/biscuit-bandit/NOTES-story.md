@@ -1,5 +1,13 @@
 # NOTES-story.md: the STORY lane (the old lady's corner, "Her lunch", "Hide and seek with the cat", "The ball over the wall")
 
+## RESUME, BRIEF 131 (STEP 10 "the evening lives in Home", 5 Dec from 11:20 UTC; keep this block true)
+Brief: `/home/codespace/lw-drafts/week-dec03/briefs/131-biscuit-story-the-evening-lives-in-home.md`. Report to
+`/home/codespace/lw-drafts/week-dec03/reports/131-biscuit-story-the-evening-lives-in-home.md`. Stop 14:50 UTC.
+- NEXT (1): merge, one at a time, rules after each: biscuit-dec04 (7271da342 at 11:19), biscuit-town-dec04
+  (a50774d29), biscuit-cast-dec04 (989b602e4), biscuit-world-dec04 (0d89219fc).
+- then (2) the evening on HOME, (3) real parts, (4) the window staircase and the cat back in 8 s, (5) the
+  director's faults, (6) the bot on Home through the title, the sheet `sheets/story-evening-2.png`.
+
 ## RESUME, BRIEF 113 (STEP 10 "the evening", 5 Dec from 07:49 UTC; keep this block true)
 Built on a RECOMMENDATION (the plan's part 3): does time pass (a slow day of four parts that moves by itself,
 a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few words, four at most in a bubble).
