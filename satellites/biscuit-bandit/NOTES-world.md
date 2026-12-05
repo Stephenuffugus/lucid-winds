@@ -26,6 +26,17 @@
   Queued 13:37: special3, hbx@422, play, night2, title. The OLD cells (brief 129's b15 and 118's) are cropped out of
   `sheets/look-2.png` into `/tmp/biscuit-scratch-world/old2/` (400 x 185 each). In code, not built: the tour rows
   carry the shadow pass's own draws/tris (`sh_draws`, `sh_tris`). TOWN restarted its job 130 at 13:27.
+- SEEN on b18 (opened): special3 13:42 (midday cold blue-grey, shaded walls near-black navy; the evening gate a pink
+  frame with a salmon wall band; the dream a pale wash, she +0.04, its things behind the lens); hbx 13:50 (green_street
+  evening 63,291 at 7.5 m, 59,731 at 5 m, 57,961 at 3.5 m, 56,949 no shadow; night 52,343; gate 55,637 / 50,701);
+  play 14:00 (after Play x2 SHOT at last: she wakes in the basket, lens behind her; the kennel roof the loudest red);
+  night2 14:09 (grey-blue, not violet; the salmon disc gone, she glows in the pool, pool +0.167 from 10 m; but the
+  pool lit the pavement strip, not the road; no pool from her gate (TOWN's lamps not merged)); title 14:17 (no pill,
+  street behind her; but she was cut by the bottom edge, seen from behind, the lens held at 1.5 m by the house wall).
+- MENDED: 19a24afb3 (midday, evening, dream), d8f4f3885 (budget: evening reach 4.5 m, morning 7.5 m, dome 640 tris;
+  pool = the lamp's whole reach, post shadow 0.4; door fanlight spill), 6372c0726 (the title's frame).
+- b19 = d8f4f3885 serves on 8959 from 14:21 (chain b19: reads1..4, special3, night2). trial = merge-tree of 6372c0726
+  + TOWN 970708c80 (pictures only, never committed; scratch `/tmp/biscuit-scratch-world/trial`), tour trial1 + title.
 
 ## Step 10, THE LOOK'S SECOND PASS (brief 129, "night is night", from 10:35 UTC 5 Dec) — RESUME (keep true)
 - MERGED: the dog eb3c127da (0cbf06f20), the cast ef5dea5f8 (50c4da98e). NOT the town or the story (brief 119).
