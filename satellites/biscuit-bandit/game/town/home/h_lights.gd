@@ -49,6 +49,8 @@ func _lamps() -> void:
 	for d in home.get("doors"):
 		_lamp(Vector3(float(d[0]) + 0.72, float(d[3]) + 2.08, float(d[1]) + float(d[2]) * 0.17), Color(1.0, 0.8, 0.5), 3.0, "porch")
 	_lamp(Vector3(HomeCorner.KDOOR.y + 0.3, 2.05, HomeCorner.KZ.y + 0.12), Color(1.0, 0.8, 0.5), 3.5, "porch")
+	# her kitchen's pendant over the table (a warm room, not a dark box, at evening and night)
+	_lamp(Vector3(8.55, HomeCorner.KCEIL - 0.72, -10.45), Color(1.0, 0.8, 0.52), 4.0, "room")
 	# the baker's shop windows (a warm wash on the pavement at evening)
 	_lamp(Vector3(45.0, 1.6, 13.2), Color(1.0, 0.82, 0.55), 4.5, "shop")
 

@@ -211,6 +211,10 @@ func _kitchen_inside() -> void:
 			for lz in [-0.18, 0.18]:
 				g.box(Vector3(0.035, 0.45, 0.035), cp + cb * Vector3(lx, 0.225, lz), C_WOOD_DK, false)
 		g.box(Vector3(0.42, 0.5, 0.035), cp + cb * Vector3(0, 0.72, -0.19), C_WOOD, false, cb)
+	# the pendant over the table (a lamp: HomeLights marks it for the WORLD lane's pools)
+	g.box(Vector3(0.015, 0.5, 0.015), tc + Vector3(0, KCEIL - 0.25, 0), C_IRON, false)
+	g.cyl(0.05, 0.22, tc + Vector3(0, KCEIL - 0.6, 0), Color(0.86, 0.5, 0.25), 0.2, 10)
+	g.sphere(0.07, tc + Vector3(0, KCEIL - 0.72, 0), Color(1.0, 0.93, 0.66), Vector3.ONE, 8, 4)
 	# the dresser on the west wall: cupboards below, open shelves of plates, mugs on hooks
 	var dzr := Vector2(-11.5, -9.3)
 	var dxw := ix.x
