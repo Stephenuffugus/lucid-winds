@@ -121,8 +121,20 @@ func still_time() -> float:
 ## startling sound (a bark, a hard landing, a bump, a scrabble, a skid, a drop)
 ## for QUIET_AFTER seconds. A trot or a sprint is never quiet. A cat or a person
 ## in a story asks `dog.quiet` (the bridge: state's dog.quiet). No new button.
-const QUIET_STICK := 0.55
+const QUIET_STICK := 0.42
 const QUIET_AFTER := 0.8
+## Step 10: the reach that ends the walk (the stick's push, 0..1); a trot by +0.3
+const WALK_REACH := 0.42
+const SOFT_WALK_SNEAK := 0.35
+## How far she can be heard: `heard_r` (metres), for the STORY and CAST lanes
+const HEARD_STILL := 1.0
+const HEARD_BASE := 2.0
+const HEARD_PER_MS := 1.6         # walk 4.6 m, trot 7.8, run 13.2
+const HEARD_SNEAK := 0.3          # sneaking: under 1.5 m
+const HEARD_LOUD := 10.0
+var heard_r := 1.0
+func heard_radius() -> float:
+	return heard_r
 const LOUD := ["bark", "bark_muffled", "land", "thunk", "drop", "snag", "deliver"]
 var quiet := true
 var sneaking := false             # moving, softly (the quiet walk)
@@ -366,13 +378,18 @@ func _physics_process(dt: float) -> void:
 	var target_speed := 0.0
 	var sprinting := false
 	if m > 0.05 and not sitting:
-		if (sprint_input and m > 0.3) or auto_sprint:
+		# the gait is the stick's reach (step 10): a small push walks, half trots,
+		# full runs (the touch stick sets sprint_input at full reach, ui.run_on);
+		# Sneak caps it all at a creep
+		if ((sprint_input and m > 0.3) or auto_sprint) and not sneak_on:
 			target_speed = SPRINT if not auto_sprint else 5.6
 			sprinting = not auto_sprint
-		elif walk_input or m < 0.55:
-			target_speed = WALK * clampf(m / 0.55, 0.35, 1.0)
+		elif walk_input or m < WALK_REACH:
+			target_speed = WALK * clampf(m / WALK_REACH, 0.35, 1.0)
 		else:
-			target_speed = lerpf(WALK, TROT, clampf((m - 0.55) / 0.35, 0.0, 1.0))
+			target_speed = lerpf(WALK, TROT, clampf((m - WALK_REACH) / 0.3, 0.0, 1.0))
+		if sneak_on:
+			target_speed = minf(target_speed, SNEAK_SPEED * clampf(m / 0.6, 0.4, 1.0))
 		target_speed *= mult
 		var want := atan2(-mi.x, -mi.z)
 		var delta := wrapf(want - heading, -PI, PI)
@@ -484,12 +501,28 @@ func _physics_process(dt: float) -> void:
 	_wear_tick(dt)
 	_come_tick(dt)
 	_shake_tick(dt)
-	# the quiet walk: a part-way stick, on the ground, at a walk
-	sneaking = is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
+	# the quiet walk: a part-way stick, on the ground, at a walk; or the Sneak toggle
+	var soft_walk := is_on_floor() and not sprinting and not auto_sprint and m > 0.05 and (m < QUIET_STICK or walk_input) and real <= WALK + 0.15
+	sneaking = soft_walk or (sneak_on and is_on_floor() and real <= SNEAK_SPEED + 0.2)
 	if mood.scrabble_t > 0.0 or mood.skid_t > 0.0:
 		noisy_t = 0.0
-	sneak = move_toward(sneak, 1.0 if sneaking else 0.0, dt * 4.0)
+	# the body's channel: the Sneak toggle is belly low (1, standing still too); the
+	# part-way stick only careful paws and a lowered head (SOFT_WALK_SNEAK)
+	var sneak_to := 0.0
+	if sneak_on and not sitting and not lie_on:
+		sneak_to = 1.0
+	elif soft_walk:
+		sneak_to = SOFT_WALK_SNEAK
+	sneak = move_toward(sneak, sneak_to, dt * 4.0)
 	quiet = is_on_floor() and noisy_t >= QUIET_AFTER and (sneaking or real < 0.2)
+	# how far she can be heard (metres): paws and collar by her speed, a fifth of
+	# it sneaking, anything startling (a bark, a landing, a skid) loud for a moment
+	var hr := HEARD_STILL if real < 0.15 else HEARD_BASE + real * HEARD_PER_MS
+	if sneak_on:
+		hr *= HEARD_SNEAK
+	if noisy_t < QUIET_AFTER:
+		hr = maxf(hr, HEARD_LOUD)
+	heard_r = hr if hr > heard_r else move_toward(heard_r, hr, dt * 6.0)
 	# carried thing
 	if carrying:
 		# the sausages hang from one corner of the mouth, not its middle
@@ -1940,7 +1973,7 @@ func snapshot() -> Dictionary:
 		"guilty": guilty_t > 0.0, "turn_prompt": turn_prompt > 0.0, "pleasure": snappedf(pleasure, 0.01),
 		"wag": snappedf(body.wag, 0.01), "jumps": jump_count, "barks": bark_count, "mouth": Item._v(mouth_pos()),
 		"proxy_on": not proxy_cs.disabled, "mood": mood.snapshot(), "ch": _ch_snap(),
-		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
+		"quiet": quiet, "sneaking": sneaking, "sneak_on": sneak_on, "heard_r": snappedf(heard_r, 0.01), "lie_on": lie_on, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
 		"greet_near": str(greet_near.name) if greet_near else "", "greet_kind": greet_kind(), "hellos": hellos, "said_to": said_to, "hello_hold": snappedf(hi_hold, 0.01),

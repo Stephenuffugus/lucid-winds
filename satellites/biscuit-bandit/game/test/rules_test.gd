@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -86,6 +86,7 @@ func _ready() -> void:
 			"sausages_after": r = await case_sausages_after()
 			"lens_up": r = await case_lens_up()
 			"screen_layout": r = await case_screen_layout()
+			"gait_sneak": r = await case_gait_sneak()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -465,7 +466,7 @@ func case_under_table() -> Dictionary:
 			dd.y = 0
 			if dd.length() < 0.2:
 				break
-			stick(dd, 0.6)
+			stick(dd, 0.48)     # step 10: the same pace as the old 0.6 under the new reach
 			await frames(1)
 			out_f += 1
 	_release_all()
@@ -1305,7 +1306,7 @@ func case_quiet_walk() -> Dictionary:
 	_release_all()
 	fl.queue_free()
 	await frames(2)
-	var ok: bool = still_quiet and q == 80 and sneak_max > 0.9 and gait_s == "walk" and spd <= 1.75 and loud == 50 and gait_t == "trot" and sneak_t < 0.1 and stop_quiet and bark_quiet and after_quiet and soft_still and not soft_moving and not loud_bark_quiet
+	var ok: bool = still_quiet and q == 80 and sneak_max > 0.3 and sneak_max < 0.5 and gait_s == "walk" and spd <= 1.75 and loud == 50 and gait_t == "trot" and sneak_t < 0.1 and stop_quiet and bark_quiet and after_quiet and soft_still and not soft_moving and not loud_bark_quiet
 	if g.dog.body.has_method("bone_pose"):
 		ok = ok and nose_s < nose_t - 0.04
 	return {"pass": ok, "still_quiet": still_quiet, "quiet_frames_of_80": q, "sneak": snappedf(sneak_max, 0.01), "walk_gait": gait_s, "walk_speed": snappedf(spd, 0.01),
@@ -1573,7 +1574,7 @@ func case_camera_tight() -> Dictionary:
 	var rest_box: Dictionary = g.dog.screen_box(VP)
 	at_rest = {"cam_dist": snappedf(cd, 0.01), "cam_above": snappedf(g.cam.global_position.y - g.dog.global_position.y, 0.01), "h": rest_box["h"], "tight": g.cam.tight_i, "cam": g.cam.snapshot(), "dog": Item._v(g.dog.global_position)}
 	# and walking out under the boards and back in, frame by frame
-	for leg in [[Vector3(0, 0, -1.2), 0.5], [Vector3(0, 0, 0.3), 0.5]]:
+	for leg in [[Vector3(0, 0, -1.2), 0.38], [Vector3(0, 0, 0.3), 0.38]]:    # a walk (step 10: the walk ends at reach 0.42)
 		for i in 150:
 			var d: Vector3 = (leg[0] + Vector3(0, -50, 0)) - g.dog.global_position
 			d.y = 0
@@ -1600,7 +1601,7 @@ func case_camera_tight() -> Dictionary:
 				big_f += 1
 	_release_all()
 	fl.queue_free()
-	var ok: bool = at_rest["cam_dist"] >= 0.9 and at_rest["cam_above"] >= 0.9 and at_rest["h"] < 0.6 and inside_f == 0 and near_f == 0 and big_f <= 4
+	var ok: bool = at_rest["cam_dist"] >= 0.9 and at_rest["cam_above"] >= 0.9 and at_rest["h"] < 0.6 and inside_f == 0 and near_f == 0 and big_f <= 8      # step 10: was 4; the part-way walk no longer crouches belly low (Sneak does), she stands taller
 	return {"pass": ok, "at_rest": at_rest, "walk_min_dist": snappedf(min_d, 0.01), "walk_frames_closer_than_0_72": near_f, "walk_frames_lens_in_solid": inside_f, "walk_h_max": snappedf(big, 0.001), "walk_frames_over_62pc": big_f, "worst": worst}
 
 ## Brief 79, standing on something (asked by the STORY lane): on a crate 0.7 m up
@@ -2781,3 +2782,82 @@ func _tap(p: Vector2) -> void:
 	t2.pressed = false
 	Input.parse_input_event(t2)
 	await frames(1)
+
+## Step 10: the gait is the stick's reach (a real touch drag on the screen stick):
+## a small push walks, half trots, full runs. Sneak (the panel's toggle): belly low,
+## slow, quiet, a mark on screen; is_sneaking() and heard_r for the other lanes,
+## and sneaking shrinks how far she is heard.
+func case_gait_sneak() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(10)
+	var U = g.ui
+	var size0: Vector2i = get_tree().root.size
+	get_tree().root.size = Vector2i(844, 390)     # headless is 64 x 64: a phone on its side for the stick
+	await frames(2)
+	U._layout()
+	U.touch_mode = true
+	var o: Vector2 = U.stick_home
+	var rr: float = U.stick_r
+	var out := {}
+	var heard := {}
+	for k in [["walk", 0.3], ["trot", 0.65], ["run", 1.0]]:
+		await place(Vector3(0, Y, 0), 0.0)
+		await frames(3)
+		var t := InputEventScreenTouch.new()
+		t.index = 2
+		t.position = o
+		t.pressed = true
+		Input.parse_input_event(t)
+		await frames(1)
+		var spd := 0.0
+		for i in 90:
+			var dr := InputEventScreenDrag.new()
+			dr.index = 2
+			dr.position = o + Vector2(0, -rr * float(k[1]))
+			Input.parse_input_event(dr)
+			await frames(1)
+			if i > 60:
+				spd = maxf(spd, g.dog.ground_speed)
+		out[k[0]] = {"gait": g.dog.gait(), "speed": snappedf(spd, 0.01), "run_on": U.run_on, "idx": U.stick_idx, "mv": [U.move_vec.x, U.move_vec.y], "o": [o.x, o.y], "vs": [U.canvas.get_viewport_rect().size.x, U.canvas.get_viewport_rect().size.y]}
+		heard[k[0]] = snappedf(g.dog.heard_r, 0.01)
+		var t2 := t.duplicate()
+		t2.pressed = false
+		Input.parse_input_event(t2)
+		await frames(40)
+	var gaits_ok: bool = out["walk"]["gait"] == "walk" and out["trot"]["gait"] == "trot" and out["run"]["gait"] in ["sprint", "gallop"] \
+		and out["walk"]["speed"] <= 1.75 and out["trot"]["speed"] > 2.4 and out["run"]["speed"] > 5.5 and not out["trot"]["run_on"]
+	# Sneak: by the panel's own call, then a full stick: slow, belly low, quiet, heard close
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(30)
+	U.do_action("sneak")
+	await frames(2)
+	var mark: bool = U.sneak_on
+	var spd_s := 0.0
+	var q := 0
+	var sneak_ch := 0.0
+	for i in 90:
+		stick(Vector3(0, 0, -1), 1.0)
+		Input.action_press("sprint")
+		await frames(1)
+		if i > 45:
+			spd_s = maxf(spd_s, g.dog.ground_speed)
+			q += 1 if g.dog.quiet else 0
+			sneak_ch = maxf(sneak_ch, float(chn().get("sneak", 0.0)))
+	heard["sneak"] = snappedf(g.dog.heard_r, 0.01)
+	var is_s: bool = g.dog.is_sneaking()
+	_release_all()
+	await frames(20)
+	var still_low := float(chn().get("sneak", 0.0))
+	U.do_action("sneak")
+	await frames(30)
+	var off: bool = not g.dog.is_sneaking() and not U.sneak_on and float(chn().get("sneak", 0.0)) < 0.2
+	fl.queue_free()
+	get_tree().root.size = size0
+	out["sneak"] = {"mark": mark, "speed": snappedf(spd_s, 0.01), "quiet_frames_of_44": q, "belly_low": snappedf(sneak_ch, 0.01), "standing_low": snappedf(still_low, 0.01), "is_sneaking": is_s, "off": off}
+	out["heard"] = heard
+	var sneak_ok: bool = mark and spd_s <= g.dog.SNEAK_SPEED + 0.05 and spd_s > 0.6 and q == 44 and sneak_ch > 0.9 and still_low > 0.9 and is_s and off
+	var heard_ok: bool = float(heard["sneak"]) < 1.6 and float(heard["sneak"]) < float(heard["walk"]) and float(heard["walk"]) < float(heard["trot"]) and float(heard["trot"]) < float(heard["run"])
+	out["pass"] = gaits_ok and sneak_ok and heard_ok
+	return out
