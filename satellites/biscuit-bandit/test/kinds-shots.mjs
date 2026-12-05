@@ -117,7 +117,7 @@ try {
     // the worst angle on purpose (the old great shaggy lying down, greeted)
     await frames(page, 3);
     // the first frames on this box take seconds each: the welcome again (the same code), then two frames
-    if (process.env.KINDS_REWELCOME === '1') { log.rewelcome = await q(page, 'dogs_welcome'); await frames(page, 2); } else { await frames(page, 2); }
+    if (process.env.KINDS_REWELCOME === '1') { log.rewelcome = await q(page, 'dogs_welcome'); await frames(page, Number(process.env.KINDS_REWELCOME_FRAMES || 2)); } else { await frames(page, 2); }
     log.perf_first = await q(page, 'perf');
     log.state_first = await q(page, 'state');
     await shot('first');
