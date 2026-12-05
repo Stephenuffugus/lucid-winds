@@ -164,18 +164,18 @@ func _process(_dt: float) -> void:
 				if low > 0.05:
 					_long(V, C, c, sh, 0.2, 0.45 + 1.6 * low, a * 0.45 * low)
 			"dog2":
-				_oval(V, C, c, fwd, 0.18, 0.34, a * 0.85)
+				_oval(V, C, c, fwd, 0.18, 0.34, a * 0.85, 10, false)
 				if low > 0.05:
 					_long(V, C, c, sh, 0.17, 0.4 + 1.4 * low, a * 0.4 * low)
 			"person":
 				var side := fwd.cross(Vector3.UP)
-				_oval(V, C, c, fwd, 0.26, 0.2, a * 0.6)
+				_oval(V, C, c, fwd, 0.26, 0.2, a * 0.6, 10, false)     # a plain fan: a crowd costs a third
 				_oval(V, C, c + side * 0.1 + fwd * 0.04, fwd, 0.065, 0.12, a * 0.9, 6, false)
 				_oval(V, C, c - side * 0.1 + fwd * 0.04, fwd, 0.065, 0.12, a * 0.9, 6, false)
 				if low > 0.05:
 					_long(V, C, c, sh, 0.22, 0.8 + 3.0 * low, a * 0.4 * low)
 			"cat":
-				_oval(V, C, c, fwd, 0.12, 0.24, a * 0.85)
+				_oval(V, C, c, fwd, 0.12, 0.24, a * 0.85, 10, false)
 			"small":
 				_oval(V, C, c, fwd, 0.08, 0.1, a * 0.8, 8, false)
 			_:
