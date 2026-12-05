@@ -50,7 +50,9 @@ func _ready() -> void:
 	var sf := CityFar.self_far(self)
 	far["self_body"] = sf[0]
 	far["self_top"] = sf[1]
-	far["statue"] = CityFar.statue_far(self, CityIsland.STATUE_AT, CityIsland.STATUE_YAW)[0]
+	var sfs := CityFar.statue_far(self, CityIsland.STATUE_AT, CityIsland.STATUE_YAW)
+	far["statue"] = sfs[0]
+	far["torch_glow"] = sfs[1]
 	far["island"] = CityFar.island_far(self)
 	# the ground everywhere outside the chunks: she never falls through the world
 	var sb := StaticBody3D.new()

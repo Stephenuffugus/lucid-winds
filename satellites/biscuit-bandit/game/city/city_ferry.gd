@@ -72,6 +72,9 @@ func setup(m) -> void:
 		sk.set_channels({"seat": 0.55})
 		sk.set_mood("happy")
 		skipper = sk
+		# far off (from the avenue) the skipper is two pixels: not drawn past 45 m
+		for gi in sk.find_children("*", "GeometryInstance3D", true, false):
+			(gi as GeometryInstance3D).visibility_range_end = 45.0
 
 func _place(p: Vector3, yaw: float) -> void:
 	global_transform = Transform3D(Basis.from_euler(Vector3(0, yaw, 0)), p)
@@ -110,7 +113,22 @@ func _build() -> void:
 	hull.mesh = g.one_mesh()
 	hull.material_override = CityGeo.city_mat()
 	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	hull.visibility_range_end = 45.0
+	hull.visibility_range_end_margin = 2.0
 	add_child(hull)
+	# past 45 m the boat is a simple shape of itself (about 200 triangles: hull, stripe, cabin, wheelhouse, funnel)
+	if not grey:
+		var fg := CityGeo.new()
+		fg.begin("boatfar")
+		CityBoat.far_shape(fg)
+		var far_hull := MeshInstance3D.new()
+		far_hull.name = "BoatFar"
+		far_hull.mesh = fg.one_mesh()
+		far_hull.material_override = CityGeo.city_mat()
+		far_hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		far_hull.visibility_range_begin = 45.0
+		far_hull.visibility_range_begin_margin = 2.0
+		add_child(far_hull)
 	# the bow gate: a little white bar that swings shut when she sails
 	var gg := CityGeo.new()
 	gg.begin("gate")

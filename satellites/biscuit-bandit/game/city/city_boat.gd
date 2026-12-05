@@ -35,6 +35,26 @@ static func outline(scale := 1.0) -> PackedVector2Array:
 	pts.append(Vector2(-B, L))
 	return pts
 
+## The boat far off (past 45 m): the hull with its red bottom and white stripe, the cabin, the
+## wheelhouse, the funnel. About 200 triangles.
+static func far_shape(g: CityGeo) -> void:
+	var P := CityFerry.P
+	var L := CityFerry.L * 0.5
+	var o := PackedVector2Array()
+	var full := outline()
+	for i in full.size():
+		if i % 2 == 0 or i == full.size() - 1:
+			o.append(full[i])
+	g.prism(o, Vector3.ZERO, -1.4, -0.9, C_RED, C_RED)
+	g.prism(o, Vector3.ZERO, -0.9, P - 0.25, C_HULL, C_HULL)
+	g.prism(o, Vector3.ZERO, P - 0.25, P, C_WHITE, C_DECK)
+	g.slab(Vector3(-1.7, P, -0.2), Vector3(1.7, P + 2.1, 4.6), C_WHITE)
+	g.slab(Vector3(-1.72, P + 1.0, -0.2), Vector3(1.72, P + 1.6, 4.62), C_WIN)
+	g.slab(Vector3(-1.2, P + 2.1, 0.9), Vector3(1.2, P + 3.5, 3.0), C_WHITE)
+	g.slab(Vector3(-1.25, P + 3.5, 0.8), Vector3(1.25, P + 3.7, 3.1), C_RED)
+	g.cyl(0.45, 1.8, Vector3(0, P + 2.1, 3.8), C_RED, 0.9, 8)
+	g.cyl(0.42, 0.3, Vector3(0, P + 3.9, 3.8), C_BLACK, 1.0, 8)
+
 static func shape(g: CityGeo) -> void:
 	var P := CityFerry.P
 	var L := CityFerry.L * 0.5

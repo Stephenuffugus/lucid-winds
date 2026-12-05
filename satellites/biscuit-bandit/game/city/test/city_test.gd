@@ -18,13 +18,13 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof"]
-	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump"):
+	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof", "statue"]
+	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump" or str(only[0]).begins_with("drawn")):
 		cases = only
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
-		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else "street")))
+		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else ("quay" if c == "statue" else "street"))))
 		await call("case_" + c)
 	print("DONE %d" % results.size())
 	get_tree().quit()
@@ -77,6 +77,48 @@ func V(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1), snappedf(v.z, 0.1)]
 
 # ---------------------------------------------------------------- cases
+## (not a rule) What the player's camera would draw at second one: every visible mesh whose box meets the
+## view and is inside its draw distance, its triangles (the colour pass only; shadows not counted).
+func case_drawn() -> void:
+	await wait(60)
+	var c := get_viewport().get_camera_3d()
+	var planes := c.get_frustum()
+	var rows := []
+	var total := 0
+	for mi in s.find_children("*", "GeometryInstance3D", true, false):
+		var gi := mi as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var aabb: AABB = gi.global_transform * gi.get_aabb()
+		var inside := true
+		for pl in planes:
+			var pp: Plane = pl
+			var far_pt := aabb.position + Vector3(aabb.size.x if pp.normal.x < 0 else 0.0, aabb.size.y if pp.normal.y < 0 else 0.0, aabb.size.z if pp.normal.z < 0 else 0.0)
+			if pp.distance_to(far_pt) > 0.0:
+				inside = false
+				break
+		if not inside:
+			continue
+		if gi.visibility_range_end > 0.0 and c.global_position.distance_to(aabb.get_center()) > gi.visibility_range_end:
+			continue
+		var t := 0
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
+			var m: Mesh = (gi as MeshInstance3D).mesh
+			for k in m.get_surface_count():
+				var arr := m.surface_get_arrays(k)
+				var ix = arr[Mesh.ARRAY_INDEX]
+				t += (ix as PackedInt32Array).size() / 3 if ix != null and (ix as PackedInt32Array).size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		elif gi is MultiMeshInstance3D:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			if mm and mm.mesh:
+				var arr2 := mm.mesh.surface_get_arrays(0)
+				var ix2 = arr2[Mesh.ARRAY_INDEX]
+				t = mm.instance_count * ((ix2 as PackedInt32Array).size() / 3 if ix2 != null else (arr2[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+		total += t
+		rows.append([str(gi.get_parent().name) + "/" + str(gi.name), t, gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
+	rows.sort_custom(func(a, b): return a[1] > b[1])
+	ok("drawn", true, {"total": total, "n": rows.size(), "rows": rows.slice(0, 40)})
+
 ## The roof (5 Dec, second shift): the city below is there (and only from the roof); the telescope:
 ## Grab in front of it puts her paws up on its rest and the view goes into the eyepiece, the statue
 ## close and whole in it, then back; stopping in front of it does the same with no button.
@@ -104,8 +146,8 @@ func case_roof() -> void:
 	res["through_eyepiece"] = c == sc.cam
 	await wait(30)
 	var S := CityIsland.STATUE_AT
-	var torch := _on_screen(sc.cam, S + Vector3(0, CityStatue.BASE_H + CityStatue.PED_H + CityStatue.FIG_H, 0))
-	var heel := _on_screen(sc.cam, S + Vector3(0, CityStatue.BASE_H + CityStatue.PED_H, 0))
+	var torch := _on_screen(sc.cam, S + Vector3(0, CityStatue.height(), 0))
+	var heel := _on_screen(sc.cam, S + Vector3(0, (CityStatue.BASE_H + CityStatue.PED_H) * CityStatue.S, 0))
 	res["torch_y"] = snappedf(torch.y, 0.01)
 	res["heel_y"] = snappedf(heel.y, 0.01)
 	res["near_statue_shown"] = s.scope_statue.visible and not s.cw.far["statue"].visible
@@ -130,6 +172,66 @@ func case_roof() -> void:
 	var good: bool = bool(res.below_on_roof) and not bool(res.below_in_street) and up and f >= 0 and bool(res.through_eyepiece) and fig_h > 0.3 \
 		and torch.y > 0.08 and heel.y < 0.92 and absf(torch.x - 0.5) < 0.3 and bool(res.near_statue_shown) and back > 0 and bool(res.cam_back) and f2 >= 0 and int(res.looks) == 2
 	ok("roof", good, res)
+
+## The statue has presence (5 Dec, second shift): from the quay's start spot at second one she is in
+## the player's frame and tall in it (a figure, the torch up); through a crossing she stays ahead of the
+## boat and grows all the way; at the lookout on the island the camera turns and tilts up by itself and
+## she fills the upper half of the frame, towering over the dog; the torch has its glow; her copper is green.
+func _statue_px(c: Camera3D) -> Dictionary:
+	var S := CityIsland.STATUE_AT
+	var top := _on_screen(c, CityStatue.torch_point(S, CityIsland.STATUE_YAW) + Vector3(0, 1.0, 0))
+	var foot := _on_screen(c, S)
+	var vis := c.is_position_in_frustum(S + Vector3(0, CityStatue.height() * 0.6, 0))
+	return {"top_y": snappedf(top.y, 0.01), "foot_y": snappedf(foot.y, 0.01), "x": snappedf(top.x, 0.01), "h": snappedf(foot.y - top.y, 0.01), "in": vis}
+
+func case_statue() -> void:
+	var res := {}
+	await wait(60)
+	var c0 := get_viewport().get_camera_3d()
+	res["quay_second_one"] = _statue_px(c0)
+	res["glow"] = s.cw.far.has("torch_glow") and s.cw.far["torch_glow"].visible
+	res["copper_green"] = CityStatue.C_COPPER.g > CityStatue.C_COPPER.r * 1.8 and CityStatue.C_COPPER.g > CityStatue.C_COPPER.b * 1.1
+	# a crossing: the statue's bearing from the boat's bow and her size in degrees, every 2 s once under way
+	var P := CityStreet.PAV
+	await go(Vector3(46.5, P, 0.0))
+	await go(Vector3(52.0, P, 0.0))
+	await until(func(): return s.ferry.state == "sailing", 60 * 20)
+	var samples := []
+	var worst_bearing := 0.0
+	var grows := true
+	var last := 0.0
+	while s.ferry.state == "sailing":
+		var fp: Vector3 = s.ferry.global_position
+		var fwd: Vector3 = -s.ferry.global_basis.z
+		var to := CityIsland.STATUE_AT - fp
+		var bearing := absf(Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)))
+		var deg := rad_to_deg(atan2(CityStatue.height(), Vector2(to.x, to.z).length()))
+		samples.append([snappedf(bearing, 0.01), snappedf(deg, 0.1)])
+		worst_bearing = maxf(worst_bearing, bearing)
+		if deg < last - 0.05:
+			grows = false
+		last = deg
+		await wait(120)
+	res["crossing"] = {"samples": samples.size(), "worst_bearing": snappedf(worst_bearing, 0.01), "first_deg": samples[0][1] if samples.size() else 0, "last_deg": last, "grows": grows}
+	# the lookout
+	await until(func(): return s.chunks["island"].state == "ready" and s.ferry.state == "docked", 60 * 30)
+	s._put(CityIsland.LOOKOUT + Vector3(-1.5, 0.06, 0.8), Vector3(1, 0, -0.3))
+	await wait(4)
+	await go(CityIsland.LOOKOUT + Vector3(0, 0, 0.2), 300)
+	await wait(240)
+	var cl := get_viewport().get_camera_3d()
+	var sp := _statue_px(cl)
+	var dh := _on_screen(cl, CastRig.dog_head_of(dog()))
+	var df := _on_screen(cl, dog().global_position)
+	sp["dog_h"] = snappedf(df.y - dh.y, 0.01)
+	sp["dog_head_y"] = snappedf(dh.y, 0.01)
+	sp["pitch"] = snappedf(s.cam.user_pitch, 0.01)
+	res["lookout"] = sp
+	var q: Dictionary = res.quay_second_one
+	var good: bool = bool(q["in"]) and float(q["h"]) > 0.15 and float(q["x"]) > 0.05 and float(q["x"]) < 0.95 and bool(res.glow) and bool(res.copper_green) \
+		and samples.size() >= 8 and worst_bearing < 0.45 and grows and last > 1.8 * float(samples[0][1]) \
+		and bool(sp["in"]) and float(sp["top_y"]) < 0.25 and float(sp["top_y"]) > -0.02 and float(sp["foot_y"]) > 0.5 and float(sp["h"]) > 2.2 * float(sp["dog_h"]) and float(sp["top_y"]) < float(sp["dog_head_y"])
+	ok("statue", good, res)
 
 ## The street's people (5 Dec, second shift): at second one the player's camera sees five people
 ## or more; the two crowds walk and stop at windows; a person she comes near turns the head to her

@@ -83,6 +83,7 @@ func _build() -> void:
 	mi.mesh = g.one_mesh()
 	mi.material_override = CityGeo.city_mat()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 30.0          # inside the tower: from the avenue it is behind walls anyway
 	add_child(mi)
 	# the two doors (brass), each its own small mesh that slides
 	for s: float in [-1.0, 1.0]:

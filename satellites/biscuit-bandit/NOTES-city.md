@@ -27,7 +27,19 @@
   stone planters with flowers and gold-tipped bollards: the eye goes over them and on down the avenue between the
   shells. South end of the cross street: the same planters. Three meshes now (west 3,540, north railing 2,772,
   south 2,148) so a view draws only the end it faces (they were one box of 4,422 over the whole west). Rules 8/8.
-- NEXT: 4 the statue's presence.
+- DONE 4 (08:23): THE STATUE. She is 1.8 times bigger (37.8 m: every part built at her origin, its mesh scaled
+  where she stands; the island widened to 76 by 60 m, the ring path out to 22 m), her copper a truer verdigris
+  green, a warm glow round the torch (a 2-triangle additive card, seen from everywhere), the haze thinner and
+  bluer over the water and on the island (0.0008; the street 0.0012, was 0.0016). THE LOOKOUT: a round of pale
+  stone with a half ring of flowers where the path leaves the landing (x 161.5); she stops on it and the camera
+  turns to the statue and tilts up (0.37: more tips the follow camera into its tight places and it looks LESS
+  up), the dog looks up at the torch. Rule `statue`: from the quay at second one she is 24% of the frame tall;
+  through a crossing she is dead ahead and grows every 2 s from 15 to 30 degrees; at the lookout she runs from
+  2% to 70% of the frame, the dog's head at 49%. BUDGET CUTS (the first look: the street at second one was 69,902
+  triangles, OVER): crowds 7 -> 6 a pavement; the skipper not drawn past 45 m; the ferry past 45 m a 200-triangle
+  shape of itself; the lift car not past 30 m; the street's ends cast no shadow. Native colour pass of that view
+  51,374 -> 43,217. Rules 9/9. Browser not yet measured again.
+- NEXT: 5 the boat seen whole from the quay; then the browser table.
 
 ## Run it
 ```

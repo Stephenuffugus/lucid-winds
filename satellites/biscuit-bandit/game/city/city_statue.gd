@@ -8,16 +8,30 @@ extends RefCounted
 const BASE_H := 2.4          # the star-shaped base
 const PED_H := 8.0           # the stone pedestal
 const FIG_H := 10.6          # the figure, heel to the torch's flame
-const C_COPPER := Color(0.37, 0.62, 0.53)
-const C_COPPER_D := Color(0.27, 0.5, 0.43)
-const C_COPPER_L := Color(0.5, 0.74, 0.64)
+const C_COPPER := Color(0.27, 0.6, 0.49)         # verdigris: the weathered green of copper (5 Dec: was greyer)
+const C_COPPER_D := Color(0.19, 0.47, 0.38)
+const C_COPPER_L := Color(0.42, 0.74, 0.6)
+## Her size (5 Dec second shift: "small and pale in every frame"): every part is built at her own
+## origin and its mesh scaled by S where she stands. 21 m x 1.8 = 37.8 m.
+const S := 1.8
 const C_FLAME := Color(0.95, 0.75, 0.3, 0.4)
 const C_STONE := Color(0.74, 0.7, 0.62)
 const C_STONE_D := Color(0.6, 0.57, 0.5)
 const PARTS := ["base", "pedestal", "robe", "upper", "arms", "head"]
 
 static func height() -> float:
-	return BASE_H + PED_H + FIG_H
+	return (BASE_H + PED_H + FIG_H) * S
+
+## A part's mesh (built at the origin) set where she stands, at her size.
+static func place(mi: MeshInstance3D, at: Vector3) -> MeshInstance3D:
+	if mi:
+		mi.position = at
+		mi.scale = Vector3.ONE * S
+	return mi
+
+## Where the torch's flame is (world).
+static func torch_point(at: Vector3, yaw: float) -> Vector3:
+	return at + Basis.from_euler(Vector3(0, yaw, 0)) * Vector3(1.15, BASE_H + PED_H + 10.9, 0.1) * S
 
 static func build_part(g: CityGeo, part: String, at: Vector3, yaw: float, grey: bool) -> void:
 	var rot := Basis.from_euler(Vector3(0, yaw, 0))
@@ -169,5 +183,5 @@ static func _real(g: CityGeo, part: String, at: Vector3, rot: Basis) -> void:
 
 ## What stops the dog: the star's wall, the pedestal (she walks round her, never up her).
 static func solids(ch: CityChunk, at: Vector3, yaw: float) -> void:
-	ch.solid(Vector3(15.0, 3.0, 15.0), at + Vector3(0, 1.5, 0), Mk.L_WORLD, Basis.from_euler(Vector3(0, yaw, 0)))
-	ch.solid(Vector3(15.0, 3.0, 15.0), at + Vector3(0, 1.5, 0), Mk.L_WORLD, Basis.from_euler(Vector3(0, yaw + PI * 0.25, 0)))
+	ch.solid(Vector3(15.0, 3.0, 15.0) * S, at + Vector3(0, 1.5 * S, 0), Mk.L_WORLD, Basis.from_euler(Vector3(0, yaw, 0)))
+	ch.solid(Vector3(15.0, 3.0, 15.0) * S, at + Vector3(0, 1.5 * S, 0), Mk.L_WORLD, Basis.from_euler(Vector3(0, yaw + PI * 0.25, 0)))

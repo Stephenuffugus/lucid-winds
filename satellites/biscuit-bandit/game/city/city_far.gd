@@ -183,7 +183,8 @@ static func self_far(parent: Node3D) -> Array:
 
 ## Her far shape (under 300 triangles): the star base, the pedestal, the robe, the raised arm and
 ## its torch, the head, a crown of seven rays, the tablet. And the island under her (apart).
-static func statue_far(parent: Node3D, at: Vector3, yaw: float) -> Array:
+static func statue_far(parent: Node3D, where: Vector3, yaw: float) -> Array:
+	var at := Vector3.ZERO           # built at her origin, the mesh scaled to her size where she stands
 	var g := CityGeo.new()
 	g.begin("statue")
 	var rot := Basis.from_euler(Vector3(0, yaw, 0))
@@ -218,8 +219,41 @@ static func statue_far(parent: Node3D, at: Vector3, yaw: float) -> Array:
 		var a := -PI * 0.5 + (k - 3) * 0.36
 		var d := rot * Vector3(sin(a) * 0.8, 0.55, -cos(a) * 0.8 * -1.0)
 		g.tri(hc + rot * Vector3(sin(a) * 0.5 - 0.08, 0, cos(a) * 0.5), hc + rot * Vector3(sin(a) * 0.5 + 0.08, 0, cos(a) * 0.5), hc + d * 1.4, cu.lightened(0.1))
-	var st := _mi("StatueFar", g.one_mesh(), parent)
-	return [st]
+	var st := CityStatue.place(_mi("StatueFar", g.one_mesh(), parent), where)
+	return [st, torch_glow(parent, CityStatue.torch_point(where, yaw))]
+
+## The torch's own warm light: a soft glow round the flame, seen from everywhere (2 triangles, 1 draw).
+static func torch_glow(parent: Node3D, p: Vector3) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = Vector2(6.0, 6.0)
+	var mi := MeshInstance3D.new()
+	mi.name = "TorchGlow"
+	mi.mesh = q
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = GLOW
+	sm.shader = sh
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	mi.position = p
+	return mi
+
+const GLOW := """
+shader_type spatial;
+render_mode blend_add, unshaded, depth_draw_never, cull_disabled, fog_disabled;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float r = length(UV - vec2(0.5)) * 2.0;
+	float k = clamp(1.0 - r, 0.0, 1.0);
+	k = k * k * (0.6 + 0.4 * sin(TIME * 2.3) * 0.15 + 0.4);
+	ALBEDO = vec3(1.0, 0.72, 0.32) * k * 1.4;
+}
+"""
+
+
 
 ## The island far: a lawn on a sea wall, a few round trees, the landing stage.
 static func island_far(parent: Node3D) -> MeshInstance3D:

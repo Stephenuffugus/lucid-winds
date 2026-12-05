@@ -954,7 +954,7 @@ static func _cars(ch: CityChunk, g: CityGeo) -> void:
 ## pictures), the cross street's north end by a park railing and gate, its south end by a hoarding.
 ## Behind them the city goes on (CityFar's shells). Solid to the dog; the camera passes above.
 static func _edges(ch: CityChunk, g: CityGeo) -> void:
-	g.begin("build|w")
+	g.begin("edge|w")
 	# WEST (5 Dec, second shift: no painted fence): the avenue runs on under a railway bridge, between the
 	# next blocks, into the haze. Under the bridge a row of big stone planters with bollards between them
 	# closes the road to her at dog height; the eye goes over them and on down the avenue.
@@ -964,7 +964,7 @@ static func _edges(ch: CityChunk, g: CityGeo) -> void:
 	ch.solid(Vector3(0.9, 2.6, AV_P * 2.0), Vector3(x, 1.3, 0))
 	ch.solid(Vector3(0.9, 4.0, AV_P * 2.0), Vector3(x, 4.6, 0), Mk.L_CAM_SKIP)
 	g.end()
-	g.begin("build|ne")
+	g.begin("edge|ne")
 	# north: the park railing across the cross street (tall iron rails, a closed gate with gold tips)
 	var zn := Z0 + 0.3
 	var xx := CX_P.x
@@ -980,7 +980,7 @@ static func _edges(ch: CityChunk, g: CityGeo) -> void:
 	ch.solid(Vector3(CX_P.y - CX_P.x, 2.0, 0.4), Vector3((CX_P.x + CX_P.y) * 0.5, 1.0, zn))
 	ch.solid(Vector3(CX_P.y - CX_P.x, 4.0, 0.4), Vector3((CX_P.x + CX_P.y) * 0.5, 4.0, zn), Mk.L_CAM_SKIP)
 	g.end()
-	g.begin("build|se")
+	g.begin("edge|se")
 	# south: the cross street closed by the same planters and bollards (the road runs on beyond between the blocks)
 	var zs := Z1 - 0.7
 	_planters(g, Vector3(CX_P.x + 0.9, 0.0, zs), Vector3(CX_P.y - 0.9, 0.0, zs), false)

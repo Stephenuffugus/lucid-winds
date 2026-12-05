@@ -6,12 +6,14 @@ extends RefCounted
 ## her star-shaped base (CityStatue). Steps down to the water by the landing.
 
 const PAV := 0.12
-const GROUND := Rect2(158.0, -26.0, 58.0, 52.0)       # x 158..216, z -26..26
+const GROUND := Rect2(158.0, -30.0, 76.0, 60.0)       # x 158..234, z -30..30 (5 Dec: wider, for her at 1.8 times)
 const STAGE := Rect2(149.4, -2.2, 8.6, 4.4)           # the landing stage: x 149.4..158, where the ferry's bow lies
-const STATUE_AT := Vector3(200.0, PAV, 0.0)       # far enough from the lawn that she stands whole in the frame
+const STATUE_AT := Vector3(206.0, PAV, 0.0)       # far enough from the lawn that she stands whole in the frame
+const RING := 22.0                                    # the path round her star
+const LOOKOUT := Vector3(161.5, PAV, 0.0)             # the one spot on the path: she towers over the dog from here
 const STATUE_YAW := PI * 0.5                          # she faces west, toward the quay and the city
 const STEPS := Vector2(158.0, 6.0)                    # the steps down to the water: x at the wall, z start
-const TREES := [Vector3(166.0, PAV, -18.0), Vector3(170.0, PAV, 17.0), Vector3(212.0, PAV, -20.0), Vector3(213.0, PAV, 20.0), Vector3(180.0, PAV, -21.0), Vector3(176.0, PAV, 21.0)]
+const TREES := [Vector3(166.0, PAV, -20.0), Vector3(170.0, PAV, 19.0), Vector3(226.0, PAV, -24.0), Vector3(227.0, PAV, 24.0), Vector3(182.0, PAV, -24.0), Vector3(178.0, PAV, 24.0)]
 const C_LAWN := Color(0.25, 0.4, 0.2)
 const C_PATH := Color(0.58, 0.53, 0.45)
 const C_WALL := Color(0.62, 0.6, 0.56)
@@ -29,8 +31,8 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 	jobs.append(func(): g.finish("isl|detail", ch.root, false, 40.0))
 	# the statue, in parts small enough for a frame each, each its own mesh
 	for part in CityStatue.PARTS:
-		jobs.append(func(): CityStatue.build_part(g, part, STATUE_AT, STATUE_YAW, grey))
-		jobs.append(func(): g.finish("statue|" + part, ch.root, part in ["base", "pedestal"]))
+		jobs.append(func(): CityStatue.build_part(g, part, Vector3.ZERO, STATUE_YAW, grey))
+		jobs.append(func(): CityStatue.place(g.finish("statue|" + part, ch.root, part in ["base", "pedestal"]), STATUE_AT))
 	jobs.append(func(): CityStatue.solids(ch, STATUE_AT, STATUE_YAW))
 	jobs.append(func(): host.call("island_movers", ch))
 	return jobs
@@ -41,17 +43,24 @@ static func _ground(ch: CityChunk, g: CityGeo) -> void:
 	g.slab(Vector3(I.position.x, CityStreet.WATER_Y - 2.0, I.position.y), Vector3(I.end.x, PAV - 0.02, I.end.y), C_WALL)
 	g.slab(Vector3(I.position.x + 0.6, PAV - 0.02, I.position.y + 0.6), Vector3(I.end.x - 0.6, PAV, I.end.y - 0.6), C_LAWN)
 	# the path from the landing to the statue's star, and round it
-	g.slab(Vector3(I.position.x, PAV, -1.6), Vector3(STATUE_AT.x - 10.0, PAV + 0.015, 1.6), C_PATH)
-	for k in 24:
-		var a := TAU * k / 24.0
-		var p := STATUE_AT + Vector3(cos(a) * 13.0, 0.015, sin(a) * 13.0)
-		g.box(Vector3(1.8, 0.03, 3.6), p, C_PATH, Basis.from_euler(Vector3(0, -a, 0)))
+	g.slab(Vector3(I.position.x, PAV, -1.6), Vector3(STATUE_AT.x - RING, PAV + 0.015, 1.6), C_PATH)
+	for k in 36:
+		var a := TAU * k / 36.0
+		var p := STATUE_AT + Vector3(cos(a) * RING, 0.015, sin(a) * RING)
+		g.box(Vector3(1.8, 0.03, 4.0), p, C_PATH, Basis.from_euler(Vector3(0, -a, 0)))
+	# the lookout: a round of pale stone in the path, a ring of low flowers round its far half
+	g.cyl(2.2, 0.03, LOOKOUT + Vector3(0, 0.01, 0), Color(0.72, 0.68, 0.6), 1.0, 16)
+	g.cyl(1.3, 0.035, LOOKOUT + Vector3(0, 0.012, 0), Color(0.62, 0.56, 0.46), 1.0, 12)
+	for k in 9:
+		var a3 := PI * 0.5 + PI * (k + 0.5) / 9.0
+		var fp := LOOKOUT + Vector3(cos(a3) * -2.6, 0.0, sin(a3) * 2.6)
+		g.sph(0.22, fp + Vector3(0, 0.22, 0), Color.from_hsv(fmod(0.95 + 0.07 * k, 1.0), 0.6, 0.95), Vector3(1, 0.8, 1), 6, 3)
 	# lawn stripes (mown)
 	var z := I.position.y + 1.0
 	var k2 := 0
 	while z < I.end.y - 1.0:
 		if k2 % 2 == 0:
-			g.slab(Vector3(I.position.x + 0.8, PAV, z), Vector3(STATUE_AT.x - 14.0, PAV + 0.005, z + 2.0), C_LAWN.lightened(0.06))
+			g.slab(Vector3(I.position.x + 0.8, PAV, z), Vector3(STATUE_AT.x - RING - 2.0, PAV + 0.005, z + 2.0), C_LAWN.lightened(0.06))
 		z += 2.0
 		k2 += 1
 	# the landing stage: planks on posts

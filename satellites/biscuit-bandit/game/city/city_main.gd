@@ -257,6 +257,7 @@ func _physics_process(dt: float) -> void:
 			dog.move_input = drive
 			dog.sprint_input = drive_run
 		_water_check(dt)
+	_lookout(dt)
 	cam.portrait = get_viewport().get_visible_rect().size.y > get_viewport().get_visible_rect().size.x
 	mischief_tick(dt)
 	_blob()
@@ -309,10 +310,12 @@ func _far_vis() -> void:
 	# people as dots), and a bluer, thinner haze so the far city keeps its colours and fades to blue
 	if below:
 		below.show_below(rf)
-	var dens := 0.0009 if rf else 0.0016
+	# (and over the water and on the island: so the statue keeps her green and the far city its colours)
+	var clear: bool = rf or il or fun == "ferry"
+	var dens := 0.0008 if clear else 0.0012
 	if env and env.fog_density != dens:
 		env.fog_density = dens
-		env.fog_light_color = Color(0.6, 0.72, 0.88) if rf else Color(0.78, 0.84, 0.9)
+		env.fog_light_color = Color(0.6, 0.72, 0.88) if clear else Color(0.7, 0.79, 0.9)
 	cw.far["statue"].visible = not il and not (scope != null and is_instance_valid(scope) and scope.looking())
 	cw.far["island"].visible = not il
 
@@ -480,8 +483,8 @@ func _flock(ch: CityChunk, id: String, at: Vector3, perches: Array, kind: String
 
 ## THE CROWDS: the path along each pavement (crossing the cross street at its zebra), the shop
 ## windows they stop at, their looks and where each starts (so a fresh page shows some at once).
-const CROWD_N := 7
-const CROWD_S := 7
+const CROWD_N := 6
+const CROWD_S := 6
 static func crowd_path(side: String) -> Array:
 	var P := CityStreet.PAV
 	if side == "n":
@@ -554,7 +557,7 @@ const LOOK_N7 := {"height": 1.72, "build": 0.3, "frame": 0.45, "skin": Color(0.7
 static func crowd_starts(side: String) -> Array:
 	if side == "n":
 		return [[5.0, 1.0], [11.0, -1.0], [17.5, 1.0], [17.5, 1.0], [42.0, -1.0], [56.0, 1.0], [70.0, -1.0]]
-	return [[4.5, 1.0], [10.0, -1.0], [14.5, 1.0], [14.5, 1.0], [38.0, -1.0], [52.0, 1.0], [65.0, -1.0]]
+	return [[2.2, -1.0], [9.0, 1.0], [14.5, 1.0], [14.5, 1.0], [40.0, -1.0], [58.0, 1.0], [65.0, -1.0]]
 
 func _new_crowd(side: String) -> CityCrowd:
 	var c := CityCrowd.new()
@@ -779,10 +782,39 @@ func roof_movers(ch: CityChunk) -> void:
 		pr.set_pose("sit")
 		pr.set_channels({"seat": 0.45}))
 
+## THE LOOKOUT on the island's path (5 Dec, second shift): she stops on the round of pale stone and,
+## while the player leaves the camera alone, the lens turns to the statue and tilts up so she towers over
+## the dog and fills the upper half of the frame, and the dog looks up at her. Any touch gives it back.
+const LOOK_PITCH := 0.37   # more tips the follow camera into its tight places (it then looks less up)
+var look_t := 0.0
+func _lookout(dt: float) -> void:
+	if chunks["island"].state != "ready" or hold or rescuing:
+		look_t = 0.0
+		return
+	var d := Vector2(dog.global_position.x - CityIsland.LOOKOUT.x, dog.global_position.z - CityIsland.LOOKOUT.z).length()
+	if d < 2.0 and dog.move_input.length() < 0.1 and dog.ground_speed < 0.3:
+		look_t += dt
+	else:
+		if look_t > 0.6:
+			dog.look_hint = null
+		look_t = 0.0
+		return
+	if look_t < 0.6:
+		return
+	var to := CityIsland.STATUE_AT - dog.global_position
+	var want := atan2(-to.x, -to.z)
+	var k := 1.0 - exp(-dt * 1.6)
+	cam.idle_t = 0.0
+	cam.cam_yaw = lerp_angle(cam.cam_yaw, want, k)
+	cam.user_pitch = move_toward(cam.user_pitch, LOOK_PITCH, dt * 0.3)
+	dog.heading = lerp_angle(dog.heading, want, k)
+	dog.rotation.y = dog.heading
+	dog.look_hint = CityStatue.torch_point(CityIsland.STATUE_AT, CityIsland.STATUE_YAW)
+
 ## The telescope at the roof's east railing (CityScope), pointing at the statue's figure.
 func roof_scope(ch: CityChunk) -> void:
 	scope = CityScope.new()
-	var aim := CityIsland.STATUE_AT + Vector3(0, CityStatue.BASE_H + CityStatue.PED_H + CityStatue.FIG_H * 0.55, 0)
+	var aim := CityIsland.STATUE_AT + Vector3(0, (CityStatue.BASE_H + CityStatue.PED_H + CityStatue.FIG_H * 0.55) * CityStatue.S, 0)
 	scope.setup(self, Vector3(SCOPE_AT.x, CityStreet.roof_y(), SCOPE_AT.z), aim)
 	ch.root.add_child(scope)
 
@@ -794,8 +826,8 @@ func _build_scope_statue() -> void:
 	add_child(scope_statue)
 	var g := CityGeo.new()
 	for part in CityStatue.PARTS:
-		CityStatue.build_part(g, part, CityIsland.STATUE_AT, CityIsland.STATUE_YAW, false)
-		g.finish("statue|" + part, scope_statue, false)
+		CityStatue.build_part(g, part, Vector3.ZERO, CityIsland.STATUE_YAW, false)
+		CityStatue.place(g.finish("statue|" + part, scope_statue, false), CityIsland.STATUE_AT)
 	scope_statue.visible = false
 
 func scope_looking(on: bool) -> void:
@@ -816,7 +848,7 @@ func island_movers(ch: CityChunk) -> void:
 func _island_people() -> Array:
 	var P := CityIsland.PAV
 	return [
-		{"id": "i_walk", "path": [Vector3(161, P, -1.0), Vector3(178, P, -1.0), Vector3(180, P, -10), Vector3(192, P, -13.2)], "speed": 1.1, "spec": {"height": 1.75, "build": 0.45, "skin": Color(0.62, 0.42, 0.3), "hair": Color(0.1, 0.07, 0.05), "hair_style": "curly", "top": Color(0.9, 0.85, 0.3), "top_kind": "shirt", "bottom": Color(0.25, 0.3, 0.45), "shoes": Color(0.95, 0.95, 0.95), "hat": "beanie", "hat_col": Color(0.8, 0.25, 0.3)}},
+		{"id": "i_walk", "path": [Vector3(161, P, -1.0), Vector3(178, P, -1.0), Vector3(180, P, -8), Vector3(185, P, -12.0)], "speed": 1.1, "spec": {"height": 1.75, "build": 0.45, "skin": Color(0.62, 0.42, 0.3), "hair": Color(0.1, 0.07, 0.05), "hair_style": "curly", "top": Color(0.9, 0.85, 0.3), "top_kind": "shirt", "bottom": Color(0.25, 0.3, 0.45), "shoes": Color(0.95, 0.95, 0.95), "hat": "beanie", "hat_col": Color(0.8, 0.25, 0.3)}},
 		{"id": "i_kid", "follow": "i_walk", "offset": Vector3(0.8, 0, 0.3), "spec": {"age": "child", "height": 1.05, "build": 0.35, "skin": Color(0.62, 0.42, 0.3), "hair": Color(0.1, 0.07, 0.05), "hair_style": "curly", "top": Color(0.3, 0.6, 0.85), "bottom": Color(0.9, 0.5, 0.2), "bottom_kind": "shorts", "shoes": Color(0.9, 0.3, 0.3), "cheeks": true}},
 		{"id": "i_bench", "stand": Vector3(176.4, P, 6.0), "face": Vector3(1, 0, 0), "spec": {"height": 1.7, "build": 0.5, "skin": Color(0.95, 0.82, 0.72), "hair": Color(0.7, 0.5, 0.3), "hair_style": "short", "top": Color(0.6, 0.3, 0.35), "top_kind": "jacket", "bottom": Color(0.25, 0.25, 0.3), "shoes": Color(0.2, 0.2, 0.2), "hand_r": "sandwich"}},
 	]
@@ -890,6 +922,7 @@ const VIEWS := {
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
 	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
+	"lookout": ["island", 170.0, 0.0, 0.0, 1.0, 0.0, 0.37],
 	"join": ["street", -41.5, 0.0, 1.0, -1.0, 0.05, 0.12],
 	"tower_foot": ["street", 36.0, 0.0, -19.5, -0.12, -1.0, 0.45],
 	"up_eyes": ["street", 14.0, 0.0, 0.5, 0.15, -1.0, 0.0],

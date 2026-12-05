@@ -120,7 +120,7 @@ func look() -> void:
 	if cam == null:
 		cam = Camera3D.new()
 		cam.name = "ScopeCam"
-		cam.fov = 6.0
+		cam.fov = 9.5
 		cam.near = 1.0
 		cam.far = 900.0
 		add_child(cam)
@@ -168,7 +168,7 @@ func _process(dt: float) -> void:
 		t += dt
 		# a slow drift up the figure, from the tablet to the torch
 		var k := clampf(t / SECONDS, 0.0, 1.0)
-		cam.look_at(aim + Vector3(0, -2.5 + 4.5 * k, 0), Vector3.UP)
+		cam.look_at(aim + Vector3(0, (-2.5 + 4.5 * k) * CityStatue.S, 0), Vector3.UP)
 		if t >= SECONDS:
 			stop()
 		return
