@@ -67,3 +67,7 @@ static func clear_choice() -> void:
 const CHOOSE_SCENE := "res://kinds/choose.tscn"
 static func needs_choice() -> bool:
 	return saved() == ""
+
+## The first scene for this player: the chooser if they have never chosen, else `default_scene`.
+static func first_scene(default_scene: String) -> String:
+	return CHOOSE_SCENE if needs_choice() else default_scene

@@ -1122,17 +1122,37 @@ func _ground(airborne: bool) -> void:
 # ------------------------------------------------------------------ the player's reach
 ## In physics, before the brain: the mouth socket where today's dog's mouth would
 ## be in this pose (what reach is measured from). Before drawing: this kind's mouth.
+var _reach_local := Vector3.ZERO
+var _drawing := false
 func _physics_process(_dt: float) -> void:
 	if exact or not player or model == null:
 		return
 	var md := Transform3D(model.basis, _root_def) * Transform3D(head.basis, HEAD_DEF + _head_def) * MOUTH_AT
 	var hk := model.transform * head.transform
-	mouth.position = hk.affine_inverse() * md
+	_reach_local = hk.affine_inverse() * md
+	mouth.position = _reach_local
 
+## The last thing before drawing (process priority 100): the socket goes to the kind's own mouth,
+## so what she carries is SEEN in her mouth; straight after the frame is drawn it goes back to the
+## reach point, so every input handler, physics step and script in between measures from there.
+## Headless (the rule tests) nothing is drawn and it never moves.
 func _process(dt: float) -> void:
-	if not exact and player and mouth:
+	if not exact and player and mouth and _drawing:
 		mouth.position = mouth_real
 	super._process(dt)
+
+func _enter_tree() -> void:
+	if not exact and player and DisplayServer.get_name() != "headless" and not RenderingServer.frame_post_draw.is_connected(_after_draw):
+		_drawing = true
+		RenderingServer.frame_post_draw.connect(_after_draw)
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_post_draw.is_connected(_after_draw):
+		RenderingServer.frame_post_draw.disconnect(_after_draw)
+
+func _after_draw() -> void:
+	if mouth and is_instance_valid(mouth) and _reach_local != Vector3.ZERO:
+		mouth.position = _reach_local
 
 ## Where reach is measured from now (tests): the mouth socket's place in the body's frame.
 func reach_point() -> Vector3:

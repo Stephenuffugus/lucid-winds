@@ -18,8 +18,12 @@ func _physics_process(_dt: float) -> void:
 	var base := dog.global_position
 	var p := cam.global_position
 	var aim := -cam.global_transform.basis.z
-	var want := base + (p - base) * k
-	if k > 1.0 and cam.is_inside_tree():
+	# while she greets someone (the camera's two-shot) the lens goes back toward today's place,
+	# so a grown-up's face is in the frame beside a small dog
+	var two := float(cam.get("two_w")) if cam.get("two_w") != null else 0.0
+	var kk := lerpf(k, 1.0, clampf(two, 0.0, 1.0))
+	var want := base + (p - base) * kk
+	if kk > 1.0 and cam.is_inside_tree():
 		var q := PhysicsRayQueryParameters3D.create(base + Vector3(0, 0.3, 0), want, 1)
 		var hit := cam.get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():

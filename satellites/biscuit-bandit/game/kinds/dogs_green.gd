@@ -294,9 +294,12 @@ class DogsRoom extends Node3D:
 			var p := Vector3(sin(a), 0, cos(a)) * 9.0
 			var b := Mk.box(self, Vector3(1.6, 0.02, 1.48), p + Vector3(0, 0.006, 0), Color(0.62, 0.55, 0.44))
 			b.rotation.y = a
-		# the big tree in the middle, its round head, a ring of bench round its trunk
-		Mk.solid_cyl(self, 0.45, 3.2, Vector3(0, 1.6, 0), Color(0.42, 0.3, 0.2), "Trunk")
-		Mk.sphere(self, 3.2, Vector3(0, 5.2, 0), Color(0.3, 0.5, 0.26), "", Vector3(1.0, 0.8, 1.0))
+		# the big tree in the middle (the only thing on the green that casts a shadow, with the dogs)
+		var tree := Node3D.new()
+		tree.name = "Tree"
+		add_child(tree)
+		Mk.solid_cyl(tree, 0.45, 3.2, Vector3(0, 1.6, 0), Color(0.42, 0.3, 0.2), "Trunk")
+		Mk.sphere(tree, 3.2, Vector3(0, 5.2, 0), Color(0.3, 0.5, 0.26), "", Vector3(1.0, 0.8, 1.0))
 		# a low hedge round the green with a few trees, so every view has an edge
 		for i in 24:
 			var a := TAU * i / 24.0
@@ -319,5 +322,11 @@ class DogsRoom extends Node3D:
 		for i in 30:
 			var a := rng.randf() * TAU
 			var r := rng.randf_range(12.5, 14.5)
-			Mk.sphere(self, 0.12, Vector3(sin(a) * r, 0.12, cos(a) * r), [Color(0.95, 0.85, 0.3), Color(0.9, 0.4, 0.5), Color(0.96, 0.96, 0.92)][i % 3])
-		Mk.merge_meshes(self)
+			Mk.box(self, Vector3(0.22, 0.2, 0.22), Vector3(sin(a) * r, 0.1, cos(a) * r), [Color(0.95, 0.85, 0.3), Color(0.9, 0.4, 0.5), Color(0.96, 0.96, 0.92)][i % 3])
+		# the ground, path, hedges, benches and flowers cast no shadow (the shadow pass draws its
+		# casters' triangles again); the tree and the dogs do
+		var tree_meshes := tree.find_children("*", "MeshInstance3D", true, false)
+		for c in find_children("*", "GeometryInstance3D", true, false):
+			if not tree_meshes.has(c):
+				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Mk.merge_meshes(self, true, tree_meshes)

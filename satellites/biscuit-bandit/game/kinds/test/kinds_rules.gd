@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -500,3 +500,68 @@ func case_town_dog_hello() -> Dictionary:
 		legs.queue_free()
 		await get_tree().physics_frame
 	return {"pass": ok, "kinds": out}
+
+## A player with no saved choice starts on the choosing scene; once chosen, on the game.
+func case_choice_boot() -> Dictionary:
+	var had := KindsDress.saved()
+	KindsDress.clear_choice()
+	var first_new := KindsDress.first_scene("res://kinds/dogs_green.tscn")
+	var cur_new := KindsDress.current()
+	KindsDress.save_choice("pug")
+	var first_after := KindsDress.first_scene("res://kinds/dogs_green.tscn")
+	var saved_now := KindsDress.saved()
+	KindsDress.clear_choice()
+	if had != "":
+		KindsDress.save_choice(had)
+	var ok := first_new == KindsDress.CHOOSE_SCENE and cur_new == DogKinds.FIRST and first_after == "res://kinds/dogs_green.tscn" and saved_now == "pug" and ResourceLoader.exists(KindsDress.CHOOSE_SCENE)
+	return {"pass": ok, "new_player_opens": first_new, "default_kind": cur_new, "after_choosing_opens": first_after, "saved": saved_now}
+
+## The chooser: starts on the painted ginger, moves along, the front one becomes a full body,
+## every button at least 48 px, choosing saves the kind, the row stays inside the budget.
+func case_choose_scene() -> Dictionary:
+	var had := KindsDress.saved()
+	var sc: Node3D = load("res://kinds/choose.tscn").instantiate()
+	sc.next_scene = ""
+	add_child(sc)
+	await get_tree().process_frame
+	var start: String = sc.current()
+	sc.step(1)
+	for f in 40:
+		await get_tree().process_frame
+	var second: String = sc.current()
+	sc.step(-9)
+	for f in 40:
+		await get_tree().process_frame
+	var back: String = sc.current()
+	var full_built: Array = sc.full_bodies.keys()
+	var vp := Vector2(844, 390)
+	sc.ui.size = vp
+	var rr: Dictionary = sc.ui.rects()
+	var small := []
+	for k in rr:
+		var r: Rect2 = rr[k]
+		if r.size.x < 48.0 or r.size.y < 48.0:
+			small.append(k)
+	# what is drawn at rest: the visible bodies' triangles
+	var tris := 0
+	var shown := 0
+	for i in sc.ids.size():
+		if not sc.holders[i].visible:
+			continue
+		for b in sc.holders[i].get_children():
+			if b.visible and b.get("tris") != null:
+				tris += int(b.tris)
+				shown += 1
+	sc.step(3)
+	for f in 30:
+		await get_tree().process_frame
+	var pick: String = sc.current()
+	sc.choose()
+	var saved_now := KindsDress.saved()
+	sc.queue_free()
+	KindsDress.clear_choice()
+	if had != "":
+		KindsDress.save_choice(had)
+	var ok: bool = start == DogKinds.FIRST and second == sc.ids[1] and back == DogKinds.FIRST and small.is_empty() and saved_now == pick and full_built.size() >= 1 and tris < 40000
+	return {"pass": ok, "starts_on": start, "next": second, "back_to": back, "full_bodies_built": full_built, "buttons_px": rr.keys().map(func(k): return [k, (rr[k] as Rect2).size]), "too_small": small,
+		"bodies_drawn": shown, "row_tris": tris, "picked": pick, "saved": saved_now}

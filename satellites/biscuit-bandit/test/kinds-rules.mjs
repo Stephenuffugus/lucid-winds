@@ -24,6 +24,44 @@ function run(scene, args) {
   if (errors.length) { console.log('engine errors:\n' + errors.slice(0, 20).join('\n')); }
 }
 const only = process.argv[2] ? ['--', '--only=' + process.argv[2]] : [];
-run('res://kinds/test/kinds_rules.tscn', only);
+const want = process.argv[2] ? process.argv[2].split(',') : null;
+const ownCases = ['kinds_build', 'ginger_exact', 'ground', 'stride_rates', 'moves_kind', 'temper_data', 'cheap_body', 'town_dog_patch', 'town_dog_hello', 'choice_boot', 'choose_scene'];
+if (!want || want.some(c => ownCases.includes(c))) run('res://kinds/test/kinds_rules.tscn', want ? ['--', '--only=' + want.filter(c => ownCases.includes(c)).join(',')] : []);
+// The DOG lane's reach, jump and control cases with the smallest and the largest kind as the player's dog.
+const REACH = 'speeds,one_mouth,loaf_gap_blocked,loaf_gap_turned,empty_gap,platter_gap,sausages_dangle,deliver,sofa_jump,stool_loaf,full_round,kerb_hop,step_hop,paws_up,give,nose,hello_button,quiet_walk';
+// A case that fails only on how the body LOOKS (a lower drawn mouth, a shorter nose push) passes
+// if what HAPPENED is what happened with today's dog: these keys, compared with today's run.
+const OUTCOME = {
+  paws_up: r => [r.table && [r.table.carrying, r.table.took_frame], r.counter && [r.counter.carrying, r.counter.took_frame], r.kitchen_table, r.paws_up_at && [r.paws_up_at.accepted, r.paws_up_at.reached, r.paws_up_at.far_refused], r.too_far && r.too_far.carrying],
+  nose: r => [r.noses, r.heard, r.far_refused, r.proud],
+};
+function reachRun(k, cases) {
+  const r = spawnSync(GODOT, ['--headless', '--fixed-fps', '60', '--quit-after', '60000', '--path', PROJ, 'res://kinds/test/kinds_reach.tscn', '--', '--kind=' + k, '--only=' + cases],
+    { encoding: 'utf8', timeout: 420000, maxBuffer: 1 << 27 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  return { done: out.includes('DONE'), results: out.split('\n').filter(l => l.startsWith('RESULT ')).map(l => JSON.parse(l.slice(7))) };
+}
+if (process.env.KINDS_REACH !== '0' && (!want || want.includes('reach'))) {
+  let today = null;
+  for (const k of ['tiny_fluffy', 'great_shaggy']) {
+    const { done: ran, results } = reachRun(k, REACH);
+    const bad = [], looks = [];
+    for (const res of results) {
+      if (res.pass) continue;
+      if (OUTCOME[res.case]) {
+        if (!today) today = reachRun('today', Object.keys(OUTCOME).join(',')).results;
+        const t = today.find(x => x.case === res.case);
+        if (t && JSON.stringify(OUTCOME[res.case](t)) === JSON.stringify(OUTCOME[res.case](res))) { looks.push(res.case); continue; }
+      }
+      bad.push(res.case);
+    }
+    const done = ran && results.length === REACH.split(',').length;
+    total++;
+    const ok = done && bad.length === 0;
+    if (!ok) fail++;
+    console.log((ok ? 'ok   ' : 'FAIL ') + ('reach_' + k).padEnd(22) + JSON.stringify({ cases: results.length, failed: bad, same_outcome_other_look: looks, finished: done,
+      full_round_won: (results.find(x => x.case === 'full_round') || {}).won, stool_loaf: (results.find(x => x.case === 'stool_loaf') || {}).loaf }));
+  }
+}
 console.log(`${total - fail}/${total} passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(fail ? 1 : 0);
