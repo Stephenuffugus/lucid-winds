@@ -297,6 +297,7 @@ func _cull(cam: Camera3D, c: Vector3) -> void:
 					if _behind(box, c, o):
 						want[gi] = "main" if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON else "vis"
 						break
+	_line_far_cull(c)
 	# apply: show what is no longer hidden, hide what newly is
 	for n in _cull_hidden.keys():
 		if want.has(n) and want[n] == _cull_hidden[n]:
@@ -317,6 +318,34 @@ func _cull(cam: Camera3D, c: Vector3) -> void:
 		_cull_hidden[n] = want[n]
 	cull_hidden_n = _cull_hidden.size()
 	cull_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+## THE VIADUCT'S FAR FACE (step 10, "Home fits"): the town's viaduct runs on far beyond HOME's ends, and its
+## west face's things (doors, boards, posters: 6.6 m at most) were drawn from the green end, inside the frustum,
+## behind the baker's shop and the south houses (6 m) and the lane's north wall. While the lens is inside HOME
+## and low, a face piece wholly beyond LINE_FAR_Z is not drawn. (The town's stream shows and hides these pieces
+## with their section, so this uses their draw range's start, which nothing else sets.)
+const LINE_FAR_Z := Vector2(-35.0, 40.0)
+var _line_far: Array = []          # [mesh, its z span in HOME's coordinates]
+var _line_far_on := false
+func _line_far_cull(c: Vector3) -> void:
+	if _line_far.is_empty():
+		var sc := get_tree().current_scene
+		if sc == null:
+			return
+		var inv := global_transform.affine_inverse()
+		for n in sc.find_children("Line_*_f0", "GeometryInstance3D", true, false):
+			var b: AABB = inv * ((n as GeometryInstance3D).global_transform * (n as GeometryInstance3D).get_aabb())
+			if b.position.z > LINE_FAR_Z.y or b.end.z < LINE_FAR_Z.x:
+				_line_far.append(n)
+		if _line_far.is_empty():
+			_line_far.append(null)
+	var inside := c.x < V0 - 0.8 and c.z > LANE.x + 0.7 and c.z < BACK_S and c.y < 2.4
+	if inside == _line_far_on:
+		return
+	_line_far_on = inside
+	for n in _line_far:
+		if n != null and is_instance_valid(n):
+			(n as GeometryInstance3D).visibility_range_begin = 100000.0 if inside else 0.0
 
 func _cull_show(gi: GeometryInstance3D, how: String) -> void:
 	if how == "vis":

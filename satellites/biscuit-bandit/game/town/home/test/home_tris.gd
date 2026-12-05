@@ -39,6 +39,12 @@ func _ready() -> void:
 		for i in 8:
 			await get_tree().process_frame
 		_count(v, int(a.get("top", "40")))
+	if a.has("listline"):
+		var inv: Transform3D = s.home.global_transform.affine_inverse()
+		for n in s.find_children("Line_*", "GeometryInstance3D", true, false):
+			var gi := n as GeometryInstance3D
+			var b: AABB = inv * (gi.global_transform * gi.get_aabb())
+			print("LINE %-24s tris %5d x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f vis %s far %.0f" % [gi.name, _tris(gi), b.position.x, b.end.x, b.position.y, b.end.y, b.position.z, b.end.z, gi.is_visible_in_tree(), gi.visibility_range_end])
 	if a.has("census"):
 		var rows := []
 		for k in StreetGeo.prim_count:
