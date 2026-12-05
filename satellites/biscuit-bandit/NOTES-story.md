@@ -25,7 +25,7 @@ a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few
 - Fixes from the pictures (commits 4f78718f8, 98a7ba9c2, 53e810d0d, d1fea9100): the street view was over (the postman
   moved to the old lady's gate, cheap from 6 m, not drawn past 11 m; the sun's shadow reach 14 m to 11 m; the basket
   to 16 m); the old guide's floating paw hidden in the evening; THE DREAM as one triangle list with the 3D off under it.
-- Full rules 61/61 on d1fea9100 (687 s). After it (each with its rules subset green): c561e1564 the goal line coaches
+- Full rules 61/61 on cf72671a3 (the head, 476 s) and on d1fea9100 (687 s). Before it (each with its rules subset green): c561e1564 the goal line coaches
   the hard steps in place (near the cat "Now sit, and wait quietly"; a cat run off "Too fast! Wait, then walk slowly";
   in her passage "Jump onto the water butt!", on it "Now jump up to her sill!"); 523227a1e her room's insides not
   drawn past 10 m, her flowers past 14 m (the street view from her gate was still 60,307 after the postman move).
