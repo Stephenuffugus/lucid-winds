@@ -697,7 +697,7 @@ func near_things() -> Array:
 		out.append([h.to_global(extra[0]), extra[1]])
 	return out
 
-const NEAR_CEILING := 153
+const NEAR_CEILING := 124
 func case_home_near() -> void:
 	var h: HomeWorld = s.home
 	var pts: Array = h.grid_points(5.0)
@@ -765,6 +765,6 @@ func case_home_near() -> void:
 	for k in fails:
 		worst.append([fails[k], k.x, k.y])
 	worst.sort_custom(func(a, b): return a[0] > b[0])
-	# a RATCHET, not yet zero: 329 views of 720 had nothing near her before step 10's fill, 153 after (5 Dec);
+	# a RATCHET, not yet zero: 329 views of 720 had nothing near her before step 10's fill, 124 after (5 Dec);
 	# lower NEAR_CEILING as gaps are filled, never raise it
 	ok("home_near", nfail <= NEAR_CEILING, {"ceiling": NEAR_CEILING, "spots": pts.size(), "views": nviews, "failing_views": nfail, "failing_spots": fails.size(), "worst": worst.slice(0, 12), "things": things.size()})

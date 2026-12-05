@@ -1699,6 +1699,15 @@ func kit(xf: Transform3D) -> Array:
 	# the lock-up yard's long grass (2.0 H: "junk, long grass"): along its west wall and by its street fence; she hides in it
 	add.call("ygrass", H_SMALL, Vector3(YARD.x + 0.95, 0.0, -4.6), 0.0, ["grass", 1.6, 13.0, []], "lockup")
 	add.call("ygrass2", H_SMALL, Vector3(37.4, 0.0, PAVE_N.x - 0.85), PI * 0.5, ["grass", 1.3, 5.2, []], "lockup")
+	# the back lane (H: "wheelie bins at every back gate"): bins at the other back gates, both sides
+	bin.call("bin_lane3", Vector3(36.0, 0.0, LANE.y - 0.5), 0.3, false, "lane")
+	bin.call("bin_lane4", Vector3(12.9, 0.0, LANE.y - 0.5), -0.2, false, "lane")
+	bin.call("bin_lane5", Vector3(8.9, 0.0, LANE.x + 0.55), 0.1, false, "lane")
+	bin.call("bin_lane6", Vector3(45.9, 0.0, LANE.x + 0.55), -0.3, true, "lane")
+	# the child's ball in the road's west half (C: "push the child's ball"; a play street has two)
+	add.call("rball", TownMischief.R_BALL, Vector3(-1.2, ROAD_Y + 0.03, 8.7), 0.0, [], "street")
+	# paint tins by the gap (K: "paint tins with lids on"): they topple
+	add.call("tins", TownMischief.R_STACK, Vector3(51.9, 0.0, -10.3), 0.0, [], "lockup")
 	# a milk crate on the quiet house's path (I.4: "a milk crate")
 	add.call("qcrate", TownMischief.R_CRATE, Vector3(29.6, 0.0, 0.6), 0.0, ["ground"], "quiet")
 	# the small fronts: a bin at each
@@ -1711,7 +1720,7 @@ func kit(xf: Transform3D) -> Array:
 			sp["far"] = FILL_FAR
 	return out
 
-const FILLERS := ["lpigeons", "ostack", "puddle_w", "puddle_e", "marrow", "qcrate", "ygrass", "ygrass2"]
+const FILLERS := ["lpigeons", "ostack", "puddle_w", "puddle_e", "marrow", "qcrate", "ygrass", "ygrass2", "bin_lane3", "bin_lane4", "bin_lane5", "bin_lane6", "rball", "tins"]
 const FILL_FAR := 12.0
 
 ## Four people standing in the street (the budget's people), in WORLD coordinates. Roles only.
