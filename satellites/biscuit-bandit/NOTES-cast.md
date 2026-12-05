@@ -37,6 +37,30 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## COSTS (5 Dec): each member with and without a real shadow
+
+| Member | Triangles | With a real shadow: draws, triangles | With a blob: draws, triangles |
+|---|---|---|---|
+| old lady | 2,872 | 2, 5,744 | 2, 2,884 |
+| postman | 2,862 | 2, 5,724 | 2, 2,874 |
+| child | 2,868 | 2, 5,736 | 2, 2,880 |
+| gardener | 2,542 | 2, 5,084 | 2, 2,554 |
+| baker | 2,896 | 2, 5,792 | 2, 2,908 |
+| anyone plain | 2,426 | 2, 4,852 | 2, 2,438 |
+| the cat | 2,826 | 2, 5,652 | 2, 2,838 |
+| the puppy | 1,568 | 2, 3,136 | 2, 1,580 |
+| the dog next door (CastDog, cheap) | 1,824 | 2, 3,648 | 2, 1,836 |
+| the dog next door (old, the dog's own body) | 8,103 | 2, 16,206 | 2, 8,115 |
+| the crow | 1,076 | 2, 2,152 | 2, 1,088 |
+| the squirrel | 1,166 | 2, 2,332 | 2, 1,178 |
+| eight extras (one merged mesh) | 6,422 | 2, 12,844 | 2, 6,518 (one MultiMesh of 8 blobs) |
+
+The book's cap near her (four people and three animals) with the heaviest of each and real shadows: four people
+11,498 + cat 2,826 + puppy 1,568 + crow 1,076 = 16,968 triangles, 7 draws; with the shadow pass 33,936 and 14 draws.
+With blob shadows for all seven: 17,052 triangles, 14 draws (7 of them 12-triangle blobs). Add the dog (8,000 to
+10,000, and its shadow) and the place. Eight extras: +2 draws and 6,518 triangles (blobs). Measured in the browser:
+see "What sheet 2 shows" (the `cap` view).
+
 ## LIFE: what every person does by themselves (item 1)
 
 With `idle` true (the default; the rule tests turn it off): breathing (the chest rises about 3 to 4 mm, about 15
@@ -396,6 +420,25 @@ Wrong, heaviest first:
 6. Seen almost side-on, the "call" cat in the gesture row reads as lying down (it is sitting; the quick look shows it).
 7. The first sheet (now replaced) showed every figure as a standing statue: the skeleton bug fixed at a14343df2.
 
+## Asked of other lanes (5 Dec, second shift; the 4 Dec asks below them still stand)
+- DOG: the hello button (the common brief) finds `greetable` nodes and calls `on_dog_hello(dog)`: every cast member
+  answers. The cast already calls the dog's `greet(seconds, point)`, `play_bow`, `give(to)` and `hand_over()`,
+  guarded with `has_method`. The cast finds her by the node named "Dog" (or `CastRig.the_dog = dog`). Wanted: a way
+  to put a thing INTO her mouth from a person (the crust, the biscuit, the letter: `offers(what, at)` fires; today
+  the cast only shows the offer). The camera: crouching people now bring their faces into the chase frame by
+  themselves; no camera change is needed for that.
+- STORY: call `person.set_friend(level)` from the friendship number (the four standing looks follow it); give the
+  signals meaning (`offers`, `threw`, `took`, `hello_answered`; the crow's `picked`, `pecked`, `tugged`; the
+  puppy's `yapped`; the squirrel's `chattered`, `flicked`); set `hello_enabled = false` on anyone whose hello the
+  story answers itself. Take `CastDog.new("puppy")`, `CastSquirrel`, `CastCrow` and the baker by their tables.
+  "OLD LADY READY", "CHILD READY", "POSTMAN READY", "PUPPY READY": adopt them.
+- WORLD: switch the lineup's scruffy dog to `CastDog.new("scruffy")` (8,103 to 1,824 triangles); people more than
+  about 8 m from the dog on `set_far(true)`; real shadows for at most the two nearest people.
+- TOWN and CITY: `CastExtras.new().setup(path, windows, 8)` in each section that must never look empty (one draw for
+  eight); wall and fence tops a squirrel and a crow can stand on (feet at the node's y).
+- SOUND: the cast's moments to hang sounds on are signals (`cawed`, `yapped`, `chattered`, `flicked`, `threw`, the
+  hello answers).
+
 ## Asked of other lanes
 - STORY: wear the cat (above: `story_mode()` is one line a tick). Take the head at or after a14343df2 (the pose fix).
   Prefer people who BEND to the dog (`act("pat", ...)`, `set_pose("sit")`): only then is a grown-up's face in the
@@ -408,6 +451,21 @@ Wrong, heaviest first:
 
 ## Shared changes
 - none
+
+## Decisions made alone (5 Dec, second shift)
+- "More realistic" read as the common brief says: real proportions in the painted style, not photo-real. Grown-ups
+  seven heads tall, the old six and a half, a child of eight about six. The cap on a person raised from 2,500 to
+  2,900 triangles to pay for necks, hands with a thumb, shoes, collars and buttons.
+- The gardener re-dressed after the book: a retired man, a flat cap, grey hair, a shirt with a pocket. The child is a
+  girl of about eight (the book says "she").
+- "shopkeeper" now makes the baker (the book: the shopkeeper becomes her); the bald shopkeeper is gone.
+- Each resident's hello answer (biscuit, letter, crust, a place to dig, a thrown ball) and second gesture (the book's
+  own: hands to the cheeks, the cap tipped, both arms up, "Hmph", hands dusted) are mine; the STORY gives them worth.
+- A stranger (friendship 0) neither comes down to her nor faces her square: side-on, arms folded, watching.
+- The crow 1.45 times life, the squirrel 1.3, so both read on a wall top; the puppy a tricolour (never ginger).
+- The scruffy dog's cheap body is a `CastDog` kind; the old `scruffy_dog.gd` stays until WORLD switches.
+- Extras: eight as ONE merged mesh with blob shadows by default; six looks of my own choosing (heights, builds,
+  skin tones and ages spread).
 
 ## Decisions made alone
 - The cat's coats: silver tabby, black and white, cream with dark points (blue eyes). Ginger refused in the rule test.
