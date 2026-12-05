@@ -101,13 +101,15 @@ static func _real(g: CityGeo, part: String, at: Vector3, rot: Basis) -> void:
 			# shoulders, neck, the cloak drawn diagonally from her left shoulder across to her right hip
 			g.sph(0.82, F.call(0, fy + 6.0, 0.0), C_COPPER, Vector3(1.05, 0.42, 0.72), 14, 6, rot)
 			g.cyl(0.3, 0.55, F.call(0, fy + 6.2, 0.02), C_COPPER, 0.92, 12, rot)
-			for k in 5:
-				var t := k / 4.0
-				var a: Vector3 = F.call(-0.85 + 1.75 * t, fy + 6.05 - 2.6 * t, -0.62 + 0.05 * sin(t * PI))
-				var b: Vector3 = F.call(-0.85 + 1.75 * t + 0.35, fy + 5.65 - 2.6 * t, -0.68)
-				g.beam(a, b + rot * Vector3(0, -0.6, 0), 0.75, 0.12, C_COPPER_L.darkened(0.12 * (k % 2)), rot * Vector3(0, 0, -1))
-			# the cloak hanging off her left forearm down to the knees
-			g.box(Vector3(0.22, 2.6, 0.9), F.call(-1.02, fy + 3.2, -0.05), C_COPPER_L.darkened(0.08), rot * Basis.from_euler(Vector3(0.0, 0.0, 0.06)))
+			# the cloak: rounded folds drawn diagonally across her front from the left shoulder to the right hip,
+			# lying on the robe (each fold a soft rod, not a board), and a fall of cloth from her left forearm
+			for k in 4:
+				var t := k / 3.0
+				var a: Vector3 = F.call(-0.7 + 0.25 * t, fy + 5.95 - 0.35 * t, -0.5 - 0.06 * t)
+				var b: Vector3 = F.call(0.55 + 0.25 * t, fy + 3.6 - 0.45 * t, -0.66 - 0.04 * t)
+				g.rod(a, b, 0.15 - 0.02 * t, C_COPPER_L.darkened(0.1 * (k % 2)), 8)
+			g.rod(F.call(-1.0, fy + 4.6, -0.15), F.call(-0.95, fy + 2.3, -0.1), 0.32, C_COPPER_L.darkened(0.06), 10, 0.55)
+			g.rod(F.call(-0.98, fy + 4.4, 0.12), F.call(-0.9, fy + 2.6, 0.18), 0.22, C_COPPER_D, 8, 0.6)
 			# the left arm, bent, holding the tablet against her side
 			g.rod(F.call(-0.86, fy + 6.0, 0.0), F.call(-1.02, fy + 4.75, 0.05), 0.24, C_COPPER, 10)
 			g.rod(F.call(-1.02, fy + 4.75, 0.05), F.call(-0.95, fy + 4.55, -0.55), 0.2, C_COPPER, 10)

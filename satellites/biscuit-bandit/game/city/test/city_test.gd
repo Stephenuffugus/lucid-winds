@@ -19,7 +19,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded"]
-	if only.size() > 0 and str(only[0]).begins_with("timer"):
+	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump"):
 		cases = only
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
@@ -259,6 +259,33 @@ func case_edges() -> void:
 					open_at.append([ln[0], V(p), h])
 	s._freeze_ferry = false
 	ok("edges", open_at.is_empty(), {"lines": lines.size(), "rays": rays, "openings": open_at.slice(0, 12), "n_open": open_at.size()})
+
+## Not a rule: the statue's and the boat's triangles to a file, for a look without the browser (test/city-shape.py).
+func case_dump() -> void:
+	s.chunks["island"].build_now()
+	var out := {}
+	var V := []
+	var Cc := []
+	for mi in s.chunks["island"].root.find_children("statue_*", "MeshInstance3D", true, false):
+		var arr := (mi as MeshInstance3D).mesh.surface_get_arrays(0)
+		for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var l := v - CityIsland.STATUE_AT
+			V.append([snappedf(l.x, 0.001), snappedf(l.y, 0.001), snappedf(l.z, 0.001)])
+		for c in (arr[Mesh.ARRAY_COLOR] as PackedColorArray):
+			Cc.append([snappedf(c.r, 0.01), snappedf(c.g, 0.01), snappedf(c.b, 0.01)])
+	out["statue"] = {"v": V, "c": Cc}
+	var bV := []
+	var bC := []
+	var arr2 := s.ferry.hull.mesh.surface_get_arrays(0)
+	for v in (arr2[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		bV.append([snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)])
+	for c in (arr2[Mesh.ARRAY_COLOR] as PackedColorArray):
+		bC.append([snappedf(c.r, 0.01), snappedf(c.g, 0.01), snappedf(c.b, 0.01)])
+	out["boat"] = {"v": bV, "c": bC}
+	var f := FileAccess.open("/tmp/biscuit-scratch-city/shape.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+	ok("dump", true, {"statue_verts": V.size(), "boat_verts": bV.size()})
 
 # ---------------------------------------------------------------- the native timer
 ## A plain walk in the street (the bar: its worst frame), then ten rides each way.
