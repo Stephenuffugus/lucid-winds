@@ -42,7 +42,7 @@ func _ready() -> void:
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
-		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far", "night_lit",
+		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear", "marks_are_friends", "best_from_far", "night_lit", "bubble_on_screen",
 		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod"]
 	for c in cases:
 		if only.is_empty() or c in only:
@@ -2595,6 +2595,40 @@ func _case_night_lit() -> Dictionary:
 		res[place] = {"light_across_m": snappedf(best, 0.01), "lit": lit}
 		ok = ok and lit
 	return {"pass": ok and need.size() >= 3, "places": res}
+
+## (brief 127) A bubble stays inside the picture: the chase lens on the old lady on her step
+## (her head near the top of an 844 x 390 frame) and with her at the right edge.
+func _case_bubble_on_screen() -> Dictionary:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(844, 390)
+	add_child(sv)
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	sv.add_child(cam)
+	var p := _person("old_lady")
+	remove_child(p)
+	sv.add_child(p)
+	p.global_position = Vector3(0, 0.13, 0)
+	p.rotation.y = PI
+	_run(p, 10)
+	var res := {}
+	var ok := true
+	for view in ["chase_on_step", "right_edge"]:
+		var eye := Vector3(0, 0.79, 3.3) if view == "chase_on_step" else Vector3(-1.9, 1.2, 3.0)
+		cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), eye)
+		p.perform("tut_tut")
+		_run(p, int(0.25 * 3.9 * 60.0))
+		var b: CastBubble = p.bubble
+		b._fit(cam)
+		var r := b.screen_rect(cam)
+		var inside := r.position.y >= 0.0 and r.end.y <= 390.0 and r.position.x >= 0.0 and r.end.x <= 844.0
+		var head := cam.unproject_position(p.global_transform * p.bone_global("head").origin)
+		res[view] = {"rect": [int(r.position.x), int(r.position.y), int(r.end.x), int(r.end.y)], "head_px": [int(head.x), int(head.y)], "inside": inside, "text": b.text}
+		ok = ok and inside and b.visible
+		p.stop_act()
+		_run(p, 2)
+	sv.queue_free()
+	return {"pass": ok, "views": res}
 
 ## A stand-in dog with the DOG lane's said_hello signal.
 class SayDog extends Node3D:
