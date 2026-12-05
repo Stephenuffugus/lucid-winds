@@ -55,6 +55,10 @@ func _extras(g: StreetGeo) -> void:
 	for sx in [-0.04, 0.04]:
 		g.cyl(0.026, 0.006, Vector3(sx, 1.63, -0.12), Color(0.6, 0.55, 0.45), -1.0, 8, "build", Basis(Vector3.RIGHT, PI * 0.5))
 
+## Every word she says passes through the story's one table (StoryWords.SAY).
+func say(text: String, dur := 1.5) -> void:
+	super(StoryWords.t(text), dur)
+
 func level() -> int:
 	return story.level("old_lady")
 

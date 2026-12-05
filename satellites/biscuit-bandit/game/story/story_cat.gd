@@ -153,7 +153,7 @@ func _to_wall() -> void:
 	quiet_t = 0.0
 
 func say(s: String, d := 1.4) -> void:
-	bubble.text = s
+	bubble.text = StoryWords.t(s)
 	bubble.visible = true
 	bubble_t = d
 

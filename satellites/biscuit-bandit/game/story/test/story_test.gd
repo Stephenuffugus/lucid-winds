@@ -2265,4 +2265,10 @@ func case_ev_words() -> void:
 		for l in StoryData.GIVE_LINES[k]:
 			if StoryWords.words(str(l)) > 4:
 				long.append(l)
-	ok("ev_words", bad.is_empty() and prize.is_empty() and long.is_empty(), {"over_six": bad, "no_prize": prize, "bubbles_over_four": long})
+	for k in StoryWords.SAY:
+		if StoryWords.words(str(StoryWords.SAY[k])) > 4:
+			long.append(StoryWords.SAY[k])
+	# every line said in this run's earlier rules was in the one table (dynamic fragments aside)
+	var miss := StoryWords.missing.filter(func(x): return not str(x).begins_with("Ha ha, no"))
+	ok("ev_words", bad.is_empty() and prize.is_empty() and long.is_empty() and miss.is_empty() and StoryWords.SAY.size() > 80,
+		{"over_six": bad, "no_prize": prize, "bubbles_over_four": long, "not_in_table": miss, "table": StoryWords.SAY.size()})

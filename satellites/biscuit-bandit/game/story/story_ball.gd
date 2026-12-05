@@ -336,7 +336,7 @@ func _walk(dt: float) -> void:
 	child.rotation.y = lerp_angle(child.rotation.y, atan2(-d.x, -d.z), minf(1.0, dt * 8.0))
 
 func _say(text: String, dur: float) -> void:
-	bubble.text = text
+	bubble.text = StoryWords.t(text)
 	bubble.visible = true
 	bubble_t = dur
 	said.emit(text)
