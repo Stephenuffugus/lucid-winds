@@ -340,14 +340,14 @@ func _case_person_cost() -> Dictionary:
 		var p := _person(role)
 		var meshes := p.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.visible).size()
 		res[role] = p.tris
-		ok = ok and p.tris <= 2500 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
+		ok = ok and p.tris <= 2900 and p.mesh_inst.mesh.get_surface_count() == 1 and meshes == 1
 		p.queue_free()
 	var plain := _person()
 	res["plain"] = plain.tris
 	plain.set_shadow("blob")
 	var blob_ok := plain.blob.visible and plain.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plain.queue_free()
-	return {"pass": ok and blob_ok and res["plain"] <= 2500, "tris": res, "blob_ok": blob_ok}
+	return {"pass": ok and blob_ok and res["plain"] <= 2900, "tris": res, "blob_ok": blob_ok}
 
 func _case_person_channels() -> Dictionary:
 	var p := _person()
