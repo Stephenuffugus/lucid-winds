@@ -26,9 +26,11 @@ sheet maker. Nothing of the body contract renamed or removed (KINDS: `dog_body.g
   but not from the chase camera's place. The crouch frame is a side view and reads as a crouch only half.
 - The steal: the chop is NOT visible in any frame (small, brown on ginger, behind her head from this side); the lunge reads as a head
   dropped, not as a whole-body shot at the food; the lens push-in shows (she is bigger in "snap" and "gulp"); the tail spin, the caught
-  look and the kitchen corner were NOT SHOT in the browser (the page closed at 200 s on a box at load 10): the cower is a quick look.
-- Dust: lawn flecks and gravel grit read; on the dark street and the pale tile the puffs are still a few small dots (bigger puffs are
-  in the tree after 6ce0f328e, NOT committed: not yet run through the rules).
+  look and the kitchen corner were shot in a second run (mode `caught`, 11:02): the cower from her side reads (low, head down,
+  ears back); from BEHIND it reads as a dog standing still with two round ears; the kitchen corner NEW (item 4 off) is lower than
+  the old one but she stands at the left edge beside a pale wall that fills a third of the frame. The tail spin is not in the sheet.
+- Dust: lawn flecks and gravel grit read; on the dark street and the pale tile the puffs are still a few small dots in the sheet
+  (shot before e0b70e327 made skid puffs bigger and more solid at birth; that commit is NOT yet shot).
 - The caught look from straight behind reads as two round mouse ears (the flat flaps end-on).
 
 ### The straight answer: shown each strip with its label hidden, which would a stranger still not name?

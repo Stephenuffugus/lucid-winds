@@ -1,15 +1,12 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 10:47 UTC, the DOG lane, brief 127 (the feel you can SEE), IN PROGRESS:** from d348a3763. DONE, 66/66 at each:
-eb3c127da (1) twice as much (crouch, tuck, hang at canon height, lens holds take-off height, landing squash, lean x2, skid, ears/tail
-overshoot); 6ce0f328e (2) dust you can see (two-toned, by ground, flecks, grit, splash, flat skid marks, one MultiMesh), (3) the steal
-(lunge held, lens push-in, gulp down the throat, eyes shut; a chop in the picture page) + the big caught look, (5) the yawn and the long
-stretch. NOT DONE: (4) the low over-the-shoulder lens is written in follow_cam.gd but OFF (`TRY_ORDER` without 7): ON, rule camera_walls
-put the lens in a wall once (in_solid at the room's east side, tight 7) and 0.36 m from her; camera_tight at rest chose it (cam 0.53 m up)
-and she was over 62 % of the height for 15 frames. Uncommitted after 6ce0f328e: bigger skid puffs (dog.gd, dog_dust.gd). Pictures so far
-(gone at restart): /tmp/biscuit-scratch/l127/new (chase jump + dust on four grounds, build sha1 12551746 = 6ce0f328e minus nothing in game/
-but the TRY_ORDER switch); OLD frames from d348a3763 in /tmp/biscuit-scratch/l127/old. NEXT: (4) fix and turn on; the moves and steal
-picture runs (`test/dog-feel.mjs <url> moves|steal|dust`, BB_SHOTS=/tmp/biscuit-scratch/l127/new); the sheet `sheets/dog-feel-2.png`.
+**State, 5 Dec 2026, 11:03 UTC, the DOG lane, brief 127 (the feel you can SEE):** DONE 66/66 at each: eb3c127da (1) twice as much;
+6ce0f328e (2) dust, (3) the steal and the caught look, (5) yawn and stretch; e0b70e327 bigger skid puffs. Sheet
+`lw-drafts/drops-dec04/biscuit/sheets/dog-feel-2.png` (8fb2cf0c6, opened; faults at the top of NOTES). Report:
+week-dec03/reports/127-biscuit-dog-feel-you-can-see.md. NOT DONE: (4) the low shoulder lens, written but OFF (`TRY_ORDER` in
+follow_cam.gd; NOTES says why and what to try). NEXT: (4); re-shoot the dust after e0b70e327 and the jump from straight behind (the
+debug cam_yaw is overruled by the place's snap: set it AFTER the dog placement and a wait); a meal that shows against her coat (asked
+of STORY).
 
 **State, 5 Dec 2026, 10:06 UTC, the DOG lane, brief 114 (step 10, the feel), DONE:** all nine parts in, a commit each
 (9dd3988e8 screen, 32741cf1f gait/sneak, 3f48bce8c feel, 134ba4b9a shadow, c26b982b1 steal, 7d140d0a1 wake, 46443738d +
