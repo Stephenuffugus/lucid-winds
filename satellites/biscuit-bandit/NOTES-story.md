@@ -26,6 +26,28 @@ ONE frame a second under tonight's load: game time crawls, so the hello pictures
 NEXT: the sheet `sheets/story-corner-3.png` (`COLS=4 python3 test/world-sheet.py`), the budget table, the report
 `/home/codespace/lw-drafts/week-dec03/reports/105-biscuit-worth-staying-in.md`. Stop at 05:37 UTC.
 
+## The budget, 5 Dec (844 x 390, the web build in headless Chrome, the engine's own counters: draw calls / triangles)
+The page drew about ONE frame a second under load 11 with nine other lanes queued on the browser: a run of 200 s
+measured 1 to 4 views. Measured, every one under 150 draw calls; triangles:
+| View | Build | Draw calls / triangles |
+|---|---|---|
+| The dog's yard, looking back (the heaviest last pass) | 87d15b920 (after the cut) | 92 / 59,063 |
+| Away with the lunch, she at the empty plate | 87d15b920 | 83 / 56,613 |
+| Her step, she at the door fussing the cat | 87d15b920 | 77 / 52,839 |
+| THE GATE BELL from the street (worst measured) | before the cut | 101 / 61,285 (re-measure: below) |
+| The cat leaning on her, cottage front from the lawn | sausage/face trim, before the shadow cut | 84 / 59,713 (was 60,273) |
+| The cat's play invite, same place | same | 84 / 57,951 |
+| Hide and seek: she counts (busiest of the mission) | before the cut | 77 / 54,265 |
+| Hide and seek: found (second busiest) | before the cut | 50 / 52,443 |
+| The can x3 | before the cut | 67 / 54,677 |
+| The glove given on her bench / the pat / the biscuit | 02:20 to 03:17 builds | 69 / 50,863; 71 / 48,293; 70 / 48,359 |
+| On her sill | 87d15b920 | 71 / 48,142 |
+| Her lunch from behind | 02:20 | 45 / 44,845 |
+| Dig x3 / bath x3 / the sniff view / up high | before the cut | 68 / 44,661; 54 / 43,799; 53 / 36,100; 27 / 33,385 |
+NOT measured tonight: first, start (the run's "start" stayed at the yard's spot: 59,040), worst, plate, cat, edge.
+The cut (87d15b920): the sun's shadow reach 18 m to 14 m; her gate's slats and the yard's pickets cast no
+shadow; earlier the sausage links (1,568 to 1,152) and her face (800 to 656).
+
 ## Asked of the other lanes (5 Dec)
 - DOG: (1) `dog._greet_ok` keeps a target that has LEFT the group `greetable` (the hiding cat kept the paw lit
   through hide and seek's count): one more test, `n.is_in_group("greetable")`. (2) The hello pose stands her up
