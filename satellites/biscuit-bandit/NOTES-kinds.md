@@ -151,3 +151,22 @@ kind she chose is never the only kind in sight), `TownDogs.in_view(camera)` coun
 `res://kinds/street_dogs.tscn` = the STREET lane's street unedited + her kind + three town dogs (the feeder's dog on
 the green by the bench, the shopkeeper's dog on the forecourt, an old dog in the sun by the washing line; spaniel,
 sausage dog and hound unless one is hers). Rule `street_example`.
+
+## The cost of six town dogs in one view (measured, the real game in headless Chrome, 844 x 390)
+The Dogs green, the same view with no town dog and then with six of six kinds (sausage, poodle, husky, spotted,
+hound, mop) 3 to 7 m ahead of her (`test/kinds-shots.mjs six`): **+11 draw calls, +20,559 triangles** (six meshes and
+five shadows: a town dog casts a real shadow within 7 m of her). The whole view with them and her (the painted
+ginger): 27 draw calls, 44,609 triangles. The green with every kind on it: 26 to 28 draw calls, 41,000 to 48,000
+triangles; the from-behind row of all 17 in one frame: 35 draw calls, 56,067 triangles (a picture, not a place: over
+the cap of six on purpose). The chooser: 46 to 50 draw calls, 24,000 to 31,500 triangles. Recommended cap: SIX town dogs
+in a view (`TownDogs.VIEW_CAP`), with shadows only near her.
+
+## The straight answer: which look like the dog they are meant to be
+Read as that dog at once (side, three quarters and face): the **sausage dog, whippet, poodle, spotted one, pug, husky,
+corgi, collie, mop of a sheepdog, big gentle hound, spaniel, pointy-eared shepherd**; the **tiny fluffy** reads as a
+fox-faced orange puffball (a pomeranian) close up, and as a small orange spot at 8 m; the **terrier** as a small white
+dog with tan patches and a beard (a jack russell to an adult, "a little white dog" to a child). **Weaker:** the
+**bulldog** reads as a stocky red-and-white flat-faced dog (wide and low, but no undershot jaw, no wrinkles); the
+**great shaggy** one reads as a grey wolfhound, tall and rough, not as shaggy as its name. **Still the same lump in
+another colour:** from BEHIND, the pug and the bulldog are one rounded outline at two sizes; and every kind shares one
+face (the same big round eyes, brows and collar, scaled): faces differ by muzzle, ears, mask and colour, not by eyes.
