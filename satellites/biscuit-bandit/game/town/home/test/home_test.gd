@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near", "home_lens"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near", "home_lens", "home_chalk"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -714,7 +714,7 @@ func near_things() -> Array:
 		out.append([h.to_global(extra[0]), extra[1]])
 	return out
 
-const NEAR_CEILING := 81          # ("Home eye": 86 -> 81, the road's things, the chalk and the spots near her; was 124 -> 86 in "Home fits")
+const NEAR_CEILING := 80          # ("Home eye": 86 -> 80, the road's things, the chalk and the spots near her; was 124 -> 86 in "Home fits")
 func case_home_near() -> void:
 	var h: HomeWorld = s.home
 	var pts: Array = h.grid_points(5.0)
@@ -914,3 +914,31 @@ func _cover(cam: Camera3D, body: Node3D) -> float:
 	lo = lo.clamp(Vector2(-1, -1), Vector2(1, 1))
 	hi = hi.clamp(Vector2(-1, -1), Vector2(1, 1))
 	return maxf(0.0, hi.x - lo.x) * maxf(0.0, hi.y - lo.y) / 4.0
+
+## ("Home eye" item 4) CHALK THAT IS PLAINLY CHALK: no closed chalk shape (a ring, a box, a star, the cat) and no
+## arc (the hopscotch's half moon) within CHALK_CLEAR of where she stands at the first second of any view
+## (her own position from HOME_VIEWS; a ring round her feet read as a selection ring); the chalk box is a box
+## with sticks of three colours by the hopscotch.
+const CHALK_CLEAR := 1.0
+func case_home_chalk() -> void:
+	var h: HomeWorld = s.home
+	var near := []
+	var worst := [99.0, ""]
+	for nm in s.HOME_VIEWS:
+		if nm in LENS_SKIP:
+			continue
+		var v: Array = s.HOME_VIEWS[nm]
+		var at := Vector2(float(v[0]), float(v[1]))
+		for lp in h.chalk_loops:
+			var pts: Array = lp
+			for i in pts.size():
+				var a: Vector2 = pts[i]
+				var b: Vector2 = pts[(i + 1) % pts.size()]
+				var d := Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at)
+				if d < worst[0]:
+					worst = [snappedf(d, 0.01), nm]
+				if d < CHALK_CLEAR:
+					near.append([nm, snappedf(d, 0.01), snappedf(a.x, 0.1), snappedf(a.y, 0.1)])
+					break
+	var box_ok := HomeRoad.THINGS.has("chalk_box") and h.road != null
+	ok("home_chalk", near.is_empty() and box_ok and h.chalk_loops.size() > 20, {"clear_m": CHALK_CLEAR, "loops": h.chalk_loops.size(), "near": near.slice(0, 20), "nearest": worst, "chalk_box": box_ok})

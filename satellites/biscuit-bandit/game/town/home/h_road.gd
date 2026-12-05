@@ -19,9 +19,9 @@ const ZS := HomeWorld.ROAD.y - 0.2          # the south kerb's foot
 const PUDDLES := [[Vector2(15.7, 5.95), Vector2(1.05, 0.42)], [Vector2(46.9, 9.5), Vector2(0.9, 0.36)]]
 ## Where the things are (the sheet and the rules read these): x, z
 const THINGS := {
-	"manhole_w": Vector2(3.0, 8.3), "manhole_e": Vector2(38.5, 8.3), "trench": Vector2(-7.4, 7.7), "mitten": Vector2(-9.0, 7.75),
-	"cat_prints": Vector2(-12.4, 7.4), "puddle_lamp": Vector2(15.7, 5.95), "puddle_arch": Vector2(46.9, 9.5),
-	"drain_leaf": Vector2(9.0, 9.7), "drain_n_leaf": Vector2(31.0, 5.67),
+	"manhole_w": Vector2(3.0, 8.3), "manhole_e": Vector2(38.5, 8.3), "trench": Vector2(-12.9, 7.7), "mitten": Vector2(-9.4, 7.85),
+	"cat_prints": Vector2(-6.4, 7.25), "puddle_lamp": Vector2(15.7, 5.95), "puddle_arch": Vector2(46.9, 9.5),
+	"drain_leaf": Vector2(9.0, 9.7), "drain_n_leaf": Vector2(31.0, 5.67), "chalk_box": Vector2(-9.3, 5.75),
 }
 
 var V := PackedVector3Array()
@@ -220,6 +220,22 @@ func _build() -> void:
 		var at := start + dir * (k * 0.33) + dir.orthogonal() * side * 0.055
 		var chalky := clampf(1.0 - absf(k - 6.0) / 7.0, 0.25, 1.0)
 		_paw(at, dir.angle(), 0.038, 0.0095, C_ROAD.lerp(Color(0.95, 0.93, 0.9), 0.35 + 0.5 * chalky))
+	# ("Home eye" item 4) THE CHALK BOX by the hopscotch: a small open cardboard box, a flap folded back, six
+	# chunky sticks standing in it (two pink, two blue, two yellow) and one more yellow lying on the road
+	var cbx: Vector2 = THINGS.chalk_box
+	var cyaw := 0.35
+	var card := Color(0.78, 0.62, 0.42)
+	var bw := Vector2(0.26, 0.15)
+	_box(cbx, Vector3(bw.x, 0.008, bw.y), cyaw, 0.0, card.darkened(0.3), true)                                     # its floor
+	for side in [[Vector2(0, -bw.y * 0.5), Vector3(bw.x, 0.09, 0.008)], [Vector2(0, bw.y * 0.5), Vector3(bw.x, 0.09, 0.008)],
+			[Vector2(-bw.x * 0.5, 0), Vector3(0.008, 0.09, bw.y)], [Vector2(bw.x * 0.5, 0), Vector3(0.008, 0.09, bw.y)]]:
+		_box(cbx + (side[0] as Vector2).rotated(-cyaw), side[1], cyaw, 0.0, card, true)
+	_box(cbx + Vector2(0, -bw.y * 0.5 - 0.045).rotated(-cyaw), Vector3(bw.x, 0.006, 0.09), cyaw, 0.085, card.lightened(0.08), true, Basis(Vector3.RIGHT, 0.5))   # the flap
+	var stick := [Color(0.98, 0.62, 0.76), Color(0.98, 0.62, 0.76), Color(0.58, 0.8, 0.98), Color(0.58, 0.8, 0.98), Color(0.99, 0.88, 0.4), Color(0.99, 0.88, 0.4)]
+	for k in 6:
+		var sp := cbx + Vector2(-0.09 + (k % 3) * 0.09, -0.035 + (k / 3) * 0.07).rotated(-cyaw)
+		_box(sp, Vector3(0.03, 0.13, 0.03), cyaw + k * 0.3, 0.008, stick[k], true, Basis(Vector3.BACK, 0.12 * (1 if k % 2 == 0 else -1)))
+	_box(cbx + Vector2(0.24, 0.12).rotated(-cyaw), Vector3(0.12, 0.03, 0.03), cyaw + 0.9, 0.0, stick[4], true)
 	# the puddles: a dark glassy pool, a pale wet rim, the sky in it by day and THE LAMP'S LIGHT at evening
 	for pd in PUDDLES:
 		var pc: Vector2 = pd[0]

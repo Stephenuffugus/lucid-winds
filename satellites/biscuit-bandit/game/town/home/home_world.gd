@@ -667,7 +667,7 @@ func _street() -> void:
 		g.sphere(0.5, Vector3(STREET_W + 0.5, ROAD_Y + 0.8, pz), C_LEAF, Vector3(1, 0.7, 1), 7, 3, gr)
 		g.sphere(0.13, Vector3(STREET_W + 0.7, ROAD_Y + 1.0, pz - 0.1), FLOWERS[k % 5], Vector3.ONE, 5, 3, gr)
 	# a white bicycle painted on the road, the play street sign
-	var bc := Vector3(-4.0, ROAD_Y + 0.006, 7.7)
+	var bc := Vector3(-2.4, ROAD_Y + 0.006, 7.7)          # ("Home eye" item 4: was -4.0; the hopscotch is here now)
 	for sx in [-0.75, 0.75]:
 		for k in 10:
 			var a := k / 10.0 * TAU
@@ -708,8 +708,9 @@ func _street() -> void:
 	var cols := [Color(0.98, 0.98, 0.95), Color(0.98, 0.7, 0.8), Color(0.65, 0.85, 0.98), Color(0.98, 0.92, 0.55)]
 	var z0 := PAVE_S.x + 1.1
 	var boxes := [[0.0], [0.0], [0.0], [-0.27, 0.27], [0.0], [-0.27, 0.27], [0.0]]
+	var px0 := 5.2                     # ("Home eye" item 4: was 8.6; the child's view started her on its fifth box)
 	for k in boxes.size():
-		var bx := 8.6 + k * 0.56
+		var bx := px0 + k * 0.56
 		for sz in boxes[k]:
 			var c: Color = cols[k % 4]
 			if k % 2 == 1:
@@ -717,7 +718,8 @@ func _street() -> void:
 			for e in [-0.25, 0.25]:
 				GQ(bx + e, z0 + sz, 0.07, 0.54, 0.007, c, cg)
 				GQ(bx, z0 + sz + e, 0.54, 0.07, 0.007, c, cg)
-	blob(8.6 + 7 * 0.56 + 0.05, z0, 0.3, 0.007, cols[3].lerp(C_PAV, 0.45), cg, 61, 6, 1.6)      # "home", a half moon
+			chalk_loops.append([Vector2(bx - 0.27, z0 + sz - 0.27), Vector2(bx + 0.27, z0 + sz - 0.27), Vector2(bx + 0.27, z0 + sz + 0.27), Vector2(bx - 0.27, z0 + sz + 0.27)])
+	blob(px0 + 7 * 0.56 + 0.05, z0, 0.3, 0.007, cols[3].lerp(C_PAV, 0.45), cg, 61, 6, 1.6)      # "home", a half moon
 	blob(13.8, PAVE_S.x + 1.0, 0.36, 0.006, cols[3].lerp(C_PAV, 0.3), cg, 62, 10)               # the sun, filled
 	for k in 10:
 		var a := k / 10.0 * TAU
@@ -737,6 +739,10 @@ func _street() -> void:
 	var rg := "street_ns"
 	var rc := Vector3(28.0, ROAD_Y + 0.006, (ROAD.x + ROAD.y) * 0.5)
 	var rcols := [cols[1], cols[2], cols[3], cols[0]]
+	var race := []
+	for k in 36:
+		race.append(Vector2(rc.x + cos(k / 36.0 * TAU) * 5.2, rc.z + sin(k / 36.0 * TAU) * 1.55))
+	chalk_loops.append(race)
 	for k in 36:
 		var a := k / 36.0 * TAU
 		if k % 2 == 0:
@@ -813,6 +819,26 @@ func ring(cx: float, cz: float, r: float, y: float, w: float, col: Color, grp: S
 		var a := k * TAU / n
 		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r * squash))
 	stroke(pts, y, w, col, grp)
+	chalk_loops.append(pts)
+
+## ("Home eye" item 4) every closed chalk shape and arc, as points (x, z): the rule home_chalk keeps each a metre
+## or more from where she stands at every view's first second (a ring round her read as a selection ring).
+var chalk_loops: Array = []
+## A closed chalk outline through pts (x, z), recorded.
+func loop(pts: Array, y: float, w: float, col: Color, grp: String) -> void:
+	stroke(pts + [pts[0]], y, w, col, grp)
+	chalk_loops.append(pts)
+
+## A chalk digit (seven strokes' worth), its top toward `up` (a unit Vector2 in x, z), h tall.
+func chalk_digit(d: int, c: Vector2, up: Vector2, h: float, y: float, w: float, col: Color, grp: String) -> void:
+	var rt := Vector2(-up.y, up.x)          # her right as she reads it (facing `up`)
+	var hw := h * 0.28
+	var hh := h * 0.5
+	var P := func(u: float, v: float) -> Vector2: return c + rt * u + up * v
+	var segs := {"a": [P.call(-hw, hh), P.call(hw, hh)], "b": [P.call(hw, hh), P.call(hw, 0.0)], "c": [P.call(hw, 0.0), P.call(hw, -hh)],
+		"d": [P.call(-hw, -hh), P.call(hw, -hh)], "e": [P.call(-hw, 0.0), P.call(-hw, -hh)], "f": [P.call(-hw, hh), P.call(-hw, 0.0)], "g": [P.call(-hw, 0.0), P.call(hw, 0.0)]}
+	for ch in (SEG[d] as String):
+		stroke(segs[ch], y, w, col, grp)
 
 ## The baker's material, dithered away within NEAR_FADE metres of the lens (opaque pass: no sorting, no cost).
 const NEAR_FADE := Vector2(0.9, 2.4)
@@ -862,11 +888,14 @@ func _qflush() -> void:
 ## Marks are flat (batched, no shadow, drawn to 22 m); the things are few. ROAD_THINGS lists where each is:
 ## the rule `home_road` checks that from any spot in the street the nearest is under 8 m.
 const ROAD_THINGS := {
-	"hopscotch": Vector2(-11.6, 7.0), "leaves": Vector2(-13.5, 6.2), "bike": Vector2(-4.0, 7.7), "sun": Vector2(2.5, 6.6),
+	"hopscotch": Vector2(-6.4, 7.0), "leaves": Vector2(-13.5, 6.2), "bike": Vector2(-2.4, 7.7), "sun": Vector2(2.5, 6.6),
+	"stars": Vector2(-1.7, 6.0), "cat": Vector2(10.5, 8.55),
 	"drain": Vector2(9.0, 9.7), "puddle": Vector2(7.6, 9.1), "manhole_w": Vector2(3.0, 8.3), "dog": Vector2(15.0, 8.4),
 	"rope": Vector2(20.6, 6.3), "race_w": Vector2(22.8, 7.7), "race_e": Vector2(33.2, 7.7), "drain_n": Vector2(31.0, 5.65),
 	"manhole_e": Vector2(38.5, 8.3), "patch": Vector2(41.0, 6.9), "target": Vector2(44.2, 9.5), "ball": Vector2(45.6, 9.6),
 }
+const HOP_X0 := -8.6                    # ("Home eye" item 4) the road hopscotch's first box (was -14.0, under the lens)
+const CHALK_CAT := Vector2(10.2, 8.55)  # the chalk cat (body; the head east of it)
 func _play_street() -> void:
 	var fg := "street_fine"
 	var y := ROAD_Y + 0.007
@@ -897,11 +926,16 @@ func _play_street() -> void:
 		var lx := rng.randf_range(STREET_W + 0.6, -8.0)
 		var lz := ROAD.x + 0.35 + absf(rng.randfn(0.0, 1.1)) if k % 3 != 0 else rng.randf_range(ROAD.x + 0.4, ROAD.y - 0.4)
 		qd(lx, lz, 0.13, 0.08, ROAD_Y + 0.009, [Color(0.66, 0.36, 0.12), Color(0.78, 0.56, 0.2), Color(0.5, 0.3, 0.14), Color(0.72, 0.28, 0.12)][k % 4], fg, rng.randf() * TAU)
-	# the hopscotch on the road by the green: boxes 1, 1, 2, 1, 2, 1, 1, the half moon, two filled in
+	# the hopscotch on the road by the green: boxes 1, 1, 2, 1, 2, 1, 1, the half moon, two filled in.
+	# ("Home eye" item 4) it lay UNDER the lens of her at the green end, its half moon round her feet (a selection
+	# ring) and a coloured box dithered to a speckled panel under the lens: now it starts 1.3 m AHEAD of her, a
+	# number chalked in every box (1 to 9, 10 in the half moon), read the way she looks (east)
 	var hz := 7.0
+	var hx0 := HOP_X0
 	var cells := [[0.0], [0.0], [-0.31, 0.31], [0.0], [-0.31, 0.31], [0.0], [0.0]]
+	var num := 1
 	for k in cells.size():
-		var cx := -14.0 + k * 0.62
+		var cx := hx0 + k * 0.62
 		for sz in cells[k]:
 			var c: Color = [white, yellow, pink, blue][k % 4]
 			if k == 2 or k == 5:
@@ -909,11 +943,44 @@ func _play_street() -> void:
 			for e in [-0.3, 0.3]:
 				qd(cx + e, hz + sz, 0.07, 0.62, y, c, fg)
 				qd(cx, hz + sz + e, 0.62, 0.07, y, c, fg)
+			chalk_loops.append([Vector2(cx - 0.31, hz + sz - 0.31), Vector2(cx + 0.31, hz + sz - 0.31), Vector2(cx + 0.31, hz + sz + 0.31), Vector2(cx - 0.31, hz + sz + 0.31)])
+			chalk_digit(num, Vector2(cx, hz + sz), Vector2(1, 0), 0.3, y + 0.001, 0.045, white if k % 4 != 0 else yellow, fg)
+			num += 1
 	var hm := []
 	for k in 9:
 		var a := -PI * 0.5 + k * PI / 8.0
-		hm.append(Vector2(-14.0 + 6.5 * 0.62 + 0.3 + cos(a) * 0.45, hz + sin(a) * 0.45))
+		hm.append(Vector2(hx0 + 6.5 * 0.62 + 0.3 + cos(a) * 0.45, hz + sin(a) * 0.45))
 	stroke(hm, y, 0.07, white, fg)
+	chalk_loops.append(hm)
+	chalk_digit(1, Vector2(hx0 + 6.5 * 0.62 + 0.5, hz - 0.12), Vector2(1, 0), 0.28, y + 0.001, 0.045, white, fg)
+	chalk_digit(0, Vector2(hx0 + 6.5 * 0.62 + 0.5, hz + 0.1), Vector2(1, 0), 0.28, y + 0.001, 0.045, white, fg)
+	# a wobbly line of stars along the north side of the road, a cat with whiskers by the drain
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 4507
+	for k in 7:
+		var sc2 := Vector2(-4.4 + k * 0.9, 5.98 + sin(k * 1.7) * 0.12)
+		var r := srng.randf_range(0.17, 0.24)
+		var spin := srng.randf_range(-0.3, 0.3)
+		var pts := []
+		for j in 10:
+			var a := -PI * 0.5 + spin + j * TAU / 10.0
+			pts.append(sc2 + Vector2(cos(a), sin(a)) * (r if j % 2 == 0 else r * 0.45))
+		loop(pts, y, 0.045, [yellow, blue, pink, white][k % 4], fg)
+	var cc := CHALK_CAT
+	var cbody := []
+	for k in 12:
+		var a := k * TAU / 12.0
+		cbody.append(cc + Vector2(cos(a) * 0.42 + sin(k * 1.9) * 0.02, sin(a) * 0.27))
+	loop(cbody, y, 0.06, white, fg)
+	var chead := cc + Vector2(0.62, -0.02)
+	ring(chead.x, chead.y, 0.22, y, 0.06, white, fg, 12)
+	for e in [-1.0, 1.0]:
+		stroke([chead + Vector2(0.16, e * 0.1), chead + Vector2(0.36, e * 0.17), chead + Vector2(0.2, e * 0.2)], y, 0.05, white, fg)   # the ears
+		qd(chead.x + 0.06, chead.y + e * 0.08, 0.06, 0.06, y + 0.001, green, fg)                                                    # the eyes
+		for j in 3:
+			stroke([chead + Vector2(-0.04 + j * 0.05, e * 0.06), chead + Vector2(-0.08 + j * 0.09, e * 0.42)], y + 0.001, 0.025, white, fg)   # whiskers
+	qd(chead.x - 0.04, chead.y, 0.05, 0.05, y + 0.001, pink, fg)                                                                  # the nose
+	stroke([cc + Vector2(-0.4, 0.05), cc + Vector2(-0.68, 0.25), cc + Vector2(-0.7, 0.5), cc + Vector2(-0.55, 0.6)], y, 0.06, white, fg)   # a curly tail
 	# a sun with a face, rays round it
 	var sc := Vector2(2.5, 6.6)
 	blob(sc.x, sc.y, 0.55, y - 0.001, yellow.lerp(C_ROAD, 0.3), fg, 501, 12)
@@ -935,11 +1002,13 @@ func _play_street() -> void:
 		var a := k * TAU / 12.0
 		body.append(dc + Vector2(cos(a) * 0.75 + sin(k * 2.3) * 0.04, sin(a) * 0.38))
 	stroke(body, y, 0.08, pink, fg)
+	chalk_loops.append(body)
 	var head := []
 	for k in 11:
 		var a := k * TAU / 10.0
 		head.append(dc + Vector2(-0.95, -0.42) + Vector2(cos(a) * 0.3, sin(a) * 0.27))
 	stroke(head, y, 0.08, pink, fg)
+	chalk_loops.append(head)
 	stroke([dc + Vector2(-1.15, -0.62), dc + Vector2(-1.32, -0.3), dc + Vector2(-1.2, -0.2)], y, 0.08, pink, fg)        # a floppy ear
 	for k in 4:
 		var lx := -0.5 + k * 0.33
