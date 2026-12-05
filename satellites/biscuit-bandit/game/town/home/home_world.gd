@@ -1472,6 +1472,12 @@ func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String,
 ## pavements, the road's tarmac, the forecourts, the stone yards and paths).
 const MANHOLES := [Vector2(3.0, 8.3), Vector2(38.5, 8.3)]
 const GROUND := [
+	# her kitchen (step 10): the basket's blanket, the door mat, the bowls' mat, the quarry tiles; her yard
+	["carpet", Rect2(8.62, -8.13, 0.76, 0.76)], ["carpet", Rect2(7.5, -7.05, 1.0, 0.5)], ["carpet", Rect2(6.7, -7.29, 0.6, 0.38)],
+	["tile", Rect2(6.7, -11.8, 5.1, 5.1)],
+	["pavement", Rect2(7.85, -6.3, 0.85, 8.6)],                                  # the step and the stepping stones to her gate
+	["pavement", Rect2(4.8, -12.0, 1.7, 5.5)],                                    # the side path to the hole
+	["grass", Rect2(4.8, -6.5, 7.2, 9.1)],                                        # her yard
 	["metal", Rect2(DRAIN.x - 0.36, ROAD.y - KERB_W - 0.46, 0.72, 0.42)],      # the drain's grate
 	["metal", Rect2(30.64, ROAD.x + KERB_W + 0.01, 0.72, 0.42)],               # the north kerb's drain
 	["carpet", Rect2(19.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(25.1, 17.45, 0.8, 0.45)], ["carpet", Rect2(31.1, 17.45, 0.8, 0.45)],   # the small fronts' mats
@@ -1521,6 +1527,41 @@ func hidden_local(p: Vector3) -> bool:
 		if (hide_rects[k] as Rect2).has_point(Vector2(p.x, p.z)):
 			return true
 	return false
+
+## Every walkable spot of the corner on a grid of `step` metres, home-local [x, z] (Vector2): a ray down
+## from 1.0 m finds a floor between -0.2 and 0.35 m and a dog-sized ball 0.3 m over it touches nothing.
+## Indoors counts (her kitchen, the old lady's room, the baker's); roofs, wall tops and solid things do not.
+## (step 10: the sweep's grid, the "something near her" rule, the ground rule)
+func grid_points(step: float) -> Array:
+	var out := []
+	var space := get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 0.22
+	var qs := PhysicsShapeQueryParameters3D.new()
+	qs.shape = ball
+	var x := WEST + step * 0.5
+	while x < V0:
+		var z := LANE.x + step * 0.5
+		while z < BACK_S:
+			var lp := Vector3(x, 0, z)
+			var y := floor_y_local(lp)
+			if y > -0.25 and y < 0.35:
+				qs.transform = Transform3D(Basis(), global_transform * Vector3(x, y + 0.32, z))
+				if space.intersect_shape(qs, 1).is_empty():
+					out.append(Vector2(x, z))
+			z += step
+		x += step
+	return out
+
+## The floor's height under a home-local point (a ray down from 1.0 m), or -99.0 if none.
+func floor_y_local(lp: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var a := global_transform * Vector3(lp.x, 1.0, lp.z)
+	var b := global_transform * Vector3(lp.x, -1.0, lp.z)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b))
+	if hit.is_empty():
+		return -99.0
+	return (global_transform.affine_inverse() * (hit.position as Vector3)).y
 
 ## Which spot a home-local point is in ("" if none).
 static func spot_at(p: Vector3) -> String:

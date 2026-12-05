@@ -1,5 +1,30 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
+**RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
+- Asked of the STORY lane: **her basket** is `HomeBasket` (group `dog_basket`, `game/town/home/h_basket.gd`), node
+  `Home/Corner/DogBasket`, home-local (9.0, 0, -7.75) just inside her kitchen door; `face()` = the open door,
+  `yaw()` her heading; it answers `hello_kind()` "nap" and emits `nap_asked(dog)` but does NOT join `greetable`
+  (add it when a nap is allowed).
+- DONE (a) merged `biscuit-world-dec04` 0ced1f3ff (step 9) as feade0207: home 8/8, town 28/28, street 15/15.
+  Budget MEASURED, all 24 views of HOME, HOME's own page (the world page lives for one view a load here: green
+  end 103 / 55,753 there): worst **bench_back 110 / 58,234**, green_street 112 / 56,417; none over, nothing cut.
+  New: `?run=hsweep` (town_main: every named view, or `views=a,b`, `grid=5` the 5 m grid x 8 headings, in ONE
+  page load) and `test/town-home-sweep.mjs` (reads window.bbSweep every 3 s; the page dies at about 185 s).
+- (c) THE DARK STRIP by the viaduct is HER OWN SHADOW at a low sun (Morning/Evening sun -17 deg on the world
+  page): 0.6 m of dog throws a 2 to 3 m hard bar north from her feet; the viaduct casts no shadow (town_line).
+  The director's step 8 note says "a dark rectangle at her feet". Mending: below (next).
+- DONE item 1: her kitchen built INTO Home (the story corner's solid dog's house made hollow, in HomeCorner, the
+  story files untouched): red quarry tiles, a scrubbed table and two chairs (she goes under), a dresser of
+  plates and mugs, the sink under the south window, a range with a kettle, a fridge, a clock and a calendar,
+  her lead on a hook; HER BASKET just inside the door (wicker oval, low lip to the door, cushion, tartan
+  blanket with a chewed corner over the lip, a chewed rubber bone), her bowls on a mat, a coir mat at the
+  door; the door open into the kitchen (1.2 m: the camera follows her through); outside a step, a porch
+  light, stepping stones across her yard to a GATE in her front fence (its own mesh: it will move in a gust).
+  Rule `home_basket`: the stick alone walks her basket -> door -> yard -> gate -> road, 16.1 m; the camera
+  never in a solid; ground carpet/tile/grass/pavement on the way; worst walk frame 17.8 ms against median 6.5
+  (the scene's own first 20 frames after load reach 170 ms: lying in the basket, not the walk).
+- NEXT: (b) the sheet `sheets/home-fronts.png`; (c) soften her shadow in Home; item 2 idle life + `wind()`.
+
 **RESUME (brief "Home: places, play street, fronts", 5 Dec from 07:19 UTC; stop 09:19 or at 108-biscuit-step-nine.done; keep true):**
 - DONE 1. Places for people (commit "places"): `game/town/home/home_places.gd`. **How to read it:** home-local
   metres (x east to the arch, z south, y up); ROUTES[name] = a line walked end to end and back; STANDS[name] =

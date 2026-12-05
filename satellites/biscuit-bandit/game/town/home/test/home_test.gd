@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -441,3 +441,94 @@ func case_home_road() -> void:
 	for id in carries:
 		lying = lying and float(carries[id][2]) < 0.05 and float(carries[id][2]) > -0.2
 	ok("home_road", float(worst[0]) < 8.0 and lying, {"spots": spots, "worst_nearest": worst, "carries": carries, "things": HomeWorld.ROAD_THINGS.size()})
+
+## Step 10 item 1: HER BASKET by the kitchen door, and the way out with no cut: the marker is there (group
+## "dog_basket", facing the open door), the basket and the kitchen are what they say (blanket, mat, tiles),
+## and from the basket the stick alone walks her through the kitchen door, across her yard on the stepping
+## stones, out of the gate and onto the play street's road. The native timer: the worst physics frame of the
+## walk against the median (no long frame), and the camera is never inside a solid thing.
+func case_home_basket() -> void:
+	var h: HomeWorld = s.home
+	var bk: Node = get_tree().get_first_node_in_group("dog_basket")
+	if bk == null:
+		ok("home_basket", false, {"why": "no node in group dog_basket"})
+		return
+	var b := bk as HomeBasket
+	var lb := h.to_local(b.global_position)
+	var kinds := {"basket": h.ground_kind_local(lb), "door_mat": h.ground_kind_local(Vector3(8.0, 0, -6.85)), "kitchen": h.ground_kind_local(Vector3(9.5, 0, -10.6)),
+		"yard": h.ground_kind_local(Vector3(10.2, 0, -2.0)), "stones": h.ground_kind_local(Vector3(8.25, 0, -1.0)), "pavement": h.ground_kind_local(Vector3(8.3, 0, 4.0))}
+	var pts := PackedVector3Array([b.global_position, W(8.05, -7.2), W(8.1, -6.0), W(8.25, -2.0), W(8.3, 1.8), W(8.3, 3.4), W(8.3, 4.6), W(9.5, 7.6)])
+	var tc := TownCross.new()
+	tc.host = s
+	tc.data = s.data
+	tc.stream = s.stream
+	tc._set_path(pts)
+	var L: float = tc.path_s[tc.path_s.size() - 1]
+	await put(pts[0], (b.face() - b.global_position).normalized())
+	var faced := rad_to_deg(absf(angle_difference(s.dog.heading, b.yaw())))
+	# she lies in it a few seconds first (the beat: she lifts her head, stretches, steps out); a fresh scene's
+	# own first seconds (the sound lane's bake, people placed) are not the walk's
+	var warm := []
+	for i in 240:
+		var t0 := Time.get_ticks_usec()
+		await get_tree().physics_frame
+		var d := (Time.get_ticks_usec() - t0) / 1000.0
+		if d > 40.0 and warm.size() < 6:
+			warm.append([i, snappedf(d, 0.1)])
+	var space: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 0.08
+	var qs := PhysicsShapeQueryParameters3D.new()
+	qs.shape = ball
+	qs.collision_mask = Mk.L_WORLD
+	var best := 0.0
+	var best_f := 0
+	var stuck_at := []
+	var cam_in := []
+	var long_at := []
+	var ms := []
+	var reached := 0.0
+	var crossed := []
+	var last_kind := ""
+	for i in 1500:
+		var p: Vector3 = s.dog.global_position
+		var sp := tc._s_of(p)
+		if sp > best + 0.2:
+			best = sp
+			best_f = i
+		elif i - best_f > 200:
+			stuck_at = [snappedf(h.to_local(p).x, 0.1), snappedf(h.to_local(p).z, 0.1)]
+			break
+		var aim := tc._at(sp + 1.6)
+		s.drive = (aim - Vector3(p.x, 0, p.z)).normalized() * 0.8
+		s.drive_run = false
+		var t0 := Time.get_ticks_usec()
+		await get_tree().physics_frame
+		ms.append((Time.get_ticks_usec() - t0) / 1000.0)
+		if ms[ms.size() - 1] > 40.0 and long_at.size() < 4:
+			var lq := h.to_local(s.dog.global_position)
+			long_at.append([i, snappedf(ms[ms.size() - 1], 0.1), snappedf(lq.x, 0.1), snappedf(lq.z, 0.1)])
+		var c: Camera3D = get_viewport().get_camera_3d()
+		if c:
+			qs.transform = Transform3D(Basis(), c.global_position)
+			if not space.intersect_shape(qs, 1).is_empty() and cam_in.size() < 5:
+				var lc := h.to_local(c.global_position)
+				cam_in.append([i, snappedf(lc.x, 0.1), snappedf(lc.y, 0.1), snappedf(lc.z, 0.1)])
+		var k := h.ground_kind_local(h.to_local(s.dog.global_position))
+		if k != last_kind:
+			crossed.append(k)
+			last_kind = k
+		reached = sp
+		if sp >= L - 0.5:
+			break
+	s.drive = Vector3.ZERO
+	tc.free()
+	var sorted := ms.duplicate()
+	sorted.sort()
+	var med: float = sorted[sorted.size() / 2] if sorted.size() > 0 else 0.0
+	var worst: float = sorted[sorted.size() - 1] if sorted.size() > 0 else 0.0
+	var wanted := {"basket": "carpet", "door_mat": "carpet", "kitchen": "tile", "yard": "grass", "stones": "pavement", "pavement": "pavement"}
+	var kinds_ok := kinds == wanted
+	ok("home_basket", stuck_at.is_empty() and reached >= L - 0.7 and cam_in.is_empty() and faced < 3.0 and kinds_ok and worst < maxf(med * 4.0, 25.0),
+		{"length_m": snappedf(L, 0.1), "reached_m": snappedf(reached, 0.1), "frames": ms.size(), "stuck": stuck_at, "cam_in_solid": cam_in,
+		"faced_door_deg": snappedf(faced, 0.1), "kinds": kinds, "crossed": crossed, "frame_ms_median": snappedf(med, 0.01), "frame_ms_worst": snappedf(worst, 0.01), "long_frames": long_at, "long_frames_lying_first_4s": warm})

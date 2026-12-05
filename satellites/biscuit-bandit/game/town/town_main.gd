@@ -186,6 +186,40 @@ const HOME_VIEWS := {
 	# (5 Dec) the finished fronts from her eye at the step, the first small front from the pavement
 	"child_step": [10.5, 16.6, 0.3, 1, 0.02], "postman_step": [15.3, -2.4, 0.25, -1, 0.02], "small0": [21.0, 11.6, 0, 1], "small_step": [19.8, 16.7, 0.3, 1, 0.02],
 }
+## Views made at run time (the sweep's grid points "g:x:z:k", k = one of eight headings): same form as HOME_VIEWS.
+var extra_views := {}
+## HOME's SWEEP (5 Dec, step 10): every named view (or `views=a,b,...`; `grid=5` adds the 5 m grid x 8
+## headings over the corner) in ONE page load: the dog and the player's camera put there, `hold` frames
+## (default 3), then the engine's counters of the drawn frame. Partial results go to window.bbSweep after
+## each view (the page here dies at 150 to 210 s), window.bbSweepDone when all are done. ?run=hsweep
+var sweep_k := 0
+var sweep_f := 0
+var sweep_names: Array = []
+var sweep_log := {}
+func _hsweep() -> void:
+	if sweep_names.is_empty():
+		var vs := str(args.get("views", ""))
+		sweep_names = Array(vs.split(",", false)) if vs != "" else HOME_VIEWS.keys()
+		if args.has("grid") and home:
+			for gp in home.grid_points(float(args["grid"])):
+				for k in int(args.get("heads", "8")):
+					var a := TAU * k / float(args.get("heads", "8"))
+					var nm := "g:%d:%d:%d" % [roundi(gp.x * 10), roundi(gp.y * 10), k]
+					extra_views[nm.substr(2)] = [gp.x, gp.y, sin(a), -cos(a)]
+					sweep_names.append(nm.substr(2))
+	if sweep_k >= sweep_names.size():
+		return
+	var nm: String = sweep_names[sweep_k]
+	if sweep_f == 0:
+		view("h:" + nm)
+	sweep_f += 1
+	if sweep_f >= int(args.get("hold", "3")):
+		sweep_log[nm] = _perf().slice(0, 3)
+		sweep_k += 1
+		sweep_f = 0
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.bbSweep = %s; window.bbSweepDone = %s;" % [JSON.stringify(sweep_log), "true" if sweep_k >= sweep_names.size() else "false"], true)
+
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.
 func _home_build() -> void:
@@ -363,6 +397,8 @@ func _process(dt: float) -> void:
 	if run_mode == "measure" or run_mode == "real":
 		_run(dt)
 	else:
+		if run_mode == "hsweep":
+			_hsweep()
 		stream.update(dog.global_position)
 		if view_name != "" and stream.settled():
 			settle_frames += 1
@@ -880,7 +916,7 @@ func view(nm: String) -> Dictionary:
 		(stream.sky_chunks[key] as MeshInstance3D).visibility_range_end = 0.0 if kind == "map" else TownStream.SKY_FAR
 	if kind == "h" and home:
 		# HOME's views: h:name (home-local place and facing, the player's camera); h:map from straight above
-		var hv: Dictionary = HOME_VIEWS
+		var hv: Dictionary = HOME_VIEWS.merged(extra_views)
 		var key := parts[1] if parts.size() > 1 else "green_street"
 		if key == "map":
 			if over_cam == null:
