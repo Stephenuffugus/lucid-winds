@@ -50,6 +50,16 @@
   5a5fa8677, DRY green (main 40628a87a has dog-dev: an update). First visit 12.5 MB packed / 42.2 MB not; an update
   2.34 MB. DO NOT RELEASE STEP 9 AGAIN. PHONE-BUILD.txt line one written (the file before: `/tmp/biscuit-scratch-world/
   PHONE-BUILD.before9.txt`). The server on 8959 now serves the release (`/tmp/biscuit-scratch-world/release/dog-dev`).
+- SEEN in the release's pictures so far (for the next shift; step 9 is cut, nothing changed after it):
+  * Meet the neighbours at second one (`s9-t01-lineup.png`): lively (the old lady reaching to her, the postman ahead,
+    extras and the puppy down the lane, the Hello paw lit), BUT the grown-ups' heads sit at the top edge: the old lady's
+    hair and glasses are under the In development pill, her head bowed over the dog so the player sees the top of it,
+    not her face; the postman's cap touches the top. The lineup's own proximity answer (`_answer`: the old lady's
+    `act("pat")`) fires at second one and keeps her standing; the cast's own "down to her level" bend only comes with
+    no act running. NEXT: no proximity answer in the first seconds (cd 6 s at the start), let them bend, and let the
+    Hello paw give the answer. Her KNEE pokes through the front of her skirt (a flesh patch at the hem): CAST lane.
+  * The three-quarter view helps (her length, ear and muzzle line show) but the pale oval on the back of her skull over
+    the collar still reads as a small face at phone size: the DOG lane's fix (asked below).
 - AFTER THE RELEASE: `chain6.sh` (lights, handback, Kitchen + Garden budget, the Town re-shoot, worst), the sheet.
 
 ## Asked of the DOG lane (step 9)
