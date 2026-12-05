@@ -80,7 +80,7 @@
 |---|---|---|---|---|
 | Street | 49 / 49,653 | 63 / 47,129 (sweep); Evening 66 / 55,587 | 70 / 52,131 | 70 / 52,131 |
 | Her lunch | the opening look 68 / 39,100 (pill) | 72 / 41,100 (pill, the look at her window) | NOT MEASURED (the page died) | |
-| Town | 56 / 48,385 | 53 / 52,997 (sweep) | 40 / 46,771; market 39 / 45,755 | 62 / 54,001 (sweep) |
+| Town | 72 / 56,393 (the release, behind her left; 56 / 48,385 behind her right on cand. 2) | 53 / 52,997 (sweep, cand. 2) | 40 / 46,771; market 39 / 45,755 | 62 / 54,001 (sweep) |
 | Home | 92 / 57,524 (87 / 56,726 on cand. 2) | along the viaduct 53 / 31,719; the town lane's own: from the bench ~58,100 | NOT MEASURED (the page died) | |
 | Meet the neighbours | **69 / 58,779** | 69 / 58,779 (the sweep found no more) | (its own light only) | |
 | Kitchen | 129 / 46,901 (the most draw calls) | 129 / 46,901 | (indoors) | |
