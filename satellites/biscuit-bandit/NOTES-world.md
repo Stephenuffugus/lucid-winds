@@ -75,7 +75,24 @@
   views, and the night ground is still a fairly light blue); a shop's long glass front glows as one flat
   yellow wall (step 7's window shader, in the light look too); the doorway at midday: the wall-foot shade is
   barely visible (clean, never dirty, but hardly there), and she is under the floor there (+0.048).
-- NEXT: chain13: special2, reads1, reads2, budget; chain14: reads3; then the tables, the sheet, the report.
+- THE SHEET `sheets/look.png` (420 KB, 25 cells, 844 x 390 from the player's camera, made 09:37 by
+  `/tmp/biscuit-scratch-world/make-look-sheet.sh`, OPENED). What is wrong in it:
+  1. Midday is flat and washed: pale grey road, pale sky; the grade gives it little character.
+  2. Night reads as a bright periwinkle "blue day": warm windows, but NO lamp pool in any of the three Home views
+     (Home has three lamps, none in these frames; the near ground is still too light for a pool to tell).
+  3. Evening: warm rose and gold on the street (no mud, no grey), but at the gate the front wall is a hot red block
+     and the shade has a rose-brown cast.
+  4. Full beside light in a still frame: nearly the same (the contact shadows, a slightly warmer grade); the
+     difference is in the fades, the shadows under everything and the night.
+  5. The title: she is tiny at the bottom and standing (not asleep); the eye goes to the lit arch and the words;
+     the "In development" pill crowds the top left; the round buttons drew as empty boxes (now SVG, unseen).
+  6. The dream: soft and strange, but she is nearly the road's colour (+0.079).
+  7. Night far down the street: a shop's glass front glows as one flat yellow wall and pulls the eye.
+  8. The paw close-up: one dark oval; the paw spots do not read apart from it.
+  9. The wall-foot shade (doorway cell) is so light it is hardly there: clean, never dirty, but faint.
+  10. Second one after Play: NOT SHOT (the page died after the click).
+  11. The sheet's own 200-colour palette bands the skies (the sheet maker's, not the game's).
+- NEXT: chain13: reads2, budget; chain14: reads3; then the tables into these notes, the report.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
