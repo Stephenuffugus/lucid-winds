@@ -16,7 +16,7 @@
   EMISSION = colour x (1 - vertex alpha) x 0.55); eyes, teeth, lips give off light, the front of the face too
   (more on a darker skin: 0.3 against 0.06). `CastRig.glow`, `glow_front` while building. Rules 50/50
   (`faces_read`: at 4 m the four moods are 3.3 px apart at least; extras_walk made robust to a random glance).
-- DONE 3 (06:20) OLD LADY READY (still true, more of her): `set_pose("sit")` + channel `seat` (m) for her bench;
+- DONE 3 (06:14) OLD LADY READY (still true, more of her): `set_pose("sit")` + channel `seat` (m) for her bench;
   `set_knitting(true)` (or channel `knit`): hands low together in her lap, two needles and the work (shown only
   while knitting), the head bowed; a hello or an act puts it down and she picks it up again after. A hello from
   the seat: she leans from the hips (no crouch, no step), the pat reaches the dog's head, the biscuit is offered.
@@ -25,7 +25,16 @@
   (the body bent round 2 rad, the head laid down, the tail round to the nose, eyes shut, slow deep breaths); use
   mood `sleepy`. THE SKIRT is skinned now (its front follows both thighs, blended across the middle): no split in
   the bend, it drapes over the knees seated. Rules 53/53 (`old_lady_bench`, `cat_curl`, `skirt_whole`).
-- NEXT: item 4 (DOG's asks: greet_spot height, a crouch that levels the faces, hand_over).
+- DONE 4 (06:40) the DOG lane's asks: `greet_spot()` is now at the FACE's height as it will be at the hello
+  (`greet_height()`; flatten y for distances); the hello's crouch goes deeper during the fuss (a grown-up's face
+  0.4 to 0.55 m above a 0.45 m dog head; grown-ups step in to 0.72 m, the old lady 0.6 m, so elbows bend); a
+  person TAKES what she gives (polls `dog.giving()` + `give_at` within 1 m: comes down, palm under it,
+  `dog.hand_over()`, `item.on_fetched(hand_socket("r"))`, signal `took`; or call `take_from(dog)`); what a person
+  holds out (biscuit, crust, letter) is held still at her mouth for `offer_hold` (2.5 s): `offering()`,
+  `offer_point()`, and `hand_over()` returns a Node3D "CastTreat" (meta "what", signal `given`); not taken, it
+  goes back in the pocket (it used to vanish at 1.3 s as if eaten). A free hand rests on the knee during a hello
+  (a bent-over free arm pointed straight back). Rules 56/56 (`greet_height`, `takes_a_give`, `offer_handover`).
+- NEXT: item 5 (blob shadows beyond 3 m; squirrel and crow bigger, the crow's flight in frame), then sheet 3.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.

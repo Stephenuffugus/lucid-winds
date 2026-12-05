@@ -414,9 +414,77 @@ func _enter_tree() -> void:
 	if greetable:
 		add_to_group("greetable")
 
-## Where the dog should stand to say hello (in front of them).
+## Where the dog should stand to say hello (in front of them), at the height of the face
+## as it will be when they are down to her (the DOG lane's ask, 5 Dec: aim the two-shot
+## at the face). Flatten y for distances.
 func greet_spot() -> Vector3:
-	return to_global(Vector3(0, 0, -0.8))
+	return to_global(Vector3(0, greet_height(), -0.8))
+
+## The face's height (local, metres) when down to her for a hello: crouched, bent or
+## kneeling (seated: the seated face; a stranger stays up).
+func greet_height() -> float:
+	var stand := H - hr
+	if w_sit > 0.5 or pose_name == "sit":
+		return float(ch.get("seat", shin + ankle)) + (H - leg) - hr - 0.1 * H
+	if friend == 0 or not hello_enabled:
+		return stand
+	match _dstyle():
+		"kneel":
+			return stand * 0.68
+		"bend":
+			return stand * 0.66
+	return stand * 0.56
+
+## (5 Dec, the DOG lane's asks) A person TAKES what she offers: when the dog gives
+## (dog.giving(), give_at near them), they come down, hold out a palm under it, call
+## dog.hand_over() and the thing goes into their right hand (item.on_fetched). And a
+## thing THEY hold out (biscuit, crust, letter) is held still at her mouth for
+## `offer_hold` seconds: offering() says what, offer_point() where, and hand_over()
+## lets go of it (a Node3D "CastTreat" with meta "what", for the dog's mouth; signal
+## given). Not taken in time, it goes back in the pocket.
+signal given(what: String, thing: Node3D)
+var offer_hold := 2.5
+var _offer_live := false
+
+func offering() -> String:
+	return hello_answer if (hello_step == "own" and hello_answer in ["biscuit", "crust", "letter"] and _offer_live) else ""
+
+func offer_point() -> Vector3:
+	return hand_socket("r").global_position
+
+func hand_over() -> Node3D:
+	var what := offering()
+	if what == "":
+		return null
+	var n := Node3D.new()
+	n.name = "CastTreat"
+	n.set_meta("what", what)
+	if _offer != null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _offer.mesh
+		mi.material_override = _offer.material_override
+		mi.rotation = _offer.rotation
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		_offer.visible = false
+	(get_parent() if get_parent() != null else self).add_child(n)
+	n.global_position = hand_socket("r").global_position
+	_offer_live = false
+	given.emit(what, n)
+	_next("up")
+	return n
+
+## Take what the dog is giving (called by itself when she gives near them; or by the STORY).
+func take_from(dog: Node) -> bool:
+	if not (dog is Node3D) or hello_step != "" or dog.get("carrying") == null:
+		return false
+	_hello_dog = dog
+	_hello_item = dog.get("carrying")
+	hello_answer = "take"
+	hello_n = 0
+	act_name = ""
+	_next("down")
+	return true
 
 ## The button's picture: pat, play, give or ask.
 func hello_kind() -> String:
@@ -500,7 +568,13 @@ func _offer_mesh(what: String) -> void:
 		hand_socket("r").add_child(_offer)
 	var m := StandardMaterial3D.new()
 	m.roughness = 0.9
-	if what == "crust":
+	if what == "letter":
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.16 * s, 0.006, 0.11 * s)
+		_offer.mesh = bx
+		_offer.rotation = Vector3(0.0, 0.0, 0.0)
+		m.albedo_color = Color(0.97, 0.95, 0.88)
+	elif what == "crust":
 		var c := CapsuleMesh.new()
 		c.radius = 0.025
 		c.height = 0.11
@@ -550,7 +624,7 @@ func _hello_tick(dt: float) -> void:
 			lp.y = 0.0
 			var dist := lp.length()
 			# a kneeling child shuffles in closer, so the pat comes from a bent arm, not one held out
-			var near_m := 0.62 if _dstyle() == "kneel" else 0.95
+			var near_m := 0.62 if _dstyle() == "kneel" else (0.72 if _dstyle() == "crouch" else 0.6)
 			_step_t = lp.normalized() * clampf(dist - near_m, 0.0, 0.9) if (dist > 0.01 and w_sit < 0.5) else Vector3.ZERO
 			if _hello_t > 0.45:
 				_next("own" if standing else "down")
@@ -591,16 +665,19 @@ func _hello_tick(dt: float) -> void:
 			match hello_answer:
 				"biscuit", "crust", "letter":
 					_h_down = 1.0
-					var w3 := _ss(0.0, 0.4, _hello_t) * (1.0 - _ss(1.5, 1.9, _hello_t))
-					_h_reach = [["r", mouth + Vector3(0, -0.01, 0), w3, "palm"]]
-					if hello_answer != "letter" and _hello_t < 0.05:
+					var hold_end := 0.4 + offer_hold
+					var w3 := _ss(0.0, 0.4, _hello_t) * (1.0 - _ss(hold_end, hold_end + 0.4, _hello_t))
+					_h_reach = [["r", mouth + Vector3(0, -0.01, 0), w3, "offer"]]
+					if _hello_t < 0.05 and not _offer_live:
 						_offer_mesh(hello_answer)
+						_offer_live = true
 					if not _hello_sent and _hello_t > 0.5:
 						_hello_sent = true
 						offers.emit(hello_answer, mouth)
-					if _hello_t > 1.3 and _offer != null:
+					if _hello_t > hold_end and _offer != null:
 						_offer.visible = false
-					if _hello_t > 1.9:
+						_offer_live = false
+					if _hello_t > hold_end + 0.4:
 						_next("up")
 				"dig":
 					if not _hello_sent and _hello_t > 0.3:
@@ -626,6 +703,11 @@ func _want_item(dt: float) -> void:
 			var lp := global_transform.affine_inverse() * d.global_position
 			on = Vector2(lp.x, lp.z).length() < 2.6 and lp.z < 0.3
 	_want = move_toward(_want, 1.0 if on else 0.0, dt * 2.5)
+	# she is GIVING it to us: take it
+	if on and d != null and d.has_method("giving") and bool(d.call("giving")):
+		var ga = d.get("give_at")
+		if ga is Vector3 and global_position.distance_to(Vector3((ga as Vector3).x, global_position.y, (ga as Vector3).z)) < 1.0:
+			take_from(d)
 	if _want > 0.001 and d != null:
 		_h_reach = [["r", CastRig.dog_mouth_of(d), 0.55 * _ss(0.0, 1.0, _want), "palm"]]
 		_h_look = CastRig.dog_head_of(d)
@@ -1982,17 +2064,19 @@ func pose_frame(dt: float) -> void:
 		ch_p -= 0.18 * dn
 		nk_p += 0.1 * dn
 	elif dn > 0.001 and ds != "kneel":
+		# a hello goes deeper (the DOG lane's two-shot: faces nearly level)
+		var deep := _sm("deep", 1.0 if hello_step in ["down", "fuss"] else 0.0, 3.0, dt)
 		if ds == "crouch":
-			root_y -= 0.47 * leg * dn
-			hips_back = 0.08 * H * dn
-			sp_p -= 0.36 * dn
-			ch_p -= 0.1 * dn
+			root_y -= (0.47 + 0.15 * deep) * leg * dn
+			hips_back = (0.08 + 0.03 * deep) * H * dn
+			sp_p -= (0.36 + 0.24 * deep) * dn
+			ch_p -= (0.1 + 0.1 * deep) * dn
 		else:
-			root_y -= 0.09 * leg * dn
-			hips_back = 0.05 * H * dn
-			sp_p -= 0.55 * dn
-			ch_p -= 0.35 * dn
-		nk_p += 0.1 * dn
+			root_y -= (0.09 + 0.05 * deep) * leg * dn
+			hips_back = (0.05 + 0.02 * deep) * H * dn
+			sp_p -= (0.55 + 0.22 * deep) * dn
+			ch_p -= (0.35 + 0.1 * deep) * dn
+		nk_p += (0.1 + 0.25 * deep) * dn
 	# ---- write the spine and the head
 	pose("root", Vector3(0, _face_yaw, 0), Vector3(_step.x, root_y, _step.z))
 	pose("hips", Vector3(hip_p, ch_y * 0.5, hip_roll), Vector3(hip_x, 0, hips_back))
@@ -2075,9 +2159,19 @@ func pose_frame(dt: float) -> void:
 			pose("foot_" + e, Vector3(-(hip_p + float(r[0]) + float(r[1])), 0, 0))
 	var reaches: Array = []
 	# resting down by her: hands on the knees (a child's on her thighs)
-	if hello_step == "" and dn > 0.05 and _h_reach.is_empty() and act_reach.is_empty() and late.is_empty() and reach == null and a != "open_arms":
+	var used := {}
+	for rc in _h_reach + act_reach:
+		used[rc[0]] = true
+	for lr in late:
+		used[lr[0]] = true
+	if reach != null:
+		used[reach[0]] = true
+	if dn > 0.05 and a != "open_arms" and (hello_step == "" or ds == "bend" or ds == "crouch"):
+		# a free hand rests on the knee (during a hello too: a bent-over free arm would point straight back)
 		_compute()
 		for e in ["l", "r"]:
+			if used.has(e):
+				continue
 			var kn: Vector3 = (_G[B["leg1_" + e]] as Transform3D).origin
 			if ds == "kneel":
 				kn = kn.lerp((_G[B["leg0_" + e]] as Transform3D).origin, 0.45)
@@ -2117,6 +2211,8 @@ func _reach_ik(rc: Array) -> void:
 			tgt.y += 0.045 * H + 0.03 * sin(t * 9.0) * w
 		elif kind == "palm":
 			tgt += (sh - tgt).normalized() * 0.05 * H
+		elif kind == "offer":
+			tgt += (sh - tgt).normalized() * 0.01 * H         # the thing in the palm, not the wrist, at her mouth
 		elif kind == "grip" or kind == "rest":
 			tgt += (sh - tgt).normalized() * 0.04 * H
 	else:
@@ -2132,7 +2228,7 @@ func _reach_ik(rc: Array) -> void:
 	var r: Array = ik2("arm0_" + e, "arm1_" + e, "hand_" + e, goal, false, side)
 	var sx := -1.0 if e == "l" else 1.0
 	match kind:
-		"palm":
+		"palm", "offer":
 			pose("arm1_" + e, Vector3(float(r[1]), sx * 1.4 * w, 0))
 			pose("hand_" + e, Vector3(0.25 * w, 0, 0))
 		"pat", "rest":

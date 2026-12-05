@@ -38,6 +38,7 @@ func _ready() -> void:
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
 		"friend_react", "no_straight_arms", "faces_read", "old_lady_bench", "cat_curl", "skirt_whole",
+		"greet_height", "takes_a_give", "offer_handover",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
@@ -565,6 +566,10 @@ class FakeDog extends Node3D:
 	var greets := 0
 	var gives := 0
 	var bows := 0
+	var give_at = null
+	var handed := 0
+	func giving() -> bool:
+		return give_at is Vector3 and carrying != null
 	func greet(_s := 2.5, _p = null) -> bool:
 		greets += 1
 		return true
@@ -1373,6 +1378,102 @@ func _case_skirt_whole() -> Dictionary:
 		if d != null:
 			d.queue_free()
 	return {"pass": ok, "skirt": res}
+
+
+# ------------------------------------------------------------------ the DOG lane's asks (5 Dec 05:15, item 4)
+## greet_spot() is at the height of the face as it will be at the hello (within 0.15 m
+## of the head bone in the fuss), and the hello's crouch brings a grown-up's face down
+## to within 0.55 m of the dog's head (0.45 m up), the child's and the old lady's too.
+func _case_greet_height() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["postman", "gardener", "old_lady", "child", "baker"]:
+		var p := _person(role)
+		var spot_y := p.greet_spot().y
+		var d := _fake_dog(Vector3(0.05, 0, -0.8))
+		CastRig.the_dog = d
+		p.on_dog_hello(d)
+		var face := 9.0
+		for f in 180:
+			_run(p, 1)
+			if p.hello_step == "fuss":
+				face = minf(face, (p.global_transform * p.bone_global("head").origin).y)
+		var dog_y := CastRig.dog_head_of(d).y
+		var good: bool = absf(spot_y - face) < 0.15 and face - dog_y < 0.55
+		res[role] = {"greet_spot_y": snappedf(spot_y, 0.01), "face_in_fuss_y": snappedf(face, 0.01), "above_dog_m": snappedf(face - dog_y, 0.01), "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
+
+## She GIVES (dog.giving(), give_at by the person, 0.9 m in front, carrying a thing):
+## the person comes down, takes it (dog.hand_over is called) and it is in the right hand.
+func _case_takes_a_give() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["postman", "old_lady", ""]:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.05, 0, -0.9))
+		var it := FakeItem.new()
+		d.add_child(it)
+		d.carrying = it
+		CastRig.the_dog = d
+		_run(p, 30)
+		d.give_at = p.global_position
+		var tk := []
+		p.took.connect(func(x): tk.append(x))
+		for f in 240:
+			_run(p, 1)
+		var good: bool = tk.size() == 1 and it.hand == p.hand_socket("r") and d.carrying == null
+		res[role if role != "" else "plain"] = {"took": tk.size(), "in_hand": it.hand == p.hand_socket("r"), "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
+
+## What a person holds out is held still at her mouth (offering(), offer_point() within
+## 0.15 m of her mouth, a dog's last reach, for over two seconds), and hand_over() gives it up as a node with
+## meta "what" (signal given); not taken, it goes back in the pocket.
+func _case_offer_handover() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["old_lady", "postman", "baker"]:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.05, 0, -0.8))
+		CastRig.the_dog = d
+		var gv := []
+		p.given.connect(func(w, n): gv.append([w, n]))
+		p.on_dog_hello(d)
+		var held := 0
+		var what := ""
+		for f in 400:
+			_run(p, 1)
+			if p.offering() != "":
+				what = p.offering()
+				if p.offer_point().distance_to(CastRig.dog_mouth_of(d)) < 0.15:
+					held += 1
+		# a second time: taken from the hand at once
+		_run(p, 60)
+		p.on_dog_hello(d)
+		p.hello_n = 0
+		p.hello_answer = str(CastPerson.ANSWERS[role][0])
+		var node: Node3D = null
+		for f in 300:
+			_run(p, 1)
+			if p.offering() != "" and node == null:
+				_run(p, 30)
+				node = p.hand_over()
+		var good: bool = what in ["biscuit", "letter", "crust"] and held > 120 and node != null and str(node.get_meta("what", "")) == what and gv.size() == 1 and p.offering() == ""
+		res[role] = {"what": what, "held_at_mouth_s": snappedf(held / 60.0, 0.01), "handed": node != null, "given": gv.size(), "ok": good}
+		ok = ok and good
+		if node != null:
+			node.queue_free()
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
 
 
 # ------------------------------------------------------------------ down to her level (item 3)
