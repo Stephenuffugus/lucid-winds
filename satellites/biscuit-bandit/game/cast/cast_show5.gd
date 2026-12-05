@@ -21,6 +21,7 @@ var meal: CastMeal = null
 var cat: CastCat = null
 var sdog: Node3D = null
 var dog_ch := {"tail_wag": 0.6, "tail_rate": 2.5, "tail_height": 0.4}
+var focus: CastRig = null         # while set, only this one is posed every frame (the page is slow); all for the last 12
 
 func _ready() -> void:
 	super._ready()
@@ -40,6 +41,7 @@ func _ready() -> void:
 func _clear() -> void:
 	super._clear()
 	rounds = null
+	focus = null
 	marks = null
 	meal = null
 	cat = null
@@ -111,13 +113,14 @@ func _step(n: int) -> void:
 			dog.animate(DT, 0.0, 0.7, false, false, false)
 		for f in figs:
 			(f as CastRig).t += DT
-			(f as CastRig).pose_frame(DT)
+			if focus == null or f == focus or i >= n - 12:
+				(f as CastRig).pose_frame(DT)
 		for g in ["cast_puff", "cast_ball"]:
 			for nd in get_tree().get_nodes_in_group(g):
 				nd._process(DT)
 	for f in figs:
-		(f as CastRig)._flush()
 		(f as CastRig).shadow_by_distance()
+		(f as CastRig)._flush()
 	if marks != null:
 		marks.tick(0.5)
 	for g in ["cast_puff", "cast_ball"]:
@@ -150,17 +153,17 @@ func set_shot(name: String) -> Dictionary:
 			if name == "worst":
 				# low in the road among the catch game, looking west into the evening sun (backlit faces)
 				_the_dog(Vector3(5.6, -0.12, 7.6), PI * 0.5)
-				_step(200)
+				_step(70)
 				_cam(Vector3(5.2, 0.45, 7.9), Vector3(2.4, 1.2, 6.3), 58.0)
 			elif name == "street_nt":
 				# at her gate at night, looking east along the street: the postman on his step under the lamp
 				_the_dog(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
-				_step(200)
+				_step(50)
 				_chase_yaw(Vector3(9.0, 0, 4.4), -PI * 0.5 + 0.35)
 			else:
 				# out of her gate and along the pavement to the old lady's front: the way of the evening
 				_the_dog(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
-				_step(200)
+				_step(70)
 				_chase_yaw(Vector3(7.4, 0, 4.3), PI * 0.5 - 0.12)
 		"hello_ev":
 			_light("evening")
@@ -168,6 +171,7 @@ func set_shot(name: String) -> Dictionary:
 			var ch: CastPerson = rounds.members["child"]
 			_the_dog(ch.position + Vector3(0.9, 0, 0.05), PI * 0.5)
 			rounds.members["child"].call("on_dog_hello", sdog)
+			focus = ch
 			_step(110)
 			_chase_yaw(sdog.position, PI * 0.5, 1.8)
 		"friends":
@@ -185,7 +189,7 @@ func set_shot(name: String) -> Dictionary:
 					p.react_near = false
 					marks.watch(p)
 					marks.set_step(p, lv)
-			_step(90)
+			_step(40)
 			_cam(Vector3(5.4, 1.45, 1.6), Vector3(5.4, 0.9, 8.2), 58.0)
 		"tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_chase":
 			_light("evening")
@@ -199,6 +203,7 @@ func set_shot(name: String) -> Dictionary:
 			rounds.members.erase("old_lady")
 			_the_dog(Vector3(-1.15, 0, -2.45), 0.0)
 			dog_ch = {"ear_l": -1.0, "ear_r": -1.0, "tail_height": -0.8, "tail_wag": 0.1, "tail_rate": 1.0, "brow": -1.0}
+			focus = lady
 			_step(20)
 			lady.perform("tut_tut")
 			_step(int(float(TUT_K[name]) * 240.0))
@@ -217,6 +222,7 @@ func set_shot(name: String) -> Dictionary:
 			rounds.members.erase("old_lady")
 			lady2.stop_act()
 			_the_dog(Vector3(2.55, 0.56, -6.3), PI * 0.5)
+			focus = lady2
 			_step(30)
 			lady2.perform("gasp")
 			_step(50)
