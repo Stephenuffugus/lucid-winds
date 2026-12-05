@@ -59,6 +59,13 @@ const TOURS = {
     { view: 'h:lane', settle: 2 }, { part: 'night', shot: 'n-worst-lane' },
     { view: 'h:along_viaduct', settle: 2 }, { part: 'night', shot: 'n-worst-viaduct' },
   ] },
+  // brief 129: midday's three views, the evening gate (the red wall), the dream, the worst angle of the night
+  special3: { q: '?place=home&title=0&light=evening', steps: [
+    { view: 'h:gate', settle: 2 }, { part: 'midday', shot: 'm-gate' }, { part: 'evening', shot: 'e-gate' },
+    { view: 'h:street_mid', settle: 2 }, { part: 'midday', shot: 'm-street_mid' }, { part: 'dream', shot: 'dream-street_mid' },
+    { part: 'evening' }, { view: 'h:green_street', settle: 2 }, { part: 'midday', shot: 'm-green_street' },
+    { view: 'h:baker', settle: 2 }, { part: 'night', cam: { yaw_off: 2.6, boom: 4.5, h: 0.35, look_h: 2.2, fov: 70 }, shot: 'n-worst-shopfront-low' },
+  ] },
   // the budget, full look, evening and night, every place in the drawer (cast present where the place has one)
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },
@@ -79,9 +86,16 @@ try {
     const sizes = await page.$$eval('#title button', bs => bs.map(b => { const r = b.getBoundingClientRect(); return [b.id, b.hidden || r.width === 0 ? 'hidden' : Math.round(r.width) + 'x' + Math.round(r.height)]; }));
     console.log('TITLE buttons', JSON.stringify(sizes), 'look', JSON.stringify(await q(page, 'title', null)));
     await page.click('#t-play');
-    await settle(4);
-    await page.screenshot({ path: `${SHOTS}/t-after-play.png` });
-    console.log('TITLE after play', JSON.stringify(await q(page, 'title', null)), 'drawer hidden', await page.$eval('#drawer', e => e.hidden), 'title hidden', await page.$eval('#title', e => e.hidden));
+    // second one after Play: the game's own picture (a page screenshot after Play killed the page in brief 118)
+    await q(page, 'look_tour', [{ shot: 'after-play' }, { frames: 2 }, { shot: 'after-play-2' }]);
+    let tr = null;
+    for (let i = 0; i < 20 && !late(170); i++) { await sleep(3000); tr = await q(page, 'look_tour', null); if (tr && tr.done) break; }
+    const tall = await q(page, 'look_tour', { png: 1 });
+    for (const row of (tall && tall.rows) || []) {
+      if (row.png !== undefined && tall.png[row.png]) fs.writeFileSync(`${SHOTS}/t-${row.name}.png`, Buffer.from(tall.png[row.png], 'base64'));
+      delete row.png; console.log('TOUR', JSON.stringify(row));
+    }
+    console.log('TITLE after play', JSON.stringify(await q(page, 'title', null)), 'title hidden', await page.$eval('#title', e => e.hidden));
   } else if (tourName) {
     const tour = TOURS[tourName];
     const { page, firstFrameMs } = await open(browser, { width: W, height: H, touch: true }, tour.q + (process.env.EXTRA || ''));

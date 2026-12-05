@@ -475,7 +475,11 @@ func _tour(steps: Array) -> void:
 			var c = _place.get("cam") if _place != null else null
 			if c != null and "shot" in c:
 				c.set("shot", d["cam"] if d["cam"] is Dictionary else null)
-		if d.has("part"):
+		if d.has("part") and str(d["part"]) == "dream":
+			dream(true, 0.0)           # the nap's call (the look only), as the STORY lane makes it
+		elif d.has("part"):
+			if _before_dream != "":
+				dream(false, 0.0)
 			get_tree().call_group("day_listener", "on_day_part", str(d["part"]), 0.0)
 			# the cast's rounds walk to the new part's spots; a measure wants them THERE (as Continue does)
 			if str(d["part"]) in CastRounds.PARTS:
