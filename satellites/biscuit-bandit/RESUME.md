@@ -1,6 +1,6 @@
 # RESUME.md (keep the top block true)
 
-**State, 5 Dec 2026, 04:40 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
+**State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
 head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings
 the lens to her side and is a two-shot (061447bcc); what she does matches the paw's sign (pat the hello pose,
@@ -15,10 +15,11 @@ that script, unexplained; the hello script on the same build moved her). See the
 table, what is wrong in the sheet, the straight answer, the asks of other lanes. After the sheet: the tail's
 tufts mended and the paw's sign enlarged (50c606cf4; the tail looked at in the quick look, `sheets/dog-tail.png`).
 The pictures after 02:33 failed because a world-build server I left running held port 8955 (NOTES: "Why three
-pictures were missing"; no game fault). At 04:45 a retake was queued in one lock turn,
-/tmp/biscuit-scratch/pics2.sh (checks the served build by sha1): the hello on the newest room build, the room
-sprint OLD/NEW, the real gap OLD/NEW on the town build. When it lands: `test/dog-moves-make.sh`, open the sheet,
-NOTES. Then brief 110 (kinds of dog).
+pictures were missing"; no game fault; `tools/serve.sh` now fails when it cannot bind). The retake on the
+right builds (checked by sha1) is in the sheet, remade 05:08: the hello on the newest build, the sprint
+OLD/NEW. Still NOT SHOT: the real gap OLD/NEW (the town's cross runner never reported her in the gap in 175 s,
+on the right build too). Next for this lane: the real gap pictures (ask the TOWN lane how its runner is driven
+now), her ears from straight behind at a sprint (two round mouse ears), then brief 110 (kinds of dog).
 
 **State, 4 Dec 2026, 22:35 UTC, brief 79 (the DOG lane: the camera and the next moves), IN PROGRESS:**
 the head of `biscuit-world-dec04` (48ff94b8f) is merged in (fae73b797), rules 38/38 on it. Order of

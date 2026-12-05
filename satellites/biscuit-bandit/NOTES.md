@@ -20,7 +20,7 @@ the CAST and STORY lanes build against (the contract is in BISCUIT-COMMON.md, 01
 With this dog (5 Dec, 02:10 UTC, each lane's own suite in its own scratch under /tmp/biscuit-scratch/lanes):
 story 22/22, street 15/15, sniff 11/11, town 28/28, home 5/5.
 
-### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (remade 05:05 UTC 5 Dec, opened)
+### The sheet `lw-drafts/drops-dec04/biscuit/sheets/dog-moves.png` (remade 05:08 UTC 5 Dec, opened)
 Made by `test/dog-moves-make.sh` (510 KB): the four camera faults OLD beside NEW, the hello button, the six
 moves at their best and at their worst angle, all from the player's camera at 844 x 390 with the controls
 on. Last night's sheet is kept beside it as `dog-moves-before-hello.png`; its cells (the staged tight place,
@@ -30,9 +30,9 @@ to her face after five still seconds had taken over; that frame is in the sheet 
 - **NOT SHOT: the real gap OLD and NEW.** On the right town build too (04:52, checked by sha1) the town's
   cross runner never reported her in the gap within 175 s. Fault 1 has only the staged lock-up pair and the
   TOWN lane's own rule `gap_cam` (the lens never nearer her shoulders than 2.0 m at a trot).
-- **The room sprint OLD/NEW:** the 04:48 run moved her but overshot to the kitchen before the shot (the box
-  had sped up); a finer run is queued (`pics3.sh`); if it is not in the sheet it did not land in time. Fault 3
-  has the street NEW (34 % of the height at 6.3 m/s) and the rule `dog_share`.
+- **The sprint OLD/NEW is in** (the room, 05:06, both at 7.1 m/s into the doorway): the old camera 29.8 %
+  of the height with her ears flaring out like wings, the new 34.2 % with them laid back. But from straight
+  behind, the laid-back ears read as two round mouse ears on top of her head. The street NEW is there too.
 - **The paw reads:** gold, pops in, pulses; the heart is clear; Give (a cupped palm with a ball) reads as a
   ball in a bowl, the word does the work.
 - **The two-shot works but faces do not meet:** the stand-in's head is at the top edge; a grown-up 1.6 m off

@@ -26,8 +26,8 @@ python3 "$HERE/dog-moves-sheet.py" "$OUT" \
   "1 REAL GAP NEW (the lock-up, town build; see NOTES)|$(pick $SH/gap-new-$GN.png)" \
   "2 ON A CRATE OLD: her head hides the table|$O/perch-old.png" \
   "2 ON A CRATE NEW: over her right shoulder, the table beyond|$O/perch-new.png" \
-  "3 SPRINT OLD (the room, old camera; see NOTES)|$(pick $SH/moves-sprint-old.png)" \
-  "3 SPRINT NEW (the room; see NOTES)|$(pick $SH/moves-sprint-new.png)" \
+  "3 SPRINT OLD (the room, 7.1 m/s, 30 % of the height; ears flare)|$(pick $SH/moves-sprint-old.png)" \
+  "3 SPRINT NEW (the room, 7.1 m/s, 34 % of the height)|$(pick $SH/moves-sprint-new.png)" \
   "4 HAND BACK OLD (step 7, Her lunch at Night)|$O/handback-old.png" \
   "4 HAND BACK NEW: 0.4 s into the glide, aimed at her|$O/handback-glide.png" \
   "4 HAND BACK NEW: at rest, in the clear part|$O/handback-rest.png" \
