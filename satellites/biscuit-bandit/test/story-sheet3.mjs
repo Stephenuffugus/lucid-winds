@@ -54,9 +54,9 @@ const V = {
   // the friend cat following her, round in FRONT of her nose, crouched and wiggling: the play invite (the paw shows a ball)
   invite: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { level: { cat: 2 } }, { dog: [0.3, 0.02, -1.0], yaw: 0.6, cam_off: 0, cam_hold: H }, { cat_invite: true }, { frames: 3 }], wait: 1 },
   // she sits: it sits against her shoulder, purring
-  lean: { steps: [{ cat_lean: true }, { frames: 4 }], wait: 1 },
+  lean: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { level: { cat: 2 } }, { dog: [0.3, 0.02, -1.0], yaw: 0.6, cam_off: 0, cam_hold: H }, { cat_lean: true }, { frames: 4 }], wait: 1 },
   // she keeps sitting: it curls up asleep against her
-  nap: { steps: [{ cat_nap: true }, { frames: 5 }], wait: 1 },
+  nap: { steps: [{ drive: [0, 0, 0] }, { level: { cat: 2 } }, { dog: [0.3, 0.02, -1.0], yaw: 0.6, cam_off: 0, cam_hold: H }, { cat_nap: true }, { frames: 5 }], wait: 1 },
   // the worst angle on purpose: nose into the pink wall at the passage's far end
   worst: { steps: [{ follow_cam: true }, { dog: [2.35, 0.02, -8.6], yaw: PI * 0.5, cam_off: 0, cam_hold: H }], wait: 3 },
 };
