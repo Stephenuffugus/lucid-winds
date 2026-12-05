@@ -479,7 +479,12 @@ static func darker(c: Color, than: Color, ratio: float) -> Color:
 static func lip_of(skin: Color) -> Color:
 	# deeper on a darker skin (a closed mouth on a dark face in shade read at 1.36:1 in run 2)
 	var ratio := lerpf(0.42, 0.55, clampf((luma(skin) - SKIN_FLOOR) / 0.25, 0.0, 1.0))
-	return darker(Color(skin.r * 0.84, skin.g * 0.46, skin.b * 0.5), skin, ratio)
+	# a pale skin's lips are a soft rose, not a red: run 3 (08:02) showed a pale face's
+	# smile as a wide red clown grin, the red standing out more than the shape
+	var pale := clampf((luma(skin) - 0.45) / 0.15, 0.0, 1.0)
+	var red := Color(skin.r * 0.84, skin.g * 0.46, skin.b * 0.5)
+	var rose := Color(skin.r * 0.8, skin.g * 0.6, skin.b * 0.6)
+	return darker(red.lerp(rose, 0.75 * pale), skin, ratio)
 
 static var _shared_mat: Material
 static var _shared_mat_v1: Material

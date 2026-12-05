@@ -8,10 +8,12 @@ pixel is the one in a 3 x 3 window round its point that differs most from the sk
 (both brows and both eyes must read: the weaker of each pair counts). The skin is the
 median of four 3 x 3 windows (forehead, between the brows, beside the nose).
 
-Usage: python3 test/cast-faces.py SHOTS_DIR [--check FLOOR] [--v 2] [--tsv out.tsv]
-Exit 1 if --check is given and any face of version --v is under the floor."""
+Usage: python3 test/cast-faces.py SHOTS_DIR [--check [FLOOR]] [--v 2] [--tsv out.tsv]
+Exit 1 if --check is given and any face of version --v is under the floor (FLOOR, 1.5:1 unless
+given: brows, the weaker eye and the mouth against the skin, every tone, mood, sun and shade)."""
 import sys, json, colorsys
 import numpy as np
+FLOOR = 1.5          # the browser rule's floor (brief 116, 5 Dec)
 from PIL import Image
 
 def lum(c):
@@ -106,7 +108,10 @@ if __name__ == '__main__':
                     js[rr['shot']]['r'] = rr
                     js[rr['shot']]['points_from'] = 'headless'
         json.dump(js, open(jf, 'w'), indent=1)
-    floor = float(a[a.index('--check') + 1]) if '--check' in a else None
+    floor = None
+    if '--check' in a:
+        nxt = a[a.index('--check') + 1] if a.index('--check') + 1 < len(a) else ''
+        floor = float(nxt) if nxt.replace('.', '', 1).isdigit() else FLOOR
     v = int(a[a.index('--v') + 1]) if '--v' in a else None
     rows = measure(shots, v)
     print(table(rows))

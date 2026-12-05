@@ -1,6 +1,18 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 5 (brief 116, STEP 10 "the neighbours' evening", from 07:56 UTC 5 Dec; stop by 11:50, the box stops ~11:00).
+  Merged step 9 (`biscuit-world-dec04` 0ced1f3ff, 616569c03), rules 59/59 on it.
+- DONE 0 "EVERY FACE READS" (08:2x): browser run 3 (08:02, build 1e4356e9 = 1bb43244e) and run 4 (08:1x, build
+  ec1b417e = the rose lips below). The pale faces are no longer white (255/225/188 in the sun, was 255/255/253).
+  Seen large: a pale face's happy smile read as a red clown grin, so `CastRig.lip_of` turns a pale skin's lips
+  rose (lerp 0.75 toward skin x 0.8/0.6/0.6 above luma 0.45; contrast and hue rules still hold). The floor is SET:
+  `python3 test/cast-faces.py SHOTS --check --v 2` (FLOOR 1.5: brows, the weaker eye, the mouth vs the skin):
+  NEW 50/50 above, worst 1.64 (darkest test tone, porch shade, fond, the closed mouth); OLD worst 1.02.
+  Sheet `sheets/cast-faces.png` (`python3 test/cast-sheet-faces.py SHOTS OUT`): OLD only for the darkest tone
+  so far (a run for tones 1-3 OLD is queued; recompose when it lands).
+- NEXT: items 1-6 of brief 116 in order (rounds, markers, the old lady's evening + perform, the cat never
+  stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.
 - WHY THE FACES WENT DARK (item 1, measured in browser pictures): the 06:01 shader (27cba2f91) turned vertex
