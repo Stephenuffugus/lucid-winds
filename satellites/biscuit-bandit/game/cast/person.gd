@@ -240,6 +240,92 @@ func signature(at = null) -> bool:
 func acting() -> String:
 	return act_name
 
+# ------------------------------------------------------------------ far away: the cheap build (step 10, the budget)
+## HOME's busiest evening view drew 64,716 triangles with the cast present (19,944 of it the cast):
+## over the 60,000. Beyond LOD_FAR metres from the dog a person draws the extras' own cheap build
+## (`lo`, about 800 triangles) on the SAME bones and the same material, made once, the first time
+## they are far; back within LOD_FAR - 0.5 m the full person again. At 10 m a head is about 10 px:
+## the face is not what reads there, the body is (the stance, the friendship look, the walk).
+const LOD_FAR := 10.0
+var auto_lod := true
+var lod_far := false
+var lo_mesh: MeshInstance3D = null
+var lo_tris := 0
+
+func shadow_by_distance() -> void:
+	super.shadow_by_distance()
+	if not auto_lod or mesh_inst == null:
+		return
+	var d := dog_node()
+	if d == null:
+		return
+	var dist := Vector2(d.global_position.x - global_position.x, d.global_position.z - global_position.z).length()
+	if dist > LOD_FAR and not lod_far:
+		set_lod(true)
+	elif dist < LOD_FAR - 0.5 and lod_far:
+		set_lod(false)
+
+## The cheap build on (far) or off. (Not the rig's `set_far`, which is the blob and every third frame.)
+func set_lod(far: bool) -> void:
+	if far and lo_mesh == null:
+		_make_lo()
+	lod_far = far and lo_mesh != null
+	mesh_inst.visible = not lod_far
+	if lo_mesh != null:
+		lo_mesh.visible = lod_far
+	if lod_far:
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if blob != null and shadow_wanted == "real":
+			blob.visible = true
+	elif shadow_wanted == "real":
+		_apply_shadow(shadow_mode)
+
+func _make_lo() -> void:
+	if lo_mesh != null or mesh_inst == null or lo or host != null:
+		return
+	var keep := [_V, _N, _C, _BI, _BW, _I, tri_log.duplicate(), tris, _tri_at]
+	_tri_at = 0
+	_V = PackedVector3Array()
+	_N = PackedVector3Array()
+	_C = PackedColorArray()
+	_BI = PackedInt32Array()
+	_BW = PackedFloat32Array()
+	_I = PackedInt32Array()
+	lo = true
+	_shapes()
+	lo = false
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _V
+	arrays[Mesh.ARRAY_NORMAL] = _N
+	arrays[Mesh.ARRAY_COLOR] = _C
+	arrays[Mesh.ARRAY_BONES] = _BI
+	arrays[Mesh.ARRAY_WEIGHTS] = _BW
+	arrays[Mesh.ARRAY_INDEX] = _I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	am.surface_set_material(0, _mat)
+	lo_tris = _I.size() / 3
+	_V = keep[0]; _N = keep[1]; _C = keep[2]; _BI = keep[3]; _BW = keep[4]; _I = keep[5]
+	tri_log = keep[6]
+	tris = keep[7]
+	_tri_at = keep[8]
+	lo_mesh = MeshInstance3D.new()
+	lo_mesh.name = "CastMeshLo"
+	lo_mesh.mesh = am
+	lo_mesh.skeleton = NodePath("")
+	lo_mesh.custom_aabb = _aabb()
+	lo_mesh.layers = mesh_inst.layers
+	lo_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lo_mesh.visible = false
+	lo_mesh.tree_entered.connect(_attach_lo)
+	add_child(lo_mesh)
+	_attach_lo()
+
+func _attach_lo() -> void:
+	if lo_mesh != null and _skel.is_valid():
+		RenderingServer.instance_attach_skeleton(lo_mesh.get_instance(), _skel)
+
 # ------------------------------------------------------------------ performances (step 10, item 3)
 ## A beat a scene asks for by name: the act, the words in a bubble (CastWords, four words at
 ## most) and the person's own sound (signal `voice`, the SOUND lane plays the file). "tut_tut"

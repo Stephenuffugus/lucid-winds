@@ -43,7 +43,7 @@ func _ready() -> void:
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
 		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear",
-		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook"]
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook", "person_lod"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2655,3 +2655,30 @@ func _case_rim_hook() -> Dictionary:
 		f.queue_free()
 	var close := absf(float(vals[0]) - 0.35) < 0.002 and absf(float(vals[1]) - 0.2) < 0.002 and absf(float(vals[2]) - 0.06) < 0.002 and absf(back - 0.14) < 0.002
 	return {"pass": bad.is_empty() and close, "bad": bad, "rim_after_calls": vals, "rim_back": back}
+
+# ------------------------------------------------------------------ step 10: the budget (far people are cheap)
+## Beyond 10 m from the dog a person draws the cheap build (the extras' own) on the same bones and
+## material, no real shadow; back near, the full person. HOME's evening view was 64,716 triangles.
+func _case_person_lod() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0, 0, 12.0))
+		CastRig.the_dog = d
+		p.shadow_by_distance()
+		var far_ok := p.lod_far and p.lo_mesh != null and p.lo_mesh.visible and not p.mesh_inst.visible and p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var same := p.lo_mesh != null and p.lo_mesh.mesh.surface_get_material(0) == p.mesh_inst.mesh.surface_get_material(0)
+		var lo_t := p.lo_tris
+		var hi_t := p.tris
+		d.global_position = Vector3(0, 0, 2.0)
+		p.shadow_by_distance()
+		var near_ok := not p.lod_far and p.mesh_inst.visible and not p.lo_mesh.visible
+		_run(p, 10)
+		var good: bool = far_ok and same and near_ok and lo_t <= 1100 and lo_t >= 300 and hi_t == p.mesh_inst.mesh.surface_get_array_index_len(0) / 3
+		res[role] = {"hi": hi_t, "lo": lo_t, "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
