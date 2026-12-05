@@ -41,10 +41,13 @@ const CLASS_DB := {"voice": -16.0, "steps": -20.0, "body": -19.0, "cat": -18.0, 
 
 ## name: [class, variants, gain dB at play, rate, loop, pitch spread, board group, plain name]
 const R := {
-	"paw_pavement": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on pavement"],
-	"paw_grass": ["steps", 3, -3.0, 16000, false, 0.05, "dog", "paw on grass"],
-	"paw_wood": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on a wood floor"],
-	"paw_gravel": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on gravel"],
+	"paw_pavement": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on pavement"],
+	"paw_cobble": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on cobbles"],
+	"paw_grass": ["steps", 4, -1.0, 16000, false, 0.06, "dog", "paw on grass"],
+	"paw_gravel": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on gravel"],
+	"paw_wood": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on a wood floor"],
+	"paw_carpet": ["steps", 4, -3.0, 16000, false, 0.06, "dog", "paw on carpet"],
+	"paw_tile": ["steps", 4, -1.0, 16000, false, 0.06, "dog", "paw on tiles"],
 	"jingle": ["steps", 2, -5.0, 16000, false, 0.03, "dog", "collar tag"],
 	"scrabble": ["steps", 2, -1.0, 16000, false, 0.04, "dog", "scrabble"],
 	"bark": ["voice", 2, 0.0, 16000, false, 0.04, "dog", "bark"],
@@ -528,10 +531,8 @@ static func bake_all() -> void:
 ## The raw samples of one variant (for the board, the tests and the sheet too).
 static func raw(nm: String, v: int) -> PackedFloat32Array:
 	match nm:
-		"paw_pavement": return Synth.paw("pavement", v)
-		"paw_grass": return Synth.paw("grass", v)
-		"paw_wood": return Synth.paw("wood", v)
-		"paw_gravel": return Synth.paw("gravel", v)
+		"paw_pavement", "paw_cobble", "paw_grass", "paw_gravel", "paw_wood", "paw_carpet", "paw_tile":
+			return Synth.paw(nm.substr(4), v)
 		"jingle": return Synth.jingle(v)
 		"scrabble": return Synth.scrabble(v)
 		"bark": return Synth.bark(v, "full")

@@ -9,13 +9,13 @@ const OFF := -80.0
 ## Every sound made in code (the stand-ins until real files come). It was 0 until 5 Dec.
 const MADE_DB := -6.0
 ## The made sounds judged worst, turned down FURTHER (on top of MADE_DB), or OFF:
-const PAWS_DB := -14.0     # the footsteps (the owner named them): very quiet and soft; OFF silences them
+const PAWS_DB := -8.0      # the footsteps (the owner named them). -14 until 5 Dec; the paws were remade soft (a pat of noise) in step 10. OFF silences them
 const GROWL_DB := -10.0    # the play growl
 const PURR_DB := -10.0     # the cat's purr
 const BIRDS_DB := -12.0    # the four birds (tweet, tee chu, warble, trill)
 ## Any other made sound by its name, turned the same way (e.g. "pant": -4.0).
 const MADE_TURNED := {"paws": PAWS_DB, "growl": GROWL_DB, "purr": PURR_DB, "birds": BIRDS_DB}
-const GROUPS := {"paws": ["paw_pavement", "paw_grass", "paw_wood", "paw_gravel"], "birds": ["tweet", "teechu", "warble", "trill"]}
+const GROUPS := {"paws": ["paw_pavement", "paw_cobble", "paw_grass", "paw_gravel", "paw_wood", "paw_carpet", "paw_tile"], "birds": ["tweet", "teechu", "warble", "trill"]}
 
 # ------------------------------------------------------------ the sound FILES
 ## game/sound/files/: a file named for a sound ("paw_pavement.ogg") or several

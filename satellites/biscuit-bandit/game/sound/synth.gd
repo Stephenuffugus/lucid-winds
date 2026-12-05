@@ -227,7 +227,45 @@ static func toy_voice(notes: Array, base := 1.0, seed := 1, rate := RATE) -> Pac
 	return out
 
 # ---------------------------------------------------------------- the dog
+## THE PAW, remade 5 Dec (step 10; his note: "Even the footsteps were bad"): a soft short pat.
+## A low thump of band-filtered noise under a tick of band-filtered noise, 40 to 70 ms, no
+## tone in it (no resonator rings: only noise), no click (every part rises over 2.5 ms or
+## more), dull (a low pass at 2.6 kHz). The ground sets the colours:
+## [thump Hz, thump q, thump decay s, tick Hz, tick q, tick amp, grains, length s]
+const PAW_GROUND := {
+	"pavement": [540.0, 0.9, 0.020, 1650.0, 1.1, 0.34, 0, 0.050],
+	"cobble": [480.0, 0.9, 0.024, 1450.0, 1.0, 0.26, 2, 0.062],
+	"grass": [430.0, 0.8, 0.028, 1050.0, 0.7, 0.42, 0, 0.066],
+	"gravel": [470.0, 0.9, 0.022, 1800.0, 1.0, 0.16, 6, 0.066],
+	"wood": [600.0, 1.5, 0.028, 1250.0, 1.2, 0.24, 0, 0.056],
+	"carpet": [420.0, 0.8, 0.018, 820.0, 0.8, 0.12, 0, 0.042],
+	"tile": [650.0, 1.0, 0.015, 1950.0, 1.3, 0.30, 0, 0.044],
+}
+
 static func paw(ground: String, v: int) -> PackedFloat32Array:
+	var g: Array = PAW_GROUND.get(ground, PAW_GROUND["pavement"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + v * 13 + ground.unicode_at(0) * 7 + ground.length()
+	var j := 1.0 + rng.randf_range(-0.08, 0.08)
+	var ln: float = float(g[7]) * rng.randf_range(0.94, 1.06)
+	var b := buf(ln)
+	# the thump: noise rising over 4 ms, falling away in `decay`, then to nothing
+	var dec: float = float(g[2]) * rng.randf_range(0.9, 1.1)
+	var th := noise(ln, [[0.0, 0.0], [0.004, 1.0], [0.004 + dec, 0.3], [ln, 0.0]], rng.randi())
+	add(b, filt(filt(th, "bp", float(g[0]) * j, float(g[1])), "lp", 1400.0, 0.7), 1.0)
+	# the tick: a little brighter noise, rising over 2.5 ms, a hair after the thump
+	var tk := noise(0.02, [[0.0, 0.0], [0.0025, 1.0], [0.009, 0.35], [0.02, 0.0]], rng.randi())
+	add(b, filt(tk, "bp", float(g[3]) * j, float(g[4])), float(g[5]) * rng.randf_range(0.85, 1.15), int((0.003 + rng.randf() * 0.004) * RATE))
+	# grains (cobble's uneven stones, gravel's crunch): tiny soft bursts of noise
+	for k in int(g[6]):
+		var gl := rng.randf_range(0.006, 0.01)
+		var gr := noise(gl, [[0.0, 0.0], [0.0025, 1.0], [gl, 0.0]], rng.randi())
+		var at := rng.randf_range(0.006, ln - gl - 0.004)
+		add(b, filt(gr, "bp", rng.randf_range(1300.0, 2100.0), 1.2), rng.randf_range(0.08, 0.16), int(at * RATE))
+	return filt(b, "lp", 2600.0, 0.7)
+
+## The paw as it was until 5 Dec (tuned rings and claw ticks): kept for the board's old-beside-new.
+static func paw_old(ground: String, v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 100 + v * 7 + ground.length()
 	var j := 1.0 + rng.randf_range(-0.06, 0.06)

@@ -9,6 +9,10 @@ const FOOD := ["loaf", "sausages", "platter", "bun", "lunch", "sandwich", "fish"
 ## The body of shapes' stride: metres a cycle and each leg's offset, by gait.
 const STRIDE := {"walk": [0.55, [0.0, 0.5, 0.75, 0.25]], "trot": [0.95, [0.0, 0.5, 0.5, 0.0]], "gallop": [1.55, [0.0, 0.12, 0.55, 0.65]], "sprint": [1.55, [0.0, 0.12, 0.55, 0.65]]}
 
+## Each gait's paw (step 10): [gain dB, pitch]. A walk is soft, a trot firmer, a run heavier
+## (lower) with its four beats in two pairs, a sneak nearly nothing.
+const PAW_GAIT := {"walk": [-5.0, 1.0], "trot": [-2.0, 1.0], "run": [0.0, 0.93], "sneak": [-17.0, 1.1]}
+
 const SoundEngine := preload("res://sound/sound.gd")
 var eng: Node                     # sound.gd
 var dog: Node3D
@@ -25,6 +29,7 @@ var t := 0.0
 var counts := {"beats": 0, "paws": 0, "jingle": 0, "pant": 0, "thump": 0, "scrabble": 0, "sniff": 0, "growl": 0, "chomp": 0, "gulp": 0, "thud": 0, "oof": 0, "shake": 0}
 var by_ground := {}
 var beat_log: Array = []          # [t, gait, speed] of the last beats (the tests read it)
+var last_paw := {}                # the last paw played: gait, gain, pitch, ground (the tests read it)
 
 func setup(e: Node, d: Node3D) -> void:
 	eng = e
@@ -142,30 +147,23 @@ func _paw(i: int, gait: String, spd: float, ch: Dictionary) -> void:
 	if beat_log.size() > 400:
 		beat_log.pop_front()
 	var g := _ground
-	var gain := -2.0
-	var pitch := 1.0
-	match gait:
-		"walk":
-			gain = -6.0
-			pitch = 0.95
-		"trot":
-			gain = -2.5
-		"gallop", "sprint":
-			gain = 0.0
-			pitch = 1.05
-	if float(ch.get("sneak", 0.0)) > 0.5 or dog.get("sneaking") == true:
-		gain = -13.0
-		pitch = 0.92
-	if i >= 2:
+	var gk := paw_gait(gait, float(ch.get("sneak", 0.0)) > 0.5 or dog.get("sneaking") == true)
+	var sh: Array = PAW_GAIT[gk]
+	var gain: float = sh[0]
+	var pitch: float = sh[1]
+	# a run's four beats: each pair is a lead foot and a lighter second (da-da ... da-da)
+	if gk == "run" and (i == 1 or i == 3):
+		gain -= 3.0
+		pitch *= 1.04
+	elif gk != "run" and i >= 2:
 		gain -= 1.0
-	# the grounds STEP10 names (pavement, cobble, grass, gravel, wood, carpet, tile): a file
-	# paw_<ground> plays the day it comes; until then the nearest paw that exists (a rug is carpet)
+	last_paw = {"gait": gk, "gain": gain, "pitch": pitch, "ground": g}
+	# the seven grounds STEP10 names (pavement, cobble, grass, gravel, wood, carpet, tile), each
+	# made (and a file paw_<ground> wins the day it comes); a rug is carpet; anything else pavement
 	if g == "rug":
 		g = "carpet"
 	if not eng.has_sound("paw_" + g):
-		if g == "carpet":
-			gain -= 6.0
-		g = {"carpet": "grass", "cobble": "pavement", "tile": "wood"}.get(g, "pavement")
+		g = "pavement"
 	by_ground[g] = by_ground.get(g, 0) + 1
 	eng.play("paw_" + g, gain, dog.global_position, pitch)
 	# the collar tag: once a stride at a trot, now and then at a walk or a gallop
@@ -176,6 +174,17 @@ func _paw(i: int, gait: String, spd: float, ch: Dictionary) -> void:
 		if randf() < chance:
 			counts["jingle"] += 1
 			eng.play("jingle", -1.0 if gait == "trot" else -4.0, _head())
+
+## The paw's gait: walk, trot, run (a gallop or a sprint) or sneak.
+static func paw_gait(gait: String, sneaking: bool) -> String:
+	if sneaking:
+		return "sneak"
+	match gait:
+		"trot":
+			return "trot"
+		"gallop", "sprint", "run":
+			return "run"
+	return "walk"
 
 ## A voice the dog asked for (her `sound` signal, through sfx.gd). True if played here.
 func voice(nm: String, vol_db: float) -> bool:
