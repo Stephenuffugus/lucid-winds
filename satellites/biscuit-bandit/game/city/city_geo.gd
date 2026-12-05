@@ -288,7 +288,7 @@ void fragment() {
 				float r2 = h21(cell + 17.0);
 				// the glass: dark, with the sky in some panes (brighter higher up), a blind half down in others, now and then a warm lamp
 				vec3 sky = vec3(0.62, 0.74, 0.86);
-				vec3 glass = mix(vec3(0.13, 0.17, 0.24), sky, clamp(0.12 + 0.45 * r + 0.004 * v, 0.0, 0.85));
+				vec3 glass = mix(vec3(0.13, 0.17, 0.24), sky, clamp(0.1 + 0.42 * r + 0.0015 * v, 0.0, 0.7));
 				float blind = step(0.82, r2) * step(0.7, f.y);
 				glass = mix(glass, vec3(0.86, 0.84, 0.76), blind);
 				glass = mix(glass, vec3(0.98, 0.84, 0.55), step(0.965, r2) * 0.8);

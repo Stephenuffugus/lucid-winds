@@ -18,13 +18,13 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof", "statue", "boat"]
+	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof", "statue", "boat", "doors"]
 	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump" or str(only[0]).begins_with("drawn")):
 		cases = only
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
-		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else ("quay" if c in ["statue", "boat"] else "street"))))
+		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else ("quay" if c in ["statue", "boat", "doors"] else "street"))))
 		await call("case_" + c)
 	print("DONE %d" % results.size())
 	get_tree().quit()
@@ -287,6 +287,64 @@ func case_boat() -> void:
 	res["bark_answered"] = int(s.sfx.played.get("ferry_horn", 0)) > horns0
 	var good: bool = all_ok and f.greets >= 1 and waved and puffed and horns0 >= 1 and bool(res.bark_answered)
 	ok("boat", good, res)
+
+## A tower's top from its foot (5 Dec, second shift): at every shop's door the view straight up is clear of
+## awnings and signs: a vertical segment from 2 m to 40 m, 0.9 m out in front of each door, meets no
+## triangle of the street's meshes (the buildings' own wall setbacks are behind it).
+func _seg_hits_tri(o: Vector3, d: Vector3, a: Vector3, b: Vector3, c: Vector3) -> bool:
+	var e1 := b - a
+	var e2 := c - a
+	var h := d.cross(e2)
+	var det := e1.dot(h)
+	if absf(det) < 1e-9:
+		return false
+	var f := 1.0 / det
+	var sv := o - a
+	var u := f * sv.dot(h)
+	if u < 0.0 or u > 1.0:
+		return false
+	var q := sv.cross(e1)
+	var v := f * d.dot(q)
+	if v < 0.0 or u + v > 1.0:
+		return false
+	var t := f * e2.dot(q)
+	return t > 0.0 and t < 1.0
+
+func case_doors() -> void:
+	var st: CityChunk = s.chunks["street"]
+	var tris := []
+	for mi in st.root.find_children("*", "MeshInstance3D", false, false):
+		var nm := str(mi.name)
+		if not (nm.begins_with("build") or nm.begins_with("detail") or nm.begins_with("upper")):
+			continue
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		for k in m.get_surface_count():
+			var arr := m.surface_get_arrays(k)
+			var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var I = arr[Mesh.ARRAY_INDEX]
+			var xf := (mi as MeshInstance3D).global_transform
+			if I != null and (I as PackedInt32Array).size() > 0:
+				for i in range(0, (I as PackedInt32Array).size(), 3):
+					tris.append([xf * V[I[i]], xf * V[I[i + 1]], xf * V[I[i + 2]]])
+			else:
+				for i in range(0, V.size(), 3):
+					tris.append([xf * V[i], xf * V[i + 1], xf * V[i + 2]])
+	var blocked := []
+	var doors := CityStreet.door_points()
+	for dp in doors:
+		var p: Vector3 = dp[1]
+		var o := Vector3(p.x, 2.0, p.z)
+		var d := Vector3(0, 38.0, 0)
+		for t in tris:
+			var a: Vector3 = t[0]
+			var b: Vector3 = t[1]
+			var c: Vector3 = t[2]
+			if minf(a.x, minf(b.x, c.x)) > p.x or maxf(a.x, maxf(b.x, c.x)) < p.x or minf(a.z, minf(b.z, c.z)) > p.z or maxf(a.z, maxf(b.z, c.z)) < p.z:
+				continue
+			if _seg_hits_tri(o, d, a, b, c):
+				blocked.append([dp[0], V(p), snappedf(maxf(a.y, maxf(b.y, c.y)), 0.1)])
+				break
+	ok("doors", blocked.is_empty() and doors.size() >= 16, {"doors": doors.size(), "tris": tris.size(), "blocked": blocked})
 
 ## The street's people (5 Dec, second shift): at second one the player's camera sees five people
 ## or more; the two crowds walk and stop at windows; a person she comes near turns the head to her

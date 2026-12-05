@@ -47,7 +47,12 @@
   the frame. The boat greets her when she first comes within 20 m: `sfx.play("ferry_horn")` (asked of the SOUND
   lane by that name), a RING of steam rising and widening from the funnel, the skipper waves; her bark gets the
   same answer. Rule `boat`. Rules 10/10.
-- NEXT: 6 a tower's top from its foot; then the browser table, the timers, the sheet.
+- DONE 6 (08:25): A TOWER'S TOP FROM ITS FOOT. Awnings span the shop window only, never the door; the bus
+  shelter moved off the sweet shop's door (x 8 -> 19); the tower a warmer, darker stone (was cream: it burned
+  white in the sun); the upper windows' glass less sky-bright with height (0.004 -> 0.0015 a metre, capped 0.7).
+  The `tower_foot` view stands at the tower's sweet shop door. Rule `doors`: straight up from 2 m to 40 m, 0.9 m
+  in front of each of the 21 doors, meets no triangle of the street (37,660 tested). Rules 11/11.
+- NEXT: the browser budget table with people, both timers, the sheet `sheets/city-second.png`, the report.
 
 ## Run it
 ```

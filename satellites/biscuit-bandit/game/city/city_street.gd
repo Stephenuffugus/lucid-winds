@@ -67,7 +67,7 @@ const BUILDINGS := [
 	{"id": "sw1", "r": Rect2(-47.5, 11.0, 14.5, 17.0), "fl": 6, "col": Color(0.86, 0.78, 0.6, 0.8), "base": Color(0.34, 0.42, 0.5), "tiers": [], "roof": "water_tower", "shops": {"n": ["grocer", "toys"]}, "escape": "e"},
 	{"id": "sw2", "r": Rect2(-33.0, 11.0, 11.0, 17.0), "fl": 18, "col": Color(0.42, 0.55, 0.66, 0.7), "base": Color(0.3, 0.32, 0.36), "tiers": [[14, 1.5]], "roof": "mast", "shops": {"n": ["shoes"], "e": ["door"]}},
 	{"id": "ne1", "r": Rect2(-6.0, -28.0, 14.0, 17.0), "fl": 10, "col": Color(0.55, 0.36, 0.3, 0.8), "base": Color(0.24, 0.32, 0.28), "tiers": [], "roof": "water_tower", "shops": {"s": ["pets", "cafe"], "w": ["door"]}},
-	{"id": "tower", "r": Rect2(8.0, -28.0, 27.0, 17.0), "fl": 30, "col": Color(0.82, 0.78, 0.7, 0.9), "base": Color(0.68, 0.62, 0.52), "tiers": [[8, 1.5], [23, 3.0]], "roof": "garden", "shops": {"e": ["sweets"]}},
+	{"id": "tower", "r": Rect2(8.0, -28.0, 27.0, 17.0), "fl": 30, "col": Color(0.72, 0.66, 0.58, 0.9), "base": Color(0.68, 0.62, 0.52), "tiers": [[8, 1.5], [23, 3.0]], "roof": "garden", "shops": {"e": ["sweets"]}},
 	{"id": "se1", "r": Rect2(-6.0, 11.0, 18.0, 17.0), "fl": 24, "col": Color(0.7, 0.66, 0.6, 0.9), "base": Color(0.36, 0.3, 0.28), "tiers": [[16, 2.0], [20, 4.0]], "roof": "mast", "shops": {"n": ["sweets", "books", "flowers"], "w": ["door"]}},
 	{"id": "se2", "r": Rect2(12.0, 11.0, 23.0, 17.0), "fl": 12, "col": Color(0.66, 0.5, 0.38, 0.8), "base": Color(0.5, 0.2, 0.18), "tiers": [], "roof": "water_tower", "shops": {"n": ["cafe", "bakery", "toys"], "e": ["cafe"]}},
 ]
@@ -366,11 +366,13 @@ static func _shop_front(ch: CityChunk, g: CityGeo, b: Dictionary, side: String, 
 	B.call(door_x - 0.42, door_x + 0.42, 1.2, 2.5, 0.1, 0.12, Color(0.25, 0.32, 0.4))
 	B.call(door_x - 0.85, door_x + 0.85, PAV, PAV + 0.14, 0.0, 0.7, Color(0.66, 0.64, 0.6))
 	g.end()
-	# the awning: sloping out over the pavement in stripes, a scalloped hem
+	# the awning: sloping out over the pavement in stripes, a scalloped hem. Over the WINDOW only (5 Dec:
+	# standing at the door she looks straight up the building, not into the awning)
 	g.begin(_k("build", c.x, c.z))
-	var stripes := int((wx1 - wx0 + 1.6) / 0.55)
-	var ax0 := -hw + 0.3
-	var aw := (w - 0.6) / stripes
+	var span := wx1 - wx0 + 0.4
+	var stripes := maxi(2, int(span / 0.55))
+	var ax0 := wx0 - 0.2
+	var aw := span / stripes
 	for s in stripes:
 		var x0 := ax0 + s * aw
 		var col := awn if s % 2 == 0 else Color(0.95, 0.93, 0.88)
@@ -877,7 +879,7 @@ static func _furniture(ch: CityChunk, g: CityGeo, part: int) -> void:
 			g.end()
 			ch.solid(Vector3(2.2, 1.2, 1.3), hc + Vector3(0, 0.6, 0))
 			# the bus shelter (no bus: a bench, a glass roof, a map of colours)
-			var bs := Vector3(8.0, PAV, 9.6)
+			var bs := Vector3(19.0, PAV, 9.6)
 			g.begin(_k("build", bs.x, bs.z))
 			g.slab(bs + Vector3(-2.0, 2.4, -0.9), bs + Vector3(2.0, 2.5, 0.9), Color(0.3, 0.45, 0.55))
 			for sx: float in [-1.9, 1.9]:
@@ -1036,6 +1038,26 @@ static func _planters(g: CityGeo, a: Vector3, b: Vector3, along_z: bool) -> void
 			q.y = y
 			g.cyl(0.13, 0.9, q, C_DARK, 0.9, 6)
 			g.sph(0.14, q + Vector3(0, 0.92, 0), C_GOLD, Vector3(1, 0.7, 1), 4, 2)
+
+## Every shop's door, 0.9 m out in front of it (the rule tests look straight up from here).
+static func door_points() -> Array:
+	var out := []
+	for b in BUILDINGS:
+		for side in (b.shops as Dictionary):
+			var kinds: Array = b.shops[side]
+			var f: Array = _faces(b.r)[side]
+			var a: Vector3 = f[0]
+			var e: Vector3 = f[1]
+			var nrm: Vector3 = f[2]
+			var L := a.distance_to(e)
+			var w := minf(8.0, L / kinds.size() - 0.6)
+			var hw := w * 0.5
+			for k in kinds.size():
+				var c: Vector3 = a + (e - a) / L * (L * (k + 0.5) / kinds.size())
+				var lx := Vector3.UP.cross(nrm)
+				var door_x := 0.0 if kinds[k] == "door" else (hw - 1.75 if k % 2 == 0 else -hw + 1.75)
+				out.append([str(b.id) + ":" + side + str(k) + ":" + str(kinds[k]), c + lx * door_x + nrm * 0.9])
+	return out
 
 ## Windows in this chunk (counted from the pattern's pitches, for the notes).
 static func window_count() -> Dictionary:
