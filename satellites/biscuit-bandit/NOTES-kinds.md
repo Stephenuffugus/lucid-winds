@@ -33,8 +33,22 @@
   `ginger_exact`: today's triangles but the eyes, then the ginger's own 405; bones but the right ear.
   Full run on the step-2 tree 18/19 (cheap_body red: the cheap ginger lacked the ear), mended, then
   cheap_body, ginger_exact, ground, moves_kind green.
-- NEXT: (3) the hall (work in progress in /tmp/biscuit-scratch-kinds/s3wip: `vc_mesh.gd`, `choose.gd`
-  `_hall`, `_aim`, the outline measure; gone if the box stops).
+- (3) THE HALL, code DONE (measured next in the browser): `choose.gd` `_hall()` is TWO meshes built by
+  `vc_mesh.gd` (colour in the vertices, no shadow): `HallWood` (floor, boards, skirting, rails, five leads on
+  pegs, door, window, basket, rug) and `HallWall` (the plaster, white vertices times a tint): the tint is
+  `_wall_for(kind)`, the mid sage (0.47, 0.50, 0.46) or the light cream (0.86, 0.80, 0.69), whichever has
+  the higher contrast with the coat (`coat_lum`); the mat likewise (`_mat_for`). Floor: a calm wood
+  (0.40, 0.33, 0.27). Was: ~28 meshes, one per colour, each casting a shadow. The lens (`_aim`) is solved
+  every frame so the mat's near edge ends 8 px above the marks; the dog stands back if its head would reach
+  the dots. Marks 32 px discs in a row under the mat (`ChooseUi.marks_rect`), the button under them;
+  upright (390 x 844): the dog fills ~0.6 of the width, the neighbours wait off screen, the arrows sit
+  beside the button. Neighbours never longer than a fifth of the width (clear of the arrows).
+  Rule `choose_no_overlap` rewritten: both ways up, every kind: no overlap, front whole under the dots and
+  above the marks, the mat above the marks, marks >= 28 px and clear of the button, no control on a dog,
+  the five leads whole sideways and none cut upright. Green. Outline measure: bridge `outline_start` /
+  `outline_result` (two frames per kind, with and without the dog, median contrast along its outline).
+- NEXT: build (`test/kinds-build.sh`), serve 8965, browser run `node test/kinds-shots.mjs hall` (cost,
+  outline for 18, shots), then (4) the bulldog.
 
 ## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW

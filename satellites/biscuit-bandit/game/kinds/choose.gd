@@ -26,6 +26,7 @@ var cheap_bodies: Array = []       # one per kind, in the row
 var full_bodies := {}              # kind -> full body (built when it is first in front)
 var holders: Array = []
 var heights: Array = []            # each kind's standing height in metres (its mesh)
+var lens: Array = []               # each kind's length nose to tail in metres (its mesh): the mat, the upright fit
 var index := 0                     # the kind in front
 var slide := 0.0                   # the row's eased place (in kinds)
 var settle_t := 0.0
@@ -60,6 +61,7 @@ func _ready() -> void:
 			b.mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cheap_bodies.append(b)
 		heights.append(_height_of(b))
+		lens.append(_length_of(b))
 		_last_x.append(0.0)
 	index = maxi(0, ids.find(DogKinds.FIRST))
 	slide = float(index)
@@ -81,9 +83,61 @@ func _height_of(b: Node3D) -> float:
 		return maxf(0.15, maxf(bb.end.y, bb.size.z * 0.43))
 	return 0.55 * float(DogKinds.full(String(b.get_meta("kind", "ginger")))["size"])
 
-## How far the lens stands so a dog of this height fills FRONT_H of the screen.
+func _length_of(b: Node3D) -> float:
+	var mi = b.get("mesh_inst")
+	if mi and mi.mesh:
+		var bb: AABB = (mi.mesh as Mesh).get_aabb()
+		return maxf(0.2, maxf(bb.size.z, bb.size.x))
+	return 0.8 * float(DogKinds.full(String(b.get_meta("kind", "ginger")))["size"])
+
+## How far the lens stands so a dog of this height fills FRONT_H of the screen (held upright: so the
+## turning dog fills about 0.62 of the screen's WIDTH).
 func _dist_for(i: int) -> float:
+	var s := screen()
+	if s.y > s.x:
+		var hfov := 2.0 * atan(tan(deg_to_rad(FOV * 0.5)) * s.x / s.y)
+		var wide := maxf(float(lens[i]) * 0.62, float(heights[i]) * 0.8)
+		return wide / (2.0 * tan(hfov * 0.5) * 0.62)
 	return float(heights[i]) / (2.0 * tan(deg_to_rad(FOV * 0.5)) * FRONT_H)
+
+## The screen's size (the controls' own size, so a test can set it), and a world point on it.
+func screen() -> Vector2:
+	if ui and ui.size.x > 1.0:
+		return ui.size
+	return get_viewport().get_visible_rect().size
+
+func px(p: Vector3) -> Vector2:
+	var s := screen()
+	var pc := cam.global_transform.affine_inverse() * p
+	var z := maxf(-pc.z, 0.01)
+	var th := tan(deg_to_rad(cam.fov * 0.5))
+	return Vector2((pc.x / z / (th * s.x / s.y) + 1.0) * 0.5 * s.x, (1.0 - pc.y / z / th) * 0.5 * s.y)
+
+## The mat's radius under the dog in front (its paws on it as it turns).
+func mat_r(i: int) -> float:
+	return maxf(float(lens[i]) * 0.46, float(heights[i]) * 0.5)
+
+## The lens (brief 133): at the dog's own distance, aimed so the mat's near edge sits just above the
+## marks; if the dog's head would then reach the dots at the top, it stands further back.
+func _aim(hf: float, mr: float) -> void:
+	var s := screen()
+	var target: float = ui.marks_rect().position.y - 8.0 if ui else s.y * 0.62
+	var top_min := 34.0
+	for pass_i in 2:
+		var lo := -hf
+		var hi := hf * 1.5
+		for it in 12:
+			var ay := (lo + hi) * 0.5
+			cam.position = Vector3(0, hf * 0.66, _cam_d)
+			cam.look_at(Vector3(0, ay, 0), Vector3.UP)
+			if px(Vector3(0, 0, mr)).y > target:
+				hi = ay
+			else:
+				lo = ay
+		var top := px(Vector3(0, hf * 1.04, 0)).y
+		if top >= top_min or pass_i == 1:
+			break
+		_cam_d *= clampf((target - top) / maxf(1.0, target - top_min), 1.0, 2.0)
 
 func _env() -> void:
 	var we := WorldEnvironment.new()
@@ -105,45 +159,93 @@ func _env() -> void:
 	sun.directional_shadow_max_distance = 8.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
+	_sun = sun
 
-## The hall: boards underfoot, a cream wall with a skirting, a peg rail with leads, a basket, the door.
+## The hall (brief 133): boards underfoot, a wall with a skirting, a peg rail with leads, a basket, the
+## door. TWO meshes with the colour in the vertices and no shadow: the wood and the things (fixed), and
+## the wall's plaster, whose tint leans away from the coat in front (lighter behind a dark dog, darker
+## behind a pale one) so every dog keeps its outline. Before: ~28 meshes (one per colour), each drawn
+## again for the sun's shadow. The floor is a calm wood, less saturated than any coloured coat.
+const WOOD := Color(0.40, 0.33, 0.27)
+const WALL_LIGHT := Color(0.86, 0.80, 0.69)
+const WALL_MID := Color(0.47, 0.50, 0.46)
+const MAT_LIGHT := Color(0.80, 0.78, 0.70)
+const MAT_DARK := Color(0.30, 0.40, 0.34)
+const WALL_Z := -3.0
+const RAIL_Y := 0.98
+const LEAD_X0 := -0.74
+const LEAD_DX := 0.27
+var _wall: MeshInstance3D
+var _sun: DirectionalLight3D
+var _hide_front := false
+var outline := {}
+var hall_tris := 0
+
 func _hall() -> void:
 	var g := Node3D.new()
 	g.name = "Hall"
 	add_child(g)
-	var wood := Color(0.62, 0.42, 0.26)
-	Mk.box(g, Vector3(16, 0.1, 12), Vector3(0, -0.05, -2.5), wood)
+	var VC := preload("res://kinds/vc_mesh.gd")
+	var m = VC.new()
+	m.box(Vector3(16, 0.1, 12), Vector3(0, -0.05, -2.5), WOOD)
 	for i in 14:
 		# the boards: thin darker joins running away from the lens
-		Mk.box(g, Vector3(0.012, 0.004, 12), Vector3(-6.5 + i * 1.0 * 0.7 + 1.6, 0.001, -2.5), wood.darkened(0.25))
-	var wz := -3.0
-	Mk.box(g, Vector3(16, 4.0, 0.1), Vector3(0, 2.0, wz), Color(0.94, 0.87, 0.74))
-	Mk.box(g, Vector3(16, 0.14, 0.05), Vector3(0, 0.07, wz + 0.07), Color(0.52, 0.34, 0.2))
-	Mk.box(g, Vector3(16, 0.04, 0.04), Vector3(0, 0.92, wz + 0.06), Color(0.58, 0.4, 0.25))
-	# the peg rail and the leads hanging from it, each its own colour
-	Mk.box(g, Vector3(2.6, 0.09, 0.05), Vector3(-0.3, 1.32, wz + 0.08), Color(0.45, 0.29, 0.17))
-	var leads := [Color(0.85, 0.2, 0.2), Color(0.15, 0.4, 0.85), Color(0.2, 0.62, 0.3), Color(0.95, 0.72, 0.15), Color(0.6, 0.3, 0.7), Color(0.95, 0.45, 0.6)]
+		m.box(Vector3(0.012, 0.004, 12), Vector3(-6.5 + i * 0.7 + 1.6, 0.001, -2.5), WOOD.darkened(0.2))
+	var wz := WALL_Z
+	m.box(Vector3(16, 0.14, 0.05), Vector3(0, 0.07, wz + 0.07), Color(0.36, 0.25, 0.17))
+	m.box(Vector3(16, 0.035, 0.04), Vector3(0, 1.36, wz + 0.06), Color(0.42, 0.3, 0.2))
+	# the peg rail and the leads hanging from it, each its own colour (whole in the frame for every dog)
+	m.box(Vector3(1.4, 0.08, 0.05), Vector3(LEAD_X0 + 0.56, RAIL_Y, wz + 0.08), Color(0.36, 0.24, 0.15))
+	var leads := [Color(0.85, 0.2, 0.2), Color(0.15, 0.4, 0.85), Color(0.2, 0.62, 0.3), Color(0.95, 0.72, 0.15), Color(0.6, 0.3, 0.7)]
 	for i in leads.size():
-		var x := -1.4 + i * 0.44
-		Mk.sphere(g, 0.028, Vector3(x, 1.32, wz + 0.13), Color(0.4, 0.26, 0.15))
-		var ln := 0.42 + 0.08 * float(i % 3)
-		Mk.box(g, Vector3(0.022, ln, 0.018), Vector3(x - 0.02, 1.32 - ln * 0.5, wz + 0.15), leads[i])
-		Mk.box(g, Vector3(0.022, ln * 0.82, 0.018), Vector3(x + 0.03, 1.32 - ln * 0.41, wz + 0.15), (leads[i] as Color).darkened(0.15))
-		Mk.box(g, Vector3(0.07, 0.03, 0.02), Vector3(x + 0.005, 1.32 - ln * 0.98, wz + 0.15), Color(0.75, 0.7, 0.62))
-	# the front door to the right, blue, with a brass knob, and a coat hook's shadow of a window above
-	Mk.box(g, Vector3(1.05, 2.15, 0.06), Vector3(2.4, 1.075, wz + 0.04), Color(0.28, 0.44, 0.6))
-	Mk.box(g, Vector3(1.2, 0.08, 0.08), Vector3(2.4, 2.18, wz + 0.05), Color(0.94, 0.92, 0.86))
-	Mk.sphere(g, 0.04, Vector3(2.05, 1.0, wz + 0.1), Color(0.88, 0.7, 0.3))
-	Mk.box(g, Vector3(0.6, 0.35, 0.02), Vector3(2.4, 1.75, wz + 0.08), Color(0.9, 0.93, 0.95))
+		var x := LEAD_X0 + i * LEAD_DX
+		m.sphere(0.026, Vector3(x, RAIL_Y, wz + 0.13), Color(0.32, 0.21, 0.13), Vector3.ONE, 6, 3)
+		var ln := 0.3 + 0.06 * float(i % 3)
+		m.box(Vector3(0.022, ln, 0.018), Vector3(x - 0.02, RAIL_Y - ln * 0.5, wz + 0.15), leads[i])
+		m.box(Vector3(0.022, ln * 0.82, 0.018), Vector3(x + 0.03, RAIL_Y - ln * 0.41, wz + 0.15), (leads[i] as Color).darkened(0.15))
+		m.box(Vector3(0.07, 0.03, 0.02), Vector3(x + 0.005, RAIL_Y - ln * 0.98, wz + 0.15), Color(0.75, 0.7, 0.62))
+	# the front door to the right, blue, a brass knob, a small window above
+	m.box(Vector3(1.05, 2.15, 0.06), Vector3(2.4, 1.075, wz + 0.04), Color(0.28, 0.44, 0.6))
+	m.box(Vector3(1.2, 0.08, 0.08), Vector3(2.4, 2.18, wz + 0.05), Color(0.9, 0.88, 0.82))
+	m.sphere(0.04, Vector3(2.05, 1.0, wz + 0.1), Color(0.88, 0.7, 0.3), Vector3.ONE, 6, 3)
+	m.box(Vector3(0.6, 0.35, 0.02), Vector3(2.4, 1.75, wz + 0.08), Color(0.86, 0.9, 0.93))
 	# the basket (wicker, a red cushion) to the left, by the wall
-	Mk.cyl(g, 0.55, 0.26, Vector3(-2.3, 0.13, -2.2), Color(0.74, 0.54, 0.31), "", 0.6, 24)
-	Mk.cyl(g, 0.62, 0.07, Vector3(-2.3, 0.28, -2.2), Color(0.62, 0.43, 0.24), "", 0.62, 24)
-	Mk.cyl(g, 0.5, 0.08, Vector3(-2.3, 0.27, -2.2), Color(0.78, 0.28, 0.26), "", 0.5, 20)
+	m.cyl(0.55, 0.26, Vector3(-2.3, 0.13, -2.2), Color(0.62, 0.47, 0.3), 0.6, 20)
+	m.cyl(0.62, 0.07, Vector3(-2.3, 0.28, -2.2), Color(0.52, 0.38, 0.24), 0.62, 20)
+	m.cyl(0.5, 0.08, Vector3(-2.3, 0.27, -2.2), Color(0.7, 0.3, 0.27), 0.5, 16)
 	# a runner rug toward the door
-	Mk.box(g, Vector3(1.0, 0.01, 2.4), Vector3(2.4, 0.005, -1.7), Color(0.7, 0.3, 0.25))
-	Mk.merge_meshes(g)
+	m.box(Vector3(1.0, 0.01, 2.4), Vector3(2.4, 0.005, -1.7), Color(0.55, 0.32, 0.27))
+	m.commit(g, "HallWood")
+	var w = VC.new()
+	w.box(Vector3(16, 4.0, 0.1), Vector3(0, 2.0, wz), Color.WHITE)
+	_wall = w.commit(g, "HallWall", _wall_for(DogKinds.FIRST))
+	hall_tris = m.tris() + w.tris()
 	# the small round mat under the dog in front (its own mesh: it grows and shrinks with the dog)
-	_mat = Mk.cyl(self, 1.0, 0.016, Vector3(0, 0.008, 0), Color(0.42, 0.58, 0.5), "Mat", -1.0, 32)
+	var mm = VC.new()
+	mm.cyl(1.0, 0.016, Vector3(0, 0.008, 0), Color.WHITE, -1.0, 32)
+	_mat = mm.commit(self, "Mat", _mat_for(DogKinds.FIRST))
+
+## A coat's lightness as the eye sees it (relative luminance of the coat and its pale parts).
+static func coat_lum(id: String) -> float:
+	var col: Dictionary = DogKinds.full(id)["col"]
+	var c: Color = (col["base"] as Color).lerp(col["under"], 0.25)
+	return _rl(c)
+
+static func _rl(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+
+static func _contrast(a: float, b: float) -> float:
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+
+## The wall behind this coat: the mid sage or the light cream, whichever stands further from it.
+static func _wall_for(id: String) -> Color:
+	var l := coat_lum(id)
+	return WALL_LIGHT if _contrast(l, _rl(WALL_LIGHT)) >= _contrast(l, _rl(WALL_MID)) else WALL_MID
+
+static func _mat_for(id: String) -> Color:
+	var l := coat_lum(id)
+	return MAT_LIGHT if _contrast(l, _rl(MAT_LIGHT)) >= _contrast(l, _rl(MAT_DARK)) else MAT_DARK
 
 ## Where a dog stands for a place in the row (off: 0 the front, +-1 a neighbour, beyond: off screen),
 ## in the lens's own measure (d is how far the lens stands from the front dog).
@@ -151,8 +253,9 @@ func _spot(off: float, d: float) -> Array:
 	var a := absf(off)
 	var sg := signf(off)
 	var dn := d * 1.5
-	var half_w := dn * tan(deg_to_rad(FOV * 0.5)) * 844.0 / 390.0
-	var side := Vector3(sg * SIDE_X * half_w, 0, -(dn - d))
+	var s := screen()
+	var half_w := dn * tan(deg_to_rad(FOV * 0.5)) * s.x / maxf(1.0, s.y)
+	var side := Vector3(sg * (SIDE_X if s.x >= s.y else 1.6) * half_w, 0, -(dn - d))
 	var away := Vector3(sg * 1.5 * half_w, 0, -(dn - d))
 	if a <= 1.0:
 		return [Vector3.ZERO.lerp(side, a), a]
@@ -169,6 +272,9 @@ func _place(dt: float) -> void:
 		var side_k: float = sp[1]
 		# a neighbour is never taller than SIDE_H of the screen; a smaller one keeps its true size
 		var sn := minf(1.0, SIDE_H * vis_h / float(heights[i]))
+		# and never longer than a fifth of the screen's width (so it stays clear of the arrow discs)
+		var vis_w := vis_h * screen().x / maxf(1.0, screen().y)
+		sn = minf(sn, 0.2 * vis_w / float(lens[i]))
 		h.scale = Vector3.ONE * lerpf(1.0, sn, side_k)
 		var vx := (pos.x - float(_last_x[i])) / maxf(dt, 0.001) if dt > 0.0 else 0.0
 		_last_x[i] = pos.x
@@ -184,7 +290,7 @@ func _place(dt: float) -> void:
 		if mv > 0.05:
 			face = lerp_angle(face, -PI * 0.5 * signf(vx), mv * 0.85)
 		h.rotation.y = face
-		h.visible = absf(off) < 1.9
+		h.visible = absf(off) < 1.9 and not (_hide_front and i == index)
 
 func _process(dt: float) -> void:
 	t += dt
@@ -192,7 +298,7 @@ func _process(dt: float) -> void:
 	_input_stick(dt)
 	slide = lerpf(slide, float(index), 1.0 - exp(-dt * 9.0))
 	settle_t = settle_t + dt if absf(slide - index) < 0.05 else 0.0
-	_cam_d = lerpf(_cam_d, _dist_for(index), 1.0 - exp(-dt * 4.0))
+	_cam_d = lerpf(_cam_d, _dist_for(index), 1.0 - exp(-dt * 4.0)) if dt > 0.0 else _dist_for(index)
 	_trick_t = _trick_t + dt if settle_t > 0.0 else 0.0
 	var tr := fposmod(_trick_t, 7.0)
 	_spin = 0.0
@@ -216,15 +322,17 @@ func _process(dt: float) -> void:
 		if not holders[i].visible:
 			continue
 		_animate(b, i, dt)
-	# the mat under the front dog
+	# the mat under the front dog, and the wall and the mat in the colours that flatter its coat
 	var hf := float(heights[index])
-	var mr := hf * 0.95
+	var mr := mat_r(index)
 	_mat.scale = _mat.scale.lerp(Vector3(mr, 1.0, mr), 1.0 - exp(-dt * 6.0))
-	# the lens: the front dog half the screen's height, sitting above the marks and the button
-	var hl := lerpf(hf, float(heights[index]), 1.0)
-	var aim_y := hl * 0.5 - _cam_d * 0.14
-	cam.position = Vector3(0, hl * 0.66, _cam_d)
-	cam.look_at(Vector3(0, aim_y, 0), Vector3.UP)
+	var kk := 1.0 - exp(-dt * 4.0) if dt > 0.0 else 1.0
+	var wm := _wall.mesh.surface_get_material(0) as StandardMaterial3D
+	wm.albedo_color = wm.albedo_color.lerp(_wall_for(ids[index]), kk)
+	var mm := _mat.mesh.surface_get_material(0) as StandardMaterial3D
+	mm.albedo_color = mm.albedo_color.lerp(_mat_for(ids[index]), kk)
+	# the lens: the front dog about half the screen's height, its mat ending above the marks
+	_aim(hf, maxf(mr, _mat.scale.x))
 
 ## Alive: a wag, a sit now and then, a blink; the one in front looks at you, tilts its head and,
 ## every seven seconds, does its trick.
@@ -355,8 +463,78 @@ func state() -> Dictionary:
 	return {"place": "choose", "kind": current(), "index": index, "kinds": ids, "picked": picked, "saved": KindsDress.saved(),
 		"full_built": full_bodies.keys(), "buttons": ui.rects() if ui else {}}
 
+## The outline measure (brief 133, the real game in a browser): for every kind, the frame WITH the dog
+## in front and the frame WITHOUT it (the sun's shadow off, nothing moving); along the dog's outline
+## the contrast between the dog (one pixel in) and what is behind it there (the second frame), as
+## (L1 + 0.05) / (L2 + 0.05) of relative luminance. Kept per kind: the median and the fifth worst in 20.
+func outline_measure(only: Array = []) -> void:
+	outline = {"running": true, "kinds": {}}
+	var had := _sun.shadow_enabled
+	_sun.shadow_enabled = false
+	for i in ids.size():
+		if only.size() > 0 and not only.has(ids[i]):
+			continue
+		index = i
+		slide = float(i)
+		settle_t = 1.0
+		_cam_d = _dist_for(i)
+		(_wall.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = _wall_for(ids[i])
+		(_mat.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = _mat_for(ids[i])
+		_mat.scale = Vector3(mat_r(i), 1.0, mat_r(i))
+		await get_tree().process_frame
+		await get_tree().process_frame
+		set_process(false)
+		await RenderingServer.frame_post_draw
+		var a := get_viewport().get_texture().get_image()
+		_hide_front = true
+		holders[i].visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var b := get_viewport().get_texture().get_image()
+		_hide_front = false
+		holders[i].visible = true
+		set_process(true)
+		outline["kinds"][ids[i]] = _outline_of(a, b)
+	_sun.shadow_enabled = had
+	outline["running"] = false
+
+func _outline_of(a: Image, b: Image) -> Dictionary:
+	var w := a.get_width() / 2
+	var h := a.get_height() / 2
+	a.resize(w, h, Image.INTERPOLATE_NEAREST)
+	b.resize(w, h, Image.INTERPOLATE_NEAREST)
+	var m := PackedByteArray()
+	m.resize(w * h)
+	for y in h:
+		for x in w:
+			var ca := a.get_pixel(x, y)
+			var cb := b.get_pixel(x, y)
+			if absf(ca.r - cb.r) + absf(ca.g - cb.g) + absf(ca.b - cb.b) > 0.06:
+				m[y * w + x] = 1
+	var cs := PackedFloat32Array()
+	for y in range(1, h - 1):
+		for x in range(1, w - 1):
+			if m[y * w + x] == 0:
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if m[(y + d.y) * w + x + d.x] == 0:
+					var ix := clampi(x - d.x, 0, w - 1)
+					var iy := clampi(y - d.y, 0, h - 1)
+					var inner := a.get_pixel(ix, iy) if m[iy * w + ix] == 1 else a.get_pixel(x, y)
+					var behind := b.get_pixel(x, y)
+					cs.append(_contrast(_rl(inner), _rl(behind)))
+					break
+	if cs.size() < 10:
+		return {"edge_px": cs.size()}
+	cs.sort()
+	return {"median": snappedf(cs[cs.size() / 2], 0.01), "p25": snappedf(cs[cs.size() / 4], 0.01), "edge_px": cs.size(), "wall": _wall_for(ids[index]).to_html(false)}
+
 func _bridge() -> void:
 	Bridge.handle("state", func(_a): return state())
+	Bridge.handle("outline_start", func(a):
+		outline_measure(a if a is Array else [])
+		return {"started": true})
+	Bridge.handle("outline_result", func(_a): return outline)
 	Bridge.handle("choose_step", func(a):
 		step(int(a) if (a is float or a is int) else 1)
 		return state())
@@ -375,11 +553,21 @@ class ChooseUi extends Control:
 	const GOLD := Color(0.98, 0.74, 0.25)
 	const INK := Color(0.33, 0.2, 0.1)
 
+	const MARK_R := 16.0      # each mark 32 px tall (brief 133: at least 28 on 844 x 390)
+	const MARK_GAP := 104.0
+
 	func rects() -> Dictionary:
 		var s := size
 		var r := clampf(minf(s.x, s.y) * 0.11, 34.0, 60.0)
-		return {"choose": Rect2(s.x * 0.5 - r, s.y - r * 2.0 - 14.0, r * 2.0, r * 2.0),
-			"left": Rect2(10, s.y * 0.5 - r, r * 1.6, r * 2.0), "right": Rect2(s.x - 10 - r * 1.6, s.y * 0.5 - r, r * 1.6, r * 2.0)}
+		var ch := Rect2(s.x * 0.5 - r, s.y - r * 2.0 - 12.0, r * 2.0, r * 2.0)
+		var ay := s.y * 0.5 - r if s.x >= s.y else ch.position.y
+		return {"choose": ch, "left": Rect2(10, ay, r * 1.6, r * 2.0), "right": Rect2(s.x - 10 - r * 1.6, ay, r * 1.6, r * 2.0)}
+
+	## The row of three marks, under the mat and over the button (with their dots).
+	func marks_rect() -> Rect2:
+		var c: Rect2 = rects()["choose"]
+		var my := c.position.y - 10.0 - MARK_R
+		return Rect2(size.x * 0.5 - MARK_GAP - 18.0 - MARK_R, my - MARK_R, MARK_GAP * 2.0 + MARK_R * 2.0 + 52.0, MARK_R * 2.0)
 
 	func _ready() -> void:
 		resized.connect(queue_redraw)
@@ -422,11 +610,11 @@ class ChooseUi extends Control:
 			draw_circle(ctr + tp * k * 1.4, 6.5 * k, INK)
 		# how it is, in pictures: a bouncing ball (lively), a star (bold), a heart (cuddly), 1 to 3 dots each
 		var mk: Array = owner_node.marks_of(owner_node.current())
-		var my := c.position.y - 24.0
+		var my := marks_rect().get_center().y
 		for m in 3:
-			var gx := size.x * 0.5 + (float(m) - 1.0) * 100.0 - 18.0
+			var gx := size.x * 0.5 + (float(m) - 1.0) * MARK_GAP - 18.0
 			var ic := Vector2(gx, my)
-			draw_circle(ic, 15.0, Color(1, 1, 1, 0.6))
+			draw_circle(ic, MARK_R, Color(1, 1, 1, 0.78))
 			match m:
 				0:
 					draw_circle(ic + Vector2(2, 1), 6.5, Color(0.9, 0.42, 0.2))

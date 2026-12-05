@@ -596,69 +596,108 @@ func case_choose_scene() -> Dictionary:
 ## placed as it stands), the front dog is about half the screen's height, its top is in the upper third
 ## (no empty band) and its feet are clear of the marks and the button; at most three dogs are drawn.
 func case_choose_no_overlap() -> Dictionary:
+	# brief 133: both ways up (844 x 390 and 390 x 844). For every kind in front: no two dogs overlap; the
+	# front dog whole in the frame, under the dots, above the marks; its mat ends above the marks; the three
+	# marks in a row UNDER the mat, each at least 28 px tall, clear of the mat, the dogs and the button; the
+	# button covers nothing; the arrows cover no dog; held sideways, the five leads on their pegs whole in
+	# the frame; held upright, no lead cut by the frame's edge.
 	var had := KindsDress.saved()
 	var sc: Node3D = load("res://kinds/choose.tscn").instantiate()
 	sc.next_scene = ""
 	add_child(sc)
 	await get_tree().process_frame
-	var W := 844.0
-	var H := 390.0
-	sc.ui.size = Vector2(W, H)
-	var marks_y: float = (sc.ui.rects()["choose"] as Rect2).position.y - 24.0 - 15.0
 	var bad := []
 	var rows := {}
-	for i in sc.ids.size():
-		sc.index = i
-		sc.slide = float(i)
-		sc._cam_d = sc._dist_for(i)
-		for f in 4:
-			await get_tree().process_frame
-		var cam: Camera3D = sc.cam
-		var inv := cam.global_transform.affine_inverse()
-		var th := tan(deg_to_rad(cam.fov * 0.5))
-		var rects := []
-		var front_r := Rect2()
-		for j in sc.holders.size():
-			var h: Node3D = sc.holders[j]
-			if not h.visible:
-				continue
-			var lo := Vector2(1e9, 1e9)
-			var hi := Vector2(-1e9, -1e9)
-			for b in h.get_children():
-				if not b.visible or b.get("mesh_inst") == null or b.mesh_inst.mesh == null:
+	var leads_seen := {}
+	for wh: Vector2 in [Vector2(844, 390), Vector2(390, 844)]:
+		var W: float = wh.x
+		var H: float = wh.y
+		var tag := "%dx%d" % [W, H]
+		sc.ui.size = wh
+		var rr: Dictionary = sc.ui.rects()
+		var mk: Rect2 = sc.ui.marks_rect()
+		var btn: Rect2 = rr["choose"]
+		if mk.size.y < 28.0 or mk.end.y > btn.position.y - 4.0:
+			bad.append([tag, "marks", mk, btn])
+		for i in sc.ids.size():
+			sc.index = i
+			sc.slide = float(i)
+			sc._cam_d = sc._dist_for(i)
+			sc._mat.scale = Vector3(sc.mat_r(i), 1.0, sc.mat_r(i))
+			for f in 3:
+				await get_tree().process_frame
+			var rects := []
+			var front_r := Rect2()
+			for j in sc.holders.size():
+				var h: Node3D = sc.holders[j]
+				if not h.visible:
 					continue
-				var mi: MeshInstance3D = b.mesh_inst
-				# every vertex of the mesh (as it rests), turned and placed as the dog stands
-				var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-				for vi in range(0, vs.size(), 3):
-					var pw: Vector3 = mi.global_transform * vs[vi]
-					var pc: Vector3 = inv * pw
-					var z := maxf(-pc.z, 0.01)
-					var sx := (pc.x / z / (th * W / H) + 1.0) * 0.5 * W
-					var sy := (1.0 - pc.y / z / th) * 0.5 * H
-					lo = Vector2(minf(lo.x, sx), minf(lo.y, sy))
-					hi = Vector2(maxf(hi.x, sx), maxf(hi.y, sy))
-			if hi.x < lo.x:
-				continue
-			var r := Rect2(lo, hi - lo)
-			if r.end.x < 0.0 or r.position.x > W:
-				continue
-			rects.append([sc.ids[j], r])
-			if j == i:
-				front_r = r
-		for a2 in rects.size():
-			for b2 in range(a2 + 1, rects.size()):
-				if (rects[a2][1] as Rect2).intersects(rects[b2][1]):
-					bad.append([sc.ids[i], rects[a2][0], rects[b2][0]])
-		var share := front_r.size.y / H
-		rows[sc.ids[i]] = [snappedf(share, 0.01), roundi(front_r.position.y), roundi(front_r.end.y), rects.size()]
-		if share < 0.4 or share > 0.66 or front_r.position.y > H / 3.0 or front_r.end.y > marks_y or rects.size() > 3:
-			bad.append([sc.ids[i], "front", snappedf(share, 0.01), roundi(front_r.position.y), roundi(front_r.end.y), rects.size()])
+				var lo := Vector2(1e9, 1e9)
+				var hi := Vector2(-1e9, -1e9)
+				for bd in h.get_children():
+					if not bd.visible or bd.get("mesh_inst") == null or bd.mesh_inst.mesh == null:
+						continue
+					var mi: MeshInstance3D = bd.mesh_inst
+					var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					for vi in range(0, vs.size(), 3):
+						var p2: Vector2 = sc.px(mi.global_transform * vs[vi])
+						lo = Vector2(minf(lo.x, p2.x), minf(lo.y, p2.y))
+						hi = Vector2(maxf(hi.x, p2.x), maxf(hi.y, p2.y))
+				if hi.x < lo.x:
+					continue
+				var r := Rect2(lo, hi - lo)
+				if r.end.x < 0.0 or r.position.x > W:
+					continue
+				rects.append([sc.ids[j], r])
+				if j == i:
+					front_r = r
+				elif r.position.x < 0.0 or r.end.x > W or r.position.y < 0.0:
+					bad.append([tag, sc.ids[i], "neighbour cut", sc.ids[j]])
+			for a2 in rects.size():
+				for b2 in range(a2 + 1, rects.size()):
+					if (rects[a2][1] as Rect2).intersects(rects[b2][1]):
+						bad.append([tag, sc.ids[i], "dogs overlap", rects[a2][0], rects[b2][0]])
+				var rr2: Rect2 = rects[a2][1]
+				if rr2.intersects(btn) or rr2.intersects(mk) or rr2.intersects(rr["left"]) or rr2.intersects(rr["right"]):
+					bad.append([tag, sc.ids[i], "a control covers a dog", rects[a2][0]])
+			# the mat: its near edge and its sides
+			var mr: float = sc._mat.scale.x
+			var mat_lo: float = sc.px(Vector3(0, 0, mr)).y
+			var mat_l: float = sc.px(Vector3(-mr, 0, 0)).x
+			var mat_r2: float = sc.px(Vector3(mr, 0, 0)).x
+			var share := front_r.size.y / H
+			var wshare := front_r.size.x / W
+			rows[tag + " " + sc.ids[i]] = [snappedf(share, 0.01), snappedf(wshare, 0.01), roundi(front_r.position.y), roundi(front_r.end.y), roundi(mat_lo), roundi(mk.position.y)]
+			if front_r.position.y < 26.0 or front_r.end.y > mk.position.y - 2.0 or front_r.position.x < 0.0 or front_r.end.x > W:
+				bad.append([tag, sc.ids[i], "front cut or on the marks", front_r])
+			if mat_lo > mk.position.y - 2.0 or mat_l < 0.0 or mat_r2 > W:
+				bad.append([tag, sc.ids[i], "mat on the marks or cut", roundi(mat_lo), roundi(mat_l), roundi(mat_r2)])
+			if W > H and (share < 0.33 or share > 0.66):
+				bad.append([tag, sc.ids[i], "front share", snappedf(share, 0.01)])
+			if W < H and (wshare < 0.25 or wshare > 0.95):
+				bad.append([tag, sc.ids[i], "front width share", snappedf(wshare, 0.01)])
+			# the leads: each from its peg to its clip
+			var cut := 0
+			var whole := 0
+			for li in 5:
+				var x: float = sc.LEAD_X0 + li * sc.LEAD_DX
+				var ln: float = 0.3 + 0.06 * float(li % 3)
+				var top: Vector2 = sc.px(Vector3(x, sc.RAIL_Y + 0.04, sc.WALL_Z + 0.13))
+				var bot: Vector2 = sc.px(Vector3(x + 0.03, sc.RAIL_Y - ln, sc.WALL_Z + 0.15))
+				var inside := func(p3: Vector2) -> bool: return p3.x >= 0.0 and p3.x <= W and p3.y >= 0.0 and p3.y <= H
+				var n_in: int = int(inside.call(top)) + int(inside.call(bot))
+				if n_in == 2:
+					whole += 1
+				elif n_in == 1:
+					cut += 1
+			leads_seen[tag + " " + sc.ids[i]] = [whole, cut]
+			if (W > H and whole < 5) or cut > 0:
+				bad.append([tag, sc.ids[i], "leads whole, cut", whole, cut])
 	sc.queue_free()
 	KindsDress.clear_choice()
 	if had != "":
 		KindsDress.save_choice(had)
-	return {"pass": bad.is_empty(), "bad": bad, "marks_y": roundi(marks_y), "front_share_top_bottom_drawn": rows}
+	return {"pass": bad.is_empty(), "bad": bad.slice(0, 12), "bad_n": bad.size(), "rows": rows, "leads_whole_cut": leads_seen}
 
 ## The Dogs green at second one (brief 126): at least four dogs of different kinds within six metres of
 ## her, one of them trotting toward her (closing faster than 1 m/s), and the room's goal strip not drawn.
