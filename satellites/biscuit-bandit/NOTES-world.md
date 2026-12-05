@@ -53,6 +53,12 @@
   windows' patches on the pavement do not show in these views; (7) midday, the evening gate, the dream and
   second one after Play are NOT SHOT (the page died after the title picture again: TargetCloseError in the
   first q() after the screenshot, before Play).
+- ASKED (brief 129): TOWN: `HomeWorld.folk()` gives nobody whose role the cast's rounds have (the world hides
+  your four stand-ins from outside now); more lamps in Home (from her gate no pool is in view); your HomeLamp
+  `reach`/`colour` metas are read, and your HomeBasket (group `dog_basket`) replaces my stand-in at the title by
+  itself. DOG: a sleeping breath that shows (6 mm at 0.35 Hz is invisible; the title scales her body 3.5 % as a
+  stand-in). STORY: the nap calls `dream(true)` / `dream(false)` on the group `world_look` (unchanged); if your
+  evening adds CastRounds to Home, the world adds none.
 - TO FINISH THE PROOF (brief 119 or the next shift; /tmp may be gone): build the head, serve on 8959 (check the
   served index.pck sha256 against the build's), then one run each (W=844, budget W=640):
   `BB_SCRATCH=/tmp/biscuit-scratch-world BB_URL=http://127.0.0.1:8959/ W=844 flock -w 1200 /tmp/batch-browser.lock
