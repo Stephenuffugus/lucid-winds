@@ -406,8 +406,9 @@ func end_two() -> void:
 ## glides back behind the dog in BEAT_BACK. Never through a wall (the side with room is picked, then
 ## pulled in along its line, never nearer than 0.9 m); never in a place's first PLACE_CALM seconds
 ## (it declines: the chase lens stays); the stick stays hers: a push ends it at once.
-## THE CALL: `cam.frame_beat(person, dog, seconds := 0.0)` (0 = for as long as she performs). Or
-## nothing: `frame_two(a, b, s)` called while a or b is performing takes the beat lens by itself.
+## THE CALL: `cam.frame_beat(person, dog, seconds := 0.0)` (0 = for as long as she performs; seconds:
+## that long). Or nothing: `frame_two(a, b, s)` called while a or b is performing takes the beat lens
+## by itself and holds it s seconds (the stick, the two parting or a wall still end it at once).
 ## The person may be the cast body itself or a node holding it (`cast_body.body`).
 const BEAT_IN := 0.4
 const BEAT_BACK := 0.3
@@ -454,7 +455,7 @@ func frame_beat(person: Node3D, d: Node3D = null, seconds := 0.0) -> bool:
 		return false
 	var cap := seconds if seconds > 0.0 else BEAT_MAX
 	two_shot = {"a": p, "b": d, "t": 0.0, "len": minf(cap, BEAT_MAX), "from": global_transform, "fov0": fov, "side": 0.0,
-		"beat": true, "performed": str(p.get("performing")) != "", "fit": -1.0}
+		"beat": true, "performed": str(p.get("performing")) != "" and seconds <= 0.0, "fit": -1.0}
 	beat_lens = {"on": true, "ended_by": ""}
 	return true
 
@@ -621,7 +622,8 @@ func _two_step(dt: float) -> void:
 			beat_lens["ended_by"] = "stick"
 			end_two()
 			return
-		# held for the beat: it ends when she stops performing
+		# held for the beat: it ends when she stops performing (asked with seconds, as frame_two is: those
+		# seconds, even if the caller's own logic moves her on to another act sooner; STORY's evening does)
 		if bool(two_shot["performed"]) and str(a.get("performing")) == "" and float(two_shot["t"]) > 0.2:
 			beat_lens["ended_by"] = "beat"
 			end_two()

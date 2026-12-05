@@ -9,7 +9,7 @@
 //          and in it; the caught look from straight behind, the gulp and the lick, the lean from behind;
 //          the worst angle on purpose (the beat with her back in the kitchen's corner).
 // Server started outside the lock, its build checked by sha1 first:
-//   flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/dog-lens.mjs <base url> tut|more|night
+//   flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/dog-lens.mjs <base url> tut|tutnew|more|night|five
 // Writes $SHOTS/lens-<name>.png and lens-<name>.json.
 import { launch, SHOTS } from './harness.mjs';
 import fs from 'fs';
@@ -46,27 +46,30 @@ try {
     await dbg({ greeters_clear: 1, props: [], dog: P, yaw: H, stop: true }); await gameWait(0.8, 8000);
     await dbg({ lady: [P[0] + 0.85, 0.0, P[2]] }); await gameWait(1.2, 8000);
     // OLD: the chase lens (no camera call)
-    await dbg({ catchup: 1, tut: false });
+    await dbg({ catchup: 3, tut: false });
     let at = 0;
     for (const [f, nm] of [[18, '1'], [54, '2'], [84, '3'], [120, '4'], [156, '5'], [198, '6']]) { await steps(f - at); at = f; await shot('old-' + nm); }
-    await dbg({ catchup: 12 }); await gameWait(1.6, 10000);
-    // NEW: the beat lens, as the STORY lane calls it
-    await dbg({ catchup: 1, tut: true });
-    at = 0;
+    await dbg({ catchup: 12 });
+  } else if (mode === 'tutnew') {
+    await dbg({ greeters_clear: 1, props: [], dog: P, yaw: H, stop: true }); await gameWait(0.8, 8000);
+    await dbg({ lady: [P[0] + 0.85, 0.0, P[2]] }); await gameWait(1.2, 8000);
+    // NEW: the beat lens, as the STORY lane calls it (three physics steps a drawn frame: a busy box closes the page at 200 s)
+    await dbg({ catchup: 3, tut: true });
+    let at = 0;
     for (const [f, nm] of [[6, 'in-1'], [12, 'in-2'], [18, 'new-1'], [54, 'new-2'], [84, 'new-3'], [120, 'new-4'], [156, 'new-5'], [198, 'new-6'], [238, 'out-1'], [245, 'out-2'], [254, 'out-3']]) { await steps(f - at); at = f; await shot(nm); }
     await dbg({ catchup: 12 });
   } else if (mode === 'more') {
     // the stick pushed in the middle of the beat: the lens is behind her at once
     await dbg({ greeters_clear: 1, props: [], dog: P, yaw: H, stop: true }); await gameWait(0.8, 8000);
     await dbg({ lady: [P[0] + 0.85, 0.0, P[2]] }); await gameWait(1.0, 8000);
-    await dbg({ catchup: 1, tut: true }); await steps(84); await shot('stick-0');
+    await dbg({ catchup: 3, tut: true }); await steps(84); await shot('stick-0');
     await dbg({ move: [-0.8, 0.3] }); await steps(4); await shot('stick-1');
     await steps(16); await shot('stick-2');
     await dbg({ catchup: 12, stop: true, lady: [P[0], -6.0, P[2]] }); await gameWait(1.2, 8000);
     // her paw's hello to another dog, held to the end of its circle and bow
     await dbg({ dog: P, yaw: H, stop: true }); await gameWait(0.6, 8000);
     await dbg({ friend_dog: [P[0] + 1.0, 0.02, P[2] + 0.15] }); await gameWait(1.0, 8000);
-    await dbg({ catchup: 1, call: ['say_hello'] });
+    await dbg({ catchup: 3, call: ['say_hello'] });
     let at = 0;
     for (const [f, nm] of [[30, 'dogs-1'], [90, 'dogs-2'], [150, 'dogs-3'], [200, 'dogs-4'], [228, 'dogs-5'], [262, 'dogs-6']]) { await steps(f - at); at = f; await shot(nm); }
     await dbg({ catchup: 12 });
@@ -88,6 +91,7 @@ try {
       await dbg({ catchup: 12, stop: true }); await gameWait(0.5, 5000);
     }
     await dbg({ night: false, patch: [], ground: '' });
+  } else if (mode === 'five') {
     // the caught look from straight behind (the chase lens)
     await dbg({ dog: P, yaw: H, stop: true, cam_yaw: H, cam_hold: 0 }); await gameWait(0.8, 8000);
     await dbg({ mood: ['guilty', 1.0, 4.0] }); await gameWait(0.8, 6000); await shot('caught-behind');
@@ -95,7 +99,7 @@ try {
     // the gulp and the lick from her right side
     await dbg({ dog: P, yaw: H, stop: true, cam_yaw: H + 1.25, cam_hold: -6 }); await gameWait(0.6, 8000);
     await dbg({ steal_food: [P[0] + 0.62, 0.42, P[2]] }); await gameWait(0.3, 4000);
-    await dbg({ catchup: 1, steal_now: true }); await steps(30); await shot('gulp');
+    await dbg({ catchup: 3, steal_now: true }); await steps(30); await shot('gulp');
     await steps(22); await shot('lick');
     await dbg({ catchup: 12, cam_hold: 0 }); await gameWait(1.5, 8000);
     // the lean from behind: a trot, then a hard turn (the chase lens)
@@ -106,7 +110,7 @@ try {
     // the worst angle on purpose: the beat with her back in the kitchen's corner, the dog in front of her
     await dbg({ dog: [3.0, 0.02, -0.9], yaw: -2.3, stop: true }); await gameWait(0.4, 6000);
     await dbg({ lady: [3.55, 0.0, -1.55] }); await gameWait(0.6, 6000);
-    await dbg({ catchup: 1, tut: true }); await steps(84); await shot('worst');
+    await dbg({ catchup: 3, tut: true }); await steps(84); await shot('worst');
     await dbg({ catchup: 12 });
   }
   console.log('errors', logs.length ? logs.slice(0, 5).join(' | ') : 'none', 'in', ((Date.now() - t00) / 1000).toFixed(0), 's');

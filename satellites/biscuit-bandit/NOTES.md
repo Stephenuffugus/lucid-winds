@@ -47,6 +47,14 @@
   her SHOO the dog (a dog standing in her room) and the story carried it to her window within 40 frames, so the lens let go
   ("apart") after 51 frames. That probe is not the evening's real path: the real caught path is the STORY bot `ev_bot_caught`,
   run with this camera below. Probes in /tmp/biscuit-scratch/st/proj/story/test/beat_probe*.gd (they extend STORY's test).
+- **STORY's REAL caught path with this camera (17:35, scratch merge, STORY's own bot `ev_bot_caught`):** the beat lens fires at
+  her `on_caught()`, but the dog is 2.6 m from her (the dog at (0.97, -6.17) by her table, she at her door (-1.15, -4.67)), and
+  the story moves her on to another act within 12 frames: at first the lens let go with that act. Now `frame_two(a, b, s)` holds the
+  beat lens the s seconds asked (4.0), whatever act she moves to: 144 frames (2.4 s), both heads in 88 of 114 settled frames, her
+  head 40.5 px at the least, then the story parts them by more than 3.5 m and the chase lens comes back. **Asked of STORY:** at
+  `on_caught()` bring the dog within 0.9 m of her (the CAST lane asked it too: she reaches 0.6 m to ruffle) and keep her own
+  `perform("tut_tut")` playing its 3.9 s (no other act on top), and keep the two together for those 3.9 s. Then the player sees
+  what `beat_lens` proves on open ground: her head 50 to 59 px, both heads in every frame.
 - **The beat lets go when the two part:** further apart than 3.5 m (`BEAT_APART`) or a wall between her chest and the dog's head
   for 0.3 s (`BEAT_WALL_S`; her own body is not a wall): the chase lens again. Found when a probe dog slid out of her open window
   mid-beat and the lens stared at her through the wall. Rule `beat_lens` checks "apart".
