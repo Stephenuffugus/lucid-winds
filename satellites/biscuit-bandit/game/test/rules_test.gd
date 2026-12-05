@@ -1614,7 +1614,10 @@ func case_camera_tight() -> Dictionary:
 				big_f += 1
 	_release_all()
 	fl.queue_free()
-	var ok: bool = at_rest["cam_dist"] >= 0.9 and at_rest["cam_above"] >= 0.9 and at_rest["h"] < 0.6 and inside_f == 0 and near_f == 0 and big_f <= 8      # step 10: was 4; the part-way walk no longer crouches belly low (Sneak does), she stands taller
+	# brief 127: in a tight place the lens may come in LOW behind her shoulder (tight 7) instead of rising, if it
+	# stands 1.2 m back or more; otherwise it rises over her as before
+	var rest_ok: bool = at_rest["cam_above"] >= 0.9 or (int(at_rest["tight"]) == 7 and float(at_rest["cam_dist"]) >= 1.2)
+	var ok: bool = at_rest["cam_dist"] >= 0.9 and rest_ok and at_rest["h"] < 0.6 and inside_f == 0 and near_f == 0 and big_f <= 8      # step 10: was 4; the part-way walk no longer crouches belly low (Sneak does), she stands taller
 	return {"pass": ok, "at_rest": at_rest, "walk_min_dist": snappedf(min_d, 0.01), "walk_frames_closer_than_0_72": near_f, "walk_frames_lens_in_solid": inside_f, "walk_h_max": snappedf(big, 0.001), "walk_frames_over_62pc": big_f, "worst": worst}
 
 ## Brief 79, standing on something (asked by the STORY lane): on a crate 0.7 m up

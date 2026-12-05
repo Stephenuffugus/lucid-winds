@@ -44,8 +44,13 @@ solid once (the room's east side, tight 7, the lens under the floor line: y -0.7
 camera_tight's lock-up chose it at rest (lens 0.53 m up) and she was over 62 % of the screen for 15 frames. Likely cause: the shoulder
 test casts from the pivot with the yaw swung, but the place then eases its YAW through `dodge` while `low` and `rise` ease separately,
 so the eased lens passes through places that were never cast; and the pitch +0.04 under a -9 degree base still drops the lens to the
-floor line in the room's corner. Next: cast the EASED place every frame (as the rise does), floor the lens 0.25 m above her paws, and
-let the shoulder win only where the room is 1.2 m clear sideways.
+floor line in the room's corner.
+Second try (11:03 to 11:08, now in follow_cam.gd behind `SHOULDER_ON := false`): the shoulder always looks a little DOWN
+(TIGHT[7] = [-0.06, -0.08, 0]) and must stand 1.3 m back; leaving it cuts the swing home; the swing waits while a rise is held; the
+shoulder place cuts to its own swing when taken. Results, ON: camera_tight PASSES (re-cut: at rest the lens may be low behind her
+shoulder, tight 7, 1.5 m back, 0.72 m up, she is 47 % of the height); camera_walls: never inside a solid, but 10 frames nearer than
+0.72 m (0.55 m) on leg 4, a perched rise right after the shoulder. Next: when she is perched (cam.perch > 0) never take the shoulder
+(the perch already swings the lens to her right shoulder), then run the full sweep and HOME's test/dog-walls.mjs before turning it on.
 
 ## The DOG lane, 5 Dec 2026, STEP 10 (brief 114, the feel): what other lanes call now
 

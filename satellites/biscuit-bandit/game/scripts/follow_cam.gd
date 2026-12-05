@@ -34,7 +34,7 @@ const DOG_LEN := 0.9
 ## three rises, two rises that start a little behind her (she is under the boards,
 ## so a rise straight from her middle meets them at once), then the low way.
 const TIGHT := [[0.0, 0.0, 0.0], [-0.35, 0.0, 0.0], [-0.65, 0.0, 0.0], [-0.95, 0.0, 0.0],
-	[-0.65, 0.0, 0.45], [-0.95, 0.0, 0.45], [0.12, -0.24, 0.0], [0.04, -0.12, 0.0]]
+	[-0.65, 0.0, 0.45], [-0.95, 0.0, 0.45], [0.12, -0.24, 0.0], [-0.06, -0.08, 0.0]]
 const LOW_I := 6
 ## Brief 127: in a tight place the lens first comes in LOW behind her SHOULDER
 ## (TIGHT[SHOULDER_I]: the pivot a little lower, level, swung SHOULDER_YAW round to
@@ -42,8 +42,13 @@ const LOW_I := 6
 ## when that does not fit either. The order the places are tried in:
 const SHOULDER_I := 7
 const SHOULDER_YAW := 0.55
-const SHOULDER_NEED := 1.05
-const TRY_ORDER := [0, 1, 2, 3, 4, 5, 6]     # brief 127 (4): the shoulder place (7) is OFF until it passes the wall sweep (it went into a wall once)
+const SHOULDER_NEED := 1.3
+## (first try, 10:40: pitch +0.04, pivot -0.12, need 1.05: the room's sweep put the lens under the floor line once and
+## 0.36 m from her; now it always looks a little DOWN, the pivot only 8 cm lower, and it must stand 1.3 m back)
+## OFF (5 Dec 11:08): with it on, the room's wall sweep still had 10 frames under the 0.72 m limit (a perched rise
+## after the shoulder, nearest 0.55 m; never inside a solid after the three mends below). NOTES: brief 127, item 4.
+const SHOULDER_ON := false
+var TRY_ORDER: Array = [0, 7, 1, 2, 3, 4, 5, 6] if SHOULDER_ON else [0, 1, 2, 3, 4, 5, 6]
 var rise := 0.0          # the eased extra pitch of the tight-place search (negative: looking down over her)
 var low := 0.0           # the eased pivot drop of the low way
 var back := 0.0          # the eased step back the rise starts from
@@ -664,7 +669,9 @@ func _place(dt: float) -> void:
 			best_i = i
 	# step 10: nothing fits behind or over her (a corner under a counter): DODGE round
 	# her to the open side, the smallest swing that stands her length back
-	var dodge_to := shoulder_off
+	# (the shoulder's swing only once the lens may go there: from a rise back down to the shoulder the
+	# lens holds the rise 0.4 s first, and a swing meanwhile would cast the rise sideways, into a wall)
+	var dodge_to := shoulder_off if (tight_i == 0 or tight_i == SHOULDER_I) else 0.0
 	if pick < 0 and not legacy:
 		for off in [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4]:
 			var yy: float = cam_yaw + off
@@ -675,6 +682,14 @@ func _place(dt: float) -> void:
 				pick = 1
 				break
 	dodge = move_toward(dodge, dodge_to, get_physics_process_delta_time() * (12.0 if absf(dodge_to) > absf(dodge) else 3.0))
+	if SHOULDER_ON and dodge_to == 0.0 and dodge != 0.0 and pick != SHOULDER_I and not legacy:
+		# brief 127: leaving the shoulder (or a dodge) for another place: the swing eases home only while
+		# the place it eases through stands her length back; short, it cuts home at once
+		var yh: float = cam_yaw + dodge
+		var pp3 := clampf(p + float(TIGHT[maxi(pick, 0)][0]), -1.4, 0.7)
+		if tight_i == SHOULDER_I or _free(pivot, Vector3(-sin(yh) * cos(pp3), sin(pp3), -cos(yh) * cos(pp3)), boom) < maxf(need, boom * 0.75) - 0.02:
+			dodge = 0.0
+			_dodge_cut = true
 	if dodge_to != 0.0 and dodge != dodge_to:
 		# the place it is easing through is already short: cut (a quick swing beats a lens in her ear)
 		var yc: float = cam_yaw + dodge
@@ -695,6 +710,12 @@ func _place(dt: float) -> void:
 		if tight_hold >= 0.4:
 			tight_i = pick
 			tight_hold = 0.0
+	# the shoulder place IS its swing: taken (or held) without it, cut to it now
+	if SHOULDER_ON and tight_i == SHOULDER_I and shoulder_off != 0.0 and absf(dodge - shoulder_off) > 0.01:
+		cam_yaw += shoulder_off - dodge
+		dodge = shoulder_off
+		flat = Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
+		_dodge_cut = true
 	# ease to the chosen place; if the eased place itself is blocked short of her
 	# length, swing there fast (a quick swing beats a lens inside a wall)
 	var sp := 1.0
