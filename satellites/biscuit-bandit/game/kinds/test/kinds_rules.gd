@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "green_second_one", "street_example"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "green_second_one", "dog_hello_side", "street_example"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -664,6 +664,64 @@ func case_green_second_one() -> Dictionary:
 	sc.queue_free()
 	var ok: bool = kinds_near.size() >= 4 and closing.size() >= 1 and no_strip
 	return {"pass": ok, "near_6m": near, "trotting_up": closing, "ui": ui_path, "goal_strip_hidden": no_strip}
+
+## A hello between two dogs you can read (brief 126): on the green she greets the tiny one, then the
+## old one that lies down; 1.5 s on, both WHOLE dogs are inside an 844 x 390 frame, the lens is at
+## least 0.4 m off the ground and nearer the side than the end of the line between them.
+func _screen_rect(cam: Camera3D, mi: MeshInstance3D, W: float, H: float) -> Rect2:
+	var inv := cam.global_transform.affine_inverse()
+	var th := tan(deg_to_rad(cam.fov * 0.5))
+	var lo := Vector2(1e9, 1e9)
+	var hi := Vector2(-1e9, -1e9)
+	var vs: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vi in range(0, vs.size(), 3):
+		var pc: Vector3 = inv * (mi.global_transform * vs[vi])
+		var z := maxf(-pc.z, 0.01)
+		var sx := (pc.x / z / (th * W / H) + 1.0) * 0.5 * W
+		var sy := (1.0 - pc.y / z / th) * 0.5 * H
+		lo = Vector2(minf(lo.x, sx), minf(lo.y, sy))
+		hi = Vector2(maxf(hi.x, sx), maxf(hi.y, sy))
+	return Rect2(lo, hi - lo)
+
+func case_dog_hello_side() -> Dictionary:
+	var sc: Node3D = load("res://kinds/dogs_green.tscn").instantiate()
+	add_child(sc)
+	for f in 5:
+		await get_tree().process_frame
+	var out := {}
+	var ok := true
+	var W := 844.0
+	var H := 390.0
+	var frame := Rect2(-8, -8, W + 16, H + 16)
+	for want in ["tiny_fluffy", "great_shaggy"]:
+		var td: Node3D = null
+		for d in sc.town:
+			if d.kind_id == want:
+				td = d
+		var her: Node3D = sc.dog
+		var fwd := Vector3(-sin(her.heading), 0, -cos(her.heading))
+		td.global_position = her.global_position + fwd * 1.3
+		td.on_dog_hello(her)
+		for f in 90:
+			await get_tree().process_frame
+		var cam: Camera3D = sc.cam
+		var r_her := _screen_rect(cam, her.body.mesh_inst, W, H)
+		var r_td := _screen_rect(cam, td.body.mesh_inst, W, H)
+		var line := Vector3(td.global_position.x - her.global_position.x, 0, td.global_position.z - her.global_position.z).normalized()
+		var view := -cam.global_transform.basis.z
+		view = Vector3(view.x, 0, view.z).normalized()
+		var side := absf(view.dot(line))
+		var lens_h := cam.global_position.y - her.global_position.y
+		var good := frame.encloses(r_her) and frame.encloses(r_td) and lens_h >= 0.4 and side < 0.6
+		ok = ok and good
+		out[want] = {"ok": good, "her_px": [roundi(r_her.position.x), roundi(r_her.position.y), roundi(r_her.end.x), roundi(r_her.end.y)],
+			"other_px": [roundi(r_td.position.x), roundi(r_td.position.y), roundi(r_td.end.x), roundi(r_td.end.y)],
+			"lens_h": snappedf(lens_h, 0.01), "view_along_line": snappedf(side, 0.01), "state": td.state, "two_w": snappedf(float(cam.get_node("KindCamFit").dog_two_w), 0.01) if cam.get_node_or_null("KindCamFit") else -1}
+		td.greet_t = 0.0
+		for f in 120:
+			await get_tree().process_frame
+	sc.queue_free()
+	return {"pass": ok, "hellos": out}
 
 ## The example: the Street with three town dogs of other kinds than hers, each inside its patch after
 ## twenty seconds, her dog in her kind; kinds_for never gives her own kind.
