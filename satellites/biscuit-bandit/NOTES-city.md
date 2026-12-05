@@ -1,15 +1,16 @@
 # NOTES-city.md: the CITY lane (brief 112+: a street of big buildings; the lift and the ferry as funnels; the statue)
 
 **RESUME (keep this block true after every commit)**
-- Branch `biscuit-city-dec05`, worktree `/tmp/lw-biscuit-city`, port 8964, scratch `/tmp/biscuit-scratch-city/`.
-- Owns `game/city/`, `test/city-*`, `NOTES-city.md`. No shared file changed. Uses the TOWN lane's `TownStream.cpu_ns()`
-  (read only), the street lane's dog wiring (MischiefHost, street_ui, street_sfx), the CAST lane's people and scruffy dog.
-- DONE (commit 1): the street chunk (`city_street.gd`), the skyline and far shapes (`city_far.gd`), the lift funnel and
-  the roof chunk (`city_lift.gd`, `city_roof.gd`), the crossing funnel and the island chunk (`city_ferry.gd`,
-  `city_island.gd`; the statue and the boat still GREY BOXES behind `?grey=1`... see below). Rules 5/5.
-- DONE: the statue and the boat given their shapes (commit 2), both native timers (below: bar met), the asks (step 6).
-- NEXT: the browser budget table (views `first`, `cross`, `up`, `lobby`, `roof`, `quay`, `deck_ahead`, `deck_back`,
-  `lawn`), the sheet `sheets/city-first.png`, what is wrong in it.
+- Branch `biscuit-city-dec05`, worktree `/tmp/lw-biscuit-city`, port 8964, scratch `/tmp/biscuit-scratch-city/`
+  (and `/tmp/biscuit-scratch-city2/`: build there, then `rsync -a .../city2/web/ .../city/web/` when no city browser
+  run is going, so a queued run never loads half a build).
+- Owns `game/city/`, `test/city-*`, `NOTES-city.md`. No shared file changed.
+- DONE: 1 the street chunk; 2 the skyline and far shapes; 3 the lift (funnel) and the roof chunk; 4 the crossing
+  (funnel) and the island chunk, grey boxes first; 5 the statue (21 m, 4,740 triangles, far 277) and the toy ferry;
+  6 the asks (WORLD: two drawer places). Both native timers: bar met. Rules 6/6 (`node test/city-rules.mjs`).
+- NEXT: the browser budget table (runs C, D, E queued under the lock at 03:31 to 03:40: shots and numbers land in
+  `/tmp/biscuit-scratch-city/shots/` and `city-perf.json`), the sheet `sheets/city-first.png`, what is wrong in it.
+- The browser on this box draws a frame in 1 to 4 s (load 12 on 2 cores): a look run holds 4 to 6 views at most.
 
 ## Run it
 ```
