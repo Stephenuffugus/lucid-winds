@@ -32,7 +32,7 @@ const MOODS := {
 	"nervous":   {"smile": -0.15, "mouth_open": 0.0, "brow": 0.1, "worry": 0.7, "eye_open": 1.15, "eye_happy": 0.0},
 	"sleepy":    {"smile": 0.1, "mouth_open": 0.0, "brow": -0.1, "worry": 0.0, "eye_open": 0.45, "eye_happy": 0.0},
 	# (5 Dec) fond: a soft closed smile, soft eyes, the inner brows a little up (tender), the head on one side
-	"fond":      {"smile": 0.7, "mouth_open": 0.0, "brow": 0.3, "worry": 0.35, "eye_open": 0.95, "eye_happy": 0.6},
+	"fond":      {"smile": 0.7, "mouth_open": 0.0, "brow": 0.3, "worry": 0.35, "eye_open": 1.0, "eye_happy": 0.42},
 }
 const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.2, "laugh": 2.4, "eat": 2.6, "sip": 2.6,
 	"pat": 3.0, "glance": 1.8, "bounce": 2.4, "water": 3.0, "shake_head": 2.6, "dig": 3.0,
@@ -1254,7 +1254,8 @@ func _shapes() -> void:
 		var sx: float = e[1]
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
 		if v2:
-			bc = CastRig.darker(bc, skin, 0.4)
+			# an old face's grey brows held a little darker (a pale skin under the blue night: 1.12:1 in run 13)
+			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.32)
 		if lo:
 			var ic := eyes.lerp(Color(0.1, 0.07, 0.05), 0.5)
 			sph("iris_" + e[0], 0.1 * hr, Vector3(0, 0, -0.02 * hr), CastRig.darker(ic, skin, 0.3) if v2 else ic, Vector3(1.0, 0.9, 0.45), 4, 2)
@@ -1267,7 +1268,8 @@ func _shapes() -> void:
 		glow = 0.8 if v2 else 1.0
 		sph("iris_" + e[0], 0.036 * hr, Vector3(0.04 * hr, 0.045 * hr, -0.1 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
 		glow = ff
-		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), skin * 0.55 if v2 else skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
+		# the lid's crease: a darker line (at night a smiling, squeezed eye read only by it: 1.39:1 in run 13)
+		sph("eye_" + e[0], 0.2 * hr, Vector3(0, 0.125 * hr, -0.02 * hr), CastRig.darker(skin * 0.42, skin, 0.4) if v2 else skin.darkened(0.4), Vector3(1.0, 0.16, 0.3), 5, 2)
 		if v2:
 			glow = ff
 		else:
