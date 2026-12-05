@@ -9,7 +9,15 @@ extends Control
 
 const SoundEngine := preload("res://sound/sound.gd")
 const MusicScript := preload("res://sound/music.gd")
-const GROUPS := [["dog", "The dog"], ["cat", "The cat"], ["people", "People"], ["things", "Things"], ["air", "The air"], ["cues", "Game"], ["music", "Music"]]
+const GROUPS := [["dog", "The dog"], ["cat", "The cat"], ["people", "People"], ["things", "Things"], ["air", "The air"], ["cues", "Game"], ["music", "Music"], ["old", "Old/new"]]
+## Step 10: how loud each made sound played BEFORE step 10 (levels.gd of brief 109), so "old" is
+## heard as it was: every made sound -6, paws -14 more, growl and purr -10, birds -12.
+const OLD_TURNED := {"growl": -10.0, "purr": -10.0, "tweet": -12.0, "teechu": -12.0, "warble": -12.0, "trill": -12.0}
+const OLD_GROUNDS := ["pavement", "grass", "wood", "gravel"]
+const NEW_GROUNDS := ["pavement", "cobble", "grass", "gravel", "wood", "carpet", "tile"]
+var old_cache := {}               # name -> Array of the old variants (made when first pressed)
+var old_played := 0
+var level_p: Node = null        # the browser proof's steady hum
 const SAGE := Color(0.62, 0.82, 0.5)
 const CREAM := Color(0.96, 0.91, 0.82)
 const GOLD := Color(0.93, 0.74, 0.32)
@@ -134,12 +142,15 @@ func _show(g: String) -> void:
 		c.queue_free()
 	grid.columns = 5 if g == "dog" else 4
 	if g == "dog":
-		var tb := _button("Trot on four grounds")
+		var tb := _button("Trot on seven grounds")
 		tb.add_theme_color_override("font_color", GOLD)
 		tb.pressed.connect(trot_four)
 		grid.add_child(tb)
 	if g == "music":
 		_show_music()
+		return
+	if g == "old":
+		_show_old()
 		return
 	for nm in _names():
 		var meta: Array = SoundEngine.R.get(nm, SoundEngine.FILE_META)
@@ -159,6 +170,63 @@ func _show(g: String) -> void:
 		b.pressed.connect(_play.bind(nm))
 		grid.add_child(b)
 	title.text = _title()
+
+## Old beside new (step 10): every sound mended after the owner's notes, as it was and as it is,
+## side by side, and the trot with the old paws and with the new.
+func old_names() -> Array:
+	var a: Array = []
+	for g in NEW_GROUNDS:
+		a.append("paw_" + g)
+	for nm in SoundEngine.MEND:
+		if not a.has(nm):
+			a.append(nm)
+	return a
+
+func _show_old() -> void:
+	grid.columns = 4
+	var to := _button("Trot: OLD paws")
+	to.pressed.connect(trot_four.bind(true))
+	grid.add_child(to)
+	var tn := _button("Trot: NEW paws")
+	tn.add_theme_color_override("font_color", GOLD)
+	tn.pressed.connect(trot_four.bind(false))
+	grid.add_child(tn)
+	for nm in old_names():
+		var meta: Array = SoundEngine.R[nm]
+		var plain: String = meta[7]
+		plain = plain.substr(0, 1).to_upper() + plain.substr(1)
+		var bo := _button(plain + "\nold")
+		bo.add_theme_color_override("font_color", Color(CREAM, 0.6))
+		bo.pressed.connect(play_old.bind(nm))
+		grid.add_child(bo)
+		var bn := _button(plain + "\nNEW")
+		bn.add_theme_color_override("font_color", GOLD)
+		bn.pressed.connect(_play.bind(nm))
+		grid.add_child(bn)
+	title.text = "Old beside new: the sounds mended after your notes (5 Dec)"
+
+## The level a made sound played at before step 10.
+static func old_db(nm: String) -> float:
+	var d := SoundEngine.Levels.MADE_DB + float(SoundEngine.R[nm][2]) if SoundEngine.R.has(nm) else 0.0
+	if nm.begins_with("paw_"):
+		return SoundEngine.Levels.MADE_DB - 14.0 - 2.0
+	return d + float(OLD_TURNED.get(nm, 0.0))
+
+## Play the sound as it was before step 10 (its old recipe, its old level), through the same pool.
+func play_old(nm: String, vol_db := 0.0) -> void:
+	if not SoundEngine.R.has(nm):
+		return
+	var meta: Array = SoundEngine.R[nm]
+	if not old_cache.has(nm):
+		old_cache[nm] = []
+		var nv: int = 3 if nm.begins_with("paw_") else int(meta[1])
+		for v in nv:
+			var x := SoundEngine.raw_old(nm, v + 1)
+			old_cache[nm].append(SoundEngine.to_wav(SoundEngine.finish(x, int(meta[3]), float(SoundEngine.CLASS_DB[meta[0]]), bool(meta[4]), ""), int(meta[3]), false))
+	var vars: Array = old_cache[nm]
+	var p = eng.play_stream(nm + "_old", vars[randi() % vars.size()], old_db(nm) + vol_db)
+	if p:
+		old_played += 1
 
 ## The music group: on and off, every song of the table, stop.
 func _show_music() -> void:
@@ -217,18 +285,19 @@ func _swells(dt: float) -> void:
 			swells.remove_at(i)
 		else:
 			var e := minf(1.0, minf(s["t"], s["dur"] - s["t"]) / s["fade"])
-			p.volume_db = s["db"] + 20.0 * log(maxf(e, 0.001)) / log(10.0)
+			eng.set_level(p, s["db"] + 20.0 * log(maxf(e, 0.001)) / log(10.0))
 		i -= 1
 
 ## Eight trotting steps on each ground (her trot: two beats a stride, 3.5 m/s,
 ## 0.95 m a stride, so a beat every 0.136 s), the tag once a stride, a pant at the end.
-func trot_four() -> void:
+## Step 10: on the seven grounds with the new paws, or (old = true) the four old grounds with the old paws.
+func trot_four(old := false) -> void:
 	trot_q.clear()
 	var t := 0.05
 	var beat := 0.95 / (2.0 * 3.5)
-	for g in ["pavement", "grass", "wood", "gravel"]:
+	for g in (OLD_GROUNDS if old else NEW_GROUNDS):
 		for k in 8:
-			trot_q.append([t, "paw_" + g, -2.5 if k % 2 == 0 else -3.5])
+			trot_q.append([t, ("old:" if old else "") + "paw_" + g, -2.5 if k % 2 == 0 else -3.5])
 			if k % 2 == 0 and k != 4:
 				trot_q.append([t + 0.01, "jingle", -1.0])
 			t += beat
@@ -245,7 +314,10 @@ func _process(dt: float) -> void:
 	trot_t += dt
 	while not trot_q.is_empty() and trot_q[0][0] <= trot_t:
 		var e: Array = trot_q.pop_front()
-		eng.play(e[1], e[2])
+		if str(e[1]).begins_with("old:"):
+			play_old(str(e[1]).substr(4), e[2])
+		else:
+			eng.play(e[1], e[2])
 	trot_q.sort_custom(func(a, b): return a[0] < b[0])
 
 func _bridge(a) -> Variant:
@@ -271,6 +343,35 @@ func _bridge(a) -> Variant:
 		return {"bake_all_ms": (Time.get_ticks_usec() - t0) / 1000.0, "dog_first_ms": dog_first, "baked": SoundEngine.cache.size()}
 	if d.has("play"):
 		eng.play(str(d["play"]))
+	# step 10's browser proof of the limiter (test/sound-mix-proof.mjs)
+	if d.has("limit"):
+		SoundEngine.limit_on = bool(d["limit"])
+	if d.has("burst"):
+		var bb: Dictionary = d["burst"]
+		SoundEngine.bake(str(bb.get("name", "bark")))
+		SoundEngine.limit_db = 0.0
+		var vols := []
+		var pk := 0.0
+		for i in int(bb.get("n", 8)):
+			var pl = eng.play(str(bb.get("name", "bark")))
+			if pl:
+				var e: PackedFloat32Array = SoundEngine.env_of(pl.stream)
+				for v in e:
+					pk = maxf(pk, v)
+				vols.append(snappedf(pl.volume_db, 0.01))
+		return {"limit_db": SoundEngine.limit_db, "voices": eng.voices(), "limit_on": SoundEngine.limit_on, "volume_db": vols, "buffer_peak": pk}
+	if d.has("level_test"):
+		match str(d["level_test"]):
+			"start":
+				SoundEngine.bake("hum")
+				level_p = eng.play("hum", 0.0)
+			"down":
+				if level_p:
+					eng.set_level(level_p, eng.level_of(level_p) - 20.0)
+			"stop":
+				if level_p:
+					level_p.stop()
+		return {"playing": level_p != null and level_p.playing, "volume_db": level_p.volume_db if level_p else -99.0}
 	var by := {}
 	for k in SoundEngine.bake_us:
 		by[k] = SoundEngine.bake_us[k] / 1000.0

@@ -226,8 +226,78 @@ static func toy_voice(notes: Array, base := 1.0, seed := 1, rate := RATE) -> Pac
 		t += d
 	return out
 
+# ---------------------------------------------------------------- the mend (step 10)
+## Breath under a sound: noise that follows the sound's own loudness (fast up, slower down),
+## kept inside 300 Hz to 2.4 kHz, mixed so its energy is `amt` times the sound's. A bare tone
+## (a whistle, a beep) gets a body of air; the rule's tone measure falls. Same seed, same result.
+static func breathe(x: PackedFloat32Array, amt: float, seed := 7, rate := RATE) -> PackedFloat32Array:
+	var n := x.size()
+	if n == 0 or amt <= 0.0:
+		return x
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var nz := PackedFloat32Array()
+	nz.resize(n)
+	var up := 1.0 - exp(-1.0 / (0.001 * rate))
+	var dn := 1.0 - exp(-1.0 / (0.012 * rate))
+	var e := 0.0
+	for i in n:
+		var a := absf(x[i])
+		e += (a - e) * (up if a > e else dn)
+		nz[i] = rng.randf_range(-1.0, 1.0) * e
+	nz = filt(filt(nz, "hp", 300.0, 0.707, rate), "lp", 2400.0, 0.707, rate)
+	var ex := 0.0
+	var en := 0.0
+	for i in n:
+		ex += x[i] * x[i]
+		en += nz[i] * nz[i]
+	var g := sqrt(amt * ex / maxf(en, 1e-12))
+	var y := PackedFloat32Array()
+	y.resize(n)
+	for i in n:
+		y[i] = x[i] + nz[i] * g
+	return y
+
 # ---------------------------------------------------------------- the dog
+## THE PAW, remade 5 Dec (step 10; his note: "Even the footsteps were bad"): a soft short pat.
+## A low thump of band-filtered noise under a tick of band-filtered noise, 40 to 70 ms, no
+## tone in it (no resonator rings: only noise), no click (every part rises over 2.5 ms or
+## more), dull (a low pass at 2.6 kHz). The ground sets the colours:
+## [thump Hz, thump q, thump decay s, tick Hz, tick q, tick amp, grains, length s]
+const PAW_GROUND := {
+	"pavement": [540.0, 0.9, 0.020, 1650.0, 1.1, 0.34, 0, 0.050],
+	"cobble": [480.0, 0.9, 0.024, 1450.0, 1.0, 0.26, 2, 0.062],
+	"grass": [430.0, 0.8, 0.028, 1050.0, 0.7, 0.42, 0, 0.066],
+	"gravel": [470.0, 0.9, 0.022, 1800.0, 1.0, 0.16, 6, 0.066],
+	"wood": [600.0, 1.5, 0.028, 1250.0, 1.2, 0.24, 0, 0.056],
+	"carpet": [420.0, 0.8, 0.018, 820.0, 0.8, 0.12, 0, 0.042],
+	"tile": [650.0, 1.0, 0.015, 1950.0, 1.3, 0.30, 0, 0.044],
+}
+
 static func paw(ground: String, v: int) -> PackedFloat32Array:
+	var g: Array = PAW_GROUND.get(ground, PAW_GROUND["pavement"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + v * 13 + ground.unicode_at(0) * 7 + ground.length()
+	var j := 1.0 + rng.randf_range(-0.08, 0.08)
+	var ln: float = float(g[7]) * rng.randf_range(0.94, 1.06)
+	var b := buf(ln)
+	# the thump: noise rising over 4 ms, falling away in `decay`, then to nothing
+	var dec: float = float(g[2]) * rng.randf_range(0.9, 1.1)
+	var th := noise(ln, [[0.0, 0.0], [0.004, 1.0], [0.004 + dec, 0.3], [ln, 0.0]], rng.randi())
+	add(b, filt(filt(th, "bp", float(g[0]) * j, float(g[1])), "lp", 1400.0, 0.7), 1.0)
+	# the tick: a little brighter noise, rising over 2.5 ms, a hair after the thump
+	var tk := noise(0.02, [[0.0, 0.0], [0.0025, 1.0], [0.009, 0.35], [0.02, 0.0]], rng.randi())
+	add(b, filt(tk, "bp", float(g[3]) * j, float(g[4])), float(g[5]) * rng.randf_range(0.85, 1.15), int((0.003 + rng.randf() * 0.004) * RATE))
+	# grains (cobble's uneven stones, gravel's crunch): tiny soft bursts of noise
+	for k in int(g[6]):
+		var gl := rng.randf_range(0.006, 0.01)
+		var gr := noise(gl, [[0.0, 0.0], [0.0025, 1.0], [gl, 0.0]], rng.randi())
+		var at := rng.randf_range(0.006, ln - gl - 0.004)
+		add(b, filt(gr, "bp", rng.randf_range(1300.0, 2100.0), 1.2), rng.randf_range(0.08, 0.16), int(at * RATE))
+	return filt(b, "lp", 2600.0, 0.7)
+
+## The paw as it was until 5 Dec (tuned rings and claw ticks): kept for the board's old-beside-new.
+static func paw_old(ground: String, v: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 100 + v * 7 + ground.length()
 	var j := 1.0 + rng.randf_range(-0.06, 0.06)
@@ -724,5 +794,161 @@ static func cue(kind: String, v: int) -> PackedFloat32Array:
 			marimba(b, 0.0, 784.0, 0.7)
 			marimba(b, 0.08, 988.0, 0.7)
 			marimba(b, 0.16, 1175.0, 0.7)
+			return b
+	return buf(0.1)
+
+# ---------------------------------------------------------------- the beds' own sounds (step 10)
+## A sparrow's "chip chip": two or three quick down-slides, low for a bird (kept under 2 kHz,
+## so it is never harsh on a phone); breath is added by the mend.
+static func chirp(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5100 + v * 11
+	var j := 1.0 + rng.randf_range(-0.07, 0.07)
+	var b := buf(0.42)
+	var t := 0.0
+	for k in 2 + (v % 2):
+		var d := rng.randf_range(0.05, 0.075)
+		add(b, voice(d, [[0.0, 1950.0 * j], [d, 1450.0 * j]], [[0.0, 0.0], [0.008, 1.0], [d * 0.6, 0.6], [d, 0.0]], 3, 0.35, 0.1, rng.randi()), 0.9, int(t * RATE))
+		t += d + rng.randf_range(0.06, 0.12)
+	return b
+
+## A swift's thin "sree" high over the roofs (evening): a falling squeal with a fast flutter.
+static func swift(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5200 + v * 7
+	var j := 1.0 + rng.randf_range(-0.06, 0.06)
+	var d := rng.randf_range(0.28, 0.4)
+	return voice(d, [[0.0, 1900.0 * j], [d, 1500.0 * j]], [[0.0, 0.0], [0.03, 1.0], [d * 0.7, 0.7], [d, 0.0]], 2, 0.3, 0.12, rng.randi(), 0.03, 26.0)
+
+## One owl far off (night): "hoo ... hoo-hoo", low and soft.
+static func owl(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5300 + v * 5
+	var j := 1.0 + rng.randf_range(-0.04, 0.04)
+	var b := buf(1.5)
+	var notes := [[0.0, 0.42, 1.0], [0.75, 0.16, 0.7], [0.97, 0.45, 0.85]]
+	for nt in notes:
+		var d: float = nt[1]
+		add(b, voice(d, [[0.0, 410.0 * j], [d * 0.3, 440.0 * j], [d, 395.0 * j]], [[0.0, 0.0], [0.05, 1.0], [d * 0.7, 0.8], [d, 0.0]], 3, 0.35, 0.2, rng.randi()), float(nt[2]), int(float(nt[0]) * RATE))
+	return b
+
+## A lamp's hum (night, near a lamp or indoors): a soft mains buzz, a seamless 1 s loop. Its
+## weight sits on 360 to 840 Hz (a phone plays nothing at 120 Hz), with a breath of noise.
+static func hum(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5400 + v
+	var n := RATE
+	var ext := n + 1600
+	var b := PackedFloat32Array()
+	b.resize(ext)
+	for i in ext:
+		var t := float(i) / RATE
+		b[i] = 0.06 * sin(TAU * 120.0 * t) + 0.5 * sin(TAU * 360.0 * t + 0.4) + 0.32 * sin(TAU * 600.0 * t + 1.1) + 0.18 * sin(TAU * 840.0 * t + 2.0)
+	add(b, filt(noise(float(ext) / RATE, 0.5, rng.randi()), "bp", 520.0, 1.2), 1.0)
+	return loopify(filt(b, "hp", 260.0, 0.707), n)
+
+## A radio behind a window (midday): a far muffled voice and a few notes of a tune, everything
+## above 2 kHz gone (it is through glass), so it never draws the ear.
+static func radio(v: int, rate := 8000) -> PackedFloat32Array:
+	# made at 8 kHz (all of it is under 1.8 kHz): half the work of 16 kHz; it was the slowest take
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5500 + v * 13
+	var b := buf(2.2, rate)
+	var t := 0.1
+	while t < 1.7:
+		var d := rng.randf_range(0.12, 0.3)
+		var f := rng.randf_range(140.0, 210.0)
+		add(b, voice(d, [[0.0, f], [d, f * rng.randf_range(0.85, 1.1)]], [[0.0, 0.0], [0.03, 1.0], [d - 0.03, 0.8], [d, 0.0]], 5, 0.75, 0.15, rng.randi(), 0.0, 5.5, rate), 0.8, int(t * rate))
+		t += d + rng.randf_range(0.03, 0.2)
+	for k in 4:
+		var fn: float = [392.0, 440.0, 523.0, 587.0, 523.0, 440.0][(k + v) % 6]
+		ping(b, 0.2 + k * 0.45, [[fn, 0.25, 0.35], [fn * 4.0, 0.05, 0.1]], rate)
+	return filt(filt(b, "lp", 1800.0, 0.7, rate), "hp", 320.0, 0.7, rate)
+
+## Supper clatter from kitchens (evening): far soft clinks of cutlery and a plate, muffled.
+static func clatter(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5600 + v * 3
+	var b := buf(0.9)
+	for k in rng.randi_range(4, 7):
+		var t0 := rng.randf_range(0.0, 0.7)
+		var f := rng.randf_range(1100.0, 1700.0)
+		ping(b, t0 + 0.003, [[f, 0.03, rng.randf_range(0.2, 0.5)], [f * 1.48, 0.02, 0.15]])
+	add(b, filt(noise(0.9, [[0.0, 0.0], [0.1, 0.05], [0.8, 0.05], [0.9, 0.0]], rng.randi()), "bp", 900.0, 0.7), 1.0)
+	return filt(b, "lp", 1900.0, 0.7)
+
+## A far milk cart (morning): wheels rolling and a couple of bottles knocking, far and soft.
+static func cart(v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5700 + v * 9
+	var d := 1.6
+	var b := buf(d)
+	add(b, filt(noise(d, [[0.0, 0.0], [0.45, 0.7], [1.15, 0.7], [d, 0.0]], rng.randi()), "bp", 420.0, 0.9), 1.0)
+	for k in 4:
+		var t0 := rng.randf_range(0.25, 1.3)
+		var f := rng.randf_range(900.0, 1300.0)
+		ping(b, t0, [[f, 0.025, rng.randf_range(0.15, 0.3)], [f * 2.1, 0.012, 0.08]])
+	return filt(b, "lp", 1600.0, 0.7)
+
+# ---------------------------------------------------------------- the evening's own sounds (step 10)
+## Short and kind. The steal and the gulp are the dog's; the old lady has three voices of her own
+## (pleased, surprised, her "tut tut"); the rest are the screen's (soft mallet notes, never a beep).
+static func evening(kind: String, v: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6000 + v * 7 + kind.length() * 31
+	var j := 1.0 + (v - 1) * 0.02
+	match kind:
+		"steal":
+			# a quick soft swipe and a little snatch of the jaw
+			var b := buf(0.24)
+			add(b, filt(noise(0.12, [[0.0, 0.0], [0.03, 1.0], [0.12, 0.0]], rng.randi()), "bp", [[0.0, 700.0], [0.12, 1500.0]], 0.9), 0.8)
+			add(b, filt(noise(0.05, [[0.0, 0.0], [0.004, 1.0], [0.05, 0.0]], rng.randi()), "bp", 520.0 * j, 1.0), 1.0, int(0.11 * RATE))
+			return b
+		"lady_pleased":
+			return toy_voice([[0.14, [[0.0, 470.0], [0.14, 500.0]], "m"], [0.04, 0.0, "m"], [0.26, [[0.0, 520.0], [0.12, 590.0], [0.26, 540.0]], ["m", "a"]]], j, rng.randi())
+		"lady_surprised":
+			return toy_voice([[0.3, [[0.0, 420.0], [0.1, 640.0], [0.3, 600.0]], "o", true]], j, rng.randi())
+		"lady_tut":
+			# her "tut tut": two small falling hums, a touch higher than anyone's, no click
+			return toy_voice([[0.03, 0.0, "m"], [0.12, [[0.0, 520.0], [0.12, 480.0]], "m"], [0.08, 0.0, "m"], [0.16, [[0.0, 480.0], [0.16, 420.0]], "m"]], j, rng.randi())
+		"goal_pop":
+			# the goal line changes: a round soft pop and one bright note
+			var b := buf(0.4)
+			add(b, voice(0.07, [[0.0, 520.0], [0.07, 300.0]], [[0.0, 0.0], [0.004, 1.0], [0.07, 0.0]], 3, 0.4, 0.2, rng.randi()), 0.7)
+			marimba(b, 0.05, 784.0 * j, 0.5)
+			return b
+		"friend_up":
+			# a friend's step goes up: three notes rising
+			var b := buf(0.75)
+			var fs := [523.0, 659.0, 784.0]
+			for k in 3:
+				marimba(b, k * 0.11, fs[k] * j, 0.6)
+			return b
+		"nap":
+			# the nap closes: three notes falling, slow, and a soft breath
+			var b := buf(1.4)
+			var fs := [659.0, 523.0, 392.0]
+			for k in 3:
+				marimba(b, k * 0.28, fs[k], 0.55 - k * 0.1)
+			add(b, filt(noise(0.7, [[0.0, 0.0], [0.25, 0.25], [0.7, 0.0]], rng.randi()), "bp", 800.0, 0.8), 0.6, int(0.6 * RATE))
+			return b
+		"dream":
+			# the dream's cue: a slow shimmer of notes up and back, a little wobbly
+			var b := buf(1.8)
+			var fs := [523.0, 659.0, 784.0, 988.0, 784.0, 659.0]
+			for k in 6:
+				marimba(b, k * 0.2, fs[k] * (1.0 + 0.01 * sin(k * 1.7)), 0.45)
+			return b
+		"wake":
+			# waking: two notes up, bright
+			var b := buf(0.6)
+			marimba(b, 0.0, 587.0 * j, 0.6)
+			marimba(b, 0.14, 880.0 * j, 0.6)
+			return b
+		"button":
+			# the title's buttons: a soft wooden tap, no click
+			var b := buf(0.09)
+			add(b, filt(noise(0.06, [[0.0, 0.0], [0.004, 1.0], [0.06, 0.0]], rng.randi()), "bp", 900.0 * j, 1.1), 1.0)
+			add(b, voice(0.05, 620.0 * j, [[0.0, 0.0], [0.004, 0.5], [0.05, 0.0]], 2, 0.3, 0.1, rng.randi()), 0.6)
 			return b
 	return buf(0.1)

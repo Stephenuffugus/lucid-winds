@@ -41,10 +41,13 @@ const CLASS_DB := {"voice": -16.0, "steps": -20.0, "body": -19.0, "cat": -18.0, 
 
 ## name: [class, variants, gain dB at play, rate, loop, pitch spread, board group, plain name]
 const R := {
-	"paw_pavement": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on pavement"],
-	"paw_grass": ["steps", 3, -3.0, 16000, false, 0.05, "dog", "paw on grass"],
-	"paw_wood": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on a wood floor"],
-	"paw_gravel": ["steps", 3, -2.0, 16000, false, 0.05, "dog", "paw on gravel"],
+	"paw_pavement": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on pavement"],
+	"paw_cobble": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on cobbles"],
+	"paw_grass": ["steps", 4, -1.0, 16000, false, 0.06, "dog", "paw on grass"],
+	"paw_gravel": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on gravel"],
+	"paw_wood": ["steps", 4, 0.0, 16000, false, 0.06, "dog", "paw on a wood floor"],
+	"paw_carpet": ["steps", 4, -3.0, 16000, false, 0.06, "dog", "paw on carpet"],
+	"paw_tile": ["steps", 4, -1.0, 16000, false, 0.06, "dog", "paw on tiles"],
 	"jingle": ["steps", 2, -5.0, 16000, false, 0.03, "dog", "collar tag"],
 	"scrabble": ["steps", 2, -1.0, 16000, false, 0.04, "dog", "scrabble"],
 	"bark": ["voice", 2, 0.0, 16000, false, 0.04, "dog", "bark"],
@@ -98,6 +101,13 @@ const R := {
 	"bees": ["air", 2, -8.0, 16000, true, 0.05, "air", "bees"],
 	"clock": ["air", 1, -8.0, 16000, true, 0.0, "air", "her clock"],
 	"train": ["air", 1, -9.0, 8000, true, 0.03, "air", "far train"],
+	"chirp": ["air", 2, -6.0, 16000, false, 0.06, "air", "sparrows (midday)"],
+	"swift": ["air", 2, -8.0, 16000, false, 0.05, "air", "swifts (evening)"],
+	"owl": ["air", 2, -6.0, 16000, false, 0.03, "air", "owl far off (night)"],
+	"hum": ["air", 1, -12.0, 16000, true, 0.0, "air", "a lamp's hum (night)"],
+	"radio": ["air", 2, -10.0, 8000, false, 0.03, "air", "radio behind a window (midday)"],
+	"clatter": ["air", 2, -8.0, 16000, false, 0.04, "air", "supper clatter (evening)"],
+	"cart": ["air", 2, -9.0, 16000, false, 0.03, "air", "far milk cart (morning)"],
 	"pick": ["cues", 1, -2.0, 16000, false, 0.01, "cues", "picked up"],
 	"drop": ["cues", 1, -3.0, 16000, false, 0.01, "cues", "put down"],
 	"deliver": ["cues", 1, 0.0, 16000, false, 0.0, "cues", "brought home"],
@@ -107,6 +117,17 @@ const R := {
 	"thunk": ["cues", 1, -2.0, 16000, false, 0.04, "cues", "thunk"],
 	"pat": ["cues", 1, -2.0, 16000, false, 0.02, "cues", "a pat"],
 	"stamp": ["cues", 1, -1.0, 16000, false, 0.0, "cues", "the book's stamp"],
+	# step 10: the evening's own sounds (called by the lanes that own each moment; NOTES-sound.md)
+	"steal": ["body", 2, -1.0, 16000, false, 0.04, "dog", "the steal (snatch)"],
+	"lady_pleased": ["people", 2, -2.0, 16000, false, 0.03, "people", "old lady: pleased"],
+	"lady_surprised": ["people", 2, -2.0, 16000, false, 0.03, "people", "old lady: oh!"],
+	"lady_tut": ["people", 2, -2.0, 16000, false, 0.02, "people", "old lady: tut tut"],
+	"goal_pop": ["cues", 1, -3.0, 16000, false, 0.01, "cues", "the goal line changes"],
+	"friend_up": ["cues", 1, -2.0, 16000, false, 0.0, "cues", "a friend's step goes up"],
+	"nap": ["cues", 1, -4.0, 16000, false, 0.0, "cues", "the nap closes"],
+	"dream": ["cues", 1, -5.0, 16000, false, 0.0, "cues", "the dream begins"],
+	"wake": ["cues", 1, -3.0, 16000, false, 0.0, "cues", "waking"],
+	"button": ["cues", 2, -6.0, 16000, false, 0.02, "cues", "the title's buttons"],
 }
 
 ## Names other files already call, and the sound each one now is.
@@ -126,6 +147,23 @@ static var files_found := false
 static var file_streams := {}     # path -> the loaded AudioStream, or null if it would not load (never tried again)
 static var file_stats := {"loaded": 0, "broken": 0, "played": 0, "made_off": 0}
 
+## STEP 10, THE MIX: each class's group (levels.gd MIX_DB).
+const GROUP_OF_CLASS := {"steps": "dog", "voice": "dog", "body": "dog", "cat": "people", "people": "people", "things": "things", "air": "air", "cues": "screen"}
+const DUCKERS := ["voice", "people", "cat"]   # the classes the air ducks under
+static var limit_db := 0.0        # the limiter's gain now (0 or less)
+static var duck_db := 0.0         # the air's duck now
+static var limit_on := true       # the eight-barks proof turns it off for "before"
+static var limit_stats := {"acts": 0, "min_db": 0.0}
+static var music_on := false      # music.gd says when a song is playing (the air drops under it)
+static var env_cache := {}        # a made stream's instance id -> its peak in 10 ms blocks
+## THE RECORDER (tests): every play and, each frame, every voice's gain, so the mix can be summed
+## offline exactly as the browser sums it (test/sound-rules.mjs).
+static var recording := false
+static var rec_plays: Array = []  # [id, name, variant (1-based, 0 = file), t, pitch, rate, loop]
+static var rec_frames: Array = [] # [t, [id, linear gain], ...]
+static var _rec_id := 0
+var mix_t := 0.0
+
 var queue: Array = []
 var p3: Array = []
 var p2: Array = []
@@ -137,7 +175,17 @@ var rng := RandomNumberGenerator.new()
 var _poll := 0.0
 var _web := false
 
+static var live := 0              # engines in the tree; with none, the duck and the limiter let go
+
+func _exit_tree() -> void:
+	live -= 1
+	if live <= 0:
+		live = 0
+		duck_db = 0.0
+		limit_db = 0.0
+
 func _ready() -> void:
+	live += 1
 	rng.randomize()
 	_web = OS.has_feature("web")
 	if not _web:
@@ -200,11 +248,133 @@ func _tick(dt: float) -> void:
 				p.stop()
 				slots.remove_at(i)
 		i -= 1
+	mix_t += dt
+	_mix(dt)
 	if _web:
 		_poll -= dt
 		if _poll <= 0.0:
 			_poll = 0.5
 			_check_page()
+
+# ---------------------------------------------------------------- the mix (step 10)
+## A voice's group level now: master, its group, the air's duck, the limiter.
+func _mix_db(grp: String) -> float:
+	var d: float = Levels.MASTER_DB + float(Levels.MIX_DB.get(grp, 0.0)) + limit_db
+	if grp == "air":
+		d += duck_db + (Levels.AIR_UNDER_MUSIC_DB if music_on else 0.0)
+	return d
+
+## Set a playing voice's own level (dB); the mix is added on top. Use this, never volume_db.
+func set_level(p: Node, db: float) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	p.set_meta("own_db", db)
+	p.volume_db = db + _mix_db(str(p.get_meta("grp", "things")))
+
+## A voice's own level (what set_level was given).
+func level_of(p: Node) -> float:
+	return float(p.get_meta("own_db", p.volume_db)) if p != null and is_instance_valid(p) else -80.0
+
+## The peak of a made stream in 10 ms blocks (once per stream).
+static func env_of(st: AudioStream) -> PackedFloat32Array:
+	var id := st.get_instance_id()
+	if env_cache.has(id):
+		return env_cache[id]
+	var e := PackedFloat32Array()
+	if st is AudioStreamWAV and (st as AudioStreamWAV).format == AudioStreamWAV.FORMAT_16_BITS:
+		var w := st as AudioStreamWAV
+		var d := w.data
+		var n := d.size() / 2
+		var blk := maxi(1, int(w.mix_rate / 100))
+		e.resize(n / blk + 1)
+		for i in n:
+			var a := absf(d.decode_s16(i * 2) / 32768.0)
+			if a > e[i / blk]:
+				e[i / blk] = a
+	env_cache[id] = e
+	return e
+
+## A voice's worst peak over the next LOOK_S seconds (1.0 when it is not known: a file).
+func _ahead(s: Dictionary, now: float) -> float:
+	var e: PackedFloat32Array = s.get("env", PackedFloat32Array())
+	if e.is_empty():
+		return 1.0
+	var b0 := int((now - float(s["mt"])) * float(s["pitch"]) * 100.0)
+	var nb := int(Levels.LOOK_S * 100.0 * float(s["pitch"])) + 1
+	var m := 0.0
+	for k in nb + 1:
+		var b := b0 + k
+		if s["loop"]:
+			b = posmod(b, e.size())
+		elif b >= e.size():
+			break
+		if b >= 0:
+			m = maxf(m, e[b])
+	return m
+
+## The level everything playing could reach at the speaker over the next LOOK_S (linear, before
+## the limiter), with `extra` (a voice about to start): the loudest voice's peak plus SUM_K times
+## the power sum of the others' peaks. (Summing every peak as if all lined up was measured 7.7 dB
+## too pessimistic on eight barks: sounds of their own phase never line up.)
+const SUM_K := 1.6
+func _sum_peak(extra := 0.0) -> float:
+	var top := extra
+	var pw := extra * extra
+	for s in slots:
+		var p = s["p"]
+		if not p.playing:
+			continue
+		var db: float = float(p.get_meta("own_db", 0.0)) + _mix_db(str(s["grp"])) - limit_db
+		if s["three"]:
+			db += _att(_cam_dist((p as Node3D).global_position))
+		var pk := db_to_linear(db) * _ahead(s, mix_t)
+		top = maxf(top, pk)
+		pw += pk * pk
+	return top + SUM_K * sqrt(maxf(pw - top * top, 0.0))
+
+## Ease everything down at once if the sum would pass the ceiling; else come back up slowly.
+func _limit(dt: float, extra := 0.0) -> void:
+	if not (limit_on and Levels.LIMIT_ON):
+		limit_db = 0.0
+		return
+	var sp := _sum_peak(extra)
+	var room := linear_to_db(db_to_linear(Levels.CEIL_DB) / maxf(sp, 1e-6))
+	if room < limit_db:
+		limit_db = room
+		limit_stats["acts"] += 1
+		limit_stats["min_db"] = minf(limit_stats["min_db"], limit_db)
+	else:
+		limit_db = minf(0.0, minf(room, limit_db + Levels.RELEASE_DB_S * dt))
+
+func _mix(dt: float) -> void:
+	# the air ducks under a voice
+	var duck := false
+	for s in slots:
+		if s["p"].playing and DUCKERS.has(s["cls"]):
+			duck = true
+			break
+	var want := Levels.DUCK_DB if duck else 0.0
+	var rate: float = absf(Levels.DUCK_DB) / (Levels.DUCK_DOWN_S if want < duck_db else Levels.DUCK_UP_S)
+	duck_db = move_toward(duck_db, want, rate * dt)
+	_limit(dt)
+	for s in slots:
+		var p = s["p"]
+		if p.playing:
+			p.volume_db = float(p.get_meta("own_db", 0.0)) + _mix_db(str(s["grp"]))
+	if recording:
+		_record()
+
+func _record() -> void:
+	var fr := [snappedf(mix_t, 0.0001)]
+	for s in slots:
+		var p = s["p"]
+		if not p.playing:
+			continue
+		var db: float = p.volume_db
+		if s["three"]:
+			db += _att(_cam_dist((p as Node3D).global_position))
+		fr.append([s["id"], snappedf(db_to_linear(db), 0.000001)])
+	rec_frames.append(fr)
 
 func _check_page() -> void:
 	var r = JavaScriptBridge.eval("(function(){try{return (window.bbMuted||localStorage.getItem('bb_muted')==='1'||document.hidden||/[?&]mute=1/.test(location.search))?1:0}catch(e){return 0}})()", true)
@@ -340,6 +510,7 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	var st: AudioStream = null
 	var gain := 0.0
 	var src := "made"
+	var vi := 0
 	var picked := _pick_file(nm, loop) if files.has(nm) else []
 	if not picked.is_empty():
 		st = picked[0]
@@ -365,6 +536,7 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 		var k := _other(vars.size(), int(last_v.get(nm, -1)))
 		last_v[nm] = k
 		st = vars[k]
+		vi = k + 1
 	var base: float = float(CLASS_DB[meta[0]]) + gain + vol_db
 	var three := at != null
 	var pos := Vector3.ZERO
@@ -404,19 +576,41 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	if p == null:
 		stats["dropped"] += 1
 		return null
-	var spread: float = meta[5]
+	var grp: String = GROUP_OF_CLASS.get(meta[0], "things")
+	# step 10: every play varied by its group (levels.gd PITCH_SPREAD: 5 to 10 % in all)
+	var spread: float = float(Levels.PITCH_SPREAD.get(grp, 0.04))
 	p.stream = st
 	# a long file is decoded as it plays, never whole (a whole song froze the phone build 1.35 s)
 	p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM if src == "file" and st.get_length() > Levels.STREAM_OVER_S else AudioServer.PLAYBACK_TYPE_DEFAULT
-	p.volume_db = gain + vol_db + rng.randf_range(-1.2, 1.2)
+	var own := gain + vol_db + rng.randf_range(-Levels.LOUD_SPREAD_DB, Levels.LOUD_SPREAD_DB)
 	p.set_meta("gain_db", gain)
 	p.set_meta("src", src)
+	p.set_meta("grp", grp)
+	p.set_meta("own_db", own)
 	p.pitch_scale = pitch * (1.0 + rng.randf_range(-spread, spread))
 	if three:
 		(p as AudioStreamPlayer3D).global_position = pos
 	_forget(p)
+	# the limiter looks at this one before it starts: everything eases down first if need be
+	var env := env_of(st) if src == "made" else PackedFloat32Array()
+	var new_pk := 1.0
+	if not env.is_empty():
+		new_pk = 0.0
+		for b in mini(env.size(), int(Levels.LOOK_S * 100.0 * p.pitch_scale) + 2):
+			new_pk = maxf(new_pk, env[b])
+	var own_at := own + _mix_db(grp) - limit_db + (_att(_cam_dist(pos)) if three else 0.0)
+	_limit(0.0, db_to_linear(own_at) * new_pk)
+	p.volume_db = own + _mix_db(grp)
+	for s2 in slots:
+		if s2["p"].playing:
+			s2["p"].volume_db = float(s2["p"].get_meta("own_db", 0.0)) + _mix_db(str(s2["grp"]))
 	p.play()
-	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if loop else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm, "src": src})
+	_rec_id += 1
+	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if loop else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm, "src": src,
+		"grp": grp, "cls": meta[0], "env": env, "mt": mix_t, "pitch": p.pitch_scale, "loop": loop, "id": _rec_id})
+	if recording:
+		rec_plays.append([_rec_id, nm, vi, snappedf(mix_t, 0.0001), p.pitch_scale, int(meta[3]) if src == "made" else 0, loop])
+		_record()
 	stats["played"] += 1
 	stats["max_voices"] = maxi(stats["max_voices"], voices())
 	return p
@@ -433,11 +627,20 @@ func play_stream(nm: String, st: AudioStream, vol_db := 0.0) -> Node:
 	for c in p2:
 		if not c.playing:
 			c.stream = st
-			c.volume_db = vol_db
+			var grp := "things"
+			var cls := "things"
+			var base_nm := nm.trim_suffix("_old")
+			if R.has(base_nm):
+				cls = R[base_nm][0]
+				grp = GROUP_OF_CLASS.get(cls, "things")
+			c.set_meta("grp", grp)
+			c.set_meta("own_db", vol_db)
+			c.volume_db = vol_db + _mix_db(grp)
 			c.pitch_scale = 1.0 + rng.randf_range(-0.03, 0.03)
 			_forget(c)
 			c.play()
-			slots.append({"p": c, "three": false, "base": vol_db - 18.0, "t0": Time.get_ticks_msec(), "len": st.get_length(), "follow": null, "name": nm})
+			slots.append({"p": c, "three": false, "base": vol_db - 18.0, "t0": Time.get_ticks_msec(), "len": st.get_length(), "follow": null, "name": nm,
+				"grp": grp, "cls": cls, "env": env_of(st), "mt": mix_t, "pitch": c.pitch_scale, "loop": false, "id": -1})
 			stats["played"] += 1
 			stats["max_voices"] = maxi(stats["max_voices"], voices())
 			return c
@@ -525,13 +728,57 @@ static func bake_all() -> void:
 	for nm in R:
 		bake(nm)
 
-## The raw samples of one variant (for the board, the tests and the sheet too).
+## STEP 10, the board walked with three measures (test/sound-rules.mjs: a bare tone, harsh
+## between 2 and 5 kHz, a click at the start). A sound that failed is MENDED here:
+## name: [breath (Synth.breathe's amount), dull (a low pass at this Hz, 0 = none)].
+## What still fails after its mend is turned well down in levels.gd (MADE_TURNED, 8 dB or more).
+## raw_old() is the sound as it was (the board plays old beside new).
+const MEND := {
+	# voices: a beep gets breath (a toy whistle reads as a creature)
+	"bark": [0.9, 0], "bark_soft": [0.9, 0], "bark_muffled": [0.9, 0], "yip": [0.8, 0], "whine": [1.0, 0],
+	"oof": [1.2, 0], "yawn": [1.0, 0], "miaow": [1.0, 0], "cat_call": [1.0, 0],
+	"laugh": [1.0, 0], "tut": [1.0, 0], "ooh": [1.2, 0], "hey": [1.0, 0], "hm": [1.2, 0], "oh": [1.0, 0],
+	# knocks: a ringing tone becomes a knock with a body
+	"thud": [1.4, 0], "thump": [1.4, 0], "bump": [1.4, 0], "door_shut": [1.2, 0], "crash": [1.2, 0],
+	"bin_lid": [1.0, 2600], "gulp": [1.2, 0], "bounce": [1.0, 0], "pegs": [0.8, 0], "squeak": [1.0, 0],
+	# the screen's own sounds: a mallet's breath under the note
+	"pick": [0.7, 0], "drop": [0.8, 0], "deliver": [0.8, 0], "win": [0.8, 0], "turn": [1.2, 0],
+	"snag": [0.7, 0], "pat": [1.0, 0], "stamp": [0.9, 0],
+	# harsh ones: duller
+	"scrabble": [0.6, 1800], "sniff": [0.0, 1900], "hiss": [0.0, 2000], "plate": [0.3, 2200],
+	"pigeons": [0.0, 2000], "shake": [0.0, 2000], "splash": [0.0, 2200], "jingle": [0.6, 2600],
+	# the air
+	"lady_pleased": [1.0, 0], "lady_surprised": [1.0, 0], "lady_tut": [1.0, 0], "goal_pop": [0.9, 0], "friend_up": [0.9, 0],
+	"nap": [0.8, 0], "dream": [0.9, 0], "wake": [0.9, 0], "button": [0.6, 0],
+	"chirp": [1.0, 0], "swift": [1.2, 0], "owl": [1.2, 0], "clatter": [0.6, 0], "radio": [0.6, 0],
+	"coo": [1.2, 0], "tweet": [1.0, 0], "teechu": [1.0, 0], "warble": [1.0, 0], "trill": [1.0, 0],
+}
+
+## The raw samples of one variant, mended (for the game, the board, the tests and the sheet).
 static func raw(nm: String, v: int) -> PackedFloat32Array:
+	var x := recipe(nm, v)
+	if MEND.has(nm):
+		var m: Array = MEND[nm]
+		var rate := int(R[nm][3]) if R.has(nm) else Synth.RATE
+		if float(m[0]) > 0.0:
+			x = Synth.breathe(x, float(m[0]), 31 * v + nm.length(), rate)
+		if float(m[1]) > 0.0:
+			x = Synth.filt(Synth.filt(x, "lp", float(m[1]), 0.707, rate), "lp", float(m[1]), 0.707, rate)
+	return x
+
+## The sound as it was before step 10 (the board's "old"): no mend, the old paw.
+static func raw_old(nm: String, v: int) -> PackedFloat32Array:
+	if nm.begins_with("paw_"):
+		var g := nm.substr(4)
+		g = {"cobble": "pavement", "carpet": "grass", "tile": "wood"}.get(g, g)
+		return Synth.paw_old(g, v)
+	return recipe(nm, v)
+
+## The recipe of one variant, as made.
+static func recipe(nm: String, v: int) -> PackedFloat32Array:
 	match nm:
-		"paw_pavement": return Synth.paw("pavement", v)
-		"paw_grass": return Synth.paw("grass", v)
-		"paw_wood": return Synth.paw("wood", v)
-		"paw_gravel": return Synth.paw("gravel", v)
+		"paw_pavement", "paw_cobble", "paw_grass", "paw_gravel", "paw_wood", "paw_carpet", "paw_tile":
+			return Synth.paw(nm.substr(4), v)
 		"jingle": return Synth.jingle(v)
 		"scrabble": return Synth.scrabble(v)
 		"bark": return Synth.bark(v, "full")
@@ -561,6 +808,15 @@ static func raw(nm: String, v: int) -> PackedFloat32Array:
 		"bees": return Synth.bees(v)
 		"clock": return Synth.clock()
 		"train": return Synth.train(v)
+		"steal", "lady_pleased", "lady_surprised", "lady_tut", "goal_pop", "friend_up", "nap", "dream", "wake", "button":
+			return Synth.evening(nm, v)
+		"chirp": return Synth.chirp(v)
+		"swift": return Synth.swift(v)
+		"owl": return Synth.owl(v)
+		"hum": return Synth.hum(v)
+		"radio": return Synth.radio(v)
+		"clatter": return Synth.clatter(v)
+		"cart": return Synth.cart(v)
 		"pick", "drop", "deliver", "win", "turn", "snag", "thunk", "pat", "stamp": return Synth.cue(nm, v)
 	return Synth.thing(nm, v)
 

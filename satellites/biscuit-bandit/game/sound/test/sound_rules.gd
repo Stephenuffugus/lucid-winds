@@ -33,6 +33,9 @@ func _ready() -> void:
 		await case_board()
 	if _want("run"):
 		await case_run()
+	for c in ["steps10", "pitch", "mix8", "beds", "evening"]:
+		if only.split(",").has(c):
+			await call("case_" + c)
 	if only.split(",").has("files"):
 		await case_files()
 	if only.split(",").has("music"):
@@ -71,7 +74,11 @@ func case_bake() -> void:
 			w.loop_mode = AudioStreamWAV.LOOP_DISABLED
 			w.save_to_wav(OUT + "%s_%d.wav" % [nm, v + 1])
 			w.loop_mode = keep
-		print("SOUND " + JSON.stringify({"name": nm, "class": meta[0], "variants": meta[1], "gain": meta[2], "rate": meta[3], "loop": meta[4], "group": meta[6], "plain": meta[7], "target": SoundEngine.CLASS_DB[meta[0]], "us": SoundEngine.bake_us[nm]}))
+		print("SOUND " + JSON.stringify({"name": nm, "class": meta[0], "variants": meta[1], "gain": meta[2], "rate": meta[3], "loop": meta[4], "group": meta[6], "plain": meta[7], "target": SoundEngine.CLASS_DB[meta[0]], "us": SoundEngine.bake_us[nm], "turned": Levels.made_db(nm) - Levels.MADE_DB, "well_down": Levels.WELL_DOWN, "mended": SoundEngine.MEND.has(nm)}))
+	# step 10: the old paws, for the sheet's old beside new (as the board plays them)
+	for g in ["pavement", "cobble", "grass", "gravel", "wood", "carpet", "tile"]:
+		var ow := SoundEngine.to_wav(SoundEngine.finish(SoundEngine.raw_old("paw_" + g, 1), 16000, float(SoundEngine.CLASS_DB["steps"]), false, ""), 16000, false)
+		ow.save_to_wav(OUT + "old_paw_%s_1.wav" % g)
 	# the background baker's worst single stage: run it from nothing on a fresh engine
 	SoundEngine.cache.clear()
 	SoundEngine.stage_max_us = 0
@@ -174,6 +181,16 @@ func case_board() -> void:
 		played[nm] = b.eng.stats["played"] > before
 		b.eng.stop_all()
 		b.swells.clear()
+	# step 10: every mended sound's OLD version plays beside the new
+	var old_silent := []
+	for nm in b.old_names():
+		var o0: int = b.old_played
+		b.play_old(nm)
+		if b.old_played == o0:
+			old_silent.append(nm)
+		b.eng.stop_all()
+	b._show("old")
+	var old_buttons: int = b.grid.get_child_count()
 	b._play("breeze")
 	b._play("clock")
 	await frames(60)
@@ -191,7 +208,7 @@ func case_board() -> void:
 		if not played[k]:
 			silent.append(k)
 	b.queue_free()
-	emit({"case": "board", "pass": silent.is_empty() and loops_on == 2 and loops_after == 0 and n_played >= 38, "buttons": played.size(), "silent": silent, "loops_playing_at_1s": loops_on, "loops_playing_at_5s": loops_after, "trot_sounds": n_played})
+	emit({"case": "board", "pass": silent.is_empty() and old_silent.is_empty() and old_buttons == 2 + 2 * b.old_names().size() and loops_on == 2 and loops_after == 0 and n_played >= 38, "buttons": played.size(), "old_new_buttons": old_buttons, "old_silent": old_silent, "silent": silent, "loops_playing_at_1s": loops_on, "loops_playing_at_5s": loops_after, "trot_sounds": n_played})
 
 # ---------------------------------------------------------------- the driven run
 func case_run() -> void:
@@ -272,6 +289,205 @@ func case_run() -> void:
 		place.queue_free()
 		await frames(10)
 	emit({"case": "run", "pass": all_ok, "game_seconds": secs * places.size(), "places": report})
+
+# ---------------------------------------------------------------- step 10: the mix, recorded
+## Start recording every play and gain (the runner sums them offline, as the browser sums them).
+func _rec_start() -> void:
+	SoundEngine.recording = true
+	SoundEngine.rec_plays = []
+	SoundEngine.rec_frames = []
+
+func _rec_dump(path: String, extra := {}) -> void:
+	SoundEngine.recording = false
+	var d := {"plays": SoundEngine.rec_plays, "frames": SoundEngine.rec_frames}
+	for k in extra:
+		d[k] = extra[k]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+
+## The paws through the dog's own path (dog_sound._paw: gait shaping, ground, the engine, the mix),
+## on two grounds, walking and sneaking, recorded: the runner measures each from the mixdown.
+func case_steps10() -> void:
+	Engine.max_fps = 60
+	var place: Node = load("res://street/street.tscn").instantiate()
+	add_child(place)
+	await frames(30)
+	var dog: Node3D = place.dog
+	var ds: Node = place.sfx.dog_sound
+	for g in ["paw_pavement", "paw_grass"]:
+		SoundEngine.bake(g)
+	var labels := []
+	_rec_start()
+	for g in ["pavement", "grass"]:
+		for gait in ["walk", "sneak"]:
+			for k in 6:
+				ds._ground = g
+				dog.sneaking = gait == "sneak"
+				ds._paw(k % 2, "walk", 0.8, {"sneak": 1.0} if gait == "sneak" else {})
+				labels.append([g, gait, str(ds.last_paw.get("gait", ""))])
+				await frames(18)
+	_rec_dump("/tmp/biscuit-scratch-sound/steps10.json", {"labels": labels})
+	place.queue_free()
+	await frames(5)
+	emit({"case": "steps10", "pass": labels.size() == 24})
+
+## Fifty plays of one sound of each group, recorded: the runner measures each play's pitch from
+## the rendered sound itself (its length against the buffer's: a pitch p plays 1/p as long).
+func case_pitch() -> void:
+	Engine.max_fps = 60
+	var e: Node = SoundEngine.new()
+	add_child(e)
+	await frames(2)
+	var one := {"dog": "bark", "people": "laugh", "things": "bump", "air": "chirp", "screen": "pick"}
+	for g in one:
+		SoundEngine.bake(one[g])
+	_rec_start()
+	for g in one:
+		for k in 50:
+			e.play(one[g])
+			await frames(2)
+			e.stop_all()
+	_rec_dump("/tmp/biscuit-scratch-sound/pitch.json", {"one": one})
+	e.queue_free()
+	emit({"case": "pitch", "pass": true, "spread": Levels.PITCH_SPREAD, "loud_db": Levels.LOUD_SPREAD_DB})
+
+## Eight barks in one frame, flat: the limiter off ("before"), then on ("after").
+func case_mix8() -> void:
+	Engine.max_fps = 60
+	SoundEngine.bake("bark")
+	var out := {}
+	for which in ["before", "after"]:
+		var e: Node = SoundEngine.new()
+		add_child(e)
+		SoundEngine.limit_on = which == "after"
+		SoundEngine.limit_db = 0.0
+		SoundEngine.limit_stats = {"acts": 0, "min_db": 0.0}
+		await frames(3)
+		_rec_start()
+		for i in 8:
+			e.play("bark")
+		await frames(90)
+		_rec_dump("/tmp/biscuit-scratch-sound/mix8-%s.json" % which)
+		out[which] = {"voices": e.stats["max_voices"], "limit_min_db": snappedf(SoundEngine.limit_stats["min_db"], 0.01), "acts": SoundEngine.limit_stats["acts"]}
+		e.stop_all()
+		e.queue_free()
+		await frames(3)
+	SoundEngine.limit_on = true
+	SoundEngine.limit_db = 0.0
+	emit({"case": "mix8", "pass": true, "engine": out})
+
+## A minute of each part's bed (and the evening indoors), recorded, on a quiet test host.
+func case_beds() -> void:
+	Engine.max_fps = 60
+	var secs := 60.0
+	var host := Node3D.new()
+	add_child(host)
+	var cam := Camera3D.new()
+	host.add_child(cam)
+	cam.current = true
+	var e: Node = SoundEngine.new()
+	host.add_child(e)
+	await frames(2)
+	for nm in SoundEngine.R:
+		if SoundEngine.R[nm][0] == "air" or nm == "miaow" or nm == "clock":
+			SoundEngine.bake(nm)
+	var out := {}
+	# a lamp 4 m off (the night's hum comes from it; with none near there is no hum)
+	var lamp := Node3D.new()
+	host.add_child(lamp)
+	lamp.position = Vector3(3.0, 3.0, -2.6)
+	lamp.add_to_group("lamp")
+	var only_parts := OS.get_environment("BB_BED_PARTS")
+	for pt in ["morning", "midday", "evening", "night", "evening_indoors"]:
+		if only_parts != "" and not only_parts.split(",").has(pt):
+			continue
+		var air: Node = preload("res://sound/air.gd").new()
+		air.setup(e, host)
+		host.add_child(air)
+		await frames(1)
+		air.kind = "room" if pt == "evening_indoors" else "home"
+		air.flowers = [Vector3(2.0, 0.3, -3.0), Vector3(-3.0, 0.3, -2.0)]
+		air.clock_at = null              # outdoors there is no clock; indoors (kind "room") it is near by itself
+		air.lull_next = 25.0
+		_rec_start()
+		air.on_day_part(pt.trim_suffix("_indoors"), 0.0)
+		await frames(int(secs * 60.0))
+		_rec_dump("/tmp/biscuit-scratch-sound/bed-%s.json" % pt, {"layers": air.layer_counts, "lulls": air.counts.get("lull", 0)})
+		out[pt] = {"layers": air.layer_counts.duplicate(), "lulls": air.counts.get("lull", 0), "clock": air.counts["clock"], "max_voices": e.stats["max_voices"]}
+		air.queue_free()
+		e.stop_all()
+		await frames(2)
+	# the cross-fade: from evening to night over 4 s, the weights at the half
+	var air2: Node = preload("res://sound/air.gd").new()
+	air2.setup(e, host)
+	host.add_child(air2)
+	await frames(1)
+	air2.on_day_part("evening", 0.0)
+	await frames(30)
+	air2.on_day_part("night", 4.0)
+	await frames(120)
+	var half := {"evening": snappedf(air2.w["evening"], 0.01), "night": snappedf(air2.w["night"], 0.01)}
+	await frames(150)
+	var done := {"evening": snappedf(air2.w["evening"], 0.01), "night": snappedf(air2.w["night"], 0.01)}
+	host.queue_free()
+	var ok := true
+	for pt in ["morning", "midday", "evening", "night"]:
+		if out.has(pt):
+			ok = ok and (out[pt]["layers"] as Dictionary).size() >= 3
+	ok = ok and half["evening"] > 0.3 and half["evening"] < 0.7 and half["night"] > 0.3 and done["night"] == 1.0 and done["evening"] == 0.0
+	emit({"case": "beds", "pass": ok, "parts": out, "crossfade_half": half, "crossfade_done": done})
+
+## Five real minutes of the evening at Home, driven at random (as the run), recorded.
+func case_evening() -> void:
+	Engine.max_fps = 60
+	var secs := float(OS.get_environment("BB_EVENING_S")) if OS.get_environment("BB_EVENING_S") != "" else 300.0
+	var place: Node = load("res://town/home/home.tscn").instantiate()
+	add_child(place)
+	await frames(30)
+	get_tree().call_group("day_listener", "on_day_part", "evening", 0.0)
+	var eng: Node = place.sfx.engine
+	var cam: Node = place.get("cam")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	_rec_start()
+	var t0 := Time.get_ticks_msec()
+	var maxv := 0
+	var change := 0
+	var dir := Vector3(1, 0, 0)
+	var mag := 0.8
+	var f := 0
+	while (Time.get_ticks_msec() - t0) / 1000.0 < secs:
+		if f >= change:
+			change = f + rng.randi_range(30, 180)
+			var a := rng.randf() * TAU
+			dir = Vector3(cos(a), 0, sin(a))
+			mag = [0.0, 0.35, 0.8, 1.0, 1.0][rng.randi_range(0, 4)]
+			if mag >= 1.0 and rng.randf() < 0.6:
+				Input.action_press("sprint")
+			else:
+				Input.action_release("sprint")
+			var r := rng.randf()
+			var act := "bark" if r < 0.2 else ("jump" if r < 0.3 else ("sit" if r < 0.36 else ""))
+			if act != "":
+				Input.action_press(act)
+				await frames(1)
+				f += 1
+				Input.action_release(act)
+		if cam != null and mag > 0.0:
+			_hold(dir, mag, cam)
+		elif mag == 0.0:
+			for a2 in ["move_left", "move_right", "move_forward", "move_back"]:
+				Input.action_release(a2)
+		await frames(1)
+		f += 1
+		maxv = maxi(maxv, eng.voices())
+	_release()
+	var ds: Node = place.sfx.dog_sound
+	_rec_dump("/tmp/biscuit-scratch-sound/evening.json", {"secs": secs})
+	emit({"case": "evening", "pass": maxv <= 12 and eng.stats["played"] > 100, "seconds": secs, "frames": f, "max_voices": maxv, "played": eng.stats["played"], "stolen": eng.stats["stolen"], "dropped": eng.stats["dropped"],
+		"limit": SoundEngine.limit_stats, "grounds": ds.by_ground if ds else {}, "air": place.sfx.air.layer_counts if place.sfx.air else {}})
+	place.queue_free()
 
 func _mean(a: Array) -> float:
 	if a.is_empty():
@@ -381,7 +597,7 @@ func case_files() -> void:
 		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 and out["engine_max_voices"] <= 12 and out["players_sounding"] <= 12 \
 		and SoundEngine.file_stats["broken"] == 1 \
 		and out["bed"]["name"] == "air_sound_rules" and out["bed"]["playing"] and out["bed"]["stream"] \
-		and out["board_real"] == [4, 67] and out["board_marks"]["Paw on pavement"] == true and out["board_marks"]["Bark"] == true \
+		and out["board_real"] == [4, SoundEngine.R.size() + 1] and out["board_marks"]["Paw on pavement"] == true and out["board_marks"]["Bark"] == true \
 		and out["board_marks"]["Paw on grass"] == false and out["board_marks"]["Play growl"] == false
 	out["case"] = "files"
 	out["pass"] = ok
@@ -407,6 +623,30 @@ func case_music() -> void:
 	out["half_s"] = {"file": m.playing_file, "db": snappedf(m.cur.volume_db, 0.1) if m.cur else -99.0, "stream": m.cur != null and m.cur.playback_type == AudioServer.PLAYBACK_TYPE_STREAM}
 	await frames(int(60 * (Levels.MUSIC_FADE_IN_S + 0.2)))
 	out["faded_in_db"] = snappedf(m.cur.volume_db, 0.1) if m.cur else -99.0
+	# step 10: music keeps its place: the air drops under it, and the music stays under the dog
+	var e10: Node = SoundEngine.new()
+	add_child(e10)
+	await frames(2)
+	SoundEngine.bake("breeze")
+	SoundEngine.bake("bark")
+	var music_flag := SoundEngine.music_on
+	var air_with: float = e10._mix_db("air")
+	SoundEngine.music_on = false
+	var air_without: float = e10._mix_db("air")
+	SoundEngine.music_on = music_flag
+	var bk = e10.play("bark", 0.0)
+	await frames(12)
+	var m_ducked: float = m.cur.volume_db if m.cur else 0.0
+	var bark_db: float = bk.volume_db if bk else -99.0
+	e10.stop_all()
+	e10.queue_free()
+	await frames(2)
+	# a real song is taken as -10 dBFS loud (its loudest 0.1 s; a loud master), at the music's level,
+	# against a bark played flat at full (the board's level; in the game her bark sits lower still)
+	var song_loud := -10.0
+	out["music_place"] = {"music_on": music_flag, "air_drop_db": snappedf(air_with - air_without, 0.01), "music_db": snappedf(Levels.MUSIC_DB + Levels.MASTER_DB, 0.1), "music_ducked_db": snappedf(m_ducked, 0.1),
+		"bark_db": snappedf(bark_db, 0.1), "music_under_bark_db": snappedf((bark_db + SoundEngine.CLASS_DB["voice"]) - (Levels.MUSIC_DB + Levels.MASTER_DB + song_loud), 0.1),
+		"music_under_bark_while_ducked_db": snappedf((bark_db + SoundEngine.CLASS_DB["voice"]) - (m_ducked + song_loud), 0.1)}
 	M.set_on(false)
 	await frames(80)
 	out["off"] = {"playing": m.a.playing or m.b.playing}
@@ -428,12 +668,13 @@ func case_music() -> void:
 	m.place_override = ""
 	m.table = {}
 	out["stats"] = m.stats.duplicate()
-	var md := Levels.MUSIC_DB
+	var md := Levels.MUSIC_DB + Levels.MASTER_DB
 	var ok: bool = songs.size() >= 2 and not out["packed"] and not out["before_touch"]["playing"] \
 		and out["half_s"]["file"] == songs[0] and out["half_s"]["stream"] and out["half_s"]["db"] < md - 3.0 \
 		and absf(out["faded_in_db"] - md) < 0.6 and not out["off"]["playing"] and out["on_again"]["playing"] \
 		and out["cross_half"]["file"] == songs[1] and out["cross_half"]["both"] and out["cross_done"]["old_playing"] == false \
-		and absf(out["cross_done"]["new_db"] - md) < 0.6 and not out["missing"]["playing"] and out["missing"]["failed"].has("missing.ogg")
+		and absf(out["cross_done"]["new_db"] - md) < 0.6 and not out["missing"]["playing"] and out["missing"]["failed"].has("missing.ogg") \
+		and out["music_place"]["music_on"] and out["music_place"]["air_drop_db"] <= Levels.AIR_UNDER_MUSIC_DB + 0.5 and out["music_place"]["music_under_bark_db"] >= 3.0 and out["music_place"]["music_under_bark_while_ducked_db"] >= 6.0
 	out["case"] = "music"
 	out["pass"] = ok
 	emit(out)
