@@ -93,6 +93,7 @@ try {
         if (late(165)) break;
         await light(l);
         const a = await q(page, 'perf');
+        fact({ tag: id, when: 'budget', light: l, t01: [a.draw_calls, a.primitives], busiest: [a.draw_calls, a.primitives, 'second one'] });
         if (l === 'midday') { await shot(`t01-${id}`); fact({ tag: id, when: 'second one', ...(await q(page, 'facing')) }); }
         let best = [a.draw_calls, a.primitives, 'second one'];
         for (const yo of [1.57, 3.14, -1.57]) {
