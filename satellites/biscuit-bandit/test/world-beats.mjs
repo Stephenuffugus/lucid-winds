@@ -44,6 +44,9 @@ const B = {
   // middle (2.0 s left) and near its end (0.6 s left); run right after b09, the part of the day not told again
   b09b: { label: '7b Tut tut, the middle', steps: [{ tut_left: 2.0 }] },
   b09c: { label: '7b Tut tut, near its end', steps: [{ tut_left: 0.6 }] },
+  // the same two frames each in a run of its own (the page at 844 draws a frame in ~10 s: b09's set-up takes ~85 s)
+  b09m: { label: '7b Tut tut, the middle', steps: [{ cam_age: 30 }, { lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { cam_age: 30 }, { ev_end: 'tut' }, { tut_left: 2.0 }] },
+  b09e: { label: '7b Tut tut, near its end', steps: [{ cam_age: 30 }, { lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { cam_age: 30 }, { ev_end: 'tut' }, { tut_left: 0.6 }] },
   // step 10b: the old lady's front gate (CornerWorld GATE_X -1.9..-0.4 at z 2.6), the dog in the gap coming in off the
   // pavement on a slant, as the clumsy player meets it (a placed frame, not caught mid-slide)
   b18: { label: 'x her gate, in through the gap', steps: [{ ev_step: 'cat' }, { dog: [-0.95, 0.02, 2.95], yaw: 0.35, cam_off: 0, cam_hold: H }, { frames: 2 }] },
@@ -131,14 +134,15 @@ try {
         for (let i = 0; i < 400 && Date.now() < tEnd - 15000; i++) {
           const ev = ((await q(page, 'story')) || {}).evening || {};
           if (!(+ev.tut > s.tut_left)) break;
-          await rafFrames(page, 1);
+          // a slow page runs at most 8 physics steps (0.133 s) a drawn frame: step about half the way each time
+          await rafFrames(page, Math.max(1, Math.floor((+ev.tut - s.tut_left) / 0.133 * 0.5)));
         }
         continue;
       }
       await q(page, 'debug', JSON.stringify(s));
     }
     // the part of the day this run measures (a nap or a wake moves it on: put it back, except for the wake itself)
-    if (!['b12', 'b13', 'b17', 'b09', 'b09b', 'b09c'].includes(name)) await q(page, 'debug', JSON.stringify({ ev_part: PART }));
+    if (!['b12', 'b13', 'b17', 'b09', 'b09b', 'b09c', 'b09m', 'b09e'].includes(name)) await q(page, 'debug', JSON.stringify({ ev_part: PART }));
     await rafFrames(page, 1);
     const p = await q(page, 'perf');
     const st = await q(page, 'story');
