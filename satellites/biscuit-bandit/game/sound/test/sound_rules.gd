@@ -341,7 +341,17 @@ func case_files() -> void:
 	for i in 40:
 		eng.play(["bark", "paw_pavement", "yip", "bark_soft"][i % 4], 0.0, Vector3(0.1 * i, 0, 0))
 		most = maxi(most, eng.voices())
+	await frames(20)                  # some end; forty more in one frame reuse their players at once
+	for i in 40:
+		eng.play(["bark", "paw_pavement", "yip", "bark_soft"][i % 4], 0.0, null if i % 2 else Vector3(0.1 * i, 0, 0))
+		most = maxi(most, eng.voices())
+	var sounding := 0
+	for pl in eng.p2 + eng.p3:
+		if pl.playing:
+			sounding += 1
 	out["most_voices"] = most
+	out["engine_max_voices"] = eng.stats["max_voices"]
+	out["players_sounding"] = sounding
 	out["file_stats"] = SoundEngine.file_stats.duplicate()
 	eng.stop_all()
 	# the bed: a file air_<place> loops under the place (this scene is the place "sound_rules")
@@ -368,7 +378,7 @@ func case_files() -> void:
 		and paw.count("file") == 6 and used.size() == 3 and rep == 0 \
 		and out["growl_broken_plays"] == "made" and out["growl_source_after"] == "made" and out["growl_again"] == "made" \
 		and out["paw_grass_src"] == "made" and is_equal_approx(out["paw_grass_gain"], out["paw_grass_gain_want"]) \
-		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 \
+		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 and out["engine_max_voices"] <= 12 and out["players_sounding"] <= 12 \
 		and SoundEngine.file_stats["broken"] == 1 \
 		and out["bed"]["name"] == "air_sound_rules" and out["bed"]["playing"] and out["bed"]["stream"] \
 		and out["board_real"] == [4, 67] and out["board_marks"]["Paw on pavement"] == true and out["board_marks"]["Bark"] == true \

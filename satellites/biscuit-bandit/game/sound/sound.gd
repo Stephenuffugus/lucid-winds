@@ -286,17 +286,29 @@ func _pick_file(nm: String, loop: bool) -> Array:
 		if paths.is_empty():
 			files.erase(nm)
 			break
-		var k := 0
-		if paths.size() > 1:
-			k = rng.randi_range(0, paths.size() - 1)
-			if paths[k] == last_f.get(nm, ""):
-				k = (k + 1) % paths.size()
+		var k := _other(paths.size(), paths.find(last_f.get(nm, "")))
 		var st := file_stream(paths[k], loop)
 		if st != null:
 			last_f[nm] = paths[k]
 			return [st, paths[k]]
 		paths.remove_at(k)
 	return []
+
+## A take at random, never `last` again (each of the others equally likely).
+func _other(n: int, last: int) -> int:
+	if n <= 1:
+		return 0
+	if last < 0 or last >= n:
+		return rng.randi_range(0, n - 1)
+	var k := rng.randi_range(0, n - 2)
+	return k + 1 if k >= last else k
+
+## Forget a player's old entry (a sound that ended this frame, before the tick swept it):
+## a player reused at once must not be counted twice.
+func _forget(p: Node) -> void:
+	for j in range(slots.size() - 1, -1, -1):
+		if slots[j]["p"] == p:
+			slots.remove_at(j)
 
 ## How many voices are sounding now.
 func voices() -> int:
@@ -350,11 +362,7 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 			bake_one(nm)
 			stats["baked_now"] += 1
 		var vars: Array = cache[nm]
-		var k := 0
-		if vars.size() > 1:
-			k = rng.randi_range(0, vars.size() - 1)
-			if k == last_v.get(nm, -1):
-				k = (k + 1) % vars.size()
+		var k := _other(vars.size(), int(last_v.get(nm, -1)))
 		last_v[nm] = k
 		st = vars[k]
 	var base: float = float(CLASS_DB[meta[0]]) + gain + vol_db
@@ -406,6 +414,7 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	p.pitch_scale = pitch * (1.0 + rng.randf_range(-spread, spread))
 	if three:
 		(p as AudioStreamPlayer3D).global_position = pos
+	_forget(p)
 	p.play()
 	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if loop else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm, "src": src})
 	stats["played"] += 1
@@ -426,6 +435,7 @@ func play_stream(nm: String, st: AudioStream, vol_db := 0.0) -> Node:
 			c.stream = st
 			c.volume_db = vol_db
 			c.pitch_scale = 1.0 + rng.randf_range(-0.03, 0.03)
+			_forget(c)
 			c.play()
 			slots.append({"p": c, "three": false, "base": vol_db - 18.0, "t0": Time.get_ticks_msec(), "len": st.get_length(), "follow": null, "name": nm})
 			stats["played"] += 1
