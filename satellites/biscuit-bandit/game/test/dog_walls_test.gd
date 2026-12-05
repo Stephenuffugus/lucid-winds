@@ -22,6 +22,10 @@ func _run() -> void:
 		await case_home_walls()
 	if only == "" or only.find("beat_walls") >= 0:
 		await case_beat_walls()
+	if only == "" or only.find("gate_through") >= 0:
+		await case_gate_through()
+	if only == "" or only.find("wall_slide") >= 0:
+		await case_wall_slide()
 	print("DONE %d" % results.size())
 	get_tree().quit()
 
@@ -197,3 +201,101 @@ func _hit_name(probe: SphereShape3D) -> Array:
 
 func _v(p: Vector3) -> Array:
 	return [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+
+
+## Brief 140 NO STICK AT GATES (1): from twelve start points and angles along HOME's pavement (west and east
+## of her gate, by the wall and out by the kerb, facing along the pavement either way or at the wall), the
+## stick held full toward her door, re-aimed every frame as a child aims at what she wants: her middle is
+## through her gate (0.3 m inside the wall's line, between the posts) inside four seconds, every time.
+func case_gate_through() -> void:
+	var door := Vector2(-1.15, -3.4)
+	var starts := [
+		[-6.0, 3.2, 1, 0], [-5.0, 4.6, 1, 0], [-4.0, 3.1, 0, -1], [-3.2, 3.9, 1, -1], [-2.6, 3.05, 1, 0], [-1.15, 4.8, 0, -1],
+		[0.2, 3.05, -1, 0], [0.9, 3.9, -1, -1], [1.6, 3.1, 0, -1], [2.5, 4.5, -1, 0], [3.3, 3.2, -1, 0], [4.0, 4.2, 1, 0]]
+	var rows := []
+	var good := 0
+	var worst := 0.0
+	for st in starts:
+		await put(W(st[0], st[1]), D(st[2], st[3]))
+		var dog: Dog = s.dog
+		var f0: int = dog.slide_frames
+		var g0: int = dog.funnel_frames
+		var t := -1.0
+		var x_at := 0.0
+		for i in 300:
+			var p := dog.global_position
+			var tgt := W(door.x, door.y)
+			s.drive = Vector3(tgt.x - p.x, 0, tgt.z - p.z).normalized()
+			await get_tree().physics_frame
+			var lp := xf().affine_inverse() * dog.global_position
+			if OS.get_environment("GATE_DBG") != "" and i % 10 == 0:
+				var cols := []
+				for ci in dog.get_slide_collision_count():
+					var cc := dog.get_slide_collision(ci)
+					cols.append([str(cc.get_collider().get_parent().name if cc.get_collider() else ""), str(cc.get_collider().name if cc.get_collider() else ""), cc.get_normal().snapped(Vector3.ONE * 0.01), (xf().affine_inverse() * cc.get_position()).snapped(Vector3.ONE * 0.01)])
+				print("GDBG ", i, " ", lp.snapped(Vector3.ONE * 0.01), " h=", snappedf(dog.heading, 0.01), " won=", dog.wall_on, " wn=", dog.wall_n.snapped(Vector3.ONE * 0.01), " sl=", dog.wall_slide.snapped(Vector3.ONE * 0.01), " fun=", snappedf(dog.funnel_deg, 0.1), " fpt=", dog._fun_pt, " peels=", dog.peels, " cols=", cols)
+			if lp.z < CornerWorld.FRONT_WALL_Z - 0.3:
+				t = (i + 1) / 60.0
+				x_at = lp.x
+				break
+		s.drive = Vector3.ZERO
+		var lp2 := xf().affine_inverse() * dog.global_position
+		var ok_one := t > 0.0 and t <= 4.0 and x_at > CornerWorld.GATE_X.x - 0.1 and x_at < CornerWorld.GATE_X.y + 0.1
+		if ok_one:
+			good += 1
+		worst = maxf(worst, t if t > 0.0 else 99.0)
+		rows.append([st[0], st[1], snappedf(t, 0.01), snappedf(x_at, 0.01), dog.slide_frames - f0, dog.funnel_frames - g0,
+			[snappedf(lp2.x, 0.01), snappedf(lp2.z, 0.01)]])
+		await wait(10)
+	ok("gate_through", good == starts.size(), {"good": good, "of": starts.size(), "worst_s": snappedf(worst, 0.01),
+		"rows [x, z, s, x_through, slide_f, funnel_f, end]": rows})
+
+## Brief 140 (1): along the plain low front wall (no opening near): straight on she stops; a push 30 degrees to
+## either side frees her within a quarter second; held at 12, 30, 60 and 80 degrees off straight on she slides
+## along it at no less than six tenths of her open-ground pace (TROT at a full stick), her body turned the way
+## she slides (within 25 degrees of the wall's line after half a second).
+func case_wall_slide() -> void:
+	var dog: Dog = s.dog
+	var rows := []
+	var good := true
+	var n_in := D(0, -1)                     # into the front wall from the pavement
+	for side in [1.0, -1.0]:
+		var x0 := -6.4 if side > 0.0 else -3.1
+		# straight on: she stops
+		await put(W(x0, 3.4), n_in)
+		for i in 60:
+			s.drive = n_in
+			await get_tree().physics_frame
+		var p0 := dog.global_position
+		for i in 20:
+			s.drive = n_in
+			await get_tree().physics_frame
+		var still := Vector2(dog.global_position.x - p0.x, dog.global_position.z - p0.z).length()
+		# a push 30 degrees to the side: free within 15 frames
+		var push := n_in.rotated(Vector3.UP, -side * deg_to_rad(30.0))
+		var p1 := dog.global_position
+		var freed := -1
+		for i in 30:
+			s.drive = push
+			await get_tree().physics_frame
+			if freed < 0 and Vector2(dog.global_position.x - p1.x, dog.global_position.z - p1.z).length() > 0.08 and dog.ground_speed > 0.5:
+				freed = i + 1
+		var row := {"side": side, "still_m": snappedf(still, 0.001), "freed_f": freed}
+		good = good and still < 0.02 and freed > 0 and freed <= 15
+		for deg in [12.0, 30.0, 60.0, 80.0]:
+			await put(W(x0, 3.3), n_in)
+			var stick := n_in.rotated(Vector3.UP, -side * deg_to_rad(deg))
+			for i in 18:
+				s.drive = stick
+				await get_tree().physics_frame
+			var q0 := dog.global_position
+			for i in 24:
+				s.drive = stick
+				await get_tree().physics_frame
+			var along := (dog.global_position - q0).dot(D(side, 0)) / 0.4
+			var face := rad_to_deg(absf(wrapf(dog.heading - atan2(-D(side, 0).x, -D(side, 0).z), -PI, PI)))
+			row[str(int(deg))] = [snappedf(along / Dog.TROT, 0.01), snappedf(face, 0.1)]
+			good = good and along >= 0.6 * Dog.TROT and face <= 25.0
+		rows.append(row)
+	s.drive = Vector3.ZERO
+	ok("wall_slide", good, {"rows (deg: [share of TROT along, body off the wall line deg])": rows})

@@ -695,6 +695,307 @@ func _kerb_hop(hv: Vector3) -> void:
 	velocity.y = sqrt(2.0 * GRAVITY * (rise + 0.08))
 	kerb_hops += 1
 
+# ---------------------------------------------------------------- (brief 140) NO STICK AT GATES
+## Pushed into a wall, a fence, a gate post or a hedge at any angle short of straight on, she SLIDES along it
+## at no less than six tenths of her pace, her body turning the way she slides (the stick's part along the
+## wall is the way). Straight on (within SLIDE_DEAD of the wall's normal) she stops; a push to either side
+## frees her the next frame. An OPENING (a gate, a doorway, a gap in a hedge: free rays at knee height with
+## something solid on both sides, at least FUNNEL_MIN_W across) whose middle is within FUNNEL_NEAR of her path
+## draws her through it: the stick is turned toward it by at most FUNNEL_MAX, only while her straight way is
+## blocked and the stick points within FUNNEL_CONE of the opening, never against the stick. A wall whose
+## collider carries the meta "dog_hop" = true (a place sets it; nothing does by default) is hopped by itself
+## when she runs at it with the stick held. Tests read wall_slide, funnel_deg, slide_frames, funnel_frames.
+const SLIDE_DEAD := 8.0           # degrees off straight on, below which she stops
+const SLIDE_PACE := 0.8           # the least share of her pace kept while sliding (the brief asks 0.6)
+const SLIDE_TURN := 1.5           # her turn rate while sliding, times the gait's own
+const WALL_HUG := 0.2             # m/s of lean into the wall while sliding
+const SLIDE_KEEP_LINE := 25.0     # degrees: a stick leaning into the wall this little keeps her body on its line
+const SLIDE_NOSE_IN := 0.2        # her body's heading while sliding: the slide's way plus this much into the wall (about 11 degrees)
+const FUNNEL_MAX := 25.0          # degrees of help at most
+const FUNNEL_CONE := 45.0         # degrees: the stick within this of the opening, or no help
+const FUNNEL_NEAR := 1.0          # m: the opening's middle within this of her path
+const FUNNEL_REACH := 1.9         # m: how far the rays look
+const FUNNEL_MIN_W := 0.55        # m: narrower is no way through for her
+const FUNNEL_RAYS := 13           # -60 to +60 degrees round the stick
+const FUNNEL_BLOCK := 1.3         # m: something this near ahead (the middle three rays) and the funnel may help
+var wall_on := false
+var wall_n := Vector3.ZERO
+var wall_slide := Vector3.ZERO
+var funnel_deg := 0.0
+var slide_frames := 0
+var funnel_frames := 0
+var _wall_obj: Object = null
+var _wall_col := KinematicCollision3D.new()
+var _fun_pt = null                # the point she is drawn to (just through the opening), or null
+var _fun_c := Vector3.ZERO        # the opening's middle
+var _fun_age := 99
+var _fun_wall := false            # the opening was found by feeling along a wall (its edge, not its middle, is checked)
+var _hop_push := 0.0
+var _slide_st := Vector3.ZERO     # the stick when this slide began
+var _peel_t := 0.0                # seconds left of stepping off a wall (a lip caught her nose)
+var corner_frames := 0
+const PEEL_V := 1.6               # m/s off the wall while peeling
+var peels := 0
+
+## The peel's clock (see _wall_help: a post's lip met along the slide).
+func _slide_check(_real: float, dt: float) -> void:
+	_peel_t = maxf(0.0, _peel_t - dt)
+
+## Would a move by `motion` from xf be stopped by something facing it (not a wall it only runs along)?
+func _blocked_along(xf: Transform3D, motion: Vector3) -> bool:
+	if not test_move(xf, motion, _wall_col):
+		return false
+	var nn := _wall_col.get_normal()
+	return absf(nn.y) <= 0.5 and Vector3(nn.x, 0, nn.z).normalized().dot(motion.normalized()) < -0.3
+
+func _wall_help(mi: Vector3, dt: float) -> Vector3:
+	var prev := wall_slide
+	wall_slide = Vector3.ZERO
+	funnel_deg = 0.0
+	var m := Vector2(mi.x, mi.z).length()
+	if m < 0.2 or move_input.length() < 0.2 or hop_t >= 0.0 or paws_t >= 0.0 or tugging or tumble_t > 0.0 or not is_on_floor():
+		wall_on = false
+		_fun_pt = null
+		_hop_push = 0.0
+		return mi
+	var st := Vector3(mi.x, 0, mi.z) / m
+	_wall_probe(st, prev)
+	var rot := _funnel(st)
+	if rot != 0.0:
+		st = st.rotated(Vector3.UP, rot)
+		funnel_deg = rad_to_deg(rot)
+		funnel_frames += 1
+	if wall_on:
+		var into := st.dot(-wall_n)
+		if into > 0.0:
+			var along := st + wall_n * into
+			# going on round a post's corner: its normal leans back, and with a near-straight stick the stick's part
+			# along it flips; while the stick is where it was, she keeps the way she was sliding (round the corner)
+			var keep := prev != Vector3.ZERO and st.dot(_slide_st) > 0.97
+			if keep and along.dot(prev) < 0.0:
+				along = -along
+			if along.length() > sin(deg_to_rad(SLIDE_DEAD)) or (keep and along.length() > 0.02):
+				wall_slide = along.normalized()
+				# something facing her 8 cm along the way: a post's lip (a step 10 cm off the wall frees the way:
+				# she peels round it) or an inside corner (it does not: she stops there, as straight on)
+				if _blocked_along(global_transform, wall_slide * 0.08):
+					if _peel_t <= 0.0 and not _blocked_along(global_transform, wall_n * 0.1) \
+							and not _blocked_along(global_transform.translated(wall_n * 0.1), wall_slide * 0.25):
+						_peel_t = 0.08
+						peels += 1
+					elif _peel_t <= 0.0:
+						wall_slide = Vector3.ZERO
+						corner_frames += 1
+			if wall_slide != Vector3.ZERO:
+				slide_frames += 1
+				if not keep:
+					_slide_st = st
+			if into > 0.7 and _wall_obj != null and _wall_obj.has_meta("dog_hop") and bool(_wall_obj.get_meta("dog_hop")):
+				_hop_push += dt
+				if _hop_push > 0.1:
+					_hop_push = 0.0
+					jump()
+			else:
+				_hop_push = 0.0
+			if wall_slide != Vector3.ZERO:
+				# her body turns the way she slides with her nose a little in toward the wall (about 11 degrees, as a
+				# dog leans along a fence); a stick leaning into the wall by SLIDE_KEEP_LINE or less keeps her body on
+				# the stick's line (already the way she slides; the lens behind her stays off the wall). The slide
+				# itself (_slide_dir) runs along the wall
+				var lean := asin(clampf(st.dot(-wall_n), 0.0, 1.0))
+				if lean <= deg_to_rad(SLIDE_KEEP_LINE):
+					return st * m
+				return (wall_slide - wall_n * SLIDE_NOSE_IN).normalized() * m
+	return st * m
+
+## Did this move touch a wall at an angle short of straight on (with the stick into it)? Then she slides next.
+func _glancing() -> bool:
+	if not is_on_wall() or move_input.length() < 0.2 or hop_t >= 0.0:
+		return false
+	var n := get_wall_normal()
+	n = Vector3(n.x, 0, n.z)
+	if n.length() < 0.1:
+		return false
+	n = n.normalized()
+	var st := Vector3(move_input.x, 0, move_input.z).normalized()
+	var into := st.dot(-n)
+	return into > 0.0 and (st + n * into).length() > sin(deg_to_rad(SLIDE_DEAD))
+
+## The wall she touches: last frame's move (a side-on contact), else a 6 cm feel toward the one she was on.
+func _wall_probe(st: Vector3, prev: Vector3) -> void:
+	var n := Vector3.ZERO
+	var best := 2.0
+	_wall_obj = null
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var nn := c.get_normal()
+		if absf(nn.y) > 0.5:
+			continue
+		nn = Vector3(nn.x, 0, nn.z).normalized()
+		# sliding: the contact most in the way she slides (a post ahead); else the one most against the stick
+		var d := nn.dot(prev) - 0.01 * absf(nn.dot(st)) if prev != Vector3.ZERO else nn.dot(st)
+		if d < best:
+			best = d
+			n = nn
+			_wall_obj = c.get_collider()
+	if n == Vector3.ZERO and wall_on and wall_n != Vector3.ZERO:
+		if test_move(global_transform, -wall_n * 0.06, _wall_col):
+			var nn := _wall_col.get_normal()
+			if absf(nn.y) <= 0.5:
+				n = Vector3(nn.x, 0, nn.z).normalized()
+				_wall_obj = _wall_col.get_collider()
+	wall_on = n != Vector3.ZERO
+	if wall_on:
+		wall_n = n
+
+## Touching a wall: feel along it both ways (knee-high rays into it every 12 cm, out to 1.6 m) for where it
+## stops and starts again: an opening at least FUNNEL_MIN_W across (or one that runs on past the reach) whose
+## nearest edge is within FUNNEL_CONE of the stick. Sets _fun_c (its middle on the wall's line) and _fun_pt.
+func _wall_walk(st: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.new()
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	var t := wall_n.cross(Vector3.UP).normalized()
+	var o := global_position + Vector3(0, 0.26, 0)
+	var best := INF
+	for sgn in [1.0, -1.0]:
+		var dir: Vector3 = t * sgn
+		if dir.dot(st) < -0.2:
+			continue
+		# only as far along as she could go (a sample inside the next wall would read as open)
+		q.from = o + wall_n * 0.05
+		q.to = q.from + dir * 1.9
+		var hr := space.intersect_ray(q)
+		var room_along := 1.9 if hr.is_empty() else (q.from as Vector3).distance_to(hr["position"]) - 0.25
+		var a := -1.0
+		var b := -1.0
+		var k := 1
+		while k <= 14 and k * 0.12 <= room_along:
+			var d := k * 0.12
+			q.from = o + dir * d + wall_n * 0.05
+			q.to = q.from - wall_n * 0.55
+			var h := space.intersect_ray(q)
+			var hit := not h.is_empty() and absf((h["normal"] as Vector3).y) <= 0.6
+			if not hit and a < 0.0:
+				a = d
+			elif hit and a >= 0.0:
+				b = d
+				break
+			k += 1
+		if a < 0.0:
+			continue
+		if b < 0.0:
+			b = a + 1.0
+		if b - a < FUNNEL_MIN_W:
+			continue
+		var edge := o + dir * a - wall_n * 0.3
+		var to_e := Vector3(edge.x - o.x, 0, edge.z - o.z)
+		var ang := absf(st.signed_angle_to(to_e, Vector3.UP))
+		var cw := Vector3(o.x, global_position.y, o.z) + dir * ((a + b) * 0.5) - wall_n * 0.3
+		if ang <= deg_to_rad(FUNNEL_CONE) and ang < best and not _roofed(cw):
+			best = ang
+			_fun_c = cw
+			_fun_pt = _fun_c - wall_n * 0.4
+			_fun_wall = true
+	return _fun_pt != null
+
+## Is there a top over this point between 0.3 and 1.2 m (a table, a bench, a shelf)? Then the gap under
+## it is not a way through for the funnel (she may still walk in under it by the stick).
+func _roofed(p: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, global_position.y + 1.2, p.z), Vector3(p.x, global_position.y + 0.3, p.z), collision_mask, [get_rid()])
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+## The funnel: the help in radians (signed, about UP) toward an opening near her path, or 0. The rays look
+## every other frame; between, the last opening found is checked again against the stick as it is now.
+func _funnel(st: Vector3) -> float:
+	_fun_age += 1
+	if sprint_input or ground_speed > TROT + 0.4:
+		# at a run there is no time to turn 25 degrees before the wall: she slides instead
+		_fun_pt = null
+		return 0.0
+	if _fun_age >= 2:
+		_fun_age = 0
+		_funnel_scan(st)
+	if _fun_pt == null:
+		return 0.0
+	var p := global_position
+	var to_c := Vector3(_fun_c.x - p.x, 0, _fun_c.z - p.z)
+	if to_c.length() < 0.15:
+		return 0.0
+	if not _fun_wall:
+		if to_c.dot(st) <= 0.0 or absf(st.signed_angle_to(to_c, Vector3.UP)) > deg_to_rad(FUNNEL_CONE):
+			return 0.0
+		if absf(to_c.dot(st.cross(Vector3.UP).normalized())) > FUNNEL_NEAR:
+			return 0.0
+	var to_p: Vector3 = Vector3(_fun_pt.x - p.x, 0, _fun_pt.z - p.z)
+	var a := st.signed_angle_to(to_p, Vector3.UP)
+	return clampf(a, -deg_to_rad(FUNNEL_MAX), deg_to_rad(FUNNEL_MAX))
+
+func _funnel_scan(st: Vector3) -> void:
+	_fun_pt = null
+	if wall_on and _wall_walk(st):
+		return
+	var space := get_world_3d().direct_space_state
+	var o := global_position + Vector3(0, 0.26, 0)
+	var q := PhysicsRayQueryParameters3D.new()
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	var dd := PackedFloat32Array()
+	var pp := PackedVector3Array()
+	var near := FUNNEL_REACH
+	var half := FUNNEL_RAYS / 2
+	for i in FUNNEL_RAYS:
+		var dir := st.rotated(Vector3.UP, deg_to_rad((i - half) * 10.0))
+		q.from = o
+		q.to = o + dir * FUNNEL_REACH
+		var h := space.intersect_ray(q)
+		if h.is_empty() or absf((h["normal"] as Vector3).y) > 0.6:
+			dd.append(-1.0)
+			pp.append(o + dir * FUNNEL_REACH)
+		else:
+			var d := o.distance_to(h["position"])
+			dd.append(d)
+			pp.append(h["position"])
+			near = minf(near, d)
+	var blocked := wall_on
+	for r in [half - 1, half, half + 1]:
+		if dd[r] >= 0.0 and dd[r] < FUNNEL_BLOCK:
+			blocked = true
+	if not blocked:
+		return
+	# open: nothing within reach, or much deeper than the nearest thing (a doorway with a room behind it)
+	var open := []
+	for i in FUNNEL_RAYS:
+		open.append(dd[i] < 0.0 or dd[i] > near + 0.9)
+	var best := INF
+	var k := 0
+	while k < FUNNEL_RAYS:
+		if not open[k]:
+			k += 1
+			continue
+		var j := k
+		while j + 1 < FUNNEL_RAYS and open[j + 1]:
+			j += 1
+		if k > 0 and j < FUNNEL_RAYS - 1:
+			var pa: Vector3 = pp[k - 1]
+			var pb: Vector3 = pp[j + 1]
+			var w := Vector2(pa.x - pb.x, pa.z - pb.z).length()
+			if w >= FUNNEL_MIN_W:
+				var c := (pa + pb) * 0.5
+				var to_c := Vector3(c.x - o.x, 0, c.z - o.z)
+				var ang := absf(st.signed_angle_to(to_c, Vector3.UP))
+				if ang <= deg_to_rad(FUNNEL_CONE) and ang < best and to_c.dot(st) > 0.0 \
+						and absf(to_c.dot(st.cross(Vector3.UP).normalized())) <= FUNNEL_NEAR and not _roofed(c):
+					best = ang
+					var nrm := Vector3(pb.z - pa.z, 0, pa.x - pb.x).normalized()
+					if nrm.dot(to_c) < 0.0:
+						nrm = -nrm
+					_fun_c = Vector3(c.x, global_position.y, c.z)
+					_fun_pt = _fun_c + nrm * 0.4
+					_fun_wall = false
+		k = j + 1
+
 ## Up by a step (4 Dec evening). Pushed at a thing higher than a kerb and up to
 ## STEP_H (a crate, a low wall, then from there a sill) for STEP_PUSH seconds, she
 ## hops onto it on a short arc. She lands with her middle on the top, as far in as
@@ -834,6 +1135,7 @@ func _physics_step(dt: float) -> void:
 		else:
 			mi = Vector3.ZERO
 	lie_w = move_toward(lie_w, 1.0 if lie_on else 0.0, dt * (2.2 if lie_on else 4.0))
+	mi = _wall_help(mi, dt)
 	var m := minf(mi.length(), 1.0)
 	noisy_t += dt
 	if m > 0.15 and sitting:
@@ -873,10 +1175,12 @@ func _physics_step(dt: float) -> void:
 				rate = minf(rate, 3.0 / maxf(ground_speed, 0.6))
 		if absf(delta) > deg_to_rad(100) and ground_speed < 1.0:
 			rate *= 1.6
+		if wall_slide != Vector3.ZERO:
+			rate *= SLIDE_TURN
 		heading += clampf(delta, -rate * dt, rate * dt)
-		# far off the wanted direction: slow down and turn first
+		# far off the wanted direction: slow down and turn first (sliding along a wall she keeps her pace)
 		var c := cos(clampf(absf(delta), 0.0, PI * 0.5))
-		target_speed *= maxf(c, 0.15)
+		target_speed *= maxf(c, SLIDE_PACE if wall_slide != Vector3.ZERO else 0.15)
 	if m <= 0.05 and not auto_sprint:
 		turn_off = 0.0
 	# a sprint from a near stand on a smooth floor: the paws scrabble first
@@ -897,9 +1201,13 @@ func _physics_step(dt: float) -> void:
 		_slide_dir = _slide_dir.slerp(f0, minf(1.0, dt * 5.0 / skid_slip())).normalized()
 	else:
 		_slide_dir = f0
+	if wall_slide != Vector3.ZERO:
+		_slide_dir = wall_slide                     # along the wall at once; the body turns after it
 	var hv := _slide_dir * speed
 	_gap_assist(hv, dt)
 	hv = _slide_dir * speed + _gap_lateral
+	if wall_slide != Vector3.ZERO:
+		hv -= wall_n * (WALL_HUG if _peel_t <= 0.0 else -PEEL_V)   # a light lean on it (the wall keeps answering); peeling: off it
 	_feel_ctx = {"sprint_start": sprint_start}
 	# jump (buffer + coyote)
 	var on_floor := is_on_floor()
@@ -962,8 +1270,9 @@ func _physics_step(dt: float) -> void:
 	_step_up(dt)
 	var real := Vector2(velocity.x, velocity.z).length()
 	ground_speed = real
-	# a blocked dog does not keep a big commanded speed
-	if speed > real + 0.6 and is_on_floor():
+	_slide_check(real, dt)
+	# a blocked dog does not keep a big commanded speed (brief 140: a glancing touch is no block, she slides on)
+	if speed > real + 0.6 and is_on_floor() and not _glancing():
 		speed = real + 0.6
 	# landing squash
 	if not is_on_floor():

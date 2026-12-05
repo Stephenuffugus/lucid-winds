@@ -1,5 +1,16 @@
 # RESUME.md (keep the top block true)
 
+**DOG lane, brief 140 (NO STICK AT GATES / BEAT LENS BOTH SIDES / FADE DOES NOT STOP THE LENS), started 18:28 UTC 5 Dec,
+story f95b9de8c merged (0988c9dce).** DONE (1) NO STICK AT GATES 19:08: she slides along a wall at full pace (any angle short
+of straight on; straight on she stops, a 30 degree push frees her in 5 frames), peels round a post's 2 cm lip, stops in an
+inside corner, and a funnel (at most 25 degrees, stick within 45 degrees, her way blocked, never at a run, never under a top)
+draws her through an opening. Rules: `node test/dog-walls.mjs gate_through,wall_slide` (HOME, 12 starts: 12/12 through her
+gate, worst 2.13 s). RED at this commit: `camera_walls` (rules.mjs) leg 4, the kitchen's north-east corner: the lens drops into
+the counter for about 20 frames when she arrives along the wall (it passes on 0988c9dce). Clumsy bot on an earlier build of (1):
+7 of 10 evenings (split runner /tmp/biscuit-scratch/clumsy-split.sh). NEXT: camera_walls leg 4; then (2) the beat lens holds
+both heads by opening its field of view (built, in /tmp/biscuit-scratch/follow_cam.full.gd, ev_tut_lens 1/1 so far); (3) the
+cam_fade mesh fault is `AABB.intersects_segment` (a point or null) assigned to a bool (fix + rule fade_mesh in the full copies).
+
 **18:22: brief 136 STOPPED, report written (week-dec03/reports/136-...). Sheet `sheets/dog-lens.png` remade with the fixed build's
 NEW 1-3; the rest of the pictures NOT SHOT (see NOTES "What is wrong in sheets/dog-lens.png" for the re-shoot line). Server stopped.**
 **State, 5 Dec 2026, 18:03 UTC, the DOG lane, brief 136 (the lens for the "Tut tut"; commits before 17:16 say "133" by mistake):**
