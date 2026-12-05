@@ -312,6 +312,16 @@ func _put(d: Dictionary) -> void:
 		_glow_mat.albedo_color = Color(1, 1, 1, d["lamps"])
 	if d.has("moon"):
 		_moon_mat.albedo_color = Color(1, 1, 1, d["moon"])
+	# by day the pools and the moon are there at nothing: not drawn at all (no draw call for nothing)
+	for x in _extras:
+		if not is_instance_valid(x):
+			continue
+		if x.name == "MoonAndStars":
+			(x as Node3D).visible = _moon_mat.albedo_color.a > 0.01
+		elif x.name == "NightLamps":
+			for c in (x as Node).get_children():
+				if c is MeshInstance3D and c.name.begins_with("LampGlow"):
+					(c as Node3D).visible = _glow_mat.albedo_color.a > 0.01
 	if d.has("rim"):
 		_rim.light_energy = d["rim"][0]
 		_rim_cast.light_energy = d["rim"][1]
