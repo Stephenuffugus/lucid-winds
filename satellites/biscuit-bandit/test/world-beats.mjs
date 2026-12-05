@@ -45,6 +45,8 @@ const B = {
   b12: { label: '9b the dream', steps: [{ ev_dream: true }, { wait_ms: 3500 }] },
   // 10. the day has moved on: out at her door after waking
   b13: { label: '10 woken, the next part', steps: [{ ev_skip: true }, { wait_ms: 5000 }, { ev_step: 'free' }, { dog: [8.1, 0.02, -5.2], yaw: PI, cam_off: 0, cam_hold: H }] },
+  // the next day, the plate still empty: morning, at her window after the meal was taken
+  b17: { label: '11 the next day, the plate empty', steps: [{ ev_end: 'away' }, { ev_step: 'free' }, { ev_part: 'morning' }, { lady: 'empty' }, { dog: [3.2, 0.02, -3.9], yaw: 0.0, cam_off: 0, cam_hold: H }] },
   // the street from the green end (the heaviest view of Home in TOWN's table) and her gate from the street
   b14: { label: 'x the street from the green end', steps: [{ ev_step: 'free' }, { dog: [6.0, 0.02, 4.3], yaw: 1.57, cam_off: 0, cam_hold: H }] },
   // worst angles on purpose: the viaduct's arch looking out; her kitchen's far corner
@@ -53,6 +55,14 @@ const B = {
 };
 // Chrome as the harness starts it, plus: no GPU watchdog and no hang monitor (on this box at load 16 a software-GL
 // frame takes 10 s and more, and the page "closed itself" about 155 s in: the watchdog, most likely)
+// the picture straight off the game's canvas in the next animation frame (the CAST lane's way: Chrome's own screenshot
+// took 20-41 s a shot on this box and the page closed during it); the game's touch buttons are drawn in the canvas
+async function grab(page, file) {
+  const data = await page.evaluate(() => new Promise(res => requestAnimationFrame(() => {
+    const c = document.querySelector('canvas'); res(c ? c.toDataURL('image/png') : ''); })));
+  if (data && data.length > 20000) { fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64')); return 'canvas'; }
+  await page.screenshot({ path: file, optimizeForSpeed: true }); return 'screenshot';
+}
 const browser = await puppeteer.launch({
   headless: true, protocolTimeout: 240000, timeout: 120000,
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
@@ -72,7 +82,7 @@ try {
     await rafFrames(page, 2);
     const p = await q(page, 'perf');
     out['b00_' + PART] = { label: '0 the title', draw_calls: p.draw_calls, triangles: p.primitives };
-    if (SHOT) await page.screenshot({ path: `${SHOTS}/beat-${TAG}-b00.png`, optimizeForSpeed: true });
+    if (SHOT) await page.screenshot({ path: `${SHOTS}/beat-${TAG}-b00.png`, optimizeForSpeed: true });   // the title's words are the page's: a real screenshot
     console.log(el(), 'title', JSON.stringify(out['b00_' + PART]), JSON.stringify(await page.evaluate(() => ({ on: !!window.bbTitleOn, cont: !document.getElementById('t-cont').hidden }))));
     await page.tap('#t-play');
     console.log(el(), 'play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null)));
@@ -88,13 +98,13 @@ try {
       await q(page, 'debug', JSON.stringify(s));
     }
     // the part of the day this run measures (a nap or a wake moves it on: put it back, except for the wake itself)
-    if (name !== 'b12' && name !== 'b13') await q(page, 'debug', JSON.stringify({ ev_part: PART }));
-    await rafFrames(page, 2);
+    if (name !== 'b12' && name !== 'b13' && name !== 'b17') await q(page, 'debug', JSON.stringify({ ev_part: PART }));
+    await rafFrames(page, 1);
     const p = await q(page, 'perf');
     const st = await q(page, 'story');
     const key = name + '_' + PART;
     out[key] = { label: v.label, draw_calls: p.draw_calls, triangles: p.primitives, part: st && st.clock ? st.clock.part : '', goal: st ? st.goal : '' };
-    if (SHOT) { const f = `${SHOTS}/beat-${TAG}-${name}.png`; await page.screenshot({ path: f, optimizeForSpeed: true }); out[key].shot = f; }
+    if (SHOT) { const f = `${SHOTS}/beat-${TAG}-${name}.png`; out[key].how = await grab(page, f); out[key].shot = f; }
     console.log(el(), key, JSON.stringify(out[key]));
     fs.writeFileSync(pf, JSON.stringify(out, null, 1));
   }
