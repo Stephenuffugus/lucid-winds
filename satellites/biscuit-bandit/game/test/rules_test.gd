@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held", "asleep_breathes", "dust_by_hour", "seen_from_behind"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held", "asleep_breathes", "dust_by_hour", "seen_from_behind", "fade_mesh"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -100,6 +100,7 @@ func _ready() -> void:
 			"asleep_breathes": r = await case_asleep_breathes()
 			"dust_by_hour": r = await case_dust_by_hour()
 			"seen_from_behind": r = await case_seen_from_behind()
+			"fade_mesh": r = await case_fade_mesh()
 			"hand_two_shot": r = await case_hand_two_shot()
 			"frame_share": r = await case_frame_share()
 		r["case"] = c
@@ -3883,3 +3884,36 @@ func case_seen_from_behind() -> Dictionary:
 	out["pass"] = ok
 	return out
 
+
+## Brief 140 FADE DOES NOT STOP THE LENS: a MeshInstance3D in the group "cam_fade" (a post 1.4 m tall, the way
+## the TOWN and STORY lanes add a rose bush or a gate) stood between the lens and the dog fades (transparency
+## past 0.5 inside half a second), and the lens step goes on: an orbit of the lens (0.6 rad) moves it at least
+## 0.4 m in half a second, and the post fades back when it no longer stands between.
+func case_fade_mesh() -> Dictionary:
+	_face_room()
+	await place(Vector3(0.5, 0.02, 0.0), PI * 0.5)
+	g.cam.cam_yaw = g.dog.heading
+	g.cam.snap()
+	await frames(20)
+	var cp: Vector3 = g.cam.global_position
+	var dp: Vector3 = g.dog.global_position + Vector3(0, 0.35, 0)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 1.4, 0.12)
+	mi.mesh = bm
+	g.add_child(mi)
+	var mid := cp.lerp(dp, 0.5)
+	mi.global_position = Vector3(mid.x, 0.7, mid.z)
+	mi.add_to_group("cam_fade")
+	await frames(30)
+	var faded := mi.transparency
+	var c0: Vector3 = g.cam.global_position
+	g.cam.orbit(0.6, 0.0)
+	await frames(30)
+	var moved: float = g.cam.global_position.distance_to(c0)
+	await frames(60)
+	var after := mi.transparency
+	var between_after := AABB(mi.global_position - bm.size * 0.5, bm.size).grow(0.05).intersects_segment(g.cam.global_position, g.dog.global_position + Vector3(0, 0.35, 0)) != null
+	mi.queue_free()
+	return {"pass": faded >= 0.5 and moved >= 0.4 and (between_after or after < faded), "faded": snappedf(faded, 0.01),
+		"lens_moved_m": snappedf(moved, 0.01), "after": snappedf(after, 0.01), "still_between": between_after}

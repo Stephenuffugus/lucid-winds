@@ -775,7 +775,7 @@ func _fade_tick(dt: float) -> void:
 		if nd is VisualInstance3D:
 			var bb: AABB = (nd as VisualInstance3D).get_aabb()
 			bb = (nd as Node3D).global_transform * bb
-			between = bb.grow(0.05).intersects_segment(from, to)
+			between = bb.grow(0.05).intersects_segment(from, to) != null    # (brief 140) a point or null, never a bool: assigning it threw and the lens step stopped
 		elif nd is Node3D:
 			between = Geometry3D.get_closest_point_to_segment((nd as Node3D).global_position, from, to).distance_to((nd as Node3D).global_position) < 0.4
 		var cur: float = _fading.get(nd, 0.0)

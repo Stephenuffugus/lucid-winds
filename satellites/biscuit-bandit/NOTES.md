@@ -1,5 +1,24 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026, brief 140 (NO STICK AT GATES, BEAT LENS BOTH SIDES, FADE DOES NOT STOP THE LENS)
+
+- **For every lane: how to put a thing in the fade group.** `node.add_to_group("cam_fade")` on the MeshInstance3D itself (or
+  any VisualInstance3D, or a CollisionObject3D whose parent is the drawn thing): standing between the lens and the dog it fades
+  to 0.75 transparency (or its own `cam_fade(alpha)` is called if it has one), and its collider (the node, or its parent if
+  that is a body) is never a wall to the lens. Meshes work now (until 140 a mesh in the group threw in `_fade_tick` and stopped
+  the lens step; STORY faded through point nodes instead: those still work too). Rule `fade_mesh`.
+- **NO STICK AT GATES:** pushed into a wall, fence, post or hedge at any angle short of straight on she slides along it at her
+  full pace; straight on she stops, a push to either side frees her in 5 frames; a post's lip is peeled round; an inside corner
+  stops her; a kerb or a step (a flat top 4 to 52 cm up) is still hers to hop, never slid along. A funnel draws her through a
+  gate, doorway or hedge gap within a metre of her path (at most 25 degrees, stick within 45 degrees, her way blocked, never at a
+  run, never into a gap under a table). TOWN: a wall she should hop by herself when run at with the stick held: set
+  `collider.set_meta("dog_hop", true)` (nothing sets it today). Tests read `dog.wall_slide`, `dog.funnel_deg`,
+  `dog.slide_frames`, `dog.funnel_frames`, `dog.peels`, `dog.corner_frames`.
+- **BEAT LENS BOTH SIDES:** the beat lens weighs both sides as each would stand (pulled in by its wall) and takes the one that
+  holds her head top and the dog's head and chin with 8 % to spare (else the one nearest to it); then every frame its field of
+  view opens (up to 80 degrees) as far as needed to keep them in from where the lens really stands. `cam.beat_lens` gains
+  `sides`, `holds`, `fov`, `fov_max`.
+
 ## The DOG lane, 5 Dec 2026, brief 136 (the beat lens and the asks; the commits of 16:05-17:14 say "brief 133" by mistake: it is 136): what changed
 
 - **THE BEAT LENS (BEAT LENS READY):** when a person PERFORMS a beat at her (the old lady's `perform("tut_tut", dog)`; any person
