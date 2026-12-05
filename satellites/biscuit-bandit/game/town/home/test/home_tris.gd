@@ -13,6 +13,7 @@ func _ready() -> void:
 	for x in OS.get_cmdline_user_args():
 		var kv := (x as String).trim_prefix("--").split("=")
 		a[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	StreetGeo.count_prims = a.has("census")
 	get_tree().root.size = Vector2i(844, 390)      # the page's frustum (a phone on its side), not the headless window's
 	s = load("res://town/home/home.tscn").instantiate()
 	add_child(s)
@@ -38,6 +39,16 @@ func _ready() -> void:
 		for i in 8:
 			await get_tree().process_frame
 		_count(v, int(a.get("top", "40")))
+	if a.has("census"):
+		var rows := []
+		for k in StreetGeo.prim_count:
+			var arr: Array = StreetGeo._prims[k]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			var t: int = (idx.size() if idx != null and idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+			rows.append([t * int(StreetGeo.prim_count[k]), k, StreetGeo.prim_count[k], t])
+		rows.sort_custom(func(x, y): return x[0] > y[0])
+		for r in rows.slice(0, 25):
+			print("PRIM %7d tris  %-22s x%5d  (%d each)" % r)
 	if a.has("kids"):
 		_kids()
 	get_tree().quit()
@@ -165,7 +176,7 @@ func _count(v: String, top: int) -> void:
 		rows.append([t * (int(inside) + int(sh)), t, inside, sh, p])
 	rows.sort_custom(func(x, y): return x[0] > y[0])
 	print("VIEW %s cam %s: main %d calls %d tris; shadow %d calls %d tris; total %d" % [v, cp.snapped(Vector3.ONE * 0.1), tot[2], tot[0], tot[3], tot[1], tot[0] + tot[1]])
-	print("ROW %-14s calls %4d tris %6d (main %6d shadow %6d)" % [v, tot[2] + tot[3], tot[0] + tot[1], tot[0], tot[1]])
+	print("ROW %-14s calls %4d tris %6d (main %6d shadow %6d) culled %d (%.2f ms; list %d made in %.2f ms)" % [v, tot[2] + tot[3], tot[0] + tot[1], tot[0], tot[1], s.home.cull_hidden_n, s.home.cull_ms, s.home._kc_list.size(), s.home.cull_list_ms])
 	if top <= 0:
 		return
 	print("  IN_SUN_REACH main tris %d calls %d" % lit2)

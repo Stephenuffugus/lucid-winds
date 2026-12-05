@@ -103,6 +103,10 @@ var life: HomeLife               # the wind and the idle life (step 10)
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	var c0 := TownStream.cpu_ns()
+	var rings0 := StreetGeo.cyl_rings
+	StreetGeo.cyl_rings = 0          # (step 10) HOME's cylinders without the rings nobody sees (StreetGeo)
+	var floor0 := StreetGeo.floor_y
+	StreetGeo.floor_y = 0.03         # and no undersides of what stands on the ground
 	corner = HomeCorner.new()
 	corner.name = "Corner"
 	add_child(corner)
@@ -120,10 +124,15 @@ func _ready() -> void:
 	for k in HomePlaces.PADS:
 		var pp: Vector3 = HomePlaces.PERCHES.crow[k]
 		g.collide(Vector3(0.3, 0.1, 0.3), Transform3D(Basis(), pp - Vector3(0, 0.05, 0)), L_PERCH)
+	var fin: Array[MeshInstance3D] = []
 	for mi in g.finish():
+		# (step 10, "Home fits") the far ring round HOME was ONE mesh, drawn whole in every view, the half
+		# behind the lens too: cut in FAR_PIECE_M pieces so the frustum leaves out what is behind
+		fin.append_array(HomeGeo.resplit(mi, FAR_PIECE_M, 150) if str(mi.name) == "Baked_far" else [mi])
+	for mi in fin:
 		var nm := str(mi.name).replace("Baked_", "")
 		var grp := nm.split("_")[0] + ("_fine" if nm.contains("_fine") else "")
-		if nm == "ground" or nm == "far":
+		if nm == "ground" or nm.begins_with("far"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if nm.contains("_ns"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # "_ns": no shadow, always drawn
@@ -139,6 +148,8 @@ func _ready() -> void:
 		spot_meshes[spot].append(mi)
 		for si in mi.mesh.get_surface_count():
 			tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	StreetGeo.cyl_rings = rings0
+	StreetGeo.floor_y = floor0
 	_repeats()
 	hide_rects = {
 		"lane": Rect2(STREET_W, LANE.x, V0 - STREET_W, LANE.y - LANE.x),
@@ -163,6 +174,7 @@ func _ready() -> void:
 	build_cpu_ms = (TownStream.cpu_ns() - c0) / 1000000.0      # the main thread's own clock (the box's load is not in it)
 
 var build_cpu_ms := 0.0
+const FAR_PIECE_M := 30.0
 
 ## HER KITCHEN'S PORTALS (step 10, the budget): with the camera inside her kitchen, only what can be seen
 ## through its door or its window is drawn. Her basket at evening with the passers-by was 74 / 62,645: the
@@ -172,38 +184,134 @@ var build_cpu_ms := 0.0
 ## the camera through the door's and the window's edges; what is outside both is hidden, and shown again
 ## the moment it is in sight or the camera leaves the kitchen. (The lane's floor keeps its own rule.)
 const KITCHEN_IN := Rect2(6.6, -11.9, 5.3, 5.3)
-var _kc_hidden := {}
 var _kc_t := 0
-var _kc_list: Array = []
-func _kitchen_cull(cam: Camera3D, c: Vector3) -> void:
+var _kc_list: Array = []          # [node, its box in HOME's coordinates, moves] for every drawn thing a cull may leave out
+var _kc_built := -1000
+var _cull_hidden := {}            # node -> "vis" (not drawn) or "main" (its shadow only: a caster)
+var _cull_eye := Vector3(INF, 0, 0)
+var _cull_inside := false
+var cull_ms := 0.0                # the last pass's cost (the rule home_occlude reads it)
+var cull_hidden_n := 0
+var cull_list_ms := 0.0
+
+## The list, made again every few seconds (people and things come and go): each thing's box is worked out once,
+## in HOME's own coordinates; only what moves (people, anything on a rigid body) is measured again each pass.
+func _cull_list() -> Array:
+	if _kc_t - _kc_built < 240 and not _kc_list.is_empty():
+		return _kc_list
+	_kc_built = _kc_t
+	var tl := Time.get_ticks_usec()
+	_kc_list.clear()
+	var low := {}
+	for e in lane_low:
+		low[e[0]] = true
+	var inv := global_transform.affine_inverse()
+	# (people are not in it: the cast's people show and hide their own builds by distance, so a cull that
+	# hid one could show the wrong build again; they are a fifth of a view at most)
+	var roots: Array = [self]
+	for r in roots:
+		for g in (r as Node).find_children("*", "GeometryInstance3D", true, false):
+			if low.has(g) or str(g.name) == "GateMesh":
+				continue
+			if g.get_parent() is HomeBasket:
+				continue
+			# the lights and the idle life show and hide themselves by the part of the day: not ours to touch
+			if (lights and lights.is_ancestor_of(g)) or (life and life.is_ancestor_of(g)):
+				continue
+			var gi := g as GeometryInstance3D
+			var moves := false
+			var cast := false
+			var p := gi.get_parent()
+			while p != null and p != self:
+				var sc: Script = p.get_script()
+				if sc != null and sc.resource_path.begins_with("res://cast/"):
+					cast = true
+					break
+				if p is RigidBody3D or p is CharacterBody3D:
+					moves = true          # a bin she knocks about: measured again each pass
+				p = p.get_parent()
+			if cast:
+				continue
+			var box: AABB = inv * (gi.global_transform * gi.get_aabb())
+			if box.size.x > 30.0 or box.size.z > 30.0:
+				continue          # never wholly behind anything
+			_kc_list.append([gi, box.grow(0.05), moves])
+	cull_list_ms = (Time.get_ticks_usec() - tl) / 1000.0
+	return _kc_list
+
+## THE CULLS (step 10, "Home fits": what cannot be seen is not drawn). Every few frames, and only when the lens
+## has moved (or every sixth frame for what walks), each drawn thing of HOME is tested: inside her kitchen,
+## against the door's and the window's portals; outside it, against the big screens of OCCLUDERS: a thing whose
+## box, seen from the lens, lies wholly behind a hedge or a house front is not drawn. A hidden thing that casts
+## a sun shadow keeps its shadow (drawn shadow-only), so no shadow leaves the screen.
+func _cull(cam: Camera3D, c: Vector3) -> void:
 	var inside := KITCHEN_IN.has_point(Vector2(c.x, c.z)) and c.y < 2.6
-	if not inside:
-		if not _kc_hidden.is_empty():
-			for n in _kc_hidden:
-				if is_instance_valid(n):
-					(n as Node3D).visible = true
-			_kc_hidden.clear()
-		return
 	_kc_t += 1
-	if _kc_t % 4 != 1:
+	if _kc_t % 3 != 1 and inside == _cull_inside:
 		return
-	if _kc_list.is_empty():
-		var low := {}
-		for e in lane_low:
-			low[e[0]] = true
-		var roots: Array = [self]
-		var ex := get_tree().current_scene.get_node_or_null("Extras") if get_tree().current_scene else null
-		if ex:
-			roots.append(ex)
-		for r in roots:
-			for g in (r as Node).find_children("*", "GeometryInstance3D", true, false):
-				var nm := str(g.name)
-				if low.has(g) or nm.begins_with("Baked_kitchen") or nm == "GateMesh":
+	# a still lens: a pass every sixth frame all the same (people walk, the dog knocks bins about)
+	if inside == _cull_inside and c.distance_to(_cull_eye) < 0.15 and _kc_t % 6 != 1:
+		return
+	var t0 := Time.get_ticks_usec()
+	_cull_inside = inside
+	_cull_eye = c
+	var want := {}
+	var list := _cull_list()
+	var inv := global_transform.affine_inverse()
+	var portals := _kitchen_portals(c) if inside else []
+	var occ := [] if inside else _occluders_for(c)
+	if inside or not occ.is_empty():
+		for it in list:
+			if not is_instance_valid(it[0]):
+				continue          # freed since the list was made (a reaction's piece)
+			var gi := it[0] as GeometryInstance3D
+			var box: AABB = it[1]
+			if it[2]:
+				box = inv * (gi.global_transform * gi.get_aabb())
+			if inside:
+				if str(gi.name).begins_with("Baked_kitchen"):
 					continue
-				if g.get_parent() is HomeBasket:
-					continue
-				_kc_list.append(g)
-	var e := cam.global_position
+				var seen := false
+				for pt in portals:
+					if _box_through(box, c, pt[0], pt[1], pt[2]):
+						seen = true
+						break
+				if not seen:
+					want[gi] = "vis"
+			else:
+				for o in occ:
+					if _behind(box, c, o):
+						want[gi] = "main" if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON else "vis"
+						break
+	# apply: show what is no longer hidden, hide what newly is
+	for n in _cull_hidden.keys():
+		if want.has(n) and want[n] == _cull_hidden[n]:
+			continue
+		if is_instance_valid(n):
+			_cull_show(n as GeometryInstance3D, _cull_hidden[n])
+		_cull_hidden.erase(n)
+	for n in want:
+		if _cull_hidden.has(n):
+			continue
+		var gi := n as GeometryInstance3D
+		if want[n] == "vis":
+			if not gi.visible:
+				continue      # hidden by its own owner: not ours to show again
+			gi.visible = false
+		else:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_cull_hidden[n] = want[n]
+	cull_hidden_n = _cull_hidden.size()
+	cull_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+func _cull_show(gi: GeometryInstance3D, how: String) -> void:
+	if how == "vis":
+		gi.visible = true
+	else:
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+## Her kitchen's door and window as portals, in HOME's coordinates, from the eye e (HOME's coordinates).
+func _kitchen_portals(e: Vector3) -> Array:
 	var portals := []
 	for pr in [[Vector2(HomeCorner.KDOOR.x, HomeCorner.KDOOR.y), Vector2(0.0, HomeCorner.KDOOR_H)], [Vector2(HomeCorner.KWIN.x, HomeCorner.KWIN.y), Vector2(HomeCorner.KWIN_Y.x, HomeCorner.KWIN_Y.y)]]:
 		var xa: float = pr[0].x - 0.05
@@ -211,7 +319,7 @@ func _kitchen_cull(cam: Camera3D, c: Vector3) -> void:
 		var ya: float = pr[1].x - 0.05
 		var yb: float = pr[1].y + 0.05
 		var zf := HomeCorner.KZ.y
-		var q := [to_global(Vector3(xa, ya, zf)), to_global(Vector3(xb, ya, zf)), to_global(Vector3(xb, yb, zf)), to_global(Vector3(xa, yb, zf))]
+		var q := [Vector3(xa, ya, zf), Vector3(xb, ya, zf), Vector3(xb, yb, zf), Vector3(xa, yb, zf)]
 		var mid: Vector3 = (q[0] + q[2]) * 0.5
 		var planes := []
 		for i in 4:
@@ -219,47 +327,75 @@ func _kitchen_cull(cam: Camera3D, c: Vector3) -> void:
 			if n.dot(mid - e) < 0.0:
 				n = -n
 			planes.append(n)
-		var wn := (global_transform.basis * Vector3(0, 0, 1)).normalized()     # out of the door: south
-		portals.append([planes, wn, mid])
-	for g in _kc_list:
-		if not is_instance_valid(g):
-			continue
-		var gi := g as GeometryInstance3D
-		var box: AABB = gi.global_transform * gi.get_aabb()
-		var seen := false
-		for pt in portals:
-			if _box_through(box, e, pt[0], pt[1], pt[2]):
-				seen = true
-				break
-		if seen:
-			if _kc_hidden.has(gi):
-				gi.visible = true
-				_kc_hidden.erase(gi)
-		elif gi.visible:
-			gi.visible = false
-			_kc_hidden[gi] = true
+		portals.append([planes, Vector3(0, 0, 1), mid])      # out of the door: south
+	return portals
 
-func _box_through(box: AABB, e: Vector3, planes: Array, wn: Vector3, mid: Vector3) -> bool:
-	var corners := []
-	for k in 8:
-		corners.append(box.get_endpoint(k))
-	# wholly behind the door's wall (inside the house): not through this portal
-	var beyond := false
-	for p in corners:
-		if (p - mid).dot(wn) > -0.05:
-			beyond = true
-			break
-	if not beyond:
+## The screens, in HOME's coordinates: [axis (0 = a plane x = k, 1 = a plane z = k), k, the side the lens must
+## be on (+1 / -1), the span along the other ground axis, the height], each a solid face with no hole in it.
+## Shrunk by OCC_MARGIN on every edge, so a lens that moved a little since the last pass never sees round one.
+const OCC_MARGIN := 0.25
+const OCCLUDERS := [
+	[0, -8.4, -1, Vector2(-12.0, 2.6), Vector2(0.0, 1.7)],     # the old lady's west hedge, from the green
+	[0, -7.6, 1, Vector2(-12.0, 2.6), Vector2(0.0, 1.7)],      # the same hedge, from her garden
+	[0, 12.0, -1, Vector2(-12.0, 2.6), Vector2(0.0, 1.8)],     # her east hedge (the dog's yard and kitchen side)
+	[0, 12.8, 1, Vector2(-12.0, 2.6), Vector2(0.0, 1.8)],      # the same, from the postman's
+	[1, -3.5, 1, Vector2(12.8, 32.8), Vector2(0.0, 5.6)],      # the postman's and the quiet house's fronts
+	[1, -9.0, -1, Vector2(12.8, 32.8), Vector2(0.0, 5.6)],     # their backs (from the back yards and the lane)
+	[1, -4.0, 1, Vector2(-6.0, -2.0), Vector2(0.0, 2.7)],      # the cottage's solid west part, front
+	[1, -9.0, -1, Vector2(-6.0, -2.0), Vector2(0.0, 2.7)],     # and back
+]
+func _occluders_for(c: Vector3) -> Array:
+	var out := []
+	for o in OCCLUDERS:
+		var ax: int = o[0]
+		var cc: float = c.x if ax == 0 else c.z
+		if (cc - float(o[1])) * float(o[2]) > 0.05 and c.y < (o[4] as Vector2).y + 3.0:
+			out.append(o)
+	return out
+
+## Is the box (HOME's coordinates) wholly behind the screen o, seen from the eye c? Every corner of the box
+## beyond the screen's plane, and every corner's line to the eye crossing the plane inside the screen.
+func _behind(box: AABB, c: Vector3, o: Array) -> bool:
+	var ax: int = o[0]
+	var k: float = o[1]
+	var sd: float = o[2]
+	var span: Vector2 = o[3]
+	var hy: Vector2 = o[4]
+	var lo := (box.position.x if ax == 0 else box.position.z)
+	var hi := (box.end.x if ax == 0 else box.end.z)
+	# the whole box on the far side of the plane
+	if sd > 0.0:
+		if hi > k - 0.02:
+			return false
+	elif lo < k + 0.02:
 		return false
-	for n in planes:
-		var out := true
-		for p in corners:
-			if (n as Vector3).dot((p as Vector3) - e) >= 0.0:
-				out = false
-				break
-		if out:
+	var ec := c.x if ax == 0 else c.z
+	var eu := c.z if ax == 0 else c.x
+	for i in 8:
+		var p := box.get_endpoint(i)
+		var pc := p.x if ax == 0 else p.z
+		var pu := p.z if ax == 0 else p.x
+		var t := (k - ec) / (pc - ec)
+		var u := eu + (pu - eu) * t
+		if u < span.x + OCC_MARGIN or u > span.y - OCC_MARGIN:
+			return false
+		var y := c.y + (p.y - c.y) * t
+		if y < hy.x - 0.5 or y > hy.y - OCC_MARGIN:
 			return false
 	return true
+
+func _box_through(box: AABB, e: Vector3, planes: Array, wn: Vector3, mid: Vector3) -> bool:
+	# (each test on the box's corner furthest along the normal: one dot product, not eight)
+	# wholly behind the door's wall (inside the house): not through this portal
+	if (_support(box, wn) - mid).dot(wn) <= -0.05:
+		return false
+	for n in planes:
+		if (n as Vector3).dot(_support(box, n) - e) < 0.0:
+			return false
+	return true
+
+static func _support(box: AABB, n: Vector3) -> Vector3:
+	return Vector3(box.end.x if n.x >= 0.0 else box.position.x, box.end.y if n.y >= 0.0 else box.position.y, box.end.z if n.z >= 0.0 else box.position.z)
 ## The back lane's floor and its small things (the setts, the bins' shapes, the glove, the gutter's bits:
 ## nothing taller than 1.5 m) are seen only from the lane itself, from the lock-up yard (open to it) and,
 ## for the lane's west end, from the green (open to its mouth). From anywhere else the north houses, the
@@ -278,7 +414,7 @@ func _process(_dt: float) -> void:
 	if cam == null or lane_low.is_empty():
 		return
 	var c := to_local(cam.global_position)
-	_kitchen_cull(cam, c)
+	_cull(cam, c)
 	var all := c.z < LANE_SOUTH or c.x > LANE_HIDE_X.y or c.y >= LANE_HIDE_Y
 	var west := all or c.x < LANE_HIDE_X.x
 	var key := int(all) * 2 + int(west)

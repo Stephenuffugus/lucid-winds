@@ -30,6 +30,7 @@ const DECO_FAR := 15.0             # was 18 (5 Dec: from the green end her back 
 const KITCHEN_FAR := 16.0          # her kitchen's inside is not drawn from further (it is seen only through its door and window)
 func _ready() -> void:
 	super()
+	_resplit()
 	for mi in baked:
 		if str(mi.name).begins_with("Baked_deco"):
 			mi.visibility_range_end = DECO_FAR
@@ -39,6 +40,34 @@ func _ready() -> void:
 			kitchen_meshes.append(mi)
 	_basket_marker()
 	_dog_gate()
+
+## THE CORNER IN PIECES (step 10, "Home fits"): the story's baker keeps a group in 400 m cells, so the corner
+## was four quarter-meshes (the cottage and her back garden, her room and the kitchen, the front gardens) and
+## each was drawn whole whenever any corner of it was in view or in the sun's shadow reach. Here each mesh is
+## cut again into PIECE_M cells by where each triangle sits: the same triangles, the same colours, the same
+## settings; the frustum, the shadow pass and the draw distances can now leave out what is not in view.
+const PIECE_M := 6.0
+const PIECE_MIN := 300
+func _resplit() -> void:
+	var pm := PIECE_M
+	var pmin := PIECE_MIN
+	for a in OS.get_cmdline_user_args():      # measuring only (home_tris): piece_m=, piece_min=
+		if a.begins_with("piece_m="):
+			pm = float(a.substr(8))
+		elif a.begins_with("piece_min="):
+			pmin = int(a.substr(10))
+	var out: Array[MeshInstance3D] = []
+	for mi in baked:
+		var nm := str(mi.name)
+		if nm.begins_with("Baked_ground") or nm.begins_with("Baked_far"):
+			out.append(mi)
+			continue
+		out.append_array(HomeGeo.resplit(mi, pm, pmin))
+	baked = out
+	room_meshes.clear()
+	for mi in baked:
+		if str(mi.name).begins_with("Baked_room"):
+			room_meshes.append(mi)
 
 # ---------------------------------------------------------------- A. HER KITCHEN (step 10: the evening starts and ends in her basket)
 ## The book's spot A, built into HOME (it was a separate place: the drawer's Kitchen stays as it is). The

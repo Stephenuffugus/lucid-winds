@@ -292,6 +292,14 @@ func _home_page_options() -> void:
 			var wl: Node = (load("res://world/world_light.gd") as Script).new()
 			get_tree().root.add_child(wl)
 			wl.call("show", "home", self)
+	if args.has("rounds"):
+		# (step 10, "Home fits") the cast's residents on their rounds, settled at the page's part of the day:
+		# the budget with everyone in it (the STORY lane adds the same one node in the game)
+		var r: Node = (load("res://cast/rounds.gd") as Script).new()
+		r.name = "Rounds"
+		home.add_child(r)
+		r.call("populate")
+		r.call("settle", str(args.get("part", "evening")))
 	if args.has("extras"):
 		var pw: Dictionary = home.places_world()
 		var ex: Node3D = (load("res://cast/extras.gd") as Script).new()
