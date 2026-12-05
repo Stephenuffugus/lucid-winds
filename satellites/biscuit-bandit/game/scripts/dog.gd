@@ -86,6 +86,7 @@ func set_mood(name: String, strength := 1.0, seconds := 0.0) -> void:
 		# step 10: the caught look ("Tut tut"), a cower that ends in one hopeful wag
 		caught_len = seconds if seconds > 0.0 else 4.0
 		caught_t = caught_len
+		_caught_side = lens_side()
 		lie_on = false
 		sitting = false
 	elif caught_t > 0.0:
@@ -159,6 +160,7 @@ var _wake_shook := false
 var _wake_yawned := false
 func nap() -> void:
 	napping = true
+	nap_t = 0.0
 	wake_t = -1.0
 	lie_on = false
 	sitting = false
@@ -208,6 +210,64 @@ func _wake_move(mi: Vector3, dt: float) -> Vector3:
 		return forward() * 0.5           # out of the basket: a few slow steps
 	return Vector3.ZERO
 
+## ASLEEP, SHE BREATHES (brief 133): while she naps the brain sends a slow breath (channel `breath`,
+## NAP_BREATH s a breath, in over 40 % of it, out over the rest), an ear that twitches now and then
+## (`ear_l` / `ear_r`, a double flick of about 0.35 s every 3.5 to 8 s), and a paw that runs in a
+## dream once in a while (`dream_run`, 1.8 s every 10 to 18 s, the first at about 7 s, a tail thump
+## with it). Seeded: the same nap looks the same every time (the title). State: nap_twitches, nap_dreams.
+const NAP_BREATH := 3.2
+var nap_t := 0.0
+var nap_twitches := 0
+var nap_dreams := 0
+var _nap_next_ear := 2.6
+var _nap_ear_side := 1
+var _nap_ear_t := -1.0
+var _nap_next_dream := 7.0
+var _nap_dream_t := -1.0
+var _nap_rng := RandomNumberGenerator.new()
+func _nap_life(c: Dictionary) -> void:
+	var dt := get_physics_process_delta_time()
+	if nap_t <= 0.0:
+		_nap_rng.seed = 5133
+		_nap_next_ear = 2.6
+		_nap_next_dream = 7.0
+		_nap_ear_t = -1.0
+		_nap_dream_t = -1.0
+	nap_t += dt
+	var x := fposmod(nap_t / NAP_BREATH, 1.0)
+	var b := smoothstep(0.0, 1.0, x / 0.4) if x < 0.4 else 1.0 - smoothstep(0.0, 1.0, (x - 0.4) / 0.55)
+	c["breath"] = b
+	# the ear
+	if _nap_ear_t < 0.0 and nap_t >= _nap_next_ear:
+		_nap_ear_t = 0.0
+		_nap_ear_side = 1 if _nap_rng.randf() < 0.5 else -1
+		nap_twitches += 1
+	if _nap_ear_t >= 0.0:
+		_nap_ear_t += dt
+		var k := _nap_ear_t / 0.36
+		if k >= 1.0:
+			_nap_ear_t = -1.0
+			_nap_next_ear = nap_t + _nap_rng.randf_range(3.5, 8.0)
+		else:
+			var flick := maxf(0.0, sin(k * TAU)) * (1.0 if k < 0.5 else 0.6)
+			c["ear_l" if _nap_ear_side > 0 else "ear_r"] = 0.85 * flick
+	# the dream
+	if _nap_dream_t < 0.0 and nap_t >= _nap_next_dream:
+		_nap_dream_t = 0.0
+		nap_dreams += 1
+	if _nap_dream_t >= 0.0:
+		_nap_dream_t += dt
+		var kd := _nap_dream_t / 1.8
+		if kd >= 1.0:
+			_nap_dream_t = -1.0
+			_nap_next_dream = nap_t + _nap_rng.randf_range(10.0, 18.0)
+		else:
+			var w := sin(kd * PI)
+			c["dream_run"] = w
+			c["tail_wag"] = 0.25 * w
+			c["tail_rate"] = 1.6
+			c["brow"] = 0.3 * w
+
 func _wake_channels() -> void:
 	if not napping and wake_t < 0.0:
 		return
@@ -218,6 +278,7 @@ func _wake_channels() -> void:
 		channels["blink"] = 1.0
 		channels["tail_wag"] = 0.0
 		channels.erase("look")
+		_nap_life(channels)
 		return
 	var t := wake_t
 	# lying: asleep (1) to head up (LIE_AWAKE) over the lift, up off the floor in the stretch
@@ -264,6 +325,7 @@ const STEAL_SNAP := 0.12
 const STEAL_GULP := 0.55
 const STEAL_LOCK := 0.45
 const STEAL_SPIN := 1.6
+const STEAL_LICK := 0.55         # brief 133: the lick of the lips after the gulp
 const STEAL_BUZZ_MS := 45
 signal ate(item: Node3D)
 var steal_t := -1.0
@@ -380,6 +442,10 @@ func _steal_channels() -> void:
 		# the gulp travels down her throat: 0 at the jaw, 1 at her chest
 		channels["gulp"] = clampf((t1 - STEAL_SNAP) / STEAL_GULP, 0.0, 1.0)
 	body.head_extra = body.head_extra + Vector3(-0.5 * gulp, 0, 0)
+	# brief 133: a lick of the lips after the gulp (0.55 s)
+	var tl := t1 - (STEAL_SNAP + STEAL_GULP)
+	if tl > 0.0 and tl < STEAL_LICK:
+		channels["lick"] = sin(tl / STEAL_LICK * PI)
 	if t1 > STEAL_SNAP + STEAL_GULP * 0.6:
 		var ks := clampf((STEAL_SNAP + STEAL_GULP + STEAL_SPIN - t1) / 0.4, 0.0, 1.0)
 		channels["tail_spin"] = ks
@@ -398,6 +464,14 @@ const CAUGHT_HOPE := 0.9
 const CAUGHT_LOCK := 0.8
 var caught_t := 0.0
 var caught_len := 0.0
+var _caught_side := 1.0
+## Which side of her the lens is on now (+1 her right, -1 her left; right when it is straight behind).
+func lens_side() -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return 1.0
+	var lx := (cam.global_position - global_position).dot(global_transform.basis.x)
+	return -1.0 if lx < -0.15 else 1.0
 func _caught_channels() -> void:
 	if caught_t <= 0.0:
 		return
@@ -416,6 +490,9 @@ func _caught_channels() -> void:
 	channels["tail_wag"] = 0.9 * hope * (1.0 - clampf((hl * 0.25 - caught_t) / 0.2, 0.0, 1.0))
 	channels["tail_rate"] = 1.3
 	channels["caught"] = low
+	# brief 133: from behind, she turns her head toward the lens (one wide eye shows) and lifts the paw on
+	# that side; the side is fixed when she is caught (+1 the lens on her right)
+	channels["caught_side"] = _caught_side
 	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:
 		channels["look"] = mood.person_pos       # up at who caught her, if the story said who
 

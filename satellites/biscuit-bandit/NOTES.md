@@ -19,6 +19,20 @@
   the top stays clear of controls either way. (KINDS: your `_draw_goals` override can go.)
 - **frame_share is a wall-clock rule:** under the box's load of 14 to 16 (six lanes' engines at once) it fails with the OLD camera
   as well (16:29, old 5,017 us per frame, new 4,622 us); it passed at 16:03 under a lighter load. Re-run it on a quiet box.
+- **ASLEEP, SHE BREATHES (asked by WORLD):** `dog.nap()` now sends `breath` (3.2 s a breath, in over 40 %), an ear twitch
+  (`ear_l`/`ear_r`, every 3.5-8 s, the first at 2.6 s) and `dream_run` (1.8 s every 10-18 s, the first at 7 s, a small tail thump).
+  The body swells ONLY the skin weighted to the root (her barrel) about `BREATH_AT`: the back rises 2.6 cm, the flanks 1.3 cm each
+  side (4.5 px from 2 m at 844 x 390); the front paws paddle. Seeded: the same nap every time. Rule `asleep_breathes`.
+  WORLD: the title's 6 % scale stand-in can go.
+- **DUST THAT BELONGS TO THE HOUR (asked by WORLD):** `DogDust` is a `day_listener` (`on_day_part`): its puffs carry the hour's
+  light (`DogDust.LIGHT`: night 0.13/0.16/0.24, evening warm 0.74/0.6/0.46) and the warmth of any lamp's pool they rise in (group
+  `lamp`, metas colour/reach/on). Unshaded still: ONE draw call, no light passes. Pavement puff luminance: midday 0.93, evening
+  0.58, night 0.15, night in a pool 0.69 (warm). Rule `dust_by_hour`.
+- **SEEN FROM BEHIND (5):** caught, her head turns 0.75 rad toward the lens (`caught_side`, fixed when caught; only a quarter of it
+  while she looks up at whoever caught her) and the paw she lifts is the one on the lens side; the gulp's throat swell is doubled
+  (`GULP_X` 0.64) and a LICK follows (channel `lick`, 0.55 s, the tongue up over the nose and across); in a turn the head LEADS in
+  (`HEAD_LEAD` 0.6 x the lean) and the tail STREAMS out (`TAIL_STREAM` 0.55 x, more to the tip). Rule `seen_from_behind`.
+  KINDS: new channels only (`breath`, `dream_run`, `lick`, `caught_side`) and new consts/vars; no function renamed or removed.
 
 ## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
 

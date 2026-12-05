@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away", "camera_walls", "frame_two", "hand_two_shot", "frame_share", "beat_lens", "dog_hello_held", "asleep_breathes", "dust_by_hour", "seen_from_behind"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -97,6 +97,9 @@ func _ready() -> void:
 			"frame_two": r = await case_frame_two()
 			"beat_lens": r = await case_beat_lens()
 			"dog_hello_held": r = await case_dog_hello_held()
+			"asleep_breathes": r = await case_asleep_breathes()
+			"dust_by_hour": r = await case_dust_by_hour()
+			"seen_from_behind": r = await case_seen_from_behind()
 			"hand_two_shot": r = await case_hand_two_shot()
 			"frame_share": r = await case_frame_share()
 		r["case"] = c
@@ -3665,5 +3668,199 @@ func case_dog_hello_held() -> Dictionary:
 	out["goal_strip_drawn_off_on"] = [tris_off, tris_on]
 	ok = ok and tris_off == 0 and tris_on > 0
 	fl.queue_free()
+	out["pass"] = ok
+	return out
+
+## Brief 133 (asked by WORLD): asleep, she BREATHES: over 12 s of a nap the top of her back rises and
+## falls at least 2 cm (at least 3 px seen from two metres at 844 x 390), about 19 breaths a minute;
+## an ear twitches at least once; a paw runs in a dream at least once; she stays lying with her eyes
+## shut all the while; the stick still wakes her at once.
+func case_asleep_breathes() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	g.dog.nap()
+	var lo := 9.0
+	var hi := -9.0
+	var wide := 0.0
+	var tops := 0
+	var last := 0.0
+	var rising := false
+	var ears := 0
+	var dream := 0.0
+	var lie_min := 9.0
+	var blink_min := 9.0
+	var paw_swing := 0.0
+	var hip0 := 9.0
+	var hip1 := -9.0
+	for i in 720:
+		await frames(1)
+		var sh: Vector3 = g.dog.body.breath_shift()
+		var side: Vector3 = g.dog.body.breath_shift(Vector3(0.13, 0.33, -0.05))
+		lo = minf(lo, sh.y)
+		hi = maxf(hi, sh.y)
+		wide = maxf(wide, side.x)
+		var b := float(g.dog.channels.get("breath", 0.0))
+		if rising and b < last:
+			tops += 1
+		rising = b > last
+		last = b
+		dream = maxf(dream, float(g.dog.channels.get("dream_run", 0.0)))
+		lie_min = minf(lie_min, float(g.dog.channels.get("lie", 0.0)))
+		blink_min = minf(blink_min, float(g.dog.channels.get("blink", 0.0)))
+		var l0 = g.dog.body.get("_leg")
+		if l0 is Array:
+			hip0 = minf(hip0, (l0[0] as Vector3).x)
+			hip1 = maxf(hip1, (l0[0] as Vector3).x)
+	ears = int(g.dog.nap_twitches)
+	var px_per_m := 390.0 / (2.0 * tan(deg_to_rad(58.0) * 0.5) * 2.0)
+	# the stick wakes her at once
+	stick(Vector3(0, 0, -1), 0.8)
+	await frames(3)
+	var woke: bool = not g.dog.napping
+	_release_all()
+	await frames(30)
+	fl.queue_free()
+	var rise := hi - lo
+	var out := {"back_rise_m": snappedf(rise, 0.001), "back_rise_px_at_2m": snappedf(rise * px_per_m, 0.1), "flank_out_m": snappedf(wide, 0.001),
+		"breaths_in_12s": tops, "ear_twitches": ears, "dreams": int(g.dog.nap_dreams), "dream_max": snappedf(dream, 0.01),
+		"hip0_swing_rad": snappedf(hip1 - hip0, 0.01), "lie_min": lie_min, "eyes_shut_min": blink_min, "stick_wakes": woke}
+	out["pass"] = rise >= 0.02 and rise * px_per_m >= 3.0 and tops >= 3 and tops <= 5 and ears >= 1 and dream > 0.9 and lie_min >= 1.0 and blink_min >= 1.0 and woke and hip1 - hip0 > 0.4
+	return out
+
+## Brief 133 (asked by WORLD): dust that BELONGS TO THE HOUR. The same pavement puff at midday, at night
+## out of any pool, and at night at the foot of a lamp (group lamp, on, warm, reach 5 m): at night it is
+## at most a third as bright as at midday (no white blob); in the pool it is at least twice as bright as
+## out of it and warm (red over blue); the part of day fades in over its seconds; still ONE MultiMesh.
+func case_dust_by_hour() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(10)
+	var du: DogDust = g.dog.dust
+	var lamp := Marker3D.new()
+	lamp.add_to_group("lamp")
+	lamp.set_meta("colour", Color(1.0, 0.82, 0.5))
+	lamp.set_meta("reach", 5.0)
+	lamp.set_meta("on", false)
+	g.add_child(lamp)
+	lamp.global_position = Vector3(6.0, Y + 4.0, 0.0)
+	var col: Color = DogDust.GROUND["pavement"]
+	var res := {}
+	for shot in [["midday", Vector3(0, Y, 0), false], ["night", Vector3(0, Y, 0), true], ["night_pool", Vector3(5.6, Y, 0.3), true], ["evening", Vector3(0, Y, 0), true]]:
+		var pt: String = shot[0].split("_")[0]
+		lamp.set_meta("on", shot[2])
+		du.on_day_part(pt, 0.0)
+		du.ps.clear()
+		du.puff(shot[1], Vector3.ZERO, 0.2, col, 0.9, 0.0)
+		du.tick(0.05)
+		var c: Color = du.ps[0][5]          # the colour the quad is drawn in (headless has no instance buffer to read)
+		res[shot[0]] = [snappedf(c.r, 0.01), snappedf(c.g, 0.01), snappedf(c.b, 0.01), snappedf(c.get_luminance(), 0.01)]
+	# the fade: from night to morning over 2 s, half way it is between
+	du.on_day_part("night", 0.0)
+	du.on_day_part("morning", 2.0)
+	du.tick(1.0)
+	var half: float = du.light_now.get_luminance()
+	du.on_day_part("midday", 0.0)
+	lamp.queue_free()
+	var mmi := 0
+	for n in g.dog.find_children("*", "MultiMeshInstance3D", true, false):
+		mmi += 1
+	fl.queue_free()
+	var mid: float = res["midday"][3]
+	var night: float = res["night"][3]
+	var pool: float = res["night_pool"][3]
+	var out := {"pavement_puff_rgbl": res, "fade_half_lum": snappedf(half, 0.01), "dust_multimeshes": mmi}
+	out["pass"] = night <= mid / 3.0 and pool >= night * 2.0 and float(res["night_pool"][0]) > float(res["night_pool"][2]) * 1.2 \
+		and half > night and half < 0.9 and mmi == 1 and res["evening"][3] < mid and res["evening"][3] > night
+	return out
+
+## Brief 133 (5), what a stranger could not name from behind: (a) CAUGHT: with the lens behind and a
+## little to her left, her head turns at least 0.5 rad toward the lens and the paw she lifts is the
+## LEFT front one; to her right: the right one; (b) THE GULP: the throat swells at least 1.5 x its girth
+## and a lick of the lips follows; (c) THE LEAN: in a turn at a trot the head leads INTO the turn (at
+## least 0.2 rad of yaw that way) while the tail streams OUT (its segments' yaw summed at least 0.35 rad
+## the other way) and the body rolls in.
+func case_seen_from_behind() -> Dictionary:
+	var fl := _far_floor()
+	var Y := -49.98
+	var b = g.dog.body
+	var out := {}
+	var ok := true
+	for side in [-1.0, 1.0]:
+		await place(Vector3(0, Y, 0), 0.0)
+		await frames(20)
+		g.cam.shot = {"yaw_off": 0.35 * side, "boom": 2.0, "h": 0.6, "look_h": 0.3}
+		await frames(3)
+		g.dog.set_mood("guilty", 1.0, 4.0)
+		var turn := 0.0
+		var lifted := -1
+		for i in 70:
+			await frames(1)
+			turn = maxf(turn, -b.head.rotation.y * side)
+			var l: Array = b._leg
+			if i == 60:
+				lifted = 0 if (l[0] as Vector3).y < -1.5 else (1 if (l[1] as Vector3).y < -1.5 else -1)
+		g.cam.shot = null
+		g.dog.set_mood("", 1.0, 0.0)
+		var want := 1 if side > 0.0 else 0
+		out["caught_lens_" + ("right" if side > 0.0 else "left")] = {"side_said": g.dog.channels.get("caught_side", 0.0), "head_turn_rad": snappedf(turn, 0.01), "paw_lifted": lifted}
+		ok = ok and turn >= 0.5 and lifted == want
+		await frames(30)
+	# the gulp and the lick
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	var food := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.14, 0.05, 0.1)
+	food.mesh = bm
+	g.add_child(food)
+	food.global_position = Vector3(0, Y + 0.45, -0.75)
+	g.dog.steal_beat(food)
+	var girth := 1.0
+	var lick := 0.0
+	var tongue_out := 0.0
+	for i in 150:
+		await frames(1)
+		var nl = b._bone_local.get(b.B["neck"], null)
+		if nl is Transform3D:
+			girth = maxf(girth, (nl as Transform3D).basis.get_scale().x)
+		lick = maxf(lick, float(g.dog.channels.get("lick", 0.0)))
+		var tl = b._bone_local.get(b.B["tongue"], null)
+		if tl is Transform3D:
+			tongue_out = maxf(tongue_out, -(tl as Transform3D).origin.z)
+	out["gulp"] = {"throat_girth_x": snappedf(girth, 0.01), "lick_max": snappedf(lick, 0.01), "tongue_out_m": snappedf(tongue_out, 0.003)}
+	ok = ok and girth >= 1.5 and lick > 0.9 and tongue_out > 0.03
+	food.queue_free()
+	await frames(60)
+	# the lean: a trot, then a hard turn to her right
+	await place(Vector3(0, Y, 0), 0.0)
+	await frames(20)
+	for i in 70:
+		stick(Vector3(0, 0, -1), 1.0)
+		await frames(1)
+	var lead := 0.0
+	var stream := 0.0
+	var roll := 0.0
+	var lean_max := 0.0
+	for i in 50:
+		stick(Vector3(1, 0, 0), 1.0)
+		await frames(1)
+		var lsg := signf(b.lean_now)
+		if absf(b.lean_now) < 0.15:
+			continue
+		lean_max = maxf(lean_max, absf(b.lean_now))
+		lead = maxf(lead, b.head.rotation.y * lsg)
+		var ty := 0.0
+		for tn in b.tail:
+			ty += (tn as Node3D).basis.get_euler().y
+		stream = maxf(stream, ty * lsg)
+		roll = maxf(roll, b.model.rotation.z * lsg)
+	_release_all()
+	await frames(40)
+	fl.queue_free()
+	out["lean"] = {"lean_max": snappedf(lean_max, 0.01), "head_into_rad": snappedf(lead, 0.01), "tail_out_rad": snappedf(stream, 0.01), "roll_in_rad": snappedf(roll, 0.01)}
+	ok = ok and lead >= 0.2 and stream >= 0.35 and roll > 0.1
 	out["pass"] = ok
 	return out

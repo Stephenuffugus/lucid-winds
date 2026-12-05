@@ -700,9 +700,38 @@ func _copy_to_bones() -> void:
 		if _fb_nodes.has(i):
 			(_fb_nodes[i] as Node3D).transform = _bone_local.get(i, Transform3D(Basis(), _rest_pos[i]))
 		if _rs_skel.is_valid():
-			RenderingServer.skeleton_bone_set_transform(_rs_skel, i, g * _rest_inv[i])
+			if i == 0 and breath_now > 0.001:
+				# the ribs: only the skin weighted to the root (the barrel) swells; the legs, the
+				# neck, the head and the tail follow the pose tree and do not move
+				RenderingServer.skeleton_bone_set_transform(_rs_skel, i, g * _breath_xf * _rest_inv[i])
+			else:
+				RenderingServer.skeleton_bone_set_transform(_rs_skel, i, g * _rest_inv[i])
+
+## ASLEEP, SHE BREATHES (brief 133, asked by WORLD for the title and the basket). Channel `breath`
+## (0 out .. 1 in, the brain's slow rhythm while she naps) times `lie`: the barrel of her body (the
+## skin weighted to the root only) swells about BREATH_AT: the top of her back rises about 2.5 cm and
+## her flanks widen about 1.3 cm each side at the top of a breath (4 to 5 px from two metres at
+## 844 x 390). The old 6 mm bob of the whole body stays under it. Channel `dream_run` paddles the paws.
+const BREATH_AT := Vector3(0, 0.2, -0.04)
+const BREATH_SCALE := Vector3(0.1, 0.095, 0.03)
+const DREAM_PADDLE := 0.34
+var breath_now := 0.0
+var _breath_xf := Transform3D()
+func _breath_tick() -> void:
+	var b := clampf(_c("breath"), 0.0, 1.0) * clampf((_c("lie") - 0.3) / 0.6, 0.0, 1.0)
+	breath_now = b
+	if b <= 0.001:
+		return
+	var sc := Vector3.ONE + BREATH_SCALE * b
+	var bs := Basis.from_scale(sc)
+	_breath_xf = Transform3D(bs, BREATH_AT - bs * BREATH_AT)
+
+## How far a point of her back (in the root's frame) moves at this breath (tests and pictures).
+func breath_shift(p := Vector3(0, 0.47, -0.05)) -> Vector3:
+	return (_breath_xf * p - p) if breath_now > 0.001 else Vector3.ZERO
 
 func _process(_dt: float) -> void:
+	_breath_tick()
 	_copy_to_bones()
 
 func _notification(what: int) -> void:
@@ -1061,6 +1090,20 @@ func _pose_b(nm: String, b: Basis) -> void:
 	_bone_local[i] = Transform3D(b, _rest_pos[i])
 
 var wag_swing := 0.0             # the tail root's sideways angle this frame (the rump follows)
+## Brief 133, THE LEAN THAT READS AS A LEAN: in a turn at speed the head LEADS into it (HEAD_LEAD x the
+## lean, yaw) and the tail STREAMS OUT the other way (TAIL_STREAM x the lean, more toward the tip), so
+## a still from behind shows a curve (nose in, body tipped in, tail out) and never "turning on the spot".
+const HEAD_LEAD := 0.6
+const TAIL_STREAM := 0.55
+var lean_now := 0.0
+## Brief 133: the gulp's swell is twice the girth it was (0.32, 0.12), and a LICK of the lips after
+## (channel `lick` 0..1: the tongue out and up over the nose, across and back).
+const GULP_X := 0.64
+const GULP_Y := 0.24
+## Brief 133, CAUGHT FROM BEHIND: channel `caught_side` (+1 the lens is on her right, -1 her left):
+## the head turns CAUGHT_TURN toward the lens (one wide eye shows from straight behind) and the paw
+## she lifts is the front paw on that side.
+const CAUGHT_TURN := 0.75
 const CARRY_TAIL_SIDE := 0.55    # radians the tail leans to her left while she carries
 const HIGH_TAIL_SIDE := 0.3      # radians a high tail leans to her right (beside the head from behind)
 const HIGH_TAIL_CURL := 0.2      # and each joint past the second curls on round that way (radians)
@@ -1125,6 +1168,7 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var fast := clampf((speed - 0.6) / 2.6, 0.0, 1.0)
 	# brief 127: twice the roll (to 0.8 rad at a run), the rump swinging out twice as far
 	var lean := clampf(turn_rate * speed * LEAN_K, -LEAN_MAX, LEAN_MAX) * fast
+	lean_now = lean
 	var swing := clampf(turn_rate * 0.3, -0.6, 0.6) * fast
 	var tuck := absf(lean) / 0.5
 	var target_off: Array
@@ -1246,6 +1290,8 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		pitch += 0.12 * scrabble
 	squash = move_toward(squash, 0.0, dt * 3.0)
 	var breathe := sin(t * TAU * (0.35 if lie > 0.8 else 0.0)) * 0.006 * lie
+	if ch.has("breath"):
+		breathe = (clampf(_c("breath"), 0.0, 1.0) - 0.5) * 0.008 * lie     # the bob in time with the ribs
 	# the back end swings wide in a skid (about 50 degrees) and the body leans
 	# the bottom wiggles: at a trot the back end sways with the stride; standing
 	# with a big wag, the rump swings with the tail (the whole back end wags)
@@ -1354,12 +1400,14 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	if cg > 0.0:
 		root_pos.y -= 0.1 * cg
 		root_rot.x += -0.08 * cg
+		var lift_i := 0 if _c("caught_side", 1.0) < 0.0 else 1
 		for i in 4:
 			var l: Vector3 = _leg[i]
-			if i == 1:
-				_leg[i] = l.lerp(Vector3(0.75 + sin(t * TAU * 5.0) * 0.06, -2.1, 0.12), cg)
-			elif i == 0:
-				_leg[i] = l.lerp(Vector3(0.3, 0.35, -0.12), cg)
+			var sd := 1.0 if i == 1 else -1.0
+			if i == lift_i:
+				_leg[i] = l.lerp(Vector3(0.75 + sin(t * TAU * 5.0) * 0.06, -2.1, 0.12 * sd), cg)
+			elif i < 2:
+				_leg[i] = l.lerp(Vector3(0.3, 0.35, 0.12 * sd), cg)
 			else:
 				_leg[i] = l.lerp(Vector3(0.85, -1.25, (-0.12 if i == 2 else 0.12)), cg)
 	# in the air: hind legs thrust out behind off the ground, all four tucked at
@@ -1427,6 +1475,15 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 		var pat := maxf(0.0, sin(t * TAU * 0.6)) * (0.5 + 0.5 * sin(t * TAU * 3.0))
 		var l1: Vector3 = _leg[1]
 		_leg[1] = l1.lerp(Vector3(0.85 + 0.3 * pat, -1.55 + 0.25 * pat, 0.06), gv)
+	# asleep (brief 133): a paw that runs in a dream (channel dream_run 0..1): the front legs paddle
+	# from the shoulder and the wrist, the hind ones a little, out of step
+	var dr := clampf(_c("dream_run"), 0.0, 1.0) * clampf((lie - 0.5) * 2.0, 0.0, 1.0)
+	if dr > 0.0:
+		for i in 4:
+			var l0: Vector3 = _leg[i]
+			var d_amp := DREAM_PADDLE if i < 2 else DREAM_PADDLE * 0.45
+			var d_ph := t * TAU * 3.4 + (PI if i % 2 == 1 else 0.0) + (0.7 if i >= 2 else 0.0)
+			_leg[i] = l0 + Vector3(sin(d_ph) * d_amp * dr, -maxf(0.0, sin(d_ph + 1.2)) * d_amp * 1.1 * dr, 0)
 	for i in 4:
 		var l: Vector3 = _leg[i]
 		_pose("hip%d" % i, Vector3(l.x, 0, l.z))
@@ -1461,6 +1518,9 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	# under the platter the head tips back
 	var hx := bark_k * 0.28 - guilty_w * 0.32 + heavy * 0.34 - sit_e * 0.3 + head_extra.x + look_p - lie * 0.25
 	var hy := head_extra.y + look_y + sin(t * 0.7) * 0.05 * (1.0 - moving) * (0.0 if lp is Vector3 else 1.0) - wig
+	hy += HEAD_LEAD * lean_now
+	# (looking up at whoever caught her, the "Tut tut": only a glance toward the lens, so she still looks up at her)
+	hy -= CAUGHT_TURN * signf(_c("caught_side", 1.0)) * clampf(_c("caught"), 0.0, 1.0) * (0.25 if ch.has("look") else 1.0)
 	var hz := head_extra.z + tilt + sin(t * TAU * 7.0 + 0.9) * 0.6 * shake_old + sin(t * TAU * 7.5 + 0.9) * 0.75 * sk_head
 	hx -= dig * 0.6
 	hx -= 0.32 * sneak
@@ -1541,13 +1601,19 @@ func animate(dt: float, speed: float, pleased: float, sitting: bool, airborne: b
 	var gp := _c("gulp", -1.0)
 	var gsw := _bump(gp, 0.5, 0.45) if gp >= 0.0 else 0.0
 	if gsw > 0.0:
-		_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6, Vector3(1.0 + 0.32 * gsw, 1.0 + 0.12 * gsw, 1.0 + 0.32 * gsw))
-	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off, Vector3(1.0 / (1.0 + 0.32 * gsw), 1.0 / (1.0 + 0.12 * gsw), 1.0 / (1.0 + 0.32 * gsw)))
-	var j := maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05))
+		_pose("neck", Vector3(hx * 0.35 - lie * 0.35 - paws_a * 0.45, hy * 0.3, 0), paws_off * 0.6, Vector3(1.0 + GULP_X * gsw, 1.0 + GULP_Y * gsw, 1.0 + GULP_X * gsw))
+	_pose("head", Vector3(hx, hy, hz), paws_off + greet_off, Vector3(1.0 / (1.0 + GULP_X * gsw), 1.0 / (1.0 + GULP_Y * gsw), 1.0 / (1.0 + GULP_X * gsw)))
+	var lk := clampf(_c("lick"), 0.0, 1.0)
+	var j := maxf(maxf(maxf(jaw_open, bark_k * 0.75), pant * (0.32 + sin(t * TAU * 3.2) * 0.05)), 0.2 * lk)
 	_pose("jaw", Vector3(j, 0, 0))
-	# the tongue stays back in the mouth unless the dog pants or barks
-	var tout := maxf(pant, bark_k)
-	_pose("tongue", Vector3(pant * 0.5, 0, 0), Vector3(0, -0.006 * pant + sin(t * TAU * 3.2) * 0.004 * pant - 0.006 * (1.0 - tout), -0.04 * pant + 0.045 * (1.0 - tout)), Vector3.ONE * lerpf(0.7, 1.0, tout))
+	# the tongue stays back in the mouth unless the dog pants or barks (or licks her lips)
+	var tout := maxf(maxf(pant, bark_k), lk)
+	if lk > 0.0:
+		# the lick: out, curled UP over the nose, swept across and back
+		var sw2 := sin(t * TAU * 2.2) * 0.55 * lk
+		_pose("tongue", Vector3(-0.9 * lk, sw2, 0), Vector3(0.012 * sin(t * TAU * 2.2) * lk, 0.012 * lk, -0.05 * lk), Vector3.ONE * lerpf(0.7, 1.15, lk))
+	else:
+		_pose("tongue", Vector3(pant * 0.5, 0, 0), Vector3(0, -0.006 * pant + sin(t * TAU * 3.2) * 0.004 * pant - 0.006 * (1.0 - tout), -0.04 * pant + 0.045 * (1.0 - tout)), Vector3.ONE * lerpf(0.7, 1.0, tout))
 	# eyes: blink, wide when caught, squeezed when happy; brows worried or raised
 	var blink := clampf(_c("blink"), 0.0, 1.0)
 	var wide := _c("eye_wide")
@@ -1639,6 +1705,8 @@ func _animate_tail(dt: float, has_ch: bool, pleased: float, guilty: bool, run :=
 		# the lag: more toward the tip
 		xx += tail_lag.x * (0.35 + 0.12 * i)
 		yy += tail_lag.y * (0.45 + 0.18 * i)
+		# a lean into a turn: the tail streams out to the outside, more toward the tip
+		yy += TAIL_STREAM * lean_now * (0.5 + 0.2 * i)
 		# the shake runs on down the tail, a beat behind the body
 		yy += sin(t * TAU * 7.0 - 1.2 - i * 0.5) * 0.5 * _c("shake") * (1.0 - clampf(_c("shake_body"), 0.0, 1.0)) + sin(t * TAU * 7.5 - 2.4 - i * 0.5) * 0.7 * sk_tail
 		# a scruffy tail is a little floppy at the tip
