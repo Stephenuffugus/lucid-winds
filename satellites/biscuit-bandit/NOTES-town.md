@@ -3,10 +3,15 @@
 **RESUME (brief 78, 5 Dec from 01:34 UTC; keep this block true):**
 - Brief 73's five steps were DONE last night (below). This shift: merged `biscuit-world-dec04` 90fd57aa0 (step 8:
   de3569598, no conflicts; home 5/5, town 28/28, street 15/15 on it).
-- HOME was OVER on the merged head: from the green 107 / 63,087 on the WORLD page (the build the owner gets), 107 /
-  62,223 on HOME's own page. Fixed b86b23915: now **101 / 57,861 on the world page** (along the viaduct 51 / 33,987).
-- NEXT: the green from a set toward a place (things at the dog's height she can touch, someone on it, worn grass),
-  then the sheet again, the budget table again on the world page, the report.
+- HOME was OVER on the merged head (world page, from the green: 107 / 63,087). Fixed b86b23915 + 1d7bf54a3 (the lane
+  drawn only where it can be seen, the corner's flowers to 15 m, reactions to 22 m, the town's skyline and ground not
+  drawn while she stands in HOME): world page from the green 100 / 54,802 (HOME's own page: 98 / 53,406).
+- The green: worn lawn, a slatted bench, coursed stone, the leaf heap and the long grass (a76daba55, 1d7bf54a3); the
+  street's chalk and road, long grass at the corner's hedge (8eccde969); two views reframed (1adb980d0).
+- The native timer on 1d7bf54a3: NOT met, as last night (crossings 5.5 to 6.6 ms, warm plain run 4.27); the first 3 s
+  after load since the merge are the SOUND lane's bake (up to 42.7 ms).
+- NEXT: the sheet `sheets/home-section.png` from `test/town-home-shots.mjs` (HOME's page; the world page loads every
+  place first and gave one view in 200 s), the budget table, the report. Rules: home 5/5, town 28/28, street 15/15.
 
 **RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
 - DONE: merged `biscuit-world-dec04` 48ff94b8f. (1) the gap's faults 9a8251fd5. (2)+(3) HOME's shell and the join
