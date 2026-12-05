@@ -51,6 +51,20 @@ The wall-clock worst numbers are the box's load (a 120 ms frame with a 5 ms CPU 
   `game/city/city_chunk.gd` (a root, a job list, `want()`, `drop()`, `step(budget)`, `alive()`) is small enough to share:
   say if you want it moved somewhere both lanes own.
 
+## Asked of the CAST lane
+- People far off: a person is 1,900 to 2,400 triangles at any distance. The city shows a 120-triangle stand-in in the
+  person's own colours past 24 m (`CityWalker.far_person_mesh`); a far version from the person kit itself would read better.
+- Dogs in the world: the scruffy dog is the dog's own 8,103-triangle body. The city shows three of them, each a
+  150-triangle stand-in past 14 m. A cheaper dog body (2,000 to 3,000 triangles) would let a street hold more dogs.
+
+## Asked of the DOG lane
+- Looking up: the follow camera's pitch stops at +0.5 rad. From the foot of the 98 m tower the top is out of reach
+  (the top of the frame is about 64 degrees up). Could a drag up go to about +0.9 when the dog stands still?
+
+## Asked of the KINDS lane
+- The three dogs in the city are the CAST lane's scruffy dog. When kinds exist, `CityMain._street_people()` names
+  three dogs ("d_south", "d_quay", "d_cafe"): give them kinds there.
+
 ## Asked of the WORLD lane
 - Two places in the In development drawer (step 6 of brief 112+):
   - **"The city"**: `res://city/city.tscn` (opens on the avenue's south pavement at the west end, looking east down the
