@@ -48,6 +48,17 @@ const TOURS = {
     { cam: null, view: 'h:arch_street', settle: 2 }, { part: 'night', shot: 'night-far-street' },
     { view: 'h:lane', settle: 2 }, { part: 'night', shot: 'worst-darkest-lane-night' },
   ] },
+  // brief 129 (night is night): from her gate, from the green, standing in the middle lamp's pool (HOME's
+  // lamp at x 17, z 4.75: she stands 1.5 m from its foot looking east, then west), the worst of the night
+  night2: { q: '?place=home&title=0&light=evening', steps: [
+    { view: 'h:gate', settle: 2 }, { part: 'night', shot: 'n-gate' },
+    { view: 'h:green', settle: 2 }, { part: 'night', shot: 'n-green' },
+    { hat: [15.6, 6.2, 1, 0], settle: 3 }, { part: 'night', shot: 'n-pool-east' },
+    { hat: [24.5, 7.0, -1, 0], settle: 3 }, { part: 'night', shot: 'n-pool-from-10m' },
+    { view: 'h:green_street', settle: 2 }, { part: 'night', shot: 'n-green_street' },
+    { view: 'h:lane', settle: 2 }, { part: 'night', shot: 'n-worst-lane' },
+    { view: 'h:along_viaduct', settle: 2 }, { part: 'night', shot: 'n-worst-viaduct' },
+  ] },
   // the budget, full look, evening and night, every place in the drawer (cast present where the place has one)
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },

@@ -455,6 +455,15 @@ func _tour(steps: Array) -> void:
 			_place.call("view", str(d["view"]))
 			for f in int(d.get("settle", 2)):
 				await RenderingServer.frame_post_draw
+		if d.has("hat") and _place != null and _place.has_method("view") and _place.get("data") != null:
+			# a spot in HOME's own metres (x east, z south from its origin): [x, z, dir_x, dir_z, pitch?]
+			var hv: Array = d["hat"]
+			var hxf: Transform3D = _place.get("data").call("home_xf")
+			var hp := hxf * Vector3(float(hv[0]), 0, float(hv[1]))
+			var hd := hxf.basis * Vector3(float(hv[2]), 0, float(hv[3]))
+			_place.call("view", "at:%f:%f:%f:%f" % [hp.x, hp.z, atan2(-hd.x, -hd.z), float(hv[4]) if hv.size() > 4 else -0.12])
+			for f in int(d.get("settle", 2)):
+				await RenderingServer.frame_post_draw
 		if d.has("at") and _place != null and _place.has_method("view"):
 			var v: Array = d["at"]
 			_place.call("view", "at:%f:%f:%f" % [float(v[0]), float(v[1]), float(v[2])])
