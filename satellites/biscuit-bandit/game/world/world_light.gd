@@ -147,6 +147,7 @@ var _rim_cast: DirectionalLight3D     # the same, softer, on the cast
 var _night_mat: ShaderMaterial
 var _moon_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
+var _post_mat: StandardMaterial3D     # brief 132: the faint shadow of a lamp's post across its pool
 var _tag_t := 0
 var _sun_dir := Vector3(0, -1, 0)    # where the place's sun light travels (for the dog's light)
 
@@ -177,6 +178,12 @@ func _ready() -> void:
 	_glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_glow_mat.disable_fog = true
 	_glow_mat.disable_receive_shadows = true
+	_post_mat = StandardMaterial3D.new()
+	_post_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_post_mat.vertex_color_use_as_albedo = true
+	_post_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_post_mat.disable_fog = true
+	_post_mat.disable_receive_shadows = true
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true))
 		real_lamps = q.find("lamps=real") >= 0
@@ -322,6 +329,7 @@ func _put(d: Dictionary) -> void:
 		_night_mat.set_shader_parameter("glow", d["win"])
 	if d.has("lamps"):
 		_glow_mat.albedo_color = Color(1, 1, 1, d["lamps"])
+		_post_mat.albedo_color = Color(1, 1, 1, d["lamps"])
 	if d.has("moon"):
 		_moon_mat.albedo_color = Color(1, 1, 1, d["moon"])
 	# by day the pools and the moon are there at nothing: not drawn at all (no draw call for nothing)
@@ -332,7 +340,7 @@ func _put(d: Dictionary) -> void:
 			(x as Node3D).visible = _moon_mat.albedo_color.a > 0.01
 		elif x.name == "NightLamps":
 			for c in (x as Node).get_children():
-				if c is MeshInstance3D and c.name.begins_with("LampGlow"):
+				if c is MeshInstance3D and (c.name.begins_with("LampGlow") or c.name == "LampPostShadows"):
 					(c as Node3D).visible = _glow_mat.albedo_color.a > 0.01
 	if d.has("rim"):
 		_rim.light_energy = d["rim"][0]
@@ -514,6 +522,9 @@ func _undo(node: Node) -> void:
 			(pair[0] as GeometryInstance3D).cast_shadow = pair[1]
 	_unshadowed.clear()
 	_near_lights.clear()
+	_win_lights.clear()
+	_lamp_info = []
+	_win_spots = []
 	_spots_now = []
 	_dog_light.visible = false
 	_rim.visible = false
@@ -820,12 +831,27 @@ func _ground(p: Vector3, fallback: float) -> float:
 var _spots_now: Array = []          # the lamps of the place in view (their bulbs)
 var _near_lights: Array = []        # the full look's real lights, moved to the lamps nearest her
 var _near_t := 0.0
-const NEAR_LIGHTS := 2              # real omni lights at most (each one draws what it touches again)
+## Brief 132 (a pool of lamplight is light, not paint): in the full look every lamp near her has a REAL light
+## (an omni light, no shadow: in this renderer an unshadowed light costs no draw call, only the pixels it
+## touches, measured in brief 118's probe), so the pool is soft at its edge, brightest under the lamp and
+## falling away, lights her and anything standing in it; the painted disc is gone (the light look keeps it).
+## The lights go to the lamps nearest her and fade out with her distance before one is moved, so none pops.
+const NEAR_LIGHTS := 7              # at most this many lamp lights (the renderer takes 8 lights an object)
+const WIN_LIGHTS := 3               # and this many at the lit ground-floor windows nearest her (brief 132 item 4)
+const LAMP_FADE := Vector2(22.0, 30.0)     # a lamp's light fades out between these distances from her
+const WIN_FADE := Vector2(9.0, 13.0)
+const LAMP_WARM := Color(1.0, 0.8, 0.48)  # a warm yellow (brief 132: "a warm yellow rather than salmon")
+var _lamp_info: Array = []          # [bulb, ground y, reach, colour, strength] a lamp of the place in view
+var _win_spots: Array = []          # [where its light stands] a lit ground-floor window of the place in view
+var _win_lights: Array = []
 func _lamps(node: Node, strength: float) -> void:
 	var spots := _lamp_spots()
 	_spots_now = spots.map(func(s): return s[0])
 	if spots.is_empty():
 		return
+	var lit_pools := full and not real_lamps
+	_lamp_info = []
+	_win_spots = []
 	var holder := Node3D.new()
 	holder.name = "NightLamps"
 	node.add_child(holder)
@@ -836,7 +862,7 @@ func _lamps(node: Node, strength: float) -> void:
 		# orange that reads as a pool by its colour against the dark blue street, and stays darker than her
 		# (the near lamp's own light makes her the brightest thing in it)
 		warm = Color(0.95, 0.44, 0.11)
-	print("light: %d lamps on %s (%s), first %s" % [spots.size(), _place_id, "real omni lights" if real_lamps else "painted pools", str(spots.slice(-3).map(func(x): return x[0]))])
+	print("light: %d lamps on %s (%s), first %s" % [spots.size(), _place_id, "real omni lights" if real_lamps else ("pools of real light" if full else "painted pools"), str(spots.slice(-3).map(func(x): return x[0]))])
 	if real_lamps:
 		for s in spots:
 			var ol := OmniLight3D.new()
@@ -866,7 +892,12 @@ func _lamps(node: Node, strength: float) -> void:
 		if s.size() > 5 and s[5] is Color:
 			var lc: Color = s[5]
 			wl = Color(lc.r, lc.g * 0.62, lc.b * 0.3)      # the lamp's own colour, deepened so the pool stays gold, not white
-		_glow(glows[row], head, gy, wl, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps, reach)
+		_glow(glows[row], head, gy, wl, strength * (float(s[2]) if s.size() > 2 else 1.0), not real_lamps and not full, reach)
+		if lit_pools:
+			var lc2: Color = s[5] if s.size() > 5 and s[5] is Color else LAMP_WARM
+			# the lamp's own colour, warmed a touch (TOWN's street lamps 1.0 / 0.86 / 0.6 read pale on the moon's blue)
+			lc2 = Color(1.0, lc2.g * 0.93, lc2.b * 0.8)
+			_lamp_info.append([head, gy - 0.035, reach, lc2, strength * (float(s[2]) if s.size() > 2 else 1.0)])
 	# step 10, second pass: lit windows throw a soft warm patch onto the pavement under them, and have a
 	# halo: read over a few frames the first time (a place's glass is read once), then one mesh
 	if full and not real_lamps:
@@ -893,18 +924,19 @@ func _lamps(node: Node, strength: float) -> void:
 		mi.visibility_range_end = 70.0
 		mi.position = oc
 		holder.add_child(mi)
-	if full and not real_lamps:
-		for i in NEAR_LIGHTS:
+	if lit_pools:
+		for i in NEAR_LIGHTS + WIN_LIGHTS:
 			var ol := OmniLight3D.new()
-			ol.name = "NearLamp%d" % i
-			ol.light_color = Color(1.0, 0.66, 0.34)
-			ol.omni_range = 7.5
-			ol.omni_attenuation = 1.5
+			ol.name = ("NearLamp%d" % i) if i < NEAR_LIGHTS else ("WinLight%d" % (i - NEAR_LIGHTS))
+			ol.omni_attenuation = 1.0
 			ol.shadow_enabled = false
-			ol.light_specular = 0.15
+			ol.light_specular = 0.12
 			ol.visible = false
+			ol.set_meta("i", -1)
 			holder.add_child(ol)
-			_near_lights.append(ol)
+			(_near_lights if i < NEAR_LIGHTS else _win_lights).append(ol)
+		_near_t = 0.0
+		_post_shadows(holder, spots)
 	var gm := _glow_mat
 	for row in glows:
 		var a: Array = glows[row]
@@ -926,6 +958,102 @@ func _lamps(node: Node, strength: float) -> void:
 		mi.visibility_range_end = 70.0
 		mi.position = oc2
 		holder.add_child(mi)
+
+## Brief 132: the faint shadow of each lamp's post across its own pool (the lights cast none: a shadowed omni
+## light would draw every caster near it six times). From the post's foot, away from the bulb, out to the
+## pool's edge, widening as a real one does, darkest at the foot; a post right under its bulb shades a soft
+## round at its foot. One mesh for the place (one draw call), at the lamps' strength (nothing by day).
+func _post_shadows(holder: Node3D, spots: Array) -> void:
+	var feet := []
+	for s in spots:
+		if s[1] != null:
+			feet.append(s[1])
+	feet.append_array(_home_posts())
+	var V := PackedVector3Array()
+	var C := PackedColorArray()
+	var dark := 0.34
+	for s in spots:
+		var head: Vector3 = s[0]
+		var foot = null
+		for f in feet:
+			if Vector2((f as Vector3).x - head.x, (f as Vector3).z - head.z).length() < 1.0:
+				foot = f
+				break
+		if foot == null:
+			continue
+		var gy := _ground(foot, (foot as Vector3).y) + 0.03
+		var fp := Vector3((foot as Vector3).x, gy, (foot as Vector3).z)
+		var reach := minf(float(s[4]) if s.size() > 4 else POOL_R, 6.0) * 0.8
+		var off := Vector2(fp.x - head.x, fp.z - head.z)
+		# a soft round at the foot (the post's base, lit from above)
+		var rr := 0.42
+		for i in 10:
+			var a0 := TAU * i / 10.0
+			var a1 := TAU * (i + 1) / 10.0
+			V.append(fp); C.append(Color(0, 0, 0, dark))
+			V.append(fp + Vector3(cos(a0), 0, sin(a0)) * rr); C.append(Color(0, 0, 0, 0))
+			V.append(fp + Vector3(cos(a1), 0, sin(a1)) * rr); C.append(Color(0, 0, 0, 0))
+		if off.length() < 0.15:
+			continue
+		var u := Vector3(off.x, 0, off.y).normalized()
+		var side := Vector3(-u.z, 0, u.x)
+		var o := off.length()
+		var length := maxf(reach - o, 1.0)
+		var segs := 5
+		for k in segs:
+			var t0 := float(k) / segs
+			var t1 := float(k + 1) / segs
+			var x0 := length * t0
+			var x1 := length * t1
+			var w0 := minf(0.08 * (o + x0) / o, 0.7)
+			var w1 := minf(0.08 * (o + x1) / o, 0.7)
+			var c0 := Color(0, 0, 0, dark * (1.0 - t0) * (1.0 - t0))
+			var c1 := Color(0, 0, 0, dark * (1.0 - t1) * (1.0 - t1))
+			var p0 := fp + u * x0 - side * w0
+			var p1 := fp + u * x0 + side * w0
+			var q0 := fp + u * x1 - side * w1
+			var q1 := fp + u * x1 + side * w1
+			for v in [[p0, c0], [p1, c0], [q1, c1], [p0, c0], [q1, c1], [q0, c1]]:
+				var pv: Vector3 = v[0]
+				pv.y = gy
+				V.append(pv); C.append(v[1])
+	if V.is_empty():
+		return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_COLOR] = C
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "LampPostShadows"
+	mi.mesh = am
+	mi.material_override = _post_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 40.0
+	mi.visible = _post_mat.albedo_color.a > 0.01
+	holder.add_child(mi)
+
+## HOME's lamp posts' feet (home_world.gd: the lantern post in the middle, a post at each end), from its own
+## constants: the TOWN lane's HomeLamp gives the bulb only.
+func _home_posts() -> Array:
+	var out := []
+	if _place_id != "home" or _place == null:
+		return out
+	for n in _place.find_children("*", "Node3D", true, false):
+		var sc = n.get_script()
+		if sc == null or not (n as Node).is_inside_tree():
+			continue
+		var cm: Dictionary = (sc as Script).get_script_constant_map()
+		if not (cm.has("LAMP") and cm.has("STREET_W") and cm.has("V0") and cm.has("PAVE_S")):
+			continue
+		var xf := (n as Node3D).global_transform
+		out.append(xf * (cm["LAMP"] as Vector3))
+		var ps: Vector2 = cm["PAVE_S"]
+		for lx in [float(cm["STREET_W"]) + 2.5, float(cm["V0"]) - 3.5]:
+			out.append(xf * Vector3(lx, 0.0, ps.y - 0.35))
+		break
+	return out
 
 func _swap_target() -> Material:
 	return _night_mat if _night_mat != null else StreetGeo.shared_mat()
@@ -1079,6 +1207,17 @@ func _windows_later(node: Node, holder: Node3D, warm: Color) -> void:
 	mi.visible = _glow_mat.albedo_color.a > 0.01
 	holder.add_child(mi)
 	window_stats = {"windows": (_win_cache[key] as Array).size(), "tris": (a[0] as PackedVector3Array).size() / 3}
+	# brief 132 item 4: the lit ground-floor windows, each a spot a real warm light may stand (a hand's width
+	# in front of the glass, at the middle of the pane): its patch on the pavement, the wall beside it, her
+	_win_spots = []
+	for w in _win_cache[key]:
+		var mid: Vector3 = w[0]
+		var nl: Vector3 = w[1]
+		var gy := _ground(mid + nl * 1.0, 0.02)
+		if float(w[3]) - gy > 2.6 or float(w[3]) < gy - 0.2:
+			continue
+		_win_spots.append(Vector3(mid.x, clampf(mid.y, gy + 1.0, gy + 2.1), mid.z) + nl * 0.55)
+	window_stats["lights_at"] = _win_spots.size()
 const WIN_COLS := [Color(0.3, 0.42, 0.55), Color(0.26, 0.36, 0.48), Color(0.371, 0.456, 0.558), Color(0.182, 0.252, 0.336), Color(1.0, 0.78, 0.42)]
 const WIN_MAX := 90
 var window_stats := {}
@@ -1308,32 +1447,86 @@ func _shadow_cut(node: Node, quiet := false) -> void:
 		print("light: shadow cut on %s: %d small, %d flat casters off" % [_place_id, n_small, n_flat])
 
 func _near(dt: float) -> void:
-	if _near_lights.is_empty():
+	if _near_lights.is_empty() and _win_lights.is_empty():
 		return
-	_near_t -= dt
 	var lk := _glow_mat.albedo_color.a
-	for ol in _near_lights:
-		if is_instance_valid(ol):
-			(ol as OmniLight3D).light_energy = 2.8 * lk
-	if _near_t > 0.0:
-		return
-	_near_t = 0.5
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var d = cam.get("dog")
 	var at: Vector3 = (d as Node3D).global_position if d is Node3D else cam.global_position
-	var near := _spots_now.duplicate()
-	near.sort_custom(func(a, b): return (a as Vector3).distance_squared_to(at) < (b as Vector3).distance_squared_to(at))
-	for i in _near_lights.size():
-		var ol: OmniLight3D = _near_lights[i]
-		if not is_instance_valid(ol):
+	var tw = cam.get("target")
+	if not (d is Node3D) and tw is Node3D:
+		at = (tw as Node3D).global_position
+	_near_t -= dt
+	if _near_t <= 0.0:
+		_near_t = 0.5
+		_assign(_near_lights, _lamp_info.map(func(x): return x[0]), at, LAMP_FADE.y)
+		_assign(_win_lights, _win_spots, at, WIN_FADE.y)
+	# every frame: each light at the part of the day's strength, fading with her distance
+	for ol in _near_lights:
+		var i: int = (ol as Node).get_meta("i", -1)
+		if i < 0 or i >= _lamp_info.size():
+			(ol as OmniLight3D).visible = false
 			continue
-		if i < near.size() and (near[i] as Vector3).distance_to(at) < 16.0 and lk > 0.05:
-			ol.global_position = (near[i] as Vector3) - Vector3(0, 0.35, 0)
-			ol.visible = true
+		var li: Array = _lamp_info[i]
+		var bulb: Vector3 = li[0]
+		var h := maxf(bulb.y - float(li[1]), 1.0)
+		var reach := minf(float(li[2]), 6.0) * 0.8
+		var dist := Vector2(bulb.x - at.x, bulb.z - at.z).length()
+		var fade := clampf((LAMP_FADE.y - dist) / (LAMP_FADE.y - LAMP_FADE.x), 0.0, 1.0)
+		# the ground under the bulb gets about `foot` (a street lamp 0.8, a porch light 0.6), falling to nothing
+		# at `reach` (the window (1 - (d / range)^4)^2 and 1 / distance): energy = foot * height / 0.78
+		var foot := 0.8 if float(li[2]) >= 4.5 else 0.6
+		var e := 1.28 * foot * h * float(li[4]) * lk * fade
+		var l := ol as OmniLight3D
+		l.light_color = li[3]
+		l.light_energy = e
+		l.omni_range = sqrt(reach * reach + h * h)
+		l.global_position = bulb - Vector3(0, 0.15, 0)
+		l.visible = e > 0.01
+	var wg := float(_night_mat.get_shader_parameter("glow")) if _night_mat else 0.0
+	for ol in _win_lights:
+		var i: int = (ol as Node).get_meta("i", -1)
+		if i < 0 or i >= _win_spots.size():
+			(ol as OmniLight3D).visible = false
+			continue
+		var wp: Vector3 = _win_spots[i]
+		var dist := Vector2(wp.x - at.x, wp.z - at.z).length()
+		var fade := clampf((WIN_FADE.y - dist) / (WIN_FADE.y - WIN_FADE.x), 0.0, 1.0)
+		var e := 0.6 * clampf(wg, 0.0, 1.0) * fade
+		var l := ol as OmniLight3D
+		l.light_color = Color(1.0, 0.72, 0.4)
+		l.light_energy = e
+		l.omni_range = 3.0
+		l.global_position = wp
+		l.visible = e > 0.01
+
+## The lights go to the spots nearest her (within `far` metres): a light keeps its spot while the spot stays
+## among the nearest, and a freed light takes a new one (it was faded to nothing by then: no pop).
+func _assign(lights: Array, spots: Array, at: Vector3, far: float) -> void:
+	if lights.is_empty():
+		return
+	var order := []
+	for i in spots.size():
+		var p: Vector3 = spots[i]
+		var dd := Vector2(p.x - at.x, p.z - at.z).length()
+		if dd < far:
+			order.append([dd, i])
+	order.sort_custom(func(a, b): return a[0] < b[0])
+	var want := {}
+	for k in mini(order.size(), lights.size()):
+		want[int(order[k][1])] = true
+	var free := []
+	for ol in lights:
+		var i: int = (ol as Node).get_meta("i", -1)
+		if want.has(i):
+			want.erase(i)
 		else:
-			ol.visible = false
+			free.append(ol)
+	var rest := want.keys()
+	for k in free.size():
+		(free[k] as Node).set_meta("i", int(rest[k]) if k < rest.size() else -1)
 
 func _process(_dt: float) -> void:
 	_fade_step(_dt)
