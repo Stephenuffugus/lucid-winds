@@ -8,7 +8,8 @@ extends CastRig
 ## It has no brain. Whoever owns the cat (the STORY lane) moves the node and
 ## drives the body with the calls and channels of the table in NOTES-cast.md:
 ##   set_coat(n)            0 silver tabby, 1 black and white, 2 cream with dark points (never ginger)
-##   set_pose(p)            "stand" "sit" "loaf" "crouch"
+##   set_pose(p)            "stand" "sit" "loaf" "crouch" "curl" (5 Dec: curled up ASLEEP: the body in a
+##                          ring, the head on the flank, the tail round to the nose, eyes shut, slow breaths)
 ##   set_mood(m)            "calm" "friendly" "cross" "scared" "playful" "sleepy"
 ##   set_channels(dict)     any of the channels; missing keys fall back to the mood
 ##   act(name, seconds)     "wash" "call" "purr" "arch" "pounce" "play" "rub" "jump_up" "jump_down" "bolt"
@@ -62,6 +63,7 @@ var sm := {}                     # smoothed channel values
 var w_sit := 0.0
 var w_loaf := 0.0
 var w_arch := 0.0
+var w_curl := 0.0
 var _blink_t := 2.0
 var _blink := 0.0
 var _twitch_t := 3.0
@@ -480,8 +482,8 @@ func pose_frame(dt: float) -> void:
 			tgt["ear_l"] = 0.0; tgt["ear_r"] = 0.0; tgt["eye_slant"] = -0.3
 		"wash":
 			tgt["eye_narrow"] = 0.55; tgt["mouth"] = 0.22 if (k > 0.15 and k < 0.6) else 0.0
-	var e_l := _sm("ear_l", tgt["ear_l"], 9.0, dt)
-	var e_r := _sm("ear_r", tgt["ear_r"], 9.0, dt)
+	var e_l := _sm("ear_l", lerpf(tgt["ear_l"], -0.25, w_curl), 9.0, dt)
+	var e_r := _sm("ear_r", lerpf(tgt["ear_r"], -0.25, w_curl), 9.0, dt)
 	var e_turn := _sm("ear_turn", _cv("ear_turn"), 6.0, dt)
 	var t_up := _sm("tail_up", tgt["tail_up"], 3.5, dt)
 	var t_hook := _sm("tail_hook", tgt["tail_hook"], 3.0, dt)
@@ -496,7 +498,8 @@ func pose_frame(dt: float) -> void:
 	var crouch := _sm("crouch", tgt["crouch"], 6.0, dt)
 	# ---- the body's pose weights
 	var want_sit := 1.0 if (pose_name == "sit" or a == "wash") else 0.0
-	var want_loaf := 1.0 if pose_name == "loaf" else 0.0
+	var want_loaf := 1.0 if pose_name in ["loaf", "curl"] else 0.0
+	var want_curl := 1.0 if pose_name == "curl" else 0.0
 	if pose_name == "crouch":
 		crouch = _sm("crouch_p", 1.0, 6.0, dt)
 	else:
@@ -505,6 +508,8 @@ func pose_frame(dt: float) -> void:
 	if moving > 0.0 or a in ["arch", "pounce", "jump_up", "jump_down", "bolt", "rub"]:
 		want_sit = 0.0
 		want_loaf = 0.0
+		want_curl = 0.0
+	w_curl = lerpf(w_curl, want_curl, minf(1.0, dt * 3.0))
 	w_sit = lerpf(w_sit, want_sit, minf(1.0, dt * 5.0))
 	w_loaf = lerpf(w_loaf, want_loaf, minf(1.0, dt * 4.0))
 	w_arch = lerpf(w_arch, 1.0 if a == "arch" else 0.0, minf(1.0, dt * 8.0))
@@ -512,6 +517,7 @@ func pose_frame(dt: float) -> void:
 		wrap_want = float(ch["tail_wrap"])
 	elif t_up < 0.45 and t_lash < 0.3:
 		wrap_want = maxf(w_sit, w_loaf)
+	wrap_want = maxf(wrap_want, w_curl)
 	var wrap := _sm("tail_wrap", wrap_want, 3.0, dt)
 	# ---- autonomic: blinks and ear twitches
 	_blink_t -= dt if idle else 0.0
@@ -519,7 +525,7 @@ func pose_frame(dt: float) -> void:
 		_blink_t = randf_range(2.0, 5.5)
 		_blink = 1.0
 	_blink = maxf(0.0, _blink - dt * 7.0)
-	var blink := maxf(sin(PI * _blink) if _blink > 0.0 else 0.0, _cv("blink"))
+	var blink := maxf(maxf(sin(PI * _blink) if _blink > 0.0 else 0.0, _cv("blink")), _ss(0.3, 0.8, w_curl))
 	_twitch_t -= dt if idle else 0.0
 	if _twitch_t <= 0.0:
 		_twitch_t = randf_range(2.5, 6.0)
@@ -557,6 +563,15 @@ func pose_frame(dt: float) -> void:
 	c_pitch += 0.05 * w_sit - 0.04 * w_loaf
 	n_pitch += -0.5 * w_sit + 0.18 * w_loaf - 0.2 * crouch
 	h_pitch += -0.42 * w_sit - 0.12 * w_loaf + 0.12 * crouch
+	# curled up asleep: the spine bent round to the left into a ring, a little onto its side,
+	# the head brought round and laid down on the flank, the nose to the tail
+	var curl_y := 1.0 * w_curl
+	roll += -0.3 * w_curl
+	body_y += -0.015 * w_curl
+	n_pitch += -1.25 * w_curl          # (a positive pitch lifts the nose: down is negative)
+	h_pitch += -0.3 * w_curl
+	h_yaw += 0.9 * w_curl
+	h_roll += -0.5 * w_curl
 	# arch: the middle up, both ends down, tall on stiff legs
 	# (the pelvis tips its front up, the middle bends the chest back down: an
 	# upside-down U with the shoulders and the hips at their standing height)
@@ -646,18 +661,18 @@ func pose_frame(dt: float) -> void:
 			h_pitch += 0.3 * sin(PI * k)
 			n_pitch += 0.1 * sin(PI * k)
 	# breathing
-	var breath := 1.0 + (0.012 * sin(t * (2.0 if a != "purr" else 4.5)) if idle else 0.0)
+	var breath := 1.0 + (lerpf(0.012 * sin(t * (2.0 if a != "purr" else 4.5)), 0.028 * sin(t * 1.5), w_curl) if idle else 0.0)
 	pose("root", Vector3.ZERO, Vector3(0, body_y, 0))
-	pose("pelvis", Vector3(p_pitch, yaw_w, roll))
-	pose("mid", Vector3(m_pitch, -yaw_w * 0.5, 0), Vector3(0, mid_up, 0))
-	pose("chest", Vector3(c_pitch, -yaw_w * 0.5, -roll * 0.5))
+	pose("pelvis", Vector3(p_pitch, yaw_w + curl_y * 0.55, roll))
+	pose("mid", Vector3(m_pitch, -yaw_w * 0.5 + curl_y, 0), Vector3(0, mid_up, 0))
+	pose("chest", Vector3(c_pitch, -yaw_w * 0.5 + curl_y, -roll * 0.5))
 	var pf := 1.0 + 0.2 * puff
 	pose("fur_p", Vector3.ZERO, Vector3.ZERO, Vector3(pf, pf, pf * 0.98))
 	pose("fur_m", Vector3.ZERO, Vector3.ZERO, Vector3(pf, pf * breath * (1.0 + 0.05 * w_arch), pf))
 	pose("fur_c", Vector3.ZERO, Vector3.ZERO, Vector3(pf, pf * breath, pf))
 	# ---- the head: look first (eyes, then the head), then the acts' own moves
 	_compute()
-	var look_on := ch.has("look") and ch["look"] is Vector3
+	var look_on := ch.has("look") and ch["look"] is Vector3 and w_curl < 0.3
 	_look_w = lerpf(_look_w, 1.0 if look_on else 0.0, minf(1.0, dt * 4.0))
 	if look_on:
 		var aimv := aim("neck", ch["look"])
@@ -727,7 +742,7 @@ func _tail(dt: float, up: float, hook: float, lash: float, flick: float, wrap: f
 			if i == 1:
 				el += wrap * 0.15
 			# round the haunch and forward along the side, the tip curling in
-			ry += wrap * float(WRAP_YAW[i])
+			ry += wrap * float(WRAP_YAW[i]) * (1.0 - 2.0 * w_curl) * (1.0 + 0.35 * w_curl)     # curled: round the other side, to the nose
 		# lashing: a travelling wave, bigger toward the tip
 		ry += lash_a * (0.6 + i * 0.25) * sin(ph * 2.2 - i * 0.7) * (1.0 - wrap * 0.7)
 		# the flick of an interested tip, a sway at the walk
@@ -755,7 +770,7 @@ func _legs(g: String, duty: float, stride: float, lift: float, offs: Array, movi
 		var top: Transform3D = _G[_parent[B[b0]]] * _loc[B[b0]]
 		var hip := top.origin
 		# the paw's home: under the shoulder or the hip, on the ground
-		var home := Vector3(sx * 0.05, 0.0, hip.z + (0.0 if front else 0.0))
+		var home := Vector3(lerpf(sx * 0.05, hip.x + sx * 0.035, w_curl), 0.0, hip.z + (0.0 if front else 0.0))
 		var foot_pitch := 0.0
 		if front:
 			home.z = lerpf(-0.124, hip.z - 0.01, maxf(w_sit, w_loaf))

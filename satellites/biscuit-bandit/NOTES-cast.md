@@ -1,6 +1,45 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 3 (the director's short brief of 05:15 UTC 5 Dec, after sheet 2; stop at 07:40 or when
+  `reports/108-biscuit-step-nine.done` exists; never start step 10). Order: 1 friendship by what they DO,
+  2 faces that read, 3 the old lady's bench (STORY), 4 greet_spot/crouch/hand_over (DOG), 5 small things, then
+  sheet `sheets/cast-3.png`.
+- DONE 1 (05:58): `react()` on approach (REACT_R 5 m, re-armed beyond 7.5 m): 0 `notice`, 1 `nod_lift`,
+  2 `call_pat` + `voice("greet")`, 3 BEST by role (old lady `clap`, postman `open_arms`, child `dance`,
+  gardener `slap`, baker `delight`); signals `reacted(level, what)`, `voice(what)`; friends face her within
+  5.5 m; the best friend's held open arms are GONE (a warm ordinary stand). Bug fixed: the head's look ignored
+  the root bone's own turn (a turned person looked past her). Rules 49/49 (`friend_react`, `no_straight_arms`).
+- DONE 2 (06:01): faces bigger (eyes 0.155 hr, iris 0.11, catch-light, brows 0.25 hr and thicker, a wider mouth
+  with fuller lips, a bigger open mouth with teeth, rosier cheeks), a new mood `fond`, the eyes dart aside by
+  themselves; THE FACE'S OWN LIGHT: the cast's material is now a small shader (the old one's look plus
+  EMISSION = colour x (1 - vertex alpha) x 0.55); eyes, teeth, lips give off light, the front of the face too
+  (more on a darker skin: 0.3 against 0.06). `CastRig.glow`, `glow_front` while building. Rules 50/50
+  (`faces_read`: at 4 m the four moods are 3.3 px apart at least; extras_walk made robust to a random glance).
+- DONE 3 (06:14) OLD LADY READY (still true, more of her): `set_pose("sit")` + channel `seat` (m) for her bench;
+  `set_knitting(true)` (or channel `knit`): hands low together in her lap, two needles and the work (shown only
+  while knitting), the head bowed; a hello or an act puts it down and she picks it up again after. A hello from
+  the seat: she leans from the hips (no crouch, no step), the pat reaches the dog's head, the biscuit is offered.
+  A hand held out: `act("take", 0, point)` (she leans to reach it). A biscuit held up: `act("treat_up", 0,
+  dog_head)` (2.8 s, the biscuit shows above her head, then goes). THE CAT: `set_pose("curl")` = curled up ASLEEP
+  (the body bent round 2 rad, the head laid down, the tail round to the nose, eyes shut, slow deep breaths); use
+  mood `sleepy`. THE SKIRT is skinned now (its front follows both thighs, blended across the middle): no split in
+  the bend, it drapes over the knees seated. Rules 53/53 (`old_lady_bench`, `cat_curl`, `skirt_whole`).
+- DONE 4 (06:22) the DOG lane's asks: `greet_spot()` is now at the FACE's height as it will be at the hello
+  (`greet_height()`; flatten y for distances); the hello's crouch goes deeper during the fuss (a grown-up's face
+  0.4 to 0.55 m above a 0.45 m dog head; grown-ups step in to 0.72 m, the old lady 0.6 m, so elbows bend); a
+  person TAKES what she gives (polls `dog.giving()` + `give_at` within 1 m: comes down, palm under it,
+  `dog.hand_over()`, `item.on_fetched(hand_socket("r"))`, signal `took`; or call `take_from(dog)`); what a person
+  holds out (biscuit, crust, letter) is held still at her mouth for `offer_hold` (2.5 s): `offering()`,
+  `offer_point()`, and `hand_over()` returns a Node3D "CastTreat" (meta "what", signal `given`); not taken, it
+  goes back in the pocket (it used to vanish at 1.3 s as if eaten). A free hand rests on the knee during a hello
+  (a bent-over free arm pointed straight back). Rules 56/56 (`greet_height`, `takes_a_give`, `offer_handover`).
+- DONE 5 (06:31): the skirt (in 3); every cast figure whose shadow is "real" takes the BLOB by itself beyond
+  3 m from the dog and the real one back within (hysteresis 0.25 m; `auto_shadow = false` to switch off;
+  `shadow_by_distance()` runs four times a second from `_process`); the squirrel 1.3 -> 1.65 x life (63 px long
+  at 8 m on a wall top), the crow 1.45 -> 1.75 (81 px), the crow's flight along a wall top stays in frame.
+  Rules 58/58 (`shadow_auto`, `wall_top_reads`).
+- NEXT: sheet 3 (game/cast/cast_show3.tscn, test/cast-shots3.mjs, test/cast-sheet3.py), two browser runs.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
@@ -50,6 +89,19 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
+
+## SHIFT 3 (5 Dec 05:40 to 07:40): what changed for the other lanes
+
+| For | What | How |
+|---|---|---|
+| STORY | friendship shown by what they DO | `set_friend(0..3)` as before; on her approach (within 5 m, re-armed beyond 7.5 m) each plays its reaction once: 0 `notice`, 1 `nod_lift`, 2 `call_pat`, 3 by role (`clap` old lady, `open_arms` postman, `dance` child, `slap` gardener, `delight` baker/shopkeeper; seated: arms-only). Signal `reacted(level, what)`. `react(level)` plays it now (when a level goes up). `react_near = false` turns it off. The held open-arms stance is gone |
+| STORY | the old lady's bench | `set_pose("sit")`, channel `seat`, `set_knitting(true)`; a hello from the seat; `act("take", 0, point)`; `act("treat_up", 0, dog_head)` |
+| STORY | the cat asleep | `set_pose("curl")` + `set_mood("sleepy")` |
+| STORY, SOUND | a friend's greeting | signal `voice("greet")` at a friend's or best friend's reaction (a file from the SOUND lane) |
+| DOG | the hello | `greet_spot()` now has the face's height at the hello (`greet_height()`): flatten y for distances. A person takes what she `give()`s by itself (polls `giving()` and `give_at`). What a person holds out: `offering()`, `offer_point()`, `hand_over()` -> Node3D "CastTreat" (meta "what"), signal `given` |
+| WORLD | shadows | every cast figure set to a "real" shadow takes the blob beyond 3 m from her by itself (`auto_shadow`) |
+| WORLD | the material | the cast's one material is now a small ShaderMaterial (the old StandardMaterial3D's look + the face's own light from the vertex alpha). Same draws. One more shader to compile on the first frame |
+| everyone | sizes | the squirrel is 1.65 x life, the crow 1.75 x |
 
 ## RESIDENTS READY TO ADOPT (for STORY: one line each to wear them)
 

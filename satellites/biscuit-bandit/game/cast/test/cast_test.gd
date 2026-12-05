@@ -37,6 +37,8 @@ func _ready() -> void:
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
 		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels", "down_default",
+		"friend_react", "no_straight_arms", "faces_read", "old_lady_bench", "cat_curl", "skirt_whole",
+		"greet_height", "takes_a_give", "offer_handover", "shadow_auto", "wall_top_reads",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker"]
@@ -334,6 +336,9 @@ const P_ACTS := {
 	"throw": [0.6, ["arm0_r", "arm1_r", "chest"]], "cheeks": [1.0, ["arm0_l", "arm0_r", "mouth_o"]], "tip_cap": [0.7, ["arm0_r", "head"]],
 	"jump_arms": [0.6, ["root", "arm0_l", "arm0_r"]], "hmph": [1.0, ["arm1_l", "head"]], "dust": [0.9, ["arm0_l", "arm0_r"]],
 	"give": [1.0, ["arm0_r", "arm1_r"]], "take": [1.0, ["arm0_r", "arm1_r"]],
+	"notice": [0.5, ["head"]], "nod_lift": [0.6, ["head", "arm0_r"]], "call_pat": [1.0, ["spine", "arm0_r", "mouth_o", "leg1_l"]],
+	"clap": [0.8, ["arm0_l", "arm0_r", "mouth_o"]], "open_arms": [0.6, ["root", "arm0_l", "arm0_r"]], "dance": [0.8, ["root", "leg0_l", "arm1_l"]],
+	"slap": [1.0, ["head", "arm0_l", "arm0_r"]], "delight": [0.6, ["arm0_l", "arm0_r", "root"]],
 }
 
 func _person(role := "") -> CastPerson:
@@ -387,7 +392,7 @@ func _case_person_acts() -> Dictionary:
 	var base: Array = p.snapshot()
 	for nm in P_ACTS:
 		var spec: Array = P_ACTS[nm]
-		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat", "give", "take", "throw"] else null)
+		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat", "give", "take", "throw", "notice", "nod_lift", "call_pat", "clap", "open_arms", "dance", "slap", "delight"] else null)
 		var mv := []
 		for f in int(float(spec[0]) * 60.0):
 			_run(p, 1)
@@ -561,6 +566,10 @@ class FakeDog extends Node3D:
 	var greets := 0
 	var gives := 0
 	var bows := 0
+	var give_at = null
+	var handed := 0
+	func giving() -> bool:
+		return give_at is Vector3 and carrying != null
 	func greet(_s := 2.5, _p = null) -> bool:
 		greets += 1
 		return true
@@ -791,6 +800,12 @@ func _case_extras_walk() -> Dictionary:
 			pair_gap = maxf(pair_gap, (x.figs[p[0]] as Node3D).global_position.distance_to((x.figs[p[1]] as Node3D).global_position))
 	# the dog comes near extra 0: does its head turn to her?
 	var f0: CastPerson = x.figs[0]
+	# no glance of its own about to point at her by chance (the glances are random): settle first
+	f0._glance = null
+	f0._glance_next = 99.0
+	for i in 40:
+		f0.t += DT
+		f0.pose_frame(DT)
 	var d := _fake_dog(f0.global_position + f0.global_basis * Vector3(-2.5, 0, -2.5))
 	var hd0: Transform3D = f0.global_transform * f0.bone_global("head")
 	var dh := CastRig.dog_head_of(d)
@@ -983,13 +998,551 @@ func _case_friend_levels() -> Dictionary:
 		var folded: bool = a["hands_apart"] < 0.9 and absf(a["yaw"]) > 0.25
 		var sides: bool = b["hands_apart"] > 0.95 and b["hands_up"] < 0.5 and absf(b["yaw"]) < 0.1
 		var clasped: bool = (c["hands_apart"] < 0.6 or role == "postman") and absf(c["tilt"]) > 0.05
-		var open: bool = d["hands_apart"] > 1.7 and d["hands_fwd"] > 0.08
+		var warm: bool = not _arm_out(p, "l") and not _arm_out(p, "r") and d["hands_fwd"] > 0.05 and absf(d["tilt"]) > 0.05      # settled: no arm held out (5 Dec 05:15)
 		var smiles: bool = a["smile"] < b["smile"] and b["smile"] < c["smile"] and c["smile"] < d["smile"]
-		var good := folded and sides and clasped and open and smiles
-		res[role if role != "" else "plain"] = {"levels": lv, "ok": [folded, sides, clasped, open, smiles]}
+		var good := folded and sides and clasped and warm and smiles
+		res[role if role != "" else "plain"] = {"levels": lv, "ok": [folded, sides, clasped, warm, smiles]}
 		ok = ok and good
 		p.queue_free()
 	return {"pass": ok, "people": res}
+
+
+# ------------------------------------------------------------------ a friendship in what they DO (5 Dec 05:15, item 1)
+## An arm "held straight out": the upper arm within 25 degrees of level and the elbow
+## straighter than 35 degrees, the hand far from the body.
+func _arm_out(p: CastPerson, e: String) -> bool:
+	var sh := p.bone_global("arm0_" + e).origin
+	var el := p.bone_global("arm1_" + e).origin
+	var ha := p.bone_global("hand_" + e).origin
+	var u := el - sh
+	var f := ha - el
+	return absf(u.normalized().y) < 0.42 and u.angle_to(f) < deg_to_rad(35.0) and sh.distance_to(ha) > 0.8 * (u.length() + f.length())
+
+## She comes in from 9 m to 2.2 m in front (a trot, 2.5 m/s) and stays. Sampled in the
+## two seconds from the moment she is in range, the four levels DO different things:
+## a stranger turns the head to her and back, the body not; knows her: a nod and one
+## hand up by the head, once; a friend: turns the body to her, a wide open smile, the
+## greeting sound, pats on the knee; a best friend: the whole body (each their own),
+## then settles. Postman and old lady (the sheet's two), and the five best friends differ.
+func _case_friend_react() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["postman", "old_lady"]:
+		var lv := {}
+		for level in 4:
+			var p := _person(role)
+			p.set_friend(level)
+			var voices := [0]
+			var reacts := []
+			p.voice.connect(func(_w): voices[0] += 1)
+			p.reacted.connect(func(_l, w): reacts.append(w))
+			var d := _fake_dog(Vector3(1.2, 0, -9.0))
+			CastRig.the_dog = d
+			_run(p, 60)
+			var t_in := -1.0
+			var head_err := []
+			var root_yaw := []
+			var hand_up := 0
+			var nod := 0.0
+			var smile_max := 0.0
+			var open_max := 0.0
+			var pats := 0
+			var was_near := false
+			var energy := 0.0
+			var kmin := 9.0
+			var prev: Array = p.snapshot()
+			var hd0: float = p.bone_global("head").basis.get_euler().x
+			for f in 360:
+				var z: float = minf(-2.2, -9.0 + 2.5 * f * DT)
+				d.global_position = Vector3(0.4, 0, z)
+				_run(p, 1)
+				if t_in < 0.0 and p.acting() != "":
+					t_in = f * DT
+				if t_in < 0.0:
+					prev = p.snapshot()
+					continue
+				var since := f * DT - t_in
+				var hd: Transform3D = p.global_transform * p.bone_global("head")
+				var to := CastRig.dog_head_of(d) - hd.origin
+				var fw := -hd.basis.z
+				head_err.append(absf(Vector2(fw.x, fw.z).angle_to(Vector2(to.x, to.z))))
+				root_yaw.append(p.bone_global("root").basis.get_euler().y)
+				var sh_y: float = p.bone_global("arm0_r").origin.y
+				if p.bone_global("hand_r").origin.y > sh_y + 0.02:
+					hand_up += 1
+				nod = minf(nod, p.bone_global("head").basis.get_euler().x - hd0)
+				smile_max = maxf(smile_max, float(p.sm.get("smile", 0.0)))
+				open_max = maxf(open_max, float(p.sm.get("mouth_open", 0.0)))
+				var kn := p.bone_global("leg1_r").origin.lerp(p.bone_global("leg0_r").origin, 0.5)
+				var kd := (p.bone_global("hand_r") * Vector3(0, -0.05 * p.H, 0)).distance_to(kn)      # the palm
+				kmin = minf(kmin, kd)
+				if kd < 0.075 * p.H and not was_near:
+					pats += 1
+					was_near = true
+				elif kd > 0.095 * p.H:
+					was_near = false
+				var cur: Array = p.snapshot()
+				if since < 2.0:
+					# how far the hands, the head and the hips travel: the body's energy
+					for bn in ["hand_l", "hand_r", "head", "hips"]:
+						var bi: int = p.B[bn]
+						energy += (cur[bi] as Transform3D).origin.distance_to((prev[bi] as Transform3D).origin)
+				prev = cur
+			var n := head_err.size()
+			var at := func(sec: float) -> int: return clampi(int(sec * 60.0), 0, n - 1)
+			var want_yaw := atan2(-0.4, 2.2)
+			var r := {"react": reacts, "voices": voices[0], "head_err": [snappedf(head_err[at.call(0.6)], 0.01), snappedf(head_err[at.call(3.5)], 0.01)],
+				"root_yaw": [snappedf(root_yaw[at.call(0.0)], 0.01), snappedf(root_yaw[at.call(1.5)], 0.01)], "hand_up_s": snappedf(hand_up * DT, 0.01),
+				"nod_rad": snappedf(nod, 0.01), "smile_max": snappedf(smile_max, 0.01), "open_max": snappedf(open_max, 0.01), "knee_pats": pats,
+				"travel_m_2s": snappedf(energy, 0.01), "knee_min_m": snappedf(kmin, 0.01), "acting_at_4s": p.acting()}
+			var good: bool = reacts.size() == 1
+			match level:
+				0:
+					good = good and float(r["head_err"][0]) < 0.45 and float(r["head_err"][1]) > 0.5 and absf(root_yaw[at.call(1.5)] - root_yaw[0]) < 0.2 and voices[0] == 0 and hand_up == 0
+				1:
+					good = good and r["hand_up_s"] > 0.3 and r["hand_up_s"] < 1.3 and nod < -0.12 and voices[0] == 0 and absf(root_yaw[at.call(1.5)] - root_yaw[0]) < 0.25
+				2:
+					good = good and voices[0] == 1 and smile_max > 0.9 and open_max > 0.35 and pats >= 2 and absf(root_yaw[at.call(1.5)] - want_yaw) < 0.35
+				3:
+					good = good and voices[0] == 1 and absf(root_yaw[at.call(1.5)] - want_yaw) < 0.35
+			r["ok"] = good
+			lv[level] = r
+			ok = ok and good
+			CastRig.the_dog = null
+			p.queue_free()
+			d.queue_free()
+		# the best friend's moment moves the body most; a stranger's least
+		var e := []
+		for level in 4:
+			e.append(float(lv[level]["travel_m_2s"]))
+		var order: bool = e[0] < e[1] and e[0] < e[2] and e[3] > e[1] and e[3] > e[2]
+		ok = ok and order
+		res[role] = {"levels": lv, "energy_order_ok": order}
+	var best := {}
+	for role in CastResidents.ROLES:
+		var q := _person(role)
+		best[role] = q.reaction_for(3)
+		q.queue_free()
+	var own: bool = best.values().size() >= 5 and (best.values().filter(func(v): return v != "delight").size() >= 4)
+	return {"pass": ok and own, "people": res, "best_friend_moments": best}
+
+## No arm is ever held straight out for more than a second: five residents and anyone
+## plain, every friendship level, she trots in and stays (the reaction plays, then they
+## settle), then she says hello. The longest run of frames with an arm straight out.
+func _case_no_straight_arms() -> Dictionary:
+	var res := {}
+	var worst := 0
+	for role in ["old_lady", "postman", "child", "gardener", "baker", ""]:
+		var runs := {}
+		for level in [0, 1, 2, 3]:
+			var p := _person(role)
+			p.set_friend(level)
+			var d := _fake_dog(Vector3(0.6, 0, -9.0))
+			CastRig.the_dog = d
+			var run := {"l": 0, "r": 0}
+			var longest := 0
+			for f in 600:
+				d.global_position = Vector3(0.3, 0, minf(-0.9, -9.0 + 2.5 * f * DT))
+				if f == 360:
+					p.on_dog_hello(d)
+				_run(p, 1)
+				for e in ["l", "r"]:
+					run[e] = run[e] + 1 if _arm_out(p, e) else 0
+					longest = maxi(longest, int(run[e]))
+			runs[str(level)] = longest
+			worst = maxi(worst, longest)
+			CastRig.the_dog = null
+			p.queue_free()
+			d.queue_free()
+		res[role if role != "" else "plain"] = runs
+	return {"pass": worst < 60, "longest_arm_out_frames": worst, "by_level": res}
+
+
+# ------------------------------------------------------------------ faces that read (5 Dec 05:15, item 2)
+## From the chase camera at four metres (FOV 58, 844 x 390, pitch -9) each of happy, cross,
+## surprised and fond is told from the others by the FACE alone, in pixels: the mouth's
+## corners (up or down), its opening, how open the eyes are, how high the brows sit. And
+## the face's own light: eyes, teeth and lips give off some (vertex alpha < 1), a darker
+## face more; the cast's material is the shader that turns it into light.
+func _case_faces_read() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79 + 0.45, 4.0))
+	var k := 390.0 / get_viewport().get_visible_rect().size.y
+	var p := _person()
+	p.rotation.y = PI
+	var px := func(v: Vector3) -> Vector2: return cam.unproject_position(p.global_transform * v) * k
+	var res := {}
+	for m in ["neutral", "happy", "cross", "surprised", "fond"]:
+		p.set_channels({})
+		p.set_mood(m)
+		_run(p, 120)
+		var c: Vector2 = px.call(p.bone_global("mouth_c").origin)
+		var l: Vector2 = px.call(p.bone_global("mouth_l").origin)
+		var r: Vector2 = px.call(p.bone_global("mouth_r").origin)
+		var hb := p.bone_global("head")
+		var per_hr: float = (px.call(hb.origin) as Vector2).distance_to(px.call(hb.origin + hb.basis.y.normalized() * p.hr))
+		var ob := p.bone_global("mouth_o").basis
+		var eb := p.bone_global("eye_l").basis
+		var eye_y := p.bone_global("eye_l").origin
+		var brow: Vector2 = px.call(p.bone_global("brow_l").origin)
+		var eye: Vector2 = px.call(eye_y)
+		res[m] = {"corners_px": snappedf(c.y - (l.y + r.y) * 0.5, 0.01), "open_px": snappedf(ob.y.length() / hb.basis.y.length() * 0.19 * 0.85 * 2.0 * per_hr, 0.01),
+			"eye_px": snappedf(eb.y.length() / hb.basis.y.length() * 0.155 * 0.88 * 2.0 * per_hr, 0.01), "brow_px": snappedf(eye.y - brow.y, 0.01),
+			"tilt": snappedf(hb.basis.get_euler().z, 0.01), "head_px": snappedf(per_hr * 2.0, 0.1)}
+	p.queue_free()
+	var n: Dictionary = res["neutral"]
+	var h: Dictionary = res["happy"]
+	var c2: Dictionary = res["cross"]
+	var s2: Dictionary = res["surprised"]
+	var f: Dictionary = res["fond"]
+	var reads := {
+		"happy": h["corners_px"] > 1.0 and h["open_px"] > 0.8,
+		"cross": c2["corners_px"] < -0.8 and c2["brow_px"] < n["brow_px"] - 0.4,
+		"surprised": s2["open_px"] > 2.0 and s2["eye_px"] > n["eye_px"] * 1.15 and s2["brow_px"] > n["brow_px"] + 0.6,
+		"fond": f["corners_px"] > 0.7 and f["eye_px"] < n["eye_px"] * 0.8 and f["open_px"] < h["open_px"] and absf(f["tilt"]) > 0.1,
+	}
+	# every two moods differ by at least 1.5 px summed over the four measures
+	var keys := ["happy", "cross", "surprised", "fond"]
+	var least := 99.0
+	for i in 4:
+		for j in range(i + 1, 4):
+			var a: Dictionary = res[keys[i]]
+			var b: Dictionary = res[keys[j]]
+			var dsum := 0.0
+			for q in ["corners_px", "open_px", "eye_px", "brow_px"]:
+				dsum += absf(float(a[q]) - float(b[q]))
+			least = minf(least, dsum)
+	# the face's own light
+	var lit := {}
+	for nm in ["dark", "light"]:
+		var q := CastPerson.new({"skin": Color(0.33, 0.21, 0.15) if nm == "dark" else Color(0.93, 0.78, 0.68)})
+		q.idle = false
+		add_child(q)
+		var eye_lit := 0
+		var eye_all := 0
+		var front := 0.0
+		var nf := 0
+		for i in q._V.size():
+			var bi: int = q._BI[i * 4]
+			if bi == q.B["eye_l"] or bi == q.B["iris_l"]:
+				eye_all += 1
+				if q._C[i].a < 0.8:
+					eye_lit += 1
+			elif bi == q.B["head"] and q._N[i].z < -0.7:
+				front += 1.0 - q._C[i].a
+				nf += 1
+		lit[nm] = {"eye_lit_share": snappedf(float(eye_lit) / maxf(eye_all, 1), 0.01), "face_front_light": snappedf(front / maxf(nf, 1), 0.02)}
+		q.queue_free()
+	var mat: Material = CastRig._shared_mat
+	var shader_ok: bool = mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("EMISSION")
+	var light_ok: bool = lit["dark"]["eye_lit_share"] > 0.6 and lit["dark"]["face_front_light"] > lit["light"]["face_front_light"] + 0.08
+	var ok: bool = not reads.values().has(false) and least >= 1.5 and shader_ok and light_ok
+	return {"pass": ok, "reads": reads, "least_px_apart": snappedf(least, 0.01), "moods": res, "own_light": lit, "shader": shader_ok}
+
+
+# ------------------------------------------------------------------ the STORY lane's asks (5 Dec 05:15, item 3)
+## The old lady on her bench (seat 0.45 m): knitting with the hands LOW together (not
+## "hooray"), the needles shown; a hello from the seat: she leans, her hand reaches the
+## dog's head, the biscuit is offered, her hips stay on the seat and the needles are put
+## away; a hand held out (take) reaches the point; a biscuit held up above her head (the
+## biscuit shows, then goes); then back to the knitting.
+func _case_old_lady_bench() -> Dictionary:
+	var p := _person("old_lady")
+	p.set_pose("sit")
+	p.set_channels({"seat": 0.45})
+	p.set_knitting(true)
+	_run(p, 150)
+	var sh_y := p.bone_global("arm0_r").origin.y
+	var hl := p.bone_global("hand_l").origin
+	var hr_ := p.bone_global("hand_r").origin
+	var hips_sit := p.bone_global("hips").origin.y
+	var needles := p.bone_global("held_r").basis.y.length()
+	var knit_ok: bool = hl.y < sh_y - 0.2 and hr_.y < sh_y - 0.2 and hl.distance_to(hr_) < 0.25 and minf(hl.y, hr_.y) > 0.45 and needles > 0.9
+	# a hello from the seat
+	var d := _fake_dog(Vector3(0.1, 0, -0.85))
+	CastRig.the_dog = d
+	var offers := []
+	p.offers.connect(func(w, _at): offers.append(w))
+	p.on_dog_hello(d)
+	var reach := 9.0
+	var hips_most := 0.0
+	var needles_away := 9.0
+	var biscuit_seen := false
+	for f in 360:
+		_run(p, 1)
+		reach = minf(reach, (p.global_transform * p.bone_global("hand_r").origin).distance_to(CastRig.dog_head_of(d)))
+		hips_most = maxf(hips_most, absf(p.bone_global("hips").origin.y - hips_sit))
+		needles_away = minf(needles_away, p.bone_global("held_r").basis.y.length())
+		if p._offer != null and p._offer.visible and p._offer.global_basis.get_scale().x > 0.5:
+			biscuit_seen = true
+		if p.hello_step == "" and f > 30:
+			break
+	var hello_ok: bool = reach < 0.16 and hips_most < 0.06 and offers.has("biscuit") and needles_away < 0.05 and biscuit_seen
+	# a hand held out
+	var pt := p.to_global(Vector3(0.1, 0.45, -0.55))      # where her mouth would be, the dog at the hello spot
+	p.act("take", 0.0, pt)
+	var palm := 9.0
+	for f in 120:
+		_run(p, 1)
+		palm = minf(palm, (p.global_transform * (p.bone_global("hand_r") * Vector3(0, -0.05 * p.H, 0))).distance_to(pt))
+	_run(p, 60)
+	# a biscuit held up
+	p.act("treat_up", 0.0, CastRig.dog_head_of(d))
+	var top := 0.0
+	var shown_up := false
+	for f in int(CastPerson.ACTS["treat_up"] * 60.0) - 20:
+		_run(p, 1)
+		top = maxf(top, p.bone_global("hand_r").origin.y - p.bone_global("head").origin.y)
+		shown_up = shown_up or (p._offer != null and p._offer.visible)
+	_run(p, 60)
+	var gone: bool = p._offer == null or not p._offer.visible
+	_run(p, 120)
+	var back_to_it := float(p.sm.get("knit", 0.0)) > 0.8
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	var ok: bool = knit_ok and hello_ok and palm < 0.12 and top > 0.0 and shown_up and gone and back_to_it
+	return {"pass": ok, "knit": {"ok": knit_ok, "hands_below_shoulder_m": [snappedf(sh_y - hl.y, 0.01), snappedf(sh_y - hr_.y, 0.01)], "hands_apart_m": snappedf(hl.distance_to(hr_), 0.01), "needles": snappedf(needles, 0.01)},
+		"hello": {"ok": hello_ok, "hand_to_head_m": snappedf(reach, 0.01), "hips_moved_m": snappedf(hips_most, 0.01), "offers": offers, "needles_away": snappedf(needles_away, 3), "biscuit_seen": biscuit_seen},
+		"held_out_palm_m": snappedf(palm, 0.01), "treat_up": {"hand_above_head_m": snappedf(top, 0.01), "biscuit": shown_up, "then_gone": gone}, "back_to_knitting": back_to_it}
+
+## The cat curled up ASLEEP (pose "curl"): eyes shut, the head laid down (5 cm lower on the back than a loaf's), the
+## body bent round (pelvis against chest more than a radian), the nose near the tail's
+## tip, slow breaths; a loaf is not bent.
+func _case_cat_curl() -> Dictionary:
+	var res := {}
+	for pz in ["curl", "loaf"]:
+		var c := _cat()
+		c.idle = true
+		c.set_pose(pz)
+		c.set_mood("sleepy")
+		_run(c, 180)
+		var fp := -c.bone_global("pelvis").basis.z
+		var fc := -c.bone_global("chest").basis.z
+		var bend := absf(Vector2(fp.x, fp.z).angle_to(Vector2(fc.x, fc.z)))
+		var br := []
+		for i in 120:
+			_run(c, 2)
+			br.append(c.bone_global("fur_m").basis.y.length())
+		var nose := c.bone_global("head") * Vector3(0, -0.02, -0.08)
+		res[pz] = {"eye": snappedf(c.bone_global("eye_l").basis.y.length(), 0.01), "head_below_back_m": snappedf(c.bone_global("chest").origin.y + 0.05 - c.bone_global("head").origin.y, 0.01),
+			"bend_rad": snappedf(bend, 0.01), "nose_to_tail_m": snappedf(nose.distance_to(c.bone_global("tail6").origin), 0.01), "breath": snappedf(br.max() - br.min(), 0.001)}
+		c.queue_free()
+	var cu: Dictionary = res["curl"]
+	var ok: bool = cu["eye"] < 0.2 and cu["head_below_back_m"] > res["loaf"]["head_below_back_m"] + 0.05 and cu["bend_rad"] > 1.0 and cu["nose_to_tail_m"] < 0.3 and cu["breath"] > 0.03 and res["loaf"]["bend_rad"] < 0.3
+	return {"pass": ok, "poses": res}
+
+## The skirt never splits: in the bend, the crouch-less seat and a stride, no edge round
+## its hem stretches past 1.8 times its rest length, and in the bend the skirt's front
+## stays in front of the knees.
+func _case_skirt_whole() -> Dictionary:
+	var res := {}
+	var ok := true
+	for how in ["bend", "sit", "walk"]:
+		var p := _person("old_lady")
+		var d: Node3D = null
+		match how:
+			"bend":
+				d = _fake_dog(Vector3(0.1, 0, -0.85))
+				CastRig.the_dog = d
+				p.on_dog_hello(d)
+				_run(p, 90)
+			"sit":
+				p.set_pose("sit")
+				p.set_channels({"seat": 0.45})
+				_run(p, 120)
+			"walk":
+				p.speed_override = 1.0
+				p.speed = 1.0
+				_run(p, 50)
+		var sk: Array = p.skinned()
+		var V: PackedVector3Array = sk[0]
+		var at: Array = p.skirt_at
+		var n: int = at[1]
+		var stretch := 0.0
+		for j in int(at[2]):
+			for i in n:
+				var a: int = int(at[0]) + j * n + i
+				var b: int = int(at[0]) + j * n + (i + 1) % n
+				var rest: float = (p._V[a] as Vector3).distance_to(p._V[b])
+				stretch = maxf(stretch, V[a].distance_to(V[b]) / maxf(rest, 0.0001))
+		var front_hem: Vector3 = V[int(at[0]) + (int(at[2]) - 1) * n]
+		var knee_z := minf(p.bone_global("leg1_l").origin.z, p.bone_global("leg1_r").origin.z)
+		var good: bool = stretch < 1.8 and (how != "bend" or front_hem.z < knee_z)
+		res[how] = {"stretch": snappedf(stretch, 0.01), "front_hem_z": snappedf(front_hem.z, 0.01), "knee_z": snappedf(knee_z, 0.01), "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		if d != null:
+			d.queue_free()
+	return {"pass": ok, "skirt": res}
+
+
+# ------------------------------------------------------------------ the DOG lane's asks (5 Dec 05:15, item 4)
+## greet_spot() is at the height of the face as it will be at the hello (within 0.15 m
+## of the head bone in the fuss), and the hello's crouch brings a grown-up's face down
+## to within 0.55 m of the dog's head (0.45 m up), the child's and the old lady's too.
+func _case_greet_height() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["postman", "gardener", "old_lady", "child", "baker"]:
+		var p := _person(role)
+		var spot_y := p.greet_spot().y
+		var d := _fake_dog(Vector3(0.05, 0, -0.8))
+		CastRig.the_dog = d
+		p.on_dog_hello(d)
+		var face := 9.0
+		for f in 180:
+			_run(p, 1)
+			if p.hello_step == "fuss":
+				face = minf(face, (p.global_transform * p.bone_global("head").origin).y)
+		var dog_y := CastRig.dog_head_of(d).y
+		var good: bool = absf(spot_y - face) < 0.15 and face - dog_y < 0.55
+		res[role] = {"greet_spot_y": snappedf(spot_y, 0.01), "face_in_fuss_y": snappedf(face, 0.01), "above_dog_m": snappedf(face - dog_y, 0.01), "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
+
+## She GIVES (dog.giving(), give_at by the person, 0.9 m in front, carrying a thing):
+## the person comes down, takes it (dog.hand_over is called) and it is in the right hand.
+func _case_takes_a_give() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["postman", "old_lady", ""]:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.05, 0, -0.9))
+		var it := FakeItem.new()
+		d.add_child(it)
+		d.carrying = it
+		CastRig.the_dog = d
+		_run(p, 30)
+		d.give_at = p.global_position
+		var tk := []
+		p.took.connect(func(x): tk.append(x))
+		for f in 240:
+			_run(p, 1)
+		var good: bool = tk.size() == 1 and it.hand == p.hand_socket("r") and d.carrying == null
+		res[role if role != "" else "plain"] = {"took": tk.size(), "in_hand": it.hand == p.hand_socket("r"), "ok": good}
+		ok = ok and good
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
+
+## What a person holds out is held still at her mouth (offering(), offer_point() within
+## 0.15 m of her mouth, a dog's last reach, for over two seconds), and hand_over() gives it up as a node with
+## meta "what" (signal given); not taken, it goes back in the pocket.
+func _case_offer_handover() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["old_lady", "postman", "baker"]:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.05, 0, -0.8))
+		CastRig.the_dog = d
+		var gv := []
+		p.given.connect(func(w, n): gv.append([w, n]))
+		p.on_dog_hello(d)
+		var held := 0
+		var what := ""
+		for f in 400:
+			_run(p, 1)
+			if p.offering() != "":
+				what = p.offering()
+				if p.offer_point().distance_to(CastRig.dog_mouth_of(d)) < 0.15:
+					held += 1
+		# a second time: taken from the hand at once
+		_run(p, 60)
+		p.on_dog_hello(d)
+		p.hello_n = 0
+		p.hello_answer = str(CastPerson.ANSWERS[role][0])
+		var node: Node3D = null
+		for f in 300:
+			_run(p, 1)
+			if p.offering() != "" and node == null:
+				_run(p, 30)
+				node = p.hand_over()
+		var good: bool = what in ["biscuit", "letter", "crust"] and held > 120 and node != null and str(node.get_meta("what", "")) == what and gv.size() == 1 and p.offering() == ""
+		res[role] = {"what": what, "held_at_mouth_s": snappedf(held / 60.0, 0.01), "handed": node != null, "given": gv.size(), "ok": good}
+		ok = ok and good
+		if node != null:
+			node.queue_free()
+		CastRig.the_dog = null
+		p.queue_free()
+		d.queue_free()
+	return {"pass": ok, "people": res}
+
+
+# ------------------------------------------------------------------ small things (5 Dec 05:15, item 5)
+## A figure more than three metres from her takes the blob shadow by itself, and the
+## real one again when she comes near; one set to "blob" or "none" stays so.
+func _case_shadow_auto() -> Dictionary:
+	var res := {}
+	var p := _person("postman")
+	var cat := _cat()
+	var q := _person("child")
+	q.set_shadow("none")
+	var d := _fake_dog(Vector3(0, 0, -2.0))
+	CastRig.the_dog = d
+	for f in [p, cat, q]:
+		(f as CastRig).shadow_by_distance()
+	res["near"] = [p.shadow_mode, cat.shadow_mode, q.shadow_mode, p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON]
+	d.global_position = Vector3(0, 0, -5.0)
+	for f in [p, cat, q]:
+		(f as CastRig).shadow_by_distance()
+	res["far"] = [p.shadow_mode, cat.shadow_mode, q.shadow_mode, p.mesh_inst.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and p.blob.visible]
+	d.global_position = Vector3(0, 0, -3.1)
+	p.shadow_by_distance()
+	res["edge_3.1m"] = p.shadow_mode
+	d.global_position = Vector3(0, 0, -2.5)
+	p.shadow_by_distance()
+	res["back_2.5m"] = p.shadow_mode
+	CastRig.the_dog = null
+	for f in [p, cat, q, d]:
+		f.queue_free()
+	var ok: bool = res["near"] == ["real", "real", "none", true] and res["far"] == ["blob", "blob", "none", true] and res["edge_3.1m"] == "blob" and res["back_2.5m"] == "real"
+	return {"pass": ok, "modes": res}
+
+## On a wall top 8 m ahead of the chase lens (1.8 m high), the squirrel and the crow are
+## big enough (side-on: squirrel 55 px long or more, crow 70), and the crow flying 2.5 m
+## along the wall top to the next perch stays inside the 844 x 390 frame all the way.
+func _case_wall_top_reads() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	var vp := Vector2(844, 390)
+	var sq := _squirrel()
+	sq.global_position = Vector3(-1.2, 1.8, -8.0)
+	sq.rotation.y = PI * 0.5
+	var c := _crow()
+	c.global_position = Vector3(0.6, 1.8, -8.0)
+	c.rotation.y = -PI * 0.5
+	_run(sq, 30)
+	_run(c, 30)
+	var rs := sq.screen_rect(cam, vp)
+	var rc := c.screen_rect(cam, vp)
+	var a := Vector3(0.6, 1.8, -8.0)
+	var b := Vector3(3.1, 1.8, -8.0)
+	c.act("fly")
+	var inside := true
+	var worst := Rect2(Vector2(9999, 9999), Vector2.ZERO)
+	for f in int(CastCrow.ACTS["fly"] * 60.0):
+		_run(c, 1)
+		if c.air_k() >= 0.0:
+			c.global_position = CastCrow.arc(a, b, c.air_k(), 0.6)
+		var r := c.screen_rect(cam, vp)
+		worst = worst.merge(r) if worst.size != Vector2.ZERO else r
+		inside = inside and r.position.x >= 0.0 and r.position.y >= 0.0 and r.end.x <= vp.x and r.end.y <= vp.y
+	sq.queue_free()
+	c.queue_free()
+	cam.queue_free()
+	var ok: bool = rs.size.x >= 55.0 and rc.size.x >= 70.0 and inside
+	return {"pass": ok, "squirrel_px": [snappedf(rs.size.x, 0.1), snappedf(rs.size.y, 0.1)], "crow_px": [snappedf(rc.size.x, 0.1), snappedf(rc.size.y, 0.1)],
+		"flight_in_frame": inside, "flight_box": [snappedf(worst.position.x, 1), snappedf(worst.position.y, 1), snappedf(worst.end.x, 1), snappedf(worst.end.y, 1)], "sizes": [CastSquirrel.SIZE, CastCrow.SIZE]}
 
 
 # ------------------------------------------------------------------ down to her level (item 3)
