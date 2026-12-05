@@ -301,7 +301,8 @@ func _home_page_options() -> void:
 	if args.has("rounds"):
 		# (step 10, "Home fits") the cast's residents on their rounds, settled at the page's part of the day:
 		# the budget with everyone in it (the STORY lane adds the same one node in the game)
-		var r: Node = (load("res://cast/rounds.gd") as Script).new()
+		# ("Home eye" item 2) HomeRounds: the cast's rounds with HOME's lens-clear stops (HomePlaces.RESIDENT_STOPS)
+		var r: Node = (load("res://town/home/h_rounds.gd") as Script).new()
 		r.name = "Rounds"
 		home.add_child(r)
 		r.call("populate")

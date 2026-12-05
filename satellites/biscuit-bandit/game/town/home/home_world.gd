@@ -2013,7 +2013,7 @@ func kit(xf: Transform3D) -> Array:
 	add.call("conkers", H_SMALL, TREE, 0.0, ["conkers"], "green")
 	var gp := [xf * (TREE + Vector3(0, 6.6, -1.2)), xf * (TREE + Vector3(-1.8, 6.0, 0.4)), xf * (BENCH + Vector3(0, 1.0, 0.22)), xf * Vector3(-22.6, 2.05, 6.0)]
 	add.call("gpigeons", TownMischief.R_PIGEONS, Vector3(-19.0, 0.03, 3.0), 0.0, [gp, "pigeon"], "green")
-	bin.call("bin_green", Vector3(-18.2, 0.0, -2.4), 0.0, true, "green")
+	bin.call("bin_green", Vector3(-16.7, 0.0, -2.2), 0.0, true, "green")      # ("Home eye" item 2: east of the path, was at the bench's east end: the walkers to the tree pass the bench there now, clear of the leaf heap's lens)
 	# (5 Dec) a heap of fallen leaves under the tree to burst through, long grass along the churchyard wall
 	add.call("leaves", H_SMALL, Vector3(-21.0, 0.0, -6.8), 0.0, ["leaves"], "green")
 	var gc := Vector3(WEST + 1.25, 0.0, (LANE.x + BACK_S) * 0.5)

@@ -8,7 +8,7 @@ func _ready() -> void:
 	super()
 
 func _run() -> void:
-	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near"]
+	var cases := ["home_census", "home_edge", "home_join", "home_spots", "home_answers", "home_places", "home_ground", "home_road", "home_basket", "home_life", "home_lamps", "home_ground_grid", "home_near", "home_lens"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -768,3 +768,132 @@ func case_home_near() -> void:
 	# a RATCHET, not yet zero: 329 views of 720 had nothing near her before step 10's fill, 124 after (5 Dec);
 	# lower NEAR_CEILING as gaps are filled, never raise it
 	ok("home_near", nfail <= NEAR_CEILING, {"ceiling": NEAR_CEILING, "spots": pts.size(), "views": nviews, "failing_views": nfail, "failing_spots": fails.size(), "worst": worst.slice(0, 12), "things": things.size()})
+
+## ("Home eye" item 2) NOBODY STANDS IN HER LENS. The player's camera in the first second of every HOME view
+## (placed by the page's own view(), read at frames 1, 30 and 60), against every route, stand, via, window,
+## surface and perch of HomePlaces and every resident's stop at the four parts (HomeRounds: the CAST lane's
+## places with HomePlaces.RESIDENT_STOPS): none nearer than LENS_CLEAR (people on the ground: flat distance;
+## animals up on walls and branches: true distance). Then the residents settled at evening and at night: no
+## body covers more than a tenth of the 844 x 390 frame at second one of any view.
+const LENS_COVER_MAX := 0.1
+## The 34 views of the budget table and her second one turned round; "small0" is an older picture view, not one of
+## the 34: she stands mid-way across the south pavement there, in the passers-by's own line.
+const LENS_SKIP := ["small0"]
+func case_home_lens() -> void:
+	var h: HomeWorld = s.home
+	var R := HomePlaces.LENS_CLEAR
+	var lens := {}
+	var views: Array = s.HOME_VIEWS.keys().filter(func(k): return not (k in LENS_SKIP))
+	for nm in views:
+		s.view("h:" + nm)
+		var pts := []
+		for f in 61:
+			await get_tree().process_frame
+			if f == 1 or f == 30 or f == 60:
+				pts.append(h.to_local(get_viewport().get_camera_3d().global_position))
+		lens[nm] = pts
+	var seen := {}           # view|what -> the nearest [d, x, z] under LENS_CLEAR
+	var test := func(what: String, p: Vector3, flat: bool) -> void:
+		for nm in lens:
+			for L in lens[nm]:
+				var lp: Vector3 = L
+				var d := Vector2(p.x - lp.x, p.z - lp.z).length() if flat else p.distance_to(lp)
+				var key: String = nm + "|" + what
+				if d < R and (not seen.has(key) or d < float(seen[key][0])):
+					seen[key] = [snappedf(d, 0.01), snappedf(p.x, 0.1), snappedf(p.z, 0.1)]
+	var line := func(what: String, pts: Array, flat: bool) -> void:
+		for i in pts.size() - 1:
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var n := int(a.distance_to(b) / 0.25) + 1
+			for k in n + 1:
+				test.call(what, a.lerp(b, float(k) / n), flat)
+	for k in HomePlaces.ROUTES:
+		line.call("route:" + k, HomePlaces.ROUTES[k], true)
+	for k in HomePlaces.STANDS:
+		var st: Dictionary = HomePlaces.STANDS[k]
+		line.call("stand:" + k, (st.via as Array) + [st.at], true)
+	for w in HomePlaces.WINDOWS:
+		test.call("window:%d" % roundi((w[0] as Vector3).x), w[0], true)
+	for k in HomePlaces.SURFACES:
+		line.call("surface:" + k, HomePlaces.SURFACES[k], false)
+	for who in HomePlaces.PERCHES:
+		for k in HomePlaces.PERCHES[who]:
+			test.call("perch:%s:%s" % [who, k], HomePlaces.PERCHES[who][k], false)
+	var HR: Script = load("res://town/home/h_rounds.gd")
+	for role in HR.DAY:
+		for part in HR.DAY[role]:
+			var sp: Dictionary = HR.stop_at(role, part)
+			if sp.has("round"):
+				for stop in sp["round"]:
+					var pl: Dictionary = HR.place_of(str(stop[0]))
+					var mv: Dictionary = HR.moved(str(stop[0]))
+					test.call("round:%s:%s" % [role, stop[0]], mv.get("at", (pl["chain"] as Array)[0]), true)
+			elif bool(sp.get("shown", true)):
+				test.call("stop:%s:%s:%s" % [role, part, sp.get("place", "")], sp["at"], (sp["at"] as Vector3).y < 0.3)
+	var near := []
+	for key in seen:
+		near.append(Array((key as String).split("|")) + (seen[key] as Array))
+	var lens_at := {}
+	for nm in lens:
+		var lp: Vector3 = lens[nm][0]
+		lens_at[nm] = [snappedf(lp.x, 0.1), snappedf(lp.y, 0.1), snappedf(lp.z, 0.1)]
+	print("LENSAT " + JSON.stringify(lens_at))
+	# the bodies at second one: the residents settled at evening and at night (HOME's page makes the same node)
+	var r: Node = HR.new()
+	r.name = "LensRounds"
+	h.add_child(r)
+	r.call("populate")
+	var cover := []
+	var worst := [0.0, ""]
+	for part in ["evening", "night"]:
+		r.call("settle", part)
+		for nm in views:
+			s.view("h:" + nm)
+			for f in 3:
+				await get_tree().process_frame
+			var cam := get_viewport().get_camera_3d()
+			for role in r.get("members"):
+				var body: Node3D = r.get("members")[role]
+				if not body.is_visible_in_tree():
+					continue
+				var c := _cover(cam, body)
+				if c > worst[0]:
+					worst = [snappedf(c, 0.001), "%s %s %s" % [part, nm, role]]
+				if c > LENS_COVER_MAX:
+					cover.append([part, nm, role, snappedf(c, 0.01)])
+	r.queue_free()
+	ok("home_lens", near.is_empty() and cover.is_empty(), {"clear_m": R, "views": lens.size(), "near": near.slice(0, 30), "n_near": near.size(), "cover_max": LENS_COVER_MAX, "covers": cover, "worst_cover": worst, "moved": HomePlaces.RESIDENT_STOPS.keys()})
+
+## The share of an 844 x 390 frame a body's box covers (its drawn meshes' box, projected; clipped to the frame).
+func _cover(cam: Camera3D, body: Node3D) -> float:
+	var box := AABB()
+	var first := true
+	for vi in body.find_children("*", "GeometryInstance3D", true, false):
+		var gi := vi as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var b := gi.global_transform * gi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return 0.0
+	var inv := cam.global_transform.affine_inverse()
+	var ty := tan(deg_to_rad(cam.fov) * 0.5)
+	var tx := ty * 844.0 / 390.0
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var any_front := false
+	for i in 8:
+		var p := inv * box.get_endpoint(i)
+		if p.z < -0.05:
+			any_front = true
+		var z := minf(p.z, -0.05)
+		var q := Vector2(p.x / (-z * tx), p.y / (-z * ty))
+		lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+		hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+	if not any_front:
+		return 0.0
+	lo = lo.clamp(Vector2(-1, -1), Vector2(1, 1))
+	hi = hi.clamp(Vector2(-1, -1), Vector2(1, 1))
+	return maxf(0.0, hi.x - lo.x) * maxf(0.0, hi.y - lo.y) / 4.0
