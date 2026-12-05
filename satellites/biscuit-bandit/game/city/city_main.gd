@@ -697,6 +697,11 @@ func view(nm: String) -> Dictionary:
 	settle_frames = 0
 	hold = true
 	var need: String = v[0]
+	# a view after the one in the water: out of it, physics back on
+	if rescuing and nm != "under_boat":
+		rescuing = false
+		paddle_still = false
+		dog.set_physics_process(true)
 	if nm.begins_with("deck"):
 		# mid-water: the boat held halfway with her on deck, the street let go, the island not yet built
 		for k in chunks:

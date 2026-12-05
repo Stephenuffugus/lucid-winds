@@ -41,6 +41,9 @@ people and three dogs about). Build budget in a funnel: 700 us a frame plus one 
 | The street, plain (lift run) | 3,695 | 70.8 ms | 28.6 ms | **41.9 ms** | 13.5 ms | | |
 | The lift UP x10 | 9,209 | 31.9 ms | 13.1 ms | **5.3 ms** | 2.8 ms | 18.5 ms | 15.3 s |
 | The lift DOWN x10 | 9,210 | 43.8 ms | 15.7 ms | **6.6 ms** | 3.8 ms | 22.9 ms | 15.3 s |
+| The street, plain (ferry run) | 3,637 | 89.2 ms | 28.9 ms | **43.6 ms** | 13.9 ms | | |
+| The ferry OUT x10 | 21,730 | 61.3 ms | 16.0 ms | **4.7 ms** | 2.7 ms | 9.3 ms | 36.2 s |
+| The ferry BACK x10 | 21,730 | 46.5 ms | 15.5 ms | **5.6 ms** | 3.1 ms | 11.7 ms | 36.2 s |
 
 Bar met, both clocks: every ride's and every crossing's worst frame is under the street's worst, and by the CPU clock
 under the street's p99. The street's frames are dearer because eight people and three dogs pose there every frame; in
