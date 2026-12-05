@@ -52,7 +52,16 @@
   white in the sun); the upper windows' glass less sky-bright with height (0.004 -> 0.0015 a metre, capped 0.7).
   The `tower_foot` view stands at the tower's sweet shop door. Rule `doors`: straight up from 2 m to 40 m, 0.9 m
   in front of each of the 21 doors, meets no triangle of the street (37,660 tested). Rules 11/11.
-- NEXT: the browser budget table with people, both timers, the sheet `sheets/city-second.png`, the report.
+- DONE (08:20-10:00): both timers with the people (bar met: worst ride frame 8.4 ms, worst crossing 8.3 ms CPU,
+  against 43.8 ms in the plain street); the budget table with the people (below: worst the street at second one,
+  66 calls, 57,735 triangles); found by LOOKING and fixed: the street over budget (69,902 -> 57,735), the eyepiece
+  looking at the tube's own inside (the lens now past its end; the roof rule checks it), the crane's mast through
+  the bridge, the lookout's flowers as lumps, the lookout view at the wrong spot. Rules 11/11.
+- Sheet `sheets/city-second.png` (old beside new for the six, then the worst angles): see its section below.
+- NEXT (a later shift): the roof's east view (the follow camera is pushed in by the pergola: a clear spot at the
+  east railing, or a lower pergola); the lawn at the default camera shows only her pedestal (she is 38 m: the
+  camera should lift a little anywhere on the island, not only at the lookout); the tower's top from its door
+  still shows the shop's pink fascia from 0.5 m; the cast's cheaper extra when it exists (the crowds back to 7).
 
 ## Run it
 ```
