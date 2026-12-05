@@ -33,6 +33,14 @@
   (`GULP_X` 0.64) and a LICK follows (channel `lick`, 0.55 s, the tongue up over the nose and across); in a turn the head LEADS in
   (`HEAD_LEAD` 0.6 x the lean) and the tail STREAMS out (`TAIL_STREAM` 0.55 x, more to the tip). Rule `seen_from_behind`.
   KINDS: new channels only (`breath`, `dream_run`, `lick`, `caught_side`) and new consts/vars; no function renamed or removed.
+- **THE BEAT LENS AT THE COTTAGE (the wall test):** `node test/dog-walls.mjs beat_walls` on a build of this head merged with
+  TOWN's newest HOME (`git merge-tree --write-tree HEAD biscuit-town-dec04`, archived to /tmp/biscuit-scratch/ht): ten "Tut tut"s,
+  her on her front step and at its foot, the dog 0.85 m from her at five angles: 2,350 frames, the lens NEVER in a solid (it was
+  6 frames inside a stack of pots on the glide there: the glide is now pulled in along the line to the aim too). Her head 45 px
+  and both heads in the frame in 1,817 of 2,050 settled frames (89 %); the misses are her raised finger's moment and the laugh
+  (her head top at the edge for a few frames) and her head at 42.6 px when she stands tall on her step. Tuned for it: the lens
+  rises 0.7 of the way from the dog's eye to the middle of them (`BEAT_LIFT`), both heads AND the dog's chin are key points with
+  8 % to spare (`BEAT_KEY_SPARE`), the beat eases at 6 (`BEAT_EASE`).
 
 ## The DOG lane, 5 Dec 2026, brief 127 (the feel you can SEE): what changed, what is wrong
 

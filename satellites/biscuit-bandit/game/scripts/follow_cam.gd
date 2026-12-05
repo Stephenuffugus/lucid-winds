@@ -379,6 +379,7 @@ func _dogs_place() -> Transform3D:
 	var fr2 := _free(aim, -dir2, (e2 - aim).length())
 	var pos := aim + dir2 * maxf(fr2, 0.9)
 	pos.y = maxf(pos.y, floor_y + DOGS_UP)
+	two_shot["aim"] = aim
 	two_shot["fit_m"] = snappedf(dist, 0.01)
 	return Transform3D(Basis(), pos).looking_at(aim, Vector3.UP)
 
@@ -416,6 +417,9 @@ const BEAT_NEAR := 1.3
 const BEAT_FAR := 2.6
 const BEAT_MAX := 8.0             # never longer than this, whatever happens
 const BEAT_STICK := 0.25          # a push of the stick past this ends the beat at once
+const BEAT_KEY_SPARE := 1.08      # both heads in, with room for the lens's ease behind a quick move (at the cottage 1.04 let one slip out)
+const BEAT_LIFT := 0.7           # the lens rises this share of the way from the dog's eye to the middle of them
+const BEAT_EASE := 6.0            # the beat's own follow rate (1 - exp(-6 dt)): a finger flung up is followed in time
 const BEAT_HEAD_PX := 52.0        # her head at least this tall on the screen (the rule asks 45 at 844 x 390)
 var beat_vp := Vector2.ZERO       # tests and pictures: the screen to fit for (zero: the viewport's own)
 var beat_lens := {}               # for tests and pictures: on, dist_m, side, ended_by
@@ -472,8 +476,10 @@ func _beat_place() -> Transform3D:
 	var a: Node3D = two_shot["a"]
 	var b: Node3D = two_shot["b"]
 	var pts: Array = a.call("frame_points")
-	pts.append(_dog_head_at(b) + Vector3(0, 0.12, 0))
+	var dhb := _dog_head_at(b)
+	pts.append(dhb + Vector3(0, 0.12, 0))
 	pts.append(b.global_position + Vector3(0, 0.2, 0))
+	pts.append(dhb - Vector3(0, 0.07, 0))         # her chin: kept in with the key points (the head's middle sat on the edge)
 	var lo := Vector3(1e9, 1e9, 1e9)
 	var hi := -lo
 	for q in pts:
@@ -485,7 +491,10 @@ func _beat_place() -> Transform3D:
 	var dd := Vector3(pb.x - pa.x, 0, pb.z - pa.z)
 	var span := dd.length()
 	var n0 := Vector3(-dd.z, 0, dd.x).normalized() if span > 0.05 else Vector3(sin(cam_yaw), 0, cos(cam_yaw))
+	# at the dog's eye, lifted a little toward the middle of them when she stands tall (on her step): a
+	# lens low under a tall person is far from her face (her head 43 px at the cottage step)
 	var eye_y := pb.y + 0.55
+	eye_y += BEAT_LIFT * maxf(0.0, aim.y - eye_y)
 	var tv := tan(deg_to_rad(55.0) * 0.5)
 	var vs := beat_vp if beat_vp.x > 0.0 else (get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(844, 390))
 	var th := tv * vs.x / maxf(vs.y, 1.0)
@@ -537,8 +546,8 @@ func _beat_place() -> Transform3D:
 			var d0 := -lp.z - (eye - aim).length()
 			var nq := maxf(absf(lp.y) * BEAT_SPARE / tv - d0, absf(lp.x) * BEAT_SPARE / th - d0)
 			need_all = maxf(need_all, nq)
-			if qi == 0 or qi == pts.size() - 2:     # her head top and the dog's head (its chest may touch the edge)
-				need_key = maxf(need_key, maxf(absf(lp.y) * 1.04 / tv - d0, absf(lp.x) * 1.04 / th - d0))
+			if qi == 0 or qi >= pts.size() - 3 and qi != pts.size() - 2:     # her head top, the dog's head top and chin (its chest may touch the edge)
+				need_key = maxf(need_key, maxf(absf(lp.y) * BEAT_KEY_SPARE / tv - d0, absf(lp.x) * BEAT_KEY_SPARE / th - d0))
 		var dy := aim.y - eye_y
 		var lvl_all := sqrt(maxf(need_all * need_all - dy * dy, 0.0))
 		var lvl_key := sqrt(maxf(need_key * need_key - dy * dy, 0.0))
@@ -548,6 +557,7 @@ func _beat_place() -> Transform3D:
 	var dir2 := (e2 - aim).normalized()
 	var fr2 := _free(aim, -dir2, (e2 - aim).length())
 	var pos := aim + dir2 * maxf(fr2, 0.9)
+	two_shot["aim"] = aim
 	beat_lens["dist_m"] = snappedf(dist, 0.01)
 	beat_lens["free_m"] = snappedf(fr2, 0.01)
 	beat_lens["side"] = two_shot["side"]
@@ -621,9 +631,19 @@ func _two_step(dt: float) -> void:
 		global_transform = Transform3D(from.basis.slerp(want.basis, k), from.origin.lerp(want.origin, k))
 		fov = lerpf(float(two_shot["fov0"]), 55.0, k)
 	else:
-		var ke := 1.0 - exp(-dt * 4.0)
+		var ke := 1.0 - exp(-dt * (BEAT_EASE if beat else 4.0))
 		global_transform = Transform3D(global_transform.basis.slerp(want.basis, ke).orthonormalized(), global_transform.origin.lerp(want.origin, ke))
 		fov = 55.0
+	# (brief 133) on the WAY there too the lens never passes through anything: a straight glide from the chase
+	# place to the side cut through a stack of pots at the cottage; pulled in along the line to the aim
+	if (beat or dogs) and two_shot.get("aim") is Vector3:
+		var am: Vector3 = two_shot["aim"]
+		var dv := global_position - am
+		var L := dv.length()
+		if L > 0.05:
+			var fr := _free(am, -dv / L, L)
+			if fr < L - 0.005:
+				global_position = am + dv / L * maxf(fr, 0.05)
 	# the follow keeps its own place up to date behind her meanwhile (pivot, yaw)
 	pivot = dog.global_position + Vector3(0, pivot_h, 0)
 	cam_yaw = dog.heading
