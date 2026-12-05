@@ -1,4 +1,4 @@
-# The whole week on one branch (the week builder, 4 Dec 2026, from 22:47 UTC). Branch `imago-dec02`, never pushed.
+# The whole week on one branch (the week builder, 4 Dec 2026 from 22:47 UTC; again 5 Dec from 03:48 UTC after the box restarted). Branch `imago-dec02`, never pushed.
 - **Done, part 1 (the merge, 15766b43f):** `imago-levers-dec03` (night seven + the six levers) merged into `imago-dec02` (night six in 3D
   + the sound fixes). Every switch in `src/sim/rules.js` stays OFF. Proved on it: `node test/sim.mjs` 152, `node test/score.mjs` 34,
   `node test/levers.mjs` 10; play.mjs at 390x844 (`IMAGO_QS='&flat=1' ONLY_SIZE=390x844`, server on 9038): `PART=1` 57 passed (49 s),
@@ -6,13 +6,19 @@
   (1 = nights one to five on one page, 2 = How to play and storage) so each part fits under two minutes.
 - **Done, an old save (2b646fab0):** the test page's saves are schema 7 and would have started a new week; `save.js upgrade()` steps 7 to 8.
   `test/sim.mjs` W.1 (sim 153) and `play.mjs ONLY_OLD=1` (4 passed) prove a real a20aec2c6 save (`test/saves/`) opens and plays the same.
-- **Done, part 4:** the dev line says "In development, 4 Dec" (main.js and play.mjs together).
 - **Part 2, first pass committed (c6b68a10b), pictures being taken:** the Landlord in 3D (mover kind 12), its table and the room's
   turn (`uPhase.z`), its door (husk 8), the door card's baked picture. `tools/shoot3d.mjs` takes stills and frame times;
   `tools/glcheck.mjs` (fourteen programs compile). Night-seven saves for stills: `/tmp/imago-wk/state7.mjs` (scratch).
-- **Part 3, running:** fuzz seeds 17 to 30, one a part (`node test/fuzz.mjs 1 <seed>`); 17, 18, 19 clean so far.
-- **Next:** look at the pictures, polish, NOTES "The whole week on one branch", the DRY run of the wrapper.
-
+- **Done, part 3 (the fuzz, 5 Dec):** seeds 17 to 30 by seven nights, one seed a part (`node test/fuzz.mjs 1 <seed>`): 14 seeds,
+  0 failed (17 to 19 on 4 Dec, 20 to 30 on 5 Dec from 03:50 UTC; 14 s to 321 s a seed at load 7 to 11). No failure, so no fix.
+  New: `TURN7=1` (test/fuzz.mjs) holds the random player's throws, gusts and clock on night seven's first attempt so the room turns
+  and night seven is played again; without it roomTurn and again were 0 in every seed. Off, the commands are exactly as before.
+- **Done, part 4:** the dev line says "In development, 5 Dec" (main.js and play.mjs together; it said 4 Dec until 5 Dec 03:55).
+- **Box restart 00:29 UTC 5 Dec:** /tmp/imago-wk was wiped. Night-seven saves for stills are made by `/tmp/imago-wk/state7.mjs`
+  (scratch: the old test-page save played on by the Newcomer into night seven; walk, turned, door, week over). Stills in
+  `/tmp/imago-wk/shots`, copied to `lw-drafts/week-dec03/shots/88/`. A finished week's save opens as a new week (main.js boot, by
+  design): week-card stills swap the save in with `restore`, no reload.
+- **Next:** 3D stills (page start alone is 150 s or more at load 10), polish, NOTES "The whole week on one branch", the DRY run.
 # The three levers (the rules builder, 4 Dec 2026, 13:23 to 15:50 UTC). Branch `imago-levers-dec03` (from night seven's head), never pushed.
 - **Built (all OFF in `src/sim/rules.js`, so every save, fuzz line and test plays as before):** A `ECHO_MELT` (an echo nothing picked
   up melts into the sky at dawn, `S.melted`, event `melt`), B `BODY_CAP` (the cap counts bodies only, 40 instead of 64, ground not

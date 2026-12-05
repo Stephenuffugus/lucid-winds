@@ -30,8 +30,9 @@ try {
       await page.goto(BASE + 'NOTES.md', { waitUntil: 'load' });
       await page.evaluate((r, c) => { localStorage.clear(); if (r) localStorage.setItem('imago.save.v1', r); localStorage.setItem('imago.coach.v1', c || JSON.stringify({ done: true, card: true, tools: [] })); }, raw, opts.coach || null);
       await page.goto(BASE + 'index.html?q=' + (spec.q || 0.3) + (raw ? '' : '&seed=1') + (opts.qs || ''), { waitUntil: 'load' });
-      await page.waitForFunction(() => window.__imago && window.__imago.state(), { timeout: spec.wait || 150000, polling: 500 });
+      await page.waitForFunction(() => window.__imago && window.__imago.state(), { timeout: spec.wait || 150000, polling: 1000 });
       await page.evaluate(() => { const I = window.__imago; if (I.paused && I.paused()) I.goOn(); if (I.freeze) I.freeze(true); if (I.win) I.win.debug.fast = true; });
+      console.log('page ready at ' + ((Date.now() - T0) / 1000 | 0) + ' s');
       open = key;
     }
     if (opts.w) await page.setViewport({ width: opts.w, height: opts.h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

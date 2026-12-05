@@ -11,6 +11,10 @@ function rng(seed) { let a = seed | 0; return (n) => { a = (a + 0x6D2B79F5) | 0;
 
 // M4: each seed plays three nights. Commands carry their night; `next` is sent at each dawn (and sometimes, refused, mid-night).
 const NIGHTS = +(process.env.NIGHTS || 7); // night seven: seven nights
+// TURN7=1 (the week builder, 5 Dec): the random player throws, blows and winds nothing on night seven's first attempt, so the Landlord
+// reaches the table, the room turns and night seven is played again (attempt two, with throws). Without it a random thrower always
+// empties the Landlord (roomTurn 0, again 0 in every seed). Off, the commands are exactly as before.
+const TURN7 = !!process.env.TURN7;
 const key = (n, t, a) => n + ':' + (a || 1) + ':' + t; // night seven: a night played again (attempt two) has its own ticks
 // M6b: by night four the plain is at its cap for a random thrower and little new rests on it; every third seed starts on a fresh
 // plain on night four and plays nights four and five, so the Water forms are met often
@@ -56,7 +60,8 @@ function night(seed, cmdsIn) {
         else if (k < 19) c = { k: 'clock', row: R(9) ? R(8) : R(10) - 1 }; // night six: winds the clock (refused before night six)
         else if (k < 20) c = { k: 'jar', from: R(S.shelf.length + 1) }; // night six: keeps one in the jar
         else c = { k: 'throw', from: 'jar', cell: R(56) }; // night six: and throws it
-        if (R(5) === 0 || check(S, c)) { Object.assign(c, c0); now.push(c); cmds.push(c); }
+        if (TURN7 && S.night === 7 && S.attempt < 2 && (c.k === 'throw' || c.k === 'gust' || c.k === 'clock')) c = null; // TURN7: the first attempt of night seven lets the Landlord through
+        if (c && (R(5) === 0 || check(S, c))) { Object.assign(c, c0); now.push(c); cmds.push(c); }
       }
     }
     const wasNight = S.night;
