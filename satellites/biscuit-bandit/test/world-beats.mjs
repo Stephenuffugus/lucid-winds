@@ -1,0 +1,98 @@
+// The WORLD lane's step 10 tour of the evening's beats (brief 119): the budget table (draw calls and triangles at
+// each beat of the plan's part 2, at each part of the day, the cast present, the full look on) and the sheet's
+// frames (SHOT=1: a picture from the PLAYER'S camera at the page's size, the screen's buttons on).
+// The page as released (?test=1 only so the STORY lane's debug can place her at a beat; HOME is the start place).
+// Usage (server on 8959 outside the lock, the staged build):
+//   PART=evening W=422 BB_URL=http://127.0.0.1:8959/ flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/world-beats.mjs b01,b02,...
+// TITLE=1: open as a phone does (the title, then a REAL touch on Play) before the first beat.
+import { rafFrames } from './street-frames.mjs';
+import { launch, open, q, SHOTS } from './harness.mjs';
+import fs from 'fs';
+const PI = Math.PI;
+const H = -100;                           // the lens held behind her while a view is set up
+const PART = process.env.PART || 'evening';
+const W = +(process.env.W || 422), HGT = Math.round(W * 390 / 844);
+const SHOT = process.env.SHOT === '1';
+const TAG = process.env.TAG || 'b';
+const want = (process.argv[2] || 'b01').split(',');
+fs.mkdirSync(SHOTS, { recursive: true });
+const pf = `${SHOTS}/beats-${TAG}.json`;
+const out = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : {};
+const B = {
+  // 1. second one: in her basket by the kitchen door (the page opens here; Play when TITLE=1)
+  b01: { label: '1 second one', steps: [{ wait_ms: 1500 }] },
+  // 2. second five: the goal line, at her kitchen door
+  b02: { label: '2 the goal, the kitchen door', steps: [{ ev_step: 'out' }, { dog: [8.0, 0.02, -6.75], yaw: PI, cam_off: 0, cam_hold: H }] },
+  // 3. out to Home: the play street from her gate
+  b03: { label: '3 out to Home, her gate', steps: [{ dog: [8.3, 0.02, 3.4], yaw: 2.2, cam_off: 0, cam_hold: H }, { ev_step: 'hello' }] },
+  // 4. meet the neighbours: a hello to the child (the paw)
+  b04: { label: '4 a hello (the child)', steps: [{ ev_step: 'hello' }, { near_role: 'child', dx: 1.2, dz: -0.9 }, { cam_hold: H }, { frames: 1 }, { paw: true }, { wait_ms: 1800 }] },
+  // 5. win the cat: sitting quietly under its wall
+  b05: { label: '5 the cat on its wall', steps: [{ ev_greet: ['child', 'postman'] }, { ev_step: 'cat' }, { dog: [-0.3, 0.02, -2.9], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { sit: true }] },
+  // 6a. her window: the crate, the butt, the sill
+  b06: { label: '6a her window', steps: [{ sit: false }, { level: { cat: 2 } }, { lady: 'fuss' }, { ev_step: 'take' }, { dog: [3.2, 0.02, -3.9], yaw: 0.0, cam_off: 0, cam_hold: H }] },
+  // 6b. the steal: at her plate, the paw
+  b07: { label: '6b the steal', steps: [{ lady: 'fuss' }, { dog: [0.98, 0.02, -6.1], yaw: PI * 0.5, cam_off: 0, cam_hold: H }, { frames: 2 }, { grab: true }, { frames: 2 }] },
+  // 7a. away unseen: in her own yard
+  b08: { label: '7a away unseen', steps: [{ ev_end: 'away' }, { dog: [7.3, 0.02, -1.6], yaw: 0.4, cam_off: 0, cam_hold: H }] },
+  // 7b. seen: "Tut tut" (the beat lens)
+  b09: { label: '7b Tut tut', steps: [{ lady: 'fuss' }, { give: 'lunch', dog: [-1.15, 0.02, -2.3], yaw: 0.0, cam_off: 0, cam_hold: H }, { wait_ms: 1500 }] },
+  // 8. back to the basket
+  b10: { label: '8 back to the basket', steps: [{ ev_step: 'home' }, { dog: [8.25, 0.02, -6.85], yaw: -0.75, cam_off: 0, cam_hold: H }] },
+  // 9a. the nap, the lids closing
+  b11: { label: '9a the nap', steps: [{ dog: [9.0, 0.07, -7.75], yaw: 2.36, cam_off: 0, cam_hold: H }, { ev_nap: true }, { wait_ms: 2300 }, { ev_close: 0.6 }] },
+  // 9b. the dream
+  b12: { label: '9b the dream', steps: [{ ev_dream: true }, { wait_ms: 3500 }] },
+  // 10. the day has moved on: out at her door after waking
+  b13: { label: '10 woken, the next part', steps: [{ ev_skip: true }, { wait_ms: 5000 }, { ev_step: 'free' }, { dog: [8.1, 0.02, -5.2], yaw: PI, cam_off: 0, cam_hold: H }] },
+  // the street from the green end (the heaviest view of Home in TOWN's table) and her gate from the street
+  b14: { label: 'x the street from the green end', steps: [{ ev_step: 'free' }, { dog: [6.0, 0.02, 4.3], yaw: 1.57, cam_off: 0, cam_hold: H }] },
+  // worst angles on purpose: the viaduct's arch looking out; her kitchen's far corner
+  b15: { label: 'x worst: the arch', steps: [{ dog: [49.0, 0.02, 7.7], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }] },
+  b16: { label: 'x worst: the kitchen corner', steps: [{ dog: [11.3, 0.02, -11.3], yaw: 0.8, cam_off: 0, cam_hold: H }] },
+};
+const browser = await launch();
+const tEnd = Date.now() + 170000;
+const T0 = Date.now();
+const el = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
+try {
+  const title = process.env.TITLE === '1';
+  const o = await open(browser, { width: W, height: HGT, touch: true }, title ? 'test=1&title=1&warm=0' : 'test=1&place=home&warm=0');
+  const page = o.page;
+  out.first_frame_ms = Math.round(o.firstFrameMs);
+  console.log(el(), 'loaded', out.first_frame_ms, 'ms');
+  if (title) {
+    await rafFrames(page, 2);
+    const p = await q(page, 'perf');
+    out['b00_' + PART] = { label: '0 the title', draw_calls: p.draw_calls, triangles: p.primitives };
+    if (SHOT) await page.screenshot({ path: `${SHOTS}/beat-${TAG}-b00.png`, optimizeForSpeed: true });
+    console.log(el(), 'title', JSON.stringify(out['b00_' + PART]), JSON.stringify(await page.evaluate(() => ({ on: !!window.bbTitleOn, cont: !document.getElementById('t-cont').hidden }))));
+    await page.tap('#t-play');
+    console.log(el(), 'play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null)));
+  }
+  if (PART !== 'evening') await q(page, 'debug', JSON.stringify({ ev_part: PART }));
+  await rafFrames(page, 1);
+  for (const name of want) {
+    if (Date.now() > tEnd - 12000) { console.log('out of time before', name); break; }
+    const v = B[name];
+    for (const s of v.steps) {
+      if (s.wait_ms) { await new Promise(r => setTimeout(r, s.wait_ms)); continue; }
+      if (s.frames) { await rafFrames(page, s.frames); continue; }
+      await q(page, 'debug', JSON.stringify(s));
+    }
+    // the part of the day this run measures (a nap or a wake moves it on: put it back, except for the wake itself)
+    if (name !== 'b12' && name !== 'b13') await q(page, 'debug', JSON.stringify({ ev_part: PART }));
+    await rafFrames(page, 2);
+    const p = await q(page, 'perf');
+    const st = await q(page, 'story');
+    const key = name + '_' + PART;
+    out[key] = { label: v.label, draw_calls: p.draw_calls, triangles: p.primitives, part: st && st.clock ? st.clock.part : '', goal: st ? st.goal : '' };
+    if (SHOT) { const f = `${SHOTS}/beat-${TAG}-${name}.png`; await page.screenshot({ path: f, optimizeForSpeed: true }); out[key].shot = f; }
+    console.log(el(), key, JSON.stringify(out[key]));
+    fs.writeFileSync(pf, JSON.stringify(out, null, 1));
+  }
+  const errs = o.logs.filter(l => /SCRIPT ERROR|pageerror|ERROR:/.test(l) && !/rigged/.test(l));
+  console.log('console errors', errs.length, errs.slice(0, 5).join(' | ').slice(0, 600));
+  await page.close();
+} finally { await browser.close(); }
+fs.writeFileSync(pf, JSON.stringify(out, null, 1));
