@@ -135,7 +135,7 @@ func _bed(dt: float) -> void:
 			bed_lin = 0.0
 	if bed != null and is_instance_valid(bed) and bed.playing:
 		bed_lin = move_toward(bed_lin, 1.0, bed_rate * dt)
-		bed.volume_db = float(bed.get_meta("gain_db", 0.0)) + Levels.AIR_BED_DB + linear_to_db(maxf(bed_lin, 0.001))
+		eng.set_level(bed, float(bed.get_meta("gain_db", 0.0)) + Levels.AIR_BED_DB + linear_to_db(maxf(bed_lin, 0.001)))
 
 func _ready() -> void:
 	rng.randomize()
@@ -152,6 +152,8 @@ func _ready() -> void:
 		kind = "corner"
 	elif path.contains("town_main"):
 		kind = "town"
+	elif path.contains("home_main"):
+		kind = "home"
 	elif path.contains("board"):
 		kind = "board"
 		enabled = false
@@ -238,7 +240,7 @@ func _tick(dt: float) -> void:
 			shaped.remove_at(si)
 		else:
 			var env := pow(sin(PI * k), 1.5) * float(w.get(sh.get("part", ""), 1.0))
-			p.volume_db = sh["db"] + 20.0 * log(maxf(env, 0.001)) / log(10.0)
+			eng.set_level(p, sh["db"] + 20.0 * log(maxf(env, 0.001)) / log(10.0))
 			p.pitch_scale = lerpf(sh["p0"], sh["p1"], sin(PI * k)) * (1.0 + sh["wob"] * sin(sh["t"] * 9.0))
 		si -= 1
 
@@ -299,7 +301,7 @@ func _bed_layers(dt: float) -> void:
 						steady.erase(key)
 					else:
 						var dip := LULL_DIP if lull > 0.0 else 0.0
-						sp.volume_db = move_toward(sp.volume_db, float(sp.get_meta("gain_db", 0.0)) + db + dip, dt * 8.0)
+						eng.set_level(sp, move_toward(eng.level_of(sp), float(sp.get_meta("gain_db", 0.0)) + db + dip, dt * 8.0))
 				continue
 			if wt < 0.05:
 				lt.erase(key)
@@ -342,7 +344,7 @@ func _layer_play(pt: String, L: Dictionary, db: float, pitch: float) -> void:
 			var f: Vector3 = flowers[rng.randi_range(0, flowers.size() - 1)]
 			at = f + Vector3(rng.randf_range(-0.6, 0.6), 0.3, rng.randf_range(-0.6, 0.6))
 		"roof":
-			if kind != "street" and kind != "town" and roofs.is_empty():
+			if kind != "street" and kind != "town" and kind != "home" and roofs.is_empty():
 				return
 			if roofs.is_empty():
 				var c := _cam_pos()

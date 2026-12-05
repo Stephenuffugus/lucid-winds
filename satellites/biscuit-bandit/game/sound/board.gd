@@ -284,7 +284,7 @@ func _swells(dt: float) -> void:
 			swells.remove_at(i)
 		else:
 			var e := minf(1.0, minf(s["t"], s["dur"] - s["t"]) / s["fade"])
-			p.volume_db = s["db"] + 20.0 * log(maxf(e, 0.001)) / log(10.0)
+			eng.set_level(p, s["db"] + 20.0 * log(maxf(e, 0.001)) / log(10.0))
 		i -= 1
 
 ## Eight trotting steps on each ground (her trot: two beats a stride, 3.5 m/s,

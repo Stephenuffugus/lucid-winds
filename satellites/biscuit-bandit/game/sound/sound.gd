@@ -136,6 +136,23 @@ static var files_found := false
 static var file_streams := {}     # path -> the loaded AudioStream, or null if it would not load (never tried again)
 static var file_stats := {"loaded": 0, "broken": 0, "played": 0, "made_off": 0}
 
+## STEP 10, THE MIX: each class's group (levels.gd MIX_DB).
+const GROUP_OF_CLASS := {"steps": "dog", "voice": "dog", "body": "dog", "cat": "people", "people": "people", "things": "things", "air": "air", "cues": "screen"}
+const DUCKERS := ["voice", "people", "cat"]   # the classes the air ducks under
+static var limit_db := 0.0        # the limiter's gain now (0 or less)
+static var duck_db := 0.0         # the air's duck now
+static var limit_on := true       # the eight-barks proof turns it off for "before"
+static var limit_stats := {"acts": 0, "min_db": 0.0}
+static var music_on := false      # music.gd says when a song is playing (the air drops under it)
+static var env_cache := {}        # a made stream's instance id -> its peak in 10 ms blocks
+## THE RECORDER (tests): every play and, each frame, every voice's gain, so the mix can be summed
+## offline exactly as the browser sums it (test/sound-rules.mjs).
+static var recording := false
+static var rec_plays: Array = []  # [id, name, variant (1-based, 0 = file), t, pitch, rate, loop]
+static var rec_frames: Array = [] # [t, [id, linear gain], ...]
+static var _rec_id := 0
+var mix_t := 0.0
+
 var queue: Array = []
 var p3: Array = []
 var p2: Array = []
@@ -210,11 +227,127 @@ func _tick(dt: float) -> void:
 				p.stop()
 				slots.remove_at(i)
 		i -= 1
+	mix_t += dt
+	_mix(dt)
 	if _web:
 		_poll -= dt
 		if _poll <= 0.0:
 			_poll = 0.5
 			_check_page()
+
+# ---------------------------------------------------------------- the mix (step 10)
+## A voice's group level now: master, its group, the air's duck, the limiter.
+func _mix_db(grp: String) -> float:
+	var d: float = Levels.MASTER_DB + float(Levels.MIX_DB.get(grp, 0.0)) + limit_db
+	if grp == "air":
+		d += duck_db + (Levels.AIR_UNDER_MUSIC_DB if music_on else 0.0)
+	return d
+
+## Set a playing voice's own level (dB); the mix is added on top. Use this, never volume_db.
+func set_level(p: Node, db: float) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	p.set_meta("own_db", db)
+	p.volume_db = db + _mix_db(str(p.get_meta("grp", "things")))
+
+## A voice's own level (what set_level was given).
+func level_of(p: Node) -> float:
+	return float(p.get_meta("own_db", p.volume_db)) if p != null and is_instance_valid(p) else -80.0
+
+## The peak of a made stream in 10 ms blocks (once per stream).
+static func env_of(st: AudioStream) -> PackedFloat32Array:
+	var id := st.get_instance_id()
+	if env_cache.has(id):
+		return env_cache[id]
+	var e := PackedFloat32Array()
+	if st is AudioStreamWAV and (st as AudioStreamWAV).format == AudioStreamWAV.FORMAT_16_BITS:
+		var w := st as AudioStreamWAV
+		var d := w.data
+		var n := d.size() / 2
+		var blk := maxi(1, int(w.mix_rate / 100))
+		e.resize(n / blk + 1)
+		for i in n:
+			var a := absf(d.decode_s16(i * 2) / 32768.0)
+			if a > e[i / blk]:
+				e[i / blk] = a
+	env_cache[id] = e
+	return e
+
+## A voice's worst peak over the next LOOK_S seconds (1.0 when it is not known: a file).
+func _ahead(s: Dictionary, now: float) -> float:
+	var e: PackedFloat32Array = s.get("env", PackedFloat32Array())
+	if e.is_empty():
+		return 1.0
+	var b0 := int((now - float(s["mt"])) * float(s["pitch"]) * 100.0)
+	var nb := int(Levels.LOOK_S * 100.0 * float(s["pitch"])) + 1
+	var m := 0.0
+	for k in nb + 1:
+		var b := b0 + k
+		if s["loop"]:
+			b = posmod(b, e.size())
+		elif b >= e.size():
+			break
+		if b >= 0:
+			m = maxf(m, e[b])
+	return m
+
+## The level of everything playing, summed as if every peak lined up (linear, at the speaker,
+## before the limiter), plus `extra`.
+func _sum_peak(extra := 0.0) -> float:
+	var sum := extra
+	for s in slots:
+		var p = s["p"]
+		if not p.playing:
+			continue
+		var db: float = float(p.get_meta("own_db", 0.0)) + _mix_db(str(s["grp"])) - limit_db
+		if s["three"]:
+			db += _att(_cam_dist((p as Node3D).global_position))
+		sum += db_to_linear(db) * _ahead(s, mix_t)
+	return sum
+
+## Ease everything down at once if the sum would pass the ceiling; else come back up slowly.
+func _limit(dt: float, extra := 0.0) -> void:
+	if not (limit_on and Levels.LIMIT_ON):
+		limit_db = 0.0
+		return
+	var sp := _sum_peak(extra)
+	var room := linear_to_db(db_to_linear(Levels.CEIL_DB) / maxf(sp, 1e-6))
+	if room < limit_db:
+		limit_db = room
+		limit_stats["acts"] += 1
+		limit_stats["min_db"] = minf(limit_stats["min_db"], limit_db)
+	else:
+		limit_db = minf(0.0, minf(room, limit_db + Levels.RELEASE_DB_S * dt))
+
+func _mix(dt: float) -> void:
+	# the air ducks under a voice
+	var duck := false
+	for s in slots:
+		if s["p"].playing and DUCKERS.has(s["cls"]):
+			duck = true
+			break
+	var want := Levels.DUCK_DB if duck else 0.0
+	var rate: float = absf(Levels.DUCK_DB) / (Levels.DUCK_DOWN_S if want < duck_db else Levels.DUCK_UP_S)
+	duck_db = move_toward(duck_db, want, rate * dt)
+	_limit(dt)
+	for s in slots:
+		var p = s["p"]
+		if p.playing:
+			p.volume_db = float(p.get_meta("own_db", 0.0)) + _mix_db(str(s["grp"]))
+	if recording:
+		_record()
+
+func _record() -> void:
+	var fr := [snappedf(mix_t, 0.0001)]
+	for s in slots:
+		var p = s["p"]
+		if not p.playing:
+			continue
+		var db: float = p.volume_db
+		if s["three"]:
+			db += _att(_cam_dist((p as Node3D).global_position))
+		fr.append([s["id"], snappedf(db_to_linear(db), 0.000001)])
+	rec_frames.append(fr)
 
 func _check_page() -> void:
 	var r = JavaScriptBridge.eval("(function(){try{return (window.bbMuted||localStorage.getItem('bb_muted')==='1'||document.hidden||/[?&]mute=1/.test(location.search))?1:0}catch(e){return 0}})()", true)
@@ -350,6 +483,7 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 	var st: AudioStream = null
 	var gain := 0.0
 	var src := "made"
+	var vi := 0
 	var picked := _pick_file(nm, loop) if files.has(nm) else []
 	if not picked.is_empty():
 		st = picked[0]
@@ -375,6 +509,7 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 		var k := _other(vars.size(), int(last_v.get(nm, -1)))
 		last_v[nm] = k
 		st = vars[k]
+		vi = k + 1
 	var base: float = float(CLASS_DB[meta[0]]) + gain + vol_db
 	var three := at != null
 	var pos := Vector3.ZERO
@@ -415,18 +550,39 @@ func _play(nm: String, vol_db: float, at, pitch: float) -> Node:
 		stats["dropped"] += 1
 		return null
 	var spread: float = meta[5]
+	var grp: String = GROUP_OF_CLASS.get(meta[0], "things")
 	p.stream = st
 	# a long file is decoded as it plays, never whole (a whole song froze the phone build 1.35 s)
 	p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM if src == "file" and st.get_length() > Levels.STREAM_OVER_S else AudioServer.PLAYBACK_TYPE_DEFAULT
-	p.volume_db = gain + vol_db + rng.randf_range(-1.2, 1.2)
+	var own := gain + vol_db + rng.randf_range(-1.2, 1.2)
 	p.set_meta("gain_db", gain)
 	p.set_meta("src", src)
+	p.set_meta("grp", grp)
+	p.set_meta("own_db", own)
 	p.pitch_scale = pitch * (1.0 + rng.randf_range(-spread, spread))
 	if three:
 		(p as AudioStreamPlayer3D).global_position = pos
 	_forget(p)
+	# the limiter looks at this one before it starts: everything eases down first if need be
+	var env := env_of(st) if src == "made" else PackedFloat32Array()
+	var new_pk := 1.0
+	if not env.is_empty():
+		new_pk = 0.0
+		for b in mini(env.size(), int(Levels.LOOK_S * 100.0 * p.pitch_scale) + 2):
+			new_pk = maxf(new_pk, env[b])
+	var own_at := own + _mix_db(grp) - limit_db + (_att(_cam_dist(pos)) if three else 0.0)
+	_limit(0.0, db_to_linear(own_at) * new_pk)
+	p.volume_db = own + _mix_db(grp)
+	for s2 in slots:
+		if s2["p"].playing:
+			s2["p"].volume_db = float(s2["p"].get_meta("own_db", 0.0)) + _mix_db(str(s2["grp"]))
 	p.play()
-	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if loop else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm, "src": src})
+	_rec_id += 1
+	slots.append({"p": p, "three": three, "base": base, "t0": Time.get_ticks_msec(), "len": INF if loop else st.get_length() / p.pitch_scale, "follow": at if at is Node3D else null, "name": nm, "src": src,
+		"grp": grp, "cls": meta[0], "env": env, "mt": mix_t, "pitch": p.pitch_scale, "loop": loop, "id": _rec_id})
+	if recording:
+		rec_plays.append([_rec_id, nm, vi, snappedf(mix_t, 0.0001), p.pitch_scale, int(meta[3]) if src == "made" else 0, loop])
+		_record()
 	stats["played"] += 1
 	stats["max_voices"] = maxi(stats["max_voices"], voices())
 	return p
@@ -443,11 +599,20 @@ func play_stream(nm: String, st: AudioStream, vol_db := 0.0) -> Node:
 	for c in p2:
 		if not c.playing:
 			c.stream = st
-			c.volume_db = vol_db
+			var grp := "things"
+			var cls := "things"
+			var base_nm := nm.trim_suffix("_old")
+			if R.has(base_nm):
+				cls = R[base_nm][0]
+				grp = GROUP_OF_CLASS.get(cls, "things")
+			c.set_meta("grp", grp)
+			c.set_meta("own_db", vol_db)
+			c.volume_db = vol_db + _mix_db(grp)
 			c.pitch_scale = 1.0 + rng.randf_range(-0.03, 0.03)
 			_forget(c)
 			c.play()
-			slots.append({"p": c, "three": false, "base": vol_db - 18.0, "t0": Time.get_ticks_msec(), "len": st.get_length(), "follow": null, "name": nm})
+			slots.append({"p": c, "three": false, "base": vol_db - 18.0, "t0": Time.get_ticks_msec(), "len": st.get_length(), "follow": null, "name": nm,
+				"grp": grp, "cls": cls, "env": env_of(st), "mt": mix_t, "pitch": c.pitch_scale, "loop": false, "id": -1})
 			stats["played"] += 1
 			stats["max_voices"] = maxi(stats["max_voices"], voices())
 			return c

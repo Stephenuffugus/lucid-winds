@@ -21,6 +21,28 @@ const WELL_DOWN := -8.0
 const MADE_TURNED := {"paws": PAWS_DB, "growl": GROWL_DB, "purr": PURR_DB, "birds": BIRDS_DB, "jingle": JINGLE_DB}
 const GROUPS := {"paws": ["paw_pavement", "paw_cobble", "paw_grass", "paw_gravel", "paw_wood", "paw_carpet", "paw_tile"], "birds": ["tweet", "teechu", "warble", "trill"]}
 
+# ------------------------------------------------------------ THE MIX (step 10)
+## Everything passes through the master. Set so the loudest second of a five-minute evening
+## sits about 6 dB under full (test/sound-rules.mjs evening prints it).
+const MASTER_DB := 0.0
+## Each group's own level (a sound's group comes from its class; music.gd has MUSIC_DB):
+const MIX_DB := {"dog": 0.0, "people": -1.0, "things": -2.0, "air": -3.0, "screen": -4.0}
+## The air ducks a little under a bark or a voice: down by DUCK_DB quickly, back slowly.
+const DUCK_DB := -4.0
+const DUCK_DOWN_S := 0.08          # seconds to go down
+const DUCK_UP_S := 0.8             # seconds to come back
+## With music playing the air drops a little more (step 10.6):
+const AIR_UNDER_MUSIC_DB := -4.0
+## THE LIMITER, done in code (a bus effect never reaches the speaker in the phone build: the
+## browser plays each sound's buffer itself, brief 109). It watches the level of everything
+## playing (each voice's known peak over the next LOOK_S seconds of its buffer, at its gain,
+## summed as if every peak lined up: the worst case), and if that would pass CEIL_DB it eases
+## every voice down at once (before a new one starts); it comes back up at RELEASE_DB_S.
+const LIMIT_ON := true
+const CEIL_DB := -3.0
+const LOOK_S := 0.05
+const RELEASE_DB_S := 6.0
+
 # ------------------------------------------------------------ the sound FILES
 ## game/sound/files/: a file named for a sound ("paw_pavement.ogg") or several
 ## ("paw_pavement_1.ogg" ... "_6") replaces the made one. Ogg, MP3 or WAV.
