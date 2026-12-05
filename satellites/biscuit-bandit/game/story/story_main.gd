@@ -1279,6 +1279,8 @@ func _debug(a) -> Variant:
 		if d.has("ev_close"):
 			evening.nap_state = "close"            # the lids part closed (pictures: the page draws too slowly to catch it)
 			evening.nap_t = float(d["ev_close"])
+		if d.has("ev_skip") and evening.dream != null and is_instance_valid(evening.dream):
+			evening.dream.skip()                   # pictures: the dream over now
 		if d.has("ev_idle"):
 			evening.idle_t = float(d["ev_idle"])
 		if d.has("ev_steal"):

@@ -40,7 +40,7 @@ const V = {
   // 11. the dream
   e12: { steps: [{ ev_dream: true }, { wait_ms: 3500 }], wait: 1 },
   // 12. the day has moved on: night, lamps, the goal line for the night
-  e13: { steps: [{ ev_part: 'night' }, { ev_step: 'free' }, { dog: [6.25, 0.07, -5.55], yaw: -2.93, cam_off: 0, cam_hold: H }], wait: 4 },
+  e13: { steps: [{ ev_skip: true }, { wait_ms: 9000 }, { ev_part: 'night' }, { ev_step: 'free' }, { dog: [6.25, 0.07, -5.55], yaw: -2.93, cam_off: 0, cam_hold: H }], wait: 4 },
   // the worst angle on purpose: nose to her house wall by the basket, the lens squeezed against the cat's wall
   e14: { steps: [{ ev_part: 'evening' }, { dog: [5.6, 0.02, -6.0], yaw: 0.0, cam_off: 0, cam_hold: H }], wait: 3 },
 };
