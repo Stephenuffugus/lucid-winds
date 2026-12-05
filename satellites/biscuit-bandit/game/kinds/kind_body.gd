@@ -387,7 +387,10 @@ func _build_muzzle(lod: int) -> void:
 	if lod == 0:
 		_sph("head", 0.0042 * hs, Vector3(-0.007 * hs, -0.046 * hs + r1 * 0.55 + 0.009 * hs, nz - nrad * 0.8), C_GLINT, Vector3.ONE, 4, 2)
 		_T(REG_KEEP)
-		_sph("head", 0.032 * hs * mw, Vector3(0, -0.074 * hs, lerpf(zb, zf, 0.6)), C_MOUTH, Vector3(1.1, 0.42, 1.3), 6, 3)
+		# inside the mouth (shows when it opens): kept inside the muzzle, never wider than today's
+		# (sized by a wide muzzle it poked out under a flat face as a red blob)
+		var mr := 0.03 * hs * minf(mw, 1.0) * clampf(m, 0.45, 1.0)
+		_sph("head", mr, Vector3(0, -0.07 * hs, lerpf(zb, zf, 0.5)), C_MOUTH, Vector3(1.1, 0.42, 1.3), 6, 3)
 		_T(REG_KEEP)
 	# the lower jaw
 	# from the jaw's hinge forward to just behind the nose

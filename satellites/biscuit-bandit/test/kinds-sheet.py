@@ -61,13 +61,15 @@ def shot(name, w, h):
         im = Image.new("RGB", (w, h), (60, 20, 20)); ImageDraw.Draw(im).text((10, 10), "NOT SHOT: " + name, fill=INK); return im
     return Image.open(p).convert("RGB").resize((w, h))
 w3, h3 = W // 3, int(W // 3 * 390 / 844)
-g = Image.new("RGB", (W, h3 * 3 + 60), BG)
-cells = [("green-hello-spotted.png", "a hello: the spotted one, play bow and run"), ("green-hello-tiny_fluffy.png", "a hello: the tiny fluffy one yaps and hides"),
-         ("green-hello-great_shaggy.png", "a hello: the old great shaggy one thumps its tail"),
-         ("choose-first.png", "choose your dog, 844 x 390, at the start (the painted ginger: here today's dog of shapes)"), ("choose-step-pug.png", "the row moved along"), ("choose-step-great.png", "further along"),
-         ("player-chase-tiny_fluffy.png", "the smallest kind as HER dog, the chase camera"), ("player-chase-great_shaggy.png", "the largest kind as her dog"), ("green-view20.png", "Dogs: the green, the busiest view")]
+cells = [("green-hello-spotted.png", "a hello: the spotted one circles, play bows, runs to be chased"), ("green-hello-tiny_fluffy.png", "a hello: the tiny fluffy one yaps four times and hides"),
+         ("six-hello-old.png", "a hello: the old great shaggy one lies and thumps its tail"),
+         ("choose-first.png", "choose your dog at 844 x 390: the painted ginger first"), ("choose-step-pug.png", "the row moved along (swipe, stick or arrows)"), ("choose-step-great.png", "further along"),
+         ("player-chase-tiny_fluffy.png", "the SMALLEST kind as her dog, the chase camera"), ("player-chase-great_shaggy.png", "the LARGEST kind as her dog"), ("green-first.png", "Dogs: the green at second one"),
+         ("six-behind8m.png", "every kind from BEHIND, 8 m ahead, in the game's light"), ("six-six.png", "six town dogs of six kinds in one view with her"), ("green-view200.png", "Dogs: another view")]
+rows = math.ceil(len(cells) / 3)
+g = Image.new("RGB", (W, rows * (h3 + 14) + 24), BG)
 for n, (f, t) in enumerate(cells):
-    x0, y0 = (n % 3) * w3, 20 + (n // 3) * (h3 + 13)
+    x0, y0 = (n % 3) * w3, 20 + (n // 3) * (h3 + 14)
     g.paste(shot(f, w3, h3), (x0, y0 + 12))
     ImageDraw.Draw(g).text((x0 + 4, y0), t, fill=INK)
 title(g, "4. the real game in headless Chrome (software drawn), 844 x 390", 2)
