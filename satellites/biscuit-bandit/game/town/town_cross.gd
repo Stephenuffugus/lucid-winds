@@ -318,6 +318,7 @@ func _end_leg() -> void:
 		"slices": sl.size(), "slice_max_ms": _ms(_mx(sl)), "slice_p99_ms": _ms(_pc(sl, 0.99)), "slices_over_4ms": sl.filter(func(v): return v > 4000).size(),
 		"cpu_slice_max_ms": _ms(_mx(sc)), "cpu_slice_p99_ms": _ms(_pc(sc, 0.99)), "cpu_slices_over_4ms": sc.filter(func(v): return v > 4000).size(),
 		"cpu_big_slices": _big(sc, stream.slice_tag),
+		"cpu_top_slices": _top(sc, stream.slice_tag),
 		"two_sections_outside_funnel_frames": cur.two_outside, "frames_out_of_funnel_in_unbuilt_block": cur.not_whole_out,
 		"max_sections_alive": cur.max_alive, "crossings": cur.crossings, "pace_held_frames": host.pace_held, "pace_stop_frames": host.pace_stop}
 	if cur.has("stuck_at"):
@@ -334,6 +335,20 @@ func _end_leg() -> void:
 	_start_leg()
 
 ## The slices over 2.5 ms of CPU, by what they were: [tag, count, longest ms].
+## The longest slices by kind (the five worst kinds by CPU): measuring only.
+static func _top(sc: Array, tags: Array) -> Array:
+	var by := {}
+	for k in sc.size():
+		var t: String = tags[k] if k < tags.size() else "?"
+		t = t.rstrip("0123456789 ")
+		if not by.has(t):
+			by[t] = [t, 0, 0.0]
+		by[t][1] += 1
+		by[t][2] = maxf(by[t][2], float(sc[k]) / 1000.0)
+	var out := by.values()
+	out.sort_custom(func(a, b): return a[2] > b[2])
+	return out.slice(0, 6)
+
 static func _big(sc: Array, tags: Array) -> Array:
 	var by := {}
 	for k in sc.size():
