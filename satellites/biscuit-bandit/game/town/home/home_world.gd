@@ -546,9 +546,9 @@ func _green_worn() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2025
 	var lush := C_GRASS.darkened(0.13)
-	var dry := C_GRASS.lerp(Color(0.62, 0.6, 0.36), 0.32)
-	var worn := C_GRASS.lerp(Color(0.6, 0.55, 0.38), 0.6)
-	var earth := Color(0.47, 0.38, 0.27)
+	var dry := C_GRASS.lerp(Color(0.5, 0.52, 0.3), 0.3)
+	var worn := C_GRASS.lerp(Color(0.4, 0.37, 0.25), 0.55)        # trodden grass is darker and browner than lawn,
+	var earth := Color(0.4, 0.32, 0.23)                           # never paler (pale read as spilt paint in the sun)
 	# the lawn's tones: lush along the churchyard wall and the corner's hedge, dry patches in the open
 	for k in 9:
 		blob(WEST + 1.6 + rng.randf_range(0, 1.2), LANE.x + 2.0 + k * 4.4, rng.randf_range(1.2, 1.8), 0.003, lush, ns, 300 + k, 7, 1.6)
@@ -590,14 +590,14 @@ func _green_worn() -> void:
 	var wz := LANE.x + 0.1
 	var gate_z := 4.0
 	for k in 5:
-		QX((LANE.x + BACK_S) * 0.5, 0.55 + k * 0.4, BACK_S - LANE.x - 0.2, 0.022, WEST + 0.004, cs.darkened(0.2), ns)
+		QX((LANE.x + BACK_S) * 0.5, 0.55 + k * 0.4, BACK_S - LANE.x - 0.2, 0.022, WEST + 0.004, cs.darkened(0.2), "wall_ns")
 	for row in 4:
 		wz = LANE.x + 0.1 + rng.randf_range(0.0, 0.5)
 		while wz < BACK_S - 0.8:
 			var w := rng.randf_range(0.35, 0.7)
 			var mz := fmod(wz + w * 0.5 - (LANE.x + 2.0) + 60.0, 6.0)
 			if absf(wz - gate_z) > 1.6 and mz > 0.5 and mz < 5.5:
-				QX(wz + w * 0.5, 0.75 + row * 0.4, w - 0.04, 0.34, WEST + 0.006, cs.lerp([Color(0.52, 0.5, 0.46), Color(0.68, 0.64, 0.56), Color(0.58, 0.55, 0.47)][rng.randi() % 3], 0.6), ns)
+				QX(wz + w * 0.5, 0.75 + row * 0.4, w - 0.04, 0.34, WEST + 0.006, cs.lerp([Color(0.52, 0.5, 0.46), Color(0.68, 0.64, 0.56), Color(0.58, 0.55, 0.47)][rng.randi() % 3], 0.6), "wall_ns")
 			wz += w * rng.randf_range(1.3, 2.6)
 	# over the wall: the churchyard's tallest stones (an obelisk, a cross, a stone angel's plinth and wings)
 	g.cyl(0.32, 3.4, Vector3(WEST - 2.2, 1.7, -6.5), Color(0.7, 0.68, 0.62), 0.12, 4, "far")

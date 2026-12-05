@@ -182,6 +182,7 @@ const HOME_VIEWS := {
 	"gardener": [-4.6, 13.2, -0.55, 1], "lockup": [42.0, 1.0, 0.3, -1], "baker": [42.0, 9.6, 0.3, 1], "arch_out": [46.0, 7.7, 1, 0],
 	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
 	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
+	"leaves": [-18.4, -5.6, -1, -0.45], "grass": [-22.7, -2.6, -0.15, 1],
 }
 ## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
 ## its reactions and its people are always there (it is small); play starts at the old lady's gate.
@@ -373,11 +374,14 @@ func _process(dt: float) -> void:
 	if home:
 		_home_sky()
 
-## HOME: while the dog stands in HOME (not in a funnel) the town's skyline pieces are not drawn. In HOME
-## they hold only the town beyond the viaduct (no town block is ever made north of it), and from inside
-## HOME the viaduct (7.6 m) hides them: from the green end 1,830 triangles were drawn behind it. In a
-## funnel, and in the town beyond, they are drawn as before. The top view (h:map) shows them.
+## HOME: while the dog stands in HOME (not in a funnel) the town's skyline pieces and the town's ground
+## are not drawn. In HOME the skyline holds only the town beyond the viaduct (no town block is ever made
+## north of it), and the ground mesh is the far land, the sea and the south section's roads: from inside
+## HOME its walls, the ring and the viaduct (7.6 m) hide all of it (HOME lays its own ground). From the
+## green end they were 1,830 and 3,772 triangles drawn behind them. In a funnel, and in the town beyond,
+## they are drawn as before; the top view (h:map) shows them.
 var home_sky_shown := true
+var home_ground: Array = []
 func _home_sky() -> void:
 	var show: bool = stream.here != 0 or (over_cam != null and over_cam.current)
 	if show and home_sky_shown:
@@ -385,6 +389,12 @@ func _home_sky() -> void:
 	home_sky_shown = show       # while hidden, every frame (a piece made meanwhile is hidden too; a handful of nodes)
 	for key in stream.sky_chunks:
 		(stream.sky_chunks[key] as MeshInstance3D).visible = show
+	if home_ground.is_empty():
+		for mi in tw.baked:
+			if str(mi.name) == "Baked_ground":
+				home_ground.append(mi)
+	for mi in home_ground:
+		(mi as Node3D).visible = show
 
 # ---------------------------------------------------------------- the funnels
 ## Something to do where nothing can be seen: the street's puddle (a splash, wet paw prints that
@@ -898,6 +908,8 @@ func view(nm: String) -> Dictionary:
 			cam.user_pitch = float(v[4]) if v.size() > 4 else -0.12
 			cam.idle_t = 0.0
 			cam.snap()
+			if key == "leaves" and reactors.has("home_leaves"):
+				reactors["home_leaves"].call_deferred("poke")      # pictures: the heap bursting
 		return {"ok": true, "view": nm}
 	match kind:
 		"map":

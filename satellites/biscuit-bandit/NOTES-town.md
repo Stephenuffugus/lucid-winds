@@ -33,7 +33,41 @@ something alive in sight from all 92 points) and the far land. Town rules 27/27,
 then (on since its second look), a cue at each gap, a bark echo in the passage, the paw prints
 without their dark bar, the reactive puddle in the passage. Head for the 20:45 take: a736726f2.
 
-## Night, 4 to 5 Dec: HOME (brief 73: the first neighbourhood, laid by hand)
+## 5 Dec, small hours: HOME on the merged step 8 head (brief 78)
+
+### The budget again, on the WORLD page (the build the owner gets)
+The world page (`BB_SCENE=res://world/world.tscn`, `?place=home`) dresses HOME's dog in the painted body and is
+about 860 triangles heavier than HOME's own page in the same view. On the merged head HOME from the green was
+**107 / 63,087: 3,087 over**. Split by owner on the page (`test/town-home-split.mjs`: the counters with one group
+hidden at a time; `hide_group` is a measuring-only bridge call), HOME's own page, from the green end, 62,223:
+the story corner 19,046, HOME's spots 14,330, the town's base (ground, viaduct, train) 9,550, the dog 7,689,
+reactions 2,580, the town's skyline 1,830, people 1,112. What was taken (nothing visible changed in the pictures):
+- **The back lane's floor and small things** (its setts, `lane_fine`) are drawn only when the camera can see them:
+  from the lane, from the lock-up yard, or (its west piece) from the green; never from the street, the corner or
+  the yards (1.8 to 2.0 m walls, the camera lower; a perched camera over 1.7 m sees all). 1,140 from the green end.
+- **The corner's flowers in HOME to 15 m** (were 18; its file untouched, this instance only): her back garden's
+  flowers behind her cottage were 2,268 from the green end.
+- **Reactions in HOME to 22 m** (were 24), as the small things.
+- **The town's skyline and the town's ground are not drawn while she stands in HOME** (`_home_sky`): in HOME the
+  skyline holds only the town beyond the viaduct, the ground mesh the far land, the sea and the south roads; HOME's
+  walls, ring and viaduct hide all of it (1,830 + 3,772). Drawn again in a funnel, beyond, and in the top view.
+Result on the world page: from the green **101 / 57,861** (before the ground was hidden), along the viaduct 51 / 33,987.
+`home_tris.tscn` is a headless breakdown by mesh (it under-counts the page by about a fifth; the page is the truth).
+
+### The green: from a set toward a place (the straight answer last night was "a set")
+- The lawn is never one green (lush by the walls, dry in the open, the tree's shade), worn where people walk:
+  ragged edges along the gravel path, a desire line from the street's corner across to the bench and on to the
+  tree, earth under the bench where feet go and round the roots, mud with two paw prints under the dog's tap. Worn
+  grass is darker and browner than lawn: the first pass was paler and read as spilt paint in the sun.
+- The bench is three slats and two back slats on cast-iron ends (it was a plank on two black boxes, and it is the
+  thing nearest the lens in the worst view on purpose). The churchyard wall is coursed stone; an obelisk, a cross
+  and a stone angel show over it.
+- Two new things she can touch (`h_small.gd`, rule `home_answers`): **the leaf heap** under the tree (run through
+  it: it bursts, the leaves flutter down and lie where they land, a scattered leaf she runs over is kicked up again,
+  the wind brings them back when she has been 9 m off for 15 s) and **the long grass** along the churchyard wall
+  (163 tufts, one MultiMesh: those near her lean away and spring back slowly; in it she is hidden, hide rect "grass").
+  The green now answers five times (rule `home_spots`).
+- HOME's build went from 57 to 288 ms with the new ground marks made a triangle a call; one call a patch: 69 ms.
 
 ### Run it
 ```
