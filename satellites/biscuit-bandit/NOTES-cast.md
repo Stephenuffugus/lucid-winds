@@ -3,21 +3,17 @@
 ## RESUME (keep this true after every commit)
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
-- DONE: 1 THE CAT (commit "CAT READY"): `game/cast/cat.tscn` + `cat_body.gd` on the shared rig `cast_rig.gd`.
-  2 THE PERSON KIT `game/cast/person.gd` (class `CastPerson`). 3 THE FIRST RESIDENTS `game/cast/residents.gd`
-  (`CastResidents.make(role)`: old_lady, postman, child, gardener, shopkeeper). 4 THE SCRUFFY DOG NEXT DOOR
-  `game/cast/scruffy_dog.gd` (the dog's body worn with other numbers; no dog file changed). The cat's three coats
-  are the second (and third) cat.
-  Rules: `test/cast-rules.sh` (15/15). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
-  The show for pictures: `game/cast/cast_show.tscn` (eleven shots via the bridge), `test/cast-shots.mjs`, `test/cast-sheet.py`.
-- 22:30 FIXED (found only by opening the first browser sheet): every cast member drew its REST pose in the web build,
-  because a MeshInstance3D detaches any skeleton when it enters the tree and `CastMake` builds a figure before it is
-  added. The rig now re-attaches on every `tree_entered` (rule `skeleton_attached`). Anything merged before
-  a14343df2 shows standing statues: take this head.
-- 22:42 the sheet `sheets/cast.png` (opened): runs 3 and 4 after the fix, 13 browser shots + a strip of faces.
-- 22:47 DONE: people stand by their mood (cross: hands on hips; kind: hands clasped; worried: hands at the chest);
-  `kind_cross` reshot without gestures; the sheet replaced (runs 3, 4, 5). Rules 17/17.
-- NEXT for a later shift: the asks below; the people's plainness (item 4 of "What the sheet shows").
+- SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
+  Order: (A) realistic people, (B) the hello contract "HELLO READY", (C) extras, then 1 life when idle, 2 moods
+  at 6 m + the four friendship looks, 3 down to her level, 7 the crow "CROW READY", 4 puppy, 5 squirrel, 6 baker.
+- DONE (A) 02:35: the person kit rebuilt to real proportions (seven heads grown-up, six and a half old, six a child
+  of eight; neck, waist, hips, arms to mid-thigh, hands with a thumb, shoes, shaped hair, one clothing detail
+  each); the residents re-dressed. People cost 2,220 to 2,872 triangles (cap raised 2,500 -> 2,900, rule
+  `person_cost`). Head at 6 m: 15 px (was 21): the face reads less from afar; item 2 answers with the body.
+- NEXT: (B) the hello contract.
+- Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
+- First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
+  `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
 - To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
