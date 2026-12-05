@@ -84,7 +84,7 @@ const FULL := {
 		"amb_col": Color(0.54, 0.52, 0.8), "amb_e": 0.64,
 		"fog_col": Color(0.92, 0.72, 0.66), "fog_d": 0.005,
 		"sky": [Color(1.0, 0.74, 0.52), Color(0.3, 0.36, 0.7), Color(0.4, 0.34, 0.44)], "sky_glow": [Color(1.0, 0.6, 0.34), 1.0],
-		"glow": 0.5, "lamps": 0.25, "moon": false,
+		"glow": 0.5, "lamps": 0.25, "moon": false, "reach": 10.0,
 		"dog": [Color(1.0, 0.86, 0.72), 0.12, 0.55], "rim": [0.55, 0.25],
 		"grade": {"lift": Color(0.05, 0.03, 0.09), "gain": Color(1.0, 0.94, 0.84), "sat": 1.12},
 	},
@@ -1253,8 +1253,8 @@ func _unshadow_all(n: Node) -> void:
 ## flat ones (under 0.2 m high: kerbs, paving, beds) cast none: the contact shadows and the still things'
 ## ovals seat them. The dog keeps her own stand-in; walls, houses, trees and the viaduct keep theirs.
 var shadow_cut_stats := {}
-func _shadow_cut(node: Node) -> void:
-	if not full or not (node is Node3D):
+func _shadow_cut(node: Node, quiet := false) -> void:
+	if not full or not (node is Node3D) or node != _place:
 		return
 	var n_small := 0
 	var n_flat := 0
@@ -1282,8 +1282,13 @@ func _shadow_cut(node: Node) -> void:
 			continue
 		_unshadowed.append([g, g.cast_shadow])
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shadow_cut_stats = {"small": n_small, "flat": n_flat}
-	print("light: shadow cut on %s: %d small, %d flat casters off" % [_place_id, n_small, n_flat])
+	if not quiet:
+		shadow_cut_stats = {"small": n_small, "flat": n_flat}
+	else:
+		shadow_cut_stats["small"] = int(shadow_cut_stats.get("small", 0)) + n_small
+		shadow_cut_stats["flat"] = int(shadow_cut_stats.get("flat", 0)) + n_flat
+	if not quiet or n_small + n_flat > 0:
+		print("light: shadow cut on %s: %d small, %d flat casters off" % [_place_id, n_small, n_flat])
 
 func _near(dt: float) -> void:
 	if _near_lights.is_empty():

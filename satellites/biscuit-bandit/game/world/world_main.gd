@@ -737,5 +737,29 @@ func _home_cast(node: Node) -> void:
 			if lp is String and str(lp) in CastRounds.PARTS:
 				r.settle(str(lp))
 			print("world: the cast's rounds in Home (%d), at %s" % [r.members.size(), r.part])
+			_home_cast_keep(node, r)
 			return
 		await get_tree().process_frame
+
+## While the cast's rounds stand in Home: (1) the TOWN lane's stand-in residents of the same roles
+## (HomeWorld.folk: a postman, a child, a gardener, a baker) are put away, so there are never two postmen in
+## one street (hidden and disabled, which takes them out of physics; the town keeps them as "kept" and does
+## not build them again); (2) a figure further than 30 m is not drawn (the TOWN lane's own rule for Home,
+## HOME_PEOPLE_FAR); (3) anything small added since the full look came on casts no real shadow.
+const HOME_PEOPLE_FAR := 30.0
+func _home_cast_keep(node: Node, r: Node) -> void:
+	while is_instance_valid(node) and is_instance_valid(r) and node.is_inside_tree():
+		var fk = node.get("folk")
+		if fk is Dictionary:
+			for role in r.get("drive"):
+				var pe = (fk as Dictionary).get("home_" + str(role))
+				if pe is Node3D and is_instance_valid(pe) and (pe as Node3D).visible:
+					(pe as Node3D).visible = false
+					(pe as Node).process_mode = Node.PROCESS_MODE_DISABLED
+		for g in r.find_children("*", "GeometryInstance3D", true, false):
+			var gi := g as GeometryInstance3D
+			if gi.visibility_range_end <= 0.0 or gi.visibility_range_end > HOME_PEOPLE_FAR:
+				gi.visibility_range_end = HOME_PEOPLE_FAR
+		if light != null and light.get("full"):
+			light.call("_shadow_cut", node, true)
+		await get_tree().create_timer(1.0).timeout
