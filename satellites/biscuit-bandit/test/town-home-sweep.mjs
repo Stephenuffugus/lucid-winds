@@ -15,7 +15,10 @@ const all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {};
 const browser = await launch();
 let got = {};
 try {
-  const { page, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true },
+  // BB_SWEEP_VP=422x195: the same aspect (so the same frustum and the same counters), a quarter of the pixels to
+  // fill in software: about twice the views a page load (step 10, "Home fits")
+  const [vw, vh] = (process.env.BB_SWEEP_VP || '844x390').split('x').map(Number);
+  const { page, firstFrameMs } = await open(browser, { width: vw, height: vh, touch: true },
     `test=1&n=5&budget=400000&run=hsweep${views ? '&views=' + views : ''}${extra ? '&' + extra : ''}`);
   console.log(`page up in ${((Date.now() - T0) / 1000).toFixed(0)} s (first frame ${Math.round(firstFrameMs)} ms)`);
   while (Date.now() - T0 < 185000) {
