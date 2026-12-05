@@ -433,11 +433,12 @@ func _pose_extra() -> void:
 			model.rotation.x = -0.15
 		"bench":
 			# knitting in her lap: both hands in, the needles going; now and then she looks up
+			# hands together in her lap (inward is negative for the left arm, as her hands-to-cheeks)
 			var k := sin(bench_t * 7.0)
-			arm_l.rotation.x = 1.05 + k * 0.08
-			arm_r.rotation.x = 1.05 - k * 0.08
-			arm_l.rotation.z = 0.35
-			arm_r.rotation.z = -0.35
+			arm_l.rotation.x = 0.62 + k * 0.07
+			arm_r.rotation.x = 0.62 - k * 0.07
+			arm_l.rotation.z = -0.32
+			arm_r.rotation.z = 0.32
 			model.rotation.x += -0.12 if fposmod(bench_t, 8.0) > 2.0 else 0.0
 		_:
 			arm_r.rotation.z = 0.0
@@ -752,8 +753,10 @@ func _hello_pose(dt: float) -> void:
 		return
 	match greet_as:
 		"pat":
-			model.rotation.x = lerpf(model.rotation.x, -0.45 if sit_w < 0.5 else -0.3, k)
-			arm_r.rotation.x = lerpf(arm_r.rotation.x, 0.9 + sin(t * 9.0) * 0.25, k)
+			# bent toward the dog, her right hand forward and down on its head, patting
+			model.rotation.x = lerpf(model.rotation.x, -0.5 if sit_w < 0.5 else -0.42, k)
+			arm_r.rotation.x = lerpf(arm_r.rotation.x, 1.05 + sin(t * 9.0) * 0.22, k)
+			arm_r.rotation.z = lerpf(arm_r.rotation.z, 0.05, k)
 		"chin":
 			model.rotation.x = lerpf(model.rotation.x, -0.4 if sit_w < 0.5 else -0.28, k)
 			arm_r.rotation.x = lerpf(arm_r.rotation.x, 1.15, k)
