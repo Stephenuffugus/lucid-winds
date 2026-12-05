@@ -13,7 +13,7 @@ extends Node
 ## The switch: the evening layer on (the rules of the older missions turn it off to test them alone).
 static var ON := true
 ## The evening on the corner on its own (the drawer's "Her lunch"): off since brief 131, the evening lives in HOME.
-static var ON_CORNER := true
+static var ON_CORNER := false
 
 const ORDER := ["wake", "out", "hello", "cat", "lead", "take", "away", "ending", "home", "nap", "free"]
 const WAKE_S := 2.6            # her wake-up (the DOG lane's wake_up when it lands; a stand-in here)
@@ -261,6 +261,9 @@ func _mission_moving() -> bool:
 		or main.dog.carrying == main.lunch or main.corner.in_room(main.dog.global_position)
 
 func _line_for() -> String:
+	# (brief 131) the moment a stranger cat bolts from a running dog, before it is won: "Slowly!"
+	if step in ["out", "hello", "cat"] and main.cat.mode in ["puff", "flee", "away", "back"] and int(main.level("cat")) < 1:
+		return "cat_away"
 	match step:
 		"cat":
 			# coached in place: why it ran off, and the Sit when she is near enough
@@ -284,6 +287,11 @@ func _line_for() -> String:
 			if flat < 2.6:
 				return "take_butt"
 			return "take"
+		"out":
+			var q: Vector3 = main.dog.global_position
+			if q.x >= KITCHEN_X.x and q.x <= KITCHEN_X.y and q.z >= KITCHEN_Z.x and q.z <= KITCHEN_Z.y:
+				return "out_door"                    # (brief 131) in her kitchen: the door first
+			return "out"
 		"ending":
 			return "tut" if ending == "tut" else "got_away"
 		"free":

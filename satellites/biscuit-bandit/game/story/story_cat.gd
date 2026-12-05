@@ -15,7 +15,8 @@ extends StreetReactor
 
 const SIT_NEED := 2.5            # seconds sitting near it before it comes down
 const NEAR_SIT := 3.6            # how near a sitting dog must be (flat, to the spot)
-const AWAY_T := 20.0             # gone this long after a fright
+const AWAY_T := 2.0              # gone this long after a fright (brief 131: back on its wall about 8 s after it bolts, not 20)
+const BACK_SPEED := 1.8          # along its wall top home again (was 1.1)
 const FOLLOW_SPEED := 3.9
 const LEASH := 22.0              # it will not follow further than this from its wall
 const CALL_GAP := 2.4
@@ -309,7 +310,7 @@ func tick(dt: float) -> void:
 				cy = PI
 				tail.rotation.x = 0.0
 		"back":
-			p.z += 1.1 * dt
+			p.z += BACK_SPEED * dt
 			p.y = spot.y
 			moving = true
 			if p.z >= spot.z:

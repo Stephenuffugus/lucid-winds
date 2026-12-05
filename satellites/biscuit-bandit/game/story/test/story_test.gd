@@ -5,6 +5,9 @@ extends Node
 ## Run: node test/story-rules.mjs [case,case]
 
 const SCENE := "res://story/corner.tscn"
+## (brief 131) the evening's rules run on HOME: the TOWN lane's HomeWorld with the story's brain
+const HOME_SCENE := "res://story/home_evening.tscn"
+var scene := SCENE
 var s: Node
 var only: Array = []
 var results: Array = []
@@ -32,7 +35,7 @@ func fresh(keep := false) -> void:
 		await get_tree().process_frame
 	if not keep:
 		StorySave.new().clear()
-	s = load(SCENE).instantiate()
+	s = load(scene).instantiate()
 	add_child(s)
 	await wait(3)
 
@@ -200,7 +203,7 @@ func _run() -> void:
 		"hello_worth", "lady_bench", "hs_bench_spot", "hs_found_two_shot", "bubble_kept", "lady_cast",
 		"ball_kick", "ball_roses", "ball_bot", "ball_turns", "ball_home", "ball_hello",
 		"clock_parts", "clock_moves", "clock_hold",
-		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words"]
+		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
 	var LONG := ["answers_10min"]
 	for c in cases:
@@ -209,6 +212,7 @@ func _run() -> void:
 		if only.size() == 0 and LONG.has(c):
 			continue
 		StoryEvening.ON = c.begins_with("ev_")     # step 10's evening layer: its own rules; the older rules test the corner alone
+		scene = HOME_SCENE if c.begins_with("ev_") else SCENE
 		await fresh()
 		await call("case_" + c)
 	StorySave.new().clear()
@@ -1937,14 +1941,18 @@ func case_ev_second_one() -> void:
 	df.y = 0.0
 	var away := cf.normalized().dot(df.normalized())
 	var head_far: float = s.dog.mouth_pos().distance_to(c.global_position) - s.dog.global_position.distance_to(c.global_position)
-	var in_basket: float = Vector2(dpos().x - StoryBasket.AT.x, dpos().z - StoryBasket.AT.z).length()
+	var bk: Vector3 = s.evening.basket_at()
+	var in_basket: float = Vector2(dpos().x - bk.x, dpos().z - bk.z).length()
+	# (brief 131) the start is the TOWN lane's basket in HOME (HomeBasket, group dog_basket, inside her kitchen)
+	var town_basket: bool = s.basket != null and s.basket.get_script() != null and str(s.basket.get_script().get_global_name()) == "HomeBasket" \
+		and s.basket.is_in_group("dog_basket") and s.home.is_ancestor_of(s.basket) and StoryEvening.KITCHEN_X.x < bk.x and bk.x < StoryEvening.KITCHEN_X.y
 	var line0: String = s.ui.goal_text
 	await wait(298)
 	var a := st()
 	ok("ev_second_one", away > 0.75 and head_far > 0.15 and in_basket < 0.35 and a["clock"]["part"] == "evening" and c == s.cam
-		and line0 != "" and a["goal"] != "" and a["evening"]["step"] == "out" and a["goal"].find("Out the gate") >= 0,
-		{"away_dot": snappedf(away, 0.01), "head_far": snappedf(head_far, 0.01), "in_basket": snappedf(in_basket, 0.02),
-		"line_frame2": line0, "line_5s": a["goal"], "step": a["evening"]["step"], "part": a["clock"]["part"]})
+		and town_basket and line0 != "" and a["goal"] != "" and a["evening"]["step"] == "out" and a["goal"].find("Out the") >= 0,
+		{"away_dot": snappedf(away, 0.01), "head_far": snappedf(head_far, 0.01), "in_basket": snappedf(in_basket, 0.02), "town_basket": town_basket,
+		"basket": [snappedf(bk.x, 0.01), snappedf(bk.z, 0.01)], "line_frame2": line0, "line_5s": a["goal"], "step": a["evening"]["step"], "part": a["clock"]["part"]})
 
 ## The plan's question: at second thirty, does the line on screen name the evening's prize? Asked
 ## twice: a player who sat still, and one who went straight out of the gate onto the street.
@@ -1952,7 +1960,7 @@ func case_ev_prize_30() -> void:
 	await wait(1800)
 	var still: String = s.ui.goal_text
 	await fresh()
-	await route([Vector3(7.4, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(6.0, 0, 4.4)], 400)
+	await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9), Vector3(6.0, 0, 4.4)], 400)
 	var t_out: float = s.game_t
 	while s.game_t < 30.0:
 		await get_tree().physics_frame
@@ -2011,12 +2019,12 @@ func ev_bot(caught: bool) -> Dictionary:
 	await wait(200)                                         # she wakes (the stand-in until the DOG lane's wake_up)
 	log["wake"] = ev()["step"]
 	# out of her yard by its gate, onto the play street
-	log["out"] = await route([Vector3(7.4, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9)], 400)
+	log["out"] = await route([Vector3(8.1, 0, -6.95), Vector3(8.0, 0, -5.8), Vector3(7.6, 0, -2.0), Vector3(8.3, 0, 1.8), Vector3(8.3, 0, 3.9)], 400)
 	await wait(10)
 	log["after_out"] = ev()["step"]
 	# two hellos: the child by her gate, the postman at the pillar box
-	log["hello_child"] = await hello_to(s.ball_game.child)
-	log["hello_postman"] = await hello_to(s.neighbours.postman)
+	log["hello_child"] = await hello_to(s.neighbours.figure("child"))
+	log["hello_postman"] = await hello_to(s.neighbours.figure("postman"))
 	log["greeted"] = ev()["greeted"]
 	log["after_hellos"] = ev()["step"]
 	if s.ui.goal_text == "":
@@ -2115,8 +2123,10 @@ func ev_bot(caught: bool) -> Dictionary:
 	log["line_home"] = s.ui.goal_text
 	log["eaten"] = bool(s.round_flags.get("lunch_eaten", false))
 	# to her basket, the paw: a nap
-	await steer_to(StoryBasket.AT + Vector3(0.9, 0, 0.5), 400, false, 0.2)
-	await face(StoryBasket.AT - dpos())
+	var bk: Vector3 = s.evening.basket_at()
+	await route([Vector3(8.0, 0, -5.8), Vector3(8.1, 0, -6.95)], 400)
+	await steer_to(bk + Vector3(-0.75, 0, 0.6), 400, false, 0.2)
+	await face(bk - dpos())
 	await wait(5)
 	log["nap_paw"] = s.dog.greet_kind(s.basket) if s.dog.has_method("greet_kind") else ""
 	log["nap"] = s.say_hello()
@@ -2165,15 +2175,16 @@ func case_ev_save() -> void:
 	var R := {}
 	# 1. second one
 	await reload()
-	R["1_basket"] = [ev()["step"], snappedf(Vector2(dpos().x - StoryBasket.AT.x, dpos().z - StoryBasket.AT.z).length(), 0.02), s.clock.part]
+	var bk: Vector3 = s.evening.basket_at()
+	R["1_basket"] = [ev()["step"], snappedf(Vector2(dpos().x - bk.x, dpos().z - bk.z).length(), 0.02), s.clock.part]
 	# 2. out on the street
 	dbg({"dog": [5.0, 0.02, 4.3], "yaw": 1.2})
 	await wait(20)
 	await reload()
 	R["2_street"] = [ev()["step"], snappedf(dpos().x, 0.1), snappedf(dpos().z, 0.1), snappedf(s.dog.heading, 0.05)]
 	# 3. two hellos said, the wool moved onto the pavement
-	s.evening.on_hello(s.ball_game.child)
-	s.evening.on_hello(s.neighbours.postman)
+	s.evening.on_hello(s.neighbours.figure("child"))
+	s.evening.on_hello(s.neighbours.figure("postman"))
 	s.wool.on_dropped(Vector3(1.0, 0.0, 4.4), 0.0)
 	await wait(10)
 	await reload()
@@ -2210,7 +2221,7 @@ func case_ev_old_save() -> void:
 	await wait(30)
 	var a := st()
 	ok("ev_old_save", a["evening"]["step"] in ["wake", "out"] and s.level("cat") == 0 and a["mission"]["done"] == 0 and a["clock"]["part"] == "evening"
-		and Vector2(dpos().x - StoryBasket.AT.x, dpos().z - StoryBasket.AT.z).length() < 0.5 and not StorySave.title("has_save") == null,
+		and Vector2(dpos().x - s.evening.basket_at().x, dpos().z - s.evening.basket_at().z).length() < 0.5 and not StorySave.title("has_save") == null,
 		{"step": a["evening"]["step"], "cat": s.level("cat"), "done": a["mission"]["done"], "part": a["clock"]["part"]})
 
 ## The dream ends at a touch (and she wakes at the next part of the day).
@@ -2244,8 +2255,8 @@ func case_ev_words() -> void:
 	var bad := []
 	for k in StoryWords.GOAL:
 		var w := StoryWords.words(StoryWords.goal(k))
-		if w > 6 or w == 0:
-			bad.append([k, w])
+		if w > 6 or w == 0 or StoryWords.goal(k).strip_edges().ends_with("..."):
+			bad.append([k, w])                   # six words at most, never ending in three dots (the director, brief 131)
 	var prize := []
 	for k in ["wake", "out", "hello"]:
 		if StoryWords.goal(k).to_lower().find("sausage") < 0:
@@ -2272,3 +2283,32 @@ func case_ev_words() -> void:
 	var miss := StoryWords.missing.filter(func(x): return not str(x).begins_with("Ha ha, no"))
 	ok("ev_words", bad.is_empty() and prize.is_empty() and long.is_empty() and miss.is_empty() and StoryWords.SAY.size() > 80,
 		{"over_six": bad, "no_prize": prize, "bubbles_over_four": long, "not_in_table": miss, "table": StoryWords.SAY.size()})
+
+## (brief 131) A cat that runs from a running dog: "Slowly!" on the goal line the moment it bolts, and
+## back on its wall about eight seconds later (not twenty), on HOME, with her standing off.
+func case_ev_cat_back() -> void:
+	await wait(240)
+	dbg({"dog": [5.5, 0.02, -2.8], "yaw": PI * 0.5})
+	await wait(5)
+	var bolt_t := -1.0
+	var line_at_bolt := ""
+	for i in 150:
+		s.drive = Vector3(-1, 0, 0)
+		s.drive_run = true
+		await get_tree().physics_frame
+		if s.cat.mode in ["puff", "flee", "away"]:
+			bolt_t = s.game_t
+			break
+	s.drive = Vector3.ZERO
+	s.drive_run = false
+	await wait(2)
+	line_at_bolt = s.ui.goal_text
+	dbg({"dog": [6.0, 0.02, 2.4], "yaw": 0.0})       # she stands off, in her own yard by its gate
+	var back_t := -1.0
+	for i in 60 * 14:
+		await get_tree().physics_frame
+		if bolt_t >= 0.0 and s.cat.mode == "wall":
+			back_t = s.game_t - bolt_t
+			break
+	ok("ev_cat_back", bolt_t >= 0.0 and line_at_bolt.begins_with("Slowly") and back_t > 0.0 and back_t <= 8.5,
+		{"bolted": bolt_t >= 0.0, "line_at_bolt": line_at_bolt, "back_s": snappedf(back_t, 0.1), "mode": s.cat.mode})

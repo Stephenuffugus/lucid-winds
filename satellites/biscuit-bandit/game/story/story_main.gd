@@ -1291,7 +1291,7 @@ func _debug(a) -> Variant:
 	if evening != null:
 		if d.has("ev_greet"):
 			for w in d["ev_greet"]:
-				var n: Node = ball_game.child if str(w) == "child" else (neighbours.postman if str(w) == "postman" else lady)
+				var n: Node = neighbours.figure(str(w)) if neighbours != null and neighbours.figure(str(w)) != null else (ball_game.child if str(w) == "child" else lady)
 				evening.on_hello(n)
 		if d.has("ev_step"):
 			evening.step = str(d["ev_step"])

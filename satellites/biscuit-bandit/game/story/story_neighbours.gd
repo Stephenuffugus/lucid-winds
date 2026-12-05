@@ -32,6 +32,48 @@ func setup(s: Node) -> void:
 	postman.set("wants_items", false)          # his hello is the letter and the cap, never a tug for her sausages
 	_far_body(res)
 
+## IN HOME (brief 131): the CAST lane's rounds are the neighbours (no postman of mine). Each round's
+## figure wears its friendship step (`set_friend(level)`) and plays its reaction (`react(level)`)
+## when a step goes up; meeting one (within 3.5 m) counts as the book's "met".
+var rounds: Node = null
+var _lv := {}
+var reacts := 0
+func setup_rounds(s: Node, r: Node) -> void:
+	story = s
+	rounds = r
+	name = "Neighbours"
+
+func _rounds_tick() -> void:
+	var mem = rounds.get("members")
+	if not (mem is Dictionary):
+		return
+	var d: Vector3 = story.dog.global_position
+	for role in mem:
+		var n = mem[role]
+		if not (n is Node3D) or not is_instance_valid(n):
+			continue
+		var who := str(role)
+		if (n as Node3D).is_visible_in_tree() and d.distance_to((n as Node3D).global_position) < 3.5:
+			story.meet(who)
+		var lv: int = int(story.level(who))
+		if _lv.get(who, -1) != lv:
+			if n.has_method("set_friend"):
+				n.call("set_friend", lv)
+			if _lv.has(who) and lv > int(_lv[who]) and n.has_method("react"):
+				if bool(n.call("react", lv)):
+					reacts += 1
+			_lv[who] = lv
+
+## The figure of a role on the way (the hellos, the bot): the rounds' in HOME, else mine.
+func figure(role: String) -> Node3D:
+	if rounds != null:
+		var mem = rounds.get("members")
+		if mem is Dictionary and mem.get(role) is Node3D:
+			return mem[role]
+	if role == "postman":
+		return postman
+	return null
+
 func _far_body(res) -> void:
 	var spec: Dictionary = (res.ROLES["postman"]["spec"] as Dictionary).duplicate()
 	spec["lod"] = 1
@@ -53,6 +95,9 @@ func _far_body(res) -> void:
 		(n as GeometryInstance3D).visibility_range_end = FAR_END
 
 func _physics_process(_dt: float) -> void:
+	if story != null and rounds != null and is_instance_valid(rounds):
+		_rounds_tick()
+		return
 	if story == null or postman == null:
 		return
 	var d: Vector3 = story.dog.global_position
@@ -78,4 +123,13 @@ static func who_of(n: Node) -> String:
 	return ""
 
 func snapshot() -> Dictionary:
+	if rounds != null and is_instance_valid(rounds):
+		var at := {}
+		var mem = rounds.get("members")
+		if mem is Dictionary:
+			for role in mem:
+				if mem[role] is Node3D and is_instance_valid(mem[role]):
+					var q: Vector3 = (mem[role] as Node3D).global_position
+					at[str(role)] = [snappedf(q.x, 0.01), snappedf(q.z, 0.01), (mem[role] as Node3D).is_visible_in_tree()]
+		return {"rounds": at, "part": str(rounds.get("part")), "reacts": reacts}
 	return {"postman": [snappedf(postman.global_position.x, 0.01), snappedf(postman.global_position.z, 0.01)] if postman else []}
