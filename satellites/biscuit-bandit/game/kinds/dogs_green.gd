@@ -13,7 +13,8 @@ const SfxScript := preload("res://scripts/sfx.gd")
 const RING_R := 9.0                  # the path's middle
 const PATCH_R := 1.6
 const OFF := 2.3                     # a patch's middle, off the path's middle
-const SHADOW_NEAR := 7.0             # town dogs nearer than this cast a real shadow
+const SHADOW_NEAR := 4.0             # town dogs nearer than this cast a real shadow (brief 133: was 7)
+const DRAW_FAR := 16.0              # brief 133: a town dog further than this from the lens is not drawn (a speck)
 
 var room: Node3D
 var dog: Dog
@@ -123,7 +124,7 @@ func _welcome() -> void:
 		if cam.has_method("new_place"):
 			cam.new_place()
 		if cam.has_method("frame_two"):
-			cam.frame_two(dog, greeters[0], 3.0)
+			cam.frame_two(dog, greeters[0], 4.5)
 			welcome_two = true
 
 ## The signs: every kind's picture drawn once into one strip (a SubViewport, its own world),
@@ -235,6 +236,9 @@ func _physics_process(dt: float) -> void:
 		if mi:
 			var near: bool = d.global_position.distance_to(dog.global_position) < SHADOW_NEAR
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# the far side of the green: a dog of 2,000 triangles drawn as a few pixels is not drawn at all
+			mi.visibility_range_end = DRAW_FAR
+			mi.visibility_range_end_margin = 1.5
 
 func _env() -> void:
 	var we := WorldEnvironment.new()

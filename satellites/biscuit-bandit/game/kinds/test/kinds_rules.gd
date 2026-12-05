@@ -765,14 +765,16 @@ func case_green_second_one() -> Dictionary:
 	var her_r := _screen_rect(sc.cam, her_mi, W, H) if her_mi else Rect2()
 	var it_r := _screen_rect(sc.cam, nearest.body.mesh_inst, W, H) if nearest else Rect2()
 	var in_frame := it_r.position.x >= 0.0 and it_r.end.x <= W and it_r.position.y >= 0.0 and it_r.end.y <= H
+	# brief 133: and SHE is whole in the frame, clear of the buttons' corner (right of 0.78 W, below 0.5 H)
+	var her_ok := her_r.position.x >= 0.0 and her_r.end.x <= W and her_r.position.y >= 0.0 and her_r.end.y <= H and not her_r.intersects(Rect2(W * 0.78, H * 0.5, W * 0.22, H * 0.5))
 	var share := it_r.size.y / maxf(1.0, her_r.size.y)
 	var two: bool = sc.cam.two_shot_on() or sc.get("welcome_two") == true
 	var ui_path: String = sc.ui.get_script().resource_path
 	var no_strip := ui_path.ends_with("kinds_ui.gd")
 	sc.queue_free()
-	var ok: bool = nd <= 3.0 and in_frame and share > 0.25 and closing.size() >= 1 and two and no_strip
+	var ok: bool = nd <= 3.0 and in_frame and her_ok and share > 0.25 and closing.size() >= 1 and two and no_strip
 	return {"pass": ok, "nearest": [nearest.kind_id if nearest else "", snappedf(nd, 0.01)], "nearest_px": it_r, "her_px": her_r,
-		"nearest_over_her_height": snappedf(share, 0.01), "in_frame": in_frame, "two_shot": two, "near_6m": near, "trotting_up": closing, "goal_strip_hidden": no_strip}
+		"nearest_over_her_height": snappedf(share, 0.01), "in_frame": in_frame, "her_whole_clear": her_ok, "two_shot": two, "near_6m": near, "trotting_up": closing, "goal_strip_hidden": no_strip}
 
 ## A hello between two dogs you can read (brief 126): on the green she greets the tiny one, then the
 ## old one that lies down; 1.5 s on, both WHOLE dogs are inside an 844 x 390 frame, the lens is at
