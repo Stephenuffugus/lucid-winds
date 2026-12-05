@@ -6,7 +6,7 @@
 - SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
   Order: (A) realistic people, (B) the hello contract "HELLO READY", (C) extras, then 1 life when idle, 2 moods
   at 6 m + the four friendship looks, 3 down to her level, 7 the crow "CROW READY", 4 puppy, 5 squirrel, 6 baker.
-- DONE (A) 01:58: the person kit rebuilt to real proportions (seven heads grown-up, six and a half old, six a child
+- DONE (A) 02:02: the person kit rebuilt to real proportions (seven heads grown-up, six and a half old, six a child
   of eight; neck, waist, hips, arms to mid-thigh, hands with a thumb, shoes, shaped hair, one clothing detail
   each); the residents re-dressed. People cost 2,220 to 2,872 triangles (cap raised 2,500 -> 2,900, rule
   `person_cost`). Head at 6 m: 15 px (was 21): the face reads less from afar; item 2 answers with the body.
@@ -32,8 +32,8 @@
   figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`.
 - 03:33 LESSON: the rules and the quick look synced into the BUILD's project folder; one ran while a web build was
   exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`.
-- 04:20 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser), "PUPPY READY" and
-  "CROW READY" earlier. 04:35 `sheets/cast-2.png` written with twelve shots and opened (below). 04:33 the puppy's
+- 03:47 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser), "PUPPY READY" and
+  "CROW READY" earlier. 04:31 `sheets/cast-2.png` written with twelve shots and opened (below). 04:33 the puppy's
   tumble no longer sinks into the ground; the last run (puppy again, extras, worst, cap) is queued on the lock.
 - NEXT (if the box stops): run `node test/cast-shots2.mjs puppy,extras,worst,cap` under the lock, recompose the
   sheet, add the cap view's numbers to "What sheet 2 shows" and the costs.
