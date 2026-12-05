@@ -208,6 +208,18 @@ func set_shot(name: String) -> Dictionary:
 	# (brief 128, 15:00) "tone<k>_v2_ntf<NN>": the night row with the CAST FILL asked of the WORLD lane (a
 	# soft light on the cast's layer 20 only, from the lens's side, NN / 100 strong): under the WORLD's
 	# night as it is 13 of 30 faces fell under the floor (a black brow cannot reach 1.5 on a skin that dark)
+	# "tone<k>_v2_ntn<NNN>": night with the face's own fill at NNN / 100 (the NIGHT FACE sweep, 15:05)
+	CastRig.face_light_override = 0.0
+	var ntn := name.find("_ntn")
+	if name.begins_with("tone") and ntn > 0:
+		CastRig.face_light_override = float(name.substr(ntn + 4)) / 100.0
+		var r3: Dictionary = set_shot(name.substr(0, ntn) + "_nt")
+		CastRig.face_light_override = float(name.substr(ntn + 4)) / 100.0
+		CastRig.rim_all(CastRig.rim_now)
+		_step(2)
+		r3["shot"] = name
+		r3["face_light"] = CastRig.face_light_now
+		return r3
 	var ntf := name.find("_ntf")
 	if name.begins_with("tone") and ntf > 0:
 		var r2: Dictionary = set_shot(name.substr(0, ntf) + "_nt")

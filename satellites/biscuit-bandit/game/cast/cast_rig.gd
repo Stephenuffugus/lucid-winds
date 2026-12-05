@@ -527,8 +527,19 @@ func set_rim(strength: float) -> void:
 
 static func rim_all(strength: float) -> void:
 	rim_now = clampf(strength, 0.0, 1.0)
+	# (brief 128, 15:05) the NIGHT FACE: the WORLD lane calls this hook every part (night 0.35): at night
+	# a face's own soft fill rises (self_light) so it reads under a lamp or the moon. Measured under
+	# WORLD's night as it was (fill 0.55): 23 of 30 faces under the floor 1.5, brows on dark skins worst
+	# (a black brow cannot reach 1.5 on a skin of luminance 0.02). Costs nothing: no light, no pass.
+	face_light_now = face_light_override if face_light_override > 0.0 else (NIGHT_FACE_LIGHT if rim_now >= 0.3 else DAY_FACE_LIGHT)
 	if _shared_mat != null:
 		(_shared_mat as ShaderMaterial).set_shader_parameter("rim", rim_now)
+		(_shared_mat as ShaderMaterial).set_shader_parameter("self_light", face_light_now)
+
+const DAY_FACE_LIGHT := 0.55
+const NIGHT_FACE_LIGHT := 1.2
+static var face_light_now := 0.55
+static var face_light_override := 0.0     # a show's sweep only (never set in the game)
 
 static var _shared_mat: Material
 static var _shared_mat_v1: Material
@@ -547,6 +558,7 @@ func _material() -> Material:
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("rim", rim_now)
+		m.set_shader_parameter("self_light", face_light_now)
 		_shared_mat = m
 	return _shared_mat
 
