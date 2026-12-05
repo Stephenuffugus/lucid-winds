@@ -46,7 +46,18 @@
 - DONE 6 (most of it) WORDS: `game/cast/words.gd` (CastWords.LINES, 37 lines, every one 4 words or fewer,
   `say(role, what)`, `sound(role, what)` = "<role>.<what>" for the SOUND lane, `WORDS_ON` switch for the
   owner's unanswered question 5). For the STORY lane: this is the table.
-- NEXT: items 4 and 5 of brief 116, then `sheets/cast-evening.png` (rounds, markers, the old lady's evening + perform, the cat never
+- DONE 4 THE CAT NEVER STUCK: found by reading `story/story_cat.gd`: it walks STRAIGHT at its target and gives
+  up after 4 s against anything (its ray hits her 0.6 m front wall): a follow round a corner ends at a wall.
+  `game/cast/cat_way.gd` (CastCatWay): the corner's six open places and the six openings (her gate, the
+  passage's mouth, passage <-> back garden, the hole, the dog's gate, the dog's side path), the kennel and the
+  butt walked round; in an opening's throat it goes straight through (the rule found it cutting a fence post,
+  the cottage's corner and the hole's edge). STORY's one line: `_walk_to(CastCatWay.next(p, target), spd, dt)`;
+  off the wall: `CastCatWay.down_from_wall(toward)`. Rule `cat_never_stuck`: 100 walks from the wall top, the
+  lawn, the street, the back garden, the yard, behind the hole, to her step and to a dog: 100 arrive, longest
+  9.4 s. TRUST IN THE TAIL: `CastCat.set_trust(0..3)` (low with a twitch, level, up, straight up with the hook
+  and a quiver; the owner's channels and a fright still win). Rule `cat_trust_tail`: the tail's top above its
+  root at 8 m side-on: -6.3, 3.3, 15.1, 17 px.
+- NEXT: item 5 (night read + the rim hook), then `sheets/cast-evening.png` (rounds, markers, the old lady's evening + perform, the cat never
   stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.

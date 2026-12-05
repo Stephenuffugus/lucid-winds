@@ -43,7 +43,7 @@ func _ready() -> void:
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
 		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear",
-		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short"]
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2519,3 +2519,107 @@ func _case_words_short() -> Dictionary:
 			if CastWords.say(role, what) == "":
 				missing.append(role + "." + what)
 	return {"pass": bad.is_empty() and missing.is_empty() and n >= 30, "lines": n, "too_long": bad, "missing": missing}
+
+# ------------------------------------------------------------------ step 10: the cat never stuck (item 4)
+## The corner's solid things as HOME lays them (x, z, w, d): the cottage, her front wall either
+## side of the gate, the cat's wall either side of its hole, the dog's fence either side of its
+## gate, the dog's house, the east hedge; the kennel and the butt; the section's edges.
+const CAT_SOLIDS := [
+	Rect2(-6.0, -9.0, 8.0, 5.0), Rect2(-7.6, 2.5, 5.95, 0.25), Rect2(-0.65, 2.5, 5.15, 0.25),
+	Rect2(4.5, -12.0, 0.3, 0.9), Rect2(4.5, -10.3, 0.3, 12.9), Rect2(4.8, 2.62, 2.9, 0.18), Rect2(8.9, 2.62, 3.1, 0.18),
+	Rect2(6.5, -12.0, 5.5, 5.5), Rect2(12.0, -12.0, 0.8, 14.6), Rect2(9.1, -5.2, 1.0, 1.2), Rect2(2.12, -6.6, 0.6, 0.6),
+	Rect2(-30.0, -13.0, 90.0, 1.0), Rect2(-8.6, -12.0, 1.0, 14.6),
+]
+
+func _cat_blocked(q: Vector3, clear := 0.12) -> bool:
+	for r in CAT_SOLIDS:
+		if (r as Rect2).grow(clear).has_point(Vector2(q.x, q.z)):
+			return true
+	return false
+
+func _cat_free_point(rng: RandomNumberGenerator, region: String) -> Vector3:
+	var r: Rect2 = CastCatWay.REGIONS[region]
+	if region == "street":
+		r = Rect2(-8.0, 3.0, 24.0, 9.0)     # the street near the corner
+	for i in 200:
+		var q := Vector3(rng.randf_range(r.position.x + 0.2, r.end.x - 0.2), 0, rng.randf_range(r.position.y + 0.2, r.end.y - 0.2))
+		if not _cat_blocked(q, 0.4):          # where a dog can stand (half a dog's width and a cat's from a wall)
+			return q
+	return Vector3(r.get_center().x, 0, r.get_center().y)
+
+## One cat walk: 2.6 m/s, toward CastCatWay.next() each frame; a move into a solid is a stop;
+## 4 s of stops in a row is STUCK (the story cat's own give-up); 40 s is too long.
+func _cat_walk(from: Vector3, to: Vector3) -> Dictionary:
+	var p := from
+	var blocked_t := 0.0
+	var t := 0.0
+	var dt := 1.0 / 30.0
+	while t < 40.0:
+		if Vector2(p.x - to.x, p.z - to.z).length() < 0.3:
+			return {"ok": true, "t": t}
+		var aim := CastCatWay.next(p, to)
+		var d := Vector3(aim.x - p.x, 0, aim.z - p.z)
+		if d.length() < 0.02:
+			blocked_t += dt
+		else:
+			var np := p + d.normalized() * minf(d.length(), 2.6 * dt)
+			if _cat_blocked(np):
+				blocked_t += dt
+			else:
+				blocked_t = 0.0
+				p = np
+		if blocked_t > 4.0:
+			return {"ok": false, "t": t, "stuck_at": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)], "aim": [snappedf(aim.x, 0.01), snappedf(aim.z, 0.01)]}
+		t += dt
+	return {"ok": false, "t": t, "late_at": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)]}
+
+func _case_cat_never_stuck() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 116
+	var regions := CastCatWay.REGIONS.keys()
+	var fails := []
+	var longest := 0.0
+	var step := Vector3(-1.5, 0, -3.55)             # where it calls at her door (CornerWorld.CAT_CALL)
+	for i in 100:
+		var from: Vector3
+		if i % 10 == 0:
+			# down off its wall first, on the side toward where it goes
+			from = CastCatWay.down_from_wall(step if i < 50 else Vector3(8.0, 0, 6.0))
+		else:
+			from = _cat_free_point(rng, regions[i % regions.size()])
+		var to := step if i < 50 else _cat_free_point(rng, regions[(i * 7 + 3) % regions.size()])
+		var r := _cat_walk(from, to)
+		longest = maxf(longest, float(r["t"]))
+		if not bool(r["ok"]):
+			r["from"] = [snappedf(from.x, 0.01), snappedf(from.z, 0.01)]
+			r["to"] = [snappedf(to.x, 0.01), snappedf(to.z, 0.01)]
+			fails.append(r)
+	return {"pass": fails.is_empty(), "walks": 100, "fails": fails.slice(0, 6), "fail_count": fails.size(), "longest_s": snappedf(longest, 0.1)}
+
+## Its trust reads in the tail from eight metres: the tail tip's height on the screen (side-on,
+## the chase lens, 844 x 390) climbs with every step of trust, 0 to 3 at least 14 px apart.
+func _case_cat_trust_tail() -> Dictionary:
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	add_child(cam)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0, 0)), Vector3(0, 0.79, 0))
+	var k := 390.0 / get_viewport().get_visible_rect().size.y
+	var hs := []
+	for lv in 4:
+		var c := _cat(1)
+		c.scale = Vector3.ONE * 1.3          # as the STORY lane wears it
+		c.global_position = Vector3(0, 0, -8.0)
+		c.rotation.y = PI * 0.5
+		c.set_trust(lv)
+		_run(c, 150)
+		# the tail's highest point above its root (a best friend's hook curls the tip over)
+		var root := c.global_transform * c.bone_global("tail0").origin
+		var best := -999.0
+		for bn in ["tail3", "tail4", "tail5", "tail6"]:
+			var q := c.global_transform * c.bone_global(bn).origin
+			best = maxf(best, (cam.unproject_position(root).y - cam.unproject_position(q).y) * k)
+		hs.append(snappedf(best, 0.1))
+		c.queue_free()
+	cam.queue_free()
+	var rising: bool = float(hs[1]) > float(hs[0]) and float(hs[2]) > float(hs[1]) and float(hs[3]) >= float(hs[2]) - 0.5
+	return {"pass": rising and float(hs[3]) - float(hs[0]) >= 14.0, "tail_tip_above_root_px": hs}
