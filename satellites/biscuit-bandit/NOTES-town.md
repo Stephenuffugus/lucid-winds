@@ -50,6 +50,33 @@
   page), HomeWorld (world points) and HomeCorner (dog.room in STORY's evening). The road answers "pavement" (the
   seven words have no "tarmac"). Rule home_ground checks all four from the root, the room and the corner.
 
+#### HOME EYE: the page budget (brief 135), everyone in (residents on their rounds + eight passers-by), 422x195
+BEFORE: last shift's AFTER (b58a517f3, build 6dd35981). AFTER: 3df6b32cd (build b9f85573), evening, the budget's
+worst 16 views + basket_turn in one load (the box at load 12-17 on 2 cores; the lock had 8 waiters: the other 18
+views and the night load did not get a run before 18:20; they read under 50,000 last shift). Rule: PASS, 16 views.
+| View | BEFORE evening | AFTER evening |
+|---|---|---|
+| hopscotch | 127 / 55,817 | 129 / 56,916 |
+| door | 96 / 51,494 | 95 / 53,966 |
+| out | 85 / 49,018 | 110 / 53,572 |
+| edge_sw | 30 / 25,217 | 114 / 53,562 |
+| basket | 96 / 51,288 | 93 / 51,534 |
+| yard | 88 / 46,026 | 103 / 50,398 |
+| green_street | 125 / 54,724 | 123 / 49,241 |
+| bench_back | 115 / 49,044 | 110 / 49,119 |
+| arch_street | 116 / 46,955 | 114 / 48,726 |
+| her_gate | 87 / 47,785 | 85 / 48,023 |
+| junk | 59 / 26,404 | 99 / 45,643 |
+| kitchen | 34 / 32,999 | 58 / 40,548 |
+| hose | 66 / 33,133 | 69 / 35,267 |
+| small_step | 48 / 33,404 | 49 / 35,110 |
+| basket_turn | new view | 51 / 32,994 |
+| conkers | 28 / 24,224 | 39 / 30,798 |
+Worst line: BEFORE hopscotch 127 / 55,817, AFTER hopscotch 129 / 56,916 (the road mesh is one draw and is drawn
+whole; the chalk and the stars are ahead of her now). edge_sw rose 25,217 -> 53,562: not looked into yet (the catch
+game now plays at x 13-14, in that view's line down the street, and the squirrel sits at the stump near it).
+Second one: 93 / 51,534 (the road mesh not drawn from the kitchen); before the cull the page read 97 / 54,613.
+
 **RESUME (brief "Home fits" again, second shift, 5 Dec from 13:27 UTC after the 13:03 box restart; stop 15:55; keep true):**
 - DONE 13:30: merged the dog's 8f950b3da (25605fd50) and the cast's 7f876d456 (970708c80): home 13/13, town 28/28,
   street 15/15. Engine was already back in /tmp/godot. Report 130 was EMPTY (0 bytes at 13:27): write it again.
