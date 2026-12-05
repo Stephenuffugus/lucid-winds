@@ -41,7 +41,8 @@ func _ready() -> void:
 		"greet_height", "takes_a_give", "offer_handover", "shadow_auto", "wall_top_reads",
 		"crow_cost", "crow_channels", "crow_acts", "crow_fly", "crow_reads", "crow_gait",
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
-		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast"]
+		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
+		"rounds_spots", "rounds_walk"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2131,3 +2132,126 @@ func _case_face_contrast() -> Dictionary:
 	for bn in ["eye_l", "brow_l", "mouth_o"]:
 		even = even and absf(float(fills.get(bn, -1.0)) - want) < 0.02
 	return {"pass": bad.is_empty() and even and rows.size() >= 9, "tones": rows.size(), "bad": bad, "fill_wanted": snappedf(want, 0.01), "fills": fills, "rows": rows}
+
+# ------------------------------------------------------------------ step 10: the rounds (brief 116 item 1)
+## Where the book (part 3) puts each resident, as an area of HOME (x east, z south) or "in"
+## (gone indoors / away). The evening is step 10's: catch in the road outside her gate.
+const R_AREA := {
+	"lady_front": Rect2(-7.6, -4.0, 12.1, 6.6), "lady_room": Rect2(-1.75, -8.75, 3.5, 4.5),
+	"postman_front": Rect2(12.8, -3.6, 10.0, 6.4), "road": Rect2(-17.0, 5.2, 69.8, 5.0),
+	"gardener_front": Rect2(-17.0, 12.4, 21.0, 5.6), "gardener_gate": Rect2(-6.0, 10.2, 4.0, 3.0),
+	"child_front": Rect2(4.0, 12.4, 14.0, 5.6), "baker": Rect2(36.0, 10.2, 16.8, 3.4),
+	"green": Rect2(-24.0, -16.2, 15.6, 30.0), "street": Rect2(-17.0, 2.6, 69.8, 9.8),
+}
+const R_BOOK := {
+	"morning": {"old_lady": "lady_front", "postman": "street", "child": "in", "puppy": "child_front", "gardener": "gardener_front", "baker": "baker", "squirrel": "gardener_front"},
+	"midday": {"old_lady": "lady_room", "postman": "postman_front", "child": "in", "puppy": "child_front", "gardener": "gardener_front", "baker": "baker", "squirrel": "green"},
+	"evening": {"old_lady": "lady_room", "postman": "road", "child": "road", "puppy": "road", "gardener": "gardener_gate", "baker": "baker", "squirrel": "baker"},
+	"night": {"old_lady": "lady_room", "postman": "postman_front", "child": "in", "puppy": "in", "gardener": "in", "baker": "in", "squirrel": "in"},
+}
+const R_SEATED := {"midday": ["old_lady", "postman", "gardener", "baker"], "evening": ["old_lady"], "night": ["old_lady", "postman"]}
+## Houses a walk may never cross (x0, z0, w, d), each with whose it is (they may go IN by their own door).
+const R_HOUSES := [
+	[Rect2(-6.0, -9.0, 8.0, 5.0), "old_lady"], [Rect2(6.5, -12.0, 5.5, 5.5), ""], [Rect2(12.8, -9.0, 10.0, 5.5), "postman"],
+	[Rect2(22.8, -9.0, 10.0, 5.5), ""], [Rect2(8.0, 18.0, 10.0, 6.0), "child"], [Rect2(-7.0, 18.0, 11.0, 6.0), "gardener"],
+	[Rect2(38.0, 13.6, 14.8, 10.4), "baker"], [Rect2(-16.4, 15.7, 2.4, 1.8), "gardener"], [Rect2(18.0, 18.0, 18.0, 6.0), ""],
+]
+
+func _rounds(part := "evening") -> CastRounds:
+	var r := CastRounds.new()
+	r.manual = true
+	r.part = part
+	add_child(r)
+	r.populate(["old_lady", "postman", "child", "gardener", "baker", "puppy", "squirrel"])
+	return r
+
+func _case_rounds_spots() -> Dictionary:
+	var r := _rounds()
+	var bad := []
+	var seen := {}
+	for p in CastRounds.PARTS:
+		r.settle(p)
+		var row := {}
+		for role in R_BOOK[p]:
+			var want: String = R_BOOK[p][role]
+			var at := r.where(role)
+			var out := r.is_out(role)
+			var ok := (not out) if want == "in" else (out and (R_AREA[want] as Rect2).has_point(Vector2(at.x, at.z)))
+			var n: Node3D = r.members[role]
+			if ok and role in R_SEATED.get(p, []):
+				ok = str(n.get("pose_name")) == "sit"
+			row[role] = [snappedf(at.x, 0.1), snappedf(at.z, 0.1), out] if ok else ["BAD", want, snappedf(at.x, 0.1), snappedf(at.z, 0.1), out]
+			if not ok:
+				bad.append(p + ":" + role)
+		seen[p] = row
+	# the evening: three people (or more) and the cat on or beside the way from her gate to the old lady's front
+	r.settle("evening")
+	var near := []
+	for role in ["old_lady", "postman", "child", "gardener", "baker"]:
+		if r.is_out(role) and CastRounds.way_dist(r.where(role)) <= 8.0:
+			near.append(role)
+	var cat_d := CastRounds.way_dist(CastRounds.spot("cat", "evening")["at"])
+	# the night: most indoors, exactly one outdoors on a doorstep (the postman), the old lady behind her lit window
+	r.settle("night")
+	var out_n := []
+	for role in r.members:
+		if r.is_out(role):
+			out_n.append(role)
+	var night_ok := out_n.size() == 2 and "postman" in out_n and "old_lady" in out_n
+	r.queue_free()
+	return {"pass": bad.is_empty() and near.size() >= 3 and cat_d <= 8.0 and night_ok, "bad": bad,
+		"evening_near_way": near, "cat_to_way_m": snappedf(cat_d, 0.1), "night_out": out_n, "spots": seen}
+
+func _case_rounds_walk() -> Dictionary:
+	var r := _rounds("evening")
+	r.settle("evening")
+	var bad := []
+	var jumps := {}
+	var through := {}
+	var took := {}
+	var seq := ["night", "morning", "midday", "evening"]
+	var t_all := 0.0
+	for p in seq:
+		r.on_day_part(p, 2.0)
+		var last := {}
+		var vis := {}
+		for role in r.members:
+			last[role] = r.where(role)
+			vis[role] = r.is_out(role)
+		var t := 0.0
+		while t < 120.0:
+			r.tick(DT)
+			t += DT
+			for role in r.members:
+				var now := r.where(role)
+				var was: Vector3 = last[role]
+				var v := (now - was).length() / DT
+				var cap := float(CastRounds.SPEED.get(role, 1.2)) * 1.6 + 0.3
+				# a jump is only allowed where nobody sees it: out of sight before AND after
+				if v > cap and (bool(vis[role]) or r.is_out(role)):
+					jumps[p + ":" + role] = snappedf(v, 0.1)
+				if r.is_out(role):
+					for hh in R_HOUSES:
+						var rect: Rect2 = hh[0]
+						if rect.grow(-0.05).has_point(Vector2(now.x, now.z)) and str(hh[1]) != role:
+							through[p + ":" + role] = [snappedf(now.x, 0.1), snappedf(now.z, 0.1)]
+				last[role] = now
+				vis[role] = r.is_out(role)
+			var all_in := true
+			for role in r.members:
+				if r.walking(role) and not (p == "morning" and role == "postman"):
+					all_in = false
+			if all_in:
+				break
+		took[p] = snappedf(t, 0.1)
+		t_all = maxf(t_all, t)
+		# where they ended is where the book says
+		for role in R_BOOK[p]:
+			var want: String = R_BOOK[p][role]
+			var at := r.where(role)
+			var ok := (not r.is_out(role)) if want == "in" else (r.is_out(role) and (R_AREA[want] as Rect2).has_point(Vector2(at.x, at.z)))
+			if not ok:
+				bad.append(p + ":" + role)
+	r.queue_free()
+	return {"pass": bad.is_empty() and jumps.is_empty() and through.is_empty() and t_all < 119.0, "bad": bad,
+		"jumps": jumps, "through_houses": through, "seconds_to_settle": took}

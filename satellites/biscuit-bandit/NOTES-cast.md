@@ -11,7 +11,17 @@
   NEW 50/50 above, worst 1.64 (darkest test tone, porch shade, fond, the closed mouth); OLD worst 1.02.
   Sheet `sheets/cast-faces.png` (`python3 test/cast-sheet-faces.py SHOTS OUT`): OLD only for the darkest tone
   so far (a run for tones 1-3 OLD is queued; recompose when it lands).
-- NEXT: items 1-6 of brief 116 in order (rounds, markers, the old lady's evening + perform, the cat never
+- DONE 1 ROUNDS BY PART OF DAY: `game/cast/rounds.gd` (CastRounds). Add ONE under HomeWorld at its origin:
+  `var r := CastRounds.new(); home_world.add_child(r); r.populate()`. Groups `day_listener` (on_day_part walks
+  everyone to their new spot along the pavements: out of their own door, the child in through the arch) and
+  `remembers` (save_state {part}; load_state settles at once). The book's part 3 in HOME's coordinates (DAY,
+  PLACES). Evening: the child and the postman play catch in the road outside her gate (the book's "some
+  evenings"), the puppy between, the gardener at his gate, the old lady at her table, the cat (STORY's, data
+  only) on its wall. Night: the postman on his step, the old lady knitting in her chair, all others in.
+  Old lady and cat are STORY's: `CastRounds.spot(role, part)` gives their spots; `adopt(role, node)` drives one.
+  Rules `rounds_spots` (every part as the book; evening 4 people within 8 m of the way, the cat 5.8 m; night
+  2 out), `rounds_walk` (no jump in sight, never through a house, settled in under 37 s). 61/61.
+- NEXT: items 2-6 of brief 116 in order (rounds, markers, the old lady's evening + perform, the cat never
   stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.
