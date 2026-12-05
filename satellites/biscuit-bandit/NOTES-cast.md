@@ -50,6 +50,7 @@
 
 Each is `CastResidents.make(role)`, then `add_child`; move the node; everything below is by itself unless named.
 
+- **CHILD READY** (`child`, 2,868 triangles): a girl of about eight (1.27 m), curly black hair, a yellow T-shirt with a blue stripe, blue shorts, red trainers with white soles, her red ball in her right hand. Mood `happy`; she SKIPS; rocks on her toes; her gesture `bounce`. Down to the dog she KNEELS. Hello: a pat, then she stands and THROWS the ball about 6 m (`threw(to)`, a `CastBall` that lands and rests in the group `cast_ball`; `show_held("r", true)` puts the ball back in her hand); a second hello, both arms up in a jump (`jump_arms`). At friendship 0 the ball is behind her back.
 - **OLD LADY READY** (`old_lady`, 2,872 triangles): short and round (1.56 m), white bun, glasses on a chain, a lilac cardigan open over a cream blouse with buttons, a navy skirt with a darker hem, thick tights. Mood `kind`; small quick steps with a sway; she rubs her hands now and then; her gesture `laugh` (whole body). Down to the dog she BENDS at the waist, hands on her knees. Hello: a pat, then a biscuit held to the dog's mouth (`offers("biscuit")`); a second hello, a scratch with both hands and both hands to her cheeks ("Well I never"). The four friendship looks as in the table. For the STORY's table round and her window: `set_pose("sit")` with `seat`, `act("eat")`, `act("tut")`, `act("shoo")`, `look`.
 ## COSTS (5 Dec): each member with and without a real shadow
 
