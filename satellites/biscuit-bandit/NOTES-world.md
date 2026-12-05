@@ -95,6 +95,21 @@
   the basket below the rim; from 1.35 m up the door showed the floor and the face still did not read). Asked of DOG.
 - THE BUDGET TABLE: `python3 -I test/world-budget10.py census.json shots/` (browser rows in bold lead; census rows
   "est."). Final numbers in the report and STEP10-DONE.md.
+- THE SHEET `sheets/step10-loop.png` (19:41, 273 KB, 16 frames from the player's camera at 844 x 390 with the buttons;
+  OPENED). Shot on the release's builds (from 892c2ac34; the title's run on the released framing). WRONG IN IT:
+  (0) the title: her face does not show (curled, tucked under the rim), the cupboard and the door leaf outweigh the
+  evening through the door; (1) second one is the page opened at Home, NOT after Play: she sits side-on, the lens at
+  her side, the kitchen's left half washed pale; (2) "second five" is the same frame (the page never reached five
+  seconds of game time: still the first line); (3) out of the door: good; the street from her gate: her own pickets and
+  gate leaf fill both sides; (4) a hello: the faces small; (5) the cat: the lens in her climbing rose, no dog and no cat
+  (CAT SEEN's fade did not take in the frames this page drew); (6) her window: good; the steal: the old lady cut by the
+  top, a stool fills the bottom left; (7) away unseen: good, the kennel's red roof the loudest thing; the Tut tut
+  (beat lens): her face hidden (bent down under her friend marker), her bubble on the goal line, the dog half under the
+  Jump button; (8) the basket: the door leaf fills the right quarter, the kitchen washed yellow; (9) the dream: flat
+  2D unlike the game, she is a plain orange ball, the moon's sausages read as a pizza, nothing says a touch ends it;
+  (10) woken at night: reads, but no lamp pool in the frame; the next day: the empty plate is not in the frame and her
+  "Well I never" sits over the drawer's icon; WORST (on purpose): her kitchen's far corner, washed pale, she against a
+  pale cupboard with almost no contrast.
 - THE BUDGET TABLE at 19:35 (draw calls / triangles; bold = the browser's own counter on the phone build at 844 x 390 or
   422 x 195 (the same frustum); "est." = the headless census; the cast present, the full look on):
 
