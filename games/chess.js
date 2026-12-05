@@ -8,6 +8,10 @@ function GCH(a){
   var _chArt='assets/games/chess/';
   // ── Courts (Jul 17 art drop: 13 themed sets cut from art-asset-lists/Chess zip) ──
   var CH_COURTS=[
+    // 5 Dec 2026: the default. Bright plain pieces drawn from shapes on a cream and
+    // sage board, so king and queen read apart at phone size. The painted sets below
+    // stay in the Court picker; a player who picked one (lw_chess_court) keeps it.
+    ['plain','Plain and Bright'],
     ['classic','Grove Classic'],
     // the first pack (25 Oct 2026, scripts/cut_chess_pack.py): the painted courts, white side cut from the concept plates,
     // dark side the dark king's own palette carried onto the white pieces; Jimothy waits for his real raccoon art
@@ -32,11 +36,38 @@ function GCH(a){
     ['cardboard','Cardboard Bots']
   ];
   var _chCourt=(function(){
-    var c='classic';
-    try{c=localStorage.getItem('lw_chess_court')||'classic';}catch(e){}
+    var c='plain';   // no choice saved: the plain set (was 'classic' until 5 Dec 2026)
+    try{c=localStorage.getItem('lw_chess_court')||'plain';}catch(e){}
     for(var i=0;i<CH_COURTS.length;i++)if(CH_COURTS[i][0]===c)return c;
-    return 'classic';
+    return 'plain';
   })();
+  // ── The plain set: each piece is a few shapes in a 45 x 45 box. Your side is ivory
+  // with a dark edge, the computer's is charcoal with a light edge, so both read on
+  // both squares. The king wears a cross, the queen five balls. ──
+  var _CH_PLAIN_SHAPES={
+    P:'<circle cx="22.5" cy="12.5" r="5.2"/><path d="M18 19.5h9l-1.2 2.5h-6.6z"/><path d="M19.2 22C18.5 27 15.5 30 15.5 34.5H29.5C29.5 30 26.5 27 25.8 22Z"/><rect x="11.5" y="34.5" width="22" height="5" rx="2"/>',
+    R:'<rect x="10" y="34.5" width="25" height="5" rx="1.8"/><path d="M12.5 34.5V31H32.5V34.5Z"/><path d="M14.5 31L15.8 17.5H29.2L30.5 31Z"/><path d="M12.5 17.5V8H17V11.5H20.3V8H24.7V11.5H28V8H32.5V17.5Z"/>',
+    B:'<rect x="11" y="34.5" width="23" height="5" rx="2"/><path d="M15 34.5C15 30 18.5 28.5 19.2 26H25.8C26.5 28.5 30 30 30 34.5Z"/><rect x="17" y="23" width="11" height="3.2" rx="1.6"/><path d="M22.5 8.5C16.5 13 15.8 18.5 17.8 23H27.2C29.2 18.5 28.5 13 22.5 8.5Z"/><circle cx="22.5" cy="6.2" r="2.6"/><path class="d" d="M25 12.5L20.5 18"/>',
+    N:'<rect x="10" y="34.5" width="25" height="5" rx="2"/><path d="M13.5 34.5C13.5 29 17.5 26.5 19.5 22C17 23.5 14.5 25 12 24.5C9.8 24 9.2 21.8 10.5 19.8C13 16 15.5 12.5 18.5 10L17.5 5.5L21.2 8.2C27.5 8.2 32 13 32.8 20C33.5 26 31.5 30.5 31.5 34.5Z"/><circle class="e" cx="18.8" cy="14.2" r="1.4"/>',
+    Q:'<rect x="10" y="34.5" width="25" height="5" rx="2"/><path d="M12.8 34.5L10.5 15.5L14.2 25L16.5 12.5L19.8 24.2L22.5 11.5L25.2 24.2L28.5 12.5L30.8 25L34.5 15.5L32.2 34.5Z"/><circle cx="10.5" cy="13.4" r="2.2"/><circle cx="16.5" cy="10.4" r="2.2"/><circle cx="22.5" cy="9.4" r="2.2"/><circle cx="28.5" cy="10.4" r="2.2"/><circle cx="34.5" cy="13.4" r="2.2"/><path class="d" d="M13.5 30.5H31.5"/>',
+    K:'<rect x="10" y="34.5" width="25" height="5" rx="2"/><path d="M12.8 34.5C11.5 29 10.5 24.5 12.5 21.5C14.8 18.2 19.5 19 22.5 23C25.5 19 30.2 18.2 32.5 21.5C34.5 24.5 33.5 29 32.2 34.5Z"/><path d="M22.5 23C20.5 20.5 20 18 22.5 15.5C25 18 24.5 20.5 22.5 23Z"/><path d="M21.2 3.5H23.8V6.8H27V9.4H23.8V15.5H21.2V9.4H18V6.8H21.2Z"/><path class="d" d="M13.5 30.5H31.5"/>'
+  };
+  function _chPlainSVG(color,t){
+    var f=color==='w'?'#fbf4e2':'#262a22',s=color==='w'?'#1e2618':'#f1e6c8';
+    return '<svg class="chp" viewBox="0 0 45 45" aria-hidden="true" style="fill:'+f+';stroke:'+s+';color:'+s+'">'+_CH_PLAIN_SHAPES[t]+'</svg>';
+  }
+  if(!document.getElementById('chPlainStyle')){
+    var _cps=document.createElement('style');_cps.id='chPlainStyle';
+    _cps.textContent='.chp{display:block;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;pointer-events:none;overflow:visible}'
+      +'.chp .d{fill:none}.chp .e{stroke:none;fill:currentColor}'
+      +'.chs .chp{width:90%;height:90%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}'
+      +'.ch-cap-row .chp{width:24px;height:24px;flex:none}'
+      +'.ch-wrap.ch-plain{background:#3b2f22;border-color:rgba(200,168,75,.45)}'
+      +'.ch-promo .ch-promo-p{width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:8px;background:#eadfc4}'
+      +'.chc-card .chc-plain{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 6px;border-radius:8px;background:#eadfc4}'
+      +'.chc-card .chc-plain .chp{width:48px;height:48px}';
+    document.head.appendChild(_cps);
+  }
   var _CH_NAMES={K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'};
   // court pieces are bbox-trimmed on cut, so the sheet's height ladder is
   // re-imposed here (king tallest ... pawn smallest)
@@ -53,7 +84,14 @@ function GCH(a){
   };
   function _chBuildSkin(){
     var types=['K','Q','R','B','N','P'],i,t,ps={},as={};
-    if(_chCourt==='classic'){
+    _skinChess.plain=(_chCourt==='plain');
+    if(_chCourt==='plain'){
+      for(i=0;i<types.length;i++){t=types[i];ps[t]=_chPlainSVG('w',t);as[t]=_chPlainSVG('b',t);}
+      // the plain board: cream and sage squares, painted as images so the shared
+      // ch-last / ch-sel background colours stay under them and only the gold rings show
+      _skinChess.themed=true;
+      _skinChess.tileL=null;_skinChess.tileD=null;_skinChess.capW=null;_skinChess.capB=null;
+    }else if(_chCourt==='classic'){
       for(i=0;i<types.length;i++){t=types[i];
         var pc=t==='P'?85:90;
         ps[t]='<img src="'+_chPieceSrc('w',t)+'" style="width:'+pc+'%;height:'+pc+'%;object-fit:contain;pointer-events:none">';
@@ -76,7 +114,7 @@ function GCH(a){
     _skinChess.playerPieces=ps;_skinChess.aiPieces=as;
   }
   function _chPreloadCourt(){
-    if(_chCourt==='classic')return;
+    if(_chCourt==='classic'||_chCourt==='plain')return;
     var dir=_chArt+'courts/'+_chCourt+'/';
     var files=['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP','capW','capB'];
     for(var i=0;i<files.length;i++){var im=new Image();im.src=dir+files[i]+'.png';}
@@ -1281,7 +1319,7 @@ function GCH(a){
             var _sfPreBB=cloneBoard(board);
             var _sfBp=board[legal[bi].fr][legal[bi].fc];
             makeMove(legal[bi]);
-            _lastAIComment=_classifyMove(legal[bi],_sfPreBB,board,_sfBp,true,'Magnus line',3);
+            _lastAIComment=_classifyMove(legal[bi],_sfPreBB,board,_sfBp,true,'Master line',3);
             _aiCommitted();return;
           }
         }
@@ -1340,7 +1378,8 @@ function GCH(a){
       var legal=getLegalMoves(board,B,castling,epSquare);
       for(var bi=0;bi<legal.length;bi++){
         if(legal[bi].fr===bm.fr&&legal[bi].fc===bm.fc&&legal[bi].tr===bm.tr&&legal[bi].tc===bm.tc){
-          var _bookFlavor=_diffTier===1?'Offbeat':_diffTier===2?'Alireza line':'Magnus line';
+          // the on-screen tag names no real player (5 Dec 2026: it printed two players' first names)
+          var _bookFlavor=_diffTier===1?'Offbeat':_diffTier===2?'Book line':'Master line';
           var _preBB=cloneBoard(board);
           var _bp=board[legal[bi].fr][legal[bi].fc];
           makeMove(legal[bi]);
@@ -1492,21 +1531,21 @@ function GCH(a){
     }
     // Build captured rows (themed courts get their capture-chip marker up front)
     var capBHtml='<div class="ch-cap-row">';
-    if(sk.themed&&capturedW.length)capBHtml+='<img class="ch-chip" src="'+sk.capB+'">';
+    if(sk.themed&&sk.capB&&capturedW.length)capBHtml+='<img class="ch-chip" src="'+sk.capB+'">';
     for(var ci=0;ci<capturedW.length;ci++)capBHtml+=_skinChess.playerPieces[capturedW[ci]]||'';   // white pieces the computer took, drawn as white (25 Oct 2026)
     capBHtml+='</div>';
     var capWHtml='<div class="ch-cap-row">';
-    if(sk.themed&&capturedB.length)capWHtml+='<img class="ch-chip" src="'+sk.capW+'">';
+    if(sk.themed&&sk.capW&&capturedB.length)capWHtml+='<img class="ch-chip" src="'+sk.capW+'">';
     for(var cj=0;cj<capturedB.length;cj++)capWHtml+=_skinChess.aiPieces[capturedB[cj]]||'';   // black pieces the player took, drawn as black
     capWHtml+='</div>';
     // Board
     var bHtml=sk.themed
-      ?'<div class="ch-wrap ch-themed"><div class="chb">'
+      ?'<div class="ch-wrap ch-themed'+(sk.plain?' ch-plain':'')+'"><div class="chb">'
       :'<div class="ch-wrap"><img class="ch-bg" src="'+_chArt+'chess-board.png"><div class="chb">';
     for(var r=0;r<8;r++)for(var c=0;c<8;c++){
       var isDark=(r+c)%2===1;
       var bg=sk.themed
-        ?'background-image:url('+(isDark?sk.tileD:sk.tileL)+')'
+        ?(sk.plain?'background-image:linear-gradient('+(isDark?'#7f9c63,#7f9c63':'#ece2c8,#ece2c8')+')':'background-image:url('+(isDark?sk.tileD:sk.tileL)+')')
         :'background:'+(isDark?'rgba(0,0,0,.12)':'rgba(255,255,255,.08)');
       var cls='chs';
       if(selSq&&selSq[0]===r&&selSq[1]===c)cls+=' ch-sel';
@@ -1530,6 +1569,7 @@ function GCH(a){
     var gm=document.getElementById('_gm');
     if(gm)statusText=gm.textContent;
     var mvHtml='<div class="ch-status">Move '+moveCount+'</div>';
+    var _cm=document.getElementById('CHm');if(_cm)_cm.textContent=moveCount;   // the top bar's count stood at 0 for ever (5 Dec 2026)
     var _scrollY=window.scrollY;
     boardEl.innerHTML=capBHtml+bHtml+capWHtml+mvHtml;
     window.scrollTo(0,_scrollY);
@@ -1572,7 +1612,9 @@ function GCH(a){
             _chPendingPromo=m;_play('tap');
             var promoHtml='<div class="ch-promo">';
             var pts=[QUEEN,ROOK,BISHOP,KNIGHT];
-            for(var pi=0;pi<pts.length;pi++)promoHtml+='<img src="'+_chPieceSrc('w',pts[pi])+'" onclick="_CHPromo(\''+pts[pi]+'\')">';
+            for(var pi=0;pi<pts.length;pi++)promoHtml+=_skinChess.plain
+              ?'<span class="ch-promo-p" onclick="_CHPromo(\''+pts[pi]+'\')">'+_chPlainSVG('w',pts[pi])+'</span>'
+              :'<img src="'+_chPieceSrc('w',pts[pi])+'" onclick="_CHPromo(\''+pts[pi]+'\')">';
             promoHtml+='</div>';
             var wrap=document.querySelector('.ch-wrap');
             if(wrap){var pd=document.createElement('div');pd.innerHTML=promoHtml;wrap.appendChild(pd.firstChild)}
@@ -1610,7 +1652,7 @@ function GCH(a){
       var k=CH_COURTS[i][0],nm=CH_COURTS[i][1];
       var thumb=k==='classic'?_chArt+'p-king-green.png':_chArt+'courts/'+k+'/wK.png';
       h+='<div class="chc-card'+(k===_chCourt?' sel':'')+'" onclick="_CHCourt(\''+k+'\')">';
-      h+='<img src="'+thumb+'" loading="lazy" alt="">';
+      h+=k==='plain'?'<span class="chc-plain">'+_chPlainSVG('w','K')+'</span>':'<img src="'+thumb+'" loading="lazy" alt="">';
       h+='<div class="chc-name">'+nm+'</div></div>';
     }
     h+='</div></div>';

@@ -15,9 +15,11 @@ var _e=G.e,_play=G.play,_playWin=G.playWin,ms=G.ms,mm=G.mm,mc=G.mc,sm=G.sm,_sr=G
 window._gameFns = window._gameFns || {};
 window._gameFns.pollen = function PN(a){
   var alive=true,aiTimer=null;
+  var coachStage=0,coachScrolled=false; // the first turn taught on the board (see coachStep)
   if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){
     alive=false;
     if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+    try{window._LW_inMultiplayer=false;}catch(e){}   // leaving the game ends its multiplayer lock
     // body-level overlays must not outlive the game (2026-07-03 fleet audit)
     ['PNsetupOV','PNrulesOV','PNreturnOV','PNpassOV','PNreserveOV','PNinspectOV','PNendOV'].forEach(function(id){
       var o=document.getElementById(id);if(o)o.remove();
@@ -339,7 +341,7 @@ window._gameFns.pollen = function PN(a){
     h+='<div style="font-family:Bebas Neue,sans-serif;font-size:1.2rem;letter-spacing:0.16em;color:var(--gold);">MASTER POLLINATOR</div>';
     h+='<button class="gb" onclick="document.getElementById(\'PNsetupOV\').remove()" aria-label="Close setup" style="min-height:48px;min-width:48px;padding:8px;font-size:0.8rem;color:var(--muted);flex-shrink:0;">✕</button>';
     h+='</div>';
-    h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:var(--muted);margin-bottom:16px;">1, 4 players. Pass-and-play. First to 15 GP wins.</div>';
+    h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:var(--muted);margin-bottom:16px;">1 to 4 players on one phone. Set a seat to CPU to play the computer. First to 15 Growth wins.</div>';
     h+='<div style="font-family:Bebas Neue,sans-serif;font-size:0.7rem;letter-spacing:0.12em;color:var(--sage);margin-bottom:8px;">SEATS</div>';
     for(var i=0;i<st.seats.length;i++){
       var s=st.seats[i];
@@ -423,14 +425,16 @@ window._gameFns.pollen = function PN(a){
   }
   function me(){return GS.players[GS.activeIdx];}
   function newGame(){
-    // Kill any pending AI turn — tapping NEW GAME mid-AI-turn used to leave
-    // aiTimer armed; it fired aiTurn() against stale GS behind the setup
-    // overlay (2026-07-05 verify).
-    if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
-    // Clear the multiplayer lock on any exit back to setup, covers
-    // tapping NEW GAME or MENU mid-run. The flag re-arms in startGame
-    // if the player picks another multi-human config.
-    try{window._LW_inMultiplayer=false;}catch(e){}
+    // 5 Dec 2026: a game is now running when NEW GAME opens the setup, and the
+    // setup's ✕ goes back to it, so the running game is left alone here: its
+    // AI turn keeps its timer (killing it stalled the board on the computer's
+    // turn after ✕) and its multiplayer flag stays. BEGIN → startGame kills
+    // any pending AI turn and sets the flag for the new seats; finishGame and
+    // leaving the game clear it.
+    if(!GS||!GS.players||GS.phase==='gameover'){
+      if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+      try{window._LW_inMultiplayer=false;}catch(e){}
+    }
     showSetup();
   }
 
@@ -485,6 +489,7 @@ window._gameFns.pollen = function PN(a){
   // round so all seats have equal turns, then whoever has the most
   // points wins (ties broken by fewest cards bought).
   function endTurn(){
+    if(coachStage<2&&!me().isAI){coachStage++;coachScrolled=false;}
     GS.turn++;GS.selectedTokens=[];GS.action=null;
     // Stalemate safety: absolute hard cap. Shouldn't ever hit in real
     // play, but prevents a locked game where e.g. supply is empty and
@@ -711,7 +716,10 @@ window._gameFns.pollen = function PN(a){
       // ─── subtle hover lift on pollinators ───────────────────────────
       +'.pn-poll:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,220,140,0.06),0 6px 14px rgba(0,0,0,0.35)!important;}'
       // ─── respect reduced-motion preference ──────────────────────────
-      +'@media (prefers-reduced-motion:reduce){.pn-card,.pn-tok,.pn-poll,.pn-seat{transition:none!important;animation:none!important}.pn-seat.active{animation:none!important;box-shadow:0 0 0 1px var(--gold)!important}}';
+      // ─── the coach's gold ring on the one thing to tap next ──────────
+      +'@keyframes pnCoach{0%,100%{box-shadow:0 0 0 2px rgba(200,168,75,0.95),0 0 8px rgba(200,168,75,0.45)}50%{box-shadow:0 0 0 4px rgba(200,168,75,0.7),0 0 20px rgba(200,168,75,0.8)}}'
+      +'.pn-coach{animation:pnCoach 1.2s ease-in-out infinite!important;border-color:var(--gold)!important;color:var(--gold)!important}'
+      +'@media (prefers-reduced-motion:reduce){.pn-card,.pn-tok,.pn-poll,.pn-seat{transition:none!important;animation:none!important}.pn-seat.active{animation:none!important;box-shadow:0 0 0 1px var(--gold)!important}.pn-coach{animation:none!important;box-shadow:0 0 0 3px var(--gold)!important}}';
     document.head.appendChild(st);
   }
   var pan=document.createElement('div');pan.id='PNpan';
@@ -830,14 +838,11 @@ window._gameFns.pollen = function PN(a){
     document.body.appendChild(ov);
     try{localStorage.setItem('lw_pn_rules_seen','1');}catch(e){}
   };
-  // First-time trigger — auto-open the rules book the first time a
-  // new player opens Master Pollinator. After that, they use the
-  // RULES button whenever they want a refresher.
-  try{
-    if(!localStorage.getItem('lw_pn_rules_seen')){
-      setTimeout(function(){if(alive&&window._PNrules)window._PNrules();},700);
-    }
-  }catch(e){}
+  // The rules book no longer opens by itself (5 Dec 2026): with the seat
+  // setup it made two pages on top of the shell's How to play card before a
+  // single move. The first turn is now taught on the board (the coach below);
+  // the book waits behind RULES. lw_pn_rules_seen is still written when it
+  // opens, and nothing reads it now.
 
   // Token chip — pure CSS opaque circle. Seed PNGs were too painterly
   // to read at game-time sizes (per Stephen). Vivid hex with a small
@@ -993,7 +998,7 @@ window._gameFns.pollen = function PN(a){
       var nameClr=isActive?'var(--gold)':'var(--cream)';
       h+='<div class="pn-seat'+(isActive?' active':'')+'" style="background:'+bg+';border:1px solid '+bd+';padding:4px 6px;text-align:center;font-family:DM Mono,monospace;">'
         +'<div style="font-size:0.7rem;color:'+nameClr+';letter-spacing:0.05em;word-break:break-word;">'+esc(p.name)+(p.isAI?' 🤖':'')+'</div>'
-        +'<div style="font-family:Bebas Neue,sans-serif;font-size:0.95rem;color:'+nameClr+';">'+p.gp+'</div>'
+        +'<div style="font-family:Bebas Neue,sans-serif;font-size:0.95rem;color:'+nameClr+';">'+p.gp+'<span style="font-size:0.7rem;color:var(--muted);"> / 15</span></div>'   // the goal on the board (5 Dec 2026)
         +'</div>';
     }
     h+='</div>';
@@ -1064,17 +1069,19 @@ window._gameFns.pollen = function PN(a){
       h+='</div>';
     });
     // Supply
+    var cs=coachStep();
     h+='<div style="font-family:Bebas Neue,sans-serif;font-size:0.85rem;color:var(--cream);letter-spacing:0.1em;margin:8px 0 4px;">SUPPLY</div>';
-    h+='<div style="display:flex;gap:5px;justify-content:center;flex-wrap:nowrap;">';
+    h+='<div id="pnSupply" style="display:flex;gap:5px;justify-content:center;flex-wrap:nowrap;">';
     COLORS.concat(['gold']).forEach(function(c){
       var sel=GS.selectedTokens.indexOf(c)>=0;
+      var coachMe=(cs==='pick'&&!sel&&c!=='gold'&&GS.supply[c]>0)?' pn-coach':'';
       // Supply pills — primary view of currency. Big enough that the
       // painted seed art actually shows. Stacks chip ABOVE count so
       // both read clearly without a horizontal squeeze.
       /* six pills must stand on ONE row at 375px wide, or the last two
          hide behind the action dock (seen on screen 2026-08-21) */
       var sty='padding:7px 6px;background:'+(sel?'rgba(122,179,86,0.22)':'rgba(26,31,23,0.65)')+';border:2px solid '+(sel?'#7ab356':'rgba(122,179,86,0.22)')+';border-radius:12px;min-height:64px;min-width:52px;flex:1 1 0;max-width:72px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;';
-      h+='<div class="pn-tok'+(sel?' sel':'')+'" style="'+sty+'" onclick="_PNsup(\''+c+'\')">'+tokDot(c,36)+'<span style="font-family:Bebas Neue,sans-serif;font-size:1rem;color:var(--cream);line-height:1;font-weight:800;">'+GS.supply[c]+'</span></div>';
+      h+='<div class="pn-tok'+(sel?' sel':'')+coachMe+'" style="'+sty+'" onclick="_PNsup(\''+c+'\')">'+tokDot(c,36)+'<span style="font-family:Bebas Neue,sans-serif;font-size:1rem;color:var(--cream);line-height:1;font-weight:800;">'+GS.supply[c]+'</span></div>';
     });
     h+='</div>';
     // Active player area — shows whoever's turn it is (hides others'
@@ -1106,18 +1113,48 @@ window._gameFns.pollen = function PN(a){
       +'border-top:1px solid rgba(122,179,86,0.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);'
       +'padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;align-items:center;justify-content:center;">';
     if(GS.phase==='player'){
-      h+='<button class="gb" onclick="_PNact(\'collect3\')" style="min-height:52px;padding:8px 12px;background:'+(GS.action==='collect3'?'rgba(122,179,86,0.3)':'')+';">3 DIFF</button>';
+      h+='<button class="gb'+(cs==='act'?' pn-coach':'')+'" onclick="_PNact(\'collect3\')" style="min-height:52px;padding:8px 12px;background:'+(GS.action==='collect3'?'rgba(122,179,86,0.3)':'')+';">3 DIFF</button>';
       h+='<button class="gb" onclick="_PNact(\'collect2\')" style="min-height:52px;padding:8px 12px;background:'+(GS.action==='collect2'?'rgba(122,179,86,0.3)':'')+';">2 SAME</button>';
-      if(GS.selectedTokens.length>0)h+='<button class="gb" onclick="_PNconfirm()" style="min-height:52px;padding:8px 12px;background:rgba(200,168,75,0.2);color:var(--gold);border-color:rgba(200,168,75,0.5);">✓ CONFIRM</button>';
+      if(GS.selectedTokens.length>0)h+='<button class="gb'+(cs==='confirm'?' pn-coach':'')+'" onclick="_PNconfirm()" style="min-height:52px;padding:8px 12px;background:rgba(200,168,75,0.2);color:var(--gold);border-color:rgba(200,168,75,0.5);">✓ CONFIRM</button>';
       if(GS.action)h+='<button class="gb" onclick="_PNcancel()" style="min-height:52px;min-width:52px;padding:8px;">✕</button>';
       h+='<span style="font-family:DM Mono,monospace;font-size:0.7rem;color:var(--muted);margin-left:4px;">'+totalTok(me().tokens)+'/10</span>';
     } else {
       h+='<span style="font-family:DM Mono,monospace;font-size:0.75rem;color:#c47a7a;">'+esc(me().name)+' is thinking…</span>';
     }
     h+='</div>';
-    // Clearance so scrolled content is never hidden under the dock.
-    h+='<div style="height:84px;"></div>';
+    // The coach line sits just above the dock, next to the button it names.
+    var cl=coachLine(cs);
+    if(cl)h+='<div id="pnCoachLine" style="position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9001;'
+      +'background:rgba(13,16,12,0.96);border:1.5px solid var(--gold);border-radius:10px;padding:8px 12px;text-align:center;'
+      +'font-family:DM Mono,monospace;font-size:0.82rem;line-height:1.35;color:var(--cream);box-shadow:0 6px 18px rgba(0,0,0,0.5);pointer-events:none;">'+cl+'</div>';
+    // Clearance so scrolled content is never hidden under the dock (and the coach line).
+    h+='<div style="height:'+(cl?150:84)+'px;"></div>';
     pan.innerHTML=h;
+    // On the pick step, bring the supply into view once (at 390 x 844 it sits low).
+    if(cs==='pick'&&!coachScrolled){
+      coachScrolled=true;
+      var sup=document.getElementById('pnSupply');
+      if(sup&&sup.scrollIntoView)try{sup.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){sup.scrollIntoView();}
+    }
+  }
+  // ─── THE COACH (5 Dec 2026): the first turn taught on the board ──────
+  // Stage 0 is a human seat's first move (3 DIFF, three colours, CONFIRM),
+  // each step's button glowing in gold; stage 1 is one line on the next
+  // human turn about what pollen is for. Per visit, nothing stored.
+  function coachStep(){
+    if(coachStage>1||!GS||GS.phase!=='player'||me().isAI||GS.pendingReturn!=null)return '';
+    if(coachStage===1)return 'tip';
+    if(GS.action!=='collect3')return GS.action?'':'act';
+    if(GS.selectedTokens.length<3)return 'pick';
+    return 'confirm';
+  }
+  function coachLine(cs){
+    var n=GS.selectedTokens.length;
+    if(cs==='act')return 'Your first move: tap <b style="color:var(--gold)">3 DIFF</b> to take three pollen of different colors.';
+    if(cs==='pick')return 'Tap three different colors in <b style="color:var(--gold)">SUPPLY</b> ('+n+' of 3).';
+    if(cs==='confirm')return 'Tap <b style="color:var(--gold)">✓ CONFIRM</b> to take them.';
+    if(cs==='tip')return 'Pollen buys plant cards: tap a card to see its price. Plants earn Growth. <b style="color:var(--gold)">First to 15 wins.</b>';
+    return '';
   }
 
   function findCard(id){
@@ -1322,6 +1359,13 @@ window._gameFns.pollen = function PN(a){
   };
   window._PNcancel=function(){GS.action=null;GS.selectedTokens=[];render();};
 
-  newGame();
+  // Arrival (5 Dec 2026): a game starts at once, so LET'S PLAY lands on a
+  // board. A stranger gets You against the Computer; a returning player gets
+  // the seats they last chose (lw_pn_setup, read as before). The seat setup is
+  // one tap down behind NEW GAME. A saved setup with no human seat would only
+  // watch the computers play, so that one opens the setup as it used to.
+  var _arrive=defaultSetup(),_hasHuman=false;
+  for(var _ai=0;_ai<_arrive.seats.length;_ai++)if(!_arrive.seats[_ai].isAI)_hasHuman=true;
+  if(_hasHuman)startGame(_arrive);else newGame();
 };
 })();

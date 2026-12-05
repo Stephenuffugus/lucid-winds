@@ -165,6 +165,15 @@ function GR(a){
   window._RmergeRs=_onRs;
   window.addEventListener('resize',_onRs);
 
+  // The tile's number: sized from the tile so 2 and 2048 both fill it, cream with a
+  // dark halo so it reads on every plant and every theme.
+  function numStyle(val,w){
+    var d=String(val).length;
+    var fs=Math.round(w*(d<=1?0.5:d===2?0.44:d===3?0.36:0.28));
+    return 'position:relative;z-index:1;font-family:DM Mono,monospace;font-weight:800;letter-spacing:-0.02em;line-height:1;'
+      +'font-size:'+fs+'px;color:#fff6df;pointer-events:none;'
+      +'text-shadow:0 0 2px #0b0e09,0 0 4px #0b0e09,0 1px 0 #0b0e09,0 2px 6px rgba(0,0,0,0.85)';
+  }
   // Create a tile DOM element at grid index with value
   function mkTile(idx,val,animate){
     var p=posOf(idx);
@@ -175,7 +184,12 @@ function GR(a){
       +'transition:transform 120ms ease-out,opacity 100ms ease;'
       +'z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;';
     el._tx=p.x;el._ty=p.y;
-    el.innerHTML='<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px">'+'<div class="ti" style="flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0">'+tileArt(val)+'</div>'+'<div style="font-size:clamp(.9rem,3vw,1.3rem);color:rgba(232,220,200,0.95);font-weight:800;font-family:DM Mono,monospace;text-shadow:0 1px 3px rgba(0,0,0,0.4);line-height:1;padding-bottom:4px">'+val+'</div></div>';
+    // 5 Dec 2026: the number is the tile. It used to sit tiny under the plant and a
+    // stranger could not tell which tiles match; now it is big and plain in the middle,
+    // and the plant stays behind it, dimmed so the number always reads.
+    el.innerHTML='<div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center">'
+      +'<div class="ti" style="position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;opacity:.5;pointer-events:none">'+tileArt(val)+'</div>'
+      +'<div class="tn" style="'+numStyle(val,p.w)+'">'+val+'</div></div>';
     if(animate){
       el.style.transform='translate('+p.x+'px,'+p.y+'px) scale(0)';
       setTimeout(function(){el.style.transform='translate('+p.x+'px,'+p.y+'px) scale(1)';
@@ -352,7 +366,8 @@ function GR(a){
           ti.val=nv;
           ti.el.className='tc t'+Math.min(nv,2048);
           ti.el.querySelector('.ti').innerHTML=tileArt(nv);
-          ti.el.querySelector('.ti').parentNode.lastElementChild.textContent=nv;
+          var _tn=ti.el.querySelector('.tn');
+          if(_tn){_tn.textContent=nv;_tn.style.cssText=numStyle(nv,_metrics().w);}
           // pop the inner wrapper, NOT the positioned tile — a transform
           // animation on the tile itself erases its translate(x,y) and it
           // flashes at the board corner (Stephen bug report Jul 17)

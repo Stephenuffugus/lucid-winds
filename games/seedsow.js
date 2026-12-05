@@ -114,7 +114,7 @@ window._gameFns.seedsow=function SS(a){
     turn=0;busy=false;bestStoreEarn=0;
     undoStack=[];hintPit=-1;lastMovePit=-1;capturedIdx=-1;floatBanner='';
     var dsel=document.getElementById('SSd');if(dsel)dsel.value=String(difficulty);
-    sm('Your turn');render();renderStats();
+    sm('Your turn: tap one of your pits in the bottom row');render();renderStats();
   }
 
   function validPits(b,side){
@@ -358,7 +358,7 @@ window._gameFns.seedsow=function SS(a){
   function render(){
     var h='<div class="ss-board">';
     // AI store (left column, spans 2 rows)
-    h+='<div class="ss-store opp"><div class="lbl">AI</div><div class="cnt">'+board[13]+'</div></div>';
+    h+='<div class="ss-store opp"><div class="lbl">CPU</div><div class="cnt">'+board[13]+'</div></div>';
     // AI pits (right to left: 12..7)
     for(var i=12;i>=7;i--){
       var isLast=(i===lastMovePit),isCap=(i===capturedIdx),isHint=(i===hintPit);
@@ -424,7 +424,7 @@ window._gameFns.seedsow=function SS(a){
     ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();});
     var h='<div class="card">';
     h+='<h2>🌱 Mancala: How to Play</h2>';
-    h+='<p>A classic Kalah-style Mancala. You control the <strong style="color:#8fc57a">bottom row</strong> and the <strong>green store</strong> on the right. The AI owns the top row and the coral store on the left.</p>';
+    h+='<p>A classic Kalah-style Mancala. You control the <strong style="color:#8fc57a">bottom row</strong> and the <strong>green store</strong> on the right. The computer owns the top row and the coral store on the left.</p>';
     h+='<h2>Your turn</h2>';
     h+='<p>Tap one of your pits. The seeds inside sow counterclockwise, one per pit: into your row, into your store, into the computer\'s row, past the computer\'s store (skipped), back to yours.</p>';
     h+='<h2>Free turn</h2>';
@@ -443,12 +443,9 @@ window._gameFns.seedsow=function SS(a){
   };
 
   newGame();
-  // First-time rules auto-open — AFTER newGame, whose ssGen bump silently
-  // cancelled the old pre-newGame timer (rules never auto-opened).
-  try{
-    if(!localStorage.getItem('lw_ss_rules_seen')){
-      ssT(function(){if(window._SSR)window._SSR();},700);
-    }
-  }catch(e){}
+  // The long rules page no longer opens by itself (5 Dec 2026): it opened on top
+  // of the shell's How to play card and covered its LET'S PLAY. The shell card
+  // teaches; the long page waits behind RULES. lw_ss_rules_seen is still written
+  // when RULES opens, and nothing reads it now.
 };
 })();

@@ -142,6 +142,9 @@ window._gameFns.numbergarden=function NG(a){
       '.ng-hud .val{font-size:1.15rem;color:var(--gold);margin-top:2px;}',
       '.ng-timebar{width:100%;max-width:300px;height:5px;background:rgba(26,36,22,0.5);border-radius:3px;margin:6px auto;overflow:hidden;}',
       '.ng-timebar > div{height:100%;background:linear-gradient(90deg,#7ab356,#c8a84b);transition:width 0.2s linear;}',
+      '.ng-go{font-family:Bebas Neue,sans-serif;font-size:clamp(1.5rem,7vw,2rem);letter-spacing:0.12em;min-height:56px;padding:6px 34px;border-radius:12px;border:2px solid var(--gold);background:rgba(200,168,75,0.2);color:var(--gold);cursor:pointer;animation:ngGo 1.6s ease-in-out infinite;}',
+      '@keyframes ngGo{0%,100%{box-shadow:0 0 0 0 rgba(200,168,75,0)}50%{box-shadow:0 0 18px 2px rgba(200,168,75,0.45)}}',
+      '@media (prefers-reduced-motion:reduce){.ng-go{animation:none}}',
       '.ng-prob{font-family:Bebas Neue,sans-serif;font-size:clamp(1.8rem,8vw,2.8rem);letter-spacing:0.06em;margin:14px 0 6px;min-height:56px;color:var(--cream);display:flex;align-items:center;justify-content:center;gap:10px;position:relative;}',
       '.ng-mascot{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:64px;height:64px;pointer-events:none;transition:transform 0.2s ease;}',
       '.ng-mascot.happy{animation:ngHop 0.6s ease;}',
@@ -208,7 +211,7 @@ window._gameFns.numbergarden=function NG(a){
     // Time bar (only shown during running)
     h+='<div class="ng-timebar"><div id="NGtb" style="width:'+(running?100:0)+'%"></div></div>';
     // Problem + answer (mascot sits to the left, outside NGprob so text updates don't wipe it)
-    h+='<div style="position:relative;"><div class="ng-mascot" id="NGmascot">'+mascot(mascotMood)+'</div><div class="ng-prob" id="NGprob">'+(running?'Ready...':'Press START')+'</div></div>';
+    h+='<div style="position:relative;"><div class="ng-mascot" id="NGmascot">'+mascot(mascotMood)+'</div><div class="ng-prob" id="NGprob">'+(running?'Ready...':idleProb())+'</div></div>';
     h+='<div><span class="ng-ans" id="NGans">_</span></div>';
     h+='<div class="ng-fb" id="NGfb"></div>';
     // Numpad
@@ -223,6 +226,11 @@ window._gameFns.numbergarden=function NG(a){
     pan.innerHTML=h;
     updateHUD();
   }
+
+  // The board's own START (5 Dec 2026): when no drill is running the problem
+  // line is one big START button, so the first thing to touch sits where the
+  // eye already is. The START in the bottom row stays.
+  function idleProb(){return '<button class="ng-go" onclick="_NGN()">\u25b6 START</button>';}
 
   function updateHUD(){
     var e;
@@ -416,7 +424,7 @@ window._gameFns.numbergarden=function NG(a){
     sm((won?'✓ ':'')+correct+'/'+total+' · '+accuracy+'% · '+avgSpeed+'s avg'+(newBest?' · 🌟 NEW BEST':''));
     if(won){_playWin();_e('game_win');}else{_play('lose');_e('game_loss');}
     _sr('numbergarden',{w:won,s:correct,acc:accuracy,spd:avgSpeed,st:bestStreak,mode:mode});
-    var pe=document.getElementById('NGprob');if(pe)pe.textContent='Done';
+    var pe=document.getElementById('NGprob');if(pe)pe.innerHTML=idleProb();
     if(window._lwGameEnd)_lwGameEnd({won:won,
       title:won?'DRILL COMPLETE':'TIME\u2019S UP',
       line:'<b style="color:#c8a84b">'+correct+'</b>/'+total+' solved \u00b7 '+accuracy+'% \u00b7 '+avgSpeed+'s avg',
@@ -425,7 +433,7 @@ window._gameFns.numbergarden=function NG(a){
   }
 
   window._NGK=function(k){
-    if(!running){sm('Press START to begin');return;}
+    if(!running){sm('Tap START to begin');return;}
     if(k==='←'){answer=answer.slice(0,-1);var ae=document.getElementById('NGans');if(ae)ae.textContent=answer||'_';_play('tap');return;}
     if(k==='✓'){
       if(answer==='')return;
@@ -478,7 +486,7 @@ window._gameFns.numbergarden=function NG(a){
       tabs[i].classList.toggle('on',tabs[i].getAttribute('data-mode')===m);
     }
     var desc=pan.querySelector('.ng-desc');if(desc)desc.textContent=MODE_META[mode].hint;
-    var pe=document.getElementById('NGprob');if(pe)pe.textContent='Press START';
+    var pe=document.getElementById('NGprob');if(pe)pe.innerHTML=idleProb();
     var ae=document.getElementById('NGans');if(ae)ae.textContent='_';
     var fe=document.getElementById('NGfb');if(fe)fe.textContent='';
     var tb=document.getElementById('NGtb');if(tb)tb.style.width='0%';
@@ -528,8 +536,8 @@ window._gameFns.numbergarden=function NG(a){
     try{localStorage.setItem('lw_ng_rules_seen','1');}catch(e){}
   };
 
-  // First-time auto-open
-  try{if(!localStorage.getItem('lw_ng_rules_seen'))setTimeout(function(){if(window._NGrules)window._NGrules();},700);}catch(e){}
+  // The long rules page no longer opens by itself (5 Dec 2026): it covered the
+  // shell's How to play card and its LET'S PLAY. It waits behind RULES.
 
   // Cleanup
   var _watchExit=setInterval(function(){
