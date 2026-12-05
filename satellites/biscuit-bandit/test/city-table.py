@@ -9,7 +9,10 @@ rows = [("first", "the street at second one (a fresh page, the avenue's west end
         ("firstquay", "the quay at second one, the boat in (a fresh page)"), ("deck_ahead", "the deck mid-water, the statue ahead"),
         ("deck_back", "the deck mid-water, facing back (the city behind)"), ("lawn", "the lawn facing the statue"),
         ("join", "WORST: the join, built street to skyline"), ("tower_foot", "WORST: a tower's top from its foot"),
-        ("quay_edge", "WORST: over the quay's edge into the water"), ("under_boat", "WORST: in the water under the boat's side")]
+        ("quay_edge", "WORST: over the quay's edge into the water"), ("under_boat", "WORST: in the water under the boat's side"),
+        ("join_far", "the west end from 20 m back: the bridge over the road"), ("roof_east", "the roof's east railing, the bay below"),
+        ("scope", "through the telescope's eyepiece"), ("roof_down", "WORST: straight down over the roof's corner"),
+        ("lookout", "the island's lookout: she towers over the dog"), ("isle_back", "WORST: the island's far side, out to sea")]
 print("| View | Where | Draw calls | Triangles |")
 print("|---|---|---|---|")
 for k, lab in rows:

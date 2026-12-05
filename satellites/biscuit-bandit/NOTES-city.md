@@ -133,7 +133,39 @@ Seen (opened) and mended before the sheet, in the order found:
   `game/city/city_chunk.gd` (a root, a job list, `want()`, `drop()`, `step(budget)`, `alive()`) is small enough to share:
   say if you want it moved somewhere both lanes own.
 
-## THE BUDGET TABLE (the browser, 844 x 390, the player's camera, the engine's own counters of the drawn frame:
+## THE BUDGET TABLE, SECOND SHIFT (5 Dec 08:40-10:00 UTC, the browser, 844 x 390, the player's camera, the
+## engine's own counters, both passes). People present: two crowds of five, nine who stay put, four dogs.
+## "not measured": the shared browser closed the page before it (seven lanes queue on one lock today).
+| View | Where | Draw calls | Triangles |
+|---|---|---|---|
+| first | the street at second one (a fresh page, the avenue's west end looking east) | 66 | 57,735 |
+| cross | the crossroads | 46 | 49,363 |
+| up | looking up, the chase camera (its boom pulled in: it stays level) | not measured | |
+| up_eyes | looking up between the towers, from her eyes | 31 | 41,291 |
+| shop | a shop front at her eye height | 23 | 38,707 |
+| lobby | the lobby | not measured | |
+| lobby_in | in at the held-open side door (the doorman) | not measured | |
+| roof | the roof, the city below | 17 | 39,739 |
+| firstquay | the quay at second one, the boat in (a fresh page) | not measured | |
+| deck_ahead | the deck mid-water, the statue ahead | not measured | |
+| deck_back | the deck mid-water, facing back (the city behind) | not measured | |
+| lawn | the lawn facing the statue | 22 | 42,323 |
+| join | WORST: the join, built street to skyline | 22 | 37,567 |
+| tower_foot | WORST: a tower's top from its foot | 24 | 33,119 |
+| quay_edge | WORST: over the quay's edge into the water | not measured | |
+| under_boat | WORST: in the water under the boat's side | not measured | |
+| join_far | the west end from 20 m back: the bridge over the road | 35 | 46,961 |
+| roof_east | the roof's east railing, the bay below | 23 | 46,176 |
+| scope | through the telescope's eyepiece | 19 | 30,106 |
+| roof_down | WORST: straight down over the roof's corner | 23 | 41,048 |
+| lookout | the island's lookout: she towers over the dog | 23 | 37,197 |
+| isle_back | WORST: the island's far side, out to sea | not measured | |
+
+The worst line: **the street at second one, 66 draw calls, 57,735 triangles** (with the people; it was 69,902
+at the first look this shift and 61,715 at the second: what was given up is under "Decisions made alone").
+Every view measured is inside 150 and 60,000; the next worst is the crossroads (46, 49,363).
+
+## THE BUDGET TABLE, FIRST SHIFT (the browser, 844 x 390, the player's camera, the engine's own counters of the drawn frame:
 ## both passes, shadows included). Eight passers-by and three dogs live in the street chunk; each view counts
 ## whoever is in it. The street chunk alone is 49,600 triangles in 70 meshes; no view draws all of it.
 | View | Where | Draw calls | Triangles |
