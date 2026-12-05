@@ -65,7 +65,16 @@
   for; now SVG, 10b10c7ef, not seen); she STANDS instead of sleeping (`set_mood("sleepy")` does not lay her
   down: asked of the DOG lane); the "In development" pill sits over the top left corner. The page died after
   Play was pressed (no picture of second one after Play; the headless rule shows the follow camera is back).
-- b10's folder holds b11's build (db32507e0: midday and morning fill and rim) for chain13.
+- b10's folder holds b11's build (db32507e0: midday and morning fill and rim) for chain13. The measured build
+  for every table and the sheet is db32507e0 + 10b10c7ef's page (not in it: 10b10c7ef's SVG icons, and the
+  "nothing drawn by day" of the commit after, both unmeasured).
+- SPECIAL2 on b11 (`look/q3.png`, opened 09:24): night far street and darkest lane readable, never black (+0.10,
+  +0.18); she is no longer washed out at night (+0.23 in the street, light look +0.29); the dream soft, pink and
+  lilac, strange (she +0.079: just under the floor); night close to the lamp: only a warm patch at the frame's
+  left edge: THE POOLS ARE STILL FAINT from the player's camera (Home has three lamps, none in the sheet's
+  views, and the night ground is still a fairly light blue); a shop's long glass front glows as one flat
+  yellow wall (step 7's window shader, in the light look too); the doorway at midday: the wall-foot shade is
+  barely visible (clean, never dirty, but hardly there), and she is under the floor there (+0.048).
 - NEXT: chain13: special2, reads1, reads2, budget; chain14: reads3; then the tables, the sheet, the report.
 
 ## Asked of the STORY lane (step 10, the look)
