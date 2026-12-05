@@ -6,8 +6,8 @@
 
 ### RESUME (brief 117; keep true after every step)
 - Merged the head of `biscuit-world-dec04` (ca23f896a, a fast-forward, step 9 + the step 10 look so far). Rules on it: 6/6 (every_sound, bake, paws, board, files, music).
-- DONE: the merge.
-- NEXT, in this order (a commit each): 1 the paws remade (soft pat, by ground x gait) + the three measures over the board (old beside new on the board); 2 a bed per part of day; 3 the mix (groups, ducking, master -6 dB, a limiter in code); 4 pitch 5 to 10 %; 5 the evening's own sounds; 6 music keeps its place.
+- DONE: the merge. **1 the paws** (7d0d5175c): a soft pat (thump of filtered noise + tick of filtered noise, 40 to 70 ms, no ringing tones), 7 grounds x 4 takes, by gait (`dog_sound.gd` PAW_GAIT: walk -5, trot -2, run 0 at pitch 0.93 with its four beats in two pairs, sneak -17); paws turned -8 (was -14). **The three measures as rules** (3042740c5, `test/sound-rules.mjs` measures3/bad3: tone > 0.6, harsh > 0.35, click = rise < 2.5 ms with a bright onset): 52 made sounds mended (`sound.gd` MEND: breath that follows the sound's loudness, a low pass on harsh ones); still failing and turned well down: the tag (-8), the four birds (-12). **The board's Old/new group** (24d314f88). **2 the beds** (1a155a82d): `air.gd` BEDS, a table of layers per part, lulls, cross-fade, indoors; new made sounds chirp, swift, owl, hum, radio, clatter, cart.
+- NEXT: 2b a rule for the beds (each part's layers play, cross-fade halfway, lulls, indoors quieter) + the offline mixdown (a recorder of every play, summed as the browser sums it); 3 the mix (groups, ducking, master -6 dB, a limiter in code: a bus effect never reaches the speaker in the phone build because the browser plays each sound buffer itself, brief 109); 4 pitch; 5 the evening's sounds; 6 music; the sheet; the report.
 - The box stops about 11:00 UTC 5 Dec: commit small.
 
 ## 5 Dec, brief 109: REAL FILES WILL REPLACE THE MADE SOUNDS (the owner judged the made ones not good)
