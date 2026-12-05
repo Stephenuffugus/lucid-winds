@@ -1,0 +1,96 @@
+{
+ "build": "81c067004c16 (5 Dec 14:49 UTC)",
+ "kinds": {
+  "bulldog": {
+   "deep": 2.37,
+   "light": 1.8,
+   "mid": 1.54
+  },
+  "collie": {
+   "deep": 2.97,
+   "light": 2.23,
+   "mid": 1.54
+  },
+  "corgi": {
+   "deep": 2.4,
+   "light": 1.85,
+   "mid": 1.67
+  },
+  "ginger": {
+   "deep": 1.76,
+   "light": 1.79,
+   "mid": 1.54
+  },
+  "great_shaggy": {
+   "deep": 3.68,
+   "light": 1.54,
+   "mid": 2.2
+  },
+  "hound": {
+   "deep": 1.54,
+   "light": 1.98,
+   "mid": 1.54
+  },
+  "husky": {
+   "deep": 2.13,
+   "light": 2.25,
+   "mid": 1.55
+  },
+  "mop": {
+   "deep": 3.58,
+   "light": 1.67,
+   "mid": 1.88
+  },
+  "painted": {
+   "deep": 1.78,
+   "light": 1.95,
+   "mid": 1.63
+  },
+  "poodle": {
+   "deep": 3.82,
+   "light": 3.4,
+   "mid": 3.04
+  },
+  "pug": {
+   "deep": 2.29,
+   "light": 2.32,
+   "mid": 2.22
+  },
+  "sausage": {
+   "deep": 1.71,
+   "light": 1.54,
+   "mid": 1.55
+  },
+  "shepherd": {
+   "deep": 1.85,
+   "light": 1.83,
+   "mid": 1.59
+  },
+  "spaniel": {
+   "deep": 2.99,
+   "light": 1.54,
+   "mid": 2.58
+  },
+  "spotted": {
+   "deep": 4.06,
+   "light": 1.54,
+   "mid": 3.18
+  },
+  "terrier": {
+   "deep": 3.68,
+   "light": 3.47,
+   "mid": 3.21
+  },
+  "tiny_fluffy": {
+   "deep": 2.7,
+   "light": 1.91,
+   "mid": 2
+  },
+  "whippet": {
+   "deep": 3.4,
+   "light": 2.05,
+   "mid": 2.16
+  }
+ },
+ "what": "median contrast (L1+0.05)/(L2+0.05) along each kind's outline in Choose your dog, 844 x 390, headless Chrome, the real game, the sun's shadow off; each kind against each wall (node test/kinds-shots.mjs walls)"
+}

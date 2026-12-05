@@ -47,6 +47,26 @@ if (!want || want.some(c => faceCases.includes(c))) {
   }
   if (res.length < 2) { console.log('face rules did not finish: ' + (r.stderr || '').slice(-400)); fail++; total++; }
 }
+// brief 133: outline_measured: every kind's chooser wall (data "wall" in kinds.gd) is the one the measured table
+// (test/kinds-outline-measured.json, a browser run) found best for it, and its outline's median is 1.5 or better.
+if (!want || want.includes('outline_measured')) {
+  const here = new URL('.', import.meta.url).pathname;
+  const fs = await import('fs');
+  const tab = JSON.parse(fs.readFileSync(here + 'kinds-outline-measured.json', 'utf8')).kinds;
+  const src = fs.readFileSync(here + '../game/kinds/kinds.gd', 'utf8');
+  const bad = [], chosen = {};
+  for (const [k, row] of Object.entries(tab)) {
+    const m = src.match(new RegExp('\\{"id": "' + k + '", "wall": "(\\w+)"'));
+    const w = m ? m[1] : '';
+    const best = Object.keys(row).reduce((a, b) => (row[a] >= row[b] ? a : b));
+    chosen[k] = [w, row[w]];
+    if (w !== best || !(row[w] >= 1.5)) bad.push(k);
+  }
+  const n = Object.keys(tab).length;
+  total++; if (bad.length || n !== 18) fail++;
+  const worst = Object.entries(chosen).sort((a, b) => a[1][1] - b[1][1])[0];
+  console.log((bad.length || n !== 18 ? 'FAIL ' : 'ok   ') + 'outline_measured'.padEnd(22) + JSON.stringify({ kinds: n, bad, worst }));
+}
 // The DOG lane's reach, jump and control cases with the smallest and the largest kind as the player's dog.
 const REACH = 'speeds,one_mouth,loaf_gap_blocked,loaf_gap_turned,empty_gap,platter_gap,sausages_dangle,deliver,sofa_jump,stool_loaf,full_round,kerb_hop,step_hop,paws_up,give,nose,hello_button,quiet_walk';
 // A case that fails only on how the body LOOKS (a lower drawn mouth, a shorter nose push) passes
