@@ -502,6 +502,7 @@ func _story_tick(dt: float) -> void:
 	_hello_scan()
 	if evening != null:
 		evening.tick(dt)
+		corner.guide_hover.visible = false     # (step 10) the old guide's floating paw read as an icon stuck to the screen; its paw on the ground stays
 		var dp := dog.global_position
 		ui.eye_matters = corner.in_her_ground(dp) or corner.on_sill(dp) or corner.in_room(dp)
 	hide.tick(dt)
