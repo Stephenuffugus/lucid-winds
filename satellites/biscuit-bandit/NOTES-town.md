@@ -33,8 +33,15 @@
   108 / 58,350, arch_street 58,161, basket 57,728 (it sees the street through the door now), bench 56,631.
   Night (build e95775ec): green_street 127 / 57,413 worst. Page split green_street (everyone): HOME's spots +
   residents 24,077, corner 11,365, dog 8,765, viaduct/train 5,904, reactions 2,915.
-- RUNNING (12:05): `/tmp/biscuit-scratch-town/shoot.sh` x2 (logs shoot-1.log, shoot-2.log), then budget.sh
-  (budget-final.log), then sweep-final-ev-extras.log; then `fits-sheet.sh` -> sheets/home-fits.png; report 130.
+- STATE 12:40 (DONE for this brief; report 130 written): the budget RULE on the final build (f3820d8f), everyone
+  in: EVENING FAILS, 35 views, two over 60,000 (green_street 137 / 62,481, hopscotch 125 / 61,514), arch_street
+  58,161 over the 58,000 margin, the rest under (table below); NIGHT PASSES, worst green_street 123 / 53,714.
+  Sheet `sheets/home-fits.png` (10 pictures, OPENED; the hose tile misses the reel). Logs: /tmp/biscuit-scratch-
+  town/budget-final.log, shoot-1..4.log; `fits-sheet.sh` recomposes the sheet.
+- NEXT (next shift): the green end at evening with everyone in: the residents' catch game + the passers-by are
+  about 12,000 there (CAST asks: people's shadow stand-in, cheap build from about 6 m); on my side: the corner's
+  front wall and the gardener's hedge as screens, a far build for the south fronts beyond 30 m, the sky dome
+  (WORLD's mesh: 1,152). Re-shoot the hose reel from the side strip's south end, a lower angle.
 
 ### HOME FITS (brief 130, step 10): the budget table, before and after
 Page counters, `test/town-home-sweep.mjs` / `test/town-home-budget.mjs` at 422x195 (the 844x390 frustum and
@@ -54,7 +61,8 @@ then). AFTER: final build 5fa6539a/f3820d8f, the residents on their evening roun
 | postman | 128 / 57,351 | 108 / 52,861 | 125 / 51,002 |
 | lane_join | 72 / 56,600 | 71 / 56,654 | 93 / 50,010 |
 | postman_step | 88 / 55,410 | 78 / 52,792 | 79 / 46,043 |
-The rest of the 35 views are under 50,000 at evening. Night AFTER: see the RESUME (the run was queued).
+The rest of the 35 views are under 50,000 at evening. NIGHT AFTER, everyone in: all 35 under 58,000, worst
+green_street 123 / 53,714, arch_street 117 / 52,697, door 89 / 51,580, hopscotch 108 / 51,228 (the rule passes).
 Where the green end goes (page split, everyone in, evening): HOME's spots with the residents 24,077, the old
 lady's corner 11,365, the dog 8,765, the viaduct and train 5,904, the reactions 2,915. The residents' catch game
 in the road (three people and the puppy, full builds within 10 m of her) and eight passers-by are about
