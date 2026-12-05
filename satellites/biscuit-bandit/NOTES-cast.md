@@ -37,6 +37,7 @@
   COMMITTED: aa2333af2 (17:07, items 2, 3, 5, 80/80), then item 4 (the night shader, 80/80 at 17:03 on the
   same files). HOME's 36 views headless after "covered" was narrowed: evening, midday, night ALL CLEAR at second one
   (8, 15, 15 figures stepped aside). The cast's own triangles, worst views after: out 7,720 (evening), her_gate 6,014.
+  18:26 gather_0 and gather_1 shot too (sheet now 943 KB; the postman's near trouser leg reads white at 3 m: look). STOPPED 18:27, nothing queued.
   18:04 SHEET sheets/cast-far.png composed and OPENED (878 KB; compose: put the shots in one folder with a merged
   cast6-shots.json, see tw/allshots, then `python3 test/cast-sheet-far.py DIR .../sheets/cast-evening-2.png
   .../sheets/cast-far.png tw/sheet-notes.txt`). Got: far_12, far_40, switch a/b/c (s6c: far build at 9.68 m, full
