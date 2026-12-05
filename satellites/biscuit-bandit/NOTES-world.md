@@ -48,6 +48,16 @@
   look-rules on the head: 35 ok, 1 FAIL (midday). Next: midday is a pale-paving problem (her against pale paving
   in the child's, baker's, green's and lane's views); a darker, warmer paving at midday (the grade's ceiling on
   low-saturation pale values, VAL_CEIL for midday only) rather than a brighter dog; re-measure at 844 (reads1..4).
+- THE SHEET `sheets/look-3.png` (15:37, 286 KB, opened; `/tmp/biscuit-scratch-world/make-look3.sh`): OLD (cropped from
+  look-2.png) beside NEW. WRONG IN IT: midday warmer, the shaded walls brown not navy, but she sits on pale beige
+  paving (reads 9 of 12); the evening gate less pink, but the brick front wall is still the loudest band; the dream
+  (b19) a pale cream wash, she +0.067, the floating things over the top of the frame (lowered in 76a442d30, UNSEEN);
+  the pool (b18) lights the pavement strip more than the road (the whole reach since d8f4f3885, UNSEEN); from her
+  gate at night no pool and nothing warm but her windows (TOWN's porch lamps not merged); the title on b18 cut her
+  at the bottom (the frame fix 6372c0726 UNSEEN); after Play the kennel roof is the loudest red. NOT SHOT: the trial
+  build's cells (TOWN's lamps from her gate, the title through TOWN's kitchen door): queued 15:26, no lock by 15:50.
+- NOT MERGED: TOWN (c93953ec6; its notes say every view under 58,000 / 150 since 14:46): left to brief 119, merge first
+  and re-measure (reads1..4, budget) with TOWN's lamps and kitchen in.
 
 | View | morning | midday | evening | night |
 |---|---|---|---|---|

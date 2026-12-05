@@ -1,5 +1,12 @@
 # RESUME.md (keep the top block true)
 
+**WORLD lane, brief 132 (step 10, finish the look), 12:05 to 13:02 and 13:29 to 15:55 UTC 5 Dec on `biscuit-world-dec04`:
+STOPPED at its time.** Not merged (TOWN's notes say its table is under since 14:46: brief 119 merges it first and
+re-measures), not released. Item 1 DONE: every Home view at all four parts, cast in, under 150 / 60,000 (worst
+green_street at evening 99 / 57,449 on b19). Items 2 to 5 in code. SEEN: the seven cells, the pool, the night (b18/b19).
+UNSEEN: the title's new frame, the dream's second mend, the pool's whole reach, the doorway spill. OPEN: midday reads
+9 of 12 (look-rules 35 ok, 1 fail). Sheet `sheets/look-3.png`. Report 132. Details: the top block of NOTES-world.md.
+
 **WORLD lane, brief 129 (step 10, the look's second pass: night is night), 10:35 to 11:30 UTC 5 Dec on
 `biscuit-world-dec04`: STOPPED at report 113's .done (brief 119 needs this folder).** Merged the dog (eb3c127da) and
 the cast (ef5dea5f8). All six items are in code (each a commit); seen in the browser: the night tour and the title
