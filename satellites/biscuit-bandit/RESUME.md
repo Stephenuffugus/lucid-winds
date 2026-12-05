@@ -1,5 +1,10 @@
 # RESUME.md (keep the top block true)
 
+**KINDS lane (brief 110, branch `biscuit-kinds-dec05`), 5 Dec 2026, IN PROGRESS:** read `NOTES-kinds.md`. Done:
+step 1 (18 kinds as data over one body, `game/kinds/`). Next: step 2 (moves by kind, rules), 3 (from behind and
+silhouettes), 4 (cheap body), 5 (town dog brain), 6 ("Dogs" place), 7 (choose your dog), 8 (dogs in the world).
+Rules: `BB_SCRATCH=/tmp/biscuit-scratch-kinds tools/check.sh 1 && node test/kinds-rules.mjs`.
+
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8
 head (90fd57aa0) is merged in (924944ceb), 47/47 on it. HELLO READY (7f3fbd59c) and after it: the hello swings

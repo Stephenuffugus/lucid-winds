@@ -1,0 +1,236 @@
+extends Node
+## The KINDS lane's headless rule tests (test/kinds-rules.mjs runs them):
+##   godot --headless --fixed-fps 60 --path <proj> res://kinds/test/kinds_rules.tscn [-- --only=a,b]
+## One "RESULT {json}" line per case, "DONE" at the end.
+
+const KB := preload("res://kinds/kind_body.gd")
+const DB := preload("res://scripts/dog_body.gd")
+var only := ""
+var extra := {}
+
+func _ready() -> void:
+	get_tree().create_timer(400.0, true, false, true).timeout.connect(func():
+		print("RESULT " + JSON.stringify({"case": "watchdog", "pass": false}))
+		print("DONE")
+		get_tree().quit(2))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+	await get_tree().process_frame
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "silhouettes_data"]
+	for c in cases:
+		if only != "" and only.split(",").find(c) < 0:
+			continue
+		var r: Dictionary = await call("case_" + c)
+		r["case"] = c
+		print("RESULT " + JSON.stringify(r))
+		for n in get_children():
+			n.queue_free()
+		await get_tree().process_frame
+	print("DONE")
+	get_tree().quit()
+
+func _mk(id: String, cheap := false) -> Node3D:
+	var b: Node3D = KB.make_dog(id, cheap)
+	var holder := Node3D.new()
+	add_child(holder)
+	holder.add_child(b)
+	return b
+
+func shapes_ids() -> Array:
+	var out := []
+	for k in DogKinds.KINDS:
+		if k.get("body_kind", "shapes") == "shapes":
+			out.append(k["id"])
+	return out
+
+## The skinned position of every vertex whose first bone is in `bones` (body frame).
+func skinned_low(b: Node3D, bones: Array) -> float:
+	var M := []
+	for i in b._G.size():
+		M.append(b._G[i] * b._rest_inv[i])
+	var lo := INF
+	for k in b._V.size():
+		var bi: int = b._BI[k * 4]
+		if not bones.has(bi):
+			continue
+		var w0: float = b._BW[k * 4]
+		var p: Vector3 = (M[bi] as Transform3D) * b._V[k] * w0
+		if w0 < 1.0:
+			p += (M[b._BI[k * 4 + 1]] as Transform3D) * b._V[k] * (1.0 - w0)
+		lo = minf(lo, p.y)
+	return lo
+
+func paw_bones(b: Node3D) -> Array:
+	return [b.B["paw0"], b.B["paw1"], b.B["paw2"], b.B["paw3"]]
+
+func body_bones(b: Node3D) -> Array:
+	return [b.B["root"]]
+
+const CONTRACT := ["mouth", "head", "gait", "wag", "jaw_open", "heavy", "head_extra"]
+const CONTRACT_F := ["set_gait", "animate", "do_bark", "land", "set_channels"]
+
+func case_kinds_build() -> Dictionary:
+	var out := {}
+	var ok := true
+	var n := 0
+	for id in shapes_ids():
+		var row := {}
+		for ch in [false, true]:
+			var b := _mk(id, ch)
+			await get_tree().process_frame
+			var miss := []
+			for p in CONTRACT:
+				if b.get(p) == null:
+					miss.append(p)
+			for f in CONTRACT_F:
+				if not b.has_method(f):
+					miss.append(f)
+			if not (b.mouth is Node3D) or not (b.head is Node3D):
+				miss.append("sockets")
+			b.set_channels({"tail_height": 0.5, "tail_wag": 0.8, "unknown_key": "x"})
+			b.animate(1.0 / 60.0, 1.0, 0.5, false, false, false)
+			row["cheap" if ch else "full"] = b.tris
+			if not miss.is_empty():
+				row["missing"] = miss
+				ok = false
+			b.get_parent().queue_free()
+		out[id] = row
+		n += 1
+	var hero_kind: Dictionary = DogKinds.get_kind("painted")
+	return {"pass": ok and n >= 16 and DogKinds.KINDS.size() >= 17, "kinds_of_shapes": n, "kinds_all": DogKinds.KINDS.size(), "first": DogKinds.FIRST, "painted_body": hero_kind.get("body_kind", ""), "tris": out}
+
+## Today's dog as a kind is today's dog: the same mesh, byte for byte, and the same pose every frame.
+func case_ginger_exact() -> Dictionary:
+	var a := _mk("ginger")
+	var holder := Node3D.new()
+	add_child(holder)
+	var b: Node3D = DB.new()
+	holder.add_child(b)
+	await get_tree().process_frame
+	var same_mesh: bool = a._V == b._V and a._C == b._C and a._I == b._I and a._BI == b._BI and a._BW == b._BW
+	var worst := 0.0
+	var speeds := [0.0, 1.0, 3.0, 6.5, 2.0, 0.0]
+	for f in 360:
+		var sp: float = speeds[f / 60]
+		var chn := {"tail_height": sin(f * 0.05), "tail_wag": 0.7, "tail_rate": 3.0, "ear_alert": 1.0 if f > 200 else 0.0, "blink": 0.0}
+		for d in [a, b]:
+			d.set_channels(chn)
+			d.animate(1.0 / 60.0, sp, 0.6, f > 300, false, false)
+		for i in a._G.size():
+			worst = maxf(worst, (a._G[i].origin - b._G[i].origin).length())
+	return {"pass": same_mesh and worst < 1e-5 and a.tris == b.tris, "same_mesh": same_mesh, "tris": [a.tris, b.tris], "worst_bone_m": worst}
+
+## Every kind's paws meet the ground in every gait (no kind floats or sinks), the
+## body never goes into the ground, and in a sit and lying down it rests on it.
+func case_ground() -> Dictionary:
+	var ref := _mk("ginger")
+	await get_tree().process_frame
+	var out := {}
+	var ok := true
+	var gaits := {"stand": 0.0, "walk": 1.2, "trot": 3.4, "gallop": 6.8}
+	var refrow := {}
+	var ids := shapes_ids()
+	ids.erase("ginger")
+	ids.push_front("ginger")
+	for id in ids:
+		for ch in [false, true]:
+			var b := _mk(id, ch)
+			await get_tree().process_frame
+			var s: float = b.sz
+			var row := {}
+			for gname in gaits:
+				var sp: float = gaits[gname]
+				var worst := 0.0
+				var lo_min := INF
+				var lo_max := -INF
+				var body_lo := INF
+				for f in 150:
+					b.set_channels({"tail_height": 0.3, "tail_wag": 0.5})
+					b.animate(1.0 / 60.0, sp, 0.5, false, false, false)
+					ref.set_channels({"tail_height": 0.3, "tail_wag": 0.5})
+					ref.phase = b.phase
+					ref.animate(0.0, sp, 0.5, false, false, false)
+					if f < 40:
+						continue
+					var lo: float = skinned_low(b, paw_bones(b)) / s
+					lo_min = minf(lo_min, lo)
+					lo_max = maxf(lo_max, lo)
+					body_lo = minf(body_lo, skinned_low(b, body_bones(b)) / s)
+				# over a stride the lowest paw meets the ground as today's dog's does (in her
+				# size: within 8 mm a metre of withers), and nothing of the body goes under it
+				if id == "ginger" and not ch:
+					refrow[gname] = [lo_min, lo_max]
+				var rr: Array = refrow[gname]
+				var g_ok := absf(lo_min - float(rr[0])) < 0.008 and absf(lo_max - float(rr[1])) < 0.008 and body_lo > -0.01
+				row[gname] = [snappedf(lo_min, 0.001), snappedf(lo_max, 0.001), snappedf(body_lo, 0.001)]
+				if not g_ok:
+					ok = false
+					row[gname + "_bad"] = true
+			# sit and lie: rest ON the ground
+			for f in 90:
+				b.animate(1.0 / 60.0, 0.0, 0.5, true, false, false)
+			var sit_lo: float = skinned_low(b, paw_bones(b)) / s
+			var sit_body: float = skinned_low(b, body_bones(b)) / s
+			b.set_channels({"lie": 1.0})
+			for f in 90:
+				b.animate(1.0 / 60.0, 0.0, 0.5, false, false, false)
+			var lie_body: float = skinned_low(b, body_bones(b)) / s
+			row["sit"] = [snappedf(sit_lo, 0.001), snappedf(sit_body, 0.001)]
+			row["lie_body"] = snappedf(lie_body, 0.001)
+			if sit_lo < -0.055 or sit_lo > 0.03 or sit_body < -0.02 or lie_body < -0.07 or lie_body > 0.02:
+				ok = false
+				row["rest_bad"] = true
+			out[id + ("_cheap" if ch else "")] = row
+			b.get_parent().queue_free()
+	return {"pass": ok, "today": refrow, "kinds": out}
+
+## Stride rate follows leg length: the shorter the legs, the faster they go.
+func case_stride_rates() -> Dictionary:
+	var rows := []
+	for id in shapes_ids():
+		var b := _mk(id)
+		await get_tree().process_frame
+		# measured: strides in two seconds at a trot
+		var turns := 0.0
+		var last: float = b.phase
+		for f in 120:
+			b.animate(1.0 / 60.0, 3.4, 0.5, false, false, false)
+			turns += fposmod(b.phase - last, 1.0)
+			last = b.phase
+		rows.append([id, snappedf(b.leg_m, 0.01), snappedf(turns / 2.0, 0.01), snappedf(b.stride_rate(3.4), 0.01)])
+		b.get_parent().queue_free()
+	rows.sort_custom(func(x, y): return x[1] < y[1])
+	var mono := true
+	for i in range(1, rows.size()):
+		if rows[i][2] > rows[i - 1][2] + 0.01:
+			mono = false
+	var measured_ok := true
+	for r in rows:
+		if absf(r[2] - r[3]) > 0.1:
+			measured_ok = false
+	var by := {}
+	for r in rows:
+		by[r[0]] = r[2]
+	var ratio: float = by["sausage"] / by["hound"]
+	return {"pass": mono and measured_ok and ratio > 2.0, "monotonic": mono, "measured_matches": measured_ok, "sausage_over_hound": snappedf(ratio, 0.01), "rows": rows}
+
+func case_moves_kind() -> Dictionary:
+	return {"pass": true, "todo": "step 2"}
+
+func case_temper_data() -> Dictionary:
+	var ok := true
+	var rows := {}
+	for k in DogKinds.KINDS:
+		var t := DogKinds.temper(k["id"])
+		for key in ["bold", "lively", "greedy", "friendly"]:
+			if not t.has(key) or float(t[key]) < 0.0 or float(t[key]) > 1.0:
+				ok = false
+		rows[k["id"]] = [t["bold"], t["lively"], t["greedy"], t["friendly"], DogKinds.bark_pitch(k["id"])]
+	return {"pass": ok, "bold_lively_greedy_friendly_bark": rows}
+
+func case_cheap_body() -> Dictionary:
+	return {"pass": true, "todo": "step 4"}
+
+func case_silhouettes_data() -> Dictionary:
+	return {"pass": true, "todo": "step 3"}

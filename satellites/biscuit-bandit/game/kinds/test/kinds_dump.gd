@@ -1,0 +1,73 @@
+extends Node
+## The KINDS lane's quick look (no browser): poses bodies of kinds headless and writes
+## their skinned meshes as JSON for test/kinds-look.py.
+##   godot --headless --path <proj> res://kinds/test/kinds_dump.tscn -- --spec=SPEC.json --out=OUT.json
+## SPEC: [{"key", "id", "cheap", "speed", "frames", "sit", "ch": {channels}, "phase"}]
+
+const KB := preload("res://kinds/kind_body.gd")
+
+func _ready() -> void:
+	var spec_path := ""
+	var out_path := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--spec="):
+			spec_path = a.substr(7)
+		elif a.begins_with("--out="):
+			out_path = a.substr(6)
+	var spec = JSON.parse_string(FileAccess.get_file_as_string(spec_path))
+	var out := {}
+	for s in spec:
+		var b: Node3D = KB.make_dog(String(s["id"]), bool(s.get("cheap", false)))
+		var holder := Node3D.new()
+		add_child(holder)
+		holder.add_child(b)
+		await get_tree().process_frame
+		if not b.has_method("bone_pose") or b.get("_V") == null:
+			out[String(s["key"])] = {"error": "not a body of shapes"}
+			holder.queue_free()
+			continue
+		var frames := int(s.get("frames", 30))
+		var sp := float(s.get("speed", 0.0))
+		var chn: Dictionary = s.get("ch", {})
+		for f in frames:
+			b.set_channels(chn)
+			b.animate(1.0 / 60.0, sp, float(s.get("pleased", 0.5)), bool(s.get("sit", false)), false, false)
+		if s.has("phase"):
+			# step on to a given place in the stride
+			var want := float(s["phase"])
+			var guard := 0
+			while absf(fposmod(b.phase - want + 0.5, 1.0) - 0.5) > 0.03 and guard < 600:
+				b.set_channels(chn)
+				b.animate(1.0 / 60.0, sp, float(s.get("pleased", 0.5)), bool(s.get("sit", false)), false, false)
+				guard += 1
+		out[String(s["key"])] = _skin(b)
+		holder.queue_free()
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+	print("DUMPED ", out.size())
+	get_tree().quit()
+
+func _skin(b: Node3D) -> Dictionary:
+	var M := []
+	for i in b._G.size():
+		M.append(b._G[i] * b._rest_inv[i])
+	var V := PackedFloat32Array()
+	var N := PackedFloat32Array()
+	var C := PackedFloat32Array()
+	for k in b._V.size():
+		var bi: int = b._BI[k * 4]
+		var w0: float = b._BW[k * 4]
+		var m0: Transform3D = M[bi]
+		var p: Vector3 = m0 * b._V[k] * w0
+		var n: Vector3 = (m0.basis * b._N[k]) * w0
+		if w0 < 1.0:
+			var m1: Transform3D = M[b._BI[k * 4 + 1]]
+			p += m1 * b._V[k] * (1.0 - w0)
+			n += (m1.basis * b._N[k]) * (1.0 - w0)
+		n = n.normalized()
+		V.append_array([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001)])
+		N.append_array([snappedf(n.x, 0.001), snappedf(n.y, 0.001), snappedf(n.z, 0.001)])
+		var c: Color = b._C[k]
+		C.append_array([snappedf(c.r, 0.001), snappedf(c.g, 0.001), snappedf(c.b, 0.001)])
+	return {"v": V, "n": N, "c": C, "i": b._I, "tris": b.tris, "size": b.get("sz") if b.get("sz") != null else 1.0}
