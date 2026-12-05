@@ -56,6 +56,16 @@
   identical). Shot so far: tt_two_05/23 (frame_two as is), tt_ask_05/23, tt_chase_05/23. The sheet:
   `python3 test/cast-sheet-evening2.py /tmp/biscuit-scratch-cast/shots /tmp/biscuit-scratch-cast/shots-127
   /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/cast-evening.png OUT.png` (empty tiles say "not shot").
+  12:23: the shots now read the game's canvas in the next frame (18 s, not 41): 2-3 shots a run. pck swaps since:
+  11:54 (ask lens swung), 12:00:35 (ask lens LOW at the dog's eye: THE ask frames), 11:58 (LOD 8 m), 12:21:46
+  (bubble words >= 11 px far away; night/steps with the dog looking aside). Shot with the final framing:
+  tt_ask_05/23/36/84, tt_chase_05/23?/36/72/84; street_ev+ (69 draws / 44,533 tris, was 53,804 at LOD 10 m),
+  worst+ (70 / 52,528, was 59,405), street_nt+ (52 / 36,120; RE-SHOOT queued: the dog stood in front of the
+  postman), steps_12 (RE-SHOOT queued). Queued in tmux cast127/cast128d/cast128e: tt_ask_60, tt_chase_60,
+  marks_2/4/6, tt_ask_72, steps_7/12, street_nt, tt_oldchase_30/80, the face rows (shots-127).
+  SEEN: the marker shader draws (her own face: white bun, glasses, the ring); the low two-shot reads (.23 the
+  finger high and "Tut tut!", .36 bent right down jabbing a straight arm at the dog's face, .84 her hand on
+  the dog's head and "Go on, you."); her face is still small (~25 px at 2.3 m) and the rose bush fills a third.
   NEXT: shoot tt_ask + tt_chase at 05 23 36 60 72 84 (3 a run), OLD (tut_tut_v1) chase 2 frames; marks_2/4/6;
   steps_12/7; street_nt; the faces rows tone0_v2(_ev,_nt) + tone5_v2_nt (test/cast-faces.mjs, then
   test/cast-faces.py --check). Sheet: sheets/cast-evening-2.png.
