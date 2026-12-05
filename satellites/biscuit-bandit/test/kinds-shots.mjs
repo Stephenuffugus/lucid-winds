@@ -115,7 +115,9 @@ try {
   } else if (what === 'green3') {
     // brief 133: the green at second one (catchup 12: 12 physics steps a drawn frame), the tiny one's hello,
     // the worst angle on purpose (the old great shaggy lying down, greeted)
-    await frames(page, 5);
+    await frames(page, 3);
+    // the first frames on this box take seconds each: the welcome again (the same code), then two frames
+    if (process.env.KINDS_REWELCOME === '1') { log.rewelcome = await q(page, 'dogs_welcome'); await frames(page, 2); } else { await frames(page, 2); }
     log.perf_first = await q(page, 'perf');
     log.state_first = await q(page, 'state');
     await shot('first');

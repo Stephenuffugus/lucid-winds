@@ -273,6 +273,11 @@ func state() -> Dictionary:
 		"cam": cam.snapshot() if cam.has_method("snapshot") else {}, "ui": ui.snapshot() if ui.has_method("snapshot") else {}, "signs": sign_tex != null}
 
 func _bridge() -> void:
+	# brief 133: the welcome again (the same code), for a test browser whose first frames are slow
+	Bridge.handle("dogs_welcome", func(_a):
+		greeters.clear()
+		_welcome()
+		return {"greeters": greeters.size(), "two": cam.two_shot_on() if cam.has_method("two_shot_on") else false})
 	Bridge.handle("state", func(_a): return state())
 	# pictures: put her on the ring at angle a (degrees), facing along it, the camera behind
 	Bridge.handle("dogs_at", func(a):
