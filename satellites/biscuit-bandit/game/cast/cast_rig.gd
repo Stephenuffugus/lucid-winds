@@ -37,7 +37,7 @@ var mesh_inst: MeshInstance3D
 var blob: MeshInstance3D
 var shadow_mode := "real"
 var _skel := RID()
-var _mat: StandardMaterial3D
+var _mat: Material
 ## Paint: a Callable(p: Vector3, n: Vector3, col: Color, tag: String) -> Color,
 ## called for every vertex as it is built (rest frame): stripes, bibs, socks.
 var paint: Callable
@@ -56,6 +56,60 @@ var built := false
 var pose_every := 1
 var _skip := 0
 var _acc := 0.0
+## Drawn by a host (CastExtras: many cheap figures as ONE mesh): no mesh of its own;
+## each frame its bones are written into the host's skeleton from bone host_off on.
+var host: Node3D = null
+var host_skel := RID()
+var host_off := 0
+
+# ------------------------------------------------------------------ the dog
+## The dog every cast member watches and answers. Whoever owns a scene may set it
+## once (`CastRig.the_dog = dog`); if nobody does, the cast finds the node named
+## "Dog" that the dog lanes make (searched at most once a second, for all of them).
+static var the_dog: Node3D = null
+static var _seek_frame := -100000
+
+func dog_node() -> Node3D:
+	if the_dog != null and is_instance_valid(the_dog) and the_dog.is_inside_tree():
+		return the_dog
+	if not is_inside_tree():
+		return null
+	var f := Engine.get_process_frames()
+	if f - _seek_frame < 60:
+		return null
+	_seek_frame = f
+	var root := get_tree().current_scene
+	if root == null:
+		return null
+	var n := root.find_child("Dog", true, false)
+	if n is Node3D and n.has_method("set_mood"):
+		the_dog = n
+		return the_dog
+	return null
+
+## Where a dog's head is (its body's `head` socket, or a guess from its size).
+static func dog_head_of(d: Node3D) -> Vector3:
+	var own = d.get("head")
+	if own is Node3D and (own as Node3D).is_inside_tree():
+		return (own as Node3D).global_position
+	var b = d.get("body")
+	if b is Node3D:
+		var h = b.get("head")
+		if h is Node3D and (h as Node3D).is_inside_tree():
+			return (h as Node3D).global_position
+	return d.global_position + Vector3(0, 0.45, 0) - d.global_basis.z * 0.28
+
+## Where a dog's mouth is (its body's `mouth` socket, or just under the head).
+static func dog_mouth_of(d: Node3D) -> Vector3:
+	var own = d.get("mouth")
+	if own is Node3D and (own as Node3D).is_inside_tree():
+		return (own as Node3D).global_position
+	var b = d.get("body")
+	if b is Node3D:
+		var m = b.get("mouth")
+		if m is Node3D and (m as Node3D).is_inside_tree():
+			return (m as Node3D).global_position
+	return dog_head_of(d) - d.global_basis.z * 0.14 - Vector3(0, 0.07, 0)
 
 # ------------------------------------------------------------------ bones
 func bone(nm: String, parent: String, pos: Vector3, rot := Vector3.ZERO) -> void:
@@ -81,10 +135,19 @@ func _col(p: Vector3, n: Vector3, c: Color) -> Color:
 		return paint.call(p, n, c, paint_tag)
 	return c
 
+## A soft light of their own (5 Dec, item 2: "a dark face keeps its features in shade"):
+## while building, `glow` (0..1, plus `glow_front` times how much a vertex faces forward)
+## goes into the vertex colour's alpha as 1 - glow; the material adds that share of the
+## colour as its own light. Everything else is built with glow 0 (alpha 1: no light).
+var glow := 0.0
+var glow_front := 0.0
+
 func _vert(p: Vector3, n: Vector3, c: Color, b0: int, b1 := 0, w1 := 0.0) -> void:
 	_V.append(p)
 	_N.append(n)
-	_C.append(_col(p, n, c))
+	var cc := _col(p, n, c)
+	cc.a = 1.0 - clampf(glow + glow_front * clampf(-n.z, 0.0, 1.0), 0.0, 1.0)
+	_C.append(cc)
 	_BI.append_array([b0, b1, 0, 0])
 	_BW.append_array([1.0 - w1, w1, 0.0, 0.0])
 
@@ -262,6 +325,9 @@ func make() -> void:
 	built = true
 	_build()
 	tris = _I.size() / 3
+	if host != null:
+		process_priority = 100
+		return
 	var am := ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -307,16 +373,36 @@ func _attach_skel() -> void:
 		RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
 
 ## One material per figure kind would also do; one per figure is still one draw.
-static var _shared_mat: StandardMaterial3D
-func _material() -> StandardMaterial3D:
+## (5 Dec) A small shader doing what the old StandardMaterial3D did (vertex colours as
+## sRGB albedo, roughness 0.9, rim 0.14 tinted 0.5) plus the face's own soft light: the
+## vertex alpha says how much of its colour a vertex gives off (alpha 1: none).
+const SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform float self_light = 0.55;
+varying float v_glow;
+void vertex() {
+	vec3 c = COLOR.rgb;
+	COLOR.rgb = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+	v_glow = 1.0 - COLOR.a;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.9;
+	RIM = 0.14;
+	RIM_TINT = 0.5;
+	// a dark colour gives off as much as a mid one would (a dark face keeps its features)
+	float lum = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
+	EMISSION = COLOR.rgb * clamp(0.12 / max(lum, 0.004), 1.0, 3.0) * v_glow * self_light;
+}
+"""
+static var _shared_mat: Material
+func _material() -> Material:
 	if _shared_mat == null:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.roughness = 0.9
-		m.rim_enabled = true
-		m.rim = 0.14
-		m.rim_tint = 0.5
+		var sh := Shader.new()
+		sh.code = SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
 		_shared_mat = m
 	return _shared_mat
 
@@ -357,6 +443,34 @@ func _blob_mat() -> StandardMaterial3D:
 ## "blob": a round soft disc (1 small draw); "none".
 func set_shadow(mode: String) -> void:
 	shadow_mode = mode
+	shadow_wanted = mode
+	_apply_shadow(mode)
+
+## (5 Dec, item 5) A figure more than SHADOW_NEAR metres from the dog takes the blob
+## by itself (a real shadow draws the whole mesh again: the book's cap does not fit a
+## street otherwise); back within the range (less a little), the real one. Only for a
+## figure whose wanted shadow is "real"; `auto_shadow = false` switches it off.
+const SHADOW_NEAR := 3.0
+var auto_shadow := true
+var shadow_wanted := "real"
+var _sh_t := 0.0
+func shadow_by_distance() -> void:
+	if not auto_shadow or shadow_wanted != "real" or mesh_inst == null:
+		return
+	var d := dog_node()
+	if d == null:
+		return
+	var dist := Vector2(d.global_position.x - global_position.x, d.global_position.z - global_position.z).length()
+	var want := shadow_mode
+	if dist > SHADOW_NEAR + 0.25:
+		want = "blob"
+	elif dist < SHADOW_NEAR - 0.25:
+		want = "real"
+	if want != shadow_mode:
+		shadow_mode = want
+		_apply_shadow(want)
+
+func _apply_shadow(mode: String) -> void:
 	if mesh_inst == null:
 		return
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mode == "real" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -400,6 +514,12 @@ func _compute() -> void:
 
 func _flush() -> void:
 	_compute()
+	if host != null:
+		if host_skel.is_valid():
+			var xf := host.global_transform.affine_inverse() * global_transform
+			for i in _G.size():
+				RenderingServer.skeleton_bone_set_transform(host_skel, host_off + i, xf * _G[i] * _rest_inv[i])
+		return
 	if _skel.is_valid():
 		for i in _G.size():
 			RenderingServer.skeleton_bone_set_transform(_skel, i, _G[i] * _rest_inv[i])
@@ -466,6 +586,10 @@ func _process(dt: float) -> void:
 	_last_yaw = gy
 	if speed_override >= 0.0:
 		speed = speed_override
+	_sh_t -= dt
+	if _sh_t <= 0.0:
+		_sh_t = 0.25
+		shadow_by_distance()
 	_acc += dt
 	_skip += 1
 	if _skip < pose_every:
@@ -513,7 +637,7 @@ func skinned() -> Array:
 	for k in _V.size():
 		var v := Vector3.ZERO
 		var nn := Vector3.ZERO
-		for q in 2:
+		for q in 4:
 			var wq: float = _BW[k * 4 + q]
 			if wq <= 0.0:
 				continue

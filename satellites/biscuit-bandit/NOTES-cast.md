@@ -1,27 +1,375 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
+- SHIFT 3 (the director's short brief of 05:15 UTC 5 Dec, after sheet 2; stop at 07:40 or when
+  `reports/108-biscuit-step-nine.done` exists; never start step 10). Order: 1 friendship by what they DO,
+  2 faces that read, 3 the old lady's bench (STORY), 4 greet_spot/crouch/hand_over (DOG), 5 small things, then
+  sheet `sheets/cast-3.png`.
+- DONE 1 (05:58): `react()` on approach (REACT_R 5 m, re-armed beyond 7.5 m): 0 `notice`, 1 `nod_lift`,
+  2 `call_pat` + `voice("greet")`, 3 BEST by role (old lady `clap`, postman `open_arms`, child `dance`,
+  gardener `slap`, baker `delight`); signals `reacted(level, what)`, `voice(what)`; friends face her within
+  5.5 m; the best friend's held open arms are GONE (a warm ordinary stand). Bug fixed: the head's look ignored
+  the root bone's own turn (a turned person looked past her). Rules 49/49 (`friend_react`, `no_straight_arms`).
+- DONE 2 (06:01): faces bigger (eyes 0.155 hr, iris 0.11, catch-light, brows 0.25 hr and thicker, a wider mouth
+  with fuller lips, a bigger open mouth with teeth, rosier cheeks), a new mood `fond`, the eyes dart aside by
+  themselves; THE FACE'S OWN LIGHT: the cast's material is now a small shader (the old one's look plus
+  EMISSION = colour x (1 - vertex alpha) x 0.55); eyes, teeth, lips give off light, the front of the face too
+  (more on a darker skin: 0.3 against 0.06). `CastRig.glow`, `glow_front` while building. Rules 50/50
+  (`faces_read`: at 4 m the four moods are 3.3 px apart at least; extras_walk made robust to a random glance).
+- DONE 3 (06:14) OLD LADY READY (still true, more of her): `set_pose("sit")` + channel `seat` (m) for her bench;
+  `set_knitting(true)` (or channel `knit`): hands low together in her lap, two needles and the work (shown only
+  while knitting), the head bowed; a hello or an act puts it down and she picks it up again after. A hello from
+  the seat: she leans from the hips (no crouch, no step), the pat reaches the dog's head, the biscuit is offered.
+  A hand held out: `act("take", 0, point)` (she leans to reach it). A biscuit held up: `act("treat_up", 0,
+  dog_head)` (2.8 s, the biscuit shows above her head, then goes). THE CAT: `set_pose("curl")` = curled up ASLEEP
+  (the body bent round 2 rad, the head laid down, the tail round to the nose, eyes shut, slow deep breaths); use
+  mood `sleepy`. THE SKIRT is skinned now (its front follows both thighs, blended across the middle): no split in
+  the bend, it drapes over the knees seated. Rules 53/53 (`old_lady_bench`, `cat_curl`, `skirt_whole`).
+- DONE 4 (06:22) the DOG lane's asks: `greet_spot()` is now at the FACE's height as it will be at the hello
+  (`greet_height()`; flatten y for distances); the hello's crouch goes deeper during the fuss (a grown-up's face
+  0.4 to 0.55 m above a 0.45 m dog head; grown-ups step in to 0.72 m, the old lady 0.6 m, so elbows bend); a
+  person TAKES what she gives (polls `dog.giving()` + `give_at` within 1 m: comes down, palm under it,
+  `dog.hand_over()`, `item.on_fetched(hand_socket("r"))`, signal `took`; or call `take_from(dog)`); what a person
+  holds out (biscuit, crust, letter) is held still at her mouth for `offer_hold` (2.5 s): `offering()`,
+  `offer_point()`, and `hand_over()` returns a Node3D "CastTreat" (meta "what", signal `given`); not taken, it
+  goes back in the pocket (it used to vanish at 1.3 s as if eaten). A free hand rests on the knee during a hello
+  (a bent-over free arm pointed straight back). Rules 56/56 (`greet_height`, `takes_a_give`, `offer_handover`).
+- DONE 5 (06:31): the skirt (in 3); every cast figure whose shadow is "real" takes the BLOB by itself beyond
+  3 m from the dog and the real one back within (hysteresis 0.25 m; `auto_shadow = false` to switch off;
+  `shadow_by_distance()` runs four times a second from `_process`); the squirrel 1.3 -> 1.65 x life (63 px long
+  at 8 m on a wall top), the crow 1.45 -> 1.75 (81 px), the crow's flight along a wall top stays in frame.
+  Rules 58/58 (`shadow_auto`, `wall_top_reads`).
+- DONE 07:13 SHEET 3 `sheets/cast-3.png` (352 KB, five browser runs), opened; what it shows below. 07:20 the
+  friend's beckon fixed after it (not re-shot). SHIFT 3 STOPPED at 07:20, all five items done, rules 58/58.
+- NEXT (a later shift): re-shoot the friend strip; the seated skirt's back still dips below the seat; the darkest
+  face in shade loses its mouth; the old lady's give (her face high, the biscuit behind the dog's head); the
+  postman takes the loaf with his letters still in that hand; the sleeping cat reads only near.
+- 06:27-06:46 SHEET 3 under way: `game/cast/cast_show3.tscn` (+ `show_dog.gd`, a stand-in dog that can give),
+  `test/cast-shots3.mjs`, `test/cast-sheet3.py`. Found by looking and fixed: the best friend's open arms were a
+  straight T at 1.0 s (now forward, wide, elbows bent; 60d551250); the friend's call did not read from the front
+  (a palm-up beckon added); THE HAIR CAP COVERED THE EYES of every curly head (the child's face in sheet 2; a black
+  face in sheet 3's first run): the cap sits back now, and a dark face's own light is lifted (ed0a69526).
+- To finish the sheet: build (`BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show3.tscn
+  tools/build-web.sh`), serve on 8962, check the served index.pck's md5, then under the lock
+  `node test/cast-shots3.mjs <shots>` (at most 6 a run: the page closes itself), then
+  `python3 test/cast-sheet3.py /tmp/biscuit-scratch-cast/shots sheets/cast-3.png`.
 - Branch `biscuit-cast-dec04`, worktree `/tmp/lw-biscuit-cast`, port 8962, scratch `/tmp/biscuit-scratch-cast/`.
 - Owns `game/cast/`, `test/cast-*`, `NOTES-cast.md` and nothing else. No shared file changed.
-- DONE: 1 THE CAT (commit "CAT READY"): `game/cast/cat.tscn` + `cat_body.gd` on the shared rig `cast_rig.gd`.
-  2 THE PERSON KIT `game/cast/person.gd` (class `CastPerson`). 3 THE FIRST RESIDENTS `game/cast/residents.gd`
-  (`CastResidents.make(role)`: old_lady, postman, child, gardener, shopkeeper). 4 THE SCRUFFY DOG NEXT DOOR
-  `game/cast/scruffy_dog.gd` (the dog's body worn with other numbers; no dog file changed). The cat's three coats
-  are the second (and third) cat.
-  Rules: `test/cast-rules.sh` (15/15). Quick look without the browser: `POSES=x.json test/cast-look.sh out.png "pose:view"`.
-  The show for pictures: `game/cast/cast_show.tscn` (eleven shots via the bridge), `test/cast-shots.mjs`, `test/cast-sheet.py`.
-- 22:30 FIXED (found only by opening the first browser sheet): every cast member drew its REST pose in the web build,
-  because a MeshInstance3D detaches any skeleton when it enters the tree and `CastMake` builds a figure before it is
-  added. The rig now re-attaches on every `tree_entered` (rule `skeleton_attached`). Anything merged before
-  a14343df2 shows standing statues: take this head.
-- 22:42 the sheet `sheets/cast.png` (opened): runs 3 and 4 after the fix, 13 browser shots + a strip of faces.
-- 22:47 DONE: people stand by their mood (cross: hands on hips; kind: hands clasped; worried: hands at the chest);
-  `kind_cross` reshot without gestures; the sheet replaced (runs 3, 4, 5). Rules 17/17.
-- NEXT for a later shift: the asks below; the people's plainness (item 4 of "What the sheet shows").
+- SHIFT 2 (brief 106 amended, from 01:38 UTC 5 Dec): merged `biscuit-world-dec04` 90fd57aa0 (fast-forward), rules green.
+  Order: (A) realistic people, (B) the hello contract "HELLO READY", (C) extras, then 1 life when idle, 2 moods
+  at 6 m + the four friendship looks, 3 down to her level, 7 the crow "CROW READY", 4 puppy, 5 squirrel, 6 baker.
+- DONE (A) 02:02: the person kit rebuilt to real proportions (seven heads grown-up, six and a half old, six a child
+  of eight; neck, waist, hips, arms to mid-thigh, hands with a thumb, shoes, shaped hair, one clothing detail
+  each); the residents re-dressed. People cost 2,220 to 2,872 triangles (cap raised 2,500 -> 2,900, rule
+  `person_cost`). Head at 6 m: 15 px (was 21): the face reads less from afar; item 2 answers with the body.
+- DONE (B) 02:11 "HELLO READY": every person, the cat and the scruffy dog are `greetable` and answer (table below).
+  Rules 22/22 (`hello_contract`, `hello_answers`, `hello_second`, `hello_take`, `hello_animals`, five new acts in `person_acts`).
+- DONE (C) 02:19 EXTRAS: `CastExtras` (game/cast/extras.gd), six looks on the cheap build, ONE mesh for all.
+  Rules 24/24 (`extras_cost`, `extras_walk`; channels `lean`, `behind` in `person_channels`).
+- DONE item 1 02:23 LIFE: breathing, weight from foot to foot, glances, a fidget of their own, the head follows the
+  dog within 8 m, the body turns to her when she stops in front, a walk of their own. Rules 28/28 (`idle_alive`,
+  `head_follows`, `turns_body`, `walk_styles`).
+- DONE item 2 02:31 MOODS AND THE FOUR LEVELS: mouths that change shape (wide smile with teeth, O, flat line,
+  frown), bigger brows, cheeks that lift with a smile, shoulders up when cross or worried, a lean to her when fond;
+  `set_friend(0..3)`: stranger, knows her, friend, best friend, each its own outline. Rules 30/30 (`mouth_shapes`,
+  `friend_levels`).
+- DONE item 3 02:34 DOWN TO HER LEVEL by default (crouch, the old bend, the child kneels; hands on knees); through
+  the chase lens at her hello distance the postman's head goes from cut off (-3 px) to 64 px inside. Rules 31/31.
+- DONE item 7 02:41 "CROW READY": `game/cast/crow.gd` (CastCrow), 1,076 triangles, 20 bones. Rules 37/37 (six crow rules).
+- DONE item 4 02:51 "PUPPY READY": `game/cast/dog_kind.gd` (CastDog, kinds "puppy" 1,568 triangles and "scruffy"
+  1,824: the dog next door made cheap, was 8,103). Rules 42/42 (five dog rules).
+- DONE item 5 02:55 THE SQUIRREL: `game/cast/squirrel.gd` (CastSquirrel), 1,166 triangles. Rules 46/46 (four squirrel rules).
+- DONE item 6 03:02 THE BAKER: role "baker" (and "shopkeeper" now means her too). Rules 47/47 (`baker`).
+- 03:05 THE SHOW for sheet 2: `game/cast/cast_show2.tscn` (the town's midday light and sky dome, the chase camera,
+  figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`.
+- 03:33 LESSON: the rules and the quick look synced into the BUILD's project folder; one ran while a web build was
+  exporting and reset its start scene, so the 03:17 build served the dog's room. They now use `$SCR/rules`.
+- 03:47 "OLD LADY READY", "CHILD READY", "POSTMAN READY" (after seeing them in the browser); "PUPPY READY" 02:51 and
+  "CROW READY" 02:41. 04:49 `sheets/cast-2.png` complete (14 shots) and opened: what it shows and the straight
+  answers below. 04:51 hands on the knees fixed (e562acfb6); `bend,worst` retaken 05:06, the sheet recomposed.
+- ALL EIGHT ITEMS AND A, B, C DONE. Rules 47/47.
+- NEXT (a later shift): the puppy's tumble and the baker's puff
+  read better (a darker ground patch, a bigger puff); friendship 1 and 2 further apart (a small wave at 1?); the
+  extras' look at a person close up is plain (no mouth, dot eyes) by design.
+- To rebuild sheet 2: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show2.tscn tools/build-web.sh`,
+  serve as below, then under the lock `node test/cast-shots2.mjs idle_a,idle_b,level_0,level_1,level_2,level_3,bend`,
+  `... puppy,wall,baker,door`, `... extras,worst,cap` (each under two minutes), then
+  `python3 test/cast-sheet2.py /tmp/biscuit-scratch-cast/shots <faces.png> sheets/cast-2.png` (faces: the quick look).
+- Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
+- First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
+  `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
 - To rebuild the pictures: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show.tscn tools/build-web.sh`,
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
+
+## SHEET 3 (`sheets/cast-3.png`): what it shows, what is wrong, the straight answers
+
+Five browser runs on one shared lock (the page closes itself after about six shots; two builds were replaced
+between runs after looking found faults, the served index.pck's md5 checked each time). Costs from the browser:
+the eight people of the level strips with the dog, ground and sky: 23 draw calls, 44.5k triangles (the far ones
+on blob shadows by themselves); four faces under a porch: 19 and 34.9k; one person on a bench: 17 and 21.6k.
+
+Found by looking and FIXED during the shift (each a commit): the best friend's open arms were a straight T at
+1.0 s (60d551250); the friend's call did not read from the front (a palm-up beckon); every curly head's hair cap
+covered the eyes and brows (the child in sheet 2; a black face in run 1) and a dark face lost its features in
+shade (ed0a69526); the show's bench faced the wrong way and the cat hid behind the dog (show only); the seated
+skirt hung down through the bench (d45924387, better, not right).
+
+STILL WRONG in the sheet:
+- The darkest face (sRGB 0.33/0.21/0.15) in shade keeps its eyes but its mouth nearly goes; at 4 m a face is
+  22 px tall and its features 2 to 4 px: happy and fond differ by the tilt and the eyes, which a child may miss.
+- Seated, the back of the skirt still hangs a little below the seat (seen from behind, low).
+- From the player's chase camera, the dog's own body hides most of what a person does at her face (the seated
+  pat, the biscuit at her mouth): the DOG lane's two-shot (camera to her side) is what makes those read.
+- The sleeping cat at 3.4 m is a small grey shape lying down; "asleep" needs it closer or the two-shot.
+- The old lady bending to give: her face stays high above the dog's (she bends from the waist; the crouchers'
+  faces come to within 0.4 to 0.55 m of a dog's head).
+
+- THE FRIEND STRIP in the sheet shows the beckon BEFORE its last fix: the postman's free arm held out sideways for
+  the whole two seconds (it read as an arm stretched out; `no_straight_arms` missed it because the elbow is bent
+  edge-on to the lens). Fixed after the last browser run (2e9398ddb + the next commit: the hand stays forward at the
+  waist), seen only in the quick look, not in the browser: five runs were queued ahead and the two hours were up.
+
+Straight answer, "is there any frame left in which a person looks like a broken model?": yes, one, the friend
+strip's sideways beckon, fixed after the sheet but not re-shot. Otherwise none after the fixes. The nearest is the best friend's open arms at about 1.0 s seen from an angle (wide,
+elbows bent, a crouch): a welcome, not a T. No arm is held straight out for more than a second anywhere the rule
+`no_straight_arms` drives (every resident, every level, the approach, the settle and a hello). Not checked: other
+lanes' scenes driving acts with their own points.
+
+## SHIFT 3 (5 Dec 05:40 to 07:40): what changed for the other lanes
+
+| For | What | How |
+|---|---|---|
+| STORY | friendship shown by what they DO | `set_friend(0..3)` as before; on her approach (within 5 m, re-armed beyond 7.5 m) each plays its reaction once: 0 `notice`, 1 `nod_lift`, 2 `call_pat`, 3 by role (`clap` old lady, `open_arms` postman, `dance` child, `slap` gardener, `delight` baker/shopkeeper; seated: arms-only). Signal `reacted(level, what)`. `react(level)` plays it now (when a level goes up). `react_near = false` turns it off. The held open-arms stance is gone |
+| STORY | the old lady's bench | `set_pose("sit")`, channel `seat`, `set_knitting(true)`; a hello from the seat; `act("take", 0, point)`; `act("treat_up", 0, dog_head)` |
+| STORY | the cat asleep | `set_pose("curl")` + `set_mood("sleepy")` |
+| STORY, SOUND | a friend's greeting | signal `voice("greet")` at a friend's or best friend's reaction (a file from the SOUND lane) |
+| DOG | the hello | `greet_spot()` now has the face's height at the hello (`greet_height()`): flatten y for distances. A person takes what she `give()`s by itself (polls `giving()` and `give_at`). What a person holds out: `offering()`, `offer_point()`, `hand_over()` -> Node3D "CastTreat" (meta "what"), signal `given` |
+| WORLD | shadows | every cast figure set to a "real" shadow takes the blob beyond 3 m from her by itself (`auto_shadow`) |
+| WORLD | the material | the cast's one material is now a small ShaderMaterial (the old StandardMaterial3D's look + the face's own light from the vertex alpha). Same draws. One more shader to compile on the first frame |
+| everyone | sizes | the squirrel is 1.65 x life, the crow 1.75 x |
+
+## RESIDENTS READY TO ADOPT (for STORY: one line each to wear them)
+
+Each is `CastResidents.make(role)`, then `add_child`; move the node; everything below is by itself unless named.
+
+- **POSTMAN READY** (`postman`, 2,862 triangles): tall and thin (1.84 m), a red jacket with a white collar and brass buttons, navy trousers, a peaked cap with a badge, the satchel across him, letters in his right hand. Mood `nervous` (his own: the friendship looks show over it); a BRISK stride, arms swinging; he settles his strap; his gesture `glance` (over his shoulder). Down to the dog he CROUCHES, hands on his knees (his head from cut off at the top of the chase frame to 64 px inside). Hello: a pat, then a letter held down to her mouth (`offers("letter")`); a second hello, he tips his cap. A thing in her mouth: he holds out a hand as she comes and takes it on the hello (`took(item)`).
+- **CHILD READY** (`child`, 2,868 triangles): a girl of about eight (1.27 m), curly black hair, a yellow T-shirt with a blue stripe, blue shorts, red trainers with white soles, her red ball in her right hand. Mood `happy`; she SKIPS; rocks on her toes; her gesture `bounce`. Down to the dog she KNEELS. Hello: a pat, then she stands and THROWS the ball about 6 m (`threw(to)`, a `CastBall` that lands and rests in the group `cast_ball`; `show_held("r", true)` puts the ball back in her hand); a second hello, both arms up in a jump (`jump_arms`). At friendship 0 the ball is behind her back.
+- **OLD LADY READY** (`old_lady`, 2,872 triangles): short and round (1.56 m), white bun, glasses on a chain, a lilac cardigan open over a cream blouse with buttons, a navy skirt with a darker hem, thick tights. Mood `kind`; small quick steps with a sway; she rubs her hands now and then; her gesture `laugh` (whole body). Down to the dog she BENDS at the waist, hands on her knees. Hello: a pat, then a biscuit held to the dog's mouth (`offers("biscuit")`); a second hello, a scratch with both hands and both hands to her cheeks ("Well I never"). The four friendship looks as in the table. For the STORY's table round and her window: `set_pose("sit")` with `seat`, `act("eat")`, `act("tut")`, `act("shoo")`, `look`.
+## COSTS (5 Dec): each member with and without a real shadow
+
+| Member | Triangles | With a real shadow: draws, triangles | With a blob: draws, triangles |
+|---|---|---|---|
+| old lady | 2,872 | 2, 5,744 | 2, 2,884 |
+| postman | 2,862 | 2, 5,724 | 2, 2,874 |
+| child | 2,868 | 2, 5,736 | 2, 2,880 |
+| gardener | 2,542 | 2, 5,084 | 2, 2,554 |
+| baker | 2,896 | 2, 5,792 | 2, 2,908 |
+| anyone plain | 2,426 | 2, 4,852 | 2, 2,438 |
+| the cat | 2,826 | 2, 5,652 | 2, 2,838 |
+| the puppy | 1,568 | 2, 3,136 | 2, 1,580 |
+| the dog next door (CastDog, cheap) | 1,824 | 2, 3,648 | 2, 1,836 |
+| the dog next door (old, the dog's own body) | 8,103 | 2, 16,206 | 2, 8,115 |
+| the crow | 1,076 | 2, 2,152 | 2, 1,088 |
+| the squirrel | 1,166 | 2, 2,332 | 2, 1,178 |
+| eight extras (one merged mesh) | 6,422 | 2, 12,844 | 2, 6,518 (one MultiMesh of 8 blobs) |
+
+The book's cap near her (four people and three animals) with the heaviest of each and real shadows: four people
+11,498 + cat 2,826 + puppy 1,568 + crow 1,076 = 16,968 triangles, 7 draws; with the shadow pass 33,936 and 14 draws.
+With blob shadows for all seven: 17,052 triangles, 14 draws (7 of them 12-triangle blobs). Add the dog (8,000 to
+10,000, and its shadow) and the place. Eight extras: +2 draws and 6,518 triangles (blobs). Measured in the browser
+(the `cap` view: the seven with real shadows, eight extras, the dog of shapes, ground and sky): 23 draw calls,
+56,128 triangles.
+
+## LIFE: what every person does by themselves (item 1)
+
+With `idle` true (the default; the rule tests turn it off): breathing (the chest rises about 3 to 4 mm, about 15
+breaths a minute, each their own rate), the weight on one foot then the other every 3.5 to 8 s (hips over the
+foot, the other knee soft), a glance about every 3 to 8 s (eyes first, then the head), and every 7 to 14 s a fidget
+that is theirs: the old lady rubs her hands, the postman settles his satchel strap, the child rocks on her toes,
+the gardener rubs his chin, the shopkeeper taps his fingers on his folded arms, the baker smooths her apron, anyone
+else a hand to a pocket or a scratch of the head. Each person has their own seed: six standing together are never
+in step (rule `idle_alive`). Whatever `idle` says: within `FOLLOW` (8 m) the head and the eyes follow the dog
+(rule `head_follows`); when she has stopped (0.6 s) within `TURN_R` (2.6 m) in front of them, the body turns to her
+and turns back when she goes (rule `turns_body`; the root bone turns, never the node). The walk is theirs (spec
+`walk` or by role): `small` (the old lady: short quick steps, a sway), `skip` (the child: a hop off each foot, knees
+high), `brisk` (the postman: a long stride, arms swinging, elbows bent, upright), `stroll` (the gardener: a roll).
+
+## MOODS AT SIX METRES AND THE FOUR FRIENDSHIP LOOKS (item 2)
+
+The face: the mouth changes SHAPE (rule `mouth_shapes`): `smile` 1 is a wide U with the corners up and out and the
+teeth showing, `mouth_open` with no smile an O (corners in, round), 0 a flat line, -1 a frown (corners down). Brows
+are bigger and move more; cheeks lift with a smile. The body joins in: shoulders up when cross or worried; a lean
+toward the dog when kind or fond and she is near.
+
+`person.set_friend(level)` (the STORY owns the number; -1 = unset, the mood's own stance as before):
+
+| Level | Standing look (reads by its outline at 6 m) | Face |
+|---|---|---|
+| 0 stranger | turned well away (side-on), arms folded (or hands behind if they hold things), chin up, a little back; the head still turned to watch her | cool: brows down, no smile |
+| 1 knows her | facing, arms easy at the sides | a small smile |
+| 2 friend | hands clasped in front (what they hold held to the chest), head on one side, leaning to her | a warm smile, soft eyes |
+| 3 best friend | arms open wide, leaning to her, up on the toes now and then | beaming, the teeth showing |
+
+The levels show while the mood is neutral, kind, happy or the resident's own (`role_mood`: the postman's nervous);
+a cross or worried moment shows over them. A shopkeeper unfolds his arms from friend up. Rule `friend_levels`.
+
+## DOWN TO HER LEVEL (item 3): the default
+
+When she has stopped (0.6 s) within `DOWN_R` (2 m) in front of or beside a person, they come down to her by
+themselves: a grown-up crouches (heels down, hands resting on the knees), the old lady bends at the waist with her
+hands on her knees, the child kneels with her hands on her thighs. They stand again when she goes. A stranger
+(`set_friend(0)`) stays up. `down_to_her = false` switches it off for a person the STORY wants standing. Rule
+`down_default`, through the chase camera's own numbers (2 m boom, 0.79 m up, pitch -9, FOV 58, 844 x 390) with
+her 0.9 m from them: the top of the head standing / down, in pixels from the top of the frame: postman -3 / 64,
+gardener 10 / 74, old lady 36 / 71, child 76 / 115.
+
+## HELLO: the contract, the CAST side (for DOG, STORY, WORLD)
+
+Every person (`CastPerson`, so every resident), the cat (`CastCat`) and the scruffy dog join the group
+`greetable` when they enter the tree and keep the common brief's calls: `on_dog_hello(dog)`, `greet_spot()`
+(where she should stand: 0.8 m in front of a person, 0.45 m of the cat, 1 m of the dog), `hello_kind()`
+(`pat` the cat and anyone plain, `play` the child and the other dog, `give` the old lady, postman,
+shopkeeper/baker, `ask` the gardener). `hello_enabled = false` switches a figure's own answer off (a STORY brain
+that answers itself); `greetable = false` before it enters the tree keeps it out of the group.
+
+What a PERSON does on `on_dog_hello(dog)` (about 4 to 6 s; `hello_step` is "" again when done):
+1. turns the body to her (the root bone, not the node) and steps up to 0.9 m toward her if she is far;
+2. gets DOWN to her: a grown-up crouches (head from about 1.6 m to 1.1 m: in the chase camera's frame), the old
+   lady bends at the waist (1.44 m to 1.12 m), the child kneels; the feet stay planted (leg IK);
+3. a hand comes down to her head: a pat (first hello) or both hands scratching behind her ears (a second);
+4. the one thing that is theirs, then up: the old lady holds out a BISCUIT (a little biscuit appears in her hand),
+   the postman holds a LETTER down to her mouth, the shopkeeper/baker a CRUST, the gardener stands and POINTS
+   where she may dig, the child stands and THROWS her ball (a `CastBall` flies about 6 m, bounces, rests, in the
+   group `cast_ball`, signal `landed(pos)`; the ball in her hand is hidden: `show_held("r", true)` gives it back);
+5. a second hello within 25 s: the scratch, then their own gesture from the book: old lady `cheeks` (both
+   hands to her cheeks, "Well I never"), postman `tip_cap`, child `jump_arms`, gardener `hmph` (hands on hips,
+   chin up, a sniff), shopkeeper/baker `dust` (dusts her hands on the apron). A third and on: a `wave`.
+6. CARRYING: when she comes within 2.6 m in front of them with something in her mouth (`dog.carrying`), the
+   person holds out a hand, palm up (`wants_items`, default true). A hello then crouches, calls
+   `dog.give(hand, 3)`, `dog.hand_over()`, and `item.on_fetched(person.hand_socket("r"))`: the thing is in their hand.
+
+| Signal (person) | When |
+|---|---|
+| `offers(what, at)` | "biscuit" "crust" "letter" held at her mouth (`at`), "dig" at the spot pointed to: the STORY makes it real |
+| `threw(to)` | the child's ball leaves her hand for `to` |
+| `took(item)` | the thing from her mouth is in the right hand |
+| `hello_answered(answer)` | the end of each answer: "biscuit" "letter" "crust" "dig" "ball" "pat" "take" or the gesture or "wave" |
+
+The dog: `CastRig.the_dog = dog` once per scene, or the cast finds the node named "Dog" itself (once a second at
+most). Her head and mouth come from `dog.body.head` / `dog.body.mouth`. The dog's own calls used, all guarded with
+`has_method`: `greet(seconds, point)`, `play_bow` (the other dog), `give`, `hand_over`.
+The cat: `rub` (friendly), then `purr`, then `wash`. The scruffy dog: a play bow (channel `bow`), then a
+helicopter tail and a bark, then an ear scratch, merged over whatever channels its driver sets.
+New acts on every person: `throw` (at a point), `cheeks`, `tip_cap`, `jump_arms`, `hmph`, `dust`, `give` and
+`take` (a hand held out to a point, palm up). New calls: `hand_socket(side)`, `show_held(side, on)`.
+
+## EXTRAS: the contract (for TOWN, CITY, WORLD)
+
+`var x := CastExtras.new(); x.setup(path, windows, 8); parent.add_child(x)`. `path`: world points through a
+place; the extras walk it end to end and back, spread out, alone or in twos (extras 2 and 3, 6 and 7 walk side by
+side, now and then looking at each other). `windows`: `[[a point by the path, the point they look at], ...]`:
+passing one, an extra (sometimes) stops 3 to 5 s, turns to it, leans in with hands behind the back. The dog within
+8 m: the head turns to her and a small smile. Each extra is a child `Extra<n>` (a `CastPerson`), greetable (a pat
+and a smile; the crowd holds it and its partner still while it answers).
+
+| | Eight extras |
+|---|---|
+| Triangles | 6,422 (six looks: 846, 822, 778, 884, 742, 682; the cheap build, spec `"lod": 1`) |
+| Draw calls | **1** for all eight (one merged skinned mesh on one skeleton of 272 bones) |
+| Shadows | `"blob"` (default): +1 draw, 96 triangles (one MultiMesh of soft discs); `"real"`: +1 draw of 6,422; `"none"` |
+| CPU | each extra posed every second frame |
+| Bounds | one box round the whole path (+3 m): the crowd is drawn whenever any part of the path is in view |
+
+They are counted apart from the book's cap of four people and three animals near her. New person channels for
+anyone: `lean` (0..1, a lean from the hips) and `behind` (0..1, hands clasped behind the back). New spec key
+`"lod": 1` (the cheap build: same bones and pose, about 800 triangles) for anyone far away.
+
+## THE PUPPY AND OTHER DOGS: the contract (for STORY, WORLD and the DOG lane's kinds of dog)
+
+`var pup := CastDog.new("puppy"); parent.add_child(pup)` (or `CastDog.new("scruffy")` for the dog next door, now
+cheap). Kinds are DATA (`CastDog.KINDS`: withers, body, head, muzzle, ears "drop"/"fold", legs, paws, tail, colours,
+a wire coat): a new kind of dog is a table entry, never a new body (the owner, 5 Dec: "a lot of kinds of dog").
+The puppy: all paws and ears, a big head, a tricolour coat (white, a black saddle, tan ears and face, a white
+blaze), a green collar; never ginger. No brain: move the node; under 0.8 m/s it walks, under 2 trots, faster it
+BOUNDS (front paws together, then the hind), its ears flopping on a spring and its bottom wiggling.
+
+| Call | Means |
+|---|---|
+| `set_mood(m)` | `happy`, `excited` (the puppy's default: tail going, ears up, tongue out), `calm`, `sad` (behind the gate: ears down, tail low, head low), `sleepy` |
+| `set_pose(p)` | `stand`, `sit` (rump down, every paw on the ground), `lie` |
+| `act(name, seconds := 0, at = null)` | `bounce` 1.6 s (front paws hopping, tail flat out), `tumble` 1.9 s (the book's gesture: the front paws fold, over onto his side with his legs going, up again with a head shake), `bow` 1.6 s (play bow), `tug` 2.4 s (braced, rump low, head shaking side to side: a rope in `mouth_socket()`), `sit` 1.1 s (sits when told and is up again at once), `yap` 0.8 s (two squeaky yaps: signal `yapped` each), `spin` 1.4 s (a circle after its tail), `shake` 1.0 s (the whole-body shake). False for an unknown name |
+| `mouth_socket()` | a node in the mouth: a rope, a slipper, a ball |
+| hello | greetable, `hello_kind()` "play"; the puppy: `bounce` (and asks her to play bow), then `tumble`, then `yap`; the dog next door: `bow`, then `spin`, then `shake` |
+| `set_shadow`, `set_far`, `cost()`, `idle` | as the cat |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `ear_l`, `ear_r` | -1 back .. 0 hanging .. 1 perked | each ear (they flop by themselves when it moves) |
+| `tail_wag`, `tail_up` | 0..1, -1..1 | the wag (its rate grows with it); the tail's carriage |
+| `look` | Vector3 | neck and head turn to it |
+| `mouth`, `tongue` | 0..1 | the jaw; the tongue out (panting opens the mouth a little) |
+| `blink`, `crouch`, `head_tilt`, `bow` | 0..1 (tilt -1..1) | the eyes; low and braced; the puppy's head on one side; the play bow held |
+
+**Cost:** puppy 1,568 triangles, scruffy 1,824 (the old scruffy, the dog's own body recoloured: 8,103), 29 bones,
+1 draw + 1 shadow draw (or a blob). The old `scruffy_dog.gd` stays for the lineup until WORLD switches to
+`CastDog.new("scruffy")`. Rules `dog_cost`, `dog_channels` (11, both kinds), `dog_acts` (8, the yaps, the hellos),
+`dog_poses` (sit, bow), `dog_gait` (walk, trot, bound).
+
+## THE SQUIRREL: the contract (for STORY)
+
+`var sq := CastSquirrel.new(); parent.add_child(sq)`. A grey squirrel (grey-brown, a white belly, a pale ring
+round each big dark eye, a bushy tail bigger than itself with a silver fringe), `SIZE` 1.3 times life: on a 1.8 m
+wall top 8 m ahead of the chase lens it is 49 x 15 px side-on. No brain: move it along wall and fence tops; under
+0.6 m/s it walks, faster it BOUNDS (the hips rocking, the tail trailing low).
+
+| Call | Means |
+|---|---|
+| `set_pose(p)` | `stand`, `sit` (up on its haunches, the front paws at its chest, the tail rising behind) |
+| `act(name, seconds := 0, at = null)` | `freeze` 1.6 s (stops dead, upright, ears up, perfectly still), `flick` 0.9 s (the book's three jerks of the tail; signal `flicked` each), `chatter` 1.4 s (the jaw going fast, the tail waving, "chk-chk-chk": signal `chattered` each burst), `nibble` 2.0 s (paws to its mouth, nibbling), `hold` 2.2 s (holds a shiny thing up in its paws, turning it: put it in `paws_socket()`), `leap` 0.7 s (move the node by `air_k()` along `CastSquirrel.arc(a, b, k, h)`), `dig` 1.6 s (burying a nut), `scratch` 1.2 s. False for an unknown name |
+| `paws_socket()` | a node between its front paws |
+| hello | greetable, "play": first it `chatter`s at her, then `flick`s its tail, then `leap`s away (tag!) |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `tail_up` (default 0.75), `tail_curl` (0.6), `tail_flick` | 0..1 | up over its back like a question mark; curled; flicking |
+| `look` | Vector3 | neck and head |
+| `ears` (0.3), `crouch`, `blink`, `mouth` | 0..1 | |
+
+**Cost:** 1,166 triangles, 28 bones, 1 draw + 1 shadow draw (or a blob). Rules `squirrel_cost`, `squirrel_channels`
+(8), `squirrel_acts` (8, the signals, the hello), `squirrel_gait`.
+
+## THE CROW: the contract (for STORY and the animal-friends design)
+
+`var crow := CastCrow.new(); parent.add_child(crow)`. Glossy blue-black, a bright eye (a big glint and a pale
+ring), a thick slightly hooked beak, the four fingered primaries of a crow, a long square tail. `SIZE` 1.45 times
+life so it reads on a wall top: side-on on a 1.8 m wall 8 m ahead of the chase lens it is 67 x 19 px (life-size
+would be 46 x 13), at 4 m 137 x 41 px (rule `crow_reads`). No brain: move the node; under 0.7 m/s it walks (legs in
+turn, the head bobbing), faster it hops (both feet). The feet at y = 0: stand it on any top.
+
+| Call | Means |
+|---|---|
+| `set_mood(m)` | `calm`, `curious` (the head on one side, tail a little up), `pleased` (puffed, tail fanned and up), `wary` (low, sleek, tail down) |
+| `set_channels(dict)` | the channels below; a missing key falls back to the mood |
+| `act(name, seconds := 0, at = null)` | `hop` 0.45 s (both feet; move the node by `air_k()`), `caw` 1.5 s (three caws: head forward, beak wide, tail flicks; signal `cawed` each), `fly` 1.6 s (spring, wings out, beats, a flutter to land; move the node along `CastCrow.arc(from, to, air_k(), h)`), `land` 0.8 s (the flutter alone), `pick` 1.0 s (bends to `at`, the beak closes: signal `picked(at)`), `drop` 0.6 s (beak opens, a shake: `dropped`), `peck` 1.2 s (three jabs at `at`: `pecked(at)` each), `tug` 1.6 s (grips `at` and pulls back twice, wings half open for balance: `tugged(at)` each pull: a latch, a peg), `strut` 2.4 s (chest out, tail up and fanned, high steps, head bobbing: pleased with itself), `tilt` 1.6 s (the clever look, one side then the other, an eye on `at`), `bob` 1.0 s (a bow). False for an unknown name |
+| `air_k()`, `CastCrow.arc(a, b, k, h := 0.6)` | 0..1 in the air during `hop` and `fly`; the arc from perch a to perch b (feet points), peaking h above the higher (rule `crow_fly`) |
+| `beak_socket()` | a node at the beak's tip: reparent what it carries there (identity transform) |
+| hello | greetable, `hello_kind()` "ask"; first a `tilt` at her, then a `bob`, then a `caw` |
+| `set_shadow`, `set_far`, `cost()`, `idle` | as the cat (idle: blinks and the head tilting now and then by itself) |
+
+| Channel | Range | Moves |
+|---|---|---|
+| `head_tilt` | -1..1 | the clever sideways tilt |
+| `look` | Vector3 | neck and head turn to it |
+| `beak` | 0..1 | the lower beak opens |
+| `wings` | 0 folded .. 1 spread | rolled flat and swept out |
+| `flap` | 0..1 | wing beats (with folded wings: the flick of a crow's wings) |
+| `tail_fan`, `tail_up` | 0..1, -1..1 | the tail spreads; up or down |
+| `crouch`, `puff`, `blink` | 0..1 | low on bent legs; feathers fluffed; the eyes |
+
+**Cost:** 1,076 triangles, 20 bones, 1 draw + 1 shadow draw (or a blob). Rules `crow_cost`, `crow_channels` (10),
+`crow_acts` (11 acts and their signals, the beak socket, the hello), `crow_fly`, `crow_reads`, `crow_gait`.
 
 ## THE CAT: the contract (for the STORY lane)
 
@@ -86,47 +434,67 @@ instead of `model` and `tail`: `body = CastCat.new(0); cat.add_child(body)`. The
 `model.scale`, `model.rotation`, `model.position` and `tail.rotation`: the body does all of that. The Label3D
 bubble stays the story's own.
 
-## PEOPLE: the contract (for STORY, TOWN, WORLD)
+## PEOPLE: the contract (for STORY, TOWN, WORLD) (kept true 5 Dec)
 
-`CastPerson.new(spec)` (then add it), or a resident: `CastResidents.make("old_lady")`. Like the cat, it has no
-brain: move the node, and the legs walk (under 2.2 m/s) or run by themselves from its speed.
+`CastPerson.new(spec)` (then add it), or a resident: `CastResidents.make(role)` with role `old_lady`, `postman`,
+`child`, `gardener`, `baker` (and `shopkeeper`, which now makes the baker). Like the cat, it has no brain: move the
+node; the legs walk (under 2.2 m/s, each in their own way) or run by themselves from its speed.
 
 | Spec key (all optional) | Means |
 |---|---|
-| `height` (m), `build` (0 slim .. 1 round), `age` | `"child"` `"grown"` `"old"` (old: a stoop, shorter steps, grey brows, rosy cheeks) |
-| `skin` `hair` `top` `bottom` `shoes` `eyes` `hat_col` `bag_col` | colours |
-| `hair_style` | `"short"` `"bun"` `"curly"` `"pony"` `"bald"` |
-| `hat` | `""` `"cap"` (with `cap_badge`) `"sunhat"` `"beanie"` |
-| `top_kind`, `bottom_kind` | `"shirt"` `"cardigan"` `"jacket"`; `"trousers"` `"skirt"` `"shorts"` |
-| `glasses`, `chain`, `cheeks` | bools |
-| `apron` | a colour (absent: none) |
+| `height` (m), `build` (0 slim .. 1 round), `frame` (0 narrow .. 1 broad shoulders), `bust` (0..1) | the body |
+| `age`, `heads` | `"child"` (six heads) `"grown"` (seven) `"old"` (six and a half: a stoop, small steps, grey brows); `heads` overrides |
+| `skin` `hair` `top` `bottom` `shoes` `soles` `eyes` `legs_col` (tights, socks) `trim` `hat_col` `bag_col` `blouse` `collar` `buttons` `band` | colours |
+| `hair_style` | `"short"` `"bun"` `"curly"` `"pony"` `"bald"` `"long"` `"bob"` |
+| `hat` | `""` `"cap"` (with `cap_badge`) `"flatcap"` `"sunhat"` `"beanie"` `"kerchief"` |
+| `top_kind`, `sleeves`, `bottom_kind` | `"shirt"` `"cardigan"` `"jacket"`; `"long"` `"rolled"` `"short"`; `"trousers"` `"skirt"` `"shorts"` |
+| `detail` | the one detail: `"collar"` `"buttons"` `"pocket"` `"stripe"` `"belt"` (a jacket has a collar and buttons, a cardigan buttons) |
+| `apron`, `scarf` | colours (absent: none) |
+| `glasses`, `chain`, `cheeks`, `flour` | bools (`flour`: floury forearms and a smudge on the cheek) |
 | `bag` | `""` `"satchel"` `"handbag"` |
-| `hand_r`, `hand_l` | `""` `"ball"` `"can"` `"letters"` `"cup"` `"sandwich"` `"pad"` `"trowel"` |
+| `hand_r`, `hand_l` | `""` `"ball"` `"can"` `"letters"` `"cup"` `"sandwich"` `"pad"` `"trowel"` `"loaf"` `"loaf_arm"` |
+| `walk` | `"small"` `"skip"` `"brisk"` `"stroll"` (or by role) |
+| `lod` | 1: the cheap build (about 800 triangles, same bones and pose) for extras and anyone far |
 | `laugh_whole` | 0..1: the laugh takes the whole body (the old lady's) |
 
 | Call | Means |
 |---|---|
 | `set_pose(p)` | `"stand"` `"sit"` (hips to the channel `seat`, default knee height: put a seat under them) `"kneel"` |
-| `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults) |
-| `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at a world point) `"tut"` (the wagging finger) `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` (hand to mouth twice) `"pat"` (bends and pats at a world point: the dog's head) `"glance"` (a nervous look over the shoulder) `"bounce"` (on the toes) `"water"` (the can tips) `"shake_head"` (slow, arms folded) `"dig"` (on the knees). False for an unknown name |
-| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, shopkeeper `shake_head` (arms folded is his standing pose) |
+| `set_mood(m)` | `"neutral"` `"kind"` `"happy"` `"cross"` `"worried"` `"surprised"` `"nervous"` `"sleepy"` (the face's defaults; cross and worried raise the shoulders) |
+| `set_friend(level)` | -1 unset, 0 stranger, 1 knows her, 2 friend, 3 best friend: the standing look and the face (table above) |
+| `act(name, seconds := 0.0, at = null) -> bool` | `"wave"` `"point"` (at) `"tut"` `"shoo"` `"startle"` `"laugh"` `"eat"` `"sip"` `"pat"` (at: the dog's head) `"glance"` `"bounce"` `"water"` `"shake_head"` `"dig"`, and since 5 Dec `"throw"` (at: the ball flies there) `"cheeks"` `"tip_cap"` `"jump_arms"` `"hmph"` `"dust"` `"give"` (at, palm up) `"take"` (at, a hand held out). False for an unknown name |
+| `signature(at = null)` | the resident's own gesture: old lady `laugh` (whole body), postman `glance`, child `bounce`, gardener `water`, baker `dust` |
+| `on_dog_hello(dog)`, `greet_spot()`, `hello_kind()`, `hand_socket(side)`, `show_held(side, on)` | the hello (table above) |
+| `down_to_her`, `wants_items`, `hello_enabled`, `greetable` | switches (all true by default) |
 | `stop_act()`, `acting()`, `act_k()`, `set_gait()`, `set_shadow()`, `set_far()`, `cost()`, `idle` | as the cat |
 
 | Channel | Range | Moves |
 |---|---|---|
-| `smile` | -1 frown .. +1 smile | the mouth's corners (and its middle) |
-| `mouth_open` | 0..1 | the open mouth (dark, the top teeth) and the lower lip: a gasp at 0.6, a laugh with `smile` |
+| `smile` | -1 frown .. +1 a wide smile (teeth from 0.65) | the mouth's corners, its middle, the cheeks |
+| `mouth_open` | 0..1 | with no smile an O; with a smile a laugh |
 | `brow` | -1 cross (inner ends down) .. +1 raised | both brows |
 | `worry` | 0..1 | the brows' inner ends up |
 | `eye_open` | 0..1.3 (1 normal, 1.3 wide) | the eyes |
 | `eye_happy` | 0..1 | the eyes squeezed (a laugh, a pat) |
 | `blink` | 0..1 | |
-| `look` | Vector3 in the world, or absent | the neck and head turn, the eyes lead |
+| `look` | Vector3 in the world, or absent | the neck and head turn, the eyes lead (overrides following the dog) |
 | `carry` | 0..1 | both forearms forward, hands together in front (put the carried thing at the hands) |
 | `fold` | 0..1 | arms folded |
+| `lean`, `behind` | 0..1 | a lean from the hips; hands clasped behind the back (looking in a window) |
+| `tuck_l` | 0..1 | the left forearm forward along the side (the baker's loaf) |
 | `seat` | metres | the seat's height for `"sit"` |
 
-**What each costs** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
+**What each costs (5 Dec)**: old lady 2,872, postman 2,862, child 2,868, gardener 2,542, baker 2,896, anyone plain
+2,426 triangles (cap 2,900, rule `person_cost`), 34 bones; 1 draw call plus 1 shadow draw of the same triangles with
+`"real"` shadows, or one 12-triangle blob draw. The cheap build (`lod` 1): 682 to 884.
+
+**The baker** (5 Dec, the book's 3.6; `CastResidents.make("baker")`, and "shopkeeper" now makes her too): a
+raspberry blouse with the sleeves rolled, floury forearms and hands, a smudge of flour on her cheek, a long white
+apron, a white kerchief over her bun, a long loaf along her left forearm at her side (channel `tuck_l`, item
+`loaf_arm`); her gesture `dust` dusts her hands on her apron with a small white puff (`cast_puff.gd`, one small
+draw for 0.7 s). Rule `baker`. The bald shopkeeper with folded arms is gone.
+
+**What each cost on 4 Dec (before the realistic rebuild)** (triangles; each is 1 draw call, plus 1 shadow draw of the same triangles with `"real"`
 shadows, or one 12-triangle blob draw instead): old lady 2,390, child 2,384, gardener 2,306, postman 2,210,
 shopkeeper 1,902, a plain person 1,966; the cat 2,826. Ten of the cast together (rule `crowd`, five residents,
 four cats and a person): 10 draws, 23,724 triangles, 47,448 counting the shadow pass.
@@ -137,7 +505,7 @@ three times slower, so ten of the cast near the dog could take several ms of a 1
 puts a figure on its blob shadow and poses it only every third frame (time is kept; rule `crowd`): use it for
 anyone more than about 8 m from the dog.
 
-**Kind or cross from six metres** (rule `face_reads`): the head is 21 px tall at 6 m on an 844 x 390 phone through
+**Kind or cross from six metres, 4 Dec** (rule `face_reads`; since 5 Dec the head is 15 px at 6 m and the body carries the mood, above): the head was 21 px tall at 6 m on an 844 x 390 phone through
 the chase lens (69 px at 2 m). A kind mouth's corners stand 1.3 px above its middle and a cross one's 1.0 px below
 (3.7 and -4.1 px at 2 m): at six metres the mouth alone is about two pixels of difference, so the posture
 carries it (the tut, the shoo, the folded arms, the laugh, the wave) and the brows; at two metres the face reads.
@@ -151,6 +519,56 @@ terrier's beard, brows over the eyes and a crest along the back; the node is sca
 whole body contract (channels, `animate()`, `mouth`, `head`), so a second dog brain, or the story's own simple
 driver, wears it the way the dog wears its body. Cost: 8,103 triangles, 1 draw + its shadow: as dear as the
 dog itself. If the neighbourhood wants him often, a cheaper dog wants its own build (asked of nobody yet).
+
+## What sheet 2 shows (`sheets/cast-2.png`, 14 browser shots, opened 04:31, 04:49 and 05:07)
+In the town's midday light from the chase camera, 0 console errors in every run.
+
+**Straight answers.** Standing still beside the dog, do they look alive? **Yes when it plays, barely in two
+stills:** each breathes, shifts weight every few seconds, glances, fidgets in their own way, and every head turns to
+follow her within 8 m; between t and t + 1 s the differences are a few pixels at 4 to 7 m (heads, a hand), so the
+pair of stills undersells it. Six together are never in step (rule `idle_alive`). **Could a child sort the four
+friendship levels? The ends at once, the middle with a look:** the stranger stands side-on with arms folded (the
+child hides her ball behind her), the best friend opens both arms wide: no child confuses those. "Knows her" (arms at
+the sides, facing) and "friend" (hands together or the thing held to the chest, a lean, the head on one side) differ
+by the hands and the lean: sortable side by side, not at a glance.
+
+**The cost of the book's cap**, measured (the `cap` view: four people and three animals near her, all with REAL
+shadows, eight extras behind, the dog, ground and sky): **23 draw calls, 56,128 triangles** with the shadow pass.
+Inside 150 / 60,000 in an empty place, but not once a street stands round it: people more than about 3 m from her
+want blob shadows (each blob saves its figure's whole triangle count again: 2,400 to 2,900 a person), which brings
+the same view to about 39,000.
+
+**What is wrong in the sheet**, heaviest first:
+1. (Fixed and reshot.) The first `bend` and `worst` shots showed a crouching grown-up's hands meeting in front of
+   the belly, not on the knees: the reach's forearm twist swung them inward. Fixed at e562acfb6 (palms 6 to 11 cm
+   from the knee, rule `down_default`); both shots retaken at 05:06 and in the sheet. From above, what looks like a
+   hand by the postman's cap is the dog's ginger head past his shoulder.
+2. Life in two stills is small: at the player's distance a breath or a weight shift is a pixel or two.
+3. Friendship 1 and 2 are the closest pair (above).
+4. The tumble of the puppy (redone at 04:48 after the body sank into the ground) reads; the white puppy against the
+   pale ground is the weakest of the five even so.
+5. The squirrel on the wall top is about 25 px from the chase camera: it reads as a squirrel only because of its
+   tail; the flying crow has left the top of the frame (only its shadow on the wall shows).
+6. The baker's puff is lost against her white apron; at 4.5 m she is small in her doorway.
+7. The extras shot shows four of the eight (the path is wider than the view); the walls of my show burn pale in the
+   sun (the show's colours, not the cast's).
+8. The faces strip is the quick look, not the game's light.
+
+**What looks right**: the dog is ginger, not striped (the first sheet's stripes were the first show's sun at yaw
+145, in front of the lens: her shaded side, her fur's tufts lit and shaded in turn); the people stand at real
+heights beside a 2 m door (the postman's cap just under its top, the old lady and the child well below); down to
+her, every face is inside the chase frame; the open arms of a best friend read from 6 m; the crow reads as a crow
+on a wall top and in the air (its silhouette); the puppy's bounce, bow, tug and bound read.
+
+**How far shapes built in code can go, honestly.** They give real proportions, clean outlines that read at 6 m,
+clothes with a detail each, hands that point, pat and hold, faces whose mouths change shape, for 2,400 to 2,900
+triangles and one draw a person, and every bit of it is data (a new resident is a dictionary). They cannot give
+cloth that folds, skin with real forms (cheekbones, eyelids, lips), separate fingers that curl round a thing, hair
+with strands, or a painted texture: up close they stay smooth painted dolls, the joints show as tube bends, and the
+colours are flat per vertex. A generated model (Meshy) would add sculpted faces, cloth folds and painted textures,
+at about 10,000 triangles each (four times a person's budget: the cap above would not fit), with a rig made by
+script as the HERO lane did, and faces that change expression only through the same face bones. It waits on the
+owner's yes.
 
 ## What the sheet shows (opened 22:42, `sheets/cast.png`)
 Straight answers: **from six metres on a phone, not by the face** (the head is 21 px tall, the mouth's corners move
@@ -173,6 +591,25 @@ Wrong, heaviest first:
 6. Seen almost side-on, the "call" cat in the gesture row reads as lying down (it is sitting; the quick look shows it).
 7. The first sheet (now replaced) showed every figure as a standing statue: the skeleton bug fixed at a14343df2.
 
+## Asked of other lanes (5 Dec, second shift; the 4 Dec asks below them still stand)
+- DOG: the hello button (the common brief) finds `greetable` nodes and calls `on_dog_hello(dog)`: every cast member
+  answers. The cast already calls the dog's `greet(seconds, point)`, `play_bow`, `give(to)` and `hand_over()`,
+  guarded with `has_method`. The cast finds her by the node named "Dog" (or `CastRig.the_dog = dog`). Wanted: a way
+  to put a thing INTO her mouth from a person (the crust, the biscuit, the letter: `offers(what, at)` fires; today
+  the cast only shows the offer). The camera: crouching people now bring their faces into the chase frame by
+  themselves; no camera change is needed for that.
+- STORY: call `person.set_friend(level)` from the friendship number (the four standing looks follow it); give the
+  signals meaning (`offers`, `threw`, `took`, `hello_answered`; the crow's `picked`, `pecked`, `tugged`; the
+  puppy's `yapped`; the squirrel's `chattered`, `flicked`); set `hello_enabled = false` on anyone whose hello the
+  story answers itself. Take `CastDog.new("puppy")`, `CastSquirrel`, `CastCrow` and the baker by their tables.
+  "OLD LADY READY", "CHILD READY", "POSTMAN READY", "PUPPY READY": adopt them.
+- WORLD: switch the lineup's scruffy dog to `CastDog.new("scruffy")` (8,103 to 1,824 triangles); people more than
+  about 8 m from the dog on `set_far(true)`; real shadows for at most the two nearest people.
+- TOWN and CITY: `CastExtras.new().setup(path, windows, 8)` in each section that must never look empty (one draw for
+  eight); wall and fence tops a squirrel and a crow can stand on (feet at the node's y).
+- SOUND: the cast's moments to hang sounds on are signals (`cawed`, `yapped`, `chattered`, `flicked`, `threw`, the
+  hello answers).
+
 ## Asked of other lanes
 - STORY: wear the cat (above: `story_mode()` is one line a tick). Take the head at or after a14343df2 (the pose fix).
   Prefer people who BEND to the dog (`act("pat", ...)`, `set_pose("sit")`): only then is a grown-up's face in the
@@ -185,6 +622,21 @@ Wrong, heaviest first:
 
 ## Shared changes
 - none
+
+## Decisions made alone (5 Dec, second shift)
+- "More realistic" read as the common brief says: real proportions in the painted style, not photo-real. Grown-ups
+  seven heads tall, the old six and a half, a child of eight about six. The cap on a person raised from 2,500 to
+  2,900 triangles to pay for necks, hands with a thumb, shoes, collars and buttons.
+- The gardener re-dressed after the book: a retired man, a flat cap, grey hair, a shirt with a pocket. The child is a
+  girl of about eight (the book says "she").
+- "shopkeeper" now makes the baker (the book: the shopkeeper becomes her); the bald shopkeeper is gone.
+- Each resident's hello answer (biscuit, letter, crust, a place to dig, a thrown ball) and second gesture (the book's
+  own: hands to the cheeks, the cap tipped, both arms up, "Hmph", hands dusted) are mine; the STORY gives them worth.
+- A stranger (friendship 0) neither comes down to her nor faces her square: side-on, arms folded, watching.
+- The crow 1.45 times life, the squirrel 1.3, so both read on a wall top; the puppy a tricolour (never ginger).
+- The scruffy dog's cheap body is a `CastDog` kind; the old `scruffy_dog.gd` stays until WORLD switches.
+- Extras: eight as ONE merged mesh with blob shadows by default; six looks of my own choosing (heights, builds,
+  skin tones and ages spread).
 
 ## Decisions made alone
 - The cat's coats: silver tabby, black and white, cream with dark points (blue eyes). Ginger refused in the rule test.
