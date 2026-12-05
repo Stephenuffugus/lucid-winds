@@ -193,20 +193,22 @@ func _supper() -> void:
 	add_child(meal)
 	meal.global_position = CornerWorld.PLATE + Vector3(0, 0.004, 0)
 	meal.rotation.y = 0.3
+	# (brief 136, ONE MEAL) the sausages on her plate are the string the dog takes (StoryCarry "lunch", pink, four
+	# of 12 cm): the CAST plate's own food is handed a mash of ours, under them (its brown sausages are not drawn)
+	var mash = meal.get("food")
+	if mash is MeshInstance3D:
+		var tmp := StreetGeo.baked(func(gg: StreetGeo):
+			gg.sphere(0.05, Vector3(0.0, 0.012, 0.055), Color(0.95, 0.9, 0.72), Vector3(1.0, 0.55, 0.8), 8, 3)
+			gg.sphere(0.014, Vector3(0.005, 0.036, 0.055), Color(1.0, 0.86, 0.35), Vector3(1, 0.5, 1), 5, 2))
+		(mash as MeshInstance3D).mesh = tmp.mesh
+		(mash as MeshInstance3D).material_override = StreetGeo.shared_mat()
+		tmp.free()
 
 func _supper_tick() -> void:
 	if meal == null or lunch == null:
 		return
 	var on_plate: bool = lunch.state == "home" and dog.carrying != lunch
-	var v = lunch.get("vis")
-	if v is Node3D:
-		var hide_it: bool = on_plate and bool(meal.call("is_full"))
-		if hide_it and (v as Node3D).visible:
-			(v as Node3D).visible = false          # the supper shows; the string is the one she takes
-			_lunch_hidden = true
-		elif not hide_it and _lunch_hidden:
-			(v as Node3D).visible = true
-			_lunch_hidden = false
+	# (brief 136, ONE MEAL) her string is the supper's sausages: always drawn, on the plate and in the mouth
 	if not on_plate and bool(meal.call("is_full")):
 		if bool(meal.call("take")):
 			meal_takes += 1

@@ -9,7 +9,7 @@ extends StreetCarry
 
 func _box_size() -> Vector3:
 	match street_kind:
-		"lunch": return Vector3(0.42, 0.08, 0.12)
+		"lunch": return Vector3(0.3, 0.09, 0.1)
 		"treat": return Vector3(0.2, 0.05, 0.05)
 		"wool": return Vector3(0.13, 0.13, 0.13)
 		"carrot": return Vector3(0.24, 0.07, 0.07)
@@ -22,12 +22,16 @@ func _box_size() -> Vector3:
 func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 	match k:
 		"lunch":
-			# the sausage held crosswise in her mouth (sticks out both sides of her muzzle) and its two knots
-			g.cyl(SAUS_R, 0.38, Vector3.ZERO, SAUS, -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
-			for sx in [-0.19, 0.19]:
-				g.sphere(SAUS_R, Vector3(sx, 0, 0), SAUS, Vector3.ONE, 8, 4)
-				g.sphere(0.012, Vector3(sx * 1.15, 0, 0), SAUS_TIE, Vector3.ONE, 4, 2)
-			g.box(Vector3(0.05, 0.012, 0.012), Vector3(0.0, SAUS_R * 0.95, 0), SAUS.lightened(0.35), false)
+			# (brief 136, ONE MEAL) the middle two of her string of four held across her mouth (24 cm, the DOG
+			# lane's ask: 20 cm or more seen from the chase lens), a twist between them and at each end
+			var body := LINK - 2.0 * SAUS_R * 0.8
+			for sx in [-0.5, 0.5]:
+				g.cyl(SAUS_R, body, Vector3(sx * LINK, 0, 0), SAUS, -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
+				for e in [-0.5, 0.5]:
+					g.sphere(SAUS_R, Vector3(sx * LINK + e * body, 0, 0), SAUS, Vector3(0.8, 1, 1), 8, 3)
+				g.box(Vector3(0.04, 0.012, 0.012), Vector3(sx * LINK, SAUS_R * 0.95, 0), SAUS.lightened(0.35), false)
+			for tx in [-LINK, 0.0, LINK]:
+				g.sphere(0.014, Vector3(tx, 0, 0), SAUS_TIE, Vector3.ONE, 4, 2)
 		"treat":
 			g.cyl(0.025, 0.17, Vector3.ZERO, Color(0.7, 0.36, 0.25), -1.0, 8, "build", Basis(Vector3.BACK, PI * 0.5))
 			for sx in [-0.085, 0.085]:
@@ -68,10 +72,13 @@ func _shape(g: StreetGeo, k: String, r: float, bs: Vector3) -> void:
 
 const SAUS := Color(0.93, 0.36, 0.45)       # a bright pink-red: the most coloured thing in her room, and not her ginger
 const SAUS_TIE := Color(0.55, 0.2, 0.18)
-const SAUS_R := 0.034
-const LINK := 0.12                           # one sausage of the hanging strings
-const SIDE := 0.19                           # each string hangs from this far either side: OUTSIDE her head
-const PER := 4                               # sausages on each string (each string is PER + 1 points; 0 is the knot)
+const SAUS_R := 0.042
+## (brief 136, ONE MEAL) her supper is ONE string of four pink sausages, 12 cm each: on her plate, in the dog's mouth
+## (the middle two across it, one hanging each side) and gone from the plate after; the CAST lane's plate keeps only
+## its mash (story_home). It was a 38 cm one across the mouth and four more each side, and brown ones on the plate.
+const LINK := 0.12                           # one sausage
+const SIDE := 0.12                           # each end of the two across her mouth: one more hangs from it
+const PER := 1                               # sausages hanging on each side (each side is PER + 1 points; 0 is the knot)
 ## Why they did not show in the browser (4 Dec, shot on the page, `test/story-probe.mjs`): the
 ## strings are ONE MultiMesh; the web renderer culls a MultiMesh by its OWN bounds, which it
 ## worked out round her plate and never moved, so the moment the strings left her room they
@@ -120,7 +127,7 @@ func _link_shape(g: StreetGeo) -> void:
 	g.box(Vector3(0.03, 0.01, 0.012), Vector3(0.012, body * 0.25, LINK_R * 0.9), SAUS.lightened(0.4), false)
 
 ## Coiled on her plate: the two strings curl round the middle one in an S.
-const COIL := [Vector3(-0.19, 0, 0), Vector3(-0.17, 0, 0.11), Vector3(-0.07, 0, 0.16), Vector3(0.04, 0, 0.13), Vector3(0.1, 0, 0.05)]
+const COIL := [Vector3(-SIDE, 0, 0), Vector3(-0.065, 0, 0.1)]     # the two end links curl back in an S on her plate
 func _lay_home() -> void:
 	var b := vis.global_transform.basis.orthonormalized()
 	var o := vis.global_position
