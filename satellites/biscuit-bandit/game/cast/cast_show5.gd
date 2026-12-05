@@ -331,7 +331,7 @@ func info() -> Dictionary:
 ## Headless check: `-- --cycle5` sets every shot in turn and prints its answer and counts.
 var _cyc5 := -1
 var _cyc_list: Array = SHOTS5
-const SHOTS5B := ["tt_two_05", "tt_chase_05", "tt_two_36", "tt_chase_36", "tt_two_84", "tt_chase_84", "tt_oldchase_30",
+const SHOTS5B := ["tt_ask_05", "tt_ask_23", "tt_ask_36", "tt_ask_60", "tt_ask_72", "tt_ask_84", "tt_two_05", "tt_chase_05", "tt_two_36", "tt_chase_36", "tt_two_84", "tt_chase_84", "tt_oldchase_30",
 	"marks_2", "marks_6", "steps_12", "steps_7"]
 func _process(dt: float) -> void:
 	if _cyc5 == -1:
@@ -404,7 +404,7 @@ func _tut_shot(name: String) -> Dictionary:
 	else:
 		_two_place(_lady, sdog)
 	_aim_rim()
-	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on,
+	return {"ok": true, "shot": name, "k": k, "kind": kind, "went_on": go_on, "lens": beat_lens if camk.ends_with("ask") else {},
 		"bubble": str(_lady.bubble.get("text")) if _lady.bubble != null and _lady.bubble.visible else ""}
 
 ## The lens where follow_cam.gd's _two_place puts it for a and b (both whole, from the side of their
@@ -438,7 +438,50 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 		# LOW, at the dog's eye (b's feet + 0.55 m), looking UP at her: bent over the dog she faces the
 		# ground, and a lens at a grown-up's chest saw the top of her head (run 27)
 		eye.y = pb.y + 0.55
+		if a.has_method("frame_points"):
+			_fit_beat(a, b, n, pb.y + 0.55)
+			return
 	cam.global_transform = Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
+
+## (brief 128, 13:45) The beat lens ASKED of the DOG lane: what tells the beat (her head top, both
+## hands, her hips: person.frame_points(); the dog's head and chest) fills the frame with 12 % to
+## spare: the lens comes in as she bends to the dog and widens for the finger high over her head.
+## From the side n (34 deg toward the dog), at the dog's eye height, 1.3 to 2.6 m from the aim.
+## In the game it eases there at the follow's own rate (1 - exp(-4 dt)); a still is where it settles.
+func _fit_beat(a: Node3D, b: Node3D, n: Vector3, eye_y: float) -> void:
+	var pts: Array = a.call("frame_points")
+	var dh := CastRig.dog_head_of(b)
+	pts.append(dh + Vector3(0, 0.12, 0))
+	pts.append(b.global_position + Vector3(0, 0.2, 0))
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := -lo
+	for p in pts:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var aim: Vector3 = (lo + hi) * 0.5
+	var tv := tan(deg_to_rad(cam.fov) * 0.5)
+	var th := tv * 844.0 / 390.0
+	var dist := 2.0
+	for _i in 3:
+		var eye := aim + n * dist
+		eye.y = eye_y
+		var xf := Transform3D(Basis(), eye).looking_at(aim, Vector3.UP)
+		var need := 1.3
+		for p in pts:
+			var lp: Vector3 = xf.affine_inverse() * p
+			var depth := -lp.z
+			var d0 := depth - (eye - aim).length()     # how far the point stands nearer (-) or further (+) than the aim
+			need = maxf(need, absf(lp.y) * 1.12 / tv - d0)
+			need = maxf(need, absf(lp.x) * 1.12 / th - d0)
+		# need is along the line to the aim; the lens stands at the dog's eye, so the level part of it
+		var dy := aim.y - eye_y
+		dist = clampf(sqrt(maxf(need * need - dy * dy, 0.0)), 1.3, 2.6)
+	var e2 := aim + n * dist
+	e2.y = eye_y
+	cam.global_transform = Transform3D(Basis(), e2).looking_at(aim, Vector3.UP)
+	beat_lens = {"dist_m": snappedf(dist, 0.01), "aim": [snappedf(aim.x, 0.01), snappedf(aim.y, 0.01), snappedf(aim.z, 0.01)]}
+
+var beat_lens := {}
 
 ## "marks_<d>": five friends in a row d metres ahead of the dog in the road (steps 1, 2, 3, 3, 2, all
 ## met), from the chase lens. "steps_<d>": step one (friend 1) beside step four (friend 3) for the old

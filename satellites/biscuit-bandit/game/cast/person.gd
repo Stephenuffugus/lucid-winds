@@ -354,6 +354,16 @@ const TUT_CAUGHT_S := 2.6
 var perform_target = null          # the dog (a Node3D) or a point the beat is played AT
 var _perf_fired := {}
 
+## What a lens must keep in to tell this person's beat (brief 128, asked of the DOG lane's
+## frame_two): the top of her head (hair, a bun, a cap), both hands (a finger wagged high over
+## her head, a hand on a dog's head) and her hips (the bend), in the world, this frame.
+func frame_points() -> Array:
+	var gt := global_transform
+	var hr := H / heads
+	return [(gt * bone_global("head")).origin + Vector3(0, 0.62 * hr, 0),
+		(gt * bone_global("finger_l")).origin, (gt * bone_global("finger_r")).origin,
+		(gt * bone_global("hips")).origin]
+
 func perform(what: String, at = null) -> bool:
 	if not act(what):
 		return false
