@@ -218,6 +218,7 @@ func build() -> void:
 	add_child(sparrows)
 	for k in 2:
 		var b := StreetGeo.baked(_sparrow)
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.position = Vector3(0.27 if k == 0 else -0.2, 0.0, -0.08 if k == 0 else 0.18)
 		b.rotation.y = 0.6 if k == 0 else 2.4
 		sparrows.add_child(b)
@@ -229,13 +230,13 @@ func build() -> void:
 	reel = Node3D.new()
 	reel.position = REEL + Vector3(0, 0.22, 0)
 	add_child(reel)
-	reel.add_child(StreetGeo.baked(func(g: StreetGeo):
+	reel.add_child(_no_shadow(StreetGeo.baked(func(g: StreetGeo):
 		g.cyl(0.2, 0.02, Vector3(0, 0, 0.09), Color(0.85, 0.55, 0.15), -1.0, 10, "", Basis(Vector3.RIGHT, PI * 0.5))
 		g.cyl(0.2, 0.02, Vector3(0, 0, -0.09), Color(0.85, 0.55, 0.15), -1.0, 10, "", Basis(Vector3.RIGHT, PI * 0.5))
-		g.cyl(0.14, 0.16, Vector3.ZERO, Color(0.2, 0.55, 0.3), -1.0, 10, "", Basis(Vector3.RIGHT, PI * 0.5))))
-	add_child(StreetGeo.baked(func(g: StreetGeo):
+		g.cyl(0.14, 0.16, Vector3.ZERO, Color(0.2, 0.55, 0.3), -1.0, 10, "", Basis(Vector3.RIGHT, PI * 0.5)))))
+	add_child(_no_shadow(StreetGeo.baked(func(g: StreetGeo):
 		for sx in [-0.12, 0.12]:
-			g.box(Vector3(0.03, 0.26, 0.03), REEL + Vector3(0, 0.13, sx), Color(0.4, 0.3, 0.2), false)))
+			g.box(Vector3(0.03, 0.26, 0.03), REEL + Vector3(0, 0.13, sx), Color(0.4, 0.3, 0.2), false))))
 	hose = MeshInstance3D.new()
 	var hm := CylinderMesh.new()
 	hm.top_radius = 0.025
@@ -257,6 +258,10 @@ func build() -> void:
 	chirp.outline_modulate = Color(0.15, 0.1, 0.08)
 	chirp.visible = false
 	add_child(chirp)
+
+func _no_shadow(mi: MeshInstance3D) -> MeshInstance3D:
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 func _disc(r: float, col: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -409,12 +414,12 @@ func _throw_boot() -> void:
 	if boot == null:
 		boot = Node3D.new()
 		add_child(boot)
-		boot.add_child(StreetGeo.baked(func(g: StreetGeo):
+		boot.add_child(_no_shadow(StreetGeo.baked(func(g: StreetGeo):
 			var bc := Color(0.3, 0.2, 0.14)
 			g.box(Vector3(0.11, 0.2, 0.11), Vector3(0, 0.1, 0.04), bc)
 			g.box(Vector3(0.12, 0.08, 0.26), Vector3(0, 0.04, -0.04), bc)
 			g.box(Vector3(0.13, 0.02, 0.28), Vector3(0, 0.01, -0.04), Color(0.15, 0.12, 0.1))
-			g.box(Vector3(0.115, 0.04, 0.02), Vector3(0, 0.19, 0.1), Color(0.5, 0.4, 0.3), false)))
+			g.box(Vector3(0.115, 0.04, 0.02), Vector3(0, 0.19, 0.1), Color(0.5, 0.4, 0.3), false))))
 	var from := VEG + Vector3(-0.1, VEG_SIZE.y + 0.1, 0.0)
 	var to := VEG + Vector3(-1.05, 0.0, 0.35 * (float(n.get("dig", 0)) - 2.0))
 	boot.position = from
@@ -638,8 +643,8 @@ func lost_returned(kind: String, p: Vector3) -> Dictionary:
 	var a := answer("lost", p)
 	match kind:
 		"glove":
-			story.add_child(StreetGeo.baked(func(g: StreetGeo):
-				g.box(Vector3(0.1, 0.03, 0.12), CornerWorld.BASKET + Vector3(0.12, 0.38, 0.0), Color(0.82, 0.3, 0.42), false, Basis(Vector3.BACK, 0.3))))
+			story.add_child(_no_shadow(StreetGeo.baked(func(g: StreetGeo):
+				g.box(Vector3(0.1, 0.03, 0.12), CornerWorld.BASKET + Vector3(0.12, 0.38, 0.0), Color(0.82, 0.3, 0.42), false, Basis(Vector3.BACK, 0.3)))))
 		"hat":
 			_hat_on()
 		"trowel":
@@ -649,6 +654,7 @@ func lost_returned(kind: String, p: Vector3) -> Dictionary:
 					g.cyl(0.14, 0.01, POT + Vector3(0, 0.245, 0), Color(0.3, 0.22, 0.15), -1.0, 10)
 					g.box(Vector3(0.05, 0.12, 0.01), POT + Vector3(0.03, 0.29, 0), Color(0.7, 0.72, 0.75), false, Basis(Vector3.BACK, 0.2))
 					g.cyl(0.015, 0.12, POT + Vector3(0.05, 0.4, 0), Color(0.5, 0.3, 0.15), -1.0, 5, "", Basis(Vector3.BACK, 0.2)))
+				trowel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(trowel)
 	if a["who"] == "lady":
 		story.lady.say(str(a["lady"]), 2.2)
