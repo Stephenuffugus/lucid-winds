@@ -319,10 +319,21 @@ var shadow_proxy_tris := {}
 ## the garden's pigeons past 13 m (specks at that range).
 const FAR_LADY := 13.0
 const FAR_BIRDS := 13.0
+const FAR_ROOM := 10.0
+const FAR_DECO := 14.0
 func _budget_ranges() -> void:
 	# (the old lady's own two bodies keep their ranges: lady_body.gd, near to 6.5 m, cheap to 13 m)
 	for n in birds.find_children("*", "GeometryInstance3D", true, false):
 		(n as GeometryInstance3D).visibility_range_end = FAR_BIRDS
+	# (5 Dec, step 10: the street view from her gate read 60,307, "back to the basket" 60,122) her room's insides
+	# (about 3,200 triangles) are behind her walls from the street and the dog's yard: not drawn past FAR_ROOM; her
+	# garden's flowers not past FAR_DECO (this corner only: HOME sets its own)
+	for mi in corner.baked:
+		var nm := str(mi.name)
+		if nm.begins_with("Baked_room"):
+			mi.visibility_range_end = FAR_ROOM
+		elif nm.begins_with("Baked_deco"):
+			mi.visibility_range_end = FAR_DECO
 
 func _dog_shadow() -> void:
 	shadow_proxy_tris["dog"] = ShadowProxy.for_dog(dog.body)
