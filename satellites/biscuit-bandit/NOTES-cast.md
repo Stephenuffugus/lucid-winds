@@ -28,7 +28,14 @@
   1,824: the dog next door made cheap, was 8,103). Rules 42/42 (five dog rules).
 - DONE item 5 02:55 THE SQUIRREL: `game/cast/squirrel.gd` (CastSquirrel), 1,166 triangles. Rules 46/46 (four squirrel rules).
 - DONE item 6 03:02 THE BAKER: role "baker" (and "shopkeeper" now means her too). Rules 47/47 (`baker`).
-- NEXT: the sheet cast-2.png (the show scene in the game's light, from the player's camera), then the report.
+- 03:05 THE SHOW for sheet 2: `game/cast/cast_show2.tscn` (the town's midday light and sky dome, the chase camera,
+  figures stepped by exact game time), 14 shots, `test/cast-shots2.mjs`, `test/cast-sheet2.py`. Run 1 (7 shots) done
+  03:16; runs 2 and 3 queued behind five other lanes on the browser lock.
+- NEXT: open the sheet, write what is wrong, "OLD LADY READY" / "CHILD READY" / "POSTMAN READY", the report.
+- To rebuild sheet 2: `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_SCENE=res://cast/cast_show2.tscn tools/build-web.sh`,
+  serve as below, then under the lock `node test/cast-shots2.mjs idle_a,idle_b,level_0,level_1,level_2,level_3,bend`,
+  `... puppy,wall,baker,door`, `... extras,worst,cap` (each under two minutes), then
+  `python3 test/cast-sheet2.py /tmp/biscuit-scratch-cast/shots <faces.png> sheets/cast-2.png` (faces: the quick look).
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
