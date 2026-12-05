@@ -1804,7 +1804,7 @@ func kit(xf: Transform3D) -> Array:
 	bin.call("bin_lane6", Vector3(45.9, 0.0, LANE.x + 0.55), -0.3, true, "lane")
 	# the child's ball in the road's west half (C: "push the child's ball"; a play street has two)
 	add.call("rball", TownMischief.R_BALL, Vector3(-1.2, ROAD_Y + 0.03, 8.7), 0.0, [], "street")
-	# paint tins by the gap (K: "paint tins with lids on"): they topple
+	# a stack of crates by the gap (K: the junk at the lock-up; the kit's stack is blue crates, not paint tins): they topple
 	add.call("tins", TownMischief.R_STACK, Vector3(51.9, 0.0, -10.3), 0.0, [], "lockup")
 	# a milk crate on the quiet house's path (I.4: "a milk crate")
 	add.call("qcrate", TownMischief.R_CRATE, Vector3(29.6, 0.0, 0.6), 0.0, ["ground"], "quiet")

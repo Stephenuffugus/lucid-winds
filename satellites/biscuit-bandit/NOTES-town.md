@@ -1,7 +1,7 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
-- STATE 10:22: items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
+- STATE 10:36 (DONE for this brief): items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
   (over with the passers-by, below); report 115 written; sheets `home-fronts.png` (10) and `home-alive.png` (9:
   basket and a second later, the door, the yard, the street, night street twice, the night lane, the near map),
   both OPENED. Night run C gave three pictures before the page died: street_mid 96 / 47,967 and a second later
@@ -117,6 +117,12 @@
   reads blue-grey in the evening light (a pendant lamp added after, 9914834bf, for the WORLD lane's pools); a
   second later nothing in the kitchen moves; at the door the way out reads well; in the yard the houses' windows
   were unlit (the glow sat inside the glass: mended b250c8653).
+
+- Worst angles (run F, evening, OPENED; in `sheets/home-alive.png`): under the viaduct (arch_out 44 / 36,080) the
+  tunnel is dark and empty with something pink cut at the lens; over the back wall (over_wall 75 / 49,752) the
+  sheet on the line is a dim slab by a wheelie bin; along the viaduct (along_viaduct 67 / 34,953) the stack I put
+  by the gap is the kit's big blue crates (not paint tins: comment mended) and fills the lens's lower left; no dark
+  strip showed in that frame.
 
 **Asked of the STORY lane (step 10):** her basket (`dog_basket`, above): join it to `greetable` when a nap is
 allowed (it answers "nap" and emits `nap_asked`); call `on_day_part` on HomeLife and HomeLights (both are in
