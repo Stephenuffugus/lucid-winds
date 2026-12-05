@@ -19,7 +19,7 @@ NEW = lambda n: os.path.join(shots, "ev3-%s.png" % n)
 CELLS = [
     (OLD("h05"), "ev2-h05", "OLD cat beat (sheet 2): green lumps"),
     (NEW("c1"), "ev3-c1", "NEW cat 1: the walk up"),
-    (NEW("c2"), "ev3-c2", "NEW cat 2: the sit"),
+    (NEW("c2"), "ev3-c2", "NEW cat 2: the sit (cat step not set!)"),
     (NEW("c3"), "ev3-c3", "NEW cat 3: the wait"),
     (NEW("c4"), "ev3-c4", "NEW cat 4: its answer (down to her)"),
     (OLD("h03"), "ev2-h03", "OLD out of her gate (sheet 2): the posts"),
@@ -28,7 +28,7 @@ CELLS = [
     (NEW("m2"), "ev3-m2", "ONE MEAL 2: in her mouth"),
     (NEW("m3"), "ev3-m3", "ONE MEAL 3: gone from the plate"),
     (OLD("h08"), "ev2-h08", "OLD Tut tut (sheet 2): her face above"),
-    (NEW("t1"), "ev3-t1", "NEW Tut tut: the beat lens"),
+    (NEW("t1"), "ev3-t1", "NEW Tut tut: lens declined (page at 1 fps)"),
     (NEW("a1"), "ev3-a1", "Away unseen: home in her yard"),
     (NEW("l1"), "ev3-l1", "Her eyelids closing"),
     (NEW("k1"), "ev3-k1", "Clumsy bot: where it stuck"),
