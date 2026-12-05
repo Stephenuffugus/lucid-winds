@@ -98,6 +98,35 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## SHEET 3 (`sheets/cast-3.png`): what it shows, what is wrong, the straight answers
+
+Five browser runs on one shared lock (the page closes itself after about six shots; two builds were replaced
+between runs after looking found faults, the served index.pck's md5 checked each time). Costs from the browser:
+the eight people of the level strips with the dog, ground and sky: 23 draw calls, 44.5k triangles (the far ones
+on blob shadows by themselves); four faces under a porch: 19 and 34.9k; one person on a bench: 17 and 21.6k.
+
+Found by looking and FIXED during the shift (each a commit): the best friend's open arms were a straight T at
+1.0 s (60d551250); the friend's call did not read from the front (a palm-up beckon); every curly head's hair cap
+covered the eyes and brows (the child in sheet 2; a black face in run 1) and a dark face lost its features in
+shade (ed0a69526); the show's bench faced the wrong way and the cat hid behind the dog (show only); the seated
+skirt hung down through the bench (d45924387, better, not right).
+
+STILL WRONG in the sheet:
+- The darkest face (sRGB 0.33/0.21/0.15) in shade keeps its eyes but its mouth nearly goes; at 4 m a face is
+  22 px tall and its features 2 to 4 px: happy and fond differ by the tilt and the eyes, which a child may miss.
+- Seated, the back of the skirt still hangs a little below the seat (seen from behind, low).
+- From the player's chase camera, the dog's own body hides most of what a person does at her face (the seated
+  pat, the biscuit at her mouth): the DOG lane's two-shot (camera to her side) is what makes those read.
+- The sleeping cat at 3.4 m is a small grey shape lying down; "asleep" needs it closer or the two-shot.
+- The old lady bending to give: her face stays high above the dog's (she bends from the waist; the crouchers'
+  faces come to within 0.4 to 0.55 m of a dog's head).
+
+Straight answer, "is there any frame left in which a person looks like a broken model?": not in this sheet's
+frames after the fixes. The nearest is the best friend's open arms at about 1.0 s seen from an angle (wide,
+elbows bent, a crouch): a welcome, not a T. No arm is held straight out for more than a second anywhere the rule
+`no_straight_arms` drives (every resident, every level, the approach, the settle and a hello). Not checked: other
+lanes' scenes driving acts with their own points.
+
 ## SHIFT 3 (5 Dec 05:40 to 07:40): what changed for the other lanes
 
 | For | What | How |
