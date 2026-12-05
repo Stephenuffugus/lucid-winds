@@ -12,21 +12,34 @@ except Exception:
     F = FS = ImageFont.load_default()
 def fit(im, w=CW, h=CH):
     im = im.convert('RGB'); im.thumbnail((w, h)); bg = Image.new('RGB', (w, h), (28, 24, 22)); bg.paste(im, ((w - im.width) // 2, (h - im.height) // 2)); return bg
+DIRS = shots.split(':')      # the first folder that has a picture wins (the newest build first)
+TAG = {}
+def find(name):
+    for i, d in enumerate(DIRS):
+        p = os.path.join(d, 'lens-' + name + '.png')
+        if os.path.exists(p):
+            TAG[name] = i
+            return p
+    return None
+def lab(name, text):
+    return text + (' (OLD BUILD: her back)' if TAG.get(name, 0) > 0 and name.startswith(('new', 'in-', 'out', 'stick', 'worst')) else '')
 def cell(name, w=CW, h=CH):
-    p = os.path.join(shots, 'lens-' + name + '.png')
-    if not os.path.exists(p):
+    p = find(name)
+    if p is None:
         im = Image.new('RGB', (w, h), (40, 34, 30)); d = ImageDraw.Draw(im); d.text((10, h // 2 - 8), 'NOT SHOT', fill=(230, 120, 100), font=F); return im
     return fit(Image.open(p), w, h)
 rows = []
 def row(title, items):
     rows.append((title, [(lab, c) for lab, c in items]))
 row('"TUT TUT", OLD: what the player saw (the chase lens), 0.3 / 0.9 / 1.4 / 2.0 / 2.6 / 3.3 s', [('OLD %d' % i, cell('old-%d' % i)) for i in range(1, 7)])
-row('"TUT TUT", NEW: the beat lens, the same moments', [('NEW %d' % i, cell('new-%d' % i)) for i in range(1, 7)])
-row('the lens easing IN (0.1 / 0.2 s) and BACK (0.07 / 0.18 / 0.33 s after her beat); a push of the stick at 1.4 s', [('in 0.1 s', cell('in-1')), ('in 0.2 s', cell('in-2')), ('back 1', cell('out-1')), ('back 2', cell('out-2')), ('back 3', cell('out-3')), ('stick: before', cell('stick-0'))])
+_n = [cell('new-%d' % i) for i in range(1, 7)]
+row('"TUT TUT", NEW: the beat lens, the same moments', [(lab('new-%d' % i, 'NEW %d' % i), _n[i - 1]) for i in range(1, 7)])
+_i1 = cell('in-1'); _i2 = cell('in-2')
+row('the lens easing IN (0.1 / 0.2 s) and BACK (0.07 / 0.18 / 0.33 s after her beat); a push of the stick at 1.4 s', [(lab('in-1', 'in 0.1 s'), _i1), (lab('in-2', 'in 0.2 s'), _i2), ('back 1', cell('out-1')), ('back 2', cell('out-2')), ('back 3', cell('out-3')), ('stick: before', cell('stick-0'))])
 row('the stick: 4 and 20 frames after the push | a hello to ANOTHER DOG to its end: 0.5 / 1.5 / 2.5 / 3.3 s', [('stick +4 f', cell('stick-1')), ('stick +20 f', cell('stick-2')), ('dogs 0.5 s', cell('dogs-1')), ('dogs 1.5 s', cell('dogs-2')), ('dogs 2.5 s', cell('dogs-3')), ('dogs 3.3 s', cell('dogs-4'))])
 # asleep: the two frames and their difference, marked
-a = os.path.join(shots, 'lens-breath-in.png'); b = os.path.join(shots, 'lens-breath-out.png')
-if os.path.exists(a) and os.path.exists(b):
+a = find('breath-in'); b = find('breath-out')
+if a and b:
     ia = Image.open(a).convert('RGB'); ib = Image.open(b).convert('RGB')
     df = ImageChops.difference(ia, ib).convert('L').point(lambda v: 255 if v > 18 else 0)
     mark = ib.copy(); red = Image.new('RGB', ib.size, (255, 40, 40)); mark.paste(red, (0, 0), df)
