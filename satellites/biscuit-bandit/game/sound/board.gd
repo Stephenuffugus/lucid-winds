@@ -99,7 +99,7 @@ func real_count() -> Array:
 
 func _title() -> String:
 	var rc := real_count()
-	return "Real files: %d of %d.  Tap a sound to hear it (FILE = a real file, made = made in code)." % [rc[0], rc[1]]
+	return "Real files: %d of %d   (FILE = a real file, made = made in code)" % [rc[0], rc[1]]
 
 func _button(txt: String, tab := false) -> Button:
 	var b := Button.new()
@@ -281,5 +281,5 @@ func _bridge(a) -> Variant:
 			marks[(c as Button).text.replace("\n", " ")] = c.get_meta("real")
 	if d.has("music"):
 		return MusicScript.it.cmd(d["music"]) if MusicScript.it else {}
-	return {"real": rc[0], "of": rc[1], "title": title.text, "marks": marks, "voices": eng.voices(), "file_stats": SoundEngine.file_stats,
+	return {"real": rc[0], "of": rc[1], "title": title.text, "marks": marks, "voices": eng.voices(), "file_stats": SoundEngine.file_stats, "last_file": eng.last_f,
 		"group": group, "buttons": grid.get_child_count(), "baked": SoundEngine.cache.size(), "queue": eng.queue.size(), "armed": SoundEngine.armed, "muted": SoundEngine.muted, "stats": eng.stats, "bake_ms": by}

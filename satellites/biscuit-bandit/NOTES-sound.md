@@ -5,12 +5,41 @@
 ## 5 Dec, brief 109: REAL FILES WILL REPLACE THE MADE SOUNDS (the owner judged the made ones not good)
 
 ### RESUME (brief 109; keep true after every step)
-- Branch `biscuit-sound-dec04`, merged the head of `biscuit-world-dec04` (90fd57aa0, a fast-forward). Rules 5/5 after the merge (every_sound, bake, paws, board, run).
-- DONE: 1 how the phone build plays files (below); 2 a file replaces a made sound (`game/sound/files/`, `sound.gd`); 3 music (`game/sound/music/`, `music.gd`); 4 the made sounds turned down (`levels.gd`, top). Rules 6/6 (+ the five-minute `run`, green after the merge).
-- DONE: 5 THE LIST `/home/codespace/lw-drafts/drops-dec04/biscuit/SOUNDS-TO-BRING.md` (127 sounds, 278 takes; 81 play the moment a file lands; top twenty first; formats and what a file must be free of). Also: the air of a place as one file (`air_<place>[_<part>]`, `air.gd`), paws on cobble/carpet/tile/metal.
-- NEXT: 6 the board shows what is real; then the browser proof (test files in place) and the report.
-- Test files: `node test/sound-test-files.mjs <dir> [--long]` then `/tmp/blender-4.0.2-linux-x64/blender --background --factory-startup --python test/sound-encode.py -- <dir>` (Blender's own ffmpeg is the only Ogg/MP3 encoder on this box; get it with `flock /tmp/get-blender.lock tools/hero/get-blender.sh`). Never committed: scratch only.
-- Probe: `OUT=/tmp/biscuit-scratch-sound/webp test/sound-files-build.sh res://sound/test/files_probe.tscn <files>`, serve that `web/` on 8963, `BB_PORT=8963 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/sound-files-probe.mjs`.
+- Branch `biscuit-sound-dec04`, merged the head of `biscuit-world-dec04` (90fd57aa0, a fast-forward). Rules after the merge: 5/5 (every_sound, bake, paws, board, the five-minute `run`).
+- **ALL SIX STEPS DONE:** 1 how the phone build plays files (below); 2 a file replaces a made sound (`game/sound/files/`, `sound.gd`); 3 music (`game/sound/music/`, `music.gd`); 4 the made sounds turned down (`levels.gd`, the top); 5 THE LIST `/home/codespace/lw-drafts/drops-dec04/biscuit/SOUNDS-TO-BRING.md` (127 sounds, 278 takes; 81 play the moment a file lands; the top twenty first); 6 the board marks FILE or made and counts "Real files: N of M", and has a Music group. Also: the air of a place as one file (`air_<place>[_<part>]`, `air.gd`), paws on cobble, carpet, tile and metal.
+- Rules: **6/6** by default (every_sound, bake, paws, board, files, music) + `run` (five real minutes).
+- Browser proof (`test/sound-files-proof.mjs`, the board with test files, phone autoplay rule): see "The proof" below.
+- NEXT (not in this brief): the owner brings files (the list); the WORLD lane's three asks below; the bed files will want the made birds/breeze turned down in `levels.gd` when they come.
+- Commands:
+  - rules: `BB_SCRATCH=/tmp/biscuit-scratch-sound tools/check.sh 300 res://main.tscn` then `BB_SCRATCH=/tmp/biscuit-scratch-sound node test/sound-rules.mjs` (files, music: in the copy `/tmp/biscuit-scratch-sound/projf` with test files; about 45 s)
+  - test files: `node test/sound-test-files.mjs <dir> [--long]` then `/tmp/blender-4.0.2-linux-x64/blender --background --factory-startup --python test/sound-encode.py -- <dir>` (Blender's own ffmpeg is the only Ogg/MP3 encoder on this box: `flock /tmp/get-blender.lock tools/hero/get-blender.sh`; a pip install was refused). Never committed: scratch only. The rules make their own WAVs and use the Ogg/MP3 ones only if Blender made them.
+  - probe (step 1): `OUT=/tmp/biscuit-scratch-sound/webp test/sound-files-build.sh res://sound/test/files_probe.tscn <files>`, serve that `web/` on 8963, `BB_PORT=8963 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/sound-files-probe.mjs`
+  - proof: `OUT=/tmp/biscuit-scratch-sound/webr test/sound-files-build.sh res://sound/board.tscn paw_pavement.ogg bark_1.wav bark_2.mp3 bark_3.ogg`, serve `webr/web` on 8963, `... node test/sound-files-proof.mjs`
+
+### How it works (for the next builder)
+- **A file wins:** `sound.gd` lists `res://sound/files/` once, at the first play (`ResourceLoader.list_directory`, which sees the original names in an export), and maps `name.ogg` / `name_N.ogg` to the sound `name` (any of ogg, mp3, wav, mixed). A file is loaded the first time it plays (`file_stream`), kept, and a file that will not load is dropped from its list for good (the made sound plays). Takes are random, never the same one twice running. Same pool of 12, same fade with distance, same random pitch (the sound's own spread, else 0.04) and loudness (+-1.2 dB). Its level: `Levels.FILES_DB + FILE_DB[file stem or sound name]`. A file longer than `STREAM_OVER_S` (8 s) plays with `playback_type = STREAM`. A name with a file and no recipe plays too (group "things" on the board; `air_` names loop). The baker skips a sound a file replaces.
+- **Loops swelled by `air.gd` and the board** read the level the play used (`p.get_meta("gain_db")`), so a loop file plays at its own level.
+- **Music:** `music.gd`, one node at the root (`Music.ensure`, called by every `sfx` and the board). It watches `get_tree().current_scene` (the world swaps places as the current scene) and maps the scene file to the drawer's place (`SCENE_PLACE`). Songs: read from `res://sound/music/` on the box (the folder is `.gdignore`d, so FileAccess reads the raw file and it never enters the pck), fetched with HTTPRequest from `<page>/music/<file>` on the web, made with `load_from_buffer`, played on one of two STREAM players with a crossfade. Keeps 3 songs at most. A song that fails is never tried again; with none left the old music fades away.
+- **The bed:** `air.gd` plays `air_<place>_<part>` or `air_<place>` (a file) through the pool, flat, faded in to `Levels.AIR_BED_DB`; joins the group `day_listener` (STORY's `on_day_part(part, fade)`).
+- **The root `.gitignore` ignores every `music/` folder** (the studio's soundtrack repo); `game/sound/.gitignore` re-includes this one (`!music/`), so his songs DO get committed.
+
+### Shared changes (brief 109)
+- `tools/build-web.sh`: one line before the sizes (`rm -rf "$OUT/music"`) and one block at the end: if `game/sound/music/` holds songs, copy them to `$OUT/music/` and add a line to SIZES.txt. Adding only; with no songs nothing changes.
+
+### Asked of the other lanes (brief 109)
+- **WORLD:** (1) `tools/release-web.sh` stages only named files: add the `music/` folder of `$WEB` to the stage when it exists (`[ -d "$WEB/music" ] && cp -r "$WEB/music" "$STAGE/"`); (2) `sw.js`: do not precache `music/` (fetch it when asked; caching after the first play is fine); (3) the page's music switch: a toggle that sets `window.bbMusicOff = true/false` and `localStorage["bb_music"] = "0"/"1"` (the game reads it twice a second; `?music=0` works already), beside the mute (`window.bbMuted`, asked on 4 Dec).
+- **TOWN:** `ground_kind(p)` may now answer `cobble`, `carpet`, `tile`, `metal` as well (STEP10's list): a `paw_<ground>` file plays when it comes, the nearest made paw until then.
+- **STORY:** call `on_day_part(part, fade_seconds)` on the group `day_listener` (STEP10 already says so): the air's bed follows it. The new names on the list (`lady_hum`, `postman_whistle`, `shop_bell`, ...) are yours or CAST's to call with `sfx.play(name)` / `sfx.play_at(name, at)` when their moment is built; a name with no file is silent until it comes (no made recipe).
+- **CAST:** the same for each resident's own sound (the list, part 4: `postman_whistle`, `child_giggle`, `gardener_hmph`, `gardener_snore`, `baker_hum`, `puppy_yap`, `squirrel_chatter`).
+
+### Decisions I made alone (brief 109)
+- Music is never packed and is fetched after the start (measured cost of packing: about a fifth of the first visit per song), played as a stream (measured: whole = 1.35 s freeze, 121 MB).
+- Any file longer than 8 s streams. Short sounds: WAV recommended over Ogg (measured: an Ogg carries about 4 KB of header; a WAV is squeezed 4x on import).
+- The made sounds: all -6 dB; paws -14 more (very quiet, not off); growl and purr -10; birds -12.
+- The bed (`air_<place>`) and the paws on new grounds: added so that 81 of the list's sounds play the day the file lands, not only the 66 called today.
+- Takes: random, never twice running (as the made variants), not a fixed rotation.
+- Music: 2.5 s crossfade, 3 s fade in, 2 s between songs, -14 dB; one song carries on across places that share it.
+- The test files are made in code and encoded by Blender's ffmpeg in scratch, never committed.
 
 ### Step 1: how the phone build plays sound files (PROVEN in headless Chrome, 5 Dec 02:45, Chrome started with the phone's rule `--autoplay-policy=user-gesture-required`; Web Audio watched from inside the page)
 - **Playback kind:** Godot 4.7.2's web default is **Sample** (`audio/general/default_playback_type.web` = 1): when a sound first plays, the engine decodes the WHOLE sound itself (in WebAssembly) and hands the browser a float buffer; the browser plays it with a Web Audio buffer source. The browser's own decoder is never used (0 `decodeAudioData` calls), so **Ogg plays on an iPhone too**: the engine decodes it, not Safari.
