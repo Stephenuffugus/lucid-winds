@@ -11,6 +11,13 @@
 - 9c9daa271 the tours hb1/hb2 and the play job. 3a6a9dcc5 ITEM 3 in code (unseen): real lights at the 7 lamps
   nearest her (`_near`/`_assign`, `_lamp_info`), no painted disc in the full look, post shadows (`_post_shadows`,
   `_home_posts`), 3 window lights (`_win_spots`). Rules 32 ok / 4 fail (reads by part: old rows).
+- ITEM 1 MEASURED (W=422 = the same frustum; the cast's rounds in): hb1 on b16 (8b235d3ab), hb2 on b17 (3bf419ebe):
+  green_street ev 105 / **63,433 OVER**, night 99 / 52,379; gate 77 / 55,637, 70 / 50,491; street_mid 80 / 40,024,
+  79 / 36,346; postman 96 / 46,035, 90 / 46,279; child 62 / 33,712, 59 / 33,436; baker 67 / 39,353, 64 / 35,385;
+  arch_street 94 / 49,142, 93 / 45,674; lane_join 69 / 42,774, 62 / 41,208; green 40 / 29,141, 36 / 27,909;
+  gardener 41 / 31,874, 40 / 28,394; lane 99 / 54,945, 88 / 47,869; along_viaduct 63 / 35,401, 56 / 29,945.
+  Only green_street at evening is over. hbx (chain20) measures what the evening sun's shadow costs there.
+- b17 = 3bf419ebe (items 3, 4, 5 in code) serves on 8959 from 12:23; special3 and play run on it.
 - TOWN (job 130) has HomeLamps (13: 3 street, 9 porch, 1 shop), HomeBasket, the kitchen: NOT merged (its notes
   still say green_street 141 / 64,387 OVER at 12:05). Merge only when its notes say the table is under.
 
