@@ -417,8 +417,8 @@
 - The beat lens's numbers (12 % to spare, 1.3-2.6 m, the dog's eye height, 20 degrees toward the dog) are mine,
   chosen from four swings shot side by side (0, 20, 34); the DOG lane may tune them.
 - The night face is a fill in the cast's own shader on the part hook, NOT a light WORLD adds: free, my lane, and
-  no wait on another lane. Its value 1.2 is from one sweep (1.0 / 1.2 / 1.7); 1.7 made faces brighter at night
-  than at noon.
+  no wait on another lane. Its value 1.2 is from one sweep (1.0 / 1.2 / 1.7); 1.7 made the darker faces as bright at night
+  as at noon.
 - At night the postman STANDS in his doorway instead of sitting on his step (the book says "on his step").
 - The bubble's words are capped at 26 px on the screen (the close lens made them 53 px).
 - The pictures wear the WORLD lane's step 10 light (42f8a8345) copied into a scratch copy only, never committed.
