@@ -9,8 +9,9 @@ BUILT: she faces away (proven), every place opens on a three-quarter view behind
 guard, Her lunch opens on the dog, Meet the neighbours opens between the old lady (face 43 px) and the postman with
 extras and the puppy, the van's rear dressed, Evening warmer, the market lit in its view, the music plumbing.
 **07:16 RELEASED step 9: biscuit-web-dec04 390a42a51 from 5a5fa8677, DRY green (never release step 9 again);
-PHONE-BUILD.txt line one written.** NOW: `chain6.sh` (lights, handback, Kitchen + Garden, Town re-shoot, worst) on the
-release served on 8959, then the sheet `sheets/world-step9.png` and report 108 (an early one is written).
+PHONE-BUILD.txt line one written.** DONE 07:50: every picture run, the budget table (worst Meet the neighbours 69 / 58,779), the sheet
+`sheets/world-step9.png` (opened, nine faults listed in NOTES-world.md), report 108. Branch after the release: 909c7bc06
+(Her lunch's opening cuts instead of gliding past the cottage: NOT released). Next shift: NOTES-world.md "NEXT SHIFT FIRST".
 
 **State, 5 Dec 2026, 05:10 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top), DONE
 but for three pictures:** the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8

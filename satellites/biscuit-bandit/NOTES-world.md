@@ -91,7 +91,28 @@ Worst line: Meet the neighbours at second one, 69 / 58,779 (1,221 triangles to s
 near her with real shadows, eight extras, the puppy). Home passes (step 8: 87 / 68,619): the TOWN lane's cut did it,
 I removed nothing. The Kitchen's 129 draw calls is the nearest to 150.
 
-- AFTER THE RELEASE: `chain6.sh` (lights, handback, Kitchen + Garden budget, the Town re-shoot, worst), the sheet.
+- DONE 07:47: the sheet `sheets/world-step9.png` (319 KB, 20 cells, OPENED). What is wrong in it:
+  1. Her head from behind still reads as a small face at phone size in every second one (the pale oval on the back of
+     her skull over the blue collar, framed by the ears): the three-quarter view helps (her length and ear show) but
+     does not cure it. The DOG lane's (asked below, exactly where).
+  2. Her lunch, second one: the opening look glides past the corner of her cottage (wall, drainpipe, no dog) for about
+     a second: MY fault, in the release, mended on the branch (909c7bc06), said in the release line.
+  3. Her lunch's hand-back: NOT SHOT (the page died at story second 4.3 of 9).
+  4. Meet the neighbours: the grown-ups' heads at the top edge, the old lady's under the pill and bowed over the dog
+     (the proximity pat keeps her standing), her knee through her skirt.
+  5. Kitchen: cramped, a pale wall fills the left half; 129 draw calls, the nearest to 150.
+  6. The market at Night: still flat blue round a dark doorway; my far row of lamps does not show in this view.
+  7. Home along the viaduct: the dark slab (a long narrow dark box at the viaduct's foot) still reads as a pit.
+  8. Street at Evening: a lilac dusk more than a golden evening; the van is out of the frame now, and its dressed rear
+     end was NEVER SEEN in a picture.
+  9. WORST on purpose (Her lunch at Night, left still): the drift no longer goes over the wall (guard held), but a gold
+     paw sign floats in mid-air by her door, the cat sits half under the paw-print strip, and the view is 87 / 59,332
+     (668 triangles to spare).
+- AFTER THE RELEASE: `chain6.sh` ran all five parts (07:14 to 07:46). My server on 8959 is stopped.
+- NEXT SHIFT FIRST: (1) the director decides on pinning step 9 knowing fault 2 (Her lunch's first second); (2) the DOG
+  lane mends the back of her head; (3) Meet the neighbours: no proximity answer for the first seconds so the old lady
+  and the postman bend to her, the Hello paw gives the answer; (4) the TOWN lane's slab and the market's doorway;
+  (5) measure Her lunch and Home at Night and see the hand-back (a page that lives longer than 170 s).
 
 ## Asked of the DOG lane (step 9)
 1. **What reads as a face from behind, exactly** (`shots/s9-face-street-t01.png` zoomed, the chase camera at 844 x 390,

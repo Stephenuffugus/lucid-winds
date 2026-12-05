@@ -13,9 +13,14 @@ try:
 except OSError:
     font = ImageFont.load_default()
 done = 0
+seen = set()
 for line in open(os.path.join(shots, "s9-facts.jsonl")):
     f = json.loads(line)
     w = WHEN.get(f.get("when"))
+    # the first fact for a picture is the one taken with it (later runs write "second one" facts for the same place)
+    if (f.get("tag"), w) in seen:
+        continue
+    seen.add((f.get("tag"), w))
     scr = f.get("screen") or {}
     if not w or not scr.get("mid") or not scr.get("nose"):
         continue
