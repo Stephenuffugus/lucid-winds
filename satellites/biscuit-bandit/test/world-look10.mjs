@@ -66,6 +66,10 @@ const TOURS = {
     { part: 'evening' }, { view: 'h:green_street', settle: 2 }, { part: 'midday', shot: 'm-green_street' },
     { view: 'h:baker', settle: 2 }, { part: 'night', cam: { yaw_off: 2.6, boom: 4.5, h: 0.35, look_h: 2.2, fov: 70 }, shot: 'n-worst-shopfront-low' },
   ] },
+  // brief 132 item 1: Home's twelve views at evening and at night, numbers only (run at W=422: the same frustum,
+  // a quarter of the pixels, so 12 rows fit the page's life); the cast's rounds are in Home by default
+  hb1: { q: '?place=home&title=0&light=evening', steps: [].concat(...H12.slice(0, 6).map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hb-${v}-evening` }, { part: 'night', num: `hb-${v}-night` }])) },
+  hb2: { q: '?place=home&title=0&light=evening', steps: [].concat(...H12.slice(6).map(v => [{ view: 'h:' + v, settle: 2 }, { part: 'evening', num: `hb-${v}-evening` }, { part: 'night', num: `hb-${v}-night` }])) },
   // the budget, full look, evening and night, every place in the drawer (cast present where the place has one)
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },
@@ -75,7 +79,27 @@ const browser = await launch();
 try {
   const tourName = JOBS[0].startsWith('tour:') ? JOBS[0].slice(5) : '';
   const W = +(process.env.W || 844), H = Math.round(W * 390 / 844);
-  if (JOBS[0] === 'title') {
+  if (JOBS[0] === 'play') {
+    // brief 132: second one after Play, from a page that starts on the title and gets a REAL touch on Play
+    // (no page screenshot in this run: the page died after one in briefs 118 and 129); the game's own pictures
+    const { page, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, '?title=1');
+    globalThis.__page = page;
+    console.log('first frame', Math.round(firstFrameMs), 'ms');
+    for (let i = 0; i < 60 && !(await page.evaluate('window.bbTitleOn === true')); i++) await sleep(500);
+    await settle(3);
+    const b = await page.$eval('#t-play', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width, r.height]; });
+    console.log('PLAY at', JSON.stringify(b.map(Math.round)));
+    await page.touchscreen.tap(b[0], b[1]);
+    await q(page, 'look_tour', [{ shot: 'after-play' }, { frames: 2 }, { shot: 'after-play-2' }, { frames: 8 }, { shot: 'after-play-3' }]);
+    let tr = null;
+    for (let i = 0; i < 30 && !late(170); i++) { await sleep(3000); tr = await q(page, 'look_tour', null); if (tr && tr.done) break; }
+    const tall = await q(page, 'look_tour', { png: 1 });
+    for (const row of (tall && tall.rows) || []) {
+      if (row.png !== undefined && tall.png[row.png]) fs.writeFileSync(`${SHOTS}/t-${row.name}.png`, Buffer.from(tall.png[row.png], 'base64'));
+      delete row.png; console.log('TOUR', JSON.stringify(row));
+    }
+    console.log('TITLE after play', JSON.stringify(await q(page, 'title', null)), 'title hidden', await page.$eval('#title', e => e.hidden));
+  } else if (JOBS[0] === 'title') {
     // the title: the page's layer over the corner at evening, then Play; every button measured (48 px and more)
     const { page, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, '?title=1');
     globalThis.__page = page;
