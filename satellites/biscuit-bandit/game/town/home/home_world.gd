@@ -806,7 +806,7 @@ func _repeats() -> void:
 ## Daisies and clover over the green: one MultiMesh of tiny flat flowers (a lawn people sit on, not a carpet).
 func _daisies() -> void:
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.09, 0.09)
+	pm.size = Vector2(0.045, 0.045)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var xfs: Array[Transform3D] = []
@@ -819,7 +819,7 @@ func _daisies() -> void:
 		if Vector2(x - (-18.5), 0).length() < 0.8:
 			continue                      # not on the path
 		xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(x, 0.01, z)))
-		cols.append([Color(0.98, 0.97, 0.92), Color(0.98, 0.97, 0.92), Color(0.98, 0.9, 0.35), Color(0.85, 0.7, 0.9)][rng.randi() % 4])
+		cols.append([Color(0.95, 0.95, 0.9), Color(0.95, 0.95, 0.9), Color(0.95, 0.85, 0.3)][rng.randi() % 3])
 	mm.append(_multi(pm, xfs, cols, "green_daisies", 20.0))
 
 func _multi(mesh: Mesh, xfs: Array[Transform3D], cols: Array[Color], nm: String, vis := 0.0) -> MultiMeshInstance3D:
