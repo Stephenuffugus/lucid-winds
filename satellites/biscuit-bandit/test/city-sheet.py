@@ -20,5 +20,6 @@ for i, (label, view, path) in enumerate(items):
     nums = f'  [{pf[0]} calls, {pf[1]:,} tris]' if pf else ''
     d.text((x + 2, y + 2), f'{i + 1} {label}{nums}', fill=(240, 232, 214))
     sheet.paste(im, (x, y + lab))
+sheet = sheet.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
 sheet.save(out, optimize=True)
 print(out, sheet.size)

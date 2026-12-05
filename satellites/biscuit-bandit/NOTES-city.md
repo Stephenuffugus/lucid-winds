@@ -8,8 +8,10 @@
 - DONE: 1 the street chunk; 2 the skyline and far shapes; 3 the lift (funnel) and the roof chunk; 4 the crossing
   (funnel) and the island chunk, grey boxes first; 5 the statue (21 m, 4,740 triangles, far 277) and the toy ferry;
   6 the asks (WORLD: two drawer places). Both native timers: bar met. Rules 6/6 (`node test/city-rules.mjs`).
-- NEXT: the browser budget table (runs C, D, E queued under the lock at 03:31 to 03:40: shots and numbers land in
-  `/tmp/biscuit-scratch-city/shots/` and `city-perf.json`), the sheet `sheets/city-first.png`, what is wrong in it.
+- DONE: the browser budget table (every view inside: worst the street at second one, 62 calls, 57,418 triangles),
+  the sheet `sheets/city-first.png` (opened, what is wrong in it written below), both timers on the final code.
+- NEXT (a later shift): the asks below; the roof and the tower's foot shot again (run M at 05:05); her far skyline
+  denser; the boat bigger in the quay's frame.
 - The browser on this box draws a frame in 1 to 4 s (load 12 on 2 cores): a look run holds 4 to 6 views at most.
 
 ## Run it
@@ -80,6 +82,77 @@ Seen (opened) and mended before the sheet, in the order found:
   frame by the thread's own CPU clock (`TownStream.cpu_ns()`, read only). If Home's arch ever leads into a city chunk,
   `game/city/city_chunk.gd` (a root, a job list, `want()`, `drop()`, `step(budget)`, `alive()`) is small enough to share:
   say if you want it moved somewhere both lanes own.
+
+## THE BUDGET TABLE (the browser, 844 x 390, the player's camera, the engine's own counters of the drawn frame:
+## both passes, shadows included). Eight passers-by and three dogs live in the street chunk; each view counts
+## whoever is in it. The street chunk alone is 49,600 triangles in 70 meshes; no view draws all of it.
+| View | Where | Draw calls | Triangles |
+|---|---|---|---|
+| first | the street at second one (a fresh page, the avenue's west end looking east) | 62 | 57,418 |
+| cross | the crossroads | 39 | 44,071 |
+| up | looking up, the chase camera (its boom pulled in: it stays level) | 37 | 59,168 |
+| up_eyes | looking up between the towers, from her eyes | 34 | 45,223 |
+| shop | a shop front at her eye height | 25 | 45,703 |
+| lobby | the lobby | 25 | 31,465 |
+| lobby_in | in at the held-open side door (the doorman) | 34 | 42,005 |
+| roof | the roof, the city below | 14 | 28,625 |
+| firstquay | the quay at second one, the boat in (a fresh page) | 26 | 38,020 |
+| deck_ahead | the deck mid-water, the statue ahead | 15 | 24,250 |
+| deck_back | the deck mid-water, facing back (the city behind) | 11 | 25,753 |
+| lawn | the lawn facing the statue | 26 | 43,979 |
+| join | WORST: the join, built street to skyline | 21 | 46,075 |
+| tower_foot | WORST: a tower's top from its foot | 31 | 34,687 |
+| quay_edge | WORST: over the quay's edge into the water | 17 | 34,789 |
+| under_boat | WORST: in the water under the boat's side | 21 | 37,372 |
+
+The worst line: **the street at second one, 62 draw calls and 57,418 triangles** (it was 72,674 at first, then
+62,874, then 60,234: each cut is in "What the pictures showed"). Every other view is under 46,100 triangles and 40
+draw calls. `up` (the chase camera with its boom pulled in) is kept only to show it does not look up.
+
+How it stays inside (what is shared or batched):
+- ONE material for everything that does not move (`CityGeo.city_mat()`): the windows are a pattern in its shader,
+  4,473 windows on 122 floors of 8 buildings (6 to 30 floors) cost no triangle; a tower is a dozen boxes.
+- The street is baked into 12 m pieces a side and a group: the big things (fronts, awnings, trees, cars) cast the
+  sun's shadow and are drawn at any distance; the small things (goods in the windows, flowers, bins, hydrants,
+  benches, the cart) are not drawn past 14 m from their piece's middle and cast none; the towers above the shops cast
+  none (the sun's shadows reach 12 m: a tower's shadow would pop in near her).
+- People past 15 m are a 120-triangle stand-in in their own colours; dogs past 14 m a 150-triangle stand-in (the
+  CAST lane's people are about 2,200 triangles, the scruffy dog 8,103).
+- The skyline is ONE mesh of 288 triangles (48 towers: a front, a side and a top each); the shells round the chunk
+  one mesh of 2,116; the street's own buildings far off one mesh of 972; her far shape 277.
+
+## THE SHEET `sheets/city-first.png` (opened 05:05; 15 frames; frames 6 and 11 shot again after it, see below)
+Straight answers:
+- **Does it feel like a BIG city from a dog's height?** Yes from her eyes looking up (frame 2: the 30-floor tower's
+  windows run to the sky, its clock, the brick neighbour leaning in) and at the crossroads (frame 4: towers on every
+  corner, the skyline at every street end). No from the chase camera on the pavement (frame 1): its frame stops at the
+  second floor, so there it is a busy street, not a tall one, and the chase camera cannot tilt up (asked of the DOG
+  lane). The city is dense where she walks: parked cars, a cart, crates of fruit, trees, lamps, people.
+- **Would a child want to get on that boat?** I think yes, once it is close: a small blue and white boat with a red
+  funnel, a skipper in a white cap who waves when the horn goes (the horn also answers her bark), a gangway straight
+  onto a deck she can trot round, and the statue in view across the water from the moment she steps onto the quay.
+  But from the quay (frame 7) the boat is small and its blue hull is hidden below the quay's edge, so it reads first
+  as a white cabin; and the horn has no sound yet (no sound is made in code).
+
+What is wrong in the sheet (worst first):
+1. **She faces the lens in most held frames** (3, 5, 6, 12, 14). The view keeps her heading; her body still turns
+   round to the lens: it is the dog lane's open fault (step 8, point 1), not the city's, but the city shows it most.
+2. **The roof (6) does not show "the whole city below"**: the bird bath's water fills the foreground and past the
+   railing the far towers are grey shapes. Shot again from the west railing (frame below, run M).
+3. **A tower's top from below (11)**: from under the lobby's canopy the lens sees the canopy and her own ear. Shot
+   again from the quay side, out from under it (run M).
+4. **The shop front (3)**: a passing child fills the right third of the frame from 1 m; the goods read (loaves, cakes,
+   flowers), the faces of the shops are dim.
+5. **The quay (7)**: the boat is small at the right; the bench fills the left.
+6. **The deck facing back (15)**: the camera climbs over the cabin and looks straight down at her. Not a place a
+   player stands long, but it shows the follow camera has no good place beside the cabin.
+7. **The lawn (9)**: she stands whole in the frame now, torch and crown; the pedestal is big and grey beside a
+   smallish figure (as the real one is), the lawn is a flat even green.
+8. **The join (10)** works: the builders' boards (a house, a tree, a sun, two orange blobs meant as a dog that do not
+   read as one) with the city going on above them, never a flat card.
+9. The far skyline reads as pale grey blocks from the deck (8), not as a city of windows: too far and too few.
+10. In the water by the boat (13): she paddles beside the blue hull, its red waterline and tyres: not a fright, and
+   nothing see-through.
 
 ## Asked of the CAST lane
 - People far off: a person is 1,900 to 2,400 triangles at any distance. The city shows a 120-triangle stand-in in the
