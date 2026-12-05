@@ -17,7 +17,7 @@ func _ready() -> void:
 	if h is Node3D:
 		head = h
 
-# ---- the moods a person's beat calls (brief 127): a COPY of the DOG lane's caught look
+# ---- the moods a person's beat calls (brief 128): a COPY of the DOG lane's caught look
 # (dog.gd _caught_channels, 5 Dec, CAUGHT_HOPE 0.9) for the show only; the game's dog does its own
 var caught_t := 0.0
 var caught_len := 0.0

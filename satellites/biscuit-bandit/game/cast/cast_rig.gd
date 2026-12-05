@@ -441,7 +441,7 @@ static var face_v := 2
 ## (sRGB luma 0.3/0.59/0.11): no skin darker than this, its hue kept.
 const FACE_FILL := 0.6
 const SKIN_FLOOR := 0.3
-## (brief 127 item 5) A DEEP skin keeps its own colour down to DEEP_FLOOR (the fix that saved the faces
+## (brief 128 item 5) A DEEP skin keeps its own colour down to DEEP_FLOOR (the fix that saved the faces
 ## had lifted every skin to SKIN_FLOOR: the cast lost its one deep tone). Below SKIN_FLOOR a face reads by
 ## LIGHTER, WARMER features instead (is_deep): rosy-brown lips lighter than the skin, a sheen on the lids,
 ## the cheekbones and the nose, lighter palms; never a lighter skin.

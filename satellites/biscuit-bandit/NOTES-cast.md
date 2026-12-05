@@ -1,7 +1,7 @@
 # NOTES-cast.md: Biscuit Bandit, the CAST lane (brief 73, 4 Dec 2026 evening)
 
 ## RESUME (keep this true after every commit)
-- SHIFT 6 (brief 127?, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
+- SHIFT 6 (brief 128, STEP 10 again: "Tut tut" as a comic beat, a marker that is the friend, step four at 12 m,
   night faces, one deep skin tone back; from 10:26 UTC 5 Dec; the box booted 00:29 and may stop ~11:00).
   Merged the dog's step 10 head 5d7f63179 (`biscuit-dec04`); rules 71/71 on it after one mend: the dog's body
   now carries a SHADOWS_ONLY stand-in mesh, so `scruffy_dog` counts the meshes that are SEEN.

@@ -79,7 +79,7 @@ func show_text(t: String) -> void:
 	visible = true
 	_fit()
 
-## (brief 127) It stays INSIDE the picture: a head near the top of the frame (the chase lens on a
+## (brief 128) It stays INSIDE the picture: a head near the top of the frame (the chase lens on a
 ## grown-up on her step: "Tut tut!" was cut off) puts it lower beside the head; near the right
 ## edge it goes to the head's other side.
 func _fit(cam: Camera3D = null) -> void:

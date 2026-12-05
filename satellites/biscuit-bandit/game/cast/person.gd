@@ -50,12 +50,12 @@ const ACTS := {"wave": 2.2, "point": 2.0, "tut": 2.2, "shoo": 2.0, "startle": 1.
 	# 5 Dec (STORY): "treat_up" a biscuit held up above her for a trick (Sit, Speak, Up), at = her head
 	"treat_up": 2.8,
 	# 5 Dec, step 10 (brief 116 item 3): the old lady's comic beats, played through perform():
-	# "tut_tut" (brief 127, the comic beat: the gasp, hands to hips, ONE huge wag of the whole arm
+	# "tut_tut" (brief 128, the comic beat: the gasp, hands to hips, ONE huge wag of the whole arm
 	# bent right down to the dog, a hand over her mouth fighting the grin and losing, a laugh, a
 	# ruffle of the dog's ears and a kind shoo; 3.9 s), "gasp" (an empty plate: hands to her cheeks).
 	# "tut_tut_v1" is the morning's smaller one, kept ONLY for the sheet's OLD row (remove after the look).
 	"tut_tut": 3.9, "tut_tut_v1": 4.0, "gasp": 1.8,
-	# brief 127 item 3: a BEST FRIEND who sees her coming (within BEST_R = 12 m): the whole arm
+	# brief 128 item 3: a BEST FRIEND who sees her coming (within BEST_R = 12 m): the whole arm
 	# waved high, the other hand cupped to the mouth for a call, a step toward her, then down
 	# with a hand held out to her
 	"hail": 4.2}
@@ -183,7 +183,7 @@ signal reacted(level: int, what: String)
 signal voice(what: String)                  # "greet": the friend's greeting sound (the SOUND lane's file)
 const REACT_R := 5.0
 const REARM_R := 7.5
-const BEST_R := 12.0               # a best friend greets her from this far (brief 127 item 3)
+const BEST_R := 12.0               # a best friend greets her from this far (brief 128 item 3)
 var _far_armed := true
 const BEST := {"old_lady": "clap", "postman": "open_arms", "child": "dance", "gardener": "slap", "baker": "delight", "shopkeeper": "delight"}
 const BEST_SEATED := {"dance": "delight", "open_arms": "clap"}
@@ -501,7 +501,7 @@ func _life_tick(dt: float, moving: bool) -> void:
 		_near_still = dist < DOWN_R and lp.z < 0.6 and _dog_still > 0.6 and not moving
 		_warm_to = dp if (friend >= 2 and dist < (BEST_R if friend >= 3 else REACT_R) + 0.5 and hello_step == "") else null
 		if react_near and friend >= 3:
-			# brief 127 item 3: a best friend sees her coming from BEST_R (in front, within ~110 degrees)
+			# brief 128 item 3: a best friend sees her coming from BEST_R (in front, within ~110 degrees)
 			if dist > BEST_R + 2.5:
 				_far_armed = true
 			elif _far_armed and dist < BEST_R and dist > REACT_R and lp.z < 0.35 * dist and hello_step == "" and act_name == "" and performing == "" and not moving:
@@ -1316,7 +1316,7 @@ func _shapes() -> void:
 		var bc := hair.darkened(0.25) if age != "old" else Color(0.62, 0.6, 0.58)
 		if v2:
 			# an old face's grey brows held a little darker (a pale skin under the blue night: 1.12:1 in run 13)
-			# (brief 127 item 4) an old face's brows darker still and thicker: the far brow at the head's edge
+			# (brief 128 item 4) an old face's brows darker still and thicker: the far brow at the head's edge
 			# against white hair read 1.04-1.09:1 at night (run 17)
 			bc = CastRig.darker(bc, skin, 0.4 if age != "old" else 0.22)
 		if lo:
@@ -1988,7 +1988,7 @@ func pose_frame(dt: float) -> void:
 			hd_p += 0.1 * up
 			root_y += 0.03 * s * sin(PI * clampf(k / 0.2, 0.0, 1.0))
 		"tut_tut":
-			# THE COMIC BEAT (brief 127), 3.9 s, every part big enough to read from the chase lens:
+			# THE COMIC BEAT (brief 128), 3.9 s, every part big enough to read from the chase lens:
 			# k 0 to .1 the GASP (both hands fly to her cheeks, a start back); .09 to .2 HANDS TO HIPS;
 			# .18 to .5 ONE HUGE WAG: the right arm flies up high, she bends right down to the dog's
 			# level (knees, back) and the WHOLE straight arm sweeps across once, "tut" one way, "tut"

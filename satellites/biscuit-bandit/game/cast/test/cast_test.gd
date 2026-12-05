@@ -2120,7 +2120,7 @@ func _case_face_contrast() -> Dictionary:
 			"brow": snappedf(CastRig.luma(br) / ys, 0.01), "pupil": snappedf(CastRig.luma(ir) / ys, 0.01), "lips": snappedf(CastRig.luma(lp) / ys, 0.01), "lip_hue": snappedf(dh, 0.1),
 			"deep": deep, "sheen": snappedf(CastRig.luma(CastRig.sheen_of(sk)) / ys, 0.01)}
 		rows.append(row)
-		# (brief 127 item 5) a DEEP skin (luma DEEP_FLOOR..SKIN_FLOOR) keeps its colour and reads by LIGHTER
+		# (brief 128 item 5) a DEEP skin (luma DEEP_FLOOR..SKIN_FLOOR) keeps its colour and reads by LIGHTER
 		# features: lips at least 1.55 x its luma and rosier, a sheen at least 1.7 x
 		var lips_ok: bool = (row["lips"] >= 1.55 and row["sheen"] >= 1.7) if deep else (row["lips"] <= 0.551)
 		if ys < CastRig.DEEP_FLOOR - 0.001 or ys > 0.645 or row["brow"] > 0.401 or row["pupil"] > 0.301 or not lips_ok or dh < 5.0 or not (sk.r >= sk.g and sk.g >= sk.b):
@@ -2395,7 +2395,7 @@ func _case_marks_clear() -> Dictionary:
 	cam.queue_free()
 	return {"pass": ok, "views": res}
 
-## (brief 127 item 2) A friend's marker IS that friend: their own face from their own body's
+## (brief 128 item 2) A friend's marker IS that friend: their own face from their own body's
 ## colours and shapes (a table row each: skin or coat, hair and its style, hat, glasses), the
 ## rows all different; a stranger has none until the first hello (met(), or the dog's own
 ## said_hello signal); at most a quarter of the person's height ON SCREEN (seen from 7 m);
@@ -2499,7 +2499,7 @@ func MAX_ROWS(m: CastFriendMarks) -> Array:
 		out.append(int(w[5]))
 	return out
 
-## (brief 127 item 3) Step four is a different person from step one at seven metres: she walks
+## (brief 128 item 3) Step four is a different person from step one at seven metres: she walks
 ## in from 14 m at a walk (1.6 m/s) toward two of the same role, one who knows her (step one of
 ## the sheet: level 1) and a best friend (level 3). The best friend starts between 12 and 10 m
 ## (at 7 m, at a walk, she is down with a hand out; at a trot still waving):
@@ -2570,7 +2570,7 @@ func _case_best_from_far() -> Dictionary:
 		out[role] = rows
 	return {"pass": ok, "roles": out}
 
-## (brief 127 item 4) Every place a resident is SHOWN at night (and the old lady's door, the night
+## (brief 128 item 4) Every place a resident is SHOWN at night (and the old lady's door, the night
 ## "Tut tut") has its light in CastRounds.NIGHT_LIGHTS: within 1.2 m across and over the head (the
 ## light reaches the face), warm, reaching at least 3 m.
 func _case_night_lit() -> Dictionary:
@@ -2596,7 +2596,7 @@ func _case_night_lit() -> Dictionary:
 		ok = ok and lit
 	return {"pass": ok and need.size() >= 3, "places": res}
 
-## (brief 127) A bubble stays inside the picture: the chase lens on the old lady on her step
+## (brief 128) A bubble stays inside the picture: the chase lens on the old lady on her step
 ## (her head near the top of an 844 x 390 frame) and with her at the right edge.
 func _case_bubble_on_screen() -> Dictionary:
 	var sv := SubViewport.new()
@@ -2638,7 +2638,7 @@ class SayDog extends Node3D:
 ## perform("tut_tut"): four seconds; hands to her hips, the right one wags a finger, the head
 ## shakes, then a half smile and a kind shoo; a bubble "Tut tut!" then "Go on, you."; her sound.
 func _case_perform_tut_tut() -> Dictionary:
-	# brief 127: "Tut tut" as a comic beat, played AT the dog (0.75 m in front of her), under 4 s:
+	# brief 128: "Tut tut" as a comic beat, played AT the dog (0.75 m in front of her), under 4 s:
 	# the gasp (hands to the cheeks), hands to hips, the windup (the finger high over her head),
 	# bent right down to the dog, ONE huge wag of the straight arm across in front of the dog,
 	# the hand over her mouth (the grin fighting), the laugh, a ruffle of the dog's head, the

@@ -1,4 +1,4 @@
-"""The CAST lane's sheet for brief 127 (sheets/cast-evening-2.png): from the PLAYER'S camera at
+"""The CAST lane's sheet for brief 128 (sheets/cast-evening-2.png): from the PLAYER'S camera at
 844 x 390 in the WORLD lane's evening and night (game/cast/cast_show5.tscn, test/cast-shots5.mjs):
 the "Tut tut" in six frames from the two-shot and six from the chase lens, OLD beside NEW; the
 friends' markers at three distances; step one beside step four at 12 and 7 m; the night street;
@@ -93,7 +93,7 @@ def main(shots, shots127, old_sheet, out):
     H = 40 + len(rows) * row_h + fh + 10
     sheet = Image.new('RGB', (W, H), BG)
     d = ImageDraw.Draw(sheet)
-    d.text((GAP, 8), 'THE NEIGHBOURS\' EVENING, AGAIN (CAST, brief 127): the player\'s lens, 844 x 390, the WORLD lane\'s evening and night', font=FB, fill=INK)
+    d.text((GAP, 8), 'THE NEIGHBOURS\' EVENING, AGAIN (CAST, brief 128): the player\'s lens, 844 x 390, the WORLD lane\'s evening and night', font=FB, fill=INK)
     y = 40
     for title, tiles in rows:
         d.text((GAP, y), title, font=F, fill=INK)

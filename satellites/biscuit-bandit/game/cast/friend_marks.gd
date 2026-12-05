@@ -1,6 +1,6 @@
 class_name CastFriendMarks
 extends Node3D
-## FRIENDS YOU CAN SEE (CAST lane, step 10; brief 116 item 2, remade in brief 127 item 2).
+## FRIENDS YOU CAN SEE (CAST lane, step 10; brief 116 item 2, remade in brief 128 item 2).
 ## Over a friend's head, while the dog is within NEAR metres, THAT FRIEND'S OWN small
 ## face, drawn from the colours of their own body (her white bun, his cap with its
 ## badge, the child's black curls, the gardener's flat cap and grey fringe, the

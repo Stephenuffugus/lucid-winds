@@ -228,7 +228,7 @@ func set_shot(name: String) -> Dictionary:
 				_step(70)
 				_cam(Vector3(5.2, 0.45, 7.9), Vector3(2.4, 1.2, 6.3), 58.0)
 			elif name == "street_nt":
-				# (brief 127) at night, the postman on his step TEN metres from the lens, under the porch lamp
+				# (brief 128) at night, the postman on his step TEN metres from the lens, under the porch lamp
 				# the CAST lane asks of TOWN (CastRounds.NIGHT_LIGHTS; here a labelled stand-in)
 				if _night_lights.is_empty():
 					_night_lights = CastRounds.add_stand_in_lights(stage)
@@ -350,7 +350,7 @@ func _process(dt: float) -> void:
 		_cyc5 += 1
 
 
-# ------------------------------------------------------------------ brief 127 (sheets/cast-evening-2.png)
+# ------------------------------------------------------------------ brief 128 (sheets/cast-evening-2.png)
 ## "tt_<cam>_<kk>": the "Tut tut" at k = kk / 100, cam "two" (where the DOG lane's frame_two puts the
 ## lens: follow_cam.gd _two_place, the side away from her door) or "chase" (the player's lens behind the
 ## dog), the NEW beat; "oldchase" / "oldtwo" the morning's (tut_tut_v1). Frames of one kind go ON from

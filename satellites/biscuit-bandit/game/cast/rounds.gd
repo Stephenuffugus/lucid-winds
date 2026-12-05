@@ -28,7 +28,7 @@ signal went_in(role: String)
 
 const PARTS := ["morning", "midday", "evening", "night"]
 
-## (brief 127 item 4) WHERE THE CAST NEEDS LIGHT AT NIGHT, handed to the TOWN lane (its lamps, group
+## (brief 128 item 4) WHERE THE CAST NEEDS LIGHT AT NIGHT, handed to the TOWN lane (its lamps, group
 ## `lamp`) and the WORLD lane (its look): a person in a doorway or under a lamp must be lit by it and read
 ## at ten metres. One warm light for each place a resident is at night (and the old lady's door, where a
 ## night "Tut tut" happens): its place in HOME, the light's colour, reach (m) and strength. Nothing in the
