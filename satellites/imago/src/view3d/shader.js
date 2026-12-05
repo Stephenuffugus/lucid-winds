@@ -1074,7 +1074,7 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
       else if(aux<1.5){alb=vec3(.74,.17,.10);spec=.3;gloss=26.;}
       else{alb=vec3(1.,.8,.3);emi=vec3(2.6,1.7,.5);}
     }else if(kind>11.5){ // The Landlord: plum walls, slate roofs, twelve windows (lit gold for each Thing inside, dark for each laid), a brown door, white eyes, dark legs, a wooden table
-      if(aux<.5){alb=vec3(.34,.16,.3)*(.85+.22*fbm(q.xy*.9+q.z));spec=.12;gloss=12.;sss=.05;
+      if(aux<.5){alb=vec3(.3,.12,.21)*(.85+.22*fbm(q.xy*.9+q.z));spec=.12;gloss=12.;sss=.05; // 5 Dec: redder, in the dusk light (.34,.16,.3) read as the lilac of an Usher
         float hi=clamp(floor((q.x+28.)/8.),0.,6.),hx=q.x-(hi*8.-24.),yb=q.y-(fk>.5?2.75:2.3);
         if(n.z<-.6){
           if(hi>2.5&&hi<3.5){if(abs(hx)<1.3&&yb<2.55){alb=vec3(.48,.29,.18)*(.85+.2*fbm(vec2(hx*4.,yb*.5)));spec=.3;gloss=30.;if(length(vec2(hx-.85,yb-1.25))<.16){alb=vec3(.95,.75,.3);spec=1.;gloss=80.;}}}
@@ -1082,8 +1082,8 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
             vec2 w=vec2(abs(hx),abs(yb-wy));
             if(w.x<1.75&&w.y<.82){bool on=i<fa-.5;
               if(w.x>1.5||w.y>.62)alb=vec3(.88,.8,.66);
-              else{alb=on?vec3(1.,.82,.4):vec3(.1,.08,.12);if(on)emi=vec3(3.,2.,.7)*(.9+.1*sin(uTime*1.3+i));spec=on?.2:1.;gloss=on?10.:90.;if(w.x<.05||w.y<.04)alb=vec3(.88,.8,.66)*(on?1.:.5);}}}}}
-      else if(aux<1.5){alb=abs(n.z)>.7?vec3(.34,.16,.3)*(.85+.22*fbm(q.xy*.9)):vec3(.2,.17,.23)*(.8+.3*step(.5,fract(q.y*2.2)));spec=.25;gloss=24.;}
+              else{alb=on?vec3(1.,.7,.26):vec3(.1,.08,.12);if(on)emi=vec3(1.4,.8,.2)*(.9+.1*sin(uTime*1.3+i));spec=on?.2:1.;gloss=on?10.:90.;if(w.x<.05||w.y<.04)alb=vec3(.88,.8,.66)*(on?1.:.5);}}}}}
+      else if(aux<1.5){alb=abs(n.z)>.7?vec3(.3,.12,.21)*(.85+.22*fbm(q.xy*.9)):vec3(.2,.17,.23)*(.8+.3*step(.5,fract(q.y*2.2)));spec=.25;gloss=24.;}
       else if(aux<2.5){alb=vec3(.2,.14,.17);spec=.2;gloss=18.;}
       else if(aux<3.5){alb=mix(vec3(.4,.26,.14),vec3(.6,.42,.24),fbm(vec2(q.x*.35,q.z*3.)));spec=.35;gloss=30.;}
       else{vec3 e=normalize(q-vec3(q.x<0.?-1.6:1.6,(fk>.5?2.75:2.3)+3.45,-1.45));alb=dot(e,normalize(vec3(0.,-.25,-1.)))>.8?vec3(.05,.04,.06):vec3(.96,.94,.88);spec=1.;gloss=100.;}
