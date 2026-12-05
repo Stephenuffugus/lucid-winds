@@ -151,9 +151,11 @@ func _enter(sc: Node, mode: String) -> void:
 			body.set_pose("sit")
 			body.act("purr")
 		"nap":
+			body.stop_act()                  # the purr of the lean ends as it falls asleep
 			body.set_mood("sleepy")
 			body.set_pose("loaf")
 		"wake":
+			body.stop_act()
 			body.set_mood("friendly")
 			body.set_pose("stand")
 		_:

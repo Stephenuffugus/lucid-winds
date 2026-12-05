@@ -1199,7 +1199,7 @@ func _debug(a) -> Variant:
 		lady.biscuits = maxi(lady.biscuits, 1)
 		lady._start_trick()
 	if d.has("cat_invite"):
-		cat.pose_at(dog.global_position + dog.forward() * 1.0, "follow")
+		cat.pose_at(dog.global_position + dog.forward() * 1.05 + dog.global_basis.x.normalized() * 0.7, "follow")
 		cat.invite_t = StoryCat.INVITE_S - 1.3
 		cat.inviting_front = true
 	if d.has("cat_lean") or d.has("cat_nap"):

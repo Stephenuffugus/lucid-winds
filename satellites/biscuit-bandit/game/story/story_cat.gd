@@ -527,8 +527,16 @@ func _follow(dt: float) -> bool:
 		if dog.ground_speed > 0.6:
 			invite_t = 0.0
 			return false
-		# round in front of her nose first (where she and the camera both see it), then the crouch
-		var front := d + dog.forward() * 1.0
+		# round to her FRONT QUARTER first (inside her nose's cone, clear of her body as the camera
+		# behind her sees it: straight ahead it hid behind her), then the crouch and the wiggle
+		var sd: Vector3 = dog.global_basis.x.normalized()
+		if sd.dot(p - d) < 0.0:
+			sd = -sd
+		var front := d + dog.forward() * 1.05 + sd * 0.7
+		var other := d + dog.forward() * 1.05 - sd * 0.7
+		var st := CornerWorld.STEP
+		if story.want_cat_call() and Vector2(other.x - st.x, other.z - st.z).length() > Vector2(front.x - st.x, front.z - st.z).length():
+			front = other                      # the side away from her step (near it, the mission sends the cat to call)
 		front.y = world.ground_y(front.x, front.z)
 		if Vector2(front.x - p.x, front.z - p.z).length() > 0.15 and invite_t > INVITE_S - 1.2:
 			inviting_front = false
