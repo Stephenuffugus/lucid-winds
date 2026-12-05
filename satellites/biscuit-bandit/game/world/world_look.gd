@@ -52,6 +52,7 @@ func _ready() -> void:
 		return reads_out)
 	# the plan's part 4: anything that changes with the part of the day joins `day_listener`
 	add_to_group("day_listener")
+	add_to_group("world_look")
 	_grade_layer = CanvasLayer.new()
 	_grade_layer.name = "LookLayer"
 	_grade_layer.layer = -1          # under every button, strip and drawer of every lane (the 3D is under it)
@@ -540,8 +541,26 @@ func set_mode(m: String) -> Dictionary:
 	_dress()
 	return {"ok": true, "look": mode, "ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.1)}
 
+## The nap's dream (the STORY lane's): `get_tree().call_group("world_look", "dream", true, 1.0)` fades the
+## dream look in, `dream(false, 1.0)` fades back to the part of the day it was (or the one the nap moved to,
+## when on_day_part came in between). Only the look changes: the other day listeners never hear "dream".
+var _before_dream := ""
+func dream(on: bool, fade_seconds := 1.0) -> void:
+	if on:
+		if _before_dream == "":
+			_before_dream = part
+		on_day_part("dream", fade_seconds)
+		part = "dream"
+	else:
+		var back := _before_dream if _before_dream != "" else "evening"
+		_before_dream = ""
+		on_day_part(back, fade_seconds)
+
 ## The STORY lane's clock (and the drawer's Light pick) calls every `day_listener` with the new part.
 func on_day_part(p: String, fade_seconds: float) -> void:
+	if _before_dream != "" and p != "dream":
+		_before_dream = p          # the nap moved the day on while she dreamt: wake into the new part
+		return
 	part = p
 	if light == null:
 		return

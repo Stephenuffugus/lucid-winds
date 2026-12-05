@@ -20,6 +20,37 @@
   of them (66). The sun's shadow pass: 25 draw calls and 16,700 triangles of the Street's 66 / 55,600 (first run).
 - NEXT: read chain10's runs, fill the step 1 table, the reads table, the budget table; the sheet `sheets/look.png`.
 
+## Asked of the STORY lane (step 10, the look)
+1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
+   cross-fades sun, shade, haze, sky, windows, lamps, moon, rim and grade over `fade_seconds` (2 to 4 s reads well).
+2. **The dream:** `get_tree().call_group("world_look", "dream", true, 1.0)` when she falls asleep, `dream(false, 1.0)`
+   when she wakes (if your clock moved the day on in between, she wakes into the new part). Only the look hears it.
+3. **The title (plan part 4):** a node in the group `story_loop` with `has_save() -> bool` and
+   `start_evening(fresh: bool)` (fresh = Play, false = Continue). The title calls them; until they exist there is
+   no Continue and Play puts her in Home behind her. The title shows Home at evening with her asleep
+   (`set_mood("sleepy")`) where she stands; if the basket is elsewhere, tell me its place and the title's
+   camera goes there.
+## Asked of the TOWN lane (step 10, the look)
+1. **Mark every lamp:** `add_to_group("lamp")` on a Node3D whose origin is the BULB (optional meta
+   `lamp_strength`, 0 to 1). A marked lamp pools light, gets a halo, and the two real near lights follow it.
+   Until then the look reads Home's three from `home_world.gd`'s own constants (`LAMP`, `STREET_W`, `V0`, `PAVE_S`).
+2. Keep lamp panes `C_LAMP` (1.0, 0.93, 0.66) or (1.0, 0.92, 0.66): they glow at night by their colour.
+## Asked of the DOG lane (step 10, the look)
+1. **`WorldPage.buzz(ms)`** (`game/world/world_page.gd`, a global class) is the page's buzz for the steal beat;
+   `WorldPage.muted()` the page's mute.
+2. **The rim's material hook:** the look shines a rim light on render layer 19 (her) from behind at night. The
+   body of shapes' own `rim` (0.12, tint 0.5) multiplies it: if you give the body `set_rim(strength: float)`,
+   the look will call it each part (night 0.35, evening 0.2, day 0.06) instead of leaving the varnish of step 6.
+   The painted dog the same, please.
+3. The reads measure reads her shape from the body of shapes' own arrays (`_V`, `_G`, `_rest_inv`, `_BI`):
+   please keep those names, or give the body `screen_mask(cam, grid_w, grid_h) -> PackedByteArray`.
+## Asked of the CAST lane (step 10, the look)
+1. Every greetable's meshes get render layer 20 (the cast's softer rim at night). A `set_rim(strength)` on
+   each body, as above, would be the one material hook.
+2. The contact shadows find people as `CastPerson`, `StreetPerson`, `StoryLady`, animals as `CastCat`,
+   `StoryCat`, `CastDog`, `CastSquirrel`, `CastCrow`, and anything `greetable`: a new kind of resident is
+   shaded as soon as it is greetable.
+
 ## Step 9 (brief 108, started 05:07 UTC 5 Dec) — RESUME (keep true)
 - MERGED 05:08 to 05:27, no conflicts, all branched from 90fd57aa0: dog `biscuit-dec04` c0aef336a (fast-forward;
   HELLO READY 7f3fbd59c: the paw button), story `biscuit-story-dec04` 7714f9c9c (my merge message says ac92e00f8: the

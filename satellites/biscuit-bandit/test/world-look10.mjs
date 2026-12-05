@@ -41,11 +41,26 @@ const TOURS = {
   budget: { q: '?place=street&title=0&light=evening', steps: [].concat(...['street', 'corner', 'town', 'lineup', 'kitchen', 'garden', 'meet'].map(pl => [
     { place: pl }, { part: 'evening', num: `b-${pl}-evening` }, { part: 'night', num: `b-${pl}-night` }, { look: 'light', num: `b-${pl}-night-light` }, { look: 'full' }])) },
 };
+const settle = async (n = 2) => { await globalThis.__page.evaluate((n) => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n + 1); };
 const browser = await launch();
 try {
   const tourName = JOBS[0].startsWith('tour:') ? JOBS[0].slice(5) : '';
   const W = +(process.env.W || 844), H = Math.round(W * 390 / 844);
-  if (tourName) {
+  if (JOBS[0] === 'title') {
+    // the title: the page's layer over the corner at evening, then Play; every button measured (48 px and more)
+    const { page, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, '?title=1');
+    globalThis.__page = page;
+    console.log('first frame', Math.round(firstFrameMs), 'ms');
+    for (let i = 0; i < 60 && !(await page.evaluate('window.bbTitleOn === true')); i++) await sleep(500);
+    await settle(3);
+    await page.screenshot({ path: `${SHOTS}/t-title.png` });
+    const sizes = await page.$$eval('#title button', bs => bs.map(b => { const r = b.getBoundingClientRect(); return [b.id, b.hidden || r.width === 0 ? 'hidden' : Math.round(r.width) + 'x' + Math.round(r.height)]; }));
+    console.log('TITLE buttons', JSON.stringify(sizes), 'look', JSON.stringify(await q(page, 'title', null)));
+    await page.click('#t-play');
+    await settle(4);
+    await page.screenshot({ path: `${SHOTS}/t-after-play.png` });
+    console.log('TITLE after play', JSON.stringify(await q(page, 'title', null)), 'drawer hidden', await page.$eval('#drawer', e => e.hidden), 'title hidden', await page.$eval('#title', e => e.hidden));
+  } else if (tourName) {
     const tour = TOURS[tourName];
     const { page, firstFrameMs } = await open(browser, { width: W, height: H, touch: true }, tour.q + (process.env.EXTRA || ''));
     console.log('first frame', Math.round(firstFrameMs), 'ms', tourName, tour.steps.length, 'steps');
