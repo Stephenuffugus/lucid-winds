@@ -1,9 +1,15 @@
 # NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
 
 **RESUME (brief 115, step 10 "Home alive", 5 Dec from 07:55 UTC; stop by 11:00 (the box) or 4 h; keep true):**
-- STATE 10:10: items 1 to 5 built with rules; item 6 measured (over with the passers-by, below); runs C (night)
-  and D (evening sweep) queued in `/tmp/biscuit-scratch-town/chain-alive.sh` on the final build. NEXT if the box
-  lives: compose `sheets/home-alive.png` from `$SHOTS/hs-*` and the near map, fill the budget table, report 115.
+- STATE 10:22: items 1 to 5 built with rules (home 13/13, town 28/28, street 15/15 on 9914834bf); item 6 measured
+  (over with the passers-by, below); report 115 written; sheets `home-fronts.png` (10) and `home-alive.png` (9:
+  basket and a second later, the door, the yard, the street, night street twice, the night lane, the near map),
+  both OPENED. Night run C gave three pictures before the page died: street_mid 96 / 47,967 and a second later
+  89 / 46,531, the lane 87 / 50,294 (night, eight passers-by, the final build). Runs D (evening sweep), E (night
+  sweep) and F (worst angles) queued: `/tmp/biscuit-scratch-town/chain-alive.sh` and `chain-night.sh`, log
+  `chain-alive.log`; `/tmp/biscuit-scratch-town/alive-sheet.sh` recomposes the sheet with F's pictures.
+  NEXT (next shift): the budget with the cast is OVER (the door at evening 106 / 72,064 before the cull): split the
+  old lady's corner by spot so it can be culled, then re-measure; the three all-empty spots; canopies that stir.
 - Asked of the STORY lane: **her basket** is `HomeBasket` (group `dog_basket`, `game/town/home/h_basket.gd`), node
   `Home/Corner/DogBasket`, home-local (9.0, 0, -7.75) just inside her kitchen door; `face()` = the open door,
   `yaw()` her heading; it answers `hello_kind()` "nap" and emits `nap_asked(dog)` but does NOT join `greetable`
