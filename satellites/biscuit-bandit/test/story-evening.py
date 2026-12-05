@@ -14,7 +14,7 @@ CELLS = [
     ("e01", "1. Second one: her basket, the lens behind"),
     ("e02", "2. Second five: the goal line says where"),
     ("e03", "3. Out to Home: the street at evening"),
-    ("e04", "4. Meet the neighbours: hello, postman"),
+    ("e04", "4. Hello, postman (line: page 2 s old)"),
     ("e05", "5. Win the cat: sit quietly by its wall"),
     ("e06", "6. Her side passage: the way in"),
     ("e07", "7. In her room (its own camera): taken"),
@@ -32,6 +32,7 @@ def _utc(hhmm):
 FIXED_AT = {   # picture name -> (UTC time of the build with the fix, what the older picture still shows)
     "e03": (_utc("10:06"), "OLD: over, 60,307"),
     "e04": (_utc("09:00"), "OLD: at the pillar box"),
+    # (e04 new: the page was 2 s old, the line still on the wake step: a set-up artifact, not the game's)
     "e10": (_utc("10:06"), "OLD: over, 60,352"),
     "e11": (_utc("09:23"), "(the dream had begun)"),
     "e12": (_utc("09:36"), "OLD: 95 draws of 2D"),
