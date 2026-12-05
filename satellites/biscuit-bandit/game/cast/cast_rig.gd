@@ -1,0 +1,542 @@
+class_name CastRig
+extends Node3D
+## The cast's shared craft (CAST lane). A figure is ONE skinned mesh built in
+## code: every shape is bound to a bone (or blended between two along a tube),
+## one material with vertex colours, so a figure is 1 draw call plus its shadow
+## pass, whatever moves. The bones are a RenderingServer skeleton set every
+## frame from `_loc` (each bone's pose in its parent's frame), the way the dog's
+## body is made (dog_body.gd: a Skeleton3D node drew only the rest pose in the
+## web build). A subclass makes its bones and shapes in _build() and poses
+## `_loc` in pose_frame(dt). Local -Z is forward, +Y up, the feet at y = 0.
+##
+## Shadow: `set_shadow("real")` (the engine's shadow pass: the mesh again, one
+## more draw), "blob" (a round soft disc under the feet: 1 small draw, 12
+## triangles, for people far away), "none".
+
+const NOCOL := Color(0, 0, 0, 0)
+
+var B := {}                               # bone name -> index
+var bone_names: Array[String] = []
+var _parent: Array[int] = []
+var _rest: Array[Transform3D] = []        # rest, in the parent's frame
+var _rest_g: Array[Transform3D] = []      # rest, in the figure's frame
+var _rest_inv: Array[Transform3D] = []
+var _loc: Array[Transform3D] = []         # this frame's pose, in the parent's frame
+var _G: Array[Transform3D] = []           # this frame's pose, in the figure's frame
+var _V := PackedVector3Array()
+var _N := PackedVector3Array()
+var _C := PackedColorArray()
+var _BI := PackedInt32Array()
+var _BW := PackedFloat32Array()
+var _I := PackedInt32Array()
+var _wind := 0
+var tris := 0
+var tri_log := {}
+var _tri_at := 0
+var mesh_inst: MeshInstance3D
+var blob: MeshInstance3D
+var shadow_mode := "real"
+var _skel := RID()
+var _mat: StandardMaterial3D
+## Paint: a Callable(p: Vector3, n: Vector3, col: Color, tag: String) -> Color,
+## called for every vertex as it is built (rest frame): stripes, bibs, socks.
+var paint: Callable
+var paint_tag := ""
+## Speed the body measures from its own movement (m/s, flat), smoothed.
+var speed := 0.0
+var speed_override := -1.0
+var _last_pos := Vector3.ZERO
+var _pos_seen := false
+var yaw_rate := 0.0
+var _last_yaw := 0.0
+var t := 0.0
+var built := false
+## Far away: pose only every `pose_every` frames (time is kept), and set_far()
+## also swaps the real shadow for the blob.
+var pose_every := 1
+var _skip := 0
+var _acc := 0.0
+
+# ------------------------------------------------------------------ bones
+func bone(nm: String, parent: String, pos: Vector3, rot := Vector3.ZERO) -> void:
+	var i := _parent.size()
+	var pi: int = B[parent] if parent != "" else -1
+	_parent.append(pi)
+	B[nm] = i
+	bone_names.append(nm)
+	var r := Transform3D(Basis.from_euler(rot), pos)
+	_rest.append(r)
+	var g := r if pi < 0 else _rest_g[pi] * r
+	_rest_g.append(g)
+	_rest_inv.append(g.affine_inverse())
+	_loc.append(r)
+	_G.append(g)
+
+func _ss(a: float, b: float, x: float) -> float:
+	var k := clampf((x - a) / (b - a), 0.0, 1.0)
+	return k * k * (3.0 - 2.0 * k)
+
+func _col(p: Vector3, n: Vector3, c: Color) -> Color:
+	if paint.is_valid():
+		return paint.call(p, n, c, paint_tag)
+	return c
+
+func _vert(p: Vector3, n: Vector3, c: Color, b0: int, b1 := 0, w1 := 0.0) -> void:
+	_V.append(p)
+	_N.append(n)
+	_C.append(_col(p, n, c))
+	_BI.append_array([b0, b1, 0, 0])
+	_BW.append_array([1.0 - w1, w1, 0.0, 0.0])
+
+func _tri(a: int, b: int, c: int) -> void:
+	var f := (_V[b] - _V[a]).cross(_V[c] - _V[a]).dot(_N[a] + _N[b] + _N[c])
+	if (f > 0.0) == (_wind >= 0):
+		_I.append_array([a, b, c])
+	else:
+		_I.append_array([a, c, b])
+
+func mark(nm: String) -> void:
+	tri_log[nm] = int(tri_log.get(nm, 0)) + _I.size() / 3 - _tri_at
+	_tri_at = _I.size() / 3
+
+## A primitive mesh bound rigidly to one bone; `local` is in the bone's REST frame.
+func prim(bn: String, m: PrimitiveMesh, local: Transform3D, col: Color) -> void:
+	var arr := m.get_mesh_arrays()
+	var xf: Transform3D = _rest_g[B[bn]] * local
+	var nb := xf.basis.inverse().transposed()
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var base := _V.size()
+	var bi: int = B[bn]
+	for k in vs.size():
+		_vert(xf * vs[k], (nb * ns[k]).normalized(), col, bi)
+	if _wind == 0:
+		var a: Vector3 = vs[ix[0]]
+		var b: Vector3 = vs[ix[1]]
+		var c2: Vector3 = vs[ix[2]]
+		_wind = 1 if (b - a).cross(c2 - a).dot(ns[ix[0]] + ns[ix[1]] + ns[ix[2]]) > 0.0 else -1
+	for k in ix:
+		_I.append(base + k)
+
+func sph(bn: String, r: float, pos: Vector3, col: Color, scl := Vector3.ONE, seg := 8, rings := 5, rot := Vector3.ZERO) -> void:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = seg
+	s.rings = rings
+	prim(bn, s, Transform3D(Basis.from_euler(rot) * Basis.from_scale(scl), pos), col)
+
+## A cone (an ear, a hat's crown, a nose): base radius r, height h along the local +Y.
+func cone(bn: String, r: float, h: float, pos: Vector3, col: Color, rot := Vector3.ZERO, scl := Vector3.ONE, seg := 6, r_top := 0.0) -> void:
+	var c := CylinderMesh.new()
+	c.top_radius = r_top
+	c.bottom_radius = r
+	c.height = h
+	c.radial_segments = seg
+	c.rings = 1
+	c.cap_top = r_top > 0.0
+	c.cap_bottom = true
+	var b := Basis.from_euler(rot) * Basis.from_scale(scl)
+	prim(bn, c, Transform3D(b, pos + b * Vector3(0, h * 0.5, 0)), col)
+
+func boxm(bn: String, size: Vector3, pos: Vector3, col: Color, rot := Vector3.ZERO) -> void:
+	var b := BoxMesh.new()
+	b.size = size
+	prim(bn, b, Transform3D(Basis.from_euler(rot), pos), col)
+
+## A soft tube along a path given in the figure's REST frame. rad: per ring
+## (float, or Vector2 for an elliptical ring: x across, y the other way);
+## wts: per ring [bone a, bone b, weight of b] (names); cols: per ring or one
+## Color. Rings are shared, so no seam shows at a joint. Closed by a round cap
+## at either end if asked. `ref` is the direction the ring's y half points.
+func tube(path: Array, rad: Array, wts: Array, cols, sides := 8, cap0 := false, cap1 := true, ref := Vector3.UP) -> void:
+	var n := path.size()
+	var base := _V.size()
+	var tg := Vector3.BACK
+	var frames := []
+	for i in n:
+		var ia := maxi(i - 1, 0)
+		var ib := mini(i + 1, n - 1)
+		tg = ((path[ib] as Vector3) - (path[ia] as Vector3)).normalized()
+		var ax := tg.cross(ref).normalized()
+		if ax.length() < 0.5:
+			ax = tg.cross(Vector3.RIGHT).normalized()
+		var ay := ax.cross(tg).normalized()
+		frames.append([ax, ay, tg])
+		var rv = rad[i]
+		var rx: float = rv.x if rv is Vector2 else float(rv)
+		var ry: float = rv.y if rv is Vector2 else float(rv)
+		var w: Array = wts[i]
+		var c: Color = cols[i] if cols is Array else cols
+		for k in sides:
+			var a := TAU * k / sides
+			var p: Vector3 = (path[i] as Vector3) + ax * cos(a) * rx + ay * sin(a) * ry
+			var nn := (ax * cos(a) / maxf(rx, 1e-4) + ay * sin(a) / maxf(ry, 1e-4)).normalized()
+			_vert(p, nn, c, B[w[0]], B[w[1]], float(w[2]))
+	for r in n - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	for e in [[cap0, 0, -1.0], [cap1, n - 1, 1.0]]:
+		if not e[0]:
+			continue
+		var i: int = e[1]
+		var fr: Array = frames[i]
+		var rv = rad[i]
+		var rr: float = (rv.x + rv.y) * 0.5 if rv is Vector2 else float(rv)
+		var w: Array = wts[i]
+		var c: Color = cols[i] if cols is Array else cols
+		var d: Vector3 = (fr[2] as Vector3) * float(e[2])
+		_vert((path[i] as Vector3) + d * rr * 0.8, d, c, B[w[0]], B[w[1]], float(w[2]))
+		var tip := _V.size() - 1
+		for k in sides:
+			_tri(base + i * sides + k, tip, base + i * sides + (k + 1) % sides)
+
+## A thin strand (a whisker, a hair, a chain): a three-sided tube from a to b
+## (rest frame, one bone), width w at a, w * 0.4 at b.
+func strand(bn: String, a: Vector3, b: Vector3, w: float, col: Color) -> void:
+	var g: Transform3D = _rest_g[B[bn]]
+	a = g * a
+	b = g * b
+	var d := (b - a).normalized()
+	var ax := d.cross(Vector3.UP).normalized()
+	if ax.length() < 0.5:
+		ax = d.cross(Vector3.RIGHT).normalized()
+	var ay := ax.cross(d)
+	var base := _V.size()
+	var bi: int = B[bn]
+	for e in [[a, w], [b, w * 0.4]]:
+		for k in 3:
+			var ang := TAU * k / 3.0
+			var o := ax * cos(ang) + ay * sin(ang)
+			_vert((e[0] as Vector3) + o * float(e[1]), o, col, bi)
+	for k in 3:
+		_tri(base + k, base + 3 + k, base + (k + 1) % 3)
+		_tri(base + (k + 1) % 3, base + 3 + k, base + 3 + (k + 1) % 3)
+
+## A soft tuft of fur or hair: a clump fat in the middle, closing to a round end.
+func tuft(bn: String, p: Vector3, dir: Vector3, length: float, w: float, col: Color, tip: Color, bend := Vector3(0, -0.3, 0), flat := 0.6, sides := 5) -> void:
+	var d := dir.normalized()
+	var ref := Vector3.UP if absf(d.y) < 0.85 else Vector3(0, 0, -1)
+	var ax := d.cross(ref).normalized()
+	var ay := ax.cross(d).normalized()
+	var base := _V.size()
+	var bi: int = B[bn]
+	var g: Transform3D = _rest_g[bi]
+	var prof := [[0.0, 0.6], [0.25, 1.0], [0.6, 0.85], [0.88, 0.45]]
+	for st in prof:
+		var tt: float = st[0]
+		var c := p + d * length * tt + bend * length * tt * tt
+		var tg := (d + bend * 2.0 * tt).normalized()
+		for k in sides:
+			var a := TAU * k / sides
+			var o := ax * cos(a) + ay * sin(a) * flat
+			var on := (ax * cos(a) + ay * sin(a) / flat).normalized()
+			_vert(g * (c + o * w * float(st[1])), (g.basis * (on + tg * (tt - 0.35) * 0.9)).normalized(), col.lerp(tip, _ss(0.15, 1.0, tt)), bi)
+	_vert(g * (p + d * length + bend * length), (g.basis * (d + bend * 2.0)).normalized(), tip, bi)
+	var nr := prof.size()
+	for r in nr - 1:
+		for k in sides:
+			var a0 := base + r * sides + k
+			var a1 := base + r * sides + (k + 1) % sides
+			_tri(a0, a0 + sides, a1)
+			_tri(a1, a0 + sides, a1 + sides)
+	for k in sides:
+		_tri(base + (nr - 1) * sides + k, base + nr * sides, base + (nr - 1) * sides + (k + 1) % sides)
+
+# ------------------------------------------------------------------ making
+## Subclasses: make bones and shapes here.
+func _build() -> void:
+	pass
+
+func _ready() -> void:
+	make()
+
+## Build now (idempotent): the mesh, the material, the skeleton, the blob.
+func make() -> void:
+	if built:
+		return
+	built = true
+	_build()
+	tris = _I.size() / 3
+	var am := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _V
+	arrays[Mesh.ARRAY_NORMAL] = _N
+	arrays[Mesh.ARRAY_COLOR] = _C
+	arrays[Mesh.ARRAY_BONES] = _BI
+	arrays[Mesh.ARRAY_WEIGHTS] = _BW
+	arrays[Mesh.ARRAY_INDEX] = _I
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_mat = _material()
+	am.surface_set_material(0, _mat)
+	_skel = RenderingServer.skeleton_create()
+	RenderingServer.skeleton_allocate_data(_skel, _parent.size())
+	mesh_inst = MeshInstance3D.new()
+	mesh_inst.name = "CastMesh"
+	mesh_inst.mesh = am
+	mesh_inst.skeleton = NodePath("")
+	mesh_inst.custom_aabb = _aabb()
+	# A MeshInstance3D detaches any skeleton when it enters the tree (it resolves
+	# its own empty skeleton path), so ours is attached again every time it does:
+	# a figure made before it is added would otherwise draw only its rest pose.
+	mesh_inst.tree_entered.connect(_attach_skel)
+	add_child(mesh_inst)
+	_attach_skel()
+	blob = MeshInstance3D.new()
+	blob.name = "Blob"
+	blob.mesh = _blob_mesh()
+	blob.material_override = _blob_mat()
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.position = Vector3(0, 0.012, 0)
+	add_child(blob)
+	set_shadow(shadow_mode)
+	process_priority = 100            # pose after the brains have moved us
+	_flush()
+
+var attach_count := 0
+func _attach_skel() -> void:
+	if mesh_inst == null:
+		return
+	attach_count += 1                 # counted even headless (the dummy renderer makes no skeleton)
+	if _skel.is_valid():
+		RenderingServer.instance_attach_skeleton(mesh_inst.get_instance(), _skel)
+
+## One material per figure kind would also do; one per figure is still one draw.
+static var _shared_mat: StandardMaterial3D
+func _material() -> StandardMaterial3D:
+	if _shared_mat == null:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.9
+		m.rim_enabled = true
+		m.rim = 0.14
+		m.rim_tint = 0.5
+		_shared_mat = m
+	return _shared_mat
+
+func _aabb() -> AABB:
+	return AABB(Vector3(-0.8, -0.2, -0.8), Vector3(1.6, 2.4, 1.6))
+
+static var _blob_m: ArrayMesh
+static var _blob_mt: StandardMaterial3D
+func _blob_mesh() -> ArrayMesh:
+	if _blob_m == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 12
+		for k in n:
+			var a0 := TAU * k / n
+			var a1 := TAU * (k + 1) / n
+			st.set_color(Color(0, 0, 0, 0.42))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3.ZERO)
+			st.set_color(Color(0, 0, 0, 0.0))
+			st.add_vertex(Vector3(cos(a1), 0, sin(a1)))
+			st.add_vertex(Vector3(cos(a0), 0, sin(a0)))
+		_blob_m = st.commit()
+	return _blob_m
+
+func _blob_mat() -> StandardMaterial3D:
+	if _blob_mt == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.05, 0.04, 0.03, 1.0)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_blob_mt = m
+	return _blob_mt
+
+## "real": the engine's shadow (the mesh drawn again into the shadow map);
+## "blob": a round soft disc (1 small draw); "none".
+func set_shadow(mode: String) -> void:
+	shadow_mode = mode
+	if mesh_inst == null:
+		return
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if mode == "real" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.visible = mode == "blob"
+	blob.scale = Vector3.ONE * blob_radius()
+
+func blob_radius() -> float:
+	return 0.3
+
+## What this figure costs: triangles, draws with and without its shadow.
+func cost() -> Dictionary:
+	return {"tris": tris, "draws": 1, "shadow_draws": 1 if shadow_mode == "real" else 0,
+		"shadow_tris": tris if shadow_mode == "real" else 0, "blob_draws": 1 if shadow_mode == "blob" else 0, "bones": _parent.size()}
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _skel.is_valid():
+		RenderingServer.free_rid(_skel)
+		_skel = RID()
+
+# ------------------------------------------------------------------ posing
+## Reset every bone to rest (call at the start of each frame's pose).
+func reset_pose() -> void:
+	for i in _loc.size():
+		_loc[i] = _rest[i]
+
+## Pose a bone: a rotation (euler, after its rest), an offset and a scale.
+func pose(nm: String, rot: Vector3, off := Vector3.ZERO, scl := Vector3.ONE) -> void:
+	var i: int = B[nm]
+	var r: Transform3D = _rest[i]
+	_loc[i] = Transform3D(r.basis * Basis.from_euler(rot) * Basis.from_scale(scl), r.origin + off)
+
+func pose_b(nm: String, b: Basis, off := Vector3.ZERO) -> void:
+	var i: int = B[nm]
+	var r: Transform3D = _rest[i]
+	_loc[i] = Transform3D(r.basis * b, r.origin + off)
+
+func _compute() -> void:
+	for i in _loc.size():
+		var p := _parent[i]
+		_G[i] = _loc[i] if p < 0 else _G[p] * _loc[i]
+
+func _flush() -> void:
+	_compute()
+	if _skel.is_valid():
+		for i in _G.size():
+			RenderingServer.skeleton_bone_set_transform(_skel, i, _G[i] * _rest_inv[i])
+
+## Two-bone leg IK in the sagittal plane of the leg's parent: bones b0 (upper)
+## and b1 (lower) reach so that b1's child joint (b2's origin) lands on `target`
+## (the figure's frame). knee_fwd: true bends the joint forward (a knee), false
+## backward (a cat's elbow, a dog's hock). Returns [r0, r1] applied (rad).
+## _compute() must have run for the parents first.
+func ik2(b0: String, b1: String, b2: String, target: Vector3, knee_fwd: bool, side_rot := 0.0) -> Array:
+	var i0: int = B[b0]
+	var i1: int = B[b1]
+	var i2: int = B[b2]
+	var gp: Transform3D = _G[_parent[i0]]
+	var tl: Vector3 = gp.affine_inverse() * target
+	var h: Vector3 = (_loc[i0] as Transform3D).origin
+	var v := tl - h
+	var o1: Vector3 = (_rest[i1] as Transform3D).origin
+	var o2: Vector3 = (_rest[i2] as Transform3D).origin
+	var L1 := Vector2(o1.y, o1.z).length()
+	var L2 := Vector2(o2.y, o2.z).length()
+	var phi0 := atan2(-o1.z, -o1.y)
+	var phi1 := atan2(-o2.z, -o2.y)
+	var d := clampf(Vector2(v.y, v.z).length(), absf(L1 - L2) + 0.002, L1 + L2 - 0.0015)
+	var th_v := atan2(-v.z, -v.y)
+	var al := acos(clampf((L1 * L1 + d * d - L2 * L2) / (2.0 * L1 * d), -1.0, 1.0))
+	var th0 := th_v + al if knee_fwd else th_v - al
+	var k := Vector2(-cos(th0), -sin(th0)) * L1          # (y, z) of the joint from the hip
+	var rem := Vector2(v.y, v.z).normalized() * d - k
+	var th1 := atan2(-rem.y, -rem.x)
+	var r0 := th0 - phi0
+	var r1 := th1 - th0 - phi1 + phi0
+	pose(b0, Vector3(r0, 0, side_rot))
+	pose(b1, Vector3(r1, 0, 0))
+	return [r0, r1]
+
+## The pitch (about x) of a bone's frame in the figure (after _compute()).
+func pitch_of(nm: String) -> float:
+	var z: Vector3 = (_G[B[nm]] as Transform3D).basis.z
+	return atan2(-z.y, z.z)
+
+## Yaw and pitch from a bone toward a world point, in the figure's frame
+## (yaw + to the figure's left as Godot turns, pitch + up).
+func aim(nm: String, world: Vector3) -> Vector2:
+	var p: Vector3 = global_transform.affine_inverse() * world
+	var o: Vector3 = (_G[B[nm]] as Transform3D).origin
+	var d := p - o
+	var yaw := atan2(-d.x, -d.z)
+	var pitch := atan2(d.y, Vector2(d.x, d.z).length())
+	return Vector2(yaw, pitch)
+
+func _process(dt: float) -> void:
+	if not built:
+		return
+	t += dt
+	var gp := global_position
+	var gy := global_rotation.y
+	if _pos_seen and dt > 0.0:
+		var v := Vector2(gp.x - _last_pos.x, gp.z - _last_pos.z).length() / dt
+		speed = lerpf(speed, minf(v, 12.0), minf(1.0, dt * 8.0))
+		yaw_rate = lerpf(yaw_rate, wrapf(gy - _last_yaw, -PI, PI) / dt, minf(1.0, dt * 6.0))
+	_pos_seen = true
+	_last_pos = gp
+	_last_yaw = gy
+	if speed_override >= 0.0:
+		speed = speed_override
+	_acc += dt
+	_skip += 1
+	if _skip < pose_every:
+		return
+	_skip = 0
+	pose_frame(_acc)
+	_acc = 0.0
+	_flush()
+
+## Near (the real shadow, posed every frame) or far (a blob, posed every third frame).
+func set_far(far: bool) -> void:
+	set_shadow("blob" if far else "real")
+	pose_every = 3 if far else 1
+
+## Subclasses: pose `_loc` for this frame (reset_pose(), pose(), ik2() ...).
+func pose_frame(_dt: float) -> void:
+	pass
+
+# ------------------------------------------------------------------ tests and looks
+func bone_global(nm: String) -> Transform3D:
+	return _G[B[nm]]
+
+func snapshot() -> Array:
+	return _G.duplicate()
+
+## Bones whose pose (in the figure's frame) differs between two snapshots.
+func moved(a: Array, b: Array, eps := 0.01) -> Array:
+	var out := []
+	for i in a.size():
+		var x: Transform3D = a[i]
+		var y: Transform3D = b[i]
+		if x.origin.distance_to(y.origin) > eps * 0.5 or (x.basis.x - y.basis.x).length() > eps or (x.basis.y - y.basis.y).length() > eps or (x.basis.z - y.basis.z).length() > eps:
+			out.append(bone_names[i])
+	return out
+
+## The posed vertices and normals, skinned on the CPU like the GPU (looks, tests).
+func skinned() -> Array:
+	var M: Array[Transform3D] = []
+	for i in _G.size():
+		M.append(_G[i] * _rest_inv[i])
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	V.resize(_V.size())
+	N.resize(_V.size())
+	for k in _V.size():
+		var v := Vector3.ZERO
+		var nn := Vector3.ZERO
+		for q in 2:
+			var wq: float = _BW[k * 4 + q]
+			if wq <= 0.0:
+				continue
+			var m: Transform3D = M[_BI[k * 4 + q]]
+			v += (m * _V[k]) * wq
+			nn += (m.basis * _N[k]) * wq
+		V[k] = v
+		N[k] = nn.normalized()
+	return [V, N]
+
+## The drawn box on a screen of size vp seen by cam (every third vertex).
+func screen_rect(cam: Camera3D, vp: Vector2) -> Rect2:
+	var sk: Array = skinned()
+	var V: PackedVector3Array = sk[0]
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var gt := global_transform
+	var sc := vp / Vector2(cam.get_viewport().get_visible_rect().size)
+	for k in range(0, V.size(), 3):
+		var w: Vector3 = gt * V[k]
+		if cam.is_position_behind(w):
+			continue
+		var p := cam.unproject_position(w) * sc
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	return Rect2(lo, hi - lo)

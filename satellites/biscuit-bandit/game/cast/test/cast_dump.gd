@@ -1,0 +1,66 @@
+extends Node3D
+## The CAST lane's quick look: build cast figures headless, pose them from a
+## list (--poses=<json>), skin them on the CPU and write every pose's vertices,
+## normals, colours and triangles to --out=<json>. test/cast-look.py draws them.
+## Not part of the game: the proof pictures still come from the web build.
+## A pose: {"name", "who": "cat"|"person", "coat", "role", "pose", "mood",
+##          "act", "at" (seconds into the act), "ch" {...}, "speed", "frames"}
+
+var poses_path := ""
+var out_path := "/tmp/biscuit-scratch-cast/look/dump.json"
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--poses="):
+			poses_path = a.substr(8)
+		elif a.begins_with("--out="):
+			out_path = a.substr(6)
+	var poses: Array = JSON.parse_string(FileAccess.get_file_as_string(poses_path))
+	var out := {"poses": []}
+	for p in poses:
+		var b: CastRig = CastMake.figure(p)
+		add_child(b)
+		var chs: Dictionary = p.get("ch", {})
+		var c2 := {}
+		for k in chs:
+			var v = chs[k]
+			c2[k] = Vector3(v[0], v[1], v[2]) if v is Array else v
+		b.set_channels(c2)
+		if p.has("pose"):
+			b.set_pose(str(p["pose"]))
+		if p.has("mood"):
+			b.set_mood(str(p["mood"]))
+		b.speed_override = float(p.get("speed", 0.0))
+		b.speed = b.speed_override
+		var n: int = int(p.get("frames", 90))
+		for f in n:
+			b.t += 1.0 / 60.0
+			b.pose_frame(1.0 / 60.0)
+		if p.has("act"):
+			b.act(str(p["act"]))
+			var at: float = float(p.get("at", 0.5))
+			var steps := int(at * 60.0)
+			for f in steps:
+				b.t += 1.0 / 60.0
+				b.pose_frame(1.0 / 60.0)
+		b._compute()
+		var sk: Array = b.skinned()
+		var V := PackedFloat32Array()
+		var N := PackedFloat32Array()
+		var C := PackedFloat32Array()
+		for k in (sk[0] as PackedVector3Array).size():
+			var v: Vector3 = sk[0][k]
+			var nn: Vector3 = sk[1][k]
+			V.append_array([v.x, v.y, v.z])
+			N.append_array([nn.x, nn.y, nn.z])
+		for c in b._C:
+			C.append_array([c.r, c.g, c.b])
+		out["poses"].append({"name": p.get("name", "?"), "v": Array(V), "n": Array(N), "c": Array(C), "i": Array(b._I),
+			"tris": b.tris, "tri_log": b.tri_log, "h": float(p.get("h", 0.4))})
+		b.queue_free()
+		await get_tree().process_frame
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+	print("DUMPED ", out["poses"].size(), " to ", out_path)
+	get_tree().quit()

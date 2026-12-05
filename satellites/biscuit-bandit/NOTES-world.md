@@ -1,5 +1,117 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 8 (brief 77, started 22:31 UTC) — RESUME (keep true)
+- MERGED at 22:33 to 22:36, no conflicts, all five branched from 48ff94b8f: dog `biscuit-dec04` 518fc7998
+  (fast-forward), story 8ac62998d, cast 624b46dc9 (has the pose fix a14343df2), sound 2ba68b825, town
+  bce0993d4 (STILL AT WORK at the take: HOME's shell and join, no picture of it by its lane yet).
+- Rules on the merge (04a78debf): room 38/38, story 22/22, cast 17/17, home 3/3, town 28/28, street 15/15,
+  sniff 11/11, hero 38/39 (paws_up, the painted body, as step 7), world-town 10/15 (the three sprint
+  cases as step 7, her block whole at frame 11; plus two "no script errors" from sfx's deferred hook in a
+  place built out of view: MERGE FIX in `scripts/sfx.gd _hook`, 55fe1dc27). sound: its runner reads WAVs
+  its Godot side writes to the hard-coded `/tmp/biscuit-scratch-sound/wav/` (run it with that scratch).
+- BUILT (game/world/): the drawer in step 8's order (Home, Her lunch, Town, Street, Meet the neighbours,
+  Sounds, then Kitchen, Garden, Meet the dog); the page still opens in the Street (`START_PLACE`);
+  `lineup.tscn` + `lineup_main.gd` ("Meet the neighbours": the cast's cat, five residents and the scruffy
+  dog along a garden lane; each looks at her inside 7 m and answers once inside 2.6 m, again after 6 s
+  away; a bark near them gets a second answer; a caption names the nearest by role; real shadows inside
+  6 m, the cast's soft blob beyond); `_settle()` (every place opens on its follow camera behind her: the
+  portrait drift put back, a kept place swings behind her); `_shade_dogs()` (the dog's shadow: real, the
+  story lane's skinned stand-in (default), or a soft blob; the street keeps its own blob); Light: Evening
+  cooler (lilac-blue shade, haze and sky, the warm kept to the sun's side, sun 0.62 a little higher), the
+  market's six lamps and a bulb over each stall at Night, the town's two other glass colours glow, Home
+  takes the lights (no stand-in lamps in Home itself). Page: "Sound on/off" (window.bbMuted, kept).
+- THE CUT (22:56 UTC): the lanes kept working, so their heads were taken again before any picture: dog
+  ce2dd144a (Give), story a7e7403de, cast 048cf3168, town 2a65bd1f5 (HOME's spots), sound unchanged
+  2ba68b825; all clean (a6b16f4f9). Step 8 is THIS cut; anything later is the next build. After the sfx
+  merge fix world-town is 12/15 (only the three sprint cases, her block whole at frame 12).
+- Rules on the cut (a6b16f4f9): room 42/42, story 22/22, cast 17/17, sound 4/4, home 5/5, town 28/28,
+  street 15/15, sniff 11/11, hero 41/43 (paws_up as step 7; camera_tight, the dog lane's new case, on the
+  painted body: 22 walk frames over 62 % of the height), world-town 12/15 (her block whole at frame 15).
+- RELEASED 23:50 UTC: step 8 = `biscuit-web-dec04` 6b85617a87b843fe5c2e0e77ef420a77a3393373, from
+  biscuit-world-dec04 fb4f47eba, DRY green (main 9503f7e77 has dog-dev: an update). Data 2,078,300 B; first
+  visit 12.1 MB packed / 41.9 MB not; an update 2.02 MB. DO NOT RELEASE STEP 8 AGAIN.
+- Pictures (browser, build four = the release less the stall-pool fix): Street 49 / 49,517 at second one
+  (Evening 66 / 56,155, Night 56 / 52,197); Her lunch 57 / 37,444 (its opening look), Night 52 / 52,044;
+  line-up 64 / 49,248, the old lady 60 / 53,753, the dog's shadow in one held view real 59 / 55,141,
+  stand-in 59 / 47,904, blob 59 / 47,468; Town 71 / 55,947 (after a phone's first second of building),
+  market Night 37 / 44,627, Evening 41 / 45,607; HOME 87 / 68,619 at second one, Night 92 / 68,611: OVER
+  60,000 (asked of the TOWN lane).
+- PHONE-BUILD.txt line one written (23:55; the file before it: `/tmp/biscuit-scratch-world/PHONE-BUILD.before8.txt`).
+- DONE 00:31: the release's own pictures (market at Night 37 / 44,627, Sounds, HOME from the green 95 / 68,307,
+  along the viaduct 48 / 41,823), the sheet `sheets/world-step8.png` (249 KB, opened), the report
+  `week-dec03/reports/77-biscuit-step-eight.md`. My server on 8959 is stopped.
+- NEXT SHIFT FIRST: the owner opens step 8 (6b85617a8; the director pins it). Then HOME's budget with the town
+  lane (it is 8,300 triangles over); then the Evening's sun a touch warmer (0.72, gold) with a look at the van;
+  then take the lanes' heads after 22:56 for step 9.
+
+### The sheet `sheets/world-step8.png` (opened 00:17): what is wrong
+- Her lunch at second one is the story's opening look (now a rich room: pink wallpaper, the check cloth,
+  sausages, the old lady), not the dog from behind: that opening is the story lane's.
+- WORST of the build (on purpose, the corner at Night some seconds after the opening look): the chase
+  camera's five-second portrait drifted round to her face ACROSS the cat's wall; she is hidden behind it
+  with the cat lying in front (asked of the DOG lane).
+- The market at Night (release): the streak is gone, but from its named view it is still mostly flat blue;
+  the stall bulbs and the market's lamps I lit are out of this frame (the view faces the blank door).
+- Evening: no longer one muddy orange-brown and the van no longer burns white, the dog is warm against
+  cool, but it now reads more like an overcast dusk than a golden evening (the sun at 0.62 is weak; try
+  0.72 with a warmer gold while keeping the lilac shade, and LOOK at the van).
+- The Town at second one: the terraces, people and colour on the right; the left half is still bare grey
+  road and a green bank. HOME: the gate and the dark brick posts fill the left third; white shrub balls
+  read as snow; over budget.
+- Meet the neighbours: the residents are small at the chase camera's distance and their faces do not read;
+  the old lady's pat ended before the held picture.
+- The Street at second one is from behind, but the back of her head reads as a face (asked of the DOG lane).
+
+### The budget table, step 8 (browser, the engine's own counters, draw calls / triangles, cast present)
+The page here draws about one frame a second and lives two to three minutes, so the four-way sweep (`budgetA`,
+`budgetB`) finished only the Street and HOME; the other "busiest" cells are the busiest views I shot.
+
+| Place | Second one, Midday | Busiest seen, Midday | Second one, Night | Busiest seen, Night |
+|---|---|---|---|---|
+| Street | 49 / 49,517 | 50 / 50,617 (sweep); Evening 66 / 56,155 | 62 / 51,863 | 56 / 52,197 |
+| Her lunch | 57 / 37,444 (the opening look) | (story lane, its branch: the yard 81 / 55,500) | 52 / 52,044 | |
+| Town | 71 / 55,947 (after a phone's first second of building) | | market 37 / 44,627 | Evening market 41 / 45,607 |
+| HOME | **86 / 68,615 and 87 / 68,619: OVER** | **from the green 95 / 68,307: OVER**; along the viaduct 48 / 41,823 | **92 / 68,611: OVER** | |
+| Meet the neighbours | 64 / 49,248 | 63 / 53,829 (beside the old lady); her real shadow 59 / 55,141 | (its own light) | |
+| Kitchen, Garden, Meet the dog | not measured at step 8 (unchanged but for the dog's shadow stand-in, which only takes away) | | | |
+| Sounds | a 2D board, no 3D | | | |
+
+Worst line: HOME from the green, 95 draw calls / 68,307 triangles (68,619 at her gate, 92 / 68,611 at Night):
+over 60,000. Everything
+else measured is under 150 and 60,000; the highest is the Street at Evening, 66 / 56,155.
+
+### The dog's shadow (measured in one held view in the line-up, cast present)
+Real: 59 / 55,141. The story lane's stand-in on her own bones: 59 / 47,904 (452 triangles instead of 7,689).
+A round blob: 59 / 47,468. The stand-in looks the same as the real one from the chase camera (long shadow,
+legs and tail); the blob loses her shape and costs only 436 fewer. Chosen: the stand-in, in every place
+that had her real shadow (the line-up, the Kitchen, the Garden; the corner already had it; the Street, the
+Town and HOME keep their own blob). Bought: about 7,200 triangles a view wherever she is in sight.
+
+## Asked of the TOWN lane (step 8)
+1. HOME is over budget: 87 draw calls / 68,619 triangles at second one (at her gate, looking east to the
+   arches), 92 / 68,611 at Night (browser, engine counters, build four). The rule is 60,000 in any view.
+   It is in step 8's drawer anyway (it is the best second one in the game) and said in the release line.
+2. The town builds slower still round a sprinting dog: world-town `run`, her block whole at frame 15 (step 7:
+   9 to 10; my limit 6), 3 by 3 at 26 (15), 14 frames standing in a block not yet whole (5).
+3. HOME's second one: the gate and the dark brick posts fill the left third; the white shrub balls on the
+   front walls read as snow.
+
+## Asked of the DOG lane (step 8)
+1. From behind, a gold spot on the back of her head with the blue collar ring reads as a FACE at the chase
+   camera's distance: the director read the Street's second one as "turned to the lens" when the camera
+   was behind her (`s8-street-t01.png` zoomed: tail, back of the head, no eyes).
+2. The portrait drift (five still seconds) takes the camera across walls: in Her lunch it went over the
+   cat's wall and she was hidden behind it with the cat in front. Not through a wall, please.
+3. `camera_tight` fails with the painted body in the hero suite (22 walk frames over 62 % of the height).
+
+## Asked of the SOUND lane (step 8)
+1. `test/sound-rules.mjs` reads WAVs from `$BB_SCRATCH/wav/` but `sound/test/*.gd` writes them to the fixed
+   `/tmp/biscuit-scratch-sound/wav/`: on any other scratch the runner dies (ENOENT). Read the path from the
+   command line or the environment.
+2. `scripts/sfx.gd _hook` ran while its place was out of the tree (the phone build makes every place once
+   and takes it straight out): engine errors `!is_inside_tree()` from `dog_sound.ground_under`. Merge fix in
+   place (hook on the next `tree_entered`); keep it or do better.
+
 ## Asked of the DOG lane (evening, from the director's step 6 look)
 1. **The varnish.** The body of shapes' material has `rim = 0.12`, `rim_tint = 0.5` at roughness 0.9: when
    the camera looks INTO the sun (the town's shops and homes shots of step 6) the rim lights her whole

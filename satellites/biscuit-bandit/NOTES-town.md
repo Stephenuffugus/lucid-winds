@@ -1,4 +1,16 @@
-# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel)
+# NOTES-town.md: the TOWN lane (how big a town can a phone browser hold; then: the town reacts; then: the funnel; then: `home`)
+
+**RESUME (night shift, brief 73, 4 to 5 Dec; keep this block true):**
+- DONE: merged `biscuit-world-dec04` 48ff94b8f (fast-forward). (1) the gap's faults: 9a8251fd5 (camera holds 2.0 m
+  both ways, rule gap_cam; a loose board that sways and a butterfly that comes and goes). (2)+(3) HOME's shell and the
+  join: 571d7dd02 (`game/town/home/home.tscn`, or the town with `?home=1`); rules home_census, home_edge, home_join.
+- Rules at 571d7dd02: town 28/28, street 15/15, home 3/3 (`node test/town-home-rules.mjs`).
+- NEXT: look at it (no picture of HOME yet); then (4) spots in the 7.2 order; (5) the budget table; the timer; the sheet.
+- Plan: `home` is the town's NORTH SECTION when `home=1` (no town blocks north of the viaduct; the south section
+  streams as before). Home's +x (east, toward the viaduct) is the town's +z (south). The arch's north mouth is at
+  home's street end (the arch is tonight's, unchanged), the gap's at home's back lane end (its south mouth 14 m east,
+  in the market's open north edge).
+
 
 **State, 4 Dec 2026 evening (brief 66, PROVE THE FUNNEL), 19:55 UTC:** the town is two SECTIONS closed by
 a brick railway viaduct, with two FUNNELS through it (the arches passage, a tiled underpass with a
@@ -12,6 +24,101 @@ something alive in sight from all 92 points) and the far land. Town rules 27/27,
 `sheets/funnel.png`, `sheets/town-intricate.png`. Since the sheet: a train over the viaduct now and
 then (on since its second look), a cue at each gap, a bark echo in the passage, the paw prints
 without their dark bar, the reactive puddle in the passage. Head for the 20:45 take: a736726f2.
+
+## Night, 4 to 5 Dec: HOME (brief 73: the first neighbourhood, laid by hand)
+
+### Run it
+```
+BB=/tmp/lw-biscuit-town/satellites/biscuit-bandit; export BB_SCRATCH=/tmp/biscuit-scratch-town BB_PORT=8960
+$BB/tools/check.sh 1 res://town/home/home.tscn && node $BB/test/town-home-rules.mjs     # HOME's rules
+BB_SCENE=res://town/home/home.tscn $BB/tools/build-web.sh; $BB/tools/serve.sh start
+flock -w 1200 /tmp/batch-browser.lock timeout 200 node $BB/test/town-look.mjs h:green_street,h:gate,h:arch_street,h:map 5 844x390
+#   views h:<name>: green_street arch_street street_mid gate lane_join child green postman lane gardener lockup baker small
+#   arch_out gap_out over_wall along_viaduct bench_back, and h:map (straight above)
+```
+The town scene with `?home=1` is the same thing (`home.tscn` only sets it).
+
+### 1. The gap's two faults (9a8251fd5)
+- **The camera inside the dog** (picture 7). The boards were the face of 1.4 m of brick with a 0.75 m hole: squeezing
+  out, the camera's sphere cast from her shoulders hit the brick above the hole and the boom fell to its 0.7 m floor.
+  Now the boards are a thin skin (0.3 m) over a hole 2.0 m wide (two boards gone) and 1.05 m high, and behind them the
+  lock-up's own doorway is a deep recess (3.0 by 2.1 m) the camera's line passes through. The junk is now a chicane
+  (two heaps, one from each wall) so each hole is reached by a straight 5.5 m run: the camera has swung in behind her
+  before she ducks (a trailing camera cut the boards beside the hole when she turned at the hole). She ducks (the
+  squash) only in the last 0.85 m. Rule `gap_cam`: through the gap both ways at a trot, within 2.5 m of either hole,
+  the camera never comes nearer her shoulders than 1.5 m; measured 2.0 m both ways (1.8 at a sprint, `two_max`).
+- **Found from across the yard** (`town_gapcue.gd`): a pale board hanging by one nail beside the hole, the hole
+  where it was; it sways in the draught and swings hard when she goes under. A yellow butterfly lives in the lock-up:
+  it comes out of the hole along the worn track, wanders 5 m, goes back in (every 9 s). In HOME the worn track is a
+  strip of bare earth down the lane's middle to the hole with paw scuffs. No words.
+
+### 2. The join: the story corner measured, and laid round
+HOME uses the corner's own coordinates (CornerWorld's constants are HOME's numbers; x east, z south; gardens 0, road
+-0.12). `HomeCorner extends CornerWorld` and leaves out only the corner's surroundings (its bit of street with the
+lamp, postbox and planters, the houses opposite, its invisible walls, its far ring); its lawns are kept by copying its
+three lawn lines and the flagstones (see the ask of STORY). Measured from the scene (the scene wins):
+| Thing | The story scene (HOME uses this) | The book | Difference |
+|---|---|---|---|
+| Her plot | x -7.6..4.5 (hedge -8.4..-7.6), z -12..2.6 (14.6 m deep) | x 14..30, z 4..33 (29 m deep) | the plots north of the street are half the book's depth |
+| Her cottage | x -6..2, z -9..-4 (8 by 5 m) | x 16..28, z 20..28 (12 by 8 m) | smaller |
+| Her front gate | x -1.65..-0.65 at z 2.6 (the pavement's back edge) | at the street | meets HOME's north pavement |
+| Her back gate | **none**: her back fence (z -12, 1.8 m) is unbroken | "a gate onto the back lane" | the lane passes behind with no way in (asked of STORY) |
+| The side passage | x 2..4.5 | 28..30.5, 2.5 m | same width |
+| The cat's wall | x 4.5..4.8, z -12..2.85, 1.25 m | 30.5..30.8 | the same |
+| The hole in it | z -11.1..-10.3, 0.78 m high | at z 6 (the back) | at the back, as the book says |
+| The dog's plot | x 4.8..12 (east hedge 12..12.8), her house x 6.5..12 at the BACK (z -12..-6.5), the kennel yard in front | x 31..45, house 35..45 in the middle, garden behind | 8 m wide, not 14; house at the back, no garden behind it |
+| Her yard's front gate | a gap in the pickets, x 7.7..8.9 | | meets HOME's pavement |
+| The street | pavement z 2.85..5.2, road 5.2..10.2 (5 m), far pavement 10.2..12 | 11 m, road 7 m | HOME keeps the corner's: road 5 m, south pavement to 12.4 |
+So HOME is about 77 by 41 m (the book: 95 by 56), the green to the viaduct; everything east of the dog's hedge moved
+6 m west (the postman's x 12.8..22.8, the quiet house 22.8..32.8, the lock-up yard 32.8..52.8, the viaduct's face
+x 52.8). The south side keeps the book's widths (gardener's 21 m, child's 14, three small 6 m each, the baker's 16.8).
+HOME is the town's north section, turned so its east is the town's south: the street's middle meets tonight's arch
+(unchanged), the lane's middle meets the gap, whose south mouth is 14 m along the viaduct in the market's open north
+edge (10 m put it inside the market's corner cafe). Rule `home_join`: from her front gate along the street, through
+the arch, out into the town, round the market's cafe, back through the gap, up the lane, through the lock-up yard and
+along the street to her gate: 220 m, never off the ground, never over an unbuilt place.
+
+### 3. The shell, and the edge
+Every spot at its measure and walkable; the ring is skyline only (roofs and chimneys behind the lane climbing to the
+allotment hill with its sheds, the church with its spire beyond the churchyard wall, the next street's roofs behind the
+south houses, trees). Closing lines: the lane's north wall 2.0 m and the churchyard wall 2.4 m (sloped copings), the
+south houses and 2 m walls between them, the baker's shop, the viaduct (7.6 m). Rule `home_edge`: 666 rays every metre
+along every closing line at 0.3, 0.9 and 1.6 m: only two openings, the arch and the gap; twelve sprints straight at the
+edge all held inside.
+
+### 4. The spots (in the book's 7.2 order), and what answers the dog in each
+Every spot has at least three answers (rule `home_spots`; 29 reactions in HOME), all through the kit (`r_*.gd`,
+placed) or HOME's own small ones (`home/h_small.gd`, rule `home_answers` does each as a dog would):
+| Spot | What is there (still things, one mesh per spot plus its detail mesh) | What answers the dog |
+|---|---|---|
+| The street | planters closing its west end, a white bicycle painted on the road, the play-street sign, the lamp in the middle (a ladder bar), the red postbox by the baker's, the drain with a bottle top in its grate, two more lamps, chalk on the south pavement (hopscotch, a sun, a dog, hearts), bunting from the postman's gutter to the child's, a telegraph pole; a door, a number, a step and a letterbox on every front | the puddle by the drain (splash, wet prints), the pigeons (scatter to the ridges and the lamp), the CHALK (new: walk through it and bright chalk paw prints follow her 20 s; the child laughs) |
+| The child's front | her house (door 4), the tree with a strong branch, a low white gate swung open with its latch, the puppy's bowl and rope toy and mat, a scooter, a bucket, chalk sticks on the step | her ball, the bin by her gate, the SWING (new: shove it and it swings, slowly settling; the child laughs) |
+| The green | the big tree (roots, a hollow at her height, a trunk that leans over the lane), conkers under it, the bench facing it (a plaque, no words), the noticeboard with four notices, a gravel path, the churchyard wall with its closed iron gate | CONKERS (new: bark under the tree and they rain down, one off her head, "boing"), pigeons on the grass (to the tree and the bench), the dog-bag bin |
+| The postman's front | his house (door 7), his red bike with a basket of letters by the door, the step with a cushion and his flask | his washing line (socks up high), the bin by his gate (the book's "clang"), a stack of crates |
+| The back lane | flat setts (one MultiMesh), a gutter, back gates in its north wall, ivy, the lost glove on a gatepost, the worn track to the gap | the quiet house's washing line across it (the sheet: the ghost), three bins at the back gates, hiding (prints fade, nobody follows in) |
+| The gardener's front | a striped lawn, the raised bed with one giant prize marrow and a ribbon, the deckchair with a folded newspaper and a mug, a shed with a window, a water butt, a watering can, the bird table with seed | his flower bed (dig: the bone), a stack of seed trays, the bin by his gate |
+| The lock-up yard | three lock-ups with up-and-over doors (one ajar), tyres, a pallet, a cable drum, a broken pram, its street gate swung open | the cat on its wall (runs along it), a bin, a stack of crates |
+| The baker's corner (outside) | the shop: a green fascia, two windows with long loaves and buns, the door (1), a striped awning, a bench, a bowl of water for dogs, posters for the fair | the tray of long loaves (take one), a crate by the door (it bursts), the BELL (new: jump at the pull and it rings; whoever sees looks round) |
+| Three small fronts | three houses (doors 6, 8, 10), mats, a milk crate, a herb trough, the fish parcel | a bin at each |
+| The quiet house | its curtains drawn, milk bottles waiting, a newspaper on the step | the bin by its gate (and its washing line over the lane) |
+Shell only, not intricate yet: the quiet house's back yard and the postman's (walls and gates only); the green's
+far corner behind the gardener's; the inside of the baker's (tonight: outside only, as the brief says).
+
+### Decisions made alone (night)
+1. **HOME is the town's north section**, not a scene of its own with a copy of the funnels: the town's stream, the
+   viaduct and the two funnels are tonight's, so the timer and the rules carry over; the north town blocks are simply
+   never made when `home=1`. HOME is turned so its east is the town's south.
+2. **The corner's numbers are HOME's coordinates** (no offset): the story lane's constants stay true inside HOME.
+3. **The corner is subclassed, not edited**: `HomeCorner` leaves out its street, its houses opposite, its invisible
+   walls and its far ring, and copies its lawns (asked of STORY: split `_ground`).
+4. **Everything east of the dog's hedge moved 6 m west** to keep the book's widths of the postman's and the quiet
+   house; the lock-ups stand along the yard's north side, not along the viaduct (the viaduct's own arches face the yard).
+5. **The gap's south mouth is 14 m along** (10 m put it inside the market's corner cafe).
+6. **The gap's hole is 2.0 by 1.05 m** (the book: 1.5 by 0.75): the size the camera needs; she still ducks under it.
+7. **A small thing is anything under 1.5 m** (HomeGeo): it goes into its spot's detail mesh, no shadow, not drawn past
+   26 m; in HOME the sun's shadows reach 12 m (18 in the town); the corner's flowers are not drawn past 30 m.
+8. **Four people by role**: the postman, the child, the gardener (the kit's "feeder") and the baker (the kit's
+   "shopkeeper"); no new person was made (the CAST lane's).
 
 ## Evening, 4 Dec: the funnel (the owner's sections, proven on the town we have)
 
@@ -461,7 +568,28 @@ block per group instead of one per 20 m cell), `TownWorld extends StreetWorld` (
 interface the dog and the camera ask for; none of the street block is built), the street's
 `r_bin.gd` bins, `street_ui.gd` (controls + HUD), `street_sfx.gd`.
 
+## Asked of the STORY lane (night, 4 to 5 Dec)
+1. **Split `CornerWorld._ground()`** into the gardens' ground and the street's (say `_garden_ground()` and
+   `_street_ground()`), so HOME can leave out only the street's: HOME's `HomeCorner._ground()` now copies your three
+   lawn lines and the flagstones, and will drift from yours when you change them (your second pass, step 8, may have).
+2. **A back gate**: the corner's back fence (z -12) is unbroken, so the old lady's garden and the dog's yard have no
+   way onto the back lane (the book: "stepping stones to a gate onto the back lane", "a loose board she pushes"). A
+   loose board in the fence at the dog's side path (x 4.8..6.5) would join the corner to HOME's lane.
+3. Your lady and cat run on CornerWorld's constants in world coordinates; in HOME the corner is turned (its east is the
+   town's south) under a parent node. To run them in HOME they need the corner's transform (`to_global` on every
+   constant) or HOME must not turn (then the town's funnels would have to be rebuilt along HOME's east end).
+
+## Asked of the CAST lane
+- HOME places four people by role only (the postman at his gate, the child in her front, the gardener as a "feeder" by
+  his bird table, the baker as the shopkeeper at her door), with the street kit's people. Their own looks, sounds and
+  routines are yours; their spots are in `HomeWorld.folk()`.
+
+## Asked of the WORLD lane
+- List `home` as a place in the In development drawer: scene `res://town/home/home.tscn` (or the town with `home=1`).
+
 ## Asked of the dog lane
+- (Night) The gap: if the camera's boom eased in more slowly than at once when the cast is blocked for a frame or
+  two, a dog turning at a hole would not snap the camera to her back. The gap's shape no longer needs it.
 0. (Evening) **The dog's 35 parts are the biggest single cost in every town view** (35 of 150 draw
    calls): merged into a few they would give back about 30 draw calls, more than the whole sample
    block's animals cost. The town calls `dog.set_mood("curious")` when a funnel holds her short of its

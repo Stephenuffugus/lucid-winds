@@ -84,9 +84,117 @@ func hop(dir: Vector3) -> void:
 	s.dog.jump()
 	await wait(40)
 
+## Making friends is nose to nose (the dog's hello); a friend answers a soft bark
+## with play: she bows, it crouches, pounces and runs rings round the lawn ahead
+## of her, doubling back when she gets close; then it follows again.
+func case_hello_play() -> void:
+	dbg({"dog": [-0.5, 0.02, -2.8], "yaw": -PI * 0.5})
+	await wait(5)
+	await steer_to(Vector3(2.0, 0, -2.8), 300, false, 0.2, true)
+	dbg({"sit": true})
+	var hello_w := 0.0
+	for i in 600:
+		await get_tree().physics_frame
+		hello_w = maxf(hello_w, float(s.dog.hello_w))
+		if s.cat.mode == "follow":
+			break
+	await wait(40)
+	var lv: int = s.level("cat")
+	# out onto the lawn a little, stand still, a soft bark
+	await steer_to(Vector3(0.5, 0, -1.2), 200, false, 0.25, true)
+	await wait(60)
+	s.dog.bark()
+	await wait(2)
+	var started: bool = s.cat.mode == "play"
+	var bow := 0.0
+	var path := 0.0
+	var last: Vector3 = s.cat.p
+	var chased := 0
+	for i in 600:
+		await get_tree().physics_frame
+		bow = maxf(bow, float(s.dog.bow_w))
+		path += Vector2(s.cat.p.x - last.x, s.cat.p.z - last.z).length()
+		last = s.cat.p
+		if s.cat.mode == "play" and s.cat.t > 1.6:
+			# the player chases: straight at the cat
+			var d: Vector3 = s.cat.p - dpos()
+			s.drive = Vector3(d.x, 0, d.z).normalized()
+			chased += 1
+		elif s.cat.mode != "play":
+			s.drive = Vector3.ZERO
+			break
+	s.drive = Vector3.ZERO
+	var c: Dictionary = s.cat.counts
+	ok("hello_play", hello_w > 0.3 and int(c.get("hellos", 0)) == 1 and lv >= 2 and started and bow > 0.3 and path > 8.0
+		and int(c.get("plays", 0)) == 1 and s.cat.mode == "follow",
+		{"hello_w": snappedf(hello_w, 0.01), "level": lv, "started": started, "bow": snappedf(bow, 0.01), "cat_path_m": snappedf(path, 0.1),
+		"dodges": c.get("dodges", 0), "chased_frames": chased, "mode": s.cat.mode})
+
+## The small things: each answers, and the old lady sees one only when she is
+## looking out (from her table); the cat turns to look, and chatters at the birds.
+func case_small_things() -> void:
+	var T: StoryThings = s.things
+	var log := {}
+	# dig while she looks DOWN at her plate: nobody at the window says a word
+	dbg({"dog": [3.45, 0.02, -6.0], "yaw": -PI * 0.5})
+	await wait(5)
+	s.lady.table_t = 4.0
+	var w0: int = s.lady.window_lines
+	s._grab()
+	await wait(20)
+	log["dig_unseen_lines"] = s.lady.window_lines - w0
+	# dig again while she LOOKS OUT: a carrot comes up, she tuts from her table
+	s.lady.table_t = 9.4
+	s._grab()
+	await wait(20)
+	log["carrot"] = T.carrots == 1 and s.carries.any(func(c): return c.street_kind == "carrot")
+	log["dig_seen_lines"] = s.lady.window_lines - w0
+	log["lady_plan"] = s.lady.plan
+	log["cat_notices"] = int(s.cat.counts.get("notices", 0))
+	# drink from her watering can: it tips, a puddle
+	dbg({"dog": [-2.4, 0.02, -3.5], "yaw": -PI * 0.5 + PI})
+	await wait(5)
+	await face(Vector3(-1, 0, 0))
+	s._grab()
+	await wait(40)
+	log["can"] = T.can_tip
+	log["drinks"] = T.drinks
+	# ring the bell on her gate with the nose: she looks up and out at once
+	dbg({"dog": [-1.86, 0.02, 1.95], "yaw": 0.0})
+	await wait(5)
+	s.lady.table_t = 4.0
+	s._grab()
+	await wait(3)
+	log["rings"] = T.rings
+	log["looks_out"] = s.lady.looking_out()
+	# the birds at her bird bath: a bark sends them up; the cat on its wall chatters
+	dbg({"dog": [-5.6, 0.02, -0.9], "yaw": 0.0})
+	await wait(20)
+	s.dog.bark()
+	await wait(30)
+	log["bird_fires"] = s.birds.fires
+	log["cat_chatters"] = int(s.cat.counts.get("chatters", 0))
+	log["cat_mode"] = s.cat.mode
+	# the line by her back door is the town's line (poked: it answers)
+	s.line.poke()
+	await wait(5)
+	log["line_fires"] = s.line.fires
+	# her glove, brought back to her basket: "My glove!", her friendship up
+	var lv0: int = s.level("old_lady")
+	dbg({"dog": [CornerWorld.BASKET.x + 0.6, 0.02, CornerWorld.BASKET.z + 0.4], "yaw": 0.0})
+	await wait(5)
+	s.dog.grab(s.glove)
+	await wait(5)
+	s.dog.drop()
+	await wait(10)
+	log["glove_lv"] = [lv0, s.level("old_lady")]
+	ok("small_things", log["dig_unseen_lines"] == 0 and log["carrot"] and log["dig_seen_lines"] >= 1 and log["lady_plan"] == "table"
+		and log["cat_notices"] >= 1 and log["can"] > 0.8 and log["drinks"] == 1 and log["rings"] == 1 and log["looks_out"]
+		and log["bird_fires"] >= 1 and log["cat_chatters"] >= 1 and log["line_fires"] >= 1 and log["glove_lv"][1] == lv0 + 1, log)
+
 func _run() -> void:
 	var cases := ["boot", "cat_run", "cat_bark", "cat_sit", "full_turn1", "seen", "shoo", "turn2", "turn3_small",
-		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts"]
+		"turn3_big", "turn2_time", "cat_levels", "door_pat", "intro", "keep", "stuck_cat", "stuck_room", "refill", "kind_acts", "hello_play", "small_things"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -140,7 +248,7 @@ func case_cat_sit() -> void:
 	var lv1: int = s.level("cat")
 	dbg({"sit": true})
 	var came := false
-	for i in 400:
+	for i in 600:
 		await get_tree().physics_frame
 		if s.cat.mode in ["hop", "rub"]:
 			came = true
@@ -161,27 +269,34 @@ func window_job() -> Dictionary:
 	log["on_butt"] = snappedf(dpos().y, 0.01)
 	await hop(Vector3(-1, 0, 0))
 	log["on_sill"] = snappedf(dpos().y, 0.01)
-	# along the sill and down onto the box inside
-	for i in 50:
+	# along the sill and DOWN TO THE FLOOR of her room
+	for i in 60:
 		s.drive = Vector3(-0.5, 0, 0)
 		await get_tree().physics_frame
 	s.drive = Vector3.ZERO
 	await wait(30)
+	log["on_floor"] = snappedf(dpos().y, 0.01)
+	# across to her table's east edge, face it, Grab: PAWS UP and take it off her plate
+	await steer_to(Vector3(0.98, 0, CornerWorld.PLATE.z), 200, false, 0.08, true)
+	await face(Vector3(-1, 0, 0))
+	log["target"] = s.lunch.state == "home"
+	log["room_cam"] = s.room_cam_on and s.room_cam.current
+	var pc0: int = int(s.dog.paws_count)
+	s._grab()
+	var paws_seen := 0.0
+	for i in 150:
+		await get_tree().physics_frame
+		paws_seen = maxf(paws_seen, float(s.dog.paws_w))
+		if s.dog.carrying == s.lunch and s.dog.paws_t < 0.0:
+			break
+	log["paws"] = int(s.dog.paws_count) - pc0
+	log["paws_w"] = snappedf(paws_seen, 0.01)
+	log["carrying"] = s.dog.carrying == s.lunch
+	# her footstool under the window, and up
+	await steer_to(Vector3(0.7, 0, -6.7), 200, false, 0.1, true)
+	await hop(Vector3(1, 0, 0))
 	log["on_box"] = snappedf(dpos().y, 0.01)
 	log["box_x"] = snappedf(dpos().x, 0.01)
-	await face(Vector3(-1, 0, 0))
-	# nose to the plate, the Grab button
-	for i in 30:
-		if s.dog.target == s.lunch:
-			break
-		s.drive = Vector3(-0.15, 0, 0)
-		await get_tree().physics_frame
-	s.drive = Vector3.ZERO
-	await wait(3)
-	log["target"] = s.dog.target == s.lunch
-	s._grab()
-	await wait(10)
-	log["carrying"] = s.dog.carrying == s.lunch
 	# back up onto the sill and out, down into the passage
 	await hop(Vector3(1, 0, 0))
 	log["back_on_sill"] = snappedf(dpos().y, 0.01)
@@ -192,6 +307,7 @@ func window_job() -> Dictionary:
 	await wait(30)
 	log["out"] = snappedf(dpos().y, 0.02)
 	log["zone_out"] = s.corner.room_of(dpos())
+	log["chase_cam_back"] = s.cam.current
 	return log
 
 ## Home by the back: the back garden, the hole in the cat's wall, the dog's yard.
@@ -209,7 +325,7 @@ func case_full_turn1() -> void:
 	dbg({"dog": [-0.5, 0.02, -2.8], "yaw": -PI * 0.5})
 	await steer_to(Vector3(2.0, 0, -2.8), 300, false, 0.2, true)
 	dbg({"sit": true})
-	for i in 420:
+	for i in 600:
 		await get_tree().physics_frame
 		if s.cat.mode == "follow":
 			break
@@ -231,9 +347,12 @@ func case_full_turn1() -> void:
 	var home := await go_home_back()
 	await wait(30)
 	var a := st()
-	ok("full_turn1", friend and out and job.get("carrying", false) and a["flags"].get("lunch_eaten", false)
+	var g1: int = s.glances
+	var again: bool = s.maybe_glance()
+	ok("full_turn1", friend and out and job.get("carrying", false) and job.get("paws", 0) >= 1 and job.get("room_cam", false) and job.get("chase_cam_back", false) and a["flags"].get("lunch_eaten", false)
+		and g1 == 1 and not again and s.glance_cam == null and s.cam.current
 		and a["mission"]["done"] == 1 and not a["mission"]["running"] and a["stamps"].has("lunch") and a["lady"]["lines"]["tut"] == 0,
-		{"friend": friend, "out": out, "step_at_out": mid["mission"]["step"], "cat_at_out": mid["cat"]["mode"], "job": job,
+		{"glances": g1, "glance_again": again, "friend": friend, "out": out, "step_at_out": mid["mission"]["step"], "cat_at_out": mid["cat"]["mode"], "job": job,
 		"job_s": snappedf(t_job, 0.1), "home": home, "done": a["mission"]["done"], "lady": a["lady"]["plan"], "lines": a["lady"]["lines"],
 		"zone": a["zone"], "log": a["mission"]["log"]})
 	# 5. she comes back to an empty plate: hands on hips, then she laughs
@@ -272,27 +391,24 @@ func case_seen() -> void:
 		{"job": job, "lunch": a["lunch"]["state"], "heat_peak": peak, "step": a["mission"]["step"], "lv": [lv0, s.level("old_lady")],
 		"zone": a["zone"], "lines": a["lady"]["lines"], "log": a["mission"]["log"]})
 
-## In by the window and take the lunch, but stay on the box.
+## In by the window and take the lunch (paws up at her table), and stay in her room.
 func window_job_in_only() -> Dictionary:
 	dbg({"dog": [3.05, 0.02, -6.3], "yaw": PI * 0.5})
 	await wait(5)
 	await hop(Vector3(-1, 0, 0))
 	await hop(Vector3(-1, 0, 0))
-	for i in 50:
+	for i in 60:
 		s.drive = Vector3(-0.5, 0, 0)
 		await get_tree().physics_frame
 	s.drive = Vector3.ZERO
 	await wait(30)
+	await steer_to(Vector3(0.98, 0, CornerWorld.PLATE.z), 200, false, 0.08, true)
 	await face(Vector3(-1, 0, 0))
-	for i in 30:
-		if s.dog.target == s.lunch:
-			break
-		s.drive = Vector3(-0.15, 0, 0)
-		await get_tree().physics_frame
-	s.drive = Vector3.ZERO
-	await wait(3)
 	s._grab()
-	await wait(10)
+	for i in 150:
+		await get_tree().physics_frame
+		if s.dog.carrying == s.lunch and s.dog.paws_t < 0.0:
+			break
 	return {"carrying": s.dog.carrying == s.lunch, "y": snappedf(dpos().y, 0.01)}
 
 ## At her table she shoos a stranger off the sill; a friend gets a pat instead.

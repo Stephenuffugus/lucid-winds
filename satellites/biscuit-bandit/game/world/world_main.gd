@@ -8,18 +8,27 @@ extends Node
 
 ## "painted": may this place's dog wear the painted body? The garden may not: the sniff lane's
 ## poses (nose low, the point, the dig) write onto the block dog's own bones every frame.
+## Step 8: the new places first (each only if its scene is in the build), then the older ones.
 const PLACES := [
-	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	# the TOWN lane's first neighbourhood: the town with `home=1` (its north section laid by hand, the
+	# south section streaming in beyond the viaduct), not built under the loading screen, like the town
+	{"id": "home", "name": "Home", "scene": "res://town/home/home.tscn", "painted": true, "prebuild": false},
+	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch"
+	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
 	# the town is NOT built under the loading screen: it streams its blocks in while the dog runs,
 	# and that is what the owner's phone is testing (the "worst" number on the pill)
 	{"id": "town", "name": "Town", "scene": "res://town/town.tscn", "painted": true, "prebuild": false},
-	# the STORY lane's corner: the old lady's cottage, the cat, the mission "Her lunch" (in the drawer once
-	# its scene is in the build: every place here is skipped while its scene is missing)
-	{"id": "corner", "name": "Her lunch", "scene": "res://story/corner.tscn", "painted": true},
+	{"id": "street", "name": "Street", "scene": "res://street/street.tscn", "painted": true},
+	# this lane's line-up: the CAST lane's cat, five residents and the scruffy dog, each answering her
+	{"id": "lineup", "name": "Meet the neighbours", "scene": "res://world/lineup.tscn", "painted": true},
+	# the SOUND lane's board: every sound as a button (no 3D, no dog)
+	{"id": "sounds", "name": "Sounds", "scene": "res://sound/board.tscn", "painted": false, "prebuild": false},
 	{"id": "kitchen", "name": "Kitchen", "scene": "res://main.tscn", "painted": true},
 	{"id": "garden", "name": "Garden", "scene": "res://snout/garden.tscn", "painted": false},
 	{"id": "meet", "name": "Meet the dog", "scene": "res://hero/show.tscn", "painted": false},
 ]
+## The page opens here unless `?place=` says otherwise (falls back to the first place in the build).
+const START_PLACE := "street"
 ## The painted dog (HERO lane): a body on the body contract, over a model that is not in git.
 const HERO_BODY := "res://hero/hero_body.gd"
 const HERO_MODEL := "res://hero/assets/dog_rigged.glb"
@@ -38,6 +47,10 @@ var warm := true                # draw the town's materials once, hidden, under 
 var warm_ms := -1.0             # how long that one frame of warm-up took to set up
 var town_t := 0.0               # game seconds spent in the town (the town keeps no clock of its own)
 var light: Node = null          # the four lights (world_light.gd): a look proof behind the drawer's Light pick
+## The dog's shadow in every place (step 8): "real" (her whole mesh drawn again into the shadow map),
+## "proxy" (the STORY lane's stand-in: a few hundred triangles on her own skeleton, the same pose),
+## "blob" (a soft round disc under her, no shadow pass). `?dogshadow=` picks; the bridge "dog_shadow".
+var dog_shadow := "proxy"
 
 func _ready() -> void:
 	name = "World"
@@ -47,6 +60,10 @@ func _ready() -> void:
 	Bridge.handle("world", func(_a): return info())
 	Bridge.handle("world_go", func(a): return go(str(a)))
 	Bridge.handle("world_set", func(a): return choose(a))
+	Bridge.handle("dog_shadow", func(a):
+		if str(a) in ["real", "proxy", "blob"]:
+			dog_shadow = str(a)
+		return {"ok": true, "dog_shadow": dog_shadow, "tris": _shade_dogs(place)})
 	light = preload("res://world/world_light.gd").new()
 	add_child(light)
 	Bridge.handle("light", func(_a): return light.info())
@@ -70,6 +87,8 @@ func _ready() -> void:
 		c.set("shot", a if a is Dictionary else null)
 		return {"ok": true})
 	var start: String = places[0]["id"] if places.size() > 0 else ""
+	if not _find(START_PLACE).is_empty():
+		start = START_PLACE
 	var prebuild := true
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true))
@@ -77,6 +96,9 @@ func _ready() -> void:
 		if m and _find(m.get_string(1)).size() > 0:
 			start = m.get_string(1)
 		prebuild = q.find("prebuild=0") < 0
+		var ms := RegEx.create_from_string("dogshadow=([a-z]+)").search(q)
+		if ms and ms.get_string(1) in ["real", "proxy", "blob"]:
+			dog_shadow = ms.get_string(1)
 		warm = q.find("warm=0") < 0
 	else:
 		for a in OS.get_cmdline_user_args():
@@ -84,6 +106,8 @@ func _ready() -> void:
 				start = a.substr(8)
 			elif a.begins_with("--dog="):     # headless: wear this body from the start
 				_choose_later.call_deferred(a.substr(6))
+			elif a.begins_with("--dogshadow="):
+				dog_shadow = a.substr(12)
 			elif a == "--no-prebuild":
 				prebuild = false
 			elif a == "--no-warm":
@@ -231,8 +255,29 @@ func _warm_shapes() -> void:
 
 ## The town keeps no game clock and answers no "state"; the drawer's tests and the pill need both.
 func _physics_process(dt: float) -> void:
-	if current == "town":
+	if current == "town" or current == "home":
 		town_t += dt
+	_hold_behind()
+
+## While a place's own opening look plays (the story's "Her lunch": about six seconds on its own camera),
+## the chase camera underneath would count her as idle and drift round to her face, so the opening look
+## handed over to a camera IN FRONT of her (STEP7-LOOK: "she sat under the Run and Grab buttons"). Hold
+## the chase camera behind her until the opening look is done; the look itself is the story lane's.
+func _hold_behind() -> void:
+	if place == null or not is_instance_valid(place):
+		return
+	var it = place.get("intro")
+	if it == null or not is_instance_valid(it) or bool(it.get("done")):
+		return
+	var c = place.get("cam")
+	var d = place.get("dog")
+	if c == null or d == null:
+		return
+	c.set("idle_t", 0.0)
+	c.set("front_w", 0.0)
+	var m = d.get("mood")
+	if m != null and "still_t" in m:
+		m.set("still_t", 0.0)
 
 func _town_bridge(node: Node) -> void:
 	# pictures only: the town's build budget a frame, in microseconds (normal 3000)
@@ -377,7 +422,7 @@ func _switch(id: String) -> void:
 	current = id
 	if dog_look != "blocks":
 		_dress(id, node)
-	if id == "town":
+	if id == "town" or id == "home":
 		_town_bridge(node)
 	if light != null:
 		light.show(id, node)
@@ -390,12 +435,112 @@ func _switch(id: String) -> void:
 			if (c as Camera3D).current:
 				(c as Camera3D).make_current()
 				break
+	_settle(node)
+	_shade_dogs.call_deferred(node)
 	last_switch_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	switches.append([id, snappedf(last_switch_ms, 0.1), fresh])
 	print("world: %s in %.1f ms (%s, load %.1f ms), camera %s" % [id, last_switch_ms, "built" if fresh else "kept",
 		(t1 - t0) / 1000.0, str(get_viewport().get_camera_3d().get_path()) if get_viewport().get_camera_3d() else "none"])
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.bbPlace = '%s'; if (window.bbOnPlace) window.bbOnPlace('%s');" % [id, id], true)
+
+## Second one, from behind (step 8; STEP7-LOOK: the Street opened with her turned to the lens). Every
+## place opens on its own follow camera BEHIND the dog: the portrait (the camera drifting round to her
+## face after five still seconds) is put back to its start, because a place kept out of the tree, or
+## the start place waiting under the loading screen, has counted those seconds already. A first entry
+## keeps the place's own start angle; coming back (the dog where she was left) swings it behind her.
+## An opening look that has its own camera (the story's) is left alone: only the follow camera moves.
+func _settle(node: Node) -> void:
+	if not (node is Node3D):
+		return
+	for c in node.find_children("*", "Camera3D", true, false):
+		if not ("front_w" in c and "idle_t" in c and "cam_yaw" in c):
+			continue
+		var d = c.get("dog")
+		if d == null or not is_instance_valid(d):
+			continue
+		var had_front: bool = float(c.get("front_w")) > 0.01
+		c.set("front_w", 0.0)
+		c.set("idle_t", minf(float(c.get("idle_t")), 0.0))
+		c.set("shot", null)
+		var m = d.get("mood")
+		if m != null and "still_t" in m:
+			m.set("still_t", 0.0)
+		d.set("look_hint", null)
+		var off := wrapf(float(d.get("heading")) - float(c.get("cam_yaw")), -PI, PI)
+		if had_front or absf(off) > 0.6:
+			c.set("cam_yaw", float(d.get("heading")))
+		if c.has_method("snap"):
+			c.call("snap")
+
+## Put the chosen shadow on every dog of shapes in a place, from outside (no edit to the dog's files).
+## Returns the shadow triangles of the dogs it dressed. A painted dog keeps its own stand-in.
+func _shade_dogs(node) -> int:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return -1
+	if node.get("blob") is MeshInstance3D:
+		return -2          # the street lays its own soft blob under her (the street lane's choice): left alone
+	var tris := 0
+	for n in node.find_children("*", "CharacterBody3D", true, false):
+		if not (n is Dog):
+			continue
+		var body = n.get("body")
+		var mi = body.get("mesh_inst") if body != null else null
+		if not (mi is MeshInstance3D):
+			continue
+		var holder: Node = (mi as MeshInstance3D).get_parent()
+		var proxy: Node = holder.get_node_or_null("ShadowProxy")
+		var blob: Node = n.get_node_or_null("WorldBlob")
+		if dog_shadow == "proxy" and proxy == null:
+			tris = ShadowProxy.for_dog(body)
+			proxy = holder.get_node_or_null("ShadowProxy")
+		if proxy != null:
+			(proxy as GeometryInstance3D).visible = dog_shadow == "proxy"
+			if dog_shadow == "proxy":
+				tris = ((proxy as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3) if (proxy as MeshInstance3D).mesh else 0
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dog_shadow == "real" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if dog_shadow == "real":
+			tris = (mi as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3 if (mi as MeshInstance3D).mesh else 0
+		if dog_shadow == "blob" and blob == null:
+			blob = _blob()
+			blob.name = "WorldBlob"
+			n.add_child(blob)
+		if blob != null:
+			(blob as Node3D).visible = dog_shadow == "blob"
+			if dog_shadow == "blob":
+				tris = 16
+	return tris
+
+## A soft round shadow: a 16-sided disc, dark in the middle and clear at the rim, unshaded, just
+## above the ground under the dog (one draw call, 16 triangles, no shadow pass).
+func _blob() -> MeshInstance3D:
+	var V := PackedVector3Array([Vector3(0, 0.012, 0)])
+	var C := PackedColorArray([Color(0.1, 0.08, 0.12, 0.42)])
+	var I := PackedInt32Array()
+	for i in 16:
+		var a := TAU * i / 16.0
+		V.append(Vector3(cos(a) * 0.3, 0.012, sin(a) * 0.48))
+		C.append(Color(0.1, 0.08, 0.12, 0.0))
+		I.append_array([0, 1 + i, 1 + (i + 1) % 16])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = false
+	return mi
 
 func _exit_tree() -> void:
 	for k in _built:

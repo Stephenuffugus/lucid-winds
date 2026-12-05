@@ -63,6 +63,9 @@ func _ready() -> void:
 	data.train = str(args.get("train", "1")) != "0"
 	if args.has("fine"):
 		data.fine = Vector2i(-1, -1) if str(args["fine"]) == "0" else Vector2i(0, 0)
+	if str(args.get("home", "0")) == "1" and data.sectioned:
+		data.set_home(true)                 # HOME: the dog's own corner is the north section (game/town/home/)
+		data.fine = Vector2i(-1, -1)
 	_env()
 	tw = TownWorld.new()
 	tw.data = data
@@ -132,6 +135,8 @@ func _ready() -> void:
 		stream.slow_every = int(args["slow"])
 	broom_range = 22.0
 	on_stamp = _part_stamp
+	if data.home:
+		_home_build()
 	_funnel_mischief()
 	for k in PART_STAMPS:
 		part_got[k] = {}
@@ -147,6 +152,49 @@ func _ready() -> void:
 		add_child(tc)
 	gap_cap = str(args.get("gap_cap", "1")) != "0"
 	_bridge()
+
+# ---------------------------------------------------------------- HOME (the dog's own corner)
+var home: HomeWorld
+var view_still := false          # a HOME view holds the camera's idle clock (the dog does not turn round to the lens while it settles)
+## HOME's views for pictures and the budget table: [x, z, facing x, facing z, pitch] in HOME's own coordinates.
+const HOME_VIEWS := {
+	"green_street": [-12.0, 7.7, 1, 0], "arch_street": [49.0, 7.7, -1, 0], "gate": [-1.15, 4.6, 0, -1], "lane_join": [10.5, -14.6, -1, 0.15],
+	"child": [11.0, 11.0, 0.2, 1], "green": [-15.0, 1.5, -0.6, -1], "postman": [17.8, 4.0, 0, -1], "lane": [-14.0, -14.1, 1, 0],
+	"gardener": [-8.0, 11.0, -0.3, 1], "lockup": [42.0, 1.0, 0.3, -1], "baker": [43.5, 11.0, 0.15, 1], "arch_out": [46.0, 7.7, 1, 0],
+	"gap_out": [42.0, -14.1, 1, 0], "over_wall": [25.5, -13.6, 0, 1, -0.45], "along_viaduct": [51.2, -9.5, 0, 1], "bench_back": [-19.5, -1.2, 1, 0.1],
+	"street_mid": [20.0, 7.7, 1, 0], "small": [27.0, 11.0, 0, 1],
+}
+## HOME is laid by hand under the north section's root (drawn with it, hidden with it in a funnel);
+## its reactions and its people are always there (it is small); play starts at the old lady's gate.
+func _home_build() -> void:
+	# the sun's shadows reach 12 m in HOME (18 in the town): every merged spot and the story corner's
+	# shapes were drawn twice in every view (the budget); near the dog nothing changes
+	sun.directional_shadow_max_distance = 12.0
+	home = HomeWorld.new()
+	home.name = "Home"
+	home.transform = data.home_xf()
+	stream.sec_root[0].add_child(home)
+	tw.home = home
+	for spec in home.kit(data.home_xf()):
+		var r: StreetReactor = (spec.script as Script).new()
+		r.name = spec.id
+		r.setup(self, spec.id)
+		r.place(spec.at, spec.yaw, data.seed + (spec.id as String).hash() % 1000)
+		if not (spec.cfg as Array).is_empty():
+			r.callv("config", spec.cfg)
+		r.vis_range = TownStream.MISCHIEF_FAR
+		r.stamp_part = "homes"
+		r.set_meta("spot", spec.part)
+		r.top_level = true
+		home.add_child(r)
+		r.global_transform = Transform3D()
+		add_reactor(r)
+	var gate := data.home_xf() * Vector3(-1.15, 0.0, 3.9)
+	_place(gate, gate + (data.home_xf().basis * Vector3(1, 0, 0)))      # on the pavement at her gate, facing along the street to the arch
+	start_at = Vector3(dog.global_position.x, 0, dog.global_position.z)
+	start_yaw = dog.heading
+	cam.user_pitch = -0.12
+	cam.idle_t = -1.0
 
 ## Tests may set page-style options before the scene is made (e.g. {"fine": "1"}).
 static var test_args := {}
@@ -242,6 +290,8 @@ func _physics_process(dt: float) -> void:
 		pass
 	elif hold:
 		dog.move_input = Vector3.ZERO
+		if view_still:
+			cam.idle_t = 0.0
 	else:
 		var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		if ui.move_vec.length() > v.length():
@@ -361,7 +411,7 @@ func _funnel_pace() -> void:
 					dog.move_input = dog.move_input.normalized() * 0.5
 	if in_gap and gap_cap:
 		dog.sprint_input = false
-		under = absf(dog.global_position.z - data.line_z()) > float(data.funnels[int(fa[0])].half) - 0.2
+		under = absf(dog.global_position.z - data.line_z()) > TownData.LINE_HALF - 0.85     # she ducks as she nears the boards (behind them is a deep doorway now)
 		var cap := 0.5 if under else 0.9
 		if dog.move_input.length() > cap:
 			dog.move_input = dog.move_input.normalized() * cap
@@ -406,6 +456,9 @@ func _people() -> void:
 		if not b.whole_ok:
 			continue
 		for sp in TownMischief.people(b.kind, b.i, b.j, b.at, b.seed):
+			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
+	if home and stream.here != 1:
+		for sp in home.folk(data.home_xf()):
 			want.append([Vector2(sp.at.x - dp.x, sp.at.z - dp.z).length(), sp])
 	want.sort_custom(func(a, c): return a[0] < c[0])
 	var keep := {}
@@ -688,7 +741,7 @@ func census() -> Dictionary:
 # ---------------------------------------------------------------- pictures
 func _bridge() -> void:
 	Bridge.handle("town", func(_a): return {"stats": stream.stats(), "counts": stream.counts(), "perf": _perf(),
-		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n})
+		"dog": Item._v(dog.global_position), "block": [stream.centre.x, stream.centre.y], "n": data.n, "labels": _map_labels()})
 	Bridge.handle("view", func(a): return view(str(a)))
 	# pictures: make every reaction within a radius of the dog react (as if the dog had done it)
 	Bridge.handle("poke", func(a):
@@ -702,6 +755,24 @@ func _bridge() -> void:
 		return {"poked": n, "stamps": stamp_log})
 	Bridge.handle("mischief", func(_a): return {"reactors": reactors.size(), "people": people.map(func(p): return p.role),
 		"heat": heat.snapshot(), "stamps": stamp_log})
+
+## HOME's top view: where each spot's name goes on the picture (pixels), for the sheet.
+func _map_labels() -> Dictionary:
+	if home == null or over_cam == null or not over_cam.current:
+		return {}
+	var out := {}
+	var names := {"street": "the street", "green": "the green", "lane": "the back lane", "corner": "the old lady's (story)",
+		"postman": "the postman's", "quiet": "the quiet house", "lockup": "the lock-up yard", "gardener": "the gardener's",
+		"child": "the child's", "small": "three small fronts", "baker": "the baker's"}
+	for k in HomeWorld.SPOTS:
+		var r: Rect2 = HomeWorld.SPOTS[k]
+		var c := data.home_xf() * Vector3(r.get_center().x, 0, r.get_center().y)
+		var px := over_cam.unproject_position(c)
+		out[names.get(k, k)] = [int(px.x), int(px.y)]
+	for f in data.funnels:
+		var px := over_cam.unproject_position(f.pts[0])
+		out["the ARCH" if f.kind == "arch" else "the GAP"] = [int(px.x), int(px.y)]
+	return out
 
 ## Named views for the contact sheet. The dog (and so the whole ring) goes there.
 func view(nm: String) -> Dictionary:
@@ -717,6 +788,39 @@ func view(nm: String) -> Dictionary:
 	ui.visible = kind != "map"
 	for key in stream.sky_chunks:
 		(stream.sky_chunks[key] as MeshInstance3D).visibility_range_end = 0.0 if kind == "map" else TownStream.SKY_FAR
+	if kind == "h" and home:
+		# HOME's views: h:name (home-local place and facing, the player's camera); h:map from straight above
+		var hv: Dictionary = HOME_VIEWS
+		var key := parts[1] if parts.size() > 1 else "green_street"
+		if key == "map":
+			if over_cam == null:
+				over_cam = Camera3D.new()
+				add_child(over_cam)
+				over_cam.far = 2500.0
+				over_cam.near = 2.0
+			over_cam.fov = 40.0
+			var c := data.home_xf() * Vector3(14.0, 0, 3.5)
+			over_cam.global_position = c + Vector3(0, 118.0, 0)
+			over_cam.look_at(c, data.home_xf().basis * Vector3(0, 0, -1))
+			over_cam.current = true
+			ui.visible = false
+			env.fog_enabled = false
+			var dl := data.home_xf() * Vector3(-1.15, 0, 4.2)
+			dog.global_position = dl + Vector3(0, 0.1, 0)
+		elif hv.has(key):
+			view_still = true
+			var v: Array = hv[key]
+			var p := data.home_xf() * Vector3(v[0], 0, v[1])
+			var dw := data.home_xf().basis * Vector3(v[2], 0, v[3])
+			dog.global_position = p + Vector3(0, 0.1, 0)
+			dog.velocity = Vector3.ZERO
+			dog.heading = atan2(-dw.x, -dw.z)
+			dog.rotation.y = dog.heading
+			cam.cam_yaw = dog.heading
+			cam.user_pitch = float(v[4]) if v.size() > 4 else -0.12
+			cam.idle_t = 0.0
+			cam.snap()
+		return {"ok": true, "view": nm}
 	match kind:
 		"map":
 			if over_cam == null:

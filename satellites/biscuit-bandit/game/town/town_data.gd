@@ -188,7 +188,24 @@ func _make_funnels() -> void:
 		xb = xa + 12.0 * signf(xb - xa + 0.001)
 	funnels.append(_funnel(0, "arch", xa, xb, z, 1.3))
 	var xg := centre(mini(c + 1, n - 1), cut - 1).x + 8.7
-	funnels.append(_funnel(1, "gap", xg, xg + 10.0, z, 2.6))
+	if home:
+		# HOME: the gap opens at the end of its back lane (the arch is where it always was: home's street ends there)
+		xg = (home_xf() * Vector3(HomeWorld.V0, 0, (HomeWorld.LANE.x + HomeWorld.LANE.y) * 0.5)).x
+	# (HOME: 14 m along, so it comes out in the market's open north edge between its two corner cafes)
+	funnels.append(_funnel(1, "gap", xg, xg + (14.0 if home else 10.0), z, 2.6))
+
+## HOME (night of 4 Dec): the dog's own corner, laid by hand, is the NORTH section (no town
+## blocks north of the viaduct). It is turned so that its east (toward the viaduct) is the
+## town's south; its street's middle meets the arch's north mouth.
+var home := false
+func set_home(on: bool) -> void:
+	home = on
+	_make_funnels()
+
+func home_xf() -> Transform3D:
+	var xa := road_x(n / 2, cut - 1)
+	var sz := (HomeWorld.ROAD.x + HomeWorld.ROAD.y) * 0.5
+	return Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(xa + sz, 0, line_z() - LINE_HALF - HomeWorld.V0))
 
 func _funnel(id: int, kind: String, xa: float, xb: float, z: float, half: float) -> Dictionary:
 	var pts := PackedVector3Array([Vector3(xa, 0, z - LINE_HALF), Vector3(xa, 0, z), Vector3(xb, 0, z), Vector3(xb, 0, z + LINE_HALF)])
