@@ -10,6 +10,23 @@
 - NEXT: 2b a rule for the beds (each part's layers play, cross-fade halfway, lulls, indoors quieter) + the offline mixdown (a recorder of every play, summed as the browser sums it); 3 the mix (groups, ducking, master -6 dB, a limiter in code: a bus effect never reaches the speaker in the phone build because the browser plays each sound buffer itself, brief 109); 4 pitch; 5 the evening's sounds; 6 music; the sheet; the report.
 - The box stops about 11:00 UTC 5 Dec: commit small.
 
+### Asked of the other lanes (brief 117)
+- **DOG:** in `steal_beat(item)`, `sfx.play_at("steal", <her head>)` at the snap and `sfx.play_at("gulp", <her head>)` at the swallow (both made and ready). Keep `dog.sneaking` (or the channel `sneak` > 0.5) true while the Sneak toggle is on: the paws read it (a sneak is 17 dB under a trot). Gait names read: `walk`, `trot`, `gallop`/`sprint` (the run).
+- **STORY:** `sfx.play("goal_pop")` when the goal line changes; `sfx.play("friend_up")` when a friendship step goes up; `sfx.play("nap")` as the nap closes; `sfx.play("dream")` as the dream begins; `sfx.play("wake")` on waking; for "Tut tut" `sfx.play_at("lady_tut", <the old lady>)` (the generic `tut` still works). Keep calling `on_day_part` on `day_listener`: the beds follow it ("dream" is ignored by the bed: it holds).
+- **CAST:** the old lady's own three voices, `sfx.play_at(name, <her>)`: `lady_pleased` (a hello, the biscuit), `lady_surprised` (she sees the dog at her window), `lady_tut` (her tut tut).
+- **WORLD:** the title's buttons: `sfx.play("button")` on each press (the first touch arms the sound first, so Play is heard).
+- **TOWN:** Home's root: `func ground_kind(p) -> String` with the seven grounds (pavement, cobble, grass, gravel, wood, carpet, tile): today Home has none and the paws guess (pavement); and `func is_indoors(p) -> bool` (her kitchen): the bed goes duller and the clock near when it says true (today only the kitchen place, `scripts/main.gd`, counts as indoors).
+
+### Decisions I made alone (brief 117)
+- The three measures and their lines (tone 0.6, harsh 0.35, click: rise under 2.5 ms with over a quarter of the onset above 3 kHz); "turned well down" = 8 dB or more.
+- The mend: breath that follows each sound's own loudness (the beeps become creatures, the rings become knocks) and a low pass on the harsh ones; nothing deleted, the old kept for the board.
+- The paws -8 dB (were -14): they are soft by make now. The run's four beats as two pairs (lead foot, lighter second).
+- The limiter in code, not on a bus (a bus effect never reaches the speaker in the phone build), with a look-ahead of 50 ms from each made sound's known peaks; its estimate is the loudest voice or the power sum x1.6 (the "all peaks line up" sum was measured 7.7 dB too pessimistic on eight barks). A file's peak is not known and counts as full scale (safe).
+- Group levels (dog 0, people -1, things -2, air -3, screen -4), the duck (-4 dB, 0.08 s down, 0.8 s up), the air -4 dB more under music, the music ducking 3 dB under a voice.
+- Pitch by group (+-4 % dog and things, +-3 % people, +-5 % air, +-2.5 % screen; loudness +-1 dB).
+- The beds' table, the lulls (every 22 to 50 s, 5 to 10 s long), indoors -9 dB and 1.6 x rarer and 10 % lower; with no clock the bed is midday's.
+- The evening's sounds as above; the old lady's tut tut lost its two clicks.
+
 ## 5 Dec, brief 109: REAL FILES WILL REPLACE THE MADE SOUNDS (the owner judged the made ones not good)
 
 ### RESUME (brief 109; keep true after every step)
