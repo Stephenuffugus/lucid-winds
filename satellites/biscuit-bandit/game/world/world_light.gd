@@ -69,7 +69,7 @@ const FULL := {
 		"amb_col": Color(0.55, 0.66, 0.88), "amb_e": 0.55,
 		"fog_col": Color(0.9, 0.82, 0.7), "fog_d": 0.0058,
 		"sky": [Color(0.98, 0.86, 0.68), Color(0.46, 0.64, 0.9), Color(0.52, 0.56, 0.54)], "sky_glow": [Color(1.0, 0.86, 0.56), 0.8],
-		"glow": 0.0, "lamps": 0.0, "moon": false,
+		"glow": 0.0, "lamps": 0.0, "moon": false, "reach": 7.5,   # brief 132: a low sun's casters reach far (30 m was the default)
 		"dog": [Color(1.0, 0.92, 0.82), 0.3, 0.6], "rim": [0.4, 0.1],
 		"grade": {"lift": Color(0.03, 0.035, 0.07), "gain": Color(1.0, 0.97, 0.9), "sat": 1.05},
 	},
@@ -97,7 +97,11 @@ const FULL := {
 		"amb_col": Color(0.54, 0.54, 0.76), "amb_e": 0.64,
 		"fog_col": Color(0.9, 0.77, 0.62), "fog_d": 0.005,
 		"sky": [Color(1.0, 0.74, 0.52), Color(0.3, 0.36, 0.7), Color(0.4, 0.34, 0.44)], "sky_glow": [Color(1.0, 0.6, 0.34), 1.0],
-		"glow": 0.5, "lamps": 0.25, "moon": false, "reach": 7.5,
+		# brief 132 item 1 (the budget, measured on b18, the cast's evening rounds in): green_street at evening was
+		# 63,291 triangles with the sun's shadow reaching 7.5 m (59,731 at 5 m, 56,949 with none; the rest over
+		# night is the cast on the green). 4.5 m keeps her and the street round her shadowed; contact shadows carry
+		# the rest
+		"glow": 0.5, "lamps": 0.25, "moon": false, "reach": 4.5,
 		"dog": [Color(1.0, 0.86, 0.72), 0.12, 0.55], "rim": [0.55, 0.25],
 		"grade": {"lift": Color(0.04, 0.03, 0.065), "gain": Color(1.0, 0.94, 0.84), "sat": 1.02},
 	},
@@ -587,12 +591,14 @@ func _recolour_dome(dome: MeshInstance3D, sky: Array, glow: Array, sun_from: Vec
 	if r <= 0.0:
 		return
 	_sky_now = [sky[0], sky[1], sky[2], glow[0], float(glow[1]), sun_from]
-	var radial := 24
-	var rings := 12
+	# brief 132 (the budget): 20 round, and down only to 30 degrees under the horizon (the ground hides the rest
+	# from every lens in a place): 640 triangles, was 1,152
+	var radial := 20
+	var rings := 8
 	var V := PackedVector3Array()
 	var C := PackedColorArray()
 	for j in rings + 1:
-		var ph := PI * float(j) / rings          # 0 at the top
+		var ph := PI * float(j) / 12.0           # 0 at the top; ring 8 is 30 degrees under the horizon
 		for i in radial + 1:
 			var th := TAU * float(i) / radial
 			var d := Vector3(sin(ph) * cos(th), cos(ph), sin(ph) * sin(th))
@@ -983,7 +989,7 @@ func _post_shadows(holder: Node3D, spots: Array) -> void:
 	feet.append_array(_home_posts())
 	var V := PackedVector3Array()
 	var C := PackedColorArray()
-	var dark := 0.34
+	var dark := 0.4                  # brief 132: 0.34 did not show in the pool on b18
 	for s in spots:
 		var head: Vector3 = s[0]
 		var foot = null
@@ -995,7 +1001,7 @@ func _post_shadows(holder: Node3D, spots: Array) -> void:
 			continue
 		var gy := _ground(foot, (foot as Vector3).y) + 0.03
 		var fp := Vector3((foot as Vector3).x, gy, (foot as Vector3).z)
-		var reach := minf(float(s[4]) if s.size() > 4 else POOL_R, 6.0) * 0.8
+		var reach := minf(float(s[4]) if s.size() > 4 else POOL_R, 6.0)
 		var off := Vector2(fp.x - head.x, fp.z - head.z)
 		# a soft round at the foot (the post's base, lit from above)
 		var rr := 0.42
@@ -1354,10 +1360,18 @@ func _window_glow(a: Array, w: Array, warm: Color) -> void:
 	var up := y0 - gy                                   # how high the sill is: higher throws further and fainter
 	var reach := clampf(1.3 + up * 0.35, 1.3, 3.2)
 	var k := clampf(0.42 - up * 0.04, 0.16, 0.42)
-	var wc := Color(1.0, 0.62, 0.26)
+	var wc := Color(1.0, 0.68, 0.32)
 	var foot := Vector3(mid.x, gy, mid.z) + nl * 0.08
 	var hw := wd * 0.5 + 0.1
 	var hw2 := wd * 0.5 + 0.2 + reach * 0.35
+	# brief 132 item 4: a lit doorway spills onto its step. A front door's fanlight (a low, narrow pane about
+	# 2.3 m up: HOME's door()) is the hall lit behind it: a brighter, door-wide patch over the step and the
+	# pavement in front of it, not a high window's faint one
+	if (y1 - y0) < 0.45 and wd < 1.2 and up > 1.8 and up < 2.9:
+		reach = 2.3
+		k = 0.5
+		hw = 0.75
+		hw2 = 1.25
 	var p0 := foot - side * hw
 	var p1 := foot + side * hw
 	var q0 := foot + nl * reach - side * hw2
@@ -1484,7 +1498,9 @@ func _near(dt: float) -> void:
 		var li: Array = _lamp_info[i]
 		var bulb: Vector3 = li[0]
 		var h := maxf(bulb.y - float(li[1]), 1.0)
-		var reach := minf(float(li[2]), 6.0) * 0.8
+		# brief 132 (seen on b18): at 0.8 of TOWN's reach the pool lit the pavement strip under a kerb lamp and
+		# barely reached the road; the whole reach now, so it is a pool she walks into from the road
+		var reach := minf(float(li[2]), 6.0)
 		var dist := Vector2(bulb.x - at.x, bulb.z - at.z).length()
 		var fade := clampf((LAMP_FADE.y - dist) / (LAMP_FADE.y - LAMP_FADE.x), 0.0, 1.0)
 		# the ground under the bulb gets about `foot` (a street lamp 0.8, a porch light 0.6), falling to nothing
