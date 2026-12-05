@@ -50,6 +50,7 @@ var hop_b := Vector3.ZERO
 var hop_k := 0.0
 var fish: StreetCarry = null
 var counts := {"spooks": 0, "comes": 0, "rubs": 0, "calls": 0, "fish": 0, "homes": 0}
+var bark_forgiven := false
 var walk_ph := 0.0
 var cast: StoryCastAdapter = null
 var play_c := Vector3.ZERO       # the middle of the lawn they chase round
@@ -169,7 +170,14 @@ func on_bark(at: Vector3, radius: float) -> void:
 			if d < 15.0:
 				_come_down("rub")
 		elif d < minf(radius, 9.0):
-			_spook()
+			# (brief 139, the clumsy player) in the evening a stranger cat forgives ONE bark: its ears go flat, it
+			# stays on its wall (a child tries a bark first); the second one sends it off as before
+			if story.get("evening") != null and not bark_forgiven:
+				bark_forgiven = true
+				counts["forgiven"] = int(counts.get("forgiven", 0)) + 1
+				say("Mrrp?", 1.2)
+			else:
+				_spook()
 	elif mode == "follow":
 		if level() >= 2 and d < 3.5 and DogVerbs.bark_soft(dog) and story.has_method("may_play") and story.may_play():
 			start_play()

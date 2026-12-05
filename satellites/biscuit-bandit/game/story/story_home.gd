@@ -184,7 +184,6 @@ func save_now() -> void:
 ## on the plate it is not drawn (the supper is), off the plate the supper is emptied; back home, served again.
 var meal: Node3D = null
 var meal_takes := 0
-var _lunch_hidden := false
 func _supper() -> void:
 	if not ResourceLoader.exists("res://cast/meal.gd"):
 		return

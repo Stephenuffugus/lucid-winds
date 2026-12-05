@@ -252,7 +252,7 @@ func _run() -> void:
 		"clock_parts", "clock_moves", "clock_hold",
 		"ev_second_one", "ev_prize_30", "ev_hint", "ev_bot_unseen", "ev_bot_caught", "ev_save", "ev_old_save", "ev_dream_touch", "ev_words", "ev_cat_back", "ev_joined", "ev_stairs", "ev_title_unseen", "ev_title_caught", "ev_title_continue", "ev_seen_cat", "ev_seen_gate", "ev_seen_door", "ev_tut_lens", "ev_one_meal", "ev_budget", "ev_clumsy"]
 	# the long ones (minutes of game time) run only when named: node test/story-rules.mjs answers_10min
-	var LONG := ["answers_10min", "ev_budget", "ev_clumsy"]
+	var LONG := ["answers_10min", "ev_budget", "ev_clumsy", "ev_tut_lens"]
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
@@ -2413,7 +2413,7 @@ func case_ev_joined() -> void:
 	}
 	# and in HOME they are the ones in use: her basket, the rounds' people wearing their steps, the supper
 	var inuse := {"basket": s.basket != null and s.basket.is_in_group("dog_basket"), "rounds": s.cast_rounds != null and (s.cast_rounds.get("members") as Dictionary).size() >= 4,
-		"supper": s.meal != null and bool(s.meal.call("is_full")), "lunch_hidden": not (s.lunch.get("vis") as Node3D).is_visible_in_tree(), "story_loop": s.is_in_group("story_loop"),
+		"supper": s.meal != null and bool(s.meal.call("is_full")), "one_meal": (s.lunch.get("vis") as Node3D).is_visible_in_tree(), "story_loop": s.is_in_group("story_loop"),
 		"ground": s.dog.ground_kind() != "", "sniff_in_panel": s.ui.actions.any(func(a): return a["id"] == "sniff"),
 		"friend_marks": s.get("marks") != null and (s.marks.get("_who") as Array).size() >= 7}
 	var missing := []
