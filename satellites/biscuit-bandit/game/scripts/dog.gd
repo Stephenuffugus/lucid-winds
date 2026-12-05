@@ -1008,14 +1008,17 @@ static func greet_spot_of(n: Node3D) -> Vector3:
 	return n.global_position
 
 ## What the paw's picture should say for this one: pat, play, give or ask
-## ("give" whenever she carries a thing she could offer).
+## ("give" whenever she carries a thing and is within Give's reach of them).
 func greet_kind(n = null) -> String:
 	if n == null:
 		n = greet_near
 	if n == null or not is_instance_valid(n):
 		return ""
 	if carrying != null:
-		return "give"
+		# "Give" only where a give can happen (Give's reach); further off she greets
+		var gd := greet_spot_of(n) - global_position
+		if Vector2(gd.x, gd.z).length() <= GIVE_R:
+			return "give"
 	var k := "pat"
 	if n.has_method("hello_kind"):
 		k = str(n.hello_kind())

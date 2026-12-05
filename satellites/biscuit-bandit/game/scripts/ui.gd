@@ -50,6 +50,7 @@ var dog_ref: Node = null
 var hello_on := false
 var hello_kind := ""
 var hello_pop := 0.0             # seconds since the paw appeared (it pops in, then pulses a little)
+var hello_giving := false        # she carries a thing and is within Give's reach: the paw says Give
 
 func _ready() -> void:
 	layer = 5
@@ -233,6 +234,7 @@ func _process(dt: float) -> void:
 	var was := hello_on
 	hello_on = d != null and d.get("greet_near") != null
 	hello_kind = d.greet_kind() if hello_on else ""
+	hello_giving = hello_on and hello_kind == "give" and d.get("carrying") != null
 	hello_pop = hello_pop + dt if (hello_on and was) else 0.0
 	if keys_seen:
 		key_line_t += dt
@@ -300,7 +302,7 @@ func _on_draw() -> void:
 
 ## The buttons' shapes and labels, from the kept copy unless something changed.
 func _k_buttons() -> void:
-	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, snappedf(minf(hello_pop, 0.25), 0.05)])
+	var key := str([carrying, run_on, held.keys(), can_turn, u, _layout_n, button_visible("hello"), hello_kind, hello_giving, snappedf(minf(hello_pop, 0.25), 0.05)])
 	if _kcache.get("key", "") != key:
 		for id in buttons:
 			if button_visible(id):
@@ -541,7 +543,7 @@ func _draw_button(id: String) -> void:
 				_k_paw(ic + Vector2(-3, 2) * k, k, col)
 				_k_hello_sign(ic + Vector2(14, -11) * k, k, col, hello_kind)
 	var label: String = {"grab": "Drop" if carrying else "Grab", "jump": "Jump", "bark": "Bark", "run": "Run", "sit": "Sit", "turn": "Turn",
-		"hello": "Give" if hello_kind == "give" and carrying else "Hello"}[id]
+		"hello": "Give" if hello_giving else "Hello"}[id]
 	var fs := int(12 * u)
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_labels.append([label, c + Vector2(-tw * 0.5, r * 0.7), fs])
@@ -596,7 +598,7 @@ func _k_oval(c: Vector2, rx: float, ry: float, col: Color, rot := 0.0, seg := 16
 
 ## The keyboard's hello: a small card above the key line while someone is in reach.
 func _draw_hello_key(vs: Vector2) -> void:
-	var s := "E  Say hello" if not (hello_kind == "give" and carrying) else "E  Give it"
+	var s := "E  Give it" if hello_giving else "E  Say hello"
 	var fs := int(15 * u)
 	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var w := tw + 52 * u
