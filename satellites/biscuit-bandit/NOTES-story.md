@@ -27,6 +27,9 @@
   `python3 test/story-sheet4.py /home/codespace/lw-drafts/drops-dec04/biscuit/sheets/story-corner-4.png`.
 - DONE 06:31 the sheet `sheets/story-corner-4.png` (15 cells, first version; recomposed as re-shoots land).
   Commits: 1351e30c3 (steps 1 to 3), 267441233, 289381e26, aca5ee787 (fixes from the pictures), then the prints.
+- DONE 06:43 merged `biscuit-cast-dec04` 60d551250 (CAST shift 3, what I had asked): she KNITS on her bench
+  (`set_knitting`, whenever she is not busy with the dog) and the cat sleeps CURLED UP (`set_pose("curl")`, the
+  director's fault 3). The cast's new "friendship shown by what they do" reactions come with it, untouched.
 - NEXT: the report (the brief's 10 lines). Step 10 (the evening, the clock, the goal line, saving) is the NEXT
   brief's: nothing of it is started here.
 
@@ -95,9 +98,11 @@ The child is on the pavement in every street view now: the street views were the
 
 ## Asked of other lanes (5 Dec, brief of 05:00)
 - CAST: (1) a seated pat and a seated chin scratch for the old lady (the standing "pat" act is used while she
-  sits: it bends her forward, but the legs were made for standing); (2) knitting on her bench (needles in her lap;
-  she sits with her hands at rest today); (3) a kick for the child (she THROWS the ball over the wall: the book has
-  her kick it); (4) the child stamping her foot (she uses `hmph`); (5) still: the cat's curled-up sleep.
+  sits: it bends her forward; shift 3's "hello from the seat" is the cast's own hello, which the story's brain does
+  not use yet); (2) DONE in shift 3: knitting, worn since 06:43; (3) a kick for the child (she THROWS the ball over the wall: the book has
+  her kick it); (4) the child stamping her foot (she uses `hmph`); (5) DONE in shift 3: the cat curled up asleep, worn since 06:43;
+  (6) the child's hand held out for the ball as the dog comes went UP over her head in the fetch picture, not
+  down to the dog's mouth (`_want_item` from about 2.3 m).
 - DOG: still the hello pose for a dog standing on a sill (her face is behind the dog's head from the chase camera:
   the two-shot only swings when the person is to one side).
 - WORLD: the child is on the pavement outside the dog's own front at all times (no part of the day yet).

@@ -59,6 +59,10 @@ func drive(sl: Node, _dt: float) -> void:
 	var mouth := head
 	if dog.get("body") != null and dog.body.get("mouth") != null:
 		mouth = (dog.body.mouth as Node3D).global_position
+	# knitting on her bench (CAST shift 3: the hands low in her lap, the needles shown) whenever she is
+	# not busy with the dog
+	if body.has_method("set_knitting"):
+		body.call("set_knitting", plan == "bench" and float(sl.greet_left) <= 0.0 and float(sl.hand_out) < 0.3 and int(sl.trick_i) < 0)
 	var entered := plan != last_plan
 	last_plan = plan
 	var greet: String = sl.greet_as if float(sl.greet_left) > 0.0 else ""

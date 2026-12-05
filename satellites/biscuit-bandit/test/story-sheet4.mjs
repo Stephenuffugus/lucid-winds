@@ -32,6 +32,12 @@ const V = {
   bench: { steps: [{ drive: [0, 0, 0] }, { follow_cam: true }, { level: { old_lady: 2 } }, { lady_bench: true }, { dog: [-4.2, 0.02, -2.6], yaw: 0.0, cam_off: 0, cam_hold: H }, { frames: 3 }, { paw: true }, { frames: 4 }], wait: 1 },
   // then a biscuit held up over her nose: "Sit!"
   biscuit: { steps: [{ trick: true }, { frames: 4 }], wait: 1 },
+  // CAST shift 3: knitting on her bench, the dog a few steps off on her lawn (no hello)
+  knit: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { follow_cam: true }, { level: { old_lady: 2 } }, { lady_bench: true }, { dog: [-3.3, 0.02, -1.2], yaw: 0.75, cam_off: 0, cam_hold: H }, { frames: 4 }], wait: 2 },
+  // her glove in the dog's mouth near her bench: her hand out, palm up
+  give: { steps: [{ drive: [0, 0, 0] }, { lady_bench: true }, { dog: [-4.0, 0.02, -2.0], yaw: 0.2, cam_off: 0, cam_hold: H }, { give_lost: true }, { frames: 6 }], wait: 1 },
+  // CAST shift 3: the cat curled up asleep against her (it read as sitting)
+  nap: { steps: [{ drive: [0, 0, 0] }, { drop: true }, { level: { cat: 2 } }, { dog: [0.3, 0.02, -1.0], yaw: 0.6, cam_off: 0, cam_hold: H }, { cat_nap: true }, { frames: 5 }], wait: 1 },
   // on her sill: she at her table; the bubble kept inside the picture
   sill: { steps: [{ drive: [0, 0, 0] }, { level: { old_lady: 2 } }, { lady: 'table' }, { dog: [2.05, 0.97, -6.3], yaw: PI * 0.5, cam_off: 0, cam_hold: H }, { say: ['old_lady', 'Oh! Hello, you'] }], wait: 3 },
   // dig three times: the bigger holes, the clods on the paving, the green wellington
