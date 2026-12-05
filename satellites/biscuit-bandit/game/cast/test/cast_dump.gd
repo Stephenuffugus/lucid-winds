@@ -36,6 +36,26 @@ func _ready() -> void:
 		for f in n:
 			b.t += 1.0 / 60.0
 			b.pose_frame(1.0 / 60.0)
+		if p.has("hello"):
+			# a stand-in dog where the pose says ("dog_at", [x, y, z]), facing the figure
+			var dg := Node3D.new()
+			add_child(dg)
+			var da: Array = p.get("dog_at", [0.2, 0.0, -1.3])
+			dg.global_position = Vector3(da[0], da[1], da[2])
+			dg.rotation.y = PI
+			if p.has("carry"):
+				dg.set_meta("carrying", true)
+			for i in int(p.get("hello_n", 1)):
+				b.call("on_dog_hello", dg)
+				if i < int(p.get("hello_n", 1)) - 1:
+					for f in 9 * 60:
+						b.t += 1.0 / 60.0
+						b.pose_frame(1.0 / 60.0)
+						if str(b.get("hello_step")) == "" and f > 30:
+							break
+			for f in int(float(p["hello"]) * 60.0):
+				b.t += 1.0 / 60.0
+				b.pose_frame(1.0 / 60.0)
 		if p.has("act"):
 			b.act(str(p["act"]))
 			var at: float = float(p.get("at", 0.5))

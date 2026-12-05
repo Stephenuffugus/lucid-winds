@@ -34,7 +34,8 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
-		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd"]
+		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
+		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -325,6 +326,9 @@ const P_ACTS := {
 	"eat": [0.5, ["arm0_r", "arm1_r", "mouth_o"]], "sip": [0.5, ["arm0_r", "arm1_r"]], "pat": [1.2, ["spine", "arm0_r", "leg0_l"]],
 	"glance": [0.7, ["head", "chest"]], "bounce": [0.25, ["root", "foot_l"]], "water": [1.2, ["arm0_r", "hand_r"]],
 	"shake_head": [0.9, ["head", "arm1_l"]], "dig": [1.0, ["arm0_r", "leg1_l"]],
+	"throw": [0.6, ["arm0_r", "arm1_r", "chest"]], "cheeks": [1.0, ["arm0_l", "arm0_r", "mouth_o"]], "tip_cap": [0.7, ["arm0_r", "head"]],
+	"jump_arms": [0.6, ["root", "arm0_l", "arm0_r"]], "hmph": [1.0, ["arm1_l", "head"]], "dust": [0.9, ["arm0_l", "arm0_r"]],
+	"give": [1.0, ["arm0_r", "arm1_r"]], "take": [1.0, ["arm0_r", "arm1_r"]],
 }
 
 func _person(role := "") -> CastPerson:
@@ -378,7 +382,7 @@ func _case_person_acts() -> Dictionary:
 	var base: Array = p.snapshot()
 	for nm in P_ACTS:
 		var spec: Array = P_ACTS[nm]
-		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat"] else null)
+		p.act(nm, 0.0, p.to_global(Vector3(0.6, 0.4, -1.2)) if nm in ["point", "pat", "give", "take", "throw"] else null)
 		var mv := []
 		for f in int(float(spec[0]) * 60.0):
 			_run(p, 1)
@@ -387,6 +391,8 @@ func _case_person_acts() -> Dictionary:
 					mv.append(b)
 		var missing: Array = (spec[1] as Array).filter(func(b): return not (b in mv))
 		_run(p, int((float(CastPerson.ACTS[nm]) - float(spec[0])) * 60.0) + 150)
+		p.show_held("r", true)
+		_run(p, 2)
 		var ended := p.acting() == ""
 		var left := p.moved(base, p.snapshot(), 0.02)
 		info[nm] = {"missing": missing, "ended": ended, "left": left}
@@ -541,3 +547,179 @@ func _case_skeleton_attached() -> Dictionary:
 	other.queue_free()
 	c.queue_free()
 	return {"pass": ok, "made": before, "added": after_add, "moved": after_move, "cat": c.attach_count}
+
+
+# ------------------------------------------------------------------ hello (5 Dec)
+## A stand-in for the dog: where she is, what she carries, and the calls a hello makes.
+class FakeDog extends Node3D:
+	var carrying = null
+	var greets := 0
+	var gives := 0
+	var bows := 0
+	func greet(_s := 2.5, _p = null) -> bool:
+		greets += 1
+		return true
+	func play_bow(_s := 1.6, _p = null) -> bool:
+		bows += 1
+		return true
+	func give(_to: Vector3, _s := 4.0) -> bool:
+		gives += 1
+		return carrying != null
+	func hand_over():
+		var it = carrying
+		carrying = null
+		return it
+
+class FakeItem extends Node3D:
+	var hand = null
+	func on_fetched(h: Node3D) -> void:
+		hand = h
+		reparent(h, false)
+
+func _fake_dog(at: Vector3) -> FakeDog:
+	var d := FakeDog.new()
+	add_child(d)
+	d.global_position = at
+	d.rotation.y = PI          # facing +z, toward a person at the origin
+	return d
+
+## Every person and animal joins "greetable" and keeps the contract's calls.
+func _case_hello_contract() -> Dictionary:
+	var res := {}
+	var ok := true
+	var figs := []
+	for role in CastResidents.ROLES:
+		figs.append([role, _person(role)])
+	figs.append(["plain", _person()])
+	figs.append(["cat", _cat()])
+	var sd: Node3D = load("res://cast/scruffy_dog.gd").new()
+	add_child(sd)
+	figs.append(["scruffy", sd])
+	for f in figs:
+		var n: Node = f[1]
+		var kind = n.call("hello_kind") if n.has_method("hello_kind") else ""
+		var spot = n.call("greet_spot") if n.has_method("greet_spot") else null
+		var good: bool = n.is_in_group("greetable") and n.has_method("on_dog_hello") and spot is Vector3 and kind in ["pat", "play", "give", "ask"]
+		res[f[0]] = kind if good else "BROKEN"
+		ok = ok and good
+		n.queue_free()
+	return {"pass": ok, "kinds": res}
+
+## Each person answers a hello: gets down to her (the face comes into the chase
+## camera's frame), a hand reaches her head, then the thing that is theirs; then up.
+func _case_hello_answers() -> Dictionary:
+	var want := {"old_lady": "biscuit", "postman": "letter", "child": "ball", "gardener": "dig", "shopkeeper": "crust", "": "pat"}
+	var res := {}
+	var ok := true
+	for role in want:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.25, 0, -1.5))
+		_run(p, 30)
+		var head0 := p.to_global(p.bone_global("head").origin).y
+		var got := {"offers": "", "threw": false, "answered": ""}
+		p.offers.connect(func(w, _at): got["offers"] = w)
+		p.threw.connect(func(_to): got["threw"] = true)
+		p.hello_answered.connect(func(a): got["answered"] = a)
+		p.on_dog_hello(d)
+		var head_min := 99.0
+		var hips_min := 99.0
+		var hand_min := 99.0
+		var dh := CastRig.dog_head_of(d)
+		for f in 9 * 60:
+			_run(p, 1)
+			head_min = minf(head_min, p.to_global(p.bone_global("head").origin).y)
+			hips_min = minf(hips_min, p.to_global(p.bone_global("hips").origin).y)
+			hand_min = minf(hand_min, p.to_global(p.bone_global("held_r").origin).distance_to(dh))
+			if p.hello_step == "" and f > 60:
+				break
+		_run(p, 90)
+		var head1 := p.to_global(p.bone_global("head").origin).y
+		var own_ok: bool = (got["threw"] if role == "child" else (got["offers"] == want[role] if role != "" else true)) and got["answered"] == want[role]
+		var down_ok: bool = (hips_min < 0.5) if role == "child" else (head_min < 1.25)
+		var good: bool = own_ok and down_ok and hand_min < 0.3 and d.greets == 1 and p.hello_step == "" and absf(head1 - head0) < 0.06
+		res[role if role != "" else "plain"] = {"answer": p.hello_answer, "head": [snappedf(head0, 0.01), snappedf(head_min, 0.01)], "hips_min": snappedf(hips_min, 0.01),
+			"hand_to_head_m": snappedf(hand_min, 0.01), "got": got, "ok": good}
+		ok = ok and good
+		p.queue_free()
+		d.queue_free()
+	for b in get_tree().get_nodes_in_group("cast_ball"):
+		b.queue_free()
+	return {"pass": ok, "people": res}
+
+## A second hello soon after is different (their own gesture), a third a wave.
+func _case_hello_second() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in CastResidents.ROLES:
+		var p := _person(role)
+		var d := _fake_dog(Vector3(0.2, 0, -1.2))
+		var answers := []
+		var gestures_played := true
+		for n in 3:
+			p.on_dog_hello(d)
+			answers.append(p.hello_answer)
+			for f in 9 * 60:
+				_run(p, 1)
+				if p.hello_step == "" and f > 30:
+					break
+			if n >= 1 and not p.act_count.has(p.hello_answer):
+				gestures_played = false
+		var good: bool = answers[0] != answers[1] and answers[2] == "wave" and answers[1] == CastPerson.ANSWERS[role][1] and gestures_played
+		res[role] = answers
+		ok = ok and good
+		p.queue_free()
+		d.queue_free()
+	for b in get_tree().get_nodes_in_group("cast_ball"):
+		b.queue_free()
+	return {"pass": ok, "answers": res}
+
+## Carrying something: a hand comes out as she comes near, and a hello takes it.
+func _case_hello_take() -> Dictionary:
+	var p := _person("postman")
+	var d := _fake_dog(Vector3(0.2, 0, -1.4))
+	var it := FakeItem.new()
+	d.add_child(it)
+	CastRig.the_dog = d
+	_run(p, 60)
+	var mouth := CastRig.dog_mouth_of(d)
+	var far0 := p.to_global(p.bone_global("held_r").origin).distance_to(mouth)
+	d.carrying = it
+	_run(p, 90)
+	var near1 := p.to_global(p.bone_global("held_r").origin).distance_to(mouth)
+	var took := [null]
+	p.took.connect(func(x): took[0] = x)
+	p.on_dog_hello(d)
+	for f in 6 * 60:
+		_run(p, 1)
+	var good: bool = near1 < far0 - 0.15 and took[0] == it and it.hand == p.hand_socket("r") and d.carrying == null and d.gives == 1 and p.hello_answer == "take"
+	var r := {"pass": good, "hand_to_mouth_m": [snappedf(far0, 0.01), snappedf(near1, 0.01)], "took": took[0] == it, "in_hand": it.hand != null, "gave": d.gives}
+	CastRig.the_dog = null
+	p.queue_free()
+	d.queue_free()
+	return r
+
+## The cat rubs, purrs, washes; the dog next door bows, spins, scratches.
+func _case_hello_animals() -> Dictionary:
+	var c := _cat()
+	var d := _fake_dog(Vector3(0, 0, -0.8))
+	var cat_answers := []
+	for n in 3:
+		c.on_dog_hello(d)
+		cat_answers.append(c.acting())
+		_run(c, 60)
+	var sd = load("res://cast/scruffy_dog.gd").new()
+	add_child(sd)
+	var dog_answers := []
+	var bow_seen := 0.0
+	for n in 3:
+		sd.on_dog_hello(d)
+		dog_answers.append(sd.hello_answer)
+		for f in 40:
+			sd._process(DT)
+		if n == 0:
+			bow_seen = float(sd.hello_channels().get("bow", 0.0))
+	var ok: bool = cat_answers == ["rub", "purr", "wash"] and dog_answers == ["bow", "spin", "scratch"] and bow_seen > 0.5 and d.bows == 1 and d.greets == 3
+	c.queue_free()
+	sd.queue_free()
+	d.queue_free()
+	return {"pass": ok, "cat": cat_answers, "other_dog": dog_answers, "bow": snappedf(bow_seen, 0.01)}

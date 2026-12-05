@@ -10,7 +10,9 @@
   of eight; neck, waist, hips, arms to mid-thigh, hands with a thumb, shoes, shaped hair, one clothing detail
   each); the residents re-dressed. People cost 2,220 to 2,872 triangles (cap raised 2,500 -> 2,900, rule
   `person_cost`). Head at 6 m: 15 px (was 21): the face reads less from afar; item 2 answers with the body.
-- NEXT: (B) the hello contract.
+- DONE (B) 03:05 "HELLO READY": every person, the cat and the scruffy dog are `greetable` and answer (table below).
+  Rules 22/22 (`hello_contract`, `hello_answers`, `hello_second`, `hello_take`, `hello_animals`, five new acts in `person_acts`).
+- NEXT: (C) extras.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -18,6 +20,46 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 tools/serve.sh start`, then under the lock
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
+
+## HELLO: the contract, the CAST side (for DOG, STORY, WORLD)
+
+Every person (`CastPerson`, so every resident), the cat (`CastCat`) and the scruffy dog join the group
+`greetable` when they enter the tree and keep the common brief's calls: `on_dog_hello(dog)`, `greet_spot()`
+(where she should stand: 0.8 m in front of a person, 0.45 m of the cat, 1 m of the dog), `hello_kind()`
+(`pat` the cat and anyone plain, `play` the child and the other dog, `give` the old lady, postman,
+shopkeeper/baker, `ask` the gardener). `hello_enabled = false` switches a figure's own answer off (a STORY brain
+that answers itself); `greetable = false` before it enters the tree keeps it out of the group.
+
+What a PERSON does on `on_dog_hello(dog)` (about 4 to 6 s; `hello_step` is "" again when done):
+1. turns the body to her (the root bone, not the node) and steps up to 0.9 m toward her if she is far;
+2. gets DOWN to her: a grown-up crouches (head from about 1.6 m to 1.1 m: in the chase camera's frame), the old
+   lady bends at the waist (1.44 m to 1.12 m), the child kneels; the feet stay planted (leg IK);
+3. a hand comes down to her head: a pat (first hello) or both hands scratching behind her ears (a second);
+4. the one thing that is theirs, then up: the old lady holds out a BISCUIT (a little biscuit appears in her hand),
+   the postman holds a LETTER down to her mouth, the shopkeeper/baker a CRUST, the gardener stands and POINTS
+   where she may dig, the child stands and THROWS her ball (a `CastBall` flies about 6 m, bounces, rests, in the
+   group `cast_ball`, signal `landed(pos)`; the ball in her hand is hidden: `show_held("r", true)` gives it back);
+5. a second hello within 25 s: the scratch, then their own gesture from the book: old lady `cheeks` (both
+   hands to her cheeks, "Well I never"), postman `tip_cap`, child `jump_arms`, gardener `hmph` (hands on hips,
+   chin up, a sniff), shopkeeper/baker `dust` (dusts her hands on the apron). A third and on: a `wave`.
+6. CARRYING: when she comes within 2.6 m in front of them with something in her mouth (`dog.carrying`), the
+   person holds out a hand, palm up (`wants_items`, default true). A hello then crouches, calls
+   `dog.give(hand, 3)`, `dog.hand_over()`, and `item.on_fetched(person.hand_socket("r"))`: the thing is in their hand.
+
+| Signal (person) | When |
+|---|---|
+| `offers(what, at)` | "biscuit" "crust" "letter" held at her mouth (`at`), "dig" at the spot pointed to: the STORY makes it real |
+| `threw(to)` | the child's ball leaves her hand for `to` |
+| `took(item)` | the thing from her mouth is in the right hand |
+| `hello_answered(answer)` | the end of each answer: "biscuit" "letter" "crust" "dig" "ball" "pat" "take" or the gesture or "wave" |
+
+The dog: `CastRig.the_dog = dog` once per scene, or the cast finds the node named "Dog" itself (once a second at
+most). Her head and mouth come from `dog.body.head` / `dog.body.mouth`. The dog's own calls used, all guarded with
+`has_method`: `greet(seconds, point)`, `play_bow` (the other dog), `give`, `hand_over`.
+The cat: `rub` (friendly), then `purr`, then `wash`. The scruffy dog: a play bow (channel `bow`), then a
+helicopter tail and a bark, then an ear scratch, merged over whatever channels its driver sets.
+New acts on every person: `throw` (at a point), `cheeks`, `tip_cap`, `jump_arms`, `hmph`, `dust`, `give` and
+`take` (a hand held out to a point, palm up). New calls: `hand_socket(side)`, `show_held(side, on)`.
 
 ## THE CAT: the contract (for the STORY lane)
 
