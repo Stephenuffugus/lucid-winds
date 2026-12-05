@@ -781,6 +781,8 @@ func _build() -> void:
 		bone("leg0_" + e[0], "hips", Vector3(sx * hw, 0, 0))
 		bone("leg1_" + e[0], "leg0_" + e[0], Vector3(0, -thigh, 0))
 		bone("foot_" + e[0], "leg1_" + e[0], Vector3(0, -shin, 0))
+	if str(spec.get("bottom_kind", "")) == "skirt":
+		bone("skirt_b", "hips", Vector3.ZERO)       # the skirt's back: swings forward with the thighs (more when seated)
 	_shapes()
 
 ## A tube with crisp colour changes: cuts are [float index along the path, colour
@@ -1249,6 +1251,7 @@ func _skirt(top_y: float, hem_y: float, r_top: float, r_hem: float, col: Color, 
 	var bh: int = B["hips"]
 	var bl: int = B["leg0_l"]
 	var br: int = B["leg0_r"]
+	var bk: int = B.get("skirt_b", bh)
 	var zc := 0.01 * H / 1.7
 	var base := _V.size()
 	skirt_at = [base, n, rings + 2]
@@ -1265,17 +1268,18 @@ func _skirt(top_y: float, hem_y: float, r_top: float, r_hem: float, col: Color, 
 			var z := -cos(a) * r * 0.82 + zc
 			var nn := Vector3(sin(a), 0.25 * (r_hem - r_top) / maxf(top_y - hem_y, 0.01), -cos(a) * 0.82).normalized()
 			var front := clampf(0.5 - 0.5 * cos(a) * -1.0, 0.0, 1.0)      # 1 at the front, 0 at the back
-			var fk := follow * lerpf(0.35, 1.0, front)
+			var fk := follow * front
 			var sl := clampf(0.5 - 0.5 * x / maxf(0.55 * r, 0.001), 0.0, 1.0)
 			var wl := fk * sl
 			var wr2 := fk * (1.0 - sl)
+			var wk := follow * (1.0 - front)
 			_V.append(Vector3(x, y, z))
 			_N.append(nn)
 			var cc := _col(Vector3(x, y, z), nn, c)
 			cc.a = 1.0
 			_C.append(cc)
-			_BI.append_array([bh, bl, br, 0])
-			_BW.append_array([1.0 - wl - wr2, wl, wr2, 0.0])
+			_BI.append_array([bh, bl, br, bk])
+			_BW.append_array([1.0 - wl - wr2 - wk, wl, wr2, wk])
 	for j in rows - 1:
 		for i in n:
 			var a0 := base + j * n + i
@@ -2088,6 +2092,9 @@ func pose_frame(dt: float) -> void:
 	# ---- write the spine and the head
 	pose("root", Vector3(0, _face_yaw, 0), Vector3(_step.x, root_y, _step.z))
 	pose("hips", Vector3(hip_p, ch_y * 0.5, hip_roll), Vector3(hip_x, 0, hips_back))
+	if B.has("skirt_b"):
+		# the skirt's back follows the thighs' mean swing: a little standing, nearly all of it seated
+		pose("skirt_b", Vector3((float(legs[0][0]) + float(legs[1][0])) * 0.5 * lerpf(0.35, 0.9, w_sit), 0, 0))
 	pose("spine", Vector3(sp_p, 0, 0))
 	pose("chest", Vector3(ch_p, -ch_y + ch_y * 0.5, ch_r), Vector3(0, chest_up, 0))
 	_compute()
