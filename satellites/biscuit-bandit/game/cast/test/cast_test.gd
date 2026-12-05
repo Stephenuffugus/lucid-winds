@@ -2324,6 +2324,12 @@ func _case_marks_one_draw() -> Dictionary:
 	m.set_step(p0, 3)
 	m.tick(0.05)
 	var gesture := p0.acting()
+	# a quiet step (a loaded save): no pop, no gesture
+	var p4: CastPerson = people[4]
+	p4.stop_act()
+	m.set_step(p4, 3, true)
+	m.tick(0.05)
+	var quiet_ok: bool = p4.acting() == "" and int(popped[0]) == 1
 	var pop: float = (m.shown_list[1][2] as Color).g
 	# she walks away: they fade
 	d.global_position = Vector3(0, 0, 30.0)
@@ -2335,7 +2341,7 @@ func _case_marks_one_draw() -> Dictionary:
 	m.queue_free()
 	cam.queue_free()
 	d.queue_free()
-	return {"pass": shown == 5 and mmi_count == 1 and meshes == 0 and shadow_off and steps_ok and over_head and popped[0] == 1 and gesture == p0.signature_act and pop > 0.5 and gone == 0,
+	return {"pass": quiet_ok and shown == 5 and mmi_count == 1 and meshes == 0 and shadow_off and steps_ok and over_head and popped[0] == 1 and gesture == p0.signature_act and pop > 0.5 and gone == 0,
 		"shown_near": shown, "multimeshes": mmi_count, "other_meshes": meshes, "shadow_off": shadow_off, "steps_ok": steps_ok, "over_head": over_head,
 		"stepped_up": popped[0], "gesture": gesture, "pop": snappedf(pop, 0.01), "after_she_left": gone}
 

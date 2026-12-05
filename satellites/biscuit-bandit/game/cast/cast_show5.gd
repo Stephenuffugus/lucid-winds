@@ -134,9 +134,9 @@ func _street(part: String) -> void:
 		marks.watch(rounds.members[role])
 	for role in STEPS:
 		if rounds.members.has(role):
-			marks.set_step(rounds.members[role], STEPS[role])
+			marks.set_step(rounds.members[role], STEPS[role], true)
 	marks.watch(cat)
-	marks.set_step(cat, 1)
+	marks.set_step(cat, 1, true)
 
 func _the_dog(at: Vector3, yaw: float) -> void:
 	sdog = _sdog(at, yaw)
@@ -252,7 +252,7 @@ func set_shot(name: String) -> Dictionary:
 					var p := _res(roles[i], Vector3(x, -0.12, 8.2), Vector3(x, 0, 3.0))
 					p.react_near = false
 					marks.watch(p)
-					marks.set_step(p, lv)
+					marks.set_step(p, lv, true)
 			_step(40)
 			_cam(Vector3(5.4, 1.45, 1.6), Vector3(5.4, 0.9, 8.2), 58.0)
 		"tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_chase":
@@ -268,7 +268,7 @@ func set_shot(name: String) -> Dictionary:
 			stage.add_child(marks)
 			marks.cam = cam
 			marks.watch(lady)
-			marks.set_step(lady, 2)
+			marks.set_step(lady, 2, true)
 			_the_dog(Vector3(-1.15, 0, -2.45), 0.0)
 			marks.dog = sdog
 			dog_ch = {"ear_l": -1.0, "ear_r": -1.0, "tail_height": -0.8, "tail_wag": 0.1, "tail_rate": 1.0, "brow": -1.0}

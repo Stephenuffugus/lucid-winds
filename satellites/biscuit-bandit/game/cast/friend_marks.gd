@@ -131,11 +131,16 @@ func watch_rounds(r: Node) -> void:
 		watch(r.get("members")[role])
 
 ## STORY hands a step (0..3). Shown at once; a step UP pops the face and plays their gesture.
-func set_step(n: Node3D, step: int) -> void:
+## `quiet` (a loaded save, the corner set up): the step is simply there, no pop, no gesture.
+func set_step(n: Node3D, step: int, quiet := false) -> void:
 	_steps[n.get_instance_id()] = clampi(step, 0, 3)
 	if n.has_method("set_friend"):
 		n.call("set_friend", clampi(step, 0, 3))
 	watch(n)
+	if quiet:
+		for w in _who:
+			if w[0] == n:
+				w[4] = clampi(step, 0, 3)
 
 func step_of(n: Node3D) -> int:
 	return _step_of(n)
