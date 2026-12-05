@@ -305,6 +305,24 @@
   `BB_SCRATCH=/tmp/biscuit-scratch-cast BB_PORT=8962 flock -w 1200 /tmp/batch-browser.lock timeout 200 node test/cast-shots.mjs`,
   then `python3 test/cast-sheet.py /tmp/biscuit-scratch-cast/shots <faces.png> out.png`.
 
+## STEP 10, SHIFT 6 (brief 128): what the other lanes call, and what is asked of them
+- STORY: `old_lady.perform("tut_tut", dog)` (3.9 s) and leave the guilty mood to her: she calls the dog's
+  `hear_person` and `set_mood("guilty", 1, 2.6)` so the DOG lane's hopeful wag lands while she fights her grin,
+  and `set_mood("pleased", 1, 1.2)` at the ruffle. Your own later `set_mood("guilty", 1, 4)` would push the wag
+  past her laugh. Put the dog within ~0.9 m of her for the ruffle (she reaches 0.6 m). Friendship markers:
+  `marks.met(node)` on a first hello, or the DOG lane's `said_hello` does it once `marks.dog` is the dog.
+- DOG: frame_two for a STANDING grown-up and the dog: today it aims at the lower + 0.7 m with the lens 0.3 m
+  over: her head touches the top edge, her raised arm and the bubble leave the frame, and from the side she is
+  in profile (the back of her head when she bends to the dog). ASKED: aim at her chest (her feet + 0.6 of her
+  height), the lens LOW at the dog's eye (dog's feet + 0.55 m), swung ~34 degrees toward the dog's side (over
+  its shoulder, looking up into her face), 2.3 m out. Show 5's "tt_ask_*" frames are that framing.
+- TOWN: (1) lamps at the residents' night places, CastRounds.NIGHT_LIGHTS (the postman's porch lamp over his
+  door, her table lamp by her window, a lamp over her door: where, colour, reach, strength); (2) the rose arch's
+  bush by her door in the `cam_fade` group (it fills a third of every two-shot at her door).
+- WORLD: nothing new for the rim (set_rim + layer 20 stand); the cheap build now starts at 8 m (was 10) for
+  your over-cap evening street (63,687): measure it again with this head.
+- SOUND: new voice ids: `<role>.call` (a best friend's hail from 12 m, CastWords "call"), and "hail".
+
 ## STEP 10: COSTS (browser, 844 x 390, the page's own counts for the WHOLE view; HOME as laid without the
 ## town's reactions; the WORLD lane's evening/night; the cast present)
 | View (show 5) | Draw calls | Triangles | Note |
