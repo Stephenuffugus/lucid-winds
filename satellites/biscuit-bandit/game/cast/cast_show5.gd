@@ -409,7 +409,8 @@ func _tut_shot(name: String) -> Dictionary:
 ## line, 2.3 m or more out, 0.3 m over the aim, FOV 55); the side the game picks (the garden, -x). No
 ## wall stands in the way on that side (the garden), so its pull-in along the line (_free) changes nothing.
 ## `ask`: the framing ASKED of the DOG lane (NOTES): the aim at a standing grown-up's chest (her feet +
-## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m).
+## 0.6 of her height when that is higher than the lower + 0.7 m), the lens level with it (+0.05 m), and
+## swung 34 degrees toward the second one (b, the dog): over the dog's shoulder, her face to the lens.
 func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 	var pa := a.global_position
 	var pb := b.global_position
@@ -423,6 +424,10 @@ func _two_place(a: Node3D, b: Node3D, ask := false) -> void:
 		var ha = a.get("H")
 		aim.y = maxf(aim.y, pa.y + 0.6 * (float(ha) if ha != null else 1.7))
 		up = 0.05
+		# swung 34 degrees toward b's side (over the dog's shoulder): straight from the side she is in
+		# profile turned to the dog, the back of her head to the lens (run 26)
+		if span > 0.05:
+			n = (n * cos(0.6) + dd / span * sin(0.6)).normalized()
 	var dist := maxf(2.3, span * 1.4 + 1.1)
 	cam.fov = 55.0
 	cam.global_transform = Transform3D(Basis(), aim + n * dist + Vector3(0, up, 0)).looking_at(aim, Vector3.UP)
