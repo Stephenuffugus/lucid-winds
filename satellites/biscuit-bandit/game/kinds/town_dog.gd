@@ -198,6 +198,10 @@ func _physics_process(dt: float) -> void:
 			# it has seen her: it looks, its ears come up, its tail tells its temper
 			_look = pl.global_position + Vector3(0, 0.35, 0) if pl else null
 			alert = 1.0
+			if is_tiny() and pl and d_pl > _snout + 0.45 and d_pl < NOTICE_R:
+				# brief 133: the tiny one comes to her for its hello (it used to hide)
+				want_dir = atan2(-to_pl.x, -to_pl.z)
+				want_speed = TROT * 0.7
 			tail_h = lerpf(-0.3, 0.7, float(t["bold"]))
 			tail_w = lerpf(0.2, 0.9, float(t["friendly"]))
 			if is_old():
@@ -277,16 +281,24 @@ func _physics_process(dt: float) -> void:
 			if state_t <= 0.0:
 				_go("stand", 2.0)
 		"yap":
-			# tiny: yaps (little hops), then hides behind the nearest legs
+			# tiny: yaps (little hops) at her, then a happy spin beside her (brief 133: it no longer hides)
 			alert = 1.0
-			tail_h = 0.4
-			tail_w = 0.9
+			tail_h = 0.6
+			tail_w = 1.0
 			_look = pl.global_position + Vector3(0, 0.3, 0) if pl else null
 			if fposmod(state_t, 0.45) < dt:
 				_bark()
 			if state_t <= 0.0:
-				_hide_at = _legs()
-				_go("hide", 6.0)
+				_go("spin", 1.4)
+		"spin":
+			# a happy spin on the spot beside her, tail high, then it stays and looks up at her
+			alert = 1.0
+			tail_h = 0.8
+			tail_w = 1.0
+			want_dir = heading + 1.4
+			want_speed = WALK * 0.5
+			if state_t <= 0.0:
+				_go("notice", 4.0)
 		"hide":
 			if _hide_at is Vector3:
 				var away := (_flat((_hide_at as Vector3) - pl.global_position) if pl else Vector3(0, 0, 1)).normalized()

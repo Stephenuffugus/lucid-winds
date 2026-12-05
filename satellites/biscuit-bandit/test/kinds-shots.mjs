@@ -7,7 +7,7 @@ import fs from 'fs';
 const what = process.argv[2] || 'green';
 const [W, H] = (process.argv[3] || '844x390').split('x').map(Number);
 const KIND = process.argv[4] || '';
-const QUERY = { hall: 'kscene=choose&kclear=1', hallup: 'kscene=choose&kclear=1', six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=1' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
+const QUERY = { walls: 'kscene=choose&kclear=1', green3: 'kscene=dogs&catchup=12', hall: 'kscene=choose&kclear=1', hallup: 'kscene=choose&kclear=1', six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=1' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
 const OUT = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-kinds') + '/shots';
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
@@ -101,6 +101,38 @@ try {
       log.outline = r;
     }
     log.state = await q(page, 'state');
+  } else if (what === 'walls') {
+    // brief 133: every kind against each of the three walls (no pictures)
+    await frames(page, 4);
+    await q(page, 'outline_start', { walls: true, only: (process.env.KINDS_OUTLINE_ONLY || '').split(',').filter(Boolean) });
+    let r = null;
+    while (Date.now() - t0 < 185000) {
+      await new Promise(res => setTimeout(res, 2000));
+      r = await q(page, 'outline_result');
+      if (r && r.running === false) break;
+    }
+    log.walls = r;
+  } else if (what === 'green3') {
+    // brief 133: the green at second one (catchup 12: 12 physics steps a drawn frame), the tiny one's hello,
+    // the worst angle on purpose (the old great shaggy lying down, greeted)
+    await frames(page, 5);
+    log.perf_first = await q(page, 'perf');
+    log.state_first = await q(page, 'state');
+    await shot('first');
+    const st = await q(page, 'state');
+    const kinds = st.town.map(t => t.kind);
+    for (const [k, nm] of [['tiny_fluffy', 'hello-tiny'], ['great_shaggy', 'worst']]) {
+      const i = kinds.indexOf(k);
+      const n = kinds.length;
+      await q(page, 'dogs_at', { a: (360 * (i + 0.5) / n) - 9, off: (i % 2 === 0 ? 1 : -1) * 0.8 });
+      await frames(page, 4);
+      log['hello_' + k] = await q(page, 'dogs_hello', k);
+      await frames(page, k === 'tiny_fluffy' ? 10 : 16);
+      log['perf_' + nm] = await q(page, 'perf');
+      await shot(nm);
+      log['after_' + k] = (await q(page, 'state')).town.find(t => t.kind === k);
+      if (Date.now() - t0 > 150000) break;
+    }
   } else if (what === 'player') {
     await q(page, 'dogs_at', { a: 30, off: 0 });
     await frames(page, 4);

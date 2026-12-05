@@ -71,3 +71,22 @@ static func needs_choice() -> bool:
 ## The first scene for this player: the chooser if they have never chosen, else `default_scene`.
 static func first_scene(default_scene: String) -> String:
 	return CHOOSE_SCENE if needs_choice() else default_scene
+
+## brief 133, THE ONE CALL for the WORLD lane: puts "Choose your dog" over `parent` (its own lens becomes
+## current); when the player chooses, after the dog's happy bark (0.9 s), the chooser goes, the lens that
+## was current before is current again, and `done` is called with ONE value: the kind's id, a String
+## ("pug", "painted", ...), already saved (KindsDress.saved() / current() return it from now on).
+static func open_chooser(parent: Node, done: Callable) -> Node:
+	var before: Camera3D = parent.get_viewport().get_camera_3d() if parent.is_inside_tree() else null
+	var sc: Node = load(CHOOSE_SCENE).instantiate()
+	sc.next_scene = ""
+	sc.chosen.connect(func(kind: String):
+		var tree := sc.get_tree()
+		tree.create_timer(0.9).timeout.connect(func():
+			if is_instance_valid(sc):
+				sc.queue_free()
+			if before and is_instance_valid(before):
+				before.current = true
+			done.call(kind)), CONNECT_ONE_SHOT)
+	parent.add_child(sc)
+	return sc

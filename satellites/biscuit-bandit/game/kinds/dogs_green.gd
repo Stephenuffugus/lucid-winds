@@ -90,7 +90,10 @@ func _place_dogs() -> void:
 ## The first second (brief 126): she opens AMONG dogs. The four friendliest kinds (not hers, not the
 ## tiny, shy or old ones) start near her, ahead where the lens looks: one trots up the path to meet
 ## her, three wait to each side looking at her, tails going. Later they wander home to their patches.
-const WELCOME := [[5.5, 0.0], [3.0, 1.9], [3.6, -2.1], [2.1, -1.7]]   # metres ahead of her, metres to her left
+# brief 133: [metres ahead of her, metres to her left]: ONE beside her within three metres (facing her, in the
+# frame), ONE trotting in from further up the path, one more waiting
+const WELCOME := [[1.6, 0.9], [6.5, -1.0], [4.0, 2.6]]
+var welcome_two := false
 var greeters: Array = []
 func _welcome() -> void:
 	var hers := KindsDress.current()
@@ -113,8 +116,15 @@ func _welcome() -> void:
 		d.heading = atan2(-to.x, -to.z)
 		d.rotation.y = d.heading
 		d.player = dog
-		d._go("trot_up" if j == 0 else "notice", 6.0 if j == 0 else 4.0)
+		d._go("trot_up" if j == 1 else "notice", 6.0 if j == 1 else 4.0)
 		greeters.append(d)
+	# the lens: the DOG lane's own (a new place, then its two-shot holding her and the one beside her)
+	if greeters.size() > 0:
+		if cam.has_method("new_place"):
+			cam.new_place()
+		if cam.has_method("frame_two"):
+			cam.frame_two(dog, greeters[0], 3.0)
+			welcome_two = true
 
 ## The signs: every kind's picture drawn once into one strip (a SubViewport, its own world),
 ## then a board by each patch showing its cell. One mesh, one material: one draw call.

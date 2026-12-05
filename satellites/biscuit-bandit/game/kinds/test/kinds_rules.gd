@@ -421,7 +421,7 @@ func case_cheap_body() -> Dictionary:
 	return {"pass": ok, "kinds": rows}
 
 const FAKE := preload("res://kinds/test/fake_player.gd")
-const FRIENDLY := ["stand", "wander", "sniff", "sun", "sit", "notice", "circle", "bow", "run", "wait_chase", "shy", "come_round", "yap", "hide", "thump"]
+const FRIENDLY := ["stand", "wander", "sniff", "sun", "sit", "notice", "circle", "bow", "run", "wait_chase", "shy", "come_round", "yap", "hide", "thump", "spin", "trot_up"]
 
 func _ground_plane() -> void:
 	var sb := StaticBody3D.new()
@@ -495,6 +495,7 @@ func case_town_dog_hello() -> Dictionary:
 		var wag_max := 0.0
 		var ear_back := 0.0
 		var circled := false
+		var her_min := INF
 		for f in 600:
 			await get_tree().physics_frame
 			bow_max = maxf(bow_max, float(d._ch.get("bow", 0.0)))
@@ -503,16 +504,19 @@ func case_town_dog_hello() -> Dictionary:
 			ear_back = minf(ear_back, float(d._ch.get("ear_l", 0.0)))
 			if d.state == "circle":
 				circled = true
+			if d.state in ["yap", "spin"]:
+				her_min = minf(her_min, (d.global_position - pl.global_position).length())
 			if f == 260 and id == "whippet":
 				pl.sitting = true
 		var hide_d: float = (d.global_position - legs.global_position).length()
+		var her_d: float = (d.global_position - pl.global_position).length()
 		var row := {"states": d.log_states, "bow": snappedf(bow_max, 0.01), "lie": snappedf(lie_max, 0.01), "wag": snappedf(wag_max, 0.01),
-			"ears_back": snappedf(ear_back, 0.01), "barks": d.barks, "circled": circled, "near_legs_m": snappedf(hide_d, 0.01)}
+			"ears_back": snappedf(ear_back, 0.01), "barks": d.barks, "circled": circled, "near_legs_m": snappedf(hide_d, 0.01), "near_her_m": snappedf(her_d, 0.01), "nearest_her_in_its_hello_m": snappedf(her_min, 0.01)}
 		var good := circled
 		match id:
 			"spotted": good = good and bow_max > 0.9 and d.log_states.has("run")
 			"whippet": good = good and d.log_states.has("shy") and d.log_states.has("come_round") and ear_back < -0.5
-			"tiny_fluffy": good = good and d.barks >= 2 and d.log_states.has("hide")
+			"tiny_fluffy": good = good and d.barks >= 2 and d.log_states.has("spin") and not d.log_states.has("hide") and her_min < 1.2
 			"great_shaggy": good = good and d.log_states.has("thump") and lie_max > 0.8 and wag_max > 0.7
 		for st in d.log_states:
 			if not FRIENDLY.has(st):
@@ -538,8 +542,30 @@ func case_choice_boot() -> Dictionary:
 	KindsDress.clear_choice()
 	if had != "":
 		KindsDress.save_choice(had)
+	# brief 133: WORLD's one call: open_chooser over a place, choose, the ONE value comes back, the chooser goes
+	var place := Node3D.new()
+	add_child(place)
+	var lens := Camera3D.new()
+	place.add_child(lens)
+	lens.current = true
+	var got := [""]
+	var sc: Node = KindsDress.open_chooser(place, func(k: String): got[0] = k)
+	await get_tree().process_frame
+	sc.step(3)
+	var want_kind: String = sc.current()
+	sc.choose()
+	await get_tree().create_timer(1.2).timeout
+	var gone := not is_instance_valid(sc) or sc.is_queued_for_deletion()
+	var lens_back := lens.current
+	var saved_after := KindsDress.saved()
+	place.queue_free()
+	KindsDress.clear_choice()
+	if had != "":
+		KindsDress.save_choice(had)
 	var ok := first_new == KindsDress.CHOOSE_SCENE and cur_new == DogKinds.FIRST and first_after == "res://kinds/dogs_green.tscn" and saved_now == "pug" and ResourceLoader.exists(KindsDress.CHOOSE_SCENE)
-	return {"pass": ok, "new_player_opens": first_new, "default_kind": cur_new, "after_choosing_opens": first_after, "saved": saved_now}
+	ok = ok and got[0] == want_kind and saved_after == want_kind and gone and lens_back
+	return {"pass": ok, "new_player_opens": first_new, "default_kind": cur_new, "after_choosing_opens": first_after, "saved": saved_now,
+		"open_chooser_returned": got[0], "chooser_gone": gone, "lens_back": lens_back}
 
 ## The chooser: starts on the painted ginger, moves along, the front one becomes a full body,
 ## every button at least 48 px, choosing saves the kind, the row stays inside the budget.
@@ -702,6 +728,9 @@ func case_choose_no_overlap() -> Dictionary:
 ## The Dogs green at second one (brief 126): at least four dogs of different kinds within six metres of
 ## her, one of them trotting toward her (closing faster than 1 m/s), and the room's goal strip not drawn.
 func case_green_second_one() -> Dictionary:
+	# brief 133: at second one on the Dogs green ONE dog is within three metres of her, inside the 844 x 390
+	# frame of the player's lens and more than a quarter of her height on screen; a SECOND is on its way in
+	# (closing faster than 1 m/s); the lens holds them by the DOG lane's own two-shot (frame_two); no goal strip.
 	var sc: Node3D = load("res://kinds/dogs_green.tscn").instantiate()
 	add_child(sc)
 	var prev := {}
@@ -713,21 +742,32 @@ func case_green_second_one() -> Dictionary:
 	var me: Vector3 = sc.dog.global_position
 	var near := []
 	var closing := []
+	var nearest: Node3D = null
+	var nd := INF
 	for d in sc.town:
 		var dist: float = (d.global_position - me).length()
 		if dist <= 6.0:
 			near.append([d.kind_id, snappedf(dist, 0.1), d.state])
+		if dist < nd:
+			nd = dist
+			nearest = d
 		var was := float(prev.get(d.kind_id, dist))
 		if (was - dist) / (10.0 / 60.0) > 1.0:
 			closing.append(d.kind_id)
-	var kinds_near := {}
-	for n in near:
-		kinds_near[n[0]] = true
+	var W := 844.0
+	var H := 390.0
+	var her_mi: MeshInstance3D = sc.dog.body.get("mesh_inst")
+	var her_r := _screen_rect(sc.cam, her_mi, W, H) if her_mi else Rect2()
+	var it_r := _screen_rect(sc.cam, nearest.body.mesh_inst, W, H) if nearest else Rect2()
+	var in_frame := it_r.position.x >= 0.0 and it_r.end.x <= W and it_r.position.y >= 0.0 and it_r.end.y <= H
+	var share := it_r.size.y / maxf(1.0, her_r.size.y)
+	var two: bool = sc.cam.two_shot_on() or sc.get("welcome_two") == true
 	var ui_path: String = sc.ui.get_script().resource_path
 	var no_strip := ui_path.ends_with("kinds_ui.gd")
 	sc.queue_free()
-	var ok: bool = kinds_near.size() >= 4 and closing.size() >= 1 and no_strip
-	return {"pass": ok, "near_6m": near, "trotting_up": closing, "ui": ui_path, "goal_strip_hidden": no_strip}
+	var ok: bool = nd <= 3.0 and in_frame and share > 0.25 and closing.size() >= 1 and two and no_strip
+	return {"pass": ok, "nearest": [nearest.kind_id if nearest else "", snappedf(nd, 0.01)], "nearest_px": it_r, "her_px": her_r,
+		"nearest_over_her_height": snappedf(share, 0.01), "in_frame": in_frame, "two_shot": two, "near_6m": near, "trotting_up": closing, "goal_strip_hidden": no_strip}
 
 ## A hello between two dogs you can read (brief 126): on the green she greets the tiny one, then the
 ## old one that lies down; 1.5 s on, both WHOLE dogs are inside an 844 x 390 frame, the lens is at

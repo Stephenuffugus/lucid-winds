@@ -219,7 +219,7 @@ func _hall() -> void:
 	m.commit(g, "HallWood")
 	var w = VC.new()
 	w.box(Vector3(16, 4.0, 0.1), Vector3(0, 2.0, wz), Color.WHITE)
-	_wall = w.commit(g, "HallWall", _wall_for(DogKinds.FIRST))
+	_wall = w.commit(g, "HallWall", wall_of(DogKinds.FIRST))
 	hall_tris = m.tris() + w.tris()
 	# the small round mat under the dog in front (its own mesh: it grows and shrinks with the dog)
 	var mm = VC.new()
@@ -241,7 +241,15 @@ static func _contrast(a: float, b: float) -> float:
 
 ## The wall behind this coat: of the mid sage, the light cream and the deep green-grey, the one whose
 ## WORSE contrast with the coat's two colours (its main colour and its pale parts) is best.
-static func _wall_for(id: String) -> Color:
+func _wall_for(id: String) -> Color:
+	if _force_wall is Color:
+		return _force_wall
+	return wall_of(id)
+
+static func wall_of(id: String) -> Color:
+	var kw := String(DogKinds.full(id).get("wall", ""))
+	if WALLS.has(kw):
+		return WALLS[kw]
 	var col: Dictionary = DogKinds.full(id)["col"]
 	var lb := _rl(col["base"])
 	var lu := _rl(col["under"])
@@ -479,13 +487,32 @@ func state() -> Dictionary:
 ## in front and the frame WITHOUT it (the sun's shadow off, nothing moving); along the dog's outline
 ## the contrast between the dog (one pixel in) and what is behind it there (the second frame), as
 ## (L1 + 0.05) / (L2 + 0.05) of relative luminance. Kept per kind: the median and the fifth worst in 20.
-func outline_measure(only: Array = []) -> void:
+func outline_measure(only: Array = [], all_walls := false) -> void:
 	outline = {"running": true, "kinds": {}}
+	_force_wall = null
 	var had := _sun.shadow_enabled
 	_sun.shadow_enabled = false
 	for i in ids.size():
 		if only.size() > 0 and not only.has(ids[i]):
 			continue
+		if all_walls:
+			# brief 133: the same kind against each of the three walls (to choose its wall as data)
+			var row := {}
+			for wn in WALLS:
+				_force_wall = WALLS[wn]
+				await _outline_one(i)
+				row[wn] = outline["kinds"][ids[i]].get("median", 0.0)
+			_force_wall = null
+			outline["kinds"][ids[i]] = row
+			continue
+		await _outline_one(i)
+	_sun.shadow_enabled = had
+	outline["running"] = false
+
+var _force_wall = null
+const WALLS := {"mid": WALL_MID, "light": WALL_LIGHT, "deep": WALL_DEEP}
+
+func _outline_one(i: int) -> void:
 		index = i
 		slide = float(i)
 		settle_t = 1.0
@@ -507,8 +534,6 @@ func outline_measure(only: Array = []) -> void:
 		holders[i].visible = true
 		set_process(true)
 		outline["kinds"][ids[i]] = _outline_of(a, b)
-	_sun.shadow_enabled = had
-	outline["running"] = false
 
 func _outline_of(a: Image, b: Image) -> Dictionary:
 	var w := a.get_width() / 2
@@ -544,7 +569,10 @@ func _outline_of(a: Image, b: Image) -> Dictionary:
 func _bridge() -> void:
 	Bridge.handle("state", func(_a): return state())
 	Bridge.handle("outline_start", func(a):
-		outline_measure(a if a is Array else [])
+		if a is Dictionary:
+			outline_measure(a.get("only", []), bool(a.get("walls", false)))
+		else:
+			outline_measure(a if a is Array else [])
 		return {"started": true})
 	Bridge.handle("outline_result", func(_a): return outline)
 	Bridge.handle("choose_step", func(a):

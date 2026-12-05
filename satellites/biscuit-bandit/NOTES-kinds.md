@@ -1,5 +1,30 @@
 # NOTES-kinds.md: Biscuit Bandit, the KINDS lane (brief 110, 5 Dec 2026; brief 126 from 10:19 UTC)
 
+## FOR THE WORLD LANE: "Choose your dog" (hand-off, brief 133; do not merge it from here, take it)
+- **The one call:** `KindsDress.open_chooser(parent: Node, done: Callable) -> Node`. It puts the chooser over
+  `parent` (its own lens becomes current). When the player chooses, after the dog's happy bark (0.9 s) the
+  chooser frees itself, the lens that was current before is made current again, and `done` is called with
+  **the one value: the kind's id, a String** (`"painted"`, `"pug"`, ...), already saved
+  (`user://kinds_choice.cfg`, `[dog] kind`). From then on `KindsDress.current()` returns it.
+  For the first screen of the game: `KindsDress.first_scene(START)` gives `res://kinds/choose.tscn` for a
+  player who has never chosen, else START (`res://kinds/boot.tscn` does exactly this). Rule `choice_boot`.
+- **What the kind changes:** the dog's look (its body: `KindsDress.dress(dog, KindsDress.current(), cam)` after
+  a place's dog is ready), how it moves (stride rate by leg length, bounce, the back end's swing, ears, tail,
+  sit), the lens's distance and height (a `KindCamFit` under the camera, by size only), its bark pitch for
+  SOUND (`DogKinds.bark_pitch`), its temper as data for STORY/CAST (`DogKinds.temper`), and which kinds the
+  town shows (`TownDogs.kinds_for` never gives hers alone).
+- **What it never changes:** what she can reach, jump, carry, push or open; her speeds and turn; the controls;
+  missions and the save (beyond the one value); the brain (`dog.gd`). Rules `reach_tiny_fluffy` and
+  `reach_great_shaggy` run the DOG lane's 18 cases with the smallest and the largest kind.
+- **Cost (measured, headless Chrome, 844 x 390, three dogs in view):** before (brief 126): 121 draw calls,
+  24,206 triangles. After: COST_AFTER. The hall is 2 meshes with colour in the vertices
+  (`vc_mesh.gd`) and the mat 1; the controls ONE mesh of triangles (one draw call); the front dog a full body
+  (one call + its shadow stand-in), the two neighbours cheap bodies (one call each, no shadow).
+- **What WORLD must copy:** all of `game/kinds/` but `game/kinds/test/` (the chooser is `choose.gd/.tscn`,
+  `vc_mesh.gd`, `kinds.gd`, `kind_body.gd`, `kinds_dress.gd`, `kind_cam_fit.gd`, `town_dog(s).gd`,
+  `kinds_ui.gd`); the painted dog's files in the release (as `tools/release-web.sh` already copies them):
+  without them "painted" wears the ginger of shapes. It uses the shared `InputSetup`, `Bridge`, `Mk`.
+
 ## RESUME, brief 133 (eyes, faces, the hall, the bulldog, the green, the hand-off), keep this block true
 - 13:35 merged the DOG head `biscuit-dec04` 8f950b3da (00b11a35d): 17/17 on the merge (429 s).
 - (1) EYES DONE: every kind's eye is ONE dark bead (`kind_body.gd` `eye_place`, `_build_eyes`): pole along the eye's
@@ -63,8 +88,20 @@
   0.75 (rule `moves_kind`). Rule `bulldog_build` (new). Pictures: `test/kinds-side.py OLD NEW OUT ids`.
   Full run on the steps 3-4 tree: 19/20 (moves_kind: the bulldog's bounce), mended, then moves_kind, ground,
   bulldog_build, cheap_body, stride_rates green.
-- NEXT: (5) the green at second one (in /tmp/biscuit-scratch-kinds/s5wip: `dogs_green.gd` WELCOME, the tiny one
-  comes and spins, `KindsDress.open_chooser`, the hand-off block), the wall choice, the sheet.
+- (5) THE GREEN, code DONE (browser look queued): `dogs_green.gd` WELCOME is three now: ONE friendly dog 1.8 m
+  ahead-left of her facing her (the spaniel, unless hers), ONE trotting in from 6.5 m (the mop), one waiting;
+  then the DOG lane's own lens calls: `cam.new_place()` and `cam.frame_two(dog, that one, 3.0)` (no camera of
+  mine). The tiny one: when it notices her it COMES to her (`notice`, tiny), and its hello is a yap and a
+  happy spin beside her (new state `spin`); it no longer hides. Rule `green_second_one` rewritten (at second
+  one: the nearest within 3 m 1.9 m, in the 844 x 390 frame, 0.75 of her height on screen, one closing, the
+  two-shot up); `town_dog_hello` (tiny: barks, spins, never hides, came within 1.04 m).
+  Also: `KindsDress.open_chooser(parent, done)` (WORLD's one call, tested in `choice_boot`), the hand-off
+  block at the top. The bulldog's collar sat on its forehead once its head was low: the neck now leaves the
+  chest lower (`head_drop` x 0.75) and the collar sits behind the head.
+  Full run on the step-5 tree 20/20 (340 s); after the neck change kinds_build, ground, moves_kind, cheap_body,
+  bulldog_build, face_eyes, face_one_skin green.
+- NEXT: browser runs (queued: `walls` every kind against the three walls, `green3`, `hallup`), bake each kind's
+  measured best wall as data (`"wall"` in kinds.gd, read by `choose.gd wall_of`), the sheet dogs-3.png, report.
 
 ## RESUME, brief 126 (faces and the first screen), DONE (kept for history)
 - 10:20 merged the DOG head `biscuit-dec04` 5d7f63179 (d5f8bfe48). On the merge, 13/14: `reach_tiny_fluffy` failed two NEW

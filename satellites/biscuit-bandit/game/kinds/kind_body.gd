@@ -171,7 +171,10 @@ func _geo() -> void:
 	var nl := float(K["neck"])
 	var carry := float(K["carry"])
 	var nd := Vector3(0, 0.09, -0.11).rotated(Vector3.RIGHT, carry)
-	G["neck"] = neck
+	var hdrop := float(K.get("head_drop", 0.0))
+	# a head carried low: the neck leaves the chest lower too, so it meets the BACK of the head (and the
+	# collar sits behind the head, not across the brow)
+	G["neck"] = neck + Vector3(0, -0.75 * hdrop, 0)
 	G["head"] = neck + nd * nl + Vector3(0, 0, -0.02 * (1.0 - minf(nl, 1.0)))
 	# brief 133: a head carried LOW and forward of the shoulders (the bulldog's), below the line of the back
 	G["head"] += Vector3(0, -float(K.get("head_drop", 0.0)), -float(K.get("head_fwd", 0.0)))
@@ -337,7 +340,9 @@ func _build_kind() -> void:
 	tor.outer_radius = nr * 1.23
 	tor.rings = 18 if lod == 0 else 10
 	tor.ring_segments = 6 if lod == 0 else 4
-	_add("neck", tor, Transform3D(Basis.from_euler(Vector3(-ang, 0, 0)), d * 0.3 + Vector3(0, -0.004, 0.004)), col["collar"], (col["collar"] as Color).lightened(0.25), NOCOL, 0.5)
+	# brief 133: a head carried low (the bulldog's): the collar goes down the neck, behind the head, not over it
+	var cpos := 0.3 + 0.12 * clampf(float(K.get("head_drop", 0.0)) / 0.15, 0.0, 1.0)
+	_add("neck", tor, Transform3D(Basis.from_euler(Vector3(-ang, 0, 0)), d * cpos + Vector3(0, -0.004, 0.004)), col["collar"], (col["collar"] as Color).lightened(0.25), NOCOL, 0.5)
 	_T(REG_KEEP)
 	if lod == 0:
 		var disc := CylinderMesh.new()
