@@ -79,7 +79,9 @@ static func skyline(parent: Node3D) -> MeshInstance3D:
 ## The shells: the blocks round the chunk, two to four buildings a block, each a box with the
 ## window pattern, a band of shop colour at the bottom and a cornice. The avenue goes on west
 ## between them, the cross street north (to a little square of trees) and south.
+static var shell_boxes: Array = []     # [x0, z0, x1, z1, h] of every shell building (the roof's clutter sits on them)
 static func shells(parent: Node3D) -> MeshInstance3D:
+	shell_boxes = []
 	var g := CityGeo.new()
 	g.begin("shells")
 	var rng := RandomNumberGenerator.new()
@@ -107,6 +109,7 @@ static func shells(parent: Node3D) -> MeshInstance3D:
 			if r.position.y < -40 and r.position.y > -100 and r.end.y > -35:
 				z1 = -48.0              # behind the little square north of the railing
 			var h := 4.5 + 3.2 * rng.randi_range(5, 22)
+			shell_boxes.append([x0, z0, x1, z1, h])
 			var c: Color = cols[rng.randi() % cols.size()]
 			g.slab(Vector3(x0, 0.0, z0), Vector3(x1, 4.5, z1), shop_cols[rng.randi() % shop_cols.size()])
 			g.slab(Vector3(x0, 4.5, z0), Vector3(x1, h, z1), c)

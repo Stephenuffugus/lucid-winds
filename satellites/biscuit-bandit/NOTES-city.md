@@ -8,13 +8,21 @@
 - SHIFT 2 (brief 5 Dec 05:50, "Not wider: better"), from 07:20 UTC. Merged `biscuit-cast-dec04` 4e958806b (clean),
   rules 6/6 on it. Order: 1 people, 2 the roof, 3 the street's ends, 4 the statue, 5 the boat seen whole, 6 a
   tower's top; then the budget table with people, both timers, sheet `sheets/city-second.png`.
-- DONE 1 (07:55): two CROWDS (CityCrowd = the cast's extras with the city's looks: 7 a pavement, 1 draw + 1 blob
+- DONE 1 (07:32): two CROWDS (CityCrowd = the cast's extras with the city's looks: 7 a pavement, 1 draw + 1 blob
   draw each, 5,538 and 5,760 triangles) cross at the zebras and stop at 14 shop windows; who stays put: the doorman
   (CityDoorman: a hello = down, a fuss, his cap), the cart's cook, one on a bench, one at a cafe table, a woman and a
   child and a man waiting at the avenue crossing, one on the quay; four cheap dogs (CastDog 1,824 / 1,568) with
   their people (two walk beside crowd extras). Rule `people`: 7 people and a dog in the player's frame at second
   one. Rules 7/7. Browser budget NOT yet measured with people.
-- NEXT: 2 the roof.
+- DONE 2 (07:58): THE ROOF. `CityBelow` (shown only while the roof is built): one mesh of the low city out to
+  440 m (warm roofs, parks, roof gardens, water tanks, washing on lines on the shells and the street's own roofs,
+  the harbour's piers and moored boats, a lighthouse, the tram's rails), 72 people as dots walking the pavements
+  (one MultiMesh), a tram running to and fro on the north road, a boat with a red sail round the bay; 10,250
+  triangles. From the roof the haze is thinner and bluer (fog 0.0016 -> 0.0009). `CityScope`: the telescope at
+  the east railing on a stone stand with a paw rest; Grab in front of it, a hello, or just stopping in front of it
+  puts her paws up (the DOG lane's `paws_up`) and the view goes into a round eyepiece for 4.5 s on the island's
+  own near statue (built once at load, hidden but then). Rule `roof`. Rules 8/8. Not yet looked at in the browser.
+- NEXT: 3 the street's ends.
 
 ## Run it
 ```

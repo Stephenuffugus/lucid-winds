@@ -22,6 +22,7 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 	jobs.append(func(): g.finish("roof|detail", ch.root, false, 40.0))
 	jobs.append(func(): g.finish("roof|walls", ch.root, false))
 	jobs.append(func(): host.call("roof_movers", ch))
+	jobs.append(func(): host.call("roof_scope", ch))
 	return jobs
 
 static func _deck(ch: CityChunk, g: CityGeo) -> void:
@@ -143,16 +144,12 @@ static func _garden(ch: CityChunk, g: CityGeo, part: int) -> void:
 				g.sph(0.1, p + Vector3(-1.1 + f * 0.44, 0.58, 0.0), Color.from_hsv(fmod(0.95 + 0.11 * (f + k), 1.0), 0.6, 0.85), Vector3.ONE, 6, 3)
 				g.sph(0.14, p + Vector3(-1.1 + f * 0.44, 0.5, 0.05), CityStreet.C_LEAF2, Vector3(1, 0.6, 1), 6, 3)
 			ch.solid(Vector3(2.8, 0.55, 0.8), p + Vector3(0, 0.27, 0))
-		# the bird bath and the telescope on its stand, pointing at the island
+		# the bird bath
 		var bb := Vector3(16.0, R, -19.5)
 		g.cyl(0.14, 0.8, bb, Color(0.85, 0.83, 0.78), 0.8, 8)
 		g.cyl(0.45, 0.12, bb + Vector3(0, 0.8, 0), Color(0.85, 0.83, 0.78), 1.1, 10)
 		g.cyl(0.38, 0.01, bb + Vector3(0, 0.92, 0), Color(0.4, 0.6, 0.75, CityGeo.A_WATER), 1.0, 10)
-		var ts := Vector3(30.8, R, -15.2)
-		for k in 3:
-			var a := TAU * k / 3.0
-			g.rod(ts + Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), ts + Vector3(0, 1.1, 0), 0.03, C_RAIL, 4)
-		g.rod(ts + Vector3(-0.35, 1.15, 0.1), ts + Vector3(0.45, 1.35, 0.0), 0.1, Color(0.85, 0.65, 0.3), 8, 0.7)
+		# (the telescope is CityScope: its own node, with its paw rest)
 		# the vegetable bed: rows of round green heads
 		g.slab(Vector3(24.0, R, -24.3), Vector3(31.0, R + 0.4, -22.3), Color(0.55, 0.42, 0.3))
 		for r in 2:

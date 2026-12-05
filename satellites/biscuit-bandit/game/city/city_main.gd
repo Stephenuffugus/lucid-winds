@@ -45,6 +45,10 @@ var frame_log: Array = []        # [us, cpu_us, tag]
 var _last_us := 0
 var _last_cpu := 0
 var opening := "street"
+var below: CityBelow
+var scope: CityScope
+var scope_statue: Node3D
+const SCOPE_AT := Vector3(30.8, 0.0, -15.2)
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -93,6 +97,9 @@ func _ready() -> void:
 			reactors[k].on_bark(p, r)
 		ferry.on_bark(p))
 	_prewarm()
+	below = CityBelow.new()
+	add_child(below)
+	_build_scope_statue()
 	_open(opening)
 	_bridge()
 
@@ -207,7 +214,7 @@ func _env() -> void:
 # ---------------------------------------------------------------- input and frames
 func _on_ui(id: String) -> void:
 	match id:
-		"grab": _grab()
+		"grab": _grab_or_scope()
 		"jump": dog.jump()
 		"bark": dog.bark()
 		"sit": dog.toggle_sit()
@@ -215,7 +222,7 @@ func _on_ui(id: String) -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("grab"):
-		_grab()
+		_grab_or_scope()
 	elif ev.is_action_pressed("jump"):
 		dog.jump()
 	elif ev.is_action_pressed("bark"):
@@ -230,7 +237,7 @@ func _physics_process(dt: float) -> void:
 		ferry.tick(dt)
 	if rescuing:
 		_paddle(dt)
-	elif hold:
+	elif hold or (scope != null and is_instance_valid(scope) and scope.looking()):
 		dog.move_input = Vector3.ZERO
 		cam.idle_t = 0.0
 		# a held view keeps her facing where the view set her (left alone she turns round to the lens)
@@ -298,7 +305,15 @@ func _far_vis() -> void:
 	var il: bool = chunks["island"].state == "ready"
 	cw.far["self_body"].visible = not st
 	cw.far["self_top"].visible = not st and not rf
-	cw.far["statue"].visible = not il
+	# from the roof: the city below (roofs, tanks, gardens, washing, the harbour, the tram, the boat,
+	# people as dots), and a bluer, thinner haze so the far city keeps its colours and fades to blue
+	if below:
+		below.show_below(rf)
+	var dens := 0.0009 if rf else 0.0016
+	if env and env.fog_density != dens:
+		env.fog_density = dens
+		env.fog_light_color = Color(0.6, 0.72, 0.88) if rf else Color(0.78, 0.84, 0.9)
+	cw.far["statue"].visible = not il and not (scope != null and is_instance_valid(scope) and scope.looking())
 	cw.far["island"].visible = not il
 
 # ---------------------------------------------------------------- the lift (CityLift calls these)
@@ -764,6 +779,34 @@ func roof_movers(ch: CityChunk) -> void:
 		pr.set_pose("sit")
 		pr.set_channels({"seat": 0.45}))
 
+## The telescope at the roof's east railing (CityScope), pointing at the statue's figure.
+func roof_scope(ch: CityChunk) -> void:
+	scope = CityScope.new()
+	var aim := CityIsland.STATUE_AT + Vector3(0, CityStatue.BASE_H + CityStatue.PED_H + CityStatue.FIG_H * 0.55, 0)
+	scope.setup(self, Vector3(SCOPE_AT.x, CityStreet.roof_y(), SCOPE_AT.z), aim)
+	ch.root.add_child(scope)
+
+## The statue seen through the eyepiece: the island's own near statue, built once at load (never in a
+## funnel), hidden but while she looks.
+func _build_scope_statue() -> void:
+	scope_statue = Node3D.new()
+	scope_statue.name = "ScopeStatue"
+	add_child(scope_statue)
+	var g := CityGeo.new()
+	for part in CityStatue.PARTS:
+		CityStatue.build_part(g, part, CityIsland.STATUE_AT, CityIsland.STATUE_YAW, false)
+		g.finish("statue|" + part, scope_statue, false)
+	scope_statue.visible = false
+
+func scope_looking(on: bool) -> void:
+	scope_statue.visible = on and chunks["island"].state != "ready"
+	cw.far["statue"].visible = not on and chunks["island"].state != "ready"
+
+func _grab_or_scope() -> void:
+	if scope != null and is_instance_valid(scope) and scope.is_inside_tree() and scope.try(dog):
+		return
+	_grab()
+
 func island_movers(ch: CityChunk) -> void:
 	for sp in _island_people():
 		ch.jobs.append(func(): _make_mover(ch, sp))
@@ -841,6 +884,8 @@ const VIEWS := {
 	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
 	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
 	"roof": ["roof", 12.1, 0.0, -20.0, -1.0, 0.1, -0.38],
+	"roof_east": ["roof", 29.6, 0.0, -16.6, 1.0, 0.25, -0.3],
+	"scope": ["roof", 29.85, 0.0, -15.35, 1.0, 0.1, 0.0],
 	"quay": ["street", 44.3, 0.0, -6.0, 1.0, 0.42, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
@@ -930,6 +975,11 @@ func view(nm: String) -> Dictionary:
 		eye_cam.current = true
 	elif eye_cam:
 		cam.current = true
+	if scope != null and is_instance_valid(scope) and scope.is_inside_tree():
+		if nm == "scope":
+			scope.look()
+		elif scope.looking():
+			scope.stop()
 	return {"ok": true, "view": nm}
 
 var _freeze_ferry := false

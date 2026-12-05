@@ -18,13 +18,13 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people"]
+	var cases := ["census", "edges", "lift_round", "ferry_round", "water", "stranded", "people", "roof"]
 	if only.size() > 0 and (str(only[0]).begins_with("timer") or str(only[0]) == "dump"):
 		cases = only
 	for c in cases:
 		if only.size() > 0 and not only.has(c):
 			continue
-		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else "street"))
+		await fresh("quay" if c in ["ferry_round", "water", "timer_ferry"] else ("island" if c == "stranded" else ("roof" if c == "roof" else "street")))
 		await call("case_" + c)
 	print("DONE %d" % results.size())
 	get_tree().quit()
@@ -77,6 +77,60 @@ func V(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1), snappedf(v.z, 0.1)]
 
 # ---------------------------------------------------------------- cases
+## The roof (5 Dec, second shift): the city below is there (and only from the roof); the telescope:
+## Grab in front of it puts her paws up on its rest and the view goes into the eyepiece, the statue
+## close and whole in it, then back; stopping in front of it does the same with no button.
+func _on_screen(c: Camera3D, p: Vector3) -> Vector2:
+	var vp := c.get_viewport().get_visible_rect().size
+	var q := c.unproject_position(p)
+	return Vector2(q.x / vp.x, q.y / vp.y)
+
+func case_roof() -> void:
+	var res := {}
+	res["below_on_roof"] = s.below.visible
+	res["below_tris"] = s.below.tris
+	res["dots"] = s.below.N_DOTS
+	var sc: CityScope = s.scope
+	var R := CityStreet.roof_y()
+	s._put(Vector3(29.85, R, -15.35), Vector3(1, 0, 0.1))
+	await wait(10)
+	res["at_it"] = sc.at_it(dog())
+	s._grab_or_scope()
+	var up := dog().paws_t >= 0.0
+	var f := await until(func(): return sc.looking(), 150)
+	res["paws_up"] = up
+	res["look_frames"] = f
+	var c := get_viewport().get_camera_3d()
+	res["through_eyepiece"] = c == sc.cam
+	await wait(30)
+	var S := CityIsland.STATUE_AT
+	var torch := _on_screen(sc.cam, S + Vector3(0, CityStatue.BASE_H + CityStatue.PED_H + CityStatue.FIG_H, 0))
+	var heel := _on_screen(sc.cam, S + Vector3(0, CityStatue.BASE_H + CityStatue.PED_H, 0))
+	res["torch_y"] = snappedf(torch.y, 0.01)
+	res["heel_y"] = snappedf(heel.y, 0.01)
+	res["near_statue_shown"] = s.scope_statue.visible and not s.cw.far["statue"].visible
+	var back := await until(func(): return not sc.looking(), 400)
+	res["back_frames"] = back
+	res["cam_back"] = get_viewport().get_camera_3d() == s.cam
+	# no button: walk away, come back and stop in front of it
+	await go(Vector3(26.5, R, -16.5), 300)
+	await go(Vector3(29.85, R, -15.35), 300)
+	s.drive = Vector3(1, 0, 0.1)
+	await wait(2)
+	s.drive = Vector3.ZERO
+	var f2 := await until(func(): return sc.looking(), 200)
+	res["again_by_stopping"] = f2
+	res["looks"] = sc.looks
+	await until(func(): return not sc.looking(), 400)
+	# the city below is not drawn from the street
+	s.view("street1")
+	await wait(3)
+	res["below_in_street"] = s.below.visible
+	var fig_h: float = heel.y - torch.y
+	var good: bool = bool(res.below_on_roof) and not bool(res.below_in_street) and up and f >= 0 and bool(res.through_eyepiece) and fig_h > 0.3 \
+		and torch.y > 0.08 and heel.y < 0.92 and absf(torch.x - 0.5) < 0.3 and bool(res.near_statue_shown) and back > 0 and bool(res.cam_back) and f2 >= 0 and int(res.looks) == 2
+	ok("roof", good, res)
+
 ## The street's people (5 Dec, second shift): at second one the player's camera sees five people
 ## or more; the two crowds walk and stop at windows; a person she comes near turns the head to her
 ## (the doorman, a crowd's extra, a seated one); a dog near her looks at her; the doorman answers a
