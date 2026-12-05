@@ -31,8 +31,8 @@ a nap moves it on); whose dog (a family's, nobody shown); words or sounds (a few
   drawn past 10 m, her flowers past 14 m (the street view from her gate was still 60,307 after the postman move).
 - 8a0d085c8 bubbles kept under the goal line; 84ac8c4d0 the goal line steps down out of the way of the cat, her face,
   the plate. Full rules 61/61 on cf72671a3; subsets green after.
-- DONE 10:35 the sheet `sheets/story-evening.png` (13 of 14 pictures, 237 KB; "8a Tut tut" not shot yet: queued
-  e08 after `chain7.sh`; if it lands: `python3 test/story-evening.py OUT`). The report
+- DONE 10:44 the sheet `sheets/story-evening.png` (14 of 14 pictures; e05 and e11 from before the goal-line step-down
+  and the lids, said in the notes). The report
   `/home/codespace/lw-drafts/week-dec03/reports/113-biscuit-step-ten-the-evening.md`.
 - NEXT (a next pass): adopt the TOWN lane's basket in HOME and hang the story's brain on HOME (StoryMain over
   HomeCorner) so Play can open HOME; the DOG lane's wake_up / steal_beat / frame_two / the "nap" and "take" button
