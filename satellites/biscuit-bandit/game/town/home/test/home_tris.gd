@@ -146,6 +146,8 @@ func _count(v: String, top: int) -> void:
 		var d := cp.distance_to(c)
 		if g.visibility_range_end > 0.0 and d > g.visibility_range_end + g.visibility_range_end_margin:
 			continue
+		if d < g.visibility_range_begin:
+			continue      # (the viaduct's far face from inside HOME: its draw range's start)
 		var inside := true
 		for pl in planes:
 			# the box is outside if every corner is in front of a plane
@@ -179,7 +181,7 @@ func _count(v: String, top: int) -> void:
 			tot[0] += t; tot[2] += 1; by[o][0] += t; by[o][2] += 1
 		if sh:
 			tot[1] += t; tot[3] += 1; by[o][1] += t
-		rows.append([t * (int(inside) + int(sh)), t, inside, sh, p])
+		rows.append([t * (int(inside) + int(sh)), t, inside, sh, p, d])
 	rows.sort_custom(func(x, y): return x[0] > y[0])
 	print("VIEW %s cam %s: main %d calls %d tris; shadow %d calls %d tris; total %d" % [v, cp.snapped(Vector3.ONE * 0.1), tot[2], tot[0], tot[3], tot[1], tot[0] + tot[1]])
 	print("ROW %-14s calls %4d tris %6d (main %6d shadow %6d) culled %d (%.2f ms; list %d made in %.2f ms)" % [v, tot[2] + tot[3], tot[0] + tot[1], tot[0], tot[1], s.home.cull_hidden_n, s.home.cull_ms, s.home._kc_list.size(), s.home.cull_list_ms])
@@ -197,4 +199,4 @@ func _count(v: String, top: int) -> void:
 		print("  OWNER %-22s main %6d shadow %6d meshes %d" % [k, by[k][0], by[k][1], by[k][2]])
 	print("  SKIPPED ", _skipped)
 	for r in rows.slice(0, top):
-		print("  TRI %6d %s%s %s" % [r[1], "M" if r[2] else " ", "S" if r[3] else " ", r[4]])
+		print("  TRI %6d %s%s %5.1fm %s" % [r[1], "M" if r[2] else " ", "S" if r[3] else " ", r[5], r[4]])

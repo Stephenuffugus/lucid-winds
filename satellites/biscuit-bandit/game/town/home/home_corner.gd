@@ -27,13 +27,22 @@ func _ground() -> void:
 ## further than DECO_FAR: from the far end of the street they are specks (the budget, the book's 2.3).
 ## Only this instance's drawing is set; the corner's file and its own scene are as they are.
 const DECO_FAR := 12.0             # (step 10: 15 -> 12, the corner in 6 m pieces now) was 18 (5 Dec: from the green end her back garden's flowers, behind her cottage, were 2,268)
+## (step 10, "Home fits": the green end) the corner's main group's small things (no side over this, as HOME's
+## spots': a pot, a latch, her gate's ironwork) are drawn only near (HomeGeo.FINE_FAR), with no sun shadow
+const HOME_FINE_SIZE := 0.75
 const KITCHEN_FAR := 16.0          # her kitchen's inside is not drawn from further (it is seen only through its door and window)
 func _ready() -> void:
+	StreetGeo.fine_split = HOME_FINE_SIZE
 	super()
+	StreetGeo.fine_split = 0.0
 	_resplit()
 	for mi in baked:
 		if str(mi.name).begins_with("Baked_deco"):
 			mi.visibility_range_end = DECO_FAR
+		if str(mi.name).begins_with("Baked__fine"):
+			# (step 10, "Home fits") the corner's small things, as HOME's spots' own: no sun shadow, drawn near
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = HomeGeo.FINE_FAR
 		if str(mi.name).begins_with("Baked_kitchen"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # lit, not a dark box (as her room)
 			mi.visibility_range_end = KITCHEN_FAR
