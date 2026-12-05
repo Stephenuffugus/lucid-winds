@@ -40,6 +40,8 @@ if (fileCases.length) {
   for (const [k, exts] of [[1, ['wav']], [2, ['mp3', 'wav']], [3, ['ogg', 'wav']]]) { const s = pick('bark_' + k, exts); put(s, `${PF}/sound/files/bark_${k}.${s.split('.').pop()}`); }
   put(TF + '/broken.ogg', PF + '/sound/files/growl.ogg');
   const br = pick('song_short', ['ogg', 'wav']); put(br, PF + '/sound/files/breeze.' + br.split('.').pop());
+  put(br, PF + '/sound/files/air_sound_rules.' + br.split('.').pop());   // the bed of the place "sound_rules"
+
   const sa = pick('song_short', ['ogg', 'wav']), sb = pick('song_short', ['mp3', 'wav']);
   put(sa, PF + '/sound/music/song_a.' + sa.split('.').pop()); put(sb, PF + '/sound/music/song_b.' + sb.split('.').pop());
   spawnSync(GODOT, ['--headless', '--path', PF, '--import'], { encoding: 'utf8', timeout: 300000, maxBuffer: 1 << 26 });

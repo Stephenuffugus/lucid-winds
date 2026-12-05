@@ -11,6 +11,8 @@ extends Node
 const BIRD_SONGS := ["tweet", "teechu", "warble", "trill"]
 
 const SoundEngine := preload("res://sound/sound.gd")
+const Levels := preload("res://sound/levels.gd")
+const MusicScript := preload("res://sound/music.gd")
 var eng: Node
 var host: Node
 var kind := "outdoors"            # "room" "street" "garden" "corner" "town" "board" "outdoors"
@@ -25,10 +27,47 @@ var timers := {"bird": 2.0, "breeze": 3.0, "bees": 4.0, "coo": 8.0, "train": 40.
 var counts := {"bird": 0, "answer": 0, "breeze": 0, "bees": 0, "coo": 0, "train": 0, "clock": 0}
 var _answers: Array = []          # [time left, bird index]
 var shaped: Array = []            # loops played as a swell: {p, t, dur, db, p0, p1, wob}
+## The bed (brief 109): a FILE named air_<place> (or air_<place>_<part of day>) loops quietly
+## under everything; with no such file nothing changes. <place> is the drawer's (home, street...).
+var bed: Node = null
+var bed_name := ""
+var bed_lin := 0.0
+var bed_rate := 0.33
+var day_part := ""                # STORY's part of the day (the day_listener group)
+var _bed_poll := 0.0
 
 func setup(e: Node, h: Node) -> void:
 	eng = e
 	host = h
+	add_to_group("day_listener")
+
+## STORY's clock: a new part of the day may bring its own bed.
+func on_day_part(part: String, fade_seconds: float) -> void:
+	day_part = part
+	bed_rate = 1.0 / maxf(fade_seconds, 0.2)
+	_bed_poll = 0.0
+
+func _bed_name() -> String:
+	var pl := MusicScript.place_of(host)
+	for nm in (["air_%s_%s" % [pl, day_part]] if day_part != "" else []) + ["air_" + pl]:
+		if SoundEngine.source(nm) == "file":
+			return nm
+	return ""
+
+func _bed(dt: float) -> void:
+	_bed_poll -= dt
+	if _bed_poll <= 0.0:
+		_bed_poll = 1.0
+		var want := _bed_name() if enabled or kind == "board" else ""
+		if want != bed_name or (want != "" and (bed == null or not is_instance_valid(bed) or not bed.playing)):
+			if bed != null and is_instance_valid(bed) and bed.playing and want != bed_name:
+				bed.stop()
+			bed = eng.play(want, -60.0) if want != "" else null
+			bed_name = want if bed != null else ""
+			bed_lin = 0.0
+	if bed != null and is_instance_valid(bed) and bed.playing:
+		bed_lin = move_toward(bed_lin, 1.0, bed_rate * dt)
+		bed.volume_db = float(bed.get_meta("gain_db", 0.0)) + Levels.AIR_BED_DB + linear_to_db(maxf(bed_lin, 0.001))
 
 func _ready() -> void:
 	rng.randomize()
@@ -91,6 +130,8 @@ func _bird_pos(b: Dictionary) -> Vector3:
 
 func _process(dt: float) -> void:
 	var w0 := Time.get_ticks_usec()
+	if eng != null:
+		_bed(dt)
 	_tick(dt)
 	SoundEngine.work_us += Time.get_ticks_usec() - w0
 

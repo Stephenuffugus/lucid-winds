@@ -37,6 +37,8 @@ func _ready() -> void:
 		await case_files()
 	if only.split(",").has("music"):
 		await case_music()
+	SoundEngine.file_streams.clear()        # the loaded test files, let go before the engine quits
+	SoundEngine.files.clear()
 	print("DONE")
 	get_tree().quit()
 
@@ -342,13 +344,22 @@ func case_files() -> void:
 	out["most_voices"] = most
 	out["file_stats"] = SoundEngine.file_stats.duplicate()
 	eng.stop_all()
+	# the bed: a file air_<place> loops under the place (this scene is the place "sound_rules")
+	var air: Node = preload("res://sound/air.gd").new()
+	air.setup(eng, self)
+	add_child(air)
+	await frames(90)
+	out["bed"] = {"name": air.bed_name, "playing": air.bed != null and air.bed.playing, "stream": air.bed != null and air.bed.playback_type == AudioServer.PLAYBACK_TYPE_STREAM, "db": snappedf(air.bed.volume_db, 0.1) if air.bed else -99.0}
+	air.queue_free()
+	eng.stop_all()
 	eng.queue_free()
 	var ok: bool = loaded_at_start == 0 and found.get("bark", 0) == 3 and found.get("paw_pavement", 0) == 1 \
 		and paw.count("file") == 6 and used.size() == 3 and rep == 0 \
 		and out["growl_broken_plays"] == "made" and out["growl_source_after"] == "made" and out["growl_again"] == "made" \
 		and out["paw_grass_src"] == "made" and is_equal_approx(out["paw_grass_gain"], out["paw_grass_gain_want"]) \
 		and out["breeze"]["src"] == "file" and out["breeze"]["stream"] and out["breeze"]["loops"] and most <= 12 \
-		and SoundEngine.file_stats["broken"] == 1
+		and SoundEngine.file_stats["broken"] == 1 \
+		and out["bed"]["name"] == "air_sound_rules" and out["bed"]["playing"] and out["bed"]["stream"]
 	out["case"] = "files"
 	out["pass"] = ok
 	emit(out)
