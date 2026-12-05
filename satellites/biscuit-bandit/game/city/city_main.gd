@@ -652,7 +652,8 @@ const VIEWS := {
 	"cross": ["street", -7.6, 0.0, 12.6, -0.75, -1.0, 0.05],
 	"up": ["street", 4.0, 0.0, -2.0, 0.35, -1.0, 0.5],
 	"shop": ["street", -41.6, 0.0, -9.0, 0.0, -1.0, -0.04],
-	"lobby": ["street", 23.0, 0.0, -12.4, -0.2, -1.0, 0.05],
+	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
+	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
 	"roof": ["roof", 24.0, 0.0, -16.0, 0.85, 0.75, -0.42],
 	"quay": ["street", 39.5, 0.0, 1.4, 1.0, 0.0, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
@@ -687,7 +688,8 @@ func view(nm: String) -> Dictionary:
 		var bp := Vector3((CityFerry.DOCK_QUAY.x + CityFerry.DOCK_ISLE.x) * 0.5, 0, 0)
 		ferry._place(bp, CityFerry.YAW_ISLE)
 		ferry._gate(false)
-		_put(bp + Vector3(-3.0 if nm == "deck_ahead" else 2.0, CityFerry.P, 0.0), Vector3(v[4], 0, v[5]))
+		# on the fore deck facing the bow (the statue ahead), or on the stern deck facing back (the city behind)
+		_put(bp + Vector3(3.0 if nm == "deck_ahead" else -5.8, CityFerry.P, 0.0), Vector3(v[4], 0, v[5]))
 		_freeze_ferry = true
 	else:
 		_freeze_ferry = false
