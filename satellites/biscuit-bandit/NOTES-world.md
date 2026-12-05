@@ -37,8 +37,12 @@
   market Night 37 / 44,627, Evening 41 / 45,607; HOME 87 / 68,619 at second one, Night 92 / 68,611: OVER
   60,000 (asked of the TOWN lane).
 - PHONE-BUILD.txt line one written (23:55; the file before it: `/tmp/biscuit-scratch-world/PHONE-BUILD.before8.txt`).
-- NEXT: the release's own pictures (`world-step8.mjs extra`: market at Night, HOME from the green, along the
-  viaduct, Sounds), the sheet `sheets/world-step8.png`, the report.
+- DONE 00:31: the release's own pictures (market at Night 37 / 44,627, Sounds, HOME from the green 95 / 68,307,
+  along the viaduct 48 / 41,823), the sheet `sheets/world-step8.png` (249 KB, opened), the report
+  `week-dec03/reports/77-biscuit-step-eight.md`. My server on 8959 is stopped.
+- NEXT SHIFT FIRST: the owner opens step 8 (6b85617a8; the director pins it). Then HOME's budget with the town
+  lane (it is 8,300 triangles over); then the Evening's sun a touch warmer (0.72, gold) with a look at the van;
+  then take the lanes' heads after 22:56 for step 9.
 
 ### The sheet `sheets/world-step8.png` (opened 00:17): what is wrong
 - Her lunch at second one is the story's opening look (now a rich room: pink wallpaper, the check cloth,
@@ -67,12 +71,13 @@ The page here draws about one frame a second and lives two to three minutes, so 
 | Street | 49 / 49,517 | 50 / 50,617 (sweep); Evening 66 / 56,155 | 62 / 51,863 | 56 / 52,197 |
 | Her lunch | 57 / 37,444 (the opening look) | (story lane, its branch: the yard 81 / 55,500) | 52 / 52,044 | |
 | Town | 71 / 55,947 (after a phone's first second of building) | | market 37 / 44,627 | Evening market 41 / 45,607 |
-| HOME | **86 / 68,615 and 87 / 68,619: OVER** | 86 / 68,615 (sweep found nothing busier) | **92 / 68,611: OVER** | |
+| HOME | **86 / 68,615 and 87 / 68,619: OVER** | **from the green 95 / 68,307: OVER**; along the viaduct 48 / 41,823 | **92 / 68,611: OVER** | |
 | Meet the neighbours | 64 / 49,248 | 63 / 53,829 (beside the old lady); her real shadow 59 / 55,141 | (its own light) | |
 | Kitchen, Garden, Meet the dog | not measured at step 8 (unchanged but for the dog's shadow stand-in, which only takes away) | | | |
 | Sounds | a 2D board, no 3D | | | |
 
-Worst line: HOME at Night, 92 draw calls / 68,611 triangles (and 68,619 at Midday): over 60,000. Everything
+Worst line: HOME from the green, 95 draw calls / 68,307 triangles (68,619 at her gate, 92 / 68,611 at Night):
+over 60,000. Everything
 else measured is under 150 and 60,000; the highest is the Street at Evening, 66 / 56,155.
 
 ### The dog's shadow (measured in one held view in the line-up, cast present)
