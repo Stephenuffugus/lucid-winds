@@ -96,6 +96,7 @@ var hostEl=null, pan=null, topBar=null, statusEl=null, progEl=null, gridEl=null,
 var topEls={tier:null,puzzle:null,time:null,hints:null};
 var cellEls={};
 var timerInterval=null;
+var pausedAt=0;   // when the sizes list covered a puzzle in progress (its clock pauses)
 var drawingStateCaptured=false;
 
 // ── Generator (snake-carving) ──────────────────────────────────────────
@@ -640,6 +641,9 @@ function updateProgress(){
       statusEl.innerHTML='<em>Solved.</em>';
     } else if(S.drawing){
       statusEl.innerHTML='Drawing… release at the matching dot.';
+    } else if(filled===S.dots.length){
+      // nothing drawn yet: say what the first move is
+      statusEl.innerHTML='Drag from a dot to the dot with the <em>same shape</em>.';
     } else {
       statusEl.innerHTML='<em>'+conCount+' of '+S.pairs+'</em> paths · <em>'+pct+'%</em> filled';
     }
@@ -653,7 +657,8 @@ function updateControls(){
   ctrlRow.appendChild(mkBtn('💡 HINT','primary',useHint,S.hintsLeft<=0));
   ctrlRow.appendChild(mkBtn('↺ RESET','default',resetPuzzle));
   ctrlRow.appendChild(mkBtn('↻ NEW','default',function(){ newPuzzle(); }));
-  ctrlRow.appendChild(mkBtn('← TIER','default',function(){ requestNewGame(); }));
+  // the sizes list is one tap down from the board (the game opens on a Seedling puzzle)
+  ctrlRow.appendChild(mkBtn('▦ SIZES','default',function(){ requestNewGame(); }));
 }
 function mkBtn(label, style, onClick, disabled){
   var b=document.createElement('button'); b.className='RFbtn';
@@ -670,8 +675,14 @@ function fmtTime(sec){
 }
 function startTimer(){
   stopTimer();
+  var last=Date.now();
   timerInterval=setInterval(function(){
     if(!S||S.phase!=='play')return;
+    var now=Date.now();
+    // the clock waits while the shell's rules card covers the board (the
+    // game now opens on a board under that card, so a first best is fair)
+    if(document.getElementById('shell-dir'))S.startTime+=now-last;
+    last=now;
     var elapsed=Math.round((Date.now()-S.startTime)/1000);
     if(topEls.time)topEls.time.textContent=fmtTime(elapsed);
   },500);
@@ -690,7 +701,7 @@ function showWinCard(elapsed){
     '<div class="RFwinStats">Time '+fmtTime(elapsed)+'  ·  best '+bestStr+'<br>Hints used '+hintsUsed+'  ·  solved '+S.solvedCount+' this tier</div>';
   winCard.appendChild(mkBtn('↻ NEXT PUZZLE','primary',function(){ newPuzzle(); }));
   winCard.appendChild(document.createElement('br'));
-  winCard.appendChild(mkBtn('← PICK TIER','default',function(){ requestNewGame(); }));
+  winCard.appendChild(mkBtn('▦ SIZES','default',function(){ requestNewGame(); }));
   pan.appendChild(winCard);
 }
 
@@ -710,11 +721,14 @@ function showTierPicker(){
     var rightSide=(solved>0)?(solved+' solved · best '+fmtTime(best)):'';
     btnHtml+='<button class="RFtierBtn" data-tier="'+key+'"><div class="RFtlv"><span>'+meta.label+'</span><span class="RFtierSolved">'+rightSide+'</span></div><div class="RFtsub">'+meta.sub+'</div></button>';
   });
+  // a puzzle in progress stays one tap away: the list never throws it away
+  if(S&&S.phase==='play'&&S.cells)btnHtml+='<button class="RFtierBtn" data-back="1" style="border-color:rgba(232,220,200,0.25)"><div class="RFtlv"><span style="color:rgba(232,220,200,0.7)">← BACK</span></div><div class="RFtsub">To the puzzle you were playing</div></button>';
   ov.innerHTML=
     '<div class="RFtierTitle">ROOT FLOW</div>'+
-    '<div class="RFtierSub">Drag from each colored dot to its twin. Fill every cell. Paths cannot cross. Infinite puzzles per tier.</div>'+
+    '<div class="RFtierSub">Pick a size. A new puzzle starts at once, and every size has endless puzzles.</div>'+
     '<div class="RFtierBtns">'+btnHtml+'</div>';
   ov.addEventListener('click', function(e){
+    if(e.target.closest('[data-back]')){ resumeBoard(); return; }
     var btn=e.target.closest('[data-tier]');
     if(!btn)return;
     startTier(btn.getAttribute('data-tier'));
@@ -724,8 +738,24 @@ function showTierPicker(){
 // ── Lifecycle ───────────────────────────────────────────────────────────
 function requestNewGame(){
   stopTimer();
+  if(S&&S.phase==='play')pausedAt=Date.now();
   if(winCard){winCard.remove();winCard=null;}
   showTierPicker();
+}
+
+// Back from the sizes list to the puzzle in progress, paths and clock as
+// they were (the clock does not count the time spent in the list).
+function resumeBoard(){
+  if(!S||S.phase!=='play'||!S.cells){ startTier('seedling'); return; }
+  if(pausedAt){ S.startTime+=Date.now()-pausedAt; pausedAt=0; }
+  S.drawing=null;
+  if(pan){pan.remove();pan=null;}
+  buildDOM(hostEl);
+  buildGridCells();
+  updateHUD();
+  updateProgress();
+  updateControls();
+  startTimer();
 }
 
 function startTier(tier){
@@ -743,7 +773,8 @@ function startTier(tier){
     startTime:0,
     phase:'play'
   };
-  if(pan)pan.innerHTML='';
+  pausedAt=0;
+  if(pan){pan.remove();pan=null;}   // was emptied and left behind, one stray #RFpan per visit
   buildDOM(hostEl);
   newPuzzle();
 }
@@ -791,8 +822,10 @@ window._gameFns.rootflow = function(a){
     try{stopTimer();}catch(e){}
     document.removeEventListener('mouseup', onPointerUp);
   });
-  hostEl=a;
-  showTierPicker();
+  hostEl=a; S=null; pausedAt=0;
+  // LET'S PLAY lands on a board: a Seedling puzzle (the game keeps no last
+  // size). The sizes list is one tap down, behind SIZES.
+  startTier('seedling');
 };
 })();
 // rebuild-sync1776961903

@@ -28,7 +28,7 @@
    (304 when unchanged, so it costs headers, not bytes). Subresources keep the
    plain fetch: they are ?v-stamped, and rebuilding no-cors requests from a
    bare URL would break them. */
-var CACHE = "sws-play-v5";   /* v5 22 Nov 2026: the card games' lamp table (games/_table.js) */
+var CACHE = "sws-play-v7";   /* v7 4 Dec 2026: seven games open on a board, their menus one tap down. v6 4 Dec 2026: other companies' game names off the shell games. v5 22 Nov 2026: the card games' lamp table (games/_table.js) */
 
 /* Never let a hung request hang the page. fetch() only rejects on a hard
    failure; a half-connected phone leaves it pending forever, and a pending

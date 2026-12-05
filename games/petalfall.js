@@ -100,7 +100,7 @@ function seasonForLevel(lv){ return SEASONS[Math.floor((lv-1)/10)%SEASONS.length
     '.PFboardWrap.flash canvas{animation:pfFlash .28s ease-in-out}',
     '.PFvignette{position:absolute;inset:0;pointer-events:none;border-radius:7px;box-shadow:inset 0 0 38px rgba(0,0,0,0.35)}',
     // Overlays
-    '#PFsplash{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-family:Bebas Neue,sans-serif;color:#ffdc70;text-shadow:0 2px 10px rgba(0,0,0,0.9),0 0 18px rgba(255,220,112,0.6);letter-spacing:0.1em;z-index:3}',
+    '#PFsplash{position:absolute;top:38%;left:50%;width:100%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-family:Bebas Neue,sans-serif;color:#ffdc70;text-shadow:0 2px 10px rgba(0,0,0,0.9),0 0 18px rgba(255,220,112,0.6);letter-spacing:0.1em;z-index:3}',
     '.PFsplashBig{font-size:clamp(1.6rem,5vw,2.4rem);animation:pfSplash 1.1s cubic-bezier(.2,1.2,.3,1) both}',
     '.PFsplashSmall{font-size:clamp(0.9rem,2.4vw,1.15rem);color:#c8a84b;margin-top:4px;animation:pfSplash 1.1s cubic-bezier(.2,1.2,.3,1) 80ms both}',
     '#PFcombo{position:absolute;bottom:12%;left:50%;transform:translate(-50%,0);pointer-events:none;font-family:Bebas Neue,sans-serif;font-size:clamp(1.1rem,3vw,1.5rem);color:#f5ebd0;text-shadow:0 1px 6px rgba(0,0,0,0.9),0 0 12px rgba(122,179,86,0.6);letter-spacing:0.14em;animation:pfComboPulse .42s ease-in-out}',
@@ -351,7 +351,7 @@ function scoreAndAdvance(clearCount, tSpin){
   } else if(clearCount===3){
     pts=500*level; label='TRIPLE';
   } else if(clearCount===4){
-    pts=800*level; label='TETRIS';
+    pts=800*level; label='FOUR ROWS';
     isDifficult=true;
   }
   // Back-to-back: 1.5× bonus if this is a difficult clear AND last was too

@@ -128,7 +128,7 @@ function GBS(a){
   function effConfirm(){return confirmAttack&&!salvoMode;}
 
   // ── DOM setup ──
-  ms(a,'<span id="BSph">Place your fleet</span>');mm(a);
+  ms(a,'<span id="BSph">Your turn, tap enemy waters</span>');mm(a);
   var wrap=document.createElement('div');
   wrap.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px;width:100%';
   a.appendChild(wrap);
@@ -542,11 +542,25 @@ function GBS(a){
 
   function curDiff(){for(var i=0;i<DIFFS.length;i++)if(DIFFS[i].k===diff)return DIFFS[i];return DIFFS[1];}
 
+  // Nothing fired yet this battle (no shot, no special): the fleet may still move
+  function untouched(){
+    return phase==='battle'&&!gameOver&&turn==='player'&&stats.playerShots===0&&stats.turns===0&&!radarUsedP&&!strikeUsedP;
+  }
+  // The fleet-placing screen (ships by hand, the computer's strength, salvo,
+  // specials) is one tap down from the board until the first shot.
+  function moveShipsBtn(){
+    if(!untouched())return '';
+    return '<button class="th-special-btn" onclick="_BSMove()" title="Place your ships by hand and pick the computer">⚓ MOVE SHIPS</button>';
+  }
   function renderSpecials(){
-    if(!specialsEnabled)return '';
+    if(!specialsEnabled){
+      var mv=moveShipsBtn();
+      return mv?'<div style="display:flex;gap:6px;justify-content:center;margin-top:4px;flex-wrap:wrap">'+mv+'</div>':'';
+    }
     var h='<div style="display:flex;gap:6px;justify-content:center;margin-top:4px;flex-wrap:wrap">';
     h+='<button class="th-special-btn'+(armedSpecial==='radar'?' armed':'')+(radarUsedP?' used':'')+'" onclick="_BSArm(\'radar\')" '+(radarUsedP?'disabled':'')+'>📡 RADAR</button>';
     h+='<button class="th-special-btn'+(armedSpecial==='strike'?' armed':'')+(strikeUsedP?' used':'')+'" onclick="_BSArm(\'strike\')" '+(strikeUsedP?'disabled':'')+'>🌊 TIDE STRIKE</button>';
+    h+=moveShipsBtn();
     h+='</div>';
     return h;
   }
@@ -1124,6 +1138,12 @@ function GBS(a){
   window._BSready=function(){
     if(phase!=='place')return;
     if(!allPlaced()){sm('Place all ships first');return;}
+    startBattle();
+    _play('win');
+    rn();
+  };
+  // Shared by I'M READY and a new game (which places the fleet itself)
+  function startBattle(){
     phase='battle';turn='player';selShip=-1;
     pShotsLeft=salvoMode?SHIPS.length:1;
     aiShotsLeft=0;
@@ -1133,7 +1153,16 @@ function GBS(a){
     pShipMeta=snapshotMeta(pGrid);
     stats.started=Date.now();
     var _bsph2=document.getElementById('BSph');if(_bsph2)_bsph2.innerHTML='Your turn, tap enemy waters';
-    _play('win');
+  }
+  // Back to the fleet-placing screen with the fleet where it is, before the
+  // first shot only (moving ships after the enemy has fired would be a cheat)
+  window._BSMove=function(){
+    if(!untouched())return;
+    phase='place';selShip=-1;
+    eGrid=mkGrid();eShipMeta=null;pShipMeta=null;
+    var _bsph4=document.getElementById('BSph');if(_bsph4)_bsph4.innerHTML='Place your fleet';
+    sm('Drag or tap ships to move them, then tap I\'M READY');
+    _play('tap');
     rn();
   };
   window._BSToggleConfirm=function(){
@@ -1182,8 +1211,16 @@ function GBS(a){
     armedSpecial=null;pendingShot=-1;
     pShotsLeft=1;aiShotsLeft=0;
     stats={started:0,finished:0,turns:0,playerShots:0,playerHits:0,playerStreak:0,playerBestStreak:0,aiShots:0,aiHits:0};
-    var _bsph3=document.getElementById('BSph');if(_bsph3)_bsph3.innerHTML='Place your fleet';
-    sm('New battle, place your fleet');
+    // The fleet is placed for the player and the battle starts at once, on
+    // the shooting board. Placing by hand (and the computer's strength,
+    // salvo, specials; all remembered as before) is behind MOVE SHIPS.
+    autoPlace(pGrid);
+    for(var si=0;si<SHIPS.length;si++){
+      var loc=locateShip(pGrid,si+1);
+      if(loc){placements[si]={r:loc.r,c:loc.c,dir:loc.dir};shipDirs[si]=loc.dir;}
+    }
+    startBattle();
+    sm('Your fleet is placed for you. MOVE SHIPS to place it yourself.');
     _bsSyncCfm();
     rn();
   };

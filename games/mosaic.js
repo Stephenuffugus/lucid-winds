@@ -13,6 +13,7 @@ var COLORS=['petal','leaf','berry','sun','frost'];
 var ICONS={petal:'🌸',leaf:'🌿',berry:'💧',sun:'☀️',frost:'❄️'};
 var BG={petal:'#e07a8a',leaf:'#6bad4a',berry:'#5b9bd5',sun:'#d4a843',frost:'#a0c4e8'};
 var COLOR_NAMES={petal:'petals',leaf:'leaves',berry:'drops',sun:'suns',frost:'flakes'};
+var COLOR_ONE={petal:'petal',leaf:'leaf',berry:'drop',sun:'sun',frost:'flake'};   // 'Picked 1 drop', not '1 drops'
 // Wall pattern — canonical Azul cycling
 var WALL_PATTERN=[
   ['petal','leaf','berry','sun','frost'],
@@ -76,6 +77,11 @@ var DIFF_META={
     // Tiles
     '.MStile{border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;box-sizing:border-box;border:1px solid rgba(0,0,0,0.3);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),inset 0 -1px 0 rgba(0,0,0,0.22),0 1px 2px rgba(0,0,0,0.4);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .1s ease}',
     '.MStile.focus{outline:2px solid #ffd86a;outline-offset:-2px;transform:scale(1.08);z-index:2;box-shadow:0 0 10px rgba(255,216,106,0.55)}',
+    // the first move, pointed at once: a soft gold ring that breathes on one
+    // suggested pick (MShint, not .hint: shared.css owns a fixed .hint)
+    '@keyframes msHint{0%,100%{outline-color:rgba(255,216,106,0.35);transform:scale(1)}50%{outline-color:rgba(255,216,106,1);transform:scale(1.12)}}',
+    '.MStile.MShint{outline:2px solid #ffd86a;outline-offset:-10px;animation:msHint 1.1s ease-in-out infinite;z-index:2}',
+    '@media (prefers-reduced-motion:reduce){.MStile.MShint{animation:none}}',
     '.MStile.ghost{opacity:0.45;cursor:default;outline:1px dashed rgba(122,179,86,.45);outline-offset:-1px}',
     // Boards (player + AI)
     '.MSboards{display:grid;grid-template-columns:1fr;gap:6px}',
@@ -139,6 +145,18 @@ var aiBusy=false;
 // setTimeout chains (AI turn, scoring, round transition, endGame) from a
 // dead game can never fire into the picker or a fresh game's S.
 var gen=0;
+// The first pick of a visit is pointed at once (a ring on one suggested
+// bed colour); it goes away for good after the player's first pick.
+var firstPickShown=false;
+function hintPick(){
+  if(firstPickShown||!S||S.phase!=='draft'||S.turn!=='player'||S.selected||aiBusy)return null;
+  var best=null;
+  for(var f=0;f<5;f++){
+    var g=groupCount(S.factories[f]);
+    for(var c in g){ if(!best||g[c]>best.n)best={fi:f,color:c,n:g[c]}; }
+  }
+  return best;
+}
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 function shuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -250,6 +268,7 @@ function selectFromFactory(fi, color){
   S.factories[fi]=[];
   rest.forEach(function(c){S.center.push(c);});
   S.selected={source:'fac',facIdx:fi,color:color,tiles:taken,restored:{fi:fi,rest:rest}};
+  firstPickShown=true;
   _play('tap');
   updateAll();
 }
@@ -262,6 +281,7 @@ function selectFromCenter(color){
   var firstPlayer=!S.firstPlayerTaken;
   if(firstPlayer){S.firstPlayerTaken=true;S.firstTaker='player';}
   S.selected={source:'center',color:color,tiles:taken,firstPlayer:firstPlayer,restored:{tiles:taken.slice(),firstWasTaken:firstPlayer}};
+  firstPickShown=true;
   _play('tap');
   updateAll();
 }
@@ -352,7 +372,7 @@ function aiTurn(){
     S.center=plan.remaining;
     if(plan.firstPlayer){S.firstPlayerTaken=true;S.firstTaker='ai';}
   }
-  sm('Mirror took '+plan.count+' '+COLOR_NAMES[plan.color]);
+  sm('Mirror took '+plan.count+' '+(plan.count===1?COLOR_ONE:COLOR_NAMES)[plan.color]);
   updateAll();
   var g=gen;
   setTimeout(function(){
@@ -644,13 +664,16 @@ function showDifficultyPicker(){
   var ov=document.createElement('div');ov.className='MSdiffPick';pan.appendChild(ov);
   ov.innerHTML=
     '<div class="MSdiffTitle">MOSAIC GARDEN</div>'+
-    '<div class="MSdiffSub">Draft colored tiles from the beds and the pond. Fill a staging row to transfer one tile to your mosaic and score by adjacency.</div>'+
+    '<div class="MSdiffSub">Pick a Mirror to play against. A new game starts at once.</div>'+
     '<div class="MSdiffBtns">'+
-      '<button class="MSdiffBtn" data-diff="easy"><div class="MSdlv">EASY MIRROR</div><div class="MSdsub">Greedy picks. Good for learning.</div></button>'+
+      '<button class="MSdiffBtn" data-diff="easy"><div class="MSdlv">EASY MIRROR</div><div class="MSdsub">Takes the first good pick. Good for learning.</div></button>'+
       '<button class="MSdiffBtn" data-diff="steady"><div class="MSdlv">STEADY MIRROR</div><div class="MSdsub">Row fit and floor avoidance.</div></button>'+
       '<button class="MSdiffBtn" data-diff="keen"><div class="MSdlv">KEEN MIRROR</div><div class="MSdsub">Wall adjacency and endgame bonuses.</div></button>'+
+      // a game in progress stays one tap away: the list never throws it away
+      ((S&&S.resumePhase)?'<button class="MSdiffBtn" data-back="1" style="border-color:rgba(232,220,200,0.25)"><div class="MSdlv" style="color:rgba(232,220,200,0.7)">← BACK</div><div class="MSdsub">To the game you were playing</div></button>':'')+
     '</div>';
   ov.addEventListener('click', function(e){
+    if(e.target.closest('[data-back]')){ resumeBoard(); return; }
     var b=e.target.closest('[data-diff]');
     if(!b)return;
     startGame(b.getAttribute('data-diff'));
@@ -711,9 +734,10 @@ function updateStatus(){
   if(S.phase==='gameover'){txt='Final score tallied.';}
   else if(S.phase==='score'){txt='Transferring full rows to the wall.';}
   else if(S.selected){
-    txt='Picked <em>'+S.selected.tiles.length+' '+COLOR_NAMES[S.selected.color]+'</em>. Tap a highlighted row, or tap your floor to dump them.';
+    txt='Picked <em>'+S.selected.tiles.length+' '+(S.selected.tiles.length===1?COLOR_ONE:COLOR_NAMES)[S.selected.color]+'</em>. Tap a highlighted row, or tap your floor to dump them.';
   } else if(S.turn==='player'){
-    txt='Tap any tile in a <em>bed</em> or the <em>pond</em> to take all of that color.';
+    txt=hintPick()?'Tap the <em>glowing tiles</em> to take them, or any other color in a <em>bed</em> or the <em>pond</em>.'
+      :'Tap any tile in a <em>bed</em> or the <em>pond</em> to take all of that color.';
   } else {
     txt='Mirror is choosing a pick.';
   }
@@ -733,12 +757,14 @@ function tileHTML(color, extraCls, dataAttrs){
 function updateFactories(){
   if(!facRow)return;
   var html='';
+  var hint=hintPick();
   for(var f=0;f<5;f++){
     var cells=S.factories[f];
     var empty=cells.length===0?' empty':'';
     html+='<div class="MSfac'+empty+'">';
     cells.forEach(function(c){
       var focusCls=(S.selected && S.selected.source==='fac' && S.selected.facIdx===f && S.selected.color===c)?' focus':'';
+      if(hint && hint.fi===f && hint.color===c)focusCls+=' MShint';
       html+=tileHTML(c, focusCls, 'data-fi="'+f+'" data-color="'+c+'"');
     });
     html+='</div>';
@@ -838,7 +864,8 @@ function updateControls(){
     ctrlRow.appendChild(mkBtn('↩ UNDO PICK','default',undoSelection));
     ctrlRow.appendChild(mkBtn('DUMP TO FLOOR','danger',placeOnFloor));
   } else {
-    ctrlRow.appendChild(mkBtn('↻ NEW','default',function(){ requestNewGame(); }));
+    // the Mirror list is one tap down from the board (the game opens on the Easy Mirror)
+    ctrlRow.appendChild(mkBtn('▦ MODES','default',function(){ requestNewGame(); }));
   }
 }
 function mkBtn(label, style, onClick){
@@ -898,11 +925,22 @@ function showEndCard(pBonus, aBonus, won){
 // ── Lifecycle ───────────────────────────────────────────────────────────
 function requestNewGame(){
   gen++; // pending AI/scoring/endGame timers from the old match must die
+  // the player's own turn (nothing picked, nothing pending) can be resumed
+  if(S)S.resumePhase=(S.phase==='draft'&&S.turn==='player'&&!S.selected&&!aiBusy)?'draft':null;
   if(S)S.phase='idle';
   aiBusy=false;
   if(endEl){endEl.remove();endEl=null;}
   if(breakdownEl){breakdownEl.remove();breakdownEl=null;}
   showDifficultyPicker();
+}
+
+// Back from the Mirror list to the game in progress, exactly as it was.
+function resumeBoard(){
+  if(!S||!S.resumePhase){ startGame('easy'); return; }
+  S.phase=S.resumePhase; S.resumePhase=null;
+  if(pan){pan.remove();pan=null;}
+  buildDOM(hostEl);
+  updateAll();
 }
 
 function startGame(difficulty){
@@ -925,7 +963,7 @@ function startGame(difficulty){
     difficulty:difficulty
   };
   fillFactories();
-  if(pan)pan.innerHTML='';
+  if(pan){pan.remove();pan=null;}   // was emptied and left behind, one stray #MSpan per game
   buildDOM(hostEl);
   updateAll();
 }
@@ -947,6 +985,10 @@ window._gameFns.mosaic = function(a){
     if(breakdownEl){breakdownEl.remove();breakdownEl=null;}
     if(endEl){endEl.remove();endEl=null;}
   });
-  showDifficultyPicker();
+  S=null;
+  // LET'S PLAY lands on a board against the Easy Mirror (the game keeps no
+  // last choice), with the first pick pointed at. The Mirror list is one
+  // tap down, behind MODES.
+  startGame('easy');
 };
 })();

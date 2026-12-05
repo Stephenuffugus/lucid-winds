@@ -195,6 +195,7 @@ var topEls={diff:null,time:null,errs:null};
 var runEls={h:null,v:null};
 var cellEls={};  // cellEls[r+','+c] = DOM node
 var timerInterval=null;
+var pausedAt=0;   // when the sizes list covered a puzzle in progress (its clock pauses)
 
 // ── Grid helpers ────────────────────────────────────────────────────────
 function posKey(r,c){return r+','+c;}
@@ -859,7 +860,8 @@ function updateControls(){
   if(S.phase==='won')return;
   ctrls.appendChild(mkBtn('💡 HINT ('+S.hints+')','default',useHint,S.hints<=0));
   ctrls.appendChild(mkBtn('AUTO ✎','default',autoPencilAll));
-  ctrls.appendChild(mkBtn('↻ NEW','default',function(){ requestNewGame(); }));
+  // the sizes list is one tap down from the board (the game opens on an Easy puzzle)
+  ctrls.appendChild(mkBtn('▦ SIZES','default',function(){ requestNewGame(); }));
 }
 
 function mkBtn(label, style, onClick, disabled){
@@ -885,8 +887,14 @@ function fmtTime(sec){
 
 function startTimer(){
   stopTimer();
+  var last=Date.now();
   timerInterval=setInterval(function(){
     if(!S||S.phase==='won')return;
+    var now=Date.now();
+    // the clock waits while the shell's rules card covers the board (the
+    // game now opens on a board under that card, so a first best is fair)
+    if(document.getElementById('shell-dir'))S.startTime+=now-last;
+    last=now;
     var elapsed=Math.round((Date.now()-S.startTime)/1000);
     if(topEls.time)topEls.time.textContent=fmtTime(elapsed);
   }, 500);
@@ -1004,11 +1012,14 @@ function showDifficultyPicker(){
     var bestStr=(best>=9999)?'none yet':fmtTime(best);
     btnsHtml+='<button class="KKdiffBtn" data-diff="'+d+'"><div class="KKdlv"><span>'+meta.label+'</span><span class="KKdiffBest">best '+bestStr+'</span></div><div class="KKdsub">'+meta.sub+'</div></button>';
   });
+  // a puzzle in progress stays one tap away: the list never throws it away
+  if(S&&S.phase==='play')btnsHtml+='<button class="KKdiffBtn" data-back="1" style="border-color:rgba(232,220,200,0.25);color:rgba(232,220,200,0.7)"><div class="KKdlv"><span>← BACK</span></div><div class="KKdsub">To the puzzle you were playing</div></button>';
   overlay.innerHTML=
     '<div class="KKdiffTitle">GARDEN SUMS</div>'+
-    '<div class="KKdiffSub">Fill the white plots with digits 1-9. Each row and column run must sum to its clue, with no repeats.</div>'+
+    '<div class="KKdiffSub">Pick a size. A new puzzle starts at once.</div>'+
     '<div class="KKdiffBtns">'+btnsHtml+'</div>';
   overlay.addEventListener('click', function(e){
+    if(e.target.closest('[data-back]')){ resumeBoard(); return; }
     var btn=e.target.closest('[data-diff]');
     if(!btn)return;
     startGame(btn.getAttribute('data-diff'));
@@ -1017,14 +1028,30 @@ function showDifficultyPicker(){
 
 // ── Lifecycle ───────────────────────────────────────────────────────────
 function requestNewGame(){
-  if(S)S.phase='idle';
   stopTimer();
+  if(S&&S.phase==='play')pausedAt=Date.now();
   if(winCard){winCard.remove();winCard=null;}
   closeCombosModal();
   showDifficultyPicker();
 }
 
+// Back from the sizes list to the puzzle in progress, digits, notes and
+// clock as they were (the clock does not count the time spent in the list).
+function resumeBoard(){
+  if(!S||S.phase!=='play'){ startGame('easy'); return; }
+  if(pausedAt){ S.startTime+=Date.now()-pausedAt; pausedAt=0; }
+  if(pan){pan.remove();pan=null;}
+  buildDOM(hostEl);
+  buildGridCells();
+  updateTop();
+  updateNumpad();
+  updateControls();
+  updateRunPanel();
+  startTimer();
+}
+
 function startGame(difficulty){
+  pausedAt=0;
   var p=generatePuzzleForDifficulty(difficulty);
   if(!p){sm('Could not generate puzzle');return;}
   _setDiff(difficulty);
@@ -1078,7 +1105,9 @@ window._gameFns.kakuro = function(a){
     try{closeCombosModal();}catch(e){}
     try{var m=document.getElementById('KKcombosModal'); if(m)m.remove();}catch(e){}
   });
-  hostEl=a;
-  showDifficultyPicker();
+  hostEl=a; S=null; pausedAt=0;
+  // LET'S PLAY lands on a board: an Easy puzzle (the game keeps no last
+  // size). The sizes list is one tap down, behind SIZES.
+  startGame('easy');
 };
 })();

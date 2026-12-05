@@ -24,8 +24,9 @@ function csym(t){return '<span class="GLcsym">'+COLOR_SYMS[t.color]+'</span>';}
     '@keyframes glFade{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}',
     '@keyframes glPop{0%{transform:scale(0.5);opacity:0}55%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}',
     '@keyframes glQwirkleSplash{0%{opacity:0;transform:translate(-50%,-50%) scale(0.3) rotate(-14deg)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}55%{transform:translate(-50%,-50%) scale(0.94) rotate(-2deg)}100%{opacity:0;transform:translate(-50%,-60%) scale(1) rotate(0)}}',
+    '@keyframes glPopX{0%{transform:translateX(-50%) scale(0.5);opacity:0}55%{transform:translateX(-50%) scale(1.15);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}',
     '@keyframes glCellShake{0%,100%{transform:translate(0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,2px)}}',
-    '#GLpan{max-width:min(100vw,560px);margin:0 auto;padding:6px;user-select:none;-webkit-user-select:none;box-sizing:border-box;font-family:Georgia,serif;animation:glFade .3s ease}',
+    '#GLpan{width:100%;max-width:min(100vw,560px);margin:0 auto;padding:6px;user-select:none;-webkit-user-select:none;box-sizing:border-box;font-family:Georgia,serif;animation:glFade .3s ease}',
     // Difficulty picker (game start)
     '.GLdiffPick{display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 12px 20px;animation:glFade .3s ease}',
     '.GLdiffTitle{font-family:Bebas Neue,sans-serif;font-size:1.7rem;letter-spacing:0.22em;color:#c8a84b}',
@@ -78,9 +79,9 @@ function csym(t){return '<span class="GLcsym">'+COLOR_SYMS[t.color]+'</span>';}
     '.GLbtn.gold{background:linear-gradient(180deg,rgba(200,168,75,0.28),rgba(160,130,50,0.36));border-color:#c8a84b;color:#ffdc70;font-weight:700}',
     '.GLbtn[disabled]{opacity:0.4;cursor:default;pointer-events:none}',
     // Qwirkle splash
-    '#GLqwirkle{position:absolute;top:50%;left:50%;pointer-events:none;z-index:10;font-family:Bebas Neue,sans-serif;font-size:clamp(2.4rem,8vw,3.8rem);color:#ffd86a;letter-spacing:0.22em;text-shadow:0 0 20px rgba(255,216,106,0.9),0 2px 8px rgba(0,0,0,0.85),0 0 40px rgba(255,216,106,0.5)}',
+    '#GLqwirkle{position:absolute;top:50%;left:50%;width:100%;text-align:center;pointer-events:none;z-index:10;font-family:Bebas Neue,sans-serif;font-size:clamp(2rem,8vw,3.8rem);color:#ffd86a;letter-spacing:0.22em;text-shadow:0 0 20px rgba(255,216,106,0.9),0 2px 8px rgba(0,0,0,0.85),0 0 40px rgba(255,216,106,0.5)}',
     // Score breakdown popup
-    '#GLbreak{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,rgba(26,36,22,0.95),rgba(13,16,12,0.96));border:1.5px solid rgba(200,168,75,0.55);border-radius:12px;padding:11px 15px 10px;min-width:220px;max-width:88vw;box-shadow:0 6px 24px rgba(0,0,0,0.7);font-family:Georgia,serif;animation:glPop .32s cubic-bezier(.2,1.2,.3,1) both}',
+    '#GLbreak{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,rgba(26,36,22,0.95),rgba(13,16,12,0.96));border:1.5px solid rgba(200,168,75,0.55);border-radius:12px;padding:11px 15px 10px;min-width:220px;max-width:88vw;box-shadow:0 6px 24px rgba(0,0,0,0.7);font-family:Georgia,serif;animation:glPopX .32s cubic-bezier(.2,1.2,.3,1) both}',
     '.GLbreakTitle{font-family:Bebas Neue,sans-serif;font-size:0.78rem;letter-spacing:0.18em;color:#c8a84b;text-align:center;margin-bottom:6px}',
     '.GLbreakLine{display:flex;justify-content:space-between;align-items:center;font-family:DM Mono,monospace;font-size:0.72rem;color:#e8dcc8;padding:2px 0;gap:10px}',
     '.GLbreakLine .qpill{font-family:Bebas Neue,sans-serif;background:linear-gradient(180deg,#f5dc95,#c8a84b);color:#0d100c;padding:1px 6px;border-radius:4px;font-size:0.7rem;letter-spacing:0.1em;font-weight:700}',
@@ -304,7 +305,7 @@ function endTurn(){
   // double-paid on top of the real end-of-game win (Jun 10 audit).
   // _e('milestone') is gated on the actual Qwirkle — outside the if it
   // paid every single turn (Jul 04 audit).
-  if(anyQwirkle){ _playWin(); showQwirkleSplash('QWIRKLE +'+breakdown.lines.filter(function(l){return l.qwirkle;}).length*6); _e('milestone'); }
+  if(anyQwirkle){ _playWin(); showQwirkleSplash('FULL LINE +'+breakdown.lines.filter(function(l){return l.qwirkle;}).length*6); _e('milestone'); }
   S.passCount=0;
   showBreakdown(breakdown.lines, breakdown.pts);
   // Check game-over
@@ -412,7 +413,7 @@ function aiTurn(){
       // S.aScore already updated incrementally as each placement went down
       sm('Mirror +'+turnScore.pts);
       var anyQ=turnScore.lines.some(function(l){return l.qwirkle;});
-      if(anyQ)showQwirkleSplash('MIRROR QWIRKLE');
+      if(anyQ)showQwirkleSplash('MIRROR FULL LINE');
       // Remove used tiles from AI hand (descending to keep idx valid)
       var usedIdxs=moves.map(function(m){return m.idx;}).sort(function(a,b){return b-a;});
       usedIdxs.forEach(function(i){S.aHand.splice(i,1);});
@@ -572,14 +573,17 @@ function showDifficultyPicker(host){
   diffOverlay=document.createElement('div'); diffOverlay.className='GLdiffPick';
   diffOverlay.innerHTML=
     '<div class="GLdiffTitle">GARDEN LINES</div>'+
-    '<div class="GLdiffSub">Place tiles in lines of matching shape OR matching color. Six of either direction is a Qwirkle and doubles the score.</div>'+
+    '<div class="GLdiffSub">Pick a Mirror to play against. A new game starts at once.</div>'+
     '<div class="GLdiffBtns">'+
-      '<button class="GLdiffBtn" data-diff="easy"><div class="GLdlv">EASY MIRROR</div><div class="GLdsub">Greedy one-tile plays. Good for learning.</div></button>'+
+      '<button class="GLdiffBtn" data-diff="easy"><div class="GLdlv">EASY MIRROR</div><div class="GLdsub">Plays one tile at a time. Good for learning.</div></button>'+
       '<button class="GLdiffBtn" data-diff="medium"><div class="GLdlv">STEADY MIRROR</div><div class="GLdsub">Two-tile combinations. A fair match.</div></button>'+
       '<button class="GLdiffBtn" data-diff="hard"><div class="GLdlv">KEEN MIRROR</div><div class="GLdsub">Full-hand search. Ruthless.</div></button>'+
+      // a game in progress stays one tap away: the list never throws it away
+      ((S&&S.phase==='play'&&S.turn==='player')?'<button class="GLdiffBtn" data-back="1" style="border-color:rgba(232,220,200,0.25)"><div class="GLdlv" style="color:rgba(232,220,200,0.7)">← BACK</div><div class="GLdsub">To the game you were playing</div></button>':'')+
     '</div>';
   host.appendChild(diffOverlay);
   diffOverlay.addEventListener('click', function(e){
+    if(e.target.closest('[data-back]')){ diffOverlay.remove(); diffOverlay=null; resumeBoard(host); return; }
     var btn=e.target.closest('[data-diff]');
     if(!btn)return;
     var d=btn.getAttribute('data-diff');
@@ -636,7 +640,7 @@ function updateBoard(){
           if(delta!==null){
             cls='GLempty valid';
             var qwKey = isAboutToQwirkle(r,c,selTile);
-            preview='<span class="GLprev'+(qwKey?' qwirkle':'')+'">+'+delta+(qwKey?' Q':'')+'</span>';
+            preview='<span class="GLprev'+(qwKey?' qwirkle':'')+'">+'+delta+(qwKey?'!':'')+'</span>';
           }
         }
         html += '<div class="'+cls+'" data-r="'+r+'" data-c="'+c+'">'+preview+'</div>';
@@ -695,7 +699,8 @@ function updateControls(){
     // only unplayable tiles was softlocked (game over needs an empty hand).
     if(S.bag.length===0)ctrlRow.appendChild(makeBtn('PASS', 'default', playerPass));
     else ctrlRow.appendChild(makeBtn('SWAP TILES', 'default', enterSwapMode));
-    ctrlRow.appendChild(makeBtn('↻ NEW', 'default', function(){ requestNewGame(); }));
+    // the Mirror list is one tap down from the board (the game opens on the Steady Mirror)
+    ctrlRow.appendChild(makeBtn('▦ MODES', 'default', function(){ requestNewGame(); }));
   }
 }
 
@@ -743,7 +748,7 @@ function showBreakdown(lines, total){
   var h='<div class="GLbreakTitle">SCORE</div>';
   lines.forEach(function(l){
     var dirLbl=(l.dir==='H')?'Row':(l.dir==='V')?'Column':'Seed';
-    var qpill=l.qwirkle?'<span class="qpill">QWIRKLE</span>':'';
+    var qpill=l.qwirkle?'<span class="qpill">DOUBLE</span>':'';
     h += '<div class="GLbreakLine"><span>'+dirLbl+' of '+l.length+'</span>'+qpill+'<span>+'+l.pts+'</span></div>';
   });
   h += '<div class="GLbreakTotal"><span>TOTAL</span><span>+'+total+'</span></div>';
@@ -751,6 +756,7 @@ function showBreakdown(lines, total){
   document.body.appendChild(breakdownEl);
   setTimeout(function(){
     if(breakdownEl){
+      breakdownEl.style.animation='none'; // else the finished pop holds opacity and transform and the fade never shows
       breakdownEl.style.transition='opacity .4s ease,transform .4s ease';
       breakdownEl.style.opacity='0';
       breakdownEl.style.transform='translateX(-50%) translateY(6px)';
@@ -790,6 +796,13 @@ function requestNewGame(){
   showDifficultyPicker(pan);
 }
 
+// Back from the Mirror list to the game in progress, exactly as it was.
+function resumeBoard(host){
+  if(!S||S.phase!=='play'){ startGame('medium', host); return; }
+  buildDOM(host);
+  updateAll();
+}
+
 function startGame(difficulty, host){
   gen++;
   _setDiff(difficulty);
@@ -826,6 +839,10 @@ window._gameFns.gardenlines = function(a){
   if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){gen++;if(breakdownEl){breakdownEl.remove();breakdownEl=null;}});
   hostEl=a;
   pan=document.createElement('div'); pan.id='GLpan'; a.appendChild(pan);
-  showDifficultyPicker(pan);
+  S=null;
+  // LET'S PLAY lands on a board against the Steady Mirror, the middle mode
+  // (the game keeps no last choice). The Mirror list is one tap down,
+  // behind MODES.
+  startGame('medium', pan);
 };
 })();

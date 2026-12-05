@@ -632,6 +632,12 @@ function buildDOM(host){
   spareCanvas=spareRow.querySelector('#RMspare');
 
   ctrlRow=document.createElement('div'); ctrlRow.className='RMctrls'; pan.appendChild(ctrlRow);
+  // the sizes list is one tap down from the board (the game opens on the
+  // smallest board against the Easy Mirror)
+  ctrlRow.appendChild(mkBtn('▦ SIZES','default',function(){
+    if(S && S.phase!=='shift' && S.phase!=='move' && S.phase!=='gameover'){ sm('Wait for the Mirror to finish its turn'); return; }
+    requestNewGame();
+  }));
 
   // Wire events
   boardCanvas.addEventListener('click', onBoardClick);
@@ -762,7 +768,7 @@ function showEndCard(won){
     startGame(v, d);
   }));
   endCard.appendChild(document.createElement('br'));
-  endCard.appendChild(mkBtn('← CHANGE SETTINGS','default',function(){ requestNewGame(); }));
+  endCard.appendChild(mkBtn('▦ SIZES','default',function(){ requestNewGame(); }));
   pan.appendChild(endCard);
 }
 function mkBtn(label, style, onClick){
@@ -795,11 +801,14 @@ function showVariantPicker(){
     var bestStr=(best>=9999)?'':' · best '+best+'t';
     btnHtml+='<button class="RMdiffBtn" data-variant="'+k+'"><div class="RMdlv">'+m.label+bestStr+'</div><div class="RMdsub">'+m.sub+'</div></button>';
   });
+  // a maze in progress stays one tap away: the list never throws it away
+  if(S && (S.phase==='shift'||S.phase==='move'))btnHtml+='<button class="RMdiffBtn" data-back="1" style="border-color:rgba(232,220,200,0.25);color:rgba(232,220,200,0.6)"><div class="RMdlv">← BACK</div><div class="RMdsub">To the maze you were playing</div></button>';
   ov.innerHTML=
     '<div class="RMdiffTitle">ROOT MAZE</div>'+
     '<div class="RMdiffSub">Rotate the spare tile, push it in from any edge, then walk through connected path tiles to reach your treasures before the Mirror does. Pick a board size.</div>'+
     '<div class="RMdiffBtns">'+btnHtml+'</div>';
   ov.addEventListener('click', function(e){
+    if(e.target.closest('[data-back]')){ resumeBoard(); return; }
     var b=e.target.closest('[data-variant]');
     if(!b)return;
     pendingVariant=b.getAttribute('data-variant');
@@ -838,9 +847,21 @@ function showDifficultyPicker(){
 // ── Lifecycle ───────────────────────────────────────────────────────────
 function requestNewGame(){
   if(animFrameId){cancelAnimationFrame(animFrameId);animFrameId=null;}
+  if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
   animState=null;
   if(endCard){endCard.remove();endCard=null;}
   showVariantPicker();
+}
+
+// Back from the sizes list to the maze in progress, exactly as it was.
+function resumeBoard(){
+  if(!S || (S.phase!=='shift' && S.phase!=='move')){ startGame('thicket','easy'); return; }
+  SZ=VARIANTS[S.variant].size;
+  if(pan){pan.remove();pan=null;}
+  buildDOM(hostEl);
+  sizeCanvas();
+  drawAll();
+  updateHUD();
 }
 
 function startGame(variant, difficulty){
@@ -907,7 +928,7 @@ function startGame(variant, difficulty){
     phase:'shift',
     turns:0
   };
-  if(pan) pan.innerHTML='';
+  if(pan){pan.remove();pan=null;}   // was emptied and left behind, one stray #RMpan per game
   buildDOM(hostEl);
   sizeCanvas();
   drawAll();
@@ -926,7 +947,10 @@ window._gameFns.rootmaze = function(a){
     if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
     window.removeEventListener('resize', onResize);
   });
-  hostEl=a;
-  showVariantPicker();
+  hostEl=a; S=null;
+  // LET'S PLAY lands on a board: the smallest maze (Thicket, 5x5) against
+  // the Easy Mirror (the game keeps no last choice). The sizes list is one
+  // tap down, behind SIZES.
+  startGame('thicket','easy');
 };
 })();

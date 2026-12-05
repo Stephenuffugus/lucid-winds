@@ -109,7 +109,7 @@ window._gameFns.livingstones = function LS(a){
   function _saveSolved(){try{localStorage.setItem('lw_ls_solved',JSON.stringify(solvedSet));}catch(e){}}
   var currentPuzzles=[],totalSolved=0,boardSize=9;
 
-  ms(a,'<strong id="LSn">Choose difficulty</strong>');
+  ms(a,'<strong id="LSn">Living Stones</strong>');   // was 'Choose difficulty'; the game now opens on a puzzle
   mm(a);
   // Inject Living Stones styles once
   if(!document.getElementById('LSstyle')){
@@ -200,7 +200,12 @@ window._gameFns.livingstones = function LS(a){
 
   function renderMenu(){
     viewGen++;
-    var h='<div style="font-family:Bebas Neue,sans-serif;font-size:1.1rem;color:var(--sage);letter-spacing:0.22em;margin:12px 0;">LIVING STONES</div>';
+    var h='';
+    // the puzzle the player left stays one tap away: the chooser never throws it away
+    if(!aiMode&&currentPuzzles&&currentPuzzles.length&&currentPuzzles[puzzleIdx]){
+      h+='<button class="gb" onclick="_LSback()" style="display:block;width:220px;margin:10px auto 0;padding:8px;min-height:48px;">← BACK TO PUZZLE '+(puzzleIdx+1)+'</button>';
+    }
+    h+='<div style="font-family:Bebas Neue,sans-serif;font-size:1.1rem;color:var(--sage);letter-spacing:0.22em;margin:12px 0;">LIVING STONES</div>';
     h+='<div style="font-style:italic;font-size:0.76rem;color:var(--muted);margin-bottom:10px;">Go · 围棋 囲碁 바둑 · the 4000-year-old game</div>';
     h+='<button class="gb" onclick="_LSlearn()" style="display:block;width:220px;margin:6px auto 14px;padding:8px;min-height:48px;background:rgba(122,179,86,0.18);border-color:rgba(122,179,86,0.5);color:#8fc57a;font-size:0.75rem;letter-spacing:0.1em;">? LEARN THE RULES</button>';
     h+='<div style="font-family:Bebas Neue,sans-serif;font-size:0.78rem;color:var(--gold);letter-spacing:0.16em;margin:8px 0 4px;">PUZZLES · TSUMEGO</div>';
@@ -274,6 +279,8 @@ window._gameFns.livingstones = function LS(a){
     }
     svg+='</svg>';
     var h='<div style="font-family:Bebas Neue,sans-serif;font-size:0.7rem;color:var(--gold);letter-spacing:1px;margin:6px 0;">PUZZLE '+(puzzleIdx+1)+'/'+currentPuzzles.length+'</div>';
+    // what to do, in plain words, before the puzzle's own Go hint
+    h+='<div style="font-size:0.9rem;color:#8fc57a;margin-bottom:2px;">'+(p.check==='captured'?'You are black. Tap the point that captures white.':'You are black. Tap the one right point.')+'</div>';
     h+='<div style="font-style:italic;font-size:0.85rem;color:var(--cream);margin-bottom:6px;letter-spacing:0.02em;">'+p.hint+'</div>';
     h+=svg;
     var dots='';
@@ -334,16 +341,17 @@ window._gameFns.livingstones = function LS(a){
   function undo(){if(moveHistory.length===0)return;var last=moveHistory.pop();board=last.saved;puzzleSolved=false;sm('');renderBoard();}
 
   window._LSN=function(){renderMenu();};
-  window._LSstart=function(d){
+  window._LSback=function(){ if(currentPuzzles&&currentPuzzles[puzzleIdx]){ viewGen++; renderBoard(); sm(currentPuzzles[puzzleIdx].goal); } else renderMenu(); };
+  window._LSstart=function(d,startIdx){
     difficulty=d;
     var keys=['beginner','intermediate','advanced'];
     currentPuzzles=ALL_PUZZLES[keys[d]];
-    puzzleIdx=0;
+    puzzleIdx=startIdx||0;
     // Recount solved from the persisted set instead of resetting it.
     // Was wiping progress every time tier was changed.
     totalSolved=0;
     for(var k in solvedSet){if(solvedSet.hasOwnProperty(k)&&k.indexOf(d+'_')===0)totalSolved++;}
-    loadPuzzle(0);
+    loadPuzzle(puzzleIdx);
   };
   window._LStap=function(r,c){onTap(r,c);};
   window._LSundo=function(){undo();};
@@ -753,6 +761,18 @@ window._gameFns.livingstones = function LS(a){
     aiThinking=false;
   });
 
-  renderMenu();
+  // LET'S PLAY lands on a board: the first beginner puzzle for a new player.
+  // A player with solved puzzles (lw_ls_solved) opens on the first one they
+  // have not solved yet, in the easiest tier that still has one. The chooser
+  // (rules, puzzle tiers, games against the computer) is one tap down, MENU.
+  (function openFirstPuzzle(){
+    var keys=['beginner','intermediate','advanced'];
+    for(var t=0;t<keys.length;t++){
+      for(var i=0;i<ALL_PUZZLES[keys[t]].length;i++){
+        if(!solvedSet[t+'_'+i]){ window._LSstart(t,i); return; }
+      }
+    }
+    window._LSstart(0,0);
+  })();
 };
 })();

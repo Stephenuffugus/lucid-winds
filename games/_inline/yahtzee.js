@@ -9,6 +9,11 @@
  * the /play/yahtzee.html shell only. To keep them aligned,
  * re-run scripts/extract_inline_games.js whenever index.html's
  * inline game block is edited.
+ *
+ * THIS COPY DIFFERS from index.html in three player words (4 Dec 2026):
+ * the five-of-a-kind splash, toast and result line say YACHT, not
+ * another company's game name. Change index.html to match before the
+ * next re-extract, or the old name comes back here.
  * ════════════════════════════════════════════════════════════════════ */
 (function(){
   'use strict';
@@ -133,7 +138,7 @@
       if(overlay && overlay.kind==='yahtzee'){
         h+='<div style="position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,220,112,0.35) 0%,rgba(10,5,20,0.95) 70%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;animation:yYahtzeeIn 0.2s ease-out;">';
         h+='<div style="font-size:5.5rem;line-height:1;margin-bottom:14px;animation:yYahtzeeSlam 0.7s cubic-bezier(.18,1.5,.3,1);filter:drop-shadow(0 0 30px rgba(255,220,112,0.85));">🌟</div>';
-        h+='<div style="font-family:Georgia,serif;font-size:3rem;font-weight:700;color:#ffdc70;letter-spacing:0.06em;text-shadow:0 0 32px rgba(255,220,112,0.9);text-align:center;animation:yYahtzeeSlam 0.7s cubic-bezier(.18,1.5,.3,1);">YAHTZEE!</div>';
+        h+='<div style="font-family:Georgia,serif;font-size:3rem;font-weight:700;color:#ffdc70;letter-spacing:0.06em;text-shadow:0 0 32px rgba(255,220,112,0.9);text-align:center;animation:yYahtzeeSlam 0.7s cubic-bezier(.18,1.5,.3,1);">YACHT!</div>';
         h+='<div style="font-family:Georgia,serif;font-style:italic;font-size:1rem;color:#f5ebd0;margin-top:10px;animation:yLineIn 0.5s ease-out 0.4s both;">Five of a kind &middot; +50</div>';
         h+='</div>';
       }
@@ -277,7 +282,7 @@
       }
       scores[cat]=v;
       if(_bonusYahtzee){
-        sm('🎉 YAHTZEE BONUS +100!');
+        sm('🎉 YACHT BONUS +100!');
         _e('milestone');_playWin();
         overlay={kind:'yahtzee',bonus:true};rn();
         setTimeout(function(){overlay=null;_advanceTurn(cat,v);},2400);
@@ -317,7 +322,7 @@
         var lines=[
           {label:'Upper section',value:upperSum,color:'#7ab356'},
           {label:'Upper bonus',value:bonus?'+35':'0',color:bonus?'#ffdc70':'rgba(232,220,200,0.4)'},
-          {label:'Yahtzee bonus',value:yBonus?'+'+yBonus:'0',color:yBonus?'#ffdc70':'rgba(232,220,200,0.4)'},
+          {label:'Yacht bonus',value:yBonus?'+'+yBonus:'0',color:yBonus?'#ffdc70':'rgba(232,220,200,0.4)'},
           {label:'Lower section',value:lowerSum,color:'#dc8a8a'},
           {label:'TOTAL',value:tot,color:'#ffdc70',big:true,medal:medal}
         ];
