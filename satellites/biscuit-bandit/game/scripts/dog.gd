@@ -160,6 +160,7 @@ func _ready() -> void:
 	add_child(body)
 	rotation.y = heading
 	sound.connect(_on_own_sound)
+	add_to_group("player_dog")
 
 ## The test bridge's "dog_screen": the dog in view, its drawn box as fractions
 ## of the screen. Each dog takes the command over when it enters the tree (the
@@ -327,6 +328,7 @@ func in_cover() -> bool:
 	return room.in_cover(global_position) and is_on_floor()
 
 func _physics_process(dt: float) -> void:
+	_greet_scan()
 	bark_cd = maxf(0.0, bark_cd - dt)
 	guilty_t = maxf(0.0, guilty_t - dt)
 	happy_t = maxf(0.0, happy_t - dt)
@@ -467,6 +469,7 @@ func _physics_process(dt: float) -> void:
 	was_air = not is_on_floor()
 	_check_gap_bump(target_speed, real, dt)
 	_greet_tick(dt)
+	_hi_tick(dt)
 	_give_tick(dt)
 	_nose_tick(dt)
 	_wear_tick(dt)
@@ -964,6 +967,147 @@ func _greet_tick(dt: float) -> void:
 			rotation.y = heading
 	if hello_w <= 0.0 and bow_w <= 0.0:
 		hello_at = null
+
+## The hello button (the hello contract, BISCUIT-COMMON.md 01:40 UTC 5 Dec).
+## Anything she can say hello to joins the group `greetable` and has
+## on_dog_hello(dog); optional greet_spot() -> Vector3 (where she stands near and
+## faces; default its position) and hello_kind() -> String (pat, play, give, ask:
+## the button's picture). Every frame the brain keeps `greet_near`: the nearest
+## visible greetable within GREET_R of her and GREET_CONE of her nose (a little
+## more to let go of one already chosen, so the button does not flicker at the
+## edge). The screen controls show ONE paw button while it is set; the paw, or the
+## E key, calls say_hello(): she turns to it, it is told (on_dog_hello(self)) and
+## the signal said_hello(node) fires. Carrying a thing and close enough to give,
+## the hello is a give (she sits and offers it up: signal offered, as Give).
+## State: greet_near (its name or ""), greet_kind, hellos, said_to.
+const GREET_R := 2.2
+const GREET_CONE := deg_to_rad(70.0)
+const GREET_KEEP_R := 2.5
+const GREET_KEEP_CONE := deg_to_rad(85.0)
+const GREET_DY := 2.0
+const HELLO_CD := 0.6
+signal said_hello(node: Node)
+var greet_near: Node3D = null
+var hellos := 0
+var said_to := ""
+var hello_cd := 0.0
+var _hi_turn_t := 0.0
+var _hi_spot := Vector3.ZERO
+
+static func greet_spot_of(n: Node3D) -> Vector3:
+	if n.has_method("greet_spot"):
+		var s = n.greet_spot()
+		if s is Vector3:
+			return s
+	return n.global_position
+
+## What the paw's picture should say for this one: pat, play, give or ask
+## ("give" whenever she carries a thing she could offer).
+func greet_kind(n = null) -> String:
+	if n == null:
+		n = greet_near
+	if n == null or not is_instance_valid(n):
+		return ""
+	if carrying != null:
+		return "give"
+	var k := "pat"
+	if n.has_method("hello_kind"):
+		k = str(n.hello_kind())
+	return k if k in ["pat", "play", "give", "ask"] else "pat"
+
+func _greet_ok(n: Node, r: float, cone: float) -> bool:
+	if n == self or not (n is Node3D) or not is_instance_valid(n) or not n.is_inside_tree():
+		return false
+	if not (n as Node3D).is_visible_in_tree() or not n.has_method("on_dog_hello"):
+		return false
+	var d := greet_spot_of(n as Node3D) - global_position
+	if absf(d.y) > GREET_DY:
+		return false
+	d.y = 0.0
+	if d.length() > r:
+		return false
+	if d.length() < 0.05:
+		return true
+	return forward().angle_to(d.normalized()) <= cone
+
+## The scan, every physics frame (also while she hops or tugs: the button must
+## not blink). Caught, she greets no one.
+func _greet_scan() -> void:
+	hello_cd = maxf(0.0, hello_cd - get_physics_process_delta_time())
+	if guilty_t > 0.0 or not is_inside_tree():
+		greet_near = null
+		return
+	if greet_near != null and not _greet_ok(greet_near, GREET_KEEP_R, GREET_KEEP_CONE):
+		greet_near = null
+	var best: Node3D = greet_near
+	var best_d := INF
+	if best != null:
+		var bd := greet_spot_of(best) - global_position
+		best_d = Vector2(bd.x, bd.z).length() - 0.3     # the one already chosen keeps it unless another is clearly nearer
+	for n in get_tree().get_nodes_in_group("greetable"):
+		if n == best or not _greet_ok(n, GREET_R, GREET_CONE):
+			continue
+		var d := greet_spot_of(n as Node3D) - global_position
+		var dl := Vector2(d.x, d.z).length()
+		if dl < best_d:
+			best_d = dl
+			best = n
+	greet_near = best
+
+## The paw (or E): say hello to `node` (default the one in reach). False if there
+## is no one in reach, she is caught, or she said hello a moment ago.
+func say_hello(node = null) -> bool:
+	if node == null:
+		node = greet_near
+	if node == null or not is_instance_valid(node) or not (node is Node3D) or guilty_t > 0.0 or hello_cd > 0.0:
+		return false
+	var spot := greet_spot_of(node as Node3D)
+	hello_cd = HELLO_CD
+	hellos += 1
+	said_to = str(node.name)
+	_hi_spot = spot
+	_hi_turn_t = 0.7
+	happy_t = maxf(happy_t, 2.0)
+	mood.set_mood("pleased", 1.0, 2.0)
+	sound.emit("hello")
+	var gave := false
+	if carrying != null and can_give(spot):
+		gave = give(spot)
+	if not gave and move_input.length() <= 0.15:
+		# the hello pose toward them, close or not (hello() asks for 1 m)
+		hello_at = spot
+		hello_t = 1.8
+		bow_t = 0.0
+		sitting = false
+		speed = 0.0
+	if node.has_method("on_dog_hello"):
+		node.on_dog_hello(self)
+	said_hello.emit(node)
+	return true
+
+## The turn to face who she greets: quick (a beat, not a snap), only while the
+## thumb is off the stick; with the stick held she only looks (the hello pose's head).
+func _hi_tick(dt: float) -> void:
+	if _hi_turn_t <= 0.0:
+		return
+	_hi_turn_t = maxf(0.0, _hi_turn_t - dt)
+	if move_input.length() > 0.15:
+		_hi_turn_t = 0.0
+		return
+	var d := _hi_spot - global_position
+	if Vector2(d.x, d.z).length() > 0.05:
+		var want := atan2(-d.x, -d.z)
+		heading += clampf(wrapf(want - heading, -PI, PI), -6.0 * dt, 6.0 * dt)
+		rotation.y = heading
+
+func _unhandled_input(ev: InputEvent) -> void:
+	# E says hello while someone is in reach (the paw is up); otherwise E is
+	# still Grab (the scene's own input sees it, as before).
+	if greet_near == null or not InputMap.has_action("hello"):
+		return
+	if ev.is_action_pressed("hello") and not ev.is_echo():
+		say_hello()
+		get_viewport().set_input_as_handled()
 
 ## Give (brief 79; M4 the ball over the wall, M2 the lost letter, M3 her glasses).
 ## Carrying a thing and standing still within GIVE_R of a person or an animal at
@@ -1560,6 +1704,7 @@ func snapshot() -> Dictionary:
 		"quiet": quiet, "sneaking": sneaking, "step_hops": step_hops, "hopping": hop_t >= 0.0,
 		"paws_up": snappedf(paws_w, 0.01), "paws_took": paws_took, "paws_count": paws_count,
 		"hello": snappedf(hello_w, 0.01), "bow": snappedf(bow_w, 0.01),
+		"greet_near": str(greet_near.name) if greet_near else "", "greet_kind": greet_kind(), "hellos": hellos, "said_to": said_to,
 		"give": snappedf(give_w, 0.01), "giving": giving(), "gives": gives,
 		"come_on": snappedf(come_w, 0.01), "calls": calls, "shake_body": snappedf(shake_body_w, 0.01), "shakes": shakes,
 		"wearing": str(wearing.name) if wearing else "", "wear": snappedf(wear_w, 0.01), "peep": snappedf(peep_w, 0.01),

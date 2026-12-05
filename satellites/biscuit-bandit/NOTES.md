@@ -1,5 +1,26 @@
 # NOTES.md: Biscuit Bandit, the ROOM lane, then the DOG lane
 
+## The DOG lane, 5 Dec 2026 (after the owner played step 8): HELLO READY, the hello contract's dog side
+
+Branch `biscuit-dec04` with the world's step 8 head (90fd57aa0) merged in first (47/47 on it). What
+the CAST and STORY lanes build against (the contract is in BISCUIT-COMMON.md, 01:40 UTC 5 Dec):
+
+| Piece | What it is |
+|---|---|
+| Joining | `add_to_group("greetable")` + `func on_dog_hello(dog: Node) -> void`. Optional `greet_spot() -> Vector3` (default the node's position), `hello_kind() -> String` (`pat`, `play`, `give`, `ask`; anything else reads as `pat`). Hidden nodes (`is_visible_in_tree()` false) and nodes more than 2 m above or below her are skipped. |
+| In reach | `dog.greet_near` (a Node3D or null), kept every physics frame: the nearest greetable within 2.2 m of her (flat distance, her middle to the greet spot) and within 70 degrees of her nose. Once chosen it is kept to 2.5 m and 85 degrees (no flicker at the edge); another must be 0.3 m nearer to take over. Caught (`guilty`), no one. |
+| The paw | ONE button, drawn only while `greet_near` is set, in Turn's place (`ui.SHARED`: Turn shows only with a long thing in her mouth; the paw wins the place, except while the loaf is stuck at the gap). It pops in (a quarter second) and pulses for two seconds, then glows slowly. Picture: a paw print and a small sign: pat a heart, play a ball, give an open hand, ask a question mark. Label "Hello", or "Give" when she carries something. In the same triangle array as every other control (no new draw call). The ui calls the dog itself (`ui._the_dog()`: the scene's `dog`, else group `player_dog`), so street, town, story and the room all have it without a line of their own; it does NOT emit `pressed("hello")`. |
+| The key | E while the paw is up says hello and the event goes no further; with no one in reach E is Grab as before. (Input action `hello` = E.) A keyboard player sees "E  Say hello" (or "E  Give it") on a small card above the key line. No gamepad hello yet. |
+| What a hello does | `dog.say_hello(node := greet_near) -> bool`: she turns to them (6 rad/s, only while the thumb is off the stick; with the stick held only her head looks), wags (happy 2 s, mood pleased), the hello pose toward the greet spot (channel `hello`); then `node.on_dog_hello(dog)`, then the signal `said_hello(node)`. Carrying a thing and within 1.6 m (Give's reach), the hello IS a give: she sits and offers it up (`dog.give(spot)`; signal `offered(at, item)` when the offer is up; the person takes it with `dog.hand_over()`). A second hello within 0.6 s does nothing. Sound name `hello` (the SOUND lane's `sfx.gd` ignores names it does not have). |
+| State (`dog.snapshot()`) | `greet_near` (its name or ""), `greet_kind`, `hellos` (count), `said_to` (the last one's name). |
+| Test stand-in | `scripts/greeter_stub.gd` (`GreeterStub`): a plain figure that bends to her when told; the room's debug `{"greeter": [x, y, z, kind, yaw]}`, `{"greeters_clear": 1}` (test pages only). Not a resident: the CAST lane's people are the real ones. |
+| Rule | `hello_button` (in reach / behind / 2.7 m / 80 degrees / kept to 2.35 m; a real touch on the paw: told once, a second tap at once ignored, she faces them within 15 degrees, the pose; E far from anyone drops the sausages, E beside them gives them; the shared place; whole on screen, 48 px, on three phones). `controls_clear` now skips pairs in `ui.SHARED`. |
+
+Asked of the CAST lane: put every person and animal in `greetable` with `on_dog_hello`; give a
+`greet_spot()` at the height of their hands or face (she faces it; the button measures to it). For a
+person holding out a hand for the thing in her mouth: connect `dog.offered` (or check `dog.giving()`
+in `on_dog_hello`) and call `dog.hand_over()`.
+
 ## The DOG lane, brief 79 (4 Dec 2026, night): the camera's four faults and six new moves
 
 Branch `biscuit-dec04`, with the head of `biscuit-world-dec04` (48ff94b8f) merged in first. Rules

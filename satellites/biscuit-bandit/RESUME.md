@@ -1,5 +1,15 @@
 # RESUME.md (keep the top block true)
 
+**State, 5 Dec 2026, 01:55 UTC, the DOG lane after the owner played step 8 (brief 79 amended at its top):**
+the box restarted 00:29 (scratch rebuilt: `tools/check.sh 1`). The world's step 8 head (90fd57aa0) is merged
+in (924944ceb), 47/47 on it. HELLO READY: the hello contract's dog side (the paw button, the turn, the call,
+`said_hello`, the E key; `scripts/greeter_stub.gd` for tests; rule `hello_button`): see the top of NOTES.md.
+Brief 79's camera (all four faults) and six moves and the back/tail pass were already in before the restart.
+Still to do, in order: (1) the other lanes' scenes headless with this dog (street, sniff, town, story 20 rules
+over the world head); (2) the sheet `dog-moves.png` remade from the player's camera: the paw button in a real
+scene, the sprint OLD/NEW, the real gap OLD/NEW (`test/dog-sprint.mjs`, `test/dog-gap.mjs`, then
+`test/dog-moves-sheet.py`); (3) the report.
+
 **WORLD lane, brief 77 (step 8), started 22:31 UTC 4 Dec on `biscuit-world-dec04`:** DONE: merged the heads
 of dog 518fc7998 (fast-forward), story 8ac62998d, cast 624b46dc9, sound 2ba68b825, town bce0993d4 (still at
 work), no conflicts. NOW: the suites on the merge (`/tmp/biscuit-scratch-world/lane.sh`), then the drawer

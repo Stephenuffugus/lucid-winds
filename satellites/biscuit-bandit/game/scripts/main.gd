@@ -457,6 +457,21 @@ func _debug(a) -> Variant:
 		watcher.global_position = Vector3(wp[0], 0, wp[2])
 	if d.has("watcher_yaw"):
 		watcher.yaw = d["watcher_yaw"]
+	if d.has("greeter"):
+		# test pages only: a stand-in someone for the hello button (scripts/greeter_stub.gd)
+		var ga: Array = d["greeter"]
+		var gs := preload("res://scripts/greeter_stub.gd").new()
+		gs.name = "Greeter%d" % get_tree().get_nodes_in_group("greetable").size()
+		if ga.size() > 3:
+			gs.kind = str(ga[3])
+		add_child(gs)
+		gs.global_position = Vector3(ga[0], ga[1], ga[2])
+		var to: Vector3 = dog.global_position - gs.global_position
+		gs.rotation.y = float(ga[4]) if ga.size() > 4 else atan2(to.x, to.z)
+	if d.has("greeters_clear"):
+		for n in get_tree().get_nodes_in_group("greetable"):
+			if n is GreeterStub:
+				n.queue_free()
 	if d.has("give"):
 		var it: Item = items[d["give"]]
 		if dog.carrying == null:
