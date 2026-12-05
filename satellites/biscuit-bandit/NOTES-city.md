@@ -96,7 +96,7 @@ Seen (opened) and mended before the sheet, in the order found:
 | lobby | the lobby | 25 | 31,465 |
 | lobby_in | in at the held-open side door (the doorman) | 34 | 42,005 |
 | roof | the roof, the city below | 14 | 28,625 |
-| firstquay | the quay at second one, the boat in (a fresh page) | 26 | 38,020 |
+| firstquay | the quay at second one, the boat in (a fresh page) | 26 | 37,900 |
 | deck_ahead | the deck mid-water, the statue ahead | 15 | 24,250 |
 | deck_back | the deck mid-water, facing back (the city behind) | 11 | 25,753 |
 | lawn | the lawn facing the statue | 26 | 43,979 |
@@ -131,8 +131,8 @@ Straight answers:
 - **Would a child want to get on that boat?** I think yes, once it is close: a small blue and white boat with a red
   funnel, a skipper in a white cap who waves when the horn goes (the horn also answers her bark), a gangway straight
   onto a deck she can trot round, and the statue in view across the water from the moment she steps onto the quay.
-  But from the quay (frame 7) the boat is small and its blue hull is hidden below the quay's edge, so it reads first
-  as a white cabin; and the horn has no sound yet (no sound is made in code).
+  But from the quay (frame 7) its blue hull is hidden below the quay's edge, so it reads first as a white cabin with a
+  red roof; and the horn has no sound yet (no sound is made in code).
 
 What is wrong in the sheet (worst first):
 1. **She faces the lens in most held frames** (3, 5, 6, 12, 14). The view keeps her heading; her body still turns
@@ -145,7 +145,9 @@ What is wrong in the sheet (worst first):
    own ear did. Standing at a shop front she cannot see the top of the building she is at: true, and not pretty.
 4. **The shop front (3)**: a passing child fills the right third of the frame from 1 m; the goods read (loaves, cakes,
    flowers), the faces of the shops are dim.
-5. **The quay (7)**: the boat is small at the right; the bench fills the left.
+5. **The quay (7)**, shot again at 05:24 from nearer the berth: the boat fills the middle (the skipper in his white
+   cap in the wheelhouse, the funnel, the gangway), the statue clear of it on the left; but the boat's blue hull is
+   below the quay's edge, so from the quay it is a white cabin on the water, and her statue is small (160 m off).
 6. **The deck facing back (15)**: the camera climbs over the cabin and looks straight down at her. Not a place a
    player stands long, but it shows the follow camera has no good place beside the cabin.
 7. **The lawn (9)**: she stands whole in the frame now, torch and crown; the pedestal is big and grey beside a
