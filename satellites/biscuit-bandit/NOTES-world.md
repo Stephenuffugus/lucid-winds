@@ -1,5 +1,24 @@
 # NOTES-world.md: the WORLD lane (the merge and the phone build), 4 Dec 2026
 
+## Step 10, THE TAKE AND THE RELEASE (brief 119, from 16:07 UTC 5 Dec) — RESUME (keep true)
+- TAKEN (16:08-16:20): STORY c75e4d378 (0e0a676e9, RESUME.md conflict only), TOWN db55e04eb (e52dd6394, clean),
+  CAST 7154098de = FAR BUILDS READY (88d2dc78d, clean), SOUND 9e6105241 (3a66362cf, clean), DOG 993204983 = after
+  BEAT LENS READY e2ac70748 (fa59c41bd, RESUME.md only), KINDS a6b9a2cca as drawer places (49bf127c5, RESUME.md only).
+  CITY NOT taken: its newest report (124) never says ready and five of its views were not measured again.
+- WIRED: bd40ffd98 Home = res://story/home_evening.tscn (STORY's ask), "Home, the town's page" + "Choose a dog" +
+  "Dogs on the green" in the drawer, START_PLACE home, drawer places not built under the loading screen; Play and
+  Continue play SOUND's "button" and re-tell the clock; the drawer's Light pick SETS the story's clock; window.buzz.
+  1077fe27b the title holds the evening from the first frame (bbTitleWanted read before Home is built; a late title
+  holds it too). 33504a043 world_cues.gd: nap, dream, wake, friend_up, lady_surprised joined by watching the story.
+- RULES (mine): test/world-loop-rules.mjs (game/world/test/world_loop_test.gd, extends the story's test for its bot):
+  loop_second_one ok (away 1.00, lens 1.96 m behind, in the basket, evening, goal line by 5 s); full run loop1.log.
+- LANE SUITES on the merges: `/tmp/biscuit-scratch-world/suite.sh TAG COMMIT suite[:cases] ...` (own scratch m/TAG,
+  summary.txt). m2-town (e52dd6394): street 15/15; town-home 6/6 + town 21/21 before THEIR runners' own 230 s limit
+  (load 16 on 2 cores): the rest to run by name. m1-story (0e0a676e9) running.
+- BUDGET + SHEET: test/world-beats.mjs (PART, W, SHOT=1, TITLE=1, TAG; rows in $BB_SHOTS/beats-TAG.json). Stage:
+  `tools/release-web.sh --stage`, served from /tmp/biscuit-scratch-world/release/dog-dev on 8959.
+- NEXT: the late take (DOG last), all suites once on that head, play by touch, budget 4 parts, Done list, release, sheet.
+
 ## Step 10, FINISH THE LOOK (brief 132, from 12:05 UTC 5 Dec) — RESUME (keep true)
 - Order: (1) measure Home's 12 views at evening + night with the cast; (2) shoot the seven cells (midday x3, the
   evening gate, the dream, second one after Play x2), open, mend; (3) the pool is light; (4) a warm night; (5) the
