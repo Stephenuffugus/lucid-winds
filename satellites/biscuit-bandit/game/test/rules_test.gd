@@ -24,7 +24,7 @@ func _ready() -> void:
 		"seen_taking", "seen_carrying", "full_round", "hop_coarse", "seen_empty", "under_table", "bark_look", "camera_under_table", "sound",
 		"mood_call", "mood_reactions", "idle_chain", "ears_spring", "moves_cute", "eyes_mouth", "front_portrait", "dog_share", "controls_clear", "kerb_hop", "dig_shake", "debug_text",
 		"quiet_walk", "step_hop", "paws_up", "hello_bow", "camera_tight", "camera_perch", "camera_handback", "give", "tug", "nose", "wear", "come_on", "shake_wave", "hello_button",
-		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up"]
+		"lens_rests", "hello_asks", "take_from", "paw_her_front", "sausages_after", "lens_up", "screen_layout", "gait_sneak", "press_motion", "feel", "shadow_standin", "steal_caught", "wake_up", "faces_away"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -92,6 +92,7 @@ func _ready() -> void:
 			"shadow_standin": r = await case_shadow_standin()
 			"steal_caught": r = await case_steal_caught()
 			"wake_up": r = await case_wake_up()
+			"faces_away": r = await case_faces_away()
 		r["case"] = c
 		print("RESULT " + JSON.stringify(r))
 		_release_all()
@@ -3205,3 +3206,18 @@ func case_wake_up() -> Dictionary:
 	out["pass"] = asleep > 0.95 and shut > 0.95 and woke_first == 1 and secs < 3.0 and seen["lift"] and seen["yawn"] > 0.4 and seen["stretch"] > 0.6 \
 		and shook and stepped > 0.15 and up and cut_short and f3 <= 2
 	return out
+
+## Step 10 (8): at second one of this scene she faces AWAY from the lens: the lens
+## is behind her (the flat dot of her nose and the way to the lens under -0.7), her
+## head is farther from the lens than her middle, and the head is drawn above and
+## beyond her rump on screen (the player sees the back of her head, not her face).
+func case_faces_away() -> Dictionary:
+	await frames(57)
+	var dot := _lens_dot()
+	var cp: Vector3 = g.cam.global_position
+	var head_d: float = g.dog.body.head.global_position.distance_to(cp)
+	var mid_d: float = (g.dog.global_position + Vector3(0, 0.35, 0)).distance_to(cp)
+	var cam: Camera3D = g.cam
+	var behind: bool = cam.is_position_behind(g.dog.body.head.global_position)
+	var ok: bool = dot < -0.7 and head_d > mid_d + 0.15 and not behind
+	return {"pass": ok, "lens_dot": snappedf(dot, 0.01), "head_farther_m": snappedf(head_d - mid_d, 0.01)}

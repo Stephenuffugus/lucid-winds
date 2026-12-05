@@ -322,7 +322,8 @@ func _caught_channels() -> void:
 		return
 	channels = channels.duplicate()
 	var age := caught_len - caught_t
-	var hope := clampf((CAUGHT_HOPE - caught_t) / CAUGHT_HOPE, 0.0, 1.0)
+	var hl := _hope_len()
+	var hope := clampf((hl - caught_t) / hl, 0.0, 1.0)
 	var low := 1.0 - hope
 	channels["ear_l"] = lerpf(-1.0, -0.25, hope)
 	channels["ear_r"] = lerpf(-1.0, -0.25, hope)
@@ -331,10 +332,15 @@ func _caught_channels() -> void:
 	channels["tail_height"] = lerpf(-0.9, -0.1, hope)
 	channels["tail_spin"] = 0.0
 	# one hopeful sweep of the tail, then still
-	channels["tail_wag"] = 0.9 * hope * (1.0 - clampf((CAUGHT_HOPE * 0.25 - caught_t) / 0.2, 0.0, 1.0))
+	channels["tail_wag"] = 0.9 * hope * (1.0 - clampf((hl * 0.25 - caught_t) / 0.2, 0.0, 1.0))
 	channels["tail_rate"] = 1.3
 	channels["caught"] = low
-	channels["look"] = person_pos_or_ahead()
+	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:
+		channels["look"] = mood.person_pos       # up at who caught her, if the story said who
+
+## the hopeful end: CAUGHT_HOPE s, or a quarter of a short caught mood
+func _hope_len() -> float:
+	return maxf(0.1, minf(CAUGHT_HOPE, caught_len * 0.25))
 
 func person_pos_or_ahead() -> Vector3:
 	if mood.person_pos != Vector3.ZERO and mood.person_t > 0.0:
@@ -854,7 +860,7 @@ func _physics_process(dt: float) -> void:
 		hx += sin(yank_t / 0.4 * PI) * 0.3
 	body.head_extra = Vector3(hx, 0, sin(bump_t * 20.0) * 0.08 if bump_t > 0.0 else 0.0)
 	_feel(dt)
-	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0 or caught_t > CAUGHT_HOPE)
+	body.animate(dt, real, pleasure, sitting or mood.brake_t > 0.0, not is_on_floor() and absf(velocity.y) > 0.5, guilty_t > 0.0 or caught_t > _hope_len())
 
 var _feel_ctx := {}
 var channels := {}

@@ -788,7 +788,11 @@ func _build_shapes() -> void:
 	# ---- the head: big and round, a short but real muzzle with the nose at its
 	# end, big bright eyes on ginger fur, pale brows that move
 	var HR := Vector3(0.138, 0.125, 0.13)
-	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 14, 10, C_CROWN, C_BELLY, 0.5, -0.45)
+	# step 10 (from behind she must read as seen from behind): no pale underside all
+	# round the skull (it showed at the nape as a "muzzle"); the pale throat is painted
+	# toward the front and down only
+	_sph("head", 1.0, Vector3.ZERO, C_COAT, HR, 14, 10, C_CROWN, NOCOL, 0.5, -0.45,
+		[[Vector3(0, -0.55, -0.83).normalized(), 0.5, 0.82, C_BELLY]])
 	# the muzzle: cream, a ginger bridge running down its top from the forehead
 	_sph("head", 1.0, Vector3(0, -0.042, -0.128), C_MUZZLE, Vector3(0.054, 0.048, 0.088), 12, 8, NOCOL, NOCOL, 0.35, -0.3,
 		[[Vector3(0, 1, -0.3).normalized(), 0.42, 0.72, C_COAT]])
@@ -846,7 +850,9 @@ func _build_shapes() -> void:
 		# mark), the right one ginger with a dark tip; pinkish inside
 		var s := "l" if sx < 0 else "r"
 		var oc := C_EAR_DARK if sx < 0 else C_COAT
-		var tc := C_EAR_DARKER if sx < 0 else C_EAR_TIP
+		# step 10: the ginger ear has no dark tip any more: from straight behind two
+		# dark flaps at the sides of her head read as a pair of EYES; one dark ear does not
+		var tc := C_EAR_DARKER if sx < 0 else C_COAT.lerp(C_EAR_TIP, 0.25)
 		var e1: Vector3 = _rest_global["ear_" + s + "1"].origin
 		var e2: Vector3 = _rest_global["ear_" + s + "2"].origin
 		var hb: int = B["head"]
@@ -879,10 +885,21 @@ func _build_shapes() -> void:
 		var nrm: Vector3 = sp[1]
 		# lying close to the chest, overlapping, the bib's own colour: fluff, not a row of scales
 		_tuft("root", sp[0] - nrm * 0.022, nrm * 0.32 + Vector3(0, -0.9, 0), rf[2] * 1.1, 0.044, C_WHITE.lerp(C_BELLY, 0.2), C_WHITE.lerp(C_WHITE_TIP, 0.5), Vector3(0, -0.1, 0.08), 0.42, 6, nrm)
+	# step 10: the neck's tufts end in the coat's own colour (their pale tips at the
+	# nape read as a nose from behind); one plain coat colour on the back of the head
+	var NAPE_TIP := C_COAT.lerp(C_TUFT, 0.25)
 	for sx in [-1.0, 1.0]:
-		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, C_TUFT, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
+		_tuft("neck", Vector3(sx * 0.07, 0.03, 0.0), Vector3(sx * 0.8, 0.1, 0.7), 0.05, 0.026, C_COAT, NAPE_TIP, Vector3(0, -0.3, 0), 0.55, 5, Vector3(sx, 0.3, 0))
+	# (the two nape tufts lie DOWN the neck now: one pointing straight back at the
+	# chase lens was a round blob in the middle of the back of her head, a "nose")
 	for nt in [[0.056, 0.058, 0.06], [0.104, 0.012, 0.052]]:
-		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, 0.25, 1), nt[2], 0.032, C_COAT, C_TUFT, Vector3(0, -0.4, 0), 0.5, 6, UP)
+		_tuft("neck", Vector3(0.0, nt[0], nt[1]), Vector3(0, -0.75, 0.65), nt[2], 0.03, C_COAT, NAPE_TIP, Vector3(0, -0.3, 0.05), 0.5, 6, Vector3(0, 0.6, 0.8))
+	# a ruff at the nape lying down over the BACK of the collar (from behind the blue
+	# ring read as a chin strap): the collar shows at the sides and the front only
+	# (the collar's back is at about (0, 0.07, 0.055) in the neck's frame: the ruff
+	# grows just above it and hangs down over it)
+	for rf in [[-0.07, -0.012], [-0.035, 0.0], [0.0, 0.004], [0.035, 0.0], [0.07, -0.012]]:
+		_tuft("neck", Vector3(rf[0], 0.098 + rf[1], 0.05 - absf(rf[0]) * 0.25), Vector3(rf[0] * 5.0, -0.85, 0.5), 0.07, 0.034, C_COAT, C_COAT.lerp(C_SADDLE, 0.25), Vector3(0, -0.35, 0.05), 0.5, 6, Vector3(rf[0] * 6.0, 0.6, 0.8).normalized())
 	# (no dark crest along the back any more: on the one smooth skin its tufts lay
 	# flat and read as a row of dark spots down her spine; the saddle colour stays)
 	_mark("fur")
@@ -1578,7 +1595,7 @@ func _animate_ears(dt: float, moving: float, bark_k: float, shake: float, stream
 			# flat back along the neck, a little out so they do not stand up like
 			# horns when the head drops (the head pitch is taken off the angle)
 			tgt.y = lerpf(EAR_OUT, 0.3, -base)
-			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.3
+			tgt.x = lerpf(0.0, -0.8, -base) + guilty_w * 0.08     # step 10: the cower keeps them FLAT (was + 0.3)
 		tgt.y += bark_k * 0.35 + 0.08 * moving
 		# at a run and in a skid the ears stream back and a little out
 		tgt.x -= 0.6 * stream
