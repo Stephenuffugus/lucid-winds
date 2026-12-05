@@ -156,7 +156,7 @@ func _env() -> void:
 	e.background_color = Color(0.74, 0.82, 0.9)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.68, 0.73, 0.8)
-	e.ambient_light_energy = 0.5
+	e.ambient_light_energy = 0.42
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.78, 0.84, 0.9)
@@ -167,7 +167,7 @@ func _env() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 150, 0)
-	sun.light_energy = 0.85
+	sun.light_energy = 0.74
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.7
@@ -670,17 +670,17 @@ const VIEWS := {
 	# name: [chunk, x, y(0 = ground), z, face x, face z, pitch]
 	"street1": ["street", -40.0, 0.0, 8.0, 1.0, -0.08, 0.0],
 	"cross": ["street", -7.6, 0.0, 12.6, -0.75, -1.0, 0.05],
-	"up": ["street", 4.0, 0.0, -2.0, 0.35, -1.0, 0.5],
+	"up": ["street", 13.0, 0.0, -3.5, 0.15, -1.0, 0.45],
 	"shop": ["street", -41.6, 0.0, -9.0, 0.0, -1.0, -0.04],
 	"lobby": ["street", 23.0, 0.0, -15.6, -0.25, -1.0, 0.05],
 	"lobby_in": ["street", 26.9, 0.0, -9.0, -0.1, -1.0, 0.05],
-	"roof": ["roof", 24.0, 0.0, -16.0, 0.85, 0.75, -0.42],
+	"roof": ["roof", 30.9, 0.0, -21.0, 1.0, 0.15, -0.28],
 	"quay": ["street", 40.5, 0.0, -8.5, 1.0, 0.1, 0.08],
 	"deck_ahead": ["", 100.0, 0.0, 0.0, 1.0, 0.0, 0.12],
 	"deck_back": ["", 100.0, 0.0, 0.0, -1.0, 0.0, 0.08],
-	"lawn": ["island", 166.0, 0.0, 0.6, 1.0, 0.0, 0.5],
+	"lawn": ["island", 164.0, 0.0, 0.6, 1.0, 0.0, 0.1],
 	"join": ["street", -41.5, 0.0, 1.0, -1.0, 0.05, 0.12],
-	"tower_foot": ["street", 22.5, 0.0, -9.4, 0.0, -1.0, 0.5],
+	"tower_foot": ["street", 22.5, 0.0, -8.6, 0.0, -1.0, 0.45],
 	"quay_edge": ["street", 46.3, 0.0, 13.0, 1.0, 0.3, -0.6],
 	"under_boat": ["street", 50.6, -1.48, 4.2, 0.3, -1.0, 0.35],
 }
@@ -734,6 +734,10 @@ func view(nm: String) -> Dictionary:
 			lift.position.y = lift.top
 			lift.at_top = true
 	_far_vis()
+	# looking up: the follow camera's lens goes below her when it tilts up, and its full boom meets the
+	# ground; pulled in to 1.3 m it can look up 26 degrees (the player can do this only by tilting: see the asks)
+	cam.boom = 1.3 if nm in ["up", "tower_foot"] else 2.6
+	cam.pitch = 0.0 if nm in ["up", "tower_foot"] else -8.0
 	cam.user_pitch = float(v[6])
 	cam.idle_t = 0.0
 	cam.snap()

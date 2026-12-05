@@ -8,12 +8,12 @@ extends RefCounted
 const PAV := 0.12
 const GROUND := Rect2(158.0, -26.0, 58.0, 52.0)       # x 158..216, z -26..26
 const STAGE := Rect2(149.4, -2.2, 8.6, 4.4)           # the landing stage: x 149.4..158, where the ferry's bow lies
-const STATUE_AT := Vector3(192.0, PAV, 0.0)
+const STATUE_AT := Vector3(200.0, PAV, 0.0)       # far enough from the lawn that she stands whole in the frame
 const STATUE_YAW := PI * 0.5                          # she faces west, toward the quay and the city
 const STEPS := Vector2(158.0, 6.0)                    # the steps down to the water: x at the wall, z start
-const TREES := [Vector3(166.0, PAV, -18.0), Vector3(170.0, PAV, 17.0), Vector3(206.0, PAV, -19.0), Vector3(208.0, PAV, 18.0), Vector3(180.0, PAV, -21.0), Vector3(176.0, PAV, 21.0)]
-const C_LAWN := Color(0.36, 0.56, 0.28)
-const C_PATH := Color(0.78, 0.72, 0.6)
+const TREES := [Vector3(166.0, PAV, -18.0), Vector3(170.0, PAV, 17.0), Vector3(212.0, PAV, -20.0), Vector3(213.0, PAV, 20.0), Vector3(180.0, PAV, -21.0), Vector3(176.0, PAV, 21.0)]
+const C_LAWN := Color(0.25, 0.4, 0.2)
+const C_PATH := Color(0.58, 0.53, 0.45)
 const C_WALL := Color(0.62, 0.6, 0.56)
 
 static var grey := false             # step 4: grey boxes first (a statue of boxes)

@@ -140,7 +140,8 @@ static func _garden(ch: CityChunk, g: CityGeo, part: int) -> void:
 			var p := Vector3(T.position.x + 2.0 + k * 3.9, R, T.end.y - 1.0)
 			g.slab(p + Vector3(-1.4, 0, -0.4), p + Vector3(1.4, 0.5, 0.4), Color(0.62, 0.5, 0.4))
 			for f in 6:
-				g.sph(0.17, p + Vector3(-1.1 + f * 0.44, 0.62, 0.0), Color.from_hsv(fmod(0.95 + 0.11 * (f + k), 1.0), 0.6, 0.95), Vector3.ONE, 6, 3)
+				g.sph(0.1, p + Vector3(-1.1 + f * 0.44, 0.58, 0.0), Color.from_hsv(fmod(0.95 + 0.11 * (f + k), 1.0), 0.6, 0.85), Vector3.ONE, 6, 3)
+				g.sph(0.14, p + Vector3(-1.1 + f * 0.44, 0.5, 0.05), CityStreet.C_LEAF2, Vector3(1, 0.6, 1), 6, 3)
 			ch.solid(Vector3(2.8, 0.55, 0.8), p + Vector3(0, 0.27, 0))
 		# the bird bath and the telescope on its stand, pointing at the island
 		var bb := Vector3(16.0, R, -19.5)

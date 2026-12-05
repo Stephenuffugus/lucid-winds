@@ -108,7 +108,7 @@ static func plan(ch: CityChunk, host: Node3D) -> Array:
 ## mesh a group, so a view draws only the pieces in front of it, and a piece's draw distance is judged
 ## from its own middle (the small things are not drawn past DETAIL_FAR).
 const CELL := 24.0
-const DETAIL_FAR := 30.0
+const DETAIL_FAR := 20.0
 static func _k(group: String, x: float, z := 0.0) -> String:
 	return "%s|%d|%s" % [group, floori((x + 0.01) / CELL), "n" if z < 0.0 else "s"]
 
@@ -917,9 +917,9 @@ static func _lamp(g: CityGeo, p: Vector3, zs: float) -> void:
 static func _tree(g: CityGeo, p: Vector3) -> void:
 	g.slab(p + Vector3(-0.7, 0.0, -0.7), p + Vector3(0.7, 0.03, 0.7), C_SOIL)
 	g.rod(p, p + Vector3(0, 3.4, 0), 0.14, Color(0.4, 0.3, 0.22), 6, 0.6)
-	g.sph(1.5, p + Vector3(0, 4.4, 0), C_LEAF, Vector3(1, 0.85, 1), 8, 4)
-	g.sph(1.1, p + Vector3(0.6, 5.2, 0.3), C_LEAF2, Vector3(1, 0.8, 1), 7, 4)
-	g.sph(0.9, p + Vector3(-0.7, 4.9, -0.4), C_LEAF.darkened(0.1), Vector3(1, 0.8, 1), 7, 4)
+	g.sph(1.5, p + Vector3(0, 4.4, 0), C_LEAF, Vector3(1, 0.85, 1), 7, 3)
+	g.sph(1.1, p + Vector3(0.6, 5.2, 0.3), C_LEAF2, Vector3(1, 0.8, 1), 6, 3)
+	g.sph(0.9, p + Vector3(-0.7, 4.9, -0.4), C_LEAF.darkened(0.1), Vector3(1, 0.8, 1), 6, 3)
 
 ## Parked cars only (nothing that moves): a delivery van, three little cars, a long bus at its stop.
 static func _cars(ch: CityChunk, g: CityGeo) -> void:
