@@ -36,7 +36,19 @@
 - PICTURES: `/tmp/biscuit-scratch-world/chain11.sh` (reads1, special, title, reads2, budget on build b7; logs
   run11-*.log). b8 = the head after f71acb3ce. The sheet: `/tmp/biscuit-scratch-world/make-look-sheet.sh`;
   the tables: `python3 -I test/world-look10-tables.py /tmp/biscuit-scratch-world/shots`.
-- NEXT: the reads table, the budget table, the sheet `sheets/look.png` (open it, write what is wrong), report 118.
+- FIRST PICTURES (b7, `look/q1.png`: the gate and the green street, four parts; opened 08:40). Seen: morning warm
+  and clean; midday pale grey paving, she nearly melts into it (gate at midday: her 0.61 on 0.65, -0.04: BELOW
+  my floor of 0.08; green street midday +0.05, gate morning +0.05, also below); evening: a gold sky with a rose
+  road on the green street (no mud), but at the gate the ground and the wall go rose-brown; night: she is the
+  brightest thing (+0.16 to +0.30) but washed to cream, her ginger gone; and NO LAMP POOL anywhere at night.
+  Why no lamps: the lamp meshes were hidden beyond 70 m measured from their own origin, the place's origin,
+  and HOME lies about 70 m from it (mended 03cb7c0fe: each row's mesh stands at its own cell; probably the
+  same for far blocks of step 9's Town in the light look). Tuned in 03cb7c0fe: her day fill up (0.2), night's
+  light on her and the rim down (0.35/0.55 and 0.9), Evening's shade lighter (0.64) and its haze less brown,
+  the contact shadow under her darker at midday. Budget seen in Home (full look, no cast in HOME on this
+  branch): 77 to 112 draw calls, 54,865 to **59,497** triangles (the gate at evening: the low sun's shadow
+  pass reaches more things).
+- NEXT: chain12 (b9): special, reads1, title, reads2, budget; then the tables, the sheet, the report.
 
 ## Asked of the STORY lane (step 10, the look)
 1. **The part of the day:** call `get_tree().call_group("day_listener", "on_day_part", part, fade_seconds)`; the look
