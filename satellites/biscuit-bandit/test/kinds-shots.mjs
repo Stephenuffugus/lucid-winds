@@ -7,7 +7,7 @@ import fs from 'fs';
 const what = process.argv[2] || 'green';
 const [W, H] = (process.argv[3] || '844x390').split('x').map(Number);
 const KIND = process.argv[4] || '';
-const QUERY = { six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=12' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
+const QUERY = { six: 'kscene=dogs&catchup=12', green: 'kscene=dogs&catchup=1' + (KIND ? '&kind=' + KIND : ''), choose: 'kscene=choose&kclear=1', player: 'kscene=dogs&catchup=12&kind=' + (KIND || 'tiny_fluffy') }[what];
 const OUT = (process.env.BB_SCRATCH || '/tmp/biscuit-scratch-kinds') + '/shots';
 fs.mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
@@ -85,7 +85,7 @@ try {
     await shot('first');
     log.perf = await q(page, 'perf');
     log.state = await q(page, 'state');
-    for (const [n, name] of [[8, 'pug'], [4, 'great']]) {
+    for (const [n, name] of [[2, 'sausage'], [7, 'pug'], [4, 'great']]) {
       await q(page, 'choose_step', n);
       await frames(page, 6);
       await shot('step-' + name);

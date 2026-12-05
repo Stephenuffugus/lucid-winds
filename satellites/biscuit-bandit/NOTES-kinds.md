@@ -15,7 +15,27 @@
   Interim sheet in `sheets/dogs-2.png` (faces + three dogs; replace with the full sheet).
 - (3) committed 1c28274e7: `choose.gd` rewritten (hall, big front dog, neighbours, trick per kind `trick_of`, temper marks
   `marks_of`); rule `choose_no_overlap` green (all 18: no overlap, front 0.41-0.52 of the height, clear of the marks).
-- NEXT: (4) the green at second one (four dogs within 6 m, one trotting up), (5) hellos; then pictures (browser).
+- (4) committed 95ff0a839: `dogs_green.gd` `_welcome()` (the four friendliest, not hers/tiny/shy/old, start ahead of her
+  within 6 m; one in the new town-dog state `trot_up`); a dog outside its patch walks home (never snaps back:
+  `town_dog.gd` `_move`); the goal strip hidden by `kinds_ui.gd` (extends the DOG lane's ui.gd, overrides
+  `_draw_goals`). Rule `green_second_one` green (6 dogs within 6 m at second one, the spaniel trotting up).
+  Bulldog cheap body: outline from behind 0.797 < 0.8 after (2): a rounder cheap head for head > 1.35, bow 1.0 -> 0.55.
+- (5) committed d9f70c16b: `kind_cam_fit.gd` `_dog_two()`: while a greeted town dog (greet_t > 0) is within 4 m, the lens
+  goes to the SIDE of the line between them, both whole dogs in frame, >= 0.45 m up, a nose from either; glides back.
+  Rule `dog_hello_side` green (tiny one and the old lying one: both in 844 x 390, view square to the line).
+- KNOWN RED at d9f70c16b: `ground` (the new great shaggy sits with its lowest point 3.3 cm up, limit 3.0): trying its
+  sit "neat" instead of "fold" (uncommitted when this was written; see the next commit).
+- NEXT: pictures (web build `BB_SCRATCH=/tmp/biscuit-scratch-kinds/pics test/kinds-build.sh`, serve on 8965, then
+  `node test/kinds-shots.mjs choose` and `green` under the lock; OLD chooser = crop of `sheets/dogs-all-kinds.png`),
+  then the full sheet `sheets/dogs-2.png` and report 126.
+
+## Asked of other lanes (brief 126)
+- DOG: a switch in ui.gd to hide the goal strip (until then `kinds_ui.gd` overrides `_draw_goals`); the two-shot for a
+  DOG as for a person: today it ends with her hello, before the other dog's bow and circle, so my lens holds it while
+  the other dog's `greet_t` runs. Your rule `quiet_walk` asks a 4 cm nose drop: for kinds I judge it by outcome.
+- SOUND: the husky's "talk" in the chooser moves the jaw only; a talking sound per kind when files come.
+- WORLD: "Choose your dog" is the first screen (boot.tscn opens it for a player with no saved choice).
+
 
 
 Branch `biscuit-kinds-dec05` (cut from `biscuit-dec04` c0aef336a). Owns `game/kinds/`, `test/kinds-*`, this file.

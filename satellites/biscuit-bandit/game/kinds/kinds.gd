@@ -149,7 +149,7 @@ const KINDS := [
 		"ears": "hang", "ear_len": 1.0, "ear_w": 1.15, "tail": "feather", "tail_len": 1.2, "tail_w": 1.6, "tail_set": -0.3, "coat": "shaggy",
 		"col": {"base": Color(0.86, 0.75, 0.55), "under": Color(0.94, 0.88, 0.74), "dark": Color(0.74, 0.6, 0.4), "nose": Color(0.2, 0.13, 0.1), "collar": Color(0.86, 0.22, 0.25)},
 		"marks": ["muzzle_pale"],
-		"gait": {"bounce": 0.7, "wiggle": 0.6, "ears": 0.7, "tail": 0.8, "turn": 200.0, "sit": "fold"},
+		"gait": {"bounce": 0.7, "wiggle": 0.6, "ears": 0.7, "tail": 0.8, "turn": 200.0, "sit": "neat"},
 		"temper": {"bold": 0.5, "lively": 0.35, "greedy": 0.5, "friendly": 0.95}, "bark": 0.6},
 	{"id": "tiny_fluffy", "look": "a tiny fluffy one: a ball of orange fur, a fox's face, the tail flat over the back",
 		"face": {"eye": 1.4, "eye_round": 1.0, "eye_fwd": 0.01, "nose": 0.8},
