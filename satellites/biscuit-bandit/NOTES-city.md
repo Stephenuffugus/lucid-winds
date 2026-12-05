@@ -200,12 +200,19 @@ What is wrong in the sheet (worst first):
    nothing see-through.
 
 ## Asked of the CAST lane
+- (5 Dec, second shift) A `looks` argument to `CastExtras.setup` (so `CityCrowd` need not copy `_make`), and
+  a cheaper extra (500 triangles?) for crowds seen from 10 m and on: two crowds of five cost 9,600 triangles,
+  the most of any one thing in the street's first frame after the dog herself.
 - People far off: a person is 1,900 to 2,400 triangles at any distance. The city shows a 120-triangle stand-in in the
   person's own colours past 24 m (`CityWalker.far_person_mesh`); a far version from the person kit itself would read better.
 - Dogs in the world: the scruffy dog is the dog's own 8,103-triangle body. The city shows three of them, each a
   150-triangle stand-in past 14 m. A cheaper dog body (2,000 to 3,000 triangles) would let a street hold more dogs.
 
 ## Asked of the DOG lane
+- (5 Dec, second shift) The telescope on the roof uses `paws_up(at)` and `paws_reached`: a longer hold (a
+  `seconds` argument) would let her stay up while the eyepiece view lasts (4.5 s; today she is down at 1.35 s).
+- The lookout on the island sets `dog.look_hint` to the torch (she looks up at the statue): it works because the
+  dog reads it before the camera clears it each frame; a `dog.look_at_point(p, seconds)` would be safer.
 - Looking up: the follow camera's pitch stops at +0.5 rad. From the foot of the 98 m tower the top is out of reach
   (the top of the frame is about 64 degrees up). Could a drag up go to about +0.9 when the dog stands still?
 
@@ -214,6 +221,8 @@ What is wrong in the sheet (worst first):
   three dogs ("d_south", "d_quay", "d_cafe"): give them kinds there.
 
 ## Asked of the WORLD lane
+- (5 Dec, second shift) "The ferry" place now opens at (38, -7.5) on the quay (the whole boat and the statue in
+  frame); nothing else changes for the drawer.
 - Two places in the In development drawer (step 6 of brief 112+):
   - **"The city"**: `res://city/city.tscn` (opens on the avenue's south pavement at the west end, looking east down the
     avenue: towers either side, the water and the statue at its end). `"painted": true` should be fine (the dog is the
@@ -226,10 +235,25 @@ What is wrong in the sheet (worst first):
 - The horn: `sfx.play("horn")` is called when the ferry leaves and when she barks near it; there is no "horn" sound yet
   (nothing is made in code, as the owner asked). For the SOUND lane: a short low ship's horn, two notes.
 
+## Asked of the SOUND lane
+- `ferry_horn`: the little ferry's horn, two short low notes, a toy's not a liner's. Called by name
+  (`sfx.play("ferry_horn")`) when she first comes near the boat, when it leaves, and when she barks near it.
+  Until a file exists the funnel puffs a ring of steam.
+
 ## Shared changes
 - none
 
-## Decisions made alone
+## Decisions made alone (second shift, 5 Dec)
+- The statue 1.8 times (37.8 m), the island widened to 76 by 60 m for her; the haze over the water thinner.
+- The boat rides 0.8 m high in the water (a taller toy) with a ramp gangway, rather than a lowered quay.
+- Crowds of FIVE a pavement (not eight): the budget's price for people in the street's first frame. Given up
+  for them: two of each crowd, the full skipper and ferry past 45 m, the quay's railings past 55 m, the street's
+  ends' shadows, and the old five walking full-build passers-by (now everyone who walks is a crowd's cheap extra).
+- A lookout spot (the camera turns and tilts up by itself when she stops there) instead of moving the statue
+  nearer the landing; the doorman tips his cap (the cast's own act) as his own answer.
+- The telescope works with NO button too (stop in front of it): a child finds it without a word.
+
+## Decisions made alone (first shift)
 - Toy scale: a floor is 3.2 m, the shops' floor 4.5 m; the tower 30 floors (97.8 m to its roof garden); the statue 21 m
   (star base 2.4, pedestal 8.0, figure 10.6 heel to flame); the island 130 m off the quay (a crossing of 37.5 s).
 - Windows are a PATTERN in one shader on every wall (no window is a triangle): 4,473 windows on 122 floors of 8 buildings.
