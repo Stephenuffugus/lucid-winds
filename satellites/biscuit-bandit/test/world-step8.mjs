@@ -21,7 +21,7 @@ const ok = (c, m) => { results.push((c ? 'ok   ' : 'FAIL ') + m); console.log(el
 const browser = await launch();
 try {
   const extra = process.env.BB_EXTRA || '';
-  const startAt = PART === 'budgetA' ? 'street' : (PART === 'budgetB' ? 'lineup' : (PART === 'extra' ? 'town' : PART));
+  const startAt = PART === 'budgetA' ? 'street' : (PART === 'budgetB' ? 'lineup' : (PART === 'extra' ? 'town' : (PART === 'homegreen' ? 'home' : PART)));
   const { page, logs, firstFrameMs } = await open(browser, { width: 844, height: 390, touch: true }, `?place=${startAt}${extra}`);
   const t = await new Touch(page).init();
   const shot = async (name) => { const f = `${SHOTS}/s8-${name}.png`; await page.screenshot({ path: f }); console.log('picture', f); };
@@ -41,6 +41,18 @@ try {
     ok(there, `"${label}" chosen by touch, entered in ${(await q(page, 'world')).switch_ms} ms`);
     return there;
   };
+  if (PART === 'homegreen') {
+    // HOME from the green and along the viaduct (the town lane's named views, the player's camera), first thing
+    await q(page, 'town_budget', 400000);
+    for (const v of ['h:green_street', 'h:along_viaduct']) {
+      if (late(165)) break;
+      await page.evaluate('window.bbView = null'); await q(page, 'view', v);
+      for (let i = 0; i < 60 && (await page.evaluate('window.bbView')) !== v && !late(170); i++) await sleep(250);
+      await frames(3); await num('x-home-' + v.slice(2)); await shot('x-home-' + v.slice(2));
+    }
+    console.log('TABLE ' + JSON.stringify(rows));
+    await browser.close(); process.exit(0);
+  }
   if (PART === 'extra') {
     // on the release itself: the market at Night (the stall pools fixed), HOME from the green, the worst view
     // on purpose (HOME along the viaduct: the map's east edge), the sound board
