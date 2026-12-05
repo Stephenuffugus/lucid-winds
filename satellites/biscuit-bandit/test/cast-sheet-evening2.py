@@ -18,7 +18,7 @@ TW, TH = 352, 163          # a frame's tile (844 x 390 scaled 0.417)
 GAP = 6
 KS = ['05', '23', '36', '60', '72', '84']
 K_SAYS = {'05': 'the gasp', '23': 'the finger up, "Tut tut!"', '36': 'bent right down: the ONE wag',
-          '60': 'her hand over her grin (his hopeful wag)', '72': 'the laugh: thighs slapped', '84': 'a ruffle: "Go on, you."'}
+          '60': 'her hand over her grin (his hopeful wag)', '72': 'the laugh: half up, head back', '84': 'a ruffle: "Go on, you."'}
 
 def tile(path, label=''):
     if path and os.path.exists(path):
@@ -75,7 +75,7 @@ def main(shots, shots127, old_sheet, out):
         y0 = max(0, min(390 - TH, cy - TH // 2))
         return im.crop((x0, y0, x0 + TW, y0 + TH))
     rows.append(('AT THE SCREEN\'S OWN PIXELS (1:1 windows of the frames above, not enlarged)',
-                 [(crop('tt_ask20_36', 360, 140), 'two-shot, the wag: her face, his eye'),
+                 [(crop('tt_ask20_36', 440, 110), 'two-shot, the wag: her face bent to him'),
                   (crop('tt_chase_36', 422, 90), 'chase lens, the wag'),
                   (crop('marks_4', 370, 100), 'markers at 4 m'),
                   (crop('steps_12', 370, 125), '12 m: who hails is step four'),
