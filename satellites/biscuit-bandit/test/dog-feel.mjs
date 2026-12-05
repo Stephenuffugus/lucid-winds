@@ -126,6 +126,31 @@ try {
     await gameWait(2.4, 12000); await shot('caught-hope');
     await dbg({ cam_hold: 0, dog: [3.9, 0.02, -1.6], yaw: -2.3, stop: true }); await gameWait(0.4, 6000);
     await dbg({ move: [0.7, -0.7] }); await gameWait(1.6, 10000); await shot('cam-kitchen-corner');
+  } else if (mode === 'chase') {
+    // brief 127: the moves from the CHASE camera (placed with her yaw, the lens snaps behind her) in the open
+    // living room: the crouch (held for the picture with the debug pose), the rise and the top of a real jump,
+    // the landing, a hard turn at a trot, a stop from a run (ears and tail flung on), the skid's dust on the
+    // dark street and the pale tile again (after the bigger puffs)
+    await page.touchscreen.tap(470, 170); await sleep(300);
+    await dbg({ greeters_clear: 1, props: [], dog: P, yaw: H, stop: true }); await gameWait(1.0, 8000);
+    await dbg({ pose: { crouch: 1.0 } }); await gameWait(0.3, 5000); await shot('chase-crouch'); await dbg({ pose: {} }); await gameWait(0.3, 5000);
+    await dbg({ catchup: 1 });
+    await dbg({ call: ['jump'] }); await steps(11); await shot('chase-rise');
+    await steps(14); await shot('chase-top');
+    await steps(24); await shot('chase-land');
+    await dbg({ catchup: 12 }); await gameWait(0.6, 6000);
+    await dbg({ dog: [-3.6, 0.02, 1.4], yaw: H, stop: true }); await gameWait(0.4, 6000);
+    await dbg({ move: [0.75, 0.0] }); await gameWait(0.9, 8000);
+    await dbg({ catchup: 1, move: [0.1, -0.75] }); await steps(9); await shot('chase-lean');
+    await dbg({ catchup: 12, stop: true }); await gameWait(0.6, 6000);
+    for (const [tag, kind, rgb] of [['street', 'pavement', [0.2, 0.2, 0.22]], ['tile', 'tile', [0.9, 0.88, 0.84]]]) {
+      await dbg({ ground: kind, dog: [0.35, 0.02, 1.9], yaw: H, stop: true }); await dbg({ patch: rgb }); await gameWait(0.3, 5000);
+      await dbg({ move: [1.0, 0.0, true] });
+      { const w0 = Date.now(); for (;;) { s = await q(page, 'state'); if (s.dog.speed >= 5.0 || s.dog.pos[0] >= 3.2 || Date.now() - w0 > 20000) break; await sleep(120); } }
+      await dbg({ catchup: 1, move: [-0.6, -1.0, true] }); await steps(9); await shot('dust2-' + tag);
+      await dbg({ catchup: 12, stop: true }); await gameWait(0.5, 5000);
+    }
+    await dbg({ patch: [], ground: '' });
   } else if (mode === 'dust') {
     // brief 127: from the CHASE camera (behind her): the crouch and the jump's top, the
     // stop (ears and tail flung forward), then a skid's dust and marks on four grounds

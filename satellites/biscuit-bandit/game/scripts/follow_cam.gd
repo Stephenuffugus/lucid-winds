@@ -47,7 +47,7 @@ const SHOULDER_NEED := 1.3
 ## 0.36 m from her; now it always looks a little DOWN, the pivot only 8 cm lower, and it must stand 1.3 m back)
 ## OFF (5 Dec 11:08): with it on, the room's wall sweep still had 10 frames under the 0.72 m limit (a perched rise
 ## after the shoulder, nearest 0.55 m; never inside a solid after the three mends below). NOTES: brief 127, item 4.
-const SHOULDER_ON := false
+const SHOULDER_ON := true
 var TRY_ORDER: Array = [0, 7, 1, 2, 3, 4, 5, 6] if SHOULDER_ON else [0, 1, 2, 3, 4, 5, 6]
 var rise := 0.0          # the eased extra pitch of the tight-place search (negative: looking down over her)
 var low := 0.0           # the eased pivot drop of the low way
@@ -640,6 +640,9 @@ func _place(dt: float) -> void:
 		var bk := float(TIGHT[i][2])
 		var d := 0.0
 		if i == SHOULDER_I:
+			# never while she stands on something (the perch already takes the lens over her shoulder)
+			if perch > 0.05:
+				continue
 			# low behind her shoulder: try the side the lens is already on first
 			var sides := [SHOULDER_YAW, -SHOULDER_YAW] if dodge >= 0.0 else [-SHOULDER_YAW, SHOULDER_YAW]
 			for off in sides:

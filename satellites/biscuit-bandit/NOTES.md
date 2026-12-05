@@ -12,7 +12,7 @@ sheet maker. Nothing of the body contract renamed or removed (KINDS: `dog_body.g
 | Lean, skid, ears | `LEAN_K` 0.08 (was 0.04), `LEAN_MAX` 0.8 rad, rump swing x2; skid swing 1.25 rad, roll 0.5, front paws scrabble; ear and tail overshoot on a stop x2 (`TAIL_LAG_ACC` 3.2). |
 | Dust | `DogDust`: 64 quads, ONE draw call; two-toned puffs (light core, darker rim); `GROUND` tones (darker on tile and wood, light on street); `BITS` (grass flecks, gravel grit, puddle drops); `MARK` (flat skid marks, 2.2 s). `dust.puff(p, v, size, col, life, grav)`, `dust.bits(kind, p, v, scale)`, `dust.mark(kind, p, way, width, life)`. Ground kinds `puddle` and `water` splash if TOWN ever answers them. |
 | The steal | the held picture is the LUNGE; `cam.push_in()` (32 % in 0.16 s, back over 0.9 s; only nearer her along the free line); eyes squeezed shut through the gulp. |
-| The lens in tight places | `TIGHT[7]`, `SHOULDER_*`, `TRY_ORDER` written but OFF (see below). |
+| The lens in tight places | it first comes in LOW behind her shoulder (`TIGHT[7]`, swung `SHOULDER_YAW` 0.55 rad to the open side, looking a little down, 1.3 m back), never while she is perched; only then does it rise over her. `SHOULDER_ON` switches it. |
 
 ### Asked of other lanes (brief 127)
 - **STORY**: the meal she steals: give it its real shape (a chop, a sausage, a pie slice) in your corner; the room's picture page uses a
@@ -51,6 +51,10 @@ shoulder place cuts to its own swing when taken. Results, ON: camera_tight PASSE
 shoulder, tight 7, 1.5 m back, 0.72 m up, she is 47 % of the height); camera_walls: never inside a solid, but 10 frames nearer than
 0.72 m (0.55 m) on leg 4, a perched rise right after the shoulder. Next: when she is perched (cam.perch > 0) never take the shoulder
 (the perch already swings the lens to her right shoulder), then run the full sweep and HOME's test/dog-walls.mjs before turning it on.
+**Third try, 11:14: DONE and ON.** The shoulder is never taken while she is perched. ON: camera_walls 1,520 frames, never in a solid,
+nearest 1.12 m (as before); camera_tight passes (at rest LOW behind her shoulder, 1.5 m back, 0.72 m up, she is 47 % of the height);
+camera_perch passes; HOME's sweep (test/dog-walls.mjs, TOWN's home.tscn in /tmp/biscuit-scratch/lanes) 2,230 frames, never in a
+solid, nearest 1.78 m; 66/66. The switch: `SHOULDER_ON` in follow_cam.gd.
 
 ## The DOG lane, 5 Dec 2026, STEP 10 (brief 114, the feel): what other lanes call now
 
