@@ -12,6 +12,8 @@ extends Node
 
 ## The switch: the evening layer on (the rules of the older missions turn it off to test them alone).
 static var ON := true
+## The evening on the corner on its own (the drawer's "Her lunch"): off since brief 131, the evening lives in HOME.
+static var ON_CORNER := true
 
 const ORDER := ["wake", "out", "hello", "cat", "lead", "take", "away", "ending", "home", "nap", "free"]
 const WAKE_S := 2.6            # her wake-up (the DOG lane's wake_up when it lands; a stand-in here)
@@ -21,6 +23,9 @@ const TUT_S := 4.0             # the "Tut tut" beat: controls back after this, o
 const NEIGHBOURS := ["child", "postman", "old_lady", "gardener", "baker"]
 const GATE_OUT := Vector3(8.3, 0.0, 3.6)        # her yard's gate (the gap in its front fence), just outside
 const HER_GATE := Vector3(-1.15, 0.0, 3.4)      # the old lady's gate, from the pavement
+const KITCHEN_X := Vector2(6.5, 12.0)           # her kitchen in HOME (HomeCorner.KX, KZ: the TOWN lane's), home ground
+const KITCHEN_Z := Vector2(-12.0, -6.5)
+const KITCHEN_DOOR := Vector3(8.0, 0.0, -6.2)   # just out of its door, in her yard (HomeCorner.KDOOR)
 
 var main: Node
 var step := "wake"
@@ -45,7 +50,7 @@ var hint_mat: StandardMaterial3D
 var hint_on := false
 var hint_t := 0.0
 var hints := 0
-var basket: StoryBasket
+var basket: Node3D                # her basket: the TOWN lane's HomeBasket in HOME (group dog_basket), the corner's StoryBasket on its own
 var save_t := 0.0
 var events: Array = []
 
@@ -64,18 +69,20 @@ func setup(m: Node) -> void:
 ## yard's gate ahead. She wakes at once (the DOG lane's wake_up, else the stand-in).
 func start_fresh() -> void:
 	var d: Dog = main.dog
-	d.global_position = StoryBasket.AT + Vector3(0, 0.05, 0)
-	d.heading = StoryBasket.heading()
+	d.global_position = basket_at() + Vector3(0, 0.05, 0)
+	d.heading = basket_yaw()
 	d.rotation.y = d.heading
 	d.velocity = Vector3.ZERO
+	if d.has_method("nap"):
+		d.call("nap")                        # asleep in it for a blink, then the DOG lane's wake_up
 	_set_step("wake")
 	_wake()
 
 func _wake() -> void:
 	var d: Dog = main.dog
 	if d.has_method("wake_up"):
-		d.call("wake_up")
-		waking = WAKE_S
+		d.call("wake_up")                       # the DOG lane's: the head lifts, a yawn, a stretch, a shake, out
+		waking = float(d.get("WAKE_LEN")) if d.get("WAKE_LEN") != null else WAKE_S
 		return
 	waking = WAKE_S
 	d.test_channels = {"lie": 1.0, "blink": 1.0}
@@ -103,6 +110,29 @@ func _wake_tick(dt: float) -> void:
 
 func waking_now() -> bool:
 	return waking >= 0.0
+
+## Her basket's place and her heading in it (the TOWN lane's HomeBasket: `yaw()` faces the open kitchen door).
+func basket_at() -> Vector3:
+	if basket == null:
+		return StoryBasket.AT
+	var p := basket.global_position
+	return Vector3(p.x, 0.0, p.z)
+
+func basket_yaw() -> float:
+	if basket != null and basket.has_method("yaw"):
+		return float(basket.call("yaw"))
+	return StoryBasket.heading()
+
+## The paw at the basket is a nap only while a nap is allowed (the TOWN lane's basket joins `greetable` here).
+func _allow_nap(on: bool) -> void:
+	if basket == null:
+		return
+	if basket.has_method("set_napping_allowed"):
+		basket.call("set_napping_allowed", on)
+	elif on and not basket.is_in_group("greetable"):
+		basket.add_to_group("greetable")
+	elif not on and basket.is_in_group("greetable"):
+		basket.remove_from_group("greetable")
 
 # ---------------------------------------------------------------- the chain
 func _rank(s: String) -> int:
@@ -142,7 +172,7 @@ func tick(dt: float) -> void:
 	main.ui.goal_t = line_t
 	main.ui.goal_count = [greeted.size(), 2] if line_id == "hello" else []
 	main.ui.goal_avoid = _subject_on_screen()
-	basket.set_napping_allowed(may_nap() and main.dog.global_position.distance_to(basket.global_position) < 2.4)
+	_allow_nap(may_nap() and main.dog.global_position.distance_to(basket_at()) < 2.4)
 	_hint_tick(dt)
 	save_t += dt
 	if save_t > 5.0:                            # where she stands, now and then (and at every change)
@@ -265,6 +295,8 @@ func _line_for() -> String:
 
 ## Her own yard (the kennel, the lawn, her side path to the hole in the cat's wall): home ground.
 static func in_own_yard(p: Vector3) -> bool:
+	if p.x >= KITCHEN_X.x and p.x <= KITCHEN_X.y and p.z >= KITCHEN_Z.x and p.z <= KITCHEN_Z.y:
+		return true                              # her kitchen (HOME: the TOWN lane's, round her basket)
 	if p.x > CornerWorld.CAT_WALL_X.y and p.x < CornerWorld.EAST and p.z > -6.5 and p.z < CornerWorld.FRONT_WALL_Z:
 		return true
 	return p.x > CornerWorld.CAT_WALL_X.y and p.x < 6.5 and p.z > CornerWorld.NORTH and p.z <= -6.5
@@ -286,10 +318,27 @@ func on_steal(item: Node) -> void:
 	idle_t = 0.0
 	var d: Dog = main.dog
 	if d.has_method("steal_beat"):
-		d.call("steal_beat", item)
+		# the DOG lane's beat (the held picture, the snap, the gulp, its sound, the buzz) on ONE sausage
+		# from her plate: the beat hides what it is given, and the rest of the string stays in her mouth
+		# for the getaway (away unseen, or the "Tut tut")
+		d.call("steal_beat", _bite_at(CornerWorld.PLATE + Vector3(0.05, 0.07, 0.04)))
 	elif d.has_method("set_mood"):
 		d.set_mood("proud", 1.0, 2.0)
 	_note("steal")
+
+var bite: Node3D = null
+var bites := 0
+func _bite_at(p: Vector3) -> Node3D:
+	if bite != null and is_instance_valid(bite):
+		bite.queue_free()
+	bite = StreetGeo.baked(func(g: StreetGeo):
+		g.sphere(0.028, Vector3.ZERO, Color(0.66, 0.33, 0.22), Vector3(2.8, 1.0, 1.0), 8, 4))
+	bite.name = "Bite"
+	bite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	main.add_child(bite)
+	bite.global_position = p
+	bites += 1
+	return bite
 
 ## Away unseen: the sausages eaten in her own yard.
 func on_eaten() -> void:
@@ -358,8 +407,8 @@ func nap() -> bool:
 	nap_t = 0.0
 	_set_step("nap")
 	var d: Dog = main.dog
-	if d.global_position.distance_to(StoryBasket.AT) > 0.25:
-		DogVerbs.hop_to(d, StoryBasket.AT + Vector3(0, 0.05, 0))
+	if d.global_position.distance_to(basket_at()) > 0.25:
+		DogVerbs.hop_to(d, basket_at() + Vector3(0, 0.05, 0))
 	if d.has_method("set_mood"):
 		d.set_mood("sleepy", 1.0, 0.0)
 	_note("nap")
@@ -373,8 +422,13 @@ func _nap_tick(dt: float) -> void:
 	match nap_state:
 		"curl":
 			if nap_t > 0.6 and not DogVerbs.hopping(d):
-				d.heading = lerp_angle(d.heading, StoryBasket.heading(), minf(1.0, dt * 4.0))
-			d.test_channels = {"lie": clampf((nap_t - 0.5) / 0.8, 0.0, 1.0), "blink": clampf((nap_t - 0.9) / 0.5, 0.0, 1.0)}
+				d.heading = lerp_angle(d.heading, basket_yaw(), minf(1.0, dt * 4.0))
+			if d.has_method("nap"):
+				# the DOG lane's nap: curled asleep in it (lie 1, eyes shut) once she is in
+				if nap_t > 0.6 and not DogVerbs.hopping(d) and not bool(d.get("napping")):
+					d.call("nap")
+			else:
+				d.test_channels = {"lie": clampf((nap_t - 0.5) / 0.8, 0.0, 1.0), "blink": clampf((nap_t - 0.9) / 0.5, 0.0, 1.0)}
 			main.ui.lids = 0.0
 			if nap_t > 1.4:
 				nap_state = "close"
@@ -396,8 +450,8 @@ func _nap_tick(dt: float) -> void:
 				dream = null
 				# she wakes at the next part of the day (the clock: a night's end is a new morning)
 				main.clock.advance(0.0, "nap")
-				d.global_position = StoryBasket.AT + Vector3(0, 0.05, 0)
-				d.heading = StoryBasket.heading()
+				d.global_position = basket_at() + Vector3(0, 0.05, 0)
+				d.heading = basket_yaw()
 				d.velocity = Vector3.ZERO
 				if main.cam.has_method("snap"):
 					main.cam.cam_yaw = d.heading
@@ -448,11 +502,16 @@ func _target() -> Variant:
 		"away":
 			return Vector3(7.6, 0.0, -2.2)
 		"home":
-			return StoryBasket.AT
+			return basket_at()
 	return null
 
 ## Round a wall: out of her yard by its gate, into the old lady's garden by hers.
 func _waypoint(from: Vector3, to: Vector3) -> Vector3:
+	var in_k := func(p: Vector3) -> bool: return p.x >= KITCHEN_X.x and p.x <= KITCHEN_X.y and p.z >= KITCHEN_Z.x and p.z <= KITCHEN_Z.y
+	if in_k.call(from) and not in_k.call(to):
+		return KITCHEN_DOOR                      # out by the kitchen door first
+	if not in_k.call(from) and in_k.call(to) and from.distance_to(KITCHEN_DOOR) > 0.8:
+		return KITCHEN_DOOR
 	if in_own_yard(from) and not in_own_yard(to):
 		return GATE_OUT if from.z > -6.5 else to
 	if not in_own_yard(from) and in_own_yard(to) and from.z > CornerWorld.FRONT_WALL_Z:
@@ -564,6 +623,6 @@ func _note(s: String) -> void:
 
 func snapshot() -> Dictionary:
 	return {"step": step, "line": StoryWords.goal(line_id), "line_id": line_id, "greeted": greeted.keys(), "ending": ending,
-		"took": took, "tut": tut_t, "tuts": tuts, "nap": nap_state, "naps": naps, "waking": waking, "hint": hint_on, "hints": hints,
+		"took": took, "bites": bites, "tut": tut_t, "tuts": tuts, "nap": nap_state, "naps": naps, "waking": waking, "hint": hint_on, "hints": hints,
 		"idle": snappedf(idle_t, 0.1), "lines": lines_seen.slice(maxi(0, lines_seen.size() - 14)), "events": events.slice(maxi(0, events.size() - 12)),
 		"dream": dream.snapshot() if dream != null and is_instance_valid(dream) else {}}

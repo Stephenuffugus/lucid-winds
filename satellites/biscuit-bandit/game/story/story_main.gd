@@ -56,7 +56,7 @@ var birds: StreetReactor
 var line: StreetReactor
 var clock: StoryClock                   # step 10: the part of day (story_clock.gd)
 var evening: StoryEvening = null        # step 10: the evening's chain (story_evening.gd), when StoryEvening.ON
-var basket: StoryBasket = null          # step 10: her basket by the kitchen door (until the TOWN lane's lands)
+var basket: Node3D = null               # step 10: her basket by the kitchen door (the TOWN lane's in HOME; the corner's own stand-in here)
 var neighbours: StoryNeighbours = null  # step 10: the postman on the way (the child is the ball game's)
 var plate_paw: Node3D = null            # step 10: her plate answers the paw ("take")
 const GLOVE_AT := Vector3(-0.35, 0.03, 1.95)       # her gardening glove, dropped inside the gate
@@ -73,10 +73,8 @@ func _ready() -> void:
 	clock.busy = func(): return in_mission() != null
 	add_child(clock)
 	add_to_group("day_listener")
-	corner = CornerWorld.new()
-	corner.name = "World"
+	corner = _make_world()
 	world = corner
-	add_child(corner)
 	sfx = preload("res://street/street_sfx.gd").new()
 	add_child(sfx)
 	dog = Dog.new()
@@ -162,12 +160,12 @@ func _ready() -> void:
 		lunch.take_away()             # done for today: her plate is empty until it comes round
 	_bridge()
 	_panel()
-	if StoryEvening.ON:
+	if StoryEvening.ON and (evening_here() or StoryEvening.ON_CORNER):
 		_evening_setup()
 	clock.tell.call_deferred(0.0)
 	# the opening look, once per page load (never in headless rule tests; never in the evening:
 	# second one is behind her in her basket)
-	if not StoryEvening.ON and not StoryIntro.played and DisplayServer.get_name() != "headless":
+	if evening == null and not StoryIntro.played and DisplayServer.get_name() != "headless":
 		intro = StoryIntro.new()
 		intro.name = "Intro"
 		intro.setup(self)
@@ -176,6 +174,19 @@ func _ready() -> void:
 func _enter_tree() -> void:
 	if mission:
 		_bridge()
+
+## The world the story runs in: the corner on its own here; HOME in story_home.gd (the TOWN lane's
+## HomeWorld, whose HomeCorner IS this corner, built at the corner's own coordinates).
+func _make_world() -> CornerWorld:
+	var c := CornerWorld.new()
+	c.name = "World"
+	add_child(c)
+	return c
+
+## Where the evening runs (step 10, brief 131): only in HOME (story_home.gd). The corner on its own
+## ("Her lunch" in the drawer) plays the missions without the evening's chain.
+func evening_here() -> bool:
+	return false
 
 ## THE SMALL THINGS (not the mission): her vegetable box, her watering can, the bell on
 ## her gate (StoryThings); the birds at her bird bath and the line by her back door
@@ -1058,19 +1069,33 @@ func on_day_part(part: String, _fade: float) -> void:
 	own_light.call("pick", part)
 
 # ---------------------------------------------------------------- STEP 10: the evening
+## Her basket: the corner's own stand-in here; in HOME the TOWN lane's (group dog_basket).
+func _make_basket() -> Node3D:
+	var b := StoryBasket.new()
+	add_child(b)
+	basket = b
+	return b
+
+## The neighbours on the way: the corner's postman here; in HOME the CAST lane's rounds (none of mine).
+func _make_neighbours() -> StoryNeighbours:
+	var n := StoryNeighbours.new()
+	add_child(n)
+	n.setup(self)
+	return n
+
 func _evening_setup() -> void:
-	basket = StoryBasket.new()
-	add_child(basket)
-	neighbours = StoryNeighbours.new()
-	add_child(neighbours)
-	neighbours.setup(self)
+	var b := _make_basket()
+	neighbours = _make_neighbours()
 	plate_paw = PlatePaw.new()
 	plate_paw.main = self
 	add_child(plate_paw)
 	evening = StoryEvening.new()
 	evening.setup(self)
-	evening.basket = basket
-	basket.evening = evening
+	evening.basket = b
+	if b is StoryBasket:
+		(b as StoryBasket).evening = evening
+	elif b.has_signal("nap_asked"):
+		b.connect("nap_asked", func(_d): evening.nap())      # the TOWN lane's HomeBasket: the paw there is a nap
 	add_child(evening)
 	if dog.has_signal("said_hello"):
 		dog.connect("said_hello", func(n): evening.on_hello(n))
