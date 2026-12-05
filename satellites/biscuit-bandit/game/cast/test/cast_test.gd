@@ -36,7 +36,7 @@ func _ready() -> void:
 	var cases := ["cat_cost", "cat_channels", "cat_acts", "cat_poses", "cat_gait", "cat_coats", "cat_reads",
 		"person_cost", "person_channels", "person_acts", "person_poses", "person_gait", "face_reads", "scruffy_dog", "story_modes", "skeleton_attached", "crowd",
 		"hello_contract", "hello_answers", "hello_second", "hello_take", "hello_animals", "extras_cost", "extras_walk",
-		"idle_alive", "head_follows", "turns_body", "walk_styles"]
+		"idle_alive", "head_follows", "turns_body", "walk_styles", "mouth_shapes", "friend_levels"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -917,3 +917,69 @@ func _case_walk_styles() -> Dictionary:
 	var ok: bool = res["old_lady"]["stride_share"] < res["postman"]["stride_share"] - 0.08 and res["child"]["rise_m"] > res["postman"]["rise_m"] * 1.5 \
 		and res["postman"]["arm_swing_m"] > res["old_lady"]["arm_swing_m"] * 1.5
 	return {"pass": ok, "walks": res}
+
+
+# ------------------------------------------------------------------ moods at six metres, the four friendship looks (item 2)
+## The mouth changes SHAPE: a wide smile (corners up and out, teeth), an O (corners in,
+## round and open), a flat line, a frown (corners down). Measured in head heights.
+func _case_mouth_shapes() -> Dictionary:
+	var p := _person()
+	var res := {}
+	var shapes := {"wide_smile": {"smile": 1.0}, "o": {"smile": 0.0, "mouth_open": 0.85}, "flat": {"smile": 0.0}, "frown": {"smile": -1.0}}
+	for nm in shapes:
+		var c := P_NEUTRAL.duplicate()
+		for k in shapes[nm]:
+			c[k] = shapes[nm][k]
+		p.set_channels(c)
+		_run(p, 90)
+		var l := p.bone_global("mouth_l").origin
+		var r := p.bone_global("mouth_r").origin
+		var m := p.bone_global("mouth_c").origin
+		var ob := p.bone_global("mouth_o").basis
+		res[nm] = {"corners_up": snappedf(((l.y + r.y) * 0.5 - m.y) / p.hr, 0.01), "width": snappedf((r.x - l.x) / p.hr, 0.01),
+			"open_w": snappedf(ob.x.length(), 0.01), "open_h": snappedf(ob.y.length(), 0.01)}
+	p.queue_free()
+	var w: Dictionary = res["wide_smile"]
+	var o: Dictionary = res["o"]
+	var f: Dictionary = res["flat"]
+	var fr: Dictionary = res["frown"]
+	var ok: bool = w["corners_up"] > 0.2 and w["width"] > f["width"] + 0.12 and w["open_w"] > 0.3 and o["width"] < f["width"] - 0.1 and o["open_h"] >= o["open_w"] * 0.9 \
+		and o["open_h"] > 0.7 and absf(f["corners_up"]) < 0.05 and f["open_h"] < 0.1 and fr["corners_up"] < -0.2
+	return {"pass": ok, "shapes": res}
+
+## Each friendship level has its own outline, measured on the bones: a stranger's hands
+## are folded in front (or behind) and the body is turned a little away; knows her: hands
+## at the sides; a friend: hands together in front, the head on one side; a best friend:
+## the arms open wide. The smile grows with the level.
+func _case_friend_levels() -> Dictionary:
+	var res := {}
+	var ok := true
+	for role in ["old_lady", "postman", ""]:
+		var p := _person(role)
+		p.set_mood("neutral" if role != "old_lady" else "kind")
+		var lv := {}
+		for level in 4:
+			p.set_friend(level)
+			p.set_channels({})
+			_run(p, 150)
+			var hl := p.bone_global("hand_l").origin
+			var hr_ := p.bone_global("hand_r").origin
+			var shw: float = p.sw * 2.0
+			var yaw: float = p.bone_global("root").basis.get_euler().y
+			var tilt: float = p.bone_global("head").basis.get_euler().z
+			lv[level] = {"hands_apart": snappedf(hl.distance_to(hr_) / shw, 0.01), "hands_fwd": snappedf(-(hl.z + hr_.z) * 0.5, 0.01),
+				"hands_up": snappedf(((hl.y + hr_.y) * 0.5) / p.H, 0.01), "yaw": snappedf(yaw, 0.01), "tilt": snappedf(tilt, 0.01), "smile": snappedf(float(p.sm.get("smile", 0.0)), 0.01)}
+		var a: Dictionary = lv[0]
+		var b: Dictionary = lv[1]
+		var c: Dictionary = lv[2]
+		var d: Dictionary = lv[3]
+		var folded: bool = a["hands_apart"] < 0.9 and absf(a["yaw"]) > 0.25
+		var sides: bool = b["hands_apart"] > 0.95 and b["hands_up"] < 0.5 and absf(b["yaw"]) < 0.1
+		var clasped: bool = (c["hands_apart"] < 0.6 or role == "postman") and absf(c["tilt"]) > 0.05
+		var open: bool = d["hands_apart"] > 1.7 and d["hands_fwd"] > 0.08
+		var smiles: bool = a["smile"] < b["smile"] and b["smile"] < c["smile"] and c["smile"] < d["smile"]
+		var good := folded and sides and clasped and open and smiles
+		res[role if role != "" else "plain"] = {"levels": lv, "ok": [folded, sides, clasped, open, smiles]}
+		ok = ok and good
+		p.queue_free()
+	return {"pass": ok, "people": res}

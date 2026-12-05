@@ -45,6 +45,7 @@ static func make(role: String) -> CastPerson:
 	p.role = role
 	p.signature_act = str(r["gesture"])
 	p.set_mood(str(r["mood"]))
+	p.role_mood = str(r["mood"])
 	if r.has("fold"):
 		p.base_ch["fold"] = float(r["fold"])
 	p.make()

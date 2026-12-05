@@ -30,6 +30,8 @@ func _ready() -> void:
 			b.set_pose(str(p["pose"]))
 		if p.has("mood"):
 			b.set_mood(str(p["mood"]))
+		if p.has("friend"):
+			b.call("set_friend", int(p["friend"]))
 		b.speed_override = float(p.get("speed", 0.0))
 		b.speed = b.speed_override
 		var n: int = int(p.get("frames", 90))

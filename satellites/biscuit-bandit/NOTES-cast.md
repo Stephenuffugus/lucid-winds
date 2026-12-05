@@ -17,7 +17,11 @@
 - DONE item 1 02:42 LIFE: breathing, weight from foot to foot, glances, a fidget of their own, the head follows the
   dog within 8 m, the body turns to her when she stops in front, a walk of their own. Rules 28/28 (`idle_alive`,
   `head_follows`, `turns_body`, `walk_styles`).
-- NEXT: item 2, moods that read from six metres, and the four friendship looks.
+- DONE item 2 02:47 MOODS AND THE FOUR LEVELS: mouths that change shape (wide smile with teeth, O, flat line,
+  frown), bigger brows, cheeks that lift with a smile, shoulders up when cross or worried, a lean to her when fond;
+  `set_friend(0..3)`: stranger, knows her, friend, best friend, each its own outline. Rules 30/30 (`mouth_shapes`,
+  `friend_levels`).
+- NEXT: item 3, down to her level by default.
 - Quick look (no browser): `POSES=x.json test/cast-look.sh out.png "pose:view"`; rules `test/cast-rules.sh` (17/17).
 - First shift (4 Dec): the cat ("CAT READY"), the person kit, five residents, the scruffy dog, the show, sheet
   `sheets/cast.png`. The skeleton re-attach fix (a14343df2) stands.
@@ -39,6 +43,25 @@ in step (rule `idle_alive`). Whatever `idle` says: within `FOLLOW` (8 m) the hea
 and turns back when she goes (rule `turns_body`; the root bone turns, never the node). The walk is theirs (spec
 `walk` or by role): `small` (the old lady: short quick steps, a sway), `skip` (the child: a hop off each foot, knees
 high), `brisk` (the postman: a long stride, arms swinging, elbows bent, upright), `stroll` (the gardener: a roll).
+
+## MOODS AT SIX METRES AND THE FOUR FRIENDSHIP LOOKS (item 2)
+
+The face: the mouth changes SHAPE (rule `mouth_shapes`): `smile` 1 is a wide U with the corners up and out and the
+teeth showing, `mouth_open` with no smile an O (corners in, round), 0 a flat line, -1 a frown (corners down). Brows
+are bigger and move more; cheeks lift with a smile. The body joins in: shoulders up when cross or worried; a lean
+toward the dog when kind or fond and she is near.
+
+`person.set_friend(level)` (the STORY owns the number; -1 = unset, the mood's own stance as before):
+
+| Level | Standing look (reads by its outline at 6 m) | Face |
+|---|---|---|
+| 0 stranger | turned well away (side-on), arms folded (or hands behind if they hold things), chin up, a little back; the head still turned to watch her | cool: brows down, no smile |
+| 1 knows her | facing, arms easy at the sides | a small smile |
+| 2 friend | hands clasped in front (what they hold held to the chest), head on one side, leaning to her | a warm smile, soft eyes |
+| 3 best friend | arms open wide, leaning to her, up on the toes now and then | beaming, the teeth showing |
+
+The levels show while the mood is neutral, kind, happy or the resident's own (`role_mood`: the postman's nervous);
+a cross or worried moment shows over them. A shopkeeper unfolds his arms from friend up. Rule `friend_levels`.
 
 ## HELLO: the contract, the CAST side (for DOG, STORY, WORLD)
 

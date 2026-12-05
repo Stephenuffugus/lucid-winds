@@ -121,6 +121,27 @@ func set_mood(m: String) -> void:
 func set_gait(g: String) -> void:
 	gait = g
 
+## (item 2) Friendship with the dog, the book's four levels: -1 unset (the mood's own
+## stance), 0 a stranger (arms folded or hands behind, turned a little away, chin up,
+## a cool face), 1 knows her (arms easy at the sides, a small smile), 2 a friend (hands
+## clasped in front, head on one side, leaning to her, a warm smile), 3 a best friend
+## (arms open wide, leaning to her, beaming, up on the toes now and then). Each reads
+## from six metres by its outline. The face follows the level while the mood is
+## neutral, kind or happy; a cross or worried mood still shows over it.
+var friend := -1
+var role_mood := ""              # a resident's own mood (the postman's nervous): the levels show over it too
+const FRIEND_FACE := [
+	{"smile": -0.1, "brow": -0.4, "eye_open": 0.88, "eye_happy": 0.0, "mouth_open": 0.0},
+	{"smile": 0.3, "brow": 0.05, "eye_open": 1.0, "eye_happy": 0.1, "mouth_open": 0.0},
+	{"smile": 0.75, "brow": 0.3, "eye_open": 1.0, "eye_happy": 0.35, "mouth_open": 0.0},
+	{"smile": 1.0, "brow": 0.6, "eye_open": 1.05, "eye_happy": 0.55, "mouth_open": 0.15},
+]
+func set_friend(level: int) -> void:
+	friend = clampi(level, -1, 3)
+
+func _friendly_mood() -> bool:
+	return friend >= 0 and (mood in ["neutral", "kind", "happy"] or mood == role_mood)
+
 func set_channels(c: Dictionary) -> void:
 	ch = c
 
@@ -566,6 +587,8 @@ func _build() -> void:
 	bone("mouth_c", "head", Vector3(0, -0.52 * hr, -0.85 * hr))
 	bone("mouth_r", "head", Vector3(0.2 * hr, -0.5 * hr, -0.8 * hr))
 	bone("mouth_o", "head", Vector3(0, -0.53 * hr, -0.8 * hr))
+	bone("cheek_l", "head", Vector3(-0.4 * hr, -0.3 * hr, -0.66 * hr))
+	bone("cheek_r", "head", Vector3(0.4 * hr, -0.3 * hr, -0.66 * hr))
 	for e in [["l", -1.0], ["r", 1.0]]:
 		var sx: float = e[1]
 		bone("arm0_" + e[0], "chest", Vector3(sx * sw, T * 0.28, 0.005 * H))
@@ -872,9 +895,12 @@ func _shapes() -> void:
 			sph("head", 0.17 * hr, Vector3(sx * 0.72 * hr, -0.04 * hr, 0.06 * hr), skin.darkened(0.06), Vector3(0.42, 1.0, 0.68), 5, 3)
 		sph("head", 0.075 * hr, Vector3(0, -0.1 * hr, -0.8 * hr), skin.darkened(0.02), Vector3(0.75, 2.0, 0.9), 5, 3, Vector3(0.32, 0, 0))
 	sph("head", 0.085 * hr, Vector3(0, -0.25 * hr, -0.86 * hr), skin.darkened(0.04), Vector3(1.15, 0.85, 0.95), 6, 3)
-	if bool(spec.get("cheeks", false)) and not lo:
-		for sx in [-1.0, 1.0]:
-			sph("head", 0.15 * hr, Vector3(sx * 0.4 * hr, -0.3 * hr, -0.65 * hr), skin.lerp(Color(0.92, 0.48, 0.45), 0.45), Vector3(1.0, 0.75, 0.5), 5, 2)
+	if not lo:
+		# cheeks ride on the mouth's corners: a smile lifts them (rosy if spec cheeks)
+		var ck := skin.lerp(Color(0.92, 0.48, 0.45), 0.45 if bool(spec.get("cheeks", false)) else 0.12)
+		for e in [["l", -1.0], ["r", 1.0]]:
+			var sx: float = e[1]
+			sph("cheek_" + e[0], 0.15 * hr, Vector3.ZERO, ck, Vector3(1.0, 0.75, 0.5), 5, 2)
 	mark("head")
 	# ---- the face: eyes with an iris and a catch-light and a lid, brows, the lips
 	var white := Color(0.97, 0.96, 0.93)
@@ -889,7 +915,7 @@ func _shapes() -> void:
 		sph("iris_" + e[0], 0.026 * hr, Vector3(sx * 0.0 + 0.03 * hr, 0.035 * hr, -0.085 * hr), Color(1, 1, 1), Vector3(1, 1, 0.5), 4, 2)
 		sph("eye_" + e[0], 0.16 * hr, Vector3(0, 0.1 * hr, -0.015 * hr), skin.darkened(0.35), Vector3(1.0, 0.16, 0.3), 5, 2)   # the lid's crease
 		var bc := hair.darkened(0.2) if age != "old" else Color(0.62, 0.6, 0.58)
-		sph("brow_" + e[0], 0.18 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.26, 0.3), 5, 2)
+		sph("brow_" + e[0], 0.2 * hr, Vector3.ZERO, bc, Vector3(1.0, 0.32, 0.34), 5, 2)
 	var hg: Transform3D = _rest_g[B["head"]]
 	if lo:
 		sph("mouth_c", 0.14 * hr, Vector3(0, 0.01 * hr, 0.02 * hr), lips.darkened(0.2), Vector3(1.3, 0.35, 0.4), 4, 2)
@@ -901,7 +927,7 @@ func _shapes() -> void:
 func _mouth(hg: Transform3D, lips: Color) -> void:
 	tube([hg * Vector3(-0.2 * hr, -0.5 * hr, -0.8 * hr), hg * Vector3(-0.1 * hr, -0.515 * hr, -0.835 * hr), hg * Vector3(0, -0.52 * hr, -0.85 * hr), hg * Vector3(0.1 * hr, -0.515 * hr, -0.835 * hr), hg * Vector3(0.2 * hr, -0.5 * hr, -0.8 * hr)],
 		[0.04 * hr, 0.05 * hr, 0.052 * hr, 0.05 * hr, 0.04 * hr],
-		[["mouth_l", "mouth_l", 0.0], ["mouth_l", "mouth_c", 0.5], ["mouth_c", "mouth_c", 0.0], ["mouth_c", "mouth_r", 0.5], ["mouth_r", "mouth_r", 0.0]],
+		[["mouth_l", "mouth_l", 0.0], ["mouth_l", "mouth_c", 0.78], ["mouth_c", "mouth_c", 0.0], ["mouth_c", "mouth_r", 0.22], ["mouth_r", "mouth_r", 0.0]],
 		lips, 5, true, true, Vector3(0, 0, -1))
 	sph("mouth_o", 0.15 * hr, Vector3.ZERO, Color(0.28, 0.06, 0.07), Vector3(1.15, 0.85, 0.3), 7, 3)
 	boxm("mouth_o", Vector3(0.18 * hr, 0.045 * hr, 0.03 * hr), Vector3(0, 0.08 * hr, -0.03 * hr), Color(0.98, 0.97, 0.93))
@@ -1075,7 +1101,11 @@ func _cv(k: String) -> float:
 	if ch.has(k):
 		return float(ch[k])
 	if base_ch.has(k):
+		if k == "fold" and friend >= 2:
+			return 0.0           # a friend unfolds his arms
 		return float(base_ch[k])
+	if _friendly_mood() and (FRIEND_FACE[friend] as Dictionary).has(k):
+		return float(FRIEND_FACE[friend][k])
 	return float((MOODS[mood] as Dictionary).get(k, 0.0))
 
 func _sm(k: String, target: float, rate: float, dt: float) -> float:
@@ -1106,7 +1136,13 @@ func pose_frame(dt: float) -> void:
 	if _h_face is Vector3:
 		var fl := global_transform.affine_inverse() * (_h_face as Vector3)
 		fy = clampf(atan2(-fl.x, -fl.z), -1.7, 1.7)
-	_face_yaw = move_toward(_face_yaw, fy, dt * (2.6 if _h_face is Vector3 else 1.2))
+	if friend == 0 and hello_step == "" and _friendly_mood():
+		var away := 1.0
+		if _follow is Vector3:
+			var fl2 := global_transform.affine_inverse() * (_follow as Vector3)
+			away = -signf(fl2.x) if absf(fl2.x) > 0.05 else 1.0
+		fy = fy * 0.25 + 0.95 * away
+	_face_yaw = move_toward(_face_yaw, fy, dt * (2.6 if (_h_face is Vector3 or friend == 0) else 1.2))
 	if moving:
 		_step_t = Vector3.ZERO
 	_step = _step.move_toward(_step_t, dt * (1.6 if not moving else 3.0))
@@ -1436,7 +1472,55 @@ func pose_frame(dt: float) -> void:
 	var empty := str(spec.get("hand_r", "")) == "" and str(spec.get("hand_l", "")) == "" and str(spec.get("bag", "")) != "handbag"
 	var busy := a != "" or moving or w_sit > 0.5 or w_kneel > 0.5 or fold > 0.3 or carry > 0.3 or hello_step != "" or _down > 0.2 or _want > 0.2 or behind > 0.3
 	var st := _sm("stance", 0.0 if (busy or not stance_on) else 1.0, 5.0, dt)
-	if st > 0.001:
+	var shrug := 0.0
+	if st > 0.001 and _friendly_mood():
+		var near := 1.0 if _follow is Vector3 else 0.6
+		match friend:
+			0:
+				for i in 2:
+					var sx := -1.0 if i == 0 else 1.0
+					if empty:
+						arms[i][0] += 0.32 * st
+						arms[i][1] += -0.12 * st
+						arms[i][3] += 1.75 * st
+						arms[i][4] += 1.25 * sx * st
+					else:
+						arms[i][0] += -0.3 * st
+						arms[i][1] += 0.02 * st
+						arms[i][3] += 1.05 * st
+						arms[i][5] += 2.3 * sx * st
+				hd_p += 0.12 * st
+				sp_p += 0.08 * st
+				hd_y += -0.5 * signf(_face_yaw) * st        # turned away, but the eyes and head still on her
+				shrug += 0.3 * st
+			2:
+				for i in 2:
+					var sx := -1.0 if i == 0 else 1.0
+					if empty:
+						arms[i][0] += 0.3 * st
+						arms[i][1] += -0.12 * st
+						arms[i][3] += 1.0 * st
+						arms[i][4] += 0.95 * sx * st
+					else:
+						# what they hold comes up to the chest, held close
+						arms[i][0] += 0.45 * st
+						arms[i][1] += -0.08 * st
+						arms[i][3] += 1.25 * st
+				hd_r += 0.16 * st
+				sp_p += -0.1 * near * st
+			3:
+				for i in 2:
+					var sx := -1.0 if i == 0 else 1.0
+					arms[i][0] += 0.45 * st
+					arms[i][1] += 0.95 * st
+					arms[i][3] += 0.35 * st
+					arms[i][4] += -0.7 * sx * st
+				hd_r += 0.1 * st
+				hd_p += 0.06 * st
+				sp_p += -0.15 * near * st
+				var hop := maxf(0.0, sin(t * 2.2 + float(_breath_rate) * 9.0))
+				root_y += 0.018 * H * pow(hop, 6.0) * st
+	elif st > 0.001:
 		for i in 2:
 			var sx := -1.0 if i == 0 else 1.0
 			match mood:
@@ -1462,9 +1546,16 @@ func pose_frame(dt: float) -> void:
 				sp_p += 0.05 * st
 			"kind", "happy":
 				hd_r += 0.1 * st
+				if _follow is Vector3:
+					sp_p += -0.07 * st
 			"worried", "nervous":
 				chest_up += 0.015 * s * st
 				hd_p += -0.08 * st
+	# shoulders up when cross or worried (whatever the stance)
+	if mood == "cross":
+		shrug += 0.7
+	elif mood in ["worried", "nervous"]:
+		shrug += 0.8
 	# folded arms (the shopkeeper) and carrying
 	if fold > 0.001:
 		for i in 2:
@@ -1589,21 +1680,30 @@ func pose_frame(dt: float) -> void:
 		pose("eye_" + e[0], Vector3.ZERO, Vector3(0, 0.03 * hr * hap, 0), Vector3(1.0, open_y, 1.0))
 		pose("iris_" + e[0], Vector3.ZERO, Vector3(clampf(-ly * 0.03, -0.03, 0.03) * hr, clampf(lp * 0.03, -0.03, 0.03) * hr, 0))
 		# brows: up when raised or glad, the inner ends down when cross, up when worried
-		pose("brow_" + e[0], Vector3(0, 0, sx * 0.4 * maxf(-brow, 0.0) - sx * 0.35 * worry), Vector3(0, hr * (0.12 * maxf(brow, 0.0) - 0.06 * maxf(-brow, 0.0) + 0.05 * worry), 0))
+		pose("brow_" + e[0], Vector3(0, 0, sx * 0.55 * maxf(-brow, 0.0) - sx * 0.45 * worry), Vector3(0, hr * (0.16 * maxf(brow, 0.0) - 0.07 * maxf(-brow, 0.0) + 0.06 * worry), 0))
 	# the mouth: corners up (smile) or down (frown), the middle drops as it opens
-	var cy := 0.13 * hr * smile
-	var cx := 0.05 * hr * maxf(smile, 0.0) - 0.07 * hr * mo * (1.0 - maxf(smile, 0.0))
-	pose("mouth_l", Vector3.ZERO, Vector3(-cx, cy + 0.04 * hr * mo, 0))
-	pose("mouth_r", Vector3.ZERO, Vector3(cx, cy + 0.04 * hr * mo, 0))
-	pose("mouth_c", Vector3.ZERO, Vector3(0, -0.04 * hr * maxf(smile, 0.0) - 0.2 * hr * mo + 0.02 * hr * maxf(-smile, 0.0), 0))
-	var ow := 0.04 + 0.96 * mo
-	pose("mouth_o", Vector3.ZERO, Vector3(0, -0.06 * hr * mo, 0), Vector3(ow * (1.0 + 0.35 * maxf(smile, 0.0)), ow, 1.0))
+	# the mouth's SHAPE: a wide smile (corners up and out, the teeth showing in a big
+	# one), an O (corners in, round), a flat line, a frown (corners down)
+	var sp := maxf(smile, 0.0)
+	var sn := maxf(-smile, 0.0)
+	var grin := _ss(0.65, 1.0, smile)
+	var mo2 := maxf(mo, 0.28 * grin)
+	var cy := 0.2 * hr * smile
+	var cx := 0.085 * hr * sp - 0.1 * hr * mo2 * (1.0 - sp) + 0.02 * hr * sn
+	pose("mouth_l", Vector3.ZERO, Vector3(-cx, cy + 0.05 * hr * mo2, 0))
+	pose("mouth_r", Vector3.ZERO, Vector3(cx, cy + 0.05 * hr * mo2, 0))
+	pose("mouth_c", Vector3.ZERO, Vector3(0, -0.03 * hr * sp - 0.22 * hr * mo2 + 0.035 * hr * sn, 0))
+	for e in [["l", -1.0], ["r", 1.0]]:
+		pose("cheek_" + e[0], Vector3.ZERO, Vector3(float(e[1]) * 0.03 * hr * sp, 0.09 * hr * sp + 0.04 * hr * hap, -0.02 * hr * sp))
+	var ow := 0.04 + 0.96 * mo2
+	pose("mouth_o", Vector3.ZERO, Vector3(0, -0.06 * hr * mo2, 0), Vector3(ow * (1.0 + 0.7 * sp) * (1.0 - 0.15 * (1.0 - sp)), ow * (1.1 - 0.45 * sp), 1.0))
 	# ---- the arms and the legs
+	var shrug_s := _sm("shrug", shrug, 5.0, dt)
 	for i in 2:
 		var e := "l" if i == 0 else "r"
 		var sx := -1.0 if i == 0 else 1.0
 		var A: Array = arms[i]
-		pose_b("arm0_" + e, Basis.from_euler(Vector3(float(A[0]), 0.0, sx * float(A[1]))) * Basis(Vector3.UP, float(A[5])))
+		pose_b("arm0_" + e, Basis.from_euler(Vector3(float(A[0]), 0.0, sx * float(A[1]))) * Basis(Vector3.UP, float(A[5])), Vector3(0, 0.022 * H * shrug_s, 0))
 		pose("arm1_" + e, Vector3(float(A[3]), float(A[4]), sx * float(A[2]) * 0.6))
 		pose("hand_" + e, Vector3(-0.9 * pour * float(i == 1), 0, sx * float(A[2]) * 0.4))
 		pose("finger_" + e, Vector3(0.3 * (1.0 - finger[i]), 0, 0), Vector3.ZERO, Vector3.ONE * maxf(0.001, finger[i]))
