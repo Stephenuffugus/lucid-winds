@@ -351,6 +351,7 @@ func make() -> void:
 	# its own empty skeleton path), so ours is attached again every time it does:
 	# a figure made before it is added would otherwise draw only its rest pose.
 	mesh_inst.tree_entered.connect(_attach_skel)
+	mesh_inst.layers |= CAST_LAYER
 	add_child(mesh_inst)
 	_attach_skel()
 	blob = MeshInstance3D.new()
@@ -390,6 +391,7 @@ shader_type spatial;
 render_mode cull_back;
 uniform float self_light = 0.55;
 uniform float edge_light = 0.35;
+uniform float rim = 0.14;            // the ONE material hook (CastRig.set_rim): the WORLD lane's night rim
 varying float v_glow;
 void vertex() {
 	// sRGB vertex colours, converted exactly where StandardMaterial3D converts them
@@ -402,7 +404,7 @@ void vertex() {
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.9;
-	RIM = 0.14;
+	RIM = rim;
 	RIM_TINT = 0.5;
 	// the face's own soft light is a FILL: the same share of every colour on the face, so a
 	// brow keeps its contrast against the skin in sun and in shade (shade lowers it evenly)
@@ -486,6 +488,20 @@ static func lip_of(skin: Color) -> Color:
 	var rose := Color(skin.r * 0.8, skin.g * 0.6, skin.b * 0.6)
 	return darker(red.lerp(rose, 0.75 * pale), skin, ratio)
 
+## (step 10, the WORLD lane's look) Every cast body is drawn on render layer 20 too (bit 19):
+## the look's softer rim light at night reaches the cast only. ONE material hook: `set_rim(k)` on
+## any cast body (the look calls it each part: night 0.35, evening 0.2, day 0.06) sets the rim of
+## the one material every cast figure shares (people, cat, dogs, squirrel, crow, extras).
+const CAST_LAYER := 1 << 19
+static var rim_now := 0.14
+func set_rim(strength: float) -> void:
+	CastRig.rim_all(strength)
+
+static func rim_all(strength: float) -> void:
+	rim_now = clampf(strength, 0.0, 1.0)
+	if _shared_mat != null:
+		(_shared_mat as ShaderMaterial).set_shader_parameter("rim", rim_now)
+
 static var _shared_mat: Material
 static var _shared_mat_v1: Material
 func _material() -> Material:
@@ -502,6 +518,7 @@ func _material() -> Material:
 		sh.code = SHADER
 		var m := ShaderMaterial.new()
 		m.shader = sh
+		m.set_shader_parameter("rim", rim_now)
 		_shared_mat = m
 	return _shared_mat
 

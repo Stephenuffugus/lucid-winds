@@ -57,7 +57,13 @@
   9.4 s. TRUST IN THE TAIL: `CastCat.set_trust(0..3)` (low with a twitch, level, up, straight up with the hook
   and a quiver; the owner's channels and a fright still win). Rule `cat_trust_tail`: the tail's top above its
   root at 8 m side-on: -6.3, 3.3, 15.1, 17 px.
-- NEXT: item 5 (night read + the rim hook), then `sheets/cast-evening.png` (rounds, markers, the old lady's evening + perform, the cat never
+- DONE 5 (the hook; the look itself is for the sheet): the WORLD lane's two asks (NOTES-world "Asked of the
+  CAST lane"): every cast body's mesh on render layer 20 (`CastRig.CAST_LAYER`, bit 19, still layer 1) and ONE
+  material hook `set_rim(strength)` on every body (people, cat, dogs, squirrel, crow, extras): it sets `rim`
+  on the ONE material they all share (the look calls it by part: night 0.35, evening 0.2, day 0.06). Rule
+  `rim_hook`. 70/70. Evening and night faces: to be SEEN in `sheets/cast-evening.png` (not yet measured).
+- NEXT: `sheets/cast-evening.png` (show 5: HOME + the rounds + marks + the old lady + the meal + the cat, the
+  WORLD lane's evening and night presets, the chase lens 844 x 390), the costs table (rounds, markers, the old lady's evening + perform, the cat never
   stuck, night read + the rim hook, words), then `sheets/cast-evening.png`.
 - SHIFT 4 (brief 125, "every face reads, whatever its skin", from 07:21 UTC 5 Dec). STOPPED at 07:53 because
   `reports/108-biscuit-step-nine.done` appeared after item 2's second commit. Two of three browser runs used.

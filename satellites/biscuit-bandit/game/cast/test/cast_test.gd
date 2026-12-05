@@ -43,7 +43,7 @@ func _ready() -> void:
 		"dog_cost", "dog_channels", "dog_acts", "dog_poses", "dog_gait",
 		"squirrel_cost", "squirrel_channels", "squirrel_acts", "squirrel_gait", "baker", "face_contrast",
 		"rounds_spots", "rounds_walk", "marks_one_draw", "marks_clear",
-		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail"]
+		"perform_tut_tut", "perform_gasp_laugh", "meal_remembers", "words_short", "cat_never_stuck", "cat_trust_tail", "rim_hook"]
 	for c in cases:
 		if only.is_empty() or c in only:
 			var r: Dictionary = await call("_case_" + c)
@@ -2623,3 +2623,35 @@ func _case_cat_trust_tail() -> Dictionary:
 	cam.queue_free()
 	var rising: bool = float(hs[1]) > float(hs[0]) and float(hs[2]) > float(hs[1]) and float(hs[3]) >= float(hs[2]) - 0.5
 	return {"pass": rising and float(hs[3]) - float(hs[0]) >= 14.0, "tail_tip_above_root_px": hs}
+
+# ------------------------------------------------------------------ step 10: read at night (item 5)
+## ONE material hook for the WORLD lane's night rim: every cast body (people, the cat, the dogs,
+## the squirrel, the crow, the extras) answers set_rim(k) and draws with the ONE shared material,
+## whose `rim` follows; every body is on render layer 20 (the look's rim light) and still layer 1.
+func _case_rim_hook() -> Dictionary:
+	var figs := [_person("old_lady"), _cat(1), _squirrel(), _crow()]
+	var dk := CastDog.new("puppy")
+	add_child(dk)
+	figs.append(dk)
+	var x := CastExtras.new()
+	add_child(x)
+	await get_tree().process_frame
+	var bad := []
+	for f in figs + [x]:
+		var mi: MeshInstance3D = f.get("mesh_inst")
+		if not f.has_method("set_rim") or mi == null or (mi.layers & CastRig.CAST_LAYER) == 0 or (mi.layers & 1) == 0:
+			bad.append(str(f.get_class()) + ":" + str(f.name))
+			continue
+		var m: Material = mi.get_active_material(0)
+		if m != CastRig._shared_mat:
+			bad.append(str(f.name) + ":own material")
+	var vals := []
+	for k in [0.35, 0.2, 0.06]:
+		(figs[0 if k == 0.35 else 1] as Node).call("set_rim", k)
+		vals.append(snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001))
+	x.set_rim(0.14)
+	var back := snappedf(float((CastRig._shared_mat as ShaderMaterial).get_shader_parameter("rim")), 0.001)
+	for f in figs + [x]:
+		f.queue_free()
+	var close := absf(float(vals[0]) - 0.35) < 0.002 and absf(float(vals[1]) - 0.2) < 0.002 and absf(float(vals[2]) - 0.06) < 0.002 and absf(back - 0.14) < 0.002
+	return {"pass": bad.is_empty() and close, "bad": bad, "rim_after_calls": vals, "rim_back": back}
