@@ -179,6 +179,21 @@ func _physics_process(dt: float) -> void:
 			_sitting = true
 			if state_t <= 0.0:
 				_go("stand", 1.5)
+		"trot_up":
+			# sent to meet her (the Dogs green's first second): it trots up, tail high and wagging, and
+			# stops a nose away; then it notices her as any dog does, and later wanders home
+			alert = 1.0
+			tail_h = 0.6
+			tail_w = 0.9
+			if pl:
+				_look = pl.global_position + Vector3(0, 0.35, 0)
+				if d_pl > _snout + 0.6:
+					want_dir = atan2(-to_pl.x, -to_pl.z)
+					want_speed = TROT * 0.8
+				else:
+					_go("notice", 3.0)
+			if state_t <= 0.0:
+				_go("notice", 2.0)
 		"notice":
 			# it has seen her: it looks, its ears come up, its tail tells its temper
 			_look = pl.global_position + Vector3(0, 0.35, 0) if pl else null
@@ -393,7 +408,16 @@ func _move(dt: float, want_speed: float, want_dir: float) -> void:
 	if state == "shy" and want_speed > 0.0:
 		fwd = -fwd     # it backs away, still facing her
 	var p := global_position + fwd * speed * dt
-	p = _clamp_patch(p, 0.0)
+	# its patch holds it; a dog that is outside (sent to meet her) is never snapped back: it may only
+	# come nearer home, and a trot up to her leaves the patch freely
+	if state != "trot_up":
+		var on := _flat(p - patch).length()
+		var oo := _flat(global_position - patch).length()
+		if on > radius:
+			if oo <= radius:
+				p = _clamp_patch(p, 0.0)
+			elif on > oo:
+				p = Vector3(global_position.x, p.y, global_position.z)
 	p.y = _ground_y(p)
 	global_position = p
 	rotation.y = heading

@@ -338,7 +338,9 @@ func _build_kind() -> void:
 		_add("tag", disc, Transform3D(Basis.from_euler(Vector3(PI * 0.5, 0, 0)), Vector3(0, -0.026, -0.004)), C_TAG, C_TAG.lightened(0.5), C_TAG_D, 0.3, -0.3)
 		_T(REG_KEEP)
 	# ---- head
-	_sph("head", 1.0, Vector3.ZERO, base, HR, 14 if lod == 0 else 9, 10 if lod == 0 else 6)
+	# a big round head (the bulldog's) keeps its outline far away too: a rounder cheap head
+	var bigh := float(K["head"]) > 1.35
+	_sph("head", 1.0, Vector3.ZERO, base, HR, 14 if lod == 0 else (12 if bigh else 9), 10 if lod == 0 else (8 if bigh else 6))
 	_T(REG_HEAD)
 	_build_muzzle(lod)
 	_build_eyes(lod)

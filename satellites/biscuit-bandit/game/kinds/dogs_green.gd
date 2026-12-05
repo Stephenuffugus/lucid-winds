@@ -7,7 +7,7 @@ extends Node3D
 ## at the start, all signs one mesh (one draw call).
 
 const CamScript := preload("res://scripts/follow_cam.gd")
-const UiScript := preload("res://scripts/ui.gd")
+const UiScript := preload("res://kinds/kinds_ui.gd")   # ui.gd without the room's goal strip
 const SfxScript := preload("res://scripts/sfx.gd")
 
 const RING_R := 9.0                  # the path's middle
@@ -85,6 +85,36 @@ func _place_dogs() -> void:
 		var d: Node3D = TownDog.place(self, kinds[i], c, PATCH_R)
 		d.greeted.connect(func(_who): sfx.play("hello"))
 		town.append(d)
+	_welcome()
+
+## The first second (brief 126): she opens AMONG dogs. The four friendliest kinds (not hers, not the
+## tiny, shy or old ones) start near her, ahead where the lens looks: one trots up the path to meet
+## her, three wait to each side looking at her, tails going. Later they wander home to their patches.
+const WELCOME := [[5.5, 0.0], [3.0, 1.9], [3.6, -2.1], [2.1, -1.7]]   # metres ahead of her, metres to her left
+var greeters: Array = []
+func _welcome() -> void:
+	var hers := KindsDress.current()
+	var pool := []
+	for d in town:
+		var k: String = d.kind_id
+		if k == hers or d.is_tiny() or d.is_shy() or d.is_old():
+			continue
+		pool.append(d)
+	pool.sort_custom(func(a, b): return float(a.temper()["friendly"]) > float(b.temper()["friendly"]))
+	var fwd := Vector3(-sin(dog.heading), 0, -cos(dog.heading))
+	var left := Vector3(-fwd.z, 0, fwd.x)
+	for j in mini(WELCOME.size(), pool.size()):
+		var d: Node3D = pool[j]
+		var w: Array = WELCOME[j]
+		var p: Vector3 = dog.global_position + fwd * float(w[0]) + left * float(w[1])
+		p.y = 0.0
+		d.global_position = p
+		var to := dog.global_position - p
+		d.heading = atan2(-to.x, -to.z)
+		d.rotation.y = d.heading
+		d.player = dog
+		d._go("trot_up" if j == 0 else "notice", 6.0 if j == 0 else 4.0)
+		greeters.append(d)
 
 ## The signs: every kind's picture drawn once into one strip (a SubViewport, its own world),
 ## then a board by each patch showing its cell. One mesh, one material: one draw call.

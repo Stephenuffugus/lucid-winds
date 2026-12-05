@@ -17,7 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
-	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "street_example"]
+	var cases := ["kinds_build", "ginger_exact", "ground", "stride_rates", "moves_kind", "temper_data", "cheap_body", "town_dog_patch", "town_dog_hello", "choice_boot", "choose_scene", "choose_no_overlap", "green_second_one", "street_example"]
 	for c in cases:
 		if only != "" and only.split(",").find(c) < 0:
 			continue
@@ -634,6 +634,36 @@ func case_choose_no_overlap() -> Dictionary:
 	if had != "":
 		KindsDress.save_choice(had)
 	return {"pass": bad.is_empty(), "bad": bad, "marks_y": roundi(marks_y), "front_share_top_bottom_drawn": rows}
+
+## The Dogs green at second one (brief 126): at least four dogs of different kinds within six metres of
+## her, one of them trotting toward her (closing faster than 1 m/s), and the room's goal strip not drawn.
+func case_green_second_one() -> Dictionary:
+	var sc: Node3D = load("res://kinds/dogs_green.tscn").instantiate()
+	add_child(sc)
+	var prev := {}
+	for f in 60:
+		await get_tree().process_frame
+		if f == 50:
+			for d in sc.town:
+				prev[d.kind_id] = (d.global_position - sc.dog.global_position).length()
+	var me: Vector3 = sc.dog.global_position
+	var near := []
+	var closing := []
+	for d in sc.town:
+		var dist: float = (d.global_position - me).length()
+		if dist <= 6.0:
+			near.append([d.kind_id, snappedf(dist, 0.1), d.state])
+		var was := float(prev.get(d.kind_id, dist))
+		if (was - dist) / (10.0 / 60.0) > 1.0:
+			closing.append(d.kind_id)
+	var kinds_near := {}
+	for n in near:
+		kinds_near[n[0]] = true
+	var ui_path: String = sc.ui.get_script().resource_path
+	var no_strip := ui_path.ends_with("kinds_ui.gd")
+	sc.queue_free()
+	var ok: bool = kinds_near.size() >= 4 and closing.size() >= 1 and no_strip
+	return {"pass": ok, "near_6m": near, "trotting_up": closing, "ui": ui_path, "goal_strip_hidden": no_strip}
 
 ## The example: the Street with three town dogs of other kinds than hers, each inside its patch after
 ## twenty seconds, her dog in her kind; kinds_for never gives her own kind.
