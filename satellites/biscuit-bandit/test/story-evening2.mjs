@@ -25,9 +25,10 @@ const V = {
   // 3. out to Home: the play street at evening from her gate, the catch game ahead
   h03: { steps: [{ dog: [8.3, 0.02, 3.4], yaw: 2.2, cam_off: 0, cam_hold: H }, { ev_step: 'hello' }], wait: 1 },
   // 4. meet the neighbours: a first hello to the child (the two-shot: both faces)
-  h04: { steps: [{ near_role: 'child', dx: 1.2, dz: -0.9 }, { cam_hold: H }, { frames: 1 }, { paw: true }, { wait_ms: 1800 }], wait: 1 },
+  h04: { steps: [{ ev_step: 'hello' }, { near_role: 'child', dx: 1.2, dz: -0.9 }, { cam_hold: H }, { frames: 1 }, { paw: true }, { wait_ms: 1800 }], wait: 1 },
   // 5. win the cat: sitting quietly under its wall
-  h05: { steps: [{ ev_greet: ['child', 'postman'] }, { dog: [2.0, 0.02, -2.8], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { sit: true }], wait: 1 },
+  // (on HOME the lens 2 m behind her at the wall's foot was in the hedge: she sits 5 m off, as the rule cat_sit has her)
+  h05: { steps: [{ ev_greet: ['child', 'postman'] }, { ev_step: 'cat' }, { dog: [-0.3, 0.02, -2.9], yaw: -PI * 0.5, cam_off: 0, cam_hold: H }, { sit: true }], wait: 1 },
   // 6. the window: the way in, the crate, the butt and the sill (her side passage)
   h06: { steps: [{ sit: false }, { level: { cat: 2 } }, { lady: 'fuss' }, { ev_step: 'take' }, { dog: [3.2, 0.02, -3.9], yaw: 0.0, cam_off: 0, cam_hold: H }], wait: 1 },
   // 7. take the meal: in her room at the plate, the paw: the held picture, the bite going down
@@ -62,15 +63,21 @@ try {
   await rafFrames(page, 1);
   console.log(el(), 'loaded; world_home', JSON.stringify(await q(page, 'debug', JSON.stringify({ world_home: true }))).slice(0, 40));
   // the page's own title (its HTML words, Play, mute, full screen over the 3D frame), as a phone opens it
-  // (a test page skips it unless asked: asked here, after HOME is pointed at the story's evening)
-  await page.evaluate(() => { window.bbTitleWanted = true; window.bbTitle(); });
+  // (a test page skips it unless asked: asked here, after HOME is pointed at the story's evening).
+  // NOTITLE=1 (a later beat on a busy box: h00/h01 prove the title): HOME opened straight, no title, no Play
+  const noTitle = process.env.NOTITLE === '1' && !want.includes('h00') && !want.includes('h01');
+  if (noTitle) {
+    console.log(el(), 'home', JSON.stringify(await q(page, 'world_go', 'home')).slice(0, 80));
+  } else {
+    await page.evaluate(() => { window.bbTitleWanted = true; window.bbTitle(); });
   console.log(el(), 'title', JSON.stringify(await page.evaluate(() => ({ on: !!window.bbTitleOn, play: !document.getElementById('t-play').hidden }))));
+  }
   await rafFrames(page, 1);
   const first = want[0];
   for (const name of want) {
     if (Date.now() > tEnd - 15000) { console.log('out of time before', name); break; }
     const v = V[name];
-    if (name !== 'h00' && !v.steps.some(s => s.play) && name === first) {
+    if (!noTitle && name !== 'h00' && !v.steps.some(s => s.play) && name === first) {
       await page.tap('#t-play');                                                    // a later view: Play first (a real touch)
       console.log(el(), 'play', JSON.stringify(await page.evaluate(() => window.bbTitleLast || null)));
       await rafFrames(page, 1);
