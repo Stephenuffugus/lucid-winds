@@ -88,4 +88,5 @@ func measure(screen := false) -> Dictionary:
 		"pos": [snappedf(dog.global_position.x, 0.01), snappedf(dog.global_position.y, 0.01), snappedf(dog.global_position.z, 0.01)],
 		"cam_fwd": [snappedf(cf3.x, 0.001), snappedf(cf3.y, 0.001), snappedf(cf3.z, 0.001)],
 		"heading": snappedf(float(dog.get("heading")), 0.001),
-		"cam_yaw": snappedf(float(cam.get("cam_yaw")), 0.001) if "cam_yaw" in cam else null}
+		"cam_yaw": snappedf(float(cam.get("cam_yaw")), 0.001) if "cam_yaw" in cam else null,
+		"front_w": snappedf(float(cam.get("front_w")), 0.01) if "front_w" in cam else null}

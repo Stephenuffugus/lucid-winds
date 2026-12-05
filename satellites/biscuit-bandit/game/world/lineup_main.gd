@@ -7,7 +7,7 @@ extends Node3D
 ## scruffy dog wags and play-bows). A bark near them gets a second answer (a laugh, a tut, a startle,
 ## the cat's arch, the scruffy dog's bark back). Roles only: nobody has a name.
 ## The dog, its camera and the controls are the DOG lane's, used as they stand; the cast is the CAST
-## lane's (`CastResidents`, `CastCat`, `scruffy_dog.gd`), used through its contract; sounds through sfx.
+## lane's (`CastResidents`, `CastCat`, `CastDog` "scruffy"), used through its contract; sounds through sfx.
 
 const CamScript := preload("res://scripts/follow_cam.gd")
 const UiScript := preload("res://scripts/ui.gd")
@@ -17,17 +17,23 @@ const START := Vector3(0.0, 0.02, 2.2)
 const START_YAW := 0.0               # facing -z, down the lane: the cat ahead on the left, the child beyond
 const NEAR := 2.6                    # metres: an answer
 const SEE := 7.0                     # metres: they look at her
-const REAL_SHADOW := 6.0             # metres: a real shadow nearer than this, a soft round one beyond
-## who stands where: [role, x, z, facing yaw]. Left of the lane is -x.
+## who stands where: [role, x, z] and, if given, the way they face (yaw; local -Z is their front).
+## Left of the lane is -x. Step 9 (STEP8-LOOK 2: "the place is about faces"): she starts BETWEEN the
+## old lady and the postman, each turned half to her and half to the lens, so at second one a face is
+## 40 pixels tall or more at 844 x 390 (the old lady's at about 2 m from the lens); the rest of the
+## lane leads on ahead of her.
 const LINE := [
-	["cat", -1.35, -2.4],
-	["child", 1.45, -6.0],
-	["old_lady", -1.5, -9.8],
-	["postman", 1.55, -13.6],
-	["gardener", -1.55, -17.4],
-	["shopkeeper", 1.6, -21.2],
-	["scruffy", -1.3, -25.0],
+	["old_lady", -1.2, 2.45, -2.16],
+	["postman", 1.35, 1.45, 2.41],
+	["cat", -1.35, -1.6],
+	["child", 1.45, -4.6],
+	["gardener", -1.55, -8.4],
+	["shopkeeper", 1.6, -12.2],
+	["scruffy", -1.3, -16.0],
 ]
+const BENCH_Z := 1.9                 # her bench, behind the old lady
+const POTS_Z := -7.6                 # the gardener's flower pots
+const FAR := 3.0                     # metres: the cast's own line, farther than this a person is set_far
 const LANE_Z := Vector2(-29.0, 4.0)
 const SAY := {"cat": "the cat", "child": "the child", "old_lady": "the old lady", "postman": "the postman",
 	"gardener": "the gardener", "shopkeeper": "the shopkeeper", "scruffy": "the scruffy dog next door"}
@@ -110,15 +116,16 @@ func _line() -> void:
 			n.set_pose("sit")
 			n.set_mood("calm")
 		elif role == "scruffy":
-			n = (load("res://cast/scruffy_dog.gd") as GDScript).new()
+			# the CAST lane's cheap dog next door (1,824 triangles; the old one wore the dog's own 8,103)
+			n = CastDog.new("scruffy")
 		else:
 			n = CastResidents.make(role)
 		n.name = role
 		add_child(n)
 		var home := Vector3(e[1], 0.0, e[2])
 		n.global_position = home
-		# facing the lane, a little toward where she comes from
-		n.rotation.y = -PI * 0.5 - 0.35 if home.x < 0.0 else PI * 0.5 + 0.35
+		# facing the lane, a little toward where she comes from (or as the line says)
+		n.rotation.y = float(e[3]) if e.size() > 3 else (-PI * 0.5 - 0.35 if home.x < 0.0 else PI * 0.5 + 0.35)
 		if n.has_method("set_shadow"):
 			n.set_shadow("blob")
 		who.append({"role": role, "node": n, "home": home, "near": false, "cd": 0.0, "answers": 0, "barks": 0})
@@ -172,12 +179,11 @@ func _process(dt: float) -> void:
 		if d < nd:
 			nd = d
 			nearest = e
-		# a real shadow only near the camera (the cast's own rule: far ones wear a soft round one)
-		if n.has_method("set_shadow"):
-			var want := "real" if d < REAL_SHADOW else "blob"
-			if str(n.get_meta("shadow", "blob")) != want:
-				n.set_shadow(want)
-				n.set_meta("shadow", want)
+		# near ones in full, far ones cheap (the cast's own rule: a soft round shadow, posed every third frame)
+		var far := d > FAR
+		if n.has_method("set_far") and bool(n.get_meta("far", true)) != far:
+			n.set_far(far)
+			n.set_meta("far", far)
 		if e["role"] == "scruffy":
 			_scruffy(e, d, dt)
 		elif d < SEE:
@@ -205,20 +211,18 @@ func _top(role: String) -> float:
 		"old_lady": return 1.55
 	return 1.85
 
-func _scruffy(e: Dictionary, d: float, dt: float) -> void:
+func _scruffy(e: Dictionary, d: float, _dt: float) -> void:
 	var b: Node3D = e["node"]
-	var t: float = float(e.get("bow_t", 0.0))
-	if t > 0.0:
-		e["bow_t"] = t - dt
 	var pleased := clampf(1.2 - d / 5.0, 0.0, 1.0)
-	var ch := {"tail_wag": pleased, "tail_rate": 3.0 + 4.0 * pleased, "tail_height": 0.3 + 0.6 * pleased,
-		"ear_alert": 1.0 if d < SEE else 0.0, "pant": pleased * 0.7}
+	var ch := {"tail_wag": pleased, "tail_up": 0.2 + 0.6 * pleased, "ear_l": 0.5 if d < SEE else 0.0,
+		"ear_r": 0.5 if d < SEE else 0.0, "tongue": pleased * 0.7, "mouth": pleased * 0.4}
 	if d < SEE:
 		ch["look"] = dog.global_position + Vector3(0, 0.4, 0)
-	if t > 0.0:
-		ch["bow"] = 1.0
 	b.set_channels(ch)
-	b.animate(dt, 0.0, pleased, t <= 0.0 and d > NEAR + 1.0, false, false)
+	var sit := d > NEAR + 1.0
+	if str(b.get_meta("pose", "")) != ("sit" if sit else "stand"):
+		b.set_pose("sit" if sit else "stand")
+		b.set_meta("pose", "sit" if sit else "stand")
 
 ## The first answer when she comes close (again after a rest of six seconds out of reach).
 func _answer(e: Dictionary) -> void:
@@ -250,8 +254,7 @@ func _answer(e: Dictionary) -> void:
 			n.act("shake_head")
 			sfx.play_at("hm", mouth, -2.0)
 		"scruffy":
-			e["bow_t"] = 1.6
-			n.do_bark()
+			n.act("bow")
 			sfx.play_at("yip", mouth, -3.0)
 	if dog.has_method("hear_person") and e["role"] != "cat" and e["role"] != "scruffy":
 		dog.hear_person(mouth)
@@ -286,8 +289,7 @@ func _on_bark(pos: Vector3, radius: float, _muffled: bool) -> void:
 				n.act("tut")
 				sfx.play_at("tut", mouth)
 			"scruffy":
-				n.do_bark()
-				e["bow_t"] = 1.2
+				n.act("yap")
 				sfx.play_at("bark", mouth, -4.0)
 
 func state() -> Dictionary:
@@ -299,8 +301,40 @@ func state() -> Dictionary:
 	return {"t": snappedf(game_t, 0.01), "dog": dog.snapshot(), "ui": ui.snapshot(), "cam": cam.snapshot(),
 		"answers": answers, "who": ws, "place": "lineup"}
 
+## The faces as the player sees them: each person's head from crown to chin in pixels on the active
+## camera, its centre, and whether it is on the screen (step 9's rule: at second one, one face is 40 px
+## tall or more at 844 x 390). The cat's and the dog's heads are given as a 0.14 m ball.
+func faces() -> Array:
+	var c := get_viewport().get_camera_3d()
+	var vp := get_viewport().get_visible_rect().size
+	var out := []
+	if c == null:
+		return out
+	for e in who:
+		var n: Node3D = e["node"]
+		var hb := Transform3D(Basis(), n.global_position + Vector3(0, _top(e["role"]) - 0.12, 0))
+		var hr := 0.07
+		if n.has_method("bone_global") and "hr" in n:
+			hb = n.bone_global("head")
+			hr = float(n.get("hr"))
+		var up := hb.basis.y.normalized() * hr
+		var a := hb.origin + up
+		var b := hb.origin - up
+		if c.is_position_behind(a) or c.is_position_behind(b):
+			out.append({"role": e["role"], "px": 0, "on": false})
+			continue
+		var sa := c.unproject_position(a)
+		var sb := c.unproject_position(b)
+		var mid := (sa + sb) * 0.5
+		out.append({"role": e["role"], "px": snappedf(sa.distance_to(sb) * 390.0 / vp.y, 0.1),
+			"at": [snappedf(mid.x / vp.x, 0.01), snappedf(mid.y / vp.y, 0.01)],
+			"on": mid.x >= 0 and mid.y >= 0 and mid.x <= vp.x and mid.y <= vp.y,
+			"m": snappedf(c.global_position.distance_to(hb.origin), 0.01)})
+	return out
+
 func _bridge() -> void:
 	Bridge.handle("state", func(_a): return state())
+	Bridge.handle("lineup_faces", func(_a): return faces())
 	# pictures: put the dog down at z (on the lane's middle) facing down the lane, the camera behind
 	Bridge.handle("lineup_at", func(a):
 		var z := float(a) if (a is float or a is int) else 2.2
@@ -376,10 +410,10 @@ class LineupRoom extends Node3D:
 		Mk.box(self, Vector3(1.6, 1.2, 0.08), Vector3(0, 0.62, z0 + 0.4), Color(0.25, 0.45, 0.3))
 		Mk.solid(self, Vector3(9.0, 1.5, 0.3), Vector3(0, 0.75, z1), Color(0.62, 0.36, 0.28), "Back")
 		# a bench by the old lady, flowers in pots by the gardener
-		Mk.box(self, Vector3(0.45, 0.06, 1.4), Vector3(-2.25, 0.42, -9.8), Color(0.55, 0.38, 0.22))
-		Mk.box(self, Vector3(0.06, 0.4, 1.4), Vector3(-2.45, 0.66, -9.8), Color(0.55, 0.38, 0.22))
+		Mk.box(self, Vector3(0.45, 0.06, 1.4), Vector3(-2.25, 0.42, BENCH_Z), Color(0.55, 0.38, 0.22))
+		Mk.box(self, Vector3(0.06, 0.4, 1.4), Vector3(-2.45, 0.66, BENCH_Z), Color(0.55, 0.38, 0.22))
 		for k in range(4):
-			var pz := -16.6 - 0.45 * k
+			var pz := POTS_Z - 0.45 * k
 			Mk.cyl(self, 0.16, 0.26, Vector3(-2.2, 0.13, pz), Color(0.72, 0.4, 0.26), "", 0.2, 8)
 			Mk.sphere(self, 0.18, Vector3(-2.2, 0.36, pz), [Color(0.9, 0.3, 0.4), Color(0.96, 0.8, 0.3), Color(0.6, 0.45, 0.85), Color(0.95, 0.95, 0.9)][k])
 		Mk.merge_meshes(self)
