@@ -88,6 +88,15 @@
   hair in the three-quarter view: 1.04-1.09 in 4 of 5 night shade moods; by eye (crops opened, the points
   marked) the near brow reads as a dark stroke. The darkest test tone's "fond" eyes still under (1.4). So the
   night rule is NOT met; next: measure the near brow when the head is turned, or darken her brows further.
+- SEEN (runs 14-16, opened): the hello from the side reads (the child kneels, pats her, the ball in her hand,
+  the old lady visible through her window behind); the "Tut tut" frames 1-5 read in order: hands to her hips,
+  the finger up with "Tut tut!", the shake, "Go on, you." with the shoo (frame 6 not shot: out of time);
+  friends at step one and four (a line-up of ten, 74,256 triangles: a test, not a game view): at 7 m the
+  marker's face reads (golden at best friend), its hearts are specks, and the two stances look alike.
+  OPEN FAULT: the friend marker draws in some browser frames (the street, the chase hello, tut 1 and 2) and
+  NOT in others (the side hello, tut 3 to 5) though headless it is placed, faced to the lens and counted in
+  every one (`shown_list`); a MultiMesh update in the web renderer? Next: draw it as a plain mesh rebuilt
+  per frame, or set `mm.instance_count` each frame instead of `visible_instance_count`.
 - SEEN (run 10, opened): the markers draw (a face over hearts) over the child, the puppy, the postman; the
   "Tut tut" reads (hands on hips, the finger up, the bubble) but a rose bush cut into the bubble's card (fixed:
   drawn over everything) and the frame cut her marker (reframed); the cat on its wall is ~25 px long from the
