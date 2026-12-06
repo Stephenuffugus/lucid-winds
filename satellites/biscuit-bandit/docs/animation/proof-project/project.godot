@@ -1,0 +1,32 @@
+; Engine configuration file.
+; Biscuit Bandit life proof. Runs on Godot 4.4.1 and 4.7.1 (Compatibility).
+
+config_version=5
+
+[application]
+
+config/name="Biscuit Bandit Life Proof"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=844
+window/size/viewport_height=390
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+
+[shader_globals]
+
+wind={
+"type": "vec4",
+"value": Vector4(0.944, 0.33, 1, 0)
+}
+gust={
+"type": "vec4",
+"value": Vector4(-100, 0, 0.9, 2.4)
+}

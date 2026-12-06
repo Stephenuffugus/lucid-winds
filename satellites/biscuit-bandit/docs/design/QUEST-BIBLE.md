@@ -1,14 +1,14 @@
 # Biscuit Bandit: the quest bible
 
-How the puzzles, unlocks, things to collect and quests fit together, and how the team hand-designs them one at a time for the next six months. Written 5 Dec 2026 by Claude in Duet for Stephen, the young designer (Penny) and the builder sessions on the box. Planning stays with Fable, building with Opus.
+How the puzzles, unlocks, things to collect and quests fit together, and how the team hand-designs them one at a time for the next six months. Written 5 Dec 2026 by Claude in Duet for Stephen, the young designer (the young designer) and the builder sessions on the box. Planning stays with Fable, building with Opus.
 
-Everything marked **[PICK]** is the designer's suggestion, not Stephen's answer. Each one is a row in a table, so changing it costs a line. Stephen and Penny's own ideas always win.
+Everything marked **[PICK]** is the designer's suggestion, not Stephen's answer. Each one is a row in a table, so changing it costs a line. Stephen and the young designer's own ideas always win.
 
 ---
 
 ## 0. How to use this
 
-**If you are designing (Stephen, Penny):** read parts 1 to 4 once. Then design with the quest card in part 6 (a blank copy is in `QUEST-CARD-TEMPLATE.md`). A card can start as one sentence, a sketch or a voice memo; Claude turns it into a full card and the builders build it. Part 8 has the first quests already written, so you can see what a finished card looks like.
+**If you are designing (Stephen, the young designer):** read parts 1 to 4 once. Then design with the quest card in part 6 (a blank copy is in `QUEST-CARD-TEMPLATE.md`). A card can start as one sentence, a sketch or a voice memo; Claude turns it into a full card and the builders build it. Part 8 has the first quests already written, so you can see what a finished card looks like.
 
 **If you are building (box director, lanes):** this is the design source for every quest, collectible and unlock from step 12 on. Read part 7 (the rules) and part 9 (how quests are built as data) before your first quest lane. Every quest also passes the animation playbook's checklist (`docs/animation/ANIMATION-PLAYBOOK.md`, section 9) and the quest checklist in part 9.
 
@@ -161,7 +161,7 @@ Every quest is one card. A card is complete when a builder could build it withou
 | **Alive moments** | which of the playbook's 24 moments it shows off (by number) |
 | **Sound** | the 2 to 4 sounds that make it |
 | **Proof** | the beats to put on the 844 x 390 sheet |
-| **Open questions** | anything Stephen or Penny has to decide |
+| **Open questions** | anything Stephen or the young designer has to decide |
 
 ---
 
@@ -177,7 +177,7 @@ Every quest is one card. A card is complete when a builder could build it withou
 8. **No pixel hunts.** Anything usable is big enough at phone size and reacts when she is near (a wobble, a glint, her ears up). If the playtest shows nobody found it, it was too hidden.
 9. **Never explain with text.** Four words in a bubble is the most. If a quest needs more words, the quest needs a better look.
 10. **Every quest ends with someone smiling.** The lady laughs, the child claps, the crow bobs its head. Even a heist ends warm.
-11. **Playtest by watching.** Give Penny (or anyone new) the phone and say nothing. Write down where they stop, what they try first, and when they laugh. Change the quest, not the player.
+11. **Playtest by watching.** Give the young designer (or anyone new) the phone and say nothing. Write down where they stop, what they try first, and when they laugh. Change the quest, not the player.
 
 ### Pacing **[PICK]**
 - First 2 minutes of any new place: one easy find and one face she already knows.
@@ -252,19 +252,19 @@ A debug scene (in the drawer) that lists every quest by place and can start any 
 - [ ] A contact sheet of its beats at 844 x 390 in the release note.
 
 ### How a quest goes from idea to the game
-1. **Idea:** Stephen or Penny says it (a sentence, a sketch, a voice memo) in Duet.
+1. **Idea:** Stephen or the young designer says it (a sentence, a sketch, a voice memo) in Duet.
 2. **Card:** Claude writes the full card, marks what is new, and asks at most one question.
 3. **Brief:** the box director (Fable) groups cards into a round and writes the lane briefs.
 4. **Build:** Opus lanes build each card as data plus any new step type or prop.
 5. **Look:** the director looks at the contact sheet and plays it from the bench.
-6. **Playtest:** Stephen or Penny plays it on the phone, without help. Notes go back as card changes.
+6. **Playtest:** Stephen or the young designer plays it on the phone, without help. Notes go back as card changes.
 7. **Ship:** in the next deploy line Stephen sends.
 
 **Rough pace [PICK]:** a round of 6 lanes can build about 4 to 6 small quests, or 2 medium and 1 large, plus their props. Home's 12 written quests and its seeds are about 3 rounds after step 11.
 
 ---
 
-## 10. Questions only Stephen and Penny can answer
+## 10. Questions only Stephen and the young designer can answer
 
 Answer any time; until then the [PICK] stands.
 
