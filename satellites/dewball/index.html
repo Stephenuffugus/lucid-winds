@@ -117,6 +117,8 @@
   #firstRun .frgo { position:absolute; left:50%; top:calc(52% + 70px); transform:translateX(-50%);
     color:#9cd67a; font-weight:800; font-size:.95rem; letter-spacing:.06em; white-space:nowrap;
     background:rgba(13,16,12,.74); border:1px solid rgba(122,179,86,.45); border-radius:14px; padding:6px 14px; }
+  /* upright, the goal line stands ABOVE the two cards: under them the rolling thumb's stick sat behind it */
+  @media (orientation:portrait) { #firstRun .frgo { top:calc(52% - 94px); } }
   /* reduced motion: no pulses, no pops (A1, the camera and the flashes read save.reduceMotion) */
   body.rm #hudSize.pop { transform:none; }
   body.rm #dashBtn.ready, body.rm #threat, body.rm #hudTimer.low { animation:none; }
@@ -187,24 +189,45 @@
   }
   .card h3 { color:#7ab356; font-size:.7rem; letter-spacing:.24em; text-transform:uppercase;
              margin-bottom:10px; font-weight:700; }
+  /* a panel over the title is solid: the title's words read through the see-through one */
+  #settings, #howto, #skins, #collect { background:rgba(7,9,10,.98); }
+  #howKeys.hidden { display:none; }
+  #introName, #introSub { background:rgba(13,16,12,.62); border-radius:12px; padding:4px 12px; }
+  /* a phone on its side: Roll, the worlds and the buttons all fit without a scroll */
+  @media (max-height:520px) {
+    #menu { gap:7px; padding:8px 18px; } #menu h1 { font-size:1.7rem; } #menu h1 .sub, #menu .tag { display:none; }
+    #menu #mRoll { min-height:64px; } #menu .wcard { min-height:104px; } #menu .wemoji { display:none; }
+    #menu #worldRow { padding:2px 4px 6px; } #menu .btn.ghost { min-height:48px; }
+    #mExit { position:absolute; left:10px; top:10px; font-size:0; min-width:48px; } #mExit::before { content:"\25C4  Arcade"; font-size:.88rem; }
+  }
+  #mRoll { flex-shrink:0; width:min(88vw,340px); min-height:88px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:2px; border-radius:22px; }
+  #mRoll b { font-size:2rem; line-height:1.1; letter-spacing:.06em; }
+  #mRoll span { font-size:.95rem; font-weight:700; }
+  #mGear { position:absolute; top:calc(10px + env(safe-area-inset-top,0px)); right:calc(10px + env(safe-area-inset-right,0px));
+    width:48px; height:48px; border-radius:14px; border:1.5px solid rgba(200,168,75,.4); background:rgba(13,16,12,.6);
+    color:#c8a84b; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation; }
+  .setcol { flex-direction:column; align-items:stretch; width:min(88vw,320px); }
+  #menuRow { gap:8px; }
+  #menuRow .btn { padding:10px 14px; }
   /* world select */
   #worldRow { display:flex; flex-shrink:0; gap:12px; overflow-x:auto; max-width:min(94vw,560px); padding:6px 4px 14px;
               -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; }
   .wcard {
-    flex:0 0 148px; scroll-snap-align:center; border-radius:16px; padding:12px 10px 10px;
+    flex:0 0 118px; scroll-snap-align:center; border-radius:14px; padding:8px 7px;
     background:linear-gradient(180deg, rgba(30,38,28,.9), rgba(14,18,13,.95));
-    border:1.5px solid rgba(122,179,86,.25); cursor:pointer; position:relative; min-height:170px;
-    display:flex; flex-direction:column; align-items:center; gap:5px;
+    border:1.5px solid rgba(122,179,86,.25); cursor:pointer; position:relative; min-height:128px;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
   }
   .wcard.locked { filter:grayscale(.85) brightness(.6); }
   .wcard.zen { border-color:rgba(200,168,75,.4); }
-  .wcard .wemoji { font-size:2rem; line-height:1.2; filter:drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
-  .wcard .wname { font-weight:800; font-size:.86rem; color:#e8dcc8; }
-  .wcard .wsub { font-size:.72rem; color:#8a9178; letter-spacing:.06em; min-height:2em; }
+  .wcard .wemoji { font-size:1.5rem; line-height:1.2; filter:drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+  .wcard .wname { font-weight:800; font-size:.78rem; color:#e8dcc8; }
+  .wcard .wsub { display:none; }
   .wcard .wstars { font-size:.8rem; letter-spacing:.14em; color:#c8a84b; min-height:1.1em; }
   .wcard .wbest { font-size:.62rem; color:#7ab356; }
   .wcard .wlock { position:absolute; top:8px; right:10px; font-size:.95rem; }
-  .wcard .wgoal { font-size:.72rem; color:#8a9178; }
+  .wcard .wgoal { font-size:.66rem; color:#8a9178; }
   .wcard .wnew { position:absolute; top:6px; left:8px; font-size:.55rem; font-weight:800;
     letter-spacing:.12em; color:#0d100c; background:linear-gradient(180deg,#e8ce7a,#c8a84b);
     border-radius:8px; padding:2px 7px; animation:newpulse 1.1s infinite alternate; }
@@ -235,9 +258,11 @@
   #introCard { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
     justify-content:center; pointer-events:none; z-index:12; opacity:0; transition:opacity .9s; }
   #introCard.show { opacity:1; }
-  #introName { font-size:2.1rem; font-weight:800; letter-spacing:.14em; color:#e8dcc8;
+  /* a first run has its two cards in the middle: the world's name stands above them */
+  #introCard.high { justify-content:flex-start; padding-top:20vh; }
+  #introName { text-align:center; font-size:min(2.1rem,7vw); white-space:nowrap; font-weight:800; letter-spacing:.14em; color:#e8dcc8;
     text-transform:uppercase; text-shadow:0 2px 24px rgba(0,0,0,.9), 0 0 40px rgba(200,168,75,.35); }
-  #introSub { font-size:.8rem; letter-spacing:.34em; color:#c8a84b; text-transform:uppercase;
+  #introSub { text-align:center; padding:0 12px; font-size:.8rem; letter-spacing:.34em; color:#c8a84b; text-transform:uppercase;
     margin-top:10px; text-shadow:0 1px 8px rgba(0,0,0,.9); }
   /* below the HUD panel (about 87 px tall since C2), never over its progress bar */
   #toast { position:fixed; top:calc(94px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
@@ -289,29 +314,38 @@
 <div id="firstRun" class="hidden">
   <div class="frc" id="frL"><b>Left side</b>to roll</div>
   <div class="frc" id="frR"><b>Right side</b>to look</div>
-  <div class="frgo">Start rolling</div>
+  <div class="frgo">Roll into small things to grow</div>
 </div>
 
 <!-- MENU -->
 <div id="menu" class="overlay">
   <h1>Dewball<span class="sub">Lucid Winds &middot; Roll the world up</span></h1>
-  <p class="tag">Collect small things. Grow to collect bigger things, from a crumb sized bead to something that swallows harbors. Left thumb rolls, right thumb looks.</p>
+  <button id="mGear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6" stroke-width="2.4"/><circle cx="12" cy="12" r="9.3" stroke-width="3" stroke-dasharray="3.4 3.9"/><circle cx="12" cy="12" r="2" stroke-width="1.6"/></svg></button>
+  <p class="tag">Roll up small things and grow.</p>
+  <button class="btn" id="mRoll"><b>Roll</b><span id="mRollWorld">Crumb Country</span></button>
   <div id="worldRow"></div>
-  <div class="row">
+  <div class="row" id="menuRow">
     <button class="btn ghost" id="mHow">How to Roll</button>
     <button class="btn ghost" id="mSkins">Skins</button>
     <button class="btn ghost" id="mCollect">Collection</button>
-    <button class="btn ghost" id="mMute">Sound: On</button>
   </div>
-  <div class="row">
+  <button class="btn ghost" id="mExit">◄ Sky Wolf Studio Arcade</button>
+</div>
+
+<!-- SETTINGS (behind the title's gear) -->
+<div id="settings" class="overlay hidden">
+  <div class="close" id="setClose">&times;</div>
+  <h2>Settings</h2>
+  <div class="row setcol">
+    <button class="btn ghost" id="mMute">Sound: On</button>
     <button class="btn ghost" id="mInvY">Invert Y: Off</button>
     <button class="btn ghost" id="mMotion">Reduced motion: Off</button>
     <button class="btn ghost" id="mFull">Horizon mode</button>
     <button class="btn ghost" id="mInstall">Add to Home Screen</button>
   </div>
   <div id="rotateTip" class="hidden">Turn your phone sideways for horizon mode. Bigger world, no browser bar.</div>
-  <button class="btn ghost" id="mExit">◄ Sky Wolf Studio Arcade</button>
   <div id="hint">Touch: left half = roll &middot; right half = camera &middot; double tap right = flip around<span id="hintKeys" class="hidden"><br>Keys: WASD roll &middot; Q/E turn &middot; R/F tilt &middot; SPACE dash</span></div>
+  <button class="btn ghost" id="setBack">Back</button>
 </div>
 
 <!-- HOW TO ROLL -->
@@ -321,7 +355,7 @@
   <p class="tag">You are a bead of dew. Collect small things, grow, and collect bigger things.</p>
   <div class="card"><h3>What you do</h3><p class="howp">Roll into things that are clearly smaller than your ball and they stick, making you bigger. A small ball can grab things about half its size; the bigger you grow, the closer to your own size you can grab. Things too big to grab shove you around instead. Grow first, then come back for them.</p></div>
   <div class="card"><h3>How you win</h3><p class="howp">Reach the goal size before the clock runs out to earn a star. Keep rolling past the goal for two or three stars and extra Sunbeams; the top of the screen always shows your next star. Dream Meadow has no clock, just an endless drift.</p></div>
-  <div class="card"><h3>Controls</h3><p class="howp">Left thumb rolls. Right thumb turns the camera. Double tap the right side to flip around. Tap the water drop when it glows to dash.<br>Keys: WASD roll, Q and E turn, R and F tilt, SPACE dash.</p></div>
+  <div class="card"><h3>Controls</h3><p class="howp">Left thumb rolls. Right thumb turns the camera. Double tap the right side to flip around. Tap the water drop when it glows to dash.<span id="howKeys" class="hidden"><br>Keys: WASD roll, Q and E turn, R and F tilt, SPACE dash.</span></p></div>
   <button class="btn ghost" id="howBack">Back</button>
 </div>
 
@@ -649,6 +683,7 @@
                   if(m.keeps.indexOf(tk[ki])<0) m.keeps.push(tk[ki]); }
             } }
           if(typeof d.bestZen==="number"&&d.bestZen>(save.bestZen||0)) save.bestZen=d.bestZen;
+          if(!save.lastWorld&&d.lastWorld) save.lastWorld=d.lastWorld;   /* a tab that never rolled keeps the other's */
           if(d.tutSeen) save.tutSeen=true;      /* the first run lesson, once learned, stays learned */
           if(d.seen&&typeof d.seen==="object"&&d.seen.constructor!==Array)
             for(var sk2 in d.seen) if(d.seen.hasOwnProperty(sk2)) save.seen[sk2]=1;
@@ -5083,7 +5118,8 @@
   // ---------- flow ----------
   function startWorld(idx){
     if(buildWorld(idx)===false){ glFail(); return; }
-    if(!save.seen[W.id]){ save.seen[W.id]=1; persist(); }
+    if(!save.seen[W.id]||save.lastWorld!==W.id){ save.seen[W.id]=1; save.lastWorld=W.id; persist(); }
+    $("introCard").classList[save.tutSeen?"remove":"add"]("high");
     $("introName").textContent=W.nm; $("introSub").textContent=W.sub;
     $("introCard").classList.add("show");
     clearTimeout(startWorld._ict);
@@ -5176,7 +5212,21 @@
     musicHold(false);
     buildWorldRow();
   }
+  /* the big button's world: the one last played. A save from before save.lastWorld has only the Best Balls list,
+     so the newest of those speaks for it; a fresh save gets the first world. Never a locked one. */
+  function rollIdx(){
+    var i, id=save.lastWorld, nm=null, t=0, g;
+    if(!id){ for(i=0;i<save.grove.length;i++){ g=save.grove[i]; if(g&&g.t>t){ t=g.t; nm=g.w; } } }
+    for(i=0;i<WORLDS.length;i++) if((WORLDS[i].id===id||WORLDS[i].nm===nm)&&unlockedWorld(i)) return {i:i,back:true};
+    return {i:0,back:false};
+  }
+  function buildRollButton(){
+    var r=rollIdx();
+    $("mRollWorld").textContent=(r.back?"Last played: ":"")+WORLDS[r.i].nm;
+    $("mRoll").onclick=function(){ startWorld(r.i); };
+  }
   function buildWorldRow(){
+    buildRollButton();
     var row=$("worldRow"); row.innerHTML="";
     var frontier=null;
     for(var i=0;i<WORLDS.length;i++){ (function(i){
@@ -5189,7 +5239,7 @@
         "<div class='wsub'>"+w.sub+"</div>"+
         "<div class='wstars'>"+(w.zen?"∞":((rec&&rec.clean?"👑 ":"")+(stars>0?"★★★".slice(0,stars):"☆")))+"</div>"+
         (rec&&rec.bestD?"<div class='wbest'>"+(rec.bestGoalT?"⚡ "+fmtTime(rec.bestGoalT)+" · ":"")+"best "+fmtSize(rec.bestD)+"</div>":"")+
-        "<div class='wgoal'>"+(w.zen?"no clock, no goal":fmtSize(w.startD)+" → "+fmtSize(w.goalD)+" · "+fmtTime(w.time))+"</div>"+
+        "<div class='wgoal'>"+(w.zen?"no clock, no goal":fmtSize(w.startD)+" → "+fmtSize(w.goalD)+"<br>"+fmtTime(w.time))+"</div>"+
         (isNew?"<div class='wnew'>NEW</div>":"")+
         (un?"":"<div class='wlock'>🔒</div>");
       d.onclick=function(){
@@ -5258,7 +5308,7 @@
   //  colours land as written, so a painted texel must too (an sRGB map would
   //  be decoded and come out darker than the primitive it replaces).
   // =====================================================================
-  var ASSET_V="25";            // ⛔ bump with sw.js CACHE and the sw.js?v= on every shipped change
+  var ASSET_V="26";            // ⛔ bump with sw.js CACHE and the sw.js?v= on every shipped change
   /* ball diameters. ⛔ 8 first: the near set is rebuilt each quarter of this radius, so a model popped in at 6 to 8
      ball widths, mid screen, and Stephen saw it (10 Oct: "some things load a little slow when i get close to them").
      16: the swap at 12 to 16 widths, half the size on screen. Measured (perf.mjs): triangles +2% to +30%, the worst
@@ -5518,7 +5568,7 @@
   // the portal iframe (the parent owns that scope) and on file:// (probe runs).
   if("serviceWorker" in navigator && !SWS_EMBED && location.protocol.indexOf("http")===0){
     window.addEventListener("load", function(){
-      navigator.serviceWorker.register("sw.js?v=25")["catch"](function(){});
+      navigator.serviceWorker.register("sw.js?v=26")["catch"](function(){});
     });
   }
   var deferredPrompt=null;
@@ -5555,7 +5605,10 @@
       if(isFs()) exitFullscreen(); else goFullscreen();
     };
     $("mInstall").onclick=doInstall;
-    $("mHow").onclick=function(){ $("howto").classList.remove("hidden"); };
+    $("mHow").onclick=function(){   /* the keys line is for someone with keys: never on a plain touch phone */
+      $("howKeys").classList[(kbSeen||!_touchy())?"remove":"add"]("hidden"); $("howto").classList.remove("hidden"); };
+    $("mGear").onclick=function(){ syncModeUI(); $("settings").classList.remove("hidden"); };
+    $("setClose").onclick=$("setBack").onclick=function(){ $("settings").classList.add("hidden"); };
     $("howClose").onclick=$("howBack").onclick=function(){ $("howto").classList.add("hidden"); };
     $("mSkins").onclick=function(){ buildSkins(); $("skins").classList.remove("hidden"); };
     $("skinsClose").onclick=$("skinsBack").onclick=function(){ $("skins").classList.add("hidden"); };
