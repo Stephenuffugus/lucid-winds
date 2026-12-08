@@ -2,9 +2,10 @@
 
 ## RESUME (keep this true)
 - Branch `beam-pass-dec08`, worktree /tmp/lw-pass, port 9090. OFF by default; `?pass=1` on, `?pass=0` off.
-- DONE: 1 the roster (57 of 72 ready games joined), 2 the mark (`/pass-mark.js`, five pilots).
-- NEXT: 3 Today, 4 Passport, 5 the balance card, 6 the switch (pass.js, pass.css, one hook in portal/index.html),
-  then portal/test/pass.mjs, browser runs, the sheet, the wrapper.
+- DONE: 1 the roster (57 of 72 ready games joined), 2 the mark (`/pass-mark.js`, five pilots), 3 Today, 4 Passport,
+  5 the balance card, 6 the switch (`portal/pass.js`, `portal/pass.css`, one script line at the end of portal/index.html),
+  `node portal/test/pass.mjs` 15 of 15.
+- NEXT: browser runs (three at most), fixes from looking, the sheet, the wrapper.
 
 ## The mark: where each pilot sends it
 - Hues: `finish()`, after the Versus handoff. Not in the Play copy (`inTWA`), which loads nothing new.
