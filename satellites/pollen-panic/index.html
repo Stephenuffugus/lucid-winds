@@ -72,6 +72,11 @@
   .big{font-family:'Fraunces',serif;font-weight:900;font-size:24px;color:var(--seed)}
   .hidden{display:none!important}
   #toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--hedge);border-radius:8px;padding:6px 14px;font-size:11.2px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+  /* a new player's menu: PLAY, how to steer, nothing to buy yet. The whole menu is there from the first run's end on */
+  #btnFirst{display:none;width:100%;font-size:22px;min-height:72px;margin:6px 0 10px}
+  #firstTag{display:none;font-size:13px;line-height:1.7;color:var(--ink);margin:4px 0 14px}
+  #menu.first #btnFirst,#menu.first #firstTag{display:block}
+  #menu.first .modes,#menu.first .secthead,#menu.first .tag,#menu.first #btnShop{display:none}
   #howRules{font-size:11.2px;color:var(--ink);text-align:left;line-height:1.5;margin:10px 0 4px}
   #howRules p{margin:8px 0}
   #howRules b{color:var(--marigold)}
@@ -102,6 +107,8 @@
     <div class="card">
       <h1>Pollen<br><em>Panic</em></h1>
       <div class="sub">A LUCID WINDS GAME</div>
+      <button id="btnFirst">PLAY</button>
+      <div id="firstTag">Swipe, or use the arrow keys.<br>Munch every seed. Dodge the pests.</div>
       <button class="alt" id="btnHow" style="margin:0 0 10px">HOW TO PLAY</button>
       <div class="modes" id="modeList"></div>
       <div class="secthead">· TODAY'S MISSIONS ·</div>
@@ -297,7 +304,9 @@ async function loadSave(){
   let parsed=null; try{parsed=raw?JSON.parse(raw):null;}catch(e){parsed=null;}
   save=_validateSave(parsed);
   _persistBase={petals:save.petals};
+  newcomer=!raw;
 }
+let newcomer=false;   /* nothing stored: a player who has never finished a run */
 /* ── TWO-TAB MERGE (defect class 4) ──────────────────────────────────────────
    persist() used to write the whole in-memory object, so whichever tab finished
    a run last erased the other's petals, bests, purchases, top-5 board and
@@ -523,6 +532,7 @@ function startGame(gm){
   rushTime=120;lastTickSec=-1;
   buildGrid();resetPositions();
   mode="ready";freezeT=1.6;msg("READY!");updateHUD();
+  if(newcomer){msg(matchMedia("(pointer:coarse)").matches?"SWIPE TO STEER":"ARROW KEYS STEER");msgT=5;}
   document.getElementById("menu").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");
 }
@@ -729,7 +739,7 @@ function levelClear(){
   setTimeout(()=>{buildGrid();resetPositions();mode="ready";freezeT=1.2;msg("LEVEL "+level);updateHUD();},1800);
 }
 async function gameOver(won){
-  mode="over";
+  mode="over";newcomer=false;
   runPetals+=Math.floor(score/100);
   runPetals=Math.floor(runPetals*MODES[gameMode].mult);
   runPetals+=applyRunToMissions();
@@ -1027,6 +1037,7 @@ function updateHUD(){
     const s=document.createElement("span");s.style.background=skin().body;lv.appendChild(s);}
 }
 function buildMenu(){
+  document.getElementById("menu").classList.toggle("first",newcomer);
   const list=document.getElementById("modeList");list.innerHTML="";
   for(const id in MODES){
     const m=MODES[id],owned=save.owned.includes(id);
@@ -1080,6 +1091,7 @@ function buildShop(){
   mk(document.getElementById("seedGrid"),SEEDSTYLES,"seedStyle",()=>theme().seed);
   mk(document.getElementById("trailGrid"),TRAILS,"trail",()=>"#F2D06B");
 }
+document.getElementById("btnFirst").onclick=()=>startGame("classic");
 document.getElementById("btnAgain").onclick=()=>startGame();
 document.getElementById("btnMenu").onclick=()=>{document.getElementById("over").classList.add("hidden");buildMenu();document.getElementById("menu").classList.remove("hidden");mode="menu";};
 document.getElementById("btnShop").onclick=()=>{buildShop();document.getElementById("menu").classList.add("hidden");document.getElementById("shop").classList.remove("hidden");};

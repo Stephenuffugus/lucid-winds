@@ -201,6 +201,11 @@ input[type=range]{flex:1;min-height:48px;accent-color:var(--accent)}
 /* hint pulse on the pad + a mirrored move arrow over each avatar */
 #pad button.hint, #btnHint.hint{animation:hintp 550ms ease-in-out 3}
 @keyframes hintp{0%,100%{box-shadow:0 0 0 0 rgba(139,124,246,.85)}50%{box-shadow:0 0 0 10px rgba(139,124,246,0)}}
+/* a new player's first board: the next key is lit until it is pressed */
+#pad button.lead{background:var(--accent);border-color:#c9c1ff;color:#12101d;animation:leadp 1.1s ease-in-out infinite}
+#pad button.lead small{color:#12101d}
+@keyframes leadp{0%,100%{box-shadow:0 0 0 0 rgba(139,124,246,.9)}50%{box-shadow:0 0 0 7px rgba(139,124,246,.25)}}
+#msg.lead{font-size:14px;font-weight:700;color:var(--ink)}
 .mvArrow{position:absolute;top:0;left:0;text-align:center;font-weight:800;pointer-events:none;z-index:6;
   animation:mvfade .65s ease-out forwards}
 @keyframes mvfade{from{opacity:1}to{opacity:0;translate:0 -10px}}
@@ -212,6 +217,7 @@ input[type=range]{flex:1;min-height:48px;accent-color:var(--accent)}
 @media (prefers-reduced-motion: reduce){
   .av{transition:none}
   .exit.lit{animation:none}
+  #pad button.lead{animation:none}
 }
 /* Desktop: a framed column instead of a small square floating in black. */
 @media (min-width:760px){
@@ -917,8 +923,8 @@ function pathOf(node){
   return out.join('');
 }
 
-function bfsSolve(lv, maxLen, cap){
-  var s0 = initState(lv);
+function bfsSolve(lv, maxLen, cap, from){
+  var s0 = from || initState(lv);
   if (s0.dead) return null;
   if (s0.won) return { len:0, sol:'', states:1 };
   s0._p = null; s0._i = -1;
@@ -1866,6 +1872,7 @@ function loadSave(){
   var raw = null;
   try { raw = localStorage.getItem(CONFIG.SAVE_KEY); } catch (e){}
   SAVE = parseSave(raw);
+  if (!raw) SAVE.settings.lead = 1;        /* nothing stored at all: a new player, led through board one */
   return SAVE;
 }
 /* Read modify write: another tab may have written since we loaded. */
@@ -2230,7 +2237,27 @@ function startLevel(num, mode){
                                      : 'both of you, both doors'));
   SAVE.stats.plays++;
   fitBoard();
+  showLead('Both to your doors. Press the lit key.');
+  if (G.led && G.mode === 'level' && G.num === 2){ G.led = 0; setMsg('Your turn. HINT lights the next key.'); $('btnHint').className = 'btn hint'; }
   flushSave();
+}
+
+/* A NEW PLAYER'S FIRST BOARD. The rule used to be a page of text in front of it, and behind the page a board that
+   56 pressed keys in a row did not win. Now the board comes first and the next right key is lit, worked out from
+   where the pair stands, so a wrong key is never a dead end. One win ends it. An older save never has the flag. */
+function leading(){ return !!(SAVE.settings.lead && G.mode === 'level' && G.num === 1 && G.lv); }
+function showLead(say){
+  var ids = { L:'kLeft', R:'kRight', U:'kUp', W:'kWait' }, k, b = null, on = leading();
+  if (on && !G.st.won && !G.st.dead) b = bfsSolve(G.lv, 40, 20000, G.st);
+  for (k in ids) $(ids[k]).className = (b && b.sol && b.sol.charAt(0) === k) ? 'lead' : '';
+  $('msg').className = on ? 'lead' : '';
+  if (on && say) setMsg(say);
+}
+function leadWords(ps, ns, inp){
+  if (inp === IN_UP || inp === IN_WAIT) return inp === IN_UP ? 'Jump is for both of you.' : 'You both wait.';
+  var a = ns.ax !== ps.ax, b = ns.bx !== ps.bx, r = inp === IN_RIGHT;
+  if (a && b) return r ? 'A went right. B went left.' : 'A went left. B went right.';
+  return a ? 'The wall stopped B. A went on.' : b ? 'The wall stopped A. B went on.' : 'The walls stopped you both.';
 }
 
 function restart(soft){
@@ -2244,6 +2271,7 @@ function restart(soft){
   if (!soft) setMsg('');
   drawStatic(); drawDynamic();
   setDriftMeter(mirrorDrift(G.lv, G.st));
+  showLead('Both to your doors. Press the lit key.');
 }
 
 function doInput(inp){
@@ -2253,6 +2281,7 @@ function doInput(inp){
   if (G.st.won) return;
   var ns = stepWorld(G.st, inp, G.lv);
   if (ns.moves === G.st.moves) return;
+  var said = leading() ? leadWords(G.st, ns, inp) : '';
   G.st = ns;
   G.log += IN_CHARS.charAt(inp);
   G.lastA.push([ns.ax, ns.ay]); G.lastB.push([ns.bx, ns.by]);
@@ -2263,6 +2292,7 @@ function doInput(inp){
   haptic(ns.desync ? 14 : 8);
   drawDynamic();
   setDriftMeter(drift);
+  if (said) showLead(said);
   if (ns.dead) onDeath();
   else if (ns.won) onWin();
 }
@@ -2286,6 +2316,7 @@ function onWin(){
   var rec = { moves:G.st.moves, deaths:G.deaths, par:G.lv.par, log:G.log };
   if (!best || rec.moves < best.moves) SAVE.best[k] = rec;
   SAVE.stats.clears++;
+  if (leading()){ SAVE.settings.lead = 0; SAVE.settings.teach = 1; G.led = 1; showLead(); }
   pushRun(SAVE, { id:k, moves:G.st.moves, deaths:G.deaths, par:G.lv.par,
                   star:par ? 1 : 0, t:Date.now() });
   if (G.mode === 'daily'){
@@ -2727,8 +2758,8 @@ if (!booted && (params.day || params.level === 'daily')){
 }
 if (!booted) startLevel(startAt, 'level');
 setTimeout(function(){ if (!G.daily) buildDaily(); }, 400);
-/* first ever visit: the one rule, before the first tap */
-if (!SAVE.settings.teach) openSheet('shTeach');
+/* the one rule as a page: for a save that never read it, and for a new player who came by a link to another board */
+if (!SAVE.settings.teach && !leading()) openSheet('shTeach');
 setTimeout(fitBoard, 60);
 setTimeout(fitBoard, 350);
 
@@ -2742,7 +2773,7 @@ document.addEventListener('mousedown', function once2(){ audioReady(); document.
 try {
   if ('serviceWorker' in navigator){
     self.addEventListener('load', function(){
-      navigator.serviceWorker.register('./sw.js?v=4').catch(function(){});
+      navigator.serviceWorker.register('./sw.js?v=5').catch(function(){});
     });
   }
 } catch (e){}
