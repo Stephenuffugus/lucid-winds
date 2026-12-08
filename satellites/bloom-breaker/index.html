@@ -185,6 +185,7 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
      Now on the house standard: SDK + a 30/day capped helper. -->
 <script src="/sunbeam-sdk.js?v=7"></script>
 <script>window.Sunbeam&&Sunbeam.init({gameId:"bloombreaker"}).catch(function(){});</script>
+<script src="/pass-mark.js?v=1" async></script>
 <meta name="description" content="A botanical brick breaker with sixty levels, 24 powerups, and a boss.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/bloom-breaker/">
 <style id="musicHeld">/* the soundtrack held (SWS_MANNERS sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
@@ -1373,7 +1374,8 @@ function doAction(){ audioResume();
 function loseLife(){ S.lives--; S.perfectLevel=false; sfxLife(); haptic([40,60,40,60,80]); FX.shake(0.55); FX.hitstop(120);
   if(S.lives<=0){ gameOver(); return; }
   initFX(); S.caps.length=0; S.lasers.length=0; S.bumpers.length=0; S.rampHits=0; S.combo=0; setServe(); updateHUD(); }
-function levelClear(){
+function passMark(){ window.PassMark&&PassMark.played('bloom-breaker','run'); }   /* arcade mark: a level cleared or a run lost, worth nothing */
+function levelClear(){ passMark();
   S.state='CLEAR'; S.clearTimer=store.settings.reducedMotion?1.1:2.0;
   var lvl=S.levelIndex+1, bonus=15+8*lvl; if(S.perfectLevel) bonus=Math.floor(bonus*1.5);
   S.coinsRun+=bonus; S.score+=bonus*10;
@@ -1397,7 +1399,7 @@ function advanceLevel(){
 }
 function winGame(){ S.state='WIN'; bankCoins(); if(S.score>store.highScore) store.highScore=store.highScore=S.score; store.highScore=Math.max(store.highScore,S.score); saveStoreNow(); earnMoment('world_clear',{score:S.score});
   document.getElementById('winScore').textContent=S.score.toLocaleString(); document.getElementById('winCoins').textContent=S.coinsRun; musicStop(); show('scr-win'); updateHUD(); }
-function gameOver(){ S.state='OVER'; bankCoins(); var nb=S.score>store.highScore; if(nb) store.highScore=S.score; saveStoreNow(); musicStop();
+function gameOver(){ passMark(); S.state='OVER'; bankCoins(); var nb=S.score>store.highScore; if(nb) store.highScore=S.score; saveStoreNow(); musicStop();
   document.getElementById('overScore').textContent=S.score.toLocaleString();
   document.getElementById('overCoins').textContent=S.coinsRun;
   document.getElementById('overBest').textContent='🏆 Best '+store.highScore.toLocaleString();

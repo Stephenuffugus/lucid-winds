@@ -1628,6 +1628,7 @@ const UI=(function(){
   }
   function togglePause(){ if(!game)return; if(game.state==='paused'){ game.state=game._pre||'play'; show(null); $('#hud').classList.remove('hidden'); } else { game._pre=game.state; game.state='paused'; show('pause'); } }
   function showResult(m){
+    window.PassMark&&PassMark.played('pong','run'); /* arcade mark: a match ended, won or lost, worth nothing */
     const r=m.result; show('result');
     const icons={rally:'⚡',gem:'💎',spark:'✦',trophy:'🏆'};
     const rr=$('#resRewards'); rr.innerHTML='';
@@ -1778,6 +1779,7 @@ window.__PONG={ get game(){return game;}, MODES, DIFF, CAMPAIGN, start:startMatc
   var sc=document.createElement('script'); sc.src='/sunbeam-sdk.js?v=7';
   sc.onload=function(){try{if(window.Sunbeam)window.Sunbeam.init({gameId:'pong'}).catch(function(){});}catch(e){}};
   sc.onerror=function(){}; document.head.appendChild(sc);
+  var pm=document.createElement('script'); pm.src='/pass-mark.js?v=1'; pm.async=true; document.head.appendChild(pm);
 })();
 </script>
 <script>/* fleet feedback fab (2026-07-27) */addEventListener('load',function(){var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'pong',surface:'satellite'});};document.head.appendChild(s);});</script>
