@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in index.html
    in lockstep: this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION  = "hues-shell-v20261203a";
+const SHELL_VERSION  = "hues-shell-v20261208a";
 const ASSET_CACHE    = "hues-assets-v1";
 const FLEET_CACHE    = "hues-fleet-v1";
 const NAV_TIMEOUT_MS = 8000;
@@ -30,7 +30,7 @@ const SHELL_ASSETS = [
 
 /* Same-origin fleet files Hues loads from outside its folder. They change with fleet deploys
    and carry no version, so they are network first and the cached copy is only the offline answer. */
-const FLEET = ["/music-unlocks.js", "/music-catalog.js", "/sunbeam-sdk.js", "/feedback.js"];
+const FLEET = ["/music-unlocks.js", "/music-catalog.js", "/sunbeam-sdk.js", "/feedback.js", "/pass-mark.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

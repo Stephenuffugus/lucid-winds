@@ -1,0 +1,84 @@
+/* Today and Passport (portal/pass.js), in the arcade's own colours and type. Loaded only with the switch on.
+   TWO ART SLOTS, plain until the owner's pictures come:
+     --bp-home-art   the home panel, 1280 x 480, dark at its left third where the words sit
+     --bp-stamp-art  one stamp shape, 256 x 256, transparent around it                                        */
+#bp{--bp-home-art:none;--bp-stamp-art:none;max-width:560px;margin:0 auto}
+html.bp-away body>.wrap>*:not(header):not(#bp){display:none!important}
+/* the fleet's Feedback button rests in the bottom right corner: 12 px up, 48 px high, its x 26 px above that. Both pages
+   end above it, so the last control always scrolls clear; on the way there the button steps aside by itself (feedback.js) */
+#bp{--bp-clear:calc(98px + env(safe-area-inset-bottom,0px))}
+html.bp-away #bp{padding-bottom:var(--bp-clear)}
+#bp h2,#bp h3,#bp p,#bp ul,#bp ol{margin:0;padding:0;border:0;list-style:none}
+#bp h2,#bp h3{font-family:var(--disp);letter-spacing:.005em;text-transform:none}
+#bp button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#bp a:focus-visible,#bp button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.bp-tabs{display:flex;gap:4px;margin:8px 0 10px;border-bottom:1px solid var(--line)}
+.bp-tabs button{flex:1;min-height:48px;padding:0 4px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:600}
+#bp .bp-tabs button{font-family:var(--disp);font-size:17px}
+.bp-tabs button[aria-current]{color:var(--cream);border-bottom-color:var(--gold)}
+html:not(.bp-away) .bp-tabs{margin-bottom:14px}
+
+.bp-panel{min-height:64px;display:flex;align-items:center;padding:8px 16px;margin-bottom:10px;border-radius:14px;border:1px solid var(--line-soft);
+  background:var(--bp-home-art) right center/cover no-repeat,linear-gradient(100deg,#142017,#1d2b1c 60%,#2b3320);color:var(--cream);font-size:15px;line-height:1.35}
+
+.bp-hero{overflow:hidden;margin-bottom:10px;border-radius:16px;border:1px solid rgba(228,189,95,.4);background:var(--panel)}
+#bp .bp-hero>h2{padding:9px 16px;font-size:19px;font-weight:600;color:var(--gold)}
+.bp-in{padding:10px 16px 16px}
+.bp-in h2,.bp-in h3{font-size:24px;font-weight:600;line-height:1.2;color:var(--cream)}
+.bp-in p{color:#b9c2ad;font-size:15px}
+.bp-shot{display:block}
+.bp-pic{display:block;position:relative;overflow:hidden;background:var(--panel2)}
+.bp-pic img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.bp-shot .bp-pic{height:clamp(112px,22vh,230px)}
+.bp-row{display:flex;gap:10px;align-items:center;margin-top:10px}
+.bp-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;padding:0 18px;border:1px solid var(--gold);border-radius:14px;
+  background:none;color:var(--gold);font-weight:600}
+#bp .bp-btn{font-family:var(--disp);font-size:17px}
+.bp-btn[disabled]{border-color:var(--line);color:var(--muted);cursor:default}
+.bp-row .bp-play{flex:1;margin:0;min-height:58px;border:0;background:linear-gradient(160deg,var(--sun),var(--sun2));color:#2c1f02}
+#bp .bp-play{font-size:22px}
+.bp-quiet{min-height:48px;min-width:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--cream)}
+#bp .bp-quiet{font-size:15px}
+.bp-fin .bp-quiet{width:100%;margin-top:8px}
+
+.bp-stops{display:grid;gap:8px}
+#bp .bp-stops{margin-bottom:10px}
+.bp-stop{display:flex;align-items:center;gap:8px;padding-right:10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.bp-stop a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:68px}
+.bp-stop .bp-pic{flex:none;width:92px;height:68px}
+.bp-stop b{display:block;line-height:1.25}
+.bp-stop small{color:#b9c2ad;font-size:14px}
+
+.bp-stamp{flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:64px;border:2px solid currentColor;border-radius:50%;outline:1px dashed currentColor;outline-offset:-6px;
+  background:var(--bp-stamp-art) center/contain no-repeat,rgba(8,12,9,.82);color:var(--gold);font:700 11px/1 'Nunito',sans-serif;transform:rotate(-10deg)}
+.bp-stop .bp-stamp{width:58px;height:58px;font-size:10px}
+
+.bp-ask{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:6px 8px 6px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:15px;line-height:1.3}
+.bp-ask>span{flex:1}
+.bp-heart{width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;color:var(--gold);line-height:1}
+#bp .bp-heart{font-size:26px}
+
+.bp-beams{margin:16px 0 0;padding:14px 16px 16px;border-radius:16px;border:1px solid var(--line);background:var(--ground-2)}
+.bp-beams h2{font-size:18px;font-weight:600;color:var(--cream)}
+.bp-beams p{font-size:15px;color:#b9c2ad}
+#bp .bp-counts p{padding:10px;border:1px solid var(--line)}
+#bp .bp-say{padding:2px 4px 10px;text-align:center;color:#b9c2ad;font-size:15px}
+#bp .bp-note{position:fixed;left:16px;right:16px;bottom:var(--bp-clear);z-index:40;max-width:400px;margin:0 auto;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);text-align:center}
+
+.bp-counts{display:flex;gap:10px;margin-bottom:8px}
+.bp-counts p{flex:1;border-radius:14px;background:var(--panel);text-align:center;font-size:15px;color:#b9c2ad}
+.bp-counts b{display:block;font:600 30px/1.2 var(--disp);color:var(--gold)}
+#bp .bp-h{margin:14px 0 8px;font-size:19px;font-weight:600;color:var(--cream)}
+.bp-souv li{padding:10px 14px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line-soft);background:var(--ground-2);font-size:15px}
+.bp-souv b{color:var(--gold)}
+.bp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#bp .bp-grid{margin-bottom:18px}
+.bp-tile{position:relative;border-radius:12px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.bp-tile>a,.bp-tile>span{display:block;position:relative;height:100%}
+.bp-tile .bp-pic{aspect-ratio:1/1}
+.bp-tile b{display:block;padding:7px 8px 9px;font-size:14px;line-height:1.2}
+.bp-tile .bp-stamp{position:absolute;right:4px;bottom:4px;width:54px;height:54px;font-size:10px;outline-offset:-5px}
+.bp-tile .bp-heart{position:absolute;right:0;top:0;background:radial-gradient(circle,rgba(8,12,9,.82) 0 17px,transparent 18px)}
+#bp .bp-tile .bp-heart{font-size:22px}
+@media(min-width:700px){#bp{max-width:720px}.bp-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}

@@ -1186,6 +1186,7 @@ if(/[?&]pptest=1(&|$)/.test(location.search)){
     if(typeof window.gameOver!=='function'||window.gameOver.__lwWrapped)return false;
     var orig=window.gameOver;
     window.gameOver=async function(){
+      window.PassMark&&PassMark.played('pollen-panic','run'); /* arcade mark: a run ended, worth nothing; before the day cap */
       var r=await orig.apply(this,arguments);
       try{var rp=parseInt(document.getElementById('overPetals').textContent,10)||0;award(rp);}catch(e){}
       return r;
@@ -1213,6 +1214,7 @@ if(/[?&]pptest=1(&|$)/.test(location.search)){
   s.onload=function(){try{if(window.Sunbeam)Sunbeam.init({gameId:'pollen-panic'}).catch(function(){});}catch(e){}};
   s.onerror=function(){};
   document.head.appendChild(s);
+  var pm=document.createElement('script');pm.src='/pass-mark.js?v=1';pm.async=true;document.head.appendChild(pm);
 })();
 </script>
 <script>/* fleet feedback fab (2026-07-27) */addEventListener('load',function(){var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'pollen-panic',surface:'satellite'});};document.head.appendChild(s);});</script>

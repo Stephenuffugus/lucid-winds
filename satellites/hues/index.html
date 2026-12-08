@@ -47,7 +47,8 @@ try{ inTWA = document.referrer.indexOf('android-app://')===0
 window.SWS_IN_TWA=inTWA;
 if(!inTWA){
   (function(){var s=document.createElement('script');s.src='https://lucidwinds.com/sunbeam-sdk.js?v=7';
-    s.onload=function(){window.Sunbeam&&Sunbeam.init({gameId:'hues'}).catch(function(){});};document.head.appendChild(s);})();
+    s.onload=function(){window.Sunbeam&&Sunbeam.init({gameId:'hues'}).catch(function(){});};document.head.appendChild(s);
+    var p=document.createElement('script');p.src='/pass-mark.js?v=1';p.async=true;document.head.appendChild(p);})(); /* the arcade's "a run was played" mark: this browser only, sends nothing */
 }
 </script>
 <style>
@@ -870,6 +871,7 @@ $("bdNext").onclick=bdNext;
 
 function finish(){
   if(G.mode==="versus"&&G.versus.player===1)return versusHandoff();
+  window.PassMark&&PassMark.played('hues','run'); /* arcade mark: a run ended, worth nothing */
   if(G.mode==="versus"&&G.versus.player===2)return versusResult();
   if(G.mode==="endless")return endlessResult();
   return dailyResult();}
@@ -1166,7 +1168,7 @@ window._sbCapEarn=function(n,tag){
   // in the portal so it's easy to find; the tap gives the right instructions.)
   var ib=document.getElementById('installLink');
   if(ib){
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261203a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261208a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
     var standalone=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
     if(standalone||window.SWS_IN_TWA){ ib.style.display='none'; } /* the Play app is already installed */
     else{
