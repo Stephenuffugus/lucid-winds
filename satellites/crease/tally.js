@@ -2,7 +2,9 @@
  * Crease, Brim, Glimpse, Notch, Hush, Tint, Gauge; the wordless nine, 3 Dec 2026). A copy lives in each game's own folder, so
  * each game stays whole on its own; change one, change all nine.
  *
- * Words never start here: they come in from the game's own COPY. Colours are the game's own tokens (--paper, --ink).
+ * A room opened from the hall of the nine (satellites/nine-rooms/, `?from=hall`) goes back to the hall instead (6 Dec 2026).
+ *
+ * Words never start here, but for the hall's one line below: they come in from the game's own COPY. Colours are the game's own tokens (--paper, --ink).
  * The tally keeps its own record under its own key, lw:<game>:tally, so the game's old save is never written by it: an old save
  * opens exactly as before, and a save with no tally starts the count at nought. The old save is read once, only to know a
  * player who has played here before (a collection, or a record the game kept), who is shown no teaching hand.
@@ -40,6 +42,11 @@ const STYLE = `
 .wl-finger path { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 `;
 const FINGER = '<svg class="wl-finger" viewBox="0 0 40 48" aria-hidden="true"><path d="M15 6a4 4 0 0 1 8 0v15.5l1.6-.7a4 4 0 0 1 4.9 1.8l.4.9 1-.4a4 4 0 0 1 4.9 2.3l.3.9a4 4 0 0 1 2.4 3.7V37c0 5.5-4.5 9.5-10 9.5h-5.5c-3.2 0-5.6-1.4-7.3-3.9L4.5 31.5a3.6 3.6 0 0 1 5.6-4.5L15 31z"/></svg>';
+
+/* opened from the hall: the one thing that changes is where the finish's way back goes, and what it says. Read once, from
+   the address; every other way in is as it was. The line is here, not in nine COPY tables, so the rule is one file's. */
+const HALL_BACK = 'Back to the hall';
+const fromHall = /[?&]from=hall(?=&|$)/.test(location.search);
 
 let styled = false;
 function style() {
@@ -105,8 +112,8 @@ export function mountTally({ gameId, store, copy, total, scope, marks }) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'lw-btn wl-arcade';
-      b.textContent = copy.arcade;
-      b.addEventListener('click', toArcade);
+      b.textContent = fromHall ? HALL_BACK : copy.arcade;
+      b.addEventListener('click', fromHall ? toHall : toArcade);
       if (go && go.parentNode) go.parentNode.insertBefore(b, go.nextSibling); else host.append(b);
       return b;
     },
@@ -136,6 +143,12 @@ export function mountTally({ gameId, store, copy, total, scope, marks }) {
     get open() { return !!(sec && !sec.hidden); }
   };
   return api;
+}
+
+/* back to the hall: the page it was left on when that is where we came from, else its address (framed or not) */
+export function toHall() {
+  if (document.referrer.indexOf('/nine-rooms/') >= 0 && history.length > 1) history.back();
+  else location.replace('../nine-rooms/');
 }
 
 /* the way back, the fleet's own: a frame asks the arcade to close it; a page the arcade opened goes back to it */

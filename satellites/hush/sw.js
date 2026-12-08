@@ -12,30 +12,30 @@
    - ⛔ a module imported at two addresses must be precached at both: core.js imports pure.js and STAMP.js at CORE's stamp; HUSH's
      engine.js ALSO imports pure.js at HUSH's stamp, so pure.js is precached at both addresses (CREASE's scar). */
 
-const SHELL_VERSION = 'hush-shell-20261204a';
+const SHELL_VERSION = 'hush-shell-20261206a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261204a',
-  './tally.js?v=20261204a',
-  './engine.js?v=20261204a',
-  './content.js?v=20261204a',
-  './config.js?v=20261204a',
-  './render.js?v=20261204a',
-  './sprites.js?v=20261204a',
-  './clearing.js?v=20261204a',
-  './manifest.webmanifest?v=20261204a',
+  './main.js?v=20261206a',
+  './tally.js?v=20261206a',
+  './engine.js?v=20261206a',
+  './content.js?v=20261206a',
+  './config.js?v=20261206a',
+  './render.js?v=20261206a',
+  './sprites.js?v=20261206a',
+  './clearing.js?v=20261206a',
+  './manifest.webmanifest?v=20261206a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
   './simon/index.html',
-  './simon/main.js?v=20261204a',
-  '../math/core/core.css?v=20261204a',
-  '../math/core/core.js?v=20261204a',
-  '../math/core/pure.js?v=20261204a',
+  './simon/main.js?v=20261206a',
+  '../math/core/core.css?v=20261206a',
+  '../math/core/core.js?v=20261206a',
+  '../math/core/pure.js?v=20261206a',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];

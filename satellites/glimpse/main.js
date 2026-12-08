@@ -8,13 +8,13 @@
  * numeral comes. FRAME shows its frame with the flash, and at the reveal its empty cells glow. The same reveal on every path,
  * right or wrong. Nothing on the screen shows time (GL3).
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng, adaptTier, schedule } from '../math/core/core.js?v=20261204a';
-import { mountJournal, JOURNAL_SIZE } from './journal.js?v=20261204a';
-import { mountTally, showHand } from './tally.js?v=20261204a';
-import { dealSession, scoreAnswer, flashMs, padsFor, padRows, arrange, SESSION_LENGTH, TENFRAME_STEP } from './engine.js?v=20261204a';
-import { COPY, PALETTE } from './content.js?v=20261204a';
-import { GLIMPSE_SCHEMA } from './config.js?v=20261204a';
-import { glowCanvas, fitMeadow, drawNight, drawFireflies, drawFrame, drawMask, padPattern, padSymbol, doorPicture } from './render.js?v=20261204a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng, adaptTier, schedule } from '../math/core/core.js?v=20261206a';
+import { mountJournal, JOURNAL_SIZE } from './journal.js?v=20261206a';
+import { mountTally, showHand } from './tally.js?v=20261206a';
+import { dealSession, scoreAnswer, flashMs, padsFor, padRows, arrange, SESSION_LENGTH, TENFRAME_STEP } from './engine.js?v=20261206a';
+import { COPY, PALETTE } from './content.js?v=20261206a';
+import { GLIMPSE_SCHEMA } from './config.js?v=20261206a';
+import { glowCanvas, fitMeadow, drawNight, drawFireflies, drawFrame, drawMask, padPattern, padSymbol, doorPicture } from './render.js?v=20261206a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, GLIMPSE_SCHEMA);
@@ -325,4 +325,4 @@ window.GLIMPSE = {
 };
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261206a').catch(() => {});

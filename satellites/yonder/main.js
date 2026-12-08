@@ -22,14 +22,14 @@
  * The first screen offers two pictures, the road (FLAG) and a row of squares (THE RACE); a link that names a mode opens
  * that one and the start opens it.
  */
-import { settings, store, tokens, audio, SETTINGS_DEFAULTS, parseConfig, rng, numberline, lineGeometry, fromNormalized } from '../math/core/core.js?v=20261204a';
-import { generateStage, scoreEstimate, pitchFor, PROBE_TABLE, freshSession, planStage, recordStage, milepostRounds } from './engine.js?v=20261204a';
-import { COPY, PALETTE } from './content.js?v=20261204a';
-import { YONDER_SCHEMA } from './config.js?v=20261204a';
-import { mountRace } from './race.js?v=20261204a';
-import { mountMap, MAP_PIECES } from './map.js?v=20261204a';
-import { mountTally, showHand } from './tally.js?v=20261204a';
-import { spriteCanvas, drawInto, WALK_FRAMES } from './draw.js?v=20261204a';
+import { settings, store, tokens, audio, SETTINGS_DEFAULTS, parseConfig, rng, numberline, lineGeometry, fromNormalized } from '../math/core/core.js?v=20261206a';
+import { generateStage, scoreEstimate, pitchFor, PROBE_TABLE, freshSession, planStage, recordStage, milepostRounds } from './engine.js?v=20261206a';
+import { COPY, PALETTE } from './content.js?v=20261206a';
+import { YONDER_SCHEMA } from './config.js?v=20261206a';
+import { mountRace } from './race.js?v=20261206a';
+import { mountMap, MAP_PIECES } from './map.js?v=20261206a';
+import { mountTally, showHand } from './tally.js?v=20261206a';
+import { spriteCanvas, drawInto, WALK_FRAMES } from './draw.js?v=20261206a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, YONDER_SCHEMA);
@@ -310,7 +310,7 @@ startRound();
 const startRoad = String(session.home);
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261204a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261206a').catch(() => {});
 
 /* the loudest a child can make: a flag put down every half second and a slow walk begun each time, and on the squares a
    card and two steps a second */
