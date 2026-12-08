@@ -142,6 +142,9 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
    flex:0 0 auto at a higher specificity, and a .row .btn rule alone lost to it:
    the first layout run had MOTION 300 wide and off the glass at every size */
 #scrSheet .row .btn{flex:1 1 0;min-width:0;padding:0 8px;font-size:.82rem;letter-spacing:.1em}
+/* PRIVACY shares LEAVE THE LAKE's row, so the sheet is no taller than it was */
+#scrSheet #btnExit{flex:1.6 1 0}
+#lnkPrivacy{display:flex;align-items:center;justify-content:center;text-decoration:none}
 #scrCard{background:rgba(18,16,12,.84)}
 .spacer{flex:1}
 h1{font-size:2.6rem;letter-spacing:.22em;margin:14vh 0 6px;font-weight:700;color:var(--cream);
@@ -201,7 +204,7 @@ h2{font-size:1.3rem;letter-spacing:.2em;margin:0 0 14px;font-weight:700;color:va
     <button id="btnHow" class="btn">HOW TO THROW</button>
     <button id="btnDaily" class="btn">DAILY LAKE</button>
     <button id="btnBack" class="btn primary">BACK TO THE LAKE</button>
-    <button id="btnExit" class="btn">LEAVE THE LAKE</button>
+    <div class="row"><button id="btnExit" class="btn">LEAVE THE LAKE</button><a id="lnkPrivacy" class="btn" href="privacy.html?v=20261208a">PRIVACY</a></div>
     <div class="brand">SKY WOLF STUDIO</div>
     <div class="spacer"></div>
   </div>

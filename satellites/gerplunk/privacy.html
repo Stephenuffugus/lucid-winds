@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gerplunk · Privacy</title>
+<meta name="description" content="Gerplunk lives on your phone. It collects nothing about you and keeps nothing about you anywhere else.">
+<style>
+ *{margin:0;padding:0;box-sizing:border-box}
+ body{background:#1B1A24;color:#F2E8D5;font:400 16px/1.65 ui-rounded,'Avenir Next',system-ui,-apple-system,sans-serif;
+      padding:32px 20px 64px;max-width:680px;margin:0 auto;-webkit-text-size-adjust:100%;overflow-wrap:break-word}
+ h1{font-size:26px;letter-spacing:.02em;margin-bottom:4px}
+ .sub{color:rgba(242,232,213,.7);font-size:14px;margin-bottom:28px}
+ h2{font-size:17px;margin:26px 0 8px;color:#E8B36A}
+ p,li{color:rgba(242,232,213,.92);margin-bottom:10px}
+ ul{padding-left:22px}
+ code{background:#2E3646;padding:2px 6px;border-radius:5px;font-size:14px}
+ a{color:#E8B36A}
+ .back{display:inline-flex;align-items:center;margin-bottom:22px;padding:10px 16px;min-height:48px;border:1px solid rgba(232,179,106,.5);border-radius:14px;text-decoration:none;color:#F2E8D5;background:rgba(20,18,15,.72)}
+</style></head><body>
+<a class="back" href="./">Back to Gerplunk</a>
+<h1>Gerplunk · Privacy</h1>
+<div class="sub">Last updated 8 December 2026 · Sky Wolf Studio</div>
+
+<p>Gerplunk lives on your phone. It collects nothing about you and keeps nothing about you anywhere else. There are no accounts, no analytics, no advertising, no crash reporting and no purchases inside the game.</p>
+
+<h2>What the game stores, and where</h2>
+<p>Everything it remembers stays on your device, in your browser's local storage:</p>
+<ul>
+ <li>Your lake, under <code>lw_gerplunk_v1</code>: your best throws, how many you have thrown, which way you face, today's daily throws, your settings (sound and motion) and which tips the game has already shown you.</li>
+ <li>The studio's music: how long and on how many days you have played, and which of its songs you have unlocked in its games, under <code>sws_game_unlocks</code> and keys that begin <code>sws_music</code>. If you open the music player, it also keeps its volume, the last song and any playlist you make, under <code>sws_music_own_state</code> and <code>sws_playlists</code>. The studio's other games on this site share these music notes.</li>
+</ul>
+<p>None of it leaves your device and none of it names you. To erase it, clear this site's data in your browser.</p>
+
+<h2>Network requests</h2>
+<p>The game's own files come from the site you opened it on, the way any web page loads. After the first load it keeps copies of them on the device so it plays without a connection. Every sound of the lake is made on the device.</p>
+<p>The Music button opens the studio's music player. It lists only the studio's own songs and plays nothing until you pick one. A song then comes from the same site as the game, as an ordinary file request. Music needs a connection.</p>
+<p>The game itself makes no other requests.</p>
+
+<h2>Sharing</h2>
+<p>Your daily lake is shared only when you tap to share it. The link carries the day, the stone and how your throws went, and nothing about you. The card is a picture made on the device and handed to your phone's share sheet, or saved as a download. You choose where they go.</p>
+<p>When you play inside the studio's arcade page, the game tells that page, on your device, when you beat your best.</p>
+
+<h2>The website it sits on</h2>
+<p>The game's files come from lucidwinds.com, which is hosted by Hostinger and delivered through Cloudflare. Like any
+web server, they keep ordinary access logs of each file request: the internet address it came from, the time, the
+file asked for and the browser's name. Cloudflare also offers the site a small visit counter (Cloudflare Web Analytics)
+that it adds to pages as they are delivered. This game's pages refuse it: they carry a rule that lets nothing load from,
+and nothing be sent to, any address but the game's own, so the counter never runs here. Cloudflare may also ask the
+browser to report when a file fails to load (network error reports). The logs and those reports belong to the website,
+not the game: the game sends none of them anything.</p>
+
+<h2>Permissions</h2>
+<p>The game asks for no device permissions. On phones that support it, some moments give a short vibration.</p>
+
+<h2>Children</h2>
+<p>The game asks nothing of anyone and stores nothing that identifies anyone, so it is the same for every age.</p>
+
+<h2>Contact</h2>
+<!--email_off-->
+<!-- THE email_off FENCE IS LOAD BEARING (wardian's note): Cloudflare's email obfuscation would rewrite the mailto. -->
+<p>Questions about this policy, by email: <a href="mailto:stephen@skywolfstudio.com">stephen@skywolfstudio.com</a></p>
+<!--/email_off-->
+</body></html>
