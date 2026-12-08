@@ -405,6 +405,7 @@ export function drawScene(ctx, S, L, V) {
   items.sort((a, b) => backZ(b) - backZ(a) || (a.k === 'v') - (b.k === 'v'));
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
   for (const it of items) {
+  if (!V.win3d && !S.over) drawComing(ctx, S, L, V);
     if (it.k === 'f' || V.win3d) continue;
     const [px, py] = windowXY(L, it.x, Math.min(it.z, 8 * U));
     const sc = depthScale(it.z);
@@ -514,6 +515,29 @@ function clockHands(ctx, x, y, r, flat) {
   ctx.save(); ctx.translate(x, y); ctx.scale(1, f);
   ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 1.2 / f; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
   ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.3, r * 0.2) / f; ctx.beginPath();
+// Who is coming (the flat window, 8 Dec; the 3D window has had it since 3 Dec): for the twenty seconds before an arrival steps onto
+// the far row it can be seen walking in from the horizon, small, then larger, so a new player's first second shows somebody and
+// not an empty plain. The picture's own: nothing out there can be thrown at. (A Tide comes up out of the ground: not shown.)
+const COMING = { Usher: ['usher', 3], Twins: ['twins', 2], 'Moth Choir': ['moths', 4], 'The Weather': ['weather', 3], 'The Creditor': ['creditor', 3], 'The Appetite': ['appetite', 1], 'The Landlord': ['landlord', 12] };
+function drawComing(ctx, S, L, V) {
+  const tk = S.tick + V.alpha, far = 8 * U - U / 2, yr = windowXY(L, 0, far)[1], list = [];
+  for (const e of S.schedule || []) if (COMING[e.type] && e.tick > tk && e.tick - tk <= 600) list.push(e);
+  list.sort((a, b) => b.tick - a.tick); // the farthest first
+  for (const e of list) {
+    const q = Math.pow((e.tick - tk) / 600, 1.5), y = lerp(yr, L.skyH + 1, q), sc = depthScale(far) * lerp(1, 0.55, q), s = L.cw * FIG_W * sc, ph = (e.tick - tk) / 14;
+    const [kind, n] = COMING[e.type], c0 = kind === 'twins' && e.col === 3 ? 2 : e.col;
+    for (const c of kind === 'twins' ? [c0, 6 - c0] : kind === 'landlord' ? [3] : [c0]) {
+      const v = { id: -1, kind, state: 'walk', stack: new Array(n).fill(0), captive: -1, solid: false, x: c * U + U / 2, z: far }, x = (c + 0.5) * L.cw;
+      if (kind === 'landlord') drawLandlord(ctx, S, v, L, y, sc, ph, 0, false);
+      else if (kind === 'twins') drawTwin(ctx, S, v, x, y, s, ph, 0, false);
+      else if (kind === 'moths') drawMoths(ctx, v, x, y, s, V.now / 300, false);
+      else if (kind === 'weather') drawWeather(ctx, v, x, y, s, V.now / 200, 0, false, S);
+      else if (kind === 'creditor') drawCreditor(ctx, v, x, y, s, ph, 0, false);
+      else if (kind === 'appetite') drawAppetite(ctx, S, v, x, y, s, ph, 0, false);
+      else drawUsher(ctx, v, x, y, s, ph, 0, false);
+    }
+  }
+}
   ctx.moveTo(0, 0); ctx.lineTo(r * 0.72 * Math.cos(-0.52), r * 0.72 * Math.sin(-0.52)); // long hand toward two
   ctx.moveTo(0, 0); ctx.lineTo(r * 0.5 * Math.cos(-2.6), r * 0.5 * Math.sin(-2.6)); ctx.stroke(); // short hand toward ten
   ctx.restore();
