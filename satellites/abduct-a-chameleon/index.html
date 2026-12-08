@@ -25,6 +25,9 @@
   /* off-screen hex field the Paint Studio focuses */
   input#hex{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;
     font-family:ui-monospace,Menlo,Consolas,monospace;}
+  /* in a round the arcade's back arrow (/arcade-exit.js, top left) leaves the pause button alone */
+  body.aac-round #sws-arcade-exit{left:10px!important;top:174px!important;right:auto!important;bottom:auto!important}
+  body.aac-round.aac-in #sws-arcade-exit{left:96px!important}
 </style>
 <link rel="canonical" href="https://lucidwinds.com/satellites/abduct-a-chameleon/">
 </head>
@@ -2580,7 +2583,7 @@ function drawRoundHUD(){
       txt('HIDE + PAINT YOURSELF', vpW/2, 84, 13, COL.amber,'center','800');
       txt('the hunter lifts off in '+Math.ceil(hide2pLeft())+'s', vpW/2, 101, 10, COL.muted,'center','600');
     } }
-  else uiBtn('⏸', edge, 14, 40, 40, ()=> togglePause(), {rad:9, size:16});
+  else { uiBtn('⏸', edge, 14, 40, 40, ()=> togglePause(), {rad:9, size:16}); roundHits.push({x:edge-4,y:10,w:48,h:48,fn:()=>togglePause()}); }
   uiBtn(settings.muted?'🔇':'🔊', edge+46+(round.online?22:0), 14, 40, 40, ()=> setMuted(!settings.muted), {rad:9, size:14});
   // MODE pill (always visible, always the one road ALL the way home to Move)
   { const held = ctrlMode==='PAINT' && camLock;
@@ -2800,7 +2803,7 @@ function drawHuntHUD(){
   panel(vpW-96,12,84,40,9); txt(ts, vpW-54,32,20, round.timeLeft<=15?COL.danger:COL.txt,'center','700'); txt('HUNT', vpW-54,48,8,COL.muted,'center','700');
   if(round.online){ uiBtn('LEAVE',14,14,62,40,()=>{ netLeave(); gotoTitle(); },{rad:9,size:11,color:COL.danger,stroke:COL.danger});
     uiBtn(settings.muted?'🔇':'🔊',82,14,40,40,()=>setMuted(!settings.muted),{rad:9,size:14}); }
-  else { uiBtn('⏸',14,14,40,40,()=>togglePause(),{rad:9,size:16});
+  else { uiBtn('⏸',14,14,40,40,()=>togglePause(),{rad:9,size:16}); roundHits.push({x:10,y:10,w:48,h:48,fn:()=>togglePause()});
   uiBtn(settings.muted?'🔇':'🔊',60,14,40,40,()=>setMuted(!settings.muted),{rad:9,size:14}); }
   // hide-phase banner: the hunter's ship is grounded while the hider paints
   if(round.online && round.hide2pNet>0){
@@ -3319,6 +3322,21 @@ function togglePause(){ if(appState!=='ROUND') return;
   else if(roundState==='PAUSED') resumeRound(); }
 function resumeRound(){ showHelp=false; roundState='RESUME_COUNTDOWN'; round.countdown=RESUME_COUNTDOWN; round.lastCount=null; SFX.ui(); }
 function gotoTitle(){ appState='TITLE'; menuIndex=0; showHelp=false; stopAllLoops(); }
+
+/* ---- the arcade's back arrow during a round ---- */
+// Its own corner is where ⏸ sits, so for a round it moves below the top bars, and it asks before it leaves.
+// aac-in steps it in from the left edge when buttons own that edge (left hand, sideways, short screens).
+function roundLive(){ return (appState==='ROUND' && roundState!=='CAUGHT' && roundState!=='TIMEOUT') || (appState==='SETTINGS' && settingsReturn==='PAUSE'); }
+let _exitPlace=0;
+function placeExit(){
+  const v = appState!=='ROUND' ? 0 : (settings.handed!=='left' && vpH>vpW && vpH>=620 ? 1 : 2);
+  if(v===_exitPlace) return; _exitPlace=v;
+  document.body.classList.toggle('aac-round', v>0); document.body.classList.toggle('aac-in', v===2); }
+document.addEventListener('click', e=>{
+  if(!(e.target.closest && e.target.closest('#sws-arcade-exit')) || !roundLive()) return;
+  if(appState==='ROUND' && roundState==='PLAYING' && !round.online) togglePause();   // Cancel lands on Resume
+  if(!window.confirm('Leave this round?')){ e.preventDefault(); e.stopPropagation(); e.target.blur(); }
+}, true);
 // First Flight (the in-game tour) is the teacher now — no wall of text on first PLAY.
 // tutorialSeen persists for back-compat; How to Play stays one tap away on title/settings/pause.
 let firstFlight=false;
@@ -4069,7 +4087,7 @@ function drawTitle(){
     if(!LS_OK) txt('⚠ progress may not save inside the portal, open full screen to keep your XP', cx, vpH-58, 10, PAL.warn,'center','600');
   }
   // the long build line overflowed both edges of a 375px phone; the short one always fits
-  else if(vpH>=440) txt(vpW>=620?'v0.3 "Photo Loop" · offline · drag a SCANNER .json onto the window to playtest it':'v0.3 · offline', cx, vpH-14, 11, COL.muted,'center','500');
+  else if(vpH>=440) txt(vpW>=620?'v0.3.1 "Photo Loop" · offline · drag a SCANNER .json onto the window to playtest it':'v0.3.1 · offline', cx, vpH-14, 11, COL.muted,'center','500');
 }
 /* ⛔ THE MODE LIST SCROLLS NOW, AND IT HAD TO.
    This grid used to hardcode three rows: `ch=Math.min(86,(vpH*0.52)/3-gap)` with the
@@ -4565,6 +4583,7 @@ function frame(now){
     } else { drawMenu(); }
   } else { hueAnim+=realDt; stopAllLoops(); drawMenu(); }
   drawToast();
+  placeExit();
   requestAnimationFrame(frame);
 }
 
