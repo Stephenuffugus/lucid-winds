@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#0B1426">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest?v=20261204c">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261204c">
-<link rel="icon" href="./icon-192.png?v=20261204c">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208a">
+<link rel="icon" href="./icon-192.png?v=20261208a">
 <style>
 /* One flowering plant on a greenhouse bench at night. Night blue glass, one warm
    lamp, plain oval leaves, bell flowers in coral and gold; order cards and the
@@ -206,7 +206,7 @@ body.still .glow{animation:none;box-shadow:0 0 0 4px rgba(255,210,122,.35)}
     <div class="btns"><button class="btn" id="mBack">Back to the plant</button><button class="btn" id="mShelf">Plates</button></div>
     <div class="h2">Settings</div>
     <div class="btns"><button class="btn" id="mSound" aria-pressed="true">Sound on</button><button class="btn" id="mStill" aria-pressed="false">Motion on</button></div>
-    <div class="btns"><a class="btn" href="privacy.html?v=20261204c">Privacy</a></div>
+    <div class="btns"><a class="btn" href="privacy.html?v=20261208a">Privacy</a></div>
     <p class="small" style="text-align:center;margin-top:14px">Sky Wolf Studio</p>
   </div></div>
 
@@ -222,13 +222,13 @@ body.still .glow{animation:none;box-shadow:0 0 0 4px rgba(255,210,122,.35)}
     <div class="btns"><button class="btn" id="sBack">Back</button></div>
   </div></div>
 </div>
-<script src="sim.js?v=20261204c"></script>
+<script src="sim.js?v=20261208a"></script>
 <script>
 (function () {
 'use strict';
 /* ===== CONTENT ===== */
 var GAME_TITLE = 'CANOPY';            // the ONLY place the title is written (the name is not cleared)
-var VERSION = '0.3';
+var VERSION = '0.4';
 var SHOW_DEV_LINE = true;             // the quiet "In development" line; false hides it everywhere
 /* Order one retuned (model version 3: Windowsill trio gives no ties, which closes the
    laid-flat trick). OFF until the director or the owner rules; ?retune=1 turns it on
@@ -393,7 +393,7 @@ function startOrder(order, variety, seed) {
   G.real = S.newPlant(variety, order, seed);
   G.staged = []; G.drag = null; G.pickT = null;
   G.tool = FIRST_TOOL[order]; G.running = false; G.started = false; G.acc = 0;
-  G.phase = 'grow'; G.bloom = null; G.hint = 1; tallyShow(false);
+  G.phase = 'grow'; G.bloom = null; G.hint = 1; tallyShow(false); fxClear();
   rebuild(); syncUI(); persist();
 }
 function persist() {
@@ -430,6 +430,7 @@ function selectTool(t) {
 function stage(act) {
   if (!S.valid(G.view, act)) return false;
   G.staged.push(act); rebuild();
+  if (act.t === 'cut' && fxOrder() && cutsIn(G.real.log) + cutsIn(G.staged) === 1) fxPlanned();
   if (act.t === 'cut') AU.snip(); else if (act.t === 'tie') AU.click(); else AU.pluck();
   haptic(act.t === 'cut' ? 18 : 10);
   if (G.hint === 1) G.hint = 2;
@@ -438,21 +439,50 @@ function stage(act) {
 }
 function undo() {
   if (!G.staged.length) return;
-  G.staged.pop(); rebuild(); syncUI(); persist();
+  G.staged.pop(); fxClear(); rebuild(); syncUI(); persist();
 }
 function commit() {
   if (!G.staged.length) return;
+  var n0 = G.real.shoots.length; fxClear();
   for (var i = 0; i < G.staged.length; i++) S.apply(G.real, G.staged[i]);
   G.staged = []; rebuild();
+  if (fxOrder()) fxBorn(n0, true);
 }
 function playPressed() {
   touchFirst();
   if (G.phase !== 'grow') return;
-  if (G.running) { G.running = false; syncUI(); persist(); return; }
+  var t0 = performance.now(), quick = t0 - (G.playT || -1e9) < 350; G.playT = t0;
+  if (G.running) { if (quick) return; G.running = false; syncUI(); persist(); return; }   // a double tap on Start does not pause it
   commit();
+  G.holdAt = learning() && !shaped() && G.real.step <= HOLD_MAX ? Math.min(HOLD_MAX, G.real.step + HOLD_STEPS) : 1e9;
+  G.wasWin = forecastNow().win;
   G.tool = null; G.running = true; G.started = true; G.acc = STEP_MS * 0.6;  // the first step lands quickly
   if (G.hint === 2 || G.hint === 1) G.hint = 3;
   hideCallout(); syncUI(); persist();
+}
+/* Until order one has been won once, the clock and the hand look after a stranger (round four).
+   The model is untouched: only when the clock runs changes.
+   - Started with nothing cut or tied, the plant grows a moment, then stops and gives the shears
+     back (a first cut later than about step 20 can never fill order one).
+   - The moment the order can be filled, the day waits, with the hand on Bloom (the first such
+     moment is only 14 steps long, seven seconds). Resume goes on as always.
+   - The hand also points at the bloom's second button, and at Resume after a stray pause. */
+var HOLD_STEPS = 5, HOLD_MAX = 12;
+function learning() { return fxOrder() && !(Store.d.done.windowsill && Store.d.done.windowsill.won); }
+function shaped() { return G.real.log.some(function (a) { return a.t === 'cut' || a.t === 'tie'; }); }
+function holdFor(why) {
+  G.running = false;
+  if (why === 'cut') { G.tool = 'cut'; G.hint = 1; G.nudge = performance.now(); }
+  syncUI(); persist();
+}
+// the button the hand points at, if any
+function handButton(t) {
+  if (G.phase === 'preview') return learning() ? 'bPlay' : '';
+  if (G.phase !== 'grow' || G.running) return '';
+  var idle = performance.now() - (G.lastAct || 0), L = learning();
+  if (L && G.real.step > 2 && forecastNow().win) return 'bBloom';
+  if (G.staged.length) return (G.hint === 2 || L) && t >= FX.until ? 'bPlay' : '';
+  return L && G.started && G.hint !== 1 && idle > (G.tool ? 6000 : 2500) ? 'bPlay' : '';
 }
 function openRate() {
   if (!G.real || G.real.log.length >= 2) return 1;
@@ -461,7 +491,7 @@ function openRate() {
 }
 function speedPressed() { touchFirst(); G.speed = G.speed === 1 ? 3 : 1; syncUI(); persist(); }
 function haptic(ms) { try { if (!still() && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
-function touchFirst() { if (!G.touched) { G.touched = true; AU.unlock(); } }
+function touchFirst() { G.lastAct = performance.now(); if (!G.touched) { G.touched = true; AU.unlock(); } }
 
 /* ===== THE LOOP ===== */
 var lastT = 0, saveTick = 0;
@@ -473,9 +503,13 @@ function frame(t) {
     while (G.acc >= STEP_MS && n < 8) {
       G.acc -= STEP_MS; n++;
       if (G.real.step >= G.real.budget) { G.running = false; openPreview(true); break; }
+      if (G.real.step >= G.holdAt) { holdFor('cut'); break; }
+      var n0 = G.real.shoots.length;
       S.step(G.real); rebuild();
+      if (G.real.shoots.length > n0 && fxOrder()) fxBorn(n0);
       if (++saveTick % 10 === 0) persist();
       if (G.real.step >= G.real.budget) { G.running = false; openPreview(true); break; }
+      if (learning()) { var win = forecastNow().win, rose = win && !G.wasWin; G.wasWin = win; if (rose) { holdFor('win'); break; } }
     }
     if (n) syncCard();
   }
@@ -495,52 +529,68 @@ function frameCost(dt) {
   slowMs = dt > 45 ? slowMs + dt : Math.max(0, slowMs - dt);
   if (slowMs > 2500) { DPR_CAP = 1; layout(); }
 }
-function layout() {
+function layout(ease) {
   V.dpr = Math.min(DPR_CAP, window.devicePixelRatio || 1);
   V.W = window.innerWidth; V.H = window.innerHeight;
   cv.width = Math.round(V.W * V.dpr); cv.height = Math.round(V.H * V.dpr);
   var cr = $('card').getBoundingClientRect(), br = $('bar').getBoundingClientRect();
   V.top = cr.bottom + 2; V.bottom = br.top - 4;
-  V.k = camTarget(); V.bgK = 0;
+  if (ease !== true || !V.k) { V.k = camTarget(); V.pot = potTarget(); }   // a card that grew a line only moves the target: camStep eases to it
+  V.bgK = 0; sceneKey = plantKey = '';
   camApply();
 }
-/* The camera frames the plant, not the bench: the pot's foot is pinned just above the
-   tool row (so a zoom never moves it), the plant gets headroom and fills the stage, and
-   the camera eases out as the plant grows (round three: the young plant fills the stage
-   from the first second). The order's line comes into the frame as the plant nears it
-   (it is in full view, with room for the lamp, from lineNear units below it, and always
-   at the bloom); until then a tag pinned at the top of the stage says it is up there. */
-var CAM = { foot: 2, head: 9, linePx: 34, side: 6, minHalf: 16, kMax: 10.5, lineNear: 18 };
+/* The camera frames the plant, not the bench: the pot's rim is pinned (so a zoom never
+   moves it), the plant gets headroom and fills the stage, and the camera eases out as the
+   plant grows. Round four: the pot takes a sixth of the stage at most (CAM.pot is the
+   share under the rim's height; the rim stands 1.2 units over it). Close up, its foot is
+   out of sight behind the bench's front board; further out the whole pot stands on it.
+   The order's line comes into the frame as the plant nears it (from lineNear units below
+   it), or as soon as the zoom the plant needs anyway is within lineFar of showing it (it
+   is in full view at lineClose), and always at the bloom; until then the measure
+   (drawMeasure) stands for it at the top of the stage. */
+var CAM = { foot: 2, pot: 0.138, head: 9, linePx: 34, side: 6, minHalf: 16, kMax: 11.2, lineNear: 18, lineFar: 1.3, lineClose: 1.1 };
+function potTarget() { return CAM.pot * (V.bottom - V.top); }
+// the zoom at which `units` above the rim fill the stage but for `px`: the pot cropped close up, whole further out
+function fitK(units, px) { var H = V.bottom - V.top - px; return Math.max((H - potTarget()) / units, (H - CAM.foot) / (units + 17)); }
 function camTarget() {
-  var st = G.view || G.real, top = 26, minX = 42, maxX = 58, i, H = V.bottom - V.top, lineK = 99, lineMix = 0;
+  var st = G.view || G.real, top = 26, minX = 42, maxX = 58, i, lineK = 99, lineMix = 0, late = false;
   if (st) {
     top = Math.max(top, S.tallestPoint(st) + 1.5);
     for (i = 0; i < st.nodes.length; i++) if (!st.nodes[i].dead) { minX = Math.min(minX, st.nodes[i].x - 8); maxX = Math.max(maxX, st.nodes[i].x + 8); }
-    var o = S.ORDERS[st.order], late = G.phase === 'preview' || G.phase === 'bloom' || G.phase === 'result';
+    // a side shoot widens the frame little by little as it reaches for its first node, not all at once when the node forms
+    for (i = 1; i < st.shoots.length; i++) if (st.shoots[i].st === 'tip') {
+      var tw = S.tipPos(st, st.shoots[i]), reach = 8 * Math.min(1, st.shoots[i].acc / S.varOf(st).spacing);
+      minX = Math.min(minX, tw[0] - reach); maxX = Math.max(maxX, tw[0] + reach);
+    }
+    var o = S.ORDERS[st.order]; late = G.phase === 'preview' || G.phase === 'bloom' || G.phase === 'result';
     if (o.gap) { minX = Math.min(minX, 50 - o.gap / 2 - 3); maxX = Math.max(maxX, 50 + o.gap / 2 + 9); }
     if (late) {
       var f = G.bloom ? G.bloom.res : forecastNow();
       for (i = 0; i < f.blooms.length; i++) { top = Math.max(top, f.blooms[i].y + 8); minX = Math.min(minX, f.blooms[i].x - 8); maxX = Math.max(maxX, f.blooms[i].x + 8); }
     }
     if (o.maxH) {
-      lineK = (H - CAM.foot - CAM.linePx) / (o.maxH + 17);
+      lineK = fitK(o.maxH, CAM.linePx);
       lineMix = late ? 1 : Math.max(0, Math.min(1, (top + CAM.lineNear - o.maxH) / CAM.lineNear));
     }
   }
   var half = Math.max(CAM.minHalf, 50 - minX + CAM.side, maxX - 50 + CAM.side);
-  var plantK = (H - CAM.foot) / (top + 17 + CAM.head);
-  if (lineK < plantK) plantK += (lineK - plantK) * lineMix;   // the line slides into the frame, never jumps in
-  return Math.max(1, Math.min(CAM.kMax, plantK, (V.W - 8) / (2 * half)));
+  var plantK = Math.min(CAM.kMax, fitK(top + CAM.head, 0), (V.W - 8) / (2 * half));
+  if (lineK < plantK) {   // the line slides into the frame, never jumps in
+    lineMix = Math.max(lineMix, Math.min(1, (CAM.lineFar - plantK / lineK) / (CAM.lineFar - CAM.lineClose)));
+    plantK += (lineK - plantK) * lineMix;
+  }
+  return Math.max(1, plantK);
 }
 function camApply() {
-  V.ox = V.W / 2 - 50 * V.k; V.oy = V.bottom - CAM.foot - 17 * V.k;
+  V.ox = V.W / 2 - 50 * V.k; V.oy = V.bottom - Math.min(CAM.foot + 17 * V.k, V.pot);
   if (!V.bgK || Math.abs(V.k - V.bgK) / V.k > 0.004) { paintBackground(); V.bgK = V.k; }
 }
 function camStep(dt) {
   if (ptr) return;   // never move the view under a finger: a drag's angle is read through it
-  var t = camTarget();
-  if (Math.abs(t - V.k) < 0.0005) return;
-  V.k += (t - V.k) * (still() ? 1 : Math.min(1, dt / 450));
+  var t = camTarget(), p = potTarget(), e = still() ? 1 : Math.min(1, dt / 450);
+  if (Math.abs(t - V.k) < 0.0005 && Math.abs(p - V.pot) < 0.05) return;
+  V.k += (t - V.k) * e;
+  if (Math.abs(p - V.pot) >= 0.05) { V.pot += (p - V.pot) * e; V.bgK = 0; sceneKey = plantKey = ''; }
   camApply();
 }
 
@@ -588,20 +638,21 @@ function paintBackground() {
   var bulb = c.createRadialGradient(V.W / 2, ly, 0, V.W / 2, ly, 6 * lk);
   bulb.addColorStop(0, 'rgba(255,240,200,1)'); bulb.addColorStop(0.35, 'rgba(255,210,122,.9)'); bulb.addColorStop(1, 'rgba(255,180,90,0)');
   c.fillStyle = bulb; c.beginPath(); c.ellipse(V.W / 2, ly, 9 * lk, 2.6 * lk, 0, 0, 7); c.fill();
-  // the bench
-  c.fillStyle = '#2E2219'; c.fillRect(0, sy(-17), V.W, 7 * k);
-  c.fillStyle = '#4A3726'; c.fillRect(0, sy(-17), V.W, 1.6 * k);
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, sy(-24), V.W, 1 * k);
-  c.fillStyle = '#21180F'; c.fillRect(sx(4), sy(-24), 3 * k, 7 * k); c.fillRect(sx(93), sy(-24), 3 * k, 7 * k);
-  // the pot
-  c.fillStyle = 'rgba(0,0,0,.35)';
-  c.beginPath(); c.ellipse(sx(50), sy(-17), 15 * k, 1.6 * k, 0, 0, 7); c.fill();
+  // the pot, then the bench's front board over its foot (or under it, once the whole pot is in view)
+  var foot = sy(-17), edge = V.bottom - CAM.foot, whole = foot <= edge + 1;
+  if (whole) { c.fillStyle = '#4A3726'; c.fillRect(0, edge - 1.4 * k, V.W, 1.4 * k + 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(sx(50), foot, 15 * k, 1.3 * k, 0, 0, 7); c.fill(); }
   var pg = c.createLinearGradient(sx(36), 0, sx(64), 0);
   pg.addColorStop(0, '#7E3F27'); pg.addColorStop(0.45, '#B4623C'); pg.addColorStop(1, '#6A321E');
   c.fillStyle = pg; c.strokeStyle = '#2B150C'; c.lineWidth = Math.max(1, 0.35 * k);
-  c.beginPath(); c.moveTo(sx(38), sy(-1)); c.lineTo(sx(62), sy(-1)); c.lineTo(sx(59.5), sy(-17)); c.lineTo(sx(40.5), sy(-17)); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(sx(38), sy(-1)); c.lineTo(sx(62), sy(-1)); c.lineTo(sx(59.5), foot); c.lineTo(sx(40.5), foot); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.rect(sx(36.5), sy(1.2), 27 * k, 3.6 * k); c.fill(); c.stroke();
   c.fillStyle = '#2A1B12'; c.beginPath(); c.ellipse(sx(50), sy(0.9), 12.6 * k, 0.9 * k, 0, 0, 7); c.fill();
+  // close up the board hides the foot: a soft shadow where the pot goes down behind it
+  if (!whole) { var hs = c.createLinearGradient(0, edge - 16, 0, edge); hs.addColorStop(0, 'rgba(20,10,6,0)'); hs.addColorStop(1, 'rgba(20,10,6,.55)'); var hw = 12 - 2.5 * (-1 - wy(edge)) / 16; c.fillStyle = hs; c.fillRect(sx(50 - hw), edge - 16, 2 * hw * k, 16); }
+  var bd = c.createLinearGradient(0, edge, 0, V.H); bd.addColorStop(0, '#33261B'); bd.addColorStop(1, '#17100B');
+  c.fillStyle = bd; c.fillRect(0, edge, V.W, V.H - edge);
+  c.fillStyle = '#5A4430'; c.fillRect(0, edge, V.W, 4);
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, edge + 4, V.W, 2);
 }
 
 function nodeLoads(st) {
@@ -687,11 +738,15 @@ function shootAngle(st, ni) {   // the direction a node's shoot grew in, degrees
   if (!p) return 90;
   return Math.atan2(nd.y - p.y, nd.x - p.x) * 180 / Math.PI;
 }
-function drawLeaf(st, ni, j, mode, unfold, lit) {
-  var nd = st.nodes[ni], sway = SWAY ? Math.sin(NOW / 1700 + ni * 1.31 + j * 2.1) * 1.4 : 0;
+function unfoldOf(st, nd, frac) { return Math.min(1, 0.4 + (st.step + frac - nd.t) / UNFOLD); }   // leaves open smoothly between steps
+function leafDeg(st, ni, j, unfold) {   // a leaf's angle: folded up by its shoot while young, then at rest
   var deg = leafAngle(st, j);
   if (unfold < 1) { var u = (unfold - 0.4) / 0.6, y0 = shootAngle(st, ni) + (j === 0 ? YOUNG_SPREAD : -YOUNG_SPREAD); deg = y0 + (deg - y0) * u * u * (3 - 2 * u); }
-  var a = (deg + sway) * Math.PI / 180;
+  return deg;
+}
+function drawLeaf(st, ni, j, mode, unfold, lit) {
+  var nd = st.nodes[ni], sway = SWAY ? Math.sin(NOW / 1700 + ni * 1.31 + j * 2.1) * 1.4 : 0;
+  var a = (leafDeg(st, ni, j, unfold) + sway) * Math.PI / 180;
   leafShape(nd.x, nd.y, a, 8 * unfold, 3.3 * unfold, mode, hash(ni * 2 + j + 7), Math.max(0, 1 - (st.step - nd.t) / 40), lit);
 }
 // one leaf from its base (bx, by) along angle a (radians, y up), len and wid in units
@@ -744,14 +799,14 @@ function drawPlant(st, opts) {
     var nd = st.nodes[i];
     if (nd.dead) continue;
     if (opts.only && !opts.only[nd.sh]) continue;
-    var unfold = Math.min(1, 0.4 + (st.step + (opts.frac || 0) - nd.t) / UNFOLD);   // leaves open smoothly between steps
+    var unfold = unfoldOf(st, nd, opts.frac || 0);
     var newLeaf = opts.newFrom != null && nd.sh >= opts.newFrom;
     for (var j = 0; j < 2; j++) if (nd.lv[j]) drawLeaf(st, i, j, newLeaf ? 'ghost' : 'solid', unfold, info.lit ? info.lit[i * 2 + j] : null);
   }
   // every growing tip's young pair (round three), under the stems like the other leaves
   if (!opts.noBuds) for (i = 0; i < st.shoots.length; i++) {
     sh = st.shoots[i];
-    if (sh.st !== 'tip' || (opts.only && !opts.only[i])) continue;
+    if (sh.st !== 'tip' || (opts.only && !opts.only[i]) || (opts.hide && opts.hide[i] > NOW)) continue;
     var tq = S.tipPos(st, sh); if (opts.rise) tq[1] += opts.rise[i] || 0;
     drawTipLeaves(st, i, tq, opts.newFrom != null && i >= opts.newFrom ? 'ghost' : 'solid');
   }
@@ -761,6 +816,7 @@ function drawPlant(st, opts) {
       sh = st.shoots[i];
       if (sh.st === 'gone') continue;
       if (opts.only && !opts.only[i]) continue;
+      if (opts.hide && opts.hide[i] > NOW) continue;
       var isNew = opts.newFrom != null && i >= opts.newFrom;
       pts = shootPts(st, sh, opts.rise ? (opts.rise[i] || 0) : 0);
       for (a = 1; a < pts.length; a++) {
@@ -793,10 +849,13 @@ function drawPlant(st, opts) {
   for (i = 0; i < st.shoots.length; i++) {
     sh = st.shoots[i];
     if (opts.only && !opts.only[i]) continue;
+    if (opts.hide && opts.hide[i] > NOW) continue;
     if (sh.st === 'tip' && !opts.noTips) {
       var tp = S.tipPos(st, sh); if (opts.rise) tp[1] += opts.rise[i] || 0;
       if (opts.newFrom != null && i >= opts.newFrom) {
-        ctx.fillStyle = 'rgba(255,231,176,.22)'; ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), Math.max(8, 2.6 * k), 0, 7); ctx.fill();
+        var hr = Math.max(9, 3 * k), hg = ctx.createRadialGradient(sx(tp[0]), sy(tp[1]), 0, sx(tp[0]), sy(tp[1]), hr);
+        hg.addColorStop(0, 'rgba(255,231,176,.42)'); hg.addColorStop(1, 'rgba(255,231,176,0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(sx(tp[0]), sy(tp[1]), hr, 0, 7); ctx.fill();
       }
       // a new shoot keeps a soft glow for its first moments, so the eye finds it
       var age = sh.born == null ? 99 : st.step - sh.born;
@@ -824,14 +883,17 @@ function drawPlant(st, opts) {
 /* A still plant is drawn once into its own layer and copied each frame until it changes. */
 var plantCv = document.createElement('canvas'), plantCtx = plantCv.getContext('2d'), plantKey = '';
 function drawPlantLayer() {
-  var key = G.ver + '|' + (G.preview ? 'p' : 'r') + '|' + V.k.toFixed(4) + '|' + V.W + 'x' + V.H + '|' + V.dpr;
+  var wait = G.preview && NOW < FX.ghostAt;   // the new shoots wait for the light
+  var key = G.ver + '|' + (G.preview ? 'p' : 'r') + (wait ? 'w' : '') + '|' + V.k.toFixed(4) + '|' + V.W + 'x' + V.H + '|' + V.dpr;
   if (key !== plantKey) {
     plantKey = key;
     if (plantCv.width !== cv.width || plantCv.height !== cv.height) { plantCv.width = cv.width; plantCv.height = cv.height; }
     plantCtx.setTransform(1, 0, 0, 1, 0, 0); plantCtx.clearRect(0, 0, plantCv.width, plantCv.height);
     plantCtx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
     var keep = ctx; ctx = plantCtx;
-    if (G.preview) drawPlant(G.preview, { newFrom: G.real.shoots.length, L: lightOf() });
+    var hide = null;
+    if (wait) { hide = {}; for (var h = G.real.shoots.length; h < G.preview.shoots.length; h++) hide[h] = 1e15; }
+    if (G.preview) drawPlant(G.preview, { newFrom: G.real.shoots.length, L: lightOf(), hide: hide });
     else drawPlant(G.view, { L: lightOf() });
     ctx = keep;
   }
@@ -880,7 +942,7 @@ function drawSiteChanges() {
   // buds the plan would let wake: a small gold spark (a ring always means "you can pick this")
   ctx.fillStyle = 'rgba(255,226,150,.98)'; ctx.strokeStyle = 'rgba(40,24,6,.7)'; ctx.lineWidth = 1;
   for (var n = 0; n < G.real.nodes.length; n++) for (var jj = 0; jj < 2; jj++) {
-    if (budReady(G.preview, Lp, n, jj) && !budReady(G.real, Lr, n, jj)) {
+    if (budReady(G.preview, Lp, n, jj) && !budReady(G.real, Lr, n, jj) && fxLit(n, jj)) {
       var bp = S.budPos(G.preview, n, jj), cx2 = sx(bp[0]), cy2 = sy(bp[1] + 0.4), R = Math.max(5, 1.6 * k), r2 = R * 0.32;
       ctx.beginPath();
       for (var q = 0; q < 8; q++) { var ang = q * Math.PI / 4, rr = q % 2 ? r2 : R; ctx.lineTo(cx2 + Math.cos(ang) * rr, cy2 + Math.sin(ang) * rr); }
@@ -928,29 +990,71 @@ function drawZones(st, t) {
     tag(gr + 6, gy, String(o.gap), '#E7B24C', '#1A1408');
   }
   if (o.maxH) {
-    var y = sy(o.maxH), pin = V.top + 18;
+    var y = sy(o.maxH), pin = measurePin();
+    ctx.setLineDash([7, 5]); ctx.lineWidth = 2;
     if (y >= pin) {
-      ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(231,178,76,.85)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(sx(3), y); ctx.lineTo(sx(97), y); ctx.stroke(); ctx.setLineDash([]);
-      tag(sx(97), y, String(o.maxH), '#E7B24C', '#1A1408');
+      ctx.strokeStyle = 'rgba(231,178,76,.9)';
+      ctx.beginPath(); ctx.moveTo(sx(3), y); ctx.lineTo(Math.min(sx(97), measureX()), y); ctx.stroke();
     } else {
-      // the line is above the frame: a short stub at the edge and its tag, pointing up
-      ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(231,178,76,.6)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(V.W - 96, pin); ctx.lineTo(V.W - 6, pin); ctx.stroke(); ctx.setLineDash([]);
-      tag(V.W, pin, String(o.maxH), '#E7B24C', '#1A1408', true);
+      // the line is above the frame: it reaches in from the measure and fades out
+      var fx = measureX(), fg2 = ctx.createLinearGradient(fx - 190, 0, fx - 70, 0);
+      fg2.addColorStop(0, 'rgba(231,178,76,0)'); fg2.addColorStop(1, 'rgba(231,178,76,.8)'); ctx.strokeStyle = fg2;
+      ctx.beginPath(); ctx.moveTo(fx - 190, pin); ctx.lineTo(fx, pin); ctx.stroke();
     }
+    ctx.setLineDash([]);
   }
 }
-function tag(x, y, text, bgc, fg, up) {
+/* The measure (round four): a paper strip at the right of the stage, from the pot's rim up to
+   the order's line. Green is how tall the plant is; the pale green above it is how far it
+   will stretch when it blooms, with that height in a pill (the number the card calls
+   "tallest" and the judge reads). The gold tag is the line, with a red hatched end over it:
+   keep under. While the line is above the frame the strip is squeezed to fit, so the plant
+   can be seen climbing toward it from the first second; once the line is in the frame the
+   strip is true to the plant beside it. */
+var mea = { ver: -1, st: null, now: 0, top: 0 }, MEA_W = 14;
+function measurePin() { return V.top + 32; }
+function measureX() { return Math.min(V.W - 6, V.W / 2 + 258) - MEA_W; }
+function drawMeasure(st) {
+  var o = S.ORDERS[st.order]; if (!o.maxH) return;
+  var B = (G.phase === 'bloom' || G.phase === 'result') && G.bloom;
+  if (mea.ver !== G.ver || mea.st !== st) { mea.ver = G.ver; mea.st = st; mea.now = S.tallestPoint(st); mea.top = forecastNow().tallest; }
+  var now = mea.now, top = B ? B.res.tallest : mea.top;
+  if (B) now += (top - now) * (B.ease || 0);
+  var x = measureX(), y0 = sy(0), yL = Math.max(sy(o.maxH), measurePin()), u = (y0 - yL) / o.maxH, cap = 15, over = top >= o.maxH, q;
+  function Y(h) { return Math.max(yL - cap + 2, y0 - h * u); }
+  // the paper, and its red hatched end over the line
+  ctx.fillStyle = 'rgba(8,14,30,.55)'; ctx.fillRect(x - 1.5, yL - cap - 1.5, MEA_W + 3, y0 - yL + cap + 3);
+  ctx.fillStyle = '#E9DFC6'; ctx.fillRect(x, yL, MEA_W, y0 - yL);
+  ctx.fillStyle = '#F3D3C8'; ctx.fillRect(x, yL - cap, MEA_W, cap);
+  ctx.strokeStyle = '#B23A2A'; ctx.lineWidth = 2; ctx.beginPath();
+  for (q = 0; q < 3; q++) { ctx.moveTo(x, yL - q * 5 - 1); ctx.lineTo(x + MEA_W, yL - q * 5 - 4); }
+  ctx.stroke();
+  // how tall it is, and how far it will stretch at bloom
+  ctx.fillStyle = over ? '#EBA798' : '#B9D39A'; ctx.fillRect(x, Y(top), MEA_W, y0 - Y(top));
+  ctx.fillStyle = '#4E8A3C'; ctx.fillRect(x, Y(now), MEA_W, y0 - Y(now));
+  // a tick every ten
+  ctx.strokeStyle = 'rgba(43,42,38,.6)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (q = 10; q < o.maxH; q += 10) { var ty = Math.round(y0 - q * u) + 0.5; ctx.moveTo(x, ty); ctx.lineTo(x + (q % 20 ? 4 : 7), ty); }
+  ctx.stroke();
+  // the line's tag, then the plant's pill (which gives way to the tag; its point stays true)
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.font = '700 15px ui-serif, Georgia, serif';
+  var tx = 'under ' + o.maxH, w = ctx.measureText(tx).width + 16;
+  ctx.fillStyle = '#E7B24C'; roundRect(x - 5 - w, yL - 13, w, 26, 7); ctx.fill(); ctx.fillRect(x - 6, yL - 1.5, MEA_W + 6, 3);
+  ctx.fillStyle = '#1A1408'; ctx.fillText(tx, x + 3 - w, yL + 1);
+  var yt = Y(top), yp = over ? yL + 27 : Math.max(yt, yL + 27), num = String(Math.round(top)), pw;
+  ctx.font = '700 14px ui-serif, Georgia, serif'; pw = ctx.measureText(num).width + 14;
+  ctx.fillStyle = over ? '#B23A2A' : '#3F6B3A';
+  roundRect(x - 9 - pw, yp - 11, pw, 22, 8); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 10, yp - 6); ctx.lineTo(x + 1, yt); ctx.lineTo(x - 10, yp + 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#F1E8D2'; ctx.fillText(num, x - 2 - pw, yp + 1);
+}
+function tag(x, y, text, bgc, fg) {
   ctx.font = '600 12px ui-serif, Georgia, serif';
-  var w = ctx.measureText(text).width + 10 + (up ? 11 : 0);
+  var w = ctx.measureText(text).width + 10;
   x = Math.min(V.W - w - 2, x);
   ctx.fillStyle = bgc; roundRect(x, y - 9, w, 18, 9); ctx.fill();
-  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 5 + (up ? 11 : 0), y + 0.5);
-  if (up) {   // a small arrow: the line is higher up
-    ctx.strokeStyle = fg; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x + 6, y + 2.5); ctx.lineTo(x + 10, y - 2.5); ctx.lineTo(x + 14, y + 2.5); ctx.moveTo(x + 10, y - 2.5); ctx.lineTo(x + 10, y + 5); ctx.stroke();
-  }
+  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 5, y + 0.5);
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -960,16 +1064,88 @@ function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
    only on the ones nearest the finger (or the mouse), at most RING_N within RING_PX, so
    a busy plant stays readable. A plant with RING_N targets or fewer rings them all. */
 var RING_N = 8, RING_PX = 110;
-function markPath(kind, x, y) {
+function markPath(kind, x, y, small) {
   if (kind === 'tie') { ctx.moveTo(x, y - 4.6); ctx.lineTo(x + 4.6, y); ctx.lineTo(x, y + 4.6); ctx.lineTo(x - 4.6, y); ctx.closePath(); return; }
-  var a = kind === 'cut' ? 0.7071 : 1, b = kind === 'cut' ? 0.7071 : 0, r0 = 1.9, r1 = 5.4;
+  var a = kind === 'cut' ? 0.7071 : 1, b = kind === 'cut' ? 0.7071 : 0, r0 = small ? 1.3 : 1.9, r1 = small ? 3.9 : 6;
   for (var q = 0; q < 4; q++) {
     var cx = q === 0 ? a : q === 1 ? -b : q === 2 ? -a : b, cy = q === 0 ? b : q === 1 ? a : q === 2 ? -b : -a;
     ctx.moveTo(x + cx * r0, y + cy * r0); ctx.lineTo(x + cx * r1, y + cy * r1);
   }
 }
+/* The light a cut sends (round four, order one only): it leaves the cut end, runs down the
+   stem and out to each bud the cut wakes, and the bud flares as it arrives. It runs when the
+   first cut is planned (the two new shoots are drawn only once it reaches them, and each
+   gold spark lights as it passes), again when the plan is started, and once for each bud
+   that wakes later because of the cut. Drawing only: the model and the save never know. */
+var RUN = { wait: 180, pxMs: 0.24, stay: 520, flare: 620 };
+var FX = { runs: [], hide: {}, ghostAt: 0, until: 0 };
+function fxClear() { FX.runs = []; FX.hide = {}; FX.ghostAt = 0; FX.until = 0; }
+function cutsIn(log) { return log.filter(function (a) { return a.t === 'cut'; }).length; }
+// one run from shoot ix's cut end to bud j of node ni on that shoot; returns when it arrives
+function fxRun(st, ix, ni, j, t0, fast) {
+  var sh = st.shoots[ix]; if (!sh.cutAt) return 0;
+  var pts = [[sh.cutAt[0], sh.cutAt[1]]], len = 0, a;
+  for (a = sh.n.length - 1; a >= 0; a--) { var nd = st.nodes[sh.n[a]]; pts.push([nd.x, nd.y]); if (sh.n[a] === ni) break; }
+  if (a < 0) return 0;
+  var b = S.budPos(st, ni, j); pts.push([b[0], b[1] + 0.4]);
+  for (a = 1; a < pts.length; a++) len += Math.hypot(pts[a][0] - pts[a - 1][0], pts[a][1] - pts[a - 1][1]);
+  var go = t0 + (still() ? 0 : fast ? 40 : RUN.wait), end = go + (still() ? 0 : len * V.k / (RUN.pxMs * (fast ? 1.6 : 1)));
+  FX.runs.push({ pts: pts, len: len, go: go, end: end, n: ni, j: j });
+  FX.until = Math.max(FX.until, end + RUN.stay);
+  return end;
+}
+// the first cut was just planned: light runs to the two shoots it starts and to every bud it lets wake
+function fxPlanned() {
+  var t0 = performance.now(), i, j, at = 0, Lr = lightReal(), Lp = lightOf();
+  fxClear();
+  for (i = G.real.shoots.length; i < G.preview.shoots.length; i++) { var sh = G.preview.shoots[i]; at = Math.max(at, fxRun(G.preview, 0, sh.b, sh.bj, t0)); }
+  FX.ghostAt = at;
+  for (i = 0; i < G.real.nodes.length; i++) for (j = 0; j < 2; j++) if (budReady(G.preview, Lp, i, j) && !budReady(G.real, Lr, i, j)) fxRun(G.preview, 0, i, j, t0);
+}
+// shoots from index n0 on are new on the real plant: if a cut end stands over their bud, the light runs to each
+function fxBorn(n0, planned) {   // planned: they were on show as dashes already, so they are not hidden again
+  var t0 = performance.now();
+  for (var i = n0; i < G.real.shoots.length; i++) {
+    var sh = G.real.shoots[i], from = G.real.nodes[sh.b].sh;
+    if (G.real.shoots[from].st === 'cut') { var e = fxRun(G.real, from, sh.b, sh.bj, t0, true); if (e && !planned && !still()) FX.hide[i] = e; }
+  }
+}
+function drawRuns(t) {
+  if (!FX.runs.length) return;
+  if (t > FX.until + RUN.flare) { fxClear(); return; }
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (var r = 0; r < FX.runs.length; r++) {
+    var R = FX.runs[r], f = R.end > R.go ? Math.max(0, Math.min(1, (t - R.go) / (R.end - R.go))) : 1, a = t <= R.end ? 1 : Math.max(0, 1 - (t - R.end) / RUN.stay);
+    var x = sx(R.pts[0][0]), y = sy(R.pts[0][1]), left = f * R.len, i, g;
+    if (a > 0) {
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (i = 1; i < R.pts.length && left > 0; i++) {
+        var p = R.pts[i - 1], q = R.pts[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), u = d ? Math.min(1, left / d) : 1;
+        x = sx(p[0] + (q[0] - p[0]) * u); y = sy(p[1] + (q[1] - p[1]) * u); left -= d;
+        ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(255,196,96,' + (0.4 * a).toFixed(2) + ')'; ctx.lineWidth = Math.max(8, 1.3 * V.k); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,244,208,' + (0.95 * a).toFixed(2) + ')'; ctx.lineWidth = Math.max(2.5, 0.36 * V.k); ctx.stroke();
+      if (f < 1) {
+        g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, 'rgba(255,250,226,1)'); g.addColorStop(0.3, 'rgba(255,220,140,.75)'); g.addColorStop(1, 'rgba(255,200,110,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, 7); ctx.fill();
+      }
+    }
+    if (t >= R.end && t < R.end + RUN.flare) {   // it arrives: the bud flares
+      var e = (t - R.end) / RUN.flare, b = R.pts[R.pts.length - 1], bx = sx(b[0]), by = sy(b[1]), gr = 14 + 16 * (still() ? 0.5 : e);
+      g = ctx.createRadialGradient(bx, by, 0, bx, by, gr); g.addColorStop(0, 'rgba(255,246,214,' + (0.95 * (1 - e)).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,206,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, gr, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,231,176,' + (1 - e).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by, gr * 0.8, 0, 7); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+// has the light reached this bud yet? (its spark waits for it)
+function fxLit(n, j) { for (var r = 0; r < FX.runs.length; r++) if (FX.runs[r].n === n && FX.runs[r].j === j) return NOW >= FX.runs[r].end; return true; }
+function fxOrder() { return !!G.real && G.real.order === 'windowsill'; }
 function drawTargets(t) {
-  if (!G.tool || G.phase !== 'grow') return;
+  if (!G.tool || G.phase !== 'grow' || (G.preview && t < FX.ghostAt)) return;
+  if (G.tool === 'cut' && G.hint === 2 && G.staged.length && !ptr && learning()) return;   // the plan is made: the hand says Start
   var list = targets(G.tool, G.view), k = V.k, pulse = still() ? 0.6 : 0.5 + 0.5 * Math.sin(t / 260), i, marks = [], kind = G.tool;
   if (G.tool === 'tie') {
     var seen = {};
@@ -978,7 +1154,7 @@ function drawTargets(t) {
       var sh = G.view.shoots[list[i].sh];
       marks.push({ x: sx(sh.ox), y: sy(sh.oy), r: Math.min(15, Math.max(8, 1.6 * k)) });
     }
-  } else for (i = 0; i < list.length; i++) marks.push({ x: sx(list[i].x), y: sy(list[i].y), r: Math.min(15, Math.max(8, (list[i].kind === 'leaf' ? 1.1 : 1.8) * k)) });
+  } else for (i = 0; i < list.length; i++) if (!list[i].bare) { var lf = list[i].kind === 'leaf'; marks.push({ x: sx(list[i].x), y: sy(list[i].y), small: lf, ring: list[i].kind === 'shoot', r: lf ? 8 : Math.min(15, Math.max(9, 1.8 * k)) }); }
   var anchor = ptr ? { x: ptr.x, y: ptr.y } : G.hover;
   if (marks.length <= RING_N) marks.forEach(function (m) { m.ring = true; });
   else if (anchor) {
@@ -988,7 +1164,7 @@ function drawTargets(t) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // every mark in one path: a dark edge under, lamp gold on top
   ctx.beginPath();
-  for (i = 0; i < marks.length; i++) markPath(kind, marks[i].x, marks[i].y);
+  for (i = 0; i < marks.length; i++) markPath(kind, marks[i].x, marks[i].y, marks[i].small);
   ctx.strokeStyle = 'rgba(8,14,30,.8)'; ctx.lineWidth = 3.6; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,214,140,' + (0.7 + 0.25 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,214,140,' + (0.45 + 0.35 * pulse).toFixed(2) + ')'; ctx.lineWidth = 1.5;
@@ -1014,6 +1190,8 @@ function drawHintGlow(t) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, gr, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,231,176,' + (0.6 + 0.4 * pulse).toFixed(2) + ')'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x, y, Math.max(9, 2.6 * k), 0, 7); ctx.stroke();
+  var nd = G.nudge ? (t - G.nudge) / 700 : 1;   // the plant just gave the shears back: one wide ring
+  if (nd >= 0 && nd < 1) { ctx.strokeStyle = 'rgba(255,231,176,' + (1 - nd).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 70 - 44 * nd, 0, 7); ctx.stroke(); }
   // the tool itself, small, glowing beside the target
   var gx = x - Math.max(24, 6.5 * k), gy = y - Math.max(16, 3.5 * k), s2 = Math.max(9, 2.6 * k);
   ctx.save(); ctx.translate(gx, gy); ctx.strokeStyle = '#FFE7B0'; ctx.lineWidth = 2; ctx.lineCap = 'round';
@@ -1072,12 +1250,14 @@ function draw(t) {
   NOW = t; SWAY = !plan && G.running && !still() && st.nodes.length < 48;   // big plants hold still and are cached
   drawScene(lightOf(), plan || !!G.preview);
   drawZones(st, t);
-  if (G.phase === 'bloom' || G.phase === 'result') { drawBloomScene(t); drawCallout(); return; }
-  if (SWAY) drawPlant(st, { L: lightOf(), frac: G.running ? Math.min(1, G.acc / STEP_MS) : 0 });
+  if (G.phase === 'bloom' || G.phase === 'result') { drawBloomScene(t); drawMeasure(st); drawCallout(); return; }
+  if (SWAY) drawPlant(st, { L: lightOf(), hide: FX.hide, frac: G.running ? Math.min(1, G.acc / STEP_MS) : 0 });
   else drawPlantLayer();
   if (G.preview) drawRemoved(G.real, G.preview);
   if (G.phase === 'preview') drawPreviewGhosts();
+  drawMeasure(st);
   drawSiteChanges();
+  drawRuns(t);
   drawHintGlow(t);
   drawTargets(t);
   drawCallout();
@@ -1088,18 +1268,7 @@ function targets(tool, st) {
   if (tool === 'cut') {
     S.activeShoots(st).forEach(function (ix) { var p = S.tipPos(st, st.shoots[ix]); out.push({ kind: 'cut', sh: ix, x: p[0], y: p[1] }); });
   } else if (tool === 'pluck') {
-    for (i = 0; i < st.nodes.length; i++) {
-      var nd = st.nodes[i]; if (nd.dead) continue;
-      for (j = 0; j < 2; j++) if (nd.lv[j]) {
-        var a = leafAngle(st, j) * Math.PI / 180;
-        out.push({ kind: 'leaf', n: i, j: j, x: nd.x + Math.cos(a) * 4.4, y: nd.y + Math.sin(a) * 4.4 });
-      }
-    }
-    for (i = 1; i < st.shoots.length; i++) {
-      var sh = st.shoots[i]; if (sh.st === 'gone') continue;
-      var p0 = [sh.ox, sh.oy], p1 = sh.n.length ? [st.nodes[sh.n[0]].x, st.nodes[sh.n[0]].y] : S.tipPos(st, sh);
-      out.push({ kind: 'shoot', sh: i, x: (p0[0] + p1[0]) / 2, y: (p0[1] + p1[1]) / 2 });
-    }
+    return pluckMarks(st);
   } else if (tool === 'tie') {
     if (st.ties <= 0) return out;
     for (i = 0; i < st.shoots.length; i++) {
@@ -1111,12 +1280,65 @@ function targets(tool, st) {
   return out;
 }
 function nearest(tool, st, px, py) {
-  var list = targets(tool, st), best = null, bd = 1e18;
+  var list = targets(tool, st), best = null, bd = 1e18, own = null, od = 1e18;
   for (var i = 0; i < list.length; i++) {
     var dx = sx(list[i].x) - px, dy = sy(list[i].y) - py, d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = list[i]; }
+    if (!list[i].bare && d < od) { od = d; own = list[i]; }
   }
-  return best;
+  // a mark owns the thumb's width around it; a leaf without a mark answers clear of them, or touched dead on
+  return own && od <= MARK.own * MARK.own && bd > od * 0.08 ? own : best;
+}
+/* Pluck marks (round four). Every side shoot has ONE mark, on its own stem, slid along it to
+   where it stands clear of the others (a shoot's mark used to sit on its leaf's mark). Leaves
+   come second: a leaf's mark goes where it is a thumb's width (MARK.gap) from every other mark,
+   and a leaf with no such room shows none (it can still be picked, by touching the leaf
+   itself). A mark that has a good place keeps it while the plant or the zoom changes a little. */
+var MARK = { gap: 44, own: 26 }, markMemo = { st: null, ver: -1, k: 0, out: null, at: {} };
+function pluckMarks(st) {
+  var mm = markMemo;
+  if (mm.out && mm.st === st && mm.ver === G.ver && mm.k === V.k && mm.oy === V.oy) return mm.out;
+  if (mm.real !== G.real) { mm.real = G.real; mm.at = {}; }
+  var k = V.k, out = [], cand = [], at = [], i, j, q, pass;
+  for (i = 1; i < st.shoots.length; i++) {
+    var sh = st.shoots[i]; if (sh.st === 'gone') continue;
+    // places along the shoot's stem, from a little way up it to its end
+    var pts = [[sh.ox, sh.oy]], c = [], run = 0;
+    for (j = 0; j < sh.n.length; j++) pts.push([st.nodes[sh.n[j]].x, st.nodes[sh.n[j]].y]);
+    if (sh.st === 'tip') pts.push(S.tipPos(st, sh)); else if (sh.cutAt) pts.push(sh.cutAt);
+    for (j = 1; j < pts.length; j++) {
+      var ax = pts[j - 1], bx = pts[j], ln = Math.hypot(bx[0] - ax[0], bx[1] - ax[1]), n = Math.max(1, Math.round(ln / 1.2));
+      for (q = 1; q <= n; q++) c.push({ x: ax[0] + (bx[0] - ax[0]) * q / n, y: ax[1] + (bx[1] - ax[1]) * q / n, s: run + ln * q / n });
+      run += ln;
+    }
+    if (!c.length) c.push({ x: sh.ox, y: sh.oy, s: 0 });
+    while (c.length > 1 && c[0].s < Math.min(2, run * 0.6)) c.shift();
+    cand.push({ sh: i, c: c, want: mm.at[i] == null ? Math.min(run, 5.5) : mm.at[i], keep: mm.at[i] != null });
+  }
+  function clear(x, y, skip) { var m = 1e9; for (var r = 0; r < at.length; r++) if (r !== skip && at[r]) m = Math.min(m, Math.hypot(at[r].x - x, at[r].y - y)); return m * k; }
+  for (i = 0; i < cand.length; i++) at.push(null);
+  for (pass = 0; pass < 4; pass++) for (i = 0; i < cand.length; i++) {
+    var best = null, bs = -1e9;
+    for (q = 0; q < cand[i].c.length; q++) {
+      var o = cand[i].c[q], sc = Math.min(MARK.gap, clear(o.x, o.y, i)) - Math.abs(o.s - cand[i].want) * (cand[i].keep ? 1.6 : 0.8);
+      if (sc > bs) { bs = sc; best = o; }
+    }
+    at[i] = best;
+  }
+  for (i = 0; i < cand.length; i++) { mm.at[cand[i].sh] = at[i].s; out.push({ kind: 'shoot', sh: cand[i].sh, x: at[i].x, y: at[i].y }); }
+  var room = [5, 6.6, 3.6];
+  for (i = 0; i < st.nodes.length; i++) {
+    var nd = st.nodes[i]; if (nd.dead) continue;
+    for (j = 0; j < 2; j++) if (nd.lv[j]) {
+      var un = unfoldOf(st, nd, 0), a = leafDeg(st, i, j, un) * Math.PI / 180, ca = Math.cos(a) * un, sa = Math.sin(a) * un, put = -1;
+      for (q = 0; q < 3 && put < 0; q++) if (clear(nd.x + ca * room[q], nd.y + sa * room[q], -1) >= MARK.gap) put = room[q];
+      var lm = { kind: 'leaf', n: i, j: j, x: nd.x + ca * (put < 0 ? 5 : put), y: nd.y + sa * (put < 0 ? 5 : put), bare: put < 0 };
+      if (put >= 0) at.push(lm);
+      out.push(lm);
+    }
+  }
+  mm.st = st; mm.ver = G.ver; mm.k = k; mm.oy = V.oy; mm.out = out;
+  return out;
 }
 function actOf(tg) {
   if (!tg) return null;
@@ -1130,6 +1352,7 @@ var ptr = null;  // the pointer that is choosing, if any
 function onDown(e) {
   if (G.phase !== 'grow') return;
   touchFirst();
+  if (learning() && G.hint === 1 && !G.running && !G.tool) { G.tool = 'cut'; syncUI(); }   // the hand points at the tip: a touch cuts
   if (!G.tool) {
     // no tool chosen: a touch on the bench nudges the tool row
     pulseTools(); return;
@@ -1182,10 +1405,14 @@ function onUp(e) {
   if (G.tool === 'tie' && G.drag) {
     var act = G.drag.act; G.drag = null; G.pickT = null;
     if (act && wasMoved) { rebuild(); stage(act); hideCallout(); }
+    else if (learning() && G.hint === 1) { hideCallout(); rebuild(); G.tool = 'cut'; stage({ t: 'cut', sh: 0 }); }   // tapped, not dragged, where the hand says cut
     else { rebuild(); flashCallout('Drag a branch to bend it'); }
     return;
   }
   var tg = G.pickT; G.pickT = null; hideCallout();
+  // order one's first plan is one cut: until it is started, another needs a touch right on its mark
+  if (tg && tg.kind === 'cut' && learning() && G.hint === 2 && G.staged.length &&
+      (performance.now() < FX.until || Math.hypot(sx(tg.x) - e.clientX, sy(tg.y) - e.clientY) > 22)) return;
   var act2 = actOf(tg);
   if (act2) stage(act2);
 }
@@ -1245,10 +1472,8 @@ function hintTarget() {
   if (tool === 'cut') { var p = S.tipPos(st, st.shoots[0]); return st.shoots[0].st === 'tip' ? { x: p[0], y: p[1], tool: 'cut' } : null; }
   if (tool === 'tie') { var q0 = S.tipPos(st, st.shoots[0]); return st.shoots[0].tie ? null : { x: q0[0], y: q0[1], tool: 'tie', drag: true }; }
   if (tool === 'pluck') {
-    for (var i = 1; i < st.shoots.length; i++) if (st.shoots[i].st !== 'gone') {
-      var sh = st.shoots[i], q = S.tipPos(st, sh);
-      return { x: (sh.ox + q[0]) / 2, y: (sh.oy + q[1]) / 2, tool: 'pluck' };
-    }
+    var first = pluckMarks(st)[0];   // the first side shoot's own mark
+    if (first && first.kind === 'shoot') return { x: first.x, y: first.y, tool: 'pluck' };
   }
   return null;
 }
@@ -1304,8 +1529,9 @@ function placeHand(t) {
     handEl.style.transform = 'rotate(28deg)' + (press ? ' scale(.9)' : '');
     return;
   }
-  if (G.phase === 'grow' && G.hint === 2 && G.staged.length) {
-    var r = $('bPlay').getBoundingClientRect();
+  var hb = handButton(t);
+  if (hb) {
+    var r = $(hb).getBoundingClientRect();
     var ph2 = still() ? 0.5 : (t % 1600) / 1600, b = still() ? 0 : Math.sin(ph2 * Math.PI * 2) * 5;
     handEl.style.display = 'block';
     // over the button, pointing down at it
@@ -1360,6 +1586,7 @@ function bloomTick(dt) {
   var B = G.bloom; if (!B) return;
   B.t += dt / 1000;
   var e = Math.min(1, B.t / B.stretchT), ease = e * e * (3 - 2 * e);
+  B.ease = ease;
   B.res.blooms.forEach(function (b) { B.rise[b.sh] = (b.y - B.grownY[b.sh]) * ease; });
   var lastOpen = B.stretchT + (B.order.length - 1) * B.each + B.open;
   var opened = Math.floor((B.t - B.stretchT) / B.each) + 1;
@@ -1697,7 +1924,9 @@ function syncCard() {
   $('nowLine').textContent = ahead ? 'If it bloomed now: ' + f.short + '.' : '';
   var dm = $('dayMark');
   if (ahead && !busy) { dm.style.display = 'block'; dm.style.left = (100 * ahead.step / G.real.budget).toFixed(1) + '%'; } else dm.style.display = 'none';
-  $('bBloom').classList.toggle('glow', grow && !!f.win && !G.tool);
+  $('bBloom').classList.toggle('glow', grow && !!f.win && (!G.tool || (learning() && G.real.step > 2)));
+  var ready = grow && !G.running && !!f.win && G.real.step > 2 && learning();   // the day waits: Bloom is the bright button
+  $('bBloom').classList.toggle('primary', ready); $('bPlay').classList.toggle('primary', !ready);
   var extra = '';
   var burnt = main.blooms.filter(function (b) { return b.burn; }).length;
   if (burnt) extra = ' ' + burnt + (burnt === 1 ? ' bloom' : ' blooms') + ' too close to the lamp.';
@@ -1751,16 +1980,17 @@ window.addEventListener('keydown', function (e) {
 });
 window.addEventListener('resize', function () { layout(); });
 // the card grows a line when a forecast wraps: the stage below it follows
-if (window.ResizeObserver) new ResizeObserver(function () { if (V.W) layout(); }).observe($('card'));
+if (window.ResizeObserver) new ResizeObserver(function () { if (V.W) layout(true); }).observe($('card'));
 document.addEventListener('visibilitychange', function () { if (document.hidden) { G.running = false; syncUI(); persist(); } });
 window.addEventListener('pagehide', persist);
 
 /* the test hook */
 window.__canopy = {
-  S: S, G: G, V: V, Store: Store, sx: sx, sy: sy, targets: targets,
+  S: S, G: G, V: V, FX: FX, Store: Store, sx: sx, sy: sy, targets: targets,
+  measure: function () { var o = S.ORDERS[G.view.order]; return { now: mea.now, top: mea.top, y0: sy(0), yL: Math.max(sy(o.maxH), measurePin()), x: measureX() }; },
   digest: function () { return S.digest(G.real); }, AU: AU,
   startOrder: startOrder, stage: stage, playPressed: playPressed, openPreview: openPreview, confirmBloom: confirmBloom, openMenu: openMenu, caption: caption, icon: renderIcon,
-  parts: { drawScene: function () { drawScene(lightOf(), true); }, drawPlant: function () { drawPlant(G.view, { L: lightOf() }); }, drawZones: function () { drawZones(G.view, 0); }, drawTargets: function () { drawTargets(0); }, clearScene: function () { sceneKey = ''; plantKey = ''; } },
+  parts: { drawScene: function () { drawScene(lightOf(), true); }, drawPlant: function () { drawPlant(G.view, { L: lightOf() }); }, drawZones: function () { drawZones(G.view, 0); drawMeasure(G.view); }, drawTargets: function () { drawTargets(0); }, clearScene: function () { sceneKey = ''; plantKey = ''; } },
   dprCap: function (v) { if (v) { DPR_CAP = v; layout(); } return V.dpr; },
   drawOnce: function () { var t0 = performance.now(); draw(t0); return performance.now() - t0; }, rebuild: rebuild, syncUI: syncUI
 };
@@ -1779,7 +2009,7 @@ function boot() {
   requestAnimationFrame(function loop(t) { placeHand(t); });
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('./sw.js?v=20261204c').catch(function () {});
+    navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {});
   }
 }
 var _frame = frame, _lt = 0;
