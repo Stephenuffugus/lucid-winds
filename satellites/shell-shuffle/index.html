@@ -1053,7 +1053,8 @@
       state.streak=0; state.phase='idle'; hud(); save(); updatePause();
       const back = Math.max(1, state.level - 1);
       showBtn('Play Again (Lv '+back+')', ()=>startAt(back));
-      await delay(700); showResults(back);   /* the sheet after the reveal has been read; Play Again stays behind it */
+      await delay(700); if(state.phase==='idle') showResults(back);   /* the sheet after the reveal has been read; Play Again stays behind it.
+         A quick tap on Play Again is already the next round: the sheet used to open over it, and its own button then ran a second round on the same cups */
     }
   }
 

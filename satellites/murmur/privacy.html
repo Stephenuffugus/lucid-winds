@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Murmur · Privacy</title>
 <meta name="description" content="Murmur lives on your phone. It collects nothing about you and keeps nothing about you anywhere else.">
@@ -20,9 +21,9 @@
 <!-- RENAME: the title appears in <title>, the back link and the h1 below -->
 <a class="back" href="./">Back to Murmur</a>
 <h1>Murmur · Privacy</h1>
-<div class="sub">Last updated 30 November 2026 · Sky Wolf Studio</div>
+<div class="sub">Last updated 8 December 2026 · Sky Wolf Studio</div>
 
-<p>Murmur lives on your phone. It collects nothing about you and keeps nothing about you anywhere else. There are no accounts, no analytics of its own, no advertising, no crash reporting and no purchases inside the game.</p>
+<p>Murmur lives on your phone. It collects nothing about you and keeps nothing about you anywhere else. There are no accounts, no analytics, no advertising, no crash reporting and no purchases inside the game.</p>
 
 <h2>What the game stores, and where</h2>
 <p>Everything it remembers stays on your device, in your browser's local storage, under keys that begin <code>murmur.</code>:</p>
@@ -39,8 +40,20 @@
 <p>The game's own files come from the site you opened it on, the way any web page loads. After the first load it keeps copies of them on the device so it plays without a connection. The game itself makes no other requests. Every sound is made on the device. Pictures you save in Photo mode are saved by your browser to your device and are not sent anywhere.</p>
 
 <h2>The website it sits on</h2>
-<p>lucidwinds.com is delivered through Cloudflare, which adds its own small visit counter (Cloudflare Web Analytics) to every page of the site. It counts page loads and how fast they were. Cloudflare describes it as using no cookies and not identifying or following visitors. It is the website's, not the game's: the game sends it nothing, and the studio can switch it off for the site. Like any web server, the site also sees an ordinary file request when the page loads.</p>
+<p>The game's files come from lucidwinds.com, which is hosted by Hostinger and delivered through Cloudflare. Like any
+web server, they keep ordinary access logs of each file request: the internet address it came from, the time, the
+file asked for and the browser's name. Cloudflare also offers the site a small visit counter (Cloudflare Web Analytics)
+that it adds to pages as they are delivered. This game's pages refuse it: they carry a rule that lets nothing load from,
+and nothing be sent to, any address but the game's own, so the counter never runs here. Cloudflare may also ask the
+browser to report when a file fails to load (network error reports). The logs and those reports belong to the website,
+not the game: the game sends none of them anything.</p>
 
 <h2>Children</h2>
 <p>The game asks nothing of anyone and stores nothing that identifies anyone, so it is the same for every age.</p>
+
+<h2>Contact</h2>
+<!--email_off-->
+<!-- THE email_off FENCE IS LOAD BEARING (wardian's note): Cloudflare's email obfuscation would rewrite the mailto. -->
+<p>Questions about this policy, by email: <a href="mailto:stephen@skywolfstudio.com">stephen@skywolfstudio.com</a></p>
+<!--/email_off-->
 </body></html>

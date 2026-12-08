@@ -142,6 +142,8 @@
 
   .ring{position:relative;touch-action:none;flex:0 0 auto;-webkit-tap-highlight-color:transparent}
   .trail{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+  .leadsvg{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+  .preview .prompt.lead{font-size:16px;font-weight:600;color:var(--print)}
   .disc{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;border-radius:50%;
     background:radial-gradient(60% 55% at 42% 38%, var(--disc) 0%, var(--disc-2) 78%, #b6d3d2 100%);
     color:#0e3a56;font-family:var(--serif);font-weight:600;user-select:none;
@@ -374,7 +376,7 @@ const game = {
 };
 function levelProg(i){ if(!game.prog[i]) game.prog[i]={solved:new Set(),bonus:new Set(),rev:new Set(),claimed:false}; return game.prog[i]; }
 function serialize(){
-  return { pollen:game.pollen, current:game.current, unlocked:game.unlocked, lastSun:game.lastSun, sunStreak:game.sunStreak, sound:game.sound, seenIntro:game.seenIntro,
+  return { pollen:game.pollen, current:game.current, unlocked:game.unlocked, lastSun:game.lastSun, sunStreak:game.sunStreak, sound:game.sound, seenIntro:game.seenIntro, ...(lead.word?{lead:1}:{}),
     prog: game.prog.map(p => p && ({solved:[...p.solved], bonus:[...p.bonus], rev:[...p.rev], claimed:p.claimed})) };
 }
 function hydrate(s){
@@ -540,7 +542,7 @@ const ui = {
     }
   },
 
-  idle(){ this.preview.className="preview"; this.preview.innerHTML='<span class="prompt">trace a word</span>'; },
+  idle(){ this.preview.className="preview"; this.preview.innerHTML=lead.word?'<span class="prompt lead">Slide over T, I, P</span>':'<span class="prompt">trace a word</span>'; },
   showWord(w){ clearTimeout(this._mt); this.preview.className="preview"; this.preview.textContent=w||""; if(!w) this.idle(); },
   msg(text,kind){ this.preview.className="preview msg-"+kind+(kind==="warn"?" shake":""); this.preview.textContent=text;
     clearTimeout(this._mt); this._mt=setTimeout(()=>this.idle(),1150); },
@@ -568,6 +570,28 @@ function fit(){
   app.style.setProperty("--cell", cell+"px");
 }
 
+/* ============================ A NEW PLAYER'S FIRST WORD ============================ */
+/* The first garden used to open behind a page of text. Now it opens on the letters, and a gold dot slides over
+   T, I, P until the first word is found. Only a player with no save at all (or one who left before that word). */
+const lead = {
+  word:"", svg:null,
+  start(){ this.word="TIP"; this.svg=document.createElementNS("http://www.w3.org/2000/svg","svg"); this.svg.setAttribute("class","leadsvg"); this.svg.setAttribute("aria-hidden","true");
+    ring.node.appendChild(this.svg); this.draw(); ui.idle(); },
+  end(){ if(!this.word) return; this.word=""; this.svg.remove(); this.svg=null; game.seenIntro=true; save(); },
+  draw(){
+    if(!this.word) return;
+    const S=ring.size, pts=[...this.word].map(c=>ring.slots[ring.order.indexOf(c)]);
+    this.svg.setAttribute("width",S); this.svg.setAttribute("height",S); this.svg.setAttribute("viewBox",`0 0 ${S} ${S}`);
+    this.svg.style.display=ring.dragging?"none":"";
+    if(pts.some(p=>!p)) return;
+    const d="M"+pts.map(p=>p.x.toFixed(1)+" "+p.y.toFixed(1)).join("L");
+    const still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+    this.svg.innerHTML=`<path d="${d}" fill="none" stroke="var(--sun)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11"/>`
+      +`<circle r="17" fill="var(--sun)" fill-opacity=".4" stroke="var(--sun-deep)" stroke-width="3"${still?` cx="${pts[0].x}" cy="${pts[0].y}"`:""}>`
+      +(still?"":`<animateMotion path="${d}" dur="2.6s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;.15;.75;1"/>`)+`</circle>`;
+  },
+};
+
 /* ============================ RING + INPUT ============================ */
 const ring = {
   node:$("#ring"), svg:$("#trail"),
@@ -590,11 +614,11 @@ const ring = {
   },
   reposition(){ this.discEls.forEach((d,i)=>{ const s=this.disc;
     d.style.width=s+"px"; d.style.height=s+"px"; d.style.left=(this.slots[i].x-s/2)+"px"; d.style.top=(this.slots[i].y-s/2)+"px"; d.style.fontSize=Math.round(s*0.42)+"px"; }); },
-  setSize(s){ this.forced=Math.round(s); this.layout(); this.reposition(); this.drawTrail(); },
+  setSize(s){ this.forced=Math.round(s); this.layout(); this.reposition(); this.drawTrail(); lead.draw(); },
 
   mix(){ const perm=shuffled(this.order); this.order=perm;
     this.discEls.forEach((d,i)=>{ d.classList.add("flip"); setTimeout(()=>{ d.querySelector(".g").textContent=perm[i]; d.classList.remove("flip"); },150+i*20); });
-    this.clearSel(); },
+    this.clearSel(); lead.draw(); },
 
   local(ev){ const r=this.node.getBoundingClientRect(); const t=ev.touches?ev.touches[0]:ev; return {x:t.clientX-r.left,y:t.clientY-r.top}; },
   slotAt(p){ let best=-1,bd=1e9; for(let i=0;i<this.slots.length;i++){ const dx=p.x-this.slots[i].x,dy=p.y-this.slots[i].y,d=dx*dx+dy*dy; if(d<=this.hitR*this.hitR&&d<bd){bd=d;best=i;} } return best; },
@@ -616,13 +640,13 @@ const ring = {
   },
 
   onDown(ev){ if(overlayOpen()) return; const p=this.local(ev),i=this.slotAt(p); if(i<0) return;
-    ev.preventDefault(); this.dragging=true; this.clearSel(); this.addSlot(i); this.drawTrail(p); },
+    ev.preventDefault(); this.dragging=true; this.clearSel(); this.addSlot(i); this.drawTrail(p); lead.draw(); },
   onMove(ev){ if(!this.dragging) return; ev.preventDefault(); const p=this.local(ev),i=this.slotAt(p);
     if(i>=0){ const back=this.sel.length>=2&&this.sel[this.sel.length-2]===i;
       if(back){ const last=this.sel.pop(); this.discEls[last].classList.remove("sel"); ui.showWord(this.word()); }
       else if(!this.sel.includes(i)) this.addSlot(i); }
     this.drawTrail(p); },
-  onUp(){ if(!this.dragging) return; this.dragging=false; if(this.sel.length>=2) submit(this.word()); this.clearSel(); },
+  onUp(){ if(!this.dragging) return; this.dragging=false; if(this.sel.length>=2) submit(this.word()); else ui.idle(); this.clearSel(); lead.draw(); },
 
   keyLetter(ch){ const i=this.order.indexOf(ch); if(i<0||this.sel.includes(i)) return; this.addSlot(i); this.drawTrail(); },
   backspace(){ if(!this.sel.length) return; const i=this.sel.pop(); this.discEls[i].classList.remove("sel"); this.drawTrail(); ui.showWord(this.word()); },
@@ -636,7 +660,7 @@ let completePending=false;
 function solveWord(w){                       // marks solved + pays + animates
   const p=levelProg(game.current);
   if(p.solved.has(w)) return false;
-  p.solved.add(w);
+  lead.end(); p.solved.add(w);
   Wallet.earn(w.length*CONFIG.econ.solvePerLetter,"solve");
   Sound.solve(); buzz(14);
   ui.paint(p); ui.popWord(w); ui.burstAtWord(w);
@@ -672,7 +696,7 @@ function submit(word){
   }
   if(DICT.has(word)){                        // open-ended pressing
     if(p.bonus.has(word)){ ui.msg("already pressed","info"); return; }
-    p.bonus.add(word); sbWord(word);
+    lead.end(); p.bonus.add(word); sbWord(word);
     const reward=CONFIG.econ.bonusBase+(word.length-3)*CONFIG.econ.bonusStep;
     Wallet.earn(reward,"bonus"); Sound.press(); buzz([10,40,18]);
     ui.bumpJournal(p.bonus.size); ui.msg("pressed · +"+reward,"good"); save();
@@ -814,7 +838,7 @@ const R=ring.node;
 R.addEventListener("pointerdown",e=>{ R.setPointerCapture(e.pointerId); ring.onDown(e); });
 R.addEventListener("pointermove",e=>ring.onMove(e));
 R.addEventListener("pointerup",e=>ring.onUp(e));
-R.addEventListener("pointercancel",()=>{ ring.dragging=false; ring.clearSel(); });
+R.addEventListener("pointercancel",()=>{ ring.dragging=false; ring.clearSel(); lead.draw(); });
 
 window.addEventListener("keydown",e=>{
   if(overlayOpen()){ if(e.key==="Escape") closeScrims(); return; }
@@ -832,12 +856,13 @@ window.addEventListener("orientationchange",()=>setTimeout(fit,250));
 /* ============================ BOOT ============================ */
 (async function boot(){
   document.getElementById("boardWrap").insertAdjacentHTML("afterbegin",makeFern());
-  hydrate(await Store.load());
+  const stored=await Store.load(); hydrate(stored);
   if(game.current>game.unlocked) game.current=game.unlocked;
   $("#hintCost").textContent=CONFIG.econ.hintCost;
   refreshSun(); refreshSoundToggle();
   ui.loadLevel(game.current);
-  if(!game.seenIntro) openScrim("introScrim");
+  if(!stored||stored.lead) lead.start();
+  else if(!game.seenIntro) openScrim("introScrim");
   requestAnimationFrame(fit);
 })();
 

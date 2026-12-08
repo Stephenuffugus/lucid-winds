@@ -119,6 +119,11 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 }
 .tile{flex:0 0 auto;width:56px;height:56px;border:3px solid var(--ink);border-radius:12px;
   background:var(--paper);position:relative;padding:0;font-family:inherit}
+/* a finger's drag out of the drawer is the game's, not the browser's: with the default here the browser took
+   every touch drag for a scroll and sent pointercancel, so on a phone no part ever left the drawer. The landscape
+   dock scrolls sideways, so sideways stays the browser's there. */
+.tile{touch-action:none}
+@media (orientation:landscape){.tile{touch-action:pan-x}}
 .tile canvas{width:100%;height:100%;display:block;border-radius:9px}
 .tile .n{position:absolute;right:-4px;top:-6px;min-width:22px;height:22px;border-radius:11px;
   background:var(--ink);color:var(--paper);font-size:.7rem;font-weight:700;line-height:22px;text-align:center}
@@ -191,7 +196,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 (function(){ try{ var n=+(localStorage.getItem("doohickey_launches")||0)||0;
   localStorage.setItem("doohickey_launches",String(n+1));
   if(n<1&&!localStorage.getItem("lw_doohickey_v1")) window.SWS_MUSIC_HOLD=true; }catch(e){} })();</script>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261208a" defer></script>
 <style>
 /* THE DRAWING (POLISH 20 Nov, STYLE.md). The title was a cream page with words on it; it
    is a drafting sheet now: the board's own graph paper, FIG. 1 of a marble machine in the
@@ -294,7 +299,7 @@ html:not(.classic) .btn.ghost{color:var(--ink);border-color:#8C7A52}
       <p class="lede">Drag parts from the tray. Turn them with the dial.</p>
       <p class="lede">Press GO and watch.</p>
       <p class="lede">Tap to stop and fix it.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261123m" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261208a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -2956,7 +2961,7 @@ function drawScene(ctx, world, level, touched) {
 }
 
 /* ========================= 17. THE GAME ========================= */
-var STAMP = '20261123m';
+var STAMP = '20261208a';
 var G = {
   screen: 'title', levelId: 0, machine: newMachine(), world: null, level: null,
   running: false, touched: [], result: null, runT: 0, sandbox: -1
@@ -3176,6 +3181,7 @@ function onWin() {
   confetti(70);
   if (G.levelId >= 0) {
     SAVE.stars[G.levelId] = Math.max(SAVE.stars[G.levelId] || 0, G.result.stars);
+    delete SAVE.first;
     saveNow();
   }
   /* the card owns the screen: nothing else is left underneath it */
@@ -3185,7 +3191,7 @@ function onWin() {
   el('partCount').hidden = true;
   fitCanvas();
   el('winStars').textContent = ['', '★', '★★', '★★★'][G.result.stars] || '★';
-  el('winLine').textContent = G.result.parts + ' parts, par ' + G.level.par;
+  el('winLine').textContent = G.result.parts + (G.result.parts === 1 ? ' part' : ' parts') + ', par ' + G.level.par;
   el('winCard').classList.add('on');
   haptic(24);
   musicBreak(function () { return G.screen === 'build' && el('winCard').classList.contains('on'); });
@@ -3204,7 +3210,7 @@ function frame(ts) {
   stepConfetti(dt);
   if (G.world) {
     drawScene(V.ctx, G.world, G.level, G.touched);
-    if (!G.running) { drawSelection(V.ctx); drawGhost(V.ctx); }
+    if (!G.running) { drawSelection(V.ctx); if (SAVE.first) drawLead(V.ctx); drawGhost(V.ctx); }
   } else drawPaper(V.ctx);
   RAF = requestAnimationFrame(frame);
 }
@@ -3251,7 +3257,8 @@ function renderLevelList() {
    read `undefined` stars and the level after it never unlocked. It is sized
    from the campaign, and a save written before a level was added is padded. */
 function freshStars() { var a = [], i; for (i = 0; i < LEVELS.length; i++) a.push(0); return a; }
-var SAVE = { v: CONFIG.SAVE_V, stars: freshStars(), settings: { sound: 1, motion: 1, freePlace: 0 } };
+var SAVE = { v: CONFIG.SAVE_V, stars: freshStars(), settings: { sound: 1, motion: 1, freePlace: 0 },
+  first: 1 };   /* a save that has never rung a bell; saves from before 8 Dec do not carry it */
 function saveNow() {
   try { localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {}
 }
@@ -3345,8 +3352,10 @@ function boot() {
   /* the ghost follows the finger even after it leaves the tray tile, so the
      move and up listeners live on the window, not on the tile */
   window.addEventListener('pointermove', function (e) {
-    if (GHOST && GHOST.from < 0 && GHOST.id === e.pointerId) updateGhost(e.clientX, e.clientY);
+    if (GHOST && GHOST.from < 0 && GHOST.id === e.pointerId) { slideDrawer(e.clientY); updateGhost(e.clientX, e.clientY); }
   });
+  /* a drag the browser takes back leaves no red shape behind */
+  window.addEventListener('pointercancel', function (e) { if (GHOST && GHOST.id === e.pointerId) GHOST = null; });
   window.addEventListener('pointerup', function (e) {
     if (GHOST && GHOST.from < 0 && GHOST.id === e.pointerId) {
       var w = { x: unsx(e.clientX), y: unsy(e.clientY) };
@@ -3958,6 +3967,13 @@ function trayPointerDown(e, type) {
   GHOST = { type: type, x: w.x, y: w.y, rot: 0, flip: 0, from: -1, ok: false, id: e.pointerId };
   updateGhost(e.clientX, e.clientY);
 }
+/* the upright drawer can hold a row below the fold (the sandbox on a short phone): a finger that stays inside the
+   drawer slides it, a finger that leaves it carries the part */
+function slideDrawer(py) {
+  var t = el('tray'), q = t.getBoundingClientRect();
+  if (V.portrait && GHOST.py !== undefined && py > q.top && py < q.bottom) t.scrollTop += GHOST.py - py;
+  GHOST.py = py;
+}
 function updateGhost(px, py) {
   if (!GHOST) return;
   var w = { x: unsx(px), y: unsy(py) };
@@ -4079,6 +4095,25 @@ function movePinch() {
   var cx = (pr[0].x + pr[1].x) / 2, cy = (pr[0].y + pr[1].y) / 2;
   V.camX = PINCH.camX0 - (cx - PINCH.cx0) / (V.k * V.zoom);
   V.camY = PINCH.camY0 - (cy - PINCH.cy0) / (V.k * V.zoom);
+}
+
+/* A NEW PLAYER'S FIRST BOARD: a pale marble goes from the drawer to over the shelf, again and again, until the first
+   part is down. Where it stops wins from 30 px off either way. Only a save that began with `first` sees it. */
+function drawLead(ctx) {
+  if (G.screen !== 'build' || G.levelId !== 0 || G.machine.parts.length || GHOST) return;
+  var t = document.querySelector('#tray .tile[data-part="marble"]');
+  if (!t) return;
+  var q = t.getBoundingClientRect(), x0 = q.left + q.width / 2, y0 = q.top, x1 = sx(552), y1 = sy(216);
+  var u = REDUCED ? 1 : clamp((V.t % 2600) / 1500, 0, 1), k = u * u * (3 - 2 * u), x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k;
+  ctx.save();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#3D6FB4';
+  ctx.setLineDash([2, 7]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(x1, y1, 15, 0, 6.2832); ctx.stroke();
+  ctx.globalAlpha = 0.75; ctx.fillStyle = '#3D6FB4'; ctx.strokeStyle = '#2C2418';
+  ctx.beginPath(); ctx.arc(x, y, 10, 0, 6.2832); ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
 
 /* the ghost, and the selection ring, drawn over the board */

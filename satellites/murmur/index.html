@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Nothing from any other address may load or be called from this page. The host's network adds a visitor counter
+     script to every page it serves; this policy refuses it, so the game sends nothing anywhere. The page needs only its
+     own inline script and style, its icons, its manifest and its worker: whatever is not named here is refused, so a new
+     sound file, picture or font needs its line here first. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0a0910">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -173,7 +178,7 @@ body.lefty .scatter{left:auto;right:14px}
 const $=id=>document.getElementById(id);
 /* RENAME: the one place the player-visible title lives (see NOTES.md, Rename list) */
 const GAME_TITLE='Murmur';
-const VERSION='1.2.2';
+const VERSION='1.2.3';
 /* The title shows the name only: Murmur is on the arcade's front row (job 38, 4 Dec). The version sits small at the foot of the pause sheet.
    Set IN_DEVELOPMENT back to true only for unseen work: it prints "In development" under the title. */
 const IN_DEVELOPMENT=false;
