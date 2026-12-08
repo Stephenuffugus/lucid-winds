@@ -33,6 +33,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #devtag i{font-style:normal;opacity:.8}
 #readout{display:block;font-size:11px;line-height:14px;color:rgba(241,230,210,.78);font-variant-numeric:tabular-nums;white-space:nowrap}
 #readout:empty{display:none}
+#devtag,#readout{font-size:15px;line-height:17px}
 #drawer{position:fixed;left:max(2px,env(safe-area-inset-left));top:max(2px,env(safe-area-inset-top));z-index:4;
   box-sizing:border-box;width:20vw;min-width:0;max-height:calc(100vh - 4px);overflow:auto;padding:2px;
   background:rgba(27,23,20,.9);border:1px solid rgba(227,168,87,.4);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);
@@ -118,7 +119,7 @@ try { window.bbMusicOff = localStorage.getItem('bb_music') === '0' || /[?&]music
   if (bar.getAttribute('data-show') !== 'true') { bar.remove(); drawer.remove(); return; }
   var tag = document.getElementById('devtag');
   var readout = document.getElementById('readout');
-  var showNums = true;
+  var showNums = false;
   function q(cmd, arg) { try { return window.bbQuery ? window.bbQuery(cmd, arg) : null; } catch (e) { return null; } }
   function button(label, pressed, fn, cls) {
     var b = document.createElement('button');
@@ -272,7 +273,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4441508,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5776928,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -310,7 +311,7 @@ const engine = new Engine(GODOT_CONFIG);
     // Keep the engine and this build on the phone for next time. Registered after the game
     // has started, so the first visit never downloads the engine twice.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js?v=639b67bb0c').catch(function () {});
+      navigator.serviceWorker.register('./sw.js?v=3aae199ad9').catch(function () {});
     }
   }, fail);
 }());
