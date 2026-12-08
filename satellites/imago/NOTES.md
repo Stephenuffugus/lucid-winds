@@ -2544,3 +2544,39 @@ line in `night.js` (`rollsHome` for a dusk parcel), and by these numbers about h
 - **Not shot in 3D:** the room turned with the Landlord at its table (`s7-turned`, q 0.18 then 0.12): the page did not start inside
   170 s three times (load 5 to 9); the whole Landlord stands in front of the camera there, so every pixel of the first frames walks
   into it. The flat card of a turned room is shot (`e-n7-turned-flat-390/412`). A still of it is owed on a quieter box.
+
+# The Landlord seen (the polish builder, 8 Dec 2026, from 17:21 UTC). Branch `imago-dec02`, never pushed.
+
+## What was wrong, and what was done
+- **The door in 3D.** Its frame was (.86,.80,.68), the Rib Fences' bones are (.86,.82,.72), and its light came out white. Now it is
+  one house front of the Landlord's terrace left standing: plum walls, a slate gable, a round window, the doorway all gold, the door
+  swung right back, the light lying on the sand in front (`doorD`, materials 20 to 25). It is about half as tall again as before, stays inside its square and stands at the back
+  of it (`cellC` z 2.1), so a Thing on that square stands in its light and not inside the doorway.
+- **The door's square on the table.** The whole square lies in gold light inside a gold line with a dark edge; while something stands
+  on it the door slides 0.27 of a square to the left and, on the paper table, the counter 0.12 to the right. `doorShare` is smooth, so
+  it slides as a Walker comes and goes. The door is drawn on its square's middle (it stood wherever the Landlord was emptied).
+- **The Landlord at its table.** Flat: the window's picture tips over 1.4 s (a copy of the canvas onto itself, only while the room is
+  turned) and the Landlord sits at a long table in front, a window lit for each Thing it kept. The card comes after 1.7 s, has no
+  picture, shorter words, and lies on the table: the window is never covered. In 3D the same card; the Landlord sat so near the
+  camera (z 3.2) that half of it was cut off, seen here for the first time, so it sits at z 24.
+- **Night one, flat, as a stranger.** The first ten seconds had an empty plain. The flat window now shows who is coming, as the 3D one
+  has since 3 Dec: second one an Usher on the horizon under the dusk, second five the hand dragging a potato, second ten the Usher
+  larger. It can not be thrown at until it steps on. Every night has it (not the Tide, as in 3D).
+- The teaching hand stood still over the turned room's buttons when nothing had been laid that week: `handCell` now knows `S.over`.
+
+## Stills of the 3D window with no browser: `tools/soft3d/`
+`cap.mjs` runs `window3d.js` in node with a pretend graphics context and writes down the window's program and every number it was
+given; `render.py` draws it with the box's software driver (Mesa llvmpipe through EGL). The first picture of a changed shader takes 1
+to 4 minutes (the program is built), every one after it 3 to 12 s, at any sharpness. Scenes are in `scenes.mjs`.
+`node tools/soft3d/cap.mjs <the game's folder, full path> /tmp/a.json doorWalker; python3 tools/soft3d/render.py /tmp/a.json /tmp/a.png 2`
+Frame time there, 390 x 323, the same door scene, twice each: before 5.5 and 3.3 s, after 2.5 and 3.1 s (a busy box: no slower).
+
+## What I saw, and left
+- The door's plum reads raspberry on the wooden table (the room's lamp is warm); in the window it is the Landlord's own plum.
+- The room tips to the right in 3D and to the left in the flat window. In 3D the Landlord's left end touches the window's edge.
+- In 3D an egg in the row in front stands against the sitting Landlord; in the flat window one shows between the table's legs.
+- The card at the week's end still covers the whole window, and at 360 x 640 the sill and the table's first rows too.
+- On the paper table a counter on the door's square still hides about a third of the door.
+- Night one at second ten: no hand on the board at that moment (it comes every eight seconds), a figure 45 px tall.
+- **Not run:** the 3D page in a browser (its program compiles and links there; its pictures are `tools/soft3d`'s, the table's pieces
+  a browser's); the rest of `play.mjs`.

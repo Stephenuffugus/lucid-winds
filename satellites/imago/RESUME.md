@@ -1,3 +1,12 @@
+# The Landlord seen (the polish builder, 8 Dec 2026, 17:21 to about 18:00 UTC). Branch `imago-dec02`, never pushed.
+- **Done (pictures only; nothing under `src/sim/` changed, every switch in `rules.js` as it was, the levers OFF):** the open door is
+  a plum house front with a slate gable and a gold doorway, in 3D (`doorD`), on both tables and in the flat window (`drawDoor`); its
+  whole square on the table is lit and edged in gold, and the door steps aside for what stands there (`drawDoorSquare`, `doorShare`);
+  the turned card lies on the table and the Landlord at its own table stays in view in both windows (`drawTurnedRoom`; in 3D it sits
+  at z 24, not 3.2); the flat window shows who is coming, walking in from the horizon (`drawComing`); the dev line "8 Dec".
+- **Proved:** sim 153, score 34, levers 10; `play.mjs ONLY_N7=1` flat 390x844 12 passed, 0 failed.
+- **New tool:** `tools/soft3d/`: a true still of the 3D window with no browser (NOTES "The Landlord seen").
+- **Next (the owner's or a director's call):** the owner plays the week; put the head on the test page. Wrong and left: NOTES.
 # The whole week on one branch (the week builder, 4 Dec 2026 from 22:47 UTC; 5 Dec 03:48 to about 06:30 UTC after the box restarted). Branch `imago-dec02`, never pushed.
 - **Done (read NOTES "The whole week on one branch" first):** the merge (15766b43f: `imago-levers-dec03` into `imago-dec02`, every
   lever OFF in `src/sim/rules.js`); an old save from the test page (a20aec2c6, schema 7, mid night six) steps to schema 8 and plays
