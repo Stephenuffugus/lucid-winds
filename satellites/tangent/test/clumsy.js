@@ -21,7 +21,10 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const late = ms => ms * (1.2 + rnd() * 0.1);
-const off = size => { const a = rnd() * Math.PI * 2, m = size * (0.2 + rnd() * 0.1); return [Math.cos(a) * m, Math.sin(a) * m]; };
+/* CLUMSY_PX=30 (2026-12-08): every touch lands anywhere up to 30 px off instead, so some
+   miss their button, and the hand tries again the way a person does */
+const PX = Number(process.env.CLUMSY_PX) || 0;
+const off = size => { const a = rnd() * Math.PI * 2, m = PX ? PX * rnd() : size * (0.2 + rnd() * 0.1); return [Math.cos(a) * m, Math.sin(a) * m]; };
 const MIME = { ".html": "text/html", ".json": "application/json", ".png": "image/png", ".js": "text/javascript" };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split("?")[0]);

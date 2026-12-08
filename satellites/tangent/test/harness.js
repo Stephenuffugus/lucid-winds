@@ -126,6 +126,14 @@ function load(seed){
       set everHeld(v){ everHeld=v; },
       get everHeld(){ return typeof everHeld!=="undefined"?everHeld:null; },
       get store(){ return localStorage; },
+      // the first flight of a new hand (2026-12-08)
+      get newHand(){ return newHand; }, set newHand(v){ newHand = v; readFirst(); refreshHUD(); },
+      get first(){ return first; },
+      get tool(){ return tool; },
+      toolsOpen, missSide, targetBody, bodies,
+      // the player's clock: test/hold.js turns the real loop by hand
+      noDraw(){ draw = () => {}; },
+      frame, levelAt: (typeof levelAt === "function" ? levelAt : null),
       // Camera surface. Exposed defensively with typeof so this harness still
       // loads against a build where the camera has not been written yet — a
       // missing camera must fail ONE check, not blow up the whole suite.

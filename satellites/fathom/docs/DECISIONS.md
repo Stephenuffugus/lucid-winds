@@ -222,3 +222,15 @@ Why: judged cold at 390 x 844 by real touch from a cleared save, the cave opened
 Why: the one thing to touch is the dark itself, which nothing pointed at. This teaching remembers itself under its own key, `lw_fathom_coach1`; the save (`lw_fathom_v1`) is not touched. Stamp 20261123m to 20261203a in the page and sw.js.
 
 Proof: `test/clumsy.mjs` (taps 20 to 30 percent off and late, steering 25 degrees off the arrow, the thumb lifted every few seconds, a throw now and then) clears cave one in about 32 s, ten of ten. Still wrong: the hint line is half bright as before; the arrow is small next to the player dot; failure in cave one cannot happen (no lurkers), so "failure teaches" was not touched.
+
+## 2026-12-08: the first cave's count and arrow, large enough to follow
+
+The steps left moved out of the HUD's `#depthTag` (small, dim grey, faded to a fifth with the HUD) into their own line `#steps`, in the arrow's amber at 1 rem, which never dims. The arrow went from 18 by 16 px to 34 by 32, sits a little further out, and never drops under four fifths lit. Cave one only, as before; no save key, level or rule was touched. Stamp 20261203a to 20261208a in the page and sw.js.
+
+## 2026-12-08, second entry: what the steps are for
+
+Why: nothing said what the 50 steps lead to, the crystal is three screens below the start, and "Tap the dark to throw a stone" was half bright and then dimmed with the HUD to a tenth while the player was thinking.
+
+Changed, for a new player in cave one only: the cave opens on the crystal ("Find this crystal."), one slow ring of light goes out from it, then the view runs back up the 50 steps, a dot each, to the player, and it is dark again (4.5 s, once a visit, a touch or a key ends it; with MOTION off it cuts back). The count reads "50 STEPS TO THE CRYSTAL" beside the crystal's own shape. The first two lines are fully lit, larger, and the HUD stays awake until the first stone is thrown and the first steps are taken. It is all drawing: no wall is lit in the state, no stone, no sound, no level or save was touched.
+
+New means no save and no `lw_fathom_coach1` when this build first opened; the mark is its own key, `lw_fathom_new`. Everyone else has the cave as it was, "STEPS TO GO" and all. The browser gates leave the opening out (`FATHOM_DEV.noShow()` in the harness); `test/clumsy.mjs` watches it like a stranger. Stamp 20261208a to 20261208b in the page and sw.js.

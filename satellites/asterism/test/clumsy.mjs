@@ -19,7 +19,10 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 let seed = 13 + FIRST;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const late = ms => ms * (1.2 + rnd() * 0.1);
-const off = size => { const a = rnd() * Math.PI * 2, m = size * (0.2 + rnd() * 0.1); return [Math.cos(a) * m, Math.sin(a) * m]; };
+/* CLUMSY_PX=30 (2026-12-08): every touch lands anywhere up to 30 px off instead, so some
+   miss their button, and the hand tries again the way a person does */
+const PX = Number(process.env.CLUMSY_PX) || 0;
+const off = size => { const a = rnd() * Math.PI * 2, m = PX ? PX * rnd() : size * (0.2 + rnd() * 0.1); return [Math.cos(a) * m, Math.sin(a) * m]; };
 
 const { base, close } = await serve();
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -39,7 +42,9 @@ for (let n = FIRST; n < FIRST + RUNS; n++) {
   const tapStar = async v => { const [dx, dy] = off(28); await page.touchscreen.tap(v[0] + dx, v[1] + dy); };
   await page.waitForFunction(() => window.G && G.visible && G.visible.length > 0, { timeout: 20000 });
   await settle(late(2500));                                       // reads the four lines
-  await tapBox('#btnHowOk'); await settle(late(1500));
+  /* press it, and again if the press missed */
+  const press = async (sel, done, wait) => { for (let k = 0; k < 8; k++) { await tapBox(sel); await settle(wait); if (await page.evaluate(done)) return; } };
+  await press('#btnHowOk', () => G.screen === 'sky', late(1500));
   /* the ring, and the two brightest stars a person would reach for next */
   const pick = await page.evaluate(() => {
     const ok = v => v.alt >= 5 && v.p === undefined && v.x > 30 && v.x < CSSW - 30 && v.y > 90 && v.y < CSSH * 0.62;
@@ -52,11 +57,14 @@ for (let n = FIRST; n < FIRST + RUNS; n++) {
   });
   let kept = false;
   if (pick) {
-    for (const v of [pick[0], pick[1], pick[2], pick[0]]) { await tapStar(v); await settle(late(900)); }
+    for (const v of [pick[0], pick[1], pick[2], pick[0]]) {
+      const before = await page.evaluate(() => G.draw.acts.length);
+      for (let k = 0; k < 6; k++) { await tapStar(v); await settle(late(900)); if (await page.evaluate(b => G.draw.acts.length > b, before)) break; }
+    }
     await settle(late(800));
-    await tapBox('#btnDraw'); await settle(late(1200));
-    await tapBox('#btnNameSave'); await settle(late(3500));        // reads the story as it writes
-    await tapBox('#btnMythKeep'); await settle(800);
+    await press('#btnDraw', () => G.screen === 'scrName', late(1200));
+    await press('#btnNameSave', () => G.screen === 'scrMyth', late(3500));   // reads the story as it writes
+    await press('#btnMythKeep', () => G.save.entries.length > 0, 800);
     kept = await page.evaluate(() => G.save.entries.length > 0 && G.save.entries[0].e.length >= 3);
   }
   const secs = (Date.now() - t0) / 1000;

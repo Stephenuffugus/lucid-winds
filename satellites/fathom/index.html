@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FATHOM">
-<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261203a">
-<link rel="icon" href="./icon-192.png?v=20261203a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208b">
+<link rel="icon" href="./icon-192.png?v=20261208b">
 <link rel="canonical" href="https://lucidwinds.com/satellites/fathom/">
 <style>
 /*  FATHOM
@@ -47,6 +47,19 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:var(--cream);
 #stones .sc{font-size:.95rem;letter-spacing:.06em;color:var(--cyan);opacity:.8}
 #depthTag{position:absolute;left:50%;transform:translateX(-50%);
   top:calc(10px + var(--safeT));font-size:.8rem;letter-spacing:.2em;color:var(--dim)}
+/* 2026-12-08: the steps left in cave one. They are how a new player knows they are
+   getting closer, and they were small dim grey and faded to a fifth with the HUD. They
+   have their own line beside the HUD now, in the arrow's own colour, and it never dims. */
+#steps{position:absolute;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
+  top:calc(22px + var(--safeT));font-size:1rem;font-weight:600;letter-spacing:.08em;
+  color:var(--amber);white-space:nowrap;text-shadow:0 0 6px #000,0 0 2px #000}
+/* a narrow phone has no room beside the stone count, so it sits under it */
+@media (max-width:350px){ #steps{top:calc(46px + var(--safeT))} }
+/* a new player's count says what it counts to, with the crystal's own shape beside it.
+   It is too long to sit between the stones and the pause button, so it goes under them */
+#steps.new{top:calc(64px + var(--safeT))}
+#steps.new::before{content:"";display:inline-block;width:10px;height:16px;margin-right:9px;
+  vertical-align:-2px;background:var(--amber);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .iconbtn{position:absolute;pointer-events:auto;background:rgba(8,14,18,.4);
   border:1px solid rgba(159,232,255,.18);color:var(--cyan);border-radius:14px;
   opacity:.72;
@@ -69,6 +82,9 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:var(--cream);
   font-size:.75rem;line-height:1.75;color:var(--cream);opacity:0;letter-spacing:.07em;
   transition:opacity 700ms ease-out;text-shadow:0 0 12px rgba(0,0,0,.9)}
 #hint.on{opacity:.5}
+/* a new player's first lines are read, not noticed */
+#hint.lead{font-size:1.06rem;line-height:1.5;letter-spacing:.01em;max-width:340px;text-wrap:balance}
+#hint.lead.on{opacity:1}
 
 /* ---------- screens ---------- */
 .screen{position:absolute;inset:0;z-index:10;background:#000;
@@ -147,7 +163,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:var(--cream);
 .fail{color:#ff8080}.pass{color:#9be36b}
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
 </style>
-<script src="/music-unlocks.js?v=20261203a" defer></script>
+<script src="/music-unlocks.js?v=20261208b" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">FATHOM</h1>
@@ -161,6 +177,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;color:var(--cream);
     <button class="iconbtn" id="btnHum" aria-label="Hum"><span class="ring"></span>HUM</button>
     <div id="hint"></div>
   </div>
+  <div id="steps"></div>
 
   <div id="fade"><div id="fadeLine"></div></div>
 
@@ -1500,7 +1517,7 @@ function worldH() { return CONFIG.GRID_H * CONFIG.TILE; }
 function clampCam(st) {
   var halfW = CSSW / 2 / SCALE, halfH = CSSH / 2 / SCALE;
   var M = CONFIG.CAM_MARGIN;
-  var cx = st.p.x, cy = st.p.y;
+  var at = G.show && showAt(st) || st.p, cx = at.x, cy = at.y;
   if (worldW() > halfW * 2) cx = Math.max(halfW - M, Math.min(worldW() - halfW + M, cx));
   else cx = worldW() / 2;
   if (worldH() > halfH * 2) cy = Math.max(halfH - M, Math.min(worldH() - halfH + M, cy));
@@ -1744,6 +1761,64 @@ var GUIDE_KEY = 'lw_fathom_coach1';
 function guideSeen() { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return false; } }
 function guideMarkSeen() { try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} }
 function guideOn(G) { return !!G.st && G.mode === 'campaign' && G.level === 0 && !G.st.over; }
+/* ---- the first sight of the crystal (2026-12-08) ----
+   Nothing said what the steps lead to. A new player's first cave opens on the crystal,
+   far below: one slow ring of light goes out from it, then the eye runs back up the
+   steps, one dot each, to where you stand, and it is dark again. It is a picture and no
+   more: no wall is lit in the state, no stone is thrown, no sound is made, and a touch
+   ends it. With MOTION off it cuts back instead of running.
+   New means no save and no teaching on this device when this build first opened, kept
+   under its own key. Everyone else has the cave they know. */
+var NEW_KEY = 'lw_fathom_new', SHOW_RING = 2600, SHOW_RUN = 1900;
+function readFresh() {
+  try {
+    if (localStorage.getItem(CONFIG.SAVE_KEY) === null && localStorage.getItem(GUIDE_KEY) === null) localStorage.setItem(NEW_KEY, '1');
+    return localStorage.getItem(NEW_KEY) === '1';
+  } catch (e) { return true; }
+}
+function showRun() { return Math.max(0, (performance.now() - G.show - SHOW_RING) / SHOW_RUN); }
+/* where the eye is: on the crystal, then along the steps, the corners rounded off */
+function showAt(st) {
+  var u = showRun(), path = guidePath(st, G), n = path.length - 1, T = CONFIG.TILE;
+  if (u >= 1 || (u > 0 && !G.motion)) { G.show = 0; return null; }
+  var i = (1 - fadeEase(u)) * n, w = 6 * Math.sin(Math.PI * u), x = 0, y = 0, k;
+  for (k = -4; k <= 4; k++) {
+    var q = Math.max(0, Math.min(n, i + k / 4 * w)), a = Math.floor(q), b = Math.min(n, a + 1);
+    x += path[a][0] + (path[b][0] - path[a][0]) * (q - a);
+    y += path[a][1] + (path[b][1] - path[a][1]) * (q - a);
+  }
+  return { x: (x / 9 + 0.5) * T, y: (y / 9 + 0.5) * T };
+}
+function drawShow(st) {
+  var t = performance.now() - G.show, far = 250, T = CONFIG.TILE, i, a;
+  var ex = sx(st.exit.x), ey = sy(st.exit.y), r = 9 * SCALE, R = Math.min(1, t / SHOW_RING);
+  CTX.lineCap = 'butt';
+  for (i = 0; i < st.walls.length; i++) {
+    var s = st.walls[i], d = distOf((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2, st.exit.x, st.exit.y);
+    if (d > R * far) continue;
+    a = 1 - (t - d / far * SHOW_RING) / 1700;
+    if (a > 0) lineStroke(sx(s.x1), sy(s.y1), sx(s.x2), sy(s.y2), PAL.wall, fadeEase(a), 5, 1.5);
+  }
+  CTX.lineCap = 'round';
+  CTX.globalAlpha = 0.9 * (1 - R * R); CTX.strokeStyle = PAL.warm; CTX.lineWidth = 2;
+  CTX.beginPath(); CTX.arc(ex, ey, r + R * far * SCALE, 0, 6.2832); CTX.stroke();
+  var glow = CTX.createRadialGradient(ex, ey, 0, ex, ey, r * 5);
+  glow.addColorStop(0, 'rgba(255,201,122,0.5)'); glow.addColorStop(1, 'rgba(255,201,122,0)');
+  CTX.globalAlpha = 1; CTX.fillStyle = glow;
+  CTX.beginPath(); CTX.arc(ex, ey, r * 5, 0, 6.2832); CTX.fill();
+  CTX.fillStyle = PAL.warm;
+  CTX.beginPath();
+  CTX.moveTo(ex, ey - r * 2); CTX.lineTo(ex + r * 1.24, ey); CTX.lineTo(ex, ey + r * 2); CTX.lineTo(ex - r * 1.24, ey);
+  CTX.closePath(); CTX.fill();
+  var path = guidePath(st, G), u = showRun();
+  CTX.globalAlpha = 0.85 * Math.min(1, u * 5) * Math.min(1, (1 - u) * 5);
+  if (CTX.globalAlpha > 0) for (i = 1; i < path.length - 1; i++) {
+    a = sy((path[i][1] + 0.5) * T);
+    if (a < 100) continue;                                  /* not through the count */
+    CTX.beginPath(); CTX.arc(sx((path[i][0] + 0.5) * T), a, 3, 0, 6.2832); CTX.fill();
+  }
+  CTX.globalAlpha = 1;
+}
 /* the shortest walk from where you stand, recomputed only when your tile changes */
 function guidePath(st, G) {
   var T = CONFIG.TILE, tx = Math.floor(st.p.x / T), ty = Math.floor(st.p.y / T);
@@ -1754,22 +1829,26 @@ function guidePath(st, G) {
   return G.guide.path;
 }
 function guideTick(G) {
-  if (!guideOn(G)) { if (G.guideLabel) { G.guideLabel = ''; $('depthTag').textContent = ''; } return; }
+  if (!guideOn(G)) { if (G.guideLabel) { G.guideLabel = ''; $('steps').textContent = ''; } return; }
   var st = G.st, path = guidePath(st, G), steps = Math.max(0, path.length - 1);
-  var label = steps + (steps === 1 ? ' STEP' : ' STEPS') + ' TO GO';
-  if (label !== G.guideLabel) { G.guideLabel = label; $('depthTag').textContent = label; wakeHud(); }
+  var label = steps + (steps === 1 ? ' STEP' : ' STEPS') + (G.fresh ? ' TO THE CRYSTAL' : ' TO GO');
+  if (label !== G.guideLabel) { G.guideLabel = label; $('steps').textContent = label; wakeHud(); }
   if (guideSeen()) return;
   var thrown = st.stones < CONFIG.STONES[0] || st.ripples.length > 0;
   var T = CONFIG.TILE, moved = distOf(st.p.x, st.p.y, G.guideStart.x, G.guideStart.y) > T * 2;
-  var want = !thrown ? 'Tap the dark to throw a stone.'
+  var want = G.show ? 'Find this crystal.'
+           : !thrown ? 'Tap the dark to throw a stone.'
            : !moved ? 'Drag to move. Follow the gold arrow.' : '';
   if (want !== G.guideHint) {
     G.guideHint = want;
+    $('hint').classList.toggle('lead', G.fresh && !!want);
     if (want) hintLine(want, 600000); else { hintLine('', 0); guideMarkSeen(); }
   }
+  if (G.fresh && want) wakeHud();      /* the line is in the HUD, and it used to dim while you were thinking */
 }
 function drawGuide(st, G) {
   if (!guideOn(G)) return;
+  if (G.show) { drawShow(st); return; }
   var T = CONFIG.TILE, now = performance.now(), pulse = 0.5 + 0.5 * Math.sin(now / 260);
   var path = guidePath(st, G), mx = sx(st.p.x), my = sy(st.p.y);
   /* the crystal, wherever it is on screen: the goal is always shown */
@@ -1785,11 +1864,13 @@ function drawGuide(st, G) {
   var look = path[Math.min(4, path.length - 1)];
   var lx = sx((look[0] + 0.5) * T), ly = sy((look[1] + 0.5) * T);
   if (path.length <= 2) { lx = ex; ly = ey; }
-  var ang = Math.atan2(ly - my, lx - mx), d = 34 + pulse * 6;
+  var ang = Math.atan2(ly - my, lx - mx), d = 46 + pulse * 7;
   CTX.save();
   CTX.translate(mx + Math.cos(ang) * d, my + Math.sin(ang) * d); CTX.rotate(ang);
-  CTX.globalAlpha = 0.6 + 0.4 * pulse; CTX.fillStyle = PAL.warm;
-  CTX.beginPath(); CTX.moveTo(11, 0); CTX.lineTo(-7, -8); CTX.lineTo(-3, 0); CTX.lineTo(-7, 8); CTX.closePath(); CTX.fill();
+  /* 34 px long and 32 wide (it was 18 by 16, lost on a small phone), and never under
+     four fifths lit: a thing to follow should not blink out */
+  CTX.globalAlpha = 0.8 + 0.2 * pulse; CTX.fillStyle = PAL.warm;
+  CTX.beginPath(); CTX.moveTo(21, 0); CTX.lineTo(-13, -16); CTX.lineTo(-6, 0); CTX.lineTo(-13, 16); CTX.closePath(); CTX.fill();
   CTX.restore();
   /* before the first throw, a ring where to tap: out along the way, in the dark */
   if (!guideSeen() && st.stones >= CONFIG.STONES[0] && st.ripples.length === 0) {
@@ -2170,6 +2251,8 @@ function bindInput(G) {
     if (G.screen !== 'play' || !G.st || G.st.over) return;
     stop(e);
     AUDIO.start();
+    /* a touch ends the first sight and does nothing else; the second half of a double tap on the card does not */
+    if (G.show) { if (performance.now() - G.show > 600) G.show = 0; return; }
     try { CV.setPointerCapture(e.pointerId); } catch (err) {}
     var px = e.clientX, py = e.clientY;
     if (G.joy) {
@@ -2228,7 +2311,7 @@ function bindInput(G) {
 
   window.addEventListener('keydown', function (e) {
     if (e.repeat) return;
-    G.keys[e.code] = 1;
+    G.keys[e.code] = 1; G.show = 0;
     if (e.code === 'Space') { AUDIO.start(); G.pendingHum = true; if (e.cancelable) e.preventDefault(); }
     if (e.code === 'Escape' && G.screen === 'play') G.wantPause = true;
   });
@@ -2850,11 +2933,11 @@ function suitePurity(T, src) {
 // ---- TEST_EXPORT_END ----
 
 /* ========================= 11. BOOT ========================= */
-var STAMP = '20261203a';
+var STAMP = '20261208b';
 var G = {
   screen: 'title', st: null, mode: 'campaign', level: 0, depth: 1,
   keys: {}, joy: null, reticle: null, pendingThrow: null, pendingHum: false,
-  wantPause: false, save: null, sound: 1, motion: 1,
+  wantPause: false, save: null, fresh: false, show: 0, shown: false, sound: 1, motion: 1,
   hintUntil: 0, hudTouched: 0, caughtAt: 0, frames: 0, seed: 1,
   ambientRng: makeRNG(1)
 };
@@ -2865,6 +2948,7 @@ function showScreen(name) {
   for (k in SCREENS) $(SCREENS[k]).classList.toggle('on', k === name);
   G.screen = name;
   $('hud').style.display = (name === 'play') ? '' : 'none';
+  $('steps').style.display = $('hud').style.display;
   if (name === 'play') { G.hudTouched = G.frames; $('hud').classList.remove('dim'); }
 }
 function toast(msg, ms) {
@@ -2928,6 +3012,10 @@ function beginRun() {
   clearTimeout(G.caughtT);
   $('fade').style.opacity = 0; $('fadeLine').style.opacity = 0;
   $('hud').style.opacity = '';
+  /* once a visit, until the first stone has been thrown and the first steps taken */
+  G.show = G.fresh && !G.shown && guideOn(G) && !guideSeen() ? performance.now() : 0;
+  if (G.show) G.shown = true;
+  $('steps').classList.toggle('new', G.fresh); $('hint').classList.remove('lead');
   showScreen('play');
   fitCanvas();
   /* the camera is placed the instant the run starts, not on the first frame
@@ -2943,6 +3031,7 @@ function beginRun() {
     : LEVELS[G.level].hint;
   hintLine(hint, 2500);
   $('depthTag').textContent = G.mode === 'deep' ? ('DEPTH ' + G.depth) : '';
+  $('steps').textContent = '';
   G.guide = null; G.guideLabel = ''; G.guideHint = null; G.guideStart = { x: G.st.p.x, y: G.st.p.y };
   G.humPulsed = false; $('btnHum').classList.remove('pulse', 'nudge');
   instBegin(G.st);
@@ -3088,6 +3177,7 @@ function beginCaught(ts) {
   AUDIO.caught();
   $('fade').style.opacity = 1;
   $('hud').style.opacity = 0;
+  $('steps').textContent = '';
   $('fadeLine').textContent = 'The dark took you back to the start';
   clearTimeout(G.caughtT);
   G.caughtT = setTimeout(function () { $('fadeLine').style.opacity = 1; }, CONFIG.CAUGHT_FADE_MS - 120);
@@ -3143,7 +3233,7 @@ function wire() {
     else if (G.level + 1 < LEVELS.length) startCampaign(G.level + 1);
     else { buildLevelCards(); showScreen('select'); }
   });
-  tap('btnHum', function () { G.pendingHum = true; });
+  tap('btnHum', function () { G.pendingHum = true; G.show = 0; });
   var toggleSound = function () {
     G.sound = G.sound ? 0 : 1;
     G.save = SAVE.write(function (s) { s.sound = G.sound; });
@@ -3179,6 +3269,7 @@ function wire() {
 function boot() {
   CV = $('board');
   CTX = CV.getContext('2d');
+  G.fresh = readFresh();
   G.save = SAVE.read();
   G.sound = G.save.sound; G.motion = G.save.motion;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) G.motion = 0;
@@ -3270,6 +3361,9 @@ window.FATHOM_DEV = {
   /* the tile's zoom, and the wall weight that goes with it. Both are for
      tools/thumb.mjs and nothing else calls them. */
   tileZoom: function (f) { TILE_ZOOM = f || 0; fitCanvas(); },
+  /* the first sight: is it on, and (the gates that measure the cave itself) leave it out */
+  show: function () { return !!G.show; },
+  noShow: function () { G.shown = true; },
   world: function (px, py) { return { x: toWorldX(px), y: toWorldY(py) }; },
   screenOf: function (wx, wy) { return { x: sx(wx), y: sy(wy) }; }
 };

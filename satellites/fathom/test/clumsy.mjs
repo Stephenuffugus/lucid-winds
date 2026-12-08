@@ -19,7 +19,10 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 let seed = 11 + FIRST;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const late = ms => ms * (1.2 + rnd() * 0.1);
-const off = size => { const a = rnd() * Math.PI * 2, m = size * (0.2 + rnd() * 0.1); return [Math.cos(a) * m, Math.sin(a) * m]; };
+/* CLUMSY_PX=30 (2026-12-08): every touch lands anywhere up to 30 px off instead, so some
+   miss their button, and the hand tries again the way a person does */
+const PX = Number(process.env.CLUMSY_PX) || 0;
+const off = size => { const a = rnd() * Math.PI * 2, m = PX ? PX * rnd() : size * (0.2 + rnd() * 0.1); return [Math.cos(a) * m, Math.sin(a) * m]; };
 
 const { base, close } = await serve();
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'] });
@@ -36,8 +39,11 @@ for (let n = FIRST; n < FIRST + RUNS; n++) {
   const box = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, Math.min(r.width, r.height)]; }, sel);
   const tapBox = async sel => { const b = await box(sel); const [dx, dy] = off(b[2]); await page.touchscreen.tap(b[0] + dx, b[1] + dy); };
   await settle(late(1500 + (n % 4) * 700));
-  await tapBox('#btnPlay'); await settle(late(1200));
-  await tapBox('.card[data-lv="0"]'); await settle(late(1500));
+  const on = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && e.getBoundingClientRect().width > 0; }, sel);
+  for (let k = 0; k < 8 && !(await page.evaluate(() => !!G.st && G.screen === 'play')); k++) {
+    if (await on('.card[data-lv="0"]')) { await tapBox('.card[data-lv="0"]'); await settle(late(1500)); }
+    else { await tapBox('#btnPlay'); await settle(late(1200)); }
+  }
   const look = () => page.evaluate(() => {
     const st = G.st; if (!st) return null; if (st.over) return { over: st.over };
     const T = CONFIG.TILE, path = guidePath(st, G), q = path[Math.min(4, path.length - 1)];
@@ -45,6 +51,8 @@ for (let n = FIRST; n < FIRST + RUNS; n++) {
     const ang = path.length <= 2 ? Math.atan2(sy(st.exit.y) - my, sx(st.exit.x) - mx) : Math.atan2(sy((q[1] + 0.5) * T) - my, sx((q[0] + 0.5) * T) - mx);
     return { ang, mx, my, stones: st.stones };
   });
+  /* a stranger watches the crystal being shown (2026-12-08) */
+  for (let k = 0; k < 60 && await page.evaluate(() => !!(window.FATHOM_DEV.show && window.FATHOM_DEV.show())); k++) await settle(100);
   /* the first throw, at the ring the screen shows */
   let s = await look();
   if (s && !s.over) {
