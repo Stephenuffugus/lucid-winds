@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe6d2">
+<title>Nine Rooms</title>
+<meta name="description" content="Nine picture puzzles in one hall. Pick a door.">
+<link rel="icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #efe6d2; color: #2b2620; font: 400 16px/1.25 ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  .hall { min-height: 100vh; min-height: 100dvh; max-width: max(320px, min(600px, 70vh)); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  header { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  h1 { font-size: 26px; }
+  .how { text-align: center; text-wrap: balance; }
+  #total { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums lining-nums; }
+  #total i { width: 12px; height: 12px; border: 2px solid #2b2620; border-radius: 3px; }
+  #total i.on { background: #c8892e; }
+  #total span { margin-left: 6px; }
+  .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+  .door { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; padding: 5px 4px 7px; color: inherit; text-decoration: none;
+    background: #e2d8c0; border: 2px solid #4f483e; border-radius: 28px 28px 10px 10px; }
+  /* the door to open next: lit, and on a first visit a hand taps it (the rooms' own hand) */
+  .door.lit { position: relative; background: #fff4d6; border-color: #c8892e; box-shadow: 0 0 0 3px #c8892e, 0 0 18px 4px rgba(200, 137, 46, 0.6); }
+  #hand { position: absolute; left: 63%; bottom: 2px; width: 40px; height: 48px; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); animation: tap 1.4s ease-in-out infinite; }
+  #hand[hidden] { display: none; }
+  #hand path { fill: #fffaf0; stroke: #2b2620; stroke-width: 2.5; stroke-linejoin: round; }
+  @keyframes tap { 0%, 100% { transform: translate(5px, 8px); } 45%, 60% { transform: translate(0, -4px); } }
+  @media (prefers-reduced-motion: reduce) { #hand { animation: none; } }
+  .door:focus-visible, .foot a:focus-visible { outline: 3px dashed #2b2620; outline-offset: 3px; }
+  .door:active { transform: translateY(2px); }
+  .pic { position: relative; display: block; width: 100%; }
+  .pic img { display: block; width: 100%; height: clamp(64px, calc(20vh - 44px), 150px); height: clamp(64px, calc(20svh - 44px), 150px); object-fit: cover; border-radius: 23px 23px 6px 6px; }
+  .done { position: absolute; right: -9px; top: -9px; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: #c8892e; color: #fff; border: 2px solid #4f483e; }
+  .done[hidden] { display: none; }
+  .name { font-weight: 700; }
+  .meta { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 18px; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+  .mark { flex: none; fill: none; stroke: #2b2620; stroke-width: 1.5; opacity: 0.45; }
+  .mark.has { fill: #2b2620; opacity: 1; }
+  /* a room that shows no numeral keeps none here either: its count is a row of small squares */
+  .count.squares { display: grid; grid-template-columns: repeat(6, 9px); gap: 2px; }
+  .count.squares i { height: 8px; border: 1px solid #2b2620; border-radius: 1px; }
+  .count.squares i.on { background: #2b2620; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .foot a { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; padding: 0 12px; color: inherit; }
+  #arcade { border: 2px solid #4f483e; border-radius: 12px; text-decoration: none; font-weight: 700; }
+  .dev { opacity: 0.75; text-align: center; }
+</style>
+</head>
+<body>
+<main class="hall">
+  <header>
+    <h1 id="title">Nine Rooms</h1>
+    <p class="how">Nine picture puzzles. Pick a door.</p>
+    <div id="total" role="img"></div>
+  </header>
+  <nav class="doors" aria-label="Rooms">
+    <a class="door" data-room="span" href="/satellites/span/?from=hall">
+      <span class="pic"><img src="./art/span.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Span</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M2 17V9a8 8 0 0 1 16 0v8h-4V10a4 4 0 0 0-8 0v7z"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="yonder" href="/satellites/yonder/?from=hall">
+      <span class="pic"><img src="./art/yonder.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Yonder</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="crease" href="/satellites/crease/?from=hall">
+      <span class="pic"><img src="./art/crease.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Crease</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M2 5h10l6 6v4H2z"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="brim" href="/satellites/brim/?from=hall">
+      <span class="pic"><img src="./art/brim.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Brim</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M8 2h4v4l3 3v9H5V9l3-3z"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="glimpse" href="/satellites/glimpse/?from=hall">
+      <span class="pic"><img src="./art/glimpse.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Glimpse</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M4 2h9l4 4v12H4z"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="notch" href="/satellites/notch/?from=hall">
+      <span class="pic"><img src="./art/notch.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Notch</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M2 10l8-8 8 8h-2v8H4v-8z"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="hush" href="/satellites/hush/?from=hall">
+      <span class="pic"><img src="./art/hush.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Hush</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 9c3 0 6 4 5 7s-3 1-5 1-4 2-5-1 2-7 5-7z"/><circle cx="3.5" cy="9" r="2"/><circle cx="7.5" cy="4.5" r="2"/><circle cx="12.5" cy="4.5" r="2"/><circle cx="16.5" cy="9" r="2"/></svg><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="tint" href="/satellites/tint/?from=hall">
+      <span class="pic"><img src="./art/tint.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Tint</span>
+      <span class="meta"><span class="count"></span></span>
+    </a>
+    <a class="door" data-room="gauge" href="/satellites/gauge/?from=hall">
+      <span class="pic"><img src="./art/gauge.webp" alt="" width="240" height="284"><b class="done" hidden><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span>
+      <span class="name">Gauge</span>
+      <span class="meta"><svg class="mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M2 3h4v14H2zM8 3h10v4h-3v6h-4V7H8z"/></svg><span class="count"></span></span>
+    </a>
+  </nav>
+  <svg id="hand" viewBox="0 0 40 48" aria-hidden="true" hidden><path d="M15 6a4 4 0 0 1 8 0v15.5l1.6-.7a4 4 0 0 1 4.9 1.8l.4.9 1-.4a4 4 0 0 1 4.9 2.3l.3.9a4 4 0 0 1 2.4 3.7V37c0 5.5-4.5 9.5-10 9.5h-5.5c-3.2 0-5.6-1.4-7.3-3.9L4.5 31.5a3.6 3.6 0 0 1 5.6-4.5L15 31z"/></svg>
+  <div class="foot">
+    <a id="arcade" href="/portal/">&#8249; Arcade</a>
+    <span class="dev">In development</span>
+    <a href="./privacy.html">Privacy</a>
+  </div>
+</main>
+<script src="./hall.js?v=20261208a"></script>
+</body>
+</html>
