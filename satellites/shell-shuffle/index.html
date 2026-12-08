@@ -35,6 +35,7 @@
 <script>
   if(window.Sunbeam) Sunbeam.init({ gameId: "shell-shuffle" }).catch(function(){ /* network blocked — earn calls will degrade silently */ });
 </script>
+<script src="/pass-mark.js?v=1" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -1042,6 +1043,7 @@
       await delay(1500);
       round();
     }else{
+      window.PassMark&&PassMark.played('shell-shuffle','run'); /* arcade mark: a run ended, worth nothing */
       await delay(360);
       bodies[ballCup].classList.add('lifted'); wraps[ballCup].classList.add('good');
       ballEl.classList.add('show'); markCup(ballCup,'ok'); markCup(guess,'ring'); playFx(guess,'miss'); SFX.miss();
