@@ -2577,6 +2577,6 @@ Frame time there, 390 x 323, the same door scene, twice each: before 5.5 and 3.3
 - In 3D an egg in the row in front stands against the sitting Landlord; in the flat window one shows between the table's legs.
 - The card at the week's end still covers the whole window, and at 360 x 640 the sill and the table's first rows too.
 - On the paper table a counter on the door's square still hides about a third of the door.
-- Night one at second ten: no hand on the board at that moment (it comes every eight seconds), a figure 45 px tall.
+- Night one at second ten: no hand on the board at that moment (it comes every eight seconds), a figure about 57 px tall.
 - **Not run:** the 3D page in a browser (its program compiles and links there; its pictures are `tools/soft3d`'s, the table's pieces
   a browser's); the rest of `play.mjs`.
