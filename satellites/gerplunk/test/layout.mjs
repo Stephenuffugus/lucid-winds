@@ -247,6 +247,7 @@ for (const size of SIZES) {
   await check('#btnDaily', 'DAILY LAKE', 56);
   await check('#btnBack', 'BACK TO THE LAKE', 56);
   await check('#btnExit', 'LEAVE THE LAKE', 56);
+  await check('#lnkPrivacy', 'PRIVACY', 56);
   /* ⛔ THE SHEET'S TOP IS NOT CLIPPED. A centred flex column that overflows
      hides its own first rows (a fleet scar), and with five buttons and two
      paragraphs the sheet is taller than a 568 px screen; the title is the

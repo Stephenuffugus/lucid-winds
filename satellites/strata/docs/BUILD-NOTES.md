@@ -282,3 +282,17 @@ Ranked. The first is a fault, the rest are gaps and calls.
     edged dark shape rather than a softening of the rock, the tray tiles read as a row
     of near identical rectangles, the hall wall carries nothing above the plinths on a
     short phone, and the arcade tile's bit dropping has posterised the rock into bands.
+
+## 8 December 2026, stamp 20261208a: only the studio's own songs, and a page that talks to nobody else
+
+- **The Music list** is cut to songs served from the game's own address (11, plus songs unlocked in the studio's games).
+  The block `ownSongs` in the head does it just before the shared player is built; the shared scripts are not edited.
+- **Opening Music starts no song.** The block hands the player a paused remembered song every time. Its note is
+  `sws_music_own_state`, shared by Gerplunk and Strata, because the player remembers songs by place in the list and the
+  arcade's list is longer. With local storage blocked the note cannot be kept, and a first opening still starts one of
+  the 11 by itself.
+- **The policy** (first lines of index.html) lets nothing load from or be sent to another address. A new picture, font,
+  fetch or sound file needs its own word in that line, or it is refused in silence.
+- **privacy.html** says all this, and has the same website section as Murmur's page.
+- Proof, once each: sim 112 of 112, LINT OK, a browser run of music, an old save, MAKE A PLATE, privacy and offline with
+  no failure. The browser suites and a real dig under the policy: not run.

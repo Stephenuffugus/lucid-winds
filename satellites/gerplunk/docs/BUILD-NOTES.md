@@ -335,3 +335,21 @@ Proof, once each (2026-12-04): `tools/lint.mjs` LINT OK (run from a copy, since 
 73 ok, FLICK OK; `test/coach.mjs` 43 ok, COACH OK; `test/daily.mjs` 30 ok, DAILY OK; `test/audio.mjs` 21 ok and 1
 failure on the first run ("11 onsets for 10 skips", at load 7 on two cores), 22 ok and AUDIO OK on the one rerun
 alone, as this file's own rule says. `sim.js --sweep` not run (slow; the physics is untouched). Page errors 0.
+
+## 8 December 2026, stamp 20261208a: only the studio's own songs, and a page that talks to nobody else
+
+- **The Music list** is cut to songs served from the game's own address (11, plus songs unlocked in the studio's games).
+  The block `ownSongs` in the head does it just before the shared player is built; the shared scripts are not edited.
+- **Opening Music starts no song.** The block hands the player a paused remembered song every time. Its note is
+  `sws_music_own_state`, shared by Gerplunk and Strata, because the player remembers songs by place in the list and the
+  arcade's list is longer. With local storage blocked the note cannot be kept, and a first opening still starts one of
+  the 11 by itself.
+- **The policy** (first lines of index.html) lets nothing load from or be sent to another address. A new picture, font,
+  fetch or sound file needs its own word in that line, or it is refused in silence.
+- **privacy.html** is new; its link shares LEAVE THE LAKE's row in the menu. `sw.js` saves a page under its own name now
+  (Strata's block), so the privacy page cannot take the game's place offline.
+- Proof, once each: sim 257 of 257, LINT OK, a browser run of music, save, throw, privacy and offline with no failure.
+  `test/layout.mjs`: 85 ok, 2 FAIL, both "the hand holds the next stone while the stone is in the air" (floor 24 px):
+  375 x 667 read 23, 320 x 568 read 16. The build before this one, same day: 83 ok, 1 FAIL (26 and 16). No drawing code
+  changed; the day's stone and the moment of the look move the number. The small phone's 16 is real and not mended.
+  The other browser suites: not run.
