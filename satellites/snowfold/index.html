@@ -21,7 +21,7 @@ var SF_NAME = {
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
 <title>Snip-A-Flake</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261205h">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -154,6 +154,8 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 #flakeSub{margin:-6px 0 12px;color:var(--dim);font-size:14px}
 #delAsk p{color:var(--frost);font-size:16px}
 @media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint{font-size:14px}}
+/* (8 Dec) the narrowest phones (320 px): the name ran under the sound button */
+@media (max-width:359px){.brand{gap:6px}h1{font-size:17px;letter-spacing:.05em}h1 i{font-size:15px;letter-spacing:.02em;margin-left:0}header .pill{padding:0 12px}}
 /* BIG SCREENS (3 Dec). A phone (under 600 px wide) never meets these rules. A tablet or a computer uses the whole
    screen: the paper grows to the free height or width (layout), the sheets are centred cards, and on a screen wider
    than tall the buttons stand in a rail at the right of the paper so the paper keeps the full height. */
@@ -183,6 +185,14 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
   #stage{grid-column:1;grid-row:2}
   .tools,#cutTools,#winTools,#albTools,#revTools,#strTools{grid-column:2;grid-row:2;width:auto;margin:0;left:0;grid-template-columns:92px;align-content:center;gap:8px;padding:8px 12px calc(8px + var(--sb)) 4px}
   header{padding-right:16px}
+}
+/* (5 Dec, the return) the wide street: the street takes the whole width; Album and Street picture stand in the header */
+@media (min-width:900px) and (orientation:landscape) and (min-height:480px){
+  .app.stw{grid-template-columns:minmax(0,1fr)}
+  .app.stw #strTools{position:fixed;z-index:5;display:flex;gap:8px;padding:0;margin:0;width:auto;left:auto}
+  .app.stw #strTools .t{flex-direction:row;height:48px;min-height:48px;padding:0 18px;border-radius:24px;gap:8px;font-size:16px;white-space:nowrap}
+  .app.stw #sWin{display:none}
+  .app.stw #hint{padding:.28em .8em;border-radius:.95em}
 }
 </style>
 </head>
@@ -870,9 +880,10 @@ var KEY = 'snowfold', MAXHUNG = 12, FIRST_TIP = 'Drag across the folded paper to
    still written (the window's flakes, oldest first) so the live build reads this save the same if it is ever put back. */
 var save = { v: 1, draft: null, hung: [], album: null, mute: false, brush: 0, cuts: 0, taught: false, peek: false, flakes: 0, lastOpened: '' };
 var OLD_KEY = 'paper' + '-snow';               // the working title until 22 Nov; read once, moved, removed
+var lastKept = null;                           // the save as this page last read or wrote it (catchUp)
 function load() {
   try { if (localStorage.getItem(KEY) === null && localStorage.getItem(OLD_KEY) !== null) { localStorage.setItem(KEY, localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } } catch (e) {}
-  try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { for (var k in s) save[k] = s[k]; } } catch (e) {}
+  try { lastKept = localStorage.getItem(KEY); var s = JSON.parse(lastKept || 'null'); if (s && s.v === 1) { for (var k in s) save[k] = s[k]; } } catch (e) {}
   if (!Array.isArray(save.hung)) save.hung = [];
   if (!Array.isArray(save.album)) save.album = [];
   /* nothing is ever thrown away here: an entry that cannot be read is kept as it is and only left out of the pictures */
@@ -894,7 +905,7 @@ var storeErr = '';
 function persist() {
   save.hung = windowEntries().filter(function (a) { return a.c; }).map(function (a) { return { c: a.c, d: a.d }; });
   var why = '';
-  try { localStorage.setItem(KEY, JSON.stringify(save)); }
+  try { var txt = JSON.stringify(save); localStorage.setItem(KEY, txt); lastKept = txt; }
   catch (e) {
     why = (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) ? 'full' : 'off';
   }
@@ -937,7 +948,7 @@ var DAYS = [
   { f: 9, w: 'Your best one. Hang it here, at the end of the street.' }
 ];
 var BLADE_NAME = { 6: 'Pinking shears', 7: 'Scallop scissors' };
-function streetState() { var s = save.street; if (!s || typeof s !== 'object') s = save.street = {}; s.open = Math.max(0, Math.min(24, s.open | 0)); if (!s.lit || typeof s.lit !== 'object') s.lit = {}; return s; }
+function streetState() { var s = save.street; if (!s || typeof s !== 'object') s = save.street = {}; s.open = Math.max(0, Math.min(24, s.open | 0)); s.far = Math.max(0, Math.min(24, s.far | 0)); if (!s.lit || typeof s.lit !== 'object') s.lit = {}; return s; }
 function gifts() { return DAYS.slice(0, streetState().open); }
 function hasPaper(i) { return i < 6 || gifts().some(function (d) { return d.p === i; }); }
 function hasFrame(i) { return i === 0 || gifts().some(function (d) { return d.f === i; }); }
@@ -945,9 +956,22 @@ function hasFrame(i) { return i === 0 || gifts().some(function (d) { return d.f 
    but is not offered), then the edged ones the street has given */
 function blades() { var b = [5, 4, 0, 1, 2]; gifts().forEach(function (d) { if (d.b) b.push(d.b); }); return b; }
 /* how many windows may be open by now: in December the calendar (a window a day, up to the 24th); in any month, the
-   player's own days of play; whichever is further, so nothing already reached is ever taken back */
+   player's own days of play; whichever is further, so nothing already reached is ever taken back (street.far keeps it:
+   until 8 Dec the windows still waiting on 31 December shut again on 1 January) */
 function nowDate() { return new Date(); }
-function streetAvail() { var d = nowDate(), cal = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0; return Math.min(24, Math.max(cal, save.playDays | 0, streetState().open)); }
+function streetAvail() { var d = nowDate(), cal = d.getMonth() === 11 ? Math.min(24, d.getDate()) : 0, s = streetState(); return Math.min(24, Math.max(cal, save.playDays | 0, s.open, s.far)); }
+/* (8 Dec) AFTER DECEMBER. A player who played on any day of a December that is now over finds all twenty-four windows: the
+   ones not yet opened go on waiting, in January or a year later. A December day is known from the last day of play, a lit
+   window's date or a flake's date, or (outside December) from more windows open than days of play, which only the
+   calendar can do. Looked at when the page opens and when the day turns, never in a frame. */
+function reachStreet(last) {
+  var s = streetState(), t = today().slice(0, 7), dec = '', k;
+  function see(d) { if (typeof d === 'string' && d.slice(5, 7) === '12' && d.slice(0, 7) < t) dec = d; }
+  see(last); for (k in s.when || {}) see(s.when[k]);
+  save.album.forEach(function (a) { see(a.d); });
+  if (dec || (t.slice(5) !== '12' && s.open > (save.playDays | 0))) s.far = 24;
+  s.far = streetAvail();
+}
 function litCount() { var s = streetState(), n = 0; for (var d = 1; d <= 24; d++) if (s.lit[d]) n++; return n; }
 function dayState(d) {
   var s = streetState();
@@ -957,13 +981,30 @@ function dayState(d) {
   if (d <= streetAvail()) return 'ready';
   return 'later';
 }
-function countPlayDay() { var t = today(); if (save.lastDay !== t) { save.lastDay = t; save.playDays = (save.playDays | 0) + 1; } }
+function countPlayDay() { var t = today(), last = save.lastDay, on = last !== t; if (on) { save.lastDay = t; save.playDays = (save.playDays | 0) + 1; } reachStreet(last); return on; }
+/* (8 Dec) THE DAY TURNS WITH THE PAGE OPEN (on the table at midnight, or asleep in a pocket for a week): the day of play is
+   counted, the line under the street turns over, and the first screen says which window waits, as if the page had just
+   been opened. Looked at twice a minute and whenever the page is seen again. */
+function dayTurn() { if (save.lastDay === today()) return; countPlayDay(); cameBack = view !== 'street' && !(L.fit && L.s > L.fit.s * 1.01); comeBackCuts = -1; persist(); hintNow(); }
+/* (8 Dec) TWO PAGES OPEN AT ONCE (a friend's link opens a second one; the installed game and the browser share one save).
+   Each page kept its own copy and wrote all of it, so the page used last undid what was hung or lit in the other. Now a
+   page that is seen again, or hears the other one save, takes up the newer save first. Every change is written at once,
+   so nothing of this page's own is dropped; the paper on its table stays as it is. */
+function catchUp() {
+  var t; try { t = localStorage.getItem(KEY); } catch (e) { return; }
+  if (t === null || t === lastKept || storeErr) return;
+  var draft = save.draft; load(); save.draft = draft; dropAside();
+  if (current && current.e && current.e.c) { var a = entryByCode(current.e.c); current.e = a || { c: current.e.c, d: current.e.d, w: 0, temp: true }; flakeButtons(); }
+  selected = -1; sceneCache = null; albumDirty = true; if (view === 'album') drawAlbum();
+  if (master) master.gain.value = save.mute ? 0 : 1; muteIcon(); sizeButton();
+  if (view === 'street' && !dayNow) hintNow();
+}
 /* (5 Dec) THE DAY YOU COME BACK. A player who has played on an earlier day (two or more days of play, or a save from before
    days were counted that already holds flakes) and finds a new window waiting in December is told so in one line on the
    first screen ("Window 6 is waiting"; "Windows 4 to 6 are waiting" after missed days, "Windows 6 and 7" for two), and
    one tap takes them to the street with that window in sight. Nothing new for a player who has opened today's window
    already, for a first day of play (the first screen teaches cutting), or once the street has been visited this time.
-   Days are counted as before.
+   Days are counted as before. (8 Dec) In January too, while windows of the December street still wait.
    It stands where the line under the paper stands (the paper's tip leaves room there; at the top it covered the paper's
    corner on a small phone), in place of that line, until the first cut of this visit. */
 var cameBack = false, comeBackCuts = -1, comeBackOn = false;
@@ -971,7 +1012,7 @@ function comeBackLine() {
   var st = streetState(), nd = st.open + 1, n = sheet ? sheet.strokes.length : 0;
   if (comeBackCuts < 0) comeBackCuts = n;
   if (n !== comeBackCuts) cameBack = false;
-  var on = cameBack && view === 'cut' && !gifting && nowDate().getMonth() === 11 && nd <= 24 && dayState(nd) === 'next';
+  var on = cameBack && view === 'cut' && !gifting && nowDate().getMonth() % 11 === 0 && nd <= 24 && dayState(nd) === 'next';
   if (on) { var last = Math.min(24, streetAvail()); $('comeBackT').textContent = last > nd ? 'Windows ' + nd + (last === nd + 1 ? ' and ' : ' to ') + last + ' are waiting' : 'Window ' + nd + ' is waiting'; }
   $('comeBack').classList.toggle('hide', !on);
   if (on !== comeBackOn) { comeBackOn = on; $('hint').style.visibility = on ? 'hidden' : ''; }
@@ -1027,7 +1068,13 @@ function setSheet(s) {
 /* every change keeps the sheet as it was; a new change forgets what Undo had taken back */
 function pushUndo() { undo.push(cloneSheet(sheet)); if (undo.length > 200) undo.shift(); redoKept = redo; redo = []; syncUndo(); }
 function syncUndo() { $('bUndo').disabled = !undo.length; $('bRedo').disabled = !redo.length; }
-function keepDraft() { save.draft = PS.encodeRaw(sheet); persist(); }
+function keepDraft() { save.draft = PS.encodeRaw(sheet); dropAside(); persist(); }
+/* (8 Dec) YOUR OWN HALF CUT PAPER when a friend's link opens: put aside (save.aside, link codes, the last put aside on top)
+   and back on the table when the next flake is hung. The paper on the table is never in the pile as well. */
+function asideList() { return Array.isArray(save.aside) ? save.aside : (save.aside = []); }
+function dropAside() { if (asideList().length) save.aside = save.aside.filter(function (c) { return c !== save.draft; }); }
+function putAside() { var c = save.draft, s = typeof c === 'string' && sheetOfCode(c); if (s && s.strokes.length) { dropAside(); save.aside.push(c); while (save.aside.length > 6) save.aside.shift(); persist(); } }
+function nextPaper() { var c, s; while (asideList().length) { c = save.aside.pop(); s = typeof c === 'string' && sheetOfCode(c); if (s) return s; } return null; }
 
 /* ---------------- paper texture: the wedge plus a mirrored margin, so the open flake has no seams ---------------- */
 var noiseCache = {};
@@ -2570,7 +2617,7 @@ function thumbOf(a) {
 }
 
 /* ---------------- the street view ---------------- */
-var streetHits = [], streetImgs = {}, glowDay = 0, glowT = 0;
+var streetHits = [], streetImgs = {}, glowDay = 0, glowT = 0, hintEl = $('hint'), stwWas = false;
 /* THE STREET (4 Dec): six family houses in two rows, the way a street climbs a hill. Windows 1 to 12 are in the upper
    row (its doors are hidden behind the lower roofs), 13 to 24 in the row on the street, which has doors up stone steps,
    two lamps and snow on every sill. Each house has its own roof (a gable, a stepped gable, a flat parapet, a slate roof,
@@ -2590,7 +2637,9 @@ var ST_HOUSES = [
 var ST_MORE = [['pitch', [62, 58, 70], 20], ['gable', [70, 52, 44], 26], ['flat', [58, 66, 80], 8], ['steps', [78, 66, 50], 26]];
 var DOORS = ['#7d2a26', '#2a5a3c', '#2d4a78', '#7a5a22'];
 function streetGeom(w, h, pic) {
-  var ground = pic ? 34 * w / 390 : 54, long = false, u = w / 390, um = 56 / 60;
+  /* (5 Dec, the return) on a screen 1200 wide or more the line under the street is as large as the title: the snow in
+     front of the houses grows with it, so the line lies on the snow, not on the doors */
+  var ground = pic ? 34 * w / 390 : w >= 1200 ? Math.max(54, Math.round(42 * w / 778)) : 54, long = false, u = w / 390, um = 56 / 60;
   if (!pic && w >= 600) {
     var uL = Math.min(w / 778, (h - ground) / 372), uP = Math.min(w / 390, (h - ground) / 664);
     if (uL > uP * 1.05 && 778 * Math.max(uL, um) <= w) { long = true; u = Math.max(uL, um); } else u = Math.min(w / 390, Math.max(uP, um));
@@ -2660,22 +2709,33 @@ function stSteps(c, G, dcx, dim) {
 /* a plain window of the ground floor or of a house beside the street: dark, or warm behind drawn curtains (dim: 0.55
    for a house beside the street, so the eye stays on the numbered ones) */
 /* (5 Dec) the lit ground floor windows each their own: a room tone, curtains (or a blind) and one thing in the room: a lamp,
-   a tree with its lights, a cat on the sill, a plant, a shelf of books, a paper star (GROUND, picked by the house) */
+   a tree with its lights, a cat on the sill, a plant, a shelf of books, a paper star (GROUND, picked by the house).
+   (5 Dec, the return) a piano, a fire in the grate and a dresser of plates took the lamp, the cat and the star, so the ground
+   floor shares no main thing with the numbered windows above */
 var GROUND = [[[206, 128, 62], [120, 40, 34]], [[214, 142, 72], [34, 74, 46]], [[200, 120, 64], [40, 58, 104]], [[222, 152, 86], null], [[196, 118, 58], [120, 90, 36]], [[210, 134, 76], [86, 46, 80]]];
 function stRoom(c, u, x, y, w, h, vk, dim) {
-  var v = (vk | 0) % GROUND.length, V = GROUND[v], b = y + h, cx = x + w * 0.5, i;
-  c.fillStyle = dim ? rgba(mixc(V[0], [20, 12, 8], 0.45), 0.7) : rgba(V[0], 0.8); c.fillRect(x, y, w, h);
+  var v = (vk | 0) % GROUND.length, V = GROUND[v], b = y + h, cx = x + w * 0.5, i, low = dim && !stAll;   // low: until the whole street is lit
+  c.fillStyle = low ? rgba(mixc(V[0], [20, 12, 8], 0.45), 0.7) : rgba(V[0], 0.8); c.fillRect(x, y, w, h);
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   if (v === 0) {
-    var lx = x + w * 0.64; c.fillStyle = '#1a0f08'; c.fillRect(lx - 0.5 * u, y + h * 0.6, 1 * u, h * 0.4); c.fillRect(lx - w * 0.12, b - 1.2 * u, w * 0.24, 1.2 * u);
-    c.fillStyle = 'rgba(255,232,176,.97)'; c.beginPath(); c.moveTo(lx - w * 0.1, y + h * 0.42); c.lineTo(lx + w * 0.1, y + h * 0.42); c.lineTo(lx + w * 0.16, y + h * 0.6); c.lineTo(lx - w * 0.16, y + h * 0.6); c.closePath(); c.fill();
-  } else if (v === 1) {
+    /* (5 Dec, the return) an upright piano with a candle on it (it was a lamp, and a lamp stands in window 23) */
+    var pl = x + w * 0.3, pt = y + h * 0.42; c.fillStyle = '#1a0f08'; c.fillRect(pl, pt, w * 0.48, b - pt);
+    c.fillStyle = 'rgba(240,230,210,.9)'; c.fillRect(pl + w * 0.03, pt + h * 0.2, w * 0.42, 1.2 * u); c.fillStyle = 'rgba(240,230,210,.35)'; c.fillRect(pl + w * 0.08, pt + h * 0.06, w * 0.32, h * 0.1);
+    c.fillStyle = 'rgba(236,226,206,.95)'; c.fillRect(pl + w * 0.38, pt - h * 0.1, 1.2 * u, h * 0.1); c.fillStyle = 'rgba(255,214,140,.98)'; c.beginPath(); c.ellipse(pl + w * 0.38 + 0.6 * u, pt - h * 0.13, 0.8 * u, 1.4 * u, 0, 0, 6.3); c.fill();
+  } else if (v === 1 && !dim) {
     c.fillStyle = '#163620'; c.beginPath(); c.moveTo(cx, y + h * 0.2); c.lineTo(cx + w * 0.34, b - h * 0.08); c.lineTo(cx - w * 0.34, b - h * 0.08); c.closePath(); c.fill();
     c.fillStyle = '#2a1a10'; c.fillRect(cx - w * 0.06, b - h * 0.08, w * 0.12, h * 0.08);
     var LC = ['rgba(255,96,84,.95)', 'rgba(255,224,130,.95)', 'rgba(130,200,255,.95)'];
     for (i = 0; i < 7; i++) { var ty = y + h * (0.36 + i * 0.075), tx = cx + (i & 1 ? 1 : -1) * w * (0.06 + i * 0.03); c.fillStyle = LC[i % 3]; c.beginPath(); c.arc(tx, ty, 0.75 * u, 0, 6.3); c.fill(); }
     c.fillStyle = 'rgba(255,214,120,.98)'; c.beginPath(); c.arc(cx, y + h * 0.2, 1.1 * u, 0, 6.3); c.fill();
-  } else if (v === 2) stCat(c, u, x + w * 0.62, b, h * 0.42);
+  } else if (v === 2) {
+    /* a fire in the grate under a mantel (it was a cat: the street's two cats live upstairs) */
+    var fx = x + w * 0.5, mt = y + h * 0.44, fw = w * 0.56; c.fillStyle = '#2a1a12'; c.fillRect(fx - fw / 2, mt, fw, b - mt); c.fillRect(fx - fw * 0.6, mt - 1.6 * u, fw * 1.2, 2 * u);
+    c.fillStyle = '#0c0705'; c.fillRect(fx - fw * 0.3, mt + h * 0.14, fw * 0.6, b - mt - h * 0.14);
+    c.fillStyle = 'rgba(255,150,60,.95)'; c.beginPath(); c.moveTo(fx - fw * 0.22, b); c.lineTo(fx - fw * 0.1, b - h * 0.2); c.lineTo(fx, b - h * 0.08); c.lineTo(fx + fw * 0.08, b - h * 0.24); c.lineTo(fx + fw * 0.2, b); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,220,130,.95)'; c.beginPath(); c.moveTo(fx - fw * 0.08, b); c.lineTo(fx + fw * 0.04, b - h * 0.12); c.lineTo(fx + fw * 0.12, b); c.closePath(); c.fill();
+  }
+  else if (v === 1) { /* (8 Dec) a house beside the street: its curtains drawn, a line of lamplight between (the tree belongs to the numbered houses) */ }
   else if (v === 3) {
     c.fillStyle = 'rgba(236,222,194,.92)'; c.fillRect(x, y, w, h * 0.3); c.fillStyle = 'rgba(90,70,50,.9)'; c.fillRect(x, y + h * 0.3 - 1 * u, w, 1 * u);
     var px = x + w * 0.3; c.fillStyle = '#5a2e1e'; c.fillRect(px - w * 0.12, b - h * 0.16, w * 0.24, h * 0.16);
@@ -2684,11 +2744,13 @@ function stRoom(c, u, x, y, w, h, vk, dim) {
     var BK = ['#7a2a22', '#2a4a6a', '#6a5a22', '#3a5a32', '#5a3a5a', '#8a6a4a'], sh = [y + h * 0.5, b - 1 * u];
     for (var r = 0; r < 2; r++) { var bx = x + w * 0.22; for (i = 0; bx < x + w * 0.78; i++) { var bw = w * (0.06 + 0.04 * ((i * 7 + r * 3) % 3)), bh = h * (0.18 + 0.05 * ((i * 5 + r) % 3)); c.fillStyle = BK[(i + r * 2) % BK.length]; c.fillRect(bx, sh[r] - bh, bw, bh); bx += bw + 0.3 * u; } c.fillStyle = '#2a1a10'; c.fillRect(x, sh[r], w, 1.2 * u); }
   } else {
-    var zx = x + w * 0.66, zy = y + h * 0.3, zr = w * 0.18; c.strokeStyle = 'rgba(60,30,20,.7)'; c.lineWidth = 0.5 * u; c.beginPath(); c.moveTo(zx, y); c.lineTo(zx, zy - zr); c.stroke();
-    c.fillStyle = 'rgba(252,242,222,.97)'; c.beginPath(); for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i & 1 ? zr * 0.45 : zr; c.lineTo(zx + Math.cos(a) * rr, zy + Math.sin(a) * rr); } c.closePath(); c.fill();
+    /* a dresser of blue and white plates (it was a paper star: two stars hang upstairs) */
+    var dx0 = x + w * 0.22, dw = w * 0.56, dt = y + h * 0.12; c.fillStyle = '#3a2416'; c.fillRect(dx0, dt, dw, b - dt); c.fillRect(dx0 - w * 0.03, dt, dw + w * 0.06, 1.4 * u);
+    c.fillStyle = '#24160d'; c.fillRect(dx0 + 1 * u, b - h * 0.24, dw - 2 * u, h * 0.24 - 1 * u);
+    for (var pr = 0; pr < 3; pr++) { var py = dt + h * (0.1 + pr * 0.17); c.fillStyle = '#24160d'; c.fillRect(dx0, py + h * 0.06, dw, 0.9 * u); for (i = 0; i < 4; i++) { c.fillStyle = (i + pr) & 1 ? 'rgba(110,140,196,.95)' : 'rgba(226,222,212,.9)'; c.beginPath(); c.arc(dx0 + dw * (0.14 + i * 0.24), py, w * 0.045, 0, 6.3); c.fill(); } }
   }
-  if (V[1]) { c.fillStyle = rgba(dim ? mixc(V[1], [0, 0, 0], 0.4) : V[1], 0.88); c.fillRect(x, y, w * 0.24, h); c.fillRect(x + w * 0.76, y, w * 0.24, h); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x + w * 0.1, y, w * 0.05, h); c.fillRect(x + w * 0.85, y, w * 0.05, h); }
-  if (dim) { c.fillStyle = 'rgba(10,8,12,.35)'; c.fillRect(x, y, w, h); }
+  if (V[1]) { var cw = w * (dim && v === 1 ? 0.43 : 0.24); c.fillStyle = rgba(low ? mixc(V[1], [0, 0, 0], 0.4) : V[1], 0.88); c.fillRect(x, y, cw, h); c.fillRect(x + w - cw, y, cw, h); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x + w * 0.1, y, w * 0.05, h); c.fillRect(x + w * 0.85, y, w * 0.05, h); }
+  if (low) { c.fillStyle = 'rgba(10,8,12,.35)'; c.fillRect(x, y, w, h); }
   c.restore();
 }
 function stPlain(c, u, x, y, w, h, warm, dim, vk) {
@@ -2758,14 +2820,15 @@ function stHouse(c, G, T, x0, hw, kind, col, rise, door, R, more, first) {
     stDoor(c, G, dcx, DOORS[door], !more && (hw > G.cw * 1.5 || door === 3), more);
     var gv = first + (T.i === 1 ? 0 : 4);
     if (hw > G.cw * 1.5) { stPlain(c, u, cx0 - hw * 0.27 - gw / 2, gy, gw, gh, true, more, gv); stPlain(c, u, cx0 + hw * 0.27 - gw / 2, gy, gw, gh, !more, more, gv + 1); }
-    else { var gx = dcx < cx0 ? cx0 + hw * 0.22 : cx0 - hw * 0.22; stPlain(c, u, gx - gw / 2, gy, gw, gh, !more || R() < 0.4, more, gv); }
+    else { var gx = dcx < cx0 ? cx0 + hw * 0.22 : cx0 - hw * 0.22; stPlain(c, u, gx - gw / 2, gy, gw, gh, !more || R() < 0.4 || stAll, more, gv); }
   }
 }
 /* a house beside the street on a screen wider than it: one column, quieter, its windows plain, no numbers */
 function stMore(c, G, T, x, k, R) {
   var M = ST_MORE[k % ST_MORE.length], u = G.u; stHouse(c, G, T, x, G.cw, M[0], M[1], M[2] * u, k % 4, R, true, k);
   var pw = G.ww * 0.72, ph = G.wh * 0.86;
-  for (var r = 0; r < 3; r++) stPlain(c, u, x + G.cw / 2 - pw / 2, T.top + r * G.fl + 4 * u + (G.wh - ph) / 2, pw, ph, R() < 0.2, true, k * 3 + r);
+  /* (5 Dec, the return) the lower house's rooms step on by three, so a column of side windows never repeats one */
+  for (var r = 0; r < 3; r++) stPlain(c, u, x + G.cw / 2 - pw / 2, T.top + r * G.fl + 4 * u + (G.wh - ph) / 2, pw, ph, R() < 0.2 || stAll, true, k * 3 + r + T.i * 3);
 }
 /* the steps of the houses beside the street (the same walk as drawStreet's, so the doors and steps agree) */
 function stMoreSteps(c, G, T, w) {
@@ -2791,18 +2854,43 @@ function stPool(c, G, x) {
   var u = G.u, y = G.base + 8 * u; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, 0.24);
   var p = c.createRadialGradient(0, 0, 0, 0, 0, 44 * u); p.addColorStop(0, 'rgba(240,180,106,.34)'); p.addColorStop(1, 'rgba(240,180,106,0)'); c.fillStyle = p; c.fillRect(-44 * u, -44 * u, 88 * u, 88 * u); c.restore();
 }
-/* (5 Dec) EVERY SHUT WINDOW ITS OWN. Behind each shut window is a room in the dark, dressed its own way (SHUT, by the
-   window's number, so neighbours differ in both layouts): a roller blind, closed curtains, curtains tied back, a cafe
-   curtain, lace, a venetian blind, a plant (a poinsettia in the odd ones), a lamp left on, a television's blue light, an
-   advent candle bridge, a paper star, frost ferns on the glass; wreaths on three. What changes with the date (stDayN): how
-   far each blind is down, which curtains show a line of lamplight, where the lamps and plants stand, how far the frost has
-   grown (more each day of the month), and where the street's two cats sit (one in each row of houses, in a different
-   window every day). Shapes only, drawn once into the cached street picture. The window to open today is lit from
-   inside (stWindow), so it is the one that glows. */
-var SHUT = ['blind', 'frost', 'curtain', 'tv', 'lamp', 'venetian', 'plant', 'lace', 'candles', 'cafe', 'star', 'tied',
-  'curtain', 'tv', 'blind', 'plant', 'frost', 'lace', 'candles', 'venetian', 'star', 'tied', 'lamp', 'cafe'];
+/* (5 Dec, the return) NO TWO ROOMS ALIKE IN ONE FRAME. Each window has its own room for the month: one main thing (what
+   hangs in it, stands on its sill or in the room) and how its glass is dressed (ROOMS, by number). The main things are all
+   different but two: two paper stars (1 gold with eight points, 20 a pale straw star) and two wreaths (9 round with a red
+   bow, 15 small holly with a gold ribbon), never in one row, one column or side by side. Each dressing serves two windows
+   six apart (1 and 7, 2 and 8, ...), which never meet in a row, a column or side by side on a phone or a wide screen;
+   the bare ones show their room plain. 14 is the television room. test/rooms.mjs proves it at 390, 820, 1440 and 2560
+   wide. What changes with the date (stDayN): how far a blind is down, the line of lamplight in the closed curtains, the
+   clock's hands, which side a lamp, a television or a guitar stands, how far the frost has grown, and where the street's
+   two cats sit (a black one in the upper houses, a grey one asleep in the lower, never in one row, one column or side by
+   side). Shapes only, drawn once into the cached street picture; the window to open today is lit from inside
+   (stWindow), so it is the one that glows. */
+var ROOMS = [['star', 'tied'], ['poinsettia', 'blind'], ['cage', 'bare'], ['fishbowl', 'lace'],
+  ['chains', 'shutters'], ['cactus', 'venetian'], ['candles', 'tied'], ['guitar', 'blind'],
+  ['wreath', 'bare'], ['gramophone', 'lace'], ['radio', 'shutters'], ['globe', 'venetian'],
+  ['bells', 'cafe'], ['tv', 'bare'], ['wreath', 'frost'], ['', 'curtain'],
+  ['pendant', 'bare'], ['snowglobe', 'roman'], ['clock', 'cafe'], ['star', 'bare'],
+  ['stockings', 'frost'], ['', 'curtain'], ['lamp', 'bare'], ['spider', 'roman']];
 var CURT = [[104, 34, 38], [36, 70, 52], [44, 58, 96], [84, 48, 78], [108, 80, 38], [78, 46, 34]];
-var WREATH = { 6: 1, 15: 1, 20: 1 }, CAT_OK = { blind: 1, curtain: 1, tv: 1, lamp: 1, lace: 1, venetian: 1, cafe: 1 };
+/* the things that stand back in the room (drawn behind the blind or the curtains); the rest sit on the sill or hang in
+   the window, in front of them. A cat sits only where the sill is free */
+var ROOM_BACK = { lamp: 1, tv: 1, guitar: 1, gramophone: 1, globe: 1, spider: 1, pendant: 1, clock: 1, stockings: 1, chains: 1 };
+var CAT_OK = { 3: 1, 4: 1, 5: 1, 8: 1, 9: 1, 14: 1, 15: 1, 17: 1, 18: 1, 20: 1, 23: 1 };
+/* two windows that meet in a row, a column or side by side, on a phone (four across) or a wide screen (eight across) */
+function stMeet(a, b) {
+  var P = function (d) { return [((d - 1) / 4) | 0, (d - 1) % 4]; }, L = function (d) { return [(((d - 1) % 12) / 4) | 0, (d - 1) % 4 + (d > 12 ? 4 : 0)]; };
+  return [P, L].some(function (f) { var p = f(a), q = f(b); return p[0] === q[0] || p[1] === q[1] || (Math.abs(p[0] - q[0]) < 2 && Math.abs(p[1] - q[1]) < 2); });
+}
+/* where the two cats sit today: the black one in a shut window of the upper houses, the grey one in the lower houses
+   where it does not meet the black one; state(d) says whether window d is shut */
+function stCats(day, state) {
+  var cats = {}, a = 0, cand = [], d;
+  for (d = 1; d <= 12; d++) if (CAT_OK[d] && state(d)) cand.push(d);
+  if (cand.length) { a = cand[Math.floor(stH(day, 5) * cand.length)]; cats[a] = 1; }
+  cand = []; for (d = 13; d <= 24; d++) if (CAT_OK[d] && state(d) && !(a && stMeet(a, d))) cand.push(d);
+  if (cand.length) cats[cand[Math.floor(stH(day, 6) * cand.length)]] = 2;
+  return cats;
+}
 /* a number in [0, 1) from two whole numbers, the same on every device */
 function stH(a, b) { var x = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35); x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d); x ^= x >>> 13; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; }
 /* the date as one number (the street changes a little each day) and the day of the month */
@@ -2825,77 +2913,89 @@ function stCat(c, u, x, base, s) {
 }
 /* a soft warm light in the room (a lamp, a candle, a star), kept small so the window that waits stays the brightest */
 function stGlow(c, x, y, r, a) { c.save(); c.globalCompositeOperation = 'lighter'; var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(240,170,96,' + a + ')'); g.addColorStop(1, 'rgba(240,170,96,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); }
-/* the room behind shut window d, clipped to its glass: k its dressing, v today's number for it */
-function stShut(c, u, d, k, x, y, w, h, v, cat) {
-  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-  var col = CURT[d % CURT.length], side = v < 0.5 ? 0.3 : 0.7, b = y + h, i, n;
-  if (k === 'blind') {
-    var bh = h * (0.3 + 0.5 * v), bg = c.createLinearGradient(0, y, 0, y + bh); bg.addColorStop(0, '#5b5446'); bg.addColorStop(1, '#827a66');
-    c.fillStyle = bg; c.fillRect(x, y, w, bh); c.fillStyle = '#2e2a22'; c.fillRect(x, y + bh - 1.8 * u, w, 1.8 * u);
-    c.strokeStyle = 'rgba(150,140,118,.85)'; c.lineWidth = 0.7 * u; c.beginPath(); c.moveTo(x + w * 0.76, y + bh); c.lineTo(x + w * 0.76, y + bh + 5 * u); c.stroke();
-    c.beginPath(); c.arc(x + w * 0.76, y + bh + 6.2 * u, 1.2 * u, 0, 6.3); c.stroke();
-  } else if (k === 'curtain') {
-    var mx = x + w * (v < 0.5 ? 0.38 : 0.62);
-    stDrape(c, x, mx, y, h, col, u); stDrape(c, x + w, mx, y, h, col, u);
-    if (v < 0.35 || v > 0.85) { c.fillStyle = 'rgba(240,168,92,.85)'; c.fillRect(mx - 0.8 * u, y + 2 * u, 1.6 * u, h - 2 * u); stGlow(c, mx, y + h * 0.6, w * 0.22, 0.22); }
-    c.fillStyle = '#1a140f'; c.fillRect(x, y, w, 2.4 * u);
-  } else if (k === 'tied') {
-    /* a picture on the far wall: a snowy hill in a gilt frame (5 Dec: a bare outline read as a ghost square) */
-    var fx0 = x + w * 0.36, fy0 = y + h * 0.2, fw0 = w * 0.28, fh0 = h * 0.22;
-    c.fillStyle = 'rgba(52,62,86,.9)'; c.fillRect(fx0, fy0, fw0, fh0);
-    c.fillStyle = 'rgba(214,222,236,.8)'; c.beginPath(); c.moveTo(fx0, fy0 + fh0); c.lineTo(fx0 + fw0 * 0.42, fy0 + fh0 * 0.38); c.lineTo(fx0 + fw0 * 0.7, fy0 + fh0 * 0.66); c.lineTo(fx0 + fw0, fy0 + fh0 * 0.5); c.lineTo(fx0 + fw0, fy0 + fh0); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(190,150,84,.8)'; c.lineWidth = 1.2 * u; c.strokeRect(fx0, fy0, fw0, fh0);
-    [0, 1].forEach(function (r) {
-      var e = r ? x + w : x, s = r ? -1 : 1, g = c.createLinearGradient(e, 0, e + s * w * 0.26, 0); g.addColorStop(0, rgba(mixc(col, [0, 0, 0], 0.15), 0.97)); g.addColorStop(0.5, rgba(mixc(col, [0, 0, 0], 0.5), 0.97)); g.addColorStop(1, rgba(mixc(col, [255, 226, 190], 0.08), 0.97));
-      c.fillStyle = g; c.beginPath(); c.moveTo(e, y); c.lineTo(e + s * w * 0.26, y); c.quadraticCurveTo(e + s * w * 0.1, y + h * 0.4, e + s * w * 0.09, y + h * 0.55); c.quadraticCurveTo(e + s * w * 0.2, y + h * 0.8, e + s * w * 0.22, b); c.lineTo(e, b); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(206,168,96,.9)'; c.fillRect(e + s * w * 0.03 - (r ? w * 0.08 : 0), y + h * 0.53, w * 0.08, 1.6 * u);
-    });
-    c.fillStyle = '#1a140f'; c.fillRect(x, y, w, 2.4 * u);
-  } else if (k === 'cafe') {
-    /* (5 Dec) the checks take the window's curtain colour: the two cafe windows were the same red, side by side on a wide street */
-    var ry = y + h * (0.5 + 0.1 * v), cg = c.createLinearGradient(0, ry, 0, b); cg.addColorStop(0, rgba(mixc(col, [255, 226, 190], 0.06), 0.96)); cg.addColorStop(1, rgba(mixc(col, [0, 0, 0], 0.25), 0.96));
-    c.fillStyle = cg; c.fillRect(x, ry, w, b - ry); c.fillStyle = 'rgba(214,196,170,.22)';
-    var q = Math.max(3, 3.2 * u); for (var cy0 = ry, rr = 0; cy0 < b; cy0 += q, rr++) for (var cx0 = x + (rr & 1) * q; cx0 < x + w; cx0 += 2 * q) c.fillRect(cx0, cy0, q, q);
-    c.fillStyle = '#2b2118'; c.fillRect(x, ry - 1.2 * u, w, 1.6 * u);
-    c.strokeStyle = 'rgba(200,190,170,.5)'; c.lineWidth = 0.6 * u; c.beginPath(); c.moveTo(x + w * side, y); c.lineTo(x + w * side, y + h * 0.22); c.stroke();
-    c.fillStyle = 'rgba(170,46,46,.95)'; c.beginPath(); c.arc(x + w * side, y + h * 0.22 + 2.6 * u, 2.6 * u, 0, 6.3); c.fill();
-  } else if (k === 'lace') {
-    var hem = y + h * (0.62 + 0.3 * v); c.fillStyle = 'rgba(206,204,196,.2)'; c.fillRect(x, y, w, hem - y);
-    c.fillStyle = 'rgba(226,224,216,.3)'; var sp = 4 * u; for (var ly = y + sp / 2, lr = 0; ly < hem - sp / 2; ly += sp, lr++) for (var lx = x + sp / 2 + (lr & 1) * sp / 2; lx < x + w; lx += sp) c.fillRect(lx, ly, 0.9 * u, 0.9 * u);
-    c.fillStyle = 'rgba(206,204,196,.24)'; n = Math.max(3, Math.round(w / (6 * u))); for (i = 0; i < n; i++) { c.beginPath(); c.arc(x + (i + 0.5) * w / n, hem, w / n / 2, 0, Math.PI); c.fill(); }
-  } else if (k === 'venetian') {
-    var vh = h * (0.45 + 0.55 * v), st = 3.4 * u;
-    for (var sy = y; sy < y + vh; sy += st) { c.fillStyle = 'rgba(152,144,124,.62)'; c.fillRect(x, sy, w, st * 0.62); c.fillStyle = 'rgba(196,188,166,.35)'; c.fillRect(x, sy, w, st * 0.16); }
-    c.fillStyle = '#3a352b'; c.fillRect(x, y + vh - 1.6 * u, w, 1.6 * u);
-    c.strokeStyle = 'rgba(40,36,28,.7)'; c.lineWidth = 0.5 * u; c.beginPath(); c.moveTo(x + w * 0.25, y); c.lineTo(x + w * 0.25, y + vh); c.moveTo(x + w * 0.75, y); c.lineTo(x + w * 0.75, y + vh); c.stroke();
-  } else if (k === 'plant') {
-    var px = x + w * side, pw = w * 0.24, ph = h * 0.18;
-    c.fillStyle = '#6b3a28'; c.beginPath(); c.moveTo(px - pw / 2, b - ph); c.lineTo(px + pw / 2, b - ph); c.lineTo(px + pw * 0.36, b); c.lineTo(px - pw * 0.36, b); c.closePath(); c.fill();
-    c.fillStyle = '#7d4632'; c.fillRect(px - pw * 0.56, b - ph - 1.6 * u, pw * 1.12, 2 * u);
-    var lean = (v - 0.5) * 0.6, top = b - ph;
-    if (d & 1) {
+/* the grey cat of the lower houses, asleep on the sill curled round with its tail over its paws */
+function stCat2(c, u, x, base, s) {
+  c.fillStyle = '#3c3f4a'; c.beginPath(); c.ellipse(x, base - s * 0.2, s * 0.44, s * 0.2, 0, 0, 6.3); c.fill();
+  c.beginPath(); c.arc(x - s * 0.34, base - s * 0.3, s * 0.17, 0, 6.3); c.fill();
+  c.beginPath(); c.moveTo(x - s * 0.47, base - s * 0.38); c.lineTo(x - s * 0.46, base - s * 0.54); c.lineTo(x - s * 0.36, base - s * 0.44); c.closePath();
+  c.moveTo(x - s * 0.3, base - s * 0.44); c.lineTo(x - s * 0.22, base - s * 0.56); c.lineTo(x - s * 0.18, base - s * 0.4); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(150,156,172,.55)'; c.lineWidth = Math.max(0.5, s * 0.03); c.beginPath();
+  for (var i = 0; i < 3; i++) { var sx = x - s * 0.05 + i * s * 0.12; c.moveTo(sx, base - s * 0.38); c.quadraticCurveTo(sx + s * 0.04, base - s * 0.24, sx, base - s * 0.1); } c.stroke();
+  c.strokeStyle = '#3c3f4a'; c.lineWidth = s * 0.09; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + s * 0.4, base - s * 0.12); c.quadraticCurveTo(x + s * 0.1, base + s * 0.02, x - s * 0.28, base - s * 0.06); c.stroke(); c.lineCap = 'butt';
+  c.strokeStyle = 'rgba(190,196,210,.6)'; c.lineWidth = Math.max(0.5, s * 0.025); c.beginPath(); c.arc(x - s * 0.38, base - s * 0.3, s * 0.04, 0.2, 2.9); c.arc(x - s * 0.28, base - s * 0.3, s * 0.04, 0.2, 2.9); c.stroke();
+}
+/* a star of paper cut with eight points (gold, glowing) or a star of straw tied with red thread (pale, no glow) */
+function stStar(c, u, d, x, y, w, h, side) {
+  var zx = x + w * side, zy = y + h * (d < 13 ? 0.36 : 0.32), zr = w * (d < 13 ? 0.15 : 0.17), i;
+  c.strokeStyle = d < 13 ? 'rgba(200,190,170,.5)' : 'rgba(190,60,56,.8)'; c.lineWidth = 0.6 * u; c.beginPath(); c.moveTo(zx, y); c.lineTo(zx, zy - zr); c.stroke();
+  if (d < 13) {
+    stGlow(c, zx, zy, w * 0.4, 0.3);
+    c.fillStyle = 'rgba(244,196,124,.95)'; c.beginPath(); for (i = 0; i < 16; i++) { var a3 = -Math.PI / 2 + i * Math.PI / 8, rr2 = i & 1 ? zr * 0.45 : zr; c.lineTo(zx + Math.cos(a3) * rr2, zy + Math.sin(a3) * rr2); } c.closePath(); c.fill();
+  } else {
+    c.strokeStyle = 'rgba(226,212,170,.9)'; c.lineWidth = Math.max(0.8, 1.3 * u); c.lineCap = 'round'; c.beginPath();
+    for (i = 0; i < 6; i++) { var a = i * Math.PI / 6 + Math.PI / 12; c.moveTo(zx - Math.cos(a) * zr, zy - Math.sin(a) * zr); c.lineTo(zx + Math.cos(a) * zr, zy + Math.sin(a) * zr); } c.stroke(); c.lineCap = 'butt';
+    c.strokeStyle = 'rgba(190,60,56,.9)'; c.lineWidth = Math.max(0.6, 0.8 * u); c.beginPath(); c.arc(zx, zy, zr * 0.3, 0, 6.3); c.stroke();
+  }
+}
+/* the main thing in the room */
+function stThing(c, u, d, k, x, y, w, h, v, side) {
+  var b = y + h, cx = x + w / 2, i, a;
+  if (k === 'star') stStar(c, u, d, x, y, w, h, side);
+  else if (k === 'poinsettia' || k === 'spider') {
+    var px = x + w * (k === 'spider' ? 0.66 : side), pw = w * 0.24, ph = h * 0.18, top = b - ph;
+    if (k === 'spider') { top = b - h * 0.34; c.fillStyle = '#21160f'; c.fillRect(px - w * 0.11, top + ph, w * 0.03, b - top - ph); c.fillRect(px + w * 0.08, top + ph, w * 0.03, b - top - ph); c.fillRect(px - w * 0.14, top + ph, w * 0.28, 1.6 * u); }
+    c.fillStyle = '#6b3a28'; c.beginPath(); c.moveTo(px - pw / 2, top); c.lineTo(px + pw / 2, top); c.lineTo(px + pw * 0.36, top + ph); c.lineTo(px - pw * 0.36, top + ph); c.closePath(); c.fill();
+    c.fillStyle = '#7d4632'; c.fillRect(px - pw * 0.56, top - 1.6 * u, pw * 1.12, 2 * u);
+    var lean = (v - 0.5) * 0.6;
+    if (k === 'poinsettia') {
       c.fillStyle = '#1f3d29'; for (i = 0; i < 5; i++) { var a0 = -Math.PI / 2 + (i - 2) * 0.55 + lean; c.beginPath(); c.ellipse(px + Math.cos(a0) * w * 0.12, top - h * 0.12 + Math.sin(a0) * h * 0.06, w * 0.1, w * 0.05, a0, 0, 6.3); c.fill(); }
       var fx = px + lean * w * 0.1, fy = top - h * 0.3; c.fillStyle = 'rgba(176,40,44,.97)';
       for (i = 0; i < 6; i++) { var a1 = i * Math.PI / 3 + v; c.beginPath(); c.ellipse(fx + Math.cos(a1) * w * 0.07, fy + Math.sin(a1) * w * 0.07, w * 0.08, w * 0.035, a1, 0, 6.3); c.fill(); }
       c.fillStyle = 'rgba(226,190,90,.95)'; c.beginPath(); c.arc(fx, fy, 1.1 * u, 0, 6.3); c.fill();
     } else {
-      c.strokeStyle = '#2c5236'; c.lineCap = 'round';
-      for (i = 0; i < 7; i++) { var a2 = -Math.PI / 2 + (i - 3) * 0.28 + lean, L = h * (0.32 + 0.22 * stH(d * 7 + i, 3)); c.lineWidth = Math.max(1.2, 2.4 * u); c.beginPath(); c.moveTo(px, top); c.quadraticCurveTo(px + Math.cos(a2) * L * 0.5, top + Math.sin(a2) * L * 0.6, px + Math.cos(a2 + (i - 3) * 0.12) * L, top + Math.sin(a2) * L * 0.9); c.stroke(); }
+      /* a spider plant on a stand, its striped leaves arching out and down */
+      c.strokeStyle = '#3e6a44'; c.lineCap = 'round';
+      for (i = 0; i < 9; i++) { var s2 = i < 4 ? -1 : 1, L = w * (0.18 + 0.1 * stH(d * 7 + i, 3)), a2 = (i % 4) * 0.25; c.lineWidth = Math.max(1, 1.8 * u); c.beginPath(); c.moveTo(px, top); c.quadraticCurveTo(px + s2 * L * (0.4 + a2), top - h * (0.16 - a2 * 0.12), px + s2 * L * (0.8 + a2 * 0.5), top + h * (0.02 + a2 * 0.16)); c.stroke(); }
       c.lineCap = 'butt';
     }
-  } else if (k === 'lamp') {
-    var lx2 = x + w * side, sh = h * 0.16, sy2 = b - h * 0.5;
-    stGlow(c, lx2, sy2 + sh * 0.6, w * 0.42, 0.3);
-    c.fillStyle = '#120d0a'; c.fillRect(lx2 - 0.7 * u, sy2 + sh, 1.4 * u, b - sy2 - sh); c.fillRect(lx2 - w * 0.08, b - 1.6 * u, w * 0.16, 1.6 * u);
-    c.fillStyle = 'rgba(240,190,120,.95)'; c.beginPath(); c.moveTo(lx2 - w * 0.07, sy2); c.lineTo(lx2 + w * 0.07, sy2); c.lineTo(lx2 + w * 0.12, sy2 + sh); c.lineTo(lx2 - w * 0.12, sy2 + sh); c.closePath(); c.fill();
-  } else if (k === 'tv') {
-    c.save(); c.globalCompositeOperation = 'lighter'; var tg = c.createRadialGradient(x + w * side, b - h * 0.1, 0, x + w * side, b - h * 0.1, w * 0.85); tg.addColorStop(0, 'rgba(96,130,210,.5)'); tg.addColorStop(1, 'rgba(96,130,210,0)'); c.fillStyle = tg; c.fillRect(x, y, w, h); c.restore();
-    /* an armchair with its back to the street (5 Dec, polish: a rounded back and arms, the screen's light on their edges) */
-    var ax = x + w * (1 - side), at = b - h * 0.36;
-    c.fillStyle = '#080a12'; c.beginPath(); c.moveTo(ax - w * 0.19, b); c.lineTo(ax - w * 0.19, at + h * 0.08); c.quadraticCurveTo(ax - w * 0.19, at, ax - w * 0.1, at); c.lineTo(ax + w * 0.1, at); c.quadraticCurveTo(ax + w * 0.19, at, ax + w * 0.19, at + h * 0.08); c.lineTo(ax + w * 0.19, b); c.closePath(); c.fill();
-    [-1, 1].forEach(function (sd) { var ex = ax + sd * w * 0.21; c.beginPath(); c.ellipse(ex, b - h * 0.19, w * 0.065, h * 0.05, 0, 0, 6.3); c.rect(ex - w * 0.065, b - h * 0.19, w * 0.13, h * 0.19); c.fill(); });
-    c.strokeStyle = 'rgba(120,150,220,.45)'; c.lineWidth = Math.max(0.6, 0.8 * u); c.beginPath(); c.moveTo(ax - w * 0.18, at + h * 0.06); c.quadraticCurveTo(ax - w * 0.18, at + 0.5 * u, ax - w * 0.1, at + 0.5 * u); c.lineTo(ax + w * 0.1, at + 0.5 * u);
-    c.moveTo(ax + (side < 0.5 ? -1 : 1) * w * 0.27, b - h * 0.19); c.ellipse(ax + (side < 0.5 ? -1 : 1) * w * 0.21, b - h * 0.19, w * 0.06, h * 0.045, 0, 0, Math.PI, true); c.stroke();
+  } else if (k === 'cage') {
+    /* a birdcage on a hook, a small yellow bird on its perch */
+    var gx = x + w * side, g0 = y + h * 0.22, gh = h * 0.32, gr = w * 0.16;
+    c.strokeStyle = 'rgba(196,164,100,.85)'; c.lineWidth = Math.max(0.6, 0.8 * u); c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, g0 - gr * 0.6);
+    c.moveTo(gx - gr, g0 + gr * 0.2); c.quadraticCurveTo(gx - gr, g0 - gr * 0.6, gx, g0 - gr * 0.6); c.quadraticCurveTo(gx + gr, g0 - gr * 0.6, gx + gr, g0 + gr * 0.2);
+    for (i = 0; i <= 4; i++) { var bx = gx - gr + i * gr / 2; c.moveTo(bx, g0 + gr * 0.2 - (i === 2 ? gr * 0.8 : i === 1 || i === 3 ? gr * 0.6 : 0)); c.lineTo(bx, g0 + gh); } c.stroke();
+    c.fillStyle = 'rgba(150,120,70,.95)'; c.fillRect(gx - gr * 1.1, g0 + gh, gr * 2.2, 2 * u);
+    c.fillStyle = 'rgba(226,196,92,.95)'; c.beginPath(); c.ellipse(gx + gr * 0.15, g0 + gh * 0.62, gr * 0.3, gr * 0.2, -0.3, 0, 6.3); c.arc(gx + gr * 0.42, g0 + gh * 0.5, gr * 0.15, 0, 6.3); c.fill();
+    c.strokeStyle = 'rgba(150,120,70,.9)'; c.beginPath(); c.moveTo(gx - gr * 0.6, g0 + gh * 0.76); c.lineTo(gx + gr * 0.6, g0 + gh * 0.76); c.stroke();
+  } else if (k === 'fishbowl') {
+    /* a round fishbowl on the sill, a goldfish in it */
+    var fbx = x + w * side, fr = w * 0.17, fby = b - fr - 1 * u;
+    c.fillStyle = 'rgba(70,110,120,.55)'; c.beginPath(); c.arc(fbx, fby, fr, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(40,60,70,.5)'; c.fillRect(fbx - fr, fby - fr * 0.55, fr * 2, 0.8 * u);
+    c.strokeStyle = 'rgba(190,214,226,.55)'; c.lineWidth = Math.max(0.6, 0.8 * u); c.beginPath(); c.arc(fbx, fby, fr, -2.6, -0.55); c.stroke();
+    var fxx = fbx + (v - 0.5) * fr * 0.8; c.fillStyle = 'rgba(232,128,52,.97)'; c.beginPath(); c.ellipse(fxx, fby + fr * 0.15, fr * 0.32, fr * 0.18, 0, 0, 6.3); c.fill();
+    c.beginPath(); c.moveTo(fxx + fr * 0.26, fby + fr * 0.15); c.lineTo(fxx + fr * 0.55, fby - fr * 0.05); c.lineTo(fxx + fr * 0.55, fby + fr * 0.35); c.closePath(); c.fill();
+  } else if (k === 'chains') {
+    /* paper chains looped across the top of the room, links of red, green, gold and white */
+    var LK = ['rgba(170,48,48,.95)', 'rgba(52,104,66,.95)', 'rgba(200,160,72,.95)', 'rgba(206,204,196,.9)'];
+    for (var sw = 0; sw < 2; sw++) {
+      var x0 = x + sw * w * 0.5, x1 = x0 + w * 0.5, yy = y + h * 0.1, dip = h * (0.16 + 0.05 * sw), n = 8;
+      for (i = 0; i <= n; i++) {
+        var t = i / n, lx = x0 + (x1 - x0) * t, ly = yy + dip * 4 * t * (1 - t), ang = Math.atan2(dip * 4 * (1 - 2 * t), x1 - x0);
+        c.save(); c.translate(lx, ly); c.rotate(ang); c.strokeStyle = LK[(i + sw * 2) % 4]; c.lineWidth = Math.max(1, w * 0.022); c.beginPath();
+        if (i & 1) c.ellipse(0, 0, w * 0.035, w * 0.02, 0, 0, 6.3); else c.ellipse(0, 0, w * 0.012, w * 0.03, 0, 0, 6.3); c.stroke(); c.restore();
+      }
+    }
+  } else if (k === 'cactus') {
+    /* three small cacti in pots along the sill */
+    for (i = 0; i < 3; i++) {
+      var qx = x + w * (0.24 + i * 0.26), qw = w * 0.14, qh = h * 0.1, qt = b - qh;
+      c.fillStyle = '#6b3a28'; c.fillRect(qx - qw / 2, qt, qw, qh); c.fillStyle = '#7d4632'; c.fillRect(qx - qw * 0.6, qt, qw * 1.2, 1.6 * u);
+      c.fillStyle = ['#3a6a48', '#46744a', '#33603e'][i];
+      if (i === 0) { c.fillRect(qx - w * 0.035, qt - h * 0.3, w * 0.07, h * 0.3); c.fillRect(qx - w * 0.1, qt - h * 0.2, w * 0.05, h * 0.03); c.fillRect(qx - w * 0.1, qt - h * 0.26, w * 0.03, h * 0.08); c.beginPath(); c.arc(qx, qt - h * 0.3, w * 0.035, 0, 6.3); c.fill(); }
+      else if (i === 1) { c.beginPath(); c.arc(qx, qt - w * 0.06, w * 0.075, 0, 6.3); c.fill(); c.fillStyle = 'rgba(214,90,120,.95)'; c.beginPath(); c.arc(qx, qt - w * 0.14, w * 0.025, 0, 6.3); c.fill(); }
+      else { c.beginPath(); c.ellipse(qx, qt - h * 0.08, w * 0.05, h * 0.08, 0.2, 0, 6.3); c.ellipse(qx + w * 0.05, qt - h * 0.17, w * 0.04, h * 0.06, 0.7, 0, 6.3); c.fill(); }
+    }
   } else if (k === 'candles') {
     var cw = w * 0.84, cx2 = x + w / 2, ch = h * 0.34, n2 = 7, base = b - 1.5 * u;
     c.fillStyle = '#2a1d13'; c.beginPath(); c.moveTo(cx2 - cw / 2, base); for (i = 0; i < n2; i++) { var t0 = i / (n2 - 1), sx = cx2 - cw / 2 + t0 * cw, syy = base - ch * (1 - Math.abs(t0 - 0.5) * 2) * 0.7 - ch * 0.18; c.lineTo(sx - cw / n2 / 2, syy); c.lineTo(sx + cw / n2 / 2, syy); } c.lineTo(cx2 + cw / 2, base); c.closePath(); c.fill();
@@ -2904,24 +3004,194 @@ function stShut(c, u, d, k, x, y, w, h, v, cat) {
       c.fillStyle = 'rgba(226,220,204,.95)'; c.fillRect(kx - 0.7 * u, ky - 4 * u, 1.4 * u, 4 * u);
       stGlow(c, kx, ky - 5.4 * u, 4 * u, 0.4); c.fillStyle = 'rgba(255,222,160,.98)'; c.beginPath(); c.ellipse(kx, ky - 5.4 * u, 0.8 * u, 1.3 * u, 0, 0, 6.3); c.fill();
     }
-  } else if (k === 'star') {
-    var zx = x + w * side, zy = y + h * 0.36, zr = w * 0.15;
-    c.strokeStyle = 'rgba(200,190,170,.5)'; c.lineWidth = 0.6 * u; c.beginPath(); c.moveTo(zx, y); c.lineTo(zx, zy - zr); c.stroke();
-    stGlow(c, zx, zy, w * 0.4, 0.3);
-    c.fillStyle = 'rgba(244,196,124,.95)'; c.beginPath(); for (i = 0; i < 16; i++) { var a3 = -Math.PI / 2 + i * Math.PI / 8, rr2 = i & 1 ? zr * 0.45 : zr; c.lineTo(zx + Math.cos(a3) * rr2, zy + Math.sin(a3) * rr2); } c.closePath(); c.fill();
+  } else if (k === 'guitar') {
+    /* a guitar leaning in the corner */
+    var gx2 = x + w * side, gb = b - 1 * u, ang = side < 0.5 ? 0.22 : -0.22;
+    c.save(); c.translate(gx2, gb); c.rotate(ang);
+    c.fillStyle = '#7a4a26'; c.beginPath(); c.ellipse(0, -h * 0.1, w * 0.12, h * 0.1, 0, 0, 6.3); c.ellipse(0, -h * 0.25, w * 0.09, h * 0.075, 0, 0, 6.3); c.fill();
+    c.fillStyle = '#140c07'; c.beginPath(); c.arc(0, -h * 0.19, w * 0.035, 0, 6.3); c.fill(); c.fillRect(-w * 0.02, -h * 0.62, w * 0.04, h * 0.36); c.fillRect(-w * 0.03, -h * 0.7, w * 0.06, h * 0.09);
+    c.strokeStyle = 'rgba(214,170,110,.6)'; c.lineWidth = Math.max(0.5, 0.6 * u); c.beginPath(); c.ellipse(0, -h * 0.1, w * 0.12, h * 0.1, 0, 0.4, 2.2); c.stroke();
+    c.restore();
+  } else if (k === 'gramophone') {
+    /* a gramophone on a small table, its big horn turned to the street */
+    var gmx = x + w * 0.42, tb = b - h * 0.26;
+    c.fillStyle = '#21160f'; c.fillRect(gmx - w * 0.2, tb, w * 0.4, 1.6 * u); c.fillRect(gmx - w * 0.17, tb, w * 0.03, b - tb); c.fillRect(gmx + w * 0.14, tb, w * 0.03, b - tb);
+    c.fillStyle = '#4a2c18'; c.fillRect(gmx - w * 0.12, tb - h * 0.1, w * 0.24, h * 0.1);
+    c.strokeStyle = 'rgba(160,130,80,.9)'; c.lineWidth = Math.max(0.8, 1.2 * u); c.beginPath(); c.moveTo(gmx, tb - h * 0.1); c.quadraticCurveTo(gmx + w * 0.02, tb - h * 0.2, gmx + w * 0.08, tb - h * 0.24); c.stroke();
+    c.fillStyle = 'rgba(176,140,76,.95)'; c.beginPath(); c.moveTo(gmx + w * 0.07, tb - h * 0.22); c.quadraticCurveTo(gmx + w * 0.2, tb - h * 0.26, gmx + w * 0.34, tb - h * 0.48); c.lineTo(gmx + w * 0.4, tb - h * 0.3); c.quadraticCurveTo(gmx + w * 0.22, tb - h * 0.24, gmx + w * 0.09, tb - h * 0.25); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(60,40,20,.8)'; c.beginPath(); c.ellipse(gmx + w * 0.37, tb - h * 0.39, w * 0.03, h * 0.09, -0.5, 0, 6.3); c.fill();
+  } else if (k === 'radio') {
+    /* an old radio on the sill, its dial glowing: someone left it on */
+    var rx = x + w * (1 - side), rw = w * 0.38, rh = h * 0.24, rt = b - rh;
+    c.fillStyle = '#4a2c18'; c.beginPath(); c.moveTo(rx - rw / 2, b); c.lineTo(rx - rw / 2, rt + rh * 0.3); c.quadraticCurveTo(rx - rw / 2, rt, rx, rt); c.quadraticCurveTo(rx + rw / 2, rt, rx + rw / 2, rt + rh * 0.3); c.lineTo(rx + rw / 2, b); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(120,96,64,.9)'; c.fillRect(rx - rw * 0.34, rt + rh * 0.24, rw * 0.68, rh * 0.36);
+    c.strokeStyle = 'rgba(60,40,24,.9)'; c.lineWidth = Math.max(0.5, 0.6 * u); c.beginPath(); for (i = 1; i < 6; i++) { c.moveTo(rx - rw * 0.34 + i * rw * 0.68 / 6, rt + rh * 0.24); c.lineTo(rx - rw * 0.34 + i * rw * 0.68 / 6, rt + rh * 0.6); } c.stroke();
+    stGlow(c, rx, rt + rh * 0.78, w * 0.12, 0.35); c.fillStyle = 'rgba(250,200,110,.95)'; c.fillRect(rx - rw * 0.22, rt + rh * 0.72, rw * 0.44, rh * 0.12);
+  } else if (k === 'globe') {
+    /* a globe on a desk */
+    var dx = x + w * 0.5, dt = b - h * 0.22, gr2 = w * 0.13;
+    c.fillStyle = '#21160f'; c.fillRect(x + w * 0.16, dt, w * 0.68, 2 * u); c.fillRect(x + w * 0.2, dt, w * 0.03, b - dt); c.fillRect(x + w * 0.77, dt, w * 0.03, b - dt);
+    c.fillStyle = 'rgba(150,120,70,.9)'; c.fillRect(dx - w * 0.07, dt - 1.6 * u, w * 0.14, 1.6 * u); c.fillRect(dx - 0.6 * u, dt - gr2 * 0.6, 1.2 * u, gr2 * 0.6);
+    var gy = dt - gr2 * 1.5; c.fillStyle = '#2c5878'; c.beginPath(); c.arc(dx, gy, gr2, 0, 6.3); c.fill();
+    c.fillStyle = '#5a8a52'; c.beginPath(); c.ellipse(dx - gr2 * 0.3 + v * gr2 * 0.5, gy - gr2 * 0.2, gr2 * 0.35, gr2 * 0.5, 0.4, 0, 6.3); c.ellipse(dx + gr2 * 0.45, gy + gr2 * 0.35, gr2 * 0.25, gr2 * 0.3, 0, 0, 6.3); c.fill();
+    c.strokeStyle = 'rgba(190,160,100,.85)'; c.lineWidth = Math.max(0.6, 0.9 * u); c.beginPath(); c.arc(dx, gy, gr2 * 1.18, -2.4, 0.9); c.stroke();
+  } else if (k === 'bells') {
+    /* two gold bells under a red bow, above the cafe curtain */
+    var bx2 = x + w * 0.5, bt = y + h * 0.16;
+    c.strokeStyle = 'rgba(170,40,40,.95)'; c.lineWidth = Math.max(0.8, 1.2 * u); c.beginPath(); c.moveTo(bx2, y); c.lineTo(bx2, bt); c.moveTo(bx2, bt); c.lineTo(bx2 - w * 0.12, bt + h * 0.12); c.moveTo(bx2, bt); c.lineTo(bx2 + w * 0.12, bt + h * 0.14); c.stroke();
+    [[-0.12, 0.12, 0.13], [0.12, 0.14, 0.11]].forEach(function (q) {
+      var ex = bx2 + q[0] * w, ey = bt + q[1] * h, er = q[2] * w;
+      c.fillStyle = 'rgba(206,166,74,.97)'; c.beginPath(); c.moveTo(ex - er * 0.35, ey); c.quadraticCurveTo(ex - er * 0.5, ey + er * 0.9, ex - er, ey + er * 1.3); c.lineTo(ex + er, ey + er * 1.3); c.quadraticCurveTo(ex + er * 0.5, ey + er * 0.9, ex + er * 0.35, ey); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(120,90,40,.95)'; c.beginPath(); c.arc(ex, ey + er * 1.4, er * 0.22, 0, 6.3); c.fill();
+    });
+    c.fillStyle = 'rgba(190,48,48,.97)'; c.beginPath(); c.ellipse(bx2 - w * 0.06, bt, w * 0.07, w * 0.04, -0.4, 0, 6.3); c.ellipse(bx2 + w * 0.06, bt, w * 0.07, w * 0.04, 0.4, 0, 6.3); c.fill();
+  } else if (k === 'clock') {
+    /* a round clock on the far wall, its hands at today's hour */
+    var ox = x + w * 0.5, oy = y + h * 0.3, or = w * 0.15, hr = v * Math.PI * 2, mn = stH(d, v * 99) * Math.PI * 2;
+    c.fillStyle = '#3a2616'; c.beginPath(); c.arc(ox, oy, or + 1.6 * u, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(206,196,170,.8)'; c.beginPath(); c.arc(ox, oy, or, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(40,30,20,.9)'; for (i = 0; i < 12; i++) { a = i * Math.PI / 6; c.fillRect(ox + Math.cos(a) * or * 0.8 - 0.4 * u, oy + Math.sin(a) * or * 0.8 - 0.4 * u, 0.8 * u, 0.8 * u); }
+    c.strokeStyle = 'rgba(30,20,12,.95)'; c.lineCap = 'round'; c.lineWidth = Math.max(0.8, 1.1 * u); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(hr) * or * 0.5, oy - Math.cos(hr) * or * 0.5); c.stroke();
+    c.lineWidth = Math.max(0.6, 0.7 * u); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.sin(mn) * or * 0.78, oy - Math.cos(mn) * or * 0.78); c.stroke(); c.lineCap = 'butt';
+  } else if (k === 'pendant') {
+    /* a lamp hanging over a table, turned low; a bowl of fruit under it */
+    var lx = x + w * 0.5, ly = y + h * 0.34, tt = b - h * 0.26;
+    c.strokeStyle = 'rgba(30,24,20,.95)'; c.lineWidth = Math.max(0.6, 0.7 * u); c.beginPath(); c.moveTo(lx, y); c.lineTo(lx, ly - h * 0.08); c.stroke();
+    c.save(); c.globalCompositeOperation = 'lighter'; var cg = c.createLinearGradient(0, ly, 0, tt); cg.addColorStop(0, 'rgba(240,180,110,.28)'); cg.addColorStop(1, 'rgba(240,180,110,.04)'); c.fillStyle = cg;
+    c.beginPath(); c.moveTo(lx - w * 0.13, ly); c.lineTo(lx + w * 0.13, ly); c.lineTo(lx + w * 0.32, tt); c.lineTo(lx - w * 0.32, tt); c.closePath(); c.fill(); c.restore();
+    c.fillStyle = '#2e4a3a'; c.beginPath(); c.moveTo(lx - w * 0.04, ly - h * 0.08); c.lineTo(lx + w * 0.04, ly - h * 0.08); c.quadraticCurveTo(lx + w * 0.15, ly - h * 0.04, lx + w * 0.15, ly); c.lineTo(lx - w * 0.15, ly); c.quadraticCurveTo(lx - w * 0.15, ly - h * 0.04, lx - w * 0.04, ly - h * 0.08); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,214,150,.9)'; c.beginPath(); c.ellipse(lx, ly, w * 0.06, 1.2 * u, 0, 0, 6.3); c.fill();
+    c.fillStyle = '#21160f'; c.fillRect(x + w * 0.14, tt, w * 0.72, 2 * u); c.fillRect(x + w * 0.18, tt, w * 0.03, b - tt); c.fillRect(x + w * 0.79, tt, w * 0.03, b - tt);
+    c.fillStyle = 'rgba(200,110,50,.9)'; c.beginPath(); c.arc(lx - w * 0.05, tt - w * 0.03, w * 0.035, 0, 6.3); c.fill(); c.fillStyle = 'rgba(170,40,40,.9)'; c.beginPath(); c.arc(lx + w * 0.03, tt - w * 0.03, w * 0.035, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(150,140,120,.9)'; c.beginPath(); c.ellipse(lx, tt - w * 0.01, w * 0.1, w * 0.025, 0, 0, Math.PI); c.fill();
+  } else if (k === 'stockings') {
+    /* three stockings hung from a shelf, white tops */
+    var st = y + h * 0.34;
+    c.fillStyle = '#2a1d13'; c.fillRect(x + w * 0.1, st - 2 * u, w * 0.8, 2.4 * u);
+    for (i = 0; i < 3; i++) {
+      var sx2 = x + w * (0.24 + i * 0.26), sl = h * (0.26 + 0.04 * ((i + d) % 2)), sw2 = w * 0.1;
+      c.fillStyle = ['rgba(170,40,40,.97)', 'rgba(46,96,62,.97)', 'rgba(150,40,60,.97)'][i];
+      c.beginPath(); c.moveTo(sx2 - sw2 / 2, st); c.lineTo(sx2 + sw2 / 2, st); c.lineTo(sx2 + sw2 / 2, st + sl - sw2 * 0.6); c.quadraticCurveTo(sx2 + sw2 * 1.4, st + sl - sw2 * 0.6, sx2 + sw2 * 1.4, st + sl - sw2 * 0.1); c.quadraticCurveTo(sx2 + sw2 * 1.2, st + sl + sw2 * 0.3, sx2 - sw2 * 0.1, st + sl); c.quadraticCurveTo(sx2 - sw2 / 2, st + sl, sx2 - sw2 / 2, st + sl - sw2 * 0.6); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(226,222,212,.92)'; c.fillRect(sx2 - sw2 * 0.6, st, sw2 * 1.2, sl * 0.2);
+    }
+  } else if (k === 'snowglobe') {
+    /* a snow globe on the sill: a little house and a fir inside, snow on its floor */
+    var sgx = x + w * side, sr = w * 0.14, sgy = b - h * 0.06 - sr;
+    c.fillStyle = '#3a2616'; c.beginPath(); c.moveTo(sgx - sr * 0.9, b); c.lineTo(sgx - sr * 0.7, b - h * 0.07); c.lineTo(sgx + sr * 0.7, b - h * 0.07); c.lineTo(sgx + sr * 0.9, b); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(70,90,130,.55)'; c.beginPath(); c.arc(sgx, sgy, sr, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(226,234,248,.8)'; c.beginPath(); c.ellipse(sgx, sgy + sr * 0.55, sr * 0.8, sr * 0.25, 0, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(150,60,50,.95)'; c.fillRect(sgx - sr * 0.4, sgy + sr * 0.05, sr * 0.4, sr * 0.4); c.beginPath(); c.moveTo(sgx - sr * 0.5, sgy + sr * 0.07); c.lineTo(sgx - sr * 0.2, sgy - sr * 0.25); c.lineTo(sgx + sr * 0.1, sgy + sr * 0.07); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(40,90,56,.95)'; c.beginPath(); c.moveTo(sgx + sr * 0.35, sgy - sr * 0.4); c.lineTo(sgx + sr * 0.58, sgy + sr * 0.45); c.lineTo(sgx + sr * 0.12, sgy + sr * 0.45); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(240,244,250,.85)'; for (i = 0; i < 6; i++) { a = stH(d * 3 + i, v * 50) * 6.3; var rr = stH(i, d) * sr * 0.8; c.fillRect(sgx + Math.cos(a) * rr, sgy + Math.sin(a) * rr - sr * 0.2, 0.9 * u, 0.9 * u); }
+    c.strokeStyle = 'rgba(220,230,250,.6)'; c.lineWidth = Math.max(0.6, 0.8 * u); c.beginPath(); c.arc(sgx, sgy, sr, -2.5, -1.2); c.stroke();
+  } else if (k === 'lamp') {
+    var lx2 = x + w * side, sh = h * 0.16, sy2 = b - h * 0.5;
+    stGlow(c, lx2, sy2 + sh * 0.6, w * 0.42, 0.3);
+    c.fillStyle = '#120d0a'; c.fillRect(lx2 - 0.7 * u, sy2 + sh, 1.4 * u, b - sy2 - sh); c.fillRect(lx2 - w * 0.08, b - 1.6 * u, w * 0.16, 1.6 * u);
+    c.fillStyle = 'rgba(240,190,120,.95)'; c.beginPath(); c.moveTo(lx2 - w * 0.07, sy2); c.lineTo(lx2 + w * 0.07, sy2); c.lineTo(lx2 + w * 0.12, sy2 + sh); c.lineTo(lx2 - w * 0.12, sy2 + sh); c.closePath(); c.fill();
+  } else if (k === 'tv') stTv(c, u, x, y, w, h, side);
+}
+/* (5 Dec, the return) THE TELEVISION ROOM, window 14: the set itself glows blue-white on a low cabinet, and its light falls
+   across the room onto an armchair with its back to the street: the arm and the cushion nearest the screen lit from the
+   side, the rest in the dark. Readable at 56 px with or without the cat (asleep on the floor in front of the set) */
+function stTv(c, u, x, y, w, h, side) {
+  var b = y + h, tvx = x + w * (side < 0.5 ? 0.27 : 0.73), s = side < 0.5 ? 1 : -1, sw = w * 0.36, sh = h * 0.25, cb = b - h * 0.2, st = cb - sh - 1.5 * u;
+  /* the light it throws */
+  c.save(); c.globalCompositeOperation = 'lighter';
+  var tg = c.createRadialGradient(tvx, st + sh / 2, 0, tvx, st + sh / 2, w * 0.9); tg.addColorStop(0, 'rgba(110,150,230,.42)'); tg.addColorStop(0.5, 'rgba(90,120,200,.16)'); tg.addColorStop(1, 'rgba(90,120,200,0)'); c.fillStyle = tg; c.fillRect(x, y, w, h);
+  c.restore();
+  /* cabinet and set */
+  c.fillStyle = '#17110c'; c.fillRect(tvx - sw * 0.6, cb, sw * 1.2, b - cb); c.fillStyle = 'rgba(120,150,220,.35)'; c.fillRect(tvx - sw * 0.6, cb, sw * 1.2, 0.8 * u);
+  c.fillStyle = '#0a0b10'; c.fillRect(tvx - sw / 2 - 1.5 * u, st - 1.5 * u, sw + 3 * u, sh + 3 * u); c.fillRect(tvx - 1 * u, st + sh, 2 * u, 1.6 * u);
+  var sg = c.createLinearGradient(tvx - sw / 2, st, tvx + sw / 2, st + sh); sg.addColorStop(0, '#d8e8ff'); sg.addColorStop(0.55, '#8fb0ec'); sg.addColorStop(1, '#5a78c0'); c.fillStyle = sg; c.fillRect(tvx - sw / 2, st, sw, sh);
+  c.fillStyle = 'rgba(40,60,110,.45)'; c.beginPath(); c.moveTo(tvx - sw / 2, st + sh); c.lineTo(tvx - sw * 0.1, st + sh * 0.5); c.lineTo(tvx + sw * 0.12, st + sh * 0.75); c.lineTo(tvx + sw / 2, st + sh * 0.35); c.lineTo(tvx + sw / 2, st + sh); c.closePath(); c.fill();
+  /* the armchair across the room, its back to the street: warm cloth, lit blue on the side that faces the screen, its
+     near arm and the cushion over its back catching the light; the far side in the dark */
+  var ax = x + w * (side < 0.5 ? 0.75 : 0.25), at = b - h * 0.46, aw = w * 0.16, ex = ax - s * aw, arx = ax - s * aw * 1.25, ay = b - h * 0.22;
+  var cg = c.createLinearGradient(ex, 0, ax + s * aw, 0); cg.addColorStop(0, '#5a5a86'); cg.addColorStop(0.45, '#3a2630'); cg.addColorStop(1, '#1c1216');
+  c.fillStyle = '#1c1216'; c.fillRect(ax + s * aw * 0.9 - w * 0.07, ay, w * 0.14, b - ay); c.beginPath(); c.ellipse(ax + s * aw * 0.9, ay, w * 0.07, h * 0.05, 0, 0, 6.3); c.fill();
+  c.fillStyle = cg; c.beginPath(); c.moveTo(ax - aw, b); c.lineTo(ax - aw, at + h * 0.09); c.quadraticCurveTo(ax - aw, at, ax - aw * 0.45, at); c.lineTo(ax + aw * 0.45, at); c.quadraticCurveTo(ax + aw, at, ax + aw, at + h * 0.09); c.lineTo(ax + aw, b); c.closePath(); c.fill();
+  c.fillStyle = '#6a4a78'; c.beginPath(); c.ellipse(ax - s * aw * 0.2, at - h * 0.015, aw * 0.6, h * 0.055, -s * 0.12, 0, 6.3); c.fill();
+  var ag = c.createLinearGradient(arx - s * w * 0.08, 0, arx + s * w * 0.08, 0); ag.addColorStop(0, '#6a6c9a'); ag.addColorStop(1, '#2c1e26'); c.fillStyle = ag;
+  c.fillRect(arx - w * 0.08, ay, w * 0.16, b - ay); c.beginPath(); c.ellipse(arx, ay, w * 0.08, h * 0.05, 0, 0, 6.3); c.fill();
+  c.strokeStyle = 'rgba(200,220,255,.9)'; c.lineWidth = Math.max(0.8, 1.2 * u); c.lineCap = 'round'; c.beginPath();
+  c.moveTo(arx - s * w * 0.08, b - h * 0.02); c.lineTo(arx - s * w * 0.08, ay); c.quadraticCurveTo(arx - s * w * 0.08, ay - h * 0.05, arx, ay - h * 0.05);
+  c.moveTo(ex, at + h * 0.2); c.lineTo(ex, at + h * 0.09); c.quadraticCurveTo(ex, at, ex + s * aw * 0.55, at);
+  c.moveTo(ax - s * aw * 0.8, at - h * 0.03); c.quadraticCurveTo(ax - s * aw * 0.6, at - h * 0.07, ax - s * aw * 0.1, at - h * 0.07); c.stroke(); c.lineCap = 'butt';
+}
+/* how the glass is dressed: the blind, the curtains, the lace, the shutters */
+function stDress(c, u, d, k, x, y, w, h, v) {
+  /* the two windows that share a dressing are six apart: the colour steps on one, so they are never the same cloth */
+  var col = CURT[(d + ((d - 1) / 6 | 0)) % CURT.length], b = y + h, i, n;
+  if (k === 'blind') {
+    var bh = h * (0.18 + 0.2 * v), bg = c.createLinearGradient(0, y, 0, y + bh); bg.addColorStop(0, d < 13 ? '#5b5446' : '#4a5260'); bg.addColorStop(1, d < 13 ? '#827a66' : '#6c7686');
+    c.fillStyle = bg; c.fillRect(x, y, w, bh); c.fillStyle = '#2e2a22'; c.fillRect(x, y + bh - 1.8 * u, w, 1.8 * u);
+    c.strokeStyle = 'rgba(150,140,118,.85)'; c.lineWidth = 0.7 * u; c.beginPath(); c.moveTo(x + w * 0.76, y + bh); c.lineTo(x + w * 0.76, y + bh + 5 * u); c.stroke();
+    c.beginPath(); c.arc(x + w * 0.76, y + bh + 6.2 * u, 1.2 * u, 0, 6.3); c.stroke();
+  } else if (k === 'roman') {
+    /* a fabric blind pulled up in soft folds */
+    var rh = h * (0.2 + 0.14 * v), nf = 3;
+    c.fillStyle = rgba(mixc(col, [0, 0, 0], 0.2), 0.97); c.fillRect(x, y, w, rh);
+    for (i = 1; i <= nf; i++) { var fy = y + rh * i / nf; c.fillStyle = rgba(mixc(col, [255, 226, 190], 0.14), 0.95); c.beginPath(); c.moveTo(x, fy - rh / nf * 0.4); c.quadraticCurveTo(x + w / 2, fy + rh / nf * 0.25, x + w, fy - rh / nf * 0.4); c.lineTo(x + w, fy); c.quadraticCurveTo(x + w / 2, fy + rh / nf * 0.5, x, fy); c.closePath(); c.fill(); }
+  } else if (k === 'venetian') {
+    var vh = h * (0.26 + 0.16 * v), st = 3.4 * u;
+    for (var sy = y; sy < y + vh; sy += st) { c.fillStyle = 'rgba(152,144,124,.62)'; c.fillRect(x, sy, w, st * 0.62); c.fillStyle = 'rgba(196,188,166,.35)'; c.fillRect(x, sy, w, st * 0.16); }
+    c.fillStyle = '#3a352b'; c.fillRect(x, y + vh - 1.6 * u, w, 1.6 * u);
+    c.strokeStyle = 'rgba(40,36,28,.7)'; c.lineWidth = 0.5 * u; c.beginPath(); c.moveTo(x + w * 0.25, y); c.lineTo(x + w * 0.25, y + vh); c.moveTo(x + w * 0.75, y); c.lineTo(x + w * 0.75, y + vh); c.stroke();
+  } else if (k === 'lace') {
+    var hem = y + h * (0.34 + 0.12 * v); c.fillStyle = 'rgba(206,204,196,.2)'; c.fillRect(x, y, w, hem - y);
+    c.fillStyle = 'rgba(226,224,216,.3)'; var sp = 4 * u; for (var ly = y + sp / 2, lr = 0; ly < hem - sp / 2; ly += sp, lr++) for (var lx = x + sp / 2 + (lr & 1) * sp / 2; lx < x + w; lx += sp) c.fillRect(lx, ly, 0.9 * u, 0.9 * u);
+    c.fillStyle = 'rgba(206,204,196,.24)'; n = Math.max(3, Math.round(w / (6 * u))); for (i = 0; i < n; i++) { c.beginPath(); c.arc(x + (i + 0.5) * w / n, hem, w / n / 2, 0, Math.PI); c.fill(); }
+  } else if (k === 'cafe') {
+    var ry = y + h * (0.56 + 0.06 * v), cg = c.createLinearGradient(0, ry, 0, b); cg.addColorStop(0, rgba(mixc(col, [255, 226, 190], 0.06), 0.96)); cg.addColorStop(1, rgba(mixc(col, [0, 0, 0], 0.25), 0.96));
+    c.fillStyle = cg; c.fillRect(x, ry, w, b - ry); c.fillStyle = 'rgba(214,196,170,.22)';
+    var q = Math.max(3, 3.2 * u); for (var cy0 = ry, rr = 0; cy0 < b; cy0 += q, rr++) for (var cx0 = x + (rr & 1) * q; cx0 < x + w; cx0 += 2 * q) c.fillRect(cx0, cy0, q, q);
+    c.fillStyle = '#2b2118'; c.fillRect(x, ry - 1.2 * u, w, 1.6 * u);
+  } else if (k === 'shutters') {
+    /* folding shutters inside, half open, their slats catching the street light */
+    var so = w * (0.17 + 0.07 * v);
+    [0, 1].forEach(function (r) {
+      var sx = r ? x + w - so : x; c.fillStyle = d < 13 ? 'rgba(92,104,92,.97)' : 'rgba(112,96,80,.97)'; c.fillRect(sx, y, so, h);
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(sx + so / 2 - 0.4 * u, y, 0.8 * u, h); c.fillStyle = 'rgba(210,216,226,.18)';
+      for (var ty = y + 2 * u; ty < b - 1 * u; ty += 3 * u) c.fillRect(sx + 1 * u, ty, so - 2 * u, 0.8 * u);
+    });
+  } else if (k === 'curtain') {
+    var mx = x + w * (v < 0.5 ? 0.38 : 0.62);
+    stDrape(c, x, mx, y, h, col, u); stDrape(c, x + w, mx, y, h, col, u);
+    if (v < 0.35 || v > 0.85) { c.fillStyle = 'rgba(240,168,92,.85)'; c.fillRect(mx - 0.8 * u, y + 2 * u, 1.6 * u, h - 2 * u); stGlow(c, mx, y + h * 0.6, w * 0.22, 0.22); }
+    c.fillStyle = '#1a140f'; c.fillRect(x, y, w, 2.4 * u);
+  } else if (k === 'tied') {
+    [0, 1].forEach(function (r) {
+      var e = r ? x + w : x, s = r ? -1 : 1, g = c.createLinearGradient(e, 0, e + s * w * 0.22, 0); g.addColorStop(0, rgba(mixc(col, [0, 0, 0], 0.15), 0.97)); g.addColorStop(0.5, rgba(mixc(col, [0, 0, 0], 0.5), 0.97)); g.addColorStop(1, rgba(mixc(col, [255, 226, 190], 0.08), 0.97));
+      c.fillStyle = g; c.beginPath(); c.moveTo(e, y); c.lineTo(e + s * w * 0.22, y); c.quadraticCurveTo(e + s * w * 0.08, y + h * 0.4, e + s * w * 0.07, y + h * 0.55); c.quadraticCurveTo(e + s * w * 0.17, y + h * 0.8, e + s * w * 0.19, b); c.lineTo(e, b); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(206,168,96,.9)'; c.fillRect(e + s * w * 0.02 - (r ? w * 0.07 : 0), y + h * 0.53, w * 0.07, 1.6 * u);
+    });
+    c.fillStyle = '#1a140f'; c.fillRect(x, y, w, 2.4 * u);
   }
-  /* the cat sits away from the lamp, the plant and the armchair (in the television's light, where its shape shows) */
-  if (cat) stCat(c, u, x + w * (k === 'tv' ? side : side < 0.5 ? 0.72 : 0.28), b, h * 0.34);
+}
+/* the room behind shut window d, clipped to its glass: v today's number for it, cat 1 the black cat, 2 the grey one */
+function stShut(c, u, d, x, y, w, h, v, cat) {
+  var R0 = ROOMS[d - 1], k = R0[0], side = v < 0.5 ? 0.3 : 0.7;
+  if (k === 'guitar' || k === 'snowglobe' || k === 'fishbowl') side = d & 1 ? 0.7 : 0.3;
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (k && ROOM_BACK[k]) stThing(c, u, d, k, x, y, w, h, v, side);
+  stDress(c, u, d, R0[1], x, y, w, h, v);
+  if (k && !ROOM_BACK[k] && k !== 'wreath') stThing(c, u, d, k, x, y, w, h, v, side);
+  /* the cat sits away from what stands in the room (in the television room, asleep on the floor in front of the set) */
+  if (cat) { var cx = x + w * (k === 'tv' ? (side < 0.5 ? 0.27 : 0.73) : side < 0.5 ? 0.72 : 0.28); if (cat === 2) stCat2(c, u, cx, y + h, h * (k === 'tv' ? 0.34 : 0.4)); else stCat(c, u, cx, y + h, h * 0.34); }
   c.restore();
 }
 /* on the glass, over the glazing bars: frost ferns grown in from the lower corners (more as the month goes on), and the
-   wreaths */
-function stShutOut(c, u, d, k, x, y, w, h, day) {
-  if (k === 'frost') {
-    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+   two wreaths, never drawn the same */
+function stShutOut(c, u, d, x, y, w, h, day, cat, v) {
+  var R0 = ROOMS[d - 1];
+  if (R0[1] === 'frost') {
+    c.save(); c.beginPath(); c.rect(x, y, w, h);
+    /* (8 Dec) where a cat sleeps against the glass the frost has melted: an oval of clear glass round it, a faint edge */
+    var mx = x + w * (v < 0.5 ? 0.72 : 0.28), my = y + h * 0.9, mw = w * 0.27, mh = h * 0.22;
+    if (cat) { c.moveTo(mx + mw, my); c.ellipse(mx, my, mw, mh, 0, 0, 6.2832); c.clip('evenodd'); c.strokeStyle = 'rgba(230,240,252,.16)'; c.lineWidth = 3 * u; c.beginPath(); c.ellipse(mx, my, mw, mh, 0, 0, 6.2832); c.stroke(); } else c.clip();
     var fg = c.createLinearGradient(0, y + h, 0, y + h * 0.5); fg.addColorStop(0, 'rgba(220,232,248,.22)'); fg.addColorStop(1, 'rgba(220,232,248,0)'); c.fillStyle = fg; c.fillRect(x, y, w, h);
     [x, x + w].forEach(function (cx0) { var cg = c.createRadialGradient(cx0, y + h, 0, cx0, y + h, w * 0.5); cg.addColorStop(0, 'rgba(226,236,250,.4)'); cg.addColorStop(1, 'rgba(226,236,250,0)'); c.fillStyle = cg; c.fillRect(x, y, w, h); });
-    /* (5 Dec, polish) ferns, not twigs: a curving stem with many fine barbs, more of them as the month goes on */
     c.strokeStyle = 'rgba(230,240,252,.55)'; c.lineWidth = Math.max(0.5, 0.55 * u); c.lineCap = 'round';
     var n = 4 + Math.min(8, Math.floor(day / 3)), i, j;
     for (i = 0; i < n; i++) {
@@ -2939,12 +3209,41 @@ function stShutOut(c, u, d, k, x, y, w, h, day) {
     }
     c.lineCap = 'butt'; c.restore();
   }
-  if (WREATH[d]) {
-    var wx = x + w / 2, wy = y + h * 0.42, wr = w * 0.17;
-    c.strokeStyle = '#1e4a2c'; c.lineWidth = wr * 0.62; c.beginPath(); c.arc(wx, wy, wr, 0, 6.3); c.stroke();
-    c.fillStyle = 'rgba(70,120,74,.9)'; for (var q = 0; q < 10; q++) { var aq = q * 0.628; c.beginPath(); c.arc(wx + Math.cos(aq) * wr, wy + Math.sin(aq) * wr, wr * 0.13, 0, 6.3); c.fill(); }
-    c.fillStyle = 'rgba(196,52,52,.97)'; c.beginPath(); c.ellipse(wx - wr * 0.3, wy + wr, wr * 0.32, wr * 0.2, -0.4, 0, 6.3); c.ellipse(wx + wr * 0.3, wy + wr, wr * 0.32, wr * 0.2, 0.4, 0, 6.3); c.fill();
+  if (R0[0] === 'wreath') {
+    var wx = x + w / 2, q;
+    if (d < 13) {
+      var wy = y + h * 0.42, wr = w * 0.17;
+      c.strokeStyle = '#1e4a2c'; c.lineWidth = wr * 0.62; c.beginPath(); c.arc(wx, wy, wr, 0, 6.3); c.stroke();
+      c.fillStyle = 'rgba(70,120,74,.9)'; for (q = 0; q < 10; q++) { var aq = q * 0.628; c.beginPath(); c.arc(wx + Math.cos(aq) * wr, wy + Math.sin(aq) * wr, wr * 0.13, 0, 6.3); c.fill(); }
+      c.fillStyle = 'rgba(196,52,52,.97)'; c.beginPath(); c.ellipse(wx - wr * 0.3, wy + wr, wr * 0.32, wr * 0.2, -0.4, 0, 6.3); c.ellipse(wx + wr * 0.3, wy + wr, wr * 0.32, wr * 0.2, 0.4, 0, 6.3); c.fill();
+    } else {
+      /* a small holly wreath hung high on a gold ribbon, bow on top, berries in threes */
+      var hy = y + h * 0.33, hr = w * 0.13;
+      c.strokeStyle = 'rgba(206,166,74,.95)'; c.lineWidth = Math.max(1, 1.6 * u); c.beginPath(); c.moveTo(wx, y); c.lineTo(wx, hy - hr); c.stroke();
+      c.strokeStyle = '#2e5e36'; c.lineWidth = hr * 0.42; c.beginPath(); c.arc(wx, hy, hr, 0, 6.3); c.stroke();
+      c.fillStyle = '#18391f'; for (q = 0; q < 8; q++) { var ah = q * 0.785 + 0.3; c.beginPath(); c.ellipse(wx + Math.cos(ah) * hr * 1.08, hy + Math.sin(ah) * hr * 1.08, hr * 0.26, hr * 0.12, ah + 1.2, 0, 6.3); c.fill(); }
+      c.fillStyle = 'rgba(214,40,46,.97)'; [0.6, 2.7, 4.6].forEach(function (ab) { for (var e = 0; e < 3; e++) { c.beginPath(); c.arc(wx + Math.cos(ab) * hr + (e - 1) * hr * 0.14, hy + Math.sin(ab) * hr + (e === 1 ? -hr * 0.12 : 0), hr * 0.1, 0, 6.3); c.fill(); } });
+      c.fillStyle = 'rgba(206,166,74,.97)'; c.beginPath(); c.ellipse(wx - hr * 0.3, hy - hr, hr * 0.3, hr * 0.16, 0.4, 0, 6.3); c.ellipse(wx + hr * 0.3, hy - hr, hr * 0.3, hr * 0.16, -0.4, 0, 6.3); c.fill();
+    }
   }
+}
+/* (5 Dec, the return) EACH ROOM PAINTED ONCE. A shut window's room (and the frost or the wreath on its glass) is painted
+   once into its own small picture and reused while the size, the day and the cats stay the same, so the street picture
+   is quicker to draw again when a window lights or the street opens again. The picture sits on whole device pixels with
+   the pane's own fraction inside it, so it looks exactly as the room painted straight onto the street */
+var stPics = {}, stPicN = 0;
+function stPane(c, x, y, w, h) { var dg = c.createLinearGradient(x, y, x + w, y + h); dg.addColorStop(0, '#141b2c'); dg.addColorStop(0.5, '#222b44'); dg.addColorStop(1, '#0f1422'); c.fillStyle = dg; c.fillRect(x, y, w, h); }
+function stPic(c, key, x, y, w, h, paint) {
+  if (!c.getTransform) { c.save(); c.translate(x, y); paint(c); c.restore(); return; }
+  var T = c.getTransform(), k = T.a, X = T.a * x + T.e, Y = T.d * y + T.f, X0 = Math.floor(X), Y0 = Math.floor(Y), fx = X - X0, fy = Y - Y0;
+  key += '@' + k.toFixed(4) + ',' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + fx.toFixed(3) + ',' + fy.toFixed(3);
+  var im = stPics[key];
+  if (!im) {
+    if (++stPicN > 160) { stPics = {}; stPicN = 1; }
+    im = document.createElement('canvas'); im.width = Math.ceil(fx + w * k) + 1; im.height = Math.ceil(fy + h * k) + 1;
+    var x2 = im.getContext('2d'); x2.setTransform(k, 0, 0, k, fx, fy); paint(x2); stPics[key] = im;
+  }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, X0, Y0); c.restore();
 }
 /* one calendar window: a dormer's own little roof (in the mansard), the painted frame, the glass, blinds or the lit
    room with its flake, the stone sill with snow on it and the brass number plate. No stone head over the window: the
@@ -2976,17 +3275,15 @@ function stWindow(c, G, d, cl, s, code, opt, font, dormer, wall, drawn) {
     if (im) { var pk = fw / ((im.width - 2 * im.pad) / px2); c.drawImage(im, cl.cx - fw / 2 - im.pad / px2 * pk, fcy - fh / 2 - im.pad / px2 * pk, im.width / px2 * pk, im.height / px2 * pk); drawn[d] = { pane: ww, w: fw, h: fh }; }
     c.strokeStyle = 'rgba(214,204,182,.8)'; c.lineWidth = 1.6 * u; c.strokeRect(wx - 0.8 * u, wy - 0.8 * u, ww + 1.6 * u, wh + 1.6 * u);
   } else {
-    var dg = c.createLinearGradient(wx, wy, wx + ww, wy + wh); dg.addColorStop(0, '#141b2c'); dg.addColorStop(0.5, '#222b44'); dg.addColorStop(1, '#0f1422');
-    c.fillStyle = dg; c.fillRect(wx, wy, ww, wh);
-    var sk = SHUT[d - 1];
+    var v0 = stH(d, opt.day || 0), cat = opt.cats && opt.cats[d] || 0;
     /* the window to open today is lit from inside, warm and bright, the brightest thing on the street; every other shut
        window is its own dark room */
     if (s === 'next') { var ng = c.createRadialGradient(cl.cx, wy + wh * 0.62, 0, cl.cx, wy + wh * 0.55, ww * 0.78); ng.addColorStop(0, '#ffe2a8'); ng.addColorStop(0.5, '#efaa5c'); ng.addColorStop(1, '#9c5426'); c.fillStyle = ng; c.fillRect(wx, wy, ww, wh); }
-    else stShut(c, u, d, sk, wx, wy, ww, wh, stH(d, opt.day || 0), opt.cats && opt.cats[d]);
+    else stPic(c, 'in' + d + ',' + v0 + ',' + cat + ',' + u, wx, wy, ww, wh, function (x2) { stPane(x2, 0, 0, ww, wh); stShut(x2, u, d, 0, 0, ww, wh, v0, cat); });
     c.fillStyle = 'rgba(160,180,215,.07)'; c.beginPath(); c.moveTo(wx, wy + wh * 0.7); c.lineTo(wx + ww * 0.5, wy); c.lineTo(wx + ww * 0.72, wy); c.lineTo(wx, wy + wh); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(214,204,182,.8)'; c.lineWidth = 1.6 * u; c.strokeRect(wx - 0.8 * u, wy - 0.8 * u, ww + 1.6 * u, wh + 1.6 * u);
     c.fillStyle = 'rgba(214,204,182,.75)'; c.fillRect(cl.cx - 0.9 * u, wy, 1.8 * u, wh); c.fillRect(wx, wy + wh * 0.48, ww, 2.2 * u);
-    if (s !== 'next') stShutOut(c, u, d, sk, wx, wy, ww, wh, opt.dom || 1);
+    if (s !== 'next' && (ROOMS[d - 1][1] === 'frost' || ROOMS[d - 1][0] === 'wreath')) stPic(c, 'out' + d + ',' + (opt.dom || 1) + ',' + (cat ? cat + '/' + v0 : '') + ',' + u, wx, wy, ww, wh, function (x2) { stShutOut(x2, u, d, 0, 0, ww, wh, opt.dom || 1, cat, v0); });
   }
   c.fillStyle = ST_STONE; c.fillRect(wx - 5 * u, wy + wh + 1.5 * u, ww + 10 * u, 3 * u); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(wx - 5 * u, wy + wh + 4 * u, ww + 10 * u, 0.6 * u);
   c.fillStyle = ST_SNOW; stCap(c, wx - 5 * u, wx + ww + 5 * u, wy + wh + 1.8 * u, 2.4 * u);
@@ -3012,6 +3309,11 @@ function stLive(c, G, t, opt) {
     c.strokeRect(cl.wx - 3.5 * u, cl.wy - 3.5 * u, G.ww + 7 * u, G.wh + 7 * u); c.restore();
   }
   if (glowDay && glowT > 0 && !opt.pic) { var g = dayCell(G, glowDay); c.fillStyle = 'rgba(255,230,190,' + (glowT * 0.5).toFixed(3) + ')'; c.fillRect(g.wx, g.wy, G.ww, G.wh); }
+  if (endT > 0 && !opt.pic) { c.save(); c.globalCompositeOperation = 'lighter'; for (d = 1; d <= 24; d++) {
+    var ea = END_LEN - endT - d * 0.1; if (ea <= 0 || ea >= 0.9) continue;
+    var ec = dayCell(G, d), eg = c.createRadialGradient(ec.cx, ec.cy, 0, ec.cx, ec.cy, G.ww); ea = 1 - ea / 0.9;
+    eg.addColorStop(0, 'rgba(250,170,90,' + (ea * 0.6).toFixed(3) + ')'); eg.addColorStop(1, 'rgba(250,160,80,0)'); c.fillStyle = eg; c.fillRect(ec.cx - G.ww, ec.cy - G.ww, 2 * G.ww, 2 * G.ww);
+  } c.restore(); }
 }
 /* the whole street, at content coordinates (the caller scrolls). opt.cache: leave out what moves (the breathing rim);
    opt.pic: the saved picture */
@@ -3022,13 +3324,10 @@ function drawStreet(c, w, h, t, opt) {
   var sky = c.createLinearGradient(0, 0, 0, CH); sky.addColorStop(0, '#050913'); sky.addColorStop(0.6, '#0e1730'); sky.addColorStop(1, '#22284a');
   c.fillStyle = sky; c.fillRect(0, 0, w, CH);
   for (var st = 0; st < 70; st++) { c.fillStyle = 'rgba(220,230,255,' + (0.12 + R() * 0.4).toFixed(2) + ')'; c.fillRect(R() * w, R() * (G.T[0].top - 10 * u), 0.9 * u + 0.4, 0.9 * u + 0.4); }
-  var lit = litCount();
-  /* today's street: the date, and where the two cats sit (one in each row of houses, in a shut window that suits one) */
-  opt.day = stDayN(); opt.dom = nowDate().getDate(); opt.cats = {};
-  for (var cr = 0; cr < 2; cr++) {
-    var cand = []; for (var cd = cr * 12 + 1; cd <= cr * 12 + 12; cd++) { var cs = opt.allLit ? 'lit' : dayState(cd); if ((cs === 'later' || cs === 'ready') && CAT_OK[SHUT[cd - 1]]) cand.push(cd); }
-    if (cand.length) opt.cats[cand[Math.floor(stH(opt.day, cr + 5) * cand.length)]] = 1;
-  }
+  var lit = litCount(); stAll = lit >= 24;
+  /* today's street: the date, and where the two cats sit (one in each row of houses, never meeting) */
+  opt.day = stDayN(); opt.dom = nowDate().getMonth() === 0 ? 31 : nowDate().getDate();   // the frost does not melt on New Year's Day
+  opt.cats = stCats(opt.day, function (d) { var s = opt.allLit ? 'lit' : dayState(d); return s === 'later' || s === 'ready'; });
   c.fillStyle = 'rgba(227,235,244,.92)'; c.font = Math.round(17 * u) + 'px ' + font; c.textBaseline = 'middle'; c.textAlign = 'left';
   c.fillText('December street', G.ox + G.m + 2 * u, G.top * 0.45 + G.oy * 0.55);
   c.textAlign = 'right'; c.fillStyle = lit ? 'rgba(240,180,106,.95)' : 'rgba(159,176,200,.95)'; c.font = Math.round(15 * u) + 'px ' + font;
@@ -3070,12 +3369,33 @@ function clampStreet() { streetScroll = Math.max(0, Math.min(streetMax(), street
 function streetFocus() {
   var st = streetState(), d = 0; for (var i = 1; i <= st.open; i++) if (!st.lit[i]) { d = i; break; }
   if (!d) d = dayState(st.open + 1) === 'next' ? st.open + 1 : Math.max(1, st.open);
-  var G = streetGeom(W, H), c = dayCell(G, Math.min(24, d)); streetScroll = c.cy - H * 0.42; clampStreet();
+  streetTo(d);
+}
+/* (5 Dec, the return) A SHORT PHONE (360 x 640): the street is taller than the screen, so the line under it has a dark band
+   of its own at the foot of the screen with a soft fade above it. The street goes on under the fade (half a window
+   shows), and the line never lies on a window or its number. The band goes as the street reaches its end, where the line
+   sits on the snow as it does on a taller phone. The street opens with today's window in view and the cut through the
+   middle of a pane, never across the numbers. A phone the street fits (390 x 844) has no band. */
+var ST_BAND = 44, ST_FADE = 40;
+function stBandA() { var m = streetMax(); return m > 0 ? Math.max(0, Math.min(1, (m - streetScroll) / 12)) : 0; }
+function streetTo(d) {
+  var G = streetGeom(W, H), c = dayCell(G, Math.min(24, Math.max(1, d))), s0; streetScroll = c.cy - H * 0.42; clampStreet(); s0 = streetScroll;
+  if (stBandA() <= 0) return;
+  var edge = s0 + H - ST_BAND - ST_FADE * 0.5, rows = [];
+  for (var k = 1; k <= 24; k += 4) rows.push(dayCell(G, k).cy);
+  rows.sort(function (a, b) { return Math.abs(a - edge) - Math.abs(b - edge); });
+  for (var r = 0; r < rows.length; r++) {
+    streetScroll = s0 + rows[r] - edge; clampStreet();
+    if (stBandA() <= 0) return;
+    if (Math.abs(streetScroll + H - ST_BAND - ST_FADE * 0.5 - rows[r]) < 1 && c.wy - streetScroll >= 2 && c.plate + G.nfs + 2 * G.u - streetScroll <= H - ST_BAND - ST_FADE * 0.4) return;
+  }
+  streetScroll = s0;
 }
 /* what the still picture of the street depends on: the size, and each window's state and flake */
 function streetKey() { var s = streetState(), k = W + 'x' + H + '@' + dpr + '#' + stDayN(); for (var d = 1; d <= 24; d++) k += ',' + dayState(d) + (s.lit[d] || ''); return k; }
 function drawStreetView(now, dt) {
   if (glowT > 0) glowT = Math.max(0, glowT - dt / 1.2);
+  if (endT > 0) endT -= dt;
   clampStreet();
   var key = streetKey(), G = streetGeom(W, H);
   if (!streetCache || streetCache.key !== key) {
@@ -3091,6 +3411,13 @@ function drawStreetView(now, dt) {
   cx.setTransform(dpr, 0, 0, dpr, 0, -sy);
   stLive(cx, G, now, {});
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var ba = stBandA();
+  if (ba > 0) {
+    var by = H - ST_BAND - ST_FADE, bg = cx.createLinearGradient(0, by, 0, H - ST_BAND); bg.addColorStop(0, 'rgba(11,20,36,0)'); bg.addColorStop(1, 'rgba(11,20,36,' + ba.toFixed(3) + ')');
+    cx.fillStyle = bg; cx.fillRect(0, by, W, ST_FADE); cx.fillStyle = 'rgba(11,20,36,' + ba.toFixed(3) + ')'; cx.fillRect(0, H - ST_BAND, W, ST_BAND);
+  }
+  /* (5 Dec, the return) on a screen 1200 wide or more the line under the street is as large as the street's title */
+  var hfs = window.innerWidth >= 1200 ? Math.round(17 * G.u) + 'px' : ''; if (hintEl.style.fontSize !== hfs) hintEl.style.fontSize = hfs;
   snowScale = 1; drawSnow(cx, W, H, dt, 60, null);
 }
 function streetHint() {
@@ -3102,6 +3429,7 @@ function streetHint() {
 }
 function streetTap(q) {
   if (sdragMoved > 8) { sdragMoved = 0; return; }
+  if (stBandA() > 0.5 && q[1] > H - ST_BAND) return;   // the band under the street hides what is behind it
   q = [q[0], q[1] + streetScroll];
   for (var i = 0; i < streetHits.length; i++) {
     var hb = streetHits[i]; if (q[0] < hb.x0 || q[0] > hb.x0 + hb.w || q[1] < hb.y0 || q[1] > hb.y0 + hb.h) continue;
@@ -3144,15 +3472,20 @@ $('dClose').onclick = function () { dayCard(0); hintNow(); };
 $('dPick').onclick = function () {
   var d = dayNow, st = streetState(); if (!d) return;
   if (st.lit[d]) { var c = st.lit[d], a = entryByCode(c); openFlake(a ? itemOf(a) : { c: c, sheet: sheetOfCode(c), e: { c: c, d: '', w: 0, temp: true } }, 'street'); return; }
-  openAlbum({ line: 'Choose a snowflake for window ' + d + '.', pick: function (a) { st.lit[d] = a.c; (st.when || (st.when = {}))[d] = today(); persist(); chime(); vib(15); lightUp(d); } });
+  openAlbum({ line: 'Choose a snowflake for window ' + d + '.', pick: function (a) { st = streetState(); st.lit[d] = a.c; (st.when || (st.when = {}))[d] = today(); persist(); chime(); vib(15); lightUp(d); } });
 };
 $('dCut').onclick = function () {
   var d = dayNow; if (!d) return; streetState().pick = d; persist(); dayCard(0);
   if (unlockedN() > 1 && !sheet.strokes.length) { setView('cut'); openPicker(); } else setView('cut');
   $('hint').textContent = 'For window ' + d + ': \u201c' + DAYS[d - 1].w + '\u201d';
 };
+/* (8 Dec) THE END OF THE STREET: the last window lit sends a light down the whole street, window 1 to 24, with two more
+   chimes; on a wide screen the houses beside the street light their windows too (stAll); the line says what is true, and
+   Street picture glows until the picture has been taken once (street.kept) */
+var endT = 0, END_LEN = 3.3, stAll = false;
 function lightUp(d) {
   setView('street'); glowDay = d; glowT = 1;
+  if (litCount() >= 24) { if (!reduce) endT = END_LEN; setTimeout(chime, 900); setTimeout(chime, 2300); }
   $('hint').textContent = litCount() >= 24 ? 'Every window is lit. Save the whole street as a picture.' : 'Window ' + d + ' is lit for good. The snowflake is in the album too.';
 }
 function streetPicture() {
@@ -3202,20 +3535,31 @@ function hintNow() {
   $('zoomBox').classList.toggle('hide', view !== 'cut' || !!gifting);
   $('bOpen').classList.toggle('glow', view === 'cut' && (taught ? n >= 4 : n >= 2));
   $('bOpen').classList.toggle('go', n > 0);
-  var wait = dayState(streetState().open + 1) === 'next' || (streetState().open && !streetState().lit[streetState().open]);
+  var wait = dayState(streetState().open + 1) === 'next' || (streetState().open && !streetState().lit[streetState().open]) || (streetState().open === 24 && litCount() < 24);
+  $('sPic').classList.toggle('glow', litCount() >= 24 && !streetState().kept);
   $('wStreet').classList.toggle('glow', !!wait); $('wStreetDot').classList.toggle('hide', !wait);
   comeBackLine();
 }
 
 /* ---------------- views and buttons ---------------- */
+/* (5 Dec, the return) THE WIDE STREET'S BUTTONS: on a screen 900 wide or more and wider than tall, the street takes the
+   whole width and its buttons (Album, Street picture; the header's own Window button does the third's work) stand in the
+   header beside the sound and Window buttons, where a mouse goes first, instead of in a dark column right of the street */
+function stwPlace() {
+  var on = view === 'street' && window.matchMedia('(min-width:900px) and (orientation:landscape) and (min-height:480px)').matches, t = $('strTools');
+  $('app').classList.toggle('stw', on);
+  if (on) { var m = $('mute').getBoundingClientRect(); t.style.top = Math.round(m.top) + 'px'; t.style.right = Math.round(document.documentElement.clientWidth - m.left + 10) + 'px'; }
+  else { t.style.top = ''; t.style.right = ''; }
+  if (on !== stwWas) { stwWas = on; if (W) layout(); }
+}
 function setView(v) {
   if (rev && v !== 'reveal') { rev = null; $('revTools').classList.add('hide'); }
   view = v; selected = -1;
   $('cutTools').classList.toggle('hide', v !== 'cut'); $('winTools').classList.toggle('hide', v !== 'win');
   $('albTools').classList.toggle('hide', v !== 'album'); $('album').classList.toggle('hide', v !== 'album');
-  $('strTools').classList.toggle('hide', v !== 'street'); if (v !== 'street') { dayCard(0); streetCache = null; } else { cameBack = false; if (W) streetFocus(); }
+  $('swap').textContent = v === 'win' ? 'Cut' : 'Window';   // first: the header's buttons are measured from it (stwPlace)
+  $('strTools').classList.toggle('hide', v !== 'street'); stwPlace(); if (v !== 'street') { dayCard(0); endT = 0; streetCache = null; hintEl.style.fontSize = ''; } else { cameBack = false; if (W) streetFocus(); }
   if (v !== 'album') albumMode = null;
-  $('swap').textContent = v === 'win' ? 'Cut' : 'Window';
   hintNow();
 }
 $('swap').onclick = function () { audio(); setView(view === 'win' ? 'cut' : 'win'); rustle(0.3); };
@@ -3223,14 +3567,14 @@ $('wAlbum').onclick = function () { audio(); openAlbum(); rustle(0.3); };
 $('wStreet').onclick = function () { audio(); setView('street'); rustle(0.3); };
 $('comeBack').onclick = function () {
   var nd = streetState().open + 1; audio(); setView('street'); rustle(0.3);
-  if (W && nd <= 24) { var G = streetGeom(W, H), cl = dayCell(G, nd); streetScroll = cl.cy - H * 0.42; clampStreet(); }
+  if (W && nd <= 24) streetTo(nd);
 };
 $('sWin').onclick = function () { audio(); setView('win'); rustle(0.3); };
 $('sAlbum').onclick = function () { audio(); openAlbum(); rustle(0.3); };
 $('sPic').onclick = function () {
   audio(); if (litCount() < 24) { $('hint').textContent = 'Light all twenty-four windows, and the whole street becomes one picture.'; return; }
   $('hint').textContent = 'Drawing the picture\u2026'; $('sPic').disabled = true;
-  setTimeout(function () { streetPicture().toBlob(function (b) { $('sPic').disabled = false; hintNow(); shareOrSave(b, SF_NAME.file + '-street.png'); }, 'image/png'); }, 60);
+  setTimeout(function () { streetPicture().toBlob(function (b) { $('sPic').disabled = false; if (b) { streetState().kept = 1; persist(); } hintNow(); shareOrSave(b, SF_NAME.file + '-street.png'); }, 'image/png'); }, 60);
 };
 $('aWin').onclick = function () { audio(); setView('win'); rustle(0.3); };
 $('aCut').onclick = function () { audio(); $('wCut').onclick(); };
@@ -3405,7 +3749,7 @@ var newFold = null;
 $('rBack').onclick = function () { audio(); rustle(0.5); endReveal(); $('hint').textContent = 'Folded back up. Keep cutting, then open it again.'; };
 $('rPng').onclick = function () { audio(); if (!rev) return; var c = renderFlake(rev.sheet, 560); c.toBlob(function (b) { shareOrSave(b, SF_NAME.file + '.png'); }, 'image/png'); };
 $('rPrint').onclick = function () { audio(); if (rev) printSheet(rev.sheet); };
-$('rHang').onclick = function () { audio(); if (!rev) return; setView('cut'); hangIt(); };
+$('rHang').onclick = function () { audio(); if (!rev) return; var gift = !!rev.gift; setView('cut'); hangIt(gift); };
 function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 /* a hung flake goes into the album for good and up in the window; the same flake hung twice is one album entry */
 function keepFlake(code) {
@@ -3415,20 +3759,22 @@ function keepFlake(code) {
   save.album.push(a);
   return a;
 }
-function hangIt() {
+/* gift: a friend's flake, hung as it came. It goes in your window; the street window you promised a flake still waits */
+function hangIt(gift) {
+  catchUp();
   if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
   var code = PS.encodeRaw(sheet); save.taught = true;
-  var st = streetState(), forDay = st.pick && st.pick <= st.open && !st.lit[st.pick] ? st.pick : 0;
+  var st = streetState(), forDay = !gift && st.pick && st.pick <= st.open && !st.lit[st.pick] ? st.pick : 0, mine;
   if (forDay) {
     putInWindow(keepFlake(code)); st.lit[forDay] = code; (st.when || (st.when = {}))[forDay] = today(); st.pick = 0;
-    pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
+    pushUndo(); setSheet(nextPaper() || { fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
     keepDraft(); persist(); chime(); vib(15); lightUp(forDay); return;
   }
   var down = putInWindow(keepFlake(code));
-  pushUndo(); setSheet({ fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
+  pushUndo(); mine = nextPaper(); setSheet(mine || { fold: sheet.fold, col: sheet.col, strokes: [] }); undo = []; redo = []; syncUndo();
   keepDraft(); var kept = persist(); chime(); vib(15);
   setView('win');
-  $('hint').textContent = !kept ? 'Hung, but not saved: see the line at the top.' : down ? 'The window holds twelve, so the oldest went back into the album.' : 'Hung, and kept in the album. Tap it to send it, print it or save it.';
+  $('hint').textContent = !kept ? 'Hung, but not saved: see the line at the top.' : down ? 'The window holds twelve, so the oldest went back into the album.' : mine ? 'Hung, and kept in the album. Your own paper is back on the table.' : 'Hung, and kept in the album. Tap it to send it, print it or save it.';
 }
 $('wPic').onclick = function () {
   audio(); var items = hungItems(); if (!items.length) { $('hint').textContent = 'Hang a snowflake first.'; return; }
@@ -3734,6 +4080,7 @@ $('prClose').onclick = function () { closeV('printV'); };
 /* ---------------- a flake from a friend: the cuts replay, then the paper opens ---------------- */
 var gifting = null;
 function startGift(s) {
+  if (!gifting) putAside();
   gifting = { sheet: s, phase: 'wait', k: 0, t: 0 };
   if (rev) { rev = null; $('revTools').classList.add('hide'); view = 'cut'; }
   setSheet({ fold: s.fold, col: s.col, strokes: [] }); L.s = L.fit.s; L.ax = L.fit.ax; L.ay = L.fit.ay;
@@ -3808,10 +4155,10 @@ function iconCanvas(size, maskable) {
 /* ---------------- start ---------------- */
 document.title = SF_NAME.name;
 (function () { var h = $('mark'); h.textContent = SF_NAME.mark[0]; if (SF_NAME.mark[1]) { var i = document.createElement('i'); i.textContent = SF_NAME.mark[1]; h.appendChild(i); } h.setAttribute('aria-label', SF_NAME.name); })();
-load(); loadLegacy(); legacyToAlbum(); var oldSave = !save.lastDay && save.album.length > 0; countPlayDay(); cameBack = (save.playDays | 0) >= 2 || oldSave; persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); sizeButton();
+load(); loadLegacy(); legacyToAlbum(); var oldSave = !save.lastDay && save.album.length > 0; countPlayDay(); dropAside(); cameBack = (save.playDays | 0) >= 2 || oldSave; persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); sizeButton();
 var start = { fold: 6, col: 0, strokes: [] };
 if (save.draft) { try { start = PS.decodeRaw(save.draft); } catch (e) {} }
-window.addEventListener('resize', function () { layout(); });
+window.addEventListener('resize', function () { stwPlace(); layout(); });
 window.addEventListener('hashchange', function () {
   var m = /^#f=([A-Za-z0-9_-]{2,16000})$/.exec(location.hash || '');
   if (m) decodeAny(m[1]).then(function (s) { closeV('flakeV'); setView('cut'); startGift(s); }, function () { $('hint').textContent = 'That snowflake link is damaged.'; });
@@ -3824,8 +4171,11 @@ if (location.hash && location.hash.indexOf('#f=') === 0) {
   else decodeAny(hm[1]).then(startGift, function () { $('hint').textContent = 'That snowflake link is damaged. Here is a fresh sheet instead.'; try { history.replaceState(null, '', location.pathname); } catch (e) {} });
 }
 requestAnimationFrame(frame);
+function seenAgain() { if (document.visibilityState === 'hidden') return; catchUp(); dayTurn(); }
+window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) catchUp(); });
+document.addEventListener('visibilitychange', seenAgain); window.addEventListener('focus', seenAgain); window.addEventListener('pageshow', seenAgain); setInterval(seenAgain, 30000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261205h').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
 window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
