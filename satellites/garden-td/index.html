@@ -239,6 +239,9 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
   background:rgba(13,16,12,.95); border:1px solid var(--sage); color:var(--cream); border-radius:14px;
   padding:12px 16px; max-width:86vw; font-size:13.5px; line-height:1.45; display:none; text-align:center; box-shadow:0 6px 22px rgba(0,0,0,.5); }
 #tip.show{ display:block; }
+/* first plant coach: the thing to touch next glows */
+.coach{ animation:coachGlow 1s ease-in-out infinite alternate; }
+@keyframes coachGlow{ from{ box-shadow:0 0 0 2px #e8c75a,0 0 4px 2px rgba(232,199,90,.3); } to{ box-shadow:0 0 0 4px #e8c75a,0 0 18px 8px rgba(232,199,90,.75); } }
 #tip .tipnext{ display:inline-block; margin-top:8px; color:var(--gold); font-weight:800; font-size:12px; }
 
 /* win/lose result rows */
@@ -313,6 +316,7 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
   <div class="tagline">Plant a garden that fights back. Cozy tower defense.</div>
   <div class="menu-stats"><span class="chip sap"><span class="ico">🍯</span><span id="menuSap">0</span> Sap</span><span class="chip"><span class="ico">🌟</span><span id="menuStars">0</span> Stars</span></div>
   <button class="btn wide gold" id="btnPlay">PLAY</button>
+  <button class="btn wide ghost" id="btnPace">Levels and Pace</button>
   <button class="btn wide ghost" id="btnShop">🍯 Potting Shed</button>
   <button class="btn wide ghost" id="btnHow">How to Play</button>
   <button class="btn wide ghost" id="btnSettings">Settings</button>
@@ -457,7 +461,7 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
    ===================================================================== */
 (function(){
 'use strict';
-var BUILD='v2.2 · 2026-07-17';
+var BUILD='v2.3 · 2026-12-06';
 
 /* ---------------- virtual field ---------------- */
 var VW=540, VH=960;
@@ -912,6 +916,7 @@ function _cleanOwned(src){
   ['greenhouse','midnight','none','ladybug'].forEach(function(id){ if(out.indexOf(id)<0)out.push(id); });
   return out;
 }
+var DIFF_IDS=['sprout','garden','bramble'];
 function loadSave(){
   var d=defaultSave(), raw=null;
   try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){}
@@ -926,6 +931,7 @@ function loadSave(){
     }
     d.settings=_cleanSettings(p.settings, d.settings);
     d.brambleUnlocked=!!p.brambleUnlocked;
+    if(DIFF_IDS.indexOf(p.lastDiff)>=0) d.lastDiff=p.lastDiff;
     if(p.tut&&typeof p.tut==='object') d.tut.done=!!p.tut.done;
   } }catch(e){} }
   save=d; _saveBase.sap=d.sap; return d;
@@ -1057,6 +1063,7 @@ function newRun(cfg){
     banner:null, slowmo:0, shake:0, bg:{t:0},
     pollen:0, pollenMax:3, wetVuln:0, teamRateT:0, teamRateMult:1.5, _reacts:0,
     keeper:makeKeeper(save.keeper||'warden'),
+    coachPlot:-1,
     result:null, waveWasRunning:false
   };
 }
@@ -1627,8 +1634,9 @@ function placeTower(plotIdx, id){
   setTowerStat(t);
   G.towers.push(t); G.towersPlaced++;
   sfx.place(); if(!save.settings.reducedMotion){}
+  el('btnWave').style.opacity='';
   closeBuy(); updateHUD();
-  if(!save.tut.done && G.cfg.level===1){ if(G.towersPlaced===1) showTip('Pests follow the path to the compost bin. Stop them before the end. Tap START to send a wave.'); }
+  if(!save.tut.done && G.cfg.level===1){ if(G.towersPlaced===1){ showTip('Good. Now tap START WAVE and your plant will shoo the pests.'); if(!G.running) el('btnWave').classList.add('coach'); } }
 }
 function upgradeTower(t){
   if(t.tier>=3){ return; }   // T3->T4 uses forkTower; T4->T5 uses graftTower
@@ -1889,6 +1897,25 @@ function drawPlots(){
     ctx.restore();
   }
 }
+/* The first move of a first game: a ring and an arrow on one soil spot beside the path. */
+function pickCoachPlot(){
+  var pl=G.geom.plots, best=0, bd=1e9, i;
+  for(i=0;i<pl.length;i++){ var d=dist2(pl[i].x,pl[i].y,VW/2,VH*0.42); if(d<bd){ bd=d; best=i; } }
+  return best;
+}
+function drawCoach(){
+  if(G.towers.length||G.selPlot>=0){ return; }
+  var p=G.geom.plots[G.coachPlot], k=save.settings.reducedMotion?0.5:(Math.sin(now()/220)+1)/2;
+  ctx.save();
+  ctx.strokeStyle=COL.gold; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(p.x,p.y,23+7*k,0,6.283); ctx.stroke();
+  var y=p.y-36-8*k;
+  ctx.fillStyle=COL.gold; ctx.strokeStyle='#14180f'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(p.x,y+10); ctx.lineTo(p.x-14,y-8); ctx.lineTo(p.x-5,y-8); ctx.lineTo(p.x-5,y-24);
+  ctx.lineTo(p.x+5,y-24); ctx.lineTo(p.x+5,y-8); ctx.lineTo(p.x+14,y-8); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.font='bold 17px sans-serif'; ctx.textAlign='center'; ctx.lineWidth=4;
+  ctx.strokeText('TAP HERE',p.x,y-32); ctx.fillText('TAP HERE',p.x,y-32);
+  ctx.restore();
+}
 function drawRangeRing(t,rng,aura){
   ctx.save();
   ctx.beginPath(); ctx.arc(t.x,t.y,rng,0,6.283);
@@ -2086,6 +2113,7 @@ function render(){
   if(G){
     drawPath();
     drawPlots();
+    if(G.coachPlot>=0) drawCoach();
     for(var i=0;i<G.enemies.length;i++)drawEnemy(G.enemies[i],t);
     drawTowers(t);
     drawKeeper();
@@ -2165,6 +2193,8 @@ function openBuy(plotIdx){
   Array.prototype.forEach.call(kids,function(cell){ cell.classList.toggle('cant', G.seeds<cell._cost); cell.classList.remove('sel'); });
   el('buyDesc').innerHTML='Tap a plant to preview its range, tap again to plant it.';
   for(var i=0;i<kids.length;i++){ if(G.seeds>=kids[i]._cost){ selectBuy(kids[i]._id, kids[i]); break; } }   // auto-preview first affordable → range ring shows at once
+  if(G.coachPlot>=0&&!G.towers.length){ var s0=el('buyGrid').querySelector('.buy-cell.sel');
+    if(s0){ s0.classList.add('coach'); el('buyDesc').innerHTML='<b>Tap the glowing plant to put it there.</b>'; } }
   el('mngSheet').classList.remove('show'); el('buySheet').classList.add('show');
   // lift the board so the selected plot + its range ring sit ABOVE the sheet (Stephen: menu was covering the plot)
   var pl=G.geom.plots[plotIdx], sheetH=el('buySheet').offsetHeight||220;
@@ -2241,13 +2271,14 @@ function closeManage(){ el('mngSheet').classList.remove('show'); if(G)G.selTower
 /* toast + tip */
 var _toastT=null;
 function toast(m){ var t=el('toast'); t.textContent=m; t.classList.add('show'); if(_toastT)clearTimeout(_toastT); _toastT=setTimeout(function(){t.classList.remove('show');},1600); }
-function showTip(m){ el('tipText').textContent=m; el('tip').classList.add('show'); }
+function showTip(m){ el('tipText').textContent=m; el('tipNext').style.display=(G&&G.coachPlot>=0&&G.towers.length<2)?'none':''; el('btnWave').style.opacity=(G&&G.coachPlot>=0&&!G.towers.length)?0.4:''; el('tip').classList.add('show'); }
 function hideTip(){ el('tip').classList.remove('show'); }
 
 /* =====================================================================
    SCREENS
    ===================================================================== */
-function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('show'); if(id)el(id).classList.add('show'); }
+/* All Games sat on top of the Back button of the level map (where PLAY now takes a returning player) and the shed: it waits on those two */
+function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('show'); if(id)el(id).classList.add('show'); el('exitBtn').style.visibility=(id==='scr-levels'||id==='scr-shop')?'hidden':''; }
 var UIState='MENU';
 function gotoMenu(){ UIState='MENU'; G=null; showHUD(false); closeManage&&closeManage(); el('buySheet').classList.remove('show'); el('mngSheet').classList.remove('show'); hideTip();
   el('menuSap').textContent=save.sap; el('menuStars').textContent=totalStars();
@@ -2303,7 +2334,9 @@ function startLevel(diff,level){
     startLeaves:d.leaves, startSeeds:startSeeds, waves:buildWaves(level,false), endless:false, levelKey:diff+'-'+level,
     alreadyCleared:already };
   G=newRun(cfg); announceBiome(); UIState='GAME'; show(null); showHUD(true); updateHUD(); updateWaveBtn(); setSpeedBtn();
-  if(!save.tut.done && level===1){ showTip('Pests are coming for your garden. Tap a dashed soil spot to plant a friend.'); }
+  el('btnWave').classList.remove('coach'); hideTip();
+  if(save.lastDiff!==diff){ save.lastDiff=diff; saveSoon(); }
+  if(!save.tut.done && level===1){ G.coachPlot=pickCoachPlot(); showTip('Stop the pests. Tap the glowing soil spot to plant a friend.'); }
 }
 function startEndless(diff){
   audioInit(); audioResume();
@@ -2393,8 +2426,10 @@ function fieldTap(vx,vy){
   if(G.keeper && G.keeper.aim){ keeperCast(vx,vy); return; }   // aiming a Keeper power
   // tower hit?
   for(var i=0;i<G.towers.length;i++){ var t=G.towers[i]; if(dist2(vx,vy,t.x,t.y)<22*22){ openManage(t); return; } }
-  // plot hit?
+  // the coached spot takes a wide touch
   var plots=G.geom.plots;
+  if(G.coachPlot>=0&&!G.towers.length&&G.selPlot<0&&dist2(vx,vy,plots[G.coachPlot].x,plots[G.coachPlot].y)<48*48){ openBuy(G.coachPlot); return; }
+  // plot hit?
   for(var p=0;p<plots.length;p++){ if(plotOccupied(p))continue; if(dist2(vx,vy,plots[p].x,plots[p].y)<24*24){ openBuy(p); return; } }
   // empty: close sheets
   closeBuy(); closeManage();
@@ -2404,7 +2439,8 @@ canvas.addEventListener('pointerdown',function(e){ audioInit(); audioResume();
      board was swallowed and nothing happened — in the level 1 tutorial, which is
      the first thirty seconds of the game. Any tap now dismisses it, and that tap
      is consumed rather than also planting something. */
-  if(el('tip').classList.contains('show')){ hideTip(); return; }
+  /* ...except a tap on a free soil spot, which is what the first tip asks for: that one plants. */
+  if(el('tip').classList.contains('show')){ hideTip(); if(!(G&&G.coachPlot>=0&&!G.towers.length)) return; }
   if(UIState!=='GAME')return;
   var vx=toVX(e.clientX), vy=toVY(e.clientY);
   fieldTap(vx,vy);
@@ -2419,7 +2455,17 @@ drawPlots=function(){ _origDrawPlots(); if(G&&G.selPlot>=0&&previewTower){ var p
    BUTTONS
    ===================================================================== */
 el('exitBtn').onclick=function(){ window.SWS_EXIT(); };
-el('btnPlay').onclick=function(){ audioInit(); audioResume(); openDiff(); };
+/* A new player goes straight to the Normal board. A returning one goes to the level map of the pace they play. */
+function hasPlayed(){ var k; for(k in save.levels){ return true; }
+  return !!(save.lastDiff||save.sap>0||save.tut.done||save.towers.length||save.endless.bestWave>0); }
+function lastPace(){
+  if(save.lastDiff && (save.lastDiff!=='bramble'||save.brambleUnlocked)) return save.lastDiff;
+  var best='garden', n=0;
+  DIFF_IDS.forEach(function(d){ var c=0, L; for(L=1;L<=13;L++){ if(save.levels[d+'-'+L]&&save.levels[d+'-'+L].cleared)c++; } if(c>n){ n=c; best=d; } });
+  return best;
+}
+el('btnPlay').onclick=function(){ audioInit(); audioResume(); if(hasPlayed()) openLevels(lastPace()); else startLevel('garden',1); };
+el('btnPace').onclick=function(){ audioInit(); audioResume(); openDiff(); };
 el('btnShop').onclick=function(){ UIState='SHOP'; buildShop('plants'); show('scr-shop'); };
 el('btnHow').onclick=function(){ UIState='HOW'; show('scr-how'); };
 el('btnHowBack').onclick=gotoMenu;
@@ -2430,7 +2476,7 @@ el('btnLevelsBack').onclick=openDiff;
 Array.prototype.forEach.call(document.querySelectorAll('.diff-card'),function(c){ c.onclick=function(){ if(c.classList.contains('locked')){ toast('Clear the Garden finale (Level 13) to unlock Bramble.'); return; } openLevels(c.getAttribute('data-diff')); }; });
 
 el('hbPause').onclick=function(){ pauseGame(); };
-el('btnWave').onclick=function(){ if(!G)return; if(G.running)return; audioResume(); startWave(); };
+el('btnWave').onclick=function(){ if(!G)return; if(G.running)return; audioResume(); hideTip(); el('btnWave').classList.remove('coach'); startWave(); };
 el('btnSpeed').onclick=function(){ if(!G)return; G.speed=G.speed>=3?1:G.speed+1; setSpeedBtn(); };
 function setSpeedBtn(){ if(G)el('btnSpeed').textContent=G.speed+'×'; }
 

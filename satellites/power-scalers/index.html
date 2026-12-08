@@ -374,6 +374,9 @@
   .log .dodge{color:var(--mist)} .log .power{color:var(--aur-violet)}
   .log .heal{color:var(--ok)} .log .ko{color:var(--hp);font-weight:800;font-family:var(--font-display);font-size:18px;letter-spacing:.04em}
   .log .sys{color:var(--mist-dim);font-style:italic}
+  .fight-now{flex:1 1 100%;min-height:64px;font-size:20px}
+  .gfight{display:flex;flex-direction:column}
+  .gfight .log{order:2;max-height:22vh}
   .result-panel{padding:18px 16px;border-top:1px solid var(--line);text-align:center}
   .result-panel .win-label{font-family:var(--font-mono);font-size:11px;letter-spacing:.24em;color:var(--aur-gold);text-transform:uppercase}
   .result-panel .win-name{font-family:var(--font-display);font-size:40px;letter-spacing:.03em;margin:4px 0 6px}
@@ -1482,14 +1485,14 @@ function screenHome(){
      next move, and the locked modes say what they are waiting for. */
   const cleared=gauntletCleared();
   const lead = n===0
-    ? `Spin a race, roll your stats, pick your powers. It takes about a minute, and then the Gauntlet is open.`
+    ? `Tap Fight Now: a ready-made fighter, the Rookie, takes on the first foe. Or build your own.`
     : cleared<0
       ? `Send ${n===1?esc(state.roster[0].name):"a champion"} up the Gauntlet. Twelve authored foes, each one harder than the last, and every clear pays a level.`
       : `${cleared+1} of ${ENEMIES.length} Gauntlet rungs cleared. Spend your Glory on the skill web, socket better gems, then climb again.`;
   return `${topbar()}
     <div class="hero"><h1>Forge a fighter.<br><span class="glow">Climb the Gauntlet.</span></h1>
       <p>${lead}</p>
-      <div class="hero-actions"><button class="btn ${n===0?"primary":""}" data-act="startCreate">✦ Create OC</button>
+      <div class="hero-actions">${n===0?`<button class="btn primary fight-now" data-act="fightNow">⚔ Fight Now</button>`:""}<button class="btn" data-act="startCreate">✦ Create OC</button>
         ${n>=1?`<button class="btn primary" data-act="nav" data-k="gauntlet">🐉 ${cleared<0?"Start the Gauntlet":"Continue the Gauntlet"}</button>`:""}
         ${n>=2?`<button class="btn" data-act="nav" data-k="battle">⚔ Battle</button>`:""}
         ${n>=4?`<button class="btn" data-act="nav" data-k="tourney">♛ Tournament</button>`:""}
@@ -2222,6 +2225,15 @@ function runGauntlet(rung){
   if(lv>0) toast(`${champ.name} reached level ${champ.level}!`,"good");
   else if(newClear) toast(`Rung ${rung+1} cleared!`,"gold");
 }
+/* A stranger's first tap: a ready-made fighter joins the roster and fights the first rung. */
+function fightNow(){
+  if(!state.roster.length){
+    const oc=migrateOC({id:uid(),name:"Rookie",race:"human",baseStats:{str:48,dur:48,sta:44,int:36,spd:42,cmb:46},
+      powers:[{key:"energy_blast",effect:"proc",tier:"novice",augments:[]}],level:1,xp:0,createdAt:Date.now()});
+    state.roster.unshift(oc); state.gauntlet.champion=oc.id;
+  }
+  state.screen="gauntlet"; state.gauntletFight=null; runGauntlet(gauntletCleared()+1<ENEMIES.length?gauntletCleared()+1:0);
+}
 function gauntletStage(){
   const b=state.gauntletFight; const A=state.roster.find(o=>o.id===b.championId); if(!A){ state.gauntletFight=null; return screenGauntlet(); }
   const B=prepEnemy(b.enemy); const rA=raceByKey(A.race)||{}, rB=raceByKey(B.race)||{};
@@ -2230,7 +2242,7 @@ function gauntletStage(){
   const nextRung=b.win&&b.rung+1<ENEMIES.length;
   return `${topbar()}
     <div class="section-h"><span class="n">🐉</span><h2>Gauntlet · Rung ${b.rung+1}</h2><span class="c">${b.res.rounds} rounds</span></div>
-    <div class="vs-stage"><div class="vs-head">
+    <div class="vs-stage gfight"><div class="vs-head">
       <div class="fighter-head" style="--race-color:${rA.color}"><div class="fav" style="--race-color:${rA.color}">${avatarHTML(A)}</div><div class="fn">${esc(A.name)}</div><div class="fr">${esc(rA.name)} · Lv${A.level}</div><div class="hpbar"><div class="hpf" style="width:${Math.round(last.a*100)}%"></div></div></div>
       <div class="vs-badge">VS</div>
       <div class="fighter-head right" style="--race-color:${rB.color}"><div class="fav" style="--race-color:${rB.color}">${b.enemy.emoji}</div><div class="fn">${esc(B.name)}</div><div class="fr">${esc(rB.name)} · Lv${B.level}</div><div class="hpbar"><div class="hpf" style="width:${Math.round(last.b*100)}%"></div></div></div></div>
@@ -2327,6 +2339,7 @@ function handleAct(act,el,e){
     case "randName": state.draft.name=randomName(); render(); break;
     case "pickEmoji": state.draft.emoji=(state.draft.emoji===el.dataset.e?null:el.dataset.e); render(); break;
     case "finalize": finalizeOC(); break;
+    case "fightNow": fightNow(); break;
     /* roster / sheet */
     case "openSheet": state.screen="sheet"; state.sheetId=el.dataset.id; state.sheetTab="overview"; state.treeSel=null; state.treeView={x:0,y:0,scale:1}; render(); break;
     case "delOC": { const id=el.dataset.id,o=state.roster.find(x=>x.id===id); if(o&&(typeof confirm==="undefined"||confirm(`Delete ${o.name}? This can't be undone.`))){ state._deletedIds[id]=1; state.roster=state.roster.filter(x=>x.id!==id); state.alliances.forEach(a=>a.members=a.members.filter(m=>m!==id)); state.battleSel=state.battleSel.map(s=>s===id?null:s); if(state.battle&&(state.battle.aId===id||state.battle.bId===id)) state.battle=null; if(state.tourney&&(state.tourney.champId===id||state.tourney.rounds.some(r=>r.some(m=>m.aId===id||m.bId===id)))) state.tourney=null; if(state.gauntletFight&&state.gauntletFight.championId===id) state.gauntletFight=null; persist(); render(); toast("Character deleted."); } break; }

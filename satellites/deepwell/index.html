@@ -314,6 +314,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;font-v
 /* the descent briefing: the dive used to open on an 850ms rope beat straight
    into the full dashboard. Stephen 2026-08-21: "everything happens so fast I
    don't have time to read or anything." The briefing waits for a tap. */
+/* first dive coach: one line, one glowing button */
+#dwCoach{position:relative;z-index:3;margin:0 12px 0 var(--gutpad);text-align:center;font-size:17px;font-weight:800;color:#ffd75e;padding:6px 0 0;text-shadow:0 0 6px #000,0 0 6px #000}
+#btnOutfit{position:relative;z-index:3;margin:0 12px 0 var(--gutpad);min-height:48px;padding:8px;border-radius:12px;border:1px solid #2a2f3c;background:#12151d;color:#c9c0ac;font-weight:700;font-size:12px;letter-spacing:.12em}
+/* below 820 tall the empty card at the mouth steps aside; the buttons stay at the foot of the screen either way */
+@media (max-height:820px){#nodecard.atmouth{display:none} #nodecard.atmouth + #spacer{flex:1 1 4px}}
+@media (min-height:821px){#btnOutfit{margin-top:8px}}
+#runScreen.coaching #marginNote{display:none}
+@media (max-height:700px){#dwCoach{font-size:13px;padding:3px 0 0}}
+#actions .big.cglow{animation:cglow .7s ease-in-out infinite alternate}
+@keyframes cglow{from{box-shadow:0 0 0 2px #ffd75e,0 0 6px 2px rgba(255,215,94,.3)}to{box-shadow:0 0 0 4px #ffd75e,0 0 20px 8px rgba(255,215,94,.75)}}
 #dwBrief{position:fixed;inset:0;z-index:72;background:rgba(5,4,3,.97);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));gap:13px}
 #dwBrief .bh{font-weight:800;letter-spacing:.26em;color:#f0a742;font-size:14px}
@@ -440,6 +450,8 @@ input[type=range]{width:100%;height:48px;accent-color:#f0a742;background:transpa
 
     <div id="spacer"></div>
 
+    <button id="btnOutfit" class="hide">OUTFITTER AND LOGBOOK</button>
+    <div id="dwCoach" class="hide"></div>
     <div id="actions">
       <button id="btnDescend" class="big"><b>DESCEND</b><small></small></button>
       <button id="btnMine" class="big"><b>MINE</b><small></small></button>
@@ -2849,8 +2861,26 @@ function render() {
   ba.disabled = st.depth === 0;
   $('cargoW').textContent = st.cargo.length + (st.cargo.length === 1 ? ' ore' : ' ore');
   $('cargoV').textContent = cargoValue(st.cargo) + (st.cash ? ' plus ' + st.cash + ' cash' : '');
+  coachRun(st);
   renderShaft();
   updateTone();
+}
+
+/* Until the first dive has ended: DESCEND, MINE, WINCH OUT, one glowing at a time. */
+function coachRun(st) {
+  var on = !G.save.stats.runs && !G.replaying && !st.over, pick = null, say = '';
+  if (on) {
+    if (st.cargo.length || (st.depth > 0 && ascentCost(st).air > st.air * 0.6)) { pick = 'btnAscend'; say = 'Now tap WINCH OUT to get paid.'; }
+    else if (st.depth > 0 && mineBlockedReason(st) === null) { pick = 'btnMine'; say = 'Ore in the wall. Tap MINE.'; }
+    else { pick = 'btnDescend'; say = st.depth ? 'No ore here. Tap DESCEND again.' : 'Bring ore up for cash. Tap DESCEND.'; }
+  }
+  ['btnDescend', 'btnMine', 'btnAscend'].forEach(function (id) { $(id).classList.toggle('cglow', id === pick); });
+  $('dwCoach').textContent = say;
+  $('dwCoach').classList.toggle('hide', !on);
+  $('btnOutfit').classList.toggle('hide', !(on && st.depth === 0));
+  /* room for the two lines on a short phone: at the mouth the empty node card steps aside (the CSS says how short) */
+  $('runScreen').classList.toggle('coaching', on);
+  $('nodecard').classList.toggle('atmouth', on && st.depth === 0);
 }
 
 /* ---- cargo drawer, sorted by value for weight ---- */
@@ -3153,13 +3183,15 @@ function store() { try { return window.localStorage; } catch (e) { return memSto
 function persistRun() {
   commitSave(store(), function (sv) { sv.run = G.run && !G.run.over ? G.run : null; });
 }
-function startRun(seed, upg, daily) {
-  firstGesture();
+function startRun(seed, upg, daily, quick) {
+  if (!quick) firstGesture();
   G.run = newRun(makeRNG(seed >>> 0), upg || G.save.upg, { daily: !!daily });
   G.daily = !!daily;
   G.save = commitSave(store(), function (sv) { sv.run = G.run; });
   $('shopScreen').classList.add('hide');
   $('resOvl').classList.add('hide');
+  /* a first visit drops straight to the shaft mouth: the coach line says what to touch */
+  if (quick) { $('runScreen').classList.remove('hide'); render(); stampBand(bandAt(0).name); return; }
   /* the briefing waits for a tap, so there is all the reading time in the
      world before the rock takes you */
   var B = document.createElement('div'); B.id = 'dwBrief';
@@ -3344,6 +3376,9 @@ function wire() {
     doAction('ascend');
   });
   byId('btnCargo', openCargo);
+  byId('btnOutfit', function () {
+    G.run = null; G.save = commitSave(store(), function (sv) { sv.run = null; }); toSurface();
+  });
   byId('cargoClose', function () { $('cargoOvl').classList.add('hide'); });
   $('cargoList').addEventListener('click', function (e) {
     var t = e.target;
@@ -3435,13 +3470,13 @@ function boot() {
     $('runScreen').classList.remove('hide');
     render();
     toast('YOU WERE STILL DOWN AT ' + G.run.depth + 'm');
-  } else if (G.seedOverride !== null && !G.save.stats.runs) {
-    startRun(G.seedOverride, G.save.upg, false);
+  } else if (!G.save.stats.runs && !G.save.cash) {
+    startRun(G.seedOverride !== null ? G.seedOverride : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, G.save.upg, false, true);
   } else {
     toSurface();
   }
   try {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261123m').catch(function () {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {});
   } catch (e) {}
   document.addEventListener('pointerdown', firstGesture, { once: true });
 }

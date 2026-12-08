@@ -35,6 +35,13 @@
   --gold:#e8c15a; --sprout:#7ec850; --crimson:#e0433f; --dew:#4f9ee8; --shade:#b06fe0;
   --sab:env(safe-area-inset-bottom,0px); --th:56px; }
 body.bigctrl{ --th:64px; }
+/* the title has one big button; everything under it is quieter */
+#s-title #b-campaign{min-height:84px; font-size:26px; flex-direction:column; gap:2px}
+#s-title #b-campaign #c-prog{font-size:13px}
+#s-title .row .btn{background:#161309; color:var(--muted); font-size:13px; box-shadow:none}
+/* first match: the tray glows until the first pair is down */
+body.cwfirst #dropbtn,body.cwfirst #c-left,body.cwfirst #c-right{animation:cwglow .7s ease-in-out infinite alternate}
+@keyframes cwglow{from{box-shadow:0 0 0 2px #ffd75e,0 0 6px 2px rgba(255,215,94,.3)}to{box-shadow:0 0 0 4px #ffd75e,0 0 18px 8px rgba(255,215,94,.75)}}
 #b-music.playing{border-color:#ffd76a; box-shadow:0 0 0 2px rgba(255,215,106,.3),0 0 14px rgba(255,215,106,.4)}
 #b-bgm.playing{border-color:#ff5db1; box-shadow:0 0 0 2px rgba(255,93,177,.3),0 0 16px rgba(255,93,177,.45)}
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0}
@@ -270,7 +277,7 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
       <div class="row">
         <button class="btn sm" id="b-set">⚙ Settings</button>
         <button class="btn sm" id="b-music" title="Soundtrack" aria-label="Open studio soundtrack">&#9835;</button>
-        <button class="btn sm" id="b-bgm" title="80s beat" onclick="cwBgmToggle()">&#9835; Play beat</button>
+        <button class="btn sm" id="b-bgm" title="80s beat" onclick="cwBgmToggle()">&#9835; 80s beat</button>
       </div>
     </div>
     <div class="foot" id="buildstamp"></div>
@@ -381,7 +388,7 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
 <script>
 (function(){
 "use strict";
-var BUILD="v1.12";
+var BUILD="v1.13";
 /* screen shake: shake(amp,ms) — decays in update(), applied as a canvas translate in render() */
 var SHAKE={t:0,dur:1,amp:0};
 function shake(a,ms){ if(CALM||!SET.shake)return; if(a>SHAKE.amp||SHAKE.t<=0){ SHAKE.amp=a; SHAKE.t=ms; SHAKE.dur=ms; } }   /* v1.11: Screen shake and Reduce motion */
@@ -780,6 +787,7 @@ function spawnPiece(f){ if(!f.next)f.next=newPiece(f); var p=f.next; f.next=newP
 
 function lockPiece(f){ var cs=pieceCells(f.cur),i; for(i=0;i<2;i++){ if(cs[i].r<0){ f.dead=true; } else { f.grid[cs[i].r][cs[i].c]=cs[i].col; squashAt(f,cs[i].r,cs[i].c); } }   /* v1.10: the pair squashes as it lands */
   f.cur=null; SFX.lock(); startResolve(f);
+  if(f===MATCH.pf&&MATCH.coach>0){ MATCH.coach--; document.body.classList.remove('cwfirst'); }
   if(f===MATCH.pf){ dragSt=null; softSet('drag',false); }   /* v1.7: a lock ends the drag that steered it and the soft drop it set; v1.9: a held SOFT button or down key carries on */
   if(MATCH.mode==='versus'&&f===MATCH.pf)_mpPub(true); }
 
@@ -947,7 +955,7 @@ function preDropChaff(f,rows){ var i,c; for(i=0;i<rows;i++)for(c=0;c<COLS;c++){ 
 function preDropPods(f,n){ var i; for(i=0;i<n;i++){ var c=(Math.random()*COLS)|0, col=1+((Math.random()*f.colors)|0);
   var r=0; while(r<ROWS&&f.grid[r][c]===0)r++; var t=r-1; if(t>=2)f.grid[t][c]=col; } }
 
-function startMatch(stageIndex,mode){ MATCH.mode=mode||'campaign'; MATCH.stage=stageIndex; MATCH.paused=false; MATCH.resumeT=-1; MATCH.judge=null;
+function startMatch(stageIndex,mode){ MATCH.coach=0; document.body.classList.remove('cwfirst'); MATCH.mode=mode||'campaign'; MATCH.stage=stageIndex; MATCH.paused=false; MATCH.resumeT=-1; MATCH.judge=null;
   MATCH.powers=/[?&]powers=1/.test(location.search);
   if(MATCH.mode==='solo'){ cwRelease(null); a2Char(null); railReset(null); MATCH.pf=makeField(4,false); MATCH.pf.gravMs=1000/1.3; MATCH.of=null;
     if(MATCH.powers)MATCH.pf.powerId='keeper-solvent';
@@ -1614,6 +1622,11 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
     ctx.fillStyle='#f0e9d8'; var itn=wrapText(itTxt, VW/2, VH/2+144, 400, itl);
     ctx.fillStyle='#9a9078'; ctx.font='600 '+lab(12)+'px system-ui'; ctx.fillText('tap to start', VW/2, Math.max(VH/2+210, VH/2+144+(itn-1)*itl+Math.round(itl*1.2)));   /* v1.11: a line below the taunt */
     ctx.textAlign='left'; }
+  /* first match: what to do, on the player's own board, for the first three pairs */
+  if(MATCH.phase==='fight' && MATCH.coach>0 && !MATCH.paused){ var cx=PF.x+COLS*PF.cell/2, cy=PF.y+VISROWS*PF.cell*0.64, ci, cl=MATCH.coach===3?['Move it, then','press DROP']:['4 of one color','touching: POP!'];
+    ctx.textAlign='center'; ctx.font='800 '+lab(18)+'px system-ui'; ctx.lineWidth=6; ctx.strokeStyle='#0c0a06'; ctx.fillStyle='#ffd75e';
+    for(ci=0;ci<cl.length;ci++){ ctx.strokeText(cl[ci],cx,cy+ci*lab(18)*1.35); ctx.fillText(cl[ci],cx,cy+ci*lab(18)*1.35); }
+    ctx.textAlign='left'; }
   /* ---- outro overlay: the reveal you are meant to sit in (see THE OUTRO).
      The control bar eats the bottom ~130px of the 960 stage, so everything
      here lives above y=810 or it hides behind the DROP button. ---- */
@@ -1793,7 +1806,7 @@ function show(id){ var s=document.querySelectorAll('.screen'),i; for(i=0;i<s.len
   var bp=$('b-power'); if(bp)bp.style.display=(id==='s-play'&&MATCH.powers)?'flex':'none'; }
 function applyBig(){ CALM=calmNow(); try{ var B=document.body.classList; if(SET.bigTray)B.add('bigctrl'); else B.remove('bigctrl'); if(SET.mirror)B.add('mirror'); else B.remove('mirror');
   if(SET.bigText)B.add('bigtext'); else B.remove('bigtext'); if(CALM)B.add('calm'); else B.remove('calm'); }catch(e){} }
-function paintTitle(){ var cp=$('c-prog'); if(cp){ var n=0,k; for(k in PROG.beaten)n++; cp.textContent='· '+n+'/'+ROSTER.length+' beaten'; } }
+function paintTitle(){ var cp=$('c-prog'); if(cp){ var n=0,k; for(k in PROG.beaten)n++; cp.textContent=n+'/'+ROSTER.length+' beaten'; } }
 
 function buildLadder(){ var lad=$('ladder'); if(!lad)return; lad.innerHTML=''; var i;
   for(i=0;i<ROSTER.length;i++){ var st=ROSTER[i]; var unlocked=(i<=PROG.unlocked)|| (st.secret&&PROG.secret); var beaten=!!PROG.beaten[st.id];
@@ -1805,7 +1818,11 @@ function buildLadder(){ var lad=$('ladder'); if(!lad)return; lad.innerHTML=''; v
     lad.appendChild(row); }
 }
 
-tap('b-campaign',function(){ SFX.ui(); buildLadder(); show('s-select'); });
+/* A player who has never popped a pod goes straight into stage 1 (the count 3, 2, 1 still runs); the ladder is the
+   back arrow of the match. Anyone with a win, a Solo score or one pop behind them gets the ladder, as before. */
+function firstTimer(){ var k; for(k in PROG.beaten)return false; for(k in PROG.lessons)return false; return !PROG.unlocked&&!PROG.soloBest; }
+tap('b-campaign',function(){ SFX.ui(); if(firstTimer()){ startMatch(0,'campaign'); MATCH.coach=3; document.body.classList.add('cwfirst'); MATCH.phase='count'; SFX.count(); return; }
+  buildLadder(); show('s-select'); });
 tap('b-solo',function(){ SFX.ui(); startMatch(-1,'solo'); });
 tap('b-how',function(){ SFX.ui(); show('s-how'); });
 tap('b-set',function(){ SFX.ui(); show('s-set'); });
@@ -1846,7 +1863,7 @@ $('buildstamp').textContent='Pop N Lock '+BUILD;
 
 /* ---------- add to home screen ---------- */
 (function(){ var btn=$('b-install'); if(!btn)return;
-  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=17'); }catch(e){} }
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=19'); }catch(e){} }
   function standalone(){ return !!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone; }
   if(standalone()){ btn.style.display='none'; return; }
   var deferred=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; });
@@ -1935,7 +1952,7 @@ window._sbCapEarn=function(n,tag){ var grant=0; try{ var k='sw_sb_chaffwars'; va
       if(i===4)noiseHit(ctx,B.next,0.16,1200,0.45,B.master);   /* snare backbeat */
       noiseHit(ctx,B.next,0.03,7000,i%2?0.09:0.15,B.master);   /* hi-hats */
       B.next+=SPB;B.step++; } }
-  function paint(){ var b=$('b-bgm'); if(b){ b.classList.toggle('playing',B.on); b.textContent=B.on?'\u266B Stop beat':'\u266B Play beat'; } }   /* v1.11: what a tap does, in words (its name for a screen reader too), not a border colour */
+  function paint(){ var b=$('b-bgm'); if(b){ b.classList.toggle('playing',B.on); b.textContent=B.on?'\u266B Stop beat':'\u266B 80s beat'; } }   /* v1.11: what a tap does, in words (its name for a screen reader too), not a border colour */
   function start(){ B.on=true; try{localStorage.setItem('cw_bgm','1');}catch(e){}
     B.step=0;B.next=0; if(B.timer)clearInterval(B.timer); B.timer=setInterval(schedule,60); schedule(); paint(); }
   function stop(){ B.on=false; try{localStorage.setItem('cw_bgm','0');}catch(e){}

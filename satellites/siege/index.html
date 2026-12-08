@@ -299,6 +299,16 @@ body.combat{--laneh:clamp(190px,30vh,340px)}
 .shopbtn .n{font-size:9px;letter-spacing:.6px;color:var(--muted)}
 .shopbtn .c{font-size:12px;font-weight:800;color:var(--warm)}
 .shopbtn.on{border-color:var(--accent);background:#2a1a13}
+/* first siege coach: one thing glows, the briefing folds to its title */
+.cglow{animation:cglow .7s ease-in-out infinite alternate}
+@keyframes cglow{from{box-shadow:0 0 0 2px #ffd75e,0 0 6px 2px rgba(255,215,94,.3)}to{box-shadow:0 0 0 4px #ffd75e,0 0 18px 8px rgba(255,215,94,.75)}}
+#shop.coaching .shopbtn:not(.on){opacity:.45}
+#coachspot{position:absolute;top:10px;bottom:10px;width:34px;margin-left:-17px;border:2px solid #ffd75e;border-radius:8px;pointer-events:none;z-index:9}
+#coachspot b{position:absolute;left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;font-size:15px;color:#ffd75e;text-shadow:0 0 4px #000,0 0 4px #000}
+#hint.cbig{font-size:16px;font-weight:700;color:#ffd75e;text-align:center}
+#pnotes.folded #notes{display:none}
+#pnotes.folded{cursor:pointer;min-height:48px;display:flex;align-items:center}
+#pnotes.folded .ph{width:100%;margin:0}
 .shopbtn.broke{opacity:.38}
 .shopbtn.deepen{border-color:#4a3a2a}
 .shopbtn.deepen .g{color:var(--accent)}
@@ -443,6 +453,7 @@ input[type=range]{width:130px;height:48px;accent-color:var(--accent)}
         <div id="gate"></div>
         <div id="gateglow"></div>
         <div id="sight" class="hidden"></div>
+        <div id="coachspot" class="hidden"><b>TAP HERE</b></div>
       </div>
       <div id="ground"></div>
     </div>
@@ -2283,12 +2294,14 @@ function drawNotes(order, trapCount) {
     html += '<div class="note">' + lead + L.text.replace(/^([^.]+\.)/, '<b>$1</b>') + '</div>';
   }
   EL.pnotes.classList.toggle('hidden', !html);
+  var folded = !!(UI.coach && G.wave === 1 && !UI.coachRead);
+  EL.pnotes.classList.toggle('folded', folded);
   EL.ntitle.textContent = (G.wave === 1) ? 'THE BRIEFING' : (newOnes.length ? 'NEW IN THIS WAVE' : 'FIELD NOTES');
-  EL.nsub.textContent = newOnes.join(', ');
+  EL.nsub.textContent = folded ? 'TAP TO READ' : newOnes.join(', ');
   /* while the briefing is the point of the screen it leads the column, so
      anything that falls past the fold is a one chip panel and never half a
      sentence of the tutorial */
-  EL.board.classList.toggle('teaching', !!html && G.wave <= 3);
+  EL.board.classList.toggle('teaching', !!html && G.wave <= 3 && !folded);
   sigSet('notes', html, EL.notes, html);
 }
 
@@ -2391,6 +2404,7 @@ function render() {
   if (UI.dirtyTraps) { drawTraps(); UI.dirtyTraps = false; }
   drawEntities();
   drawHUD();
+  coachTick();
   /* the board is fed at the SIM's 10Hz, not at 60fps */
   if (UI.boardDirty) { UI.boardDirty = false; drawBoard(); fitBoard(); }
 }
@@ -2698,6 +2712,23 @@ function cellFromX(x) {
   return Math.max(0, Math.min(CONFIG.LANE - 1, Math.floor((x - r.left) / m.cw)));
 }
 
+/* The very first siege is coached in the lane: the cheapest trap is picked already, one spot glows,
+   then SEND THEM IN glows. The 20 second build clock waits for that first trap. View only. */
+var COACH_CELL = 12;
+function coachTick() {
+  var on = !!(UI.coach && G && G.phase === 'build' && G.wave === 1);
+  var placed = on && G.run.trapsBuilt > 0;   /* the strip the last watch left does not count */
+  var spot = $('coachspot'), skip = $('skipbtn'), hint = $('hint');
+  spot.classList.toggle('hidden', !on || placed);
+  skip.classList.toggle('cglow', on && placed);
+  EL.shop.classList.toggle('coaching', on && !placed);
+  hint.classList.toggle('cbig', on);
+  if (!on) { if (UI.coach && G && G.wave === 1 && G.phase !== 'build') { UI.coach = false; hint.textContent = ''; } return; }
+  if (!placed) { var m = laneMetrics(); spot.style.left = ((COACH_CELL + 0.5) * m.cw) + 'px'; }
+  var say = placed ? 'Good. Now tap SEND THEM IN.' : 'Stop them at your gate. Tap the glowing spot.';
+  if (hint.textContent !== say) hint.textContent = say;
+}
+
 function tapCell(cell) {
   if (G.phase !== 'build') return;
   if (G.traps[cell]) {
@@ -2717,6 +2748,8 @@ function tapCell(cell) {
   }
   if (UI.sel === DEEPEN.key) { toast('Nothing in that cell to deepen.'); return; }
   if (!UI.sel) { toast('Pick a trap first.'); return; }
+  /* while coaching, a wide touch near either end still sets the first trap down */
+  if (UI.coach && G.wave === 1) cell = Math.max(CONFIG.BUILD_MIN_CELL, Math.min(CONFIG.BUILD_MAX_CELL, cell));
   if (SIM.placeTrap(G, cell, UI.sel)) {
     UI.dirtyTraps = true; drawShop(); haptic(10); VOICE[UI.sel === 'ballista' ? 'ballista' : 'wall']();
   } else if (G.scrap < TRAPS[UI.sel].cost) toast('Not enough scrap for a ' + TRAPS[UI.sel].name.toLowerCase() + '.');
@@ -2760,6 +2793,11 @@ function wireInput() {
       : 'Tap a trap, then tap a cell in the lane. Tap a trap already in the lane to sell it back.';
   });
 
+  EL.pnotes.addEventListener('click', function () {
+    if (!EL.pnotes.classList.contains('folded')) return;
+    EL.pnotes.classList.remove('folded'); EL.board.classList.add('teaching');
+    EL.nsub.textContent = ''; UI.coachRead = true; fitBoard();
+  });
   $('skipbtn').addEventListener('click', function () { audioOn(); SIM.startWave(G); playEvents(); drawPips(); });
   $('lastbuild').addEventListener('click', function () {
     audioOn();
@@ -2855,6 +2893,9 @@ function newRun(mode) {
   EL.titlesheet.classList.add('hidden');
   EL.oversheet.classList.add('hidden');
   EL.scoresheet.classList.add('hidden');
+  /* not stats.runs: the page lays out a run behind the title, which already counts one */
+  UI.coach = !urgeDone && !(SAVE.history && SAVE.history.length) && !(SAVE.stats && (SAVE.stats.kills || SAVE.stats.wavesCleared));
+  if (UI.coach) UI.sel = TRAP_ORDER[0];
   buildLane(); drawShop(); drawPips(); UI.boardDirty = true; render();
   writeSave({ stats: { runs: 1 } });
 }
@@ -2900,6 +2941,7 @@ function loop(now) {
       var wasWave = G.wave, wasPhase = G.phase;
       if (G.phase === 'build' && SAVE.settings.autoSkip) SIM.startWave(G);
       SIM.step(G, G.phase === 'combat' ? intentNow() : 'none');
+      if (UI.coach && G.phase === 'build' && G.wave === 1 && !G.run.trapsBuilt) G.phaseTick = 0;
       UI.boardDirty = true;
       playEvents();
       urgeTick();
@@ -4012,7 +4054,7 @@ var SIM_TEST = { TEST: TEST, SUITES: SUITES, tGame: tGame, tPut: tPut, tEnemy: t
   try {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=20261123m').catch(function () {});
+        navigator.serviceWorker.register('sw.js?v=20261206a').catch(function () {});
       });
     }
   } catch (e) {}

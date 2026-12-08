@@ -128,6 +128,9 @@ html,body{height:100%; background:#000; overflow:hidden; overscroll-behavior:non
   box-shadow:0 3px 0 #9a8b6a, 0 5px 8px #0005; position:relative; transition:transform .08s}
 .die:active{transform:translateY(2px)}
 .die.sel{border-color:var(--gold); box-shadow:0 0 0 3px #c8a84b, 0 3px 0 #9a8b6a; transform:translateY(-3px)}
+.cglow{animation:cglow .8s ease-in-out infinite alternate; border-radius:13px}
+@keyframes cglow{from{box-shadow:0 0 0 3px #ffd75e,0 0 6px 3px rgba(255,215,94,.35)}to{box-shadow:0 0 0 5px #ffd75e,0 0 22px 10px rgba(255,215,94,.8)}}
+#c-hint.cbig{font-size:17px; font-weight:800; color:#ffd75e}
 .die.used{opacity:.25; pointer-events:none; transform:none}
 .die.rolling{animation:rolljig .4s}
 @keyframes rolljig{0%{transform:rotate(-8deg) scale(.9)}50%{transform:rotate(8deg) scale(1.05)}100%{transform:none}}
@@ -568,7 +571,6 @@ function enterNode(){ var node=RUN.nodes[POS];
   var df=(RUN.cycle||0)*12+node.floor;
   $('c-floor').textContent = node.type==='boss'?('BOSS'+(RUN.cycle>0?' · Trellis '+(RUN.cycle+1):'')):((node.type==='elite'?'ELITE · Floor ':'Floor ')+df+(MODE==='endless'?'':' of 12'));
   show('s-combat'); renderCombat(); sfx('roll');
-  if(!LS.get('sd_coach')){ $('coach').classList.add('on'); }
 }
 tap('coach-ok',function(){ $('coach').classList.remove('on'); LS.set('sd_coach','1'); });
 
@@ -613,7 +615,26 @@ function renderCombat(){
   });
   $('c-reroll').textContent='🎲 Reroll ('+CS.rerollsLeft+')';
   $('c-reroll').disabled = CS.rerollsLeft<=0 || SEL<0 || (CS.dice[SEL]&&CS.dice[SEL].assigned);
-  updateTargets(); updateHint();
+  updateTargets(); updateHint(); coachMarks();
+}
+/* The first fight ever is coached on the board: one thing glows at a time (die, then target, then End Turn).
+   The same words live in How to play. Ends with the first fight, won or lost. */
+function coaching(){ return !LS.get('sd_coach'); }
+function coachDie(){ var order=['thorn','spread','wild','root','bark','heal'], i, j;
+  for(j=0;j<order.length;j++) for(i=0;i<CS.dice.length;i++){ var d=CS.dice[i]; if(!d.assigned&&d.face.t===order[j]) return i; }
+  return -1; }
+function coachMarks(){
+  var h=$('c-hint'); h.classList.toggle('cbig',coaching()); $('c-end').classList.remove('cglow');
+  if(!coaching()||CS.over) return;
+  var d=SEL>=0?CS.dice[SEL]:null;
+  if(!d||d.face.t==='blank'){
+    var i=coachDie();
+    if(i<0){ $('c-end').classList.add('cglow'); h.textContent='Now press End Turn'; return; }
+    document.querySelectorAll('#c-dice .die')[i].classList.add('cglow'); var f=CS.dice[i].face.t; h.textContent='Tap the glowing die: '+({thorn:'it hurts a pest',spread:'it hurts all pests',wild:'it hurts or blocks',bark:'it blocks',root:'it weakens a pest',heal:'it heals you'})[f]; return;
+  }
+  var t=d.face.t;
+  if(t==='heal'||t==='bark'){ $('c-garden').classList.add('cglow'); h.textContent='Now tap your garden'; }
+  else { var e=document.querySelector('#c-enemies .enemy'); if(e) e.classList.add('cglow'); h.textContent='Now tap the pest to strike it'; }
 }
 function selectDie(i){ if(CS.dice[i].assigned) return; SEL=(SEL===i?-1:i); sfx('sel'); renderCombat(); }
 function updateHint(){ var h=$('c-hint');
@@ -669,7 +690,7 @@ function endTurnFlow(){
 
 /* ---------- WIN / REWARD / LOSE ---------- */
 function coinsForFloor(node){ var base = node.type==='boss'?60 : node.type==='elite'?30 : 12+node.floor*2; return Math.round(base*(1+0.4*(RUN&&RUN.cycle||0))); }
-function onWin(){ if(!CS||CS._resolved) return; CS._resolved=true; sfx('win');   // idempotent: never grant a kill's coins/Sunbeams twice, never read RUN.nodes[POS] past the end on the boss
+function onWin(){ if(!CS||CS._resolved) return; CS._resolved=true; sfx('win'); LS.set('sd_coach','1');   // idempotent: never grant a kill's coins/Sunbeams twice, never read RUN.nodes[POS] past the end on the boss
   var node=RUN.nodes[POS]; var earned=coinsForFloor(node); META.coins+=earned;
   if(MODE==='endless') META.endlessBest=Math.max(META.endlessBest||0,(RUN.cycle||0)*12+node.floor);
   else META.best=Math.max(META.best,node.floor);
@@ -705,7 +726,7 @@ function afterReward(){ POS++; if(POS>=RUN.nodes.length){ return runComplete(); 
 function runComplete(){ // cleared boss
   META.best=Math.max(META.best,12); saveMeta(); showOver(true);
 }
-function onLose(){ sfx('lose'); var node=RUN.nodes[POS];
+function onLose(){ sfx('lose'); LS.set('sd_coach','1'); var node=RUN.nodes[POS];
   var earned=Math.floor(coinsForFloor(node)/2); META.coins+=earned;
   if(MODE==='endless') META.endlessBest=Math.max(META.endlessBest||0,(RUN.cycle||0)*12+node.floor);
   else META.best=Math.max(META.best,node.floor);
@@ -774,7 +795,8 @@ function renderHow(){ $('how-body').innerHTML=
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 /* ---------- wiring ---------- */
-tap('b-play',function(){ newRun('normal'); });
+/* A first climb goes straight into floor 1; the trellis shows after it. Anyone who has fought before sees the trellis first, as always. */
+tap('b-play',function(){ newRun('normal'); if(coaching()&&!META.best) enterNode(); });
 tap('b-daily',function(){ newRun('daily'); });
 tap('b-endless',function(){ if(META.endlessUnlocked) newRun('endless'); });
 tap('b-garden',function(){ renderHub(); show('s-hub'); });

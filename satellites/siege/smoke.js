@@ -52,7 +52,8 @@ global.document={ getElementById:function(i){ if(!nodes[i]){missing.push(i);node
 document.body.style={setProperty:function(){}};
 global.location=window.location; global.history=window.history;
 global.navigator={vibrate:function(){},share:null,clipboard:{writeText:function(){}},serviceWorker:null};
-global.localStorage={ _d:{}, getItem:function(k){return this._d[k]||null;}, setItem:function(k,v){this._d[k]=v;} };
+/* a player who has swung before: on a first visit the build clock waits for the first trap, and this shim sets none */
+global.localStorage={ _d:{'siege-swung':'1'}, getItem:function(k){return this._d[k]||null;}, setItem:function(k,v){this._d[k]=v;} };
 var rafQ=[];
 global.requestAnimationFrame=function(fn){ rafQ.push(fn); return rafQ.length; };
 global.setTimeout=function(){return 0;}; global.clearTimeout=function(){};
