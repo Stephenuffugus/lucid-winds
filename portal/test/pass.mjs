@@ -181,4 +181,14 @@ test("a game behind the arcade's tester key has no tile, unless this browser has
   w._swsShelfOf = () => 'ready'; assert.equal(C.shut(w, 'murmur'), false);
   w._swsShelfOf = () => null; w.swsDevOK = () => true; assert.equal(C.shut(w, 'murmur'), false);
 });
+test('"Play this again?" stays when the page is drawn twice, moves to the newer game, and "Not now" brings no older one', () => {
+  const asked = {}, now = 1e12, m = {}; let asking = null, since = 0;
+  const draw = () => { const b = C.nextAsk(m, s => asked[s], since, now); if (b) { asking = b; since = m[b].last; asked[b] = 1; } return asking; };
+  assert.equal(draw(), null);
+  m.old = { last: now - 1800001 }; m.a = { last: now - 900 }; m.b = { last: now - 500 };
+  assert.equal(draw(), 'b'); assert.equal(draw(), 'b');    /* the tab shows again, then the page does */
+  m.c = { last: now - 100 }; assert.equal(draw(), 'c'); assert.equal(draw(), 'c');
+  asking = null; assert.equal(draw(), null);               /* Not now */
+  m.c = { last: now - 50 }; assert.equal(draw(), null);    /* asked once, ever */
+});
 console.log(n + ' tests passed');

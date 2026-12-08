@@ -186,6 +186,18 @@
     };
   }
 
+  /* "Play this again?": the newest game played in the last half hour that was never asked about and is newer than the
+     last one asked (since). So a new game takes the place of an unanswered one, and "Not now" is never followed by an
+     older game. It looks at the marks only, because on the way back from a game the page is drawn twice, in any order. */
+  function nextAsk(marks, skip, since, now) {
+    var best = null;
+    Object.keys(marks).forEach(function (s) {
+      var t = marks[s].last;
+      if (t > since && now - t <= 1800000 && !skip(s) && (!best || t > marks[best].last)) best = s;
+    });
+    return best;
+  }
+
   /* The balance, told truthfully. s: {ready, online, signedIn, confirmed, pending, last} -> {text, wait, more} */
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function whole(n) { n = Math.floor(Number(n)); return n > 0 ? n : 0; }
@@ -210,7 +222,7 @@
 
   var Core = { PRE: PRE, ALGO: ALGO, STARTERS: STARTERS, dayOf: dayOf, eligible: eligible, choose: choose, pin: pin, renew: renew,
     swap: swap, swapTo: swapTo, settle: settle, souvenirs: souvenirs, readMarks: readMarks, readFavs: readFavs, readRoute: readRoute, balance: balance, why: why,
-    cardOf: cardOf, shut: shut, Hearts: Hearts };
+    cardOf: cardOf, shut: shut, Hearts: Hearts, nextAsk: nextAsk };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ───────────── The page ───────────── */
@@ -233,7 +245,7 @@
   };
   var hearts = Hearts(root);
 
-  var roster = null, tab = 'today', asking = null, note = '', bp, body, S = root.Sunbeam, beamsReady = false, beams = null;
+  var roster = null, tab = 'today', asking = null, askedAt = 0, note = '', bp, body, S = root.Sunbeam, beamsReady = false, beams = null;
   var ROLE = { 'new': 'New to you', rediscover: 'Rediscover', spot: 'Spotlight', again: 'You have played this', start: 'Easy to pick up' };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -263,14 +275,8 @@
   var STAMP = '<span class="bp-stamp" data-art="stamp">Explored</span>';   /* ART SLOT: --bp-stamp-art */
 
   function askView(marks, favs) {
-    var now = Date.now(), best = null;
-    if (!asking) {
-      Object.keys(marks).forEach(function (s) {
-        if (favs[s] || !hearts.key(s) || now - marks[s].last > 1800000 || store.get(PRE + 'asked:' + s)) return;
-        if (!best || marks[s].last > marks[best].last) best = s;
-      });
-      if (best) { asking = best; store.set(PRE + 'asked:' + best, '{"on":1}'); }
-    }
+    var best = nextAsk(marks, function (s) { return favs[s] || !hearts.key(s) || store.get(PRE + 'asked:' + s); }, askedAt, Date.now());
+    if (best) { asking = best; askedAt = marks[best].last; store.set(PRE + 'asked:' + best, '{"on":1}'); }
     if (!asking || favs[asking]) return '';
     return '<div class="bp-ask"><span><b>' + esc(titleOf(asking)) + '</b><br>Play this again?</span>' + heart(asking, titleOf(asking), false, 'Yes') +
       '<button type="button" class="bp-quiet" data-do="unask">Not now</button></div>';
@@ -414,7 +420,7 @@
     body = d.getElementById('bp-body');
     bp.addEventListener('click', act);
     draw();
-    root.addEventListener('pageshow', function (e) { if (e.persisted) { asking = null; hearts.again(); draw(); }   /* ask about the game just played, not the one before */ });
+    root.addEventListener('pageshow', function (e) { if (e.persisted) { hearts.again(); draw(); } });
     root.addEventListener('storage', function (e) { if (e.key === 'sws_favs') hearts.again(); if (!e.key || e.key === 'sws_favs' || e.key.indexOf(PRE) === 0) draw(); });
     root.addEventListener('online', draw);
     root.addEventListener('offline', draw);
