@@ -547,7 +547,8 @@ function draw(now) {
     ctx.strokeStyle = 'rgba(190,210,230,' + (0.035 + L * 0.45) + ')'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(xx - s.l / 2, yy); ctx.quadraticCurveTo(xx, yy - 2.5, xx + s.l / 2, yy); ctx.stroke();
   }
-  drawBeam(lhx, lhy, R, aim, G.plan && G.plan.fog);
+  var near = mode === 'near'; /* the plain icon: the whole tower, close, and its beam over the land from the lamp itself */
+  if (!near) drawBeam(lhx, lhy, R, aim, G.plan && G.plan.fog);
   /* fog: grey veils that glow only where the light passes through them */
   if (G.plan && G.plan.fog) {
     for (var f = 0; f < 14; f++) {
@@ -630,6 +631,7 @@ function draw(now) {
   /* pier heads: red to port, green to starboard, marking the mouth */
   [[150, '#ff5a46'], [210, '#57d68a']].forEach(function (pl) { var x = sx(pl[0]), y = sy(KC.MOUTH.y + 10); var g2 = ctx.createRadialGradient(x, y, 0, x, y, 10); g2.addColorStop(0, pl[1]); g2.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill(); });
   for (var tl = 0; tl < 9; tl++) { var tx = (tl < 5 ? 12 + tl * 26 : 232 + (tl - 5) * 30) + (tl % 2) * 7, ty = KC.SHORE + 16 + (tl * 7) % 18; ctx.fillStyle = 'rgba(255,200,120,' + (0.3 + 0.25 * (RM ? 0.5 : Math.sin(t * 0.7 + tl * 2))) + ')'; ctx.fillRect(sx(tx), sy(ty), 2.5, 2.5); }
+  if (near) drawBeam(lhx, lhy, R, aim, false);
   /* the tower, lit from its own lantern: white with one dark band */
   var tg = ctx.createLinearGradient(lhx - 10 * S, 0, lhx + 10 * S, 0); tg.addColorStop(0, '#3a4048'); tg.addColorStop(0.45, '#c9c4b6'); tg.addColorStop(1, '#2a2f36');
   ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(lhx - 11 * S, lhy + 34 * S); ctx.lineTo(lhx - 7 * S, lhy - 2 * S); ctx.lineTo(lhx + 7 * S, lhy - 2 * S); ctx.lineTo(lhx + 11 * S, lhy + 34 * S); ctx.fill();
@@ -638,7 +640,7 @@ function draw(now) {
   var lg2 = ctx.createRadialGradient(lhx, lhy - 7 * S, 0, lhx, lhy - 7 * S, 22 * S); lg2.addColorStop(0, 'rgba(255,245,210,1)'); lg2.addColorStop(0.3, 'rgba(255,230,170,.45)'); lg2.addColorStop(1, 'rgba(255,230,170,0)');
   ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(lhx, lhy - 7 * S, 22 * S, 0, 7); ctx.fill();
   if (mode === 'title') drawTitle(t);
-  else if (mode !== 'icon') {
+  else if (mode !== 'icon' && !near) {
     var band = ctx.createLinearGradient(0, 0, 0, TOPB + 16);
     band.addColorStop(0, 'rgba(2,5,10,1)'); band.addColorStop((TOPB - 10) / (TOPB + 16), 'rgba(2,5,10,.97)'); band.addColorStop(1, 'rgba(2,5,10,0)');
     ctx.fillStyle = band; ctx.fillRect(0, 0, W, TOPB + 16);
@@ -646,7 +648,7 @@ function draw(now) {
   G = _G;
 }
 function drawTitle(t) {
-  /* LEADING LIGHT painted on the dark: the letters brighten as the beam passes over them */
+  /* LEADING LIGHT painted on the dark: the letters light up as the beam passes over them */
   var fs = Math.min(58, W / 8.2), y = Math.max(OY + 140 * S, 110), gap = fs * 0.2;
   ctx.font = '600 ' + fs + 'px ' + getComputedStyle(document.body).getPropertyValue('--serif');
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -655,8 +657,9 @@ function drawTitle(t) {
     for (var i = 0; i < word.length; i++) { ws.push(ctx.measureText(word[i]).width); total += ws[i] + (i ? gap : 0); }
     var x0 = W / 2 - total / 2;
     for (var j = 0; j < word.length; j++) {
-      var L = light(wx(x0 + ws[j] / 2), wy(ly));
-      ctx.fillStyle = 'rgba(233,228,214,' + (0.3 + 0.7 * Math.min(1, L * 1.5)) + ')';
+      /* in the dark a letter is the page's dim grey (--dim: it reads at once, on a dimmed screen too); the beam turns it to its own warm white (--beam) */
+      var L = Math.min(1, light(wx(x0 + ws[j] / 2), wy(ly)) * 1.5);
+      ctx.fillStyle = 'rgb(' + Math.round(143 + 112 * L) + ',' + Math.round(154 + 87 * L) + ',' + Math.round(163 + 33 * L) + ')';
       ctx.fillText(word[j], x0, ly);
       x0 += ws[j] + gap;
     }
@@ -708,13 +711,13 @@ function titleText() {
 }
 layout(); icon(); titleText();
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261208a').catch(function () {}); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261208b').catch(function () {}); }); }
 window.__kp = { get mode() { return mode; }, get G() { return G; }, get view() { return { S: S, OX: OX, OY: OY, W: W, H: H }; } };
 window.__kpIcon = function (size, maskable) {
   var keep = { ctx: ctx, W: W, H: H, DPR: DPR, S: S, OX: OX, OY: OY, G: G, mode: mode, swells: swells };
   var c = document.createElement('canvas'); c.width = c.height = size; ctx = c.getContext('2d');
-  W = H = size; DPR = 1; mode = 'icon';
-  var sc = maskable ? 0.62 : 0.85; S = size / KC.WW * sc * 1.25; OX = (size - KC.WW * S) / 2; OY = size * (maskable ? 0.86 : 0.98) - KC.LH.y * S;
+  W = H = size; DPR = 1; mode = maskable ? 'icon' : 'near';
+  S = size / KC.WW * (maskable ? 0.775 : 2.4); OX = (size - KC.WW * S) / 2; OY = size * (maskable ? 0.86 : 0.74) - KC.LH.y * S;
   var r = KC.rng(9); swells = []; for (var i = 0; i < 90; i++) swells.push({ x: r() * size, y: r() * size, l: size / 30 + r() * size / 14, p: r() * 6, s: 1 });
   G = null; demoAim = -Math.PI / 2 - 0.35;
   var realRM = RM; RM = true;
