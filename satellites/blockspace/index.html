@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d100c">
 <meta name="description" content="Build anything out of colored blocks in a pocket 3D studio where every color is a note.">
 <title>Blockspace</title>
-<link rel="manifest" href="manifest.json?v=20260916a">
-<link rel="icon" href="icon-192.png?v=20260916a">
-<link rel="apple-touch-icon" href="icon-192.png?v=20260916a">
+<link rel="manifest" href="manifest.json?v=20261208a">
+<link rel="icon" href="icon-192.png?v=20261208a">
+<link rel="apple-touch-icon" href="icon-192.png?v=20261208a">
 <style>
 :root{
   --bg:#0d100c; --ink:#e8dcc8; --gold:#c8a84b; --sage:#7ab356; --muted:#98a086;
@@ -116,9 +116,30 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12p
 .pcard .nm{padding:8px 10px 10px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard.cur{border-color:var(--gold)}
 #projacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.veil .in .today{background:rgba(255,255,255,.06);border:1px solid var(--gold);border-radius:var(--r);padding:10px 14px 14px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.today canvas{width:220px;height:130px;max-width:100%}
+.veil .today #wGoal{font-weight:800;font-size:19px;line-height:1.25}
+.veil .today #wTip{font-size:14px;color:var(--muted)}
+#welcome .in{gap:10px}
+.veil .today #wGoal,.gct b{text-wrap:balance}
+#welcome:not([hidden]) ~ #goalchip,#projects:not([hidden]) ~ #goalchip{display:none}
+#welcome,#projects{background:rgba(13,16,12,.97)}
+body.goal #hint{white-space:nowrap}
+#welcome h1{font-size:34px}
+#goalchip{position:fixed;z-index:18;left:10px;right:10px;margin:0 auto;max-width:480px;top:calc(var(--bar) + var(--st) + 4px);display:flex;gap:10px;align-items:center;
+  background:var(--pane);border:1px solid var(--gold);border-radius:var(--r);padding:8px 10px;cursor:pointer}
+#goalchip canvas{width:64px;height:56px;flex:none}
+.gct{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.gct b{font-size:15px} .gct span{font-size:13px;color:var(--gold);font-weight:700}
+.gct i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.gct em{display:block;height:100%;width:0;background:var(--sage);transition:width .3s}
+#goalchip.done{border-color:var(--sage)} #gcFree{flex:none;padding:0 10px}
+body.goal .toast{top:calc(var(--bar) + var(--st) + 112px)}
+body.goal #mbchip{top:calc(var(--bar) + var(--st) + 90px) !important}
+body.goal #hint{top:80%}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=20260916a"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=20261208a"}}</script>
 </head>
 <body>
 <div id="sky"></div>
@@ -206,6 +227,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   <div class="grab"></div>
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Blockspace</h2><button class="btn" id="mClose">Done</button></div>
   <div class="row">
+    <button class="btn" id="mDaily">Today's build</button>
     <button class="btn" id="mProjects">My builds</button>
     <button class="btn" id="mSnap">Share a picture</button>
     <button class="btn" id="mGravity">Gravity check</button>
@@ -276,7 +298,16 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12p
   <div class="in">
     <p class="studio">Sky Wolf Studio</p>
     <h1>Blockspace</h1>
-    <p>An empty space and a pile of colored blocks. Build anything. Every color is a note, so what you build, you can hear.</p>
+    <div class="today">
+      <p class="studio" id="wDay">Today's build</p>
+      <canvas id="wPic" width="440" height="260" role="img" aria-label="A finished example"></canvas>
+      <p id="wGoal"></p>
+      <p id="wTip"></p>
+      <button class="btn gold wide" id="wDaily">Build it</button>
+    </div>
+    <button class="btn wide" id="wStart">Free building</button>
+    <button class="btn wide" id="wStarters">Open a starter</button>
+    <p>An empty space and a pile of colored blocks. Every color is a note, so what you build, you can hear.</p>
     <div class="rules">
       <div><b>Tap</b> a spot to place a block. Tap a block's side to build on it.</div>
       <div><b>Drag</b> to spin around your build. Pinch to zoom. Two fingers to slide.</div>
@@ -284,9 +315,13 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:12p
       <div><b>Paint</b>, <b>Erase</b> and <b>Select</b> live in the bottom bar. Undo is always top left.</div>
       <div>Nothing can go wrong. Everything saves by itself.</div>
     </div>
-    <button class="btn gold wide" id="wStart">Start building</button>
-    <button class="btn wide" id="wStarters">Open a starter</button>
   </div>
+</div>
+
+<div id="goalchip" hidden>
+  <canvas id="gcPic" width="128" height="112" aria-hidden="true"></canvas>
+  <div class="gct"><b id="gcText"></b><span id="gcCount"></span><i><em id="gcBar"></em></i></div>
+  <button class="btn gold" id="gcFree" hidden>Free build</button>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -305,8 +340,61 @@ import * as THREE from 'three';
    [S14] SNAPSHOT/EXPORT  [S15] STARTERS  [S16] BOOT
    ===================================================================================== */
 
+// ---- GOALS_START ----
+/* [S0] TODAY'S BUILD: the rules. Pure: no page, no 3D. test/goals.mjs reads this block as it stands.
+   A goal is a small shape: cells that must hold a block, cells that must stay empty. It counts anywhere on the
+   floor, along X or along Z, either way round. Cells are [along, up, across]. Order is the calendar: add new
+   goals at the end only. */
+const gCol=(a,h,c)=>Array.from({length:h},(_,y)=>[a,y,c||0]);
+const gBox=(w,h,d,y0)=>{ const o=[]; for(let a=0;a<w;a++) for(let y=0;y<h;y++) for(let c=0;c<d;c++) o.push([a,y+(y0||0),c]); return o; };
+const gWall=(w,h,holes)=>gBox(w,h,1).filter(p=>!holes.some(q=>q[0]===p[0]&&q[1]===p[1]));
+const gShape=(need,empty)=>({need,empty:(empty||[]).map(p=>p.length===3?p:[p[0],p[1],0])});
+const gBridge=len=>{ const need=gCol(0,2).concat(gCol(len-1,2)); for(let a=0;a<len;a++) need.push([a,2,0]); const empty=[]; for(let a=1;a<len-1;a++) empty.push([a,0],[a,1]); return gShape(need,empty); };
+const gFence=n=>gShape(gBox(n,1,n).filter(p=>p[0]===0||p[2]===0||p[0]===n-1||p[2]===n-1), gBox(n-2,1,n-2).map(p=>[p[0]+1,0,p[2]+1]));
+const gTable=h=>{ const need=[]; for(const a of [0,2]) for(const c of [0,2]) need.push(...gCol(a,h,c)); need.push(...gBox(3,1,3,h)); const empty=[]; for(let y=0;y<h;y++) empty.push([1,y,1],[1,y,0],[1,y,2],[0,y,1],[2,y,1]); return gShape(need,empty); };
+const gTwins=gap=>gShape(gCol(0,4).concat(gCol(gap+1,4)), Array.from({length:gap},(_,i)=>gBox(1,4,1).map(p=>[i+1,p[1],0])).flat());
+const GOALS=[
+  {id:'bridge', name:'Bridge', text:'Build a bridge two blocks high', tip:'Two legs, then join them across the top.', shapes:[4,5,6,7].map(gBridge), show:1},
+  {id:'tower', name:'Tower', text:'Build a tower five blocks tall', tip:'Tap the top of a block to stack on it.', shapes:[gShape(gCol(0,5))]},
+  {id:'door', name:'Doorway', text:'Build a doorway you could walk through', tip:'Two posts, a gap, and a block over the gap.', shapes:[gShape(gCol(0,2).concat(gCol(2,2),[[0,2,0],[1,2,0],[2,2,0]]),[[1,0],[1,1]])]},
+  {id:'window', name:'Window', text:'Build a wall with a window in it', tip:'Three wide, three tall, leave the middle open.', shapes:[gShape(gWall(3,3,[[1,1]]),[[1,1]])]},
+  {id:'stairs', name:'Stairs', text:'Build stairs four steps high', tip:'One block, then two, then three, then four.', shapes:[gShape([1,2,3,4].flatMap((h,a)=>gCol(a,h)),[[0,1],[1,2],[2,3],[3,4]])]},
+  {id:'fence', name:'Fence', text:'Build a fence all the way round a space', tip:'A square ring on the floor, empty inside.', shapes:[4,3,5,6].map(gFence)},
+  {id:'table', name:'Table', text:'Build a table with four legs', tip:'Four corner legs, then a top three by three.', shapes:[1,2,3].map(gTable)},
+  {id:'twins', name:'Two towers', text:'Build two towers four blocks tall, apart', tip:'Leave a gap between them.', shapes:[2,1,3,4,5].map(gTwins)},
+  {id:'tree', name:'Tree', text:'Build a tree with a wide flat top', tip:'A trunk of three, then a top three by three.', shapes:[gShape(gCol(1,3,1).concat(gBox(3,1,3,3)),[0,1,2].flatMap(y=>[[0,y,1],[2,y,1],[1,y,0],[1,y,2]]))]},
+  {id:'cube', name:'Cube', text:'Build a solid cube two blocks wide', tip:'Four on the floor, then four on top.', shapes:[gShape(gBox(2,2,2))]},
+  {id:'pyramid', name:'Pyramid', text:'Build a little pyramid', tip:'Three by three on the floor, one block on top in the middle.', shapes:[gShape(gBox(3,1,3).concat([[1,1,1]]),[[0,1,0],[1,1,0],[2,1,0],[0,1,1],[2,1,1],[0,1,2],[1,1,2],[2,1,2]])]},
+  {id:'rainbow', name:'Color row', text:'Build a row of five blocks in five colors', tip:'Tap the round color button to change color.', colors:5, shapes:[gShape(gBox(5,1,1))]},
+  {id:'house', name:'Tall window', text:'Build a tall wall with a window up high', tip:'Three wide, four tall, the window in the third row.', shapes:[gShape(gWall(3,4,[[1,2]]),[[1,2]])]},
+  {id:'cross', name:'Plus sign', text:'Build a plus sign that stands up', tip:'A post of three, then one block out on each side of the middle.', shapes:[gShape(gCol(1,3).concat([[0,1,0],[2,1,0]]),[[0,0],[2,0],[0,2],[2,2]])]}
+];
+const dayKey=d=>{ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const goalOfDay=d=>{ d=d||new Date(); const n=Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); return GOALS[((n%GOALS.length)+GOALS.length)%GOALS.length]; };
+/* list: [{p:[x,y,z], c:'#colour'}]. Returns the best match: n of `of` things in place; done only when all are. */
+function goalCheck(goal,list){
+  const occ=new Map(); for(const b of list) occ.set(b.p.join(),b.c||'');
+  const of=goal.shapes[goal.show||0].need.length; let best={n:0,of,done:false};
+  const turn=[(a,c)=>[a,c],(a,c)=>[-a,c],(a,c)=>[c,a],(a,c)=>[c,-a]];
+  for(const sh of goal.shapes) for(const t of turn){
+    const need=sh.need.map(p=>{ const [x,z]=t(p[0],p[2]); return [x,p[1],z]; }), empty=sh.empty.map(p=>{ const [x,z]=t(p[0],p[2]); return [x,p[1],z]; });
+    const seen=new Set();
+    for(const b of list) for(const q of need){ if(q[1]!==b.p[1]) continue; const ox=b.p[0]-q[0], oz=b.p[2]-q[2], k=ox+','+oz; if(seen.has(k)) continue; seen.add(k);
+      if(empty.some(e=>occ.has((e[0]+ox)+','+e[1]+','+(e[2]+oz)))) continue;
+      let n=0; const cols=new Set(); for(const e of need){ const c=occ.get((e[0]+ox)+','+e[1]+','+(e[2]+oz)); if(c!==undefined){ n++; cols.add(c); } }
+      if(goal.colors) n=Math.min(n,cols.size);
+      /* the count shown is against the outline, and never more than the blocks in place: one block reads 1, not 5 */
+      const full=n===sh.need.length, shown=Math.min(of-1,n,Math.floor(n*of/sh.need.length));
+      if(full) return {n:of,of,done:true};
+      if(shown>best.n) best={n:shown,of,done:false};
+    }
+  }
+  return best;
+}
+// ---- GOALS_END ----
+
 /* [S1] CONFIG ------------------------------------------------------------------------ */
-const VERSION='20260916a';
+const VERSION='20261208a';
 const CHUNK=8, CAP_SOFT=3000, CAP_HARD=5000, PAL_MAX=32, UNDO_MAX=200;
 const GRIDS=[16,24,32,48];
 const $=id=>document.getElementById(id);
@@ -397,7 +485,7 @@ function undo(){ const c=S.undo.pop(); if(!c) return; for(let i=c.ops.length-1;i
 function redo(){ const c=S.redo.pop(); if(!c) return; for(const op of c.ops) applyOp(op,1); S.undo.push(c);
   S.P.cmdLog.push({t:'redo'}); afterChange({sound:'redo'}); }
 function afterChange(opts){
-  S.P.modified=Date.now(); saveSoon(); updateBars(); updateShadowBlob();
+  S.P.modified=Date.now(); saveSoon(); updateBars(); updateShadowBlob(); goalRefresh();
   if(opts&&opts.sound==='undo') AUDIO.fx('undo'); if(opts&&opts.sound==='redo') AUDIO.fx('redo');
 }
 function updateBars(){ $('bUndo').disabled=!S.undo.length; $('bRedo').disabled=!S.redo.length; }
@@ -418,7 +506,7 @@ function saveNow(){
   const ok=LS.set('bs_p_'+S.P.id, JSON.stringify(S.P));
   if(!ok){ if(!quotaWarned){ quotaWarned=true; } toast('Storage is full. Export this build to keep it safe.'); return; }
   const ix=readIndex().filter(e=>e.id!==S.P.id);
-  ix.unshift({id:S.P.id,name:S.P.name,modified:S.P.modified,blocks:S.P.blocks.length,thumb:S.P.thumb||''});
+  ix.unshift({id:S.P.id,name:S.P.name,modified:S.P.modified,blocks:S.P.blocks.length,thumb:S.P.thumb||'',daily:S.P.daily});
   writeIndex(ix); LS.set(KEY_CUR,S.P.id);
   const used=storageUsed(); if(used>0.8*5e6 && !quotaWarned){ quotaWarned=true; toast('Storage is getting full. Export your favorites.'); }
 }
@@ -531,7 +619,7 @@ const CAM={
   tick(){ if(this.vth||this.vph){ this.theta+=this.vth; this.phi+=this.vph; this.vth*=0.9; this.vph*=0.9; if(Math.abs(this.vth)<1e-4) this.vth=0; if(Math.abs(this.vph)<1e-4) this.vph=0; } this.apply(); },
   save(){ return {theta:this.theta,phi:this.phi,dist:this.dist,target:[this.target.x,this.target.y,this.target.z]}; },
   load(c){ if(!c) return; this.theta=c.theta; this.phi=c.phi; this.dist=c.dist; this.target.set(c.target[0],c.target[1],c.target[2]); this.vth=this.vph=0; this.apply(); },
-  reframe(){ const bl=S.P.blocks; const N=S.P.gridSize; if(!bl.length){ this.target.set(0,N*0.15,0); this.dist=N*1.6; this.apply(); return; }
+  reframe(){ if(S.P.daily&&S.P.daily===dayKey()&&!(dailyState()||{}).done){ goalFrame(); return; } const bl=S.P.blocks; const N=S.P.gridSize; if(!bl.length){ this.target.set(0,N*0.15,0); this.dist=N*1.6; this.apply(); return; }
     const bb=new THREE.Box3(); for(const b of bl) bb.expandByPoint(worldOf(b.p)); bb.expandByScalar(0.5); const c=bb.getCenter(new THREE.Vector3()), sz=bb.getSize(new THREE.Vector3());
     this.target.copy(c); this.dist=Math.max(N*0.5, Math.max(sz.x,sz.y,sz.z)*1.9+4); this.apply(); }
 };
@@ -614,6 +702,7 @@ function twinOf(b){ const mp=mirrorCell(b.p); if(mp[0]===b.p[0]) return null; co
 
 function toolAt(x,y,locked){
   const hit=raycast(x,y);
+  if(S.tool==='build'&&!S.dupFrom){ const c=ghostAt(x,y,hit); if(c){ if(locked&&lockLast===key(...c)) return; lockLast=key(...c); placeAt(c,activeFaces(),[0,0,0],0,locked); return; } }
   if(S.dupFrom){ if(!hit) return; placeAt(hit.cell,S.dupFrom.f,S.dupFrom.r,S.dupFrom.m,locked); S.dupFrom=null; return; }
   switch(S.tool){
     case 'build': if(!hit) return; if(locked&&lockLast&&lockLast===key(...hit.cell)) return; lockLast=key(...hit.cell); placeAt(hit.cell,activeFaces(),[0,0,0],0,locked); break;
@@ -958,29 +1047,114 @@ $('mFloor').onclick=()=>{ S.P.floor=!S.P.floor; floorMesh.visible=gridHelper.vis
 $('mGravity').onclick=()=>{ closeSheet('menu'); gravityCheck(); };
 $('mSnap').onclick=()=>{ closeSheet('menu'); snapshot(); };
 $('mProjects').onclick=()=>{ closeSheet('menu'); openProjects(); };
-$('mHow').onclick=()=>{ closeSheet('menu'); $('welcome').hidden=false; };
+$('mHow').onclick=()=>{ closeSheet('menu'); showWelcome(); $('welcome').scrollTop=9999; };
 $('mExit').onclick=()=>window.SWS_EXIT&&window.SWS_EXIT();
 $('mExport').onclick=()=>exportFile(); $('mCode').onclick=()=>copyCode(); $('mImport').onclick=()=>{ $('importBox').hidden=!$('importBox').hidden; };
 $('importGo').onclick=()=>importText($('importTA').value); $('importFile').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(importText); });
 /* first run */
 function firstRunProgress(){ if(S.blocksPlaced>=1) $('hint').hidden=true; if(S.blocksPlaced===5&&!S.settings.spunHint&&!S.spun){ S.settings.spunHint=true; saveSettings(); toast('Drag anywhere to spin your build around',3000); } }
-$('wStart').onclick=()=>{ $('welcome').hidden=true; S.settings.seenWelcome=true; saveSettings(); AUDIO.unlock(); if(!S.P.blocks.length) $('hint').hidden=false; };
+$('wStart').onclick=()=>openFree();
 $('wStarters').onclick=()=>{ $('welcome').hidden=true; S.settings.seenWelcome=true; saveSettings(); openProjects(true); };
 /* projects screen */
 function openProjects(showStarters){ const grid=$('pgrid'); grid.innerHTML=''; const ix=readIndex();
   for(const e of ix){ const card=document.createElement('button'); card.className='pcard'+(S.P&&e.id===S.P.id?' cur':''); if(e.thumb){ const im=document.createElement('img'); im.src=e.thumb; im.alt=''; card.appendChild(im); } else { const ph=document.createElement('div'); ph.className='ph'; ph.textContent=(e.blocks||0)+' blocks'; card.appendChild(ph); }
-    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=e.name; card.appendChild(nm); card.onclick=()=>{ openProject(e.id); $('projects').hidden=true; }; grid.appendChild(card); }
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=(e.daily&&(S.settings.built||{})[e.daily]?'\u2713 ':'')+e.name; card.appendChild(nm); card.onclick=()=>{ openProject(e.id); $('projects').hidden=true; }; grid.appendChild(card); }
   const used=storageUsed(); $('quota').textContent=ix.length+' build'+(ix.length===1?'':'s')+' · about '+Math.round(used/1024)+' KB of 5000 KB used on this device';
   const sr=$('startersRow'); sr.innerHTML=''; for(const st of STARTERS){ const b=document.createElement('button'); b.className='btn'; b.textContent=st.name; b.onclick=()=>{ startProject(st.make()); $('projects').hidden=true; toast('Starter opened. It is yours to change.'); }; sr.appendChild(b); }
   sr.hidden=!showStarters; $('projects').hidden=false; }
 $('pStarters').onclick=()=>{ $('startersRow').hidden=!$('startersRow').hidden; };
 $('pBack').onclick=()=>{ $('projects').hidden=true; };
 $('pNew').onclick=()=>{ startProject(newProject('Build '+(readIndex().length+1))); $('projects').hidden=true; };
-function duplicateProject(){ const p=JSON.parse(JSON.stringify(S.P)); p.id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); p.name=(S.P.name+' copy').slice(0,40); p.created=p.modified=Date.now(); saveNow(); startProject(p); toast('Copied. You are now in the copy.'); }
+function duplicateProject(){ const p=JSON.parse(JSON.stringify(S.P)); p.id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); p.name=(S.P.name+' copy').slice(0,40); p.created=p.modified=Date.now(); delete p.daily; saveNow(); startProject(p); toast('Copied. You are now in the copy.'); }
 function openProject(id){ if(S.P){ S.P.thumb=makeThumb(); saveNow(); } const p=loadProject(id); if(!p){ toast('That build could not be opened'); return; } startProject(p); }
 function startProject(p){ if(typeof MB!=='undefined'&&MB.on) MB.stop(); if(typeof REPLAY!=='undefined'&&REPLAY.on) REPLAY.stop(); S.P=p; S.undo.length=0; S.redo.length=0; S.sel=null; S.dupFrom=null; S.grad=null; S.gradA=null; S.color=0; S.blocksPlaced=p.blocks.length;
   indexProject(); rebuildWorld(); CAM.load(p.camera); if(!p.blocks.length) CAM.reframe(); $('name').textContent=p.name; MIRRORFX.update(); setSel(null);
-  setColor(p.palette.findIndex(h=>h!=null)); renderSwatches(); renderGrads(); updateBars(); $('hint').hidden=!!p.blocks.length||!$('welcome').hidden; saveNow(); }
+  setColor(p.palette.findIndex(h=>h!=null)); renderSwatches(); renderGrads(); updateBars(); $('hint').hidden=!!p.blocks.length||!$('welcome').hidden; goalRefresh(); saveNow(); }
+
+/* [S13c] TODAY'S BUILD: the card on the first screen, the chip while building, the faint outline to build into.
+   A daily build is its own project (P.daily = the day), so nothing a player made before is ever judged or touched.
+   S.settings.daily = {day, id, done}: the mark stays for the day. S.settings.built = {day: goal}: every mark, kept. */
+const dailyState=()=>{ const d=S.settings.daily; return d&&d.day===dayKey()?d:null; };
+const GOAL_COL=['#c8a84b','#d9822b','#4aa3df','#7ab356','#b04a9a'];
+/* where the outline sits: the example centred on the floor */
+function goalCells(goal,N,part){ const sh=goal.shapes[goal.show||0]; const w=Math.max(...sh.need.map(p=>p[0]))+1, d=Math.max(...sh.need.map(p=>p[2]))+1; return sh[part||'need'].map(p=>[p[0]+Math.round((N-w)/2),p[1],p[2]+Math.round((N-d)/2)]); }
+/* a picture of the finished example, drawn flat: no 3D scene needed */
+function drawGoal(cv,goal){ const g=cv.getContext('2d'); g.clearRect(0,0,cv.width,cv.height);
+  const cells=goal.shapes[goal.show||0].need.slice().sort((a,b)=>(a[0]-a[2])-(b[0]-b[2])||a[1]-b[1]);
+  /* seen from the front left: along runs right and a little down, across runs back and up */
+  const pr=(x,y,z)=>[x*1+z*0.55, x*0.22-z*0.42-y*1];
+  const pts=[]; for(const [x,y,z] of cells) for(const i of [0,1]) for(const j of [0,1]) for(const k of [0,1]) pts.push(pr(x+i,y+j,z+k));
+  const x0=Math.min(...pts.map(p=>p[0])), x1=Math.max(...pts.map(p=>p[0])), y0=Math.min(...pts.map(p=>p[1])), y1=Math.max(...pts.map(p=>p[1]));
+  const u=Math.min((cv.width-4)/(x1-x0),(cv.height-4)/(y1-y0)), ox=(cv.width-(x1-x0)*u)/2-x0*u, oy=(cv.height-(y1-y0)*u)/2-y0*u;
+  const face=(c,col,dim)=>{ g.beginPath(); c.forEach((q,i)=>{ const p=pr(...q); g[i?'lineTo':'moveTo'](p[0]*u+ox,p[1]*u+oy); }); g.closePath(); g.fillStyle=col; g.fill(); if(dim){ g.fillStyle='rgba(0,0,0,'+dim+')'; g.fill(); } g.strokeStyle='rgba(0,0,0,.6)'; g.lineWidth=1; g.stroke(); };
+  cells.sort((a,b)=>b[2]-a[2]||a[1]-b[1]||a[0]-b[0]);
+  for(const [x,y,z] of cells){ const col=goal.colors?GOAL_COL[x%5]:GOAL_COL[0];
+    face([[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1],[x,y+1,z+1]],col,0);
+    face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]],col,0.45);
+    face([[x,y,z],[x+1,y,z],[x+1,y+1,z],[x,y+1,z]],col,0.2); }
+}
+let ghost=null;
+function goalGhost(goal){ if(ghost){ for(const m of ghost.children) m.geometry.dispose(); scene.remove(ghost); ghost=null; }
+  if(!goal) return; ghost=new THREE.Group(); const mat=new THREE.LineBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.8}), fill=new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.14,depthWrite:false});
+  for(const c of goalCells(goal,S.P.gridSize)){ if(S.occ.has(key(...c))) continue; const box=new THREE.BoxGeometry(0.92,0.92,0.92); const l=new THREE.LineSegments(new THREE.EdgesGeometry(box),mat); const m=new THREE.Mesh(box,fill); l.position.copy(worldOf(c)); m.position.copy(l.position); ghost.add(l,m); }
+  const red=new THREE.LineBasicMaterial({color:0xff5a3c,depthTest:false,transparent:true}); for(const c of goalStray(goal)){ const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06,1.06,1.06)),red); l.position.copy(worldOf(c)); ghost.add(l); }
+  scene.add(ghost); }
+/* blocks that fill the opening of the outline (the doorway, the window, inside the fence), once the outline is started */
+function goalStray(goal){ const N=S.P.gridSize, has=c=>S.occ.has(key(...c)); return goalCells(goal,N).some(has)?goalCells(goal,N,'empty').filter(has):[]; }
+/* the camera for today's build: the whole outline, as near as it fits, between the card and the tools */
+function goalFrame(){ const bb=new THREE.Box3(), v=new THREE.Vector3(); for(const c of goalCells(goalOfDay(),S.P.gridSize)) bb.expandByPoint(worldOf(c)); bb.expandByScalar(0.5);
+  bb.getCenter(CAM.target); CAM.theta=0.5; CAM.phi=0.85; CAM.dist=14; CAM.vth=CAM.vph=0;
+  for(let i=0;i<4;i++){ CAM.apply(); camera.updateMatrixWorld(); let m=0; for(const x of [bb.min.x,bb.max.x]) for(const y of [bb.min.y,bb.max.y]) for(const z of [bb.min.z,bb.max.z]){ v.set(x,y,z).project(camera); m=Math.max(m,Math.abs(v.x)/0.8,Math.abs(v.y)/0.42); } CAM.dist*=m; }
+  CAM.apply(); CAM.target.y+=CAM.dist*0.055; CAM.apply(); }
+/* a tap on a glowing box fills that box (without this the ray goes through the outline to the floor behind it).
+   Only boxes that touch the floor or a block, so nothing is left in the air by a stray tap.
+   The box whose middle is nearest the thumb (34 px at most) is the one meant: the boxes overlap on the screen, and
+   the front one along the ray is often not the one aimed at. Further off, the face or the box under the thumb. */
+function ghostAt(x,y,hit){
+  if(!ghost) return null; ndc.set((x/innerWidth)*2-1,-(y/innerHeight)*2+1); raycaster.setFromCamera(ndc,camera);
+  const box=new THREE.Box3(), v=new THREE.Vector3(), limit=hit?camera.position.distanceTo(hit.point)+0.9:1e9; let best=null, bd=limit, near=null, nd=34, face=null;
+  for(const c of goalCells(goalOfDay(),S.P.gridSize)){
+    if(S.occ.has(key(...c))) continue;
+    if(c[1]>0&&![[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(d=>S.occ.has(key(c[0]+d[0],c[1]+d[1],c[2]+d[2])))) continue;
+    if(hit&&hit.kind==='block'&&key(...hit.cell)===key(...c)) face=c;
+    box.setFromCenterAndSize(worldOf(c),new THREE.Vector3(1,1,1)); v.copy(worldOf(c)).project(camera); const px=Math.hypot((v.x+1)/2*innerWidth-x,(1-v.y)/2*innerHeight-y); if(px<nd){ nd=px; near=c; }
+    if(!raycaster.ray.intersectBox(box,v)) continue;
+    const d=camera.position.distanceTo(v); if(d<bd){ bd=d; best=c; } }
+  return near||face||best;
+}
+function goalRefresh(){
+  const on=!!(S.P&&S.P.daily===dayKey()); document.body.classList.toggle('goal',on); $('goalchip').hidden=!on;
+  if(!on){ goalGhost(null); return; }
+  const goal=goalOfDay(); const r=goalCheck(goal,S.P.blocks.map(b=>({p:b.p,c:paletteColor(b.f[2])})));
+  let d=dailyState(); if(!d){ d=S.settings.daily={day:dayKey(),id:S.P.id,done:false}; saveSettings(); }
+  if(r.done&&!d.done){ d.done=true; (S.settings.built=S.settings.built||{})[dayKey()]=goal.id; saveSettings(); goalCheer(); }
+  const done=d.done, stray=done?[]:goalStray(goal); $('hint').textContent=done?'tap anywhere':'tap a glowing box'; $('goalchip').classList.toggle('done',done);
+  $('gcText').textContent=done?goal.name+' built!':goal.text;
+  $('gcCount').textContent=done?'New one tomorrow':stray.length?'The red block is in the way. Erase it.':r.n+' of '+r.of+(goal.colors?' colors':' blocks')+' in place';
+  $('gcBar').style.width=(done?100:Math.round(100*r.n/r.of))+'%'; $('gcFree').hidden=!done;
+  drawGoal($('gcPic'),goal); goalGhost(done?null:goal);
+}
+function goalCheer(){ haptic([30,40,60]); [0,2,4,5,7].forEach((n,i)=>AUDIO.note(n,{delay:i*0.12,vel:0.7})); $('hint').hidden=true; toast('You built it! Done for today.',3200); }
+function openDaily(){
+  const day=dayKey(), goal=goalOfDay(); let d=dailyState(); $('welcome').hidden=true; $('projects').hidden=true; S.settings.seenWelcome=true; saveSettings(); AUDIO.unlock();
+  for(const sh of document.querySelectorAll('.sheet.open')) sh.classList.remove('open');
+  if(S.P.daily===day){ goalRefresh(); return; }
+  if(S.P.blocks.length) S.P.thumb=makeThumb(); saveNow();
+  const old=d&&loadProject(d.id);
+  if(old&&old.daily===day){ startProject(old); }
+  else { const p=newProject(goal.name); p.daily=day; S.settings.daily={day,id:p.id,done:!!(d&&d.done)}; saveSettings(); startProject(p); }
+  setTool('build'); $('hint').hidden=!!S.P.blocks.length; if(!S.P.blocks.length) $('hint').textContent='tap a glowing box';
+}
+/* free building: whatever you were building, never the daily one */
+function openFree(){
+  $('welcome').hidden=true; S.settings.seenWelcome=true; saveSettings(); AUDIO.unlock();
+  if(S.P.daily){ const e=readIndex().find(e=>!e.daily); const p=e&&loadProject(e.id); S.P.thumb=makeThumb(); saveNow(); startProject(p||newProject()); }
+  $('hint').textContent='tap anywhere'; $('hint').hidden=!!S.P.blocks.length;
+}
+function showWelcome(){ const goal=goalOfDay(), d=dailyState(), built=Object.keys(S.settings.built||{}).length; $('wDay').textContent='Today\'s build'+(built?' \u00b7 \u2713 '+built+' finished':''); drawGoal($('wPic'),goal); $('wGoal').textContent=goal.text; $('wTip').textContent=d&&d.done?'You built it today. A new one comes tomorrow.':goal.tip;
+  $('wDaily').textContent=d&&d.done?'\u2713 Done today. See it':d?'Keep building it':'Build it'; $('welcome').hidden=false; $('welcome').scrollTop=0; S.settings.shownDay=dayKey(); saveSettings(); }
+$('wDaily').onclick=openDaily; $('mDaily').onclick=()=>{ closeSheet('menu'); showWelcome(); }; $('gcFree').onclick=openFree;
+$('goalchip').addEventListener('click',e=>{ if(e.target.id!=='gcFree') showWelcome(); });
 
 /* [S14] SNAPSHOT / EXPORT ------------------------------------------------------------ */
 function renderTo(w,h,transparent){ const pr=renderer.getPixelRatio(); const size=renderer.getSize(new THREE.Vector2()); const asp=camera.aspect;
@@ -997,6 +1171,7 @@ function exportJSON(){ S.P.camera=CAM.save(); S.P.thumb=''; return JSON.stringif
 function exportFile(){ const blob=new Blob([exportJSON()],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(S.P.name.replace(/[^a-z0-9]+/gi,'-')||'blockspace')+'.blockspace.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); toast('File saved'); }
 async function copyCode(){ const txt=exportJSON(); try{ await navigator.clipboard.writeText(txt); toast('Code copied. Paste it into Import on another device.'); }catch(e){ $('importBox').hidden=false; $('importTA').value=txt; toast('Copy the code from the box below'); } }
 function importText(txt){ let p=null; try{ p=migrate(JSON.parse(txt.trim())); }catch(e){} if(!p||!Array.isArray(p.blocks)){ toast('That is not a Blockspace code'); errorNudge(); return; }
+  delete p.daily; /* a build from a link or a code is never marked as today's */
   p.id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); p.blocks=p.blocks.filter(b=>Array.isArray(b.p)&&b.p.length===3).slice(0,CAP_HARD); startProject(p); closeSheet('menu'); $('importTA').value=''; $('importBox').hidden=true; toast('Loaded '+p.name); }
 
 /* [S15] STARTERS --------------------------------------------------------------------- */
@@ -1122,8 +1297,10 @@ const FIREFLIES={pts:null,base:null,t0:performance.now(),
 loadSettings(); document.body.classList.toggle('left',!!S.settings.left); $('sky').className=S.settings.sky==='day'?'':S.settings.sky;
 (function boot(){
   let p=null; const cur=LS.get(KEY_CUR); if(cur) p=loadProject(cur); if(!p){ const ix=readIndex(); if(ix.length) p=loadProject(ix[0].id); } if(!p) p=newProject();
-  if(S.settings.seenWelcome) $('welcome').hidden=true;
-  resize(); startProject(p); setSky(S.settings.sky);
+  /* the first screen carries today's build: shown to a new player, and once a day to a returning one */
+  if(S.settings.seenWelcome&&(S.settings.shownDay===dayKey()||location.hash.indexOf('#b=')===0)) $('welcome').hidden=true;
+  resize(); startProject(p); setSky(S.settings.sky); if(!$('welcome').hidden) showWelcome();
+  let dayOpen=dayKey(); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ goalRefresh(); if(!$('welcome').hidden||dayOpen!==dayKey()) showWelcome(); dayOpen=dayKey(); } });
   importFromHash();
   requestAnimationFrame(loop);
 })();
@@ -1136,7 +1313,7 @@ if('serviceWorker' in navigator && !DEV && location.protocol.startsWith('http'))
   window.SWS_EXIT=function(){ saveNow(); if(framed){ try{ parent.postMessage({sws:'close'},'*'); }catch(e){} return; } if(document.referrer.indexOf('/portal')>=0&&history.length>1){ history.back(); } else { location.href='https://lucidwinds.com/portal/'; } };
   if(framed){ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} addEventListener('load',()=>{ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} }); } })();
 /* dev and test hook */
-if(DEV){ window.BS={S,CAM,run,undo,redo,MB,REPLAY,exportSTL,CLIP,FIREFLIES,setSky,todayPalette,copyLink,packJSON,unpackJSON,b64u,importFromHash,placeAt,eraseBlock,gravityCheck,raycast,toolAt,setTool,setColor,chunks,flushChunks,exportJSON,importText,startProject,newProject,STARTERS,AUDIO,FX,renderer,scene,camera,key,worldOf,setGrid,toggleMirror,loadPreset,expandGradient,gradientSpan,bucketFill,setPaintMode,openProjects,makeThumb,saveNow,readIndex}; }
+if(DEV){ window.BS={S,CAM,run,undo,redo,MB,REPLAY,exportSTL,CLIP,FIREFLIES,setSky,todayPalette,copyLink,packJSON,unpackJSON,b64u,importFromHash,placeAt,eraseBlock,gravityCheck,raycast,toolAt,setTool,setColor,chunks,flushChunks,exportJSON,importText,startProject,newProject,STARTERS,AUDIO,FX,renderer,scene,camera,key,worldOf,setGrid,toggleMirror,loadPreset,expandGradient,gradientSpan,bucketFill,setPaintMode,openProjects,makeThumb,saveNow,readIndex,ghostAt,GOALS,goalOfDay,goalCheck,goalCells,dayKey,openDaily,openFree,showWelcome,goalRefresh}; }
 </script>
 </body>
 </html>

@@ -66,6 +66,8 @@ export async function open(base, opts = {}) {
      threshold, so every wait in here is RELATIVE (waitFrames) and this one only
      asks that the loop has started at all */
   await page.waitForFunction(() => window.WINDUP_TEST && window.WINDUP_TEST.frames() > 2, { timeout: 30000 });
+  /* a first visit opens on a tune to match; these gates are about the free box, one tap away */
+  if (!opts.match) await page.evaluate(() => { if (window.WINDUP_TEST.match().on) document.getElementById('btnMFree').click(); });
   return { browser, page, errors };
 }
 

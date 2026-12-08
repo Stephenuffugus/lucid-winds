@@ -98,6 +98,29 @@ input[type=text],textarea{width:100%;min-height:48px;border:2px solid var(--bras
   border-radius:12px;background:var(--paper);color:var(--ink);font-family:inherit;
   font-size:1rem;padding:10px 12px}
 textarea{min-height:76px;resize:none}
+#btnMatch{flex:none;padding:10px 12px;font-size:.82rem}
+#nameChip{min-width:0}
+#matchHead{flex:1 1 auto;min-width:0;background:rgba(28,19,14,.92);border:2px solid var(--brass-lo);border-radius:12px;
+  padding:6px 10px;display:flex;flex-direction:column;gap:4px;font-size:.8rem;line-height:1.25}
+#matchHead[hidden],#btnMatch[hidden],#btnFree[hidden]{display:none}
+#matchHead:not([hidden]) + #spacer{display:none}
+#matchHead i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+#matchHead em{display:block;height:100%;width:0;background:#7ab356;transition:width 200ms}
+#matchHead span{color:#E8C97A;font-weight:700}
+#btnFree{position:absolute;right:12px;bottom:calc(18px + var(--safeB));z-index:6}
+#matchBar{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(28,19,14,.94);
+  border-top:2px solid var(--brass-lo);padding:8px 8px calc(10px + var(--safeB));display:none;gap:6px}
+#matchBar.on{display:flex}
+#matchBar .btn{flex:1 1 0;padding:10px 4px;font-size:.8rem}
+#matchWin{position:absolute;left:12px;right:12px;max-width:420px;margin:0 auto;bottom:calc(86px + var(--safeB));z-index:7;
+  background:var(--velvet);border:2px solid var(--brass);border-radius:14px;padding:12px;display:none;text-align:center}
+#matchWin.on{display:block}
+#matchWin p{margin:0 0 10px}
+#matchWin b{color:var(--brass);font-size:1.2rem;display:block}
+#mwRings{display:flex;justify-content:center;gap:8px;margin:0 0 12px}
+#mwRings i{width:18px;height:18px;border-radius:50%;border:2px solid var(--brass-lo)}
+#mwRings i.on{background:#E8C23A;border-color:#FFE9A8}
+.matching #hint{top:calc(104px + var(--safeT))}
 #punchBar{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(28,19,14,.94);
   border-top:2px solid var(--brass-lo);padding:8px 10px calc(10px + var(--safeB));
   display:none;gap:8px}
@@ -127,13 +150,27 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
 
   <div id="chrome">
     <button class="btn" id="nameChip">Twinkle Twinkle</button>
+    <div id="matchHead" hidden><b id="mhName"></b><i><em id="mhBar"></em></i><span id="mhCount"></span></div>
     <div id="spacer"></div>
+    <button class="btn go" id="btnMatch">MATCH A TUNE</button>
     <button class="btn icon" id="btnMenu" aria-label="Menu">&#9776;</button>
   </div>
   <div id="hint"></div>
 
   <button class="btn big go" id="btnPunch" style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--safeB));z-index:6">PUNCH</button>
 
+  <button class="btn" id="btnFree" hidden>FREE BOX</button>
+  <div id="matchBar">
+    <button class="btn go" id="btnHear">HEAR IT</button>
+    <button class="btn" id="btnMine">PLAY MINE</button>
+    <button class="btn" id="btnCrank">CRANK</button>
+    <button class="btn" id="btnMFree">FREE BOX</button>
+  </div>
+  <div id="matchWin">
+    <p><b>Matched.</b> <span id="mwName"></span></p>
+    <div id="mwRings" role="img"></div>
+    <div class="row"><button class="btn" id="btnWinCrank">CRANK IT</button><button class="btn go" id="btnNext">NEXT TUNE</button></div>
+  </div>
   <div id="punchBar">
     <button class="btn" id="btnPlay">PLAY</button>
     <button class="btn" id="btnDice">DICE</button>
@@ -675,6 +712,34 @@ function swingOffset(step, on) {
 function leadSteps() { return CONFIG.MARGIN_MM / CONFIG.MM_PER_STEP; }
 function stepAt(advanceMm) { return advanceMm / CONFIG.MM_PER_STEP - leadSteps(); }
 function mmForSteps(steps) { return steps * CONFIG.MM_PER_STEP; }
+/* ============================ 7. TUNES TO MATCH ============================ */
+/* Ten short tunes, easiest first, each on two bars of paper so the whole strip is on the screen at once. All of
+   them older than anybody alive, or plain steps up the comb. Add new ones at the end only: a save holds the number. */
+var TUNES = Object.freeze([
+  { name: 'Four steps up', holes: [[0, 7], [4, 9], [8, 11], [12, 14]] },
+  { name: 'Hot Cross Buns', holes: [[0, 9], [2, 8], [4, 7], [8, 9], [10, 8], [12, 7]] },
+  { name: 'Au Clair de la Lune', holes: [[0, 7], [2, 7], [4, 7], [6, 8], [8, 9], [12, 8]] },
+  { name: 'Twinkle, the start', holes: [[0, 7], [2, 7], [4, 11], [6, 11], [8, 12], [10, 12], [12, 11]] },
+  { name: 'Mary Had a Lamb', holes: [[0, 9], [2, 8], [4, 7], [6, 8], [8, 9], [10, 9], [12, 9]] },
+  { name: 'London Bridge', holes: [[0, 11], [3, 12], [4, 11], [6, 10], [8, 9], [10, 10], [12, 11]] },
+  { name: 'Frere Jacques, the start', holes: [[0, 4], [2, 5], [4, 6], [6, 4], [8, 4], [10, 5], [12, 6], [14, 4]] },
+  { name: 'Ode to Joy, the start', holes: [[0, 9], [2, 9], [4, 10], [6, 11], [8, 11], [10, 10], [12, 9], [14, 8]] },
+  { name: 'Jingle Bells, the start', holes: [[0, 9], [2, 9], [4, 9], [8, 9], [10, 9], [12, 9]] },
+  { name: 'Down the whole comb', holes: [[0, 14], [2, 12], [4, 11], [6, 9], [8, 7], [10, 4], [12, 2], [14, 0]] }
+]);
+/* how close a strip is to a tune: notes right out of the tune's notes. 100 only on a match, so a strip with every
+   note and one more reads 99. */
+function matchScore(tune, holes) {
+  var want = {}, right = 0, extra = 0, i;
+  for (i = 0; i < tune.length; i++) want[tune[i][0] + ':' + tune[i][1]] = 1;
+  for (i = 0; i < holes.length; i++) {
+    if (want[holes[i][0] + ':' + holes[i][1]] === 1) { right++; want[holes[i][0] + ':' + holes[i][1]] = 2; }
+    else extra++;
+  }
+  var done = tune.length > 0 && right === tune.length && extra === 0;
+  return { right: right, total: tune.length, extra: extra, done: done,
+    pct: done ? 100 : Math.min(99, Math.floor(100 * right / Math.max(1, tune.length))) };
+}
 // ---- SIM_EXPORT_END ----
 // ---- TEST_EXPORT_START ----
 /* ============================ 15. TEST ============================ */
@@ -715,6 +780,7 @@ var TEST = {
     this.runSuite('seed', suiteSeed);
     this.runSuite('gift', suiteGift);
     this.runSuite('tine', suiteTine);
+    this.runSuite('match', suiteMatch);
     if (extra && extra.src) this.runSuite('purity', suitePurity, extra.src);
     return this.report();
   }
@@ -953,6 +1019,30 @@ function suiteSeed(T) {
     JSON.stringify(a.holes) !== JSON.stringify(c.holes));
   T.assert('a rolled melody starts on the first beat', a.holes[0][0] === 0);
   T.assert('and it is four bars long', stripLength(a) >= 32 && a.holes[a.holes.length - 1][0] < 32);
+}
+
+function suiteMatch(T) {
+  var i, k, bad = [], scores = true, short99 = true;
+  T.eq('there are ten tunes to match', TUNES.length, 10);
+  for (i = 0; i < TUNES.length; i++) {
+    var t = TUNES[i].holes, s = newStrip({});
+    for (k = 0; k < t.length; k++) if (!punch(s, t[k][0], t[k][1]) || t[k][0] > 15) bad.push(TUNES[i].name);
+    var full = matchScore(t, s.holes);
+    if (!full.done || full.pct !== 100) scores = false;
+    for (k = 0; k < t.length; k++) {
+      var less = matchScore(t, s.holes.slice(0, k).concat(s.holes.slice(k + 1)));
+      if (less.done || less.pct >= 100 || less.right !== t.length - 1) short99 = false;
+    }
+    var more = matchScore(t, s.holes.concat([[15, 13]]));
+    if (more.done || more.pct !== 99 || more.extra !== 1) short99 = false;
+    var moved = matchScore(t, s.holes.map(function (h) { return [h[0] + 1, h[1]]; }));
+    if (moved.done || moved.pct >= 100) short99 = false;
+  }
+  T.assert('every tune punches on a real strip inside two bars', bad.length === 0, bad.join(', '));
+  T.assert('the meter reads 100 on a match', scores);
+  T.assert('and never 100 on one note short, one note over, or a step late', short99);
+  T.eq('an empty strip is nothing', matchScore(TUNES[0].holes, []).pct, 0);
+  T.eq('the same hole twice counts once', matchScore(TUNES[0].holes, [[0, 7], [0, 7]]).right, 1);
 }
 
 function suiteTine(T) {
@@ -1196,7 +1286,7 @@ function stealVoices(A, now) {
   }
 }
 /* ============================ 17. THE PAGE ============================ */
-var STAMP = '20261123m';
+var STAMP = '20261208a';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0 };
 var G = { screen: 'box', strip: null, audio: null, ready: false,
@@ -1213,6 +1303,8 @@ var G = { screen: 'box', strip: null, audio: null, ready: false,
 var SETTINGS = { sound: 1, motion: 1, swing: 0, hints: 0 };
 var SAVE = { v: CONFIG.SAVE_V, by: '', shelf: [], wrapsSeen: {}, settings: SETTINGS, seen: {} };
 var RAF = 0, LAST = 0, FRAMES = 0;
+/* the tune to match: its own strip. The free box's strip is held in `keep` and is what gets saved as the box. */
+var MATCH = { on: false, keep: null, won: false };
 
 function fitCanvas() {
   var cv = V.cv, r = cv.getBoundingClientRect();
@@ -1850,12 +1942,13 @@ function punchLayout() {
   var W = V.W, H = V.H;
   var barH = 62;
   var left = 34;
-  var top = Math.max(58, V.H * 0.12);
+  var top = MATCH.on ? 104 : Math.max(58, V.H * 0.12);
   var bottom = H - barH - 10;
   var h = bottom - top;
   var rowH = h / CONFIG.ROWS;
   return { x: left, y: top, w: W - left - 8, h: h, rowH: rowH,
-    stepPx: Math.max(22, Math.min(40, (W - left - 8) / 12)) };
+    /* a tune to match is two bars: the whole of it is on the screen, no scrolling */
+    stepPx: MATCH.on ? Math.min(40, (W - left - 8) / 18) : Math.max(22, Math.min(40, (W - left - 8) / 12)) };
 }
 function punchRowAt(y) {
   var P = punchLayout();
@@ -1932,7 +2025,7 @@ function drawPunch(ctx) {
     ctx.stroke();
     /* ⛔ LOOKED AT (Play queue round two): a pink band with no word on it reads as a fault. It says what it is,
        up its own length, only while the whole band is on the paper. */
-    if (bw >= P.stepPx * 1.2) {
+    if (bw >= P.stepPx * 1.2 && !MATCH.on) {
       ctx.save();
       ctx.translate(bx0 + bw / 2, P.y + P.h / 2);
       ctx.rotate(-Math.PI / 2);
@@ -1942,6 +2035,31 @@ function drawPunch(ctx) {
       ctx.fillStyle = 'rgba(150,50,34,.62)';
       ctx.fillText('THE BOX GRIPS THE PAPER HERE, SO NO HOLES', 0, 0);
       ctx.restore();
+    }
+  }
+  /* the tune to match, as the strip it would be: a brass ring where each hole goes */
+  if (MATCH.on) {
+    var want = tuneNow().holes, next = true, ringR = Math.max(6, Math.min(12, P.rowH * 0.42));
+    for (i = 0; i < want.length; i++) {
+      if (holeIndex(strip, want[i][0], want[i][1]) >= 0) continue;
+      var near = PUN.playing && PUN.hear && PUN.play >= want[i][0] && PUN.play - want[i][0] < 1.6;
+      var wx = punchX(want[i][0]), wy = punchY(want[i][1]);
+      /* LOOKED AT: pale rings that never moved did not say "touch me". The next one to punch breathes; while the
+         tune plays, the one that sounds does. */
+      if (PUN.playing && PUN.hear ? near : next) {
+        ctx.fillStyle = 'rgba(232,180,20,.38)';
+        ctx.beginPath();
+        ctx.arc(wx, wy, ringR * (REDUCED ? 1.8 : 1.75 + 0.35 * Math.sin(V.t / 240)), 0, 6.2832);
+        ctx.fill();
+      }
+      next = false;
+      ctx.fillStyle = near ? '#FFF3C4' : '#E8C23A';
+      ctx.strokeStyle = '#7A5C0C';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(wx, wy, ringR, 0, 6.2832);
+      ctx.fill();
+      ctx.stroke();
     }
   }
   /* the holes. ⛔ LOOKED AT (Play queue round two): a hole past the paper's right edge was drawn half on the paper
@@ -1962,6 +2080,14 @@ function drawPunch(ctx) {
     ctx.arc(hx, hy, hr, 0, 6.2832);
     ctx.fill();
     holeLip(ctx, hx, hy, hr);
+    if (MATCH.on) {
+      var okNote = tuneNow().holes.some(function (w) { return w[0] === h[0] && w[1] === h[1]; });
+      ctx.strokeStyle = okNote ? '#4C8A3F' : '#B4402A';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(hx, hy, hr + 2.5, 0, 6.2832);
+      ctx.stroke();
+    }
     if (G.flick[h[1]] > 0.02 && Math.abs(h[0] - PUN.play) < 0.6) {
       ctx.strokeStyle = '#C9A227';
       ctx.lineWidth = 2.5;
@@ -2038,11 +2164,17 @@ function punchTap(x, y) {
   var P = punchLayout();
   if (y < P.y || y > P.y + P.h || x < P.x) return;
   var step = punchStepAt(x), row = punchRowAt(y);
+  if (MATCH.on) {
+    if (PUN.playing) { PUN.playing = false; PUN.play = 0; autoStop(); }
+    var snap = matchSnap(x, y, step, row);
+    if (snap) { step = snap[0]; row = snap[1]; }
+  }
   if (step < 0) return;
   if (unpunch(G.strip, step, row)) {
     standDownClear();
     PUN.refused = null;
     haptic(6);
+    if (MATCH.on) { saveNow(); matchShow(); }
     return;
   }
   if (punch(G.strip, step, row)) {
@@ -2056,6 +2188,7 @@ function punchTap(x, y) {
     flick(row);
     haptic(8);
     saveNow();
+    if (MATCH.on) matchShow();
   } else {
     PUN.refused = [step, row];
     PUN.refusedAt = V.t;
@@ -2067,10 +2200,12 @@ function punchOpen() {
   PUN.on = true;
   PUN.scroll = 0;
   PUN.play = 0;
-  el('punchBar').classList.add('on');
+  el('punchBar').classList.toggle('on', !MATCH.on);
+  el('matchBar').classList.toggle('on', MATCH.on);
   el('btnPunch').hidden = true;
-  el('nameChip').hidden = false;
+  el('nameChip').hidden = MATCH.on;
   G.screen = 'punch';
+  matchShow();
   /* the crank's hint lay over the punch paper's top row (20 Nov polish): it waits under the editor and comes back */
   el('hint').classList.remove('on');
   navSync();
@@ -2078,14 +2213,128 @@ function punchOpen() {
 function punchClose() {
   PUN.on = false;
   PUN.playing = false;
+  PUN.hear = false;
   autoStop();
   el('punchBar').classList.remove('on');
+  el('matchBar').classList.remove('on');
+  el('matchWin').classList.remove('on');
   el('btnPunch').hidden = false;
   G.screen = 'box';
   saveNow();
-  if (hint.stay) el('hint').classList.add('on');
+  if (hint.stay && !MATCH.on) el('hint').classList.add('on');
+  matchShow();
   navSync();
 }
+/* ============================ 21b. MATCH A TUNE ============================ */
+/* A brass ring marks each hole of the tune on the paper. Punch them, hear it, crank it. The meter is matchScore.
+   Nothing here touches the free box or the shelf. */
+function tuneNow() { return TUNES[(SAVE.match.at | 0) % TUNES.length]; }
+/* a thumb near an empty ring means that ring, and near a wrong (red) hole means that hole, whichever is closer.
+   A wrong hole right under the thumb is taken off first. */
+function matchSnap(x, y, step, row) {
+  var want = tuneNow().holes, best = null, bd = 32, i;
+  function wrong(h) { return !want.some(function (w) { return w[0] === h[0] && w[1] === h[1]; }); }
+  if (holeIndex(G.strip, step, row) >= 0 && wrong([step, row])) return [step, row];
+  var aims = want.filter(function (w) { return holeIndex(G.strip, w[0], w[1]) < 0; }).concat(G.strip.holes.filter(wrong));
+  for (i = 0; i < aims.length; i++) {
+    var dx = punchX(aims[i][0]) - x, dy = punchY(aims[i][1]) - y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < bd) { bd = d; best = aims[i]; }
+  }
+  return best;
+}
+function matchShow() {
+  var head = el('matchHead');
+  head.hidden = !MATCH.on;
+  el('btnMatch').hidden = MATCH.on || G.screen !== 'box';
+  el('btnFree').hidden = !MATCH.on || G.screen !== 'box';
+  el('wrap').classList.toggle('matching', MATCH.on);
+  if (!MATCH.on) { el('matchWin').classList.remove('on'); return; }
+  el('nameChip').hidden = true;
+  var t = tuneNow(), m = matchScore(t.holes, G.strip.holes);
+  el('mhName').textContent = 'Tune ' + ((SAVE.match.at % TUNES.length) + 1) + ' of ' + TUNES.length + ': ' + t.name;
+  el('mhBar').style.width = m.pct + '%';
+  el('mhCount').textContent = m.done ? 'All ' + m.total + ' notes right. Matched.'
+    : m.right + ' of ' + m.total + ' notes right'
+      + (m.extra ? '. Tap the red one off.' : (m.right ? '' : '. Tap the gold rings.'));
+  if (m.done && !MATCH.won) {
+    MATCH.won = true;
+    SAVE.match.won = Math.max(SAVE.match.won | 0, (SAVE.match.at | 0) + 1);
+    saveNow();
+    haptic(30);
+    /* the finish: the strip the player punched plays through */
+    if (PUN.on) { PUN.playing = true; PUN.hear = false; PUN.play = 0; autoStart(); }
+  }
+  if (!m.done) MATCH.won = false;
+  var won = SAVE.match.won | 0, rings = '', r;
+  el('mwName').textContent = 'You matched ' + t.name + '.' + (won >= TUNES.length ? ' That is all ten.' : '');
+  /* one ring for each tune, gold once it is matched */
+  for (r = 0; r < TUNES.length; r++) rings += r < won ? '<i class="on"></i>' : '<i></i>';
+  el('mwRings').innerHTML = rings;
+  el('mwRings').setAttribute('aria-label', won + ' of ' + TUNES.length + ' tunes matched');
+  el('matchWin').classList.toggle('on', m.done && PUN.on);
+}
+function matchEnter() {
+  if (!SAVE.match) SAVE.match = { at: 0, holes: [], won: 0 };
+  if (!MATCH.on) { MATCH.keep = G.strip; MATCH.on = true; }
+  G.strip = newStrip({ name: tuneNow().name, holes: SAVE.match.holes || [] });
+  G.advanceMm = 0; G.readAt = -leadSteps(); G.lastFired = [];
+  MATCH.won = matchScore(tuneNow().holes, G.strip.holes).done;
+  el('hint').classList.remove('on');
+  punchOpen();
+  saveNow();
+}
+function matchLeave() {
+  if (!MATCH.on) return;
+  saveNow();
+  if (PUN.on) punchClose();
+  MATCH.on = false;
+  G.strip = MATCH.keep; MATCH.keep = null;
+  G.advanceMm = 0; G.readAt = -leadSteps(); G.lastFired = [];
+  el('nameChip').hidden = false;
+  el('nameChip').textContent = G.strip.name;
+  matchShow();
+  saveNow();
+  crankHint();
+}
+function matchNext() {
+  SAVE.match.at = ((SAVE.match.at | 0) + 1) % TUNES.length;
+  SAVE.match.holes = [];
+  PUN.playing = false; autoStop();
+  G.strip = newStrip({ name: tuneNow().name, holes: [] });
+  PUN.play = 0; MATCH.won = false;
+  matchShow();
+  saveNow();
+}
+function crankHint() {
+  if (SAVE.seen.crankHint) return;
+  SAVE.seen.crankHint = 1; saveNow();
+  hint('Turn the crank.', true);
+}
+function bindMatch() {
+  el('btnMatch').addEventListener('click', function () { resumeAudio(); matchEnter(); });
+  el('btnFree').addEventListener('click', matchLeave);
+  el('btnMFree').addEventListener('click', matchLeave);
+  el('btnHear').addEventListener('click', function () {
+    resumeAudio();
+    PUN.playing = true; PUN.hear = true; PUN.play = 0; PUN.scroll = 0;
+    autoStart(newStrip({ holes: tuneNow().holes }));
+  });
+  el('btnMine').addEventListener('click', function () {
+    resumeAudio();
+    if (!G.strip.holes.length) { toast('Tap a gold ring first'); return; }
+    PUN.playing = true; PUN.hear = false; PUN.play = 0; PUN.scroll = 0;
+    autoStart();
+  });
+  function toCrank() {
+    punchClose();
+    G.advanceMm = 0; G.readAt = -leadSteps();
+    hint('Turn the crank to play yours.');
+  }
+  el('btnCrank').addEventListener('click', toCrank);
+  el('btnWinCrank').addEventListener('click', toCrank);
+  el('btnNext').addEventListener('click', matchNext);
+}
+
 /* AUTO PLAY, THE SWELL SCHEDULER. Two clocks. The audio clock owns every note:
    each hole is given its exact time on that clock up to AUTO_LOOKAHEAD ahead,
    and a short setTimeout loop tops the queue up every AUTO_TICK_MS. The frame
@@ -2099,6 +2348,7 @@ var AUTO = { t0: 0, step0: 0, order: [], next: 0, timer: 0, log: [] };
 function autoNow(A) { return A ? A.ctx.currentTime : performance.now() / 1000; }
 function autoBegin(A, strip, fromStep, now) {
   var i;
+  AUTO.strip = strip;
   AUTO.t0 = now + 0.06;
   AUTO.step0 = fromStep;
   AUTO.order = [];
@@ -2125,11 +2375,11 @@ function autoFill(A, strip, now, lookahead) {
 function autoTimer() {
   AUTO.timer = 0;
   if (!PUN.playing) return;
-  autoFill(G.audio, G.strip, autoNow(G.audio), CONFIG.AUTO_LOOKAHEAD);
+  autoFill(G.audio, AUTO.strip, autoNow(G.audio), CONFIG.AUTO_LOOKAHEAD);
   AUTO.timer = setTimeout(autoTimer, CONFIG.AUTO_TICK_MS);
 }
-function autoStart() {
-  autoBegin(G.audio, G.strip, 0, autoNow(G.audio));
+function autoStart(strip) {
+  autoBegin(G.audio, strip || G.strip, 0, autoNow(G.audio));
   clearTimeout(AUTO.timer);
   autoTimer();
 }
@@ -2144,7 +2394,7 @@ function punchPlayTick(dtMs) {
   void dtMs;
   var from = PUN.play;
   PUN.play = Math.max(0, autoStepAt(autoNow(G.audio)));
-  var strip = G.strip, i;
+  var strip = AUTO.strip || G.strip, i;
   for (i = 0; i < strip.holes.length; i++) {
     var st = strip.holes[i][0];
     if (st <= from || st > PUN.play) continue;
@@ -2152,11 +2402,12 @@ function punchPlayTick(dtMs) {
   }
   /* keep the playhead on screen */
   var P = punchLayout(), vis = P.w / P.stepPx;
-  if (PUN.play > PUN.scroll + vis * 0.7) PUN.scroll = PUN.play - vis * 0.7;
-  if (PUN.play > stripLength(strip)) {
+  if (!MATCH.on && PUN.play > PUN.scroll + vis * 0.7) PUN.scroll = PUN.play - vis * 0.7;
+  if (PUN.play > (MATCH.on ? 17.2 : stripLength(strip))) {
     PUN.playing = false; PUN.play = 0; PUN.scroll = 0;
     autoStop();
     el('btnPlay').textContent = 'PLAY';
+    PUN.hear = false;
   }
 }
 
@@ -2309,6 +2560,8 @@ function loadFromShelf(i) {
 }
 
 function showScreen(name) {
+  /* the gold button belongs to the box alone */
+  el('btnMatch').hidden = name !== 'Box' || MATCH.on;
   var all = ['scrMenu', 'scrShelf', 'scrGive', 'scrExport', 'scrGift'], i;
   for (i = 0; i < all.length; i++) el(all[i]).classList.toggle('on', 'scr' + name === all[i]);
   G.screen = name.toLowerCase();
@@ -2337,7 +2590,8 @@ window.addEventListener('popstate', function () {
   if (NAV.skip) { NAV.skip = false; return; }
   NAV.held = false;
   var sc = G.screen;
-  if (sc === 'punch') el('btnPunchDone').click();
+  if (MATCH.on) matchLeave();
+  else if (sc === 'punch') el('btnPunchDone').click();
   else if (sc === 'shelf' || sc === 'give' || sc === 'export') showScreen('Menu');
   else if (sc !== 'box') showScreen('Box');
 });
@@ -2346,8 +2600,11 @@ function saveNow() {
     SAVE.settings = SETTINGS;
     /* ⛔ the strip on the box is kept too (20 Nov polish): the box always woke on Twinkle Twinkle, so a tune punched
        halfway and left for a phone call was gone when the phone dropped the page */
-    if (G && G.strip) SAVE.box = { name: G.strip.name, holes: G.strip.holes, wrap: G.strip.wrap,
-      dedication: G.strip.dedication || '', by: G.strip.by || '' };
+    var box = (MATCH.on && MATCH.keep) || (G && G.strip);
+    if (box) SAVE.box = { name: box.name, holes: box.holes, wrap: box.wrap,
+      dedication: box.dedication || '', by: box.by || '' };
+    if (MATCH.on) SAVE.match.holes = G.strip.holes;
+    if (SAVE.match) SAVE.match.on = MATCH.on ? 1 : 0;
     localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify(SAVE));
   } catch (e) {}
 }
@@ -2393,6 +2650,8 @@ function buildTestKeys() {
 function boot() {
   V.cv = el('stage');
   V.ctx = V.cv.getContext('2d');
+  var fresh = false;
+  try { fresh = !localStorage.getItem(CONFIG.SAVE_KEY); } catch (e) {}
   loadSave();
   seedShelf();
   G.strip = (SAVE.box && SAVE.box.holes && SAVE.box.holes.length) ? newStrip(SAVE.box) : newStrip(STARTERS.twinkle);
@@ -2402,7 +2661,7 @@ function boot() {
   fitCanvas();
   window.addEventListener('resize', function () { fitCanvas(); kick(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
-  el('btnMenu').addEventListener('click', function () { showScreen('Menu'); });
+  el('btnMenu').addEventListener('click', function () { matchLeave(); showScreen('Menu'); });
   el('btnMenuClose').addEventListener('click', function () { showScreen('Box'); });
   el('btnShelfBack').addEventListener('click', function () { showScreen('Menu'); });
   el('btnGiveBack').addEventListener('click', function () { showScreen('Menu'); });
@@ -2482,9 +2741,12 @@ function boot() {
   el('btnHints').textContent = SETTINGS.hints ? 'CHORD HINTS ON' : 'CHORD HINTS OFF';
   readMotion();
   bindInput();
-  /* a link opens as a parcel, not as a song */
-  if (giftOpenLink(location.hash)) { kick(); }
-  else if (!SAVE.seen.crankHint) { SAVE.seen.crankHint = 1; saveNow(); setTimeout(function () { hint('Turn the crank.', true); }, 700); }
+  bindMatch();
+  matchShow();
+  /* a link opens as a parcel, not as a song. A first launch opens on a tune to match; FREE BOX is one tap. */
+  if (giftOpenLink(location.hash)) { el('btnMatch').hidden = true; kick(); }
+  else if (fresh || (SAVE.match && SAVE.match.on)) matchEnter();
+  else if (!SAVE.seen.crankHint) setTimeout(function () { if (!MATCH.on) crankHint(); }, 700);
   /* ⛔ TEST MODE ONLY, and it was not: fifteen key buttons sat across the bottom
      third of the screen on top of the PUNCH button in the very first shot. */
   if (/[?&]keys=1/.test(location.search)) buildTestKeys();
@@ -2762,6 +3024,7 @@ function giftToBox() {
   el('nameChip').hidden = false;
   el('nameChip').textContent = G.strip.name;
   el('btnPunch').hidden = false;
+  matchShow();
   hint('Turn the crank.');
 }
 
@@ -3031,8 +3294,10 @@ function bindInput() {
       }
       return;
     }
-    /* the paper scrolls under the finger */
-    PT.moved += Math.abs(x - PT.x) + Math.abs(y - PT.y);
+    /* the paper scrolls under the finger; with a tune to match it all fits, so it stays put and a thumb that
+       slides a little is still a tap where it came down */
+    PT.moved = MATCH.on ? Math.max(PT.moved, Math.abs(x - PT.x0) + Math.abs(y - PT.y0)) : PT.moved + Math.abs(x - PT.x) + Math.abs(y - PT.y);
+    if (MATCH.on) return;
     PT.x = x; PT.y = y;
     var P = punchLayout();
     PUN.scroll = Math.max(0, PT.scroll0 - (x - PT.x0) / P.stepPx);
@@ -3043,7 +3308,7 @@ function bindInput() {
     else if (PT.mode === 'ribbon') {
       /* let go short of the pull and the ribbon springs back */
       if (GIFT.opened < 1) { GIFT.grabbed = false; GIFT.opened = 0; GIFT.pull = 0; }
-    } else if (PT.moved < 10) punchTap(PT.x, PT.y);
+    } else if (PT.moved < (MATCH.on ? 30 : 10)) punchTap(PT.x, PT.y);
     PT = null;
   }
   cv.addEventListener('pointerup', up);
@@ -3119,6 +3384,7 @@ function bindInput() {
     saveNow();
   });
   el('nameChip').addEventListener('click', function () {
+    if (MATCH.on) return;
     var n = prompt('What is this one called', G.strip.name);
     if (n === null) return;
     G.strip.name = String(n).slice(0, 40) || 'Untitled';
@@ -3169,6 +3435,8 @@ window.WINDUP_TEST = {
   cranking: function () { return !!G.cranking; },
   readAt: function () { return G.readAt; },
   punch: function () { return PUN; },
+  match: function () { return { on: MATCH.on, at: SAVE.match ? SAVE.match.at : 0, tunes: TUNES,
+    score: MATCH.on ? matchScore(tuneNow().holes, G.strip.holes) : null }; },
   shelf: function () { return SAVE.shelf; },
   gift: function () { return GIFT; },
   giftLink: giftLink,
