@@ -536,14 +536,17 @@ float landlordD(vec3 p,float ph,float n,float sit,out float part){ // As wide as
     tb=min(tb,min(sdBox(tq-vec3(26.9,1.1,2.35),vec3(.28,1.12,.28)),sdBox(tq-vec3(9.2,1.1,2.35),vec3(.28,1.12,.28))));
     if(tb<d){d=tb;part=3.;}}
   return d;}
-float doorD(vec3 p,out float part){ // its husk: a door standing on the plain in its frame, swung open, with warm light coming out of the doorway
-  float d=sdBox(p-vec3(0.,2.9,0.),vec3(1.75,2.95,.3));part=20.;
-  d=max(d,-sdBox(p-vec3(0.,2.75,0.),vec3(1.4,2.75,.6)));                    // the frame (two posts and a lintel)
-  float lt=sdBox(p-vec3(0.,2.72,.05),vec3(1.38,2.7,.04));if(lt<d){d=lt;part=22.;}   // the doorway is all light
-  vec3 q=p-vec3(-1.42,0.,-.25);q.xz*=rot(-1.15);                              // the door, swung back on its hinge toward the house
-  float lf=sdBox(q-vec3(1.35,2.75,0.),vec3(1.33,2.7,.1));if(lf<d){d=lf;part=21.;}
-  float kn=length(q-vec3(2.3,2.75,-.18))-.16;if(kn<d){d=kn;part=23.;}
-  float st=sdBox(p-vec3(0.,.06,-.9),vec3(2.,.08,.9));if(st<d){d=st;part=20.;}      // a step in front
+float doorD(vec3 p,out float part){ // its husk: one house front of its terrace left standing (plum walls, a slate gable, a round gold window),
+  // the doorway all gold light, the door swung right back, and the light lying on the sand toward the house. Nothing else on the
+  // plain is dark with gold inside it, or has a roof: the Rib Fences' bones are pale and thin (8 Dec). It fills its square, no more.
+  float d=sdBox(p-vec3(0.,3.,.5),vec3(2.6,3.,.45));part=20.;
+  d=max(d,-sdBox(p-vec3(0.,2.5,.5),vec3(1.55,2.6,.9)));                          // the wall, with the doorway cut through it
+  float rf=max(max(abs(p.z-.5)-.75,5.85-p.y),(abs(p.x)+p.y-9.1)*.7071);if(rf<d){d=rf;part=24.;}   // the gable
+  float lt=sdBox(p-vec3(0.,2.5,.6),vec3(1.56,2.55,.05));if(lt<d){d=lt;part=22.;}   // the doorway is all light
+  vec2 h=p.xz-vec2(-1.75,-.05),u=vec2(-.5,-.866);vec3 q=vec3(dot(h,u),p.y,dot(h,vec2(.866,-.5)));   // the door, swung back past the light
+  float lf=sdBox(q-vec3(1.4,2.5,0.),vec3(1.4,2.45,.1));if(lf<d){d=lf;part=21.;}
+  float kn=length(q-vec3(2.4,2.5,.2))-.2;if(kn<d){d=kn;part=23.;}
+  float k=max(abs(p.x)-1.55+.24*p.z,max(p.y-.07,abs(p.z+2.75)-2.75))*.95;if(k<d){d=k;part=25.;}   // the light on the sand, wider as it goes
   return d;}
 //@map
 float map(vec3 p){
@@ -1131,8 +1134,15 @@ void matOf(float kind,float fa,float fb,float fk,float seed,float aux,float sc,v
     }else if(kind>4.5){
       if(aux>.5){alb=vec3(.96,.94,.88);spec=.4;gloss=44.;sss=.5;}
       else{alb=mix(vec3(.2,.19,.26),vec3(.9,.86,.96),fk);spec=.1;gloss=10.;sss=.6;emi=vec3(.26,.22,.34)*fk;}
-    }else if(aux>9.5){ // night six's husks: a sundial (10 stone, 11 its plate, 12 the gnomon), a well (13 stones, 14 water, 15 wood, 16 rope and bucket, 17 what is down it); night seven's door (20 frame, 21 the door, 22 light, 23 its knob)
-      if(aux>19.5){if(aux<20.5){alb=vec3(.86,.8,.68)*(.9+.12*fbm(q.xy*2.));spec=.2;gloss=20.;}else if(aux<21.5){alb=vec3(.48,.29,.18)*(.85+.2*fbm(vec2(q.x*3.,q.y*.6)));spec=.3;gloss=30.;}else if(aux<22.5){alb=vec3(1.,.9,.6);emi=vec3(2.4,1.85,.9);}else{alb=vec3(.95,.75,.3);spec=1.1;gloss=80.;}}
+    }else if(aux>9.5){ // night six's husks: a sundial (10 stone, 11 its plate, 12 the gnomon), a well (13 stones, 14 water, 15 wood, 16 rope and bucket, 17 what is down it); night seven's door (20 wall, 21 the door, 22 light, 23 its knob, 24 the gable, 25 the light on the sand)
+      if(aux>19.5){ // the door: the Landlord's own plum, slate and brown round a light as gold as its windows (pale bone white until 8 Dec)
+        vec3 gold=vec3(1.6,.66,.1);
+        if(aux<20.5){alb=vec3(.3,.12,.21)*(.85+.22*fbm(q.xy*.9+q.z));spec=.12;gloss=12.;}
+        else if(aux<21.5){alb=vec3(.48,.29,.18)*(.85+.2*fbm(vec2((q.x+q.z)*3.,q.y*.6)));spec=.3;gloss=30.;}
+        else if(aux<22.5){alb=vec3(.5,.28,.06);emi=gold;}
+        else if(aux<23.5){alb=vec3(.95,.75,.3);spec=1.1;gloss=80.;}
+        else if(aux<24.5){alb=n.z<-.6&&abs(q.x)+q.y<8.55?vec3(.3,.12,.21):vec3(.2,.17,.23)*(.8+.3*step(.5,fract(q.y*2.2)));spec=.25;gloss=24.;if(n.z<-.6&&length(q.xy-vec2(0.,6.85))<.65){alb=vec3(.5,.28,.06);emi=gold;}}
+        else{float f=clamp(-q.z/5.5,0.,1.);alb=mix(vec3(.8,.5,.16),vec3(.8,.58,.34),f);emi=gold*.75*(1.-f)*(1.-f);}}
       else if(aux<10.5){alb=vec3(.66,.6,.52)*(.8+.3*fbm(q.xy*1.5+q.z));spec=.15;gloss=14.;}
       else if(aux<11.5){float r=length(q.xz),an=atan(q.x,-q.z);alb=vec3(.92,.86,.72)*(.92+.08*vnoise(q.xz*3.));spec=.4;gloss=40.;
         float tk=smoothstep(.1,.04,abs(fract(an/(2.*PI)*12.+.5)-.5)*r*.52)*smoothstep(1.1,1.25,r)*smoothstep(1.62,1.5,r);
