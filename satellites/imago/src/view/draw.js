@@ -1,5 +1,5 @@
 // M1's plain renderer. Reads the state and the animations; changes nothing.
-import { U, COLS, ROWS, FAMS, hasLegs, litMap, wetMap, rainCells, cellAt, weekEnd, weekTally, nameOf as nameOfThing } from '../sim/index.js';
+import { U, COLS, ROWS, FAMS, hasLegs, litMap, wetMap, rainCells, cellAt, weekEnd, weekTally, doorAt, nameOf as nameOfThing } from '../sim/index.js';
 import { tableXY, windowXY, depthScale, cellRect } from './project.js';
 import { FIG_W } from './layout.js';
 
@@ -263,7 +263,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
-import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, drawVisitorSlot, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
+import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, drawVisitorSlot, doorShare, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -344,6 +344,7 @@ export function drawScene(ctx, S, L, V) {
     if (!V.win3d) { const [wx, wy, ww, wh] = cellRect(L, c, 'window'); ctx.fillRect(wx, wy, ww, wh); }
   }
   drawWater(ctx, S, L, V); // M6b: wet cells, rain, ponds
+  drawDoorSquare(ctx, S, L, toy); // night seven: the emptied Landlord's door
   // ground fixtures: Yesterday's Doormat (round three). Window: one flat yolk mat lying on the ground across its cells, a low
   // parallelogram with an ink rim and a fringe at each end. Table: a square mat tile in each cell. Both carry two clock hands.
   const mats = {};
@@ -397,13 +398,14 @@ export function drawScene(ctx, S, L, V) {
     const v = S.visitors[vid];
     if (v.state !== 'walk' && v.state !== 'husk') continue;
     const [x, z] = posOf(V, 'v' + vid, v.x, v.z);
-    items.push({ k: 'v', v, x, z });
+    items.push({ k: 'v', v, x, z: v.kind === 'landlord' && v.state === 'husk' ? (Math.trunc(cellAt(v.x, v.z) / 7) + 0.5) * U : z }); // night seven: the door stands on its square, not between two
   }
   // window, far first
   const husk = (it) => it.k === 'v' && it.v.state === 'husk';
   const backZ = (it) => (it.z || 0) + (husk(it) || (it.k === 'v' && it.v.kind === 'landlord') ? U / 2 : 0); // a husk stands behind the living things of its row; so does the Landlord (night seven), so what is in its row shows in front of its legs
   items.sort((a, b) => backZ(b) - backZ(a) || (a.k === 'v') - (b.k === 'v'));
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view); ctx.clip();
+  if (!V.win3d && !S.over) drawComing(ctx, S, L, V);
   for (const it of items) {
     if (it.k === 'f' || V.win3d) continue;
     const [px, py] = windowXY(L, it.x, Math.min(it.z, 8 * U));
@@ -411,8 +413,8 @@ export function drawScene(ctx, S, L, V) {
     // nothing may stick out of the top of the window: a far figure is held to the room above its feet
     if (it.k === 'v') {
       const s = cw * FIG_W * sc;
+      if (it.v.kind === 'landlord') { drawLandlord(ctx, S, it.v, L, py, sc, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it)); continue; } // night seven (its door is not faded: it is the way out)
       if (husk(it)) { ctx.save(); ctx.globalAlpha = 0.5; }
-      if (it.v.kind === 'landlord') { drawLandlord(ctx, S, it.v, L, py, sc, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it)); if (husk(it)) ctx.restore(); continue; } // night seven
       if (!(it.v.kind === 'tide' && husk(it))) shadow(ctx, px, py, s * (it.v.kind === 'tide' ? 2.6 : 1.4)); // a pond has no shadow
       if (it.v.kind === 'twins') drawTwin(ctx, S, it.v, px, py, s, it.v.state === 'walk' ? it.z / U * 6 : 0, wobbleOf(V.anim, it.v.id, V.now), husk(it));
       else if (it.v.kind === 'tide') { if (!husk(it)) drawTide(ctx, it.v, px, py, s, wobbleOf(V.anim, it.v.id, V.now), cw * sc); } // M6b
@@ -436,15 +438,19 @@ export function drawScene(ctx, S, L, V) {
   const d = pieceSize(L), dv = visitorPieceSize(L);
   const vis = items.filter((it) => it.k === 'v' && it.v.state === 'walk');
   const things = items.filter((it) => it.k === 't').sort((a, b) => (b.t.fix ? 1 : 0) - (a.t.fix ? 1 : 0));
+  const dc = doorAt(S); let aside = 0; // night seven: how far the door steps aside for what stands on its square (0 to 1)
+  if (dc >= 0) for (const it of items) aside = Math.max(aside, doorShare(dc, it));
   if (toy) drawPieces(ctx, S, L, V, items, {
+    aside,
     thing: (it, px, py) => thingAt(ctx, V, it.t, px, py, d, 0, cw),
     visitor: (it, px, py) => drawVisitorPiece(ctx, it.v, px, py, dv, 0),
   });
   else {
   // husks are landmarks: drawn first, under whatever rests on or near them
-  for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, 0); }
+  for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, it.v.kind === 'landlord' ? px - cw * 0.27 * aside : px, py, dv, 0); }
   for (const it of things) {
     let [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
+    if (aside && !it.t.fix) px += cw * 0.12 * doorShare(dc, it);
     if (!it.t.fix) for (const vv of vis) {
       if (vv.v.kind === 'landlord') continue; // night seven: it covers only the far half of its row
       const [vx, vy] = tableXY(L, vv.x, Math.min(vv.z, 8 * U - U / 2));
@@ -488,6 +494,7 @@ export function drawScene(ctx, S, L, V) {
   drawN5(ctx, S, L, V); // night five: gusts, whistles, the weathervane's marker
   drawN7(ctx, S, L, V); // night seven: a bounce off the Landlord
   drawN6(ctx, S, L, V); // night six: the clock's tick on its row, the sorry, the Creditor's reach, the Appetite's next bite
+  drawTurnedRoom(ctx, S, L, V); // night seven: the Landlord at its table
   drawSill(ctx, S, L, V);
   drawLatchSitter(ctx, S, L, V);
   drawGuests(ctx, S, L, V);
@@ -508,6 +515,29 @@ export function drawScene(ctx, S, L, V) {
   if (!S.over && !V.coach) { ctx.fillStyle = 'rgba(242,229,199,0.8)'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Night ' + S.night, 12 + stripLeft(S, L), L.footY + (L.H - L.footY) / 2); }
 }
 
+// Who is coming (the flat window, 8 Dec; the 3D window has had it since 3 Dec): for the twenty seconds before an arrival steps onto
+// the far row it can be seen walking in from the horizon, small, then larger, so a new player's first second shows somebody and
+// not an empty plain. The picture's own: nothing out there can be thrown at. (A Tide comes up out of the ground: not shown.)
+const COMING = { Usher: ['usher', 3], Twins: ['twins', 2], 'Moth Choir': ['moths', 4], 'The Weather': ['weather', 3], 'The Creditor': ['creditor', 3], 'The Appetite': ['appetite', 1], 'The Landlord': ['landlord', 12] };
+function drawComing(ctx, S, L, V) {
+  const tk = S.tick + V.alpha, far = 8 * U - U / 2, yr = windowXY(L, 0, far)[1], list = [];
+  for (const e of S.schedule || []) if (COMING[e.type] && e.tick > tk && e.tick - tk <= 600) list.push(e);
+  list.sort((a, b) => b.tick - a.tick); // the farthest first
+  for (const e of list) {
+    const q = Math.pow((e.tick - tk) / 600, 1.5), y = lerp(yr, L.skyH + 1, q), sc = depthScale(far) * lerp(1, 0.55, q), s = L.cw * FIG_W * sc, ph = (e.tick - tk) / 14;
+    const [kind, n] = COMING[e.type], c0 = kind === 'twins' && e.col === 3 ? 2 : e.col;
+    for (const c of kind === 'twins' ? [c0, 6 - c0] : kind === 'landlord' ? [3] : [c0]) {
+      const v = { id: -1, kind, state: 'walk', stack: new Array(n).fill(0), captive: -1, solid: false, x: c * U + U / 2, z: far }, x = (c + 0.5) * L.cw;
+      if (kind === 'landlord') drawLandlord(ctx, S, v, L, y, sc, ph, 0, false);
+      else if (kind === 'twins') drawTwin(ctx, S, v, x, y, s, ph, 0, false);
+      else if (kind === 'moths') drawMoths(ctx, v, x, y, s, V.now / 300, false);
+      else if (kind === 'weather') drawWeather(ctx, v, x, y, s, V.now / 200, 0, false, S);
+      else if (kind === 'creditor') drawCreditor(ctx, v, x, y, s, ph, 0, false);
+      else if (kind === 'appetite') drawAppetite(ctx, S, v, x, y, s, ph, 0, false);
+      else drawUsher(ctx, v, x, y, s, ph, 0, false);
+    }
+  }
+}
 // two tiny clock hands on a small paper dial (ten past ten, so they never read as a letter); `flat` squashes the dial onto the ground
 function clockHands(ctx, x, y, r, flat) {
   const f = flat || 1;
@@ -1653,18 +1683,22 @@ function drawN6(ctx, S, L, V) {
 function band(ctx, L, wheres, row, fill) { ctx.fillStyle = fill; for (const w of wheres) for (let c = 0; c < 7; c++) { const [x, y, ww, hh] = cellRect(L, row * 7 + c, w); ctx.fillRect(x, y, ww, hh); } }
 
 // ---------- Night seven: The Landlord, its door, the end of the week (flat pictures) ----------
-const PLUM = '#5A3E5C', LIGHT_DOOR = '#F6D98A';
+const PLUM = '#5A3E5C', GOLD_DOOR = '#F2B632';
 let L0 = null; // the layout being drawn (the Landlord's piece is as wide as the table)
 // The Landlord in the window: as wide as the horizon. A long terrace of house fronts on many short legs, the whole width of the
 // window at its depth; a row of twelve windows, lit for each Thing still inside it, dark for each one laid; a shut front door in
 // the middle with two eyes over it, facing the house. Husk: a door standing alone on its square, open, with light coming out.
 export function drawLandlord(ctx, S, v, L, y, sc, phase, wobble, husk) {
-  const W = L.W, h = L.cw * 1.55 * sc, x0 = 4, x1 = W - 4, wob = Math.sin(wobble * 20) * wobble * 3;
-  if (husk) { drawDoor(ctx, W / 2, y, L.cw * 1.3 * sc, true); return; } // larger than a Thing: the week's end stands out on a full plain (5 Dec)
-  ctx.save(); ctx.translate(wob, 0);
-  const top = y - h, legH = h * 0.18, base = y - legH;
+  if (husk) { drawDoor(ctx, L.W / 2, y, L.cw * 1.5 * sc, true); return; } // larger than a Thing: the week's end stands out on a full plain (5 Dec)
+  ctx.save(); ctx.translate(Math.sin(wobble * 20) * wobble * 3, 0);
+  landlordBody(ctx, v, 4, L.W - 4, y, L.cw * 1.55 * sc, phase);
+  ctx.restore();
+}
+function landlordBody(ctx, v, x0, x1, y, h, phase) {
+  const W = x0 + x1, top = y - h, legH = h * 0.18, base = y - legH; // W / 2 is its middle
   ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, h * 0.035);
-  ctx.beginPath(); for (let k = 0; k < 10; k++) { const lx = x0 + (k + 0.5) * (x1 - x0) / 10, sw = Math.sin(phase + k * 1.3) * legH * 0.35; ctx.moveTo(lx, base); ctx.lineTo(lx + sw, y); } ctx.stroke();
+  if (phase !== null) { // null: it sits, and its legs are drawn over the table's edge (drawTurnedRoom)
+  ctx.beginPath(); for (let k = 0; k < 10; k++) { const lx = x0 + (k + 0.5) * (x1 - x0) / 10, sw = Math.sin(phase + k * 1.3) * legH * 0.35; ctx.moveTo(lx, base); ctx.lineTo(lx + sw, y); } ctx.stroke(); }
   // the terrace: a body with a roofline of seven gables, one over each column
   ctx.beginPath(); ctx.moveTo(x0, base);
   const gw = (x1 - x0) / 7;
@@ -1682,25 +1716,62 @@ export function drawLandlord(ctx, S, v, L, y, sc, phase, wobble, husk) {
   ctx.fillStyle = '#7A4A2E'; ctx.fillRect(dx, dy, dw, dh); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(dx, dy, dw, dh);
   ctx.fillStyle = YOLK; ctx.beginPath(); ctx.arc(dx + dw * 0.78, dy + dh * 0.55, Math.max(1.5, dw * 0.07), 0, 7); ctx.fill();
   for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(W / 2 + sx * dw * 0.45, dy - h * 0.12, Math.max(2.5, h * 0.06), 0, 7); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke(); ctx.beginPath(); ctx.arc(W / 2 + sx * dw * 0.45, dy - h * 0.1, Math.max(1.2, h * 0.03), 0, 7); ctx.fillStyle = INK; ctx.fill(); }
-  ctx.restore();
 }
-// a door frame standing on the ground; `open`: the door swung back and warm light coming out (the Landlord's husk)
+// The room turned, in the flat window (8 Dec; the 3D window has its own): the picture of the window tips over, and the Landlord
+// sits at its long table in front of it, its legs hanging over the edge, a window lit for each Thing it kept. 0 to 1.4 s after it
+// sat the room tips; a page opened later finds it tipped. Runs only while the room is turned.
+function drawTurnedRoom(ctx, S, L, V) {
+  if (V.win3d || !S.over || !S.turned) return;
+  const v = S.visitors[S.turned.visitor]; if (!v) return;
+  const q = V.anim.turnedAt ? Math.max(0, Math.min(1, (V.now - V.anim.turnedAt) / 1400)) : 1, a = -0.2 * q * q * (3 - 2 * q);
+  const W = L.W, H = L.view, k = ctx.getTransform().a, sn = Math.abs(Math.sin(a)), z = Math.cos(a) + sn * Math.max(W / H, H / W); // z: just large enough that no corner is empty
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  ctx.translate(W / 2, H / 2); ctx.rotate(a);
+  if (q > 0) { ctx.save(); ctx.scale(z, z); ctx.drawImage(ctx.canvas, 0, 0, Math.round(W * k), Math.round(H * k), -W / 2, -H / 2, W, H); ctx.restore(); }
+  const h = Math.min(L.cw * 1.9, H * 0.38), tw = W * 0.45, ty = H * 0.17, th = Math.max(7, h * 0.09); // the table's half width, its top, how thick
+  ctx.fillStyle = 'rgba(20,18,26,0.35)'; ctx.beginPath(); ctx.ellipse(0, ty + h * 0.4, tw, h * 0.09, 0, 0, 7); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.fillStyle = '#6E4527';
+  for (const x of [-0.94, -0.34, 0.34, 0.94]) { ctx.beginPath(); ctx.rect(x * tw - 5, ty, 10, h * 0.4); ctx.fill(); ctx.stroke(); }
+  landlordBody(ctx, v, -tw * 0.93, tw * 0.93, ty + h * 0.17, h, null);
+  ctx.fillStyle = '#8A5A34'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(-tw, ty, tw * 2, th); ctx.fill(); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, h * 0.035); ctx.beginPath(); // its legs over the near edge, a foot on each
+  for (let i = 0; i < 10; i++) { const x = (i + 0.5) * tw * 0.186 - tw * 0.93, f = ty + th + h * 0.16; ctx.moveTo(x, ty + 1); ctx.lineTo(x, f); ctx.lineTo(x + (i < 5 ? -1 : 1) * h * 0.05, f); }
+  ctx.stroke(); ctx.restore();
+}
+// A door, `s` tall, its foot at (x, y). Shut: a plain door in its frame. `open` (what an emptied Landlord leaves): one house front
+// of its terrace, plum under a slate gable, the doorway and a round window all gold, the door swung right back, the light lying on
+// the ground in front. The same picture as the 3D window's (doorD in shader.js): nothing else on the plain has a roof.
 export function drawDoor(ctx, x, y, s, open) {
   ctx.save(); ctx.translate(x, y);
-  const w = s * 0.5, h = s * 0.95;
-  if (open) { ctx.fillStyle = 'rgba(246,217,138,0.35)'; ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); ctx.lineTo(w * 1.1, s * 0.18); ctx.lineTo(-w * 1.1, s * 0.18); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle = open ? LIGHT_DOOR : '#7A4A2E'; ctx.fillRect(-w / 2, -h, w, h);
-  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.strokeRect(-w / 2, -h, w, h);
-  if (open) { ctx.beginPath(); ctx.moveTo(-w / 2, -h); ctx.lineTo(-w * 0.9, -h * 0.9); ctx.lineTo(-w * 0.9, -h * 0.05); ctx.lineTo(-w / 2, 0); ctx.closePath(); fillStroke(ctx, '#7A4A2E', Math.max(1.2, s * 0.04)); }
-  else { ctx.fillStyle = YOLK; ctx.beginPath(); ctx.arc(w * 0.3, -h * 0.5, Math.max(1.5, s * 0.04), 0, 7); ctx.fill(); }
+  if (!open) {
+    const w = s * 0.5, h = s * 0.95;
+    ctx.fillStyle = '#7A4A2E'; ctx.fillRect(-w / 2, -h, w, h); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.strokeRect(-w / 2, -h, w, h);
+    ctx.fillStyle = YOLK; ctx.beginPath(); ctx.arc(w * 0.3, -h * 0.5, Math.max(1.5, s * 0.04), 0, 7); ctx.fill();
+    ctx.restore(); return;
+  }
+  const w = s * 0.29, e = s * 0.64, d = s * 0.17, dh = s * 0.52, lw = Math.max(1.2, s * 0.035); // half the wall, the eaves, half the doorway and its height
+  ctx.fillStyle = 'rgba(246,206,104,0.75)'; ctx.beginPath(); ctx.moveTo(-d, 0); ctx.lineTo(d, 0); ctx.lineTo(d * 2, s * 0.2); ctx.lineTo(-d * 2, s * 0.2); ctx.closePath(); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.beginPath(); ctx.rect(-w, -e, w * 2, e); fillStroke(ctx, PLUM, lw);
+  ctx.beginPath(); ctx.moveTo(-w * 1.25, -e); ctx.lineTo(0, -s); ctx.lineTo(w * 1.25, -e); ctx.closePath(); fillStroke(ctx, '#3A3444', lw);
+  ctx.fillStyle = GOLD_DOOR; ctx.fillRect(-d, -dh, d * 2, dh); ctx.beginPath(); ctx.arc(0, -s * 0.76, s * 0.06, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-d, -dh); ctx.lineTo(-d * 2.3, -dh * 0.9); ctx.lineTo(-d * 2.3, s * 0.07); ctx.lineTo(-d, 0); ctx.closePath(); fillStroke(ctx, '#7A4A2E', lw);
   ctx.restore();
+}
+// The door's square on the table: the whole square lies in its light, inside a gold line with a dark edge, so it can be told
+// whatever stands on it.
+function drawDoorSquare(ctx, S, L, toy) {
+  const c = doorAt(S); if (c < 0) return;
+  const [x, y, w, h] = cellRect(L, c, 'table');
+  ctx.save(); ctx.fillStyle = toy ? 'rgba(231,165,50,0.42)' : '#F3CE68'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.strokeStyle = toy ? '#2A1620' : PLUM; ctx.lineWidth = 4; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.strokeStyle = YOLK; ctx.lineWidth = toy ? 2 : 1.5; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.restore();
 }
 // On the table: a long plum bar the width of the table on the far half of its row (what rests in that row still shows on the near
 // half), twelve windows lit or dark, two eyes on the house side. Husk: a door tile on its square.
 export function drawLandlordPiece(ctx, v, x, y, d, wobble) {
   const L = L0; if (!L) return;
   ctx.save(); ctx.translate(0, Math.sin(wobble * 20) * wobble * 2);
-  if (v.state === 'husk') { drawDoor(ctx, x, y + d * 0.42, d * 0.95, true); ctx.restore(); return; }
+  if (v.state === 'husk') { drawDoor(ctx, x, y + d * 0.3, d * 0.95, true); ctx.restore(); return; }
   const x0 = 3, x1 = L.W - 3, t0 = y + L.ch * 0.02, hh = L.ch * 0.5;
   ctx.globalAlpha = 0.93;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, t0, x1 - x0, hh, 6) : ctx.rect(x0, t0, x1 - x0, hh); fillStroke(ctx, PLUM, 2.5);
@@ -1739,7 +1810,7 @@ function wrapText(ctx, text, maxW) {
 export function weekCardLines(S) {
   const we = weekEnd(S); if (!we) return null;
   const T = weekTally(S), kept = T.oldest ? nameOfThing(S.things[T.oldest]) : '';
-  if (we === 'turned') return ['The Landlord sat at the table.', 'The room turned.', 'Everything on your shelf is still yours, and so is the plain as it stands.', 'Try night seven again from here. In each row it feels each kind of Thing only once: throw different things.'];
+  if (we === 'turned') return ['The Landlord sat at the table.', 'The room turned. Your shelf and the plain are still yours.', 'Throw different things: in each row it feels each kind only once.'];
   const head = we === 'door' ? ['The week is over.', 'The Landlord is empty. It left a door on the plain.', 'You go outside for the first time, walk across your own garden, get smaller at the far edge, and land on a table in a bigger room.']
     : ['The week is over.'];
   return head.concat(['Things that came home this week: ' + T.homecomings + '.'], kept ? ['The oldest Thing you kept: ' + kept + '.'] : []);
@@ -1747,24 +1818,16 @@ export function weekCardLines(S) {
 function drawWeekCard(ctx, S, L, V) {
   const lines = S.over ? weekCardLines(S) : null; if (!lines) return;
   const we = weekEnd(S), pad = 16, w = L.W - 28, x = 14;
-  if (V.win3d && we === 'turned' && V.anim.turnedAt && V.now - V.anim.turnedAt < 1700) return; // the 3D window shows the room turning first
+  const turned = we === 'turned';
+  if (turned && V.anim.turnedAt && V.now - V.anim.turnedAt < 1700) return; // the window shows the room turning first
   ctx.save(); ctx.font = '600 15px system-ui, sans-serif';
   const body = []; lines.forEach((l, i) => { for (const p of wrapText(ctx, l, w - pad * 2)) body.push({ text: p, head: i === 0 }); });
-  const pic = Math.min(110, L.view * 0.22), h = pad * 2 + pic + body.length * 21 + 8, y = Math.max(8, Math.min(L.view - h - 8, (L.view - h) / 2));
-  ctx.fillStyle = 'rgba(20,18,26,0.55)'; ctx.fillRect(0, 0, L.W, L.view);
+  // a turned room's card has no picture and lies on the table, so the Landlord at its own table stays in view in the window (8 Dec)
+  const pic = turned ? -8 : Math.min(110, L.view * 0.22), h = pad * 2 + pic + body.length * 21 + 8, y0 = turned ? L.tableTop : 0, y = y0 + Math.max(8, Math.min(L.view - h - 8, (L.view - h) / 2));
+  ctx.fillStyle = turned ? 'rgba(20,18,26,0.3)' : 'rgba(20,18,26,0.55)'; ctx.fillRect(0, y0, L.W, L.view);
   ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
-  // the picture: an open door with light (the week is over), or the room on its side (turned)
-  if (we === 'turned') {
-    ctx.save(); ctx.translate(L.W / 2, y + pad + pic / 2); ctx.rotate(-0.5);
-    ctx.fillStyle = '#C9B59A'; ctx.fillRect(-pic * 0.5, -pic * 0.38, pic, pic * 0.76); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(-pic * 0.5, -pic * 0.38, pic, pic * 0.76);
-    ctx.fillStyle = '#7A6A8A'; ctx.fillRect(-pic * 0.3, -pic * 0.33, pic * 0.3, pic * 0.22); ctx.strokeRect(-pic * 0.3, -pic * 0.33, pic * 0.3, pic * 0.22); // the window, above the Landlord's roofs
-    ctx.fillStyle = '#8A5A34'; ctx.fillRect(-pic * 0.45, pic * 0.2, pic * 0.9, pic * 0.06); ctx.strokeRect(-pic * 0.45, pic * 0.2, pic * 0.9, pic * 0.06); // the table
-    ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-pic * 0.4, pic * 0.2); // the Landlord sitting on it: a terrace of five gables
-    for (let k = 0; k < 5; k++) { ctx.lineTo(-pic * 0.4 + k * pic * 0.16, pic * 0.02); ctx.lineTo(-pic * 0.32 + k * pic * 0.16, -pic * 0.06); }
-    ctx.lineTo(pic * 0.4, pic * 0.02); ctx.lineTo(pic * 0.4, pic * 0.2); ctx.closePath(); fillStroke(ctx, PLUM, 1.5);
-    for (let k = 0; k < 5; k++) { ctx.fillStyle = k === 2 ? '#7A4A2E' : YOLK; ctx.fillRect(-pic * 0.35 + k * pic * 0.16, pic * (k === 2 ? 0.08 : 0.06), pic * 0.06, pic * (k === 2 ? 0.12 : 0.06)); }
-    ctx.restore();
-  } else if (!(TOYWIN && we === 'door' && drawVisitorSlot(ctx, TOYWIN, { kind: 'landlord', state: 'husk' }, L.W / 2, y + pad + pic, pic * 0.9, pic))) drawDoor(ctx, L.W / 2, y + pad + pic, pic, we === 'door'); // the 3D look: the door's baked piece
+  // the picture: an open door with light (the week is over)
+  if (!turned && !(TOYWIN && we === 'door' && drawVisitorSlot(ctx, TOYWIN, { kind: 'landlord', state: 'husk' }, L.W / 2, y + pad + pic, pic * 0.9, pic))) drawDoor(ctx, L.W / 2, y + pad + pic * (we === 'door' ? 0.84 : 1), pic * (we === 'door' ? 0.84 : 1), we === 'door'); // the 3D look: the door's baked piece
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   body.forEach((b, i) => { ctx.font = (b.head ? '700 17px' : '500 15px') + ' system-ui, sans-serif'; ctx.fillStyle = b.head ? PLUM : INK; ctx.fillText(b.text, L.W / 2, y + pad + pic + 8 + i * 21); });
   ctx.restore();

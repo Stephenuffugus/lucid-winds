@@ -264,7 +264,7 @@ export function makeWindow3D(root, before) {
       const v = S.visitors[vid]; if (v.state !== 'husk' || v.kind === 'tide') continue; // a Tide's husk is a pond: wet ground, nothing standing
       const col = Math.max(0, Math.min(6, Math.floor(v.x / U))), row = Math.max(0, Math.min(7, Math.floor(v.z / U))), o = (row * 7 + col) * 4;
       const kind = v.kind === 'moths' ? 2 : v.kind === 'twins' ? 3 : v.kind === 'weather' ? 4 : v.kind === 'creditor' ? 6 : v.kind === 'appetite' ? 7 : v.kind === 'landlord' ? 8 : 1, room = kind === 3 || kind === 8 ? 0 : kind === 7 ? 1.2 : kind === 2 || kind === 6 ? 2.2 : 2.6;
-      cellC[o] = kind; cellC[o + 1] = Math.max(-room, Math.min(room, wx(v.x) - ((col + 0.5 - 3.5) * 8))); cellC[o + 2] = kind === 3 ? 0 : Math.max(0.4, Math.min(room, wz(v.z) - (row + 0.5) * 8 + 1.6));
+      cellC[o] = kind; cellC[o + 1] = Math.max(-room, Math.min(room, wx(v.x) - ((col + 0.5 - 3.5) * 8))); cellC[o + 2] = kind === 3 ? 0 : kind === 8 ? 2.1 /* the door stands at the back of its square: what rests there stands in its light, not in the doorway */ : Math.max(0.4, Math.min(room, wz(v.z) - (row + 0.5) * 8 + 1.6));
       if (kind === 2) cellC[o + 3] = 0.9;
       if (kind === 4) cellC[o] = 4 + Math.min(0.995, vaneTurn(v));   // the fraction is where its arrow points
       if (kind === 7) cellC[o] = 7 + Math.min(4, wellCount(v)) / 10 + 0.001;   // a well: the fraction is how many Things are down it
@@ -329,7 +329,7 @@ export function makeWindow3D(root, before) {
       if (v.kind === 'landlord') { // night seven: a terrace of seven house fronts on ten legs, as wide as the plain; its windows lit for what it still carries
         if (v.state === 'walk' && dbg.asUsher) { const [x, z] = at('v' + vid, v.x, v.z); put(wx(x), 0, wz(z), BIG, 2, Math.max(1, v.stack.length), 0, 0, 0, (64 - wz(z)) / (6 * BIG), 0, 0); } // the build before night seven's 3D: an Usher stood in (for frame times)
         else if (v.state === 'walk') { const [, z] = at('v' + vid, v.x, v.z); put(0, 0, wz(z), 1, 12, v.stack.length, 0, 0, 0, (64 - wz(z)) / 3.4, 0, 0); }
-        else if (v.state === 'dormant' && S.turned && S.turned.visitor === v.id) put(0, 0, 3.2, 1, 12, v.stack.length, 1, 0, 0, 0, 0, 0); // it sat at the table: the room turned
+        else if (v.state === 'dormant' && S.turned && S.turned.visitor === v.id) put(0, 0, 24, 1, 12, v.stack.length, 1, 0, 0, 0, 0, 0); // it sat at the table: the room turned. Far enough out that all of it and its table fit the tipped window (at 3.2, by the sill, half was cut off, 8 Dec), on the line between two rows
         continue;
       }
       if (v.kind === 'appetite') { // night six: a mouth on legs, chewing; its belly swells with what it has eaten
