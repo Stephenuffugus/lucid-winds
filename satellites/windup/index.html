@@ -75,7 +75,8 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
    thing on the bar. */
 .btn.arm{background:#7E2B18;border-color:#4A1508;box-shadow:0 2px 0 #4A1508;color:#FFE9D6}
 .btn.undo{background:#2E5A2A;border-color:#183314;box-shadow:0 2px 0 #183314;color:#E6F4E2}
-#nameChip{flex:0 1 auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the song's name is always whole: a long one takes a second line, it is never cut */
+#nameChip{flex:0 1 auto;font-size:.84rem;line-height:1.2;padding:6px 12px;overflow-wrap:anywhere;text-align:center}
 #spacer{flex:1 1 auto}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(70px + var(--safeT));
   z-index:6;background:rgba(28,19,14,.86);color:var(--cream);border:1px solid var(--brass-lo);
@@ -98,16 +99,20 @@ input[type=text],textarea{width:100%;min-height:48px;border:2px solid var(--bras
   border-radius:12px;background:var(--paper);color:var(--ink);font-family:inherit;
   font-size:1rem;padding:10px 12px}
 textarea{min-height:76px;resize:none}
-#btnMatch{flex:none;padding:10px 12px;font-size:.82rem}
+#btnMatch{flex:none;padding:6px 12px;font-size:.82rem;line-height:1.15}
+@media (max-width:480px){#btnMatch{width:88px}}
 #nameChip{min-width:0}
 #matchHead{flex:1 1 auto;min-width:0;background:rgba(28,19,14,.92);border:2px solid var(--brass-lo);border-radius:12px;
   padding:6px 10px;display:flex;flex-direction:column;gap:4px;font-size:.8rem;line-height:1.25}
-#matchHead[hidden],#btnMatch[hidden],#btnFree[hidden]{display:none}
+#matchHead[hidden],#btnMatch[hidden]{display:none}
 #matchHead:not([hidden]) + #spacer{display:none}
 #matchHead i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
 #matchHead em{display:block;height:100%;width:0;background:#7ab356;transition:width 200ms}
 #matchHead span{color:#E8C97A;font-weight:700}
-#btnFree{position:absolute;right:12px;bottom:calc(18px + var(--safeB));z-index:6}
+/* the crank screen while a tune is being matched: one row under the crank, out of its reach */
+#crankBar{position:absolute;left:8px;right:8px;max-width:420px;margin:0 auto;bottom:calc(18px + var(--safeB));z-index:6;display:flex;gap:8px}
+#crankBar[hidden],#btnNextC[hidden]{display:none}
+#crankBar .btn{flex:1 1 0;padding:10px 4px;font-size:.84rem}
 #matchBar{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(28,19,14,.94);
   border-top:2px solid var(--brass-lo);padding:8px 8px calc(10px + var(--safeB));display:none;gap:6px}
 #matchBar.on{display:flex}
@@ -159,7 +164,11 @@ body.listing #toast{top:calc(72px + var(--safeT));bottom:auto}
 
   <button class="btn big go" id="btnPunch" style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--safeB));z-index:6">PUNCH</button>
 
-  <button class="btn" id="btnFree" hidden>FREE BOX</button>
+  <div id="crankBar" hidden>
+    <button class="btn" id="btnPunchC">PUNCH</button>
+    <button class="btn" id="btnFree">FREE BOX</button>
+    <button class="btn go" id="btnNextC">NEXT TUNE</button>
+  </div>
   <div id="matchBar">
     <button class="btn go" id="btnHear">HEAR IT</button>
     <button class="btn" id="btnMine">PLAY MINE</button>
@@ -1286,7 +1295,7 @@ function stealVoices(A, now) {
   }
 }
 /* ============================ 17. THE PAGE ============================ */
-var STAMP = '20261208a';
+var STAMP = '20261208b';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0 };
 var G = { screen: 'box', strip: null, audio: null, ready: false,
@@ -2246,10 +2255,11 @@ function matchShow() {
   var head = el('matchHead');
   head.hidden = !MATCH.on;
   el('btnMatch').hidden = MATCH.on || G.screen !== 'box';
-  el('btnFree').hidden = !MATCH.on || G.screen !== 'box';
+  el('crankBar').hidden = !MATCH.on || G.screen !== 'box';
   el('wrap').classList.toggle('matching', MATCH.on);
   if (!MATCH.on) { el('matchWin').classList.remove('on'); return; }
   el('nameChip').hidden = true;
+  el('btnPunch').hidden = true;
   var t = tuneNow(), m = matchScore(t.holes, G.strip.holes);
   el('mhName').textContent = 'Tune ' + ((SAVE.match.at % TUNES.length) + 1) + ' of ' + TUNES.length + ': ' + t.name;
   el('mhBar').style.width = m.pct + '%';
@@ -2272,6 +2282,9 @@ function matchShow() {
   el('mwRings').innerHTML = rings;
   el('mwRings').setAttribute('aria-label', won + ' of ' + TUNES.length + ' tunes matched');
   el('matchWin').classList.toggle('on', m.done && PUN.on);
+  /* the way on is here too, once the tune is matched */
+  el('btnNextC').hidden = !m.done;
+  el('btnPunchC').classList.toggle('go', !m.done);
 }
 function matchEnter() {
   if (!SAVE.match) SAVE.match = { at: 0, holes: [], won: 0 };
@@ -2290,6 +2303,7 @@ function matchLeave() {
   MATCH.on = false;
   G.strip = MATCH.keep; MATCH.keep = null;
   G.advanceMm = 0; G.readAt = -leadSteps(); G.lastFired = [];
+  el('btnPunch').hidden = false;
   el('nameChip').hidden = false;
   el('nameChip').textContent = G.strip.name;
   matchShow();
@@ -2333,6 +2347,8 @@ function bindMatch() {
   el('btnCrank').addEventListener('click', toCrank);
   el('btnWinCrank').addEventListener('click', toCrank);
   el('btnNext').addEventListener('click', matchNext);
+  el('btnNextC').addEventListener('click', function () { resumeAudio(); matchNext(); punchOpen(); });
+  el('btnPunchC').addEventListener('click', function () { resumeAudio(); punchOpen(); });
 }
 
 /* AUTO PLAY, THE SWELL SCHEDULER. Two clocks. The audio clock owns every note:

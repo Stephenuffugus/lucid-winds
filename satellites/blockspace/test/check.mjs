@@ -48,11 +48,19 @@ for(let x=60;x<=320;x+=20){ await pg.mouse.move(x,470); await frames(1); }
 await pg.mouse.up(); await frames(3);
 const afterLine=await count(); ok(afterLine>=c0+2+4,'a held drag drew a line of blocks ('+(afterLine-c0-2)+' new)');
 ok(await pg.evaluate(()=>BS.S.undo[BS.S.undo.length-1].ops.length>=4),'the whole stroke is ONE undo step');
+ok(await pg.evaluate(()=>BS.S.P.blocks.length===BS.S.occ.size),'and every block of it is in the build once');
 console.log('── orbit');
-const th0=await pg.evaluate(()=>BS.CAM.theta);
-await pg.mouse.move(187,300); await pg.mouse.down(); for(let x=187;x<=300;x+=15){ await pg.mouse.move(x,300); await frames(1); } await pg.mouse.up(); await frames(3);
-ok(Math.abs(await pg.evaluate(()=>BS.CAM.theta)-th0)>0.1,'a drag orbits the camera and places nothing ('+await count()+')');
-ok(await count()===afterLine,'orbit drag did not place a block');
+/* The game reads a finger that has not moved 10 px in 350 ms as a hold, which draws. On a busy box one step of this
+   mouse can take longer than that, and then the test holds the finger still and draws a line. So the time is measured
+   here; if it was a hold by the game's own rule, the line is undone and the same drag is handed to the page at once. */
+await pg.evaluate(()=>{ const c=document.getElementById('stage'); window.__d={}; c.addEventListener('pointerdown',e=>{ __d={t:performance.now(),x:e.clientX,ms:null}; },true); c.addEventListener('pointermove',e=>{ if(__d.t&&__d.ms==null&&Math.abs(e.clientX-__d.x)>10) __d.ms=Math.round(performance.now()-__d.t); },true); });
+const orbit=async f=>{ const th=await pg.evaluate(()=>BS.CAM.theta); await f(); await frames(3); return {turn:Math.abs(await pg.evaluate(()=>BS.CAM.theta)-th),n:await count(),ms:await pg.evaluate(()=>__d.ms)}; };
+let od=await orbit(async()=>{ await pg.mouse.move(187,300); await pg.mouse.down(); for(let x=187;x<=300;x+=15){ await pg.mouse.move(x,300); await frames(1); } await pg.mouse.up(); });
+console.log('  info  the mouse took '+od.ms+' ms to move 10 px: turned '+od.turn.toFixed(2)+', '+(od.n-afterLine)+' blocks placed');
+if(od.ms>=350&&od.n!==afterLine){ console.log('  info  over 350 ms is a hold, so it drew. Undone; the same drag again without the wait'); await pg.click('#bUndo'); await frames(2);
+  od=await orbit(()=>pg.evaluate(()=>{ const c=document.getElementById('stage'), cap=c.setPointerCapture; c.setPointerCapture=()=>{}; const ev=(t,x)=>c.dispatchEvent(new PointerEvent(t,{pointerId:77,clientX:x,clientY:300,bubbles:true})); ev('pointerdown',187); for(let x=187;x<=300;x+=15) ev('pointermove',x); ev('pointerup',300); delete c.setPointerCapture; })); }
+ok(od.turn>0.1,'a drag orbits the camera and places nothing ('+od.n+')');
+ok(od.n===afterLine,'orbit drag did not place a block');
 console.log('── paint, erase, select');
 await pg.evaluate(()=>{ BS.setTool('paint'); BS.setColor(3); });
 // paint the block whose top face is actually exposed: the top of the first stack

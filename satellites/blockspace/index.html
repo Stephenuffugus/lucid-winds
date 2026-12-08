@@ -133,10 +133,19 @@ body.goal #hint{white-space:nowrap}
 .gct b{font-size:15px} .gct span{font-size:13px;color:var(--gold);font-weight:700}
 .gct i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
 .gct em{display:block;height:100%;width:0;background:var(--sage);transition:width .3s}
-#goalchip.done{border-color:var(--sage)} #gcFree{flex:none;padding:0 10px}
+#goalchip.done{border-color:var(--sage)} #goalchip.done canvas{width:44px;height:39px} #goalchip.done #gcCount{font-size:12px} #gcFree{flex:none;padding:0 10px}
 body.goal .toast{top:calc(var(--bar) + var(--st) + 112px)}
 body.goal #mbchip{top:calc(var(--bar) + var(--st) + 90px) !important}
 body.goal #hint{top:80%}
+/* the finish of today's build: the sky dims, the bars step aside, the thing alone */
+#sky::after{content:'';position:absolute;inset:0;background:#05080f;opacity:0;transition:opacity .6s}
+body.fin #sky::after{opacity:.72}
+body.fin .bar,body.fin #goalchip,body.fin .card{visibility:hidden}
+#fin{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(9vh + var(--sb));text-align:center;pointer-events:none;display:flex;flex-direction:column;gap:8px;align-items:center;text-shadow:0 2px 10px #000}
+#fin b{font-size:34px;line-height:1.1;color:var(--gold)}
+#finNext u,#gcCount u{display:inline-block;text-decoration:none;white-space:pre-wrap}
+#fin p{margin:0;font-size:19px;font-weight:700;line-height:1.3;text-wrap:balance}
+#fin span{font-size:14px;color:var(--ink);opacity:.75}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js?v=20261208a"}}</script>
@@ -324,6 +333,8 @@ body.goal #hint{top:80%}
   <button class="btn gold" id="gcFree" hidden>Free build</button>
 </div>
 
+<div id="fin" role="status" hidden><b id="finName"></b><p id="finNext"></p><span>Tap to go on</span></div>
+
 <div id="toast" class="toast"></div>
 <div id="mbchip" class="card" hidden style="top:calc(var(--bar) + var(--st) + 10px)">
   <span id="mbLabel" style="font-weight:800;color:var(--gold);padding:0 6px">Music box</span>
@@ -385,7 +396,7 @@ function goalCheck(goal,list){
       if(goal.colors) n=Math.min(n,cols.size);
       /* the count shown is against the outline, and never more than the blocks in place: one block reads 1, not 5 */
       const full=n===sh.need.length, shown=Math.min(of-1,n,Math.floor(n*of/sh.need.length));
-      if(full) return {n:of,of,done:true};
+      if(full) return {n:of,of,done:true,cells:need.map(e=>[e[0]+ox,e[1],e[2]+oz])};
       if(shown>best.n) best={n:shown,of,done:false};
     }
   }
@@ -394,7 +405,7 @@ function goalCheck(goal,list){
 // ---- GOALS_END ----
 
 /* [S1] CONFIG ------------------------------------------------------------------------ */
-const VERSION='20261208a';
+const VERSION='20261208b';
 const CHUNK=8, CAP_SOFT=3000, CAP_HARD=5000, PAL_MAX=32, UNDO_MAX=200;
 const GRIDS=[16,24,32,48];
 const $=id=>document.getElementById(id);
@@ -474,7 +485,7 @@ function applyOp(op,dir){
 function run(cmd,opts){
   // cmd = {t:'batch', ops:[...], label}
   if(!cmd.ops.length) return;
-  for(const op of cmd.ops) applyOp(op,1);
+  if(!(opts&&opts.did)) for(const op of cmd.ops) applyOp(op,1);
   S.undo.push(cmd); if(S.undo.length>UNDO_MAX) S.undo.shift();
   S.redo.length=0;
   S.P.cmdLog.push(cmd); if(S.P.cmdLog.length>2000) S.P.cmdLog.splice(0,S.P.cmdLog.length-2000);
@@ -523,7 +534,7 @@ window.addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
 
 /* [S4] THREE ------------------------------------------------------------------------- */
 const canvas=$('stage');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,stencil:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(2,devicePixelRatio||1)); renderer.setClearColor(0x000000,0);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(45,1,0.1,400);
@@ -678,11 +689,11 @@ function onUp(e){
   if(gesture==='lock') endLock();
   if(ptrs.size===0){ gesture='idle'; pinch0=null; } else if(ptrs.size===1){ gesture='idle'; pinch0=null; }
 }
-function endLock(){ if(lockBatch&&lockBatch.ops.length) run({t:'batch',ops:lockBatch.ops,label:'stroke'}); lockBatch=null; lockLast=null; }
+function endLock(){ if(lockBatch&&lockBatch.ops.length) run({t:'batch',ops:lockBatch.ops,label:'stroke'},{did:true}); /* already done block by block under the finger: done twice, every block of the line was in the build two times and undo left one behind */ lockBatch=null; lockLast=null; }
 canvas.addEventListener('pointerdown',onDown); canvas.addEventListener('pointermove',onMove);
 canvas.addEventListener('pointerup',onUp); canvas.addEventListener('pointercancel',onUp);
 canvas.addEventListener('wheel',e=>{ e.preventDefault(); CAM.dist*=e.deltaY>0?1.08:0.93; CAM.apply(); },{passive:false});
-addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return; if(FIN.on){ FIN.stop(); return; }
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); }
   else if((e.ctrlKey||e.metaKey)&&e.key==='y'){ e.preventDefault(); redo(); }
   else if(e.key==='1') setTool('build'); else if(e.key==='2') setTool('paint'); else if(e.key==='3') setTool('erase'); else if(e.key==='4') setTool('select');
@@ -1067,7 +1078,7 @@ $('pBack').onclick=()=>{ $('projects').hidden=true; };
 $('pNew').onclick=()=>{ startProject(newProject('Build '+(readIndex().length+1))); $('projects').hidden=true; };
 function duplicateProject(){ const p=JSON.parse(JSON.stringify(S.P)); p.id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); p.name=(S.P.name+' copy').slice(0,40); p.created=p.modified=Date.now(); delete p.daily; saveNow(); startProject(p); toast('Copied. You are now in the copy.'); }
 function openProject(id){ if(S.P){ S.P.thumb=makeThumb(); saveNow(); } const p=loadProject(id); if(!p){ toast('That build could not be opened'); return; } startProject(p); }
-function startProject(p){ if(typeof MB!=='undefined'&&MB.on) MB.stop(); if(typeof REPLAY!=='undefined'&&REPLAY.on) REPLAY.stop(); S.P=p; S.undo.length=0; S.redo.length=0; S.sel=null; S.dupFrom=null; S.grad=null; S.gradA=null; S.color=0; S.blocksPlaced=p.blocks.length;
+function startProject(p){ if(typeof FIN!=='undefined') FIN.stop(); if(typeof MB!=='undefined'&&MB.on) MB.stop(); if(typeof REPLAY!=='undefined'&&REPLAY.on) REPLAY.stop(); S.P=p; S.undo.length=0; S.redo.length=0; S.sel=null; S.dupFrom=null; S.grad=null; S.gradA=null; S.color=0; S.blocksPlaced=p.blocks.length;
   indexProject(); rebuildWorld(); CAM.load(p.camera); if(!p.blocks.length) CAM.reframe(); $('name').textContent=p.name; MIRRORFX.update(); setSel(null);
   setColor(p.palette.findIndex(h=>h!=null)); renderSwatches(); renderGrads(); updateBars(); $('hint').hidden=!!p.blocks.length||!$('welcome').hidden; goalRefresh(); saveNow(); }
 
@@ -1093,11 +1104,28 @@ function drawGoal(cv,goal){ const g=cv.getContext('2d'); g.clearRect(0,0,cv.widt
     face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]],col,0.45);
     face([[x,y,z],[x+1,y,z],[x+1,y+1,z],[x,y+1,z]],col,0.2); }
 }
+/* THE OUTLINE. The lowest row still open is the one to build now: its boxes glow like blocks of light, and nothing
+   behind a box shows through it. The rows above wait as one faint shape, fainter still where it crosses the
+   glowing ones (the stencil). Seven draws for the whole outline; it was two for every box. ghostAt does not read any of this: a box of
+   any row takes a tap. */
 let ghost=null;
+const GHM=(()=>{ const base={vertexColors:true,transparent:true}, depth={...base,colorWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}, off={polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,depthWrite:false};
+  const mark={stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp}, keep={stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc};
+  const M=o=>new THREE.MeshBasicMaterial(o), L=o=>new THREE.LineBasicMaterial(o);
+  return {now:[M(depth),M({...base,...off,...mark,opacity:0.58}),L({...base,opacity:0.95})], later:[M(depth),M({...base,...off,...keep,opacity:0.07}),L({...base,...keep,opacity:0.4}),L({...base,stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc,opacity:0.5})],
+    red:L({color:0xff5a3c,depthTest:false,transparent:true})}; })();
+/* faces and edges of some cells. half 0.46 = a box each; half 0.5 = one shape: no faces inside it, and the lines between its boxes dimmer than its corners */
+function goalMesh(cells,half){ const pos=[],col=[],idx=[],lp=[],lc=[], one=half===0.5, set=new Set(cells.map(c=>key(...c))), edges=new Map(), G=[1,0.69,0.2] /* #ffd87c in linear light */, lit=[0.42,0.42,0.85,0.2,0.24,0.24];
+  for(const c of cells){ const w=worldOf(c); FACES.forEach((F,f)=>{ if(one&&set.has(key(c[0]+F.n[0],c[1]+F.n[1],c[2]+F.n[2]))) return;
+    const k=pos.length/3, q=F.v.map(v=>[w.x+v[0]*2*half,w.y+v[1]*2*half,w.z+v[2]*2*half]); for(const v of q){ pos.push(...v); col.push(...G.map(g=>g*lit[f])); } idx.push(k,k+1,k+2,k,k+2,k+3);
+    for(let i=0;i<4;i++){ const e=[q[i],q[(i+1)%4]], id=e.map(v=>v.map(n=>n.toFixed(2)).join()).sort().join('|'); const h=edges.get(id); if(h) h.f.push(f); else edges.set(id,{e,f:[f]}); } }); }
+  for(const {e,f} of edges.values()){ const flat=f.length===2&&f[0]===f[1]; for(const v of e){ lp.push(...v); lc.push(...[1,0.81,0.45].map(g=>flat?g*0.3:g)); } }
+  const g=new THREE.BufferGeometry(), l=new THREE.BufferGeometry(), A=(o,n,v)=>o.setAttribute(n,new THREE.Float32BufferAttribute(v,3)); A(g,'position',pos); A(g,'color',col); g.setIndex(idx); A(l,'position',lp); A(l,'color',lc); return [g,g,l,l]; }
 function goalGhost(goal){ if(ghost){ for(const m of ghost.children) m.geometry.dispose(); scene.remove(ghost); ghost=null; }
-  if(!goal) return; ghost=new THREE.Group(); const mat=new THREE.LineBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.8}), fill=new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.14,depthWrite:false});
-  for(const c of goalCells(goal,S.P.gridSize)){ if(S.occ.has(key(...c))) continue; const box=new THREE.BoxGeometry(0.92,0.92,0.92); const l=new THREE.LineSegments(new THREE.EdgesGeometry(box),mat); const m=new THREE.Mesh(box,fill); l.position.copy(worldOf(c)); m.position.copy(l.position); ghost.add(l,m); }
-  const red=new THREE.LineBasicMaterial({color:0xff5a3c,depthTest:false,transparent:true}); for(const c of goalStray(goal)){ const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06,1.06,1.06)),red); l.position.copy(worldOf(c)); ghost.add(l); }
+  if(!goal) return; ghost=new THREE.Group(); const open=goalCells(goal,S.P.gridSize).filter(c=>!S.occ.has(key(...c))), low=Math.min(...open.map(c=>c[1]));
+  const put=(cells,half,mats,order)=>{ if(cells.length) goalMesh(cells,half).forEach((g,i)=>{ if(!mats[i]) return; const m=i>1?new THREE.LineSegments(g,mats[i]):new THREE.Mesh(g,mats[i]); m.renderOrder=order+i*0.1; ghost.add(m); }); };
+  put(open.filter(c=>c[1]===low),0.46,GHM.now,3); put(open.filter(c=>c[1]>low),0.5,GHM.later,3.5);
+  for(const c of goalStray(goal)){ const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06,1.06,1.06)),GHM.red); l.position.copy(worldOf(c)); l.renderOrder=4; ghost.add(l); }
   scene.add(ghost); }
 /* blocks that fill the opening of the outline (the doorway, the window, inside the fence), once the outline is started */
 function goalStray(goal){ const N=S.P.gridSize, has=c=>S.occ.has(key(...c)); return goalCells(goal,N).some(has)?goalCells(goal,N,'empty').filter(has):[]; }
@@ -1127,14 +1155,47 @@ function goalRefresh(){
   if(!on){ goalGhost(null); return; }
   const goal=goalOfDay(); const r=goalCheck(goal,S.P.blocks.map(b=>({p:b.p,c:paletteColor(b.f[2])})));
   let d=dailyState(); if(!d){ d=S.settings.daily={day:dayKey(),id:S.P.id,done:false}; saveSettings(); }
-  if(r.done&&!d.done){ d.done=true; (S.settings.built=S.settings.built||{})[dayKey()]=goal.id; saveSettings(); goalCheer(); }
+  if(r.done&&!d.done){ d.done=true; (S.settings.built=S.settings.built||{})[dayKey()]=goal.id; saveSettings(); goalCheer(r.cells); }
   const done=d.done, stray=done?[]:goalStray(goal); $('hint').textContent=done?'tap anywhere':'tap a glowing box'; $('goalchip').classList.toggle('done',done);
   $('gcText').textContent=done?goal.name+' built!':goal.text;
-  $('gcCount').textContent=done?'New one tomorrow':stray.length?'The red block is in the way. Erase it.':r.n+' of '+r.of+(goal.colors?' colors':' blocks')+' in place';
+  if(done) putAfter($('gcCount')); else $('gcCount').textContent=stray.length?'The red block is in the way. Erase it.':r.n+' of '+r.of+(goal.colors?' colors':' blocks')+' in place';
   $('gcBar').style.width=(done?100:Math.round(100*r.n/r.of))+'%'; $('gcFree').hidden=!done;
   drawGoal($('gcPic'),goal); goalGhost(done?null:goal);
 }
-function goalCheer(){ haptic([30,40,60]); [0,2,4,5,7].forEach((n,i)=>AUDIO.note(n,{delay:i*0.12,vel:0.7})); $('hint').hidden=true; toast('You built it! Done for today.',3200); }
+/* one line on what comes next: "Tomorrow: Table. 3 finished." */
+function goalAfter(){ const d=new Date(), n=Object.keys(S.settings.built||{}).length; return 'Tomorrow: '+goalOfDay(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)).name+'. \n'+n+' finished.'; }
+/* if it needs two lines it breaks between its two halves */
+function putAfter(el){ el.replaceChildren(...goalAfter().split('\n').map(t=>{ const i=document.createElement('u'); i.textContent=t; return i; })); }
+/* a moment later, so the last block lands first and a line being drawn by a held finger is closed off */
+function goalCheer(cells){ haptic([30,40,60]); $('hint').hidden=true; setTimeout(()=>FIN.start(cells),0); }
+/* THE FINISH: the blocks light up from the floor, a note each, while the camera goes once round. A tap skips it.
+   With reduced motion the camera stays still and the blocks light together. */
+const FIN={on:false,t0:0,mesh:null,n:0,from:null,to:null,
+  start(cells){ if(this.on||!S.P||!$('welcome').hidden||!$('projects').hidden) return;
+    if(gesture==='lock') endLock(); clearTimeout(holdTimer); ptrs.clear(); gesture='idle'; pinch0=null; setSel(null);
+    const has=new Set(cells.map(c=>key(...c))), list=cells.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]||a[2]-b[2]), n=this.n=list.length, pos=[], idx=[], at=this.at=[], bb=new THREE.Box3();
+    list.forEach((c,i)=>{ const w=worldOf(c); bb.expandByPoint(w); FACES.forEach((F,f)=>{ if(has.has(key(c[0]+F.n[0],c[1]+F.n[1],c[2]+F.n[2]))) return; const k=pos.length/3; for(const v of F.v){ pos.push(w.x+v[0],w.y+v[1],w.z+v[2]); at.push([i,[0.7,0.7,1,0.4,0.5,0.5][f]]); } idx.push(k,k+1,k+2,k,k+2,k+3); }); });
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(pos.length),3)); g.setIndex(idx);
+    this.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})); this.mesh.renderOrder=3; scene.add(this.mesh);
+    /* near enough to fill the screen, far enough that no corner leaves it on the way round */
+    bb.expandByScalar(0.5); const c=bb.getCenter(new THREE.Vector3()), sz=bb.getSize(new THREE.Vector3()), r=Math.hypot(sz.x,sz.z)/2, t=Math.tan(camera.fov*Math.PI/360);
+    const dist=Math.max(r/(t*camera.aspect*0.84),(sz.y/2+r*0.5)/(t*0.5))+r*0.5; c.y-=dist*0.05;
+    this.from={theta:CAM.theta,phi:CAM.phi,dist:CAM.dist,target:CAM.target.clone()}; this.to={phi:1.08,dist,target:c}; CAM.vth=CAM.vph=0;
+    $('finName').textContent=goalOfDay().name+' built!'; putAfter($('finNext')); $('toast').classList.remove('on'); $('fin').hidden=false; document.body.classList.add('fin');
+    const m=Math.min(8,n); for(let i=0;i<m;i++) AUDIO.note([0,2,4,5,7,9,10,12][i],{delay:0.25+i*1.2/m,vel:0.7}); [5,7,10].forEach(k=>AUDIO.note(k,{delay:1.5,vel:0.6,pack:'crystal'}));
+    this.t0=performance.now(); this.on=true; },
+  tick(){ const t=(performance.now()-this.t0)/1000, u=k=>{ k=Math.max(0,Math.min(1,k)); return k*k*(3-2*k); }, f=this.from, o=this.to, END=5.4;
+    if(!reduceMotion){ const k=u(t/0.9); CAM.theta=f.theta+Math.PI*2*u((t-0.2)/3.7); CAM.phi=f.phi+(o.phi-f.phi)*k; CAM.dist=f.dist+(o.dist-f.dist)*k; CAM.target.lerpVectors(f.target,o.target,k); }
+    const col=this.mesh.geometry.attributes.color, a=col.array, out=Math.min(1,(END-t)/0.5);
+    const lit=Array.from({length:this.n},(_,i)=>{ const k=t-0.25-(reduceMotion?0:i/this.n*1.2); return k<0?0:out*(k<0.1?k*9:0.42+0.48*Math.exp((0.1-k)*3)); });
+    this.at.forEach(([i,f],j)=>{ const v=lit[i]*f; a[j*3]=v; a[j*3+1]=v*0.52; a[j*3+2]=v*0.06; });
+    col.needsUpdate=true; if(t>=END) this.stop(); },
+  stop(){ if(!this.on) return; this.on=false; document.body.classList.remove('fin'); $('fin').hidden=true; scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh=null;
+    if(!reduceMotion){ CAM.theta%=Math.PI*2; CAM.phi=this.to.phi; CAM.dist=this.to.dist; CAM.target.copy(this.to.target); } saveSoon(); }
+};
+/* any tap goes on, and places nothing. The first half second is kept: it is the tap that came right after the last block */
+addEventListener('pointerdown',e=>{ if(!FIN.on) return; e.stopPropagation(); e.preventDefault(); if(performance.now()-FIN.t0>500) FIN.stop(); },true);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') FIN.stop(); });
 function openDaily(){
   const day=dayKey(), goal=goalOfDay(); let d=dailyState(); $('welcome').hidden=true; $('projects').hidden=true; S.settings.seenWelcome=true; saveSettings(); AUDIO.unlock();
   for(const sh of document.querySelectorAll('.sheet.open')) sh.classList.remove('open');
@@ -1305,7 +1366,7 @@ loadSettings(); document.body.classList.toggle('left',!!S.settings.left); $('sky
   requestAnimationFrame(loop);
 })();
 let lastT=0;
-function loop(t){ requestAnimationFrame(loop); CAM.tick(); FX.tick(); MB.tick(); FIREFLIES.tick(); flushChunks(4); SELFX.update(); AUDIO.listenerTick(); renderer.render(scene,camera); }
+function loop(t){ requestAnimationFrame(loop); if(FIN.on) FIN.tick(); CAM.tick(); FX.tick(); MB.tick(); FIREFLIES.tick(); flushChunks(4); SELFX.update(); AUDIO.listenerTick(); renderer.render(scene,camera); }
 /* service worker, versioned so a deploy reaches a returning player */
 if('serviceWorker' in navigator && !DEV && location.protocol.startsWith('http')){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js?v='+VERSION).then(reg=>{ reg.addEventListener('updatefound',()=>{ const nw=reg.installing; nw&&nw.addEventListener('statechange',()=>{ if(nw.state==='installed'&&navigator.serviceWorker.controller){ toast('New version ready. Reopen Blockspace to get it.',4000); } }); }); }).catch(()=>{}); }); }
 /* portal handshake: the arcade frames games with ?embed=1 and listens for ready/close */
@@ -1313,7 +1374,7 @@ if('serviceWorker' in navigator && !DEV && location.protocol.startsWith('http'))
   window.SWS_EXIT=function(){ saveNow(); if(framed){ try{ parent.postMessage({sws:'close'},'*'); }catch(e){} return; } if(document.referrer.indexOf('/portal')>=0&&history.length>1){ history.back(); } else { location.href='https://lucidwinds.com/portal/'; } };
   if(framed){ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} addEventListener('load',()=>{ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} }); } })();
 /* dev and test hook */
-if(DEV){ window.BS={S,CAM,run,undo,redo,MB,REPLAY,exportSTL,CLIP,FIREFLIES,setSky,todayPalette,copyLink,packJSON,unpackJSON,b64u,importFromHash,placeAt,eraseBlock,gravityCheck,raycast,toolAt,setTool,setColor,chunks,flushChunks,exportJSON,importText,startProject,newProject,STARTERS,AUDIO,FX,renderer,scene,camera,key,worldOf,setGrid,toggleMirror,loadPreset,expandGradient,gradientSpan,bucketFill,setPaintMode,openProjects,makeThumb,saveNow,readIndex,ghostAt,GOALS,goalOfDay,goalCheck,goalCells,dayKey,openDaily,openFree,showWelcome,goalRefresh}; }
+if(DEV){ window.BS={S,CAM,run,undo,redo,MB,REPLAY,exportSTL,CLIP,FIREFLIES,setSky,todayPalette,copyLink,packJSON,unpackJSON,b64u,importFromHash,placeAt,eraseBlock,gravityCheck,raycast,toolAt,setTool,setColor,chunks,flushChunks,exportJSON,importText,startProject,newProject,STARTERS,AUDIO,FX,renderer,scene,camera,key,worldOf,setGrid,toggleMirror,loadPreset,expandGradient,gradientSpan,bucketFill,setPaintMode,openProjects,makeThumb,saveNow,readIndex,ghostAt,GOALS,goalOfDay,goalCheck,goalCells,dayKey,openDaily,openFree,showWelcome,goalRefresh,FIN}; }
 </script>
 </body>
 </html>
