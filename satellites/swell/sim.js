@@ -33,7 +33,7 @@ var EXPORTS = ['CONFIG', 'makeRNG', 'seedFromString', 'mixSeed', 'clamp', 'smoot
   'MOODS', 'MOOD_ORDER', 'chordOf', 'distOf', 'chordPitches', 'walkNext', 'leadVoices',
   'gridStep', 'nextGrid', 'cadenceFor', 'layerGain', 'intensityAt', 'filterHz',
   'sectionForFinger', 'isHit', 'registerFor', 'panFor', 'pressureMul',
-  'ambientPlan', 'sleepGain', 'TEST'];
+  'ambientPlan', 'sleepGain', 'waveHeight', 'waveNear', 'waveVerdict', 'waveWords', 'TEST'];
 
 /* A SIM built against an overridden CONFIG. The override is a SOURCE level
    substitution of the numeric literal, not a mutation, because CONFIG is frozen

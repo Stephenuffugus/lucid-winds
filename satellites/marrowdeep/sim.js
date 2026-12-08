@@ -249,6 +249,30 @@ function testMode() {
       JSON.stringify(S.COACH_BEATS));
   }
 
+  /* ---------------- what the first roll is for (8 Dec 2026) ----------------
+   * Over two thousand new accounts: the goal the first screen names is the quest the Hall then offers, and reading
+   * it changes nothing. */
+  {
+    const S = MD.SIM, bad = [];
+    let hidden = 0, never = 0;
+    for (let i = 0; i < 2000 && bad.length < 3; i++) {
+      const st = S.newGame(Math.imul(i + 1, 2654435761) >>> 0);
+      const def = MD.GEN.newQuest(MD.mixSeed(st.seed >>> 0, 1000003), 1, {});
+      const before = JSON.stringify(def), f = S.firstTest(def), blind = def.sigils.indexOf('blindfold') >= 0;
+      const slot = def.stages[0].slots.filter(x => x.shape === 'gate')[0];
+      if (JSON.stringify(def) !== before) bad.push(i + ': it changed the quest');
+      if (!slot || f.stat !== slot.stats[0]) bad.push(i + ': stat ' + f.stat);
+      if (blind ? f.tn !== null : f.tn !== slot.tns[0]) bad.push(i + ': target ' + f.tn);
+      if (f.of !== def.stages.length || f.boss !== def.bossIds[def.bossIds.length - 1]) bad.push(i + ': depth or boss');
+      if (blind) hidden++;
+      else if (S.tensFor(4, f.tn, f.noSurge) === 0) never++;
+    }
+    ok('first roll: the trait, the target, the depth and the boss are the first quest\'s own, on 2000 accounts (' + hidden
+      + ' hide the target, ' + never + ' a d4 cannot reach)', bad.length === 0, bad.join('; '));
+    eq('first roll: a d8 reaches 4 about six times in ten', S.tensFor(8, 4, false), 6);
+    eq('first roll: a d4 cannot reach 6 where nothing surges, and the line says so', S.tensFor(4, 6, true), 0);
+  }
+
   /* ---------------- R1 the dice ---------------- */
   eq('R1.2 surge threshold plain d12', MD.surgeThreshold(12, 0), 12);
   eq('R1.2 surge threshold minus one', MD.surgeThreshold(12, 1), 11);

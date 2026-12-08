@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MARROWDEEP">
-<link rel="manifest" href="./manifest.webmanifest?v=20261123m">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261123m">
-<link rel="icon" href="./icon-192.png?v=20261123m">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208g">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208g">
+<link rel="icon" href="./icon-192.png?v=20261208g">
 <link rel="canonical" href="https://lucidwinds.com/satellites/marrowdeep/">
 <style>
 /*  MARROWDEEP
@@ -295,6 +295,29 @@ h1,h2,p{margin:0}
 .coachline{width:100%;max-width:340px;margin-top:8px;padding:10px 12px;border-left:2px solid var(--lantern);
   border-radius:4px;background:rgba(232,180,92,.07);font-size:.8rem;line-height:1.5;color:var(--bone);text-align:left}
 #shCoach{max-width:420px}   /* the sheet's line is as wide as the party row above it */
+/* A GOAL IN SIGHT (8 Dec 2026): a new player's first roll and first quest. The trait the
+   gate asks for is lit with the number to reach beside its die, and the other three wait
+   dim until their turn. Nobody with a save from before this ever gets the class. */
+.goalline{width:100%;max-width:340px;margin-top:10px;font-size:1rem;line-height:1.45;color:var(--bone);
+  text-align:center;text-wrap:balance}
+.goaltest{width:100%;max-width:340px;margin-top:12px;font-size:.85rem;line-height:1.45;color:var(--lantern);
+  text-align:center;text-wrap:balance}
+.dietile.wait{opacity:.45}
+.dietile.lit{flex:1.9 1 0;border-color:var(--lantern);background:rgba(232,180,92,.08)}
+.dietile .needrow{display:flex;align-items:flex-start;justify-content:center;gap:10px}
+.dietile .needdie{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dietile .need{display:flex;flex-direction:column;align-items:center;color:var(--lantern);font-size:1.9rem;line-height:38px}
+.dietile .need i{font-style:normal;font-size:.7rem;line-height:1.2;letter-spacing:.02em;margin-top:5px;white-space:nowrap}
+.prerollcard .dicerow{margin-bottom:4px;gap:6px}
+.prerollcard .needrow{gap:5px}   /* the card is narrower than the roll screen, and the words touched the tile's edge */
+/* the way down, drawn: you at the top with the lantern, a rung for every stage, the boss under the last */
+#creShaft{width:100%;max-width:340px;height:min(36vh,270px);flex:0 1 auto;min-height:0;margin-top:16px;display:block}
+#creShaft[hidden]{display:none}
+#creShaft text{font-size:13px;letter-spacing:.08em;fill:var(--bone);text-anchor:middle;font-family:inherit}
+#creShaft .rung{stroke:rgba(230,220,198,.42);stroke-width:2;stroke-linecap:round}
+#creShaft .wall{stroke:rgba(230,220,198,.2);stroke-width:1.5;fill:none}
+#creShaft .boss{fill:var(--marrow)}
+.firsthint{width:100%;font-size:.85rem;line-height:1.35;color:var(--lantern);text-align:center;margin-bottom:8px}
 /* a row the purse cannot pay yet: its title goes quiet, the tap still says why */
 .card.pick.short .cname{color:var(--muted)}
 /* #spBody is the full width of the body; at 412 its 340 px cards packed left (Hall shots) */
@@ -413,6 +436,11 @@ h1,h2,p{margin:0}
   .asp{padding:6px 7px;gap:2px}
   .barlabel{margin-top:3px}
   .strainbar{margin-top:5px}
+  /* the lit die's tile holds a die and a number side by side: at 320 "OR MORE" ran 3 px out of it */
+  .dietile.lit{flex-grow:2.3}
+  .dietile .needrow{gap:3px}
+  .dicerow{gap:5px}
+  #creShaft{margin-top:6px}
   /* A2.5c: four gear tiles in a 288 px row leave 57 px for a word like "positioning"; two columns leave 131 */
   .slots{grid-template-columns:repeat(2,1fr)}
 }
@@ -487,14 +515,17 @@ h1,h2,p{margin:0}
     <div id="howLines" style="width:100%"></div>
     <div class="spacer"></div>
   </div>
-  <div class="pin col"><a class="btn small" id="lnkPrivacy" href="privacy.html?v=20261123m" style="text-decoration:none">PRIVACY</a><button class="btn small" id="btnCoachAgain">SHOW ME AGAIN</button><button class="btn primary" id="btnGotIt">GOT IT</button></div>
+  <div class="pin col"><a class="btn small" id="lnkPrivacy" href="privacy.html?v=20261208g" style="text-decoration:none">PRIVACY</a><button class="btn small" id="btnCoachAgain">SHOW ME AGAIN</button><button class="btn primary" id="btnGotIt">GOT IT</button></div>
 </section>
 
 <!-- ROLLING A CHARACTER IS THE THRILL (pillar 1): one screen, one tap, then one choice. -->
 <section class="screen" id="scr-creation">
   <div class="body">
     <p class="label" id="creTitle">A NEW HAND</p>
+    <p class="goalline" id="creGoal" hidden></p>
     <div class="dicerow" id="creDice"></div>
+    <p class="goaltest" id="creTest" hidden></p>
+    <svg id="creShaft" viewBox="0 0 200 200" aria-hidden="true" hidden></svg>
     <p class="label" id="creOriginLabel" hidden>WHERE THEY CAME FROM</p>
     <div class="card origincard" id="creOrigin" hidden></div>
     <p class="label" id="creCallLabel" hidden>PICK ONE</p>
@@ -567,7 +598,7 @@ h1,h2,p{margin:0}
     <div class="challenges" id="qChallenges"></div>
     <div class="party" id="qParty"></div>
   </div>
-  <div class="pin questpin"><button class="btn primary" id="btnResolve">RESOLVE</button></div>
+  <div class="pin questpin"><p class="firsthint" id="qFirst" aria-live="polite" hidden></p><button class="btn primary" id="btnResolve">RESOLVE</button></div>
 </section>
 
 <!-- The pre roll strip appears ONLY when there is a decision on it. A quest the
@@ -729,7 +760,7 @@ h1,h2,p{margin:0}
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261208g" defer></script>
 <script>
 /*  MARROWDEEP, one file.
     Layer order: BALANCE, RNG, DATA, EFFECTS, DICE, GEN, SIM  (the engine, between
@@ -3493,7 +3524,23 @@ var MD = (function () {
     return null;
   }
 
+  /* ---------------- what the first roll is for (8 Dec 2026) ----------------
+   * Read off the quest the Hall is about to offer, and nothing here changes it: the boss at the bottom, how many
+   * stages down it is, and the named stat and target of the first stage's gate. A Blindfold quest hides its targets,
+   * so this does too. `tensFor` is the plain die against that target, out of ten, for a line and not for a roll. */
+  function firstTest(def) {
+    var slots = def.stages[0].slots, i, g = null;
+    for (i = 0; i < slots.length; i++) {
+      if (!slots[i].stats[0]) continue;
+      if (!g || (slots[i].shape === 'gate' && g.shape !== 'gate')) g = slots[i];
+    }
+    return { stat: g ? g.stats[0] : null, tn: g && def.sigils.indexOf('blindfold') < 0 ? g.tns[0] : null,
+      noSurge: def.sigils.indexOf('hollowAir') >= 0, boss: def.bossIds[def.bossIds.length - 1], of: def.stages.length };
+  }
+  function tensFor(die, tn, noSurge) { return Math.round(passProb(die, tn, { noSurge: !!noSurge }) * 10); }
+
   var SIM = {
+    firstTest: firstTest, tensFor: tensFor,
     newGame: newGame, newAccount: newAccount, byId: byId, unlockedDepths: unlockedDepths,
     addCharacter: addCharacter, seedRoster: seedRoster,
     startQuest: startQuest, assign: assign, resolveNext: resolveNext, endStage: endStage,
@@ -5422,7 +5469,24 @@ var DATA_BANKS = {
       "tn": "{tn} is the target. The die, and whatever you carry, has to reach {tn} to pass.",
       "push": "PUSH costs one Strain before the roll and adds two to the total. Tap it and watch the odds move.",
       "surge": "The die turned over, so it rolled again and the rolls were added. It keeps turning over for as long as it can.",
-      "strain": "The pips are Strain. When every pip on a body is filled, that body dies. Leaving someone on the bench clears some of it."
+      "strain": "The pips are Strain. When every pip on a body is filled, that body dies. Leaving someone on the bench clears some of it.",
+      "goal": "Stage {n} of {of} on the way down to beat {boss}. Reach {tn} here to pass."
+    },
+    "first": {
+      "goal": "Go down {of} stages and beat {boss}. You are at the top.",
+      "test": "The first gate tests {stat}. Reach {tn} to pass.",
+      "testHidden": "The first gate tests {stat}. Its number is hidden.",
+      "got": "{stat} d{die} reaches {tn} about {ten} times in 10.",
+      "gotNever": "A d{die} cannot reach {tn} down there. Send somebody else.",
+      "gotHidden": "{stat} is a d{die}. A bigger die rolls higher.",
+      "orMore": "OR MORE",
+      "hidden": "HIDDEN",
+      "person": "ROLL A PERSON",
+      "here": "YOU",
+      "pick": "Tap a person.",
+      "place": "Now tap a card for {name}.",
+      "more": "Now tap another person.",
+      "ready": "RESOLVE rolls the dice."
     },
     "ui": {
       "BEGIN": "BEGIN",
@@ -5621,6 +5685,19 @@ var GAME = (function () {
   var COACH_OFF = (function () {
     try { return /[?&]test=1(&|$)/.test(location.search); } catch (e) { return false; }
   })();
+  /* A GOAL IN SIGHT (8 Dec 2026). `first` is true from the moment this build makes a new
+   * account until its first quest ends. It lives in its own key, so the save is the shape it
+   * always was and a save from before this never has it. The coach stays the one mouth: on a
+   * first account its target beat says what the descent is for and how deep this is, and it is
+   * still one beat, one flag, said once. */
+  var FIRST_KEY = 'lw_marrowdeep_first', first = false;
+  function firstKeep(on) { first = !!on; try { localStorage.setItem(FIRST_KEY, on ? '1' : '0'); } catch (e) {} }
+  function bossName(id) {
+    var b = (MD.data().bosses || []).filter(function (x) { return x.id === id; })[0];
+    return (b ? b.name : id).replace(/ /g, '\u00a0');   /* a name is never broken over two lines */
+  }
+  function fl(key, rec) { return VIEW.fill(VIEW.line('first.' + key), rec); }
+
   var coachLog = [];
   function coachAt(screen, ctx, hostId) {
     var host = $(hostId);
@@ -5632,7 +5709,13 @@ var GAME = (function () {
     if (!kind) return null;
     SAVE.write(function (s) { s.seen = s.seen || {}; s.seen[kind] = 1; });
     /* a line names what is on THIS screen: the target beat carries the real target */
-    host.textContent = VIEW.fill(VIEW.line('coach.' + kind), ctx);
+    var say = 'coach.' + kind, q = G.state && G.state.quest;
+    if (kind === 'tn' && first && q) {
+      say = 'coach.goal';
+      ctx = { tn: ctx.tn, n: MD.SIM.currentStage(G.state).n, of: q.def.stages.length,
+        boss: bossName(q.def.bossIds[q.def.bossIds.length - 1]) };
+    }
+    host.textContent = VIEW.fill(VIEW.line(say), ctx);
     host.hidden = false;
     coachLog.push({ kind: kind, screen: screen });
     return kind;
@@ -5665,8 +5748,61 @@ var GAME = (function () {
     $('btnRoll').textContent = ui('ROLL');
     $('btnKeep').hidden = true;
     $('btnReroll').hidden = true;
+    G.goal = first && acct().freeRolls > 0 ? MD.SIM.firstTest(offerFor(1)) : null;
+    if (G.goal) $('creTitle').textContent = $('creTitle').textContent.replace('A NEW HAND', fl('person'));
+    paintGoal(null);
     paintDice(null);
     VIEW.show('creation');
+  }
+  /* before the roll: what the descent is for, where you stand, which trait the first gate
+     asks for. After it: what the die you got is worth against that gate. */
+  function paintGoal(stats) {
+    var t = G.goal, on = !!(t && t.stat);
+    $('creGoal').hidden = !on || !!stats;
+    /* an svg has no hidden property: setting one left the attribute on and the drawing never showed */
+    $('creShaft').toggleAttribute('hidden', !on || !!stats);
+    $('creTest').hidden = !on;
+    if (!on) return;
+    var rec = { of: t.of, boss: bossName(t.boss), stat: VIEW.STAT_NAME[t.stat], tn: t.tn };
+    if (stats) {
+      rec.die = stats[t.stat];
+      rec.ten = t.tn ? MD.SIM.tensFor(rec.die, t.tn, t.noSurge) : 0;
+      $('creTest').textContent = fl(!t.tn ? 'gotHidden' : (rec.ten ? 'got' : 'gotNever'), rec);
+      return;
+    }
+    $('creGoal').textContent = fl('goal', rec);
+    $('creTest').textContent = fl(t.tn ? 'test' : 'testHidden', rec);
+    paintShaft($('creShaft'), t.of, rec.boss);
+  }
+  function paintShaft(sv, of, boss) {
+    var NS = 'http://www.w3.org/2000/svg', top = 34, step = 22, i, foot = top + of * step;
+    function put(tag, at, txt) {
+      var e = document.createElementNS(NS, tag), k;
+      for (k in at) e.setAttribute(k, at[k]);
+      if (txt) e.textContent = txt;
+      sv.appendChild(e);
+    }
+    clear(sv);
+    sv.setAttribute('viewBox', '0 0 200 ' + (foot + 36));
+    put('circle', { cx: 100, cy: 22, r: 18, fill: 'rgba(232,180,92,.16)' });
+    put('circle', { cx: 100, cy: 22, r: 6, fill: 'var(--lantern)' });
+    put('text', { x: 142, y: 27 }, fl('here'));
+    put('path', { 'class': 'wall', d: 'M76 ' + top + ' V' + foot + ' M124 ' + top + ' V' + foot });
+    for (i = 1; i <= of; i++) {
+      put('path', { 'class': 'rung', d: 'M84 ' + (top + i * step - 8) + ' H116' });
+      put('text', { x: 142, y: top + i * step - 3, opacity: 0.62 }, String(i));
+    }
+    put('path', { 'class': 'boss', d: 'M100 ' + (foot - 6) + ' l11 10 l-11 10 l-11 -10 Z' });
+    put('text', { x: 100, y: foot + 31 }, boss);
+  }
+  /* four dice in a row: the one being asked for lit, with the number to reach beside it */
+  function litTile(t, svg, num, tn) {
+    var row = el('div', 'needrow'), left = el('div', 'needdie'), n = el('div', 'need', tn ? String(tn) : '?');
+    t.classList.add('lit');
+    left.appendChild(svg); left.appendChild(num);
+    n.appendChild(el('i', null, fl(tn ? 'orMore' : 'hidden')));
+    row.appendChild(left); row.appendChild(n);
+    t.appendChild(row);
   }
 
   function paintDice(stats, tumbling) {
@@ -5676,8 +5812,10 @@ var GAME = (function () {
       var t = el('div', 'dietile ' + st + (tumbling ? ' tumbling' : ''));
       t.appendChild(el('span', 'st', VIEW.STAT_NAME[st]));
       var size = stats ? stats[st] : 8;
-      t.appendChild(use(VIEW.dieGlyph(size), ''));
-      t.appendChild(el('span', 'num', stats ? 'd' + size : '?'));
+      var dsvg = use(VIEW.dieGlyph(size), ''), dnum = el('span', 'num', stats ? 'd' + size : '?');
+      if (G.goal && st === G.goal.stat) litTile(t, dsvg, dnum, G.goal.tn);
+      else { t.appendChild(dsvg); t.appendChild(dnum); }
+      if (G.goal && G.goal.stat && st !== G.goal.stat && (!stats || tumbling)) t.classList.add('wait');
       t.id = 'die-' + st;
       host.appendChild(t);
     }
@@ -5694,6 +5832,7 @@ var GAME = (function () {
     window.setTimeout(function () {
       paintDice(made.stats, false);
       AUDIO.play('settle');
+      paintGoal(made.stats);
       showOriginAndCallings(made);
     }, settle);
     $('btnRoll').hidden = true;
@@ -6089,6 +6228,16 @@ var GAME = (function () {
         host.appendChild(p);
       })(ch(q.party[i]));
     }
+    boardHint();
+  }
+  /* what to touch next, on the first stage of a first quest only, in the room that was
+     empty over RESOLVE: a card tapped before a person does nothing, and nothing said so */
+  function boardHint() {
+    var h = $('qFirst'), slots = G.plan.slots || [], held = slots.some(function (x) { return x && x.chars && x.chars.length; });
+    h.hidden = !first || MD.SIM.currentStage(G.state).n !== 1;
+    if (h.hidden) return;
+    h.textContent = G.sel ? fl('place', { name: ch(G.sel).name.split(' ')[0] })
+      : fl(!$('btnResolve').disabled ? 'ready' : (held ? 'more' : 'pick'));
   }
   /* A2.5b: a party card's name as a first and a rest, so a narrow phone can show the first
      name alone. At 320 the full name wrapped to two lines, 28 px, on boards that ran 26 px
@@ -6143,6 +6292,7 @@ var GAME = (function () {
     }
     $('btnResolve').disabled = !ok;
     $('btnResolve').textContent = ui('RESOLVE');
+    boardHint();
   }
 
   function doResolve() {
@@ -6232,9 +6382,21 @@ var GAME = (function () {
     var c = clear($('prCard'));
     c.appendChild(el('div', 'cname', pre.who.name));
     var dl = el('div', 'dieline');
-    var g = use(VIEW.dieGlyph(MD.effStat(pre.who, pre.stat)), 'bigdie');
-    g.style.color = 'var(--' + pre.stat + ')';
-    dl.appendChild(g);
+    if (first) {
+      dl = el('div', 'dicerow');
+      MD.STATS.forEach(function (st) {
+        var t = el('div', 'dietile ' + st), d = MD.effStat(pre.who, st);
+        t.appendChild(el('span', 'st', VIEW.STAT_NAME[st]));
+        var sv = use(VIEW.dieGlyph(d), ''), nm = el('span', 'num', 'd' + d);
+        if (st === pre.stat) litTile(t, sv, nm, pre.tn);
+        else { t.classList.add('wait'); t.appendChild(sv); t.appendChild(nm); }
+        dl.appendChild(t);
+      });
+    } else {
+      var g = use(VIEW.dieGlyph(MD.effStat(pre.who, pre.stat)), 'bigdie');
+      g.style.color = 'var(--' + pre.stat + ')';
+      dl.appendChild(g);
+    }
     c.appendChild(dl);
     c.appendChild(el('div', 'total', VIEW.STAT_NAME[pre.stat] + '  against  ' + pre.tn));
     var odds = buildOdds(pushed);
@@ -6711,6 +6873,7 @@ var GAME = (function () {
 
   /* ---------- aftermath ---------- */
   function afterQuest() {
+    if (first) firstKeep(false);
     var out = MD.SIM.endQuest(G.state, G.rng);
     persist();
     bridgeWall();
@@ -7234,9 +7397,14 @@ var GAME = (function () {
        so every "seeded" run was actually a different game and nothing that
        depended on reproducing one could work. A state that already exists is
        kept; only a cold start makes one. */
+    var fresh = !SAVE.read().account;
     if (!G.state && !restore()) {
       G.state = MD.SIM.newGame((Math.floor(performance.now()) * 2654435761) >>> 0);
       persist();
+    }
+    if (!COACH_OFF) {
+      if (fresh) firstKeep(true);
+      else try { first = localStorage.getItem(FIRST_KEY) === '1'; } catch (e) {}
     }
     G.rng = rngFor(1);
     if (acct().freeRolls > 0 && G.state.roster.length < 3) beginCreation();
@@ -7246,7 +7414,7 @@ var GAME = (function () {
 
   return { wire: wire, begin: begin, G: G, drive: drive, openHall: openHall, beginCreation: beginCreation,
     coachAgain: coachAgain, coachLog: function () { return coachLog.slice(); },
-    coachOff: function () { return COACH_OFF; } };
+    coachOff: function () { return COACH_OFF; }, firstOn: function () { return first; } };
 })();
 
 /* ============================== AUDIO ==============================
@@ -7626,7 +7794,7 @@ var TEST = (function () {
 // ---- TEST_EXPORT_END ----
 
 /* ============================== BOOT ============================== */
-var STAMP = '20261123m';
+var STAMP = '20261208g';
 
 var BOOT = (function () {
   'use strict';
@@ -7708,7 +7876,7 @@ var BOOT = (function () {
     /* A2.1: what the coach has said this session, what the save remembers, and
        whether it is switched off by ?test=1. Read only; nothing here sets a flag. */
     coach: function () {
-      return { off: GAME.coachOff(), log: GAME.coachLog(), seen: SAVE.read().seen, beats: MD.SIM.COACH_BEATS.slice() };
+      return { first: GAME.firstOn(), off: GAME.coachOff(), log: GAME.coachLog(), seen: SAVE.read().seen, beats: MD.SIM.COACH_BEATS.slice() };
     },
     renderAudio: function (secs, opts) { return AUDIO.renderAudio(secs, opts); },
     audioRoll: function () { return AUDIO.renderRoll(); },

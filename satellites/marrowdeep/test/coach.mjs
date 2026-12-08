@@ -22,6 +22,13 @@
  *      unseen in the save and the target comes back on the next check.
  *   5. `?test=1`: a whole quest and not one line, and no flag written.
  *
+ * 8 Dec 2026, a goal in sight. On an account this build makes, until its first quest
+ * ends, the target beat is the GOAL line (the stage, the way down, the boss, the number
+ * to reach): still one beat, one flag, said once. The first roll screen names the same
+ * goal, lights the trait the first gate asks for and holds the other three dim until
+ * the roll, and every pre roll of that quest lights the one it tests. A save from before
+ * this hears the old target line and sees none of it.
+ *
  * ⛔ Nothing here sets a flag. The only ways a flag moves are the coach showing
  * a line, SHOW ME AGAIN being tapped, and a fixture reloaded into.
  */
@@ -41,13 +48,15 @@ const look = page => page.evaluate(() => {
     if (r.height > 1 && r.width > 1) text = host.textContent;
   }
   const lines = (window.MD_DEV.data().lines || {}).coach || {};
-  let kind = null, filled = true;
+  let kind = null, filled = true, goal = false;
   /* a line may be a template ("{tn} is the target"): it matches when every
      placeholder was filled with a number, and a brace left on the glass is a fault */
   for (const k of Object.keys(lines)) {
-    const rx = new RegExp('^' + lines[k].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(\\d+)') + '$');
+    const rx = new RegExp('^' + lines[k].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{boss\}/g, '(.+)').replace(/\{\w+\}/g, '(\\d+)') + '$');
     if (text !== null && rx.test(text)) kind = k;
   }
+  /* the goal line IS the target beat, in a first account's words */
+  if (kind === 'goal') { kind = 'tn'; goal = true; }
   if (text !== null && /[{}]/.test(text)) filled = false;
   let tn = null;
   if (kind === 'tn') {
@@ -55,12 +64,16 @@ const look = page => page.evaluate(() => {
     const r = q && (q.held ? q.held.res : null);
     const shown = document.querySelector('#scr-' + s + ' .prerollcard .total, #scr-' + s + ' .resultcard .total');
     const m = shown ? /(\d+)\s*$/.exec(shown.textContent.trim()) : null;
-    tn = { said: Number((/^(\d+)/.exec(text) || [])[1]), card: m ? Number(m[1]) : null };
+    tn = { said: Number(((goal ? /Reach (\d+)/ : /^(\d+)/).exec(text) || [])[1]), card: m ? Number(m[1]) : null };
   }
   let gap = null;
   const card = document.querySelector('#scr-' + s + ' .prerollcard, #scr-' + s + ' .resultcard');
   if (text !== null && card && host) gap = card.getBoundingClientRect().top - host.getBoundingClientRect().bottom;
-  return { screen: s, text: text, kind: kind, filled: filled, tn: tn, gap: gap };
+  /* which of the four dice on this card are lit and which wait */
+  const row = document.querySelectorAll('#scr-' + s + ' .prerollcard .dietile');
+  const dice = { n: row.length, lit: 0, wait: 0 };
+  row.forEach(e => { if (e.classList.contains('lit')) dice.lit++; if (e.classList.contains('wait')) dice.wait++; });
+  return { screen: s, text: text, kind: kind, filled: filled, tn: tn, gap: gap, goal: goal, dice: dice };
 });
 
 async function createThree(page) {
@@ -189,11 +202,25 @@ async function play(page, until) {
 const WHERE = { tn: ['preroll', 'result'], push: ['preroll'], surge: ['result'], strain: ['sheet'] };
 const shown = walk => walk.seen.filter(L => L.text);
 
+/* the first roll screen: what it says and which dice are lit */
+const roll = page => page.evaluate(() => {
+  const on = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().height > 1; };
+  const n = c => document.querySelectorAll('#creDice .dietile.' + c).length;
+  const need = document.querySelector('#creDice .need');
+  return { goal: on('creGoal') ? document.getElementById('creGoal').textContent : '', test: on('creTest') ? document.getElementById('creTest').textContent : '',
+    shaft: on('creShaft'), lit: n('lit'), wait: n('wait'), need: need ? need.firstChild.textContent : '' };
+});
+
 /* ---- 1. a fresh account, a whole quest ------------------------------------ */
 {
   const { browser, page, errors } = await open(base, { width: 375, height: 667 });
   await page.evaluate(n => window.MD_DEV.seed(n), SEED);
   await tap(page, '#btnBegin');
+  await waitScreen(page, 'creation');
+  const r0 = await roll(page);
+  say(/^Go down 6 stages and beat The\s.+\. You are at the top\.$/.test(r0.goal) && r0.shaft, 'the first roll screen names the goal and draws the way down: ' + JSON.stringify(r0.goal));
+  say(r0.lit === 1 && r0.wait === 3 && !!r0.need && r0.test.indexOf('Reach ' + r0.need) > 0,
+    'one trait lit with the number to reach beside it, three waiting (' + r0.lit + ', ' + r0.need + ', ' + r0.wait + ')');
   await createThree(page);
   await deployAll(page);
   const w = await play(page);
@@ -201,11 +228,17 @@ const shown = walk => walk.seen.filter(L => L.text);
   const lines = await page.evaluate(() => window.MD_DEV.data().lines.coach || {});
   const glass = shown(w);
 
+  const pres = w.seen.filter(L => L.screen === 'preroll');
+  say(pres.length > 0 && pres.every(L => L.dice.n === 4 && L.dice.lit === 1 && L.dice.wait === 3),
+    'every pre roll of a first quest lights one die of four (' + pres.length + ' of them)');
+  say(dev.first === false, 'and that ends with the first quest');
   say(dev.off === false, 'the coach is on without ?test=1');
   say(glass.every(L => L.filled), 'no coach line on the glass carries an unfilled brace');
   const tnLine = glass.filter(L => L.kind === 'tn')[0];
   say(!!tnLine && tnLine.tn && tnLine.tn.said === tnLine.tn.card,
     'the target line names the target on its own card (' + (tnLine && tnLine.tn ? 'said ' + tnLine.tn.said + ', the card says ' + tnLine.tn.card : 'no target line') + ')');
+  say(!!tnLine && tnLine.goal && /^Stage 1 of 6 on the way down to beat The\s/.test(tnLine.text),
+    'and on a first account it says what the descent is for and how deep this is: ' + JSON.stringify(tnLine && tnLine.text));
   /* the line sits directly over its card, so the eye ties the two: at 412 wide the
      first draft put the veil's whole spacer, about 400 CSS px, between them */
   const cardBound = glass.filter(L => L.gap !== null);
@@ -250,6 +283,7 @@ const shown = walk => walk.seen.filter(L => L.text);
   say(checks >= 3, 'the second quest after the reload played ' + checks + ' checks (at least three, or this proves nothing)');
   say(shown(w2).length === 0 && dev2.log.length === 0,
     'after a reload into the same save the coach says nothing (' + shown(w2).map(L => L.kind).join(', ') + ')');
+  say(w2.seen.every(L => L.dice.n === 0), 'and a second quest has the card as it was, one big die');
 
   /* ---- 3. a save from before the coach, as a fixture, reloaded into --------- */
   const old = await page.evaluate(() => {
@@ -266,6 +300,7 @@ const shown = walk => walk.seen.filter(L => L.text);
   const firstOld = shown(w3)[0];
   say(!!firstOld && (firstOld.kind === 'tn' || firstOld.kind === 'surge'),
     'a save from before the coach hears it on its next check (' + (firstOld ? firstOld.kind + ' on ' + firstOld.screen : 'nothing was said') + ')');
+  say(!!firstOld && !firstOld.goal && firstOld.dice.n === 0, 'in the old words and on the old card: ' + JSON.stringify(firstOld && firstOld.text));
   await browser.close();
 }
 
@@ -306,7 +341,7 @@ const shown = walk => walk.seen.filter(L => L.text);
   await deployAll(page);
   const w = await play(page);
   const dev = await page.evaluate(() => window.MD_DEV.coach());
-  say(dev.off === true, 'the coach knows it is off at ?test=1');
+  say(dev.off === true && dev.first === false, 'the coach knows it is off at ?test=1, and the goal with it');
   say(w.moments.check > 5, 'the ?test=1 walk played a real quest (' + w.moments.check + ' checks)');
   say(shown(w).length === 0 && dev.log.length === 0, 'at ?test=1 not one coach line in a whole quest ('
     + shown(w).map(L => L.kind + '@' + L.screen).join(', ') + ')');

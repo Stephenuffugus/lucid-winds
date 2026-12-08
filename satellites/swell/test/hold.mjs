@@ -27,7 +27,7 @@
 import { serve, open, reporter, sleep } from './harness.mjs';
 
 const { base, close } = await serve();
-const { browser, page, errors } = await open(base);
+const { browser, page, errors } = await open(base, { known: true });
 const { fails, say } = reporter();
 const dev = (fn, ...a) => page.evaluate(fn, ...a);
 

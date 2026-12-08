@@ -164,7 +164,24 @@
     "tn": "{tn} is the target. The die, and whatever you carry, has to reach {tn} to pass.",
     "push": "PUSH costs one Strain before the roll and adds two to the total. Tap it and watch the odds move.",
     "surge": "The die turned over, so it rolled again and the rolls were added. It keeps turning over for as long as it can.",
-    "strain": "The pips are Strain. When every pip on a body is filled, that body dies. Leaving someone on the bench clears some of it."
+    "strain": "The pips are Strain. When every pip on a body is filled, that body dies. Leaving someone on the bench clears some of it.",
+    "goal": "Stage {n} of {of} on the way down to beat {boss}. Reach {tn} here to pass."
+  },
+  "first": {
+    "goal": "Go down {of} stages and beat {boss}. You are at the top.",
+    "test": "The first gate tests {stat}. Reach {tn} to pass.",
+    "testHidden": "The first gate tests {stat}. Its number is hidden.",
+    "got": "{stat} d{die} reaches {tn} about {ten} times in 10.",
+    "gotNever": "A d{die} cannot reach {tn} down there. Send somebody else.",
+    "gotHidden": "{stat} is a d{die}. A bigger die rolls higher.",
+    "orMore": "OR MORE",
+    "hidden": "HIDDEN",
+    "person": "ROLL A PERSON",
+    "here": "YOU",
+    "pick": "Tap a person.",
+    "place": "Now tap a card for {name}.",
+    "more": "Now tap another person.",
+    "ready": "RESOLVE rolls the dice."
   },
   "ui": {
     "BEGIN": "BEGIN",

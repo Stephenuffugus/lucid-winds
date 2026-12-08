@@ -404,3 +404,15 @@ six Sigils, nine statuses and eight portraits are NOT drawn: nothing on any scre
 **2026-09-14 — layout law 12: every `<use>` on a measured screen, at three widths, points at a drawn `<symbol>`,
 and the law has to have measured at least one.**
 Why: an absent symbol paints nothing and throws nothing, so no rectangle, contrast or console law could see it.
+
+## A goal in sight (8 Dec 2026)
+
+- **The first roll screen names the goal, draws the way down and lights the trait the first gate asks for.** All of it
+  is read off the first quest the Hall is about to offer (`SIM.firstTest`, pure, tested over 2000 accounts). A
+  Blindfold quest hides its numbers, so the lit die shows a question mark there.
+- **Only an account this build makes sees it, and only until its first quest ends.** The mark is its own key,
+  `lw_marrowdeep_first`; the save is the shape it was. A save from before hears the old target line on the old card.
+- **The coach is still the one mouth.** On a first account its target beat is `coach.goal` in place of `coach.tn`:
+  one beat, one flag, said once.
+- **The first board says what to tap next**, in the empty room over RESOLVE: a card tapped before a person does
+  nothing, and nothing said so.

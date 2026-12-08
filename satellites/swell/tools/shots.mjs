@@ -54,8 +54,8 @@ const lift = (page, x, y, id) => page.evaluate((x, y, id) => {
 for (const key of Object.keys(SIZES)) {
   const size = SIZES[key];
   const { browser, page } = await open(base, size);
-  await page.evaluate(() => localStorage.setItem('lw_swell_v1',
-    JSON.stringify({ v: 1, mood: 'dawn', tilt: 0, motion: 1, seen: { how: 1 } })));
+  await page.evaluate(() => { localStorage.setItem('lw_swell_first', '3'); localStorage.setItem('lw_swell_v1',
+    JSON.stringify({ v: 1, mood: 'dawn', tilt: 0, motion: 1, seen: { how: 1 } })); });
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.SWELL_DEV && window.SWELL_DEV.frames() > 2, { timeout: 30000 });
   const mid = await page.evaluate(() => ({ x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight * 0.55) }));
