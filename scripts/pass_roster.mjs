@@ -95,7 +95,7 @@ for (const s of [...new Set(ready)].sort()) {
   if (miss.length) { out.push(`${s}: no tag for ${miss.join(', ')}`); continue; }
   const path = placeOf(g.url), file = fileOf(path), src = page(file);
   if (src === null) { out.push(`${s}: no page at ${file} (it opens on another site)`); continue; }
-  const rec = { title: g.name, path, category: g.cat, tags: {} };
+  const rec = { title: g.name, path, category: g.cat, shelf: ready.indexOf(s), tags: {} };   /* shelf: its place in shelves.json, ready then classics */
   for (const t of TAGS) rec.tags[t] = g.tags[t].value;
   if (old) rec.firm = false;
   const line = (pages[s.replace(/^play-/, '')] || {}).tagline;

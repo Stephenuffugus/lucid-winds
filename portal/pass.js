@@ -359,7 +359,7 @@
     function byTitle(a, b) { return titleOf(a) < titleOf(b) ? -1 : 1; }
     /* a game that left the shelf keeps its stamp */
     var first = Object.keys(marks).concat(eligible(roster).filter(function (s) { return !marks[s]; })).sort(function (a, b) { return (marks[b] ? 1 : 0) - (marks[a] ? 1 : 0) || byTitle(a, b); });
-    var rest = all.filter(function (s) { return first.indexOf(s) < 0; }).sort(function (a, b) { return (favs[b] ? 1 : 0) - (favs[a] ? 1 : 0) || byTitle(a, b); });
+    var rest = all.filter(function (s) { return first.indexOf(s) < 0; }).sort(function (a, b) { return (favs[b] ? 1 : 0) - (favs[a] ? 1 : 0) || roster.games[a].shelf - roster.games[b].shelf; });   /* the arcade's own order: its best first */
     /* no row of zeros on a first look */
     h = (Object.keys(marks).length ? '<div class="bp-counts"><p><b>' + Object.keys(marks).length + '</b>Games explored</p><p><b>' + sv.length + '</b>Routes completed</p></div>'
       : '<div class="bp-panel" data-art="home-panel"><p>Play a game from Today and its stamp lands here.</p></div>') + '<p class="bp-say">' + (kept ? 'Kept on this browser.' : 'This browser is not keeping notes.') + '</p>';
@@ -414,7 +414,7 @@
     body = d.getElementById('bp-body');
     bp.addEventListener('click', act);
     draw();
-    root.addEventListener('pageshow', function (e) { if (e.persisted) { hearts.again(); draw(); } });
+    root.addEventListener('pageshow', function (e) { if (e.persisted) { asking = null; hearts.again(); draw(); }   /* ask about the game just played, not the one before */ });
     root.addEventListener('storage', function (e) { if (e.key === 'sws_favs') hearts.again(); if (!e.key || e.key === 'sws_favs' || e.key.indexOf(PRE) === 0) draw(); });
     root.addEventListener('online', draw);
     root.addEventListener('offline', draw);
