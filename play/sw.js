@@ -28,7 +28,7 @@
    (304 when unchanged, so it costs headers, not bytes). Subresources keep the
    plain fetch: they are ?v-stamped, and rebuilding no-cors requests from a
    bare URL would break them. */
-var CACHE = "sws-play-v8";   /* v8 5 Dec 2026: Mancala, Fast Math and Master Pollinator open on a board with no second rules page, 2048 prints the number big, Chess opens on plain bright pieces. v7 4 Dec 2026: seven games open on a board, their menus one tap down. v6 4 Dec 2026: other companies' game names off the shell games. v5 22 Nov 2026: the card games' lamp table (games/_table.js) */
+var CACHE = "sws-play-v10";   /* v10 8 Dec 2026: Stone Garden's physics comes from this site (games/vendor) and the five garden toys' rules cards are true again. v9 8 Dec 2026: Seed Toss, Breathing Garden, Bloom Wheel, Stone Garden and Rhythm and Vine open straight on play. v8 5 Dec 2026: Mancala, Fast Math and Master Pollinator open on a board with no second rules page, 2048 prints the number big, Chess opens on plain bright pieces. v7 4 Dec 2026: seven games open on a board, their menus one tap down. v6 4 Dec 2026: other companies' game names off the shell games. v5 22 Nov 2026: the card games' lamp table (games/_table.js) */
 
 /* Never let a hung request hang the page. fetch() only rejects on a hard
    failure; a half-connected phone leaves it pending forever, and a pending

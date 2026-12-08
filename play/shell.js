@@ -521,7 +521,7 @@
 
   function setTitle() {
     var t = document.getElementById('shell-title');
-    if (t) t.textContent = LW_PLAY.name || 'Game';
+    if (t) t.textContent = LW_PLAY.barName || LW_PLAY.name || 'Game';   // barName: a short name for the top bar alone
     document.title = (LW_PLAY.name || 'Play') + ' · Sky Wolf Studio';
   }
 
@@ -694,14 +694,14 @@
   // the ? button. g = goal, h = how it plays, c = controls list. ──
   var DIRECTIONS = {
     song:{g:"Make your own music.",h:"Build a song by layering drums, bass, keys, and leads. Turn notes on and off in each instrument's pattern, then press play to hear them all together.",c:["Tap an instrument to open its pattern","Tap the squares to turn notes on and off","Press PLAY to hear your song","SAVE keeps your song on this device"]},
-    bloomwheel:{g:"Draw a spinning flower mandala.",h:"The canvas spins while you draw, and every stroke repeats around the wheel like a kaleidoscope. There is no timer and no way to lose.",c:["Draw on the wheel with your finger","Pick colors and brush sizes from the toolbar","Change the spin speed with the beat controls"]},
-    breathing:{g:"Relax with guided breathing.",h:"Choose a breathing pattern and follow the glowing bloom. Breathe in as it opens and out as it closes. A few quiet minutes is a win.",c:["Tap a pattern to choose it","Press START to begin","The bell button turns the audio guide on and off"]},
+    bloomwheel:{g:"Draw a flower on a turning wheel.",h:"The wheel turns while you draw, and every stroke repeats around it like a kaleidoscope. There is no timer and no way to lose.",c:["Draw on the wheel with your finger","TOOLS has colors, petals, brush and speed","KEEP THIS BLOOM downloads your picture","CLEAR wipes the wheel"]},
+    breathing:{g:"Relax with guided breathing.",h:"Press START and breathe with the bloom: in as it opens, out as it closes. A few quiet minutes is a win.",c:["START begins, and PAUSE stops for a moment","PATTERNS has other ways to breathe","The Sound button turns the tones on and off","Reset starts the count again"]},
     colorgarden:{g:"Color a garden picture.",h:"Pick a paint color, then tap any part of the picture to fill it in. No timer, no mistakes, just coloring.",c:["Tap a color to select it","Tap a part of the picture to fill it","PREV and NEXT change pictures","CLEAR starts the picture over"]},
     pixelgarden:{g:"Paint your own pixel art.",h:"Paint tiny squares one at a time to build a picture. When you love it, save it as a real image.",c:["Tap a color, then tap squares to paint them","Use the eraser to blank a square","SAVE downloads your art as a PNG picture"]},
-    seedtoss2:{g:"Flick every seed into the pot.",h:"Drag a seed back like a slingshot and let go to send it flying. Higher levels add wind, so watch the flag and aim a little ahead of it.",c:["Touch a seed and drag back to aim","Let go to toss","The New Game button restarts"]},
+    seedtoss2:{g:"Land seeds in the pot.",h:"Put a finger on the seed, flick up gently and let go. You get 15 seeds. Later levels add wind, and an arrow at the top shows which way it blows.",c:["Flick the seed upward","POTS changes the pot and starts a new round","New Game restarts"]},
     storyseeds:{g:"Write a little story every day.",h:"Read today's prompt and write whatever it sparks. A sentence counts. Everything you write is saved on your device.",c:["Tap the page and start typing","SAVE keeps your entry","JOURNAL shows everything you have written"]},
-    stonegarden:{g:"Stack stones to the target height without a tumble.",h:"A stone swings across the top of the screen. Tap to drop it onto your tower. Odd shapes balance in odd ways, so watch how each one lands before you drop the next.",c:["Tap anywhere to drop the stone","ROTATE turns the next stone","UNDO takes back a drop in Zen","Pick ZEN or CHALLENGE to start"]},
-    rhythmvine:{g:"Tap in time with the music.",h:"Notes ride the vine toward the marker. Tap the moment each note reaches it. Perfect beats Great, and Great beats Good.",c:["Tap anywhere on the beat","CALIBRATE fixes the timing if your phone plays sound late"]},
+    stonegarden:{g:"Stack stones into a tall cairn.",h:"Drag a stone from either side, set it down and let it come to rest. In Zen you cannot lose, but now and then the wind gives your stack a push.",c:["Hold ROTATE to turn the stones at the sides","UNDO takes one back","MENU has Challenge"]},
+    rhythmvine:{g:"Tap a lane when its block reaches the gold line.",h:"Blocks fall down four lanes. Tap anywhere in a lane as its block crosses the line. Perfect beats Great, and Great beats OK. One round takes about 80 seconds.",c:["Tap the lane the block is in","New Game goes back to the PLAY button","CALIBRATE fixes the timing if your phone plays sound late"]},
     klondike:{g:"Move every card to the four top piles, Ace to King by suit.",h:"On the board, stack cards downward and alternate red and black. Turn over face-down cards as they free up, and dig through the deck for what you need.",c:["Tap a card to send it home, or drag it where you want","Tap the deck to draw","UNDO takes back a move"]},
     spider:{g:"Build runs from King down to Ace in one suit.",h:"Stack cards downward on the board. When a full King-to-Ace run of one suit comes together it clears away. Clear everything to win.",c:["Drag a card or a run onto a card one higher","Tap the deck to deal a new row (no empty columns allowed)","UNDO takes back a move"]},
     freecell:{g:"Move every card to the four top piles, Ace to King by suit.",h:"Every card is face up from the start. The four free cells each hold one card, and the emptier they are, the more cards you can move at once. Almost every deal can be won.",c:["Tap a card to send it home, or drag it","Park a card in a free cell to dig deeper","UNDO takes back a move"]},
@@ -997,7 +997,7 @@
       || !!window.navigator.standalone;
     /* ⛔ Versioned registration (2026-07-27): bare SW URLs get edge-pinned for
        7 days, stranding installs on old workers. Bump ?v= with play/sw.js CACHE. */
-    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('/play/sw.js?v=5'); } catch (e) {} }
+    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('/play/sw.js?v=10'); } catch (e) {} }
     if (isStandalone) return;
     // Labeled button above the footer — the header is already full (back,
     // how-to, feedback, title, music, wallet) and an extra icon there

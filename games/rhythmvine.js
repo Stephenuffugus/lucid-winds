@@ -29,6 +29,11 @@ window._gameFns.rhythmvine=function RV(a){
   var score=0,combo=0,maxCombo=0,hits={p:0,g:0,o:0,m:0};
   var lastResult=null;
 
+  // A first visit: no rules card dismissed, no record, no calibration. Only
+  // then does the one line of help sit on the stage until the first hit.
+  var newHere=false;
+  try{newHere=!localStorage.getItem('sws_dir_rhythmvine')&&!(G.gr&&G.gr().rhythmvine)&&localStorage.getItem('lw_rv_calib')===null;}catch(e){}
+
   // ─── HUD header ───────────────────────────────────────────
   ms(a,'score <span id="RVs">0</span> · combo <span id="RVc">0</span>');
   mm(a);
@@ -51,9 +56,10 @@ window._gameFns.rhythmvine=function RV(a){
     +'.RVlane:last-child{border-right:1.5px solid rgba(122,179,86,0.2);}'
     +'#RVhitline{position:absolute;left:0;right:0;bottom:14%;height:5px;background:linear-gradient(90deg,transparent,rgba(200,168,75,0.9),transparent);box-shadow:0 0 18px rgba(200,168,75,0.65),0 8px 0 rgba(122,179,86,0.4);z-index:4;pointer-events:none;}'
     +'.RVnote{position:absolute;width:84%;left:8%;height:22px;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.25);will-change:transform;z-index:3;}'
-    +'.RVpad{position:absolute;bottom:0;height:14%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-family:Bebas Neue,sans-serif;font-size:0.9rem;letter-spacing:0.14em;color:rgba(255,255,255,0.55);background:linear-gradient(180deg,rgba(122,179,86,0.10),rgba(0,0,0,0.45)),rgba(0,0,0,0.35));border-top:1.5px solid rgba(200,168,75,0.3);transition:background 0.08s;z-index:5;user-select:none;}'
+    +'.RVpad{position:absolute;bottom:0;height:14%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-family:Bebas Neue,sans-serif;font-size:0.9rem;letter-spacing:0.14em;color:rgba(255,255,255,0.55);background:linear-gradient(180deg,rgba(122,179,86,0.10),rgba(0,0,0,0.45));border-top:1.5px solid rgba(200,168,75,0.3);transition:background 0.08s;z-index:5;user-select:none;}'
     +'.RVpad:active,.RVpad.active{background:linear-gradient(180deg,rgba(200,168,75,0.35),rgba(122,179,86,0.25));color:var(--cream);}'
     +'.RVpad .k{font-family:DM Mono,monospace;font-size:0.7rem;opacity:0.8;margin-top:2px;}'
+    +'@media (pointer:coarse){.RVpad .k{display:none;}}'   // key letters are for keyboards
     +'#RVjudge{position:absolute;left:0;right:0;top:45%;text-align:center;font-family:Bebas Neue,sans-serif;font-size:1.6rem;letter-spacing:0.12em;opacity:0;transition:opacity 0.25s;pointer-events:none;z-index:6;text-shadow:0 0 18px currentColor;}'
     +'#RVjudge.show{opacity:1;}'
     +'#RVcombo{position:absolute;top:12px;left:0;right:0;text-align:center;font-family:Bebas Neue,sans-serif;font-size:0.75rem;letter-spacing:0.14em;color:var(--gold);opacity:0.85;z-index:4;pointer-events:none;}'
@@ -85,18 +91,47 @@ window._gameFns.rhythmvine=function RV(a){
     pad.innerHTML='<div style="color:'+LANE_COLORS[i]+'">'+String.fromCharCode(9679)+'</div><div class="k">'+LANE_KEYS[i].toUpperCase()+'</div>';
     stage.appendChild(pad);
     padEls.push(pad);
-    (function(laneIdx,padEl){
-      padEl.addEventListener('pointerdown',function(ev){ev.preventDefault();tap(laneIdx);padEl.classList.add('active');});
-      padEl.addEventListener('pointerup',function(){padEl.classList.remove('active');});
-      padEl.addEventListener('pointerleave',function(){padEl.classList.remove('active');});
-    })(i,pad);
+  }
+  // The whole lane takes the tap, not only the pad under it: a finger on the
+  // falling block or on the gold line counts the same.
+  stage.addEventListener('pointerdown',function(ev){
+    if(!running)return;
+    ev.preventDefault();
+    var r=stage.getBoundingClientRect();
+    var idx=Math.max(0,Math.min(LANES-1,Math.floor((ev.clientX-r.left)/r.width*LANES)));
+    tap(idx);
+    padEls[idx].classList.add('active');
+    setTimeout(function(){padEls[idx].classList.remove('active');},90);
+  });
+  // Stage fills what is left of the screen, so the pads are never below the fold.
+  function fitStage(){
+    if(!document.body.contains(stage))return;
+    var top=stage.getBoundingClientRect().top+(window.pageYOffset||0);
+    var h=Math.max(340,Math.min(720,window.innerHeight-top-84));
+    stage.style.aspectRatio='auto';stage.style.maxHeight='none';stage.style.height=h+'px';
+  }
+  fitStage();
+  window.addEventListener('resize',fitStage);
+  var helpEl=null;
+  if(newHere){
+    helpEl=document.createElement('div');
+    helpEl.style.cssText='position:absolute;left:10px;right:10px;top:58%;text-align:center;font-family:DM Mono,monospace;font-size:0.85rem;line-height:1.5;color:var(--cream);text-shadow:0 1px 4px #000;pointer-events:none;z-index:6;';
+    helpEl.textContent='Tap a lane when its block reaches the gold line.';
+    stage.appendChild(helpEl);
   }
 
   // Start overlay
   var startOv=document.createElement('div');startOv.id='RVstart';
-  startOv.innerHTML='<div class="t">Rhythm Vine</div><div class="s">Tap each lane as the note crosses the gold line. Perfect hits score highest.</div><button id="RVgo">▶ PLAY</button>';
+  startOv.innerHTML='<div class="t">Rhythm and Vine</div><div class="s">Tap each lane as the note crosses the gold line. Perfect hits score highest.</div><button id="RVgo">▶ PLAY</button>';
   stage.appendChild(startOv);
   document.getElementById('RVgo').addEventListener('click',function(){startRun();});
+
+  // First visit: the rules card covers the stage. Its LET'S PLAY button starts
+  // the song itself (that tap also unlocks sound), so nobody meets a second PLAY.
+  setTimeout(function(){
+    var lp=document.getElementById('shell-dir-play');
+    if(lp&&document.body.contains(stage))lp.addEventListener('click',function(){if(!running)startRun();},{once:true});
+  },0);
 
   // ─── Keyboard ─────────────────────────────────────────────
   function keyHandler(ev){
@@ -324,6 +359,7 @@ window._gameFns.rhythmvine=function RV(a){
     else if(bestDiff<=HIT_GREAT){res='GREAT';col='#c8a84b';pts=180;hits.g++;}
     else{res='OK';col='#7ab356';pts=80;hits.o++;}
     combo++;if(combo>maxCombo)maxCombo=combo;
+    if(helpEl){if(helpEl.parentNode)helpEl.parentNode.removeChild(helpEl);helpEl=null;}
     pts=Math.round(pts*(1+Math.min(combo,50)*0.02));
     score+=pts;
     playTick(lane,res==='PERFECT');
@@ -362,7 +398,7 @@ window._gameFns.rhythmvine=function RV(a){
     }
     notes.length=0;
     startOv.style.display='';
-    startOv.innerHTML='<div class="t">Rhythm Vine</div><div class="s">Tap each lane as the note crosses the gold line. Perfect hits score highest.</div><button id="RVgo">▶ PLAY</button>';
+    startOv.innerHTML='<div class="t">Rhythm and Vine</div><div class="s">Tap each lane as the note crosses the gold line. Perfect hits score highest.</div><button id="RVgo">▶ PLAY</button>';
     document.getElementById('RVgo').addEventListener('click',function(){startRun();});
   };
 

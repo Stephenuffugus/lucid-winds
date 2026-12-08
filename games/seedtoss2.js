@@ -89,10 +89,11 @@ window._gameFns.seedtoss2=function ST(a){
   var pan=document.createElement('div');pan.id='STpan';
   pan.style.cssText='max-width:420px;margin:0 auto;padding:8px;text-align:center;';
   a.appendChild(pan);
-  mc(a).innerHTML='<button class="gb" onclick="_STN()" style="min-height:48px;padding:10px 22px;font-weight:700;">↻ New Game</button>';
+  mc(a).innerHTML='<button class="gb" onclick="_STN()" style="min-height:48px;padding:10px 22px;font-weight:700;">↻ New Game</button> '
+    +'<button class="gb" id="STpots" onclick="_STpots()" style="min-height:48px;padding:10px 22px;">POTS</button>';
 
   function setup(){
-    pan.innerHTML='<canvas id="STc" width="'+W+'" height="'+H+'" style="background:#0d100c;border:1px solid rgba(122,179,86,0.2);border-radius:10px;touch-action:none;max-width:100%;"></canvas><div id="STmsg" style="font-family:Bebas Neue,sans-serif;font-size:0.9rem;color:var(--cream);min-height:0;margin-top:6px;"></div>';
+    pan.innerHTML='<div id="STplay"><canvas id="STc" width="'+W+'" height="'+H+'" style="background:#0d100c;border:1px solid rgba(122,179,86,0.2);border-radius:10px;touch-action:none;max-width:100%;"></canvas><div id="STmsg" style="font-family:Bebas Neue,sans-serif;font-size:0.9rem;color:var(--cream);min-height:0;margin-top:6px;"></div></div><div id="STpick" style="display:none;"></div>';
     canvas=document.getElementById('STc');ctx=canvas.getContext('2d');
     GROUND_Y=H*0.88;
     canvas.addEventListener('touchstart',onDown,{passive:false});
@@ -636,16 +637,20 @@ window._gameFns.seedtoss2=function ST(a){
   }
 
   function showSizePicker(){
-    // Pre-round modal: three pot-size tiles with multipliers.
+    // The pot shelf, one tap down from the toss (POTS). BACK returns to the
+    // same round; tapping a pot starts a new round with it.
     // Unlock gate uses best-ever level so the player doesn't lose access
     // to previously-unlocked sizes just because this run started at L1.
-    pickerOpen=true;
+    pickerOpen=true;running=false;
+    if(rafId)cancelAnimationFrame(rafId);
+    var play=document.getElementById('STplay'),shelf=document.getElementById('STpick');
+    var pb=document.getElementById('STpots');if(pb)pb.textContent='BACK';
     // If the persisted highlight is now locked (shouldn't normally happen
     // since best-level only grows), fall back to LARGE so NEW never
     // points at a locked tile.
     var bestLvl=_STbestLevel();
     if(bestLvl<highlightedSize.unlockAt)highlightedSize=POT_SIZES[0];
-    pan.innerHTML='';
+    play.style.display='none';shelf.style.display='';shelf.innerHTML='';
     var wrap=document.createElement('div');
     wrap.style.cssText='padding:14px 6px 4px;max-width:420px;margin:0 auto;';
     var title=document.createElement('div');
@@ -689,13 +694,19 @@ window._gameFns.seedtoss2=function ST(a){
       })(POT_SIZES[i]);
     }
     wrap.appendChild(grid);
-    // Subtle hint under the grid so players know the bottom NEW button
-    // will launch with the highlighted tile.
     var foot=document.createElement('div');
     foot.style.cssText='font-family:DM Mono,monospace;font-size:0.7rem;font-weight:500;color:var(--muted);text-align:center;margin-top:10px;letter-spacing:0.05em;';
-    foot.textContent='Tap a pot or press NEW to play with the gold-highlighted one.';
+    foot.textContent='Tap a pot to start a new round with it. BACK keeps this round.';
     wrap.appendChild(foot);
-    pan.appendChild(wrap);
+    shelf.appendChild(wrap);
+  }
+  function closePicker(){
+    pickerOpen=false;
+    document.getElementById('STpick').style.display='none';
+    document.getElementById('STplay').style.display='';
+    var pb=document.getElementById('STpots');if(pb)pb.textContent='POTS';
+    running=true;lastT=0;
+    rafId=requestAnimationFrame(loop);
   }
   function beginRun(sz){
     runGen++; // invalidate any scored()/missed() timeout still pending from the last run
@@ -706,6 +717,7 @@ window._gameFns.seedtoss2=function ST(a){
     scoreMult=sz.mult;
     if(rafId)cancelAnimationFrame(rafId);
     setup();
+    var pb=document.getElementById('STpots');if(pb)pb.textContent='POTS';
     score=0;streak=0;bestStreak=0;level=1;seedsLeft=15;totalMade=0;totalThrown=0;particles=[];
     genPot();resetSeed();updateHUD();
     running=true;lastT=0;
@@ -722,23 +734,13 @@ window._gameFns.seedtoss2=function ST(a){
       winMouseBound=false;
     }
   });
-  window._STN=function(){
-    // If the size picker is already up, NEW commits to the highlighted
-    // tile instead of re-rendering the same picker (that felt
-    // unresponsive to Stephen). Falls back to LARGE if the highlight
-    // is somehow locked.
-    if(pickerOpen){
-      var bestLvl=_STbestLevel();
-      var pick=(bestLvl>=highlightedSize.unlockAt)?highlightedSize:POT_SIZES[0];
-      beginRun(pick);
-      return;
-    }
-    runGen++; // exiting to the picker invalidates any in-flight round timeout
-    if(rafId)cancelAnimationFrame(rafId);
-    running=false;
-    showSizePicker();
-  };
+  // New Game restarts with the pot in hand; no menu in the way.
+  function pickedPot(){return _STbestLevel()>=highlightedSize.unlockAt?highlightedSize:POT_SIZES[0];}
+  window._STN=function(){beginRun(pickedPot());};
+  window._STpots=function(){if(pickerOpen)closePicker();else showSizePicker();};
 
-  _STN();
+  // Open straight on a toss: the clay pot for a new player, the last pot used
+  // for a returning one (lw_st_last_size, as before).
+  beginRun(pickedPot());
 };
 })();
