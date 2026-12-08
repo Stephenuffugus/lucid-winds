@@ -265,16 +265,25 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
 <script id="ownSongs">/* ONLY THE STUDIO'S OWN SONGS, 20261208a. The shared player (/music-unlocks.js, /music-tracks.js,
    /music-player.js, none of them edited) also lists recordings that stream from another site. Here the list is cut to
    songs served from this game's own address, just before the player is built, and a song from anywhere else cannot
-   join it later. The same block is in Gerplunk and Strata. */
+   join it later. The same block is in Gerplunk and Strata.
+   NOTHING PLAYS UNTIL A SONG IS PICKED. The player starts a song by itself in two cases: its first ever opening (no
+   song remembered) and a song that was playing when the last page closed. So it is always handed a remembered song
+   that is paused. It remembers songs by their place in the list, and this list is shorter than the arcade's, so these
+   two games keep their own note (sws_music_own_state); the volume and repeat of the arcade's note come along once. */
 (function(){
-  var player;
+  var player,KEY='sws_music_own_state';
   function own(t){ try{ return new URL(t.src,location.href).origin===location.origin; }catch(e){ return false; } }
   function cut(){ var L=window.LW_TRACKS,i; if(!L) return;
     for(i=L.length-1;i>=0;i--) if(!own(L[i])) L.splice(i,1);
     L.push=function(t){ return own(t)?Array.prototype.push.call(L,t):L.length; }; }
+  function hush(){ var s=null,o={},n=(window.LW_TRACKS||[]).length;
+    try{ s=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+    if(!s){ try{ o=JSON.parse(localStorage.getItem('sws_music_state'))||{}; }catch(e){} s={volume:o.volume,repeat:o.repeat}; }
+    if(!(s.idx>=0&&s.idx<n)) s.idx=0;
+    s.playing=false; try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} }
   Object.defineProperty(window,'SWSPlayer',{configurable:true,get:function(){ return player; },set:function(p){
     var init=p.init; player=p;
-    p.init=function(c){ cut(); return init(c); }; }});
+    p.init=function(c){ cut(); hush(); c=c||{}; c.key=KEY; return init(c); }; }});
 })();</script>
 <script src="/music-unlocks.js?v=20261208a" defer></script>
 </head>
