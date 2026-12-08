@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b2340">
 <meta name="description" content="A step puzzle about a figure above the water and its reflection below, moved by the same hand.">
-<link rel="manifest" href="./manifest.webmanifest?v=20261205a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
 <link rel="icon" href="./icon-192.png">
 <title></title>
 <style>
@@ -118,8 +118,8 @@ ul.rules li::before{content:"";position:absolute;left:2px;top:13px;width:7px;hei
   </div>
 </div>
 
-<script src="./turn.js?v=20261205a"></script>
-<script src="./rooms.js?v=20261205a"></script>
+<script src="./turn.js?v=20261208a"></script>
+<script src="./rooms.js?v=20261208a"></script>
 <script>
 (function () {
 'use strict';
@@ -127,11 +127,11 @@ ul.rules li::before{content:"";position:absolute;left:2px;top:13px;width:7px;hei
 /* The one place the name lives. The name is not cleared: change it here. */
 var GAME_TITLE = 'UNDERSELF';
 /* The quiet line for unseen work. Set to '' to switch it off. */
-var IN_DEV = 'In development 0.2';
+var IN_DEV = 'In development 0.3';
 
 var T = window.UnderselfTurn;
 var ROOM_TEXT = window.UnderselfRooms.list;
-var ROOMS = ROOM_TEXT.map(function (R) { var r = T.parseRoom(R.text); r.id = R.id; r.act = R.act; return r; });
+var ROOMS = ROOM_TEXT.map(function (R) { var r = T.parseRoom(R.text); r.id = R.id; r.act = R.act; r.rev = R.rev || 1; r.look = R.look || null; return r; });
 var ACTS = ['', 'Echo', 'Delay', 'Independence', 'The end'];
 function indexOfId(id) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].id === id) return i; return -1; }
 document.title = GAME_TITLE;
@@ -140,7 +140,10 @@ document.title = GAME_TITLE;
 var SAVE_KEY = 'underself_v1';
 /* The first build (six rooms) saved the room in play as its place in the list. Rooms were added
    between them since, so a save without "rid" reads its place through the first build's order.
-   Room ids never change; "rid" is what is read from now on. */
+   Room ids never change; "rid" is what is read from now on.
+   "made" says which rev of the room (rooms.js) the saved moves were made in. It holds the room and the moves
+   themselves, so a save an older build has written to since (it keeps "made" but changes "moves") reads as
+   rev 1. Moves made in another rev are dropped: the room opens at its start, all that is won stays won. */
 var FIRST_ORDER = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
 function loadSave() {
   try {
@@ -153,7 +156,8 @@ function loadSave() {
   return { v: 1, solved: {}, room: 0, rid: ROOMS[0].id, moves: '', sound: true, ripple: null, motion: null };
 }
 var save = loadSave();
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function made() { return ROOMS[Math.max(0, indexOfId(save.rid))].rev + ':' + save.rid + ':' + (save.moves || ''); }
+function persist() { save.made = made(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 var prefersReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function rippleOn() { return save.ripple === null ? !prefersReduced : save.ripple; }
 function motionOn() { return save.motion === null ? !prefersReduced : save.motion; }
@@ -293,7 +297,7 @@ var canvas = document.getElementById('board'), ctx = canvas.getContext('2d');
 var cur = 0, game = null, anim = null, lean = null, fx = [], gateAnim = {}, facing = [1, 1];
 var cs = 40, band = 14, bx = 0, by = 0, W = 0, H = 0, dpr = 1;
 var bgCanvas = null, geoCanvas = null, sprite = null;
-var transition = null, winAt = 0, firstMove = false, idleSince = performance.now();
+var transition = null, winAt = 0, firstMove = false, idleSince = performance.now(), presses = 0;
 var PAL = [
   { ink: '#1b1311', cut: '#f6e6c6', gouge: '#5a4334', glow: '#ffd27a', door: '#f2bf4f', water: '#4d7fa2', waterHi: '#bfe0f0', dot: 'rgba(27,19,17,.26)' },
   { ink: '#d4e5ea', cut: '#0b1a27', gouge: '#7f9cab', glow: '#a9f1f2', door: '#9be6ea', water: '#3b8fb8', waterHi: '#d8f2ff', dot: 'rgba(212,229,234,.22)' }
@@ -514,14 +518,27 @@ function doorShape(c, P, s) {
   c.lineWidth = Math.max(1.5, s * 0.045); c.strokeStyle = P.door;
   c.beginPath(); c.moveTo(-w, h); c.lineTo(-w, -h * 0.25); c.arc(0, -h * 0.25, w, Math.PI, 0); c.lineTo(w, h); c.stroke();
 }
-function markShape(c, L, x, y, r) {
+/* The marks that join a plate to its gate. Told apart by shape alone, at 39 px a cell: a ring, a triangle,
+   a square, a diamond, a star, a cross, each with a dark edge. Upright on the screen in both rooms (the
+   Image's room is drawn turned over, so a triangle there would otherwise point the other way). */
+function markShape(c, L, r) {
+  var i, k = r * 0.36;
   c.beginPath();
-  if (L === 'a') c.arc(x, y, r, 0, Math.PI * 2);
-  else if (L === 'b') { c.moveTo(x, y - r); c.lineTo(x + r, y + r * 0.8); c.lineTo(x - r, y + r * 0.8); c.closePath(); }
-  else if (L === 'c') c.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
-  else if (L === 'd') { c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); }
-  else if (L === 'e') { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); }
-  else { c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); }
+  if (L === 'a') c.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+  else if (L === 'b') { c.moveTo(0, -r * 1.05); c.lineTo(r * 1.1, r * 0.85); c.lineTo(-r * 1.1, r * 0.85); c.closePath(); }
+  else if (L === 'c') c.rect(-r * 0.88, -r * 0.88, r * 1.76, r * 1.76);
+  else if (L === 'd') { c.moveTo(0, -r * 1.2); c.lineTo(r * 0.85, 0); c.lineTo(0, r * 1.2); c.lineTo(-r * 0.85, 0); c.closePath(); }
+  else if (L === 'e') { for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.5 : r * 1.2; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); }
+  else [[-k, -r], [k, -r], [k, -k], [r, -k], [r, k], [k, k], [k, r], [-k, r], [-k, k], [-r, k], [-r, -k], [-k, -k]].forEach(function (p) { c.lineTo(p[0], p[1]); });
+  if (L === 'f') c.closePath();
+}
+function drawMark(c, P, L, x, y, r) {
+  c.save(); c.translate(x, y); if (P === PAL[1]) c.scale(1, -1);
+  c.lineJoin = 'round'; c.strokeStyle = '#1b1311'; c.lineWidth = Math.max(2.5, r * 0.6);
+  markShape(c, L, r); c.stroke();
+  c.fillStyle = MARK[L]; c.fill();
+  if (L === 'a') { c.fillStyle = '#1b1311'; c.beginPath(); c.arc(0, 0, r * 0.52, 0, Math.PI * 2); c.fill(); } // a wide hole: the queue's wait disc has a small dot
+  c.restore();
 }
 function reedsShape(c, s) {
   c.strokeStyle = '#4f6b3a'; c.lineWidth = Math.max(1.5, s * 0.05); c.lineCap = 'round';
@@ -702,9 +719,8 @@ function hatchShape(c, P, s, L, open) {
   var y = h - s * 0.16, th = s * 0.16, half = s * 0.46 * Math.max(0.12, bars);
   c.fillRect(-h + 1, y, half, th); c.fillRect(h - 1 - half, y, half, th);
   c.fillStyle = P.cut; c.fillRect(-h + 1, y, half, Math.max(1.2, s * 0.035)); c.fillRect(h - 1 - half, y, half, Math.max(1.2, s * 0.035));
-  c.fillStyle = MARK[m]; c.strokeStyle = MARK[m]; c.lineWidth = Math.max(1.5, s * 0.05);
-  markShape(c, m, bars > 0.5 ? 0 : -h + s * 0.1, y + th / 2, s * 0.06);
-  if (m === 'f') c.stroke(); else c.fill();
+  // shut: the mark fills the hatch; open: it slides to the side, out of the climber's way
+  drawMark(c, P, m, -s * 0.34 * open, -s * 0.04, s * (0.13 + 0.07 * bars));
 }
 function gateShape(c, P, s, L, open) {
   // a framed doorway: two posts and a lintel with the mark; the bars drop from the lintel when shut
@@ -719,21 +735,15 @@ function gateShape(c, P, s, L, open) {
     [-0.2, 0, 0.2].forEach(function (x) { c.moveTo(x * s, -h + lw); c.lineTo(x * s, -h + lw + (s - lw) * bars); });
     c.stroke();
   }
-  var m = L.toLowerCase();
-  c.fillStyle = MARK[m]; c.strokeStyle = MARK[m]; c.lineWidth = Math.max(1.5, s * 0.05);
-  markShape(c, m, 0, -h + lw / 2, s * 0.06);
-  if (m === 'f') c.stroke(); else c.fill();
+  // shut: the mark hangs on the bars; open: it goes up with them to the lintel
+  drawMark(c, P, L.toLowerCase(), 0, -h + s * (0.14 + 0.36 * bars), s * (0.13 + 0.07 * bars));
 }
 function plateShape(c, P, s, L, down) {
   var y = s / 2 - s * (down ? 0.07 : 0.15);
   c.fillStyle = P.ink; c.fillRect(-s * 0.42, y, s * 0.84, s / 2 - y);
   c.fillStyle = P.cut; c.fillRect(-s * 0.42, y, s * 0.84, Math.max(1.5, s * 0.04));
-  c.fillStyle = MARK[L]; c.strokeStyle = MARK[L]; c.lineWidth = Math.max(1.5, s * 0.06);
-  c.globalAlpha = down ? 1 : 0.85;
-  if (down) { var gg = c.createRadialGradient(0, y, 0, 0, y, s * 0.5); gg.addColorStop(0, hexA(MARK[L], 0.55)); gg.addColorStop(1, hexA(MARK[L], 0)); c.fillStyle = gg; c.fillRect(-s / 2, y - s / 2, s, s / 2); c.fillStyle = MARK[L]; }
-  markShape(c, L, 0, y - s * 0.17, s * 0.12);
-  if (L === 'f') c.stroke(); else c.fill();
-  c.globalAlpha = 1;
+  if (down) { var gg = c.createRadialGradient(0, y, 0, 0, y, s * 0.5); gg.addColorStop(0, hexA(MARK[L], 0.55)); gg.addColorStop(1, hexA(MARK[L], 0)); c.fillStyle = gg; c.fillRect(-s / 2, y - s / 2, s, s / 2); }
+  else drawMark(c, P, L, 0, y - s * 0.28, s * 0.2);
 }
 // A pressed plate stays readable: its slab is drawn again in front of the feet (or the crate),
 // with its mark at both ends, where a figure never covers it.
@@ -741,14 +751,12 @@ function plateFront(c, P, s, L) {
   var y = s / 2 - s * 0.07;
   c.fillStyle = P.ink; c.fillRect(-s * 0.46, y, s * 0.92, s / 2 - y);
   c.fillStyle = MARK[L]; c.fillRect(-s * 0.46, y, s * 0.92, Math.max(1.5, s * 0.035));
-  c.strokeStyle = MARK[L]; c.lineWidth = Math.max(1.5, s * 0.05);
   [-1, 1].forEach(function (side) {
-    var mx = side * s * 0.37, my = y - s * 0.09;
-    var gg = c.createRadialGradient(mx, my, 0, mx, my, s * 0.16);
+    var mx = side * s * 0.37, my = y - s * 0.12;
+    var gg = c.createRadialGradient(mx, my, 0, mx, my, s * 0.2);
     gg.addColorStop(0, hexA(MARK[L], 0.5)); gg.addColorStop(1, hexA(MARK[L], 0));
-    c.fillStyle = gg; c.fillRect(mx - s * 0.16, my - s * 0.16, s * 0.32, s * 0.32);
-    c.fillStyle = MARK[L]; markShape(c, L, mx, my, s * 0.095);
-    if (L === 'f') c.stroke(); else c.fill();
+    c.fillStyle = gg; c.fillRect(mx - s * 0.2, my - s * 0.2, s * 0.4, s * 0.4);
+    drawMark(c, P, L, mx, my, s * 0.12);
   });
 }
 function arrowGlyph(c, x, y, k, size, alpha, bright) {
@@ -850,6 +858,8 @@ function draw(now) {
   // the queue: the Image's next two moves, beside the Image itself
   if (room.lag) drawQueue(c, ic, t, now);
   if (winFx) drawWin(c, now);
+  var ra = ringAge(now);
+  if (ra > 0) drawRings(c, ra);
   // effects: ripples on refused water, rings on a win
   fx = fx.filter(function (e) { return now - e.t0 < e.len; });
   c.globalCompositeOperation = 'lighter';
@@ -871,14 +881,24 @@ function draw(now) {
     }
   });
   c.globalCompositeOperation = 'source-over';
-  // the turn between rooms
+  // the turn between rooms: the new room opens from the waterline outward over a picture of the old one,
+  // so no moment of it is dark (motion off: the old picture fades off the new one)
   if (transition) {
     var tq = (now - transition.t0) / transition.len;
-    var a = tq < 0.5 ? tq * 2 : (1 - tq) * 2;
-    if (tq >= 0.5 && !transition.swapped) { transition.swapped = true; transition.swap(); }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = 'rgba(16,40,62,' + Math.max(0, Math.min(1, a)).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
     if (tq >= 1) transition = null;
+    else {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      if (!transition.wipe) { c.globalAlpha = 1 - Math.max(0, tq); c.drawImage(transition.old, 0, 0); c.globalAlpha = 1; }
+      else {
+        var mid = Math.round((6 * cs + band / 2) * dpr), reach = Math.round(mid * ease(tq)), cw = canvas.width, ch = canvas.height, oh = mid - reach;
+        if (oh > 0) {
+          c.drawImage(transition.old, 0, 0, cw, oh, 0, 0, cw, oh);
+          c.drawImage(transition.old, 0, ch - oh, cw, oh, 0, ch - oh, cw, oh);
+          c.fillStyle = 'rgba(255,244,220,' + (0.7 * (1 - tq)).toFixed(3) + ')';
+          c.fillRect(0, oh - 2 * dpr, cw, 2 * dpr); c.fillRect(0, ch - oh, cw, 2 * dpr);
+        }
+      }
+    }
   }
 }
 /* The win: under a second and a half, no words. The doors flare and fill, a ring opens from each,
@@ -935,6 +955,28 @@ function drawQueue(c, ic, t, now) {
   arrowGlyph(c, x1, y, shown[0], size, fade, true);
   arrowGlyph(c, x2, y, shown[1], size * 0.8, 0.9 * fade, false);
 }
+/* The ring: in a room of act one not yet won, after a quiet spell, a ring breathes round the piece that
+   matters (look, in rooms.js), in the same gold as a breathing button. The spell is shorter for a player
+   who has pressed a lot here. Any press puts it away. No words. */
+var QUIET_MS = 7000, QUIET_LONG_MS = 3500, MANY = 30;
+function ringAge(now) {
+  var room = game.room;
+  if (!room.look || save.solved[room.id] || winAt || transition || anim || openPanel) return -1;
+  return now - idleSince - (presses >= MANY ? QUIET_LONG_MS : QUIET_MS);
+}
+function drawRings(c, age) {
+  var br = motionOn() ? 0.5 - 0.5 * Math.cos(age / 1600 * Math.PI * 2) : 0.6, a = Math.min(1, age / 400);
+  game.room.look.forEach(function (L) {
+    var p = center(L[0], L[1], L[2]), q = center(L[0], L[1], L[3] || L[2]);
+    var g = cs * (0.5 + 0.1 * br), x = p[0] - g, y = Math.min(p[1], q[1]) - g, w = g * 2, h = Math.abs(p[1] - q[1]) + g * 2, rad = cs * 0.26;
+    // whole inside the board, so a ring at its edge is not cut
+    var m = cs * 0.09, x1 = Math.min(W - m, x + w), y1 = Math.min(H - m, y + h); x = Math.max(m, x); y = Math.max(m, y); w = x1 - x; h = y1 - y;
+    c.beginPath();
+    c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad); c.arcTo(x + w, y + h, x, y + h, rad); c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath();
+    c.strokeStyle = 'rgba(27,19,17,' + (0.6 * a).toFixed(3) + ')'; c.lineWidth = Math.max(5, cs * 0.17); c.stroke();
+    c.strokeStyle = 'rgba(255,214,110,' + (a * (0.7 + 0.3 * br)).toFixed(3) + ')'; c.lineWidth = Math.max(3, cs * 0.09); c.stroke();
+  });
+}
 function hexA(hex, a) {
   var n = parseInt(hex.slice(1), 16);
   return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
@@ -957,7 +999,7 @@ function input(k) {
   if (transition || winAt) return;
   closePanels();
   if (anim) anim = null;
-  idleSince = performance.now();
+  idleSince = performance.now(); presses++;
   if (!firstMove) firstMove = true;
   document.querySelectorAll('.pb.hint').forEach(function (b) { b.classList.remove('hint'); });
   var prev = game.state, arrows = T.nextImageMoves(game.room, prev);
@@ -1038,18 +1080,21 @@ function undo() {
   Snd.wake();
   if (transition || winAt) return;
   closePanels();
-  anim = null; lean = null;
+  anim = null; lean = null; idleSince = performance.now(); presses++;
   if (game.undo()) { save.moves = save.moves.slice(0, -1); persist(); Snd.undo(); say('One turn back.'); describe(); }
 }
 function go(i) {
   closePanels();
-  transition = { t0: performance.now(), len: motionOn() ? 700 : 300, swapped: false, swap: function () { enter(i, ''); winAt = 0; } };
+  var old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height;
+  old.getContext('2d').drawImage(canvas, 0, 0);
+  enter(i, ''); winAt = 0;
+  transition = { t0: performance.now(), len: motionOn() ? 380 : 200, wipe: motionOn(), old: old };
 }
 function enter(i, moves) {
   Snd.alone = false; idleSince = performance.now();
   document.querySelectorAll('.pb.hint').forEach(function (b) { b.classList.remove('hint'); });
   cur = i; game = T.createGame(ROOMS[i]); anim = null; lean = null; fx = []; gateAnim = {}; facing = [1, 1]; winFx = null;
-  save.room = i; save.rid = ROOMS[i].id; save.moves = '';
+  save.room = i; save.rid = ROOMS[i].id; save.moves = ''; presses = 0;
   if (moves) {
     for (var k = 0; k < moves.length; k++) {
       var ev = game.play(moves.charAt(k));
@@ -1195,7 +1240,7 @@ window.addEventListener('keydown', function (e) {
   var k = KEYS[e.key] || KEYS[e.key.toLowerCase && e.key.toLowerCase()];
   if (k) { e.preventDefault(); input(k); }
 });
-window.addEventListener('resize', function () { layout(); });
+window.addEventListener('resize', function () { transition = null; layout(); });
 
 // The first visit: after three quiet seconds, the right arrow breathes.
 function hintCheck(now) {
@@ -1228,14 +1273,15 @@ function frame(now) {
 }
 
 /* ---------------- start ---------------- */
-enter(Math.max(0, indexOfId(save.rid)), save.moves || '');
+var first = Math.max(0, indexOfId(save.rid));
+enter(first, ROOMS[first].rev === 1 || save.made === made() ? save.moves || '' : '');
 layout();
 syncToggles();
 requestAnimationFrame(frame);
 
 /* offline shell: bump the ?v= here and SHELL_VERSION in sw.js together */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261205a').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {}); });
 }
 
 /* test hook */
@@ -1249,6 +1295,7 @@ window.__underself = {
   arrows: function () { return T.nextImageMoves(game.room, game.state); },
   solved: function () { return Object.keys(save.solved); },
   history: function () { return game.history.length; },
+  ring: function () { return ringAge(performance.now()) > 0; },
   cell: function (r, x, h) { var rc = canvas.getBoundingClientRect(), p = center(r, x, h); return [rc.left + p[0], rc.top + p[1]]; },
   board: function () { var rc = canvas.getBoundingClientRect(); return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, cs: cs }; },
   icon: function (size, maskable) {
