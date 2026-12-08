@@ -4,8 +4,19 @@
 - Branch `beam-pass-dec08`, worktree /tmp/lw-pass, port 9090. OFF by default; `?pass=1` on, `?pass=0` off.
 - DONE: 1 the roster (57 of 72 ready games joined), 2 the mark (`/pass-mark.js`, five pilots), 3 Today, 4 Passport,
   5 the balance card, 6 the switch (`portal/pass.js`, `portal/pass.css`, one script line at the end of portal/index.html),
-  `node portal/test/pass.mjs` 15 of 15.
-- NEXT: browser runs (three at most), fixes from looking, the sheet, the wrapper.
+  `node portal/test/pass.mjs` 15 of 15, three browser runs (the limit), the sheet, the wrapper.
+- NOT SEEN IN A BROWSER: the last fixes (the balance asked again on the way back, "Yes" beside the heart, a dark disc
+  behind the hearts, no zeros on a first passport, a lower picture on small phones). Their logic was run against a
+  stand-in page in node; nobody has looked at them.
+- NEXT: look at those five; then more games that send the mark (the /play/ shell has one ending for 46 of them).
+
+## Known, not fixed here
+- The arcade's own Sunbeam chip does not refresh when the browser hands the page back after a game (main does the same),
+  so it can say 0 while the card on Today says 24 collected.
+- With the switch on, the arcade shows for a moment before Today takes its place (the switch is the last line of the page).
+- catalog-tags.json is older than the shelves: Tumble, Murmur, Snowfold and nine more ready games have no row, and Blackout
+  and Parallel are still beta in it. `node scripts/tag_catalog.mjs`, then `node scripts/pass_roster.mjs`, brings them in.
+- The arcade and Lucid Winds keep separate sign-ins, so "1 plant ready" can open a garden that asks to sign in again.
 
 ## The mark: where each pilot sends it
 - Hues: `finish()`, after the Versus handoff. Not in the Play copy (`inTWA`), which loads nothing new.

@@ -213,8 +213,8 @@
     return '<span class="bp-pic">' + (c.pic ? '<img alt="" decoding="async"' + (lazy ? ' loading="lazy"' : '') + ' src="' + esc(c.pic) + '">' : '') + (stamp || '') + '</span>';
   }
   function href(slug, path) { return esc(card(slug).url || path); }
-  function heart(slug, title, on) {
-    return '<button type="button" class="bp-heart" data-do="heart" data-slug="' + esc(slug) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Favorite: ' + esc(title) + '">' + (on ? '♥' : '♡') + '</button>';
+  function heart(slug, title, on, word) {
+    return '<button type="button" class="' + (word ? 'bp-quiet' : 'bp-heart') + '" data-do="heart" data-slug="' + esc(slug) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Favorite: ' + esc(title) + '">' + (on ? '♥' : '♡') + (word ? ' ' + word : '') + '</button>';
   }
   var STAMP = '<span class="bp-stamp" data-art="stamp">Explored</span>';   /* ART SLOT: --bp-stamp-art */
 
@@ -228,12 +228,19 @@
       if (best) { asking = best; store.set(PRE + 'asked:' + best, '{"on":1}'); }
     }
     if (!asking || favs[asking]) return '';
-    return '<div class="bp-ask"><span><b>' + esc(titleOf(asking)) + '</b><br>Play this again?</span>' + heart(asking, titleOf(asking), false) +
+    return '<div class="bp-ask"><span><b>' + esc(titleOf(asking)) + '</b><br>Play this again?</span>' + heart(asking, titleOf(asking), false, 'Yes') +
       '<button type="button" class="bp-quiet" data-do="unask">Not now</button></div>';
   }
   function titleOf(slug) { return roster && roster.games[slug] ? roster.games[slug].title : nice(slug); }
 
+  /* Coming back from a game the browser may hand back this page as it was left, and the module tells nobody.
+     So ask it each time: a new listener is told the present state at once, then leaves. */
+  function look() {
+    if (!beamsReady) return;
+    try { var off = S.onChange(function (s) { beams = s; }); if (off) off(); } catch (e) {}
+  }
   function balanceCard() {
+    look();
     var last = parse(store.get(PRE + 'last')), online = root.navigator.onLine !== false, s = beams || {};
     var confirmed = beamsReady && s.signedIn && s.awake;
     if (confirmed && online && (!last || last.n !== s.confirmed)) store.set(PRE + 'last', JSON.stringify({ n: s.confirmed }));
@@ -304,8 +311,9 @@
     /* a game that left the shelf keeps its stamp */
     var first = Object.keys(marks).concat(eligible(roster).filter(function (s) { return !marks[s]; })).sort(function (a, b) { return (marks[b] ? 1 : 0) - (marks[a] ? 1 : 0) || byTitle(a, b); });
     var rest = all.filter(function (s) { return first.indexOf(s) < 0; }).sort(function (a, b) { return (favs[b] ? 1 : 0) - (favs[a] ? 1 : 0) || byTitle(a, b); });
-    h = '<div class="bp-counts"><p><b>' + Object.keys(marks).length + '</b>Games explored</p><p><b>' + sv.length + '</b>Routes completed</p></div><p class="bp-say">' +
-      (kept ? 'Kept on this browser.' : 'This browser is not keeping notes.') + '</p>';
+    /* no row of zeros on a first look */
+    h = (Object.keys(marks).length ? '<div class="bp-counts"><p><b>' + Object.keys(marks).length + '</b>Games explored</p><p><b>' + sv.length + '</b>Routes completed</p></div>'
+      : '<div class="bp-panel" data-art="home-panel"><p>Play a game from Today and its stamp lands here.</p></div>') + '<p class="bp-say">' + (kept ? 'Kept on this browser.' : 'This browser is not keeping notes.') + '</p>';
     if (sv.length) h += '<h2 class="bp-h">Souvenirs</h2><ul class="bp-souv">' + sv.map(function (s) { return '<li><b>' + esc(dateWords(s.day)) + '</b> ' + esc((s.games || []).join(', ')) + '</li>'; }).join('') + '</ul>';
     if (first.length) h += '<h2 class="bp-h">Play one, get its stamp</h2><ul class="bp-grid">' + first.map(function (s) { return tile(s, marks, favs); }).join('') + '</ul>';
     if (rest.length) h += '<h2 class="bp-h">More games to try</h2><p class="bp-say">No stamps for these yet, but hearts work.</p><ul class="bp-grid">' + rest.map(function (s) { return tile(s, marks, favs); }).join('') + '</ul>';
