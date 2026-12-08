@@ -245,7 +245,7 @@
   };
   var hearts = Hearts(root);
 
-  var roster = null, tab = 'today', asking = null, askedAt = 0, note = '', bp, body, S = root.Sunbeam, beamsReady = false, beams = null;
+  var roster = null, tab = 'today', asking = null, askedAt = 0, seenRun = 0, note = '', bp, body, S = root.Sunbeam, beamsReady = false, beams = null;
   var ROLE = { 'new': 'New to you', rediscover: 'Rediscover', spot: 'Spotlight', again: 'You have played this', start: 'Easy to pick up' };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -377,12 +377,19 @@
 
   function draw() {
     look();
-    var f = d.activeElement, again = f && body.contains(f) ? f.getAttribute('data-do') : null, b;
+    var f = d.activeElement, again = f && body.contains(f) ? f.getAttribute('data-do') : null, b, m, run;
     d.documentElement.classList[tab === 'all' ? 'remove' : 'add']('bp-away');
     Array.prototype.forEach.call(bp.querySelectorAll('.bp-tabs button'), function (t) {
       if (t.getAttribute('data-tab') === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     body.innerHTML = tab === 'all' ? '' : (tab === 'passport' ? passportView() : todayView()) + (note ? '<p class="bp-note" role="status">' + esc(note) + '</p>' : '');
+    /* back from a game opened lower down, the browser keeps that place: what just happened is at the top */
+    if (tab === 'today') {
+      m = readMarks(store);
+      run = Object.keys(m).reduce(function (t, s) { return Math.max(t, m[s].last || 0); }, 0);
+      if (run > seenRun) root.scrollTo(0, 0);
+      seenRun = run;
+    }
     if (again) { b = body.querySelector('[data-do="' + again + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
   }
   function go(t) {
