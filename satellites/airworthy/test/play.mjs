@@ -93,6 +93,8 @@ try {
   /* ---- 3. read it in the tunnel, and fix it there ---- */
   await tap(page, '#btnBack');
   await waitFrames(page, 2);
+  await tap(page, '#btnMore');
+  await waitFrames(page, 2);
   await reach('#btnTunnel', 'the tunnel');
   await tap(page, '#btnTunnel');
   await waitFrames(page, 4);
@@ -229,6 +231,8 @@ try {
   await T(() => document.getElementById('btnResultDone').click());
   await waitFrames(page, 2);
   await tap(page, '#btnBack');
+  await waitFrames(page, 2);
+  await tap(page, '#btnMore');
   await waitFrames(page, 2);
   await reach('#btnHangar', 'the hangar');
   await tap(page, '#btnHangar');

@@ -28,6 +28,8 @@ const setDial = (id, v) => T((id, v) => {
 try {
   say((await T(() => window.AIRWORTHY_TEST.sound())).ctx === 'none',
     'nothing opens an audio engine before a gesture');
+  await tap(page, '#btnMore');
+  await waitFrames(page, 2);
   await tap(page, '#btnTunnel');
   await waitFrames(page, 6);
   const s0 = await T(() => window.AIRWORTHY_TEST.sound());

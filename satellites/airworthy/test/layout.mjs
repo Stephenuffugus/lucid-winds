@@ -13,15 +13,28 @@ for (const [w, h] of WIDTHS) {
   const { browser, page, errors } = await open(s.base, { width: w, height: h, deviceScaleFactor: 1 });
   const at = w + 'x' + h;
 
-  /* the title */
-  for (const sel of ['#btnFly', '#btnWorkshop', '#btnTunnel', '#btnHow']) {
+  /* the title: three doors and MORE; everything else one tap down */
+  for (const sel of ['#btnFly', '#btnWorkshop', '#btnChallenges', '#btnMore']) {
     const r = await centre(page, sel);
     say(!!r && r.h >= 48 && r.onTop, at + ' ' + sel + ' is a real target ('
       + (r ? r.h.toFixed(0) + (r.onTop ? '' : ', COVERED') : 'missing') + ')');
   }
-  /* call 61: the course row under the big button. Every chip a real target whose word fits, and
-     on a phone held upright the title still needs no scroll with the row in it (at 320x568 it had
-     63 px spare before the row, which is one row and not two) */
+  {
+    const n = await page.evaluate(() => [...document.querySelectorAll('#scrTitle button')].length);
+    say(n === 4, at + ' the title holds three doors and MORE (' + n + ' buttons)');
+    if (h > w) {
+      const fit = await page.evaluate(() => { const t = document.getElementById('scrTitle'); return { sh: t.scrollHeight, ch: t.clientHeight }; });
+      say(fit.sh <= fit.ch + 1, at + ' the title fits the phone (' + fit.sh + ' px of ' + fit.ch + ')');
+    }
+  }
+  await tap(page, '#btnMore');
+  await waitFrames(page, 2);
+  for (const sel of ['#btnTunnel', '#btnHangar', '#btnHow', '#btnMoreBack']) {
+    const r = await centre(page, sel);
+    say(!!r && r.h >= 48 && r.onTop, at + ' ' + sel + ' is a real target on MORE ('
+      + (r ? r.h.toFixed(0) + (r.onTop ? '' : ', COVERED') : 'missing') + ')');
+  }
+  /* call 61: the course row. Every chip a real target whose word fits */
   {
     const pick = await page.evaluate(() => {
       const bs = [...document.querySelectorAll('#coursePick [data-course]')];
@@ -33,14 +46,12 @@ for (const [w, h] of WIDTHS) {
       });
     });
     say(pick.length === 4 && pick.every(c => c.w >= 48 && c.h >= 48 && c.on),
-      at + ' every course on the title is a real target (' + (pick.map(c => c.id + ' ' + c.w.toFixed(0) + 'x' + c.h.toFixed(0) + (c.on ? '' : ' COVERED')).join(', ') || 'no row') + ')');
+      at + ' every course on MORE is a real target (' + (pick.map(c => c.id + ' ' + c.w.toFixed(0) + 'x' + c.h.toFixed(0) + (c.on ? '' : ' COVERED')).join(', ') || 'no row') + ')');
     say(pick.length === 4 && pick.every(c => !c.cut), at + ' and no course word is cut off'
       + (pick.some(c => c.cut) ? ': ' + pick.filter(c => c.cut).map(c => c.id).join(', ') : ''));
-    if (h > w) {
-      const fit = await page.evaluate(() => { const t = document.getElementById('scrTitle'); return { sh: t.scrollHeight, ch: t.clientHeight }; });
-      say(fit.sh <= fit.ch + 1, at + ' the title fits the phone with the course row in it (' + fit.sh + ' px of ' + fit.ch + ')');
-    }
   }
+  await tap(page, '#btnMoreBack');
+  await waitFrames(page, 2);
   await tap(page, '#btnFly');
   await waitFrames(page, 2);
   for (const sel of ['#btnBack', '#btnMenu']) {

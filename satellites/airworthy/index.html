@@ -46,9 +46,11 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 .btn.go{background:var(--crease);color:var(--sheet);border-color:var(--ink)}
 .btn.ghost{background:transparent;box-shadow:none;border-color:var(--line);color:var(--pencil)}
 .btn.on{background:var(--crease);color:var(--sheet)}
+#scrMore .btn.ghost{color:var(--ink);border-color:var(--pencil)}
 .btn[disabled]{opacity:.4}
 #btnBack{position:absolute;left:calc(14px + var(--safeL));top:calc(12px + var(--safeT))}
 #btnMenu{position:absolute;right:calc(14px + var(--safeR));top:calc(12px + var(--safeT))}
+#btnMore{position:absolute;right:calc(14px + var(--safeR));top:calc(12px + var(--safeT));min-width:76px;font-size:.8rem}
 #hud{position:absolute;left:50%;transform:translateX(-50%);top:calc(18px + var(--safeT));
   pointer-events:none;font-size:.82rem;font-weight:600;letter-spacing:.06em;color:var(--pencil);
   text-align:center;line-height:1.5}
@@ -74,7 +76,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 .tag{font-size:.9rem;text-align:center;color:var(--pencil);margin:2px 0 16px;line-height:1.6}
 #hud .nw{white-space:nowrap}
 .cap{font-size:.72rem;letter-spacing:.18em;color:var(--pencil);text-transform:uppercase;margin:8px 0 0}
-/* call 61: where a free throw goes. Four words in one row under the big button; at 320 each is
+/* call 61: where a free throw goes. Four words in one row (on More since 2026-12-04); at 320 each is
    66 px wide, so the letters close up rather than the row wrapping and pushing HOW off the phone */
 #coursePick{display:flex;gap:6px;width:100%}
 #coursePick .btn{flex:1 1 0;min-width:0;padding:6px 2px;font-size:.72rem;letter-spacing:.02em;white-space:nowrap}
@@ -427,17 +429,29 @@ body.creased .screen{background:transparent}
     </div>
   </div>
 
+  <!-- THREE DOORS (2026-12-04): fly, fold, and the goals. Where else to fly, the hangar, the wind tunnel and How
+       are one tap down behind MORE in the corner. -->
   <div class="screen on" id="scrTitle">
+    <button class="btn" id="btnMore">MORE</button>
     <div class="col">
       <div class="title">AIRWORTHY</div>
       <p class="tag">Every crease counts.</p>
       <button class="btn big go" id="btnFly">TO THE GYM</button>
+      <button class="btn big" id="btnWorkshop">THE WORKSHOP</button>
+      <button class="btn big" id="btnChallenges">THE CHALLENGES</button>
+    </div>
+  </div>
+
+  <div class="screen" id="scrMore">
+    <div class="col">
+      <div class="title" style="font-size:1.3rem">More</div>
+      <div class="cap">Where to fly</div>
       <div id="coursePick" role="group" aria-label="Where to fly"></div>
-      <button class="btn" id="btnWorkshop">THE WORKSHOP</button>
-      <button class="btn" id="btnChallenges">THE CHALLENGES</button>
+      <div class="cap">Your planes and tools</div>
       <button class="btn" id="btnHangar">THE HANGAR</button>
       <button class="btn" id="btnTunnel">THE WIND TUNNEL</button>
       <button class="btn ghost" id="btnHow">HOW</button>
+      <button class="btn ghost" id="btnMoreBack">BACK</button>
     </div>
   </div>
 
@@ -4480,7 +4494,7 @@ function toTunnel() {
 }
 
 /* ========================= 17. THE FIELD ========================= */
-var STAMP = '20261203a';
+var STAMP = '20261208a';
 var G = {
   screen: 'title', spec: null, res: null, live: null, liveT: 0, flying: false,
   trail: [], ghost: null, best: null, lastClass: null, throws: 0,
@@ -4502,7 +4516,7 @@ function toast(msg) {
 function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
 function showScreen(name) {
-  var all = ['scrTitle', 'scrHow', 'scrHangar', 'scrChallenges'], i, was = G.screen;
+  var all = ['scrTitle', 'scrMore', 'scrHow', 'scrHangar', 'scrChallenges'], i, was = G.screen;
   for (i = 0; i < all.length; i++) el(all[i]).classList.toggle('on', 'scr' + name === all[i]);
   G.screen = name.toLowerCase();
   var field = (name === 'Field'), shop = (name === 'Workshop'), tun = (name === 'Tunnel');
@@ -4527,7 +4541,7 @@ function showScreen(name) {
       SWS_MANNERS.brk(function () { return G.screen === 'title'; });
   }
 }
-/* the row of courses under the big button, and the button saying where it goes */
+/* the row of courses on More, and the title's big button saying where it goes */
 function renderCoursePick() {
   var box = el('coursePick'), html = '', i, id, on;
   for (i = 0; i < COURSE_ORDER.length; i++) {
@@ -4942,7 +4956,11 @@ function bindInput() {
     G.pickCourse = t.getAttribute('data-course');
     haptic(8);
     renderCoursePick();
+    /* straight home, where the big button now names the place */
+    showScreen('Title');
   });
+  el('btnMore').addEventListener('click', function () { showScreen('More'); });
+  el('btnMoreBack').addEventListener('click', function () { showScreen('Title'); });
   el('btnFly').addEventListener('click', function () {
     /* the last plane you folded, or the starter if you have not folded one */
     if (SAVE.hangar.length) { G.hangarId = SAVE.hangar[0].id; toField(SAVE.hangar[0].spec); }

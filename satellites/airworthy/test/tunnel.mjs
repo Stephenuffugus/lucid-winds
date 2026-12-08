@@ -23,8 +23,9 @@ const T = (fn, ...a) => page.evaluate(fn, ...a);
 
 try {
   /* ---- 1. the door ---- */
+  await tap(page, '#btnMore'); await waitFrames(page, 2);
   const doorC = await centre(page, '#btnTunnel');
-  say(!!doorC && doorC.onTop, 'the title screen offers the wind tunnel and a thumb lands on it');
+  say(!!doorC && doorC.onTop, 'MORE on the title offers the wind tunnel and a thumb lands on it');
   await tap(page, '#btnTunnel');
   await waitFrames(page, 3);
   say(await T(() => window.AIRWORTHY_TEST.screen()) === 'tunnel', 'and it opens the tunnel');

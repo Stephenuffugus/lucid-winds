@@ -182,7 +182,7 @@ h1 em{font-style:normal;color:var(--sodium)}
 .picktxt{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap}
 .pickback{flex:0 0 auto;margin:0;padding:0 14px;min-height:48px;font-size:10px}
 #pick h2{margin:0;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--sodium)}
-.pickhint{font-size:10.5px;color:var(--dim);line-height:1.4}
+.pickhint{font-size:10.5px;color:var(--ice);line-height:1.4}
 /* "the giant button to start is almost in the way": compact, centred, still 48px */
 .cta.pickcta{flex:0 0 auto;width:auto;min-width:150px;max-width:none;margin:0;padding:0 16px;font-size:12.5px}
 #pickRow{display:flex;align-items:stretch;gap:8px;margin-top:6px}
@@ -393,10 +393,16 @@ html[data-map="day"] #hud,html[data-map="paper"] #hud{background:linear-gradient
   background:#170b0eee;border:1px solid var(--blood);font-size:11px;line-height:1.4;color:#ffd9d5;
   transform:translateY(-8px);opacity:0;pointer-events:none;transition:.3s}
 #breaking.on{transform:none;opacity:1}
-/* THE FIRST VISIT (3 Dec 2026, the ten second rule): in portrait Open for business sat 1230px down an 844px screen,
-   under the premise and three mode cards, with nothing pointing at it. On a first visit only (no run, no record, no
-   briefing done) it stays pinned at the bottom of the menu, the way landscape already keeps it. */
-#menu.firstvisit #startBtn{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 20px #05070bd9}
+/* THE FIRST SCREEN (4 Dec 2026): the goal, one big Start, and More choices. Everything under More is closed until
+   asked for; while it is open, Start moves to the foot of the list and stays on screen. */
+#menu:not(.open) #menuOps>*{display:none}
+#menu .goal{max-width:340px;margin:16px auto 20px;font-size:19px;line-height:1.4;font-weight:700;color:var(--paper);text-align:center}
+#menu #startBtn{min-height:76px;font-size:22px;flex:none}
+#menu .startline{margin:10px 0 14px;font-size:12px;color:var(--ice);text-align:center}
+#menu .firstfine{margin-top:12px}
+#menu.hasrun #startBtn{background:var(--panel2);color:var(--paper);border:1px solid var(--line);box-shadow:none;min-height:56px;font-size:14px;margin-top:10px}
+#menu.hasrun #resumeBtn{background:var(--sodium)!important;color:#140b00!important;min-height:76px}
+#menu.open #startBtn{order:5;position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 20px #05070bd9}
 #breaking b{color:var(--blood);letter-spacing:.14em;font-size:9px}
 #breakX{position:absolute;right:2px;top:2px;bottom:2px;width:34px;border-radius:8px;
   color:#ffd9d5;opacity:.75;font-size:12px;background:transparent}
@@ -410,9 +416,11 @@ html[data-map="day"] #hud,html[data-map="paper"] #hud{background:linear-gradient
 #guide{position:absolute;left:8px;right:66px;top:8px;z-index:5;padding:9px 12px;border-radius:11px;
   background:#141003f2;border:1px solid var(--sodium);font-size:11.5px;line-height:1.45;color:#ffe9c9;display:none}
 #guide.on{display:block}
+#guideTxt{display:block}
 #guide b{color:var(--sodium)}
-#guide .gskip{min-height:48px;margin-top:6px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;justify-content:center}
-#guide .gskip.gnext{color:var(--sodium);border-color:#6b5527;margin-right:6px;display:inline-flex}
+#guide .gskip{min-height:48px;margin-top:6px;padding:0 8px;border:1px solid var(--line);border-radius:8px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ice);display:flex;align-items:center;justify-content:center}
+#guide .gskip{display:inline-flex}
+#guide .gskip.gnext{color:var(--sodium);border-color:#6b5527;margin-right:6px}
 /* region popover: Plague Inc plays by poking the map, not by opening a menu.
    Anchored to the tap, never pauses the sim, closes on a tap that misses. */
 #rpop{position:absolute;z-index:6;width:min(268px,72vw);padding:9px 10px;border-radius:11px;overflow-y:auto;
@@ -573,7 +581,7 @@ html[data-map="day"] #hud,html[data-map="paper"] #hud{background:linear-gradient
   /* the menu: identity left, controls right, the start button visible without a
      scroll. Base .mcol{display:contents} sits above this block; ID specificity
      carries #menu.on past .screen.on regardless. */
-  #menu.on{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  #menu.on.open{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
     column-gap:20px;overflow:hidden;
     padding:8px 16px calc(env(safe-area-inset-bottom) + 8px)}
   #menu .mcol{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
@@ -923,6 +931,23 @@ body:has(#game.on) #sws-music-pill{bottom:calc(env(safe-area-inset-bottom,0px) +
   #pickRow{flex-wrap:wrap}
   #coWrap,.cta.pickcta{flex:1 1 100%}
 }
+/* the one big Start stays a button on a wide screen, not a bar from edge to edge */
+#menu:not(.open) .cta{width:100%;max-width:420px;align-self:center}
+/* a phone on its side (Dec 8): the sticky Start sat on the goal line and More choices was below the fold */
+@media (orientation:landscape) and (max-height:560px){
+  #menu:not(.open) .lens,#menu:not(.open) .tag{display:none}
+  #menu:not(.open) #wordmark{width:160px;height:80px;flex:none}
+  #menu:not(.open) .goal{max-width:640px;margin:4px auto 8px;font-size:17px}
+  #menu:not(.open) .cta{position:static;flex:none;min-height:56px;margin-top:0}
+  #menu.hasrun:not(.open) #resumeBtn{min-height:56px;margin-bottom:6px}
+  #menu:not(.open) .startline{margin:4px 0 6px}
+  #menu:not(.open) .howbtn{flex:none}
+  #menu:not(.open) .firstfine{margin-top:4px}
+}
+/* the BREAKING strip lands on the same spot as the briefing card and hid the first instruction; it waits its turn */
+@media (orientation:portrait),(min-height:561px){
+  #app:has(#guide.on) #breaking{visibility:hidden}
+}
 @media (max-width:430px){
   /* Aug 27: the fourth HUD stat (Suspicion) squeezed the Date to "Jul 21, 20…"
      in portrait (probe shot 08). .sval ellipsizes on ANY flex shrink, so the
@@ -951,10 +976,14 @@ body:has(#game.on) #sws-music-pill{bottom:calc(env(safe-area-inset-bottom,0px) +
   <div class="tag">Sky Wolf Studio presents</div>
   <img id="wordmark" src="art/bg/wordmark.webp" alt="Flock the World">
   <h1><span class="w1"><span class="fl">F</span>LOCK</span><br><span class="w2"><span class="fl">T</span>HE</span> <span class="w3"><span class="fl">W</span>ORLD</span></h1>
-  <p class="sub">You play the parasite: the vendor class that farms ordinary people for data, fines and fear.
-  It buys the media, arms the police, and writes its own oversight. The civilians in this game are innocent.
-  They fight back, and they learn. See how the machine works from the inside. That's the point.</p>
-  <button class="howbtn" id="howBtn">How to play</button>
+  <!-- ONE BIG START (2026-12-04). The goal in one line; the long premise comes after the first turn (and lives under
+       More choices), with the operation, the resistance level and the rest. -->
+  <p class="goal">Cover the world in your cameras before the people shut you down.</p>
+  <button class="cta" id="resumeBtn" style="display:none;background:var(--panel2);color:var(--paper);border:1px solid var(--sodium);box-shadow:none">Resume your run</button>
+  <button class="cta" id="startBtn">Start</button>
+  <p class="startline" id="startLine"></p>
+  <button class="howbtn" id="moreBtn" aria-expanded="false">More choices</button>
+  <p class="fine firstfine">A satire. You play the villain.</p>
   </div>
   <div class="mcol" id="menuOps">
   <div class="seclab">Operation type</div>
@@ -965,8 +994,11 @@ body:has(#game.on) #sws-music-pill{bottom:calc(env(safe-area-inset-bottom,0px) +
   <label class="tipsrow"><input type="checkbox" id="tipsChk" checked> Briefings and field notes</label>
   <div id="musicRows" style="display:none"></div>
   <div id="mapRows"></div>
-  <button class="cta" id="resumeBtn" style="display:none;background:var(--panel2);color:var(--paper);border:1px solid var(--sodium);box-shadow:none">Resume your run</button>
-  <button class="cta" id="startBtn">Open for business</button>
+  <button class="howbtn" id="howBtn">How to play</button>
+  <div class="seclab">What this is</div>
+  <p class="sub">You play the parasite: the vendor class that farms ordinary people for data, fines and fear.
+  It buys the media, arms the police, and writes its own oversight. The civilians in this game are innocent.
+  They fight back, and they learn. See how the machine works from the inside. That's the point.</p>
   <p class="fine" id="recLine" style="margin-top:14px"></p>
   <p class="fine">Satire, played from the villain's chair. All officials, agencies and vendors herein are fictional
   composites of a very real industry. The resistance tactics are real too. Any resemblance to the plate reader
@@ -2208,6 +2240,21 @@ function syncOverlayTops(){
          else {g.style.top=(h+8)+'px';g.style.bottom='';} }
   const b=$('breaking');if(b)b.style.top=(h+8)+'px';
   const z=document.querySelector('#mapWrap .zoomui');if(z)z.style.top=(h+8)+'px';
+}
+/* ⛔ 4 Dec: at 360x640 the briefing card lay over the country just chosen. Upright, the room under the card is the
+   map's room: the card's height joins the HUD's, and a map that is not zoomed in is centred in what is left. */
+function briefingRoom(){
+  const g=$('guide');
+  if(!g||!G.on||(innerWidth>innerHeight&&innerHeight<=560))return 0;
+  return (g.offsetHeight||0)+16;
+}
+function refitMap(){
+  if(!gv||!S||!gv.layout)return;
+  syncOverlayTops();
+  const whole=gv.z<=gv.containZ*1.02;
+  gv.layout();
+  if(whole){gv.z=gv.containZ;gv.center(PW/2,PH/2);}
+  drawWorld(gv,S,null);
 }
 let rotHintShown=false,rotTO=null;
 function maybeRotHint(){
@@ -3825,7 +3872,7 @@ function makeView(wrap,canvas,fxCanvas,onTap){
     v.w=w;v.h=h;
     /* v.insetEl (the floating HUD) reserves top pixels so "whole map" means
        the part of the screen the player can actually see */
-    v.inset=v.insetEl?Math.min(h*0.5,v.insetEl.offsetHeight||0):0;
+    v.inset=v.insetEl?Math.min(h*0.65,(v.insetEl.offsetHeight||0)+(v.extraInset?v.extraInset():0)):0;
     v.fitZ=Math.max(w/PW,h/PH);              // cover-fit (kept for zoom caps + stroke scaling)
     v.containZ=Math.min(w/PW,(h-v.inset)/PH); // contain-fit: the whole map on screen
     v.minZ=v.containZ*0.98;v.maxZ=v.fitZ*6;
@@ -4376,6 +4423,19 @@ function closeSheet(){S&&(S.sheet=null,S._concArm=null);$('sheet').classList.rem
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('hot'));
   if(S&&S._pausePrev!=null){const p=S._pausePrev;S._pausePrev=null;if(!S.over)setSpeed(p);}
   paintHud();}
+/* the player's own hand closing a sheet */
+function shutSheet(){closeSheet();maybeLore();}
+/* THE PREMISE, after the first turn: the sheet closes on a first purchase and the story of who you are is told once */
+function maybeLore(){
+  if(!S||S.over||NOTE.modalOpen||lsGet('ftw_lore')!=='due'||!S.owned||!S.owned.size)return;
+  lsSet('ftw_lore','seen');
+  const prev=S.speed;setSpeed(0);
+  const p=document.querySelector('#menu .sub');
+  $('modalCard').innerHTML='<div class="kicker">Your first law is on the books</div><h3>Who you are</h3><p>'+(p?p.textContent:'')+'</p>'
+    +'<button class="opt" id="loreDone"><div class="ol">Carry on</div></button>';
+  noteOpenModal();
+  $('loreDone').onclick=()=>{noteCloseModal();setSpeed(prev);};
+}
 /* ⛔ 2026-08-24, Stephen: buying a desk offer "shoots me up to the top and
    condenses text box underneath me." Every purchase re-rendered the World tab
    via innerHTML, which resets scrollTop to 0. A re-render of the SAME tab now
@@ -5259,7 +5319,7 @@ function endGuide(){
   if(G.on){try{lsSet('ftw_guide_done','1');}catch(e){}}
   G.on=false;$('guide').classList.remove('on');
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('tut'));
-  if(S&&!S.over)maybeRotHint();}
+  if(S&&!S.over){refitMap();maybeRotHint();}}
 function guideEvent(kind,id){
   if(!G.on)return;
   const st=G.list[G.step];
@@ -5283,6 +5343,7 @@ function updateGuide(){
   $('guideNext').style.display=st.final?'none':'';
   if(st.final){$('guideSkip').textContent='Got it';}
   else $('guideSkip').textContent='Skip briefing';
+  refitMap();
 }
 function guideTick(){
   if(!G.on)return;
@@ -5326,6 +5387,7 @@ function initMenu(){
       CARD_ART[DIFF_ART[k]]?`<img class="dfart" src="art/card/${DIFF_ART[k]}.webp?v=trim3" alt="">`:''}<span>${k}</span></button>`).join('');
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{chosenDiff=b.dataset.d;initMenu();});
   $('diffDesc').textContent=DIFFS[chosenDiff].label;
+  if($('startLine'))$('startLine').textContent=MODES[chosenMode].n+' \u00b7 '+chosenDiff+' resistance';
   renderMapRows();
   const tc=$('tipsChk');
   if(tc&&!tc._wired){tc._wired=1;tc.checked=lsGet(K_TIPS)!=='0';
@@ -5390,6 +5452,7 @@ function startGame(){
   lsDel(K_RUN);   /* the point of no return is HERE, not at the confirm */
   const hc=pickedCountry!=null?COUNTRIES[pickedCountry]:null;
   const co=chosenCo();
+  if(newPlayer()&&!lsGet('ftw_lore'))lsSet('ftw_lore','due');
   sfx('region_join');   /* the deploy is the first stamp on the first contract */
   lsSet(K_CO,co);
   S=newState(chosenMode,chosenDiff,pickedRegion,hc?hc.c.slice():null,hc?hc.n:null,co);
@@ -5432,6 +5495,7 @@ function bootGame(resumed){
     });
     window._dbgGv=gv; /* probe/debug handle */
     gv.insetEl=$('hud');
+    gv.extraInset=briefingRoom;
   /* dismiss on drag: makeView swallows the tap once the pointer moves, so the
      card would otherwise sit there through a pan. Same 7px threshold makeView
      uses, and taps that start inside the card are left alone. */
@@ -5479,9 +5543,9 @@ function bootGame(resumed){
     if(S)S._pausePrev=null;
     hideRpop();setSpeed(+b.dataset.sp);});
   document.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{
-    if(S.sheet===b.dataset.tab)closeSheet();else openSheet(b.dataset.tab);});
-  $('shClose').onclick=closeSheet;
-  $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet();};
+    if(S.sheet===b.dataset.tab)shutSheet();else openSheet(b.dataset.tab);});
+  $('shClose').onclick=shutSheet;
+  $('sheet').onclick=e=>{if(e.target.id==='sheet')shutSheet();};
   $('shBody').addEventListener('click',shBodyClick);
   /* the same delegated handler, so an action costs and does the same thing from
      the map as it does from the World tab. Then repaint what the action moved.
@@ -5515,6 +5579,7 @@ function bootGame(resumed){
   cancelAnimationFrame(raf);drawFx();
   if(!resumed&&!tutSeen&&!lsGet('ftw_guide_done')&&!tipsOff()){tutSeen=true;startGuide();}
   else endGuide();
+  refitMap();
   S._lastChoiceMs=Date.now();   /* no choice modal in the first breath of a session */
   setSpeed(1);
   if(resumed&&S.pendingEventId){const ev=S.events.find(e=>e.id===S.pendingEventId);if(ev)showEvent(ev);}
@@ -5548,8 +5613,9 @@ function leaveModal(){
 }
 function refreshMenuExtras(){
   const d=peekRun(),b=$('resumeBtn');
+  $('menu').classList.toggle('hasrun',!!d);
   if(d){b.style.display='block';
-    b.textContent=(d.co?d.co+' \u00b7 day ':'Resume your run \u00b7 day ')+Math.round(d.day)+' in '+(d.hqName||MODES[d.modeKey].n);}
+    b.textContent=(d.co?'Resume '+d.co+' \u00b7 day ':'Resume your run \u00b7 day ')+Math.round(d.day)+' in '+(d.hqName||MODES[d.modeKey].n);}
   else b.style.display='none';
   const r=getRecs();
   $('recLine').innerHTML=r.runs?('Runs '+r.runs+' · wins '+r.wins+' · best coverage '+r.bestSubj.toFixed(1)+'%'
@@ -5619,7 +5685,11 @@ document.addEventListener('click',function(e){
   if(b&&!b.disabled)sfx('ui_tap');
 },true);
 $('muteBtn').onclick=()=>{sfxSetMuted(!SFX.muted);};
-if(!lsGet('ftw_run')&&!lsGet('ftw_recs')&&!lsGet('ftw_guide_done'))$('menu').classList.add('firstvisit');
+/* the premise is told once, after a new player's first purchase; someone with history has read it on the old menu */
+const newPlayer=()=>!lsGet('ftw_run')&&!lsGet('ftw_recs')&&!lsGet('ftw_guide_done');
+$('moreBtn').onclick=()=>{const o=$('menu').classList.toggle('open');
+  $('moreBtn').textContent=o?'Fewer choices':'More choices';$('moreBtn').setAttribute('aria-expanded',o?'true':'false');
+  if(!o)$('menu').scrollTop=0;};
 $('startBtn').onclick=()=>{
   if(peekRun()){
     const c=$('modalCard');
@@ -5712,7 +5782,7 @@ window._sbCapEarn=function(n,tag){
   /* offline shell: registered here so the whole game (art and sfx included)
      works offline after one session. Bump ?v= with sw.js SHELL_VERSION. */
   if('serviceWorker' in navigator){
-    try{ navigator.serviceWorker.register('sw.js?v=20261203a'); }catch(e){}
+    try{ navigator.serviceWorker.register('sw.js?v=20261208a'); }catch(e){}
   }
   if(framed){
     try{ parent.postMessage({sws:'ready'},'*'); }catch(e){}

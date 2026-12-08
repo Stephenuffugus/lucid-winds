@@ -225,7 +225,7 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
       chips: [...document.querySelectorAll('#coursePick [data-course]')].map(b => b.getAttribute('data-course'))
     }));
     say(cold.label === 'TO THE GYM' && cold.pick === 'gym', tag + ': a cold open still goes to the gym ("' + cold.label + '", pick ' + cold.pick + ')');
-    say(cold.chips.join(',') === SIM.COURSE_ORDER.join(','), tag + ': the title offers every course, in the course order ('
+    say(cold.chips.join(',') === SIM.COURSE_ORDER.join(','), tag + ': MORE offers every course, in the course order ('
       + (cold.chips.join(', ') || 'no row') + ')');
     const skyAt = () => pg.evaluate(() => {
       const cv = document.getElementById('stage'), k = cv.width / innerWidth;
@@ -239,8 +239,9 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
     const gymSky = await skyAt();
     if (cold.chips.length) { await tap(pg, '#btnBack'); await waitFrames(pg, 2); }
 
+    await tap(pg, '#btnMore'); await waitFrames(pg, 2);
     const chip = await centre(pg, '#coursePick [data-course="canyon"]');
-    say(!!chip && chip.h >= 48 && chip.w >= 48 && chip.onTop, tag + ': THE CANYON is a 48 px target on the title ('
+    say(!!chip && chip.h >= 48 && chip.w >= 48 && chip.onTop, tag + ': THE CANYON is a 48 px target on MORE ('
       + (chip ? chip.w.toFixed(0) + 'x' + chip.h.toFixed(0) + (chip.onTop ? '' : ', COVERED') : 'missing') + ')');
     if (chip) { await tap(pg, '#coursePick [data-course="canyon"]'); await waitFrames(pg, 2); }
     const picked = await pg.evaluate(() => ({
@@ -287,6 +288,7 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
     await waitFrames(pg, 2);
     const back = await pg.evaluate(() => ({ screen: AIRWORTHY_TEST.screen(), label: document.getElementById('btnFly').textContent }));
     say(back.screen === 'title' && back.label === 'TO THE CANYON', tag + ': BACK to the title keeps the pick (' + back.screen + ', "' + back.label + '")');
+    await tap(pg, '#btnMore'); await waitFrames(pg, 2);
     await tap(pg, '#btnTunnel');
     await waitFrames(pg, 3);
     await tap(pg, '#btnTunFly');
