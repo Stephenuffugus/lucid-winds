@@ -266,7 +266,7 @@ console.log('\n[7b] overlays vs controls');
   const p = await fresh();
   const r = await p.evaluate(() => {
     const D = window.BB_DEBUG;
-    D.enter(1);                                   // portrait 375x667 → the rotate nudge is up
+    D.enter(2);                                   // portrait 375x667 → the rotate nudge is up
     const nudgeWhilePlaying = document.getElementById('rotate').classList.contains('on');
     document.getElementById('btnPause').click();  // pause WITHOUT dismissing it first
     const nudgeWhilePaused = document.getElementById('rotate').classList.contains('on');
@@ -287,7 +287,7 @@ console.log('\n[7b] overlays vs controls');
   const r = await p.evaluate(() => {
     const errs = [];
     addEventListener('error', e => errs.push(String(e.message)));
-    window.BB_DEBUG.enter(1);
+    window.BB_DEBUG.enter(2);
     const rot = document.getElementById('rotate');
     const before = rot.classList.contains('on');
     const btn = rot.querySelector('.rot-dismiss'), q = btn.getBoundingClientRect();

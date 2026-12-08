@@ -502,7 +502,7 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
 (function(){
 'use strict';
 
-var BUILD = '2026-07-07.landscape';
+var BUILD = '2026-12-05.titlefirst';
 
 /* ================================================================
    0. VECTOR MATH  (plain {x,y}; small allocation-light helpers)
@@ -1696,8 +1696,9 @@ function startLevel(lv){
   // camera
   fitCamera();
   G.cam=0; G.camTarget=0; G.panning=false;
-  G.survey = (G.levelWidth > G.viewW + 8) ? SURVEY_DUR : 0;   // wider than the screen → sweep the fort into view once
-  if(G.survey>0 && !SAVE.sawPan){ SAVE.sawPan=1; persist(); toast('Drag to look around the fort'); }
+  G.coach = lv.n===1 && !_expedition && !_endless && newPlayer();   // point at the first move
+  G.survey = (!G.coach && G.levelWidth > G.viewW + 8) ? SURVEY_DUR : 0;   // wider than the screen → sweep the fort into view once
+  if(G.survey>0 && !SAVE.sawPan && !G.coach){ SAVE.sawPan=1; persist(); toast('Drag to look around the fort'); }
   updateHUD();
 }
 
@@ -2135,6 +2136,7 @@ function winLevel(){
   // EXPEDITION forts don't touch campaign stars/coins — advance the run after the beat
   if(_expedition){ setTimeout(function(){ if(G&&G.state==='won') expWinFort(); }, 950); return; }
   var stars=computeStars();
+  if(!SAVE.seenStory && newPlayer()) _storyDue=true;
   var already=levelStars(G.level.n)>0;
   var newStars=recordLevel(G.level.n, stars, G.score);
   var coinReward = stars*18 + Math.floor(G.score/2400);
@@ -2360,6 +2362,7 @@ function render(){
   }
   // slingshot + band + pouch
   drawSling(ctx);
+  if(G.coach && G.state==='aim' && !G.aiming) drawCoach(ctx);
   // active projectile(s)
   for(i=0;i<bs.length;i++){ var b3=bs[i]; if(b3.dead)continue; if(b3.game.kind==='proj') drawProj(ctx,b3); }
   // trajectory
@@ -2545,6 +2548,22 @@ function drawSeedShape(ctx,type,r,sk){
   }
 }
 
+/* first fort only: a ring on the burr, a dot that pulls back and down, and how many pests are left */
+function drawCoach(ctx){
+  var t=(performance.now()%1600)/1600, k=Math.min(1,t/0.7), u=1/G.scale;
+  var x0=SLING_X, y0=SLING_Y, x1=x0-95, y1=y0+55;
+  ctx.save();
+  ctx.strokeStyle='#ffd966'; ctx.fillStyle='#ffd966'; ctx.lineWidth=3*u;
+  ctx.beginPath(); ctx.arc(x0,y0,24*u,0,Math.PI*2); ctx.stroke();
+  ctx.setLineDash([6*u,6*u]); ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(x0+(x1-x0)*k, y0+(y1-y0)*k, 12*u, 0, Math.PI*2); ctx.fill();
+  ctx.font='800 '+(16*u)+'px system-ui,sans-serif'; ctx.textAlign='left';
+  ctx.lineWidth=4*u; ctx.strokeStyle='rgba(0,0,0,.75)';
+  var lines=['Pull back, then let go', 'Pests left: '+G.pestsAlive];
+  var tx=G.cam+14*u, ty=y0-62*u;   // right above the pull, not up in the sky
+  for(var i=0;i<lines.length;i++){ ctx.strokeText(lines[i],tx,ty+i*22*u); ctx.fillText(lines[i],tx,ty+i*22*u); }
+  ctx.restore();
+}
 function drawSling(ctx){
   var sk=skinById('sling',SAVE.equip.sling);
   var ax=SLING_X, ay=SLING_Y, baseY=GROUND_Y;
@@ -2658,7 +2677,8 @@ function updateRotateHint(){ var el=document.getElementById('rotate'); if(!el) r
   // portrait pause used to bury Resume / Restart / Choose a patch / Main menu under the nudge.
   // Found by hit-testing the pause screen, not by looking at the CSS.
   var portrait = window.innerHeight > window.innerWidth + 40;   // hysteresis so near-square doesn't flip
-  el.classList.toggle('on', !!(_playing && !_paused && portrait && !_rotateDismissed));
+  // ⛔ And never over a new player's first fort: they touch before they read.
+  el.classList.toggle('on', !!(_playing && !_paused && portrait && !_rotateDismissed && !(G && G.coach)));
 }
 
 /* ---- level flow ---- */
@@ -2818,6 +2838,7 @@ function retryLevel(){
   if(_endless){ startEndlessLevel(_endlessN); _playing=true; _paused=false; showScreen(null); } else beginFort(_curLevelN);
 }
 function nextLevel(){
+  if(_storyDue && !SAVE.seenStory){ _storyDue=false; SAVE.seenStory=1; persist(); openStory(COMIC, nextLevel); return; }
   if(_wonBoss){ _wonBoss=false; openStory(COMIC_END, goMenu); return; }
   if(_endless){ _endlessN++; startEndlessLevel(_endlessN); _playing=true; _paused=false; showScreen(null); return; }
   var nn=_curLevelN+1;
@@ -3141,11 +3162,12 @@ function boot(){
     var _rd=_rot.querySelector('.rot-dismiss'); if(_rd) _rd.onclick=function(e){ if(e&&e.stopPropagation)e.stopPropagation(); dismissRotate(); }; }
   refreshMenu();
   // menu buttons
-  $('btnPlay').onclick=function(){ SFX.unlock(); SFX.click(); openLevels(); };
+  // a first visit goes from Play straight into the first fort; everyone else gets the map
+  $('btnPlay').onclick=function(){ SFX.unlock(); SFX.click(); if(newPlayer()) beginFort(1); else openLevels(); };
   $('btnShop').onclick=function(){ SFX.click(); openShop(); };
   $('btnHow').onclick=function(){ SFX.click(); showScreen('scr-how'); };
   $('btnSettings').onclick=function(){ SFX.click(); syncToggles(); showScreen('scr-settings'); };
-  $('btnStory').onclick=function(){ SFX.click(); openStory(COMIC, goMenu); };
+  $('btnStory').onclick=function(){ SFX.click(); SAVE.seenStory=1; persist(); openStory(COMIC, goMenu); };
   $('btnAlmanac').onclick=function(){ SFX.click(); openAlmanac(); };
   $('btnAlmBack').onclick=function(){ SFX.click(); goMenu(); };
   $('btnGrove').onclick=function(){ SFX.click(); openGrove(); };
@@ -3193,10 +3215,11 @@ function boot(){
   $('btnReset').onclick=function(){ if(confirm('Reset ALL progress, coins and skins? This cannot be undone.')){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} SAVE={ coins:0, prog:{}, skins:{seed_burr:1,sling_oak:1}, equip:{seed:'seed_burr',sling:'sling_oak'}, set:{sound:1,shake:1,guide:1,reduce:0}, endlessBest:0, seenStory:0, fert:0, nutrientCap:8, seeds:{}, grafts:{}, compOwned:{}, bonds:{}, loadout:{nutrients:{n:0,p:0,k:0},companions:[],satchel:[]} }; persist(); refreshMenu(); toast('Progress reset.'); goMenu(); } };
   // start loop
   _running=true; _lastT=performance.now(); requestAnimationFrame(gameLoop);
-  // first-ever run plays the intro comic, then drops into the menu
-  if(!SAVE.seenStory){ SAVE.seenStory=1; persist(); openStory(COMIC, goMenu); }
-  else showScreen('scr-menu');
+  // title first, always. The story is behind its button, and plays once after the first fort falls
+  showScreen('scr-menu');
 }
+function newPlayer(){ return totalStars()===0 && !SAVE.endlessBest && !SAVE.expBest; }
+var _storyDue=false;   // set by the very first fort a new player brings down
 function refreshMenu(){ $('mCoins').textContent=SAVE.coins; $('mStars').textContent=totalStars(); }
 function goMenu(){ _playing=false; refreshMenu(); showScreen('scr-menu'); }
 

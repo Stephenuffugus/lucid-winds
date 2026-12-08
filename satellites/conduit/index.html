@@ -56,6 +56,9 @@
     cursor:pointer;min-height:48px;min-width:11rem}
   button:hover{border-color:rgba(224,167,60,.6)}
   button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #titlerow{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.7rem}
+  #titlerow button{margin:0;min-width:0;flex:1 1 8rem;max-width:12rem;padding:.7rem .8rem;font-size:.85rem}
+  #howtext{margin-top:1rem}
   #brand{margin-top:1.5rem;font-size:.68rem;letter-spacing:.26em;color:#5C6580}
 
   /* Looked at on 2026-09-01 and the game bled through: "100 body", the alert
@@ -161,7 +164,13 @@
 <div id="overlay"><div id="panel">
   <div id="mark">CONDUIT</div>
   <div id="rule"></div>
-  <p class="lede">You are a fluid that runs on its own body.</p>
+  <p class="lede">Drop a crane on the guard, then leave by the gold door.</p>
+  <button id="go">Enter the site</button>
+  <div id="titlerow">
+    <button id="how" aria-expanded="false" aria-controls="howtext">? How to play</button>
+    <button id="mExit">&#8592; All games</button>
+  </div>
+  <div id="howtext" hidden>
   <p>Mass is your health, your reach, your size and your ammunition, all one number. Spend it and you are weak. Keep it and you are easy to see.</p>
   <ul>
     <li>Drag anywhere to move.</li>
@@ -169,7 +178,7 @@
     <li>In FLOW, drag from a power source to a machine. Every tile of wire is a tile of you; pull it back and 75% comes home.</li>
     <li>Wet the floor, electrify it, take what drops, and leave.</li>
   </ul>
-  <button id="go">Enter the site</button>
+  </div>
   <div id="brand">SKY WOLF STUDIO</div>
 </div></div>
 <div id="sites" class="hide"><div id="sitepanel">
@@ -2485,6 +2494,17 @@ function drawCoach(lineY){
     ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(-10,-11); ctx.lineTo(-4,0); ctx.lineTo(-10,11); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
+  // the guard is who the crane is for: name him from the moment the whole site is open
+  const g=S.enemies.find(e=>e.id==="sentry-1");
+  if(g && g.state!=="dead" && c.n>=1){
+    const [gx,gy]=w2s(g.x,g.y);
+    if(gx>8 && gx<VW-8 && gy>top+30 && gy<botY){
+      ctx.save(); ctx.strokeStyle="#FF6A5C"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(gx,gy,15+pulse*3,0,Math.PI*2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.textAlign="center";
+      txt("GUARD", gx, gy+34, u.fontLabel, 700, "#FF8A7C", "center"); ctx.restore();
+    }
+  }
   // the measure: five dots, one per stage, filled as they are done
   const left=SAFE.l+u.pad, dotY=lineY-6;
   for(let i=0;i<5;i++){
@@ -2571,7 +2591,7 @@ function drawHUD(){
     // In Flow the card was sitting on the map, over the player and a source. If
     // the fitted map leaves a column beside it, put the card there instead.
     let w=Math.min(320,VW-SAFE.l-SAFE.r-32);
-    let x=left, y=btns[2].y-92;
+    let x=left, y=btns[2].y-92-(coachStep()?22:0);   // the coach line keeps its own row
     if(S.mode==="flow"){
       // the site's real right edge, not the fit rectangle it is centred inside
       const mapRight=w2s(siteBox().x1,0)[0];
@@ -3248,6 +3268,9 @@ if(typeof document!=="undefined" && CAN){
   document.getElementById("go").addEventListener("click", ()=>{
     const sv=readSave(); let ran=false; for(const k in (sv.sites||{})) if(sv.sites[k]) ran=true;
     if(!ran && !coachDone()) startLevel("site-01"); else openSites(); });
+  document.getElementById("how").addEventListener("click", e=>{
+    const t=document.getElementById("howtext"); t.hidden=!t.hidden;
+    e.currentTarget.setAttribute("aria-expanded", String(!t.hidden)); });
   document.getElementById("sitesclose").addEventListener("click",()=>{
     document.getElementById("sites").classList.add("hide");
     if(!looping) document.getElementById("overlay").classList.remove("hide"); });
