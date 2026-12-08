@@ -263,7 +263,7 @@ function drawSkyHand(ctx, S, L, V, h) {
 
 // ---------- the whole screen ----------
 import { becomeP, wobbleOf, glowOf, stubOf, shakeOf } from './anim.js';
-import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, drawVisitorSlot, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
+import { drawBoard, drawPieces, drawSlotPiece, drawFinger, drawProp, drawVisitorSlot, doorShare, LIT } from './table3d.js'; // the table in the 3D look: a wooden board and baked pieces
 const lerp = (a, b, p) => a + (b - a) * p;
 function posOf(V, id, x, z) {
   const p = V.prev.get(id);
@@ -344,6 +344,7 @@ export function drawScene(ctx, S, L, V) {
     if (!V.win3d) { const [wx, wy, ww, wh] = cellRect(L, c, 'window'); ctx.fillRect(wx, wy, ww, wh); }
   }
   drawWater(ctx, S, L, V); // M6b: wet cells, rain, ponds
+  drawDoorSquare(ctx, S, L, toy); // night seven: the emptied Landlord's door
   // ground fixtures: Yesterday's Doormat (round three). Window: one flat yolk mat lying on the ground across its cells, a low
   // parallelogram with an ink rim and a fringe at each end. Table: a square mat tile in each cell. Both carry two clock hands.
   const mats = {};
@@ -437,15 +438,19 @@ export function drawScene(ctx, S, L, V) {
   const d = pieceSize(L), dv = visitorPieceSize(L);
   const vis = items.filter((it) => it.k === 'v' && it.v.state === 'walk');
   const things = items.filter((it) => it.k === 't').sort((a, b) => (b.t.fix ? 1 : 0) - (a.t.fix ? 1 : 0));
+  const dc = doorAt(S); let aside = 0; // night seven: how far the door steps aside for what stands on its square (0 to 1)
+  if (dc >= 0) for (const it of items) aside = Math.max(aside, doorShare(dc, it));
   if (toy) drawPieces(ctx, S, L, V, items, {
+    aside,
     thing: (it, px, py) => thingAt(ctx, V, it.t, px, py, d, 0, cw),
     visitor: (it, px, py) => drawVisitorPiece(ctx, it.v, px, py, dv, 0),
   });
   else {
   // husks are landmarks: drawn first, under whatever rests on or near them
-  for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, px, py, dv, 0); }
+  for (const it of items) if (it.k === 'v' && it.v.state === 'husk') { const [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2)); drawVisitorPiece(ctx, it.v, it.v.kind === 'landlord' ? px - cw * 0.27 * aside : px, py, dv, 0); }
   for (const it of things) {
     let [px, py] = tableXY(L, it.x, Math.min(it.z, 8 * U - U / 2));
+    if (aside && !it.t.fix) px += cw * 0.12 * doorShare(dc, it);
     if (!it.t.fix) for (const vv of vis) {
       if (vv.v.kind === 'landlord') continue; // night seven: it covers only the far half of its row
       const [vx, vy] = tableXY(L, vv.x, Math.min(vv.z, 8 * U - U / 2));
@@ -1750,6 +1755,15 @@ export function drawDoor(ctx, x, y, s, open) {
   ctx.fillStyle = GOLD_DOOR; ctx.fillRect(-d, -dh, d * 2, dh); ctx.beginPath(); ctx.arc(0, -s * 0.76, s * 0.06, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-d, -dh); ctx.lineTo(-d * 2.3, -dh * 0.9); ctx.lineTo(-d * 2.3, s * 0.07); ctx.lineTo(-d, 0); ctx.closePath(); fillStroke(ctx, '#7A4A2E', lw);
   ctx.restore();
+}
+// The door's square on the table: the whole square lies in its light, inside a gold line with a dark edge, so it can be told
+// whatever stands on it.
+function drawDoorSquare(ctx, S, L, toy) {
+  const c = doorAt(S); if (c < 0) return;
+  const [x, y, w, h] = cellRect(L, c, 'table');
+  ctx.save(); ctx.fillStyle = toy ? 'rgba(231,165,50,0.42)' : '#F3CE68'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.strokeStyle = toy ? '#2A1620' : PLUM; ctx.lineWidth = 4; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.strokeStyle = YOLK; ctx.lineWidth = toy ? 2 : 1.5; ctx.strokeRect(x + 2, y + 2, w - 4, h - 4); ctx.restore();
 }
 // On the table: a long plum bar the width of the table on the far half of its row (what rests in that row still shows on the near
 // half), twelve windows lit or dark, two eyes on the house side. Husk: a door tile on its square.
