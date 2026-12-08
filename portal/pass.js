@@ -208,9 +208,9 @@
     } catch (e) {}
     return o;
   }
-  function pic(slug, lazy) {
+  function pic(slug, lazy, stamp) {
     var c = card(slug);
-    return '<span class="bp-pic">' + (c.pic ? '<img alt="" decoding="async"' + (lazy ? ' loading="lazy"' : '') + ' src="' + esc(c.pic) + '">' : '') + '</span>';
+    return '<span class="bp-pic">' + (c.pic ? '<img alt="" decoding="async"' + (lazy ? ' loading="lazy"' : '') + ' src="' + esc(c.pic) + '">' : '') + (stamp || '') + '</span>';
   }
   function href(slug, path) { return esc(card(slug).url || path); }
   function heart(slug, title, on) {
@@ -245,14 +245,23 @@
       (b.wait ? '<button type="button" class="bp-btn" disabled>Open Lucid Winds</button>' : '<a class="bp-btn" href="' + esc(to) + '">Open Lucid Winds</a>') + '</section>';
   }
 
+  /* what just happened, where the eye lands on the way back from a game */
+  function panelWords(st, marks) {
+    var done = st.stops.filter(function (s) { return s.done; }), left = st.stops.length - done.length;
+    if (st.complete) return 'That was the whole route.<br>Well played.';
+    if (!done.length) return 'A few good games for today.<br>No hurry.';
+    done.sort(function (a, b) { return (marks[b.slug] || {}).last - (marks[a.slug] || {}).last; });
+    return '<b>' + esc(done[0].title) + '</b> is in your passport.<br>' + (left === 1 ? 'One game left' : left + ' games left') + ' on this route. No hurry.';
+  }
+
   function todayView() {
-    var day = dayOf(Date.now()), route = pin(store, roster, day), marks = readMarks(store), favs = readFavs(store), h = '', st, hero = -1, i, s, more = 0;
-    h += '<div class="bp-panel" data-art="home-panel"><p>' + (route ? 'A few good games for today.<br>No hurry.' : 'Today') + '</p></div>';   /* ART SLOT: --bp-home-art */
+    var day = dayOf(Date.now()), route = pin(store, roster, day), marks = readMarks(store), favs = readFavs(store), h = '', st, hero = -1, i, s;
+    if (route) st = settle(store, roster, route);
+    h += '<div class="bp-panel" data-art="home-panel"><p>' + (route ? panelWords(st, marks) : 'A quiet day here.') + '</p></div>';   /* ART SLOT: --bp-home-art */
     h += askView(marks, favs);
     if (!route) {
       return h + '<section class="bp-hero"><div class="bp-in"><h2>No route right now</h2><p>The games are all still here.</p><button type="button" class="bp-btn" data-do="tab" data-tab="all">All games</button></div></section>' + balanceCard();
     }
-    st = settle(store, roster, route);
     for (i = 0; i < st.stops.length; i++) if (!st.stops[i].done && hero < 0 && !st.stops[i].gone) hero = i;
     if (st.complete) {
       h += '<section class="bp-hero bp-fin"><div class="bp-in"><h2>Route complete</h2><p>' + esc(st.stops.map(function (x) { return x.title; }).join(', ')) + '.</p><p>' +
@@ -272,7 +281,6 @@
       for (i = 0; i < st.stops.length; i++) {
         s = st.stops[i];
         if (i === hero) continue;
-        more++;
         h += '<li class="bp-stop' + (s.done ? ' done' : '') + '"><a href="' + href(s.slug, s.path) + '">' + pic(s.slug) + '<span><b>' + esc(s.title) + '</b><small>' +
           (s.done ? 'Played' : s.gone ? 'Resting today' : esc(ROLE[s.role] || '')) + '</small></span></a>' + (s.done ? STAMP : swapBtn(i, s)) + '</li>';
       }
@@ -287,7 +295,7 @@
   }
 
   function tile(slug, marks, favs) {
-    var g = roster && roster.games[slug], t = titleOf(slug), inner = pic(slug, true) + (marks[slug] ? STAMP : '') + '<b>' + esc(t) + '</b>';
+    var g = roster && roster.games[slug], t = titleOf(slug), inner = pic(slug, true, marks[slug] ? STAMP : '') + '<b>' + esc(t) + '</b>';
     return '<li class="bp-tile">' + (g ? '<a href="' + href(slug, g.path) + '">' + inner + '</a>' : '<span>' + inner + '</span>') + heart(slug, t, !!favs[slug]) + '</li>';
   }
   function passportView() {
@@ -300,7 +308,7 @@
       (kept ? 'Kept on this browser.' : 'This browser is not keeping notes.') + '</p>';
     if (sv.length) h += '<h2 class="bp-h">Souvenirs</h2><ul class="bp-souv">' + sv.map(function (s) { return '<li><b>' + esc(dateWords(s.day)) + '</b> ' + esc((s.games || []).join(', ')) + '</li>'; }).join('') + '</ul>';
     if (first.length) h += '<h2 class="bp-h">Play one, get its stamp</h2><ul class="bp-grid">' + first.map(function (s) { return tile(s, marks, favs); }).join('') + '</ul>';
-    if (rest.length) h += '<h2 class="bp-h">More games to try</h2><p class="bp-say">No stamps for these yet. Hearts work.</p><ul class="bp-grid">' + rest.map(function (s) { return tile(s, marks, favs); }).join('') + '</ul>';
+    if (rest.length) h += '<h2 class="bp-h">More games to try</h2><p class="bp-say">No stamps for these yet, but hearts work.</p><ul class="bp-grid">' + rest.map(function (s) { return tile(s, marks, favs); }).join('') + '</ul>';
     return h;
   }
 
