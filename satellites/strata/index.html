@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="STRATA">
-<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261203a">
-<link rel="icon" href="./icon-192.png?v=20261203a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208a">
+<link rel="icon" href="./icon-192.png?v=20261208a">
 <link rel="canonical" href="https://lucidwinds.com/satellites/strata/">
 <style>
 /*  STRATA
@@ -252,6 +252,8 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
 /* the soundtrack held (musicSync sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
 .sws-music-held #sws-music-chip,.sws-music-held #sws-music-pill,.sws-music-held #sws-music-toast{display:none!important}
+/* the shared player's foot line credits recordings this game does not list */
+.swsp-foot{display:none!important}
 </style>
 <script id="musicFirst">/* THE SOUNDTRACK'S MANNERS, 20261113b (Play queue). On a new player's FIRST launch (never launched, no
    save) the studio soundtrack script is held from here with its own SWS_MUSIC_HOLD flag: no song card, pill or
@@ -260,7 +262,21 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
 (function(){ try{ var n=+(localStorage.getItem("strata_launches")||0)||0;
   localStorage.setItem("strata_launches",String(n+1));
   if(n<1&&!localStorage.getItem("lw_strata_v1")) window.SWS_MUSIC_HOLD=true; }catch(e){} })();</script>
-<script src="/music-unlocks.js?v=20261203a" defer></script>
+<script id="ownSongs">/* ONLY THE STUDIO'S OWN SONGS, 20261208a. The shared player (/music-unlocks.js, /music-tracks.js,
+   /music-player.js, none of them edited) also lists recordings that stream from another site. Here the list is cut to
+   songs served from this game's own address, just before the player is built, and a song from anywhere else cannot
+   join it later. The same block is in Gerplunk and Strata. */
+(function(){
+  var player;
+  function own(t){ try{ return new URL(t.src,location.href).origin===location.origin; }catch(e){ return false; } }
+  function cut(){ var L=window.LW_TRACKS,i; if(!L) return;
+    for(i=L.length-1;i>=0;i--) if(!own(L[i])) L.splice(i,1);
+    L.push=function(t){ return own(t)?Array.prototype.push.call(L,t):L.length; }; }
+  Object.defineProperty(window,'SWSPlayer',{configurable:true,get:function(){ return player; },set:function(p){
+    var init=p.init; player=p;
+    p.init=function(c){ cut(); return init(c); }; }});
+})();</script>
+<script src="/music-unlocks.js?v=20261208a" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">STRATA</h1>
@@ -298,7 +314,7 @@ input[type=text]{width:100%;min-height:48px;border:3px solid var(--ink);border-r
       <p class="lede">Brush the dust away. Something is under there.</p>
       <p class="lede">The chisel is quicker, and it cracks a bone if you rest on one. The pick cracks anything it touches.</p>
       <p class="lede">Trace a freed bone along its length to lift it out. Mount it, name it, and hang it up.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261203a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261208a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -1603,7 +1619,7 @@ function conditionWord(outN, cracked, total) {
 
 
 /* ========================= 16. THE GAME'S STATE ========================= */
-var STAMP = '20261203a';
+var STAMP = '20261208a';
 var REDUCED = false;
 var G = {
   screen: 'Title', mode: 'dig',

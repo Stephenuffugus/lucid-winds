@@ -1,11 +1,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#1B1A24">
-<link rel="icon" href="./icon-192.png?v=20261204a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261204a">
-<link rel="manifest" href="./manifest.webmanifest?v=20261204a">
+<link rel="icon" href="./icon-192.png?v=20261208a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
 <title>GERPLUNK</title>
-<script src="/music-unlocks.js?v=20261204a" defer></script>
+<script id="ownSongs">/* ONLY THE STUDIO'S OWN SONGS, 20261208a. The shared player (/music-unlocks.js, /music-tracks.js,
+   /music-player.js, none of them edited) also lists recordings that stream from another site. Here the list is cut to
+   songs served from this game's own address, just before the player is built, and a song from anywhere else cannot
+   join it later. The same block is in Gerplunk and Strata. */
+(function(){
+  var player;
+  function own(t){ try{ return new URL(t.src,location.href).origin===location.origin; }catch(e){ return false; } }
+  function cut(){ var L=window.LW_TRACKS,i; if(!L) return;
+    for(i=L.length-1;i>=0;i--) if(!own(L[i])) L.splice(i,1);
+    L.push=function(t){ return own(t)?Array.prototype.push.call(L,t):L.length; }; }
+  Object.defineProperty(window,'SWSPlayer',{configurable:true,get:function(){ return player; },set:function(p){
+    var init=p.init; player=p;
+    p.init=function(c){ cut(); return init(c); }; }});
+})();</script>
+<script src="/music-unlocks.js?v=20261208a" defer></script>
 <style>
 :root{
   --dusk:#1B1A24; --water:#2E3646; --water-lo:#232A38; --gold:#E8B36A; --gold-lo:#A9793F;
@@ -146,6 +160,8 @@ h2{font-size:1.3rem;letter-spacing:.2em;margin:0 0 14px;font-weight:700;color:va
 #testPanel{position:absolute;inset:0;display:none;background:rgba(0,0,0,.92);color:var(--cream);
   font:.72rem/1.5 ui-monospace,monospace;white-space:pre-wrap;padding:16px;overflow:auto;z-index:50}
 #testPanel.on{display:block}
+/* the shared player's foot line credits recordings this game does not list */
+.swsp-foot{display:none!important}
 </style>
 <body>
 <div id="wrap">
@@ -1983,7 +1999,7 @@ function suiteCopy(T) {
    Nothing below reaches into the model except through newThrow, runThrow,
    plantYaw, motionFromSamples and throwFromMotion, and the picture is drawn
    from the model's own trace, so the count and the picture cannot disagree. */
-var STAMP = '20261204a';
+var STAMP = '20261208a';
 var $ = function (id) { return document.getElementById(id); };
 var CV, CTX, W = 375, H = 667, DPR = 1;
 
