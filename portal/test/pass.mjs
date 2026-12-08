@@ -109,12 +109,13 @@ test('a browser that keeps nothing: the route is still made, and a finish is nev
   const st = C.settle(s, five, r); assert.equal(st.complete, true); assert.equal(st.saved, false);
 });
 test('broken saved text is read as nothing', () => {
-  const s = shop(); s.set(P + 'route', '{"id":'); s.set(P + 'played:a', 'null'); s.set(P + 'played:b', '[]'); s.set(P + 'fav:a', '7');
-  assert.deepEqual(C.readMarks(s), {}); assert.deepEqual(C.readFavs(s), {}); assert.equal(C.pin(s, five, D).stops.length, 3);
+  const s = shop(); s.set(P + 'route', '{"id":'); s.set(P + 'played:a', 'null'); s.set(P + 'played:b', '[]');
+  assert.deepEqual(C.readMarks(s), {}); assert.equal(C.pin(s, five, D).stops.length, 3);
 });
 test('the balance, in the agreed words', () => {
   const b = x => C.balance({ ready: true, online: true, signedIn: false, confirmed: 0, pending: 0, ...x });
-  assert.deepEqual(b({ signedIn: true, confirmed: 42, pending: 9 }), { wait: false, text: '42 Sunbeams · 1 plant ready · 12 toward the next' });
+  assert.deepEqual(b({ signedIn: true, confirmed: 42, pending: 9 }), { wait: false, text: '42 Sunbeams · 1 plant ready · 12 toward the next', more: 'Lucid Winds may ask you to sign in once more.' });
+  assert.equal(b({ pending: 41 }).more, undefined);
   assert.equal(b({ signedIn: true, confirmed: 60 }).text, '60 Sunbeams · 2 plants ready · 0 toward the next');
   assert.equal(b({ signedIn: true, confirmed: -4 }).text, '0 Sunbeams · 0 plants ready · 0 toward the next');
   assert.equal(b({ pending: 41 }).text, '41 collected on this browser. Growing a plant needs a free account, and not every Sunbeam collected before sign-in carries over.');
@@ -131,5 +132,53 @@ test('the mark: counts runs, one ending told twice is one run, odd slugs and a f
   now += 60000; M.played('hues', 'kept'); assert.deepEqual(rec(), { first: 1e12, last: now, count: 2, kind: 'kept' });
   now -= 9e9; M.played('hues'); assert.equal(rec().count, 3); assert.equal(rec().kind, 'run');
   assert.equal(M.played('../x'), false); full = true; now += 5000; assert.equal(M.played('hues'), false); assert.equal(m.size, 1);
+});
+/* The arcade's own favorites code, cut out of the page it ships in, on a small stand-in page */
+const html = readFileSync(here('../index.html'), 'utf8');
+function arcade(saved, full = false) {
+  const m = new Map(Object.entries(saved)), drawn = [], said = [];
+  const el = fk => ({ a: { 'data-fk': fk }, className: 'fav-btn', textContent: '♡', getAttribute(k) { return this.a[k] ?? null; }, setAttribute(k, v) { this.a[k] = String(v); } });
+  const w = { FEATURED: [{ nm: 'Hues', url: '/satellites/hues/?v=1' }, { nm: 'Murmur', url: '/satellites/murmur/?v=1', beta: true }], GAMES: [['chess', 'Chess', 'board', '']],
+    localStorage: { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { if (full) throw new Error('full'); m.set(k, v); } },
+    document: { createElement: () => el(null), querySelectorAll: () => drawn }, renderGarden: c => said.push('garden ' + c), renderYourArcade: () => said.push('count') };
+  w.window = w;
+  const at = html.indexOf('var _favCache = null;'), end = html.indexOf('window.swsDescToggle', at);
+  assert.ok(at > 0 && end > at, 'the arcade still has its favorites block');
+  vm.runInNewContext(html.slice(at, end), w);
+  return { w, m, drawn, said, el, H: C.Hearts(w), kept: () => JSON.parse(m.get('sws_favs') || '{}') };
+}
+test("one list of hearts: the passport's heart is the arcade's, both ways, and no second list is written", () => {
+  const a = arcade({ sws_favs: '{"s:/satellites/hues/?v=old":1,"s:/satellites/other/":1}' });
+  assert.equal(a.H.on('hues'), true);                      /* set in the arcade long ago, under an old address stamp */
+  assert.equal(a.H.on('play-chess'), false);
+  a.drawn.push(a.el('g:chess'), a.el('s:/satellites/other/'));
+  assert.equal(a.H.flip('play-chess'), true);              /* set in the passport */
+  assert.deepEqual(a.kept(), { 's:/satellites/hues/': 1, 's:/satellites/other/': 1, 'g:chess': 1 });
+  assert.equal(a.drawn[0].className, 'fav-btn on'); assert.equal(a.drawn[0].a['aria-pressed'], 'true'); assert.equal(a.drawn[1].className, 'fav-btn');
+  assert.deepEqual(a.said, ['count']);
+  a.w.swsFavToggle(null, a.drawn[0]);                      /* taken back in the arcade */
+  assert.equal(a.H.on('play-chess'), false);
+  assert.equal(a.H.flip('hues'), true); assert.deepEqual(a.kept(), { 's:/satellites/other/': 1 });
+  assert.deepEqual([...a.m.keys()], ['sws_favs']);
+});
+test('hearts: a heart from another tab is seen and not lost; My games is drawn again; a full browser is told', () => {
+  const a = arcade({}); assert.equal(a.H.on('hues'), false);
+  a.m.set('sws_favs', '{"g:chess":1}'); a.H.again(); a.w._swsCat = 'fav';
+  assert.equal(a.H.on('play-chess'), true); assert.equal(a.H.flip('hues'), true);
+  assert.deepEqual(a.kept(), { 'g:chess': 1, 's:/satellites/hues/': 1 }); assert.ok(a.said.includes('garden fav'));
+  const f = arcade({}, true); assert.equal(f.H.flip('hues'), false);
+  assert.equal(a.H.key('not-in-the-arcade'), null); assert.equal(a.H.flip('not-in-the-arcade'), false);
+  assert.equal(C.Hearts({}).on('hues'), false);
+});
+test("the familiar stop prefers a heart from the arcade's list", () => {
+  const s = shop(); ['a', 'b', 'c', 'd', 'e'].forEach((x, i) => play(s, x, i + 1));
+  const spot = C.choose(five, {}, {}, D).find(x => x.role === 'spot').slug, pick = ['e', 'd', 'c'].find(x => x !== spot);
+  s.favs = () => ({ [pick]: true }); assert.equal(C.pin(s, five, D).stops[2].slug, pick);
+});
+test("a game behind the arcade's tester key has no tile, unless this browser has the key or the shelf says ready", () => {
+  const { w } = arcade({});
+  assert.equal(C.shut(w, 'murmur'), true); assert.equal(C.shut(w, 'hues'), false); assert.equal(C.shut(w, 'play-chess'), false);
+  w._swsShelfOf = () => 'ready'; assert.equal(C.shut(w, 'murmur'), false);
+  w._swsShelfOf = () => null; w.swsDevOK = () => true; assert.equal(C.shut(w, 'murmur'), false);
 });
 console.log(n + ' tests passed');

@@ -4,10 +4,10 @@
  *
  * THE LAW: nothing here grants, takes, moves or counts a Sunbeam. It reads the Sunbeam module's own state and
  * says it truthfully. It saves only under sws:beam-pass:v1: and reads no game's keys.
+ * HEARTS ARE ONE LIST: the arcade's own favorites, read and written through the arcade's own functions (Hearts).
  *   on             the switch              played:<slug>  a run was played (written by /pass-mark.js in the game)
  *   route          the pinned route        done:<route>   a finished route, one per route: the souvenir
- *   fav:<slug>     a heart                 asked:<slug>   "Play this again?" was asked
- *   last           the last balance the module confirmed here
+ *   last           the last balance seen   asked:<slug>   "Play this again?" was asked
  *
  * THE ROUTE. Games: portal/route-roster.json (made by scripts/pass_roster.mjs), only those that send the mark.
  * Chosen by ALGO "beam-route-1": the slugs sorted, then a Fisher Yates shuffle driven by mulberry32, seeded with
@@ -81,7 +81,7 @@
     Object.keys(m).forEach(function (s) { if (m[s].count > 0) o[s] = m[s]; });
     return o;
   }
-  function readFavs(store) { var f = under(store, 'fav'), o = {}; Object.keys(f).forEach(function (s) { if (f[s].on) o[s] = true; }); return o; }
+  function readFavs(store) { return (store.favs && store.favs()) || {}; }   /* slug -> true; see Hearts */
   function count(marks, s) { return (marks[s] && marks[s].count) || 0; }
   function readRoute(store) {
     var r = parse(store.get(PRE + 'route'));
@@ -145,7 +145,48 @@
     return Object.keys(d).map(function (id) { return d[id]; }).sort(function (a, b) { return (b.n || 0) - (a.n || 0); });
   }
 
-  /* The balance, told truthfully. s: {ready, online, signedIn, confirmed, pending, last} -> {text, wait} */
+  /* ── The arcade page's own things. w is its window: FEATURED, GAMES, favKey, favMap, swsFavToggle ── */
+  function cardOf(w, slug) {
+    var id = slug.replace(/^play-/, ''), feat = id === slug, list = (feat ? w.FEATURED : w.GAMES) || [], i;
+    for (i = 0; i < list.length; i++) if (feat ? String(list[i].url || '').split('?')[0] === '/satellites/' + slug + '/' : list[i][0] === id) return { g: list[i], feat: feat };
+    return null;
+  }
+  /* behind the arcade's tester key for this browser (its rule, in card()): then it is no tile here either */
+  function shut(w, slug) {
+    var c = cardOf(w, slug);
+    if (!c || !(c.feat ? c.g.beta : c.g[4] === 'beta')) return false;
+    return !(w._swsShelfOf && w._swsShelfOf(c.g, c.feat) === 'ready') && !(w.swsDevOK && w.swsDevOK());
+  }
+  /* ONE LIST OF HEARTS, the arcade's. flip() is a tap on the arcade's own heart; then every drawn heart of that game,
+     "My games" and the count say the same. true only when the browser really kept it. */
+  function Hearts(w) {
+    function key(slug) { var c = w.favKey && w.favMap && w.swsFavToggle ? cardOf(w, slug) : null; return c ? w.favKey(c.g, c.feat) : null; }
+    function on(slug) { var k = key(slug); return !!(k && w.favMap()[k]); }
+    function saved() { try { return w.localStorage.getItem('sws_favs'); } catch (e) { return null; } }
+    return {
+      key: key, on: on,
+      flip: function (slug) {
+        var k = key(slug), b, is, m;
+        if (!k) return false;
+        b = w.document.createElement('span');
+        b.setAttribute('data-fk', k);
+        w.swsFavToggle(null, b);
+        is = on(slug);
+        Array.prototype.forEach.call(w.document.querySelectorAll('.fav-btn'), function (h) {
+          if (h.getAttribute('data-fk') !== k) return;
+          h.className = 'fav-btn' + (is ? ' on' : ''); h.textContent = is ? '♥' : '♡'; h.setAttribute('aria-pressed', is ? 'true' : 'false');
+        });
+        try { if (is && w._swsCat === 'fav') w.renderGarden('fav'); } catch (e) {}
+        try { w.renderYourArcade(); } catch (e) {}
+        m = parse(saved());
+        return !!(m && m[k]) === is;
+      },
+      /* another tab may have changed the list: the arcade reads it again at its next look */
+      again: function () { if (saved()) w._favCache = null; }
+    };
+  }
+
+  /* The balance, told truthfully. s: {ready, online, signedIn, confirmed, pending, last} -> {text, wait, more} */
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function whole(n) { n = Math.floor(Number(n)); return n > 0 ? n : 0; }
   function balance(s) {
@@ -153,7 +194,8 @@
     if (!s.ready || !s.online) {
       return { wait: true, text: typeof s.last === 'number' ? 'Last saved: ' + whole(s.last) : 'Your Sunbeams have not loaded yet.' };
     }
-    if (s.signedIn) return { wait: false, text: plural(n, 'Sunbeam', 'Sunbeams') + ' · ' + plural(k, 'plant', 'plants') + ' ready · ' + (n - k * 30) + ' toward the next' };
+    if (s.signedIn) return { wait: false, text: plural(n, 'Sunbeam', 'Sunbeams') + ' · ' + plural(k, 'plant', 'plants') + ' ready · ' + (n - k * 30) + ' toward the next',
+      more: 'Lucid Winds may ask you to sign in once more.' };
     if (p) return { wait: false, text: p + ' collected on this browser. Growing a plant needs a free account, and not every Sunbeam collected before sign-in carries over.' };
     return { wait: false, text: 'Games collect Sunbeams as you play. Growing a plant needs a free account.' };
   }
@@ -161,12 +203,14 @@
   var LEN = { 'under 2 min': 'Under 2 minutes', '2 to 10': '2 to 10 minutes', 'a sitting': 'A longer sit' };
   var READ = { none: 'no reading', 'a little': 'a little reading', 'a lot': 'a lot of reading' };
   function why(g) {
+    if (g && g.firm === false) return g.line || '';   /* its tags are a first guess: not told to a player */
     var t = (g && g.tags) || {};
     return [LEN[t.length], t.hands, READ[t.reading]].filter(Boolean).join(', ');
   }
 
   var Core = { PRE: PRE, ALGO: ALGO, STARTERS: STARTERS, dayOf: dayOf, eligible: eligible, choose: choose, pin: pin, renew: renew,
-    swap: swap, swapTo: swapTo, settle: settle, souvenirs: souvenirs, readMarks: readMarks, readFavs: readFavs, readRoute: readRoute, balance: balance, why: why };
+    swap: swap, swapTo: swapTo, settle: settle, souvenirs: souvenirs, readMarks: readMarks, readFavs: readFavs, readRoute: readRoute, balance: balance, why: why,
+    cardOf: cardOf, shut: shut, Hearts: Hearts };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ───────────── The page ───────────── */
@@ -184,8 +228,10 @@
       var o = Object.keys(mem), i, k;
       try { for (i = 0; i < root.localStorage.length; i++) { k = root.localStorage.key(i); if (k.indexOf(PRE) === 0 && o.indexOf(k) < 0) o.push(k); } } catch (e) {}
       return o;
-    }
+    },
+    favs: function () { var o = {}; Object.keys((roster && roster.games) || {}).forEach(function (s) { if (hearts.on(s)) o[s] = true; }); return o; }
   };
+  var hearts = Hearts(root);
 
   var roster = null, tab = 'today', asking = null, note = '', bp, body, S = root.Sunbeam, beamsReady = false, beams = null;
   var ROLE = { 'new': 'New to you', rediscover: 'Rediscover', spot: 'Spotlight', again: 'You have played this', start: 'Easy to pick up' };
@@ -196,13 +242,10 @@
 
   /* the arcade's own card: its picture and its address with today's stamp. No second list of pictures. */
   function card(slug) {
-    var L = root.LIVE_THUMB || {}, o = { url: null, pic: null }, g, id = slug.replace(/^play-/, ''), i, list;
+    var L = root.LIVE_THUMB || {}, o = { url: null, pic: null }, c, g, id = slug.replace(/^play-/, '');
     function v(u) { return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'v=20260916p'; }
     try {
-      list = id !== slug ? (root.GAMES || []) : (root.FEATURED || []);
-      for (i = 0; i < list.length && !g; i++) {
-        if (id !== slug ? list[i][0] === id : String(list[i].url || '').split('?')[0] === '/satellites/' + slug + '/') g = list[i];
-      }
+      c = cardOf(root, slug); g = c && c.g;
       if (g && id !== slug) o.pic = L['g:' + id] ? v('/portal-assets/thumbs/live/' + L['g:' + id] + '.webp') : v('/portal-assets/screenshots/' + id + '.' + ((root.EXT || {})[id] || 'png'));
       else if (g) { o.url = g.url; o.pic = L['s:' + g.nm] ? v('/portal-assets/thumbs/live/' + L['s:' + g.nm] + '.webp') : (g.thumb ? v(g.thumb) : null); }
     } catch (e) {}
@@ -214,6 +257,7 @@
   }
   function href(slug, path) { return esc(card(slug).url || path); }
   function heart(slug, title, on, word) {
+    if (!hearts.key(slug)) return '';   /* not in the arcade's list: nowhere to keep it */
     return '<button type="button" class="' + (word ? 'bp-quiet' : 'bp-heart') + '" data-do="heart" data-slug="' + esc(slug) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Favorite: ' + esc(title) + '">' + (on ? '♥' : '♡') + (word ? ' ' + word : '') + '</button>';
   }
   var STAMP = '<span class="bp-stamp" data-art="stamp">Explored</span>';   /* ART SLOT: --bp-stamp-art */
@@ -222,7 +266,7 @@
     var now = Date.now(), best = null;
     if (!asking) {
       Object.keys(marks).forEach(function (s) {
-        if (favs[s] || now - marks[s].last > 1800000 || store.get(PRE + 'asked:' + s)) return;
+        if (favs[s] || !hearts.key(s) || now - marks[s].last > 1800000 || store.get(PRE + 'asked:' + s)) return;
         if (!best || marks[s].last > marks[best].last) best = s;
       });
       if (best) { asking = best; store.set(PRE + 'asked:' + best, '{"on":1}'); }
@@ -238,9 +282,14 @@
   function look() {
     if (!beamsReady) return;
     try { var off = S.onChange(function (s) { beams = s; }); if (off) off(); } catch (e) {}
+    /* the arcade's own chip gets the same news, in the arcade's own words (its setBal) */
+    var n = d.getElementById('bal'), p = d.getElementById('pend'), t;
+    if (!beams || !n || !p) return;
+    if (n.textContent !== String(beams.confirmed)) n.textContent = beams.confirmed;
+    t = beams.pending > 0 ? '(+' + beams.pending + ' pending)' : '';
+    if (p.textContent !== t) p.textContent = t;
   }
   function balanceCard() {
-    look();
     var last = parse(store.get(PRE + 'last')), online = root.navigator.onLine !== false, s = beams || {};
     var confirmed = beamsReady && s.signedIn && s.awake;
     if (confirmed && online && (!last || last.n !== s.confirmed)) store.set(PRE + 'last', JSON.stringify({ n: s.confirmed }));
@@ -248,7 +297,7 @@
     var b = balance({ ready: beamsReady && (!s.signedIn || s.awake), online: online, signedIn: s.signedIn, confirmed: s.confirmed, pending: s.pending,
       last: s.signedIn ? s.confirmed : (last ? last.n : undefined) });
     var a = d.querySelector('.flagship a.btn.play'), to = (a && a.getAttribute('href')) || 'https://lucidwinds.com/?from=portal';
-    return '<section class="bp-beams" aria-label="Sunbeams"><h2>A new plant: 30 Sunbeams</h2><p>' + esc(b.text) + '</p>' +
+    return '<section class="bp-beams" aria-label="Sunbeams"><h2>A new plant: 30 Sunbeams</h2><p>' + esc(b.text) + '</p>' + (b.more ? '<p class="bp-more">' + esc(b.more) + '</p>' : '') +
       (b.wait ? '<button type="button" class="bp-btn" disabled>Open Lucid Winds</button>' : '<a class="bp-btn" href="' + esc(to) + '">Open Lucid Winds</a>') + '</section>';
   }
 
@@ -306,7 +355,7 @@
     return '<li class="bp-tile">' + (g ? '<a href="' + href(slug, g.path) + '">' + inner + '</a>' : '<span>' + inner + '</span>') + heart(slug, t, !!favs[slug]) + '</li>';
   }
   function passportView() {
-    var marks = readMarks(store), favs = readFavs(store), sv = souvenirs(store), all = roster ? Object.keys(roster.games) : [], h;
+    var marks = readMarks(store), favs = readFavs(store), sv = souvenirs(store), all = roster ? Object.keys(roster.games).filter(function (s) { return !shut(root, s); }) : [], h;
     function byTitle(a, b) { return titleOf(a) < titleOf(b) ? -1 : 1; }
     /* a game that left the shelf keeps its stamp */
     var first = Object.keys(marks).concat(eligible(roster).filter(function (s) { return !marks[s]; })).sort(function (a, b) { return (marks[b] ? 1 : 0) - (marks[a] ? 1 : 0) || byTitle(a, b); });
@@ -321,6 +370,7 @@
   }
 
   function draw() {
+    look();
     var f = d.activeElement, again = f && body.contains(f) ? f.getAttribute('data-do') : null, b;
     d.documentElement.classList[tab === 'all' ? 'remove' : 'add']('bp-away');
     Array.prototype.forEach.call(bp.querySelectorAll('.bp-tabs button'), function (t) {
@@ -336,7 +386,7 @@
     if (t !== 'all') root.scrollTo(0, 0);
   }
   function act(e) {
-    var b = e.target.closest ? e.target.closest('[data-do]') : null, k, slug, on;
+    var b = e.target.closest ? e.target.closest('[data-do]') : null, k, slug;
     if (!b) return;
     k = b.getAttribute('data-do'); slug = b.getAttribute('data-slug'); note = '';
     if (k === 'tab') return go(b.getAttribute('data-tab'));
@@ -344,8 +394,8 @@
     if (k === 'renew') renew(store, roster, dayOf(Date.now()), b.getAttribute('data-id'));
     if (k === 'unask') asking = null;
     if (k === 'heart') {
-      on = b.getAttribute('aria-pressed') !== 'true';
-      if (!store.set(PRE + 'fav:' + slug, on ? '{"on":1}' : '{"on":0}')) { delete mem[PRE + 'fav:' + slug]; note = 'This browser did not keep that heart.'; }
+      /* a heart that changed elsewhere since this was drawn: show it, do not turn it back */
+      if (hearts.on(slug) === (b.getAttribute('aria-pressed') === 'true') && !hearts.flip(slug)) note = 'This browser did not keep that heart.';
       else if (slug === asking) { asking = null; note = titleOf(slug) + ' is a favorite.'; }
     }
     draw();
@@ -364,8 +414,8 @@
     body = d.getElementById('bp-body');
     bp.addEventListener('click', act);
     draw();
-    root.addEventListener('pageshow', function (e) { if (e.persisted) draw(); });
-    root.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf(PRE) === 0) draw(); });
+    root.addEventListener('pageshow', function (e) { if (e.persisted) { hearts.again(); draw(); } });
+    root.addEventListener('storage', function (e) { if (e.key === 'sws_favs') hearts.again(); if (!e.key || e.key === 'sws_favs' || e.key.indexOf(PRE) === 0) draw(); });
     root.addEventListener('online', draw);
     root.addEventListener('offline', draw);
     d.addEventListener('visibilitychange', function () { if (!d.hidden) draw(); });
