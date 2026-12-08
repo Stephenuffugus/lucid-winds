@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Nothing from any other address may load or be called from this page. The host's network adds a visitor counter
+     script to every page it serves; this policy refuses it, so the game sends nothing anywhere. The page needs only its
+     own inline script and style, its icons, its manifest and its worker: whatever is not named here is refused, so a new
+     sound file, picture or font needs its line here first. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050403">
 <meta name="description" content="Crack safes by feel, one night at a time. Turn the dial, listen for the knock, stop on the loudest and turn back to set the wheel.">
@@ -935,7 +940,7 @@ function titleText() {
 /* ---------- start ---------- */
 layout(); icon(); titleText();
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261122b').catch(function () {}); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261208a').catch(function () {}); }); }
 /* the icon is drawn by the same code as the game: the dial under the torch */
 window.__fgIcon = function (size, maskable) {
   var keep = { ctx: ctx, W: W, H: H, DPR: DPR, LY: LY, spun: spun, mode: mode };
