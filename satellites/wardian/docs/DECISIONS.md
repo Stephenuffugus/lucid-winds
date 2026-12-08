@@ -175,3 +175,18 @@ under. The vine and the dew sprout named in the same row were already built in P
 - **The gate.** `test/firstminute.mjs`: ten clumsy strangers copy the hand (start 20 to 30 percent of the swipe off, length 20
   to 30 percent off, leaning up to 25 degrees, late), and each must see the hand inside ten seconds, mist on that swipe, and
   see the stems' summed growth rise by 0.4 per plant inside five seconds.
+
+## What the jar is for (2026-12-08)
+
+- **The line.** A fresh jar says "Keep the jar damp and new life moves in." from the first moment, and "Swipe down to mist
+  it." with the drawn hand at 1.2 s. Both ride on the save's own `fresh` flag, so a jar that has been misted never shows them.
+- **The count.** `#findChip`, under the day chip: "Journal: 2 of 13 met", and the next thing to look for with its pencil
+  drawing and what brings it (`WORDS.next`, `nextFind`). A tap opens the journal, whose page for that thing says the same. It is
+  part of the glass and not teaching, so an old jar has it too. Nothing about WHEN anything arrives changed. The two that
+  keep a season are offered in it, and otherwise last.
+- **The first guest.** The first mist is what brings the springtails, but a tick is ten minutes and nobody saw them come.
+  When the first drink ends the jar's own `arrivals` rule is asked once, with a die of its own (`mixSeed(seed, 67)`), so the
+  count goes from 2 to 3 inside the first minute. 500 fresh jars of 500. A jar left dry for a day first gets them later, as before.
+- **The new ferns were dim at night and small.** The first drink brings each one to scale 1.35 and near the glass (z 0.15),
+  eased, for jars misted the first time from now on (the rules read neither number), and the fronds open further (curl 0.28).
+  On a jar's first sitting the starting ferns catch a little light (`LIT`), strongest at night, gone 80 s after the mist. Never saved.

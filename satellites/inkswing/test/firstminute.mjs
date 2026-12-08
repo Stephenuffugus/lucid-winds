@@ -14,7 +14,7 @@ const s = await serve();
 const { fails, say } = reporter();
 const browser = await puppeteer.launch({ headless: 'new', protocolTimeout: 120000,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
-const RUNS = 10;
+const RUNS = Number(process.env.RUNS) || 10;
 let pass = 0;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const sgn = () => (Math.random() < 0.5 ? -1 : 1);
@@ -67,14 +67,16 @@ for (let run = 0; run < RUNS; run++) {
   await tap('#btnFinish');
   await sleep(1500);
   const glow = await page.evaluate(() => INKSWING_TEST.teach().nudge);
+  /* 2026-12-08: the ink is dry, and the paper says how near the line came to the egg */
+  const near = await page.evaluate(() => INKSWING_TEST.outline());
   await tap('#btnKeep');
   await sleep(800);
   const kept = await page.evaluate(() => (INKSWING_TEST.save().folio || []).length);
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-run' + (run + 1) + '.png' });
   const tot = (Date.now() - t0) / 1000;
-  const ok = handAt > 0 && handAt <= 10 && after.n === 1 && after.round >= 0.25 && glow && kept === 1 && tot <= 60 && !errs.length;
+  const ok = handAt > 0 && handAt <= 10 && after.n === 1 && after.round >= 0.25 && glow && /of 10 parts/.test(near.said) && kept === 1 && tot <= 60 && !errs.length;
   if (ok) pass++;
-  console.log('  run ' + (run + 1) + ': hand at ' + (handAt ? handAt.toFixed(1) + ' s' : 'never') + ', throws ' + after.n + ', flick ' + Math.round(Math.hypot(fl.x, fl.y)) + ' px in ' + Math.round(fdur) + ' ms, released at ' + JSON.stringify(after.rel) + ', roundness ' + after.round.toFixed(2) + ', KEEP glowed ' + glow + ', kept ' + kept + ' at ' + tot.toFixed(1) + ' s' + (errs.length ? ', errors ' + errs.join(' | ') : ''));
+  console.log('  run ' + (run + 1) + ': hand at ' + (handAt ? handAt.toFixed(1) + ' s' : 'never') + ', throws ' + after.n + ', flick ' + Math.round(Math.hypot(fl.x, fl.y)) + ' px in ' + Math.round(fdur) + ' ms, released at ' + JSON.stringify(after.rel) + ', roundness ' + after.round.toFixed(2) + ', the egg ' + near.parts + ' of 10' + (near.got.length ? ' (matched)' : '') + ', KEEP glowed ' + glow + ', kept ' + kept + ' at ' + tot.toFixed(1) + ' s' + (errs.length ? ', errors ' + errs.join(' | ') : ''));
   await ctx.close();
 }
 say(pass === RUNS, 'a clumsy stranger copies the hand, draws a round figure first time and keeps it inside a minute, ' + pass + ' of ' + RUNS);

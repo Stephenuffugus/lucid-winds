@@ -112,6 +112,24 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
   touch-action:pan-x;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
 #strip[hidden]{display:none}
+/* THE SHELF OF OUTLINES (2026-12-08): the same row under the paper, while the sheet is empty. A matched one is in ink */
+#shelf{position:absolute;z-index:5;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}
+#shelf::-webkit-scrollbar{display:none}
+#shelf[hidden]{display:none}
+.otile{flex:0 0 48px;width:48px;height:48px;border-radius:10px;border:2px solid rgba(251,246,232,.3);padding:0;
+  background:#CFC5AE;overflow:hidden}
+.otile:first-child{margin-left:auto}
+.otile:last-child{margin-right:auto}
+.otile canvas{display:block;width:44px;height:44px}
+.otile.got{background:#F0E8D5;border-color:var(--brass)}
+.otile.on{border-color:#FBF6E8;box-shadow:inset 0 0 0 2px var(--brass)}
+/* how near the line came, on the foot of the paper */
+#near{position:absolute;z-index:4;pointer-events:none;text-align:center;color:var(--ink);font-size:.84rem;line-height:1.35;
+  padding:5px 8px;border-radius:8px;background:rgba(240,232,213,.9);opacity:0;transition:opacity 700ms ease-out}
+#near.on{opacity:1}
+#near i{display:inline-block;width:9px;height:9px;margin:0 2px 3px;border-radius:50%;border:1.5px solid var(--brass-lo)}
+#near i.f{background:var(--brass)}
+#near span{display:block}
 .tchip{flex:0 0 48px;width:48px;height:48px;border-radius:12px;border:2px solid rgba(251,246,232,.35);
   padding:0;position:relative;font-family:inherit;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .tchip.on{border-color:#FBF6E8;box-shadow:inset 0 0 0 3px var(--brass)}
@@ -140,7 +158,7 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
    pendulum's pivot and wrapped to two lines because a box at left 50% shrinks to the right half. It is as wide as
    its words now, and the first hint sits low, in the band under the inks where FINISH and TEAR OFF arrive after the
    throw, so that band is the instruction until it is the buttons. */
-#hint{width:max-content}
+#hint,#toast{width:max-content;text-wrap:balance}
 #hint.low{top:auto;bottom:calc(36px + var(--safeB))}
 /* ⛔ 140 AT THE FOOT, NOT 20, AND IT IS THE MUSIC CHIP'S CORNER. Every screen in
    this game is a scrolling column of full width buttons, so the last button in
@@ -211,6 +229,8 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
   <div id="hint"></div>
   <div id="inkRail"></div>
   <div id="strip" hidden></div>
+  <div id="shelf" hidden role="group" aria-label="Shapes to match"></div>
+  <div id="near" aria-live="polite"></div>
   <div id="act">
     <button class="btn big go" id="btnFinish" hidden>FINISH</button>
     <button class="btn" id="btnUndo">UNDO</button>
@@ -276,7 +296,7 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnTilt">TILT OFF</button>
       <button class="btn" id="btnName">YOUR NAME</button>
-      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261114d" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261208a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
@@ -1912,7 +1932,7 @@ function suitePurity(T, src) {
 }
 // ---- TEST_EXPORT_END ----
 /* ============================ 16. THE PAGE ============================ */
-var STAMP = '20261203a';
+var STAMP = '20261208a';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0, ppu: 0.34, ox: 0, oy: 0 };
 /* the throw strip's row (call 60): a 48 px chip with 4 px of air above and below it */
@@ -2031,6 +2051,11 @@ function placeStrip() {
   s.style.width = Math.round(w) + 'px';
   s.style.top = Math.round(foot + STRIP_GAP) + 'px';
   s.style.height = STRIP_CHIP + 'px';
+  var sh = el('shelf'), nr = el('near');
+  sh.style.left = s.style.left; sh.style.width = s.style.width; sh.style.top = s.style.top; sh.style.height = s.style.height;
+  nr.style.left = Math.round(V.ox - w / 2 + 10) + 'px';
+  nr.style.width = Math.round(w - 20) + 'px';
+  nr.style.bottom = Math.round(V.H - foot + 10) + 'px';
 }
 function sx(u) { return V.ox + u * V.ppu; }
 function sy(u) { return V.oy + u * V.ppu; }
@@ -2063,6 +2088,7 @@ function syncActions() {
      who opens a shared drawing before ever throwing has the buttons and no hint (Play queue round five). */
   if (hint.stay && (n || G.drawing)) { hint.stay = false; el('hint').classList.remove('on'); }
   renderStrip();
+  olSync();
 }
 function kick() { if (!RAF && !document.hidden) RAF = requestAnimationFrame(frame); }
 /* ============================ 17. THE SHEET ============================ */
@@ -2520,6 +2546,7 @@ function drawScene(ctx) {
   ctx.fillStyle = '#151A22';
   ctx.fillRect(0, 0, V.W, V.H);
   drawPaper(ctx);
+  if (OL.o) drawOutline(ctx);
   var x = V.ox - (CONFIG.SHEET_W * V.ppu) / 2, y = V.oy - (CONFIG.SHEET_H * V.ppu) / 2;
   var i;
   for (i = 0; i < LAYERS.list.length; i++) {
@@ -2528,6 +2555,7 @@ function drawScene(ctx) {
   if (G.sheet.mode === 'sand') drawLiveSand(ctx);
   /* call 60: a picked throw is lit over a veil on the rest of the drawing */
   if (HL) ctx.drawImage(HL.cv, x, y, CONFIG.SHEET_W * V.ppu, CONFIG.SHEET_H * V.ppu);
+  else if (OL.o && OL.m) drawFollowed(ctx);
   drawRig(ctx);
   if (TEACH.on) drawTeach(ctx, V.dt || 16);
 }
@@ -2537,11 +2565,12 @@ function drawScene(ctx) {
    line: the model is a spherical pendulum, so a throw whose push points along its pull is a line, and only a pull
    out and a flick SIDEWAYS draws a round figure (measured through the sim: aspect 0.09 against 0.54). So, until a
    round one has been thrown (or three throws, whichever is first; key `inkswing_first_v1`, the save untouched):
-   a faint pencil ghost of the figure the right throw makes lies on the paper (the goal), and a drawn hand takes the
-   bob, pulls it out to the left and flicks it down, with a ghost bob and a dotted trail (what to touch, and how).
+   the outline of the figure the right throw makes lies on the paper (the goal, 19C), and a drawn hand takes the
+   bob, pulls it out to the left and a little up and flicks it down, with a ghost bob and a dotted trail (what to touch, and how).
    A flat first throw says, in the picture that comes back and in one line, what to do instead. The first time a
    drawing can be kept, KEEP glows until it is pressed. Nothing is drawn while a finger holds a bob. */
-var TEACH = { on: false, key: 'inkswing_first_v1', t: 0, throws: 0, ghost: null, ghostRig: '', keepGlow: false };
+var TEACH = { on: false, key: 'inkswing_first_v1', t: 0, throws: 0, keepGlow: false };
+var FIRST_HINT = 'Draw this egg. Pull the bob out, then flick it down.';
 function teachInit() {
   var seen = '1';
   try { seen = localStorage.getItem(TEACH.key); } catch (e) {}
@@ -2553,7 +2582,10 @@ function teachEnd() {
   try { localStorage.setItem(TEACH.key, '1'); } catch (e) {}
 }
 /* the demo throw, in sheet units from the bob's rest: out to the left, then down */
-function teachPull() { return { x: -CONFIG.SHEET_W * 0.22, y: 0 }; }
+/* ⛔ OUT AND A LITTLE UP (2026-12-08). The flick carries the bob down an eighth of the sheet before it is let go, so a pull
+   straight out was let go low and drew a leaning figure. Through the sim, parts of the egg followed in 10: a faithful copy
+   of the hand 9, a clumsy one 5. Pulled that much higher it is let go level with its rest: 10 and 6. */
+function teachPull() { return { x: -CONFIG.SHEET_W * 0.22, y: -CONFIG.SHEET_H * 0.10 }; }
 function teachFlick() { return { x: 0, y: CONFIG.SHEET_H * 0.10 }; }
 /* how round a throw is: the ratio of the short axis of its trace to the long one, through the sim alone */
 function throwRoundness(thr) {
@@ -2578,17 +2610,6 @@ function teachThrown(thr) {
   TEACH.t = 0;
   setTimeout(function () { if (TEACH.on) hint('A straight flick draws a line. Pull it out, then flick it sideways.'); }, 900);
 }
-function teachGhost() {
-  if (TEACH.ghost && TEACH.ghostRig === G.sheet.rig) return TEACH.ghost;
-  var tmp = newSheet({ rig: G.sheet.rig, lengths: G.sheet.lengths.slice() }), i, home = penRest(0);
-  var pull = teachPull();
-  var thr = flingToThrow(tmp, { x: home.x + pull.x, y: home.y + pull.y }, { x: 0, y: Math.min(CONFIG.V_MAX, teachFlick().y / 0.08) }, 0, G.ink, 'brass', G.nib, G.rgb, 0);
-  tmp.throws.push(thr);
-  var pts = [];
-  for (i = 0; i < 520; i++) pts.push(posAt(tmp, i * 0.045));
-  TEACH.ghost = pts; TEACH.ghostRig = G.sheet.rig;
-  return pts;
-}
 function drawTeachHand(ctx, x, y, a) {
   /* a hand holding something between finger and thumb, fingertip at (x, y): cream with an ink line */
   ctx.save();
@@ -2605,20 +2626,8 @@ function drawTeachHand(ctx, x, y, a) {
 function drawTeach(ctx, dt) {
   if (!TEACH.on || G.screen !== 'sheet' || G.grabbed || rigHidden()) return;
   TEACH.t += dt / 1000;
-  var still = !SETTINGS.motion, i;
-  /* the goal: the figure the right throw makes, in faint pencil, only before the first throw */
-  if (!G.sheet.throws.length) {
-    var g = teachGhost();
-    ctx.save();
-    ctx.globalAlpha = 0.20;
-    ctx.strokeStyle = '#5A544A';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(sx(g[0].x), sy(g[0].y));
-    for (i = 1; i < g.length; i++) ctx.lineTo(sx(g[i].x), sy(g[i].y));
-    ctx.stroke();
-    ctx.restore();
-  }
+  var still = !SETTINGS.motion;
+  /* the goal is the first outline, laid by boot (19C); it was a ghost of the whole figure and read as a smudge */
   /* the hand: to the bob, out to the left, a SHORT QUICK flick down (a twelfth of a second: a slow flick, or a
      long one that carries the bob down with it, pushes along the pull and draws a thin figure), let go, away.
      One loop every 3.6 s */
@@ -2649,6 +2658,210 @@ function drawTeach(ctx, dt) {
   ctx.restore();
   drawTeachHand(ctx, hx + 4, hy + 6, alpha * 0.95);
   TEACH.hx = hx; TEACH.hy = hy;
+}
+/* ============================ 19C. THE OUTLINES (2026-12-08, what a drawing is for) ============================
+   Nothing said what a good drawing is. An outline is ONE clear pencil line on the paper: the first full swing of one
+   throw on the Single, at two lengths. The player's own first swing is laid beside it: each part of the outline that
+   has the line near it turns brass, and once the ink is dry the paper says how many parts in ten. Then both fade, and
+   the drawing is left alone.
+   A new player has the egg on the paper; everybody has the shelf under an empty sheet, and an outline is only there
+   because a thumb put it there. It is never part of the drawing: not in the throw list, the link, the poster or the
+   folio. What has been matched is in the save's own `seen`. No clock, no count of tries. */
+// ---- OUTLINE_START ----
+/* turns: how many swings each pendulum makes before the line closes; pull and flick are where the bob is let go and how fast, in sheet units;
+   tol is how near counts as beside it, about 18 px on a phone; need is how many parts in ten make a match. The egg is a
+   stranger's first throw, so it asks for four. (Its tol was 90 at first: a line plainly leaning away read 10 of 10.) */
+var OUTLINES = [
+  { id: 'egg', name: 'The Egg', lengths: [12, 12], turns: [1, 1], pull: [-220, 0], flick: [0, 1400], tol: 55, need: 4 },
+  { id: 'smile', name: 'The Smile', lengths: [12, 24], turns: [1, 2], pull: [-330, -260], flick: [0, 0], tol: 50, need: 7 },
+  { id: 'fish', name: 'The Fish', lengths: [12, 19], turns: [2, 3], pull: [-330, 0], flick: [0, 1400], tol: 50, need: 7 },
+  { id: 'leaf', name: 'The Leaf', lengths: [12, 12], turns: [1, 1], pull: [-260, -300], flick: [500, 0], tol: 50, need: 7 },
+  { id: 'eight', name: 'The Eight', lengths: [24, 12], turns: [2, 1], pull: [0, -400], flick: [1400, 0], tol: 55, need: 7 },
+  { id: 'net', name: 'The Net', lengths: [12, 17], turns: [3, 4], pull: [-330, 0], flick: [0, 1400], tol: 45, need: 7 }
+];
+/* a flick carries the bob along for about this long before it is let go, so the ring is that far back from `pull` */
+var OUTLINE_CARRY_S = 0.09;
+function outlineRing(o) { return { x: o.pull[0] - o.flick[0] * OUTLINE_CARRY_S, y: o.pull[1] - o.flick[1] * OUTLINE_CARRY_S }; }
+var OUTLINE_PARTS = 10, OUTLINE_PTS = 160;
+/* the outline itself, and how long one full swing of it takes */
+function outlineShape(o) {
+  var w0 = wForSemitone(o.lengths[0]), w1 = wForSemitone(o.lengths[1]), pts = [], k, u;
+  for (k = 0; k <= OUTLINE_PTS; k++) {
+    u = 2 * Math.PI * k / OUTLINE_PTS;
+    pts.push({ x: o.pull[0] * Math.cos(o.turns[0] * u) + o.flick[0] / w0 * Math.sin(o.turns[0] * u),
+      y: o.pull[1] * Math.cos(o.turns[1] * u) + o.flick[1] / w1 * Math.sin(o.turns[1] * u) });
+  }
+  return { pts: pts, secs: 2 * Math.PI * o.turns[0] / w0 };
+}
+/* one throw's first full swing against the outline, up to the moment `upTo`: which points have the line beside them,
+   the parts in ten, and how wide and tall the swing came out against the outline's own */
+function outlineNear(o, shape, sheet, i, upTo) {
+  var from = sheet.throws[i].t0, end = from + shape.secs, k, j, q, d, hit = [], n = 0, line = [], N = 200;
+  for (k = 0; k < sheet.throws.length; k++) if (k !== i && sheet.throws[k].t0 > from) end = Math.min(end, sheet.throws[k].t0);
+  if (upTo !== undefined) end = Math.min(end, upTo);
+  for (k = 0; k <= N; k++) line.push(posAt(sheet, from + (end - from) * k / N));
+  var lim = o.tol * o.tol;
+  for (j = 0; j < shape.pts.length; j++) {
+    q = shape.pts[j]; hit[j] = 0;
+    for (k = 0; k <= N; k++) {
+      d = (line[k].x - q.x) * (line[k].x - q.x) + (line[k].y - q.y) * (line[k].y - q.y);
+      if (d <= lim) { hit[j] = 1; n++; break; }
+    }
+  }
+  function span(P) {
+    var a = 1e9, b = -1e9, c = 1e9, e = -1e9, m;
+    for (m = 0; m < P.length; m++) { a = Math.min(a, P[m].x); b = Math.max(b, P[m].x); c = Math.min(c, P[m].y); e = Math.max(e, P[m].y); }
+    return { w: b - a, h: e - c };
+  }
+  var A = span(line), B = span(shape.pts);
+  return { hit: hit, parts: Math.floor(n / shape.pts.length * OUTLINE_PARTS + 0.001), wide: A.w / B.w, tall: A.h / B.h };
+}
+/* the one thing most wrong with it, in plain words */
+function outlineWhy(m) {
+  var dw = m.wide - 1, dh = m.tall - 1;
+  if (Math.max(Math.abs(dw), Math.abs(dh)) < 0.12) return 'Yours leans another way.';
+  if (Math.abs(dh) >= Math.abs(dw)) return dh < 0 ? 'Yours is too flat.' : 'Yours is too tall.';
+  return dw < 0 ? 'Yours is too narrow.' : 'Yours is too wide.';
+}
+// ---- OUTLINE_END ----
+var OL = { o: null, shape: null, m: null, at: -1, n: -1, back: null, shelf: '', said: '', over: 0 };
+var OL_DRY_S = 12, OL_SAY_MS = 10000;
+function olFade() { return clamp(1 - (OL.over - OL_SAY_MS) / 1200, 0, 1); }
+function olGot(id) { return !!(SAVE.seen && SAVE.seen.outlines && SAVE.seen.outlines[id]); }
+function olLeft() { var i, n = 0; for (i = 0; i < OUTLINES.length; i++) if (!olGot(OUTLINES[i].id)) n++; return n; }
+function olFind(id) { var i; for (i = 0; i < OUTLINES.length; i++) if (OUTLINES[i].id === id) return OUTLINES[i]; return null; }
+/* laid on an empty sheet only; what the sheet was set to before is put back when the outline goes */
+function olLay(id) {
+  var o = olFind(id);
+  if (!o || (G.sheet && G.sheet.throws.length)) return false;
+  if (!OL.o) OL.back = { rig: G.sheet.rig, lengths: G.sheet.lengths.slice(), mode: G.sheet.mode };
+  G.sheet = newSheet({ rig: 'single', lengths: o.lengths.slice(), bob: 'brass', mode: 'ink' });
+  G.sheet.id = ++SHEET_SEQ;
+  G.t = 0; G.grabbed = false; G.grabPen = 0;
+  resetLayers();
+  OL.o = o; OL.shape = outlineShape(o); OL.m = null; OL.at = -1; OL.n = -1;
+  renderRigScreen();
+  return true;
+}
+function olAway() {
+  var b = OL.back;
+  OL.o = null; OL.m = null; OL.back = null;
+  if (b && G.sheet && !G.sheet.throws.length) {
+    G.sheet = newSheet({ rig: b.rig, lengths: b.lengths, bob: G.sheet.bob, mode: b.mode });
+    G.sheet.id = ++SHEET_SEQ;
+    G.pen = penRest(0); G.pen1 = penRest(1);
+    resetLayers();
+    renderRigScreen();
+  }
+}
+function olTap(id) {
+  if (G.grabbed) return;
+  if (OL.o && OL.o.id === id) { olAway(); hint('Draw what you like.'); return; }
+  if (!olLay(id)) return;
+  hint(OL.o.name + '. Pull the bob to the ring' + (OL.o.flick[0] || OL.o.flick[1] ? ', then flick it along the arrow.' : ' and let it go.'), true);
+}
+/* once a frame: is the outline still this sheet's, has the first swing moved on, is there anything to say */
+function olSync() {
+  var sh = G.sheet, n = sh ? sh.throws.length : 0, o = OL.o;
+  if (o && (sh.rig !== 'single' || sh.mode !== 'ink' || sh.lengths[0] !== o.lengths[0] || sh.lengths[1] !== o.lengths[1])) {
+    OL.o = o = null; OL.m = null; OL.back = null;
+  }
+  if (o && !n) { OL.m = null; OL.n = 0; OL.at = -1; }
+  if (o && n && (n !== OL.n || OL.at < sh.throws[n - 1].t0 + OL.shape.secs)) {
+    var i, m, best = null;
+    for (i = 0; i < n; i++) { m = outlineNear(o, OL.shape, sh, i, Math.max(G.t, sh.throws[i].t0)); if (!best || m.parts >= best.parts) best = m; }
+    OL.m = best; OL.n = n; OL.at = G.t;
+  }
+  var dry = o && n && OL.m && !G.grabbed && G.screen === 'sheet' && G.pick == null && (!G.drawing || G.t > sh.throws[n - 1].t0 + OL_DRY_S);
+  var say = dry ? o.id + OL.m.parts + (OL.m.parts >= o.need ? '' : outlineWhy(OL.m)) : '';
+  /* said for ten seconds, or until KEEP: after that nothing lies over the drawing */
+  if (say && say === OL.said) OL.over += V.dt || 16;
+  if (OL.over > OL_SAY_MS) el('near').classList.remove('on');
+  if (say !== OL.said) {
+    OL.said = say; OL.over = 0;
+    el('near').classList.toggle('on', !!say);
+    if (say) {
+      var won = OL.m.parts >= o.need, dots = '', k;
+      for (k = 0; k < OUTLINE_PARTS; k++) dots += k < OL.m.parts ? '<i class="f"></i>' : '<i></i>';
+      el('near').innerHTML = dots + '<span>Your line followed ' + OL.m.parts + ' of 10 parts.</span><span>'
+        + (won ? (OL.m.parts < 7 ? 'A fair first egg.' : (OL.m.parts >= 9 ? 'That is ' : 'Near enough for ') + o.name.replace('The', 'the') + '.') : outlineWhy(OL.m) + ' Undo, and throw again.') + '</span>';
+      if (won && !olGot(o.id)) {
+        if (!SAVE.seen.outlines) SAVE.seen.outlines = {};
+        SAVE.seen.outlines[o.id] = 1;
+        saveNow();
+      }
+    }
+  }
+  renderShelf(n);
+}
+/* a clean first screen: the shelf waits until the first lesson is over */
+function renderShelf(n) {
+  var host = el('shelf'), show = G.screen === 'sheet' && !n && !TEACH.on, i, sig = '';
+  if (host.hidden !== !show) host.hidden = !show;
+  if (!show) return;
+  for (i = 0; i < OUTLINES.length; i++) sig += (olGot(OUTLINES[i].id) ? 'g' : '-') + (OL.o === OUTLINES[i] ? 'o' : '-');
+  if (sig === OL.shelf) return;
+  OL.shelf = sig;
+  if (!host.children.length) for (i = 0; i < OUTLINES.length; i++) (function (o) {
+    var b = document.createElement('button'), cv = document.createElement('canvas');
+    b.className = 'otile'; b.setAttribute('data-outline', o.id);
+    cv.width = cv.height = 110;
+    b.appendChild(cv);
+    b.addEventListener('click', function () { olTap(o.id); });
+    host.appendChild(b);
+  })(OUTLINES[i]);
+  for (i = 0; i < OUTLINES.length; i++) {
+    var o = OUTLINES[i], b = host.children[i], got = olGot(o.id), c = b.firstChild.getContext('2d'), P = outlineShape(o).pts, k;
+    b.classList.toggle('got', got);
+    b.classList.toggle('on', OL.o === o);
+    b.setAttribute('aria-label', o.name + (got ? ', matched' : ', not matched yet'));
+    c.clearRect(0, 0, 110, 110);
+    c.strokeStyle = got ? '#1E2A3A' : '#6B6455';
+    c.lineWidth = got ? 6 : 4.5; c.lineJoin = 'round';
+    c.beginPath();
+    for (k = 0; k < P.length; k++) { if (k) c.lineTo(55 + P[k].x * 0.115, 55 + P[k].y * 0.115); else c.moveTo(55 + P[k].x * 0.115, 55 + P[k].y * 0.115); }
+    c.stroke();
+  }
+}
+function drawOutline(ctx) {
+  var P = OL.shape.pts, o = OL.o, i, empty = !G.sheet.throws.length, fade = empty ? 1 : olFade();
+  if (!fade) return;
+  ctx.save();
+  ctx.strokeStyle = '#6A6252';
+  ctx.globalAlpha = empty ? 0.8 : 0.45 * fade;
+  ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(sx(P[0].x), sy(P[0].y));
+  for (i = 1; i < P.length; i++) ctx.lineTo(sx(P[i].x), sy(P[i].y));
+  ctx.stroke();
+  /* where to let go, and which way to flick; the first lesson's hand shows it instead */
+  if (empty && !TEACH.on) {
+    var R = outlineRing(o), x = sx(R.x), y = sy(R.y), f = Math.hypot(o.flick[0], o.flick[1]);
+    ctx.globalAlpha = 0.95; ctx.strokeStyle = '#8A6A22'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.2832); ctx.stroke();
+    if (f) {
+      var ux = o.flick[0] / f, uy = o.flick[1] / f, ex = x + ux * 58, ey = y + uy * 58;
+      ctx.beginPath(); ctx.moveTo(x + ux * 22, y + uy * 22); ctx.lineTo(ex, ey);
+      ctx.moveTo(ex - ux * 11 - uy * 8, ey - uy * 11 + ux * 8); ctx.lineTo(ex, ey);
+      ctx.lineTo(ex - ux * 11 + uy * 8, ey - uy * 11 - ux * 8); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+/* the parts the line followed, in brass over the ink */
+function drawFollowed(ctx) {
+  var P = OL.shape.pts, h = OL.m.hit, i, pen = false, fade = olFade();
+  if (!fade) return;
+  ctx.save();
+  ctx.strokeStyle = '#D9A93C'; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.9 * fade;
+  ctx.beginPath();
+  for (i = 0; i < P.length; i++) {
+    if (!h[i]) { pen = false; continue; }
+    if (pen) ctx.lineTo(sx(P[i].x), sy(P[i].y)); else ctx.moveTo(sx(P[i].x), sy(P[i].y));
+    pen = true;
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 /* ============================ 19. THE THROW ============================ */
 /* ⛔ THE TWO BOBS DO NOT REST IN THE SAME PLACE. Hung at the same point they
@@ -3074,14 +3287,16 @@ function boot() {
     G.t = 0;
     resetLayers();
     G.screen = 'sheet';
-    hint('Grab the brass bob. Throw it.');
+    if (TEACH.on) olLay('egg');
+    hint(TEACH.on ? FIRST_HINT : 'Pull the brass bob out, then flick it.', TEACH.on);
   });
   bindInput();
   /* a link opens as a drawing being made, not as a finished picture */
   if (openLink(location.hash)) { G.drawing = true; }
   syncActions();
   teachInit();
-  if (!SAVE.seen.thrown) setTimeout(function () { hint('Grab the brass bob. Throw it.', true); }, 700);
+  if (TEACH.on && !G.given) olLay('egg');
+  if (!SAVE.seen.thrown) setTimeout(function () { hint(OL.o ? FIRST_HINT : 'Pull the brass bob out, then flick it.', true); }, 500);
   kick();
   try { parent.postMessage({ sws: 'ready' }, '*'); } catch (e) {}
   if ('serviceWorker' in navigator) {
@@ -3542,7 +3757,11 @@ function bindInput() {
     this.textContent = 'TEAR OFF';
     soundRip();
     tearOff();
-    toast('A clean sheet');
+    /* a matched outline leaves with its sheet; one still to match stays for the next throw */
+    if (OL.o && olGot(OL.o.id)) {
+      olAway();
+      toast(olLeft() ? 'A clean sheet. Pick a shape below, or draw what you like.' : 'A clean sheet. You have matched every shape.', 3600);
+    } else toast('A clean sheet');
   });
   el('btnUndo').addEventListener('click', function () {
     if (undoLast()) { toast('That throw is off'); } else { toast('Nothing to take off'); }
@@ -3781,6 +4000,7 @@ function removeFolioOne() {
 function keepSheet() {
   if (!G.sheet.throws.length) return;
   TEACH.keepGlow = false;
+  if (OL.said) OL.over = Math.max(OL.over, OL_SAY_MS);
   SAVE.folio.unshift({ rig: G.sheet.rig, lengths: G.sheet.lengths.slice(),
     /* ⛔ a COPY of the list: kept by reference, the next UNDO on the sheet popped the throw off
        the kept drawing too, and the next save wrote it that way (found for call 60, 2026-09-15) */
@@ -3799,6 +4019,13 @@ function keepSheet() {
 }
 
 window.INKSWING_TEST = {
+  /* the outlines (2026-12-08), read only: what is laid, how near, where the ring and the arrow are on the screen */
+  outline: function () {
+    var o = OL.o;
+    return { id: o ? o.id : null, parts: OL.m ? OL.m.parts : null, said: el('near').classList.contains('on') ? el('near').textContent : '',
+      got: OUTLINES.filter(function (q) { return olGot(q.id); }).map(function (q) { return q.id; }),
+      shelf: !el('shelf').hidden, ring: o ? { x: sx(outlineRing(o).x), y: sy(outlineRing(o).y) } : null, flick: o ? o.flick : null };
+  },
   /* the first throw's teaching, in screen pixels: the bob, the pull, the flick (2026-12-03) */
   teach: function () {
     var home = penRest(0), pull = teachPull(), fl = teachFlick();
