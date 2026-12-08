@@ -8,8 +8,8 @@
  * is legal and broken when it is not (the tray also says "Not here" in words: never by colour alone).
  */
 import * as THREE from 'three';
-import { SHAPES } from '../core/statues.js?v=20261113a';
-import { art } from './art.js?v=20261113a';
+import { SHAPES } from '../core/statues.js?v=20261208b';
+import { art } from './art.js?v=20261208b';
 
 const STONE = 0x8f877b, STONE_P1 = 0x7d7468;
 const INK = 0xeadfc9;

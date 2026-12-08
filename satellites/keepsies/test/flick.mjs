@@ -4,7 +4,7 @@
  * 60 ms was cancelled 19 times in 24; the cone settled only under 2 px of jitter; finish() reset the gesture before reading the second finger
  * and the slip, so the knuckle down and the slip never fired.
  */
-import { T, clock, makeGame, ev, playTouch } from './inputlab.mjs?v=20261113a';
+import { T, clock, makeGame, ev, playTouch } from './inputlab.mjs?v=20261208b';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -110,6 +110,18 @@ for (const ring of [0.762, 1.525]) for (const [deg, len] of [[40, 120], [40, 300
   playTouch(g, (t) => { const f = t > 300 ? mj((t - 300) / 60) : 0; return { x: ts.x + Math.sin(a) * len * f, y: ts.y - Math.cos(a) * len * f }; }, 360, { pre: 5 });
   if (deg === 40) ok(g.aims.length === 1 && g.aims[0].wildness01 >= 0.9, 'ring ' + ring + ': ' + deg + ' degrees off, ' + len + ' px: a wild shot (wildness ' + (g.aims[0] ? g.aims[0].wildness01.toFixed(2) : 'cancelled') + ')');
   else ok(g.aims.length === 0, 'ring ' + ring + ': ' + deg + ' degrees off, ' + len + ' px: no shot');
+}
+
+/* 8. (8 Dec) a NEW player's clumsy first shot still rolls; the same stroke from anybody else is what it always was; and no tap, pull back or sideways turn becomes a shot */
+for (const [name, deg, len, ms, late, rolls] of [['a slow drag 30 degrees off, let go half a second late', 30, 140, 900, 500, true], ['a good flick let go 1.2 s late', 10, 160, 90, 1200, true],
+  ['a straight slow push', 0, 200, 1500, 300, true], ['a tap', 0, 0, 100, 0, false], ['a pull back', 180, 120, 400, 200, false], ['a sideways turn', 90, 120, 500, 200, false]]) {
+  for (const learning of [true, false]) {
+    const g = makeGame({ w: 390, h: 844, phase: 'aim', ringRadius: 0.762, learning }); for (let i = 0; i < 60; i++) g.frame(1 / 60);
+    const ts = g.taw(), a = deg * Math.PI / 180;
+    playTouch(g, (t) => { const f = Math.min(1, Math.max(0, (t - 250) / ms)); return { x: ts.x + 20 + Math.sin(a) * len * f, y: ts.y + 20 - Math.cos(a) * len * f }; }, 250 + ms + late, { pre: 5 });
+    const A = g.aims[0];
+    ok(g.aims.length === (learning && rolls ? 1 : 0), (learning ? 'a new player: ' : 'anybody else: ') + name + (A ? ' rolls (thumb ' + A.thumbSpeed.toFixed(2) + ', power ' + A.power01.toFixed(2) + ', ' + A.fineDeg.toFixed(0) + ' degrees off)' : ' is no shot'));
+  }
 }
 
 console.log(fails ? fails + ' FAILED' : 'FLICK OK');

@@ -3,7 +3,7 @@
    work), but it is the difference between "the SIM is green" and "the page
    renders at all". A missing helper on a render path dies here, loudly. */
 var fs = require("fs"), path = require("path"), vm = require("vm");
-function makeDom() {
+function makeDom(saved) {
   var timers = [];
   function node(tag) {
     var n = {
@@ -27,7 +27,7 @@ function makeDom() {
   var body = node("body"), app = node("div");
   app.attrs.id = "app";
   body.appendChild(app);
-  var store = {};
+  var store = saved || {};
   var doc = {
     readyState: "complete", hidden: false, referrer: "",
     documentElement: { clientWidth: 390, clientHeight: 844 },
@@ -85,7 +85,7 @@ function makeDom() {
       }
     }
   }
-  return { ctx: ctx, doc: doc, body: body, app: app, timers: timers, flush: flush };
+  return { ctx: ctx, doc: doc, body: body, app: app, timers: timers, flush: flush, store: store };
 }
 function walk(n, fn) { if (!n) return; fn(n); (n.children || []).forEach(function (c) { walk(c, fn); }); }
 function textOf(n) {
@@ -97,6 +97,7 @@ function findAll(root, pred) { var out = []; walk(root, function (n) { if (pred(
 function byText(root, txt) {
   return findAll(root, function (n) { return n.tag === "button" && textOf(n).indexOf(txt) >= 0; });
 }
+function boots(src, saved) { var d = makeDom(saved); vm.runInContext(src, d.ctx, { filename: "blackout.html" }); return d; }
 function run() {
   var HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   var a = HTML.indexOf("<script>") + 8, b = HTML.lastIndexOf("</scr" + "ipt>");
@@ -114,6 +115,19 @@ function run() {
     try { list[0].onclick && list[0].onclick(); } catch (e) { fails.push("click " + label + " threw: " + e.message); return false; }
     return true;
   }
+  // 8 Dec: a first visit is pointed at one room that has something in it, and the find is shown under that room
+  var starts = findAll(d.app, function (n) { return n.className.indexOf("act") === 0 && / start$/.test(n.className); });
+  if (starts.length !== 1) fails.push("a first visit points at " + starts.length + " rooms, wants 1");
+  d.ctx.persistResume();   // left before the first find: still a first visit when they come back
+  var again = boots(src, { lw_blackout_v1: d.store.lw_blackout_v1 });
+  if (textOf(again.app).indexOf("Start here") < 0) fails.push("leaving before the first find lost the pointer");
+  click(starts, "the first room");
+  if (!findAll(d.app, function (n) { return n.className === "got"; }).length) fails.push("the first search shows nothing where it was made");
+  if (textOf(d.app).indexOf("Start here") >= 0) fails.push("the pointer stays after the first find");
+  // a save the old build left (a resume with no mark in it, however little was done) sees none of it
+  var o = JSON.parse(d.store.lw_blackout_v1); delete o.resume.first;
+  var old = boots(src, { lw_blackout_v1: JSON.stringify(o) });
+  if (/Start here|Somebody in this house/.test(textOf(old.app))) fails.push("an old save is taught");
   // play a case: search everything, talk to everybody, press, mark, accuse
   for (var pass = 0; pass < 6; pass++) {
     var searches = byText(d.app, "Search").filter(function (n) { return n.className.indexOf("done") < 0; });

@@ -111,7 +111,7 @@ function makeSandbox(html, { search = '', storage = {} } = {}) {
       removeItem: k => { delete store[k]; }
     },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
-    addEventListener() {}, removeEventListener() {},
+    _on: {}, addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); }, removeEventListener() {},
     requestAnimationFrame: () => 0, cancelAnimationFrame() {},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     Event: function () {}, alert() {}, console,
@@ -287,6 +287,33 @@ function liveChecks() {
     'level ' + before + ' -> ' + DEV.S.levelIndex + ' state ' + DEV.S.state);
 }
 
+/* ================================================= A FIRST TAP LAUNCHES (8 Dec)
+   The shipped listeners, fed the events a phone sends. */
+function touchChecks() {
+  const c = boot(html, { search: '?bbtest=1' }), DEV = c.window.BB_DEV, S = DEV.S;
+  const ev = (id, x, type) => ({ pointerId: id, clientX: x, clientY: 500, pointerType: type || 'touch', button: 0, preventDefault() {} });
+  const cv = (t, e) => c._byId.game._on[t].forEach(f => f(e)), w = (t, e) => c._on[t].forEach(f => f(e));
+  const serve = () => DEV.start('normal');
+  for (const [name, dx] of [['a still tap', 0], ['a tap that slides 10 px', 10], ['a drag of 90 px', 90]]) {
+    serve(); cv('pointerdown', ev(5, 200)); if (dx) w('pointermove', ev(5, 200 + dx));
+    ok('touch: ' + name + ' waits for the lift', S.state === 'SERVE'); w('pointerup', ev(5, 200 + dx)); ok('touch: ' + name + ' launches', S.state === 'PLAY', S.state);
+  }
+  serve(); DEV.launch(); cv('pointerdown', ev(6, 200)); serve(); w('pointerup', ev(6, 200));
+  ok('touch: a thumb left over from the last rally launches nothing', S.state === 'SERVE', S.state);
+  cv('pointerdown', ev(7, 200)); w('pointerup', ev(7, 205)); ok('touch: and the next tap does', S.state === 'PLAY', S.state);
+  serve(); cv('pointerdown', ev(8, 200)); w('pointercancel', ev(8, 200)); ok('touch: a cancelled touch launches nothing', S.state === 'SERVE', S.state);
+  const btn = c._byId.actionBtn;
+  serve(); DEV.launch(); serve(); cv('pointerdown', ev(1, 100)); btn._on.pointerdown.forEach(f => f(ev(2, 340)));
+  ok('touch: the big button answers the press with the other thumb down', S.state === 'PLAY', S.state);
+  S.fx.shock = 1; btn.onclick({ detail: 1 }); ok('touch: and the click after the press does nothing more', S.fx.shock === 1); w('pointerup', ev(1, 100));
+  serve(); btn.onclick({ detail: 0 }); ok('touch: a screen reader click still launches', S.state === 'PLAY', S.state);
+  /* 8 Dec: the pause button stands clear of the coins and the score, and a screen where it already did is drawn as before */
+  const at = (W, H) => { c.window.innerWidth = W; c.window.innerHeight = H; c._on.resize.forEach(f => f()); return DEV.view; };
+  for (const [W, H] of [[360, 640], [375, 667], [412, 732], [600, 960]]) { const v = at(W, H), end = v.offX + (540 - v.hudR) * v.scale; ok('bar: at ' + W + ' x ' + H + ' the coins and the score end left of the pause button', end <= W - 60 - 6 && end > W * 0.6, 'end at ' + end.toFixed(0)); }
+  for (const [W, H] of [[390, 844], [412, 915], [1280, 800]]) ok('bar: at ' + W + ' x ' + H + ' nothing moved', at(W, H).hudR === 14, 'hudR ' + DEV.view.hudR);
+  ok('copy: no line asks a thumb for a key', !/TAP \/ SPACE/.test(html) && S.hand === 'touch');
+}
+
 /* ==================================================== SAVE / CORRUPT SAVE */
 function saveChecks() {
   const cases = {
@@ -361,6 +388,7 @@ function selftest() {
 if (SELFTEST) selftest();
 staticChecks(html);
 liveChecks();
+touchChecks();
 saveChecks();
 
 console.log('Bloom Breaker — ' + pass + ' passed, ' + fails.length + ' failed');

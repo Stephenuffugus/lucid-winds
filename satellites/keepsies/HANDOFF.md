@@ -4,6 +4,19 @@
 
 ## Where we are
 
+**2026-12-08, whose turn it is: stamp `20261208b`.** "Dusty Coyle is lining one up" stayed on the player's own turn. A rival's line is now
+marked (`G.rivalSaid`, `rivalTurn`, `turnBack` in main.js) and ends with the rival's turn; the player's name plate reads Your turn while they may
+shoot. A new player (`learning()`) gets no line of text on their own turn, because the ghost flick is drawn there, and the hand waits for a toast to
+go. A statue the rival moves is now drawn where it went (only its collider moved before). The rules card is three lines and More for a new player
+(`shortRules`), the whole card for a save. While the rules or the snap card is open the shared Music pieces are hidden by one CSS rule.
+Found and left: Dusty's chat lines (`onboardingChat`) and the stick lesson's line are written over in the same frame when the turn passes to him.
+
+**2026-12-08, the first shot: stamp `20261208a`.** A NEW player's slow, crooked or late stroke was no shot at all (8 of 8 in node), and on
+the practice screen nothing even said so. Now `seen.hand` is 1 from their first Play to their first clean snap in a match (`beginLesson`,
+`endLesson` in main.js; 2 after): `knuckle.js learning()` lets such a stroke roll, their clumsy first shot of the match reaches the cross
+(`tuning snap.learn`; 60 of 60 seeds), and `render/hand.js` draws their own stroke and then the good one. A save an older build made never
+gets a 1, so its rules, screens and lines are as they were. The circle no longer stands over the rules and setup cards.
+
 **2026-11-06, Keepsies m3 (his 5 Nov verdict on the shot, `KEEPSIES_M3_BUILD_PLAN.md` steps 1 to 12, Opus): stamp `20261106a`,
 deploy script `/home/codespace/kp-drafts/deploy-keepsies-m3.sh` (on top of m2), LIVE 6 Nov at main fbcfe26fe.** The shot is rebuilt: one owner per
 finger, the camera holds still while a shot plays (median turn 234 degrees before, 0.00 now), a 154 px circle fixed in CSS

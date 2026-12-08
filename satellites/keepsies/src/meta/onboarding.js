@@ -15,7 +15,7 @@
  *
  * Handedness comes free: the side of the screen the first brace lands on.
  */
-import { clamp } from '../core/dmath.js?v=20261113a';
+import { clamp } from '../core/dmath.js?v=20261208b';
 
 /**
  * @param {{tuning:object, save:object, onSay:Function, onProgress:Function,
@@ -23,7 +23,7 @@ import { clamp } from '../core/dmath.js?v=20261113a';
  */
 export function createCalibration(deps) {
   const T = deps.tuning.snap;
-  const S = { samples: [], handedness: null, done: false };
+  const S = { samples: [], taken: 0, handedness: null, done: false };
 
   /**
    * The ninetieth percentile of the three, by linear interpolation, which for
@@ -41,24 +41,28 @@ export function createCalibration(deps) {
   }
 
   return {
-    state: () => ({ taken: S.samples.length, need: 3, samples: S.samples.slice(), done: S.done }),
+    state: () => ({ taken: S.taken, need: 3, samples: S.samples.slice(), done: S.done }),
 
     /** Feed one snap in. Returns what to say next. */
     take(aim) {
       if (S.done || !aim) return null;
       if (S.handedness === null && aim.handedness) S.handedness = aim.handedness;
       const v = aim.thumbSpeed;
-      if (v == null || v < T.cancelBelow) {
+      /* 8 Dec: a new player's slow push (knuckle.js) rolls the marble and fills a dot, but it is nobody's full strength, so it is
+         never a sample: three pushes end the practice as the skip does, on the default, and the next Play asks again */
+      if ((v == null || v < T.cancelBelow) && !aim.pushed) {
         if (deps.onSay) deps.onSay('That was a nudge. Snap it like you mean it.');
         return { counted: false };
       }
-      S.samples.push(v);
-      if (deps.onProgress) deps.onProgress(S.samples.length, 3);
-      if (S.samples.length < 3) {
-        if (deps.onSay) deps.onSay(S.samples.length === 1 ? 'Good. Twice more.' : 'One more, harder.');
+      if (!aim.pushed) S.samples.push(v);
+      S.taken++;
+      if (deps.onProgress) deps.onProgress(S.taken, 3);
+      if (S.taken < 3) {
+        if (deps.onSay) deps.onSay(S.taken === 1 ? 'Good. Twice more.' : 'One more, harder.');
         return { counted: true, done: false };
       }
       S.done = true;
+      if (!S.samples.length) { if (deps.onDone) deps.onDone(null); return { counted: true, done: true, calib: null }; }
       // a floor, so that a player who taps three times cannot calibrate
       // themselves into a game where a full effort snap is a dribble
       const p90 = clamp(percentile90(S.samples), T.cancelBelow + 0.15, 4.0);
@@ -69,7 +73,7 @@ export function createCalibration(deps) {
     },
 
     /** Start again from settings. */
-    reset() { S.samples.length = 0; S.done = false; }
+    reset() { S.samples.length = 0; S.taken = 0; S.done = false; }
   };
 }
 
