@@ -1697,7 +1697,8 @@ export function drawLandlord(ctx, S, v, L, y, sc, phase, wobble, husk) {
 function landlordBody(ctx, v, x0, x1, y, h, phase) {
   const W = x0 + x1, top = y - h, legH = h * 0.18, base = y - legH; // W / 2 is its middle
   ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, h * 0.035);
-  ctx.beginPath(); for (let k = 0; k < 10; k++) { const lx = x0 + (k + 0.5) * (x1 - x0) / 10, sw = Math.sin(phase + k * 1.3) * legH * 0.35; ctx.moveTo(lx, base); ctx.lineTo(lx + sw, y); } ctx.stroke();
+  if (phase !== null) { // null: it sits, and its legs are drawn over the table's edge (drawTurnedRoom)
+  ctx.beginPath(); for (let k = 0; k < 10; k++) { const lx = x0 + (k + 0.5) * (x1 - x0) / 10, sw = Math.sin(phase + k * 1.3) * legH * 0.35; ctx.moveTo(lx, base); ctx.lineTo(lx + sw, y); } ctx.stroke(); }
   // the terrace: a body with a roofline of seven gables, one over each column
   ctx.beginPath(); ctx.moveTo(x0, base);
   const gw = (x1 - x0) / 7;
@@ -1727,11 +1728,11 @@ function drawTurnedRoom(ctx, S, L, V) {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.translate(W / 2, H / 2); ctx.rotate(a);
   if (q > 0) { ctx.save(); ctx.scale(z, z); ctx.drawImage(ctx.canvas, 0, 0, Math.round(W * k), Math.round(H * k), -W / 2, -H / 2, W, H); ctx.restore(); }
-  const h = Math.min(L.cw * 2, H * 0.4), tw = W * 0.47, ty = H * 0.26, th = Math.max(7, h * 0.09); // the table's half width, its top, how thick
-  ctx.fillStyle = 'rgba(20,18,26,0.35)'; ctx.beginPath(); ctx.ellipse(0, ty + h * 0.42, tw, h * 0.1, 0, 0, 7); ctx.fill();
+  const h = Math.min(L.cw * 1.9, H * 0.38), tw = W * 0.45, ty = H * 0.17, th = Math.max(7, h * 0.09); // the table's half width, its top, how thick
+  ctx.fillStyle = 'rgba(20,18,26,0.35)'; ctx.beginPath(); ctx.ellipse(0, ty + h * 0.4, tw, h * 0.09, 0, 0, 7); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.fillStyle = '#6E4527';
-  for (const x of [-0.94, -0.34, 0.34, 0.94]) { ctx.beginPath(); ctx.rect(x * tw - 5, ty, 10, h * 0.42); ctx.fill(); ctx.stroke(); }
-  landlordBody(ctx, v, -tw * 0.93, tw * 0.93, ty + h * 0.17, h, 0);
+  for (const x of [-0.94, -0.34, 0.34, 0.94]) { ctx.beginPath(); ctx.rect(x * tw - 5, ty, 10, h * 0.4); ctx.fill(); ctx.stroke(); }
+  landlordBody(ctx, v, -tw * 0.93, tw * 0.93, ty + h * 0.17, h, null);
   ctx.fillStyle = '#8A5A34'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(-tw, ty, tw * 2, th); ctx.fill(); ctx.stroke();
   ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, h * 0.035); ctx.beginPath(); // its legs over the near edge, a foot on each
   for (let i = 0; i < 10; i++) { const x = (i + 0.5) * tw * 0.186 - tw * 0.93, f = ty + th + h * 0.16; ctx.moveTo(x, ty + 1); ctx.lineTo(x, f); ctx.lineTo(x + (i < 5 ? -1 : 1) * h * 0.05, f); }
@@ -1809,7 +1810,7 @@ function wrapText(ctx, text, maxW) {
 export function weekCardLines(S) {
   const we = weekEnd(S); if (!we) return null;
   const T = weekTally(S), kept = T.oldest ? nameOfThing(S.things[T.oldest]) : '';
-  if (we === 'turned') return ['The Landlord sat at the table.', 'The room turned. Your shelf and the plain are still yours.', 'Try again: in each row it feels each kind of Thing once, so throw different things.'];
+  if (we === 'turned') return ['The Landlord sat at the table.', 'The room turned. Your shelf and the plain are still yours.', 'Throw different things: in each row it feels each kind only once.'];
   const head = we === 'door' ? ['The week is over.', 'The Landlord is empty. It left a door on the plain.', 'You go outside for the first time, walk across your own garden, get smaller at the far edge, and land on a table in a bigger room.']
     : ['The week is over.'];
   return head.concat(['Things that came home this week: ' + T.homecomings + '.'], kept ? ['The oldest Thing you kept: ' + kept + '.'] : []);
@@ -1826,7 +1827,7 @@ function drawWeekCard(ctx, S, L, V) {
   ctx.fillStyle = turned ? 'rgba(20,18,26,0.3)' : 'rgba(20,18,26,0.55)'; ctx.fillRect(0, y0, L.W, L.view);
   ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
   // the picture: an open door with light (the week is over)
-  if (!turned && !(TOYWIN && we === 'door' && drawVisitorSlot(ctx, TOYWIN, { kind: 'landlord', state: 'husk' }, L.W / 2, y + pad + pic, pic * 0.9, pic))) drawDoor(ctx, L.W / 2, y + pad + pic, pic, we === 'door'); // the 3D look: the door's baked piece
+  if (!turned && !(TOYWIN && we === 'door' && drawVisitorSlot(ctx, TOYWIN, { kind: 'landlord', state: 'husk' }, L.W / 2, y + pad + pic, pic * 0.9, pic))) drawDoor(ctx, L.W / 2, y + pad + pic * (we === 'door' ? 0.84 : 1), pic * (we === 'door' ? 0.84 : 1), we === 'door'); // the 3D look: the door's baked piece
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   body.forEach((b, i) => { ctx.font = (b.head ? '700 17px' : '500 15px') + ' system-ui, sans-serif'; ctx.fillStyle = b.head ? PLUM : INK; ctx.fillText(b.text, L.W / 2, y + pad + pic + 8 + i * 21); });
   ctx.restore();

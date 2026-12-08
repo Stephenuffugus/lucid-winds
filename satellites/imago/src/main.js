@@ -155,7 +155,7 @@ function runTick(now) {
 // 3. The first guest knocks with the latch never opened: the sill glows and a finger taps it.
 const HAND_TICKS = 78, HAND_EVERY = 240, HAND_FIRST = 120, LEAD = sim.FLIGHT + 4;
 function handCell() {
-  if (S.stats.lays > 0 || S.phase === 'dawn') return -1;
+  if (S.stats.lays > 0 || S.phase === 'dawn' || S.over) return -1; // over: a turned room ends before dawn, and the hand stood still over its buttons
   const v = S.visitorIds.map((id) => S.visitors[id]).filter((v) => v.state === 'walk' && v.stack.length && S.tick - (v.born || 0) >= (S.night === 1 ? 60 : 240))
     .sort((a, b) => a.z - b.z || a.id - b.id)[0];
   if (v) return sim.cellAt(v.x, Math.max(0, v.z - v.speed * LEAD));
