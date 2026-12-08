@@ -390,6 +390,7 @@
     try { root.sessionStorage.setItem(PRE + 'tab', t); } catch (e) {}
     draw();
     if (t !== 'all') root.scrollTo(0, 0);
+    else try { root.swsRefit(); } catch (e) {}   /* the arcade's one-row shelves cannot measure while Today hides them */
   }
   function act(e) {
     var b = e.target.closest ? e.target.closest('[data-do]') : null, k, slug;
