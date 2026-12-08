@@ -7,14 +7,14 @@
  *
  * Rounds come in sessions of twelve from dealSession, which builds B2, B3 and B6 in; the page never picks a pair itself.
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng } from '../math/core/core.js?v=20261206a';
-import { spriteCanvas } from './draw.js?v=20261206a';
-import { mountShelf, SHELF_SIZE } from './shelf.js?v=20261206a';
-import { mountTally, showHand } from './tally.js?v=20261206a';
-import { dealSession, scoreChoice, SESSION_LENGTH } from './engine.js?v=20261206a';
-import { COPY, PALETTE, caption, brimCaption } from './content.js?v=20261206a';
-import { BRIM_SCHEMA } from './config.js?v=20261206a';
-import { mountVessel, setFraction, clearFill, fillTo, brightenHalf, lightEmpty, holdLevel, etch, fadeEtch, clearEtch } from './render.js?v=20261206a';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, parseConfig, rng } from '../math/core/core.js?v=20261208b';
+import { spriteCanvas } from './draw.js?v=20261208b';
+import { mountShelf, SHELF_SIZE } from './shelf.js?v=20261208b';
+import { mountTally, showHand } from './tally.js?v=20261208b';
+import { dealSession, scoreChoice, SESSION_LENGTH } from './engine.js?v=20261208b';
+import { COPY, PALETTE, caption, brimCaption } from './content.js?v=20261208b';
+import { BRIM_SCHEMA } from './config.js?v=20261208b';
+import { mountVessel, setFraction, clearFill, fillTo, brightenHalf, lightEmpty, holdLevel, etch, fadeEtch, clearEtch } from './render.js?v=20261208b';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: {}, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, BRIM_SCHEMA);
@@ -380,4 +380,4 @@ function ringPeaks() {
 }
 
 /* the offline shell: one worker for the game, its address carrying the stamp */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261206a').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208b').catch(() => {});
