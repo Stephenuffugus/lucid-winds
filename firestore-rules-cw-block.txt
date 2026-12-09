@@ -60,3 +60,5 @@
     match /cwLimits/{id} { allow read: if false; allow write: if false; }
     match /cwShas/{id} { allow read: if false; allow write: if false; }
     match /cwBands/{id} { allow read: if false; allow write: if false; }
+    match /cwBlocks/{id} { allow read: if false; allow write: if false; }   // a block kept against the account behind a name tag
+    match /cwShort/{id} { allow read: if false; allow write: if false; }    // the short table codes

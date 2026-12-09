@@ -449,9 +449,14 @@
     const user = tag ? await c.d.get(userPath(tag.uid)) : null
     return user && user.status === 'active' && user.pid === pid ? { uid: tag.uid, user: user } : null
   }
+  // A block is kept twice: in the blocker's own list, by the other's name tag (what the blocker sees), and in
+  // cwBlocks by the two sign-ins (read by nobody, never shown), so leaving and joining again with the same
+  // account does not shed it. A new account does: it is another sign-in.
+  const accountBlockPath = function (byUid, ofUid) { return 'cwBlocks/' + sha256(textBytes(unescape(encodeURIComponent(byUid + '/' + ofUid)))) }
   async function blocked (c, a, b) {                         // a and b are {uid, user}
-    const found = await c.d.all([userPath(a.uid) + '/blocks/' + b.user.pid, userPath(b.uid) + '/blocks/' + a.user.pid])
-    return !!(found[0] || found[1])
+    const found = await c.d.all([userPath(a.uid) + '/blocks/' + b.user.pid, userPath(b.uid) + '/blocks/' + a.user.pid,
+      accountBlockPath(a.uid, b.uid), accountBlockPath(b.uid, a.uid)])
+    return found.some(Boolean)
   }
   const isLive = function (s, now) {
     return !!s && ((s.state === 'open' && now <= s.joinBy) || (s.state === 'joined' && now <= s.idleBy))
@@ -737,6 +742,7 @@
       const found = await c.d.all([path, userPath(c.uid) + '/met/' + pid])
       if (!c.req.on) {
         if (found[0]) c.d.delete(path)
+        ;(await c.d.list('cwBlocks', 'key', c.uid + ' ' + pid, 5)).forEach(function (row) { c.d.delete('cwBlocks/' + row.id) })
         return { otherPid: pid, on: false }
       }
       if (pid === me.pid) refuse('bad_request')
@@ -746,6 +752,8 @@
       if (!found[1] && !shared.length) refuse('not_met')
       const name = shared.length ? (shared[0].s.hostPid === pid ? shared[0].s.hostName : shared[0].s.guestName) : found[1].name
       if (!found[0]) c.d.create(path, { name: name, at: c.now })
+      const tag = await c.d.get('cwPeople/' + pid), byAccount = tag ? accountBlockPath(c.uid, tag.uid) : null
+      if (byAccount && !await c.d.get(byAccount)) c.d.create(byAccount, { blocker: c.uid, of: tag.uid, key: c.uid + ' ' + pid, at: c.now })
       shared.filter(function (t) { return isLive(t.s, c.now) }).forEach(function (t) { c.d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } }) })
       return { otherPid: pid, on: true }
     },
@@ -905,10 +913,16 @@
       met.forEach(function (m) { d.delete(path + '/met/' + m.id) })
       return { done: false }
     }
+    // people who blocked me without ever trading with me keep my name in their list too
+    const against = await d.list('cwBlocks', 'of', c.uid, 200)
+    if (await renameBlockers(c, against.map(function (r) { return r.data.blocker }), me.pid, LEFT_PERSON)) return { done: false }
     for (const coll of [path + '/blocks', path + '/artists']) {
       const rows = await d.list(coll, null, null, 100)
       if (rows.length) { rows.forEach(function (row) { d.delete(coll + '/' + row.id) }); return { done: false } }
     }
+    // the blocks I made go with me; blocks other people made against my account stay
+    const mine = await d.list('cwBlocks', 'blocker', c.uid, 100)
+    if (mine.length) { mine.forEach(function (row) { d.delete('cwBlocks/' + row.id) }); return { done: false } }
     // Receipts are emptied, not deleted: an old request that turns up late must still do nothing twice.
     // The empty slips go with their day.
     const slips = await d.list('cwReceipts', 'uid', c.uid, 100)
@@ -931,6 +945,14 @@
     mirrors.forEach(function (p, i) { if (there[i]) c.d.update(p, { name: name }) })
   }
 
+  // In the blocks lists of these people (by sign-in), the name shown for my tag becomes this. How many changed.
+  async function renameBlockers (c, blockerUids, myPid, name) {
+    const paths = blockerUids.map(function (u) { return userPath(u) + '/blocks/' + myPid }), there = await c.d.all(paths)
+    let n = 0
+    paths.forEach(function (p, i) { if (there[i] && there[i].name !== name) { c.d.update(p, { name: name }); n++ } })
+    return n
+  }
+
   // ───────────────────────── A RUDE NAME TAKEN DOWN (the reviewer; one small transaction at a time) ─────────────────────────
   // clearName {pid}: the person is paused and their name becomes "a removed name" everywhere it was copied:
   // their profile, every artwork they made and every card of it (the card's back, in other people's wallets),
@@ -946,7 +968,8 @@
       const ids = function (rows) { return rows.map(function (r) { return r.id }) }
       const made = await d.list(path + '/made', null, null, 5000), met = await d.list(path + '/met', null, null, 5000)
       const tables = ids(await d.list('cwSessions', 'hostPid', pid, 2000)).concat(ids(await d.list('cwSessions', 'guestPid', pid, 2000)))
-      d.create(todoPath, { kind: 'name', pid: pid, uid: tag.uid, was: user.displayName, by: c.uid, at: c.now, state: 'clearing', made: ids(made), met: ids(met), tables: tables })
+      const blockers = (await d.list('cwBlocks', 'of', tag.uid, 1000)).map(function (r) { return r.data.blocker })
+      d.create(todoPath, { kind: 'name', pid: pid, uid: tag.uid, was: user.displayName, by: c.uid, at: c.now, state: 'clearing', made: ids(made), met: ids(met), blockers: blockers, tables: tables })
       d.update(path, { displayName: REMOVED_NAME, nameLower: '', status: user.status === 'active' ? 'suspended' : user.status, nameClearedAt: c.now })
       return { done: false }
     }
@@ -963,6 +986,11 @@
     if (todo.met.length) {
       await renameMirrors(c, pid, todo.met.slice(0, 40), REMOVED_NAME)
       d.update(todoPath, { met: todo.met.slice(40) })
+      return { done: false }
+    }
+    if (todo.blockers.length) {
+      await renameBlockers(c, todo.blockers.slice(0, 100), pid, REMOVED_NAME)
+      d.update(todoPath, { blockers: todo.blockers.slice(100) })
       return { done: false }
     }
     if (todo.tables.length) {

@@ -43,6 +43,8 @@ const holdsPicture = v => v instanceof Uint8Array || (typeof v === 'string' && /
     const again = await w.sit(A, B); assert.equal(again.code, 'cannot_trade', 'B sat down with A again: ' + JSON.stringify(again))
     const back = await w.sit(B, A); assert.equal(back.code, 'cannot_trade', 'A sat down at B\'s table: ' + JSON.stringify(back))
     assert(!w.store.paths().some(p => /^cwBlocks\//.test(p) && [A, B, C].some(u => mayRead(w.store.read, u, p))), 'a phone can read the block kept against the account')
+    yes(await w.ask('UID-new', { op: 'join', displayName: 'new ann', ageOk: true }))                         // a NEW account sheds it (as written)
+    assert.equal(typeof await w.sit('UID-new', B), 'string', 'a new account is blocked too')
     // B can still take the block back from the list B sees (A's old tag, now "someone who left"), and then they can trade
     assert.equal(w.store.read('cwUsers/' + B + '/blocks/' + w.store.rows('cwUsers/' + B + '/blocks')[0].id).name, 'someone who left')
     yes(await w.ask(B, { op: 'block', otherPid: w.store.rows('cwUsers/' + B + '/blocks')[0].id, on: false }))
