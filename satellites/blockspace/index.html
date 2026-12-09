@@ -405,7 +405,7 @@ function goalCheck(goal,list){
 // ---- GOALS_END ----
 
 /* [S1] CONFIG ------------------------------------------------------------------------ */
-const VERSION='20261208b';
+const VERSION='20261209a';
 const CHUNK=8, CAP_SOFT=3000, CAP_HARD=5000, PAL_MAX=32, UNDO_MAX=200;
 const GRIDS=[16,24,32,48];
 const $=id=>document.getElementById(id);
@@ -543,7 +543,8 @@ const sun=new THREE.DirectionalLight(0xffffff,1.05); sun.position.set(1,2,1.3); 
 const world=new THREE.Group(); scene.add(world);
 const floorGrp=new THREE.Group(); scene.add(floorGrp);
 let floorMesh=null, gridHelper=null, blob=null;
-const matOpaque=new THREE.MeshLambertMaterial({vertexColors:true});
+/* the stencil mark: the outline still to come is drawn stronger where it stands in front of a block (GHM) */
+const matOpaque=new THREE.MeshLambertMaterial({vertexColors:true,stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp});
 const matGlass=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide});
 function worldOf(p){ const N=S.P.gridSize; return new THREE.Vector3(p[0]-N/2+0.5,p[1]+0.5,p[2]-N/2+0.5); }
 function cellOfWorld(v){ const N=S.P.gridSize; return [Math.floor(v.x+N/2),Math.floor(v.y),Math.floor(v.z+N/2)]; }
@@ -582,6 +583,13 @@ const FACES=[
 const _m=new THREE.Matrix4(), _e=new THREE.Euler(), _q=new THREE.Quaternion(), _v=new THREE.Vector3(), _n=new THREE.Vector3(), _col=new THREE.Color();
 function blockMatrix(b,out){ _e.set(b.r[0]*Math.PI/4,b.r[1]*Math.PI/4,b.r[2]*Math.PI/4,'YXZ'); _q.setFromEuler(_e); return out.compose(worldOf(b.p),_q,new THREE.Vector3(1,1,1)); }
 function paletteColor(i){ const h=S.P.palette[i]; return h||'#ffffff'; }
+/* THE LIGHT ON A PALE BLOCK. The sky light is blue and weak, so cream came out grey. A near white, not cool colour (cream,
+   white, a light grey) is handed more light, and warmer, until its top face is the color of its own button; every
+   other color keeps exactly the light it had. Worked out when a chunk is built, so a frame costs nothing more. The
+   saved color is not touched. ny = how far the face looks up: the sides get a little extra. */
+const PALE=new Map(), ramp=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); };
+function litColor(out,hex,ny){ out.set(hex); let t=PALE.get(hex); if(t===undefined){ const {r,g,b}=out, lo=Math.min(r,g,b), hi=Math.max(r,g,b); PALE.set(hex,t=ramp(0.40,0.56,lo)*(1-ramp(0.27,0.40,hi-lo))*ramp(-0.12,0,r-g)*ramp(-0.12,0,r-b)); }
+  if(t){ const s=1-Math.max(0,ny), k=1+0.32*s; out.r*=1+t*(2.0*k-1); out.g*=1+t*(1.84*k-1); out.b*=1+t*(1.70*k*(1-0.07*s)-1); } return out; }
 function rebuildChunk(k){
   const c=chunks.get(k); if(!c) return;
   const [cx,cy,cz]=k.split(',').map(Number);
@@ -596,8 +604,8 @@ function rebuildChunk(k){
     for(const b of bl){
       blockMatrix(b,_m); const nm=new THREE.Matrix3().getNormalMatrix(_m);
       for(let f=0;f<6;f++){
-        const F=FACES[f]; _col.set(paletteColor(b.f[f]));
-        _n.set(F.n[0],F.n[1],F.n[2]).applyMatrix3(nm).normalize();
+        const F=FACES[f];
+        _n.set(F.n[0],F.n[1],F.n[2]).applyMatrix3(nm).normalize(); litColor(_col,paletteColor(b.f[f]),_n.y);
         const base=vi;
         for(let v=0;v<4;v++){ _v.set(F.v[v][0],F.v[v][1],F.v[v][2]).applyMatrix4(_m);
           pos[vi*3]=_v.x; pos[vi*3+1]=_v.y; pos[vi*3+2]=_v.z; nor[vi*3]=_n.x; nor[vi*3+1]=_n.y; nor[vi*3+2]=_n.z;
@@ -792,10 +800,10 @@ const SELFX={ mesh:null, update(){ const b=selBlock(); if(!this.mesh){ this.mesh
 /* placement / erase feel: hide the real block for 90 ms and animate a stand-in */
 const FX={ list:[], hidden:new Set(),
   cube(b){ const g=new THREE.BoxGeometry(1,1,1); const cols=new Float32Array(24*3); const order=[0,1,2,3,4,5]; // BoxGeometry face order = +X,-X,+Y,-Y,+Z,-Z
-    for(let f=0;f<6;f++){ _col.set(paletteColor(b.f[order[f]])); for(let v=0;v<4;v++){ cols[(f*4+v)*3]=_col.r; cols[(f*4+v)*3+1]=_col.g; cols[(f*4+v)*3+2]=_col.b; } }
+    for(let f=0;f<6;f++){ litColor(_col,paletteColor(b.f[order[f]]),f===2?1:0); for(let v=0;v<4;v++){ cols[(f*4+v)*3]=_col.r; cols[(f*4+v)*3+1]=_col.g; cols[(f*4+v)*3+2]=_col.b; } }
     g.setAttribute('color',new THREE.BufferAttribute(cols,3)); const m=new THREE.Mesh(g,b.m?matGlass:matOpaque); blockMatrix(b,m.matrix); m.matrix.decompose(m.position,m.quaternion,m.scale); return m; },
   place(b,soft){ if(reduceMotion) return; const m=this.cube(b); m.userData.base=m.scale.clone(); scene.add(m); this.hidden.add(b.id); chunkDirtyAt(b.p); this.list.push({m,t0:performance.now(),dur:soft?70:90,type:'place',id:b.id,p:b.p.slice()}); },
-  puff(b){ if(reduceMotion) return; const c=worldOf(b.p); for(let i=0;i<4;i++){ const g=new THREE.BoxGeometry(.18,.18,.18); const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:paletteColor(b.f[i%6])})); m.position.copy(c); scene.add(m);
+  puff(b){ if(reduceMotion) return; const c=worldOf(b.p); for(let i=0;i<4;i++){ const g=new THREE.BoxGeometry(.18,.18,.18); const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:litColor(_col,paletteColor(b.f[i%6]),1)})); m.position.copy(c); scene.add(m);
       const v=new THREE.Vector3((Math.random()-.5)*4,2+Math.random()*3,(Math.random()-.5)*4); this.list.push({m,t0:performance.now(),dur:320,type:'puff',v}); } },
   tick(){ if(!this.list.length) return; const now=performance.now();
     for(let i=this.list.length-1;i>=0;i--){ const f=this.list[i]; const k=Math.min(1,(now-f.t0)/f.dur);
@@ -1104,27 +1112,32 @@ function drawGoal(cv,goal){ const g=cv.getContext('2d'); g.clearRect(0,0,cv.widt
     face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]],col,0.45);
     face([[x,y,z],[x+1,y,z],[x+1,y+1,z],[x,y+1,z]],col,0.2); }
 }
-/* THE OUTLINE. The lowest row still open is the one to build now: its boxes glow like blocks of light, and nothing
-   behind a box shows through it. The rows above wait as one faint shape, fainter still where it crosses the
-   glowing ones (the stencil). Seven draws for the whole outline; it was two for every box. ghostAt does not read any of this: a box of
-   any row takes a tap. */
+/* THE OUTLINE. The lowest row still open is the one to build now: its boxes are gold, they breathe, and they are solid:
+   a built block does not show through one. The rows above wait as one clear shape, and where that shape stands in
+   front of a gold box or a built block (the stencil) its faces are stronger, so a pyramid's top is seen on its floor
+   from the start. Every edge is a thin bar, not a line: a line is half a pixel wide on a phone. Six draws for the
+   whole outline. ghostAt does not read any of this: a box of any row takes a tap. */
 let ghost=null;
-const GHM=(()=>{ const base={vertexColors:true,transparent:true}, depth={...base,colorWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}, off={polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,depthWrite:false};
-  const mark={stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp}, keep={stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc};
-  const M=o=>new THREE.MeshBasicMaterial(o), L=o=>new THREE.LineBasicMaterial(o);
-  return {now:[M(depth),M({...base,...off,...mark,opacity:0.58}),L({...base,opacity:0.95})], later:[M(depth),M({...base,...off,...keep,opacity:0.07}),L({...base,...keep,opacity:0.4}),L({...base,stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc,opacity:0.5})],
-    red:L({color:0xff5a3c,depthTest:false,transparent:true})}; })();
-/* faces and edges of some cells. half 0.46 = a box each; half 0.5 = one shape: no faces inside it, and the lines between its boxes dimmer than its corners */
-function goalMesh(cells,half){ const pos=[],col=[],idx=[],lp=[],lc=[], one=half===0.5, set=new Set(cells.map(c=>key(...c))), edges=new Map(), G=[1,0.69,0.2] /* #ffd87c in linear light */, lit=[0.42,0.42,0.85,0.2,0.24,0.24];
-  for(const c of cells){ const w=worldOf(c); FACES.forEach((F,f)=>{ if(one&&set.has(key(c[0]+F.n[0],c[1]+F.n[1],c[2]+F.n[2]))) return;
+const GHM=(()=>{ const base={vertexColors:true,transparent:true}, under={polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}, on={stencilWrite:true,stencilRef:1};
+  const M=o=>new THREE.MeshBasicMaterial({...base,...o});
+  return {now:[M({...under,...on,stencilZPass:THREE.ReplaceStencilOp}),M({})],
+    later:[M({colorWrite:false,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),M({...under,...on,depthWrite:false,stencilFunc:THREE.NotEqualStencilFunc,opacity:0.12}),M({...under,...on,depthWrite:false,stencilFunc:THREE.EqualStencilFunc,opacity:0.4}),M({depthWrite:false})],
+    red:new THREE.LineBasicMaterial({color:0xff5a3c,depthTest:false,transparent:true})}; })();
+/* faces and edge bars of some cells. now = a box each, a little apart. Else one shape: no faces inside it, and the bars
+   between its boxes thin and dim. A bar of that shape has a dark bar round it, so it shows on cream and on gold. */
+function goalMesh(cells,now){ const pos=[],col=[],idx=[],bp=[],bc=[],bi=[], half=now?0.46:0.5, set=new Set(cells.map(c=>key(...c))), edges=new Map(), G=now?[0.52,0.335,0.075]:[1,0.69,0.2], lit=now?[0.5,0.5,1,0.3,0.34,0.34]:[0.42,0.42,0.95,0.2,0.2,0.2];
+  for(const c of cells){ const w=worldOf(c); FACES.forEach((F,f)=>{ if(!now&&set.has(key(c[0]+F.n[0],c[1]+F.n[1],c[2]+F.n[2]))) return;
     const k=pos.length/3, q=F.v.map(v=>[w.x+v[0]*2*half,w.y+v[1]*2*half,w.z+v[2]*2*half]); for(const v of q){ pos.push(...v); col.push(...G.map(g=>g*lit[f])); } idx.push(k,k+1,k+2,k,k+2,k+3);
     for(let i=0;i<4;i++){ const e=[q[i],q[(i+1)%4]], id=e.map(v=>v.map(n=>n.toFixed(2)).join()).sort().join('|'); const h=edges.get(id); if(h) h.f.push(f); else edges.set(id,{e,f:[f]}); } }); }
-  for(const {e,f} of edges.values()){ const flat=f.length===2&&f[0]===f[1]; for(const v of e){ lp.push(...v); lc.push(...[1,0.81,0.45].map(g=>flat?g*0.3:g)); } }
-  const g=new THREE.BufferGeometry(), l=new THREE.BufferGeometry(), A=(o,n,v)=>o.setAttribute(n,new THREE.Float32BufferAttribute(v,3)); A(g,'position',pos); A(g,'color',col); g.setIndex(idx); A(l,'position',lp); A(l,'color',lc); return [g,g,l,l]; }
+  const bar=([a,b],t,c)=>{ const k=bp.length/3; for(let i=0;i<8;i++){ bp.push(...[0,1,2].map(x=>i>>x&1?Math.max(a[x],b[x])+t:Math.min(a[x],b[x])-t)); bc.push(...c); } bi.push(...[1,3,7,1,7,5, 0,4,6,0,6,2, 2,6,7,2,7,3, 0,1,5,0,5,4, 4,5,7,4,7,6, 0,2,3,0,3,1].map(n=>n+k)); };
+  const E=[...edges.values()].map(({e,f})=>({e,flat:f.length===2&&f[0]===f[1]}));
+  if(!now) for(const {e,flat} of E) if(!flat) bar(e,0.04,[0.01,0.02,0.02,0.42]);
+  for(const {e,flat} of E) bar(e,now?0.022:flat?0.008:0.014,now?[1,0.78,0.34,1]:flat?[1,0.81,0.45,0.14]:[0.95,0.9,0.7,0.6]);
+  const geo=(p,c,n,i)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(c,n)); g.setIndex(i); return g; }, g=geo(pos,col,3,idx), l=geo(bp,bc,4,bi); return now?[g,l]:[g,g,g,l]; }
 function goalGhost(goal){ if(ghost){ for(const m of ghost.children) m.geometry.dispose(); scene.remove(ghost); ghost=null; }
   if(!goal) return; ghost=new THREE.Group(); const open=goalCells(goal,S.P.gridSize).filter(c=>!S.occ.has(key(...c))), low=Math.min(...open.map(c=>c[1]));
-  const put=(cells,half,mats,order)=>{ if(cells.length) goalMesh(cells,half).forEach((g,i)=>{ if(!mats[i]) return; const m=i>1?new THREE.LineSegments(g,mats[i]):new THREE.Mesh(g,mats[i]); m.renderOrder=order+i*0.1; ghost.add(m); }); };
-  put(open.filter(c=>c[1]===low),0.46,GHM.now,3); put(open.filter(c=>c[1]>low),0.5,GHM.later,3.5);
+  const put=(cells,now,mats,order)=>{ if(cells.length) goalMesh(cells,now).forEach((g,i)=>{ const m=new THREE.Mesh(g,mats[i]); m.renderOrder=order+i*0.1; ghost.add(m); }); };
+  put(open.filter(c=>c[1]===low),true,GHM.now,3); put(open.filter(c=>c[1]>low),false,GHM.later,3.5);
   for(const c of goalStray(goal)){ const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06,1.06,1.06)),GHM.red); l.position.copy(worldOf(c)); l.renderOrder=4; ghost.add(l); }
   scene.add(ghost); }
 /* blocks that fill the opening of the outline (the doorway, the window, inside the fence), once the outline is started */
@@ -1176,6 +1189,8 @@ const FIN={on:false,t0:0,mesh:null,n:0,from:null,to:null,
     const has=new Set(cells.map(c=>key(...c))), list=cells.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]||a[2]-b[2]), n=this.n=list.length, pos=[], idx=[], at=this.at=[], bb=new THREE.Box3();
     list.forEach((c,i)=>{ const w=worldOf(c); bb.expandByPoint(w); FACES.forEach((F,f)=>{ if(has.has(key(c[0]+F.n[0],c[1]+F.n[1],c[2]+F.n[2]))) return; const k=pos.length/3; for(const v of F.v){ pos.push(w.x+v[0],w.y+v[1],w.z+v[2]); at.push([i,[0.7,0.7,1,0.4,0.5,0.5][f]]); } idx.push(k,k+1,k+2,k,k+2,k+3); }); });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(pos.length),3)); g.setIndex(idx);
+    /* a pale build is already near white, and the light added on top burnt it flat: the blocks go down into the dusk with the sky first, by how pale they are */
+    let pale=0; for(const c of list){ const b=S.byId.get(S.occ.get(key(...c))); pale+=b?(PALE.get(paletteColor(b.f[2]))||0):0; } this.dim=0.62*pale/Math.max(1,n);
     this.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})); this.mesh.renderOrder=3; scene.add(this.mesh);
     /* near enough to fill the screen, far enough that no corner leaves it on the way round */
     bb.expandByScalar(0.5); const c=bb.getCenter(new THREE.Vector3()), sz=bb.getSize(new THREE.Vector3()), r=Math.hypot(sz.x,sz.z)/2, t=Math.tan(camera.fov*Math.PI/360);
@@ -1189,8 +1204,8 @@ const FIN={on:false,t0:0,mesh:null,n:0,from:null,to:null,
     const col=this.mesh.geometry.attributes.color, a=col.array, out=Math.min(1,(END-t)/0.5);
     const lit=Array.from({length:this.n},(_,i)=>{ const k=t-0.25-(reduceMotion?0:i/this.n*1.2); return k<0?0:out*(k<0.1?k*9:0.42+0.48*Math.exp((0.1-k)*3)); });
     this.at.forEach(([i,f],j)=>{ const v=lit[i]*f; a[j*3]=v; a[j*3+1]=v*0.52; a[j*3+2]=v*0.06; });
-    col.needsUpdate=true; if(t>=END) this.stop(); },
-  stop(){ if(!this.on) return; this.on=false; document.body.classList.remove('fin'); $('fin').hidden=true; scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh=null;
+    col.needsUpdate=true; if(this.dim) matOpaque.color.setScalar(1-this.dim*Math.min(1,t/0.25,out)); if(t>=END) this.stop(); },
+  stop(){ if(!this.on) return; this.on=false; matOpaque.color.setScalar(1); document.body.classList.remove('fin'); $('fin').hidden=true; scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh=null;
     if(!reduceMotion){ CAM.theta%=Math.PI*2; CAM.phi=this.to.phi; CAM.dist=this.to.dist; CAM.target.copy(this.to.target); } saveSoon(); }
 };
 /* any tap goes on, and places nothing. The first half second is kept: it is the tap that came right after the last block */
@@ -1366,7 +1381,7 @@ loadSettings(); document.body.classList.toggle('left',!!S.settings.left); $('sky
   requestAnimationFrame(loop);
 })();
 let lastT=0;
-function loop(t){ requestAnimationFrame(loop); if(FIN.on) FIN.tick(); CAM.tick(); FX.tick(); MB.tick(); FIREFLIES.tick(); flushChunks(4); SELFX.update(); AUDIO.listenerTick(); renderer.render(scene,camera); }
+function loop(t){ requestAnimationFrame(loop); if(FIN.on) FIN.tick(); if(ghost&&!reduceMotion) GHM.now[0].color.setScalar(1.06+0.22*Math.sin((t||0)/420)); CAM.tick(); FX.tick(); MB.tick(); FIREFLIES.tick(); flushChunks(4); SELFX.update(); AUDIO.listenerTick(); renderer.render(scene,camera); }
 /* service worker, versioned so a deploy reaches a returning player */
 if('serviceWorker' in navigator && !DEV && location.protocol.startsWith('http')){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js?v='+VERSION).then(reg=>{ reg.addEventListener('updatefound',()=>{ const nw=reg.installing; nw&&nw.addEventListener('statechange',()=>{ if(nw.state==='installed'&&navigator.serviceWorker.controller){ toast('New version ready. Reopen Blockspace to get it.',4000); } }); }); }).catch(()=>{}); }); }
 /* portal handshake: the arcade frames games with ?embed=1 and listens for ready/close */

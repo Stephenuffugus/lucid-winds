@@ -151,3 +151,16 @@ box now.
 too fast, and that a strip is long enough to be a tune. No gate here can hear a wrong note, and a
 wrong note in a melody everybody knows is the one fault a player spots in a second. These four are
 written from the interval pattern, not from a score.
+
+**The first screen is the box, and the first sound waits for the finger to lift where it must.**
+2026-12-09. A new player opened on the punch paper, which reads as a chart. They open on the music box now, with tune
+one in it and one hint: turn the crank. When its last note has sounded, the same paper opens blank with the gold rings,
+as before. `SAVE.match.intro` brings a player who left before that back to the box; a save from before has no such mark
+and opens where it always did. Nobody turning it for 12 seconds brings up PUNCH and FREE BOX.
+⛔ **A phone browser opens the sound when a finger LIFTS, not when it lands.** A first turn straight from a link would
+have been silent however long it lasted, and every note handed to the stopped clock would have sounded at once when it
+opened. So on the first screen the paper waits at the comb, the turns are kept, the hint says "Now let go." and the box
+plays what was wound. Coming from the arcade, or with a mouse, the sound is open already and none of that happens.
+Everywhere else a note is no longer handed to a clock that stands still.
+The hint sits on the cloth beside the crank, so it is off the lid and clear of a long name at every size. On a wide
+screen the crank stays at the case's right shoulder. Held by `node test/first.js`, which needs no browser.

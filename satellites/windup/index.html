@@ -78,9 +78,10 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
 /* the song's name is always whole: a long one takes a second line, it is never cut */
 #nameChip{flex:0 1 auto;font-size:.84rem;line-height:1.2;padding:6px 12px;overflow-wrap:anywhere;text-align:center}
 #spacer{flex:1 1 auto}
-#hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(70px + var(--safeT));
+/* the hint sits on the cloth left of the crank (placeHint): off the lid, and clear of a long name */
+#hint{position:absolute;transform:translate(-50%,-50%);width:max-content;
   z-index:6;background:rgba(28,19,14,.86);color:var(--cream);border:1px solid var(--brass-lo);
-  padding:10px 16px;border-radius:12px;font-size:.86rem;text-align:center;max-width:80%;
+  padding:10px 16px;border-radius:12px;font-size:.86rem;text-align:center;font-weight:700;
   opacity:0;transition:opacity 220ms ease-out;pointer-events:none}
 #hint.on{opacity:1}
 .screen{position:absolute;inset:0;z-index:8;background:var(--velvet);display:none;
@@ -125,7 +126,9 @@ textarea{min-height:76px;resize:none}
 #mwRings{display:flex;justify-content:center;gap:8px;margin:0 0 12px}
 #mwRings i{width:18px;height:18px;border-radius:50%;border:2px solid var(--brass-lo)}
 #mwRings i.on{background:#E8C23A;border-color:#FFE9A8}
-.matching #hint{top:calc(104px + var(--safeT))}
+/* the first screen: the tune's name alone, no meter */
+.intro #matchHead{min-height:48px;justify-content:center}
+.intro #matchHead i,.intro #matchHead span{display:none}
 #punchBar{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(28,19,14,.94);
   border-top:2px solid var(--brass-lo);padding:8px 10px calc(10px + var(--safeB));
   display:none;gap:8px}
@@ -1295,7 +1298,7 @@ function stealVoices(A, now) {
   }
 }
 /* ============================ 17. THE PAGE ============================ */
-var STAMP = '20261208b';
+var STAMP = '20261209a';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0 };
 var G = { screen: 'box', strip: null, audio: null, ready: false,
@@ -1339,7 +1342,8 @@ function layout() {
   var bx = (W - bw) / 2;
   /* the crank's hub is where a thumb circles: the plan puts it ninety pixels in
      from the right and two hundred up from the bottom, scaled for small screens */
-  var hubX = W - Math.min(90, W * 0.24);
+  /* on a wide screen it stays at the case's right shoulder: hung off the screen's edge it was 300 px from the box */
+  var hubX = Math.min(W - Math.min(90, W * 0.24), bx + bw - 60);
   /* ⛔ THE BOX ENDS ABOVE THE CRANK. Drawn to the plan's hub position with a box
      the height it wanted, the handle swept across the comb and the knob hung off
      the side of the case, which is not where a crank is on any music box ever
@@ -1712,7 +1716,28 @@ function drawCrank(ctx) {
     ctx.arc(h.x, h.y, h.r, 0, 6.2832);
     ctx.stroke();
   }
+  if (MATCH.intro ? introArrow() : hint.stay && !G.cranking) turnArrow(ctx, h);
   ctx.restore();
+}
+/* which way round, for a hand that has not turned it yet: an arrow that starts at the knob and goes the way the
+   paper runs */
+function turnArrow(ctx, h) {
+  var r = 79, a = 3.75, tx = h.x + Math.cos(a) * r, ty = h.y + Math.sin(a) * r;
+  ctx.globalAlpha = REDUCED ? 1 : 0.86 + 0.14 * Math.sin(V.t / 300);
+  ctx.strokeStyle = ctx.fillStyle = '#F0CF62';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, r, 1.2, a - 0.1);
+  ctx.stroke();
+  ctx.translate(tx, ty);
+  ctx.rotate(a + Math.PI / 2);
+  ctx.beginPath();
+  ctx.moveTo(15, 0);
+  ctx.lineTo(-7, -12);
+  ctx.lineTo(-7, 12);
+  ctx.closePath();
+  ctx.fill();
 }
 function drawScene(ctx) {
   layout();
@@ -1757,6 +1782,7 @@ function crankMove(x, y, dtMs) {
   G.crankAngle += delta;
   G.turned += delta;
   var mm = delta * CONFIG.MM_PER_RAD;
+  if (MATCH.intro) mm = introWind(mm);
   G.advanceMm += mm;
   if (G.advanceMm < 0) G.advanceMm = 0;
   var rate = dtMs > 0 ? Math.abs(delta) / (dtMs / 1000) : 0;
@@ -1774,6 +1800,7 @@ function crankEnd() {
   G.crankPrev = null;
   G.crankSpeed = 0;
   bedLevel(0);
+  if (MATCH.intro) introLetGo();
 }
 
 /* ============================ 19. THE PLAYER ============================ */
@@ -1797,7 +1824,9 @@ function playerTick(dtMs) {
     G.lastFired.push({ step: st, row: strip.holes[i][1], at: G.readAt });
     if (G.lastFired.length > 64) G.lastFired.shift();
     flick(strip.holes[i][1]);
-    if (A) tine(A, strip.holes[i][1], A.ctx.currentTime + frac * (dtMs / 1000), i);
+    /* a phone keeps the sound shut until a finger lifts: its clock stands still, and notes given to it then would
+       all sound at once when it opens */
+    if (A && A.ctx.state === 'running') tine(A, strip.holes[i][1], A.ctx.currentTime + frac * (dtMs / 1000), i);
     fired++;
   }
   return fired;
@@ -2255,13 +2284,14 @@ function matchShow() {
   var head = el('matchHead');
   head.hidden = !MATCH.on;
   el('btnMatch').hidden = MATCH.on || G.screen !== 'box';
-  el('crankBar').hidden = !MATCH.on || G.screen !== 'box';
-  el('wrap').classList.toggle('matching', MATCH.on);
+  el('crankBar').hidden = !MATCH.on || G.screen !== 'box' || (!!MATCH.intro && !MATCH.slow);
+  el('wrap').classList.toggle('intro', !!MATCH.intro);
   if (!MATCH.on) { el('matchWin').classList.remove('on'); return; }
   el('nameChip').hidden = true;
   el('btnPunch').hidden = true;
   var t = tuneNow(), m = matchScore(t.holes, G.strip.holes);
   el('mhName').textContent = 'Tune ' + ((SAVE.match.at % TUNES.length) + 1) + ' of ' + TUNES.length + ': ' + t.name;
+  if (MATCH.intro) { el('btnNextC').hidden = true; return; }
   el('mhBar').style.width = m.pct + '%';
   el('mhCount').textContent = m.done ? 'All ' + m.total + ' notes right. Matched.'
     : m.right + ' of ' + m.total + ' notes right'
@@ -2298,6 +2328,7 @@ function matchEnter() {
 }
 function matchLeave() {
   if (!MATCH.on) return;
+  introStop();
   saveNow();
   if (PUN.on) punchClose();
   MATCH.on = false;
@@ -2309,6 +2340,72 @@ function matchLeave() {
   matchShow();
   saveNow();
   crankHint();
+}
+/* THE FIRST SCREEN. A new player meets the music box, not the paper: tune one is in it already, and they turn it.
+   When its last note has sounded the same paper opens blank, with the gold rings. SAVE.match.intro brings a player
+   who left before that back here; a save made before this has no such mark and opens where it always did. */
+function introEnter() {
+  SAVE.match = { at: 0, holes: [], won: 0, intro: 1 };
+  MATCH.keep = G.strip; MATCH.on = true; MATCH.won = false;
+  MATCH.intro = { owe: 0, heard: 0, mute: false, shut: 0, up: 0, back: false }; MATCH.slow = false;
+  G.strip = newStrip({ name: tuneNow().name, holes: tuneNow().holes.slice() });
+  G.advanceMm = 0; G.readAt = -leadSteps(); G.lastFired = []; G.turned = 0;
+  matchShow();
+  saveNow();
+  hint('Turn the crank.', true);
+  /* a hand that cannot turn it has another way on */
+  MATCH.slowT = setTimeout(function () { if (MATCH.intro && !G.lastFired.length) { MATCH.slow = true; matchShow(); } }, 12000);
+}
+function introStop() {
+  if (!MATCH.intro) return;
+  MATCH.intro = null; SAVE.match.intro = 0;
+  clearTimeout(MATCH.slowT);
+  hint.stay = false; el('hint').classList.remove('on');
+  G.cranking = false; G.crankPrev = null; G.crankSpeed = 0; bedLevel(0);
+  G.strip = newStrip({ name: tuneNow().name, holes: [] });
+  G.advanceMm = 0; G.readAt = -leadSteps(); G.lastFired = []; G.turned = 0; G.lastTurn = 0;
+}
+/* ⛔ THE FIRST TOUCH CANNOT MAKE A SOUND ON A PHONE. A browser opens the sound when a finger LIFTS, not when it
+   lands, so a first turn of the crank straight from a link was silent however long it lasted. The paper waits at
+   the comb, the turns are kept (owe), and when the finger lifts the box plays what was wound. From the arcade, or
+   with a mouse, the sound is open at once and none of this happens. */
+function introArrow() { var I = MATCH.intro; return I.back || (!I.heard && !I.owe && !G.cranking); }
+function introShut() {
+  var A = G.audio;
+  return !!(A && SETTINGS.sound && !MATCH.intro.mute && A.ctx.state !== 'running');
+}
+function introWind(mm) {
+  var I = MATCH.intro, room, go;
+  if (mm > 0) I.back = false;
+  if (mm <= 0 || !introShut()) return mm;
+  room = Math.max(0, CONFIG.MARGIN_MM - 0.4 - G.advanceMm);
+  go = Math.min(mm, room);
+  I.owe = Math.min(60, I.owe + mm - go);
+  return go;
+}
+function introLetGo() {
+  var I = MATCH.intro;
+  I.up = V.t; I.back = false;
+  if (I.heard || I.owe) return;
+  hint(G.lastFired.length ? 'Keep turning.' : 'Hold the knob and go round.', true);
+}
+function introTick(dtMs) {
+  var I = MATCH.intro, shut = introShut(), want = tuneNow().holes, go;
+  if (I.owe) {
+    if (shut) {
+      I.shut += dtMs;
+      if (G.cranking && I.shut > 300) hint('Now let go.', true);
+      /* the finger is up and there is still no sound: this phone has none to give, so the paper runs without it */
+      if (!G.cranking && V.t - I.up > 1400) I.mute = true;
+    } else {
+      go = Math.min(I.owe, 1.5 * CONFIG.MM_PER_STEP * dtMs / 1000 / stepSeconds());
+      I.owe -= go; G.advanceMm += go;
+      if (hint.stay) { hint.stay = false; el('hint').classList.remove('on'); }
+      if (I.owe < 0.01) { I.owe = 0; if (!G.cranking && G.readAt < want[want.length - 1][0] - 0.1) introLetGo(); }
+    }
+  } else if (G.cranking && G.turned < -0.8 && !G.advanceMm) { G.turned = 0; I.back = true; hint('The other way round.', true); }
+  if (!I.heard && G.readAt >= want[want.length - 1][0]) { I.heard = V.t; hint('Now make it.', true); }
+  if (I.heard && V.t - I.heard > 1500) { introStop(); punchOpen(); saveNow(); }
 }
 function matchNext() {
   SAVE.match.at = ((SAVE.match.at | 0) + 1) % TUNES.length;
@@ -2348,7 +2445,7 @@ function bindMatch() {
   el('btnWinCrank').addEventListener('click', toCrank);
   el('btnNext').addEventListener('click', matchNext);
   el('btnNextC').addEventListener('click', function () { resumeAudio(); matchNext(); punchOpen(); });
-  el('btnPunchC').addEventListener('click', function () { resumeAudio(); punchOpen(); });
+  el('btnPunchC').addEventListener('click', function () { resumeAudio(); introStop(); punchOpen(); });
 }
 
 /* AUTO PLAY, THE SWELL SCHEDULER. Two clocks. The audio clock owns every note:
@@ -2444,6 +2541,7 @@ function frame(ts) {
   } else {
     playerTick(dt);
     drawScene(V.ctx);
+    if (MATCH.intro) introTick(dt);
   }
   RAF = requestAnimationFrame(frame);
 }
@@ -2456,10 +2554,16 @@ function haptic(ms) {
 function hint(msg, stay) {
   var h = el('hint');
   h.textContent = msg;
+  placeHint();
   h.classList.add('on');
   clearTimeout(hint._h);
   hint.stay = !!stay;
   if (!stay) hint._h = setTimeout(function () { h.classList.remove('on'); }, 3200);
+}
+/* between the case's left side and the crank's sweep, level with the crank */
+function placeHint() {
+  var L = layout(), h = el('hint').style, a = L.box.x, b = Math.min(L.hub.x - 98, a + 260);
+  h.left = (a + b) / 2 + 'px'; h.top = L.hub.y + 'px'; h.maxWidth = b - a + 'px';
 }
 function kick() { if (!RAF && !document.hidden) RAF = requestAnimationFrame(frame); }
 
@@ -2619,7 +2723,7 @@ function saveNow() {
     var box = (MATCH.on && MATCH.keep) || (G && G.strip);
     if (box) SAVE.box = { name: box.name, holes: box.holes, wrap: box.wrap,
       dedication: box.dedication || '', by: box.by || '' };
-    if (MATCH.on) SAVE.match.holes = G.strip.holes;
+    if (MATCH.on && !MATCH.intro) SAVE.match.holes = G.strip.holes;
     if (SAVE.match) SAVE.match.on = MATCH.on ? 1 : 0;
     localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringify(SAVE));
   } catch (e) {}
@@ -2675,7 +2779,7 @@ function boot() {
   window.addEventListener('pagehide', saveNow);
   document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
   fitCanvas();
-  window.addEventListener('resize', function () { fitCanvas(); kick(); });
+  window.addEventListener('resize', function () { fitCanvas(); placeHint(); kick(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
   el('btnMenu').addEventListener('click', function () { matchLeave(); showScreen('Menu'); });
   el('btnMenuClose').addEventListener('click', function () { showScreen('Box'); });
@@ -2759,9 +2863,10 @@ function boot() {
   bindInput();
   bindMatch();
   matchShow();
-  /* a link opens as a parcel, not as a song. A first launch opens on a tune to match; FREE BOX is one tap. */
+  /* a link opens as a parcel, not as a song. A first launch opens on the box with tune one in it. */
   if (giftOpenLink(location.hash)) { el('btnMatch').hidden = true; kick(); }
-  else if (fresh || (SAVE.match && SAVE.match.on)) matchEnter();
+  else if (fresh || (SAVE.match && SAVE.match.on && SAVE.match.intro)) introEnter();
+  else if (SAVE.match && SAVE.match.on) matchEnter();
   else if (!SAVE.seen.crankHint) setTimeout(function () { if (!MATCH.on) crankHint(); }, 700);
   /* ⛔ TEST MODE ONLY, and it was not: fifteen key buttons sat across the bottom
      third of the screen on top of the PUNCH button in the very first shot. */
@@ -3303,8 +3408,8 @@ function bindInput() {
       PT.t = now;
       var delta = crankMove(x, y, dt);
       bedLevel(G.crankSpeed);
-      bedTicks(delta);
-      if (!G.firstTurn && Math.abs(G.turned) > 2 * Math.PI) {
+      if (!G.audio || G.audio.ctx.state === 'running') bedTicks(delta);
+      if (!G.firstTurn && !MATCH.intro && Math.abs(G.turned) > 2 * Math.PI) {
         G.firstTurn = true;
         if (!SAVE.seen.punchHint) { SAVE.seen.punchHint = 1; hint('Now punch your own.'); saveNow(); }
       }
@@ -3328,6 +3433,10 @@ function bindInput() {
     PT = null;
   }
   cv.addEventListener('pointerup', up);
+  /* a finger lifting is what opens the sound on a phone (see introShut) */
+  ['pointerup', 'touchend', 'click'].forEach(function (k) {
+    document.addEventListener(k, function () { if (G.audio && G.audio.ctx.state !== 'running') resumeAudio(); }, true);
+  });
   cv.addEventListener('pointercancel', function () {
     if (PT && PT.mode === 'crank') crankEnd();
     if (PT && PT.mode === 'ribbon' && GIFT.opened < 1) { GIFT.grabbed = false; GIFT.opened = 0; GIFT.pull = 0; }
