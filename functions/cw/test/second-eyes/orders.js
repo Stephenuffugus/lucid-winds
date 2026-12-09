@@ -5,7 +5,8 @@
  *   CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js node test/second-eyes/orders.js [orders per race, default 60]
  * "HELD" means the server held. "BROKE" means the attack worked.
  * Job 287 (9 Dec) turned the "take back my yes" retry round (finding 9): it now expects the server to refuse it.
- * The late "leave" (finding 10) now prints HELD; the late addCopy still prints BROKE (left: see NOTES.md).
+ * The late "leave" (finding 10) now prints HELD; the late addCopy prints HELD since job 309 (a request id is good
+ * for one day). Job 309 also chose the first two orders of every race on purpose (see race()).
  */
 'use strict'
 const assert = require('assert')
@@ -31,15 +32,22 @@ async function start () {
   return w
 }
 const tally = { held: 0, broke: 0 }
-async function race (name, setup, check) {
+// Job 309 (ruling 7): the first two orders of every race are chosen on purpose: in order 1 the first request takes
+// every database step it can before the others move, in order 2 the last one does. Random orders follow. A request
+// with many steps (the deciding yes reads a dozen records) almost never finished first against one with few in
+// random orders; now each race also runs "this one whole, then that one" both ways. "endings" (optional): words
+// that must each appear in some order's outcome, or the race is BROKE: the test must reach them all.
+async function race (name, setup, check, endings) {
   const seen = new Map()
   try {
     for (let k = 0; k < ORDERS; k++) {
       const w = await start(), list = await setup(w), di = dice(1000 + k)
-      const out = (await w.race(list, who => di.pick(who))).map(o => o.status === 'fulfilled' ? o.value : { thrown: String(o.reason) })
+      const pick = k === 0 ? who => who[0] : k === 1 ? who => who[who.length - 1] : who => di.pick(who)
+      const out = (await w.race(list, pick)).map(o => o.status === 'fulfilled' ? o.value : { thrown: String(o.reason) })
       w.eye.whole(); w.eye.tables(core.isLive, w.time)
       const key = await check(w, out); seen.set(key, (seen.get(key) || 0) + 1)
     }
+    ;(endings || []).forEach(e => assert([...seen.keys()].some(key => key.includes(e)), 'never reached the ending "' + e + '": ' + JSON.stringify([...seen])))
     tally.held++; console.log('HELD  ' + name + ' (' + ORDERS + ' orders: ' + [...seen].map(e => e[1] + ' x ' + e[0]).join('; ') + ')')
   } catch (e) { tally.broke++; console.log('BROKE ' + name + '\n' + String(e.stack).split('\n').slice(0, 5).join('\n')) }
 }
@@ -79,8 +87,8 @@ const codes = out => out.map(o => o.thrown ? 'thrown' : o.ok ? (o.traded === tru
     assert.equal(ha.trades, hb.trades, 'both cards moved or neither: ' + JSON.stringify([ha, hb]))
     return codes(out) + (moved ? ' (moved)' : ' (stayed)')
   }
-  await race('the last yes against the other person leaving', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(A, { op: 'leave' })] }, fair)
-  await race('the last yes against the other person retiring their card', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(A, { op: 'retire', cardId: w.a.cardId })] }, fair)
+  await race('the last yes against the other person leaving', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(A, { op: 'leave' })] }, fair, ['(moved)', '(stayed)'])
+  await race('the last yes against the other person retiring their card', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(A, { op: 'retire', cardId: w.a.cardId })] }, fair, ['(moved)', '(stayed)'])
   await race('the last yes against a block', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(A, { op: 'block', otherPid: w.pid(B), on: true })] }, fair)
   await race('the last yes against the reviewer taking the drawing down', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(R, { op: 'removeArtwork', artId: w.a.artId }, true)] }, fair)
   await race('the last yes against the first person changing the table', async w => { const s = await ready(w); return [w.go(B, { op: 'tradeConfirm', sid: s, rev: w.s(s).rev, yes: true }), w.go(A, { op: 'tradeTable', sid: s, rev: w.s(s).rev, cards: [] })] }, fair)
