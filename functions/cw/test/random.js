@@ -90,7 +90,8 @@ async function oneRun (seed) {
     if (x < 92) { const m = store.rows('cwUsers/' + uid + '/met'); return m.length ? { uid, req: { op: 'block', otherPid: d.pick(m).id, on: d.chance(0.4) } } : null }
     if (x < 96) { const r = sessions(true); return r.length ? { uid: uidOf(d.pick(r).data.hostPid), req: { op: 'tradeLeave', sid: d.pick(r).id } } : null }
     if (x < 98) return { uid, req: { op: 'leave' } }
-    return d.chance(0.5) ? { uid: 'REVIEWER', reviewer: true, req: { op: 'removeArtwork', artId: anyArt() } } : null
+    return d.chance(0.5) ? { uid: 'REVIEWER', reviewer: true, req: { op: 'removeArtwork', artId: anyArt() } }
+      : d.chance(0.3) ? { uid: 'REVIEWER', reviewer: true, req: { op: 'clearName', pid: (user(d.pick(uids)) || {}).pid } } : null   // (job 287: a rude name taken down)
   }
   const next = () => { for (;;) { const x = bigArtist && d.chance(0.5) ? 0.9 : d.next(), r = x < 0.5 ? onward() : x < 0.68 ? cheat() : honest(); if (r) { r.req = Object.assign({ requestId: w.id() }, r.req); return r } } }
 

@@ -91,10 +91,14 @@
     report_long: 'Please use fewer words.',
     not_met: 'You can only block someone you met here.',
     not_reviewer: 'Only a reviewer can do that.',
+    not_there: 'There is nobody here with that name tag.',
+    name_cleared: 'That name is gone from every place it showed.',
+    still_clearing: 'Not done yet. Please ask again.',
   }
   const LEFT_ARTIST = 'an artist who left'
   const LEFT_PERSON = 'someone who left'
   const REMOVED_TITLE = 'Removed card'
+  const REMOVED_NAME = 'a removed name'
 
   // A refusal. Thrown: nothing the operation wrote is kept. Returned by c.soft(): its writes ARE kept.
   function Refusal (code, more) { this.code = code; this.more = more || {} }
@@ -108,7 +112,7 @@
   const BLOCKED_WHOLE = rot('phag phagf fyhg fyhgf fuvg fuvggl cravf intvan encr encvfg anmv anmvf xxx kkk urvy xvxr xvxrf fcvp fcvpf puvax puvaxf tbbx tbbxf genaal cnxv ergneq ergneqf ergneqrq frk frkl phz wvmm snt sntf xlf').split(' ')
   const RESERVED = ['admin', 'administrator', 'moderator', 'mod', 'staff', 'support', 'official', 'reviewer', 'system',
     'sky wolf', 'sky wolf studio', 'skywolf', 'skywolfstudio', 'lucid winds', 'lucidwinds', 'card workshop', 'cardworkshop',
-    'removed', 'removed card', 'deleted', 'unknown', 'nobody', 'artist', 'an artist', LEFT_ARTIST, LEFT_PERSON]
+    'removed', 'removed card', 'deleted', 'unknown', 'nobody', 'artist', 'an artist', LEFT_ARTIST, LEFT_PERSON, REMOVED_NAME]
 
   function plainLetters (s) { return s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase() }
 
@@ -441,9 +445,11 @@
     const found = await c.d.all(me.tables.map(sessionPath))
     return me.tables.map(function (sid, i) { return { sid: sid, s: found[i] } }).filter(function (t) { return isLive(t.s, c.now) })
   }
-  // What both people at a table may see of a card.
+  // What both people at a table may see of a card: which card, which artwork, which number. Nothing more:
+  // no picture, no title, no artist's name. The phone reads those from the artwork itself (and its picture
+  // through "picture"), so a take-down or a cleared name reaches every table at its next read (second eyes 5, 6).
   const face = function (id, card) {
-    return { cardId: id, artId: card.artId, number: card.number, title: card.title, artistName: card.artistName }
+    return { cardId: id, artId: card.artId, number: card.number }
   }
   const holds = function (card, uid) { return !!card && card.holderUid === uid && card.status === 'held' }
   async function showcaseFaces (c, uid, me) {
@@ -722,6 +728,10 @@
       const art = await c.d.get(artPath(c.req.artId))
       if (!art) refuse('bad_request')
       if (art.status === 'removed') return { artId: c.req.artId, removed: art.removed }
+      // the artist's own list of what they made keeps the title too
+      const tag = art.artistPid ? await c.d.get('cwPeople/' + art.artistPid) : null
+      const madePath = tag ? userPath(tag.uid) + '/made/' + c.req.artId : null
+      if (madePath && await c.d.get(madePath)) c.d.update(madePath, { title: REMOVED_TITLE })
       const ids = []
       for (let n = 1; n <= art.made; n++) ids.push(cardIdOf(c.req.artId, n))
       const cards = await c.d.all(ids.map(cardPath))
@@ -770,7 +780,7 @@
     if (bad.length) {
       const gone = new Set(bad.map(function (m) { return m.e.cardId }))
       const stay = function (e) { return !gone.has(e.cardId) }
-      const left = bad.map(function (m) { return { cardId: m.e.cardId, side: m.side, number: m.e.number, title: m.e.title } })
+      const left = bad.map(function (m) { return { cardId: m.e.cardId, artId: m.e.artId, side: m.side, number: m.e.number } })
       c.d.update(path, {
         sides: { host: s.sides.host.filter(stay), guest: s.sides.guest.filter(stay) }, rev: s.rev + 1,
         confirm: { host: null, guest: null }, left: left, idleBy: c.now + CAPS.tableIdle,
@@ -815,7 +825,7 @@
     const d = c.d, path = userPath(c.uid), me = await d.get(path)
     if (!me || !me.pid) return { done: true }
     if (me.status !== 'deleted') {
-      const live = await liveTables(c, me), name = await d.get('cwNames/' + me.nameLower)
+      const live = await liveTables(c, me), name = me.nameLower ? await d.get('cwNames/' + me.nameLower) : null   // (a cleared name has none: it stays taken)
       live.forEach(function (t) { d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } }) })
       if (name && name.uid === c.uid) d.delete('cwNames/' + me.nameLower)
       d.delete('cwPeople/' + me.pid)
@@ -845,14 +855,8 @@
     const met = await d.list(path + '/met', null, null, 40)
     if (met.length) {
       // my name goes from the other person's lists too
-      const tags = await d.all(met.map(function (m) { return 'cwPeople/' + m.id }))
-      const mirrors = []
-      met.forEach(function (m, i) {
-        d.delete(path + '/met/' + m.id)
-        if (tags[i]) mirrors.push(userPath(tags[i].uid) + '/met/' + me.pid, userPath(tags[i].uid) + '/blocks/' + me.pid)
-      })
-      const there = await d.all(mirrors)
-      mirrors.forEach(function (p, i) { if (there[i]) d.update(p, { name: LEFT_PERSON }) })
+      await renameMirrors(c, me.pid, met.map(function (m) { return m.id }), LEFT_PERSON)
+      met.forEach(function (m) { d.delete(path + '/met/' + m.id) })
       return { done: false }
     }
     for (const coll of [path + '/blocks', path + '/artists']) {
@@ -869,8 +873,65 @@
     if (me.wasPaused) d.set(path, { status: 'suspended' })     // leaving does not wash a pause away
     else d.delete(path)
     // a note with nothing in it but "done", so the same request sent again can not close a new account
-    d.create(c.receiptPath, { op: 'leave', answer: { ok: true, done: true }, ttl: c.now + CAPS.keepReceipt })
-    return { done: true }
+    return { done: true, receipt: true }
+  }
+
+  // In the "met" and "blocks" lists of the people I met, my name becomes this.
+  async function renameMirrors (c, myPid, otherPids, name) {
+    const tags = await c.d.all(otherPids.map(function (p) { return 'cwPeople/' + p }))
+    const mirrors = []
+    tags.forEach(function (t) { if (t) mirrors.push(userPath(t.uid) + '/met/' + myPid, userPath(t.uid) + '/blocks/' + myPid) })
+    const there = await c.d.all(mirrors)
+    mirrors.forEach(function (p, i) { if (there[i]) c.d.update(p, { name: name }) })
+  }
+
+  // ───────────────────────── A RUDE NAME TAKEN DOWN (the reviewer; one small transaction at a time) ─────────────────────────
+  // clearName {pid}: the person is paused and their name becomes "a removed name" everywhere it was copied:
+  // their profile, every artwork they made and every card of it (the card's back, in other people's wallets),
+  // the "met" and "blocks" lists of everyone they swapped with, and every table they sat at. The rude name stays
+  // taken, so nobody else can pick it. The first step writes down what to visit (a reviewer's record, read by
+  // nobody); each next step visits a few. Calling again carries on.
+  async function clearStep (c) {
+    const d = c.d, pid = c.req.pid, todoPath = 'cwReports/name-' + pid
+    const todo = await d.get(todoPath)
+    if (!todo) {
+      const tag = await d.get('cwPeople/' + pid), path = tag ? userPath(tag.uid) : null, user = path ? await d.get(path) : null
+      if (!user || user.pid !== pid) refuse('not_there')
+      const ids = function (rows) { return rows.map(function (r) { return r.id }) }
+      const made = await d.list(path + '/made', null, null, 5000), met = await d.list(path + '/met', null, null, 5000)
+      const tables = ids(await d.list('cwSessions', 'hostPid', pid, 2000)).concat(ids(await d.list('cwSessions', 'guestPid', pid, 2000)))
+      d.create(todoPath, { kind: 'name', pid: pid, uid: tag.uid, was: user.displayName, by: c.uid, at: c.now, state: 'clearing', made: ids(made), met: ids(met), tables: tables })
+      d.update(path, { displayName: REMOVED_NAME, nameLower: '', status: user.status === 'active' ? 'suspended' : user.status, nameClearedAt: c.now })
+      return { done: false }
+    }
+    if (todo.state === 'done') return { done: true }
+    if (todo.made.length) {
+      const id = todo.made[0], art = await d.get(artPath(id)), named = { artistName: REMOVED_NAME }
+      if (art && art.artistPid === pid) {
+        d.update(artPath(id), named)
+        for (let n = 1; n <= art.made; n++) d.update(cardPath(cardIdOf(id, n)), named)
+      }
+      d.update(todoPath, { made: todo.made.slice(1) })
+      return { done: false }
+    }
+    if (todo.met.length) {
+      await renameMirrors(c, pid, todo.met.slice(0, 40), REMOVED_NAME)
+      d.update(todoPath, { met: todo.met.slice(40) })
+      return { done: false }
+    }
+    if (todo.tables.length) {
+      const sids = todo.tables.slice(0, 100), found = await d.all(sids.map(sessionPath))
+      found.forEach(function (s, i) {
+        const fields = {}
+        if (s && s.hostPid === pid) fields.hostName = REMOVED_NAME
+        if (s && s.guestPid === pid) fields.guestName = REMOVED_NAME
+        if (Object.keys(fields).length) d.update(sessionPath(sids[i]), fields)
+      })
+      d.update(todoPath, { tables: todo.tables.slice(100) })
+      return { done: false }
+    }
+    d.update(todoPath, { state: 'done', doneAt: c.now })
+    return { done: true, receipt: true }
   }
 
   // ───────────────────────── ONE REQUEST ─────────────────────────
@@ -912,19 +973,30 @@
     c.d.flush()
     return answer
   }
-  async function leave (env, caller, req) {
+  // Work done in many small transactions (leaving, clearing a name): each step is one; calling again carries on.
+  async function steps (env, caller, req, step, words) {
     const start = env.now()
-    for (let step = 0; ; step++) {
+    for (let n = 0; ; n++) {
       const out = await env.run(async function (tx) {
         const c = context(tx, env, caller, req, {})
         const receipt = await c.d.get(c.receiptPath)
-        if (receipt) return receipt.op === 'leave' ? receipt.answer : no('bad_request')
-        const r = await leaveStep(c)
+        if (receipt) return receipt.op === req.op ? receipt.answer : no('bad_request')
+        let r
+        try { r = await step(c) } catch (e) { if (e instanceof Refusal) return no(e.code, e.more); throw e }
+        const answer = { ok: true, done: r.done }
+        if (words) answer.words = SAY[r.done ? words[0] : words[1]]
+        if (r.receipt) c.d.create(c.receiptPath, { op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })
         c.d.flush()
-        return { ok: true, done: r.done }
+        return answer
       })
-      if (out.done !== false || step >= 500 || env.now() - start > 12 * SECOND) return out
+      if (out.done !== false || n >= 500 || env.now() - start > 12 * SECOND) return out
     }
+  }
+  function leave (env, caller, req) { return steps(env, caller, req, leaveStep) }
+  function clearName (env, caller, req) {
+    if (caller.reviewer !== true) return no('not_reviewer')
+    if (!isId(req.pid)) return no('bad_request')
+    return steps(env, caller, req, clearStep, ['name_cleared', 'still_clearing'])
   }
   async function handle (env, caller, req) {
     if (!caller || typeof caller.uid !== 'string' || !caller.uid || caller.uid.length > 128 || /[/]/.test(caller.uid)) return no('sign_in')
@@ -932,13 +1004,14 @@
     // no "_" in a request id: "uid_requestId" must not be readable two ways
     if (typeof req.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(req.requestId)) return no('bad_request')
     if (req.op === 'leave') return leave(env, caller, req)
+    if (req.op === 'clearName') return clearName(env, caller, req)
     if (!Object.prototype.hasOwnProperty.call(OPS, req.op)) return no('bad_request')
     const call = {}
     return env.run(function (tx) { return attempt(tx, env, caller, req, call) })
   }
 
   return {
-    handle: handle, CAPS: CAPS, SAY: SAY, OPS: Object.keys(OPS).concat('leave'), KEEP: KEEP, isLive: isLive,
+    handle: handle, CAPS: CAPS, SAY: SAY, OPS: Object.keys(OPS).concat('leave', 'clearName'), KEEP: KEEP, isLive: isLive,
     // for the tests and the app's own checks
     sha256: sha256, toBase64: toBase64, fromBase64: fromBase64, cleanJpeg: cleanJpeg, fingerprint: fingerprint, drawingPart: drawingPart, bitsApart: bitsApart,
     checkName: function (v) { try { return Object.assign({ ok: true }, checkName(v)) } catch (e) { if (e instanceof Refusal) return no(e.code); throw e } },
