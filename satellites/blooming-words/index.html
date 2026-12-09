@@ -105,7 +105,9 @@
   /* ---- board (interlocking crossword grid) ---- */
   .board-wrap{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:10px;padding:2px 14px 4px;overflow-y:auto}
-  .fern{position:absolute;inset:0;margin:auto;width:74%;max-width:320px;opacity:.10;pointer-events:none;color:var(--print)}
+  /* 9 Dec 2026: the fern was taller than the board's box, so the box scrolled (a scrollbar on every garden). It is the
+     box's own height now and draws the same size, cut at the top and bottom edge as before. */
+  .fern{position:absolute;inset:0;margin:auto;width:74%;height:100%;max-width:320px;opacity:.10;pointer-events:none;color:var(--print)}
   .board{position:relative;z-index:1;display:grid;gap:5px;justify-content:center;align-content:center;flex:0 0 auto}
   .cell{width:var(--cell);height:calc(var(--cell)*1.12);border-radius:var(--r-sm);border:1px solid rgba(58,126,160,.55);
     background:linear-gradient(180deg, rgba(32,100,138,.16), rgba(13,51,80,.18));
@@ -230,7 +232,7 @@
   .ctl{min-height:48px}
   .btn{min-height:48px}
   .toggle{min-height:48px}
-  .journal-chip::after{content:"";position:absolute;left:-6px;right:-6px;top:-11px;bottom:-11px}
+  .journal-chip::after{content:"";position:absolute;left:-6px;right:-6px;top:-15px;bottom:-4px} /* no lower than the box's 4px of padding, or the box scrolls */
   .sheet .close{min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:center;
     padding:0;margin:-12px -12px 0 0}
 </style>
@@ -448,7 +450,7 @@ function makeFern(){
   for(let i=1;i<=n;i++){ const t=i/(n+1),y=316-300*t,x=100+9*Math.sin(t*Math.PI),len=60*(1-0.66*t)+9;
     for(const side of [-1,1]){ const dx=side*Math.cos(e),dy=-Math.sin(e),tx=x+len*dx,ty=y+len*dy,mx=(x+tx)/2,my=(y+ty)/2,px=-dy,py=dx,w=len*0.17;
       parts.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${(mx+px*w).toFixed(1)} ${(my+py*w).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)} Q${(mx-px*w).toFixed(1)} ${(my-py*w).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)} Z" fill="currentColor"/>`);} }
-  return `<svg class="fern" viewBox="0 0 200 330" aria-hidden="true">${parts.join("")}</svg>`;
+  return `<svg class="fern" viewBox="0 0 200 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${parts.join("")}</svg>`;
 }
 
 /* ============================ RENDER ============================ */

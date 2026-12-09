@@ -14,6 +14,18 @@
   Blooming Words, Pollen Panic and Shell Shuffle, its Yes and its Not now; the switch off beside main at both sizes.
   New in pass.js: Today starts at its top after a new run (a stop opened lower down left the ask above the screen); All games
   asks the arcade's one-row shelves to measure again (`swsRefit`), for lists that arrive while Today hides them.
+- Job 264: on a screen 760 px high or less, while the ask shows (`html.bp-asking`), Today draws closer with a lower
+  picture, so Play and Swap are on the first screen at 360 x 640, above the Feedback button. Stamps are ?v=2.
+- Job 273 (9 Dec): Hues: one screen at a time (the menu no longer shows under a game), the review and the result fit, the
+  first game's clock says "Drag to start", one 14 word card before the first game ever, tag reading "a little" (roster
+  r1-e11ca018f3), worker 20261209a. Pollen Panic: the steer lines follow the last hand. Blooming Words: no scrollbar on the
+  board. Notes: lw-drafts/week-dec03/shots/273/NOTES.md.
+- Job 283 (9 Dec): the gate doubt settled. By real touches at 390 x 844, live and this branch take every lock (Daily, Endless
+  x3, Versus, then again after a second Daily: 36 of 36 each). The gates' stop was a live fault: the menu's song card opens
+  450 ms after the menu comes back; a finger already on a mode then starts the round under the card, and LOCK IT IN taps the
+  card. Job 273's fold of the card at a game start mends it (kept; a held press shows it every time). gate-review 27 ok and
+  gate-copy 3 ok on 32b69edc4, unchanged. The result now starts below the toast's band (a goal toast lay on its first line at
+  360 x 640). Notes: lw-drafts/week-dec03/shots/283/NOTES.md.
 - NEXT: the director's pin; then the owner's call on the 45 garden games (play/shell.js `_earn`).
 
 ## Known, not fixed here
@@ -29,7 +41,6 @@
 - A song card can cover the way back on Hues' menu; one tap closes it (seen once).
 - With the switch on, the arcade shows for a moment before Today takes its place (the switch is the last line of the page).
 - The arcade and Lucid Winds keep separate sign-ins; the card says so when the arcade is signed in.
-- At 360 x 640 the ask pushes Play half off the first screen on the way back from a game; one short scroll.
 - Shell Shuffle's picture is tall, so the big card shows two half cups.
 - ready-three-dec08 (Bloom Breaker) was not on main yet when this was merged; whichever ships second must be carried over, its
   wrapper stops otherwise.

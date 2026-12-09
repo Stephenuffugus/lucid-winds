@@ -80,6 +80,8 @@
   #howRules{font-size:11.2px;color:var(--ink);text-align:left;line-height:1.5;margin:10px 0 4px}
   #howRules p{margin:8px 0}
   #howRules b{color:var(--marigold)}
+  /* the steer lines fit the hand last used: html.keys after a key or a mouse, without it after a touch (setHand) */
+  html:not(.keys) .forKeys,html.keys .forTouch{display:none}
 </style>
 <meta name="description" content="A botanical maze chase where you munch every seed, bloom the pests, and chase sunberries.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/pollen-panic/">
@@ -108,13 +110,13 @@
       <h1>Pollen<br><em>Panic</em></h1>
       <div class="sub">A LUCID WINDS GAME</div>
       <button id="btnFirst">PLAY</button>
-      <div id="firstTag">Swipe, or use the arrow keys.<br>Munch every seed. Dodge the pests.</div>
+      <div id="firstTag"><span class="forTouch">Swipe to steer.</span><span class="forKeys">Arrow keys steer.</span><br>Munch every seed. Dodge the pests.</div>
       <button class="alt" id="btnHow" style="margin:0 0 10px">HOW TO PLAY</button>
       <div class="modes" id="modeList"></div>
       <div class="secthead">· TODAY'S MISSIONS ·</div>
       <div id="missionBox" class="tag" style="text-align:left;margin-top:6px"></div>
       <button class="alt" id="btnShop">NURSERY&nbsp;&#127800;</button>
-      <div class="tag">Swipe or arrow keys · munch every seed<br>Blooms wilt the pests · grab sunberries</div>
+      <div class="tag"><span class="forTouch">Swipe to steer</span><span class="forKeys">Arrow keys steer</span> · munch every seed<br>Blooms wilt the pests · grab sunberries</div>
     </div>
   </div>
 
@@ -122,7 +124,7 @@
     <div class="card">
       <div class="big">How To Play</div>
       <div id="howRules">
-        <p><b>STEER</b> with a swipe or the arrow keys.</p>
+        <p><b>STEER</b> with <span class="forTouch">a swipe</span><span class="forKeys">the arrow keys</span>.</p>
         <p><b>MUNCH</b> every seed to clear the garden and move up a level.</p>
         <p><b>DODGE</b> the pests. One touch costs a life, and the run ends when all three are gone. Petal Rush is timed instead.</p>
         <p><b>BLOOMS</b> in the corners wilt the pests. Munch wilted pests back to back for big chains.</p>
@@ -488,6 +490,14 @@ function tryTurn(){
 }
 
 /* ============ INPUT ============ */
+/* which hand the player last used: a touch reads "swipe", a key or a mouse reads the arrow keys (a mouse cannot swipe
+   here). Before any input, the screen's own kind decides. The line on the maze changes with the hand while it shows. */
+let hand="";
+const steerLine=()=>hand==="touch"?"SWIPE TO STEER":"ARROW KEYS STEER";
+function setHand(h){if(h===hand)return;const was=steerLine();hand=h;document.documentElement.classList.toggle("keys",h==="keys");if(msgTxt===was)msgTxt=steerLine();}
+setHand(matchMedia("(pointer:coarse)").matches?"touch":"keys");
+addEventListener("pointerdown",e=>setHand(e.pointerType==="mouse"?"keys":"touch"),true);
+addEventListener("keydown",e=>{if(/^Arrow|^[wasd]$/i.test(e.key))setHand("keys");},true);
 addEventListener("keydown",e=>{
   const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
   if(m[e.key]){player.want=m[e.key];e.preventDefault();}
@@ -532,7 +542,7 @@ function startGame(gm){
   rushTime=120;lastTickSec=-1;
   buildGrid();resetPositions();
   mode="ready";freezeT=1.6;msg("READY!");updateHUD();
-  if(newcomer){msg(matchMedia("(pointer:coarse)").matches?"SWIPE TO STEER":"ARROW KEYS STEER");msgT=5;}
+  if(newcomer){msg(steerLine());msgT=5;}
   document.getElementById("menu").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");
 }
