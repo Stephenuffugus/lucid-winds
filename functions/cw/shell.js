@@ -1,0 +1,77 @@
+/**
+ * The card app's one server function, "cw" (v2 onCall). NOT exported from functions/index.js: see WIRING.md.
+ *
+ * Client call:   const fn = httpsCallable(functions, 'cw');  await fn({ op: 'tradeOpen', requestId: '...' })
+ * Answer:        {ok: true, ...} or {ok: false, code, words}. Only "not signed in" is thrown.
+ *
+ * This is a thin shell: it says who is calling, hands the core one real transaction, and holds the spending
+ * caps. Every rule is in core.js. It reads and writes cw collections only.
+ *
+ * A reviewer is an account with the custom claim cwReviewer: true.
+ */
+'use strict'
+const { onCall, HttpsError } = require('firebase-functions/v2/https')
+const { logger } = require('firebase-functions/v2')
+const { getFirestore, Timestamp } = require('firebase-admin/firestore')
+const { randomBytes } = require('crypto')
+
+// THE SPENDING CAPS. Two small copies, one call at a time each: that is the most that can ever run.
+// (512 MiB: reading pictures back to back was measured at 413 MB. "gcf_gen1" gives it a third of a processor.)
+const OPTIONS = { region: 'us-central1', maxInstances: 2, concurrency: 1, cpu: 'gcf_gen1', memory: '512MiB', timeoutSeconds: 20 }
+// And in each copy, a day: after this many calls it says "come back tomorrow" without touching the database.
+// It is kept in the copy's own memory, so a fresh copy starts again: a fence, not a wall.
+const HOUSE_CALLS_A_DAY = 20000
+const house = { day: 0, calls: 0, over: new Set() }
+
+// The core keeps times as plain numbers. The database's own clean-up wants its own kind of time in "ttl".
+function toDb (data) {
+  const out = Object.assign({}, data)
+  if ('ttl' in out) out.ttl = Timestamp.fromMillis(out.ttl)
+  if (out.jpeg) out.jpeg = Buffer.from(out.jpeg)
+  return out
+}
+function fromDb (data) {
+  if (data.ttl && typeof data.ttl.toMillis === 'function') data.ttl = data.ttl.toMillis()
+  return data
+}
+// The small transaction object the core asks for, over a real one.
+function txFor (db, tx) {
+  return {
+    get: async function (path) { const s = await tx.get(db.doc(path)); return s.exists ? fromDb(s.data()) : null },
+    list: async function (coll, field, value, limit) {
+      const all = db.collection(coll), s = await tx.get((field ? all.where(field, '==', value) : all).limit(limit))
+      return s.docs.map(function (d) { return { id: d.id, data: fromDb(d.data()) } })
+    },
+    create: function (path, data) { tx.create(db.doc(path), toDb(data)) },
+    set: function (path, data) { tx.set(db.doc(path), toDb(data)) },
+    update: function (path, fields) { tx.update(db.doc(path), toDb(fields)) },
+    delete: function (path) { tx.delete(db.doc(path)) },
+  }
+}
+
+async function answer (request, db) {
+  if (!request.auth || !request.auth.uid) throw new HttpsError('unauthenticated', 'Please sign in first.')
+  const core = require('./core.js'), pictures = require('./pictures.js')   // here, so no other function loads them
+  const uid = request.auth.uid, day = Math.floor(Date.now() / 86400000), req = request.data || {}
+  const no = function (code) { return { ok: false, code: code, words: core.SAY[code] } }
+  if (house.day !== day) { house.day = day; house.calls = 0; house.over.clear() }
+  // leaving is always allowed; everyone else waits once the day is used up
+  if (req.op !== 'leave' && (house.over.has(uid) || house.calls >= HOUSE_CALLS_A_DAY)) return no('cap')
+  house.calls++
+  const env = {
+    run: function (fn) { return db.runTransaction(function (tx) { return fn(txFor(db, tx)) }) },
+    now: Date.now, random: function (n) { return new Uint8Array(randomBytes(n)) }, pictures: pictures,
+  }
+  try {
+    const out = await core.handle(env, { uid: uid, reviewer: request.auth.token && request.auth.token.cwReviewer === true }, req)
+    if (out.calls === 'over') house.over.add(uid)
+    return out
+  } catch (err) {
+    // what failed, never what was sent: a request holds a picture and people's words
+    logger.error('[cw] op=%s failed: %s', String(req.op).slice(0, 20), err && err.message)
+    return no('try_again')
+  }
+}
+
+exports.cw = onCall(OPTIONS, function (request) { return answer(request, getFirestore()) })
+exports.forTests = { answer: answer, house: house, HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, OPTIONS: OPTIONS }

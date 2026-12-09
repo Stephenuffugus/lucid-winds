@@ -165,7 +165,10 @@ async function oneRun (seed) {
   if (SHOW) console.log('pictures made in ' + (Date.now() - t0) + ' ms')
   const from = +arg('only', arg('from', 1)), runs = arg('only') ? 1 : +arg('runs', 100)
   let ok = 0, failed = []
-  for (let s = from; s < from + runs; s++) { if (await oneRun(s)) ok++; else { failed.push(s); if (failed.length >= 3) break } }
+  for (let s = from; s < from + runs; s++) {
+    if (await oneRun(s)) ok++; else { failed.push(s); if (failed.length >= 3) break }
+    if ((s - from) % 200 === 199) console.log((s - from + 1) + ' runs, ' + total.steps + ' steps, ' + failed.length + ' failed')
+  }
   console.log(ok + ' of ' + runs + ' runs kept the whole promise. ' + total.steps + ' steps, ' + total.requests + ' requests, ' + total.saves + ' saves (the whole store checked after each), ' + Math.round((Date.now() - t0) / 1000) + ' s')
   console.log(total.people + ' people, ' + total.cards + ' cards made, ' + total.trades + ' trades moved ' + total.moved + ' cards, ' + total.full + ' runs reached card 100, ' + total.repeats + ' repeats answered from their receipt, ' + total.again + ' transactions lost a race and ran again')
   console.log('yes/no by operation: ' + Object.keys(total.ops).sort().map(o => o + ' ' + total.ops[o].yes + '/' + total.ops[o].no).join(', '))

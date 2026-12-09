@@ -14,7 +14,7 @@ const breaks = [
   ['"only the artist can make more"', "if (!art || art.artistPid !== me.pid) refuse('not_artist')", "if (!art) refuse('not_artist')"],
   ['the limit of 100', "if (art.made >= CAPS.cardsPerArtwork) refuse('full')", ''],
   ['"you do not have that card", when retiring', "const me = await myself(c), card = await c.d.get(cardPath(c.req.cardId))\n      if (!holds(card, c.uid))", "const me = await myself(c), card = await c.d.get(cardPath(c.req.cardId))\n      if (!card || card.status !== 'held')"],
-  ['the block looked at again when both have said yes', 'if (!other || await blocked(c, mine, other)) {', 'if (!other) {'],
+  ['the block, everywhere', 'return !!(found[0] || found[1])', 'return false'],   // (its second look alone can only be reached by force: see "a blocked pair" in attacks.js)
   ['the reviewer mark', "if (!c.reviewer) refuse('not_reviewer')", ''],
   ['the receipt for a soft or a full answer', "c.d.create(c.receiptPath, { uid: c.uid, op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })", ''],
   ['the pid in place of the uid on an artwork', 'artistPid: me.pid, artistName: me.displayName', 'artistPid: me.pid, artistName: c.uid'],

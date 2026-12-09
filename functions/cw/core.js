@@ -835,7 +835,7 @@
     if (found[0]) return found[0].op === req.op ? found[0].answer : no('bad_request')
     const used = {}, kept = {}                                  // kept: counted even when the answer is no
     DAILY.forEach(function (k) { used[k] = (found[1] && found[1][k]) || 0; kept[k] = used[k] })
-    if (used.calls >= CAPS.calls) return no('cap')
+    if (used.calls >= CAPS.calls) return no('cap', { calls: 'over' })   // (the shell then stops asking the database about them)
     used.calls++; kept.calls++
     c.spend = function (k) { if (used[k] >= CAPS[k]) refuse('cap'); used[k]++ }
     c.refund = function (k) { used[k]-- }
