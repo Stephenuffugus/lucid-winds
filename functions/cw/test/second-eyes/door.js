@@ -7,10 +7,10 @@
  * door held (the honest person is still served); "BROKE" means the attack still works. Exit 1 if any broke.
  */
 'use strict'
-const assert = require('assert'), Module = require('module')
+const assert = require('assert'), Module = require('module'), logged = []
 const fakes = {
   'firebase-functions/v2/https': { onCall: (opts, fn) => ({ __endpoint: opts, run: fn }), HttpsError: class HttpsError extends Error { constructor (code, m) { super(m); this.code = code } } },
-  'firebase-functions/v2': { logger: { error: () => {} } },
+  'firebase-functions/v2': { logger: { error: (...a) => { logged.push(a.join(' ')) } } },
   'firebase-admin/firestore': { getFirestore: () => null, Timestamp: { fromMillis: ms => ({ toMillis: () => ms, isTs: true }) } },
 }
 const load = Module._load
@@ -77,6 +77,16 @@ const say = (name, held, more) => { results.push(held); console.log((held ? 'HEL
   say('one account with no profile, 2,000 "leave" calls, and a full house: the honest person can still delete their account',
     refused === 2000 - shell.forTests.PERSON_LEAVES_A_DAY && other.code === 'cap' && gone.ok === true && gone.done === true && store.read('cwUsers/honest') === null,
     'the attacker was stopped after ' + shell.forTests.PERSON_LEAVES_A_DAY + ' of its own; with the house full, a copy is refused ("' + other.words + '") but leaving answered done')
+
+  // (job 287) What a log line holds when something fails: no body, no picture, no words, no code.
+  house.calls = 0
+  const pic = b64(blocks(greysFor(Array(64).fill(0)))), words = 'my phone is 555 0123 and my secret is tulip'
+  const broken = { doc: () => { throw Object.assign(new Error('down while writing ' + pic.slice(0, 300) + ' ' + words), { code: 'unavailable' }) }, runTransaction: f => f({}) }
+  for (const data of [{ op: 'issue', title: words, kind: 'paper', jpegBase64: pic }, { op: 'report', artId: 'f'.repeat(32), reason: 'other', words }, { op: 'tradeJoin', sid: 'a'.repeat(32), code: 'c0de'.repeat(8) }])
+    assert.equal((await shell.forTests.answer({ auth: { uid: 'logger', token: {} }, data: Object.assign({ requestId: 'log-' + String(++n).padStart(8, '0') }, data) }, broken)).code, 'try_again')
+  logged.push(shell.forTests.logLine('x'.repeat(5000), new Error('y'.repeat(5000))))
+  const leak = logged.filter(l => l.includes(pic.slice(0, 40)) || l.includes('c0dec0de') || l.length > 300 || l.includes('xxxxxxxx'))
+  say('a log line holds no body and no picture', logged.length === 4 && leak.length === 0, logged.length + ' lines, the longest ' + Math.max(...logged.map(l => l.length)) + ' signs: ' + JSON.stringify(logged[0]))
 
   // What it costs the attacker: nothing they own. What it costs the owner: a few seconds of a function.
   console.log('second eyes, the door: ' + results.filter(Boolean).length + ' of ' + results.length + ' held')

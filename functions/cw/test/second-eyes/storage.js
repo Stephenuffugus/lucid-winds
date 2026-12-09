@@ -34,16 +34,16 @@ const sizeOf = v => v === null ? 1 : v instanceof Uint8Array ? v.length : typeof
     sizes.push(p.bytes.length)
     arts.push(yes(await w.ask(A, { op: 'issue', title: 'Big ' + k, kind: 'paper', jpegBase64: b64(p.bytes) })))
     // the same picture saved again a little differently: a "near copy", sent to the reviewer, kept for good
-    // (the 20th can not be asked: the ask is counted as an artwork before it is given back, a small slip)
+    // (job 287: the 20th can be asked now too; finding 14's slip is mended, so all 20 go to review)
     const again = pictures.encode(p.img, q - 3)
     const r = await w.ask(A, { op: 'issue', title: 'Big ' + k, kind: 'paper', jpegBase64: b64(again), askReview: true })
-    assert.equal(r.code, k < 19 ? 'in_review' : 'cap', JSON.stringify(r))
+    assert.equal(r.code, 'in_review', JSON.stringify(r))
   }
   for (let k = 0; k < 200; k++) yes(await w.ask(A, { op: 'addCopy', artId: arts[k % 20].artId }))
   yes(await w.ask(A, { op: 'showcase', cards: arts.slice(0, 9).map(a => a.cardId) }))
   for (let k = 0; k < 60; k++) yes(await w.ask(A, { op: 'tradeOpen' }))
   const capNow = w.store.rows('cwLimits')[0].data
-  assert.deepEqual([capNow.artworks, capNow.copies, capNow.opens, capNow.reports], [20, 200, 60, 19])
+  assert.deepEqual([capNow.artworks, capNow.copies, capNow.opens, capNow.reports], [20, 200, 60, 20])
   const by = {}
   w.store.paths().forEach(p => { const n = sizeOf(w.store.read(p)) - (before.get(p) || 0); const k = p.replace(/\/[^/]+$/, '').replace(/^(cw\w+)\/[^/]+\/(\w+)$/, '$1/*/$2').replace(/^cwUsers\/[^/]+.*/, 'cwUsers'); by[k] = (by[k] || 0) + n })
   const MB = n => (n / 1048576).toFixed(1) + ' MB'

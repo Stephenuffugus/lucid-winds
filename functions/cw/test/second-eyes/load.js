@@ -47,6 +47,10 @@ async function timeIssue (label, base64) {
     let peak = before; const iv = setInterval(() => { peak = Math.max(peak, process.memoryUsage().rss) }, 1)
     const a = await w.ask(A, { op: 'report', artId: 'f'.repeat(32), reason: 'other', words })
     clearInterval(iv); peak = Math.max(peak, process.memoryUsage().rss)
-    console.log('a report with ' + mb + ' million letters: answer ' + a.code + ' after ' + Math.round(Number(process.hrtime.bigint() - t) / 1e6) + ' ms; memory went up by at least ' + Math.round((peak - before) / 1048576) + ' MB')
+    const ms = Number(process.hrtime.bigint() - t) / 1e6, up = (peak - before) / 1048576
+    // (job 287, finding 12 turned round: refused before it is read; the memory is only the test's own string, about mb MB)
+    const held = a.ok === false && ms < 100 && up < mb * 1.5 + 16
+    if (!held) process.exitCode = 1
+    console.log((held ? 'HELD  ' : 'BROKE ') + 'a report with ' + mb + ' million letters: answer ' + a.code + ' after ' + Math.round(ms) + ' ms; memory went up by at least ' + Math.round(up) + ' MB (the test\'s own string is ' + mb + ' MB)')
   }
 })().catch(e => { console.error(e); process.exit(2) })

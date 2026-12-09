@@ -31,12 +31,15 @@
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
     thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
+    requestSize: 450 * 1024,    // a whole request, looked at before anything in it is read (the biggest honest one is a picture)
     nearBits: 3,                // this many bits apart or fewer is "the same picture" ...
     drawingBits: 10,            // ... if the drawing on the paper is this close too (64 here = the spec's plain rule)
     bandList: 4000,             // pictures remembered in one band record; the oldest drop off
     // times
     codeLife: 60 * SECOND, tableIdle: 10 * MINUTE,
     keepReceipt: DAY, keepLimits: 3 * DAY, keepSession: 7 * DAY,
+    keepLeaveReceipt: 30 * DAY, // the "done" of a leave is kept a month: a leave that turns up late (a phone that was off)
+                                // must not close the new account made after it (second eyes, finding 10)
   }
   const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong']
   // The short table code: 6 signs from these 19 (no vowels, so no words; nothing that looks like another: no 0 O,
@@ -93,6 +96,7 @@
     report_what: 'You can report a card you have, or one on your table.',
     report_why: 'Please pick a reason from the list.',
     report_long: 'Please use fewer words.',
+    report_own: 'You can not report your own card.',
     not_met: 'You can only block someone you met here.',
     not_reviewer: 'Only a reviewer can do that.',
     not_there: 'There is nobody here with that name tag.',
@@ -121,10 +125,21 @@
     'sky wolf', 'sky wolf studio', 'skywolf', 'skywolfstudio', 'lucid winds', 'lucidwinds', 'card workshop', 'cardworkshop',
     'removed', 'removed card', 'deleted', 'unknown', 'nobody', 'artist', 'an artist', LEFT_ARTIST, LEFT_PERSON, REMOVED_NAME]
 
+  const STAFF_WORDS = ['admin', 'administrator', 'staff', 'team', 'official', 'moderator', 'mod', 'mods', 'support', 'helper', 'help desk', 'helpdesk', 'reviewer', 'sky wolf', 'lucid winds', 'card workshop']
+  const STUDIO = ['skywolf', 'lucidwinds', 'cardworkshop']
+  // Letters from other alphabets that look like Latin ones, and the "small capitals": folded to the Latin letter
+  // before the word check, so "fuсk" with a Cyrillic "с" is the word it looks like (second eyes, finding 7).
+  const LOOKS = {
+    a: 'аαᴀа', b: 'вʙβ', c: 'сϲᴄ', d: 'ԁᴅ', e: 'еεᴇ', f: 'ꜰ', g: 'ɢ', h: 'һнʜη', i: 'іιɪӏ', j: 'јᴊ', k: 'кκᴋ', l: 'ʟ',
+    m: 'мᴍ', n: 'пɴ', o: 'оοᴏσ', p: 'рρᴘ', q: 'ԛ', r: 'гʀ', s: 'ѕꜱ', t: 'тτᴛ', u: 'υᴜ', v: 'ѵνᴠ', w: 'ԝᴡω', x: 'хχ', y: 'уʏγ', z: 'ᴢ',
+  }
+  const FOLD = {}
+  Object.keys(LOOKS).forEach(function (latin) { Array.from(LOOKS[latin]).forEach(function (ch) { FOLD[ch] = latin }) })
+  function foldLooks (s) { return Array.from(s).map(function (ch) { return FOLD[ch] || ch }).join('') }
   function plainLetters (s) { return s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase() }
 
   function checkWords (text) {
-    const t = plainLetters(text)
+    const t = foldLooks(plainLetters(text))
     if (/@/.test(t) || /(^|[^a-z])at[^a-z].*[^a-z]dot([^a-z]|$)/.test(t) || /(gmail|hotmail|yahoo|outlook|icloud|protonmail)/.test(t)) refuse('words_email')
     if ((t.match(/\p{Nd}/gu) || []).length >= 7) refuse('words_phone')
     if (/https?|www/.test(t) || /[a-z0-9]\.[a-z]{2,}/.test(t) || /(^|[^a-z])dot[ _-]*(com|net|org|io|gg|co|uk)([^a-z]|$)/.test(t)) refuse('words_web')
@@ -138,6 +153,9 @@
         BLOCKED_INSIDE.forEach(function (bad) { if (word.indexOf(bad) >= 0) refuse('words_blocked') })
       })
     })
+    // and with every gap taken out ("fu ck you", "kill your self"): only the long words, which do not hide in others
+    const squashed = folded.replace(/[^a-z]+/g, '')
+    BLOCKED_INSIDE.forEach(function (bad) { if (squashed.indexOf(bad) >= 0) refuse('words_blocked') })
   }
   function tidy (v) { return v.normalize('NFC').trim().replace(/ +/g, ' ') }
 
@@ -147,11 +165,16 @@
     checkWords(name)                                         // first, so an email is called an email
     const n = Array.from(name).length
     if (n < 3 || n > 20) refuse('name_length')
-    if (!/^[\p{Script=Latin}0-9 _-]+$/u.test(name) || !/\p{L}/u.test(name)) refuse('name_letters')
+    // plain Latin letters and the accented ones (U+00C0 to U+024F), digits, gaps: no "small capitals" or other
+    // letters that only look Latin (second eyes, finding 7)
+    if (!/^[A-Za-z0-9 _\-\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F]+$/.test(name) || !/\p{L}/u.test(name)) refuse('name_letters')
     // what makes two names "the same": big and small letters, accents, and which kind of gap
     const key = plainLetters(name).replace(/[ _-]+/g, ' ').trim()
     if (!key) refuse('name_letters')
     if (RESERVED.indexOf(key) >= 0) refuse('name_taken')
+    // a name that sounds like the studio or its helpers ("Sky Wolf Team", "Admin Help")
+    const squashed = key.replace(/ /g, '')
+    if (STAFF_WORDS.some(function (w) { return (' ' + key + ' ').indexOf(' ' + w + ' ') >= 0 }) || STUDIO.some(function (w) { return squashed.indexOf(w) >= 0 })) refuse('words_blocked')
     return { name: name, key: key }
   }
   function checkTitle (v) {
@@ -204,6 +227,50 @@
     }
     return Array.from(h).map(function (v) { return (v >>> 0).toString(16).padStart(8, '0') }).join('')
   }
+  // UTF-8 bytes, the same in every place this file runs (a lone half of a pair becomes U+FFFD, never an error)
+  function utf8 (s) {
+    const out = new Uint8Array(s.length * 3)
+    let o = 0
+    for (const ch of s) {
+      let c = ch.codePointAt(0)
+      if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd
+      if (c < 0x80) out[o++] = c
+      else if (c < 0x800) { out[o++] = 0xc0 | c >> 6; out[o++] = 0x80 | (c & 63) } else if (c < 0x10000) { out[o++] = 0xe0 | c >> 12; out[o++] = 0x80 | (c >> 6 & 63); out[o++] = 0x80 | (c & 63) } else { out[o++] = 0xf0 | c >> 18; out[o++] = 0x80 | (c >> 12 & 63); out[o++] = 0x80 | (c >> 6 & 63); out[o++] = 0x80 | (c & 63) }
+    }
+    return out.subarray(0, o)
+  }
+  // The request written the same way whatever order its fields came in, for the fingerprint kept in its receipt.
+  function stable (v) {
+    if (v === null || typeof v !== 'object') return v === undefined ? 'null' : JSON.stringify(v)
+    if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']'
+    return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined }).map(function (k) { return JSON.stringify(k) + ':' + stable(v[k]) }).join(',') + '}'
+  }
+  // Is this request bigger than "most" letters, or deeper than a request can be? Walks it without copying
+  // anything, and stops as soon as it knows (second eyes, finding 12: never read a huge body into memory again).
+  function tooBig (req, most) {
+    let size = 0
+    const todo = [[req, 0]]
+    while (todo.length) {
+      const next = todo.pop(), v = next[0]
+      if (next[1] > 8) return true
+      if (typeof v === 'string') size += v.length
+      else if (Array.isArray(v)) {
+        size += v.length + 2
+        if (size > most) return true
+        for (let i = 0; i < v.length; i++) todo.push([v[i], next[1] + 1])
+      } else if (v && typeof v === 'object') {
+        size += 2
+        for (const k in v) {
+          if (!Object.prototype.hasOwnProperty.call(v, k)) continue
+          size += k.length + 1
+          if (size > most) return true
+          todo.push([v[k], next[1] + 1])
+        }
+      } else size += 8
+      if (size > most) return true
+    }
+    return false
+  }
   function hex (bytes) { let s = ''; for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0'); return s }
   function textBytes (s) { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b }
   function sameText (a, b) {                                 // takes the same time wherever they differ
@@ -239,9 +306,10 @@
   const cardIdOf = function (artId, number) { return artId + '-' + number }   // so a number can not be given twice
   const isRev = function (v) { return Number.isSafeInteger(v) && v > 0 }
   const dayOf = function (now) { return new Date(now).toISOString().slice(0, 10).replace(/-/g, '') }
-  function cardList (v, most) {                              // a list of card ids, none twice
-    if (!Array.isArray(v) || !v.every(isCardId)) refuse('bad_request')
+  function cardList (v, most) {                              // a list of card ids, none twice (its length first)
+    if (!Array.isArray(v)) refuse('bad_request')
     if (v.length > most) refuse('too_many_cards')
+    if (!v.every(isCardId)) refuse('bad_request')
     if (new Set(v).size !== v.length) refuse('bad_request')
     return v.slice()
   }
@@ -251,10 +319,14 @@
   // (where it was taken, when, by which phone), comments, and anything after the end are left out.
   // One width, one height, 8 bits, grey or colour, and not so many passes that reading it takes for ever.
   const JFIF = [0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]
+  // Tables (how the picture is coded) are kept one by one, and ONLY those a scan really uses: a note hidden in a
+  // table no scan uses is dropped (second eyes, finding 13). A quantization table defined twice is refused.
   function cleanJpeg (b) {
     if (b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8) refuse('picture_bad')
-    const keep = []
+    const keep = [], current = {}, quantOf = {}
     let at = 2, frames = 0, scans = 0
+    const table = function (marker, key, from, to) { const unit = { marker: marker, bytes: b.subarray(from, to), used: false }; current[key] = unit; keep.push(unit) }
+    const use = function (key) { if (!current[key]) refuse('picture_bad'); current[key].used = true }
     for (;;) {
       if (at + 2 > b.length || b[at] !== 0xff) refuse('picture_bad')
       while (b[at + 1] === 0xff) at++                        // padding
@@ -270,15 +342,41 @@
         if (((b[at + 5] << 8) | b[at + 6]) !== CAPS.pictureHeight || ((b[at + 7] << 8) | b[at + 8]) !== CAPS.pictureWidth) refuse('picture_size')
         for (let i = 0; i < parts; i++) {
           const hv = b[at + 11 + i * 3], h = hv >> 4, v = hv & 15
-          if (h < 1 || h > 4 || v < 1 || v > 4) refuse('picture_bad')
+          if (h < 1 || h > 4 || v < 1 || v > 4 || b[at + 12 + i * 3] > 3) refuse('picture_bad')
+          quantOf[b[at + 10 + i * 3]] = b[at + 12 + i * 3]
         }
-        keep.push(b.subarray(at, end))
+        keep.push({ bytes: b.subarray(at, end), used: true })
       } else if (m === 0xda) {
         if (!frames || ++scans > CAPS.pictureScans) refuse('picture_bad')
+        const ns = b[at + 4]
+        if (ns < 1 || ns > 4 || len !== 6 + ns * 2) refuse('picture_bad')
+        const ss = b[at + 5 + ns * 2], se = b[at + 6 + ns * 2], ah = b[at + 7 + ns * 2] >> 4
+        for (let i = 0; i < ns; i++) {
+          const id = b[at + 5 + i * 2], t = b[at + 6 + i * 2]
+          if (!(id in quantOf)) refuse('picture_bad')
+          use('q' + quantOf[id])
+          if (ss === 0 && ah === 0) use('h0' + (t >> 4))      // the first pass over the plain colour of each block
+          if (se > 0) use('h1' + (t & 15))                     // the detail
+        }
         while (end < b.length && !(b[end] === 0xff && b[end + 1] !== 0 && !(b[end + 1] >= 0xd0 && b[end + 1] <= 0xd7))) end++
-        keep.push(b.subarray(at, end))
-      } else if (m === 0xc4 || m === 0xdb || m === 0xdd) {
-        keep.push(b.subarray(at, end))
+        keep.push({ bytes: b.subarray(at, end), used: true })
+      } else if (m === 0xc4) {                                 // Huffman tables, one or more
+        for (let p = at + 4; p < end;) {
+          const tc = b[p] >> 4, th = b[p] & 15
+          let n = 0
+          if (tc > 1 || th > 3 || p + 17 > end) refuse('picture_bad')
+          for (let i = 1; i <= 16; i++) n += b[p + i]
+          if (p + 17 + n > end) refuse('picture_bad')
+          table(0xc4, 'h' + tc + th, p, p + 17 + n); p += 17 + n
+        }
+      } else if (m === 0xdb) {                                 // quantization tables, one or more
+        for (let p = at + 4; p < end;) {
+          const size = b[p] >> 4 ? 128 : 64, tq = b[p] & 15
+          if (b[p] >> 4 > 1 || tq > 3 || p + 1 + size > end || current['q' + tq]) refuse('picture_bad')
+          table(0xdb, 'q' + tq, p, p + 1 + size); p += 1 + size
+        }
+      } else if (m === 0xdd) {
+        keep.push({ bytes: b.subarray(at, end), used: true })
       } else if (m === 0xee && len >= 14 && b[at + 4] === 0x41 && b[at + 5] === 0x64 && b[at + 15] !== 1) {
         refuse('picture_bad')                                // an Adobe file in another kind of colour
       } else if (!((m >= 0xe0 && m <= 0xef) || m === 0xfe)) {
@@ -287,12 +385,18 @@
       at = end
     }
     if (!frames || !scans) refuse('picture_bad')
+    const pieces = keep.filter(function (k) { return k.used }).map(function (k) {
+      if (!k.marker) return k.bytes
+      const n = k.bytes.length + 2, out = new Uint8Array(n + 2)
+      out.set([0xff, k.marker, n >> 8, n & 255]); out.set(k.bytes, 4)
+      return out
+    })
     let size = 2 + JFIF.length + 2
-    keep.forEach(function (k) { size += k.length })
+    pieces.forEach(function (k) { size += k.length })
     const out = new Uint8Array(size)
     out.set([0xff, 0xd8].concat(JFIF))
     let o = 2 + JFIF.length
-    keep.forEach(function (k) { out.set(k, o); o += k.length })
+    pieces.forEach(function (k) { out.set(k, o); o += k.length })
     out.set([0xff, 0xd9], o)
     return out
   }
@@ -452,7 +556,7 @@
   // A block is kept twice: in the blocker's own list, by the other's name tag (what the blocker sees), and in
   // cwBlocks by the two sign-ins (read by nobody, never shown), so leaving and joining again with the same
   // account does not shed it. A new account does: it is another sign-in.
-  const accountBlockPath = function (byUid, ofUid) { return 'cwBlocks/' + sha256(textBytes(unescape(encodeURIComponent(byUid + '/' + ofUid)))) }
+  const accountBlockPath = function (byUid, ofUid) { return 'cwBlocks/' + sha256(utf8(byUid + '/' + ofUid)) }
   async function blocked (c, a, b) {                         // a and b are {uid, user}
     const found = await c.d.all([userPath(a.uid) + '/blocks/' + b.user.pid, userPath(b.uid) + '/blocks/' + a.user.pid,
       accountBlockPath(a.uid, b.uid), accountBlockPath(b.uid, a.uid)])
@@ -532,8 +636,8 @@
       const r = c.req
       if (['paper', 'studio', 'imported'].indexOf(r.kind) < 0) refuse('bad_request')
       const title = checkTitle(r.title), medium = checkMedium(r.medium)
-      const me = await myself(c)
-      c.spend('artworks')
+      const me = await myself(c), asking = r.askReview === true
+      if (!asking) c.spend('artworks')                         // (asking for review is counted as a report instead: finding 14)
       if (!c.call.facts) c.call.facts = await readPicture(c.env, r.jpegBase64)   // once, though the transaction may run again
       const facts = c.call.facts
       const bands = [0, 1, 2, 3].map(function (n) { return 'cwBands/' + n + '_' + facts.fp.slice(n * 4, n * 4 + 4) })
@@ -551,16 +655,17 @@
       const ask = found[1]
       if (near && !(ask && ask.by === c.uid && ask.state === 'kept')) {
         if (ask) refuse(ask.by === c.uid && ask.state === 'open' ? 'in_review' : 'near_picture')
-        if (r.askReview !== true) refuse('near_picture', { canAsk: true })
-        c.refund('artworks'); c.spend('reports')
+        if (!asking) refuse('near_picture', { canAsk: true })
+        c.spend('reports')
         c.d.create(askPath, { artId: near, cardId: null, sid: null, by: c.uid, reason: 'not_a_copy', words: '', title: title, at: c.now, state: 'open' })
-        c.d.create(askPath + '/pic/full', { jpeg: facts.bytes, size: facts.bytes.length })
+        c.d.set(askPath + '/pic/full', { jpeg: facts.bytes, size: facts.bytes.length })   // set: one left behind must not stop the next (finding 14)
         return c.soft('in_review')
       }
+      if (asking) c.spend('artworks')
       const artId = c.id()
       const art = {
         artistPid: me.pid, artistName: me.displayName, title: title, medium: medium, kind: r.kind,
-        made: 1, retired: 0, lost: 0, removed: 0, status: 'live', sealed: false, issuedAt: c.now, sha: facts.sha, fp: facts.fp,
+        made: 1, retired: 0, lost: 0, removed: 0, status: 'live', sealed: false, issuedAt: c.now - c.now % DAY, sha: facts.sha, fp: facts.fp,   // the day only: not when the artist is awake (finding 13)
       }
       c.d.create(artPath(artId), art)
       KEEP.put(c.d, artId, facts)
@@ -713,7 +818,7 @@
       const r = c.req, words = r.words === undefined || r.words === null ? '' : r.words
       if (!isId(r.artId)) refuse('bad_request')
       if (['unkind', 'rude', 'real_person', 'not_their_art', 'private_info', 'other'].indexOf(r.reason) < 0) refuse('report_why')
-      if (typeof words !== 'string' || Array.from(words).length > 200) refuse('report_long')
+      if (typeof words !== 'string' || words.length > 800 || Array.from(words).length > 200) refuse('report_long')   // the length first
       const me = await myself(c)
       let sees = false
       if (isCardId(r.cardId)) {
@@ -727,11 +832,22 @@
         })
       }
       if (!sees) refuse('report_what')
+      // An artist can not report their own work, and one person's reports of one artwork are ONE report (the
+      // newest words). The reviewer's list is one record an artwork, "most different people first" (finding 15).
+      const art = await c.d.get(artPath(r.artId))
+      if (art && art.artistPid === me.pid) refuse('report_own')
       c.spend('reports')
-      c.d.create('cwReports/' + c.id(), {
+      const who = sha256(utf8(c.uid + '/' + r.artId)).slice(0, 32), mine = 'cwReports/' + who, sumPath = 'cwReports/art-' + r.artId
+      const found = await c.d.all([mine, sumPath]), was = found[0], sum = found[1]
+      c.d.set(mine, {
         artId: r.artId, cardId: isCardId(r.cardId) ? r.cardId : null, sid: isId(r.sid) ? r.sid : null,
-        by: c.uid, reason: r.reason, words: words, at: c.now, state: 'open',
+        by: c.uid, reason: r.reason, words: words, at: c.now, first: was ? was.first || was.at : c.now, state: 'open',
       })
+      if (!was) {
+        const reasons = Object.assign({}, sum && sum.reasons)
+        reasons[r.reason] = (reasons[r.reason] || 0) + 1
+        c.d.set(sumPath, { artId: r.artId, people: (sum ? sum.people : 0) + 1, reasons: reasons, first: sum ? sum.first : c.now, last: c.now, state: 'open' })   // someone new: back on the list
+      }
       return {}
     },
 
@@ -913,6 +1029,15 @@
       met.forEach(function (m) { d.delete(path + '/met/' + m.id) })
       return { done: false }
     }
+    // the old tables I sat at (kept a week) lose my tag and my name, so a stranger who later takes the name
+    // is never shown there as me (second eyes, finding 13)
+    for (const side of ['host', 'guest']) {
+      const rows = await d.list('cwSessions', side + 'Pid', me.pid, 100)
+      if (rows.length) {
+        rows.forEach(function (r) { const f = {}; f[side + 'Pid'] = null; f[side + 'Name'] = LEFT_PERSON; d.update(sessionPath(r.id), f) })
+        return { done: false }
+      }
+    }
     // people who blocked me without ever trading with me keep my name in their list too
     const against = await d.list('cwBlocks', 'of', c.uid, 200)
     if (await renameBlockers(c, against.map(function (r) { return r.data.blocker }), me.pid, LEFT_PERSON)) return { done: false }
@@ -1017,11 +1142,15 @@
       id: function () { return hex(env.random(16)) },          // 128 random bits
     }
   }
+  // A receipt answers a repeat only if it is the SAME request: the same operation and the same body (finding 9:
+  // a "take back my yes" sent with the id of the yes must not be told "ok"). Worked out once a call.
+  function bodyOf (req, call) { if (!call.body) call.body = sha256(utf8(stable(req))); return call.body }
+  function sameRequest (receipt, req, call) { return receipt.op === req.op && (!receipt.body || receipt.body === bodyOf(req, call)) }
   async function attempt (tx, env, caller, req, call) {
     const c = context(tx, env, caller, req, call)
     const limitsPath = 'cwLimits/' + c.uid + '_' + dayOf(c.now)
     const found = await c.d.all([c.receiptPath, limitsPath])
-    if (found[0]) return found[0].op === req.op ? found[0].answer : no('bad_request')
+    if (found[0]) return sameRequest(found[0], req, call) ? found[0].answer : no('bad_request')
     const used = {}, kept = {}                                  // kept: counted even when the answer is no
     DAILY.forEach(function (k) { used[k] = (found[1] && found[1][k]) || 0; kept[k] = used[k] })
     if (used.calls >= CAPS.calls) return no('cap', { calls: 'over' })   // (the shell then stops asking the database about them)
@@ -1036,7 +1165,7 @@
     try {
       const out = await OPS[req.op](c)
       answer = out.ok === false ? out : Object.assign({ ok: true }, out)
-      if (!READS[req.op]) c.d.create(c.receiptPath, { uid: c.uid, op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })
+      if (!READS[req.op]) c.d.create(c.receiptPath, { uid: c.uid, op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.now + CAPS.keepReceipt })
       c.d.set(limitsPath, Object.assign(used, stamp))
     } catch (e) {
       if (!(e instanceof Refusal)) throw e
@@ -1050,17 +1179,17 @@
   }
   // Work done in many small transactions (leaving, clearing a name): each step is one; calling again carries on.
   async function steps (env, caller, req, step, words) {
-    const start = env.now()
+    const start = env.now(), call = {}
     for (let n = 0; ; n++) {
       const out = await env.run(async function (tx) {
-        const c = context(tx, env, caller, req, {})
+        const c = context(tx, env, caller, req, call)
         const receipt = await c.d.get(c.receiptPath)
-        if (receipt) return receipt.op === req.op ? receipt.answer : no('bad_request')
+        if (receipt) return sameRequest(receipt, req, call) ? receipt.answer : no('bad_request')
         let r
         try { r = await step(c) } catch (e) { if (e instanceof Refusal) return no(e.code, e.more); throw e }
         const answer = { ok: true, done: r.done }
         if (words) answer.words = SAY[r.done ? words[0] : words[1]]
-        if (r.receipt) c.d.create(c.receiptPath, { op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })
+        if (r.receipt) c.d.create(c.receiptPath, { op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.now + (req.op === 'leave' ? CAPS.keepLeaveReceipt : CAPS.keepReceipt) })
         c.d.flush()
         return answer
       })
@@ -1094,6 +1223,7 @@
     if (!req || typeof req !== 'object' || typeof req.op !== 'string') return no('bad_request')
     // no "_" in a request id: "uid_requestId" must not be readable two ways
     if (typeof req.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(req.requestId)) return no('bad_request')
+    if (tooBig(req, CAPS.requestSize)) return no(typeof req.jpegBase64 === 'string' && req.jpegBase64.length > Math.ceil(CAPS.pictureBytes / 3) * 4 ? 'picture_big' : 'bad_request')
     if (req.op === 'leave') return leave(env, caller, req)
     if (req.op === 'clearName') return clearName(env, caller, req)
     if (req.op === 'tradeLook') return look(env, caller, req)

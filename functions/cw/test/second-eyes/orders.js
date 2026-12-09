@@ -4,6 +4,8 @@
  * (test/promise.js) checks every line of the promise over the whole store.
  *   CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js node test/second-eyes/orders.js [orders per race, default 60]
  * "HELD" means the server held. "BROKE" means the attack worked.
+ * Job 287 (9 Dec) turned the "take back my yes" retry round (finding 9): it now expects the server to refuse it.
+ * The late "leave" (finding 10) now prints HELD; the late addCopy still prints BROKE (left: see NOTES.md).
  */
 'use strict'
 const assert = require('assert')
@@ -118,14 +120,25 @@ const codes = out => out.map(o => o.thrown ? 'thrown' : o.ok ? (o.traded === tru
   })
 
   // ── retries ──
-  await one('a "take back my yes" with the same request id as the yes: the server answers "ok" and keeps the yes', async w => {
-    const a = yes(await w.ask(A, issue(pics[2]))), s = await w.sit(A, B); yes(await w.put(A, s, [a.cardId]))
+  await race('a "take back my yes" with the same request id as the yes is refused, not told "ok" (finding 9)', async w => {
+    const a = yes(await w.ask(A, issue(pics[2]))), s = await w.sit(A, B); yes(await w.put(A, s, [a.cardId])); w.a = a; w.sid = s
     const id = 'same-id-0002', rev = w.s(s).rev
-    const y = yes(await w.ask(A, { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: true }))
-    const n = await w.ask(A, { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: false })   // a phone that reused its id
-    assert.deepStrictEqual(n, y); assert.equal(w.s(s).confirm.host, rev)
-    const t = yes(await w.ask(B, { op: 'tradeConfirm', sid: s, rev, yes: true })); assert.equal(t.traded, true); assert.equal(w.card(a.cardId).holderUid, B)
-    return 'A was told ok to "no", the yes stood, B said yes, the card moved'
+    w.y = yes(await w.ask(A, { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: true }))
+    return [{ uid: A, req: { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: false } },                   // a phone that reused its id
+      { uid: A, req: { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: true } }]                           // and the honest retry of the yes
+  }, (w, out) => {
+    assert.equal(out[0].code, 'bad_request', 'the changed body was answered ' + JSON.stringify(out[0]))
+    assert.deepStrictEqual(out[1], w.y, 'the honest retry was not answered from its receipt')
+    assert.equal(w.s(w.sid).confirm.host, w.s(w.sid).rev)
+    return codes(out)
+  })
+  await one('the same request id sent for another operation, or with another card', async w => {
+    const a = yes(await w.ask(A, issue(pics[3]))), r = { requestId: 'same-id-0003', op: 'addCopy', artId: a.artId }
+    yes(await w.ask(A, r)); const other = yes(await w.ask(A, issue(pics[4])))
+    assert.equal((await w.ask(A, { requestId: 'same-id-0003', op: 'addCopy', artId: other.artId })).code, 'bad_request')
+    assert.equal((await w.ask(A, { requestId: 'same-id-0003', op: 'retire', cardId: a.cardId })).code, 'bad_request')
+    assert.deepEqual(await w.ask(A, Object.assign({}, { artId: a.artId, op: 'addCopy', requestId: 'same-id-0003' })), { ok: true, artId: a.artId, cardId: a.artId + '-2', number: 2, made: 2 })   // fields in another order: the same request
+    throw new Error('refused both, and the true repeat (its fields in another order) answered from its receipt')
   })
   await one('a request whose slip has gone (a day and more later) is done a second time', async w => {
     const a = yes(await w.ask(A, issue(pics[4]))), r = { requestId: 'late-copy-0001', op: 'addCopy', artId: a.artId }
@@ -139,7 +152,9 @@ const codes = out => out.map(o => o.thrown ? 'thrown' : o.ok ? (o.traded === tru
     assert.equal(yes(await w.ask(A, r)).done, true); yes(await w.ask(A, { op: 'join', displayName: 'ann again', ageOk: true }))
     w.time += 49 * 3600e3; w.store.rows('cwReceipts').forEach(x => { if (x.data.ttl < w.time) w.store.plant('cwReceipts/' + x.id, null) })
     const art = yes(await w.ask(A, issue(pics[5])))
-    yes(await w.ask(A, r)); assert.equal(w.store.read('cwUsers/' + A), null); assert.equal(w.card(art.cardId).status, 'lost')
+    yes(await w.ask(A, r))
+    // (job 287, finding 10: the "done" of a leave is kept 30 days, so the late one is answered from it and does nothing)
+    if (w.store.read('cwUsers/' + A) && w.store.read('cwUsers/' + A).status === 'active' && w.card(art.cardId).status === 'held') throw new Error('the late leave was answered "done" from its receipt; the new account and its card are untouched')
     return 'the new account, its name and its new card (now "lost") are gone'
   })
 

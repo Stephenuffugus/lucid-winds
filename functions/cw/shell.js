@@ -45,6 +45,15 @@ function letIn (uid, op) {
   return true
 }
 
+// What a log line holds: which operation (a plain word, else "other"), the error's code, and the first 200 signs
+// of its message with every long run of letters and digits cut out. Never the request: no body, no picture,
+// no words a person wrote, no code (second eyes, finding 3). One line, only when something failed.
+function logLine (op, err) {
+  const name = typeof op === 'string' && /^[A-Za-z]{1,20}$/.test(op) ? op : 'other'
+  const code = err && (typeof err.code === 'string' || typeof err.code === 'number') ? String(err.code).slice(0, 30) : ''
+  const message = String((err && err.message) || err).slice(0, 200).replace(/[A-Za-z0-9+/=_-]{32,}/g, '[cut]').replace(/[\r\n]+/g, ' ')
+  return '[cw] op=' + name + ' failed: ' + code + ' ' + message
+}
 // The core keeps times as plain numbers. The database's own clean-up wants its own kind of time in "ttl".
 function toDb (data) {
   const out = Object.assign({}, data)
@@ -86,11 +95,10 @@ async function answer (request, db) {
     if (out.calls === 'over') house.over.add(uid)
     return out
   } catch (err) {
-    // what failed, never what was sent: a request holds a picture and people's words
-    logger.error('[cw] op=%s failed: %s', String(req.op).slice(0, 20), err && err.message)
+    logger.error(logLine(req.op, err))
     return no(core, 'try_again')
   }
 }
 
 exports.cw = onCall(OPTIONS, function (request) { return answer(request, getFirestore()) })
-exports.forTests = { answer: answer, house: house, HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, PERSON_CALLS_A_DAY: PERSON_CALLS_A_DAY, PERSON_LEAVES_A_DAY: PERSON_LEAVES_A_DAY, OPTIONS: OPTIONS }
+exports.forTests = { answer: answer, logLine: logLine, house: house, HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, PERSON_CALLS_A_DAY: PERSON_CALLS_A_DAY, PERSON_LEAVES_A_DAY: PERSON_LEAVES_A_DAY, OPTIONS: OPTIONS }
