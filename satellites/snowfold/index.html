@@ -21,7 +21,7 @@ var SF_NAME = {
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
 <title>Snip-A-Flake</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261209a">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -46,13 +46,17 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);bottom:6px;text-align:center;font-size:15px;line-height:1.35;color:var(--frost);pointer-events:none;transition:opacity .4s;background:#0b1424cc;border-radius:14px;padding:4px 12px}
 #hint:empty{display:none}
+#hint{white-space:pre-line}
 /* (5 Dec) the day you come back: one line on the first screen, a button to the street */
 #comeBack{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:3;width:max-content;max-width:calc(100% - 24px);min-height:48px;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;border-radius:24px;border:1px solid var(--amber);background:#16243df0;color:var(--frost);font-size:16px;box-shadow:0 0 16px #f0b46a40}
 #comeBack svg{width:22px;height:22px;flex:none;stroke:var(--amber);fill:none;stroke-width:1.8;stroke-linejoin:round}
 #comeBack svg .lit{fill:var(--amber);stroke:none}
 .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 8px calc(8px + var(--sb))}
 #winTools{grid-template-columns:repeat(4,1fr)}#albTools{grid-template-columns:1fr 1fr}
-#revTools{grid-template-columns:repeat(4,1fr)}
+#revTools{grid-template-columns:repeat(4,1fr);position:relative}
+#revWait{display:none}
+#revTools.wait #revWait{display:flex;position:absolute;left:8px;right:8px;top:6px;bottom:calc(8px + var(--sb));margin:0;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.25;color:var(--frost)}
+#revTools.wait .t{visibility:hidden}
 #printImg{display:block;width:100%;max-width:420px;margin:0 auto 12px;background:#fff;border-radius:4px;-webkit-touch-callout:default}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .ft{background:#14223a;border:1px solid var(--line);border-radius:12px;padding:4px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;line-height:1.15;min-height:48px}
@@ -242,6 +246,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
     <button class="t go" id="bOpen"><svg viewBox="0 0 24 24"><path d="M12 21V8M12 21 6 6M12 21l6-15"/><path d="M4 13l-1.5-4M20 13l1.5-4"/></svg>Open it</button>
   </nav>
   <nav class="tools hide" id="revTools">
+    <p id="revWait" role="status" aria-live="polite"></p>
     <button class="t" id="rBack"><svg viewBox="0 0 24 24"><path d="M12 21V6M12 21 8 5M12 21l4-16"/></svg>Fold it back</button>
     <button class="t" id="rPng"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>Save picture</button>
     <button class="t" id="rPrint"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11l6 6M9 17l6-6"/></svg>Real paper</button>
@@ -1958,46 +1963,65 @@ function paintBeat(c, img, g, b, u, cam) {
   });
 }
 function startReveal(opt) {
-  opt = opt || {};
+  opt = opt || {}; var t0 = performance.now();          // the open's clock starts at the tap, before the paper is drawn
   if (tremble) settleTremble();
   if (drag) endDrag();
   var big = Math.round(Math.min(W, H - 34) * 0.48 * dpr * (g.lin ? 1.1 : 1));
   var img = renderFlake(sheet, Math.max(120, big), { mask: mask }), hi = null, want = L.fit.s * dpr;
   if (want > img.k * 1.3) hi = renderFlake(sheet, Math.round(Math.min(1.4, want) * (g.lin ? g.n * g.PW / 2 : RAD)), { mask: mask });
   var bs = PS.beats(g);
-  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'intro', bits: [], hi: hi, gift: !!opt.gift, again: !!opt.again, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet) };
+  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'intro', bits: [], hi: hi, gift: !!opt.gift, again: !!opt.again, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet), wall: t0 };
   rev.cams = revCams(g, bs, false);          // from the view as it is now, zoomed or not, so nothing jumps
   view = 'reveal'; falling = [];
   $('cutTools').classList.add('hide'); $('revTools').classList.remove('hide'); $('zoomBox').classList.add('hide');
   Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = true; });
+  $('revTools').classList.add('wait'); revWait();
   $('hint').textContent = '';
+}
+/* (9 Dec) WHILE THE PAPER OPENS the four buttons are not shown; in their place a line counts the folds as they open,
+   so something changes at least every half second and nobody stares at grey buttons */
+function revWait() {
+  if (!rev) return; var n = rev.bs.length, k = Math.min(n, rev.k + 1);
+  if (rev.waitK === k) return; rev.waitK = k;
+  $('revWait').textContent = 'Opening fold ' + k + ' of ' + n + '\u2026';
 }
 function revLayout() {
   if (!rev) return;
   /* the first camera is the cut view's: but only once, at the start; after a resize everything is refitted */
   rev.cams = revCams(rev.g, rev.bs, true);
 }
-var REV = { intro: 0.35, per: 0.8, gap: 0.38 };
-function revTiming() { var n = rev.bs.length, per = reduce ? 0.3 : n > 3 ? 0.62 : REV.per; return { per: per, gap: reduce ? 0.12 : n > 3 ? 0.28 : REV.gap, intro: reduce ? 0.1 : REV.intro }; }
+/* (9 Dec) THE OPEN IS A SHOW, NOT WORK: the paper is drawn once at the tap (tens of ms); the seconds after were the
+   unfolding alone, 2.4 s (four points) to 4.6 s (the star) by design, and longer still on a slow phone, whose frames
+   past 50 ms slowed the clock (measured at 390 x 844: 3.8 s; with the processor slowed four times 10.9 s). Now every
+   fold opens in 1.5 s of motion (intro + beats + gaps), timed by the wall clock from the tap (a frame may carry up to
+   a second; the drawing at the tap counts), so the open is done inside two seconds on a slow phone too. */
+var REV = { intro: 0.15, most: 1.5, per: 0.55 };
+function revTiming() {
+  var n = rev.bs.length, intro = reduce ? 0.1 : REV.intro, per = Math.min(reduce ? 0.3 : REV.per, (REV.most - intro - 0.05) / (n + 0.4 * (n - 1)));
+  return { per: per, gap: per * 0.4, intro: intro };
+}
 function revTap() { if (!rev || rev.phase === 'done') return; rev.hurry = true; }
 function drawReveal(now, dt) {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(cutBackdrop(), 0, 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); snowScale = 1; drawSnow(cx, W, H, dt, 46, null);
-  var r = rev, tm = revTiming(), n = r.bs.length;
-  r.t += dt * (r.hurry ? 3 : 1);
-  cx.imageSmoothingQuality = 'high';
-  if (r.phase === 'intro') { paintBeat(cx, revImg(r, r.cams[0]), r.g, r.bs[0], 0, r.cams[0]); if (r.t >= tm.intro) { r.phase = 'beat'; r.t = 0; beatSound(0); } }
-  else if (r.phase === 'beat') {
-    var u = Math.min(1, r.t / tm.per), e = ease(u);
-    var cm = lerpCam(r.cams[r.k], r.cams[r.k + 1], e); paintBeat(cx, revImg(r, cm), r.g, r.bs[r.k], e, cm);
-    if (u >= 1) { r.phase = 'gap'; r.t = 0; creaseSound(); }
-  } else if (r.phase === 'gap') {
-    paintBeat(cx, revImg(r, r.cams[r.k + 1]), r.g, r.bs[r.k], 1, r.cams[r.k + 1]);
-    if (r.t >= (r.k === n - 1 ? 0.05 : tm.gap)) {
-      r.k++; r.t = 0;
-      if (r.k >= n) revDone(); else { r.phase = 'beat'; beatSound(r.k); }
-    }
+  var r = rev, tm = revTiming(), n = r.bs.length, wall = r.wall ? Math.min(1, Math.max(0, (now - r.wall) / 1000)) : 0;
+  r.wall = now; r.t += wall * (r.hurry ? 3 : 1);
+  /* (9 Dec) the time past the end of a step carries into the next, and several steps may pass in one slow frame. Each
+     step used to start again from nothing and take one whole frame at least: with 350 ms frames the seven steps of six
+     points took 2.5 s whatever their length. */
+  for (var go = 0; go < 4 * n + 4 && r.phase !== 'done'; go++) {
+    var len = r.phase === 'intro' ? tm.intro : r.phase === 'beat' ? tm.per : r.k === n - 1 ? 0.05 : tm.gap;
+    if (r.t < len) break;
+    r.t -= len;
+    if (r.phase === 'intro') { r.phase = 'beat'; beatSound(0); }
+    else if (r.phase === 'beat') { r.phase = 'gap'; creaseSound(); }
+    else { r.k++; if (r.k >= n) revDone(); else { r.phase = 'beat'; beatSound(r.k); revWait(); } }
   }
+  cx.imageSmoothingQuality = 'high';
+  if (r.phase === 'intro') paintBeat(cx, revImg(r, r.cams[0]), r.g, r.bs[0], 0, r.cams[0]);
+  else if (r.phase === 'beat') {
+    var e = ease(Math.min(1, r.t / tm.per)), cm = lerpCam(r.cams[r.k], r.cams[r.k + 1], e); paintBeat(cx, revImg(r, cm), r.g, r.bs[r.k], e, cm);
+  } else if (r.phase === 'gap') paintBeat(cx, revImg(r, r.cams[r.k + 1]), r.g, r.bs[r.k], 1, r.cams[r.k + 1]);
   if (r.phase === 'done') {
     r.td = (r.td || 0) + dt;
     var cam = r.cams[n], br = reduce ? 0 : Math.sin(r.td * 0.9) * 0.012;
@@ -2033,10 +2057,13 @@ function revDone() {
   }
   chime(); vib([10, 60, 14]);
   Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = false; });
+  $('revTools').classList.remove('wait');
   var pk = streetState().pick;
   $('hint').textContent = r.gift ? 'Someone cut this for you. Hang it, or fold it back and cut more.' : pk && !streetState().lit[pk] ? 'Hang it to light window ' + pk + ' on the street.' : 'Hang it in the window, or fold it back and cut more.';
+  /* (9 Dec) a new fold: first where this flake is kept, then the news on a line of its own (it used to say only
+     "A new fold is ready: four points.", which read as if the flake had been swapped for new paper) */
   var nf = r.again ? '' : finishedFlake(r.code);
-  if (nf) $('hint').textContent = pk && !streetState().lit[pk] && !r.gift ? 'Hang it to light window ' + pk + '. ' + nf : nf;
+  if (nf) $('hint').textContent = (r.gift ? 'Someone cut this for you. Hang it, and your album keeps it.' : pk && !streetState().lit[pk] ? 'Hang it to light window ' + pk + '. Your album keeps it.' : 'Hang it, and your album keeps it.') + '\n' + nf;
 }
 function endReveal() { rev = null; view = 'cut'; $('revTools').classList.add('hide'); $('cutTools').classList.remove('hide'); hintNow(); }
 function drawScissors(d) {
@@ -2061,16 +2088,68 @@ var GUIDES = [
   [[0.15, 540], [0.6, 400], [1.4, 420]],         // the points: from the edge across the corner to the other fold
   [[-0.4, 330], [0.55, 290], [-0.4, 250]]        // the lace: a small notch into a folded side
 ];
-function guideNow() {
-  if (save.taught || gifting || g.kind !== 'sector') return null;
-  var n = sheet.strokes.length, gd = n < 2 ? GUIDES[n] : null;
-  if (!gd) return null;
-  /* a guide is only shown where there is still paper to follow it on: after a cut of one's own across the middle,
-     the notch guide would float in empty air */
-  var q = gd[1], a = q[0] * g.th, x = Math.round(q[1] * Math.sin(a)), y = Math.round(q[1] * Math.cos(a));
-  if (!PS.inside(g, x + 0.5, y + 0.5) || !mask[y * g.MW + x]) return null;
-  return gd;
+/* (9 Dec) THE COACH NEVER SAYS DONE TO A STEP THAT WAS NOT DONE. It used to move on after any cut at all. Now a step is
+   done when the cuts made since it began pass within half a fingertip (COACH_PX on the screen at the whole paper, never
+   under 24 cells) of 85 in 100 of its dashes; a cut that misses them by a finger (40 px) follows none. A cut that follows part of them is on its way. A cut that follows none leaves the same
+   dashes up for one more cut, with a kind word and nothing against it; after a second such cut the coach goes on to
+   the next step all the same. It never blocks a cut and never undoes one. Worked out from the cuts on the sheet alone
+   (nothing new is saved), so undo, redo and a reload agree; worked out again only when the cuts change. */
+var COACH_PX = 26, COACH_TOL = 24, coachMemo = null;
+function guideCells(gd) {                     // the dashes as points every 4 cells, only where they lie on the wedge
+  var out = [];
+  for (var i = 1; i < gd.length; i++) {
+    var a0 = gd[i - 1][0] * g.th, a1 = gd[i][0] * g.th, x0 = gd[i - 1][1] * Math.sin(a0), y0 = gd[i - 1][1] * Math.cos(a0),
+      x1 = gd[i][1] * Math.sin(a1), y1 = gd[i][1] * Math.cos(a1), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
+    for (var k = i > 1 ? 1 : 0; k <= n; k++) { var x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (PS.inside(g, x, y)) out.push(x, y); }
+  }
+  return out;
 }
+function coverOf(pts, strokes) {              // the share of those points that a cut passed near
+  var hit = 0, T2 = COACH_TOL * COACH_TOL;
+  for (var i = 0; i < pts.length; i += 2) {
+    var px = pts[i], py = pts[i + 1], near = false;
+    for (var s = 0; s < strokes.length && !near; s++) {
+      var p = strokes[s].p;
+      if (p.length === 2) near = (p[0] - px) * (p[0] - px) + (p[1] - py) * (p[1] - py) <= T2;
+      for (var k = 2; k < p.length && !near; k += 2) {
+        var ax = p[k - 2], ay = p[k - 1], dx = p[k] - ax, dy = p[k + 1] - ay, L2 = dx * dx + dy * dy, t = L2 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t; var ex = px - ax - t * dx, ey = py - ay - t * dy; near = ex * ex + ey * ey <= T2;
+      }
+    }
+    if (near) hit++;
+  }
+  return pts.length ? hit / (pts.length / 2) : 0;
+}
+function coach() {
+  var st = sheet.strokes, n = st.length, m = coachMemo, tol = Math.max(24, COACH_PX / (L.fit && L.fit.s || 1));
+  if (m && m.st === st && m.n === n && m.last === st[n - 1] && m.g === g && m.tol === tol) return m.c;
+  var c = { step: 0, miss: 0, passed: 0, on: 0 }, since = [], pts = GUIDES.map(guideCells);
+  COACH_TOL = tol;
+  for (var i = 0; i < n && c.step < GUIDES.length; i++) {
+    since.push(st[i]);
+    if (coverOf(pts[c.step], since) >= 0.85) { c.step++; c.miss = 0; c.passed = 0; c.on = 0; since = []; }
+    else if (coverOf(pts[c.step], [st[i]]) >= 0.2) c.on = 1;                        // along part of the dashes: on its way
+    else if (c.step && coverOf(pts[c.step - 1], [st[i]]) >= 0.2) since.pop();       // still tidying the last step: neither
+    else if (c.miss) { c.step++; c.miss = 0; c.passed = 1; c.on = 0; since = []; }   // shown once more; now the player goes on
+    else { c.miss = 1; c.on = 0; }
+  }
+  coachMemo = { st: st, n: n, last: st[n - 1], g: g, tol: tol, c: c };
+  return c;
+}
+/* a guide is only shown where there is still paper to follow it on: after a cut of one's own across the middle, the
+   notch guide would float in empty air. A step whose paper is gone is passed over quietly. */
+function guideOnPaper(gd) {
+  var q = gd[1], a = q[0] * g.th, x = Math.round(q[1] * Math.sin(a)), y = Math.round(q[1] * Math.cos(a));
+  return PS.inside(g, x + 0.5, y + 0.5) && !!mask[y * g.MW + x];
+}
+function coachNow() {
+  if (save.taught || gifting || g.kind !== 'sector') return null;
+  var c = coach(), k = c.step, r = { k: k, miss: c.miss, passed: c.passed, on: c.on };
+  while (r.k < GUIDES.length && !guideOnPaper(GUIDES[r.k])) { r.k++; r.miss = 0; r.on = 0; r.passed = 1; }
+  if (r.k >= GUIDES.length) return null;
+  r.gd = GUIDES[r.k]; return r;
+}
+function guideNow() { var c = coachNow(); return c ? c.gd : null; }
 function drawGuide(now, gd) {
   var pts = gd.map(function (q) { var a = q[0] * g.th; return toScreen(q[1] * Math.sin(a), q[1] * Math.cos(a)); });
   var lens = [], tot = 0;
@@ -3517,14 +3596,14 @@ function sheetFull() {
   return sheet.strokes.length >= PS.LIM.strokes || used > PS.LIM.total - 200 || PS.bytesOf(sheet).length > 11000;
 }
 function hintNow() {
-  var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0, left = PS.LIM.strokes - n;
+  var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0, left = PS.LIM.strokes - n, cn;
   if (view === 'win') h = hungItems().length ? 'Tap a snowflake to send it, print it or save it.' : '';
   else if (view === 'album') h = '';
   else if (view === 'street') h = streetHint();
   else if (view === 'reveal') h = $('hint').textContent;
   else if (gifting) h = '';
-  else if (guideNow() && !n) h = 'Cut along the dashes, from the dot.';
-  else if (guideNow()) h = 'Now the small notch into the fold.';
+  else if ((cn = coachNow())) h = !n ? 'Cut along the dashes, from the dot.' : cn.on ? 'Keep going along the dashes.' : cn.k === 0 ? 'Good cut. Now try the dashes too, from the dot.' :
+    cn.miss ? 'Good cut. Try the small notch on the dashes too.' : cn.passed ? 'Next, try a small notch into the fold.' : 'Now the small notch into the fold.';
   else if (n && sheetFull()) h = FULL_LINE;
   else if (left <= 20) h = left === 1 ? 'Room for one more cut on this flake.' : 'Room for ' + left + ' more cuts on this flake.';
   else if (!n) h = FIRST_TIP;
@@ -3742,7 +3821,7 @@ function finishedFlake(code) {
   if (save.lastOpened === code) return '';
   var before = unlockedN();
   save.lastOpened = code; save.flakes = (save.flakes || 0) + 1; persist();
-  if (unlockedN() > before) { newFold = UNLOCK[unlockedN() - 1]; return 'A new fold is ready: ' + FOLD_NAME[newFold].toLowerCase() + '.'; }
+  if (unlockedN() > before) { newFold = UNLOCK[unlockedN() - 1]; return 'Next, try a new fold from Paper: ' + FOLD_NEWS[newFold] + '.'; }
   return '';
 }
 var newFold = null;
@@ -3823,6 +3902,7 @@ function buildPaperSheet() {
 /* ---------------- the fold picker: each fold shown folding itself, nothing to read ---------------- */
 var UNLOCK = [6, 4, 'chain', 8, 5, 12];          // one more opens with each finished snowflake
 var FOLD_NAME = { 6: 'Six points', 8: 'Eight points', 12: 'Twelve points', 4: 'Four points', 5: 'Five-point star', chain: 'Paper chain' };
+var FOLD_NEWS = { 8: 'eight points', 12: 'twelve points', 4: 'four points', 5: 'a five-point star', chain: 'a paper chain' };   // the line after the open
 function unlockedN() { return Math.min(UNLOCK.length, 1 + Math.max(save.flakes || 0, save.album.length)); }
 function isOpen(id) { return UNLOCK.indexOf(id) < unlockedN(); }
 var picker = null;
@@ -4175,7 +4255,7 @@ function seenAgain() { if (document.visibilityState === 'hidden') return; catchU
 window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) catchUp(); });
 document.addEventListener('visibilitychange', seenAgain); window.addEventListener('focus', seenAgain); window.addEventListener('pageshow', seenAgain); setInterval(seenAgain, 30000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261209a').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
 window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
