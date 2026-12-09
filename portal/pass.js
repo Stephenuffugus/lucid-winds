@@ -383,6 +383,7 @@
       if (t.getAttribute('data-tab') === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     body.innerHTML = tab === 'all' ? '' : (tab === 'passport' ? passportView() : todayView()) + (note ? '<p class="bp-note" role="status">' + esc(note) + '</p>' : '');
+    d.documentElement.classList[body.querySelector('.bp-ask') ? 'add' : 'remove']('bp-asking');   /* a low screen makes room (pass.css) */
     /* back from a game opened lower down, the browser keeps that place: what just happened is at the top */
     if (tab === 'today') {
       m = readMarks(store);
@@ -450,7 +451,7 @@
   /* The style first, then the roster, then the page: a file that does not come leaves the arcade as it is. */
   var css = d.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/portal/pass.css?v=1';
+  css.href = '/portal/pass.css?v=2';
   css.onload = function () {
     fetch('/portal/route-roster.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { roster = j && j.games ? j : null; }, function () {}).then(start);

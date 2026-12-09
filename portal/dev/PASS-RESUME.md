@@ -14,6 +14,8 @@
   Blooming Words, Pollen Panic and Shell Shuffle, its Yes and its Not now; the switch off beside main at both sizes.
   New in pass.js: Today starts at its top after a new run (a stop opened lower down left the ask above the screen); All games
   asks the arcade's one-row shelves to measure again (`swsRefit`), for lists that arrive while Today hides them.
+- Job 264: on a screen 760 px high or less, while the ask shows (`html.bp-asking`), Today draws closer with a lower
+  picture, so Play and Swap are on the first screen at 360 x 640, above the Feedback button. Stamps are ?v=2.
 - NEXT: the director's pin; then the owner's call on the 45 garden games (play/shell.js `_earn`).
 
 ## Known, not fixed here
@@ -29,7 +31,6 @@
 - A song card can cover the way back on Hues' menu; one tap closes it (seen once).
 - With the switch on, the arcade shows for a moment before Today takes its place (the switch is the last line of the page).
 - The arcade and Lucid Winds keep separate sign-ins; the card says so when the arcade is signed in.
-- At 360 x 640 the ask pushes Play half off the first screen on the way back from a game; one short scroll.
 - Shell Shuffle's picture is tall, so the big card shows two half cups.
 - ready-three-dec08 (Bloom Breaker) was not on main yet when this was merged; whichever ships second must be carried over, its
   wrapper stops otherwise.

@@ -82,3 +82,19 @@ html:not(.bp-away) .bp-tabs{margin-bottom:14px}
 .bp-tile .bp-heart{position:absolute;right:0;top:0;background:radial-gradient(circle,rgba(8,12,9,.82) 0 17px,transparent 18px)}
 #bp .bp-tile .bp-heart{font-size:22px}
 @media(min-width:700px){#bp{max-width:720px}.bp-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* A LOW SCREEN while "Play this again?" shows (html.bp-asking, set by pass.js): everything stays, closer together and with
+   a lower picture, so Play and Swap are on the first screen, above the resting Feedback button and its x */
+@media(max-height:760px){
+  html.bp-asking body>.wrap>header{padding:8px 0 0;gap:8px}
+  html.bp-asking .bp-tabs{margin:0 0 6px}
+  html.bp-asking .bp-panel{min-height:0;margin-bottom:6px;padding:4px 14px;font-size:14px;line-height:1.3}
+  html.bp-asking .bp-ask{gap:6px;margin-bottom:6px;padding:2px 6px 2px 12px;font-size:14px;line-height:1.25}
+  html.bp-asking .bp-ask .bp-quiet{padding:0 10px}
+  html.bp-asking #bp .bp-hero>h2{padding:4px 16px;font-size:16px}
+  html.bp-asking .bp-shot .bp-pic{height:clamp(88px,calc(100vh - 540px),22vh)}
+  html.bp-asking .bp-in{padding:6px 16px 10px}
+  html.bp-asking .bp-in h3{font-size:20px}
+  html.bp-asking .bp-in p{font-size:14px}
+  html.bp-asking .bp-row{margin-top:6px}
+  html.bp-asking .bp-row .bp-play{min-height:52px}
+}
