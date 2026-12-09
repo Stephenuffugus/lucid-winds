@@ -331,7 +331,7 @@
         '<button type="button" class="bp-btn" data-do="tab" data-tab="passport">Open passport</button>' +
         (roster && eligible(roster).length ? '<button type="button" class="bp-quiet" data-do="renew" data-id="' + esc(route.id) + '">Another route</button>' : '') + '</div></section>';
     }
-    function swapBtn(i, s) { return roster && swapTo(roster, route, i) ? '<button type="button" class="bp-quiet" data-do="swap" data-id="' + esc(route.id) + '" data-i="' + i + '" data-slug="' + esc(s.slug) + '" aria-label="Swap ' + esc(s.title) + ' for another game">Swap</button>' : ''; }
+    function swapBtn(i, s) { return roster && swapTo(roster, route, i) ? '<button type="button" class="bp-quiet" data-do="swap" data-id="' + esc(route.id) + '" data-i="' + i + '" data-slug="' + esc(s.slug) + '" aria-label="Change game: put another game in place of ' + esc(s.title) + '">Change game</button>' : ''; }   /* job 321: "Swap" did not say what it swaps */
     if (hero >= 0) {
       s = st.stops[hero];
       h += '<section class="bp-hero"><h2>' + (marks[s.slug] ? 'Next on your route' : 'Your next discovery') + '</h2><a class="bp-shot" tabindex="-1" aria-hidden="true" href="' + href(s.slug, s.path) + '">' + pic(s.slug) + '</a>' +
@@ -451,7 +451,7 @@
   /* The style first, then the roster, then the page: a file that does not come leaves the arcade as it is. */
   var css = d.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/portal/pass.css?v=2';
+  css.href = '/portal/pass.css?v=3';
   css.onload = function () {
     fetch('/portal/route-roster.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { roster = j && j.games ? j : null; }, function () {}).then(start);

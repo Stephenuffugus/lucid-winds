@@ -40,6 +40,7 @@ html:not(.bp-away) .bp-tabs{margin-bottom:14px}
 #bp .bp-play{font-size:22px}
 .bp-quiet{min-height:48px;min-width:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--cream)}
 #bp .bp-quiet{font-size:15px}
+#bp [data-do="swap"]{max-width:74px;padding:0 8px;font-size:14px;line-height:1.15;white-space:normal}   /* "Change game" on two short lines, so a title keeps its one line (job 321) */
 .bp-fin .bp-quiet{width:100%;margin-top:8px}
 
 .bp-stops{display:grid;gap:8px}
