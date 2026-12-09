@@ -713,7 +713,7 @@ function update(dt){
   const lc=crumbs[crumbs.length-1];
   if(!lc||Math.hypot(player.x-lc.x,player.y-lc.y)>0.3){
     crumbs.push({x:player.x,y:player.y});if(crumbs.length>240)crumbs.shift();}
-  // drones: sleep -> wake -> trail the player (CE DX ghost train)
+  // drones: sleep -> wake -> trail the player in a line
   let ti=0;
   for(const d of drones){
     if(d.dead)continue;
