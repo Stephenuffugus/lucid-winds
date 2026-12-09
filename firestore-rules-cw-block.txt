@@ -24,13 +24,15 @@
       allow write: if false;
     }
 
-    // An artwork, for any signed-in person who has its long random id. Never a list.
+    // An artwork, for any signed-in person who has its long random id. Never a list. It holds no picture.
     match /cwArtworks/{artId} {
       allow get: if request.auth != null;
       allow write: if false;
     }
+    // Its pictures (big and small): NEVER read from a phone. They go out only through the function's
+    // "picture" operation, counted per person per day, so nobody can run up the bill by reading them again and again.
     match /cwArtworks/{artId}/pic/{size} {
-      allow get: if request.auth != null && resource.data.hidden == false;
+      allow read: if false;
       allow write: if false;
     }
 

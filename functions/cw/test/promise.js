@@ -5,7 +5,8 @@
 'use strict'
 const mayRead = require('../may-read.js')
 
-const ART_FIELDS = ['artistPid', 'artistName', 'title', 'medium', 'kind', 'thumb', 'made', 'retired', 'lost', 'removed', 'status', 'sealed', 'issuedAt', 'sha', 'fp'].sort().join()
+// (no 'thumb' since 9 Dec, job 287: the small picture is its own record, read only through the function)
+const ART_FIELDS = ['artistPid', 'artistName', 'title', 'medium', 'kind', 'made', 'retired', 'lost', 'removed', 'status', 'sealed', 'issuedAt', 'sha', 'fp'].sort().join()
 
 module.exports = function watch (store, uids) {
   const book = { cards: new Map(), made: new Map(), tables: new Map(), yes: new Map(), saves: 0, trades: 0, moved: 0 }

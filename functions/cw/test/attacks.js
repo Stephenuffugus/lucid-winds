@@ -102,7 +102,7 @@ const tests = {
     const data = new Uint8ClampedArray(750 * 1050 * 4); for (let i = 0; i < data.length; i++) data[i] = d.int(256)
     const big = pictures.encode({ width: 750, height: 1050, data }, 60); assert(big.length > 300 * 1024); no(await w.ask(A, issue(b64(big))), 'picture_big')
     const noisy = pictures.encode({ width: 750, height: 1050, data }, 8); assert(noisy.length < 300 * 1024, 'noise is ' + noisy.length)   // the hardest thumbnail there is
-    const a = yes(await w.ask(A, issue(b64(noisy)))), t = Buffer.from(w.card(a.cardId).thumb, 'base64').length; assert(t < 12 * 1024)
+    const a = yes(await w.ask(A, issue(b64(noisy)))), t = Buffer.from(yes(await w.ask(B, { op: 'picture', artIds: [a.artId] })).small[0].jpeg, 'base64').length; assert(t < 12 * 1024)   // (job 287: the small picture comes through the function now)
     return 'the worst thumbnail is ' + t + ' bytes'
   },
   'the same picture twice': async w => {

@@ -25,8 +25,9 @@
   const CAPS = {
     // a person, a day
     calls: 600, artworks: 20, copies: 200, opens: 60, joins: 120, reports: 20,
+    pictures: 300,              // asks for pictures (one big one, or up to smallPerAsk small ones, is one ask)
     // a thing
-    cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5,
+    cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
     thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
     nearBits: 3,                // this many bits apart or fewer is "the same picture" ...
@@ -36,7 +37,10 @@
     codeLife: 60 * SECOND, tableIdle: 10 * MINUTE,
     keepReceipt: DAY, keepLimits: 3 * DAY, keepSession: 7 * DAY,
   }
-  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports']
+  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures']
+  // These only read: their answer is not kept in a receipt (a picture is far too big for one), and asking
+  // again simply reads again (and counts again).
+  const READS = { picture: true }
 
   // ───────────────────────── WHAT A PERSON IS TOLD ─────────────────────────
   const SAY = {
@@ -337,7 +341,7 @@
     for (let i = 0; i < w * h; i++) { data[i * 4] = p[i * 3]; data[i * 4 + 1] = p[i * 3 + 1]; data[i * 4 + 2] = p[i * 3 + 2]; data[i * 4 + 3] = 255 }
     for (const q of [80, 70, 60, 50, 40, 30, 20, 10, 5, 1]) {
       const b = await pictures.encode({ width: w, height: h, data: data }, q)
-      if (b.length < CAPS.thumbBytes) return toBase64(b)
+      if (b.length < CAPS.thumbBytes) return b
     }
     return refuse('picture_bad')
   }
@@ -354,18 +358,29 @@
     let img
     try { img = await env.pictures.decode(bytes) } catch (e) { refuse('picture_bad') }
     if (!img || img.width !== CAPS.pictureWidth || img.height !== CAPS.pictureHeight || img.data.length !== img.width * img.height * 4) refuse('picture_size')
-    const facts = { bytes: bytes, sha: sha256(bytes), fp: fingerprint(img), fp2: fingerprint(img, drawingPart(img)), thumb: await thumbOf(img, env.pictures) }
+    const facts = { bytes: bytes, sha: sha256(bytes), fp: fingerprint(img), fp2: fingerprint(img, drawingPart(img)), small: await thumbOf(img, env.pictures) }
     if (env.memo) env.memo.set(text, facts)
     return facts
   }
 
   // ───────────────────────── WHERE A PICTURE IS KEPT (the one small module) ─────────────────────────
-  // In the database for now, one record a picture. To move it, change these three.
+  // In the database for now: the big picture and the small one, a record each. No phone reads them from
+  // the database (the rules refuse it): they go out only through the "picture" operation, counted.
+  // To move them, change these.
   const KEEP = {
-    path: function (artId) { return 'cwArtworks/' + artId + '/pic/full' },
-    put: function (d, artId, facts) { d.create(KEEP.path(artId), { jpeg: facts.bytes, size: facts.bytes.length, hidden: false }) },
-    // Taken down: no phone may read it any more. The bytes and the old title stay for the owner.
-    hide: function (d, artId, title) { d.update(KEEP.path(artId), { hidden: true, title: title }) },
+    path: function (artId, size) { return 'cwArtworks/' + artId + '/pic/' + (size || 'full') },
+    put: function (d, artId, facts) {
+      d.create(KEEP.path(artId, 'full'), { jpeg: facts.bytes, size: facts.bytes.length, hidden: false })
+      d.create(KEEP.path(artId, 'small'), { jpeg: facts.small, size: facts.small.length, hidden: false })
+    },
+    // Taken down: the picture operation gives it to nobody any more. The bytes and the old title stay for the owner.
+    hide: async function (d, artId, title) {
+      const small = await d.get(KEEP.path(artId, 'small'))
+      d.update(KEEP.path(artId, 'full'), { hidden: true, title: title })
+      if (small) d.update(KEEP.path(artId, 'small'), { hidden: true })
+    },
+    // What may go out: the bytes, or null when there is none or it was taken down.
+    out: function (rec) { return rec && rec.hidden === false && rec.jpeg ? rec.jpeg : null },
   }
 
   // ───────────────────────── THE DESK ─────────────────────────
@@ -428,7 +443,7 @@
   }
   // What both people at a table may see of a card.
   const face = function (id, card) {
-    return { cardId: id, artId: card.artId, number: card.number, title: card.title, artistName: card.artistName, thumb: card.thumb }
+    return { cardId: id, artId: card.artId, number: card.number, title: card.title, artistName: card.artistName }
   }
   const holds = function (card, uid) { return !!card && card.holderUid === uid && card.status === 'held' }
   async function showcaseFaces (c, uid, me) {
@@ -450,7 +465,7 @@
     const id = cardIdOf(artId, number)
     c.d.create(cardPath(id), {
       artId: artId, number: number, holderUid: c.uid, status: 'held', since: c.now, trades: 0,
-      title: art.title, artistName: art.artistName, artistPid: art.artistPid, thumb: art.thumb,
+      title: art.title, artistName: art.artistName, artistPid: art.artistPid,
     })
     return id
   }
@@ -505,7 +520,7 @@
       }
       const artId = c.id()
       const art = {
-        artistPid: me.pid, artistName: me.displayName, title: title, medium: medium, kind: r.kind, thumb: facts.thumb,
+        artistPid: me.pid, artistName: me.displayName, title: title, medium: medium, kind: r.kind,
         made: 1, retired: 0, lost: 0, removed: 0, status: 'live', sealed: false, issuedAt: c.now, sha: facts.sha, fp: facts.fp,
       }
       c.d.create(artPath(artId), art)
@@ -540,7 +555,7 @@
       const me = await myself(c), card = await c.d.get(cardPath(c.req.cardId))
       if (!holds(card, c.uid)) refuse('not_yours')
       const art = await c.d.get(artPath(card.artId))
-      c.d.update(cardPath(c.req.cardId), { status: 'retired', holderUid: null, thumb: null, endedAt: c.now })
+      c.d.update(cardPath(c.req.cardId), { status: 'retired', holderUid: null, endedAt: c.now })
       c.d.update(artPath(card.artId), { retired: art.retired + 1 })
       c.d.update(userPath(c.uid), { showcase: me.showcase.filter(function (id) { return id !== c.req.cardId }) })
       return { cardId: c.req.cardId }
@@ -683,6 +698,24 @@
       return { otherPid: pid, on: true }
     },
 
+    // The one door for pictures (the rules refuse every picture read from a phone). Whoever may read the
+    // artwork (anyone signed in who has its long id, as may-read.js says) gets its picture, counted.
+    //   {artId}          the big picture (750 x 1050)
+    //   {artIds: [...]}  up to 20 small ones (150 x 210); one taken down or not there comes back as {artId, gone: true}
+    picture: async function (c) {
+      const r = c.req, one = r.artIds === undefined
+      const ids = one ? [r.artId] : r.artIds
+      if (!Array.isArray(ids) || !ids.length || ids.length > CAPS.smallPerAsk || !ids.every(isId) || new Set(ids).size !== ids.length) refuse('bad_request')
+      c.spend('pictures')
+      const recs = await c.d.all(ids.map(function (id) { return KEEP.path(id, one ? 'full' : 'small') }))
+      if (one) {
+        const bytes = KEEP.out(recs[0])
+        if (!bytes) refuse('art_removed')
+        return { artId: ids[0], jpeg: toBase64(bytes) }
+      }
+      return { small: ids.map(function (id, i) { const bytes = KEEP.out(recs[i]); return bytes ? { artId: id, jpeg: toBase64(bytes) } : { artId: id, gone: true } }) }
+    },
+
     removeArtwork: async function (c) {
       if (!c.reviewer) refuse('not_reviewer')
       if (!isId(c.req.artId)) refuse('bad_request')
@@ -697,10 +730,10 @@
         // a card that was already finished keeps its own ending, so the counts still add up
         const held = card.status === 'held'
         if (held) removed++
-        c.d.update(cardPath(ids[i]), Object.assign({ title: REMOVED_TITLE, thumb: null }, held ? { status: 'removed', endedAt: c.now } : {}))
+        c.d.update(cardPath(ids[i]), Object.assign({ title: REMOVED_TITLE }, held ? { status: 'removed', endedAt: c.now } : {}))
       })
-      c.d.update(artPath(c.req.artId), { status: 'removed', removed: removed, title: REMOVED_TITLE, medium: '', thumb: null })
-      KEEP.hide(c.d, c.req.artId, art.title)
+      c.d.update(artPath(c.req.artId), { status: 'removed', removed: removed, title: REMOVED_TITLE, medium: '' })
+      await KEEP.hide(c.d, c.req.artId, art.title)
       return { artId: c.req.artId, removed: removed }
     },
   }
@@ -795,7 +828,7 @@
       held.forEach(function (row) {
         const was = row.data.status === 'held'
         if (was) lost[row.data.artId] = (lost[row.data.artId] || 0) + 1
-        d.update(cardPath(row.id), Object.assign({ holderUid: null, thumb: null }, was ? { status: 'lost', endedAt: c.now } : {}))
+        d.update(cardPath(row.id), Object.assign({ holderUid: null }, was ? { status: 'lost', endedAt: c.now } : {}))
       })
       const ids = Object.keys(lost), arts = await d.all(ids.map(artPath))
       ids.forEach(function (id, i) { if (arts[i]) d.update(artPath(id), { lost: arts[i].lost + lost[id] }) })
@@ -867,7 +900,7 @@
     try {
       const out = await OPS[req.op](c)
       answer = out.ok === false ? out : Object.assign({ ok: true }, out)
-      c.d.create(c.receiptPath, { uid: c.uid, op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })
+      if (!READS[req.op]) c.d.create(c.receiptPath, { uid: c.uid, op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })
       c.d.set(limitsPath, Object.assign(used, stamp))
     } catch (e) {
       if (!(e instanceof Refusal)) throw e

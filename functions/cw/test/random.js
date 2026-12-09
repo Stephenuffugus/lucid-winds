@@ -13,7 +13,7 @@ const SHOW = process.argv.includes('--show')
 const memo = new Map(), pool = []
 function makePool () {                                       // real JPEGs, some of them near copies of others
   const fs = require('fs'), kept = process.env.CW_POOL       // (a file to keep them in between short runs)
-  if (kept && fs.existsSync(kept)) { const k = JSON.parse(fs.readFileSync(kept)); pool.push(...k.pool); k.memo.forEach(m => memo.set(m[0], Object.assign(m[1], { bytes: new Uint8Array(Buffer.from(m[1].bytes, 'base64')) }))); return }
+  if (kept && fs.existsSync(kept)) { const k = JSON.parse(fs.readFileSync(kept)); pool.push(...k.pool); k.memo.forEach(m => memo.set(m[0], Object.assign(m[1], { bytes: new Uint8Array(Buffer.from(m[1].bytes, 'base64')) }, m[1].small ? { small: new Uint8Array(Buffer.from(m[1].small, 'base64')) } : {}))); return }
   const d = dice(77)
   for (let i = 0; i < 48; i++) {
     const bits = Array.from({ length: 64 }, () => d.int(2))
@@ -173,6 +173,6 @@ async function oneRun (seed) {
   console.log(total.people + ' people, ' + total.cards + ' cards made, ' + total.trades + ' trades moved ' + total.moved + ' cards, ' + total.full + ' runs reached card 100, ' + total.repeats + ' repeats answered from their receipt, ' + total.again + ' transactions lost a race and ran again')
   console.log('yes/no by operation: ' + Object.keys(total.ops).sort().map(o => o + ' ' + total.ops[o].yes + '/' + total.ops[o].no).join(', '))
   console.log('refusals: ' + Object.keys(total.codes).sort().map(c => c + ' ' + total.codes[c]).join(', '))
-  if (process.env.CW_POOL) require('fs').writeFileSync(process.env.CW_POOL, JSON.stringify({ pool, memo: Array.from(memo, m => [m[0], Object.assign({}, m[1], { bytes: b64(m[1].bytes) })]) }))
+  if (process.env.CW_POOL) require('fs').writeFileSync(process.env.CW_POOL, JSON.stringify({ pool, memo: Array.from(memo, m => [m[0], Object.assign({}, m[1], { bytes: b64(m[1].bytes) }, m[1].small ? { small: b64(m[1].small) } : {})]) }))
   if (failed.length) { console.log('FAILED SEEDS: ' + failed.join(' ')); process.exit(1) }
 })()
