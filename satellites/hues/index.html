@@ -332,7 +332,7 @@ if(!inTWA){
   @media (max-height:720px){
     .sheet{padding-top:10px}.sh-close{font-size:20px;margin-bottom:0}.sh-sim{font-size:12px;line-height:15px;margin-bottom:1px}
     .sh-life{font-size:12px;line-height:15px;margin-bottom:4px}.sh-bar{height:6px;margin-bottom:5px}
-    .sh-points{font-size:12px;line-height:16px}.prow{padding:1px 0}.sh-total{font-size:20px;line-height:22px;margin:3px 0 4px}
+    .sh-points{font-size:12px;line-height:16px}.prow{padding:1px 0}.sh-total{font-size:20px;line-height:22px;margin:3px 0 4px}.sh-stage:not(:empty){margin-top:14px}
   }
   .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:320px;margin:4px auto 18px}
   .chip{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--ink-dim)}
@@ -359,6 +359,7 @@ if(!inTWA){
   .res-actions button{padding:14px;min-height:48px;border-radius:14px;font-weight:600;font-size:14px;letter-spacing:.03em}
   #shareModal button{min-width:48px;padding:0 18px;border-radius:14px;font-weight:600;font-size:14px}   /* H1: Close measured 38px wide */
   .btn-fill{background:var(--ink);color:#0a0a0c}.btn-ghost{border:1px solid var(--line2);color:var(--ink)}
+  #resVs:not(:empty){width:100%;max-width:300px}   /* it shrank to its text: "PLAYER 1" and "1,529" read PLAYER 11,529 */
   .vs-line{display:flex;justify-content:space-between;width:100%;max-width:300px;font-family:var(--mono);
     padding:13px 18px;border-radius:12px;border:1px solid var(--line2);margin-bottom:10px;font-size:15px}
   .vs-line.win{border-color:var(--good);color:var(--good)}
@@ -387,7 +388,7 @@ if(!inTWA){
     transition:all .3s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast{width:max-content;max-width:calc(100vw - 32px);text-align:center}
-  html[data-hues="result"] .toast{bottom:auto;top:calc(6px + env(safe-area-inset-top))}   /* it lay on the result's Menu button */
+  html[data-hues="result"] .toast,html[data-hues="share"] .toast{bottom:auto;top:calc(6px + env(safe-area-inset-top))}   /* it lay on the result's Menu button and the share card's Close */
 </style>
 <script>/* H1 D01 (2026-10-08): Hues owns its screen. The shared music module holds its card, pill, toast and chip here; a new
    song is shown at a break, back on the menu after a finished set (SWSMusic.reveal), never at boot or mid round. */window.SWS_MUSIC_HOLD=true;</script>
