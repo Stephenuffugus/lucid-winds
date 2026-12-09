@@ -121,7 +121,11 @@ const CHECKS = [
         if (!window.__PONG) return { boot: false };
         try {
           window.__PONG.start('classic', { diff: 'easy', target: 3 });
-          for (let i = 0; i < 1200; i++) window.__PONG.step(1);
+          // Up to 30 simulated seconds, stopping as soon as it has played (job 285). The old 10 s fit the
+          // narrow side-to-side court; upright now plays the long court, and the slow opening serve is aimed
+          // near a hands-off bat, so the first point or 4+ rally came after 4.5 to 20 s (node, 7 poisons).
+          const g0 = window.__PONG.game;
+          for (let i = 0; i < 3600 && !(g0.scores.p + g0.scores.ai > 0 || g0.maxRally > 4); i++) window.__PONG.step(1);
           const g = window.__PONG.game;
           const cur = window.__PONG.S().cur;
           const finite = Object.keys(cur).every(k => typeof cur[k] === 'number' && isFinite(cur[k]));
