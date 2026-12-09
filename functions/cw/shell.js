@@ -18,10 +18,28 @@ const { randomBytes } = require('crypto')
 // THE SPENDING CAPS. Two small copies, one call at a time each: that is the most that can ever run.
 // (512 MiB: reading pictures back to back was measured at 413 MB. "gcf_gen1" gives it a third of a processor.)
 const OPTIONS = { region: 'us-central1', maxInstances: 2, concurrency: 1, cpu: 'gcf_gen1', memory: '512MiB', timeoutSeconds: 20 }
-// And in each copy, a day: after this many calls it says "come back tomorrow" without touching the database.
-// It is kept in the copy's own memory, so a fresh copy starts again: a fence, not a wall.
-const HOUSE_CALLS_A_DAY = 20000, HOUSE_LEAVES_A_DAY = 2000   // leaving has its own, so a busy day can not keep anyone in
-const house = { day: 0, calls: 0, leaves: 0, over: new Set() }
+// And in each copy, a day, kept in the copy's own memory (a fresh copy starts again: a fence, not a wall):
+//  - EACH PERSON is counted first, every call, before anything is looked at: a wrong call, a repeat answered
+//    from its receipt, a call over a cap all count against the person who sent it. So one account can never
+//    use up the house (second eyes, finding 2).
+//  - then the HOUSE: after this many calls it says "come back tomorrow" without touching the database.
+//  - "leave" (delete my account) is NEVER refused by a shared count. Only the same person asking to leave
+//    again and again in one day is stopped (an honest leave needs one to three asks).
+const HOUSE_CALLS_A_DAY = 20000, PERSON_CALLS_A_DAY = 700, PERSON_LEAVES_A_DAY = 100
+const PEOPLE_REMEMBERED = 50000                                  // so the memory of who called stays small
+const house = { day: 0, calls: 0, over: new Set(), per: new Map() }
+const no = function (core, code) { return { ok: false, code: code, words: core.SAY[code] } }
+// The door: is this call let through to the core? Counts it on the way.
+function letIn (uid, op) {
+  let me = house.per.get(uid)
+  if (!me && house.per.size < PEOPLE_REMEMBERED) { me = { calls: 0, leaves: 0 }; house.per.set(uid, me) }
+  if (op === 'leave') return !me || ++me.leaves <= PERSON_LEAVES_A_DAY
+  if (!me) return false                                          // a flood of new accounts: only the house is left to protect
+  if (++me.calls > PERSON_CALLS_A_DAY || house.over.has(uid)) return false
+  if (house.calls >= HOUSE_CALLS_A_DAY) return false
+  house.calls++
+  return true
+}
 
 // The core keeps times as plain numbers. The database's own clean-up wants its own kind of time in "ttl".
 function toDb (data) {
@@ -53,10 +71,8 @@ async function answer (request, db) {
   if (!request.auth || !request.auth.uid) throw new HttpsError('unauthenticated', 'Please sign in first.')
   const core = require('./core.js'), pictures = require('./pictures.js')   // here, so no other function loads them
   const uid = request.auth.uid, day = Math.floor(Date.now() / 86400000), req = request.data || {}
-  const no = function (code) { return { ok: false, code: code, words: core.SAY[code] } }
-  if (house.day !== day) { house.day = day; house.calls = 0; house.leaves = 0; house.over.clear() }
-  if (req.op === 'leave' ? house.leaves >= HOUSE_LEAVES_A_DAY : house.over.has(uid) || house.calls >= HOUSE_CALLS_A_DAY) return no('cap')
-  if (req.op === 'leave') house.leaves++; else house.calls++
+  if (house.day !== day) { house.day = day; house.calls = 0; house.over.clear(); house.per.clear() }
+  if (!letIn(uid, req.op)) return no(core, 'cap')
   const env = {
     run: function (fn) { return db.runTransaction(function (tx) { return fn(txFor(db, tx)) }) },
     now: Date.now, random: function (n) { return new Uint8Array(randomBytes(n)) }, pictures: pictures,
@@ -68,9 +84,9 @@ async function answer (request, db) {
   } catch (err) {
     // what failed, never what was sent: a request holds a picture and people's words
     logger.error('[cw] op=%s failed: %s', String(req.op).slice(0, 20), err && err.message)
-    return no('try_again')
+    return no(core, 'try_again')
   }
 }
 
 exports.cw = onCall(OPTIONS, function (request) { return answer(request, getFirestore()) })
-exports.forTests = { answer: answer, house: house, HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, OPTIONS: OPTIONS }
+exports.forTests = { answer: answer, house: house, HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, PERSON_CALLS_A_DAY: PERSON_CALLS_A_DAY, PERSON_LEAVES_A_DAY: PERSON_LEAVES_A_DAY, OPTIONS: OPTIONS }

@@ -3,6 +3,8 @@
  * The Firebase packages are not on this box, so this file hands shell.js small stand-ins for them
  * (the same trick as test/shell.js, which needs the real packages). The database is the memory one.
  *   CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js node test/second-eyes/door.js
+ * TURNED ROUND by job 287 (9 Dec), after the director's ruling 2: the same attacks, and now "HELD" means the
+ * door held (the honest person is still served); "BROKE" means the attack still works. Exit 1 if any broke.
  */
 'use strict'
 const assert = require('assert'), Module = require('module')
@@ -29,7 +31,7 @@ function standIn (store) {          // the parts of the real client shell.js use
   }
 }
 const results = []
-const say = (name, ok, more) => { results.push(ok); console.log((ok ? 'ok    ' : 'FAIL  ') + name + (more ? ' (' + more + ')' : '')) }
+const say = (name, held, more) => { results.push(held); console.log((held ? 'HELD  ' : 'BROKE ') + name + (more ? ' (' + more + ')' : '')) }
 
 ;(async function () {
   const store = makeStore(), db = standIn(store); let n = 0
@@ -50,10 +52,11 @@ const say = (name, ok, more) => { results.push(ok); console.log((ok ? 'ok    ' :
     const a = await shell.forTests.answer({ auth: { uid: 'attacker', token: {} }, data: { op: 'addCopy', requestId: 'bad_' + k } }, db)
     answers.set(a.code, (answers.get(a.code) || 0) + 1)
   }
+  const readsByAttack = store.tally.reads - readsBefore, houseAfterAttack = house.calls
   const honest = await ask('honest', { op: 'addCopy', artId: i.artId })
-  say('one account, ' + CAP + ' wrong calls, shuts this copy of the door for everyone for the rest of the day',
-    honest.ok === false && honest.code === 'cap' && !house.over.has('attacker') && store.tally.reads === readsBefore,
-    'the honest person is told "' + honest.words + '"; the attacker got ' + JSON.stringify([...answers]) + '; database reads used by the attack: ' + (store.tally.reads - readsBefore))
+  say('one account, ' + CAP + ' wrong calls, can no longer shut this copy of the door for everyone',
+    honest.ok === true && answers.get('cap') === CAP - shell.forTests.PERSON_CALLS_A_DAY && houseAfterAttack === shell.forTests.PERSON_CALLS_A_DAY + 2 && readsByAttack === 0,
+    'the honest person made copy number ' + honest.number + '; the attacker got ' + JSON.stringify([...answers]) + ', the house counted ' + houseAfterAttack + ' calls of ' + CAP + ' (2 of them the honest person\'s); database reads used by the attack: ' + readsByAttack)
 
   // The same with well-formed calls that the core answers from a receipt: a repeat is never counted either.
   house.calls = 0
@@ -61,18 +64,21 @@ const say = (name, ok, more) => { results.push(ok); console.log((ok ? 'ok    ' :
   let repeats = 0
   for (let k = 0; k < 700; k++) { const a = await shell.forTests.answer({ auth: { uid: 'attacker2', token: {} }, data: { op: 'join', requestId: 'same-id-forever', displayName: 'Rep Eater', ageOk: true } }, db); if (a.ok) repeats++ }
   const lim = store.rows('cwLimits').find(r => r.id.startsWith('attacker2_'))
-  say('a repeated request is answered from its receipt and never counted: past the person\'s 600 without being stopped',
-    first.ok && repeats === 700 && lim.data.calls === 1 && !house.over.has('attacker2'), repeats + ' repeats answered, the person\'s count says ' + lim.data.calls + ' call, house count ' + house.calls)
+  say('a repeated request still costs the database nothing, but now counts against its sender at the door',
+    first.ok && repeats === shell.forTests.PERSON_CALLS_A_DAY - 1 && lim.data.calls === 1 && house.calls === shell.forTests.PERSON_CALLS_A_DAY, repeats + ' of 700 repeats answered, then "come back tomorrow"; the person\'s count in the database says ' + lim.data.calls + ' call, the house counted ' + house.calls)
 
   // ATTACK 2. Nobody can leave (delete their account) for the rest of the day: one account with no profile
   // calls "leave" 2,000 times. Each is answered "done" at once and costs the attacker nothing.
-  house.calls = 0; house.leaves = 0
-  for (let k = 0; k < shell.forTests.HOUSE_CALLS_A_DAY && house.leaves < 2000; k++) await shell.forTests.answer({ auth: { uid: 'nobody-yet', token: {} }, data: { op: 'leave', requestId: 'leave-' + String(k).padStart(6, '0') } }, db)
-  const gone = await ask('honest', { op: 'leave' })
-  say('one account with no profile, 2,000 "leave" calls: nobody else can delete their account today',
-    gone.ok === false && gone.code === 'cap' && store.read('cwUsers/honest').status === 'active', 'the honest person asking to leave is told "' + gone.words + '"')
+  house.calls = 0
+  let refused = 0
+  for (let k = 0; k < 2000; k++) { const a = await shell.forTests.answer({ auth: { uid: 'nobody-yet', token: {} }, data: { op: 'leave', requestId: 'leave-' + String(k).padStart(6, '0') } }, db); if (a.code === 'cap') refused++ }
+  house.calls = CAP                                                    // and the house is full for everything else
+  const other = await ask('honest', { op: 'addCopy', artId: i.artId }), gone = await ask('honest', { op: 'leave' })
+  say('one account with no profile, 2,000 "leave" calls, and a full house: the honest person can still delete their account',
+    refused === 2000 - shell.forTests.PERSON_LEAVES_A_DAY && other.code === 'cap' && gone.ok === true && gone.done === true && store.read('cwUsers/honest') === null,
+    'the attacker was stopped after ' + shell.forTests.PERSON_LEAVES_A_DAY + ' of its own; with the house full, a copy is refused ("' + other.words + '") but leaving answered done')
 
   // What it costs the attacker: nothing they own. What it costs the owner: a few seconds of a function.
-  console.log('second eyes, the door: ' + results.filter(Boolean).length + ' of ' + results.length + ' attacks worked')
+  console.log('second eyes, the door: ' + results.filter(Boolean).length + ' of ' + results.length + ' held')
   process.exit(results.every(Boolean) ? 0 : 1)
 })().catch(e => { console.error(e); process.exit(2) })
