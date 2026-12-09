@@ -90,6 +90,7 @@ Why each one is so: `NOTES.md` (job 271's departures) and the second eyes paper 
 7. Cards and tables keep no picture. A table keeps no title and no artist's name either: each card on it is only `{cardId, artId, number}`; the phone reads the artwork (title, artist) and its picture. So a take-down reaches every table at its next read. A take-down also renames the artist's own "made" list.
 8. The picture cleaner keeps only the coding tables a scan really uses (a note hidden in an unused table is dropped); the same pixels come out.
 9. A near repeat (3 bits or fewer) is refused only if the drawing itself is close too (10 bits or fewer). `CAPS.drawingBits = 64` gives this page's plain rule back.
+**Known limit (job 309, ruling 8; it stays):** a picture can still hide a few hundred bytes in the spare room of a coding table it really uses, or after its last block; all an attacker gains is a few hundred bytes kept with the picture that nobody is ever shown, and closing it would mean coding every picture again (other pixels, more processor time).
 
 **Tables**
 10. The table code is 128 random bits (as written), and `tradeOpen` also answers a `short` code: 6 signs from 19 (no vowels, no look-alikes), good for 60 seconds and one joining (`tradeJoin {short}`). Ten wrong typed codes a day for one person and typing is closed for them until tomorrow; the code picture still works.
