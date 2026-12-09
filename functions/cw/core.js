@@ -613,8 +613,7 @@
       if (!s || !sideOf(s, me.pid)) refuse('table_closed')
       if (s.state !== 'open' && s.state !== 'joined') return { sid: c.req.sid, state: s.state }
       c.d.update(sessionPath(c.req.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } })
-      c.d.update(userPath(c.uid), { tables: me.tables.filter(function (sid) { return sid !== c.req.sid }) })
-      return { sid: c.req.sid, state: 'cancelled' }
+      return { sid: c.req.sid, state: 'cancelled' }           // it stays in my list until my next table, so I can still block them
     },
 
     report: async function (c) {
@@ -653,11 +652,13 @@
         return { otherPid: pid, on: false }
       }
       if (pid === me.pid) refuse('bad_request')
-      const shared = (await liveTables(c, me)).filter(function (t) { return t.s.hostPid === pid || t.s.guestPid === pid })
+      // my present table, or the last one: a person who was rude and walked off can still be blocked
+      const last = await c.d.all(me.tables.map(sessionPath))
+      const shared = me.tables.map(function (sid, i) { return { sid: sid, s: last[i] } }).filter(function (t) { return !!t.s && !!sideOf(t.s, pid) && !!sideOf(t.s, me.pid) })
       if (!found[1] && !shared.length) refuse('not_met')
       const name = shared.length ? (shared[0].s.hostPid === pid ? shared[0].s.hostName : shared[0].s.guestName) : found[1].name
       if (!found[0]) c.d.create(path, { name: name, at: c.now })
-      shared.forEach(function (t) { c.d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } }) })
+      shared.filter(function (t) { return isLive(t.s, c.now) }).forEach(function (t) { c.d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } }) })
       return { otherPid: pid, on: true }
     },
 
@@ -776,14 +777,14 @@
         d.update(cardPath(row.id), Object.assign({ holderUid: null, thumb: null }, was ? { status: 'lost', endedAt: c.now } : {}))
       })
       const ids = Object.keys(lost), arts = await d.all(ids.map(artPath))
-      ids.forEach(function (id, i) { d.update(artPath(id), { lost: arts[i].lost + lost[id] }) })
+      ids.forEach(function (id, i) { if (arts[i]) d.update(artPath(id), { lost: arts[i].lost + lost[id] }) })
       return { done: false }
     }
     const made = await d.list(path + '/made', null, null, 1)
     if (made.length) {
       const id = made[0].id, art = await d.get(artPath(id)), gone = { artistName: LEFT_ARTIST, artistPid: null }
-      d.update(artPath(id), gone)
-      for (let n = 1; n <= art.made; n++) d.update(cardPath(cardIdOf(id, n)), gone)
+      if (art) d.update(artPath(id), gone)                     // (a record the owner took away by hand must not stop this)
+      for (let n = 1; art && n <= art.made; n++) d.update(cardPath(cardIdOf(id, n)), gone)
       d.delete(path + '/made/' + id)
       return { done: false }
     }
@@ -800,10 +801,16 @@
       mirrors.forEach(function (p, i) { if (there[i]) d.update(p, { name: LEFT_PERSON }) })
       return { done: false }
     }
-    const rest = [[path + '/blocks', null, null], [path + '/artists', null, null], ['cwReceipts', 'uid', c.uid]]
-    for (const r of rest) {
-      const rows = await d.list(r[0], r[1], r[2], 100)
-      if (rows.length) { rows.forEach(function (row) { d.delete(r[0] + '/' + row.id) }); return { done: false } }
+    for (const coll of [path + '/blocks', path + '/artists']) {
+      const rows = await d.list(coll, null, null, 100)
+      if (rows.length) { rows.forEach(function (row) { d.delete(coll + '/' + row.id) }); return { done: false } }
+    }
+    // Receipts are emptied, not deleted: an old request that turns up late must still do nothing twice.
+    // The empty slips go with their day.
+    const slips = await d.list('cwReceipts', 'uid', c.uid, 100)
+    if (slips.length) {
+      slips.forEach(function (row) { d.set('cwReceipts/' + row.id, { op: 'gone', answer: null, ttl: row.data.ttl }) })
+      return { done: false }
     }
     if (me.wasPaused) d.set(path, { status: 'suspended' })     // leaving does not wash a pause away
     else d.delete(path)

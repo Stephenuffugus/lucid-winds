@@ -40,7 +40,7 @@
   return function makeStore () {
     let version = 0
     const docs = new Map()                                   // path -> [{v, data}], newest last
-    const colls = new Map()                                  // collection -> {v, ids: Set}
+    const colls = new Map()                                  // collection -> {v, ids: Map of id -> that record's history}
     const tally = { reads: 0, writes: 0, deletes: 0, again: 0, biggest: 0 }
     const store = { onSave: null, tally: tally }
 
@@ -53,10 +53,10 @@
     const newest = function (path) { const h = docs.get(path); return h ? h[h.length - 1] : { v: 0, data: null } }
     function save (path, data) {
       const c = parentOf(path)
-      if (!colls.has(c)) colls.set(c, { v: 0, ids: new Set() })
-      colls.get(c).v = version
-      colls.get(c).ids.add(path.slice(c.length + 1))
+      if (!colls.has(c)) colls.set(c, { v: 0, ids: new Map() })
       const h = docs.get(path) || []
+      colls.get(c).v = version
+      colls.get(c).ids.set(path.slice(c.length + 1), h)
       h.push({ v: version, data: data })
       if (h.length > 40) h.shift()                           // no transaction in a test is that old
       docs.set(path, h)
@@ -84,7 +84,7 @@
           if (turn) await turn()
           begin(); readColls.add(coll)
           const out = [], c = colls.get(coll)
-          if (c) for (const id of c.ids) {
+          if (c) for (const id of c.ids.keys()) {
             if (out.length >= limit) break
             const v = at(coll + '/' + id, snap)
             if (v !== null && (field === null || v[field] === value)) out.push({ id: id, data: copy(v, id) })
@@ -145,7 +145,7 @@
     store.read = function (path) { return newest(path).data }
     store.rows = function (coll) {
       const c = colls.get(coll), out = []
-      if (c) c.ids.forEach(function (id) { const d = newest(coll + '/' + id).data; if (d !== null) out.push({ id: id, data: d }) })
+      if (c) c.ids.forEach(function (h, id) { const d = h[h.length - 1].data; if (d !== null) out.push({ id: id, data: d }) })
       return out
     }
     store.paths = function () { return Array.from(docs.keys()).filter(function (p) { return newest(p).data !== null }) }
