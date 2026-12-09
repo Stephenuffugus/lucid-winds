@@ -45,7 +45,7 @@ async function oneRun (seed) {
     const s = d.pick(r), v = s.data
     if (v.state === 'open') {
       const c = codes.find(x => x.sid === s.id)
-      return c ? { uid: d.pick(uids), req: { op: 'tradeJoin', sid: s.id, code: c.code } } : null
+      return c ? { uid: d.pick(uids), req: d.chance(0.3) ? { op: 'tradeJoin', short: c.short } : { op: 'tradeJoin', sid: s.id, code: c.code } } : null   // (job 287: the short code too)
     }
     const half = v.confirm.host ? 'guestPid' : v.confirm.guest ? 'hostPid' : null   // the one who has not said yes yet
     const uid = uidOf(half && d.chance(0.7) ? v[half] : d.chance(0.5) ? v.hostPid : v.guestPid)
@@ -102,7 +102,7 @@ async function oneRun (seed) {
     total.ops[op] = total.ops[op] || { yes: 0, no: 0 }
     total.ops[op][answer.ok ? 'yes' : 'no']++
     if (!answer.ok) total.codes[answer.code] = (total.codes[answer.code] || 0) + 1
-    if (answer.ok && op === 'tradeOpen') codes.push({ sid: answer.sid, code: answer.code })
+    if (answer.ok && op === 'tradeOpen') codes.push({ sid: answer.sid, code: answer.code, short: answer.short })
     steps.push('   ' + short(r) + ' -> ' + JSON.stringify(answer))
     eye.answered(r.uid, answer)
     log.push({ r, answer, kept: !!store.read('cwReceipts/' + r.uid + '_' + r.req.requestId) })

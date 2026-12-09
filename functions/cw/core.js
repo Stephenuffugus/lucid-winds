@@ -26,6 +26,7 @@
     // a person, a day
     calls: 600, artworks: 20, copies: 200, opens: 60, joins: 120, reports: 20,
     pictures: 300,              // asks for pictures (one big one, or up to smallPerAsk small ones, is one ask)
+    shortWrong: 10,             // short table codes typed wrong; then typing is closed for that person until tomorrow
     // a thing
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
@@ -37,7 +38,10 @@
     codeLife: 60 * SECOND, tableIdle: 10 * MINUTE,
     keepReceipt: DAY, keepLimits: 3 * DAY, keepSession: 7 * DAY,
   }
-  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures']
+  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong']
+  // The short table code: 6 signs from these 19 (no vowels, so no words; nothing that looks like another: no 0 O,
+  // 1 I L, 2 Z, 5 S, 6 G, 8 B, U V). 19^6 is about 47 million.
+  const SHORT_SIGNS = 'CDFHJKMNPRTVWXY3479'
   // These only read: their answer is not kept in a receipt (a picture is far too big for one), and asking
   // again simply reads again (and counts again).
   const READS = { picture: true }
@@ -92,6 +96,9 @@
     not_met: 'You can only block someone you met here.',
     not_reviewer: 'Only a reviewer can do that.',
     not_there: 'There is nobody here with that name tag.',
+    typing_closed: 'Too many wrong codes today. Scan the code picture instead.',
+    left: 'Your account here is closed.',
+    still_leaving: 'Still closing your account. Please wait a moment.',
     name_cleared: 'That name is gone from every place it showed.',
     still_clearing: 'Not done yet. Please ask again.',
   }
@@ -390,16 +397,19 @@
   // ───────────────────────── THE DESK ─────────────────────────
   // An operation reads and writes here; the real transaction gets the writes in one go at the end, so a
   // refusal leaves nothing behind and every read comes before every write (the real database insists).
+  // A table's "ver" goes up by one with every change to it (a card, a yes, a name, its end), so a phone that
+  // follows it can be told "unchanged" (rev moves only when the cards move). Done here, once, for every change.
+  const isTablePath = function (path) { return /^cwSessions\/[^/]+$/.test(path) }
   function Desk (tx) {
-    const seen = new Map(), writes = new Map()
+    const seen = new Map(), writes = new Map(), first = new Map()
     this.get = async function (path) {
-      if (!seen.has(path)) { const v = await tx.get(path); if (!seen.has(path)) seen.set(path, v) }
+      if (!seen.has(path)) { const v = await tx.get(path); if (!seen.has(path)) { seen.set(path, v); first.set(path, v) } }
       return seen.get(path)
     }
     this.all = function (paths) { return Promise.all(paths.map(this.get)) }
     this.list = async function (coll, field, value, limit) {
       const rows = await tx.list(coll, field, value, limit)
-      rows.forEach(function (r) { if (!seen.has(coll + '/' + r.id)) seen.set(coll + '/' + r.id, r.data) })
+      rows.forEach(function (r) { if (!seen.has(coll + '/' + r.id)) { seen.set(coll + '/' + r.id, r.data); first.set(coll + '/' + r.id, r.data) } })
       return rows
     }
     this.create = function (path, data) { seen.set(path, data); writes.set(path, { how: 'create', data: data }) }
@@ -411,7 +421,12 @@
     }
     this.delete = function (path) { seen.set(path, null); writes.set(path, { how: 'delete' }) }
     this.clear = function () { writes.clear() }
-    this.flush = function () { writes.forEach(function (w, path) { if (w.how === 'delete') tx.delete(path); else tx[w.how](path, w.data) }) }
+    this.flush = function () {
+      writes.forEach(function (w, path) {
+        if (w.how === 'update' && isTablePath(path)) w.data = Object.assign({}, w.data, { ver: ((first.get(path) || {}).ver || 1) + 1 })
+        if (w.how === 'delete') tx.delete(path); else tx[w.how](path, w.data)
+      })
+    }
   }
 
   // ───────────────────────── PEOPLE ─────────────────────────
@@ -476,6 +491,19 @@
     return id
   }
   const countUp = function (counts, name, by) { const n = Object.assign({}, counts); n[name] += by; return n }
+  // A short code no live table is using now (it is tried again on the rare clash).
+  async function freeShortCode (c) {
+    for (let tries = 0; tries < 4; tries++) {
+      let code = ''
+      while (code.length < 6) {
+        const b = c.env.random(12)
+        for (let i = 0; i < b.length && code.length < 6; i++) if (b[i] < 247) code += SHORT_SIGNS[b[i] % 19]   // 247 = 13 x 19: no sign more likely than another
+      }
+      const was = await c.d.get('cwShort/' + code)
+      if (!was || c.now > was.until) return code
+    }
+    return refuse('try_again')
+  }
 
   // ───────────────────────── THE OPERATIONS ─────────────────────────
   const OPS = {
@@ -580,21 +608,38 @@
       const me = await myself(c)
       c.spend('opens')
       const stay = await roomForATable(c, me), show = await showcaseFaces(c, c.uid, me)
-      const sid = c.id(), code = c.id()
+      const sid = c.id(), code = c.id(), short = await freeShortCode(c)
       c.d.create(sessionPath(sid), {
         hostPid: me.pid, guestPid: null, hostName: me.displayName, guestName: null,
         codeHash: sha256(textBytes(sid + '.' + code)), wrong: 0, state: 'open', openedAt: c.now, joinBy: c.now + CAPS.codeLife, idleBy: c.now + CAPS.codeLife,
-        rev: 1, sides: { host: [], guest: [] }, show: { host: show, guest: [] }, confirm: { host: null, guest: null }, left: [],
+        rev: 1, ver: 1, sides: { host: [], guest: [] }, show: { host: show, guest: [] }, confirm: { host: null, guest: null }, left: [],
         tradeId: null, ttl: c.now + CAPS.keepSession,
       })
+      // the short code: a record named by it (read by nobody), good until the table's 60 seconds are up
+      c.d.set('cwShort/' + short, { sid: sid, until: c.now + CAPS.codeLife, ttl: c.now + CAPS.keepReceipt })
       c.d.update(userPath(c.uid), { tables: stay.concat(sid) })
-      return { sid: sid, code: code, joinBy: c.now + CAPS.codeLife, now: c.now }
+      return { sid: sid, code: code, short: short, joinBy: c.now + CAPS.codeLife, now: c.now }
     },
 
+    // {sid, code} from the code picture, or {short} typed in (6 signs, good for 60 seconds and one joining;
+    // ten wrong a day and typing is closed for that person until tomorrow: scanning still works).
     tradeJoin: async function (c) {
-      const sid = c.req.sid
       c.tryOne('joins')
-      if (!isId(sid) || !isId(c.req.code)) refuse('code_bad')
+      const typed = c.req.short !== undefined
+      let sid = c.req.sid, shortPath = null
+      if (typed) {
+        if (c.used('shortWrong') >= CAPS.shortWrong) refuse('typing_closed')
+        const wrong = function (code) { c.tryOne('shortWrong'); return c.soft(code) }
+        const text = typeof c.req.short === 'string' && c.req.short.length <= 20 ? c.req.short.toUpperCase().replace(/[\s-]/g, '') : ''
+        if (!new RegExp('^[' + SHORT_SIGNS + ']{6}$').test(text)) return wrong('code_bad')
+        shortPath = 'cwShort/' + text
+        const rec = await c.d.get(shortPath)
+        if (!rec || c.now > rec.until) return wrong('code_bad')
+        const me0 = await myself(c), s0 = await c.d.get(sessionPath(rec.sid))
+        if (s0 && s0.hostPid === me0.pid) refuse('own_code')
+        if (!s0 || s0.state !== 'open' || c.now > s0.joinBy) return wrong(s0 && (s0.state === 'joined' || s0.state === 'done') ? 'code_used' : 'code_old')
+        sid = rec.sid
+      } else if (!isId(sid) || !isId(c.req.code)) refuse('code_bad')
       const me = await myself(c), s = await c.d.get(sessionPath(sid))
       if (!s) refuse('code_bad')
       if (s.hostPid === me.pid) refuse('own_code')
@@ -602,7 +647,7 @@
       if (s.state === 'joined' || s.state === 'done') refuse('code_used')
       if (s.state !== 'open') refuse('code_old')
       if (c.now > s.joinBy) { c.d.update(sessionPath(sid), { state: 'expired', codeHash: null }); return c.soft('code_old') }
-      if (!sameText(sha256(textBytes(sid + '.' + c.req.code)), s.codeHash)) {
+      if (!typed && !sameText(sha256(textBytes(sid + '.' + c.req.code)), s.codeHash)) {
         const over = s.wrong + 1 >= CAPS.wrongCodes
         c.d.update(sessionPath(sid), over ? { wrong: s.wrong + 1, state: 'cancelled', codeHash: null } : { wrong: s.wrong + 1 })
         return c.soft('code_bad')
@@ -615,6 +660,7 @@
         show: { host: s.show.host, guest: show },
       })
       c.d.update(userPath(c.uid), { tables: stay.concat(sid) })
+      if (shortPath) c.d.delete(shortPath)                     // a short code works once
       return { sid: sid, side: 'guest', rev: s.rev }
     },
 
@@ -955,6 +1001,7 @@
     c.spend = function (k) { if (used[k] >= CAPS[k]) refuse('cap'); used[k]++ }
     c.refund = function (k) { used[k]-- }
     c.tryOne = function (k) { c.spend(k); kept[k]++ }
+    c.used = function (k) { return used[k] }
     c.soft = function (code, more) { return no(code, more) }    // a no whose writes are kept
     const stamp = { ttl: c.now + CAPS.keepLimits }
     let answer
@@ -992,7 +1039,23 @@
       if (out.done !== false || n >= 500 || env.now() - start > 12 * SECOND) return out
     }
   }
-  function leave (env, caller, req) { return steps(env, caller, req, leaveStep) }
+  function leave (env, caller, req) { return steps(env, caller, req, leaveStep, ['left', 'still_leaving']) }
+  // Following a table: tradeLook {sid, ver}. One read of the table (and one of my own profile), nothing written,
+  // nothing kept. When the table's ver is still the one the phone has: {unchanged: true} and a few bytes.
+  // Otherwise the table as its two people may see it. Counted only at the door (shell.js), not in the database.
+  function look (env, caller, req) {
+    if (!isId(req.sid)) return no('bad_request')
+    return env.run(async function (tx) {
+      const d = new Desk(tx), found = await d.all([userPath(caller.uid), sessionPath(req.sid)])
+      const me = found[0], s = found[1], side = s && me && me.pid ? sideOf(s, me.pid) : null
+      if (!side) return no('table_closed')
+      const ver = s.ver || 1
+      if (req.ver === ver) return { ok: true, unchanged: true, ver: ver }
+      const table = {}
+      ;['hostPid', 'guestPid', 'hostName', 'guestName', 'state', 'joinBy', 'idleBy', 'rev', 'sides', 'show', 'confirm', 'left', 'tradeId'].forEach(function (k) { table[k] = s[k] })
+      return { ok: true, ver: ver, side: side, table: table, now: env.now() }
+    })
+  }
   function clearName (env, caller, req) {
     if (caller.reviewer !== true) return no('not_reviewer')
     if (!isId(req.pid)) return no('bad_request')
@@ -1005,13 +1068,14 @@
     if (typeof req.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(req.requestId)) return no('bad_request')
     if (req.op === 'leave') return leave(env, caller, req)
     if (req.op === 'clearName') return clearName(env, caller, req)
+    if (req.op === 'tradeLook') return look(env, caller, req)
     if (!Object.prototype.hasOwnProperty.call(OPS, req.op)) return no('bad_request')
     const call = {}
     return env.run(function (tx) { return attempt(tx, env, caller, req, call) })
   }
 
   return {
-    handle: handle, CAPS: CAPS, SAY: SAY, OPS: Object.keys(OPS).concat('leave', 'clearName'), KEEP: KEEP, isLive: isLive,
+    handle: handle, CAPS: CAPS, SAY: SAY, OPS: Object.keys(OPS).concat('leave', 'clearName', 'tradeLook'), KEEP: KEEP, isLive: isLive,
     // for the tests and the app's own checks
     sha256: sha256, toBase64: toBase64, fromBase64: fromBase64, cleanJpeg: cleanJpeg, fingerprint: fingerprint, drawingPart: drawingPart, bitsApart: bitsApart,
     checkName: function (v) { try { return Object.assign({ ok: true }, checkName(v)) } catch (e) { if (e instanceof Refusal) return no(e.code); throw e } },

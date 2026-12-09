@@ -25,16 +25,20 @@ const OPTIONS = { region: 'us-central1', maxInstances: 2, concurrency: 1, cpu: '
 //  - then the HOUSE: after this many calls it says "come back tomorrow" without touching the database.
 //  - "leave" (delete my account) is NEVER refused by a shared count. Only the same person asking to leave
 //    again and again in one day is stopped (an honest leave needs one to three asks).
+//  - "tradeLook" (following a table, every second or two) has counts of its own: it reads one table and writes
+//    nothing, and a phone at a table asks often.
 const HOUSE_CALLS_A_DAY = 20000, PERSON_CALLS_A_DAY = 700, PERSON_LEAVES_A_DAY = 100
+const HOUSE_LOOKS_A_DAY = 200000, PERSON_LOOKS_A_DAY = 3000     // 3000 = more than an hour at a table, asking every 1.5 s
 const PEOPLE_REMEMBERED = 50000                                  // so the memory of who called stays small
-const house = { day: 0, calls: 0, over: new Set(), per: new Map() }
+const house = { day: 0, calls: 0, looks: 0, over: new Set(), per: new Map() }
 const no = function (core, code) { return { ok: false, code: code, words: core.SAY[code] } }
 // The door: is this call let through to the core? Counts it on the way.
 function letIn (uid, op) {
   let me = house.per.get(uid)
-  if (!me && house.per.size < PEOPLE_REMEMBERED) { me = { calls: 0, leaves: 0 }; house.per.set(uid, me) }
+  if (!me && house.per.size < PEOPLE_REMEMBERED) { me = { calls: 0, leaves: 0, looks: 0 }; house.per.set(uid, me) }
   if (op === 'leave') return !me || ++me.leaves <= PERSON_LEAVES_A_DAY
   if (!me) return false                                          // a flood of new accounts: only the house is left to protect
+  if (op === 'tradeLook') return ++me.looks <= PERSON_LOOKS_A_DAY && house.looks++ < HOUSE_LOOKS_A_DAY
   if (++me.calls > PERSON_CALLS_A_DAY || house.over.has(uid)) return false
   if (house.calls >= HOUSE_CALLS_A_DAY) return false
   house.calls++
@@ -71,7 +75,7 @@ async function answer (request, db) {
   if (!request.auth || !request.auth.uid) throw new HttpsError('unauthenticated', 'Please sign in first.')
   const core = require('./core.js'), pictures = require('./pictures.js')   // here, so no other function loads them
   const uid = request.auth.uid, day = Math.floor(Date.now() / 86400000), req = request.data || {}
-  if (house.day !== day) { house.day = day; house.calls = 0; house.over.clear(); house.per.clear() }
+  if (house.day !== day) { house.day = day; house.calls = 0; house.looks = 0; house.over.clear(); house.per.clear() }
   if (!letIn(uid, req.op)) return no(core, 'cap')
   const env = {
     run: function (fn) { return db.runTransaction(function (tx) { return fn(txFor(db, tx)) }) },

@@ -37,8 +37,11 @@ http.createServer(async function (q, a) {
   const uid = q.headers['x-cw-uid'] || ''
   try {
     if (q.method === 'GET' && path.startsWith('read/')) {
-      const p = path.slice(5)
-      return mayRead(store.read, uid, p) ? send(200, plain(store.read(p))) : send(403, { error: 'not for you, or not there' })
+      const p = path.slice(5), ver = url.searchParams.get('ver')
+      if (!mayRead(store.read, uid, p)) return send(403, { error: 'not for you, or not there' })
+      // following a table: ?ver=<the ver you have> answers {unchanged: true} while nothing changed (a few bytes)
+      if (ver !== null && /^cwSessions\/[^/]+$/.test(p) && Number(ver) === (store.read(p).ver || 1)) return send(200, { unchanged: true, ver: Number(ver) })
+      return send(200, plain(store.read(p)))
     }
     if (q.method === 'GET' && path.startsWith('list/')) { const rows = uid && listFor(uid, path.slice(5)); return rows ? send(200, plain(rows)) : send(403, { error: 'not for you' }) }
     if (q.method !== 'POST') return send(404, { error: 'no such address' })
