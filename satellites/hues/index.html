@@ -172,6 +172,7 @@ if(!inTWA){
     transition:color .15s;color:var(--ink)}
   .time-num.danger{animation:beat .5s ease-in-out infinite}
   @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+  .time-num.wait{font-size:26px;line-height:40px;letter-spacing:0}   /* the first round ever: the clock's own place says what starts it */
   .time-track{height:11px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
   .time-fill{height:100%;width:100%;border-radius:6px;background:var(--ink);transform-origin:left;will-change:transform}
 
@@ -267,6 +268,10 @@ if(!inTWA){
   @media (prefers-reduced-motion:reduce){.coachhand.on{animation:none}}
   html[data-hues="review"] .coachhand{display:none}
   @media (max-height:720px){.coachbar{margin-top:8px}.coachhand{width:36px;height:41px}}
+  /* the match bar's 26px come out of the top of the screen on a short phone, so LOCK IT IN keeps its 30px gutter in the first game too */
+  @media (min-height:601px) and (max-height:720px){#game.coach{padding-top:calc(10px + env(safe-area-inset-top))}#game.coach .hud{margin-bottom:2px}#game.coach .timer{margin-bottom:6px}
+    #game.coach .time-num{font-size:34px}#game.coach .time-num.wait{font-size:24px;line-height:34px}#game.coach .coachbar{margin-top:6px}#game.coach .swatch{max-height:16vh}}
+  @media (max-height:600px){#game.coach .swatch{max-height:13vh}#game.coach .coachbar{margin-top:4px}#game.coach .goalsub{display:none}.time-num.wait{font-size:22px;line-height:30px}}
   .lock{margin-top:0;padding:17px;border-radius:16px;font-size:15px;font-weight:700;letter-spacing:.16em;
     text-transform:uppercase;background:var(--ink);color:#0a0a0c;transition:transform .1s,opacity .2s}
   .lock:active{transform:scale(.98)}.lock:disabled{opacity:.4}
@@ -578,7 +583,7 @@ const COPY={
   livesHud:(n,max)=>"Lives "+n+" of "+max,
   runHdr:n=>"This run · "+n+(n===1?" round":" rounds"),
   runRow:(pct,word)=>pct+"% · "+word,
-  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",
+  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",
   goalDone:r=>"Goal complete · +"+r+" coins",newBest:"New best! 🏆",
   notEnough:"Not enough coins",equipped:n=>n+" equipped",
   copied:"Copied to clipboard",cantCopy:"Couldn't copy on this browser",cantCopySelect:"Couldn't copy. Press and hold to select",
@@ -749,8 +754,11 @@ function applyEquippedBorder(){const id=equipped();applyBorderTo(targetFrame,id)
 
 /* ===== game ===== */
 let G=null;
-/* the first game coach: a first visit only (no rules seen, no coach seen, no daily or endless on record) */
-let coachLeft=Store.g("hues_rules")!=="1"&&Store.g("hues_coach")!=="1"&&!Store.g(K.dLast)&&!Store.g(K.hi);
+/* the first game coach: a first visit only (no rules seen, no coach seen, no daily or endless on record).
+   The clock of the first round waits for the first touch ON PURPOSE (3 Dec 2026), whichever mode is picked first, for both
+   players of a Versus; the clock's place says "Drag to start" while it waits. No later game waits: the time left is points. */
+const newHere=()=>Store.g("hues_rules")!=="1"&&!Store.g(K.dLast)&&!Store.g(K.hi);
+let coachLeft=newHere()&&Store.g("hues_coach")!=="1";
 const coachBar=$("coachBar"),cbFill=$("cbFill"),cbLine=$("cbLine"),cbPct=$("cbPct"),coachHand=$("coachHand");
 function coachHandAt(){const c=strip.parentNode.getBoundingClientRect(),r=strip.getBoundingClientRect();
   coachHand.style.left=(r.left-c.left+r.width/2-coachHand.getBoundingClientRect().width/2)+"px";coachHand.style.top=(r.bottom-c.top-12)+"px";}
@@ -765,7 +773,7 @@ function startGame(mode){ac(); /* resume audio on user gesture */
   G={mode,rng,rounds,lives,label,diff,score:0,level:0,idx:0,cur:null,guess:{h:0,s:0,v:0},locked:false,raf:0,endT:0,dur:0,lastSec:999,
      tiers:[],history:[],coinsRun:0,bestBeaten:false,pendingDead:false,pendingDone:false,lastRound:null,versus:mode==="versus"?{player:1,p1:0,seed:vseed}:null};
   G.coach=coachLeft;if(coachLeft){coachLeft=false;Store.s("hues_coach","1");}
-  coachBar.classList.toggle("on",!!G.coach);
+  coachBar.classList.toggle("on",!!G.coach);screens.game.classList.toggle("coach",!!G.coach);
   applyEquippedBorder();show("game");nextRound();}
 function nextRound(){
   G.cur=makeRound(G.rng,G.level,G.diff);G.guess={...G.cur.start};G.locked=false;G.idx++;
@@ -777,7 +785,7 @@ function nextRound(){
   renderControls();renderYours();
   G.coachWait=!!(G.coach&&G.idx===1);
   if(G.coachWait){cancelAnimationFrame(G.raf);G.dur=G.cur.time*1000;G.endT=0;timerBar.style.transform="scaleX(1)";timerBar.style.background="var(--ink)";
-    timeNum.style.color="var(--ink)";timeNum.textContent=G.cur.time.toFixed(1);coachHand.classList.add("on");coachHandAt();}
+    timeNum.style.color="var(--ink)";timeNum.textContent=COPY.waiting;timeNum.classList.add("wait");coachHand.classList.add("on");coachHandAt();}
   else{coachHand.classList.remove("on");startTimer(G.cur.time);}}
 function renderHUD(){
   $("scoreVal").textContent=G.score.toLocaleString();$("modeLabel").textContent=G.label;
@@ -815,7 +823,7 @@ bindDrag(strip,x=>{G.guess.h=x*360;stripHandle.style.left=(x*100)+"%";stripHandl
   pad.style.backgroundColor=`hsl(${G.guess.h},100%,50%)`;padHandle.style.background=rgbStr(hsv2rgb(G.guess.h,G.guess.s,G.guess.v));renderYours();});
 
 function startTimer(seconds){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.endT=performance.now()+G.dur;G.lastSec=999;
-  timerBar.style.transform="scaleX(1)";
+  timeNum.classList.remove("wait");timeNum.textContent=seconds.toFixed(1);timerBar.style.transform="scaleX(1)";
   const tick=now=>{const left=Math.max(0,G.endT-now),f=left/G.dur;
     timerBar.style.transform="scaleX("+f+")";
     const col=f>CONFIG.timer.warnAt?"var(--ink)":f>CONFIG.timer.badAt?"var(--warn)":"var(--bad)";
@@ -830,7 +838,7 @@ const SQ=["⬛","🟨","🟩"];const tierFor=dE=>dE<=CONFIG.tiers.gold?2:dE<=CON
 function lockGuess(timeout){if(G.locked)return;G.locked=true;cancelAnimationFrame(G.raf);lockBtn.disabled=true;
   HUES_PLAYED=true;   /* H1 D01: the next return to the menu is a break where a new song may be shown */
   timeNum.classList.remove("danger");
-  if(G.coachWait){G.coachWait=false;coachHand.classList.remove("on");}
+  if(G.coachWait){G.coachWait=false;coachHand.classList.remove("on");timeNum.classList.remove("wait");timeNum.textContent=G.cur.time.toFixed(1);}
   const dE=dEofHSV(G.guess,G.cur.target),left=G.endT?Math.max(0,(G.endT-performance.now())/1000):0;
   const S=CONFIG.score,tol=G.cur.tol,acc=Math.max(0,1-dE/tol),speed=left/G.cur.time,passed=dE<=tol;
   const fine=Math.max(S.fineFloor,tol*S.fineFactor);
