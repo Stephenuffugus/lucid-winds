@@ -349,7 +349,7 @@
       h += '</ol>';
       if (!kept) h += '<p class="bp-say">This browser is not keeping notes, so this route will not be remembered. The games play as always.</p>';
       if (roster) {
-        h += route.day === day ? '<p class="bp-say"><button type="button" class="bp-quiet" data-do="renew" data-id="' + esc(route.id) + '">Let this route go</button></p>'
+        h += route.day === day ? '<p class="bp-say"><button type="button" class="bp-quiet" data-do="renew" data-id="' + esc(route.id) + '">Show me other games</button></p>'
           : '<p class="bp-say">This route stays as long as you like. There is a new one too.<br><button type="button" class="bp-quiet" data-do="renew" data-id="' + esc(route.id) + '">Take the new one</button></p>';
       }
     }
