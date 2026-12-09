@@ -93,6 +93,9 @@ if(!inTWA){
   .rules-card{background:#16161e;border:1px solid var(--line2);border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
   .rrow{display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-size:14px;line-height:1.55;color:var(--ink)}
   .rrow span{font-size:20px;flex:none;width:28px;text-align:center}
+  /* two readings of one card: .once before a first game (14 words, five seconds), the whole rules from How to play */
+  #rulesOv .r1,#rulesOv.once .r2{display:none}#rulesOv.once .r1{display:flex}#rulesOv.once .rrow{font-size:18px;align-items:center}
+  #rulesOv .rules-h{font-size:20px;font-weight:800;letter-spacing:.04em;margin-bottom:12px}#rulesGo{width:100%}
 
   /* H1 D14: the red danger vignette is gone. It tinted the outer edges of both swatches while the clock ran; the
      timer's own color, digits and beeps carry the urgency. */
@@ -423,12 +426,15 @@ if(!inTWA){
   <!-- FIRST-RUN RULES -->
   <div id="rulesOv">
     <div class="rules-card">
-      <div style="font-size:20px;font-weight:800;letter-spacing:.04em;margin-bottom:12px">How Hues works</div>
-      <div class="rrow"><span>🎯</span><div>A <b>target color</b> appears. Slide the pad and the hue strip until <b>yours</b> matches it by eye.</div></div>
-      <div class="rrow"><span>⏳</span><div><b>Lock it in before the clock runs out.</b> A timeout keeps 70% of the match points, and every bonus is lost.</div></div>
-      <div class="rrow"><span>⚡</span><div>Locking in <b>fast</b> earns a speed bonus, and a near exact match earns a precision bonus on top.</div></div>
-      <div class="rrow"><span>📅</span><div>The <b>Daily Hue</b> is one puzzle, the same for everyone, once a day. Share your color squares.</div></div>
-      <button class="lock" id="rulesGo" style="margin-top:16px">Got it, let's play</button>
+      <div class="rules-h r1">Match the color</div>
+      <div class="rrow r1"><span>🎯</span><div>Drag to change yours.</div></div>
+      <div class="rrow r1"><span>⏳</span><div>Lock in before time is up.</div></div>
+      <div class="rules-h r2">How Hues works</div>
+      <div class="rrow r2"><span>🎯</span><div>A <b>target color</b> appears. Slide the pad and the hue strip until <b>yours</b> matches it by eye.</div></div>
+      <div class="rrow r2"><span>⏳</span><div><b>Lock it in before the clock runs out.</b> A timeout keeps 70% of the match points, and every bonus is lost.</div></div>
+      <div class="rrow r2"><span>⚡</span><div>Locking in <b>fast</b> earns a speed bonus, and a near exact match earns a precision bonus on top.</div></div>
+      <div class="rrow r2"><span>📅</span><div>The <b>Daily Hue</b> is one puzzle, the same for everyone, once a day. Share your color squares.</div></div>
+      <button class="lock" id="rulesGo" style="margin-top:16px">Got it</button>
     </div>
   </div>
 
@@ -583,7 +589,7 @@ const COPY={
   livesHud:(n,max)=>"Lives "+n+" of "+max,
   runHdr:n=>"This run · "+n+(n===1?" round":" rounds"),
   runRow:(pct,word)=>pct+"% · "+word,
-  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",
+  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",play:"Play",gotIt:"Got it",
   goalDone:r=>"Goal complete · +"+r+" coins",newBest:"New best! 🏆",
   notEnough:"Not enough coins",equipped:n=>n+" equipped",
   copied:"Copied to clipboard",cantCopy:"Couldn't copy on this browser",cantCopySelect:"Couldn't copy. Press and hold to select",
@@ -1102,13 +1108,13 @@ function toMenu(){if(G)cancelAnimationFrame(G.raf);refreshMenu();show("menu");}
 /* first-run quick rules (Stephen 7/17): show once before the very first game,
    always available from the menu ❓ */
 let rulesCont=null;
-function showRules(cont){rulesCont=cont||null;$("rulesOv").classList.add("on");syncPresent();}
+function showRules(cont){rulesCont=cont||null;$("rulesOv").classList.toggle("once",!!cont);$("rulesGo").textContent=cont?COPY.play:COPY.gotIt;$("rulesOv").classList.add("on");syncPresent();}
 $("rulesGo").addEventListener("click",()=>{Store.s("hues_rules","1");$("rulesOv").classList.remove("on");syncPresent();
   if(rulesCont){const f=rulesCont;rulesCont=null;f();}});
 $("rulesLink").addEventListener("click",()=>showRules(null));
 $("menuRules").addEventListener("click",()=>showRules(null));   /* header ❓ — same overlay, always on screen */
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
-  if(Store.g("hues_rules")!=="1"){showRules(()=>startGame(b.dataset.mode));return;}
+  if(newHere()){showRules(()=>startGame(b.dataset.mode));return;}   /* once: the first game ever (a first Daily), never again */
   startGame(b.dataset.mode);
 }));
 $("diffSeg").querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{Store.s(K.diff,b.dataset.diff);renderDiff();});
