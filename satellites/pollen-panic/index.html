@@ -82,10 +82,10 @@
   #howRules b{color:var(--marigold)}
   /* the steer lines fit the hand last used: html.keys after a key or a mouse, without it after a touch (setHand) */
   html:not(.keys) .forKeys,html.keys .forTouch{display:none}
-  /* html.tall (sizeCanvas): the garden now reaches the bottom right corner, where the shared feedback chip parks. While a
-     round is on screen (no card up) the chip steps aside so a thumb's swipe there steers; the menu and the end card show it. */
-  html.tall body:has(#menu.hidden):has(#over.hidden):has(#howto.hidden):has(#shop.hidden) .lwfb-fab,
-  html.tall body:has(#menu.hidden):has(#over.hidden):has(#howto.hidden):has(#shop.hidden) .lwfb-tip{display:none!important}
+  /* html.tall (sizeCanvas): the garden now reaches the bottom corners, where the shared feedback chip (bottom right) and
+     the shared music button (bottom left) park. While a round runs (no card up, not paused) both step aside so a thumb's
+     swipe there steers; the menu, the end card and a pause (html.paused, togglePause) show them again. */
+  html.tall:not(.paused) body:has(#menu.hidden):has(#over.hidden):has(#howto.hidden):has(#shop.hidden) :is(.lwfb-fab,.lwfb-tip,#sws-music-chip,#sws-music-pill){display:none!important}
 </style>
 <meta name="description" content="A botanical maze chase where you munch every seed, bloom the pests, and chase sunberries.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/pollen-panic/">
@@ -545,7 +545,7 @@ function startGame(gm){
   runStats={seeds:0,chainMax:0,pests:0,berries:0,clears:0};
   rushTime=120;lastTickSec=-1;
   buildGrid();resetPositions();
-  mode="ready";freezeT=1.6;msg("READY!");updateHUD();
+  mode="ready";freezeT=1.6;msg("READY!");updateHUD();document.documentElement.classList.remove("paused");
   if(newcomer){msg(steerLine());msgT=5;}
   document.getElementById("menu").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");
@@ -558,6 +558,7 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
 function togglePause(){
   if(mode==="play"){mode="paused";msg("PAUSED");msgT=1e9;}
   else if(mode==="paused"){mode="play";msgT=0;}
+  document.documentElement.classList.toggle("paused",mode==="paused"); /* the shared chips come back while paused (CSS above) */
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="play")togglePause();});
 function ghostMode(){return (frightT>0||superT>0)?"fright":(modeIdx%2===0?"scatter":"chase");}
