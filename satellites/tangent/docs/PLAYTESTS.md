@@ -78,9 +78,25 @@ so that no shot wins by falling back 15 to 21 s later. The throttle says "Keep h
 and 30 fps and 32 waits before the hold, 0.95 to 1.17 s; a tap on Launch 0 of 30; a holder up to 0.4 s late 60 of 60
 inside three tries; up to 0.4 s early OR late 54 of 60 (9 of the first 10). `sweep.js` and `solve.js` still count deck time.
 
-**Whoever cleared the first system two keeps it** (`FIRST_TWO`, `levelAt`): a save with system two cleared (or the v3
+**Whoever cleared the first system two keeps it** (`FIRST_MADE`, `levelAt`): a save with system two cleared (or the v3
 key with 2000 or more on it, which only a clear scores) and no `tutor.two` mark opens the old one, with its record. The
 mark is written with the first clear of the new one. "Start over" wipes the save and gives the new one.
 
 Words for everyone: Rail "turns it" (was "deflects"), "Distance from the middle" and "Launch speed" on the card, and
 "now: lands, gate left", which fits its panel ("release now: ..." ran out of it).
+
+## 2026-12-09, systems three, four and five a person can win (fourth round)
+
+**Was:** with system two mended, the wall moved to three. Held, the green line lasted 0.10 s in the middle on three, 0.13 s on four and 0.23 s on five, and some green moments won only by falling back 9 to 22 s later.
+
+**Now:** the same `linger:1.1` on three, four and five, so the deck slows while a held shot clears. Only what had to move moved:
+- **Three:** the gate went further along the held ball's own track (r 50, a -0.55 to r 82, a -1.75), so it opens once the ball is fast. The slow early shots that fell back were behind it. Ash and Orin did not move.
+- **Four:** Bell 3.4e6 to 2.9e6, Wren 5.7e6 to 2.2e6, radius 28 to 40, from (-580, 170) to (-560, 80); gate r 70, a -1.15 to r 88, a -1.95. Together the two held on to nearly every ball, so shots thrown up and away came home and won. Both ways stay: the wide one under Bell, bent by it, and the tight one around it.
+- **Five:** nothing moved; every shot there was already a quick one. Its line now says "Two small worlds pull from each side. Fly between them to Halo."
+A crash on a slowing system says "You want Orin, not Ash. Hold until the line is green, then let go."
+
+**Proof:** `node test/hold.js` (3, 4, 5 and 2): every green moment at 60 and 30 fps lasts 0.73 to 2.07 s, the middle one 1.10 on each; a tap on Launch 0 of 30 on each; a holder up to 0.4 s late wins inside three tries 20 of 20; up to 0.4 s early or late 54, 53 and 53 of 60 (the old build: 49, 27 and 36). The test now keeps the last half second before the first green and lets go from the frame the hand chose, instead of playing each try twice. System two reads as before: 80 moments, 0.95 to 1.17 s, 54 of 60.
+
+**Whoever cleared the first three, four or five keeps it** (`FIRST_MADE`, marks `three`, `four`, `five`), with its record, its places and its ghost; smoke [25]. A save in the middle of three gets the new one.
+
+**Six is left.** Its line never turns green: it stops at the Maw, because the far side is not predicted (D2). Flown for real, its winning moments are 0.07 to 0.63 s (middle 0.33). It would need the line, or only the word "clears", to look through the hole, which is the owner's call.

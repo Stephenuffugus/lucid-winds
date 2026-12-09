@@ -919,5 +919,32 @@ console.log("\n[24] system two: a new one, and the first one for whoever cleared
   ok("a new hand gets the new one", kell(load()) === NOW);
 }
 
+console.log("\n[25] the later systems that slow down: the first one for whoever cleared it");
+{
+  // where everything was, read off the build of 2026-12-08
+  const WAS = {
+    2: ["three", "gate 50,-0.55,28 Ash 60,-250,27,1100000 Orin 210,-580,28,6800000"],
+    3: ["four", "gate 70,-1.15,28 Bell -250,-210,34,3400000 Wren -580,170,28,5700000"],
+    4: ["five", "gate 44,-0.2,26 gate 92,-2.45,26 Cair -290,-300,22,420000 Dov 300,-300,22,420000 Halo 150,-470,28,6800000"],
+  };
+  const all = {}; for(let k = 0; k < 7; k++) all[k] = { best: 3000 + k, cleared: 1, gates: 1, thrift: 1 };
+  const seed = s => ({ "tangent.save.v4": JSON.stringify(s) });
+  const place = (O, i) => { O.loadLevel(i); return O.lv.gates.map(g => `gate ${g.r},${g.a},${g.w}`).concat(O.lv.bodies.map(b => `${b.n} ${b.x},${b.y},${b.r},${b.m}`)).join(" "); };
+  const old = load(seed({ v: 4, lv: all, tutor: {}, opt: {} })), fresh = load();
+  for(const i in WAS){
+    const [mark, was] = WAS[i], k = +i, n = k + 1;
+    ok(`a save that cleared system ${n} opens the one it cleared, with its record`, place(old, k) === was && !old.lv.linger && old.lvState(k).best === 3000 + k, place(old, k));
+    old.recordResult(k, { score: 5000, cleared: true, gatesOK: true });
+    ok("  and clearing it again leaves it as it is", place(old, k) === was && old.lvState(k).best === 5000 && !old.readSave().tutor[mark]);
+    const before = {}; for(let j = 0; j < k; j++) before[j] = all[j];
+    const mid = load(seed({ v: 4, lv: Object.assign({ [k]: { best: 500, cleared: 0 } }, before), tutor: {}, opt: {} }));
+    const now = place(mid, k);
+    ok(`a save in the middle of ${n} gets the one that slows down, and keeps its 500`, mid.lv.linger > 1 && mid.lvState(k).best === 500 && now === place(fresh, k));
+    mid.recordResult(k, { score: 4000, cleared: true, gatesOK: true });
+    ok("  and once cleared, that one stays", place(mid, k) === now && mid.lv.linger > 1 && mid.readSave().tutor[mark] === 1);
+    if(k > 2) ok("  while system three, cleared before, is as it was", place(mid, 2) === WAS[2][1]);
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
