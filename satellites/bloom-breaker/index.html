@@ -1568,13 +1568,17 @@ function drawHUD(t){
   /* 20 Nov polish: the field is 540 wide and drawn to the screen, so 13 px here was under 9 on a 360 phone; every
      line of the bar is at least 11.5 screen px */
   var hp=function(b){ return Math.max(b, Math.ceil(11.5/(view.scale||1))); };
+  /* 9 Dec (job 321): the level's name and the score were the bar's smallest lines on a phone (12 px at 360 x 640, 11.6 at
+     390 x 844). On a field drawn smaller than it is (every phone) they are at least 14 and 15 screen px now; a field drawn
+     at full size or bigger keeps 13 and 15 exactly as before. Nothing else in the bar changes. */
+  var hq=function(b,px){ var s=view.scale||1; return s<1?Math.max(b, Math.ceil(px/s)):b; };
   ctx.font='18px sans-serif'; ctx.textAlign='left'; var lx=14; for(var i=0;i<Math.min(S.lives,6);i++){ ctx.fillStyle='#e0533a'; ctx.fillText('♥',lx+i*20,26); } if(S.lives>6){ ctx.fillStyle='#e8dcc8'; ctx.font='700 '+hp(13)+'px sans-serif'; ctx.fillText('x'+S.lives,lx+6*20,26); }
   // coins
   ctx.textAlign='right'; ctx.font='800 '+hp(16)+'px sans-serif'; ctx.fillStyle='#c8a84b'; var R=VW-view.hudR, tight=view.hudR>14, coinW=0, scoreW=0; ctx.fillText('🪙 '+S.coinsRun, R, 26); if(tight) coinW=ctx.measureText('🪙 '+S.coinsRun).width;
   // score
-  ctx.fillStyle='#e8dcc8'; ctx.font='800 '+hp(15)+'px sans-serif'; ctx.fillText(S.score.toLocaleString(), R, 50); if(tight) scoreW=ctx.measureText(S.score.toLocaleString()).width;
+  ctx.fillStyle='#e8dcc8'; ctx.font='800 '+hq(15,15)+'px sans-serif'; ctx.fillText(S.score.toLocaleString(), R, 50); if(tight) scoreW=ctx.measureText(S.score.toLocaleString()).width;
   // level
-  ctx.textAlign='center'; ctx.fillStyle='#8a9178'; ctx.font='700 '+hp(13)+'px sans-serif';
+  ctx.textAlign='center'; ctx.fillStyle='#8a9178'; ctx.font='700 '+hq(13,14)+'px sans-serif';
   var hudLabel = (S.mode==='endless') ? ('∞ Endless '+(S.endlessN+1)+' · '+curLevelName()) : ((S.levelIndex+1)+'/'+LEVELS.length+' · '+curLevelName());
   if(tight) hudFit(hudLabel, S.lives>6?170:24+S.lives*20, R-coinW-10, 20); else ctx.fillText(hudLabel, VW/2, 20);
   // active powerup icons
