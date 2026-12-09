@@ -335,6 +335,11 @@ if(!inTWA){
     .sh-life{font-size:12px;line-height:15px;margin-bottom:4px}.sh-bar{height:6px;margin-bottom:5px}
     .sh-points{font-size:12px;line-height:16px}.prow{padding:1px 0}.sh-total{font-size:20px;line-height:22px;margin:3px 0 4px}.sh-stage:not(:empty){margin-top:14px}
   }
+  /* a round that cost a life (job 321): its life line is no smaller than the card's words and louder than its points total,
+     size and weight only; a kept round is drawn exactly as before */
+  #breakdown.lost .sh-life{font-size:20px;font-weight:800;line-height:24px}
+  #breakdown.lost .sh-total{font-size:18px;font-weight:700}
+  @media (max-height:720px){#breakdown.lost .sh-life{font-size:16px;line-height:19px}#breakdown.lost .sh-total{font-size:15px;line-height:19px}}
   .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:320px;margin:4px auto 18px}
   .chip{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--ink-dim)}
   .chip .pair{display:flex;width:40px;height:24px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
@@ -898,7 +903,7 @@ function showBreakdown(){const r=G.lastRound;
   const life=$("shLife");
   if(G.rounds===Infinity){life.textContent=r.passed?COPY.survived:COPY.lifeLost(r.livesLeft);life.style.color=r.passed?"var(--good)":"var(--bad)";}else life.textContent="";
   const lost=G.rounds===Infinity&&!r.passed;   /* job 310: a lost life is the first line of the card; a kept one stays under the similarity */
-  life.parentNode.insertBefore(life,lost?$("shClose"):$("shSim").nextSibling);
+  life.parentNode.insertBefore(life,lost?$("shClose"):$("shSim").nextSibling);$("breakdown").classList.toggle("lost",lost);
   const bf=$("shBar");bf.style.width=c.pct+"%";bf.style.background=c.col;
   const rows=[[COPY.pts.base,r.base]];
   if(r.lockB)rows.push([COPY.pts.lock,r.lockB]);
