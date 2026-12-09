@@ -121,7 +121,11 @@ const CHECKS = [
         if (!window.__PONG) return { boot: false };
         try {
           window.__PONG.start('classic', { diff: 'easy', target: 3 });
-          for (let i = 0; i < 1200; i++) window.__PONG.step(1);
+          // Up to 30 simulated seconds, stopping as soon as it has played (job 285). The old 10 s fit the
+          // narrow side-to-side court; upright now plays the long court, and the slow opening serve is aimed
+          // near a hands-off bat, so the first point or 4+ rally came after 4.5 to 20 s (node, 7 poisons).
+          const g0 = window.__PONG.game;
+          for (let i = 0; i < 3600 && !(g0.scores.p + g0.scores.ai > 0 || g0.maxRally > 4); i++) window.__PONG.step(1);
           const g = window.__PONG.game;
           const cur = window.__PONG.S().cur;
           const finite = Object.keys(cur).every(k => typeof cur[k] === 'number' && isFinite(cur[k]));
@@ -315,7 +319,9 @@ const CHECKS = [
       const out = {}, n = {}, share = {};
       for (const d of ['easy', 'normal', 'hard', 'expert']) {
         let ret = 0, miss = 0, aiPts = 0, pPts = 0;
-        for (let trial = 0; trial < 6; trial++) {
+        // 9 trials, not 6 (job 285): an upright phone now plays the long court a phone on its side plays,
+        // so 150 s holds fewer approaches (183 on the thinnest rung with 6 trials; main's build on its side: 181).
+        for (let trial = 0; trial < 9; trial++) {
           window.__PONG.start('classic', { diff: d, target: 999 });
           const g = window.__PONG.game, pp = g.playerPaddle();
           const hist = []; let approaching = false, p0 = g.scores.p;
@@ -367,9 +373,17 @@ const CHECKS = [
         window.__PONG.start(mode, { diff, target });
         const g = window.__PONG.game, pp = g.playerPaddle(); pp.maxSpeed = 1e6;
         const arc = pp.R != null, vert = (mode === 'vertical' || mode === 'survival');
+        // A competent player watches the ball that will reach them FIRST, not the first ball in the list
+        // (job 285). On the long court an upright phone now plays, the list-order bot lost Multiball while
+        // ignoring two of its three balls; main's build on its side lost Career 10 the same way.
+        const threat = () => { const live = g.balls.filter(x => !x.dead); if (arc || !pp.normal || live.length < 2) return live[0];
+          let best = null, bt = 1e9;
+          for (const x of live) { const d = (x.x - pp.base.x) * pp.normal.x + (x.y - pp.base.y) * pp.normal.y, v = x.vx * pp.normal.x + x.vy * pp.normal.y;
+            const t = v < 0 ? d / -v : 1e6 + d; if (t < bt) { bt = t; best = x; } }
+          return best; };
         let n = 0;
         while (g.state !== 'over' && n < 120000) {
-          const b = g.balls.find(x => !x.dead);
+          const b = threat();
           if (b) {
             if (arc) pp.setTargetFromPoint(b.x, b.y);
             else {
@@ -450,6 +464,76 @@ const CHECKS = [
     return { ok: r.length === 0, detail: r.length ? JSON.stringify(r.slice(0, 3)) : 'clean' };
   },
   break: `document.querySelector('#menuFine').textContent='Currency is earned by playing — and only spends here.';` },
+
+{ name: 'the first serve of a match comes to the player, slow, and the first bat touch restores the pace (job 285)',
+  async run(page) {
+    const r = await page.evaluate(() => {
+      const out = [];
+      for (const mode of ['classic', 'vertical', 'radial', 'survival']) {
+        window.__PONG.start(mode, { diff: 'easy', target: 5 });
+        const g = window.__PONG.game, pp = g.playerPaddle(), b = g.balls[0];
+        const c = pp.center(), toward = ((c.x - b.x) * b.vx + (c.y - b.y) * b.vy) > 0;
+        const pace = Math.hypot(b.vx, b.vy) / g.baseSpeed;
+        // a bat that meets it sends it on at the normal pace
+        g.onPaddleHit(b, { seg: { pad: pp }, px: c.x, py: c.y, nx: -b.vx / Math.hypot(b.vx, b.vy), ny: -b.vy / Math.hypot(b.vx, b.vy) });
+        const after = Math.hypot(b.vx, b.vy) / g.baseSpeed;
+        // the second serve is as before (full pace)
+        g.balls[0].dead = true; g.state = 'scored'; g.stateT = 0; g.scores.ai = 1; let n = 0; while (g.state !== 'count' && n < 400) { window.__PONG.step(1); n++; }
+        const second = Math.hypot(g.balls[0].vx, g.balls[0].vy) / g.baseSpeed;
+        out.push({ mode, toward, pace: +pace.toFixed(2), after: +after.toFixed(2), second: +second.toFixed(2) });
+      }
+      return out;
+    });
+    const ok = r.every(x => x.toward && x.pace > 0.5 && x.pace < 0.7 && x.after >= 1 && x.second > 0.85);
+    return { ok, detail: JSON.stringify(r) };
+  },
+  break: `window.__PONG.Match.prototype.serveBall=(function(o){return function(){ this.served=Math.max(1,this.served); return o.call(this); };})(window.__PONG.Match.prototype.serveBall);` },
+
+{ name: 'the bat under a thumb: a touch on it does not move it, a poke glides it there in 0.1 s (job 285)',
+  async run(page) {
+    const r = await page.evaluate(async () => {
+      window.__PONG.start('classic', { diff: 'easy', target: 99 });
+      const g = window.__PONG.game, cv = document.querySelector('#stage');
+      while (g.state !== 'play') window.__PONG.step(1);
+      const pp = g.playerPaddle(), S = () => { const c = pp.center(); return window.__PONG.toScreen(c.x, c.y); };
+      // plain events carrying touch lists: a headless browser without touch emulation has no TouchEvent constructor
+      const fire = (type, x, y, id) => { const t = { identifier: id, clientX: x, clientY: y }, e = new Event(type, { cancelable: true, bubbles: true });
+        e.touches = type === 'touchend' ? [] : [t]; e.changedTouches = [t]; cv.dispatchEvent(e); };
+      const s0 = S(); fire('touchstart', s0.x + 20, s0.y + 30, 1);
+      for (let i = 0; i < 12; i++) window.__PONG.step(1);
+      const onBat = +(S().x - s0.x).toFixed(1);
+      fire('touchmove', s0.x + 60, s0.y + 30, 1); for (let i = 0; i < 60; i++) window.__PONG.step(1);
+      const slide = +(S().x - s0.x).toFixed(1); fire('touchend', s0.x + 60, s0.y + 30, 1);
+      const s1 = S(), aim = Math.max(40, s1.x - 150); fire('touchstart', aim, s1.y + 30, 2);
+      for (let i = 0; i < 12; i++) window.__PONG.step(1);
+      const poke = +(S().x - aim).toFixed(1); fire('touchend', aim, s1.y + 30, 2);
+      return { turned: g.view.turned, onBat, slide, poke };
+    });
+    return { ok: r.turned && Math.abs(r.onBat) < 0.5 && Math.abs(r.slide - 40) < 1 && Math.abs(r.poke) < 1, detail: JSON.stringify(r) };
+  },
+  break: `window.__PONG.Match.prototype.contact=window.__PONG.Match.prototype.input;` },
+
+{ name: 'upright the side court stands, and turning the phone mid-point holds the point for a touch (job 285)',
+  async run(page) {
+    const at = () => page.evaluate(() => { const g = window.__PONG.game, b = g.balls[0], pp = g.playerPaddle(), c = pp.center(), s = window.__PONG.toScreen(c.x, c.y);
+      return { state: g.state, turned: g.view.turned, batY: Math.round(s.y), H: innerHeight, bx: +(b.x / g.W).toFixed(3), p: g.scores.p, ai: g.scores.ai }; });
+    await page.evaluate(() => { window.__PONG.start('classic', { diff: 'easy', target: 9 }); const g = window.__PONG.game; while (g.state !== 'play') window.__PONG.step(1); for (let i = 0; i < 60; i++) window.__PONG.step(1); g.scores.p = 2; g.scores.ai = 1; });
+    const up = await at();
+    await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2 }); await new Promise(r => setTimeout(r, 250));
+    const side = await at();
+    await page.evaluate(() => { for (let i = 0; i < 240; i++) window.__PONG.step(1); });
+    const still = await at();
+    await page.evaluate(() => { const cv = document.querySelector('#stage'), t = { identifier: 1, clientX: 60, clientY: 195 };
+      const ev = (type, all) => { const e = new Event(type, { cancelable: true, bubbles: true }); e.touches = all; e.changedTouches = [t]; cv.dispatchEvent(e); };
+      ev('touchstart', [t]); ev('touchend', []);
+      for (let i = 0; i < 120; i++) window.__PONG.step(1); });
+    const on = await at();
+    await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+    const ok = up.turned && up.batY > up.H * 0.85 && !side.turned && side.state === 'held' && still.state === 'held' && still.bx === side.bx
+      && side.p === 2 && side.ai === 1 && on.state === 'play' && on.bx !== side.bx;
+    return { ok, detail: JSON.stringify({ up, side, still, on }) };
+  },
+  break: `window.__PONG.Match.prototype.update=(function(o){return function(dt){ if(this.state==='held') this.state='play'; return o.call(this,dt); };})(window.__PONG.Match.prototype.update);` },
 
 { name: 'touch targets are 48px rendered at 375x667 (standing class 6)',
   async run(page) {
