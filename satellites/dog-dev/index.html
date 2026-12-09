@@ -17,8 +17,8 @@
 //   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
 // bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
 (function () {
-  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5157876,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
-  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = 'c64edc292d';
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5170596,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '18f4d07b6f';
   var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
   var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
   window.bbFetch = own;
@@ -544,7 +544,7 @@ window.buzz = window.bbBuzz;
       bar.style.top = play.offsetTop + 'px';
       if (!since) { since = performance.now(); way = []; go(0); } else if (x) go(x);
     } else {
-      if (since && !bars++) { try { localStorage.setItem('bb_ready_ms', String(Math.round(performance.now() - since))); } catch (e) {} if (window.bbBoot) { bbBoot.bar = Math.round(performance.now() - since); if (window.bbPerf) bbPerf.atButtons = bbPerf.gl.link; } }
+      if (since && !bars++) { try { localStorage.setItem('bb_ready_ms', String(Math.round(performance.now() - since))); } catch (e) {} if (window.bbBoot) { bbBoot.bar = Math.round(performance.now() - Math.max(since, bbBoot.t.title || 0)); if (window.bbPerf) bbPerf.atButtons = bbPerf.gl.link; } }
       since = 0;
       if (window.bbBoot && bbBoot.at && window.bbTitleOn) bbBoot.at('buttons'); if (kept) { var k = kept; kept = null; k(); } }
   }
@@ -591,7 +591,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5157876,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5170596,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -607,15 +607,17 @@ const engine = new Engine(GODOT_CONFIG);
       if (window.bbTitle) window.bbTitle();
       // the card goes when the title's own picture is drawn (perf/perf.gd calls bbOnTitle in it)
       window.bbOnTitle = there;
-      if (!window.bbTitleOn || window.bbTitleDrawn) there(); else setTimeout(there, 4000);      // (drawn before anybody listened: the card stood its whole 4 s)
+      // (drawn before anybody listened: the card stood its whole 4 s) and while the game says it holds the card over its title for a share of
+      // the work behind the bar (perf.gd CARD_PART), the card waits for it: 30 s after the first picture at most
+      if (!window.bbTitleOn || window.bbTitleDrawn) there(); else setTimeout(function later() { if (window.bbCardHeld && performance.now() - window.bbFirstFrame < 30000) setTimeout(later, 400); else there(); }, 4000);
     };
     var there = function () {
       if (!status) return;
       status.remove(); status = null; window.bbUp();
       // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
       // 40 MB to put away, and the start needs the phone to itself.
-      if ('serviceWorker' in navigator && '33ecd2522c'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js?v=33ecd2522c').catch(function () {});
+      if ('serviceWorker' in navigator && 'a3e1ff02e0'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=a3e1ff02e0').catch(function () {});
       }
     };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;
