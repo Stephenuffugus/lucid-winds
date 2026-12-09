@@ -17,12 +17,12 @@
 //   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
 // bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
 (function () {
-  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5170596,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
-  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '18f4d07b6f';
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5179172,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '264b5cd2a6';
   var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
   var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
   window.bbFetch = own;
-  B.at = function (k) { if (B.t[k] === undefined) B.t[k] = Math.round(performance.now()); };
+  B.at = function (k) { if (B.t[k] === undefined) { B.t[k] = Math.round(performance.now()); if (B.step) B.step(k); } };
   B.at('page');
   if (!own || typeof WebAssembly !== 'object') return;          // the card says what is missing
   function tell() { if (B.say) B.say(); }
@@ -112,7 +112,7 @@
   WebAssembly.instantiateStreaming = function (src, imports) {
     return Promise.all([B.module, B.pck, B.go]).then(function (x) {
       B.at('start'); screenIs();
-      return WebAssembly.instantiate(x[0], imports).then(function (i) { B.module = null; return { module: x[0], instance: i }; });
+      return WebAssembly.instantiate(x[0], imports).then(function (i) { B.module = null; B.at('instantiated'); return { module: x[0], instance: i }; });
     });
   };
   // ---- THE ENGINE'S SPARE PROGRAMS (brief 238). For every shader the engine first makes four programs by its own default switches, then
@@ -189,7 +189,11 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #status{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:14px;background:#1B1714;z-index:2;padding:24px;text-align:center}
 #status h1{margin:0;font-size:30px;letter-spacing:.04em;color:#F6D9A0}
-#status .bar{width:min(60vw,320px);height:10px;border-radius:5px;background:#3A2F27;overflow:hidden}
+#status .bar{width:min(60vw,320px);height:10px;border-radius:5px;background:#3A2F27;overflow:hidden;position:relative}
+/* (PERF, round seven) the light that runs along the bar while the engine starts: honest idling, not progress; the browser moves it by itself
+   (transform only, its compositor), so it goes on while the page's main thread is busy starting the engine. Seen on a page: test/perf-tap.mjs STILL=1 */
+#status .bar b{position:absolute;top:0;left:0;width:18%;height:100%;background:linear-gradient(90deg,rgba(255,222,150,0),rgba(255,222,150,.55),rgba(255,222,150,0));animation:s-run 1.5s linear infinite;will-change:transform}
+@keyframes s-run{from{transform:translateX(-100%)}to{transform:translateX(556%)}}
 #status .bar i{display:block;height:100%;width:100%;background:#E3A857;border-radius:5px;transform:scaleX(0);transform-origin:0 50%}
 #status .paw{width:72px;height:72px;animation:paw 1.6s ease-in-out infinite alternate}
 @keyframes paw{from{transform:scale(.92);opacity:.75}to{transform:scale(1.04);opacity:1}}
@@ -281,7 +285,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 <div id="status">
   <svg class="paw" viewBox="90 115 332 290" aria-hidden="true"><g fill="#E3A857"><ellipse cx="256" cy="318" rx="82" ry="70"/><ellipse cx="166" cy="222" rx="34" ry="44"/><ellipse cx="226" cy="178" rx="34" ry="46"/><ellipse cx="290" cy="178" rx="34" ry="46"/><ellipse cx="348" cy="222" rx="34" ry="44"/></g></svg>
   <h1>Biscuit Bandit</h1>
-  <div class="bar"><i id="status-fill"></i></div>
+  <div class="bar"><i id="status-fill"></i><b></b></div>
   <div class="mb" id="status-mb" aria-live="polite">Loading</div>
   <button id="status-again" type="button" hidden>Try again</button>
   <p class="hint first">The first time takes longest. After that it starts from your phone.</p>
@@ -291,14 +295,16 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 </div>
 <script>
 // THE LOADING CARD (PERF lane, brief 195). While things come down: bytes of bytes, and a bar by them. Then the engine starts and
-// the page stands still for some seconds: the bar goes on by itself (the browser's own animation, which a busy page does not
-// stop), at the pace of the last start on this phone. It never runs back. Three seconds with nothing new: the words say why.
+// the page stands still for some seconds. (Round seven) THE BAR SHOWS ONLY WHAT IS KNOWN: the bytes (seven tenths), then the engine's
+// steps done (started, made, its scripts read, Home built), a fifth of the rest each; it never runs back and never goes on by a guess
+// (it went on at the pace of the last start until now). What moves all through the wait is the light running along it and, the first
+// time, the breathing paw: both moved by the browser itself, so they go on while the engine holds the page. Three seconds with nothing
+// new: the words say why.
 (function () {
   var B = window.bbBoot, card = document.getElementById('status'), fill = document.getElementById('status-fill');
   var mb = document.getElementById('status-mb'), again = document.getElementById('status-again'), notice = document.getElementById('status-notice');
-  var at = 0, run = null, going = false, DOWN = 0.7, last = 0, T0 = performance.now();
+  var at = 0, going = false, DOWN = 0.7, T0 = performance.now(), STEPS = ['start', 'instantiated', 'scripts', 'world'];
   var titled = !/[?&](title=0|test=|place=)/.test(location.search);
-  try { last = +localStorage.getItem('bb_wait_ms') || 0; } catch (e) {}
   window.bbCard = { fail: fail };
   function words(t) { if (mb.textContent !== t) mb.textContent = t; window.bbLoadText = t; }
   function fail(err) {
@@ -308,19 +314,10 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
     window.bbFailed = notice.textContent;
   }
   function MB(n) { return (n / 1e6).toFixed(1); }
-  function put(x) { if (x > at) { at = x; if (!run) fill.style.transform = 'scaleX(' + x.toFixed(4) + ')'; } }
-  // by itself from here: nine tenths of the rest in the time the last start took, the last tenth slower and slower
-  function roll(ms) {
-    if (run) return;
-    var from = at, to = from + (1 - from) * 0.9;
-    if (!fill.animate) return;
-    run = fill.animate([{ transform: 'scaleX(' + from + ')' }, { transform: 'scaleX(' + to + ')', offset: 0.4 }, { transform: 'scaleX(.985)' }], { duration: ms * 2.5, fill: 'forwards' });
-  }
-  function halt() {                    // it has to come down the line after all: the bar stays where it is and waits for the bytes
-    if (!run) return;
-    var m = /matrix\(([\d.]+)/.exec(getComputedStyle(fill).transform); at = Math.max(at, m ? +m[1] : 0);
-    run.cancel(); run = null; fill.style.transform = 'scaleX(' + at + ')';
-  }
+  function put(x) { if (x > at) { at = x; fill.style.transform = 'scaleX(' + x.toFixed(4) + ')'; } }
+  // a step of the engine's start done (bbBoot.at): the bar shows it, when the page next has a moment
+  function steps() { var n = 0; for (var i = 0; i < STEPS.length; i++) if (B.t[STEPS[i]] !== undefined) n++; return n; }
+  if (B) B.step = function () { if (going) put(DOWN + (1 - DOWN) * steps() / (STEPS.length + 1)); };
   function say() {
     if (!B || going) return;
     if (B.failed) { fail('The game could not start. Close other games and try again. (' + (B.failed.message || B.failed) + ')'); return; }
@@ -329,14 +326,14 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
     if (B.t['engine ready'] !== undefined && B.t['game here'] !== undefined) {
       going = true; B.trouble = ''; again.hidden = true;
       words('Starting the game');
-      roll(here && last ? Math.max(1500, last - (now - T0)) : last || 7000);
+      put(DOWN);                       // every byte is here (or on the phone)
       // two frames, so the bar is on its way before the engine takes the page (a hidden page has no frames: a tenth of a second)
       var ok = function () { if (ok) { ok = null; B.start(); } };
       requestAnimationFrame(function () { requestAnimationFrame(function () { if (ok) ok(); }); }); setTimeout(function () { if (ok) ok(); }, 120);
       return;
     }
     var got = (e && !here ? e.got : 0) + (g ? g.got : 0), all = (e && !here ? e.size : 0) + (g ? g.size : 0);
-    if (B.from && !here) { halt(); if (all) put(Math.min(1, got / all) * DOWN); }
+    if (B.from && !here && all) put(Math.min(1, got / all) * DOWN);
     var so = all ? MB(got) + ' of ' + MB(all) + ' MB' : '';
     if (B.trouble === 'gone') words('The internet went away. Tap Try again when it is back.');
     else if (B.trouble === 'again') words('The internet stopped. Trying again.');
@@ -352,7 +349,6 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
       if (!B.trouble && performance.now() - B.moved > 15000) { B.moved = performance.now(); B.cut(); }     // nothing for 15 s: the line is dead, ask anew
       say();
     }, 400);
-    if (navigator.serviceWorker && navigator.serviceWorker.controller && last) roll(last);
     say();
   }
   // her own title from the last time
@@ -591,7 +587,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5170596,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5179172,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -616,8 +612,8 @@ const engine = new Engine(GODOT_CONFIG);
       status.remove(); status = null; window.bbUp();
       // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
       // 40 MB to put away, and the start needs the phone to itself.
-      if ('serviceWorker' in navigator && 'a3e1ff02e0'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js?v=a3e1ff02e0').catch(function () {});
+      if ('serviceWorker' in navigator && '2fbf2cddd8'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=2fbf2cddd8').catch(function () {});
       }
     };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;

@@ -5,12 +5,12 @@
 //  - this build (page, game data, privacy page, manifest, icon). The game data is asked for by its own hash, so the kept one is
 //    always the right one: no asking. The page itself: the host first, so a new build shows at once; but a phone with a bad
 //    line does not wait for it longer than PAGE_WAIT: then the kept page, with the kept data that belongs to it.
-var SHELL_VERSION = 'dog-dev-0.1.0-a3e1ff02e0';
+var SHELL_VERSION = 'dog-dev-0.1.0-2fbf2cddd8';
 var ENGINE_CACHE = 'dog-dev-engine2-4.7.2-06115f3b';
 var PACKED = './engine-fc74679e.bin';
 var ENGINE_FILES = ['./index.js', './index.audio.worklet.js', './index.audio.position.worklet.js'];
 var WASM = './index.wasm';
-var PCK = './index.pck?h=18f4d07b6f';
+var PCK = './index.pck?h=264b5cd2a6';
 var SHELL_FILES = ['./', './privacy.html', './manifest.webmanifest', './icon.svg'];
 var PAGE_WAIT = 2500;
 // music/ (the owner's songs, when there are any) is in neither list: fetched from the host when played.
