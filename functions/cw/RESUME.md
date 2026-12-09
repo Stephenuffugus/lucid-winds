@@ -9,7 +9,7 @@ The law is SPEC.md (section 10 at its end lists every place the server differs).
   - [x] 3 decodes: header first (no decode), then CAPS.decodes 50 a person a day (2 x 20 + 10), counted even on a no; cap answers say what is over (`about`); test/doors/decodes.js
   - [x] 4 request ids: `<ms base 36>-<8 to 54 signs>`, good from 1 h ahead to 1 day old; request_id / request_old / request_clock (with `now`); receipts kept to the id's end; test/doors/ids.js; orders.js late addCopy HELD; README "The request id" with two worked examples
   - [x] 5 reviewer: `reports {after?}` (open, newest first, 20 a page, never who; counted as reads) and `closeReport {artId, outcome}`; test/doors/reviewer.js
-  - [ ] 6 a report says so once   - [ ] 7 orders.js both endings   - [ ] 8 SPEC known limit   - [ ] 9 SPEC and README true
+  - [x] 6 a report: first answers words; the same person again (any copy of the artwork) `already: true` with words, spends nothing; the cap says it is about reports; test/doors/reports.js; edges.js follows (the first words stay)   - [ ] 7 orders.js both endings   - [ ] 8 SPEC known limit   - [ ] 9 SPEC and README true
   If core.js changes: `node test/attacks.js`, `node test/random.js --runs 2000`, `node test/breaks.js`, every file in test/second-eyes/ and test/doors/ (each needs CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js).
 
 NEXT: the 2,000 runs are running on ruling 4's core (log /tmp/job309/random.log, pid in random.pid); ruling 6 (patch in /tmp/job309/patch6.py), 7 (patch7.py), 8, 9; then breaks.js and the 2,000 again (5 and 6 touch report); then start the 2,000 runs in the background.

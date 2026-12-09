@@ -117,6 +117,8 @@
     report_why: 'Please pick a reason from the list.',
     report_long: 'Please use fewer words.',
     report_own: 'You can not report your own card.',
+    report_in: 'Thank you. Your report is in.',
+    report_already: 'You already reported this card. Thank you. It is in.',
     not_met: 'You can only block someone you met here.',
     not_reviewer: 'Only a reviewer can do that.',
     not_there: 'There is nobody here with that name tag.',
@@ -143,6 +145,7 @@
   const CAP_SAY = {
     decodes: 'That is all the new pictures we can look at today. Come back tomorrow.',
     reads: 'You have looked through a lot of cards today. Come back tomorrow.',
+    reports: 'That is all the reports you can send today. You can send more tomorrow.',
   }
   // A refusal. Thrown: nothing the operation wrote is kept. Returned by c.soft(): its writes ARE kept.
   function Refusal (code, more) { this.code = code; this.more = more || {} }
@@ -883,21 +886,24 @@
       // newest words). The reviewer's list is one record an artwork, "most different people first" (finding 15).
       const art = await c.d.get(artPath(r.artId))
       if (art && art.artistPid === me.pid) refuse('report_own')
-      c.spend('reports')
+      // One person's report of one artwork is ONE report: sent again (the same card, or another copy of it), the
+      // answer says it is already in, and it spends nothing and changes nothing (job 309, ruling 6).
       const who = sha256(utf8(c.uid + '/' + r.artId)).slice(0, 32), mine = 'cwReports/' + who, sumPath = 'cwReports/art-' + r.artId
       const found = await c.d.all([mine, sumPath]), was = found[0], sum = found[1]
+      if (was) return { already: true, words: SAY.report_already }
+      c.spend('reports')
       c.d.set(mine, {
         artId: r.artId, cardId: isCardId(r.cardId) ? r.cardId : null, sid: isId(r.sid) ? r.sid : null,
-        by: c.uid, reason: r.reason, words: words, at: c.now, first: was ? was.first || was.at : c.now, state: 'open',
+        by: c.uid, reason: r.reason, words: words, at: c.now, first: c.now, state: 'open',
       })
-      if (!was) {
+      {
         const reasons = Object.assign({}, sum && sum.reasons)
         reasons[r.reason] = (reasons[r.reason] || 0) + 1
         // someone new: back on the list. "openLast" is there only while it is open: the reviewer's list is the records
         // that have it, newest first (job 309, ruling 5)
         c.d.set(sumPath, { artId: r.artId, people: (sum ? sum.people : 0) + 1, reasons: reasons, first: sum ? sum.first : c.now, last: c.now, state: 'open', openLast: c.now })
       }
-      return {}
+      return { words: SAY.report_in }
     },
 
     block: async function (c) {

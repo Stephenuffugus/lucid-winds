@@ -53,10 +53,12 @@ async function mend (name, fn) {     // (job 287) the mend holds: "HELD"; else "
       yes(await w.ask(A, { op: 'tradeTable', sid: s.sid, cards: [card], rev: w.store.read('cwSessions/' + s.sid).rev }))
       yes(await w.ask(A, { op: 'tradeConfirm', sid: s.sid, rev: w.store.read('cwSessions/' + s.sid).rev, yes: true })); yes(await w.ask(u, { op: 'tradeConfirm', sid: s.sid, rev: w.store.read('cwSessions/' + s.sid).rev, yes: true }))
     }
-    for (let k = 0; k < 5; k++) yes(await w.ask(B, { op: 'report', artId: t.artId, cardId: t.cardId, reason: k ? 'rude' : 'other', words: 'again ' + k }))
+    const told = []
+    for (let k = 0; k < 5; k++) told.push(yes(await w.ask(B, { op: 'report', artId: t.artId, cardId: t.cardId, reason: k ? 'rude' : 'other', words: 'again ' + k })))
+    assert(!told[0].already && told.slice(1).every(a => a.already === true))   // (job 309, ruling 6: the first stays, the rest are told "already in")
     yes(await w.ask('UID-cat', { op: 'report', artId: t.artId, cardId: c2.cardId, reason: 'unkind' }))
     const sum = w.store.read('cwReports/art-' + t.artId), lines = w.store.rows('cwReports').filter(r => !/^art-/.test(r.id))
-    assert.equal(sum.people, 2); assert.equal(lines.length, 2); assert.equal(lines.find(r => r.data.by === B).data.words, 'again 4')
+    assert.equal(sum.people, 2); assert.equal(lines.length, 2); assert.equal(lines.find(r => r.data.by === B).data.words, 'again 0')
     return 'own work: "You can not report your own card."; 6 reports by 2 people are 2 lines under one artwork that says "2 people"'
   })
   console.log('second eyes, edges: ' + results.length + ' of 1 still real (finding 16: left, the owner\'s), ' + held.filter(Boolean).length + ' of ' + held.length + ' mends held')
