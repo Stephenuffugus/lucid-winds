@@ -482,14 +482,16 @@ function drawHull(sh, px, py, Ls) {
    Browsers without conic gradients get the old nested wedges. In fog the light scatters: a shorter, milkier shaft
    with a glow round it. */
 var beamC = null, beamX = null, grain = null;
+function drawWedges(lhx, lhy, R, aim) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (var k = 0; k < 16; k++) { var half = KC.HALF * (0.5 + k * 0.065), g = ctx.createRadialGradient(lhx, lhy, 6, lhx, lhy, R), a0 = 0.04 - k * 0.002;
+    g.addColorStop(0, 'rgba(255,241,196,' + (a0 * 2.2) + ')'); g.addColorStop(0.3, 'rgba(255,236,180,' + a0 + ')'); g.addColorStop(1, 'rgba(255,230,170,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(lhx, lhy); ctx.arc(lhx, lhy, R, aim - half, aim + half); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function beamEdge(fog) { return KC.HALF * (fog ? 2.3 : 1.7); } /* no light past this angle from the middle of the beam */
 function drawBeam(lhx, lhy, R, aim, fog) {
-  if (!ctx.createConicGradient) {
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (var k = 0; k < 16; k++) { var half = KC.HALF * (0.5 + k * 0.065), g = ctx.createRadialGradient(lhx, lhy, 6, lhx, lhy, R), a0 = 0.04 - k * 0.002;
-      g.addColorStop(0, 'rgba(255,241,196,' + (a0 * 2.2) + ')'); g.addColorStop(0.3, 'rgba(255,236,180,' + a0 + ')'); g.addColorStop(1, 'rgba(255,230,170,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(lhx, lhy); ctx.arc(lhx, lhy, R, aim - half, aim + half); ctx.closePath(); ctx.fill(); }
-    ctx.restore(); return;
-  }
+  if (!ctx.createConicGradient) { drawWedges(lhx, lhy, R, aim); return; }
   var cw = cv.width, ch = cv.height;
   if (!beamC || beamC.width !== cw || beamC.height !== ch) { beamC = document.createElement('canvas'); beamC.width = cw; beamC.height = ch; beamX = beamC.getContext('2d'); }
   if (!grain) { grain = document.createElement('canvas'); grain.width = grain.height = 96; var gx = grain.getContext('2d'), id = gx.createImageData(96, 96), r = KC.rng(77);
@@ -501,7 +503,7 @@ function drawBeam(lhx, lhy, R, aim, fog) {
   else { rad.addColorStop(0, 'rgba(255,241,196,.85)'); rad.addColorStop(0.3, 'rgba(255,236,180,.38)'); rad.addColorStop(0.7, 'rgba(255,230,170,.12)'); rad.addColorStop(1, 'rgba(255,230,170,0)'); }
   b.fillStyle = rad; b.fillRect(0, 0, W, H);
   /* the angular profile: full in the middle, a cosine fall to nothing at 1.7 times the half angle (fog spreads it wider) */
-  var edge = KC.HALF * (fog ? 2.3 : 1.7), core = KC.HALF * 0.5, span = edge * 2, start = aim - edge;
+  var edge = beamEdge(fog), core = KC.HALF * 0.5, span = edge * 2, start = aim - edge;
   var con = b.createConicGradient(start, lhx, lhy);
   for (var j = 0; j <= 40; j++) {
     var th = -edge + span * j / 40, d = Math.abs(th), a = d <= core ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (d - core) / (edge - core));
@@ -519,6 +521,31 @@ function drawBeam(lhx, lhy, R, aim, fog) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(lhx, lhy, 150 * S, 0, 7); ctx.fill(); ctx.restore();
   }
 }
+/* the box, in whole canvas pixels, that holds every lit pixel of a beam L long. Only the copy onto the land uses it:
+   clipping drawBeam itself to it made a frame a fifth faster but moved a few of the water's pixels by one level of 255 */
+function beamBox(lhx, lhy, L, aim, edge) {
+  var a0 = aim - edge, a1 = aim + edge, x0 = lhx, x1 = lhx, y0 = lhy, y1 = lhy;
+  [a0, a1, -Math.PI, -Math.PI / 2, 0].forEach(function (a) { if (a < a0 || a > a1) return; var x = lhx + L * Math.cos(a), y = lhy + L * Math.sin(a); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  x0 = Math.max(0, Math.floor(x0 * DPR) - 2); y0 = Math.max(0, Math.floor(y0 * DPR) - 2);
+  return { x: x0, y: y0, w: Math.max(0, Math.min(cv.width, Math.ceil(x1 * DPR) + 2) - x0), h: Math.max(0, Math.min(cv.height, Math.ceil(y1 * DPR) + 2) - y0) };
+}
+/* the same light on the strip of land between the lamp and the shore. Called with the land's own outline as the
+   current path, just after the land is filled: the light is added inside that outline only, so it meets the water's
+   beam without a step and no pixel of the water is touched. It copies the beam drawBeam has just made. */
+function beamOnLand(lhx, lhy, R, aim, fog) {
+  ctx.save(); ctx.clip();
+  if (!ctx.createConicGradient) drawWedges(lhx, lhy, R, aim);
+  else {
+    /* only as far as the land goes: a steep beam leaves it after a few steps, a flat one runs along it */
+    var edge = beamEdge(fog), m = Math.min(-Math.sin(aim - edge), -Math.sin(aim + edge)), far = R * 1.04;
+    var bx = beamBox(lhx, lhy, m > 0.01 ? Math.min(far, (lhy - sy(KC.SHORE - 10)) / m) : far, aim, edge);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter';
+    if (bx.w && bx.h) ctx.drawImage(beamC, bx.x, bx.y, bx.w, bx.h, bx.x, bx.y, bx.w, bx.h);
+    /* on the water the fog's halo lies over the beam as well: a little more of the beam stands in for it here, so the land beside it stays dark */
+    if (fog && bx.w && bx.h) { ctx.globalAlpha = 0.13; ctx.drawImage(beamC, bx.x, bx.y, bx.w, bx.h, bx.x, bx.y, bx.w, bx.h); }
+  }
+  ctx.restore();
+}
 
 function light(x, y) {
   /* how much beam falls on a world point: soft at the edges of the cone, falling away with distance */
@@ -529,6 +556,29 @@ function light(x, y) {
   var ang = da < edge * 0.7 ? 1 : da > edge * 1.35 ? 0 : 1 - (da - edge * 0.7) / (edge * 0.65);
   var fall = Math.max(0, 1 - Math.pow(d / (range * 1.08), 2));
   return ang * (0.25 + 0.75 * fall);
+}
+/* the horn, for a player who cannot hear it. Drawn under the rocks and the ships, so it hides none of them, and it is
+   never asked how much light there is: what was dark stays dark. G.horn counts down from 4 while the ships are slow. */
+function drawHorn(lhx, lhy) {
+  var left = G.horn / 4, e = 4 - G.horn, i;
+  ctx.lineWidth = 2;
+  if (RM) { ctx.strokeStyle = 'rgba(158,205,235,' + (0.6 * left) + ')'; ctx.beginPath(); ctx.arc(lhx, lhy, 190 * S, -Math.PI, 0); ctx.stroke(); }
+  else for (i = 0; i < 3; i++) {
+    /* three rings, one after another, out from the lamp over the whole sea */
+    var u = (e - i * 0.4) / 2.5; if (u <= 0 || u >= 1) continue;
+    ctx.strokeStyle = 'rgba(158,205,235,' + (0.5 * (1 - u)) + ')'; ctx.beginPath(); ctx.arc(lhx, lhy, 660 * u * S, -Math.PI, 0); ctx.stroke();
+  }
+  /* every slow ship is held between two arcs; they close in at the tap and shrink to nothing as the four seconds run out */
+  var half = 0.12 + 1.05 * left, off = 5 + (RM ? 0 : 12 * Math.max(0, 1 - e / 0.25));
+  ctx.strokeStyle = 'rgba(158,205,235,' + Math.min(0.9, left * 8) + ')'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (i = 0; i < G.ships.length; i++) {
+    var sh = G.ships[i], px = sx(sh.x), py = sy(sh.y), rr = hullPx(sh) * 0.62 + 4;
+    if (px + rr < 0 || px - rr > W) continue; /* its own ring is still past the edge: the horn does not give it away */
+    rr += off;
+    ctx.moveTo(px + rr * Math.cos(half), py - rr * Math.sin(half)); ctx.arc(px, py, rr, -half, half);
+    ctx.moveTo(px - rr * Math.cos(half), py + rr * Math.sin(half)); ctx.arc(px, py, rr, Math.PI - half, Math.PI + half);
+  }
+  ctx.stroke();
 }
 function draw(now) {
   var t = now / 1000;
@@ -547,6 +597,7 @@ function draw(now) {
     ctx.strokeStyle = 'rgba(190,210,230,' + (0.035 + L * 0.45) + ')'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(xx - s.l / 2, yy); ctx.quadraticCurveTo(xx, yy - 2.5, xx + s.l / 2, yy); ctx.stroke();
   }
+  var icon = mode === 'icon' || mode === 'near'; /* the icon pictures are drawn as they always were */
   var near = mode === 'near'; /* the plain icon: the whole tower, close, and its beam over the land from the lamp itself */
   if (!near) drawBeam(lhx, lhy, R, aim, G.plan && G.plan.fog);
   /* fog: grey veils that glow only where the light passes through them */
@@ -561,6 +612,7 @@ function draw(now) {
     }
   }
   if (_G) {
+    if (G.horn > 0 && mode === 'play') drawHorn(lhx, lhy);
     /* rocks: wet and glinting while lit, a fading memory after */
     for (var r = 0; r < G.rocks.length; r++) {
       var rk = G.rocks[r], Lr = Math.max(light(rk.x, rk.y), flash);
@@ -627,18 +679,26 @@ function draw(now) {
   ctx.fillStyle = '#05090e';
   ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, sy(KC.SHORE + 4)); ctx.quadraticCurveTo(sx(70), sy(KC.SHORE - 8), sx(140), sy(KC.SHORE + 2)); ctx.lineTo(sx(150), sy(KC.MOUTH.y + 14));
   ctx.lineTo(sx(210), sy(KC.MOUTH.y + 14)); ctx.lineTo(sx(220), sy(KC.SHORE + 2)); ctx.quadraticCurveTo(sx(290), sy(KC.SHORE - 8), W, sy(KC.SHORE + 4)); ctx.lineTo(W, H); ctx.fill();
+  if (!icon) beamOnLand(lhx, lhy, R, aim, G.plan && G.plan.fog);
   ctx.strokeStyle = 'rgba(120,140,160,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, sy(KC.SHORE + 4)); ctx.quadraticCurveTo(sx(70), sy(KC.SHORE - 8), sx(140), sy(KC.SHORE + 2)); ctx.moveTo(sx(220), sy(KC.SHORE + 2)); ctx.quadraticCurveTo(sx(290), sy(KC.SHORE - 8), W, sy(KC.SHORE + 4)); ctx.stroke();
   /* pier heads: red to port, green to starboard, marking the mouth */
   [[150, '#ff5a46'], [210, '#57d68a']].forEach(function (pl) { var x = sx(pl[0]), y = sy(KC.MOUTH.y + 10); var g2 = ctx.createRadialGradient(x, y, 0, x, y, 10); g2.addColorStop(0, pl[1]); g2.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill(); });
-  for (var tl = 0; tl < 9; tl++) { var tx = (tl < 5 ? 12 + tl * 26 : 232 + (tl - 5) * 30) + (tl % 2) * 7, ty = KC.SHORE + 16 + (tl * 7) % 18; ctx.fillStyle = 'rgba(255,200,120,' + (0.3 + 0.25 * (RM ? 0.5 : Math.sin(t * 0.7 + tl * 2))) + ')'; ctx.fillRect(sx(tx), sy(ty), 2.5, 2.5); }
+  for (var tl = 0; tl < 9; tl++) {
+    var tx = (tl < 5 ? 12 + tl * 26 : 232 + (tl - 5) * 30) + (tl % 2) * 7, ty = KC.SHORE + 16 + (tl * 7) % 18, hx = sx(tx), hy = sy(ty), Lt = icon ? 0 : light(tx, ty);
+    /* a window in the beam: its house stands dark against the lit land, so the window still reads */
+    if (Lt > 0.04) { ctx.fillStyle = 'rgba(5,9,14,' + Math.min(0.92, Lt * 1.3) + ')'; ctx.beginPath(); ctx.moveTo(hx - 4, hy + 7); ctx.lineTo(hx - 4, hy - 2); ctx.lineTo(hx + 1.25, hy - 7); ctx.lineTo(hx + 6.5, hy - 2); ctx.lineTo(hx + 6.5, hy + 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,200,120,' + (0.3 + 0.25 * (RM ? 0.5 : Math.sin(t * 0.7 + tl * 2)) + 0.4 * Lt) + ')'; ctx.fillRect(hx, hy, 2.5, 2.5);
+  }
   if (near) drawBeam(lhx, lhy, R, aim, false);
-  /* the tower, lit from its own lantern: white with one dark band */
+  /* the tower, lit from its own lantern: white with one dark band. In play the lantern sits on the very point the beam
+     turns round, so the light leaves the lamp at every angle; in the icon pictures it stands 7 higher, as it always did */
+  var ly = icon ? lhy - 7 * S : lhy, foot = lhy + (icon ? 34 : 38) * S;
   var tg = ctx.createLinearGradient(lhx - 10 * S, 0, lhx + 10 * S, 0); tg.addColorStop(0, '#3a4048'); tg.addColorStop(0.45, '#c9c4b6'); tg.addColorStop(1, '#2a2f36');
-  ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(lhx - 11 * S, lhy + 34 * S); ctx.lineTo(lhx - 7 * S, lhy - 2 * S); ctx.lineTo(lhx + 7 * S, lhy - 2 * S); ctx.lineTo(lhx + 11 * S, lhy + 34 * S); ctx.fill();
-  ctx.fillStyle = 'rgba(30,20,20,.75)'; ctx.fillRect(lhx - 9.2 * S, lhy + 12 * S, 18.4 * S, 6 * S);
-  ctx.fillStyle = '#1b2026'; ctx.fillRect(lhx - 9 * S, lhy - 4 * S, 18 * S, 3 * S);
-  var lg2 = ctx.createRadialGradient(lhx, lhy - 7 * S, 0, lhx, lhy - 7 * S, 22 * S); lg2.addColorStop(0, 'rgba(255,245,210,1)'); lg2.addColorStop(0.3, 'rgba(255,230,170,.45)'); lg2.addColorStop(1, 'rgba(255,230,170,0)');
-  ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(lhx, lhy - 7 * S, 22 * S, 0, 7); ctx.fill();
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(lhx - 11 * S, foot); ctx.lineTo(lhx - 7 * S, ly + 5 * S); ctx.lineTo(lhx + 7 * S, ly + 5 * S); ctx.lineTo(lhx + 11 * S, foot); ctx.fill();
+  ctx.fillStyle = 'rgba(30,20,20,.75)'; ctx.fillRect(lhx - 9.2 * S, ly + 19 * S, 18.4 * S, 6 * S);
+  ctx.fillStyle = '#1b2026'; ctx.fillRect(lhx - 9 * S, ly + 3 * S, 18 * S, 3 * S);
+  var lg2 = ctx.createRadialGradient(lhx, ly, 0, lhx, ly, 22 * S); lg2.addColorStop(0, 'rgba(255,245,210,1)'); lg2.addColorStop(0.3, 'rgba(255,230,170,.45)'); lg2.addColorStop(1, 'rgba(255,230,170,0)');
+  ctx.fillStyle = lg2; ctx.beginPath(); ctx.arc(lhx, ly, 22 * S, 0, 7); ctx.fill();
   if (mode === 'title') drawTitle(t);
   else if (mode !== 'icon' && !near) {
     var band = ctx.createLinearGradient(0, 0, 0, TOPB + 16);
@@ -711,7 +771,7 @@ function titleText() {
 }
 layout(); icon(); titleText();
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261208b').catch(function () {}); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261209a').catch(function () {}); }); }
 window.__kp = { get mode() { return mode; }, get G() { return G; }, get view() { return { S: S, OX: OX, OY: OY, W: W, H: H }; } };
 window.__kpIcon = function (size, maskable) {
   var keep = { ctx: ctx, W: W, H: H, DPR: DPR, S: S, OX: OX, OY: OY, G: G, mode: mode, swells: swells };

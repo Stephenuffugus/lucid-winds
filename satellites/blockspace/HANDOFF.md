@@ -80,3 +80,14 @@ On `pagehide` the build is saved, then the WebGL context is let go; a page shown
 Gate: `node test/leave.mjs` (leave under 3 s, the build saved, BACK works, a cached return reloads with the
 build); watched red on the old page (still stuck after 8 s) and on a plant without the reload. Run it
 alongside `node test/check.mjs`.
+
+## 2026-12-09: the outline is solid, the whole shape shows, cream is cream (stamp 20261209a)
+
+- The row to build now is solid gold and breathes (still with reduced motion): a built block no longer shows
+  through it. The rows above are one quiet shape, drawn stronger where it stands in front of gold or a built
+  block (`matOpaque` marks the stencil for that). Edges are thin bars, because a WebGL line is one device
+  pixel: half a pixel wide on a phone. `ghostAt`, which decides what a tap fills, reads none of it.
+- `litColor`: this light turned cream grey. Near white colors that are not cool (cream, white, light greys)
+  are handed more light when a chunk is built; every other color is exactly as it was, and no saved color
+  changes. In Classic only the first color is touched; in Grayscale the five lightest are.
+- `node test/check.mjs 1`, `2`, `3` or `23` runs the browser check a part at a time.

@@ -59,7 +59,12 @@ export async function serve() {
 
 /* A phone: 375x667 by default, a real touchscreen, two device pixels per CSS px
    so a screenshot is measured at the density a phone actually paints. */
-export async function open(base, { width = 375, height = 667, path = '/index.html', query = '' } = {}) {
+/* 8 Dec 2026: an account made by the page goes down the short first road (one roll, GO
+   DOWN, the first check). The gates written before it measure the long one, three hands,
+   the Hall and the deploy screen, which is still every older save's road, so they ask for
+   it the way such a save does: the key is there before the account is. `road: 'new'` is
+   a real first visit (test/coach.mjs walks it). */
+export async function open(base, { width = 375, height = 667, path = '/index.html', query = '', road = 'old' } = {}) {
   const browser = await puppeteer.launch({
     headless: 'new', protocolTimeout: 120000,
     /* --no-sandbox and --disable-gpu are the two this game needs. The shm flag
@@ -70,6 +75,10 @@ export async function open(base, { width = 375, height = 667, path = '/index.htm
   });
   const page = await browser.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  if (road === 'old') await page.evaluateOnNewDocument(() => {
+    /* no account yet, not "no key yet": MD_DEV.wipe() leaves the key, and a finished quest has moved it on */
+    try { if (!(JSON.parse(localStorage.getItem('lw_marrowdeep_v1')) || {}).account) localStorage.setItem('lw_marrowdeep_first', '1'); } catch (e) {}
+  });
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

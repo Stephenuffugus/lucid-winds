@@ -6,8 +6,8 @@
 <title>WAGGLE</title>
 <meta name="description" content="A honeybee dances to tell her sisters where the flowers are. Read her dance, send the foragers, fill the honey store before winter.">
 <meta name="theme-color" content="#1a1208">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208c">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261208c">
+<link rel="manifest" href="./manifest.webmanifest?v=20261209a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261209a">
 <style>
 :root{--bg:#1a1208;--ink:#f4ead2;--dim:#c4ac80;--honey:#f0b030;--wax:#d99a2a;--line:#4a3418;--paper:#efe3c4;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
@@ -131,7 +131,7 @@ header{display:flex;align-items:center;gap:2px;padding:2px 4px 0 10px;min-height
   <p class="d" id="dNote">The same eight dances for everyone today. A new forage tomorrow.</p>
   <button class="alt" id="dBack">Back to the hive</button>
 </div></div>
-<script src="./model.js?v=20261208c"></script>
+<script src="./model.js?v=20261209a"></script>
 <script>
 (function () {
 'use strict';
@@ -139,7 +139,7 @@ var M = window.WaggleModel, TAU = M.TAU;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-var STAMP = '20261208c';
+var STAMP = '20261209a';
 /* the quiet line on the title: set DEV_LINE to '' when the game leaves development */
 var DEV_LINE = 'In development, ' + STAMP;
 /* tests may run game time faster (?speed=4); players never see it */
@@ -504,7 +504,8 @@ function drawTrack() {
   var x = c.getContext('2d'); x.scale(dpr, dpr);
   var daily = MODE === 'day', n = daily ? 8 : M.DAYS, cur = daily ? dailyState().idx + 1 : P.day, res = daily ? dailyState().acc : P.results;
   var seasonName = daily ? "Today's forage" : ['Spring', 'Summer', 'Autumn'][M.plan(P.year, Math.min(P.day, 12)).season] + (P.year > 1 ? ', year ' + P.year : '');
-  x.fillStyle = '#c4ac80'; x.font = '13px ' + FONT; x.textBaseline = 'top'; x.fillText(seasonName + ', day ' + Math.min(cur, n), 2, 2);
+  x.fillStyle = '#c4ac80'; x.font = '13px ' + FONT; x.textBaseline = 'top'; x.fillText(seasonName + (daily ? ', dance ' + Math.min(cur, n) + ' of ' + n : ', day ' + Math.min(cur, n)), 2, 2, w - 4);
+  c.setAttribute('aria-label', daily ? "The dances of today's forage" : 'The days of the season');
   var step = Math.min(15, (w - 12) / n), y = 29;
   for (var i = 0; i < n; i++) {
     var px = 7 + i * step, sea = daily ? 1 : M.plan(1, i + 1).season, done = i < res.length, got = done && res[i] > 0;
@@ -931,6 +932,7 @@ function dayText(Dl) {
 }
 function dayEnd() {
   var Dl = dailyState(); Dl.done = true; save();
+  started = false;   /* no dance, and no buzz, under the end card; its button starts the hive again */
   var L = M.DAY_LINES, h = Dl.honey;
   var verdict = h >= L[2] ? 'A great day in the fields.' : h >= L[1] ? 'A strong day.' : h >= L[0] ? 'A fair day. The hive is fed.' : 'A thin day. Tomorrow the flowers are elsewhere.';
   $('d1').innerHTML = '<b>' + h + '</b> cells of honey. ' + verdict;
@@ -1106,7 +1108,7 @@ $('startB').onclick = function () {
 };
 $('dayB').onclick = openDay;
 $('dCopy').onclick = function () { copyText($('dtext').textContent); vib(8); };
-$('dBack').onclick = function () { $('daily').classList.remove('on'); openHive(); };
+$('dBack').onclick = function () { audioInit(); started = true; $('daily').classList.remove('on'); openHive(); };
 $('sGo').onclick = function () { audioInit(); started = true; $('season').classList.remove('on'); mapImg = buildMap(); startDay(curDay()); };
 window.addEventListener('resize', size);
 document.addEventListener('visibilitychange', function () { if (document.hidden) { buzzSound(false); if (AC) AC.suspend(); } else if (AC && started) AC.resume(); });

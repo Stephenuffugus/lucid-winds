@@ -336,6 +336,7 @@ it lands:
 3. **Not the nearest** — Ash sits between you and Orin. Crashing into it fails.
 4. **Around the heavy** — Bell is too massive to cross; ride its pull to Wren.
 5. **Threading** — two wells flanking a corridor, their pull is your only steering.
+   Since 2026-12-09 three, four and five slow down the same way, and who cleared the first ones keeps them.
 6. **Open deck** — sandbox with three bodies.
 
 Note that with no parts placed, the bot lands on every level but misses gates

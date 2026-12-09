@@ -35,6 +35,7 @@ await tap(page, '.card[data-lv="0"]');
 await page.waitForFunction(() => window.FATHOM_DEV.screen() === 'play', { timeout: 20000 });
 await waitFrames(page, 6);
 say(true, 'two real taps from the title reach cave one');
+say(await dev(() => window.FATHOM_DEV.keep()), 'a new player\'s first cave keeps a dim line where the sound has been');
 
 const route = await dev(() => window.FATHOM_DEV.route());
 const TILE = await dev(() => window.FATHOM_DEV.tile());
@@ -82,6 +83,10 @@ if (cleared) {
   await page.waitForFunction(() => window.FATHOM_DEV.screen() === 'select', { timeout: 20000 });
   const open2 = await dev(() => !document.querySelector('.card[data-lv="1"]').disabled);
   say(open2, 'and the second cave is open');
+  for (const [lv, what] of [[1, 'the second cave'], [0, 'the first cave, once cleared,']]) {
+    await dev((lv) => startCampaign(lv), lv);
+    say(!(await dev(() => window.FATHOM_DEV.keep())), what + ' goes dark as it always did');
+  }
 }
 
 say(errors.length === 0, 'nothing landed on the console' + (errors.length ? ': ' + errors.join(' | ') : ''));

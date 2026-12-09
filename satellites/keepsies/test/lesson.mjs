@@ -1,13 +1,13 @@
 /* LESSON (8 Dec 2026): a new player's first shots, end to end in node: the SHIPPED knuckle.js under Chrome's touch events, main.js's own
  * functions by their source text, the real save, practice, beats, rules, physics and render/hand.js. Only the DOM is a stand in.
  * Before: every slow, crooked or late first stroke was no shot (8 of 8), and the practice screen answered it with nothing. */
-import { T, makeGame, playTouch, fnSrc, mainSrc } from './inputlab.mjs?v=20261208b';
-import { initPhysics, positionOf } from '../src/core/physics.js?v=20261208b';
-import { createRinger } from '../src/game/ringer.js?v=20261208b';
-import * as SAVE from '../src/meta/save.js?v=20261208b';
-import { createCalibration } from '../src/meta/onboarding.js?v=20261208b';
-import { createOnboarding } from '../src/meta/beats.js?v=20261208b';
-import { createHand } from '../src/render/hand.js?v=20261208b';
+import { T, makeGame, playTouch, fnSrc, mainSrc } from './inputlab.mjs?v=20261209a';
+import { initPhysics, positionOf } from '../src/core/physics.js?v=20261209a';
+import { createRinger } from '../src/game/ringer.js?v=20261209a';
+import * as SAVE from '../src/meta/save.js?v=20261209a';
+import { createCalibration } from '../src/meta/onboarding.js?v=20261209a';
+import { createOnboarding, dustyLine } from '../src/meta/beats.js?v=20261209a';
+import { createHand } from '../src/render/hand.js?v=20261209a';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -22,8 +22,8 @@ function visit(saved) {
   let touch = null;
   const G = { tuning: T, save: SAVE.load(), screen: 'title', over: false, rig: null, knuckle: { lastStroke: () => touch.G.knuckle.lastStroke(), state: () => ({ bracing: false }) } };
   G.onboard = createOnboarding(T); G.hand = createHand(svg, T.snap.learn.hand);
-  const names = ['beginLesson', 'endLesson', 'learning', 'clumsy', 'stillHands', 'updateHand', 'onSnapCancel', 'onAim', 'describe', 'fireBeat', 'say', 'rivalTurn', 'turnBack', 'shootAgain', 'shortRules'];
-  const F = new Function('G', '$', 'SAVE', 'mayBrace', 'hideAim', 'showSlip', 'matchMedia', 'syncStatues', names.map(n => fnSrc(mainSrc, n)).join('\n') + '\nreturn {' + names.join() + '};')(G, $, SAVE, () => !!G.R && !G.R.state.simulating, () => { }, () => { }, () => ({ matches: false }), () => { G.synced = (G.synced || 0) + 1; });
+  const names = ['beginLesson', 'endLesson', 'learning', 'clumsy', 'stillHands', 'updateHand', 'onSnapCancel', 'onAim', 'describe', 'fireBeat', 'say', 'rivalTurn', 'turnBack', 'shootAgain', 'shortRules', 'rivalChat', 'firstMatch', 'startFirstMatch'];
+  const F = new Function('G', '$', 'SAVE', 'mayBrace', 'hideAim', 'showSlip', 'matchMedia', 'syncStatues', 'dustyLine', 'buildHouseRules', 'buildAnte', 'beginMatch', 'const CHAT_WAIT = 0.6;' + names.map(n => fnSrc(mainSrc, n)).join('\n') + '\nreturn {' + names.join() + '};')(G, $, SAVE, () => !!G.R && !G.R.state.simulating, () => { }, () => { }, () => ({ matches: false }), () => { G.synced = (G.synced || 0) + 1; }, dustyLine, () => { G.did = 'rules'; }, () => { G.did += ' ante'; }, () => { G.did += ' match at ' + G.onboard.beat().id; });
   /* to rest; `far` is the furthest the shooter got (at rest the game has already put it back for the next try) */
   let far = 0;
   const rest = () => { const id = G.R.shooterTaw().id, a = { ...positionOf(G.R.world, id) }; let k = 0; far = 0;
@@ -81,7 +81,7 @@ for (const [who, saved] of [['a new player', null], ['a player with a save', (s)
   const v = visit(saved), G = v.G, F = v.F, fresh = !saved; F.beginLesson(); G.screen = 'match'; v.ringer(false);
   F.shortRules(F.learning()); ok(v.$('rulesShort').hidden === !fresh && v.$('rulesMore').hidden === !fresh && v.$('rulesAll').hidden === fresh, who + (fresh ? ': three lines and More' : ': the whole card'));
   F.shortRules(false); ok(!v.$('rulesAll').hidden && v.$('rulesShort').hidden, 'and after More the whole card');
-  const R = { state: { simulating: false, phase: 'aim' }, match: { turn: 1, players: [{ name: 'You' }, { name: 'Dusty Coyle' }] }, isAiTurn: () => R.match.turn === 1, aiTurn: () => { R.state.simulating = true; return R.out; } }; G.R = R;
+  const R = { state: { simulating: false, phase: 'aim' }, match: { turn: 1, statues: [], players: [{ name: 'You' }, { name: 'Dusty Coyle' }] }, isAiTurn: () => R.match.turn === 1, aiTurn: () => { R.state.simulating = true; return R.out; } }; G.R = R;
   G.lastShooter = -1; F.rivalTurn(); ok(G.said === 'Dusty Coyle won the lag and shoots first.', who + ': "' + G.said + '"');
   F.turnBack(); ok(G.rivalSaid && / first/.test(G.said), 'his line stays while his marble rolls');
   R.state.simulating = false; F.turnBack(); ok(G.rivalSaid, 'and while the turn is still his'); F.rivalTurn(); ok(G.said === 'Dusty Coyle shoots again.', '"' + G.said + '"');
@@ -89,6 +89,33 @@ for (const [who, saved] of [['a new player', null], ['a player with a save', (s)
   G.lastShooter = 0; G.said = 'x'; F.shootAgain(); ok(G.said === (fresh ? '' : 'Shoot again.'), 'one out, still their turn: "' + G.said + '"');
   R.match.turn = 1; F.rivalTurn(); ok(G.said === 'Dusty Coyle is shooting.', '"' + G.said + '"');
   R.out = { moved: 0 }; F.rivalTurn(); ok(G.said === 'Dusty Coyle moved a statue. Your turn.' && G.synced === 1 && !G.rivalSaid, '"' + G.said + '", and the stone is drawn where it went');
+}
+/* 4. the first match at once: a stranger's first gold tap on the card, and nobody else's */
+{
+  const at = (saved, play = true) => { const v = visit(saved); v.G.seenRules = !!v.G.save.seen.rules; if (play) v.F.beginLesson(); return v; };
+  const v = at(null); ok(v.F.firstMatch(), 'a stranger who taps Play goes to the card and then the ring');
+  v.G.seenRules = true; v.F.startFirstMatch(); ok(v.G.did === 'rules ante match at break' && !v.F.firstMatch(), 'the game makes the setup screen\'s choices and starts (' + v.G.did + '); once only, so a match left half way comes back to the setup screen');
+  ok(at((s) => { s.seen.hand = 1; }).F.firstMatch(), 'a stranger who closed the page on the card meets it again');
+  for (const [name, f] of [['new player past the practice on the build before', (s) => { s.seen.hand = 1; s.seen.beats = ['calibrate']; }], ['new player, card read', (s) => { s.seen.hand = 1; s.seen.rules = true; s.seen.beats = ['calibrate', 'break']; }], ['practice skipped', (s) => { s.seen.beats = ['calibrate']; }], ['lesson done', (s) => { s.seen.hand = 2; s.seen.rules = true; s.seen.beats = ['calibrate', 'break']; }], ['finished', (s) => { s.seen.onboarded = true; s.stats.matches = 3; }]]) {
+    const w = at(f), was = JSON.stringify(SAVE.load()); ok(!w.F.firstMatch() && JSON.stringify(SAVE.load()) === was, 'a save, ' + name + ': the old way, with the setup screen, untouched'); }
+}
+/* 5. Dusty is heard: he speaks, waits, shoots; his words end with his turn */
+{
+  const v = visit(), G = v.G, F = v.F; F.beginLesson(); G.screen = 'match';
+  let shots = 0; const R = { state: { simulating: false, phase: 'aim' }, match: { turn: 1, statues: [], players: [{ name: 'You' }, { name: 'Dusty Coyle' }] }, isAiTurn: () => R.match.turn === 1, aiTurn: () => { shots++; R.state.simulating = true; return {}; } }; G.R = R;
+  const pass = () => { R.state.simulating = false; R.match.turn = 1; G.lastShooter = 0; G.chatWait = G.chatWait || 0; F.rivalTurn(); return G.said; };
+  const back = () => { if (G.chatWait) F.rivalTurn(); R.state.simulating = false; R.match.turn = 0; F.turnBack(); };
+  G.chatWait = 0; G.onboard.fire('calibrated'); F.fireBeat('brokeTheCross');
+  const a = pass(); ok(a === 'Dusty Coyle: "' + dustyLine(3) + '"' && shots === 0 && G.chatWait === 0.6, 'a new player\'s first miss: ' + a + ' and he has not shot yet');
+  F.rivalTurn(); ok(shots === 1 && G.said === a && G.rivalSaid && G.chatWait === 0, 'then he shoots, and his words stay while it rolls');
+  R.state.simulating = false; F.rivalTurn(); ok(shots === 2 && G.said === 'Dusty Coyle shoots again.', 'one line a turn: "' + G.said + '"');
+  back(); ok(G.said === '' && !G.rivalSaid, 'your turn: his words are gone');
+  F.endLesson(); const b = pass(); ok(/Flick from BELOW/.test(b) && !G.stickOwed, 'after their first clean snap, the stick lesson, once: ' + b); back(); ok(G.said === 'Your turn.', 'and gone on your turn');
+  v.$('toast').hidden = false; ok(pass() === 'Dusty Coyle is shooting.' && shots === 4, 'a technique\'s card is up: no room, no line, no wait'); back(); v.$('toast').hidden = true;
+  R.match.statues = [{}]; ok(pass() === 'Dusty Coyle is shooting.', 'statues out: no line'); back(); R.match.statues = [];
+  F.fireBeat('stuck'); ok(/^Dusty Coyle: "/.test(pass()), 'after a stick he goes on talking: ' + G.said); back();
+  { const heard = new Set(); for (let i = 0; i < 16; i++) { heard.add(pass()); back(); } ok(heard.size === 8 && ![...heard].some(t => /You go first|you miss this one/.test(t)), 'eight lines in turn, and never one meant for before your shot'); }
+  G.onboard.finish(); ok(pass() === 'Dusty Coyle is shooting.', 'and after the first games he is quiet, as before');
 }
 console.log(fails ? fails + ' FAILED' : 'LESSON OK');
 process.exit(fails ? 1 : 0);

@@ -273,6 +273,34 @@ function testMode() {
     eq('first roll: a d4 cannot reach 6 where nothing surges, and the line says so', S.tensFor(4, 6, true), 0);
   }
 
+  /* ---------------- the first descent (8 Dec 2026, second round) ----------------
+   * A thousand new accounts go down the way the page sends them: no first quest hides its number, the one who was
+   * rolled rolls first, on their best stat, and the three who go are the three the old road would have rolled. */
+  {
+    const S = MD.SIM, bad = [], N = 1000, SIG = {};
+    let same = 0, low = 1, sum = 0;
+    for (let i = 0; i < N && bad.length < 3; i++) {
+      const st = S.newGame(Math.imul(i + 1, 2654435761) >>> 0), old = S.newGame(st.seed);
+      const hand = n => MD.makeRng(MD.mixSeed(st.seed >>> 0, (0x5EED + n * 977) >>> 0));
+      for (let n = 0; n < 3; n++) S.addCharacter(old, hand(n), {});
+      S.addCharacter(st, hand(0), {});
+      const q = S.firstDescent(st, hand, MD.makeRng(MD.mixSeed(st.seed >>> 0, 0xB055)));
+      const hero = st.roster[0], peek = S.peekCheck(st), today = MD.GEN.newQuest(MD.mixSeed(st.seed >>> 0, 1000003), 1, {});
+      q.sigils.forEach(g => { SIG[g] = (SIG[g] || 0) + 1; });
+      if (q.sigils.indexOf('blindfold') >= 0 || !S.tnVisible(st)) bad.push(i + ': the number is hidden');
+      const hollow = q.sigils.indexOf('hollowAir') >= 0, three = r => JSON.stringify(r.map(c => [c.name, c.stats, hollow ? 0 : c.calling]));
+      if (three(st.roster) !== three(old.roster)) bad.push(i + ': not the same three');
+      if (hollow && st.roster.some(c => c.calling === 'vanguard')) bad.push(i + ': a Vanguard in Hollow Air, a fight that may never end');
+      if (q.step !== 'check' || !peek || peek.charId !== hero.id || peek.stat !== MD.highestStat(hero) || peek.tn !== 3) bad.push(i + ': the first check is ' + JSON.stringify(peek && [peek.charId, peek.stat, peek.tn]));
+      if (st.roster.some(c => c.strain)) bad.push(i + ': somebody is hurt before a die is thrown');
+      if (JSON.stringify(q.def) === JSON.stringify(S.firstDeal(st.seed)) && JSON.stringify(q.def) === JSON.stringify(today)) same++;
+      if (peek) { low = Math.min(low, peek.prob); sum += peek.prob; }
+    }
+    ok('first descent: ' + N + ' first quests dealt and 0 hide their number (' + Object.keys(SIG).sort().map(g => g + ' ' + SIG[g]).join(', ')
+      + '; ' + same + ' are the account\'s own deal as it was)', bad.length === 0, bad.join('; '));
+    ok('first descent: the first check is never worse than 6 in 10 (lowest ' + low.toFixed(2) + ', mean ' + (sum / N).toFixed(2) + ')', low >= 0.6);
+  }
+
   /* ---------------- R1 the dice ---------------- */
   eq('R1.2 surge threshold plain d12', MD.surgeThreshold(12, 0), 12);
   eq('R1.2 surge threshold minus one', MD.surgeThreshold(12, 1), 11);
@@ -2255,6 +2283,72 @@ function testMode() {
       MD.SIM.policy.probFor(st2, MD.SIM.byId(st2, 'p'), 'might', 6, 'gate'), MD.passProb(8, 6, {}), 1e-9);
   }
   {
+    /* A NEW QUEST EACH TIME (9 Dec 2026). The page's own offerFor, read out of the page: it reads
+     * account.attempts, which nothing counted up, so a Depth dealt the same quest until it was won. */
+    const src = /\n  function offerFor\(depth\) \{[\s\S]*?\n  \}\n/.exec(HTML)[0];
+    const offer = (state, depth) => new Function('MD', 'G', 'acct', src + 'return offerFor;')(MD, { state: state }, () => state.account)(depth);
+    const S = MD.SIM, P = S.policy, rng = R('twenty'), seen = {}, ends = { won: 0, lost: 0 };
+    const st = S.newGame(263);
+    S.seedRoster(st, rng, 3);
+    const today = JSON.stringify(MD.GEN.newQuest(MD.mixSeed(263, 1000003), 1, {}));
+    eq('R5.1 an account with no count opens on the offer it always showed', JSON.stringify(offer(st, 1)), today);
+    const deep = JSON.stringify(offer(st, 2));
+    let held = true, moved = true;
+    for (let i = 0; i < 20; i++) {
+      const def = offer(st, 1), key = JSON.stringify(def.stages) + def.sigils.join();
+      seen[key] = 1;
+      P.hall(st, rng);
+      /* the Hall, a closed page and a quest under way do not deal again */
+      const back = JSON.parse(JSON.stringify(st));
+      if (JSON.stringify(offer(back, 1).stages) + offer(back, 1).sigils.join() !== key) held = false;
+      const out = P.playQuest(st, rng, def, P.party(st));
+      ends[out.won ? 'won' : 'lost']++;
+      if ((st.account.attempts || {})[1] !== i + 1) moved = false;
+    }
+    eq('R5.1 twenty quests at Depth I are twenty different quests', Object.keys(seen).length, 20);
+    ok('R5.1 a finished quest counts once, won or lost', moved && ends.won > 0 && ends.lost > 0, JSON.stringify([st.account.attempts, ends]));
+    ok('R5.1 and the Hall shows the same offer until then, after a reload too', held);
+    eq('R5.1 another Depth keeps its own count', JSON.stringify(offer(st, 2)), deep);
+  }
+  {
+    /* EVERY FIGHT ENDS (9 Dec 2026). No die surges in Hollow Air, so a d4 cannot reach 5, and a Vanguard takes
+     * nothing from a Strike of 1. `fight` plays the boss the way the page does: targets and no Push. */
+    const S = MD.SIM;
+    const fight = (chars, sigils, tn, max) => {
+      const st = mkState(chars), def = MD.GEN.newQuest(MD.mixSeed(7, 1), 1, {}), rng = R('endless'), log = [];
+      def.sigils = sigils;
+      S.startQuest(st, rng, def, chars.map((c) => c.id));
+      st.quest.stageIndex = def.stages.length - 1; st.quest.step = 'bossAssign';
+      S.currentStage(st).aspects.forEach((a) => { a.tn = tn; });
+      for (let i = 0; i < max && !st.quest.over && st.quest.step === 'bossAssign'; i++) {
+        const t = {}; S.livingParty(st).forEach((id, k) => { t[id] = S.currentStage(st).aspects.findIndex((a, n) => !a.broken && n >= Math.min(k, 2)); if (t[id] < 0) t[id] = S.currentStage(st).aspects.findIndex((a) => !a.broken); });
+        S.bossAssign(st, { targets: t });
+        const strikes = S.bossRound(st, rng).strikes;
+        log.push(strikes.length ? Math.max.apply(null, strikes.map((r) => r.amount)) : 0);
+      }
+      return { st: st, log: log, over: st.quest.over, rounds: log.length };
+    };
+    const d4 = { might: 4, grace: 4, wits: 4, nerve: 4 }, d6 = { might: 6, grace: 6, wits: 6, nerve: 6 };
+    const end = fight([mkChar('v', { calling: 'vanguard', stats: d4 })], ['hollowAir'], 5, 60);
+    ok('R7.4 a lone Vanguard in Hollow Air against an Aspect at 5: the fight ends', end.over, end.rounds + ' rounds, over ' + end.over);
+    eq('R7.4 two whole rounds as they always were, then a Strike 1 bigger, and no bigger than it has to be', end.log.join(), '1,1,2,2');
+    /* two who take less: 2 less from every Strike needs a Strike of 3 */
+    const thick = fight([mkChar('v', { calling: 'vanguard', stats: d4, gear: { chest: gearItem('chest', [aff('strikeLess', [{ k: 'strikeLess', v: 1 }], 3)]) } })], ['hollowAir'], 5, 60);
+    eq('R7.4 it grows by 1 each round until it hurts', thick.log.join(), '1,1,2,3,3');
+    /* every other fight is as it was */
+    const can = fight([mkChar('v', { calling: 'vanguard', stats: d6 })], ['hollowAir'], 6, 400);
+    ok('R7.4 somebody who can reach it, however rarely, never sees the Strike grow', can.log.every((n) => n <= 1) && can.rounds > 4, can.log.join());
+    const surge = fight([mkChar('v', { calling: 'vanguard', stats: d4 })], [], 7, 400);
+    ok('R7.4 nor does anybody whose die can surge', surge.log.every((n) => n <= 1) && surge.rounds > 4, surge.rounds);
+    const hurt = fight([mkChar('v', { stats: d4 })], ['hollowAir'], 5, 60);
+    ok('R7.4 nor a fight whose Strike hurts', hurt.over && hurt.log.every((n) => n === 1), hurt.log.join());
+    const plate = fight([mkChar('v', { stats: d4, gear: { chest: gearItem('chest', [aff('armor', [{ k: 'armor', v: 9 }], 1)]) } })], ['hollowAir'], 5, 60);
+    ok('R7.4 a Strike that eats Armor is doing something', plate.over && plate.log.every((n) => n === 1) && plate.rounds > 3, plate.log.join());
+    /* the second one left always follows a failure, and a Scholar adds 2 there: 4 and 2 reach 6 */
+    const pair = fight([mkChar('v', { calling: 'vanguard', stats: d4 }), mkChar('s', { calling: 'scholar', stats: d4, scars: -90 })], ['hollowAir'], 6, 400);
+    ok('R7.4 a bonus that needs somebody else to go first counts as reaching it', pair.log.every((n) => n <= 1) && pair.rounds > 4, pair.log.join());
+  }
+  {
     // the policy is deterministic on one seed
     function run() {
       const st = MD.SIM.newGame(11);
@@ -2368,8 +2462,9 @@ function playQuestMetered(state, rng, questDef, partyIds, maxRounds) {
     var q = state.quest;
     /* R7.4 has no round cap and neither does the engine. At STRIKE 1 a character carrying strikeLess 1
      * (R4.9 Vanguard, or the 3 point Chest affix) takes 0 from every Strike, and under Hollow Air a die that
-     * cannot reach an Aspect's TN passes with probability 0, so a lone immortal survivor can face an
-     * unbreakable Aspect for ever. The harness stops such a fight at maxRounds and counts it. */
+     * cannot reach an Aspect's TN passes with probability 0, so a lone immortal survivor could face an
+     * unbreakable Aspect for ever. Since 9 Dec 2026 the Strike grows there (anyReach) and the fight ends. The
+     * harness still stops a fight at maxRounds and counts it, so a new way to stall shows up here. */
     if (q.step === 'bossAssign' && q.round >= maxRounds) { stalled = true; break; }
     /* RULES' own reading of spec 8.6 (R7.4): "a harness that asserts the PRE BOSS numbers against 8.6 (which
      * they match) and REPORTS the whole quest numbers rather than failing on them". So the deaths are split at
@@ -2711,7 +2806,7 @@ function printGrid(rows, opts, wallMs) {
     ' quests (' + (100 * stalls / Math.max(1, questsAll)).toFixed(2) + '%), of which ' + dead + ' were DEADLOCKS:');
   console.log('no living character could pass any unbroken Aspect (probability 0) and at least one could not be');
   console.log('killed by a Strike (strikeLess >= STRIKE: R4.9 Vanguard, or the 3 point Chest affix). Those fights');
-  console.log('never end. The engine has no cap, so in the shipped game that is a boss screen the player cannot leave.');
+  console.log('never end. The Strike grows in such a fight, so any number but 0 here is a new way to stall.');
 }
 
 

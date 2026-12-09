@@ -158,14 +158,19 @@
     "scar": "{name} takes a Scar, and Toughness drops by one.",
     "title": "Bone and salt under the world, and the dice you send down into it.",
     "wall": "{name}, {origin} {calling}, {quests}. {cause}.",
-    "lesson": "{name} on that {shape} would pass {better} times in 100, against {taken} for {other}."
+    "lesson": "{name} on that {shape} would pass {better} times in 100, against {taken} for {other}.",
+    "still": "You cannot reach it, and it cannot hurt you. So now it hits harder each round.",
+    "harder": "You cannot reach it, so it hits harder now."
   },
   "coach": {
     "tn": "{tn} is the target. The die, and whatever you carry, has to reach {tn} to pass.",
     "push": "PUSH costs one Strain before the roll and adds two to the total. Tap it and watch the odds move.",
     "surge": "The die turned over, so it rolled again and the rolls were added. It keeps turning over for as long as it can.",
     "strain": "The pips are Strain. When every pip on a body is filled, that body dies. Leaving someone on the bench clears some of it.",
-    "goal": "Stage {n} of {of} on the way down to beat {boss}. Reach {tn} here to pass."
+    "goal": "Stage {n} of {of} on the way down to beat {boss}. Reach {tn} here to pass.",
+    "pushNew": "PUSH adds 2 to the roll and costs 1 Strain. Strain is hurt: at {tough} of it, {name} dies.",
+    "strainNew": "The dots are Strain. Fill them all and that person dies. Leave somebody off the cards and they rest, and some of it clears.",
+    "strainPress": "The dots are Strain. Fill them all and that person dies."
   },
   "first": {
     "goal": "Go down {of} stages and beat {boss}. You are at the top.",
@@ -179,9 +184,22 @@
     "person": "ROLL A PERSON",
     "here": "YOU",
     "pick": "Tap a person.",
+    "pickHidden": "A WITS fail hid the numbers. Tap a person.",
     "place": "Now tap a card for {name}.",
     "more": "Now tap another person.",
-    "ready": "RESOLVE rolls the dice."
+    "ready": "RESOLVE rolls the dice.",
+    "testBest": "Your best die goes first. Reach {tn} to pass.",
+    "rolled": "YOU ROLLED",
+    "meet": "Meet {name}, a {calling}.",
+    "best": "Best die: {stat}, with {die} sides. It reaches {tn} about {ten} times in 10.",
+    "bestSure": "Best die: {stat}, with {die} sides. For a {calling} it always reaches {tn}.",
+    "with": "Two more go down too. Being a {calling} was picked for you, and you can change it after this trip.",
+    "hurt": "A fail hurts. Hurt is called Strain, and at {tough} of it {name} dies.",
+    "yours": "Now you choose who does what.",
+    "boss": "Tap a person, then an Aspect to hit. Every Aspect left standing hits back.",
+    "dead": "The dead stay dead, and a grave pays Marrow to spend in the Hall.",
+    "change": "Their Callings were picked for you. Tap a person to change one before you go down again.",
+    "callings": "CALLING, PICK ONE"
   },
   "ui": {
     "BEGIN": "BEGIN",
@@ -193,6 +211,7 @@
     "REROLL": "REROLL",
     "DEPLOY": "DEPLOY",
     "GO": "GO",
+    "GO DOWN": "GO DOWN",
     "RESOLVE": "RESOLVE",
     "PUSH": "PUSH",
     "TWICE": "TWICE",

@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MARROWDEEP">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208g">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261208g">
-<link rel="icon" href="./icon-192.png?v=20261208g">
+<link rel="manifest" href="./manifest.webmanifest?v=20261209a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261209a">
+<link rel="icon" href="./icon-192.png?v=20261209a">
 <link rel="canonical" href="https://lucidwinds.com/satellites/marrowdeep/">
 <style>
 /*  MARROWDEEP
@@ -290,10 +290,13 @@ h1,h2,p{margin:0}
 .verdict{font-size:1.3rem;letter-spacing:.2em;margin-top:6px}
 .verdict.pass{color:var(--grace)} .verdict.fail{color:var(--marrow)}
 .conseq{font-size:.72rem;color:var(--muted);margin-top:6px;line-height:1.45}
+.conseq.told{font-size:.8rem;color:var(--bone);text-wrap:balance}
+.small.told{color:var(--bone)}
 /* the coach's one line (A2.1): in the flow of the veil, above its card, where these
    screens were empty black; never over a control and never in the chip's corner */
 .coachline{width:100%;max-width:340px;margin-top:8px;padding:10px 12px;border-left:2px solid var(--lantern);
   border-radius:4px;background:rgba(232,180,92,.07);font-size:.8rem;line-height:1.5;color:var(--bone);text-align:left}
+#shBody .goaltest{max-width:none}
 #shCoach{max-width:420px}   /* the sheet's line is as wide as the party row above it */
 /* A GOAL IN SIGHT (8 Dec 2026): a new player's first roll and first quest. The trait the
    gate asks for is lit with the number to reach beside its die, and the other three wait
@@ -317,6 +320,11 @@ h1,h2,p{margin:0}
 #creShaft .rung{stroke:rgba(230,220,198,.42);stroke-width:2;stroke-linecap:round}
 #creShaft .wall{stroke:rgba(230,220,198,.2);stroke-width:1.5;fill:none}
 #creShaft .boss{fill:var(--marrow)}
+/* GO DOWN stands where ROLL stood, with REROLL over it */
+#crePin.down .row{order:-1}
+#crePin.down .row .btn{margin-top:0}
+#crePin.down #btnRoll{margin-top:10px}
+#creWith{max-width:340px;text-align:center;text-wrap:balance;margin-top:8px}
 .firsthint{width:100%;font-size:.85rem;line-height:1.35;color:var(--lantern);text-align:center;margin-bottom:8px}
 /* a row the purse cannot pay yet: its title goes quiet, the tap still says why */
 .card.pick.short .cname{color:var(--muted)}
@@ -439,6 +447,9 @@ h1,h2,p{margin:0}
   /* the lit die's tile holds a die and a number side by side: at 320 "OR MORE" ran 3 px out of it */
   .dietile.lit{flex-grow:2.3}
   .dietile .needrow{gap:3px}
+  .prerollcard .dietile.lit{flex-grow:2.7}
+  .prerollcard .dicerow{gap:4px}
+  .prerollcard .dietile .st{letter-spacing:0}
   .dicerow{gap:5px}
   #creShaft{margin-top:6px}
   /* A2.5c: four gear tiles in a 288 px row leave 57 px for a word like "positioning"; two columns leave 131 */
@@ -515,7 +526,7 @@ h1,h2,p{margin:0}
     <div id="howLines" style="width:100%"></div>
     <div class="spacer"></div>
   </div>
-  <div class="pin col"><a class="btn small" id="lnkPrivacy" href="privacy.html?v=20261208g" style="text-decoration:none">PRIVACY</a><button class="btn small" id="btnCoachAgain">SHOW ME AGAIN</button><button class="btn primary" id="btnGotIt">GOT IT</button></div>
+  <div class="pin col"><a class="btn small" id="lnkPrivacy" href="privacy.html?v=20261209a" style="text-decoration:none">PRIVACY</a><button class="btn small" id="btnCoachAgain">SHOW ME AGAIN</button><button class="btn primary" id="btnGotIt">GOT IT</button></div>
 </section>
 
 <!-- ROLLING A CHARACTER IS THE THRILL (pillar 1): one screen, one tap, then one choice. -->
@@ -525,6 +536,7 @@ h1,h2,p{margin:0}
     <p class="goalline" id="creGoal" hidden></p>
     <div class="dicerow" id="creDice"></div>
     <p class="goaltest" id="creTest" hidden></p>
+    <p class="small" id="creWith" hidden></p>
     <svg id="creShaft" viewBox="0 0 200 200" aria-hidden="true" hidden></svg>
     <p class="label" id="creOriginLabel" hidden>WHERE THEY CAME FROM</p>
     <div class="card origincard" id="creOrigin" hidden></div>
@@ -532,7 +544,7 @@ h1,h2,p{margin:0}
     <div id="creCallings" style="width:100%"></div>
     <p class="name" id="creName" hidden></p>
   </div>
-  <div class="pin col">
+  <div class="pin col" id="crePin">
     <button class="btn primary" id="btnRoll">ROLL</button>
     <div class="row">
       <button class="btn small" id="btnReroll" hidden>REROLL</button>
@@ -760,7 +772,7 @@ h1,h2,p{margin:0}
   sync();
   document.addEventListener("DOMContentLoaded", sync);
 })();</script>
-<script src="/music-unlocks.js?v=20261208g" defer></script>
+<script src="/music-unlocks.js?v=20261209a" defer></script>
 <script>
 /*  MARROWDEEP, one file.
     Layer order: BALANCE, RNG, DATA, EFFECTS, DICE, GEN, SIM  (the engine, between
@@ -2604,6 +2616,34 @@ var MD = (function () {
     q.rerollUsed = {}; q.charge = null; q.prev = null; q.slotAmbush = {}; q.firstRolled = false;
   }
 
+  /* ---- every fight ends (9 Dec 2026, R7.4) ----
+   * No die surges in Hollow Air, so a small die cannot reach a big target at all, and a Vanguard takes nothing from
+   * a Strike of 1. When those are all that is left nobody can win and nobody can die, and the boss screen has no way
+   * out. There is still no round cap: only when nobody alive can reach any Aspect left AND the Strike does nothing
+   * to anybody, for two whole rounds, the Strike grows by 1 each round until it hurts, and stays there.
+   * `q.still` counts those rounds and exists only in such a fight. The boss board has no Push, so a Push counts as
+   * a way to reach one only in a round whose plan has it. */
+  function anyReach(state, push) {
+    var q = state.quest, living = livingParty(state), up = unbrokenAspects(currentStage(state)), i, j, k;
+    if (!hasSigil(q, 'hollowAir')) return true;                                        // a die that surges reaches anything
+    /* the best round there could be: whoever goes second or third may follow an ally who failed on the same stat */
+    var best = {};
+    for (k in q) if (q.hasOwnProperty(k)) best[k] = q[k];
+    for (i = 0; i < living.length; i++) {
+      var ch = byId(state, living[i]), pushed = !!(push && push[ch.id]) && canPush(state, ch);
+      for (j = 0; j < up.length; j++) {
+        best.prev = i ? { charId: 'ally', stat: up[j].stat, pass: false } : null;
+        best.charge = i ? 'ally' : null;
+        var ctx = checkContext({ quest: best, roster: state.roster, account: state.account }, ch, { stat: up[j].stat,
+          tn: up[j].tn, shape: 'boss', boss: true, push: pushed, firstOfStage: i === 0, lastOfStage: i === living.length - 1,
+          strain: ch.strain + (pushed ? pushCost(state, ch) : 0) });
+        if (passProb(ctx.die, up[j].tn, ctx) > 0) return true;
+      }
+    }
+    return false;
+  }
+  function strikeMore(q) { return q.still >= 2 ? q.still - 1 : 0; }
+
   /* ---- the boss (R7) ---- */
   function bossAssign(state, plan) {                                                   // R7.2
     var q = state.quest, stage = currentStage(state), living = livingParty(state), i;
@@ -2614,7 +2654,7 @@ var MD = (function () {
       if (stage.aspects[t].dormant) throw new Error('a dormant Aspect cannot be assigned (R7.0): ' + id);
       targets[id] = t;
     }
-    q.assign = { targets: targets, push: plan.push || {}, twice: plan.twice || {} };
+    q.assign = { targets: targets, push: plan.push || {}, twice: plan.twice || {}, noReach: !anyReach(state, plan.push) };
     q.roundOrder = living.slice();                                                     // party order
     q.roundTargets = {}; q.cursor = 0; q.step = 'bossCheck';
     ev(state, 'bossAssign', { round: q.round + 1, targets: clone(targets) });
@@ -2697,9 +2737,13 @@ var MD = (function () {
     return res;
   }
 
+  function platesLeft(state) {
+    return sum(livingParty(state).map(function (id) { return byId(state, id).armorPool; }));
+  }
   function bossStrike(state, rng) {                                                    // R7.4
     var q = state.quest, stage = currentStage(state);
-    var strike = B.STRIKE[q.depth - 1];
+    var noReach = !!(q.assign && q.assign.noReach), more = noReach ? strikeMore(q) : 0, plate = platesLeft(state);
+    var strike = B.STRIKE[q.depth - 1] + more;
     var living = livingParty(state), i, j;
     var recs = [];
     for (i = 0; i < stage.aspects.length; i++) {
@@ -2713,7 +2757,7 @@ var MD = (function () {
         if (!faced.length) faced = living;                                             // an Aspect nobody faced hits all
         for (j = 0; j < faced.length; j++) perTarget[faced[j]] = strike;
       } else {                                                                         // 'spread', one point at a time
-        for (var p = 0; p < strike; p++) {
+        for (var p = 0; p < strike - more; p++) {                                      // the same points, each one bigger
           var pick = null;
           for (j = 0; j < q.party.length; j++) {
             var o = byId(state, q.party[j]);
@@ -2735,7 +2779,7 @@ var MD = (function () {
         if (B.STRIKE_TARGET === 'spread') {
           for (var pt = 0; pt < perTarget[id]; pt++) {
             if (!t.alive) break;
-            landed += applyStrain(state, t, 1, { strike: true, source: 'strike:' + asp.name });
+            landed += applyStrain(state, t, 1 + more, { strike: true, source: 'strike:' + asp.name });
           }
         } else {
           landed = applyStrain(state, t, perTarget[id], { strike: true, source: 'strike:' + asp.name });
@@ -2746,6 +2790,9 @@ var MD = (function () {
     }
     ev(state, 'strike', { round: q.round + 1, hits: recs.length });
     if (!livingParty(state).length) { q.step = 'lost'; q.over = true; return recs; }
+    var hurt = recs.some(function (r) { return r.landed > 0; });
+    if (noReach && !hurt && (more || platesLeft(state) === plate)) q.still = (q.still || 0) + 1;
+    else if (q.still && (!noReach || !more || anyReach(state))) q.still = 0;             // somebody can reach one again
     q.round++;
     q.step = 'bossAssign';
     q.hiddenThisStage = false;                                                          // R5.8: round 1 only
@@ -2811,6 +2858,11 @@ var MD = (function () {
       if (q.depth >= deepestUnlocked - 1) acct.questsCompleted++;
       if (q.depth > (acct.deepestCompleted || 0)) acct.deepestCompleted = q.depth;        // R8.0b the price index
     }
+    /* A NEW QUEST EACH TIME (9 Dec 2026): the Hall's offer reads this count and nothing ever moved it, so a Depth
+     * dealt the same cards, boss and Sigil until they were beaten. Every quest ends here, once, won or lost. An
+     * account from before has no count and reads as 0, which is the offer it was already looking at. */
+    acct.attempts = acct.attempts || {};
+    acct.attempts[q.depth] = (acct.attempts[q.depth] || 0) + 1;
     for (i = 0; i < q.party.length; i++) { var p = byId(state, q.party[i]); if (p) p.deployed = false; }
     for (i = state.roster.length - 1; i >= 0; i--) {                                     // the dead are interred
       if (!state.roster[i].alive) state.roster.splice(i, 1);
@@ -3539,12 +3591,54 @@ var MD = (function () {
   }
   function tensFor(die, tn, noSurge) { return Math.round(passProb(die, tn, { noSurge: !!noSurge }) * 10); }
 
+  /* ---------------- the first descent (8 Dec 2026, second round) ----------------
+   * A new player goes from the first roll to the first check in two taps, so three things are done for them here.
+   * THE DEAL: the account's own Depth I deal if it shows its numbers (no Blindfold) and opens on an Open, else the
+   * next one the same generator makes that does. An Open is "any stat you like", so the die that goes first is the
+   * best one just rolled; a Gate or a Toll first would be a named stat at 42 in 100, or Strain before the word means
+   * anything. Every quest after the first is dealt by the page as it always was.
+   * THE PLAN: the rolled one takes the first card on their best stat, and of the rest the bigger die takes the other.
+   * Nothing here touches a rule, a die or a target: it is startQuest and assign, called with those. */
+  function firstDeal(seed) {
+    var d, k;
+    for (k = 0; k < 500; k++) {
+      d = newQuest(mixSeed(seed >>> 0, (1000003 + k * 7919) >>> 0), 1, {});
+      if (d.sigils.indexOf('blindfold') < 0 && d.stages[0].slots[0].shape === 'open') break;
+    }
+    return d;
+  }
+  function firstPlan(state) {
+    var slots = currentStage(state).slots, ids = livingParty(state).slice(), plan = { slots: [], bench: null }, i;
+    function die(id, slot) { var c = byId(state, id); return effStat(c, slot.stats[0] || highestStat(c)); }
+    for (i = 0; i < slots.length; i++) {
+      var at = 0, k;
+      if (i > 0) for (k = 1; k < ids.length; k++) if (die(ids[k], slots[i]) > die(ids[at], slots[i])) at = k;
+      var id = ids.splice(at, 1)[0];
+      plan.slots.push({ chars: [id], stat: slots[i].stats[0] ? null : highestStat(byId(state, id)) });
+    }
+    plan.bench = ids[0] || null;
+    return plan;
+  }
+  function firstDescent(state, hand, rng) {                                  // hand(n): the stream the nth free roll uses
+    while (state.account.freeRolls > 0 && state.roster.length < B.PARTY_SIZE) addCharacter(state, hand(state.roster.length), {});
+    var def = firstDeal(state.seed);
+    /* a Vanguard takes nothing from a Depth I Strike, and in Hollow Air a small die cannot reach a big target at all,
+     * so the two together can leave a boss nobody can break facing somebody it cannot hurt (see anyReach). The Calling is
+     * picked for a new player, so that pair is not the one picked: they get the next card they were dealt. */
+    if (def.sigils.indexOf('hollowAir') >= 0) state.roster.forEach(function (c) {
+      if (c.calling === 'vanguard') c.calling = (c.dealt.filter(function (d) { return d.calling !== 'vanguard'; })[0] || c.dealt[0]).calling;
+    });
+    startQuest(state, rng, def, state.roster.map(function (c) { return c.id; }));
+    assign(state, firstPlan(state));
+    return state.quest;
+  }
+
   var SIM = {
-    firstTest: firstTest, tensFor: tensFor,
+    firstTest: firstTest, tensFor: tensFor, firstDeal: firstDeal, firstPlan: firstPlan, firstDescent: firstDescent,
     newGame: newGame, newAccount: newAccount, byId: byId, unlockedDepths: unlockedDepths,
     addCharacter: addCharacter, seedRoster: seedRoster,
     startQuest: startQuest, assign: assign, resolveNext: resolveNext, endStage: endStage,
-    bossAssign: bossAssign, resolveBossCheck: resolveBossCheck, bossStrike: bossStrike, bossRound: bossRound,
+    bossAssign: bossAssign, resolveBossCheck: resolveBossCheck, bossStrike: bossStrike, bossRound: bossRound, strikeMore: strikeMore,
     rerollHeld: rerollHeld, commitHeld: commitHeld, rerollAvailable: rerollAvailable,
     endQuest: endQuest, takeTrait: takeTrait, applyDrop: applyDrop, equip: equip,
     canReplace: canReplace, replace: replace, death: death, deathTest: deathTest, applyStrain: applyStrain,
@@ -5463,14 +5557,19 @@ var DATA_BANKS = {
       "scar": "{name} takes a Scar, and Toughness drops by one.",
       "title": "Bone and salt under the world, and the dice you send down into it.",
       "wall": "{name}, {origin} {calling}, {quests}. {cause}.",
-      "lesson": "{name} on that {shape} would pass {better} times in 100, against {taken} for {other}."
+      "lesson": "{name} on that {shape} would pass {better} times in 100, against {taken} for {other}.",
+      "still": "You cannot reach it, and it cannot hurt you. So now it hits harder each round.",
+      "harder": "You cannot reach it, so it hits harder now."
     },
     "coach": {
       "tn": "{tn} is the target. The die, and whatever you carry, has to reach {tn} to pass.",
       "push": "PUSH costs one Strain before the roll and adds two to the total. Tap it and watch the odds move.",
       "surge": "The die turned over, so it rolled again and the rolls were added. It keeps turning over for as long as it can.",
       "strain": "The pips are Strain. When every pip on a body is filled, that body dies. Leaving someone on the bench clears some of it.",
-      "goal": "Stage {n} of {of} on the way down to beat {boss}. Reach {tn} here to pass."
+      "goal": "Stage {n} of {of} on the way down to beat {boss}. Reach {tn} here to pass.",
+      "pushNew": "PUSH adds 2 to the roll and costs 1 Strain. Strain is hurt: at {tough} of it, {name} dies.",
+      "strainNew": "The dots are Strain. Fill them all and that person dies. Leave somebody off the cards and they rest, and some of it clears.",
+      "strainPress": "The dots are Strain. Fill them all and that person dies."
     },
     "first": {
       "goal": "Go down {of} stages and beat {boss}. You are at the top.",
@@ -5484,9 +5583,22 @@ var DATA_BANKS = {
       "person": "ROLL A PERSON",
       "here": "YOU",
       "pick": "Tap a person.",
+      "pickHidden": "A WITS fail hid the numbers. Tap a person.",
       "place": "Now tap a card for {name}.",
       "more": "Now tap another person.",
-      "ready": "RESOLVE rolls the dice."
+      "ready": "RESOLVE rolls the dice.",
+      "testBest": "Your best die goes first. Reach {tn} to pass.",
+      "rolled": "YOU ROLLED",
+      "meet": "Meet {name}, a {calling}.",
+      "best": "Best die: {stat}, with {die} sides. It reaches {tn} about {ten} times in 10.",
+      "bestSure": "Best die: {stat}, with {die} sides. For a {calling} it always reaches {tn}.",
+      "with": "Two more go down too. Being a {calling} was picked for you, and you can change it after this trip.",
+      "hurt": "A fail hurts. Hurt is called Strain, and at {tough} of it {name} dies.",
+      "yours": "Now you choose who does what.",
+      "boss": "Tap a person, then an Aspect to hit. Every Aspect left standing hits back.",
+      "dead": "The dead stay dead, and a grave pays Marrow to spend in the Hall.",
+      "change": "Their Callings were picked for you. Tap a person to change one before you go down again.",
+      "callings": "CALLING, PICK ONE"
     },
     "ui": {
       "BEGIN": "BEGIN",
@@ -5498,6 +5610,7 @@ var DATA_BANKS = {
       "REROLL": "REROLL",
       "DEPLOY": "DEPLOY",
       "GO": "GO",
+      "GO DOWN": "GO DOWN",
       "RESOLVE": "RESOLVE",
       "PUSH": "PUSH",
       "TWICE": "TWICE",
@@ -5690,8 +5803,21 @@ var GAME = (function () {
    * always was and a save from before this never has it. The coach stays the one mouth: on a
    * first account its target beat says what the descent is for and how deep this is, and it is
    * still one beat, one flag, said once. */
-  var FIRST_KEY = 'lw_marrowdeep_first', first = false;
-  function firstKeep(on) { first = !!on; try { localStorage.setItem(FIRST_KEY, on ? '1' : '0'); } catch (e) {} }
+  /* THE FIRST CHECK SOONER (8 Dec 2026, second round). The key holds which road an account is on:
+   *   '1' made by the build before this one, first quest not over: that build's screens, untouched
+   *   '2' made by this build: roll one person, GO DOWN, and the first check is the next card
+   *   '3' that first quest is over, and the Callings picked for it can still be changed
+   *   '0' or nothing: the game as it is for everybody else
+   * A key that is already there when an account is made is kept, so a gate can ask for the old road. */
+  var FIRST_KEY = 'lw_marrowdeep_first', road = 0, first = false, quick = false;
+  function roadSet(n) { road = n; first = n === 1 || n === 2; quick = n === 2; }
+  function roadKeep(n) { roadSet(n); try { localStorage.setItem(FIRST_KEY, String(n)); } catch (e) {} }
+  function roadRead() { try { return Number(localStorage.getItem(FIRST_KEY)) || 0; } catch (e) { return 0; } }
+  /* the check a new player has never seen one of: one line on it, and no PUSH until the next */
+  function firstCheck() {
+    var q = G.state.quest;
+    return quick && !!q && q.stageIndex === 0 && !q.results.length;
+  }
   function bossName(id) {
     var b = (MD.data().bosses || []).filter(function (x) { return x.id === id; })[0];
     return (b ? b.name : id).replace(/ /g, '\u00a0');   /* a name is never broken over two lines */
@@ -5705,7 +5831,8 @@ var GAME = (function () {
     host.hidden = true;
     host.textContent = '';
     if (COACH_OFF) return null;
-    var kind = MD.SIM.coachDue(SAVE.read().seen, screen, ctx);
+    /* somebody who left before the first roll and came back gets the first check's line again */
+    var kind = ctx.again ? 'tn' : MD.SIM.coachDue(SAVE.read().seen, screen, ctx);
     if (!kind) return null;
     SAVE.write(function (s) { s.seen = s.seen || {}; s.seen[kind] = 1; });
     /* a line names what is on THIS screen: the target beat carries the real target */
@@ -5715,6 +5842,8 @@ var GAME = (function () {
       ctx = { tn: ctx.tn, n: MD.SIM.currentStage(G.state).n, of: q.def.stages.length,
         boss: bossName(q.def.bossIds[q.def.bossIds.length - 1]) };
     }
+    if (quick && kind === 'push') say = 'coach.pushNew';
+    if (quick && kind === 'strain') say = q && q.sigils.indexOf('pressgang') >= 0 ? 'coach.strainPress' : 'coach.strainNew';
     host.textContent = VIEW.fill(VIEW.line(say), ctx);
     host.hidden = false;
     coachLog.push({ kind: kind, screen: screen });
@@ -5748,16 +5877,69 @@ var GAME = (function () {
     $('btnRoll').textContent = ui('ROLL');
     $('btnKeep').hidden = true;
     $('btnReroll').hidden = true;
-    G.goal = first && acct().freeRolls > 0 ? MD.SIM.firstTest(offerFor(1)) : null;
-    if (G.goal) $('creTitle').textContent = $('creTitle').textContent.replace('A NEW HAND', fl('person'));
+    $('creWith').hidden = true;
+    $('crePin').classList.remove('down');
+    G.goal = first && acct().freeRolls > 0 ? (quick ? openTest() : MD.SIM.firstTest(offerFor(1))) : null;
+    if (quick) $('creTitle').textContent = fl('person');
+    else if (G.goal) $('creTitle').textContent = $('creTitle').textContent.replace('A NEW HAND', fl('person'));
     paintGoal(null);
     paintDice(null);
     VIEW.show('creation');
+    /* rolled, and left before GO DOWN: the same person is still standing there */
+    if (quick && G.state.roster.length) {
+      G.creation.rolled = G.state.roster[0];
+      G.creation.rerolled = acct().freeRerolls < MD.BALANCE.FREE_ROLLS;
+      showDown(G.creation.rolled);
+    }
+  }
+
+  /* ================= the first descent: one roll, GO DOWN, the first check ================= */
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function handRng(n) { return rngFor(0x5EED + n * 977); }
+  function descend(state) {
+    var rng = rngFor(0xB055 + (state.account.questsCompleted | 0));
+    MD.SIM.firstDescent(state, handRng, rng);
+    return rng;
+  }
+  function openTest() {
+    var d = MD.SIM.firstDeal(G.state.seed);
+    return { stat: null, tn: d.stages[0].slots[0].tns[0], boss: d.bossIds[d.bossIds.length - 1], of: d.stages.length };
+  }
+  /* the odds on this screen are the odds on the card it leads to: the descent is played ahead
+     on a copy and asked, so a Calling or an Origin that moves the die is already in the number */
+  function showDown(made) {
+    var ahead = { events: [], seed: G.state.seed, quest: null, account: copy(acct()), roster: copy(G.state.roster) };
+    descend(ahead);
+    var p = MD.SIM.peekCheck(ahead), calling = ahead.roster[0].calling;
+    var cal = ((MD.data().lines.callings || {})[calling] || {}).name || calling;
+    G.goal.stat = p.stat;
+    paintDice(made.stats, false);
+    var rec = { stat: VIEW.STAT_NAME[p.stat], die: p.ctx.die, tn: p.tn, name: made.name.replace(/ /g, '\u00a0'), calling: cal,
+      ten: Math.min(9, Math.round(p.prob * 10)) };
+    $('creTitle').textContent = fl('rolled');
+    $('creGoal').textContent = fl('meet', rec);
+    $('creTest').textContent = fl(p.prob >= 1 ? 'bestSure' : 'best', rec);
+    $('creWith').textContent = fl('with', rec);
+    $('creWith').hidden = false;
+    $('crePin').classList.add('down');
+    if (acct().freeRerolls > 0 && !G.creation.rerolled) {
+      $('btnReroll').hidden = false;
+      $('btnReroll').textContent = ui('REROLL');
+    }
+    $('btnRoll').textContent = ui('GO DOWN');
+    $('btnRoll').hidden = false;
+  }
+  function goDown() {
+    G.rng = descend(G.state);
+    G.sel = null;
+    G.plan = { slots: [] };
+    persist();                     /* one write: there is no half way between the roll and the check */
+    nextCheck();
   }
   /* before the roll: what the descent is for, where you stand, which trait the first gate
      asks for. After it: what the die you got is worth against that gate. */
   function paintGoal(stats) {
-    var t = G.goal, on = !!(t && t.stat);
+    var t = G.goal, on = !!t && (quick || !!t.stat);
     $('creGoal').hidden = !on || !!stats;
     /* an svg has no hidden property: setting one left the attribute on and the drawing never showed */
     $('creShaft').toggleAttribute('hidden', !on || !!stats);
@@ -5771,7 +5953,7 @@ var GAME = (function () {
       return;
     }
     $('creGoal').textContent = fl('goal', rec);
-    $('creTest').textContent = fl(t.tn ? 'test' : 'testHidden', rec);
+    $('creTest').textContent = fl(quick ? 'testBest' : (t.tn ? 'test' : 'testHidden'), rec);
     paintShaft($('creShaft'), t.of, rec.boss);
   }
   function paintShaft(sv, of, boss) {
@@ -5822,6 +6004,7 @@ var GAME = (function () {
   }
 
   function doRoll() {
+    if (quick && G.creation.rolled) { goDown(); return; }
     var rng = rngFor(0x5EED + G.state.roster.length * 977 + (G.creation.rerolled ? 31 : 0));
     var made = MD.SIM.addCharacter(G.state, rng, {});
     G.creation.rolled = made;
@@ -5832,6 +6015,9 @@ var GAME = (function () {
     window.setTimeout(function () {
       paintDice(made.stats, false);
       AUDIO.play('settle');
+      /* GO DOWN comes up where ROLL was, so it waits a moment: a second tap that was already
+         on its way must not walk past the hand it just rolled */
+      if (quick) { window.setTimeout(function () { if (G.creation.rolled === made) showDown(made); }, 350); return; }
       paintGoal(made.stats);
       showOriginAndCallings(made);
     }, settle);
@@ -5899,7 +6085,9 @@ var GAME = (function () {
     G.creation.rerolled = true;
     acct().freeRerolls--;
     G.state.roster.pop();                       /* the rolled one goes back in the dark */
+    acct().freeRolls++;                         /* and so does the roll: without this a REROLL cost one of the three */
     G.creation.rolled = null;
+    if (quick) { G.goal.stat = null; $('creWith').hidden = true; $('crePin').classList.remove('down'); $('creTitle').textContent = fl('person'); paintGoal(null); }
     $('btnReroll').hidden = true;
     $('btnKeep').hidden = true;
     $('creOrigin').hidden = true;
@@ -5948,6 +6136,8 @@ var GAME = (function () {
     $('hallNote').textContent = deployable.length === 0
       ? 'Nobody down there can stand up. Take in a stray.'
       : (deployable.length < 3 ? 'Short handed, and the offer says so.' : '');
+    $('hallNote').classList.toggle('told', G.state.roster.some(mayCall));
+    if (G.state.roster.some(mayCall)) $('hallNote').textContent = ($('hallNote').textContent + ' ' + fl('change')).trim();
     paintCompany();
     /* THE WALL only means something once there is somebody on it */
     var wallN = (a.wall || []).length;
@@ -5988,6 +6178,8 @@ var GAME = (function () {
     }
     $('companyLabel').hidden = shown === 0;
   }
+  /* the three Callings picked for a first descent: open until the next one starts */
+  function mayCall(c) { return road === 3 && c.alive && c.questsSurvived === 1 && (c.dealt || []).length > 1; }
   function paintOffer() {
     var q = offerFor(G.offerDepth), c = clear($('offerCard')), lines = MD.data().lines;
     var d = (lines.depths || [])[G.offerDepth - 1] || {};
@@ -6079,6 +6271,7 @@ var GAME = (function () {
 
   /* ================= the quest ================= */
   function startQuest() {
+    if (road) roadKeep(road === 1 ? 1 : 0);     /* a second quest: the Callings stand */
     var def = offerFor(G.offerDepth);
     var rng = rngFor(0xB055 + (acct().questsCompleted | 0));
     G.rng = rng;
@@ -6234,10 +6427,10 @@ var GAME = (function () {
      empty over RESOLVE: a card tapped before a person does nothing, and nothing said so */
   function boardHint() {
     var h = $('qFirst'), slots = G.plan.slots || [], held = slots.some(function (x) { return x && x.chars && x.chars.length; });
-    h.hidden = !first || MD.SIM.currentStage(G.state).n !== 1;
+    h.hidden = !first || MD.SIM.currentStage(G.state).n !== (quick ? 2 : 1);
     if (h.hidden) return;
     h.textContent = G.sel ? fl('place', { name: ch(G.sel).name.split(' ')[0] })
-      : fl(!$('btnResolve').disabled ? 'ready' : (held ? 'more' : 'pick'));
+      : fl(!$('btnResolve').disabled ? 'ready' : (held ? 'more' : (quick && !MD.SIM.tnVisible(G.state) ? 'pickHidden' : 'pick')));
   }
   /* A2.5b: a party card's name as a first and a rest, so a narrow phone can show the first
      name alone. At 320 the full name wrapped to two lines, 28 px, on boards that ran 26 px
@@ -6350,10 +6543,10 @@ var GAME = (function () {
     return ODDS_WORD[ODDS_WORD.length - 1].w;
   }
   function pct(p) { return Math.round(p * 100) + '%'; }
-  function buildOdds(pushed) {
+  function buildOdds(pushed, bare) {
     var base = MD.SIM.peekCheck(G.state, { push: false });
     if (!base) return null;
-    var withPush = base.canPush ? MD.SIM.peekCheck(G.state, { push: true }) : null;
+    var withPush = base.canPush && !bare ? MD.SIM.peekCheck(G.state, { push: true }) : null;
     var now = pushed && withPush ? withPush : base;
     var wrap = el('div', 'odds' + (now.prob >= 0.75 ? ' good' : (now.prob < 0.35 ? ' thin' : '')));
     var line = el('div', 'oline');
@@ -6379,7 +6572,7 @@ var GAME = (function () {
     return wrap;
   }
   function paintPrerollCard(pre, pushed) {
-    var c = clear($('prCard'));
+    var c = clear($('prCard')), bare = firstCheck();
     c.appendChild(el('div', 'cname', pre.who.name));
     var dl = el('div', 'dieline');
     if (first) {
@@ -6399,14 +6592,15 @@ var GAME = (function () {
     }
     c.appendChild(dl);
     c.appendChild(el('div', 'total', VIEW.STAT_NAME[pre.stat] + '  against  ' + pre.tn));
-    var odds = buildOdds(pushed);
+    var odds = buildOdds(pushed, bare);
     if (odds) c.appendChild(odds);
-    c.appendChild(el('div', 'conseq', VIEW.CONSEQ[pre.stat]));
+    /* what a failure does waits for a board where it can change who goes; a failed card says it anyway */
+    if (!(quick && G.state.quest.stageIndex === 0)) c.appendChild(el('div', 'conseq', VIEW.CONSEQ[pre.stat]));
   }
   function paintPreroll(pre) {
     paintPrerollCard(pre, false);
-    var chips = clear($('prChips'));
-    if (pre.canPush) {
+    var chips = clear($('prChips')), bare = firstCheck();
+    if (pre.canPush && !bare) {
       var b = el('button', 'chip', ui('PUSH') + '  +2');
       b.addEventListener('click', function () {
         b.classList.toggle('on');
@@ -6417,7 +6611,8 @@ var GAME = (function () {
       chips.appendChild(b);
     }
     $('btnRollCheck').textContent = ui('ROLL');
-    coachAt('preroll', { canPush: !!pre.canPush, tn: pre.tn }, 'prCoach');
+    coachAt('preroll', { canPush: !!pre.canPush, tn: pre.tn, again: bare,
+      name: pre.who.name.split(' ')[0], tough: MD.effToughness(pre.who) }, 'prCoach');
     VIEW.show('preroll');
     persist();
   }
@@ -6494,6 +6689,9 @@ var GAME = (function () {
         + (res.aspectHp != null ? ', ' + res.aspectHp + ' left' : '')));
     } else if (!res.pass) {
       c.appendChild(el('div', 'conseq', VIEW.CONSEQ[res.stat] || ''));
+      if (quick && !G.state.quest.results.some(function (x) { return x.pass === false; })) {
+        c.appendChild(el('div', 'conseq told', fl('hurt', { name: who.name.split(' ')[0], tough: MD.effToughness(who) })));
+      }
       /* say it here, on the card that caused it, rather than leaving the player to
          notice that a second check they were expecting never came */
       if (res.shape === 'chain' && res.checkIdx === 0) c.appendChild(el('div', 'conseq', 'The chain breaks here, and the rest of it is not attempted.'));
@@ -6583,7 +6781,10 @@ var GAME = (function () {
   function paintStageEndCard() {
     var q = G.state.quest;
     if (q.over) { afterQuest(); return; }
-    if (q.drops && q.drops.length) { paintDrop(); return; }
+    /* a first descent's first sheet comes BEFORE what the stage dropped: it says what Strain is, what this
+       way down does to you, and that the choosing starts now, and a relic may speak of any of the three */
+    var opening = quick && q.stageIndex === 1;
+    if (q.drops && q.drops.length && !opening) { paintDrop(); return; }
     var sh = clear($('shBody'));
     var done = q.def.stages[Math.max(0, q.stageIndex - 1)];
     $('shTitle').textContent = 'STAGE ' + (done ? done.n : '') + ' IS BEHIND YOU';
@@ -6599,11 +6800,17 @@ var GAME = (function () {
       row.appendChild(p);
     });
     sh.appendChild(row);
-    sh.appendChild(el('p', 'small', q.renown + ' renown carried so far.'));
+    if (!opening) sh.appendChild(el('p', 'small', q.renown + ' renown carried so far.'));
 
     var next = q.def.stages[q.stageIndex];
     if (next && next.boss) sh.appendChild(el('p', 'small', 'The way out is through ' + (next.bossName || 'whatever waits') + '.'));
     else if (next) sh.appendChild(el('p', 'small', 'Stage ' + next.n + ' of ' + q.def.stages.length + ' is next.'));
+    /* the offer and the deploy screen say what a Sigil does, and this road went past both */
+    if (opening) q.sigils.forEach(function (g) {
+      var s = (MD.data().lines.sigils || {})[g] || {};
+      sh.appendChild(el('p', 'small', (s.name || g) + '. ' + (s.blurb || '')));
+    });
+    if (opening) sh.appendChild(el('p', 'goaltest', fl('yours')));
 
     var living = MD.SIM.livingParty(G.state).length;
     if (living === 1) sh.appendChild(el('p', 'small', 'One of you is still standing.'));
@@ -6611,7 +6818,7 @@ var GAME = (function () {
 
     /* A2.2: the lesson, after every roll of the stage and never before: the engine froze
        it when the plan was committed, and only this sheet paints it */
-    var les = (q.lessons && done) ? q.lessons[done.n] : null;
+    var les = (q.lessons && done && !opening) ? q.lessons[done.n] : null;   /* no lesson on a choice they did not make */
     if (les) {
       var shapeName = ((MD.data().lines.shapes || {})[les.shape] || {}).name || les.shape;
       var firstNames = function (ids) {
@@ -6623,7 +6830,7 @@ var GAME = (function () {
         better: Math.round(les.pBest * 100), taken: Math.round(les.pTaken * 100) })));
     }
     $('btnSheetNext').textContent = ui('NEXT');
-    G.pending = function () { drive(); };
+    G.pending = function () { if (opening && q.drops.length) paintDrop(); else drive(); };
     coachAt('sheet', { strained: strainedParty() }, 'shCoach');
     VIEW.show('sheet');
     AUDIO.play('bench');
@@ -6749,7 +6956,9 @@ var GAME = (function () {
   function paintBoss() {
     var q = G.state.quest, stage = MD.SIM.currentStage(G.state);
     $('bossName').textContent = stage.bossName || 'THE BOSS';
-    $('bossIntro').textContent = stage.intro || '';
+    var harder = MD.SIM.strikeMore(q) > 0;       /* a fight nobody could end: see anyReach */
+    $('bossIntro').classList.toggle('told', harder || (quick && !q.round));
+    $('bossIntro').textContent = harder ? VIEW.line('cards.harder') : (quick && !q.round ? fl('boss') : (stage.intro || ''));
     G.plan = { targets: {} };
     var host = clear($('bossAspects'));
     stage.aspects.forEach(function (a, i) {
@@ -6852,9 +7061,9 @@ var GAME = (function () {
     if (allBroken()) { paintStageEnd(); return; }
     var res = MD.SIM.resolveBossCheck(G.state, G.rng);
     if (res) { paintResult(res); return; }
+    var q = G.state.quest, grown = MD.SIM.strikeMore(q);
     var strike = MD.SIM.bossStrike(G.state, G.rng);
     persist();
-    var q = G.state.quest;
     if (q.over) { afterQuest(); return; }
     if (allBroken() || q.step === 'bossWon') { paintStageEnd(); return; }
     var sh = clear($('shBody'));
@@ -6866,6 +7075,7 @@ var GAME = (function () {
       sh.appendChild(el('p', 'strikeline', r.aspect + ' strikes ' + (who ? who.name.split(' ')[0] : 'someone') + ': '
         + (r.landed ? r.landed + ' Strain' : 'nothing lands') + (dead ? ', and they fall.' : '.')));
     });
+    if (MD.SIM.strikeMore(q)) sh.appendChild(el('p', 'goaltest', VIEW.line(grown ? 'cards.harder' : 'cards.still')));
     G.pending = function () { paintBoss(); };
     coachAt('strike', { strained: strainedParty() }, 'shCoach');
     VIEW.show('sheet');
@@ -6873,7 +7083,7 @@ var GAME = (function () {
 
   /* ---------- aftermath ---------- */
   function afterQuest() {
-    if (first) firstKeep(false);
+    if (first) roadKeep(quick ? 3 : 0);
     var out = MD.SIM.endQuest(G.state, G.rng);
     persist();
     bridgeWall();
@@ -6982,6 +7192,7 @@ var GAME = (function () {
       ? VIEW.fill(VIEW.line('cards.legacy'), { name: leg.charName, cause: leg.diedAt,
           calling: ((MD.data().lines.callings || {})[leg.calling] || {}).name || leg.calling })
       : '';
+    if (quick && Object.keys(G.shown).length === 1) $('deathLegacy').textContent += ' ' + fl('dead');
     G.pending = then || function () { drive(); };
     $('btnDeathOn').textContent = ui('CONTINUE');
     VIEW.show('death');
@@ -7035,6 +7246,20 @@ var GAME = (function () {
       dr.appendChild(t);
     });
     host.appendChild(dr);
+
+    if (mayCall(c)) {
+      var lab = el('p', 'label', fl('callings'));
+      host.insertBefore(lab, host.children[1]);
+      host.removeChild(host.children[2]);
+      c.dealt.slice().reverse().forEach(function (deal) {
+        var t = (MD.data().lines.callings || {})[deal.calling] || {};
+        var cd = el('div', 'card pick' + (deal.calling === c.calling ? ' on' : ''));
+        cd.appendChild(el('div', 'cname', t.name || deal.calling));
+        cd.appendChild(el('div', 'cblurb', t.blurb || ''));
+        cd.addEventListener('click', function () { c.calling = deal.calling; persist(); openCharacter(id); });
+        host.insertBefore(cd, lab.nextSibling);
+      });
+    }
 
     host.appendChild(el('p', 'label', 'THE BODY'));
     host.appendChild(el('p', 'small', 'Toughness ' + MD.effToughness(c)
@@ -7403,8 +7628,8 @@ var GAME = (function () {
       persist();
     }
     if (!COACH_OFF) {
-      if (fresh) firstKeep(true);
-      else try { first = localStorage.getItem(FIRST_KEY) === '1'; } catch (e) {}
+      if (fresh) roadKeep(roadRead() === 1 ? 1 : 2);
+      else roadSet(roadRead());
     }
     G.rng = rngFor(1);
     if (acct().freeRolls > 0 && G.state.roster.length < 3) beginCreation();
@@ -7414,7 +7639,7 @@ var GAME = (function () {
 
   return { wire: wire, begin: begin, G: G, drive: drive, openHall: openHall, beginCreation: beginCreation,
     coachAgain: coachAgain, coachLog: function () { return coachLog.slice(); },
-    coachOff: function () { return COACH_OFF; }, firstOn: function () { return first; } };
+    coachOff: function () { return COACH_OFF; }, firstOn: function () { return first; }, road: function () { return road; } };
 })();
 
 /* ============================== AUDIO ==============================
@@ -7794,7 +8019,7 @@ var TEST = (function () {
 // ---- TEST_EXPORT_END ----
 
 /* ============================== BOOT ============================== */
-var STAMP = '20261208g';
+var STAMP = '20261209a';
 
 var BOOT = (function () {
   'use strict';
@@ -7876,7 +8101,7 @@ var BOOT = (function () {
     /* A2.1: what the coach has said this session, what the save remembers, and
        whether it is switched off by ?test=1. Read only; nothing here sets a flag. */
     coach: function () {
-      return { first: GAME.firstOn(), off: GAME.coachOff(), log: GAME.coachLog(), seen: SAVE.read().seen, beats: MD.SIM.COACH_BEATS.slice() };
+      return { first: GAME.firstOn(), road: GAME.road(), off: GAME.coachOff(), log: GAME.coachLog(), seen: SAVE.read().seen, beats: MD.SIM.COACH_BEATS.slice() };
     },
     renderAudio: function (secs, opts) { return AUDIO.renderAudio(secs, opts); },
     audioRoll: function () { return AUDIO.renderRoll(); },

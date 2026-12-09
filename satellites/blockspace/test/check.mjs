@@ -1,14 +1,17 @@
 /* Blockspace gate: boots the real page headless (swiftshader WebGL), drives REAL
    pointer events on the canvas for the things a thumb does (tap the floor, tap a
    block's top, hold to draw a line, orbit), and the BS hook for the rest. Ends with
-   screenshots in test/out/ that a human must LOOK at.  node test/check.mjs */
+   screenshots in test/out/ that a human must LOOK at.  node test/check.mjs
+   A part at a time on a busy box: node test/check.mjs 1 (boot to save and reload), 2 (the starters, music box, replay,
+   share link), 3 (names of buttons, export, clip, fireflies, 2000 blocks). More than one: node test/check.mjs 23 */
 import puppeteer from 'puppeteer';
 import { createServer } from 'http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'fs';
 import { join, extname } from 'path';
+const PART=process.argv[2]||'123', part=n=>PART.includes(n);
 const HERE=new URL('.', import.meta.url).pathname, ROOT=join(HERE,'..','..','..'); mkdirSync(join(HERE,'out'),{recursive:true});
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png'};
-const srv=createServer((q,r)=>{ const u=decodeURIComponent(q.url.split('?')[0]); let p=join(ROOT,u.endsWith('/')?u+'index.html':u); if(!existsSync(p)||statSync(p).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream'}); r.end(readFileSync(p)); }).listen(8969);
+const srv=createServer((q,r)=>{ const u=decodeURIComponent(q.url.split('?')[0]); let p=join(ROOT,u.endsWith('/')?u+'index.html':u); if(!existsSync(p)||statSync(p).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream'}); r.end(readFileSync(p)); }).listen(+process.env.PORT||8969);
 const b=await puppeteer.launch({headless:'new',protocolTimeout:120000,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
 const pg=await b.newPage(); await pg.setViewport({width:375,height:667,deviceScaleFactor:1});
 const errs=[]; pg.on('pageerror',e=>errs.push(String(e.message||e).slice(0,200))); pg.on('console',m=>{ if(m.type()==='error') errs.push('console: '+m.text().slice(0,200)); });
@@ -18,13 +21,14 @@ const frames=n=>pg.evaluate(n=>new Promise(r=>{ let k=0; (function f(){ if(++k>=
 async function tap(x,y){ await pg.mouse.move(x,y); await pg.mouse.down(); await sleep(40); await pg.mouse.up(); await frames(3); }
 const count=()=>pg.evaluate(()=>BS.S.P.blocks.length);
 const blocks=()=>pg.evaluate(()=>BS.S.P.blocks.map(b=>({p:b.p,f:b.f,r:b.r,m:b.m})));
-await pg.goto('http://127.0.0.1:8969/satellites/blockspace/?shtest=1',{waitUntil:'load',timeout:60000}); await sleep(1500);
+await pg.goto('http://127.0.0.1:'+(+process.env.PORT||8969)+'/satellites/blockspace/?shtest=1',{waitUntil:'load',timeout:60000}); await sleep(1500);
 console.log('── boot');
 ok(await pg.evaluate(()=>!document.getElementById('welcome').hidden),'welcome card with directions shows before play');
 ok(await pg.evaluate(()=>!!window.BS&&!!BS.renderer.getContext()),'WebGL renderer is up');
 await pg.click('#wStart'); await frames(3);
 ok(await pg.evaluate(()=>document.getElementById('welcome').hidden&&!document.getElementById('hint').hidden),'start hides the card and shows the tap hint');
 await pg.screenshot({path:join(HERE,'out','1-empty.png')});
+if(part('1')){
 console.log('── thumb path: real taps');
 const c0=await count();
 await tap(187,420);   // floor, lower middle of the screen
@@ -103,6 +107,8 @@ const rt=await pg.evaluate(j=>{ const p=JSON.parse(j); return JSON.stringify(p.b
 ok(rt,'export JSON round-trips the block list exactly');
 await pg.evaluate(()=>BS.CAM.reframe()); await frames(20);
 await pg.screenshot({path:join(HERE,'out','2-built.png')});
+}
+if(part('2')){
 await pg.evaluate(()=>{ BS.startProject(BS.STARTERS[1].make()); BS.CAM.reframe(); }); await frames(30); await pg.screenshot({path:join(HERE,'out','3-house.png')});
 await pg.evaluate(()=>{ BS.startProject(BS.STARTERS[0].make()); BS.CAM.reframe(); }); await frames(30); await pg.screenshot({path:join(HERE,'out','4-arch.png')});
 await pg.evaluate(()=>{ BS.startProject(BS.STARTERS[2].make()); BS.CAM.reframe(); }); await frames(30); await pg.screenshot({path:join(HERE,'out','5-smiley.png')});
@@ -130,6 +136,10 @@ ok(link.same&&link.len<link.jsonLen,'share link packs the build ('+link.jsonLen+
 const smileyN=await count();
 await pg.evaluate(async()=>{ const u8=await BS.packJSON(BS.exportJSON()); location.hash='#b='+BS.b64u.enc(u8); await BS.importFromHash(); });
 await frames(3); ok(await count()===smileyN&&await pg.evaluate(()=>location.hash==='')&&await pg.evaluate(()=>BS.S.P.name==='Smiley'),'opening a link imports the build as a copy and clears the hash');
+}
+if(part('3')){
+console.log('── names, export, clip, fireflies');
+await pg.evaluate(()=>{ BS.startProject(BS.STARTERS[2].make()); }); await frames(3);
 await pg.mouse.move(165,32); await pg.mouse.down(); await sleep(560); await pg.mouse.up(); await frames(2);
 ok(await pg.evaluate(()=>document.getElementById('toast').classList.contains('on')&&document.getElementById('toast').textContent==='Mirror'),'long-press on an icon says what it is');
 const stl=await pg.evaluate(()=>{ const buf=BS.exportSTL(); const dv=new DataView(buf); return {bytes:buf.byteLength,tris:dv.getUint32(80,true),blocks:BS.S.P.blocks.length,z0:dv.getFloat32(84+12+8,true)}; });
@@ -142,6 +152,13 @@ ok(clipBytes>1000,'the clip has bytes in it ('+clipBytes+')');
 await pg.evaluate(()=>{ BS.MB.stop(); BS.setTool('build'); BS.setSky('night'); }); await frames(4);
 ok(await pg.evaluate(()=>!!BS.FIREFLIES.pts&&BS.FIREFLIES.pts.visible),'fireflies come out at night');
 await pg.evaluate(()=>BS.setSky('day')); await frames(2); ok(await pg.evaluate(()=>!BS.FIREFLIES.pts.visible),'and go away by day');
+console.log('── the finish on a cream build');
+await pg.evaluate(()=>{ BS.openDaily(); const g=BS.goalOfDay(); for(const c of BS.goalCells(g,BS.S.P.gridSize)) BS.placeAt(c,[0,0,0,0,0,0],[0,0,0],0,false); });
+await pg.evaluate(()=>new Promise(r=>{ (function f(){ if(!BS.FIN.on||performance.now()-BS.FIN.t0>2300) r(); else setTimeout(f,30); })(); }));
+const fin=await pg.evaluate(()=>({on:BS.FIN.on,dim:BS.FIN.dim,mat:[...BS.chunks.values()].find(c=>c.opaque).opaque.material.color.r}));
+await pg.screenshot({path:join(HERE,'out','10-finish.png')}); await pg.evaluate(()=>BS.FIN.stop()); await frames(2);
+const back=await pg.evaluate(()=>[...BS.chunks.values()].find(c=>c.opaque).opaque.material.color.r);
+ok(fin.on&&fin.dim>0.5&&fin.mat<0.6&&back===1,'a cream build goes down into the dusk before it lights, and comes back whole  '+JSON.stringify(fin)+' then '+back);
 console.log('── perf: 2000 blocks');
 await pg.evaluate(()=>{ const p=BS.newProject('perf'); p.gridSize=32; let id=1; for(let x=0;x<20;x++) for(let z=0;z<20;z++) for(let y=0;y<5;y++) p.blocks.push({id:id++,p:[x,y,z],r:[0,0,0],f:[x%12,z%12,y%12,3,4,5],m:(x+z)%9===0?1:0}); p.nid=id; BS.startProject(p); BS.CAM.reframe(); });
 await frames(10);
@@ -150,7 +167,8 @@ console.log('  info  headless swiftshader fps at 2000 blocks: '+fps.toFixed(1)+'
 const rebuild=await pg.evaluate(()=>{ const t0=performance.now(); BS.S.P.palette[0]='#ff00aa'; for(const k of BS.chunks.keys()) BS.chunks.get(k); BS.run({t:'batch',ops:[{t:'pal',i:0,from:'#e8dcc8',to:'#ff00aa'}]}); BS.flushChunks(1e9); return performance.now()-t0; });
 ok(rebuild<400,'a full recolor rebuilds every chunk at 2000 blocks in '+rebuild.toFixed(0)+' ms (headless)');
 await pg.screenshot({path:join(HERE,'out','7-perf.png')});
+}
 ok(errs.length===0,'no page errors'+(errs.length?':\n      '+errs.slice(0,6).join('\n      '):''));
 await b.close(); srv.close();
-console.log(fails.length?'BLOCKSPACE FAILED ('+fails.length+')':'BLOCKSPACE OK');
+console.log((fails.length?'BLOCKSPACE FAILED ('+fails.length+')':'BLOCKSPACE OK')+(PART==='123'?'':', part '+PART+' only'));
 process.exit(fails.length?1:0);

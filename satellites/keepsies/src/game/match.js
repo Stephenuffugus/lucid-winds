@@ -18,8 +18,8 @@
  * a player cannot understand is indistinguishable from a bug, so every one of
  * them says which rule it was and what would fix it.
  */
-import * as SAVE from '../meta/save.js?v=20261208b';
-import { TIER_ORDER, tierRank } from '../meta/tiers.js?v=20261208b';
+import * as SAVE from '../meta/save.js?v=20261209a';
+import { TIER_ORDER, tierRank } from '../meta/tiers.js?v=20261209a';
 
 /**
  * May these two stakes be played against each other?

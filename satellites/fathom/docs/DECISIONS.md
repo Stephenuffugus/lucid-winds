@@ -234,3 +234,13 @@ Why: nothing said what the 50 steps lead to, the crystal is three screens below 
 Changed, for a new player in cave one only: the cave opens on the crystal ("Find this crystal."), one slow ring of light goes out from it, then the view runs back up the 50 steps, a dot each, to the player, and it is dark again (4.5 s, once a visit, a touch or a key ends it; with MOTION off it cuts back). The count reads "50 STEPS TO THE CRYSTAL" beside the crystal's own shape. The first two lines are fully lit, larger, and the HUD stays awake until the first stone is thrown and the first steps are taken. It is all drawing: no wall is lit in the state, no stone, no sound, no level or save was touched.
 
 New means no save and no `lw_fathom_coach1` when this build first opened; the mark is its own key, `lw_fathom_new`. Everyone else has the cave as it was, "STEPS TO GO" and all. The browser gates leave the opening out (`FATHOM_DEV.noShow()` in the harness); `test/clumsy.mjs` watches it like a stranger. Stamp 20261208a to 20261208b in the page and sw.js.
+
+## 2026-12-09: the first cave leaves a dim line
+
+Why: between throws a new player had an arrow, a count and a black screen.
+
+Changed, for a new player (`lw_fathom_new`) in cave one until it has been cleared once: a wall the sound has found stays as a thin line (`drawKept`, 2 px at `KEPT_A` 0.6, no halo, no white crest) after the echo fades, for as long as that run of the cave lasts. A wall nobody has thrown at has no line, so the dark hides what it always hid. Starting the cave again starts in the dark. It is all drawing: `litAt` is read, nothing is written, no level, stone, sound or save was touched. The second cave, a cleared first cave, the deep and every older save draw as they did.
+
+0.42 was tried first and was too dim with every pixel value halved, which is about a phone at half brightness. The first two lines of words stand on black now, because a wall that stays ran through "Follow the gold arrow."
+
+Cost, software drawing on the build box, every wall of the cave lit: 0.4 ms a frame without, 1.1 ms with. Stamp 20261208b to 20261209a in the page and sw.js.

@@ -416,3 +416,46 @@ Why: an absent symbol paints nothing and throws nothing, so no rectangle, contra
   one beat, one flag, said once.
 - **The first board says what to tap next**, in the empty room over RESOLVE: a card tapped before a person does
   nothing, and nothing said so.
+
+## The first check sooner (8 Dec 2026, second round)
+
+- **A new player's road is BEGIN, ROLL, GO DOWN, ROLL.** It was 22 taps. One person is rolled; the other two (the same
+  two the long road would have rolled) and all three Callings are picked; stage 1's two cards are filled; the first
+  board is stage 2's. `SIM.firstDescent` does it with the engine's own `startQuest` and `assign`. One write to the save,
+  so there is no half way.
+- **The first quest shows its number and opens on an Open** (`SIM.firstDeal`): the account's own deal if it does, else
+  the next one the same generator makes. No Blindfold, as asked. Open first is a choice made here: the rolled one's best
+  die against 3 passes 79 times in 100 and never under 67, where a Gate first passed 42 and a Toll first took Strain
+  before the word meant anything. Every later quest is dealt as before.
+- **No Vanguard is picked in Hollow Air on that road.** A Vanguard takes nothing from a Depth I Strike, and with no
+  surge a d4 can never reach 5: the two can face each other for ever. 6 first quests in 1000 ended that way on the
+  engine's own policy, 0 now. The rule itself is untouched, so a later quest can still do it.
+- **The six rules wait.** Each is said where it is first needed: the target on the first check, PUSH on the second,
+  what a fail costs on the first fail, Strain and rest on the first sheet, the board's hint, the Aspects at the boss,
+  the dead on the first death. The page is still behind HOW and HOW IT GOES and no longer opens by itself on this road.
+- **The Callings can be changed from the Hall until the second quest starts**, on the person's own sheet.
+- **The road is in `lw_marrowdeep_first`**: 1 is an account of the build before this one (its screens are untouched),
+  2 this road, 3 its first quest is over, 0 or nothing everybody else. The save's shape is the same.
+- **A REROLL at creation no longer costs one of the three free people.** The page counted the second roll twice.
+
+## Seen, and two faults mended (9 Dec 2026)
+
+- **A first board with hidden numbers says why.** A failed WITS check hides the next stage (R5.8, untouched). On the
+  short first road that can be the very first board a new player sees (194 of 1000 first visits), so its hint reads
+  "A WITS fail hid the numbers. Tap a person."
+- **The harness asks for the old road whenever there is no account**, not only when there is no key. `MD_DEV.wipe()`
+  leaves the key, and a finished quest has moved it on, so the second account of the play gate went down the new road.
+- **A finished quest moves its Depth's offer on by one.** `endQuest` counts `account.attempts[depth]` up, won or lost,
+  once. The Hall's offer always read that count and nothing ever moved it, so a Depth dealt the same cards, boss and
+  Sigil until they were beaten. A quest under way keeps its own deal, a reload shows the same offer, each Depth has its
+  own count, and a save with no count opens on the offer it already showed. The first descent's deal is untouched.
+- **Every boss fight ends, and there is still no round cap (R7.4).** No die surges in Hollow Air, so a d4 can never
+  reach 5, and a Vanguard takes nothing from a Strike of 1: when only such people were left nobody could win or die and
+  the boss screen had no way out (11 of 1000 Depth I quests on the engine's policy). The rule: when nobody alive can
+  reach any Aspect that is left AND the Strike does nothing to anybody, for two whole rounds, the Strike grows by 1 each
+  round until it hurts, and stays there. If somebody can reach one again (a bonus for a dead ally, or for Strain) it
+  drops back at once. A Strike that eats Armor is doing something. A bonus that needs an ally to go first counts as
+  reaching it. A Push counts only in a round whose plan has one, because the boss board offers none: a round that gives
+  players a Push there needs another look at `anyReach`.
+- **It says so**: on the sheet after the second such round, on the sheets after it, and over the boss board. `quest.still`
+  counts the rounds and exists only in such a fight, so a save stuck there today opens where it was and gets out.

@@ -94,7 +94,8 @@ export function boot(opts = {}) {
   screenGauntlet,screenTourney,screenSheet,screenAlliances,screenCreate,
   finalizeOC,newDraft,rollStatsData,uid,clamp,tierMult,prepEnemy,gauntletCleared,
   learnCostG,augCost,jewelCost,montageCostG,trainStatCostG,respecCost,openHelp,
-  allocNode,refundNode,canRefund,rollGrade,enrichProc,hitDamage,toast,SWS_EXIT};
+  allocNode,refundNode,canRefund,rollGrade,enrichProc,hitDamage,toast,SWS_EXIT,
+  fightBeats,fightCalls,beatTimes,runTournament,get live(){return live}};
 `;
   vm.runInContext(src + epilogue, ctx, { filename: "power-scalers.game.js" });
   return { ctx, T: ctx.__T, localStorage };

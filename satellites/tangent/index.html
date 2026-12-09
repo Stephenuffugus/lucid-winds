@@ -141,7 +141,9 @@
   /* 2026-12-08, the first flight. `bare`: nothing on the deck yet, so nothing to
      balance or clear. `first`: system one, never cleared, by someone new. */
   .bare #balrow,.bare #clearbtn{display:none}
-  .tool .nw{font-style:normal;font-size:11px;font-weight:600;color:var(--ball);margin-left:5px}
+  /* on the tile's second line: beside the name it cut "Booster" short when four tiles share a row */
+  .tool{position:relative}
+  .tool .nw{position:absolute;right:5px;bottom:8px;font-style:normal;font-size:11px;font-weight:600;color:var(--ball)}
   .tapme{display:none}
   .first .tapme{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--ball);
     font-size:15px;font-weight:600;pointer-events:none}
@@ -306,29 +308,36 @@ const LEVELS=[
 
  /* linger: while a held shot clears, the deck turns slowly enough for a person to
     see it and let go (see spinPace). Kell is a little nearer and wider than it was
-    in FIRST_TWO, and lighter, so no shot wins by falling back twenty seconds later. */
+    in FIRST_MADE, and lighter, so no shot wins by falling back twenty seconds later. */
  { name:"Behind you", budget:7, tol:0.35, gates:[{r:72,a:-1.35,w:30}], linger:1.1,
    bodies:[{n:"Kell",x:-300,y:265,r:44,m:3.2e6,target:true}],
    note:"Kell is behind you. Hold, and let go when the line is green." },
 
- { name:"Not the nearest", budget:8, tol:0.30,
-   gates:[{r:50,a:-0.55,w:28}],
+ /* The gate is further along the held ball's own track than it was in FIRST_MADE, so
+    it opens once the ball is fast: the slow early shots won by falling back, up to
+    twenty seconds later. Ash and Orin are where they were. */
+ { name:"Not the nearest", budget:8, tol:0.30, linger:1.1,
+   gates:[{r:82,a:-1.75,w:28}],
    bodies:[{n:"Ash",x:60,y:-250,r:27,m:1.1e6},
            {n:"Orin",x:210,y:-580,r:28,m:6.8e6,target:true}],
    note:"Ash is closer but it is not your target. Hitting it ends the run." },
 
- { name:"Around the heavy", budget:9, tol:0.26,
-   gates:[{r:70,a:-1.15,w:28}],
-   bodies:[{n:"Bell",x:-250,y:-210,r:34,m:3.4e6},
-           {n:"Wren",x:-580,y:170,r:28,m:5.7e6,target:true}],
+ /* Both ways are still there, the wide one under Bell and the tight one around it. Bell
+    and Wren are lighter than in FIRST_MADE: together they held on to nearly every ball,
+    so shots thrown the wrong way came home ten or twenty seconds later and won. Wren
+    is a little wider and nearer Bell's height, which keeps the tight way open. */
+ { name:"Around the heavy", budget:9, tol:0.26, linger:1.1,
+   gates:[{r:88,a:-1.95,w:28}],
+   bodies:[{n:"Bell",x:-250,y:-210,r:34,m:2.9e6},
+           {n:"Wren",x:-560,y:80,r:40,m:2.2e6,target:true}],
    note:"Bell is too heavy to cross. Let it bend you around toward Wren." },
 
- { name:"Threading", budget:10, tol:0.24,
+ { name:"Threading", budget:10, tol:0.24, linger:1.1,       // nothing moved: every shot here is a quick one
    gates:[{r:44,a:-0.20,w:26},{r:92,a:-2.45,w:26}],
    bodies:[{n:"Cair",x:-290,y:-300,r:22,m:0.42e6},
            {n:"Dov", x:300,y:-300,r:22,m:0.42e6},
            {n:"Halo",x:150,y:-470,r:28,m:6.8e6,target:true}],
-   note:"Two wells flank the corridor. Their pull is the only steering you get." },
+   note:"Two small worlds pull from each side. Fly between them to Halo." },
 
  { name:"Inside out", budget:9, tol:0.26,
    gates:[{r:60,a:-0.9,w:28}],
@@ -353,10 +362,29 @@ const LEVELS=[
             other:{inv:0.72, tint:"#0E3A46", tintAmt:0.55, mode:"multiply", bloom:0.22, bloomColor:"#00131A", gravMul:0.65, hueA:168, hueB:210}}],
    note:"No constraints. Play with the field." },
 ];
-/* System two as it was until 2026-12-08. Whoever cleared this one keeps it. */
-const FIRST_TWO={ name:"Behind you", budget:7, tol:0.35, gates:[{r:66,a:-1.35,w:30}],
+/* Systems as they were first made: two until 2026-12-08, three to five until 2026-12-09. Whoever
+   cleared one of these keeps it. `mark` is written with the first clear of the new one. */
+const FIRST_MADE={
+ 1:{ mark:"two", name:"Behind you", budget:7, tol:0.35, gates:[{r:66,a:-1.35,w:30}],
    bodies:[{n:"Kell",x:-340,y:300,r:28,m:6.8e6,target:true}],
-   note:"Kell is behind the deck. Hold the ball back most of a turn." };
+   note:"Kell is behind the deck. Hold the ball back most of a turn." },
+ 2:{ mark:"three", name:"Not the nearest", budget:8, tol:0.30,
+   gates:[{r:50,a:-0.55,w:28}],
+   bodies:[{n:"Ash",x:60,y:-250,r:27,m:1.1e6},
+           {n:"Orin",x:210,y:-580,r:28,m:6.8e6,target:true}],
+   note:"Ash is closer but it is not your target. Hitting it ends the run." },
+ 3:{ mark:"four", name:"Around the heavy", budget:9, tol:0.26,
+   gates:[{r:70,a:-1.15,w:28}],
+   bodies:[{n:"Bell",x:-250,y:-210,r:34,m:3.4e6},
+           {n:"Wren",x:-580,y:170,r:28,m:5.7e6,target:true}],
+   note:"Bell is too heavy to cross. Let it bend you around toward Wren." },
+ 4:{ mark:"five", name:"Threading", budget:10, tol:0.24,
+   gates:[{r:44,a:-0.20,w:26},{r:92,a:-2.45,w:26}],
+   bodies:[{n:"Cair",x:-290,y:-300,r:22,m:0.42e6},
+           {n:"Dov", x:300,y:-300,r:22,m:0.42e6},
+           {n:"Halo",x:150,y:-470,r:28,m:6.8e6,target:true}],
+   note:"Two wells flank the corridor. Their pull is the only steering you get." },
+};
 
 let cv,ctx,W=0,H=0,DPR=1;
 let phase="build", lvIndex=0, lv=LEVELS[0];
@@ -631,18 +659,19 @@ function readFirst(){
   first = newHand && lvIndex===0 && !lvState(0).cleared;
   document.body.classList.toggle("first",first);
 }
-/* A cleared system two with no `two` mark was cleared as it was first made, and that
+/* A cleared system with no mark of its own was cleared as it was first made, and that
    player goes on playing that one. The mark rides in with the first clear of the new
    one. The oldest saves (v3) kept only scores; nothing but a clear scores 2000. */
 function levelAt(i){
-  if(i!==1) return LEVELS[i];
-  const s=readSave(), e=s.lv[1]||{};
-  return (e.cleared||e.best>=2000) && !s.tutor.two ? FIRST_TWO : LEVELS[1];
+  const was=FIRST_MADE[i];
+  if(!was) return LEVELS[i];
+  const s=readSave(), e=s.lv[i]||{};
+  return (e.cleared||e.best>=2000) && !s.tutor[was.mark] ? was : LEVELS[i];
 }
 function recordResult(i,o){
   writeSave(s=>{
     const e=s.lv[i]||(s.lv[i]=blankLv());
-    if(o.cleared && lv===LEVELS[1]) s.tutor.two=1;
+    if(o.cleared && FIRST_MADE[i] && lv===LEVELS[i]) s.tutor[FIRST_MADE[i].mark]=1;
     e.best=Math.max(e.best||0,o.score||0);
     if(o.cleared) e.cleared=1;
     if(o.gatesOK) e.gates=1;
@@ -1277,7 +1306,8 @@ function settle(how){
 
   if(how==="crash"){
     title="Crashed into "+crashedInto;
-    body="That body was not your target. Release earlier or later so its pull carries you past instead of into it.";
+    body=lv.linger ? `You want ${tb.n}, not ${crashedInto}. Hold until the line is green, then let go.`
+      : "That body was not your target. Release earlier or later so its pull carries you past instead of into it.";
   } else if(how==="land" && gatesOK){
     title="Landed on "+tb.n;
     const thrift=Math.max(0,lv.budget-parts.length)*120;

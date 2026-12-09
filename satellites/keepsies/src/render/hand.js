@@ -1,13 +1,18 @@
 /**
  * THE HAND (8 Dec 2026): how to snap, told by a picture and not by a line of text.
  *
- * A ghost thumb waits in the circle, holds, and flicks up the gold line. After a clumsy shot it first
+ * A ghost thumb waits in the circle BESIDE the marble, holds, and flicks up. After a clumsy shot it first
  * traces the player's own stroke, dim and at the pace it was made, and then shows the good one, so the
  * difference (too slow, or crooked) is the thing you see. Only a new player ever meets it: main.js asks
  * `learning()` once a frame and this file is not called at all for anybody else.
+ *
+ * 9 Dec: it stood ON the marble and hid the thing you are asked to touch. Beside and not below, because where the thumb lands is the spin
+ * (knuckle.js contactOffset): measured over 40 seeds at 0.3 power, a snap copied from 36 px below the middle is backspin and never met the
+ * cross (0 of 40, against 23 from the middle), and one from 37 or 57 px to the side met it exactly as often as the middle (23, 23).
  */
 const NS = 'http://www.w3.org/2000/svg';
 const ease = (f) => f * f * (3 - 2 * f);
+const EDGE = 33;   // px: a bigger marble (the practice screen's) is met on its rim, so the pad stays well inside the 77 px circle
 const part = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
 export function createHand(svg, cfg) {
@@ -15,16 +20,22 @@ export function createHand(svg, cfg) {
   const mine = make('path', { fill: 'none', stroke: '#e0806f', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-dasharray': '1 10' });
   const go = make('path', { fill: 'none', stroke: '#c8a84b', 'stroke-width': 9, 'stroke-linecap': 'round' });
   const thumb = make('g', {});
-  /* a thumb from above, its tip's pad at 0,0 */
-  thumb.innerHTML = '<path d="M-21 70V0a21 23 0 0 1 42 0V70" fill="rgba(13,16,12,.5)" stroke="#eadfc9" stroke-width="3" stroke-linecap="round"/>'
-    + '<path d="M-11 -2a11 12 0 0 1 22 0v9a11 8 0 0 1 -22 0z" fill="rgba(234,223,201,.3)" stroke="#eadfc9" stroke-width="2"/>';
+  /* a thumb from above, its tip's pad at 0,0, reaching in from the lower right and fading out where the hand would be; a dark edge first,
+     because its chalk line is lost on the chalk ring */
+  const fade = (id, c, o) => '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="26" x2="0" y2="84"><stop stop-color="' + c + '" stop-opacity="' + o + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient>';
+  const BODY = '<path d="M-17 84V0a17 19 0 0 1 34 0V84" ';
+  thumb.innerHTML = fade('handDark', '#0d100c', 0.62) + fade('handLine', '#eadfc9', 1)
+    + BODY + 'fill="url(#handDark)" stroke="url(#handDark)" stroke-width="8"/>' + BODY + 'fill="none" stroke="url(#handLine)" stroke-width="3"/>'
+    + '<path d="M-9 -2a9 10 0 0 1 18 0v7a9 7 0 0 1 -18 0z" fill="rgba(234,223,201,.45)" stroke="#eadfc9" stroke-width="2"/>';
   let t0 = 0, stroke = null;
-  const at = (x, y, o) => { thumb.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')'); thumb.setAttribute('opacity', o.toFixed(2)); };
+  const at = (x, y, o) => { thumb.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(-24)'); thumb.setAttribute('opacity', o.toFixed(2)); };
   return {
     /** the stroke a clumsy shot was made with, [[dx, dy, ms], ...] from where the thumb landed; null forgets it */
     tell(s) { stroke = s && s.length > 1 ? s : null; t0 = 0; },
     hide() { if (!svg.hasAttribute('hidden')) svg.setAttribute('hidden', ''); t0 = 0; },
-    draw(now, x, y, still) {
+    /** mx, y the marble's middle and r its edge (tawOnScreen): the thumb's pad, its flick and their own stroke all start clear of it */
+    draw(now, mx, y, r, still) {
+      const x = mx + Math.min(r, EDGE) + 17;
       if (!t0) { t0 = now; svg.removeAttribute('hidden'); }
       const up = cfg.flickPx, last = stroke && stroke[stroke.length - 1];
       mine.setAttribute('d', stroke ? 'M' + stroke.map(p => (x + p[0]).toFixed(1) + ' ' + (y + p[1]).toFixed(1)).join('L') : '');

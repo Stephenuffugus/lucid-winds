@@ -148,6 +148,7 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   await waitFrames(page, 2);
   const running = await page.evaluate(() => DOOHICKEY_TEST.state().running);
   say(running, tag + ': GO starts the run');
+  say(await page.evaluate(() => ['btnUndo', 'btnRedo'].every(id => !document.getElementById(id).getBoundingClientRect().width)), tag + ': and undo and redo are away while it runs');
   const stopBtn = await centre(page, '#btnStop');
   say(!!stopBtn && stopBtn.h >= 56 && stopBtn.onTop, tag + ': STOP is a 56 px target on top');
   await tap(page, '#btnStop');
@@ -175,7 +176,6 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
       const r = await page.evaluate((zoom) => {
         const V = DOOHICKEY_TEST.view(), p = DOOHICKEY_TEST.parts()[0], cv = document.getElementById('board');
         const h = document.getElementById('handles'), box = e => e.getBoundingClientRect();
-        const go = box(document.getElementById('btnGo'));
         const top = ['btnUndo', 'btnRedo', 'btnMenu'].map(id => box(document.getElementById(id)));
         const tiles = [...document.querySelectorAll('#tray .tile')].map(box);
         const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom + 3 && a.bottom + 3 > b.top;
@@ -193,7 +193,7 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
             const q = box(h);
             out.n++; out.w = q.width; out.h = q.height;
             if (!h.classList.contains('on')) { out.shut++; continue; }
-            if (hit(q, go)) out.go++;
+            if (hit(q, box(document.getElementById('btnGo')))) out.go++;
             if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) out.off++;
             if (top.some(b => hit(q, b))) out.top++;
             if (zoom === 1 && tiles.some(b => hit(q, b))) out.tiles++;
@@ -216,8 +216,84 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   await page.setViewport({ width: 640, height: 360, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await waitFrames(page, 3);
   const turned = await page.evaluate(() => { const q = document.getElementById('handles').getBoundingClientRect(), g = document.getElementById('btnGo').getBoundingClientRect();
-    return { on: q.width > 0, ok: q.right <= innerWidth && q.bottom <= innerHeight && q.top >= g.bottom, top: q.top, go: g.bottom, w: innerWidth }; });
-  say(turned.on && turned.ok && turned.w === 640, 'turned on its side with a part chosen, the row is clear of GO (row at ' + turned.top + ', GO ends at ' + turned.go + ')');
+    return { on: q.width > 0, ok: q.right <= innerWidth && q.bottom <= innerHeight && (q.top >= g.bottom || q.bottom <= g.top || q.right <= g.left || q.left >= g.right), top: q.top, go: g.top, w: innerWidth }; });
+  say(turned.on && turned.ok && turned.w === 640, 'turned on its side with a part chosen, the row is clear of GO (row at ' + turned.top + ', GO at ' + turned.go + ')');
+  say(errors.length === 0, 'nothing landed on the console' + (errors.length ? ': ' + errors[0] : ''));
+  await browser.close();
+}
+
+/* ---- GO COVERS NO PART AND NOTHING COVERS GO, for a part on every cell of the board, at the four phone sizes and in a
+   16:10 window (no strip beside the board, so GO steps aside there), zoomed in too. The page's own rectangles and
+   elementFromPoint. Level 14 has two bonus stars, one of them at the top centre where GO used to stand: GO and the four
+   buttons stay off both, and redo and the part count stay off the board. ---- */
+{
+  const { browser, page, errors } = await open(s.base, { width: 844, height: 390, deviceScaleFactor: 1 });
+  for (const [W, H] of [[390, 844], [360, 640], [844, 390], [640, 360], [1280, 800]]) {
+    await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await page.evaluate(() => DOOHICKEY_TEST.start(14));
+    await waitFrames(page, 1);
+    for (const zoom of [1, 2.2]) {
+      const r = await page.evaluate((zoom) => {
+        const T = DOOHICKEY_TEST, V = T.view(), cv = document.getElementById('board'), b = document.getElementById('btnGo');
+        if (!T.parts().length) T.place([{ type: 'marble', x: 48, y: 48 }]);
+        const p = T.parts()[0], ball = T.state().world.bodies.filter(o => o.kind === 'marble')[0], box = e => e.getBoundingClientRect();
+        const out = { n: 0, part: 0, star: 0, row: 0, covered: 0, off: 0, small: 0, spots: {} };
+        const meets = (q, x, y, r) => x + r > q.left && x - r < q.right && y + r > q.top && y - r < q.bottom;
+        V.zoom = zoom;
+        for (const cam of zoom === 1 ? [[384, 216]] : [[200, 110], [384, 216], [568, 322]]) {
+          V.camX = cam[0]; V.camY = cam[1];
+          const d = zoom === 1 ? 24 : 48;
+          for (let x = 24; x <= 744; x += d) for (let y = 24; y <= 408; y += d) {
+            const at = T.toScreen(x, y);
+            if (at.x < 0 || at.y < 0 || at.x > innerWidth || at.y > innerHeight) continue;
+            p.x = x; p.y = y; ball.pos.x = x; ball.pos.y = y;
+            const o = { pointerId: 21, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: at.x, clientY: at.y };
+            cv.dispatchEvent(new PointerEvent('pointerdown', o));
+            cv.dispatchEvent(new PointerEvent('pointerup', o));
+            const g = box(b), k = V.k * V.zoom, h = box(document.getElementById('handles'));
+            const stars = T.state().level.bonus.map(t => T.toScreen(t.x, t.y));
+            out.n++; out.spots[Math.round(g.left) + ',' + Math.round(g.top)] = 1;
+            if (meets(g, at.x, at.y, 10 * k)) out.part++;
+            if (zoom === 1 && stars.some(t => meets(g, t.x, t.y, 11 * k))) out.star++;
+            if (zoom === 1 && stars.some(t => meets(h, t.x, t.y, 11 * k))) out.row++;
+            if (g.left < 0 || g.top < 0 || g.right > innerWidth || g.bottom > innerHeight) out.off++;
+            if (g.width < 48 || g.height < 48) out.small++;
+            for (const [u, v] of [[.5, .5], [.14, .14], [.86, .14], [.14, .86], [.86, .86]]) {
+              if (document.elementFromPoint(g.left + g.width * u, g.top + g.height * v) !== b) { out.covered++; break; }
+            }
+          }
+        }
+        V.zoom = 1; V.camX = 384; V.camY = 216;
+        out.spots = Object.keys(out.spots).length;
+        const g = box(b); out.size = Math.round(g.width) + 'x' + Math.round(g.height);
+        out.edge = T.toScreen(0, 0).x; out.redo = box(document.getElementById('btnRedo')).right; out.count = box(document.getElementById('partCount')).right;
+        return out;
+      }, zoom);
+      const tag = W + 'x' + H + (zoom === 1 ? '' : ' zoomed ' + zoom);
+      say(r.n > 60 && !r.part && !r.star && !r.row && !r.covered && !r.off && !r.small, tag + ': ' + r.n + ' places, GO (' + r.size
+        + ', ' + r.spots + ' standing place' + (r.spots === 1 ? '' : 's') + ') over the part ' + r.part + ', over a star ' + r.star + ', covered '
+        + r.covered + ', off the screen ' + r.off + ', under 48 px ' + r.small + '; the four buttons over a star ' + r.row);
+      if (zoom === 1 && W < 1000 && W > H) say(r.redo <= r.edge && r.count <= r.edge, tag + ': redo and the part count stand off the board (redo ends at '
+        + r.redo.toFixed(0) + ', the count at ' + r.count.toFixed(0) + ', the board starts at ' + r.edge.toFixed(0) + ')');
+    }
+  }
+  /* the 16:10 window again: a marble carried under GO. GO waits for the finger to lift, then steps aside, and comes home when the marble is taken away */
+  const goAt = () => page.evaluate(() => { const g = document.getElementById('btnGo').getBoundingClientRect(); return { x: g.left, y: g.top, r: g.right, b: g.bottom }; });
+  await page.evaluate(() => DOOHICKEY_TEST.start(0));
+  await waitFrames(page, 1);
+  const home = await goAt(), from = await centre(page, '#tray .tile[data-part="marble"]'), to = await page.evaluate(() => DOOHICKEY_TEST.toScreen(384, 24));
+  await drag(page, from.x, from.y, to.x, to.y, 10);
+  await waitFrames(page, 1);
+  const held = await goAt();
+  say(to.x > home.x && to.x < home.r && to.y < home.b + 12 && held.x === home.x && held.y === home.y, 'a 16:10 window: a marble held over GO\'s place, and GO has not moved under the finger');
+  await dragEnd(page, to.x, to.y);
+  await waitFrames(page, 1);
+  const aside = await goAt(), down = await page.evaluate(() => DOOHICKEY_TEST.parts().length);
+  say(down === 1 && (aside.x > to.x + 10 || aside.r < to.x - 10 || aside.y > to.y + 10), 'the finger lifts, the marble is down and GO stands aside (from ' + home.x + ',' + home.y + ' to ' + aside.x + ',' + aside.y + ')');
+  await tap(page, '#btnUndo');
+  await waitFrames(page, 1);
+  const again = await goAt();
+  say(again.x === home.x && again.y === home.y, 'and it is home again when the marble is taken back');
   say(errors.length === 0, 'nothing landed on the console' + (errors.length ? ': ' + errors[0] : ''));
   await browser.close();
 }

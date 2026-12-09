@@ -85,5 +85,31 @@ console.log("D. economy sanity");
      `${T.montageCostG(high)} vs ${payAt40}`);
 }
 
+console.log("E. the fight on show");
+{
+  const { T } = boot();
+  let soon = 1e9, lo = 1e9, hi = 0, uneven = 0;
+  for (let i = 0; i < 120; i++) {
+    const a = makeOC(T, { level: 1 + i % 40, race: T.RACES[i % T.RACES.length].key, powers: i % 2 ? [{ key: "energy_blast", effect: "proc", tier: "adept", augments: [] }] : [] });
+    const res = T.simulate(a, T.prepEnemy(T.ENEMIES[i % T.ENEMIES.length]));
+    const beats = T.fightBeats(res.log), says = T.fightCalls(res, beats), t = T.beatTimes(beats.length, says);
+    const when = [0, ...[...says.keys()].sort((x, y) => x - y).map(k => t.at[k]), t.won, t.end];
+    for (let k = 1; k < when.length; k++) soon = Math.min(soon, when[k] - when[k - 1]);
+    if (t.at.length !== beats.length || t.at.some((x, k) => k && x < t.at[k - 1])) uneven++;
+    lo = Math.min(lo, t.end); hi = Math.max(hi, t.end);
+  }
+  ok("a line under the fight stands 1.2 s or more", soon >= 1200, soon + " ms");
+  ok("a fight lasts 6 to 10 s", lo >= 6000 && hi <= 10000, lo + " to " + hi);
+  ok("every blow has its moment, in order", uneven === 0, uneven + " fights");
+  for (let i = 0; i < 4; i++) T.state.roster.push(makeOC(T, { name: "OC" + i, race: T.RACES[i].key }));
+  T.goto("tourney"); T.runTournament(4);
+  const final = h => h.slice(h.lastIndexOf("round-col"));
+  const during = T.screenTourney();
+  ok("the final is on show and the bracket does not say who won it",
+     T.live === T.state.tourney && !/win|lose/.test(final(during)) && !/Champion/.test(during));
+  T.goto("home"); T.goto("tourney");
+  ok("after it the bracket and the champion do", /m-slot win/.test(final(T.screenTourney())) && /Champion/.test(T.screenTourney()));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

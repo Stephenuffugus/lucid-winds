@@ -191,7 +191,26 @@ await page.waitForFunction(() => window.KEEPSIES_DEV && window.KEEPSIES_DEV.stat
 const playBtn = await press('play');
 say(playBtn && !playBtn.blocked, 'PLAY is pressable at its centre');
 
-/* ---- the first twenty seconds: three snaps, and the power curve becomes yours ---- */
+/* ---- 9 Dec: the first match at once: the card's one gold button, then the ring, with the setup screen's own first choices ---- */
+/* Directions before play is a studio standard, so its absence is a FAILURE with
+   a sentence, not a stack trace: a gate that crashes tells the morning reader
+   less than a gate that says which rule was broken. */
+let sawRules = true;
+try {
+  await page.waitForFunction(() => window.KEEPSIES_DEV.state().screen === 'rules', { timeout: 12000 });
+} catch (e) { sawRules = false; }
+say(sawRules, 'the rules card comes before the first match, which is the studio standard');
+if (sawRules) {
+  const goBtn = await press('rulesGo');
+  say(goBtn && !goBtn.blocked, 'and its gold button can be pressed');
+}
+await new Promise(r => setTimeout(r, 400));
+const atOnce = await page.evaluate(() => { const D = window.KEEPSIES_DEV, s = D.state(); return { screen: s.screen, turn: s.match && s.match.turn, rules: document.getElementById('houseRules').textContent, pot: D.potUp() }; });
+say(atOnce.screen === 'match' && atOnce.turn === 0 && atOnce.rules === 'for fair, slips, 5 foot' && !atOnce.pot,
+  'and its button starts the match, the player to shoot, nothing staked: ' + atOnce.rules);
+await press('pause'); await press('abandon'); await press('play');
+
+/* ---- the practice, asked for at the next Play: three snaps, and the power curve becomes yours ---- */
 await page.waitForFunction(() => window.KEEPSIES_DEV.state().screen === 'calib', { timeout: 20000 });
 const beforeCalib = await page.evaluate(() => window.KEEPSIES_DEV.state().calib);
 say(beforeCalib.own === false, 'before calibration the power curve is a default, not the player\'s');
@@ -217,18 +236,6 @@ say(afterCalib.max > beforeCalib.max, 'and it moved to match a harder thumb: '
   + beforeCalib.max.toFixed(2) + ' to ' + afterCalib.max.toFixed(2) + ' metres a second');
 const saved = await page.evaluate(() => window.KEEPSIES_DEV.state().save);
 say(saved.backend === 'local', 'it was written to real storage, not to memory: ' + saved.backend);
-/* Directions before play is a studio standard, so its absence is a FAILURE with
-   a sentence, not a stack trace: a gate that crashes tells the morning reader
-   less than a gate that says which rule was broken. */
-let sawRules = true;
-try {
-  await page.waitForFunction(() => window.KEEPSIES_DEV.state().screen === 'rules', { timeout: 12000 });
-} catch (e) { sawRules = false; }
-say(sawRules, 'the rules card comes before the first match, which is the studio standard');
-if (sawRules) {
-  const goBtn = await press('rulesGo');
-  say(goBtn && !goBtn.blocked, 'the rules card dismisses to the match setup');
-}
 await page.waitForFunction(() => window.KEEPSIES_DEV.state().screen === 'setup', { timeout: 20000 });
 
 /* ---- DESIGN 16, beat 3: the game sets up the first game, not the player ---- */

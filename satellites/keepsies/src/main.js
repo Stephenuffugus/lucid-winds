@@ -9,47 +9,47 @@
  * DIRECTIONS BEFORE PLAY. The rules card is shown before the first match of the
  * mode, which is a studio standard and not a preference.
  */
-import { detectQuality, forceQuality } from './render/quality.js?v=20261208b';
-import { createStage, createOrbitRig, resize, draw, drawScene, drawInset, THREE } from './render/scene.js?v=20261208b';
-import { spyglassFor, scopePxPerM } from './core/spyglass.js?v=20261208b';
-import { lookFit } from './core/framing.js?v=20261208b';
-import { POUCH_MOUTH, POUCH, HEIRLOOM, HORIZON } from './render/plates.js?v=20261208b';
-import { buildRingerGround } from './render/arenaEnv.js?v=20261208b';
-import { makeMarbleMesh, makeContactShadow, placeContactShadow } from './render/marbleMesh.js?v=20261208b';
-import { attachCameraControls } from './input/cameraCtl.js?v=20261208b';
-import { createKnuckle } from './input/knuckle.js?v=20261208b';
-import { createPullback } from './input/pullback.js?v=20261208b';
-import { attachPlacement } from './input/placement.js?v=20261208b';
-import { createHand } from './render/hand.js?v=20261208b';
-import * as AUDIO from './audio/synth.js?v=20261208b';
-import { initPhysics, positionOf, specOf, velocityOf, place, removeMarble } from './core/physics.js?v=20261208b';
-import { createRinger } from './game/ringer.js?v=20261208b';
-import { RINGER_TECHNIQUES } from './core/techniques.js?v=20261208b';
-import { launchSpeed } from './core/snap.js?v=20261208b';
-import { clamp, len2, DEG, wrapPi } from './core/dmath.js?v=20261208b';
-import * as SAVE from './meta/save.js?v=20261208b';
-import { createCalibration, calibrationFrom } from './meta/onboarding.js?v=20261208b';
-import { playPotCeremony } from './render/ceremony.js?v=20261208b';
+import { detectQuality, forceQuality } from './render/quality.js?v=20261209a';
+import { createStage, createOrbitRig, resize, draw, drawScene, drawInset, THREE } from './render/scene.js?v=20261209a';
+import { spyglassFor, scopePxPerM } from './core/spyglass.js?v=20261209a';
+import { lookFit } from './core/framing.js?v=20261209a';
+import { POUCH_MOUTH, POUCH, HEIRLOOM, HORIZON } from './render/plates.js?v=20261209a';
+import { buildRingerGround } from './render/arenaEnv.js?v=20261209a';
+import { makeMarbleMesh, makeContactShadow, placeContactShadow } from './render/marbleMesh.js?v=20261209a';
+import { attachCameraControls } from './input/cameraCtl.js?v=20261209a';
+import { createKnuckle } from './input/knuckle.js?v=20261209a';
+import { createPullback } from './input/pullback.js?v=20261209a';
+import { attachPlacement } from './input/placement.js?v=20261209a';
+import { createHand } from './render/hand.js?v=20261209a';
+import * as AUDIO from './audio/synth.js?v=20261209a';
+import { initPhysics, positionOf, specOf, velocityOf, place, removeMarble } from './core/physics.js?v=20261209a';
+import { createRinger } from './game/ringer.js?v=20261209a';
+import { RINGER_TECHNIQUES } from './core/techniques.js?v=20261209a';
+import { launchSpeed } from './core/snap.js?v=20261209a';
+import { clamp, len2, DEG, wrapPi } from './core/dmath.js?v=20261209a';
+import * as SAVE from './meta/save.js?v=20261209a';
+import { createCalibration, calibrationFrom } from './meta/onboarding.js?v=20261209a';
+import { playPotCeremony } from './render/ceremony.js?v=20261209a';
 import { createTurntable, createThumbnailer, useMaterialFactory, groupForGrid, starterGrant, provenance, hardnessWord, weightWord, TIER_ORDER, TIER_LABEL }
-  from './meta/collection.js?v=20261208b';
-import * as MARBLEMESH from './render/marbleMesh.js?v=20261208b';
-import { bodySpec } from './core/marbleBody.js?v=20261208b';
-import { createEconomy } from './meta/economy.js?v=20261208b';
-import { createDrops } from './meta/drops.js?v=20261208b';
-import * as RANSOM from './meta/ransom.js?v=20261208b';
-import * as PROG from './meta/progression.js?v=20261208b';
-import { createOnboarding, dustyLine } from './meta/beats.js?v=20261208b';
+  from './meta/collection.js?v=20261209a';
+import * as MARBLEMESH from './render/marbleMesh.js?v=20261209a';
+import { bodySpec } from './core/marbleBody.js?v=20261209a';
+import { createEconomy } from './meta/economy.js?v=20261209a';
+import { createDrops } from './meta/drops.js?v=20261209a';
+import * as RANSOM from './meta/ransom.js?v=20261209a';
+import * as PROG from './meta/progression.js?v=20261209a';
+import { createOnboarding, dustyLine } from './meta/beats.js?v=20261209a';
 import { tierMatchOk, matchTheirStake, escrow, settle, recoverOnBoot, potUp, currentPot }
-  from './game/match.js?v=20261208b';
-import { makeRng } from './core/rng.js?v=20261208b';
-import { makeMarbleMaterial } from './render/marbleMesh.js?v=20261208b';
-import { art, loadIcons, ic } from './render/art.js?v=20261208b';
-import { face } from './render/portraits.js?v=20261208b';
-import * as PROV from './meta/provenance.js?v=20261208b';
-import { marbleCard, matchCard, shareCanvas } from './render/share.js?v=20261208b';
-import { makeStatueMesh, makeMoveMarks, markGhost, disposeStatueMesh } from './render/statues.js?v=20261208b';
-import { figureFor, nextFigureFor, tileUrl, dressStatue } from './render/figures.js?v=20261208b';
-import { SHAPES, SHAPE_ORDER, PER_PLAYER, MOVE_MAX, scaleFor, snap as snapGrid, legal as statueLegal, legalSpots } from './core/statues.js?v=20261208b';
+  from './game/match.js?v=20261209a';
+import { makeRng } from './core/rng.js?v=20261209a';
+import { makeMarbleMaterial } from './render/marbleMesh.js?v=20261209a';
+import { art, loadIcons, ic } from './render/art.js?v=20261209a';
+import { face } from './render/portraits.js?v=20261209a';
+import * as PROV from './meta/provenance.js?v=20261209a';
+import { marbleCard, matchCard, shareCanvas } from './render/share.js?v=20261209a';
+import { makeStatueMesh, makeMoveMarks, markGhost, disposeStatueMesh } from './render/statues.js?v=20261209a';
+import { figureFor, nextFigureFor, tileUrl, dressStatue } from './render/figures.js?v=20261209a';
+import { SHAPES, SHAPE_ORDER, PER_PLAYER, MOVE_MAX, scaleFor, snap as snapGrid, legal as statueLegal, legalSpots } from './core/statues.js?v=20261209a';
 
 const $ = (id) => document.getElementById(id);
 const TEST = /[?&]keepsiestest=1/.test(location.search);
@@ -123,7 +123,7 @@ async function boot() {
   for (const el of document.querySelectorAll('[data-art]')) el.style.backgroundImage = 'url(' + art(el.dataset.art) + ')';
   // and every plate the style sheet draws (step 5, the HUD and the tiers) is a variable made here
   for (const k in ART_VARS) document.documentElement.style.setProperty(k, 'url(' + art(ART_VARS[k]) + ')');
-  const res = await fetch('src/data/tuning.json?v=20261208b');
+  const res = await fetch('src/data/tuning.json?v=20261209a');
   if (!res.ok) throw new Error('tuning.json did not load: ' + res.status);
   G.tuning = await res.json();
   G.save = SAVE.load();
@@ -133,10 +133,10 @@ async function boot() {
   AUDIO.configure(G.tuning);
   AUDIO.setEnabled(G.save.settings.sound !== false);
 
-  const cat = await fetch('src/data/marbles.json?v=20261208b');
+  const cat = await fetch('src/data/marbles.json?v=20261209a');
   if (!cat.ok) throw new Error('marbles.json did not load: ' + cat.status);
   G.catalog = await cat.json();
-  const dt = await fetch('src/data/droptables.json?v=20261208b');
+  const dt = await fetch('src/data/droptables.json?v=20261209a');
   if (!dt.ok) throw new Error('droptables.json did not load: ' + dt.status);
   G.dropTables = await dt.json();
 
@@ -242,6 +242,7 @@ function wireButtons() {
   $('play').addEventListener('click', () => {
     AUDIO.unlock();
     beginLesson();
+    if (firstMatch()) { showScreen('rules'); return; }
     // calibration first, ONCE, because a player shooting against a stranger's
     // thumb can neither reach full power nor find the top of their own range
     if (!G.calib.own) { startCalibration(); return; }
@@ -249,9 +250,10 @@ function wireButtons() {
   });
   $('calibSkip').addEventListener('click', () => { finishCalibration(null); });
   $('rulesGo').addEventListener('click', () => {
+    const first = firstMatch();
     G.seenRules = true;
     SAVE.merge({ seen: { rules: true } });
-    nextScreenForOnboarding();
+    if (first) startFirstMatch(); else nextScreenForOnboarding();
   });
   $('rulesMore').addEventListener('click', () => { shortRules(false); });
   $('setupGo').addEventListener('click', () => { beginMatch(); });
@@ -476,12 +478,22 @@ function endLesson() {
   G.hand.hide();
 }
 function learning() { return !!G.save && G.save.seen.hand === 1; }
+/* 9 Dec: A NEW PLAYER'S FIRST MATCH STARTS AT ONCE: the title, the three line card, the ring. The practice is passed over the way its own skip
+   passes it (the default power curve, and the next Play from the title asks for the three snaps), and the setup screen's choices are the ones it
+   would have opened with: for fair, slips, five foot, the cross. Only the card's first gold tap does this, so a match left half way, a second
+   match and a save that has been past the practice meet the screens they always met. No new save field. */
+function firstMatch() { const b = learning() && !G.seenRules && G.onboard.beat(); return !!b && b.id === 'calibrate'; }
+function startFirstMatch() {
+  G.onboard.fire('calibrated');
+  buildHouseRules(); buildAnte();
+  beginMatch();
+}
 /** Was that a snap, or a push that still needs the picture? */
 function clumsy(aim) { const L = G.tuning.snap.learn; return !!aim.pushed || aim.thumbSpeed < L.cleanSpeed || Math.abs(aim.fineDeg || 0) > L.cleanDeg; }
 function stillHands() { try { return !!G.save.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 function updateHand(now) {
   const t = !G.handClean && mayBrace() && !G.knuckle.state().bracing && $('snapCard').hidden && $('toast').hidden ? G.R.tawOnScreen(G.rig) : null;
-  if (t) G.hand.draw(now, t.x, t.y, stillHands()); else G.hand.hide();
+  if (t) G.hand.draw(now, t.x, t.y, t.r, stillHands()); else G.hand.hide();
 }
 
 function calibDots(n) {
@@ -529,19 +541,25 @@ function fireBeat(event) {
   const moved = G.onboard.fire(event);
   if (!moved.advanced) return false;
   const b = G.onboard.beat();
-  // the stick is a second lesson: a new player still learning the flick hears it after their first clean snap (onResolve)
-  if (b && b.id === 'sticking' && learning()) { G.stickOwed = true; return true; }
-  if (b && (b.id === 'sticking' || b.id === 'break')) say(b.lines[0]);
+  // the stick is a second lesson: it is heard on the rival's next turn (rivalChat), a new player's after their first clean snap
+  if (b && b.id === 'sticking') G.stickOwed = true;
+  if (b && b.id === 'break') say(b.lines[0]);
   return true;
 }
 
-/** Dusty talks, one line a turn, spare and funny (DESIGN 16.3). */
-function onboardingChat() {
-  if (!G.onboard || !G.onboard.active()) return;
-  const b = G.onboard.beat();
-  if (!b || b.id !== 'dusty') return;
-  if (!G.R || G.R.match.turn !== 1) return;
-  say(dustyLine(G.chatTurn = (G.chatTurn || 0) + 1));
+/* 9 Dec: DUSTY IS HEARD (DESIGN 16.3: one line a turn, spare and funny). His line was written as the turn passed and written over by "is
+   shooting" in the same frame, and only a player who had already made a stick could have had one. Now he says it, waits CHAT_WAIT, and shoots:
+   his marbles roll at least 1.95 s (322 rookie shots at five foot, median 3.9), so a line stands two and a half seconds or more and still ends
+   with his turn. The stick lesson goes first and once. A turn with no room has no line: a technique's card is up, or statues are out (he may
+   spend the turn moving one, and then nothing rolls). */
+const CHAT_WAIT = 0.6;
+function rivalChat(name) {
+  const b = G.lastShooter === 0 && G.onboard ? G.onboard.beat() : null;
+  if (!b || (b.id !== 'sticking' && b.id !== 'dusty') || G.R.match.statues.length || !$('toast').hidden) return '';
+  const stick = b.id === 'sticking' && G.stickOwed && !learning();
+  if (stick) G.stickOwed = false;
+  // the first two of his ten are for before YOUR shot ("You go first") and would say the wrong thing here
+  return name + ': "' + (stick ? b.lines[0] : dustyLine(2 + (G.chatTurn = (G.chatTurn || 0) + 1) % 8)) + '"';
 }
 
 function nextScreenForOnboarding() {
@@ -1237,10 +1255,8 @@ function startMatch(opts) {
       // fired on Dusty's opening shot and the sticking lesson was on screen
       // before the player had snapped once.
       onResolve: () => {
-        shootAgain();   // before the beats: a lesson's line goes over it
-        if (G.lastShooter === 0) fireBeat('brokeTheCross');
-        if (G.stickOwed && G.lastShooter === 0 && !learning()) { G.stickOwed = false; const b = G.onboard.beat(); if (b && b.id === 'sticking') say(b.lines[0]); }
-        onboardingChat(); },
+        shootAgain();
+        if (G.lastShooter === 0) fireBeat('brokeTheCross'); },
       onOver: (s) => finishMatch(s)
     }
   });
@@ -1249,6 +1265,7 @@ function startMatch(opts) {
   // the chalk for THIS match: the ring at its size, the cross marker under the lay, the lag line
   if (G.ground && G.ground.dress) G.ground.dress(G.R.ringRadius, (G.R.match.houseRules || {}).formation);
   G.over = false;
+  G.chatWait = 0;
   G.lastShooter = -1;   // nobody yet: a rival who shot last in the match before would "shoot again" here
   G.handClean = false; if (G.hand) G.hand.tell(null);
   syncStatues();
@@ -2023,8 +2040,10 @@ function say(s) { if (s && G.over && G.screen !== 'calib') return; G.said = s; G
 /* 8 Dec: WHOSE TURN IT IS, SAID TRULY. "Dusty Coyle is lining one up" was first painted with his marble already rolling, and nothing
    took it away when the turn came back. A rival's line is marked, and it ends with the rival's turn. */
 function rivalTurn() {
-  const M = G.R.match, name = M.players[M.turn].name;
-  say(name + (G.lastShooter < 0 ? ' won the lag and shoots first.' : G.lastShooter === 1 ? ' shoots again.' : ' is shooting.'));
+  const M = G.R.match, name = M.players[M.turn].name, chat = G.chatWait ? '' : rivalChat(name);
+  if (chat) { say(chat); G.rivalSaid = true; G.chatWait = CHAT_WAIT; return; }   // the frame loop counts it down and comes back for the shot
+  if (G.chatWait) G.chatWait = 0;   // he has spoken: his words stay while his marble rolls
+  else say(name + (G.lastShooter < 0 ? ' won the lag and shoots first.' : G.lastShooter === 1 ? ' shoots again.' : ' is shooting.'));
   G.lastShooter = 1;
   const r = G.R.aiTurn();
   // the rival spent the turn moving a statue: the stone moves where the player can see it (only its collider did)
@@ -2034,6 +2053,7 @@ function rivalTurn() {
 /** The turn is the player's again: the rival's line goes. A new player gets no line, because the ghost flick is drawn where it stands. */
 function turnBack() {
   if (G.R.state.simulating || G.R.state.phase === 'over' || G.R.isAiTurn()) return;
+  G.chatWait = 0;
   say(learning() ? '' : 'Your turn.');
 }
 /** One went out and it is still their turn: the line about the last shot makes way. */
@@ -2386,7 +2406,7 @@ function frame(now) {
     }
     if (G.screen === 'match' && !G.R.state.simulating && G.R.state.phase !== 'over' && !G.statuesPlacing && !G.moving
       && G.R.isAiTurn() && !G.R.state.aiThinking) {
-      rivalTurn();
+      if (G.chatWait > dt) G.chatWait -= dt; else rivalTurn();
     }
     if (G.rivalSaid && G.screen === 'match') turnBack();
     // ⛔ CUT, do not swoop. When the turn passes, the camera has to travel about
@@ -2394,7 +2414,7 @@ function frame(now) {
     // across that is both a long dizzy swoop for the player and, for a good
     // twenty frames, a board with no shooter visible on it at all. A turn change
     // is a cut; the drift within a turn stays smooth.
-    if (!G.freeCam) {
+    if (!G.freeCam && !G.chatWait) {   // while he speaks the camera rests on what your shot did; the cut comes with his shot
       const t = G.R.match.turn;
       /* m3 step 4: when a shot comes to rest the frame cuts to the shooter where it lies, as a turn change does, so the look point never jumps under an easing camera */
       const simNow = !!G.R.state.simulating, restCut = !!G.camSim && !simNow;

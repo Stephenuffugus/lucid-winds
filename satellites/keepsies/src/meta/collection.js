@@ -14,15 +14,15 @@
  * here as data.
  */
 import * as THREE from 'three';
-import { makeMarbleMesh } from '../render/marbleMesh.js?v=20261208b';
-import { addGrailFigure } from '../render/figures.js?v=20261208b';
-import { bodySpec } from '../core/marbleBody.js?v=20261208b';
+import { makeMarbleMesh } from '../render/marbleMesh.js?v=20261209a';
+import { addGrailFigure } from '../render/figures.js?v=20261209a';
+import { bodySpec } from '../core/marbleBody.js?v=20261209a';
 
-export { TIER_ORDER, TIER_LABEL } from './tiers.js?v=20261208b';
-import { TIER_ORDER } from './tiers.js?v=20261208b';
+export { TIER_ORDER, TIER_LABEL } from './tiers.js?v=20261209a';
+import { TIER_ORDER } from './tiers.js?v=20261209a';
 // the word ladders live in a file with no imports so they can be measured
 // against the catalogue in Node, where three.js cannot follow
-export { hardnessWord, weightWord } from './words.js?v=20261208b';
+export { hardnessWord, weightWord } from './words.js?v=20261209a';
 
 
 /**
