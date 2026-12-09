@@ -12,7 +12,7 @@
 'use strict'
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { logger } = require('firebase-functions/v2')
-const { getFirestore, Timestamp } = require('firebase-admin/firestore')
+const { getFirestore, Timestamp, FieldPath } = require('firebase-admin/firestore')
 const { randomBytes } = require('crypto')
 
 // THE SPENDING CAPS. Two small copies, one call at a time each: that is the most that can ever run.
@@ -25,10 +25,11 @@ const OPTIONS = { region: 'us-central1', maxInstances: 2, concurrency: 1, cpu: '
 //  - then the HOUSE: after this many calls it says "come back tomorrow" without touching the database.
 //  - "leave" (delete my account) is NEVER refused by a shared count. Only the same person asking to leave
 //    again and again in one day is stopped (an honest leave needs one to three asks).
-//  - "tradeLook" (following a table, every second or two) has counts of its own: it reads one table and writes
-//    nothing, and a phone at a table asks often.
+//  - LOOKS have counts of their own: "tradeLook" (following a table, every second or two: it reads one table and
+//    writes nothing) and the asks that only read records (me, artworks, cards, mine: job 309, ruling 1).
 const HOUSE_CALLS_A_DAY = 20000, PERSON_CALLS_A_DAY = 700, PERSON_LEAVES_A_DAY = 100
-const HOUSE_LOOKS_A_DAY = 200000, PERSON_LOOKS_A_DAY = 3000     // 3000 = more than an hour at a table, asking every 1.5 s
+const HOUSE_LOOKS_A_DAY = 200000, PERSON_LOOKS_A_DAY = 4000     // 3000 looks at a table (more than an hour, every 1.5 s) + 1000 reads
+const LOOKS = { tradeLook: true, me: true, artworks: true, cards: true, mine: true }
 const PEOPLE_REMEMBERED = 50000                                  // so the memory of who called stays small
 const house = { day: 0, calls: 0, looks: 0, over: new Set(), per: new Map() }
 const no = function (core, code) { return { ok: false, code: code, words: core.SAY[code] } }
@@ -38,7 +39,7 @@ function letIn (uid, op) {
   if (!me && house.per.size < PEOPLE_REMEMBERED) { me = { calls: 0, leaves: 0, looks: 0 }; house.per.set(uid, me) }
   if (op === 'leave') return !me || ++me.leaves <= PERSON_LEAVES_A_DAY
   if (!me) return false                                          // a flood of new accounts: only the house is left to protect
-  if (op === 'tradeLook') return ++me.looks <= PERSON_LOOKS_A_DAY && house.looks++ < HOUSE_LOOKS_A_DAY
+  if (LOOKS[op] === true) return ++me.looks <= PERSON_LOOKS_A_DAY && house.looks++ < HOUSE_LOOKS_A_DAY
   if (++me.calls > PERSON_CALLS_A_DAY || house.over.has(uid)) return false
   if (house.calls >= HOUSE_CALLS_A_DAY) return false
   house.calls++
@@ -69,8 +70,16 @@ function fromDb (data) {
 function txFor (db, tx) {
   return {
     get: async function (path) { const s = await tx.get(db.doc(path)); return s.exists ? fromDb(s.data()) : null },
-    list: async function (coll, field, value, limit) {
-      const all = db.collection(coll), s = await tx.get((field ? all.where(field, '==', value) : all).limit(limit))
+    list: async function (coll, field, value, limit, how) {
+      let q = field ? db.collection(coll).where(field, '==', value) : db.collection(coll)
+      if (how && how.newest) {                       // the reviewer's list: newest first (WIRING.md part 3: its index)
+        q = q.orderBy(how.newest, 'desc').orderBy(FieldPath.documentId(), 'desc')
+        if (how.after) q = q.startAfter(how.after[0], how.after[1])
+      } else if (how) {                              // a page of my own records, in the order of their ids
+        q = q.orderBy(FieldPath.documentId())
+        if (how.after) q = q.startAfter(how.after)
+      }
+      const s = await tx.get(q.limit(limit))
       return s.docs.map(function (d) { return { id: d.id, data: fromDb(d.data()) } })
     },
     create: function (path, data) { tx.create(db.doc(path), toDb(data)) },

@@ -6,7 +6,7 @@
  */
 'use strict'
 const http = require('http'), crypto = require('crypto')
-const core = require('./core.js'), makeStore = require('./memstore.js'), pictures = require('./pictures.js'), mayRead = require('./may-read.js')
+const core = require('./core.js'), makeStore = require('./memstore.js'), pictures = require('./pictures.js')
 
 const port = Number(process.argv[2])
 if (!process.argv.includes('--test') || !Number.isInteger(port)) {
@@ -17,14 +17,7 @@ let store = makeStore(), moved = 0
 const now = () => Date.now() + moved
 const env = { run: f => store.run(f), now, random: n => new Uint8Array(crypto.randomBytes(n)), pictures }
 const local = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
-const plain = v => JSON.parse(JSON.stringify(v, (k, x) => x instanceof Uint8Array ? { base64: core.toBase64(x) } : x))
 
-// What a phone may list: its own cards, and the small lists under its own profile. Nothing else.
-function listFor (uid, coll) {
-  if (coll === 'cwCards') return store.rows(coll).filter(r => r.data.holderUid === uid)
-  if (['met', 'blocks', 'made'].some(n => coll === 'cwUsers/' + uid + '/' + n)) return store.rows(coll)
-  return null
-}
 http.createServer(async function (q, a) {
   const origin = q.headers.origin, url = new URL(q.url, 'http://localhost'), path = decodeURIComponent(url.pathname).slice(1)
   const send = (status, body) => { a.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); a.end(JSON.stringify(body)) }
@@ -36,14 +29,8 @@ http.createServer(async function (q, a) {
   if (q.method === 'OPTIONS') { a.writeHead(204); return a.end() }
   const uid = q.headers['x-cw-uid'] || ''
   try {
-    if (q.method === 'GET' && path.startsWith('read/')) {
-      const p = path.slice(5), ver = url.searchParams.get('ver')
-      if (!mayRead(store.read, uid, p)) return send(403, { error: 'not for you, or not there' })
-      // following a table: ?ver=<the ver you have> answers {unchanged: true} while nothing changed (a few bytes)
-      if (ver !== null && /^cwSessions\/[^/]+$/.test(p) && Number(ver) === (store.read(p).ver || 1)) return send(200, { unchanged: true, ver: Number(ver) })
-      return send(200, plain(store.read(p)))
-    }
-    if (q.method === 'GET' && path.startsWith('list/')) { const rows = uid && listFor(uid, path.slice(5)); return rows ? send(200, plain(rows)) : send(403, { error: 'not for you' }) }
+    // Nothing is read straight from the database any more (job 309): the rules refuse it, and so does this server.
+    if (q.method === 'GET' && (path.startsWith('read/') || path.startsWith('list/'))) return send(403, { error: 'nothing is read this way any more: POST /op/me, /op/artworks, /op/cards, /op/mine, /op/tradeLook or /op/picture' })
     if (q.method !== 'POST') return send(404, { error: 'no such address' })
     const parts = []; let size = 0
     for await (const p of q) { size += p.length; if (size > 2e6) return send(413, { error: 'too much' }); parts.push(p) }

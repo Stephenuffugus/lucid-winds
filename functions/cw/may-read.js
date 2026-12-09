@@ -1,19 +1,22 @@
 /*
- * Who may read what, in plain JavaScript: the same lines as firestore-rules-cw-block.txt, so the test server
- * and the tests can obey them. The rules file is what counts on the real database; keep the two the same.
- * No picture is ever read straight from the database (finding 1 of the second eyes: the bill).
- *   mayRead(read, uid, path)   read(path) gives a record or null
+ * Who may read what, in plain JavaScript.
+ *   mayRead(read, uid, path)               STRAIGHT FROM THE DATABASE, as a phone would: the same lines as
+ *                                          firestore-rules-cw-block.txt. Since job 309 (ruling 1): never.
+ *   mayRead.throughDoor(read, uid, path)   what the function's read operations hand a person (me, artworks, cards,
+ *                                          mine, tradeLook). The tests' watcher checks promise 5 against this
+ *                                          after every save, so keep it the same as core.js.
+ *   read(path) gives a record or null
  */
 'use strict'
-module.exports = function mayRead (read, uid, path) {
+function mayRead (read, uid, path) { return false }
+mayRead.throughDoor = function (read, uid, path) {
   const p = path.split('/'), data = read(path)
   if (!uid || !data) return false
   const me = read('cwUsers/' + uid), pid = me && me.pid
-  if (p[0] === 'cwUsers') return p[1] === uid && (p.length === 2 || (p.length === 4 && ['met', 'blocks', 'made'].indexOf(p[2]) >= 0))
-  // An artwork record, yes. Its pictures, never: they go out only through the function's "picture" operation,
-  // which gives them to whoever may read the artwork here (and counts them).
-  if (p[0] === 'cwArtworks') return p.length === 2
-  if (p[0] === 'cwCards' && p.length === 2) return data.holderUid === uid
-  if ((p[0] === 'cwSessions' || p[0] === 'cwTrades') && p.length === 2) return !!pid && (data.hostPid === pid || data.guestPid === pid)
-  return false
+  if (p[0] === 'cwUsers') return p[1] === uid && (p.length === 2 || (p.length === 4 && ['met', 'blocks', 'made'].indexOf(p[2]) >= 0))   // me, mine
+  if (p[0] === 'cwArtworks') return p.length === 2                                    // artworks (pictures: only through "picture")
+  if (p[0] === 'cwCards' && p.length === 2) return data.holderUid === uid             // cards, mine {list: 'cards'}
+  if (p[0] === 'cwSessions' && p.length === 2) return !!pid && (data.hostPid === pid || data.guestPid === pid)   // tradeLook
+  return false                                                                        // (cwTrades: no door reads a trade)
 }
+module.exports = mayRead

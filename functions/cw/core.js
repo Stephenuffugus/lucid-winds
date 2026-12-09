@@ -3,7 +3,10 @@
  *
  * No Firebase in here, no network, no clock and no dice of its own. Whoever runs it hands it:
  *   env.run(fn)        runs fn(tx) as ONE all-or-nothing transaction, again if it lost a race.
- *                      tx: get(path) -> data or null, list(collection, field, value, limit) -> [{id, data}],
+ *                      tx: get(path) -> data or null, list(collection, field, value, limit, how) -> [{id, data}],
+ *                          how (optional): {after: id or null} = in the order of the ids, after this one;
+ *                          {newest: field, after: [value, id] or null} = only records that have the field, the
+ *                          biggest value first (then the biggest id), after this pair
  *                          create(path, data), set(path, data), update(path, fields), delete(path)
  *   env.now()          the time in milliseconds
  *   env.random(n)      n secure random bytes (Uint8Array)
@@ -26,9 +29,12 @@
     // a person, a day
     calls: 600, artworks: 20, copies: 200, opens: 60, joins: 120, reports: 20,
     pictures: 300,              // asks for pictures (one big one, or up to smallPerAsk small ones, is one ask)
+    reads: 1000,                // asks that only read records: me, artworks, cards, mine (job 309: no phone reads the
+                                // database itself any more). NOT part of the 600 calls: a phone at a table looks often
     shortWrong: 10,             // short table codes typed wrong; then typing is closed for that person until tomorrow
     // a thing
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
+    listPage: 50,               // records in one page of "mine"
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
     thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
     requestSize: 450 * 1024,    // a whole request, looked at before anything in it is read (the biggest honest one is a picture)
@@ -41,13 +47,15 @@
     keepLeaveReceipt: 30 * DAY, // the "done" of a leave is kept a month: a leave that turns up late (a phone that was off)
                                 // must not close the new account made after it (second eyes, finding 10)
   }
-  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong']
+  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong', 'reads']
   // The short table code: 6 signs from these 19 (no vowels, so no words; nothing that looks like another: no 0 O,
   // 1 I L, 2 Z, 5 S, 6 G, 8 B, U V). 19^6 is about 47 million.
   const SHORT_SIGNS = 'CDFHJKMNPRTVWXY3479'
   // These only read: their answer is not kept in a receipt (a picture is far too big for one), and asking
-  // again simply reads again (and counts again).
-  const READS = { picture: true }
+  // again simply reads again (and counts again). No receipt is looked for either.
+  const READS = { picture: true, me: true, artworks: true, cards: true, mine: true }
+  // These are counted only in their own count ("reads"), not in the 600 calls (job 309, ruling 1).
+  const OWN_COUNT = { me: true, artworks: true, cards: true, mine: true }
 
   // ───────────────────────── WHAT A PERSON IS TOLD ─────────────────────────
   const SAY = {
@@ -306,6 +314,10 @@
   const cardIdOf = function (artId, number) { return artId + '-' + number }   // so a number can not be given twice
   const isRev = function (v) { return Number.isSafeInteger(v) && v > 0 }
   const dayOf = function (now) { return new Date(now).toISOString().slice(0, 10).replace(/-/g, '') }
+  function idList (v, most, ok) {                            // 1 to "most" ids, each good, none twice
+    if (!Array.isArray(v) || !v.length || v.length > most || !v.every(ok) || new Set(v).size !== v.length) refuse('bad_request')
+    return v.slice()
+  }
   function cardList (v, most) {                              // a list of card ids, none twice (its length first)
     if (!Array.isArray(v)) refuse('bad_request')
     if (v.length > most) refuse('too_many_cards')
@@ -511,8 +523,8 @@
       return seen.get(path)
     }
     this.all = function (paths) { return Promise.all(paths.map(this.get)) }
-    this.list = async function (coll, field, value, limit) {
-      const rows = await tx.list(coll, field, value, limit)
+    this.list = async function (coll, field, value, limit, how) {
+      const rows = await tx.list(coll, field, value, limit, how)
       rows.forEach(function (r) { if (!seen.has(coll + '/' + r.id)) { seen.set(coll + '/' + r.id, r.data); first.set(coll + '/' + r.id, r.data) } })
       return rows
     }
@@ -892,6 +904,42 @@
       return { small: ids.map(function (id, i) { const bytes = KEEP.out(recs[i]); return bytes ? { artId: id, jpeg: toBase64(bytes) } : { artId: id, gone: true } }) }
     },
 
+    // ── Reading, through the door (job 309, ruling 1). The rules refuse every read of every cw record from a
+    // phone, so whatever the app used to read straight from the database is asked for here, and counted
+    // ("reads", a person a day; one ask is one count however many records it brings). Nothing is written but
+    // the day's count.
+    //   me {}                         my own profile, or null
+    //   artworks {artIds: [1 to 20]}  each artwork as stored, or {artId, missing: true}
+    //   cards {cardIds: [1 to 20]}    each card I hold (or held, when it was taken down), or {cardId, missing: true};
+    //                                 someone else's card is answered exactly as one that is not there (promise 5)
+    //   mine {list, after?}           my cards, or my met, blocks or made list, 50 a page, in the order of their ids;
+    //                                 "next" is what to send as "after" for the next page, null at the end
+    me: async function (c) {
+      c.spend('reads')
+      return { me: await c.d.get(userPath(c.uid)) }
+    },
+    artworks: async function (c) {
+      const ids = idList(c.req.artIds, CAPS.smallPerAsk, isId)
+      c.spend('reads')
+      const found = await c.d.all(ids.map(artPath))
+      return { artworks: ids.map(function (id, i) { return found[i] ? Object.assign({}, found[i], { artId: id }) : { artId: id, missing: true } }) }
+    },
+    cards: async function (c) {
+      const ids = idList(c.req.cardIds, CAPS.smallPerAsk, isCardId)
+      c.spend('reads')
+      const found = await c.d.all(ids.map(cardPath))
+      return { cards: ids.map(function (id, i) { return found[i] && found[i].holderUid === c.uid ? Object.assign({}, found[i], { cardId: id }) : { cardId: id, missing: true } }) }
+    },
+    mine: async function (c) {
+      const which = c.req.list, after = c.req.after === undefined || c.req.after === null ? null : c.req.after
+      if (['cards', 'met', 'blocks', 'made'].indexOf(which) < 0) refuse('bad_request')
+      if (after !== null && !isId(after) && !isCardId(after)) refuse('bad_request')
+      c.spend('reads')
+      const rows = which === 'cards' ? await c.d.list('cwCards', 'holderUid', c.uid, CAPS.listPage, { after: after })
+        : await c.d.list(userPath(c.uid) + '/' + which, null, null, CAPS.listPage, { after: after })
+      return { list: which, rows: rows.map(function (r) { return { id: r.id, data: r.data } }), next: rows.length === CAPS.listPage ? rows[rows.length - 1].id : null }
+    },
+
     removeArtwork: async function (c) {
       if (!c.reviewer) refuse('not_reviewer')
       if (!isId(c.req.artId)) refuse('bad_request')
@@ -1148,13 +1196,16 @@
   function sameRequest (receipt, req, call) { return receipt.op === req.op && (!receipt.body || receipt.body === bodyOf(req, call)) }
   async function attempt (tx, env, caller, req, call) {
     const c = context(tx, env, caller, req, call)
-    const limitsPath = 'cwLimits/' + c.uid + '_' + dayOf(c.now)
-    const found = await c.d.all([c.receiptPath, limitsPath])
-    if (found[0]) return sameRequest(found[0], req, call) ? found[0].answer : no('bad_request')
+    const limitsPath = 'cwLimits/' + c.uid + '_' + dayOf(c.now), reading = !!READS[req.op]
+    const found = await c.d.all(reading ? [limitsPath] : [c.receiptPath, limitsPath])
+    const receipt = reading ? null : found[0], limits = found[reading ? 0 : 1]
+    if (receipt) return sameRequest(receipt, req, call) ? receipt.answer : no('bad_request')
     const used = {}, kept = {}                                  // kept: counted even when the answer is no
-    DAILY.forEach(function (k) { used[k] = (found[1] && found[1][k]) || 0; kept[k] = used[k] })
-    if (used.calls >= CAPS.calls) return no('cap', { calls: 'over' })   // (the shell then stops asking the database about them)
-    used.calls++; kept.calls++
+    DAILY.forEach(function (k) { used[k] = (limits && limits[k]) || 0; kept[k] = used[k] })
+    if (!OWN_COUNT[req.op]) {
+      if (used.calls >= CAPS.calls) return no('cap', { calls: 'over' })   // (the shell then stops asking the database about them)
+      used.calls++; kept.calls++
+    }
     c.spend = function (k) { if (used[k] >= CAPS[k]) refuse('cap'); used[k]++ }
     c.refund = function (k) { used[k]-- }
     c.tryOne = function (k) { c.spend(k); kept[k]++ }

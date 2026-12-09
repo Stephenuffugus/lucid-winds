@@ -2,7 +2,11 @@
 The law is SPEC.md (section 10 at its end lists every place the server differs). Why: NOTES.md. Nothing here is deployed, pushed, or exported from `functions/index.js`.
 - [x] job 271: core.js, memstore.js, dev-server.js, shell.js, the rules block, the proof
 - [x] job 280: a second pair of eyes, 16 findings, tests in test/second-eyes/
-- [x] job 287 (9 Dec): the director's rulings 1 to 7 mended, each in its own commit; every second-eyes test turned round (HELD = mended). Left: findings 4 and 3's log exclusion (the owner's console), 8 and 16 (the owner's numbers or choice), 10 (the late addCopy). See NOTES.md "The second eyes, mended".
-- [x] the proof after job 287: numbers at the end of NOTES.md. If core.js changes, run `node test/attacks.js`, `node test/random.js --runs 2000` and `node test/breaks.js` again, and every file in test/second-eyes/.
+- [x] job 287 (9 Dec): the director's rulings 1 to 7 mended; numbers at the end of NOTES.md.
+- [ ] job 309 (9 Dec, from 14:41 UTC): the last doors. Tests in test/doors/ (HELD = mended).
+  - [x] 1 no record read from a phone: rules all `if false`; `me`, `artworks`, `cards`, `mine` (CAPS.reads 1,000); test/doors/reads.js
+  - [ ] 2 the house count from the bill (500 accounts)   - [ ] 3 decodes rationed   - [ ] 4 request ids with their time
+  - [ ] 5 the reviewer reads reports   - [ ] 6 a report says so once   - [ ] 7 orders.js both endings   - [ ] 8 SPEC known limit   - [ ] 9 SPEC and README true
+  If core.js changes: `node test/attacks.js`, `node test/random.js --runs 2000`, `node test/breaks.js`, every file in test/second-eyes/ and test/doors/ (each needs CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js).
 
-NEXT: the app's builder works from README.md "What changed for the app"; the rules in the emulator, once; then the choice in WIRING.md part 0.
+NEXT: ruling 2 (shell.js house count), then 3, 4; then start the 2,000 runs in the background.

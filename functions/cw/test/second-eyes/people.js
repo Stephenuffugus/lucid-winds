@@ -59,12 +59,12 @@ const holdsPicture = v => v instanceof Uint8Array || (typeof v === 'string' && /
     yes(await w.ask('UID-rev', { op: 'removeArtwork', artId: art.artId }, { reviewer: true }))
     assert.equal(w.store.read('cwCards/' + art.cardId).thumb, undefined)              // the card itself is clean ...
     const table = w.s(s)
-    assert(mayRead(w.store.read, B, 'cwSessions/' + s), 'B can read the table')
+    assert(mayRead.throughDoor(w.store.read, B, 'cwSessions/' + s), 'B can read the table')
     assert(!JSON.stringify(table).includes('Bad Drawing'), 'the title is on the table')
     assert(!holdsPicture(table), 'a picture is on the table')
     assert.deepEqual(table.sides.host[0], { cardId: art.cardId, artId: art.artId, number: 1 }); assert.deepEqual(table.show.host[0], table.sides.host[0])
     // what a phone at that table reads for the artwork: the record says "Removed card", the picture is refused
-    assert(mayRead(w.store.read, B, 'cwArtworks/' + art.artId)); assert.equal(w.store.read('cwArtworks/' + art.artId).title, 'Removed card')
+    assert(mayRead.throughDoor(w.store.read, B, 'cwArtworks/' + art.artId)); assert.equal(w.store.read('cwArtworks/' + art.artId).title, 'Removed card')
     assert.equal((await w.ask(B, { op: 'picture', artId: art.artId })).code, 'art_removed')
     assert.deepEqual(yes(await w.ask(B, { op: 'picture', artIds: [art.artId] })).small, [{ artId: art.artId, gone: true }])
     assert.equal(w.store.read('cwUsers/' + A + '/made/' + art.artId).title, 'Removed card')     // the artist's own list too

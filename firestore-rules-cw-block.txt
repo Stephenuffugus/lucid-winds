@@ -5,54 +5,22 @@
 // Where it goes: inside  match /databases/{database}/documents { ... }, after the cwRooms block.
 // cwRooms is another game's (Pop N Lock). It is not part of this and must stay as it is.
 //
-// No phone writes any of this. The server function "cw" writes it, and a server is not held by rules.
-// Other people are known by a "pid" (a random tag), never by a uid: cwMine() finds the caller's own.
+// No phone writes any of this, and no phone reads any of it (job 309). The server function "cw" reads and
+// writes it, and a server is not held by rules. These lines only make sure no phone goes round the function.
 // ════════════════════════════════════════════════════════════════════════════
 
-    // Is the caller one of the two people on this table or trade? (Looks up the caller's own profile: one extra read.)
-    function cwMine(data) {
-      return get(/databases/$(database)/documents/cwUsers/$(request.auth.uid)).data.pid in [data.hostPid, data.guestPid];
-    }
+    // NOTHING of the card app is read straight from a phone (job 309, ruling 1): every record, every list.
+    // A phone asks the server function "cw" instead (me, artworks, cards, mine, tradeLook, picture), and the
+    // server counts every ask per person per day, so nobody can run up the bill by reading again and again.
+    match /cwUsers/{uid} { allow read: if false; allow write: if false; }
+    match /cwUsers/{uid}/{list}/{id} { allow read: if false; allow write: if false; }   // met, blocks, made, artists
+    match /cwArtworks/{artId} { allow read: if false; allow write: if false; }
+    match /cwArtworks/{artId}/pic/{size} { allow read: if false; allow write: if false; }
+    match /cwCards/{cardId} { allow read: if false; allow write: if false; }
+    match /cwSessions/{sid} { allow read: if false; allow write: if false; }
+    match /cwTrades/{tradeId} { allow read: if false; allow write: if false; }
 
-    // My own profile, and the small lists under it. "artists" under it is the server's own count: no rule, so no reading.
-    match /cwUsers/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
-    }
-    match /cwUsers/{uid}/{list}/{id} {
-      allow read: if request.auth != null && request.auth.uid == uid && list in ['met', 'blocks', 'made'];
-      allow write: if false;
-    }
-
-    // An artwork, for any signed-in person who has its long random id. Never a list. It holds no picture.
-    match /cwArtworks/{artId} {
-      allow get: if request.auth != null;
-      allow write: if false;
-    }
-    // Its pictures (big and small): NEVER read from a phone. They go out only through the function's
-    // "picture" operation, counted per person per day, so nobody can run up the bill by reading them again and again.
-    match /cwArtworks/{artId}/pic/{size} {
-      allow read: if false;
-      allow write: if false;
-    }
-
-    // A card: its holder and nobody else. A list works only as "where holderUid is me".
-    match /cwCards/{cardId} {
-      allow get, list: if request.auth != null && resource.data.holderUid == request.auth.uid;
-      allow write: if false;
-    }
-
-    // A trade table and a finished trade: the two people in it. Never a list.
-    match /cwSessions/{sid} {
-      allow get: if request.auth != null && cwMine(resource.data);
-      allow write: if false;
-    }
-    match /cwTrades/{tradeId} {
-      allow get: if request.auth != null && cwMine(resource.data);
-      allow write: if false;
-    }
-
-    // The server's own books: nobody reads them from a phone.
+    // The server's own books.
     match /cwPeople/{id} { allow read: if false; allow write: if false; }
     match /cwNames/{id} { allow read: if false; allow write: if false; }
     match /cwReports/{id=**} { allow read: if false; allow write: if false; }

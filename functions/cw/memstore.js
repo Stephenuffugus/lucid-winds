@@ -79,12 +79,23 @@
           const v = at(path, snap)
           return v === null ? null : copy(v, path)
         },
-        list: async function (coll, field, value, limit) {
+        list: async function (coll, field, value, limit, how) {
           checkPath(coll, 1)
           if (turn) await turn()
           begin(); readColls.add(coll)
           const out = [], c = colls.get(coll)
-          if (c) for (const id of c.ids.keys()) {
+          let ids = c ? Array.from(c.ids.keys()) : []
+          const after = how ? how.after : null
+          if (how && how.newest) {                           // the biggest value first, then the biggest id
+            const k = how.newest, val = function (id) { const v = at(coll + '/' + id, snap); return v === null ? undefined : v[k] }
+            ids = ids.filter(function (id) { const x = val(id); return x !== undefined && x !== null })
+            ids.sort(function (p, q) { return val(q) - val(p) || (q < p ? -1 : q > p ? 1 : 0) })
+            if (after) ids = ids.filter(function (id) { const x = val(id); return x < after[0] || (x === after[0] && id < after[1]) })
+          } else if (how) {                                  // in the order of the ids
+            ids.sort()
+            if (after !== null && after !== undefined) ids = ids.filter(function (id) { return id > after })
+          }
+          for (const id of ids) {
             if (out.length >= limit) break
             const v = at(coll + '/' + id, snap)
             if (v !== null && (field === null || v[field] === value)) out.push({ id: id, data: copy(v, id) })

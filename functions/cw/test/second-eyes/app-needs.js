@@ -3,7 +3,7 @@
  *   (a) a short table code: 6 signs without look-alikes, good for 60 seconds and one joining; ten wrong a day
  *       for one person and typing is closed for them until tomorrow (scanning still works);
  *   (b) following a table costs nothing when nothing changed: tradeLook {sid, ver} answers "unchanged";
- *       the test server's GET /read/cwSessions/<sid>?ver=<ver> does the same;
+ *       on the test server too (job 309: no GET reads any more, everything through POST /op/...);
  *   (c) leave answers with words, like every other operation.
  *   CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js node test/second-eyes/app-needs.js
  * (part b2 starts the test server on port 8984 for a few seconds and stops it by its own pid)
@@ -107,7 +107,7 @@ async function check (name, fn) {
     return '"' + r.words + '"'
   })
 
-  // (b2) the test server: GET /read/cwSessions/<sid>?ver=N
+  // (b2) the test server: POST /op/tradeLook {sid, ver}
   try {
     const port = 8984, env = Object.assign({}, process.env), server = spawn(process.execPath, [path.join(__dirname, '../../dev-server.js'), String(port), '--test'], { env, stdio: ['ignore', 'pipe', 'pipe'] })
     await new Promise((ok, no) => { server.stdout.once('data', ok); server.once('exit', c => no(new Error('the test server stopped: ' + c))); setTimeout(() => no(new Error('the test server did not start')), 8000) })
@@ -120,14 +120,16 @@ async function check (name, fn) {
     try {
       for (const u of ['ann', 'bob']) assert.equal((await op(u, 'join', { displayName: u + ' smith', ageOk: true })).body.ok, true)
       const t = (await op('ann', 'tradeOpen', {})).body; assert.equal((await op('bob', 'tradeJoin', { short: t.short })).body.ok, true)
-      const full = await go('GET', '/read/cwSessions/' + t.sid, 'bob'), ver = full.body.ver
-      const same = await go('GET', '/read/cwSessions/' + t.sid + '?ver=' + ver, 'bob')
-      assert.deepEqual(same.body, { unchanged: true, ver })
-      assert.equal((await op('ann', 'tradeConfirm', { sid: t.sid, rev: full.body.rev, yes: false })).body.ok, true)
-      const moved = await go('GET', '/read/cwSessions/' + t.sid + '?ver=' + ver, 'bob'); assert.equal(moved.body.ver, ver + 1)
-      assert.equal((await go('GET', '/read/cwSessions/' + t.sid + '?ver=' + ver, 'cat')).status, 403)
-      assert.equal((await go('GET', '/read/cwArtworks/' + 'f'.repeat(32) + '/pic/full', 'bob')).status, 403)
-      results.push(true); console.log('HELD  (b) the test server: ?ver= answers "unchanged" (' + same.bytes + ' bytes against ' + full.bytes + '), and the table again once it changed')
+      // (job 309) nothing is read with GET any more: a table is followed with tradeLook, through the door
+      const full = await op('bob', 'tradeLook', { sid: t.sid }), ver = full.body.ver
+      const same = await op('bob', 'tradeLook', { sid: t.sid, ver })
+      assert.deepEqual(same.body, { ok: true, unchanged: true, ver })
+      assert.equal((await op('ann', 'tradeConfirm', { sid: t.sid, rev: full.body.table.rev, yes: false })).body.ok, true)
+      const moved = await op('bob', 'tradeLook', { sid: t.sid, ver }); assert.equal(moved.body.ver, ver + 1)
+      assert.equal((await op('cat', 'tradeLook', { sid: t.sid, ver })).body.code, 'table_closed')
+      for (const p of ['/read/cwSessions/' + t.sid, '/read/cwUsers/bob', '/read/cwArtworks/' + 'f'.repeat(32) + '/pic/full', '/list/cwCards']) assert.equal((await go('GET', p, 'bob')).status, 403)
+      assert.equal((await op('bob', 'me', {})).body.me.displayName, 'bob smith')
+      results.push(true); console.log('HELD  (b) the test server: tradeLook answers "unchanged" (' + same.bytes + ' bytes against ' + full.bytes + '), and the table again once it changed; every GET read is refused')
     } finally { server.kill() }
   } catch (e) { results.push(false); console.log('BROKE (b) the test server\n' + String(e.stack).split('\n').slice(0, 4).join('\n')) }
 

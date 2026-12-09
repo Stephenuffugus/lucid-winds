@@ -44,14 +44,14 @@ const holdsPicture = v => v instanceof Uint8Array || (typeof v === 'string' && /
     assert.equal(yes(await w.ask(B, { op: 'tradeConfirm', sid: t.sid, rev: w.s(t.sid).rev, yes: true })).traded, true)
     let readable = 0
     for (const p of w.store.paths()) for (const u of [A, B, C, R]) {
-      if (!mayRead(w.store.read, u, p)) continue
+      if (!mayRead.throughDoor(w.store.read, u, p)) continue
       readable++
       assert(!holdsPicture(w.store.read(p)), u + ' can read a picture in ' + p)
     }
     for (const size of ['full', 'small']) {
       const p = 'cwArtworks/' + a.artId + '/pic/' + size
       assert(w.store.read(p) && w.store.read(p).jpeg instanceof Uint8Array, 'the ' + size + ' picture is kept')
-      for (const u of [A, B, C, R]) assert.equal(mayRead(w.store.read, u, p), false, u + ' may read ' + p)
+      for (const u of [A, B, C, R]) { assert.equal(mayRead(w.store.read, u, p), false, u + ' may read ' + p); assert.equal(mayRead.throughDoor(w.store.read, u, p), false, u + ' is handed ' + p) }
     }
     return readable + ' readable (person, record) pairs looked at, not one picture in them; pic/full and pic/small readable by nobody'
   })

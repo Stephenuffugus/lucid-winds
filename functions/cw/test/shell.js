@@ -9,11 +9,13 @@ const { blocks, greysFor, b64 } = require('./kit.js')
 function standIn (store, seen) {
   const snap = (id, d) => ({ id, exists: d !== null, data: () => { const o = Object.assign({}, d); if (o.ttl) o.ttl = Timestamp.fromMillis(o.ttl); return o } })
   const flat = d => { const o = Object.assign({}, d); if ('ttl' in o) { assert(o.ttl instanceof Timestamp, 'ttl must be a database time'); o.ttl = o.ttl.toMillis() } if (o.jpeg) assert(Buffer.isBuffer(o.jpeg)); return o }
-  const query = q => ({ q, where: (f, how, v) => { assert.equal(how, '=='); return query(Object.assign({}, q, { f, v })) }, limit: n => query(Object.assign({}, q, { n })) })
+  const query = q => ({ q, where: (f, how, v) => { assert.equal(how, '=='); return query(Object.assign({}, q, { f, v })) }, limit: n => query(Object.assign({}, q, { n })), orderBy: (f, dir) => query(Object.assign({}, q, { order: (q.order || []).concat([[f, dir]]) })), startAfter: (...v) => query(Object.assign({}, q, { after: v })) })
+  // (job 309) a page: "orderBy(a field, desc)" is the reviewer's newest first, "orderBy(the id)" a page of my own records
+  const howOf = q => !q.order ? undefined : typeof q.order[0][0] === 'string' ? { newest: q.order[0][0], after: q.after || null } : { after: q.after ? q.after[0] : null }
   return {
     doc: p => { seen.add(p.split('/')[0]); return { p } }, collection: c => { seen.add(c.split('/')[0]); return query({ c, f: null, v: null }) },
     runTransaction: fn => store.run(tx => fn({
-      get: async r => r.p ? snap(r.p, await tx.get(r.p)) : { docs: (await tx.list(r.q.c, r.q.f, r.q.v, r.q.n)).map(x => snap(x.id, x.data)) },
+      get: async r => r.p ? snap(r.p, await tx.get(r.p)) : { docs: (await tx.list(r.q.c, r.q.f, r.q.v, r.q.n, howOf(r.q))).map(x => snap(x.id, x.data)) },
       create: (r, d) => tx.create(r.p, flat(d)), set: (r, d) => tx.set(r.p, flat(d)), update: (r, d) => tx.update(r.p, flat(d)), delete: r => tx.delete(r.p),
     })),
   }

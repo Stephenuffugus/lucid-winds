@@ -94,7 +94,7 @@ module.exports = function watch (store, uids) {
       if (!c.after) return
       const text = JSON.stringify(c.after, (k, v) => v instanceof Uint8Array ? 0 : v)
       uids.forEach(function (u) {
-        const can = mayRead(store.read, u, c.path)
+        const can = mayRead.throughDoor(store.read, u, c.path)   // (job 309: what the door hands out)
         if (/^cwCards\//.test(c.path) && can !== (c.after.holderUid === u)) bad(5, 'a card is readable by someone who does not hold it')
         if (can) uids.forEach(function (o) { if (o !== u && (text.includes(o) || c.path.includes(o))) bad(5, u + ' can read ' + o + ' in ' + c.path) })
       })
