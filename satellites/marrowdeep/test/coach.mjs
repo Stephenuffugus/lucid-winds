@@ -29,6 +29,13 @@
  * the roll, and every pre roll of that quest lights the one it tests. A save from before
  * this hears the old target line and sees none of it.
  *
+ * 8 Dec 2026, the first check sooner. Walks 1 to 5 ask the harness for the road that
+ * build's accounts are on. Walk 6 is a real first visit on this one: BEGIN, ROLL, GO DOWN,
+ * ROLL is the first check, with one line on it and no PUSH; leaving after the roll, or at
+ * the check, comes back to the same place; the six rules never open by themselves; the
+ * first board is stage 2's; and back at the Hall a Calling can be changed until the next
+ * quest starts.
+ *
  * ⛔ Nothing here sets a flag. The only ways a flag moves are the coach showing
  * a line, SHOW ME AGAIN being tapped, and a fixture reloaded into.
  */
@@ -52,11 +59,14 @@ const look = page => page.evaluate(() => {
   /* a line may be a template ("{tn} is the target"): it matches when every
      placeholder was filled with a number, and a brace left on the glass is a fault */
   for (const k of Object.keys(lines)) {
-    const rx = new RegExp('^' + lines[k].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{boss\}/g, '(.+)').replace(/\{\w+\}/g, '(\\d+)') + '$');
+    const rx = new RegExp('^' + lines[k].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(boss|name)\}/g, '(.+)').replace(/\{\w+\}/g, '(\\d+)') + '$');
     if (text !== null && rx.test(text)) kind = k;
   }
   /* the goal line IS the target beat, in a first account's words */
   if (kind === 'goal') { kind = 'tn'; goal = true; }
+  /* and a first descent says Push and Strain in words that say what Strain is */
+  let plain = false;
+  if (/New$|Press$/.test(kind || '')) { kind = kind.replace(/New$|Press$/, ''); plain = true; }
   if (text !== null && /[{}]/.test(text)) filled = false;
   let tn = null;
   if (kind === 'tn') {
@@ -73,7 +83,8 @@ const look = page => page.evaluate(() => {
   const row = document.querySelectorAll('#scr-' + s + ' .prerollcard .dietile');
   const dice = { n: row.length, lit: 0, wait: 0 };
   row.forEach(e => { if (e.classList.contains('lit')) dice.lit++; if (e.classList.contains('wait')) dice.wait++; });
-  return { screen: s, text: text, kind: kind, filled: filled, tn: tn, gap: gap, goal: goal, dice: dice };
+  return { screen: s, text: text, kind: kind, filled: filled, tn: tn, gap: gap, goal: goal, plain: plain, dice: dice,
+    stage: window.MD_DEV.quest() ? window.MD_DEV.quest().stageIndex + 1 : 0, words: document.querySelector('#scr-' + s).innerText.replace(/\s+/g, ' ') };
 });
 
 async function createThree(page) {
@@ -347,6 +358,96 @@ const roll = page => page.evaluate(() => {
     + shown(w).map(L => L.kind + '@' + L.screen).join(', ') + ')');
   say(['tn', 'push', 'surge', 'strain'].every(k => !dev.seen[k]), 'and no flag written ' + JSON.stringify(dev.seen));
   say(errors.length === 0, 'no console or page error at ?test=1' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close();
+}
+
+/* ---- 6. a real first visit: four taps to the first check -------------------- */
+{
+  const { browser, page, errors } = await open(base, { width: 375, height: 667, road: 'new' });
+  const dev = () => page.evaluate(() => window.MD_DEV.coach());
+  const who = () => page.evaluate(() => window.MD_DEV.state().roster.map(c => c.name + ' ' + JSON.stringify(c.stats)));
+  const down = () => page.waitForFunction(() => { const b = document.getElementById('btnRoll'); return !b.hidden && b.textContent === 'GO DOWN'; }, { timeout: 20000 });
+  const back = async () => {
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.MD_DEV && window.MD_DEV.ready === true && window.MD_DEV.screen() === 'title', { timeout: 30000 });
+    await tap(page, '#btnBegin');
+  };
+  let taps = 0;
+  const T = async sel => { taps++; await tap(page, sel); };
+  await page.evaluate(n => window.MD_DEV.seed(n), 9);   /* after the REROLL, an account the engine's policy brings home whole, so the Hall's part runs */
+  await T('#btnBegin');
+  await waitScreen(page, 'creation');
+  const a0 = await roll(page);
+  say(/^Go down 6 stages and beat The\s/.test(a0.goal) && a0.shaft && /Reach 3 to pass/.test(a0.test) && a0.lit === 0,
+    'a first visit: the goal, the way down, and the number to reach before a die is thrown: ' + JSON.stringify(a0.test));
+  await T('#btnRoll');
+  await down();
+  const a1 = await roll(page), hero = (await who())[0];
+  say(a1.lit === 1 && a1.need === '3' && /It (always )?reaches 3|always reaches 3/.test(a1.test), 'after it the best die is lit with the 3 beside it: ' + JSON.stringify(a1.test));
+  const btn = await page.evaluate(() => ['btnRoll', 'btnReroll'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { w: r.width, h: r.height, t: r.top }; }));
+  say(btn.every(b => b.w >= 48 && b.h >= 48) && btn[1].t + btn[1].h <= btn[0].t, 'GO DOWN and the REROLL over it are both a thumb wide ('
+    + btn.map(b => b.w.toFixed(0) + 'x' + b.h.toFixed(0)).join(', ') + ')');
+  await back();
+  await waitScreen(page, 'creation');
+  await down();
+  say((await who()).join() === hero, 'somebody who leaves after the roll comes back to the same person and GO DOWN');
+  /* the one REROLL: somebody else, and still two more to come (it used to cost one of the three) */
+  await tap(page, '#btnReroll');
+  await page.waitForFunction(() => document.getElementById('btnRoll').hidden, { timeout: 5000 });
+  await down();
+  const again = await who();
+  say(again.length === 1 && again[0] !== hero && await page.evaluate(() => window.MD_DEV.account().freeRolls === 2 && document.getElementById('btnReroll').hidden),
+    'one REROLL gives somebody else, once, and costs nobody');
+  await T('#btnRoll');
+  await waitScreen(page, 'preroll');
+  const c1 = await look(page), noPush = () => page.evaluate(() => !document.getElementById('chipPush') && !/PUSH|Strain|failure/.test(document.getElementById('scr-preroll').innerText));
+  say(c1.kind === 'tn' && c1.goal && c1.tn.said === 3 && c1.dice.lit === 1 && await noPush(), 'the first check: one line, the number, and no PUSH or Strain yet: ' + JSON.stringify(c1.text));
+  const three = await who();
+  say(three.length === 3 && three[0] === again[0], 'two more went down with the one who was rolled');
+  await back();
+  await waitScreen(page, 'preroll');
+  const c2 = await look(page);
+  say(c2.text === c1.text && await noPush() && (await who()).join() === three.join(), 'somebody who leaves at the first check comes back to it, and to its line');
+  await T('#btnRollCheck');
+  await waitScreen(page, 'result');
+  say(taps === 4, 'the first check is answered on tap ' + taps);
+  const w = await play(page);
+  const g = shown(w), pres = w.seen.filter(L => L.screen === 'preroll');
+  say(!w.seen.some(L => L.screen === 'how'), 'the six rules never open by themselves');
+  say(pres.length > 0 && pres[0].kind === 'push' && pres[0].plain, 'PUSH is said on the second check, with what Strain is: ' + JSON.stringify(pres[0] && pres[0].text));
+  say(['push', 'surge', 'strain'].every(k => g.filter(L => L.kind === k).length <= 1) && g.filter(L => L.kind === 'strain').every(L => L.plain) && g.every(L => L.filled && L.kind),
+    'every beat once, each one of DATA\'s lines (' + g.map(L => L.kind).join(', ') + ')');
+  const sheet = w.seen.filter(L => L.screen === 'sheet')[0], board = w.seen.filter(L => L.screen === 'quest')[0];
+  const order = w.seen.map(L => L.screen), at = s => order.indexOf(s);
+  say(at('sheet') > 0 && (at('drop') < 0 || at('sheet') < at('drop')) && at('sheet') < at('quest'), 'the first sheet comes before the first relic and the first board');
+  say(!!sheet && /Now you choose who does what/.test(sheet.words) && !/times in 100/.test(sheet.words), 'the first sheet hands over the choice and has no lesson on it');
+  say(!!board && board.stage === 2 && /Tap a person\./.test(board.words), 'the first board is stage 2\'s and says what to tap');
+  const bossAt = w.seen.filter(L => L.screen === 'boss')[0];
+  say(!bossAt || /Every Aspect left standing hits back/.test(bossAt.words), 'the boss says what an Aspect does (' + (bossAt ? 'met' : 'NOT met in this walk') + ')');
+  await waitScreen(page, 'hall');
+  const left = await page.evaluate(() => window.MD_DEV.state().roster.length);
+  say((await dev()).road === 3, 'the first quest over, the mark says so (' + left + ' alive)');
+  if (left) {
+    say(await page.evaluate(() => /Callings were picked for you/.test(document.getElementById('hallNote').textContent)), 'and the Hall says the Callings can be changed');
+    const was = await page.evaluate(() => window.MD_DEV.state().roster[0].calling);
+    await page.evaluate(() => document.querySelector('#hallCompany .pc').scrollIntoView({ block: 'center' }));
+    await tap(page, '#hallCompany .pc');
+    await waitScreen(page, 'character');
+    await page.evaluate(() => document.querySelector('#chBody .pick:not(.on)').scrollIntoView({ block: 'center' }));
+    const picks = await page.evaluate(() => [document.querySelectorAll('#chBody .pick').length, document.querySelectorAll('#chBody .pick.on').length]);
+    await tap(page, '#chBody .pick:not(.on)');
+    const now = await page.evaluate(() => window.MD_DEV.save().roster[0].calling);
+    say(picks[0] === 3 && picks[1] === 1 && now !== was, 'a tap on the person, then on a Calling, changes it in the save (' + was + ' to ' + now + ')');
+    await tap(page, '#btnCharBack');
+    await waitScreen(page, 'roster');
+    await tap(page, '#btnRosterBack');
+    await waitScreen(page, 'hall');
+    if (!await page.evaluate(() => document.getElementById('btnDeploy').disabled)) {
+      await deployAll(page);
+      say((await dev()).road === 0, 'and the next quest closes that door');
+    }
+  }
+  say(errors.length === 0, 'no console or page error on a first visit' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
 }
 
