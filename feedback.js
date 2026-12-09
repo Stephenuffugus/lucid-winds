@@ -152,6 +152,9 @@
       '.lwfb-msg{font-size:.64rem;line-height:1.5;margin-top:.5rem;text-align:center;min-height:1em;}' +
       '.lwfb-msg.err{color:#e0a0a0;} .lwfb-msg.ok{color:#9fd18a;}' +
       '.lwfb-note{font-size:.55rem;color:#8a9178;margin-top:.5rem;line-height:1.5;text-align:center;}' +
+      /* hiding the chip for the day lives here, in the open form, since 9 Dec 2026 (see mountFab) */
+      '.lwfb-hide{display:block;width:100%;min-height:48px;margin-top:.6rem;border-radius:10px;border:1px solid rgba(138,145,120,.3);' +
+        'background:transparent;color:#8a9178;font-family:inherit;font-size:.72rem;cursor:pointer;}' +
       /* Floating launcher button */
       '.lwfb-fab{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147482000;' +
         'min-height:48px;border-radius:24px;border:1px solid rgba(200,168,75,.4);background:rgba(13,16,12,.86);' +
@@ -175,6 +178,8 @@
          74x74, phantom reach beyond the dot halved (30px -> 14px). One rule for
          both variants now — the mini override is gone, so what the scanner
          below measures is what every surface ships. */
+      /* 9 Dec 2026: .lwfb-fab-x is now an inert spacer that keeps this footprint (invisible, never hit); the
+         hide control moved into the open form, see mountFab. */
       '.lwfb-fab-x{position:absolute;top:-26px;left:-26px;width:48px;height:48px;' +
         'display:flex;align-items:center;justify-content:center;background:transparent;cursor:pointer;}' +
       '.lwfb-fab-x span{display:block;width:28px;height:28px;border-radius:50%;' +
@@ -244,6 +249,7 @@
         '<button class="lwfb-go" id="lwfb-go">Send it</button>' +
         '<div class="lwfb-msg" id="lwfb-msg"></div>' +
         '<div class="lwfb-note">Helpful notes can earn a Contributor title and exclusive cosmetics. Thank you for making it better.</div>' +
+        (fabOn() ? '<button type="button" class="lwfb-hide" id="lwfb-hide">Hide the ladybug button until tomorrow</button>' : '') +
       '</div>';
 
     document.body.appendChild(bg);
@@ -288,6 +294,8 @@
     });
 
     document.getElementById('lwfb-x').onclick = close;
+    var hideBtn = document.getElementById('lwfb-hide');
+    if (hideBtn) hideBtn.onclick = hideToday;
 
     var go = document.getElementById('lwfb-go');
     var msg = document.getElementById('lwfb-msg');
@@ -1144,6 +1152,14 @@
   }
 
   var fabWaiting = false;
+  var fabEl = null;   // the mounted chip, so the open form can offer to hide it for the day
+  function fabOn() { return !!(fabEl && fabEl.parentNode); }
+  function hideToday() {
+    try { localStorage.setItem('lwfb_hidden_day', dayKey()); } catch (e) {}
+    if (fabEl && fabEl.parentNode) fabEl.parentNode.removeChild(fabEl);
+    if (watch) { if (watch.timer) { try { clearTimeout(watch.timer); } catch (e2) {} } watch.off = true; watch.timer = null; }
+    close();
+  }
   function mountFab(opts) {
     if (document.querySelector('.lwfb-fab')) return;
     /* 23 Nov 2026 (first screen manners): in a game (the mini ladybug) nothing shows until the player's first move AND
@@ -1172,21 +1188,20 @@
       b.style.top = 'calc(40px + env(safe-area-inset-top,0px))';
       b.style.left = '40px';
     }
-    // x badge — one tap hides the fab for the rest of the day
+    /* 9 Dec 2026: the hide badge no longer hides anything. It was a child of the chip with a 48 px zone over the
+       chip's corner, and Chrome's touch adjustment gives a tap to the innermost element that answers it: on a phone
+       about four taps in ten on the chip hid it for the day and opened nothing. Hiding for the day is now a button in
+       the open form (hideToday), so every tap on the chip opens the form. Same storage key, same day stamp.
+       Its box stays as an inert spacer (invisible, never hit, no listener, no dot) because the step aside, the drag
+       clamp and the pages that restyle .lwfb-fab-x all measure it: without it the chip would rest on screens it
+       stepped aside from before (seen on Flipbook and Pollen Panic). */
     var x = document.createElement('span');
     x.className = 'lwfb-fab-x';
-    x.setAttribute('role', 'button');
-    x.setAttribute('aria-label', 'Hide feedback button for the rest of today');
-    var dot = document.createElement('span');
-    dot.textContent = '\u00d7';
-    x.appendChild(dot);
-    x.addEventListener('click', function (ev) {
-      ev.stopPropagation(); ev.preventDefault();
-      try { localStorage.setItem('lwfb_hidden_day', dayKey()); } catch (e) {}
-      if (b.parentNode) b.parentNode.removeChild(b);
-      if (watch) { if (watch.timer) { try { clearTimeout(watch.timer); } catch (e2) {} } watch.off = true; watch.timer = null; }
-    });
+    x.setAttribute('aria-hidden', 'true');
+    x.style.visibility = 'hidden';
+    x.style.pointerEvents = 'none';
     b.appendChild(x);
+    fabEl = b;
     // drag anywhere: past a small slop the tap becomes a move; position is
     // remembered for the session so it stays where the player parked it
     var drag = null;
