@@ -405,7 +405,7 @@ function say(html) { $('say').innerHTML = '<span>' + html + '</span>'; }
 /* the first safe teaches by doing, one line at a time */
 function coach() {
   var D = S.D, c = S.coach;
-  if (c === 0) say('Put a finger on the dial and turn it ' + dirWord(D.dir) + ', the way the arrow points.');
+  if (c === 0) say('Drag the dial round to the ' + dirWord(D.dir) + ', the way the arrow points, and watch the needle.');
   else if (c === 1) say('Every number ticks. Near the right one the ticks <b>knock harder</b> and the needle jumps.');
   else if (c === 2) say('Close. Go slowly. The right number <b>clicks twice</b>.');
   else if (c === 3) say('That was it. Stop on it, then <b>turn back a little</b> to set the wheel.');
@@ -451,8 +451,10 @@ function kickNeedle(a) {
 function onEvent(e) {
   var s = S.safe, D = S.D;
   if (e.t === 'tick') {
+    if (!S.started) startClock();
     AU.tick(e.a, { fwd: e.fwd, exact: e.exact, silent: s.silent });
     if (e.fwd) {
+      S.wrongT = 0;
       var k = s.silent ? 1.4 : 1;
       buzz(Math.round((3 + e.a * e.a * 34) * k));
       kickNeedle(e.a);
@@ -480,7 +482,10 @@ function onEvent(e) {
     say('<b>' + e.n + '</b> did not take. Six seconds gone. Keep turning ' + dirWord(D.dir) + ' and come round again.');
     if (S.coach >= 0) S.coach = 4;
   } else if (e.t === 'wrongway') {
-    say('Other way. Wheel ' + wheelWord(D.w) + ' turns ' + dirWord(D.dir) + '.');
+    /* turned the wrong way from the start of a wheel: the needle stays down (the wheel is not listening), and the meter says
+       why in its own face, where the eye already is (a tester turned left for three seconds and saw nothing move) */
+    S.wrongT = performance.now() / 1000;
+    say('Other way. The needle only moves when wheel ' + wheelWord(D.w) + ' turns ' + dirWord(D.dir) + '.');
   }
 }
 function cracked() {
@@ -587,27 +592,43 @@ function layout() {
 }
 addEventListener('resize', layout);
 function angAt(x, y) { return Math.atan2(y - LY.cy, x - LY.cx); }
+/* one hand turns the dial: the pointer that grabbed it. A second finger or a resting palm used to take over the angle (the
+   dial jumped 15 numbers in a frame) and its lifting let go of the dial under the first thumb, which then turned nothing. */
+var drv = null;
 cv.addEventListener('pointerdown', function (e) {
   AU.init();
   if (!(mode === 'safe' || mode === 'title')) return;
-  var dx = e.clientX - LY.cx, dy = e.clientY - LY.cy;
-  if (Math.sqrt(dx * dx + dy * dy) > LY.R * 1.35) return;
+  if (dial.grab && drv !== null && drv !== e.pointerId) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  var dx = e.clientX - LY.cx, dy = e.clientY - LY.cy, dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist > LY.R * 1.35) return;
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  drv = e.pointerId;
   dial.grab = true; dial.held = false; dial.lastAng = angAt(e.clientX, e.clientY); dial.target = dial.pos;
-  if (mode === 'safe' && S && !S.started) { S.started = true; if (S.coach < 0) sayDefault(); }
+  /* the clock starts with the first touch of the dial itself. The grab reaches past the bezel (1.35 R) for a thumb that lands
+     short, and on a big screen that ring covers the seconds, the wheels and the needle: a press there starts the clock only
+     once it turns the dial a number (see onEvent). */
+  if (dist <= LY.R * 1.06) startClock();
 });
-cv.addEventListener('pointermove', function (e) {
-  if (!dial.grab) return;
-  var a = angAt(e.clientX, e.clientY), d = a - dial.lastAng;
+function startClock() { if (mode === 'safe' && S && !S.started && !S.done) { S.started = true; if (S.coach < 0) sayDefault(); } }
+/* moves and lifts are heard on the window, so a thumb that ends over the line of text or the HUD still lets go */
+addEventListener('pointermove', function (e) {
+  if (!dial.grab || e.pointerId !== drv) return;
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) { up(e); return; }
+  var dx = e.clientX - LY.cx, dy = e.clientY - LY.cy, r = Math.sqrt(dx * dx + dy * dy);
+  var a = Math.atan2(dy, dx), d = a - dial.lastAng;
   if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
-  dial.lastAng = a; dial.target += d / (2 * Math.PI) * N;
+  dial.lastAng = a;
+  /* near the middle a tiny slide is a huge angle: a thumb sliding across the knob spun the dial 13 numbers in one frame.
+     Inside 0.12 R a slide does not turn it; out to 0.3 R the turn fades in; beyond, the dial follows the finger exactly. */
+  dial.target += d / (2 * Math.PI) * N * Math.min(1, Math.max(0, (r - LY.R * 0.12) / (LY.R * 0.18)));
 });
-function up() { dial.grab = false; }
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+function up(e) { if (e && drv !== null && e.pointerId !== drv) return; dial.grab = false; drv = null; }
+addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); cv.addEventListener('lostpointercapture', up);
 addEventListener('keydown', function (e) {
   if (mode !== 'safe' && mode !== 'title') return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    AU.init(); if (S && !S.started) S.started = true;
+    AU.init(); startClock();
     dial.vel = 0; dial.pos += 0; var step = e.key === 'ArrowRight' ? 1 : -1;
     var target = Math.round(dial.pos) + step, from = dial.pos;
     for (var i = 1; i <= 6; i++) { dial.pos = from + (target - from) * i / 6; moved(); }
@@ -676,7 +697,7 @@ function draw(now) {
   ctx.setTransform(DPR, 0, 0, DPR, sh * DPR, 0);
   if (S && S.flash > 0.02 && mode === 'safe') { ctx.globalAlpha = S.flash; ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.arc(LY.cx, LY.cy - LY.R * 0.985, 7, 0, 7); ctx.fill(); ctx.globalAlpha = 1; S.flash *= 0.9; }
   drawMeter(t);
-  drawSeconds();
+  drawSeconds(t);
   if (mode === 'title') drawTitle();
 }
 function drawPlate(la) {
@@ -814,7 +835,8 @@ function drawMeter(t) {
   for (var i = 0; i <= 10; i++) { var a = Math.PI + i / 10 * Math.PI; ctx.strokeStyle = i >= 8 ? '#9a2a14' : '#2a2016'; ctx.lineWidth = i % 5 ? 1 : 2; ctx.beginPath(); ctx.moveTo(mx + Math.cos(a) * r * 0.78, my + Math.sin(a) * r * 0.78); ctx.lineTo(mx + Math.cos(a) * r * (i % 5 ? 0.88 : 0.93), my + Math.sin(a) * r * (i % 5 ? 0.88 : 0.93)); ctx.stroke(); }
   ctx.strokeStyle = '#9a2a14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my, r * 0.83, Math.PI * 1.8, Math.PI * 2); ctx.stroke();
   ctx.font = '700 10px ' + cssVar('--cond'); ctx.fillStyle = '#4a3a24'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = '700 12px ' + cssVar('--cond'); if (mh > 66) ctx.fillText('KNOCK', mx, my - r * 0.36);
+  var wrong = S && S.wrongT && t - S.wrongT < 1.5;
+  ctx.font = '700 12px ' + cssVar('--cond'); if (mh > 66) { if (wrong) ctx.fillStyle = '#9a2a14'; ctx.fillText(wrong ? 'WRONG WAY' : 'KNOCK', mx, my - r * 0.36); }
   var v = Math.max(0, Math.min(1.08, dial.needle));
   var na = Math.PI + v * Math.PI;
   ctx.strokeStyle = '#120c06'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(na) * r * 0.9, my + Math.sin(na) * r * 0.9); ctx.stroke();
@@ -851,14 +873,17 @@ function drawChart() {
   }
   ctx.globalAlpha = 1;
 }
-function drawSeconds() {
+function drawSeconds(t) {
   if (mode !== 'safe' || !S) return;
-  /* the seconds, beside the wheels, self lit (drawn above the darkness like the needle) */
-  var sec = Math.max(0, Math.ceil(S.left)), wx2 = LY.cx + (S.safe.wheels - 1) * 25 + 34;
+  /* the seconds, beside the wheels, self lit (drawn above the darkness like the needle). Until the first touch of the dial
+     they breathe and say WAITING, so a clock that holds still does not look like a game that froze. */
+  var sec = Math.max(0, Math.ceil(S.left)), wx2 = LY.cx + (S.safe.wheels - 1) * 25 + 34, wait = !S.started && !S.done;
   if (wx2 + 40 < W) {
     ctx.font = '700 18px ' + cssVar('--cond'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(sec + 's', wx2 + 1, LY.wheelsY + 2);
-    ctx.fillStyle = S.left < 10 ? '#ff9a70' : S.started ? '#f1cf86' : 'rgba(239,227,200,.6)'; ctx.fillText(sec + 's', wx2, LY.wheelsY + 1);
+    ctx.fillStyle = S.left < 10 ? '#ff9a70' : !wait ? '#f1cf86' : 'rgba(239,227,200,' + (RM ? 0.75 : 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t * 3.2))).toFixed(2) + ')';
+    ctx.fillText(sec + 's', wx2, LY.wheelsY + 1);
+    if (wait && wx2 + 60 < W) { ctx.font = '700 12px ' + cssVar('--cond'); ctx.fillStyle = 'rgba(239,227,200,.72)'; ctx.fillText('WAITING', wx2, LY.wheelsY + 19); }
   }
 }
 function drawClock() {
@@ -940,7 +965,7 @@ function titleText() {
 /* ---------- start ---------- */
 layout(); icon(); titleText();
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261208a').catch(function () {}); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261209a').catch(function () {}); }); }
 /* the icon is drawn by the same code as the game: the dial under the torch */
 window.__fgIcon = function (size, maskable) {
   var keep = { ctx: ctx, W: W, H: H, DPR: DPR, LY: LY, spun: spun, mode: mode };
