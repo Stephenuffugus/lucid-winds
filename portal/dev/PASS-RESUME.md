@@ -19,8 +19,13 @@
 - Job 273 (9 Dec): Hues: one screen at a time (the menu no longer shows under a game), the review and the result fit, the
   first game's clock says "Drag to start", one 14 word card before the first game ever, tag reading "a little" (roster
   r1-e11ca018f3), worker 20261209a. Pollen Panic: the steer lines follow the last hand. Blooming Words: no scrollbar on the
-  board. Notes: lw-drafts/week-dec03/shots/273/NOTES.md. OPEN: Hues' gate-review and gate-copy stop at the first Endless
-  lock after a Daily (see those notes); run gate-review once before the pin.
+  board. Notes: lw-drafts/week-dec03/shots/273/NOTES.md.
+- Job 283 (9 Dec): the gate doubt settled. By real touches at 390 x 844, live and this branch take every lock (Daily, Endless
+  x3, Versus, then again after a second Daily: 36 of 36 each). The gates' stop was a live fault: the menu's song card opens
+  450 ms after the menu comes back; a finger already on a mode then starts the round under the card, and LOCK IT IN taps the
+  card. Job 273's fold of the card at a game start mends it (kept; a held press shows it every time). gate-review 27 ok and
+  gate-copy 3 ok on 32b69edc4, unchanged. The result now starts below the toast's band (a goal toast lay on its first line at
+  360 x 640). Notes: lw-drafts/week-dec03/shots/283/NOTES.md.
 - NEXT: the director's pin; then the owner's call on the 45 garden games (play/shell.js `_earn`).
 
 ## Known, not fixed here
