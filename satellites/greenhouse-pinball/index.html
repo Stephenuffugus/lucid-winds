@@ -288,6 +288,19 @@ h2.sc-h{font-size:24px; color:var(--gold); font-weight:800; margin-bottom:4px}
 function $(id){ return document.getElementById(id); }
 function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e){e.preventDefault();fn();}); }
 var VW=540, VH=960, DPR=Math.min(2,window.devicePixelRatio||1);
+/* STAGE-540 dec09: on a phone taller than 9:16 the play canvas takes the whole stage height (FLEET-FIT calls this with it) instead of
+   sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
+   G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
+var G540=0;
+window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
+  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
+  VH=h; G540=h-960; c.style.height=h+'px';
+  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
+/* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
+function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
+  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+
 var BUILD='v1.7.0';
 var curScreen='s-title';
 function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id; running=(id==='s-play'); if(running){ lastTs=0; requestAnimationFrame(loop); }
@@ -1058,7 +1071,7 @@ function render(){ if(!ctx||!G)return;
   if(SET.shake && (G.shake>0.4||G.jolt>0)){ ctx.translate((Math.random()*2-1)*G.shake+jx,(Math.random()*2-1)*G.shake+jy); }
   // playfield backdrop — art swap (claymation lab-shift) then procedural fallback
   var _tImg=PIN_ART.img(SKINS.table?('skin_table_'+SKINS.table):['table_night_shift','table_day_shift','table_toxic_spill','table_power_out'][(G.season||0)%4]);
-  if(_tImg){ ctx.drawImage(_tImg,0,0,VW,VH); }
+  if(_tImg){ S540cover(ctx,_tImg); }
   else {
     var bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,'#12180f'); bg.addColorStop(0.5,'#0b100a'); bg.addColorStop(1,'#080b06'); ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
     var lamp=ctx.createRadialGradient(VW/2,260,20,VW/2,260,460); lamp.addColorStop(0,'rgba(200,168,75,0.13)'); lamp.addColorStop(1,'rgba(200,168,75,0)'); ctx.fillStyle=lamp; ctx.fillRect(0,0,VW,VH);
@@ -1451,7 +1464,7 @@ function boot(){
   tap('b-fs', function(){ sfx('ui'); goFS(); });
   // ---- add to home screen (Dewball pattern: button stays useful even when the browser never fires beforeinstallprompt) ----
   (function(){ var b=$('b-install'); if(!b)return;
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=9').catch(function(){}); }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=10').catch(function(){}); }catch(e){} }
     function standalone(){ return !!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone; }
     if(standalone()){ b.style.display='none'; return; }
     var deferred=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; });

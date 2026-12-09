@@ -239,6 +239,20 @@ h2.sc-h{font-size:30px; color:var(--sage); font-weight:800; margin-bottom:4px}
 function $(id){ return document.getElementById(id); }
 function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e){e.preventDefault();fn();}); }
 var VW=540, VH=960, DPR=Math.min(2,window.devicePixelRatio||1);
+/* STAGE-540 dec09: on a phone taller than 9:16 the play canvas takes the whole stage height (FLEET-FIT calls this with it) instead of
+   sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
+   G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
+var G540=0;
+window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
+  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
+  VH=h; G540=h-960; c.style.height=h+'px';
+  BY0=96+Math.round(G540*0.25);
+  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
+/* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
+function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
+  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+
 var BUILD='v1.0';
 var TESTMODE=/[?&]getest=1/.test(location.search);
 
@@ -614,7 +628,7 @@ function render(){ if(!ctx||!G)return;
   drawBoard();
   drawCenter();
   drawPawns();
-  drawBottom();
+  ctx.save(); ctx.translate(0,Math.round(G540*0.75)); drawBottom(); ctx.restore();
   // particles
   for(var i=0;i<G.parts.length;i++){ var p=G.parts[i]; ctx.globalAlpha=Math.max(0,Math.min(1,p.life)); ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.2832); ctx.fill(); } ctx.globalAlpha=1;
 }
@@ -840,12 +854,12 @@ function onDown(e){ if(curScreen!=='s-play'||!G)return; e.preventDefault(); ac()
   var human = G.hasHuman && G.cur===0;
   if(!human)return;
   if(G.phase==='buyprompt'){
-    if(inBtn(p,BUY_BTN)){ var s=SPACES[G.buyIdx]; if(G.players[0].cash>=s.price){ doBuy(0,G.buyIdx); sfx('buy'); var rc=cellRect(G.buyIdx); burst(rc.x+CS/2,rc.y+CS/2,s.t==='prop'?GROUPS[s.group].color:'#c8a84b'); toast('You buy '+s.name+' for $'+s.price+'.'); afterResolve(0,true); } return; }
-    if(inBtn(p,PASS_BTN)){ toast('You pass on '+SPACES[G.buyIdx].name+'.'); afterResolve(0,true); return; }
+    if(inBtn({x:p.x,y:p.y-Math.round(G540*0.75)},BUY_BTN)){ var s=SPACES[G.buyIdx]; if(G.players[0].cash>=s.price){ doBuy(0,G.buyIdx); sfx('buy'); var rc=cellRect(G.buyIdx); burst(rc.x+CS/2,rc.y+CS/2,s.t==='prop'?GROUPS[s.group].color:'#c8a84b'); toast('You buy '+s.name+' for $'+s.price+'.'); afterResolve(0,true); } return; }
+    if(inBtn({x:p.x,y:p.y-Math.round(G540*0.75)},PASS_BTN)){ toast('You pass on '+SPACES[G.buyIdx].name+'.'); afterResolve(0,true); return; }
     return;
   }
-  if(G.phase==='idle'){ if(inBtn(p,PRIMARY)){ startRoll(); return; } var ci=cellAt(p); if(ci>=0)tryHumanBuild(ci); return; }
-  if(G.phase==='turnend'){ if(inBtn(p,PRIMARY)){ endTurn(); return; } var c2=cellAt(p); if(c2>=0)tryHumanBuild(c2); return; }
+  if(G.phase==='idle'){ if(inBtn({x:p.x,y:p.y-Math.round(G540*0.75)},PRIMARY)){ startRoll(); return; } var ci=cellAt(p); if(ci>=0)tryHumanBuild(ci); return; }
+  if(G.phase==='turnend'){ if(inBtn({x:p.x,y:p.y-Math.round(G540*0.75)},PRIMARY)){ endTurn(); return; } var c2=cellAt(p); if(c2>=0)tryHumanBuild(c2); return; }
 }
 cv.addEventListener('touchstart',onDown,{passive:false});
 cv.addEventListener('mousedown',onDown);

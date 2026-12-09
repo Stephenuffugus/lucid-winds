@@ -283,6 +283,19 @@ h2.sc-h{font-size:24px; color:var(--blue); font-weight:800; margin-bottom:4px}
 function $(id){ return document.getElementById(id); }
 function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e){e.preventDefault();fn();}); }
 var VW=540, VH=960, DPR=Math.min(2,window.devicePixelRatio||1);
+/* STAGE-540 dec09: on a phone taller than 9:16 the play canvas takes the whole stage height (FLEET-FIT calls this with it) instead of
+   sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
+   G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
+var G540=0;
+window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
+  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
+  VH=h; G540=h-960; c.style.height=h+'px';
+  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
+/* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
+function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
+  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+
 var BUILD='v1.0';
 /* physics constants (tuned; device feel-test pending) */
 var GRAV=1500, DAMPSEC=0.9, BUOY=760, MAXV=27, DROP_R=13;
@@ -315,7 +328,7 @@ var BLOOM_SPECIES=['bloom_dawnrose','bloom_goldeye','bloom_moonbell','bloom_embe
 function bloomSprite(seed){ seed=seed>>>0; if(seed%100<4)return spr('blooms','bloom_prismbloom'); return spr('blooms',BLOOM_SPECIES[(seed>>>3)%BLOOM_SPECIES.length]); }
 /* season art if decoded, else the base play bed, else signal caller to draw the gradient */
 function drawPlayBg(){ var im = imgReady(BG_SEASON)?BG_SEASON : (imgReady(BG_PLAY)?BG_PLAY:null);
-  if(!im) return false; ctx.drawImage(im,0,0,VW,VH); return true; }
+  if(!im) return false; S540cover(ctx,im); return true; }
 function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id; running=(id==='s-play'); if(running){ lastTs=0; requestAnimationFrame(loop); } }
 
 var LS={ get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}}, set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}} };
@@ -619,7 +632,7 @@ function render(){ if(!ctx||!G)return;
   ctx.restore();
   // screen-edge vignette (Paper Nocturne; 'multiply' so the plum corners darken the scene
   // into a natural frame instead of pasting flat purple over the green bed)
-  if(sprReady('fx','vignette_edge')){ ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=0.9; ctx.drawImage(spr('fx','vignette_edge'),0,0,VW,VH); ctx.restore(); }
+  if(sprReady('fx','vignette_edge')){ ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=0.9; S540cover(ctx,spr('fx','vignette_edge')); ctx.restore(); }
   // flash
   if(G.flash>0){ ctx.save(); ctx.globalAlpha=Math.min(0.55,G.flash); ctx.fillStyle='#eaf6ff'; ctx.fillRect(0,0,VW,VH); ctx.restore(); }
   // HUD

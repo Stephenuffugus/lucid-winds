@@ -280,6 +280,19 @@ h2.sc-h{font-size:22px; color:var(--gold); font-weight:800; margin-bottom:6px; t
 (function(){
 "use strict";
 var VW=540, VH=960;
+/* STAGE-540 dec09: on a phone taller than 9:16 the play canvas takes the whole stage height (FLEET-FIT calls this with it) instead of
+   sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
+   G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
+var G540=0;
+window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
+  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
+  VH=h; G540=h-960; c.style.height=h+'px';
+  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
+/* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
+function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
+  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+
 var cv=document.getElementById('game'), ctx=cv.getContext('2d');
 var $=function(id){ return document.getElementById(id); };
 

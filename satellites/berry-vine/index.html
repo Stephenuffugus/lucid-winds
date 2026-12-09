@@ -298,6 +298,19 @@ h2.sc-h{font-size:24px; color:var(--rose); font-weight:800; margin-bottom:4px}
 function $(id){ return document.getElementById(id); }
 function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e){e.preventDefault();fn();}); }
 var VW=540, VH=960, DPR=Math.min(2,window.devicePixelRatio||1);
+/* STAGE-540 dec09: on a phone taller than 9:16 the play canvas takes the whole stage height (FLEET-FIT calls this with it) instead of
+   sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
+   G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
+var G540=0;
+window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
+  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
+  VH=h; G540=h-960; c.style.height=h+'px';
+  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
+/* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
+function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
+  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+
 var BUILD='v1.0';
 var BALL_D=34, BALL_R=17;
 var PROJ_SPEED=820, COLLAPSE=190;
@@ -695,7 +708,7 @@ function render(){ if(!ctx||!G)return;
   // bg
   var bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,'#111a13'); bg.addColorStop(0.6,'#0c130e'); bg.addColorStop(1,'#0a0f0c'); ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
   // drop-in cosmic backdrop over the procedural gradient (fallback stays if art unloaded/missing)
-  var _bgi=bvPlayBg(); if(_bgi){ try{ ctx.drawImage(_bgi,0,0,VW,VH); }catch(e){} }
+  var _bgi=bvPlayBg(); if(_bgi){ try{ S540cover(ctx,_bgi); }catch(e){} }
   // fireflies -> drifting stars (art additive when present, else procedural glints)
   var _star=_bvSprite('fx/star_drift.png'), _starOk=_bvReady(_star);
   if(_starOk){ ctx.save(); ctx.globalCompositeOperation='lighter'; }
@@ -730,13 +743,13 @@ function render(){ if(!ctx||!G)return;
   drawShooter();
   ctx.restore();
   // constant edge vignette (art only; no procedural fallback needed)
-  var _ve=_bvSprite('fx/vignette_edge.png'); if(_bvReady(_ve)){ ctx.save(); ctx.globalAlpha=0.5; ctx.drawImage(_ve,0,0,VW,VH); ctx.restore(); }
+  var _ve=_bvSprite('fx/vignette_edge.png'); if(_bvReady(_ve)){ ctx.save(); ctx.globalAlpha=0.5; S540cover(ctx,_ve); ctx.restore(); }
   // flash
   if(G.flash>0){ var _fw=_bvSprite('fx/flash_wash.png'); ctx.save();
-    if(_bvReady(_fw)){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(0.55,G.flash*1.3); ctx.drawImage(_fw,0,0,VW,VH); }
+    if(_bvReady(_fw)){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(0.55,G.flash*1.3); S540cover(ctx,_fw); }
     else { ctx.globalAlpha=Math.min(0.4,G.flash); ctx.fillStyle='#fff2f5'; ctx.fillRect(0,0,VW,VH); } ctx.restore(); }
   if(G.dread>0){ var _vd=_bvSprite('fx/vignette_dread.png'); ctx.save();
-    if(_bvReady(_vd)){ ctx.globalAlpha=Math.min(0.9,G.dread*0.9); ctx.drawImage(_vd,0,0,VW,VH); }
+    if(_bvReady(_vd)){ ctx.globalAlpha=Math.min(0.9,G.dread*0.9); S540cover(ctx,_vd); }
     else { ctx.globalAlpha=G.dread*0.28; var vg=ctx.createRadialGradient(VW/2,VH/2,180,VW/2,VH/2,520); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(120,10,10,1)'); ctx.fillStyle=vg; ctx.fillRect(0,0,VW,VH); } ctx.restore(); }
   drawHUD();
 }

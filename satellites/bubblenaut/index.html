@@ -562,6 +562,19 @@ var L=[
 
 /* =============================== state =============================== */
 var cv, ctx, VW=540, VH=960;
+/* STAGE-540 dec09: on a phone taller than 9:16 the play canvas takes the whole stage height (FLEET-FIT calls this with it) instead of
+   sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
+   G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
+var G540=0;
+window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
+  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
+  VH=h; G540=h-960; c.style.height=h+'px';
+  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
+/* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
+function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
+  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+
 var TILE=36, COLS=15, ROWS=19, FX=0, FY=90;   // field starts under the HUD
 var grid=null, spawns={p:[],e:[]};
 var G=null;            // run state
@@ -1182,7 +1195,7 @@ var tileKey='';
 var BG_SCRIM=[0.30,0.34,0.22,0.34,0.24];
 function drawBgPlate(){
   var r=AR('bg_'+WKEY[G?G.world:0]); if(!r) return false;
-  ctx.drawImage(r.img,0,0,VW,VH);
+  S540cover(ctx,r.img);
   ctx.fillStyle='rgba(5,9,16,'+BG_SCRIM[G?G.world:0]+')'; ctx.fillRect(0,FY,VW,ROWS*TILE);
   return true;
 }
@@ -1216,7 +1229,7 @@ function drawTileLayer(){
   var key=G.level+'|'+DPRC;
   if(!tileCv||tileKey!==key){ tileCv=buildTiles(r); tileKey=key; }
   if(!tileCv) return false;
-  ctx.drawImage(tileCv,0,0,VW,VH); return true;
+  S540cover(ctx,tileCv); return true;
 }
 /* One ledge per run of '=': left cap, the middle repeated an ODD number of times with
    every other copy mirrored (so each join meets its own mirror image and the last copy
@@ -1731,7 +1744,7 @@ try{ window.__bn={
 })();
 </script>
 <script>/* fleet feedback fab ; never in the Play app (the form sends to our server) */addEventListener('load',function(){if(window.SWS_IN_TWA)return;var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'bubblenaut',surface:'satellite'});};document.head.appendChild(s);});</script>
-<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION. Not inside the portal's frame */(function(){ var framed=true; try{ framed=window.self!==window.top; }catch(e){} if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261203a').catch(function(){}); }catch(e){} } })();</script>
+<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION. Not inside the portal's frame */(function(){ var framed=true; try{ framed=window.self!==window.top; }catch(e){} if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209a').catch(function(){}); }catch(e){} } })();</script>
 <!-- FLEET-PLAY dec03 v1: one big Play. The title keeps its Play button (and the way back to the
      arcade); every other choice sits one tap down behind More. Config is the line below. -->
 <style>
