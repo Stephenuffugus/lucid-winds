@@ -70,6 +70,9 @@ async function oneRun (seed) {
       () => ({ op: 'removeArtwork', artId: anyArt() }),                                                                 // not a reviewer
       () => ({ op: 'block', otherPid: (user(d.pick(uids)) || {}).pid, on: true }),
       () => ({ op: 'report', artId: anyArt(), cardId: anyCard(), sid: s.id, reason: 'rude' }),
+      () => ({ op: 'cards', cardIds: Array.from(new Set([anyCard(), anyCard(), anyCard()])) }),                         // (job 309) other people's cards, through the door
+      () => ({ op: 'mine', list: d.pick(['cards', 'met', 'blocks', 'made']) }),
+      () => ({ op: 'artworks', artIds: [anyArt()] }),
       () => ({ op: d.pick(core.OPS.filter(o => o !== 'leave').concat('toString', 'constructor', 'x')), sid: junk(), code: junk(), rev: junk(), cards: junk(), yes: junk(), artId: junk(), cardId: junk(), title: junk(), medium: junk(), kind: d.pick([junk(), 'paper']), jpegBase64: junk(), displayName: junk(), ageOk: d.pick([junk(), true]), otherPid: junk(), on: junk(), reason: junk(), words: junk() }),
     ])() }
   }
@@ -91,7 +94,8 @@ async function oneRun (seed) {
     if (x < 96) { const r = sessions(true); return r.length ? { uid: uidOf(d.pick(r).data.hostPid), req: { op: 'tradeLeave', sid: d.pick(r).id } } : null }
     if (x < 98) return { uid, req: { op: 'leave' } }
     return d.chance(0.5) ? { uid: 'REVIEWER', reviewer: true, req: { op: 'removeArtwork', artId: anyArt() } }
-      : d.chance(0.3) ? { uid: 'REVIEWER', reviewer: true, req: { op: 'clearName', pid: (user(d.pick(uids)) || {}).pid } } : null   // (job 287: a rude name taken down)
+      : d.chance(0.3) ? { uid: 'REVIEWER', reviewer: true, req: { op: 'clearName', pid: (user(d.pick(uids)) || {}).pid } }   // (job 287: a rude name taken down)
+      : { uid: 'REVIEWER', reviewer: true, req: d.chance(0.6) ? { op: 'reports' } : { op: 'closeReport', artId: anyArt(), outcome: d.pick(['taken_down', 'name_cleared', 'no_action']) } }   // (job 309: the reviewer reads reports)
   }
   const next = () => { for (;;) { const x = bigArtist && d.chance(0.5) ? 0.9 : d.next(), r = x < 0.5 ? onward() : x < 0.68 ? cheat() : honest(); if (r) { r.req = Object.assign({ requestId: w.id() }, r.req); return r } } }
 

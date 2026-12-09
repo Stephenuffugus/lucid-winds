@@ -85,6 +85,8 @@ The director's nine rulings on job 287's "Still wrong" and the app builders' two
 6. **A report, once.** The first report of an artwork by a person stays; again is `already: true`, nothing spent, nothing changed (job 287 kept the newest words instead; `edges.js` follows).
 7. **Both endings.** The first two orders of every race are chosen on purpose (one request whole, then the other; both ways). In random orders the deciding yes (a dozen reads) almost never finished before a leave or a retire (four or five).
 8. **Known limit**, in SPEC section 10.
+- **The owner's, left as they were (named once):** finding 4 (the shared project's open `poc_*` rules) and finding 3's request-log exclusion in the console; finding 8, a limit for the whole house on stored pictures (his numbers); finding 16, whether a taken-down picture may come back through review; how long swap records (`cwTrades`) and reports are kept.
+- **Also added to the random runs:** other people's cards asked through `cards`, every `mine` list, `artworks`, and the reviewer's `reports` and `closeReport`; the watcher checks every answer for another person's sign-in (promise 5).
 
 ## The proof after job 309
 (filled in at the end of the job, below)

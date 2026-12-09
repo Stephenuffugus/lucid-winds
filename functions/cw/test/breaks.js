@@ -15,7 +15,7 @@ const breaks = [
   ['the limit of 100', "if (art.made >= CAPS.cardsPerArtwork) refuse('full')", ''],
   ['"you do not have that card", when retiring', "const me = await myself(c), card = await c.d.get(cardPath(c.req.cardId))\n      if (!holds(card, c.uid))", "const me = await myself(c), card = await c.d.get(cardPath(c.req.cardId))\n      if (!card || card.status !== 'held')"],
   ['the block, everywhere', 'return found.some(Boolean)', 'return false'],   // (job 287: the block now also reads the two account records)   // (its second look alone can only be reached by force: see "a blocked pair" in attacks.js)
-  ['the reviewer mark', "if (!c.reviewer) refuse('not_reviewer')", ''],
+  ['the reviewer mark', "if (!c.reviewer) refuse('not_reviewer')\n      if (!isId(c.req.artId)) refuse('bad_request')", "if (!isId(c.req.artId)) refuse('bad_request')"],   // (job 309: the mark is also on reports and closeReport; this is removeArtwork's)
   ['the receipt for a soft or a full answer', "if (!READS[req.op]) c.d.create(c.receiptPath, { uid: c.uid, op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.keepUntil() })", ''],   // (job 287: the line gained READS and body; job 309: its ttl is keepUntil)
   ['the pid in place of the uid on an artwork', 'artistPid: me.pid, artistName: me.displayName', 'artistPid: me.pid, artistName: c.uid'],
 ]
