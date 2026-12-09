@@ -11,7 +11,8 @@ The law is SPEC.md (section 10 at its end lists every place the server differs).
   - [x] 5 reviewer: `reports {after?}` (open, newest first, 20 a page, never who; counted as reads) and `closeReport {artId, outcome}`; test/doors/reviewer.js
   - [x] 6 a report: first answers words; the same person again (any copy of the artwork) `already: true` with words, spends nothing; the cap says it is about reports; test/doors/reports.js; edges.js follows (the first words stay)   - [x] 7 orders.js: the first two orders of every race chosen on purpose (one whole, then the other, both ways); the two races must reach (moved) and (stayed): 1 and 79 of 80 each
   - [x] 8 SPEC section 10 item 9: the known limit (a few hundred hidden bytes nobody is shown)
-  - [ ] 9 SPEC and README true
+  - [x] 9 SPEC section 10, README (job 309's dated part first), NOTES "The last doors", WIRING parts 2 to 5 made true
+  - [ ] the proof: random.js 2,000 (first run on ruling 4's core in /tmp/job309/random.log; again after 5 and 6), breaks.js, every doors and second-eyes test; numbers into NOTES "The proof after job 309"
   If core.js changes: `node test/attacks.js`, `node test/random.js --runs 2000`, `node test/breaks.js`, every file in test/second-eyes/ and test/doors/ (each needs CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js).
 
 NEXT: the 2,000 runs are running on ruling 4's core (log /tmp/job309/random.log, pid in random.pid); ruling 6 (patch in /tmp/job309/patch6.py), 7 (patch7.py), 8, 9; then breaks.js and the 2,000 again (5 and 6 touch report); then start the 2,000 runs in the background.

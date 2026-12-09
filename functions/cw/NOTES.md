@@ -30,30 +30,10 @@ Sealing (`sealed` is false, `addCopy` obeys it, nothing sets it). Cards of a del
 It stops the same file and a lazy copy. Cropping, turning, or a mark far from the drawing gets past it. A blank card can be issued once, by one person, ever. A band record remembers the newest 4,000 pictures; small drawings nearly all share the same bands, so after 4,000 of them the oldest are no longer compared. The measurement used drawings made by a program, not real ones.
 
 ## The rules, line by line (`firestore-rules-cw-block.txt`). READ, NOT RUN
-Every one also has `allow write: if false`: no phone can make, change or delete a card, a count, a table or a cap.
-
-| Record | Who may read | The line | The attack it stops |
-|---|---|---|---|
-| `cwUsers/{uid}` | that person | `get: request.auth.uid == uid` | looking up someone's name, showcase or tables |
-| `.../met`, `blocks`, `made` | that person | `read: ... uid == uid && list in [...]` | seeing whom someone met or blocked |
-| `.../artists` | nobody | not in that list | |
-| `cwArtworks/{artId}` | signed in, with its id | `get: request.auth != null` (no list) | browsing strangers' art |
-| `.../pic/full`, `.../pic/small` | NOBODY (job 287) | `read: if false` | running up the bill by reading a picture again and again: pictures go out only through `picture`, counted |
-| `cwCards/{cardId}` | its holder | `get, list: resource.data.holderUid == request.auth.uid` | finding out who holds a card (ids can be guessed from the artwork's, so this line matters) |
-| `cwSessions/{sid}` | the two people | `get: cwMine(resource.data)` | watching someone else's table |
-| `cwTrades/{tradeId}` | the two people | `get: cwMine(resource.data)` | following a card from hand to hand |
-| `cwPeople` | nobody | `read: if false` | turning a name tag into an account |
-| `cwNames` | nobody | `read: if false` | finding an account by its name |
-| `cwReports` | nobody | `read: if false` (all below it too) | finding out who reported you |
-| `cwReceipts` | nobody | `read: if false` | reading a code or an answer |
-| `cwLimits`, `cwShas`, `cwBands` | nobody | `read: if false` | |
-| `cwBlocks` | nobody | `read: if false` | learning who blocked whom, or the sign-in behind a tag |
-| `cwShort` | nobody | `read: if false` | reading the short codes of live tables |
-
-Trades can be read one by one, not listed: no screen in the spec needs the list.
+Since job 309 every line is the same: `allow read: if false; allow write: if false;`, for every `cw` record and list (16 blocks). No phone reads or writes any of it; the function is the only door. What the door hands to whom is `may-read.js` `throughDoor` (the old table, below, minus finished trades), and the read asks (`me`, `artworks`, `cards`, `mine`) are counted per person per day. Job 271's table, kept for what each record is: `cwUsers/{uid}` and its `met`, `blocks`, `made` (the person, through `me` and `mine`); `cwArtworks/{artId}` (anyone signed in with the id, through `artworks`); its pictures (through `picture` only); `cwCards/{cardId}` (its holder, through `cards` and `mine`; anyone else is told "missing", as if it were not there); `cwSessions/{sid}` (its two people, through `tradeLook`); `cwTrades` (nobody now); `cwPeople`, `cwNames`, `cwReports`, `cwReceipts`, `cwLimits`, `cwShas`, `cwBands`, `cwBlocks`, `cwShort` (nobody; the reviewer reads reports through `reports`).
 
 ## Attack these first (the weakest places)
-1. ~~**Phones reading the database directly:** no cap holds that bill.~~ Pictures: mended (job 287). Records without pictures (artworks, cards, tables) are still read from the phone: small, but uncounted.
+1. ~~**Phones reading the database directly:** no cap holds that bill.~~ Pictures: mended (job 287). Every other record: mended (job 309, the rules refuse all reads). Left: whether the database bills a refused read (only a real bill shows it).
 2. **The rules have never run.** `cwMine` looks up the caller's profile from inside a rule; try it with a person who has no profile, who left, and with a live listener.
 3. **The database in memory is our own.** It was written by the same hands as the core. The real one locks differently (it makes the second one wait instead of running it again) and has not been tried: run two real phones confirming at once before anyone trusts this. The picture cleaner is also hand-written: try it on real files from many phones.
 
@@ -94,4 +74,18 @@ Whether the rules really refuse `pic/*` (they were read, not run); whether a ref
 - `attacks.js`: 21 of 21 named, 16 of 16 others. `breaks.js`: 12 of 12 caught (two of its search lines follow the code: the block now reads four records, the receipt line gained `READS` and `body`).
 - `test/shell.js`: NOT RUN (it needs the real Firebase packages, not on this box); its leave line follows ruling 2. Its checks of the rules text were run by hand: 16 blocks, every one `allow write: if false`, every collection the core touches has a rule.
 - `test/second-eyes/`: pictures 5 of 5, app-needs 8 of 8 (the test server on port 8984 included), people 5 of 5, edges 2 of 2 (finding 16 still shown: left), door 4 of 4, files 11 files same pixels and 3 of 3 hiding places, load 2 of 2, storage runs, orders 20 held and 1 broke (finding 10's late addCopy: left). Two of the orders races (the last yes against leaving, and against retiring) reached only one ending in 80 orders this time; the promise held in every one.
+
+## The last doors (9 Dec 2026, job 309)
+The director's nine rulings on job 287's "Still wrong" and the app builders' two asks. Tests in `test/doors/`, each written to show the fault first.
+1. **No record read from a phone.** Rules all `if false`. What the app read (its NOTES table of job 298, and its `src/`: `Desk.me`, `Arts`, the wallet's card and lists, `met`, `blocks`, `made`) is `me`, `artworks`, `cards`, `mine`, 1,000 asks a person a day, apart from the 600 calls (a phone at a table looks often). A list page is 20, so the dearest ask is 21 reads and 1 write. `reads.js`.
+2. **The house, from the bill.** A count for the whole house exists only to stop a bill, so each lane's house is 500 people's day: 350,000 calls and 2,000,000 looks a copy. 499 accounts can not shut a stranger out, 500 can, one never can, and leaving is never refused (`house.js`). The worst day is about $55 (WIRING.md part 5, with the arithmetic): the price of not letting 29 accounts close the house. The count is in each copy's memory: with three copies each counts alone (500 accounts still needed for any one; the worst day half as much again), and a copy that starts again forgets.
+3. **Decodes.** The header (size on disk, the JPEG markers, width and height) was already read before any decode; now every decode is counted, 50 a person a day (`CAPS.decodes` = 2 x 20 + 10), even when the answer is no. One account's day of decodes: about 27 to 37 s of this box, was 600 decodes and 4 minutes. `decodes.js`. Not done: refusing an exact repeat on its sha before decoding (it would save the 50, not the bill; the ration already holds it).
+4. **Request ids (finding 10, whole).** `<ms base 36>-<8 to 54 signs>`, good from an hour ahead to a day old, refused unread otherwise with `now` so the phone can set its clock. A receipt lives until `max(now, the id's time) + a day`, so a request can not outlive it. The phone's clock may be wrong: hence `request_clock` with `now`, and the README's offset. `ids.js`, `orders.js` (the late addCopy and the late leave are HELD). The random runs now send a repeat over a day old and expect it refused, with nothing saved.
+5. **The reviewer.** `reports` lists the per-artwork summaries that have `openLast` (only open ones do), newest first; `closeReport` sets the outcome and takes `openLast` away. "Taken down" and "name cleared" are refused until they are true, so the list can not say a thing that did not happen. Not in the list: the "not a copy" review asks (`cwReports/same-<sha>`): they still need the console (marked `kept` there).
+6. **A report, once.** The first report of an artwork by a person stays; again is `already: true`, nothing spent, nothing changed (job 287 kept the newest words instead; `edges.js` follows).
+7. **Both endings.** The first two orders of every race are chosen on purpose (one request whole, then the other; both ways). In random orders the deciding yes (a dozen reads) almost never finished before a leave or a retire (four or five).
+8. **Known limit**, in SPEC section 10.
+
+## The proof after job 309
+(filled in at the end of the job, below)
 

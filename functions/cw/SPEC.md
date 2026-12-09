@@ -74,7 +74,7 @@ Front: "No. 3". Back: "3 of 5 made", and when it applies "1 retired", "1 lost", 
 ## 9. What Phase 2 does not have
 Sets, events, class mode, prints by post, anything for children, any message between people, any public page, any list of other people's cards, any selling, any fee.
 
-## 10. Where the server differs from this spec (one list; made true 9 Dec 2026, job 287)
+## 10. Where the server differs from this spec (one list; made true 9 Dec 2026, jobs 287 and 309)
 The promise (section 1) is unchanged: every line of it holds, and is checked after every save in 2,000 random runs.
 Why each one is so: `NOTES.md` (job 271's departures) and the second eyes paper (`CARD-WORKSHOP-SECOND-EYES.md`).
 
@@ -85,7 +85,10 @@ Why each one is so: `NOTES.md` (job 271's departures) and the second eyes paper 
 4. A block is also kept against the two sign-ins (`cwBlocks`, read by nobody), so leaving and joining again with the same account does not shed it. A new account (another sign-in) does.
 5. `leave`: the leaver's tag and name also come off their old tables ("someone who left") and out of the blocks lists of people who blocked them. Its "done" is kept 30 days (other receipts: a day), so a leave that turns up late can not close a new account. It answers with words.
 
-**Pictures (the bill)**
+**Reading (the bill)**
+- **No record is read from the database by a phone at all** (job 309): the rules refuse every read of every `cw` collection, as they refuse every write. Section 3's "Read:" lines say who the SERVER hands each record to, through its door: `me {}` (my profile), `artworks {artIds: [1 to 20]}` (any signed-in person with the id), `cards {cardIds: [1 to 20]}` (only its holder; anyone else is answered as if it were not there), `mine {list: cards | met | blocks | made, after?}` (20 a page), `tradeLook` (a table, its two people), `picture`. A finished trade (`cwTrades`) is handed to nobody. Each of `me`, `artworks`, `cards`, `mine` is one of 1,000 asks a person a day (`CAPS.reads`), apart from the 600 calls.
+
+**Pictures**
 6. No picture is ever read from the database by a phone: the rules refuse `cwArtworks/{artId}/pic/*`. The artwork has no `thumb`; the small picture (150 x 210, made by the server) is its own record `cwArtworks/{artId}/pic/small` beside `pic/full`. New operation `picture {artId}` (the big one) or `picture {artIds: [up to 20]}` (small ones) hands them out to whoever may read the artwork, counted: 300 asks a person a day (`CAPS.pictures`). No receipt keeps a picture.
 7. Cards and tables keep no picture. A table keeps no title and no artist's name either: each card on it is only `{cardId, artId, number}`; the phone reads the artwork (title, artist) and its picture. So a take-down reaches every table at its next read. A take-down also renames the artist's own "made" list.
 8. The picture cleaner keeps only the coding tables a scan really uses (a note hidden in an unused table is dropped); the same pixels come out.
@@ -101,11 +104,13 @@ Why each one is so: `NOTES.md` (job 271's departures) and the second eyes paper 
 13. A receipt keeps a fingerprint of its request: the same request id with another body or another operation is refused (`bad_request`), not answered with the old answer.
 14. A whole request is measured before anything in it is read: more than 450 K signs or deeper than 8 is refused.
 15. The answer to `tradeOpen` (the codes) is kept in its receipt for a day, read by nobody. Receipts of someone who leaves are emptied, not deleted.
-16. Caps a person a day, in `CAPS`: as written, plus 300 picture asks and 10 wrong typed codes. Asking a near repeat for review counts as a report, not an artwork. In front of them, in each running copy's memory (`shell.js`): 700 calls a person a day (every call counts, wrong ones and repeats too), then 20,000 for the whole house; `tradeLook` has its own 3,000 a person; leaving is never refused by a shared count (only the same person asking more than 100 times a day).
-17. `report`: an artist can not report their own work; one person's reports of one artwork are one report (the newest words); `cwReports/art-{artId}` counts the different people, for a list "most people first".
+16. Caps a person a day, in `CAPS`: as written, plus 300 picture asks, 10 wrong typed codes, 1,000 read asks and 50 picture decodes (job 309: the day's 20 artworks twice, plus ten; counted even when the answer is no; a file its header refuses is never decoded). Asking a near repeat for review counts as a report, not an artwork. A used-up count answers "cap" with `about` and words that say which. In front of them, in each running copy's memory (`shell.js`), two lanes: calls (700 a person a day, every call counts, wrong ones and repeats too) and looks (`tradeLook` and the read asks: 4,000 a person). Each lane's house count is 500 people's day (350,000 calls, 2,000,000 looks a copy), so no group of fewer than 500 accounts can get a stranger refused (job 309). Leaving is never refused by a shared count (only the same person asking more than 100 times a day).
+17. `report`: an artist can not report their own work; one person's report of one artwork is ONE report: the first stays, and sending it again (any copy, or from a table) answers `already: true` with words and spends nothing (job 309). The first answers with words. `cwReports/art-{artId}` counts the different people.
 18. `issuedAt` on an artwork is the day only.
 
 **Records and settings**
-19. New records: `cwPeople/{pid}`, `cwUsers/{uid}/made/{artId}`, `cwUsers/{uid}/artists/{pid}`, `cwArtworks/{artId}/pic/small`, `cwBlocks/{hash}`, `cwShort/{code}`, `cwReports/art-{artId}`, `cwReports/name-{pid}` (a clearName's own notes). All read by nobody except `made` (its owner). The transaction object has one more verb, `list`, used by `leave` and `clearName`, and `block` when taken back.
+19. New records: `cwPeople/{pid}`, `cwUsers/{uid}/made/{artId}`, `cwUsers/{uid}/artists/{pid}`, `cwArtworks/{artId}/pic/small`, `cwBlocks/{hash}`, `cwShort/{code}`, `cwReports/art-{artId}` (with `openLast` while it is open), `cwReports/name-{pid}` (a clearName's own notes). All read by nobody from a phone. The transaction object has one more verb, `list`, used by `leave`, `clearName`, `block` when taken back, `mine` (a page in the order of the ids) and `reports` (newest first).
 20. Memory is 512 MiB, not the smallest there is (pictures decoded back to back reached 413 MB).
+21. **The reviewer reads reports through the door** (job 309; section 7's "readable in the database console" is no longer the only way): `reports {after?}`, the open ones newest first, 20 a page, never who; `closeReport {artId, outcome}` with taken_down, name_cleared or no_action. Reviewer only (the same mark as `removeArtwork`); its reads are counted.
+22. **A request id says when it was made** (job 309): `<ms since 1970 in base 36>-<8 to 54 letters, digits or ->`. Good from an hour before that time to a day after; else refused with words before anything is read. A receipt is kept until its id can no longer be sent, so a request can never outlive its receipt (section 1, line 6, also for a request that arrives a day late).
 

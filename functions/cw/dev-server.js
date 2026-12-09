@@ -1,6 +1,6 @@
 /*
  * A test server for the app's builders: the real core over a database in memory. Nothing is kept when it stops.
- *   node functions/cw/dev-server.js 8983 --test
+ *   node functions/cw/dev-server.js 8984 --test
  * Who is calling is simply believed (the x-cw-uid header). That is why it will not start without --test,
  * answers only this machine, and must never be put on the internet. README.md says how to call it.
  */
@@ -10,7 +10,7 @@ const core = require('./core.js'), makeStore = require('./memstore.js'), picture
 
 const port = Number(process.argv[2])
 if (!process.argv.includes('--test') || !Number.isInteger(port)) {
-  console.error('This server believes anyone about who they are, so it is for tests only.\nStart it with: node dev-server.js 8983 --test')
+  console.error('This server believes anyone about who they are, so it is for tests only.\nStart it with: node dev-server.js 8984 --test')
   process.exit(1)
 }
 let store = makeStore(), moved = 0
