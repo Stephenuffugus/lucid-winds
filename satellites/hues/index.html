@@ -288,7 +288,9 @@ if(!inTWA){
     transform:translateY(115%);visibility:hidden;box-shadow:none}
   /* it slides in; on Next it is gone at once, so it never lies over the pad while the next clock runs */
   .sheet.show{transform:translateY(0);visibility:inherit;transition:transform .34s cubic-bezier(.2,.85,.25,1)}
-  .sh-scroll{overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}
+  /* 9 Dec 2026: the box is 10px wider than the column on each side, because the current round's row (.cur) is. It was
+     not, so the review scrolled sideways and a desktop scrollbar lay against the figures. */
+  .sh-scroll{overflow-y:auto;flex:1 1 auto;min-height:0;margin:0 -10px;padding:0 10px;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent;-webkit-overflow-scrolling:touch}
   .sh-runhdr{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-faint);margin:18px 0 4px}
   .sh-runcols{display:flex;gap:10px;margin-bottom:2px}
   .sh-runcols span{flex:1;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint);padding-left:2px}
@@ -318,13 +320,24 @@ if(!inTWA){
   .bd-next{flex:0 0 auto;margin-top:14px;width:100%;padding:17px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;
     letter-spacing:.16em;text-transform:uppercase;font-size:15px}
   .bd-next:active{transform:scale(.98)}
+  /* a short phone: the verdict, every points row and the total fit above Next without a scroll */
+  @media (max-height:720px){
+    .sheet{padding-top:10px}.sh-close{font-size:20px;margin-bottom:0}.sh-sim{font-size:12px;line-height:15px;margin-bottom:1px}
+    .sh-life{font-size:12px;line-height:15px;margin-bottom:4px}.sh-bar{height:6px;margin-bottom:5px}
+    .sh-points{font-size:12px;line-height:16px}.prow{padding:1px 0}.sh-total{font-size:20px;line-height:22px;margin:3px 0 4px}
+  }
   .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:320px;margin:4px auto 18px}
   .chip{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--ink-dim)}
   .chip .pair{display:flex;width:40px;height:24px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
   .chip .pair span{flex:1}
 
   /* ---------- RESULT ---------- */
-  #result{justify-content:center;align-items:center;text-align:center}
+  /* centered by auto margins: justify-content:center cut the top off a result taller than the screen, out of reach */
+  #result{justify-content:flex-start;align-items:center;text-align:center}
+  #result>:first-child{margin-top:auto}#result>:last-child{margin-bottom:auto}
+  /* a long Endless run: small pairs without figures, so the score, the coins and Play again stay on one screen */
+  .chips.many{gap:5px}.chips.many .chip{font-size:0;gap:0}.chips.many .chip .pair{width:22px;height:14px;border-radius:4px}
+  .chips.many:not(:empty)~.streak-big{display:none}
   #result .kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-dim)}
   #result h2{font-family:var(--serif);font-size:44px;line-height:1;margin:8px 0 4px}
   #result h2.italic{font-style:italic}
@@ -333,6 +346,7 @@ if(!inTWA){
   .coin-earn{font-family:var(--mono);color:var(--coin);font-size:15px;font-weight:600;margin:10px 0 2px}
   .squares{font-size:25px;letter-spacing:5px;margin:14px 0 4px}
   .streak-big{font-size:15px;color:var(--warn);font-weight:600;margin-bottom:22px}
+  @media (max-height:720px){#result h2{font-size:36px}#result .big{font-size:44px;margin:4px 0}}
   .res-actions{display:flex;flex-direction:column;gap:9px;width:100%;max-width:300px}
   .res-actions button{padding:14px;min-height:48px;border-radius:14px;font-weight:600;font-size:14px;letter-spacing:.03em}
   #shareModal button{min-width:48px;padding:0 18px;border-radius:14px;font-weight:600;font-size:14px}   /* H1: Close measured 38px wide */
@@ -364,6 +378,8 @@ if(!inTWA){
     background:var(--ink);color:#0a0a0c;padding:11px 22px;border-radius:30px;font-size:13px;font-weight:600;
     transition:all .3s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast{width:max-content;max-width:calc(100vw - 32px);text-align:center}
+  html[data-hues="result"] .toast{bottom:auto;top:calc(6px + env(safe-area-inset-top))}   /* it lay on the result's Menu button */
 </style>
 <script>/* H1 D01 (2026-10-08): Hues owns its screen. The shared music module holds its card, pill, toast and chip here; a new
    song is shown at a break, back on the menu after a finished set (SWSMusic.reveal), never at boot or mid round. */window.SWS_MUSIC_HOLD=true;</script>
@@ -438,9 +454,9 @@ if(!inTWA){
         <div class="sh-life" id="shLife"></div>
         <div class="sh-bar"><div id="shBar"></div></div>
         <div class="sh-points" id="shPoints"></div>
+        <div class="sh-total" id="shTotal"></div>
         <div class="sh-stage" id="shStage"></div>
         <div class="sh-notes" id="shNotes"></div>
-        <div class="sh-total" id="shTotal"></div>
         <div class="sh-runhdr" id="shRunHdr">This run</div>
         <div class="sh-runcols"><span>Target</span><span>Yours</span></div>
         <div class="sh-runlist" id="shRunList"></div>
@@ -887,7 +903,7 @@ function finish(){
   return dailyResult();}
 function setActions(b){const el=$("resActions");el.innerHTML="";b.forEach(x=>{const e=document.createElement("button");e.className=x.cls;e.textContent=x.label;e.onclick=x.fn;el.appendChild(e);});}
 function payout(){if(G.coinsRun>0)addCoins(G.coinsRun);missionEvent("coinsEarned",G.coinsRun);}
-function renderRoundChips(){const el=$("resChips");el.innerHTML="";
+function renderRoundChips(){const el=$("resChips");el.innerHTML="";el.classList.toggle("many",G.history.length>12);
   G.history.forEach(h=>{const tc=rgbStr(hsv2rgb(h.t.h,h.t.s,h.t.v)),yc=rgbStr(hsv2rgb(h.y.h,h.y.s,h.y.v));
     const c=document.createElement("div");c.className="chip";
     c.innerHTML=`<div class="pair"><span style="background:${tc}"></span><span style="background:${yc}"></span></div>${closeness(h.dE).pct}%`;el.appendChild(c);});}
