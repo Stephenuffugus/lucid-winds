@@ -49,6 +49,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .scatter svg{position:absolute;inset:-1px;width:72px;height:72px;transform:rotate(-90deg)}
 .scatter circle{fill:none;stroke:var(--ember);stroke-width:2;stroke-linecap:round}
 .scatter.cool{color:var(--paper-dim)}
+/* Scatter waits off screen until a hunter comes; then a hand presses it and three words say what it is for (job 295) */
+.scatter{transition:opacity .5s,transform .5s}.scatter.off{opacity:0;transform:scale(.4);pointer-events:none}
+.hand{position:absolute;left:50px;bottom:calc(54px + env(safe-area-inset-bottom,0px));width:30px;height:30px;margin:0 0 -15px -15px;border-radius:50%;
+  background:rgba(255,246,228,.45);border:1.5px solid rgba(10,9,16,.4);pointer-events:none;opacity:0;transition:opacity .3s}
+.hand.on{opacity:1;transform:translate(16px,26px) scale(1.12)}.hand.on.press{animation:press .9s ease-in-out infinite}
+.hand::after{content:'';position:absolute;left:-3px;top:-3px;width:33px;height:33px;border-radius:50%;border:1.5px solid rgba(255,246,228,.85);opacity:0}
+.hand.on.press::after{animation:rip .9s ease-out infinite}
+@keyframes press{0%,100%{transform:translate(16px,26px) scale(1.12)}45%,62%{transform:translate(5px,13px) scale(.88)}}
+@keyframes rip{0%,46%{opacity:0;transform:scale(1)}50%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+.tip{position:absolute;left:98px;bottom:calc(43px + env(safe-area-inset-bottom,0px));font:500 16px var(--body);color:var(--paper);text-shadow:0 1px 10px rgba(0,0,0,.8);white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}
+.tip.on{opacity:1}
+body.lefty .hand{left:auto;right:50px;margin:0 -15px -15px 0}body.lefty .tip{left:auto;right:98px}
 .hint{position:absolute;left:16px;right:16px;top:108px;text-align:center;font-family:var(--body);font-size:13px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   color:var(--paper);text-shadow:0 1px 12px rgba(0,0,0,.6);opacity:0;transition:opacity .6s}
 .hint.on{opacity:.95}
@@ -72,7 +84,7 @@ h2{font-family:var(--display);font-weight:400;font-size:28px;margin:0 0 4px;text
 .tally div.big b{font-family:var(--display);font-size:34px;color:var(--ember)}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .btn.sm{min-width:0;min-height:48px;padding:11px 15px;font-size:13px}
-.hud.clean .count,.hud.clean .place,.hud.clean .scatter,.hud.clean .hint,.hud.clean #snd{display:none}
+.hud.clean .count,.hud.clean .place,.hud.clean .scatter,.hud.clean .hint,.hud.clean #snd,.hud.clean .hand,.hud.clean .tip{display:none}
 .hud.clean .tools{opacity:.35}
 .best{line-height:1.7}
 .eves{display:flex;gap:0;justify-content:center;margin-top:14px}
@@ -98,6 +110,11 @@ body.lefty .scatter{left:auto;right:14px}
 .ver{margin-top:10px;font-size:12px;letter-spacing:.08em;color:var(--paper-dim);text-align:center}
 .privacy{display:inline-block;min-height:48px;line-height:48px;padding:0 14px;font-size:12px;letter-spacing:.08em;color:var(--paper-dim)}
 .note{font-size:13px;color:var(--paper-dim);margin:-8px 0 18px;line-height:1.4}
+/* one way in: one big button; everything else waits behind one small door (job 295) */
+.btn.go.big{min-width:260px;padding:17px 28px;font-size:18px;letter-spacing:.03em}
+.btn.door{min-height:48px;background:rgba(10,9,16,.5);color:var(--paper);font-size:14px}
+.more{display:none;flex-direction:column;gap:10px;align-items:center}#title.open .more{display:flex}#title.open .door{display:none}
+.more .eves{margin-top:0}.evelabel{margin-top:8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-dim)}
 </style>
 </head>
 <body>
@@ -114,6 +131,7 @@ body.lefty .scatter{left:auto;right:14px}
   <button class="scatter" id="scatter" aria-label="Scatter the flock">
     <svg viewBox="0 0 72 72"><circle id="ring" cx="36" cy="36" r="34.5" stroke-dasharray="216.8" stroke-dashoffset="0"/></svg>Scatter
   </button>
+  <div class="hand" id="scatterHand"></div><div class="tip" id="scatterTip"></div>
   <div class="hint" id="hint"></div>
 </div>
 
@@ -122,11 +140,15 @@ body.lefty .scatter{left:auto;right:14px}
     <h1 id="gameTitle">Murmur</h1>
     <p class="sub">Lead the starlings through seven evenings.<br>They follow where your finger has been.</p>
     <div class="btns">
-      <button class="btn go" id="bSeason">Begin the season</button>
-      <button class="btn" id="bMig">Migration</button>
-      <div class="row"><button class="btn sm" id="bDaily">Today&rsquo;s stop</button><button class="btn sm" id="bLong">Long dusk</button><button class="btn sm" id="bFree">Open sky</button></div>
+      <button class="btn go big" id="bSeason">Begin the season</button>
+      <button class="btn sm door" id="bMore" aria-expanded="false" aria-controls="more">More ways to fly</button>
+      <div class="more" id="more">
+        <button class="btn" id="bMig">Migration</button>
+        <div class="row"><button class="btn sm" id="bDaily">Today&rsquo;s stop</button><button class="btn sm" id="bLong">Long dusk</button><button class="btn sm" id="bFree">Open sky</button></div>
+        <div class="evelabel">Pick an evening</div>
+        <div class="eves" id="eves"></div>
+      </div>
     </div>
-    <div class="eves" id="eves"></div>
     <div class="best" id="best"></div>
     <div class="devline" id="devline"></div>
     <a class="privacy" href="privacy.html">Privacy</a>
@@ -178,7 +200,7 @@ body.lefty .scatter{left:auto;right:14px}
 const $=id=>document.getElementById(id);
 /* RENAME: the one place the player-visible title lives (see NOTES.md, Rename list) */
 const GAME_TITLE='Murmur';
-const VERSION='1.2.3';
+const VERSION='1.2.4';
 /* The title shows the name only: Murmur is on the arcade's front row (job 38, 4 Dec). The version sits small at the foot of the pause sheet.
    Set IN_DEVELOPMENT back to true only for unseen work: it prints "In development" under the title. */
 const IN_DEVELOPMENT=false;
@@ -632,7 +654,7 @@ function drawGhost(){if(!ghost)return;const k=ghost.t/ghost.dur,fade=clamp(k*6,0
   if(ghost.rip){for(const t0 of ghost.rip){const a=k*ghost.dur-t0;if(a>0&&a<.6){ctx.strokeStyle=`rgba(255,246,228,${fade*(1-a/.6)*.8})`;ctx.lineWidth=1.5*S;ctx.beginPath();ctx.arc(ghost.x,ghost.y,r+a*80*S,0,TAU);ctx.stroke()}}}}
 const ease=k=>k<.5?2*k*k:1-2*(1-k)*(1-k);
 const G={
- drag:()=>({dur:3.6,at:k=>{const a=k*TAU;return[W/2+Math.sin(a)*W*.3,GY*.42+Math.sin(a*2)*GY*.12,k<.06||k>.94?0:1]}}),
+ drag:()=>({dur:3.6,drag:1,at:k=>{const a=k*TAU;return[W/2+Math.sin(a)*W*.3,GY*.42+Math.sin(a*2)*GY*.12,k<.06||k>.94?0:1]}}),
  fig:()=>{if(!fig)return null;const pts=fig.pts,cl=CLOSED[fig.name];return{dur:3.2,at:k=>{const f=k*(cl?pts.length:pts.length-1),i=Math.min(pts.length-1,f|0),j=cl?(i+1)%pts.length:Math.min(pts.length-1,i+1),u=f-i;return[lerp(pts[i][0],pts[j][0],u),lerp(pts[i][1],pts[j][1],u)]}}},
  falcon:()=>{if(falc.st!=='mark')return null;const dx=falc.ax-falc.x,dy=falc.ay-falc.y,d=Math.hypot(dx,dy)+.01,nx=-dy/d,ny=dx/d,sd=((W/2-cenX)*nx+(GY*.45-cenY)*ny)>=0?1:-1,x0=cenX,y0=cenY;
    return{dur:1.3,at:k=>[x0+nx*sd*150*S*ease(k),y0+ny*sd*150*S*ease(k)]}},
@@ -662,10 +684,20 @@ const draw=n=>Math.max(1,Math.round(n*clamp(BAL.big/Math.max(1,total()),BAL.bigF
 function recruits(n){n=draw(n);
   const side=Math.random()*3|0;let x,y;if(side===0){x=-20;y=Math.random()*GY*.7}else if(side===1){x=W+20;y=Math.random()*GY*.7}else{x=Math.random()*W;y=-20}
   for(let i=0;i<n;i++)addBird(x+(Math.random()-.5)*50*S,y+(Math.random()-.5)*50*S,0,0);
-  if(stats)stats.recruits+=n;
+  if(stats)stats.recruits+=n;return n;
 }
+/* Scatter is not on the screen before it can help. The first hunter of a player's life brings the button in, with a hand
+   pressing it and three words beside it; from then on it stays. A save from before this (any evening played, or the
+   falcon already met) shows it from the start as it always did (job 295). */
+const scatterKnown=()=>!!(seen['l.scatter']||seen['g.falcon']||seen['g.hawk']||seen['g.scatter']||life.nights);
+/* The falcon circles 1.5 s before it dives and a burst lasts 0.85 s, so the hand hovers while it circles and presses
+   only as it dives: a player who copies the hand scatters in time. The hawk chases at once, so the hand presses at once. */
+let offerT=0,offerF=null;
+function offerScatter(f){if(scatterKnown()||mode!=='play')return false;seen['l.scatter']=1;store.set('murmur.seen',seen);offerF=f;
+  $('scatter').classList.remove('off');$('scatterTip').textContent=f===hawk?'Tap as it comes':'Tap as it dives';$('scatterTip').classList.add('on');$('scatterHand').classList.add('on');offerT=f===hawk?4:5.5;return true}
+function endOffer(){offerT=0;offerF=null;$('scatterTip').classList.remove('on');$('scatterHand').classList.remove('on','press')}
 function scatter(){
-  if(mode!=='play'||paused||photo||burstCool>0)return;burstT=.85;burstCool=5;vib(15);whoosh(.5,900,2600,.16);
+  if(mode!=='play'||paused||photo||burstCool>0)return;if(offerT>0)endOffer();burstT=.85;burstCool=5;vib(15);whoosh(.5,900,2600,.16);
   for(let i=0;i<N;i++){const dx=bx[i]-cenX,dy=by[i]-cenY,d=Math.hypot(dx,dy)+.01,k=(260+Math.random()*200)*S;bvx[i]+=dx/d*k;bvy[i]+=dy/d*k}
 }
 
@@ -781,6 +813,9 @@ function drawClouds(){ctx.globalCompositeOperation='lighter';
 /* ---------- figures ---------- */
 function startFig(name){const R=Math.min(W*.36,GY*.26),cx=W/2,cy=GY*.44,pts=[];for(let i=0;i<FIGM;i++){const p=FIG[name](i/(CLOSED[name]?FIGM:FIGM-1));pts.push([cx+p[0]*R,cy+p[1]*R,0])}
   fig={name,pts,prog:0,life:free?70:endless?24:30,cov:0,chk:0,born:simT};
+  /* the first shape of a life says what it is, once, beside the dots: above them, or below if the top lines are there (job 295) */
+  if(!seen['l.fig']&&!seen['g.fig']){seen['l.fig']=1;store.set('murmur.seen',seen);let y0=1e9,y1=-1e9;for(const p of pts){if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}
+    fig.tip={x:cx,y:y0-34*S>140?y0-30*S:y1+34*S}}
   showOnce('g.fig',G.fig)}
 function stepFig(dt){
   if(!fig)return;fig.life-=dt;fig.chk-=dt;
@@ -791,7 +826,10 @@ function stepFig(dt){
     fig.cov=lit/FIGM}
   fig.prog=clamp(fig.prog+dt*(fig.cov>.74?.85:fig.cov>.5?.22:-.3),0,1);
   if(fig.prog>=1){chord();for(const p of fig.pts)for(let k=0;k<5;k++){const a=Math.random()*TAU,v=(20+Math.random()*70)*S;spark(p[0],p[1],Math.cos(a)*v,Math.sin(a)*v-20*S,1+Math.random()*.9,1)}
-    if(stats)stats.figs++;vib([20,40,20]);recruits(free?24:Math.round(BAL.figBase+total()*BAL.figFrac));fig=null}
+    if(stats)stats.figs++;vib([20,40,20]);const got=recruits(free?24:Math.round(BAL.figBase+total()*BAL.figFrac));
+    // what the shape brought, above it (on an open line its own sparks would hide the words), or inside a ring near the top lines
+    let mx=0,my=0,top=1e9;for(const p of fig.pts){mx+=p[0];my+=p[1];if(p[1]<top)top=p[1]}
+    pop={x:mx/FIGM,y:top-34*S>130?top-30*S:my/FIGM,txt:(fig.tip?'Shape flown  +':'+')+fmt(got),born:simT};fig=null}
   else if(fig.life<=0)fig=null;
 }
 function drawFig(){if(!fig)return;const fade=clamp(fig.life/2,0,1)*clamp((simT-fig.born)/1,0,1);
@@ -800,7 +838,14 @@ function drawFig(){if(!fig)return;const fade=clamp(fig.life/2,0,1)*clamp((simT-f
     ctx.fillStyle=on?`rgba(255,226,160,${fade})`:`rgba(255,246,228,${fade*.8})`;ctx.beginPath();ctx.arc(p[0],p[1],on?r:r*.55,0,TAU);ctx.fill()}
   ctx.globalCompositeOperation='lighter';
   for(const p of fig.pts)if(p[2]){ctx.fillStyle=`rgba(255,200,120,${fade*.18})`;ctx.beginPath();ctx.arc(p[0],p[1],(9+fig.prog*6)*S,0,TAU);ctx.fill()}
-  ctx.globalCompositeOperation='source-over'}
+  ctx.globalCompositeOperation='source-over';
+  if(fig.tip){const a=fade*(simT-fig.born<3.5?1:clamp(1-(fig.prog-.35)/.3,0,1));if(a>0)words('Trace the dots',fig.tip.x,fig.tip.y,a,16)}}
+/* a short line of words on the sky, cream on a soft dark edge; only the first shape and a flown shape use it */
+function words(txt,x,y,a,px){ctx.save();ctx.font=`500 ${px}px ${FONT_BODY}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  ctx.lineWidth=4;ctx.strokeStyle=`rgba(10,9,16,${a*.55})`;ctx.strokeText(txt,x,y);ctx.fillStyle=`rgba(255,243,220,${a})`;ctx.fillText(txt,x,y);ctx.restore()}
+let pop=null;
+function drawPop(){if(!pop)return;const k=(simT-pop.born)/2.2;if(k>=1){pop=null;return}
+  words(pop.txt,pop.x,pop.y-(calm?0:k*30*S),clamp(k*8,0,1)*clamp((1-k)*3,0,1),17)}
 
 /* ---------- predators ---------- */
 /* The harrier quarters low over one roost at dusk: keep high and choose another roost.
@@ -858,7 +903,7 @@ function stepFalcon(dt){
   if(f.st==='away'){f.tm-=dt;if(f.tm<=0&&N>30&&(!roostOpen||f.lowStrike||!roosts.length)){f.st='mark';f.tm=1.5;const side=Math.random();
       if(fog&&fog.x>0&&fog.x<W&&Math.random()<.7){f.x=fog.x;f.y=GY*(.15+Math.random()*.3)}else if(f.lowStrike){f.lowStrike=0;f.x=cenX<W/2?W-22*S:22*S;f.y=GY*.3}else if(side<.6){f.x=W*(.1+Math.random()*.8);f.y=26*S+40}else{f.x=side<.8?22*S:W-22*S;f.y=GY*(.12+Math.random()*.3)}
       f.ax=cenX;f.ay=cenY;f.caught=0;f.cap=Math.max(3,Math.round(N*BAL.falcCap*(endless?1+t/EB.capK:free?1:ni.falcCapK||1)));cry();
-      showOnce('g.falcon',G.falcon);if(seen['g.falcon']===1&&!seen['g.scatter']&&night>=1)showOnce('g.scatter',G.scatter)}}
+      if(!offerScatter(falc)){showOnce('g.falcon',G.falcon);if(seen['g.falcon']===1&&!seen['g.scatter']&&night>=1)showOnce('g.scatter',G.scatter)}}}
   else if(f.st==='mark'){f.tm-=dt;if(f.tm>.5){f.ax+=(cenX-f.ax)*.2;f.ay+=(cenY-f.ay)*.2}
     if(f.tm<=0){f.st='stoop';if(pairOn()&&falc2.st==='away'){falc2.st='wait';falc2.tm=.45;falc2.caught=0;falc2.cap=Math.max(3,Math.round(N*BAL.falcCap))}const dx=f.ax-f.x,dy=f.ay-f.y,d=Math.hypot(dx,dy)+.01,sp=980*S;f.vx=dx/d*sp;f.vy=dy/d*sp;whoosh(.8,500,3600,.26)}}
   else if(f.st==='stoop'){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.ball===undefined||f.ballT!==f.tm)f.ball=shape==='ball';take(f,13*S,burstT>0?.05:shape==='ball'?.16:.5);
@@ -868,7 +913,7 @@ function stepHawk(dt){
   const f=hawk;if(!endless&&!ni.hawk)return;
   if(f.st==='away'){f.tm-=dt;if(f.tm<=0&&N>30){f.st='chase';f.tm=4.6;const left=Math.random()<.5;f.x=left?-30:W+30;f.y=GY*(.3+Math.random()*.4);f.vx=(left?1:-1)*300*S;f.vy=0;
       f.caught=0;f.cap=Math.max(3,Math.round(N*BAL.hawkCap*(endless?1+t/EB.capK:1)));cry();whoosh(.5,300,1200,.14);
-      showOnce('g.hawk',G.hawk)}}
+      if(!offerScatter(hawk))showOnce('g.hawk',G.hawk)}}
   else if(f.st==='chase'){f.tm-=dt;const dx=cenX-f.x,dy=cenY-f.y,d=Math.hypot(dx,dy)+.01,on=f.tm>0,sp=(on?410:540)*S;
     const tx=on?dx/d:Math.sign(f.vx||1),ty=on?dy/d:-.4;f.vx+=(tx*sp-f.vx)*2.1*dt;f.vy+=(ty*sp-f.vy)*2.1*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;
     take(f,12*S,burstT>0?.04:.3);
@@ -1001,8 +1046,8 @@ function drawMap(){mapT+=1/60;const g=ctx,b=mapBox();
 const MED=['','Bronze','Silver','Gold'],MEDC=['rgba(255,243,220,.25)','#c98b5a','#d6dbe2','#ffd27a'];
 function hint(txt,secs=4){const h=$('hint');h.textContent=txt;h.classList.add('on');hintT=secs}
 function show(id,on){$(id).classList.toggle('on',on)}
-function resetRun(){paused=false;t=0;rival={on:false,started:false};rN=0;lost=[];fog=null;therms=[];storm=null;ghost=null;ghostQ=[];pendingF=[];roosts=[];shape='loose';idleT=0;peelAcc=0;fed=0;roostOpen=false;burstT=0;burstCool=0;buildHorizon();buildSkyBits();clouds=[];parts=[];strays=[];fig=null;strayT=9;
-  lx=px=W/2;ly=py=H*.38;trX.fill(lx);trY.fill(ly);falc.st='away';hawk.st='away';harr.st='away';owl.st='away';falc2.st='away';owl.tm=2;dlK=1;mode='play';daily=false;gust.t=0;gust.warn=0;gust.next=20;$('hud').classList.remove('clean');
+function resetRun(){paused=false;t=0;teachDrag=false;hintT=0;$('hint').classList.remove('on');rival={on:false,started:false};rN=0;lost=[];fog=null;therms=[];storm=null;ghost=null;ghostQ=[];pendingF=[];roosts=[];shape='loose';idleT=0;peelAcc=0;fed=0;roostOpen=false;burstT=0;burstCool=0;buildHorizon();buildSkyBits();clouds=[];parts=[];strays=[];fig=null;pop=null;strayT=9;
+  lx=px=W/2;ly=py=H*.38;trX.fill(lx);trY.fill(ly);falc.st='away';hawk.st='away';harr.st='away';owl.st='away';falc2.st='away';owl.tm=2;dlK=1;mode='play';daily=false;gust.t=0;gust.warn=0;gust.next=20;$('hud').classList.remove('clean');endOffer();$('scatter').classList.toggle('off',!scatterKnown());
   show('title',false);show('summary',false);show('paused',false);$('hud').style.display='';$('opts').style.display='none'}
 function dailyNight(){const d=new Date(),key=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,r=rng(d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate());
   {const i=1+(r()*(MIG.length-2)|0),n=migNight(i,4);n.key=key;n.idx=TYPEI[MIG[i].type];n.dur=140;n.sunX=.15+r()*.7;return n}
@@ -1017,8 +1062,13 @@ function startNight(k,isReplay,custom,isMig){
   figQueue=ni.figs.map((n,i)=>({n,at:ni.dur*(.1+(ni.figK||.6)*i/Math.max(1,ni.figs.length-1))}));if(ni.figs.length===1)figQueue[0].at=ni.dur*.3;
   falc.tm=k===0||(migr&&!ni.depth)?26:16;dlK=ni.ribbon||1;hawk.tm=ni.hawk?ni.hawk*.6:1e9;
   startWeather();$('place').textContent=migr?`Stop ${ni.depth+1} · ${ni.name}`:daily?`Today’s stop · ${ni.name}`:`Evening ${k+1} of 7 · ${ni.name}`;$('mod').textContent=k===0&&!custom?FIRST_LINE:ni.mod&&MODS[ni.mod]?MODS[ni.mod].line:'';flashLines(6);$('hud').classList.remove('keepPlace');$('dusk').style.display='';
-  showOnce('g.drag',G.drag)
+  showOnce('g.drag',G.drag);teachDrag=!seen['l.drag']&&!life.nights&&!daily&&!migr
 }
+/* The first ten seconds of a first visit (job 295): a thumb that only lands at 4 s missed the drag ghost (0 to 3.6 s).
+   Until the first touch the ghost goes round again and three words say it; the first touch ends both, for good. */
+let teachDrag=false;
+function stepTeach(){if(down){teachDrag=false;seen['l.drag']=1;store.set('murmur.seen',seen);if(ghost&&ghost.drag)ghost=null;if(hintT>0)hintT=.01;return}
+  if(t>2.5&&hintT<=0)hint('Drag to lead them',1e9);if(!ghost&&!ghostQ.length&&!paused&&t>1){ghost=G.drag();ghost.t=0;ghost.tr=[]}}
 function startFree(){
   night=Math.random()*NIGHTS.length|0;ni=NIGHTS[night];free=true;endless=false;replay=false;resetRun();stats=null;falc.tm=20;hawk.tm=1e9;
   seedFlock(OPT.flock[opt.flock]);figNext=14;dlK=opt.ribbon?.45:1;
@@ -1076,7 +1126,7 @@ function endRun(){life.figs+=stats.figs;life.taken+=stats.taken;store.set('murmu
   const mm=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
   sheet('Long dusk','The flock is scattered',[['Time aloft',mm(secs),1],['Largest flock',stats.peak],...(stats.roosted?[['Went down to roost in the dark',stats.roosted]]:[]),['Joined on the wing',stats.recruits],['Shapes flown',stats.figs],['Taken',stats.taken]],
     secs>best&&best?`A new best. The old one was ${mm(best)}.`:best?`Your best is ${mm(Math.max(best,secs))}.`:'',' Back to the title'.trim())}
-function toTitle(){if(photo)photoMode(false);mode='title';migr=false;show('map',false);paused=false;free=false;endless=false;show('summary',false);show('paused',false);show('title',true);$('hud').style.display='none';
+function toTitle(){if(photo)photoMode(false);mode='title';$('title').classList.remove('open');$('bMore').setAttribute('aria-expanded','false');migr=false;show('map',false);paused=false;free=false;endless=false;show('summary',false);show('paused',false);show('title',true);$('hud').style.display='none';
   night=Math.random()*NIGHTS.length|0;ni=NIGHTS[night];buildHorizon();buildSkyBits();clouds=[];strays=[];fig=null;falc.st='away';hawk.st='away';harr.st='away';owl.st='away';roostOpen=false;stats=null;dlK=1;
   measureTitle();lx=W/2;ly=Math.max(60,titleTop*.5);trX.fill(lx);trY.fill(ly);seedFlock(1100);
   const best=store.get('murmur.best',0),lg=store.get('murmur.long',0);
@@ -1121,6 +1171,7 @@ function stepGame(dt){
     if(ni.rival&&!free&&!endless){if(!rival.on&&!rival.done&&t>ni.dur*.12){startRival(Math.min(RMAX,300+night*40));rival.done=false;rival.started=true;showOnce('g.rival',G.rival)}
       if(rival.on&&!rival.leave&&pSky>.66)rival.leave=true}
     stepRival(dt);
+    if(teachDrag)stepTeach();
     stepFig(dt);stepGhost(dt);if(pendingF.length&&strays.length&&strays[strays.length-1].x>50&&strays[strays.length-1].x<W-50){const f=pendingF;pendingF=[];f.forEach(x=>x())}
   }else if(mode==='title'){pSky=.35+.3*Math.sin(simT*.05)}
   if(reserve>0&&N<capN-8&&mode==='play'){const k=Math.min(reserve,3);reserve-=k;for(let q=0;q<k;q++)addBird(cenX+(Math.random()-.5)*40*S,cenY+(Math.random()-.5)*40*S,mvx,mvy)}
@@ -1145,12 +1196,13 @@ function frame(ts){
   simMs=performance.now()-ps0;
   if(mode==='map'){drawMap();return}
   if(photo){drawSky(pSky);drawBirds();drawFgReeds();return}
-  drawSky(pSky);drawWeatherBack();drawClouds();drawFig();drawStrays();drawLost();drawRival();if(mfxK>0){ctx.fillStyle=`rgba(10,9,16,${.3*mfxK})`;ctx.fillRect(0,0,W,H)}drawBirds();drawPred(falc,false);drawPred(hawk,true);drawPred(falc2,false);drawHarrier();drawOwl();drawFog();drawParts();drawGust();drawFgReeds();if(mode==='play')drawGhost();
+  drawSky(pSky);drawWeatherBack();drawClouds();drawFig();drawPop();drawStrays();drawLost();drawRival();if(mfxK>0){ctx.fillStyle=`rgba(10,9,16,${.3*mfxK})`;ctx.fillRect(0,0,W,H)}drawBirds();drawPred(falc,false);drawPred(hawk,true);drawPred(falc2,false);drawHarrier();drawOwl();drawFog();drawParts();drawGust();drawFgReeds();if(mode==='play')drawGhost();
   if(ni.rain&&mode==='play'&&!free&&!calm)drawRain();
   if(mode==='play'){
     const tot=total()+(stats&&stats.roosted?stats.roosted:0);if(tot!==shownN){shownN=tot;$('n').textContent=fmt(tot)}
     if(endless)$('place').textContent=`Long dusk · ${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')}`;
     else if(!free)$('sun').style.left=(pSky*100)+'%';
+    if(offerT>0&&!paused){offerT-=dtR;if(offerT<=0)endOffer();else $('scatterHand').classList.toggle('press',!offerF||offerF.st!=='mark'||offerF.tm<.45)}
     $('ring').style.strokeDashoffset=(216.8*clamp(burstCool/5,0,1)).toFixed(1);$('scatter').classList.toggle('cool',burstCool>0);
     if(linesT>0&&!paused){linesT-=dtR;if(linesT<=0)$('hud').classList.remove('lines')}
     if(hintT>0){hintT-=dtR;if(hintT<=0)$('hint').classList.remove('on')}
@@ -1192,7 +1244,8 @@ $('bFree').onclick=()=>{audioInit();startFree()};
 $('bLong').onclick=()=>{audioInit();startEndless()};
 $('bDaily').onclick=()=>{audioInit();const dn=dailyNight();startNight(dn.idx,true,dn)};
 $('bNext').onclick=()=>{if(migr){migr=false;if(mig)openMap();else toTitle();return}if(endless||replay||daily||night===NIGHTS.length-1)toTitle();else startNight(night+1)};
-$('bMig').onclick=()=>{audioInit();openMap()};$('mBack').onclick=()=>{show('map',false);toTitle()};$('mFly').onclick=()=>{audioInit();flyStop(mapSel)};
+$('bMig').onclick=()=>{audioInit();openMap()};
+$('bMore').onclick=()=>{$('title').classList.add('open');$('bMore').setAttribute('aria-expanded','true');measureTitle()};$('mBack').onclick=()=>{show('map',false);toTitle()};$('mFly').onclick=()=>{audioInit();flyStop(mapSel)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!paused)togglePause()});
 window.addEventListener('resize',()=>{resize();if(mode==='map')layoutMap()});
 
