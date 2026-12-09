@@ -17,12 +17,12 @@ Paste `firestore-rules-cw-block.txt` (repository root) into the present rules fi
 `cwRooms` is another game's (Pop N Lock) and stays as it is.
 
 ## 3. Timed clean-up and indexes (in the Firestore console)
-- **Time-to-live**, field `ttl`, for the collection groups `cwReceipts` (a day), `cwLimits` (3 days), `cwSessions` (7 days). Without it they pile up, and a person's name stays on old tables.
-- **Indexes the lists need:** "my cards" (`cwCards` where `holderUid` is me) and the clean-up list (`cwReceipts` where `uid` is me) use the automatic ones. Only if the app sorts my cards by newest on the server: `cwCards`, `holderUid` ascending, `since` descending.
-- **Switch automatic indexing off** for these fields (they work without this, but cost room and time): `thumb` in `cwArtworks` and `cwCards`; `sides`, `show`, `left` in `cwSessions`; `answer` in `cwReceipts`; `list` in `cwBands`; `jpeg` in the group `pic`; `ttl` everywhere.
+- **Time-to-live**, field `ttl`, for the collection groups `cwReceipts` (a day; a leave's own "done" a month), `cwLimits` (3 days), `cwSessions` (7 days), `cwShort` (a day). The time is in each record's `ttl`. Without it they pile up.
+- **Indexes the lists need:** "my cards" (`cwCards` where `holderUid` is me), the clean-up list (`cwReceipts` where `uid` is me), a leaver's and a cleared name's tables (`cwSessions` where `hostPid` / `guestPid` is the tag) and blocks (`cwBlocks` where `blocker`, `of` or `key` is ...) all use the automatic ones: **keep those fields indexed**, or leaving fails with "try again" for ever. Only if the app sorts my cards by newest on the server: `cwCards`, `holderUid` ascending, `since` descending.
+- **Switch automatic indexing off** for these fields (they work without this, but cost room and time): `sides`, `show`, `left` in `cwSessions`; `answer` and `body` in `cwReceipts`; `list` in `cwBands`; `jpeg` in the group `pic`; `made`, `met`, `blockers`, `tables` in `cwReports` (a clearName's notes); `ttl` everywhere.
 
 ## 4. The reviewer
-Give one account the custom claim `cwReviewer: true`. Reports are in `cwReports`. `removeArtwork {artId}` takes a picture away from every phone at once; the picture itself stays in its record for the owner. A report with the reason `not_a_copy` is someone saying "my picture is not a copy": set its `state` to `kept` and the same person's same picture goes through. To pause a person: `status: "suspended"` in `cwUsers`.
+Give one account the custom claim `cwReviewer: true`. Reports are in `cwReports`. `removeArtwork {artId}` takes a picture away from every phone at once; the picture itself stays in its record for the owner. A report with the reason `not_a_copy` is someone saying "my picture is not a copy": set its `state` to `kept` and the same person's same picture goes through. To pause a person: `status: "suspended"` in `cwUsers`. A rude name: `clearName {pid}` (the pid is on the report's table or artwork); it pauses the person too, and its notes are `cwReports/name-<pid>`. The list to work from: `cwReports/art-<artId>`, most `people` first.
 
 ## 5. The worst a month can cost
 Prices read on Google's pages, 9 Dec 2026. Database prices are doubled here in case the project is in the dearer "multi-region" place.
@@ -39,6 +39,7 @@ That is a flood that never stops for 30 days. **Ordinary use is cents:** the gro
 - The "house cap" is kept in each copy's memory. A fresh copy starts counting again, so the database line could be a few times higher.
 - Google's new spend cap on functions ($10 is the paper's number) would stop all but the database line. In the plant game's project it would stop payments and Sunbeams too.
 
-### What no cap here holds
-**Phones reading the database directly.** The spec lets any signed-in person read an artwork and its picture (up to 300 KB) by its id. A script could fetch one picture over and over: 1,000 GB sent out is about $120, and a steady gigabit for a day is about 10,800 GB, over $1,000. No setting in this folder stops that, and a budget alert only sends an email.
-The cure is the paper's "one door": the rules refuse every read and the function answers reads, counted per person. `may-read.js` already holds the same "who may read what" in JavaScript, so it is a small job. **Do it before strangers are let in.**
+### Pictures now go out through the function (job 287, the second eyes' finding 1)
+The rules refuse every picture read; `picture` hands them out, 300 asks a person a day, at most 300 KB an ask. Through the house cap that adds at most 2 copies x 20,000 asks x 300 KB = 12 GB a day sent out, about **$43 a month** more at $0.12 a GB, to the $220 above. `tradeLook` (following a table) has its own count: at most 200,000 a copy a day, 2 reads each, about **$35 a month** more if both copies were full of it all month (reads at the doubled price, plus the calls). **Worst month through the function: about $300.**
+What no cap here holds now: phones reading the records that are left (artworks, cards, tables, small and without pictures, a few hundred bytes each) straight from the database, uncounted. A script reading one artwork again and again at 1,000 reads a second for a day is about 86 million reads, about $50 (the data itself is small now). If that matters, the same door: `tradeLook` already reads a table through the function.
+**Two steps that are the owner's** (the second eyes paper says how): a log exclusion for this function's Cloud Run request logs (every call is logged, refused ones too), and closing the `poc_*` rules of the shared project.

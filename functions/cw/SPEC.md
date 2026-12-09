@@ -1,5 +1,7 @@
 # Card Workshop, Phase 2 ("own and trade"): the rules of ownership
 
+**The server on this branch differs from this page in the places listed in section 10, at the end. Where they disagree, section 10 is what the server does.**
+
 Written by the director, 9 Dec 2026, from the owner's design (`CARD-WORKSHOP-design-concept-v0.1.md`, beside this file) and his decisions of 8 Dec. This page is the law for every Phase 2 builder. Where it says OPEN, the owner has not decided: build the stated default so that the other answer is a small change, and never ship the open thing as if it were decided. "Card Workshop" is a working title only.
 
 ## 1. The promise (what must be true whatever a phone does)
@@ -71,3 +73,38 @@ Front: "No. 3". Back: "3 of 5 made", and when it applies "1 retired", "1 lost", 
 
 ## 9. What Phase 2 does not have
 Sets, events, class mode, prints by post, anything for children, any message between people, any public page, any list of other people's cards, any selling, any fee.
+
+## 10. Where the server differs from this spec (one list; made true 9 Dec 2026, job 287)
+The promise (section 1) is unchanged: every line of it holds, and is checked after every save in 2,000 random runs.
+Why each one is so: `NOTES.md` (job 271's departures) and the second eyes paper (`CARD-WORKSHOP-SECOND-EYES.md`).
+
+**People**
+1. Other people are known by a `pid` (a random name tag, `cwPeople/{pid}` holds the uid, read by nobody), never a uid. Every `...Uid` of another person in section 3 is a `...Pid` (`artistPid`, `hostPid`, `guestPid`, `otherPid`). `block` takes `otherPid`.
+2. Names: plain and accented Latin letters only (no "small capitals" or letters that only look Latin); a name holding a staff or studio word ("team", "admin", "support", "sky wolf", ...) is refused. The word check folds Cyrillic, Greek and small-capital look-alikes to Latin and also looks with every gap taken out. Titles may still use any alphabet.
+3. New reviewer operation `clearName {pid}`: the person is paused, and "a removed name" replaces their name everywhere it was copied (profile, their artworks and every card of them, other people's met and blocks lists, every table they sat at). The rude name stays taken. Called again while it answers `done: false`.
+4. A block is also kept against the two sign-ins (`cwBlocks`, read by nobody), so leaving and joining again with the same account does not shed it. A new account (another sign-in) does.
+5. `leave`: the leaver's tag and name also come off their old tables ("someone who left") and out of the blocks lists of people who blocked them. Its "done" is kept 30 days (other receipts: a day), so a leave that turns up late can not close a new account. It answers with words.
+
+**Pictures (the bill)**
+6. No picture is ever read from the database by a phone: the rules refuse `cwArtworks/{artId}/pic/*`. The artwork has no `thumb`; the small picture (150 x 210, made by the server) is its own record `cwArtworks/{artId}/pic/small` beside `pic/full`. New operation `picture {artId}` (the big one) or `picture {artIds: [up to 20]}` (small ones) hands them out to whoever may read the artwork, counted: 300 asks a person a day (`CAPS.pictures`). No receipt keeps a picture.
+7. Cards and tables keep no picture. A table keeps no title and no artist's name either: each card on it is only `{cardId, artId, number}`; the phone reads the artwork (title, artist) and its picture. So a take-down reaches every table at its next read. A take-down also renames the artist's own "made" list.
+8. The picture cleaner keeps only the coding tables a scan really uses (a note hidden in an unused table is dropped); the same pixels come out.
+9. A near repeat (3 bits or fewer) is refused only if the drawing itself is close too (10 bits or fewer). `CAPS.drawingBits = 64` gives this page's plain rule back.
+
+**Tables**
+10. The table code is 128 random bits (as written), and `tradeOpen` also answers a `short` code: 6 signs from 19 (no vowels, no look-alikes), good for 60 seconds and one joining (`tradeJoin {short}`). Ten wrong typed codes a day for one person and typing is closed for them until tomorrow; the code picture still works.
+11. A table has `ver`, which goes up with EVERY change (a card, a yes, a name, its end); `rev` still moves only when the cards move. New operation `tradeLook {sid, ver}`: one read, nothing written; `{unchanged: true}` while the ver is the same, else the table as its two people may see it.
+12. A person may be at 4 live tables; opening or joining one cancels their own unused code. A quiet table closes only when someone next asks.
+
+**Requests and caps**
+13. A receipt keeps a fingerprint of its request: the same request id with another body or another operation is refused (`bad_request`), not answered with the old answer.
+14. A whole request is measured before anything in it is read: more than 450 K signs or deeper than 8 is refused.
+15. The answer to `tradeOpen` (the codes) is kept in its receipt for a day, read by nobody. Receipts of someone who leaves are emptied, not deleted.
+16. Caps a person a day, in `CAPS`: as written, plus 300 picture asks and 10 wrong typed codes. Asking a near repeat for review counts as a report, not an artwork. In front of them, in each running copy's memory (`shell.js`): 700 calls a person a day (every call counts, wrong ones and repeats too), then 20,000 for the whole house; `tradeLook` has its own 3,000 a person; leaving is never refused by a shared count (only the same person asking more than 100 times a day).
+17. `report`: an artist can not report their own work; one person's reports of one artwork are one report (the newest words); `cwReports/art-{artId}` counts the different people, for a list "most people first".
+18. `issuedAt` on an artwork is the day only.
+
+**Records and settings**
+19. New records: `cwPeople/{pid}`, `cwUsers/{uid}/made/{artId}`, `cwUsers/{uid}/artists/{pid}`, `cwArtworks/{artId}/pic/small`, `cwBlocks/{hash}`, `cwShort/{code}`, `cwReports/art-{artId}`, `cwReports/name-{pid}` (a clearName's own notes). All read by nobody except `made` (its owner). The transaction object has one more verb, `list`, used by `leave` and `clearName`, and `block` when taken back.
+20. Memory is 512 MiB, not the smallest there is (pictures decoded back to back reached 413 MB).
+
