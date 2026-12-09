@@ -320,10 +320,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;font-v
 /* below 820 tall the empty card at the mouth steps aside; the buttons stay at the foot of the screen either way */
 @media (max-height:600px){#nodecard.atmouth{display:none} #nodecard.atmouth + #spacer{flex:1 1 4px}}
 @media (min-height:601px){#btnOutfit{margin-top:8px}}
-#runScreen.coaching #marginNote{display:none}
+#runScreen.coaching #marginNote:not(.warn):not(.bad){display:none}
+#runScreen.coaching #marginNote{font-size:13px;font-weight:800;letter-spacing:0}
 @media (max-width:400px){#dwCoach{font-size:15px}}
 @media (max-height:785px){#dwCoach{font-size:13px;padding:4px 0 0}}
-#actions .big.cglow{animation:cglow .7s ease-in-out infinite alternate}
+#actions .big.cglow,#btnCargo.cglow{animation:cglow .7s ease-in-out infinite alternate}
 @keyframes cglow{from{box-shadow:0 0 0 2px #ffd75e,0 0 6px 2px rgba(255,215,94,.3)}to{box-shadow:0 0 0 4px #ffd75e,0 0 20px 8px rgba(255,215,94,.75)}}
 #dwBrief{position:fixed;inset:0;z-index:72;background:rgba(5,4,3,.97);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));gap:13px}
@@ -449,8 +450,16 @@ input[type=range]{width:100%;height:48px;accent-color:#f0a742;background:transpa
   #nodeKind{display:none} #nodeTitle{font-size:15px;margin-top:0} #nodecard{padding:5px 11px}
   .orerow{margin-top:2px} #nodeBody > .tiny{margin-top:2px !important}
   #btnDescend{min-height:50px}
+  /* a first dive's warning takes the bar's place: the same height, in words */
+  #margin.told #marginBar{display:none}
 }
-@media (max-width:340px){.oreratio{display:none} .big small{font-size:10.5px} #btnCargo .cv{white-space:normal;text-align:right}}
+/* a small phone: the node card is as tall as its words and stands on the
+   buttons, which stay where they are; the room it leaves is open shaft */
+@media (max-height:700px){
+  #meters{margin-bottom:6px}
+  #nodecard{flex:0 1 auto;margin-top:auto}
+}
+@media (max-width:340px){#runScreen.coaching #marginNote{font-size:11.5px} .oreratio{display:none} .big small{font-size:10.5px} #btnCargo .cv{white-space:normal;text-align:right}}
 </style>
 <link rel="canonical" href="https://lucidwinds.com/satellites/deepwell/">
 <script src="/music-unlocks.js" defer></script>
@@ -1108,6 +1117,39 @@ function endRun(st, reason, ev) {
   return st;
 }
 function runOver(st) { return st.over; }
+
+/* A FIRST DIVE, IN WORDS. pick is the one button that glows, say is the line
+   over the buttons, note is the line under AIR TO SURFACE. The note comes while
+   there is still time (the next step could cost the way home) and again, in
+   red, once the air is short. It reads the same prices the buttons show; it
+   never looks into rock nobody has reached, so deeper is "may". */
+function firstDiveSays(st) {
+  var need = ascentCost(st).air, dc = descendCost(st), ore = mineBlockedReason(st) === null;
+  var held = st.cargo.length > 0, deeper = false, dig = false, i;
+  function shortOf(air, cost) { return air + 1e-9 < cost || air <= 0; }
+  if (st.depth === 0) return { pick: 'descend', say: 'Bring ore up for cash. Tap DESCEND.', note: '', tone: '' };
+  if (shortOf(st.air, need)) {
+    var o = { note: 'Not enough air to get back up!', tone: 'bad' };
+    if (held && !shortOf(st.air, airCum(st.depth))) { o.pick = 'cargo'; o.say = 'Too heavy! Drop ore in CARGO.'; }
+    else if (dc && st.air > dc.air) { o.pick = 'descend'; o.say = 'Find air below! Tap DESCEND.'; }
+    else { o.pick = 'ascend'; o.say = 'Too late now. Tap WINCH OUT.'; }
+    return o;
+  }
+  if (dc) deeper = shortOf(st.air - dc.air, ascentCostAt(st, dc.depth, 0));
+  if (ore) {
+    var n = currentNode(st), haul = veinHaul(st, n), w = 0;
+    for (i = 0; i < haul.length; i++) w += haul[i].w;
+    dig = shortOf(st.air - tickCost(st).air * veinTicks(st, n), ascentCostAt(st, st.depth, w));
+  }
+  var note = deeper && dig ? 'Do more and you may be stuck.'
+    : deeper ? 'Go down and you may be stuck.'
+    : dig ? 'Mine it and you will be stuck.' : '';
+  var out = { pick: 'ascend', say: 'Turn back now! Tap WINCH OUT.', note: note, tone: note ? 'warn' : '' };
+  if (held || need > st.air * 0.6) { if (!deeper) out.say = held ? 'Now tap WINCH OUT to get paid.' : 'Air is low. Tap WINCH OUT.'; }
+  else if (ore && !dig) { out.pick = 'mine'; out.say = 'Ore in the wall. Tap MINE.'; }
+  else if (!deeper) { out.pick = 'descend'; out.say = ore ? 'Too heavy to mine. Tap DESCEND.' : 'No ore here. Tap DESCEND again.'; }
+  return out;
+}
 
 function spendAir(st, amount, ev) {
   st.air -= amount;
@@ -2237,6 +2279,35 @@ function suiteFirstDive(T) {
   }
   T.eq('a first dive holds no bargain', met, 0);
   T.eq('and everything else in its shaft is where it was', differ, 0);
+  /* Four ways to play a first dive badly. Every time the climb is short of air
+     the red line is up, and it was never the first word about it. */
+  var pols = [function () { return 'descend'; },
+    function (st) { return canMine(st) ? 'mine' : 'descend'; },
+    function (st) { return canMine(st) ? 'mine' : (st.steps % 9 === 8 ? 'ascend' : 'descend'); },
+    function (st) { return policyDiver(st); }];
+  var stuck = 0, quiet = 0, sudden = 0, p, st, says, was;
+  for (s = 1; s <= 300; s++) for (p = 0; p < pols.length; p++) {
+    st = newRun(makeRNG(s), null, { noDeals: true }); was = null;
+    while (!st.over) {
+      says = firstDiveSays(st);
+      if (ascentCost(st).air > st.air + 1e-9) {
+        stuck++;
+        if (says.tone !== 'bad' || !says.note) quiet++;
+        if (!was || !was.note) sudden++;
+      }
+      was = says; step(st, pols[p](st));
+    }
+    if (st.over.reason === 'air' && !was.note) quiet++;
+  }
+  T.assert('a first dive short of air says so, every time (' + stuck + ' times)', stuck > 900 && quiet === 0, quiet + ' quiet');
+  T.eq('and it was warned one step before', sudden, 0);
+  /* the glow itself never leads a first dive into it */
+  var led = 0;
+  for (s = 1; s <= 600; s++) {
+    st = newRun(makeRNG(s), null, { noDeals: true });
+    while (!st.over) { says = firstDiveSays(st); if (says.tone === 'bad') { led++; break; } step(st, says.pick); }
+  }
+  T.eq('nobody who follows the glow runs short of air', led, 0);
 }
 function suiteDeepening(T) {
   function synth(mut) {
@@ -2944,15 +3015,14 @@ function render() {
 }
 
 /* Until the first dive has ended: DESCEND, MINE, WINCH OUT, one glowing at a time. */
+function coached(st) { return !G.save.stats.runs && !G.replaying && !st.over; }
 function coachRun(st) {
-  var on = !G.save.stats.runs && !G.replaying && !st.over, pick = null, say = '';
-  if (on) {
-    if (st.cargo.length || (st.depth > 0 && ascentCost(st).air > st.air * 0.6)) { pick = 'btnAscend'; say = 'Now tap WINCH OUT to get paid.'; }
-    else if (st.depth > 0 && mineBlockedReason(st) === null) { pick = 'btnMine'; say = 'Ore in the wall. Tap MINE.'; }
-    else { pick = 'btnDescend'; say = st.depth ? 'No ore here. Tap DESCEND again.' : 'Bring ore up for cash. Tap DESCEND.'; }
-  }
-  ['btnDescend', 'btnMine', 'btnAscend'].forEach(function (id) { $(id).classList.toggle('cglow', id === pick); });
-  $('dwCoach').textContent = say;
+  var on = coached(st), says = on ? firstDiveSays(st) : { pick: '', say: '' }, note = $('marginNote');
+  ['Descend', 'Mine', 'Ascend', 'Cargo'].forEach(function (b) { $('btn' + b).classList.toggle('cglow', b.toLowerCase() === says.pick); });
+  $('dwCoach').textContent = says.say;
+  /* from the second dive on, render() has already written this line */
+  if (on) { note.textContent = says.note; note.className = says.tone; }
+  $('margin').classList.toggle('told', on && !!says.note);
   $('dwCoach').classList.toggle('hide', !on);
   $('btnOutfit').classList.toggle('hide', !(on && st.depth === 0));
   /* room for the two lines on a short phone: at the mouth the empty node card steps aside (the CSS says how short) */
@@ -2976,7 +3046,7 @@ function renderCargo() {
   if (!rows.length) html = '<div class="card tiny">The pack is empty. Everything you carry out costs air to carry.</div>';
   list.innerHTML = html;
   $('cargoFoot').textContent = 'Carrying ' + Math.round(st.weight) + ' of ' + st.caps.pack + ' kilo, worth ' + cargoValue(st.cargo) +
-    '. The way out costs ' + Math.ceil(ascentCost(st).air) + ' air.';
+    '. The way out costs ' + Math.ceil(ascentCost(st).air) + ' air.' + (coached(st) ? ' You have ' + Math.floor(st.air) + (st.air < ascentCost(st).air ? ': not enough.' : ': enough.') : '');
 }
 function openCargo() { renderCargo(); $('cargoOvl').classList.remove('hide'); }
 
@@ -3554,7 +3624,7 @@ function boot() {
     toSurface();
   }
   try {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208b').catch(function () {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261209a').catch(function () {});
   } catch (e) {}
   document.addEventListener('pointerdown', firstGesture, { once: true });
 }
