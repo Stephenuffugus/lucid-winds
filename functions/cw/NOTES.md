@@ -53,3 +53,9 @@ Trades can be read one by one, not listed: no screen in the spec needs the list.
 1. **Phones reading the database directly:** no cap holds that bill (WIRING.md, the last part).
 2. **The rules have never run.** `cwMine` looks up the caller's profile from inside a rule; try it with a person who has no profile, who left, and with a live listener.
 3. **The database in memory is our own.** It was written by the same hands as the core. The real one locks differently (it makes the second one wait instead of running it again) and has not been tried: run two real phones confirming at once before anyone trusts this. The picture cleaner is also hand-written: try it on real files from many phones.
+
+## The proof, as run on 9 Dec 2026 (core.js sha256 d8059b5b4eeb...)
+- `random.js --runs 2000 --from 1`: 2,000 of 2,000 runs kept every line of the promise. 803,619 steps, 882,445 saves with the whole store checked after each; 29,246 trades moved 50,077 cards; 190 runs reached card 100; 35,760 repeats answered from their receipt; 80,101 transactions lost a race and ran again. No failing seed. Line 7 (no phone writes) is the rules file: read, not run.
+- `attacks.js`: the named attacks 21 of 21, and 16 others. One card on two tables, both confirmed at once, in 280 orders of steps: always one winner.
+- `breaks.js`: one check taken out of a copy at a time, 12 of 12 caught. The first: without the second look at who holds each card, seed 4 trades a retired card. In an earlier round two were missed: "you do not have that card" at the table (the second look still stopped the trade; the watcher now checks the table too) and the block's second look (only reachable by force; "a blocked pair" in `attacks.js` does that).
+- `shell.js` (the test): the real shell and Firebase packages over a stand-in database. Pictures from the standard JPEG library (plain, progressive, grey, with camera notes) came through with every pixel the same.
