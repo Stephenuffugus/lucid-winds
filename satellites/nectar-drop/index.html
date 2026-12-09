@@ -1647,8 +1647,8 @@ function boot(){
   catch(e){ embedded=true; }
   if(embedded){ btn.style.display='none'; return; }
   function load(src,cb){ var s=document.createElement('script'); s.src=src; s.onload=cb; s.onerror=cb; document.head.appendChild(s); }
-  function go(){ if(window.SWSPlayer)SWSPlayer.init({button:btn, autoplay:true}); }
-  function withPlayer(){ if(window.SWSPlayer)go(); else load('/music-player.js',go); }
+  function go(){ if(window.SWSPlayer)SWSPlayer.init({button:btn, pick:true}); }
+  function withPlayer(){ if(window.SWSPlayer)go(); else load('/music-player.js?v=20261208pick',go); }
   if(window.LW_TRACKS)withPlayer(); else load('/music-tracks.js',withPlayer);
 })();
 
@@ -1657,7 +1657,7 @@ function boot(){
   // wire BOTH the title-screen and settings install buttons to one handler
   var btns=[]; ['b-install','b-install-title'].forEach(function(id){ var e=$(id); if(e)btns.push(e); });
   if(!btns.length)return;
-  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=8'); }catch(e){} }
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=9'); }catch(e){} }
   function standalone(){ return !!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone; }
   if(standalone()){ btns.forEach(function(b){ b.style.display='none'; }); return; }
   var deferred=null;

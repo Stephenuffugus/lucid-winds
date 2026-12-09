@@ -2,15 +2,15 @@
    deleted (caches.keys() is origin wide); every fetch settles with a real Response; navigations refetch no-cache and are
    kept under their own page. SHELL_VERSION moves with hall.js's ?v= and the registration's. */
 
-const SHELL_VERSION = 'nine-rooms-shell-20261208a';
+const SHELL_VERSION = 'nine-rooms-shell-20261208b';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './hall.js?v=20261208a',
-  './manifest.webmanifest?v=20261208a',
+  './hall.js?v=20261208b',
+  './manifest.webmanifest?v=20261208b',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',

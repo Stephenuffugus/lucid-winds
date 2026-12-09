@@ -52,7 +52,18 @@ html,body{margin:0;padding:0;height:100%;background:var(--room);color:var(--crea
 #firstLine{position:absolute;left:50%;bottom:calc(96px + var(--safeB));transform:translateX(-50%);
   width:84%;max-width:320px;text-align:center;font-size:.9rem;line-height:1.8;
   color:var(--cream);opacity:.8;transition:opacity 800ms ease-out;pointer-events:none}
+#firstLine b{display:block;font-weight:400;font-size:1.02rem;line-height:1.45;margin-bottom:4px}
+#firstLine.in{opacity:1}
 #firstLine.gone{opacity:0}
+/* THE JOURNAL'S COUNT (2026-12-08, what the jar is for): how many have been met, and the next one to look for, with
+   its pencil drawing. Under the day chip, clear of the jar at every size; a tap opens the journal. */
+#findChip{left:calc(12px + env(safe-area-inset-left,0px));top:calc(68px + var(--safeT));
+  max-width:calc(100% - 24px);min-height:56px;padding:6px 14px 6px 7px;gap:10px;text-align:left;letter-spacing:.02em;
+  line-height:1.35;transition:border-color 900ms ease-out,background 900ms ease-out}
+#findChip canvas{width:42px;height:42px;flex:0 0 42px;border-radius:8px;background:#E4D7B6}
+#findChip .n{display:block;font-size:.84rem;color:var(--cream)}
+#findChip .x{display:block;text-wrap:balance;font-size:.78rem;color:#CDBFA6}
+#findChip.met{border-color:var(--brass);background:rgba(74,58,28,.9)}
 /* the drawn hand that shows the mist swipe on a fresh jar (2026-12-03, the ten second rule) */
 #mistHand{position:absolute;left:0;top:0;width:58px;height:78px;pointer-events:none;opacity:0;
   transition:opacity 500ms ease-out;will-change:transform}
@@ -64,7 +75,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--room);color:var(--crea
 /* on a short phone the jar is width bound and its foot lands 33 px into the caption
    (320x568: jar bottom 453, caption 420 to 472). Below 700 px tall the caption drops
    to the floor, still above the music chip's seat and the PHOTO button. */
-@media (max-height:700px){ #firstLine{bottom:calc(80px + var(--safeB))} }
+@media (max-height:700px){ #firstLine{bottom:calc(80px + var(--safeB));line-height:1.45} #firstLine b{font-size:.92rem;margin-bottom:0} }
 #montage{position:absolute;left:50%;top:22%;transform:translateX(-50%);
   width:86%;max-width:330px;text-align:center;pointer-events:auto;
   background:rgba(23,18,14,.82);border:1px solid rgba(201,162,75,.24);
@@ -112,6 +123,8 @@ html,body{margin:0;padding:0;height:100%;background:var(--room);color:var(--crea
 .spread .nm{font-size:.98rem;letter-spacing:.08em;display:block;color:#3A2E1C}
 .spread .bd{font-size:.78rem;line-height:1.65;margin-top:5px;display:block;color:#54452E}
 .spread.locked .nm{color:#8A7A5E}
+.spread.next{box-shadow:inset 0 0 34px rgba(120,96,52,.22),0 0 0 2px var(--brass)}
+.spread.next .nm{color:#3A2E1C}
 .letter{width:100%;background:#E8DCC0;color:#3A2E1C;border-radius:8px;margin:8px 0;
   padding:14px 16px;font-size:.82rem;line-height:1.75;
   box-shadow:inset 0 0 26px rgba(120,96,52,.18)}
@@ -153,10 +166,11 @@ html,body{margin:0;padding:0;height:100%;background:var(--room);color:var(--crea
 
   <div id="chrome">
     <button class="chip" id="chipDay">Day 1, morning</button>
+    <button class="chip" id="findChip"><canvas width="112" height="112" aria-hidden="true"></canvas><span><span class="n" id="findN">Journal</span><span class="x" id="findX"></span></span></button>
     <button class="iconbtn" id="btnMenu" aria-label="Menu">&#9776;</button>
     <button class="iconbtn" id="btnPhoto" aria-label="Photograph the jar">PHOTO</button>
     <button class="iconbtn" id="btnEditDone" hidden>DONE</button>
-    <div id="firstLine">The Jarwright left this for you.</div>
+    <div id="firstLine"><b>Keep the jar damp and new life moves in.</b><span id="firstHow"></span></div>
     <svg id="mistHand" viewBox="0 0 58 78" aria-hidden="true"><g fill="#F1E6CC" stroke="#2A2118" stroke-width="2.4" stroke-linejoin="round"><rect x="23" y="34" width="12" height="40" rx="6"/><rect x="9" y="4" width="40" height="40" rx="13"/><path d="M9 26c-6 2-8 9-4 13s9 2 11-2" /></g><g stroke="#2A2118" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M19 34v6M41 34v6"/></g></svg>
     <div id="montage" hidden><span id="montageText"></span><span class="tap">tap to skip</span></div>
     <div id="pouchBar" hidden></div>
@@ -1980,6 +1994,7 @@ function drawRay(ctx, x0, y0, ang, curl, size, col) {
   ctx.fillStyle = mixHex(col, '#6B4A16', 0.5);
   ctx.beginPath(); ctx.arc(x0, y0, size * 0.14 * (0.5 + open), 0, 6.2832); ctx.fill();
 }
+var LIT_HOUR = { dawn: 0.3, day: 0.1, dusk: 0.4, night: 0.68 };
 function drawPlant(ctx, state, p) {
   var sp = FLORA[p.sp], T = tint(state), pts = layoutPlant(state, p), i;
   /* two of the same species should not be twins */
@@ -1989,6 +2004,7 @@ function drawPlant(ctx, state, p) {
   var col = sp.tintLeaf ? sp.tintLeaf : T.leaf;
   if (p.dormant) col = mixHex(col, '#7C7156', 0.62);
   col = mixHex(col, T.sky, z * 0.30);
+  if (LIT.u && LIT.plants.indexOf(p) >= 0) col = mixHex(col, '#C4E6A2', LIT_HOUR[state.env.phase] * LIT.u);
   /* the journal plate draws the same plant in pencil on cream */
   if (state.plate) col = state.plate;
   var stem = mixHex(col, '#3A2C1E', 0.42);
@@ -2500,7 +2516,7 @@ function draw(state) {
 }
 
 /* ========================= 17. INPUT ========================= */
-var STAMP = '20261203a';
+var STAMP = '20261208a';
 var PREFERS_STILL = false;
 var G = null, RAF = 0, LAST = 0, SHIVER = 0, MISTED_AT = 0, MONTAGE = null, FRAMES = 0;
 /* ⛔ ONE clock on the page. The HUD read Date.now() while the jar's light came
@@ -2539,7 +2555,7 @@ function doMist(sx, sy) {
    growPlant makes when a stem finishes, from a seeded die of its own), and over the next three seconds the fronds
    rise and begin to unroll (growth to 0.85, curl to 0.45). It happens once per jar, on the mist that clears
    G.fresh, and it is real growth in the save, not a picture. The sim's own die (rngState) is not drawn from. */
-var DRINK = null;
+var DRINK = null, DRINK_SCALE = 1.35, DRINK_Z = 0.15;
 function firstDrink() {
   var i;
   for (i = 0; i < CONFIG.GRID_W; i += 2) puff(i * WU + WU / 2, 20 + (i % 3) * 18, 3);
@@ -2547,7 +2563,7 @@ function firstDrink() {
   for (i = 0; i < G.plants.length; i++) {
     var p = G.plants[i], s0 = p.segs[0];
     if (p.dormant || FLORA[p.sp].kind === 'fruit' || !s0 || s0.done) continue;
-    plants.push({ p: p, g0: s0.g });
+    plants.push({ p: p, g0: s0.g, s0: p.scale || 1, z0: p.z === undefined ? 0.5 : p.z });
   }
   DRINK = { t: 0, plants: plants, kids: null };
 }
@@ -2571,7 +2587,14 @@ function stepDrink(dt) {
   var i, k, STEM = 1500, OPEN = 3000;
   if (DRINK.t < STEM) {
     var u = DRINK.t / STEM, e = u * u * (3 - 2 * u);
-    for (i = 0; i < DRINK.plants.length; i++) DRINK.plants[i].p.segs[0].g = DRINK.plants[i].g0 + (1 - DRINK.plants[i].g0) * e;
+    for (i = 0; i < DRINK.plants.length; i++) {
+      var dp = DRINK.plants[i];
+      dp.p.segs[0].g = dp.g0 + (1 - dp.g0) * e;
+      /* ⛔ LOOKED AT (2026-12-08): the two new ferns were small in the jar. They stand up big and near the glass;
+         scale and z are the picture's numbers, the rules never read them. */
+      dp.p.scale = dp.s0 + (Math.max(dp.s0, DRINK_SCALE) - dp.s0) * e;
+      dp.p.z = dp.z0 + (Math.min(dp.z0, DRINK_Z) - dp.z0) * e;
+    }
     return;
   }
   if (!DRINK.kids) {
@@ -2583,10 +2606,31 @@ function stepDrink(dt) {
   for (k = 0; k < DRINK.kids.length; k++) {
     /* the middle frond first, the outer ones a beat later, the way a crown opens */
     var w = clamp(v * 1.3 - (k % 5) * 0.06, 0, 1), f = w * w * (3 - 2 * w);
-    DRINK.kids[k].g = 0.85 * f;
-    DRINK.kids[k].curl = 1 - 0.55 * f;
+    DRINK.kids[k].g = 0.95 * f;
+    DRINK.kids[k].curl = 1 - 0.72 * f;
   }
-  if (v >= 1) { DRINK = null; saveSoon(); }
+  if (v >= 1) { DRINK = null; firstGuest(); saveSoon(); }
+}
+/* THE FIRST GUEST (2026-12-08). The first mist is what brings the springtails (SPRINGTAIL_MOIST), but a tick is ten
+   minutes, so nobody saw them come. The jar's own arrivals rule is asked once, as soon as the ferns have opened, with
+   a die of its own (rngState is not drawn from); a jar that would not have them yet gets them when it would have. */
+function firstGuest() {
+  var ck = clockFromMs(nowMs(), G.hemi), who = null;
+  if (!G.seen.springtail) who = arrivals(G, makeRNG(mixSeed(G.seed, 67)), phaseOf(ck.hour, ck.season));
+  if (who) { pushEvent(G, 'fauna', who, ck); SFX.play('chime'); }
+  var fl = el('firstLine');
+  fl.innerHTML = '<b>' + (who ? FAUNA[who].name + ' have moved in.' : 'The ferns are awake.') + '</b>Come back tomorrow and see who is next.';
+  fl.classList.remove('gone');
+  setTimeout(function () { fl.classList.add('gone'); }, 9000);
+}
+/* the starting ferns catch a little light on a jar's first sitting, so a jar opened at night is not two dark tufts:
+   full until the last of it, then gone over twenty seconds. Never saved. */
+var LIT = { plants: [], u: 0, left: 0 };
+function litInit() { LIT.plants = G.plants.slice(); LIT.u = 1; LIT.left = 80000; }
+function stepLit(dt) {
+  if (!LIT.u || G.fresh) return;
+  LIT.left -= dt;
+  LIT.u = clamp(LIT.left / 20000, 0, 1);
 }
 function startle(wxp, wyp) {
   var i, hit = 0;
@@ -2671,6 +2715,12 @@ function bindInput() {
   el('btnMenu').addEventListener('click', function () { el('scrMenu').classList.add('on'); });
   el('btnMenuClose').addEventListener('click', function () { el('scrMenu').classList.remove('on'); });
   el('chipDay').addEventListener('click', function () { openScreen('scrJournal'); });
+  /* the card opens the journal at the page it is about */
+  el('findChip').addEventListener('click', function () {
+    openScreen('scrJournal');
+    var pg = el('journalList').querySelector('.spread.next');
+    if (pg) pg.scrollIntoView({ block: 'center' });
+  });
   el('btnJournal').addEventListener('click', function () { el('scrMenu').classList.remove('on'); openScreen('scrJournal'); });
   el('btnPouch').addEventListener('click', function () { el('scrMenu').classList.remove('on'); openScreen('scrPouch'); try { G.seen.pouch = 1; el('firstLine').classList.add('gone'); saveSoon(); } catch (e) {} });
   el('btnAbout').addEventListener('click', function () { el('scrMenu').classList.remove('on'); openScreen('scrAbout'); });
@@ -2966,6 +3016,23 @@ var WORDS = {
     warmstone: { name: 'A dark flat stone', sub: 'It keeps the afternoon in it' },
     shell: { name: 'A small spiral shell', sub: 'The right size for a pillbug' }
   },
+  /* what to look for next, for the count on the glass and that page of the journal (2026-12-08): what it is, then
+     what brings it. Plain words, not the Jarwright's. */
+  next: {
+    springtail: ['tiny jumpers', 'They come to damp soil.'],
+    frostfern: ['a fern as pale as ice', 'It comes on a cold winter night.'],
+    dewsprout: ['a leaf like a drop', 'Its seed is in the pouch.'],
+    glowbeetle: ['a small green light', 'It comes when the moss has spread.'],
+    vine: ['something that climbs', 'Its seed is in the pouch.'],
+    pillbug: ['a bug that rolls up', 'It comes for fallen leaves.'],
+    mushroom: ['a pale thing that grows at night', 'Its seed is in the pouch.'],
+    snail: ['someone slow on the glass', 'She likes a damp jar.'],
+    moth: ['a night visitor', 'It comes to the green light.'],
+    mooncap: ['something small and blue', 'It comes with the full moon.'],
+    sunburst: ['a gold flower', 'It opens on a summer noon.'],
+    moss: ['a green cushion', 'Its seed is in the pouch.'],
+    fern: ['a rolled up leaf', 'Its seed is in the pouch.']
+  },
   locked: 'A shape drawn from memory, in pencil, on the facing page. You have not met this one yet.',
   lockedFauna: 'Something that moves, drawn small in the margin. It has not turned up in your jar yet.',
   hints: [
@@ -3006,15 +3073,55 @@ function hintFor(state) {
 }
 
 /* ========================= 20. JOURNAL AND POUCH ========================= */
+/* THE NEXT THING TO FIND (2026-12-08). The order a looked after jar meets them in. The two that keep a season are
+   offered in it, and otherwise only when nothing else is left; nothing here changes when anything arrives. */
+var FIND_ORDER = ['springtail', 'frostfern', 'sunburst', 'dewsprout', 'glowbeetle', 'vine', 'pillbug', 'mushroom',
+  'snail', 'moth', 'mooncap', 'moss', 'fern'];
+var FIND_SEASON = { frostfern: 'winter', sunburst: 'summer' };
+function metCount(state) {
+  var i, n = 0, all = FLORA_ORDER.concat(FAUNA_ORDER);
+  for (i = 0; i < all.length; i++) if (state.discovered[all[i]]) n++;
+  return { n: n, of: all.length };
+}
+function nextFind(state) {
+  var i, k, late = null;
+  for (i = 0; i < FIND_ORDER.length; i++) {
+    k = FIND_ORDER[i];
+    if (state.discovered[k]) continue;
+    if (!FIND_SEASON[k] || FIND_SEASON[k] === state.env.season) return k;
+    late = late || k;
+  }
+  return late;
+}
+/* redrawn only when the count or the next thing changes; a new one met lights the card for a while, no more */
+var FIND = { sig: '', n: -1, t: 0 };
+function syncFind() {
+  var m = metCount(G), nx = nextFind(G), sig = m.n + '|' + nx;
+  if (sig === FIND.sig) return;
+  FIND.sig = sig;
+  el('findN').textContent = 'Journal: ' + m.n + ' of ' + m.of + ' met';
+  el('findX').textContent = nx ? 'Next: ' + WORDS.next[nx][0] + '. ' + WORDS.next[nx][1] : 'You have met them all. The jar goes on.';
+  var cv = el('findChip').querySelector('canvas');
+  cv.style.display = nx ? '' : 'none';
+  if (nx) setTimeout(function () { if (FIND.sig === sig) drawPlate(cv, nx, false); }, FIND.n < 0 ? 500 : 0);
+  if (FIND.n >= 0 && m.n > FIND.n && !MONTAGE) {
+    el('findChip').classList.add('met');
+    clearTimeout(FIND.t);
+    FIND.t = setTimeout(function () { el('findChip').classList.remove('met'); }, 6000);
+  }
+  FIND.n = m.n;
+}
 function renderJournal() {
   var list = el('journalList'), html = '', i, order = FLORA_ORDER.concat(FAUNA_ORDER);
-  el('sporeCount').textContent = Math.floor(G.spores) + ' spores gathered';
+  var met = metCount(G), nx = nextFind(G);
+  el('sporeCount').textContent = met.n + ' of ' + met.of + ' met. ' + Math.floor(G.spores) + ' spores gathered';
   for (i = 0; i < order.length; i++) {
     var k = order[i], f = FLORA[k] || FAUNA[k], known = !!G.discovered[k];
-    html += '<div class="spread' + (known ? '' : ' locked') + '">'
+    html += '<div class="spread' + (known ? '' : k === nx ? ' locked next' : ' locked') + '">'
       + '<canvas width="112" height="112" data-sp="' + k + '" data-known="' + (known ? 1 : 0) + '"></canvas>'
-      + '<div><span class="nm">' + (known ? f.name : 'Not met yet') + '</span>'
-      + '<span class="bd">' + (known ? WORDS.species[k] : (FAUNA[k] ? WORDS.lockedFauna : WORDS.locked))
+      + '<div><span class="nm">' + (known ? f.name : k === nx ? 'Next to find' : 'Not met yet') + '</span>'
+      + '<span class="bd">' + (known ? WORDS.species[k] : k === nx ? 'Look for ' + WORDS.next[k][0] + '. ' + WORDS.next[k][1]
+        : (FAUNA[k] ? WORDS.lockedFauna : WORDS.locked))
       + '</span></div></div>';
   }
   var hints = hintFor(G);
@@ -3078,7 +3185,8 @@ function drawPlate(cv, id, known) {
        arrive in it like in any jar, and posing every agent stacked four species on one page */
     var own = [], q2;
     for (q2 = 0; q2 < st.agents.length; q2++) if (st.agents[q2].sp === id) own.push(st.agents[q2]);
-    st.agents = own;
+    /* twelve springtails on one small page read as a heap of pebbles (seen 2026-12-08); four read as four */
+    st.agents = id === 'springtail' ? own.slice(0, 4) : own;
     var ax2 = 12 * WU, ay2 = soilY(ax2) + 2, na = st.agents.length;
     for (q2 = 0; q2 < na; q2++) {
       var ag = st.agents[q2];
@@ -3088,7 +3196,8 @@ function drawPlate(cv, id, known) {
     }
     box = id === 'snail' ? { x0: ax2 - 10, x1: ax2 + 10, y0: ay2 - 11, y1: ay2 + 2 }
       : (id === 'moth' ? { x0: ax2 - 9, x1: ax2 + 9, y0: ay2 - 11, y1: ay2 + 1 }
-        : { x0: 11.4 * WU, x1: 12.6 * WU, y0: soilY(12 * WU) - 9, y1: soilY(12 * WU) + 3 });
+        : id === 'springtail' ? { x0: 11.2 * WU, x1: 12.8 * WU, y0: soilY(12 * WU) - 11, y1: soilY(12 * WU) + 5 }
+          : { x0: 11.4 * WU, x1: 12.6 * WU, y0: soilY(12 * WU) - 9, y1: soilY(12 * WU) + 3 });
   } else if (id === 'moss') {
     box = { x0: 8 * WU, x1: 17 * WU, y0: soilY(12 * WU) - 12, y1: soilY(12 * WU) + 4 };
   } else if (FLORA[id].kind === 'fruit') {
@@ -3538,12 +3647,14 @@ function frame(ts) {
   if (SHIVER > 0) SHIVER -= dt;
   stepParticles(dt);
   stepDrink(dt);
+  stepLit(dt);
   var i;
   for (i = 0; i < G.agents.length; i++) if (G.agents[i].rolled > 0) G.agents[i].rolled = Math.max(0, G.agents[i].rolled - dt);
   liveTick();
   if (MONTAGE) stepMontage(dt);
   draw(G);
   hudText();
+  if (FRAMES % 15 === 1) syncFind();
   RAF = requestAnimationFrame(frame);
 }
 function kick() { if (!RAF && !document.hidden) RAF = requestAnimationFrame(frame); }
@@ -3675,13 +3786,14 @@ function boot() {
   window.addEventListener('devicemotion', tiltHandler);
   setInterval(weatherTick, 60000);
   if (!G.fresh) { el('firstLine').classList.add('gone'); el('mistHand').classList.add('gone'); }
+  else { el('firstLine').classList.add('in'); litInit(); }
   /* ⛔ the first hint stays up until the first mist (doMist takes it down): it used to go after six seconds, and a
      stranger who had not read it in time was left with a quiet jar and no idea what it wanted (Play queue).
      The drawn hand comes with it (2026-12-03): a stranger who reads nothing still sees the swipe. */
-  else setTimeout(function () {
+  if (G.fresh) setTimeout(function () {
     if (!G.fresh) return;
     el('mistHand').classList.add('on');
-    el('firstLine').textContent = 'Swipe down to mist. Tap the glass to say hello.';
+    el('firstHow').textContent = 'Swipe down to mist it.';
   }, 1200);
   window.addEventListener('resize', function () { fitCanvas(); });
   window.addEventListener('orientationchange', function () { setTimeout(fitCanvas, 120); });

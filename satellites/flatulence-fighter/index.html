@@ -1099,7 +1099,7 @@
     // m2 THE FOUR PADS (new ids; their names are DECISION 3 of the m2 plan). The five marked retired above keep their
     // ids and stay earned and shown for whoever has them; their feats left play with m1's controls, so nobody wins them now
     {id:"calls10", ico:"medal_helping_hands", name:"Helping Hands", desc:"Hold 10 hand calls in one ordeal.", check:r=>r.calls>=10},
-    {id:"four",    ico:"medal_twister", name:"Twister", desc:"Four fingers down at once, both hands on a call.", check:r=>r.maxPads>=4},
+    {id:"four",    ico:"medal_twister", name:"Finger Knot", desc:"Four fingers down at once, both hands on a call.", check:r=>r.maxPads>=4},
     {id:"cleanact",ico:"medal_steady_hands", name:"Steady Hands", desc:"A whole act of hand calls with no miss.", check:r=>r.cleanActs>=1},
   ];
 
@@ -2419,6 +2419,6 @@
 <script>/* shared arcade exit (2026-07-28): 30 satellites had no way back to the
      portal at all — see arcade-exit.js */addEventListener('load',function(){if(window.SWS_IN_TWA)return;/* never in the Play app */var s=document.createElement('script');s.src='/arcade-exit.js?v=2';document.head.appendChild(s);});</script>
 <script>/* fleet feedback fab (2026-07-27) ; never in the Play app (the form sends to our server) */addEventListener('load',function(){if(window.SWS_IN_TWA)return;var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'flatulence-fighter',surface:'satellite'});};document.head.appendChild(s);});</script>
-<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION */if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261122a').catch(function(){}); }catch(e){} }</script>
+<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION */if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261208a').catch(function(){}); }catch(e){} }</script>
 </body>
 </html>

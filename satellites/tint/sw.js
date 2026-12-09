@@ -10,26 +10,26 @@
    - ⛔ a module imported at two addresses must be precached at both: core.js imports pure.js and STAMP.js at CORE's stamp;
      TINT's modules import core.js and each other at TINT's stamp, never pure.js directly. */
 
-const SHELL_VERSION = 'tint-shell-20261206a';
+const SHELL_VERSION = 'tint-shell-20261208b';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261206a',
-  './tally.js?v=20261206a',
-  './engine.js?v=20261206a',
-  './colour.js?v=20261206a',
-  './render.js?v=20261206a',
-  './content.js?v=20261206a',
-  './config.js?v=20261206a',
-  './manifest.webmanifest?v=20261206a',
+  './main.js?v=20261208b',
+  './tally.js?v=20261208b',
+  './engine.js?v=20261208b',
+  './colour.js?v=20261208b',
+  './render.js?v=20261208b',
+  './content.js?v=20261208b',
+  './config.js?v=20261208b',
+  './manifest.webmanifest?v=20261208b',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  '../math/core/core.css?v=20261206a',
-  '../math/core/core.js?v=20261206a',
+  '../math/core/core.css?v=20261208b',
+  '../math/core/core.js?v=20261208b',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];

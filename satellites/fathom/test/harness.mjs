@@ -56,6 +56,8 @@ export async function open(base, { width = 375, height = 667, path = '/index.htm
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.goto(base + path + '?probe=' + Math.floor(Math.random() * 1e9), { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => window.FATHOM_DEV && window.FATHOM_DEV.frames() > 2, { timeout: 30000 });
+  /* the first sight of the crystal (2026-12-08) is for eyes; these gates measure the cave */
+  await page.evaluate(() => window.FATHOM_DEV.noShow && window.FATHOM_DEV.noShow());
   return { browser, page, errors };
 }
 

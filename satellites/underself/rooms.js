@@ -6,7 +6,14 @@
    (six rows, the bank first, since it hangs upside down under the water).
    Lines starting with ";" are notes and are ignored.
 
-   Paste the design team's grids over these; nothing else needs to change. */
+   Paste the design team's grids over these; nothing else needs to change.
+
+   Beside the text a room may carry:
+     look  the pieces that matter, as [room, column, height] (room 0 the Walker's, 1 the Image's; a fourth
+           number is the top of a piece more than one cell tall). After a quiet spell the page draws a
+           breathing ring round them, until the room is won (act one only).
+     rev   raised by one when a room that players already have is changed (1 when it is not written). A
+           save with steps taken in an older rev opens that room at its start. Ids and order never change. */
 (function (root) {
   var list = [
     { id: 'r1', act: 1, text: [
@@ -27,10 +34,10 @@
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'r2', act: 1, text: [
+    { id: 'r2', act: 1, rev: 2, look: [[0, 0, 0, 1]], text: [
       'name The stone',
       'lag 0',
-      'say The Image starts two steps ahead. Water ends its bank on the right. A stone stands behind the Walker.',
+      'say The Image starts two steps ahead. Water ends its bank on the right. A stone stands at the left end of each bank.',
       '.........',
       '.........',
       '.........',
@@ -38,14 +45,14 @@
       '#........',
       '#@....*..',
       '---------',
-      '...@..*~~',
+      '#..@..*~~',
       '.........',
       '.........',
       '.........',
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'r3', act: 1, text: [
+    { id: 'r3', act: 1, look: [[1, 5, 0, 1]], text: [
       'name Apart',
       'lag 0',
       'say Both start in the same column. The doors are in different columns. A stone stands on the Image\'s bank.',
@@ -63,7 +70,7 @@
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'r4', act: 1, text: [
+    { id: 'r4', act: 1, look: [[1, 6, 0], [0, 6, 1]], text: [
       'name The plate',
       'lag 0',
       'say A plate on the Image\'s bank opens a gate in the Walker\'s ladder. The Walker\'s door is at the top of the ladder.',
@@ -81,7 +88,7 @@
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'e5', act: 1, text: [
+    { id: 'e5', act: 1, rev: 2, look: [[1, 1, 2]], text: [
       'name The drop',
       'lag 0',
       'say Both stand high on ledges. The Walker\'s ledge is short. The Walker\'s door is on the bank, under its ledge. A stone stands on the Image\'s ledge.',
@@ -93,16 +100,16 @@
       '...*.....',
       '---------',
       '.........',
-      '=======..',
+      '=========',
       '.#@..*...',
       '.........',
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'e6', act: 1, text: [
+    { id: 'e6', act: 1, rev: 2, look: [[1, 5, 0, 2]], text: [
       'name The deep ladder',
       'lag 0',
-      'say Only the Image has a ladder. Its door is up the ladder, on a ledge. A stone stands beside the Walker\'s door.',
+      'say Only the Image has a ladder. Its door is up the ladder, on a ledge. A stone stands just past each door.',
       '.........',
       '.........',
       '.........',
@@ -113,11 +120,11 @@
       '.@...H...',
       '.....H...',
       '.====H...',
-      '..*......',
+      '.#*......',
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'e7', act: 1, text: [
+    { id: 'e7', act: 1, look: [[0, 4, 0], [1, 4, 0]], text: [
       'name Hold the gate',
       'lag 0',
       'say A plate on the Walker\'s bank, against a stone, opens a gate on the Image\'s bank.',
@@ -135,7 +142,7 @@
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'e8', act: 1, text: [
+    { id: 'e8', act: 1, look: [[1, 5, 0], [0, 5, 2]], text: [
       'name The chimney',
       'lag 0',
       'say The Walker\'s door is at the top of a ladder between two walls. A hatch in the ladder opens while the Image stands on its plate.',
@@ -207,20 +214,20 @@
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'd4', act: 2, text: [
+    { id: 'd4', act: 2, rev: 2, text: [
       'name Step back',
       'lag 2',
-      'say A plate just past the Walker\'s door opens a gate on the Image\'s bank.',
+      'say A plate just past the Walker\'s door opens a gate on the Image\'s ledge. The Image climbs a ladder to the ledge. Its door is behind the gate.',
       '.........',
       '.........',
       '.........',
       '.........',
       '.........',
-      '..@..*a..',
+      '..a*...@.',
       '---------',
-      '@....A..*',
-      '.........',
-      '.........',
+      '.....H.@.',
+      '..===H...',
+      '..*A.....',
       '.........',
       '.........',
       '.........'
@@ -243,20 +250,20 @@
       '.........',
       '.........'
     ].join('\n') },
-    { id: 'd6', act: 2, text: [
+    { id: 'd6', act: 2, rev: 2, text: [
       'name Hold for two',
       'lag 2',
-      'say The Walker\'s plate is at the far left. It opens a gate near the left of the Image\'s bank. Water ends the Image\'s bank on the right.',
+      'say The Walker\'s plate and the Image\'s ladder stand in the same column. The plate opens a hatch at the top of the ladder. The Image\'s door is on the ledge beside it.',
       '.........',
       '.........',
       '.........',
       '.........',
       '.........',
-      'a.@.*....',
+      '@..a*....',
       '---------',
-      '.A.*...@~',
-      '.........',
-      '.........',
+      '.@.H.....',
+      '===H.....',
+      '..*A.....',
       '.........',
       '.........',
       '.........'

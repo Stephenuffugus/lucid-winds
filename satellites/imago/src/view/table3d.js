@@ -63,6 +63,15 @@ function stand(ctx, m, x, y, k, alpha) {
   ctx.restore();
 }
 
+// Night seven: how much of a Thing or a visitor stands on the door's square `dc` (1 its middle, 0 by three quarters of a square
+// away, smooth between, so the door slides as a Walker comes and goes).
+export function doorShare(dc, it) {
+  if (it.k === 'v' ? it.v.state !== 'walk' || it.v.kind === 'landlord' : it.k !== 't') return 0;
+  if (it.k === 't' && it.t.fix && it.t.fix.cells && it.t.fix.cells.length) return it.t.fix.cells.indexOf(dc) >= 0 ? 1 : 0;
+  const far = Math.max(Math.abs(it.x / U - dc % 7 - 0.5), Math.abs(it.z / U - Math.trunc(dc / 7) - 0.5));
+  return Math.max(0, Math.min(1, (0.75 - far) / 0.4));
+}
+
 // Everything that stands on the table. `items` is the scene's own list ({k:'t', t, x, z} and {k:'v', v, x, z});
 // `flat` holds the old flat drawings, used for any piece whose picture is not made yet (a frame or two at most).
 export function drawPieces(ctx, S, L, V, items, flat) {
@@ -91,13 +100,14 @@ export function drawPieces(ctx, S, L, V, items, flat) {
     } else {
       const v = it.v, m = win.miniVisitor(v);
       if (!m) { flat.visitor(it, px, py - foot); continue; }
+      if (v.kind === 'landlord') { px -= L.cw * 0.27 * (flat.aside || 0); py -= L.ch * 0.46; } // its door (night seven): at the back of its square, its light falling down the square, and to the side of what stands there
       const k = per / m.ppu * (v.kind === 'tide' ? 0.96 : 0.8), wob = wobbleOf(V.anim, v.id, V.now); // a Tide is three squares wide, as on the plain
       const dark = v.kind === 'moths' && v.state === 'walk' && !v.solid;
       // the square it stands on is ringed, because its head is a square and a half away
       ctx.save(); ctx.strokeStyle = dark ? 'rgba(242,229,199,0.45)' : 'rgba(242,229,199,0.6)'; ctx.lineWidth = 1.5; if (dark) ctx.setLineDash([3, 3]);
       if (v.state === 'walk' && v.kind !== 'tide') { ctx.beginPath(); ctx.ellipse(px, py, L.cw * 0.3, L.ch * 0.2, 0, 0, 7); ctx.stroke(); }
       ctx.restore();
-      stand(ctx, m, px + Math.sin(wob * 20) * wob * 2, py, k, v.kind === 'tide' ? 0.66 : v.state === 'husk' ? 0.8 : 1); // a Tide is water: the garden under it shows through
+      stand(ctx, m, px + Math.sin(wob * 20) * wob * 2, py, k, v.kind === 'tide' ? 0.66 : v.state === 'husk' && v.kind !== 'landlord' ? 0.8 : 1); // a Tide is water: the garden under it shows through
     }
   }
 }
@@ -132,6 +142,6 @@ export { cellRect };
 export function drawVisitorSlot(ctx, win, v, cx, floorY, maxW, maxH) {
   const m = win.miniVisitor(v); if (!m) return false;
   const k = Math.min(maxW / m.w, maxH / m.h);
-  stand(ctx, m, cx + (m.ax - m.w / 2) * k, floorY, k, 1);
+  stand(ctx, m, cx + (m.ax - m.w / 2) * k, v.kind === 'landlord' ? floorY - (m.h - m.ay) * k : floorY, k, 1); // the door's light lies in front of its foot: the light ends on the floor line
   return true;
 }

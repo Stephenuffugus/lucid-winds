@@ -6,8 +6,8 @@
 <title>WAGGLE</title>
 <meta name="description" content="A honeybee dances to tell her sisters where the flowers are. Read her dance, send the foragers, fill the honey store before winter.">
 <meta name="theme-color" content="#1a1208">
-<link rel="manifest" href="./manifest.webmanifest?v=20261130a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261130a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208c">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208c">
 <style>
 :root{--bg:#1a1208;--ink:#f4ead2;--dim:#c4ac80;--honey:#f0b030;--wax:#d99a2a;--line:#4a3418;--paper:#efe3c4;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
@@ -131,7 +131,7 @@ header{display:flex;align-items:center;gap:2px;padding:2px 4px 0 10px;min-height
   <p class="d" id="dNote">The same eight dances for everyone today. A new forage tomorrow.</p>
   <button class="alt" id="dBack">Back to the hive</button>
 </div></div>
-<script src="./model.js?v=20261130a"></script>
+<script src="./model.js?v=20261208c"></script>
 <script>
 (function () {
 'use strict';
@@ -139,7 +139,7 @@ var M = window.WaggleModel, TAU = M.TAU;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-var STAMP = '20261130a';
+var STAMP = '20261208c';
 /* the quiet line on the title: set DEV_LINE to '' when the game leaves development */
 var DEV_LINE = 'In development, ' + STAMP;
 /* tests may run game time faster (?speed=4); players never see it */
@@ -162,6 +162,12 @@ function dailyState() {
   if (!P.daily || P.daily.d !== k) P.daily = { d: k, idx: 0, honey: 0, acc: [], rich: 0, done: false };
   return P.daily;
 }
+/* a day is played once. send() writes down which day's answer was given (P.given '1-3', year and day; in
+   today's forage Dl.given, the number of the dance), and only next() moves the day on; a game closed between
+   the two goes on from there when it opens. A save without the field opens just as it always did: never
+   guess from results.length, an older save may hold one result too many. */
+function givenHive() { return P.given === P.year + '-' + P.day; }
+function givenDance(Dl) { return Dl.given === Dl.idx; }
 
 /* ---------- layout: the honey store along the top, the comb, the map ---------- */
 var W = 0, H = 0, dpr = 1, G = {}, R = null, last = 0, started = false, combImg = null, mapImg = null;
@@ -238,7 +244,7 @@ function pointHand() {
   if (R && started && early && R.phase === 'watch' && !$('found').classList.contains('on')) {
     var app = document.querySelector('.app').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
     if (R.flag && !$('send').disabled && (R.D.plan.kind === 'ghost' || R.touchedMap)) {
-      var b = $('send').getBoundingClientRect(); x = b.left + b.width / 2 - app.left; y = b.top - app.top + 4; on = R.D.plan.kind === 'ghost' || !R.sentHint;
+      var b = $('send').getBoundingClientRect(); x = b.left + b.width * 0.84 - app.left; y = b.top - app.top + 8;   /* at the end of the button, clear of its words */ on = R.D.plan.kind === 'ghost' || !R.sentHint;
     } else if (!R.flag && (R.ds[0].cycles >= 1 || R.ds[0].lastRun)) {
       /* at the map, a little off the hive, toward the side she is not pointing (never on the answer) */
       var d0 = R.D.dancers[0], a = d0.bear + Math.PI * 0.75, p = M.vec(a, 1.2);
@@ -446,22 +452,22 @@ function drawFlower(c, idx, x, y, r) {
 var WASH = { willow: '232,210,74', dandelion: '246,204,32', apple: '240,170,190', hawthorn: '240,230,220', clover: '230,200,200', lime: '210,220,140',
   bramble: '240,200,210', lavender: '150,128,208', borage: '90,128,224', phacelia: '160,150,230', heather: '210,140,190', ivy: '190,200,80' };
 function drawPatch(x, y, idx, q, a, grow) {
-  var rr = M.rngOf(Math.round(x * 13 + y * 7) + idx), n = 4 + q * 2, key = M.FLOWERS[idx].key, g = grow == null ? 1 : grow;
+  /* big enough to know the flower by: one bloom in the middle and a ring of them, more for a richer patch */
+  var rr = M.rngOf(Math.round(x * 13 + y * 7) + idx), n = 3 + q, key = M.FLOWERS[idx].key, k = Math.max(0.8, Math.min(1.3, G.mr / 170)) * (grow == null ? 1 : grow), a0 = rr() * TAU;
   cx.save(); cx.globalAlpha = a;
-  cx.fillStyle = 'rgba(' + WASH[key] + ',.38)';
-  cx.beginPath(); cx.ellipse(x, y, (12 + q * 4) * g, (9 + q * 3) * g, rr() * 3, 0, TAU); cx.fill();
+  cx.fillStyle = 'rgba(' + WASH[key] + ',.42)';
+  cx.beginPath(); cx.ellipse(x, y, (19 + q * 4) * k, (16 + q * 3) * k, a0, 0, TAU); cx.fill();
   for (var i = 0; i < n; i++) {
-    var fa = rr() * TAU, fr = rr() * (6 + q * 3), fx = x + Math.cos(fa) * fr * g, fy = y + Math.sin(fa) * fr * 0.8 * g;
-    drawFlower(cx, idx, fx, fy, 5.6 * g * (0.8 + rr() * 0.4));
+    var fa = a0 + i * TAU / (n - 1), fr = i ? (11 + q * 2.5) * k : 0;
+    drawFlower(cx, idx, x + Math.cos(fa) * fr, y + Math.sin(fa) * fr * 0.85, 7.6 * k * (0.85 + rr() * 0.3));
   }
   cx.restore();
 }
-/* the outline of flowers still to be found: a dotted ring and a dotted bloom */
-function drawTargetOutline(x, y, now) {
-  cx.save(); cx.strokeStyle = 'rgba(160,100,10,.9)'; cx.lineWidth = 1.6; cx.setLineDash([3, 3]);
-  var pulse = REDUCED ? 0 : Math.sin(now / 300) * 1.5;
-  cx.beginPath(); cx.arc(x, y, 16 + pulse, 0, TAU); cx.stroke();
-  for (var i = 0; i < 5; i++) { var a = -Math.PI / 2 + i * TAU / 5; cx.beginPath(); cx.arc(x + Math.cos(a) * 5.5, y + Math.sin(a) * 5.5, 3.6, 0, TAU); cx.stroke(); }
+/* day one: the flowers she found, pale until the foragers get there, with a dotted ring round them */
+function drawTarget(x, y, d, now) {
+  drawPatch(x, y, d.flower, d.q, 0.8);
+  cx.save(); cx.strokeStyle = 'rgba(160,100,10,.9)'; cx.lineWidth = 1.8; cx.setLineDash([4, 4]);
+  cx.beginPath(); cx.arc(x, y, (24 + d.q * 4) * Math.max(0.8, Math.min(1.3, G.mr / 170)) + (REDUCED ? 0 : Math.sin(now / 300) * 1.5), 0, TAU); cx.stroke();
   cx.restore();
 }
 
@@ -641,12 +647,12 @@ function draw(now) {
   cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(mx + sv[0] * (G.mr - 16), my + sv[1] * (G.mr - 16)); cx.stroke(); cx.restore();
   cx.save(); cx.globalAlpha = 1 - cloud * 0.9; drawSunGlyph(mx + sv[0] * (G.mr - 14), my + sv[1] * (G.mr - 14), 6, '#5a3a10'); cx.restore();
   if (D.plan.cloud) drawClouds(now, cloud);
-  /* day one: the ghost of her dance on the map, the same angle from the sun, ending at the flowers' outline */
+  /* day one: the ghost of her dance on the map, the same angle from the sun, ending at the flowers */
   if (early && D.plan.kind === 'ghost' && R.phase === 'watch') {
     var gx = mx + dv[0] * d0.dist * u, gy = my + dv[1] * d0.dist * u;
     line(mx, my, gx, gy, 'rgba(200,130,10,.95)', 2.4, [6, 4]);
     arcBetween(mx, my, u * 0.55, sun, d0.bear, 'rgba(200,130,10,.95)');
-    drawTargetOutline(gx, gy, now);
+    drawTarget(gx, gy, d0, now);
   }
   /* days three and four: a pulse travels out from the hive as long as she buzzes */
   if (early && (D.plan.kind === 'pulse' || P.day === 4) && R.phase === 'watch' && (s0.phase === 'wag' || s0.lastRun)) {
@@ -748,8 +754,8 @@ function drawReveal(now) {
     line(H0[0], H0[1], Lp[0], Lp[1], 'rgba(42,22,6,.7)', 1.6, [5, 4]);
     if (res.e > 0.15) {
       var ax = P0[0] - Lp[0], ay = P0[1] - Lp[1], al = Math.hypot(ax, ay), ux = ax / al, uy = ay / al;
-      var e0 = [Lp[0] + ux * 9, Lp[1] + uy * 9], e1 = [P0[0] - ux * 14, P0[1] - uy * 14];
-      if (al > 26) { line(e0[0], e0[1], e1[0], e1[1], res.found ? 'rgba(120,80,10,.9)' : 'rgba(170,40,20,.9)', 2, [3, 3]);
+      var e0 = [Lp[0] + ux * 9, Lp[1] + uy * 9], e1 = [P0[0] - ux * 26, P0[1] - uy * 26];
+      if (al > 42) { line(e0[0], e0[1], e1[0], e1[1], res.found ? 'rgba(120,80,10,.9)' : 'rgba(170,40,20,.9)', 2, [3, 3]);
         cx.fillStyle = res.found ? 'rgba(120,80,10,.9)' : 'rgba(170,40,20,.9)'; cx.beginPath(); cx.moveTo(e1[0] + ux * 6, e1[1] + uy * 6); cx.lineTo(e1[0] - uy * 5, e1[1] + ux * 5); cx.lineTo(e1[0] + uy * 5, e1[1] - ux * 5); cx.closePath(); cx.fill(); }
     }
     cx.restore();
@@ -765,7 +771,7 @@ function drawReveal(now) {
     var tb = Math.max(0, t - b * 0.09), x, y, load = false, heading;
     if (tb < 1.2) { var q = qpt(H0, C, Lp, ease(tb / 1.2)); x = q[0]; y = q[1]; heading = Math.atan2(Lp[1] - H0[1], Lp[0] - H0[0]); }
     else if (res.found && tb < 1.9) { var f2 = ease((tb - 1.2) / 0.7); x = Lp[0] + (P0[0] - Lp[0]) * f2; y = Lp[1] + (P0[1] - Lp[1]) * f2; heading = Math.atan2(P0[1] - Lp[1], P0[0] - Lp[0]); }
-    else if (res.found && tb < 2.5) { var ang = tb * 5 + b; x = P0[0] + Math.cos(ang) * 8; y = P0[1] + Math.sin(ang) * 6; heading = ang + 1.57; }
+    else if (res.found && tb < 2.5) { var ang = tb * 5 + b; x = P0[0] + Math.cos(ang) * 13; y = P0[1] + Math.sin(ang) * 10; heading = ang + 1.57; }
     else if (!res.found && tb < 2.7) { var ang2 = (tb - 1.2) * 4 + b * 1.1, rad2 = 10 + (tb - 1.2) * 12; x = Lp[0] + Math.cos(ang2) * rad2; y = Lp[1] + Math.sin(ang2) * rad2 * 0.8; heading = ang2 + 1.57; }
     else {
       var from = res.found ? P0 : Lp, t0 = res.found ? 2.5 : 2.7, dur = res.found ? 1.1 : 1.4, f3 = ease((tb - t0) / dur);
@@ -815,9 +821,9 @@ function send() {
   $('send').disabled = true; $('send').classList.remove('glow'); $('hand').classList.remove('on');
   buzzSound(false); forageSound();
   say(res.found ? 'The foragers fly out.' : 'The foragers fly out.');
-  if (MODE === 'day') { var Dl = dailyState(); Dl.honey += res.honey; Dl.acc.push(res.cells); if (res.richest && res.found && R.D.dancers.length > 1) Dl.rich++; }
+  if (MODE === 'day') { var Dl = dailyState(); Dl.given = Dl.idx; Dl.honey += res.honey; Dl.acc.push(res.cells); if (res.richest && res.found && R.D.dancers.length > 1) Dl.rich++; }
   else {
-    P.honey += res.honey; P.n++; P.results.push(res.cells);
+    P.given = P.year + '-' + P.day; P.honey += res.honey; P.n++; P.results.push(res.cells);
     if (res.found) { var fl = R.D.dancers[res.i].flower; R.newFlower = !P.guide[fl]; P.guide[fl] = true; }
     if (res.found && !P.taught) P.taught = true;
   }
@@ -869,7 +875,7 @@ function showFound(idx, res, isNew) {
 }
 function next() {
   $('found').classList.remove('on');
-  if (MODE === 'day') { var Dl = dailyState(); Dl.idx++; save(); if (Dl.idx >= 8) return dayEnd(); return startDay(curDay()); }
+  if (MODE === 'day') { var Dl = dailyState(); if (givenDance(Dl)) Dl.idx++; /* past midnight this is a new day's forage, nothing given yet */ save(); if (Dl.idx >= 8) return dayEnd(); return startDay(curDay()); }
   P.day++; save();
   if (P.day > M.DAYS) return season();
   mapImg = buildMap(); startDay(curDay());
@@ -965,6 +971,14 @@ function openDay() {
   $('title').classList.remove('on'); $('know').classList.remove('on');
   MODE = 'day';
   if (Dl.done) return dayEnd();
+  mapImg = buildMap();
+  if (givenDance(Dl)) return next();   /* closed on a result: the next dance, or the day's end */
+  startDay(curDay());
+}
+/* into the hive from a card. Day twelve answered and the game closed before winter: winter comes first */
+function openHive() {
+  MODE = 'hive';
+  if (givenHive()) { started = false; return next(); }   /* quiet under the winter card; its button starts spring */
   mapImg = buildMap(); startDay(curDay());
 }
 
@@ -1087,15 +1101,16 @@ $('guideB').onclick = openGuide;
 $('gX').onclick = function () { $('guide').classList.remove('on'); };
 $('startB').onclick = function () {
   audioInit(); started = true; $('title').classList.remove('on');
-  if (MODE !== 'hive') { MODE = 'hive'; mapImg = buildMap(); startDay(curDay()); }
+  if (MODE !== 'hive' || givenHive()) openHive();
   pointHand();
 };
 $('dayB').onclick = openDay;
 $('dCopy').onclick = function () { copyText($('dtext').textContent); vib(8); };
-$('dBack').onclick = function () { $('daily').classList.remove('on'); MODE = 'hive'; mapImg = buildMap(); startDay(curDay()); };
-$('sGo').onclick = function () { $('season').classList.remove('on'); mapImg = buildMap(); startDay(curDay()); };
+$('dBack').onclick = function () { $('daily').classList.remove('on'); openHive(); };
+$('sGo').onclick = function () { audioInit(); started = true; $('season').classList.remove('on'); mapImg = buildMap(); startDay(curDay()); };
 window.addEventListener('resize', size);
 document.addEventListener('visibilitychange', function () { if (document.hidden) { buzzSound(false); if (AC) AC.suspend(); } else if (AC && started) AC.resume(); });
+if (givenHive() && P.day < M.DAYS) P.day++;   /* closed on a day's result: that day is over */
 setMute(!!P.mute);
 $('dev').textContent = DEV_LINE; $('dev').style.display = DEV_LINE ? '' : 'none';
 $('dayB').style.display = P.taught ? '' : 'none';

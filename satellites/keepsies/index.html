@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0d100c">
 <meta name="description" content="Snap real marbles for keeps in the playground game and a marble battle arena, and risk the most beautiful thing you own.">
 <title>Keepsies</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261113a">
-<link rel="icon" href="icon-192.png?v=20261113a">
-<link rel="apple-touch-icon" href="icon-192.png?v=20261113a">
+<link rel="manifest" href="manifest.webmanifest?v=20261208b">
+<link rel="icon" href="icon-192.png?v=20261208b">
+<link rel="apple-touch-icon" href="icon-192.png?v=20261208b">
 <style>
 :root{
   --dirt:#4a3f31; --bg:#0d100c; --chalk:#e8dcc8; --brass:#c8a84b;
@@ -50,6 +50,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--chalk);overflow:
   padding-left:1.1rem}
 .rules li{margin:.5rem 0}
 .rules b{color:var(--brass);font-weight:600}
+#rulesShort{font-size:1.15rem}
+#rulesShort li{margin:.8rem 0}
+/* 8 Dec: nothing floats over a card of words. The shared Music button looks for a free seat only now and then, so it stayed on
+   the words when a card opened under it; while the rules or the snap card is open, the soundtrack's own pieces wait out of sight */
+:is(#rulesCard,#snapCard):not([hidden])~:is(#sws-music-chip,#sws-music-pill,#sws-music-toast,#sws-music-card){display:none !important}
 h2{font-size:1.15rem;letter-spacing:.1em;text-transform:uppercase;margin:0;color:var(--brass)}
 button{font:inherit;color:var(--bg);background:var(--brass);border:0;border-radius:10px;
   min-height:56px;min-width:200px;padding:0 26px;font-size:1.05rem;letter-spacing:.12em;
@@ -492,6 +497,8 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 #grabRing.braced{background-image:var(--hold-b)}
 #grabRing.spin::after{content:'';position:absolute;inset:0;background:var(--spin-marks) center/100% 100% no-repeat}
 #dialCue{position:fixed;width:48px;height:48px;pointer-events:none;background:var(--dial-cue) center/100% 100% no-repeat;opacity:.9}
+/* 8 Dec: the ghost thumb that shows a new player the snap (render/hand.js) */
+#hand{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 /* the spyglass: a square viewfinder over a narrow lens render of the same dirt, looking down the
    aim line to the mib the shot is pointed at; the bracket is the cone's width at that range */
 #spyglass{position:absolute;left:50%;transform:translateX(-50%);width:180px;height:180px;border:2px solid var(--brass);
@@ -613,11 +620,19 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 
 <div id="rulesCard" class="veil" hidden>
   <h2>Ringer</h2>
-  <ul class="rules">
+  <!-- 8 Dec: a first match's card (main.js shortRules): what wins, what to do, what loses a turn -->
+  <ul id="rulesShort" class="rules" hidden>
+    <li><b>Win.</b> Be first to knock seven marbles out of the ring.</li>
+    <li><b>Shoot.</b> Thumb on your big marble, then flick up.</li>
+    <li><b>Miss.</b> Knock none out and you lose your turn.</li>
+  </ul>
+  <ul id="rulesAll" class="rules">
     <li><b>The objective.</b> Knock seven of the thirteen mibs out of the ring before your opponent does.</li>
     <li><b>The turn.</b> Knock one out and you shoot again from where your shooter lies. Knock none out and the turn passes.</li>
     <li><b>The shot.</b> Hold your thumb in the circle round your shooter and keep it still, the reticle tightens as your aim settles, then flick up the screen. Slide sideways first to turn your aim. Flick from low in the circle for backspin, from high for follow, from the side for english.</li>
   </ul>
+  <!-- More stands before the gold button: a veil centres itself by its last child's margin, and a hidden last child sent the card to the foot -->
+  <button id="rulesMore" class="quiet" hidden>More</button>
   <button id="rulesGo">Knuckle down</button>
 </div>
 
@@ -625,6 +640,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 <div id="dialCue" hidden></div>
 <div id="aimline" hidden></div>
 <div id="aimcap" hidden></div>
+<svg id="hand" hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="hud" hidden>
   <div id="lot" aria-hidden="true"></div>
   <div id="scores">
@@ -815,7 +831,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
      the studio had been taken down twice by one). sw.js carries both scars' cures, and tools/lint.mjs holds them: every
      fetch settles within a timeout, only keepsies- caches are ever deleted, the figures are never precached. Not
      inside the portal's frame: a framed game is the portal's page, not an app. */
-  if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261113a').catch(function(){}); }catch(e){} }
+  if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261208b').catch(function(){}); }catch(e){} }
 })();
 
 /* studio standard 30 a day sunbeam cap helper (SUNBEAM_EARN_POLICY.md).
@@ -833,6 +849,6 @@ window._sbCapEarn=function(n,tag){
   return granted;
 };
 </script>
-<script type="module" src="src/main.js?v=20261113a"></script>
+<script type="module" src="src/main.js?v=20261208b"></script>
 </body>
 </html>

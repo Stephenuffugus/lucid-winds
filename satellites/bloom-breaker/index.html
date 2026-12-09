@@ -654,7 +654,7 @@ var S = {
 /* ---------------- canvas / view ---------------- */
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
-var view = { cssW:0, cssH:0, dpr:1, scale:1, offX:0, offY:0 };
+var view = { cssW:0, cssH:0, dpr:1, scale:1, offX:0, offY:0, hudR:14 };
 function resize(){
   var cssW=window.innerWidth, cssH=window.innerHeight;
   var dpr=Math.min(2, window.devicePixelRatio||1);
@@ -663,7 +663,16 @@ function resize(){
   var scale=Math.min(cssW/VW, cssH/VH);
   view.cssW=cssW; view.cssH=cssH; view.dpr=dpr; view.scale=scale;
   view.offX=(cssW-VW*scale)/2; view.offY=(cssH-VH*scale)/2;
+  view.hudR=hudRight();
 }
+/* 8 Dec: the pause button (48 px, 12 from the right) stands in the corner of the SCREEN. On a tall phone that is above the field; at
+   360 x 640 the field fills the screen and the button lay on the coins and the score. How far in from the field's right edge those
+   two end, worked out once a resize: 14 wherever the button is clear of them, so every other screen is drawn as before. */
+function hudRight(){ var top=10, s=view.scale; try{ top=parseFloat(getComputedStyle(el('pauseBtn')).top)||10; }catch(e){}
+  if(top+52<=view.offY+16*s) return 14;
+  return Math.max(14, Math.ceil((view.offX+VW*s-(view.cssW-60)+8)/s)); }
+/* a line of the bar in the room from a to b: at the middle of the field if it fits there, else moved over, else squeezed */
+function hudFit(t,a,b,y){ var w=Math.min(ctx.measureText(t).width, b-a); ctx.fillText(t, Math.max(a+w/2, Math.min(VW/2, b-w/2)), y, b-a); }
 function screenToVX(clientX){ return (clientX-view.offX)/view.scale; }
 window.addEventListener('resize', resize);
 
@@ -1531,7 +1540,14 @@ function drawParticles(g){
     g.font='900 '+(pp.size*sc)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.strokeStyle='rgba(0,0,0,0.6)'; g.lineWidth=3; g.strokeText(pp.text,pp.x,pp.y); g.fillText(pp.text,pp.x,pp.y); }
   g.globalAlpha=1;
 }
-function drawServeHint(t){ ctx.globalAlpha=0.5+0.4*Math.sin(t*3); ctx.fillStyle='#e8dcc8'; ctx.font='700 18px sans-serif'; ctx.textAlign='center'; ctx.fillText('TAP / SPACE TO LAUNCH', VW/2, PADDLE_Y-60); ctx.globalAlpha=1; }
+/* the line says only what fits the player's hand: the last thing that touched the game (S.hand), and while a finger
+   or a button is down, what letting go will do. At least 16 px on the screen; a chevron climbs from the ball. */
+function serveHintText(){ if(S.hand==='key') return 'SPACE TO LAUNCH'; if(S.armed) return 'LET GO TO LAUNCH'; return S.hand==='mouse'?'CLICK TO LAUNCH':'TAP TO LAUNCH'; }
+function drawServeHint(t){ var b=S.balls[0], still=store.settings.reducedMotion, k=still?0.5:(t*0.9)%1, i, x=b?b.x:VW/2, y=PADDLE_Y-34-k*16;
+  ctx.globalAlpha=still?0.9:0.75+0.25*Math.sin(t*3); ctx.fillStyle='#e8dcc8'; ctx.font='700 '+Math.max(20,Math.ceil(16/(view.scale||1)))+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(serveHintText(), VW/2, PADDLE_Y-96);
+  ctx.strokeStyle='#c8a84b'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round';
+  for(i=0;i<2;i++){ ctx.globalAlpha=(still?0.8:Math.sin(Math.PI*k))*(i?0.5:1); ctx.beginPath(); ctx.moveTo(x-11,y-i*14+8); ctx.lineTo(x,y-i*14-3); ctx.lineTo(x+11,y-i*14+8); ctx.stroke(); }
+  ctx.globalAlpha=1; ctx.lineCap='butt'; ctx.lineJoin='miter'; }
 function drawHUD(t){
   ctx.save();
   var g=ctx.createLinearGradient(0,0,0,64); g.addColorStop(0,'rgba(6,8,6,0.9)'); g.addColorStop(1,'rgba(6,8,6,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,VW,72);
@@ -1542,17 +1558,17 @@ function drawHUD(t){
   var hp=function(b){ return Math.max(b, Math.ceil(11.5/(view.scale||1))); };
   ctx.font='18px sans-serif'; ctx.textAlign='left'; var lx=14; for(var i=0;i<Math.min(S.lives,6);i++){ ctx.fillStyle='#e0533a'; ctx.fillText('♥',lx+i*20,26); } if(S.lives>6){ ctx.fillStyle='#e8dcc8'; ctx.font='700 '+hp(13)+'px sans-serif'; ctx.fillText('x'+S.lives,lx+6*20,26); }
   // coins
-  ctx.textAlign='right'; ctx.font='800 '+hp(16)+'px sans-serif'; ctx.fillStyle='#c8a84b'; ctx.fillText('🪙 '+S.coinsRun, VW-14, 26);
+  ctx.textAlign='right'; ctx.font='800 '+hp(16)+'px sans-serif'; ctx.fillStyle='#c8a84b'; var R=VW-view.hudR, tight=view.hudR>14, coinW=0, scoreW=0; ctx.fillText('🪙 '+S.coinsRun, R, 26); if(tight) coinW=ctx.measureText('🪙 '+S.coinsRun).width;
   // score
-  ctx.fillStyle='#e8dcc8'; ctx.font='800 '+hp(15)+'px sans-serif'; ctx.fillText(S.score.toLocaleString(), VW-14, 50);
+  ctx.fillStyle='#e8dcc8'; ctx.font='800 '+hp(15)+'px sans-serif'; ctx.fillText(S.score.toLocaleString(), R, 50); if(tight) scoreW=ctx.measureText(S.score.toLocaleString()).width;
   // level
   ctx.textAlign='center'; ctx.fillStyle='#8a9178'; ctx.font='700 '+hp(13)+'px sans-serif';
   var hudLabel = (S.mode==='endless') ? ('∞ Endless '+(S.endlessN+1)+' · '+curLevelName()) : ((S.levelIndex+1)+'/'+LEVELS.length+' · '+curLevelName());
-  ctx.fillText(hudLabel, VW/2, 20);
+  if(tight) hudFit(hudLabel, S.lives>6?170:24+S.lives*20, R-coinW-10, 20); else ctx.fillText(hudLabel, VW/2, 20);
   // active powerup icons
   var f=S.fx, act=[]; if(f.wideT>0)act.push('↔'); if(f.laserT>0)act.push('🔫'); if(f.stickyT>0)act.push('🧲'); if(f.slowT>0)act.push('🐌'); if(f.fastT>0)act.push('⏩'); if(f.fireT>0)act.push('🔥'); if(f.gravT>0)act.push('🌀'); if(f.portalT>0)act.push('🌐'); if(f.chainT>0)act.push('⚡'); if(f.surgeT>0)act.push('⭐'); if(f.megaT>0)act.push('⬤'); if(f.reverseT>0)act.push('🔄'); if(f.curseT>0)act.push('💀'); if(f.blackoutT>0)act.push('🌑');
   if(f.net>0)act.push('🛡'+f.net); if(f.shock>0)act.push('💥'+f.shock); if(f.bloom>0)act.push('🌸'+f.bloom);
-  ctx.textAlign='center'; ctx.font=hp(15)+'px sans-serif'; ctx.fillText(act.slice(0,10).join(' '), VW/2, 48);
+  ctx.textAlign='center'; ctx.font=hp(15)+'px sans-serif'; if(tight) hudFit(act.slice(0,10).join(' '), 14, R-scoreW-10, 48); else ctx.fillText(act.slice(0,10).join(' '), VW/2, 48);
   ctx.restore();
 }
 
@@ -1684,16 +1700,22 @@ function resumeGame(){ show(null); S.state=_prevState; _last=0; syncMusic(); ref
 
 /* ---------------- input ---------------- */
 function setPaddleTarget(clientX){ if(S.paddle) S.paddle.targetCx=clamp(screenToVX(clientX),0,VW); }
-S.dragging=false; S._downX=0; S.keyDir=0; S._pid=null;
-canvas.addEventListener('pointerdown',function(e){ audioResume(); if(e.pointerType!=='mouse' && S._pid!==null) return; S._pid=e.pointerId; S.dragging=true; S._downX=e.clientX; setPaddleTarget(e.clientX); },{passive:true});
+/* ⛔ A FIRST TAP LAUNCHES (8 Dec). A lift launched only when the thumb had slid less than 8 px, so a real thumb's tap
+   often did nothing but nudge the paddle. Now any finger or mouse button that went DOWN during the serve launches when
+   it lifts, however far it slid: put a thumb down, drag to where you want the ball, let go. A finger already down when
+   a ball was lost belongs to the last rally (S.armed stays false), so letting go of it launches nothing. */
+S.dragging=false; S.armed=false; S.keyDir=0; S._pid=null;
+S.hand=(function(){ try{ return (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)?'mouse':'touch'; }catch(e){ return 'touch'; } })();
+function handIs(e){ S.hand=(e.pointerType==='mouse')?'mouse':'touch'; }
+canvas.addEventListener('pointerdown',function(e){ audioResume(); if(e.pointerType!=='mouse' && S._pid!==null) return; handIs(e); S._pid=e.pointerId; S.dragging=true; S.armed=(S.state==='SERVE'); setPaddleTarget(e.clientX); },{passive:true});
 window.addEventListener('pointermove',function(e){ if(e.pointerType==='mouse' || (S.dragging && e.pointerId===S._pid)) setPaddleTarget(e.clientX); },{passive:true});
-window.addEventListener('pointerup',function(e){ if(e.pointerId!==S._pid) return; S.dragging=false; S._pid=null; if(Math.abs(e.clientX-S._downX)<8 && S.state==='SERVE') launchServe(); },{passive:true});
-window.addEventListener('pointercancel',function(e){ if(e.pointerId===S._pid){ S.dragging=false; S._pid=null; } },{passive:true});
+window.addEventListener('pointerup',function(e){ if(e.pointerId!==S._pid) return; var go=S.armed; S.dragging=false; S.armed=false; S._pid=null; if(go && S.state==='SERVE') launchServe(); },{passive:true});
+window.addEventListener('pointercancel',function(e){ if(e.pointerId===S._pid){ S.dragging=false; S.armed=false; S._pid=null; } },{passive:true});
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
-  if(k==='arrowleft'||k==='a'){ S.keyDir=-1; e.preventDefault(); }
-  else if(k==='arrowright'||k==='d'){ S.keyDir=1; e.preventDefault(); }
-  else if(k===' '||k==='enter'){ if(S.state==='PLAY'||S.state==='SERVE'){ doAction(); e.preventDefault(); } }
+  if(k==='arrowleft'||k==='a'){ S.keyDir=-1; S.hand='key'; e.preventDefault(); }
+  else if(k==='arrowright'||k==='d'){ S.keyDir=1; S.hand='key'; e.preventDefault(); }
+  else if(k===' '||k==='enter'){ if(S.state==='PLAY'||S.state==='SERVE'){ S.hand='key'; doAction(); e.preventDefault(); } }
   else if(k==='p'||k==='escape'){ if(S.state==='PAUSE') resumeGame(); else pauseGame(); }
 });
 window.addEventListener('keyup',function(e){ var k=e.key.toLowerCase(); if((k==='arrowleft'||k==='a')&&S.keyDir<0) S.keyDir=0; if((k==='arrowright'||k==='d')&&S.keyDir>0) S.keyDir=0; });
@@ -1721,7 +1743,11 @@ Array.prototype.forEach.call(document.querySelectorAll('.diff-card'),function(c)
 el('btnLevelsBack').onclick=function(){ S.state='DIFF'; show('scr-diff'); };
 el('exitBtn').onclick=function(){ window.SWS_EXIT(); };
 el('pauseBtn').onclick=pauseGame;
-el('actionBtn').onclick=function(){ doAction(); };
+/* the big button answers the PRESS, not the click: a phone may send no click for a second finger while a thumb rests
+   on the paddle, and a press that slides off the button sends none either. A click with no finger behind it (a keyboard, a
+   screen reader: detail 0) still counts. */
+el('actionBtn').addEventListener('pointerdown',function(e){ if(e.pointerType==='mouse' && e.button) return; handIs(e); doAction(); });
+el('actionBtn').onclick=function(e){ if(e && e.detail>0) return; doAction(); };
 el('btnResume').onclick=resumeGame;
 el('btnRestart').onclick=function(){ show(null); S.coinsRun=S.coinsAtLevel||0; S.score=S.scoreAtLevel||0; S.combo=0; reloadCurrent(); };
 el('btnPauseSettings').onclick=function(){ settingsFromPause=true; S.state='SETTINGS'; refreshSettingsUI(); show('scr-settings'); };
@@ -1743,7 +1769,7 @@ if(/[?&]bbtest=1/.test(location.search) && (location.protocol==='file:' || /^(lo
     get S(){ return S; }, LEVELS:LEVELS, POWERUPS:POWERUPS,
     start:function(d){ startGame(d||'normal'); }, launch:launchServe, action:doAction,
     apply:function(id){ applyPowerup(id); }, spawnCap:spawnCap,
-    loadLevel:loadLevel,
+    loadLevel:loadLevel, view:view,
     startEndless:function(d){ startEndless(d||'normal'); }, advanceLevel:advanceLevel,
     openLevelSelect:function(d){ openLevelSelect(d||'normal'); },
     isWinnable:isWinnable, genEndlessLevel:genEndlessLevel,

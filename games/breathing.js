@@ -218,7 +218,10 @@ window._gameFns.breathing=function BR(a){
   // Remount hygiene: a quiz overlay from a previous mount lives on
   // document.body, not in the pan — sweep it before building anew.
   var _staleQ=document.getElementById('BRquizOV');if(_staleQ)_staleQ.remove();
-  var curKey='coherent';
+  var curKey='calm';   // the gentlest pattern: short breath in, longer breath out
+  // A first visit: no rules card dismissed and no breathing record yet.
+  var newHere=false;
+  try{newHere=!localStorage.getItem('sws_dir_breathing')&&!(G.gr&&G.gr().breathing)&&localStorage.getItem('lw_breath_audio')===null;}catch(e){}
   var phases=PATTERNS[curKey].phases;
   var curCat='all';
   var phaseIdx=0,phaseTimer=0,breathing=false;
@@ -279,31 +282,45 @@ window._gameFns.breathing=function BR(a){
     osc.stop(now+prof.dur+0.05);osc2.stop(now+prof.dur+0.05);
   }
 
-  ms(a,'🌸 Meditation, <strong id="BRt">0:00</strong>');
-  mm(a,'READY');
+  ms(a,'Time <strong id="BRt">0:00</strong>');
+  mm(a,newHere?'Press START. Breathe in as it opens.':'');
   var pan=document.createElement('div');pan.id='BRpan';
   pan.style.cssText='max-width:460px;margin:0 auto;padding:6px;user-select:none;text-align:center;';
 
-  // Single-structure shell — techniques + cat chips injected below after render.
+  // The first screen is the bloom, one START and nothing to choose. The other
+  // patterns, the quiz and the categories sit in #BRmore, one tap down.
+  var _sb='min-height:48px;padding:8px 14px;font-size:0.7rem;letter-spacing:0.08em;';
   pan.innerHTML=''+
-    '<canvas id="BRcv" style="display:block;margin:6px auto;width:100%;max-width:360px;height:260px;background:#0d100c;border-radius:8px;border:1px solid rgba(200,168,75,.22);box-shadow:0 0 40px -8px rgba(122,179,86,.25);"></canvas>'+
-    '<div id="BRph" style="font-family:Bebas Neue,sans-serif;font-size:1.4rem;color:#e8dcc8;letter-spacing:3px;opacity:.85;margin:4px 0;">READY</div>'+
-    '<div id="BRct" style="font-family:Bebas Neue,sans-serif;font-size:2rem;color:rgba(232,220,200,0.35);min-height:2rem;"></div>'+
+    '<canvas id="BRcv" style="display:block;margin:4px auto;width:100%;max-width:360px;height:260px;height:clamp(180px,32vh,300px);background:#0d100c;border-radius:8px;border:1px solid rgba(200,168,75,.22);box-shadow:0 0 40px -8px rgba(122,179,86,.25);"></canvas>'+
+    '<div id="BRph" style="font-family:Bebas Neue,sans-serif;font-size:1.4rem;color:#e8dcc8;letter-spacing:3px;opacity:.85;margin:4px 0 0;">READY</div>'+
+    '<div id="BRct" style="font-family:Bebas Neue,sans-serif;font-size:1.6rem;color:rgba(232,220,200,0.55);min-height:1.9rem;"></div>'+
+    '<button class="gb" id="BRgo" onclick="_BRG()" style="display:block;width:100%;max-width:280px;min-height:60px;margin:2px auto 8px;font-size:1.05rem;letter-spacing:0.16em;color:var(--gold);border:2px solid var(--gold);">▶ START</button>'+
+    '<div id="BRname" style="font-family:Bebas Neue,sans-serif;font-size:0.95rem;letter-spacing:0.08em;color:var(--gold);"></div>'+
+    '<div id="BRtag"  style="font-family:DM Mono,monospace;font-size:0.7rem;font-weight:500;color:var(--sage);margin:2px 0 0;"></div>'+
+    '<div id="BRcue"  style="font-family:Playfair Display,serif;font-size:0.75rem;font-style:italic;color:var(--cream);opacity:0.75;padding:0 10px;line-height:1.35;margin:4px 0;"></div>'+
     '<div id="BRinfo" style="font-size:.7rem;font-weight:500;opacity:.6;margin:4px 0;">Breaths: 0</div>'+
-    '<div id="BRname" style="font-family:Bebas Neue,sans-serif;font-size:0.85rem;letter-spacing:0.08em;color:var(--gold);margin-top:6px;"></div>'+
-    '<div id="BRtag"  style="font-family:DM Mono,monospace;font-size:0.7rem;font-weight:500;color:var(--sage);opacity:0.85;margin:2px 0 0;"></div>'+
-    '<div id="BRorig" style="font-family:DM Mono,monospace;font-size:0.7rem;font-weight:500;color:var(--muted);margin:2px 0 4px;"></div>'+
-    '<div id="BRcue"  style="font-family:Playfair Display,serif;font-size:0.7rem;font-style:italic;color:var(--cream);opacity:0.75;padding:0 10px;line-height:1.35;margin:4px 0 10px;"></div>'+
-    // "Not sure" banner
-    '<button class="gb" id="BRquiz" style="padding:8px 14px;font-size:0.7rem;letter-spacing:0.08em;margin:6px auto 12px;background:linear-gradient(135deg,rgba(122,179,86,0.22),rgba(200,168,75,0.18));border:1px solid rgba(200,168,75,0.35);min-height:48px;">🔍 Not sure what you need?</button>'+
-    // Category chips
-    '<div id="BRcats" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:2px 4px 6px;"></div>'+
-    // Technique cards container
-    '<div id="BRlist" style="display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;align-items:stretch;gap:6px;padding:4px;"></div>';
+    '<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 8px;">'+
+      '<button class="gb" id="BRmoreTog" onclick="_BRMore()" style="'+_sb+'">PATTERNS</button>'+
+      '<button class="gb" id="BRaud" onclick="_BRAud()" style="'+_sb+'">'+(audioOn?'🔔 Sound on':'🔕 Sound off')+'</button>'+
+      '<button class="gb" onclick="_BRR()" style="'+_sb+'">↺ Reset</button>'+
+    '</div>'+
+    '<div id="BRmore" style="display:none;scroll-margin-top:72px;">'+
+      // "Not sure" banner
+      '<button class="gb" id="BRquiz" style="padding:8px 14px;font-size:0.7rem;letter-spacing:0.08em;margin:6px auto 12px;background:linear-gradient(135deg,rgba(122,179,86,0.22),rgba(200,168,75,0.18));border:1px solid rgba(200,168,75,0.35);min-height:48px;">🔍 Not sure what you need?</button>'+
+      '<div id="BRorig" style="font-family:DM Mono,monospace;font-size:0.7rem;font-weight:500;color:var(--muted);margin:2px 0 6px;"></div>'+
+      // Category chips
+      '<div id="BRcats" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:2px 4px 6px;"></div>'+
+      // Technique cards container
+      '<div id="BRlist" style="display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;align-items:stretch;gap:6px;padding:4px;"></div>'+
+    '</div>';
   a.appendChild(pan);
-  mc(a).innerHTML='<button class="gb" id="BRgo" onclick="_BRG()">▶ START</button> '
-    +'<button class="gb" onclick="_BRR()">↺ RESET</button> '
-    +'<button class="gb" id="BRaud" onclick="_BRAud()">'+(audioOn?'🔔 Guide: ON':'🔕 Guide: OFF')+'</button>';
+  window._BRMore=function(open){
+    var d=document.getElementById('BRmore'),b=document.getElementById('BRmoreTog');if(!d)return;
+    var show=typeof open==='boolean'?open:d.style.display==='none';
+    d.style.display=show?'':'none';
+    if(b)b.textContent=show?'CLOSE':'PATTERNS';
+    if(show&&d.scrollIntoView)d.scrollIntoView({block:'start'});
+  };
 
   cvs=document.getElementById('BRcv');ctx=cvs.getContext('2d');
   function resize(){
@@ -591,7 +608,7 @@ window._gameFns.breathing=function BR(a){
   window._BRAud=function(){
     audioOn=!audioOn;
     try{localStorage.setItem('lw_breath_audio',audioOn?'1':'0');}catch(e){}
-    var b=document.getElementById('BRaud');if(b)b.textContent=audioOn?'🔔 Guide: ON':'🔕 Guide: OFF';
+    var b=document.getElementById('BRaud');if(b)b.textContent=audioOn?'🔔 Sound on':'🔕 Sound off';
     if(audioOn){_getAC();_tone('INHALE');}
   };
   window._BRR=function(){
@@ -609,7 +626,9 @@ window._gameFns.breathing=function BR(a){
     if(!PATTERNS[k])return;
     curKey=k;phases=PATTERNS[k].phases;phaseIdx=0;phaseTimer=0;
     renderAll();
-    sm('Technique: '+PATTERNS[k].name);
+    window._BRMore(false);
+    try{window.scrollTo(0,0);}catch(e){}
+    sm('');
   };
   window._BRCat=function(c){curCat=c;renderAll();};
 

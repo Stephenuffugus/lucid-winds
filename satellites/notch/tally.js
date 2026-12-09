@@ -2,9 +2,11 @@
  * Crease, Brim, Glimpse, Notch, Hush, Tint, Gauge; the wordless nine, 3 Dec 2026). A copy lives in each game's own folder, so
  * each game stays whole on its own; change one, change all nine.
  *
- * A room opened from the hall of the nine (satellites/nine-rooms/, `?from=hall`) goes back to the hall instead (6 Dec 2026).
+ * A room opened from the hall of the nine (satellites/nine-rooms/, `?from=hall`) goes back to the hall instead (6 Dec 2026),
+ * and shows a small door beside the gear that leads there at any time (8 Dec 2026). A room that starts a part played set
+ * again asks first, in pictures; Span and Hush keep their place, so there the door just goes.
  *
- * Words never start here, but for the hall's one line below: they come in from the game's own COPY. Colours are the game's own tokens (--paper, --ink).
+ * Words never start here, but for the hall's two lines below (a screen reader's names for the door): they come in from the game's own COPY. Colours are the game's own tokens (--paper, --ink).
  * The tally keeps its own record under its own key, lw:<game>:tally, so the game's old save is never written by it: an old save
  * opens exactly as before, and a save with no tally starts the count at nought. The old save is read once, only to know a
  * player who has played here before (a collection, or a record the game kept), who is shown no teaching hand.
@@ -38,6 +40,19 @@ const STYLE = `
 .wl-hand { position: fixed; left: 0; top: 0; z-index: 45; width: 0; height: 0; pointer-events: none; }
 .wl-ring { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 12px; box-sizing: border-box;
   border: 3px solid var(--ink); opacity: 0; }
+/* the way back to the hall, in the top strip left of the gear: clear of the count and of the puzzle */
+.wl-home { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: 64px; z-index: 50; width: 48px; height: 48px;
+  min-width: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: var(--paper); }
+.wl-home[hidden] { display: none; }
+.wl-ask { box-sizing: border-box; width: min(320px, calc(100vw - 32px)); padding: 24px 16px; color: var(--ink); background: var(--paper);
+  border: 3px solid var(--ink); border-radius: 20px; text-align: center; }
+.wl-ask::backdrop { background: rgba(0, 0, 0, 0.6); }
+.wl-row { display: grid; gap: 4px; justify-content: center; }
+.wl-row i { height: 14px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 3px; }
+.wl-row i.wl-on { background: var(--ink); }
+.wl-then { display: block; margin: 10px auto; }
+.wl-pick { display: flex; justify-content: center; gap: 24px; margin-top: 24px; }
+.wl-pick .lw-btn { width: 88px; height: 72px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: var(--type-26, 26px); }
 .wl-finger { position: absolute; left: -23px; top: -3px; width: 50px; height: 60px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
 .wl-finger path { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 `;
@@ -46,6 +61,11 @@ const FINGER = '<svg class="wl-finger" viewBox="0 0 40 48" aria-hidden="true"><p
 /* opened from the hall: the one thing that changes is where the finish's way back goes, and what it says. Read once, from
    the address; every other way in is as it was. The line is here, not in nine COPY tables, so the rule is one file's. */
 const HALL_BACK = 'Back to the hall';
+const HALL_STAY = 'Keep playing';
+/* the rooms that open a part played set where it was left (the hall's `keeps` says the same) */
+const KEEPS = ['span', 'hush'];
+const DOOR = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M14 28V13a8 8 0 0 1 16 0v15zM9 10l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 17h3.4v3.4H17z" fill="currentColor"/></svg>';
+const THEN = '<svg class="wl-then" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const fromHall = /[?&]from=hall(?=&|$)/.test(location.search);
 
 let styled = false;
@@ -78,6 +98,10 @@ export function mountTally({ gameId, store, copy, total, scope, marks }) {
     for (let i = 0; i < N; i++) { const m = document.createElement('i'); m.className = i < shown ? 'wl-mark wl-on' : 'wl-mark'; el.append(m); }
   };
   const draw = () => { paint(done); el.dataset.done = String(done); el.dataset.total = String(N); };
+  /* the door asks only when leaving would lose something: a room that does not keep its place, with a puzzle counted */
+  const home = wayBack(() => (KEEPS.indexOf(gameId) < 0 && done > 0 ? { done, total: N } : null));
+  /* a finish has its own way back, and its big count needs the top strip */
+  const door = on => { if (home) home.hidden = !on; };
   if (marks) el.setAttribute('aria-hidden', 'true');
   const save = () => store.set(gameId, 'tally', { v: 1, scope: SCOPE, done, total: N, ever, sets });
   draw();
@@ -90,10 +114,10 @@ export function mountTally({ gameId, store, copy, total, scope, marks }) {
     resume(s) { const r = read(); return r && r.scope === (s || SCOPE) && r.total === N && r.done > 0 && r.done < N ? r.done : 0; },
     set(n) { const was = done; done = Math.max(0, Math.min(N, n)); if (done > was) ever += done - was; draw(); save(); },
     solve() { if (done < N) { done++; ever++; if (done === N) sets++; } draw(); save(); },
-    reset(t, s) { if (t) N = t; if (s !== undefined) SCOPE = s; done = 0; el.hidden = false; el.classList.remove('wl-big'); draw(); save(); },
+    reset(t, s) { if (t) N = t; if (s !== undefined) SCOPE = s; done = 0; el.hidden = false; el.classList.remove('wl-big'); door(true); draw(); save(); },
     show(on) { el.hidden = !on; },
     /* an end screen shown again for another reason (a race, say) goes back to how the game made it */
-    clear(host) { host.querySelectorAll('.wl-done, .wl-why, .wl-arcade').forEach(n => n.remove()); el.classList.remove('wl-big'); draw(); },
+    clear(host) { host.querySelectorAll('.wl-done, .wl-why, .wl-arcade').forEach(n => n.remove()); el.classList.remove('wl-big'); door(true); draw(); },
     /* the finish, into the game's own end screen: what was done at the top, the reason to come back over the game's own
        go on button, the way back to the arcade under it */
     finish(host, { why, before } = {}) {
@@ -101,6 +125,7 @@ export function mountTally({ gameId, store, copy, total, scope, marks }) {
       /* what was done, big, at the top's middle until the next set */
       el.hidden = false;
       el.classList.add('wl-big');
+      door(false);
       paint(N);
       const go = before || null;
       if (why) {
@@ -148,7 +173,57 @@ export function mountTally({ gameId, store, copy, total, scope, marks }) {
 /* back to the hall: the page it was left on when that is where we came from, else its address (framed or not) */
 export function toHall() {
   if (document.referrer.indexOf('/nine-rooms/') >= 0 && history.length > 1) history.back();
-  else location.replace('../nine-rooms/');
+  else location.replace(new URL('../nine-rooms/', import.meta.url).href);
+}
+
+/* the door to the hall, only for a room opened from it. `lost()` gives { done, total } when leaving would lose the set,
+   and then it asks once: the count filled, an arrow, the count empty; go on playing, or the door */
+export function wayBack(lost) {
+  if (!fromHall) return null;
+  style();
+  const button = (cls, name, html) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lw-btn ' + cls;
+    b.setAttribute('aria-label', name);
+    b.innerHTML = html;
+    return b;
+  };
+  const home = button('wl-home', HALL_BACK, DOOR);
+  let ask = null;
+  const row = (n, on) => {
+    const r = document.createElement('div');
+    r.className = 'wl-row';
+    r.setAttribute('aria-hidden', 'true');
+    /* two even rows, ten across at most */
+    r.style.gridTemplateColumns = 'repeat(' + Math.min(10, Math.ceil(n / 2)) + ', 14px)';
+    for (let i = 0; i < n; i++) { const m = document.createElement('i'); if (i < on) m.className = 'wl-on'; r.append(m); }
+    return r;
+  };
+  home.addEventListener('click', () => {
+    const l = lost && lost();
+    if (!l) { toHall(); return; }
+    if (!ask) {
+      ask = document.createElement('dialog');
+      ask.className = 'wl-ask';
+      ask.setAttribute('aria-label', HALL_BACK);
+      /* a key pressed here answers the question, not the puzzle behind it */
+      ask.addEventListener('keydown', e => e.stopPropagation());
+      document.body.append(ask);
+    }
+    const pick = document.createElement('div');
+    pick.className = 'wl-pick';
+    const stay = button('wl-stay', HALL_STAY, '&#9654;'), go = button('wl-leave', HALL_BACK, DOOR);
+    stay.addEventListener('click', () => ask.close());
+    go.addEventListener('click', () => { ask.close(); toHall(); });
+    pick.append(stay, go);
+    const arrow = document.createElement('div');
+    arrow.innerHTML = THEN;
+    ask.replaceChildren(row(l.total, l.done), arrow, row(l.total, 0), pick);
+    ask.showModal();
+  });
+  document.body.append(home);
+  return home;
 }
 
 /* the way back, the fleet's own: a frame asks the arcade to close it; a page the arcade opened goes back to it */
@@ -216,7 +291,7 @@ export function showHand({ at, to, still }) {
     window.removeEventListener('keydown', remove, true);
     window.removeEventListener('resize', place);
   };
-  const onDown = e => { if (!(e.target && e.target.closest && e.target.closest('.lw-settings-open, .lw-settings'))) remove(); };
+  const onDown = e => { if (!(e.target && e.target.closest && e.target.closest('.lw-settings-open, .lw-settings, .wl-home, .wl-ask'))) remove(); };
   place();
   /* the touch that opened puzzle one is over before the hand is listening */
   setTimeout(() => {

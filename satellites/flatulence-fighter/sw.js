@@ -13,7 +13,7 @@
    Every art file the game names (ART_V) is precached, about 4 MB; the store art is not.
 */
 
-const SHELL_VERSION = 'ff-shell-20261122a';
+const SHELL_VERSION = 'ff-shell-20261208a';
 const NET_TIMEOUT_MS = 4000;
 const SCOPE = new URL('./', self.location).pathname;   /* only this game's own files are kept as they are fetched; the shared scripts and the music stay the network's */
 

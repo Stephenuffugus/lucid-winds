@@ -166,3 +166,16 @@ and with every section drawn in one colour.
   into one long column with BACK under the fold, into the stylesheet: 340 px portrait, 690 px landscape, each card
   half the row so the fifth is as wide as the four above it, and padding trimmed so BACK stays on a 375 px tall
   screen. Portrait is unchanged.
+
+## A goal in sight (8 Dec 2026)
+
+- **A first visit opens on three waves to match, then the toy as it was.** 2.5, 5 and 9 seconds, so a stranger who
+  meets all three has heard the violins, the horns and the choir come in. The rules are in the THEORY block and
+  tested in Node; `test/waves.mjs` plays them with real pointer events.
+- **A fingertip of light does the first one by itself** until somebody touches the screen, at the real speed, so it
+  can be understood without reading. With motion off it is a still.
+- **A far wave has no sound of its own.** A met one adds three or four soft notes of the chord already sounding.
+  Every miss widens what counts as near, so nobody is kept out of the toy.
+- **The place is kept in `lw_swell_first`, not in the save.** A save with `seen.how` and no such key is a player from
+  before the waves, who sees none of it. Starting AMBIENT ends the waves.
+- **Left alone:** `SAVE.read` drops `seen.held`, so the floor's resting glow comes back on every visit. It always did.

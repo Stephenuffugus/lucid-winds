@@ -4,9 +4,10 @@
  * camera, no microphone, no motion sensor (H5). The order is dealSimon's, H1's share of "Hush says" with three before every
  * other.
  */
-import { settings, tokens, SETTINGS_DEFAULTS, rng } from '../../math/core/core.js?v=20261206a';
-import { dealSimon } from '../engine.js?v=20261206a';
-import { COPY, SIGNAL_WORD, PALETTE_TOKENS } from '../content.js?v=20261206a';
+import { settings, tokens, SETTINGS_DEFAULTS, rng } from '../../math/core/core.js?v=20261208b';
+import { dealSimon } from '../engine.js?v=20261208b';
+import { wayBack } from '../tally.js?v=20261208b';
+import { COPY, SIGNAL_WORD, PALETTE_TOKENS } from '../content.js?v=20261208b';
 
 const HOLD_MS = 3000;
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { runs: [], steps: 0, forked: false }, settings: Object.assign({ quick: false }, SETTINGS_DEFAULTS) }) };
@@ -14,6 +15,8 @@ const Q = new URLSearchParams(location.search);
 const SEED = /^\d+$/.test(Q.get('seed') || '') ? Number(Q.get('seed')) : Math.floor(Math.random() * 1e9);
 
 tokens.inject(PALETTE_TOKENS);
+/* opened from the hall: the door back to it */
+wayBack();
 /* the shared panel, for Sound; this file itself never writes the store */
 const panel = settings.mount({ gameId: 'hush', schema: SCHEMA });
 

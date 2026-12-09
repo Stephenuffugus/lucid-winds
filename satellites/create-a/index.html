@@ -283,7 +283,7 @@ donut:{n:'Donut',cat:'food',nm:['Do','nut'],p:{a:'#e8b877',b:'#ff8fc7',c:'#fffff
  tail:{pw:'Frosting Swirl',hp:1,d(c,p){tube(c,'M0,0 Q22,4 24,-14 Q24,-26 14,-22',p.b,8)}},
  pat:{pw:'Sprinkles',pow:1,d:sprinkles}},
 pizza:{n:'Pizza',cat:'food',nm:['Piz','zza'],p:{a:'#ffd166',b:'#e0a15a',c:'#e63950'},
- head:{pw:'Pizza Frisbee',cy:30,atk:A('shot','🍕',2,.6,{pierce:1}),d(c,p,a){F(c,'M-44,-28 Q0,-42 44,-28 L5,44 Q0,49 -5,44Z',p.a);F(c,'M-48,-26 Q0,-50 48,-26 Q48,-14 40,-16 Q0,-32 -40,-16 Q-48,-14 -48,-26Z',p.b);E(c,-24,-8,6,6,p.c);E(c,24,-10,5,5,p.c);E(c,1,32,4,4,p.c);eyes(c,11,0,5,a);smile(c,12,6)}},
+ head:{pw:'Pizza Disc',cy:30,atk:A('shot','🍕',2,.6,{pierce:1}),d(c,p,a){F(c,'M-44,-28 Q0,-42 44,-28 L5,44 Q0,49 -5,44Z',p.a);F(c,'M-48,-26 Q0,-50 48,-26 Q48,-14 40,-16 Q0,-32 -40,-16 Q-48,-14 -48,-26Z',p.b);E(c,-24,-8,6,6,p.c);E(c,24,-10,5,5,p.c);E(c,1,32,4,4,p.c);eyes(c,11,0,5,a);smile(c,12,6)}},
  body:{w:46,h:46,hp:3,lx:9,path:'M-46,-34 Q0,-48 46,-34 L5,46 Q0,51 -5,46Z',d(c,p){F(c,this.path,p.a);F(c,'M-50,-32 Q0,-56 50,-32 Q50,-20 42,-22 Q0,-38 -42,-22 Q-50,-20 -50,-32Z',p.b)}},
  legs:{pw:'Cheese Drips',spd:1,d:drip('#ffd166')},
  tail:{pw:'Cheese Pull',pow:1,d(c){tube(c,'M0,0 Q20,-2 26,12','#ffd166',5);E(c,27,17,6,6,'#ffd166')}},

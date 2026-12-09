@@ -8,6 +8,10 @@ const ok = (n, c, extra) => c ? (pass++, console.log("  ok   " + n))
   : (fail++, console.log("  FAIL " + n + (extra ? "  -> " + extra : "")));
 
 const T = load();
+// Sections 1 to 22 are about a player who has been here before: the framings, the
+// coaching and the full palette. An empty store boots as a new hand since
+// 2026-12-08, and section 23 is that player's.
+T.newHand = false;
 let ok_short = null;
 
 console.log("\n[1] boot and levels");
@@ -825,6 +829,94 @@ console.log("\n[22] the far side is unpredicted, but the door is not");
     ok(`and it comes out heading outward, which is what makes it aimable (${outward}/${n})`,
        n > 0 && outward === n);
   }
+}
+
+console.log("\n[23] a new hand's first flight, and an old save that sees none of it");
+{
+  const N = load();
+  ok("an empty store boots as a new hand on the first flight", N.newHand && N.first);
+  ok("with one part to touch, and no Erase until there is one to erase", N.toolsOpen().join() === "rail", N.toolsOpen().join());
+  N.parts.push({ type: "rail", x: 30, y: 0, x2: 30, y2: 20 });
+  ok("the first part placed brings Erase in", N.toolsOpen().join() === "rail,erase", N.toolsOpen().join());
+  // deck and target both inside the picture, build and spin, phone and small phone
+  for(const [w, h] of [[390, 844], [360, 640]]){
+    N.W = w; N.H = h; N.loadLevel(0);
+    for(const ph of ["build", "spin"]){
+      if(ph === "spin") N.startSpin();
+      N.camSnap();
+      const s = N.camScale(), o = N.camOrigin(), t = N.targetBody();
+      const in_ = (x, y, r) => o[0] + (x - r) * s >= 0 && o[0] + (x + r) * s <= w && o[1] + (y - r) * s >= 0 && o[1] + (y + r) * s <= h;
+      ok(`${w}x${h} ${ph}: the deck and ${t.n} are both in sight`, in_(0, 0, 100) && in_(t.x, t.y, t.r),
+         `scale ${s.toFixed(2)} origin ${o.map(v => v.toFixed(0))}`);
+    }
+  }
+  // a Launch tapped at any moment without holding lands: the clumsy first win
+  let land = 0, n = 0;
+  for(let t = 0.1; t < 12; t += 0.4){
+    N.loadLevel(0); N.startSpin(); N.holding = false;
+    for(let k = 0; k < t * 120; k++) N.step();
+    N.doRelease("t"); let g = 0;
+    while(N.phase === "flight" && g++ < 20000) N.step();
+    n++; if(N.lastOutcome === "land") land++;
+    if(n === 1){
+      ok("landing it opens the second part", N.toolsOpen().join() === "rail,brake", N.toolsOpen().join());
+      ok("the first flight leaves the coaching for the system that needs it", !N.coachSeen.letgo && !N.coachSeen.hold);
+      ok("the mark is in the save", N.readSave().tutor.hand === 1);
+      N.loadLevel(0);
+      ok("and the first flight is over for good", !N.first);
+    }
+  }
+  ok(`a tap on Launch at any moment lands it (${land} of ${n})`, land === n);
+  const seedOf = o => ({ "tangent.save.v4": JSON.stringify(o) });
+  const again = load(seedOf(N.readSave()));
+  ok("a new hand who comes back keeps the parts met so far", again.newHand && !again.first && again.toolsOpen().join() === "rail,brake", again.toolsOpen().join());
+  const all = {}; for(let i = 0; i < 4; i++) all[i] = { best: 1, cleared: 1 };
+  ok("four systems cleared is every part", load(seedOf({ v: 4, lv: all, tutor: { hand: 1 }, opt: {} })).toolsOpen().join() === "rail,bumper,brake,booster,vane");
+  // saves made by the build before this one, from barely started to the oldest key
+  for(const [name, seed] of [["that only ever held the throttle", seedOf({ v: 4, lv: {}, tutor: { hold: 1 }, opt: {} })],
+                             ["with a system cleared", seedOf({ v: 4, lv: { 0: { best: 3000, cleared: 1, gates: 1, thrift: 1 } }, tutor: {}, opt: {} })],
+                             ["under the old v3 key", { "tangent.best.v3": JSON.stringify({ 0: 2100 }) }]]){
+    const O = load(seed);
+    ok(`an old save ${name} has all six tools and no first flight`, !O.newHand && !O.first && O.toolsOpen().length === 6);
+    O.recordResult(0, { score: 10 });
+    ok("  and playing on does not mark it as new", !O.readSave().tutor.hand);
+  }
+}
+{
+  // the miss says which side, in words; the picture is drawn from the same point
+  const N = load(); N.newHand = false;
+  const sides = new Set();
+  let wait = 0, late = 0;
+  for(let t = 0.7; t < 9; t += 0.2){
+    N.loadLevel(0); N.startSpin(); N.holding = true;
+    for(let k = 0; k < t * 120; k++) N.step();
+    N.doRelease("t"); let g = 0;
+    const pr = N.cachedPredict();
+    while(N.phase === "flight" && g++ < 20000) N.step();
+    if(N.lastOutcome === "lost"){ sides.add(N.missSide(N.targetBody())); wait = Math.max(wait, g / 120); if(g / 120 > 9.1) late++;
+      if(pr.outcome && pr.outcome !== "lost") late = 99; }
+  }
+  ok(`a miss is over soon after its closest pass, and only a miss is cut short (longest ${wait.toFixed(1)} s, ${late} over nine)`, sides.size > 0 && late === 0, "late=" + late);
+  ok(`a miss names the side it went by (${[...sides].join(" ")})`, sides.size >= 2 && [...sides].every(s => /left of|right of|above|below|away from/.test(s)));
+}
+
+console.log("\n[24] system two: a new one, and the first one for whoever cleared it");
+{
+  const two = (lv1, tutor) => load({ "tangent.save.v4": JSON.stringify({ v: 4, lv: { 0: { best: 3000, cleared: 1 }, 1: lv1 }, tutor: tutor || {}, opt: {} }) });
+  const kell = O => { O.loadLevel(1); return O.lv.bodies[0].x + "," + O.lv.bodies[0].y + " r" + O.lv.bodies[0].r + " gate " + O.lv.gates[0].r; };
+  const WAS = "-340,300 r28 gate 66", NOW = "-300,265 r44 gate 72";
+  const old = two({ best: 4321, cleared: 1, gates: 1, thrift: 1 });
+  ok("a save that cleared it opens the one it cleared", kell(old) === WAS && !old.lv.linger, kell(old));
+  ok("  with its record", old.lvState(1).best === 4321 && old.lvState(1).cleared === 1);
+  old.recordResult(1, { score: 5000, cleared: true, gatesOK: true });
+  ok("  and clearing it again leaves it as it is, with the better score", kell(old) === WAS && old.lvState(1).best === 5000, kell(old));
+  const v3 = load({ "tangent.best.v3": JSON.stringify({ 0: 2100, 1: 3900 }) });
+  ok("the oldest key with a clear on it does too", kell(v3) === WAS && v3.lvState(1).best === 3900, kell(v3));
+  const tried = two({ best: 500, cleared: 0 });
+  ok("a save that only grazed it gets the new one, and keeps its 500", kell(tried) === NOW && tried.lvState(1).best === 500, kell(tried));
+  tried.recordResult(1, { score: 4000, cleared: true, gatesOK: true });
+  ok("  and once cleared, the new one stays", kell(tried) === NOW && tried.readSave().tutor.two === 1, kell(tried));
+  ok("a new hand gets the new one", kell(load()) === NOW);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -25,8 +25,8 @@
  * carries `touch-action: none` and `user-select: none`, and the brace takes
  * setPointerCapture, or the snap never arrives at all.
  */
-import { clamp, len2, DEG } from '../core/dmath.js?v=20261113a';
-import { makeAim } from '../core/snap.js?v=20261113a';
+import { clamp, len2, DEG } from '../core/dmath.js?v=20261208b';
+import { makeAim } from '../core/snap.js?v=20261208b';
 
 /** A CSS pixel is about 0.264 mm of real glass, and that is already device
  *  independent: devicePixelRatio would count the same thing twice. */
@@ -43,7 +43,8 @@ const METRES_PER_CSS_PX = 0.000264;
  *   onAim?: (aim:object) => void,
  *   onCancel?: (why:string) => void,
  *   haptic?: (kind:string) => void,
- *   enabled?: () => boolean
+ *   enabled?: () => boolean,
+ *   learning?: () => boolean                         a new player's first shots: a slow or crooked push still rolls (tuning snap.learn)
  * }} hooks
  */
 export function createKnuckle(canvas, tuning, hooks) {
@@ -60,6 +61,7 @@ export function createKnuckle(canvas, tuning, hooks) {
     outsideCanvas: false,
     lastTick: 0, spiked: false,  // the settle clock, and whether the last jitter reading was a jump
     dialing: false, dialed: false, refX: 0, refY: 0, dialX: 0,   // m3 step 7: a sideways motion inside the circle turns the aim
+    track: [],                   // { x, y, t }: the whole stroke, thinned, for a new player's push and the hand's picture of it
     settleLog: []                // { t, v }: the settle back through the window, so a flick is read from the hold before it
   };
 
@@ -75,6 +77,8 @@ export function createKnuckle(canvas, tuning, hooks) {
     // bounded, always: a per frame list that grows is a tick that eats the world
     const cut = t - (T.jitterWindowMs + 200);
     while (S.samples.length > 2 && S.samples[0].t < cut) S.samples.shift();
+    const k = S.track[S.track.length - 1];
+    if (!k || (S.track.length < 60 && len2(x - k.x, y - k.y) >= 6)) S.track.push({ x, y, t });
   }
 
   /** RMS displacement over the jitter window, per axis, in CSS px, and how far the newest sample stands from the window's mean. Stillness is the skill. */
@@ -242,7 +246,7 @@ export function createKnuckle(canvas, tuning, hooks) {
     if (len2(x - taw.x, y - taw.y) > taw.grabR) return;   // not on the circle
     S.active = true;
     S.pointerId = e.pointerId;
-    S.samples.length = 0;
+    S.samples.length = 0; S.track.length = 0;
     S.settle01 = 0; S.lastSettleHaptic = false;
     S.warmArc = 0; S.warmed = false; S.warmT = 0;
     S.outsideCanvas = false;
@@ -352,10 +356,10 @@ export function createKnuckle(canvas, tuning, hooks) {
   }
 
   function finish(taw, wasCancel) {
-    const fl = flick(), v = fl.v, win = fl.win;
+    const fl = flick(), win = fl.win;
+    let v = fl.v;
     const calib = (hooks.calib && hooks.calib()) || { max: T.thumbSpeedMaxDefault };
     const cmax = Math.max(T.thumbSpeedMin + 0.05, calib.max || T.thumbSpeedMaxDefault);
-    const thumb01 = clamp((v - T.thumbSpeedMin) / (cmax - T.thumbSpeedMin), 0, 1);
     // ⛔ Read everything off the gesture BEFORE reset() empties it. The first
     // version read the brace anchor after, got nothing, and reported a dead
     // centre contact for every shot in the game; and until m3 step 6 the second
@@ -368,9 +372,22 @@ export function createKnuckle(canvas, tuning, hooks) {
     const anchor = S.samples.length ? { x: S.downX, y: S.downY } : null;
     const lastY = S.samples.length ? S.samples[S.samples.length - 1].y : 0;
     const dialed = S.dialed;
+    /* 8 Dec: the stroke as the thumb drew it, from where it landed. A new player's counts as a push when it went up the screen at all:
+       measured before, a slow drag, a drag 30 degrees off and a good flick let go a second late were all no shot */
+    const end = S.samples[S.samples.length - 1], L = T.learn;
+    const stroke = S.track.map(p => [p.x - S.downX, p.y - S.downY, p.t - S.downAt]);
+    const push = !wasCancel && !!end && !!hooks.learning && hooks.learning()
+      && len2(end.x - S.downX, end.y - S.downY) >= L.minPx && Math.abs(Math.atan2(end.x - S.downX, S.downY - end.y)) <= L.maxDeg * DEG;
+    S.lastStroke = stroke;
+    /* let go late: the samples are trimmed to the last 800 ms, so a good flick held longer than that had no speed left. The track still has it */
+    if (push) for (let i = 0; i < S.track.length; i++) for (let j = i + 1; j < S.track.length; j++) {
+      const a = S.track[i], b = S.track[j], dt = b.t - a.t;
+      if (dt > T.flickMaxMs) break;
+      if (dt >= T.flickMinMs) v = Math.max(v, len2(b.x - a.x, b.y - a.y) / dt * 1000 * METRES_PER_CSS_PX);
+    }
     reset();
 
-    if (v < T.cancelBelow) {
+    if (v < T.cancelBelow && !push) {
       // never a wasted turn. Under the cancel band this was not a shot at all.
       S.lastCancel = { thumbSpeed: v, why: wasCancel ? 'cancel' : 'tooSlow' };
       if (hooks.onCancel) hooks.onCancel(S.lastCancel.why);
@@ -381,25 +398,30 @@ export function createKnuckle(canvas, tuning, hooks) {
        the aim line's forward is no shot at all (step 7: that motion was the dial, and a dial turn then a forward flick reads the flick alone);
        with Bombing on the flick down keeps its meaning */
     const yaw0 = screenYaw(dialed ? win : fl.path), down0 = anchor && lastY - anchor.y > 40 && win.length >= 2 && win[win.length - 1].y > win[0].y;
-    if (yaw0 !== null && Math.abs(yaw0) > T.offLineDeg * DEG && !(down0 && hooks.bombingAllowed && hooks.bombingAllowed())) {
+    if (!push && yaw0 !== null && Math.abs(yaw0) > T.offLineDeg * DEG && !(down0 && hooks.bombingAllowed && hooks.bombingAllowed())) {
       S.lastCancel = { thumbSpeed: v, why: dialed ? 'dial' : 'offLine' };
       if (hooks.onCancel) hooks.onCancel(S.lastCancel.why);
       return null;
     }
 
     const curv = curvature(win);
-    const offset = contactOffset(anchor, taw);
+    const slow = push && v < T.cancelBelow;
+    const offset = slow ? { x: 0, y: 0 } : contactOffset(anchor, taw);   // a slow push is never a spin shot: it rolls
     /* m3 step 7: the aim line is the aim. The flick's own angle no longer steers (snap.fineAngleMaxDeg 0): it feeds the wildness */
-    const wild = clamp(Math.abs(curv) / T.kWild + (yaw0 === null ? 0 : Math.abs(yaw0) / (T.wildYawDeg * DEG)), 0, 1);
+    const net = push ? Math.atan2(end.x - S.downX, S.downY - end.y) : 0;
+    /* a push is slow enough for a thumb's tremor to read as a hook, so it is as wild as its whole stroke was crooked */
+    const wild = push ? clamp(Math.abs(net) / (T.wildYawDeg * DEG), 0, 1)
+      : clamp(Math.abs(curv) / T.kWild + (yaw0 === null ? 0 : Math.abs(yaw0) / (T.wildYawDeg * DEG)), 0, 1);
     // the snap's fine angle: how far the flick pointed off the camera's forward,
     // capped so a snap stays a snap and never becomes a steering wheel
     const fine = fineAngle(win);
     const azimuth = (hooks.aimAzimuth ? hooks.aimAzimuth() : 0) + fine;
 
-    let power01 = thumb01;
+    let power01 = clamp((v - T.thumbSpeedMin) / (cmax - T.thumbSpeedMin), 0, 1);
     // ⛔ ONE ease curve, and it lives in core/snap.js. The design asks for a
     // single map from thumb speed to launch speed; easing here as well would
     // bend it twice and the replay would disagree with the AI.
+    if (slow) power01 = L.rollPower01;
     if (knuckled) power01 = Math.min(power01, T.knuckledPowerCap);
 
     /* BOMBING (DESIGN 8.3). Brace on the taw and snap DOWN the screen, toward
@@ -427,7 +449,9 @@ export function createKnuckle(canvas, tuning, hooks) {
     aim.knuckledDown = knuckled;
     // ⛔ A SLIP IS DECLARED HERE, never pressed. The thumb left the canvas mid
     // snap, which is the digital cousin of a knuckle slipping in the dirt.
-    aim.slipped = wasCancel || off;
+    aim.slipped = wasCancel || (off && !push);
+    aim.pushed = slow;
+    if (push) aim.fineDeg = net / DEG;
     aim.coneDeg = cone;
     aim.handedness = S.handedness;
     S.lastAim = aim;
@@ -534,6 +558,7 @@ export function createKnuckle(canvas, tuning, hooks) {
     state,
     lastAim: () => S.lastAim,
     lastCancel: () => S.lastCancel,
+    lastStroke: () => S.lastStroke || null,
     /** For the headless gate: drive the whole gesture without a real pointer. */
     _feed(samples, taw) {
       S.active = true; S.pointerId = -99; S.samples.length = 0;

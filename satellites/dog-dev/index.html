@@ -8,6 +8,143 @@
 <meta name="theme-color" content="#1B1714">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+// THE WAIT (PERF lane, brief 195). The engine and the game's data are asked for here, in the page's first lines, before the
+// engine's own script is even read; the engine is handed what this has fetched (its own fetch finds it ready).
+//   Opened before: the engine comes off the phone (sw.js keeps it as application/wasm, so Chrome may keep its machine code too).
+//   First time: engine-....bin, the same engine packed by us (the host packs it 2.8 MB worse and hides its length); unpacked
+//   while it comes. A browser that cannot unpack, and a test build without the packed file, take index.wasm.
+//   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
+// bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
+(function () {
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5132744,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = 'b4521d542b';
+  var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
+  var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
+  window.bbFetch = own;
+  B.at = function (k) { if (B.t[k] === undefined) B.t[k] = Math.round(performance.now()); };
+  B.at('page');
+  if (!own || typeof WebAssembly !== 'object') return;          // the card says what is missing
+  function tell() { if (B.say) B.say(); }
+  // ---- one file as a stream that survives a cut line
+  var waiting = [];
+  B.again = function () { var w = waiting; waiting = []; B.trouble = ''; B.moved = performance.now(); tell(); w.forEach(function (f) { f(); }); };
+  window.addEventListener('online', function () { if (waiting.length) B.again(); });
+  B.cut = function () { for (var k in B.part) if (B.part[k].stop && !B.part[k].done) B.part[k].stop(); };
+  function part(name, url, size, jump) {
+    var P = B.part[name] = { got: 0, size: size, tries: 0, done: false, tag: '' };
+    return new ReadableStream({ start: function (out) {
+      function go() {
+        var over = 0, ctl = typeof AbortController === 'function' ? new AbortController() : null, h = {};
+        if (P.got && jump) h.Range = 'bytes=' + P.got + '-';
+        P.stop = function () { if (ctl) ctl.abort(); };
+        own(url, { headers: h, signal: ctl ? ctl.signal : undefined }).then(function (r) {
+          if (!r.ok) { var bad = new Error(name + ' ' + r.status); bad.none = r.status === 404 || r.status === 410; throw bad; }
+          var tag = r.headers.get('last-modified') || '';
+          if (P.got && P.tag && tag && tag !== P.tag) { location.reload(); throw new Error('a new build came'); }
+          P.tag = tag;
+          over = P.got && r.status !== 206 ? P.got : 0;         // sent from the start again: what is here already is passed over
+          var rd = r.body.getReader();
+          return (function more() {
+            return rd.read().then(function (x) {
+              if (x.done) return;
+              var v = x.value;
+              B.moved = performance.now();
+              if (over) { var k = Math.min(over, v.length); over -= k; v = v.subarray(k); }
+              if (v.length) { P.got += v.length; P.tries = 0; B.trouble = ''; out.enqueue(v); }
+              tell();
+              return more();
+            });
+          })();
+        }).then(function () {
+          if (P.size && P.got < P.size) throw new Error(name + ' came short');
+          P.done = true; P.stop = null; out.close(); tell();
+        }).catch(function (e) {
+          P.stop = null;
+          if (e && e.none) { out.error(e); return; }
+          P.tries++; B.cuts = (B.cuts || 0) + 1;
+          if (P.tries <= 3 && navigator.onLine !== false) { B.trouble = 'again'; B.moved = performance.now(); setTimeout(go, 700 * P.tries); }
+          else { B.trouble = 'gone'; P.tries = 0; waiting.push(go); }
+          tell();
+        });
+      }
+      go();
+    } });
+  }
+  function typed(body) { return new Response(body, { headers: { 'content-type': 'application/wasm' } }); }
+  function ready(r) {
+    if (WebAssembly.compileStreaming) return WebAssembly.compileStreaming(r);
+    return r.arrayBuffer().then(function (b) { return WebAssembly.compile(b); });
+  }
+  // ---- the engine: off the phone, else packed, else plain
+  function kept() {
+    var sw = navigator.serviceWorker;
+    if (!sw || !sw.controller || !stamped) return Promise.reject(new Error('not kept'));
+    return own('index.wasm?kept=1').then(function (r) {
+      if (!r.ok) throw new Error('not kept');
+      B.from = 'the phone'; B.part.engine = { got: 0, size: 0, done: true };
+      return ready(/^application\/wasm/.test(r.headers.get('content-type') || '') ? r : typed(r.body));
+    });
+  }
+  function fetched() {
+    B.from = packed ? 'the net, packed' : 'the net';
+    var body = packed ? part('engine', ENGINE, +ENGINE_SIZE, true).pipeThrough(new DecompressionStream('gzip')) : part('engine', 'index.wasm', sizes['index.wasm'] || 0, false);
+    return ready(typed(body)).catch(function (e) {
+      if (!packed) throw e;
+      packed = false; B.odd = String(e).slice(0, 90);           // a packed file that will not open: the plain one, once
+      return fetched();
+    });
+  }
+  B.module = kept().catch(fetched);
+  // a worker that was there but empty-handed leaves B.part.engine to fetched()
+  B.module.then(function () { B.at('engine ready'); tell(); }, function (e) { B.failed = e; tell(); });
+  // ---- the game's data
+  B.pck = new Response(part('game', 'index.pck' + (stamped ? '?h=' + PCK : ''), sizes['index.pck'] || 0, false)).arrayBuffer();
+  B.pck.then(function () { B.at('game here'); }, function (e) { B.failed = e; tell(); });
+  // ---- the engine's own asking is answered with these
+  B.go = new Promise(function (ok) { B.start = ok; });           // the card lets it start when its bar is under way
+  window.fetch = function (input) {
+    var m = /(?:^|\/)index\.(wasm|pck)$/.exec(typeof input === 'string' ? input : ((input && input.url) || ''));
+    if (!m) return own.apply(null, arguments);
+    if (m[1] === 'wasm') return Promise.resolve(new Response('-'));
+    return B.pck.then(function (b) { return new Response(b); });
+  };
+  WebAssembly.instantiateStreaming = function (src, imports) {
+    return Promise.all([B.module, B.pck, B.go]).then(function (x) {
+      B.at('start'); screenIs();
+      return WebAssembly.instantiate(x[0], imports).then(function (i) { B.module = null; return { module: x[0], instance: i }; });
+    });
+  };
+  // ---- THE ENGINE'S SPARE PROGRAMS (brief 238). For every shader the engine first makes four programs by its own default switches, then
+  // the ones it draws with. The default set wants a lightmap AND a sky's light map; every draw without a lightmap says DISABLE_LIGHTMAP, so
+  // it can never be the one drawn with (counted natively, two dogs: 156 of 338 made, 0 ever used). Those get an empty shader: made in no time.
+  // And nobody waits for each half of a program: whether it is good is asked once, of the whole. ?whole=1: as the engine wants it.
+  if (window.WebGL2RenderingContext && !/[?&]whole=1/.test(location.search)) {
+    var P = WebGL2RenderingContext.prototype, src = P.shaderSource, ask = P.getShaderParameter, kind = new WeakMap(), mk = P.createShader;
+    B.spare = 0;
+    P.createShader = function (t) { var x = mk.call(this, t); if (x) kind.set(x, t); return x; };
+    P.shaderSource = function (x, t) {
+      if (t.indexOf('#define USE_RADIANCE_MAP\n') > 0 && t.indexOf('#define DISABLE_LIGHTMAP\n') < 0) {
+        B.spare++;
+        t = '#version 300 es\nprecision mediump float;\n' + (kind.get(x) === 35633 ? 'void main(){gl_Position=vec4(0.0);}' : 'out vec4 c;void main(){c=vec4(0.0);}');
+      }
+      return src.call(this, x, t);
+    };
+    P.getShaderParameter = function (x, w) { return w === 35713 ? true : ask.call(this, x, w); };
+  }
+  // ---- the screen's own beat, while there is nothing else to do (perf/pace_page.gd then need not measure it under the card)
+  var gaps = [], last = 0;
+  function beat(t) { if (last && t > last) gaps.push(t - last); last = t; if (B.t.start === undefined) requestAnimationFrame(beat); }
+  requestAnimationFrame(beat);
+  function screenIs() {                // a late frame only ever makes a gap longer: the short third of them is the screen
+    gaps = gaps.filter(function (g) { return g > 2 && g < 60; }).sort(function (a, b) { return a - b; });
+    try {
+      if (gaps.length >= 16) { window.bbScreen = gaps[Math.floor(gaps.length * 0.35)]; localStorage.setItem('bb_hz', String(window.bbScreen)); }
+      else window.bbScreen = +localStorage.getItem('bb_hz') || 0;       // too quick a start to measure: the last time's (play itself corrects it)
+    } catch (e) {}
+  }
+})();
+</script>
 <style>
 html,body,#canvas{margin:0;padding:0;border:0}
 html,body{height:100%;background:#1B1714;color:#F1E6D2;overflow:hidden;touch-action:none;
@@ -19,7 +156,16 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
   gap:14px;background:#1B1714;z-index:2;padding:24px;text-align:center}
 #status h1{margin:0;font-size:30px;letter-spacing:.04em;color:#F6D9A0}
 #status .bar{width:min(60vw,320px);height:10px;border-radius:5px;background:#3A2F27;overflow:hidden}
-#status .bar i{display:block;height:100%;width:0;background:#E3A857;border-radius:5px;transition:width .2s}
+#status .bar i{display:block;height:100%;width:100%;background:#E3A857;border-radius:5px;transform:scaleX(0);transform-origin:0 50%}
+#status .paw{width:72px;height:72px;animation:paw 1.6s ease-in-out infinite alternate}
+@keyframes paw{from{transform:scale(.92);opacity:.75}to{transform:scale(1.04);opacity:1}}
+#status button{min-height:56px;min-width:180px;padding:0 26px;border-radius:16px;border:0;font:inherit;font-size:20px;font-weight:700;color:#1B1714;background:#E3A857}
+#status button[hidden]{display:none}
+/* opened before: her own title, kept as a picture the last time, until the real one stands */
+#status .her{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+#status.hers{align-items:flex-start;padding-left:max(48px,calc(env(safe-area-inset-left) + 30px));text-align:left}
+#status.hers::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(27,23,20,.78) 0%,rgba(27,23,20,.42) 42%,rgba(27,23,20,0) 70%)}
+#status.hers .paw,#status.hers .first{display:none}
 #status .mb{font-size:15px;color:#F1E6D2;min-height:21px;font-variant-numeric:tabular-nums}
 #status .hint{font-size:13px;color:rgba(241,230,210,.66);margin:0}
 #status .turn{display:none}
@@ -58,6 +204,13 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #title .dog{align-self:flex-start;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(241,230,210,.35);
   background:rgba(27,23,20,.55);color:#F1E6D2;font:inherit;font-size:16px;cursor:pointer}
 #title .ask{font-size:15px;color:#F1E6D2;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* (PERF lane, brief 238) until every program play needs is made: the card's own bar where the buttons will be (perf/perf.gd, NO PAUSE AT THE TAP) */
+#title .left{position:relative}
+#title .left.wait .go,#title .left.wait .dog{visibility:hidden}
+#t-wait{display:none;position:absolute;left:0;padding-left:inherit;color:#F1E6D2;font-size:17px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#title .left.wait #t-wait{display:block}
+#t-wait .bar{width:210px;height:10px;margin:24px 0 9px;border-radius:5px;background:#3A2F27;overflow:hidden}
+#t-wait .bar i{display:block;height:100%;border-radius:5px;background:#E3A857;transform:scaleX(0);transform-origin:0 50%}
 #title .right{display:flex;flex-direction:column;gap:12px;align-self:flex-start}
 #title .round{width:52px;height:52px;border-radius:26px;border:1px solid rgba(241,230,210,.35);background:rgba(27,23,20,.62);
   color:#F1E6D2;font:inherit;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -81,6 +234,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
       <div style="display:flex;gap:12px"><button class="go" id="t-yes" type="button" style="min-width:120px">Start again</button>
       <button class="go second" id="t-no" type="button" style="min-width:120px">Keep it</button></div></div>
     <button class="dog" id="t-dog" type="button" hidden>Change dog</button>
+    <div id="t-wait" role="status"><div class="bar"><i id="t-fill"></i></div>Getting ready</div>
   </div>
   <div class="right">
     <button class="round" id="t-mute" type="button" aria-label="Sound"></button>
@@ -88,15 +242,109 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
   </div>
 </div>
 <div id="status">
+  <svg class="paw" viewBox="90 115 332 290" aria-hidden="true"><g fill="#E3A857"><ellipse cx="256" cy="318" rx="82" ry="70"/><ellipse cx="166" cy="222" rx="34" ry="44"/><ellipse cx="226" cy="178" rx="34" ry="46"/><ellipse cx="290" cy="178" rx="34" ry="46"/><ellipse cx="348" cy="222" rx="34" ry="44"/></g></svg>
   <h1>Biscuit Bandit</h1>
   <div class="bar"><i id="status-fill"></i></div>
-  <div class="mb" id="status-mb">Loading</div>
-  <p class="hint">The first time takes longest. After that it starts from your phone.</p>
+  <div class="mb" id="status-mb" aria-live="polite">Loading</div>
+  <button id="status-again" type="button" hidden>Try again</button>
+  <p class="hint first">The first time takes longest. After that it starts from your phone.</p>
   <p class="hint turn">Best with the phone on its side.</p>
   <div class="notice" id="status-notice"></div>
-  <a href="privacy.html">Privacy</a>
+  <a class="first" href="privacy.html">Privacy</a>
 </div>
 <script>
+// THE LOADING CARD (PERF lane, brief 195). While things come down: bytes of bytes, and a bar by them. Then the engine starts and
+// the page stands still for some seconds: the bar goes on by itself (the browser's own animation, which a busy page does not
+// stop), at the pace of the last start on this phone. It never runs back. Three seconds with nothing new: the words say why.
+(function () {
+  var B = window.bbBoot, card = document.getElementById('status'), fill = document.getElementById('status-fill');
+  var mb = document.getElementById('status-mb'), again = document.getElementById('status-again'), notice = document.getElementById('status-notice');
+  var at = 0, run = null, going = false, DOWN = 0.7, last = 0, T0 = performance.now();
+  var titled = !/[?&](title=0|test=|place=)/.test(location.search);
+  try { last = +localStorage.getItem('bb_wait_ms') || 0; } catch (e) {}
+  window.bbCard = { fail: fail };
+  function words(t) { if (mb.textContent !== t) mb.textContent = t; window.bbLoadText = t; }
+  function fail(err) {
+    console.error(err);
+    notice.textContent = (err && err.message) ? err.message : String(err);
+    notice.style.display = 'block';
+    window.bbFailed = notice.textContent;
+  }
+  function MB(n) { return (n / 1e6).toFixed(1); }
+  function put(x) { if (x > at) { at = x; if (!run) fill.style.transform = 'scaleX(' + x.toFixed(4) + ')'; } }
+  // by itself from here: nine tenths of the rest in the time the last start took, the last tenth slower and slower
+  function roll(ms) {
+    if (run) return;
+    var from = at, to = from + (1 - from) * 0.9;
+    if (!fill.animate) return;
+    run = fill.animate([{ transform: 'scaleX(' + from + ')' }, { transform: 'scaleX(' + to + ')', offset: 0.4 }, { transform: 'scaleX(.985)' }], { duration: ms * 2.5, fill: 'forwards' });
+  }
+  function halt() {                    // it has to come down the line after all: the bar stays where it is and waits for the bytes
+    if (!run) return;
+    var m = /matrix\(([\d.]+)/.exec(getComputedStyle(fill).transform); at = Math.max(at, m ? +m[1] : 0);
+    run.cancel(); run = null; fill.style.transform = 'scaleX(' + at + ')';
+  }
+  function say() {
+    if (!B || going) return;
+    if (B.failed) { fail('The game could not start. Close other games and try again. (' + (B.failed.message || B.failed) + ')'); return; }
+    var p = B.part, e = p.engine, g = p.game, now = performance.now(), here = B.from === 'the phone';
+    again.hidden = B.trouble !== 'gone';
+    if (B.t['engine ready'] !== undefined && B.t['game here'] !== undefined) {
+      going = true; B.trouble = ''; again.hidden = true;
+      words('Starting the game');
+      roll(here && last ? Math.max(1500, last - (now - T0)) : last || 7000);
+      // two frames, so the bar is on its way before the engine takes the page (a hidden page has no frames: a tenth of a second)
+      var ok = function () { if (ok) { ok = null; B.start(); } };
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (ok) ok(); }); }); setTimeout(function () { if (ok) ok(); }, 120);
+      return;
+    }
+    var got = (e && !here ? e.got : 0) + (g ? g.got : 0), all = (e && !here ? e.size : 0) + (g ? g.size : 0);
+    if (B.from && !here) { halt(); if (all) put(Math.min(1, got / all) * DOWN); }
+    var so = all ? MB(got) + ' of ' + MB(all) + ' MB' : '';
+    if (B.trouble === 'gone') words('The internet went away. Tap Try again when it is back.');
+    else if (B.trouble === 'again') words('The internet stopped. Trying again.');
+    else if (now - B.moved > 2500 && !(e && e.done && g && g.done)) words('Waiting for the internet. ' + (here ? '' : so));
+    else if (!B.from || (here && now - T0 < 1200) || (g && g.done && here)) words(B.from ? 'Starting the game' : 'Loading');
+    else words(!here && got >= all && all ? 'Getting it ready' : 'Loading ' + so);
+  }
+  if (!B || !B.module) { if (B) B.start && B.start(); } else {
+    B.say = say;
+    again.addEventListener('click', function () { B.again(); });
+    var t = setInterval(function () {
+      if (going || B.failed) { clearInterval(t); return; }
+      if (!B.trouble && performance.now() - B.moved > 15000) { B.moved = performance.now(); B.cut(); }     // nothing for 15 s: the line is dead, ask anew
+      say();
+    }, 400);
+    if (navigator.serviceWorker && navigator.serviceWorker.controller && last) roll(last);
+    say();
+  }
+  // her own title from the last time
+  try {
+    var k = titled && JSON.parse(localStorage.getItem('bb_card') || 'null');
+    if (k && k.src && (k.w > k.h) === (innerWidth > innerHeight)) {
+      var im = new Image(); im.className = 'her'; im.alt = ''; im.src = k.src; card.insertBefore(im, card.firstChild); card.className = 'hers';
+    }
+  } catch (e) {}
+  // the game calls this inside a picture it has just drawn, the title standing (perf/perf.gd): small, once an opening
+  window.bbKeep = function (kind) {
+    try {
+      var c = document.getElementById('canvas'), w = Math.min(844, innerWidth), h = Math.round(w * c.height / c.width), o = document.createElement('canvas');
+      o.width = w; o.height = h; o.getContext('2d').drawImage(c, 0, 0, w, h);
+      o.toBlob(function (b) {
+        if (!b || b.size > 160000) return;
+        var r = new FileReader();
+        r.onload = function () { try { localStorage.setItem('bb_card', JSON.stringify({ kind: kind, w: w, h: h, src: r.result })); } catch (e) {} };
+        r.readAsDataURL(b);
+      }, 'image/webp', 0.75);
+    } catch (e) {}
+  };
+  // another dog was picked: the picture is not hers any more
+  window.bbKept = function (kind) { try { var k = JSON.parse(localStorage.getItem('bb_card') || 'null'); if (k && k.kind !== kind) localStorage.removeItem('bb_card'); } catch (e) {} };
+  if (B && B.at) B.at('card');
+  window.bbUp = function () {          // the title stands: how long this phone's start took, for the next bar
+    if (B && B.at) { B.at('title'); if (going && B.t.start !== undefined) try { localStorage.setItem('bb_wait_ms', String(Math.round(performance.now() - (B.from === 'the phone' ? T0 : B.t.start)))); } catch (e) {} }
+  };
+})();
 // Test helper: the game answers window.bbCall(cmd, arg) by writing JSON to window.bbOut.
 // Arguments travel as JSON text: a JavaScript object would reach GDScript as a
 // JavaScriptObject, not a Dictionary.
@@ -224,7 +472,28 @@ window.buzz = window.bbBuzz;
   // brief 132: the "In development" pill (and its numbers) is not on the title's picture; it is back after Play
   var devbar = document.getElementById('devbar');
   function close() { el.hidden = true; window.bbTitleOn = false; if (devbar) devbar.style.visibility = ''; }
-  function start(fresh) { var r = q('title', fresh ? { play: true } : { 'continue': true }); close(); window.bbTitleLast = r; }
+  // getting ready: the game says it is at it (bbReady, under 1) and when it is done (1); the page stands still in between, so the bar goes by itself, at the pace of the
+  // last time on this phone, as the card's does. A press that comes sooner (a script's: nobody can see a button) is kept and done
+  // then. Fifteen seconds without a word from the game: the buttons come anyway.
+  var left = el.querySelector('.left'), bar = document.getElementById('t-wait'), fill = document.getElementById('t-fill'), kept = null, heard = 0, since = 0;
+  function wait() {
+    var w = window.bbGetting < 1;
+    left.classList.toggle('wait', w);
+    if (w) {
+      bar.style.top = play.offsetTop + 'px';
+      if (!since) {
+        since = performance.now(); var ms = 2500; try { ms = +localStorage.getItem('bb_ready_ms') || ms; } catch (e) {}
+        if (fill.animate) fill.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(.9)', offset: 0.4 }, { transform: 'scaleX(.985)' }], { duration: ms * 2.5, fill: 'forwards' });
+      }
+    } else {
+      if (since) { try { localStorage.setItem('bb_ready_ms', String(Math.round(performance.now() - since))); } catch (e) {} since = 0; }
+       if (window.bbBoot && bbBoot.at && window.bbTitleOn) bbBoot.at('buttons'); if (kept) { var k = kept; kept = null; k(); } }
+  }
+  window.bbReady = function (x) { window.bbGetting = x; heard = performance.now(); if (window.bbTitleOn) wait(); };
+  setInterval(function () { if (window.bbTitleOn && window.bbGetting < 1 && !document.hidden && performance.now() - heard > 15000) window.bbReady(1); }, 1000);
+  document.addEventListener('visibilitychange', function () { heard = performance.now(); });
+  function early(f) { if (window.bbTitleOn && window.bbGetting < 1) { kept = f; return true; } return false; }
+  function start(fresh) { if (early(function () { start(fresh); })) return; if (window.bbBoot && bbBoot.at) bbBoot.at('play'); var r = q('title', fresh ? { play: true } : { 'continue': true }); close(); window.bbTitleLast = r; }
   window.bbTitle = function () {
     if (!window.bbTitleWanted) return;
     var r = q('title', { on: true }) || {};
@@ -233,6 +502,7 @@ window.buzz = window.bbBuzz;
     dog.hidden = !r.dog;                 // step 11: only once there is a dog to change
     paintMute();
     el.hidden = false; window.bbTitleOn = true; if (devbar) devbar.style.visibility = 'hidden';
+    heard = performance.now(); wait();
   };
   play.addEventListener('click', function () {
     var r = q('title', null) || {};
@@ -243,7 +513,7 @@ window.buzz = window.bbBuzz;
   yes.addEventListener('click', function () { start(true); });
   no.addEventListener('click', function () { ask.hidden = true; play.hidden = false; cont.hidden = false; dog.hidden = !(q('title', null) || {}).dog; });
   // the hall of dogs, then this title again (the game calls bbTitle) with the new one asleep in the basket
-  dog.addEventListener('click', function () { q('title', { change_dog: true }); close(); });
+  dog.addEventListener('click', function () { if (early(function () { dog.click(); })) return; q('title', { change_dog: true }); close(); });
   mute.addEventListener('click', function () {
     window.bbMuted = !(window.bbMuted === true);
     try { localStorage.setItem('bb_muted', window.bbMuted ? '1' : '0'); } catch (e) {}
@@ -256,63 +526,38 @@ window.buzz = window.bbBuzz;
     } catch (e) {}
   });
 })();
-// What travels over the air: the size the host says it sends (packed, when it packs),
-// noted from each file's headers while it loads. Falls back to the unpacked size.
-(function () {
-  var wire = window.bbWire = {};
-  var own = window.fetch;
-  window.bbFetch = own;
-  window.fetch = function (input) {
-    var p = own.apply(this, arguments);
-    var u = typeof input === 'string' ? input : ((input && input.url) || '');
-    var m = /(index\.(?:wasm|pck))(?:[?#]|$)/.exec(u);
-    if (m) p.then(function (r) { var n = Number(r.headers.get('content-length')); wire[m[1]] = n > 0 ? n : -1; }, function () {});
-    return p;
-  };
-})();
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5776928,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5132744,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
-  var status = document.getElementById('status');
-  var fill = document.getElementById('status-fill');
-  var mb = document.getElementById('status-mb');
-  var notice = document.getElementById('status-notice');
-  function fail(err) {
-    console.error(err);
-    notice.textContent = (err && err.message) ? err.message : String(err);
-    notice.style.display = 'block';
-    window.bbFailed = notice.textContent;
-  }
-  function megabytes(n) { return (n / 1e6).toFixed(1); }
-  function onProgress(cur, total) {
-    if (!(cur > 0 && total > 0)) return;
-    var f = Math.min(1, cur / total);
-    var w = window.bbWire, sizes = GODOT_CONFIG.fileSizes || {}, air = 0, known = true;
-    Object.keys(sizes).forEach(function (k) { if (w[k] > 0) air += w[k]; else known = false; });
-    var all = known && air > 0 ? air : total;
-    fill.style.width = (100 * f).toFixed(1) + '%';
-    mb.textContent = f >= 1 ? 'Starting the game' : 'Loading ' + megabytes(f * all) + ' of ' + megabytes(all) + ' MB';
-    window.bbLoadText = mb.textContent;
-  }
+  var status = document.getElementById('status'), fail = window.bbCard.fail;
   var missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
   if (missing.length) { fail('This browser cannot run the game. Missing: ' + missing.join(', ')); return; }
-  engine.startGame({ onProgress: onProgress }).then(function () {
+  engine.startGame({}).then(function () {
     window.bbStarted = performance.now();
-    mb.textContent = 'Starting the game';
     // the loading screen stays until the game has drawn its first picture
     // then the title (step 10) comes up over the corner
-    var up = function () { status.remove(); if (window.bbTitle) window.bbTitle(); };
+    var up = function () {
+      if (window.bbBoot && bbBoot.at) bbBoot.at('first picture');
+      if (window.bbTitle) window.bbTitle();
+      // the card goes when the title's own picture is drawn (perf/perf.gd calls bbOnTitle in it)
+      window.bbOnTitle = there;
+      if (!window.bbTitleOn) there(); else setTimeout(there, 4000);
+    };
+    var there = function () {
+      if (!status) return;
+      status.remove(); status = null; window.bbUp();
+      // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
+      // 40 MB to put away, and the start needs the phone to itself.
+      if ('serviceWorker' in navigator && '221d95cb10'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=221d95cb10').catch(function () {});
+      }
+    };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;
     if (window.bbFetch) window.fetch = window.bbFetch;
-    // Keep the engine and this build on the phone for next time. Registered after the game
-    // has started, so the first visit never downloads the engine twice.
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js?v=3aae199ad9').catch(function () {});
-    }
   }, fail);
 }());
 </script>

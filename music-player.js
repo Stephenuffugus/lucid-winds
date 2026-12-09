@@ -21,6 +21,8 @@
      key      (optional)  localStorage state key   (default 'sws_music_state')
      plKey    (optional)  localStorage playlist key (default 'sws_playlists')
      z        (optional)  drawer z-index           (default 99990)
+     pick     (optional)  true: opening Music starts nothing, a song plays only when the player picks one
+                          (`autoplay`, the old option that started a song on the first tap, now means this)
    Returns window.SWS_MUSIC (the control API used by the drawer's inline onclicks).
 
    Continuity + playlists are stored under shared keys, so a mix or a playing
@@ -102,7 +104,7 @@
     var KEY = config.key || 'sws_music_state';
     var PL_KEY = config.plKey || 'sws_playlists';
     var Z = config.z || 99990;
-    var AUTOPLAY = !!config.autoplay;   // host opt-in: a song starts on the first tap of a fresh visit
+    var PICK = !!(config.pick || config.autoplay);   // silent until a song is picked; Hues still says autoplay
 
     injectStyle(palette(config.theme));
 
@@ -219,7 +221,7 @@
       st.open=true; bg.classList.add('on'); render();
       // first-ever open: start the music right away instead of a silent list
       // (the tap that opened the drawer is the user gesture that allows it)
-      if(st.idx<0 && !st.playing) play(Math.floor(Math.random()*TRACKS.length));
+      if(!PICK && st.idx<0 && !st.playing) play(Math.floor(Math.random()*TRACKS.length));
     }
     function closeDrawer(){ st.open=false; if(bg) bg.classList.remove('on'); }
 
@@ -317,16 +319,6 @@
         if(!seen && !st.playing) btn.style.animation='swspAttract 2.2s ease-in-out infinite';
       }catch(e){}
     })();
-    // Host opt-in autoplay: fresh visitor (never picked a track) → the first
-    // tap anywhere starts a random song at a gentle volume. Players who have
-    // chosen silence before (idx set, playing false) are never overridden.
-    if(AUTOPLAY && st.idx<0){
-      var onFirstTap=function(){
-        document.removeEventListener('pointerdown', onFirstTap, true);
-        if(st.idx<0 && !st.playing){ if(st.volume>0.4) setVol(0.4); play(Math.floor(Math.random()*TRACKS.length)); markSeen(); }
-      };
-      document.addEventListener('pointerdown', onFirstTap, true);
-    }
 
     buildQueue();
     tryResume();

@@ -12,7 +12,7 @@ const s = await serve();
 const { fails, say } = reporter();
 const browser = await puppeteer.launch({ headless: 'new', protocolTimeout: 120000,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
-const RUNS = 10;
+const RUNS = Number(process.env.RUNS) || 10;
 let pass = 0;
 const rnd = (a, b) => a + Math.random() * (b - a);
 for (let run = 0; run < RUNS; run++) {

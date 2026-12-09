@@ -89,6 +89,10 @@
     color:var(--tele);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
   #release .sub{font-size:11px;font-weight:400;color:var(--ink-dim)}
+  /* the thumb is on this one: on a system that asks, all of it turns green */
+  #throttle.go{background:var(--ok);border-color:var(--ok);color:#0B2416}
+  #throttle.go *{color:#0B2416}
+  #throttle.go #thfill{background:none}
   #release.lands{border-color:var(--ok);background:#1E3A2C;color:var(--ok)}
   #release.lands .sub{color:rgba(111,207,151,.8)}
 
@@ -134,6 +138,28 @@
   .hide{display:none!important}
   .hint{font-size:11.5px;color:var(--ink-dim);margin-top:9px;line-height:1.45}
   .brand{margin-top:6px;opacity:.6;font-size:11px}
+  /* 2026-12-08, the first flight. `bare`: nothing on the deck yet, so nothing to
+     balance or clear. `first`: system one, never cleared, by someone new. */
+  .bare #balrow,.bare #clearbtn{display:none}
+  .tool .nw{font-style:normal;font-size:11px;font-weight:600;color:var(--ball);margin-left:5px}
+  .tapme{display:none}
+  .first .tapme{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--ball);
+    font-size:15px;font-weight:600;pointer-events:none}
+  .tapme i{width:0;height:0;border:11px solid transparent;border-top:15px solid var(--ball);border-bottom:0;
+    animation:tapme 900ms ease-in-out infinite alternate}
+  @keyframes tapme{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+  @media (prefers-reduced-motion:reduce){.tapme i{animation:none}}
+  #palette .tapme{grid-column:2 / -1}
+  .first #buildhint,.first #spinhint{font-size:15px;color:var(--ink)}
+  .first #spinui .tapme{margin-left:113px;padding-bottom:10px}
+  .first #throttle{flex:0 0 104px;font-size:13px}
+  .first #release{flex:1;width:auto;font-size:19px}
+  .first #release .sub{font-size:13px}
+  .first #release.lands{background:var(--ok);color:#0B2416}
+  .first #release.lands .sub{color:#0B2416}
+  /* position: the rule for the game's own canvas pins every canvas to its box, and
+     the first build of this picture lay over the words of its own card */
+  #cardpic{position:static;display:block;width:100%;height:196px;margin-top:10px;border:1px solid var(--etch);border-radius:3px}
 </style>
 <script src="/music-unlocks.js" defer></script>
 </head>
@@ -148,7 +174,7 @@
 <div class="hud" id="bottom">
   <div id="buildui">
     <div class="palette" id="palette"></div>
-    <div class="row" style="margin-bottom:9px">
+    <div class="row" id="balrow" style="margin-bottom:9px">
       <div class="gauge" id="balgauge">
         <div class="tol" id="toltol"></div><div class="tickmid"></div><div class="bubble" id="bubble"></div>
         <div class="lab">Balance</div><div class="val" id="balval">centred</div>
@@ -164,6 +190,7 @@
   </div>
 
   <div id="spinui" class="hide">
+    <div class="tapme">Tap here<i></i></div>
     <div class="spinrow">
       <button id="throttle"><div class="fill" id="thfill"></div>
         <span id="thlab">Hold to spin up</span><span class="sub" id="rpm">0 rpm</span></button>
@@ -206,6 +233,7 @@
 
 <div class="card hide" id="card">
   <h2 id="cardtitle"></h2>
+  <canvas id="cardpic" class="hide"></canvas>
   <div class="sc" id="cardscore">0</div>
   <p id="cardbody"></p>
   <div class="brk" id="cardbrk"></div>
@@ -251,7 +279,7 @@ const BUILD_FILL=0.80, NEAR_FILL=0.68, WIDE_FILL=0.92, CAM_LERP=3.2;
 const eqRadius = om => om*om/BOWL;
 
 const PARTS={
-  rail:   {label:"Rail",   blurb:"deflects",  mass:3, kind:"segment"},
+  rail:   {label:"Rail",   blurb:"turns it",  mass:3, kind:"segment"},
   bumper: {label:"Bumper", blurb:"throws in", mass:2, kind:"circle", r:8.5, rest:1.12},
   brake:  {label:"Brake",  blurb:"slows",     mass:1, kind:"zone", r:15},
   booster:{label:"Booster",blurb:"speeds",    mass:1, kind:"zone", r:12},
@@ -276,9 +304,12 @@ const LEVELS=[
    bodies:[{n:"Vesper",x:0,y:-430,r:28,m:6.8e6,target:true}],
    note:"Hold to widen the orbit. Release when the line reaches Vesper." },
 
- { name:"Behind you", budget:7, tol:0.35, gates:[{r:66,a:-1.35,w:30}],
-   bodies:[{n:"Kell",x:-340,y:300,r:28,m:6.8e6,target:true}],
-   note:"Kell is behind the deck. Hold the ball back most of a turn." },
+ /* linger: while a held shot clears, the deck turns slowly enough for a person to
+    see it and let go (see spinPace). Kell is a little nearer and wider than it was
+    in FIRST_TWO, and lighter, so no shot wins by falling back twenty seconds later. */
+ { name:"Behind you", budget:7, tol:0.35, gates:[{r:72,a:-1.35,w:30}], linger:1.1,
+   bodies:[{n:"Kell",x:-300,y:265,r:44,m:3.2e6,target:true}],
+   note:"Kell is behind you. Hold, and let go when the line is green." },
 
  { name:"Not the nearest", budget:8, tol:0.30,
    gates:[{r:50,a:-0.55,w:28}],
@@ -322,6 +353,10 @@ const LEVELS=[
             other:{inv:0.72, tint:"#0E3A46", tintAmt:0.55, mode:"multiply", bloom:0.22, bloomColor:"#00131A", gravMul:0.65, hueA:168, hueB:210}}],
    note:"No constraints. Play with the field." },
 ];
+/* System two as it was until 2026-12-08. Whoever cleared this one keeps it. */
+const FIRST_TWO={ name:"Behind you", budget:7, tol:0.35, gates:[{r:66,a:-1.35,w:30}],
+   bodies:[{n:"Kell",x:-340,y:300,r:28,m:6.8e6,target:true}],
+   note:"Kell is behind the deck. Hold the ball back most of a turn." };
 
 let cv,ctx,W=0,H=0,DPR=1;
 let phase="build", lvIndex=0, lv=LEVELS[0];
@@ -549,8 +584,20 @@ function mergeSave(a,b){
   }
   return out;
 }
+/* 2026-12-08. A new hand is a profile that started with this build: no save of any
+   age when it first opened. Only a new hand is given the parts one system at a
+   time. The mark rides in `tutor` with the first real write, so a save made
+   before today has no mark and keeps every part and the screens it knows. */
+let newHand=false;
+function readHand(){
+  try{
+    newHand = localStorage.getItem(SAVE)===null ? localStorage.getItem(SAVE_OLD)===null
+                                                : !!readSave().tutor.hand;
+  }catch(e){ newHand=true; }
+}
 function writeSave(mutate){
   const mine=readSave(); mutate(mine);
+  if(newHand) mine.tutor.hand=1;
   const out=mergeSave(readSave(),mine);    // re-read: another tab may have written
   try{ localStorage.setItem(SAVE,JSON.stringify(out)); }catch(e){}
   return out;
@@ -564,9 +611,38 @@ function unlockedThrough(){
   while(n<LEVELS.length-1 && (s.lv[n]||{}).cleared) n++;
   return n;
 }
+/* The part that comes in with each system. No system needs one to be cleared, so
+   this is an order to meet them in: the plain wall first, then the one that slows
+   for the system that says to hold the ball back, the odd one last. Erase comes in
+   when there is something to erase. */
+const PART_ORDER=["rail","brake","bumper","booster","vane"];
+function partsOpen(){
+  return newHand ? PART_ORDER.slice(0,1+Math.max(lvIndex,unlockedThrough())) : PART_ORDER;
+}
+function toolsOpen(){
+  if(!newHand) return TOOLS;
+  const open=partsOpen();
+  return TOOLS.filter(t=>t==="erase" ? parts.length>0 : open.includes(t));
+}
+/* The first flight: system one, never cleared, by a new hand. Asked every frame,
+   so it is worked out when a system loads and kept. */
+let first=false;
+function readFirst(){
+  first = newHand && lvIndex===0 && !lvState(0).cleared;
+  document.body.classList.toggle("first",first);
+}
+/* A cleared system two with no `two` mark was cleared as it was first made, and that
+   player goes on playing that one. The mark rides in with the first clear of the new
+   one. The oldest saves (v3) kept only scores; nothing but a clear scores 2000. */
+function levelAt(i){
+  if(i!==1) return LEVELS[i];
+  const s=readSave(), e=s.lv[1]||{};
+  return (e.cleared||e.best>=2000) && !s.tutor.two ? FIRST_TWO : LEVELS[1];
+}
 function recordResult(i,o){
   writeSave(s=>{
     const e=s.lv[i]||(s.lv[i]=blankLv());
+    if(o.cleared && lv===LEVELS[1]) s.tutor.two=1;
     e.best=Math.max(e.best||0,o.score||0);
     if(o.cleared) e.cleared=1;
     if(o.gatesOK) e.gates=1;
@@ -593,7 +669,7 @@ function buzz(ms){
 }
 const rot=(x,y,t)=>{const c=Math.cos(t),s=Math.sin(t);return [x*c-y*s,x*s+y*c];};
 const len=(x,y)=>Math.hypot(x,y);
-let sys=[], deckPos=[0,0], invAmt=0, inverting=null, inversions=0, holdExtent=0, lastOutcome=null;
+let trailFrom=0, sys=[], deckPos=[0,0], invAmt=0, inverting=null, inversions=0, holdExtent=0, lastOutcome=null;
 /* The far side is not just a negative. Each hole defines its own treatment, so
    crossing a different threshold lands you somewhere that looks different.
    inv   how much of a straight negative to apply
@@ -661,6 +737,7 @@ function finishInversion(){
   ball.x=hc[0]+Math.cos(a)*R*1.02; ball.y=hc[1]+Math.sin(a)*R*1.02;
   ball.vx=Math.cos(a)*I.speed; ball.vy=Math.sin(a)*I.speed;
   invAmt=I.to; inverting=null; inversions++; phase="flight";
+  trailFrom=flightTrail.length;          // the miss picture draws this side only
   // back through an even number of thresholds is the near side again
   if(inversions%2===0) sideStyle=SIDE_DEFAULT;
 }
@@ -727,9 +804,10 @@ function distToSeg(px,py,x1,y1,x2,y2){
   let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
   return len(px-(x1+dx*t),py-(y1+dy*t));
 }
+const buildNote=()=> first ? "Throw the ball from the deck to Vesper." : lv.note;
 function flashHint(msg){
   const el=$("buildhint"); el.textContent=msg; el.style.color="var(--warn)";
-  setTimeout(()=>{ el.style.color=""; el.textContent=lv.note; },1700);
+  setTimeout(()=>{ el.style.color=""; el.textContent=buildNote(); },1700);
 }
 
 /* ---------------- shared deck integrator ---------------- */
@@ -849,8 +927,8 @@ function flyStep(s,h,acc){
    seconds ahead while the live run gives up at 22, so it could promise a
    landing the game would abandon before reaching. */
 const PREVIEW_STEPS=Math.ceil(22/DT);
-function predictRelease(){
-  const s={x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy};
+function predictRelease(from){
+  const b=from||ball, s={x:b.x,y:b.y,vx:b.vx,vy:b.vy};
   const acc={closest:{},assists:new Set()};
   const path=[[s.x,s.y]];
   let outcome=null;
@@ -875,6 +953,24 @@ function cachedPredict(){
   return _pred;
 }
 
+/* On a system with `linger`, the deck slows down while the shot clears, so that every
+   green line stays for at least that many seconds, however short the moment is in
+   deck time. Only the clock slows: the physics, the line and the scores are the same
+   arithmetic, and letting go still flies exactly what is drawn. Worked out once, when
+   the line turns green; most of it is flights that land, which are short. */
+let pace=0;
+function greenLasts(){
+  const s={x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy,theta:deck.theta,omega:deck.omega,throttle,quiet:true};
+  let n=0;
+  do{ advanceDeck(s,1); advanceDeck(s,1); n+=2; }
+  while(n*DT<lv.linger && predictRelease(s).outcome==="land");
+  return (n-1)*DT;
+}
+function spinPace(){
+  if(phase!=="spin"||!lv.linger||verdict(cachedPredict()).key!=="clears"){ pace=0; return 1; }
+  if(!pace) pace=Math.min(1,greenLasts()/lv.linger);
+  return pace;
+}
 /* The track the ball will actually take, drawn on the deck while you build.
    You were being asked to place parts to route a ball whose starting point and
    path were both invisible. It runs the real deck integrator on a scratch
@@ -988,7 +1084,7 @@ function startSpin(){
   throttle=TH_FLOOR; holding=false; runT=0; flightT=0;
   const r0=eqRadius(OM_IDLE);
   ball={x:r0,y:0,vx:0,vy:OM_IDLE*r0};
-  trail.length=0; flightTrail.length=0;
+  trail.length=0; flightTrail.length=0; trailFrom=0;
   gatesHit=lv.gates.map(()=>false);
   closestTo={}; crashedInto=null; assists=new Set(); launchInfo=null; _predDirty=true; nearT=0;
   everHeld=false; coachAt=null; coachT=0;
@@ -1004,7 +1100,7 @@ function backToBuild(){
      while taps still map to the origin, so no part could be placed at all.
      Returning to the build screen puts the system back as authored. */
   gatesHit=lv.gates.map(()=>false);
-  resetSystem();
+  resetSystem(); readFirst();
   modal(null); showUI("build"); refreshHUD();
 }
 /* Systems list. Progress is one door at a time, and every cleared system stays
@@ -1048,11 +1144,12 @@ function openLevels(){
   modal("levels");
 }
 function loadLevel(i){
-  lvIndex=Math.max(0,Math.min(LEVELS.length-1,i)); lv=LEVELS[lvIndex]; parts=[]; ghost=null; ghostIdle=null;
+  lvIndex=Math.max(0,Math.min(LEVELS.length-1,i)); lv=levelAt(lvIndex); parts=[]; ghost=null; ghostIdle=null;
   resetSystem();
   $("lvnum").textContent=String(lvIndex+1).padStart(2,"0");
   $("lvname").textContent=lv.name;
-  $("buildhint").textContent=lv.note;
+  readFirst();
+  $("buildhint").textContent=buildNote();
   const b=bestFor(lvIndex);
   $("best").textContent = b ? `Best on this deck: ${b.toLocaleString()}` : "";
   $("best").style.display = b ? "" : "none";   // no empty line eating the deck
@@ -1060,12 +1157,36 @@ function loadLevel(i){
   backToBuild();
 }
 
+/* A miss used to be watched for the full 22 seconds before the card came. The flight
+   is the same arithmetic as the line, so at the moment of release it is known
+   whether this one ever arrives. If it does not, the run ends a beat after the
+   first pass that is about as close as it will ever get, and missNear keeps the
+   closest it would have come, so a graze still scores as one. */
+let missEnd=Infinity, missNear=Infinity;
+function planMiss(){
+  const s={x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy}, t=targetBody(), passes=[];
+  let was=Infinity, closing=true;
+  missEnd=missNear=Infinity;
+  for(let i=0;i<PREVIEW_STEPS;i++){
+    const d=len(t.x-s.x,t.y-s.y);
+    if(d>was&&closing) passes.push([i,was]);
+    closing=d<=was; was=d;
+    const out=flyStep(s,DT,null);
+    if(out && out!=="lost") return;              // it arrives somewhere: nothing to cut
+    if(out) break;
+  }
+  if(closing) passes.push([PREVIEW_STEPS,was]);
+  missNear=Math.min(...passes.map(p=>p[1]));
+  // and never past nine seconds: one that comes back at twenty has flown away
+  missEnd=Math.min(9,Math.max(2.4,passes.find(p=>p[1]<=missNear*1.35)[0]*DT+1.6));
+}
 function doRelease(reason){
   if(phase!=="spin") return;
+  planMiss();
   sfx.release();
   launchInfo={speed:len(ball.vx,ball.vy), radius:len(ball.x,ball.y),
               rpm:deck.omega*9.549, reason};
-  buzz(18); coachDone("letgo");
+  buzz(18); if(!first) coachDone("letgo");
   phase="flight"; flightTrail.push([ball.x,ball.y]);
   showUI("fly");
 }
@@ -1115,7 +1236,7 @@ function step(){
     if(out==="invert"){ beginInversion(nearestHole()); return; }
     if(out==="crash"){ crashedInto=nearestBodyName(); sfx.crash(); buzz([28,40,28]); settle("crash"); }
     else if(out==="land"){ sfx.land(); buzz([14,60,14,60,30]); settle("land"); }
-    else if(out==="lost" || flightT>22) settle("lost");
+    else if(out==="lost" || flightT>22 || flightT>missEnd) settle("lost");
     else {
       // a rising tick as the ball closes on its target, which is the one piece
       // of information the player cannot read off a wide framing
@@ -1170,42 +1291,107 @@ function settle(how){
   } else if(how==="land"){
     title="Landed, but short";
     score=gatesHit.filter(Boolean).length*300;
-    body="You reached "+tb.n+" without passing every checkpoint. Route the ball through the gates before releasing.";
+    body=lv.linger ? `You let go before the ball went through the gate. Hold until the line is green, then let go.`
+      : "You reached "+tb.n+" without passing every checkpoint. Route the ball through the gates before releasing.";
   } else {
-    title = m<80 ? "Grazed "+tb.n : "Lost to open space";
-    score = m<80 ? 500 : 0;
+    const graze=Math.min(m,missNear)<80;
+    title = graze ? "Grazed "+tb.n : "Lost to open space";
+    score = graze ? 500 : 0;
     body = isFinite(m)
-      ? `Closest approach to ${tb.n} was ${Math.round(m)} units. Releasing at a smaller radius gives a slower ball, and a slower ball bends more.`
+      ? `${missSide(tb)} ${lv.linger?"Hold until the line is green, then let go."
+        :"Let go while the ball is nearer the middle and it flies slower, so it bends more."}`
       : "The ball never came near the target.";
   }
   // only rows that say something: three "none"s in a row on a simple shot is
   // a card reporting on things that never happened
-  rows=[["Outcome",how==="land"?"landed":how==="crash"?"crashed":"missed"],
-        ["Closest to "+tb.n, isFinite(m)?Math.round(m)+" units":"none"]];
+  rows=[["Closest to "+tb.n, isFinite(m)?Math.round(m)+" units":"none"]];
+  if(how==="land") rows.unshift(["Outcome","landed"]);      // a miss has its picture
   if(lv.gates.length) rows.push(["Gates",`${gatesHit.filter(Boolean).length} / ${lv.gates.length}`]);
   if(launchInfo){
-    rows.push(["Release radius", Math.round(launchInfo.radius)]);
-    rows.push(["Release speed",  Math.round(launchInfo.speed)]);
+    rows.push(["Distance from the middle", Math.round(launchInfo.radius)]);
+    rows.push(["Launch speed", Math.round(launchInfo.speed)]);
   }
   if(parts.length) rows.push(["Parts used", `${parts.length} / ${lv.budget}`]);
   if(assists.size) rows.push(["Slingshots", assists.size]);
   if(inversions)   rows.push(["Inversions", inversions]);
   const cleared = how==="land"&&gatesOK;
-  showCard({title,score,body,rows,cleared,gatesOK,
+  showCard({title,score,body,rows,cleared,gatesOK,miss:how!=="land",
             thrift: cleared && parts.length*2<=lv.budget});
+}
+/* ---------------- the miss, drawn ----------------
+   A miss used to be a card of numbers. This is the flight seen from above: the
+   deck, the bodies, the way the ball went, and a red arrow from where it passed
+   closest to where it should have been. */
+function nearestPass(tb){
+  let i=Math.max(0,Math.min(trailFrom,flightTrail.length-1)), at=i, bd=Infinity;
+  for(let k=i;k<flightTrail.length;k++){
+    const d=len(flightTrail[k][0]-tb.x,flightTrail[k][1]-tb.y);
+    if(d<bd){ bd=d; at=k; }
+  }
+  return {p:flightTrail[at]||[ball.x,ball.y], away:at-i<12};   // away: it was never closer than at launch
+}
+function missSide(tb){
+  const c=nearestPass(tb), dx=c.p[0]-tb.x, dy=c.p[1]-tb.y;
+  if(c.away) return `The ball flew away from ${tb.n}.`;
+  return `The ball went by ${Math.abs(dx)>Math.abs(dy) ? (dx<0?"on the left of":"on the right of")
+                                                      : (dy<0?"above":"below")} ${tb.n}.`;
+}
+function drawMiss(tb){
+  const el=$("cardpic"), c=el.getContext("2d"), w=el.clientWidth||300, h=el.clientHeight||168;
+  el.width=Math.round(w*DPR); el.height=Math.round(h*DPR);
+  const near=nearestPass(tb), end=crashedInto?[ball.x,ball.y]:near.p;
+  let x0=tb.x-tb.r, x1=tb.x+tb.r, y0=tb.y-tb.r, y1=tb.y+tb.r;
+  const fit=(x,y,r)=>{ x0=Math.min(x0,x-r); x1=Math.max(x1,x+r); y0=Math.min(y0,y-r); y1=Math.max(y1,y+r); };
+  fit(deckPos[0],deckPos[1],46); fit(end[0],end[1],10);   // the near half of the deck is enough
+  for(const b of live()) fit(b.x,b.y,b.r);
+  const k=Math.min((w-120)/(x1-x0),(h-24)/(y1-y0)), X=x=>w/2+(x-(x0+x1)/2)*k, Y=y=>h/2+(y-(y0+y1)/2)*k;
+  const size=r=>Math.max(7,r*k);
+  const disc=(x,y,r,fill,line)=>{ c.beginPath(); c.arc(X(x),Y(y),size(r),0,7);
+    c.fillStyle=fill; c.fill(); c.strokeStyle=line; c.lineWidth=2; c.stroke(); };
+  c.setTransform(DPR,0,0,DPR,0,0);
+  c.fillStyle="#080C14"; c.fillRect(0,0,w,h);
+  disc(deckPos[0],deckPos[1],DECK_R,"#141A24","#46586C");
+  c.font="600 13px ui-sans-serif, system-ui, sans-serif";
+  for(const b of live()){
+    const t=b===tb, col=t?"#79D0E6":b.hole?"#9B5CFF":"#E0517B";
+    disc(b.x,b.y,b.r,t?"#17323C":"#12141C",col);
+    // the name on the side the ball did not use
+    const left=end[0]>b.x; c.textAlign=left?"right":"left";
+    c.fillStyle=col; c.fillText(b.n,X(b.x)+(left?-1:1)*(size(b.r)+7),Y(b.y)+5);
+  }
+  c.beginPath();                                        // the way it went, off the edge if it left
+  for(let i=Math.max(0,trailFrom);i<flightTrail.length;i+=3) c.lineTo(X(flightTrail[i][0]),Y(flightTrail[i][1]));
+  c.strokeStyle="#F2A93B"; c.lineWidth=2.5; c.stroke();
+  // the gap, from where it passed (or hit) to the edge of the target
+  const ax=X(end[0]), ay=Y(end[1]), a=Math.atan2(Y(tb.y)-ay,X(tb.x)-ax);
+  const L=len(X(tb.x)-ax,Y(tb.y)-ay)-size(tb.r)-2;
+  if(L>8){
+    c.save(); c.translate(ax,ay); c.rotate(a);
+    c.strokeStyle=c.fillStyle="#FF7A9C"; c.lineWidth=3; c.setLineDash(L>40?[6,4]:[]);
+    c.beginPath(); c.moveTo(0,0); c.lineTo(L-8,0); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(L,0); c.lineTo(L-11,-6); c.lineTo(L-11,6); c.closePath(); c.fill();
+    c.restore();
+  }
+  c.beginPath(); c.arc(ax,ay,4.5,0,7); c.fillStyle="#F2A93B"; c.fill();
 }
 function showCard(o){
   showUI("none");
   // never taller than the screen it is shown on, whatever the body text says
   $("card").style.maxHeight=Math.max(160,H-24)+"px";
+  const had=partsOpen().length;
   recordResult(lvIndex,o);
+  if(o.cleared) for(const t of PART_ORDER.slice(had,1+unlockedThrough()))
+    if(newHand) o.rows.push(["New part",`${PARTS[t].label}, ${PARTS[t].blurb}`]);
   $("cardtitle").textContent=o.title;
   $("cardscore").textContent=(o.score||0).toLocaleString();
+  $("cardscore").classList.toggle("hide",!o.score);     // a big 0 says nothing a miss has not said
+  $("cardpic").classList.toggle("hide",!o.miss);
   $("cardbody").textContent=o.body;
   $("cardbrk").innerHTML=(o.rows||[]).map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join("");
   $("nextbtn").textContent=o.cleared?"Next system":"Try again";
   $("nextbtn").onclick=()=>o.cleared?loadLevel(lvIndex+1):backToBuild();
   modal("card");
+  if(o.miss) drawMiss(targetBody());                    // after it is shown, so it has a size
 }
 
 /* ---------------- camera ----------------
@@ -1246,8 +1432,20 @@ function systemCentre(){
   for(const b of bodies()){ sx+=b.x; sy+=b.y; n++; }
   return [sx/n,sy/n];
 }
+/* The first flight is one picture from the build to the landing: the deck at the
+   bottom, the target at the top, the line between them. It opens out only if the
+   ball leaves it. Everyone else, and every later flight, has the framings below. */
+function firstView(B){
+  const t=targetBody();
+  let x=DECK_R+30, y0=t.y-t.r-30, y1=DECK_R+18;
+  if(ball&&(phase==="flight"||phase==="done")){
+    x=Math.max(x,Math.abs(ball.x)+40); y0=Math.min(y0,ball.y-40); y1=Math.max(y1,ball.y+40);
+  }
+  return {s:Math.min(B.w/(2*x),B.h/(y1-y0)), c:[0,(y0+y1)/2]};
+}
 function camTarget(){
   const B=viewBand(), fit=Math.min(B.w,B.h);
+  if(first) return firstView(B);
   if(phase==="build")  return {s:fit*BUILD_FILL/(DECK_R*2), c:[deckPos[0],deckPos[1]]};
   if(phase==="spin")   return {s:fit*NEAR_FILL /(DECK_R*2), c:[deckPos[0],deckPos[1]]};
   /* The collapse is framed on the horizon ring, not on the system. Everything
@@ -1310,8 +1508,9 @@ function draw(){
      So the world inverts and the actors are painted on top of it. The sky is
      somewhere else; the ferrofluid still looks like ferrofluid.            */
   const actorsOnTop = !!inverting || invAmt>0.5;
-  if(phase!=="build" && !actorsOnTop) drawBodies();
+  if((phase!=="build"||first) && !actorsOnTop) drawBodies();
   drawDeck();
+  if(first&&phase==="build"&&!parts.length) drawFirstWay();
   if(phase==="spin") drawPrediction();
   if(phase==="flight"||phase==="done") drawFlight();
   if(!actorsOnTop) drawBall();
@@ -1360,6 +1559,15 @@ function draw(){
   drawOverlay();
 }
 
+/* the first build screen says one thing: from here, to there */
+function drawFirstWay(){
+  const t=targetBody(), iz=1/Math.max(1e-3,camScale()), top=t.y+t.r+34*iz, r0=eqRadius(OM_IDLE);
+  ctx.strokeStyle=ctx.fillStyle="rgba(242,169,59,.9)"; ctx.lineWidth=2.5*iz;
+  ctx.setLineDash([2*iz,9*iz]); ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(0,-DECK_R-10*iz); ctx.lineTo(0,top+14*iz); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap="butt";
+  ctx.beginPath(); ctx.moveTo(0,top); ctx.lineTo(-8*iz,top+14*iz); ctx.lineTo(8*iz,top+14*iz); ctx.closePath(); ctx.fill();
+  drawDroplet(r0,0);                                     // where a run really starts
+}
 // during the collapse every body is drawn at its in-flight inverted position
 function shown(b){
   if(!inverting) return [b.x,b.y,1];
@@ -1537,7 +1745,7 @@ function drawDeck(){
       ctx.setLineDash([1,6]); ctx.stroke(); ctx.setLineDash([]); }
   }
 
-  if(phase==="build"){
+  if(phase==="build"&&!(first&&!parts.length)){      // the tracks come in with the first part
     if(!ghost) buildGhost();
     const iz=1/Math.max(1e-3,camScale());
     const tag=(t,txt,col)=>{                    // name each track at its own end
@@ -1770,13 +1978,13 @@ function chevronColour(b){
 }
 /* Where the readout panel sits, so nothing else is drawn under it. */
 function panelRect(){
-  if(phase!=="spin"||!ball) return null;
+  if(phase!=="spin"||!ball||first) return null;
   // narrower on a small screen, where a fixed 162px panel is half the width
   const narrow=W<360, pw=narrow?132:162, ph=narrow?66:74;
   return {x:W-10-pw, y:hudTop+6, w:pw, h:ph, narrow:narrow};
 }
 function drawChevrons(){
-  if(phase==="build"||!sys.length) return;
+  if((phase==="build"&&!newHand)||!sys.length) return;
   const s=camScale(), o=camOrigin();
   const m=20, x0=m, x1=W-m, y0=hudTop+m, y1=Math.max(y0+40,H-hudBot-m);
   const cx=(x0+x1)/2, cy=(y0+y1)/2;
@@ -1784,6 +1992,7 @@ function drawChevrons(){
   const inView=(px,py,pad)=> px>x0-pad&&px<x1+pad&&py>y0-pad&&py<y1+pad;
   const marks=[];
   for(const b of bodies()){
+    if(phase==="build"&&!isTarget(b)) continue;          // while building, only where you are going
     const sh=shown(b);
     const px=o[0]+sh[0]*s, py=o[1]+sh[1]*s;
     if(inView(px,py,b.r*sh[2]*s)) continue;              // already on screen
@@ -1906,7 +2115,7 @@ function verdict(pr){
 }
 function drawOverlay(){
   drawChevrons();
-  if(phase!=="spin"||!ball) return;
+  if(phase!=="spin"||!ball||first) return;               // the first flight reads the line, not numbers
   // Anchored under the top strip rather than at a fraction of screen height,
   // so it cannot slide into the criteria chips on a short screen, and backed
   // so it stays readable over the starfield at any framing.
@@ -1917,18 +2126,20 @@ function drawOverlay(){
   const gap=R.narrow?14:15, y1=py+(R.narrow?17:19);
   ctx.font=`500 ${R.narrow?10.5:11}px ui-sans-serif, system-ui, sans-serif`;
   ctx.fillStyle="#7C8B9B"; ctx.textAlign="right";
-  ctx.fillText(`radius ${Math.round(len(ball.x,ball.y))} / ${DECK_R}`,px-9,y1);
+  ctx.fillText(`distance ${Math.round(len(ball.x,ball.y))} / ${DECK_R}`,px-9,y1);
   ctx.fillText(`speed ${Math.round(len(ball.vx,ball.vy))}`,px-9,y1+gap);
   ctx.fillText(`${(RUN_LIMIT-runT).toFixed(1)}s`,px-9,y1+gap*2);
   const pr=cachedPredict();
   if(pr){
-    // the long form does not fit a narrow panel, and the shot verdict is the
-    // one line that must never be clipped
-    const pre=R.narrow?"now: ":"release now: ";
-    const v=verdict(pr);
-    ctx.font=`600 ${R.narrow?12:13}px ui-sans-serif, system-ui, sans-serif`;
+    /* the one line that must never be clipped: "release now: lands, gate left" ran
+       out of the panel, so it is short, and a long one is set a little smaller */
+    const v=verdict(pr), say="now: "+v.text, room=R.w-18;
+    const font=n=>{ ctx.font=`600 ${n}px ui-sans-serif, system-ui, sans-serif`; };
+    const size=R.narrow?12:13; font(size);
+    const wide=ctx.measureText(say).width;
+    if(wide>room) font(size*room/wide);
     ctx.fillStyle=v.col;
-    ctx.fillText(pre+v.text,px-9,R.narrow?py+R.h-8:py+67);
+    ctx.fillText(say,px-9,R.narrow?py+R.h-8:py+67);
   }
   ctx.textAlign="left";
 }
@@ -1941,13 +2152,17 @@ function refreshHUD(){
   $("balval").textContent=imb<0.02?"centred":imb.toFixed(2);
   $("balval").style.color=bad?"#E0517B":"#D8E2EC";
   $("toltol").style.left="50%"; $("toltol").style.width=Math.min(1,lv.tol/0.7)*46+"%";
-  const chips=[{t:`${parts.length} / ${lv.budget} parts`,ok:parts.length<=lv.budget,bad:parts.length>lv.budget}];
-  if(!lv.sandbox) chips.push({t:`balance under ${lv.tol.toFixed(2)}`,ok:!bad,bad});
+  const bare=newHand&&!parts.length;                     // nothing placed: nothing to count or balance
+  document.body.classList.toggle("bare",bare);
+  syncPalette();
+  const chips=bare?[]:[{t:`${parts.length} / ${lv.budget} parts`,ok:parts.length<=lv.budget,bad:parts.length>lv.budget}];
+  if(!lv.sandbox&&!bare) chips.push({t:`balance under ${lv.tol.toFixed(2)}`,ok:!bad,bad});
   lv.gates.forEach((g,i)=>chips.push({t:`gate ${i+1}`,ok:gatesHit[i],bad:false}));
   const tb=targetBody();
   chips.push({t:`land on ${tb.n}`,ok:false,bad:false});
   $("crit").innerHTML=chips.map(c=>`<div class="chip ${c.bad?'bad':c.ok?'met':''}"><i class="dot"></i>${c.t}</div>`).join("");
   $("spinbtn").textContent=(!lv.sandbox&&bad)?"Spin up anyway":"Spin up";
+  if(newHand) measureHUD();                              // the strip grows and shrinks with the parts
 }
 
 /* ---------------- loop ---------------- */
@@ -1960,7 +2175,7 @@ function frame(ts){
   if(!last) last=ts;
   const dtms=Math.min(64,ts-last); last=ts;
   const dt=dtms/1000;
-  acc+=dt;
+  acc+=dt*spinPace();
   let guard=0;
   while(acc>=DT&&guard++<400){ step(); acc-=DT; }
   if(shakeT>0) shakeT=Math.max(0,shakeT-dt);
@@ -1972,18 +2187,24 @@ function frame(ts){
     const pr=cachedPredict();
     const v=verdict(pr);
     $("release").classList.toggle("lands",v.key==="clears");
-    $("thlab").textContent="Let go to launch";
-    $("relsub").textContent = v.key==="none"||v.key==="miss" ? "or just let go" : v.text;
+    const easy=first||!!lv.linger, go=v.key==="clears";
+    $("throttle").classList.toggle("go",!!lv.linger&&holding&&go);
+    $("thlab").textContent=holding?(!lv.linger?"Let go to launch":go?"Let go now":"Keep holding"):first?"Hold to go faster":"Hold to spin up";
+    $("relsub").textContent = easy ? (go?`it will reach ${targetBody().n}`:"not yet")
+      : v.key==="none"||v.key==="miss" ? "or just let go" : v.text;
     const g=gatesHit.filter(Boolean).length;
     if(g!==frame._g){ frame._g=g; refreshHUD(); }
-    coachTick(dt,pr);
-    const say=coachAt?COACH[coachAt]:"Hold to push the ball outward. Let go and it flies.";
+    if(!first) coachTick(dt,pr);
+    const say=first?"Launch when the line is green."
+      :lv.linger&&go?"Let go now."
+      :coachAt?COACH[coachAt]
+      :lv.linger?"Hold, and let go when the line is green.":"Hold to push the ball outward. Let go and it flies.";
     const sh=$("spinhint");
-    if(sh._say!==say){ sh._say=say; sh.textContent=say; sh.classList.toggle("coach",!!coachAt); }
+    if(sh._say!==say){ sh._say=say; sh.textContent=say; sh.classList.toggle("coach",!!coachAt||(!!lv.linger&&go)); }
   }
   if(phase==="build"){
     coachTick(dt,null);
-    const say=coachAt?COACH[coachAt]:lv.note;
+    const say=coachAt?COACH[coachAt]:buildNote();
     const bh=$("buildhint");
     if(bh._say!==say){ bh._say=say; bh.textContent=say; bh.classList.toggle("coach",!!coachAt); }
   }
@@ -2007,10 +2228,19 @@ function resize(){
   deckCv=null;                 // the cached deck face is sized from DPR
   makeStars();
 }
-function buildPalette(){
-  $("palette").innerHTML=TOOLS.map(t=>t==="erase"
+let paletteKey="";
+function syncPalette(){
+  const open=toolsOpen(), n=open.length, fresh=newHand&&lvIndex>0&&lvIndex===unlockedThrough()?PART_ORDER[lvIndex]:"";
+  const key=open.join()+fresh+first;
+  if(key===paletteKey) return;
+  paletteKey=key;
+  if(!open.includes(tool)) tool=open[0];
+  $("palette").innerHTML=open.map(t=>t==="erase"
     ? `<button class="tool" data-t="erase"><b>Erase</b><span>tap part</span></button>`
-    : `<button class="tool" data-t="${t}"><b>${PARTS[t].label}</b><span>${PARTS[t].blurb}</span></button>`).join("");
+    : `<button class="tool" data-t="${t}"><b>${PARTS[t].label}${t===fresh?'<i class="nw">new</i>':""}</b><span>${PARTS[t].blurb}</span></button>`).join("")
+    +(first&&n===1?`<div class="tapme">Tap Spin up<i></i></div>`:"");
+  // one to three tools keep the size they will have later, four share a row
+  $("palette").style.gridTemplateColumns = n<4?"repeat(3,1fr)":n===4?"repeat(4,1fr)":"";
   [...document.querySelectorAll(".tool")].forEach(b=>{ b.onclick=()=>{tool=b.dataset.t;syncTools();sfx.click(true);}; });
   syncTools();
 }
@@ -2039,7 +2269,7 @@ function init(){
   // button specifically, and a later touch is a free chance to recover a
   // context the browser suspended behind our back
   document.addEventListener("pointerdown",()=>{ sfx.boot(); sfx.nudge(); },{passive:true});
-  buildPalette();
+  readHand();
   cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);onDown(e);});
   cv.addEventListener("pointermove",onMove);
   cv.addEventListener("pointerup",onUp);
@@ -2074,7 +2304,7 @@ function init(){
     }
     armWipe=0; b.textContent="Start over"; b.classList.remove("danger");
     try{ localStorage.removeItem(SAVE); localStorage.removeItem(SAVE_OLD); }catch(e){}
-    coachSeen={}; loadOpt(); modal(null); loadLevel(0);
+    coachSeen={}; readHand(); loadOpt(); modal(null); loadLevel(0);
   };
   loadOpt();
   coachSeen=readSave().tutor||{};

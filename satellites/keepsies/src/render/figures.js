@@ -16,7 +16,7 @@
  */
 import * as THREE from 'three';
 
-const MAN_URL = 'assets/figures/manifest.json?v=20261113a';
+const MAN_URL = 'assets/figures/manifest.json?v=20261208b';
 const Q = MAN_URL.slice(MAN_URL.indexOf('?'));
 
 /* the same table as tools/figures/manifest.mjs ARCHETYPE, in a fixed order: a replay must pick the same figure

@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SWELL">
-<link rel="manifest" href="./manifest.webmanifest?v=20261123m">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261123m">
-<link rel="icon" href="./icon-192.png?v=20261123m">
+<link rel="manifest" href="./manifest.webmanifest?v=20261208g">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261208g">
+<link rel="icon" href="./icon-192.png?v=20261208g">
 <link rel="canonical" href="https://lucidwinds.com/satellites/swell/">
 <style>
 /*  SWELL
@@ -52,11 +52,20 @@ html,body{margin:0;padding:0;height:100%;background:var(--ink);color:var(--cream
   flex-direction:column;gap:3px}
 #btnRec.on{border-color:#E2574C;color:#E2574C}
 #btnRec .dot{width:12px;height:12px;border-radius:50%;background:currentColor;display:block}
-#firstLine{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);
-  width:82%;max-width:320px;text-align:center;font-size:.95rem;line-height:1.8;
-  letter-spacing:.06em;color:var(--cream);opacity:.72;
-  transition:opacity 900ms ease-out;pointer-events:none}
-#firstLine.gone{opacity:0}
+/* the first words stand ABOVE the waves they talk about and outside #chrome: the
+   answer to a wave has to come when the finger lifts, and the chrome waits two
+   seconds. They still leave the moment a finger lands. */
+#firstWords{position:absolute;left:50%;top:calc(max(72px,11%) + var(--safeT));transform:translateX(-50%);
+  width:86%;max-width:330px;text-align:center;pointer-events:none;z-index:5;
+  opacity:.95;transition:opacity 260ms ease-out}
+#firstWords.gone{opacity:0}
+#firstLine{font-size:1.08rem;line-height:1.5;letter-spacing:.03em;color:var(--cream);text-wrap:balance}
+#firstDots{display:flex;gap:10px;justify-content:center;margin-top:10px}
+#firstDots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ice);opacity:.6}
+#firstDots i.on{background:var(--amber);border-color:var(--amber);opacity:1}
+/* until the three waves are met the wave is the brightest thing, not a button */
+#chrome.first .iconbtn,#chrome.first .chip{opacity:.5}
+@media (max-height:480px){#firstWords{top:calc(8px + var(--safeT))}#firstDots{margin-top:6px}}
 
 .screen{position:absolute;inset:0;z-index:10;background:var(--ink);display:none;
   flex-direction:column;align-items:center;
@@ -118,7 +127,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--ink);color:var(--cream
 #testPanel.on{display:block}
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
 </style>
-<script src="/music-unlocks.js?v=20261123m" defer></script>
+<script src="/music-unlocks.js?v=20261208g" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">SWELL</h1>
@@ -129,8 +138,8 @@ html,body{margin:0;padding:0;height:100%;background:var(--ink);color:var(--cream
     <button class="chip" id="chipMood">DAWN</button>
     <button class="iconbtn" id="btnMenu" aria-label="Menu">&#9776;</button>
     <button class="iconbtn" id="btnRec" aria-label="Record"><span class="dot"></span><span id="recLabel">REC</span></button>
-    <div id="firstLine">Hold anywhere. Let go when it feels right.</div>
   </div>
+  <div id="firstWords" class="gone" aria-live="polite"><div id="firstLine"></div><div id="firstDots"><i></i><i></i><i></i></div></div>
 
   <div class="sheet" id="scrMenu">
     <div class="cap">Swell</div>
@@ -244,7 +253,13 @@ var CONFIG = Object.freeze({
      exactly as loud as it was */
   SLEEP_FADE_S: 60,
   /* a voice is a note of a section and each section holds three of them */
-  VOICES_PER_SECTION: 3
+  VOICES_PER_SECTION: 3,
+
+  /* THE FIRST THREE WAVES (8 Dec 2026): how many seconds each one is tall. One
+     for the violins, one for the horns, one for the choir, so a stranger who
+     meets all three has heard the whole orchestra come in. */
+  WAVES: Object.freeze([2.5, 5, 9]),
+  WAVE_NEAR_S: 0.6, WAVE_NEAR_PART: 0.22, WAVE_EASE: 0.35, WAVE_TOP_S: 12
 });
 
 /* ========================= 2. RNG ========================= */
@@ -561,6 +576,35 @@ function sleepGain(elapsedS, minutes) {
   if (elapsedS >= end) return 0;
   return clamp((end - elapsedS) / CONFIG.SLEEP_FADE_S, 0, 1);
 }
+/* ========================= THE FIRST THREE WAVES =========================
+   A first visit shows a wave to match. Holding grows yours beside it at one
+   steady speed; letting go near it is an answer, letting go far from it says
+   which way. Nothing here can make a wrong sound: a far wave resolves exactly
+   as any hold does. After the third it is the toy it always was. */
+/* how tall a hold is, as a part of the screen's height above the sea line */
+function waveHeight(held) { return 0.045 + 0.044 * clamp(held, 0, CONFIG.WAVE_TOP_S); }
+/* how many seconds off still counts. Every miss makes it kinder, so nobody is
+   ever kept out of the toy by it. */
+function waveNear(target, misses) {
+  return Math.max(CONFIG.WAVE_NEAR_S, target * CONFIG.WAVE_NEAR_PART) * (1 + CONFIG.WAVE_EASE * clamp(misses, 0, 6));
+}
+function waveVerdict(held, target, misses) {
+  if (Math.abs(held - target) <= waveNear(target, misses)) return 'near';
+  return held < target ? 'short' : 'tall';
+}
+var WAVE_WORDS = {
+  first: 'Hold to grow a wave. Let go when it is as tall as the dotted one.',
+  next: 'Match the dotted wave. Hold, then let go.',
+  tap: 'Keep your finger down and your wave grows.',
+  short: 'A little longer.', far: 'Hold longer. Reach the ring.', tall: 'Let go a little sooner.',
+  near1: 'That is it. Now a taller one.', near2: 'Lovely. One more, the tallest.',
+  near3: 'All three. Now play it your way. Tap {mood} for other moods.'
+};
+function waveWords(verdict, held, target, n) {
+  if (verdict === 'near') return n >= 3 ? WAVE_WORDS.near3 : (n === 2 ? WAVE_WORDS.near2 : WAVE_WORDS.near1);
+  if (verdict === 'tall') return WAVE_WORDS.tall;
+  return held < 0.4 ? WAVE_WORDS.tap : (held < target * 0.55 ? WAVE_WORDS.far : WAVE_WORDS.short);
+}
 // ---- THEORY_EXPORT_END ----
 
 /* ========================= 5. SYNTH and ENGINE ========================= */
@@ -802,6 +846,23 @@ var ENG = (function () {
     }
   }
 
+  /* THE ANSWER TO A WAVE THAT WAS MET: a few soft sines climbing the chord that is
+     sounding at that moment, on the eighths, so it is in key and in time whatever
+     the mood. A wave that was not met gets no sound of its own at all. */
+  function bells(t, name, n) {
+    var p = chordPitches(mood, name, 72).slice(0, 3), i;
+    p.push(p[0] + 12);
+    for (i = 0; i < n && i < p.length; i++) {
+      var at = t + i * gridStep(mood.bpm, 2) * 0.5, o = newOsc(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(mtof(p[i]), at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(0.075, at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0005, at + 1.5);
+      o.connect(g); g.connect(master);
+      o.start(at); o.stop(at + 1.55);
+    }
+  }
+
   function sectionAudible(key, held) {
     if (key === 'strings') return layerGain('strings', held);
     if (key === 'violins') return layerGain('violins', held);
@@ -845,7 +906,7 @@ var ENG = (function () {
     while (queue.length && queue[0].t <= t) {
       var ev = queue.shift();
       if (ev.kind === 'press') doPress(ev.t, ev.x, ev.y, ev.pmul);
-      else if (ev.kind === 'release') doRelease(ev.t);
+      else if (ev.kind === 'release') doRelease(ev.t, ev.x);
       else if (ev.kind === 'hit') doHit(ev.t);
     }
     if (state === 'idle') return;
@@ -932,7 +993,7 @@ var ENG = (function () {
       ensureVoices('horns', t);
     }
   }
-  function doRelease(t) {
+  function doRelease(t, answer) {
     if (!ctx || state !== 'held') { fingers = []; return; }
     fingers = [];
     var held = t - heldFrom;
@@ -944,6 +1005,7 @@ var ENG = (function () {
     for (i = 0; i < names.length; i++) {
       resolveSteps.push({ name: names[i], at: start + i * barS * 0.5, last: i === names.length - 1 });
     }
+    if (answer) bells(start, names[0], answer);
     resolveAt = start;
     endAt = start + (names.length - 1) * barS * 0.5 + CONFIG.RESOLVE_TAIL_S;
     state = 'resolving';
@@ -960,7 +1022,7 @@ var ENG = (function () {
     if (t <= lastPumped) step(Math.max(t, lastPumped));
   }
   function press(t, x, y, pmul) { queueAt('press', t, x, y, pmul); }
-  function release(t) { queueAt('release', t); }
+  function release(t, answer) { queueAt('release', t, answer); }
   function hit(t) { queueAt('hit', t); }
 
   return {
@@ -1032,6 +1094,7 @@ var TEST = {
     this.runSuite('touch', suiteTouch);
     this.runSuite('ambient', suiteAmbient);
     this.runSuite('sleep', suiteSleep);
+    this.runSuite('waves', suiteWaves);
     this.runSuite('copy', suiteCopy);
     if (extra && extra.src) this.runSuite('purity', suitePurity, extra.src);
     return this.report();
@@ -1254,15 +1317,43 @@ function suiteSleep(T) {
   T.eq('and gone at sixty', sleepGain(60 * 60, 60), 0);
 }
 
+function suiteWaves(T) {
+  var W = CONFIG.WAVES, i, t;
+  T.eq('there are three first waves', W.length, 3);
+  T.assert('each taller than the last', W[0] < W[1] && W[1] < W[2]);
+  T.assert('the first one is past the strings and into the violins', layerGain('violins', W[0]) > 0.5 && layerGain('horns', W[0]) === 0);
+  T.assert('the second brings the horns and not the choir', layerGain('horns', W[1]) > 0.4 && layerGain('choir', W[1]) === 0);
+  T.assert('the third brings the choir', layerGain('choir', W[2]) > 0.5);
+  var step = waveHeight(2) - waveHeight(1), even = true;
+  for (t = 0; t < 11; t += 0.5) if (Math.abs(waveHeight(t + 1) - waveHeight(t) - step) > 1e-9) even = false;
+  T.assert('a wave grows at one steady speed, so a hand can judge it', even);
+  T.assert('a press shows at once (' + waveHeight(0) + ' of the screen)', waveHeight(0) > 0.03);
+  T.assert('and the tallest it can be stays under the words (' + waveHeight(99).toFixed(2) + ')', waveHeight(99) < 0.6);
+  for (i = 0; i < 3; i++) {
+    T.eq('letting go at wave ' + (i + 1) + ' is near', waveVerdict(W[i], W[i], 0), 'near');
+    T.eq('half a second late is still near at wave ' + (i + 1), waveVerdict(W[i] + 0.5, W[i], 0), 'near');
+    T.eq('half the height is short at wave ' + (i + 1), waveVerdict(W[i] / 2, W[i], 0), 'short');
+    T.eq('three seconds over is tall at wave ' + (i + 1), waveVerdict(W[i] + 3, W[i], 0), 'tall');
+    if (i) T.eq('the height of the wave before is not this one, wave ' + (i + 1), waveVerdict(W[i - 1], W[i], 0), 'short');
+  }
+  T.eq('a tap is never a wave', waveVerdict(0.1, W[0], 0), 'short');
+  T.eq('not even after six misses', waveVerdict(0.1, W[0], 6), 'short');
+  T.assert('and every miss makes it kinder', waveNear(5, 1) > waveNear(5, 0) && waveNear(5, 2) > waveNear(5, 1));
+  T.eq('a tap says to keep the finger down', waveWords('short', 0.1, 5, 0), WAVE_WORDS.tap);
+  T.eq('too tall says sooner', waveWords('tall', 9, 2.5, 0), WAVE_WORDS.tall);
+  T.eq('the third one hands the toy over', waveWords('near', 9, 9, 3), WAVE_WORDS.near3);
+}
+
 function suiteCopy(T) {
   var strings = [], k;
   for (k in MOODS) { strings.push(MOODS[k].name); strings.push(MOODS[k].line); }
+  for (k in WAVE_WORDS) strings.push(WAVE_WORDS[k]);
   var bad = [], i;
   for (i = 0; i < strings.length; i++) {
     if (/[-‐-―−]/.test(strings[i])) bad.push('dash in: ' + strings[i]);
     if (strings[i].indexOf('!') >= 0) bad.push('exclamation in: ' + strings[i]);
   }
-  T.assert('no dash and no exclamation point in a mood name or its line' + (bad.length ? ' [' + bad.join(' | ') + ']' : ''), bad.length === 0);
+  T.assert('no dash and no exclamation point in a mood name, its line or the first words' + (bad.length ? ' [' + bad.join(' | ') + ']' : ''), bad.length === 0);
   T.eq('the moods are named as the plan names them', MOOD_ORDER.map(function (k2) { return MOODS[k2].name; }).join(','), 'Dawn,Storm,Lullaby,Tide,Procession');
   T.assert('every mood says what it is in one line', MOOD_ORDER.every(function (k2) { return MOODS[k2].line.length > 12 && MOODS[k2].line.length < 70; }));
 }
@@ -1279,7 +1370,7 @@ function suitePurity(T, src) {
 // ---- TEST_EXPORT_END ----
 
 /* ========================= 13. AURORA, INPUT, BOOT ========================= */
-var STAMP = '20261123m';
+var STAMP = '20261208g';
 var G = {
   screen: 'podium', save: null, mood: 'dawn', settings: { tilt: 0, motion: 1 },
   motion: 1, frames: 0, rafOn: false, lastTouch: 0, quiet: 0,
@@ -1389,6 +1480,145 @@ function plume(g, cx, halfW, height, colour, alpha, seedN, shimmer) {
    `SWELL_DEV.bandLight` and the line in `test/render.mjs` that says the top of
    the screen is dark until the choir is in and lit afterwards, in the choir's
    own colour. The picture was making that promise and nothing was checking it. */
+/* ---- the first three waves, on the glass. G.first is null for everybody but a
+   first visit, and everything below costs them one test of that. ---- */
+var FIRST_KEY = 'lw_swell_first';   /* its own key: the save is the shape it always was */
+function firstSay(t) {
+  $('firstLine').textContent = t.replace('{mood}', MOODS[G.mood].name.toUpperCase());
+  var d = $('firstDots').children, i;
+  for (i = 0; i < d.length; i++) d[i].className = G.first && i < G.first.n ? 'on' : '';
+  $('firstWords').classList.remove('gone');
+}
+function firstStart(knownSave) {
+  var n = null;
+  try { n = localStorage.getItem(FIRST_KEY); } catch (e) {}
+  /* no mark of ours and a save that has been here before: a player from before
+     the waves, who sees the toy and nothing else */
+  n = n === null ? (knownSave ? 3 : 0) : clamp(parseInt(n, 10) || 0, 0, 3);
+  if (n >= 3) return;
+  G.first = { n: n, misses: 0, t0: 0, at: -1e9, held: 0, verdict: '', was: n, demo: performance.now() + 250 };
+  firstKeep(n);
+  $('chrome').classList.add('first');
+  firstSay(n ? WAVE_WORDS.next : WAVE_WORDS.first);
+}
+function firstKeep(n) { try { localStorage.setItem(FIRST_KEY, String(n)); } catch (e) {} }
+function firstEnd() {
+  if (!G.first) return;
+  firstKeep(3);
+  G.first = null;
+  $('chrome').classList.remove('first');
+  $('firstWords').classList.add('gone');
+}
+function firstPress() {
+  var L = G.first;
+  $('firstWords').classList.add('gone');
+  if (!L || L.t0) return;
+  if (L.n >= 3) { firstEnd(); return; }
+  L.t0 = performance.now(); L.verdict = ''; L.demo = 0;
+}
+/* the last finger is up. Returns how many bells the engine owes for it. */
+function firstLift(cancelled) {
+  var L = G.first, now = performance.now();
+  if (!L || !L.t0) return 0;
+  L.held = (now - L.t0) / 1000; L.t0 = 0; L.at = now; L.was = L.n;
+  if (cancelled) { L.at = -1e9; L.verdict = ''; firstSay(WAVE_WORDS.next); return 0; }
+  var target = CONFIG.WAVES[L.n];
+  L.verdict = waveVerdict(L.held, target, L.misses);
+  if (L.verdict === 'near') { L.n++; L.misses = 0; firstKeep(L.n); } else L.misses++;
+  firstSay(waveWords(L.verdict, L.held, target, L.n));
+  if (L.n >= 3) { $('chrome').classList.remove('first'); setTimeout(function () { if (G.first === L) firstEnd(); }, 7000); }
+  return L.verdict === 'near' ? L.n + 1 : 0;
+}
+/* one hump of light standing on the sea line */
+function hump(x, tall, wide, fill, fillA, line, lineA, dots) {
+  var y0 = CSSH * 0.74, g = CTX, i, n = 60, span = wide * 3.1, dx = span * 2 / n;
+  if (tall < 1) return;
+  g.beginPath();
+  for (i = 0; i <= n; i++) {
+    var u = -span + i * dx, y = y0 - tall * Math.exp(-u * u / (2 * wide * wide));
+    if (i) g.lineTo(x + u, y); else g.moveTo(x + u, y);
+  }
+  if (lineA > 0.01) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    /* the light around the line: without it this was a curve on a chart */
+    g.lineWidth = 22; g.strokeStyle = hexA(line, lineA * 0.035); g.stroke();
+    g.lineWidth = 14; g.strokeStyle = hexA(line, lineA * 0.05); g.stroke();
+    g.lineWidth = 8; g.strokeStyle = hexA(line, lineA * 0.09); g.stroke();
+    g.lineWidth = dots ? 3 : 3.5;
+    g.setLineDash(dots ? [0.5, 8] : []);
+    g.strokeStyle = hexA(line, lineA); g.stroke(); g.setLineDash([]);
+  }
+  if (fillA > 0.01) {
+    /* it ends ON the sea: run under it, the fill's own box showed as two dark edges */
+    var gr = g.createLinearGradient(0, y0 - tall, 0, y0);
+    gr.addColorStop(0, hexA(fill, fillA)); gr.addColorStop(1, hexA(fill, 0));
+    g.closePath();
+    g.fillStyle = gr; g.fill();
+  }
+}
+function ring(x, y, r, col, a, fillA) {
+  CTX.beginPath(); CTX.arc(x, y, r, 0, 6.2832);
+  if (fillA > 0.01) { CTX.fillStyle = hexA(col, fillA); CTX.fill(); }
+  CTX.lineWidth = 2; CTX.strokeStyle = hexA(col, a); CTX.stroke();
+}
+function paintWaves(mood) {
+  var L = G.first, now = performance.now(), g = CTX, i;
+  var room = Math.min(CSSW, 600), wide = room * 0.082, y0 = CSSH * 0.74;
+  var mx = CSSW / 2 - room * 0.22, tx = CSSW / 2 + room * 0.22;
+  var warm = mood.colour.strings, cool = mood.colour.choir, white = '#EDE6DA';
+  var since = (now - L.at) / 1000, met = L.verdict === 'near';
+  var over = L.n >= 3, out = over ? clamp(1 - (since - 1.6) / 1.2, 0, 1) : 1;
+  if (out <= 0) return;
+  /* for a second after a wave is met the old one stays to be seen meeting it */
+  var old = met && since < 1.1 && !L.t0;
+  var target = CONFIG.WAVES[old || over ? L.was : L.n];
+  var up = met && !old && !over ? smoothstep(1.1, 1.8, since) : 1;
+  var tall = waveHeight(target) * CSSH * up, held = L.t0 ? (now - L.t0) / 1000 : 0;
+  var here = L.t0 > 0 && waveVerdict(held, target, L.misses) === 'near';
+  var lit = here || old || over;
+  /* the sea */
+  g.lineWidth = 1.5; g.strokeStyle = hexA(warm, 0.34 * out);
+  g.beginPath(); g.moveTo(0, y0); g.lineTo(CSSW, y0); g.stroke();
+  /* the wave to match, and a ring at its height over yours */
+  hump(tx, tall, wide, cool, (lit ? 0.42 : 0.17) * out, lit ? white : cool, out, !lit);
+  if (!over) {
+    g.setLineDash([2, 7]); g.lineWidth = 1.5; g.strokeStyle = hexA(cool, 0.42 * up);
+    g.beginPath(); g.moveTo(tx - 12, y0 - tall); g.lineTo(mx + 15, y0 - tall); g.stroke(); g.setLineDash([]);
+  }
+  ring(mx, y0 - tall, lit ? 11 : 9, lit ? white : cool, 0.95 * up * out, lit ? 0.55 * out : 0);
+  /* yours */
+  if (L.t0) {
+    hump(mx, waveHeight(held) * CSSH, wide, warm, 0.5, here ? white : warm, 1, false);
+  } else if (met && since < 2.8) {
+    /* met: it runs out across the whole sea */
+    var k = G.motion ? clamp(since / 1.5, 0, 1) : 0, a = (1 - clamp((since - 0.5) / 1.6, 0, 1)) * out;
+    hump(mx, waveHeight(L.held) * CSSH * (1 - 0.72 * k), wide * (1 + 5 * k), warm, 0.5 * a, white, a, false);
+    if (G.motion) ring(mx, y0 - tall, 11 + 90 * smoothstep(0, 0.9, since), white, 0.8 * (1 - clamp(since / 0.9, 0, 1)), 0);
+  } else if (L.verdict === 'short' || L.verdict === 'tall') {
+    /* not yet: yours stays where you left it, and the light points the way */
+    var top = y0 - waveHeight(L.held) * CSSH, goal = y0 - tall, dir = goal < top ? -1 : 1;
+    hump(mx, y0 - top, wide, warm, 0.16, warm, 0.6, false);
+    var gap = Math.abs(goal - top) - 22, m = clamp(Math.floor(gap / 15), 1, 4);
+    g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (i = 0; i < m; i++) {
+      var ay = top + dir * (12 + (i + 0.5) * Math.max(10, gap) / m);
+      var beat = G.motion ? 0.5 + 0.5 * Math.sin(since * 5 - i * 0.9) : 1;
+      g.strokeStyle = hexA(white, 0.45 + 0.5 * beat);
+      g.beginPath(); g.moveTo(mx - 9, ay - dir * 5); g.lineTo(mx, ay + dir * 2); g.lineTo(mx + 9, ay - dir * 5); g.stroke();
+    }
+  } else if (L.demo) {
+    /* nobody has touched it: a fingertip of light does it once every few seconds,
+       at the real speed, so the screen can be understood without reading */
+    var d = ((now - L.demo) / 1000) % (target + 2.2), fx = CSSW / 2, fy = y0 + (CSSH - y0) * 0.46;
+    if (!G.motion) d = target * 0.6;
+    if (d >= 0) {
+      var down = d < target, left = clamp(1 - (d - target) / 0.9, 0, 1);
+      ring(fx, fy, down ? 19 : 19 + 12 * (1 - left), white, down ? 0.9 : 0.9 * left, down ? 0.34 : 0);
+      if (down) ring(fx, fy, 27, white, 0.3, 0);
+      hump(mx, waveHeight(Math.min(d, target)) * CSSH, wide, warm, 0.26 * left, warm, 0.8 * left, false);
+    }
+  }
+}
 function paint() {
   if (!CTX) return;
   var mood = MOODS[G.mood], now = G.ctx ? G.ctx.currentTime : 0;
@@ -1444,6 +1674,9 @@ function paint() {
   var WIDE = { strings: 0.20, violins: 0.135, horns: 0.11, choir: 0.085 };
   var TALL = { strings: 0.28, violins: 0.40, horns: 0.36, choir: 0.54 };
   var GROW = { strings: 0.26, violins: 0.40, horns: 0.36, choir: 0.42 };
+  /* while a first wave is being matched the curtains stand back for it, and a
+     wave that is met gives them their whole light */
+  var back = G.first && G.first.n < 3 && G.first.verdict !== 'near' ? 0.4 : 1;
   for (i = 0; i < SECT_ORDER.length; i++) {
     var key = SECT_ORDER[i];
     var lvl = ENG.sectionLive(key) ? layerGain(key, held) : 0;
@@ -1462,7 +1695,7 @@ function paint() {
        its level alone would ask for: it is the thing you hear open above the
        strings and it should be the thing you SEE open too */
     var lift = key === 'choir' ? 1.5 : (key === 'violins' ? 1.15 : 1);
-    plume(CTX, x, CSSW * WIDE[key], CSSH * (TALL[key] + GROW[key] * lvl), col, lvl * 0.40 * lift, i * 5.7 + 1.3, G.motion);
+    plume(CTX, x, CSSW * WIDE[key], CSSH * (TALL[key] + GROW[key] * lvl), col, lvl * 0.40 * lift * back, i * 5.7 + 1.3, G.motion);
   }
   if (held >= CONFIG.TIMP_ROLL_FROM && fade > 0.05) {
     var tg = CTX.createLinearGradient(0, CSSH, 0, CSSH - 34);
@@ -1471,6 +1704,7 @@ function paint() {
     CTX.fillStyle = tg;
     CTX.fillRect(0, CSSH - 34, CSSW, 34);
   }
+  if (G.first) paintWaves(mood);
   G.anyLight = any;
 }
 function frame() {
@@ -1526,7 +1760,7 @@ function bindInput() {
     var ctx = audio();
     if (!ctx) return;
     try { CV.setPointerCapture(e.pointerId); } catch (err) {}
-    $('firstLine').classList.add('gone');
+    firstPress();
     if (G.save && !G.save.seen.held) G.save = SAVE.write(function (sv) { sv.seen.held = 1; });
     hush(true);
     wake();
@@ -1545,11 +1779,12 @@ function bindInput() {
     try { CV.releasePointerCapture(e.pointerId); } catch (err) {}
     if (!f || !G.ctx) return;
     var ms = Date.now() - f.t0;
+    var answer = Object.keys(G.fingers).length === 0 ? firstLift(e.type === 'pointercancel') : 0;
     if (isHit(ms) && Object.keys(G.fingers).length === 0 && ENG.held(G.ctx.currentTime) < 0.4) {
       ENG.hit(G.ctx.currentTime);
       ENG.release(G.ctx.currentTime);
     } else if (Object.keys(G.fingers).length === 0) {
-      ENG.release(G.ctx.currentTime);
+      ENG.release(G.ctx.currentTime, answer);
     }
     hush(false);
   }
@@ -1558,6 +1793,7 @@ function bindInput() {
   window.addEventListener('blur', function () {
     var k;
     for (k in G.fingers) delete G.fingers[k];
+    firstLift(true);
     if (G.ctx && ENG.state() === 'held') ENG.release(G.ctx.currentTime);
     hush(false);
   });
@@ -1576,6 +1812,7 @@ function hush(on) {
 function startAmbient() {
   var ctx = audio();
   if (!ctx) return;
+  firstEnd();
   G.ambient = true;
   G.ambientStart = ctx.currentTime;
   G.ambientPlanList = ambientPlan(mixSeed(G.seed, 5150), 3600);
@@ -1860,8 +2097,8 @@ function boot() {
   buildMoodCards();
   $('chipMood').textContent = MOODS[G.mood].name.toUpperCase();
   saveSettings();
-  if (G.save.seen.how) $('firstLine').classList.add('gone');
-  else G.save = SAVE.write(function (s) { s.seen.how = 1; });
+  firstStart(G.save.seen.how);
+  if (!G.save.seen.how) G.save = SAVE.write(function (s) { s.seen.how = 1; });
   wake();
   if (location.search.indexOf('test=1') >= 0) {
     var rep = TEST.run(), out = 'SWELL self test\n\n', i;
@@ -1931,6 +2168,13 @@ window.SWELL_DEV = {
     }
     return { lit: Math.round(lit / (DPR * DPR)), seenHeld: !!(G.save && G.save.seen.held),
       raf: G.rafOn };
+  },
+  /* the first three waves, read only: null once they are done or for a player from
+     before them */
+  first: function () {
+    var L = G.first;
+    return L ? { n: L.n, misses: L.misses, verdict: L.verdict, last: L.held,
+      held: L.t0 ? (performance.now() - L.t0) / 1000 : 0, target: CONFIG.WAVES[Math.min(L.n, 2)] } : null;
   },
   recording: function () { return !!G.recorder; },
   lastRecording: function () {

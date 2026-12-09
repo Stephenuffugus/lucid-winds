@@ -10,8 +10,26 @@
 var G=window._G||{};
 var _e=G.e||function(){},_play=G.play,_playWin=G.playWin,ms=G.ms,mm=G.mm,mc=G.mc,sm=G.sm||function(){},_sr=G.sr||function(){};
 
-var MATTER_URL='https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js';
+// The physics is served from the studio's own site: matter-js 0.19.0, unchanged,
+// with its MIT notice beside it in games/vendor/matter-LICENSE.txt.
+var MATTER_URL='/games/vendor/matter-0.19.0.min.js?v=1';
 var _matterLoading=false,_matterQueue=[];
+
+// For no connection. The worker (play/sw.js) keeps whatever passes through it,
+// but on a first visit it takes the page over after these files have already
+// loaded (and a new worker starts with an empty cache). So when a worker takes
+// over, ask once more for the page, its scripts, its styles and the physics.
+if(navigator.serviceWorker){
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    var urls=[location.href,MATTER_URL];
+    var els=document.querySelectorAll('script[src],link[rel="stylesheet"][href]');
+    for(var i=0;i<els.length;i++){
+      var u=els[i].src||els[i].href;
+      if(u.indexOf(location.origin+'/')===0)urls.push(u);
+    }
+    for(var j=0;j<urls.length;j++)fetch(urls[j])['catch'](function(){});
+  });
+}
 
 function loadMatter(cb){
   if(window.Matter)return cb(null);
@@ -190,6 +208,10 @@ function startGame(pan,a){
 
   try{bestScore=parseInt(localStorage.getItem('lw_sg_best_score')||'0',10)||0;}catch(e){}
   try{bestHeight=parseInt(localStorage.getItem('lw_sg_best')||'0',10)||0;}catch(e){}
+  // A first visit: no rules card dismissed, no best, no record. Only then does
+  // the landing spot and the spoken help appear.
+  var newHere=false;
+  try{newHere=!localStorage.getItem('sws_dir_stonegarden')&&!bestScore&&!bestHeight&&!(G.gr&&G.gr().stonegarden);}catch(e){}
 
   // ─── MENU ───────────────────────────────────────────────────────
   function showMenu(){
@@ -198,7 +220,7 @@ function startGame(pan,a){
     if(engine){World.clear(world,false);Engine.clear(engine);engine=null;world=null;}
     stones=[];trayL=[];trayR=[];carries={};rockToCarrier={};touchPos={};particles=[];
     var h='<div style="font-family:Bebas Neue,sans-serif;font-size:1.5rem;color:var(--sage);letter-spacing:3px;margin:22px 0 6px;">STONE GARDEN</div>'
-      +'<div style="font-style:italic;font-size:0.78rem;color:var(--muted);margin-bottom:18px;line-height:1.45;max-width:320px;margin-left:auto;margin-right:auto;">Drag stones from either tray and stack them into a cairn. Tap ROTATE to spin the tray pieces before you lift. Steady hands; the wind has opinions.</div>'
+      +'<div style="font-style:italic;font-size:0.78rem;color:var(--muted);margin-bottom:18px;line-height:1.45;max-width:320px;margin-left:auto;margin-right:auto;">Drag stones from either tray and stack them into a cairn. Hold ROTATE to spin the tray pieces before you lift. Steady hands; the wind has opinions.</div>'
       +'<button class="gb" onclick="_SGbegin(\'zen\')" style="display:block;width:260px;margin:8px auto;padding:14px;min-height:56px;">ZEN MODE<div style="font-size:0.72rem;opacity:0.85;font-style:italic;margin-top:2px;">No fail. Wind gusts shake the stack.</div></button>'
       +'<button class="gb" onclick="_SGbegin(\'challenge\')" style="display:block;width:260px;margin:8px auto;padding:14px;min-height:56px;">CHALLENGE<div style="font-size:0.72rem;opacity:0.85;font-style:italic;margin-top:2px;">Reach '+CHALLENGE_TARGET+'px. 3 topples and out.</div></button>'
       +'<div style="margin-top:18px;font-size:0.72rem;color:var(--muted);line-height:1.8;">'
@@ -282,20 +304,17 @@ function startGame(pan,a){
     return{x:(clientX-rect.left)*(W/rect.width),y:(clientY-rect.top)*(H/rect.height)+cameraY};
   }
   function hitTestTray(x,y){
-    // Check left tray
-    if(x<=TRAY_W){
-      for(var i=0;i<trayL.length;i++){
-        var r=trayL[i];if(!r)continue;
-        if(Math.abs(y-traySlotY(i))<=r.h/2+10)return{side:'L',idx:i,rock:r};
-      }
+    // The nearest stone in the column under the finger. A flat slab used to
+    // answer only within 17px of its middle, so a near miss did nothing.
+    var side=x<=TRAY_W+20?'L':(x>=W-TRAY_W-20?'R':null);
+    if(!side)return null;
+    var tray=side==='L'?trayL:trayR,best=null,bd=48;
+    for(var i=0;i<tray.length;i++){
+      if(!tray[i])continue;
+      var d=Math.abs(y-traySlotY(i));
+      if(d<=bd){bd=d;best={side:side,idx:i,rock:tray[i]};}
     }
-    if(x>=W-TRAY_W){
-      for(var j=0;j<trayR.length;j++){
-        var r2=trayR[j];if(!r2)continue;
-        if(Math.abs(y-traySlotY(j))<=r2.h/2+10)return{side:'R',idx:j,rock:r2};
-      }
-    }
-    return null;
+    return best;
   }
   function hitTestCarriedRock(x,y){
     // Any currently-carried rock that contains (x,y) in its vertex polygon
@@ -421,6 +440,8 @@ function startGame(pan,a){
     }
     var h=measureHeight();
     if(h>maxHeight)maxHeight=h;
+    if(newHere&&stonesPlaced===1)sm('Good. Now set one on top of it.');
+    if(newHere&&stonesPlaced===3)sm('A cairn! Build as high as you like.');
     if(_e)try{_e('milestone');}catch(e){}
     if(mode==='zen'&&stonesPlaced>0&&stonesPlaced%WIND_INTERVAL===0)scheduleWindGust();
     if(mode==='challenge'&&h>=CHALLENGE_TARGET&&stonesPlaced>=3){
@@ -576,6 +597,15 @@ function startGame(pan,a){
     }
     // Trays backdrop (always visible at screen space, behind rocks)
     drawTrayZone('L');drawTrayZone('R');
+    // First visit, nothing placed yet: show where a stone goes.
+    if(newHere&&!stones.length){
+      ctx.save();
+      ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(200,168,75,0.8)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(W/2,groundScreenY-16,52,15,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#e8dcc8';ctx.font='bold 14px DM Sans,sans-serif';ctx.textAlign='center';
+      ctx.fillText('Drag a stone here',W/2,groundScreenY-44);
+      ctx.restore();
+    }
     // Placed stones
     for(var i=0;i<stones.length;i++)drawStoneBody(stones[i].body,stones[i].w,stones[i].h,stones[i].color,stones[i].shade,1);
     // Tray rocks
@@ -609,7 +639,7 @@ function startGame(pan,a){
     ctx.textAlign='right';ctx.font='11px DM Mono,monospace';
     ctx.fillStyle='rgba(232,220,200,0.75)';
     if(mode==='challenge'){ctx.fillText('LIVES '+lives+' · '+maxHeight+'/'+CHALLENGE_TARGET+'px',W-8,14);}
-    else{ctx.fillText(maxHeight+'px · '+stonesPlaced+' stones',W-8,14);}
+    else{ctx.fillText(maxHeight+'px · '+stonesPlaced+(stonesPlaced===1?' stone':' stones'),W-8,14);}
     ctx.restore();
     // Flash
     if(flashTimer>0){
@@ -758,7 +788,7 @@ function startGame(pan,a){
     window.addEventListener('mouseup',onWinMouseUp);
     running=true;lastTime=0;
     rafId=requestAnimationFrame(tick);
-    sm(mode==='zen'?'Zen. Build freely.':'Challenge. Reach '+CHALLENGE_TARGET+'px.');
+    sm(mode==='zen'?(newHere?'Drag a stone from the side to the middle.':'Zen. Build freely.'):'Challenge. Reach '+CHALLENGE_TARGET+'px.');
   }
 
   function win(){
@@ -810,6 +840,7 @@ function startGame(pan,a){
     flash('UNDO','#8a9178');
   };
 
-  showMenu();
+  // Straight into Zen. MENU (under the garden) has Challenge and the bests.
+  begin('zen');
 }
 })();

@@ -22,25 +22,42 @@ h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-
   background:repeating-linear-gradient(0deg,transparent 0 2px,#b3a28e66 2px 3px) bottom/100% 7px no-repeat}
 .icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
 .icon svg,.t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.pill{height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--wood);font-size:15px;flex:none;min-width:84px}
+.pill{height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--wood);font-size:15px;flex:none;min-width:72px;padding:0 10px}
 #tray{flex:1;min-height:0;position:relative;touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.widths{display:flex;gap:6px;justify-content:center;margin:6px 0 0}
-.w{min-width:52px;height:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;font-size:14px;padding:0 10px}
+.widths{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0 0;height:48px}
+/* the row keeps its place when a tool has no width: taken out, the tray grew and the garden stretched under the finger */
+.widths.off{visibility:hidden}
+#done{color:var(--ink);font-size:15px;line-height:1.25}
+#done span{text-wrap:balance;flex:1 1 auto;min-width:0;text-align:left;padding-left:4px}
+#done .pill{border-color:var(--acc)}
+#done .w{border-color:var(--line)}
+#album{position:relative}
+#album b{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--acc);color:#1c130c;font-size:13px;font-weight:400;line-height:20px;text-align:center;padding:0 4px}
+#album b:empty{display:none}
+#kept{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:46vh;overflow-y:auto;margin:0 0 12px}
+#kept button{padding:0;border:1px solid var(--line);border-radius:6px;background:none;overflow:hidden;min-height:48px}
+#kept img{display:block;width:100%;height:auto}
+.sheet .b+.b{margin-top:8px}
+.w{min-width:52px;height:48px;min-height:48px;border-radius:22px;border:1px solid var(--line);background:transparent;font-size:14px;padding:0 10px}
 .w.on{background:var(--ink);color:#1c130c;border-color:var(--ink)}
 .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
 .t{background:var(--wood);border:1px solid var(--line);border-radius:10px;min-height:56px;padding:4px 2px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .t.on{background:var(--ink);color:#1c130c;border-color:var(--ink)}
 .t:active,.pill:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#hint{text-align:center;color:var(--dim);font-size:14px;min-height:20px;margin-top:6px;line-height:1.3}
+/* two lines are kept for the hint: a long one used to push the tray, and the garden stretched */
+#hint{text-align:center;color:var(--dim);font-size:14px;height:38px;margin-top:6px;line-height:1.3;text-wrap:balance;display:flex;align-items:center;justify-content:center}
+#hint.lead{color:var(--ink);font-size:15px;line-height:1.25}
 .hide{display:none!important}
 .veil{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet{width:100%;max-width:560px;background:#1d1510;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + var(--sb))}
 .sheet p{margin:0 0 10px;color:var(--dim);font-size:15px;line-height:1.4}
 #picImg{display:block;max-width:100%;max-height:62vh;margin:0 auto 10px;border-radius:6px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 .b{min-height:52px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--wood);font-size:16px}
-@media (max-height:680px){header{min-height:50px}.t{min-height:52px}.widths{margin-top:4px}#hint{font-size:13px;margin-top:4px}}
+@media (max-height:680px){header{min-height:50px}.t{min-height:52px}.widths{margin-top:4px}#hint{font-size:13px;margin-top:4px;height:34px}#hint.lead{font-size:14px}}
+@media (max-width:380px){h1{font-size:20px;letter-spacing:.2em}}
+@media (max-width:340px){h1{font-size:16px;letter-spacing:.08em}}
 </style>
 </head>
 <body>
@@ -48,6 +65,7 @@ h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-
   <header>
     <h1>KARE</h1>
     <button class="pill" id="light" aria-label="Change the light">Dusk</button>
+    <button class="icon" id="album" aria-label="Kept gardens, and a new bed"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="14" rx="1.5"/><path d="M8 7V4.5A1.5 1.5 0 0 1 9.5 3H19.5A1.5 1.5 0 0 1 21 4.5V15.5A1.5 1.5 0 0 1 19.5 17H15M6 17.5c2-2.5 4-2.5 6 0"/></svg><b id="keptN"></b></button>
     <button class="icon" id="pic" aria-label="Take a picture of the garden"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.6"/></svg></button>
     <button class="icon" id="mute" aria-label="Sound is on"></button>
   </header>
@@ -55,6 +73,7 @@ h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-
   <div class="widths" id="widths" role="group" aria-label="Rake width">
     <button class="w" data-n="1">1 tine</button><button class="w" data-n="3">3</button><button class="w" data-n="5">5</button><button class="w" data-n="7">7</button>
   </div>
+  <div class="widths hide" id="done"><span id="doneT">This garden is finished. Its picture is kept.</span><button class="w" id="stay">Stay</button><button class="pill" id="next">New bed</button></div>
   <div class="tools">
     <button class="t on" data-t="rake"><svg viewBox="0 0 24 24"><path d="M12 2v12M4 14h16M5 14v6M9 14v6M15 14v6M19 14v6"/></svg>Rake</button>
     <button class="t" data-t="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10"/></svg>Ripple</button>
@@ -64,6 +83,13 @@ h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-
   </div>
   <div id="hint"></div>
 </div>
+<div class="veil hide" id="albV"><div class="sheet" role="dialog" aria-label="Kept gardens">
+  <p id="albT"></p>
+  <div id="kept"></div>
+  <button class="b" id="albNew">New bed</button>
+  <button class="b" id="albBack">Bring back the last garden</button>
+  <button class="b" id="albClose">Close</button>
+</div></div>
 <div class="veil hide" id="picV"><div class="sheet" role="dialog" aria-label="Picture">
   <img id="picImg" alt="Your garden">
   <p id="picText">Press and hold the picture to save it.</p>
@@ -168,6 +194,55 @@ var KC = (function () {
       for (var k = GW; k < H.length - GW; k++) if (k % GW && (k % GW) !== GW - 1) H[k] = tmp[k];
     }
   }
+  /* HOW MUCH OF THE SAND IS RAKED, read off the sand itself: the bed in tiles a tine and a bit wide, and a tile is raked
+     when its sand rises and falls by more than LINED. Smoothed sand, a bird's tracks (0.22) and what the wind has taken
+     are bare. Tiles mostly under a stone or its moss are not counted. */
+  var TILE = 5, LINED = 0.42;
+  /* how much makes a bed finished: bed 1 begins more than half raked, so it asks for more of the whole */
+  function full(n) { return n === 1 ? 0.93 : 0.9; }
+  function raked(F) {
+    var H = F.H, M = F.M, open = 0, done = 0;
+    for (var ty = 0; ty < GH; ty += TILE) for (var tx = 0; tx < GW; tx += TILE) {
+      var lo = 9, hi = -9, n = 0;
+      for (var y = ty; y < ty + TILE; y++) for (var x = tx; x < tx + TILE; x++) { var i = y * GW + x; if (M[i]) continue; n++; var h = H[i]; if (h < lo) lo = h; if (h > hi) hi = h; }
+      if (n < 13) continue;
+      open++; if (hi - lo > LINED) done++;
+    }
+    return open ? done / open : 1;
+  }
+  /* a bird crossed the bare sand: three toes and a heel, left and right, in a wandering line */
+  function tracks(F, x, y, a, steps, R) {
+    for (var s = 0; s < steps; s++) {
+      a += (R() - 0.5) * 0.5; x += Math.cos(a) * 10; y += Math.sin(a) * 10;
+      var side = s % 2 ? 2.6 : -2.6, fx = x - Math.sin(a) * side, fy = y + Math.cos(a) * side;
+      [[-0.55, 4.4], [0, 5.2], [0.55, 4.4], [3.14, 2.2]].forEach(function (t) {
+        for (var d = 0; d <= t[1]; d += 0.5) { var cx = Math.floor(fx + Math.cos(a + t[0]) * d), cy = Math.floor(fy + Math.sin(a + t[0]) * d), i = cy * GW + cx; if (cx > 0 && cy > 0 && cx < GW - 1 && cy < GH - 1 && !F.M[i]) F.H[i] = Math.min(F.H[i], -0.22); }
+      });
+    }
+  }
+  /* THE BEDS: stones set by eye, [across, down, size], then bare sand. Bed 1 is most of a garden already: its lower part is
+     left to rake. After the sixth they come round again turned over, with other stones. */
+  var BEDS = [
+    [[0.34, 0.27, 15], [0.68, 0.77, 11]],
+    [[0.62, 0.36, 17]],
+    [[0.28, 0.25, 14], [0.45, 0.33, 8], [0.7, 0.72, 11]],
+    [[0.32, 0.7, 16], [0.56, 0.77, 7]],
+    [[0.24, 0.2, 10], [0.52, 0.47, 15], [0.77, 0.8, 9]],
+    [[0.5, 0.56, 18]]
+  ];
+  function bed(F, n) {
+    var k = (n - 1) % BEDS.length, turn = Math.floor((n - 1) / BEDS.length) % 2 === 1, R = rng(n * 977 + 5);
+    var stones = BEDS[k].map(function (b, i) {
+      return { x: GW * (turn ? 1 - b[0] : b[0]), y: GH * b[1], r: b[2], a: n === 1 ? [0.4, 2.2][i] : R() * 6.28, seed: n === 1 ? [11, 53][i] : 1 + Math.floor(R() * 1e6), moss: n === 1 || R() < 0.75, h: n === 1 ? [15, 10][i] : b[2] * (0.75 + R() * 0.35) };
+    });
+    F.H.fill(0); remask(F, stones);
+    if (n === 1) {
+      straight(F); rings(F, stones[0].x, stones[0].y, stones[0].r * 1.15 + 3.4, 4);
+      for (var y = 0; y < GH; y++) { var e = (y - GH * 0.53) / 12; e = e < 0 ? 0 : e > 1 ? 1 : e * e * (3 - 2 * e); if (e) for (var x = 0; x < GW; x++) F.H[y * GW + x] *= 1 - e; }
+      tracks(F, GW * 0.06, GH * 0.94, -0.35, 17, R);
+    } else { tracks(F, GW * 0.1, GH * (0.2 + R() * 0.2), 0.7, 34, R); tracks(F, GW * 0.9, GH * 0.95, -2.2, 15, R); }
+    return stones;
+  }
   function relief(F) { var s = 0; for (var i = 0; i < F.H.length; i++) s += Math.abs(F.H[i]); return s / F.H.length; }
   /* save: heights to 8 bits (steps of 0.01, far below what the light can show) */
   function pack(F) { var b = new Uint8Array(F.H.length); for (var i = 0; i < b.length; i++) { var v = Math.round(F.H[i] * 100); b[i] = (v < -127 ? -127 : v > 127 ? 127 : v) + 128; } return b; }
@@ -198,7 +273,7 @@ var KC = (function () {
     var rag = 2.2 + 1.2 * Math.sin(a * 3 + s.seed % 7) + 0.8 * Math.sin(a * 7 + s.seed % 5);
     return r < edge * 0.92 + rag;
   }
-  return { GW: GW, GH: GH, SP: SP, field: field, groove: groove, rake: rake, lift: lift, rings: rings, straight: straight, smooth: smooth, wind: wind, relief: relief,
+  return { GW: GW, GH: GH, SP: SP, field: field, groove: groove, rake: rake, lift: lift, rings: rings, straight: straight, smooth: smooth, wind: wind, relief: relief, raked: raked, bed: bed, full: full,
     pack: pack, unpack: unpack, b64: b64, unb64: unb64, rng: rng, stoneShape: stoneShape, stonePts: stonePts, inPoly: inPoly, remask: remask, mossAt: mossAt };
 })();
 if (typeof module !== 'undefined') module.exports = KC;
@@ -407,7 +482,7 @@ function buildFrame() {
 }
 
 /* ---------------- draw ---------------- */
-var lastT = 0, lightT = 1, lightFrom = null, ghost = 1;
+var ready = false, lastT = 0, lightT = 1, lightFrom = null, ghost = 1;
 function draw(c, w, h, scale, opts) {
   opts = opts || {};
   var b = opts.box || box, L = Lc, k = b.k;
@@ -437,7 +512,7 @@ function makeGrain() {
 function frame(now) {
   requestAnimationFrame(frame);
   var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
-  if (!W) return;
+  if (!W || !ready) return;
   if (lightT < 1) { lightT = Math.min(1, lightT + dt / (reduce ? 0.01 : 1.4)); Lc = lerpLight(lightFrom, LIGHTS[lightI], lightT * lightT * (3 - 2 * lightT)); shadowDirty = true; dirty = true; frameC = null; }
   if (windOn) windStep(dt);
   if (ripples.length) rippleStep(now);
@@ -446,14 +521,40 @@ function frame(now) {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(frameC, 0, 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw(cx, W, Hh, dpr);
-  if (ghost && !reduce) drawGhost(now);
+  if (bed) drawCurb(cx, box, dt);
+  if (ghost) drawGhost(reduce ? 2100 : now);
   if (sel && tool === 'stone') { var s = sel, k = box.k; cx.strokeStyle = 'rgba(240,200,140,.75)'; cx.setLineDash([3, 5]); cx.lineWidth = 1.5; cx.beginPath(); cx.arc(box.x + s.x * k, box.y + s.y * k, s.r * k * 1.35, 0, 6.3); cx.stroke(); cx.setLineDash([]); }
   dragSoundDecay(now);
 }
+/* a small rake crosses the bare sand and leaves its lines: what to touch, how, and what it does */
 function drawGhost(now) {
-  var t = (now % 3000) / 3000, y = box.y + box.h * 0.78, x0 = box.x + box.w * 0.12, x1 = box.x + box.w * 0.88, x = x0 + (x1 - x0) * Math.min(1, t * 1.25);
-  cx.save(); cx.globalAlpha = Math.min(1, (1 - t) * 3) * 0.85; cx.fillStyle = 'rgba(255,236,210,.9)'; cx.beginPath(); cx.arc(x, y, 10, 0, 6.3); cx.fill();
-  cx.strokeStyle = 'rgba(255,236,210,.6)'; cx.lineWidth = 2; cx.setLineDash([4, 6]); cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x, y); cx.stroke(); cx.restore();
+  var t = (now % 3000) / 3000, row = Math.floor(now / 3000) % 2 ? 0.9 : 0.65, k = box.k, y = box.y + box.h * row, x0 = box.x + box.w * 0.06, x1 = box.x + box.w * 0.8;
+  var e = Math.min(1, t * 1.25), x = x0 + (x1 - x0) * e * e * (3 - 2 * e), gap = KC.SP * k, i;
+  cx.save(); cx.globalAlpha = Math.min(1, (1 - t) * 4, t * 10); cx.lineCap = 'round';
+  cx.strokeStyle = 'rgba(255,240,214,.8)'; cx.lineWidth = 1.6;
+  cx.beginPath(); for (i = -2; i <= 2; i++) { cx.moveTo(x0, y + i * gap); cx.lineTo(x, y + i * gap); } cx.stroke();
+  function rakeLines() { cx.beginPath(); cx.moveTo(x + 3, y - gap * 2.5); cx.lineTo(x + 3, y + gap * 2.5); cx.moveTo(x + 3, y); cx.lineTo(x + 62, y - 34); cx.stroke(); }
+  cx.strokeStyle = 'rgba(30,18,10,.85)'; cx.lineWidth = 9; rakeLines(); cx.strokeStyle = '#f3dcb4'; cx.lineWidth = 5; rakeLines();
+  cx.restore();
+}
+/* THE CURB LINE: a pale line in the curb, up both sides from the foot, as long as the raked share of the sand. It meets
+   at the top when the garden is finished. Read when a stroke ends and a few times a second while one is drawn. */
+var bed = null, share = 0, curbU = -1, curbGlow = 0, shareT = 0;
+function readShare() { if (bed) share = KC.raked(F); }
+function drawCurb(c, b, dt) {
+  var to = bed.done ? 1 : Math.min(0.97, share / KC.full(bed.n) * 0.97);
+  curbU = curbU < 0 || reduce ? to : curbU + (to - curbU) * Math.min(1, dt * 3);
+  curbGlow = Math.max(0, curbGlow - dt / 5);
+  var cw = b.border * 0.62, l = b.x - cw / 2, t = b.y - cw / 2, w = b.w + cw, h = b.h + cw, L = w + h, side;
+  c.save(); c.lineCap = 'butt';
+  function half() { c.beginPath(); c.moveTo(l + w / 2, t + h); c.lineTo(side ? l + w : l, t + h); c.lineTo(side ? l + w : l, t); c.lineTo(l + w / 2, t); c.stroke(); }
+  for (side = 0; side < 2; side++) {
+    c.setLineDash([]); c.strokeStyle = 'rgba(10,6,4,.55)'; c.lineWidth = 4.5; half();
+    c.setLineDash([L * curbU, L * 2]);
+    if (curbGlow) { c.strokeStyle = 'rgba(255,214,140,' + (0.2 * Math.sin(Math.PI * curbGlow)).toFixed(3) + ')'; c.lineWidth = 13; half(); }
+    c.strokeStyle = '#d9ae68'; c.lineWidth = 2.6; half();
+  }
+  c.restore();
 }
 
 /* ---------------- sound ---------------- */
@@ -479,6 +580,11 @@ function dragSoundDecay(now) { if (ac && dragGain && now - lastMove > 70) dragGa
 function clack(big) {
   vib(big ? 25 : 12); if (!ac) return; var t = ac.currentTime;
   [0, 0.045].forEach(function (d, j) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime((big ? 150 : 210) * (j ? 1.6 : 1), t + d); o.frequency.exponentialRampToValueAtTime(60, t + d + 0.12); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(j ? 0.15 : 0.45, t + d + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16); o.connect(g); g.connect(master); o.start(t + d); o.stop(t + d + 0.2); });
+}
+/* a garden finished: one low bowl, let ring */
+function bowl() {
+  if (!ac) return; var t = ac.currentTime;
+  [[196, 0.1, 4], [294, 0.05, 3], [523, 0.018, 2]].forEach(function (v) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = v[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v[1], t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + v[2]); o.connect(g); g.connect(master); o.start(t); o.stop(t + v[2] + 0.1); });
 }
 function swish(len) { if (!ac) return; var t = ac.currentTime; dragGain.gain.cancelScheduledValues(t); dragGain.gain.setTargetAtTime(0.18, t, 0.05); dragGain.gain.setTargetAtTime(0, t + len, 0.15); dragF.frequency.setTargetAtTime(1200, t, 0.1); }
 function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -533,21 +639,42 @@ function moveTo(p) {
     // the rake has weight: its head follows the finger a step behind
     var nx = ptr.rx + (x - ptr.rx) * 0.55, ny = ptr.ry + (y - ptr.ry) * 0.55, d = Math.hypot(nx - ptr.rx, ny - ptr.ry);
     if (d < 0.6) return;
+    if (bed && ptr.path.length === 2) { var c0 = toCurb(ptr.rx, ptr.ry, (ptr.rx - nx) / d, (ptr.ry - ny) / d); if (c0) KC.rake(F, c0[0], c0[1], ptr.rx, ptr.ry, tines); }
     KC.rake(F, ptr.rx, ptr.ry, nx, ny, tines); ptr.rx = nx; ptr.ry = ny; dirty = true; ptr.path.push(nx, ny);
     var sp = d / Math.max(4, now - ptr.t) * 16; ptr.t = now; dragSound(sp, 'rake');
     pushLeaves(nx, ny, (tines - 1) / 2 * KC.SP + 3);
+    if (now - shareT > 250) { shareT = now; readShare(); }
   } else if (ptr.mode === 'hand') {
     var d2 = Math.hypot(x - ptr.x, y - ptr.y); KC.smooth(F, x, y, 11, 0.5); pushLeaves(x, y, 9, x - ptr.x, y - ptr.y); ptr.x = x; ptr.y = y; dirty = true;
     dragSound(d2 / Math.max(4, now - ptr.t) * 16, 'hand'); ptr.t = now;
   }
 }
+/* ⛔ LOOKED AT (2026-12-08): the head trails the finger and the tines come up early, so a bed raked from side to side kept
+   a bare strip down its right edge. On a bed, a stroke that begins or ends close to the curb, heading for it, reaches it. */
+function toCurb(x, y, ux, uy) {
+  var t = Math.min(ux > 0.3 ? (GW - x) / ux : ux < -0.3 ? -x / ux : 1e9, uy > 0.3 ? (GH - y) / uy : uy < -0.3 ? -y / uy : 1e9);
+  return t > 0 && t <= 30 ? [x + ux * (t + 3), y + uy * (t + 3)] : null;
+}
+function runToCurb() {
+  var p = ptr.path, n = p.length; if (!bed || n < 8) return false;
+  var i = n - 2; while (i > 0 && Math.hypot(p[n - 2] - p[i], p[n - 1] - p[i + 1]) < 12) i -= 2;
+  var dx = p[n - 2] - p[i], dy = p[n - 1] - p[i + 1], d = Math.hypot(dx, dy); if (d < 6) return false;
+  var c = toCurb(ptr.rx, ptr.ry, dx / d, dy / d); if (!c) return false;
+  KC.rake(F, ptr.rx, ptr.ry, c[0], c[1], tines); p.push(c[0], c[1]); dirty = true; return true;
+}
 var liftTimer = null, LIFT = 16;      // the tines come up over the last 16 cells: about a finger's width on a phone
 function endPtr(e) {
   if (!ptr || (e && e.pointerId !== ptr.id)) return;
   clearTimeout(liftTimer);
-  if (ptr.mode === 'rake') { if (KC.lift(F, ptr.path, tines, LIFT)) dirty = true; hintAfterRake(); }
+  if (ptr.mode === 'rake') { if (KC.lift(F, ptr.path, tines, runToCurb() ? 2 : LIFT)) dirty = true; hintAfterRake(); }
   if (ptr.mode === 'move' || ptr.mode === 'turn') { if (ptr.moved) clack(false); hint('Tap Ripple, then a stone, to ring it.'); }
-  ptr = null; keep();
+  ptr = null; tend(); keep();
+}
+/* after anything that moves the sand: is it all raked? */
+function tend() {
+  if (!bed) return;
+  readShare();
+  if (!bed.done && share >= KC.full(bed.n)) finish();
 }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 function liftStone(s) {
@@ -566,7 +693,7 @@ function rippleStep(now) {
   for (var i = ripples.length - 1; i >= 0; i--) {
     var r = ripples[i], due = reduce ? r.n : Math.floor((now - r.t) / 140) + 1;
     while (r.k < Math.min(due, r.n)) { r.k++; KC.rings(F, r.s.x, r.s.y, r.s.r * 1.2 + (r.s.moss ? 3.4 : 1.6), r.k); dirty = true; }
-    if (r.k >= r.n) { ripples.splice(i, 1); keep(); hint('Change the light at the top, or let the wind in.'); }
+    if (r.k >= r.n) { ripples.splice(i, 1); hint('Change the light at the top, or let the wind in.'); tend(); keep(); }
   }
 }
 function pushLeaves(x, y, R, dx, dy) {
@@ -578,7 +705,7 @@ function pushLeaves(x, y, R, dx, dy) {
 var windAcc = 0, leafAcc = 0;
 function windStep(dt) {
   windAcc += dt; leafAcc += dt;
-  if (windAcc > 1) { windAcc = 0; KC.wind(F, 1, 0.013); dirty = true; if (ac && !muted) swish(0.5); }
+  if (windAcc > 1) { windAcc = 0; KC.wind(F, 1, 0.013); dirty = true; readShare(); if (ac && !muted) swish(0.5); }
   if (leafAcc > 6 && leaves.length < 9) { leafAcc = 0; addLeaf(-4, Math.random() * GH); }
   leaves.forEach(function (lf) { if (lf.vx) { lf.x += lf.vx * dt; lf.a += lf.vx * dt * 0.05; lf.vx *= Math.pow(0.4, dt); if (lf.vx < 0.5) lf.vx = 0; shadowDirty = true; } });
 }
@@ -587,18 +714,23 @@ function addLeaf(x, y) { leaves.push({ x: x, y: y, a: Math.random() * 6.28, s: 5
 /* ---------------- save: the height field at 8 bits, deflated where the browser can ---------------- */
 var keepTimer = null;
 function keep() { clearTimeout(keepTimer); keepTimer = setTimeout(saveNow, 900); }
-function saveNow() {
+var saveSeq = 0;
+function saveNow() { var q = ++saveSeq; snap(function (txt) { if (q === saveSeq) try { localStorage.setItem(KEY, txt); } catch (e) {} }); }
+/* the whole garden as one line of text. `bed` is there only for a garden that began as a bed: one from before the beds
+   has none, and is left alone */
+function snap(cb) {
   var raw = KC.pack(F), meta = { v: 1, t: Date.now(), gw: GW, gh: GH, light: lightI, tines: tines, muted: muted, wind: windOn,
     stones: stones.map(function (s) { return [Math.round(s.x * 10) / 10, Math.round(s.y * 10) / 10, s.r, Math.round(s.a * 1000) / 1000, s.seed, s.moss ? 1 : 0, Math.round(s.h * 10) / 10]; }),
     leaves: leaves.map(function (l) { return [Math.round(l.x * 10) / 10, Math.round(l.y * 10) / 10, Math.round(l.a * 100) / 100, Math.round(l.s * 10) / 10, l.kind]; }) };
-  var put = function (enc, data) { meta.enc = enc; meta.h = data; try { localStorage.setItem(KEY, JSON.stringify(meta)); } catch (e) {} };
+  if (bed) meta.bed = { n: bed.n, done: bed.done ? 1 : 0, stay: bed.stay ? 1 : 0, s: bed.s };
+  var put = function (enc, data) { meta.enc = enc; meta.h = data; cb(JSON.stringify(meta)); };
   if (window.CompressionStream) {
     try { new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) { put('z', KC.b64(new Uint8Array(ab))); }, function () { put('r', KC.b64(raw)); }); return; } catch (e) {}
   }
   put('r', KC.b64(raw));
 }
-function loadSaved() {
-  var m = null; try { m = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+function loadSaved(key, still) {
+  var m = null; try { m = JSON.parse(localStorage.getItem(key || KEY) || 'null'); } catch (e) {}
   if (!m || m.v !== 1 || m.gw !== GW || m.gh !== GH || typeof m.h !== 'string') return Promise.resolve(false);
   var bytes = KC.unb64(m.h); if (!bytes) return Promise.resolve(false);
   var p = m.enc === 'z' ? (window.DecompressionStream ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (ab) { return new Uint8Array(ab); }) : Promise.reject()) : Promise.resolve(bytes);
@@ -610,7 +742,8 @@ function loadSaved() {
     lightI = num(m.light, 0, LIGHTS.length - 1) | 0; tines = [1, 3, 5, 7].indexOf(m.tines) >= 0 ? m.tines : 5; muted = !!m.muted;
     KC.remask(F, stones);
     // the wind worked while you were away: one slump per half hour, at most a day's worth
-    var mins = Math.max(0, (Date.now() - num(m.t, 0, Date.now())) / 60000), passes = Math.min(24, Math.floor(mins / 30));
+    bed = m.bed && m.bed.n >= 1 ? { n: num(m.bed.n, 1, 1e6) | 0, done: !!m.bed.done, stay: !!m.bed.stay, s: num(m.bed.s, 0, 1e6) | 0 } : null;
+    var mins = still ? 0 : Math.max(0, (Date.now() - num(m.t, 0, Date.now())) / 60000), passes = Math.min(24, Math.floor(mins / 30));
     if (passes) KC.wind(F, passes, 0.013);
     var fell = Math.min(5, Math.floor(mins / 180)); for (var i = 0; i < fell; i++) { var R = KC.rng(Math.floor(m.t / 1000) + i); leaves.push({ x: 10 + R() * (GW - 20), y: 10 + R() * (GH - 20), a: R() * 6.28, s: 5.5 + R() * 2, kind: (R() * 4) | 0, vx: 0 }); }
     away = { mins: mins, passes: passes, fell: fell };
@@ -619,40 +752,78 @@ function loadSaved() {
 }
 var away = null;
 
-/* ---------------- the first garden: a real one ---------------- */
-function compose() {
-  F = KC.field();
-  stones = [
-    { x: GW * 0.34, y: GH * 0.3, r: 15, a: 0.4, seed: 11, moss: true, h: 15 },
-    { x: GW * 0.66, y: GH * 0.62, r: 11, a: 2.2, seed: 53, moss: true, h: 10 }
-  ];
-  stones.forEach(function (s) { s.tone = stoneTone(s.seed); });
-  KC.remask(F, stones); KC.straight(F);
-  KC.rings(F, stones[0].x, stones[0].y, stones[0].r * 1.15 + 3.4, 4);
-  KC.rings(F, stones[1].x, stones[1].y, stones[1].r * 1.2 + 3.4, 3);
-  // one bare patch near the foot: raked once long ago and let go, so the eye has somewhere to rest
-  var px = GW * 0.3, py = GH * 0.82, rx = GW * 0.2, ry = GH * 0.08;
-  for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
-    var d = Math.hypot((x - px) / rx, (y - py) / ry); if (d >= 1) continue;
-    var e = d < 0.65 ? 1 : 1 - (d - 0.65) / 0.35; e = e * e * (3 - 2 * e); F.H[y * GW + x] *= 1 - e * 0.94;
-  }
-  leaves = [{ x: GW * 0.62, y: GH * 0.2, a: 0.6, s: 6.5, kind: 0, vx: 0 }, { x: GW * 0.26, y: GH * 0.8, a: 2.1, s: 6.2, kind: 2, vx: 0 }];
-  shadowDirty = dirty = true;
+/* ---------------- a bed: stones, a leaf or two, and sand to rake ---------------- */
+function makeBed(n) {
+  F = KC.field(); ripples = []; sel = null;
+  stones = KC.bed(F, n); stones.forEach(function (s) { s.tone = stoneTone(s.seed); });
+  var R = KC.rng(n * 31 + 2);
+  leaves = n === 1 ? [{ x: GW * 0.62, y: GH * 0.2, a: 0.6, s: 6.5, kind: 0, vx: 0 }, { x: GW * 0.24, y: GH * 0.72, a: 2.1, s: 6.2, kind: 2, vx: 0 }]
+    : [0, 1].map(function () { return { x: GW * (0.12 + R() * 0.76), y: GH * (0.08 + R() * 0.84), a: R() * 6.28, s: 5.5 + R() * 1.5, kind: (R() * 4) | 0, vx: 0 }; });
+  bed = { n: n, done: false, stay: false, s: 0 }; curbU = -1; curbGlow = 0;
+  shadowDirty = dirty = true; readShare();
+}
+/* THE FINISH. The line meets, a bowl rings, the picture goes into the album, and the row under the garden offers a new bed.
+   Nothing covers the garden and nothing hurries: it can be stayed in as long as it is liked. */
+var KEPT = 'kare_kept', PREV = 'kare_prev', KEPT_MAX = 16;
+function keptList() { try { var l = JSON.parse(localStorage.getItem(KEPT) || '[]'); return Array.isArray(l) ? l.filter(function (k) { return k && typeof k.p === 'string' && k.p.indexOf('data:image/') === 0; }) : []; } catch (e) { return []; } }
+function keepPicture() {
+  try { var l = keptList(); l.unshift({ t: Date.now(), p: gardenCanvas(240).toDataURL('image/jpeg', 0.6) }); localStorage.setItem(KEPT, JSON.stringify(l.slice(0, KEPT_MAX))); syncKept(); return true; } catch (e) { return false; }
+}
+function syncKept() { var n = keptList().length; $('keptN').textContent = n || ''; }
+function finish() {
+  bed.done = true; curbGlow = 1; bowl();
+  if (dirty) { renderSand(Lc, null); dirty = false; }
+  $('doneT').textContent = keepPicture() ? 'This garden is finished. Its picture is kept.' : 'This garden is finished.';
+  hint('Stay as long as you like.'); syncWidths();
+}
+/* the garden on the table goes into one slot first, so a new bed can be taken back */
+function swapTo(build) {
+  snap(function (txt) {
+    var ok = true; try { localStorage.setItem(PREV, txt); } catch (e) { ok = false; }
+    if (!ok) { hint('There is no room on this phone to keep the last garden.'); return; }
+    build();
+  });
+}
+function newBed() {
+  ptr = null; clearTimeout(liftTimer);
+  var n = 1; try { n = Math.max(1, +localStorage.getItem('kare_beds') || 1); } catch (e) {}
+  if (!bed) keepPicture();
+  n = Math.max(n, bed ? bed.n : 1) + 1;
+  swapTo(function () {
+    try { localStorage.setItem('kare_beds', String(n)); } catch (e) {}
+    makeBed(n); ghost = 0; pickTool('rake'); hint('Bare sand again. A bird has been in.'); saveNow();
+  });
+}
+function bringBack() {
+  var txt = null; try { txt = localStorage.getItem(PREV); } catch (e) {}
+  if (!txt) return;
+  swapTo(function () {
+    try { localStorage.setItem(KEY, txt); } catch (e) { return; }
+    var keepMuted = muted;
+    loadSaved(KEY, true).then(function (ok) {
+      if (!ok) return;
+      muted = keepMuted; curbU = -1; lightT = 1; Lc = lerpLight(LIGHTS[lightI], LIGHTS[lightI], 0); $('light').textContent = LIGHTS[lightI].n;
+      frameC = null; shadowDirty = dirty = true; ghost = 0; readShare(); syncWidths(); hint('Your last garden, as you left it.'); saveNow();
+    });
+  });
 }
 
 /* ---------------- picture ---------------- */
-function picture() {
-  audio();
-  var w = 1080, k = w / GW * 0.9, h = Math.round(GH * k / 0.9), c = document.createElement('canvas'); c.width = w; c.height = h;
+function gardenCanvas(w) {
+  var k = w / GW * 0.9, h = Math.round(GH * k / 0.9), c = document.createElement('canvas'); c.width = w; c.height = h;
   var x = c.getContext('2d'), saved = { box: box, W: W, Hh: Hh, dpr: dpr, frameC: frameC, cw: cv.width, ch: cv.height };
   // reuse the frame drawing at the picture's size
   W = w; Hh = h; dpr = 1; var bw = w * 0.9; box = { k: bw / GW, w: bw, h: GH * bw / GW, border: w * 0.05 }; box.x = (w - box.w) / 2; box.y = (h - box.h) / 2;
   cv.width = w; cv.height = h; buildFrame(); x.drawImage(frameC, 0, 0);
   draw(x, w, h, 1, { box: box });
-  x.font = 'italic ' + Math.round(w * 0.022) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(239,230,214,.55)'; x.textAlign = 'right';
-  x.fillText('KARE, ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + ', ' + LIGHTS[lightI].n.toLowerCase(), w - box.border * 0.9, h - box.border * 0.25);
+  if (w >= 600) { x.font = 'italic ' + Math.round(w * 0.022) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(239,230,214,.55)'; x.textAlign = 'right';
+  x.fillText('KARE, ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + ', ' + LIGHTS[lightI].n.toLowerCase(), w - box.border * 0.9, h - box.border * 0.25); }
   box = saved.box; W = saved.W; Hh = saved.Hh; dpr = saved.dpr; cv.width = saved.cw; cv.height = saved.ch; frameC = null;
-  c.toBlob(function (b) { shareOrSave(b, 'kare-garden.png'); }, 'image/png');
+  return c;
+}
+function picture() {
+  audio();
+  gardenCanvas(1080).toBlob(function (b) { shareOrSave(b, 'kare-garden.png'); }, 'image/png');
 }
 function shareOrSave(blob, name) {
   if (!blob) return;
@@ -663,6 +834,25 @@ function shareOrSave(blob, name) {
   try { var file = new File([blob], name, { type: 'image/png' }); if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'KARE' }).catch(function (e) { if (!e || e.name !== 'AbortError') done(); }); return; } } catch (e) {}
   done();
 }
+/* the album: every finished garden's picture, newest first */
+function openAlbum() {
+  var l = keptList(), has = false; try { has = !!localStorage.getItem(PREV); } catch (e) {}
+  $('albT').textContent = l.length ? (l.length === 1 ? 'One garden kept.' : l.length + ' gardens kept.') : 'Rake a whole bed and its picture is kept here.';
+  $('kept').innerHTML = '';
+  l.forEach(function (k, i) {
+    var b = document.createElement('button'), im = document.createElement('img'); im.src = k.p; im.alt = ''; b.setAttribute('aria-label', 'Kept garden ' + (l.length - i)); b.appendChild(im);
+    b.onclick = function () { $('picImg').src = k.p; $('picText').textContent = 'Press and hold the picture to save it.'; $('picV').classList.remove('hide'); };
+    $('kept').appendChild(b);
+  });
+  $('albBack').classList.toggle('hide', !has); $('albV').classList.remove('hide');
+}
+function closeAlbum() { $('albV').classList.add('hide'); }
+$('album').onclick = openAlbum; $('albClose').onclick = closeAlbum;
+$('albV').addEventListener('click', function (e) { if (e.target === $('albV')) closeAlbum(); });
+$('albNew').onclick = function () { audio(); closeAlbum(); newBed(); };
+$('albBack').onclick = function () { audio(); closeAlbum(); bringBack(); };
+$('next').onclick = function () { audio(); newBed(); };
+$('stay').onclick = function () { if (bed) bed.stay = true; syncWidths(); hint('A new bed is behind the pictures, at the top.'); keep(); };
 $('picClose').onclick = function () { $('picV').classList.add('hide'); };
 $('picV').addEventListener('click', function (e) { if (e.target === $('picV')) $('picV').classList.add('hide'); });
 
@@ -681,40 +871,52 @@ function iconCanvas(size, maskable) {
 }
 
 /* ---------------- buttons and hints ---------------- */
-function hint(t) { $('hint').textContent = t; }
+function hint(t, lead) { $('hint').textContent = t; $('hint').classList.toggle('lead', !!lead); }
 var raked = 0;
-function hintAfterRake() { raked++; if (raked === 1) hint('Good. The light shows every groove. Try 1 or 7 tines.'); else if (raked === 3) hint('Stones: set one, then Ripple to ring it.'); }
+function hintAfterRake() {
+  raked++;
+  if (bed && !bed.done) {
+    bed.s++; readShare();
+    if (share > KC.full(bed.n) * 0.88) hint('Only a little bare sand is left.');
+    else if (bed.n === 1 && bed.s < 4) hint('The line round the edge closes as you rake.');
+    else if (raked % 4 === 0) hint('Rake round a stone, or tap Ripple and then the stone.');
+    return;
+  }
+  if (raked === 1) hint('Good. The light shows every groove. Try 1 or 7 tines.'); else if (raked === 3) hint('Stones: set one, then Ripple to ring it.'); }
 var HINTS = { rake: 'Drag across the sand to rake it.', ring: 'Tap a stone to ring it with ripples. Wider rakes, more rings.', stone: 'Tap the sand to set a stone. Drag it to move it, near its edge to turn it.', hand: 'Rub the sand flat, or brush a leaf aside.' };
-function syncWidths() { document.querySelectorAll('.w').forEach(function (b) { b.classList.toggle('on', +b.dataset.n === tines); }); $('widths').classList.toggle('hide', tool !== 'rake' && tool !== 'ring'); }
-document.querySelectorAll('.w').forEach(function (b) { b.onclick = function () { audio(); tines = +b.dataset.n; syncWidths(); vib(5); keep(); }; });
+function syncWidths() { document.querySelectorAll('.w[data-n]').forEach(function (b) { b.classList.toggle('on', +b.dataset.n === tines); }); var d = !!(bed && bed.done && !bed.stay); $('done').classList.toggle('hide', !d); $('widths').classList.toggle('hide', d); $('widths').classList.toggle('off', tool !== 'rake' && tool !== 'ring'); }
+function pickTool(t) { tool = t; sel = null; document.querySelectorAll('.t').forEach(function (x) { if (x.dataset.t !== 'wind') x.classList.toggle('on', x.dataset.t === t); }); syncWidths(); }
+document.querySelectorAll('.w[data-n]').forEach(function (b) { b.onclick = function () { audio(); tines = +b.dataset.n; syncWidths(); vib(5); keep(); }; });
 document.querySelectorAll('.t').forEach(function (b) {
   b.onclick = function () {
     audio(); var t = b.dataset.t;
     if (t === 'wind') { windOn = !windOn; b.classList.toggle('on', windOn); b.setAttribute('aria-pressed', windOn ? 'true' : 'false'); $('windS').textContent = windOn ? 'Blowing' : 'Wind'; hint(windOn ? 'The wind slowly takes it back, and brings leaves.' : HINTS[tool]); keep(); return; }
-    tool = t; sel = null; document.querySelectorAll('.t').forEach(function (x) { if (x.dataset.t !== 'wind') x.classList.toggle('on', x === b); });
-    hint(HINTS[t]); syncWidths();
+    pickTool(t); hint(HINTS[t]);
   };
 });
 $('light').onclick = function () { audio(); lightFrom = Lc; lightI = (lightI + 1) % LIGHTS.length; lightT = 0; $('light').textContent = LIGHTS[lightI].n; keep(); };
 $('mute').onclick = function () { audio(); muted = !muted; if (master) master.gain.value = muted ? 0 : 1; muteIcon(); keep(); };
 $('pic').onclick = picture;
 window.addEventListener('resize', function () { layout(); });
+if (window.ResizeObserver) new ResizeObserver(function () { var r = $('tray').getBoundingClientRect(); if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - Hh) > 0.5) layout(); }).observe($('tray'));
 document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
 
 /* ---------------- start ---------------- */
 makeGrain(); layout();
-compose();
+makeBed(1);
 loadSaved().then(function (ok) {
   Lc = lerpLight(LIGHTS[lightI], LIGHTS[lightI], 0); $('light').textContent = LIGHTS[lightI].n;
   $('tray').classList.remove('hide'); muteIcon(); syncWidths(); shadowDirty = dirty = true; frameC = null;
-  if (ok) { ghost = 0; hint(away && away.passes >= 4 ? 'The wind came through while you were away' + (away.fell ? ', and leaves fell.' : '.') : 'Your garden, as you left it.'); }
-  else hint(HINTS.rake);
+  ready = true; syncKept(); readShare();
+  /* a first bed nobody has raked yet is still a first visit */
+  if (ok && !(bed && bed.n === 1 && !bed.s && !bed.done)) { ghost = 0; hint(away && away.passes >= 4 ? 'The wind came through while you were away' + (away.fell ? ', and leaves fell.' : '.') : 'Your garden, as you left it.'); }
+  else hint('Rake the bare sand. When it is all lined, the garden is finished.', true);
   if (windOn) { var wb = document.querySelector('[data-t=wind]'); wb.classList.add('on'); $('windS').textContent = 'Blowing'; }
 });
 Lc = lerpLight(LIGHTS[0], LIGHTS[0], 0);
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261122b').catch(function () {}); });
-window.Kare = { relief: function () { return KC.relief(F); }, stones: function () { return stones.length; }, light: function () { return LIGHTS[lightI].n; }, at: function (x, y) { var r = cv.getBoundingClientRect(); return [r.left + box.x + x * box.k, r.top + box.y + y * box.k]; }, save: saveNow, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); } };
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {}); });
+window.Kare = { share: function () { return share; }, bed: function () { return bed && { n: bed.n, done: bed.done, s: bed.s }; }, kept: function () { return keptList().length; }, relief: function () { return KC.relief(F); }, stones: function () { return stones.length; }, light: function () { return LIGHTS[lightI].n; }, at: function (x, y) { var r = cv.getBoundingClientRect(); return [r.left + box.x + x * box.k, r.top + box.y + y * box.k]; }, save: saveNow, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); } };
 })();
 </script>
 </body>

@@ -60,6 +60,13 @@ export async function open(base, opts = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  /* `known` is a player who has been here before, so the toy opens without the three
+     first waves (8 Dec 2026). The gates about the toy ask for it; a fresh page gets
+     the waves, and test/waves.mjs and test/layout.mjs are the two that want them. */
+  if (opts.known) await page.evaluateOnNewDocument(() => {
+    try { if (!localStorage.getItem('lw_swell_v1')) localStorage.setItem('lw_swell_v1',
+      JSON.stringify({ v: 1, mood: 'dawn', tilt: 0, motion: 1, seen: { how: 1 } })); } catch (e) {}
+  });
   const q = opts.query === undefined ? '' : opts.query;
   await page.goto(base + path + '?probe=' + Math.floor(Math.random() * 1e9) + q, { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => window.SWELL_DEV && window.SWELL_DEV.frames() > 2, { timeout: 30000 });

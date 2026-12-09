@@ -343,3 +343,15 @@ Why: judged cold at 390 x 844 by real touch, Asterism passed on the measure (lin
 Why: "tonight, about 11:58 am" read as a mistake.
 
 Stamp 20261123m to 20261203a. `test/clumsy.mjs` (taps 20 to 30 percent of the pick reach off and late, noon and night skies) keeps a shape in about 18 s, ten of ten. Still wrong: at night the ringed star can be a dim one, because the brightest often sits outside the middle band; the four line card is still words, not a picture of a finished shape.
+
+## 2026-12-08: the five to find, and a first star that is bright
+
+**A quiet line under the place chip counts the kinds of story found, of five, and names the next one to make.**
+Why: after the first shape was kept nothing said how far along you were or that there was anything left. The count is the game's own: `archetype()` already sorts every shape into creature, vessel, journey, tree or seed, and the almanac is read again each time it changes, so deleting a shape takes its story back. The next line says how to make one ("join five stars in a row"), in the order they are easiest. When all five are found it says so and counts shapes instead.
+
+**Who sees it.** The line on the sky is for a visitor with nothing kept on the device when they first open this build (`asterism_count`, its own key). An almanac from before opens on the same sky as ever; its count is at the top of the ALMANAC page. The save (`lw_asterism_v1`) keeps its shape.
+
+**The first ring is always on a star bright enough to wear a halo (magnitude under 1.6), with two others in reach.**
+Why: the opening view looks south, and in one sky of eight (2,496 tried: 26 cities, twelve months, every three hours) the south held no bright star in the middle of the screen. Until the first shape is kept, the view turns to one that does, and only when it has to. Look away to a dim patch and there is no ring. `suiteFirstStar` holds it.
+
+Stamp 20261203a to 20261208a.

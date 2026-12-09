@@ -19,13 +19,15 @@
   --ink:#d8dde6; --dim:#8891a3; --accent:#5ad1e6; --warm:#e8c37a; --bad:#e8746a;
   --pad:10px;
 }
-html,body{height:100%}
+/* 8 Dec, for phones: everything a player reads is 16px or more, short labels 13px or more; and only the list scrolls.
+   The whole page used to scroll, so the Board tab sat 400px under the screen and Accuse went away with the top. */
+html,body{height:100%;overflow:hidden}
 body{
   background:var(--bg); color:var(--ink); font-variant-numeric:tabular-nums;
   font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  font-size:15px; line-height:1.45; overscroll-behavior:none;
+  font-size:16px; line-height:1.45; overscroll-behavior:none;
 }
-#app{display:flex;flex-direction:column;min-height:100%;
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hd{display:flex;align-items:center;gap:6px;padding:6px var(--pad);border-bottom:1px solid var(--line);
@@ -33,42 +35,44 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* The case title is the most identity carrying string in the game, so it wraps
    and shrinks instead of truncating. Tiers are picked by titleTier() in SIM and
    gated in node against every title the generator can produce. */
-.hd .ttl{flex:1;min-width:0;text-align:center;font-size:14px;letter-spacing:.06em;text-transform:uppercase;
+.hd .ttl{flex:1;min-width:0;text-align:center;font-size:16px;letter-spacing:.06em;text-transform:uppercase;
   color:var(--warm);font-weight:700;line-height:1.14;white-space:normal;overflow-wrap:break-word}
-.hd .ttl.t1{font-size:12.5px;letter-spacing:.03em}
-.hd .ttl.t2{font-size:11px;letter-spacing:.01em}
-.hd .sub{display:block;font-size:9.5px;letter-spacing:.12em;font-weight:700;color:var(--accent);opacity:.85}
-.ghost{min-height:48px;min-width:48px;padding:0 8px;font-size:10px;letter-spacing:.09em;
-  color:var(--dim);text-transform:uppercase;border-radius:8px;flex:0 0 auto}
+.hd .ttl.t1{font-size:14.5px;letter-spacing:.03em}
+.hd .ttl.t2{font-size:13px;letter-spacing:.01em}
+.hd .sub{display:block;font-size:13px;letter-spacing:.04em;font-weight:700;color:var(--accent);opacity:.85}
+.ghost{min-height:48px;min-width:48px;padding:0;color:#b9c1cf;border-radius:8px;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center}
+.ghost svg{width:24px;height:24px;display:block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ghost:active{background:#1c2029}
 .watchbar{display:flex;align-items:center;gap:10px;padding:8px var(--pad);border-bottom:1px solid var(--line);background:#0c0e13}
 .watch{width:52px;height:52px;flex:0 0 52px}
 .wtx{flex:1;line-height:1.15}
-.wtx b{display:block;font-size:24px;font-weight:800;color:var(--ink)}
-.wtx span{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.wtx b{display:block;font-size:26px;font-weight:800;color:var(--ink)}
+.wtx span{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .wtx.low b{color:var(--warm)}
 .danger{min-height:48px;padding:0 14px;border:1px solid #4a2f2c;background:#1d1416;color:#f0a79e;
-  border-radius:10px;font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:700}
+  border-radius:10px;font-size:16px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
 .danger:active{background:#2a1a1c}
-main{flex:1;overflow-y:auto;padding:var(--pad) var(--pad) 20px}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:var(--pad) var(--pad) 20px}
 .bn{display:flex;border-top:1px solid var(--line);background:#0c0e13;
   padding-bottom:env(safe-area-inset-bottom)}
-.bn button{flex:1;min-height:54px;font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim)}
+.bn button{flex:1;min-height:56px;font-size:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
 .bn button.on{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
-h2{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}
+h2{font-size:14px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}
 h2:first-child{margin-top:2px}
 .brief{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--warm);
-  border-radius:8px;padding:10px 12px;font-size:13.5px;color:#b9c1cf}
+  border-radius:8px;padding:10px 12px;font-size:16px;line-height:1.35;color:#b9c1cf}
 .brief div+div{margin-top:4px}
 .row{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
-  border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:8px;min-height:56px}
+  border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:8px;min-height:62px}
 .row .nm{flex:1;min-width:0}
-.row .nm b{display:block;font-size:15px;font-weight:600}
-.row .nm small{display:block;font-size:11.5px;color:var(--dim);letter-spacing:.02em}
-.act{min-height:48px;min-width:48px;padding:0 10px;border:1px solid var(--line);border-radius:9px;
-  background:var(--panel2);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);
+.row .nm b{display:block;font-size:17px;font-weight:600}
+.row .nm small{display:block;font-size:16px;line-height:1.2;color:#98a1b3}
+.act{min-height:48px;min-width:48px;padding:0 8px;border:1px solid var(--line);border-radius:9px;
+  background:var(--panel2);font-size:15px;line-height:1.2;letter-spacing:.02em;text-transform:uppercase;color:var(--ink);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.act i{font-style:normal;font-size:9.5px;color:var(--dim);letter-spacing:.06em}
+.act i{font-style:normal;font-size:13px;color:#98a1b3;letter-spacing:0;text-transform:none}
 .act:active{background:#242936}
 .act.done{color:#59606e;border-style:dashed;background:transparent}
 .act.lock{color:#59606e;border-color:#232733}
@@ -77,79 +81,103 @@ h2:first-child{margin-top:2px}
 .sil{width:34px;height:44px;display:block;opacity:.92}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tabs button{flex:1;min-height:48px;border:1px solid var(--line);border-radius:9px;background:var(--panel);
-  font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#98a1b3}
 .tabs button.on{color:#06222a;background:var(--accent);border-color:var(--accent);font-weight:700}
-/* The board is full bleed so a 52px cell has room to be 52px on a 375px phone
-   instead of the 48.2px it used to squeeze into. sim.js --layout reads these
+/* The board is full bleed: 56 + 6 x 50 is 356, inside a 360px phone with nothing cut off (it was 368),
+   and a cell still grows with the screen. sim.js --layout reads these
    numbers straight out of this stylesheet and fails under 50px. */
 .gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);
   margin-left:calc(var(--pad) * -1);margin-right:calc(var(--pad) * -1)}
-.grid{display:grid;grid-template-columns:56px repeat(6,minmax(52px,1fr));min-width:368px}
-.grid .hc{height:36px;display:flex;align-items:center;justify-content:center;font-size:10.5px;
-  letter-spacing:.05em;color:var(--dim);border-bottom:1px solid var(--line);text-align:center;padding:0 2px;
+.grid{display:grid;grid-template-columns:56px repeat(6,minmax(50px,1fr));min-width:356px}
+.grid .hc{height:36px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  color:#aeb6c4;border-bottom:1px solid var(--line);text-align:center;padding:0 2px;
   overflow:hidden}
-.grid .rh{height:52px;display:flex;align-items:center;padding-left:6px;font-size:12px;color:#aeb6c4;
+/* weapon and room names run up the column, or Candlestick and Conservatory are cut */
+.grid .hc.up{height:128px;writing-mode:vertical-rl;transform:rotate(180deg);justify-content:flex-start;text-align:left;
+  font-size:16px;line-height:1.1;padding:6px 0;border-bottom:0;border-top:1px solid var(--line)}
+.grid .rh{height:52px;display:flex;align-items:center;padding-left:4px;font-size:16px;letter-spacing:-.02em;color:#aeb6c4;
   border-top:1px solid #1e222c}
-.cell{height:52px;min-width:52px;border-top:1px solid #1e222c;border-left:1px solid #1e222c;
-  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;color:var(--dim)}
+.cell{height:52px;min-width:50px;border-top:1px solid #1e222c;border-left:1px solid #1e222c;
+  display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--dim)}
 .cell.y{color:var(--accent)}
 .cell.n{color:#6b7382}
 .cell.q{color:var(--warm)}
 .cell.halo{background:rgba(90,209,230,.16);box-shadow:inset 0 0 0 1px rgba(90,209,230,.5)}
 .counter{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px}
 .counter b{font-size:26px;font-weight:800;color:var(--accent)}
-.counter span{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.counter span{font-size:16px;color:#98a1b3}
 .clue{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:7px;
   min-height:48px;display:block;width:100%;text-align:left}
-.clue .tag{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:2px}
-.clue .tx{font-size:13.5px;color:#c8d0dd;line-height:1.4}
+.clue .tag{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:2px}
+.clue .tx{font-size:16px;color:#c8d0dd;line-height:1.4}
 .clue.sel{border-color:var(--accent);background:#101a1f}
 .clue.sel .tag{color:var(--accent)}
-.empty{color:var(--dim);font-size:13px;padding:8px 2px}
+.empty{color:#98a1b3;font-size:16px;padding:8px 2px}
 .brief.lying{border-left-color:var(--bad)}
-.brief .warn{margin-top:6px;color:#f0a79e;font-size:12.5px}
+.brief .warn{margin-top:6px;color:#f0a79e;font-size:16px}
 .clue.said{border-left:2px solid var(--warm)}
 .clue.said .tag{color:var(--warm)}
 .stamp.lie{border-color:var(--warm);color:var(--warm)}
 .optrow.pickrow{width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;
   background:var(--panel);padding:6px 12px;margin-bottom:8px;min-height:56px}
 .optrow.pickrow.on{border-color:var(--accent);background:#101a1f}
-.optrow.pickrow .nm b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
-.optrow.pickrow .nm small{display:block;font-size:11.5px;color:var(--dim)}
+.optrow.pickrow .nm b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
+.optrow.pickrow .nm small{display:block;font-size:16px;line-height:1.3;color:#98a1b3}
 .tw{white-space:pre-wrap}
 .ov{position:fixed;inset:0;background:rgba(6,7,10,.94);z-index:40;display:flex;flex-direction:column;
   padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
 .ovbox{margin:auto;width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);
   border-radius:14px;padding:14px;max-height:100%;overflow-y:auto}
-.ovbox h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--warm);margin-bottom:10px}
+.ovbox h3{font-size:17px;letter-spacing:.07em;text-transform:uppercase;color:var(--warm);margin-bottom:10px}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+/* the long names get two columns on a narrow phone */
+.pick[data-k=w],.pick[data-k=r]{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+/* Name them stays put while the choices scroll under it */
+.ovbox.held{padding-bottom:0}
+.foot{position:sticky;bottom:0;margin:0 -14px;padding:2px 14px 12px;background:var(--panel);border-top:1px solid var(--line)}
 .pick button{min-height:48px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);
-  font-size:12px;padding:2px 4px;color:#b9c1cf}
+  font-size:16px;line-height:1.15;padding:2px 3px;color:#b9c1cf}
 .pick button.on{background:var(--accent);color:#06222a;border-color:var(--accent);font-weight:700}
 .wide{width:100%;min-height:52px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);
-  color:#06222a;font-weight:800;font-size:13px;letter-spacing:.11em;text-transform:uppercase;margin-top:6px}
+  color:#06222a;font-weight:800;font-size:16px;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
 .wide.sec{background:transparent;color:var(--dim);border-color:var(--line);font-weight:600}
 .wide[disabled]{opacity:.4}
-.beat{font-size:16px;line-height:1.5;color:#dfe5ee;margin-bottom:8px}
+.two{display:flex;gap:8px}
+.two .wide{flex:2}
+.two .wide.sec{flex:1}
+.beat{font-size:18px;line-height:1.5;color:#dfe5ee;margin-bottom:8px}
 .stamp{border:2px solid var(--bad);color:var(--bad);border-radius:8px;padding:8px 10px;margin:10px 0;
-  font-size:12.5px;letter-spacing:.04em}
+  font-size:16px}
 .stars{font-size:26px;color:var(--warm);letter-spacing:6px}
 .optrow{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid #1e222c}
-.optrow span{flex:1;font-size:13.5px}
+.optrow span{flex:1;font-size:16px}
 .sw{min-width:64px;min-height:48px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);
-  font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+  font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:#98a1b3}
 .sw.on{color:#06222a;background:var(--accent);border-color:var(--accent);font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));
   background:#1d222c;border:1px solid var(--line);color:var(--ink);padding:10px 14px;border-radius:10px;
-  font-size:13px;z-index:60;max-width:88vw;text-align:center}
+  font-size:16px;z-index:60;max-width:88vw;text-align:center}
 .dossier{display:grid;grid-template-columns:1fr;gap:6px}
-.dz{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px}
+.dz{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:16px}
 .dz b{color:#cfd6e2}
-.dz small{color:var(--dim);font-size:11.5px}
+.dz small{color:#98a1b3;font-size:16px}
 .arc{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
   border-radius:9px;padding:8px 10px;margin-bottom:6px;min-height:52px}
-.arc .an{flex:1;font-size:13px}
-.arc .an small{display:block;color:var(--dim);font-size:11px}
+.arc .an{flex:1;font-size:16px}
+.arc .an small{display:block;color:#98a1b3;font-size:14px}
+/* what the last search or question turned up, under the row that was tapped */
+.got{margin:-2px 0 10px 10px;padding-left:10px;border-left:2px solid var(--accent)}
+.got .clue{margin-bottom:6px}
+.got .kept{font-size:16px;color:var(--accent);padding:0 2px 2px}
+.bn .new{display:inline-block;min-width:22px;margin-left:7px;padding:0 6px;border-radius:11px;background:var(--accent);
+  color:#06222a;font-size:15px;line-height:22px;font-weight:800;letter-spacing:0}
+/* the first visit only: the aim of the game, and the room to open first */
+.goal{font-size:18px;line-height:1.3;font-weight:700;color:var(--warm);margin:0 2px 10px}
+.row.start{border-color:var(--accent)}
+.row.start .nm small{color:var(--accent);font-weight:700}
+.act.start{background:var(--accent);border-color:var(--accent);color:#06222a;font-weight:800;animation:beckon 1.3s ease-in-out infinite}
+.act.start i{color:#06222a}
+@keyframes beckon{0%,100%{box-shadow:0 0 0 0 rgba(90,209,230,.55)}50%{box-shadow:0 0 0 9px rgba(90,209,230,0)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .fade{animation:fi .16s ease-out}
 @keyframes fi{from{opacity:0}to{opacity:1}}
@@ -1642,9 +1670,9 @@ function wrapText(s, box, size, lsEm) {
   return { lines: lines.length, widest: widest };
 }
 var TITLE_TIERS = [
-  { cls: "", size: 14, ls: 0.06 },
-  { cls: "t1", size: 12.5, ls: 0.03 },
-  { cls: "t2", size: 11, ls: 0.01 }
+  { cls: "", size: 16, ls: 0.06 },
+  { cls: "t1", size: 14.5, ls: 0.03 },
+  { cls: "t2", size: 13, ls: 0.01 }
 ];
 var TITLE_MAX_LINES = 2;
 /* the biggest tier that fits in two lines. Returns an index into TITLE_TIERS. */
@@ -1661,12 +1689,11 @@ function titleFits(title, box) {
   var m = wrapText(title, box, t.size, t.ls);
   return m.lines <= TITLE_MAX_LINES && m.widest <= box;
 }
-/* what the header actually leaves for the title: the two ghost buttons at their
-   real label widths, the gaps and the page padding. */
-function headerTitleBox(clientWidth, leftLabel, rightLabel) {
-  var btn = function (s) { return Math.max(48, textWidth(s, 10, 0.09) + 16); };
-  var chrome = btn(leftLabel) + btn(rightLabel) + 12 + 20;
-  return Math.max(96, clientWidth - chrome);
+/* what the header actually leaves for the title: two 48px picture buttons (the
+   words Arcade and Options were 10px and took the title's room), the gaps and
+   the page padding. */
+function headerTitleBox(clientWidth) {
+  return Math.max(96, clientWidth - 48 - 48 - 12 - 20);
 }
 /* every title the generator can ever produce, for the fit gate */
 function allTitles() {
@@ -2826,13 +2853,13 @@ function suiteTitle(T, S) {
     S.textWidth("THE CONSERVATORY", 14, 0.06) > S.textWidth("THE HALL", 14, 0.06));
   T.eq("a short line does not wrap", S.wrapText("THE HALL", 220, 14, 0.06).lines, 1);
   T.assert("a long line does wrap", S.wrapText("THE CONSERVATORY ARRANGEMENT", 150, 14, 0.06).lines > 1);
-  var box390 = S.headerTitleBox(390, "Arcade", "Options");
-  var box320 = S.headerTitleBox(320, "Arcade", "Options");
+  var box390 = S.headerTitleBox(390);
+  var box320 = S.headerTitleBox(320);
   T.assert("the header leaves the title real room at 390", box390 >= 200, "box " + box390.toFixed(0));
   T.assert("the header box shrinks with the screen", box320 < box390);
   var titles = S.allTitles(), i, w, worst = "", bad;
   [390, 375, 360, 320].forEach(function (cw) {
-    var box = S.headerTitleBox(cw, "Arcade", "Options");
+    var box = S.headerTitleBox(cw);
     bad = 0;
     for (i = 0; i < titles.length; i++) if (!S.titleFits(titles[i], box)) { bad++; worst = titles[i]; }
     T.eq("every case title fits the header at " + cw, bad, 0, worst);
@@ -2841,7 +2868,8 @@ function suiteTitle(T, S) {
   for (i = 0; i < titles.length; i++) if (titles[i].length > longest.length) longest = titles[i];
   T.eq("the longest title is the one we think it is", longest, "The Conservatory Arrangement");
   T.eq("a short title keeps the biggest type", S.titleTier("The Hall Debt", box390), 0);
-  T.assert("a narrow screen steps the type down", S.titleTier(longest, box320) > 0);
+  T.eq("the longest title keeps the biggest type down to 320", S.titleTier(longest, box320), 0);
+  T.assert("a narrower screen steps the type down", S.titleTier(longest, S.headerTitleBox(280)) > 0);
   T.assert("no title ever needs more than two lines", S.wrapText(longest,
     box320, S.TITLE_TIERS[S.titleTier(longest, box320)].size,
     S.TITLE_TIERS[S.titleTier(longest, box320)].ls).lines <= 2);
@@ -3009,6 +3037,9 @@ var UI = {
   possibilities: "possibilities remain",
   fromYourMarks: "from your marks, not from the truth",
   journal: "What you have",
+  goal: "Somebody in this house did it. Find out who, with what, where and when.",
+  startHere: "Start here",
+  keptOnBoard: "Kept on your Board.",
   nothingYet: "Nothing yet. Search a room or talk to somebody.",
   haloHint: "Tap a note to see which cells it speaks to.",
   weapon: "Weapon",
@@ -3229,7 +3260,7 @@ function startCase(seed, isDaily, keepResume, mode) {
   APP.mode = { tier: cs.tier, liar: !!cs.liar };
   APP.isDaily = !!isDaily;
   APP.st = newGame(cs);
-  APP.selClue = -1;
+  APP.selClue = -1; APP.got = null; APP.fresh = 0; VIEW.main = null;
   if (keepResume && keepResume.seed === cs.seed && (keepResume.tier || "standard") === cs.tier &&
       !!keepResume.liar === !!cs.liar) APP.st = deserializeState(keepResume, cs);
   APP.counted = APP.st.status !== "play";
@@ -3238,22 +3269,33 @@ function startCase(seed, isDaily, keepResume, mode) {
 
 function persistResume() {
   if (!APP.cs) return;
-  patchSave({ resume: APP.st.status === "play" ? serializeState(APP.st) : null });
+  var r = APP.st.status === "play" ? serializeState(APP.st) : null;
+  if (r && APP.first) r.first = 1;   // opened and left before the first find: the first room is still pointed at next time
+  patchSave({ resume: r });
 }
 
 /* ================== render ================== */
+function iconButton(label, path) {
+  var b = el("button", "ghost"), pic = el("span");
+  pic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + "</svg>";
+  b.appendChild(pic); b.appendChild(el("span", "vh", label));
+  return b;
+}
 function render() {
   var app = document.getElementById("app");
+  // the list is its own scroller now, and it is rebuilt on every tap: keep its place
+  var where = VIEW.tab === APP.tab && VIEW.main ? VIEW.main.scrollTop || 0 : 0;
+  VIEW.got = null;
   clear(app);
 
   var hd = el("div", "hd");
-  var bx = el("button", "ghost", UI.exit); bx.onclick = function () { SWS_EXIT(); };
+  var bx = iconButton(UI.exit, '<path d="M15 5l-7 7 7 7"/>'); bx.onclick = function () { SWS_EXIT(); };
   var titleText = APP.cs ? APP.cs.title : "Blackout";
   var cw = document.documentElement.clientWidth || 390;
-  var ttl = el("div", ("ttl " + TITLE_TIERS[titleTier(titleText, headerTitleBox(cw, UI.exit, UI.options))].cls).replace(/\s+$/, ""), titleText);
+  var ttl = el("div", ("ttl " + TITLE_TIERS[titleTier(titleText, headerTitleBox(cw))].cls).replace(/\s+$/, ""), titleText);
   var sub = modeLabel(APP.cs);
   if (sub) ttl.appendChild(el("span", "sub", sub));
-  var bo = el("button", "ghost", UI.options); bo.onclick = openOptions;
+  var bo = iconButton(UI.options, '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'); bo.onclick = openOptions;
   hd.appendChild(bx); hd.appendChild(ttl); hd.appendChild(bo);
   app.appendChild(hd);
 
@@ -3271,39 +3313,69 @@ function render() {
   else if (APP.tab === "board") renderBoard(main);
   else renderFile(main);
   app.appendChild(main);
+  VIEW.main = main; VIEW.tab = APP.tab;
 
   var bn = el("div", "bn");
   [["case", UI.tabCase], ["board", UI.tabBoard], ["file", UI.tabFile]].forEach(function (t) {
     var b = el("button", APP.tab === t[0] ? "on" : "", t[1]);
-    b.onclick = function () { APP.tab = t[0]; APP.selClue = -1; render(); };
+    if (t[0] === "board" && APP.fresh > 0) b.appendChild(el("span", "new", String(APP.fresh)));
+    b.onclick = function () { APP.tab = t[0]; APP.selClue = -1; APP.got = null; if (t[0] === "board") APP.fresh = 0; render(); };
     bn.appendChild(b);
   });
   app.appendChild(bn);
+  if (where) main.scrollTop = where;
+  if (VIEW.got && VIEW.got.scrollIntoView) VIEW.got.scrollIntoView({ block: "nearest" });
 
   if (APP.st.status !== "play" && !APP.revealShown) { APP.revealShown = true; openReveal(); }
 }
 
+/* ⛔ WHAT YOU FOUND IS SHOWN WHERE YOU LOOKED (8 Dec). A search used to spend an action, grey out its button and
+   put the clue on another tab that was off the screen: a new player saw a number fall and nothing else. */
+function showGot(main, kind, i) {
+  var g = APP.got;
+  if (!g || g.kind !== kind || g.i !== i || !g.ids.length) return;
+  var box = el("div", "got");
+  g.ids.forEach(function (id) {
+    var c = el("div", "clue");
+    c.appendChild(el("span", "tx", clueText(APP.cs.pool[id])));
+    box.appendChild(c);
+  });
+  if (g.first) box.appendChild(el("div", "kept", UI.keptOnBoard));
+  main.appendChild(box);
+  VIEW.got = box;
+}
+/* the room a first time player is pointed at: the first one with something in it */
+function startRoom() {
+  var i;
+  if (!APP.first) return -1;
+  for (i = 0; i < 6; i++) if (APP.cs.place.rooms[i].length) return i;
+  return -1;
+}
+
 function renderCase(main) {
+  var begin = startRoom();
+  if (begin >= 0) main.appendChild(el("div", "goal", UI.goal));
   var brief = el("div", "brief" + (APP.cs.liar ? " lying" : ""));
   BRIEF.forEach(function (line) { brief.appendChild(el("div", null, line)); });
   if (APP.cs.liar) brief.appendChild(el("div", "warn", UI.liarBrief));
-  main.appendChild(el("h2", null, UI.brief));
+  if (begin < 0) main.appendChild(el("h2", null, UI.brief));
   main.appendChild(brief);
 
   main.appendChild(el("h2", null, UI.rooms));
   ROOMS.forEach(function (r, i) {
-    var row = el("div", "row");
+    var row = el("div", "row" + (i === begin ? " start" : ""));
     var nm = el("div", "nm");
     nm.appendChild(el("b", null, r.n));
-    nm.appendChild(el("small", null, r.staffOnly ? "staff key only" : "open to the house"));
+    nm.appendChild(el("small", null, i === begin ? UI.startHere : r.staffOnly ? "staff key only" : "open to the house"));
     row.appendChild(nm);
     var done = APP.st.searched.indexOf(i) >= 0;
-    var b = el("button", "act" + (done ? " done" : ""));
+    var b = el("button", "act" + (done ? " done" : "") + (i === begin ? " start" : ""));
     b.appendChild(el("span", null, done ? UI.searched : UI.search));
     if (!done) b.appendChild(el("i", null, UI.oneAction));
     b.onclick = function () { roomTone(i); doAction({ k: "search", r: i }); };
     row.appendChild(b);
     main.appendChild(row);
+    showGot(main, "room", i);
   });
 
   main.appendChild(el("h2", null, UI.people));
@@ -3331,6 +3403,7 @@ function renderCase(main) {
     };
     row.appendChild(bp);
     main.appendChild(row);
+    showGot(main, "said", i);
   });
 }
 
@@ -3355,9 +3428,9 @@ function renderBoard(main) {
   halo[APP.boardTab].forEach(function (c) { hset[c] = 1; });
 
   var wrap = el("div", "gridwrap"), g = el("div", "grid");
-  g.appendChild(el("div", "hc", ""));
+  g.appendChild(el("div", "hc" + (APP.boardTab === "t" ? "" : " up"), ""));
   var i, c;
-  for (i = 0; i < 6; i++) g.appendChild(el("div", "hc", colLabel(APP.boardTab, i)));
+  for (i = 0; i < 6; i++) g.appendChild(el("div", "hc" + (APP.boardTab === "t" ? "" : " up"), colLabel(APP.boardTab, i)));
   for (c = 0; c < 6; c++) {
     g.appendChild(el("div", "rh", SUSPECTS[c].n));
     for (i = 0; i < 6; i++) {
@@ -3522,6 +3595,10 @@ function doAction(act) {
   var got = APP.st.found.length - before;
   var inv = res.events.filter(function (e) { return e.e === "invalid"; })[0];
   if (inv) { toast(invalidText(inv.why)); return; }
+  APP.got = { kind: act.k === "search" ? "room" : "said", i: act.k === "search" ? act.r : act.s,
+    ids: APP.st.found.slice(before), first: APP.first };
+  APP.fresh = (APP.fresh || 0) + got;
+  if (got > 0) APP.first = false;
   tick(APP.st.actionsLeft <= 4);
   buzz(10);
   if (got > 0) { pluck(AMIN[1], 0.7); pluck(AMIN[5], 0.5, "sine", 0.08); }
@@ -3559,7 +3636,9 @@ function openAccuse() {
   if (APP.st.status !== "play") { openReveal(); return; }
   var sel = { c: -1, w: -1, r: -1, t: -1 };
   overlay(function (box, close) {
+    box.className = "ovbox held";
     function draw() {
+      var where = box.scrollTop || 0;
       clear(box);
       box.appendChild(el("h3", null, UI.accuse));
       [["c", UI.whoDidIt, SUSPECTS.map(function (x) { return x.n; })],
@@ -3568,6 +3647,7 @@ function openAccuse() {
        ["t", UI.when, TIMES]].forEach(function (grp) {
         box.appendChild(el("h2", null, grp[1]));
         var p = el("div", "pick");
+        p.setAttribute("data-k", grp[0]);
         grp[2].forEach(function (label, i) {
           var b = el("button", sel[grp[0]] === i ? "on" : "", label);
           b.onclick = function () { sel[grp[0]] = i; tick(false); draw(); };
@@ -3576,7 +3656,8 @@ function openAccuse() {
         box.appendChild(p);
       });
       var ready = sel.c >= 0 && sel.w >= 0 && sel.r >= 0 && sel.t >= 0;
-      box.appendChild(el("div", "empty", UI.confirmAccuse));
+      var foot = el("div", "foot"), two = el("div", "two");
+      foot.appendChild(el("div", "empty", UI.confirmAccuse));
       var go = el("button", "wide", UI.makeAccusation);
       if (!ready) go.setAttribute("disabled", "disabled");
       go.onclick = function () {
@@ -3587,10 +3668,11 @@ function openAccuse() {
         recordResult();
         close(); APP.revealShown = false; render();
       };
-      box.appendChild(go);
       var cn = el("button", "wide sec", UI.cancel);
       cn.onclick = close;
-      box.appendChild(cn);
+      two.appendChild(cn); two.appendChild(go);
+      foot.appendChild(two); box.appendChild(foot);
+      if (where) box.scrollTop = where;
     }
     draw();
   });
@@ -3794,7 +3876,9 @@ function openOptions() {
 /* ================== 10. BOOT ================== */
 function boot() {
   var save = loadSave();
-  APP = { save: save, tab: "case", boardTab: "w", selClue: -1, revealShown: false, cs: null, st: null };
+  APP = { save: save, tab: "case", boardTab: "w", selClue: -1, revealShown: false, cs: null, st: null,
+    /* a first visit: nothing saved at all. An older build always left a resume behind, with no mark in it */
+    first: save.resume ? !!save.resume.first : !save.stats.cases && !save.archive.length };
   AUDIO.on = save.settings.sound;
   AUDIO.vol = save.settings.volume;
 
@@ -3844,7 +3928,7 @@ function boot() {
 
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=3").catch(function () {});
+      navigator.serviceWorker.register("./sw.js?v=4").catch(function () {});
     }
   } catch (e) {}
 }

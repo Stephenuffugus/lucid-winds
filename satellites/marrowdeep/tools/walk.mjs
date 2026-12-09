@@ -153,7 +153,7 @@ async function walk(key, size, W) {
       if (!h || h.hidden) return null;
       const L = (window.MD_DEV.data().lines || {}).coach || {};
       for (const k in L) {
-        const rx = new RegExp('^' + L[k].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(\\d+)') + '$');
+        const rx = new RegExp('^' + L[k].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{boss\}/g, '(.+)').replace(/\{\w+\}/g, '(\\d+)') + '$');
         if (rx.test(h.textContent)) return k;
       }
       return 'unknown';

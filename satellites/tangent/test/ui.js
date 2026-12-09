@@ -47,9 +47,21 @@ const ok = (n, c, extra) => c ? (pass++, console.log("  ok   " + n))
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   URL = `http://127.0.0.1:${server.address().port}/index.html`;
   const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
-  for(const vp of VIEWPORTS){
-    console.log(`\n[${vp.w}x${vp.h}]`);
-    const page = await browser.newPage();
+  // These checks are about a player with a save: the whole palette, the gauge and
+  // Clear deck. A clean browser is a new hand since 2026-12-08 and has less on
+  // screen, so a page is given an old save unless it asks to be new.
+  const blankPage = browser.newPage.bind(browser);
+  browser.newPage = async hand => {
+    const p = await blankPage();
+    if(hand !== "new") await p.evaluateOnNewDocument(() => {
+      try{ if(!localStorage.getItem("tangent.save.v4")) localStorage.setItem("tangent.save.v4", '{"v":4,"lv":{},"tutor":{},"opt":{}}'); }catch(e){}
+    });
+    return p;
+  };
+  for(const vp of [{ w: 375, h: 667, hand: "new" }, { w: 320, h: 568, hand: "new" }, ...VIEWPORTS]){
+    console.log(`\n[${vp.w}x${vp.h}${vp.hand ? " new hand" : ""}]`);
+    const page = await browser.newPage(vp.hand);
+    if(vp.hand){ await page.goto(URL); await page.evaluate(() => localStorage.clear()); }
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     page.on("console", m => { if(m.type() === "error") errors.push(m.text()); });

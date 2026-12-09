@@ -20,8 +20,8 @@ const { base, close } = await serve();
 
 async function shoot(size) {
   const { browser, page } = await open(base, { width: size, height: size, deviceScaleFactor: 1 });
-  await page.evaluate(() => localStorage.setItem('lw_swell_v1',
-    JSON.stringify({ v: 1, mood: 'dawn', tilt: 0, motion: 1, seen: { how: 1 } })));
+  await page.evaluate(() => { localStorage.setItem('lw_swell_first', '3'); localStorage.setItem('lw_swell_v1',
+    JSON.stringify({ v: 1, mood: 'dawn', tilt: 0, motion: 1, seen: { how: 1 } })); });
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.SWELL_DEV && window.SWELL_DEV.frames() > 2, { timeout: 30000 });
   const put = (type, id, x, y) => page.evaluate((type, id, x, y) => {

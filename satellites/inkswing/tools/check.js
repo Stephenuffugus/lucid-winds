@@ -23,7 +23,8 @@ const FAST = process.argv.includes('--fast');
 
 const GATES = [
   { name: 'sim', cmd: ['sim.js', '--test'], need: 'INKSWING TEST OK' },
-  { name: 'lint', cmd: ['tools/lint.mjs'], need: 'LINT OK' }
+  { name: 'lint', cmd: ['tools/lint.mjs'], need: 'LINT OK' },
+  { name: 'outlines', cmd: ['test/outlines.mjs'], need: 'OUTLINES OK' }
 ];
 const BROWSER_GATES = [
   { name: 'fling', cmd: ['test/fling.mjs'], need: 'FLING OK' },

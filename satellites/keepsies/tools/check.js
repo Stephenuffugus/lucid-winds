@@ -40,6 +40,7 @@ const GATES = [
   { name: 'placement',    cmd: ['test/placement.mjs'],    need: 'PLACEMENT OK' },
   { name: 'circle',       cmd: ['test/circle.mjs'],       need: 'CIRCLE OK' },
   { name: 'flick',        cmd: ['test/flick.mjs'],        need: 'FLICK OK' },
+  { name: 'lesson',       cmd: ['test/lesson.mjs'],       need: 'LESSON OK' },
   { name: 'camwatch',     cmd: ['test/camwatch.mjs'],     need: 'CAMWATCH OK' },
   { name: 'astra_in',     cmd: ['tools/astra_in.mjs', '--check'], need: 'ASTRA IN OK' },
   { name: 'plates',       cmd: ['test/plates.mjs'], need: 'PLATES OK' },

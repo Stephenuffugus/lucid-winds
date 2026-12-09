@@ -166,6 +166,16 @@ function layoutGates() {
     if (v === null) fails.push("no " + spec[1] + " on " + spec[0]);
     else if (v < FLOOR) fails.push(spec[0] + " " + spec[1] + " is " + v + "px, floor is " + FLOOR);
   });
+  // 8 Dec: what a player reads is 16px or more on a phone, and no label is under 13px
+  ["\nbody", ".brief", ".row .nm b", ".row .nm small", ".danger", ".bn button", ".tabs button", ".grid .hc", ".grid .hc.up", ".grid .rh",
+   ".clue .tx", ".empty", ".pick button", ".wide", ".stamp", ".optrow span", ".toast", ".dz", ".dz small", ".arc .an", ".got .kept"].forEach(function (sel) {
+    var v = cssPx(sel, "font-size");
+    if (v === null || v < 16) fails.push(sel + " is " + v + "px type, wants 16");
+  });
+  (CSS.match(/font-size:[0-9.]+px/g) || []).forEach(function (f) { if (parseFloat(f.slice(10)) < 13) fails.push("a label is " + f); });
+  // the board inside a 360px phone, and only the list scrolls (the clock, Accuse and the tabs stay)
+  if (rowHead + 6 * cellMin > 358) fails.push("the board needs " + (rowHead + 6 * cellMin) + "px, a 360 phone has 358");
+  if (!/height:100dvh/.test(cssRule("#app") || "") || !/min-height:0/.test(cssRule("\nmain") || "")) fails.push("the page scrolls instead of the list");
   // the title must be allowed to wrap instead of truncating
   var ttl = cssRule(".hd .ttl") || "";
   if (/white-space:\s*nowrap/.test(ttl)) fails.push("the case title is still set to nowrap");

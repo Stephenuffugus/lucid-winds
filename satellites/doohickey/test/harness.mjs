@@ -134,6 +134,22 @@ export const dragEnd = (page, x, y) => page.evaluate((x, y) => {
   el.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y }));
 }, x, y);
 
+/* A finger: the browser's own touch input (CDP), not an event made up in the
+   page. It goes through hit testing, touch-action and the browser's scrolling,
+   which is where a drag on a phone can die. */
+export async function fingerDrag(page, x0, y0, x1, y1, steps = 12) {
+  const c = await page.createCDPSession();
+  const put = (type, x, y) => c.send('Input.dispatchTouchEvent', { type,
+    touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y), id: 1 }] });
+  await put('touchStart', x0, y0);
+  for (let i = 1; i <= steps; i++) {
+    await put('touchMove', x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps);
+    await new Promise(r => setTimeout(r, 20));
+  }
+  await put('touchEnd', x1, y1);
+  await c.detach();
+}
+
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function waitFrames(page, n) {
   const now = await page.evaluate(() => window.DOOHICKEY_TEST.frames());

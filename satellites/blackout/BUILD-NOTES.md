@@ -7,6 +7,12 @@ Game id `blackout`, accent cold cyan `#5ad1e6`, portal category `puzzle`, icon ð
 Files: `index.html` (whole game), `sim.js` (node runner), `domsmoke.js` (dom stub
 smoke test), `sw.js`, `manifest.webmanifest`, this file.
 
+**8 Dec 2026, for phones.** Only the list scrolls (the clock, Accuse and the tabs stay; the page used to scroll and the
+Board tab sat 400 px under a 390 x 844 screen). Everything read is 16 px or more, labels 13 or more, and the board fits a
+360 phone (`sim.js --layout` holds all of it). What a search or a question turned up is shown under the row that was tapped,
+and the Board tab counts the notes not looked at yet. A first visit only (nothing saved, or a resume marked `first`) is told
+the aim and pointed at one room with something in it, until the first find. Case seeds, saves and share links are unchanged.
+
 **Second pass, 2026-08-16 (deepening).** What changed, in the order it was done:
 
 1. **The case title no longer truncates.** It rendered "THE EVENING BUSINE..." on a

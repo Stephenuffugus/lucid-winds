@@ -21,6 +21,8 @@
     var ok = t.v === 1 && t.total > 0 && t.total <= 100;
     var total = ok ? Math.floor(t.total) : ROOMS[room].n;
     var done = ok ? Math.max(0, Math.min(total, Math.floor(t.done) || 0)) : 0;
+    /* a room that starts a part played set again shows it as not begun, at the size it will open at */
+    if (!ROOMS[room].keeps && done < total) { done = 0; total = ROOMS[room].n; }
     var collected = (Array.isArray(s.collect) ? s.collect.length : 0) + (a.settles > 0 ? a.settles : 0);
     /* a set played through: the tally counted one, or the room's own collection holds something a whole set earned
        (so a set played before the tally existed counts too) */
@@ -74,6 +76,6 @@
     if (framed) { e.preventDefault(); try { window.parent.postMessage({ sws: 'close' }, '*'); } catch (x) { /* nothing to close */ } return; }
     if (document.referrer.indexOf('/portal') >= 0 && history.length > 1) { e.preventDefault(); history.back(); }
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208b').catch(function () {});
   window.HALL = { ready: true, state: state };
 })();

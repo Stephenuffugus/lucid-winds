@@ -67,9 +67,13 @@ for (const size of SIZES) {
   await check('#btnMenu', 'the menu');
   await check('#btnRec', 'REC', 56);
   const line = await dev(() => {
-    const el = document.getElementById('firstLine');
-    return { text: el.textContent.trim(), shown: !el.classList.contains('gone') };
+    const el = document.getElementById('firstLine'), box = document.getElementById('firstWords');
+    const r = box.getBoundingClientRect(), H = window.innerHeight;
+    return { text: el.textContent.trim(), shown: !box.classList.contains('gone'),
+      top: r.top, bottom: r.bottom, crest: H * (0.74 - window.waveHeight(window.CONFIG.WAVES[0])) };
   });
+  say(line.top >= 0 && line.bottom < line.crest - 12, tag + '  the first words stand over the wave and off its crest ('
+    + line.bottom.toFixed(0) + ' against ' + line.crest.toFixed(0) + ')');
   say(line.shown && line.text.length > 10, tag + '  the first boot line is on the podium and nothing else is');
   say(!/[-‐-―−!]/.test(line.text), tag + '  and it carries no dash and no exclamation point');
 

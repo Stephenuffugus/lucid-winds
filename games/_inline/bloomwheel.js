@@ -9,6 +9,10 @@
  * the /play/bloomwheel.html shell only. To keep them aligned,
  * re-run scripts/extract_inline_games.js whenever index.html's
  * inline game block is edited.
+ *
+ * 8 Dec 2026: this copy now differs from the hub on purpose (it opens on the
+ * wheel alone, tools one tap down, KEEP THIS BLOOM once something is drawn).
+ * Re-running the extractor would undo that: carry these edits over first.
  * ════════════════════════════════════════════════════════════════════ */
 (function(){
   'use strict';
@@ -27,7 +31,13 @@
     var beatCount=0,activeBeat=0,aCtx=null,mGain=null,nextBT=0,beatInt=60/bpm,schTimer=null;
     var PAL=[{r:74,g:124,b:53},{r:122,g:179,b:86},{r:212,g:168,b:67},{r:232,g:220,b:200},{r:196,g:122,b:122},{r:91,g:155,b:213},{r:160,g:120,b:180},{r:74,g:124,b:53}];
   
-    ms(a,'<span id="BWbpm">90 BPM</span> · <span id="BWsym">8</span>-fold');mm(a);
+    ms(a,'<span id="BWsym">8</span> petals<span id="BWbpm" style="display:none">90 BPM</span>');mm(a);
+    // A first visit: no rules card dismissed and no bloom ever kept. Only then
+    // do the ghost petals, the gold dot and the two spoken hints appear.
+    var newHere=false;
+    try{newHere=!localStorage.getItem('sws_dir_bloomwheel')&&!(_gr&&_gr().bloomwheel);}catch(e){}
+    var ink=0,ready=false,kept=false;
+    if(newHere)sm('Draw on the turning wheel with your finger.');
   
     // Canvas. touch-action:pan-y lets the browser claim vertical scroll
     // gestures before the canvas sees them, so the Keeper can scroll the
@@ -137,7 +147,11 @@
       if(_bwDrawingPath){e.preventDefault();var r=canvas.getBoundingClientRect();_bwCustomPath.push({x:(p.x-r.left)/W,y:(p.y-r.top)/H});return}
       if(!drawing)return;
       e.preventDefault();
-      var l=toLocal(p.x,p.y);drawSym(lastX,lastY,l.x,l.y);lastX=l.x;lastY=l.y}
+      var l=toLocal(p.x,p.y);drawSym(lastX,lastY,l.x,l.y);
+      var was=ink;ink+=Math.sqrt((l.x-lastX)*(l.x-lastX)+(l.y-lastY)*(l.y-lastY));
+      lastX=l.x;lastY=l.y;
+      if(was===0||kept){kept=false;_bwButtons()}
+      if(!ready&&ink>radius*0.8){ready=true;_bwButtons();if(newHere)sm('Your bloom is ready. Keep it, or draw more.')}}
     function onU(e){
       if(_bwDrawingPath&&_bwCustomPath.length>2){_bwDrawingPath=false;sm('Custom path set ('+_bwCustomPath.length+' points)');return}
       drawing=false}
@@ -182,9 +196,19 @@
       colorPh+=dt*0.02;if(colorPh>1)colorPh-=1;
       ctx.fillStyle='#0d100c';ctx.fillRect(0,0,W,H);
       ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.strokeStyle='rgba(74,124,53,0.18)';ctx.lineWidth=1;ctx.stroke();
-      ctx.strokeStyle='rgba(74,124,53,0.10)';ctx.lineWidth=0.5;
+      ctx.strokeStyle='rgba(122,179,86,0.22)';ctx.lineWidth=1;
       var step=(Math.PI*2)/symmetry;
-      for(var i=0;i<symmetry;i++){var ga=step*i+rotAngle;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ga)*radius,cy+Math.sin(ga)*radius);ctx.stroke()}
+      for(var i=0;i<symmetry;i++){var ga=step*i+rotAngle;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ga)*radius,cy+Math.sin(ga)*radius);ctx.stroke();
+        ctx.beginPath();ctx.arc(cx+Math.cos(ga)*radius,cy+Math.sin(ga)*radius,3,0,Math.PI*2);ctx.fillStyle='rgba(212,168,67,0.6)';ctx.fill()}
+      if(newHere&&ink===0){
+        // ghost petals that turn with the wheel (never part of the saved picture)
+        ctx.save();ctx.translate(cx,cy);ctx.rotate(rotAngle);ctx.strokeStyle='rgba(212,168,67,0.38)';ctx.lineWidth=2;
+        for(var gp=0;gp<symmetry;gp++){ctx.rotate(step);ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(radius*0.28,-radius*0.4,0,-radius*0.78);ctx.quadraticCurveTo(-radius*0.28,-radius*0.4,0,0);ctx.stroke()}
+        ctx.restore();
+        var pr=11+Math.sin(ts*0.005)*3;
+        ctx.beginPath();ctx.arc(cx,cy+radius*0.55,pr+9,0,Math.PI*2);ctx.strokeStyle='rgba(212,168,67,0.55)';ctx.lineWidth=2;ctx.stroke();
+        ctx.beginPath();ctx.arc(cx,cy+radius*0.55,pr,0,Math.PI*2);ctx.fillStyle='rgba(212,168,67,0.9)';ctx.fill();
+      }
       ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fillStyle='rgba(212,168,67,0.45)';ctx.fill();
       ctx.save();ctx.translate(cx,cy);ctx.rotate(rotAngle);ctx.translate(-cx,-cy);ctx.drawImage(bufC,0,0,W,H);ctx.restore();
       // Draw custom path preview
@@ -208,46 +232,48 @@
     var palDiv=document.createElement('div');palDiv.style.cssText='display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:6px 4px';
     _bwPalette.forEach(function(c){
       var sw=document.createElement('div');
-      sw.style.cssText='width:clamp(28px,8vw,36px);height:clamp(28px,8vw,36px);border-radius:50%;background:'+c+';cursor:pointer;border:3px solid rgba(0,0,0,0.3);box-shadow:0 1px 4px rgba(0,0,0,0.3);transition:transform .12s,border-color .12s';
+      sw.style.cssText='width:48px;height:48px;border-radius:50%;background:'+c+';cursor:pointer;border:3px solid rgba(0,0,0,0.3);box-shadow:0 1px 4px rgba(0,0,0,0.3);transition:transform .12s,border-color .12s';
       sw.onclick=function(){_BWColor(c);palDiv.querySelectorAll('div').forEach(function(d){d.style.borderColor='rgba(0,0,0,0.3)';d.style.transform='scale(1)'});sw.style.borderColor='var(--gold)';sw.style.transform='scale(1.2)'};
       palDiv.appendChild(sw);
     });
     // Auto color rainbow button
     var autoSw=document.createElement('div');
     autoSw.id='BWautoSw';
-    autoSw.style.cssText='width:clamp(28px,8vw,36px);height:clamp(28px,8vw,36px);border-radius:50%;background:conic-gradient(#c07070,#e8a050,#c8a84b,#7ab356,#5bafd4,#9b59b6,#c07070);cursor:pointer;border:3px solid var(--gold);box-shadow:0 1px 4px rgba(0,0,0,0.3);transition:transform .12s;transform:scale(1.2)';
+    autoSw.style.cssText='width:48px;height:48px;border-radius:50%;background:conic-gradient(#c07070,#e8a050,#c8a84b,#7ab356,#5bafd4,#9b59b6,#c07070);cursor:pointer;border:3px solid var(--gold);box-shadow:0 1px 4px rgba(0,0,0,0.3);transition:transform .12s;transform:scale(1.2)';
     autoSw.onclick=function(){_bwUserColor=null;palDiv.querySelectorAll('div').forEach(function(d){d.style.borderColor='rgba(0,0,0,0.3)';d.style.transform='scale(1)'});autoSw.style.borderColor='var(--gold)';autoSw.style.transform='scale(1.2)'};
     palDiv.appendChild(autoSw);
-    a.appendChild(palDiv);
   
-    var ctrlDiv=mc(a);
+    // Under the wheel: nothing but TOOLS until something is drawn. Then CLEAR
+    // and KEEP THIS BLOOM. Colours, petals, brush and the rest are in #BWtools.
+    var actDiv=document.createElement('div');
+    actDiv.style.cssText='display:flex;gap:6px;padding:12px 0 6px;justify-content:center;align-items:stretch;flex-wrap:wrap';
+    actDiv.innerHTML='<button class="gb" id="BWclr" onclick="_BWClear()" style="display:none;min-height:56px;padding:0 10px;letter-spacing:0.02em;border-color:rgba(217,107,75,0.35);color:#e8a090">✕ CLEAR</button>'
+      +'<button class="gb" id="BWkeep" onclick="_BWKeep()" style="display:none;min-height:56px;padding:0 12px;font-size:0.75rem;letter-spacing:0.02em;border:2px solid var(--gold);color:var(--gold);background:rgba(200,168,75,0.14)">KEEP THIS BLOOM</button>'
+      +'<button class="gb" id="BWmoreTog" onclick="_BWMore()" style="min-height:56px;padding:0 12px;letter-spacing:0.02em">TOOLS</button>';
+    a.appendChild(actDiv);
+    var toolDiv=document.createElement('div');toolDiv.id='BWtools';toolDiv.style.display='none';
+    a.appendChild(toolDiv);
+    toolDiv.appendChild(palDiv);
+    function _bwButtons(){
+      var c=document.getElementById('BWclr'),k=document.getElementById('BWkeep');
+      if(c)c.style.display=ink>0?'':'none';
+      if(k){k.style.display=ready?'':'none';k.textContent=kept?'NEW BLOOM':'KEEP THIS BLOOM'}
+    }
+    // One button, two steps: keep the picture, then start a fresh bloom.
+    window._BWKeep=function(){
+      if(kept){window._BWClear();sm('');return}
+      if(window._BWSave()){kept=true;_bwButtons();sm('Kept. The picture is in your downloads.')}
+    };
+  
+    var ctrlDiv=mc(toolDiv);
     var _bls='display:block;font-size:clamp(0.62rem,2vw,0.72rem);color:var(--muted);margin-top:2px;letter-spacing:0.04em';
-    // Primary controls — always visible. Stephen: 'bloom wheel should have
-    // a few of the most important buttons at the top or readily available
-    // like, clear.' CLEAR + SAVE now live with the petals row so players
-    // never have to open MORE to wipe or mint a mandala.
-    //   Row 1: petals + draw mode + brush (stroke-by-stroke dials)
-    //   Row 2: CLEAR + SAVE (essential actions) + MORE toggle
-    //   Row 3: secondary drawer (BPM, music, path, freeze)
     ctrlDiv.innerHTML='<div style="display:flex;gap:6px;padding:6px 0;flex-wrap:wrap;justify-content:center">'
       +'<button class="gb" style="'+_bbs+'" onclick="_BWS(4)" id="BWs4">4<span style="'+_bls+'">PETALS</span></button>'
       +'<button class="gb gon" style="'+_bbs+'" onclick="_BWS(8)" id="BWs8">8<span style="'+_bls+'">PETALS</span></button>'
       +'<button class="gb" style="'+_bbs+'" onclick="_BWS(12)" id="BWs12">12<span style="'+_bls+'">PETALS</span></button>'
       +'<button class="gb gon" style="'+_bbs+';min-width:clamp(100px,28vw,130px)" onclick="_BWMirror()" id="BWmir">✿ MANDALA<span style="'+_bls+'">DRAW MODE</span></button>'
       +'<button class="gb" style="'+_bbs+'" onclick="_BWBrush()" id="BWbr">● 3<span style="'+_bls+'">BRUSH</span></button>'
-      +'</div>'
-      // Essentials row — CLEAR + SAVE promoted out of the accordion so
-      // they're a single tap away. MORE OPTIONS toggle sits with them.
-      // 2026-05-13: dropped position:sticky;bottom:0. Stephen: "the clear
-      // button in bloom wheel moves as i scroll so it stacks on other
-      // buttons and looks like shit." The sticky row floated over the
-      // MORE accordion contents on scroll. Now flows inline like the rest.
-      +'<div style="display:flex;gap:6px;padding:8px 4px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(13,16,12,.92);border-top:1px solid rgba(74,124,53,.15);margin:0 -12px">'
-      +'<button class="gb" style="'+_bbs+';border-color:rgba(217,107,75,0.35);color:#e8a090" onclick="_BWClear()">✕ CLEAR<span style="'+_bls+'">CANVAS</span></button>'
-      +'<button class="gb" style="'+_bbs+';border-color:rgba(200,168,75,0.4);color:var(--gold);background:rgba(200,168,75,0.08)" onclick="_BWSave()">💾 SAVE<span style="'+_bls+'">IMAGE</span></button>'
-      +'<button class="gb" style="min-height:48px;padding:0.35rem 0.9rem;font-size:0.7rem;letter-spacing:0.1em;background:rgba(26,31,23,.6);border:1px solid rgba(74,124,53,.2);border-radius:8px;" onclick="_BWMore()" id="BWmoreTog">▼ MORE</button>'
-      +'</div>'
-      +'<div id="BWmoreRow" style="display:none;gap:6px;padding:6px 0;flex-wrap:wrap;justify-content:center">'
+      +'<button class="gb" style="'+_bbs+';border-color:rgba(200,168,75,0.4);color:var(--gold)" onclick="_BWSave()">💾 SAVE<span style="'+_bls+'">IMAGE</span></button>'
       +'<button class="gb" style="'+_bbs+';min-width:clamp(88px,24vw,110px)" onclick="_BWPath()" id="BWpath">◯ SPIN<span style="'+_bls+'">PATH</span></button>'
       +'<button class="gb" style="'+_bbs+'" onclick="_BWBpm(-10)">◀ SLOWER<span style="'+_bls+'">BPM</span></button>'
       +'<button class="gb" style="'+_bbs+'" onclick="_BWBpm(10)">FASTER ▶<span style="'+_bls+'">BPM</span></button>'
@@ -255,11 +281,12 @@
       +'<button class="gb" style="'+_bbs+';min-width:clamp(88px,24vw,110px)" onclick="_BWFreeze()" id="BWfrz">❄ FREEZE<span style="'+_bls+'">ROTATION</span></button>'
       +'</div>';
     window._BWMore=function(){
-      var r=document.getElementById('BWmoreRow');if(!r)return;
-      var on=r.style.display==='flex';
-      r.style.display=on?'none':'flex';
+      var r=document.getElementById('BWtools');if(!r)return;
+      var show=r.style.display==='none';
+      r.style.display=show?'':'none';
       var tog=document.getElementById('BWmoreTog');
-      if(tog)tog.innerHTML=(on?'▼':'▲')+' MORE';
+      if(tog)tog.textContent=show?'CLOSE TOOLS':'TOOLS';
+      if(show&&r.scrollIntoView)r.scrollIntoView({block:'nearest'});
     };
   
     window._BWS=function(n){symmetry=n;document.getElementById('BWsym').textContent=n;
@@ -285,7 +312,7 @@
       else{_bwDrawingPath=false;cx=W/2;cy=H/2}
     };
     window._BWFreeze=function(){spinOn=!spinOn;var btn=document.getElementById('BWfrz');if(btn){btn.textContent=spinOn?'❄ FREEZE':'▶ RESUME';btn.className='gb'+(spinOn?'':' gon')}sm(spinOn?'Spinning':'Frozen, screenshot or save')};
-    window._BWClear=function(){bufX.clearRect(0,0,bufC.width,bufC.height);rotAngle=0;strokes=0;_bwCustomPath=[];_bwDrawingPath=false;_bwPathIdx=0;_bwPathT=0;cx=W/2;cy=H/2;var pb=document.getElementById('BWpath');if(pb)pb.textContent='◯ SPIN';sm('Canvas cleared')};
+    window._BWClear=function(){bufX.clearRect(0,0,bufC.width,bufC.height);rotAngle=0;strokes=0;ink=0;ready=false;kept=false;_bwButtons();_bwCustomPath=[];_bwDrawingPath=false;_bwPathIdx=0;_bwPathT=0;cx=W/2;cy=H/2;var pb=document.getElementById('BWpath');if(pb)pb.textContent='◯ SPIN';sm('Canvas cleared')};
     // Track whether this session has already minted a hash so save can't
     // be tap-farmed for unlimited Sunbeams. Same pattern as pixelgarden.
     var _bwWonThisSession=false;
@@ -301,6 +328,7 @@
       _playWin();sm('Mandala saved');
       if(g&&g.firstWin){_e('game_win');_sr('bloomwheel',{w:true,s:Math.round((Date.now()-startT)/1000)});}
       else _e('milestone');
+      return true;
     };
   
     // Hash earning — 1 per 60 seconds of active drawing (track interval so we can clear on teardown)

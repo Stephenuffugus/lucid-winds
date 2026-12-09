@@ -120,10 +120,10 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 .tile{flex:0 0 auto;width:56px;height:56px;border:3px solid var(--ink);border-radius:12px;
   background:var(--paper);position:relative;padding:0;font-family:inherit}
 /* a finger's drag out of the drawer is the game's, not the browser's: with the default here the browser took
-   every touch drag for a scroll and sent pointercancel, so on a phone no part ever left the drawer. The landscape
-   dock scrolls sideways, so sideways stays the browser's there. */
+   every touch drag for a scroll and sent pointercancel, so on a phone no part ever left the drawer. The same holds
+   with the phone on its side: pan-x there lost every drag flatter than 45 degrees, the pale marble's own way to the
+   shelf too. slideDrawer moves the drawer under a finger that stays in it. */
 .tile{touch-action:none}
-@media (orientation:landscape){.tile{touch-action:pan-x}}
 .tile canvas{width:100%;height:100%;display:block;border-radius:9px}
 .tile .n{position:absolute;right:-4px;top:-6px;min-width:22px;height:22px;border-radius:11px;
   background:var(--ink);color:var(--paper);font-size:.7rem;font-weight:700;line-height:22px;text-align:center}
@@ -299,7 +299,7 @@ html:not(.classic) .btn.ghost{color:var(--ink);border-color:#8C7A52}
       <p class="lede">Drag parts from the tray. Turn them with the dial.</p>
       <p class="lede">Press GO and watch.</p>
       <p class="lede">Tap to stop and fix it.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261208a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261208b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -2441,6 +2441,7 @@ function fitCanvas() {
     if (tr) { tr.style.top = ''; tr.style.height = ''; }
   }
   placeStop();
+  if (el('handles').classList.contains('on')) showHandles();   /* the phone was turned with a part chosen */
 }
 /* ⛔ STOP NEVER SITS ON THE BELL (Play queue round two). In landscape STOP lives top centre because the top centre
    is sky, but The Fan and the Balloon hangs its bell up there and a running machine had half the goal under the
@@ -2961,7 +2962,7 @@ function drawScene(ctx, world, level, touched) {
 }
 
 /* ========================= 17. THE GAME ========================= */
-var STAMP = '20261208a';
+var STAMP = '20261208b';
 var G = {
   screen: 'title', levelId: 0, machine: newMachine(), world: null, level: null,
   running: false, touched: [], result: null, runT: 0, sandbox: -1
@@ -3352,7 +3353,7 @@ function boot() {
   /* the ghost follows the finger even after it leaves the tray tile, so the
      move and up listeners live on the window, not on the tile */
   window.addEventListener('pointermove', function (e) {
-    if (GHOST && GHOST.from < 0 && GHOST.id === e.pointerId) { slideDrawer(e.clientY); updateGhost(e.clientX, e.clientY); }
+    if (GHOST && GHOST.from < 0 && GHOST.id === e.pointerId) { slideDrawer(e.clientX, e.clientY); updateGhost(e.clientX, e.clientY); }
   });
   /* a drag the browser takes back leaves no red shape behind */
   window.addEventListener('pointercancel', function (e) { if (GHOST && GHOST.id === e.pointerId) GHOST = null; });
@@ -3905,18 +3906,38 @@ function partAt(wx2, wy2) {
   }
   return best;
 }
+/* Where the four buttons of a chosen part stand.
+   ⛔ 72 px ABOVE the part, clamped inside the viewport. Under the finger is
+   under the thumb, and a thumb hides what it is pressing.
+   ⛔ AND NEVER ON GO. With the phone on its side GO, undo and the menu are along
+   the top of the board, so a part set high had its buttons over half of GO.
+   When the place above would touch one of them, or the part itself, the row
+   goes 72 px BELOW the part, and lower still if it must. `keep` holds the
+   buttons to stay off, GO last, so GO has the last word. */
+function handleSpot(px, py, w, hh, W, H, keep) {
+  var x = Math.round(clamp(px - w / 2, 8, W - w - 8)), low = H - hh - 90, i, y, clear;
+  function at(mid) { return Math.round(clamp(mid - hh / 2, 8, low)); }
+  function on(q) { return x < q.right + 6 && x + w > q.left - 6 && y < q.bottom + 6 && y + hh > q.top - 6; }
+  y = at(py - 72);
+  clear = y + hh < py - 20;
+  for (i = 0; i < keep.length; i++) if (on(keep[i])) clear = false;
+  if (clear) return { x: x, y: y };
+  y = at(py + 72);
+  for (i = 0; i < keep.length; i++) {
+    if (on(keep[i])) y = Math.round(keep[i].bottom + 9 <= low ? keep[i].bottom + 9 : keep[i].top - hh - 9);
+  }
+  return { x: x, y: y };
+}
 function hideHandles() { el('handles').classList.remove('on'); }
 function showHandles() {
-  if (SEL < 0 || G.running) { hideHandles(); return; }
+  if (SEL < 0 || SEL >= G.machine.parts.length || G.running) { hideHandles(); return; }
   var p = G.machine.parts[SEL];
   var h = el('handles');
   h.classList.add('on');
-  /* ⛔ 72 px ABOVE the part, clamped inside the viewport. Under the finger is
-     under the thumb, and a thumb hides what it is pressing. */
-  var px = sx(p.x), py = sy(p.y) - 72;
-  var w = h.offsetWidth || 216, hh = h.offsetHeight || 48;
-  h.style.left = Math.round(clamp(px - w / 2, 8, V.W - w - 8)) + 'px';
-  h.style.top = Math.round(clamp(py - hh / 2, 8, V.H - hh - 90)) + 'px';
+  var keep = ['btnUndo', 'btnRedo', 'btnMenu', 'btnGo'].map(function (id) { return el(id).getBoundingClientRect(); });
+  var at = handleSpot(sx(p.x), sy(p.y), h.offsetWidth || 216, h.offsetHeight || 48, V.W, V.H, keep);
+  h.style.left = at.x + 'px';
+  h.style.top = at.y + 'px';
 }
 function buildHandles() {
   el('handles').innerHTML =
@@ -3967,12 +3988,16 @@ function trayPointerDown(e, type) {
   GHOST = { type: type, x: w.x, y: w.y, rot: 0, flip: 0, from: -1, ok: false, id: e.pointerId };
   updateGhost(e.clientX, e.clientY);
 }
-/* the upright drawer can hold a row below the fold (the sandbox on a short phone): a finger that stays inside the
-   drawer slides it, a finger that leaves it carries the part */
-function slideDrawer(py) {
+/* the upright drawer can hold a row below the fold (the sandbox on a short phone), and the dock of a phone on its side
+   can be longer than the screen: a finger that stays inside the drawer slides it, a finger that leaves it carries the
+   part */
+function slideDrawer(px, py) {
   var t = el('tray'), q = t.getBoundingClientRect();
-  if (V.portrait && GHOST.py !== undefined && py > q.top && py < q.bottom) t.scrollTop += GHOST.py - py;
-  GHOST.py = py;
+  if (GHOST.py !== undefined && py > q.top && py < q.bottom) {
+    if (V.portrait) t.scrollTop += GHOST.py - py;
+    else t.scrollLeft += GHOST.px - px;
+  }
+  GHOST.px = px; GHOST.py = py;
 }
 function updateGhost(px, py) {
   if (!GHOST) return;

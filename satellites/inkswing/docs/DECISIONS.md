@@ -367,3 +367,28 @@ remove, and let the palette fold into it"; "adjust" needs Stephen's word.
   seconds, draw a figure at least 0.25 round on the first throw, press FINISH and the glowing KEEP, and have one drawing
   in the folio inside sixty seconds. Ten of ten: roundness 0.33 to 0.85, kept at 12.3 to 14.4 s.
 - **Words not changed:** the first hint still reads "Grab the brass bob. Throw it."; the hand shows the how.
+
+## The outlines: what a drawing is for (2026-12-08)
+
+- **The smudge.** The first lesson's ghost was 23 seconds of the figure in grey at 0.20: every swing over the last one. It
+  is gone. An OUTLINE (19C) is one clear pencil line, the first full swing of one throw on the Single, closed exactly.
+- **How near.** The first full swing of the player's throw is laid beside it. A point of the outline with the line
+  within `tol` of it turns brass, live; once the ink is dry (the pen stopped, FINISH, or twelve seconds in) the foot of the
+  paper says "Your line followed 8 of 10 parts." and either "That is the egg." or the one thing most wrong with it ("Yours
+  is too flat."). Seven parts is a match, four for the egg, which is a stranger's first throw. The whole figure is not measured: a swing that dies away fills its own
+  inside, and would pass over any outline drawn there. It is a measure of one throw, not a score: no best, no tries, no clock.
+  Ten seconds later, or at KEEP, the words and the outline fade and nothing lies over the drawing.
+- **The first tolerance lied.** At 90 units a line plainly leaning away from the egg read "10 of 10" (seen in the shot). It is 55,
+  about 18 px, and the egg asks for fewer parts instead.
+- **The hand draws the egg.** A flick carries the bob along for about 0.09 s before it is let go, so the hand now pulls out and
+  a little up, and each ring sits that far back from where its throw is let go. The gate's own clumsy copy, 400 throws through
+  the sim: the egg matched 82 in 100 with the old pull, 89 with the new. The hand's new path was not shot in a browser.
+- **The shelf.** Six tiles in the throw strip's row, only while the sheet is empty (the strip has the row after that), and
+  not during the first lesson, so the first screen gained no buttons. A tap lays an outline and sets the Single's two
+  lengths for it, with a ring where to let go and an arrow for the flick; a second tap puts it away and puts the sheet
+  back as it was. Nothing is laid for a player who did not ask, except the egg on a stranger's first sheet.
+- **Free drawing is what it was.** An outline is not in the throw list, so it is not in the link, the folio or the poster.
+  Changing the rig, a length or the tray puts it away. The SIM block is untouched. Matches live in the save's own `seen`.
+- **The words.** The first hint was "Grab the brass bob. Throw it."; it is "Draw this egg. Pull the bob out, then flick it down."
+- **The gate.** `test/outlines.mjs`, node only: every outline's own throw follows ten parts of ten and stays on the paper; a
+  clumsy copy (30 px off, 25 degrees off, 30 percent slow) matches every one of them more often than not, and the egg 170 times in 200 or more.
