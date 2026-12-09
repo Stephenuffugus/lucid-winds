@@ -550,6 +550,7 @@ class ArcPaddle{
 
 /* ═══════════════════════════ MATCH / ARENA ═══════════════════════════ */
 const SPEEDUP=1.035, PARALLEL_MIN=0.30;
+const FIRST_BALL=0.6, FIRST_SPREAD=0.5;   // the opening serve: pace against the normal serve, and how much of its random angle it keeps
 class Match{
   constructor(cfg){
     this.cfg=cfg; this.W=cfg.W; this.H=cfg.H;
@@ -587,9 +588,19 @@ class Match{
     const b=new Ball(this.W/2,this.H/2,this.cfg.ballR);
     b.speed=this.baseSpeed; this.balls.push(b);
     this.rally=0;
-    this.cfg.serve(this,b,this.server);      // aim the first ball
+    // First-ball law (job 285, 9 Dec 2026). The opening serve used to fly AWAY from the player; the
+    // machine sent it back faster and angled, and a new player was scored on before they had found the
+    // bat (main's build, a clumsy player on Rookie: scored on inside 5 s in up to 4 of 5 opening points
+    // on a phone on its side). Now the first serve of a MATCH comes TO the player, straight-ish and at
+    // FIRST_BALL of the normal pace; the first touch of a bat puts it back to the normal pace (gentle,
+    // see onPaddleHit), and every later serve is exactly as before.
+    const open=(this.served===0);
+    this.cfg.serve(this,b,open?'ai':this.server);      // aim the first ball ('ai' serves toward the player)
+    if(open){ const a=Math.atan2(b.vy,b.vx), toward=(this.cfg.id==='survival')?Math.PI/2:Math.round(a/(Math.PI/2))*(Math.PI/2);
+      b.setDir(toward+(a-toward)*FIRST_SPREAD, this.baseSpeed*FIRST_BALL); b.gentle=true; }
     for(let k=1;k<n;k++){ const nb=new Ball(this.W/2,this.H/2,this.cfg.ballR); nb.speed=this.baseSpeed;
-      const a=Math.atan2(b.vy,b.vx)+ (k%2?1:-1)*0.4*Math.ceil(k/2); nb.setDir(a,this.baseSpeed); this.balls.push(nb); }
+      // the opening Multiball sends the two extra balls to the machine, so they come back one at a time
+      const a=Math.atan2(b.vy,b.vx)+(open?Math.PI:0)+ (k%2?1:-1)*0.4*Math.ceil(k/2); nb.setDir(a,this.baseSpeed); this.balls.push(nb); }
     // Dead-air fix. The full 3-2-1 belongs at the top of a MATCH. Doing it again
     // after every point cost 3.0s per point — over 40 seconds of a first-to-7
     // with no ball on the table, which is the one way this is worse than the
@@ -796,6 +807,7 @@ class Match{
     const tx=-hit.ny, ty=hit.nx;                       // tangent
     const off=clamp(((hit.px-c.x)*tx+(hit.py-c.y)*ty)/((pad.len? pad.len/2 : pad.R*pad.spanA/2)||1),-1,1);
     let sp=Math.hypot(b.vx,b.vy);
+    if(b.gentle){ b.gentle=false; sp=Math.max(sp,this.baseSpeed); }   // the slow opening ball leaves a bat at the normal pace
     b.vx+=tx*off*sp*0.55; b.vy+=ty*off*sp*0.55;
     const pv=pad.velVec(); b.vx+=pv.x*0.22; b.vy+=pv.y*0.22;
     // english: the paddle's sideways motion at contact loads SPIN — flick
