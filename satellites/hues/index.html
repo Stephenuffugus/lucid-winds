@@ -773,6 +773,9 @@ function coachTouched(){if(!G||!G.coachWait)return;G.coachWait=false;coachHand.c
 function renderCoach(){if(!G||!G.coach)return;const dE=dEofHSV(G.guess,G.cur.target),pct=matchPct(dE),ok=dE<=G.cur.tol;
   cbFill.style.width=pct+"%";cbFill.classList.toggle("ok",ok);cbPct.textContent=pct+"%";cbLine.style.left=matchPct(G.cur.tol)+"%";}
 function startGame(mode){ac(); /* resume audio on user gesture */
+  /* the song card belongs to the menu's break. A card that came up between the finger going down on a mode and the click
+     stayed into the round, docked over LOCK IT IN; the shared module's own fold puts it away (as its Later does) */
+  const mc=document.getElementById("sws-music-card");if(mc&&mc.style.display!=="none"&&window.SWSMusic&&typeof SWSMusic.fold==="function"){try{SWSMusic.fold();}catch(e){}}
   let rng,rounds,lives,label,diff=Store.g(K.diff)||"normal",vseed;
   if(mode==="daily"){rng=mulberry32(dailySeed());rounds=CONFIG.roundsPerSet;lives=Infinity;label="DAILY #"+dailyNumber();diff="normal";}
   else if(mode==="versus"){vseed=(Math.random()*1e9)>>>0;rng=mulberry32(vseed);rounds=CONFIG.roundsPerSet;lives=Infinity;label="P1 · VERSUS";diff="normal";}
