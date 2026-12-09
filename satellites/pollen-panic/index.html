@@ -131,6 +131,7 @@
         <p><b>STEER</b> with <span class="forTouch">a swipe</span><span class="forKeys">the arrow keys</span>.</p>
         <p><b>MUNCH</b> every seed to clear the garden and move up a level.</p>
         <p><b>DODGE</b> the pests. One touch costs a life, and the run ends when all three are gone. Petal Rush is timed instead.</p>
+        <p><b>BREEZE</b>: the wind blows as you set out and each time you munch a quarter of the garden. The pests go home to rest till it drops.</p>
         <p><b>BLOOMS</b> in the corners wilt the pests. Munch wilted pests back to back for big chains.</p>
         <p><b>GUST</b> sends every loose pest home at once. You earn more gusts as your score climbs.</p>
         <p><b>PETALS</b> drop as you play. Spend them on new modes and skins in the Nursery.</p>
@@ -366,6 +367,7 @@ let chompFlip=false;
 const SFX={
   chomp(){chompFlip=!chompFlip;const base=380+Math.min(chain,80)*6;blip(chompFlip?base:base*1.25,null,0.06,"square",0.05);},
   gust(){blip(150,900,0.35,"sawtooth",0.12);},
+  breeze(){blip(140,320,0.7,"triangle",0.05);setTimeout(()=>blip(320,160,0.6,"triangle",0.04),350);},
   bigchain(){[659,784,988,1319].forEach((f,i)=>setTimeout(()=>blip(f,null,0.14,"triangle",0.1),i*80));},
   bloom(){blip(300,900,0.25,"sawtooth",0.07);},
   pest(){blip(500,1400,0.18,"square",0.09);setTimeout(()=>blip(700,1800,0.15,"square",0.07),70);},
@@ -382,13 +384,17 @@ const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 let T=24,TY=24,TS=24,offMaze=null;/* T: a cell's width, TY: its height, TS: the size critters and seeds are drawn at (all three equal on a wide screen, see sizeCanvas) */
 let mode="menu",gameMode="classic";
 let score=0,lives=3,level=1,seedsLeft=0,seedsEaten=0,runPetals=0;
-let chompT=0,freezeT=0,modeTimer=0,modeIdx=0,frightT=0,superT=0,eatChain=0;
+let chompT=0,freezeT=0,frightT=0,superT=0,eatChain=0;
 let msgT=0,msgTxt="",extraLifeGiven=false,globT=0,rushTime=0,lastTickSec=-1;
 let chain=0,chainT=0,gustN=1,nextGustAt=2500,drones=[],crumbs=[],fullBloomed=false;
 let runStats={seeds:0,chainMax:0,pests:0,berries:0,clears:0};
 let fruit={active:false,t:0,taken:[],x:0,y:0,dir:"left",moving:false};
 let particles=[];
-const WAVES=[7,20,7,20,5,20,5,1e9];
+/* The pests' rest comes from the garden, not from a clock (9 Dec 2026; before, a table of seconds the famous arcade game
+   used, with every pest turning round at each switch). A BREEZE blows as each try begins and again each time a quarter of
+   the garden's seeds is munched, for BREEZE_S seconds: the pests go home to the middle to rest and come out again, one
+   by one, once it drops. */
+const BREEZE_S=6;let breezeT=0,breezeQ=0;
 function theme(){return THEMES[save.theme];}
 function skin(){return SKINS[save.skin];}
 let CUR=MAZE_A,grid=[],totalSeeds=0;
@@ -437,7 +443,7 @@ function buildGrid(){
   CUR=mazeForLevel();
   grid=CUR.rows.map(r=>r.split(""));totalSeeds=0;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(grid[y][x]==="."||grid[y][x]==="o")totalSeeds++;
-  seedsLeft=totalSeeds;seedsEaten=0;
+  seedsLeft=totalSeeds;seedsEaten=0;breezeQ=0;
   fruit={active:false,t:0,taken:[],x:FRUIT_POS.x,y:FRUIT_POS.y,dir:"left",moving:gameMode==="meadow"};
   drones=[];crumbs=[];
   const nD=level>=3?Math.min(4,1+Math.floor(level/2)):level===2?1:0;/* Jul 17: L2 gets 1 drone (was 2), L3+ unchanged */
@@ -566,7 +572,7 @@ function startGame(gm){
   document.getElementById("over").classList.add("hidden");
 }
 function resetPositions(){
-  player=mkPlayer();mkPests();modeTimer=WAVES[0];modeIdx=0;frightT=0;superT=0;eatChain=0;
+  player=mkPlayer();mkPests();breezeT=BREEZE_S;frightT=0;superT=0;eatChain=0;
 }
 function msg(t){msgTxt=t;msgT=1.6;}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,2200);}
@@ -575,7 +581,7 @@ function togglePause(){
   else if(mode==="paused"){mode="play";msgT=0;}
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="play")togglePause();});
-function ghostMode(){return (frightT>0||superT>0)?"fright":(modeIdx%2===0?"scatter":"chase");}
+function ghostMode(){return (frightT>0||superT>0)?"fright":(breezeT>0?"scatter":"chase");}
 function addScore(n){
   score+=n;
   while(score>=nextGustAt){if(gustN<3){gustN++;msg("GUST READY!");}nextGustAt+=2500;}
@@ -589,6 +595,8 @@ function eatAt(){
   const c=grid[py][px];
   if(c==="."||c==="o"){
     grid[py][px]=" ";seedsLeft--;seedsEaten++;runStats.seeds++;
+    const q=Math.floor(seedsEaten*4/totalSeeds); /* a quarter of the garden munched: the breeze blows */
+    if(q>breezeQ&&seedsLeft>0){breezeQ=q;breezeT=BREEZE_S;SFX.breeze();msg("BREEZE!");}
     chain++;chainT=1.2;runStats.chainMax=Math.max(runStats.chainMax,chain);
     let pts=c==="o"?50:10;
     if(chain>0&&chain%25===0){pts+=100;msg("CHAIN "+chain+"!");}
@@ -675,11 +683,7 @@ function update(dt){
   }
   if(frightT>0)frightT-=dt;
   if(superT>0){superT-=dt;if(superT<=0)eatChain=0;}
-  if(frightT<=0&&superT<=0){
-    modeTimer-=dt;
-    if(modeTimer<=0){modeIdx++;modeTimer=WAVES[Math.min(modeIdx,WAVES.length-1)];
-      pests.forEach(p=>{if(p.state==="free")p.dir=OPP[p.dir];});}
-  }
+  if(frightT<=0&&superT<=0&&breezeT>0)breezeT-=dt; /* a bloom holds the breeze, as it held the old clock */
   if(gameMode==="rush"){
     rushTime-=dt;
     const s=Math.ceil(rushTime);
@@ -882,6 +886,13 @@ function globTrail(dt){
   particles=particles.filter(p=>p.life>0).slice(-40);
 }
 function drawParticles(){
+  if(breezeT>0){ /* the breeze: a few pale streaks drift across the garden */
+    ctx.strokeStyle="rgba(220,232,200,.22)";ctx.lineWidth=Math.max(1,TS*0.07);ctx.lineCap="round";
+    const w=cv.width,len=T*2.5,a=Math.min(1,breezeT,BREEZE_S-breezeT+0.01);ctx.globalAlpha=Math.max(0,a);
+    for(let i=0;i<7;i++){const y=(i*2.9+1.3)*TY,x=((globT*T*7+i*w*0.37)%(w+len))-len;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*0.5,y-TY*0.25,x+len,y);ctx.stroke();}
+    ctx.globalAlpha=1;
+  }
   for(const p of particles){
     const a=p.life/p.max,cx=p.x*T,cy=p.y*TY;
     ctx.globalAlpha=a*0.8;
