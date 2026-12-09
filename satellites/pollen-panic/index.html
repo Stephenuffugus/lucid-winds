@@ -455,10 +455,11 @@ const PEST_DEFS=[
 let pests=[];
 /* Jul 17 gentle-start: levels 1-2 stagger the pest releases (L1 doubles the
    waits, L2 x1.5) and slow the pests (see pestEase). Level 3+ is untouched. */
+function homeX(i){return HOUSE.x+0.5+(i-1.5)*0.75;} /* each pest's own spot at home, so all four show while they rest */
 function pestEase(){return level===1?0.82:level===2?0.9:1;}
 function mkPests(){
   const rel=level===1?2:level===2?1.5:1;
-  pests=PEST_DEFS.map((d,i)=>({...d,i,x:(i===0?HOUSE.x:HOUSE.x+(i-2))+0.5,y:HOUSE.y+0.5,
+  pests=PEST_DEFS.map((d,i)=>({...d,i,x:homeX(i),y:HOUSE.y+0.5,
     dir:"left",state:"house",relT:d.release*rel,bobT:Math.random()*3,awake:true}));
 }
 
@@ -758,7 +759,7 @@ function update(dt){
   for(const p of pests){
     p.bobT+=dt;
     if(p.state==="house"){
-      p.relT-=dt;p.y=HOUSE.y+0.5+Math.sin(p.bobT*4)*0.18;
+      p.relT-=dt;p.y=HOUSE.y+0.5+Math.sin(p.bobT*4)*0.18;p.x+=(homeX(p.i)-p.x)*Math.min(1,dt*3);
       if(p.relT<=0&&!restMode())p.state="exit";continue; /* while they rest, nobody leaves home */
     }
     if(p.state==="blown"){ /* carried back along its own path by a bloom's gust */
