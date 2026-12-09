@@ -89,6 +89,34 @@ const codes = out => out.map(o => o.thrown ? 'thrown' : o.ok ? (o.traded === tru
     return [y(A, ra), y(B, rb), y(A, ra), y(B, rb)]
   }, (w, out) => { assert.equal(w.store.rows('cwTrades').length, 1); assert(out[0].traded === out[2].traded && out[1].traded === out[3].traded); return fair(w, out) })
 
+  // ── across two tables of one person ──
+  const two = async w => {
+    const a = yes(await w.ask(A, issue(pics[7]))), b = yes(await w.ask(B, issue(pics[8]))); w.a = a; w.b = b
+    w.t1 = await w.sit(A, B); w.t2 = await w.sit(A, C); return w
+  }
+  await race('one card put on two of one person\'s tables at the same moment', async w => {
+    await two(w)
+    return [w.go(A, { op: 'tradeTable', sid: w.t1, rev: w.s(w.t1).rev, cards: [w.a.cardId] }), w.go(A, { op: 'tradeTable', sid: w.t2, rev: w.s(w.t2).rev, cards: [w.a.cardId] })]
+  }, (w, out) => {
+    const on = [w.t1, w.t2].filter(s => w.s(s).sides.host.some(e => e.cardId === w.a.cardId)).length
+    assert(on <= 1, 'the card is on ' + on + ' tables'); return codes(out)
+  })
+  await race('a trade on table 1 against putting the same card on table 2', async w => {
+    await two(w); yes(await w.put(A, w.t1, [w.a.cardId])); yes(await w.put(B, w.t1, [w.b.cardId])); yes(await w.say(A, w.t1))
+    return [w.go(B, { op: 'tradeConfirm', sid: w.t1, rev: w.s(w.t1).rev, yes: true }), w.go(A, { op: 'tradeTable', sid: w.t2, rev: w.s(w.t2).rev, cards: [w.a.cardId] })]
+  }, (w, out) => {
+    assert(!(out[0].traded && out[1].ok), 'traded on table 1 AND laid on table 2'); return codes(out)
+  })
+  await race('both tables confirmed at once after one card reached both (the front door forced, as job 271 did)', async w => {
+    await two(w); yes(await w.put(A, w.t1, [w.a.cardId])); const c2 = yes(await w.ask(A, { op: 'addCopy', artId: w.a.artId })); yes(await w.put(A, w.t2, [c2.cardId]))
+    w.store.plant('cwSessions/' + w.t2, Object.assign({}, w.s(w.t2), { sides: { host: w.s(w.t1).sides.host, guest: [] } }))
+    w.eye.book.tables.set('cwSessions/' + w.t2 + '#' + w.s(w.t2).rev, JSON.stringify([[w.a.cardId], []]))
+    yes(await w.say(A, w.t1)); yes(await w.say(A, w.t2))
+    return [w.go(B, { op: 'tradeConfirm', sid: w.t1, rev: w.s(w.t1).rev, yes: true }), w.go(C, { op: 'tradeConfirm', sid: w.t2, rev: w.s(w.t2).rev, yes: true })]
+  }, (w, out) => {
+    assert.equal(out.filter(o => o.traded).length, 1); assert.equal(w.card(w.a.cardId).trades, 1); return codes(out)
+  })
+
   // ── retries ──
   await one('a "take back my yes" with the same request id as the yes: the server answers "ok" and keeps the yes', async w => {
     const a = yes(await w.ask(A, issue(pics[2]))), s = await w.sit(A, B); yes(await w.put(A, s, [a.cardId]))
