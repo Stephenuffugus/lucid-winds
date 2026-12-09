@@ -1833,6 +1833,9 @@ $$('[data-go]').forEach(b=>b.addEventListener('click',()=>{
   UI.show(go);
 }));
 $('#btnPause').addEventListener('click',()=>UI.togglePause());
+/* HIDDEN MEANS STOPPED (9 Dec, job 321): a match in progress when the phone hides the page (another app, the lock button)
+   opens its own pause screen, so the player comes back to Resume and never to a ball already flying at the goal. */
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&game&&running&&game.state!=='paused'&&game.state!=='over') UI.togglePause(); });
 $('#btnResume').addEventListener('click',()=>UI.togglePause());
 $('#btnRematch').addEventListener('click',()=>{ if(game)startMatch(game.modeId, game.campaign!=null?{campaign:game.campaign,diff:CAMPAIGN[game.campaign].diff,target:CAMPAIGN[game.campaign].target}:{diff:S._diff,target:S._target}); });
 $('#swSound').addEventListener('click',function(){S.opt.sound=!S.opt.sound;this.classList.toggle('on',S.opt.sound);save();});

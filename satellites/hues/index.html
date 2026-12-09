@@ -595,7 +595,7 @@ const COPY={
   livesHud:(n,max)=>"Lives "+n+" of "+max,
   runHdr:n=>"This run · "+n+(n===1?" round":" rounds"),
   runRow:(pct,word)=>pct+"% · "+word,
-  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",play:"Play",gotIt:"Got it",
+  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",held:"Drag to go on",play:"Play",gotIt:"Got it",
   goalDone:r=>"Goal complete · +"+r+" coins",newBest:"New best! 🏆",
   notEnough:"Not enough coins",equipped:n=>n+" equipped",
   copied:"Copied to clipboard",cantCopy:"Couldn't copy on this browser",cantCopySelect:"Couldn't copy. Press and hold to select",
@@ -791,7 +791,7 @@ function startGame(mode){ac(); /* resume audio on user gesture */
   coachBar.classList.toggle("on",!!G.coach);screens.game.classList.toggle("coach",!!G.coach);
   applyEquippedBorder();show("game");nextRound();}
 function nextRound(){
-  G.cur=makeRound(G.rng,G.level,G.diff);G.guess={...G.cur.start};G.locked=false;G.idx++;
+  G.cur=makeRound(G.rng,G.level,G.diff);G.guess={...G.cur.start};G.locked=false;G.held=null;G.idx++;
   lockBtn.disabled=false;lockBtn.textContent=COPY.lockIt;G.notes=[];
   $("breakdown").classList.remove("show");
   timeNum.classList.remove("danger");
@@ -837,8 +837,9 @@ bindDrag(pad,(x,y)=>{G.guess.s=x;G.guess.v=1-y;padHandle.style.left=(x*100)+"%";
 bindDrag(strip,x=>{G.guess.h=x*360;stripHandle.style.left=(x*100)+"%";stripHandle.style.background=`hsl(${G.guess.h},100%,50%)`;
   pad.style.backgroundColor=`hsl(${G.guess.h},100%,50%)`;padHandle.style.background=rgbStr(hsv2rgb(G.guess.h,G.guess.s,G.guess.v));renderYours();});
 
-function startTimer(seconds){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.endT=performance.now()+G.dur;G.lastSec=999;
-  timeNum.classList.remove("wait");timeNum.textContent=seconds.toFixed(1);timerBar.style.transform="scaleX(1)";
+function startTimer(seconds,leftMs){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.held=null;   /* leftMs: a held clock going on (job 321) */
+  const left0=leftMs==null?G.dur:Math.min(G.dur,leftMs);G.endT=performance.now()+left0;G.lastSec=999;
+  timeNum.classList.remove("wait");timeNum.textContent=(left0/1000).toFixed(1);timerBar.style.transform="scaleX("+(left0/G.dur)+")";
   const tick=now=>{const left=Math.max(0,G.endT-now),f=left/G.dur;
     timerBar.style.transform="scaleX("+f+")";
     const col=f>CONFIG.timer.warnAt?"var(--ink)":f>CONFIG.timer.badAt?"var(--warn)":"var(--bad)";
@@ -848,13 +849,23 @@ function startTimer(seconds){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.en
     if(sInt!==G.lastSec){G.lastSec=sInt;if(sInt<=3&&sInt>=1){beep(880,0.05,0.05);buzz(28);}}
     if(left<=0){lockGuess(true);return;}G.raf=requestAnimationFrame(tick);};
   G.raf=requestAnimationFrame(tick);}
+/* HIDDEN MEANS STOPPED (9 Dec, job 321). The clock ran on behind a hidden page (another app, the phone locked): ten
+   seconds away came back to "time ran out" and, in Endless, a lost life. Now a running clock stops where it is when the
+   page is hidden, keeps its time left, says "Drag to go on" in its own place (as the first round's "Drag to start"
+   does), and goes on from that time at the next touch anywhere. Nothing else of the round changes. */
+function holdClock(){if(!G||G.locked||G.coachWait||G.held!=null||!G.endT||!screens.game.classList.contains("on"))return;
+  cancelAnimationFrame(G.raf);G.held=Math.max(0,G.endT-performance.now());
+  timeNum.classList.remove("danger");timeNum.style.color="var(--ink)";timeNum.textContent=COPY.held;timeNum.classList.add("wait");}
+function goOnClock(){if(!G||G.held==null||G.locked)return;startTimer(G.cur.time,G.held);}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)holdClock();});
+document.addEventListener("pointerdown",goOnClock,true);   /* first, so a touch on LOCK IT IN locks with the time it had */
 
 const SQ=["⬛","🟨","🟩"];const tierFor=dE=>dE<=CONFIG.tiers.gold?2:dE<=CONFIG.tiers.green?1:0;
 function lockGuess(timeout){if(G.locked)return;G.locked=true;cancelAnimationFrame(G.raf);lockBtn.disabled=true;
   HUES_PLAYED=true;   /* H1 D01: the next return to the menu is a break where a new song may be shown */
   timeNum.classList.remove("danger");
   if(G.coachWait){G.coachWait=false;coachHand.classList.remove("on");timeNum.classList.remove("wait");timeNum.textContent=G.cur.time.toFixed(1);}
-  const dE=dEofHSV(G.guess,G.cur.target),left=G.endT?Math.max(0,(G.endT-performance.now())/1000):0;
+  const dE=dEofHSV(G.guess,G.cur.target),left=G.held!=null?G.held/1000:G.endT?Math.max(0,(G.endT-performance.now())/1000):0;G.held=null;
   const S=CONFIG.score,tol=G.cur.tol,acc=Math.max(0,1-dE/tol),speed=left/G.cur.time,passed=dE<=tol;
   const fine=Math.max(S.fineFloor,tol*S.fineFactor);
   let base=Math.round(acc*acc*S.baseWeight),lockB=0,precB=0,spdB=0;
@@ -1219,7 +1230,7 @@ window._sbCapEarn=function(n,tag){
   // in the portal so it's easy to find; the tap gives the right instructions.)
   var ib=document.getElementById('installLink');
   if(ib){
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209b').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209c').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
     var standalone=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
     if(standalone||window.SWS_IN_TWA){ ib.style.display='none'; } /* the Play app is already installed */
     else{
