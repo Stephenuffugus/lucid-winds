@@ -29,7 +29,8 @@
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5,
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
     thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
-    nearBits: 3,                // this many bits apart or fewer is "the same picture"
+    nearBits: 3,                // this many bits apart or fewer is "the same picture" ...
+    drawingBits: 10,            // ... if the drawing on the paper is this close too (64 here = the spec's plain rule)
     bandList: 4000,             // pictures remembered in one band record; the oldest drop off
     // times
     codeLife: 60 * SECOND, tableIdle: 10 * MINUTE,
@@ -280,12 +281,14 @@
     out.set([0xff, 0xd9], o)
     return out
   }
-  function boxes (img, cols, rows) {                         // the picture shrunk to cols x rows, averaged, as R G B
-    const out = new Float64Array(cols * rows * 3), W = img.width, H = img.height, d = img.data
+  // The picture (or the part of it in "part") shrunk to cols x rows, averaged, as R G B.
+  function boxes (img, cols, rows, part) {
+    const out = new Float64Array(cols * rows * 3), W = img.width, d = img.data
+    const p = part || { x: 0, y: 0, w: W, h: img.height }
     for (let r = 0; r < rows; r++) {
-      const y0 = Math.floor(r * H / rows), y1 = Math.floor((r + 1) * H / rows)
+      const y0 = p.y + Math.floor(r * p.h / rows), y1 = p.y + Math.floor((r + 1) * p.h / rows)
       for (let c = 0; c < cols; c++) {
-        const x0 = Math.floor(c * W / cols), x1 = Math.floor((c + 1) * W / cols)
+        const x0 = p.x + Math.floor(c * p.w / cols), x1 = p.x + Math.floor((c + 1) * p.w / cols)
         let R = 0, G = 0, B = 0
         for (let y = y0; y < y1; y++) for (let p = (y * W + x0) * 4, e = (y * W + x1) * 4; p < e; p += 4) { R += d[p]; G += d[p + 1]; B += d[p + 2] }
         const n = (y1 - y0) * (x1 - x0), o = (r * cols + c) * 3
@@ -296,9 +299,10 @@
   }
   // 64 bits: in 9 x 8 greys, is each grey lighter than the one to its right? "Lighter" means by 2 steps in
   // 255 or more, or the bits of plain white paper would be noise and a saved-again copy would look new.
-  function fingerprint (img) {
-    const p = boxes(img, 9, 8)
-    const grey = function (r, c) { const o = (r * 9 + c) * 3; return p[o] * 0.299 + p[o + 1] * 0.587 + p[o + 2] * 0.114 }
+  const greyAt = function (p, i) { return p[i * 3] * 0.299 + p[i * 3 + 1] * 0.587 + p[i * 3 + 2] * 0.114 }
+  function fingerprint (img, part) {
+    const p = boxes(img, 9, 8, part)
+    const grey = function (r, c) { return greyAt(p, r * 9 + c) }
     let out = ''
     for (let r = 0; r < 8; r++) {
       let byte = 0
@@ -306,6 +310,21 @@
       out += byte.toString(16).padStart(2, '0')
     }
     return out
+  }
+  // Where the drawing is on the paper. In a small drawing on white paper nearly every bit above is just
+  // "paper", so any two of them look the same; the second fingerprint is of the drawing alone.
+  function drawingPart (img) {
+    const cols = img.width / 10, rows = img.height / 10, p = boxes(img, cols, rows), bins = new Array(33).fill(0)
+    for (let i = 0; i < cols * rows; i++) bins[Math.floor(greyAt(p, i) / 8)]++
+    const paper = bins.indexOf(Math.max.apply(null, bins)) * 8 + 4
+    let x0 = cols, x1 = -1, y0 = rows, y1 = -1
+    for (let i = 0; i < cols * rows; i++) {
+      if (Math.abs(greyAt(p, i) - paper) < 16) continue
+      const x = i % cols, y = (i - x) / cols
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+    }
+    if (x1 - x0 < 8 || y1 - y0 < 8) return null                // nothing to speak of: the whole picture counts
+    return { x: x0 * 10, y: y0 * 10, w: (x1 - x0 + 1) * 10, h: (y1 - y0 + 1) * 10 }
   }
   function bitsApart (a, b) {
     let n = 0
@@ -335,7 +354,7 @@
     let img
     try { img = await env.pictures.decode(bytes) } catch (e) { refuse('picture_bad') }
     if (!img || img.width !== CAPS.pictureWidth || img.height !== CAPS.pictureHeight || img.data.length !== img.width * img.height * 4) refuse('picture_size')
-    const facts = { bytes: bytes, sha: sha256(bytes), fp: fingerprint(img), thumb: await thumbOf(img, env.pictures) }
+    const facts = { bytes: bytes, sha: sha256(bytes), fp: fingerprint(img), fp2: fingerprint(img, drawingPart(img)), thumb: await thumbOf(img, env.pictures) }
     if (env.memo) env.memo.set(text, facts)
     return facts
   }
@@ -469,7 +488,9 @@
       if (found[0]) refuse('same_picture')
       let near = null
       found.slice(2).forEach(function (band) {
-        if (band) band.list.split(' ').forEach(function (e) { if (!near && bitsApart(e.slice(0, 16), facts.fp) <= CAPS.nearBits) near = e.slice(16) })
+        if (band) band.list.split(' ').forEach(function (e) {   // each: fingerprint, the drawing's own, artwork
+          if (!near && bitsApart(e.slice(0, 16), facts.fp) <= CAPS.nearBits && bitsApart(e.slice(16, 32), facts.fp2) <= CAPS.drawingBits) near = e.slice(32)
+        })
       })
       // A near repeat may be sent to the reviewer. When the reviewer marks that report "kept", the same
       // person's same picture goes through.
@@ -492,7 +513,7 @@
       c.d.create('cwShas/' + facts.sha, { artId: artId })
       bands.forEach(function (path, n) {
         const list = found[2 + n] ? found[2 + n].list.split(' ') : []
-        list.push(facts.fp + artId)
+        list.push(facts.fp + facts.fp2 + artId)
         c.d.set(path, { list: list.slice(-CAPS.bandList).join(' ') })
       })
       c.d.create(userPath(c.uid) + '/made/' + artId, { title: title, at: c.now })   // how an artist finds it again on a new phone
@@ -886,7 +907,7 @@
   return {
     handle: handle, CAPS: CAPS, SAY: SAY, OPS: Object.keys(OPS).concat('leave'), KEEP: KEEP, isLive: isLive,
     // for the tests and the app's own checks
-    sha256: sha256, toBase64: toBase64, fromBase64: fromBase64, cleanJpeg: cleanJpeg, fingerprint: fingerprint, bitsApart: bitsApart,
+    sha256: sha256, toBase64: toBase64, fromBase64: fromBase64, cleanJpeg: cleanJpeg, fingerprint: fingerprint, drawingPart: drawingPart, bitsApart: bitsApart,
     checkName: function (v) { try { return Object.assign({ ok: true }, checkName(v)) } catch (e) { if (e instanceof Refusal) return no(e.code); throw e } },
     checkTitle: function (v) { try { return { ok: true, title: checkTitle(v) } } catch (e) { if (e instanceof Refusal) return no(e.code); throw e } },
   }

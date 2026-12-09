@@ -146,6 +146,12 @@ const more = {
     const p = issue(flip([0, 20, 40])); assert.equal((await w.ask(B, p)).canAsk, true); no(await w.ask(B, Object.assign({ askReview: true }, p)), 'in_review'); no(await w.ask(B, p), 'in_review')
     const r = w.store.rows('cwReports')[0]; w.store.plant('cwReports/' + r.id, Object.assign({}, r.data, { state: 'kept' })); no(await w.ask(C, p), 'near_picture'); yes(await w.ask(B, p)); no(await w.ask(B, p), 'same_picture')
   },
+  'two small drawings on white paper are two pictures; one saved again is not': async w => {
+    const small = seed => { const di = dice(seed), data = new Uint8ClampedArray(750 * 1050 * 4).fill(255); for (let k = 0; k < 14; k++) { const X = 260 + di.int(200), Y = 420 + di.int(200); for (let y = Y; y < Y + 30; y++) for (let x = X; x < X + 30; x++) data.fill(40, (y * 750 + x) * 4, (y * 750 + x) * 4 + 3) } return { width: 750, height: 1050, data } }
+    const one = b64(pictures.encode(small(1), 80)), two = b64(pictures.encode(small(2), 80)); yes(await w.ask(A, issue(one))); yes(await w.ask(B, issue(two)))
+    assert(core.bitsApart(memo.get(one).fp, memo.get(two).fp) <= 3); no(await w.ask(B, issue(b64(pictures.encode(pictures.decode(Buffer.from(one, 'base64')), 45)))), 'near_picture')
+    return 'whole pictures ' + core.bitsApart(memo.get(one).fp, memo.get(two).fp) + ' bits apart, drawings ' + core.bitsApart(memo.get(one).fp2, memo.get(two).fp2)
+  },
   'taking an artwork down': async w => {
     yes(await w.ask(A, { op: 'addCopy', artId: w.artId })); yes(await w.ask(A, { op: 'retire', cardId: w.artId + '-2' })); no(await w.ask(A, { op: 'removeArtwork', artId: w.artId }), 'not_reviewer')
     yes(await w.ask('UID-rev', { op: 'removeArtwork', artId: w.artId }, { reviewer: true })); const a = w.store.read('cwArtworks/' + w.artId); assert.deepEqual([a.made, a.retired, a.removed, a.status, a.thumb], [2, 1, 1, 'removed', null])
@@ -170,6 +176,12 @@ const more = {
     const s = await w.sit(A, B); yes(await w.put(A, s, ids[A])); yes(await w.put(B, s, ids[B])); yes(await w.say(A, s)); const t = Object.assign({}, w.store.tally); assert.equal(yes(await w.say(B, s)).traded, true)
     assert.deepEqual(w.store.read('cwUsers/' + A).showcase, []); assert(w.store.tally.biggest < 1048576)
     return 'the table record is ' + w.store.tally.biggest + ' bytes of 1048576; the trade read ' + (w.store.tally.reads - t.reads) + ' and wrote ' + (w.store.tally.writes - t.writes) + ' records'
+  },
+  'the core and the store load in a page, with no require': async () => {
+    const page = {}; page.self = page
+    for (const f of ['core.js', 'memstore.js']) require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), page)
+    const store = page.CWMemStore(), env = { run: f => store.run(f), now: () => 1e12, random: n => new Uint8Array(n).fill(7) }
+    yes(Object.assign({}, await page.CWCore.handle(env, { uid: 'u' }, { op: 'join', requestId: 'in-a-page', displayName: 'Page', ageOk: true }))); assert.equal(store.read('cwUsers/u').displayName, 'Page')
   },
   'every answer has words, and plain ones': async () => { Object.keys(core.SAY).forEach(k => { assert(core.SAY[k].length < 110 && !/[—<>]/.test(core.SAY[k]), k) }) },
 }
