@@ -198,6 +198,13 @@ const GEN_MAZES=[
 {"rows":["###################","#o.......#.......o#","#.###.##.#.##.###.#","#.................#","#.###.#.###.#.###.#","#.....#..#..#.....#","####.###.#.###.####","####.#.......#.####","####.#.##=##.#.####","     . #GGG# .     ","####.#.#####.#.####","####.#.......#.####","####.#.#####.#.####","##...#..###..#...##","#.....#..#..#.....#","#.#.#.........#.#.#","#.#...#..#..#...#.#","#...#...###...#...#","##...............##","###o..#.....#..o###","###################"],"start":{"x":9.5,"y":15.5}}
 ];const MAZES=[MAZE_A,MAZE_B,...GEN_MAZES];
 const W=19,H=21,TUNNEL_Y=9,DOOR={x:9,y:8},HOUSE={x:9,y:9},FRUIT_POS={x:9.5,y:11.5},CORNER=0.65;/* turn window 0.45->0.55->0.65 (Jul 17): with the behind-candidate in tryTurn this is a true +-0.65 tile rubber-band corner */
+/* 9 Dec 2026: the side tunnel is gone. Before, the middle row ran out of both sides of every garden and came back on the
+   other (the famous arcade game's own trick). Its ends are hedge now, the lanes beside the middle still cross that row,
+   every seed is still reached and no lane ends blind (all 20 gardens checked). The wrap in wall() and wrapEnt() never
+   fires any more. Best scores made before are kept apart (GARDEN_V). */
+const MIDDLE_ROW="#### . #GGG# . ####";
+for(const m of MAZES)m.rows[TUNNEL_Y]=MIDDLE_ROW;
+const HEAP={x0:7,x1:11,y0:8,y1:10}; /* the compost heap in the middle, where the pests rest (drawn in renderMazeOffscreen) */
 
 /* ============ MODES ============ */
 const MODES={
@@ -240,7 +247,12 @@ const TRAILS={
 };
 
 /* ============ SAVE (window.storage -> localStorage -> memory) ============ */
-let save={petals:0,top:{},missions:null,bests:{classic:0,meadow:0,superb:0,rush:0},
+/* GARDEN_V: the garden's version. 2 since the side tunnel went (9 Dec 2026). Best scores and top runs made before (a
+   save without v) are moved to oldBests and oldTop on the way in: kept on the phone, shown as "before the garden
+   changed", never mixed with new ones and never wiped. */
+const GARDEN_V=2;
+let save={v:GARDEN_V,petals:0,top:{},missions:null,bests:{classic:0,meadow:0,superb:0,rush:0},
+  oldBests:{classic:0,meadow:0,superb:0,rush:0},oldTop:{},
   owned:["ladybug","day","dot","none","classic"],
   skin:"ladybug",theme:"day",seedStyle:"dot",trail:"none",muted:false};
 const store={
@@ -274,14 +286,16 @@ function _pint(v,d){const n=_pnum(v,NaN);return isFinite(n)?Math.round(n):d;}
 function _known(id){return (id in SKINS)||(id in THEMES)||(id in SEEDSTYLES)||(id in TRAILS)||(id in MODES);}
 function _pick(v,tbl,d){return (typeof v==="string"&&(v in tbl))?v:d;}
 function _validateSave(s){
-  const out={petals:0,top:{},missions:null,bests:{classic:0,meadow:0,superb:0,rush:0},
+  const out={v:GARDEN_V,petals:0,top:{},missions:null,bests:{classic:0,meadow:0,superb:0,rush:0},
+    oldBests:{classic:0,meadow:0,superb:0,rush:0},oldTop:{},
     owned:DEFAULT_OWNED.slice(),skin:"ladybug",theme:"day",seedStyle:"dot",trail:"none",muted:false};
   if(!s||typeof s!=="object"||Array.isArray(s))return out;
   out.petals=Math.max(0,_pint(s.petals,0));
   out.muted=(s.muted===true);
   if(s.best&&!s.bests)s.bests={classic:_pint(s.best,0)};        // v2 migration
-  if(s.bests&&typeof s.bests==="object"&&!Array.isArray(s.bests))
-    for(const k in out.bests) out.bests[k]=Math.max(0,_pint(s.bests[k],0));
+  const readBests=(src,dst)=>{if(src&&typeof src==="object"&&!Array.isArray(src))
+    for(const k in dst) dst[k]=Math.max(0,_pint(src[k],0));};
+  readBests(s.bests,out.bests);readBests(s.oldBests,out.oldBests);
   if(Array.isArray(s.owned))
     for(const id of s.owned) if(typeof id==="string"&&_known(id)&&!out.owned.includes(id)) out.owned.push(id);
   out.skin=_pick(s.skin,SKINS,"ladybug"); out.theme=_pick(s.theme,THEMES,"day");
@@ -290,13 +304,19 @@ function _validateSave(s){
   if(!out.owned.includes(out.theme))out.theme="day";
   if(!out.owned.includes(out.seedStyle))out.seedStyle="dot";
   if(!out.owned.includes(out.trail))out.trail="none";
-  if(s.top&&typeof s.top==="object"&&!Array.isArray(s.top))
-    for(const k in MODES){ const list=s.top[k];
+  const readTop=(src,dst)=>{if(src&&typeof src==="object"&&!Array.isArray(src))
+    for(const k in MODES){ const list=src[k];
       if(!Array.isArray(list))continue;
       const rows=[];
       for(const r of list) if(r&&typeof r==="object"&&isFinite(_pnum(r.s,NaN)))
         rows.push({s:Math.max(0,_pint(r.s,0)),d:(typeof r.d==="string")?r.d:""});
-      rows.sort((a,b)=>b.s-a.s); out.top[k]=rows.slice(0,5); }
+      rows.sort((a,b)=>b.s-a.s); dst[k]=rows.slice(0,5); }};
+  readTop(s.top,out.top);readTop(s.oldTop,out.oldTop);
+  if(s.v!==GARDEN_V){ /* made before the garden changed: those scores move apart, the new garden starts from 0 */
+    for(const k in out.bests){out.oldBests[k]=Math.max(out.oldBests[k],out.bests[k]);out.bests[k]=0;}
+    for(const k in out.top){out.oldTop[k]=mergeTop(out.oldTop[k],out.top[k]);}
+    out.top={};
+  }
   const m=s.missions;
   if(m&&typeof m==="object"&&typeof m.date==="string"&&Array.isArray(m.list)){
     const list=[];
@@ -319,15 +339,23 @@ let newcomer=false;   /* nothing stored: a player who has never finished a run *
    a run last erased the other's petals, bests, purchases, top-5 board and
    mission progress. Counters ADD, bests MAX, sets union, the board merges. */
 let _persistBase={petals:0};
+function mergeTop(a,b){ /* two top-five lists into one, best first, no row twice */
+  const merged=(a||[]).concat(b||[]),seen=new Set(),rows=[];
+  merged.sort((x,y)=>y.s-x.s);
+  for(const r of merged){const key=r.s+"|"+r.d;if(seen.has(key))continue;seen.add(key);rows.push(r);}
+  return rows.slice(0,5);
+}
 async function persist(){
   let diskRaw=null; try{diskRaw=await store.get("pollen-save");}catch(e){}
   let disk=null; try{disk=diskRaw?_validateSave(JSON.parse(diskRaw)):null;}catch(e){disk=null;}
   const out={
     petals:Math.max(0, (disk?disk.petals:0) + (save.petals-_persistBase.petals)),
     muted:save.muted, skin:save.skin, theme:save.theme, seedStyle:save.seedStyle, trail:save.trail,
-    bests:{}, owned:save.owned.slice(), top:{}, missions:save.missions
+    bests:{}, owned:save.owned.slice(), top:{}, missions:save.missions, v:GARDEN_V, oldBests:{}, oldTop:{}
   };
   for(const k in save.bests) out.bests[k]=Math.max(save.bests[k], disk?(disk.bests[k]||0):0);
+  for(const k in save.oldBests) out.oldBests[k]=Math.max(save.oldBests[k]||0, disk?(disk.oldBests[k]||0):0);
+  for(const k in MODES){ const rows=mergeTop(save.oldTop[k],disk?disk.oldTop[k]:null); if(rows.length) out.oldTop[k]=rows; }
   if(disk) for(const id of disk.owned) if(!out.owned.includes(id)) out.owned.push(id);
   for(const k in MODES){
     const merged=(save.top[k]||[]).concat(disk?(disk.top[k]||[]):[]);
@@ -348,6 +376,7 @@ async function persist(){
   let back=null; try{back=await store.get("pollen-save");}catch(e){}
   if(back!==body){ try{toast("Could not save progress on this device");}catch(e){} return; }
   save.petals=out.petals; save.bests=out.bests; save.owned=out.owned; save.top=out.top;
+  save.oldBests=out.oldBests; save.oldTop=out.oldTop;
   _persistBase={petals:save.petals};
 }
 
@@ -735,7 +764,6 @@ function update(dt){
       continue;
     }
     let sp=((frightT>0||superT>0)?4.2:6.2*speedScale())*pestEase();
-    if(Math.floor(p.y)===TUNNEL_Y&&(p.x<5||p.x>W-5))sp*=0.6;
     if(p.slow){ /* the snail: wakes when you come near, dozes off once you are far and creeps about in its sleep */
       const d2=(p.x-player.x)*(p.x-player.x)+(p.y-player.y)*(p.y-player.y);
       if(!p.awake&&d2<SNAIL_WAKE*SNAIL_WAKE)p.awake=true;else if(p.awake&&d2>SNAIL_DOZE*SNAIL_DOZE)p.awake=false;
@@ -796,7 +824,9 @@ async function gameOver(won){
   top.sort((a,b)=>b.s-a.s);save.top[gameMode]=top.slice(0,5);
   await persist();updateHUD();
   document.getElementById("overTop").innerHTML="TOP RUNS · "+MODES[gameMode].name.toUpperCase()+"<br>"+
-    save.top[gameMode].map((t,i)=>(i+1)+". "+t.s+" <span style='opacity:.5'>"+t.d+"</span>").join("<br>");
+    save.top[gameMode].map((t,i)=>(i+1)+". "+t.s+" <span style='opacity:.5'>"+t.d+"</span>").join("<br>")+
+    ((save.oldTop[gameMode]||[]).length?"<br><span style='opacity:.7'>BEFORE THE GARDEN CHANGED: "+
+      save.oldTop[gameMode].slice(0,3).map(t=>t.s).join(" · ")+"</span>":"");
   document.getElementById("overTitle").textContent=gameMode==="rush"?"Time's Up!":"Composted!";
   document.getElementById("overSub").textContent=MODES[gameMode].name.toUpperCase()+" · SCORE "+score;
   document.getElementById("overPetals").textContent=runPetals;
@@ -830,7 +860,7 @@ function renderMazeOffscreen(){
   const draw=(color,w)=>{
     o.strokeStyle=color;o.fillStyle=color;o.lineWidth=w;o.lineCap="round";
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      if(CUR.rows[y][x]!=="#")continue;
+      if(CUR.rows[y][x]!=="#"||(x>=HEAP.x0&&x<=HEAP.x1&&y>=HEAP.y0&&y<=HEAP.y1))continue;
       const cx=x+0.5,cy=y+0.5;let linked=false;
       if(x+1<W&&CUR.rows[y][x+1]==="#"){o.beginPath();o.moveTo(cx,cy);o.lineTo(cx+1,cy);o.stroke();linked=true;}
       if(y+1<H&&CUR.rows[y+1][x]==="#"){o.beginPath();o.moveTo(cx,cy);o.lineTo(cx,cy+1);o.stroke();linked=true;}
@@ -838,8 +868,17 @@ function renderMazeOffscreen(){
     }
   };
   draw(th.hedge,0.72);draw(th.hedgeHi,0.34);
-  o.strokeStyle=th.bloom;o.lineWidth=Math.max(2,T*0.12)/T;o.lineCap="round";
-  o.beginPath();o.moveTo(DOOR.x+0.15,DOOR.y+0.5);o.lineTo(DOOR.x+0.85,DOOR.y+0.5);o.stroke();
+  /* the compost heap (9 Dec 2026; before, a boxed pen with a bar across its door). No door: the pests climb in and out
+     through the dark gap at its top. Drawn once per size, like the hedges. */
+  const a=HEAP.x0+0.08,b=HEAP.x1+0.92,top=HEAP.y0+0.02,bot=HEAP.y1+0.94,mid=(a+b)/2;
+  const blob=(x,y,rx,ry,c)=>{o.fillStyle=c;o.beginPath();o.ellipse(x,y,rx,ry,0,0,7);o.fill();};
+  o.fillStyle="#3B2A1C";o.beginPath();o.moveTo(a,bot);o.bezierCurveTo(a+0.15,top+1.0,mid-1.2,top,mid,top);
+  o.bezierCurveTo(mid+1.2,top,b-0.15,top+1.0,b,bot);o.closePath();o.fill();
+  blob(8.2,10.3,0.55,0.32,"#56402A");blob(10.9,10.4,0.6,0.3,"#56402A");blob(9.6,9.6,0.7,0.35,"#4A3624");
+  blob(8.6,9.3,0.35,0.22,"#6B4E33");blob(10.5,9.2,0.4,0.2,"#6B4E33");
+  blob(7.9,10.0,0.22,0.12,th.hedgeHi);blob(11.1,9.7,0.25,0.12,th.hedgeHi);blob(9.9,10.5,0.2,0.1,th.hedge);
+  blob(10.2,8.9,0.14,0.1,"#EFE6CF");blob(8.9,10.6,0.2,0.09,"#E09A3A");
+  blob(mid,top+0.42,0.4,0.26,"#1C130B"); /* the gap the pests use */
   o.setTransform(1,0,0,1,0,0);
 }
 function drawSeed(x,y){
@@ -1124,7 +1163,8 @@ function buildMenu(){
     const card=document.createElement("div");card.className="modecard";
     const info=document.createElement("div");info.className="mi";
     info.innerHTML=`<div class="mn">${m.name}</div><div class="md">${m.desc}</div>
-      <div class="mb">BEST ${save.bests[id]||0}${m.mult>1?" · "+m.mult+"x PETALS":""}</div>`;
+      <div class="mb">BEST ${save.bests[id]||0}${m.mult>1?" · "+m.mult+"x PETALS":""}</div>${save.oldBests[id]?
+      `<div class="md">BEFORE THE GARDEN CHANGED ${save.oldBests[id]}</div>`:""}`;
     card.appendChild(info);
     const b=document.createElement("button");
     if(owned){b.textContent="PLAY";b.onclick=()=>startGame(id);}
