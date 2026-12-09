@@ -74,8 +74,15 @@ if(!inTWA){
      reserves a hard 30px gutter ON TOP of the safe-area inset (which reports 0 on
      phones without an indicator, which is exactly where this bit hardest). */
   .screen{position:absolute;inset:0;padding:24px 20px calc(52px + env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .4s ease;overflow-y:auto}
-  .screen.on{opacity:1;pointer-events:auto}
+    display:flex;flex-direction:column;visibility:hidden;opacity:0;pointer-events:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent}
+  /* 9 Dec 2026: ONE SCREEN AT A TIME. The screens have no background of their own and lie on top of each other; the one
+     being left used to fade out for 0.4s UNDER the new one, so the menu showed through the first moment of every game
+     (and stayed there whole in a browser that was not drawing frames). Now a screen that is not the current one is not
+     painted, cannot be touched and cannot be reached with the keyboard; only the screen coming IN fades. The rules card
+     and the share card count as screens too. */
+  .screen.on{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .25s ease}
+  html[data-hues="rules"] .screen,html[data-hues="share"] .screen{visibility:hidden}
+  html[data-hues="play"] .toast,html[data-hues="review"] .toast{visibility:hidden}
   button{font-family:var(--ui);cursor:pointer;border:none;color:inherit;background:none}
   .coins-pill{font-family:var(--mono);font-weight:600;font-size:14px;color:var(--coin);
     border:1px solid var(--line2);border-radius:30px;padding:7px 14px;display:inline-flex;align-items:center;gap:6px}
@@ -140,7 +147,7 @@ if(!inTWA){
   /* ---------- GAME ---------- */
   #game{padding-top:calc(14px + env(safe-area-inset-top));overflow:hidden}
   /* H1 D14: the game screen appears at once. The 0.4s screen fade dimmed both swatches while the first round's clock
-     was already running (it still fades OUT when the player leaves). */
+     was already running. */
   #game.on{transition:none}
   .hud{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
   .hud-l{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
@@ -278,8 +285,9 @@ if(!inTWA){
   .sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#121217;border-top:1px solid var(--line2);
     border-radius:22px 22px 0 0;padding:18px 20px calc(52px + env(safe-area-inset-bottom));
     display:flex;flex-direction:column;
-    transform:translateY(115%);transition:transform .34s cubic-bezier(.2,.85,.25,1);box-shadow:none}
-  .sheet.show{transform:translateY(0)}
+    transform:translateY(115%);visibility:hidden;box-shadow:none}
+  /* it slides in; on Next it is gone at once, so it never lies over the pad while the next clock runs */
+  .sheet.show{transform:translateY(0);visibility:inherit;transition:transform .34s cubic-bezier(.2,.85,.25,1)}
   .sh-scroll{overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}
   .sh-runhdr{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-faint);margin:18px 0 4px}
   .sh-runcols{display:flex;gap:10px;margin-bottom:2px}
@@ -703,7 +711,8 @@ function buzz(p){if(navigator.vibrate){try{navigator.vibrate(p);}catch(e){}}}
 /* ===== dom ===== */
 const $=id=>document.getElementById(id);
 const screens={menu:$("menu"),game:$("game"),result:$("result"),shop:$("shop")};
-function show(n){for(const k in screens)screens[k].classList.toggle("on",k===n);syncPresent();
+function show(n){$("breakdown").classList.remove("show");   /* Menu from the review left the sheet up, and the next game began in the review state, its handles hidden */
+  for(const k in screens)screens[k].classList.toggle("on",k===n);syncPresent();
   if(n==="menu"&&HUES_PLAYED){HUES_PLAYED=false;setTimeout(revealSong,450);}}
 /* H1 D02: one declared presentation state, from the DOM, after every change of screen or overlay */
 function syncPresent(){let st="menu";
@@ -866,7 +875,8 @@ function renderRunList(){const el=$("shRunList");el.innerHTML="";const n=G.histo
     card.innerHTML=`<div class="crow"><span class="rn">Round ${i+1}</span><span class="rpct" style="color:${c.col}">${COPY.runRow(c.pct,COPY.verdict[c.label])}</span><span class="rpp">+${(h.pts||0).toLocaleString()}</span></div>`+
       `<div class="cpair"><div class="cs" style="background:${tc}"></div><div class="cs" style="background:${yc}"></div></div>`;
     el.appendChild(card);}}
-function bdNext(){$("breakdown").classList.remove("show");if(G.pendingDead||G.pendingDone){HUES_STATE="result";finish();}else{nextRound();syncPresent();}}
+function bdNext(){$("breakdown").classList.remove("show");lastDragEnd=performance.now(); /* Next sits where LOCK IT IN is: the second tap of a double tap is not a lock */
+  if(G.pendingDead||G.pendingDone){HUES_STATE="result";finish();}else{nextRound();syncPresent();}}
 $("bdNext").onclick=bdNext;
 
 function finish(){
@@ -1168,7 +1178,7 @@ window._sbCapEarn=function(n,tag){
   // in the portal so it's easy to find; the tap gives the right instructions.)
   var ib=document.getElementById('installLink');
   if(ib){
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261208a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
     var standalone=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
     if(standalone||window.SWS_IN_TWA){ ib.style.display='none'; } /* the Play app is already installed */
     else{
