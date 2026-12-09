@@ -39,6 +39,7 @@
     // a thing
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
     listPage: 20,               // records in one page of "mine" (20, like artworks and cards: it sets the dearest read ask)
+    reviewPage: 20,             // open reports in one page of the reviewer's list (job 309, ruling 5)
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
     thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
     requestSize: 450 * 1024,    // a whole request, looked at before anything in it is read (the biggest honest one is a picture)
@@ -63,9 +64,10 @@
   const SHORT_SIGNS = 'CDFHJKMNPRTVWXY3479'
   // These only read: their answer is not kept in a receipt (a picture is far too big for one), and asking
   // again simply reads again (and counts again). No receipt is looked for either.
-  const READS = { picture: true, me: true, artworks: true, cards: true, mine: true }
-  // These are counted only in their own count ("reads"), not in the 600 calls (job 309, ruling 1).
-  const OWN_COUNT = { me: true, artworks: true, cards: true, mine: true }
+  const READS = { picture: true, me: true, artworks: true, cards: true, mine: true, reports: true }
+  // These are counted only in their own count ("reads"), not in the 600 calls (job 309, ruling 1). The reviewer's
+  // list of reports is one of them: a reviewer's reads are counted too (ruling 5).
+  const OWN_COUNT = { me: true, artworks: true, cards: true, mine: true, reports: true }
 
   // ───────────────────────── WHAT A PERSON IS TOLD ─────────────────────────
   const SAY = {
@@ -123,6 +125,10 @@
     still_leaving: 'Still closing your account. Please wait a moment.',
     name_cleared: 'That name is gone from every place it showed.',
     still_clearing: 'Not done yet. Please ask again.',
+    no_report: 'There is no report of that card.',
+    not_taken_down: 'Take the card down first.',
+    name_not_cleared: 'Clear the name first.',
+    report_closed: 'Done. It is off the list.',
     request_id: 'This app needs an update. Please reload it.',
     request_old: 'That was asked more than a day ago, so it was not done now. Please look again.',
     request_clock: 'The clock on this device looks wrong. Please check its date and time.',
@@ -887,7 +893,9 @@
       if (!was) {
         const reasons = Object.assign({}, sum && sum.reasons)
         reasons[r.reason] = (reasons[r.reason] || 0) + 1
-        c.d.set(sumPath, { artId: r.artId, people: (sum ? sum.people : 0) + 1, reasons: reasons, first: sum ? sum.first : c.now, last: c.now, state: 'open' })   // someone new: back on the list
+        // someone new: back on the list. "openLast" is there only while it is open: the reviewer's list is the records
+        // that have it, newest first (job 309, ruling 5)
+        c.d.set(sumPath, { artId: r.artId, people: (sum ? sum.people : 0) + 1, reasons: reasons, first: sum ? sum.first : c.now, last: c.now, state: 'open', openLast: c.now })
       }
       return {}
     },
@@ -967,6 +975,43 @@
       const rows = which === 'cards' ? await c.d.list('cwCards', 'holderUid', c.uid, CAPS.listPage, { after: after })
         : await c.d.list(userPath(c.uid) + '/' + which, null, null, CAPS.listPage, { after: after })
       return { list: which, rows: rows.map(function (r) { return { id: r.id, data: r.data } }), next: rows.length === CAPS.listPage ? rows[rows.length - 1].id : null }
+    },
+
+    // ── The reviewer reads reports (job 309, ruling 5). Only a reviewer (the cwReviewer mark on the account, the
+    // same as removeArtwork and clearName); anyone else is told plainly "Only a reviewer can do that."
+    //   reports {after?}               the open reports, newest first, 20 a page: one line an artwork, with its id,
+    //                                  its title and artist as stored now, the reasons given (how many of each), how
+    //                                  many DIFFERENT people, and when first and last. Never who. Counted as a read.
+    //                                  "next" goes back as "after" for the next page; null at the end.
+    //   closeReport {artId, outcome}   taken_down (the card must already be taken down), name_cleared (its artist's
+    //                                  name must already be cleared), or no_action. It leaves the list; someone new
+    //                                  reporting it puts it back.
+    reports: async function (c) {
+      if (!c.reviewer) refuse('not_reviewer')
+      const after = c.req.after === undefined || c.req.after === null ? null : c.req.after
+      if (after !== null && !(Array.isArray(after) && after.length === 2 && Number.isSafeInteger(after[0]) && typeof after[1] === 'string' && /^art-[0-9a-f]{32}$/.test(after[1]))) refuse('bad_request')
+      c.spend('reads')
+      const rows = await c.d.list('cwReports', null, null, CAPS.reviewPage, { newest: 'openLast', after: after })
+      const arts = await c.d.all(rows.map(function (r) { return artPath(r.data.artId) }))
+      const lines = rows.map(function (r, i) {
+        const a = arts[i]
+        return { artId: r.data.artId, title: a ? a.title : null, artistName: a ? a.artistName : null, artStatus: a ? a.status : 'missing', reasons: r.data.reasons, people: r.data.people, first: r.data.first, last: r.data.last }
+      })
+      const end = rows[rows.length - 1]
+      return { reports: lines, next: rows.length === CAPS.reviewPage ? [end.data.openLast, end.id] : null }
+    },
+    closeReport: async function (c) {
+      if (!c.reviewer) refuse('not_reviewer')
+      const outcome = c.req.outcome
+      if (!isId(c.req.artId) || ['taken_down', 'name_cleared', 'no_action'].indexOf(outcome) < 0) refuse('bad_request')
+      const sumPath = 'cwReports/art-' + c.req.artId, found = await c.d.all([sumPath, artPath(c.req.artId)]), sum = found[0], art = found[1]
+      if (!sum) refuse('no_report')
+      if (outcome === 'taken_down' && !(art && art.status === 'removed')) refuse('not_taken_down')
+      if (outcome === 'name_cleared' && !(art && art.artistName === REMOVED_NAME)) refuse('name_not_cleared')
+      const closed = Object.assign({}, sum, { state: outcome, closedAt: c.now })
+      delete closed.openLast
+      c.d.set(sumPath, closed)
+      return { artId: c.req.artId, outcome: outcome, words: SAY.report_closed }
     },
 
     removeArtwork: async function (c) {
