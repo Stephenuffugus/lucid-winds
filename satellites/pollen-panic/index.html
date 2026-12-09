@@ -120,7 +120,7 @@
       <div class="secthead">· TODAY'S MISSIONS ·</div>
       <div id="missionBox" class="tag" style="text-align:left;margin-top:6px"></div>
       <button class="alt" id="btnShop">NURSERY&nbsp;&#127800;</button>
-      <div class="tag"><span class="forTouch">Swipe to steer</span><span class="forKeys">Arrow keys steer</span> · munch every seed<br>Blooms wilt the pests · grab sunberries</div>
+      <div class="tag"><span class="forTouch">Swipe to steer</span><span class="forKeys">Arrow keys steer</span> · munch every seed<br>Blooms blow the pests away · grab sunberries</div>
     </div>
   </div>
 
@@ -132,7 +132,7 @@
         <p><b>MUNCH</b> every seed to clear the garden and move up a level.</p>
         <p><b>DODGE</b> the pests. One touch costs a life, and the run ends when all three are gone. Petal Rush is timed instead.</p>
         <p><b>BREEZE</b>: the wind blows as you set out and each time you munch a quarter of the garden. The pests go home to rest till it drops.</p>
-        <p><b>BLOOMS</b> in the corners wilt the pests. Munch wilted pests back to back for big chains.</p>
+        <p><b>BLOOMS</b> in the corners send a gust that blows every pest back the way it came. While they spin, bump them home: each one in a row pays more.</p>
         <p><b>GUST</b> sends every loose pest home at once. You earn more gusts as your score climbs.</p>
         <p><b>PETALS</b> drop as you play. Spend them on new modes and skins in the Nursery.</p>
       </div>
@@ -602,7 +602,8 @@ function startGame(gm){
 function resetPositions(){
   player=mkPlayer();mkPests();breezeT=BREEZE_S;frightT=0;superT=0;eatChain=0;
 }
-function msg(t){msgTxt=t;msgT=1.6;}
+const START_WORD="GROW!"; /* the start word (9 Dec 2026; before, the famous game's READY! under the pen). It is written on the heap. */
+function msg(t){msgTxt=(t==="READY!")?START_WORD:t;msgT=1.6;}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,2200);}
 function togglePause(){
   if(mode==="play"){mode="paused";msg("PAUSED");msgT=1e9;}
@@ -613,7 +614,6 @@ function ghostMode(){return (frightT>0||superT>0)?"fright":(breezeT>0?"scatter":
 function addScore(n){
   score+=n;
   while(score>=nextGustAt){if(gustN<3){gustN++;msg("GUST READY!");}nextGustAt+=2500;}
-  if(!extraLifeGiven&&score>=10000&&gameMode!=="rush"){extraLifeGiven=true;lives++;SFX.life();msg("EXTRA LIFE!");}
   updateHUD();
 }
 function eatAt(){
@@ -630,13 +630,13 @@ function eatAt(){
     if(chain>0&&chain%25===0){pts+=100;msg("CHAIN "+chain+"!");}
     if(chain===100&&!fullBloomed){fullBloomed=true;pts+=1000;
       frightT=Math.max(frightT,4);SFX.bigchain();msg("FULL BLOOM! +1000");
-      pests.forEach(p=>{if(p.state==="free")p.dir=OPP[p.dir];});}
+      gustBack();}
     addScore(pts);
     if(c==="o"){
       if(gameMode==="superb"){superT=5;SFX.grow();msg("SUPER BLOOM!");}
-      else{frightT=level===1?8:level===2?6.5:Math.max(2.5,6-level*0.4);SFX.bloom();}/* Jul 17: longer power windows on L1-2, L3+ unchanged */
+      else{frightT=level===1?8:level===2?6.5:Math.max(2.5,6-level*0.4);SFX.bloom();msg("PETAL GUST!");}/* Jul 17: longer power windows on L1-2, L3+ unchanged */
       eatChain=0;
-      pests.forEach(p=>{if(p.state==="free")p.dir=OPP[p.dir];});
+      gustBack();
     }else SFX.chomp();
     if((seedsEaten===50||seedsEaten===120)&&!fruit.taken.includes(seedsEaten)){
       fruit.active=true;fruit.t=gameMode==="meadow"?12:9;fruit.taken.push(seedsEaten);
@@ -645,9 +645,26 @@ function eatAt(){
     if(seedsLeft===0)levelClear();
   }
 }
-function restMode(){return ghostMode()==="scatter";} /* the pests' rest: they go home to the middle and wait there */
+function restMode(){return ghostMode()==="scatter";}
+/* A bloom's gust (9 Dec 2026; before, a bloom turned the pests blue grey, sent them about at random and made them flash
+   before they recovered, the famous arcade game's own power). Now the wind off the bloom blows every loose pest back
+   along the last cells it walked (p.trail), fast; then it spins, dizzy, while a ring of petals round it falls away one
+   by one, and a bump sends it home to the middle as fluff. */
+const TRAIL_MAX=8,BLOW_SPEED=12;
+function gustBack(){
+  for(const p of pests){
+    if(p.state!=="free")continue;
+    const path=[];let last={x:p.x,y:p.y};
+    for(let i=(p.trail||[]).length-1;i>=0;i--){const c=p.trail[i];
+      if(Math.abs(c.x-last.x)+Math.abs(c.y-last.y)>1.6)break; /* never across a jump (an old tunnel) */
+      path.push(c);last=c;}
+    p.trail=[];p.blow=path;p.state="blown";
+  }
+}
+function shooPay(n){return 150*Math.min(n,6);} /* bumped home in a row during one bloom: 150, 300, 450 ... 900 */ /* the pests' rest: they go home to the middle and wait there */
 function choosePestDir(p){
   const tx=Math.floor(p.x),ty=Math.floor(p.y);
+  (p.trail||(p.trail=[])).push({x:tx+0.5,y:ty+0.5});if(p.trail.length>TRAIL_MAX)p.trail.shift();
   if(p.state==="free"&&restMode()&&frightT<=0&&superT<=0&&tx===DOOR.x&&ty===DOOR.y-1){p.state="enter";return;}
   const opts=Object.keys(DIRS).filter(dr=>{
     if(dr===OPP[p.dir])return false;
@@ -744,6 +761,14 @@ function update(dt){
       p.relT-=dt;p.y=HOUSE.y+0.5+Math.sin(p.bobT*4)*0.18;
       if(p.relT<=0&&!restMode())p.state="exit";continue; /* while they rest, nobody leaves home */
     }
+    if(p.state==="blown"){ /* carried back along its own path by a bloom's gust */
+      let step=BLOW_SPEED*dt;
+      while(step>0&&p.blow.length){const c=p.blow[0],dx=c.x-p.x,dy=c.y-p.y,d=Math.hypot(dx,dy);
+        if(d<=step){p.x=c.x;p.y=c.y;step-=d;if(d>0.01)p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");p.blow.shift();}
+        else{p.x+=dx/d*step;p.y+=dy/d*step;step=0;}}
+      if(!p.blow.length){p.state="free";p.lvx=Math.floor(p.x)+0.5;p.lvy=Math.floor(p.y)+0.5;p.x=p.lvx;p.y=p.lvy;choosePestDir(p);}
+      continue;
+    }
     if(p.state==="enter"){ /* home to rest: along the lane to the gap, then down into the middle */
       if(Math.abs(p.x-(DOOR.x+0.5))>0.05)p.x+=Math.sign(DOOR.x+0.5-p.x)*3*dt;
       else{p.x=DOOR.x+0.5;p.y+=3*dt;if(p.y>=HOUSE.y+0.5){p.y=HOUSE.y+0.5;p.state="house";p.relT=0.6+p.i*1.1;}}
@@ -753,7 +778,7 @@ function update(dt){
       if(Math.abs(p.x-(HOUSE.x+0.5))>0.05)p.x+=Math.sign(HOUSE.x+0.5-p.x)*3*dt;
       else{p.x=HOUSE.x+0.5;p.y-=3*dt;
         if(p.y<=DOOR.y-0.5){p.y=DOOR.y-0.5;p.state="free";
-          p.dir=Math.random()<.5?"left":"right";p.lvx=p.x;p.lvy=p.y;p.awake=true;}}
+          p.dir=Math.random()<.5?"left":"right";p.lvx=p.x;p.lvy=p.y;p.awake=true;p.trail=[];}}
       continue;
     }
     if(p.state==="eaten"){
@@ -777,7 +802,7 @@ function update(dt){
     if(d.dead||d.state!=="train")continue;
     d.bobT+=dt;
     if((frightT>0||superT>0)&&Math.hypot(d.x-player.x,d.y-player.y)<0.6){
-      d.dead=true;eatChain++;const pts=100*Math.pow(2,Math.min(eatChain,6));
+      d.dead=true;eatChain++;const pts=shooPay(eatChain);
       addScore(pts);runStats.pests++;msg("+"+pts);SFX.pest();
     }
   }
@@ -786,7 +811,7 @@ function update(dt){
     if(p.state!=="free")continue;
     if(Math.hypot(p.x-player.x,p.y-player.y)<(superT>0?0.85:0.62)){
       if(frightT>0||superT>0){
-        p.state="eaten";eatChain++;const pts=100*Math.pow(2,Math.min(eatChain,6));
+        p.state="eaten";eatChain++;const pts=shooPay(eatChain);
         addScore(pts);runStats.pests++;msg("+"+pts);if(superT<=0)freezeT=0.35;SFX.pest();
       }else{loseLife();return;}
     }
@@ -800,11 +825,13 @@ function loseLife(){
   lives--;updateHUD();mode="dying";freezeT=1.4;msg("OUCH!");SFX.death();
   setTimeout(()=>{
     if(lives<=0)gameOver(false);
-    else{resetPositions();mode="ready";freezeT=1.2;msg("READY!");}
+    else{resetPositions();mode="ready";freezeT=1.2;msg(START_WORD);}
   },1400);
 }
 function levelClear(){
   level++;runPetals+=25;runStats.clears++;chain=0;chainT=0;fullBloomed=false;SFX.clear();
+  /* a new life for every third garden cleared, up to five (9 Dec 2026; before, one at 10,000 points, the famous game's number) */
+  if(gameMode!=="rush"&&runStats.clears%3===0&&lives<5){lives++;updateHUD();setTimeout(()=>SFX.life(),600);toast("Three gardens cleared: a new life!");}
   if(gameMode==="rush"){
     rushTime=Math.min(180,rushTime+8);msg("+8 SEC!");
     buildGrid();resetPositions();mode="ready";freezeT=0.6;updateHUD();return;
@@ -973,15 +1000,17 @@ function drawPlayer(){
   ctx.restore();
 }
 /* ---- pests: four distinct botanical silhouettes (no ghost skirts) ---- */
-function drawWilted(cx,cy,r,bob){
-  // universal "edible" look: drooping grey-blue sprout
-  ctx.strokeStyle="#7C93C4";ctx.lineWidth=r*0.28;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(cx,cy+r*0.8);ctx.quadraticCurveTo(cx+r*0.1,cy-r*0.2,cx-r*0.35,cy-r*0.55+bob);ctx.stroke();
-  ctx.fillStyle="#7C93C4";
-  ctx.beginPath();ctx.ellipse(cx-r*0.5,cy-r*0.5+bob,r*0.42,r*0.26,-0.7,0,7);ctx.fill();
-  ctx.beginPath();ctx.ellipse(cx+r*0.35,cy+r*0.15+bob,r*0.34,r*0.2,0.6,0,7);ctx.fill();
-  ctx.fillStyle="#E8E8F0";
-  ctx.beginPath();ctx.arc(cx-r*0.55,cy-r*0.55+bob,r*0.09,0,7);ctx.fill();
+function dizzyPetals(cx,cy,r,tLeft){ /* a ring of petals round a dizzy critter: one falls away each second, none = awake */
+  const n=Math.max(1,Math.min(5,Math.ceil(tLeft)));ctx.fillStyle=theme().bloom;
+  for(let i=0;i<n;i++){const a=globT*3+i*Math.PI*2/5;
+    ctx.beginPath();ctx.ellipse(cx+Math.cos(a)*r*1.05,cy+Math.sin(a)*r*1.05,r*0.2,r*0.11,a,0,7);ctx.fill();}
+}
+function drawWilted(cx,cy,r,bob){ /* a drone in the train during a bloom: its own green, spinning, with its petals */
+  const tLeft=superT>0?superT:frightT;
+  ctx.save();ctx.translate(cx,cy+bob);ctx.rotate(Math.sin(globT*9)*0.5);
+  ctx.fillStyle="#9BC53D";ctx.beginPath();ctx.ellipse(0,0,r,r*0.8,0,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=r*0.15;ctx.beginPath();ctx.moveTo(0,-r*0.7);ctx.lineTo(0,r*0.7);ctx.stroke();
+  ctx.restore();dizzyPetals(cx,cy+bob,r,tLeft);
 }
 function drawEaten(cx,cy,r){
   // dandelion puff drifting home
@@ -1003,12 +1032,9 @@ function drawPest(p){
   const cx=p.x*T,cy=p.y*TY,r=TS*0.42;
   const bob=Math.sin(p.bobT*6)*r*0.07;
   if(p.state==="eaten"){drawEaten(cx,cy,r);return;}
-  const fr=(frightT>0||superT>0)&&p.state==="free";
-  if(fr){
-    const tLeft=superT>0?superT:frightT;
-    if(!(tLeft<2&&Math.floor(tLeft*6)%2===0))return drawWilted(cx,cy,r,bob);
-  }
+  const fr=((frightT>0||superT>0)&&p.state==="free")||p.state==="blown";
   ctx.save();
+  if(fr){ctx.translate(cx,cy);ctx.rotate(Math.sin(globT*9+p.i)*0.5);ctx.translate(-cx,-cy);} /* dizzy: it wobbles in its own colours */
   if(p.id==="aphid"){
     ctx.strokeStyle=p.color;ctx.lineWidth=r*0.1;ctx.lineCap="round";
     for(let i=-1;i<=1;i++){ // legs
@@ -1060,6 +1086,7 @@ function drawPest(p){
       ctx.fillText("z",cx+r*0.7,cy-r*0.8+Math.sin(globT*2)*r*0.15);}
   }
   ctx.restore();
+  if(fr)dizzyPetals(cx,cy,r,superT>0?superT:frightT);
 }
 let lastT=0;
 function frame(ts){
@@ -1103,7 +1130,7 @@ function frame(ts){
   if(msgT>0&&mode!=="menu"){
     ctx.font=`700 ${Math.floor(TS*0.7)}px Silkscreen, monospace`;
     ctx.textAlign="center";ctx.fillStyle=theme().bloomC;
-    ctx.fillText(msgTxt,cv.width/2,TUNNEL_Y*TY+TY*2.4);
+    ctx.fillText(msgTxt,cv.width/2,TUNNEL_Y*TY+TY*0.5+TS*0.25); /* on the middle of the garden */
   }
   requestAnimationFrame(frame);
 }
@@ -1112,7 +1139,7 @@ function frame(ts){
 const MISSION_DEFS=[
  {id:"seeds", txt:"Munch 300 seeds",     goal:300,stat:"seeds", reward:40},
  {id:"chain", txt:"Reach a 60 chain",    goal:60, stat:"chainMax",reward:50,max:true},
- {id:"pests", txt:"Eat 10 pests",        goal:10, stat:"pests", reward:50},
+ {id:"pests", txt:"Shoo 10 pests home",        goal:10, stat:"pests", reward:50},
  {id:"berry", txt:"Eat 3 sunberries",    goal:3,  stat:"berries",reward:40},
  {id:"clear", txt:"Clear 3 gardens",     goal:3,  stat:"clears",reward:60},
  {id:"seeds2",txt:"Munch 600 seeds",     goal:600,stat:"seeds", reward:80}];
