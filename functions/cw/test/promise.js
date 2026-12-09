@@ -55,6 +55,14 @@ module.exports = function watch (store, uids) {
       if (book.tables.has(key) && book.tables.get(key) !== text) bad(4, 'the table changed and its rev did not')
       book.tables.set(key, text)
     })
+    // nobody can lay down a card they do not hold (not even to show it)
+    if (op === 'tradeTable' && answer && answer.ok) {
+      const s = store.read('cwSessions/' + label.req.sid)
+      s.sides[uidOf(s.hostPid) === who ? 'host' : 'guest'].forEach(function (e) {
+        const c = store.read('cwCards/' + e.cardId)
+        if (c.holderUid !== who || c.status !== 'held') bad('(tables)', 'a card on the table that its person does not hold')
+      })
+    }
     // 4. what each person last said yes to, as they asked it
     if (op === 'tradeConfirm' && answer && answer.ok) {
       const key = 'cwSessions/' + label.req.sid
