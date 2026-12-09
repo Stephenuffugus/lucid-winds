@@ -317,6 +317,7 @@ if(!inTWA){
   .sh-notes:not(:empty){margin-top:8px}
   .sh-note{text-align:center;font-family:var(--mono);font-size:12px;color:var(--coin);margin-top:4px}
   .prow.note{justify-content:center;color:var(--warn);text-align:center}
+  .prow.head{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);padding-bottom:4px}
   .sh-bar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:15px}
   .sh-bar div{height:100%;border-radius:5px;transition:width .45s ease}
   .sh-points{font-family:var(--mono);font-size:13px;color:var(--ink-dim)}
@@ -588,6 +589,7 @@ const COPY={
   survived:"Level survived",
   lifeLost:n=>n>0?"Life lost · "+n+" remaining":"Life lost · run over",
   pts:{base:"Match points",lock:"Locked before time ran out",prec:"Precision bonus",speed:"Speed bonus",
+       lostHead:"Still added to your score",   /* job 310: a round that cost a life says so first; its points stand apart */
        timeout:"Time ran out: "+Math.round(CONFIG.score.timeoutMult*100)+"% of match points kept, no bonuses"},
   stage:s=>"★ Stage "+s.stg+" cleared · +"+s.bonus+" "+COIN_SVG+" · "+(s.gained>0?"Life restored · "+s.lives+" of "+CONFIG.lives:"Lives full"),
   livesHud:(n,max)=>"Lives "+n+" of "+max,
@@ -884,12 +886,14 @@ function showBreakdown(){const r=G.lastRound;
   $("shSim").textContent=COPY.similarity(c.pct);
   const life=$("shLife");
   if(G.rounds===Infinity){life.textContent=r.passed?COPY.survived:COPY.lifeLost(r.livesLeft);life.style.color=r.passed?"var(--good)":"var(--bad)";}else life.textContent="";
+  const lost=G.rounds===Infinity&&!r.passed;   /* job 310: a lost life is the first line of the card; a kept one stays under the similarity */
+  life.parentNode.insertBefore(life,lost?$("shClose"):$("shSim").nextSibling);
   const bf=$("shBar");bf.style.width=c.pct+"%";bf.style.background=c.col;
   const rows=[[COPY.pts.base,r.base]];
   if(r.lockB)rows.push([COPY.pts.lock,r.lockB]);
   if(r.precB)rows.push([COPY.pts.prec,r.precB]);
   if(r.spdB)rows.push([COPY.pts.speed,r.spdB]);
-  $("shPoints").innerHTML=rows.map(x=>`<div class="prow"><span>${x[0]}</span><span>+${x[1].toLocaleString()}</span></div>`).join("")+(r.timeout?`<div class="prow note">${COPY.pts.timeout}</div>`:"");
+  $("shPoints").innerHTML=(lost?`<div class="prow head">${COPY.pts.lostHead}</div>`:"")+rows.map(x=>`<div class="prow"><span>${x[0]}</span><span>+${x[1].toLocaleString()}</span></div>`).join("")+(r.timeout?`<div class="prow note">${COPY.pts.timeout}</div>`:"");
   $("shStage").innerHTML=r.stageInfo?`<div class="sh-stage-in">${COPY.stage(r.stageInfo)}</div>`:"";
   renderNotes();
   $("shTotal").textContent="+"+r.total.toLocaleString();
@@ -1215,7 +1219,7 @@ window._sbCapEarn=function(n,tag){
   // in the portal so it's easy to find; the tap gives the right instructions.)
   var ib=document.getElementById('installLink');
   if(ib){
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209b').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
     var standalone=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
     if(standalone||window.SWS_IN_TWA){ ib.style.display='none'; } /* the Play app is already installed */
     else{
