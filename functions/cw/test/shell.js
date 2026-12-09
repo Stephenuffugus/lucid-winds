@@ -33,7 +33,7 @@ function standIn (store, seen) {
   assert.equal(yes(await ask('ann', { op: 'leave' })).done, true)
   for (let k = 0; k < 601; k++) await ask('bob', { op: 'addCopy', artId: i.artId })
   const reads = store.tally.reads; assert.equal((await ask('bob', { op: 'tradeOpen' })).code, 'cap'); assert.equal(store.tally.reads, reads)   // no database any more
-  shell.forTests.house.calls = shell.forTests.HOUSE_CALLS_A_DAY; assert.equal((await ask('dan', { op: 'tradeOpen' })).code, 'cap'); yes(await ask('bob', { op: 'leave' })); assert.equal(store.tally.reads > reads, true)
+  shell.forTests.house.calls = shell.forTests.HOUSE_CALLS_A_DAY; assert.equal((await ask('dan', { op: 'tradeOpen' })).code, 'cap'); yes(await ask('bob', { op: 'leave' })); assert.equal(store.tally.reads > reads, true); shell.forTests.house.leaves = 2000; assert.equal((await ask('bob', { op: 'leave' })).code, 'cap')
   shell.forTests.house.calls = 0; const bad = { doc: () => { throw new Error('down') }, runTransaction: f => f({}) }; assert.equal((await shell.forTests.answer({ auth: { uid: 'eve' }, data: { op: 'tradeOpen', requestId: 'down-0001' } }, bad)).code, 'try_again')
   assert([...seen].every(c => /^cw[A-Z]/.test(c) && c !== 'cwRooms'), [...seen].join())
   const e = shell.cw.__endpoint; assert.deepEqual([e.maxInstances, e.concurrency, e.timeoutSeconds, e.availableMemoryMb], [2, 1, 20, 512], JSON.stringify(e))

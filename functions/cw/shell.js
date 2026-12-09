@@ -20,8 +20,8 @@ const { randomBytes } = require('crypto')
 const OPTIONS = { region: 'us-central1', maxInstances: 2, concurrency: 1, cpu: 'gcf_gen1', memory: '512MiB', timeoutSeconds: 20 }
 // And in each copy, a day: after this many calls it says "come back tomorrow" without touching the database.
 // It is kept in the copy's own memory, so a fresh copy starts again: a fence, not a wall.
-const HOUSE_CALLS_A_DAY = 20000
-const house = { day: 0, calls: 0, over: new Set() }
+const HOUSE_CALLS_A_DAY = 20000, HOUSE_LEAVES_A_DAY = 2000   // leaving has its own, so a busy day can not keep anyone in
+const house = { day: 0, calls: 0, leaves: 0, over: new Set() }
 
 // The core keeps times as plain numbers. The database's own clean-up wants its own kind of time in "ttl".
 function toDb (data) {
@@ -54,10 +54,9 @@ async function answer (request, db) {
   const core = require('./core.js'), pictures = require('./pictures.js')   // here, so no other function loads them
   const uid = request.auth.uid, day = Math.floor(Date.now() / 86400000), req = request.data || {}
   const no = function (code) { return { ok: false, code: code, words: core.SAY[code] } }
-  if (house.day !== day) { house.day = day; house.calls = 0; house.over.clear() }
-  // leaving is always allowed; everyone else waits once the day is used up
-  if (req.op !== 'leave' && (house.over.has(uid) || house.calls >= HOUSE_CALLS_A_DAY)) return no('cap')
-  house.calls++
+  if (house.day !== day) { house.day = day; house.calls = 0; house.leaves = 0; house.over.clear() }
+  if (req.op === 'leave' ? house.leaves >= HOUSE_LEAVES_A_DAY : house.over.has(uid) || house.calls >= HOUSE_CALLS_A_DAY) return no('cap')
+  if (req.op === 'leave') house.leaves++; else house.calls++
   const env = {
     run: function (fn) { return db.runTransaction(function (tx) { return fn(txFor(db, tx)) }) },
     now: Date.now, random: function (n) { return new Uint8Array(randomBytes(n)) }, pictures: pictures,
