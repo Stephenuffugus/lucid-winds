@@ -6,8 +6,9 @@ The law is SPEC.md (section 10 at its end lists every place the server differs).
 - [ ] job 309 (9 Dec, from 14:41 UTC): the last doors. Tests in test/doors/ (HELD = mended).
   - [x] 1 no record read from a phone: rules all `if false`; `me`, `artworks`, `cards`, `mine` (CAPS.reads 1,000); test/doors/reads.js
   - [x] 2 the house: each lane 500 people's day (350,000 calls, 2,000,000 looks a copy); test/doors/house.js; the bill in WIRING.md part 5
-  - [ ] 3 decodes rationed   - [ ] 4 request ids with their time
+  - [x] 3 decodes: header first (no decode), then CAPS.decodes 50 a person a day (2 x 20 + 10), counted even on a no; cap answers say what is over (`about`); test/doors/decodes.js
+  - [ ] 4 request ids with their time
   - [ ] 5 the reviewer reads reports   - [ ] 6 a report says so once   - [ ] 7 orders.js both endings   - [ ] 8 SPEC known limit   - [ ] 9 SPEC and README true
   If core.js changes: `node test/attacks.js`, `node test/random.js --runs 2000`, `node test/breaks.js`, every file in test/second-eyes/ and test/doors/ (each needs CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js).
 
-NEXT: ruling 3 (decodes), then 4; then start the 2,000 runs in the background.
+NEXT: ruling 4 (request ids); then start the 2,000 runs in the background.

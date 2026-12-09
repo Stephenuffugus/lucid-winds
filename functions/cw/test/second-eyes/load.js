@@ -36,8 +36,8 @@ async function timeIssue (label, base64) {
     if (b.length <= 300 * 1024) worst = Math.max(worst, await timeIssue('noise, plain JPEG, quality ' + q, b64(b)))
   }
   for (const f of process.argv.slice(2)) worst = Math.max(worst, await timeIssue(f.split('/').pop(), fs.readFileSync(f).toString('base64')))
-  const day = 600 * worst / 1000
-  console.log('one account can make the server decode 600 pictures a day: about ' + Math.round(day) + ' s of this box, all refused, none counted as an artwork')
+  const day = require("../kit.js").core.CAPS.decodes * worst / 1000            // (job 309, ruling 3: was 600, one a call)
+  console.log('one account can make the server decode at most ' + require("../kit.js").core.CAPS.decodes + ' pictures a day (CAPS.decodes): about ' + Math.round(day) + ' s of this box')
 
   // one very long text in a report: how much memory before the length is checked?
   const w = world({}); await w.ask(A, { op: 'join', displayName: 'ann smith', ageOk: true })

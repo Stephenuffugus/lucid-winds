@@ -32,6 +32,10 @@
     reads: 1000,                // asks that only read records: me, artworks, cards, mine (job 309: no phone reads the
                                 // database itself any more). NOT part of the 600 calls: a phone at a table looks often
     shortWrong: 10,             // short table codes typed wrong; then typing is closed for that person until tomorrow
+    decodes: 50,                // pictures the server decodes for one person (job 309, ruling 3): the dear step. What an
+                                // honest artist needs: the day's 20 new artworks, twice (a retry, a near copy sent to
+                                // review), plus ten. Counted even when the answer is no; a file its header refuses
+                                // (not a JPEG, too big, the wrong size) is never decoded and never counted
     // a thing
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
     listPage: 20,               // records in one page of "mine" (20, like artworks and cards: it sets the dearest read ask)
@@ -47,7 +51,7 @@
     keepLeaveReceipt: 30 * DAY, // the "done" of a leave is kept a month: a leave that turns up late (a phone that was off)
                                 // must not close the new account made after it (second eyes, finding 10)
   }
-  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong', 'reads']
+  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong', 'reads', 'decodes']
   // The short table code: 6 signs from these 19 (no vowels, so no words; nothing that looks like another: no 0 O,
   // 1 I L, 2 Z, 5 S, 6 G, 8 B, U V). 19^6 is about 47 million.
   const SHORT_SIGNS = 'CDFHJKMNPRTVWXY3479'
@@ -119,10 +123,19 @@
   const REMOVED_TITLE = 'Removed card'
   const REMOVED_NAME = 'a removed name'
 
+  // A day's count used up: the code is always "cap" (the app decides by it), "about" says which count, and the
+  // words say what is over, so a person does not think the whole app is closed (job 309).
+  const CAP_SAY = {
+    decodes: 'That is all the new pictures we can look at today. Come back tomorrow.',
+    reads: 'You have looked through a lot of cards today. Come back tomorrow.',
+  }
   // A refusal. Thrown: nothing the operation wrote is kept. Returned by c.soft(): its writes ARE kept.
   function Refusal (code, more) { this.code = code; this.more = more || {} }
   function refuse (code, more) { throw new Refusal(code, more) }
-  function no (code, more) { return Object.assign({ ok: false, code: code, words: SAY[code] || SAY.try_again }, more) }
+  function no (code, more) {
+    const words = (code === 'cap' && more && CAP_SAY[more.about]) || SAY[code] || SAY.try_again
+    return Object.assign({ ok: false, code: code, words: words }, more)
+  }
 
   // ───────────────────────── THE WORD RULES (the one place) ─────────────────────────
   // The list is kept in ROT13 so that this file shows nobody the words.
@@ -473,15 +486,18 @@
     return refuse('picture_bad')
   }
   // Everything the server says about a picture, worked out by the server from the bytes themselves.
-  async function readPicture (env, text) {
+  // Everything the file's header can tell is checked first (its size on disk, that it is a JPEG, its width and
+  // height: cleanJpeg reads the markers only); "decoding()" is called just before the dear step, to count it.
+  async function readPicture (env, text, decoding) {
     if (typeof text !== 'string') refuse('picture_bad')
     if (text.length > Math.ceil(CAPS.pictureBytes / 3) * 4) refuse('picture_big')
-    if (env.memo && env.memo.has(text)) return env.memo.get(text)
     const raw = fromBase64(text)
     if (!raw) refuse('picture_bad')
     if (raw.length > CAPS.pictureBytes) refuse('picture_big')
     const bytes = cleanJpeg(raw)
     if (bytes.length > CAPS.pictureBytes) refuse('picture_big')
+    if (decoding) decoding()
+    if (env.memo && env.memo.has(text)) return env.memo.get(text)   // (tests only: the same picture worked out once)
     let img
     try { img = await env.pictures.decode(bytes) } catch (e) { refuse('picture_bad') }
     if (!img || img.width !== CAPS.pictureWidth || img.height !== CAPS.pictureHeight || img.data.length !== img.width * img.height * 4) refuse('picture_size')
@@ -650,7 +666,9 @@
       const title = checkTitle(r.title), medium = checkMedium(r.medium)
       const me = await myself(c), asking = r.askReview === true
       if (!asking) c.spend('artworks')                         // (asking for review is counted as a report instead: finding 14)
-      if (!c.call.facts) c.call.facts = await readPicture(c.env, r.jpegBase64)   // once, though the transaction may run again
+      // decoded once, though the transaction may run again; counted (job 309, ruling 3) in every run that commits
+      if (!c.call.facts) c.call.facts = await readPicture(c.env, r.jpegBase64, function () { c.call.decoded = true; c.tryOne('decodes') })
+      else if (c.call.decoded) c.tryOne('decodes')
       const facts = c.call.facts
       const bands = [0, 1, 2, 3].map(function (n) { return 'cwBands/' + n + '_' + facts.fp.slice(n * 4, n * 4 + 4) })
       const askPath = 'cwReports/same-' + facts.sha
@@ -1206,7 +1224,7 @@
       if (used.calls >= CAPS.calls) return no('cap', { calls: 'over' })   // (the shell then stops asking the database about them)
       used.calls++; kept.calls++
     }
-    c.spend = function (k) { if (used[k] >= CAPS[k]) refuse('cap'); used[k]++ }
+    c.spend = function (k) { if (used[k] >= CAPS[k]) refuse('cap', CAP_SAY[k] ? { about: k } : undefined); used[k]++ }
     c.refund = function (k) { used[k]-- }
     c.tryOne = function (k) { c.spend(k); kept[k]++ }
     c.used = function (k) { return used[k] }
