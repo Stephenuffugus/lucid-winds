@@ -42,19 +42,20 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .btn.big{min-height:56px;font-size:1rem;padding:12px 22px}
 .btn.icon{min-width:48px;min-height:48px;padding:0;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+/* display:flex above beat the hidden attribute: undo and redo stood over a running board, and a press changed it */
+.btn[hidden]{display:none}
 .btn.go{background:var(--green);color:#FFF7E4;border-color:var(--ink)}
 .btn.stop{background:var(--red);color:#FFF7E4}
 .btn.ghost{background:transparent;box-shadow:none;border-color:var(--line);color:#6B5C42}
 .btn[disabled]{opacity:.42}
-/* ⛔ NOT the bottom right corner, and NOT the bottom centre either. In
-   landscape the scene is 16:9 and so is the screen, so every button sits ON the
-   board and the only question is what it covers. The bottom right holds the
-   bell in four levels out of six; the bottom centre holds the floor, which is
-   where dominoes and bells live. The top centre is sky in every level, so both
-   GO and STOP live there. */
+/* where GO stands before placeGo has run, and its place on a screen with no room beside the board. The top centre
+   is not sky in every level: three bells and three bonus stars hang there. */
 #btnGo{position:absolute;left:50%;transform:translateX(-50%);
   top:calc(10px + var(--safeT));min-width:120px}
 #btnGo:active{transform:translateX(-50%) translateY(2px)}
+/* placeGo has set left, top, width and height */
+#btnGo.put{right:auto;bottom:auto;transform:none;min-width:48px;padding:0}
+#btnGo.put:active{transform:translateY(2px)}
 /* ⛔ NOT the bottom right corner. That is where a level's bell tends to sit,
    and a button over the goal hides the one thing the player is watching. A run
    stops on a tap anywhere, so this only has to be findable, not enormous. */
@@ -70,6 +71,11 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
   pointer-events:none;background:none;border:0;padding:0}
 #goalText{display:none}
 #partCount{font-size:.82rem;font-weight:700;letter-spacing:.08em;color:#6B5C42}
+/* on a 16:9 phone the strip beside the board is 67 px wide: undo, redo and the part count stand under each other in it
+   (fitCanvas sets the class) */
+#chrome.slim #btnRedo{left:calc(14px + var(--safeL));top:calc(68px + var(--safeT))}
+#chrome.slim #goalCard{left:calc(8px + var(--safeL));top:calc(126px + var(--safeT));width:56px;text-align:center}
+#chrome.slim #partCount{font-size:.72rem;letter-spacing:.02em;line-height:1.3}
 @media (orientation:portrait){
   /* the job card, clipped to the bench above the paper */
   #goalCard{left:calc(14px + var(--safeL));right:calc(14px + var(--safeR));
@@ -299,7 +305,7 @@ html:not(.classic) .btn.ghost{color:var(--ink);border-color:#8C7A52}
       <p class="lede">Drag parts from the tray. Turn them with the dial.</p>
       <p class="lede">Press GO and watch.</p>
       <p class="lede">Tap to stop and fix it.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261208b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261209a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -2369,7 +2375,7 @@ function fitCanvas() {
   V.W = Math.max(1, Math.round(r.width));
   V.H = Math.max(1, Math.round(r.height));
   V.dpr = Math.min(2.5, window.devicePixelRatio || 1);
-  V.safeT = safeInset('T'); V.safeB = safeInset('B');
+  V.safeT = safeInset('T'); V.safeB = safeInset('B'); V.safeL = safeInset('L'); V.safeR = safeInset('R');
   cv.width = Math.round(V.W * V.dpr);
   cv.height = Math.round(V.H * V.dpr);
   /* ⛔ canvas.width CLEARS the context, so the transform is set after it */
@@ -2440,7 +2446,10 @@ function fitCanvas() {
     var tr = document.getElementById('tray');
     if (tr) { tr.style.top = ''; tr.style.height = ''; }
   }
+  var strip = (V.W - CONFIG.SCENE_W * V.k) / 2 - V.safeL;
+  el('chrome').classList.toggle('slim', !portrait && strip >= 64 && strip < 122);
   placeStop();
+  placeGo();
   if (el('handles').classList.contains('on')) showHandles();   /* the phone was turned with a part chosen */
 }
 /* ⛔ STOP NEVER SITS ON THE BELL (Play queue round two). In landscape STOP lives top centre because the top centre
@@ -2465,6 +2474,69 @@ function placeStop() {
     }
   }
   b.hidden = was;
+}
+/* ⛔ GO COVERS NO PART. With the phone on its side the dock takes height off the board, so there is always a strip of
+   at least 67 px on each side of it: GO stands in the right one, off the board, just above the dock where the thumb
+   is, and it never moves. Upright it is on the drawer's front, off the board too.
+   Two cases are left: a screen with no strip (a tablet, a 16:10 window), where GO's place is the top centre, and a
+   board that is zoomed in, which reaches under everything. There, when a part, a bell or a bonus star lies under GO,
+   GO steps along the edge to the first clear place, and goes home when its place is clear again.
+   ⛔ never while a finger is down: up() and the window's pointerup ask again when it lifts. */
+var GO_AT = { key: '', x: 0, y: 0 };
+function goHome() {
+  var w = 120, h = 56;
+  if (V.portrait) return { x: V.W - V.safeR - 14 - w, y: V.H - V.safeB - 26 - h, w: w, h: h };
+  var strip = (V.W - CONFIG.SCENE_W * V.k) / 2 - V.safeR;
+  if (strip < 60) return { x: Math.round((V.W - w) / 2), y: 10 + V.safeT, w: w, h: h };
+  w = Math.min(w, Math.floor(strip - 12));
+  if (w < 100) h = 84;   /* narrow, so it is taller */
+  return { x: Math.round(V.W - V.safeR - Math.min(14, strip - w - 6) - w), y: V.H - 76 - 14 - h, w: w, h: h };
+}
+/* what lies under a button there: 100 for a part's middle, 10 for any body that is not the scene, 10 for a star */
+function goCovers(x, y, w, h) {
+  var n = 0, i, b, a, p = G.machine.parts, st = G.level.bonus, r;
+  function on(x0, y0, x1, y1) { return x < x1 + 4 && x + w > x0 - 4 && y < y1 + 6 && y + h + 3 > y0 - 4; }
+  for (i = 0; i < p.length; i++) if (on(sx(p[i].x) - 10, sy(p[i].y) - 10, sx(p[i].x) + 10, sy(p[i].y) + 10)) n += 100;
+  for (i = 0; i < G.world.bodies.length; i++) {
+    b = G.world.bodies[i];
+    if (b.kind === 'scene') continue;
+    b.updateAABB(); a = b._aabb;
+    if (on(sx(a.minx), sy(a.miny), sx(a.maxx), sy(a.maxy))) n += 10;
+  }
+  for (i = 0; i < st.length; i++) {
+    r = ss(11);
+    if (on(sx(st[i].x) - r, sy(st[i].y) - r, sx(st[i].x) + r, sy(st[i].y) + r)) n += 10;
+  }
+  return n;
+}
+function placeGo() {
+  var b = el('btnGo');
+  if (!G.level || !G.world || b.hidden || G.running) return;
+  var home = goHome(), w = home.w, h = home.h, key = [V.W, V.H, V.k, w, h].join(' '), same = key === GO_AT.key;
+  if (same && (GHOST || PRESS || PINCH || Object.keys(POINTERS).length)) return;
+  var at = home, least = goCovers(home.x, home.y, w, h), x, y, n, i;
+  function ask(x, y) {
+    if (!least) return;
+    n = goCovers(x, y, w, h);
+    if (n < least) { least = n; at = { x: x, y: y }; }
+  }
+  if (least) {
+    if (same) ask(GO_AT.x, GO_AT.y);   /* one step is enough: it stays there while it is clear */
+    var right = V.W - V.safeR - 14 - w, left = 126 + V.safeL;   /* the bottom left 120 px are the music button's */
+    var rows = V.portrait
+      ? [home.y, V.drawerTop - h - 12, V.pageTop + 10]          /* the drawer's front, the page's foot, the page's head */
+      : [10 + V.safeT, V.H - 76 - 14 - h];                      /* the board's top edge, its bottom edge */
+    for (i = 0; i < rows.length; i++) {
+      y = rows[i];
+      for (x = (!V.portrait && i === 0) ? right - 60 : right; x >= left; x -= 16) ask(x, y);
+    }
+    if (!V.portrait) for (y = rows[1]; y >= 74 + V.safeT; y -= 16) ask(right, y);
+  }
+  if (same && at.x === GO_AT.x && at.y === GO_AT.y) return;
+  GO_AT.key = key; GO_AT.x = at.x; GO_AT.y = at.y;
+  b.classList.add('put');
+  b.style.left = at.x + 'px'; b.style.top = at.y + 'px';
+  b.style.width = w + 'px'; b.style.height = h + 'px';
 }
 /* the drawer's tiles live between its top edge and its FRONT, and the front is
    where GO sits. Set from here because the band layout above is the only place
@@ -2962,7 +3034,7 @@ function drawScene(ctx, world, level, touched) {
 }
 
 /* ========================= 17. THE GAME ========================= */
-var STAMP = '20261208b';
+var STAMP = '20261209a';
 var G = {
   screen: 'title', levelId: 0, machine: newMachine(), world: null, level: null,
   running: false, touched: [], result: null, runT: 0, sandbox: -1
@@ -3907,26 +3979,40 @@ function partAt(wx2, wy2) {
   return best;
 }
 /* Where the four buttons of a chosen part stand.
-   ⛔ 72 px ABOVE the part, clamped inside the viewport. Under the finger is
-   under the thumb, and a thumb hides what it is pressing.
-   ⛔ AND NEVER ON GO. With the phone on its side GO, undo and the menu are along
-   the top of the board, so a part set high had its buttons over half of GO.
-   When the place above would touch one of them, or the part itself, the row
-   goes 72 px BELOW the part, and lower still if it must. `keep` holds the
-   buttons to stay off, GO last, so GO has the last word. */
-function handleSpot(px, py, w, hh, W, H, keep) {
-  var x = Math.round(clamp(px - w / 2, 8, W - w - 8)), low = H - hh - 90, i, y, clear;
-  function at(mid) { return Math.round(clamp(mid - hh / 2, 8, low)); }
-  function on(q) { return x < q.right + 6 && x + w > q.left - 6 && y < q.bottom + 6 && y + hh > q.top - 6; }
-  y = at(py - 72);
-  clear = y + hh < py - 20;
-  for (i = 0; i < keep.length; i++) if (on(keep[i])) clear = false;
-  if (clear) return { x: x, y: y };
-  y = at(py + 72);
-  for (i = 0; i < keep.length; i++) {
-    if (on(keep[i])) y = Math.round(keep[i].bottom + 9 <= low ? keep[i].bottom + 9 : keep[i].top - hh - 9);
+   ⛔ 72 px ABOVE the part, inside the screen. Under the finger is under the
+   thumb, and a thumb hides what it is pressing.
+   ⛔ AND NEVER ON GO, nor on undo, redo or the menu (`keep`, GO last), nor on
+   the part itself. Of all the places round the part the nearest clear one wins,
+   and above beats below. `low` is the lowest the row may stand. A bonus star
+   (`stars`) is stayed off too, as long as the rest holds. */
+function handleSpot(px, py, w, hh, W, low, keep, stars) {
+  var x0 = Math.round(clamp(px - w / 2, 8, W - w - 8)), best = null, least = 1e12, off = [], i, x, y;
+  function add(x1, y1, x2, y2, cost) { off.push([x1 - 6 - w, y1 - 9 - hh, x2 + 6, y2 + 9, cost]); }
+  add(px - 12, py - 12, px + 12, py + 12, 1e4);
+  for (i = 0; i < keep.length; i++) add(keep[i].left, keep[i].top, keep[i].right, keep[i].bottom, i === keep.length - 1 ? 1e6 : 1e5);
+  for (i = 0; i < stars.length; i++) add(stars[i].x - stars[i].r, stars[i].y - stars[i].r, stars[i].x + stars[i].r, stars[i].y + stars[i].r, 1e3);
+  function ask(qx, qy) {
+    qy = Math.round(clamp(qy, 8, low));
+    var c = Math.abs(qx - x0) + Math.abs(Math.abs(qy + hh / 2 - py) - 72) * 1.5 + (qy > py ? 40 : 0), k, o;
+    for (k = 0; k < off.length && c < least; k++) {
+      o = off[k];
+      if (qx > o[0] && qx < o[2] && qy > o[1] && qy < o[3]) c += o[4];
+    }
+    if (c < least) { least = c; best = { x: qx, y: qy }; }
   }
-  return { x: x, y: y };
+  ask(x0, py - 72 - hh / 2);
+  if (least < 1) return best;      /* most parts: straight above */
+  ask(x0, py + 72 - hh / 2);
+  for (y = 8; y <= low; y += 12) {
+    ask(x0, y);
+    for (x = 8; x <= W - w - 8; x += 12) ask(x, y);
+  }
+  return best;
+}
+/* the finger is up, or a part was turned: GO looks under itself, then the four buttons look where GO is */
+function settle() {
+  placeGo();
+  if (el('handles').classList.contains('on')) showHandles();
 }
 function hideHandles() { el('handles').classList.remove('on'); }
 function showHandles() {
@@ -3935,7 +4021,9 @@ function showHandles() {
   var h = el('handles');
   h.classList.add('on');
   var keep = ['btnUndo', 'btnRedo', 'btnMenu', 'btnGo'].map(function (id) { return el(id).getBoundingClientRect(); });
-  var at = handleSpot(sx(p.x), sy(p.y), h.offsetWidth || 216, h.offsetHeight || 48, V.W, V.H, keep);
+  var hh = h.offsetHeight || 48, low = V.portrait ? V.drawerTop - hh - 8 : V.H - hh - 90;
+  var at = handleSpot(sx(p.x), sy(p.y), h.offsetWidth || 216, hh, V.W, low, keep,
+    G.level.bonus.map(function (s) { return { x: sx(s.x), y: sy(s.y), r: ss(11) }; }));
   h.style.left = at.x + 'px';
   h.style.top = at.y + 'px';
 }
@@ -3950,7 +4038,7 @@ function buildHandles() {
     pushUndo();
     var p = G.machine.parts[SEL];
     p.rot = snapRot(p.rot + CONFIG.ROT_DETENT_DEG * DEG);
-    rebuildPreview(); showHandles(); haptic(8);
+    rebuildPreview(); placeGo(); showHandles(); haptic(8);
   });
   el('hFlip').addEventListener('click', function () {
     if (SEL < 0) return;
@@ -3958,7 +4046,7 @@ function buildHandles() {
     var p = G.machine.parts[SEL];
     p.flip = p.flip ? 0 : 1;
     p.rot = snapRot(-p.rot);
-    rebuildPreview(); showHandles(); haptic(8);
+    rebuildPreview(); placeGo(); showHandles(); haptic(8);
   });
   el('hDup').addEventListener('click', function () {
     if (SEL < 0) return;
@@ -4086,11 +4174,13 @@ function bindEditor() {
     }
     DRAG = null; PRESS = null;
     clearTimeout(LP);
+    settle();
   }
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', function (e) {
     delete POINTERS[e.pointerId];
     GHOST = null; DRAG = null; PRESS = null; PINCH = null;
+    settle();
   });
   el('btnUndo').addEventListener('click', function () { if (!undo()) toast('Nothing to undo.'); });
   el('btnRedo').addEventListener('click', function () { if (!redo()) toast('Nothing to redo.'); });

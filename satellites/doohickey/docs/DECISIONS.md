@@ -57,17 +57,23 @@ reasonable way, with the reason. Dated 2026-09-06 unless it says otherwise.
 
 ## The screens
 
-- **GO and STOP are both in the top centre.** In landscape the scene is 16:9 and
-  so is the screen, so every button sits ON the board and the only question is
-  what it covers. The bottom right holds the bell in four levels out of six, and
-  the bottom centre holds the floor, which is where dominoes and bells live. The
-  top centre is sky in every level. This is a deliberate departure from the
-  plan's "GO bottom right".
+- **GO stands off the board, STOP is in the top centre.** (9 Dec; GO was in the top
+  centre too.) The top centre is not sky in every level: it holds the bell of The
+  Fan and the Balloon, Skyward and A Breath to the Side, three bonus stars, and
+  any part a player sets high. With the phone on its side the dock takes height off
+  the board, so a strip of 67 px or more is free on each side of it: GO stands in
+  the right one, just above the dock, 120 by 56 where that fits and narrow and
+  tall where it does not. Upright it is on the drawer's front. Where there is no
+  strip (a tablet, a 16:10 window), and on a zoomed board, GO steps along the edge
+  when something lies under it, and only once every finger is up (`placeGo`).
+  STOP stays up there: a run has no dock, so it has no strip either.
 - **The tray is a dock in landscape and a wrapped block above the corner in
   portrait.** A scrolling row along the bottom scrolls straight into the bottom
   left 120 by 120, which belongs to the fleet's music chip.
-- **The handles are 72 px above the part, clamped to the screen.** Under the
-  finger is under the thumb, and a thumb hides what it is pressing.
+- **The handles are 72 px above the part, inside the screen.** Under the
+  finger is under the thumb, and a thumb hides what it is pressing. Where that
+  place is taken (GO, undo, redo, the menu, a bonus star) they stand in the
+  nearest clear place round the part (`handleSpot`).
 - **The ghost's overlap test runs through the engine's own `collide`.** A
   bounding box says a tilted plank overlaps things it does not touch, and a
   player who is shown a red that is not true stops believing the red. Touching

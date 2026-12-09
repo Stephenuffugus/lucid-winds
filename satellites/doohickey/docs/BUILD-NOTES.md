@@ -26,7 +26,7 @@ node tools/check.js --fast   skips the slow ones and SAYS which
 | `replay` | `sim.js --replay=100` | a hundred runs of a twelve part machine give ONE hash |
 | `dominoes` | `sim.js --dominoes=100` | the heartbeat: a hundred jittered trials at each of three spacings, every domino down, the last inside four seconds |
 | `mutants` | `test/mutants.mjs` | seven single changes that each MUST turn the sim gate red |
-| `edit` | `test/edit.mjs` | a real finger (the browser's own touch input) drags a part out of the drawer, then made-up pointers in both orientations: drag out, snap, the red ghost, the dial, undo and redo, drag back to the tray, pinch; then a chosen part on every cell of the board at four sizes, zoomed too: its four buttons never lie over GO, undo, redo, the menu, a tile or the part, and never leave the screen |
+| `edit` | `test/edit.mjs` | a real finger (the browser's own touch input) drags a part out of the drawer, then made-up pointers in both orientations: drag out, snap, the red ghost, the dial, undo and redo, drag back to the tray, pinch; then a chosen part on every cell of the board at four sizes, zoomed too: its four buttons never lie over GO, undo, redo, the menu, a tile or the part, and never leave the screen; then the same board again for GO, a tablet too: it covers no part and no star, nothing covers it, and it never moves under a finger |
 | `run` | `test/run.mjs` | a real round: PLAY, a level card, the solution, the real GO, and the bell inside ten seconds of WALL time |
 | `share` | `test/share.mjs` | a link opened in a FRESH context is the same machine and still wins |
 | `film` | `test/film.mjs` | a five second run comes back as a real blob of a real type, from `onstop` |
@@ -89,8 +89,8 @@ grep works.
   forgot the sandbox save, so a table built one way was kept and another way was
   lost.
 - **A button in the bottom right corner covers the bell** in four levels out of
-  six, and one in the bottom centre covers the floor. GO and STOP are in the top
-  centre, which is sky in every level.
+  six, and one in the bottom centre covers the floor. STOP is in the top
+  centre; GO is off the board (docs/DECISIONS.md, The screens).
 - **A tray that scrolls along the bottom scrolls into the music chip's corner.**
 
 ## Deploy
