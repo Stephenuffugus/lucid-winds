@@ -6,8 +6,8 @@
 <title>TEMPER</title>
 <meta name="description" content="A forge at night. Heat the bar, strike where the chalk mark says, and make what the customer drew. Six commissions, six moves, and a rack of everything you have made.">
 <meta name="theme-color" content="#080605">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261208a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261209a">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261209a">
 <style>
 :root{--bg:#080605;--ink:#efe4d2;--dim:#a8988a;--line:#33281f;--panel:#15100c;--ember:#ff8a2a;--cherry:#c0301a;--good:#d9b46a;--chalk:#f2e8d6;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
@@ -171,7 +171,7 @@ svg.mk.on{stroke:#d9b46a}svg.mk.on path{fill:#f0cf86}
   <div class="foot"><a href="./privacy.html">Privacy</a></div>
 </div></div>
 
-<script src="./model.js?v=20261208a"></script>
+<script src="./model.js?v=20261209a"></script>
 <script>
 (function () {
 'use strict';
@@ -179,8 +179,8 @@ var M = window.TemperModel, N = M.N;
 var $ = function (id) { return document.getElementById(id); };
 var cv = $('cv'), cx = cv.getContext('2d');
 var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-var STAMP = '20261208a';
-/* the quiet line on the title: set to '' to switch it off */
+var STAMP = '20261209a';
+/* the quiet line on the title: set to '' to switch it off (it stays until the owner has played) */
 var DEV_LINE = 'In development · ' + STAMP;
 var SLOW = Math.max(1, +((location.search.match(/slow=(\d+)/) || [])[1] || 1));
 
@@ -444,7 +444,7 @@ function drawTemperWatch(now) {
 }
 function drawMark(now) {
   drawTemperWatch(now);
-  var ms = markScreen(); if (!ms || S.pose > 0.2 || M.step(S.b) === 'harden') return;
+  var ms = markScreen(); if (!ms || !canStrike() || M.step(S.b) === 'harden') return;
   var mk = ms.mk, T = markHeat(mk), hotEnough = T >= M.HEAT.cold + 0.05, x = ms.cx, y = ms.cy;
   var R = Math.max(22, Math.min(34, TH * 0.75)), pulse = REDUCED ? 0 : Math.sin(now / 260) * 0.5 + 0.5;
   cx.save(); cx.lineCap = 'round';
@@ -1006,6 +1006,11 @@ function drawStrike(now) {
   drawHammer(a.x, (a.kind === 'punch' ? a.py - TH * 2.5 : 0) + y, 0, al, false, S.hot);
 }
 
+/* the bar has come to rest on the anvil (stood on its end, for an upset): only now is a blow judged, and only now do the
+   line, the chalk ring and the hammer say strike. On its way from the fire a tap is neither punished nor counted.
+   (pose and up snap to exactly 0 and 1 in the frame they settle) */
+function canStrike() { return !firing && S.pose === 0 && (M.step(S.b) !== 'upset' || S.up === 1); }
+function strikeLine(t) { for (var k in M.MOVES) if (t === M.MOVES[k].say + '.') return true; return false; }
 /* one line of instruction at a time, above the work; the buttons glow when they are the thing to touch */
 function hintAndButtons(now) {
   var b = S.b, s = M.step(b), txt = '', ok = false, fireP = false, qP = false, ql = 'finish';
@@ -1017,7 +1022,8 @@ function hintAndButtons(now) {
   else if (s === 'temper') { txt = 'Quench when it turns straw.'; qP = M.temperAt(b) > 1.4; ql = 'at straw'; }
   else {
     var mk = M.mark(b), T = markHeat(mk);
-    if (T < M.HEAT.cold + 0.05) { txt = S.coldT && now - S.coldT < 4000 ? 'Too cold. Back to the fire.' : 'Heat it in the fire.'; fireP = true; }
+    if (S.pose === 0 && T < M.HEAT.cold + 0.05) { txt = S.coldT && now - S.coldT < 4000 ? 'Too cold. Back to the fire.' : 'Heat it in the fire.'; fireP = true; }
+    else if (!canStrike()) txt = strikeLine(S.hintTx) ? '' : S.hintTx || '';   /* on its way to the anvil (or standing up): the line holds */
     else txt = M.MOVES[s].say + '.';
   }
   if (txt !== S.hintTx) { S.hintTx = txt; $('hint').textContent = txt; }
@@ -1029,7 +1035,7 @@ function hintAndButtons(now) {
 
 /* ---------- actions ---------- */
 function strikeAt(clientX, clientY) {
-  if (!S || S.done || firing || S.pose > 0.2 || !started) return;
+  if (!S || S.done || !started || !canStrike()) return;
   audioInit();
   var s = M.step(S.b); if (!s || s === 'harden' || s === 'temper') return;
   var r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
