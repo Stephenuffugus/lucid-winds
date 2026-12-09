@@ -1,0 +1,886 @@
+/*
+ * Card app: the rules of ownership (SPEC.md, sections 4 to 6), and nothing else.
+ *
+ * No Firebase in here, no network, no clock and no dice of its own. Whoever runs it hands it:
+ *   env.run(fn)        runs fn(tx) as ONE all-or-nothing transaction, again if it lost a race.
+ *                      tx: get(path) -> data or null, list(collection, field, value, limit) -> [{id, data}],
+ *                          create(path, data), set(path, data), update(path, fields), delete(path)
+ *   env.now()          the time in milliseconds
+ *   env.random(n)      n secure random bytes (Uint8Array)
+ *   env.pictures       decode(bytes) -> {width, height, data: RGBA}, encode(image, quality) -> bytes
+ *   env.memo           (tests only) a Map that remembers what a picture worked out to
+ *   caller             {uid, reviewer}: who is signed in. Never taken from the request.
+ *
+ * handle(env, caller, request) answers {ok: true, ...} or {ok: false, code, words}.
+ * The same file runs in node (require) and in a browser page (window.CWCore).
+ */
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make()
+  else root.CWCore = make()
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict'
+
+  // ───────────────────────── THE CAPS (the one place) ─────────────────────────
+  const SECOND = 1000, MINUTE = 60 * SECOND, DAY = 24 * 60 * MINUTE
+  const CAPS = {
+    // a person, a day
+    calls: 600, artworks: 20, copies: 200, opens: 60, joins: 120, reports: 20,
+    // a thing
+    cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5,
+    pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
+    thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
+    nearBits: 3,                // this many bits apart or fewer is "the same picture"
+    bandList: 4000,             // pictures remembered in one band record; the oldest drop off
+    // times
+    codeLife: 60 * SECOND, tableIdle: 10 * MINUTE,
+    keepReceipt: DAY, keepLimits: 3 * DAY, keepSession: 7 * DAY,
+  }
+  const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports']
+
+  // ───────────────────────── WHAT A PERSON IS TOLD ─────────────────────────
+  const SAY = {
+    sign_in: 'Please sign in first.',
+    bad_request: 'Something went wrong. Please try again.',
+    try_again: 'That did not work. Please try again.',
+    cap: 'That is all for today. Come back tomorrow.',
+    not_offered: 'Sorry, this app is not for you yet.',
+    no_profile: 'Pick a name first.',
+    already_joined: 'You already have a name here.',
+    paused: 'Your account is paused.',
+    leaving: 'Your old account is still being cleared. Try again in a minute.',
+    name_length: 'A name needs 3 to 20 letters.',
+    name_letters: 'Use letters, numbers, spaces, _ and - in a name.',
+    name_taken: 'Someone has that name. Try another one.',
+    title_length: 'A title needs 1 to 40 letters.',
+    title_letters: 'That title has a sign we can not use.',
+    medium_bad: 'Please say what it is made with in simple words.',
+    words_email: 'That looks like an email. Please leave it out.',
+    words_phone: 'That looks like a phone number. Please leave it out.',
+    words_web: 'That looks like a web address. Please leave it out.',
+    words_blocked: 'Please pick other words.',
+    picture_bad: 'We can not read that picture. Try saving it again.',
+    picture_big: 'That picture is too big.',
+    picture_size: 'That picture is the wrong size for a card.',
+    same_picture: 'This picture is already a card.',
+    near_picture: 'This looks very much like a picture that is already a card. You can ask us to look at it.',
+    in_review: 'We have your picture. Someone will look at it.',
+    not_artist: 'Only the artist can make more of this card.',
+    sealed: 'The artist promised to make no more of these.',
+    full: 'There are 100 of these now. That is the most there can be.',
+    art_removed: 'This card was taken down.',
+    not_yours: 'You do not have that card.',
+    too_many_cards: 'You can pick up to 9 cards.',
+    too_many_tables: 'You are at too many tables. Leave one first.',
+    own_code: 'That is your own code. Let the other person scan it.',
+    code_bad: 'That code does not work. Ask for a new one.',
+    code_used: 'That code was already used. Ask for a new one.',
+    code_old: 'That code is too old. Ask for a new one.',
+    cannot_trade: 'You two can not trade.',
+    table_closed: 'This table is closed.',
+    table_changed: 'The table changed. Look again.',
+    other_table: 'That card is on another table of yours.',
+    table_empty: 'Put a card on the table first.',
+    cards_left: 'Some cards are not there any more. Look again.',
+    report_what: 'You can report a card you have, or one on your table.',
+    report_why: 'Please pick a reason from the list.',
+    report_long: 'Please use fewer words.',
+    not_met: 'You can only block someone you met here.',
+    not_reviewer: 'Only a reviewer can do that.',
+  }
+  const LEFT_ARTIST = 'an artist who left'
+  const LEFT_PERSON = 'someone who left'
+  const REMOVED_TITLE = 'Removed card'
+
+  // A refusal. Thrown: nothing the operation wrote is kept. Returned by c.soft(): its writes ARE kept.
+  function Refusal (code, more) { this.code = code; this.more = more || {} }
+  function refuse (code, more) { throw new Refusal(code, more) }
+  function no (code, more) { return Object.assign({ ok: false, code: code, words: SAY[code] || SAY.try_again }, more) }
+
+  // ───────────────────────── THE WORD RULES (the one place) ─────────────────────────
+  // The list is kept in ROT13 so that this file shows nobody the words.
+  function rot (s) { return s.replace(/[a-z]/g, function (ch) { return String.fromCharCode((ch.charCodeAt(0) - 84) % 26 + 97) }) }
+  const BLOCKED_INSIDE = rot('shpx avttre avttn snttbg ovgpu nffubyr juber cbea uvgyre qvpxurnq oybjwbo unaqwbo qvyqb ohyyfuvg jrgonpx xvyylbhefrys').split(' ')
+  const BLOCKED_WHOLE = rot('phag phagf fyhg fyhgf fuvg fuvggl cravf intvan encr encvfg anmv anmvf xxx kkk urvy xvxr xvxrf fcvp fcvpf puvax puvaxf tbbx tbbxf genaal cnxv ergneq ergneqf ergneqrq frk frkl phz wvmm snt sntf xlf').split(' ')
+  const RESERVED = ['admin', 'administrator', 'moderator', 'mod', 'staff', 'support', 'official', 'reviewer', 'system',
+    'sky wolf', 'sky wolf studio', 'skywolf', 'skywolfstudio', 'lucid winds', 'lucidwinds', 'card workshop', 'cardworkshop',
+    'removed', 'removed card', 'deleted', 'unknown', 'nobody', 'artist', 'an artist', LEFT_ARTIST, LEFT_PERSON]
+
+  function plainLetters (s) { return s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase() }
+
+  function checkWords (text) {
+    const t = plainLetters(text)
+    if (/@/.test(t) || /(^|[^a-z])at[^a-z].*[^a-z]dot([^a-z]|$)/.test(t) || /(gmail|hotmail|yahoo|outlook|icloud|protonmail)/.test(t)) refuse('words_email')
+    if ((t.match(/\p{Nd}/gu) || []).length >= 7) refuse('words_phone')
+    if (/https?|www/.test(t) || /[a-z0-9]\.[a-z]{2,}/.test(t) || /(^|[^a-z])dot[ _-]*(com|net|org|io|gg|co|uk)([^a-z]|$)/.test(t)) refuse('words_web')
+    const leet = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '!': 'i', $: 's' }
+    const folded = t.replace(/[0134578!$]/g, function (ch) { return leet[ch] })
+    // "f u c k" counts as one word
+    const joined = folded.replace(/(^|[^a-z])((?:[a-z][^a-z]+){2,}[a-z])(?![a-z])/g, function (m, a, b) { return a + b.replace(/[^a-z]/g, '') })
+    ;[t, folded, joined].forEach(function (form) {
+      form.split(/[^a-z]+/).forEach(function (word) {
+        if (BLOCKED_WHOLE.indexOf(word) >= 0) refuse('words_blocked')
+        BLOCKED_INSIDE.forEach(function (bad) { if (word.indexOf(bad) >= 0) refuse('words_blocked') })
+      })
+    })
+  }
+  function tidy (v) { return v.normalize('NFC').trim().replace(/ +/g, ' ') }
+
+  function checkName (v) {
+    if (typeof v !== 'string' || v.length > 200) refuse('name_length')
+    const name = tidy(v)
+    checkWords(name)                                         // first, so an email is called an email
+    const n = Array.from(name).length
+    if (n < 3 || n > 20) refuse('name_length')
+    if (!/^[\p{Script=Latin}0-9 _-]+$/u.test(name) || !/\p{L}/u.test(name)) refuse('name_letters')
+    // what makes two names "the same": big and small letters, accents, and which kind of gap
+    const key = plainLetters(name).replace(/[ _-]+/g, ' ').trim()
+    if (!key) refuse('name_letters')
+    if (RESERVED.indexOf(key) >= 0) refuse('name_taken')
+    return { name: name, key: key }
+  }
+  function checkTitle (v) {
+    if (typeof v !== 'string' || v.length > 400) refuse('title_length')
+    const title = tidy(v)
+    const n = Array.from(title).length
+    if (n < 1 || n > 40) refuse('title_length')
+    checkWords(title)
+    if (!/^[\p{L}\p{M}\p{Nd} _\-'’"!?,.&():;#+*=]+$/u.test(title) || !/[\p{L}\p{Nd}]/u.test(title)) refuse('title_letters')
+    return title
+  }
+  function checkMedium (v) {
+    if (v === undefined || v === null || v === '') return ''
+    try { return checkTitle(v) } catch (e) {
+      if (e instanceof Refusal && !/^words_/.test(e.code)) refuse('medium_bad')
+      throw e
+    }
+  }
+
+  // ───────────────────────── SMALL TOOLS ─────────────────────────
+  const K = (function () {                                   // the SHA-256 constants, worked out rather than typed
+    const k = [], prime = function (n) { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true }
+    for (let n = 2; k.length < 64; n++) if (prime(n)) { const r = Math.cbrt(n); k.push(((r - Math.floor(r)) * 4294967296) | 0) }
+    return new Int32Array(k)
+  })()
+  function sha256 (bytes) {
+    const h = new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19])
+    const len = bytes.length, total = ((len + 9 + 63) >> 6) << 6
+    const tail = new Uint8Array(total - (len & ~63))
+    tail.set(bytes.subarray(len & ~63)); tail[len & 63] = 0x80
+    const bits = len * 8
+    new DataView(tail.buffer).setUint32(tail.length - 4, bits >>> 0)
+    new DataView(tail.buffer).setUint32(tail.length - 8, Math.floor(bits / 4294967296))
+    const w = new Int32Array(64)
+    for (let at = 0; at < total; at += 64) {
+      const from = at < (len & ~63) ? bytes : tail, o = at < (len & ~63) ? at : at - (len & ~63)
+      for (let i = 0; i < 16; i++) w[i] = (from[o + i * 4] << 24) | (from[o + i * 4 + 1] << 16) | (from[o + i * 4 + 2] << 8) | from[o + i * 4 + 3]
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2]
+        w[i] = (w[i - 16] + w[i - 7] + (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) +
+          (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10))) | 0
+      }
+      let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], j = h[7]
+      for (let i = 0; i < 64; i++) {
+        const t1 = (j + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0
+        const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0
+        j = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0
+      }
+      h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += j
+    }
+    return Array.from(h).map(function (v) { return (v >>> 0).toString(16).padStart(8, '0') }).join('')
+  }
+  function hex (bytes) { let s = ''; for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0'); return s }
+  function textBytes (s) { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b }
+  function sameText (a, b) {                                 // takes the same time wherever they differ
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+    let diff = 0
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+    return diff === 0
+  }
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  function toBase64 (b) {
+    let s = ''
+    for (let i = 0; i < b.length; i += 3) {
+      const v = (b[i] << 16) | ((b[i + 1] || 0) << 8) | (b[i + 2] || 0)
+      s += B64[v >> 18] + B64[(v >> 12) & 63] + (i + 1 < b.length ? B64[(v >> 6) & 63] : '=') + (i + 2 < b.length ? B64[v & 63] : '=')
+    }
+    return s
+  }
+  function fromBase64 (s) {                                  // null when it is not base64
+    if (!s.length || s.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return null
+    const pad = s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0
+    const out = new Uint8Array(s.length / 4 * 3 - pad), map = new Uint8Array(128)
+    for (let i = 0; i < 64; i++) map[B64.charCodeAt(i)] = i
+    for (let i = 0, o = 0; i < s.length; i += 4) {
+      const v = (map[s.charCodeAt(i)] << 18) | (map[s.charCodeAt(i + 1)] << 12) | (map[s.charCodeAt(i + 2)] << 6) | map[s.charCodeAt(i + 3)]
+      if (o < out.length) out[o++] = v >> 16
+      if (o < out.length) out[o++] = (v >> 8) & 255
+      if (o < out.length) out[o++] = v & 255
+    }
+    return out
+  }
+  const isId = function (v) { return typeof v === 'string' && /^[0-9a-f]{32}$/.test(v) }
+  const isCardId = function (v) { return typeof v === 'string' && /^[0-9a-f]{32}-([1-9][0-9]?|100)$/.test(v) }
+  const cardIdOf = function (artId, number) { return artId + '-' + number }   // so a number can not be given twice
+  const isRev = function (v) { return Number.isSafeInteger(v) && v > 0 }
+  const dayOf = function (now) { return new Date(now).toISOString().slice(0, 10).replace(/-/g, '') }
+  function cardList (v, most) {                              // a list of card ids, none twice
+    if (!Array.isArray(v) || !v.every(isCardId)) refuse('bad_request')
+    if (v.length > most) refuse('too_many_cards')
+    if (new Set(v).size !== v.length) refuse('bad_request')
+    return v.slice()
+  }
+
+  // ───────────────────────── THE PICTURE ─────────────────────────
+  // Walks the file piece by piece and keeps only what draws the picture. Notes a camera hides in a file
+  // (where it was taken, when, by which phone), comments, and anything after the end are left out.
+  // One width, one height, 8 bits, grey or colour, and not so many passes that reading it takes for ever.
+  const JFIF = [0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]
+  function cleanJpeg (b) {
+    if (b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8) refuse('picture_bad')
+    const keep = []
+    let at = 2, frames = 0, scans = 0
+    for (;;) {
+      if (at + 2 > b.length || b[at] !== 0xff) refuse('picture_bad')
+      while (b[at + 1] === 0xff) at++                        // padding
+      const m = b[at + 1]
+      if (m === 0xd9) break
+      const len = at + 4 <= b.length ? (b[at + 2] << 8) | b[at + 3] : 0
+      let end = at + 2 + len
+      if (len < 2 || end > b.length) refuse('picture_bad')
+      if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
+        if (frames++ || scans || len < 8) refuse('picture_bad')
+        const parts = b[at + 9]
+        if (b[at + 4] !== 8 || (parts !== 1 && parts !== 3) || len !== 8 + parts * 3) refuse('picture_bad')
+        if (((b[at + 5] << 8) | b[at + 6]) !== CAPS.pictureHeight || ((b[at + 7] << 8) | b[at + 8]) !== CAPS.pictureWidth) refuse('picture_size')
+        for (let i = 0; i < parts; i++) {
+          const hv = b[at + 11 + i * 3], h = hv >> 4, v = hv & 15
+          if (h < 1 || h > 4 || v < 1 || v > 4) refuse('picture_bad')
+        }
+        keep.push(b.subarray(at, end))
+      } else if (m === 0xda) {
+        if (!frames || ++scans > CAPS.pictureScans) refuse('picture_bad')
+        while (end < b.length && !(b[end] === 0xff && b[end + 1] !== 0 && !(b[end + 1] >= 0xd0 && b[end + 1] <= 0xd7))) end++
+        keep.push(b.subarray(at, end))
+      } else if (m === 0xc4 || m === 0xdb || m === 0xdd) {
+        keep.push(b.subarray(at, end))
+      } else if (m === 0xee && len >= 14 && b[at + 4] === 0x41 && b[at + 5] === 0x64 && b[at + 15] !== 1) {
+        refuse('picture_bad')                                // an Adobe file in another kind of colour
+      } else if (!((m >= 0xe0 && m <= 0xef) || m === 0xfe)) {
+        refuse('picture_bad')
+      }
+      at = end
+    }
+    if (!frames || !scans) refuse('picture_bad')
+    let size = 2 + JFIF.length + 2
+    keep.forEach(function (k) { size += k.length })
+    const out = new Uint8Array(size)
+    out.set([0xff, 0xd8].concat(JFIF))
+    let o = 2 + JFIF.length
+    keep.forEach(function (k) { out.set(k, o); o += k.length })
+    out.set([0xff, 0xd9], o)
+    return out
+  }
+  function boxes (img, cols, rows) {                         // the picture shrunk to cols x rows, averaged, as R G B
+    const out = new Float64Array(cols * rows * 3), W = img.width, H = img.height, d = img.data
+    for (let r = 0; r < rows; r++) {
+      const y0 = Math.floor(r * H / rows), y1 = Math.floor((r + 1) * H / rows)
+      for (let c = 0; c < cols; c++) {
+        const x0 = Math.floor(c * W / cols), x1 = Math.floor((c + 1) * W / cols)
+        let R = 0, G = 0, B = 0
+        for (let y = y0; y < y1; y++) for (let p = (y * W + x0) * 4, e = (y * W + x1) * 4; p < e; p += 4) { R += d[p]; G += d[p + 1]; B += d[p + 2] }
+        const n = (y1 - y0) * (x1 - x0), o = (r * cols + c) * 3
+        out[o] = R / n; out[o + 1] = G / n; out[o + 2] = B / n
+      }
+    }
+    return out
+  }
+  // 64 bits: in 9 x 8 greys, is each grey lighter than the one to its right? "Lighter" means by 2 steps in
+  // 255 or more, or the bits of plain white paper would be noise and a saved-again copy would look new.
+  function fingerprint (img) {
+    const p = boxes(img, 9, 8)
+    const grey = function (r, c) { const o = (r * 9 + c) * 3; return p[o] * 0.299 + p[o + 1] * 0.587 + p[o + 2] * 0.114 }
+    let out = ''
+    for (let r = 0; r < 8; r++) {
+      let byte = 0
+      for (let c = 0; c < 8; c++) byte = (byte << 1) | (grey(r, c) - grey(r, c + 1) >= 2 ? 1 : 0)
+      out += byte.toString(16).padStart(2, '0')
+    }
+    return out
+  }
+  function bitsApart (a, b) {
+    let n = 0
+    for (let i = 0; i < 16; i++) for (let v = parseInt(a[i], 16) ^ parseInt(b[i], 16); v; v >>= 1) n += v & 1
+    return n
+  }
+  async function thumbOf (img, pictures) {
+    const w = CAPS.pictureWidth / 5, h = CAPS.pictureHeight / 5, p = boxes(img, w, h)
+    const data = new Uint8ClampedArray(w * h * 4)
+    for (let i = 0; i < w * h; i++) { data[i * 4] = p[i * 3]; data[i * 4 + 1] = p[i * 3 + 1]; data[i * 4 + 2] = p[i * 3 + 2]; data[i * 4 + 3] = 255 }
+    for (const q of [80, 70, 60, 50, 40, 30, 20, 10, 5, 1]) {
+      const b = await pictures.encode({ width: w, height: h, data: data }, q)
+      if (b.length < CAPS.thumbBytes) return toBase64(b)
+    }
+    return refuse('picture_bad')
+  }
+  // Everything the server says about a picture, worked out by the server from the bytes themselves.
+  async function readPicture (env, text) {
+    if (typeof text !== 'string') refuse('picture_bad')
+    if (text.length > Math.ceil(CAPS.pictureBytes / 3) * 4) refuse('picture_big')
+    if (env.memo && env.memo.has(text)) return env.memo.get(text)
+    const raw = fromBase64(text)
+    if (!raw) refuse('picture_bad')
+    if (raw.length > CAPS.pictureBytes) refuse('picture_big')
+    const bytes = cleanJpeg(raw)
+    if (bytes.length > CAPS.pictureBytes) refuse('picture_big')
+    let img
+    try { img = await env.pictures.decode(bytes) } catch (e) { refuse('picture_bad') }
+    if (!img || img.width !== CAPS.pictureWidth || img.height !== CAPS.pictureHeight || img.data.length !== img.width * img.height * 4) refuse('picture_size')
+    const facts = { bytes: bytes, sha: sha256(bytes), fp: fingerprint(img), thumb: await thumbOf(img, env.pictures) }
+    if (env.memo) env.memo.set(text, facts)
+    return facts
+  }
+
+  // ───────────────────────── WHERE A PICTURE IS KEPT (the one small module) ─────────────────────────
+  // In the database for now, one record a picture. To move it, change these three.
+  const KEEP = {
+    path: function (artId) { return 'cwArtworks/' + artId + '/pic/full' },
+    put: function (d, artId, facts) { d.create(KEEP.path(artId), { jpeg: facts.bytes, size: facts.bytes.length, hidden: false }) },
+    // Taken down: no phone may read it any more. The bytes and the old title stay for the owner.
+    hide: function (d, artId, title) { d.update(KEEP.path(artId), { hidden: true, title: title }) },
+  }
+
+  // ───────────────────────── THE DESK ─────────────────────────
+  // An operation reads and writes here; the real transaction gets the writes in one go at the end, so a
+  // refusal leaves nothing behind and every read comes before every write (the real database insists).
+  function Desk (tx) {
+    const seen = new Map(), writes = new Map()
+    this.get = async function (path) {
+      if (!seen.has(path)) { const v = await tx.get(path); if (!seen.has(path)) seen.set(path, v) }
+      return seen.get(path)
+    }
+    this.all = function (paths) { return Promise.all(paths.map(this.get)) }
+    this.list = async function (coll, field, value, limit) {
+      const rows = await tx.list(coll, field, value, limit)
+      rows.forEach(function (r) { if (!seen.has(coll + '/' + r.id)) seen.set(coll + '/' + r.id, r.data) })
+      return rows
+    }
+    this.create = function (path, data) { seen.set(path, data); writes.set(path, { how: 'create', data: data }) }
+    this.set = function (path, data) { seen.set(path, data); writes.set(path, { how: 'set', data: data }) }
+    this.update = function (path, fields) {
+      const was = writes.get(path)
+      seen.set(path, Object.assign({}, seen.get(path), fields))
+      writes.set(path, { how: was ? was.how : 'update', data: Object.assign({}, was && was.data, fields) })
+    }
+    this.delete = function (path) { seen.set(path, null); writes.set(path, { how: 'delete' }) }
+    this.clear = function () { writes.clear() }
+    this.flush = function () { writes.forEach(function (w, path) { if (w.how === 'delete') tx.delete(path); else tx[w.how](path, w.data) }) }
+  }
+
+  // ───────────────────────── PEOPLE ─────────────────────────
+  // Other people never see a uid: with one, anyone signed in could write into that person's plant game
+  // (friend requests, gifts with words in them). They see a "pid", a random name tag that opens nothing.
+  const userPath = function (uid) { return 'cwUsers/' + uid }
+  const sessionPath = function (sid) { return 'cwSessions/' + sid }
+  const cardPath = function (id) { return 'cwCards/' + id }
+  const artPath = function (id) { return 'cwArtworks/' + id }
+
+  async function myself (c) {
+    const me = await c.d.get(userPath(c.uid))
+    if (!me) refuse('no_profile')
+    if (me.status === 'deleted') refuse('leaving')
+    if (me.status !== 'active') refuse('paused')
+    return me
+  }
+  async function personByPid (c, pid) {                      // {uid, user} or null when they are gone or paused
+    const tag = pid ? await c.d.get('cwPeople/' + pid) : null
+    const user = tag ? await c.d.get(userPath(tag.uid)) : null
+    return user && user.status === 'active' && user.pid === pid ? { uid: tag.uid, user: user } : null
+  }
+  async function blocked (c, a, b) {                         // a and b are {uid, user}
+    const found = await c.d.all([userPath(a.uid) + '/blocks/' + b.user.pid, userPath(b.uid) + '/blocks/' + a.user.pid])
+    return !!(found[0] || found[1])
+  }
+  const isLive = function (s, now) {
+    return !!s && ((s.state === 'open' && now <= s.joinBy) || (s.state === 'joined' && now <= s.idleBy))
+  }
+  async function liveTables (c, me) {                        // the live tables I am at: [{sid, s}]
+    const found = await c.d.all(me.tables.map(sessionPath))
+    return me.tables.map(function (sid, i) { return { sid: sid, s: found[i] } }).filter(function (t) { return isLive(t.s, c.now) })
+  }
+  // What both people at a table may see of a card.
+  const face = function (id, card) {
+    return { cardId: id, artId: card.artId, number: card.number, title: card.title, artistName: card.artistName, thumb: card.thumb }
+  }
+  const holds = function (card, uid) { return !!card && card.holderUid === uid && card.status === 'held' }
+  async function showcaseFaces (c, uid, me) {
+    const cards = await c.d.all(me.showcase.map(cardPath))
+    return me.showcase.map(function (id, i) { return holds(cards[i], uid) ? face(id, cards[i]) : null }).filter(Boolean)
+  }
+  // Before I sit down at a new table: my older open code stops working, and I may not be at too many.
+  async function roomForATable (c, me) {
+    const live = await liveTables(c, me), stay = []
+    live.forEach(function (t) {
+      if (t.s.state === 'open') c.d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null })
+      else stay.push(t.sid)
+    })
+    if (stay.length >= CAPS.liveTables) refuse('too_many_tables')
+    return stay
+  }
+
+  function newCard (c, artId, art, number) {
+    const id = cardIdOf(artId, number)
+    c.d.create(cardPath(id), {
+      artId: artId, number: number, holderUid: c.uid, status: 'held', since: c.now, trades: 0,
+      title: art.title, artistName: art.artistName, artistPid: art.artistPid, thumb: art.thumb,
+    })
+    return id
+  }
+  const countUp = function (counts, name, by) { const n = Object.assign({}, counts); n[name] += by; return n }
+
+  // ───────────────────────── THE OPERATIONS ─────────────────────────
+  const OPS = {
+    join: async function (c) {
+      if (c.req.ageOk !== true) refuse(c.req.ageOk === false ? 'not_offered' : 'bad_request')
+      const name = checkName(c.req.displayName)
+      const was = await c.d.get(userPath(c.uid))
+      if (was) refuse(was.status === 'active' ? 'already_joined' : was.status === 'deleted' ? 'leaving' : 'paused')
+      if (await c.d.get('cwNames/' + name.key)) refuse('name_taken')
+      const pid = c.id()
+      c.d.create('cwNames/' + name.key, { uid: c.uid })
+      c.d.create('cwPeople/' + pid, { uid: c.uid })
+      c.d.create(userPath(c.uid), {
+        pid: pid, displayName: name.name, nameLower: name.key, ageOk: true, joinedAt: c.now, status: 'active',
+        showcase: [], tables: [], counts: { made: 0, traded: 0, artists: 0 },
+      })
+      return { pid: pid, displayName: name.name }
+    },
+
+    issue: async function (c) {
+      const r = c.req
+      if (['paper', 'studio', 'imported'].indexOf(r.kind) < 0) refuse('bad_request')
+      const title = checkTitle(r.title), medium = checkMedium(r.medium)
+      const me = await myself(c)
+      c.spend('artworks')
+      if (!c.call.facts) c.call.facts = await readPicture(c.env, r.jpegBase64)   // once, though the transaction may run again
+      const facts = c.call.facts
+      const bands = [0, 1, 2, 3].map(function (n) { return 'cwBands/' + n + '_' + facts.fp.slice(n * 4, n * 4 + 4) })
+      const askPath = 'cwReports/same-' + facts.sha
+      const found = await c.d.all(['cwShas/' + facts.sha, askPath].concat(bands))
+      if (found[0]) refuse('same_picture')
+      let near = null
+      found.slice(2).forEach(function (band) {
+        if (band) band.list.split(' ').forEach(function (e) { if (!near && bitsApart(e.slice(0, 16), facts.fp) <= CAPS.nearBits) near = e.slice(16) })
+      })
+      // A near repeat may be sent to the reviewer. When the reviewer marks that report "kept", the same
+      // person's same picture goes through.
+      const ask = found[1]
+      if (near && !(ask && ask.by === c.uid && ask.state === 'kept')) {
+        if (ask) refuse(ask.by === c.uid && ask.state === 'open' ? 'in_review' : 'near_picture')
+        if (r.askReview !== true) refuse('near_picture', { canAsk: true })
+        c.refund('artworks'); c.spend('reports')
+        c.d.create(askPath, { artId: near, cardId: null, sid: null, by: c.uid, reason: 'not_a_copy', words: '', title: title, at: c.now, state: 'open' })
+        c.d.create(askPath + '/pic/full', { jpeg: facts.bytes, size: facts.bytes.length })
+        return c.soft('in_review')
+      }
+      const artId = c.id()
+      const art = {
+        artistPid: me.pid, artistName: me.displayName, title: title, medium: medium, kind: r.kind, thumb: facts.thumb,
+        made: 1, retired: 0, lost: 0, removed: 0, status: 'live', sealed: false, issuedAt: c.now, sha: facts.sha, fp: facts.fp,
+      }
+      c.d.create(artPath(artId), art)
+      KEEP.put(c.d, artId, facts)
+      c.d.create('cwShas/' + facts.sha, { artId: artId })
+      bands.forEach(function (path, n) {
+        const list = found[2 + n] ? found[2 + n].list.split(' ') : []
+        list.push(facts.fp + artId)
+        c.d.set(path, { list: list.slice(-CAPS.bandList).join(' ') })
+      })
+      c.d.create(userPath(c.uid) + '/made/' + artId, { title: title, at: c.now })   // how an artist finds it again on a new phone
+      c.d.update(userPath(c.uid), { counts: countUp(me.counts, 'made', 1) })
+      return { artId: artId, cardId: newCard(c, artId, art, 1), number: 1 }
+    },
+
+    addCopy: async function (c) {
+      if (!isId(c.req.artId)) refuse('bad_request')
+      const me = await myself(c), art = await c.d.get(artPath(c.req.artId))
+      if (!art || art.artistPid !== me.pid) refuse('not_artist')
+      if (art.status !== 'live') refuse('art_removed')
+      if (art.sealed) refuse('sealed')
+      if (art.made >= CAPS.cardsPerArtwork) refuse('full')
+      c.spend('copies')
+      const number = art.made + 1
+      c.d.update(artPath(c.req.artId), { made: number })
+      c.d.update(userPath(c.uid), { counts: countUp(me.counts, 'made', 1) })
+      return { artId: c.req.artId, cardId: newCard(c, c.req.artId, art, number), number: number, made: number }
+    },
+
+    retire: async function (c) {
+      if (!isCardId(c.req.cardId)) refuse('bad_request')
+      const me = await myself(c), card = await c.d.get(cardPath(c.req.cardId))
+      if (!holds(card, c.uid)) refuse('not_yours')
+      const art = await c.d.get(artPath(card.artId))
+      c.d.update(cardPath(c.req.cardId), { status: 'retired', holderUid: null, thumb: null, endedAt: c.now })
+      c.d.update(artPath(card.artId), { retired: art.retired + 1 })
+      c.d.update(userPath(c.uid), { showcase: me.showcase.filter(function (id) { return id !== c.req.cardId }) })
+      return { cardId: c.req.cardId }
+    },
+
+    showcase: async function (c) {
+      const ids = cardList(c.req.cards, CAPS.showcaseCards)
+      await myself(c)
+      const cards = await c.d.all(ids.map(cardPath))
+      if (!cards.every(function (card) { return holds(card, c.uid) })) refuse('not_yours')
+      c.d.update(userPath(c.uid), { showcase: ids })
+      return { cards: ids }
+    },
+
+    tradeOpen: async function (c) {
+      const me = await myself(c)
+      c.spend('opens')
+      const stay = await roomForATable(c, me), show = await showcaseFaces(c, c.uid, me)
+      const sid = c.id(), code = c.id()
+      c.d.create(sessionPath(sid), {
+        hostPid: me.pid, guestPid: null, hostName: me.displayName, guestName: null,
+        codeHash: sha256(textBytes(sid + '.' + code)), wrong: 0, state: 'open', openedAt: c.now, joinBy: c.now + CAPS.codeLife, idleBy: c.now + CAPS.codeLife,
+        rev: 1, sides: { host: [], guest: [] }, show: { host: show, guest: [] }, confirm: { host: null, guest: null }, left: [],
+        tradeId: null, ttl: c.now + CAPS.keepSession,
+      })
+      c.d.update(userPath(c.uid), { tables: stay.concat(sid) })
+      return { sid: sid, code: code, joinBy: c.now + CAPS.codeLife, now: c.now }
+    },
+
+    tradeJoin: async function (c) {
+      const sid = c.req.sid
+      c.tryOne('joins')
+      if (!isId(sid) || !isId(c.req.code)) refuse('code_bad')
+      const me = await myself(c), s = await c.d.get(sessionPath(sid))
+      if (!s) refuse('code_bad')
+      if (s.hostPid === me.pid) refuse('own_code')
+      if (s.guestPid === me.pid && s.state === 'joined' && isLive(s, c.now)) return { sid: sid, side: 'guest', rev: s.rev }   // a camera that scanned twice
+      if (s.state === 'joined' || s.state === 'done') refuse('code_used')
+      if (s.state !== 'open') refuse('code_old')
+      if (c.now > s.joinBy) { c.d.update(sessionPath(sid), { state: 'expired', codeHash: null }); return c.soft('code_old') }
+      if (!sameText(sha256(textBytes(sid + '.' + c.req.code)), s.codeHash)) {
+        const over = s.wrong + 1 >= CAPS.wrongCodes
+        c.d.update(sessionPath(sid), over ? { wrong: s.wrong + 1, state: 'cancelled', codeHash: null } : { wrong: s.wrong + 1 })
+        return c.soft('code_bad')
+      }
+      const host = await personByPid(c, s.hostPid)
+      if (!host || await blocked(c, host, { uid: c.uid, user: me })) refuse('cannot_trade')
+      const stay = await roomForATable(c, me), show = await showcaseFaces(c, c.uid, me)
+      c.d.update(sessionPath(sid), {
+        guestPid: me.pid, guestName: me.displayName, state: 'joined', codeHash: null, idleBy: c.now + CAPS.tableIdle,
+        show: { host: s.show.host, guest: show },
+      })
+      c.d.update(userPath(c.uid), { tables: stay.concat(sid) })
+      return { sid: sid, side: 'guest', rev: s.rev }
+    },
+
+    tradeTable: async function (c) {
+      const ids = cardList(c.req.cards, CAPS.tableCards)
+      const t = await atTable(c)
+      if (t.closed) return t.closed
+      const busy = new Set()
+      ;(await liveTables(c, t.me)).forEach(function (o) {
+        if (o.sid !== c.req.sid && o.s.state === 'joined') o.s.sides[sideOf(o.s, t.me.pid)].forEach(function (e) { busy.add(e.cardId) })
+      })
+      const cards = await c.d.all(ids.map(cardPath))
+      if (!cards.every(function (card) { return holds(card, c.uid) })) refuse('not_yours')
+      if (ids.some(function (id) { return busy.has(id) })) refuse('other_table')
+      const sides = Object.assign({}, t.s.sides)
+      sides[t.side] = ids.map(function (id, i) { return face(id, cards[i]) })
+      c.d.update(sessionPath(c.req.sid), { sides: sides, rev: t.s.rev + 1, confirm: { host: null, guest: null }, left: [], idleBy: c.now + CAPS.tableIdle })
+      return { sid: c.req.sid, rev: t.s.rev + 1 }
+    },
+
+    tradeConfirm: async function (c) {
+      if (typeof c.req.yes !== 'boolean') refuse('bad_request')
+      const t = await atTable(c)
+      if (t.closed) return t.closed
+      const s = t.s, confirm = Object.assign({}, s.confirm)
+      confirm[t.side] = c.req.yes ? s.rev : null
+      if (c.req.yes && !s.sides.host.length && !s.sides.guest.length) refuse('table_empty')
+      if (confirm.host !== s.rev || confirm.guest !== s.rev) {
+        c.d.update(sessionPath(c.req.sid), { confirm: confirm, idleBy: c.now + CAPS.tableIdle })
+        return { sid: c.req.sid, rev: s.rev, traded: false }
+      }
+      return doTrade(c, t, confirm)
+    },
+
+    tradeLeave: async function (c) {
+      if (!isId(c.req.sid)) refuse('bad_request')
+      const me = await myself(c), s = await c.d.get(sessionPath(c.req.sid))
+      if (!s || !sideOf(s, me.pid)) refuse('table_closed')
+      if (s.state !== 'open' && s.state !== 'joined') return { sid: c.req.sid, state: s.state }
+      c.d.update(sessionPath(c.req.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } })
+      c.d.update(userPath(c.uid), { tables: me.tables.filter(function (sid) { return sid !== c.req.sid }) })
+      return { sid: c.req.sid, state: 'cancelled' }
+    },
+
+    report: async function (c) {
+      const r = c.req, words = r.words === undefined || r.words === null ? '' : r.words
+      if (!isId(r.artId)) refuse('bad_request')
+      if (['unkind', 'rude', 'real_person', 'not_their_art', 'private_info', 'other'].indexOf(r.reason) < 0) refuse('report_why')
+      if (typeof words !== 'string' || Array.from(words).length > 200) refuse('report_long')
+      const me = await myself(c)
+      let sees = false
+      if (isCardId(r.cardId)) {
+        const card = await c.d.get(cardPath(r.cardId))
+        sees = !!card && card.holderUid === c.uid && card.artId === r.artId
+      }
+      if (!sees && isId(r.sid)) {
+        const s = await c.d.get(sessionPath(r.sid))
+        sees = !!s && !!sideOf(s, me.pid) && [s.sides.host, s.sides.guest, s.show.host, s.show.guest].some(function (list) {
+          return list.some(function (e) { return e.artId === r.artId })
+        })
+      }
+      if (!sees) refuse('report_what')
+      c.spend('reports')
+      c.d.create('cwReports/' + c.id(), {
+        artId: r.artId, cardId: isCardId(r.cardId) ? r.cardId : null, sid: isId(r.sid) ? r.sid : null,
+        by: c.uid, reason: r.reason, words: words, at: c.now, state: 'open',
+      })
+      return {}
+    },
+
+    block: async function (c) {
+      const pid = c.req.otherPid
+      if (!isId(pid) || typeof c.req.on !== 'boolean') refuse('bad_request')
+      const me = await myself(c), path = userPath(c.uid) + '/blocks/' + pid
+      const found = await c.d.all([path, userPath(c.uid) + '/met/' + pid])
+      if (!c.req.on) {
+        if (found[0]) c.d.delete(path)
+        return { otherPid: pid, on: false }
+      }
+      if (pid === me.pid) refuse('bad_request')
+      const shared = (await liveTables(c, me)).filter(function (t) { return t.s.hostPid === pid || t.s.guestPid === pid })
+      if (!found[1] && !shared.length) refuse('not_met')
+      const name = shared.length ? (shared[0].s.hostPid === pid ? shared[0].s.hostName : shared[0].s.guestName) : found[1].name
+      if (!found[0]) c.d.create(path, { name: name, at: c.now })
+      shared.forEach(function (t) { c.d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } }) })
+      return { otherPid: pid, on: true }
+    },
+
+    removeArtwork: async function (c) {
+      if (!c.reviewer) refuse('not_reviewer')
+      if (!isId(c.req.artId)) refuse('bad_request')
+      const art = await c.d.get(artPath(c.req.artId))
+      if (!art) refuse('bad_request')
+      if (art.status === 'removed') return { artId: c.req.artId, removed: art.removed }
+      const ids = []
+      for (let n = 1; n <= art.made; n++) ids.push(cardIdOf(c.req.artId, n))
+      const cards = await c.d.all(ids.map(cardPath))
+      let removed = 0
+      cards.forEach(function (card, i) {
+        // a card that was already finished keeps its own ending, so the counts still add up
+        const held = card.status === 'held'
+        if (held) removed++
+        c.d.update(cardPath(ids[i]), Object.assign({ title: REMOVED_TITLE, thumb: null }, held ? { status: 'removed', endedAt: c.now } : {}))
+      })
+      c.d.update(artPath(c.req.artId), { status: 'removed', removed: removed, title: REMOVED_TITLE, medium: '', thumb: null })
+      KEEP.hide(c.d, c.req.artId, art.title)
+      return { artId: c.req.artId, removed: removed }
+    },
+  }
+
+  const sideOf = function (s, pid) { return !pid ? null : s.hostPid === pid ? 'host' : s.guestPid === pid ? 'guest' : null }
+
+  // The caller is at this table, it is live, and they are looking at it as it is now.
+  async function atTable (c) {
+    if (!isId(c.req.sid) || !isRev(c.req.rev)) refuse('bad_request')
+    const me = await myself(c), s = await c.d.get(sessionPath(c.req.sid)), side = s && sideOf(s, me.pid)
+    if (!side || s.state !== 'joined') refuse('table_closed')
+    if (c.now > s.idleBy) {
+      c.d.update(sessionPath(c.req.sid), { state: 'expired', confirm: { host: null, guest: null } })
+      return { closed: c.soft('table_closed') }
+    }
+    if (c.req.rev !== s.rev) refuse('table_changed', { rev: s.rev })
+    return { me: me, s: s, side: side }
+  }
+
+  // Both said yes to the same table. Everything is looked at again, then all of it moves or none of it.
+  async function doTrade (c, t, confirm) {
+    const s = t.s, path = sessionPath(c.req.sid)
+    const mine = { uid: c.uid, user: t.me }
+    const other = await personByPid(c, t.side === 'host' ? s.guestPid : s.hostPid)
+    if (!other || await blocked(c, mine, other)) {
+      c.d.update(path, { state: 'cancelled', confirm: { host: null, guest: null } })
+      return c.soft('cannot_trade')
+    }
+    const host = t.side === 'host' ? mine : other, guest = t.side === 'host' ? other : mine
+    const moves = s.sides.host.map(function (e) { return { e: e, from: host, to: guest, side: 'host' } })
+      .concat(s.sides.guest.map(function (e) { return { e: e, from: guest, to: host, side: 'guest' } }))
+    const cards = await c.d.all(moves.map(function (m) { return cardPath(m.e.cardId) }))
+    const bad = moves.filter(function (m, i) { return !holds(cards[i], m.from.uid) })
+    if (bad.length) {
+      const gone = new Set(bad.map(function (m) { return m.e.cardId }))
+      const stay = function (e) { return !gone.has(e.cardId) }
+      const left = bad.map(function (m) { return { cardId: m.e.cardId, side: m.side, number: m.e.number, title: m.e.title } })
+      c.d.update(path, {
+        sides: { host: s.sides.host.filter(stay), guest: s.sides.guest.filter(stay) }, rev: s.rev + 1,
+        confirm: { host: null, guest: null }, left: left, idleBy: c.now + CAPS.tableIdle,
+      })
+      return c.soft('cards_left', { left: Array.from(gone), rev: s.rev + 1 })
+    }
+    // the artists each person has not collected before
+    const firsts = new Map()
+    moves.forEach(function (m, i) {
+      const artist = cards[i].artistPid
+      if (artist && artist !== m.to.user.pid) firsts.set(userPath(m.to.uid) + '/artists/' + artist, m.to)
+    })
+    const firstPaths = Array.from(firsts.keys())
+    const had = await c.d.all(firstPaths)
+    const metPaths = [userPath(host.uid) + '/met/' + guest.user.pid, userPath(guest.uid) + '/met/' + host.user.pid]
+    const met = await c.d.all(metPaths)
+
+    const tradeId = c.id()
+    moves.forEach(function (m, i) { c.d.update(cardPath(m.e.cardId), { holderUid: m.to.uid, since: c.now, trades: cards[i].trades + 1 }) })
+    const idsOf = function (list) { return list.map(function (e) { return e.cardId }) }
+    c.d.create('cwTrades/' + tradeId, { hostPid: s.hostPid, guestPid: s.guestPid, toGuest: idsOf(s.sides.host), toHost: idsOf(s.sides.guest), at: c.now })
+    ;[[host, guest], [guest, host]].forEach(function (pair, i) {
+      const me = pair[0], them = pair[1]
+      c.d.set(metPaths[i], { name: them.user.displayName, last: c.now, count: met[i] ? met[i].count + 1 : 1 })
+      const given = new Set(moves.filter(function (m) { return m.from === me }).map(function (m) { return m.e.cardId }))
+      const fresh = firstPaths.filter(function (p, n) { return !had[n] && firsts.get(p) === me })
+      fresh.forEach(function (p) { c.d.create(p, { at: c.now }) })
+      c.d.update(userPath(me.uid), {
+        counts: countUp(countUp(me.user.counts, 'traded', moves.length), 'artists', fresh.length),
+        showcase: me.user.showcase.filter(function (id) { return !given.has(id) }),
+        tables: me.user.tables.filter(function (sid) { return sid !== c.req.sid }),
+      })
+    })
+    c.d.update(path, { state: 'done', tradeId: tradeId, confirm: confirm })
+    return { sid: c.req.sid, rev: s.rev, traded: true, tradeId: tradeId }
+  }
+
+  // ───────────────────────── LEAVING (one small transaction at a time) ─────────────────────────
+  // The first step shuts the account, so nothing new can reach it; the rest empties it. Any step may be the
+  // last one that ran: calling leave again carries on. The day's caps stay, or leaving would reset them.
+  async function leaveStep (c) {
+    const d = c.d, path = userPath(c.uid), me = await d.get(path)
+    if (!me || !me.pid) return { done: true }
+    if (me.status !== 'deleted') {
+      const live = await liveTables(c, me), name = await d.get('cwNames/' + me.nameLower)
+      live.forEach(function (t) { d.update(sessionPath(t.sid), { state: 'cancelled', codeHash: null, confirm: { host: null, guest: null } }) })
+      if (name && name.uid === c.uid) d.delete('cwNames/' + me.nameLower)
+      d.delete('cwPeople/' + me.pid)
+      d.update(path, { status: 'deleted', wasPaused: me.status !== 'active', displayName: '', nameLower: '', showcase: [], tables: [] })
+      return { done: false }
+    }
+    const held = await d.list('cwCards', 'holderUid', c.uid, 50)
+    if (held.length) {
+      const lost = {}
+      held.forEach(function (row) {
+        const was = row.data.status === 'held'
+        if (was) lost[row.data.artId] = (lost[row.data.artId] || 0) + 1
+        d.update(cardPath(row.id), Object.assign({ holderUid: null, thumb: null }, was ? { status: 'lost', endedAt: c.now } : {}))
+      })
+      const ids = Object.keys(lost), arts = await d.all(ids.map(artPath))
+      ids.forEach(function (id, i) { d.update(artPath(id), { lost: arts[i].lost + lost[id] }) })
+      return { done: false }
+    }
+    const made = await d.list(path + '/made', null, null, 1)
+    if (made.length) {
+      const id = made[0].id, art = await d.get(artPath(id)), gone = { artistName: LEFT_ARTIST, artistPid: null }
+      d.update(artPath(id), gone)
+      for (let n = 1; n <= art.made; n++) d.update(cardPath(cardIdOf(id, n)), gone)
+      d.delete(path + '/made/' + id)
+      return { done: false }
+    }
+    const met = await d.list(path + '/met', null, null, 40)
+    if (met.length) {
+      // my name goes from the other person's lists too
+      const tags = await d.all(met.map(function (m) { return 'cwPeople/' + m.id }))
+      const mirrors = []
+      met.forEach(function (m, i) {
+        d.delete(path + '/met/' + m.id)
+        if (tags[i]) mirrors.push(userPath(tags[i].uid) + '/met/' + me.pid, userPath(tags[i].uid) + '/blocks/' + me.pid)
+      })
+      const there = await d.all(mirrors)
+      mirrors.forEach(function (p, i) { if (there[i]) d.update(p, { name: LEFT_PERSON }) })
+      return { done: false }
+    }
+    const rest = [[path + '/blocks', null, null], [path + '/artists', null, null], ['cwReceipts', 'uid', c.uid]]
+    for (const r of rest) {
+      const rows = await d.list(r[0], r[1], r[2], 100)
+      if (rows.length) { rows.forEach(function (row) { d.delete(r[0] + '/' + row.id) }); return { done: false } }
+    }
+    if (me.wasPaused) d.set(path, { status: 'suspended' })     // leaving does not wash a pause away
+    else d.delete(path)
+    // a note with nothing in it but "done", so the same request sent again can not close a new account
+    d.create(c.receiptPath, { op: 'leave', answer: { ok: true, done: true }, ttl: c.now + CAPS.keepReceipt })
+    return { done: true }
+  }
+
+  // ───────────────────────── ONE REQUEST ─────────────────────────
+  function context (tx, env, caller, req, call) {
+    const now = env.now()
+    return {
+      d: new Desk(tx), env: env, req: req, call: call, now: now, uid: caller.uid, reviewer: caller.reviewer === true,
+      receiptPath: 'cwReceipts/' + caller.uid + '_' + req.requestId,
+      id: function () { return hex(env.random(16)) },          // 128 random bits
+    }
+  }
+  async function attempt (tx, env, caller, req, call) {
+    const c = context(tx, env, caller, req, call)
+    const limitsPath = 'cwLimits/' + c.uid + '_' + dayOf(c.now)
+    const found = await c.d.all([c.receiptPath, limitsPath])
+    if (found[0]) return found[0].op === req.op ? found[0].answer : no('bad_request')
+    const used = {}, kept = {}                                  // kept: counted even when the answer is no
+    DAILY.forEach(function (k) { used[k] = (found[1] && found[1][k]) || 0; kept[k] = used[k] })
+    if (used.calls >= CAPS.calls) return no('cap')
+    used.calls++; kept.calls++
+    c.spend = function (k) { if (used[k] >= CAPS[k]) refuse('cap'); used[k]++ }
+    c.refund = function (k) { used[k]-- }
+    c.tryOne = function (k) { c.spend(k); kept[k]++ }
+    c.soft = function (code, more) { return no(code, more) }    // a no whose writes are kept
+    const stamp = { ttl: c.now + CAPS.keepLimits }
+    let answer
+    try {
+      const out = await OPS[req.op](c)
+      answer = out.ok === false ? out : Object.assign({ ok: true }, out)
+      c.d.create(c.receiptPath, { uid: c.uid, op: req.op, answer: answer, ttl: c.now + CAPS.keepReceipt })
+      c.d.set(limitsPath, Object.assign(used, stamp))
+    } catch (e) {
+      if (!(e instanceof Refusal)) throw e
+      answer = no(e.code, e.more)
+      c.d.clear()
+      if (e.code === 'cap' || e.code === 'not_offered') return answer   // nothing at all is written
+      c.d.set(limitsPath, Object.assign(kept, stamp))
+    }
+    c.d.flush()
+    return answer
+  }
+  async function leave (env, caller, req) {
+    const start = env.now()
+    for (let step = 0; ; step++) {
+      const out = await env.run(async function (tx) {
+        const c = context(tx, env, caller, req, {})
+        const receipt = await c.d.get(c.receiptPath)
+        if (receipt) return receipt.op === 'leave' ? receipt.answer : no('bad_request')
+        const r = await leaveStep(c)
+        c.d.flush()
+        return { ok: true, done: r.done }
+      })
+      if (out.done !== false || step >= 500 || env.now() - start > 12 * SECOND) return out
+    }
+  }
+  async function handle (env, caller, req) {
+    if (!caller || typeof caller.uid !== 'string' || !caller.uid || caller.uid.length > 128 || /[/]/.test(caller.uid)) return no('sign_in')
+    if (!req || typeof req !== 'object' || typeof req.op !== 'string') return no('bad_request')
+    // no "_" in a request id: "uid_requestId" must not be readable two ways
+    if (typeof req.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(req.requestId)) return no('bad_request')
+    if (req.op === 'leave') return leave(env, caller, req)
+    if (!Object.prototype.hasOwnProperty.call(OPS, req.op)) return no('bad_request')
+    const call = {}
+    return env.run(function (tx) { return attempt(tx, env, caller, req, call) })
+  }
+
+  return {
+    handle: handle, CAPS: CAPS, SAY: SAY, OPS: Object.keys(OPS).concat('leave'), KEEP: KEEP, isLive: isLive,
+    // for the tests and the app's own checks
+    sha256: sha256, toBase64: toBase64, fromBase64: fromBase64, cleanJpeg: cleanJpeg, fingerprint: fingerprint, bitsApart: bitsApart,
+    checkName: function (v) { try { return Object.assign({ ok: true }, checkName(v)) } catch (e) { if (e instanceof Refusal) return no(e.code); throw e } },
+    checkTitle: function (v) { try { return { ok: true, title: checkTitle(v) } } catch (e) { if (e instanceof Refusal) return no(e.code); throw e } },
+  }
+})
