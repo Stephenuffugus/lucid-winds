@@ -192,7 +192,7 @@ for (const [name, poison] of Object.entries(POISONS)) {
 {
   const { ctx, page } = await open();
   await page.evaluate(async () => {
-    localStorage.setItem('pollen-save', JSON.stringify({
+    localStorage.setItem('pollen-save', JSON.stringify({ v: 2, /* the other tab runs this same build (GARDEN_V 2) */
       petals: 777, bests: { classic: 4242, meadow: 0, superb: 0, rush: 0 },
       owned: ['ladybug','day','dot','none','classic','bee'],
       top: { classic: [{ s: 5555, d: 'x' }] } }));
@@ -207,6 +207,24 @@ for (const [name, poison] of Object.entries(POISONS)) {
   ok('two tabs: the top-5 board merges both tabs', (after.top.classic || []).some(r => r.s === 5555), JSON.stringify(after.top.classic));
   ok('two tabs: the merge actually ran (this run was written too)',
     (after.top.classic || []).length >= 2, 'top.classic=' + JSON.stringify(after.top.classic));
+  await ctx.close();
+}
+// ---- 4b. a tab still on the build from before the garden changed (no v): its scores are kept apart, never lost
+{
+  const { ctx, page } = await open();
+  await page.evaluate(async () => {
+    localStorage.setItem('pollen-save', JSON.stringify({
+      petals: 50, bests: { classic: 3131, meadow: 0, superb: 0, rush: 0 },
+      owned: ['ladybug','day','dot','none','classic'], top: { classic: [{ s: 3131, d: 'old' }] } }));
+    document.querySelector('#modeList .modecard button').click();
+    await new Promise(r => setTimeout(r, 200));
+    await window.gameOver(false);
+  });
+  const after = await page.evaluate(() => JSON.parse(localStorage['pollen-save']));
+  ok('old garden: its best is kept apart, not mixed', !!after.oldBests && after.oldBests.classic === 3131 && after.bests.classic < 3131,
+    JSON.stringify({ bests: after.bests, oldBests: after.oldBests }));
+  ok('old garden: its top runs are kept apart', ((after.oldTop || {}).classic || []).some(r => r.s === 3131) && !((after.top || {}).classic || []).some(r => r.s === 3131),
+    JSON.stringify({ top: after.top, oldTop: after.oldTop }));
   await ctx.close();
 }
 
