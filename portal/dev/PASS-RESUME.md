@@ -16,6 +16,11 @@
   asks the arcade's one-row shelves to measure again (`swsRefit`), for lists that arrive while Today hides them.
 - Job 264: on a screen 760 px high or less, while the ask shows (`html.bp-asking`), Today draws closer with a lower
   picture, so Play and Swap are on the first screen at 360 x 640, above the Feedback button. Stamps are ?v=2.
+- Job 273 (9 Dec): Hues: one screen at a time (the menu no longer shows under a game), the review and the result fit, the
+  first game's clock says "Drag to start", one 14 word card before the first game ever, tag reading "a little" (roster
+  r1-e11ca018f3), worker 20261209a. Pollen Panic: the steer lines follow the last hand. Blooming Words: no scrollbar on the
+  board. Notes: lw-drafts/week-dec03/shots/273/NOTES.md. OPEN: Hues' gate-review and gate-copy stop at the first Endless
+  lock after a Daily (see those notes); run gate-review once before the pin.
 - NEXT: the director's pin; then the owner's call on the 45 garden games (play/shell.js `_earn`).
 
 ## Known, not fixed here
