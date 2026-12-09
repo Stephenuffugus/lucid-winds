@@ -1005,7 +1005,7 @@ function drawPlayer(){
 function dizzyPetals(cx,cy,r,tLeft){ /* a ring of petals round a dizzy critter: one falls away each second, none = awake */
   const n=Math.max(1,Math.min(5,Math.ceil(tLeft)));ctx.fillStyle=theme().bloom;
   for(let i=0;i<n;i++){const a=globT*3+i*Math.PI*2/5;
-    ctx.beginPath();ctx.ellipse(cx+Math.cos(a)*r*1.05,cy+Math.sin(a)*r*1.05,r*0.2,r*0.11,a,0,7);ctx.fill();}
+    ctx.beginPath();ctx.ellipse(cx+Math.cos(a)*r*1.1,cy+Math.sin(a)*r*1.1,r*0.3,r*0.16,a,0,7);ctx.fill();}
 }
 function drawWilted(cx,cy,r,bob){ /* a drone in the train during a bloom: its own green, spinning, with its petals */
   const tLeft=superT>0?superT:frightT;
@@ -1132,7 +1132,7 @@ function frame(ts){
   if(msgT>0&&mode!=="menu"){
     ctx.font=`700 ${Math.floor(TS*0.7)}px Silkscreen, monospace`;
     ctx.textAlign="center";ctx.fillStyle=theme().bloomC;
-    ctx.fillText(msgTxt,cv.width/2,TUNNEL_Y*TY+TY*0.5+TS*0.25); /* on the middle of the garden */
+    ctx.fillText(msgTxt,cv.width/2,TUNNEL_Y*TY+TY*1.45+TS*0.25); /* across the foot of the heap, under the resting pests */
   }
   requestAnimationFrame(frame);
 }
