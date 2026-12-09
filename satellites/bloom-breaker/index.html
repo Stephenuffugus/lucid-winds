@@ -156,6 +156,9 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
 
 .howto{ max-width:360px; color:var(--muted); font-size:13.5px; line-height:1.5; text-align:left; margin:4px 0 12px; }
 .howto b{ color:var(--cream); }
+/* words for the hand the player last used (S.hand, see setHand): a thumb reads tap, a mouse reads click, keys read keys */
+html:not([data-hand="touch"]) .h-touch, html:not([data-hand="mouse"]) .h-mouse:not(.h-key), html:not([data-hand="key"]) .h-key:not(.h-mouse),
+html:not([data-hand="mouse"]):not([data-hand="key"]) .h-mouse.h-key{ display:none; }
 .footer{ color:#5a624c; font-size:11px; margin-top:auto; padding-top:16px; text-align:center; }
 
 /* ⛔ THE FLEET FEEDBACK FAB LANDS ON THE LAUNCH BUTTON. /feedback.js parks the
@@ -267,7 +270,7 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
     <div class="ls-pace" id="lsPace">🍃 Normal</div>
   </div>
   <h2 class="sh" style="margin:4px 0 2px">SELECT A LEVEL</h2>
-  <div class="sub" style="margin-bottom:4px">Tap any unlocked level to jump in.</div>
+  <div class="sub" style="margin-bottom:4px"><span class="h-touch">Tap</span><span class="h-mouse h-key">Click</span> any unlocked level to jump in.</div>
   <div class="ls-body" id="lsBody"></div>
 </div>
 
@@ -302,8 +305,12 @@ h2.sh{ font-size:24px; font-weight:900; color:var(--cream); margin:6px 0 2px; te
 <div class="screen" id="scr-how">
   <h2 class="sh" style="margin-top:calc(40px + var(--safe-t))">HOW TO PLAY</h2>
   <div class="howto">
-    <p>🎯 <b>Drag anywhere</b> along the bottom to move the paddle. On desktop the paddle follows your mouse; <b>← →</b> or <b>A / D</b> work too.</p>
-    <p>🚀 <b>Tap the field</b>, press <b>Space</b>, or hit the big button to <b>launch</b> the ball.</p>
+    <p class="h-touch">🎯 <b>Slide a thumb</b> anywhere on the field to move the paddle. It moves as far as your thumb does.</p>
+    <p class="h-touch">🚀 <b>Tap the field</b> or the big button to <b>launch</b> the ball. To aim first, slide, then let go.</p>
+    <p class="h-mouse">🎯 The paddle <b>follows your mouse</b>. <b>← →</b> or <b>A / D</b> work too.</p>
+    <p class="h-mouse">🚀 <b>Click the field</b> or the big button, or press <b>Space</b>, to <b>launch</b> the ball.</p>
+    <p class="h-key">🎯 <b>← →</b> or <b>A / D</b> move the paddle. A mouse works too.</p>
+    <p class="h-key">🚀 Press <b>Space</b> to <b>launch</b> the ball.</p>
     <p>🧲 The spot where the ball strikes the paddle sets its angle. Hit with the paddle's edge to send it sideways, the centre to send it straight up.</p>
     <p>💊 Broken bricks sometimes drop <b>capsules</b>. Catch the good ones, dodge the black-and-red hazards.</p>
     <p>🔗 Break bricks without touching the paddle to build a <b>combo</b>. Bigger combos pay more coins and climb the sound.</p>
@@ -1221,7 +1228,7 @@ function applyPowerup(id){
 /* ---------------- entities ---------------- */
 var PADDLE_H = 16;
 function newBall(x,y,vx,vy){ return { x:x,y:y,vx:vx,vy:vy,r:BALL_R,stuck:false,stickOff:0,stuckAt:0,boom:0,mega:false,trail:[] }; }
-function makePaddle(){ return { cx:VW/2, prevCx:VW/2, vx:0, w:DIFF[S.diff].pw, squash:0, glow:0, targetCx:VW/2 }; }
+function makePaddle(){ return { cx:VW/2, prevCx:VW/2, vx:0, w:DIFF[S.diff].pw, squash:0, glow:0, targetCx:VW/2, glideV:0 }; }
 
 function splitBalls(){
   var add=[];
@@ -1430,7 +1437,9 @@ function update(dt){
   if(S.keyDir) p.targetCx=clamp((p.targetCx||p.cx)+S.keyDir*820*dt,0,VW);
   var tgt=p.targetCx; if(S.fx.reverseT>0) tgt=VW-tgt;
   var desired=clamp(tgt,p.w/2,VW-p.w/2);
-  p.cx=lerp(p.cx,desired,clamp(dt*30,0,1)); p.cx=clamp(p.cx,p.w/2,VW-p.w/2);
+  if(p.glideV){ var g=desired-p.cx, gs=p.glideV*dt; if(Math.abs(g)<=gs){ p.cx=desired; p.glideV=0; } else p.cx+=(g>0?gs:-gs); }  /* a poke's glide (pokeTo) */
+  else p.cx=lerp(p.cx,desired,clamp(dt*30,0,1));
+  p.cx=clamp(p.cx,p.w/2,VW-p.w/2);
   p.vx=(p.cx-p.prevCx)/Math.max(dt,0.0001);
   if(p.squash>0)p.squash=Math.max(0,p.squash-dt*8);
   if(p.glow>0)p.glow=Math.max(0,p.glow-dt*2);
@@ -1541,10 +1550,13 @@ function drawParticles(g){
   g.globalAlpha=1;
 }
 /* the line says only what fits the player's hand: the last thing that touched the game (S.hand), and while a finger
-   or a button is down, what letting go will do. At least 16 px on the screen; a chevron climbs from the ball. */
+   or a button is down, what letting go will do. At least 16 px on the screen; a chevron climbs from the ball.
+   9 Dec (job 282): it pulsed down to half bright, and "CLICK TO LAUNCH" read dim on a desktop. Now it never goes under
+   0.8, and for a mouse or keys it is at least 20 px: a desktop is read from twice as far as a phone, and 20 of its px
+   look as big there as the phone's 16 to 17 do in the hand. */
 function serveHintText(){ if(S.hand==='key') return 'SPACE TO LAUNCH'; if(S.armed) return 'LET GO TO LAUNCH'; return S.hand==='mouse'?'CLICK TO LAUNCH':'TAP TO LAUNCH'; }
 function drawServeHint(t){ var b=S.balls[0], still=store.settings.reducedMotion, k=still?0.5:(t*0.9)%1, i, x=b?b.x:VW/2, y=PADDLE_Y-34-k*16;
-  ctx.globalAlpha=still?0.9:0.75+0.25*Math.sin(t*3); ctx.fillStyle='#e8dcc8'; ctx.font='700 '+Math.max(20,Math.ceil(16/(view.scale||1)))+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(serveHintText(), VW/2, PADDLE_Y-96);
+  ctx.globalAlpha=still?0.9:0.9+0.1*Math.sin(t*3); ctx.fillStyle='#e8dcc8'; ctx.font='700 '+Math.max(20,Math.ceil((S.hand==='touch'?16:20)/(view.scale||1)))+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(serveHintText(), VW/2, PADDLE_Y-96);
   ctx.strokeStyle='#c8a84b'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round';
   for(i=0;i<2;i++){ ctx.globalAlpha=(still?0.8:Math.sin(Math.PI*k))*(i?0.5:1); ctx.beginPath(); ctx.moveTo(x-11,y-i*14+8); ctx.lineTo(x,y-i*14-3); ctx.lineTo(x+11,y-i*14+8); ctx.stroke(); }
   ctx.globalAlpha=1; ctx.lineCap='butt'; ctx.lineJoin='miter'; }
@@ -1699,23 +1711,69 @@ function pauseGame(){ if(S.state!=='PLAY'&&S.state!=='SERVE') return; _prevState
 function resumeGame(){ show(null); S.state=_prevState; _last=0; syncMusic(); refreshControls(); }
 
 /* ---------------- input ---------------- */
-function setPaddleTarget(clientX){ if(S.paddle) S.paddle.targetCx=clamp(screenToVX(clientX),0,VW); }
 /* ⛔ A FIRST TAP LAUNCHES (8 Dec). A lift launched only when the thumb had slid less than 8 px, so a real thumb's tap
    often did nothing but nudge the paddle. Now any finger or mouse button that went DOWN during the serve launches when
-   it lifts, however far it slid: put a thumb down, drag to where you want the ball, let go. A finger already down when
-   a ball was lost belongs to the last rally (S.armed stays false), so letting go of it launches nothing. */
+   it lifts, however far it slid: put a thumb down, slide to where you want the ball, let go. A finger already down when
+   a ball was lost belongs to the last rally (S.armed stays false), so letting go of it launches nothing.
+   ⛔ AND THE PRESS THAT LAUNCHES DOES NOT STEER (9 Dec). The paddle used to run to wherever the screen was touched, and to
+   the mouse on its way to LAUNCH, so it left as the ball went up. Now:
+   - a press in the serve HOLDS the paddle until it has slid more than SLOP screen px, and then counts only the rest;
+   - a THUMB moves the paddle by as far as it slid, wherever it is. Sliding towards a side the paddle is behind on, the
+     paddle gains half as much again, so from the LAUNCH corner a thumb still has room to reach;
+   - a MOUSE has the paddle under it, as ever. When it has not (a press on LAUNCH, play by keys), the paddle moves the way
+     the mouse moves, from where it is (S.off is the gap): half as fast while the mouse comes towards it, half as fast
+     again while it goes away, so the gap closes by half of every move. It never moves against the mouse, and never on
+     its own: a paddle that slid to a resting mouse was the same fault again.
+   ⛔ AND A POKE STEERS AGAIN (9 Dec, the director's ruling). Steering only by sliding cost the player who pokes where
+   the ball will fall (first ball kept 39%, 99% before). Now a NEW thumb put down in play away from the paddle takes the
+   paddle to it, as before 9 Dec, but in a glide the eye can follow (GLIDE s, never slower than twice the ball), and a
+   slide after it goes on from there. A thumb put down ON the paddle grabs it where it is. The launch wins: while the
+   thumb that pressed LAUNCH in the serve is still down, a new thumb takes over by sliding only, and the serve itself
+   is as above. A mouse is as above. */
+var SLOP=14, GLIDE=0.1;
 S.dragging=false; S.armed=false; S.keyDir=0; S._pid=null;
-S.hand=(function(){ try{ return (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)?'mouse':'touch'; }catch(e){ return 'touch'; } })();
-function handIs(e){ S.hand=(e.pointerType==='mouse')?'mouse':'touch'; }
-canvas.addEventListener('pointerdown',function(e){ audioResume(); if(e.pointerType!=='mouse' && S._pid!==null) return; handIs(e); S._pid=e.pointerId; S.dragging=true; S.armed=(S.state==='SERVE'); setPaddleTarget(e.clientX); },{passive:true});
-window.addEventListener('pointermove',function(e){ if(e.pointerType==='mouse' || (S.dragging && e.pointerId===S._pid)) setPaddleTarget(e.clientX); },{passive:true});
-window.addEventListener('pointerup',function(e){ if(e.pointerId!==S._pid) return; var go=S.armed; S.dragging=false; S.armed=false; S._pid=null; if(go && S.state==='SERVE') launchServe(); },{passive:true});
-window.addEventListener('pointercancel',function(e){ if(e.pointerId===S._pid){ S.dragging=false; S.armed=false; S._pid=null; } },{passive:true});
+S.held=false; S.downX=0; S.lastX=0; S.onBtn=false; S.serveBtn=false; /* the press: still holding the paddle, where it began, last seen, begun on the big button, and that in the serve */
+S.off=null; S.mouseX=null;                                /* the mouse: the gap between paddle and mouse (null: not known), last seen */
+/* ⛔ THE WORDS FIT THE HAND (9 Dec). The hand is the one the player LAST USED, not the screen's width: every press anywhere
+   (the PLAY button too), a mouse that really moves, a key the game answers. Until then, a guess from what the screen says
+   it can do. The serve line and the How to Play and level screens read it. */
+function setHand(h){ if(S.hand===h) return; S.hand=h; try{ document.documentElement.setAttribute('data-hand',h); }catch(e){} }
+setHand((function(){ try{ return (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)?'mouse':'touch'; }catch(e){ return 'touch'; } })());
+function handIs(e){ setHand(e.pointerType==='mouse'?'mouse':'touch'); }
+window.addEventListener('pointerdown',handIs,{capture:true,passive:true});
+function mouseVX(x){ return clamp(screenToVX(x),0,VW); }
+function letGoOfMouse(){ S.off=null; }
+function pressAt(e){ S.downX=S.lastX=e.clientX; S.held=(S.state==='SERVE'); letGoOfMouse();
+  if(S.held && S.paddle) S.paddle.targetCx=S.paddle.cx; }
+/* true while the press still holds the paddle */
+function holding(x){ if(!S.held) return false; var d=x-S.downX; if(Math.abs(d)<=SLOP) return true;
+  S.held=false; S.lastX=S.mouseX=S.downX+(d>0?SLOP:-SLOP); return false; }
+function thumbTo(x){ var p=S.paddle; if(!p || holding(x)) return;
+  var d=(x-S.lastX)/view.scale, gap=screenToVX(x)-d-p.targetCx, h=p.w/2; S.lastX=x; letGoOfMouse();
+  if(gap*d>0) d+=(d>0?1:-1)*Math.min(Math.abs(d)*0.5,Math.abs(gap));
+  p.targetCx=clamp(p.targetCx+d,h,VW-h); }
+/* a poke in play: the paddle glides to the thumb unless the thumb is already over it (with reversed controls, to its mirror) */
+function pokeTo(x){ var p=S.paddle; if(!p) return; var h=p.w/2, t=clamp(screenToVX(x),h,VW-h), at=(S.fx.reverseT>0)?VW-p.cx:p.cx, g=Math.abs(t-at);
+  if(g<=h) return; p.targetCx=t; p.glideV=Math.max(g/GLIDE,targetSpeed()*2); }
+function mouseTo(e){ var p=S.paddle, x=e.clientX, was;
+  if(!p || (S.dragging && holding(x))){ S.mouseX=x; return; }
+  if(S.state==='SERVE' && !S.dragging){ S.mouseX=x; if(e.target===el('actionBtn')) return; S.off=0; p.targetCx=mouseVX(x); return; }
+  was=(S.mouseX===null)?x:S.mouseX; S.mouseX=x;
+  if(S.off===null) S.off=p.targetCx-mouseVX(was);
+  was=Math.min(Math.abs(S.off),Math.abs(mouseVX(x)-mouseVX(was))*0.5); S.off+=(S.off>0?-was:was);
+  p.targetCx=clamp(mouseVX(x)+S.off,0,VW); }
+canvas.addEventListener('pointerdown',function(e){ audioResume(); if(e.pointerType!=='mouse' && S._pid!==null && !S.onBtn) return; handIs(e);
+  var poke=(e.pointerType!=='mouse' && S.state==='PLAY' && !S.serveBtn);
+  S._pid=e.pointerId; S.onBtn=S.serveBtn=false; S.dragging=true; S.armed=(S.state==='SERVE'); pressAt(e); if(poke) pokeTo(e.clientX); },{passive:true});
+S.mouseY=0;
+window.addEventListener('pointermove',function(e){ if(e.pointerType==='mouse'){ if(S.mouseX!==null && Math.abs(e.clientX-S.mouseX)+Math.abs(e.clientY-S.mouseY)>3) setHand('mouse'); S.mouseY=e.clientY; mouseTo(e); } else if(S.dragging && e.pointerId===S._pid) thumbTo(e.clientX); },{passive:true});
+window.addEventListener('pointerup',function(e){ if(e.pointerId!==S._pid) return; var go=S.armed; S.dragging=false; S.armed=false; S.held=S.onBtn=S.serveBtn=false; S._pid=null; if(go && S.state==='SERVE') launchServe(); },{passive:true});
+window.addEventListener('pointercancel',function(e){ if(e.pointerId===S._pid){ S.dragging=false; S.armed=false; S.held=S.onBtn=S.serveBtn=false; S._pid=null; } },{passive:true});
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
-  if(k==='arrowleft'||k==='a'){ S.keyDir=-1; S.hand='key'; e.preventDefault(); }
-  else if(k==='arrowright'||k==='d'){ S.keyDir=1; S.hand='key'; e.preventDefault(); }
-  else if(k===' '||k==='enter'){ if(S.state==='PLAY'||S.state==='SERVE'){ S.hand='key'; doAction(); e.preventDefault(); } }
+  if(k==='arrowleft'||k==='a'){ S.keyDir=-1; letGoOfMouse(); setHand('key'); e.preventDefault(); }
+  else if(k==='arrowright'||k==='d'){ S.keyDir=1; letGoOfMouse(); setHand('key'); e.preventDefault(); }
+  else if(k===' '||k==='enter'){ if(S.state==='PLAY'||S.state==='SERVE'){ if(S.state==='SERVE') letGoOfMouse(); setHand('key'); doAction(); e.preventDefault(); } }
   else if(k==='p'||k==='escape'){ if(S.state==='PAUSE') resumeGame(); else pauseGame(); }
 });
 window.addEventListener('keyup',function(e){ var k=e.key.toLowerCase(); if((k==='arrowleft'||k==='a')&&S.keyDir<0) S.keyDir=0; if((k==='arrowright'||k==='d')&&S.keyDir>0) S.keyDir=0; });
@@ -1745,8 +1803,10 @@ el('exitBtn').onclick=function(){ window.SWS_EXIT(); };
 el('pauseBtn').onclick=pauseGame;
 /* the big button answers the PRESS, not the click: a phone may send no click for a second finger while a thumb rests
    on the paddle, and a press that slides off the button sends none either. A click with no finger behind it (a keyboard, a
-   screen reader: detail 0) still counts. */
-el('actionBtn').addEventListener('pointerdown',function(e){ if(e.pointerType==='mouse' && e.button) return; handIs(e); doAction(); });
+   screen reader: detail 0) still counts. The press holds the paddle, and if no other thumb is steering this one may: slide
+   on from LAUNCH and the paddle goes with you. A thumb put on the field takes over from one resting on the button. */
+el('actionBtn').addEventListener('pointerdown',function(e){ if(e.pointerType==='mouse' && e.button) return; handIs(e);
+  if(S._pid===null){ S._pid=e.pointerId; S.onBtn=true; S.serveBtn=(S.state==='SERVE'); S.dragging=true; S.armed=false; pressAt(e); S.held=true; } doAction(); });
 el('actionBtn').onclick=function(e){ if(e && e.detail>0) return; doAction(); };
 el('btnResume').onclick=resumeGame;
 el('btnRestart').onclick=function(){ show(null); S.coinsRun=S.coinsAtLevel||0; S.score=S.scoreAtLevel||0; S.combo=0; reloadCurrent(); };
@@ -1776,7 +1836,7 @@ if(/[?&]bbtest=1/.test(location.search) && (location.protocol==='file:' || /^(lo
     detonateFirstBomb:function(){ for(var i=0;i<S.bricks.length;i++){ if(S.bricks[i].type==='bomb'&&!S.bricks[i].dead){ destroyBrick(S.bricks[i],'ball'); return true; } } return false; },
     hitFirstHeart:function(){ for(var i=0;i<S.bricks.length;i++){ if(S.bricks[i].boss&&!S.bricks[i].dead){ damageBrick(S.bricks[i],1,'ball'); return true; } } return false; },
     clearLevel:function(){ for(var i=0;i<S.bricks.length;i++){ var b=S.bricks[i]; if(b.type!=='steel'){ b.dead=true; if(b.type==='regen'){ b.starved=true; b.regenAt=0; } } } },
-    coins:function(){ return store.coins; }, addCoins:function(n){ store.coins+=n; }
+    coins:function(){ return store.coins; }, addCoins:function(n){ store.coins+=n; }, hint:function(){ return serveHintText(); }
   };
 }
 

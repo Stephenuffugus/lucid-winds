@@ -505,6 +505,16 @@ if (MODE === 'feel') {
 
 if (MODE === 'all' || MODE === 'first') {
   await shot('title');
+  /* 9 Dec: a new player's first Play goes card, then ring; the practice is asked for at the next Play */
+  await tap('play');
+  await wait(500);
+  await shot('rules');
+  await tap('rulesGo');
+  await wait(900);
+  await frames();
+  await shot('board-at-once');
+  log('first match at once: screen=' + (await state()).screen + ' rules=' + (await page.evaluate(() => document.getElementById('houseRules').textContent)) + ' beat=' + (await beat()));
+  await tap('pause'); await wait(200); await tap('abandon'); await wait(200);
   await tap('play');
   await wait(900);
   await shot('calib-1');
@@ -521,8 +531,6 @@ if (MODE === 'all' || MODE === 'first') {
   await settle();
   await nextFrame(); await nextFrame();
   log('after calibration: screen=' + (await state()).screen + ' beat=' + (await beat()) + ' calib=' + JSON.stringify((await state()).calib));
-  await shot('rules');
-  await tap('rulesGo');
   await wait(500);
   await shot('setup-first');
   log('setup: beat=' + (await beat()) + ' rules=' + JSON.stringify(await page.evaluate(() => window.KEEPSIES_DEV.houseRules())) + ' anteHidden=' + (await page.evaluate(() => document.getElementById('ante').hidden)) + ' opp="' + (await page.evaluate(() => document.getElementById('oppLine').textContent)) + '"');

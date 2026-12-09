@@ -4,6 +4,13 @@
 
 ## Where we are
 
+**2026-12-09, the first match at once: stamp `20261209a`.** A new player's way is the title, the three line card, the ring (`firstMatch`,
+`startFirstMatch` in main.js): the setup screen's own first choices are made for them (for fair, slips, five foot, the cross) and the practice is passed
+over as its own skip does, so the NEXT Play from the title asks for the three snaps. Only the card's first gold tap does it: a match left half way, a
+second match and every older save meet the setup screen. No new save field. The ghost thumb waits BESIDE the marble (below would teach backspin, which at
+a soft snap never reached the cross). Dusty is heard in the first games (`rivalChat`): he speaks, waits 0.6 s, shoots, and his words end with his turn; the
+stick lesson is one of those lines now. No line while a technique's card is up or statues are out.
+
 **2026-12-08, whose turn it is: stamp `20261208b`.** "Dusty Coyle is lining one up" stayed on the player's own turn. A rival's line is now
 marked (`G.rivalSaid`, `rivalTurn`, `turnBack` in main.js) and ends with the rival's turn; the player's name plate reads Your turn while they may
 shoot. A new player (`learning()`) gets no line of text on their own turn, because the ghost flick is drawn there, and the hand waits for a toast to

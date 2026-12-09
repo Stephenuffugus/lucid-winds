@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SELFTEST = process.argv.includes('--selftest');
+const HANDS = process.argv.includes('--hands') ? +process.argv[process.argv.indexOf('--hands') + 1] || 600 : 0;
 
 let pass = 0;
 const fails = [];
@@ -96,7 +97,7 @@ function makeSandbox(html, { search = '', storage = {} } = {}) {
     createElement: tag => makeEl('', tag),
     createEvent: () => ({ initEvent() {} }),
     addEventListener() {}, removeEventListener() {},
-    head: makeEl('head'), body: makeEl('body'),
+    head: makeEl('head'), body: makeEl('body'), documentElement: makeEl('html'),
     readyState: 'complete', hidden: false, referrer: ''
   };
   const win = {
@@ -112,7 +113,7 @@ function makeSandbox(html, { search = '', storage = {} } = {}) {
     },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     _on: {}, addEventListener(t, fn) { (this._on[t] = this._on[t] || []).push(fn); }, removeEventListener() {},
-    requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    _raf: [], requestAnimationFrame: f => { win._raf.push(f); return 0; }, cancelAnimationFrame() {},
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     Event: function () {}, alert() {}, console,
     Image: function () { this.onload = null; this.onerror = null; this.src = ''; },
@@ -312,6 +313,146 @@ function touchChecks() {
   for (const [W, H] of [[360, 640], [375, 667], [412, 732], [600, 960]]) { const v = at(W, H), end = v.offX + (540 - v.hudR) * v.scale; ok('bar: at ' + W + ' x ' + H + ' the coins and the score end left of the pause button', end <= W - 60 - 6 && end > W * 0.6, 'end at ' + end.toFixed(0)); }
   for (const [W, H] of [[390, 844], [412, 915], [1280, 800]]) ok('bar: at ' + W + ' x ' + H + ' nothing moved', at(W, H).hudR === 14, 'hudR ' + DEV.view.hudR);
   ok('copy: no line asks a thumb for a key', !/TAP \/ SPACE/.test(html) && S.hand === 'touch');
+  /* 9 Dec: the words follow the hand last used, whatever the screen's width */
+  const hand = () => c.window.document.documentElement['_a_data-hand'] || '';
+  w('pointerdown', ev(3, 100, 'mouse')); ok('words: a mouse press reads click', S.hand === 'mouse' && hand() === 'mouse');
+  w('pointermove', ev(3, 100, 'mouse')); w('pointerdown', ev(4, 100)); ok('words: then a thumb reads tap', S.hand === 'touch' && hand() === 'touch');
+  w('pointermove', ev(3, 140, 'mouse')); ok('words: a mouse that moves reads click again', S.hand === 'mouse');
+  c._on.keydown.forEach(f => f({ key: 'ArrowLeft', preventDefault() {} })); ok('words: a key reads keys', S.hand === 'key');
+  serve(); ok('words: and the serve line says Space', /SPACE/.test(c.window.BB_DEV.hint()));
+  cv('pointerdown', ev(4, 100)); ok('words: a thumb on the serve reads let go', /LET GO/.test(c.window.BB_DEV.hint())); w('pointerup', ev(4, 100));
+  serve(); ok('words: and then tap', c.window.BB_DEV.hint() === 'TAP TO LAUNCH');
+  for (const h of ['touch', 'mouse', 'key']) ok('words: How to Play has two lines for the ' + h, (html.match(new RegExp('<p class="h-' + h + '">', 'g')) || []).length === 2);
+  ok('words: no line names a tap or a click outside its hand', !/>[^<]*\b(Tap|tap|Click|click|Drag|drag)\b[^<]*</.test(html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body'))).replace(/<(p|span) class="h-[^"]+">[\s\S]*?<\/\1>/g, '')));
+}
+
+/* ================================ THE PRESS THAT LAUNCHES DOES NOT STEER (9 Dec)
+   The shipped listeners and the shipped frame loop, stepped at 60 a second, at 390 x 844 and 500 x 915. */
+function steerChecks(src = html) {
+  for (const [W, H, type] of [[390, 844, 'touch'], [500, 915, 'mouse']]) {
+    const c = boot(src, { search: '?bbtest=1' }), DEV = c.window.BB_DEV, S = DEV.S, btn = c._byId.actionBtn, field = c._byId.game;
+    c.window.innerWidth = W; c.window.innerHeight = H; c._on.resize.forEach(f => f());
+    let clock = 1000, next = null; c.window.requestAnimationFrame = f => { next = f; return 0; };
+    c._raf[0](clock); const run = ms => { for (let t = 0; t < ms; t += 16) { clock += 16; next(clock); } };
+    const px = () => DEV.view.offX + S.paddle.cx * DEV.view.scale, ID = type === 'mouse' ? 1 : 5;
+    const ev = (x, on, id) => ({ pointerId: id || ID, clientX: x, clientY: 500, pointerType: type, button: 0, target: on || field, preventDefault() {} });
+    const down = e => e.target._on.pointerdown.forEach(f => f(e)), move = e => c._on.pointermove.forEach(f => f(e)), up = e => c._on.pointerup.forEach(f => f(e));
+    for (const [name, x, on] of [['LAUNCH', W - 60, btn], ['the field far from the paddle', 40, field], ['the paddle', W / 2 + 8, field]]) {
+      const say = 'steer: ' + type + ' on ' + name + ', ';
+      DEV.start('normal'); run(200);
+      if (type === 'mouse') move(ev(x, on)); const was = px(); down(ev(x, on)); run(100); move(ev(x - 12, on)); run(150);
+      ok(say + 'the paddle holds while pressed', Math.abs(px() - was) < 4, was.toFixed(0) + ' to ' + px().toFixed(0));
+      up(ev(x - 12)); ok(say + 'and the ball is off', S.state === 'PLAY', S.state); run(200);
+      ok(say + 'and it holds after the lift', Math.abs(px() - was) < 4, was.toFixed(0) + ' to ' + px().toFixed(0));
+      if (type === 'touch') { /* 9 Dec ruling: a poke in play takes the paddle to the thumb in a glide, and a slide goes on from there */
+        const to = W - 60; down(ev(to)); run(16); const f1 = Math.abs(px() - was) / Math.abs(to - was);
+        ok(say + 'then a poke far away glides, no leap: one frame covers under a third of the way', f1 > 0 && f1 < 0.3, (f1 * 100).toFixed(0) + '%');
+        run(104); ok(say + 'and about a tenth of a second on the paddle is under the thumb', Math.abs(px() - to) < 4, px().toFixed(0) + ' for ' + to);
+        const a = px(); move(ev(to - 40)); run(150); ok(say + 'and 40 px of thumb after it is 40 px of paddle', Math.abs(a - px() - 40) < 2, (a - px()).toFixed(1)); up(ev(to - 40));
+        const g = px(); down(ev(g + 20)); run(150); ok(say + 'and a thumb put down on the paddle grabs it where it is', Math.abs(px() - g) < 2, g.toFixed(0) + ' to ' + px().toFixed(0)); up(ev(g + 20)); }
+      else { const a = px(); move(ev(x - 13)); run(100); ok(say + 'a 1 px move brings no leap', Math.abs(px() - a) < 4, a.toFixed(0) + ' to ' + px().toFixed(0)); const to = W / 2 - 30, b4 = px(); move(ev(to)); run(16); ok(say + 'and it goes the way the mouse goes', Math.sign(px() - b4) === Math.sign(to - (x - 13)) || Math.abs(px() - b4) < 1, (px() - b4).toFixed(1)); run(200); const c2 = px(); run(500); ok(say + 'and it never moves on its own', Math.abs(px() - c2) < 1); move(ev(20)); move(ev(to)); run(300); ok(say + 'and once the mouse has gone twice the gap the paddle is under it', Math.abs(px() - to) < 3, px().toFixed(0) + ' for ' + to); }
+    }
+    if (type === 'touch') {
+      DEV.start('normal'); run(100); down(ev(W - 60, btn)); const a = px(); move(ev(W - 60 - 14)); move(ev(W - 60 - 54)); run(150);
+      ok('steer: the thumb that pressed LAUNCH may slide on and steer', Math.abs(a - px() - 40) < 2, (a - px()).toFixed(1));
+      down(ev(80, field, 9)); const b = px(); run(150); ok('steer: the launch wins: while the thumb that pressed LAUNCH is down, a new thumb is no poke', Math.abs(px() - b) < 2, b.toFixed(0) + ' to ' + px().toFixed(0));
+      move(ev(110, field, 9)); run(150); ok('steer: a thumb on the field takes over from one resting on the button', px() - b > 25, (px() - b).toFixed(1)); up(ev(110, field, 9));
+      DEV.start('normal'); run(100); down(ev(200)); move(ev(300)); run(150); ok('steer: a long slide in the serve still aims', px() > W / 2 + 80 && S.state === 'SERVE', px().toFixed(0)); up(ev(300)); ok('steer: and letting go launches', S.state === 'PLAY');
+      move(ev(20)); run(100); ok('steer: a thumb that is up steers nothing', px() > W / 2 + 80);
+    }
+  }
+}
+
+/* ===================================== THE FIRST BALL CAN BE KEPT (9 Dec)
+   A clumsy player: presses LAUNCH, the field or the paddle for 150 to 400 ms with up to 12 px of slip, comes to the
+   paddle 0.5 s after the lift, sees the ball 0.2 s late, moves at most 700 px a second and aims up to 14 px wrong.
+   Kept means the ball comes back to the paddle before it is lost. 30 launches a hand, at least 27 kept. */
+function firstBallChecks() {
+  let seed = 272; const R = (a, b) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return a + (b - a) * seed / 0x7fffffff; };
+  for (const [W, H, type] of [[500, 915, 'mouse']]) {   /* the clumsy thumb is the slider of threeHands below (9 Dec, job 282) */
+    const c = boot(html, { search: '?bbtest=1' }), D = c.window.BB_DEV, S = D.S, btn = c._byId.actionBtn, field = c._byId.game;
+    c.window.innerWidth = W; c.window.innerHeight = H; c._on.resize.forEach(f => f());
+    let clock = 1000, next = null; c.window.requestAnimationFrame = f => { next = f; return 0; }; c._raf[0](clock); const step = () => { clock += 1000 / 60; next(clock); };
+    const px = () => D.view.offX + S.paddle.cx * D.view.scale, bx = () => S.balls[0] ? D.view.offX + S.balls[0].x * D.view.scale : null;
+    const ev = (x, on) => ({ pointerId: 5, clientX: x, clientY: 500, pointerType: type, button: 0, target: on || field, preventDefault() {} });
+    const down = (x, on) => (on || field)._on.pointerdown.forEach(f => f(ev(x, on))), move = (x, on) => c._on.pointermove.forEach(f => f(ev(x, on))), up = x => c._on.pointerup.forEach(f => f(ev(x)));
+    let kept = 0; const N = 30, lost = [];
+    for (let k = 0; k < N; k++) {
+      D.start('normal'); for (let i = 0; i < 20; i++) step();
+      const w = k % 3, on = w === 0 ? btn : null, x0 = w === 0 ? W - 60 + R(-25, 25) : w === 1 ? R(40, W - 110) : px() + R(-20, 20), n = R(150, 400) / 16.7, sl = R(-12, 12);
+      if (type === 'mouse') for (let i = 1; i <= 8; i++) { move(W / 2 + (x0 - W / 2) * i / 8, i === 8 ? on : null); step(); }
+      down(x0, on); for (let i = 0; i < n; i++) { if (i === (n / 2 | 0)) move(x0 + sl, on); step(); } up(x0 + sl);
+      const t0 = clock, seen = []; let x = null, err = R(-14, 14), ok1 = false;
+      while (clock - t0 < 9000) {
+        step(); seen.push(bx()); if (S.rampHits > 0) { ok1 = true; break; } if (S.lives < 3) break;
+        if (clock - t0 > 500) { const late = seen[seen.length - 12];
+          if (x === null) { x = px() + R(-25, 25); if (type === 'touch') down(x); else move(x); }
+          else if (late != null) { x = Math.max(4, Math.min(W - 4, x + Math.max(-11.7, Math.min(11.7, (late + err - px()) * 0.6)))); move(x); } }
+      }
+      if (x !== null && type === 'touch') up(x);
+      if (ok1) kept++; else lost.push(['LAUNCH', 'field', 'paddle'][w]);
+    }
+    ok('first ball: a clumsy ' + type + ' at ' + W + ' x ' + H + ' keeps it in 9 of 10', kept >= 27, kept + ' of ' + N + ', lost after ' + lost.join(' '));
+  }
+}
+
+/* ================================== THREE HANDS KEEP THE FIRST BALL (9 Dec, the director's ruling)
+   Three thumbs, each launching as the clumsy player does (LAUNCH, the field or the paddle in turn, 150 to 400 ms,
+   up to 12 px of slip), then from 0.5 s after the lift seeing the ball 0.2 s late and aiming up to 14 px wrong:
+   - the POKER never slides: it taps (80 to 200 ms, up to 4 px of slip) where it thinks the ball will fall, whenever the
+     paddle is not there, at most one tap every 250 to 500 ms;
+   - the SLIDER puts its thumb down near the paddle and slides it after the ball at up to 700 px a second;
+   - BOTH pokes where the ball will fall, keeps the thumb down and slides after it, and lifts to poke again when the
+     ball goes far from the paddle.
+   Where it falls is the player's guess: the ball's late place carried on along its late line to the paddle's height,
+   off the walls; while the ball rises, under the ball. Kept: the ball comes back to the paddle before it is lost. */
+function threeHands(N, sizes, seed0, src = html, who3 = ['poker', 'slider', 'both']) {
+  let seed = seed0; const R = (a, b) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return a + (b - a) * seed / 0x7fffffff; };
+  const out = {};
+  for (const [W, H] of sizes) for (const who of who3) {
+    const c = boot(src, { search: '?bbtest=1' }), D = c.window.BB_DEV, S = D.S, btn = c._byId.actionBtn, field = c._byId.game;
+    c.window.innerWidth = W; c.window.innerHeight = H; c._on.resize.forEach(f => f());
+    let clock = 1000, next = null; c.window.requestAnimationFrame = f => { next = f; return 0; }; c._raf[0](clock); const step = () => { clock += 1000 / 60; next(clock); };
+    const V = D.view, px = () => V.offX + S.paddle.cx * V.scale, sx = vx => V.offX + vx * V.scale;
+    const ev = (x, on) => ({ pointerId: 5, clientX: x, clientY: 500, pointerType: 'touch', button: 0, target: on || field, preventDefault() {} });
+    const down = (x, on) => (on || field)._on.pointerdown.forEach(f => f(ev(x, on))), move = (x, on) => c._on.pointermove.forEach(f => f(ev(x, on))), up = x => c._on.pointerup.forEach(f => f(ev(x)));
+    const fall = (a, b) => { if (!a || !b) return null; const vx = (b.x - a.x) * 60, vy = (b.y - a.y) * 60; if (vy <= 0) return sx(b.x);
+      let x = b.x + vx * Math.max(0, 742 - b.y) / vy; const lo = 8, hi = 532, span = hi - lo; x = ((x - lo) % (2 * span) + 2 * span) % (2 * span); return sx(lo + (x > span ? 2 * span - x : x)); };
+    let kept = 0; const lost = { LAUNCH: 0, field: 0, paddle: 0 };
+    for (let k = 0; k < N; k++) {
+      D.start('normal'); for (let i = 0; i < 20; i++) step();
+      const w = k % 3, on = w === 0 ? btn : null, x0 = w === 0 ? W - 60 + R(-25, 25) : w === 1 ? R(40, W - 110) : px() + R(-20, 20), n = R(150, 400) / 16.7, sl = R(-12, 12);
+      down(x0, on); for (let i = 0; i < n; i++) { if (i === (n / 2 | 0)) move(x0 + sl, on); step(); } up(x0 + sl);
+      const t0 = clock, seen = [], err = R(-14, 14); let x = null, isDown = false, upAt = 0, lastPoke = -1e9, wait = 0, ok1 = false;
+      while (clock - t0 < 9000) {
+        step(); const b = S.balls[0]; seen.push(b ? { x: b.x, y: b.y } : null); if (S.rampHits > 0) { ok1 = true; break; } if (S.lives < 3) break;
+        const t = clock - t0; if (t <= 500) continue;
+        const L = seen.length, g = fall(seen[L - 13], seen[L - 12]); if (g === null) continue; const aim = Math.max(4, Math.min(W - 4, g + err));
+        if (who === 'poker') {
+          if (isDown) { if (t >= upAt) { up(x); isDown = false; lastPoke = t; wait = R(250, 500); } else if (t >= upAt - 60 && t < upAt - 40) move(x + R(-4, 4)); }
+          else if (t - lastPoke >= wait && Math.abs(aim - px()) > 15) { x = aim; down(x); isDown = true; upAt = t + R(80, 200); }
+        } else if (who === 'slider') {
+          if (x === null) { x = px() + R(-25, 25); down(x); isDown = true; }
+          else { x = Math.max(4, Math.min(W - 4, x + Math.max(-11.7, Math.min(11.7, (aim - px()) * 0.6)))); move(x); }
+        } else {
+          if (x === null || (Math.abs(aim - px()) > 60 && t - lastPoke > 400)) { if (isDown) up(x); x = aim; down(x); isDown = true; lastPoke = t; }
+          else { x = Math.max(4, Math.min(W - 4, x + Math.max(-11.7, Math.min(11.7, (aim - px()) * 0.6)))); move(x); }
+        }
+      }
+      if (isDown) up(x);
+      if (ok1) kept++; else lost[['LAUNCH', 'field', 'paddle'][w]]++;
+    }
+    out[who + ' ' + W + 'x' + H] = { kept, N, lost };
+  }
+  return out;
+}
+/* the gate: 100 launches a player at each size, at least 97 kept (`--hands 600` runs the long proof and prints it) */
+function handsChecks(src = html, N = HANDS || 100, sizes = [[390, 844], [360, 640]], who3) {
+  const r = threeHands(N, sizes, 282, src, who3);
+  for (const [k, v] of Object.entries(r)) {
+    ok('three hands: a ' + k.replace(' ', ' at ').replace('both', 'poker who slides on') + ' keeps the first ball at least 97 in 100', v.kept >= Math.ceil(0.97 * N), v.kept + ' of ' + N + ', lost after ' + JSON.stringify(v.lost));
+    if (HANDS) console.log('  ' + k.padEnd(16) + String(v.kept).padStart(5) + ' of ' + N + '  ' + (100 * v.kept / N).toFixed(1) + '%  lost after ' + JSON.stringify(v.lost));
+  }
 }
 
 /* ==================================================== SAVE / CORRUPT SAVE */
@@ -351,11 +492,13 @@ function selftest() {
     ['unlockedLevel unclamped', s => s.replace('if(typeof p.unlockedLevel==="number")', 'if(0)').replace("if(typeof p.unlockedLevel==='number') d.unlockedLevel=clamp(Math.floor(p.unlockedLevel),1,LEVELS.length);", 'd.unlockedLevel=p.unlockedLevel;'), /clamped to the real level table/],
     ['dev bridge live on production', s => s.replace("if(/[?&]bbtest=1/.test(location.search) && (location.protocol==='file:' || /^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname))){", 'if(/[?&]bbtest=1/.test(location.search)){'), /gated on a local origin/],
     ['flat difficulty', s => s.replace("chill:  { name:'Chill',  base:470, lives:5, pw:116, ramp:0.03 },", "chill:  { name:'Chill',  base:760, lives:2, pw:76, ramp:0.08 },"), /chill really is gentler/],
-    ['an unwinnable level ships', s => s.replace('function isWinnable(grid){', 'function isWinnable(grid){ if(grid&&grid.length>3) return false;'), /every shipped level can actually be cleared/]
+    ['an unwinnable level ships', s => s.replace('function isWinnable(grid){', 'function isWinnable(grid){ if(grid&&grid.length>3) return false;'), /every shipped level can actually be cleared/],
+    ['a poke steers nothing (job 272 as it was)', s => s.replace(' if(poke) pokeTo(e.clientX);', ''), /three hands: a poker at 390/, m => handsChecks(m, 30, [[390, 844]], ['poker'])],
+    ['the press that launches pokes', s => s.replace("S.state==='PLAY' && !S.serveBtn", "!S.serveBtn"), /holds while pressed/, m => steerChecks(m)]
   ];
   console.log('SELFTEST — each mutation must turn its assertion red\n');
   let red = 0;
-  for (const [name, mutate, want] of mutations) {
+  for (const [name, mutate, want, extra] of mutations) {
     fails.length = 0;
     const mutated = mutate(html);
     if (mutated === html) { console.log('  ?? ' + name + ': mutation did not apply (regex drifted)'); continue; }
@@ -375,6 +518,7 @@ function selftest() {
         ok('security: the dev bridge is gated on a local origin', true);
       }
     } catch (e) { fails.push('boot threw: ' + e.message); }
+    if (extra) try { extra(mutated); } catch (e) { fails.push('extra threw: ' + e.message); }
     const caught = fails.some(f => want.test(f));
     console.log((caught ? '  RED  ' : '  MISS ') + name + (caught ? '' : '   <-- assertion did not fire, it is decoration'));
     if (caught) red++;
@@ -389,6 +533,9 @@ if (SELFTEST) selftest();
 staticChecks(html);
 liveChecks();
 touchChecks();
+steerChecks();
+firstBallChecks();
+handsChecks();
 saveChecks();
 
 console.log('Bloom Breaker — ' + pass + ' passed, ' + fails.length + ' failed');
