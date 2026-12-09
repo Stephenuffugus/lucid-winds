@@ -22,15 +22,26 @@ const OPTIONS = { region: 'us-central1', maxInstances: 2, concurrency: 1, cpu: '
 //  - EACH PERSON is counted first, every call, before anything is looked at: a wrong call, a repeat answered
 //    from its receipt, a call over a cap all count against the person who sent it. So one account can never
 //    use up the house (second eyes, finding 2).
-//  - then the HOUSE: after this many calls it says "come back tomorrow" without touching the database.
+//  - then the HOUSE: after this many calls it says "come back tomorrow" without touching the database. It is
+//    there to stop a bill, and it is sized from the people it must not shut out (job 309, ruling 2): it is
+//    HOUSE_PEOPLE times one person's day, so no group of fewer than 500 accounts, each inside its own day,
+//    can get a stranger refused, and 500 can (the worst day this lets through is in WIRING.md part 5).
+//    The person's allowance and the house are both per copy: with three copies running (a new version rolling
+//    out beside the old one), each counts on its own, so it still takes 500 accounts to fill any one copy, and
+//    the most the house lets through in a day is three copies' worth instead of two.
+//  - two LANES, each with its own person's day and its own house: CALLS (everything that writes, and pictures)
+//    and LOOKS ("tradeLook", following a table every second or two, and the asks that only read records: me,
+//    artworks, cards, mine, reports). Looks are cheap and many; counted with the calls, an hour at a table
+//    would use up a person's day.
 //  - "leave" (delete my account) is NEVER refused by a shared count. Only the same person asking to leave
 //    again and again in one day is stopped (an honest leave needs one to three asks).
-//  - LOOKS have counts of their own: "tradeLook" (following a table, every second or two: it reads one table and
-//    writes nothing) and the asks that only read records (me, artworks, cards, mine: job 309, ruling 1).
-const HOUSE_CALLS_A_DAY = 20000, PERSON_CALLS_A_DAY = 700, PERSON_LEAVES_A_DAY = 100
-const HOUSE_LOOKS_A_DAY = 200000, PERSON_LOOKS_A_DAY = 4000     // 3000 looks at a table (more than an hour, every 1.5 s) + 1000 reads
-const LOOKS = { tradeLook: true, me: true, artworks: true, cards: true, mine: true }
-const PEOPLE_REMEMBERED = 50000                                  // so the memory of who called stays small
+const HOUSE_PEOPLE = 500
+const PERSON_CALLS_A_DAY = 700, PERSON_LEAVES_A_DAY = 100
+const PERSON_LOOKS_A_DAY = 4000                                  // 3000 looks at a table (more than an hour, every 1.5 s) + 1000 reads
+const HOUSE_CALLS_A_DAY = HOUSE_PEOPLE * PERSON_CALLS_A_DAY      // 350,000
+const HOUSE_LOOKS_A_DAY = HOUSE_PEOPLE * PERSON_LOOKS_A_DAY      // 2,000,000
+const LOOKS = { tradeLook: true, me: true, artworks: true, cards: true, mine: true, reports: true }
+const PEOPLE_REMEMBERED = 50000                                  // so the memory of who called stays small (100 times HOUSE_PEOPLE)
 const house = { day: 0, calls: 0, looks: 0, over: new Set(), per: new Map() }
 const no = function (core, code) { return { ok: false, code: code, words: core.SAY[code] } }
 // The door: is this call let through to the core? Counts it on the way.
@@ -110,4 +121,8 @@ async function answer (request, db) {
 }
 
 exports.cw = onCall(OPTIONS, function (request) { return answer(request, getFirestore()) })
-exports.forTests = { answer: answer, logLine: logLine, house: house, HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, PERSON_CALLS_A_DAY: PERSON_CALLS_A_DAY, PERSON_LEAVES_A_DAY: PERSON_LEAVES_A_DAY, OPTIONS: OPTIONS }
+exports.forTests = {
+  answer: answer, logLine: logLine, house: house, OPTIONS: OPTIONS, HOUSE_PEOPLE: HOUSE_PEOPLE,
+  HOUSE_CALLS_A_DAY: HOUSE_CALLS_A_DAY, PERSON_CALLS_A_DAY: PERSON_CALLS_A_DAY, PERSON_LEAVES_A_DAY: PERSON_LEAVES_A_DAY,
+  HOUSE_LOOKS_A_DAY: HOUSE_LOOKS_A_DAY, PERSON_LOOKS_A_DAY: PERSON_LOOKS_A_DAY,
+}

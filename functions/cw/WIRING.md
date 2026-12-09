@@ -25,6 +25,8 @@ Paste `firestore-rules-cw-block.txt` (repository root) into the present rules fi
 Give one account the custom claim `cwReviewer: true`. Reports are in `cwReports`. `removeArtwork {artId}` takes a picture away from every phone at once; the picture itself stays in its record for the owner. A report with the reason `not_a_copy` is someone saying "my picture is not a copy": set its `state` to `kept` and the same person's same picture goes through. To pause a person: `status: "suspended"` in `cwUsers`. A rude name: `clearName {pid}` (the pid is on the report's table or artwork); it pauses the person too, and its notes are `cwReports/name-<pid>`. The list to work from: `cwReports/art-<artId>`, most `people` first.
 
 ## 5. The worst a month can cost
+**The table just below is job 271's and 287's, with a house of 20,000 calls a copy. Job 309 made the house 25 times bigger (ruling 2): the worst day now is in "The house, sized from the bill" at the end of this part, and that is the number to use.**
+
 Prices read on Google's pages, 9 Dec 2026. Database prices are doubled here in case the project is in the dearer "multi-region" place.
 
 | | The most there can be | Sum | A month |
@@ -49,3 +51,21 @@ The rules refuse every read of every `cw` record. What the app read straight fro
 - **After, through the function:** the dearest read ask is a full page of `mine`: 1 read of the day's count + 50 records + 1 write of the count = 51 reads and 1 write = 51 x $0.0000006 + $0.0000018 = $0.0000324. A person's whole day of them: 1,000 x $0.0000324 = **$0.03**. All of them together are held by the house's count of looks (ruling 2 below sizes it): the worst day is in the table of ruling 2.
 - **After, straight from the database:** $0 if a refused read is free. If the database bills a refused read as one read (Google's pages do not say it plainly; only the first real bill shows it), the same script still costs $52 a day and no rule can stop it: only App Check, or the cards in a project of their own (part 0).
 **Two steps that are the owner's** (the second eyes paper says how): a log exclusion for this function's Cloud Run request logs (every call is logged, refused ones too), and closing the `poc_*` rules of the shared project.
+
+### The house, sized from the bill (job 309, ruling 2)
+The house count stops a bill, and it must not let a small group shut strangers out. So each lane's house is 500 people's day: no group of fewer than 500 accounts, each inside its own day, can get a stranger refused (`test/doors/house.js`: 499 accounts can not, 500 can, one alone never, and leaving is never refused). Per copy, in memory:
+
+| Lane | One person's day | The house (500 people) | What is in it |
+|---|---|---|---|
+| calls | 700 | 350,000 | everything that writes, and `picture` |
+| looks | 4,000 | 2,000,000 | `tradeLook`, `me`, `artworks`, `cards`, `mine`, `reports` |
+| leave | 100 | none | leaving is never refused by a shared count |
+
+**The worst day it lets through**, with both copies' houses full all day (it takes 1,000 accounts working all day; prices as above, the database's doubled):
+- Calls: 2 x 350,000 = 700,000. The database, as this part already reckons it (the fullest trade: 110 reads and 62 writes in 6 calls, so 18.3 reads and 10.3 writes a call): 700,000 x (18.3 x $0.0000006 + 10.3 x $0.0000018) = 700,000 x $0.0000296 = **$20.72**.
+- Pictures sent out: at most 300 of a person's 600 database calls are picture asks, so at most half the calls: 350,000 x 300 KB = 105 GB x $0.12 = **$12.60**.
+- Looks: 2 x 2,000,000 = 4,000,000. One person's day of them: at most 1,000 read asks the database answers (the dearest: 21 reads and 1 write = $0.0000144, so $0.0144) and 3,000 more at 2 reads or fewer (6,000 x $0.0000006 = $0.0036): $0.018. 1,000 people's days: **$18.00**.
+- Calls to the function: 4,700,000 x $0.40 a million = **$1.88**. The two copies running all day: ($41 + $6) / 30 = **$1.57**.
+- **Worst day: about $55** ($20.72 + $12.60 + $18.00 + $1.88 + $1.57 = $54.77); a month of it, every day, about $1,640. Before job 309 the worst day through the function was about $10 and the reads straight from the database added $52 that nothing counted: about $62 a day.
+- **Three copies** (a new version rolling out beside the old, or the platform starting one more for a moment): each counts on its own, so 500 accounts are still needed to fill any one, and while three run the worst day is half as much again (about $80). A copy that starts again forgets its counts: a fence, not a wall.
+- Not in these sums: Cloud Run's own request log of every call (finding 3, the owner's console) and what is stored for good (finding 8, the owner's numbers).

@@ -34,7 +34,7 @@
     shortWrong: 10,             // short table codes typed wrong; then typing is closed for that person until tomorrow
     // a thing
     cardsPerArtwork: 100, tableCards: 9, showcaseCards: 9, liveTables: 4, wrongCodes: 5, smallPerAsk: 20,
-    listPage: 50,               // records in one page of "mine"
+    listPage: 20,               // records in one page of "mine" (20, like artworks and cards: it sets the dearest read ask)
     pictureWidth: 750, pictureHeight: 1050, pictureBytes: 300 * 1024, pictureScans: 20,
     thumbBytes: 12 * 1024,      // a thumbnail is smaller than this
     requestSize: 450 * 1024,    // a whole request, looked at before anything in it is read (the biggest honest one is a picture)
@@ -912,7 +912,7 @@
     //   artworks {artIds: [1 to 20]}  each artwork as stored, or {artId, missing: true}
     //   cards {cardIds: [1 to 20]}    each card I hold (or held, when it was taken down), or {cardId, missing: true};
     //                                 someone else's card is answered exactly as one that is not there (promise 5)
-    //   mine {list, after?}           my cards, or my met, blocks or made list, 50 a page, in the order of their ids;
+    //   mine {list, after?}           my cards, or my met, blocks or made list, 20 a page, in the order of their ids;
     //                                 "next" is what to send as "after" for the next page, null at the end
     me: async function (c) {
       c.spend('reads')

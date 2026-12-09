@@ -53,11 +53,11 @@ const yes = a => { if (!a.ok) throw new Error('expected ok: ' + JSON.stringify(a
     JSON.stringify(Object.keys(notMine.cards[0]).sort()) === JSON.stringify(Object.keys(notMine.cards[1]).sort()) && notMine.cards[0].missing === true && !JSON.stringify(notMine).includes(A),
     JSON.stringify(notMine.cards))
 
-  // 4. Paging: a long list comes 50 at a time.
+  // 4. Paging: a long list comes a page at a time (CAPS.listPage).
   for (let n = 3; n <= 60; n++) yes(await w.ask(A, { op: 'addCopy', artId: art.artId }))
-  const p1 = yes(await w.ask(A, { op: 'mine', list: 'cards' })), p2 = yes(await w.ask(A, { op: 'mine', list: 'cards', after: p1.next }))
-  const all = new Set(p1.rows.concat(p2.rows).map(r => r.id))
-  say('a long list comes a page at a time, nothing twice, nothing left out', p1.rows.length === 50 && p2.rows.length === 10 && p2.next === null && all.size === 60, p1.rows.length + ' + ' + p2.rows.length)
+  const pages = []; let after
+  do { const p = yes(await w.ask(A, Object.assign({ op: 'mine', list: 'cards' }, after ? { after } : {}))); pages.push(p.rows.length); after = p.next; pages.ids = (pages.ids || []).concat(p.rows.map(r => r.id)) } while (after && pages.length < 10)
+  say('a long list comes a page at a time, nothing twice, nothing left out', pages.every(x => x <= core.CAPS.listPage) && new Set(pages.ids).size === 60 && pages.ids.length === 60, 'pages of ' + pages.join(', '))
 
   // 5. Counted: a person's day of read asks, then "come back tomorrow" (and it says it is about looking things up),
   // without touching the 600 calls.
