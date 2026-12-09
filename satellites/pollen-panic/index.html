@@ -40,6 +40,15 @@
   /* Sep 05: three 48px icon buttons plus the stat column summed past a 320 phone by 41px */
   @media (max-width:360px){ #hud{gap:2px;padding:6px 4px 4px} #hud .icons{gap:3px} .icobtn{min-width:40px;padding:6px 5px} }
   #lives{display:flex;gap:5px;align-items:center;min-height:14px}
+  /* 9 Dec: the four numbers sat in one row 4 px apart, so a long SCORE ran into BEST ("3980 0" read 39800). They now stand
+     two over two in the height the buttons already take, with a gap wider than a digit: six digits each fit at 360 wide.
+     The CHAIN count (once drawn on the top hedge) sits beside the lives, and a newcomer's steer line covers the numbers
+     (still 0) until the first swipe or arrow key, instead of lying across two hedges. */
+  #hud{position:relative}
+  #stats{display:grid;grid-template-columns:auto auto;column-gap:16px;row-gap:4px;align-items:start}
+  #lifeRow{display:flex;align-items:center;gap:8px;height:14px}
+  #chainTag{font-size:11.2px;line-height:14px;font-weight:700;color:var(--bloom);white-space:nowrap}
+  #steerNote{position:absolute;left:6px;top:50%;transform:translateY(-50%);z-index:2;background:var(--panel);border:1px solid var(--marigold);border-radius:10px;padding:10px 10px;font-size:13px;line-height:1.2;color:var(--marigold);white-space:nowrap;pointer-events:none}
   #lives span{width:11px;height:11px;border-radius:50%;background:#D6453A;display:inline-block;box-shadow:inset -3px -2px 0 rgba(0,0,0,.35)}
   #stage{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
   canvas{display:block;border-radius:10px}
@@ -93,17 +102,20 @@
 </head>
 <body>
 <div id="hud">
-  <div class="stat">SCORE<b id="score">0</b></div>
-  <div class="stat">BEST<b id="best">0</b></div>
-  <div class="stat petals">PETALS<b id="petals">0</b></div>
-  <div class="stat"><span id="lvlLabel">LVL</span><b id="lvl">1</b></div>
+  <div id="stats">
+    <div class="stat">SCORE<b id="score">0</b></div>
+    <div class="stat">BEST<b id="best">0</b></div>
+    <div class="stat petals">PETALS<b id="petals">0</b></div>
+    <div class="stat"><span id="lvlLabel">LVL</span><b id="lvl">1</b></div>
+  </div>
+  <div id="steerNote" class="hidden"></div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
     <div class="icons">
       <button class="icobtn" id="btnMute">&#9834;</button>
       <button class="icobtn" id="btnPause">II</button>
       <button class="icobtn" id="btnGust" style="color:var(--marigold)">GUST 1</button>
     </div>
-    <div id="lives"></div>
+    <div id="lifeRow"><span id="chainTag"></span><div id="lives"></div></div>
   </div>
 </div>
 <div id="stage">
@@ -384,6 +396,7 @@ let mode="menu",gameMode="classic";
 let score=0,lives=3,level=1,seedsLeft=0,seedsEaten=0,runPetals=0;
 let chompT=0,freezeT=0,modeTimer=0,modeIdx=0,frightT=0,superT=0,eatChain=0;
 let msgT=0,msgTxt="",extraLifeGiven=false,globT=0,rushTime=0,lastTickSec=-1;
+let chainShown=0;const chainEl=document.getElementById("chainTag");
 let chain=0,chainT=0,gustN=1,nextGustAt=2500,drones=[],crumbs=[],fullBloomed=false;
 let runStats={seeds:0,chainMax:0,pests:0,berries:0,clears:0};
 let fruit={active:false,t:0,taken:[],x:0,y:0,dir:"left",moving:false};
@@ -498,13 +511,16 @@ function tryTurn(){
    here). Before any input, the screen's own kind decides. The line on the maze changes with the hand while it shows. */
 let hand="";
 const steerLine=()=>hand==="touch"?"SWIPE TO STEER":"ARROW KEYS STEER";
-function setHand(h){if(h===hand)return;const was=steerLine();hand=h;document.documentElement.classList.toggle("keys",h==="keys");if(msgTxt===was)msgTxt=steerLine();}
+const steerEl=document.getElementById("steerNote");let steerOn=false;
+function steerNote(on){steerOn=on;steerEl.textContent=steerLine();steerEl.classList.toggle("hidden",!on);}
+function steered(){if(steerOn)steerNote(false);} /* the first swipe or arrow key: the note has done its job */
+function setHand(h){if(h===hand)return;hand=h;document.documentElement.classList.toggle("keys",h==="keys");if(steerOn)steerEl.textContent=steerLine();}
 setHand(matchMedia("(pointer:coarse)").matches?"touch":"keys");
 addEventListener("pointerdown",e=>setHand(e.pointerType==="mouse"?"keys":"touch"),true);
 addEventListener("keydown",e=>{if(/^Arrow|^[wasd]$/i.test(e.key))setHand("keys");},true);
 addEventListener("keydown",e=>{
   const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right"};
-  if(m[e.key]){player.want=m[e.key];e.preventDefault();}
+  if(m[e.key]){player.want=m[e.key];e.preventDefault();steered();}
   if(e.key==="p"||e.key==="P")togglePause();
   if(e.key===" "){useGust();e.preventDefault();}
 });
@@ -527,6 +543,7 @@ document.addEventListener("touchmove",e=>{
   const dx=t.clientX-tAnchor.clientX,dy=t.clientY-tAnchor.clientY;
   const adx=Math.abs(dx),ady=Math.abs(dy);
   if(adx<15&&ady<15)return; // low threshold: quick response
+  steered(); // a swipe, even one the same way the critter already goes
   const nd=adx>ady?(dx>0?"right":"left"):(dy>0?"down":"up");
   if(nd!==player.want){
     const major=Math.max(adx,ady),minor=Math.min(adx,ady);
@@ -546,7 +563,7 @@ function startGame(gm){
   rushTime=120;lastTickSec=-1;
   buildGrid();resetPositions();
   mode="ready";freezeT=1.6;msg("READY!");updateHUD();document.documentElement.classList.remove("paused");
-  if(newcomer){msg(steerLine());msgT=5;}
+  steerNote(newcomer);
   document.getElementById("menu").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");
 }
@@ -754,7 +771,7 @@ function levelClear(){
   setTimeout(()=>{buildGrid();resetPositions();mode="ready";freezeT=1.2;msg("LEVEL "+level);updateHUD();},1800);
 }
 async function gameOver(won){
-  mode="over";newcomer=false;
+  mode="over";newcomer=false;steerNote(false);
   runPetals+=Math.floor(score/100);
   runPetals=Math.floor(runPetals*MODES[gameMode].mult);
   runPetals+=applyRunToMissions();
@@ -1000,14 +1017,12 @@ function frame(ts){
         ctx.beginPath();ctx.arc(cx-r*0.3,cy-r*0.2+bob,r*0.15,0,7);ctx.arc(cx+r*0.3,cy-r*0.2+bob,r*0.15,0,7);ctx.fill();
       }
     }
-    if(chain>=10){
-      ctx.font=`700 ${Math.floor(TS*0.55)}px Silkscreen,monospace`;
-      ctx.textAlign="left";ctx.fillStyle=theme().bloom;
-      ctx.fillText("CHAIN "+chain,T*0.4,TY*0.8);
-    }
     pests.forEach(drawPest);
     if(mode!=="dying"||Math.floor(globT*8)%2===0)drawPlayer();
   }
+  /* the CHAIN count lives in the bar now (#chainTag), shown in a round only; the DOM is touched only when it changes */
+  const cs=(chain>=10&&mode!=="menu"&&mode!=="over")?chain:0;
+  if(cs!==chainShown){chainShown=cs;chainEl.textContent=cs?"CHAIN "+cs:"";}
   if(msgT>0&&mode!=="menu"){
     ctx.font=`700 ${Math.floor(TS*0.7)}px Silkscreen, monospace`;
     ctx.textAlign="center";ctx.fillStyle=theme().bloomC;
