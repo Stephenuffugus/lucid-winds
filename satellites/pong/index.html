@@ -481,9 +481,9 @@ class LinearPaddle{
     for(let i=0;i<pts.length-1;i++) segs.push({ax:pts[i].x,ay:pts[i].y,bx:pts[i+1].x,by:pts[i+1].y,rest:1.0,pad:this});
     this.segs=segs; this._pts=pts;
   }
+  along(px,py){ return (px-this.base.x)*this.axis.x+(py-this.base.y)*this.axis.y; }   // a point's place along the bat's line
   setTargetFromPoint(px,py){
-    const rel={x:px-this.base.x,y:py-this.base.y};
-    this.target=clamp(rel.x*this.axis.x+rel.y*this.axis.y, -this.range, this.range);
+    this.target=clamp(this.along(px,py), -this.range, this.range);
   }
   step(dt){
     const prev=this.off;
@@ -550,7 +550,8 @@ class ArcPaddle{
 
 /* ═══════════════════════════ MATCH / ARENA ═══════════════════════════ */
 const SPEEDUP=1.035, PARALLEL_MIN=0.30;
-const FIRST_BALL=0.6, FIRST_SPREAD=0.5;   // the opening serve: pace against the normal serve, and how much of its random angle it keeps
+const FIRST_BALL=0.6, FIRST_SPREAD=0.5;
+const GLIDE_T=0.1;     // seconds a poke away from the bat takes to bring it there   // the opening serve: pace against the normal serve, and how much of its random angle it keeps
 class Match{
   constructor(cfg){
     this.cfg=cfg; this.W=cfg.W; this.H=cfg.H;
@@ -611,7 +612,21 @@ class Match{
   playerPaddle(){ return this.paddles.find(p=>p.owner==='p'); }
   aiPaddle(){ return this.paddles.find(p=>p.owner==='ai'); }
 
-  input(px,py){ const pp=this.playerPaddle(); if(pp) pp.setTargetFromPoint(px,py); }
+  // The bat under a thumb (job 285, as Bloom Breaker's jobs 272 and 282 settled it). A new touch ON the bat
+  // picks it up where it is, so it never jumps; a new touch AWAY from it (a poke) glides the bat there in
+  // GLIDE_T; after that the bat moves exactly as far as the thumb slides. Orbit's curved bat is as before.
+  contact(px,py){ const pp=this.playerPaddle(); if(!pp) return;
+    if(!(pp instanceof LinearPaddle)){ pp.setTargetFromPoint(px,py); return; }
+    const u=pp.along(px,py);
+    if(Math.abs(u-pp.off)<=pp.len/2){ pp.grab=pp.off-u; pp.target=pp.off; pp.glideUntil=0; }
+    else { pp.grab=0; pp.target=clamp(u,-pp.range,pp.range); pp.glideV=Math.abs(pp.target-pp.off)/GLIDE_T; pp.glideUntil=this.clock+GLIDE_T+0.05; }
+  }
+  input(px,py){ const pp=this.playerPaddle(); if(!pp) return;
+    if(!(pp instanceof LinearPaddle)||pp.grab==null){ pp.setTargetFromPoint(px,py); return; }
+    const u=pp.along(px,py), t=u+pp.grab, c=clamp(t,-pp.range,pp.range);
+    if(c!==t) pp.grab=c-u;     // pushed past the end of its line: re-anchor, so turning back answers at once
+    pp.target=c;
+  }
 
   update(dt){
     if(this.state==='held') return;    // the phone turned mid-point: everything waits for a touch
@@ -685,9 +700,11 @@ class Match{
         const kind=(this.cfg.id==='vertical'||this.cfg.id==='survival')?'vertical':'classic';
         const want=(p instanceof ArcPaddle)?(bsp*1.5)/p.R:bsp*Math.max(1.5,coverNeed(this,p,kind)*1.7);
         p.maxSpeed=Math.max(p._baseMax||0, want);
+        p._cap=0; if(p.glideUntil>this.clock){ p._cap=p.maxSpeed; p.maxSpeed=Math.max(p.maxSpeed,p.glideV||0); }
       }
       const e=this.effects[p.owner]; if(e&&e.freeze>this.clock) p.maxSpeed*=0.32;  // freeze debuff
       p.step(dt);
+      if(p._cap) p.vel=clamp(p.vel,-p._cap,p._cap);   // a glide moves the bat; it never whips the ball harder than a bat can
     }
   }
   // ── power-ups: float capsules; the ball carries the buff to whoever last hit it ──
@@ -1511,7 +1528,7 @@ function rebuildArena(){ if(!game)return;
   m.bumpers.length=0; m.movers.length=0; m.powerups.length=0;
   m.effects={p:{},ai:{}}; m.ballSlow=0;
   m.cfg.W=m.W; m.cfg.H=m.H;
-  m.cfg.build(m);
+  m.cfg.build(m); regrab=true;
   m.paddles.forEach((p,i)=>{ if(keep[i]!=null&&p instanceof LinearPaddle){ p.off=p.target=clamp(keep[i]*p.range,-p.range,p.range); p.build(); } });
   // carry every live ball into the new field proportionally, then hard-clamp it
   const inset=Math.max(4,m.cfg.ballR*1.5);
@@ -1571,17 +1588,32 @@ function frame(t){
 requestAnimationFrame(frame);
 
 /* ═══════════════════════════ INPUT ═══════════════════════════ */
-let dragging=false;
-function pt(e){ const r=cv.getBoundingClientRect(); const src=e.touches?e.touches[0]:e; return {x:src.clientX-r.left, y:src.clientY-r.top}; }
-function onDown(e){ if(!game||game.state==='over')return; if(game.state==='held') resumeHold(); dragging=true; const p=pt(e), c=toCourt(game.view,p.x,p.y); game.input(c.x,c.y);
+// Every thumb is followed by its own id: the newest touch steers; when it lifts and another is still down,
+// that one picks the bat up where it is. A court rebuilt under a thumb (the screen changed size) makes the
+// next move a fresh pick up, never a jump. No page scroll, no pull to refresh: every touch on the court is
+// cancelled here and the page is touch-action:none with overscroll-behavior:none.
+let dragging=false, touchId=null, regrab=false;
+function at(src){ const r=cv.getBoundingClientRect(); return {x:src.clientX-r.left, y:src.clientY-r.top}; }
+function pt(e){ return at(e.touches?e.touches[0]:e); }
+function byId(list,id){ if(list) for(let i=0;i<list.length;i++){ if(list[i].identifier===id) return list[i]; } return null; }
+function toC(p){ return toCourt(game.view,p.x,p.y); }
+function onDown(e){ if(!game||game.state==='over')return; if(game.state==='held') resumeHold();
+  let p; if(e.changedTouches&&e.changedTouches.length){ const t=e.changedTouches[0]; touchId=t.identifier; p=at(t); } else { touchId=null; p=pt(e); }
+  dragging=true; regrab=false; const c=toC(p); game.contact(c.x,c.y);
   // tap fires a magnet-held ball early (it fires itself after 1.1s regardless)
   for(const b of game.balls){ if(b.stuck) game.releaseStuck(b); }
-  Audio2.resume(); e.preventDefault(); }
-function onMove(e){ if(!dragging||!game)return; const p=pt(e), c=toCourt(game.view,p.x,p.y); game.input(c.x,c.y); e.preventDefault(); }
-function onUp(){ dragging=false; }
+  Audio2.resume(); if(e.cancelable!==false) e.preventDefault(); }
+function onMove(e){ if(!dragging||!game)return;
+  let p; if(e.changedTouches||e.touches){ const t=byId(e.changedTouches,touchId)||byId(e.touches,touchId); if(!t){ e.preventDefault(); return; } p=at(t); } else p=pt(e);
+  const c=toC(p); if(regrab){ regrab=false; game.contact(c.x,c.y); } else game.input(c.x,c.y); e.preventDefault(); }
+function onUp(e){
+  if(e&&e.changedTouches&&touchId!=null){ if(!byId(e.changedTouches,touchId)) return;      // another finger lifted
+    const rest=e.touches&&e.touches[0]; if(rest&&game&&game.state!=='over'){ touchId=rest.identifier; const c=toC(at(rest)); game.contact(c.x,c.y); return; } }
+  dragging=false; touchId=null; }
 cv.addEventListener('touchstart',onDown,{passive:false});
 cv.addEventListener('touchmove',onMove,{passive:false});
 cv.addEventListener('touchend',onUp);
+cv.addEventListener('touchcancel',onUp);
 cv.addEventListener('mousedown',onDown);
 window.addEventListener('mousemove',onMove);
 window.addEventListener('mouseup',onUp);
