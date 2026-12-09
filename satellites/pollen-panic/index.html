@@ -363,9 +363,8 @@ function blip(f0,f1,dur,type,vol){
   g.gain.setValueAtTime(vol||0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+0.02);
 }
-let chompFlip=false;
 const SFX={
-  chomp(){chompFlip=!chompFlip;const base=380+Math.min(chain,80)*6;blip(chompFlip?base:base*1.25,null,0.06,"square",0.05);},
+  chomp(){const base=380+Math.min(chain,80)*6,j=(seedsEaten*0.618034)%1;blip(base*(0.94+j*0.12),base*0.8,0.05,"triangle",0.06);}, /* one soft nibble, its pitch a little different each time (it rises with the chain) */
   gust(){blip(150,900,0.35,"sawtooth",0.12);},
   breeze(){blip(140,320,0.7,"triangle",0.05);setTimeout(()=>blip(320,160,0.6,"triangle",0.04),350);},
   bigchain(){[659,784,988,1319].forEach((f,i)=>setTimeout(()=>blip(f,null,0.14,"triangle",0.1),i*80));},
@@ -904,22 +903,34 @@ function drawParticles(){
     ctx.globalAlpha=1;
   }
 }
+/* The player: a ladybird seen from above (9 Dec 2026; before, a round body with a wedge mouth that opened and shut, the
+   famous arcade game's own shape). A plain stand-in drawn by code until the artist's sprite comes (ART-PROMPT-CRITTER.txt):
+   a shell in the skin's colour split down the middle, a dark head with two pale eyes facing the way it goes, two feelers,
+   and six legs that scuttle while it moves. The skins colour the shell and keep their marks (spots, stripes, glow, shine). */
 function drawPlayer(){
   const s=skin(),big=superT>0?1.35:1,cx=player.x*T,cy=player.y*TY,r=TS*0.44*big;
   const ang={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[player.dir];
-  const m=(mode==="play")?Math.abs(Math.sin(chompT))*0.28*Math.PI+0.04:0.22;
+  const k=(mode==="play")?Math.sin(chompT*1.4)*0.16:0; /* the legs' step: three swing one way while three swing back */
   if(superT>0){ctx.strokeStyle="rgba(255,255,255,"+(0.3+0.3*Math.sin(globT*8))+")";
     ctx.lineWidth=TS*0.08;ctx.beginPath();ctx.arc(cx,cy,r*1.25,0,7);ctx.stroke();}
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang); /* drawn facing right; the turn faces it the way it goes */
+  ctx.strokeStyle="#1E1712";ctx.lineCap="round";ctx.lineWidth=Math.max(1,r*0.12);
+  for(let i=0;i<3;i++){const x=(0.4-i*0.42)*r,sw=(i%2?k:-k)*r;
+    ctx.beginPath();ctx.moveTo(x,-r*0.5);ctx.lineTo(x+sw+r*0.06,-r*0.98);ctx.moveTo(x,r*0.5);ctx.lineTo(x-sw+r*0.06,r*0.98);ctx.stroke();}
+  ctx.lineWidth=Math.max(1,r*0.08); /* feelers */
+  ctx.beginPath();ctx.moveTo(r*0.8,-r*0.12);ctx.lineTo(r*1.12,-r*0.36);ctx.moveTo(r*0.8,r*0.12);ctx.lineTo(r*1.12,r*0.36);ctx.stroke();
+  ctx.fillStyle="#1E1712";ctx.beginPath();ctx.arc(r*0.6,0,r*0.34,0,7);ctx.fill(); /* head */
+  ctx.fillStyle="#F4EEDC";ctx.beginPath();ctx.arc(r*0.76,-r*0.16,r*0.08,0,7);ctx.arc(r*0.76,r*0.16,r*0.08,0,7);ctx.fill();
   if(s.detail==="glow"||theme().glow){ctx.shadowColor=s.body;ctx.shadowBlur=TS*0.6;}
-  ctx.fillStyle=s.body;
-  ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,ang+m,ang-m+Math.PI*2);ctx.closePath();ctx.fill();
+  ctx.fillStyle=s.body;ctx.beginPath();ctx.ellipse(-r*0.1,0,r*0.74,r*0.68,0,0,7);ctx.fill(); /* shell */
   ctx.shadowBlur=0;
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
-  if(s.detail==="spots"){ctx.fillStyle="rgba(20,10,10,.7)";
-    [[-.1,-.22],[.12,.18],[-.28,.12],[.22,-.16]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(a*r*1.6,b*r*1.6,r*0.13,0,7);ctx.fill();});}
-  if(s.detail==="stripes"){ctx.strokeStyle="rgba(25,15,5,.75)";ctx.lineWidth=r*0.24;
-    ctx.beginPath();ctx.arc(0,0,r*0.62,0.5,Math.PI*2-0.5);ctx.stroke();}
-  if(s.detail==="shine"){ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.arc(-r*0.3,-r*0.35,r*0.18,0,7);ctx.fill();}
+  if(s.detail==="spots"){ctx.fillStyle="rgba(20,10,10,.78)";
+    [[0.18,0.3],[-0.24,0.4],[-0.52,0.16]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(a*r,b*r,r*0.13,0,7);ctx.arc(a*r,-b*r,r*0.13,0,7);ctx.fill();});}
+  if(s.detail==="stripes"){ctx.save();ctx.beginPath();ctx.ellipse(-r*0.1,0,r*0.74,r*0.68,0,0,7);ctx.clip();
+    ctx.fillStyle="rgba(25,15,5,.75)";ctx.fillRect(-r*0.05,-r,r*0.2,r*2);ctx.fillRect(-r*0.5,-r,r*0.2,r*2);ctx.restore();}
+  if(s.detail==="shine"){ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.arc(r*0.12,-r*0.32,r*0.16,0,7);ctx.fill();}
+  ctx.strokeStyle="rgba(20,10,10,.85)";ctx.lineWidth=Math.max(1,r*0.07); /* the split between the two wing cases */
+  ctx.beginPath();ctx.moveTo(r*0.62,0);ctx.lineTo(-r*0.84,0);ctx.stroke();
   ctx.restore();
 }
 /* ---- pests: four distinct botanical silhouettes (no ghost skirts) ---- */

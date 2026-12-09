@@ -1,0 +1,34 @@
+POLLEN PANIC: the player's critter (a prompt for the artist; the game draws a plain stand-in by code until this comes)
+
+WHAT IT IS
+A ladybird walking through a garden maze, seen from straight above (a top down view, like looking down at a path).
+
+SIZE
+It is drawn about 20 px across on a phone (between 18 and 28 px). Everything that matters must read at 20 px:
+- the round red shell split down the middle into two wing cases
+- a black head at the front, smaller than the shell, with two small pale eye spots
+- six short dark legs, three on each side, that stick out past the shell
+- two short feelers at the front
+Spots: three a side at most, big enough to see at 20 px. Leave out anything finer than 1 px at that size.
+
+WHICH WAY IT FACES
+Draw it facing RIGHT (head on the right, tail on the left). The game turns it to face up, down, left or right.
+Its centre is the centre of the picture; the shell fills about 80% of the width, the head and feelers the rest.
+
+MOVING
+Two frames of walking: frame A with the front and back legs on the left side forward and the middle right leg forward,
+frame B the other three. Nothing else moves. (No chewing, no mouth.)
+
+COLOUR
+The shell is the only part that changes colour: the game recolours it for each skin (red ladybird, yellow, green,
+blue, lilac, orange, gold, jade). Give the shell as plain flat red on its own layer, the spots, head and legs on another.
+Garden at night behind it: very dark green (#101B0E), hedges mid green (#3F7D3B). It must stand out on both.
+
+IT MUST NOT LOOK LIKE
+- a round ball or disc with a slice cut out of it, a mouth that opens and shuts, or anything that chomps
+- a side view, a face looking at the camera, a cartoon face with a smile
+- a bee or a beetle with long wings out (the pests are an aphid, a wasp, a mantis and a snail: it must not look like any of them)
+- yellow on its own: the default is red
+
+FILES
+One PNG per frame, 128 x 128, transparent background, facing right. Plus the same at 32 x 32 to check it reads small.
