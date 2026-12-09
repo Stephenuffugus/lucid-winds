@@ -298,7 +298,7 @@
     <!-- build 20 -->
   </header>
 
-  <div class="status" id="status" aria-live="polite">Tap Start and find the ball</div>
+  <div class="status" id="status" aria-live="polite">Tap Start and find the ball.</div>
   <div class="streak" id="streakEl"></div>
 
   <div class="stage">
@@ -1022,7 +1022,7 @@
     const n=shuffleCount();
     for(let i=0;i<n;i++){ await gate(); doSwap(); SFX.slide(); await delay(swapDur()+25); }
 
-    setStatus('Where is the ball? Tap a cup');
+    setStatus('Where is the ball? Tap a cup.');
     state.phase='guessing'; updatePause(); cupsAsButtons(true);
     const guess = await waitGuess();
     state.phase='reveal'; updatePause(); cupsAsButtons(false);
@@ -1037,7 +1037,7 @@
       const newBest = state.level>state.bestLevel;
       if(newBest) state.bestLevel=state.level;
       markCup(guess,'ok'); playFx(guess,'win'); if(newBest) confetti(); SFX.win(); setTimeout(()=>SFX.coin(),420);   /* one coin cue a round, never one per coin */
-      setStatus('Found it, +'+r, 'win'); vibe(35); hud(); save();
+      setStatus('Found it, +'+r+'.', 'win'); vibe(35); hud(); save();
       window._sbCapEarn&&window._sbCapEarn(3, "shell-shuffle:level_complete");/* 30/day cap */
       state.level++;
       await delay(1500);
@@ -1048,7 +1048,7 @@
       bodies[ballCup].classList.add('lifted'); wraps[ballCup].classList.add('good');
       ballEl.classList.add('show'); markCup(ballCup,'ok'); markCup(guess,'ring'); playFx(guess,'miss'); SFX.miss();
       /* one line: two wrapped under the lifted cups at 375 px; the level reached stays in the HUD (#lvl) */
-      setStatus('Not that one. It was '+whereWords(ballCup), 'lose'); vibe([25,60,25]);
+      setStatus('Not that one. It was '+whereWords(ballCup)+'.', 'lose'); vibe([25,60,25]);
       if(state.level>state.bestLevel) state.bestLevel=state.level;
       state.streak=0; state.phase='idle'; hud(); save(); updatePause();
       const back = Math.max(1, state.level - 1);
@@ -1081,7 +1081,7 @@
   function closeResults(){ $('results').classList.remove('open'); }
   async function share(){ const t=shareText();
     try{ if(navigator.share){ await navigator.share({text:t}); $('rNote').textContent='Shared'; return; } }catch(e){ if(e&&e.name==='AbortError') return; }
-    try{ await navigator.clipboard.writeText(t); $('rNote').textContent='Copied to your clipboard'; }catch(e){ $('rNote').textContent=t; } }
+    try{ await navigator.clipboard.writeText(t); $('rNote').textContent='Copied to your clipboard.'; }catch(e){ $('rNote').textContent=t; } }
   function startAt(lvl){ state.level=Math.max(1,lvl); state.streak=0; runCoins=0; runBest=0; round(); }
   function startGame(){ startAt(1); }
 
@@ -1184,7 +1184,7 @@
     const cb=$('claimBtn');
     if(dailyAvailable()){ cb.disabled=false; cb.textContent='Claim today  +'+DAILY_COINS[nextIdx]+' coins'; cb.onclick=doClaim; }
     else { cb.disabled=true; cb.textContent='Claimed ✓  come back tomorrow'; cb.onclick=null;
-      if(!$('claimNote').textContent) $('claimNote').textContent='Come back tomorrow to keep the streak'; }
+      if(!$('claimNote').textContent) $('claimNote').textContent='Come back tomorrow to keep the streak.'; }
     const wd=Math.min(state.daily.weekDays,7);
     $('wFill').style.width=Math.min(100,(wd/WEEK_GOAL)*100)+'%';
     $('wText').textContent=wd+' / '+WEEK_GOAL+' days'+(wd>=WEEK_GOAL?'  ✓ goal met':'');
@@ -1204,9 +1204,9 @@
     const s = state.daily.streak;
     const fig = STREAK_UNLOCK[s+1];
     if(fig) return {title:'Shell Shuffle 🔥', body:`1 more day for the ${FIGURE_NAME[fig]}. Keep your ${s} day streak going.`};
-    if(s>=2)   return {title:'Shell Shuffle 🔥', body:`Keep your ${s} day streak going. Play today`};
-    if(s===1)  return {title:'Shell Shuffle 🎁', body:`Your streak just started. Come back for day 2`};
-    return {title:'Shell Shuffle 🎁', body:`Your daily reward is ready. Tap to play`};
+    if(s>=2)   return {title:'Shell Shuffle 🔥', body:`Keep your ${s} day streak going. Play today.`};
+    if(s===1)  return {title:'Shell Shuffle 🎁', body:`Your streak just started. Come back for day 2.`};
+    return {title:'Shell Shuffle 🎁', body:`Your daily reward is ready. Tap to play.`};
   }
   function nextReminderTime(){
     const n=new Date();
