@@ -164,7 +164,7 @@
 
   <div id="toast"></div>
 </div>
-<div id="foot">LUCID WINDS · v4.1</div>
+<div id="foot">LUCID WINDS · v4.2</div>
 
 <script>
 "use strict";
@@ -375,7 +375,7 @@ const SFX={
 
 /* ============ STATE ============ */
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
-let T=24,offMaze=null;
+let T=24,TY=24,TS=24,offMaze=null;/* T: a cell's width, TY: its height, TS: the size critters and seeds are drawn at (all three equal on a wide screen, see sizeCanvas) */
 let mode="menu",gameMode="classic";
 let score=0,lives=3,level=1,seedsLeft=0,seedsEaten=0,runPetals=0;
 let chompT=0,freezeT=0,modeTimer=0,modeIdx=0,frightT=0,superT=0,eatChain=0;
@@ -768,11 +768,20 @@ async function gameOver(won){
 }
 
 /* ============ RENDER ============ */
+/* An upright screen (9 Dec): the maze is 19 cells wide and 21 high, so on a tall phone the width sets the size and
+   square cells left the garden in the middle half of the screen with empty bands above and below. There a cell now
+   grows taller than it is wide (at most STRETCH times) so the garden fills the height. Every rule counts cells, never
+   pixels, so it is the same game: the same seeds, lanes, speeds and turns. Critters grow a little with it (TS) so a
+   pest that meets you from above looks like it touched you. A wide screen (a phone on its side, a desktop) keeps
+   square cells, exactly as before. */
+const STRETCH=1.7;
 function sizeCanvas(){
   const st=document.getElementById("stage");
   const availW=st.clientWidth-8,availH=st.clientHeight-8;
   T=Math.max(12,Math.floor(Math.min(availW/W,availH/H)));
-  cv.width=W*T;cv.height=H*T;offMaze=null;
+  TY=availH>availW?Math.max(T,Math.min(Math.floor(availH/H),Math.floor(T*STRETCH))):T;
+  TS=TY>T?Math.min(Math.floor(T*1.2),Math.round(Math.sqrt(T*TY))):T;
+  cv.width=W*T;cv.height=H*TY;offMaze=null;
 }
 addEventListener("resize",sizeCanvas);
 function renderMazeOffscreen(){
@@ -780,30 +789,32 @@ function renderMazeOffscreen(){
   offMaze=document.createElement("canvas");offMaze.width=cv.width;offMaze.height=cv.height;
   const o=offMaze.getContext("2d");
   o.fillStyle=th.bg;o.fillRect(0,0,offMaze.width,offMaze.height);
+  o.setTransform(T,0,0,TY,0,0); /* drawn in cells: a taller cell (sizeCanvas) stretches the hedges with it */
   const draw=(color,w)=>{
     o.strokeStyle=color;o.fillStyle=color;o.lineWidth=w;o.lineCap="round";
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
       if(CUR.rows[y][x]!=="#")continue;
-      const cx=x*T+T/2,cy=y*T+T/2;let linked=false;
-      if(x+1<W&&CUR.rows[y][x+1]==="#"){o.beginPath();o.moveTo(cx,cy);o.lineTo(cx+T,cy);o.stroke();linked=true;}
-      if(y+1<H&&CUR.rows[y+1][x]==="#"){o.beginPath();o.moveTo(cx,cy);o.lineTo(cx,cy+T);o.stroke();linked=true;}
+      const cx=x+0.5,cy=y+0.5;let linked=false;
+      if(x+1<W&&CUR.rows[y][x+1]==="#"){o.beginPath();o.moveTo(cx,cy);o.lineTo(cx+1,cy);o.stroke();linked=true;}
+      if(y+1<H&&CUR.rows[y+1][x]==="#"){o.beginPath();o.moveTo(cx,cy);o.lineTo(cx,cy+1);o.stroke();linked=true;}
       if(!linked){o.beginPath();o.arc(cx,cy,w/2,0,7);o.fill();}
     }
   };
-  draw(th.hedge,T*0.72);draw(th.hedgeHi,T*0.34);
-  o.strokeStyle=th.bloom;o.lineWidth=Math.max(2,T*0.12);o.lineCap="round";
-  o.beginPath();o.moveTo(DOOR.x*T+T*0.15,DOOR.y*T+T/2);o.lineTo(DOOR.x*T+T*0.85,DOOR.y*T+T/2);o.stroke();
+  draw(th.hedge,0.72);draw(th.hedgeHi,0.34);
+  o.strokeStyle=th.bloom;o.lineWidth=Math.max(2,T*0.12)/T;o.lineCap="round";
+  o.beginPath();o.moveTo(DOOR.x+0.15,DOOR.y+0.5);o.lineTo(DOOR.x+0.85,DOOR.y+0.5);o.stroke();
+  o.setTransform(1,0,0,1,0,0);
 }
 function drawSeed(x,y){
-  const th=theme(),cx=x*T+T/2,cy=y*T+T/2;
+  const th=theme(),cx=x*T+T/2,cy=y*TY+TY/2;
   const st=save.seedStyle;
   ctx.fillStyle=th.seed;
-  if(st==="dot"){ctx.beginPath();ctx.arc(cx,cy,Math.max(1.6,T*0.09),0,7);ctx.fill();}
-  else if(st==="dewd"){ctx.beginPath();ctx.arc(cx,cy+T*0.03,T*0.09,0,7);ctx.fill();
-    ctx.beginPath();ctx.moveTo(cx,cy-T*0.12);ctx.lineTo(cx-T*0.07,cy);ctx.lineTo(cx+T*0.07,cy);ctx.closePath();ctx.fill();}
-  else if(st==="acorn"){ctx.fillRect(cx-T*0.08,cy-T*0.07,T*0.16,T*0.14);
-    ctx.fillStyle=th.hedgeHi;ctx.fillRect(cx-T*0.1,cy-T*0.11,T*0.2,T*0.05);}
-  else if(st==="star"){const r=T*0.11,tw=0.6+0.4*Math.sin(globT*4+x+y);
+  if(st==="dot"){ctx.beginPath();ctx.arc(cx,cy,Math.max(1.6,TS*0.09),0,7);ctx.fill();}
+  else if(st==="dewd"){ctx.beginPath();ctx.arc(cx,cy+TS*0.03,TS*0.09,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(cx,cy-TS*0.12);ctx.lineTo(cx-TS*0.07,cy);ctx.lineTo(cx+TS*0.07,cy);ctx.closePath();ctx.fill();}
+  else if(st==="acorn"){ctx.fillRect(cx-TS*0.08,cy-TS*0.07,TS*0.16,TS*0.14);
+    ctx.fillStyle=th.hedgeHi;ctx.fillRect(cx-TS*0.1,cy-TS*0.11,TS*0.2,TS*0.05);}
+  else if(st==="star"){const r=TS*0.11,tw=0.6+0.4*Math.sin(globT*4+x+y);
     ctx.globalAlpha=tw;
     ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r*0.3,cy-r*0.3);ctx.lineTo(cx+r,cy);
     ctx.lineTo(cx+r*0.3,cy+r*0.3);ctx.lineTo(cx,cy+r);ctx.lineTo(cx-r*0.3,cy+r*0.3);
@@ -811,14 +822,14 @@ function drawSeed(x,y){
     ctx.globalAlpha=1;}
 }
 function drawBloom(x,y,t){
-  const th=theme(),cx=x*T+T/2,cy=y*T+T/2,r=T*0.32*(1+Math.sin(t*3)*0.12);
+  const th=theme(),cx=x*T+T/2,cy=y*TY+TY/2,r=TS*0.32*(1+Math.sin(t*3)*0.12);
   ctx.fillStyle=th.bloom;
   for(let i=0;i<5;i++){const a=t*0.6+i*Math.PI*2/5;
     ctx.beginPath();ctx.arc(cx+Math.cos(a)*r*0.8,cy+Math.sin(a)*r*0.8,r*0.55,0,7);ctx.fill();}
   ctx.fillStyle=th.bloomC;ctx.beginPath();ctx.arc(cx,cy,r*0.42,0,7);ctx.fill();
 }
 function drawFruit(){
-  const cx=fruit.x*T,cy=fruit.y*T,r=T*0.3;
+  const cx=fruit.x*T,cy=fruit.y*TY,r=TS*0.3;
   if(fruit.t<3&&Math.floor(fruit.t*5)%2===0)return;
   ctx.fillStyle="#F2B233";
   ctx.beginPath();ctx.arc(cx-r*0.4,cy+r*0.15,r*0.55,0,7);ctx.fill();
@@ -838,23 +849,23 @@ function globTrail(dt){
 }
 function drawParticles(){
   for(const p of particles){
-    const a=p.life/p.max,cx=p.x*T,cy=p.y*T;
+    const a=p.life/p.max,cx=p.x*T,cy=p.y*TY;
     ctx.globalAlpha=a*0.8;
-    if(p.kind==="pollen"){ctx.fillStyle="#F2D06B";ctx.beginPath();ctx.arc(cx,cy,T*0.07*a+1,0,7);ctx.fill();}
+    if(p.kind==="pollen"){ctx.fillStyle="#F2D06B";ctx.beginPath();ctx.arc(cx,cy,TS*0.07*a+1,0,7);ctx.fill();}
     else if(p.kind==="petal"){ctx.fillStyle=theme().bloom;ctx.save();ctx.translate(cx,cy);ctx.rotate(p.rot+globT*2);
-      ctx.beginPath();ctx.ellipse(0,0,T*0.12*a+1,T*0.06*a+1,0,0,7);ctx.fill();ctx.restore();}
-    else if(p.kind==="sparkle"){ctx.fillStyle="#FFFFFF";const r=T*0.09*a+1;
+      ctx.beginPath();ctx.ellipse(0,0,TS*0.12*a+1,TS*0.06*a+1,0,0,7);ctx.fill();ctx.restore();}
+    else if(p.kind==="sparkle"){ctx.fillStyle="#FFFFFF";const r=TS*0.09*a+1;
       ctx.fillRect(cx-r,cy-r*0.25,r*2,r*0.5);ctx.fillRect(cx-r*0.25,cy-r,r*0.5,r*2);}
     ctx.globalAlpha=1;
   }
 }
 function drawPlayer(){
-  const s=skin(),big=superT>0?1.35:1,cx=player.x*T,cy=player.y*T,r=T*0.44*big;
+  const s=skin(),big=superT>0?1.35:1,cx=player.x*T,cy=player.y*TY,r=TS*0.44*big;
   const ang={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[player.dir];
   const m=(mode==="play")?Math.abs(Math.sin(chompT))*0.28*Math.PI+0.04:0.22;
   if(superT>0){ctx.strokeStyle="rgba(255,255,255,"+(0.3+0.3*Math.sin(globT*8))+")";
-    ctx.lineWidth=T*0.08;ctx.beginPath();ctx.arc(cx,cy,r*1.25,0,7);ctx.stroke();}
-  if(s.detail==="glow"||theme().glow){ctx.shadowColor=s.body;ctx.shadowBlur=T*0.6;}
+    ctx.lineWidth=TS*0.08;ctx.beginPath();ctx.arc(cx,cy,r*1.25,0,7);ctx.stroke();}
+  if(s.detail==="glow"||theme().glow){ctx.shadowColor=s.body;ctx.shadowBlur=TS*0.6;}
   ctx.fillStyle=s.body;
   ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,ang+m,ang-m+Math.PI*2);ctx.closePath();ctx.fill();
   ctx.shadowBlur=0;
@@ -894,7 +905,7 @@ function pestEyes(cx,cy,r,dir,fr){
   ctx.arc(cx+r*0.26+d.x*r*0.08,cy+d.y*r*0.08,r*0.09,0,7);ctx.fill();
 }
 function drawPest(p){
-  const cx=p.x*T,cy=p.y*T,r=T*0.42;
+  const cx=p.x*T,cy=p.y*TY,r=TS*0.42;
   const bob=Math.sin(p.bobT*6)*r*0.07;
   if(p.state==="eaten"){drawEaten(cx,cy,r);return;}
   const fr=(frightT>0||superT>0)&&p.state==="free";
@@ -968,7 +979,7 @@ function frame(ts){
     if(fruit.active)drawFruit();
     for(const d of drones){
       if(d.dead)continue;
-      const cx=d.x*T,cy=d.y*T,r=T*0.28,bob=Math.sin((d.bobT+globT)*4)*r*0.15;
+      const cx=d.x*T,cy=d.y*TY,r=TS*0.28,bob=Math.sin((d.bobT+globT)*4)*r*0.15;
       if((frightT>0||superT>0)&&d.state==="train"){drawWilted(cx,cy,r*1.1,bob);continue;}
       ctx.fillStyle=d.state==="sleep"?"#7FA05B":"#9BC53D";
       ctx.beginPath();ctx.ellipse(cx,cy+bob,r,r*0.8,0,0,7);ctx.fill();
@@ -976,7 +987,7 @@ function frame(ts){
       ctx.beginPath();ctx.moveTo(cx,cy-r*0.7+bob);ctx.lineTo(cx,cy+r*0.7+bob);ctx.stroke();
       if(d.state==="sleep"){
         ctx.fillStyle="rgba(220,232,200,.8)";
-        ctx.font=`${Math.floor(T*0.32)}px Silkscreen,monospace`;ctx.textAlign="center";
+        ctx.font=`${Math.floor(TS*0.32)}px Silkscreen,monospace`;ctx.textAlign="center";
         ctx.fillText("z",cx+r*1.2,cy-r*0.9+Math.sin(globT*2)*2);
       }else{
         ctx.fillStyle="#1B2A18";
@@ -984,17 +995,17 @@ function frame(ts){
       }
     }
     if(chain>=10){
-      ctx.font=`700 ${Math.floor(T*0.55)}px Silkscreen,monospace`;
+      ctx.font=`700 ${Math.floor(TS*0.55)}px Silkscreen,monospace`;
       ctx.textAlign="left";ctx.fillStyle=theme().bloom;
-      ctx.fillText("CHAIN "+chain,T*0.4,T*0.8);
+      ctx.fillText("CHAIN "+chain,T*0.4,TY*0.8);
     }
     pests.forEach(drawPest);
     if(mode!=="dying"||Math.floor(globT*8)%2===0)drawPlayer();
   }
   if(msgT>0&&mode!=="menu"){
-    ctx.font=`700 ${Math.floor(T*0.7)}px Silkscreen, monospace`;
+    ctx.font=`700 ${Math.floor(TS*0.7)}px Silkscreen, monospace`;
     ctx.textAlign="center";ctx.fillStyle=theme().bloomC;
-    ctx.fillText(msgTxt,cv.width/2,TUNNEL_Y*T+T*2.4);
+    ctx.fillText(msgTxt,cv.width/2,TUNNEL_Y*TY+TY*2.4);
   }
   requestAnimationFrame(frame);
 }
