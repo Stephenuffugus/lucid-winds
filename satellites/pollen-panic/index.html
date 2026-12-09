@@ -182,7 +182,7 @@
 
   <div id="toast"></div>
 </div>
-<div id="foot">LUCID WINDS · v4.2</div>
+<div id="foot">LUCID WINDS · v4.3</div>
 
 <script>
 "use strict";
@@ -510,14 +510,16 @@ function tryTurn(){
 
 /* ============ INPUT ============ */
 /* which hand the player last used: a touch reads "swipe", a key or a mouse reads the arrow keys (a mouse cannot swipe
-   here). Before any input, the screen's own kind decides. The line on the maze changes with the hand while it shows. */
+   here). Before any input, the screen's own kind decides: any touch screen at all, even a laptop's beside its mouse
+   ((any-pointer:coarse), 9 Dec, job 310), starts with "swipe"; a mouse press or an arrow key changes it. The steer note in
+   the bar changes with the hand while it shows. */
 let hand="";
 const steerLine=()=>hand==="touch"?"SWIPE TO STEER":"ARROW KEYS STEER";
 const steerEl=document.getElementById("steerNote");let steerOn=false;
 function steerNote(on){steerOn=on;steerEl.textContent=steerLine();steerEl.classList.toggle("hidden",!on);}
 function steered(){if(steerOn)steerNote(false);} /* the first swipe or arrow key: the note has done its job */
 function setHand(h){if(h===hand)return;hand=h;document.documentElement.classList.toggle("keys",h==="keys");if(steerOn)steerEl.textContent=steerLine();}
-setHand(matchMedia("(pointer:coarse)").matches?"touch":"keys");
+setHand(matchMedia("(any-pointer:coarse)").matches?"touch":"keys");
 addEventListener("pointerdown",e=>setHand(e.pointerType==="mouse"?"keys":"touch"),true);
 addEventListener("keydown",e=>{if(/^Arrow|^[wasd]$/i.test(e.key))setHand("keys");},true);
 addEventListener("keydown",e=>{
