@@ -88,6 +88,11 @@ The director's nine rulings on job 287's "Still wrong" and the app builders' two
 - **The owner's, left as they were (named once):** finding 4 (the shared project's open `poc_*` rules) and finding 3's request-log exclusion in the console; finding 8, a limit for the whole house on stored pictures (his numbers); finding 16, whether a taken-down picture may come back through review; how long swap records (`cwTrades`) and reports are kept.
 - **Also added to the random runs:** other people's cards asked through `cards`, every `mine` list, `artworks`, and the reviewer's `reports` and `closeReport`; the watcher checks every answer for another person's sign-in (promise 5).
 
-## The proof after job 309
-(filled in at the end of the job, below)
+## The proof after job 309, as run on 9 Dec 2026
+- `random.js --runs 2000`, FIRST on ruling 4's core (commit 75e0c1666): 2,000 of 2,000 runs kept every line of the promise. 803,619 steps, 876,802 requests, 889,095 saves with the whole store checked after each, 28,168 trades moved 48,557 cards, 183 runs reached card 100, 31,287 repeats answered from their receipt, 6,439 repeats over a day old refused unread, 78,864 transactions lost a race and ran again. 866 s.
+- `random.js --runs 2000`, AGAIN on the final core (rulings 5 and 6 changed `report`; the runs now also ask `cards` for other people's cards, every `mine` list, `artworks`, `reports` and `closeReport`): SECOND_RUN
+- `attacks.js`: 21 of 21 named, 16 of 16 others (after rulings 1, 4, 5 and 6). `breaks.js`: BREAKS (one search line follows the code: the reviewer mark is on three operations now; the break is removeArtwork's).
+- `test/doors/`: reads 6 of 6, house 6 of 6, decodes 5 of 5, ids 8 of 8, reviewer 7 of 7, reports 6 of 6. Each was run first against the code before its mend and showed the fault (reads 0 of 3, house 4 of 6, decodes 1 of 5, reviewer 0 of 1, reports 0 of 6; ids: orders.js's late addCopy BROKE before).
+- `test/second-eyes/`: app-needs 8 of 8 (the test server on 8984), door 4 of 4, people 5 of 5, edges 2 of 2 mends (finding 16 still shown: the owner's), pictures 5 of 5, files every file as it should be, load 2 of 2 (decodes now 50 a day), storage runs (302 of 600 calls), orders 21 held 0 broke (both endings of both last-yes races reached).
+- `test/shell.js`: NOT RUN (no Firebase packages on this box); its stand-in learned `orderBy` and `startAfter`. The rules text: 16 blocks, every allow line `if false` (`reads.js` checks it).
 
