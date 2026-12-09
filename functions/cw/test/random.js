@@ -22,7 +22,7 @@ function makePool () {                                       // real JPEGs, some
   }
   pool.push('AAAA', b64(blocks(greysFor(Array(64).fill(0)), 50, 700, 1050)))
 }
-const total = { steps: 0, requests: 0, saves: 0, trades: 0, moved: 0, again: 0, repeats: 0, cards: 0, full: 0, ops: Object.create(null), codes: {}, people: 0 }
+const total = { steps: 0, requests: 0, saves: 0, trades: 0, moved: 0, again: 0, repeats: 0, late: 0, cards: 0, full: 0, ops: Object.create(null), codes: {}, people: 0 }
 
 async function oneRun (seed) {
   const d = dice(seed), w = world({ dice: dice(seed ^ 0x5bd1e995), memo }), store = w.store
@@ -117,7 +117,11 @@ async function oneRun (seed) {
         steps.push(i + ' sent again')
         const a = await core.handle(w.env(old.r), { uid: old.r.uid, reviewer: !!old.r.reviewer }, old.r.req)
         const slip = store.read('cwReceipts/' + old.r.uid + '_' + old.r.req.requestId)
-        if (old.kept) {
+        const late = w.time - parseInt(old.r.req.requestId.split('-')[0], 36) > core.CAPS.idLife   // (job 309, ruling 4: an id is good for a day)
+        if (late) {
+          if (eye.book.saves !== saves || a.code !== 'request_old') throw new Error('PROMISE 6 BROKEN: a request over a day old was not refused: ' + short(old.r) + ' -> ' + JSON.stringify(a))
+          total.late++
+        } else if (old.kept) {
           if (eye.book.saves !== saves) throw new Error('PROMISE 6 BROKEN: a repeat did something: ' + short(old.r))
           if (slip.op !== 'gone' && JSON.stringify(a) !== JSON.stringify(old.answer)) throw new Error('PROMISE 6 BROKEN: a repeat got another answer: ' + short(old.r))
           total.repeats++
@@ -171,7 +175,7 @@ async function oneRun (seed) {
     if ((s - from) % 200 === 199) console.log((s - from + 1) + ' runs, ' + total.steps + ' steps, ' + failed.length + ' failed')
   }
   console.log(ok + ' of ' + runs + ' runs kept the whole promise. ' + total.steps + ' steps, ' + total.requests + ' requests, ' + total.saves + ' saves (the whole store checked after each), ' + Math.round((Date.now() - t0) / 1000) + ' s')
-  console.log(total.people + ' people, ' + total.cards + ' cards made, ' + total.trades + ' trades moved ' + total.moved + ' cards, ' + total.full + ' runs reached card 100, ' + total.repeats + ' repeats answered from their receipt, ' + total.again + ' transactions lost a race and ran again')
+  console.log(total.people + ' people, ' + total.cards + ' cards made, ' + total.trades + ' trades moved ' + total.moved + ' cards, ' + total.full + ' runs reached card 100, ' + total.repeats + ' repeats answered from their receipt, ' + total.late + ' repeats over a day old refused unread, ' + total.again + ' transactions lost a race and ran again')
   console.log('yes/no by operation: ' + Object.keys(total.ops).sort().map(o => o + ' ' + total.ops[o].yes + '/' + total.ops[o].no).join(', '))
   console.log('refusals: ' + Object.keys(total.codes).sort().map(c => c + ' ' + total.codes[c]).join(', '))
   if (process.env.CW_POOL) require('fs').writeFileSync(process.env.CW_POOL, JSON.stringify({ pool, memo: Array.from(memo, m => [m[0], Object.assign({}, m[1], { bytes: b64(m[1].bytes) }, m[1].small ? { small: b64(m[1].small) } : {})]) }))

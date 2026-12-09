@@ -10,7 +10,7 @@
  */
 'use strict'
 const assert = require('assert'), path = require('path'), http = require('http'), { spawn } = require('child_process')
-const { core, dice, blocks, greysFor, b64, world } = require('../kit.js')
+const { core, dice, blocks, greysFor, b64, world, rid } = require('../kit.js')
 const watch = require('../promise.js')
 const memo = new Map(), d = dice(2791), pics = []
 const pic = n => { while (pics.length <= n) pics.push(b64(blocks(greysFor(Array.from({ length: 64 }, () => d.int(2)))))); return pics[n] }
@@ -100,9 +100,9 @@ async function check (name, fn) {
     return 'two full sides and two full showcases: ' + size + ' bytes (job 279 measured up to about 430 KB)'
   })
   await check('(c) leave answers with words', async w => {
-    const r = yes(await w.ask(A, { op: 'leave', requestId: 'leave-words-1' }))
+    const r = yes(await w.ask(A, { op: 'leave', requestId: rid(w.time, 'leave-words-1') }))
     assert.equal(r.done, true); assert.equal(typeof r.words, 'string')
-    assert.deepEqual(await w.ask(A, { op: 'leave', requestId: 'leave-words-1' }), r)
+    assert.deepEqual(await w.ask(A, { op: 'leave', requestId: rid(w.time, 'leave-words-1') }), r)
     const none = yes(await w.ask('UID-nobody', { op: 'leave' })); assert.equal(typeof none.words, 'string')
     return '"' + r.words + '"'
   })
@@ -116,7 +116,7 @@ async function check (name, fn) {
       q.on('error', no); if (body) q.write(JSON.stringify(body)); q.end()
     })
     let n = 0
-    const op = (uid, name, body) => go('POST', '/op/' + name, uid, Object.assign({ requestId: 'b2-' + String(++n).padStart(6, '0') }, body))
+    const op = (uid, name, body) => go('POST', '/op/' + name, uid, Object.assign({ requestId: rid(Date.now(), 'b2-' + String(++n).padStart(6, '0')) }, body))
     try {
       for (const u of ['ann', 'bob']) assert.equal((await op(u, 'join', { displayName: u + ' smith', ageOk: true })).body.ok, true)
       const t = (await op('ann', 'tradeOpen', {})).body; assert.equal((await op('bob', 'tradeJoin', { short: t.short })).body.ok, true)

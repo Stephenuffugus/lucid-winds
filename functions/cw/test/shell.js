@@ -3,7 +3,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path')
 const { Timestamp } = require('firebase-admin/firestore')
 const shell = require('../shell.js'), makeStore = require('../memstore.js'), core = require('../core.js')
-const { blocks, greysFor, b64 } = require('./kit.js')
+const { blocks, greysFor, b64, rid } = require('./kit.js')
 
 // looks like the real client to the shell: doc, collection, where, limit, runTransaction
 function standIn (store, seen) {
@@ -22,7 +22,7 @@ function standIn (store, seen) {
 }
 ;(async function () {
   const store = makeStore(), seen = new Set(), db = standIn(store, seen); let n = 0
-  const ask = (uid, data, token) => shell.forTests.answer({ auth: uid ? { uid, token: token || {} } : null, data: data && Object.assign({ requestId: 'shell-000' + ++n }, data) }, db)
+  const ask = (uid, data, token) => shell.forTests.answer({ auth: uid ? { uid, token: token || {} } : null, data: data && Object.assign({ requestId: rid(Date.now(), 'shell-000' + ++n) }, data) }, db)
   const yes = a => { assert.equal(a.ok, true, JSON.stringify(a)); return a }
   await assert.rejects(ask(null, { op: 'tradeOpen' }), e => e.code === 'unauthenticated')
   assert.equal((await ask('ann', null)).code, 'bad_request')
@@ -36,7 +36,7 @@ function standIn (store, seen) {
   for (let k = 0; k < 601; k++) await ask('bob', { op: 'addCopy', artId: i.artId })
   const reads = store.tally.reads; assert.equal((await ask('bob', { op: 'tradeOpen' })).code, 'cap'); assert.equal(store.tally.reads, reads)   // no database any more
   shell.forTests.house.calls = shell.forTests.HOUSE_CALLS_A_DAY; assert.equal((await ask('dan', { op: 'tradeOpen' })).code, 'cap'); yes(await ask('bob', { op: 'leave' })); assert.equal(store.tally.reads > reads, true); shell.forTests.house.per.get('bob').leaves = shell.forTests.PERSON_LEAVES_A_DAY; assert.equal((await ask('bob', { op: 'leave' })).code, 'cap')   // (job 287: no house count for leaving any more, only the same person again and again)
-  shell.forTests.house.calls = 0; const bad = { doc: () => { throw new Error('down') }, runTransaction: f => f({}) }; assert.equal((await shell.forTests.answer({ auth: { uid: 'eve' }, data: { op: 'tradeOpen', requestId: 'down-0001' } }, bad)).code, 'try_again')
+  shell.forTests.house.calls = 0; const bad = { doc: () => { throw new Error('down') }, runTransaction: f => f({}) }; assert.equal((await shell.forTests.answer({ auth: { uid: 'eve' }, data: { op: 'tradeOpen', requestId: rid(Date.now(), 'down-0001') } }, bad)).code, 'try_again')
   assert([...seen].every(c => /^cw[A-Z]/.test(c) && c !== 'cwRooms'), [...seen].join())
   const e = shell.cw.__endpoint; assert.deepEqual([e.maxInstances, e.concurrency, e.timeoutSeconds, e.availableMemoryMb], [2, 1, 20, 512], JSON.stringify(e))
   console.log('ok    the shell: sign-in, a whole trade, a reviewer, leaving, the caps. It touched only ' + [...seen].sort().join(', '))

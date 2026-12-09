@@ -16,7 +16,7 @@ const fakes = {
 const load = Module._load
 Module._load = function (name) { return fakes[name] || load.apply(this, arguments) }
 const shell = require('../../shell.js'), makeStore = require('../../memstore.js')
-const { blocks, greysFor, b64 } = require('../kit.js')
+const { blocks, greysFor, b64, rid } = require('../kit.js')
 
 function standIn (store) {          // the parts of the real client shell.js uses
   const snap = (id, d) => ({ id, exists: d !== null, data: () => Object.assign({}, d, d && d.ttl ? { ttl: { toMillis: () => d.ttl } } : {}) })
@@ -37,7 +37,7 @@ const say = (name, held, more) => { results.push(held); console.log((held ? 'HEL
 
 ;(async function () {
   const store = makeStore(), db = standIn(store); let n = 0
-  const ask = (uid, data) => shell.forTests.answer({ auth: { uid, token: {} }, data: Object.assign({ requestId: 'door-' + String(++n).padStart(8, '0') }, data) }, db)
+  const ask = (uid, data) => shell.forTests.answer({ auth: { uid, token: {} }, data: Object.assign({ requestId: rid(Date.now(), 'door-' + String(++n).padStart(8, '0')) }, data) }, db)
   const house = shell.forTests.house, CAP = shell.forTests.HOUSE_CALLS_A_DAY
 
   // An honest person joins and makes a card, so we can see the door close on them.
@@ -62,9 +62,10 @@ const say = (name, held, more) => { results.push(held); console.log((held ? 'HEL
 
   // The same with well-formed calls that the core answers from a receipt: a repeat is never counted either.
   house.calls = 0
-  const first = await shell.forTests.answer({ auth: { uid: 'attacker2', token: {} }, data: { op: 'join', requestId: 'same-id-forever', displayName: 'Rep Eater', ageOk: true } }, db)
+  const SAME = rid(Date.now(), 'same-id-forever')
+  const first = await shell.forTests.answer({ auth: { uid: 'attacker2', token: {} }, data: { op: 'join', requestId: SAME, displayName: 'Rep Eater', ageOk: true } }, db)
   let repeats = 0
-  for (let k = 0; k < 700; k++) { const a = await shell.forTests.answer({ auth: { uid: 'attacker2', token: {} }, data: { op: 'join', requestId: 'same-id-forever', displayName: 'Rep Eater', ageOk: true } }, db); if (a.ok) repeats++ }
+  for (let k = 0; k < 700; k++) { const a = await shell.forTests.answer({ auth: { uid: 'attacker2', token: {} }, data: { op: 'join', requestId: SAME, displayName: 'Rep Eater', ageOk: true } }, db); if (a.ok) repeats++ }
   const lim = store.rows('cwLimits').find(r => r.id.startsWith('attacker2_'))
   say('a repeated request still costs the database nothing, but now counts against its sender at the door',
     first.ok && repeats === shell.forTests.PERSON_CALLS_A_DAY - 1 && lim.data.calls === 1 && house.calls === shell.forTests.PERSON_CALLS_A_DAY, repeats + ' of 700 repeats answered, then "come back tomorrow"; the person\'s count in the database says ' + lim.data.calls + ' call, the house counted ' + house.calls)
@@ -73,7 +74,7 @@ const say = (name, held, more) => { results.push(held); console.log((held ? 'HEL
   // calls "leave" 2,000 times. Each is answered "done" at once and costs the attacker nothing.
   house.calls = 0
   let refused = 0
-  for (let k = 0; k < 2000; k++) { const a = await shell.forTests.answer({ auth: { uid: 'nobody-yet', token: {} }, data: { op: 'leave', requestId: 'leave-' + String(k).padStart(6, '0') } }, db); if (a.code === 'cap') refused++ }
+  for (let k = 0; k < 2000; k++) { const a = await shell.forTests.answer({ auth: { uid: 'nobody-yet', token: {} }, data: { op: 'leave', requestId: rid(Date.now(), 'leave-' + String(k).padStart(6, '0')) } }, db); if (a.code === 'cap') refused++ }
   house.calls = CAP                                                    // and the house is full for everything else
   const other = await ask('honest', { op: 'addCopy', artId: i.artId }), gone = await ask('honest', { op: 'leave' })
   say('one account with no profile, 2,000 "leave" calls, and a full house: the honest person can still delete their account',
@@ -85,7 +86,7 @@ const say = (name, held, more) => { results.push(held); console.log((held ? 'HEL
   const pic = b64(blocks(greysFor(Array(64).fill(0)))), words = 'my phone is 555 0123 and my secret is tulip'
   const broken = { doc: () => { throw Object.assign(new Error('down while writing ' + pic.slice(0, 300) + ' ' + words), { code: 'unavailable' }) }, runTransaction: f => f({}) }
   for (const data of [{ op: 'issue', title: words, kind: 'paper', jpegBase64: pic }, { op: 'report', artId: 'f'.repeat(32), reason: 'other', words }, { op: 'tradeJoin', sid: 'a'.repeat(32), code: 'c0de'.repeat(8) }])
-    assert.equal((await shell.forTests.answer({ auth: { uid: 'logger', token: {} }, data: Object.assign({ requestId: 'log-' + String(++n).padStart(8, '0') }, data) }, broken)).code, 'try_again')
+    assert.equal((await shell.forTests.answer({ auth: { uid: 'logger', token: {} }, data: Object.assign({ requestId: rid(Date.now(), 'log-' + String(++n).padStart(8, '0')) }, data) }, broken)).code, 'try_again')
   logged.push(shell.forTests.logLine('x'.repeat(5000), new Error('y'.repeat(5000))))
   const leak = logged.filter(l => l.includes(pic.slice(0, 40)) || l.includes('c0dec0de') || l.length > 300 || l.includes('xxxxxxxx'))
   say('a log line holds no body and no picture', logged.length === 4 && leak.length === 0, logged.length + ' lines, the longest ' + Math.max(...logged.map(l => l.length)) + ' signs: ' + JSON.stringify(logged[0]))

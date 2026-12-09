@@ -1,7 +1,7 @@
 /* The attacks by name, one test each, then the things they lean on. node test/attacks.js */
 'use strict'
 const assert = require('assert')
-const { core, dice, blocks, greysFor, b64, world, pictures } = require('./kit.js')
+const { core, dice, blocks, greysFor, b64, world, pictures, rid } = require('./kit.js')
 const watch = require('./promise.js')
 const memo = new Map(), d = dice(5), bitsOf = () => Array.from({ length: 64 }, () => d.int(2))
 const base = bitsOf(), pics = []
@@ -86,9 +86,9 @@ const tests = {
     const a = await w.say(A, s); no(a, 'cards_left'); assert.deepEqual(a.left, [w.cardId]); assert.deepEqual(w.s(s).sides.host, []); assert.equal(w.s(s).left[0].cardId, w.cardId)
     assert.equal(w.card().status, 'retired'); no(await w.put(A, s, [w.cardId]), 'not_yours')
   },
-  'a request sent again after it worked': async w => { const r = { op: 'addCopy', artId: w.artId, requestId: 'same-request-1' }, a = yes(await w.ask(A, r)); assert.deepEqual(await w.ask(A, r), a); assert.equal(w.store.read('cwArtworks/' + w.artId).made, 2); no(await w.ask(A, { op: 'tradeOpen', requestId: 'same-request-1' }), 'bad_request') },
+  'a request sent again after it worked': async w => { const r = { op: 'addCopy', artId: w.artId, requestId: rid(w.time, 'same-request-1') }, a = yes(await w.ask(A, r)); assert.deepEqual(await w.ask(A, r), a); assert.equal(w.store.read('cwArtworks/' + w.artId).made, 2); no(await w.ask(A, { op: 'tradeOpen', requestId: rid(w.time, 'same-request-1') }), 'bad_request') },
   'a request sent again after it failed': async w => {
-    const r = { op: 'addCopy', artId: w.artId, requestId: 'same-request-2' }, art = w.store.read('cwArtworks/' + w.artId)
+    const r = { op: 'addCopy', artId: w.artId, requestId: rid(w.time, 'same-request-2') }, art = w.store.read('cwArtworks/' + w.artId)
     w.store.plant('cwArtworks/' + w.artId, Object.assign({}, art, { sealed: true })); no(await w.ask(A, r), 'sealed'); no(await w.ask(A, r), 'sealed'); assert.equal(w.store.rows('cwCards').length, 1)
     w.store.plant('cwArtworks/' + w.artId, art); yes(await w.ask(A, r)); yes(await w.ask(A, r)); assert.equal(w.store.rows('cwCards').length, 2)   // then once, not twice
   },
@@ -160,7 +160,7 @@ const more = {
   },
   'leaving: cards lost, name gone, art stays': async w => {
     const s = await w.sit(A, B); yes(await w.put(A, s, [w.cardId])); yes(await w.say(A, s)); yes(await w.say(B, s)); yes(await w.ask(A, { op: 'addCopy', artId: w.artId })); const pid = w.pid(A)
-    const r = { op: 'leave', requestId: 'leaving-now-1' }; assert.equal(yes(await w.ask(A, r)).done, true); const a = w.store.read('cwArtworks/' + w.artId)
+    const r = { op: 'leave', requestId: rid(w.time, 'leaving-now-1') }; assert.equal(yes(await w.ask(A, r)).done, true); const a = w.store.read('cwArtworks/' + w.artId)
     assert.deepEqual([a.made, a.lost, a.artistName, a.artistPid], [2, 1, 'an artist who left', null]); assert.deepEqual([w.card().holderUid, w.card().artistName], [B, 'an artist who left'])
     assert.equal(w.store.read('cwUsers/' + B + '/met/' + pid).name, 'someone who left')
     const left = w.store.paths().filter(p => p.includes(A) && !/^cw(Receipts|Limits)/.test(p)); assert.deepEqual(left, [])
@@ -181,7 +181,7 @@ const more = {
     const page = {}; page.self = page
     for (const f of ['core.js', 'memstore.js']) require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), page)
     const store = page.CWMemStore(), env = { run: f => store.run(f), now: () => 1e12, random: n => new Uint8Array(n).fill(7) }
-    yes(Object.assign({}, await page.CWCore.handle(env, { uid: 'u' }, { op: 'join', requestId: 'in-a-page', displayName: 'Page', ageOk: true }))); assert.equal(store.read('cwUsers/u').displayName, 'Page')
+    yes(Object.assign({}, await page.CWCore.handle(env, { uid: 'u' }, { op: 'join', requestId: rid(1e12, 'in-a-page'), displayName: 'Page', ageOk: true }))); assert.equal(store.read('cwUsers/u').displayName, 'Page')
   },
   'every answer has words, and plain ones': async () => { Object.keys(core.SAY).forEach(k => { assert(core.SAY[k].length < 110 && !/[—<>]/.test(core.SAY[k]), k) }) },
 }

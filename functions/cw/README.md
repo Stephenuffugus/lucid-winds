@@ -7,14 +7,27 @@ Not deployed, not exported: `WIRING.md` says how, when the owner wants it.
 npm install --prefix /tmp/cw-jpeg jpeg-js@0.4.4                  # once, the picture decoder
 CW_JPEG=/tmp/cw-jpeg/node_modules/jpeg-js node functions/cw/dev-server.js 8983 --test
 ```
-- **Ask for something:** `POST /op/<operation>` with a JSON body and the header `x-cw-uid: anyone-you-like`. Every body needs a fresh `requestId` (8 to 64 letters, numbers or `-`); keep the same one when you try again after a lost answer.
-  `curl -H 'x-cw-uid: ann' -d '{"requestId":"first-try-1","displayName":"Ann","ageOk":true}' http://127.0.0.1:8983/op/join`
+- **Ask for something:** `POST /op/<operation>` with a JSON body and the header `x-cw-uid: anyone-you-like`. Every body needs a fresh `requestId` in the shape below ("The request id"); keep the same one when you try again after a lost answer.
+  `curl -H 'x-cw-uid: ann' -d '{"requestId":"'$(node -p 'Date.now().toString(36)')'-firsttry1","displayName":"Ann","ageOk":true}' http://127.0.0.1:8984/op/join`
 - **The answer** is `{ok: true, ...}` or `{ok: false, code, words}`. Show `words` to the person; decide by `code`. `GET` never changes anything.
 - **Read one record:** `GET /read/cwSessions/<sid>` (also `cwUsers/<my uid>`, `cwArtworks/<artId>`, `cwCards/<cardId>`, `cwTrades/<tradeId>`). 403 is "not for you, or not there". **Pictures are never read this way** (403): ask `POST /op/picture`.
 - **Follow a table:** `GET /read/cwSessions/<sid>?ver=<the ver you have>` answers `{unchanged: true, ver}` (a few bytes) while nothing changed, else the whole table. Or `POST /op/tradeLook {sid, ver}` (the same through the door the real server has).
 - **List:** `GET /list/cwCards` (my cards), `GET /list/cwUsers/<my uid>/met`, `/blocks`, `/made` (artworks I made). Nothing else can be listed.
 - **The clock:** `POST /clock {"add": 61000}` moves it on 61 seconds. **Start over:** `POST /reset`. **A reviewer:** header `x-cw-reviewer: 1`.
 - Pages on `localhost` or `127.0.0.1` may call it. On the real server the same body goes to the one callable function `cw`, with `op` inside it, and a phone listens to records instead of asking again.
+
+## The request id (job 309: every request, every operation; the old shape is refused)
+A request id says when it was made, and is good for one day. The server refuses an old one without having kept it, so a request that arrives late can never be done a second time after its receipt is gone.
+- **Shape:** `<time>-<rest>`. `<time>` is the time it was made, in milliseconds since 1970, written in base 36 with small letters (`Date.now().toString(36)`, 8 signs until the year 2059). `<rest>` is 8 to 54 random letters, digits or `-` (no `_`). The whole id is at most 64 signs.
+- **Good** from one hour before its time until one day after it. Older: `request_old`. More than an hour ahead: `request_clock`. Not this shape: `request_id`. Each comes with words, and the first two with `now`, the server's time in milliseconds. Nothing at all was read or done.
+- **The phone's clock:** keep `offset` (start at 0). Make each id from `Date.now() + offset`. When an answer is `request_clock` or `request_old` and carries `now`, set `offset = now - Date.now()`.
+- **After `request_clock`:** that id was never done (it was never good yet), so ask again at once with a NEW id made with the new offset.
+- **After `request_old`:** the asking is over a day old. It may or may not have been done the first time, and the server will not say. Do not ask again with a new id by itself: drop the asking, read what is true now (`mine`, `me`, `tradeLook`), and let the person decide. (The app already never sends an id older than 20 hours.)
+- **A retry after a lost answer** keeps the SAME id (and the same body), as before. A look (`picture`, `tradeLook`, `me`, `artworks`, `cards`, `mine`, `reports`) has no receipt: give each one a fresh id.
+
+**Worked example 1, a phone with the right time.** At 15:00:00 UTC on 9 Dec 2026 (at 1796828400000 ms) the phone makes the id `mxg98io0-k3Vq9TzW2pLx` (`1796828400000` in base 36 is `mxg98io0`; the rest is 12 random signs). The server takes it until 15:00:00 UTC on 10 Dec. If the answer is lost, the same body goes again with the same id; the server answers from its receipt, which it keeps until at least that time.
+
+**Worked example 2, a phone whose clock is 3 hours fast.** The server's time is 15:00:00 UTC; the phone's clock reads 1796839200000 (18:00), so its first id is `mxgfo000-Hq7rT2mWx9Za`. The answer: `{ok: false, code: 'request_clock', words: 'The clock on this device looks wrong. ...', now: 1796828400000}`. The app sets `offset = 1796828400000 - 1796839200000 = -10800000` and asks again a second later with a new id made from `Date.now() + offset`, that is at 1796828401000 ms: `mxg98jfs-p4Nc8VbK2wQe`. That one is taken.
 
 ## Operations
 `join {displayName, ageOk}`, `issue {title, medium, kind, jpegBase64, askReview?}`, `addCopy {artId}`, `retire {cardId}`, `showcase {cards}`, `tradeOpen {}`, `tradeJoin {sid, code}` or `tradeJoin {short}`, `tradeTable {sid, cards, rev}`, `tradeConfirm {sid, rev, yes}`, `tradeLeave {sid}`, `tradeLook {sid, ver?}`, `picture {artId}` or `picture {artIds}`, `report {artId, cardId or sid, reason, words?}`, `block {otherPid, on}`, `removeArtwork {artId}` (reviewer), `clearName {pid}` (reviewer; call again while `done: false`), `leave {}` (call again while it answers `done: false`).

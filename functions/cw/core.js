@@ -24,7 +24,7 @@
   'use strict'
 
   // ───────────────────────── THE CAPS (the one place) ─────────────────────────
-  const SECOND = 1000, MINUTE = 60 * SECOND, DAY = 24 * 60 * MINUTE
+  const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR
   const CAPS = {
     // a person, a day
     calls: 600, artworks: 20, copies: 200, opens: 60, joins: 120, reports: 20,
@@ -50,6 +50,12 @@
     keepReceipt: DAY, keepLimits: 3 * DAY, keepSession: 7 * DAY,
     keepLeaveReceipt: 30 * DAY, // the "done" of a leave is kept a month: a leave that turns up late (a phone that was off)
                                 // must not close the new account made after it (second eyes, finding 10)
+    // A request id says when it was made (job 309, ruling 4): "<the phone's time in ms, base 36>-<8 to 54 random signs>".
+    // It is good from idAhead before that time until idLife after it; older, or from further ahead, it is refused
+    // before anything is read, so the server needs to have kept nothing to refuse it. A receipt is kept at least
+    // until its id can no longer be sent (keepReceipt from the later of now and the id's time), so no request can
+    // outlive its receipt and be done twice (second eyes, finding 10, whole).
+    idLife: DAY, idAhead: HOUR,
   }
   const DAILY = ['calls', 'artworks', 'copies', 'opens', 'joins', 'reports', 'pictures', 'shortWrong', 'reads', 'decodes']
   // The short table code: 6 signs from these 19 (no vowels, so no words; nothing that looks like another: no 0 O,
@@ -117,6 +123,9 @@
     still_leaving: 'Still closing your account. Please wait a moment.',
     name_cleared: 'That name is gone from every place it showed.',
     still_clearing: 'Not done yet. Please ask again.',
+    request_id: 'This app needs an update. Please reload it.',
+    request_old: 'That was asked more than a day ago, so it was not done now. Please look again.',
+    request_clock: 'The clock on this device looks wrong. Please check its date and time.',
   }
   const LEFT_ARTIST = 'an artist who left'
   const LEFT_PERSON = 'someone who left'
@@ -323,6 +332,8 @@
     return out
   }
   const isId = function (v) { return typeof v === 'string' && /^[0-9a-f]{32}$/.test(v) }
+  const isRequestId = function (v) { return typeof v === 'string' && /^[0-9a-z]{8,9}-[A-Za-z0-9-]{8,54}$/.test(v) }
+  const bornOf = function (requestId) { return parseInt(requestId.slice(0, requestId.indexOf('-')), 36) }
   const isCardId = function (v) { return typeof v === 'string' && /^[0-9a-f]{32}-([1-9][0-9]?|100)$/.test(v) }
   const cardIdOf = function (artId, number) { return artId + '-' + number }   // so a number can not be given twice
   const isRev = function (v) { return Number.isSafeInteger(v) && v > 0 }
@@ -1205,6 +1216,8 @@
     return {
       d: new Desk(tx), env: env, req: req, call: call, now: now, uid: caller.uid, reviewer: caller.reviewer === true,
       receiptPath: 'cwReceipts/' + caller.uid + '_' + req.requestId,
+      // a receipt is kept until the id can no longer be sent, and at least a day (job 309, ruling 4)
+      keepUntil: function (long) { return Math.max(now, bornOf(req.requestId)) + (long || CAPS.keepReceipt) },
       id: function () { return hex(env.random(16)) },          // 128 random bits
     }
   }
@@ -1234,7 +1247,7 @@
     try {
       const out = await OPS[req.op](c)
       answer = out.ok === false ? out : Object.assign({ ok: true }, out)
-      if (!READS[req.op]) c.d.create(c.receiptPath, { uid: c.uid, op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.now + CAPS.keepReceipt })
+      if (!READS[req.op]) c.d.create(c.receiptPath, { uid: c.uid, op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.keepUntil() })
       c.d.set(limitsPath, Object.assign(used, stamp))
     } catch (e) {
       if (!(e instanceof Refusal)) throw e
@@ -1258,7 +1271,7 @@
         try { r = await step(c) } catch (e) { if (e instanceof Refusal) return no(e.code, e.more); throw e }
         const answer = { ok: true, done: r.done }
         if (words) answer.words = SAY[r.done ? words[0] : words[1]]
-        if (r.receipt) c.d.create(c.receiptPath, { op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.now + (req.op === 'leave' ? CAPS.keepLeaveReceipt : CAPS.keepReceipt) })
+        if (r.receipt) c.d.create(c.receiptPath, { op: req.op, body: bodyOf(req, call), answer: answer, ttl: c.keepUntil(req.op === 'leave' ? CAPS.keepLeaveReceipt : CAPS.keepReceipt) })
         c.d.flush()
         return answer
       })
@@ -1290,8 +1303,13 @@
   async function handle (env, caller, req) {
     if (!caller || typeof caller.uid !== 'string' || !caller.uid || caller.uid.length > 128 || /[/]/.test(caller.uid)) return no('sign_in')
     if (!req || typeof req !== 'object' || typeof req.op !== 'string') return no('bad_request')
-    // no "_" in a request id: "uid_requestId" must not be readable two ways
-    if (typeof req.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(req.requestId)) return no('bad_request')
+    // A request id: "<when, in ms since 1970, base 36>-<8 to 54 letters, digits or ->" (job 309, ruling 4). No "_" in
+    // it: "uid_requestId" must not be readable two ways. Too old or from too far ahead: refused before anything is
+    // read, with the server's time, so the phone can set its clock right and ask again with a new id.
+    if (!isRequestId(req.requestId)) return no('request_id')
+    const born = bornOf(req.requestId), now = env.now()
+    if (born > now + CAPS.idAhead) return no('request_clock', { now: now })
+    if (now - born > CAPS.idLife) return no('request_old', { now: now })
     if (tooBig(req, CAPS.requestSize)) return no(typeof req.jpegBase64 === 'string' && req.jpegBase64.length > Math.ceil(CAPS.pictureBytes / 3) * 4 ? 'picture_big' : 'bad_request')
     if (req.op === 'leave') return leave(env, caller, req)
     if (req.op === 'clearName') return clearName(env, caller, req)

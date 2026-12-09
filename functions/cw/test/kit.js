@@ -27,13 +27,15 @@ function greysFor (bits) {
   return g
 }
 const b64 = b => Buffer.from(b).toString('base64')
+// a request id as the app makes it (job 309, ruling 4): when it was made, in base 36, a dash, then the rest
+const rid = (time, tag) => Math.floor(time).toString(36) + '-' + tag
 
 function world (options) {
   const o = options || {}, store = makeStore()
   const w = { store, time: Date.UTC(2026, 11, 9, 8), n: 0, dice: o.dice || dice(1), core, memo: o.memo }
   w.env = label => ({ run: f => store.run(f, label), now: () => w.time, random: w.dice.bytes, pictures, memo: w.memo })
   w.ask = function (uid, req, more) {                        // one request, with a fresh id unless it has one
-    const full = Object.assign({ requestId: 'req-' + String(++w.n).padStart(8, '0') }, req), label = Object.assign({ uid, req: full }, more)
+    const full = Object.assign({ requestId: rid(w.time, 'req-' + String(++w.n).padStart(8, '0')) }, req), label = Object.assign({ uid, req: full }, more)
     return core.handle(w.env(label), { uid, reviewer: !!(more && more.reviewer) }, full)
   }
   // several requests at once: pick(waiting) says who takes the next database step
@@ -43,7 +45,7 @@ function world (options) {
       return core.handle(Object.assign(w.env(label), { run: f => run(f, label) }), { uid: l.uid, reviewer: !!l.reviewer }, l.req)
     }), pick)
   }
-  w.id = () => 'req-' + String(++w.n).padStart(8, '0')
+  w.id = () => rid(w.time, 'req-' + String(++w.n).padStart(8, '0'))
   return w
 }
-module.exports = { core, dice, blocks, greysFor, b64, world, pictures }
+module.exports = { core, dice, blocks, greysFor, b64, world, pictures, rid }

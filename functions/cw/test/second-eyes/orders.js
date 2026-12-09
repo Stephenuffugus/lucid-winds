@@ -9,7 +9,7 @@
  */
 'use strict'
 const assert = require('assert')
-const { core, dice, blocks, greysFor, b64, world } = require('../kit.js')
+const { core, dice, blocks, greysFor, b64, world, rid } = require('../kit.js')
 const watch = require('../promise.js')
 const ORDERS = Number(process.argv[2]) || 60
 const memo = new Map(), d = dice(280)
@@ -122,7 +122,7 @@ const codes = out => out.map(o => o.thrown ? 'thrown' : o.ok ? (o.traded === tru
   // ── retries ──
   await race('a "take back my yes" with the same request id as the yes is refused, not told "ok" (finding 9)', async w => {
     const a = yes(await w.ask(A, issue(pics[2]))), s = await w.sit(A, B); yes(await w.put(A, s, [a.cardId])); w.a = a; w.sid = s
-    const id = 'same-id-0002', rev = w.s(s).rev
+    const id = rid(w.time, 'same-id-0002'), rev = w.s(s).rev
     w.y = yes(await w.ask(A, { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: true }))
     return [{ uid: A, req: { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: false } },                   // a phone that reused its id
       { uid: A, req: { requestId: id, op: 'tradeConfirm', sid: s, rev, yes: true } }]                           // and the honest retry of the yes
@@ -133,22 +133,25 @@ const codes = out => out.map(o => o.thrown ? 'thrown' : o.ok ? (o.traded === tru
     return codes(out)
   })
   await one('the same request id sent for another operation, or with another card', async w => {
-    const a = yes(await w.ask(A, issue(pics[3]))), r = { requestId: 'same-id-0003', op: 'addCopy', artId: a.artId }
+    const a = yes(await w.ask(A, issue(pics[3]))), r = { requestId: rid(w.time, 'same-id-0003'), op: 'addCopy', artId: a.artId }
     yes(await w.ask(A, r)); const other = yes(await w.ask(A, issue(pics[4])))
-    assert.equal((await w.ask(A, { requestId: 'same-id-0003', op: 'addCopy', artId: other.artId })).code, 'bad_request')
-    assert.equal((await w.ask(A, { requestId: 'same-id-0003', op: 'retire', cardId: a.cardId })).code, 'bad_request')
-    assert.deepEqual(await w.ask(A, Object.assign({}, { artId: a.artId, op: 'addCopy', requestId: 'same-id-0003' })), { ok: true, artId: a.artId, cardId: a.artId + '-2', number: 2, made: 2 })   // fields in another order: the same request
+    assert.equal((await w.ask(A, { requestId: rid(w.time, 'same-id-0003'), op: 'addCopy', artId: other.artId })).code, 'bad_request')
+    assert.equal((await w.ask(A, { requestId: rid(w.time, 'same-id-0003'), op: 'retire', cardId: a.cardId })).code, 'bad_request')
+    assert.deepEqual(await w.ask(A, Object.assign({}, { artId: a.artId, op: 'addCopy', requestId: rid(w.time, 'same-id-0003') })), { ok: true, artId: a.artId, cardId: a.artId + '-2', number: 2, made: 2 })   // fields in another order: the same request
     throw new Error('refused both, and the true repeat (its fields in another order) answered from its receipt')
   })
   await one('a request whose slip has gone (a day and more later) is done a second time', async w => {
-    const a = yes(await w.ask(A, issue(pics[4]))), r = { requestId: 'late-copy-0001', op: 'addCopy', artId: a.artId }
+    const a = yes(await w.ask(A, issue(pics[4]))), r = { requestId: rid(w.time, 'late-copy-0001'), op: 'addCopy', artId: a.artId }
     yes(await w.ask(A, r)); w.time += 25 * 3600e3
     w.store.rows('cwReceipts').forEach(x => { if (x.data.ttl < w.time) w.store.plant('cwReceipts/' + x.id, null) })   // what time-to-live does
-    const again = yes(await w.ask(A, r)); assert.equal(again.number, 3)
+    const again = await w.ask(A, r)
+    // (job 309, ruling 4: a request id says when it was made and is good for one day; this one is refused, unread)
+    if (again.code === 'request_old' && w.store.read('cwArtworks/' + a.artId).made === 2) throw new Error('refused before anything was read ("' + again.words + '"); still 2 cards')
+    assert.equal(again.number, 3)
     return 'the same addCopy made number 2, then number 3'
   })
   await one('a late "leave" closes the NEW account made after it', async w => {
-    const r = { requestId: 'leave-late-0001', op: 'leave' }
+    const r = { requestId: rid(w.time, 'leave-late-0001'), op: 'leave' }
     assert.equal(yes(await w.ask(A, r)).done, true); yes(await w.ask(A, { op: 'join', displayName: 'ann again', ageOk: true }))
     w.time += 49 * 3600e3; w.store.rows('cwReceipts').forEach(x => { if (x.data.ttl < w.time) w.store.plant('cwReceipts/' + x.id, null) })
     const art = yes(await w.ask(A, issue(pics[5])))
