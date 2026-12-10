@@ -56,10 +56,10 @@ const GAMES = {
   'micro-meadow': { id: 'micromeadow', path: '/satellites/micro-meadow/',
     code: s => [grab(s, 'window._sbCapEarn=function', 'helper'), grab(s, 'function payRun(', 'call site')],
     pre: "var _sbRun=0, G={mode:'daily'}, R=[];", carry: ['_sbRun', 'G', 'R'],
-    two: [[0, "_sbRun=0;G.mode='daily'"], [40, "R.push(payRun(2,'micromeadow:bloom'))"], [80, "R.push(payRun(2,'micromeadow:bloom'))"],
+    two: [[0, "G.mode='daily'"], [40, "R.push(payRun(2,'micromeadow:bloom'))"], [80, "R.push(payRun(2,'micromeadow:bloom'))"],
           [100, "R.push(payRun(3,'micromeadow:daily'))"], [100, "R.push(payRun(Math.min(10,Math.floor(25/3)),'micromeadow:daily'))"]],
     ten: (() => { const e = []; let t = 0;
-      const run = (mode, blooms, cleared, daily) => { e.push([t, "_sbRun=0;G.mode='" + mode + "'"]); for (let b = 1; b <= blooms; b++) e.push([t + b * 35, "R.push(payRun(2,'micromeadow:bloom'))"]);
+      const run = (mode, blooms, cleared, daily) => { e.push([t, "G.mode='" + mode + "'"]);   /* the game never resets _sbRun: 12 a page load */ for (let b = 1; b <= blooms; b++) e.push([t + b * 35, "R.push(payRun(2,'micromeadow:bloom'))"]);
         t += 35 * blooms + 30; if (daily) e.push([t, "R.push(payRun(3,'micromeadow:daily'))"]); e.push([t, "R.push(payRun(Math.min(10,Math.floor(" + cleared + "/3)),'micromeadow:" + mode + "'))"]); t += 15; };
       run('daily', 2, 25, true); run('rush', 3, 30, false); run('rush', 1, 12, false); run('zen', 2, 40, false); run('rush', 4, 33, false); run('rush', 2, 20, false); return e; })() },
   'pollen-panic': { id: 'pollen-panic', path: '/satellites/pollen-panic/',

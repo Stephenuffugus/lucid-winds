@@ -25,7 +25,7 @@
 <meta name="twitter:description" content="Think Fast. Free to play at Sky Wolf Studio.">
 <meta name="twitter:image" content="https://lucidwinds.com/satellites/micro-meadow/og/card.jpg">
 
-<script src="/sunbeam-sdk.js?v=7"></script>
+<script src="/sunbeam-sdk.js?v=8"></script>
 <script>window.Sunbeam&&Sunbeam.init({gameId:"micromeadow"}).catch(function(){});</script>
 <style>
 :root{ --bg:#0d100c; --sage:#7ab356; --deep:#3f6b34; --gold:#c8a84b; --cream:#e8dcc8;
@@ -77,7 +77,7 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
 .foot{margin-top:auto; padding-top:16px; text-align:center; color:var(--muted); font-size:11px}
 .go-big{font-size:26px; font-weight:800; color:var(--gold); line-height:1.1}
 .go-lab{font-size:13px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-top:2px}
-.sun-earn{margin-top:12px; font-size:20px; color:var(--gold); font-weight:800}
+.sun-earn{margin-top:12px; font-size:20px; color:var(--gold); font-weight:800; min-height:24px}
 .pill{display:inline-block; padding:5px 14px; border-radius:20px; background:#241d10; border:1px solid var(--line); color:var(--gold); font-weight:800; font-size:13px; margin-top:8px}
 </style>
 <meta name="description" content="A blink fast garden of tiny games where one word flashes and you have a heartbeat to do it.">
@@ -282,12 +282,10 @@ var SET={ sound:true, haptic:true, cb:true };
 (function(){ try{ var s=JSON.parse(LS.get('mm_set')||'{}'); ['sound','haptic','cb'].forEach(function(k){ if(typeof s[k]==='boolean')SET[k]=s[k]; }); }catch(e){} })();
 function saveSet(){ LS.set('mm_set', JSON.stringify(SET)); }
 
-/* ---------- sunbeam earn (30/day cap; 12/run enforced at call site) ---------- */
-window._sbCapEarn=function(n,tag){ var granted=0;
-  try{ var k='sw_sb_micromeadow'; var s={}; try{ s=JSON.parse(localStorage.getItem(k)||'{}'); }catch(e){}
-    var d=Math.floor(Date.now()/864e5); if(s.d!==d) s={d:d,n:0}; n=Math.min(n,Math.max(0,30-(s.n||0))); if(n<=0)return 0;
-    s.n=(s.n||0)+n; localStorage.setItem(k,JSON.stringify(s)); granted=n; }catch(e){}
-  if(granted>0 && window.Sunbeam&&Sunbeam.earn) Sunbeam.earn(granted,tag).catch(function(){}); return granted; };
+/* ---------- sunbeam earn (30/day cap; 12/run enforced at call site) ----------
+   Since 10 Dec 2026 the count and the pay go through the arcade's one road, Sunbeam.pay in /sunbeam-sdk.js: the 30
+   still kept under sw_sb_micromeadow, then the 90. It answers at once what the 30 let through, which payRun counts. */
+window._sbCapEarn=function(n,tag){ return (window.Sunbeam&&Sunbeam.pay) ? Sunbeam.pay('micromeadow',n,tag).held : 0; };
 
 /* ---------- save ---------- */
 var PROG={ bestRush:0, bestDaily:0, cleared:0, streak:0, dailyDone:'', blooms:[], theme:0, frame:0, owned:{} };
@@ -536,6 +534,7 @@ function makeBag(seedRng){ var ids=[]; for(var i=0;i<LIB.length;i++)ids.push(LIB
 function bossIds(){ var a=[]; for(var i=0;i<LIB.length;i++)if(LIB[i].boss)a.push(LIB[i].id); return a; }
 
 function startRun(mode){
+  if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine(null);   /* a new run: the Sunbeam line counts from here */
   var seed=(mode==='daily')?dateSeed():((Math.random()*1e9)|0);
   var rg=mulberry32(seed);
   rng=(mode==='daily')?rg:Math.random;
@@ -578,7 +577,9 @@ function endRun(){ running=false; G.phase='over'; sfx('over');
   $('go-score').textContent=''+G.cleared;
   $('go-best').textContent='best '+(PROG[best]||0);
   $('go-bloom').textContent=PROG.blooms.length+' blooms grown';
-  $('go-sun').textContent='☀ +'+earned+' sunbeams';
+  /* the arcade's one Sunbeam line (10 Dec), drawn by Sunbeam.payLine in this slot: the whole run's pay, blooms included
+     (the old words counted only the end of the run), or the words for the 30 and the 90; nothing when nothing was paid */
+  $('go-sun').textContent=''; if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine($('go-sun'),'top');
   show('s-go');
 }
 
