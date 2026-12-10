@@ -67,7 +67,7 @@ const GAMES = {
     two: [[70, 'award(42)'], [118, 'award(0)']],
     ten: [[70, 'award(42)'], [150, 'award(130)'], [220, 'award(7)'], [300, 'award(260)'], [390, 'award(66)'], [480, 'award(101)'], [570, 'award(300)']] },
   'blooming-words': { id: 'blooming-words', path: '/satellites/blooming-words/',
-    code: s => [line(s, 'const SB_CAP_DAY'), grab(s, 'function sbWord(', 'call site')],
+    code: s => { const c = [grab(s, 'function sbWord(', 'call site')]; if (s.indexOf('const SB_CAP_DAY') >= 0) c.unshift(line(s, 'const SB_CAP_DAY')); return c; },
     two: (() => { const w = ['SEED', 'ROOT', 'STEM', 'LEAF', 'SEED', 'BUD', 'PETAL', 'ROOT', 'MOSS', 'FERN', 'VINE', 'SOIL', 'RAIN', 'DEW', 'SUN']; return w.map((x, i) => [8 * (i + 1), "sbWord('" + x + "')"]); })(),
     ten: (() => { const e = []; for (let i = 0; i < 70; i++) e.push([8 * (i + 1), "sbWord('W" + (i % 9 === 4 ? i - 1 : i) + "')"]); return e; })() },
 };
