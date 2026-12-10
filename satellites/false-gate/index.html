@@ -836,7 +836,11 @@ function drawMeter(t) {
   ctx.strokeStyle = '#9a2a14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx, my, r * 0.83, Math.PI * 1.8, Math.PI * 2); ctx.stroke();
   ctx.font = '700 10px ' + cssVar('--cond'); ctx.fillStyle = '#4a3a24'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   var wrong = S && S.wrongT && t - S.wrongT < 1.5;
-  ctx.font = '700 12px ' + cssVar('--cond'); if (mh > 66) { if (wrong) ctx.fillStyle = '#9a2a14'; ctx.fillText(wrong ? 'WRONG WAY' : 'KNOCK', mx, my - r * 0.36); }
+  /* a small meter (a short phone, 58 px) keeps its face bare at rest, but it says WRONG WAY too: at 360 x 640 it never did,
+     and the line under the dial was the only clue (job 318, by touch). There it is 11 px and a little lower, clear of the red end
+     of the scale. */
+  var big = mh > 66;
+  ctx.font = '700 ' + (big ? 12 : 11) + 'px ' + cssVar('--cond'); if (big || wrong) { if (wrong) ctx.fillStyle = '#9a2a14'; ctx.fillText(wrong ? 'WRONG WAY' : 'KNOCK', mx, my - r * (big ? 0.36 : 0.3)); }
   var v = Math.max(0, Math.min(1.08, dial.needle));
   var na = Math.PI + v * Math.PI;
   ctx.strokeStyle = '#120c06'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(na) * r * 0.9, my + Math.sin(na) * r * 0.9); ctx.stroke();
@@ -965,7 +969,7 @@ function titleText() {
 /* ---------- start ---------- */
 layout(); icon(); titleText();
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261209a').catch(function () {}); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261209b').catch(function () {}); }); }
 /* the icon is drawn by the same code as the game: the dial under the torch */
 window.__fgIcon = function (size, maskable) {
   var keep = { ctx: ctx, W: W, H: H, DPR: DPR, LY: LY, spun: spun, mode: mode };

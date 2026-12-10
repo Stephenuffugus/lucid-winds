@@ -53,14 +53,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .scatter{transition:opacity .5s,transform .5s}.scatter.off{opacity:0;transform:scale(.4);pointer-events:none}
 .hand{position:absolute;left:50px;bottom:calc(54px + env(safe-area-inset-bottom,0px));width:30px;height:30px;margin:0 0 -15px -15px;border-radius:50%;
   background:rgba(255,246,228,.45);border:1.5px solid rgba(10,9,16,.4);pointer-events:none;opacity:0;transition:opacity .3s}
-.hand.on{opacity:1;transform:translate(16px,26px) scale(1.12)}.hand.on.press{animation:press .9s ease-in-out infinite}
+/* the hand hovers up and to the side of the button, clear of its ring and its word, and comes down onto it to press (job 318) */
+.hand.on{opacity:1;transform:translate(44px,-44px) scale(1.12)}.hand.on.press{animation:press .9s ease-in-out infinite}
 .hand::after{content:'';position:absolute;left:-3px;top:-3px;width:33px;height:33px;border-radius:50%;border:1.5px solid rgba(255,246,228,.85);opacity:0}
 .hand.on.press::after{animation:rip .9s ease-out infinite}
-@keyframes press{0%,100%{transform:translate(16px,26px) scale(1.12)}45%,62%{transform:translate(5px,13px) scale(.88)}}
+@keyframes press{0%,100%{transform:translate(44px,-44px) scale(1.12)}45%,62%{transform:translate(5px,13px) scale(.88)}}
+@keyframes pressL{0%,100%{transform:translate(-44px,-44px) scale(1.12)}45%,62%{transform:translate(-5px,13px) scale(.88)}}
 @keyframes rip{0%,46%{opacity:0;transform:scale(1)}50%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
 .tip{position:absolute;left:98px;bottom:calc(43px + env(safe-area-inset-bottom,0px));font:500 16px var(--body);color:var(--paper);text-shadow:0 1px 10px rgba(0,0,0,.8);white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}
 .tip.on{opacity:1}
-body.lefty .hand{left:auto;right:50px;margin:0 -15px -15px 0}body.lefty .tip{left:auto;right:98px}
+body.lefty .hand{left:auto;right:50px;margin:0 -15px -15px 0}body.lefty .hand.on{transform:translate(-44px,-44px) scale(1.12)}body.lefty .hand.on.press{animation-name:pressL}body.lefty .tip{left:auto;right:98px}
 .hint{position:absolute;left:16px;right:16px;top:108px;text-align:center;font-family:var(--body);font-size:13px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   color:var(--paper);text-shadow:0 1px 12px rgba(0,0,0,.6);opacity:0;transition:opacity .6s}
 .hint.on{opacity:.95}
@@ -200,7 +202,7 @@ body.lefty .scatter{left:auto;right:14px}
 const $=id=>document.getElementById(id);
 /* RENAME: the one place the player-visible title lives (see NOTES.md, Rename list) */
 const GAME_TITLE='Murmur';
-const VERSION='1.2.4';
+const VERSION='1.2.5';
 /* The title shows the name only: Murmur is on the arcade's front row (job 38, 4 Dec). The version sits small at the foot of the pause sheet.
    Set IN_DEVELOPMENT back to true only for unseen work: it prints "In development" under the title. */
 const IN_DEVELOPMENT=false;
@@ -790,7 +792,8 @@ function drawParts(){
   for(const p of parts){const a=p.life/p.max;if(p.type===3){ctx.strokeStyle=`rgba(9,8,14,${Math.min(1,a*2)*.85})`;ctx.lineWidth=1.2*S;const l=2.4*S/Math.hypot(p.vx,p.vy);ctx.beginPath();ctx.moveTo(p.x-p.vx*l,p.y-p.vy*l);ctx.lineTo(p.x+p.vx*l,p.y+p.vy*l);ctx.stroke()}
     else if(p.type===2){ctx.strokeStyle=`rgba(9,8,14,${a*.8})`;ctx.lineWidth=1.2*S;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.03,p.y-p.vy*.03);ctx.stroke()}}
   ctx.globalCompositeOperation='lighter';
-  for(const p of parts){if(p.type>=2)continue;const a=p.life/p.max;ctx.fillStyle=p.type===1?`rgba(255,226,170,${a})`:`rgba(255,240,200,${a*.8})`;const r=(p.type===1?2.4:1.4)*S*a+.4;ctx.fillRect(p.x-r/2,p.y-r/2,r,r)}
+  const pb=pop&&pop.box;
+  for(const p of parts){if(p.type>=2)continue;const a=p.life/p.max*(pb&&p.x>pb[0]&&p.x<pb[2]&&p.y>pb[1]&&p.y<pb[3]?.1:1);ctx.fillStyle=p.type===1?`rgba(255,226,170,${a})`:`rgba(255,240,200,${a*.8})`;const r=(p.type===1?2.4:1.4)*S*a+.4;ctx.fillRect(p.x-r/2,p.y-r/2,r,r)}
   ctx.globalCompositeOperation='source-over';
 }
 
@@ -813,12 +816,13 @@ function drawClouds(){ctx.globalCompositeOperation='lighter';
 /* ---------- figures ---------- */
 function startFig(name){const R=Math.min(W*.36,GY*.26),cx=W/2,cy=GY*.44,pts=[];for(let i=0;i<FIGM;i++){const p=FIG[name](i/(CLOSED[name]?FIGM:FIGM-1));pts.push([cx+p[0]*R,cy+p[1]*R,0])}
   fig={name,pts,prog:0,life:free?70:endless?24:30,cov:0,chk:0,born:simT};
-  /* the first shape of a life says what it is, once, beside the dots: above them, or below if the top lines are there (job 295) */
-  if(!seen['l.fig']&&!seen['g.fig']){seen['l.fig']=1;store.set('murmur.seen',seen);let y0=1e9,y1=-1e9;for(const p of pts){if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}
-    fig.tip={x:cx,y:y0-34*S>140?y0-30*S:y1+34*S}}
+  /* the first shape of a life says what it is, once (job 295), in the game's own hint line at the top (job 318): beside the dots
+     the flock flew over the words in every frame, and below them a thumb would hide them. 1 = to say, 2 = said */
+  if(!seen['l.fig']&&!seen['g.fig']){seen['l.fig']=1;store.set('murmur.seen',seen);fig.tip=1}
   showOnce('g.fig',G.fig)}
 function stepFig(dt){
   if(!fig)return;fig.life-=dt;fig.chk-=dt;
+  if(fig.tip===1&&!teachDrag){fig.tip=2;hint('Trace the dots',3.5)}
   if(fig.chk<=0){fig.chk=.12;const rr=Math.max(17*S,S*(15+Math.sqrt(N)*.5)*.95),need=Math.max(2,N/FIGM*.22);let lit=0;
     for(const p of fig.pts){let c=0;const x0=clamp(((p[0]-rr)/cell|0)+1,0,gc-1),x1=clamp(((p[0]+rr)/cell|0)+1,0,gc-1),y0=clamp(((p[1]-rr)/cell|0)+1,0,gr-1),y1=clamp(((p[1]+rr)/cell|0)+1,0,gr-1);
       for(let cy=y0;cy<=y1&&c<need;cy++)for(let cx=x0;cx<=x1&&c<need;cx++){let j=gridHead[cy*gc+cx];while(j>=0&&c<need){c++;j=nxt[j]}}
@@ -829,23 +833,26 @@ function stepFig(dt){
     if(stats)stats.figs++;vib([20,40,20]);const got=recruits(free?24:Math.round(BAL.figBase+total()*BAL.figFrac));
     // what the shape brought, above it (on an open line its own sparks would hide the words), or inside a ring near the top lines
     let mx=0,my=0,top=1e9;for(const p of fig.pts){mx+=p[0];my+=p[1];if(p[1]<top)top=p[1]}
-    pop={x:mx/FIGM,y:top-34*S>130?top-30*S:my/FIGM,txt:(fig.tip?'Shape flown  +':'+')+fmt(got),born:simT};fig=null}
-  else if(fig.life<=0)fig=null;
+    pop={x:mx/FIGM,y:top-34*S>130?top-30*S:my/FIGM,txt:(fig.tip?'Shape flown  +':'+')+fmt(got),born:simT};endTip();fig=null}
+  else if(fig.life<=0){endTip();fig=null}
 }
+/* a shape flown or gone takes its words with it */
+function endTip(){if(fig.tip===2&&hintT>0&&$('hint').textContent==='Trace the dots')hintT=.01}
 function drawFig(){if(!fig)return;const fade=clamp(fig.life/2,0,1)*clamp((simT-fig.born)/1,0,1);
   for(const p of fig.pts){const on=p[2],r=(on?3.2+fig.prog*2:2.3)*S;
     ctx.fillStyle=`rgba(10,9,16,${fade*.38})`;ctx.beginPath();ctx.arc(p[0],p[1],r+1.6*S,0,TAU);ctx.fill();
     ctx.fillStyle=on?`rgba(255,226,160,${fade})`:`rgba(255,246,228,${fade*.8})`;ctx.beginPath();ctx.arc(p[0],p[1],on?r:r*.55,0,TAU);ctx.fill()}
   ctx.globalCompositeOperation='lighter';
   for(const p of fig.pts)if(p[2]){ctx.fillStyle=`rgba(255,200,120,${fade*.18})`;ctx.beginPath();ctx.arc(p[0],p[1],(9+fig.prog*6)*S,0,TAU);ctx.fill()}
-  ctx.globalCompositeOperation='source-over';
-  if(fig.tip){const a=fade*(simT-fig.born<3.5?1:clamp(1-(fig.prog-.35)/.3,0,1));if(a>0)words('Trace the dots',fig.tip.x,fig.tip.y,a,16)}}
-/* a short line of words on the sky, cream on a soft dark edge; only the first shape and a flown shape use it */
+  ctx.globalCompositeOperation='source-over'}
+/* a short line of words on the sky, cream on a soft dark edge; only a flown shape uses it, drawn over the birds (job 318) */
 function words(txt,x,y,a,px){ctx.save();ctx.font=`500 ${px}px ${FONT_BODY}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   ctx.lineWidth=4;ctx.strokeStyle=`rgba(10,9,16,${a*.55})`;ctx.strokeText(txt,x,y);ctx.fillStyle=`rgba(255,243,220,${a})`;ctx.fillText(txt,x,y);ctx.restore()}
 let pop=null;
 function drawPop(){if(!pop)return;const k=(simT-pop.born)/2.2;if(k>=1){pop=null;return}
-  words(pop.txt,pop.x,pop.y-(calm?0:k*30*S),clamp(k*8,0,1)*clamp((1-k)*3,0,1),17)}
+  const y=pop.y-(calm?0:k*30*S);if(pop.w===undefined){ctx.save();ctx.font=`500 17px ${FONT_BODY}`;pop.w=ctx.measureText(pop.txt).width;ctx.restore()}
+  pop.box=[pop.x-pop.w/2-14*S,y-22*S,pop.x+pop.w/2+14*S,y+22*S];// the sparks dim inside this box (drawParts), so the words read (job 318)
+  words(pop.txt,pop.x,y,clamp(k*8,0,1)*clamp((1-k)*3,0,1),17)}
 
 /* ---------- predators ---------- */
 /* The harrier quarters low over one roost at dusk: keep high and choose another roost.
@@ -1196,7 +1203,7 @@ function frame(ts){
   simMs=performance.now()-ps0;
   if(mode==='map'){drawMap();return}
   if(photo){drawSky(pSky);drawBirds();drawFgReeds();return}
-  drawSky(pSky);drawWeatherBack();drawClouds();drawFig();drawPop();drawStrays();drawLost();drawRival();if(mfxK>0){ctx.fillStyle=`rgba(10,9,16,${.3*mfxK})`;ctx.fillRect(0,0,W,H)}drawBirds();drawPred(falc,false);drawPred(hawk,true);drawPred(falc2,false);drawHarrier();drawOwl();drawFog();drawParts();drawGust();drawFgReeds();if(mode==='play')drawGhost();
+  drawSky(pSky);drawWeatherBack();drawClouds();drawFig();drawStrays();drawLost();drawRival();if(mfxK>0){ctx.fillStyle=`rgba(10,9,16,${.3*mfxK})`;ctx.fillRect(0,0,W,H)}drawBirds();drawPop();drawPred(falc,false);drawPred(hawk,true);drawPred(falc2,false);drawHarrier();drawOwl();drawFog();drawParts();drawGust();drawFgReeds();if(mode==='play')drawGhost();
   if(ni.rain&&mode==='play'&&!free&&!calm)drawRain();
   if(mode==='play'){
     const tot=total()+(stats&&stats.roosted?stats.roosted:0);if(tot!==shownN){shownN=tot;$('n').textContent=fmt(tot)}
