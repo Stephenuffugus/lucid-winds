@@ -31,7 +31,7 @@
 <script>
   /* per-game SW removed for lucidwinds.com hosting — root sw.js handles caching */
 </script>
-<script src="/sunbeam-sdk.js?v=7"></script>
+<script src="/sunbeam-sdk.js?v=8"></script>
 <script>
   if(window.Sunbeam) Sunbeam.init({ gameId: "shell-shuffle" }).catch(function(){ /* network blocked — earn calls will degrade silently */ });
 </script>
@@ -1081,12 +1081,15 @@
     $('rNext').textContent=nextRewardText(); $('rNote').textContent='';
     $('rAgain').textContent='Play again (Lv '+back+')'; $('rAgain').onclick=()=>{ closeResults(); startAt(back); };
     $('results').classList.add('open'); $('rAgain').focus();
+    /* the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine under the framed card, in the room the centred card
+       leaves; no touch, moves nothing */
+    if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine($('resultsCard'),'below');
   }
   function closeResults(){ $('results').classList.remove('open'); }
   async function share(){ const t=shareText();
     try{ if(navigator.share){ await navigator.share({text:t}); $('rNote').textContent='Shared'; return; } }catch(e){ if(e&&e.name==='AbortError') return; }
     try{ await navigator.clipboard.writeText(t); $('rNote').textContent='Copied to your clipboard.'; }catch(e){ $('rNote').textContent=t; } }
-  function startAt(lvl){ state.level=Math.max(1,lvl); state.streak=0; runCoins=0; runBest=0; round(); }
+  function startAt(lvl){ if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine(null); state.level=Math.max(1,lvl); state.streak=0; runCoins=0; runBest=0; round(); }
   function startGame(){ startAt(1); }
 
   window.addEventListener('resize', ()=>{
@@ -1378,28 +1381,12 @@
 })();
 </script>
 <script>
-/* Sky Wolf sunbeam earn standard: 30/day/game cap (see SUNBEAM_EARN_POLICY.md). */
+/* Sky Wolf sunbeam earn standard: 30/day/game cap (see SUNBEAM_EARN_POLICY.md). Since 10 Dec 2026 the count and the pay
+   go through the arcade's one road, Sunbeam.pay in /sunbeam-sdk.js: the 30 still kept under sw_sb_shell-shuffle (the
+   literal key of the 16 Aug audit, and its rule that a write which did not land pays nothing, now every game's), then
+   the 90. What a cup or the daily claim pays is still worked out here. */
 window._sbCapEarn=function(n,tag){
-  /* 2026-08-16 audit, two defects in six lines:
-     1. the bucket key was built from location.pathname, so served as
-        .../shell-shuffle/index.html it became 'sw_sb_index.html' — a bucket
-        shared with every other fleet game that does the same thing. Literal now.
-     2. the write was wrapped in catch(e){} and Sunbeam.earn fired anyway, so if
-        setItem threw the day bucket never advanced and the earn went out
-        UNCAPPED every round. A swallowed write is not a success. */
-  var granted=0;
-  try{ var k='sw_sb_shell-shuffle';
-    var s=null; try{s=JSON.parse(localStorage.getItem(k)||'{}');}catch(e){}
-    if(!s||typeof s!=='object'||Array.isArray(s)) s={};
-    var d=Math.floor(Date.now()/864e5); if(s.d!==d)s={d:d,n:0};
-    var want=Math.min(n, Math.max(0, 30-(s.n||0))); if(want<=0)return 0;
-    s.n=(s.n||0)+want; localStorage.setItem(k,JSON.stringify(s));
-    var back=JSON.parse(localStorage.getItem(k)||'null');
-    if(!back||back.n!==s.n) return 0;         // write did not land: do not pay
-    granted=want;
-  }catch(e){ return 0; }
-  if(window.Sunbeam&&Sunbeam.earn) Sunbeam.earn(granted,tag).catch(function(){});
-  return granted;
+  return (window.Sunbeam&&Sunbeam.pay) ? Sunbeam.pay('shell-shuffle',n,tag).held : 0;
 };
 </script>
 <script>/* fleet feedback fab (2026-07-27) */addEventListener('load',function(){var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'shell-shuffle',surface:'satellite'});};document.head.appendChild(s);});</script>
