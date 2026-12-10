@@ -1291,7 +1291,7 @@
         '.sws-payline.below{top:100%;margin-top:6px}.sws-payline.above{bottom:100%;margin-bottom:6px}' +
         '.sws-payline.top{top:6px}.sws-payline.bottom{bottom:6px}' +
         '.sws-payline .sws-sun{color:#f2c14e;margin-right:.3em}' +
-        '.sws-payline .sws-note{display:block;font-weight:500;opacity:.85}';
+        '.sws-payline .sws-note{display:block;font-weight:500;opacity:.85;text-wrap:balance}';
       (document.head || document.documentElement).appendChild(st);
     } catch(e){}
   }

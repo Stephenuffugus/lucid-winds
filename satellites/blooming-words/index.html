@@ -760,9 +760,17 @@ function completeLevel(){
     : "You've grown the final garden.";
   $("#nextBtn").textContent = (i+1<LEVELS.length)?"Next garden":"Back to gardens";
   openScrim("levelScrim");
-  /* the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine at the foot of the screen, under the centred sheet
-     (the sheet scrolls inside itself, so nothing hangs off it); no touch, moves nothing */
-  if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine($("#levelScrim"),"bottom");
+  /* the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine just above the centred sheet, over the dimmed garden
+     (the sheet scrolls inside itself, so nothing may hang off it, and the dimmed tool bar fills the foot); no touch, moves nothing */
+  sbLineAbove();
+}
+function sbLineAbove(){
+  if(!(window.Sunbeam&&Sunbeam.payLine)) return;
+  const scrim=$("#levelScrim"), sheet=scrim&&scrim.querySelector(".sheet"); if(!sheet) return;
+  let h=document.getElementById("sbLineHost");
+  if(!h){ h=document.createElement("div"); h.id="sbLineHost"; h.style.cssText="position:absolute;height:0;pointer-events:none;color:#fff"; scrim.appendChild(h); }
+  h.style.left=sheet.offsetLeft+"px"; h.style.width=sheet.offsetWidth+"px"; h.style.top=sheet.offsetTop+"px";
+  Sunbeam.payLine(h,"above");
 }
 
 /* ============================ GARDENS INDEX ============================ */
