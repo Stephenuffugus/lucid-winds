@@ -451,7 +451,7 @@
   /* The style first, then the roster, then the page: a file that does not come leaves the arcade as it is. */
   var css = d.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/portal/pass.css?v=3';
+  css.href = '/portal/pass.css?v=4';
   css.onload = function () {
     fetch('/portal/route-roster.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { roster = j && j.games ? j : null; }, function () {}).then(start);
