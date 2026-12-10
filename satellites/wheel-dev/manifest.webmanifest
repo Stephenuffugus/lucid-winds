@@ -1,0 +1,17 @@
+{
+  "name": "Stunt racer (in development)",
+  "short_name": "Stunt racer",
+  "description": "A stunt racer in development. Lean a wheel along the pipes, jump, flip and twist. Every trick you land is a burst of speed.",
+  "id": "/satellites/wheel-dev/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1a1740",
+  "theme_color": "#1a1740",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
