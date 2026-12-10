@@ -1222,9 +1222,17 @@ if(/[?&]pptest=1(&|$)/.test(location.search)){
     var amt=Math.min(RUNCAP, Math.max(1, Math.floor(runPetals/PER)));
     if(window.Sunbeam&&Sunbeam.pay)Sunbeam.pay('pollen-panic',amt,'pollen-panic:run');
   }
-  // the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine at the foot of the game over overlay, under the
-  // centred card (the card scrolls inside itself, and right under it the dimmed menu shows its buttons); no touch, moves nothing
-  function sbLine(){try{if(window.Sunbeam&&Sunbeam.payLine)Sunbeam.payLine(document.getElementById('over'),'bottom');}catch(e){}}
+  // the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine just above the game over card, over the dimmed title
+  // (the card scrolls inside itself, so nothing may hang off it, and right under it the dimmed menu shows its buttons);
+  // no touch, moves nothing
+  function sbLine(){try{
+    if(!(window.Sunbeam&&Sunbeam.payLine))return;
+    var ov=document.getElementById('over'),card=ov&&ov.querySelector('.card');if(!card)return;
+    var h=document.getElementById('sbLineHost');
+    if(!h){h=document.createElement('div');h.id='sbLineHost';h.style.cssText='position:absolute;height:0;pointer-events:none';ov.appendChild(h);}
+    h.style.left=card.offsetLeft+'px';h.style.width=card.offsetWidth+'px';h.style.top=card.offsetTop+'px';
+    Sunbeam.payLine(h,'above');
+  }catch(e){}}
   // gameOver is a global (function declaration) that writes the run's petals to
   // #overPetals; wrap it so we read that and award once per game over.
   function wrapGO(){
