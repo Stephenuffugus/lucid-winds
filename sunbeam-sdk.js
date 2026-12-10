@@ -1312,7 +1312,9 @@
     }
     var place = (where === 'above' || where === 'top' || where === 'bottom') ? where : 'below';
     el.className = 'sws-payline ' + place;
+    el.__swsRound = round;
     round.draw = function(){
+      if (el.__swsRound !== round) return;   // a newer round owns this line now
       var note = round.day ? PAY_WORDS.day : (round.game ? PAY_WORDS.game : '');
       if (!(round.paid > 0) && !note) { el.hidden = true; el.textContent = ''; return; }
       el.hidden = false;
