@@ -1123,6 +1123,220 @@
     return Promise.resolve(false);
   }
 
+  /* ════════════════════════════════════════════════════════════════════
+   * ONE ROAD FOR THE CORNER'S SUNBEAMS (added 2026-12-10, nothing above changed)
+   *
+   *   var t = Sunbeam.pay('pong', 4, 'pong:play');
+   *     t.held  the part the game's own 30 a day let through, known at once
+   *             (Think Fast counts its run by it, Blooming Words marks a word
+   *             paid by it)
+   *     t.done  a Promise of { game, asked, held, paid, limit, gameLeft, dayLeft }
+   *             paid   what really reached the player after the 90
+   *             limit  'game' (its 30) or 'day' (the 90) when one of them
+   *                    stopped part of it; 'other' when the sending failed
+   *                    (offline, the server said no); null when all was paid
+   *   Sunbeam.payLine(el, 'below' | 'above' | 'top' | 'bottom')
+   *             draws the round's one quiet line ("+N Sunbeams", or the words
+   *             for the 30 and the 90) on the game's result, out of the flow
+   *             (it moves nothing and takes no touch), and starts a new round.
+   *             payLine(null) starts a new round and draws nothing.
+   *
+   * AMOUNTS ARE THE OWNER'S, NOT THIS CODE'S. Each game still works out what a
+   * round pays; this only counts it. The game's 30 is kept under the key and in
+   * the shape that game used before this road (PAY_GAMES), so a player half way
+   * through a day loses and gains nothing when the update lands. The amount then
+   * goes to earn() exactly as the game's own helper used to send it, and earn()
+   * counts the 90 as it always has. Nothing above calls anything here, and
+   * nothing here runs until a game calls pay() or payLine(): a page that never
+   * does sees this file behave as 2.2.0 did, byte for byte (the CSS goes in on
+   * the first payLine only).
+   * ════════════════════════════════════════════════════════════════════ */
+  var PAY_PER_GAME_DAY = 30;
+  // The words, in ONE place (the director's, 10 Dec; the owner may change them).
+  var PAY_WORDS = {
+    paid: function(n){ return '+' + n + (n === 1 ? ' Sunbeam' : ' Sunbeams'); },
+    game: "That is today's 30 from this game. More tomorrow.",
+    day:  "That is today's 90. More tomorrow."
+  };
+  var PAY_SUN = '☀︎';   // ☀, drawn as text: the mark the arcade's wallet and the /play/ pages use
+  // gameId -> where that game counted its 30 before 10 Dec 2026, and the day's shape:
+  //   'n'   {d: whole UTC days since 1970, n}    (the copied helper, Pollen Panic)
+  //   'iso' {d: 'YYYY-MM-DD', the UTC date, n}   (Blooming Words)
+  // A game not listed counts under 'sw_sb_' + its id, in the 'n' shape.
+  var PAY_GAMES = {
+    'bloombreaker':   { key: 'sw_sb_bloombreaker',  day: 'n' },
+    'pong':           { key: 'sw_sb_pong',          day: 'n' },
+    'hues':           { key: null,                  day: 'n' },   // named from the address, as Hues always did
+    'shell-shuffle':  { key: 'sw_sb_shell-shuffle', day: 'n' },
+    'micromeadow':    { key: 'sw_sb_micromeadow',   day: 'n' },
+    'pollen-panic':   { key: 'pp_pol_sb_day',       day: 'n' },
+    'blooming-words': { key: 'bw_sb_day',           day: 'iso' }
+  };
+
+  function _payKey(g){
+    var e = PAY_GAMES[g];
+    if (e && e.key) return e.key;
+    if (g === 'hues') {
+      // Hues' own helper: 'sw_sb_' + the last part of the address. Kept as it
+      // was (opened as .../hues/index.html it counts under sw_sb_index.html;
+      // fault 13 of the corner paper, left for a ruling, not mended here).
+      var seg = '';
+      try { seg = global.location.pathname.split('/').filter(Boolean).pop() || ''; } catch(e){}
+      return 'sw_sb_' + (seg || 'game');
+    }
+    return 'sw_sb_' + g;
+  }
+  function _payDay(shape){
+    var ms = _now();
+    return shape === 'iso' ? new Date(ms).toISOString().slice(0, 10) : _dayBucket(ms);
+  }
+  // The game's 30: read, hold, write, and read the write back (a write that did
+  // not land pays nothing: Shell Shuffle's rule of 16 Aug, now every game's).
+  function _payHold(g, n){
+    var e = PAY_GAMES[g] || { day: 'n' };
+    var k = _payKey(g), d = _payDay(e.day);
+    var out = { held: 0, used: 0, key: k };
+    try {
+      var s = null;
+      try { s = JSON.parse(localStorage.getItem(k) || '{}'); } catch(e1){}
+      if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
+      if (s.d !== d) s = { d: d, n: 0 };
+      out.used = s.n || 0;
+      var want = Math.min(n, Math.max(0, PAY_PER_GAME_DAY - out.used));
+      if (!(want > 0)) return out;
+      s.n = out.used + want;
+      localStorage.setItem(k, JSON.stringify(s));
+      var back = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!back || back.n !== s.n) return out;
+      out.held = want;
+    } catch(e2){ out.held = 0; }
+    return out;
+  }
+  // Room left in the 90, read the way _earnNow reads it.
+  function _payRoom(){
+    var p = _readPending(), d = _dayBucket(_now());
+    var b = p.dailyBucket || {};
+    var used = (b.day === d) ? (b.earned || 0) : 0;
+    return Math.max(0, MAX_PER_DAY_GLOBAL - used);
+  }
+
+  var _payRound = null;   // what the round on screen has paid so far
+  function _payNewRound(){ return { paid: 0, open: 0, game: false, day: false, draw: null }; }
+
+  // ── Public: pay ──
+  function pay(gameId, amount, reason){
+    var g = (typeof gameId === 'string' && gameId) ? gameId.slice(0, 32) : (_gameId || 'game');
+    var n = (typeof amount === 'number' && isFinite(amount)) ? amount : 0;
+    var hold = (n > 0) ? _payHold(g, n) : { held: 0, used: 0 };
+    var held = hold.held;
+    var gameLeft = Math.max(0, PAY_PER_GAME_DAY - hold.used - held);
+    var round = _payRound || (_payRound = _payNewRound());
+    var t = { held: held, done: null };
+    var answer = { game: g, asked: n, held: held, paid: 0, limit: null, gameLeft: gameLeft, dayLeft: _payRoom() };
+
+    if (!(held > 0)) {
+      if (n > 0) answer.limit = 'game';
+      if (gameLeft === 0) round.game = true;
+      if (answer.dayLeft === 0) round.day = true;
+      if (round.draw) round.draw();
+      t.done = Promise.resolve(answer);
+      return t;
+    }
+
+    // The 90 is counted by earn() itself; read the room at the moment it will
+    // (at once, or just after the wake when earn waits for one), so the answer
+    // says what earn really let through.
+    var room = 0, signed = false;
+    function look(){ room = _payRoom(); signed = !!(_auth && _auth.currentUser); }
+    var looked;
+    if (_initialized && !_awake && _hint) looked = _wake().then(look);
+    else { look(); looked = Promise.resolve(); }
+
+    round.open++;
+    var sent;
+    try { sent = earn(held, reason); }   // exactly the call each game's own helper made
+    catch(e){ sent = Promise.reject(e); }
+    t.done = Promise.all([looked, sent]).then(function(rs){
+      var r = rs[1] || {};
+      if (r.capped) return 0;
+      if (signed) return r.ok ? Math.min(held, room) : 0;
+      return (typeof r.earned === 'number' && r.earned > 0) ? Math.min(held, r.earned) : 0;
+    }, function(){ return 0; }).then(function(paid){
+      answer.paid = paid;
+      answer.dayLeft = Math.max(0, room - paid);
+      if (paid < n) answer.limit = (held < n) ? 'game' : ((room < held) ? 'day' : 'other');
+      round.open--;
+      round.paid += paid;
+      if (gameLeft === 0) round.game = true;
+      if (answer.dayLeft === 0 || room < held) round.day = true;
+      if (round.draw) round.draw();
+      return answer;
+    });
+    return t;
+  }
+
+  // ── Public: payLine ── the round's one quiet line on the result.
+  var _payCssIn = false;
+  function _payCss(){
+    if (_payCssIn) return;
+    _payCssIn = true;
+    try {
+      var st = document.createElement('style');
+      st.setAttribute('data-sws', 'payline');
+      st.textContent =
+        '.sws-payline{position:absolute;left:0;right:0;z-index:1;pointer-events:none;text-align:center;' +
+        'font-size:13px;line-height:1.35;font-weight:600;letter-spacing:.01em;color:inherit;opacity:.88;' +
+        'text-transform:none;white-space:normal;padding:0 8px;box-sizing:border-box}' +
+        '.sws-payline[hidden]{display:none}' +
+        '.sws-payline.below{top:100%;margin-top:6px}.sws-payline.above{bottom:100%;margin-bottom:6px}' +
+        '.sws-payline.top{top:6px}.sws-payline.bottom{bottom:6px}' +
+        '.sws-payline .sws-sun{color:#f2c14e;margin-right:.3em}' +
+        '.sws-payline .sws-note{display:block;font-weight:500;opacity:.85;text-wrap:balance}';
+      (document.head || document.documentElement).appendChild(st);
+    } catch(e){}
+  }
+  function payLine(host, where){
+    var round = _payRound || _payNewRound();
+    _payRound = null;
+    if (!host || !host.appendChild || !global.document) return null;
+    _payCss();
+    var el = null;
+    for (var i = 0; i < host.children.length; i++) {
+      if ((' ' + host.children[i].className + ' ').indexOf(' sws-payline ') >= 0) { el = host.children[i]; break; }
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.setAttribute('aria-live', 'polite');
+      try { if (global.getComputedStyle && getComputedStyle(host).position === 'static') host.style.position = 'relative'; } catch(e){}
+      host.appendChild(el);
+    }
+    var place = (where === 'above' || where === 'top' || where === 'bottom') ? where : 'below';
+    el.className = 'sws-payline ' + place;
+    el.__swsRound = round;
+    round.draw = function(){
+      if (el.__swsRound !== round) return;   // a newer round owns this line now
+      var note = round.day ? PAY_WORDS.day : (round.game ? PAY_WORDS.game : '');
+      if (!(round.paid > 0) && !note) { el.hidden = true; el.textContent = ''; return; }
+      el.hidden = false;
+      el.textContent = '';
+      if (round.paid > 0) {
+        var a = document.createElement('span');
+        var sun = document.createElement('span');
+        sun.className = 'sws-sun'; sun.textContent = PAY_SUN;
+        a.appendChild(sun);
+        a.appendChild(document.createTextNode(PAY_WORDS.paid(round.paid)));
+        el.appendChild(a);
+      }
+      if (note) {
+        var b = document.createElement('span');
+        b.className = 'sws-note'; b.textContent = note;
+        el.appendChild(b);
+      }
+    };
+    round.draw();
+    return el;
+  }
+
   _installShareCard();
   _armShareCard();
 
@@ -1148,6 +1362,9 @@
     // Share card
     shareCard: shareCard,
     setShareImage: setShareImage,
+    // One road for the corner's Sunbeams (2026-12-10)
+    pay: pay,
+    payLine: payLine,
     // Read-only diagnostic
     _snapshot: _snapshotSync,
     _getAnonId: _getOrCreateAnonId

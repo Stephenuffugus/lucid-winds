@@ -186,7 +186,7 @@ html:not([data-hand="mouse"]):not([data-hand="key"]) .h-mouse.h-key{ display:non
 <!-- Same-origin Sunbeam SDK (2026-07-28: this game announced earn moments over
      postMessage, but nothing on the portal side ever listened, so it paid nothing.
      Now on the house standard: SDK + a 30/day capped helper. -->
-<script src="/sunbeam-sdk.js?v=7"></script>
+<script src="/sunbeam-sdk.js?v=8"></script>
 <script>window.Sunbeam&&Sunbeam.init({gameId:"bloombreaker"}).catch(function(){});</script>
 <script src="/pass-mark.js?v=1" async></script>
 <meta name="description" content="A botanical brick breaker with sixty levels, 24 powerups, and a boss.">
@@ -354,18 +354,11 @@ html:not([data-hand="mouse"]):not([data-hand="key"]) .h-mouse.h-key{ display:non
 </div>
 
 <script>
-/* Fleet earn standard (SUNBEAM_EARN_POLICY.md): 30 sunbeams/day/game, granted
-   through this capped helper rather than raw Sunbeam.earn. */
+/* Fleet earn standard (SUNBEAM_EARN_POLICY.md): 30 sunbeams/day/game. Since 10 Dec 2026 the count and the pay go
+   through the arcade's one road, Sunbeam.pay in /sunbeam-sdk.js: the 30 still kept under sw_sb_bloombreaker, then
+   the 90. What a moment pays is still worked out here, in earnMoment. */
 window._sbCapEarn=function(n,tag){
-  var granted=0;
-  try{ var k='sw_sb_bloombreaker';
-    var s={}; try{ s=JSON.parse(localStorage.getItem(k)||'{}'); }catch(e){}
-    var d=Math.floor(Date.now()/864e5); if(s.d!==d) s={d:d,n:0};
-    n=Math.min(n,Math.max(0,30-(s.n||0))); if(n<=0) return 0;
-    s.n=(s.n||0)+n; localStorage.setItem(k,JSON.stringify(s)); granted=n;
-  }catch(e){}
-  if(granted>0 && window.Sunbeam&&Sunbeam.earn) Sunbeam.earn(granted,tag).catch(function(){});
-  return granted;
+  return (window.Sunbeam&&Sunbeam.pay) ? Sunbeam.pay('bloombreaker',n,tag).held : 0;
 };
 
 /* =====================================================================
@@ -1369,7 +1362,7 @@ function newRun(diff, startIdx){ S.diff=diff; S.mode='campaign'; S.baseSpeed=DIF
 function startEndless(diff){ S.diff=diff; S.mode='endless'; S.endlessN=0; S.baseSpeed=DIFF[diff].base; S.lives=DIFF[diff].lives;
   S.score=0; S.coinsRun=0; S.coinsBanked=0; S.comboMax=0; S.combo=0; S.coinsAtLevel=0; S.scoreAtLevel=0; FX.reset(); show(null); loadEndless(); }
 // shared level setup; rampIdx drives the speed ramp (level index in campaign, run count in endless)
-function loadLevelObj(lvl, rampIdx){ S.curLevel=lvl; parseLevel(lvl);
+function loadLevelObj(lvl, rampIdx){ sbLineOff(); S.curLevel=lvl; parseLevel(lvl);
   S.levelRamp=1+DIFF[S.diff].ramp*rampIdx; S.perfectLevel=true; S.rampHits=0;
   S.caps=[]; S.lasers=[]; S.bumpers=[]; initFX(); if(lvl.boss) initBoss(); else S.boss=null;
   S.paddle=makePaddle(); setServe(); updateHUD(); }
@@ -1406,15 +1399,25 @@ function levelClear(){ passMark();
   }
   saveStoreNow();
   earnMoment('level_clear',{level:lvl,perfect:S.perfectLevel});
+  sbLineClear();
   updateHUD();
 }
+/* the arcade's one Sunbeam line (10 Dec): Sunbeam.payLine draws it, under the CLEAR pop in the empty field, for as long
+   as the CLEAR lasts; it takes no touch and moves nothing. The win screen has it below its button. */
+var sbHost=null;
+function sbLineClear(){ if(!window.Sunbeam||!Sunbeam.payLine) return;
+  if(!sbHost){ sbHost=document.createElement('div'); sbHost.style.cssText='position:fixed;z-index:2;height:0;pointer-events:none;color:var(--cream)'; document.body.appendChild(sbHost); }
+  var s=view.scale; sbHost.style.left=view.offX+'px'; sbHost.style.width=(VW*s)+'px'; sbHost.style.top=(view.offY+(VH*0.42+34)*s)+'px';
+  sbHost.hidden=false; Sunbeam.payLine(sbHost,'top'); }
+function sbLineOff(){ if(sbHost) sbHost.hidden=true; }
 function advanceLevel(){
   if(S.mode==='endless'){ S.endlessN++; S.coinsAtLevel=S.coinsRun; S.scoreAtLevel=S.score; loadEndless(); return; }
   if(S.levelIndex+1>=LEVELS.length) winGame();
   else { S.coinsAtLevel=S.coinsRun; S.scoreAtLevel=S.score; loadLevel(S.levelIndex+1); }
 }
 function winGame(){ S.state='WIN'; bankCoins(); if(S.score>store.highScore) store.highScore=store.highScore=S.score; store.highScore=Math.max(store.highScore,S.score); saveStoreNow(); earnMoment('world_clear',{score:S.score});
-  document.getElementById('winScore').textContent=S.score.toLocaleString(); document.getElementById('winCoins').textContent=S.coinsRun; musicStop(); show('scr-win'); updateHUD(); }
+  document.getElementById('winScore').textContent=S.score.toLocaleString(); document.getElementById('winCoins').textContent=S.coinsRun; musicStop(); show('scr-win'); updateHUD();
+  sbLineOff(); if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine(document.getElementById('btnWinMenu'),'below'); }
 function gameOver(){ passMark(); S.state='OVER'; bankCoins(); var nb=S.score>store.highScore; if(nb) store.highScore=S.score; saveStoreNow(); musicStop();
   document.getElementById('overScore').textContent=S.score.toLocaleString();
   document.getElementById('overCoins').textContent=S.coinsRun;

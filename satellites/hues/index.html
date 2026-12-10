@@ -46,7 +46,7 @@ try{ inTWA = document.referrer.indexOf('android-app://')===0
      || (window.matchMedia && matchMedia('(display-mode: standalone)').matches && /Android/i.test(navigator.userAgent)); }catch(e){}
 window.SWS_IN_TWA=inTWA;
 if(!inTWA){
-  (function(){var s=document.createElement('script');s.src='https://lucidwinds.com/sunbeam-sdk.js?v=7';
+  (function(){var s=document.createElement('script');s.src='https://lucidwinds.com/sunbeam-sdk.js?v=8';
     s.onload=function(){window.Sunbeam&&Sunbeam.init({gameId:'hues'}).catch(function(){});};document.head.appendChild(s);
     var p=document.createElement('script');p.src='/pass-mark.js?v=1';p.async=true;document.head.appendChild(p);})(); /* the arcade's "a run was played" mark: this browser only, sends nothing */
 }
@@ -791,6 +791,7 @@ function coachTouched(){if(!G||!G.coachWait)return;G.coachWait=false;coachHand.c
 function renderCoach(){if(!G||!G.coach)return;const dE=dEofHSV(G.guess,G.cur.target),pct=matchPct(dE),ok=dE<=G.cur.tol;
   cbFill.style.width=pct+"%";cbFill.classList.toggle("ok",ok);cbPct.textContent=pct+"%";cbLine.style.left=matchPct(G.cur.tol)+"%";}
 function startGame(mode){ac(); /* resume audio on user gesture */
+  if(window.Sunbeam&&Sunbeam.payLine)Sunbeam.payLine(null); /* a new set: the Sunbeam line counts from here */
   /* the song card belongs to the menu's break. A card that came up between the finger going down on a mode and the click
      stayed into the round, docked over LOCK IT IN; the shared module's own fold puts it away (as its Later does) */
   const mc=document.getElementById("sws-music-card");if(mc&&mc.style.display!=="none"&&window.SWSMusic&&typeof SWSMusic.fold==="function"){try{SWSMusic.fold();}catch(e){}}
@@ -948,9 +949,9 @@ $("bdNext").onclick=bdNext;
 function finish(){
   if(G.mode==="versus"&&G.versus.player===1)return versusHandoff();
   window.PassMark&&PassMark.played('hues','run'); /* arcade mark: a run ended, worth nothing */
-  if(G.mode==="versus"&&G.versus.player===2)return versusResult();
-  if(G.mode==="endless")return endlessResult();
-  return dailyResult();}
+  if(G.mode==="versus"&&G.versus.player===2){versusResult();return sbLine();}
+  if(G.mode==="endless"){endlessResult();return sbLine();}
+  dailyResult();return sbLine();}
 function setActions(b){const el=$("resActions");el.innerHTML="";b.forEach(x=>{const e=document.createElement("button");e.className=x.cls;e.textContent=x.label;e.onclick=x.fn;el.appendChild(e);});}
 function payout(){if(G.coinsRun>0)addCoins(G.coinsRun);missionEvent("coinsEarned",G.coinsRun);}
 function renderRoundChips(){const el=$("resChips");el.innerHTML="";el.classList.toggle("many",G.history.length>12);
@@ -1200,16 +1201,15 @@ $("feedbackLink").onclick=()=>{if(inTWA){location.href="mailto:"+["stephen","sky
 /* per-game SW removed for lucidwinds.com hosting — root sw.js handles caching */
 </script>
 <script>
-/* Sky Wolf sunbeam earn standard: 30/day/game cap (see SUNBEAM_EARN_POLICY.md). */
+/* Sky Wolf sunbeam earn standard: 30/day/game cap (see SUNBEAM_EARN_POLICY.md). Since 10 Dec 2026 the count and the pay
+   go through the arcade's one road, Sunbeam.pay in /sunbeam-sdk.js: the 30 still kept where Hues kept it ('sw_sb_' and
+   the last part of the address), then the 90. Inside a Play app the module is never loaded, so this pays nothing and
+   says nothing, as before. What a colour or the Daily pays is still worked out here (lockGuess, dailyResult). */
 window._sbCapEarn=function(n,tag){
-  try{ var k='sw_sb_'+((location.pathname.split('/').filter(Boolean).pop())||'game');
-    var s={}; try{s=JSON.parse(localStorage.getItem(k)||'{}');}catch(e){}
-    var d=Math.floor(Date.now()/864e5); if(s.d!==d)s={d:d,n:0};
-    n=Math.min(n, Math.max(0, 30-(s.n||0))); if(n<=0)return;
-    s.n=(s.n||0)+n; localStorage.setItem(k,JSON.stringify(s));
-  }catch(e){}
-  if(window.Sunbeam&&Sunbeam.earn) Sunbeam.earn(n,tag).catch(function(){});
+  return (window.Sunbeam&&Sunbeam.pay) ? Sunbeam.pay('hues',n,tag).held : 0;
 };
+/* the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine below the result's buttons; no touch, moves nothing */
+function sbLine(){try{if(window.Sunbeam&&Sunbeam.payLine)Sunbeam.payLine(document.getElementById("resActions"),"below");}catch(e){}}
 </script>
 <script>
 /* in-game back-to-menu (bail from a too-hard difficulty) */

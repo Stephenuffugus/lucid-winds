@@ -1576,7 +1576,7 @@ function startMatch(modeId,opts={}){
     powerups:opts.powerups!=null?opts.powerups:mode.powerups, obstacles:opts.obstacles!=null?opts.obstacles:mode.obstacles,
     mods:opts.mods||mode.mods||{}, players:mode.players||2,
     build:mode.build, serve:mode.serve, score:mode.score, ai:mode.ai, tick:mode.tick };
-  Economy.resetRunSb(); game=new Match(cfg); game.modeId=modeId; game.campaign=opts.campaign||null;
+  Economy.resetRunSb(); if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine(null); game=new Match(cfg); game.modeId=modeId; game.campaign=opts.campaign||null;
   UI.enterGame(mode);
   running=true; lastT=now(); acc=0;
 }
@@ -1749,7 +1749,7 @@ const UI=(function(){
       for(const k in rew){ if(rew[k]>0){ Economy.earn(k,rew[k], k==='rally'?'survival':'result'); const d=document.createElement('div'); d.className='reward'; d.innerHTML=`${icons[k]} +${rew[k]} ${CUR_NAME[k]}`; rr.appendChild(d);} }
       $('#resExtra').textContent=r.newBest?'A new personal best. Go again?':'The wall wins eventually. Go again?';
       nextBtn.textContent='Play again'; nextBtn.onclick=()=>{ startMatch(m.modeId,{}); };
-      saveNow(); return;
+      sbLine(); saveNow(); return;
     }
     $('#resVerdict').textContent=r.win?'VICTORY':'DEFEAT'; $('#resVerdict').className='verdict '+(r.win?'win':'lose');
     $('#resScore').textContent=`${r.p} : ${r.ai}   ·   best rally ${r.rally}`;
@@ -1768,8 +1768,11 @@ const UI=(function(){
         nextBtn.onclick=()=>{ const nx=Math.min(S.camp,CAMPAIGN.length-1); const lv=CAMPAIGN[nx]; startMatch(lv.mode,{diff:lv.diff,target:lv.target,campaign:nx,powerups:lv.powerups,obstacles:lv.obstacles}); };
       } else { $('#resExtra').textContent='Try again. The machine is patient.'; nextBtn.textContent='Retry'; nextBtn.onclick=()=>{ const lv=CAMPAIGN[m.campaign]; startMatch(lv.mode,{diff:lv.diff,target:lv.target,campaign:m.campaign,powerups:lv.powerups,obstacles:lv.obstacles}); }; }
     } else { $('#resExtra').textContent=''; nextBtn.textContent='Play again'; nextBtn.onclick=()=>{ startMatch(m.modeId,{diff:S._diff,target:S._target}); }; }
-    saveNow();
+    sbLine(); saveNow();
   }
+  /* the arcade's one Sunbeam line (10 Dec): drawn by Sunbeam.payLine below the card's buttons, in the room the centred
+     card leaves under it; it takes no touch and moves nothing */
+  function sbLine(){ try{ if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine($('#btnNext').parentNode,'below'); }catch(e){} }
   return {show,enterGame,updateScores,tickHud,playerSide,handLabel,togglePause,showResult,flashWallet,renderWallet,renderModes,walletHTML};
 })();
 
@@ -1877,17 +1880,13 @@ window.__PONG={ get game(){return game;}, toScreen:(x,y)=>toScreen(game&&game.vi
     try{ parent.postMessage({sws:'ready'},'*'); }catch(e){}
     window.addEventListener('load',function(){ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} });
   }
-  /* Sky Wolf sunbeam earn standard: 30/day/game cap (SUNBEAM_EARN_POLICY.md). */
+  /* Sky Wolf sunbeam earn standard: 30/day/game cap (SUNBEAM_EARN_POLICY.md). Since 10 Dec 2026 the count and the pay
+     go through the arcade's one road, Sunbeam.pay in /sunbeam-sdk.js: the 30 still kept under sw_sb_pong, then the 90.
+     What a point, a win or a Survival run pays is still worked out in Economy (bridgeSunbeam, 12 a match). */
   window._sbCapEarn=function(n,tag){
-    try{ var k='sw_sb_pong';
-      var s={}; try{s=JSON.parse(localStorage.getItem(k)||'{}');}catch(e){}
-      var d=Math.floor(Date.now()/864e5); if(s.d!==d)s={d:d,n:0};
-      n=Math.min(n, Math.max(0, 30-(s.n||0))); if(n<=0)return;
-      s.n=(s.n||0)+n; localStorage.setItem(k,JSON.stringify(s));
-    }catch(e){}
-    if(window.Sunbeam&&window.Sunbeam.earn) window.Sunbeam.earn(n,tag).catch(function(){});
+    return (window.Sunbeam&&window.Sunbeam.pay) ? window.Sunbeam.pay('pong',n,tag).held : 0;
   };
-  var sc=document.createElement('script'); sc.src='/sunbeam-sdk.js?v=7';
+  var sc=document.createElement('script'); sc.src='/sunbeam-sdk.js?v=8';
   sc.onload=function(){try{if(window.Sunbeam)window.Sunbeam.init({gameId:'pong'}).catch(function(){});}catch(e){}};
   sc.onerror=function(){}; document.head.appendChild(sc);
   var pm=document.createElement('script'); pm.src='/pass-mark.js?v=1'; pm.async=true; document.head.appendChild(pm);
