@@ -74,7 +74,10 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
 .row > *{flex:1 1 0;min-width:0;width:auto;max-width:none}
 .title{font-size:1.9rem;font-weight:700;letter-spacing:.12em;text-align:center;margin:0}
 .tag{font-size:.9rem;text-align:center;color:var(--pencil);margin:2px 0 16px;line-height:1.6}
+#titlePlane{display:block;width:200px;height:120px;margin:0 auto}
+.tag.says{color:var(--ink);font-size:1.05rem;margin:0}
 #hud .nw{white-space:nowrap}
+#hud .first{color:var(--ink);font-size:1rem;letter-spacing:.03em}
 .cap{font-size:.72rem;letter-spacing:.18em;color:var(--pencil);text-transform:uppercase;margin:8px 0 0}
 /* call 61: where a free throw goes. Four words in one row (on More since 2026-12-04); at 320 each is
    66 px wide, so the letters close up rather than the row wrapping and pushing HOW off the phone */
@@ -116,6 +119,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
    last letter behind the border (seen in a 320x568 shot). Tighter type on the small phone. */
 @media (max-width:359px){ #resultCard .row .btn{font-size:.74rem;letter-spacing:0;padding:10px 4px} }
 #resultName{font-size:1.15rem;font-weight:700;text-align:center}
+#resultBest{font-size:.95rem;font-weight:700;color:var(--crease);text-align:center;white-space:nowrap}
 #resultLine{font-size:.82rem;color:var(--pencil);text-align:center;line-height:1.6}
 .dial{width:100%;display:flex;align-items:center;gap:10px;min-height:48px}
 .dial .lbl{font-size:.78rem;color:var(--pencil);width:74px;flex:0 0 74px}
@@ -305,8 +309,12 @@ html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink
   padding:9px 12px;font-family:inherit;text-align:left;color:var(--ink)}
 .ch-card .med{flex:0 0 34px;font-size:1.5rem;text-align:center;line-height:1}
 .ch-card .nm{font-size:.92rem;font-weight:700;display:block}
-.ch-card .sub{font-size:.74rem;color:var(--pencil);display:block;margin-top:2px}
-.ch-card .best{font-size:.74rem;font-weight:700;display:block;margin-top:2px}
+.ch-card .sub{font-size:.82rem;color:var(--pencil);display:block;margin-top:2px}
+.ch-card .best{font-size:.82rem;font-weight:700;display:block;margin-top:2px}
+/* the band BACK stands on: the cards scroll under paper, not past a button floating over their words */
+#chTop{position:sticky;top:0;z-index:3;background:var(--paper);margin:0 -18px;padding:6px 18px 8px;
+  border-bottom:1px solid var(--line)}
+#btnChallengesBack{min-width:104px}
 .ch-head{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--pencil);
   margin:6px 0 0}
 #hangarList{width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px}
@@ -387,6 +395,7 @@ body.creased .screen{background:transparent}
       <canvas id="resultDoodad" width="56" height="56" style="width:28px;height:28px" hidden></canvas>
       <div id="resultName"></div>
     </div>
+    <div id="resultBest" hidden>Your best throw yet.</div>
     <div id="resultLine"></div>
     <div class="rows">
       <div class="row">
@@ -407,10 +416,10 @@ body.creased .screen{background:transparent}
       <canvas id="doodadWhere" width="720" height="220" aria-label="Where it goes on the plane"></canvas>
       <div id="doodadLine"></div>
       <div class="cap">Bend it a hair</div>
-      <div class="dial"><span class="lbl">Elevator</span>
+      <div class="dial"><span class="lbl" id="lblElev">Elevator</span>
         <input type="range" id="dialElev" min="-12" max="12" step="2" value="0" list="detents2">
         <span class="val" id="valElev">0</span></div>
-      <div class="dial"><span class="lbl">Aileron</span>
+      <div class="dial"><span class="lbl" id="lblAil">Aileron</span>
         <input type="range" id="dialAil" min="-8" max="8" step="2" value="0" list="detents2">
         <span class="val" id="valAil">0</span></div>
       <datalist id="detents2">
@@ -435,6 +444,10 @@ body.creased .screen{background:transparent}
     <button class="btn" id="btnMore">MORE</button>
     <div class="col">
       <div class="title">AIRWORTHY</div>
+      <!-- job 348: a stranger saw no plane on the first screen. The game's own folded plane (drawPlanView, its
+           own ink and paper) stands here still, and one plain line says the whole game. -->
+      <canvas id="titlePlane" width="200" height="120" aria-hidden="true"></canvas>
+      <p class="tag says" id="titleSays">Fold a paper plane and throw it far.</p>
       <p class="tag">Every crease counts.</p>
       <button class="btn big go" id="btnFly">TO THE GYM</button>
       <button class="btn big" id="btnWorkshop">THE WORKSHOP</button>
@@ -528,11 +541,13 @@ body.creased .screen{background:transparent}
 
   <div class="screen" id="scrChallenges">
     <div class="col">
+      <!-- job 348: BACK was at the foot of an eleven card list, well under the fold. It is the first thing on the
+           screen now, and it stays at the top while the list scrolls under it. -->
+      <div id="chTop"><button class="btn" id="btnChallengesBack">BACK</button></div>
       <div class="title" style="font-size:1.3rem">The challenges</div>
       <p class="lede"><span id="challengeCount">Eleven</span> of them, and no one plane wins them all. The throw is
       set on each, so what you bring is the fold.</p>
       <div id="challengeList"></div>
-      <button class="btn ghost" id="btnChallengesBack">BACK</button>
     </div>
   </div>
 
@@ -2451,6 +2466,18 @@ function fitCanvas() {
      already leaves 256 px. pullFull() then caps the full pull inside whatever
      room is left, so the meter fills before the edge on a 320 as well. */
   V.ox = Math.round(V.W * (V.W < 600 ? 0.36 : 0.28));
+  /* ⛔ THE ROOF NEVER CUTS THE READOUT (job 320). At 360 x 640 the gym's roof
+     line came out at about 60 px and the readout's third row ran from 57 to 77,
+     so the line went through its letters (on main too). Measured here, once per
+     fit and never per frame: the bottom of the readout's third row, from the
+     canvas top, plus 4 px. In portrait only; in landscape the roof is left as
+     it was. 0 means no floor. */
+  V.hudFloor = 0;
+  var hb = el('hud');
+  if (hb && !hb.hidden && V.H > V.W) {
+    var fs = parseFloat(getComputedStyle(hb).fontSize) || 13;
+    V.hudFloor = Math.ceil(hb.getBoundingClientRect().top - r.top + fs * 4.25 + 4);
+  }
 }
 
 /* ---- the room ---- */
@@ -2571,7 +2598,7 @@ function drawCourse(ctx, id) {
        the screen. It parallaxes sideways with the camera like everything else;
        what it does not do is rise and fall with it. The alternative was showing
        four metres of room across the width, and the flight is the subject. */
-    var roof = Math.min(py(5.9), V.H * 0.11);
+    var roof = Math.max(Math.min(py(5.9), V.H * 0.11), V.hudFloor || 0);
     ctx.fillStyle = '#D6CDBA';
     ctx.fillRect(0, 0, V.W, Math.max(0, roof));
     ctx.strokeStyle = 'rgba(51,48,42,.35)';
@@ -3016,14 +3043,14 @@ function drawProps(ctx, id) {
    and without it a plane veering out of the room looks exactly like one flying
    straight. */
 function laneOf(veer) { return clamp(veer || 0, -1, 1); }
-function drawPlane(ctx, x, y, theta, veer, spec) {
+function drawPlane(ctx, x, y, theta, veer, spec, bold) {
   var lane = laneOf(veer);
   drawPlaneAt(ctx, px(x), py(y) - lane * V.ppm * 0.34, V.ppm * 0.42 * (1 - 0.16 * lane),
-    theta, veer, spec);
+    theta, veer, spec, false, bold);
 }
 /* the same paper, in SCREEN points, so the tunnel and the field cannot drift
    into drawing two different aeroplanes */
-function drawPlaneAt(ctx, cx, cy, s, theta, veer, spec, dark) {
+function drawPlaneAt(ctx, cx, cy, s, theta, veer, spec, dark, bold) {
   var lean = clamp(veer || 0, -1, 1);
   ctx.save();
   ctx.translate(cx, cy);
@@ -3037,6 +3064,14 @@ function drawPlaneAt(ctx, cx, cy, s, theta, veer, spec, dark) {
   ctx.lineTo(-s * 0.75, 0);
   ctx.lineTo(-s * 1.1, s * 0.30);
   ctx.closePath();
+  /* job 348: until the first pull the plane at home wears a thick ink rim under its paper, so it is the easiest
+     thing in the gym to see (bold is its strength, 0 to 1; only the home plane before a first pull passes it) */
+  if (bold) {
+    ctx.strokeStyle = 'rgba(51,48,42,' + bold.toFixed(2) + ')';
+    ctx.lineWidth = Math.max(4, s * 0.5);
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
   ctx.fillStyle = '#FBF8F1';
   ctx.fill();
   /* ⛔ dark ink on a dark chamber is a white sliver with no silhouette. In the
@@ -3224,7 +3259,8 @@ function drawSling(ctx, from, to, power, angle) {
   ctx.fillStyle = '#33302A';
   ctx.font = '600 12px ui-rounded, system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(Math.round(angle) + ' degrees', from.x, from.y + 60);
+  /* before the Workshop, how the throw points in a word, never an angle (job 320, aimWords) */
+  ctx.fillText(numbersShown() ? Math.round(angle) + ' degrees' : aimWords(angle), from.x, from.y + 60);
   ctx.textAlign = 'left';
   ctx.restore();
 }
@@ -3236,6 +3272,13 @@ function drawSling(ctx, from, to, power, angle) {
    drawn at the plane until the first flight has landed: a dashed pull running
    back from the tail with a thumb travelling along it, and the words above the
    plane, clear of the music chip's corner. Nothing in it is a button. */
+/* job 348: the home plane's rim, from the gym's first frame to the first pull back, never once a plane has flown.
+   A slow breath (about three seconds), or a steady dark rim under Reduce motion. */
+function planeHint() {
+  if (G.pulledOnce || G.challenge || SAVE.seen.flown || PULL) return 0;
+  if (REDUCED) return 1;
+  return 0.6 + 0.4 * (0.5 + 0.5 * Math.sin((V.t || 0) / 1000 * 2.1));
+}
 function drawCoach(ctx) {
   var home = { x: px(0), y: py(1.6) };
   var t = (V.t || 0) / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 3);
@@ -3283,6 +3326,8 @@ function shopStart(spec) {
   for (i = 0; i < FOLDS.length; i++) SHOP.choice.push(FOLDS[i].weight ? weightOf(SHOP.spec) : null);
   SHOP.marker = 0.5; SHOP.dir = 1; SHOP.sweeping = false; SHOP.awaiting = false;
   showScreen('Workshop');
+  /* the Workshop has been opened: from now on the field shows its exact numbers (see numbersShown) */
+  if (!SAVE.seen.shop) { SAVE.seen.shop = 1; saveNow(); }
   /* ⛔ THE FIRST CREASE SWEEPS TOO. From the day the workshop was committed to
      Sep 07 this function left sweeping false and only NEXT, BACK and the Steady
      Hands toggle ever called shopStartSweep, so on crease 1 the marker sat
@@ -3809,6 +3854,16 @@ function drawPlanView(ctx, spec, W, H) {
     var sp = planSpot(dd.where, g);
     drawDoodadIcon(ctx, dd.d.id, sp.x, sp.y, Math.max(5, len * 0.075), 1);
   }
+}
+/* the title's plane (job 348): the starting plane, still, drawn once at the phone's own sharpness; nothing clipped on it */
+function drawTitlePlane() {
+  var cv = el('titlePlane');
+  if (!cv || !cv.getContext) return;
+  var k = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext('2d');
+  cv.width = 200 * k; cv.height = 120 * k;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.clearRect(0, 0, 200, 120);
+  drawPlanView(c, newSpec({ nose: 'pointed', noseFolds: 2, wing: 0.5 }), 200, 120);
 }
 function drawPlaneCard(cv, entry) {
   if (!entry) return;
@@ -4494,7 +4549,7 @@ function toTunnel() {
 }
 
 /* ========================= 17. THE FIELD ========================= */
-var STAMP = '20261208a';
+var STAMP = '20261209y';
 var G = {
   screen: 'title', spec: null, res: null, live: null, liveT: 0, flying: false,
   trail: [], ghost: null, best: null, lastClass: null, throws: 0,
@@ -4588,6 +4643,20 @@ function updateHud() {
       : (G.armed || !G.best ? 'pull back and let go' : 'best ' + G.best.distance.toFixed(1) + ' m'));
   /* each piece holds together: at 360 the line broke inside "elev / level" */
   var nw = function (t) { return '<span class="nw">' + t + '</span>'; };
+  /* job 348: before any plane has flown the top line says only what to do, in ink. "Not flown yet" and the nose
+     words wait until there is a throw to speak of; a player who has flown once sees what they always saw. */
+  if (!G.flying && !ch && !SAVE.seen.flown) {
+    el('hud').innerHTML = '<span class="nw first">Pull back and let&nbsp;go</span>';
+    return;
+  }
+  if (!numbersShown()) {
+    /* before the Workshop: the plane in plain words, on a row of its own. THREE
+       ROWS, never four (job 320): the name, the line, the nose. The paper's
+       weight is not said at all: a new player has one paper and "light paper"
+       told them nothing, and as a fourth row it sat on the gym's roof line. */
+    el('hud').innerHTML = name + '<br>' + (line ? nw(line) + '<br>' : '') + nw(noseWords(G.spec.elev));
+    return;
+  }
   el('hud').innerHTML = name + '<br>' + (line ? nw(line) + ' &middot; ' : '')
     + nw('elev ' + trimWord(G.spec.elev)) + ' &middot; ' + nw((D.mass * 1000).toFixed(1) + ' g');
 }
@@ -4676,10 +4745,91 @@ function ailWord(n) {
   if (!n) return 'straight';
   return (n > 0 ? n + ' right' : (-n) + ' left');
 }
+/* ⛔ PLAIN WORDS UNTIL THE WORKSHOP (9 Dec 2026). The tester's first throw as a
+   corner game read "elev 4 up · 4.5 g" at the top and "glide 8 degrees" on the
+   card: true, and nothing a first time player can follow. The ruling: until the
+   Workshop has been opened once, no line on the field shows an abbreviation or
+   an angle. The top line says what the plane is in a child's words, and the card
+   says what happened, keeping one number, the distance. Once the Workshop has
+   been opened the exact numbers come back, because from there on they are what
+   the player tunes. A save that already holds a folded plane (one on the shelf,
+   or the shelf's counter past one) counts as opened, so a returning player sees
+   the lines they saw before.
+   Every plain word below comes from a FIXED band of ONE number, so the same
+   throw always reads the same, and along each ladder a better number never reads
+   worse (docs/DECISIONS.md, "Plain words before the Workshop"). */
+function numbersShown() {
+  return !!(SAVE.seen.shop || (SAVE.hangar && SAVE.hangar.length) || SAVE.nextId > 1);
+}
+/* the elevator as the trim sheet sets it, plus for the back edge bent up. Bent
+   up it flies the nose up, and that is the word: the starting plane's 4 up is
+   "a little", the porpoise it makes needs two bends of two to come level. */
+function noseWords(n) {
+  var a = Math.abs(Math.round(n || 0));
+  if (!a) return 'nose level';
+  return 'nose ' + (a <= 2 ? 'a hair ' : a <= 5 ? 'a little ' : a <= 8 ? '' : 'way ')
+    + (n > 0 ? 'up' : 'down');
+}
+/* seconds in the air */
+function airWords(s) {
+  return s < 1.5 ? 'down in a blink' : s < 3 ? 'in the air a short while'
+    : s < 4.5 ? 'in the air a good while' : 'in the air a long, long while';
+}
+/* the whole flight's slope, launch to landing, in degrees (traceStats.descent).
+   From a hand at 1.6 m flatter always means farther. */
+/* ⛔ SHORT ENOUGH FOR ONE ROW (job 320): "A steep drop to the floor, with a dip
+   on the way." was 312 px of a 311 px card at 390 and left "way." alone on the
+   last row. The longest sentence these two ladders make is now about 250 px in
+   the widest font a test box draws (the card holds 285 at 360), and the last two
+   words of every plain sentence are held together (keepTwo) in case a phone's
+   font is wider still. */
+function glideWords(deg) {
+  return deg < 6 ? 'a long flat glide' : deg < 10 ? 'a gentle glide down'
+    : deg < 15 ? 'a steep glide down' : deg < 25 ? 'a dive for the floor'
+    : 'a steep drop';
+}
+/* the stalls: each one is the nose going too high, the wing letting go, and a drop */
+function dipWords(n) {
+  return !n ? '' : n === 1 ? ', with one dip' : n <= 3 ? ', with some dips' : ', with lots of dips';
+}
+/* ⛔ NO ANGLE WHILE PULLING, UNTIL THE WORKSHOP (job 320, the director's ruling).
+   The aim line said "23 degrees" under the meter. Before the Workshop it says
+   how the throw points, from fixed bands of the same rounded angle (the arm
+   reaches 10 down to 40 up): 3 or more down is low, 2 down to 4 up is level, 5 to
+   24 up is up, 25 and over is high. The starting throw (8) and a good one (10)
+   read "aimed up"; the stall at 40 reads "aimed high". */
+function aimWords(angle) {
+  var a = Math.round(angle);
+  return 'aimed ' + (a <= -3 ? 'low' : a <= 4 ? 'level' : a <= 24 ? 'up' : 'high');
+}
+/* the last two words of a sentence on one row: a card never ends on one word alone */
+function keepTwo(t) {
+  var i = t.lastIndexOf(' ');
+  return i < 0 ? t : t.slice(0, i) + '&nbsp;' + t.slice(i + 1);
+}
+/* the two archetype lines that hold a flying word, said plainly. The rest are
+   plain already. The names stay: they are the playground's. */
+var PLAIN_ARCH = {
+  tumbler: 'It hangs, drops, catches, hangs again. Too much wing behind the weight.',
+  porpoise: 'Up, over, down, up again. Tap TRIM and bend the back of the wings down a hair.'
+};
+function archLine(c) {
+  return numbersShown() ? c.line : keepTwo(PLAIN_ARCH[c.id] || c.line);
+}
+/* a free flight's card line, before the Workshop: how far (the one number), how
+   long, how it came down */
+function plainFlightLine(r, st) {
+  var how = glideWords(st.descent) + dipWords(r.stalls);
+  return keepTwo(r.distance.toFixed(1) + ' m, ' + airWords(r.airtime) + '.') + '<br>'
+    + keepTwo(how.charAt(0).toUpperCase() + how.slice(1) + '.');
+}
 function endFlight() {
   G.flying = false;
   var r = G.res, ch = G.challenge;
   SAVE.seen.flown = 1;
+  /* job 348: the card says a new best, and only when there was a best to beat (the first throw at a place beats
+     nothing). A challenge's best is its saved score, read below. */
+  var newBest = !!G.best && r.distance > G.best.distance;
   if (!G.best || r.distance > G.best.distance) {
     G.best = { distance: r.distance, airtime: r.airtime, trail: G.trail.slice() };
     if (!ch) G.ghost = G.best.trail;
@@ -4696,6 +4846,7 @@ function endFlight() {
        challenge, not the last one: a ghost overwritten every throw is a mirror,
        and a mirror cannot be beaten. */
     var was = SAVE.scores[ch.id];
+    newBest = was !== undefined && betterOf(ch, sc, was);
     if (was === undefined || betterOf(ch, sc, was)) {
       SAVE.scores[ch.id] = sc;
       SAVE.ghosts[ch.id] = G.trail.slice();
@@ -4714,7 +4865,9 @@ function endFlight() {
     line += gateLine(r);
     /* the archetype is named ONCE, the first time you fly one, and then it gets
        out of the way of the score */
-    if (firstOfKind) line += '<br>' + G.lastClass.line;
+    if (firstOfKind) line += '<br>' + archLine(G.lastClass);
+  } else if (!numbersShown()) {
+    line = plainFlightLine(r, st) + gateLine(r);
   } else {
     line = r.distance.toFixed(1) + ' m in ' + r.airtime.toFixed(1) + ' s'
       + (r.stalls ? ', ' + r.stalls + (r.stalls === 1 ? ' stall' : ' stalls') : '')
@@ -4726,7 +4879,9 @@ function endFlight() {
   if (r.folded) line += '<br>The wing folded in your hand.';
   if (r.bounces) {
     var bx = eventsOfKind(r, 'bounce')[0].x;
-    line += '<br>Down at ' + bx.toFixed(1) + ' m, up, and down again at ' + r.distance.toFixed(1) + ' m.';
+    line += numbersShown()
+      ? '<br>Down at ' + bx.toFixed(1) + ' m, up, and down again at ' + r.distance.toFixed(1) + ' m.'
+      : '<br>' + keepTwo('It bounced on the floor, then landed.');
   }
   if (G.lastClass.id === 'brick') {
     if (!SAVE.seen.badges) SAVE.seen.badges = {};
@@ -4743,7 +4898,8 @@ function endFlight() {
      left fifth of the frame either way. */
   V.camX = Math.max(0, r.distance - (0.22 * V.W - V.ox) / V.ppm);
   el('resultName').textContent = ch ? ch.name : G.lastClass.name;
-  el('resultLine').innerHTML = (ch ? '' : G.lastClass.line + '<br>') + line;
+  el('resultLine').innerHTML = (ch ? '' : archLine(G.lastClass) + '<br>') + line;
+  el('resultBest').hidden = !newBest;
   drawResultDoodad();
   el('resultCard').classList.add('on');
   /* a throw landed: a break, and the card may show over the result (see #musicFirst) */
@@ -4819,7 +4975,7 @@ function frame(ts) {
     if (G.ghost && G.ghost !== G.trail) drawTrail(ctx, G.ghost, 0.42, true, true);
     drawTrail(ctx, G.trail, 0.75, true);
     if (G.flying && G.live) drawPlane(ctx, G.live.x, G.live.y, G.live.theta, G.live.veer, G.spec);
-    else if (!G.res || G.armed) drawPlane(ctx, 0, 1.6, 5 * DEG, 0, G.spec);
+    else if (!G.res || G.armed) drawPlane(ctx, 0, 1.6, 5 * DEG, 0, G.spec, planeHint());
     else if (G.res) {
       var last = G.res.trace[G.res.trace.length - 1];
       drawPlane(ctx, last.x, last.y, last.theta, last.veer, G.spec);
@@ -4923,6 +5079,7 @@ function bindInput() {
        plane had only the plane's distance from the edge to pull with. The
        sling is still drawn from the plane, displaced by what the thumb did. */
     var home = { x: px(0), y: py(1.6) };
+    G.pulledOnce = true;
     PULL = { from: home, down: { x: e.clientX, y: e.clientY }, to: { x: home.x, y: home.y },
       dx: 0, dy: 0, id: e.pointerId };
     el('resultCard').classList.remove('on');
@@ -5100,6 +5257,11 @@ function bindInput() {
     el('dialAil').value = G.spec.ail;
     el('valElev').textContent = trimWord(G.spec.elev);
     el('valAil').textContent = ailWord(G.spec.ail);
+    /* ⛔ before the Workshop the two bends are named for what is bent and what it
+       does, not the flying words (job 320); the values keep their number and
+       their up, down, left or right, because that number is what the thumb moves */
+    el('lblElev').textContent = numbersShown() ? 'Elevator' : 'Back of the wings';
+    el('lblAil').textContent = numbersShown() ? 'Aileron' : 'Turn';
     /* the sheet goes ON before the shelf is drawn: .sheet is display:none when
        off, so the where canvas read a 0 px box, fell back to 340 and was
        stretched to its 360 px box until the first tap repainted it (measured
@@ -5311,6 +5473,7 @@ function boot() {
   el('btnMotion').textContent = SETTINGS.motion ? 'MOTION ON' : 'MOTION OFF';
   el('btnSteady').textContent = SETTINGS.steadyHands ? 'STEADY HANDS ON' : 'STEADY HANDS OFF';
   showScreen('Title');
+  drawTitlePlane();
   /* the chips' rows are measured again when the width changes (call 69) */
   window.addEventListener('resize', function () { fitCanvas(); if (SHOP.on) shopEvenChips(); });
   window.addEventListener('orientationchange', function () {
@@ -5356,6 +5519,9 @@ window.AIRWORTHY_TEST = {
     stalls: G.res.stalls, klass: G.lastClass ? G.lastClass.id : null,
     bounces: G.res.bounces || 0, folded: !!G.res.folded } : null; },
   klass: function () { return G.lastClass ? G.lastClass.id : null; },
+  /* the plain word bands (9 Dec), for the gate that proves each ladder never reads worse as its number gets better */
+  plain: function () { return { nose: noseWords, air: airWords, glide: glideWords, aim: aimWords,
+    dips: dipWords, shown: numbersShown() }; },
   whistle: function () { return { earned: whistleEarned(), used: G.whistled,
     shown: !document.getElementById('btnWhistle').hidden, flying: G.flying }; },
   earnWhistle: function () { SAVE.medals['gym-far'] = 'silver'; },

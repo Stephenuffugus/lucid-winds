@@ -161,6 +161,13 @@ const spec = (page) => page.evaluate(() => AIRWORTHY_TEST.spec());
   await tap(page, '#btnTrimDone');
   await page.evaluate(() => AIRWORTHY_TEST.finish());
   await waitFrames(page, 2);
+  /* ⛔ PLAIN WORDS UNTIL THE WORKSHOP (9 Dec): this session never opened it, so the card keeps one number and says
+     the two landings in words. Then the Workshop counts as opened and the same throw gives the numbers below. */
+  const b0 = await page.evaluate(() => document.getElementById('resultLine').textContent);
+  say(/It bounced on the floor, then\slanded\./.test(b0) && !/Down at/.test(b0),
+    'before the Workshop the card says the bounce in words: "' + b0.replace(/\s+/g, ' ').slice(0, 140) + '"');
+  await page.evaluate(() => { AIRWORTHY_TEST.seen().shop = 1; AIRWORTHY_TEST.launch(8, 0.5); AIRWORTHY_TEST.finish(); });
+  await waitFrames(page, 2);
   const b = await page.evaluate(() => ({ r: AIRWORTHY_TEST.result(), line: document.getElementById('resultLine').textContent }));
   say(b.r && b.r.bounces === 1, 'the ball plane bounced once on the way to its landing (' + (b.r ? b.r.bounces : '?') + ')');
   say(/Down at [0-9.]+ m, up, and down again at [0-9.]+ m\./.test(b.line), 'and the card says so: "' + b.line.replace(/\s+/g, ' ').slice(0, 120) + '"');

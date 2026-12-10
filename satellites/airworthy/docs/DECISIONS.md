@@ -366,3 +366,108 @@ reading of the call on top of what exists:
   11.6 to 14.1 s, 8.6 to 23.2 m.
 - **Still weak, not changed:** the title is a menu of seven buttons with no plane on it; the goal (a plane that flies
   far) is shown one tap later, in the gym.
+
+## Plain words before the Workshop (2026-12-09, the tester's first corner throw)
+
+The tester's first throw as a corner game: "a pull-back-and-let-go throw flew 12.1 m and gave a clear result card.
+Good first throw", and one fault: "the top line reads 'elev 4 up · 4.5 g' and the result says 'glide 8 degrees'".
+
+- **What a new player is shown before the Workshop** (cleared save, by touch at 390x844 and 360x640, three throws of
+  the starting plane; the words as the page said them):
+  - the top line, on every field screen: `Not flown yet / pull back and let go · elev 4 up · 4.5 g`; in the air
+    `In the air / 1.6 m out, 1.6 m up · elev 4 up · 4.5 g`; landed `The Tumbler / best 11.9 m · elev 4 up · 4.5 g`.
+    "elev" is an abbreviation and a flying word, "4 up" is an angle in degrees, "g" is a unit abbreviation. At both
+    sizes the line wraps to a third row that begins with a dot.
+  - the result card: `It stalls, drops, catches, stalls again. Too much wing behind the weight.` (a flying word),
+    `Up, over, down, up again. Bend the elevators down a hair.` (a flying word), and under it
+    `11.9 m in 4.2 s, 2 stalls, glide 8 degrees` (units, a flying word, an angle). With the bouncy ball:
+    `Down at 3.2 m, up, and down again at 5.4 m.` (two numbers).
+  - in a challenge the top line carries the same `elev · g`, and the card the challenge's own score (`3.2 s`,
+    `0.42 m from the middle`, `Bronze wants 8 m`), which is the challenge and is left as it is.
+- **Met before the Workshop but not in the two places, so left as they are:** the aim line's label while the thumb
+  pulls (`23 degrees`, the throw); the result card's TRIM button and the trim sheet behind it (`Elevator 4 up`,
+  `Aileron straight`); HOW behind MORE (`Bend the elevators a hair`); the wind tunnel behind MORE (rows of the form `Glide 4.1 to 1`,
+  `Stalls at 14.2 deg`, `Loading 4 g`, and `TRIMMED ANGLE`); the floor's ruler (`5 m`).
+- **The change.** Until the Workshop has been opened once, the top line is the plane in words on a row of its own
+  (`Not flown yet / pull back and let go / nose a little up · light paper`) and a free flight's card keeps one number,
+  the distance (`11.8 m, in the air a good while. A gentle glide down, with dips on the way.`). The porpoise line is
+  `Up, over, down, up again. Tap TRIM and bend the back of the wings down a hair.` and the tumbler's
+  `It hangs, drops, catches, hangs again. Too much wing behind the weight.`; the ball says
+  `It hit the floor, bounced up, and came down again.` The names (The Porpoise, The Tumbler) stay.
+- **What "opened" means.** `SAVE.seen.shop`, set the first time `shopStart` runs (THE WORKSHOP, or a shared plane's
+  link, which opens it). A save from before today has no such flag, so a save that holds a plane on the shelf, or
+  whose shelf counter is past one (a plane was folded and later deleted), counts as opened: a returning player who
+  has folded a plane sees exactly the old lines. A returning player who opened the Workshop and never finished a plane
+  sees the plain words until the next time they open it. No version step: `seen` has always been a free bag.
+- **The bands** (each word is one number's, fixed, written in `noseWords`, `weightWords`, `airWords`, `glideWords`,
+  `dipWords`, picked off the sim's own flights of the starting plane and the six archetype folds, 1,463 throws):
+
+  | Number | Band | Words |
+  |---|---|---|
+  | elevator, as the trim sheet sets it | 0 / 1 to 2 / 3 to 5 / 6 to 8 / 9 to 12, up or down | nose level / a hair / a little / (none) / way, then up or down: `nose a little up` |
+  | weight, grams | under 5.5 / 5.5 to 8 / 8 to 15 / 15 and over | light paper / a bit heavy / heavy / very heavy |
+  | seconds in the air | under 1.5 / 1.5 to 3 / 3 to 4.5 / 4.5 and over | down in a blink / in the air a short while / a good while / a long, long while |
+  | the whole flight's slope, degrees | under 6 / 6 to 10 / 10 to 15 / 15 to 25 / 25 and over | a long flat glide / a gentle glide down / a steep glide down / a dive for the floor / a steep drop to the floor |
+  | stalls | 0 / 1 / 2 to 3 / 4 and over | (nothing) / with a dip on the way / with dips on the way / dipping all the way |
+
+  Why these: a bare sheet with one nose fold is 4.5 g and folds and a locked nose reach 6.5, a doodad up to 49.5; the
+  lawn dart is down in about 1.1 s, a cruiser about 2.6, a floater 4.4; the slope is measured from a hand at 1.6 m
+  to the floor, so 6 degrees is about 15 m and 25 degrees about 3.4 m, and flatter is always farther; the starting
+  plane stalls once or twice on almost every throw, which is why the dip words have three rungs above none.
+- **"A better throw never reads worse", per thing said.** Farther (a flatter slope) never reads a worse glide word,
+  longer in the air never a shorter time word, fewer stalls never more dips. A throw that went farther and stalled
+  more says both, because both are true and the stalls are the thing the trim fixes. `test/throw.mjs` walks each
+  ladder end to end through the page and fails if a rung is skipped, unknown or out of order, and throws the same
+  throw twice and wants the same card word for word.
+- **Left as it was, on purpose:** the live readout in the air (`3.9 m out, 3.3 m up`) is how far and how high, in
+  metres like the card's one number; challenge cards and the challenge's line on top (`gold at 12 m`) are the
+  challenge's score; the aim line's `23 degrees` is the throw. These were not mine to change and are the owner's
+  call (NOTES of job 311).
+
+## Three rows, no lone word, no angle (2026-12-09, job 320, the director's ruling on job 311)
+
+- **The top line is never taller than it was.** Job 311's plain top line was four rows (`The Tumbler / best 11.9 m /
+  nose a little up · / light paper`) where main's was three, and at 390 x 844 "light paper" sat on the gym's roof line.
+  Before the Workshop the paper's weight is now not said at all (a new player has one paper; "light paper" told them
+  nothing), so the plain top line is three fixed rows: the name, the line, the nose (`The Tumbler / best 11.9 m /
+  nose a little up`). `weightWords` is gone. Once the Workshop has been opened the line is main's, `elev 4 up · 4.5 g`.
+- **The roof never cuts the readout.** At 360 x 640 the gym's roof line is drawn at about 60 px and the readout's
+  third row runs from 57 to 77, so the line went through its letters, on main as well. `fitCanvas` now measures the
+  bottom of the readout's third row once per fit (portrait only) and the roof is drawn no higher than 4 px under it.
+  At 390 x 844 the roof was already under the third row and does not move; in landscape nothing changes.
+- **No card ends on one word alone.** "A steep drop to the floor, with a dip on the way." was 312 px of the 311 px
+  card at 390 and left "way." alone on its last row. The rungs are shorter now, same bands, same order:
+  slope `a long flat glide / a gentle glide down / a steep glide down / a dive for the floor / a steep drop`;
+  stalls `(nothing) / with one dip / with some dips / with lots of dips`; the ball `It bounced on the floor, then
+  landed.` (it can bounce more than once, so no "once"). The longest sentence the two ladders make is about 250 px in
+  the widest font a test box draws, and the card holds 285 at 360. Belt and braces: before the Workshop every
+  sentence the card says (the archetype line too) holds its last two words together with a no-break space
+  (`keepTwo`), so a phone with a wider font breaks one word earlier instead of leaving one alone. Every combination
+  was walked on the page at 360 and 390 (job 320 NOTES). A returning player's card is main's, unchanged.
+- **The two places job 311 left, the director's ruling, both only until the Workshop has been opened once.**
+  (a) While pulling back the aim line under the meter said `23 degrees`; now it says how the throw points, from fixed
+  bands of the same rounded angle (the arm reaches 10 down to 40 up): 3 or more down `aimed low`, 2 down to 4 up
+  `aimed level`, 5 to 24 up `aimed up`, 25 and over `aimed high` (`aimWords`). The arrow is unchanged.
+  (b) The trim sheet's labels say what is bent and what it does: `Elevator` is `Back of the wings`, `Aileron` is
+  `Turn`. The values keep their number with up or down (left or right), `4 up`, `straight`, because that number is
+  what the thumb moves. A returning player (a plane on the shelf, or the Workshop opened) sees `23 degrees`,
+  `Elevator` and `Aileron` as on main. The Workshop's own dials are not touched.
+
+## The plane first (2026-12-10, job 348, a stranger's first ten seconds)
+
+- **The title shows the plane and says the game.** A stranger saw "AIRWORTHY / Every crease counts." over pale rays
+  and three buttons, and no plane. The title now draws the starting plane with the game's own plan view
+  (`drawTitlePlane` calls `drawPlanView`: its ink, paper and crease blue), still, 200 x 120, and says
+  "Fold a paper plane and throw it far." in ink (eight words). "Every crease counts." stays under it. Nothing moves.
+- **The gym's plane wears an ink rim until the first pull** (`planeHint`, passed to `drawPlaneAt` as `bold`): a slow
+  breath of about three seconds, or a steady rim under Reduce motion. Never once a plane has flown, never in a
+  challenge, gone at the first pull. Only the home plane before a first pull takes the branch.
+- **Before any plane has flown the top line says only "Pull back and let go"**, one row, in ink (10.7 to 1).
+  `SAVE.seen.flown` decides, so a returning player sees the three rows of job 320 as before.
+- **The challenges' BACK is at the top on a sticky paper band** (was at the foot of eleven cards); each card's lines
+  are 13 px (were 11.8), pencil on the card at 5.1 to 1.
+- **The result card says "Your best throw yet." when a throw beats the last best, and only then.** A free throw beats
+  the best at this place this visit (the first throw there beats nothing); a challenge beats its saved score.
+- **Not done: "How to play" on the title.** `test/layout.mjs` asserts the title holds three doors and MORE and fits
+  320 x 568; a fifth button fails both, and that test is not one of the files this branch may change. How stays under
+  MORE. A later pass that may touch layout.mjs can add it (and must find 4 px at 320 x 568).

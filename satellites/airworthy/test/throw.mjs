@@ -18,11 +18,36 @@ const { fails, say } = reporter();
 for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   const { browser, page, errors } = await open(s.base, { width: W, height: H, deviceScaleFactor: 1 });
 
+  /* job 348: the first screen shows a paper plane, drawn in the game's own ink, and says the game in nine words or fewer */
+  const first = await page.evaluate(() => {
+    const cv = document.getElementById('titlePlane'), says = document.getElementById('titleSays');
+    if (!cv || !says) return { ink: 0, words: 0, w: 0 };
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let ink = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] < 90 && d[i + 1] < 90) ink++;
+    const r = cv.getBoundingClientRect();
+    return { ink: ink, words: says.textContent.trim().split(/\s+/).length, w: r.width, text: says.textContent };
+  });
+  say(first.ink > 200 && first.w >= 160, tag + ': the title shows the folded plane (' + first.ink + ' ink pixels, ' + Math.round(first.w) + ' px wide)');
+  say(first.words > 0 && first.words <= 9 && /plane/i.test(first.text), tag + ': and says the game in ' + first.words + ' words');
+
   const play = await centre(page, '#btnFly');
   say(!!play && play.h >= 56 && play.onTop, tag + ': the way into the gym is a 56 px target');
   await tap(page, '#btnFly');
   await waitFrames(page, 2);
   say(await page.evaluate(() => AIRWORTHY_TEST.screen()) === 'field', tag + ': and it opens the gym');
+  /* job 348: before the first throw the top line says only what to do, at 4.5 to 1 or better on the paper */
+  const top0 = await page.evaluate(() => {
+    const h = document.getElementById('hud'), t = h.firstElementChild || h;
+    const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((v) => { v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+    const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+    const pr = parseInt(paper.slice(1, 3), 16), pg = parseInt(paper.slice(3, 5), 16), pb = parseInt(paper.slice(5, 7), 16);
+    const a = lum(getComputedStyle(t).color), b = lum('rgb(' + pr + ',' + pg + ',' + pb + ')');
+    return { text: h.textContent.trim(), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+  });
+  say(/^pull back and let\s+go$/i.test(top0.text) && top0.ratio >= 4.5,
+    tag + ': before the first throw the top line says only what to do ("' + top0.text + '", ' + top0.ratio.toFixed(2) + ' to 1)');
 
   /* ---- the first throw is taught AT THE PLANE (Sep 06: "it doesn't give you
      any kind of tutorial or explanation on throwing"; the hud's thirteen pixel
@@ -102,7 +127,24 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   }));
   say(card.on, tag + ': the card comes up when it lands');
   say(/^The /.test(card.name), tag + ': with the archetype on it ("' + card.name + '")');
-  say(/\d+\.\d m in \d+\.\d s/.test(card.line), tag + ': and how far and how long');
+  /* ⛔ PLAIN WORDS UNTIL THE WORKSHOP (9 Dec). This wanted "11.9 m in 4.2 s" until the tester's first corner
+     throw: a new player's card keeps ONE number, the distance, and says how long and how it came down in words.
+     The numbers come back once the Workshop has been opened, which is asserted at the end of this session. */
+  say(/\d+\.\d m, (down in a\sblink|in the air a (short|good|long, long)\swhile)\./.test(card.line),
+    tag + ': and how far and how long, in words ("' + card.line + '")');
+  say((card.line.match(/\d+(\.\d+)?/g) || []).length === 1 && !/degree|stall|elevator|\d s\b/i.test(card.line),
+    tag + ': with one number on it, no angle and no flying word');
+  {
+    const hud = await page.evaluate(() => document.getElementById('hud').textContent);
+    say(/nose (level|a hair|a little|way|up|down)/.test(hud) && !/elev|\d g\b/.test(hud),
+      tag + ': and the top line says the plane in words ("' + hud + '")');
+    /* ⛔ THREE ROWS, NEVER FOUR (job 320): "nose a little up · light paper" made the top line a row taller than
+       main's and put "light paper" on the gym's roof line. Before the Workshop the paper's weight is not said. */
+    const rows = await page.evaluate(() => { const h = document.getElementById('hud');
+      return h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight); });
+    say(!/paper|heavy/.test(hud) && rows <= 3.05, tag + ': with no weight in it, and at most three rows ('
+      + rows.toFixed(2) + ')');
+  }
   for (const sel of ['#btnTrim', '#btnAgain', '#btnResultDone']) {
     const r = await centre(page, sel);
     say(!!r && r.h >= 48 && r.onTop, tag + ' ' + sel + ' is a 48 px target on top');
@@ -139,6 +181,13 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   await waitFrames(page, 2);
   const dial = await centre(page, '#dialElev');
   say(!!dial && dial.h >= 48 && dial.onTop, tag + ': the elevator dial is a 48 px target');
+  {
+    /* ⛔ THE DIRECTOR'S RULING (job 320): before the Workshop the trim sheet names what is bent, not "Elevator",
+       and the value keeps its number with up or down, because that number is what the thumb moves */
+    const lab = await page.evaluate(() => ['lblElev', 'valElev', 'lblAil'].map(id => (document.getElementById(id) || {}).textContent));
+    say(lab[0] === 'Back of the wings' && /^(\d+ (up|down)|level)$/.test(lab[1]) && lab[2] === 'Turn',
+      tag + ': before the Workshop the trim sheet says what is bent, with the number ("' + lab.join(' / ') + '")');
+  }
   /* a range input is moved by a real drag along it */
   /* ⛔ this bend was minus two until post stall drag went into the model and the
      starting plane's elevator came down from six to four with it. A stalled
@@ -207,6 +256,86 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
   say(await page.evaluate(() => AIRWORTHY_TEST.state().flying),
     tag + ': and one finger still throws it after all that');
   await page.evaluate(() => { AIRWORTHY_TEST.finish(); });
+
+  /* ---- the same throw reads the same, and after the Workshop the numbers are back (9 Dec) ---- */
+  const twice = await page.evaluate(() => {
+    const read = () => { AIRWORTHY_TEST.toField(); AIRWORTHY_TEST.launch(8, 0.5); AIRWORTHY_TEST.finish();
+      return document.getElementById('resultLine').textContent; };
+    return [read(), read()];
+  });
+  say(twice[0] === twice[1] && twice[0].length > 10, tag + ': the same throw twice reads the same, word for word');
+  /* the bands: every plain word is one of a fixed ladder of one number, and along the ladder a better number never
+     reads worse (farther is flatter, longer up is longer, fewer stalls is fewer dips) */
+  if (tag === 'portrait') {
+    const lad = await page.evaluate(() => {
+      /* a page without a ladder FAILS here, by name, rather than stopping the gate (job 320 ran it on main) */
+      const P = AIRWORTHY_TEST.plain ? AIRWORTHY_TEST.plain() : {}, out = {}, walk = (k, f, from, to, step) => {
+        if (typeof f !== 'function') { out[k] = ['(no ' + k + ' words on this page)']; return; }
+        const seen = []; for (let x = from; step > 0 ? x <= to + 1e-9 : x >= to - 1e-9; x += step) seen.push(f(x));
+        out[k] = seen; };
+      walk('glide', P.glide, 90, -10, -0.25);   /* steep to flat: must climb the ladder */
+      walk('air', P.air, 0, 12, 0.05);          /* short to long */
+      walk('dips', P.dips, 8, 0, -1);           /* many stalls to none */
+      walk('noseUp', P.nose, 0, 12, 1); walk('noseDown', P.nose, 0, -12, -1);
+      walk('aim', P.aim, -10, 40, 0.25);        /* the arm's whole reach, down to up */
+      return out;
+    });
+    const LADDERS = {
+      glide: ['a steep drop', 'a dive for the floor', 'a steep glide down', 'a gentle glide down', 'a long flat glide'],
+      air: ['down in a blink', 'in the air a short while', 'in the air a good while', 'in the air a long, long while'],
+      dips: [', with lots of dips', ', with some dips', ', with one dip', ''],
+      noseUp: ['nose level', 'nose a hair up', 'nose a little up', 'nose up', 'nose way up'],
+      noseDown: ['nose level', 'nose a hair down', 'nose a little down', 'nose down', 'nose way down'],
+      aim: ['aimed low', 'aimed level', 'aimed up', 'aimed high']
+    };
+    for (const k of Object.keys(LADDERS)) {
+      const rank = lad[k].map(w => LADDERS[k].indexOf(w));
+      const known = rank.every(r => r >= 0), climbs = rank.every((r, i) => !i || r >= rank[i - 1]);
+      const used = new Set(rank).size === LADDERS[k].length;
+      say(known && climbs && used, 'the ' + k + ' words are a fixed ladder walked in order, every rung reached ('
+        + (known ? [...new Set(lad[k])].join(' / ') : 'an unknown word: ' + lad[k].find(w => LADDERS[k].indexOf(w) < 0)) + ')');
+    }
+  }
+  {
+    /* job 348: a new best is said on the card itself, and only then; the card's body reads at 4.5 to 1 or better */
+    const best = await page.evaluate(() => {
+      const b = document.getElementById('resultBest'), shown = () => !!b && !b.hidden && b.getBoundingClientRect().height > 0;
+      AIRWORTHY_TEST.toField(); AIRWORTHY_TEST.launch(8, 0.15); AIRWORTHY_TEST.finish();
+      const first = shown();
+      AIRWORTHY_TEST.launch(8, 0.5); AIRWORTHY_TEST.finish();
+      const second = shown(), text = b ? b.textContent : '';
+      AIRWORTHY_TEST.launch(8, 0.15); AIRWORTHY_TEST.finish();
+      const third = shown();
+      const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((v) => { v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+      const card = document.getElementById('resultCard'), bg = lum(getComputedStyle(card).backgroundColor);
+      const ratio = (el) => { const a = lum(getComputedStyle(el).color); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05); };
+      return { first, second, third, text, line: ratio(document.getElementById('resultLine')), best: b ? ratio(b) : 0 };
+    });
+    say(best.first === false && best.second === true && best.third === false && /best/i.test(best.text),
+      tag + ': the card says a new best only when a throw beats the last best (' + [best.first, best.second, best.third].join(' / ')
+      + ', "' + best.text + '")');
+    say(best.line >= 4.5 && best.best >= 4.5, tag + ': and its words read at ' + best.line.toFixed(2) + ' and ' + best.best.toFixed(2) + ' to 1');
+  }
+  const opened = await page.evaluate(() => {
+    AIRWORTHY_TEST.shopStart(); AIRWORTHY_TEST.toField(); AIRWORTHY_TEST.launch(8, 0.5); AIRWORTHY_TEST.finish();
+    return { line: document.getElementById('resultLine').textContent, hud: document.getElementById('hud').textContent,
+      seen: AIRWORTHY_TEST.seen().shop, kept: JSON.parse(localStorage.getItem('lw_airworthy_v1')).seen.shop };
+  });
+  say(/\d+\.\d m in \d+\.\d s/.test(opened.line) && /glide \d+ degrees/.test(opened.line) && /elev \d+ up/.test(opened.hud),
+    tag + ': once the Workshop has been opened the card and the top line give the numbers ("'
+    + opened.line + '" / "' + opened.hud + '")');
+  say(opened.seen === 1 && opened.kept === 1, tag + ': and the save remembers that it was opened');
+  {
+    /* and the trim sheet is main's again: Elevator and Aileron, as the Workshop calls them */
+    await tap(page, '#btnTrim');
+    await waitFrames(page, 2);
+    const lab = await page.evaluate(() => ['lblElev', 'lblAil'].map(id => (document.getElementById(id) || {}).textContent));
+    say(lab[0] === 'Elevator' && lab[1] === 'Aileron', tag + ': and the trim sheet says Elevator and Aileron again ("'
+      + lab.join(' / ') + '")');
+    await tap(page, '#btnTrimDone');
+    await page.evaluate(() => AIRWORTHY_TEST.finish());
+  }
 
   say(errors.length === 0, tag + ': nothing landed on the console' + (errors.length ? ': ' + errors[0] : ''));
   await browser.close();
@@ -301,6 +430,46 @@ for (const [W, H, tag] of [[667, 375, 'landscape'], [375, 667, 'portrait']]) {
     say(P.errors.length === 0, tag + ': nothing landed on the console in the picker' + (P.errors.length ? ': ' + P.errors[0] : ''));
     await P.browser.close();
   }
+}
+
+/* ---- job 348: THE CHALLENGES HAVE A WAY BACK IN REACH. BACK was at the foot of an eleven card list, well under the
+   fold at 390, and each card's lines were 11.8 px. On a phone's first screen, then with the list scrolled to its foot. ---- */
+for (const [W, H] of [[360, 640], [390, 844]]) {
+  const tag = W + 'x' + H;
+  const C = await open(s.base, { width: W, height: H, deviceScaleFactor: 1 });
+  await tap(C.page, '#btnChallenges');
+  await waitFrames(C.page, 2);
+  const reach = () => C.page.evaluate(() => {
+    const b = document.getElementById('btnChallengesBack');
+    if (!b) return null;
+    const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { h: r.height, w: r.width, inView: r.top >= 0 && r.bottom <= window.innerHeight && r.height > 0,
+      onTop: !!top && (top === b || b.contains(top)) };
+  });
+  const r0 = await reach();
+  await C.page.evaluate(() => { const sc = document.getElementById('scrChallenges'); sc.scrollTop = sc.scrollHeight; });
+  await waitFrames(C.page, 2);
+  const r1 = await reach();
+  const scrolled = await C.page.evaluate(() => document.getElementById('scrChallenges').scrollTop);
+  say(!!r0 && !!r1 && r0.inView && r0.onTop && r1.inView && r1.onTop && r0.h >= 48 && r0.w >= 48,
+    tag + ': the challenges\' BACK is on the screen without scrolling and stays there as the list scrolls ('
+    + (r0 ? Math.round(r0.w) + ' x ' + Math.round(r0.h) : 'none') + ', scrolled ' + scrolled + ' px)');
+  const lines = await C.page.evaluate(() => {
+    const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((v) => { v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+    let px = 99, ratio = 99;
+    document.querySelectorAll('.ch-card .sub, .ch-card .best').forEach((e) => {
+      const cs = getComputedStyle(e), a = lum(cs.color), bg = lum(getComputedStyle(e.closest('.ch-card')).backgroundColor);
+      px = Math.min(px, parseFloat(cs.fontSize)); ratio = Math.min(ratio, (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05));
+    });
+    return { px, ratio };
+  });
+  say(lines.px >= 13 && lines.ratio >= 4.5, tag + ': each card\'s lines are ' + lines.px.toFixed(1) + ' px at ' + lines.ratio.toFixed(2) + ' to 1');
+  await tap(C.page, '#btnChallengesBack');
+  await waitFrames(C.page, 2);
+  say(await C.page.evaluate(() => AIRWORTHY_TEST.screen()) === 'title', tag + ': and BACK goes to the title');
+  say(C.errors.length === 0, tag + ': nothing landed on the console on the challenges' + (C.errors.length ? ': ' + C.errors[0] : ''));
+  await C.browser.close();
 }
 
 s.close();
