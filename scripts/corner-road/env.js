@@ -57,5 +57,5 @@ function makePage(opts){
   const ctx = vm.createContext(win);
   return { win, ctx, log, ls, run(code, name){ return vm.runInContext(code, ctx, { filename: name || 'page.js' }); } };
 }
-function flush(){ return new Promise(r => setTimeout(r, 25)); }
+function flush(){ return new Promise(r => setTimeout(r, 12)); }
 module.exports = { makePage, flush, makeStore };
