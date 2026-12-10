@@ -1578,7 +1578,9 @@ function drawHUD(t){
   // score
   ctx.fillStyle='#e8dcc8'; ctx.font='800 '+hq(15,15)+'px sans-serif'; ctx.fillText(S.score.toLocaleString(), R, 50); if(tight) scoreW=ctx.measureText(S.score.toLocaleString()).width;
   // level
-  ctx.textAlign='center'; ctx.fillStyle='#8a9178'; ctx.font='700 '+hq(13,14)+'px sans-serif';
+  /* job 342: the level's name in the bar's own cream at 82 percent (was the muted #8a9178, 5.5 to 1 on the dark band;
+     now about 9 to 1), still quieter than the full cream score beside it */
+  ctx.textAlign='center'; ctx.fillStyle='rgba(232,220,200,0.82)'; ctx.font='700 '+hq(13,14)+'px sans-serif';
   var hudLabel = (S.mode==='endless') ? ('∞ Endless '+(S.endlessN+1)+' · '+curLevelName()) : ((S.levelIndex+1)+'/'+LEVELS.length+' · '+curLevelName());
   if(tight) hudFit(hudLabel, S.lives>6?170:24+S.lives*20, R-coinW-10, 20); else ctx.fillText(hudLabel, VW/2, 20);
   // active powerup icons

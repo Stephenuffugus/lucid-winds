@@ -107,6 +107,8 @@ html.upright body:has(#hud:not(.hidden)) .lwfb-tip{display:none!important}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-weight:700;font-size:14px;letter-spacing:.02em;min-height:48px;min-width:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,border-color .12s}
 .btn:active{transform:scale(.96)} .btn.primary{background:linear-gradient(120deg,var(--p1),var(--accent));color:#05060e;border:0}
 .btn.ghost{background:transparent} .btn.wide{width:100%}
+/* job 342: Resume is one colour, as the pause screen's other buttons are (the two colour band read as half drawn) */
+#btnResume.btn.primary{background:var(--p1)}
 .sec-title{font-family:var(--fmono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim);margin:14px 2px 2px;display:flex;justify-content:space-between;align-items:center}
 .back-x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:22;width:48px;height:48px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:20px;display:flex;align-items:center;justify-content:center}
 
