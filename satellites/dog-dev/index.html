@@ -17,8 +17,8 @@
 //   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
 // bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
 (function () {
-  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5187508,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
-  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '1396d04ce1';
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5201540,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '49514643c3';
   var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
   var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
   window.bbFetch = own;
@@ -208,6 +208,13 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #status .hint{font-size:13px;color:rgba(241,230,210,.66);margin:0}
 #status .turn{display:none}
 @media (orientation:portrait){#status .turn{display:block}}
+/* (11k take, STORY's ask) HELD UPRIGHT IN PLAY: the turn line over the picture, and nothing under it to press (the game's own buttons are
+   drawn in the canvas, so a cover takes them away). Only on a touch screen (a tall desktop window is not a phone), and only once the
+   loading card is gone (it has its own line). The game runs on behind it: turned back, nothing is lost. */
+#turn{display:none;position:fixed;inset:0;z-index:6;background:#1B1714;color:#F1E6D2;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;touch-action:none}
+#turn p{margin:0;font-size:24px;line-height:1.3;font-weight:700;max-width:300px}
+#turn svg{width:84px;height:84px}
+@media (orientation:portrait) and (pointer:coarse){html.bb-up #turn{display:flex}}
 #status .notice{display:none;max-width:420px;background:#4A2E2A;border:1px solid #8C4A3E;border-radius:12px;padding:14px 16px}
 #status a{color:#E3A857;display:inline-flex;align-items:center;min-height:48px;padding:0 12px}
 #devbar{position:fixed;left:max(4px,env(safe-area-inset-left));top:max(2px,env(safe-area-inset-top));z-index:3}
@@ -282,6 +289,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
     <button class="round" id="t-full" type="button" aria-label="Full screen" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 </div>
+<div id="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="#E3A857" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="4"/><path d="M12 50c6 6 18 8 28 4M36 50l4 4-4 4"/></svg><p>Turn your phone on its side to play</p></div>
 <div id="status">
   <svg class="paw" viewBox="90 115 332 290" aria-hidden="true"><g fill="#E3A857"><ellipse cx="256" cy="318" rx="82" ry="70"/><ellipse cx="166" cy="222" rx="34" ry="44"/><ellipse cx="226" cy="178" rx="34" ry="46"/><ellipse cx="290" cy="178" rx="34" ry="46"/><ellipse cx="348" cy="222" rx="34" ry="44"/></g></svg>
   <h1>Biscuit Bandit</h1>
@@ -587,7 +595,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5187508,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5201540,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -609,11 +617,11 @@ const engine = new Engine(GODOT_CONFIG);
     };
     var there = function () {
       if (!status) return;
-      status.remove(); status = null; window.bbUp();
+      status.remove(); status = null; document.documentElement.classList.add('bb-up'); window.bbUp();
       // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
       // 40 MB to put away, and the start needs the phone to itself.
-      if ('serviceWorker' in navigator && 'f4270b8a4e'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js?v=f4270b8a4e').catch(function () {});
+      if ('serviceWorker' in navigator && '22eb609f63'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=22eb609f63').catch(function () {});
       }
     };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;
