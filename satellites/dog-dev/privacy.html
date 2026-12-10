@@ -10,30 +10,76 @@
  body{background:#1B1714;color:#F1E6D2;font:400 16px/1.65 ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
       padding:32px 20px 64px;max-width:680px;margin:0 auto;-webkit-text-size-adjust:100%;overflow-wrap:break-word}
  h1{font-size:26px;letter-spacing:.02em;margin-bottom:4px;color:#F6D9A0}
- .sub{color:#A8987F;font-size:14px;margin-bottom:28px}
+ .sub{color:#A8987F;font-size:15px;margin-bottom:28px}
  h2{font-size:17px;margin:26px 0 8px;color:#E3A857}
+ h3{font-size:16px;margin:20px 0 8px;color:#F6D9A0}
  p,li{color:#E2D6C0;margin-bottom:10px}
  ul{padding-left:22px}
+ code{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#F6D9A0;background:#2A221C;border-radius:6px;padding:1px 6px;white-space:nowrap}
  .lead{background:#2A221C;border:1px solid rgba(227,168,87,.34);border-radius:14px;padding:16px 18px;margin:18px 0}
  a{color:#E3A857}
  .back{display:inline-flex;align-items:center;margin-bottom:22px;padding:10px 16px;min-height:48px;border:1px solid rgba(227,168,87,.34);border-radius:14px;text-decoration:none;color:#F1E6D2;background:#2A221C;font-weight:700}
- footer{margin-top:36px;color:#A8987F;font-size:13px}
- #licences{margin-top:40px}
+ footer{margin-top:36px;color:#A8987F;font-size:15px}
+ #font-licence,#licences{margin-top:40px}
  .lic{display:inline-flex;align-items:center;min-height:48px}
- pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#CBBFA9;background:#231D18;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+ pre{white-space:pre-wrap;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#CBBFA9;background:#231D18;border-radius:10px;padding:12px;overflow-wrap:anywhere}
 </style></head><body>
 <a class="back" href="./">‹ Back to the game</a>
 <h1>Biscuit Bandit · Privacy Policy</h1>
-<div class="sub">Last updated 4 December 2026 · Sky Wolf Studio · In development, version 0.1.0</div>
+<div class="sub">Last updated 10 December 2026 · Sky Wolf Studio · In development, version 0.1.0</div>
 <div class="lead">
   <strong>Biscuit Bandit runs in your browser. It collects nothing about you and sends nothing anywhere.</strong>
   There are no accounts, no analytics, no advertising, no crash reporting and no purchases.
 </div>
 <h2>What the game stores, and where</h2>
-<p>This early version stores nothing about you. Your browser keeps a copy of the game's own files, so the game starts
-faster next time and works without a connection. Clearing this site's data in your browser's settings removes that copy.
-When the game starts to remember things (your settings, how far you have got), they will stay on your device only,
-and this page will name every one of them.</p>
+<p>The game keeps a few things so you can carry on where you stopped. They stay in the browser on this device. They are
+never sent to us or to anyone else, and none of them says who is playing. Here is every one, with its name in the
+browser.</p>
+<h3>Your game</h3>
+<ul>
+<li><code>bb_story_v1</code> Your saved evening: the dog you chose, where the dog is, the time of day in the game, your
+friends, your missions, what the game has taught you and the things you have moved. It also holds the real date and time
+you finished a mission. The game saves it while you play.</li>
+<li><code>bb_story_v1_bench</code> and <code>bb_story_v1_crow</code> The same, for two test places: the Quest bench and
+The crow. Only if you play there.</li>
+</ul>
+<h3>Your settings</h3>
+<ul>
+<li><code>bb_muted</code> Sound on or off.</li>
+<li><code>bb_art</code> New look on or off.</li>
+<li><code>bb_music</code> Music on or off. Not used yet: this version has no songs.</li>
+</ul>
+<h3>For a quicker start</h3>
+<ul>
+<li><code>bb_card</code> A small picture of the title with your dog, to show you while the game loads.</li>
+<li><code>bb_hz</code>, <code>bb_wait_ms</code> and <code>bb_ready_ms</code> Three numbers: how fast this screen draws,
+and how long the last start took.</li>
+<li><code>bb_art_back</code> A note that you just changed the look. It goes as soon as the game is back.</li>
+</ul>
+<h3>In the browser's database, called <code>/userfs</code></h3>
+<ul>
+<li><code>kinds_choice.cfg</code> The dog you chose.</li>
+<li><code>story.json</code> A second copy of your saved evening. Only if you played an early version, or if the browser
+would not keep the first copy. The two test places may have one too.</li>
+</ul>
+<h3>The game's own files</h3>
+<p>Your browser keeps a copy of the game's own files, so the game starts faster next time and works without a connection.
+The names of these copies begin with <code>dog-dev-</code>.</p>
+<h3>Only on our test pages</h3>
+<p>Test pages have an address that ends in words like <code>?tune=1</code> or <code>?perf=1</code>.</p>
+<ul>
+<li><code>bb_feel</code> Four sliders for the controls. The game itself has no control settings to keep.</li>
+<li><code>bb_perf_probe</code> and <code>perf_probe.json</code> Written by a speed test, and wiped when the test ends.</li>
+<li>A Copy button puts a line of numbers on your clipboard, only when you press it.</li>
+</ul>
+<h2 id="remove">How to remove it</h2>
+<ul>
+<li><strong>Only the saved evening:</strong> on the title, press Play and then Start again. A new evening begins. Your
+dog and your settings stay.</li>
+<li><strong>Everything:</strong> clear the data for lucidwinds.com in your browser's settings. All the games on
+lucidwinds.com share that one store, so what they saved on this device goes too. This game has no other copy, so it
+cannot be brought back.</li>
+</ul>
 <h2>What the game sends</h2>
 <p>Nothing. The page and the game files come from the same address as this page. The game asks nothing of any other
 server, uses no outside fonts and loads nothing from anywhere else.</p>
@@ -45,9 +91,109 @@ vibration.</p>
 <h2>Open source</h2>
 <p>The game runs on the Godot Engine, which is free and open source. Its licence, and the licences of the parts the
 engine is built from, are copied in full at the end of this page. <a class="lic" href="#licences">Read the licences</a></p>
+<p>The game's lettering is Fredoka, a free font under the SIL Open Font License. Its licence is copied in full too.
+<a class="lic" href="#font-licence">Read the font's licence</a></p>
 <h2>Changes</h2>
 <p>If this policy changes, the date at the top changes with it, and the new version is posted at this address.</p>
 <footer>Sky Wolf Studio · lucidwinds.com</footer>
+<section id="font-licence">
+<h2>The font's licence</h2>
+<p>Fredoka, the font of the game's lettering. Copied from the file that comes with it.</p>
+<pre>Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</pre>
+</section>
 <section id="licences">
 <h2>The licences</h2>
 <p>Copied from the engine itself, as it ships in this game.</p>
