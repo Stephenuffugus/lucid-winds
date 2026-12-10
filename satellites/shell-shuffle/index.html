@@ -298,7 +298,7 @@
     <!-- build 20 -->
   </header>
 
-  <div class="status" id="status" aria-live="polite">Tap Start and find the ball</div>
+  <div class="status" id="status" aria-live="polite"><span data-press="Tap">Tap</span> Start and find the ball.</div>
   <div class="streak" id="streakEl"></div>
 
   <div class="stage">
@@ -320,9 +320,9 @@
 <div class="paused-overlay" id="helpOv">
   <h2>How to Play</h2>
   <div style="max-width:340px;text-align:left;font-size:16px;line-height:1.5;font-weight:700;color:var(--cream);">
-    <p style="margin:0 0 12px;">1. Tap <b>Start Game</b>. A ball hides under one cup.</p>
+    <p style="margin:0 0 12px;">1. <span data-press="Tap">Tap</span> <b>Start Game</b>. A ball hides under one cup.</p>
     <p style="margin:0 0 12px;">2. Watch closely as the cups shuffle around.</p>
-    <p style="margin:0 0 12px;">3. When they stop, tap the cup you think hides the ball.</p>
+    <p style="margin:0 0 12px;">3. When they stop, <span data-press="tap">tap</span> the cup you think hides the ball.</p>
     <p style="margin:0 0 12px;">4. Guess right to win coins. Each round adds a cup, shuffles faster, and pays more.</p>
     <p style="margin:0;">Spend coins in the <b>Shop</b> on new balls and cups. Come back daily to build your streak and unlock exclusives.</p>
     <p id="buildLine" style="margin:14px 0 0;font-size:12px;font-weight:600;opacity:.6;"></p>
@@ -446,6 +446,9 @@
 <script>
 (function(){
   "use strict";
+  /* the word for a press (job 342): a thumb taps, a mouse clicks. A phone or a tablet reads "Tap" exactly as before;
+     a computer whose main pointer is a mouse reads "Click". The page's own words carry data-press and are filled at boot. */
+  const press=low=>{ let w='Tap'; try{ if(!matchMedia('(pointer:coarse)').matches) w='Click'; }catch(e){} return low?w.toLowerCase():w; };
   const BUILD='v1.4';   /* shown small in How to play, so a phone can prove which build it holds; every art URL carries it */
   /* Astra's Midnight Cabinet (Part 1): art/s1, cut by tools/cut_art.py. The painted cups are 260 x 300 with their feet
      at 0.95 of the canvas (measured on the saved files, art/s1/art.json), so they stand on the line, never on the margin */
@@ -921,7 +924,8 @@
   function markCup(id, kind){ const m=wraps[id]&&wraps[id].querySelector('.cup-mark'); if(!m) return; m.className='cup-mark '+kind; m.textContent=kind==='ok'?'✓':''; }
   /* where the ball was, in words: left, middle, right for up to three cups, then "cup N of M" counted from the left */
   function whereWords(id){ const n=order.length, s=order.indexOf(id);
-    if(n<=3) return 'the '+(s===0?'left':(s===n-1?'right':'middle'))+' cup';
+    /* job 342: "It was the right cup" read as "the correct cup" when the player had picked wrong; say where it was */
+    if(n<=3) return s===0?'on the left':(s===n-1?'on the right':'in the middle');
     return 'cup '+(s+1)+' of '+n; }
   /* while a guess is wanted the cups are buttons (a name by position, never by contents; Enter and Space tap); otherwise not */
   let keyGuess=false;   /* the last guess came from a key: the next guess puts focus on the first cup */
@@ -996,7 +1000,7 @@
     const sd=$('tgSound'), vb=$('tgVibe'), mo=$('tgMotion');
     sd.setAttribute('aria-pressed', state.settings.sound!==false?'true':'false'); sd.textContent=state.settings.sound!==false?'On':'Off';
     vb.setAttribute('aria-pressed', state.settings.vibe!==false?'true':'false'); vb.textContent=state.settings.vibe!==false?'On':'Off';
-    mo.textContent=motionLabel(); mo.setAttribute('aria-label','Motion: '+motionLabel()+', tap to change');
+    mo.textContent=motionLabel(); mo.setAttribute('aria-label','Motion: '+motionLabel()+', '+press(true)+' to change');
     $('buildLine2').textContent='Build '+BUILD;
   }
   function openSettings(){ paintSettings(); $('settings').classList.add('open'); }
@@ -1022,7 +1026,7 @@
     const n=shuffleCount();
     for(let i=0;i<n;i++){ await gate(); doSwap(); SFX.slide(); await delay(swapDur()+25); }
 
-    setStatus('Where is the ball? Tap a cup');
+    setStatus('Where is the ball? '+press()+' a cup.');
     state.phase='guessing'; updatePause(); cupsAsButtons(true);
     const guess = await waitGuess();
     state.phase='reveal'; updatePause(); cupsAsButtons(false);
@@ -1037,7 +1041,7 @@
       const newBest = state.level>state.bestLevel;
       if(newBest) state.bestLevel=state.level;
       markCup(guess,'ok'); playFx(guess,'win'); if(newBest) confetti(); SFX.win(); setTimeout(()=>SFX.coin(),420);   /* one coin cue a round, never one per coin */
-      setStatus('Found it, +'+r, 'win'); vibe(35); hud(); save();
+      setStatus('Found it, +'+r+'.', 'win'); vibe(35); hud(); save();
       window._sbCapEarn&&window._sbCapEarn(3, "shell-shuffle:level_complete");/* 30/day cap */
       state.level++;
       await delay(1500);
@@ -1048,11 +1052,11 @@
       bodies[ballCup].classList.add('lifted'); wraps[ballCup].classList.add('good');
       ballEl.classList.add('show'); markCup(ballCup,'ok'); markCup(guess,'ring'); playFx(guess,'miss'); SFX.miss();
       /* one line: two wrapped under the lifted cups at 375 px; the level reached stays in the HUD (#lvl) */
-      setStatus('Not that one. It was '+whereWords(ballCup), 'lose'); vibe([25,60,25]);
+      setStatus('Not that one. It was '+whereWords(ballCup)+'.', 'lose'); vibe([25,60,25]);
       if(state.level>state.bestLevel) state.bestLevel=state.level;
       state.streak=0; state.phase='idle'; hud(); save(); updatePause();
       const back = Math.max(1, state.level - 1);
-      showBtn('Play Again (Lv '+back+')', ()=>startAt(back));
+      showBtn('Play again (Lv '+back+')', ()=>startAt(back));   /* one spelling with the card's own button (job 342) */
       await delay(700); if(state.phase==='idle') showResults(back);   /* the sheet after the reveal has been read; Play Again stays behind it.
          A quick tap on Play Again is already the next round: the sheet used to open over it, and its own button then ran a second round on the same cups */
     }
@@ -1081,7 +1085,7 @@
   function closeResults(){ $('results').classList.remove('open'); }
   async function share(){ const t=shareText();
     try{ if(navigator.share){ await navigator.share({text:t}); $('rNote').textContent='Shared'; return; } }catch(e){ if(e&&e.name==='AbortError') return; }
-    try{ await navigator.clipboard.writeText(t); $('rNote').textContent='Copied to your clipboard'; }catch(e){ $('rNote').textContent=t; } }
+    try{ await navigator.clipboard.writeText(t); $('rNote').textContent='Copied to your clipboard.'; }catch(e){ $('rNote').textContent=t; } }
   function startAt(lvl){ state.level=Math.max(1,lvl); state.streak=0; runCoins=0; runBest=0; round(); }
   function startGame(){ startAt(1); }
 
@@ -1184,7 +1188,7 @@
     const cb=$('claimBtn');
     if(dailyAvailable()){ cb.disabled=false; cb.textContent='Claim today  +'+DAILY_COINS[nextIdx]+' coins'; cb.onclick=doClaim; }
     else { cb.disabled=true; cb.textContent='Claimed ✓  come back tomorrow'; cb.onclick=null;
-      if(!$('claimNote').textContent) $('claimNote').textContent='Come back tomorrow to keep the streak'; }
+      if(!$('claimNote').textContent) $('claimNote').textContent='Come back tomorrow to keep the streak.'; }
     const wd=Math.min(state.daily.weekDays,7);
     $('wFill').style.width=Math.min(100,(wd/WEEK_GOAL)*100)+'%';
     $('wText').textContent=wd+' / '+WEEK_GOAL+' days'+(wd>=WEEK_GOAL?'  ✓ goal met':'');
@@ -1204,9 +1208,9 @@
     const s = state.daily.streak;
     const fig = STREAK_UNLOCK[s+1];
     if(fig) return {title:'Shell Shuffle 🔥', body:`1 more day for the ${FIGURE_NAME[fig]}. Keep your ${s} day streak going.`};
-    if(s>=2)   return {title:'Shell Shuffle 🔥', body:`Keep your ${s} day streak going. Play today`};
-    if(s===1)  return {title:'Shell Shuffle 🎁', body:`Your streak just started. Come back for day 2`};
-    return {title:'Shell Shuffle 🎁', body:`Your daily reward is ready. Tap to play`};
+    if(s>=2)   return {title:'Shell Shuffle 🔥', body:`Keep your ${s} day streak going. Play today.`};
+    if(s===1)  return {title:'Shell Shuffle 🎁', body:`Your streak just started. Come back for day 2.`};
+    return {title:'Shell Shuffle 🎁', body:`Your daily reward is ready. ${press()} to play.`};
   }
   function nextReminderTime(){
     const n=new Date();
@@ -1360,6 +1364,7 @@
     try{ await load(); }catch(e){ /* keep defaults and carry on */ }
     try{ refreshWeek(); if(checkUnlocks().length) save(); hud(); }catch(e){}
     showBtn('Start Game', startGame);
+    try{ document.querySelectorAll('[data-press]').forEach(e=>{ e.textContent=press(e.dataset.press==='tap'); }); }catch(e){}
     /* The Daily sheet used to open itself 450ms after boot, over the Start
        button the player was already reaching for. The 🎁 badge on the daily
        pill pulses when a reward is waiting; that is the invitation. */

@@ -176,6 +176,12 @@ if(!inTWA){
   .time-num.danger{animation:beat .5s ease-in-out infinite}
   @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
   .time-num.wait{font-size:26px;line-height:40px;letter-spacing:0}   /* the first round ever: the clock's own place says what starts it */
+  /* a held clock (job 342): one short line sits on the time bar and says why the clock stopped; it takes no room, so
+     nothing under a thumb moves when it goes */
+  .timer{position:relative}
+  .time-held{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);padding:2px 10px;border-radius:9px;background:var(--bg);
+    box-shadow:0 0 0 1px var(--line);font-family:var(--mono);font-size:12px;font-weight:700;line-height:17px;color:var(--ink);white-space:nowrap}
+  .time-held[hidden]{display:none}
   .time-track{height:11px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
   .time-fill{height:100%;width:100%;border-radius:6px;background:var(--ink);transform-origin:left;will-change:transform}
 
@@ -317,6 +323,7 @@ if(!inTWA){
   .sh-notes:not(:empty){margin-top:8px}
   .sh-note{text-align:center;font-family:var(--mono);font-size:12px;color:var(--coin);margin-top:4px}
   .prow.note{justify-content:center;color:var(--warn);text-align:center}
+  .prow.head{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);padding-bottom:4px}
   .sh-bar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:15px}
   .sh-bar div{height:100%;border-radius:5px;transition:width .45s ease}
   .sh-points{font-family:var(--mono);font-size:13px;color:var(--ink-dim)}
@@ -334,6 +341,13 @@ if(!inTWA){
     .sh-life{font-size:12px;line-height:15px;margin-bottom:4px}.sh-bar{height:6px;margin-bottom:5px}
     .sh-points{font-size:12px;line-height:16px}.prow{padding:1px 0}.sh-total{font-size:20px;line-height:22px;margin:3px 0 4px}.sh-stage:not(:empty){margin-top:14px}
   }
+  /* a round that cost a life (job 321): its life line is no smaller than the card's words and louder than its points total,
+     size and weight only; a kept round is drawn exactly as before */
+  #breakdown.lost .sh-life{font-size:20px;font-weight:800;line-height:24px}
+  #breakdown.lost .sh-total{font-size:18px;font-weight:700}
+  /* job 342: on a lost round the verdict ("Keep tuning", the card's title) is no louder than the life line: smaller, lighter */
+  #breakdown.lost .sh-close{font-size:17px;font-weight:700;line-height:1.2}
+  @media (max-height:720px){#breakdown.lost .sh-life{font-size:16px;line-height:19px}#breakdown.lost .sh-total{font-size:15px;line-height:19px}#breakdown.lost .sh-close{font-size:14px}}
   .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:320px;margin:4px auto 18px}
   .chip{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--ink-dim)}
   .chip .pair{display:flex;width:40px;height:24px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
@@ -448,7 +462,7 @@ if(!inTWA){
       <div class="hud-l"><button class="gmenu" id="gMenu" aria-label="Back to menu">‹ Menu</button><span class="label" id="modeLabel">DAILY</span><span class="levelv" id="levelVal">LEVEL 1</span><span class="goalsub" id="goalSub"></span></div>
       <div class="hud-r"><span class="score" id="scoreVal">0</span><span class="bestline" id="bestLine"></span><span class="lives" id="lives"></span></div>
     </div>
-    <div class="timer"><div class="time-num" id="timeNum">5.0</div><div class="time-track"><div class="time-fill" id="timerBar"></div></div></div>
+    <div class="timer"><div class="time-num" id="timeNum">5.0</div><div class="time-track"><div class="time-fill" id="timerBar"></div></div><div class="time-held" id="timeHeld" hidden></div></div>
     <div class="compare">
       <div class="cell"><div class="clabel">Target</div><div class="frame bd-hairline" id="targetFrame"><div class="swatch" id="targetSwatch"></div></div></div>
       <div class="cell"><div class="clabel">Yours</div><div class="frame bd-hairline" id="yoursFrame"><div class="swatch" id="yoursSwatch"></div></div></div>
@@ -588,12 +602,13 @@ const COPY={
   survived:"Level survived",
   lifeLost:n=>n>0?"Life lost · "+n+" remaining":"Life lost · run over",
   pts:{base:"Match points",lock:"Locked before time ran out",prec:"Precision bonus",speed:"Speed bonus",
+       lostHead:"Still added to your score",   /* job 310: a round that cost a life says so first; its points stand apart */
        timeout:"Time ran out: "+Math.round(CONFIG.score.timeoutMult*100)+"% of match points kept, no bonuses"},
   stage:s=>"★ Stage "+s.stg+" cleared · +"+s.bonus+" "+COIN_SVG+" · "+(s.gained>0?"Life restored · "+s.lives+" of "+CONFIG.lives:"Lives full"),
   livesHud:(n,max)=>"Lives "+n+" of "+max,
   runHdr:n=>"This run · "+n+(n===1?" round":" rounds"),
   runRow:(pct,word)=>pct+"% · "+word,
-  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",play:"Play",gotIt:"Got it",
+  nextRound:"Next round →",seeResults:"See results →",lockIt:"Lock it in",waiting:"Drag to start",held:"Drag to go on",heldWhy:"Paused while you were away",play:"Play",gotIt:"Got it",
   goalDone:r=>"Goal complete · +"+r+" coins",newBest:"New best! 🏆",
   notEnough:"Not enough coins",equipped:n=>n+" equipped",
   copied:"Copied to clipboard",cantCopy:"Couldn't copy on this browser",cantCopySelect:"Couldn't copy. Press and hold to select",
@@ -789,7 +804,7 @@ function startGame(mode){ac(); /* resume audio on user gesture */
   coachBar.classList.toggle("on",!!G.coach);screens.game.classList.toggle("coach",!!G.coach);
   applyEquippedBorder();show("game");nextRound();}
 function nextRound(){
-  G.cur=makeRound(G.rng,G.level,G.diff);G.guess={...G.cur.start};G.locked=false;G.idx++;
+  G.cur=makeRound(G.rng,G.level,G.diff);G.guess={...G.cur.start};G.locked=false;G.held=null;$("timeHeld").hidden=true;G.idx++;
   lockBtn.disabled=false;lockBtn.textContent=COPY.lockIt;G.notes=[];
   $("breakdown").classList.remove("show");
   timeNum.classList.remove("danger");
@@ -835,8 +850,9 @@ bindDrag(pad,(x,y)=>{G.guess.s=x;G.guess.v=1-y;padHandle.style.left=(x*100)+"%";
 bindDrag(strip,x=>{G.guess.h=x*360;stripHandle.style.left=(x*100)+"%";stripHandle.style.background=`hsl(${G.guess.h},100%,50%)`;
   pad.style.backgroundColor=`hsl(${G.guess.h},100%,50%)`;padHandle.style.background=rgbStr(hsv2rgb(G.guess.h,G.guess.s,G.guess.v));renderYours();});
 
-function startTimer(seconds){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.endT=performance.now()+G.dur;G.lastSec=999;
-  timeNum.classList.remove("wait");timeNum.textContent=seconds.toFixed(1);timerBar.style.transform="scaleX(1)";
+function startTimer(seconds,leftMs){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.held=null;$("timeHeld").hidden=true;   /* leftMs: a held clock going on (job 321) */
+  const left0=leftMs==null?G.dur:Math.min(G.dur,leftMs);G.endT=performance.now()+left0;G.lastSec=999;
+  timeNum.classList.remove("wait");timeNum.textContent=(left0/1000).toFixed(1);timerBar.style.transform="scaleX("+(left0/G.dur)+")";
   const tick=now=>{const left=Math.max(0,G.endT-now),f=left/G.dur;
     timerBar.style.transform="scaleX("+f+")";
     const col=f>CONFIG.timer.warnAt?"var(--ink)":f>CONFIG.timer.badAt?"var(--warn)":"var(--bad)";
@@ -846,13 +862,24 @@ function startTimer(seconds){cancelAnimationFrame(G.raf);G.dur=seconds*1000;G.en
     if(sInt!==G.lastSec){G.lastSec=sInt;if(sInt<=3&&sInt>=1){beep(880,0.05,0.05);buzz(28);}}
     if(left<=0){lockGuess(true);return;}G.raf=requestAnimationFrame(tick);};
   G.raf=requestAnimationFrame(tick);}
+/* HIDDEN MEANS STOPPED (9 Dec, job 321). The clock ran on behind a hidden page (another app, the phone locked): ten
+   seconds away came back to "time ran out" and, in Endless, a lost life. Now a running clock stops where it is when the
+   page is hidden, keeps its time left, says "Drag to go on" in its own place (as the first round's "Drag to start"
+   does), and goes on from that time at the next touch anywhere. Nothing else of the round changes. */
+function holdClock(){if(!G||G.locked||G.coachWait||G.held!=null||!G.endT||!screens.game.classList.contains("on"))return;
+  cancelAnimationFrame(G.raf);G.held=Math.max(0,G.endT-performance.now());
+  timeNum.classList.remove("danger");timeNum.style.color="var(--ink)";timeNum.textContent=COPY.held;timeNum.classList.add("wait");
+  const hw=$("timeHeld");hw.textContent=COPY.heldWhy;hw.hidden=false;}   /* job 342: the clock says why it waits; startTimer and a lock take it away */
+function goOnClock(){if(!G||G.held==null||G.locked)return;startTimer(G.cur.time,G.held);}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)holdClock();});
+document.addEventListener("pointerdown",goOnClock,true);   /* first, so a touch on LOCK IT IN locks with the time it had */
 
 const SQ=["⬛","🟨","🟩"];const tierFor=dE=>dE<=CONFIG.tiers.gold?2:dE<=CONFIG.tiers.green?1:0;
 function lockGuess(timeout){if(G.locked)return;G.locked=true;cancelAnimationFrame(G.raf);lockBtn.disabled=true;
   HUES_PLAYED=true;   /* H1 D01: the next return to the menu is a break where a new song may be shown */
   timeNum.classList.remove("danger");
   if(G.coachWait){G.coachWait=false;coachHand.classList.remove("on");timeNum.classList.remove("wait");timeNum.textContent=G.cur.time.toFixed(1);}
-  const dE=dEofHSV(G.guess,G.cur.target),left=G.endT?Math.max(0,(G.endT-performance.now())/1000):0;
+  const dE=dEofHSV(G.guess,G.cur.target),left=G.held!=null?G.held/1000:G.endT?Math.max(0,(G.endT-performance.now())/1000):0;G.held=null;$("timeHeld").hidden=true;
   const S=CONFIG.score,tol=G.cur.tol,acc=Math.max(0,1-dE/tol),speed=left/G.cur.time,passed=dE<=tol;
   const fine=Math.max(S.fineFloor,tol*S.fineFactor);
   let base=Math.round(acc*acc*S.baseWeight),lockB=0,precB=0,spdB=0;
@@ -884,12 +911,14 @@ function showBreakdown(){const r=G.lastRound;
   $("shSim").textContent=COPY.similarity(c.pct);
   const life=$("shLife");
   if(G.rounds===Infinity){life.textContent=r.passed?COPY.survived:COPY.lifeLost(r.livesLeft);life.style.color=r.passed?"var(--good)":"var(--bad)";}else life.textContent="";
+  const lost=G.rounds===Infinity&&!r.passed;   /* job 310: a lost life is the first line of the card; a kept one stays under the similarity */
+  life.parentNode.insertBefore(life,lost?$("shClose"):$("shSim").nextSibling);$("breakdown").classList.toggle("lost",lost);
   const bf=$("shBar");bf.style.width=c.pct+"%";bf.style.background=c.col;
   const rows=[[COPY.pts.base,r.base]];
   if(r.lockB)rows.push([COPY.pts.lock,r.lockB]);
   if(r.precB)rows.push([COPY.pts.prec,r.precB]);
   if(r.spdB)rows.push([COPY.pts.speed,r.spdB]);
-  $("shPoints").innerHTML=rows.map(x=>`<div class="prow"><span>${x[0]}</span><span>+${x[1].toLocaleString()}</span></div>`).join("")+(r.timeout?`<div class="prow note">${COPY.pts.timeout}</div>`:"");
+  $("shPoints").innerHTML=(lost?`<div class="prow head">${COPY.pts.lostHead}</div>`:"")+rows.map(x=>`<div class="prow"><span>${x[0]}</span><span>+${x[1].toLocaleString()}</span></div>`).join("")+(r.timeout?`<div class="prow note">${COPY.pts.timeout}</div>`:"");
   $("shStage").innerHTML=r.stageInfo?`<div class="sh-stage-in">${COPY.stage(r.stageInfo)}</div>`:"";
   renderNotes();
   $("shTotal").textContent="+"+r.total.toLocaleString();
@@ -1215,7 +1244,7 @@ window._sbCapEarn=function(n,tag){
   // in the portal so it's easy to find; the tap gives the right instructions.)
   var ib=document.getElementById('installLink');
   if(ib){
-    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
+    if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261210a').catch(function(){}); /* Hues' own worker (sw.js), bump both stamps together */ }catch(e){} }
     var standalone=!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
     if(standalone||window.SWS_IN_TWA){ ib.style.display='none'; } /* the Play app is already installed */
     else{
