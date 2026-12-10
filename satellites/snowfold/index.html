@@ -21,7 +21,7 @@ var SF_NAME = {
 <meta name="theme-color" content="#0b1424">
 <meta name="description" content="Fold paper into a wedge, snip it, and watch a snowflake open. Hang it in a winter window, print it, or send it to someone as a link.">
 <title>Snip-A-Flake</title>
-<link rel="manifest" href="./manifest.webmanifest?v=20261209a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261209b">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
@@ -55,7 +55,11 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 #winTools{grid-template-columns:repeat(4,1fr)}#albTools{grid-template-columns:1fr 1fr}
 #revTools{grid-template-columns:repeat(4,1fr);position:relative}
 #revWait{display:none}
-#revTools.wait #revWait{display:flex;position:absolute;left:8px;right:8px;top:6px;bottom:calc(8px + var(--sb));margin:0;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.25;color:var(--frost)}
+#revTools.wait #revWait{display:flex;position:absolute;left:8px;right:8px;top:6px;bottom:calc(8px + var(--sb));margin:0;align-items:center;justify-content:center;text-align:center}
+/* (9 Dec, job 317) the opening line in the game's own letters: the hint's serif and size (15 px, 14 on a short screen),
+   in a pill of the buttons' own colour where they will come back, "fold" in amber italic as in the title */
+#revWait span{font-size:15px;line-height:1.35;color:var(--frost);background:#14223a;border:1px solid var(--line);border-radius:14px;padding:6px 16px;max-width:100%}
+#revWait i{color:var(--amber);letter-spacing:.02em}
 #revTools.wait .t{visibility:hidden}
 #printImg{display:block;width:100%;max-width:420px;margin:0 auto 12px;background:#fff;border-radius:4px;-webkit-touch-callout:default}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -157,7 +161,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 .sw.frame.on{box-shadow:0 0 0 2px var(--amber)}
 #flakeSub{margin:-6px 0 12px;color:var(--dim);font-size:14px}
 #delAsk p{color:var(--frost);font-size:16px}
-@media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint{font-size:14px}}
+@media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint,#revWait span{font-size:14px}}
 /* (8 Dec) the narrowest phones (320 px): the name ran under the sound button */
 @media (max-width:359px){.brand{gap:6px}h1{font-size:17px;letter-spacing:.05em}h1 i{font-size:15px;letter-spacing:.02em;margin-left:0}header .pill{padding:0 12px}}
 /* BIG SCREENS (3 Dec). A phone (under 600 px wide) never meets these rules. A tablet or a computer uses the whole
@@ -1513,7 +1517,7 @@ var ZMAX = 6;                                    // up to six times the whole-pa
 function layout() {
   var r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  sceneCache = null; bgCache = null;
+  sceneCache = null; bgCache = null; falling = [];
   if (!g) return;
   var hintH = 44, half = wedgeHalf(g), c = Math.cos(half), sn = Math.sin(half);
   var pts = wedgePts(g).map(function (p) { return [p[0] * c - p[1] * sn, p[1] * c + p[0] * sn]; });
@@ -1770,9 +1774,45 @@ function dropPieces(drop) {
     if (i < minx) minx = i; if (i > maxx) maxx = i; if (j < miny) miny = j; if (j > maxy) maxy = j;
   }
   x.putImageData(im, 0, 0);
-  var cxl = (minx + maxx) / 2, cyl = (miny + maxy) / 2;
-  falling.push({ c: c, x: cxl, y: cyl, vx: (Math.random() - 0.5) * 30, vy: 0, a: 0, va: (Math.random() - 0.5) * 3, t: 0, life: 1.6 });
+  var cxl = (minx + maxx + 1) / 2, cyl = (miny + maxy + 1) / 2, at = toScreen(cxl, cyl);
+  var f = { c: c, x: cxl, y: cyl, top: g.TOP, s: L.s, x0: at[0], y0: at[1], a0: -L.half, hw: (maxx - minx + 1) / 2 * L.s + 1, hh: (maxy - miny + 1) / 2 * L.s + 1,
+    vx: (Math.random() - 0.5) * 30 * L.s, va: (Math.random() - 0.5) * 3, g: reduce ? 0 : FALL_G, t: 0, life: FALL_LIFE };
+  if (reduce) { f.vx = 0; f.va = 0; }
+  fallPlan(f, fallKeepOut());
+  if (f.life > 0) falling.push(f);
   flutter(); vib([4, 30, 4]);
+}
+/* (9 Dec, job 317) A PIECE THAT FALLS NEVER LIES ON A BUTTON. It used to fall along the paper's own slant (down and to
+   the right, 45 degrees for four points) and drift behind the zoom buttons. Now it falls straight down the screen, on a
+   path worked out once when it comes loose (closed form, so what is checked is exactly what is drawn at any frame
+   rate): its sideways drift is chosen so that its box, turning as it falls, stays clear of every button over the paper
+   all the way down; when no drift can, it fades out before it reaches one. Once per piece, never per frame. */
+var FALL_G = 360, FALL_LIFE = 1.6;               // screen px per second squared; seconds
+function fallAt(f, t) { return [f.x0 + f.vx * t, f.y0 + 0.5 * f.g * t * t, f.a0 + f.va * t]; }
+function fallKeepOut() {
+  var st = $('stage').getBoundingClientRect(), out = [];
+  Array.prototype.forEach.call($('stage').querySelectorAll('button'), function (b) {
+    var r = b.getBoundingClientRect(); if (r.width && r.height) out.push([r.left - st.left - 4, r.top - st.top - 4, r.right - st.left + 4, r.bottom - st.top + 4]);
+  });
+  return out;
+}
+/* the first moment (s) the piece's box meets a button, or -1; past the bottom of the stage it is gone anyway */
+function fallHit(f, keep) {
+  for (var t = 0; t <= f.life; t += 1 / 240) {
+    var p = fallAt(f, t), c = Math.abs(Math.cos(p[2])), sn = Math.abs(Math.sin(p[2])), w = f.hw * c + f.hh * sn, h = f.hw * sn + f.hh * c;
+    if (p[1] - h > H) { f.life = t; return -1; }
+    for (var k = 0; k < keep.length; k++) { var q = keep[k]; if (p[0] - w < q[2] && p[0] + w > q[0] && p[1] - h < q[3] && p[1] + h > q[1]) return t; }
+  }
+  return -1;
+}
+function fallPlan(f, keep) {
+  var life = f.life, vx = f.vx, va = f.va, best = -1, bestT = -1, k, tries = [[vx, va], [-Math.abs(vx) - 25, va], [Math.abs(vx) + 25, va], [-70, 0], [70, 0], [0, 0]];
+  for (k = 0; k < tries.length; k++) {
+    f.life = life; f.vx = reduce ? 0 : tries[k][0]; f.va = reduce ? 0 : tries[k][1];
+    var t = fallHit(f, keep); if (t < 0) return;
+    if (t > bestT) { bestT = t; best = k; }
+  }
+  f.vx = reduce ? 0 : tries[best][0]; f.va = reduce ? 0 : tries[best][1]; f.life = bestT;
 }
 function spinFlake() { spin.v += 2.2; rustle(0.25); }
 var spin = { a: 0, v: 0 };
@@ -1863,11 +1903,10 @@ function drawCut(now, dt) {
   // falling pieces
   for (var i = falling.length - 1; i >= 0; i--) {
     var f = falling[i]; f.t += dt;
-    if (!reduce) { f.vy += 900 * dt / L.s * 0.4; f.y -= f.vy * dt; f.x += f.vx * dt; f.a += f.va * dt; }
-    var pos = toScreen(f.x, f.y), al = Math.max(0, 1 - f.t / f.life);
+    var pos = fallAt(f, f.t), al = Math.max(0, 1 - f.t / f.life);
     if (al <= 0) { falling.splice(i, 1); continue; }
-    cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(-L.half + f.a); cx.scale(L.s, L.s);
-    cx.drawImage(f.c, -(f.x + P), -(g.TOP + P - f.y)); cx.restore();
+    cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(pos[2]); cx.scale(f.s, f.s);
+    cx.drawImage(f.c, -(f.x + P), -(f.top + P - f.y)); cx.restore();
   }
   if (drag) drawScissors(drag);
   else if (!gifting && !tremble && guideNow()) drawGuide(now, guideNow());
@@ -1983,7 +2022,7 @@ function startReveal(opt) {
 function revWait() {
   if (!rev) return; var n = rev.bs.length, k = Math.min(n, rev.k + 1);
   if (rev.waitK === k) return; rev.waitK = k;
-  $('revWait').textContent = 'Opening fold ' + k + ' of ' + n + '\u2026';
+  $('revWait').innerHTML = '<span>Opening <i>fold</i> ' + k + ' of ' + n + '\u2026</span>';
 }
 function revLayout() {
   if (!rev) return;
@@ -1995,10 +2034,20 @@ function revLayout() {
    past 50 ms slowed the clock (measured at 390 x 844: 3.8 s; with the processor slowed four times 10.9 s). Now every
    fold opens in 1.5 s of motion (intro + beats + gaps), timed by the wall clock from the tap (a frame may carry up to
    a second; the drawing at the tap counts), so the open is done inside two seconds on a slow phone too. */
-var REV = { intro: 0.15, most: 1.5, per: 0.55 };
+/* (9 Dec, job 317) THE STAR WAS FLAPPING: its paper opens in five turns (four panels of one accordion fold, then the
+   last half) against the six-point flake's three, so squeezed into the same 1.5 s each turn took 0.197 s (12 frames at
+   60 a second, a new turn every 16.5 frames) where six points take 0.342 s (20.5 frames). Now no turn is quicker than
+   the six-point flake's: eight, twelve, the chain and the star turn in 20.5 frames too; the panels of one accordion
+   fold flow on with no rest between them (the ease already slows each to a stop), and the rest before a new crease
+   (0.4 of a turn, 8 frames) is shortened only as far as keeps every open inside 2 s. Four points stays 0.54 s a turn. */
+var REV = { intro: 0.15, most: 1.5, per: 0.55, cap: 2.0 };
 function revTiming() {
-  var n = rev.bs.length, intro = reduce ? 0.1 : REV.intro, per = Math.min(reduce ? 0.3 : REV.per, (REV.most - intro - 0.05) / (n + 0.4 * (n - 1)));
-  return { per: per, gap: per * 0.4, intro: intro };
+  if (rev.tm) return rev.tm;
+  var n = rev.bs.length, intro = reduce ? 0.1 : REV.intro, fit = (REV.most - intro - 0.05) / (n + 0.4 * (n - 1)), six = (REV.most - REV.intro - 0.05) / 3.8;
+  var per = reduce ? Math.min(0.3, fit) : Math.min(REV.per, Math.max(six, fit)), turns = 0;
+  for (var k = 1; k < n; k++) if (rev.bs[k].step !== rev.bs[k - 1].step) turns++;
+  var gap = turns ? Math.max(0, Math.min(per * 0.4, (REV.cap - intro - 0.05 - n * per) / turns)) : 0;
+  return (rev.tm = { per: per, gap: gap, intro: intro });
 }
 function revTap() { if (!rev || rev.phase === 'done') return; rev.hurry = true; }
 function drawReveal(now, dt) {
@@ -2010,7 +2059,7 @@ function drawReveal(now, dt) {
      step used to start again from nothing and take one whole frame at least: with 350 ms frames the seven steps of six
      points took 2.5 s whatever their length. */
   for (var go = 0; go < 4 * n + 4 && r.phase !== 'done'; go++) {
-    var len = r.phase === 'intro' ? tm.intro : r.phase === 'beat' ? tm.per : r.k === n - 1 ? 0.05 : tm.gap;
+    var len = r.phase === 'intro' ? tm.intro : r.phase === 'beat' ? tm.per : r.k === n - 1 ? 0.05 : r.bs[r.k + 1].step === r.bs[r.k].step ? 0 : tm.gap;
     if (r.t < len) break;
     r.t -= len;
     if (r.phase === 'intro') { r.phase = 'beat'; beatSound(0); }
@@ -3595,6 +3644,8 @@ function sheetFull() {
   var used = 0; for (var i = 0; i < sheet.strokes.length; i++) used += sheet.strokes[i].p.length / 2;
   return sheet.strokes.length >= PS.LIM.strokes || used > PS.LIM.total - 200 || PS.bytesOf(sheet).length > 11000;
 }
+/* (9 Dec, job 317) a cut that missed the coach's dashes is not called good: it is kept, and that is said kindly */
+var MISS_LINE = 'Off the dashes, and that is fine. ';
 function hintNow() {
   var h = '', n = sheet.strokes.length, taught = save.taught || save.flakes > 0, left = PS.LIM.strokes - n, cn;
   if (view === 'win') h = hungItems().length ? 'Tap a snowflake to send it, print it or save it.' : '';
@@ -3602,8 +3653,8 @@ function hintNow() {
   else if (view === 'street') h = streetHint();
   else if (view === 'reveal') h = $('hint').textContent;
   else if (gifting) h = '';
-  else if ((cn = coachNow())) h = !n ? 'Cut along the dashes, from the dot.' : cn.on ? 'Keep going along the dashes.' : cn.k === 0 ? 'Good cut. Now try the dashes too, from the dot.' :
-    cn.miss ? 'Good cut. Try the small notch on the dashes too.' : cn.passed ? 'Next, try a small notch into the fold.' : 'Now the small notch into the fold.';
+  else if ((cn = coachNow())) h = !n ? 'Cut along the dashes, from the dot.' : cn.on ? 'Keep going along the dashes.' : cn.k === 0 ? MISS_LINE + 'Try them from the dot.' :
+    cn.miss ? MISS_LINE + 'Try the notch on its dashes.' : cn.passed ? 'Next, try a small notch into the fold.' : 'Now the small notch into the fold.';
   else if (n && sheetFull()) h = FULL_LINE;
   else if (left <= 20) h = left === 1 ? 'Room for one more cut on this flake.' : 'Room for ' + left + ' more cuts on this flake.';
   else if (!n) h = FIRST_TIP;
@@ -4255,7 +4306,7 @@ function seenAgain() { if (document.visibilityState === 'hidden') return; catchU
 window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) catchUp(); });
 document.addEventListener('visibilitychange', seenAgain); window.addEventListener('focus', seenAgain); window.addEventListener('pageshow', seenAgain); setInterval(seenAgain, 30000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261209a').catch(function () {}); });
+  window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261209b').catch(function () {}); });
 }
 /* test hooks: read only views and helpers, no game state can be set through them */
 window.Snowfold = { sheet: function () { return cloneSheet(sheet); }, peak: function () { var p = peak; peak = 0; return { peak: p, ctx: !!ac }; }, zoom: function () { return L.s / L.fit.s; },
