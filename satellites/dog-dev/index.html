@@ -17,8 +17,8 @@
 //   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
 // bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
 (function () {
-  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5180580,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
-  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '0207fc2496';
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5187508,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '1396d04ce1';
   var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
   var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
   window.bbFetch = own;
@@ -587,7 +587,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5180580,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5187508,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -612,8 +612,8 @@ const engine = new Engine(GODOT_CONFIG);
       status.remove(); status = null; window.bbUp();
       // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
       // 40 MB to put away, and the start needs the phone to itself.
-      if ('serviceWorker' in navigator && '0316c07d40'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js?v=0316c07d40').catch(function () {});
+      if ('serviceWorker' in navigator && 'f4270b8a4e'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=f4270b8a4e').catch(function () {});
       }
     };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;
