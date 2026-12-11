@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261211f';
+const SHELL_VERSION = 'wheel-dev-shell-20261211h';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
