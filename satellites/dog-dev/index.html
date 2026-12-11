@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- WHAT THIS PAGE MAY LOAD AND ASK FOR (brief 366): its own files and nothing else. The site's host adds a visit counter to every page it serves;
+     this line refuses it, as it refuses whatever is not named here: a new kind of thing (a worker of another kind, a picture from elsewhere)
+     needs its word here first. The page's own scripts are let through by their bytes (tools/page-policy.py writes the sums, last of all).
+     'unsafe-eval': the engine is WebAssembly, and it talks to the page by the engine's own eval; it lets no script in from anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'sha256-o9TIZdS0gEvE8i7T50GR4cSETlzIbUem+8Iye9dIOHc=' 'sha256-0hASDqfoMk7MoezYHymxmPpvz3paTIf7aBawJLi/jGk=' 'sha256-6mYOzj7e6w/yiHESdLJUzCSTs/AFA3L9D4+X2moD4UE='; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; font-src data:; style-src 'unsafe-inline'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Biscuit Bandit</title>
@@ -17,8 +22,8 @@
 //   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
 // bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
 (function () {
-  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5259184,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
-  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = 'db0a83ad63';
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5271472,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '238f7d7f1a';
   var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
   var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
   window.bbFetch = own;
@@ -229,6 +234,8 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
   margin:0;border:0;border-radius:12px;background:rgba(24,18,14,.72);font:inherit;font-size:12px;line-height:15px;
   color:rgba(241,230,210,.92);letter-spacing:.02em;text-align:left;cursor:pointer;box-sizing:border-box}
 #devtag i{font-style:normal;opacity:.8}
+#devname span{white-space:nowrap}
+#devtag:not(.nums) #devname span{display:block}          /* (brief 366) two short rows: narrower than the one row of 11l, and no taller */
 #readout{display:block;font-size:11px;line-height:14px;color:rgba(241,230,210,.78);font-variant-numeric:tabular-nums;white-space:nowrap}
 #readout:empty{display:none}
 #devtag,#readout{font-size:15px;line-height:17px}
@@ -277,6 +284,18 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 #title .round{width:52px;height:52px;border-radius:26px;border:1px solid rgba(241,230,210,.35);background:rgba(27,23,20,.62);
   color:#F1E6D2;font:inherit;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #title [hidden]{display:none}
+/* (brief 366) which build this is (under the buttons, on their side) and the way to the privacy page (the far corner): small, and off the dog, who
+   sits between them, at 844 x 390 and at 915 x 320 (seen). The link's touch is 48 high; what is seen of it is 30 */
+#t-build,#t-priv{position:absolute;color:#F1E6D2;font-size:15px;line-height:18px;white-space:nowrap}
+#t-build{left:calc(max(18px,env(safe-area-inset-left)) + 30px);bottom:max(3px,env(safe-area-inset-bottom));padding:3px 10px;border-radius:10px;background:rgba(24,18,14,.62)}
+#t-priv{right:max(18px,env(safe-area-inset-right));bottom:max(2px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
+  min-height:48px;min-width:48px;padding:0 14px;color:#F6D9A0}
+#t-priv::before{content:"";position:absolute;inset:9px 0;z-index:-1;border-radius:10px;background:rgba(24,18,14,.62)}
+/* (brief 366) THE PRIVACY PAGE OVER THE GAME: the game stays as it is under it, nothing is loaded again (window.bbPrivacy, below) */
+#priv{position:fixed;inset:0;z-index:8;background:#1B1714}
+#priv iframe{display:block;width:100%;height:100%;border:0;background:#1B1714}
+#priv button{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-height:48px;padding:0 18px;border-radius:14px;border:1px solid rgba(227,168,87,.5);background:#2A221C;color:#F1E6D2;font:inherit;font-size:17px;cursor:pointer}
+#priv button[hidden]{display:none}
 </style>
 
 </head>
@@ -284,7 +303,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 <canvas id="canvas" tabindex="0">Your browser cannot show this game.</canvas>
 <noscript>This game needs JavaScript.</noscript>
 <div id="devbar" data-show="true">
-  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span>In development 0.1.0 <i>&#9662;</i></span><span id="readout"></span></button>
+  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span id="devname" data-build="In development · 11m · 09c2b6d"></span><span id="readout"></span></button>
 </div>
 <div id="drawer" hidden aria-label="Places"></div>
 <div id="title" hidden>
@@ -301,6 +320,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
     <button class="round" id="t-mute" type="button" aria-label="Sound"></button>
     <button class="round" id="t-full" type="button" aria-label="Full screen" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
+  <span id="t-build">In development · 11m · 09c2b6d</span><a id="t-priv" href="privacy.html">Privacy</a>
 </div>
 <div id="t-card" hidden role="status"><img id="t-her" alt="" hidden>
   <svg class="paw" viewBox="90 115 332 290" aria-hidden="true"><g fill="#E3A857"><ellipse cx="256" cy="318" rx="82" ry="70"/><ellipse cx="166" cy="222" rx="34" ry="44"/><ellipse cx="226" cy="178" rx="34" ry="46"/><ellipse cx="290" cy="178" rx="34" ry="46"/><ellipse cx="348" cy="222" rx="34" ry="44"/></g></svg>
@@ -416,6 +436,46 @@ window.bbQuery = function (cmd, arg) {
 // (11l take) Is the turn cover up? (the phone upright on a touch screen, once the title stands). The game asks five times a second and
 // waits while it is (world/world_upright.gd).
 window.bbUpright = function () { return document.documentElement.classList.contains('bb-up') && matchMedia('(orientation:portrait) and (pointer:coarse)').matches; };
+// THE PRIVACY PAGE (brief 366), from the title and from the Actions sheet (ui.gd open_privacy): it opens over the game, in a frame of its own,
+// so the game under it stays exactly as it was and nothing is loaded again. "Back to the game" (the page's own) closes it, and so does the
+// phone's Back. Should the page not come (no line and not kept), a button of ours closes it. Without any of this the link is a link.
+(function () {
+  var box = null;
+  function shut() {
+    if (!box) return;
+    box.remove(); box = null;
+    var c = document.getElementById('canvas'); if (c) c.focus();
+  }
+  function back() { var mine = history.state && history.state.bbPrivacy; shut(); if (mine) history.back(); }
+  window.addEventListener('popstate', shut);
+  window.bbPrivacy = function () {
+    if (box) return;
+    var f = document.createElement('iframe'), b = document.createElement('button'), here = false;
+    function ours() { if (!here) b.hidden = false; }
+    box = document.createElement('div'); box.id = 'priv';
+    f.title = 'Privacy'; b.type = 'button'; b.hidden = true; b.textContent = '\u2039 Back to the game';
+    b.addEventListener('click', back);
+    f.addEventListener('load', function () {
+      try {
+        var d = f.contentDocument;
+        here = !!d.querySelector('a.back');
+        d.addEventListener('click', function (e) {
+          var a = e.target.closest ? e.target.closest('a') : null, h = a ? a.getAttribute('href') || '' : '';
+          if (!a) return;
+          e.preventDefault();                                    // (a jump down the page would be one more step for the phone's Back)
+          if (a.classList.contains('back')) back();
+          else if (h.charAt(0) === '#') { var t = d.getElementById(h.slice(1)); if (t) t.scrollIntoView(); }
+        });
+        f.focus();
+      } catch (e) { here = false; }
+      if (here) b.hidden = true; else ours();
+    });
+    setTimeout(ours, 4000);
+    f.src = 'privacy.html';
+    box.appendChild(f); box.appendChild(b); document.body.appendChild(box);
+    try { history.pushState({ bbPrivacy: 1 }, ''); } catch (e) {}
+  };
+})();
 // The "In development" line opens a small drawer, a strip a fifth of the screen wide at most:
 // one button per place (the current one lit), the choices the game lists under "world" (the dog),
 // and Numbers on/off. A pick closes it; so does a touch anywhere outside it.
@@ -432,6 +492,9 @@ try { window.bbMusicOff = localStorage.getItem('bb_music') === '0' || /[?&]music
   var readout = document.getElementById('readout');
   var showNums = false;
   function q(cmd, arg) { try { return window.bbQuery ? window.bbQuery(cmd, arg) : null; } catch (e) { return null; } }
+  // which build this is (brief 366): "In development · 11m · abc1234" as build-web.sh wrote it; here in two rows, broken after the first part
+  var named = document.getElementById('devname'), says = named.getAttribute('data-build'), cut = says.indexOf('\u00b7') + 1;
+  [says.slice(0, cut) + (cut ? ' ' : ''), says.slice(cut).trim() + ' \u25be'].forEach(function (t) { var r = document.createElement('span'); r.textContent = t; named.appendChild(r); });
   function button(label, pressed, fn, cls) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
@@ -457,7 +520,7 @@ try { window.bbMusicOff = localStorage.getItem('bb_music') === '0' || /[?&]music
       });
     });
     drawer.appendChild(button('Numbers ' + (showNums ? 'on' : 'off'), false, function () {
-      showNums = !showNums; readout.style.display = showNums ? '' : 'none';
+      showNums = !showNums; readout.style.display = showNums ? '' : 'none'; tag.classList.toggle('nums', showNums);
     }, 'sep'));
     // the page's mute (the SOUND lane's engine reads window.bbMuted twice a second); kept for next time
     var muted = window.bbMuted === true;
@@ -618,6 +681,7 @@ window.buzz = window.bbBuzz;
   no.addEventListener('click', function () { ask.hidden = true; play.hidden = false; cont.hidden = false; dog.hidden = !(q('title', null) || {}).dog; });
   // the hall of dogs, then this title again (the game calls bbTitle) with the new one asleep in the basket
   dog.addEventListener('click', function () { if (early(function () { dog.click(); })) return; q('title', { change_dog: true }); close(); });
+  document.getElementById('t-priv').addEventListener('click', function (e) { e.preventDefault(); window.bbPrivacy(); });
   mute.addEventListener('click', function () {
     window.bbMuted = !(window.bbMuted === true);
     try { localStorage.setItem('bb_muted', window.bbMuted ? '1' : '0'); } catch (e) {}
@@ -633,7 +697,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5259184,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5271472,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -658,8 +722,8 @@ const engine = new Engine(GODOT_CONFIG);
       status.remove(); status = null; document.documentElement.classList.add('bb-up'); window.bbUp();
       // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
       // 40 MB to put away, and the start needs the phone to itself.
-      if ('serviceWorker' in navigator && 'ca52ec4881'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js?v=ca52ec4881').catch(function () {});
+      if ('serviceWorker' in navigator && '1acbdb82c1'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=1acbdb82c1').catch(function () {});
       }
     };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;

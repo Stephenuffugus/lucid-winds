@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<!-- This page runs no script and asks for nothing: the visit counter the site's host adds to every page is refused here too. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Biscuit Bandit · Privacy Policy</title>
@@ -26,7 +28,7 @@
 </style></head><body>
 <a class="back" href="./">‹ Back to the game</a>
 <h1>Biscuit Bandit · Privacy Policy</h1>
-<div class="sub">Last updated 10 December 2026 · Sky Wolf Studio · In development, version 0.1.0</div>
+<div class="sub">Last updated 11 December 2026 · Sky Wolf Studio · In development · 11m · 09c2b6d</div>
 <div class="lead">
   <strong>Biscuit Bandit runs in your browser. It collects nothing about you and sends nothing anywhere.</strong>
   There are no accounts, no analytics, no advertising, no crash reporting and no purchases.
@@ -83,6 +85,8 @@ cannot be brought back.</li>
 <h2>What the game sends</h2>
 <p>Nothing. The page and the game files come from the same address as this page. The game asks nothing of any other
 server, uses no outside fonts and loads nothing from anywhere else.</p>
+<p>The company that hosts lucidwinds.com may count visits to other pages there; the game's page and this page refuse its
+counting script.</p>
 <h2>Permissions</h2>
 <p>None. No location, no camera, no microphone, no contacts. On phones that support it, some moments may give a short
 vibration.</p>
@@ -194,6 +198,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 </pre>
 </section>
+<!--email_off-->
 <section id="licences">
 <h2>The licences</h2>
 <p>Copied from the engine itself, as it ships in this game.</p>
@@ -2568,4 +2573,5 @@ NVIDIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 </pre>
 </section>
+<!--/email_off-->
 </body></html>
