@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Placeholder for stage A only (made in-house): the blank scene's sky, floor and box. -->
+  <rect width="512" height="512" fill="#8cc6f2"/>
+  <rect y="300" width="512" height="212" fill="#7a7a7a"/>
+  <polygon points="196,214 316,214 316,334 196,334" fill="#f29a2e"/>
+  <polygon points="196,214 226,184 346,184 316,214" fill="#f7bf6a"/>
+  <polygon points="316,214 346,184 346,304 316,334" fill="#b9661a"/>
+</svg>

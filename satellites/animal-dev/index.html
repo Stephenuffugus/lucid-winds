@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c232b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Animal racer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Animal racer (in development)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: #1c232b; overflow: hidden; }
+body { color: #f2efe8; font: 500 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+#canvas { display: block; border: 0; margin: 0; padding: 0; }
+#canvas:focus { outline: none; }
+.cover { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1c232b; z-index: 2; }
+.card { max-width: 30em; margin: 1em; padding: 1.2em 1.4em; text-align: center; }
+h1 { margin: 0 0 .1em; font-size: 2em; line-height: 1.15; letter-spacing: .01em; }
+h1 span { display: block; font-size: .5em; font-weight: 500; color: #f7bf6a; margin-top: .25em; }
+#status-progress { display: block; width: 16em; max-width: 70vw; height: 10px; margin: 1.1em auto .6em; border: 0; border-radius: 5px; background: #38424d; accent-color: #f29a2e; }
+#status-progress::-webkit-progress-bar { background: #38424d; border-radius: 5px; }
+#status-progress::-webkit-progress-value { background: #f29a2e; border-radius: 5px; }
+#status-progress::-moz-progress-bar { background: #f29a2e; border-radius: 5px; }
+#status-word { margin: 0; color: #c9c4ba; font-size: .9em; }
+#status-notice { display: none; margin: 1em 0 0; padding: .8em 1em; border-radius: 8px; background: #5b3943; color: #f2efe8; }
+.build { margin: .9em 0 0; color: #9aa3ad; font-size: .8em; }
+a { color: #f7bf6a; }
+.links { margin: .6em 0 0; font-size: .85em; }
+.links a { display: inline-block; min-height: 48px; line-height: 48px; padding: 0 .8em; }
+#turn { z-index: 3; }
+#turn[hidden] { display: none; }
+#turn:focus { outline: none; }
+#turn svg { width: 72px; height: 72px; }
+#turn h2 { margin: .4em 0 .3em; font-size: 1.5em; line-height: 1.2; }
+#turn p { margin: 0; color: #c9c4ba; }
+#turn p.hint { margin-top: 1em; font-size: .85em; color: #9aa3ad; }
+@media (orientation: landscape) and (max-height: 430px) { h1 { font-size: 1.6em; } .card { padding: .6em 1em; } }
+</style>
+</head>
+<body>
+<canvas id="canvas">The game needs a browser that can draw on a canvas.</canvas>
+<noscript><div class="cover"><div class="card"><h1>Animal racer<span>In development</span></h1><p>The game needs JavaScript switched on.</p></div></div></noscript>
+
+<div id="status" class="cover">
+  <div class="card">
+    <h1>Animal racer<span>In development</span></h1>
+    <progress id="status-progress"></progress>
+    <p id="status-word">Loading the game</p>
+    <p id="status-notice"></p>
+    <p class="build" id="build" data-build="27cf30d">build 27cf30d</p>
+    <p class="links"><a href="privacy.html">Privacy</a></p>
+  </div>
+</div>
+
+<div id="turn" class="cover" hidden role="alert" tabindex="-1">
+  <div class="card">
+    <svg viewBox="0 0 64 64" fill="none" stroke="#f29a2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="6" width="20" height="34" rx="4"/><path d="M14 50 h36 M44 44 l6 6 -6 6"/></svg>
+    <h2>Turn your phone on its side</h2>
+    <p>The game is made to be played sideways.</p>
+    <p class="hint">If the picture does not turn, switch off the phone's rotation lock.</p>
+    <p class="build">build 27cf30d</p>
+  </div>
+</div>
+
+<script src="index.js"></script>
+<script>
+(function () {
+  'use strict';
+  // The game writes where the racer is into the page's title many times a second (the build box's test scripts
+  // read it). On this page the title stays the game's name; the game's line is kept in window.arState instead.
+  var TITLE = 'Animal racer (in development)';
+  try {
+    Object.defineProperty(document, 'title', { configurable: true,
+      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); } });
+  } catch (e) { /* the old title stays the browser's */ }
+
+  // "Turn your phone on its side": shown while a touch screen is held upright, gone as soon as it is turned. The game's
+  // buttons are laid out for a phone on its side (upright they lie on top of each other), so there is no "play upright".
+  var turn = document.getElementById('turn');
+  var coarse = window.matchMedia('(pointer: coarse)');
+  var upright = window.matchMedia('(orientation: portrait)');
+  // While the card is up the game waits: the card takes the focus, and the game pauses when its picture loses it
+  // ("Paused. Press any key or tap to go on."). Turned on its side, the picture has the focus again; a tap goes on.
+  var canvas = document.getElementById('canvas');
+  function showTurn() {
+    var show = coarse.matches && upright.matches;
+    turn.hidden = !show;
+    if (show) turn.focus(); else if (document.activeElement === turn || document.activeElement === document.body) canvas.focus();
+  }
+  if (upright.addEventListener) upright.addEventListener('change', showTurn); else upright.addListener(showTurn);
+  showTurn();
+
+  // On a phone, the first touch on the game asks for the whole screen, held sideways (where the browser allows it).
+  var askedFull = false;
+  canvas.addEventListener('touchend', function () {
+    if (askedFull || !coarse.matches) return;
+    askedFull = true;
+    var el = document.documentElement, p = null;
+    try { p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; } catch (e) { p = null; }
+    if (p && p.then) p.then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }, function () {});
+  }, { passive: true });
+
+  var status = document.getElementById('status');
+  var progress = document.getElementById('status-progress');
+  var word = document.getElementById('status-word');
+  var notice = document.getElementById('status-notice');
+  function fail(err) {
+    if (window.console) console.error(err);
+    word.textContent = 'The game could not start in this browser.';
+    notice.textContent = (err && err.message) ? err.message : String(err);
+    notice.style.display = 'block';
+    progress.style.display = 'none';
+  }
+
+  // Keeps this build for the next visit (sw.js). Only on a secure address; the stamp names the build.
+  function keep() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
+    navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {});
+  }
+  var STAMP = '15e061239b';
+
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":426456,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+  var missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length !== 0) {
+    fail(new Error('Missing: ' + missing.join(', ')));
+    return;
+  }
+  var engine = new Engine(GODOT_CONFIG);
+  engine.startGame({
+    // The game cannot ask the page anything (no bridge to the page in the game), so the browser's own description of
+    // itself is handed over at the start, for the readout's device line. Nothing is sent anywhere.
+    args: ['--browser=' + String(navigator.userAgent || '').slice(0, 300)],
+    onProgress: function (current, total) {
+      if (current > 0 && total > 0) { progress.value = current; progress.max = total; }
+      else { progress.removeAttribute('value'); progress.removeAttribute('max'); }
+    }
+  }).then(function () {
+    status.parentNode.removeChild(status);
+    if (!turn.hidden) turn.focus();  // the engine gave its picture the focus at the start: upright, the game waits
+    window.arStarted = true;
+    keep();
+  }, fail);
+}());
+</script>
+</body>
+</html>
