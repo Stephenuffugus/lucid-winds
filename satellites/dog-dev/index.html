@@ -6,7 +6,7 @@
      this line refuses it, as it refuses whatever is not named here: a new kind of thing (a worker of another kind, a picture from elsewhere)
      needs its word here first. The page's own scripts are let through by their bytes (tools/page-policy.py writes the sums, last of all).
      'unsafe-eval': the engine is WebAssembly, and it talks to the page by the engine's own eval; it lets no script in from anywhere. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'sha256-o9TIZdS0gEvE8i7T50GR4cSETlzIbUem+8Iye9dIOHc=' 'sha256-0hASDqfoMk7MoezYHymxmPpvz3paTIf7aBawJLi/jGk=' 'sha256-6mYOzj7e6w/yiHESdLJUzCSTs/AFA3L9D4+X2moD4UE='; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; font-src data:; style-src 'unsafe-inline'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'sha256-j6NGtZXw+0hPe96LqUgd6skL3ATvso695fokCAx/EOg=' 'sha256-PMEwyHdXJ2C3dUpXyUPJYqbEdsSmo5nvdUuHbsMLD5U=' 'sha256-OSrJQYYK4/ZWaFeadhCtq46RA9KzhY8EmPJtFbZy5po='; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; font-src data:; style-src 'unsafe-inline'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Biscuit Bandit</title>
@@ -22,8 +22,8 @@
 //   A cut line: goes on from the byte it had, three times by itself, then words and a button (the card's script, below).
 // bbBoot.t: what happened when, ms since the tap (?perf=1's Copy tells it). bbBoot.part: bytes got, of how many.
 (function () {
-  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5271472,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
-  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = '238f7d7f1a';
+  var own = window.fetch ? window.fetch.bind(window) : null, C = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5315764,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, sizes = C.fileSizes || {};
+  var ENGINE = 'engine-fc74679e.bin', ENGINE_SIZE = '9633695', PCK = 'd6545a2192';
   var packed = ENGINE.charAt(0) !== '@' && typeof DecompressionStream === 'function', stamped = PCK.charAt(0) !== '@';
   var B = window.bbBoot = { t: {}, part: {}, from: '', moved: performance.now(), trouble: '', say: null };
   window.bbFetch = own;
@@ -303,7 +303,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
 <canvas id="canvas" tabindex="0">Your browser cannot show this game.</canvas>
 <noscript>This game needs JavaScript.</noscript>
 <div id="devbar" data-show="true">
-  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span id="devname" data-build="In development · 11m · 09c2b6d"></span><span id="readout"></span></button>
+  <button id="devtag" type="button" aria-expanded="false" aria-controls="drawer"><span id="devname" data-build="In development · 11n · b62f340"></span><span id="readout"></span></button>
 </div>
 <div id="drawer" hidden aria-label="Places"></div>
 <div id="title" hidden>
@@ -320,7 +320,7 @@ body{font:500 15px/1.4 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-s
     <button class="round" id="t-mute" type="button" aria-label="Sound"></button>
     <button class="round" id="t-full" type="button" aria-label="Full screen" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
-  <span id="t-build">In development · 11m · 09c2b6d</span><a id="t-priv" href="privacy.html">Privacy</a>
+  <span id="t-build">In development · 11n · b62f340</span><a id="t-priv" href="privacy.html">Privacy</a>
 </div>
 <div id="t-card" hidden role="status"><img id="t-her" alt="" hidden>
   <svg class="paw" viewBox="90 115 332 290" aria-hidden="true"><g fill="#E3A857"><ellipse cx="256" cy="318" rx="82" ry="70"/><ellipse cx="166" cy="222" rx="34" ry="44"/><ellipse cx="226" cy="178" rx="34" ry="46"/><ellipse cx="290" cy="178" rx="34" ry="46"/><ellipse cx="348" cy="222" rx="34" ry="44"/></g></svg>
@@ -597,7 +597,9 @@ window.buzz = window.bbBuzz;
   full.hidden = !canFull;
   // brief 132: the "In development" pill (and its numbers) is not on the title's picture; it is back after Play
   var devbar = document.getElementById('devbar');
-  function close() { el.hidden = true; window.bbTitleOn = false; if (devbar) devbar.style.visibility = ''; }
+  // (brief 374) in play the build's label is gone (the owner: "There is too much stuff on screen"): it is on this title and on the game's own sheet,
+  // behind its menu button. ?perf=1 (its numbers) and ?label=1 (the test pages) keep it.
+  function close() { el.hidden = true; window.bbTitleOn = false; if (!devbar) return; devbar.style.visibility = ''; if (!/[?&](perf|label)=1/.test(location.search)) devbar.style.display = 'none'; }
   // getting ready: the game says how much of it is done (bbReady, under 1), about once in 0.7 s, and when it is all done (1). A press that comes
   // sooner (a script's: nobody can see a button) is kept and done then. Fifteen seconds without a word from the game: the buttons come anyway.
   // THE BAR TELLS THE TRUTH. The page stands still between two words, so the browser's own animation moves the bar. At each word it gets a new way
@@ -697,7 +699,7 @@ window.buzz = window.bbBuzz;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5271472,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5315764,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -722,8 +724,8 @@ const engine = new Engine(GODOT_CONFIG);
       status.remove(); status = null; document.documentElement.classList.add('bb-up'); window.bbUp();
       // Keep the engine and this build on the phone for next time. Registered when the title stands: the worker has some
       // 40 MB to put away, and the start needs the phone to itself.
-      if ('serviceWorker' in navigator && '1acbdb82c1'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js?v=1acbdb82c1').catch(function () {});
+      if ('serviceWorker' in navigator && '00d4c0f3ef'.charAt(0) !== '@' && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js?v=00d4c0f3ef').catch(function () {});
       }
     };
     if (window.bbFirstFrame) up(); else window.bbOnFirstFrame = up;
