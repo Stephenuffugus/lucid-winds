@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261215i';
+const SHELL_VERSION = 'wheel-dev-shell-20261215k';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
@@ -14,23 +14,22 @@ const SHELL_ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  /* job 551: his pictures (kit/src/ui/art.js ALL_ART): the title covers, the nine course pictures, the coin and medals */
-  './art/bronze.webp',
-  './art/coin.webp',
-  './art/course-chalk-pit.webp',
-  './art/course-high-moor.webp',
+  /* job 551: his pictures (kit/src/ui/art.js ALL_ART and HELMET_ART, every rider of kit/data/riders.js), written by kit/tools/sw-art.mjs */
   './art/course-lantern-pier.webp',
-  './art/course-pine-slope.webp',
-  './art/course-red-mesa.webp',
-  './art/course-reed-marsh.webp',
   './art/course-sea-wall.webp',
+  './art/course-reed-marsh.webp',
+  './art/course-chalk-pit.webp',
+  './art/course-pine-slope.webp',
+  './art/course-high-moor.webp',
   './art/course-star-hill.webp',
+  './art/course-red-mesa.webp',
   './art/course-today.webp',
   './art/gold.webp',
   './art/silver.webp',
-  './art/title-tall.webp',
+  './art/bronze.webp',
+  './art/coin.webp',
   './art/title-wide.webp',
-  /* job 554: her face and the fox's seven (kit/src/ui/art.js FACE_ART, FOX_ART) */
+  './art/title-tall.webp',
   './art/face-you.webp',
   './art/fox-face.webp',
   './art/fox-calm.webp',
@@ -39,14 +38,6 @@ const SHELL_ASSETS = [
   './art/fox-dizzy.webp',
   './art/fox-cheer.webp',
   './art/fox-sulk.webp',
-  /* job 579: the raccoon's seven, the frog's seven, the red panda's front head (kit/src/ui/art.js KIND_ART) */
-  './art/raccoon-face.webp',
-  './art/raccoon-calm.webp',
-  './art/raccoon-grin.webp',
-  './art/raccoon-laugh.webp',
-  './art/raccoon-dizzy.webp',
-  './art/raccoon-cheer.webp',
-  './art/raccoon-sulk.webp',
   './art/frog-face.webp',
   './art/frog-calm.webp',
   './art/frog-grin.webp',
@@ -55,11 +46,17 @@ const SHELL_ASSETS = [
   './art/frog-cheer.webp',
   './art/frog-sulk.webp',
   './art/panda-face.webp',
-  /* job 633: his faces in the helmets (job 631, kit/src/render/rider.js DRAWN_FACES), kept for a ride with no connection */
+  './art/raccoon-face.webp',
+  './art/raccoon-calm.webp',
+  './art/raccoon-grin.webp',
+  './art/raccoon-laugh.webp',
+  './art/raccoon-dizzy.webp',
+  './art/raccoon-cheer.webp',
+  './art/raccoon-sulk.webp',
   './art/fox-helmet.webp',
-  './art/raccoon-helmet.webp',
   './art/frog-helmet.webp',
   './art/panda-helmet.webp',
+  './art/raccoon-helmet.webp',
   './art/you-helmet.webp'
 ];
 
