@@ -57,7 +57,7 @@ a { color: #f7bf6a; }
     <progress id="status-progress"></progress>
     <p id="status-word">Loading the game</p>
     <p id="status-notice"></p>
-    <p class="build" id="build" data-build="7fed2ad">build 7fed2ad</p>
+    <p class="build" id="build" data-build="08ae5d7">build 08ae5d7</p>
     <p class="links"><a href="privacy.html">Privacy</a></p>
   </div>
 </div>
@@ -70,7 +70,7 @@ a { color: #f7bf6a; }
     <h2>Turn your phone on its side</h2>
     <p>The game is made to be played sideways.</p>
     <p class="hint">If the picture does not turn, switch off the phone's rotation lock.</p>
-    <p class="build">build 7fed2ad</p>
+    <p class="build">build 08ae5d7</p>
   </div>
 </div>
 
@@ -111,9 +111,16 @@ a { color: #f7bf6a; }
     asked = parseInt(m[1], 10);
     window.location.href = 'privacy.html';
   }
+  // Job 598: the cover stays until the game has drawn its first picture ("fp=1" in its line), so there is never a blank.
+  var drawn = false, started = false;
+  function drawnYet(line) {
+    if (drawn || !/ fp=1/.test(line)) return;
+    drawn = true;
+    if (started) uncover();
+  }
   try {
     Object.defineProperty(document, 'title', { configurable: true,
-      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); privacyOver(window.arState); privacyAsk(window.arState); } });
+      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); privacyOver(window.arState); privacyAsk(window.arState); drawnYet(window.arState); } });
   } catch (e) { /* the old title stays the browser's */ }
 
   // "Turn your phone on its side": shown while a touch screen is held upright, gone as soon as it is turned. The game's
@@ -160,26 +167,48 @@ a { color: #f7bf6a; }
     if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
     navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {});
   }
-  var STAMP = '54dae4aa2e';
+  var STAMP = '4fd1f0841b';
 
-  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4178424,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5574672,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
   var missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length !== 0) {
     fail(new Error('Missing: ' + missing.join(', ')));
     return;
+  }
+  // Job 598: the bar follows the bytes really received (the engine counts them as they arrive, unpacked) against the
+  // build's own sizes of the engine and the game (fileSizes, written by tools/release-web.sh), never going back; full,
+  // the words say the game is starting until its first picture is drawn.
+  var KNOWN = 0;
+  for (var f in (GODOT_CONFIG.fileSizes || {})) { if (Object.prototype.hasOwnProperty.call(GODOT_CONFIG.fileSizes, f)) KNOWN += GODOT_CONFIG.fileSizes[f] || 0; }
+  var shownBytes = 0;
+  // Job 603: a percentage, not megabytes (the site sends the files packed, about a quarter of the bytes counted here)
+  function pct(n, all) { return Math.min(99, Math.floor(n * 100 / all)); }
+  function bytes(current, total) {
+    var all = total > 0 ? total : KNOWN;
+    if (!(all > 0)) { progress.removeAttribute('value'); progress.removeAttribute('max'); return; }
+    shownBytes = Math.max(shownBytes, Math.min(current, all));
+    progress.max = all;
+    progress.value = shownBytes;
+    window.arLoaded = shownBytes + ' ' + all;
+    word.textContent = shownBytes >= all ? 'Starting the game' : 'Loading the game, ' + pct(shownBytes, all) + '%';
+  }
+  function uncover() {
+    if (!status.parentNode) return;
+    status.parentNode.removeChild(status);
+    if (!turn.hidden) turn.focus();  // the engine gave its picture the focus at the start: upright, the game waits
+    window.arUncovered = drawn ? 'drawn' : 'late';
   }
   var engine = new Engine(GODOT_CONFIG);
   engine.startGame({
     // The game cannot ask the page anything (no bridge to the page in the game), so the browser's own description of
     // itself is handed over at the start, for the readout's device line. Nothing is sent anywhere.
     args: ['--browser=' + String(navigator.userAgent || '').slice(0, 300)],
-    onProgress: function (current, total) {
-      if (current > 0 && total > 0) { progress.value = current; progress.max = total; }
-      else { progress.removeAttribute('value'); progress.removeAttribute('max'); }
-    }
+    onProgress: bytes
   }).then(function () {
-    status.parentNode.removeChild(status);
-    if (!turn.hidden) turn.focus();  // the engine gave its picture the focus at the start: upright, the game waits
+    started = true;
+    bytes(KNOWN, 0);
+    if (drawn) uncover();
+    else setTimeout(uncover, 15000);  // a game that never says so (an older build): the cover goes all the same
     window.arStarted = true;
     keep();
   }, fail);
