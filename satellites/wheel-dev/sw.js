@@ -1,9 +1,9 @@
 /* The offline shell for this test page (folder satellites/wheel-dev), on the pattern of the studio's other workers.
-   It holds the page's own files only: the game is one file, and every sound is made in the browser.
+   It holds the page's own files only: the game is one file, his pictures are in art/ (job 551), and every sound is made in the browser.
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261214b';
+const SHELL_VERSION = 'wheel-dev-shell-20261215a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
@@ -13,7 +13,48 @@ const SHELL_ASSETS = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png'
+  './icon-maskable-512.png',
+  /* job 551: his pictures (kit/src/ui/art.js ALL_ART): the title covers, the nine course pictures, the coin and medals */
+  './art/bronze.webp',
+  './art/coin.webp',
+  './art/course-chalk-pit.webp',
+  './art/course-high-moor.webp',
+  './art/course-lantern-pier.webp',
+  './art/course-pine-slope.webp',
+  './art/course-red-mesa.webp',
+  './art/course-reed-marsh.webp',
+  './art/course-sea-wall.webp',
+  './art/course-star-hill.webp',
+  './art/course-today.webp',
+  './art/gold.webp',
+  './art/silver.webp',
+  './art/title-tall.webp',
+  './art/title-wide.webp',
+  /* job 554: her face and the fox's seven (kit/src/ui/art.js FACE_ART, FOX_ART) */
+  './art/face-you.webp',
+  './art/fox-face.webp',
+  './art/fox-calm.webp',
+  './art/fox-grin.webp',
+  './art/fox-laugh.webp',
+  './art/fox-dizzy.webp',
+  './art/fox-cheer.webp',
+  './art/fox-sulk.webp',
+  /* job 579: the raccoon's seven, the frog's seven, the red panda's front head (kit/src/ui/art.js KIND_ART) */
+  './art/raccoon-face.webp',
+  './art/raccoon-calm.webp',
+  './art/raccoon-grin.webp',
+  './art/raccoon-laugh.webp',
+  './art/raccoon-dizzy.webp',
+  './art/raccoon-cheer.webp',
+  './art/raccoon-sulk.webp',
+  './art/frog-face.webp',
+  './art/frog-calm.webp',
+  './art/frog-grin.webp',
+  './art/frog-laugh.webp',
+  './art/frog-dizzy.webp',
+  './art/frog-cheer.webp',
+  './art/frog-sulk.webp',
+  './art/panda-face.webp'
 ];
 
 /* a promise, or null after ms: the one way a silent network is given up on */
