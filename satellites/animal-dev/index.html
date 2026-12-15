@@ -22,6 +22,10 @@ body { color: #f2efe8; font: 500 16px/1.4 system-ui, -apple-system, "Segoe UI", 
 .card { max-width: 30em; margin: 1em; padding: 1.2em 1.4em; text-align: center; }
 h1 { margin: 0 0 .1em; font-size: 2em; line-height: 1.15; letter-spacing: .01em; }
 h1 span { display: block; font-size: .5em; font-weight: 500; color: #f7bf6a; margin-top: .25em; }
+/* job 552: the picture team's cover fills the loading card's screen (cut at its sides, never stretched); the card's words
+   sit low on a dark plate so the animals show above them */
+#status { background: #1c232b url(cover.jpg) center / cover no-repeat; align-items: flex-end; }
+#status .card { background: rgba(28, 35, 43, .86); border-radius: 12px; margin-bottom: 1.2em; }
 #status-progress { display: block; width: 16em; max-width: 70vw; height: 10px; margin: 1.1em auto .6em; border: 0; border-radius: 5px; background: #38424d; accent-color: #f29a2e; }
 #status-progress::-webkit-progress-bar { background: #38424d; border-radius: 5px; }
 #status-progress::-webkit-progress-value { background: #f29a2e; border-radius: 5px; }
@@ -32,6 +36,7 @@ h1 span { display: block; font-size: .5em; font-weight: 500; color: #f7bf6a; mar
 a { color: #f7bf6a; }
 .links { margin: .6em 0 0; font-size: .85em; }
 .links a { display: inline-block; min-height: 48px; line-height: 48px; padding: 0 .8em; }
+#privacy-over { position: fixed; display: none; z-index: 1; opacity: 0; min-width: 48px; min-height: 48px; }
 #turn { z-index: 3; }
 #turn[hidden] { display: none; }
 #turn:focus { outline: none; }
@@ -52,10 +57,12 @@ a { color: #f7bf6a; }
     <progress id="status-progress"></progress>
     <p id="status-word">Loading the game</p>
     <p id="status-notice"></p>
-    <p class="build" id="build" data-build="55922b8">build 55922b8</p>
+    <p class="build" id="build" data-build="59d99c3">build 59d99c3</p>
     <p class="links"><a href="privacy.html">Privacy</a></p>
   </div>
 </div>
+
+<a id="privacy-over" href="privacy.html" aria-label="Privacy"></a>
 
 <div id="turn" class="cover" hidden role="alert" tabindex="-1">
   <div class="card">
@@ -63,7 +70,7 @@ a { color: #f7bf6a; }
     <h2>Turn your phone on its side</h2>
     <p>The game is made to be played sideways.</p>
     <p class="hint">If the picture does not turn, switch off the phone's rotation lock.</p>
-    <p class="build">build 55922b8</p>
+    <p class="build">build 59d99c3</p>
   </div>
 </div>
 
@@ -74,9 +81,39 @@ a { color: #f7bf6a; }
   // The game writes where the racer is into the page's title many times a second (the build box's test scripts
   // read it). On this page the title stays the game's name; the game's line is kept in window.arState instead.
   var TITLE = 'Animal racer (in development)';
+  // The game draws a Privacy button on its cards but opens nothing itself: its line says where the button is ("pv=" left,
+  // top, width, height as shares of the picture; "pv=0" while hidden), and this page lays its own plain link to
+  // privacy.html over it, the same link as the loading card's. A tap there follows the link.
+  var over = null, overAt = '';
+  function privacyOver(line) {
+    var m = / pv=([0-9.,]+)/.exec(line);
+    var at = m ? m[1] : '0';
+    if (at === overAt) return;
+    overAt = at;
+    if (!over) over = document.getElementById('privacy-over');
+    if (!over) return;
+    var f = at.split(',');
+    if (f.length !== 4) { over.style.display = 'none'; return; }
+    var box = document.getElementById('canvas').getBoundingClientRect();
+    over.style.left = (box.left + box.width * parseFloat(f[0])) + 'px';
+    over.style.top = (box.top + box.height * parseFloat(f[1])) + 'px';
+    over.style.width = (box.width * parseFloat(f[2])) + 'px';
+    over.style.height = (box.height * parseFloat(f[3])) + 'px';
+    over.style.display = 'block';
+  }
+  window.addEventListener('resize', function () { overAt = ''; });
+  // A controller cannot reach a link on the page: its Back button at the cards counts up "po=" in the game's line, and
+  // this page then follows the same link to privacy.html, once for each new count.
+  var asked = 0;
+  function privacyAsk(line) {
+    var m = / po=([0-9]+)/.exec(line);
+    if (!m || parseInt(m[1], 10) <= asked) return;
+    asked = parseInt(m[1], 10);
+    window.location.href = 'privacy.html';
+  }
   try {
     Object.defineProperty(document, 'title', { configurable: true,
-      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); } });
+      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); privacyOver(window.arState); privacyAsk(window.arState); } });
   } catch (e) { /* the old title stays the browser's */ }
 
   // "Turn your phone on its side": shown while a touch screen is held upright, gone as soon as it is turned. The game's
@@ -123,9 +160,9 @@ a { color: #f7bf6a; }
     if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
     navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {});
   }
-  var STAMP = 'c1a17a1c90';
+  var STAMP = 'deebf97110';
 
-  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1931452,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4050684,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
   var missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length !== 0) {
     fail(new Error('Missing: ' + missing.join(', ')));

@@ -1,9 +1,9 @@
 // sw.js: keeps this build of the game in the browser, so the next visit opens from the kept copy, also with no network.
 // Two stores: the build's own files (named by the build: a new build replaces the old) and the engine's files (named by
 // the engine's bytes, so a new build of the same engine does not fetch 40 MB again). It asks nothing of any other address.
-var CACHE = 'animal-dev-55922b8-c1a17a1c90';
+var CACHE = 'animal-dev-59d99c3-deebf97110';
 var ENGINE_CACHE = 'animal-dev-engine-4.7.2-f1d3d574';
-var BUILD_FILES = ['./index.html', './index.pck', './privacy.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-512.png'];
+var BUILD_FILES = ['./index.html', './index.pck', './privacy.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-512.png', './cover.jpg'];
 var ENGINE_FILES = ['./index.js', './index.wasm', './index.audio.worklet.js', './index.audio.position.worklet.js'];
 var PREFIX = 'animal-dev-';
 
