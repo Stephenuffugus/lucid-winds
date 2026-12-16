@@ -57,7 +57,7 @@ a { color: #f7bf6a; }
     <progress id="status-progress"></progress>
     <p id="status-word">Loading the game</p>
     <p id="status-notice"></p>
-    <p class="build" id="build" data-build="825a831">build 825a831</p>
+    <p class="build" id="build" data-build="5a92c7b">build 5a92c7b</p>
     <p class="links"><a href="privacy.html">Privacy</a></p>
   </div>
 </div>
@@ -70,7 +70,7 @@ a { color: #f7bf6a; }
     <h2>Turn your phone on its side</h2>
     <p>The game is made to be played sideways.</p>
     <p class="hint">If the picture does not turn, switch off the phone's rotation lock.</p>
-    <p class="build">build 825a831</p>
+    <p class="build">build 5a92c7b</p>
   </div>
 </div>
 
@@ -118,9 +118,36 @@ a { color: #f7bf6a; }
     drawn = true;
     if (started) uncover();
   }
+  // fresh:begin. Job 691 (as job 690 did for the racer): the page is always the newest build. An open tab that only
+  // sleeps never loads the page again, and a return visit is served the kept copy first. So: when the page opens and
+  // each time it comes back to the front, the worker is asked again (registration.update()). When a newer build's
+  // worker takes over (controllerchange on a page an older worker served; never on a first visit), the page loads
+  // again by itself, once (never a loop): at once while the game has not started or shows a menu (the start card
+  // sc=1, the tracks tc=1, the animals cards=1); in a race it waits for the next menu. The save lives in the engine's
+  // own store, so nothing kept is lost; nothing is asked of any other address; with no network update() just fails.
+  function makeFresh(sw, doc, reload) {
+    var had = !!(sw && sw.controller);
+    var st = { line: '', started: false, wanted: false, done: false, asks: 0 };
+    function atMenu() { return !st.started || / sc=1\b/.test(st.line) || / tc=1\b/.test(st.line) || / cards=[1-9]/.test(st.line); }
+    function go() { if (st.done || !st.wanted || !atMenu()) return; st.done = true; reload(); }
+    function ask() {
+      if (!sw || !sw.getRegistration) return;
+      st.asks++;
+      try { sw.getRegistration().then(function (reg) { return reg ? reg.update() : null; }).catch(function () {}); } catch (e) {}
+    }
+    if (sw && sw.addEventListener) sw.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }  // the first worker of a first visit: the same build, nothing to load
+      st.wanted = true; go();
+    });
+    doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') ask(); });
+    ask();
+    return { line: function (l) { st.line = String(l); go(); }, started: function () { st.started = true; go(); }, st: st };
+  }
+  // fresh:end
+  var fresh = ('serviceWorker' in navigator) ? makeFresh(navigator.serviceWorker, document, function () { location.reload(); }) : null;
   try {
     Object.defineProperty(document, 'title', { configurable: true,
-      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); privacyOver(window.arState); privacyAsk(window.arState); drawnYet(window.arState); } });
+      get: function () { return TITLE; }, set: function (v) { window.arState = String(v); privacyOver(window.arState); privacyAsk(window.arState); drawnYet(window.arState); if (fresh) fresh.line(window.arState); } });
   } catch (e) { /* the old title stays the browser's */ }
 
   // "Turn your phone on its side": shown while a touch screen is held upright, gone as soon as it is turned. The game's
@@ -167,9 +194,9 @@ a { color: #f7bf6a; }
     if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
     navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {});
   }
-  var STAMP = 'd040f9b20d';
+  var STAMP = '18ca8d57bb';
 
-  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3141808,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3212008,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
   var missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length !== 0) {
     fail(new Error('Missing: ' + missing.join(', ')));
@@ -211,6 +238,7 @@ a { color: #f7bf6a; }
     else setTimeout(uncover, 15000);  // a game that never says so (an older build): the cover goes all the same
     window.arStarted = true;
     keep();
+    if (fresh) fresh.started();
   }, fail);
 }());
 </script>
