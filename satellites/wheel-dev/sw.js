@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261215o';
+const SHELL_VERSION = 'wheel-dev-shell-20261216a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
@@ -57,7 +57,12 @@ const SHELL_ASSETS = [
   './art/frog-helmet.webp',
   './art/panda-helmet.webp',
   './art/raccoon-helmet.webp',
-  './art/you-helmet.webp'
+  './art/you-helmet.webp',
+  './art/fox-side.webp',
+  './art/frog-side.webp',
+  './art/panda-side.webp',
+  './art/raccoon-side.webp',
+  './art/you-side.webp'
 ];
 
 /* a promise, or null after ms: the one way a silent network is given up on */
