@@ -13,6 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
+<!-- job 706: the engine and the game asked for at once, while the engine's page script is still read (the engine's own
+     fetch of the same file, same origin, takes this one) -->
+<link rel="preload" href="index.wasm" as="fetch" crossorigin>
+<link rel="preload" href="index.pck" as="fetch" crossorigin>
 <style>
 html, body { margin: 0; padding: 0; height: 100%; background: #1c232b; overflow: hidden; }
 body { color: #f2efe8; font: 500 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -31,6 +35,22 @@ h1 span { display: block; font-size: .5em; font-weight: 500; color: #f7bf6a; mar
 #status-progress::-webkit-progress-value { background: #f29a2e; border-radius: 5px; }
 #status-progress::-moz-progress-bar { background: #f29a2e; border-radius: 5px; }
 #status-word { margin: 0; color: #c9c4ba; font-size: .9em; }
+/* job 706: the chihuahua runs along the bar (plain HTML and CSS, there from the page's first picture) */
+#run { position: relative; width: 16em; max-width: 70vw; height: 34px; margin: .8em auto 0; }
+#runner { position: absolute; left: 0; bottom: -4px; width: 46px; height: 34px; margin-left: -23px; transition: left .25s linear; }
+#runner svg { width: 46px; height: 34px; overflow: visible; animation: bob .28s ease-in-out infinite alternate; }
+#runner .leg { transform-box: fill-box; transform-origin: 50% 0; animation: stride .28s ease-in-out infinite alternate; }
+#runner .leg.b { animation-direction: alternate-reverse; }
+#runner .ear { transform-box: fill-box; transform-origin: 50% 100%; animation: flap .28s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes stride { from { transform: rotate(32deg); } to { transform: rotate(-32deg); } }
+@keyframes flap { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
+#status-progress { margin-top: .3em; }
+#go { display: block; min-width: 8em; min-height: 56px; margin: .9em auto 0; padding: 0 1.4em; border: 0; border-radius: 12px;
+  background: #f2b632; color: #1c232b; font: 700 1.35em/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 4px 0 #a86f12; }
+#go:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86f12; }
+#go.taken { background: #38424d; color: #f2efe8; box-shadow: none; font-size: .95em; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { #runner svg, #runner .leg, #runner .ear { animation: none; } }
 #status-notice { display: none; margin: 1em 0 0; padding: .8em 1em; border-radius: 8px; background: #5b3943; color: #f2efe8; }
 .build { margin: .9em 0 0; color: #9aa3ad; font-size: .8em; }
 a { color: #f7bf6a; }
@@ -54,10 +74,27 @@ a { color: #f7bf6a; }
 <div id="status" class="cover">
   <div class="card">
     <h1>Animal racer<span>In development</span></h1>
-    <progress id="status-progress"></progress>
+    <div id="run" aria-hidden="true"><div id="runner"><svg viewBox="0 0 46 34">
+      <path class="leg b" d="M13 20 l0 11" stroke="#b07a3c" stroke-width="3.2" stroke-linecap="round"/>
+      <path class="leg" d="M29 20 l0 11" stroke="#b07a3c" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M8 17 q-6 -3 -6 -9" fill="none" stroke="#d9a25b" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="20" cy="18" rx="13" ry="7" fill="#d9a25b"/>
+      <ellipse cx="21" cy="21" rx="8" ry="3.4" fill="#f3e2c4"/>
+      <path class="ear" d="M31 9 l2 -9 l5 8 z" fill="#c98f4a"/>
+      <path class="ear" d="M37 9 l5 -8 l1 10 z" fill="#c98f4a"/>
+      <circle cx="36" cy="12" r="7" fill="#d9a25b"/>
+      <ellipse cx="42" cy="14" rx="3.6" ry="2.8" fill="#f3e2c4"/>
+      <circle cx="44.6" cy="13.2" r="1.2" fill="#1c232b"/>
+      <circle cx="37.6" cy="10.4" r="1.3" fill="#1c232b"/>
+      <path class="leg" d="M15 20 l0 11" stroke="#d9a25b" stroke-width="3.2" stroke-linecap="round"/>
+      <path class="leg b" d="M31 20 l0 11" stroke="#d9a25b" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M22 13 h9 v8 h-9 z" fill="#c8323c" opacity=".9"/>
+    </svg></div></div>
+    <progress id="status-progress" max="1000" value="0"></progress>
     <p id="status-word">Loading the game</p>
+    <button id="go" type="button">Race</button>
     <p id="status-notice"></p>
-    <p class="build" id="build" data-build="5a92c7b">build 5a92c7b</p>
+    <p class="build" id="build" data-build="f889d60">build f889d60</p>
     <p class="links"><a href="privacy.html">Privacy</a></p>
   </div>
 </div>
@@ -70,7 +107,7 @@ a { color: #f7bf6a; }
     <h2>Turn your phone on its side</h2>
     <p>The game is made to be played sideways.</p>
     <p class="hint">If the picture does not turn, switch off the phone's rotation lock.</p>
-    <p class="build">build 5a92c7b</p>
+    <p class="build">build f889d60</p>
   </div>
 </div>
 
@@ -114,9 +151,55 @@ a { color: #f7bf6a; }
   // Job 598: the cover stays until the game has drawn its first picture ("fp=1" in its line), so there is never a blank.
   var drawn = false, started = false;
   function drawnYet(line) {
+    if (!pictured && / sc=1\b/.test(line)) { pictured = true; mark(MARK.picture); }
+    if (window.arGo === true && touchRace(line)) {
+      window.arGo = 'taken';
+      drawn = true;  // its first picture is drawn (the game shows where its Race is only then)
+      if (started) uncover();
+    }
     if (drawn || !/ fp=1/.test(line)) return;
     drawn = true;
+    mark(1000);
     if (started) uncover();
+  }
+  // Job 706: Race on the loading card, taken from its first second (window.arGo = true). The game says in its line
+  // where its own start card's Race stands ("rb=", shares of the picture) from the moment that card can take a press
+  // (its first picture drawn); the kept tap is then put to the game as one touch there (a mouse click where a browser
+  // makes no touches): the card's own Race, the count at once, and this cover goes. The engine wakes its sound on a
+  // touch, and the browser lets it, the page having had its real touch on this button.
+  var pictured = false;
+  var goButton = document.getElementById('go');
+  goButton.addEventListener('click', function () {
+    if (window.arGo) return;
+    window.arGo = true;
+    goButton.classList.add('taken');
+    goButton.textContent = 'Racing as soon as it is ready';
+    askFull();
+  });
+  function touchRace(line) {
+    var m = / rb=([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+)/.exec(line);
+    if (!m) return false;
+    var f = [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]), parseFloat(m[4])];
+    setTimeout(function () { touchAt(f); }, 0);  // after the engine's own call that wrote the line, never inside it
+    return true;
+  }
+  function touchAt(f) {
+    var cv = document.getElementById('canvas');
+    var box = cv.getBoundingClientRect();
+    var x = box.left + box.width * (f[0] + f[2] / 2);
+    var y = box.top + box.height * (f[1] + f[3] / 2);
+    try { cv.focus(); } catch (e) {}  // the button had the focus: the game's keys and its own pause rule want it back
+    try {
+      if (!coarse.matches) throw new Error('a mouse here');  // a touch on a computer would bring up the game's touch pad
+      var t = new Touch({ identifier: 706, target: cv, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y });
+      cv.dispatchEvent(new TouchEvent('touchstart', { touches: [t], targetTouches: [t], changedTouches: [t], bubbles: true, cancelable: true }));
+      cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [t], bubbles: true, cancelable: true }));
+    } catch (e) {
+      var o = { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true };
+      cv.dispatchEvent(new MouseEvent('mousedown', o));
+      cv.dispatchEvent(new MouseEvent('mouseup', o));
+    }
+    window.arGoAt = Math.round(performance.now());
   }
   // fresh:begin. Job 691 (as job 690 did for the racer): the page is always the newest build. An open tab that only
   // sleeps never loads the page again, and a return visit is served the kept copy first. So: when the page opens and
@@ -168,13 +251,14 @@ a { color: #f7bf6a; }
 
   // On a phone, the first touch on the game asks for the whole screen, held sideways (where the browser allows it).
   var askedFull = false;
-  canvas.addEventListener('touchend', function () {
+  canvas.addEventListener('touchend', askFull, { passive: true });
+  function askFull() {
     if (askedFull || !coarse.matches) return;
     askedFull = true;
     var el = document.documentElement, p = null;
     try { p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; } catch (e) { p = null; }
     if (p && p.then) p.then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }, function () {});
-  }, { passive: true });
+  }
 
   var status = document.getElementById('status');
   var progress = document.getElementById('status-progress');
@@ -194,9 +278,9 @@ a { color: #f7bf6a; }
     if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
     navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {});
   }
-  var STAMP = '18ca8d57bb';
+  var STAMP = '6afaebcee5';
 
-  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3212008,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3374564,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
   var missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length !== 0) {
     fail(new Error('Missing: ' + missing.join(', ')));
@@ -208,17 +292,53 @@ a { color: #f7bf6a; }
   var KNOWN = 0;
   for (var f in (GODOT_CONFIG.fileSizes || {})) { if (Object.prototype.hasOwnProperty.call(GODOT_CONFIG.fileSizes, f)) KNOWN += GODOT_CONFIG.fileSizes[f] || 0; }
   var shownBytes = 0;
-  // Job 603: a percentage, not megabytes (the site sends the files packed, about a quarter of the bytes counted here)
-  function pct(n, all) { return Math.min(99, Math.floor(n * 100 / all)); }
+  // Job 706: one bar over the whole way to Race (0 to 1000): the bytes received fill its first half; then each step
+  // the engine and the game really end moves it to that step's mark (the engine compiled, set up, the scene loaded,
+  // its start done, the first picture drawn, Race lit). Between two marks it creeps toward the next, never past 85% of
+  // the way, so it never says more than is done and is never still. The chihuahua runs at its tip.
+  var MARK = { files: 500, engine: 560, setup: 620, scene: 700, ready: 780, picture: 950 };
+  var floor = 0, shown = 0, next = MARK.files;
+  var runner = document.getElementById('runner');
+  function mark(v) {
+    if (v <= floor) return;
+    floor = v;
+    var n = 1000;
+    for (var k in MARK) { if (MARK[k] > v && MARK[k] < n) n = MARK[k]; }
+    next = n;
+    paint();
+  }
+  function paint() {
+    shown = Math.max(shown, floor);
+    progress.value = Math.round(shown);
+    runner.style.left = (shown / 10) + '%';
+    var p = Math.min(99, Math.floor(shown / 10));
+    if (!(shown >= 1000)) word.textContent = (floor < MARK.files ? 'Loading the game, ' : 'Starting the game, ') + p + '%';
+  }
+  var creep = setInterval(function () {
+    if (!status.parentNode) { clearInterval(creep); return; }
+    if (floor < MARK.files) return;  // the bytes move it while they come
+    var cap = floor + (next - floor) * 0.85;
+    if (shown < cap) { shown += Math.max(0.4, (cap - shown) * 0.03); paint(); }
+  }, 100);
+  function heard(line) {  // the engine's own lines, as it writes them
+    if (/^Godot Engine v/.test(line)) mark(MARK.engine);
+    else if (/^Build configuration/.test(line)) mark(MARK.setup);
+    else if (/^track: /.test(line)) mark(MARK.scene);
+    else if (/^startcard: /.test(line)) mark(MARK.ready);
+  }
   function bytes(current, total) {
     var all = total > 0 ? total : KNOWN;
-    if (!(all > 0)) { progress.removeAttribute('value'); progress.removeAttribute('max'); return; }
+    if (!(all > 0)) return;
     shownBytes = Math.max(shownBytes, Math.min(current, all));
-    progress.max = all;
-    progress.value = shownBytes;
     window.arLoaded = shownBytes + ' ' + all;
-    word.textContent = shownBytes >= all ? 'Starting the game' : 'Loading the game, ' + pct(shownBytes, all) + '%';
+    mark(Math.floor(shownBytes * MARK.files / all));
   }
+  paint();
+  GODOT_CONFIG.onPrint = function () {
+    var a = Array.prototype.slice.call(arguments);
+    heard(a.join(' '));
+    console.log.apply(console, a);
+  };
   function uncover() {
     if (!status.parentNode) return;
     status.parentNode.removeChild(status);
