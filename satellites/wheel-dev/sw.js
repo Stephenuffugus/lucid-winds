@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261216d';
+const SHELL_VERSION = 'wheel-dev-shell-20261216e';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
@@ -88,7 +88,30 @@ const SHELL_ASSETS = [
 /* a promise, or null after ms: the one way a silent network is given up on */
 const within = (promise, ms) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(null), ms))]);
 const kept = key => caches.open(SHELL_VERSION).then(c => c.match(key));
-const keep = (key, res) => { const copy = res.clone(); caches.open(SHELL_VERSION).then(c => c.put(key, copy)).catch(() => {}); };
+const keep = (key, res) => { const copy = res.clone(); return caches.open(SHELL_VERSION).then(c => c.put(key, copy)).catch(() => {}); };
+
+/* job 690: his phone always shows the newest build. The worker says which build its kept page is (the "build 0.8.37" of the
+   title line) to every open page: when it takes over, when a page asks, and when a page it gave from its keeping because
+   the net was slow is passed by the newer one arriving. Each page compares with its own and loads again only for a NEWER
+   build, on the title (kit/src/ui/fresh.js). Nothing leaves the phone: these are messages between the page and its worker. */
+const PAGE_SAID = 'wheel-dev-page';
+const PAGE_ASKS = 'wheel-dev-which';
+const buildOf = html => { const m = /build (\d+\.\d+\.\d+[a-z]?)/.exec(String(html || '')); return m ? m[1] : null; };
+const keptBuild = () => kept('./index.html').then(hit => hit ? hit.text() : '').then(buildOf).catch(() => null);
+const tell = (build, to) => build ? (to ? Promise.resolve([to]) : self.clients.matchAll({ type: 'window' }))
+  .then(list => list.forEach(c => { try { c.postMessage({ type: PAGE_SAID, build }); } catch (e) { /* gone */ } })).catch(() => {}) : null;
+/* the page the slow net brought after the kept one was given: keep it, and tell the pages when it is another build */
+function late(shell, old, res) {
+  if (!res || !res.ok) return null;
+  const fresh = res.clone();
+  return keep(shell, res)
+    .then(() => Promise.all([old.text(), fresh.text()]))
+    .then(([a, b]) => { const was = buildOf(a), now = buildOf(b); return now && now !== was ? tell(now) : null; })
+    .catch(() => {});
+}
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === PAGE_ASKS && event.source) event.waitUntil(keptBuild().then(b => tell(b, event.source)));
+});
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -108,6 +131,7 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k.indexOf('wheel-dev-shell-') === 0 && k !== SHELL_VERSION).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => keptBuild().then(b => tell(b)))
   );
 });
 
@@ -130,14 +154,16 @@ self.addEventListener('fetch', event => {
   /* a page: the network first, for NET_TIMEOUT_MS at most; then the kept copy. Each page is kept under its own name. */
   if (req.mode === 'navigate') {
     const shell = /\/(index\.html)?$/.test(url.pathname) ? './index.html' : url.origin + url.pathname;
-    event.respondWith(
-      within(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => null), NET_TIMEOUT_MS)
-        .then(res => {
-          if (res && res.ok) { keep(shell, res); return res; }
-          return kept(shell).then(hit => hit || res || offlinePage());
-        })
-        .catch(() => offlinePage())
-    );
+    /* job 690: the fetch goes on after the kept copy is given; late() keeps what it brings and tells the pages */
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => null);
+    const answer = within(net, NET_TIMEOUT_MS)
+      .then(res => {
+        if (res && res.ok) { keep(shell, res); return { res }; }
+        return kept(shell).then(hit => ({ res: hit || res || offlinePage(), old: hit && !res ? hit.clone() : null }));
+      })
+      .catch(() => ({ res: offlinePage() }));
+    event.respondWith(answer.then(a => a.res));
+    event.waitUntil(answer.then(a => a.old ? net.then(res => late(shell, a.old, res)) : null).catch(() => {}));
     return;
   }
 
