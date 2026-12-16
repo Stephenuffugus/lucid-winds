@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261216a';
+const SHELL_VERSION = 'wheel-dev-shell-20261216b';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
@@ -62,7 +62,27 @@ const SHELL_ASSETS = [
   './art/frog-side.webp',
   './art/panda-side.webp',
   './art/raccoon-side.webp',
-  './art/you-side.webp'
+  './art/you-side.webp',
+  './art/fox-ride-front.webp',
+  './art/fox-ride-side.webp',
+  './art/fox-ride-back.webp',
+  './art/fox-ride-ring.webp',
+  './art/frog-ride-front.webp',
+  './art/frog-ride-side.webp',
+  './art/frog-ride-back.webp',
+  './art/frog-ride-ring.webp',
+  './art/panda-ride-front.webp',
+  './art/panda-ride-side.webp',
+  './art/panda-ride-back.webp',
+  './art/panda-ride-ring.webp',
+  './art/raccoon-ride-front.webp',
+  './art/raccoon-ride-side.webp',
+  './art/raccoon-ride-back.webp',
+  './art/raccoon-ride-ring.webp',
+  './art/you-ride-front.webp',
+  './art/you-ride-side.webp',
+  './art/you-ride-back.webp',
+  './art/you-ride-ring.webp'
 ];
 
 /* a promise, or null after ms: the one way a silent network is given up on */
