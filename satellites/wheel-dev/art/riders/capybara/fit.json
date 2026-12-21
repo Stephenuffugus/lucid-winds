@@ -44,7 +44,7 @@
  },
  "arms": 1.12,
  "poses": {
-  "up": {"long": 0.12, "wide": 0.03, "feet": [0.45, 0.5]},
+  "up": {"long": 0.24, "wide": 0.03, "feet": [0.45, 0.5]},
   "forward": {"wide": 0.04, "open": 0.3},
   "back": {"legs": [12, 12], "hip": [0.04, 0, 0], "arms": 25},
   "down": {"long": 0.08, "legs": [0, -11], "wide": 0.03}

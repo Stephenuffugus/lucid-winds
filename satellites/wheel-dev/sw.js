@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261220b';
+const SHELL_VERSION = 'wheel-dev-shell-20261221a';
 const NET_TIMEOUT_MS = 4000;
 /* job 870: the 3D riders' keeping. Its name never moves, so a new version clears none of it (activate drops only files that changed) */
 const RIDER_CACHE = 'wheel-dev-riders';
@@ -109,23 +109,24 @@ const SHELL_ASSETS = [
 const RIDER_FIRST = ['./art/hero/hero.glb'];
 const RIDER_FILES = {
   './art/hero/hero.glb': 'e18ec1897c5f1c97',
+  './art/riders/light.bin': '1f12348b1343bcc7',
   './art/riders/raccoon/fit.json': '71ce2c8dbf2e8956',
   './art/riders/raccoon/rider.glb': '2a01fa8e2c9c1307',
   './art/riders/red-panda/fit.json': 'd4c108c9a731d9bc',
   './art/riders/red-panda/rider.glb': '0f547aac05448185',
-  './art/riders/cat/fit.json': '80cf16c48b07b1f0',
+  './art/riders/cat/fit.json': 'e0edd5897903189a',
   './art/riders/cat/rider.glb': '83177a3652d12d72',
   './art/riders/frog/fit.json': 'ce1ac75d9d74b1bb',
   './art/riders/frog/rider.glb': 'ebb7e1cdf2eade10',
-  './art/riders/sloth/fit.json': '62a3def3cb295cbb',
+  './art/riders/sloth/fit.json': '6a6cd349600f5b8a',
   './art/riders/sloth/rider.glb': '6b50ace320c05d7f',
-  './art/riders/pig/fit.json': 'c88e21b8a0347de5',
+  './art/riders/pig/fit.json': '998183115dedd56d',
   './art/riders/pig/rider.glb': 'bdeaa5bd0df26c79',
-  './art/riders/capybara/fit.json': '6930843770fc1a2c',
+  './art/riders/capybara/fit.json': '653a8b9c70db8268',
   './art/riders/capybara/rider.glb': 'fae98f3c2f450ac6',
-  './art/riders/penguin/fit.json': '18f700969709be8b',
+  './art/riders/penguin/fit.json': 'e28112503f2c9c28',
   './art/riders/penguin/rider.glb': '83104aef191aeb35',
-  './art/riders/bulldog/fit.json': '139131f3fe557ff3',
+  './art/riders/bulldog/fit.json': '8f0de474b07bd7bc',
   './art/riders/bulldog/rider.glb': 'd90f982415886d44',
   './art/riders/hedgehog/fit.json': '408ff48ed7046c81',
   './art/riders/hedgehog/rider.glb': '7bf3cbe6a914621c',
