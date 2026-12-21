@@ -65,5 +65,11 @@
    43,
    49
   ]
+ },
+ "poses": {
+  "up": {"long": 0.05, "wide": 0.03, "feet": [0.45, 0.5]},
+  "forward": {"wide": 0.06, "open": 0.25, "hands": 0.03, "lift": 0.03},
+  "back": {"legs": [6, 6], "wide": 0.05},
+  "down": {"wide": 0.05, "open": 0.25, "hands": 0.06, "lift": 0.05}
  }
 }

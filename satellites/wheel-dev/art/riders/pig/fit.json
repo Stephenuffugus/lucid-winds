@@ -43,5 +43,11 @@
    ]
   }
  },
- "arms": 1.25
+ "arms": 1.25,
+ "poses": {
+  "up": {"long": 0.12, "wide": 0.04, "feet": [0.45, 0.5]},
+  "forward": {"wide": 0.03, "hands": 0.04, "lift": 0.04},
+  "back": {"long": 0.03, "legs": [13, 13], "hip": [0.02, 0, 0], "wide": 0.04},
+  "down": {"long": 0.06, "legs": [0, -6], "wide": 0.05, "open": 0.25}
+ }
 }
