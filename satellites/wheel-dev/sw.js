@@ -3,11 +3,11 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261221a';
+const SHELL_VERSION = 'wheel-dev-shell-20261222a';
 const NET_TIMEOUT_MS = 4000;
 /* job 870: the 3D riders' keeping. Its name never moves, so a new version clears none of it (activate drops only files that changed) */
 const RIDER_CACHE = 'wheel-dev-riders';
-const RIDER_TIMEOUT_MS = 15000;
+const RIDER_TIMEOUT_MS = 25000; /* job 952: over the 20 s a race waits for its riders (15000 before) */
 
 const SHELL_ASSETS = [
   './index.html',
@@ -16,7 +16,12 @@ const SHELL_ASSETS = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
+  './icon-maskable-512.png'
+];
+
+/* job 947: the pictures are not fetched at install any more: the page asks for them one at a time once the title or the
+   finish card stands (PAGE_NEXT below), and any the page draws first is kept as it comes */
+const LATER_ASSETS = [
   /* job 551: his pictures (kit/src/ui/art.js ALL_ART and HELMET_ART, every rider of kit/data/riders.js), written by kit/tools/sw-art.mjs */
   './art/course-lantern-pier.webp',
   './art/course-sea-wall.webp',
@@ -57,6 +62,12 @@ const SHELL_ASSETS = [
   './art/raccoon-cheer.webp',
   './art/raccoon-sulk.webp',
   './art/cat-face.webp',
+  './art/cat-calm.webp',
+  './art/cat-grin.webp',
+  './art/cat-laugh.webp',
+  './art/cat-dizzy.webp',
+  './art/cat-cheer.webp',
+  './art/cat-sulk.webp',
   './art/penguin-face.webp',
   './art/sloth-face.webp',
   './art/pig-face.webp',
@@ -101,15 +112,17 @@ const SHELL_ASSETS = [
   './art/you-ride-front.webp',
   './art/you-ride-side.webp',
   './art/you-ride-back.webp',
-  './art/you-ride-ring.webp'
+  './art/you-ride-ring.webp',
+  './art/backdrops/chalk-pit.webp'
 ];
 
 /* job 870: every 3D rider's files by what is in them (the start of their SHA-256), written by kit/tools/sw-art.mjs. Only
-   RIDER_FIRST, the fox, is fetched ahead; another comes when the page asks for him, and is kept from then on. */
+   RIDER_FIRST, the fox, is always kept (job 947: behind the title, not at install); another comes when the page asks for
+   him, and is kept from then on. */
 const RIDER_FIRST = ['./art/hero/hero.glb'];
 const RIDER_FILES = {
   './art/hero/hero.glb': 'e18ec1897c5f1c97',
-  './art/riders/light.bin': '1f12348b1343bcc7',
+  './art/riders/light.bin': '19f5984191f4a2ab',
   './art/riders/raccoon/fit.json': '71ce2c8dbf2e8956',
   './art/riders/raccoon/rider.glb': '2a01fa8e2c9c1307',
   './art/riders/red-panda/fit.json': 'd4c108c9a731d9bc',
@@ -118,7 +131,7 @@ const RIDER_FILES = {
   './art/riders/cat/rider.glb': '83177a3652d12d72',
   './art/riders/frog/fit.json': 'ce1ac75d9d74b1bb',
   './art/riders/frog/rider.glb': 'ebb7e1cdf2eade10',
-  './art/riders/sloth/fit.json': '6a6cd349600f5b8a',
+  './art/riders/sloth/fit.json': 'ab8f32f83d8f9a98',
   './art/riders/sloth/rider.glb': '6b50ace320c05d7f',
   './art/riders/pig/fit.json': '998183115dedd56d',
   './art/riders/pig/rider.glb': 'bdeaa5bd0df26c79',
@@ -128,10 +141,13 @@ const RIDER_FILES = {
   './art/riders/penguin/rider.glb': '83104aef191aeb35',
   './art/riders/bulldog/fit.json': '8f0de474b07bd7bc',
   './art/riders/bulldog/rider.glb': 'd90f982415886d44',
-  './art/riders/hedgehog/fit.json': '408ff48ed7046c81',
+  './art/riders/hedgehog/fit.json': 'd6a7a34dde0e41d5',
   './art/riders/hedgehog/rider.glb': '7bf3cbe6a914621c',
   './art/riders/barn-owl/fit.json': '2a1d4a56973a28b5',
-  './art/riders/barn-owl/rider.glb': '1c0292d82a40de88'
+  './art/riders/barn-owl/rider.glb': '1c0292d82a40de88',
+  './art/landmarks/chalk-pit/cart.glb': '60294d9a4192f071',
+  './art/landmarks/chalk-pit/crane.glb': '3bda03bd35b456ab',
+  './art/landmarks/chalk-pit/crusher.glb': '73ac713c7e529bca'
 };
 
 /* a promise, or null after ms: the one way a silent network is given up on */
@@ -170,24 +186,25 @@ function fetchRider(href, ms) {
   return coming.get(href);
 }
 const haveRider = href => keptRider(href).then(hit => hit ? true : fetchRider(href, RIDER_TIMEOUT_MS).then(g => g.saved)).catch(() => false);
+/* job 947: one after another, never all at once */
+const inTurn = (list, f) => list.reduce((p, x) => p.then(() => f(x)), Promise.resolve());
 /* at install: what an older version kept with its shell is moved over, not fetched; a rider kept before whose file changed
-   comes again; and the fox */
+   comes again. Nothing on a first visit (job 947: the fox comes with the page's own asking) */
 function readyRiders() {
   return riders().then(c => c.keys()).then(keys => {
     const had = new Set(keys.map(k => k.url.split('?c=')[0]));
-    const want = new Set(RIDER_FIRST.map(hrefOf));
     return caches.keys()
       .then(names => Promise.all(names.filter(n => n.indexOf('wheel-dev-shell-') === 0).map(n => caches.open(n))))
-      .then(olds => Promise.all([...riderAt().keys()].map(href => {
+      .then(olds => inTurn([...riderAt().keys()], href => {
         const find = olds.reduce((p, c) => p.then(hit => hit || c.match(href)), riders().then(c => c.match(riderKey(href))).then(hit => hit && 'kept'));
         return find.then(hit => {
           if (hit === 'kept') return true;
-          const asked = want.has(href) || had.has(href) || !!hit;
+          const asked = had.has(href) || !!hit;
           const moved = hit ? hit.arrayBuffer().then(body => sumOf(body)
             .then(sum => sum === riderAt().get(href) && riders().then(c => c.put(riderKey(href), new Response(body, { headers: hit.headers }))).then(() => true))) : Promise.resolve(false);
           return moved.then(ok => ok || (asked ? haveRider(href) : false));
         }).catch(() => false);
-      })));
+      }));
   }).catch(() => {});
 }
 const dropOldRiders = () => riders().then(c => c.keys().then(keys => {
@@ -199,7 +216,48 @@ const PAGE_RIDERS = 'wheel-dev-riders-had';
 self.addEventListener('message', event => {
   const d = event.data;
   if (!d || d.type !== PAGE_RIDERS || !Array.isArray(d.files)) return;
-  event.waitUntil(Promise.all(d.files.map(f => hrefOf(String(f))).filter(href => riderAt().has(href)).map(haveRider)));
+  event.waitUntil(inTurn([...d.files, ...RIDER_FIRST].map(f => hrefOf(String(f))).filter(href => riderAt().has(href)), haveRider));
+});
+
+/* job 947: the rest of the game, one file at a time and only when the page says (kit/src/ui/later.js: on the title and the
+   finish card, never from a course's pick to the finish). PAGE_NEXT with { files } and a port: the next file not kept yet, of
+   the page's own first, then the fox, then the pictures; answered { more } when it is in (false: all kept, or no network).
+   PAGE_STILL: the one on its way is let go. */
+const PAGE_NEXT = 'wheel-dev-next';
+const PAGE_STILL = 'wheel-dev-still';
+const OLDER = 'x-wheel-dev-older'; /* a picture moved over from the shell before this one: asked about again, in its turn */
+let still = null;
+const gone = new Set(); /* not on the site: never asked for twice */
+const isOlder = hit => !!hit && hit.headers.get(OLDER) === '1';
+/* at install on an update: the pictures of the shell before are copied, not fetched, so a ride with no network stays whole */
+function olderArt() {
+  return caches.keys().then(names => names.filter(n => n.indexOf('wheel-dev-shell-') === 0 && n !== SHELL_VERSION))
+    .then(names => Promise.all(names.map(n => caches.open(n))))
+    .then(olds => olds.length ? caches.open(SHELL_VERSION).then(now => inTurn(LATER_ASSETS, url =>
+      olds.reduce((p, c) => p.then(hit => hit || c.match(url)), Promise.resolve(null)).then(hit => hit && hit.blob().then(body =>
+        now.put(url, new Response(body, { headers: { 'Content-Type': hit.headers.get('Content-Type') || 'image/webp', [OLDER]: '1' } })))
+      ).catch(() => null))) : null).catch(() => {});
+}
+function nextFile(files) {
+  const known = new Set(LATER_ASSETS.map(hrefOf)); /* job 952: the page may ask for a course's art first too */
+  const all = [...new Set([...files.map(f => hrefOf(String(f))).filter(h => riderAt().has(h) || known.has(h)), ...RIDER_FIRST.map(hrefOf), ...LATER_ASSETS.map(hrefOf)])];
+  const isRider = href => riderAt().has(href);
+  const first = i => i >= all.length ? Promise.resolve(null) : gone.has(all[i]) ? first(i + 1)
+    : (isRider(all[i]) ? keptRider(all[i]) : kept(all[i])).then(hit => hit && !isOlder(hit) ? first(i + 1) : { href: all[i], left: all.length - i - 1 });
+  return first(0).then(n => {
+    if (!n) return { more: false };
+    const stop = still = new AbortController();
+    return within(fetch(n.href, { cache: 'no-cache', credentials: 'same-origin', signal: stop.signal }).then(res =>
+      res.status === 404 ? !!gone.add(n.href) : res.status !== 200 ? false : isRider(n.href) ? keepRider(n.href, res).then(() => true) : keep(n.href, res).then(() => true)
+    ).catch(() => false), 60000).then(ok => ({ more: ok === true && n.left > 0, file: n.href }));
+  }).catch(() => ({ more: false }));
+}
+self.addEventListener('message', event => {
+  const d = event.data;
+  if (d && d.type === PAGE_STILL && still) still.abort();
+  if (!d || d.type !== PAGE_NEXT || !Array.isArray(d.files)) return;
+  const port = event.ports && event.ports[0];
+  event.waitUntil(nextFile(d.files).then(a => { if (port) port.postMessage(a); }));
 });
 
 /* job 690: his phone always shows the newest build. The worker says which build its kept page is (the "build 0.8.37" of the
@@ -234,6 +292,7 @@ self.addEventListener('install', event => {
           .then(res => (res && res.ok) ? cache.put(url, res) : null)
           .catch(() => null)
       )))
+      .then(olderArt)
       .then(readyRiders)
       .then(() => self.skipWaiting())
   );
@@ -292,10 +351,10 @@ self.addEventListener('fetch', event => {
 
   /* the rest (icons, manifest, licences): the kept copy first; a miss waits NET_TIMEOUT_MS at most, then a 504 */
   event.respondWith(
-    kept(req).then(hit => hit || within(fetch(req).then(res => {
+    kept(req).then(hit => hit && !isOlder(hit) ? hit : within(fetch(req, hit ? { cache: 'no-cache' } : undefined).then(res => {
       if (res && res.status === 200) keep(req, res);
       return res;
-    }).catch(() => null), NET_TIMEOUT_MS).then(res => res || new Response('', { status: 504 })))
+    }).catch(() => null), NET_TIMEOUT_MS).then(res => (res && (res.ok || !hit) ? res : hit) || new Response('', { status: 504 })))
       .catch(() => new Response('', { status: 504 }))
   );
 });
