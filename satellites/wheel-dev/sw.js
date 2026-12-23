@@ -3,7 +3,7 @@
    caches.keys() is origin wide, so only wheel-dev-shell- caches are ever deleted.
    SHELL_VERSION moves on every deploy, with the ?v= of the registration in index.html (kit/tools/site.mjs does both). */
 
-const SHELL_VERSION = 'wheel-dev-shell-20261222a';
+const SHELL_VERSION = 'wheel-dev-shell-20261223b';
 const NET_TIMEOUT_MS = 4000;
 /* job 870: the 3D riders' keeping. Its name never moves, so a new version clears none of it (activate drops only files that changed) */
 const RIDER_CACHE = 'wheel-dev-riders';
