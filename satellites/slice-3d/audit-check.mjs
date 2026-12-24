@@ -454,6 +454,7 @@ console.log('\n[9] Part B: the same taps land the same at 60 and 120 frames a se
   const { ctx, p } = await boot();
   const r = await p.evaluate(() => {
     const S = window._S3;
+    window._S3skiprender = true;   /* where the knife lands, not how it is drawn: 2,000 drawn frames outlast the browser's patience without a graphics chip */
     function run(mode, hz, secs, taps) {
       if (S.salt) S.salt(424242);
       if (mode === 'journey') S.newGame(1); else if (mode === 'ff') S.newFF(1); else if (mode === 'climb') S.newClimb(1); else S.newEndless();
