@@ -202,3 +202,26 @@ for more than ten tiles at five sizes.
 - **The gate.** `test/firstminute.mjs`: ten clumsy strangers (strokes 20 to 30 percent off the hand, pauses 20 to 30
   percent long), each from a cleared save on its own random site, must touch bone inside ten seconds and lift one inside
   sixty. First run: bone at 1.3 to 1.9 s, first lift at 3.8 to 26.9 s, ten of ten.
+
+## The look was rebuilt and the animals stand up (2026-12-24, stamp 20261224a)
+
+- **What a stranger saw before.** Flat tapered blocks: a femur read as a chisel, a skull as a wedge, and a mounted animal
+  as a pile of offcuts. The rock was a colour per cell.
+- **What stays, exactly.** `species()` and every random draw, in the same order: the count, kinds, sizes and parents of the
+  bones, the plan, the ornaments, the name, the site, the save, the share link, every rule and every number in CONFIG.
+  An old save opens on the same animals with the same names.
+- **What moved, and why it is allowed.** Each bone is now a SHAPE (what it is) held in a FRAME (where it lies). The ground
+  uses one set of frames and the museum another, so a skeleton that came out curled up stands on its own feet, or swims, or
+  flies, on the plinth. The outline a thumb has to brush and trace is the real bone's outline now, so `bones()` returns
+  different polygons from the same seed. Ribs hang on both sides of the body and curve round it.
+- **The bone on top owns the cell.** Where two bones cross in the rock, the nearer one takes the grid cell, as it does in
+  the picture. Before, it was whichever came first in the list.
+- **⛔ Colour is the animal's mineral** (`mineralOf`), off its seed, and it is only ever a colour. It is not a rarity and
+  nothing reads it.
+- **The first dig shows ONE bone's outline at a time**, the one the hand is over. All of them at once was a tangle.
+- **Two gates were edited, neither loosened.** `test/dig.mjs`: the first stroke of the pick check starts where the game
+  itself says no freed bone lies, because ribs now hang where the old fixed point was. `test/share.mjs`: it compared exact
+  old colours and expected a hall picture in the same tick; it now compares two animals' plates with each other, reads the
+  new wall colour, and waits for the picture to be ready.
+- **Speed.** Bones are carved while they are still buried, a few milliseconds a frame. The cliff steps down from 6 pixels a
+  cell to 5 and then 4 when a stroke runs under about 33 frames a second. The hall carves one animal at a time in slices.

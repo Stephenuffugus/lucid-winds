@@ -281,7 +281,14 @@ say(!(await page.evaluate((id) => STRATA_TEST.boneById(id).out, bn3.id)),
    said so, for the second time in this file. */
 const centreOf = await page.evaluate(() => { const v = STRATA_TEST.view(); return { x: (v.w - 76) / 2, y: v.h / 2 }; });
 const towards = (p, k) => ({ x: p.x + (centreOf.x - p.x) * k, y: p.y + (centreOf.y - p.y) * k });
-const fromRock = [towards(path[0], 0.45)];
+/* 2026-12-24: the ribs hang together on one side now, so forty five percent of the way to the middle can land on a
+   neighbour that came clean with this one, which IS starting on a freed bone. The start is the first point on that
+   line, or beside it, that the game itself says is out in the rock. Still watched to fail with the rule removed. */
+const rockStart = await page.evaluate((cands) => cands.find(c => {
+  const g = STRATA_TEST.toGrid(c.x, c.y); return !STRATA_TEST.startsOnFreed([g]); }),
+  [0.45, 0.6, 0.75, 0.9].flatMap(k => [0, 50, -50, 90, -90, 130, -130].map(o => { const p = towards(path[0], k); return clampPt({ x: p.x, y: p.y + o }); })));
+say(!!rockStart, 'there is bare rock to start a stroke on');
+const fromRock = [rockStart];
 for (let i = 0; i + 1 < path.length; i++) fromRock.push(...line(path[i], path[i + 1], 8));
 await sweep(fromRock);
 await waitFrames(page, 2);

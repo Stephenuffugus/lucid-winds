@@ -282,3 +282,18 @@ Ranked. The first is a fault, the rest are gaps and calls.
     edged dark shape rather than a softening of the rock, the tray tiles read as a row
     of near identical rectangles, the hall wall carries nothing above the plinths on a
     short phone, and the arcade tile's bit dropping has posterised the rock into bands.
+
+---
+
+## After the graphics push (2026-12-24, stamp 20261224a)
+
+Read this before trusting line numbers above: the drawing half of `index.html` was replaced and everything after it moved.
+
+- Fault 11 above (skull merging into the neck, hard edged hollow, tray tiles alike, bare hall wall) is answered. The arcade
+  tile in `docs/thumb.png` is new too; the arcade's own copy, `portal-assets/thumbs/strata.png`, still has to be replaced
+  and its `?v=` raised in the portal.
+- `icon-*.png` are still the old flat mark from `tools/icons.mjs`.
+- `docs/shots/` still holds pictures of the old look.
+- `?look=flat` draws the cliff without WebGL2, which is what a phone without it gets.
+- Where to turn things: `CLIFF_FS` (rock), `MINERALS` (bone colour), `STUFF` (wood, brass, stone, plaster), `Relief.SUN`
+  (the one light), `carve*` (bone shapes), `limb()` and `standOf` in `bones()` (how an animal stands).

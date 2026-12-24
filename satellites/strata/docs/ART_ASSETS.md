@@ -14,6 +14,22 @@ This file supersedes the older copy at `satellites/strata/ART_ASSETS.md`, which 
 written before the plate, the framed wall, the journal and the rename existed, and
 which says three things that are no longer true. Those are listed at the end.
 
+> **2026-12-24, stamp `20261224a`: the drawing was replaced.** The rule at the top still holds (no painted art, no
+> picture files, everything made by code), and section 1 is unchanged. **Section 2 below describes the drawing BEFORE
+> this date** and is kept as the record of it. What draws each thing now:
+>
+> | Thing | Drawn by now |
+> |---|---|
+> | Rock, beds, laminae, joints, pebbles, broken ledges, buried and half clean bone, the mould a lifted bone leaves | one WebGL2 shader, section 17a (`CLIFF`, `CLIFF_FS`), redrawn only where the rock changed. No WebGL2, or `?look=flat`: the old `paintCliff` with the carved bones laid over it |
+> | Every bone | carved once as a height field by `Relief` (rod, knob, slab, pit, groove), then lit. Shapes in `carve*`, colours in `MINERALS` |
+> | Dust, puffs, a bone coming free | `spawnDust`, `puff`, `drawFly` |
+> | The four tools, in the hand and on their tiles | `toolArt`, `drawHeld`, `toolTiles` (the emoji are gone) |
+> | Bench cloth, chalk outline, brass rods, plaster casts, landing and finish | `drawMount` and its neighbours |
+> | Hall wall, floor, plinths, brass plates, crates, the framed plate | `paintHall`, `plinthPic`, `brassPic`, `cratePic`, `renderPlate` |
+> | The carved title | `titleArt` |
+
+---
+
 ---
 
 ## 1. What ships as an image file today
