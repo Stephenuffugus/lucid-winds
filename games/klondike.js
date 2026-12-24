@@ -55,7 +55,7 @@ function GKL(a){
   // New Game and Style) on the walnut rail, as shell.css meant them to
   if(!document.getElementById('kl-lamp-css')){
     var kst=document.createElement('style');kst.id='kl-lamp-css';
-    kst.textContent='@media (orientation:portrait),(min-height:521px){html.cd-lamp.shell-locked-fill #fg-ag[data-game="klondike"] .gcr{grid-template-columns:repeat(6,minmax(0,1fr))!important;max-width:440px!important}}';
+    kst.textContent='@media (orientation:portrait),(min-height:521px){html.cd-lamp.shell-locked-fill #fg-ag[data-game="klondike"] .gcr{grid-template-columns:repeat(6,minmax(0,1fr))!important;max-width:440px!important}html.cd-lamp.shell-locked-fill #fg-ag[data-game="klondike"] .gcr>#KLautoBtn[style*="none"]{visibility:visible!important;opacity:.45!important;pointer-events:none}}';
     document.head.appendChild(kst);
   }
   _kc.innerHTML='<select class="gsl" id="KLdraw" onchange="_KLDraw(this.value)"><option value="1" selected>Draw 1</option><option value="3">Draw 3</option></select> <button class="gb" id="KLundoBtn" onclick="_KLUndo()" disabled style="opacity:0.65;min-height:48px;">↶ Undo</button> <button class="gb" id="KLautoBtn" onclick="_KLAuto()" style="display:none;background:rgba(200,168,75,0.18);border-color:rgba(200,168,75,0.5);color:var(--gold);">✨ Auto</button> <button class="gb" id="KLnew" onclick="_KLN()" style="min-height:48px;">↻ New Game</button> <button class="gb" id="KLstyle" onclick="_KLToggleStyle()" style="font-size:0.78rem;min-height:48px;">'+_kStyleLbl+'</button>';
@@ -243,7 +243,7 @@ function GKL(a){
     gameOver=true;mm_up('\ud83c\udfc6 You win!');_play('win');_playWin();_e('game_win');_sr('klondike',{w:true,s:moves,lo:1});
     var w=(parseInt(localStorage.getItem('lw_klondike_w'),10)||0)+1;
     try{localStorage.setItem('lw_klondike_w',String(w));}catch(e){}
-    if(window._lwGameEnd)window._lwGameEnd({won:true,title:'Garden cleared!',line:moves+' moves \u00b7 '+w+' lifetime wins',retry:function(){if(window._KLN)window._KLN();},retryLabel:'\u21bb NEW DEAL',viewLabel:'view the table',delay:900});
+    if(window._lwGameEnd)window._lwGameEnd({won:true,title:'Garden cleared!',line:moves+' moves \u00b7 '+w+(w===1?' lifetime win':' lifetime wins'),retry:function(){if(window._KLN)window._KLN();},retryLabel:'\u21bb NEW DEAL',viewLabel:'view the table',delay:900});
   }
   function checkWin(){
     for(var f=0;f<4;f++)if(fnd[f].length<13)return false;
@@ -605,7 +605,7 @@ function GKL(a){
 
     // Spacer
     var sp=document.createElement('div');
-    sp.style.cssText='width:clamp(4px,1.5vw,10px);flex-shrink:0';
+    sp.style.cssText='width:'+(lampNow()?klW:'clamp(4px,1.5vw,10px)')+';flex-shrink:0';   // on the table the seven slots stand over the seven columns
     topRow.appendChild(sp);
 
     // 4 Foundations
@@ -631,13 +631,13 @@ function GKL(a){
 
     // Tableau
     var tabRow=document.createElement('div');
-    tabRow.style.cssText='display:flex;gap:'+fit.gap+';justify-content:center;padding:4px 0;width:100%;max-width:100vw;margin:0 auto;align-items:flex-start';
+    tabRow.style.cssText='display:flex;gap:'+fit.gap+';justify-content:center;padding:'+(lampNow()&&!LAND?'12px':'4px')+' 0 4px;width:100%;max-width:100vw;margin:0 auto;align-items:flex-start';
     // Peek via negative margin-top — each card keeps its full height + border-
     // radius, only the next card's overlap hides the bottom. Match Golf's 28%
     // reveal for face-up cards so the rank+suit is comfortable to read. Face-
     // down cards stay tighter at 14% since there's nothing to read on the back.
-    var revealUp = 0.28;
-    var revealDn = 0.14;
+    var revealUp = lampNow() ? 0.46 : 0.28;   // the lamp table has the room; a long column still tightens (_cdLockSqueeze)
+    var revealDn = lampNow() ? 0.21 : 0.14;
 
     for(var c=0;c<7;c++){
       var colDiv=document.createElement('div');

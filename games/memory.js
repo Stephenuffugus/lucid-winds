@@ -32,7 +32,8 @@ function GM(a){var IC=[
   // stored the pair count — always the same number — and was never shown)
   function bk(){return 'lw_memory_best_'+pr;}
   function gBest(){try{return parseInt(localStorage.getItem(bk()),10)||0;}catch(e){return 0;}}
-  ms(a,'🎴 <strong id="Mm">0</strong>/<strong id="Mt">8</strong> · 👆 <strong id="Mv">0</strong> · Best <strong id="Mb">none yet</strong>');mm(a);
+  var ON=!!(window.LW_BOARDS&&LW_BOARDS.on('memory'));   // the game table (games/boards/memory.js) is drawing
+  ms(a,(ON?'Pairs ':'🎴 ')+'<strong id="Mm">0</strong>/<strong id="Mt">8</strong> · '+(ON?'Moves ':'👆 ')+'<strong id="Mv">0</strong> · Best <strong id="Mb">none yet</strong>');mm(a);
   var g=document.createElement('div');g.className='mg';g.id='Mg';g.style.gridTemplateColumns='repeat(4,1fr)';a.appendChild(g);
   mc(a).innerHTML='<select class="gsl" id="Md" onchange="_MN()"><option value="6">Easy 3×4</option><option value="8" selected>Medium 4×4</option><option value="10">Hard 5×4</option><option value="12">Expert 6×4</option></select> <button class="gb" onclick="_MN()">↻ New Game</button>';
   window._MN=function(){pr=parseInt(document.getElementById('Md').value);_setDiff(pr<=6?'easy':pr<=8?'medium':pr<=10?'hard':'expert');var p=sh(IC.slice()).slice(0,pr);cd=sh(p.concat(p.slice()));fl=[];mt=0;mv=0;lk=false;t0=Date.now();_mKill();document.getElementById('Mm').textContent='0';document.getElementById('Mt').textContent=pr;document.getElementById('Mv').textContent='0';var _mb=document.getElementById('Mb');if(_mb)_mb.textContent=gBest()||'none yet';g.style.gridTemplateColumns='repeat('+(pr<=6?3:pr<=8?4:pr<=10?5:6)+',1fr)';sm('');rn()};
@@ -41,6 +42,7 @@ function GM(a){var IC=[
   if(rec){try{localStorage.setItem(bk(),String(mv));}catch(e){}var _mb2=document.getElementById('Mb');if(_mb2)_mb2.textContent=mv;}
   var secs=Math.max(1,Math.round((Date.now()-t0)/1000)),tstr=Math.floor(secs/60)+':'+((secs%60)<10?'0':'')+(secs%60);
   sm('🌿 Complete! '+mv+' moves');
+  if(ON&&window._lwGameEnd){window._lwGameEnd({won:true,title:'All pairs found',line:'<b>'+mv+'</b> moves · '+tstr,sub:rec?'A new best':'Best '+prev,retry:function(){_MN();},retryLabel:'New game',viewLabel:'Admire the cards'});fl=[];lk=false;return;}
   var ov=document.createElement('div');ov.id='M-over';
   ov.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,rgba(122,179,86,0.3) 0%,rgba(13,16,12,0.92) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:Georgia,serif;';
   ov.innerHTML='<div style="font-size:3.4rem;line-height:1;">🎴</div>'

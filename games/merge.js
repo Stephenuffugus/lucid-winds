@@ -5,6 +5,7 @@ var G=window._G;
 var _e=G.e,_play=G.play,_playWin=G.playWin,ms=G.ms,mm=G.mm,mc=G.mc,sm=G.sm,sh=G.sh,_sr=G.sr,_st=G.st,_xt=G.xt;
 
 function GR(a){
+  var ON=!!(window.LW_BOARDS&&LW_BOARDS.on('merge'));   // the game table (games/boards/merge.js) is drawing
   // ── Tile art: pre-rendered REAL LW plant SVGs (assets/games/merge/plant-*.svg,
   // baked from _generatePlantSVG Jul 17 via scripts — the live renderer only
   // exists inside the LW app, so the portal shell used to downgrade to a stub
@@ -45,6 +46,7 @@ function GR(a){
     // Grove serves baked PNGs (scripts/bake_merge_tiles.js), not the raw SVGs:
     // each plant SVG is ~400 paths + Gaussian blurs, and 16 of them re-rasterizing
     // on every merge is what made the board crawl. Same art, bitmap decode.
+    if(ON&&_thCur.kind==='svg')return '';   // on the table the default look is lacquer and wood, the number alone
     if(_thCur.kind==='svg')return '<img src="assets/games/merge/plant-'+v+'.png" style="width:100%;height:100%;object-fit:contain;pointer-events:none;transform:scale(1.55);transform-origin:center 58%" alt="">';
     return '<img src="assets/games/merge/themes/'+_thCur.key+'/t'+v+'.png" style="width:100%;height:100%;object-fit:contain;pointer-events:none" alt="">';
   }
@@ -65,7 +67,7 @@ function GR(a){
   if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){var o=document.getElementById('R-over');if(o)o.remove();var th=document.getElementById('RThemeOv');if(th)th.remove();if(window._RmergeRs){window.removeEventListener('resize',window._RmergeRs);window._RmergeRs=null;}});
   function gBest(){try{return parseInt(localStorage.getItem(BK),10)||0;}catch(e){return 0;}}
   function sBest(v){try{localStorage.setItem(BK,String(v));}catch(e){}}
-  ms(a,'🏆 <strong id="Rs">0</strong> · Best: <strong id="Rb">'+gBest()+'</strong>');mm(a);
+  ms(a,(ON?'Score ':'🏆 ')+'<strong id="Rs">0</strong> · Best: <strong id="Rb">'+gBest()+'</strong>');mm(a);
 
   // Grid container — CSS grid provides the cell positions
   var bd=document.createElement('div');bd.className='tb';bd.id='Rb2';
@@ -164,12 +166,15 @@ function GR(a){
   if(window._RmergeRs)window.removeEventListener('resize',window._RmergeRs);
   window._RmergeRs=_onRs;
   window.addEventListener('resize',_onRs);
+  // the table sizes the tray to the room it has, so the tiles follow the tray's own size
+  if(ON&&window.ResizeObserver){var _rw=0,_ro=new ResizeObserver(function(){var w=bd.clientWidth;if(w&&w!==_rw){_rw=w;_onRs();}});_ro.observe(bd);if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){_ro.disconnect();});}
 
   // The tile's number: sized from the tile so 2 and 2048 both fill it, cream with a
   // dark halo so it reads on every plant and every theme.
   function numStyle(val,w){
     var d=String(val).length;
     var fs=Math.round(w*(d<=1?0.5:d===2?0.44:d===3?0.36:0.28));
+    if(ON)return 'font-size:'+Math.round(w*(d<=1?0.6:d===2?0.52:d===3?0.41:0.32))+'px';
     return 'position:relative;z-index:1;font-family:DM Mono,monospace;font-weight:800;letter-spacing:-0.02em;line-height:1;'
       +'font-size:'+fs+'px;color:#fff6df;pointer-events:none;'
       +'text-shadow:0 0 2px #0b0e09,0 0 4px #0b0e09,0 1px 0 #0b0e09,0 2px 6px rgba(0,0,0,0.85)';
@@ -219,6 +224,7 @@ function GR(a){
 
   // Full redraw (no animation — used for new game and resize)
   function fullRedraw(){
+    if(ON)bd.setAttribute('data-th',_thCur.key);
     for(var i=tiles.length-1;i>=0;i--)rmTile(tiles[i]);
     tiles=[];
     for(var i=0;i<16;i++){
@@ -337,7 +343,7 @@ function GR(a){
     // like a "tile success" beat, not a rapid-fire noise.
     var _anyMerged=false;
     for(var _mm=0;_mm<allMoves.length;_mm++)if(allMoves[_mm].merge&&!allMoves[_mm].remove){_anyMerged=true;break;}
-    if(_anyMerged)_play('match');
+    if(_anyMerged)_play('match');else if(ON)_play('tap');
 
     // Animate existing tiles to new positions
     for(var m=0;m<allMoves.length;m++){
@@ -416,6 +422,7 @@ function GR(a){
     var isRecord=_recordThisGame&&sc>0;   // strictly beat the old record this game (a tie is not NEW BEST)
     for(var gi=0;gi<16;gi++)if(g[gi]>bt)bt=g[gi];   // count spawned tiles too, not just merges
     sMax(bt);
+    if(ON&&window._lwGameEnd){window._lwGameEnd({won:false,title:'Tray full',line:'Score <b>'+sc+'</b>'+(isRecord?' · new best':' · best '+gBest()),sub:'Biggest tile '+bt,retry:function(){window._RN();},retryLabel:'Play again',viewLabel:'View the tray'});return;}
     var ovl=document.createElement('div');ovl.id='R-over';
     ovl.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,rgba(199,106,48,0.22) 0%,rgba(13,16,12,0.92) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;';
     ovl.innerHTML='<div style="font-size:3rem;line-height:1;">🍂</div>'

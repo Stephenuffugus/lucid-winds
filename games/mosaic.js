@@ -22,6 +22,11 @@ var WALL_PATTERN=[
   ['berry','sun','frost','petal','leaf'],
   ['leaf','berry','sun','frost','petal']
 ];
+// on the game table (games/boards/mosaic.js) every tile is a glazed one: the colour's
+// name goes on as a class, and the small pictures in the texts become the same tiles
+var ON=!!(window.LW_BOARDS&&LW_BOARDS.on('mosaic'));
+if(ON)COLORS.forEach(function(c){ICONS[c]='<i class="msi msc-'+c+'"></i>';});
+function glaze(c,more){return ON?' msg msc-'+c+(more||''):'';}
 var FLOOR_PEN=[-1,-1,-2,-2,-2,-3,-3];
 var DIFF_META={
   easy:{label:'EASY MIRROR',sub:'Greedy picks. Good for learning.'},
@@ -745,7 +750,7 @@ function updateStatus(){
 }
 
 function tileHTML(color, extraCls, dataAttrs){
-  var cls='MStile'+(extraCls?' '+extraCls:'');
+  var cls='MStile'+(extraCls?' '+extraCls:'')+glaze(color);
   var attrs=dataAttrs||'';
   // 12px transparent padding + background-clip keeps the VISUAL tile 24px
   // while the tap target becomes 48px (fleet minimum). The boxes overlap
@@ -827,16 +832,16 @@ function updateBoard(el, board, title, isPlayer){
     // a second style="" collided with its hardcoded style attr; the browser kept
     // the first and DROPPED the tile's background color (2026-07-05 verify). The
     // .MSstaging row owns the 48px touch box, so these are 22px display tiles.
-    for(var s2=0;s2<row.length;s2++) html+='<div class="MStile" style="background:'+BG[row[s2]]+';width:22px;height:22px">'+ICONS[row[s2]]+'</div>';
+    for(var s2=0;s2<row.length;s2++) html+='<div class="MStile'+glaze(row[s2])+'" style="background:'+BG[row[s2]]+';width:22px;height:22px">'+ICONS[row[s2]]+'</div>';
     html+='</div>';
     html+='<div class="MSarrow">→</div>';
     html+='<div class="MSwall">';
     for(var c=0;c<5;c++){
       var wc=WALL_PATTERN[r][c];
       if(board.wall[r][c]){
-        html+='<div class="MStile" style="background:'+BG[wc]+';width:22px;height:22px;box-shadow:0 0 8px rgba(255,216,106,0.35),inset 0 1px 0 rgba(255,255,255,0.2)">'+ICONS[wc]+'</div>';
+        html+='<div class="MStile'+glaze(wc,' on')+'" style="background:'+BG[wc]+';width:22px;height:22px;box-shadow:0 0 8px rgba(255,216,106,0.35),inset 0 1px 0 rgba(255,255,255,0.2)">'+ICONS[wc]+'</div>';
       } else {
-        html+='<div class="MStile" style="background:'+BG[wc]+';width:22px;height:22px;opacity:0.22;border-style:dashed">'+ICONS[wc]+'</div>';
+        html+='<div class="MStile'+glaze(wc,' off')+'" style="background:'+BG[wc]+';width:22px;height:22px;opacity:0.22;border-style:dashed">'+ICONS[wc]+'</div>';
       }
     }
     html+='</div>'+rowGain;

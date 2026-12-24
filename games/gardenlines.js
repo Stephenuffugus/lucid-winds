@@ -15,6 +15,10 @@ var SHAPE_NAMES=['Blossom','Leaf','Drop','Sun','Sprout','Mushroom'];
 // same-shape line never relies on hue alone (red/green pair esp.).
 var COLOR_SYMS=['●','▲','■','★','◆','✚'];
 function csym(t){return '<span class="GLcsym">'+COLOR_SYMS[t.color]+'</span>';}
+// the game table's skin (games/boards/gardenlines.js) draws the pictures as inlay; null = the plain look
+function LB(){return window.LW_BOARDS&&LW_BOARDS.on('gardenlines')&&window.LW_GLINES||null;}
+function face(t){return LB()?LB().face(t.shape,t.color):csym(t)+SHAPES[t.shape];}
+function mark(t){return LB()?' data-gc="'+t.color+'" data-gs="'+t.shape+'"':'';}
 
 // ── Styles ──────────────────────────────────────────────────────────────
 (function injectStyle(){
@@ -613,6 +617,7 @@ function updateBoard(){
   var minR=S.bMin.r-pad, maxR=S.bMax.r+pad;
   var minC=S.bMin.c-pad, maxC=S.bMax.c+pad;
   if(Object.keys(S.board).length===0){minR=-2;maxR=2;minC=-2;maxC=2;}
+  if(LB()){LB().redraw=updateBoard;var lv=LB().view(S.bMin,S.bMax,Object.keys(S.board).length);minR=lv[0];maxR=lv[1];minC=lv[2];maxC=lv[3];}
   var cols=maxC-minC+1;
   boardGrid.style.gridTemplateColumns='repeat('+cols+',48px)';
 
@@ -631,7 +636,7 @@ function updateBoard(){
           if(S.placed[pi].r===r && S.placed[pi].c===c){ placedEntry=S.placed[pi]; break; }
         }
         if(placedEntry){ justCls=placedEntry.justPlaced?' just tentative':' tentative'; }
-        html += '<div class="GLtile'+justCls+'" style="background:'+COLORS[t.color]+'">'+csym(t)+SHAPES[t.shape]+'</div>';
+        html += '<div class="GLtile'+justCls+'"'+mark(t)+' style="background:'+COLORS[t.color]+'">'+face(t)+'</div>';
       } else {
         var cls='GLempty inbounds';
         var preview='';
@@ -674,7 +679,7 @@ function updateHand(){
     var cls='GLhandTile';
     if(S.mode==='swap' && S.swapMark[i]) cls+=' marked';
     else if(S.selIdx===i) cls+=' sel';
-    html += '<div class="'+cls+'" data-slot="'+i+'" style="background:'+COLORS[t.color]+'">'+csym(t)+SHAPES[t.shape]+'</div>';
+    html += '<div class="'+cls+'" data-slot="'+i+'"'+mark(t)+' style="background:'+COLORS[t.color]+'">'+face(t)+'</div>';
   }
   handGrid.innerHTML=html;
 }

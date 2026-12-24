@@ -20,17 +20,17 @@ window._lwCardEnd=function(o){
     var old=document.getElementById('LWCE');if(old)old.remove();
     var ovl=document.createElement('div');ovl.id='LWCE';
     ovl.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,'+(o.won?'rgba(122,179,86,0.3)':'rgba(199,138,80,0.16)')+' 0%,rgba(13,16,12,0.92) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:Georgia,serif;';
-    ovl.innerHTML='<div style="font-size:3rem;line-height:1;">'+(o.won?'\ud83c\udfc6':'\ud83c\udf42')+'</div>'
-      +'<div style="font-size:1.7rem;font-weight:700;color:'+(o.won?'#7ab356':'#c78a50')+';letter-spacing:0.08em;margin-top:12px;text-align:center;">'+o.title+'</div>'
-      +'<div style="font-size:0.95rem;color:#e8dcc8;margin-top:10px;text-align:center;">'+(o.line||'')+'</div>'
-      +'<div style="font-style:italic;font-size:0.8rem;color:#8a9178;margin-top:8px;">'+(st>1?'\ud83d\udd25 '+st+' win streak \u00b7 ':'')+w+' wins / '+pl+' games</div>'
-      +'<button id="LWCE-again" style="margin-top:22px;min-height:48px;padding:12px 28px;font-family:Georgia,serif;font-weight:700;font-size:0.9rem;background:linear-gradient(180deg,rgba(122,179,86,0.35),rgba(74,124,53,0.45));border:2px solid #7ab356;color:#f5ebd0;border-radius:10px;cursor:pointer;">\u21bb NEW DEAL</button>'
-      +'<button id="LWCE-view" style="margin-top:10px;min-height:48px;padding:8px 20px;background:transparent;border:1px solid rgba(138,145,120,0.4);color:#8a9178;border-radius:10px;font-size:0.75rem;cursor:pointer;">view the table</button>';
+    ovl.innerHTML='<div class="ge-card'+(o.won?'':' lost')+'" style="display:flex;flex-direction:column;align-items:center;"><div class="ge-ic" style="font-size:3rem;line-height:1;">'+(o.won?'\ud83c\udfc6':'\ud83c\udf42')+'</div>'
+      +'<div class="ge-t" style="font-size:1.7rem;font-weight:700;color:'+(o.won?'#7ab356':'#c78a50')+';letter-spacing:0.08em;margin-top:12px;text-align:center;">'+o.title+'</div>'
+      +'<div class="ge-l" style="font-size:0.95rem;color:#e8dcc8;margin-top:10px;text-align:center;">'+(o.line||'')+'</div>'
+      +'<div class="ge-s" style="font-style:italic;font-size:0.8rem;color:#8a9178;margin-top:8px;">'+(st>1?'\ud83d\udd25 '+st+' win streak \u00b7 ':'')+w+' wins / '+pl+' games</div>'
+      +'<button id="LWCE-again" class="ge-a" style="margin-top:22px;min-height:48px;padding:12px 28px;font-family:Georgia,serif;font-weight:700;font-size:0.9rem;background:linear-gradient(180deg,rgba(122,179,86,0.35),rgba(74,124,53,0.45));border:2px solid #7ab356;color:#f5ebd0;border-radius:10px;cursor:pointer;">\u21bb NEW DEAL</button>'
+      +'<button id="LWCE-view" class="ge-b" style="margin-top:10px;min-height:48px;padding:8px 20px;background:transparent;border:1px solid rgba(138,145,120,0.4);color:#8a9178;border-radius:10px;font-size:0.75rem;cursor:pointer;">view the table</button></div>';
     ovl.querySelector('#LWCE-again').onclick=function(){ovl.remove();if(o.retry)o.retry();};
     ovl.querySelector('#LWCE-view').onclick=function(){ovl.remove();};
     ovl.onclick=function(ev){if(ev.target===ovl)ovl.remove();};
     document.body.appendChild(ovl);
-  }, 380);
+  }, Math.max(380,window.LW_TABLE&&LW_TABLE.winMs?LW_TABLE.winMs():0));
   if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){var x=document.getElementById('LWCE');if(x)x.remove();});
 };
 
@@ -89,7 +89,8 @@ for(var s=0;s<4;s++){
   var n=_SUIT_NAME[s];
   files.push(n,n+'-ace',n+'-jack',n+'-queen',n+'-king');
 }
-for(var i=0;i<files.length;i++){
+// under the lamp the house deck is one sheet, so the garden art waits until it is asked for
+if(!(window.LW_TABLE&&LW_TABLE.pref()==='lamp'))for(var i=0;i<files.length;i++){
   var img=new Image();
   img.src=_CD_BASE+files[i]+'.png';
 }
@@ -312,7 +313,7 @@ function _cdFndEmpty(el, suitIdx){
 // keeps its navy weave on purpose: that style exists to look like a standard
 // shop-bought deck, and a standard deck's back is not botanical.
 function _cdBackBg(){
-  if(_lpState)return 'background-color:#1f2328;background-image:var(--cd-lp-back);background-size:100% 100%;';
+  if(_lpState)return 'background-color:#8c1e28;background-image:var(--cd-lp-back);background-size:100% 100%;';
   if(_cdStyle()==='classic'){
     return 'background-color:#1a3a6a;background-image:repeating-linear-gradient(45deg,#1a3a6a 0,#1a3a6a 8px,#244a7a 8px,#244a7a 16px),linear-gradient(135deg,#1a3a6a,#244a7a);';
   }
@@ -452,9 +453,14 @@ function _cdElFloral(d,card){
   }
 }
 
+// Every card object carries a small number of its own (_k). It travels through the
+// games' JSON undo snapshots, so the table can tell which card moved where.
+var _cdKn=0;
 function _cdEl(card){
   var d=document.createElement('div');
   d.className='gc';
+  if(!card._k)card._k=++_cdKn;
+  d.setAttribute('data-k',card._k);
   var style=_cdStyle();
   if(_lpState)_cdElLamp(d,card);            // the lamp table, only where a game turned it on
   else if(style==='classic')_cdElClassic(d,card);
@@ -490,7 +496,9 @@ function _cdDeckPreviewHTML(styleId){
     var sym=_CL_SYM[s];
     var rnk=_RANK_SYM[r];
     var body='';
-    if(styleId==='lw'){
+    if(_lpState&&styleId!=='classic'){   // on the table the house deck is the hand-tinted sheet
+      body='<div style="'+cellStyle+'background:url(assets/table-kit/deck-s.webp) '+(r*100/12)+'% '+(s*100/3)+'%/1300% 400%;border:0;box-shadow:0 1px 3px rgba(0,0,0,.5);"></div>';
+    } else if(styleId==='lw'){
       var pip=_CD_BASE+_SUIT_NAME[s]+'.png';
       var art=(r===0)?_CD_BASE+_SUIT_NAME[s]+'-ace.png'
                  :(r===10)?_CD_BASE+_SUIT_NAME[s]+'-jack.png'
@@ -539,7 +547,8 @@ function _cdOpenStylePicker(){
   h+='<div style="display:grid;grid-template-columns:'+(land?'repeat(auto-fill,minmax(220px,1fr))':'1fr')+';gap:0 8px;">';
   for(var i=0;i<_DECKS.length;i++){
     var d=_DECKS[i];
-    var sel=(d.id===cur);
+    if(_lpState&&d.id==='lw')continue;   // both house decks are dealt from the same sheet on the table
+    var sel=(d.id===cur)||(_lpState&&cur==='lw'&&d.id==='floral');
     var locked=!d.unlocked;
     h+='<button class="gb" onclick="_cdPickStyle(\''+d.id+'\')" '+(locked?'disabled':'')+' '
       +'style="display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;margin-bottom:8px;min-height:80px;text-align:left;font-family:inherit;'
@@ -819,8 +828,8 @@ try{ _cdKitCss(); }catch(e){}
 // copy of a picture).
 // ═══════════════════════════════════════════════════════════════════════════
 var _LP_DIR='assets/cards-pack/';
-var _LP_INK={iron:'#1f2328',madder:'#7e221c'};   // the two inks (madder deepened 22 Nov: #922b24 was 6.5:1 on the stock)
-var _LP_STOCK='#efe6d0';                          // card stock, unprinted
+var _LP_INK={iron:'#1e1b24',madder:'#b21c26'};   // the two inks (madder deepened 22 Nov: #922b24 was 6.5:1 on the stock)
+var _LP_STOCK='#fdf9ee';                          // card stock, unprinted
 var _LP_CLOTH=(window.LW_TABLE&&window.LW_TABLE.CLOTH)||{moss:'#34513b'};
 var _lpState=null;   // {id, pips:{}} while the lamp is on
 var _lpReg=null, _lpHooked=false;
@@ -1018,7 +1027,24 @@ function _lpCss(){
   +'html.cd-lamp .cd-lpt.cd-sel{box-shadow:0 0 0 2px rgba(224,178,76,.98),0 0 12px 2px rgba(224,178,76,.5),var(--shx,2px) var(--shy,4px) var(--shb,7px) rgba(0,0,0,.30)!important}'
   +'html.cd-lamp .cd-lpt.cd-meld-set{box-shadow:0 0 0 2px rgba(196,143,58,.95),var(--shx,2px) var(--shy,4px) var(--shb,7px) rgba(0,0,0,.30)!important}'
   +'html.cd-lamp .cd-lpt.cd-meld-run{box-shadow:0 0 0 2px rgba(91,155,209,.95),var(--shx,2px) var(--shy,4px) var(--shb,7px) rgba(0,0,0,.30)!important}'
-  +'html.cd-lamp .cd-lpt.cd-legal{box-shadow:0 0 0 2px rgba(150,206,104,.9),var(--shx,2px) var(--shy,4px) var(--shb,7px) rgba(0,0,0,.30)!important}';
+  +'html.cd-lamp .cd-lpt.cd-legal{box-shadow:0 0 0 2px rgba(150,206,104,.9),var(--shx,2px) var(--shy,4px) var(--shb,7px) rgba(0,0,0,.30)!important}'
+  // ── the house deck
+  +'html.cd-lamp .gc.cd-lp.cd-hs{background:'+_LP_STOCK+' url(assets/table-kit/deck-s.webp) var(--cx) var(--cy)/1300% 400% no-repeat!important}'
+  +'html.cd-lamp .gc.cd-lp.cd-hs::before{background:linear-gradient(140deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 40%,rgba(70,40,14,.07) 100%)!important;z-index:1}'
+  +'html.cd-lamp .cd-lpt.cd-hh{background:'+_LP_STOCK+' url(assets/table-kit/deck-h.webp) var(--cx) var(--cy)/1300% 400% no-repeat!important}'
+  +'html.cd-lamp .cd-lpt.cd-hh::before{display:none}'
+  +'html.cd-lamp .cd-lpt.cd-hh>*{visibility:hidden!important}'
++'html.cd-lamp .lt-bkf{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;visibility:visible!important;background:#8c1e28 var(--cd-lp-back) 0 0/100% 100% no-repeat}'
+  // chosen: the card comes up off the cloth. Legal: a quiet gold hem.
+  +'html.cd-lamp .gc.gc-sel{translate:0 -3px;box-shadow:0 0 0 2.5px #ffd25e,0 0 12px 3px rgba(255,206,90,.65),3px 9px 14px rgba(0,0,0,.42)!important}'
+  +'html.cd-lamp .gc.gc-sel.cd-lp::before{background:linear-gradient(rgba(255,214,110,.14),rgba(255,214,110,.14))!important}'
+  +'html.cd-lamp .gc.gc-legal{box-shadow:0 0 0 2.5px #8fe08a,0 0 12px 3px rgba(130,230,130,.60),var(--shx,2px) var(--shy,4px) var(--shb,7px) rgba(0,0,0,.30)!important}'
+  // empty places: a sewn outline in the cloth
+  +'html.cd-lamp .gc-empty,html.cd-lamp .gc-fnd:not(.cd-lp){background-color:rgba(0,0,0,.13)!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.30),inset 0 0 0 1.5px rgba(255,232,170,.30)!important}'
+  +'html.cd-lamp .gc-fnd:not(.cd-lp){background-size:50% auto!important;opacity:1}'
+  +'html.cd-lamp .cd-lp-dn>span,html.cd-lamp .cd-deck>div:last-child{font-size:12px!important;color:#fff3d4!important}'
+  +'html.cd-lamp .cd-lp-dn>span{background:rgba(40,8,10,.80)!important;box-shadow:0 0 0 1px rgba(240,204,124,.7)!important}'
+  +'html.cd-lamp .cd-deck-label{color:rgba(255,240,205,.8)!important;font-size:.68rem!important}';
 }
 
 // Turning the skin on: its CSS, and the back grown from the game's id (drawn
@@ -1027,22 +1053,9 @@ function _lpBuild(){
   var root=document.documentElement, st=_lpState;
   var css=document.createElement('style'); css.id='cd-lamp-css'; css.textContent=_lpCss(); document.head.appendChild(css);
   st.css=css;
-  // ⛔ the back goes into the variable as a SHORT blob: URL, never as the data
-  // URL itself: a variable holding a 100 KB string is re-parsed for every
-  // face-down card on every render (measured: 1.2 s instead of 0.25 s a render
-  // with the CPU slowed 4x).
-  function setVar(k,u){
-    if(!u)return;
-    try{
-      var bin=atob(u.split(',')[1]), arr=new Uint8Array(bin.length);
-      for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-      var bu=URL.createObjectURL(new Blob([arr],{type:'image/png'}));
-      if(st.blob)URL.revokeObjectURL(st.blob); st.blob=bu; u=bu;
-    }catch(e){}
-    root.style.setProperty(k,"url('"+u+"')");
-  }
-  setVar('--cd-lp-back',_lpDrawBack(st.id,null));
-  var si=new Image(); si.onload=function(){ if(_lpState===st)setVar('--cd-lp-back',_lpDrawBack(st.id,si)); }; si.src=_LP_DIR+'stock.webp';
+  // the house back, in the colour that stands off this game's cloth
+  var red={moss:1,forest:1,fairway:1,loden:1,juniper:1,slate:1,indigo:1}[(_lpReg&&_lpReg.cloth)||'moss'];
+  root.style.setProperty('--cd-lp-back',"url('assets/table-kit/back-"+(red?'red':'blue')+".webp')");
 }
 function _lpSkin(want){
   if(want&&!_lpState){
@@ -1079,6 +1092,15 @@ function _cdElLamp(d,card){
   }
   var red=_cdIsRed(card.s), ink=red?_LP_INK.madder:_LP_INK.iron;
   d.className+=' gc-up cd-lp'+(red?' gc-red':'');
+  // the house deck (assets/table-kit/deck-s.webp): one sheet of 52 baked faces, the
+  // card is a window on it. Classic pips, or a sheet that failed to load, keep the
+  // drawn face below.
+  if(_cdStyle()!=='classic'&&!document.documentElement.classList.contains('cd-noart')){
+    d.className+=' cd-hs';
+    d.style.setProperty('--cx',(card.r/12*100).toFixed(3)+'%'); d.style.setProperty('--cy',(card.s/3*100).toFixed(3)+'%');
+    d.setAttribute('role','img'); d.setAttribute('aria-label',_RANK_SAY[card.r]+' of '+_SUIT_SAY[card.s]);
+    return;
+  }
   d.style.color=ink;
   // the second plate: the other ink, faint, one pixel right and down
   d.style.setProperty('--mis',red?'rgba(31,35,40,.22)':'rgba(126,34,28,.42)');
@@ -1099,6 +1121,7 @@ function _cdElLamp(d,card){
   }
   d.innerHTML=mid+corner('gc-corner-tl')+corner('gc-corner-br');
 }
+var _RANK_SAY=['Ace','2','3','4','5','6','7','8','9','10','Jack','Queen','King'], _SUIT_SAY=['spades','hearts','diamonds','clubs'];
 var _LP_SUITF=['spade','heart','diamond','club'];
 function _cdFndEmptyLamp(el,suitIdx){
   el.innerHTML='';

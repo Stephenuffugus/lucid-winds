@@ -279,15 +279,19 @@ function tickTimer(){
   var t=document.getElementById('Dtime');if(t)t.textContent=fmtTime(secs);
 }
 
+function tableOn(){return !!(window.LW_BOARDS&&LW_BOARDS.on('slider'));}   // the game table (games/boards/slider.js) is drawing
+var trayRo=null;
 function buildPan(){
   pan.innerHTML='';
   gd=document.createElement('div');gd.className='Dboard';gd.id='Dboard';
   pan.appendChild(gd);
+  // the table sizes the tray to the room it has, so the tiles follow the tray's own size
+  if(tableOn()&&window.ResizeObserver){if(trayRo)trayRo.disconnect();trayRo=new ResizeObserver(positionTiles);trayRo.observe(gd);}
   var ctrl=document.createElement('div');ctrl.className='Dctrl';
   ctrl.innerHTML=
     '<div class="Dinfo">'+
       '<span>Moves: <strong id="Dmoves">0</strong></span>'+
-      '<span>⏱ <strong id="Dtime">0:00</strong></span>'+
+      '<span>'+(tableOn()?'Time:':'⏱')+' <strong id="Dtime">0:00</strong></span>'+
     '</div>'+
     '<div class="Dbtn-row">'+
       '<button class="Db" id="Dundo" onclick="_DU()" disabled>↶ Undo</button>'+

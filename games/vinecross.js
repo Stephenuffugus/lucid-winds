@@ -82,6 +82,42 @@ window._gameFns.vinecross=function VC(a){
     var st=document.getElementById('VCst');if(st)st.textContent='Your turn';
   }
 
+  // ── On the game table (games/boards/vinecross.js): the same position on a baked wooden
+  // board with slate and shell stones. Drawing only; Q = canvas pixels per drawing unit. ──
+  var Q=1,_stones=null,_dropped='',_dropT=0,_dropRaf=0;
+  function _lamp(){return !!(window.LW_BOARDS&&window.LW_BOARDS.on('vinecross'));}
+  function _now(){return window.performance&&performance.now?performance.now():Date.now();}
+  function drawTable(){
+    var W=PAD*2+CELL*(SZ-1),end=PAD+(SZ-1)*CELL,i,r,c,t=_now(),rad=CELL*0.47,cn=Math.floor(SZ/2),off=SZ>=13?3:2,moving=false;
+    if(!_stones){_stones=new Image();_stones.onload=function(){drawBoard();};_stones.src='assets/table-kit/discs.webp';}
+    ctx.setTransform(Q,0,0,Q,0,0);ctx.clearRect(0,0,W,W*1.1);
+    ctx.strokeStyle='#3a2410';ctx.lineWidth=Math.max(0.9,W/420);ctx.beginPath();
+    for(i=0;i<SZ;i++){ctx.moveTo(PAD+i*CELL,PAD);ctx.lineTo(PAD+i*CELL,end);ctx.moveTo(PAD,PAD+i*CELL);ctx.lineTo(end,PAD+i*CELL);}
+    ctx.stroke();
+    var st=[[cn,cn]];if(SZ>=11)st.push([off,off],[off,SZ-1-off],[SZ-1-off,off],[SZ-1-off,SZ-1-off]);
+    ctx.fillStyle='#3a2410';
+    for(i=0;i<st.length;i++){ctx.beginPath();ctx.arc(PAD+st[i][1]*CELL,PAD+st[i][0]*CELL,Math.max(2.4,CELL*0.095),0,Math.PI*2);ctx.fill();}
+    // a stone that has just been put down settles onto the board
+    var key=lastMove&&board[lastMove[0]][lastMove[1]]?hist.length+':'+lastMove[0]+','+lastMove[1]:'';
+    if(key!==_dropped){var grew=hist.length>(parseInt(_dropped,10)||0);_dropped=key;_dropT=key&&grew?t:0;}
+    function stone(r,c,v,z,al,lift){
+      var s=rad*3.191*z,x=PAD+c*CELL,y=PAD+r*CELL-(lift||0);
+      if(!_stones.complete||!_stones.width)return;
+      ctx.globalAlpha=al;ctx.drawImage(_stones,v===1?1080:1260,0,180,180,x-s/2,y-s/2,s,s);ctx.globalAlpha=1;
+    }
+    function ring(r,c,k,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.arc(PAD+c*CELL,PAD+r*CELL,rad*k,0,Math.PI*2);ctx.stroke();}
+    for(r=0;r<SZ;r++)for(c=0;c<SZ;c++){
+      if(board[r][c]===0)continue;
+      var u=1;if(_dropT&&lastMove[0]===r&&lastMove[1]===c)u=Math.min(1,(t-_dropT)/170);
+      if(u<1)moving=true;
+      stone(r,c,board[r][c],1+0.28*(1-u*u),Math.min(1,0.25+u*1.5),(1-u*u)*CELL*0.35);
+    }
+    if(hintPos){stone(hintPos[0],hintPos[1],1,1,0.45);ring(hintPos[0],hintPos[1],1.12,Math.max(2.4,CELL*0.1),'#c4501c');}
+    if(lastMove&&!winLine&&!moving)ring(lastMove[0],lastMove[1],0.36,Math.max(1.8,CELL*0.075),board[lastMove[0]][lastMove[1]]===1?'#f0c873':'#a8581a');
+    if(winLine&&!moving)for(i=0;i<winLine.length;i++){ring(winLine[i][0],winLine[i][1],1.0,Math.max(4,CELL*0.19),'#5a2f08');ring(winLine[i][0],winLine[i][1],1.0,Math.max(2.6,CELL*0.12),'#ffd45e');}
+    if(moving&&!_dropRaf)_dropRaf=requestAnimationFrame(function(){_dropRaf=0;if(cvs&&cvs.isConnected)drawBoard();});
+  }
+
   function renderUI(){
     // Canvas fills the available width up to 560px, minus some padding
     var wrapW=Math.min(560,window.innerWidth-20);
@@ -89,8 +125,12 @@ window._gameFns.vinecross=function VC(a){
     CELL=Math.floor((wrapW-PAD*2)/(SZ-1));
     if(CELL>46)CELL=46;
     if(CELL<18)CELL=18;
+    var lamp=_lamp();
+    if(lamp){CELL=wrapW/(SZ+0.62);PAD=(wrapW-CELL*(SZ-1))/2;Q=Math.max(2,Math.min(3,window.devicePixelRatio||1));}
+    else if(Q!==1||PAD!==16){PAD=16;Q=1;return renderUI();}
     var W=PAD*2+CELL*(SZ-1);
     var h='<canvas id="VCcv" width="'+W+'" height="'+W+'" style="display:block;margin:4px auto;border-radius:10px;touch-action:none;max-width:100%;box-shadow:0 0 0 3px #3b2a14,0 0 0 6px rgba(120,86,40,.42),0 14px 34px rgba(0,0,0,.65);"></canvas>';
+    if(lamp)h='<canvas id="VCcv" class="vc-tb" width="'+Math.round(W*Q)+'" height="'+Math.round(W*Q*1.01744)+'"></canvas>';
     pan.innerHTML=h;
     cvs=document.getElementById('VCcv');ctx=cvs.getContext('2d');
     cvs.addEventListener('click',onClick);
@@ -102,6 +142,7 @@ window._gameFns.vinecross=function VC(a){
 
   function drawBoard(){
     if(!ctx)return;
+    if(cvs.className==='vc-tb')return drawTable();
     var W=PAD*2+CELL*(SZ-1);
     // Wood board background — soft warm gradient
     var bg=ctx.createLinearGradient(0,0,W,W);
@@ -202,7 +243,7 @@ window._gameFns.vinecross=function VC(a){
   function onClick(e){
     if(gameOver||turn!==1||thinking)return;
     var rect=cvs.getBoundingClientRect();
-    var scale=cvs.width/rect.width;
+    var scale=cvs.width/rect.width/Q;
     var mx=(e.clientX-rect.left)*scale;var my=(e.clientY-rect.top)*scale;
     var c=Math.round((mx-PAD)/CELL),r=Math.round((my-PAD)/CELL);
     if(r<0||r>=SZ||c<0||c>=SZ||board[r][c]!==0)return;

@@ -189,6 +189,7 @@ function genPuzzle(targetClues){
 }
 
 function GU(a){
+  var ON=!!(window.LW_BOARDS&&LW_BOARDS.on('sudoku'));   // the game table (games/boards/sudoku.js) is drawing
   var bd=new Array(81).fill(0),sol=new Array(81).fill(0),fix=new Array(81).fill(false),sel=-1,_fc=0;
   var _grade='medium',_startTs=0,_solvedTs=0,_won=false;
   // 2026-07-03 table-stakes pass: pencil marks, visible timer, best time per
@@ -197,7 +198,13 @@ function GU(a){
   var showErr=true;try{showErr=localStorage.getItem('lw_sudoku_err')!=='off';}catch(e){}
   _setDiff('medium');ms(a);mm(a);
   if(!document.getElementById('u-notes-style')){var _us=document.createElement('style');_us.id='u-notes-style';
-    _us.textContent='.unwrap{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;font-size:clamp(7px,1.9vw,10px);line-height:1;color:var(--sage);opacity:.9;font-family:"DM Mono",monospace;place-items:center;padding:1px;box-sizing:border-box}'
+    // The box lines are ONE drawing laid over the grid (24 Dec 2026): as borders of the
+    // cells they stepped and broke at phone widths, because a bordered cell is a
+    // different height from its neighbour. The cells keep only their hairline.
+    var _bl='';[3,6].forEach(function(k){_bl+='%3Cpath d=\'M'+k*100+' 0V900M0 '+k*100+'H900\'/%3E';});
+    _us.textContent='.ug{position:relative}.uc:nth-child(n){border-width:0!important;box-shadow:inset 0 0 0 .5px rgba(122,179,86,.16)}'
+      +'.ug::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 900 900\' preserveAspectRatio=\'none\'%3E%3Cg fill=\'none\' stroke=\'%23c8a84b\' stroke-opacity=\'.7\' stroke-width=\'5\'%3E'+_bl+'%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat}'
+      +'.unwrap{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;font-size:clamp(7px,1.9vw,10px);line-height:1;color:var(--sage);opacity:.9;font-family:"DM Mono",monospace;place-items:center;padding:1px;box-sizing:border-box}'
       +'.utb{display:flex;gap:10px;justify-content:center;width:min(calc(100vw - 32px),400px);margin:4px auto 0}'
       +'.utbb{flex:1;min-height:48px;border-radius:12px;border:1.5px solid rgba(74,124,53,.25);background:rgba(26,31,23,.65);color:var(--cream);font-family:"DM Mono",monospace;font-size:.72rem;letter-spacing:.05em;cursor:pointer;-webkit-tap-highlight-color:transparent}'
       +'.utbb.on{border-color:#C8A84B;background:rgba(200,168,75,.16);color:#f0e2c0}'
@@ -211,18 +218,21 @@ function GU(a){
       // a 9th copy was wrong with MISTAKES off)
       +'.up .upb.ud{pointer-events:auto}';
     document.head.appendChild(_us);}
-  var gd=document.createElement('div');gd.className='ug';gd.id='Ug';a.appendChild(gd);
+  // on the table the sheet, the tools and the number tiles share one room
+  var host=a;if(ON){host=document.createElement('div');host.className='bk-room';a.appendChild(host);}
+  var gd=document.createElement('div');gd.className='ug';gd.id='Ug';host.appendChild(gd);
   if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){if(timerIv){clearInterval(timerIv);timerIv=0;}});
   var tb=document.createElement('div');tb.className='utb';
   tb.innerHTML='<div class="utbb" style="flex:0 0 auto;min-width:82px;display:flex;align-items:center;justify-content:center;pointer-events:none;border-color:rgba(74,124,53,.18);">\u23f1\ufe0f&nbsp;<span id="Ut">0:00</span></div><button class="utbb" id="Upen" onclick="_UP()">\u270f\ufe0f NOTES</button><button class="utbb" id="Uerr" onclick="_UE()">\ud83d\udc41 MISTAKES</button>';
-  a.appendChild(tb);
-  var pd=document.createElement('div');pd.className='up';pd.id='Upad';a.appendChild(pd);
+  if(ON){tb.firstChild.innerHTML='<span id="Ut">0:00</span>';tb.children[1].textContent='Notes';}
+  host.appendChild(tb);
+  var pd=document.createElement('div');pd.className='up';pd.id='Upad';host.appendChild(pd);
   mc(a).innerHTML='<select class="gsl" id="Ud" onchange="_UG()"><option value="40">Easy</option><option value="32" selected>Medium</option><option value="26">Hard</option></select> <button class="gb" onclick="_UG()">↻ New Game</button>';
   function fmtT(ms2){var t=Math.max(0,Math.floor(ms2/1000)),m=Math.floor(t/60),sx=t%60;return m+':'+(sx<10?'0':'')+sx;}
   // guard on gd (created per-mount, actually disconnected on game switch —
   // `a` is the app's permanent mount div, so a.isConnected never goes false)
   function tick(){if(!gd.isConnected){clearInterval(timerIv);timerIv=0;return;}if(_won||!_startTs)return;var el=document.getElementById('Ut');if(el)el.textContent=fmtT(Date.now()-_startTs);}
-  function toolbar(){var pe=document.getElementById('Upen');if(pe)pe.className='utbb'+(noteMode?' on':'');var ee=document.getElementById('Uerr');if(ee){ee.className='utbb'+(showErr?' on':'');ee.innerHTML='\ud83d\udc41 MISTAKES: '+(showErr?'ON':'OFF');}}
+  function toolbar(){var pe=document.getElementById('Upen');if(pe)pe.className='utbb'+(noteMode?' on':'');var ee=document.getElementById('Uerr');if(ee){ee.className='utbb'+(showErr?' on':'');ee.innerHTML=ON?'Mistakes '+(showErr?'on':'off'):'\ud83d\udc41 MISTAKES: '+(showErr?'ON':'OFF');}}
   function gen(){
     var target=parseInt((document.getElementById('Ud')||{}).value,10)||32;
     _grade=target>=40?'easy':target>=32?'medium':'hard';
@@ -306,8 +316,9 @@ function GU(a){
     // Wave-light the board once
     var cells=gd.querySelectorAll('.uc');
     for(var ci=0;ci<cells.length;ci++){
-      (function(cell,idx){setTimeout(function(){cell.style.background='rgba(122,179,86,0.55)';cell.style.color='#fff0d6';cell.style.transition='all .25s ease';setTimeout(function(){cell.style.background='';cell.style.color='';},700);},idx*8);})(cells[ci],ci);
+      (function(cell,idx){setTimeout(function(){cell.style.background=ON?'rgba(226,180,92,.6)':'rgba(122,179,86,0.55)';if(!ON)cell.style.color='#fff0d6';cell.style.transition='all .25s ease';setTimeout(function(){cell.style.background='';cell.style.color='';},700);},idx*8);})(cells[ci],ci);
     }
+    if(ON&&window._lwGameEnd){window._lwGameEnd({won:true,title:'Solved',line:gradeLbl+' · '+timeStr,sub:isRecord?'A new best time':'Best '+bestStr,delay:cells.length*8+200,retry:function(){_UG();},retryLabel:'Next puzzle',viewLabel:'View the sheet'});return;}
     setTimeout(function(){
       var ov=document.createElement('div');
       ov.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,rgba(122,179,86,0.32) 0%,rgba(13,16,12,0.94) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;animation:uSolveLine .3s ease;font-family:Georgia,serif;';

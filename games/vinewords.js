@@ -83,6 +83,7 @@ function rankFor(pct){
 
 window._gameFns=window._gameFns||{};
 window._gameFns.vinewords=function VW(a){
+  var ON=!!(window.LW_BOARDS&&LW_BOARDS.on('vinewords'));   // the game table (games/boards/vinewords.js) is drawing
   var DICT=getDictSet();
   var grid=[];                 // 4x4 of {letter:'A',display:'A'} — display handles 'QU'
   var savedBoard=null;         // remembered at newGame so "Replay board" can restore
@@ -105,7 +106,7 @@ window._gameFns.vinewords=function VW(a){
   // re-home its children (IDs intact, so all updates keep working).
   try{
     var _guBar=a.querySelector('.gu-bar');
-    if(_guBar){
+    if(_guBar&&!ON){   // the table shows the bar
       var _hud=document.createElement('div');
       _hud.style.cssText='display:flex;justify-content:center;gap:6px;padding:8px 0 4px;font-family:DM Mono,monospace;font-size:0.85rem;color:var(--cream,#e8dcc8);position:sticky;top:0;z-index:6;background:rgba(13,16,12,0.94);';
       var _left=_guBar.querySelector('.gu-left')||_guBar;
@@ -239,6 +240,7 @@ window._gameFns.vinewords=function VW(a){
         if(!cell)continue;
         var inPath=isInPath(r,c);
         var isLast=path.length>0&&path[path.length-1][0]===r&&path[path.length-1][1]===c;
+        if(ON){cell.className='vwc'+(isLast?' last':inPath?' in':'');continue;}
         cell.style.background=isLast?'rgba(200,168,75,0.38)':(inPath?'rgba(122,179,86,0.32)':'linear-gradient(180deg,rgba(42,50,32,0.95),rgba(26,31,23,0.95))');
         cell.style.borderColor=isLast?'#c8a84b':(inPath?'#7ab356':'rgba(122,179,86,0.25)');
         cell.style.boxShadow=isLast?'0 0 16px rgba(200,168,75,0.55)':(inPath?'0 0 10px rgba(122,179,86,0.35)':'0 2px 0 rgba(0,0,0,0.35)');
@@ -255,7 +257,24 @@ window._gameFns.vinewords=function VW(a){
   }
   function adjacent(p1,p2){return Math.abs(p1[0]-p2[0])<=1&&Math.abs(p1[1]-p2[1])<=1&&!(p1[0]===p2[0]&&p1[1]===p2[1]);}
 
+  // on the table: a ribbon laid over the tiles and under the letters (the skin stacks them)
+  function drawRibbon(){
+    var r=boardRect(),q=Math.min(2,window.devicePixelRatio||1),x=overlay.getContext('2d'),cw=r.width/4,i,k;
+    overlay.width=r.width*q;overlay.height=r.height*q;x.setTransform(q,0,0,q,0,0);
+    if(path.length<1)return;
+    var w=pathWord(),good=w.length>=3&&DICT[w]&&!foundSet[w];
+    x.lineCap=x.lineJoin='round';
+    for(k=0;k<3;k++){
+      var dx=k===0?cw*0.03:0,dy=k===0?cw*0.05:0;
+      x.strokeStyle=k===0?'rgba(40,16,2,.38)':k===1?(good?'#2f6f45':'#a5402c'):(good?'#4c9a63':'#cc5d43');
+      x.lineWidth=cw*(k===2?0.17:0.24);
+      x.beginPath();for(i=0;i<path.length;i++){var px=(path[i][1]+0.5)*cw+dx,py=(path[i][0]+0.485)*cw+dy;if(i)x.lineTo(px,py);else{x.moveTo(px,py);x.lineTo(px+0.01,py);}}x.stroke();
+    }
+    x.fillStyle='rgba(246,234,208,.93)';   // a cream disc under each letter, so the letter always reads
+    for(i=0;i<path.length;i++){x.beginPath();x.arc((path[i][1]+0.5)*cw,(path[i][0]+0.485)*cw,cw*0.27,0,Math.PI*2);x.fill();x.lineWidth=cw*0.035;x.strokeStyle=good?'#2f6f45':'#a5402c';x.stroke();}
+  }
   function drawPath(){
+    if(ON){drawRibbon();return;}
     var r=boardRect();
     overlay.width=r.width;overlay.height=r.height;
     var ctx=overlay.getContext('2d');

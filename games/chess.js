@@ -53,6 +53,8 @@ function GCH(a){
     K:'<rect x="10" y="34.5" width="25" height="5" rx="2"/><path d="M12.8 34.5C11.5 29 10.5 24.5 12.5 21.5C14.8 18.2 19.5 19 22.5 23C25.5 19 30.2 18.2 32.5 21.5C34.5 24.5 33.5 29 32.2 34.5Z"/><path d="M22.5 23C20.5 20.5 20 18 22.5 15.5C25 18 24.5 20.5 22.5 23Z"/><path d="M21.2 3.5H23.8V6.8H27V9.4H23.8V15.5H21.2V9.4H18V6.8H21.2Z"/><path class="d" d="M13.5 30.5H31.5"/>'
   };
   function _chPlainSVG(color,t){
+    // on the game table (games/_boards.js) the plain set is a real turned one
+    if(window.LW_BOARDS&&window.LW_BOARDS.on('chess'))return window.LW_BOARDS.man(color,t);
     var f=color==='w'?'#fbf4e2':'#262a22',s=color==='w'?'#1e2618':'#f1e6c8';
     return '<svg class="chp" viewBox="0 0 45 45" aria-hidden="true" style="fill:'+f+';stroke:'+s+';color:'+s+'">'+_CH_PLAIN_SHAPES[t]+'</svg>';
   }
@@ -1499,7 +1501,7 @@ function GCH(a){
         if(turn===W){
           // Player is in check — AI just delivered it. Show AI's comment
           // alongside the check warning so they see what the engine did.
-          sm(_lastAIComment? _lastAIComment+' · Check' : 'Check');
+          sm(_lastAIComment&&!/Check$/.test(_lastAIComment)? _lastAIComment+' · Check' : 'Check! Your move');
         } else {
           sm('Computer is in check');
         }

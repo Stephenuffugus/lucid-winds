@@ -155,7 +155,7 @@ function GN(a){
     for(var r=0;r<N;r++)for(var c=0;c<N;c++){
       var x=bd[ix(r,c)]; var d=document.createElement('div');
       d.setAttribute('data-r',r); d.setAttribute('data-c',c);
-      if(x.rv){ d.className='nc '+(x.ht?'nb':'nr'+(x.a?' x'+x.a:'')); d.textContent=x.ht?'':(x.a||''); }
+      if(x.rv){ d.className='nc '+(x.ht?'nb mn-hit':'nr'+(x.a?' x'+x.a:'')); d.textContent=x.ht?'':(x.a||''); }
       else if(x.sm){ d.className='nc nb'; }
       else if(x.fl){ d.className='nc nf'; }
       else { d.className='nc nh'; }

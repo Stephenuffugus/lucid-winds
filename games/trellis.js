@@ -18,6 +18,7 @@ var _e=G.e,_play=G.play,_playWin=G.playWin,ms=G.ms,mm=G.mm,mc=G.mc,sm=G.sm,_sr=G
 
 window._gameFns = window._gameFns || {};
 window._gameFns.trellis = function TR(a){
+  var ON=!!(window.LW_BOARDS&&LW_BOARDS.on('trellis'));   // the game table (games/boards/trellis.js) is drawing
   var BOARD_SIZE=15,RACK_SIZE=7,BINGO_BONUS=50,CENTER=7;
   var TILE_VALUES={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10,' ':0};
   var TILE_DIST={A:9,B:2,C:2,D:4,E:12,F:2,G:3,H:2,I:9,J:1,K:1,L:4,M:2,N:6,O:8,P:2,Q:1,R:6,S:4,T:6,U:4,V:2,W:2,X:1,Y:2,Z:1,' ':2};
@@ -304,7 +305,7 @@ window._gameFns.trellis = function TR(a){
   function render(){
     var h='';
     h+=renderStats();
-    h+='<div class="tr-score-bar"><span class="you">🌱 YOU '+playerScore+'</span><span class="bag">BAG '+bag.length+'</span><span class="cpu">CPU '+aiScore+' 🐝</span></div>';
+    h+='<div class="tr-score-bar"><span class="you">'+(ON?'You ':'🌱 YOU ')+playerScore+'</span><span class="bag">'+(ON?'Bag ':'BAG ')+bag.length+'</span><span class="cpu">'+(ON?'Computer '+aiScore:'CPU '+aiScore+' 🐝')+'</span></div>';
     // Board
     h+='<div id="TRboard">';
     for(var r=0;r<BOARD_SIZE;r++){
@@ -353,14 +354,14 @@ window._gameFns.trellis = function TR(a){
       h+='</div>';
     }else{
       h+='<div class="tr-btn-row">';
-      h+='<button class="gb primary" onclick="_TRplay()">✓ PLAY</button>';
-      h+='<button class="gb" onclick="_TRrecall()">↩ RECALL</button>';
-      h+='<button class="gb" onclick="_TRshuffle()">🔀 SHUFFLE</button>';
+      h+='<button class="gb primary" onclick="_TRplay()">'+(ON?'':'✓ ')+'PLAY</button>';
+      h+='<button class="gb" onclick="_TRrecall()">'+(ON?'':'↩ ')+'RECALL</button>';
+      h+='<button class="gb" onclick="_TRshuffle()">'+(ON?'':'🔀 ')+'SHUFFLE</button>';
       h+='</div>';
       h+='<div class="tr-btn-row">';
-      h+='<button class="gb" onclick="_TRswap()">🔄 SWAP</button>';
+      h+='<button class="gb" onclick="_TRswap()">'+(ON?'':'🔄 ')+'SWAP</button>';
       h+='<button class="gb" onclick="_TRpass()">PASS</button>';
-      h+='<button class="gb" onclick="_TRrules()">📖 RULES</button>';
+      h+='<button class="gb" onclick="_TRrules()">'+(ON?'':'📖 ')+'RULES</button>';
       h+='</div>';
     }
     pan.innerHTML=h;
@@ -517,6 +518,7 @@ window._gameFns.trellis = function TR(a){
       }
     }
     cleanupDrag();
+    if(ON)LW_TABLE.still();   // the hand already carried it there
     render();
   }
   function cleanupDrag(){
@@ -611,6 +613,7 @@ window._gameFns.trellis = function TR(a){
     saveStats();
     _sr('trellis',{w:won,s:playerScore});
     render();
+    if(ON&&window._lwGameEnd){window._lwGameEnd({won:won,title:won?'You win':(playerScore===aiScore?'A draw':'The computer wins'),line:'You <b>'+playerScore+'</b> · Computer <b>'+aiScore+'</b>',sub:stats.w+' won · '+stats.l+' lost'+(stats.streak>1?' · '+stats.streak+' in a row':''),retry:function(){if(window._TRnew)_TRnew();},retryLabel:'New game',viewLabel:'View the board'});return;}
     (function(pw,as2,wn,g){setTimeout(function(){
       if(g!==TRgen)return;
       var _o=document.getElementById('TR-over');if(_o)_o.remove();
@@ -759,7 +762,7 @@ window._gameFns.trellis = function TR(a){
     var ov=document.createElement('div');ov.id='TRrulesOV';
     ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();});
     var h='<div class="card">';
-    h+='<h2>🌱 Word Trellis: How to Play</h2>';
+    h+='<h2>'+(ON?'':'🌱 ')+'Word Trellis: How to Play</h2>';
     h+='<p>Build words on a 15×15 board. Each tile has a letter and a value. Play words that connect to existing tiles. First word must cross the <strong style="color:#c8a84b">★ center star</strong>.</p>';
     h+='<h2>Your turn, pick ONE</h2>';
     h+='<p><strong style="color:var(--sage)">PLAY</strong>: Drag tiles from your rack onto the board (or tap a rack tile then tap the board). Your tiles must form a single line and connect to existing tiles. Tap <strong>PLAY</strong> to commit.</p>';

@@ -328,6 +328,7 @@ function GBS(a){
         for(var ci=0;ci<tbl.children.length;ci++){
           tbl.children[ci].classList.remove('placed');
         }
+        var bkS=tbl.querySelector('.bk-ship[data-s="'+_dragShip+'"]');if(bkS)bkS.parentNode.removeChild(bkS);
         for(var pi=0;pi<SHIPS.length;pi++){
           var p=placements[pi];if(!p)continue;
           for(var k=0;k<SHIPS[pi];k++){
@@ -469,6 +470,15 @@ function GBS(a){
     g.appendChild(wrap2);
     host.appendChild(g);
 
+    // on the game table (games/boards/battleship.js) the fleet is carved ships, not coloured squares
+    if(side==='you'&&window.LW_BOARDS&&window.LW_BOARDS.on('battleship')){
+      for(var bi=0;bi<SHIPS.length;bi++){
+        var bp=placements[bi];if(!bp)continue;
+        var be=document.createElement('i');be.className='bk-ship';be.setAttribute('data-s',String(bi));be.setAttribute('data-d',bp.dir);
+        be.style.cssText='left:'+(bp.c*10)+'%;top:'+(bp.r*10)+'%;width:'+(bp.dir==='h'?SHIPS[bi]*10:10)+'%;height:'+(bp.dir==='v'?SHIPS[bi]*10:10)+'%';
+        tbl.appendChild(be);
+      }
+    }
     // overlay sunk ship silhouettes on enemy grid (and player grid)
     var sunkMap=(side==='enemy')?eSunk:pSunk;
     if(sunkMap){
@@ -502,6 +512,7 @@ function GBS(a){
     ov.className='th-sink-ship';
     ov.style.cssText+='left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;';
     ov.textContent=s.name.toUpperCase();
+    ov.setAttribute('data-s',String(SHIP_NAMES.indexOf(s.name)));ov.setAttribute('data-d',s.dir);
     if(tbl.style.position!=='relative')tbl.style.position='relative';
     tbl.appendChild(ov);
   }

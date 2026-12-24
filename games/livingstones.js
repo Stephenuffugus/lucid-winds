@@ -257,6 +257,28 @@ window._gameFns.livingstones = function LS(a){
     renderBoard();
   }
 
+  // On the game table (games/boards/livingstones.js) the same position is drawn on the baked
+  // wooden board with slate and shell stones. Drawing only: the taps call the same functions.
+  function _lamp(){return !!(window.LW_BOARDS&&window.LW_BOARDS.on('livingstones'));}
+  function tableBoard(b,n,tap,last,letters){
+    var D='assets/table-kit/',m=letters?112:86,T=2*m+(n-1)*100,H=Math.round(T*1.01744),far=m+(n-1)*100,i,r,c,p='',s;
+    s='<svg class="ls-bd" data-g="'+viewGen+'" viewBox="0 0 '+T+' '+H+'"><image href="'+D+'go-board.webp" width="'+T+'" height="'+H+'" preserveAspectRatio="none"/>';
+    for(i=0;i<n;i++)p+='M'+m+' '+(m+i*100)+'H'+far+'M'+(m+i*100)+' '+m+'V'+far;
+    s+='<path d="'+p+'" fill="none" stroke="#3a2410" stroke-width="'+(T/330).toFixed(2)+'" stroke-linecap="square"/>';
+    var st=n===13?[[3,3],[3,9],[9,3],[9,9],[6,6],[3,6],[6,3],[6,9],[9,6]]:n===9?[[2,2],[2,6],[6,2],[6,6],[4,4]]:n===7?[[3,3]]:[[2,2]];
+    for(i=0;i<st.length;i++)s+='<circle cx="'+(m+st[i][1]*100)+'" cy="'+(m+st[i][0]*100)+'" r="'+(T/110).toFixed(1)+'" fill="#3a2410"/>';
+    if(letters){var fs=(T/32).toFixed(1),A='ABCDEFGHJKLMNOPQRST';
+      for(i=0;i<n;i++){var q=m+i*100;s+='<text x="'+q+'" y="'+(T/27).toFixed(1)+'">'+A.charAt(i)+'</text><text x="'+(T/38).toFixed(1)+'" y="'+(q+T/90).toFixed(1)+'">'+(n-i)+'</text>';}
+      s=s.replace(/<text /g,'<text font-size="'+fs+'" ');}
+    for(r=0;r<n;r++)for(c=0;c<n;c++){
+      var x=m+c*100,y=m+r*100,v=b[r][c];
+      if(v!==EMPTY)s+='<g class="ls-st" data-p="'+r+','+c+'" data-v="'+v+'"><svg x="'+(x-77)+'" y="'+(y-77)+'" width="154" height="154" viewBox="0 0 180 180"><image href="'+D+'discs.webp" x="'+(v===BLACK?-1080:-1260)+'" width="1800" height="180"/></svg></g>';
+      else if(tap)s+='<rect x="'+(x-50)+'" y="'+(y-50)+'" width="100" height="100" fill="transparent" style="cursor:pointer;" onclick="'+tap+'('+r+','+c+')"/>';
+    }
+    if(last)s+='<circle cx="'+(m+last.c*100)+'" cy="'+(m+last.r*100)+'" r="17" fill="none" stroke="'+(last.color===BLACK?'#f0c873':'#9a5a14')+'" stroke-width="7" pointer-events="none"/>';
+    return s+'</svg>';
+  }
+
   function renderBoard(){
     var p=currentPuzzles[puzzleIdx];
     var px=Math.min(380,window.innerWidth-40);
@@ -278,6 +300,7 @@ window._gameFns.livingstones = function LS(a){
       }
     }
     svg+='</svg>';
+    if(_lamp())svg=tableBoard(board,boardSize,'_LStap',null,false);
     var h='<div style="font-family:Bebas Neue,sans-serif;font-size:0.7rem;color:var(--gold);letter-spacing:1px;margin:6px 0;">PUZZLE '+(puzzleIdx+1)+'/'+currentPuzzles.length+'</div>';
     // what to do, in plain words, before the puzzle's own Go hint
     h+='<div style="font-size:0.9rem;color:#8fc57a;margin-bottom:2px;">'+(p.check==='captured'?'You are black. Tap the point that captures white.':'You are black. Tap the one right point.')+'</div>';
@@ -497,6 +520,7 @@ window._gameFns.livingstones = function LS(a){
       svg+='<circle cx="'+lx+'" cy="'+ly+'" r="'+(sr*0.28)+'" fill="none" stroke="'+markColor+'" stroke-width="2" opacity="0.85"/>';
     }
     svg+='</svg>';
+    if(_lamp())svg=tableBoard(aiBoard,aiSize,!aiThinking&&!aiGameOver?'_LSaiTap':'',aiLastMove,true);
     var h='<div style="font-family:Bebas Neue,sans-serif;font-size:0.72rem;color:var(--gold);letter-spacing:0.14em;margin:6px 0;">YOU (Black) vs AI (White), '+aiSize+'×'+aiSize+' · komi 7.5</div>';
     h+='<div style="font-size:0.78rem;color:var(--cream);margin-bottom:6px;">Captures, you: <span style="color:#8fc57a">'+aiPlayerCaps+'</span> · AI: <span style="color:#c47a7a">'+aiOppCaps+'</span></div>';
     h+=svg;

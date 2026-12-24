@@ -62,6 +62,10 @@ var THEMES={
   iris:   {name:'IRIS',  playerArt:{cls:'c4-iris'},   aiArt:{cls:'c4-tulip'}},
   lily:   {name:'LILY',  playerArt:{cls:'c4-lily'},   aiArt:{cls:'c4-dahlia'}}
 };
+// On the game table (games/boards/c4.js) every flower is a turned lacquer disc from one baked
+// strip: which two pictures of it belong to each choice, [player, computer]. Drawing only.
+var LAC={classic:[0,1],roses:[2,3],iris:[4,5],lily:[6,7]};
+function _lamp(){return !!(window.LW_BOARDS&&window.LW_BOARDS.on('c4'));}
 function _loadTheme(){try{var t=localStorage.getItem('lw_c4_theme');return THEMES[t]?t:'classic';}catch(e){return 'classic';}}
 function _saveTheme(k){try{localStorage.setItem('lw_c4_theme',k);}catch(e){}}
 
@@ -302,7 +306,18 @@ function GC4(a){
   }
 
   // ── Rendering ──
-  function _applyPiece(d,v){
+  function _applyPiece(d,v,i){
+    if(_lamp()){ // the disc is its own element behind the lacquered front, so it can fall
+      var want=v?String(LAC[currentTheme][v-1]):'';
+      if(d.getAttribute('data-k')!==want){
+        var same=d.getAttribute('data-v')===String(v)&&d.firstChild;
+        d.setAttribute('data-k',want);d.setAttribute('data-v',v);
+        if(!v)d.innerHTML='';
+        else if(same)d.firstChild.setAttribute('data-k',want);
+        else d.innerHTML='<i class="c4d'+(i===_lastDrop?' c4fall':'')+'" data-k="'+want+'" style="--r:'+(Math.floor(i/COLS)+1)+'"></i>';
+      }
+      return;
+    }
     // Reset to empty slot visuals first so CSS-class-based themes
     // don't stack with PNG backgrounds after a theme swap or undo.
     d.className=d.className.replace(/\bc4-(rose|sun|iris|tulip|lily|dahlia)\b/g,'').trim();
@@ -339,7 +354,8 @@ function GC4(a){
         var t=THEMES[k];
         var wrap=document.createElement('div');wrap.className='c4-swatch-wrap';
         var sw=document.createElement('div');sw.className='c4-swatch'+(k===currentTheme?' on':'');
-        if(t.playerArt.url){sw.style.background='url('+t.playerArt.url+') center/cover';}
+        if(_lamp()){sw.innerHTML='<i class="c4d" data-k="'+LAC[k][1]+'"></i><i class="c4d" data-k="'+LAC[k][0]+'"></i>';}
+        else if(t.playerArt.url){sw.style.background='url('+t.playerArt.url+') center/cover';}
         else{sw.classList.add(t.playerArt.cls);}
         // 48px tap target lives on the wrap (swatch chip itself stays a
         // compact 34px visual) so the whole label+chip column is tappable.
@@ -391,7 +407,7 @@ function GC4(a){
     }
     for(var i=0;i<ROWS*COLS;i++){
       var d=cells[i];
-      _applyPiece(d,bd[i]);
+      _applyPiece(d,bd[i],i);
       // clear any hint glow from previous render
       d.classList.remove('c4-hint');
       if(i===_lastDrop){d.classList.remove('c4-dropping');void d.offsetWidth;d.classList.add('c4-dropping');}

@@ -96,6 +96,9 @@ var animState=null;  // {axis:'row'|'col', idx, dir, startTime, durationMs}
 var animFrameId=null;
 var aiTimer=null;
 
+// the game table's skin (games/boards/rootmaze.js) paints the wood, the brass and the charms; null = the plain look
+function LB(){return window.LW_BOARDS&&LW_BOARDS.on('rootmaze')&&window.LW_RMAZE||null;}
+
 // Canvas dimensions — set by sizeCanvas()
 var CELL=60, PAD=26, BOARD_PX=360;
 
@@ -420,6 +423,7 @@ function sizeCanvas(){
   var cell=Math.floor((avail-40)/(SZ+0.84));
   CELL=Math.max(44, Math.min(cell, 80));
   PAD=Math.max(24, Math.floor(CELL*0.42));
+  if(LB()){ var fit=LB().size(SZ,pan); CELL=fit.cell; PAD=fit.pad; LB().redraw=onResize; }
   BOARD_PX=SZ*CELL+PAD*2;
   if(boardCanvas){
     var dpr=window.devicePixelRatio||1;
@@ -443,6 +447,7 @@ function sizeCanvas(){
 
 function drawTile(ctx, x, y, tile, opts){
   opts=opts||{};
+  if(LB()){ LB().tile(ctx, x, y, CELL, tile, opts, S.phase==='move'); return; }
   ctx.save();
   // Background
   ctx.fillStyle=tile.fixed?'#2a2018':'#221a12';
@@ -488,6 +493,7 @@ function drawTile(ctx, x, y, tile, opts){
 }
 
 function drawArrows(ctx){
+  if(LB()){ LB().arrows(ctx, SZ, CELL, PAD, S.phase==='shift'); return; }
   ctx.save();
   var arrowSize=Math.floor(PAD*0.85);
   for(var i=0;i<SZ;i++){
@@ -516,6 +522,7 @@ function drawArrows(ctx){
 }
 
 function drawPawn(ctx, cx, cy, color, icon){
+  if(LB()){ LB().pawn(ctx, cx, cy, CELL, icon==='🌸'?1:0); return; }
   ctx.save();
   var r=Math.max(10, Math.floor(CELL*0.18));
   ctx.fillStyle=color;
@@ -540,6 +547,7 @@ function drawBoard(){
   if(!boardCtx)return;
   boardCtx.fillStyle='#0d100c';
   boardCtx.fillRect(0, 0, BOARD_PX, BOARD_PX);
+  if(LB()) LB().ground(boardCtx, SZ, CELL, PAD);
   drawArrows(boardCtx);
   var reach=null;
   if(S.phase==='move') reach=getReachable(S.board, S.playerPos[0], S.playerPos[1]);
@@ -740,6 +748,7 @@ function updateHUD(){
   qh+='<span class="RMquestDone"> ('+S.playerTIdx+'/'+S.playerTargets.length+')</span>';
   qh+='</div>';
   qh+='<div class="RMquestCell"><span class="RMquestLbl" style="color:rgba(224,122,122,0.65)">MIRROR</span><span class="RMquestDone" style="color:#e08a8a">'+S.aiTIdx+'/'+S.aiTargets.length+'</span></div>';
+  if(LB()) qh=LB().quest(cur,nexts,S.playerTIdx,S.playerTargets.length,S.aiTIdx,S.aiTargets.length);
   questEl.innerHTML=qh;
   // Status line
   var msg, cls;
