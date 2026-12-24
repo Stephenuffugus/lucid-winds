@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep (they are both the STAMP, and tools/lint.mjs asserts it) — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "updraft-shell-20261123m";
+const SHELL_VERSION = "updraft-shell-20261224a";
 const SFX_CACHE     = "updraft-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -22,7 +22,14 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  // the painted look, under the same ?v= the page and look.js ask for, so the first offline start finds them
+  "./look.js?v=1",
+  "./assets/look/bits.webp?v=1",
+  "./assets/look/land-summer.webp?v=1",
+  "./assets/look/land-autumn.webp?v=1",
+  "./assets/look/land-winter.webp?v=1",
+  "./assets/look/land-spring.webp?v=1"
 ];
 
 self.addEventListener("install", event => {
