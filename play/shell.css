@@ -402,6 +402,9 @@ html.shell-locked .shell-hdr { position: relative; flex: 0 0 auto; padding-top: 
 @media (max-height: 500px) { html.shell-locked .shell-hdr { padding-top: max(4px, env(safe-area-inset-top, 0px)); padding-bottom: 4px; } }
 html.shell-locked .shell-footer, html.shell-locked #shell-install-btn { display: none !important; }
 html.shell-locked .shell-dir { z-index: 2147483000; }
+/* 25 Dec 2026: a locked card table has no free corner for the "New song" button (it stood on the hand of cards, on the
+   buttons, and it covered the end card's own buttons), so it stays away here. The header keeps Music. */
+html.shell-locked #sws-music-chip { display: none !important; }
 html.shell-locked .shell-mount { flex: 1 1 0; min-height: 0; overflow: hidden; align-items: center; }
 html.shell-locked #fg-ag { flex: 0 0 auto; min-height: 0; overflow: hidden; box-sizing: border-box; padding: 4px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); }
 html.shell-locked #fg-ag #_gm { flex: 0 0 auto; height: 24px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -460,6 +463,35 @@ html.shell-locked.shell-land #fg-ag [data-lk="score"] { grid-area: score; align-
 html.shell-locked.shell-land #fg-ag [data-lk="status"] { grid-area: status; align-self: start; }
 html.shell-locked.shell-land #fg-ag [data-lk="act"] { grid-area: act; align-self: end; }
 /* Hearts' thirteen cards stand in one row in landscape: the table has the width, not the height */
-html.shell-locked.shell-land #BHpan [data-lk="south"] > div:nth-child(2) { grid-template-columns: repeat(13, minmax(0, 1fr)) !important; max-width: none !important; }
+html.shell-locked.shell-land #BHpan [data-lk="south"] > div:nth-child(2) { display: flex !important; justify-content: center; max-width: none !important; }
+html.shell-locked.shell-land #BHpan [data-lk="south"] > div:nth-child(2) > div { flex: 0 1 calc((100% - 36px) / 13); min-width: 0; }
+/* Hearts and Spades sideways: the hand runs the whole width of the table, so thirteen cards stay wide enough to touch */
+html.shell-locked.shell-land #fg-ag #BHpan:has(> [data-lk="south"]), html.shell-locked.shell-land #fg-ag #GSpan:has(> [data-lk="south"]) {
+  grid-template-areas: "north ctrl" "mid score" "mid status" "south south"; }
 /* a zoomed table's buttons stay 48px tall ON SCREEN (--lk48 = 48px / zoom, set by shell.js) */
 html.shell-locked:not(.shell-locked-fill) #fg-ag button { min-height: var(--lk48, 48px) !important; }
+/* 25 Dec 2026: the end card on a phone lying down. It stood taller than the screen (the cup was cut off and the lines wrapped),
+   so sideways it is wide and low. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html.shell-locked #LWGE { padding: 10px !important; }
+  html.shell-locked #LWGE .ge-card { width: min(74vw, 520px) !important; padding: 12px 24px 6px !important; }
+  html.shell-locked #LWGE .ge-card .ge-ic { width: 78px !important; height: 72px !important; margin: -40px 0 0 !important; }
+  html.shell-locked #LWGE .ge-card.lost .ge-ic { height: 0 !important; margin: 0 !important; }
+  html.shell-locked #LWGE .ge-card button.ge-a { margin-top: 10px !important; }
+  html.shell-locked #LWGE .ge-card button.ge-b { margin-top: 2px !important; }
+}
+/* Hearts sideways: the middle of the table is lower than upright, so the pass panel lies down in one row and the hand under it stays whole */
+html.shell-locked.shell-land #fg-ag #BHpan:has(> [data-lk="south"]) { grid-template-rows: auto auto minmax(96px, 1fr) auto; }
+html.shell-locked.shell-land #BHpan [data-lk="mid"] { height: 206px !important; min-height: 0 !important; }
+html.shell-locked.shell-land #BHpan [data-lk="mid"]:has(.bh-passwrap) { height: 150px !important; }
+/* while the pass or the bid is open nothing stands behind its panel, so no pile sticks out from under it */
+html.shell-locked #BHpan [data-lk="mid"]:has(> .bh-passwrap) > :not(.bh-passwrap), html.shell-locked #GSpan [data-lk="mid"]:has(> .gs-lock-bid) > :not(.gs-lock-bid) { visibility: hidden; }
+html.shell-locked #BHpan .bh-passwrap { background: none !important; }
+html.shell-locked.shell-land #GSpan [data-lk="mid"]:has(> .gs-lock-bid) { height: 156px !important; min-height: 0 !important; }
+html.shell-locked.shell-land #GSpan:has(.gs-lock-bid) [data-lk="north"] > div:last-child { display: none !important; }
+html.shell-locked.shell-land #fg-ag #BHpan:has(> [data-lk="south"]):has(.bh-passwrap) { grid-template-rows: auto auto minmax(56px, 1fr) auto; }
+html.shell-locked.shell-land #GSpan .gs-lock-bid { inset: -14px 0 -3px !important; }
+html.shell-locked.shell-land #BHpan .bh-pass { padding: 8px 10px !important; display: flex; align-items: center; justify-content: center; gap: 6px 26px !important; flex-wrap: wrap; margin: 0 8px !important; }
+html.shell-locked.shell-land #BHpan .bh-pass > * { margin-bottom: 0 !important; }
+html.shell-locked.shell-land #BHpan .bh-pass > :first-child { flex: 0 0 100%; }
+html.shell-locked.shell-land #BHpan [data-lk="south"] > div:nth-child(2) > div { max-width: 62px !important; }

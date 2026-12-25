@@ -38,6 +38,9 @@ K.add('mines',{
   +N+'.nf{animation:none!important}'+N+'.nf::after{content:"";position:absolute;left:4%;top:-14%;width:108%;height:108%;background:url('+B+') 0 0/200% 100% no-repeat;animation:mnPlant .24s cubic-bezier(.3,.9,.4,1) both}'
   +H+'#Ng[data-n="16"] .nf::after,'+H+'#Ng[data-n="12"] .nf::after{left:-6%;top:-34%;width:138%;height:138%}'
   +'@keyframes mnPlant{from{transform:translateY(-34%);opacity:0}}'
+  // a flag that stood on a clean square: struck through when the board is shown
+  +N+'.mn-wrong::after{opacity:.55;animation:none!important}'
+  +N+'.mn-wrong>i{position:absolute;inset:6%;z-index:4;pointer-events:none;background:linear-gradient(45deg,transparent 44%,#8f1c12 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#8f1c12 44% 56%,transparent 56%)}'
   +N+'.nb{z-index:1;animation:none!important;background:rgba(150,92,44,.24)!important;box-shadow:inset -1px -1px 0 rgba(120,80,40,.30)!important}'
   +N+'.nb::after{content:"";position:absolute;inset:-9% -11% -13% -9%;background:url('+B+') 100% 0/200% 100% no-repeat}'
   +N+'.mn-hit{background:radial-gradient(circle at 50% 50%,#ffb13d 0,#e2441f 48%,#b3231a 100%)!important}'

@@ -21,7 +21,7 @@ if(!document.getElementById('gs-anim-style')){
     '.gs-nil-broken{animation:gsNilCrack 1.2s ease-out forwards;}'+
     '.gs-seat{transition:opacity .3s ease,filter .3s ease;border-radius:10px;}'+
     '.gs-seat.gs-active{animation:gsTurnRing 1.4s ease-in-out infinite;}'+
-    '.gs-seat.gs-inactive{opacity:0.55;}';
+    '.gs-seat.gs-inactive{opacity:0.82;}';
   document.head.appendChild(_gss);
 }
 
@@ -32,6 +32,11 @@ window._gameFns.gardenspades = function GardenSpades(a){
   var RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
   var RV={2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,J:11,Q:12,K:13,A:14};
   var S=0,W=1,N=2,E=3;
+  // Every timer below belongs to one match: a New game in the middle of a trick
+  // leaves the old ones with nothing to do.
+  var gen=0;
+  function setTimeout(fn,ms){var g=gen;return window.setTimeout(function(){if(g===gen)fn();},ms);}
+  if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){gen++;});
   var NAMES=['You','West','Partner','East'];
 
   var hands=[[],[],[],[]];
@@ -315,8 +320,8 @@ window._gameFns.gardenspades = function GardenSpades(a){
     sm('Round over, You '+teamScore[0]+' vs '+teamScore[1]);
     if(teamScore[0]>=500||teamScore[1]>=500||teamScore[0]<=-200||teamScore[1]<=-200){
       var won=(teamScore[0]>=500&&teamScore[0]>teamScore[1])||(teamScore[1]<=-200&&teamScore[0]>teamScore[1]);
-      if(won){_e('game_win');_playWin();sm('♠ You win! '+teamScore[0]);}
-      else{_e('game_loss');_play('lose');sm('You lose. '+teamScore[0]+' vs '+teamScore[1]);}
+      if(won){_e('game_win');_playWin();sm('Match won, '+teamScore[0]+' to '+teamScore[1]);}
+      else{_e('game_loss');_play('lose');sm('Match lost, '+teamScore[0]+' to '+teamScore[1]);}
       _sr('gardenspades',{w:won,s:teamScore[0],r:roundNum});
       // Match-end screen (2026-07-03): a ~20-minute match used to flash one
       // status line and AUTO-WIPE all scores after 3 seconds. The result now
@@ -325,20 +330,9 @@ window._gameFns.gardenspades = function GardenSpades(a){
       try{wins=parseInt(localStorage.getItem('lw_spades_w'),10)||0;losses=parseInt(localStorage.getItem('lw_spades_l'),10)||0;}catch(e){}
       if(won)wins++;else losses++;
       try{localStorage.setItem('lw_spades_w',String(wins));localStorage.setItem('lw_spades_l',String(losses));}catch(e){}
-      var _old=document.getElementById('GS-over');if(_old)_old.remove();
-      var ovl=document.createElement('div');ovl.id='GS-over';
-      ovl.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,'+(won?'rgba(122,179,86,0.3)':'rgba(199,80,80,0.2)')+' 0%,rgba(13,16,12,0.93) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:Georgia,serif;';
-      ovl.innerHTML='<div style="font-size:3rem;line-height:1;">'+(won?'\u2660\ufe0f':'\ud83c\udf42')+'</div>'
-        +'<div style="font-size:1.8rem;font-weight:700;color:'+(won?'#7ab356':'#c78a50')+';letter-spacing:0.08em;margin-top:12px;">'+(won?'MATCH WON':'MATCH LOST')+'</div>'
-        +'<div style="font-size:1.05rem;color:#e8dcc8;margin-top:12px;">You <b style="color:#c8a84b">'+teamScore[0]+'</b> \u00b7 Them <b style="color:#c8a84b">'+teamScore[1]+'</b></div>'
-        +'<div style="font-style:italic;font-size:0.82rem;color:#8a9178;margin-top:6px;">'+roundNum+' rounds \u00b7 lifetime '+wins+'W / '+losses+'L</div>'
-        +'<button id="GS-again" style="margin-top:24px;min-height:48px;padding:12px 28px;font-family:Georgia,serif;font-weight:700;font-size:0.9rem;background:linear-gradient(180deg,rgba(122,179,86,0.35),rgba(74,124,53,0.45));border:2px solid #7ab356;color:#f5ebd0;border-radius:10px;cursor:pointer;">\u21bb NEW MATCH</button>'
-        +'<button id="GS-view" style="margin-top:10px;min-height:44px;padding:8px 20px;background:transparent;border:1px solid rgba(138,145,120,0.4);color:#8a9178;border-radius:10px;font-size:0.75rem;cursor:pointer;">review the last hand</button>';
-      ovl.querySelector('#GS-again').onclick=function(){ovl.remove();teamScore=[0,0];teamBags=[0,0];roundNum=0;newRound();};
-      ovl.querySelector('#GS-view').onclick=function(){ovl.remove();};
-      ovl.onclick=function(ev){if(ev.target===ovl)ovl.remove();};
-      document.body.appendChild(ovl);
-      if(window._lwRegisterGameCleanup)window._lwRegisterGameCleanup(function(){var o=document.getElementById('GS-over');if(o)o.remove();});
+      window._lwGameEnd({won:won,title:won?'You and Partner win':'West and East win',line:'You '+teamScore[0]+' \u00b7 Them '+teamScore[1],
+        sub:roundNum+' hands. Matches won '+wins+', lost '+losses,
+        retry:function(){window._GSN();},retryLabel:'New match',viewLabel:'view the table'});
       return;
     }
     setTimeout(newRound,2000);
@@ -375,7 +369,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
     }
     var bagAnim = bags>=9?'animation:gsBagDanger 1s ease-in-out infinite;':bags>=7?'animation:gsBagPulse 1.6s ease-in-out infinite;':'';
     var bidLine = teamBid>0
-      ? '<span style="font-family:Georgia,serif;font-size:0.95rem;font-weight:700;color:'+(contractMet?'#7ab356':'#f5ebd0')+';">'+teamTaken+'</span><span style="font-family:DM Mono,monospace;font-size:0.55rem;color:rgba(232,220,200,0.55);"> / '+teamBid+'</span>'
+      ? '<span style="font-family:Georgia,serif;font-size:0.95rem;font-weight:700;color:'+(contractMet?'#7ab356':'#f5ebd0')+';">'+teamTaken+'</span><span style="font-family:DM Mono,monospace;font-size:0.7rem;color:rgba(232,220,200,0.55);"> / '+teamBid+'</span>'
       : '<span style="font-family:Georgia,serif;font-style:italic;font-size:0.7rem;color:rgba(232,220,200,0.45);">awaiting bid</span>';
     return '<div style="flex:1;background:linear-gradient(180deg,rgba(0,0,0,0.4),rgba(0,0,0,0.55));border:1.5px solid '+color+';border-radius:8px;padding:6px 10px;'+bagAnim+'box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 2px 6px rgba(0,0,0,0.4);">'
       +'<div style="display:flex;align-items:center;justify-content:space-between;">'
@@ -385,8 +379,8 @@ window._gameFns.gardenspades = function GardenSpades(a){
         +'</div>'
         +'<div style="text-align:right;">'
           +'<div style="line-height:1;">'+bidLine+'</div>'
-          +'<div style="margin-top:4px;line-height:1;">'+bagPips+'</div>'
-          +'<div style="font-family:DM Mono,monospace;font-size:0.42rem;letter-spacing:0.1em;color:rgba(232,220,200,0.4);margin-top:2px;">'+(bags>=10?'-100':(bags>=8?(10-bags)+' to penalty':'bags'))+'</div>'
+          +'<div style="margin-top:4px;line-height:1;white-space:nowrap;font-size:0;">'+bagPips+'</div>'
+          +'<div style="font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.1em;color:rgba(232,220,200,0.4);margin-top:2px;">'+(bags>=10?'-100':(bags>=8?(10-bags)+' to penalty':'bags'))+'</div>'
         +'</div>'
       +'</div>'
     +'</div>';
@@ -426,6 +420,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
   function render(){
     var h='';
     var GS_LOCK=!!(window.LW_PLAY&&window.LW_PLAY.id==='gardenspades'&&document.getElementById('shell-mount'));
+    function gsLand(){return document.documentElement.classList.contains('shell-land');}
     // ── CONTROLS BAR — top right, matching the other card games ──
     var gsStyleName = (window._cdStyleLabel && typeof window._cdStyle==='function') ? window._cdStyleLabel(window._cdStyle()) : 'Floral';
     h+='<div data-lk="ctrl" style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-bottom:6px;">';
@@ -437,7 +432,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
     if(history.length>0){
       h+='<button class="gb" onclick="_GShist()" title="Score history" style="display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 12px;font-size:0.7rem;background:rgba(0,0,0,0.4);border:1px solid rgba(232,220,200,0.3);color:rgba(232,220,200,0.85);font-family:Georgia,serif;font-style:italic;">📜 History</button>';
     }
-    h+='<button class="gb" onclick="_GSN()" title="New game" style="display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;font-size:0.65rem;background:linear-gradient(180deg,rgba(122,179,86,0.3),rgba(74,124,53,0.4));border:1px solid rgba(122,179,86,0.55);color:#f5ebd0;font-family:Georgia,serif;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 2px 5px rgba(0,0,0,0.5);">↻ New Game</button>';
+    h+='<button class="gb" onclick="_GSN()" title="New game" style="display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;font-size:0.7rem;background:linear-gradient(180deg,rgba(122,179,86,0.3),rgba(74,124,53,0.4));border:1px solid rgba(122,179,86,0.55);color:#f5ebd0;font-family:Georgia,serif;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 2px 5px rgba(0,0,0,0.5);">↻ New Game</button>';
     h+='</div>';
     // ── SCORE STRIP — twin team strips with bid/taken big numerals + bag pips ──
     h+='<div data-lk="score" style="display:flex;gap:6px;margin-bottom:8px;">';
@@ -448,7 +443,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
     h+='<div data-lk="status" style="text-align:center;padding:3px 0 8px;">';
     if(spadesBroken){
       var brokenAnim = spadesJustBroke ? 'animation:gsBrokenFlash 0.9s ease-out;' : '';
-      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:linear-gradient(180deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7));border:1px solid #ffdc70;border-radius:999px;font-family:Georgia,serif;font-size:0.68rem;color:#f5ebd0;letter-spacing:0.05em;box-shadow:0 0 10px rgba(255,220,112,0.3);'+brokenAnim+'">';
+      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:linear-gradient(180deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7));border:1px solid #ffdc70;border-radius:999px;font-family:Georgia,serif;font-size:0.7rem;color:#f5ebd0;letter-spacing:0.05em;box-shadow:0 0 10px rgba(255,220,112,0.3);'+brokenAnim+'">';
       h+='<span style="color:#1a1a1a;font-size:0.95rem;line-height:1;background:#f5ebd0;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:0.7rem;">♠</span>Spades broken</span>';
     }else{
       h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:rgba(0,0,0,0.3);border:1px dashed rgba(232,220,200,0.25);border-radius:999px;font-family:Georgia,serif;font-style:italic;font-size:0.7rem;color:rgba(232,220,200,0.55);letter-spacing:0.05em;">';
@@ -458,7 +453,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
     // ── PARTNER (NORTH) ─────────────────────────────────────────
     h+='<div data-lk="north" class="'+_seatCls(N)+'" style="text-align:center;padding:6px;">'
       +'<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+_teamColor(N)+';letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">'
-        +'PARTNER <span style="color:rgba(232,220,200,0.5);font-size:0.52rem;margin-left:4px;">×'+seatCount(N)+'</span>'
+        +'PARTNER <span style="color:rgba(232,220,200,0.8);font-size:0.7rem;margin-left:4px;">×'+seatCount(N)+'</span>'
         +_bidPill(N)
       +'</div>'
       +'<div style="display:inline-flex;justify-content:center;">';
@@ -473,37 +468,25 @@ window._gameFns.gardenspades = function GardenSpades(a){
       var partnerStr = partnerBid<0 ? 'still thinking' : partnerBid===0 ? 'NIL' : (''+partnerBid);
       // Auto-suggest based on the same heuristic the AI uses.
       var suggested = aiBid(S);
-      bidH+='<div style="text-align:center;padding:10px 8px;background:radial-gradient(ellipse at 50% 50%,rgba(255,220,112,0.06) 0%,rgba(0,0,0,0.5) 70%);border:1.5px solid rgba(180,140,70,0.35);border-radius:12px;margin:6px 0;box-shadow:inset 0 0 18px rgba(0,0,0,0.4);">';
-      bidH+='<div style="font-family:DM Mono,monospace;font-size:0.52rem;letter-spacing:0.22em;color:rgba(232,220,200,0.6);text-transform:uppercase;margin-bottom:4px;">Your bid</div>';
-      bidH+='<div style="font-family:Georgia,serif;font-style:italic;font-size:0.65rem;color:'+_teamColor(N)+';margin-bottom:8px;">Partner bid <strong style="color:#f5ebd0;font-style:normal;">'+partnerStr+'</strong></div>';
-      // 2-row grid: 0-6 and 7-13. 0 cell is the NIL button (distinct).
-      bidH+='<div style="display:flex;flex-direction:column;gap:5px;align-items:center;">';
-      // Top row: NIL + 1-6
-      bidH+='<div style="display:flex;gap:4px;justify-content:center;">';
-      bidH+='<button class="gb" onclick="_GSBN()" style="min-width:50px;min-height:46px;padding:6px 8px;background:linear-gradient(180deg,rgba(180,42,42,0.35),rgba(120,20,20,0.5));border:1.5px solid #e63946;border-radius:6px;font-family:Georgia,serif;font-weight:700;font-size:0.72rem;color:#ffdc70;letter-spacing:0.04em;display:flex;flex-direction:column;align-items:center;line-height:1;">';
-      bidH+='NIL<span style="font-size:0.42rem;font-weight:400;color:rgba(245,235,208,0.65);margin-top:2px;">+100/-100</span></button>';
-      for(var bi=1;bi<=6;bi++){
-        var isS = (bi===suggested);
-        bidH+='<button class="gb" onclick="_GSB('+bi+')" style="min-width:38px;min-height:46px;padding:6px 4px;background:'+(isS?'linear-gradient(180deg,rgba(255,220,112,0.25),rgba(200,168,75,0.35))':'rgba(0,0,0,0.4)')+';border:'+(isS?'2':'1.5')+'px solid '+(isS?'#ffdc70':'rgba(232,220,200,0.3)')+';border-radius:6px;font-family:Georgia,serif;font-weight:700;font-size:0.95rem;color:#f5ebd0;'+(isS?'box-shadow:0 0 12px rgba(255,220,112,0.4);':'')+'">'+bi+'</button>';
-      }
-      bidH+='</div>';
-      // Bottom row: 7-13
-      bidH+='<div style="display:flex;gap:4px;justify-content:center;">';
-      for(var bj=7;bj<=13;bj++){
-        var isSj = (bj===suggested);
-        bidH+='<button class="gb" onclick="_GSB('+bj+')" style="min-width:38px;min-height:46px;padding:6px 4px;background:'+(isSj?'linear-gradient(180deg,rgba(255,220,112,0.25),rgba(200,168,75,0.35))':'rgba(0,0,0,0.4)')+';border:'+(isSj?'2':'1.5')+'px solid '+(isSj?'#ffdc70':'rgba(232,220,200,0.3)')+';border-radius:6px;font-family:Georgia,serif;font-weight:700;font-size:0.95rem;color:#f5ebd0;'+(isSj?'box-shadow:0 0 12px rgba(255,220,112,0.4);':'')+'">'+bj+'</button>';
-      }
-      bidH+='</div>';
-      bidH+='<div style="margin-top:6px;font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.1em;color:rgba(232,220,200,0.4);">'+(suggested>0?'Suggested: '+suggested:'')+'</div>';
-      bidH+='</div>';
-      bidH+='</div>';
+      // One line of words, then every bid as a real button: five across upright (Nil takes two), seven across sideways.
+      var bidLand=GS_LOCK&&gsLand(), bidB=function(on,wide,hot,txt){
+        return '<button class="gb" onclick="'+on+'" style="'+(wide?'grid-column:span 2;':'')+'min-width:0;width:100%;min-height:48px;padding:2px;margin:0;background:'+(hot?'linear-gradient(180deg,rgba(255,220,112,0.25),rgba(200,168,75,0.35))':'rgba(0,0,0,0.4)')+';border:'+(hot?'2px solid #ffdc70':'1.5px solid rgba(232,220,200,0.3)')+';border-radius:8px;font-family:Georgia,serif;font-weight:700;font-size:1rem;line-height:1.05;color:#f5ebd0;'+(hot?'box-shadow:0 0 0 2px #ffdc70,0 0 14px rgba(255,220,112,0.55) !important;':'')+'">'+txt+'</button>';
+      };
+      bidH+='<div style="text-align:center;padding:4px 6px 6px;">';
+      bidH+='<div style="font-family:Georgia,serif;font-size:0.8rem;line-height:1.2;color:#f5ebd0;margin:0 0 5px;white-space:nowrap;">Your bid'
+        +'<span style="color:'+_teamColor(N)+';"> \u00b7 Partner '+(partnerBid<0?'still thinking':'bid '+partnerStr)+'</span>'
+        +(suggested>0?'<span style="color:#ffdc70;"> \u00b7 Try '+suggested+'</span>':'')+'</div>';
+      bidH+='<div style="display:grid;grid-template-columns:repeat('+(bidLand?7:5)+',minmax(0,1fr));gap:'+(bidLand?'10px':'7px 8px')+';">';
+      bidH+=bidB('_GSBN()',!bidLand,false,'NIL'+(bidLand?'':'<span style="display:block;font-size:0.7rem;font-weight:400;">+100 or \u2212100</span>'));
+      for(var bi=1;bi<=13;bi++)bidH+=bidB('_GSB('+bi+')',false,bi===suggested,bi);
+      bidH+='</div></div>';
     }
     // ── MIDDLE ROW: WEST | TRICK | EAST ─────────────────────────
     h+='<div data-lk="mid" style="display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 4px;min-height:160px;'+(GS_LOCK?'height:184px;box-sizing:border-box;position:relative;':'')+'">';
-    if(GS_LOCK&&bidH)h+='<div class="gs-lock-bid" style="position:absolute;inset:0;z-index:3;background:#0d1f15;border-radius:12px;display:flex;flex-direction:column;justify-content:center;">'+bidH+'</div>';
+    if(GS_LOCK&&bidH)h+='<div class="gs-lock-bid" style="position:absolute;inset:-12px 0 -6px;z-index:3;background:#0d1f15;border:1.5px solid rgba(200,168,75,0.45);border-radius:12px;display:flex;flex-direction:column;justify-content:center;">'+bidH+'</div>';
     h+='<div class="'+_seatCls(W)+'" style="padding:4px;">'
       +'<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+_teamColor(W)+';text-align:center;letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">'
-        +'WEST <span style="color:rgba(232,220,200,0.5);font-size:0.52rem;margin-left:2px;">×'+seatCount(W)+'</span>'+_bidPill(W)
+        +'WEST <span style="color:rgba(232,220,200,0.8);font-size:0.7rem;margin-left:1px;letter-spacing:0;">×'+seatCount(W)+'</span>'+_bidPill(W)
       +'</div>'
       +'<div style="display:inline-flex;flex-direction:column;align-items:center;">';
     for(var w=0;w<seatCount(W);w++)h+='<div class="'+(isNewlyDealt(W,w)?'cd-deal-in':'')+'" style="'+_cdBackCss(30,42,5)+'margin-top:'+(w===0?'0':'-34px')+';"></div>';
@@ -529,7 +512,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
     h+='</div>';
     h+='<div class="'+_seatCls(E)+'" style="padding:4px;">'
       +'<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+_teamColor(E)+';text-align:center;letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">'
-        +'EAST <span style="color:rgba(232,220,200,0.5);font-size:0.52rem;margin-left:2px;">×'+seatCount(E)+'</span>'+_bidPill(E)
+        +'EAST <span style="color:rgba(232,220,200,0.8);font-size:0.7rem;margin-left:1px;letter-spacing:0;">×'+seatCount(E)+'</span>'+_bidPill(E)
       +'</div>'
       +'<div style="display:inline-flex;flex-direction:column;align-items:center;">';
     for(var e=0;e<seatCount(E);e++)h+='<div class="'+(isNewlyDealt(E,e)?'cd-deal-in':'')+'" style="'+_cdBackCss(30,42,5)+'margin-top:'+(e===0?'0':'-34px')+';"></div>';
@@ -552,7 +535,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
       +'<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+_teamColor(S)+';text-align:center;letter-spacing:0.14em;margin-bottom:6px;text-transform:uppercase;font-weight:700;">'
         +'Your Hand'+_bidPill(S)
       +'</div>';
-    h+='<div style="display:flex;gap:3px;justify-content:center;'+(GS_LOCK?'flex-wrap:nowrap;gap:0;height:96px;align-items:center;':'flex-wrap:wrap;')+'">';
+    h+='<div style="display:flex;gap:3px;justify-content:center;'+(GS_LOCK?(gsLand()?'flex-wrap:nowrap;gap:2px;height:96px;align-items:center;':'display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;height:176px;align-content:center;margin:0 -2px;'):'flex-wrap:wrap;')+'">';
     var leadS=trick.length>0?trick[0].card.suit:'';
     var playable=[];
     if(phase==='play'&&currentPlayer===S)playable=getPlayable(hands[S],leadS);
@@ -565,13 +548,12 @@ window._gameFns.gardenspades = function GardenSpades(a){
       var sty='display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(48px,12vw,64px);height:clamp(68px,17vw,90px);border-radius:6px;background:#F5F0E1;border:2px solid '+bc+';box-shadow:inset 0 0 0 1px rgba(255,255,255,0.55),0 2px 5px rgba(0,0,0,0.35);color:'+col+';font-weight:700;position:relative;margin:2px 1px;';
       if(canP)sty+='cursor:pointer;';
       if(!canP&&phase==='play')sty+='opacity:0.5;';
-      // locked: 13 cards in ONE row, each overlapping the last; the rank and a
-      // small suit stay readable in the uncovered left strip of every card
-      var lk=GS_LOCK&&myCards.length>6;
-      if(lk)sty=sty.replace('width:clamp(48px,12vw,64px);height:clamp(68px,17vw,90px)','width:56px;height:84px;flex:0 0 auto;align-items:flex-end;padding-right:6px;box-sizing:border-box')+'margin-left:'+(i===0?'0':'-'+Math.max(0,Math.round(56-(330-56)/Math.max(1,myCards.length-1)))+'px')+';';
+      // locked: two rows of seven upright, one row across the whole table
+      // sideways, so every card can be touched for its full width
+      if(GS_LOCK)sty=sty.replace('margin:2px 1px;','margin:0;').replace('width:clamp(48px,12vw,64px);height:clamp(68px,17vw,90px)',gsLand()?'width:64px;height:90px;flex:0 0 auto;box-sizing:border-box':'width:100%;height:84px;box-sizing:border-box');
       var LC=window._cdLampCls?window._cdLampCls(cc.suit):'', pp=LC?window._cdLampPip(cc.suit,_pip(cc.suit)):_pip(cc.suit);
       if(LC&&canP)LC+=' cd-legal';
-      h+='<div'+(LC?' class="'+LC.slice(1)+'"':'')+' style="'+sty+'" onclick="_GSCC(\''+cc.rank+'\',\''+cc.suit+'\')"><div style="font-size:0.8rem;position:absolute;top:3px;left:5px;'+(lk?'font-size:0.95rem;line-height:1;text-align:center;':'')+'">'+(LC?window._cdLampRk(cc.rank):cc.rank)+(lk?'<div style="font-size:0.85rem;margin-top:2px;">'+pp+'</div>':'')+'</div><div style="font-size:1.35rem;">'+pp+'</div></div>';
+      h+='<div'+(LC?' class="'+LC.slice(1)+'"':'')+' style="'+sty+'" onclick="_GSCC(\''+cc.rank+'\',\''+cc.suit+'\')"><div style="font-size:0.8rem;position:absolute;top:3px;left:5px;'+(GS_LOCK?'font-size:0.95rem;line-height:1;':'')+'">'+(LC?window._cdLampRk(cc.rank):cc.rank)+'</div><div style="font-size:1.35rem;">'+pp+'</div></div>';
     }
     h+='</div></div>';
     // ── HISTORY OVERLAY ─────────────────────────────────────────
@@ -616,7 +598,7 @@ window._gameFns.gardenspades = function GardenSpades(a){
 
   // Track the bidding phase we'll resume after the NIL confirm modal closes.
   var _phaseBeforeNil='';
-  window._GSN=function(){teamScore=[0,0];teamBags=[0,0];roundNum=0;history=[];newRound();};
+  window._GSN=function(){gen++;teamScore=[0,0];teamBags=[0,0];roundNum=0;history=[];newRound();};
   window._GShist=function(){showingHistory=true;render();};
   window._GShistClose=function(){showingHistory=false;render();};
   window._GSCC=function(r,s){onCardClick({rank:r,suit:s});};

@@ -151,7 +151,7 @@ var AUTUMN=['#5a9440','#C8A84B','#3a5f8f','#c76a30','#9b59b6','#c75050'];
   }
   function idleMsg(){
     if(daily){ var dd=dailyDone(); sm(dd?('Today’s garden, your best: '+dd.m+' moves · '+fmt(dd.t)):'Today’s garden. Everyone plays this exact board.'); return; }
-    var b=getBest(),bt=getBT(); sm(b?('Best: '+b+' moves'+(bt?(' · '+fmt(bt)):'')):'');
+    var b=getBest(),bt=getBT(); sm(b?('Best: '+b+' moves'+(bt?(' · '+fmt(bt)):'')):(window.LW_AIM?'Touch a color on the board, or a pad below it':''));
   }
 
   // ── board ──
@@ -250,6 +250,13 @@ var AUTUMN=['#5a9440','#C8A84B','#3a5f8f','#c76a30','#9b59b6','#c75050'];
     if(done) win(); else if(moves>=cap()) lose();
   }
 
+  // touching the board picks the color you touch, the same move as the pad below it
+  if(window.LW_AIM){
+    var ag=LW_AIM.grid(gd,function(){ return SZ; });
+    LW_AIM.add(gd,{ src:function(){ return gd; }, cell:ag.cell, at:ag.at, off:function(){ return over; }, tap:function(i){ pick(grid[i]); } });
+    gd.addEventListener('click',function(e){ if(over)return; var h=ag.at(e.clientX,e.clientY); if(h)pick(grid[h.id]); });
+  }
+
   function win(){
     over=true; stopTimer(); var tm=elapsed; var S=tier();
     var st3=moves<=S.par?3:(moves<=S.par+Math.ceil((S.cap-S.par)/2)?2:1);
@@ -260,7 +267,7 @@ var AUTUMN=['#5a9440','#C8A84B','#3a5f8f','#c76a30','#9b59b6','#c75050'];
     updateHeader();
     _e('game_win'); _playWin();
     var stars=''; for(var k=0;k<3;k++) stars+=(k<st3?'★':'☆');
-    var extra=isBest?'  ·  NEW BEST!':(showTime&&isBT?'  ·  best time!':'  ·  best '+getBest());
+    var extra=isBest?'  ·  new best':(showTime&&isBT?'  ·  best time':'  ·  best '+getBest());
     sm(stars+'  '+(daily?'Daily ':'')+'flooded in '+moves+(showTime?' · '+fmt(tm):'')+extra+'   🔥'+streak);
     _sr('flood',{w:true,s:Math.max(1,S.cap-moves)});
   }

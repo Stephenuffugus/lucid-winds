@@ -41,7 +41,7 @@ var css=''
   +H+'#fg-ag>.gm{top:6px!important;left:210px!important;width:300px!important;text-align:center!important}'+H+'#fg-ag>.bk-room{padding-left:140px!important;box-sizing:border-box}'+H+'#fg-ag .gcr>span{margin:-4px auto 0}}'
   // the last card
   +H+'#HwinOv{background:radial-gradient(ellipse at 45% 40%,rgba(70,36,14,.72),rgba(18,8,2,.95) 78%)!important}'+H+'#HwinOv *{font-family:'+SF+'!important;letter-spacing:0!important}'
-  +H+'#HwinOv>div:first-child{font-size:0!important;width:120px;height:112px;filter:none!important;animation:none!important;background:url('+D+'cup.webp) 50%/contain no-repeat}'
+  +H+'#HwinOv>div:first-child{font-size:0!important;width:120px;height:112px;filter:none!important;animation:none!important;background:url('+D+'trophy.webp) 50%/contain no-repeat}'
   +H+'#HwinOv>div:nth-child(2)>div{filter:drop-shadow(0 2px 3px #000)!important}'+H+'#HwinOv>div:nth-child(3){color:#ffe0a0!important;text-shadow:0 2px 4px #000!important}'
   +H+'#HwinOv>div:nth-child(4){font-size:16px!important}'+H+'#HwinOv>div:nth-child(4) span{color:#f3dcb4!important}'+H+'#HwinOv strong{color:#ffd98a!important}'
   +H+'#HwinOv button{min-width:200px;font-size:18px!important;color:#fff7e2!important;border:1px solid #d9b25c!important;border-radius:12px!important;background:linear-gradient(180deg,#3f8a55,#2d6b41 55%,#235634)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 7px rgba(0,0,0,.5)!important}';

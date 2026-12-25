@@ -376,7 +376,7 @@ window._gameFns.stopten=function ST(a){
       stats.w++;stats.streak++;
       if(!stats.best||delta<stats.best)stats.best=delta;
     } else {
-      stats.l++;stats.streak=0;
+      stats.l++;if(t.lbl!=='CLOSE')stats.streak=0; // Close is no hit, but it does not break a streak
     }
     _saveStats();renderStats();
     renderResult(delta,t,autoStop);

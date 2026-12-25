@@ -19,10 +19,10 @@ if(!document.getElementById('bh-anim-style')){
     '@keyframes bhWinGlow{0%,100%{box-shadow:0 0 0 2px #ffdc70,0 0 16px rgba(255,220,112,0.55)}50%{box-shadow:0 0 0 3px #ffe896,0 0 24px rgba(255,232,150,0.8)}}'+
     '.bh-seat{transition:opacity .3s ease,filter .3s ease;}'+
     '.bh-seat.bh-active{animation:bhTurnRing 1.4s ease-in-out infinite;}'+
-    '.bh-seat.bh-inactive{opacity:0.55;}'+
+    '.bh-seat.bh-inactive{opacity:0.82;}'+
     '.bh-qs-flash{animation:bhQSFlash 0.8s cubic-bezier(.2,1.4,.3,1) forwards;z-index:5;border-color:#8b0000!important;}'+
     '.bh-win-glow{animation:bhWinGlow 0.55s ease-in-out infinite;z-index:4;}'+
-    '.bh-void-tag{display:inline-block;padding:0 3px;margin:0 1px;font-size:0.62rem;color:rgba(232,220,200,0.45);text-decoration:line-through;text-decoration-color:#e63946;text-decoration-thickness:1.5px;}';
+    '.bh-void-tag{display:inline-block;padding:0 3px;margin:0 1px;font-size:0.7rem;color:rgba(232,220,200,0.45);text-decoration:line-through;text-decoration-color:#e63946;text-decoration-thickness:1.5px;}';
   document.head.appendChild(_bhs);
 }
 
@@ -202,7 +202,7 @@ window._gameFns.bleedinghearts = function BH(a){
     trickNum=0;
   }
   function newRound(){
-    roundNum++;deal();passDir=(roundNum-1)%4;
+    roundNum++;deal();passSelection=[];passDir=(roundNum-1)%4;
     var re=document.getElementById('BHr');if(re)re.textContent=roundNum;
     // hold everything behind the deal; afterDeal() picks up where this used to
     dealt=[0,0,0,0];shuffling=true;phase='dealing';render();
@@ -219,6 +219,7 @@ window._gameFns.bleedinghearts = function BH(a){
   function afterDeal(){
     if(passDir<3){
       phase='passing';passSelection=[];
+      sm('Pick three cards to pass');
       for(var p=1;p<4;p++){
         var toPass=aiPass(p);
         var target=passDir===0?(p+1)%4:passDir===1?(p+3)%4:(p+2)%4;
@@ -238,6 +239,7 @@ window._gameFns.bleedinghearts = function BH(a){
       delete hands[p]._passTo;delete hands[p]._passing;
     }
     for(p=0;p<4;p++){for(i=0;i<passes[p].length;i++)hands[p].push(passes[p][i]);sortHand(hands[p]);}
+    passSelection=[]; // left full, passed cards that came back later showed as picked
     phase='play';startTricks();
   }
   function startTricks(){
@@ -287,7 +289,8 @@ window._gameFns.bleedinghearts = function BH(a){
           lastWinnerSeat=-1;qsInTrick=false;
           trick=[];trickCards=[null,null,null,null];trickNum++;
           if(hands[0].length===0){scoreRound();return;}
-          leader=winner;currentPlayer=leader;phase='play';render();
+          leader=winner;currentPlayer=leader;phase='play';
+          sm(leader===S?'Your lead':NAMES[leader]+' leads');render();
           if(currentPlayer!==S)setTimeout(function(){if(g===gen)doAIPlay(false);},750);
         },1100);
       },450);
@@ -315,18 +318,26 @@ window._gameFns.bleedinghearts = function BH(a){
       if(moonSeat>=0){
         for(var j=0;j<4;j++)if(j!==moonSeat)roundPts[j]=26;
         roundPts[moonSeat]=0;
-        sm(NAMES[moonSeat]+' shot the moon!');
+        sm(NAMES[moonSeat]+' shot the moon');
         if(moonSeat===S)_e('milestone');
       }
       for(var pp=0;pp<4;pp++)scores[pp]+=roundPts[pp];
       var maxScore=Math.max.apply(null,scores);
       if(maxScore>=100){
         var minScore=Math.min.apply(null,scores);var won=scores[S]===minScore;
-        if(won){_e('game_win');_playWin();sm('♥ You win! '+scores[S]+' pts');}
-        else{_e('game_loss');_play('lose');sm('You lose. '+scores[S]+' pts');}
+        if(won){_e('game_win');_playWin();sm('You win with '+scores[S]+' points');}
+        else{_e('game_loss');_play('lose');sm('Match over. You have '+scores[S]+' points');}
         _sr('bleedinghearts',{w:won,s:scores[S],r:roundNum,lo:1});
-        var gr=gen;
-        setTimeout(function(){if(gr!==gen)return;scores=[0,0,0,0];roundNum=0;trickNum=0;newRound();},3000);
+        // The result stays until the player says so (it used to wipe itself after three seconds).
+        phase='gameOver';var hw=0,hl=0;
+        try{hw=parseInt(localStorage.getItem('lw_hearts_w'),10)||0;hl=parseInt(localStorage.getItem('lw_hearts_l'),10)||0;if(won)hw++;else hl++;localStorage.setItem('lw_hearts_w',String(hw));localStorage.setItem('lw_hearts_l',String(hl));}catch(e){}
+        var order=[0,1,2,3].sort(function(x,y){return scores[x]-scores[y]||x-y;}),place=0;
+        for(var pl=0;pl<4;pl++)if(scores[pl]<scores[S])place++;
+        render();
+        window._lwGameEnd({won:won,title:won?'Fewest points, you win':['','You came second','You came third','You came last'][place],
+          line:order.map(function(o){return NAMES[o]+' '+scores[o];}).join(' \u00b7 '),
+          sub:roundNum+' hands. Matches won '+hw+', lost '+hl,
+          retry:function(){window._BHN();},retryLabel:'New match',viewLabel:'view the table'});
         return;
       }
       var gn=gen;
@@ -408,12 +419,12 @@ window._gameFns.bleedinghearts = function BH(a){
     // ── CONTROLS BAR — floats above the score strip, small + unobtrusive ──
     var styleName = (window._cdStyleLabel && typeof window._cdStyle==='function') ? window._cdStyleLabel(window._cdStyle()) : 'Floral';
     h+='<div data-lk="ctrl" style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-bottom:6px;">';
-    h+='<button class="gb" onclick="_BHToggleStyle()" title="Cycle card style" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;font-size:0.62rem;background:linear-gradient(180deg,rgba(180,140,70,0.25),rgba(120,90,40,0.35));border:1px solid rgba(220,180,120,0.45);color:#f5ebd0;font-family:Georgia,serif;font-style:italic;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 2px 5px rgba(0,0,0,0.5);">';
+    h+='<button class="gb" onclick="_BHToggleStyle()" title="Cycle card style" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;font-size:0.7rem;background:linear-gradient(180deg,rgba(180,140,70,0.25),rgba(120,90,40,0.35));border:1px solid rgba(220,180,120,0.45);color:#f5ebd0;font-family:Georgia,serif;font-style:italic;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 2px 5px rgba(0,0,0,0.5);">';
     h+='<img src="assets/decks/floral/suit-heart.png" alt="" onerror="this.style.display=\'none\';" style="width:18px;height:18px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.7));">';
-    h+='<span style="color:rgba(232,220,200,0.6);font-style:normal;font-family:DM Mono,monospace;font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;margin-right:2px;">Deck</span>';
+    h+='<span style="color:rgba(232,220,200,0.6);font-style:normal;font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;margin-right:2px;">Deck</span>';
     h+='<span>'+styleName+'</span>';
     h+='</button>';
-    h+='<button class="gb" onclick="_BHN()" title="New game" style="display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;font-size:0.65rem;background:linear-gradient(180deg,rgba(122,179,86,0.3),rgba(74,124,53,0.4));border:1px solid rgba(122,179,86,0.55);color:#f5ebd0;font-family:Georgia,serif;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 2px 5px rgba(0,0,0,0.5);">↻ New Game</button>';
+    h+='<button class="gb" onclick="_BHN()" title="New game" style="display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;font-size:0.7rem;background:linear-gradient(180deg,rgba(122,179,86,0.3),rgba(74,124,53,0.4));border:1px solid rgba(122,179,86,0.55);color:#f5ebd0;font-family:Georgia,serif;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 2px 5px rgba(0,0,0,0.5);">↻ New Game</button>';
     h+='</div>';
     // ── SCORE STRIP — 4 columns, each with player's identity color ──
     // Lowest running score is 'winning' (Hearts is a lose-to-highest game).
@@ -433,12 +444,12 @@ window._gameFns.bleedinghearts = function BH(a){
                     : danger ? '0 0 10px rgba(230,57,70,0.5)'
                     : '0 0 6px '+color+'33';
       h+='<div style="text-align:center;padding:5px 3px;background:rgba(0,0,0,0.35);border-radius:6px;border:'+borderStyle+';box-shadow:'+boxShadow+';'+(danger?'animation:bhDanger 1.4s ease-in-out infinite;':'')+'">';
-      h+='<div style="font-family:DM Mono,monospace;font-size:0.66rem;letter-spacing:0.1em;color:'+color+';text-transform:uppercase;line-height:1;">'+NAMES[p]+(you?' ·':'')+(winning?' <span style="color:#ffdc70;">♔</span>':'')+'</div>';
+      h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.1em;color:'+color+';text-transform:uppercase;line-height:1;">'+NAMES[p]+(you?' ·':'')+(winning?' <span style="color:#ffdc70;">♔</span>':'')+'</div>';
       h+='<div style="font-family:Georgia,serif;font-size:1.45rem;font-weight:700;color:#f5ebd0;line-height:1;margin-top:2px;text-shadow:0 2px 3px rgba(0,0,0,0.5);">'+scores[p]+'</div>';
       if(trumpRoundPts(p)){
         h+='<div style="font-family:Georgia,serif;font-style:italic;font-size:0.7rem;color:#dc8a8a;margin-top:2px;line-height:1;">+'+roundPts[p]+'</div>';
       }else{
-        h+='<div style="font-family:DM Mono,monospace;font-size:0.66rem;color:rgba(232,220,200,0.35);margin-top:2px;line-height:1;">·</div>';
+        h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;color:rgba(232,220,200,0.35);margin-top:2px;line-height:1;">·</div>';
       }
       h+='</div>';
     }
@@ -447,15 +458,15 @@ window._gameFns.bleedinghearts = function BH(a){
     h+='<div data-lk="status" style="text-align:center;padding:3px 0 8px;">';
     if(heartsBroken){
       var brokenAnim = heartsJustBroke ? 'animation:bhBreakFlash 0.9s ease-out;' : '';
-      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:linear-gradient(180deg,rgba(180,42,42,0.3),rgba(100,20,20,0.4));border:1px solid #dc8a8a;border-radius:999px;font-family:Georgia,serif;font-size:0.68rem;color:#f5d0d0;letter-spacing:0.05em;box-shadow:0 0 10px rgba(220,138,138,0.25);'+brokenAnim+'">';
+      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:linear-gradient(180deg,rgba(180,42,42,0.3),rgba(100,20,20,0.4));border:1px solid #dc8a8a;border-radius:999px;font-family:Georgia,serif;font-size:0.7rem;color:#f5d0d0;letter-spacing:0.05em;box-shadow:0 0 10px rgba(220,138,138,0.25);'+brokenAnim+'">';
       h+='<span style="color:#e63946;font-size:0.95rem;line-height:1;">♥</span>Hearts broken</span>';
     }else{
-      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:rgba(0,0,0,0.3);border:1px dashed rgba(232,220,200,0.25);border-radius:999px;font-family:Georgia,serif;font-style:italic;font-size:0.62rem;color:rgba(232,220,200,0.55);letter-spacing:0.05em;">';
+      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:rgba(0,0,0,0.3);border:1px dashed rgba(232,220,200,0.25);border-radius:999px;font-family:Georgia,serif;font-style:italic;font-size:0.7rem;color:rgba(232,220,200,0.55);letter-spacing:0.05em;">';
       h+='<span style="opacity:0.5;font-size:0.85rem;line-height:1;">♥</span>Hearts unbroken</span>';
     }
     h+='</div>';
     // North — face-down cards with horizontal overlap for compactness
-    h+='<div data-lk="north" class="'+_seatCls(N)+'" style="text-align:center;padding:6px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+PLAYER_COLORS[N]+';letter-spacing:0.12em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">NORTH <span style="color:rgba(232,220,200,0.5);font-size:0.52rem;margin-left:4px;">×'+seatCount(N)+'</span>'+_voidTags(N)+'</div><div style="display:inline-flex;justify-content:center;">';
+    h+='<div data-lk="north" class="'+_seatCls(N)+'" style="text-align:center;padding:6px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+PLAYER_COLORS[N]+';letter-spacing:0.12em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">NORTH <span style="color:rgba(232,220,200,0.8);font-size:0.7rem;margin-left:4px;">×'+seatCount(N)+'</span>'+_voidTags(N)+'</div><div style="display:inline-flex;justify-content:center;">';
     // Tight overlap — 13 backs fanning horizontally shouldn't eat the whole row.
     for(var n=0;n<seatCount(N);n++)h+='<span class="'+(isNewlyDealt(N,n)?'cd-deal-in':'')+'" style="display:inline-block;margin-left:'+(n===0?'0':'-22px')+';">'+_cardHtml(null,true)+'</span>';
     h+='</div></div>';
@@ -470,13 +481,13 @@ window._gameFns.bleedinghearts = function BH(a){
       var arrow=arrows[dirLabel];
       var targetName = dirLabel==='LEFT'?NAMES[W] : dirLabel==='RIGHT'?NAMES[E] : NAMES[N];
       var targetColor = dirLabel==='LEFT'?PLAYER_COLORS[W] : dirLabel==='RIGHT'?PLAYER_COLORS[E] : PLAYER_COLORS[N];
-      passH+='<div style="text-align:center;padding:12px 10px;background:radial-gradient(ellipse at 50% 50%,rgba(255,220,112,0.08) 0%,rgba(0,0,0,0.5) 70%);border:1.5px solid rgba(180,140,70,0.35);border-radius:12px;margin:6px 0;box-shadow:inset 0 0 18px rgba(0,0,0,0.4);">';
-      passH+='<div style="font-family:DM Mono,monospace;font-size:0.52rem;letter-spacing:0.22em;color:rgba(232,220,200,0.6);text-transform:uppercase;margin-bottom:4px;">Pass 3 cards</div>';
+      passH+='<div class="bh-pass" style="text-align:center;padding:12px 10px;background:radial-gradient(ellipse at 50% 50%,rgba(255,220,112,0.08) 0%,rgba(0,0,0,0.5) 70%);border:1.5px solid rgba(180,140,70,0.35);border-radius:12px;margin:6px 0;box-shadow:inset 0 0 18px rgba(0,0,0,0.4);">';
+      passH+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.22em;color:rgba(232,220,200,0.6);text-transform:uppercase;margin-bottom:4px;">Pass 3 cards</div>';
       passH+='<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px;">';
       passH+='<span style="font-size:2rem;line-height:1;color:#ffdc70;text-shadow:0 0 12px rgba(255,220,112,0.5);animation:bhArrowNudge 1.6s ease-in-out infinite;">'+arrow+'</span>';
       passH+='<div style="font-family:Georgia,serif;">';
       passH+='<div style="font-size:1.2rem;font-weight:700;color:#f5ebd0;letter-spacing:0.06em;">'+dirLabel+'</div>';
-      passH+='<div style="font-size:0.65rem;font-style:italic;color:'+targetColor+';margin-top:1px;">to '+targetName+'</div>';
+      passH+='<div style="font-size:0.7rem;font-style:italic;color:'+targetColor+';margin-top:1px;">to '+targetName+'</div>';
       passH+='</div>';
       passH+='<span style="font-size:2rem;line-height:1;color:#ffdc70;text-shadow:0 0 12px rgba(255,220,112,0.5);animation:bhArrowNudge 1.6s ease-in-out infinite;">'+arrow+'</span>';
       passH+='</div>';
@@ -489,7 +500,7 @@ window._gameFns.bleedinghearts = function BH(a){
           passH+='<div'+window._cdLampAttr(card.suit,'cd-sel')+' style="width:36px;height:52px;border-radius:5px;background:linear-gradient(180deg,#faf3dd,#f0e7c8);border:2px solid #ffdc70;color:'+cCol+';font-family:Georgia,serif;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(255,220,112,0.4);font-size:0.7rem;">';
           passH+=window._cdLampRk(card.rank)+'<span style="font-size:0.9rem;">'+window._cdLampPip(card.suit,_pip(card.suit))+'</span></div>';
         }else{
-          passH+='<div style="width:36px;height:52px;border-radius:5px;border:2px dashed rgba(232,220,200,0.35);background:rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-style:italic;font-size:0.6rem;color:rgba(232,220,200,0.35);">·</div>';
+          passH+='<div style="width:36px;height:52px;border-radius:5px;border:2px dashed rgba(232,220,200,0.35);background:rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-style:italic;font-size:0.7rem;color:rgba(232,220,200,0.35);">·</div>';
         }
       }
       passH+='</div>';
@@ -501,8 +512,8 @@ window._gameFns.bleedinghearts = function BH(a){
     }
     // West | Trick | East — vertical-overlap for side hands
     h+='<div data-lk="mid" style="display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 4px;min-height:160px;'+(BH_LOCK?'height:236px;box-sizing:border-box;position:relative;':'')+'">';
-    if(BH_LOCK&&passH)h+='<div style="position:absolute;inset:0;z-index:3;background:#1e0d16;border-radius:12px;display:flex;flex-direction:column;justify-content:center;">'+passH+'</div>';
-    h+='<div class="'+_seatCls(W)+'" style="padding:4px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.6rem;color:'+PLAYER_COLORS[W]+';text-align:center;letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">WEST <span style="color:rgba(232,220,200,0.5);font-size:0.52rem;margin-left:2px;">×'+seatCount(W)+'</span>'+_voidTags(W)+'</div><div style="display:inline-flex;flex-direction:column;align-items:center;">';
+    if(BH_LOCK&&passH)h+='<div class="bh-passwrap" style="position:absolute;inset:0;z-index:3;background:#1e0d16;border-radius:12px;display:flex;flex-direction:column;justify-content:center;">'+passH+'</div>';
+    h+='<div class="'+_seatCls(W)+'" style="padding:4px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+PLAYER_COLORS[W]+';text-align:center;letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">WEST <span style="color:rgba(232,220,200,0.8);font-size:0.7rem;margin-left:1px;letter-spacing:0;">×'+seatCount(W)+'</span>'+_voidTags(W)+'</div><div style="display:inline-flex;flex-direction:column;align-items:center;">';
     // Aggressive overlap — 13 card backs show as a slim stack, not a tower.
     for(var w=0;w<seatCount(W);w++)h+='<span class="'+(isNewlyDealt(W,w)?'cd-deal-in':'')+'" style="display:block;margin-top:'+(w===0?'0':(BH_LOCK?'-37px':'-34px'))+';">'+_cardHtml(null,true)+'</span>';
     h+='</div></div>';
@@ -528,7 +539,7 @@ window._gameFns.bleedinghearts = function BH(a){
       h+='<div style="font-size:0.9rem;">'+window._cdLampRk(c.rank)+'</div><div style="font-size:1.2rem;line-height:1;">'+window._cdLampPip(c.suit,_pip(c.suit))+'</div></div>';
     }
     h+='</div>';
-    h+='<div class="'+_seatCls(E)+'" style="padding:4px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.6rem;color:'+PLAYER_COLORS[E]+';text-align:center;letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">EAST <span style="color:rgba(232,220,200,0.5);font-size:0.52rem;margin-left:2px;">×'+seatCount(E)+'</span>'+_voidTags(E)+'</div><div style="display:inline-flex;flex-direction:column;align-items:center;">';
+    h+='<div class="'+_seatCls(E)+'" style="padding:4px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+PLAYER_COLORS[E]+';text-align:center;letter-spacing:0.14em;margin-bottom:5px;text-transform:uppercase;font-weight:700;">EAST <span style="color:rgba(232,220,200,0.8);font-size:0.7rem;margin-left:1px;letter-spacing:0;">×'+seatCount(E)+'</span>'+_voidTags(E)+'</div><div style="display:inline-flex;flex-direction:column;align-items:center;">';
     for(var e=0;e<seatCount(E);e++)h+='<span class="'+(isNewlyDealt(E,e)?'cd-deal-in':'')+'" style="display:block;margin-top:'+(e===0?'0':(BH_LOCK?'-37px':'-34px'))+';">'+_cardHtml(null,true)+'</span>';
     h+='</div></div>';
     h+='</div>';
@@ -537,7 +548,7 @@ window._gameFns.bleedinghearts = function BH(a){
     // becomes active. Matches the Trickster / Hearts+ convention.
     if(!BH_LOCK)h+=passH;
     // Player hand
-    h+='<div data-lk="south" class="'+_seatCls(S)+'" style="padding:6px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.62rem;color:'+PLAYER_COLORS[S]+';text-align:center;letter-spacing:0.14em;margin-bottom:6px;text-transform:uppercase;font-weight:700;">Your Hand</div>';
+    h+='<div data-lk="south" class="'+_seatCls(S)+'" style="padding:6px;border-radius:10px;"><div style="font-family:DM Mono,monospace;font-size:0.7rem;color:'+PLAYER_COLORS[S]+';text-align:center;letter-spacing:0.14em;margin-bottom:6px;text-transform:uppercase;font-weight:700;">Your Hand</div>';
     h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;justify-items:center;max-width:min(94vw,420px);margin:0 auto;">';
     var leadS=trick.length>0?trick[0].card.suit:'';
     var playable=[];
@@ -561,7 +572,7 @@ window._gameFns.bleedinghearts = function BH(a){
       if(isQS&&!isSel)sty+='box-shadow:0 0 0 1px rgba(139,0,0,0.4),0 0 10px rgba(139,0,0,0.35),0 2px 5px rgba(0,0,0,0.5);';
       h+='<div'+window._cdLampAttr(cc.suit,isSel?'cd-sel':(canP&&phase==='play')?'cd-legal':'')+' style="'+sty+'" onclick="_BHCC(\''+cc.rank+'\',\''+cc.suit+'\')">';
       h+='<span style="font-size:0.78rem;position:absolute;top:2px;left:5px;line-height:1;">'+window._cdLampRk(cc.rank)+'</span>';
-      h+='<span style="font-size:0.58rem;position:absolute;top:14px;left:6px;line-height:1;">'+window._cdLampPip(cc.suit,_pip(cc.suit))+'</span>';
+      h+='<span style="font-size:0.7rem;position:absolute;top:14px;left:6px;line-height:1;">'+window._cdLampPip(cc.suit,_pip(cc.suit))+'</span>';
       h+='<span style="font-size:1.4rem;line-height:1;">'+window._cdLampPip(cc.suit,_pip(cc.suit))+'</span>';
       h+='<span style="font-size:0.78rem;position:absolute;bottom:2px;right:5px;line-height:1;transform:rotate(180deg);">'+window._cdLampRk(cc.rank)+'</span>';
       h+='</div>';
@@ -571,12 +582,12 @@ window._gameFns.bleedinghearts = function BH(a){
     // player can review the previous trick. Disabled until there is one.
     if(lastTrick||BH_LOCK){
       // locked: the row is always there (hidden before the first trick) so nothing jumps
-      h+='<div style="text-align:right;padding:0 4px 4px;'+(lastTrick?'':'visibility:hidden;')+'"><button class="gb" onclick="_BHhist()" style="min-height:44px;padding:8px 12px;font-size:0.6rem;background:rgba(0,0,0,0.4);border:1px solid rgba(232,220,200,0.25);color:rgba(232,220,200,0.75);font-family:Georgia,serif;font-style:italic;">🕐 Last trick</button></div>';
+      h+='<div style="text-align:right;padding:0 4px 4px;'+(lastTrick?'':'visibility:hidden;')+'"><button class="gb" onclick="_BHhist()" style="min-height:44px;padding:8px 12px;font-size:0.7rem;background:rgba(0,0,0,0.4);border:1px solid rgba(232,220,200,0.25);color:rgba(232,220,200,0.75);font-family:Georgia,serif;font-style:italic;">🕐 Last trick</button></div>';
     }
     // Last-trick overlay — a translucent scrim with all four cards laid out.
     if(showingHistory && lastTrick){
       h+='<div onclick="_BHhistClose()" style="position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);">';
-      h+='<div style="font-family:DM Mono,monospace;font-size:0.6rem;letter-spacing:0.2em;color:rgba(232,220,200,0.65);text-transform:uppercase;margin-bottom:12px;">Previous trick</div>';
+      h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.2em;color:rgba(232,220,200,0.65);text-transform:uppercase;margin-bottom:12px;">Previous trick</div>';
       h+='<div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:90vw;">';
       for(var ht=0;ht<lastTrick.cards.length;ht++){
         var ltc=lastTrick.cards[ht];
@@ -592,7 +603,7 @@ window._gameFns.bleedinghearts = function BH(a){
       }
       h+='</div>';
       h+='<div style="font-family:Georgia,serif;font-style:italic;font-size:0.85rem;color:#f5ebd0;margin-top:16px;">'+NAMES[lastTrick.winner]+' won'+(lastTrick.pts>0?' · +'+lastTrick.pts+' pts':'')+'</div>';
-      h+='<div style="font-family:DM Mono,monospace;font-size:0.5rem;letter-spacing:0.15em;color:rgba(232,220,200,0.4);margin-top:20px;">Tap anywhere to close</div>';
+      h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.15em;color:rgba(232,220,200,0.4);margin-top:20px;">Tap anywhere to close</div>';
       h+='</div>';
     }
     // Shoot-the-moon full-screen takeover. 2.6s of drama per scoreRound.
@@ -601,7 +612,7 @@ window._gameFns.bleedinghearts = function BH(a){
       var mIsYou = moonShot.seat===S;
       h+='<div style="position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(60,40,100,0.5) 0%,rgba(10,5,20,0.95) 70%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;animation:bhMoonIn 0.6s ease-out;">';
       h+='<div style="font-size:5rem;line-height:1;margin-bottom:16px;animation:bhMoonRise 1.2s cubic-bezier(.2,1.3,.3,1);filter:drop-shadow(0 0 32px rgba(255,230,160,0.7));">🌕</div>';
-      h+='<div style="font-family:DM Mono,monospace;font-size:0.62rem;letter-spacing:0.28em;color:rgba(232,220,200,0.55);text-transform:uppercase;margin-bottom:10px;">'+(mIsYou?'You':'They')+'</div>';
+      h+='<div style="font-family:DM Mono,monospace;font-size:0.7rem;letter-spacing:0.28em;color:rgba(232,220,200,0.55);text-transform:uppercase;margin-bottom:10px;">'+(mIsYou?'You':'They')+'</div>';
       h+='<div style="font-family:Georgia,serif;font-size:2rem;font-weight:700;color:'+mColor+';letter-spacing:0.04em;text-shadow:0 0 24px '+mColor+'aa;text-align:center;">'+(mIsYou?'SHOT THE MOON':mName.toUpperCase()+' SHOT THE MOON')+'</div>';
       h+='<div style="font-family:Georgia,serif;font-style:italic;font-size:0.85rem;color:'+(mIsYou?'#7ab356':'#dc8a8a')+';margin-top:12px;">'+(mIsYou?'+26 to everyone else':'+26 to you')+'</div>';
       h+='</div>';

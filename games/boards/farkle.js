@@ -57,7 +57,7 @@ var css=''
   +OV+'{inset:-130px -20px!important;background:radial-gradient(ellipse at 45% 40%,rgba(70,36,14,.90),rgba(18,8,2,.97) 75%)!important}'
   +OV+' *{font-family:'+SF+'!important}'+OV+' span{color:#ffeccb!important;font-style:normal!important;font-size:max(1em,15px)}'
   +OV+'>div:nth-child(2){text-shadow:0 2px 4px #000!important}'+OV+'>div:first-child{filter:drop-shadow(0 4px 6px #000)!important}'
-  +OV+':has(.gb)>div:first-child,'+OV+':has(>div:nth-child(3)>div)>div:first-child{font-size:0!important;width:120px;height:112px;background:url('+D+'cup.webp) 50%/contain no-repeat}'
+  +OV+':has(.gb)>div:first-child,'+OV+':has(>div:nth-child(3)>div)>div:first-child{font-size:0!important;width:120px;height:112px;background:url('+D+'trophy.webp) 50%/contain no-repeat}'
   +OV+' .gb{flex:none;width:220px}'
   // a phone on its side: the tray at the left, everything else at the right
   +'@media (orientation:landscape) and (max-height:520px){'+H+'#fg-ag{grid-template-columns:minmax(0,1fr)!important}'+P+'{max-width:none!important;grid-template:34px auto minmax(0,1fr) auto/minmax(0,1.35fr) minmax(0,1fr);gap:8px 14px;padding-bottom:4px!important}'

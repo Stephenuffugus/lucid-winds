@@ -46,7 +46,7 @@
     // Directions
     var dir=document.createElement('div');
     dir.style.cssText='text-align:center;padding:0.3rem 0.8rem;margin:0.1rem auto;max-width:400px;font-family:DM Sans,sans-serif;font-size:clamp(0.58rem,1.7vw,0.72rem);color:var(--cream);line-height:1.4;opacity:0.78';
-    dir.innerHTML='Place your <strong style="color:#7ab356">moss</strong> to surround and flip <strong style="color:#C8A84B">lichen</strong>. Outgrow the board to win.';
+    dir.innerHTML='Trap <strong>ivory</strong> discs between two of your <strong>black</strong> ones to flip them. Most discs at the end wins.';
     a.appendChild(dir);
     // Board wrapper with coordinate labels
     var boardWrap=document.createElement('div');boardWrap.className='rv-wrap';a.appendChild(boardWrap);
@@ -68,7 +68,7 @@
       +'<button class="gb" id="RVhint" onclick="_RVH()" style="min-height:48px;padding:4px 14px;font-size:0.7rem;flex:0 0 132px">💡 HINT</button>';
     a.appendChild(tools);
     mc(a).innerHTML='<select class="gsl" id="RVd" onchange="_RVSetDiff(this.value)" style="min-width:140px">'
-      +'<option value="1">Seedling</option><option value="2">Sapling</option><option value="3">Grove</option><option value="4">Old Growth</option>'
+      +'<option value="1">Easy</option><option value="2">Medium</option><option value="3">Hard</option><option value="4">Expert</option>'
       +'</select><button class="gb-new" onclick="_RVN()"><img src="assets/games/new-game-btn.png" alt="New Game"></button>';
     function setup(){bd=new Array(64).fill(0);bd[27]=2;bd[28]=1;bd[35]=1;bd[36]=2;tn=1;ov=false;lastMove=-1;flipCells=[];undoStack=[];hintPos=-1;var dsel=document.getElementById('RVd');if(dsel)dsel.value=String(diff);}
     // -- Core helpers (take board as parameter for AI search) --
@@ -191,9 +191,9 @@
       var m1=valid(1).length,m2=valid(2).length;
       var el=document.getElementById('RVs');if(!el)return;
       var status=tn===1&&!ov?'Your turn · '+m1+' moves':tn===2&&!ov?'AI thinking · '+m2+' moves':'Game over';
-      el.innerHTML='<span style="color:#7ab356">&#9679; Moss: <strong>'+p1+'</strong></span>'
+      el.innerHTML='<span style="color:#7ab356">&#9679; Black: <strong>'+p1+'</strong></span>'
         +'<span style="color:var(--muted);font-family:DM Mono,monospace;font-size:0.7rem">'+status+'</span>'
-        +'<span style="color:#C8A84B">Lichen: <strong>'+p2+'</strong> &#9679;</span>';
+        +'<span style="color:#C8A84B">Ivory: <strong>'+p2+'</strong> &#9679;</span>';
     }
     // Star-point markers (Go-board style hoshi) at key strategic squares
     var STAR_POINTS={18:1,21:1,42:1,45:1};
@@ -252,20 +252,20 @@
         _e('game_win');_playWin();sm('You win, '+p1+' to '+p2);_sr('reversi',{w:true,s:p1});
         stats.w++;stats.streak++;if(stats.streak>stats.best)stats.best=stats.streak;
         saveStats();renderStats();
-        if(window._lwGameEnd)_lwGameEnd({won:true,title:'YOU WIN',
-          line:'moss '+p1+', lichen '+p2,sub:'best streak '+stats.best,
+        if(window._lwGameEnd)_lwGameEnd({won:true,title:'You win',
+          line:'You '+p1+', computer '+p2,sub:'best streak '+stats.best,
           retry:function(){window._RVN();},retryLabel:'↻ NEW GAME',viewLabel:'view the board'});
       }else if(p2>p1){
         _e('game_loss');_play('lose');sm('AI wins, '+p2+' to '+p1);_sr('reversi',{w:false,s:p1});
         stats.l++;stats.streak=0;saveStats();renderStats();
-        if(window._lwGameEnd)_lwGameEnd({won:false,title:'AI WINS',
-          line:'lichen '+p2+', moss '+p1,sub:'best streak '+stats.best,
+        if(window._lwGameEnd)_lwGameEnd({won:false,title:'Computer wins',
+          line:'Computer '+p2+', you '+p1,sub:'best streak '+stats.best,
           retry:function(){window._RVN();},retryLabel:'↻ NEW GAME',viewLabel:'view the board'});
       }else{
         _e('milestone');sm('Draw, '+p1+' to '+p2);_sr('reversi',{w:false,s:p1});
         stats.d++;stats.streak=0;saveStats();renderStats();
-        if(window._lwGameEnd)_lwGameEnd({won:false,title:'DRAW',
-          line:'moss '+p1+', lichen '+p2,sub:'best streak '+stats.best,
+        if(window._lwGameEnd)_lwGameEnd({won:false,title:'A draw',
+          line:'You '+p1+', computer '+p2,sub:'best streak '+stats.best,
           retry:function(){window._RVN();},retryLabel:'↻ NEW GAME',viewLabel:'view the board'});
       }
     }

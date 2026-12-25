@@ -75,7 +75,7 @@ function GN(a){
   function updateHeader(){ setTxt('Nn',minesLeft()); setTxt('Nstreak',getStreak()); }
   function idleMsg(){
     if(daily){ var dd=dailyDone(); sm(dd?(dd.w?('Daily cleared in '+fmt(dd.t)):'Daily: try again for a clean clear'):'Today’s field. Everyone plays the same mines.'); return; }
-    var bt=getBT(); sm(bt?('Best time: '+fmt(bt)+' · long-press to flag'):'Tap to dig · long-press to flag');
+    var bt=getBT(); sm(bt?('Best time: '+fmt(bt)+' · long-press to flag'):(window.LW_AIM&&N>8?'Slide to aim, lift to dig, hold still to flag':'Tap to dig · long-press to flag'));
   }
 
   // ── board ──
@@ -85,8 +85,8 @@ function GN(a){
   function fitBoard(){
     var side='min(94vw, 56vh)';
     gd.style.width=side; gd.style.height=side; gd.style.margin='0 auto';
-    gd.style.gridTemplateColumns='repeat('+N+',1fr)';
-    gd.style.gridTemplateRows='repeat('+N+',1fr)';
+    gd.style.gridTemplateColumns='repeat('+N+',minmax(0,1fr))';
+    gd.style.gridTemplateRows='repeat('+N+',minmax(0,1fr))';
   }
   function neigh(r,c,fn){ for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){ if(!dr&&!dc)continue; var nr=r+dr,nc=c+dc; if(nr>=0&&nr<N&&nc>=0&&nc<N) fn(nr,nc); } }
 
@@ -108,11 +108,11 @@ function GN(a){
     if(x.a===0) neigh(r,c,function(nr,nc){ reveal(nr,nc); });
   }
   function loseAt(){ over=true; stopTimer(); setStreak(0);
-    for(var i=0;i<bd.length;i++){ if(bd[i].m) bd[i].sm=true; }
+    for(var i=0;i<bd.length;i++){ if(bd[i].m) bd[i].sm=true; else if(bd[i].fl) bd[i].wf=true; }
     _e('game_loss'); _play('lose');
     render(); gd.classList.remove('mn-shake'); void gd.offsetWidth; gd.classList.add('mn-shake');
     if(daily) markDaily(elapsed,false);
-    updateHeader(); sm('🦠 Root rot. Tap NEW to try again'); _sr('mines',{w:false,s:rv});
+    updateHeader(); sm('🦠 A mine. Tap New game to try again'); _sr('mines',{w:false,s:rv});
   }
   function checkWin(){
     if(over) return; if(rv!==sf) return;
@@ -122,7 +122,7 @@ function GN(a){
     if(daily) markDaily(tm,true);
     updateHeader();
     _e('game_win'); _playWin();
-    sm('🌿 Cleared in '+fmt(tm)+(isBest?'  ·  BEST TIME!':(getBT()?'  ·  best '+fmt(getBT()):''))+'   🔥'+streak);
+    sm('🌿 Cleared in '+fmt(tm)+(isBest?'  ·  best time':(getBT()?'  ·  best '+fmt(getBT()):''))+'   🔥'+streak);
     _sr('mines',{w:true,s:Math.max(1,sf-Math.floor(tm))});
   }
 
@@ -157,7 +157,7 @@ function GN(a){
       d.setAttribute('data-r',r); d.setAttribute('data-c',c);
       if(x.rv){ d.className='nc '+(x.ht?'nb mn-hit':'nr'+(x.a?' x'+x.a:'')); d.textContent=x.ht?'':(x.a||''); }
       else if(x.sm){ d.className='nc nb'; }
-      else if(x.fl){ d.className='nc nf'; }
+      else if(x.fl){ d.className='nc nf'+(x.wf?' mn-wrong':''); if(x.wf){d.title='No mine here';d.innerHTML='<i></i>';} }
       else { d.className='nc nh'; }
       gd.appendChild(d);
     }
@@ -187,6 +187,15 @@ function GN(a){
   });
   gd.addEventListener('pointercancel',endLP); gd.addEventListener('pointerleave',endLP);
   gd.addEventListener('contextmenu',function(e){ e.preventDefault(); });   // right-click won't pop a menu
+
+  // squares under a fingertip's width are aimed through the glass (games/_aim.js)
+  if(window.LW_AIM){
+    var ag=LW_AIM.grid(gd,function(){ return N; });
+    LW_AIM.add(gd,{ src:function(){ return gd; }, cell:ag.cell, at:ag.at, off:function(){ return over; },
+      tap:function(i){ onTap(i/N|0,i%N); },
+      canHold:function(i){ return !flagMode&&!bd[i].rv; },
+      hold:function(i){ toggleFlag(i/N|0,i%N); if(navigator.vibrate)navigator.vibrate(15); } });
+  }
 
   // ── new game / controls ──
   function newGame(){

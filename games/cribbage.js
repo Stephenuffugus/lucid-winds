@@ -293,6 +293,9 @@ window._gameFns.cribbage = function CRIB(a){
     else if(lastWho==='ai')isPlayerNext=true;     // AI just played, player's turn
     else if(G.seqLead)isPlayerNext=(G.seqLead==='player'); // fresh sequence after a Go/31: opponent of last-card player leads
     else isPlayerNext=(G.dealer==='ai');            // first sequence: non-dealer leads
+    // The player has laid all four cards while the computer still holds one: the lead cannot wait for a card that is
+    // not there (the table stood still for ever here), so the computer plays on.
+    if(isPlayerNext&&G.pPlayed.length>=G.pHand.length&&canPlaySide(G.aHand,G.aPlayed)){G.pPass=true;G.aPass=false;isPlayerNext=false;}
     if(!isPlayerNext){
       if(G.aiThinking)return; // an AI beat is already scheduled
       // AI "thinking" beat — 800-1200ms random so it feels like a human deciding
@@ -471,23 +474,23 @@ window._gameFns.cribbage = function CRIB(a){
     if(G.pScore>=121){
       G.phase='gameover';render();_e('game_win');_playWin();_sr('cribbage',{w:true,s:G.pScore});
       var skunk=G.aScore<91;if(skunk)_e('milestone');
-      sm(skunk?'🃏 SKUNK WIN!':'🃏 You win!');
+      sm(skunk?'A skunk, you win':'You win');
       if(window._lwGameEnd)window._lwGameEnd({won:true,
-        title:skunk?'🃏 SKUNK WIN!':'You pegged out!',
+        title:skunk?'You skunked the computer':'You pegged out',
         line:G.pScore+' to '+G.aScore+' · '+G.roundNum+' rounds',
         sub:skunk?'the computer never crossed 91':null,
-        retry:function(){if(window._CBN)window._CBN();},retryLabel:'↻ NEW MATCH',viewLabel:'view the table',delay:900});
+        retry:function(){if(window._CBN)window._CBN();},retryLabel:'New match',viewLabel:'view the table',delay:900});
       return true;
     }
     if(G.aScore>=121){
       G.phase='gameover';render();_e('game_loss');_play('lose');_sr('cribbage',{w:false,s:G.pScore});
-      sm('Garden resting...');
+      sm('The computer wins');
       var pskunk=G.pScore<91;
       if(window._lwGameEnd)window._lwGameEnd({won:false,
-        title:pskunk?'Skunked...':'Computer pegged out',
+        title:pskunk?'You were skunked':'Computer pegged out',
         line:G.pScore+' to '+G.aScore+' · '+G.roundNum+' rounds',
         sub:pskunk?'you never crossed 91':(121-G.pScore)+' short of the finish',
-        retry:function(){if(window._CBN)window._CBN();},retryLabel:'↻ NEW MATCH',viewLabel:'view the table',delay:900});
+        retry:function(){if(window._CBN)window._CBN();},retryLabel:'New match',viewLabel:'view the table',delay:900});
       return true;
     }
     return false;

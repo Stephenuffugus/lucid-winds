@@ -46,6 +46,7 @@ if(!document.getElementById('th-kf')){
     '.th-banner.loss{border-color:rgba(199,80,80,0.9);box-shadow:0 0 32px rgba(199,80,80,0.45),0 8px 24px rgba(0,0,0,0.7);color:#e8a8a8}',
     '.th-radar-overlay{position:absolute;pointer-events:none;z-index:4;border-radius:50%;background:radial-gradient(circle,rgba(200,168,75,0.18) 0%,rgba(200,168,75,0.08) 60%,transparent 85%);box-shadow:inset 0 0 0 2px rgba(200,168,75,0.65)}',
     '.th-radar-overlay::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(200,168,75,0.45) 0deg,transparent 120deg);animation:thRadarSweep 1.1s linear 2}',
+    '.th-radar-overlay.was::before{display:none}',
     '.th-radar-count{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:Bebas Neue,sans-serif;font-size:1.6rem;color:var(--gold);text-shadow:0 0 6px rgba(0,0,0,0.9);letter-spacing:0.05em;z-index:5}',
     '.th-grid-wrap{display:grid;grid-template-columns:16px 1fr;grid-template-rows:16px 1fr;gap:2px;width:100%;position:relative}',
     '.th-coord-row{display:grid;grid-template-columns:16px repeat(10,1fr);gap:1px;align-items:center;font-family:DM Mono,monospace;font-size:0.7rem;color:rgba(232,220,200,0.78);letter-spacing:0.02em}',
@@ -577,6 +578,14 @@ function GBS(a){
   }
 
   // ── phase render ──
+  var radarSeen=null;
+  // squares under a fingertip's width are aimed through the glass (games/_aim.js); the lift is the shot
+  if(window.LW_AIM){
+    var eT=function(){return phase==='battle'?grids.querySelector('.th-grid[data-side="enemy"]'):null;};
+    var eG=function(){var t=eT();return t&&LW_AIM.grid(t,function(){return SZ;});};
+    LW_AIM.add(grids,{src:eT,cell:function(){return eG().cell();},at:function(x,y){return eG().at(x,y);},
+      off:function(){return !eT()||turn!=='player'||gameOver;},tap:function(i){if(effConfirm())pendingShot=i;handlePlayerClick(i);}});
+  }
   function rn(){
     grids.innerHTML='';
     var dirBtn=document.getElementById('BSdir');
@@ -681,7 +690,7 @@ function GBS(a){
         var eTbl=grids.querySelector('[data-side="enemy"]');
         var pTbl=grids.querySelector('[data-side="you"]');
         // wipe any existing overlays, then redraw
-        if(eTbl){var ovs=eTbl.querySelectorAll('.th-sink-ship');for(var i=0;i<ovs.length;i++)ovs[i].remove();for(var sid in eSunk)drawSunkOverlay(eTbl,eSunk[sid]);}
+        if(eTbl){var ovs=eTbl.querySelectorAll('.th-sink-ship');for(var i=0;i<ovs.length;i++)ovs[i].remove();for(var sid in eSunk)drawSunkOverlay(eTbl,eSunk[sid]);drawRadar(eTbl);}
         if(pTbl){var pvs=pTbl.querySelectorAll('.th-sink-ship');for(var j=0;j<pvs.length;j++)pvs[j].remove();for(var psid in pSunk)drawSunkOverlay(pTbl,pSunk[psid]);}
       },30);
     }
@@ -838,6 +847,18 @@ function GBS(a){
   }
 
   // ── specials ──
+  // your radar's circle and its count stay where you swept for the rest of the game
+  function drawRadar(tbl){
+    var x=tbl.querySelector('.th-radar-overlay');if(x)x.remove();
+    if(!radarSeen)return;
+    var ov=document.createElement('div');ov.className='th-radar-overlay'+(radarSeen.fresh?'':' was');
+    ov.style.cssText='left:'+(radarSeen.c-1)*10+'%;top:'+(radarSeen.r-1)*10+'%;width:30%;height:30%;';
+    ov.setAttribute('role','img');ov.setAttribute('aria-label','Radar: '+radarSeen.n+' ship squares in this circle');
+    var cd=document.createElement('div');cd.className='th-radar-count';cd.textContent=radarSeen.n;ov.appendChild(cd);
+    if(tbl.style.position!=='relative')tbl.style.position='relative';
+    tbl.appendChild(ov);
+    if(radarSeen.fresh)setTimeout(function(){if(radarSeen)radarSeen.fresh=false;},2400);
+  }
   function fireRadar(center,who){
     var r0=Math.floor(center/SZ),c0=center%SZ;
     // clamp so the 3x3 fits
@@ -849,8 +870,9 @@ function GBS(a){
       var v=tGrid[idx(r+dr,c+dc)];
       if(v>0)count++;
     }
-    // Visual overlay on enemy (or player) grid
-    var tbl=(who==='player')?grids.querySelector('.th-grid[data-side="enemy"]'):grids.querySelector('.th-grid[data-side="you"]');
+    if(who==='player')radarSeen={r:r,c:c,n:count,fresh:true}; // stays on the board, redrawn by rn()
+    // The enemy's sweep of your waters only passes over
+    var tbl=(who==='player')?null:grids.querySelector('.th-grid[data-side="you"]');
     if(tbl){
       // enemy grid may be sitting inside the 1.5x zoom wrapper — see the
       // matching comment in drawSunkOverlay for why we divide by scale.
@@ -872,7 +894,7 @@ function GBS(a){
         setTimeout(function(){if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);},2400);
       }
     }
-    if(who==='player'){radarUsedP=true;armedSpecial=null;sm('📡 Radar: '+count+' ship cells in that area');}
+    if(who==='player'){radarUsedP=true;armedSpecial=null;sm('📡 Radar: '+count+' ship square'+(count===1?'':'s')+' in the circle');}
     else{radarUsedAI=true;sm('📡 Enemy radar swept your waters');}
     _play('snap');
     // Radar counts as the turn's action (one salvo shot, or the whole turn)
@@ -1219,7 +1241,7 @@ function GBS(a){
     aiHitStack=[];aiKnownHits=[];
     eSunk={};pSunk={};
     radarUsedP=false;strikeUsedP=false;radarUsedAI=false;strikeUsedAI=false;
-    armedSpecial=null;pendingShot=-1;
+    armedSpecial=null;pendingShot=-1;radarSeen=null;
     pShotsLeft=1;aiShotsLeft=0;
     stats={started:0,finished:0,turns:0,playerShots:0,playerHits:0,playerStreak:0,playerBestStreak:0,aiShots:0,aiHits:0};
     // The fleet is placed for the player and the battle starts at once, on

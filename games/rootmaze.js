@@ -650,6 +650,8 @@ function buildDOM(host){
   // Wire events
   boardCanvas.addEventListener('click', onBoardClick);
   boardCanvas.addEventListener('touchstart', onBoardTouch, {passive:false});
+  if(window.LW_AIM)LW_AIM.add(boardCanvas.parentNode,{ src:function(){ return boardCanvas; }, cell:function(){ return boardCanvas.getBoundingClientRect().width/BOARD_PX*CELL; },
+    at:aimAt, off:function(){ return !S||(S.phase!=='shift'&&S.phase!=='move'); }, tap:function(id){ var m=id.split(','); handleBoardClick(+m[0],+m[1]); } });
   spareRow.addEventListener('click', function(e){
     var b=e.target.closest('[data-act="rotate"]');
     if(b) rotateSpare();
@@ -664,6 +666,18 @@ function onResize(){
   drawAll();
 }
 
+// what a finger at x,y is aiming at: an arrow while shifting, a tile while moving (same areas as handleBoardClick)
+function aimAt(x,y){
+  var b=boardCanvas.getBoundingClientRect(), k=b.width/BOARD_PX, mx=(x-b.left)/k, my=(y-b.top)/k, E=PAD+SZ*CELL, H=CELL/2;
+  var c=Math.floor((mx-PAD)/CELL), r=Math.floor((my-PAD)/CELL), q=null, inC=c>=0&&c<SZ, inR=r>=0&&r<SZ;
+  if(mx<0||my<0||mx>BOARD_PX||my>BOARD_PX)return null;
+  if(S.phase==='move'){ if(inC&&inR)q=[PAD+c*CELL,PAD+r*CELL,CELL,CELL]; }
+  else if(my<PAD+H){ if(inC&&c%2===1)q=[PAD+c*CELL,0,CELL,PAD]; }
+  else if(my>E-H){ if(inC&&c%2===1)q=[PAD+c*CELL,E,CELL,PAD]; }
+  else if(mx<PAD+H){ if(inR&&r%2===1)q=[0,PAD+r*CELL,PAD,CELL]; }
+  else if(mx>E-H){ if(inR&&r%2===1)q=[E,PAD+r*CELL,PAD,CELL]; }
+  return q&&{id:(q[0]+q[2]/2)+','+(q[1]+q[3]/2),x:b.left+q[0]*k,y:b.top+q[1]*k,w:q[2]*k,h:q[3]*k};
+}
 function onBoardClick(e){
   if(!boardCanvas)return;
   var rect=boardCanvas.getBoundingClientRect();

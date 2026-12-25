@@ -9,9 +9,10 @@ window._gameFns = window._gameFns || {};
 window._gameFns.livingstones = function LS(a){
   var EMPTY=0,BLACK=1,WHITE=2;
 
-  // 36 tsumego — every puzzle solution-verified by the engine.
+  function PUZZLE_TOTAL(){var n=0;for(var k in ALL_PUZZLES)n+=ALL_PUZZLES[k].length;return n;}
+  // 35 tsumego — every puzzle solution-verified by the engine.
   // Classical Go life-and-death shapes, ordered by difficulty.
-  // 12 beginner (atari + basic capture), 12 intermediate (tesuji +
+  // 12 beginner (atari + basic capture), 11 intermediate (tesuji +
   // cuts), 12 advanced (snapbacks, nets, famous shapes).
   var ALL_PUZZLES = {
     beginner: [
@@ -209,13 +210,13 @@ window._gameFns.livingstones = function LS(a){
     h+='<div style="font-style:italic;font-size:0.76rem;color:var(--muted);margin-bottom:10px;">Go · 围棋 囲碁 바둑 · the 4000-year-old game</div>';
     h+='<button class="gb" onclick="_LSlearn()" style="display:block;width:220px;margin:6px auto 14px;padding:8px;min-height:48px;background:rgba(122,179,86,0.18);border-color:rgba(122,179,86,0.5);color:#8fc57a;font-size:0.75rem;letter-spacing:0.1em;">? LEARN THE RULES</button>';
     h+='<div style="font-family:Bebas Neue,sans-serif;font-size:0.78rem;color:var(--gold);letter-spacing:0.16em;margin:8px 0 4px;">PUZZLES · TSUMEGO</div>';
-    h+='<div style="font-style:italic;font-size:0.72rem;color:var(--muted);margin-bottom:8px;">12 verified life-and-death problems</div>';
+    h+='<div style="font-style:italic;font-size:0.72rem;color:var(--muted);margin-bottom:8px;">'+(PUZZLE_TOTAL())+' verified life and death problems</div>';
     var diffs=[['BEGINNER','Atari: fill the last liberty',0],['INTERMEDIATE','Line captures & double atari',1],['ADVANCED','Big groups with a single liberty',2]];
     for(var i=0;i<diffs.length;i++){
       h+='<button class="gb" onclick="_LSstart('+diffs[i][2]+')" style="display:block;width:220px;margin:6px auto;padding:10px;min-height:48px;">'+diffs[i][0]+'<div style="font-size:0.78rem;opacity:0.85;font-style:italic;margin-top:2px;">'+diffs[i][1]+'</div></button>';
     }
     h+='<div style="margin:18px 0 4px;font-family:Bebas Neue,sans-serif;font-size:0.78rem;color:var(--gold);letter-spacing:0.16em;">PLAY vs MIRROR</div>';
-    h+='<div style="font-style:italic;font-size:0.72rem;color:var(--muted);margin-bottom:8px;">MCTS opponent. Komi 7.5 on 9×9 (standard).</div>';
+    h+='<div style="font-style:italic;font-size:0.72rem;color:var(--muted);margin-bottom:8px;">White starts with 7.5 points on 9×9 and 6.5 on 13×13, or half a point when you take a handicap.</div>';
     // Names reflect actual strength — classical MCTS without pattern
     // rollouts caps around 15 kyu at 10k playouts per audit. No
     // overclaiming.
@@ -450,6 +451,8 @@ window._gameFns.livingstones = function LS(a){
     return [];
   }
   var COLS='ABCDEFGHJKLMNOPQRST';
+  // the points White is given: one place, so the header, the score and the menu agree
+  function komiNow(){return aiHandicap>0?0.5:(aiSize<=9?7.5:6.5);}
   function aiCoordFromRC(r,c){return COLS.charAt(c)+(aiSize-r);}
   function aiRCFromCoord(s){
     if(!s||s==='pass'||s==='resign')return null;
@@ -521,7 +524,7 @@ window._gameFns.livingstones = function LS(a){
     }
     svg+='</svg>';
     if(_lamp())svg=tableBoard(aiBoard,aiSize,!aiThinking&&!aiGameOver?'_LSaiTap':'',aiLastMove,true);
-    var h='<div style="font-family:Bebas Neue,sans-serif;font-size:0.72rem;color:var(--gold);letter-spacing:0.14em;margin:6px 0;">YOU (Black) vs AI (White), '+aiSize+'×'+aiSize+' · komi 7.5</div>';
+    var h='<div style="font-family:Bebas Neue,sans-serif;font-size:0.72rem;color:var(--gold);letter-spacing:0.14em;margin:6px 0;">YOU (Black) vs AI (White), '+aiSize+'×'+aiSize+' · komi '+komiNow()+'</div>';
     h+='<div style="font-size:0.78rem;color:var(--cream);margin-bottom:6px;">Captures, you: <span style="color:#8fc57a">'+aiPlayerCaps+'</span> · AI: <span style="color:#c47a7a">'+aiOppCaps+'</span></div>';
     h+=svg;
     h+='<div style="font-style:italic;font-size:0.8rem;color:var(--cream);min-height:1.2em;margin:4px 0;">'+(aiStatus||'')+'</div>';
@@ -592,7 +595,7 @@ window._gameFns.livingstones = function LS(a){
     // Canonical 9×9 komi is 7.5 (7 points compensation + 0.5 tiebreak).
     // 13×13 typically 6.5. With handicap, komi drops to 0.5 (Black's
     // handicap stones are the compensation).
-    var komi = aiHandicap>0 ? 0.5 : (aiSize<=9 ? 7.5 : 6.5);
+    var komi = komiNow();
     return{black:bs,white:ws+komi,komi:komi};
   }
   function aiEndGame(msg){
@@ -658,7 +661,7 @@ window._gameFns.livingstones = function LS(a){
     pan.innerHTML='<div style="padding:40px;color:var(--cream);font-style:italic;">Loading opponent...</div>';
     try{
       if(aiWorker){aiWorker.terminate();aiWorker=null;}
-      aiWorker=new Worker('/games/livingstones-ai-worker.js');
+      aiWorker=new Worker('/games/livingstones-ai-worker.js?v=2');
     }catch(e){
       pan.innerHTML='<div style="padding:40px;color:#c66;">AI worker failed to load: '+e.message+'</div>';
       return;
@@ -669,6 +672,7 @@ window._gameFns.livingstones = function LS(a){
       if(m.type==='ready'){
         readyCount++;
         if(readyCount===1){
+          aiWorker.postMessage({cmd:'komi',v:komiNow()});
           aiWorker.postMessage({cmd:'boardsize',n:aiSize});
         }else if(readyCount===2){
           aiWorker.postMessage({cmd:'clear_board'});

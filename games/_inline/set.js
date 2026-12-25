@@ -238,7 +238,7 @@
     document.body.appendChild(results);
 
     // game state in the mount closure
-    var deck = [], board = [], faces = [], selected = [], found = 0, locked = false, won = false, mode = 'classic', startAt = 0, timerIv = 0, dailyTarget = DAILY_TARGET;
+    var deck = [], board = [], faces = [], selected = [], found = 0, locked = false, won = false, openedAt = 0, mode = 'classic', startAt = 0, timerIv = 0, dailyTarget = DAILY_TARGET;
     function dealFaces(n){   // one face a..d per slot, dealt balanced then shuffled by its own RNG (never the Daily's); a slot keeps its face when it refills
       var out = [], i, j, t; for (i = 0; i < n; i++) out.push(FACES[i % 4]);
       for (i = out.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = out[i]; out[i] = out[j]; out[j] = t; }
@@ -336,8 +336,8 @@
     }
     function openResults(title, big, sub, again){
       results.querySelector('#ts-r-title').textContent = title; results.querySelector('#ts-r-big').textContent = big; results.querySelector('#ts-r-sub').textContent = sub;
-      results.querySelector('#ts-r-again').onclick = function(){ results.classList.remove('open'); again(); };
-      results.classList.add('open'); results.querySelector('#ts-r-again').focus();
+      results.querySelector('#ts-r-again').onclick = function(){ if (Date.now() - openedAt < 500) return; results.classList.remove('open'); again(); };
+      openedAt = Date.now(); results.classList.add('open'); results.querySelector('#ts-r-again').focus();
     }
     function finishDaily(){
       stopTimer(); won = true;
@@ -391,7 +391,7 @@
     sheet.querySelector('#ts-labels').onclick = function(){ SET.labels = !SET.labels; saveSettings(); applySettings(); renderBoard(); };
     sheet.querySelector('#ts-motion').onclick = function(){ SET.motion = SET.motion === 'auto' ? 'off' : SET.motion === 'off' ? 'on' : 'auto'; saveSettings(); applySettings(); };
     sheet.querySelector('#ts-sound').onclick = function(){ SET.sound = !SET.sound; saveSettings(); applySettings(); if (SET.sound) SFX.select(); };
-    [sheet, results].forEach(function(s){ s.addEventListener('click', function(e){ if (e.target === s) s.classList.remove('open'); }); });
+    [sheet, results].forEach(function(s){ s.addEventListener('click', function(e){ if (e.target === s && !(s === results && Date.now() - openedAt < 1200)) s.classList.remove('open'); }); });   // a tap meant for the board must not wipe the result card as it lands
 
     if (/[?&]sstest=1(&|$)/.test(location.search)) {
       window.__ts = { board: function(){ return board.slice(); }, trio: function(){ return findPheno(board); }, state: function(){ return { found: found, deck: deck.length, mode: mode, won: won, selected: selected.slice(), locked: locked }; },

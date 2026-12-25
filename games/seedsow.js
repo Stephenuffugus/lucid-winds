@@ -91,10 +91,10 @@ window._gameFns.seedsow=function SS(a){
   pan.style.cssText='max-width:min(96vw,480px);width:100%;margin:0 auto;padding:6px;box-sizing:border-box;';
   a.appendChild(pan);
   mc(a).innerHTML='<select class="gsl" id="SSd" onchange="_SSD(this.value)" style="min-width:140px">'
-    +'<option value="1">Seedling</option>'
-    +'<option value="2">Sapling</option>'
-    +'<option value="3">Grove</option>'
-    +'<option value="4">Old Growth</option>'
+    +'<option value="1">Easy</option>'
+    +'<option value="2">Medium</option>'
+    +'<option value="3">Hard</option>'
+    +'<option value="4">Expert</option>'
     +'</select><button class="gb" onclick="_SSN()">↻ New Game</button>';
 
   function renderStats(){
@@ -188,8 +188,8 @@ window._gameFns.seedsow=function SS(a){
       _sr('seedsow',{w:won,s:pp});
       busy=true;gameOver=true;
       if(window._lwGameEnd)window._lwGameEnd({won:won,
-        title:won?'You win!':(pp<ap?'Computer wins':'A tie'),
-        line:pp+' to '+ap+' \u00b7 lifetime '+stats.w+'W '+stats.l+'L '+stats.d+'D'+(stats.streak>1?' \u00b7 \ud83d\udd25 '+stats.streak+' streak':''),
+        title:won?'You win':(pp<ap?'Computer wins':'A tie'),
+        line:pp+' to '+ap+' \u00b7 lifetime '+stats.w+'W '+stats.l+'L '+stats.d+'D'+(stats.streak>1?' \u00b7 streak '+stats.streak:''),
         retry:function(){if(window._SSN)window._SSN();},
         retryLabel:'\u21bb NEW GAME',viewLabel:'view the board'});
       return true;

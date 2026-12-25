@@ -316,7 +316,7 @@
         // never bum the player out (Stephen 2026-06-28).
         var tier = tot>=250?2 : tot>=150?1 : 0;
         var medal = tier===2?'🏆' : tier===1?'🌟' : '🌿';
-        var headline = tier===2?'INCREDIBLE!' : tier===1?'GREAT GAME' : 'NICE ROUND';
+        var headline = tier===2?'A great score' : tier===1?'A good game' : 'All thirteen filled';
         _e('game_win');_playWin();
         _sr('yahtzee',{w:tot>=150,s:tot});
         var lines=[
@@ -334,7 +334,7 @@
           if(overlay.lineIdx<=lines.length){
             _play('tap');rn();
             setTimeout(reveal,800);
-          }
+          }else rn(); // every line is up: draw the Play again button
         }
         setTimeout(reveal,700);
       }else if(turn%3===0)_e('milestone');

@@ -173,7 +173,12 @@ if(!document.getElementById('bg-lock-style')){
     // on the seat), so the orb is dropped on the locked screen.
     L+'#BGpan.bg-lock .bg-seat-caller::before{display:none}'+
     // short landscape: table on the left, score, trump and prompts on the right
-    L+'#BGpan.bg-lock.bg-land{width:820px!important;height:434px;grid-template-columns:minmax(0,1fr) 390px;column-gap:10px;grid-template-rows:44px 36px 54px 50px 104px 100px}'+
+    L+'#BGpan.bg-lock.bg-land{width:820px!important;height:434px;grid-template-columns:minmax(0,1fr) 390px;column-gap:10px;grid-template-rows:62px 30px 46px 50px 84px 128px}'+
+    // sideways the table is zoomed down to about 0.73, so what a finger touches is drawn bigger: 48px on the glass
+    L+'#BGpan.bg-lock.bg-land [data-bg=ctrl] .gb,'+L+'#BGpan.bg-lock.bg-land [data-bg=prompt] .gb{min-height:var(--bw48,62px)!important}'+
+    L+'#BGpan.bg-lock.bg-land .bg-hand>div{width:69px!important;height:97px!important}'+
+    L+'#BGpan.bg-lock.bg-land .bg-hand:has(>div:nth-child(6))>div+div{margin-left:-6px!important}'+
+    L+'#BGpan.bg-lock.bg-land .bg-chip{width:250px}#BGpan.bg-lock.bg-land .bg-chip-by{max-width:none;white-space:nowrap}'+
     L+'#BGpan.bg-land>[data-bg=ctrl]{grid-column:2;grid-row:1}'+
     L+'#BGpan.bg-land>[data-bg=score]{grid-column:2;grid-row:2/4;align-self:center;height:66px}'+
     L+'#BGpan.bg-land>[data-bg=head]{grid-column:2;grid-row:4}'+
@@ -276,6 +281,7 @@ window._gameFns.bowergarden = function BG(a){
     var z=Math.min(fw/W0,fh/H0,1.6);
     var zf=Math.floor(z*1000)/1000;
     pan.style.zoom=String(zf);
+    pan.style.setProperty('--bw48',Math.max(48,Math.ceil(48/zf))+'px');
     // 22 Nov: a phone taller than the design (390x844) left ~70px empty under the
     // hand. The table now runs the full height; up to 44px of the spare goes to the
     // hand row and its cards grow with it, the rest to the trick well.
@@ -784,28 +790,15 @@ window._gameFns.bowergarden = function BG(a){
       phase='gameOver';
       bwT(function(){
         var won=teamScore[0]>=10;
-        if(won){_e('game_win');_playWin();sm('🃏 You win! '+teamScore[0]+'-'+teamScore[1]);}
-        else{_e('game_loss');_play('lose');sm('Garden resting. '+teamScore[0]+'-'+teamScore[1]);}
+        if(won){_e('game_win');_playWin();sm('Match won, '+teamScore[0]+' to '+teamScore[1]);}
+        else{_e('game_loss');_play('lose');sm('Match lost, '+teamScore[0]+' to '+teamScore[1]);}
         _sr('bowergarden',{w:won,s:teamScore[0],r:roundNum});
         var w=0,l=0;try{w=parseInt(localStorage.getItem('lw_euchre_w'),10)||0;l=parseInt(localStorage.getItem('lw_euchre_l'),10)||0;}catch(e){}
         if(won)w++;else l++;
         try{localStorage.setItem('lw_euchre_w',String(w));localStorage.setItem('lw_euchre_l',String(l));}catch(e){}
-        var _o=document.getElementById('BW-over');if(_o)_o.remove();
-        var ov=document.createElement('div');ov.id='BW-over';
-        ov.style.cssText='position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 40%,'+(won?'rgba(122,179,86,0.3)':'rgba(199,138,80,0.16)')+' 0%,rgba(13,16,12,0.92) 70%),rgba(13,16,12,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:Georgia,serif;overflow-y:auto;overscroll-behavior:contain;';
-        ov.innerHTML='<div style="font-size:3rem;line-height:1;">'+(won?'\ud83c\udfc6':'\ud83c\udf42')+'</div>'
-          +'<div style="font-size:1.7rem;font-weight:700;color:'+(won?'#7ab356':'#c78a50')+';letter-spacing:0.08em;margin-top:12px;">'+(won?'MATCH WON':'MATCH LOST')+'</div>'
-          +'<div style="font-size:0.95rem;color:#e8dcc8;margin-top:10px;">You '+teamScore[0]+' \u00b7 Them '+teamScore[1]+' \u00b7 '+roundNum+' hands</div>'
-          +'<div style="font-style:italic;font-size:0.8rem;color:#8a9178;margin-top:6px;">lifetime '+w+'W / '+l+'L</div>'
-          +'<button id="BW-again" style="margin-top:22px;min-height:48px;padding:12px 28px;font-family:Georgia,serif;font-weight:700;font-size:0.9rem;background:linear-gradient(180deg,rgba(122,179,86,0.35),rgba(74,124,53,0.45));border:2px solid #7ab356;color:#f5ebd0;border-radius:10px;cursor:pointer;">\u21bb NEW MATCH</button>'
-          +'<button id="BW-view" style="margin-top:10px;min-height:44px;padding:8px 20px;background:transparent;border:1px solid rgba(138,145,120,0.4);color:#8a9178;border-radius:10px;font-size:0.75rem;cursor:pointer;">view the last hand</button>';
-        ov.querySelector('#BW-again').onclick=function(){ov.remove();window._BGN();};
-        // "view the last hand" hides the result but leaves a persistent restart bar,
-        // so finishing a match can never strand the player on a frozen board.
-        ov.querySelector('#BW-view').onclick=function(){ ov.style.display='none'; _bgShowRestartBar(ov); };
-        // NOTE: no background-tap dismiss — the result stays modal until the player
-        // picks New Match or View, so a stray tap can't leave them stuck.
-        document.body.appendChild(ov);
+        window._lwGameEnd({won:won,title:won?'You and Partner win':'West and East win',line:'You '+teamScore[0]+' \u00b7 Them '+teamScore[1],
+          sub:roundNum+' hands. Matches won '+w+', lost '+l,
+          retry:function(){window._BGN();},retryLabel:'New match',viewLabel:'view the table'});
       },1000);
       return;
     }
@@ -1165,18 +1158,6 @@ window._gameFns.bowergarden = function BG(a){
     phase='goalone';render();
   }
 
-  // Persistent restart bar shown after "view the last hand" — guarantees the player
-  // can always start a new match (or reopen the result) from a finished board.
-  function _bgShowRestartBar(ov){
-    var _b=document.getElementById('BW-bar'); if(_b)_b.remove();
-    var bar=document.createElement('div'); bar.id='BW-bar';
-    bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:10000;display:flex;gap:10px;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(13,16,12,0.97),rgba(13,16,12,0));font-family:Georgia,serif;';
-    bar.innerHTML='<button id="BW-bar-again" style="min-height:48px;padding:12px 26px;font-family:Georgia,serif;font-weight:700;font-size:0.9rem;background:linear-gradient(180deg,rgba(122,179,86,0.35),rgba(74,124,53,0.45));border:2px solid #7ab356;color:#f5ebd0;border-radius:10px;cursor:pointer;">↻ New match</button>'
-      +'<button id="BW-bar-res" style="min-height:48px;padding:12px 20px;background:rgba(26,31,23,0.9);border:1px solid rgba(138,145,120,0.5);color:#e8dcc8;border-radius:10px;font-size:0.8rem;cursor:pointer;">Results</button>';
-    document.body.appendChild(bar);
-    bar.querySelector('#BW-bar-again').onclick=function(){ bar.remove(); if(ov&&ov.parentNode)ov.remove(); window._BGN(); };
-    bar.querySelector('#BW-bar-res').onclick=function(){ bar.remove(); if(ov){ov.style.display='flex';} };
-  }
   window._BGN=function(){bwGen++;var o=document.getElementById('BW-over');if(o)o.remove();var b=document.getElementById('BW-bar');if(b)b.remove();teamScore=[0,0];roundNum=0;dealer=EAST;newHand();};
   window._BGCC=function(r,s){onCardClick({rank:r,suit:s});};
   window._BGORD=function(){

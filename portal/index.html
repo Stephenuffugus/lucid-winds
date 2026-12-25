@@ -3666,16 +3666,65 @@ document.addEventListener('click', function(e){
     // of a cached copy (bump alongside _tv). Keep in sync with _tv's date.
     return deps.map(function(u){ return u+(u.indexOf('?')>=0?'&':'?')+'v=2026071602'; });
   }
+  /* THE GENERATED LIST (25 Dec 2026). The lists above stood still from July while the /play/ pages moved on, so a
+     tap on this page opened 41 games without their new table. /play/deps.js is written from the play pages by
+     scripts/gen_play_deps.js: per game its style sheets and scripts in order, with their stamps. It is asked for from
+     the network first; then the last copy this phone had; then the lists above, as before. ?shell=old on this page's
+     address forces the lists above. NEVER add a game to the lists by hand: run the generator. */
+  var SHELL_OLD = /[?&]shell=old(&|$)/.test(location.search);
+  var playDeps = null, playDepsAt = 0, depsWait = null;
+  function readDeps(t){
+    var g = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}')+1)).games, n = 0, k;
+    for(k in g) n++;
+    if(!n) throw new Error('empty');
+    return g;
+  }
+  function depsFresh(){ return !!playDeps && Date.now()-playDepsAt < 600000; }
+  // Calls done() once the list is here, or after 2.5 s without it. A late answer is still kept for the next tap.
+  function askDeps(done){
+    if(depsWait){ depsWait.push(done); return; }
+    var mine = depsWait = [done];
+    function settle(){ if(depsWait === mine) depsWait = null; while(mine.length) mine.shift()(); }
+    function remembered(){
+      if(!playDeps){ try{ playDeps = readDeps(localStorage.getItem('sws_play_deps')||''); }catch(e){ playDeps = null; } }
+      settle();
+    }
+    var t = setTimeout(remembered, 2500);
+    try{
+      fetch('/play/deps.js?t='+Math.floor(Date.now()/600000), {cache:'no-store'}).then(function(r){
+        if(!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then(function(x){
+        playDeps = readDeps(x); playDepsAt = Date.now();
+        try{ localStorage.setItem('sws_play_deps', x); }catch(e){}
+        clearTimeout(t); settle();
+      })['catch'](function(){ clearTimeout(t); remembered(); });
+    }catch(e){ clearTimeout(t); remembered(); }
+  }
+  // The game's record, or null (= build it from the lists above). Only addresses on this site are taken.
+  function depsOf(id){
+    var d = playDeps && Object.prototype.hasOwnProperty.call(playDeps, id) ? playDeps[id] : null, i;
+    if(!d || !d.play || !d.load || !d.load.length) return null;
+    for(i=0;i<d.load.length;i++) if(!/^(\/[^\/]|<style|<script)/.test(d.load[i])) return null;
+    return d;
+  }
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  function buildShellDoc(id,name,bust){
+  function buildShellDoc(id,name,bust,oldWay){
     var bq=bust?('&r='+bust):'';
+    var nd=(oldWay || SHELL_OLD) ? null : depsOf(id), ndHead='';
+    if(nd) ndHead='<script>window.LW_PLAY='+JSON.stringify(nd.play).replace(/</g,'\\u003c')+';<\/script>'
+      +nd.load.map(function(u){
+        if(u.charAt(0)==='<') return u;                       // the page's own <style> or <script>
+        if(/\.css(\?|$)/.test(u)) return '<link rel="stylesheet" href="'+esc(u)+'">';
+        return '<script defer src="'+esc(u)+(u.indexOf('?')>=0?bq:bq.replace('&','?'))+'"><\/script>';
+      }).join('');
     // deps may already carry a ?v= stamp — join with & so the URL stays sane
     var scripts=shellDeps(id).map(function(d){return '<script defer src="'+d+(d.indexOf('?')>=0?'&':'?')+'v=1'+bq+'"><\/script>';}).join('');
     return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
       +'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
       +'<base href="/">'
       +'<title>'+esc(name)+' · Sky Wolf Studio</title>'
-      +'<link rel="stylesheet" href="/shared.css?v=20260718">'
+      +(nd ? ndHead : '<link rel="stylesheet" href="/shared.css?v=20260718">'
       /* ⛔ 2026-07-28: this srcdoc was pinned at shell.css?v=6 / shell.js?v=16 while
          the static /play/ shells used v=9 / v=24 and the service worker precached
          v=9 / v=22 — THREE different cache keys for the same two files, and
@@ -3687,7 +3736,7 @@ document.addEventListener('click', function(e){
       +'<script>window.LW_PLAY={id:"'+esc(id)+'",name:"'+esc(name)+'"};<\/script>'
       +'<script defer src="/sunbeam-sdk.js?v=7'+bq+'"><\/script>'
       +'<script defer src="/play/shell.js?v=26'+bq+'"><\/script>'
-      +scripts
+      +scripts)
       +'</head><body>'
       // Inline onclick fallback: if shell.js is stale/dead in this iframe
       // (cached 403 from the bot-check era, old version without
@@ -3696,9 +3745,9 @@ document.addEventListener('click', function(e){
       // postMessage works with zero dependencies; shell.js's own listener
       // double-fires harmlessly (portal guards with `closing`).
       +'<header class="shell-hdr"><a class="shell-back" href="/portal/" onclick="try{parent.postMessage({sws:\'close\'},\'*\');}catch(e){}return false;">← All games</a>'
-      +'<div class="shell-title" id="shell-title">'+esc(name)+'</div>'
+      +'<div class="shell-title" id="shell-title">'+esc(nd?nd.title:name)+'</div>'
       +'<div class="shell-wallet" id="shell-wallet"><span>☀ <strong id="shell-bal">—</strong></span>'
-      +'<span id="shell-pend"></span><button id="shell-signin">Sign in to save</button></div></header>'
+      +'<span id="shell-pend"></span><button id="shell-signin">'+(nd?esc(nd.sign):'Sign in to save')+'</button></div></header>'
       +'<main id="shell-mount" class="shell-mount"><div class="shell-loading" id="shell-loading"><div class="shell-spin"></div><div>Loading…</div></div></main>'
       +'<footer class="shell-footer">Sky Wolf Studio · sunbeams travel with you across every game in the studio</footer>'
       +'</body></html>';
@@ -3726,7 +3775,7 @@ document.addEventListener('click', function(e){
       if(srcdocAlive()) return;
       srcdocTries++;
       if(srcdocTries <= 1){
-        fr.srcdoc = buildShellDoc(srcdocOpts.shellId, srcdocOpts.shellName, srcdocTries);
+        fr.srcdoc = buildShellDoc(srcdocOpts.shellId, srcdocOpts.shellName, srcdocTries, true);   // the second try is always the old way
         armSrcdocWatch();
       } else {
         fr.srcdoc = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -3736,6 +3785,27 @@ document.addEventListener('click', function(e){
           +'<button onclick="parent.postMessage({sws:\'close\'},\'*\')">Sky Wolf Studio Arcade</button></body></html>';
       }
     }, 8000);
+  }
+  // While the list is on its way the frame answers the tap with the game's name, a way back and "Loading". Written
+  // into the frame's own empty page, never a second srcdoc, so Back still closes the game with one press.
+  function holdFrame(name){
+    try{
+      var d = fr.contentDocument;
+      d.body.setAttribute('style','margin:0;min-height:100vh;background:#101609;color:#e8dcc8;font:700 16px system-ui');
+      d.body.innerHTML = '<div style="display:flex;align-items:center;gap:12px;padding:0 12px"><a href="#" style="color:#cfe0c2;line-height:48px;text-decoration:none" onclick="parent.postMessage({sws:\'close\'},\'*\');return false;">← All games</a><span>'+esc(name)+'</span></div>'
+        +'<div style="padding:36vh 0 0;text-align:center">Loading…</div>';
+    }catch(e){}
+  }
+  // An internal game: at once when the list is fresh, else after asking for it (2.5 s at most).
+  function openPlay(id, name, title, bust){
+    var o = { srcdoc:'', shellId:id, shellName:name, title:title };
+    if(SHELL_OLD || depsFresh()){ o.srcdoc = buildShellDoc(id, name, bust); openGame(o); return; }
+    o.hold = true; openGame(o);
+    askDeps(function(){
+      if(!isOpen || srcdocOpts !== o) return;                 // closed, or another game opened meanwhile
+      o.hold = false; o.srcdoc = buildShellDoc(id, name, bust);
+      fr.srcdoc = o.srcdoc; armSrcdocWatch();
+    });
   }
   function openGame(opts){
     document.body.classList.add('game-open');
@@ -3766,8 +3836,9 @@ document.addEventListener('click', function(e){
     if(satMode) swShow(); else swHide();
     if(opts.srcdoc != null){
       fr.removeAttribute('src');
-      fr.srcdoc = opts.srcdoc;
-      if(srcdocOpts) armSrcdocWatch();
+      if(opts.hold) holdFrame(opts.shellName);
+      else fr.srcdoc = opts.srcdoc;
+      if(srcdocOpts && !opts.hold) armSrcdocWatch();
     } else {
       fr.removeAttribute('srcdoc');
       fr.src = opts.src + (opts.src.indexOf('?')>=0?'&':'?') + 'embed=1&v=20260703';   // v-stamp so satellite updates reach returning players
@@ -3839,6 +3910,9 @@ document.addEventListener('click', function(e){
     closing = false;
   }
 
+  // Ask for the list once the page has settled, so the first tap finds it here.
+  if(!SHELL_OLD) window.addEventListener('load', function(){ setTimeout(function(){ if(!depsFresh()) askDeps(function(){}); }, 600); });
+
   // Intercept game-card links (delegated, survives grid re-renders).
   document.addEventListener('click', function(e){
     var a = e.target && e.target.closest ? e.target.closest('a') : null;
@@ -3862,7 +3936,7 @@ document.addEventListener('click', function(e){
     var nmEl = a.querySelector('.nm');
     var nm = nmEl ? nmEl.textContent : '';
     if(playM){
-      openGame({ srcdoc: buildShellDoc(playM[1], nm || playM[1]), shellId: playM[1], shellName: nm || playM[1], title: nm });
+      openPlay(playM[1], nm || playM[1], nm);
     } else {
       openGame({ src: href, title: nm, ownMusic: a.getAttribute('data-ownmusic') === '1' });
     }
@@ -3873,7 +3947,7 @@ document.addEventListener('click', function(e){
   // popstate handler does the actual close.
   window.addEventListener('message', function(e){
     if(!e.data) return;
-    if(e.data.sws === 'retryGame'){ if(srcdocOpts){ var ro=srcdocOpts; openGame({ srcdoc: buildShellDoc(ro.shellId, ro.shellName, 'x'+Date.now()%1000), shellId: ro.shellId, shellName: ro.shellName, title: ro.title }); } return; }
+    if(e.data.sws === 'retryGame'){ if(srcdocOpts){ var ro=srcdocOpts; openPlay(ro.shellId, ro.shellName, ro.title, 'x'+Date.now()%1000); } return; }
     if(e.data.sws === 'ready'){ srcdocReady = true; lastReadyAt = Date.now(); clearRecover(); if(watchdog){ clearTimeout(watchdog); watchdog = null; }  // framing worked; srcdoc watchdog keeps running — the shell can be alive while the game module died
       // Hand the game our current music state so a cooperating game mutes its
       // own soundtrack when the player is on studio music (and unmutes when

@@ -49,7 +49,7 @@
     // Directions
     var dir=document.createElement('div');
     dir.style.cssText='text-align:center;padding:0.35rem 0.8rem;margin:0.2rem auto;max-width:400px;font-family:DM Sans,sans-serif;font-size:clamp(0.7rem,1.7vw,0.72rem);color:var(--cream);line-height:1.4;opacity:0.78';
-    dir.innerHTML='Tap your <strong style="color:#7ab356">seedling</strong>, then tap where to move. Jump over <strong style="color:#C8A84B">pods</strong> to capture. Multi-jumps are forced.';
+    dir.innerHTML='Tap one of your <strong>light</strong> pieces, then tap where to move. Jump over a <strong>dark</strong> piece to capture it. Jumps must be taken.';
     a.appendChild(dir);
     var gd=document.createElement('div');gd.className='ckb';gd.id='CK';a.appendChild(gd);
     // Tools: Undo + Hint
@@ -59,10 +59,10 @@
       +'<button class="gb" id="CKhint" onclick="_CKH()" style="min-height:48px;padding:8px 14px;font-size:0.7rem">💡 HINT</button>';
     a.appendChild(tools);
     mc(a).innerHTML='<select class="gsl" id="CKd" onchange="_CKSetDiff(this.value)" style="min-width:140px;height:48px;align-self:center">'
-      +'<option value="1">Seedling</option>'
-      +'<option value="2">Sapling</option>'
-      +'<option value="3">Grove</option>'
-      +'<option value="4">Old Growth</option>'
+      +'<option value="1">Easy</option>'
+      +'<option value="2">Medium</option>'
+      +'<option value="3">Hard</option>'
+      +'<option value="4">Expert</option>'
       +'</select><button class="gb-new" onclick="_CKN()"><img src="assets/games/new-game-btn.png" alt="New Game"></button>';
   
     function setup(){
@@ -454,17 +454,17 @@
       var p1=0,p2=0;for(var i=0;i<64;i++){if(bd[i]===1||bd[i]===3)p1++;if(bd[i]===2||bd[i]===4)p2++;}
       var p1m=allSequences(bd,1).length,p2m=allSequences(bd,2).length;
       if(p2===0||p2m===0){
-        gameOver=true;_e('game_win');_playWin();sm('You win! '+Math.ceil(mv/2)+' rounds');_sr('checkers',{w:true,s:mv,lo:1});
+        gameOver=true;_e('game_win');_playWin();sm('You win in '+Math.ceil(mv/2)+' rounds');_sr('checkers',{w:true,s:mv,lo:1});
         stats.w++;stats.streak++;if(stats.streak>stats.best)stats.best=stats.streak;
         saveStats();renderStats();
-        if(window._lwGameEnd)_lwGameEnd({won:true,title:'YOU WIN',
+        if(window._lwGameEnd)_lwGameEnd({won:true,title:'You win',
           line:Math.ceil(mv/2)+' rounds · streak '+stats.streak,sub:'best streak '+stats.best,
           retry:function(){window._CKN();},retryLabel:'↻ NEW GAME',viewLabel:'view the board'});
       } else if(p1===0||p1m===0){
         gameOver=true;_e('game_loss');_play('lose');sm('AI wins');_sr('checkers',{w:false,s:0,lo:1});
         stats.l++;stats.streak=0;
         saveStats();renderStats();
-        if(window._lwGameEnd)_lwGameEnd({won:false,title:'AI WINS',
+        if(window._lwGameEnd)_lwGameEnd({won:false,title:'Computer wins',
           line:Math.ceil(mv/2)+' rounds',sub:'best streak '+stats.best,
           retry:function(){window._CKN();},retryLabel:'↻ NEW GAME',viewLabel:'view the board'});
       } else if(noProgress>=50){
@@ -473,7 +473,7 @@
         gameOver=true;_play('lose');sm('Draw, 50 moves with no capture');_sr('checkers',{w:false,s:0,lo:1});
         stats.d++;stats.streak=0;
         saveStats();renderStats();
-        if(window._lwGameEnd)_lwGameEnd({won:false,title:'DRAW',
+        if(window._lwGameEnd)_lwGameEnd({won:false,title:'A draw',
           line:'50 moves with no capture or advance',sub:'best streak '+stats.best,
           retry:function(){window._CKN();},retryLabel:'↻ NEW GAME',viewLabel:'view the board'});
       }

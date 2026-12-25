@@ -196,7 +196,9 @@ function isEye(b, i, color) {
 // Canonical 9×9 komi is 7.5; 13×13 typically 6.5. Old 0.5 was wrong and
 // made AI systematically overvalue Black.
 var KOMI = 7.5;
-function currentKomi(){ return N<=9 ? 7.5 : 6.5; }
+// A handicap game is scored at 0.5: the page tells us with {cmd:'komi', v:0.5}.
+var setKomi = null;
+function currentKomi(){ return setKomi!=null ? setKomi : (N<=9 ? 7.5 : 6.5); }
 var ROLLOUT_LIMIT = 240;
 
 // Tactical rollout heuristics (cheap Michi-style):
@@ -474,6 +476,8 @@ self.onmessage = function(ev) {
   } else if (msg.cmd === 'boardsize') {
     setSize(msg.n || 9);
     self.postMessage({ type: 'ready' });
+  } else if (msg.cmd === 'komi') {
+    setKomi = (typeof msg.v === 'number') ? msg.v : null;
   } else if (msg.cmd === 'clear_board') {
     clearBoard();
     self.postMessage({ type: 'ready' });

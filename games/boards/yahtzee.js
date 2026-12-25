@@ -61,15 +61,18 @@ var css=''
   // the splash and the last card
   +P+'>div[style*="position:fixed"]{inset:-130px -20px!important;background:radial-gradient(ellipse at 45% 40%,rgba(70,36,14,.90),rgba(18,8,2,.97) 75%)!important;font-family:'+SF+'}'
   +P+'>div[style*="position:fixed"] *{font-family:'+SF+'!important}'+P+'>div[style*="position:fixed"] span{color:#ffeccb!important;font-style:normal!important;font-size:max(1em,15px)}'
-  +P+'>div[style*="position:fixed"]>div:first-child{font-size:0!important;width:120px;height:112px;filter:none!important;background:url('+D+'cup.webp) 50%/contain no-repeat}'
+  +P+'>div[style*="position:fixed"]>div:first-child{font-size:0!important;width:120px;height:112px;filter:none!important;background:url('+D+'trophy.webp) 50%/contain no-repeat}'
   +P+'>div[style*="position:fixed"]>div:nth-child(2){text-shadow:0 2px 4px #000!important}'
   +P+'>div[style*="position:fixed"] .gb{flex:none;width:220px}'
-  // the last card's own button never comes up, so New shines through it
-  +P+':has(>div[style*="position:fixed"]>div:nth-child(3)>div) .gb[onclick="_YN()"]{position:relative;z-index:100001;flex:2 1 0;font-size:17px!important;color:#2b1608!important;text-shadow:0 1px 0 rgba(255,240,200,.5);border-color:#7d5a20!important;background:linear-gradient(180deg,#f0cf82,#d3a448 55%,#b98a3e)!important}'
+  // the last card's Play again, in brass
+  +P+'>div[style*="position:fixed"] .gb[onclick="_YN()"]{min-height:52px!important;font-size:17px!important;color:#2b1608!important;text-shadow:0 1px 0 rgba(255,240,200,.5);border-color:#7d5a20!important;background:linear-gradient(180deg,#f0cf82,#d3a448 55%,#b98a3e)!important}'
   // a phone on its side: the tray and buttons at the left, the pad at the right
   +'@media (orientation:landscape) and (max-height:520px){'+H+'#fg-ag{grid-template-columns:minmax(0,1fr)!important}'+P+'{max-width:none!important;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.12fr);gap:7px 12px}'
   +T+'{margin-top:32px!important}'+B+'>div:first-child{margin:9px 24px 0 0;justify-self:end}'+B+'>div:last-child{grid-row:2}'+S+'{grid-area:1/2/3/3;grid-template-rows:24px repeat(7,minmax(0,1fr));margin-bottom:8px}'
-  +H+'#fg-ag>.gu-bar{width:auto!important;top:4px!important}'+H+'#fg-ag>.gm{display:none!important}}'
+  +H+'#fg-ag>.gu-bar{width:auto!important;top:4px!important}'+H+'#fg-ag>.gm{display:none!important}'
+  // the last card on its side: small cup, two columns, so Play again stays on the screen
+  +P+'>div[style*="position:fixed"]{padding:0 1rem!important}'+P+'>div[style*="position:fixed"]>div:first-child{width:64px;height:58px;margin-bottom:2px!important}'+P+'>div[style*="position:fixed"]>div:nth-child(2){margin-bottom:8px!important}'
+  +P+'>div[style*="position:fixed"]>div:nth-child(3):has(>div){display:grid!important;grid-template-columns:1fr 1fr;gap:5px 12px!important;max-width:560px!important}'+P+'>div[style*="position:fixed"] .gb[onclick="_YN()"]{margin-top:10px!important}}'
   // the dice style chooser, on walnut like the rest
   +H+'#LWdpOV{background:rgba(18,8,2,.78)!important;backdrop-filter:none!important}'+H+'#LWdpOV>div{background:linear-gradient(rgba(50,26,12,.35),rgba(30,14,6,.55)),url('+D+'table.webp) 50% 0/560px!important;border:1.5px solid #b98a3e!important}'
   +H+'#LWdpOV div{font-family:'+SF+'!important;letter-spacing:0!important;text-transform:none!important}'+H+'#LWdpOV div[style*="0.5rem"],'+H+'#LWdpOV div[style*="0.55rem"]{font-size:13px!important;color:#f3dcb4!important}'+H+'#LWdpOV div[style*="0.78rem"]{font-size:16px!important}'

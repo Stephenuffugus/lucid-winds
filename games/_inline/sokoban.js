@@ -255,7 +255,7 @@
       // Text
       var txt=document.createElement('div');
       txt.style.cssText='font-family:Bebas Neue,sans-serif;font-size:clamp(1.4rem,5vw,2rem);color:var(--gold);letter-spacing:0.1em;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,0.5)';
-      txt.textContent=levelNum==='ALL'?'ALL LEVELS COMPLETE!':'LEVEL '+levelNum+' COMPLETE!';
+      txt.textContent=levelNum==='ALL'?'All levels solved':'Level '+levelNum+' solved';
       ov.appendChild(txt);
       var sub=document.createElement('div');
       sub.style.cssText='font-family:DM Mono,monospace;font-size:clamp(0.5rem,1.5vw,0.7rem);color:var(--cream);opacity:0.7';
@@ -273,8 +273,8 @@
       var pickBtn=document.createElement('button');
       pickBtn.className='gb';
       pickBtn.style.cssText='min-height:52px;min-width:140px;font-size:0.85rem';
-      pickBtn.textContent='🎮 DIFFERENT GAME';
-      pickBtn.onclick=function(){ov.remove();document.querySelectorAll('[data-sk-fx]').forEach(function(el){el.remove()});_openGamePicker()};
+      var _hub=typeof window._openGamePicker==='function';pickBtn.textContent=_hub?'🎮 DIFFERENT GAME':'📋 PICK A LEVEL';
+      pickBtn.onclick=function(){ov.remove();document.querySelectorAll('[data-sk-fx]').forEach(function(el){el.remove()});if(_hub){_openGamePicker();return;}if(levelNum==='ALL'){lvl=0;localStorage.setItem('sk_lvl','0')}load();rn();window._SKjump()};
       btns.appendChild(pickBtn);
       ov.appendChild(btns);
       document.body.appendChild(ov);
