@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "banditsbox-shell-v8";
+const SHELL_VERSION = "banditsbox-shell-v10";
 const SFX_CACHE     = "banditsbox-sfx-v1";
 const NAV_TIMEOUT_MS = 8000;
 
@@ -23,7 +23,66 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  "./tile.webp",
+  /* the look: small baked parts and painted surfaces, all local, about 0.8 MB in all */
+  "./look/ball.webp",
+  "./look/bandit-body.webp",
+  "./look/bandit-cheekL.webp",
+  "./look/bandit-cheekR.webp",
+  "./look/bandit-earL.webp",
+  "./look/bandit-earR.webp",
+  "./look/bandit-head.webp",
+  "./look/bandit-muzzle.webp",
+  "./look/bandit-pawL.webp",
+  "./look/bandit-pawR.webp",
+  "./look/bandit-tail.webp",
+  "./look/bead-0.webp",
+  "./look/bead-1.webp",
+  "./look/bead-2.webp",
+  "./look/bead-3.webp",
+  "./look/bead-4.webp",
+  "./look/choc-dark.webp",
+  "./look/choc-milk.webp",
+  "./look/choc-white.webp",
+  "./look/desk-oak.webp",
+  "./look/desk-walnut.webp",
+  "./look/dial.webp",
+  "./look/fader.webp",
+  "./look/felt-moss.webp",
+  "./look/felt-slate.webp",
+  "./look/gear0.webp",
+  "./look/gear1.webp",
+  "./look/gear2.webp",
+  "./look/gear3.webp",
+  "./look/gear4.webp",
+  "./look/knit.webp",
+  "./look/pop-down.webp",
+  "./look/pop-up.webp",
+  "./look/push-down.webp",
+  "./look/push-up.webp",
+  "./look/sand.webp",
+  "./look/snap-off.webp",
+  "./look/snap-on.webp",
+  "./look/spinner.webp",
+  "./look/sw-off.webp",
+  "./look/sw-on.webp",
+  "./look/tex-comb.webp",
+  "./look/tex-cord.webp",
+  "./look/tex-felt.webp",
+  "./look/tex-foam.webp",
+  "./look/tex-fur.webp",
+  "./look/tex-mesh.webp",
+  "./look/tex-paper.webp",
+  "./look/tex-rubber.webp",
+  "./look/tex-sand.webp",
+  "./look/tex-velvet.webp",
+  "./look/tgl-off.webp",
+  "./look/tgl-on.webp",
+  "./look/thumbs.webp",
+  "./look/wrap-flat.webp",
+  "./look/wrap-full.webp",
+  "./look/zip.webp"
 ];
 
 self.addEventListener("install", event => {
