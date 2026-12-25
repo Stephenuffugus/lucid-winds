@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "wireworm-shell-v5";
+const SHELL_VERSION = "wireworm-shell-v6";
 const NAV_TIMEOUT_MS = 8000;
 
 const SHELL_ASSETS = [
@@ -21,7 +21,14 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  "./art/city-u0.webp",
+  "./art/city-u1.webp",
+  "./art/city-s0.webp",
+  "./art/city-s1.webp",
+  "./art/atlas.webp",
+  "./art/logo.webp",
+  "./art/hero.webp"
 ];
 
 self.addEventListener("install", event => {
