@@ -163,20 +163,115 @@ h2.sc-h{font-size:24px; color:var(--gold); font-weight:800; margin-bottom:4px}
 })();
 </script>
 <!-- /FLEET-FIT -->
+<style>
+/* ===== the potting bench look: canvas fills the whole screen, menus lie over it ===== */
+@font-face{font-family:"Potting Bench"; src:url(assets/look/potting-bench.woff2) format("woff2"); font-display:swap}
+:root{--st:env(safe-area-inset-top,0px); --ink:#3A1E0C; --paper:#FBF0D6; --terra:#C46A3F; --lamp:#FFD58A; --moss:#7C9A4B; --night:#1E2A3C}
+html,body{background:var(--night); font-family:"Potting Bench",Georgia,"Times New Roman",serif; color:#FFF6DC}
+html body #wrap{background:transparent!important; pointer-events:none; z-index:3}
+#stage{background:transparent; box-shadow:none; pointer-events:none}
+canvas#game{position:fixed; inset:0 auto auto 0; width:100%; height:100%; z-index:0}
+#ui{position:fixed; left:0; top:0; width:100%; height:100%; z-index:5; pointer-events:none}
+.screen{background:none; pointer-events:auto; z-index:1; padding:calc(var(--st) + 10px) 16px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.screen.center{text-align:center; align-items:center}
+.btn,.ff-more,.ff-q{font-family:"Potting Bench",Georgia,serif; font-weight:400!important; letter-spacing:.2px}
+.btn{min-height:54px; padding:4px 12px; border-radius:15px; border:0; font-size:17px; color:#FFF1D2;
+  background:linear-gradient(180deg,#8A5533 0%,#6E4026 55%,#5A321C 100%); text-shadow:0 1px 1px #2a1206;
+  box-shadow:inset 0 1.5px 0 rgba(255,222,170,.42), inset 0 -2px 3px rgba(40,16,6,.4), 0 4px 0 #3A1E0F, 0 8px 14px rgba(20,8,4,.45)}
+.btn:active,.ff-more:active,.ff-q:active{transform:translateY(3px); filter:brightness(1.07)}
+.btn.sm{min-height:54px; font-size:16px}
+.btn.ghost{background:linear-gradient(180deg,#8A5533 0%,#6E4026 55%,#5A321C 100%); color:#FFF1D2}
+.btn.primary{min-height:62px; font-size:25px; color:var(--ink); text-shadow:0 1px 0 rgba(255,246,214,.6);
+  background:linear-gradient(180deg,#FFE3A0 0%,#FFCB66 46%,#EBA63A 100%);
+  box-shadow:inset 0 2px 0 rgba(255,252,232,.85), inset 0 -3px 4px rgba(150,80,20,.35), 0 5px 0 #97561C, 0 10px 18px rgba(20,8,4,.5)}
+.stack{display:flex; flex-flow:row wrap; gap:13px 10px; max-width:430px}
+.stack .btn.primary{flex:1 1 100%; order:1}
+.stack .row{order:3; flex:1 1 100%; gap:10px}
+.stack .ff-bar{display:contents}
+.ff-more,.ff-q{height:54px!important; min-height:54px!important; font-size:16px!important; color:#FFF1D2!important; opacity:1!important; border:0!important; border-radius:15px!important; text-shadow:0 1px 1px #2a1206;
+  background:linear-gradient(180deg,#8A5533 0%,#6E4026 55%,#5A321C 100%)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,222,170,.42), inset 0 -2px 3px rgba(40,16,6,.4), 0 4px 0 #3A1E0F, 0 8px 14px rgba(20,8,4,.45)}
+.stack .ff-more{order:3; flex:1 1 90px; min-width:0!important; padding:0 8px!important}
+.stack .ff-q{order:4; width:54px!important; min-width:54px!important; flex:none!important; font-size:23px!important}
+.stack .ff-drawer{order:5; gap:10px; margin:2px 0 0}
+.stack .ff-drawer>*{min-height:52px}
+.ff-hint{font-family:"Potting Bench",Georgia,serif; font-weight:400; color:var(--ink); background:#FFF3D4; box-shadow:0 0 0 3px #97561C,0 8px 22px rgba(20,8,4,.5); border-radius:16px; animation:none}
+/* title */
+#s-title{align-items:stretch}
+.t-head{display:flex; flex-direction:column; align-items:center; flex:none}
+.title-word{height:96px; width:100%; max-width:390px; color:#FFD45E; font-size:62px; font-weight:400; line-height:92px; letter-spacing:0; text-shadow:0 2px 0 #97561C,0 5px 0 #5A2A12,0 10px 18px rgba(20,8,4,.6)}
+.title-word img{display:block; width:100%; height:100%; object-fit:contain}
+.title-sub{margin-top:2px; font-size:14px; letter-spacing:.4px; text-transform:none; color:#FFE3AE; text-shadow:0 1px 3px #140a08}
+.card{color:var(--ink); background:linear-gradient(180deg,#FFF8E4,#F6E6C2); border-radius:12px; box-shadow:inset 0 0 0 1.5px #D9BB84, inset 0 0 18px rgba(196,138,62,.22), 0 6px 14px rgba(20,8,4,.45)}
+.ribbon{opacity:1; margin-top:8px; padding:9px 14px 10px; max-width:396px; font-size:14.5px; line-height:1.32; color:var(--ink)}
+.hl{color:#4E7A1E; font-weight:400}
+#t-gap{flex:1 1 auto; min-height:120px}
+#s-title .stack{margin:0 auto}
+.foot{margin:0; padding:7px 0 12px; font-size:15px; color:#FFEBC4; text-shadow:0 1px 3px #140a08,0 0 6px #140a08; flex:none; text-align:center}
+#b-exit{order:2; flex:1.9 1 176px; font-size:14.5px; padding:4px 8px}
+/* how, settings, end: a painted board */
+.board{color:var(--ink); border:30px solid transparent; border-image:url(assets/look/tag.webp) 62 64 62 64 fill / 34px 34px 34px 34px stretch; background:#EAD6AC padding-box; filter:drop-shadow(0 12px 16px rgba(20,8,4,.5)); width:100%; max-width:440px; margin:auto; padding:4px 2px}
+#s-how,#s-set{overflow-y:auto; align-items:center}
+h2.sc-h{font-size:28px; font-weight:400; color:#A5481F; text-align:center; margin-bottom:6px}
+.helprow{font-size:15.5px; line-height:1.34; margin:9px 0; align-items:center}
+.helprow b{font-weight:400; color:#A5481F}
+.helprow .hl{color:#4E7A1E}
+.helprow .hi{width:44px; height:44px; font-size:25px; line-height:44px}
+.helprow .hi canvas{width:44px; height:44px; display:block}
+.ladder{position:relative; flex-wrap:nowrap; gap:0; width:100%; max-width:none; margin:10px 0 14px; padding:4px 6px 12px; align-items:flex-end; border-radius:8px; background:linear-gradient(180deg,#3E2616,#5A3823 78%,#A8703F 79%,#7A4A2A 90%,#54301A); box-shadow:inset 0 3px 8px rgba(20,8,4,.6),0 3px 6px rgba(60,30,10,.35)}
+.ladder canvas{flex:1 1 0; min-width:0; width:auto; height:auto; aspect-ratio:1}
+.settingline{background:none; border:0; border-bottom:1.5px solid #DDBF8C; border-radius:0; min-height:64px; padding:8px 4px; margin:0; font-size:18px; color:var(--ink); max-width:none}
+.toggle{width:66px; height:38px; background:#C9B28A; border:0; box-shadow:inset 0 2px 5px rgba(70,36,12,.5)}
+.toggle.on{background:#7C9A4B}
+.toggle b{top:4px; left:4px; width:30px; height:30px; background:linear-gradient(180deg,#FFF8E4,#E8D2A4); box-shadow:0 2px 4px rgba(50,24,8,.5)}
+.toggle.on b{left:32px; background:linear-gradient(180deg,#FFF8E4,#E8D2A4)}
+#s-go{justify-content:flex-end; gap:16px}
+#s-go .board{margin:auto auto 0}
+.go-top{display:flex; align-items:center; justify-content:center; gap:14px}
+#go-pic{width:112px; height:112px; object-fit:contain; filter:drop-shadow(0 7px 6px rgba(80,40,14,.45)); flex:none}
+#go-emoji{font-size:26px!important; line-height:1; min-height:26px}
+.go-score{font-size:58px; font-weight:400; color:#A5481F; font-variant-numeric:normal}
+.go-lab{font-size:16px; letter-spacing:.2px; text-transform:none; color:#6B4022; margin-top:0}
+.pill{background:#7C9A4B; border:0; color:#FFFBE8; font-weight:400; font-size:15px; padding:4px 14px 5px; margin-top:6px; text-shadow:0 1px 1px #35501a}
+.go-stat{max-width:none; font-size:16.5px; border-bottom:1.5px solid #DDBF8C; padding:7px 4px; margin:0; color:#5A3823}
+.go-stat b{color:#4E7A1E; font-weight:400}
+.sun-earn{font-size:21px; font-weight:400; color:#87370F; margin-top:10px}
+#b-home{top:calc(var(--st) + 7px)!important; left:7px!important; width:50px!important; height:50px!important; border-radius:15px; background:linear-gradient(180deg,#8A5533 0%,#6E4026 55%,#5A321C 100%)!important; box-shadow:inset 0 1.5px 0 rgba(255,222,170,.42),0 4px 0 #3A1E0F,0 7px 12px rgba(20,8,4,.45)}
+#b-home img{display:none}
+#b-home::before{content:""; width:14px; height:14px; border-left:4.5px solid #FFE3A0; border-bottom:4.5px solid #FFE3A0; border-radius:2px; transform:translateX(3px) rotate(45deg)}
+/* sideways: the pot stands in the middle and the words go either side of it */
+#ui.wide #s-title{flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:nowrap; padding-left:max(18px,env(safe-area-inset-left)); padding-right:max(18px,env(safe-area-inset-right))}
+#ui.wide .t-head{width:calc(50% - 132px)}
+#ui.wide #t-gap{flex:0 0 228px; min-height:0}
+#ui.wide .t-side{width:calc(50% - 132px); max-height:100%; overflow-y:auto; padding:4px 4px 8px}
+#ui.wide .title-word{height:100px}
+#ui.wide .stack .ff-more{flex:1 1 76px; padding:0 4px!important}
+#ui.wide #b-exit{flex:1 1 118px; min-width:0; padding:4px 6px; font-size:14px; line-height:1.2}
+#ui.wide .board{max-width:760px}
+#ui.wide .helps{display:grid; grid-template-columns:1fr 1fr; gap:0 22px}
+#ui.wide #s-set .board{max-width:460px}
+#ui.wide #s-go{flex-direction:row; align-items:center; justify-content:flex-end; gap:18px; padding-right:max(22px,env(safe-area-inset-right))}
+#ui.wide #s-go .board{margin:0; max-width:none; width:auto; flex:0 1 330px}
+#ui.wide #s-go .stack{flex:0 0 190px; margin:0}
+#ui.wide #go-pic{width:84px; height:84px}
+#ui.wide .go-score{font-size:48px}
+#ui.wide .go-stat{padding:4px}
+</style>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">Seed Pot</h1>
-<div id="wrap"><div id="stage">
-  <canvas id="game"></canvas>
-
+<canvas id="game"></canvas>
+<div id="wrap"><div id="stage"></div></div>
+<div id="ui">
   <!-- TITLE -->
-  <div class="screen center on" id="s-title"><div class="pad center">
-    <div style="flex:1"></div>
-    <div class="title-word">Seed Pot</div>
-    <div class="title-sub">Sky Wolf Studio</div>
-    <div class="ribbon">Drop seeds into the pot. Two of the same kind touch and <b class="hl">grow</b> into the next. Seed to sprout to bloom. Merge two Heirloom Blooms and a <b class="hl">companion hatches</b>. Just don't overflow the rim.</div>
-    <div class="ladder" id="ladder"></div>
-    <div style="flex:1"></div>
+  <div class="screen center on" id="s-title">
+    <div class="t-head">
+      <div class="title-word"><img src="assets/look/logo.webp?v=lk1" alt="Seed Pot" onerror="this.outerHTML='Seed Pot'"></div>
+      <div class="title-sub">Sky Wolf Studio</div>
+      <div class="ribbon card">Drop seeds into the pot. Two of the same kind touch and <b class="hl">grow</b> into the next. Seed to sprout to bloom. Merge two Heirloom Blooms and a <b class="hl">companion hatches</b>. Just don't overflow the rim.</div>
+    </div>
+    <div id="t-gap"></div>
+    <div class="t-side">
     <div class="stack">
       <button class="btn primary" id="b-classic">🪴&nbsp; Classic Pot</button>
       <div class="row">
@@ -185,48 +280,54 @@ h2.sc-h{font-size:24px; color:var(--gold); font-weight:800; margin-bottom:4px}
       </div>
       <div class="row">
         <button class="btn sm" id="b-how">How to play</button>
-        <button class="btn sm" id="b-set">⚙</button>
+        <button class="btn sm" id="b-set">⚙ Settings</button>
       </div>
       <button class="btn ghost sm" id="b-exit">◄ Sky Wolf Studio Arcade</button>
     </div>
     <div class="foot" id="buildstamp"></div>
-  </div></div>
+    </div>
+  </div>
 
   <!-- HOW -->
-  <div class="screen" id="s-how"><div class="pad">
+  <div class="screen" id="s-how"><div class="board">
     <h2 class="sc-h">How to play</h2>
+    <div class="ladder" id="ladder"></div>
+    <div class="helps">
     <div class="helprow"><div class="hi">👆</div><div>Move your finger to aim, then <b>tap or release</b> to drop the seed into the pot.</div></div>
     <div class="helprow"><div class="hi">🌱</div><div>Two of the <b class="hl">same kind</b> that touch merge into the next one up the growth ladder, and score more.</div></div>
     <div class="helprow"><div class="hi">🦋</div><div>Merge two <b class="hl">Heirloom Blooms</b> and a <b>companion hatches</b>, and it clears a patch of the pot and pays big.</div></div>
-    <div class="helprow"><div class="hi">🌿</div><div>If seeds pile up over the <b style="color:var(--red)">overgrowth vine</b> at the rim, you have a few seconds before the pot overflows. <b>Classic:</b> that ends the run. <b>Zen:</b> it just composts a loose seed, no death.</div></div>
-    <div style="height:18px"></div>
-    <button class="btn primary" id="how-back" style="max-width:400px;margin:0 auto">Got it</button>
+    <div class="helprow"><div class="hi">🌿</div><div>If seeds pile up over the <b>overgrowth vine</b> at the rim, you have a few seconds before the pot overflows. <b>Classic:</b> that ends the run. <b>Zen:</b> it just composts a loose seed, no death.</div></div>
+    </div>
+    <button class="btn primary" id="how-back" style="max-width:340px;margin:10px auto 2px">Got it</button>
   </div></div>
 
   <!-- SETTINGS -->
-  <div class="screen" id="s-set"><div class="pad">
+  <div class="screen" id="s-set"><div class="board">
     <h2 class="sc-h">Settings</h2>
-    <div style="height:8px"></div>
     <div class="settingline"><span>Sound</span><div class="toggle on" id="tg-sound"><b></b></div></div>
     <div class="settingline"><span>Screen shake</span><div class="toggle on" id="tg-shake"><b></b></div></div>
     <div class="settingline"><span>Drop guide</span><div class="toggle on" id="tg-guide"><b></b></div></div>
-    <div style="height:8px"></div>
-    <button class="btn ghost sm" id="set-back" style="max-width:400px;margin:0 auto">◄ Back</button>
+    <button class="btn ghost sm" id="set-back" style="max-width:300px;margin:18px auto 4px">◄ Back</button>
   </div></div>
 
   <!-- GAME OVER -->
-  <div class="screen center" id="s-go"><div class="pad center">
-    <div style="flex:1"></div>
-    <div style="font-size:44px" id="go-emoji">🪴</div>
-    <div class="go-score" id="go-score">0</div>
-    <div class="go-lab" id="go-lab">nectar</div>
-    <div class="pill" id="go-best">Best 0</div>
-    <div style="width:100%;max-width:300px;margin-top:14px">
-      <div class="go-stat"><span>Companions hatched</span><b id="go-comp">0</b></div>
-      <div class="go-stat"><span>Best bloom</span><b id="go-bloom">Seed</b></div>
+  <div class="screen center" id="s-go">
+    <div class="board">
+      <div class="go-top">
+        <img id="go-pic" alt="">
+        <div>
+          <div id="go-emoji">🪴</div>
+          <div class="go-score" id="go-score">0</div>
+          <div class="go-lab" id="go-lab">nectar</div>
+          <div class="pill" id="go-best">Best 0</div>
+        </div>
+      </div>
+      <div style="width:100%;margin-top:8px">
+        <div class="go-stat"><span>Companions hatched</span><b id="go-comp">0</b></div>
+        <div class="go-stat"><span>Best bloom</span><b id="go-bloom">Seed</b></div>
+      </div>
+      <div class="sun-earn" id="go-sun">☀ +0 sunbeams</div>
     </div>
-    <div class="sun-earn" id="go-sun">☀ +0 sunbeams</div>
-    <div style="flex:1"></div>
     <div class="stack">
       <button class="btn primary" id="go-retry">↻ New pot</button>
       <div class="row">
@@ -234,8 +335,8 @@ h2.sc-h{font-size:24px; color:var(--gold); font-weight:800; margin-bottom:4px}
         <button class="btn sm" id="go-share">↗ Share</button>
       </div>
     </div>
-  </div></div>
-</div></div>
+  </div>
+</div>
 
 <!-- In-run home button (Stephen 3AM notes: no way back to menu mid-game) -->
 <button id="b-home" aria-label="Back to menu" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:6px;z-index:60;width:56px;height:56px;padding:0;border:0;background:transparent;cursor:pointer;align-items:center;justify-content:center;">
@@ -247,8 +348,8 @@ h2.sc-h{font-size:24px; color:var(--gold); font-weight:800; margin-bottom:4px}
 "use strict";
 function $(id){ return document.getElementById(id); }
 function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e){e.preventDefault();fn();}); }
-var VW=540, VH=960, DPR=Math.min(2,window.devicePixelRatio||1);
-var BUILD='v1.1';
+var VW=540, VH=960;
+var BUILD='v1.2';
 var curScreen='s-title';
 
 /* ---------- Midnight Greenhouse art (gated behind load; procedural fallbacks kept) ---------- */
@@ -257,19 +358,13 @@ function _spImg(src){ var im=new Image(); try{ im.src=src+'?v='+ART_V; }catch(e)
 function _spReady(im){ return !!(im&&im.complete&&im.naturalWidth>0); }
 var _SPR={};
 function _spr(p){ if(!_SPR[p])_SPR[p]=_spImg('assets/'+p+'.png'); return _SPR[p]; }
-var _BG={};
-function _spBg(n){ if(!_BG[n])_BG[n]=_spImg('assets/bg/'+n+'.jpg'); return _BG[n]; }
 var _SEASONS=['spring','summer','autumn','winter'];
 function seasonIdx(){ var m=new Date().getMonth(); return (m>=2&&m<=4)?0:(m>=5&&m<=7)?1:(m>=8&&m<=10)?2:3; }
 function seasonNm(){ return _SEASONS[seasonIdx()]; }
-(function(){ var i; for(i=0;i<8;i++){ _spr('tiers/tier'+i+'_idle'); }
-  ['pot/pot_'+seasonNm(),'vine/vine_calm','vine/vine_stirring','vine/vine_warning','vine/vine_overflow',
-   'fx/ring_thick','fx/glow','fx/beam','fx/sparkle','fx/comp_burst','fx/comp_petalring','fx/comp_halo',
-   'ui/next_wells'].forEach(_spr);
-  _spBg('bg_'+seasonNm()); })();
-/* one-shot celebratory FX sprites (companion bloom money shot) */
-function spawnFx(sp,x,y,dur,h){ if(!G)return; if(!G.fxb)G.fxb=[]; G.fxb.push({sp:sp,x:x,y:y,t:0,dur:dur||0.7,h:h||120}); if(G.fxb.length>24)G.fxb.shift(); }
-function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id; running=(id==='s-play'); if(running){ lastTs=0; requestAnimationFrame(loop); }
+(function(){ var i; for(i=0;i<8;i++) _spr('tiers/tier'+i+'_idle'); ['vine/vine_calm','vine/vine_stirring','vine/vine_warning','vine/vine_overflow'].forEach(_spr); })();
+function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id; running=(id==='s-play');
+  $('stage').className=running?'playing':'';   /* the first time hint watches this box for a change of screen */
+  if(id==='s-how')drawLadder(); if(cv){ aim(false); wake(); }
   var hb=$('b-home'); if(hb)hb.style.display=(id==='s-play')?'flex':'none'; }
 
 var LS={ get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}}, set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}} };
@@ -313,17 +408,6 @@ function mkRng(seed){ var s=(seed>>>0)||1; return function(){ s^=s<<13; s^=s>>>1
 /* ===== pot geometry ===== */
 var WX0=96, WX1=444, FLOOR=902, DROPY=150, DANGER=214;  // pot interior + lines
 var GRAV=2100;
-/* measured outer silhouette of the painted pot (fractions of the pot draw rect,
-   [yf,leftf,rightf]); used only to CLIP the settled fruit so nothing spills past
-   the tapered terracotta onto the deck. Physics box is unchanged. */
-var POT_SIL=[[0.262,0.02,0.977],[0.34,0.02,0.973],[0.419,0.027,0.97],[0.497,0.04,0.957],[0.576,0.06,0.94],[0.654,0.087,0.913],[0.733,0.117,0.883],[0.811,0.153,0.847],[0.89,0.193,0.807],[0.942,0.243,0.76],[0.968,0.31,0.697]];
-function potSilPath(){ var PX0=WX0-40, PY0=DANGER-12, PW=(WX1+40)-(WX0-40), PH=(FLOOR+30)-(DANGER-12), i, p;
-  ctx.beginPath(); ctx.moveTo(PX0,120);
-  for(i=0;i<POT_SIL.length;i++){ p=POT_SIL[i]; ctx.lineTo(PX0+p[1]*PW, PY0+p[0]*PH); }
-  for(i=POT_SIL.length-1;i>=0;i--){ p=POT_SIL[i]; ctx.lineTo(PX0+p[2]*PW, PY0+p[0]*PH); }
-  ctx.lineTo(PX0+PW,120); ctx.closePath();
-}
-
 /* ===== game state ===== */
 var G=null, cv, ctx, running=false, lastTs=0;
 function nextTier(rng){ var r=rng(); return r<0.5?0:r<0.82?1:2; }   // drop only small tiers, weighted
@@ -331,7 +415,7 @@ function newGame(mode){
   var rng;
   if(mode==='daily'){ var d=new Date(); rng=mkRng((d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())>>>0); }
   else rng=mkRng((Date.now()>>>0)^(Math.floor(Math.random()*1e9)));
-  G={ mode:mode, rng:rng, fruits:[], parts:[], floats:[], rings:[], fxb:[], score:0, comps:0, bestTier:0,
+  G={ mode:mode, rng:rng, fruits:[], parts:[], floats:[], rings:[], pairs:[], perch:[], show:null, score:0, comps:0, bestTier:0,
       dropX:VW/2, cur:nextTier(rng), queue:[nextTier(rng),nextTier(rng)], dropCD:0, canDrop:true,
       overTime:0, warn:0, slow:1, flash:0, shake:0, t:0, phase:'play', firstMerge:false, seq:0 };
   show('s-play');
@@ -388,27 +472,25 @@ function detectMerges(){
   // sweep merged
   for(i=G.fruits.length-1;i>=0;i--){ if(G.fruits[i].merged) G.fruits.splice(i,1); }
 }
-function mergeTo(x,y,tier,vx,vy){ var f=mkFruit(x,y,tier,vx,vy); f.sq=1.15; G.fruits.push(f);
+function mergeTo(x,y,tier,vx,vy){ var f=mkFruit(x,y,tier,vx,vy); f.sq=1.15; f.pop=true; pairUp(f,tier-1); G.fruits.push(f);
   var T=TIERS[tier]; G.score+=T.sc; if(tier>G.bestTier)G.bestTier=tier;
-  burst(x,y,4+tier*2,T.body); ring(x,y,T.r); sfx('merge',tier); haptic(tier>=4?16:6);
+  burst(x,y,7+tier*3,T.body,tier-1); jolt(x,y,T.r,70+tier*22); sfx('merge',tier); haptic(tier>=4?16:6);
   if(tier>=5){ G.shake=Math.max(G.shake,tier-3); }
   if(!G.firstMerge){ G.firstMerge=true; }
-  float(x,y-T.r-6,'+'+T.sc);
+  float(x,y-T.r-24,'+'+T.sc,22+tier*3);
 }
+/* the two that just met, kept a moment for the drawing */
+function pairUp(f,t){ var p=[],i,o; for(i=0;i<G.fruits.length;i++){ o=G.fruits[i]; if(o.merged&&!o.gone&&o.tier===t){ o.gone=true; p.push({x:o.x,y:o.y,a:o.q?o.q.a:0}); } } if(p.length===2)G.pairs.push({t:G.t,to:f,tier:t,p:p}); }
 function companionBloom(x,y){ G.comps++; PROG.comps=(PROG.comps||0)+1;
   var comp=COMPANIONS[Math.floor(G.rng()*COMPANIONS.length)];
   G.score+=500; G.slow=0.25; G.flash=Math.max(G.flash,0.7); G.shake=Math.max(G.shake,10);
   // sweep: clear nearby fruits to relieve pressure
-  for(var i=G.fruits.length-1;i>=0;i--){ var f=G.fruits[i]; var dx=f.x-x,dy=f.y-y; if(dx*dx+dy*dy<150*150){ burst(f.x,f.y,6,TIERS[f.tier].body); G.score+=TIERS[f.tier].sc; G.fruits.splice(i,1); } }
-  for(var k=0;k<30;k++){ var a=Math.PI*2*k/30; G.parts.push({x:x,y:y,vx:Math.cos(a)*(120+Math.random()*180),vy:Math.sin(a)*(120+Math.random()*180),life:1.3,col:k%2?'#f2d98a':'#e58fa0'}); }
-  ring(x,y,160); float(x,y-30,comp+' COMPANION!'); float(x,y-56,'HATCHED +500');
-  spawnFx('fx/comp_halo',x,y,1.1,320); spawnFx('fx/comp_petalring',x,y,0.9,300); spawnFx('fx/comp_burst',x,y,0.7,240);
+  var swept=[]; for(var i=G.fruits.length-1;i>=0;i--){ var f=G.fruits[i]; var dx=f.x-x,dy=f.y-y; if(dx*dx+dy*dy<150*150){ swept.push({x:f.x,y:f.y,tier:f.tier,a:f.q?f.q.a:0,pair:f.merged}); G.score+=TIERS[f.tier].sc; G.fruits.splice(i,1); } }
+  hatchArt(x,y,swept,COMPANIONS.indexOf(comp));
   sfx('comp'); haptic(30);
   if(G.mode==='zen'){ if(G.score>(PROG.best.zen||0))PROG.best.zen=G.score; saveProg(); try{ if(window._sbCapEarn)_sbCapEarn(2,'seedpot:zen'); }catch(e){} }
 }
-function burst(x,y,n,col){ for(var i=0;i<n;i++){ var a=Math.random()*6.28, sp=60+Math.random()*160; G.parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,life:0.9,col:col}); } }
-function ring(x,y,r){ G.rings.push({x:x,y:y,r:r*0.4,max:r*1.3,life:1}); }
-function float(x,y,txt){ G.floats.push({x:x,y:y,txt:txt,life:1.2}); }
+function float(x,y,txt,z){ for(var i=0;i<G.floats.length;i++){ var o=G.floats[i]; if(Math.abs(o.x-x)<150&&Math.abs(o.y-y)<84)o.y=Math.min(o.y,y)-(z||24)*2; } G.floats.push({x:x,y:y,txt:txt,life:1.2,z:z}); }
 
 /* ===== overflow ===== */
 function checkOverflow(dt){
@@ -433,10 +515,8 @@ function step(dt){ if(!G)return; G.t+=dt;
   if(G.slow<1){ G.slow+=dt*1.6; if(G.slow>1)G.slow=1; }
   if(G.flash>0){ G.flash-=dt*1.5; if(G.flash<0)G.flash=0; }
   if(G.shake>0)G.shake*=Math.pow(0.002,dt);
-  for(var i=G.parts.length-1;i>=0;i--){ var p=G.parts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=900*dt; p.life-=dt*1.5; if(p.life<=0)G.parts.splice(i,1); }
+  for(var i=G.parts.length-1;i>=0;i--){ var p=G.parts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.k!==2)p.vy+=(p.k===1?520:900)*dt; if(p.w)p.a+=p.w*dt; if(p.k===1)p.vx*=1-1.8*dt; if(p.k<2&&!G.show&&p.y>230){ if(p.x<WX0-4){ p.x=WX0-4; p.vx=Math.abs(p.vx)*0.4; } if(p.x>WX1+4){ p.x=WX1+4; p.vx=-Math.abs(p.vx)*0.4; } if(p.y>FLOOR+8){ p.y=FLOOR+8; p.vy=-p.vy*0.2; p.vx*=0.6; p.w*=0.5; } } p.life-=dt*1.5; if(p.life<=0)G.parts.splice(i,1); }
   for(i=G.floats.length-1;i>=0;i--){ G.floats[i].y-=30*dt; G.floats[i].life-=dt*1.0; if(G.floats[i].life<=0)G.floats.splice(i,1); }
-  for(i=G.rings.length-1;i>=0;i--){ var r=G.rings[i]; r.r+=(r.max-r.r)*Math.min(1,dt*10); r.life-=dt*2; if(r.life<=0)G.rings.splice(i,1); }
-  if(G.fxb){ for(i=G.fxb.length-1;i>=0;i--){ var b=G.fxb[i]; b.t+=dt; if(b.t>=b.dur)G.fxb.splice(i,1); } }
 }
 function endRun(){ if(!G||G.phase!=='play')return; G.phase='over'; running=false;
   var best=PROG.best[G.mode]||0, isBest=G.score>best; if(isBest)PROG.best[G.mode]=G.score; saveProg();
@@ -445,146 +525,355 @@ function endRun(){ if(!G||G.phase!=='play')return; G.phase='over'; running=false
   $('go-lab').textContent=(G.mode==='daily'?"today's pot":G.mode==='zen'?'nectar (zen)':'nectar');
   $('go-best').textContent='Best '+(PROG.best[G.mode]||G.score);
   $('go-comp').textContent=G.comps; $('go-bloom').textContent=TIERS[G.bestTier].n;
-  $('go-emoji').textContent=isBest?'🏅':'🪴';
+  $('go-emoji').textContent=isBest?'🏅':'🪴'; $('go-pic').src=goPic(G.bestTier);
   $('go-sun').textContent=granted>0?('☀ +'+granted+' sunbeam'+(granted>1?'s':'')):'☀ daily sun gathered';
   sfx('over'); setTimeout(function(){ show('s-go'); }, 700);
 }
 
-/* ===== render ===== */
-function loop(ts){ if(!running)return; if(!lastTs)lastTs=ts; var dt=(ts-lastTs)/1000; lastTs=ts; if(dt>0.05)dt=0.05; if(G)step(dt); render(); requestAnimationFrame(loop); }
-function render(){ if(!ctx||!G)return;
-  ctx.clearRect(0,0,VW,VH);
-  ctx.save(); if(SET.shake && G.shake>0.4){ ctx.translate((Math.random()*2-1)*G.shake,(Math.random()*2-1)*G.shake); }
-  // bench + lamp glow — season bench backdrop (art) else gradient+lamp
-  var sbg=_spBg('bg_'+seasonNm());
-  if(_spReady(sbg)){ try{ ctx.drawImage(sbg,0,0,VW,VH); }catch(e){} }
-  else { var bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,'#12180f'); bg.addColorStop(0.5,'#0c120b'); bg.addColorStop(1,'#0a0d08'); ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
-    var lamp=ctx.createRadialGradient(VW/2,240,20,VW/2,240,420); lamp.addColorStop(0,'rgba(200,168,75,0.14)'); lamp.addColorStop(1,'rgba(200,168,75,0)'); ctx.fillStyle=lamp; ctx.fillRect(0,0,VW,VH); }
-  // pot (terracotta) behind fruits
-  drawPot();
-  // fruits (clipped to the painted pot silhouette so settled fruit stays nestled
-  // inside the terracotta instead of spilling past the tapered base onto the deck)
-  var _potIm=_spr('pot/pot_'+seasonNm()), _potClip=_spReady(_potIm);
-  if(_potClip){ ctx.save(); potSilPath(); ctx.clip(); }
-  for(var i=0;i<G.fruits.length;i++) drawFruit(G.fruits[i]);
-  if(_potClip){ ctx.restore(); }
-  // rings (art) else stroke
-  var rim=_spr('fx/ring_thick'), rimOk=_spReady(rim);
-  for(i=0;i<G.rings.length;i++){ var r=G.rings[i];
-    if(rimOk){ ctx.save(); ctx.globalAlpha=Math.max(0,r.life)*0.85; ctx.globalCompositeOperation='lighter'; var rd=r.r*2.2; try{ ctx.drawImage(rim,r.x-rd/2,r.y-rd/2,rd,rd); }catch(e){} ctx.restore(); }
-    else { ctx.globalAlpha=Math.max(0,r.life)*0.5; ctx.strokeStyle='#f5d38a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,7); ctx.stroke(); } } ctx.globalAlpha=1;
-  // celebratory FX sprites (companion bloom)
-  if(G.fxb){ for(i=0;i<G.fxb.length;i++){ var b=G.fxb[i]; var bim=_spr(b.sp); if(!_spReady(bim))continue;
-    var bf=b.t/b.dur, ba=(bf<0.2?bf/0.2:1-(bf-0.2)/0.8), bsc=0.55+bf*0.75; ctx.save(); ctx.globalAlpha=Math.max(0,ba); ctx.globalCompositeOperation='lighter';
-    var bh=b.h*bsc, bs=bh/bim.naturalHeight, bw=bim.naturalWidth*bs; try{ ctx.drawImage(bim,b.x-bw/2,b.y-bh/2,bw,bh); }catch(e){} ctx.restore(); } }
-  // particles
-  for(i=0;i<G.parts.length;i++){ var p=G.parts[i]; ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(p.x,p.y,3,0,7); ctx.fill(); } ctx.globalAlpha=1;
-  // overgrowth vine danger line
-  drawDanger();
-  // drop guide + ghost seed
-  if(G.phase==='play') drawDropper();
-  // floats
-  ctx.textAlign='center'; ctx.font='800 17px system-ui';
-  for(i=0;i<G.floats.length;i++){ var f=G.floats[i]; ctx.globalAlpha=Math.max(0,Math.min(1,f.life)); ctx.fillStyle='#f5ebd0'; ctx.fillText(f.txt,f.x,f.y); } ctx.globalAlpha=1;
-  ctx.restore();
-  if(G.flash>0){ ctx.save(); ctx.globalAlpha=Math.min(0.6,G.flash); ctx.fillStyle='#fff4c8'; ctx.fillRect(0,0,VW,VH); ctx.restore(); }
-  // HUD
-  ctx.textAlign='left'; ctx.fillStyle='#e8dcc8'; ctx.font='800 30px system-ui'; ctx.fillText(''+G.score, 18, 42);
-  ctx.font='700 12px system-ui'; ctx.fillStyle='#8a9178'; ctx.fillText(G.mode==='daily'?'DAILY POT':G.mode==='zen'?'ZEN POT':'CLASSIC', 20, 58);
-  // next queue (top-right). The wells plate is anchored to the corner and the
-  // minis are pinned to the MEASURED well centers in the art (0.376,0.573)
-  // and (0.737,0.59 of the plate rect) — Stephen 7/17: the pieces were not
-  // lining up with their slots (plate hung off-screen, minis at fixed spots).
-  var nw=_spr('ui/next_wells');
-  if(_spReady(nw)){
-    var nwh=56, nws=nwh/nw.naturalHeight, nww=nw.naturalWidth*nws;
-    var nx=VW-14-nww, ny=14;
-    ctx.save(); ctx.globalAlpha=0.95; try{ ctx.drawImage(nw, nx, ny, nww, nwh); }catch(e){} ctx.restore();
-    drawMini(nx+nww*0.737, ny+nwh*0.59,  G.queue[0], 0.5);
-    drawMini(nx+nww*0.376, ny+nwh*0.573, G.queue[1], 0.4);
-    ctx.textAlign='right'; ctx.fillStyle='#8a9178'; ctx.font='700 11px system-ui'; ctx.fillText('NEXT', nx-8, 30);
-  } else {
-    ctx.textAlign='right'; ctx.fillStyle='#8a9178'; ctx.font='700 11px system-ui'; ctx.fillText('NEXT', VW-16, 30);
-    drawMini(VW-40, 44, G.queue[0], 0.5); drawMini(VW-84, 44, G.queue[1], 0.4);
-  }
-}
-function drawPot(){
-  var im=_spr('pot/pot_'+seasonNm());
-  if(_spReady(im)){ var x0=WX0-40, x1=WX1+40, y0=DANGER-12, y1=FLOOR+30;
-    try{ ctx.drawImage(im, x0, y0, x1-x0, y1-y0); }catch(e){} return; }
-  ctx.save();
-  // pot body
-  ctx.fillStyle='#7a4a26'; ctx.beginPath(); ctx.moveTo(WX0-10,DANGER+8); ctx.lineTo(WX1+10,DANGER+8); ctx.lineTo(WX1-4,FLOOR+18); ctx.lineTo(WX0+4,FLOOR+18); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='#8a5a2b'; ctx.beginPath(); ctx.moveTo(WX0-6,DANGER+10); ctx.lineTo(WX1+6,DANGER+10); ctx.lineTo(WX1-6,FLOOR+12); ctx.lineTo(WX0+6,FLOOR+12); ctx.closePath(); ctx.fill();
-  // rim
-  ctx.fillStyle='#9a6a36'; ctx.fillRect(WX0-14,DANGER-2,WX1-WX0+28,16);
-  // inner dark
-  ctx.fillStyle='rgba(10,8,5,0.55)'; ctx.fillRect(WX0,DANGER+12,WX1-WX0,FLOOR-DANGER-8);
-  // soil at bottom
-  ctx.fillStyle='#3a2a18'; ctx.fillRect(WX0,FLOOR-10,WX1-WX0,14);
-  ctx.restore();
-}
-var _VINE=['vine/vine_calm','vine/vine_stirring','vine/vine_warning','vine/vine_overflow'];
-function drawDanger(){ var y=DANGER, pulse=0.5+0.5*Math.sin(G.t*(3+G.warn*8));
-  // overgrowth vine cross-fade (art) else procedural line
-  var t=Math.min(3, G.warn*1.6 + Math.min(1.6,G.overTime)*1.0);
-  var i0=Math.floor(t), i1=Math.min(3,i0+1), fr=t-i0;
-  var im0=_spr(_VINE[i0]), im1=_spr(_VINE[i1]);
-  if(_spReady(im0)){ var vw=WX1-WX0+64;
-    function _vine(im,al){ if(!_spReady(im)||al<=0.01)return; var s=vw/im.naturalWidth, vh=im.naturalHeight*s; ctx.save(); ctx.globalAlpha=al; try{ ctx.drawImage(im, WX0-32, DANGER-vh*0.62, vw, vh); }catch(e){} ctx.restore(); }
-    _vine(im0, 1); _vine(im1, fr); return; }
-  ctx.save(); ctx.globalAlpha=0.35+G.warn*0.5;
-  ctx.strokeStyle=G.warn>0.15?('rgba('+Math.round(150+G.warn*105)+','+Math.round(120-G.warn*60)+',60,1)'):'rgba(120,160,80,0.8)';
-  ctx.lineWidth=3; ctx.beginPath();
-  for(var x=WX0-10;x<=WX1+10;x+=16){ ctx.lineTo(x, y+Math.sin(x*0.15+G.t*2)*3); } ctx.stroke();
-  // little leaves along the vine
-  ctx.fillStyle=ctx.strokeStyle; for(var x2=WX0;x2<=WX1;x2+=40){ ctx.globalAlpha=(0.4+G.warn*0.5)*pulse; ctx.beginPath(); ctx.ellipse(x2,y-3,5,2.6,0.5,0,7); ctx.fill(); }
-  ctx.restore();
-}
-function drawDropper(){ var T=TIERS[G.cur], x=Math.max(WX0+T.r,Math.min(WX1-T.r,G.dropX));
-  if(SET.guide){ ctx.save(); ctx.globalAlpha=G.canDrop?0.28:0.12; ctx.strokeStyle='#e8dcc8'; ctx.setLineDash([4,8]); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,DROPY+T.r); ctx.lineTo(x,FLOOR); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
-  // hovering seed on a beam of light (art beam else gradient)
-  ctx.save(); ctx.globalAlpha=G.canDrop?1:0.4;
-  var bm=_spr('fx/beam');
-  if(_spReady(bm)){ ctx.save(); ctx.globalAlpha=(G.canDrop?0.55:0.22); var bw=T.r*2.6; try{ ctx.drawImage(bm, x-bw/2, -6, bw, DROPY+T.r); }catch(e){} ctx.restore(); }
-  else { var beam=ctx.createLinearGradient(0,0,0,DROPY); beam.addColorStop(0,'rgba(200,168,75,0)'); beam.addColorStop(1,'rgba(200,168,75,0.12)'); ctx.fillStyle=beam; ctx.fillRect(x-T.r,0,T.r*2,DROPY); }
-  var bob=Math.sin(G.t*3)*3; drawFruitAt(x,DROPY+bob,G.cur,1); ctx.restore();
-}
-function shapePath(o,scale){ var r=o.r*scale, sh=TIERS[o.tier].shape; return {r:r,sh:sh}; }
-function drawFruit(f){ drawFruitAt(f.x,f.y,f.tier,f.sq); }
-function drawFruitAt(x,y,tier,sq){ var T=TIERS[tier], r=T.r;
-  // painted tier sprite (art) — squash transform preserved; procedural shapes are the fallback
-  var _im=_spr('tiers/tier'+tier+'_idle');
-  if(_spReady(_im)){ ctx.save(); ctx.translate(x,y); ctx.scale(sq,2-sq);
-    var _tw=2*r*1.16, _s=_tw/_im.naturalWidth, _th=_im.naturalHeight*_s, _mh=2*r*1.72;
-    if(_th>_mh){ _s=_mh/_im.naturalHeight; _th=_mh; _tw=_im.naturalWidth*_s; }
-    try{ ctx.drawImage(_im,-_tw/2,-_th/2,_tw,_th); }catch(e){} ctx.restore(); return; }
-  ctx.save(); ctx.translate(x,y); ctx.scale(sq, 2-sq);
-  ctx.shadowColor='rgba(0,0,0,0.4)'; ctx.shadowBlur=8; ctx.shadowOffsetY=4;
-  if(T.shape==='blossom'){ ctx.fillStyle=T.body; for(var k=0;k<6;k++){ var a=Math.PI*2*k/6; ctx.beginPath(); ctx.ellipse(Math.cos(a)*r*0.5,Math.sin(a)*r*0.5,r*0.55,r*0.34,a,0,7); ctx.fill(); } ctx.shadowBlur=0; ctx.fillStyle=T.core; ctx.beginPath(); ctx.arc(0,0,r*0.4,0,7); ctx.fill(); }
-  else if(T.shape==='heirloom'){ ctx.fillStyle=T.body; for(var k2=0;k2<8;k2++){ var a2=Math.PI*2*k2/8; ctx.beginPath(); ctx.ellipse(Math.cos(a2)*r*0.42,Math.sin(a2)*r*0.42,r*0.5,r*0.3,a2,0,7); ctx.fill(); } for(var k3=0;k3<6;k3++){ var a3=Math.PI*2*k3/6+0.4; ctx.fillStyle='#e0c268'; ctx.beginPath(); ctx.ellipse(Math.cos(a3)*r*0.28,Math.sin(a3)*r*0.28,r*0.32,r*0.2,a3,0,7); ctx.fill(); } ctx.shadowBlur=0; ctx.fillStyle=T.core; ctx.beginPath(); ctx.arc(0,0,r*0.3,0,7); ctx.fill(); ctx.fillStyle='#fff4cf'; ctx.beginPath(); ctx.arc(0,0,r*0.14,0,7); ctx.fill(); }
-  else if(T.shape==='bud'){ ctx.fillStyle=T.core; ctx.beginPath(); ctx.ellipse(0,r*0.2,r*0.8,r*0.95,0,0,7); ctx.fill(); ctx.fillStyle=T.body; ctx.beginPath(); ctx.moveTo(0,-r); ctx.quadraticCurveTo(r*0.8,-r*0.2,0,r*0.6); ctx.quadraticCurveTo(-r*0.8,-r*0.2,0,-r); ctx.fill(); ctx.shadowBlur=0; }
-  else if(T.shape==='sprout'){ ctx.fillStyle=T.core; ctx.beginPath(); ctx.arc(0,r*0.3,r*0.7,0,7); ctx.fill(); ctx.shadowBlur=0; ctx.fillStyle=T.body; ctx.beginPath(); ctx.ellipse(-r*0.35,-r*0.3,r*0.5,r*0.28,-0.6,0,7); ctx.ellipse(r*0.35,-r*0.3,r*0.5,r*0.28,0.6,0,7); ctx.fill(); }
-  else if(T.shape==='leaf'){ ctx.fillStyle=T.body; ctx.beginPath(); ctx.ellipse(0,0,r*0.7,r,0.2,0,7); ctx.fill(); ctx.shadowBlur=0; ctx.strokeStyle=T.core; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-r*0.8); ctx.lineTo(0,r*0.8); ctx.stroke(); }
-  else if(T.shape==='seed'){ ctx.fillStyle=T.body; ctx.beginPath(); ctx.ellipse(0,0,r*0.7,r,0.3,0,7); ctx.fill(); ctx.shadowBlur=0; ctx.fillStyle=T.core; ctx.beginPath(); ctx.ellipse(0,r*0.15,r*0.35,r*0.55,0.3,0,7); ctx.fill(); }
-  else { // round (berry/fruit)
-    ctx.fillStyle=T.body; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); ctx.shadowBlur=0; ctx.fillStyle=T.core; ctx.beginPath(); ctx.arc(0,0,r*0.4,0,7); ctx.fill();
-    if(tier===6){ ctx.fillStyle='rgba(0,0,0,0.12)'; for(var s=0;s<6;s++){ var sa=Math.PI*2*s/6; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r*0.9,sa-0.02,sa+0.02); ctx.stroke?0:0; ctx.lineTo(0,0); } }
-  }
-  // rim light
-  ctx.shadowBlur=0; ctx.fillStyle='rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(-r*0.34,-r*0.4,r*0.2,0,7); ctx.fill();
-  ctx.restore();
-}
-function drawMini(x,y,tier,scale){ var T=TIERS[tier]; var r=Math.min(16,T.r*scale);
-  var im=_spr('tiers/tier'+tier+'_idle');
-  if(_spReady(im)){ var d=r*2.3, s=d/Math.max(im.naturalWidth,im.naturalHeight), w=im.naturalWidth*s, h=im.naturalHeight*s; try{ ctx.drawImage(im,x-w/2,y-h/2,w,h); }catch(e){} return; }
-  ctx.save(); ctx.translate(x,y); ctx.fillStyle=T.body; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); ctx.fillStyle=T.core; ctx.beginPath(); ctx.arc(0,0,r*0.4,0,7); ctx.fill(); ctx.restore(); }
+/* ===== render: a planter with a glass front on a potting bench =====
+   Three layers: baked pot behind, seeds, baked rim and glass in front (assets/look/).
+   Nothing here touches the rules: it only reads G, and keeps its own springs beside it. */
+var LK={}, LKV='lk1';
+function lk(n){ if(!LK[n]){ var im=new Image(); im.src='assets/look/'+n+'.webp?v='+LKV; LK[n]=im; } return LK[n]; }
+var RM=false; try{ var _rmq=window.matchMedia('(prefers-reduced-motion: reduce)'); RM=_rmq.matches; if(_rmq.addEventListener)_rmq.addEventListener('change',function(e){ RM=e.matches; }); }catch(e){}
+var W=412, H=800, WIDE=false, PX=2, SAFE=0, V={s:0.8,x:0,y:0}, VT={s:0.8,x:0,y:0}, clock=0;
+var QS=[2.5,2,1.5], qi=0, qAcc=0, qN=0, PMAX=150;
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function ease(t){ t=clamp(t,0,1); return t*t*(3-2*t); }
+function outBack(t){ t=clamp(t,0,1)-1; return t*t*(2.7*t+1.7)+1; }
+function cvs(w,h){ var c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; }
 
-/* ===== ladder preview (title) ===== */
-function drawLadder(){ var host=$('ladder'); host.innerHTML='';
-  for(var i=0;i<TIERS.length;i++){ (function(t){ var c=document.createElement('canvas'); c.width=34; c.height=34; host.appendChild(c);
-    var g=c.getContext('2d'); g.save(); g.translate(17,17); var save=ctx; ctx=g; var T=TIERS[t]; var pr=T.r; TIERS[t]={n:T.n,r:13,core:T.core,body:T.body,sc:T.sc,shape:T.shape}; drawFruitAt(0,0,t,1); TIERS[t].r=pr; ctx=save; g.restore(); })(i); }
+/* ---------- size and camera ---------- */
+function resize(){
+  W=Math.round(_vvW()); H=Math.round(_vvH()); WIDE=W/H>0.86;
+  try{ SAFE=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st'))||0; }catch(e){}
+  PX=Math.min(window.devicePixelRatio||1, QS[qi], 2600/Math.max(W,H), 1200/Math.min(W,H)); if(!(PX>0))PX=1;
+  var cw=Math.round(W*PX), ch=Math.round(H*PX);
+  if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; cv.style.width=W+'px'; cv.style.height=H+'px'; }
+  var ui=$('ui'); if(ui){ ui.style.width=W+'px'; ui.style.height=H+'px'; ui.className=WIDE?'wide':'tall'; }
+  aim(true); bakeSeeds();
 }
+/* where the pot stands on the screen: s = css px for one game unit, x and y = the css place of game point 0,0 */
+function viewFor(id){ var s,x,y,top;
+  if(id==='s-go'&&!WIDE){ var bd=document.querySelector('#s-go .board'), bt=bd?bd.getBoundingClientRect().top:0; if(bt>120){ s=Math.min((bt-SAFE+6)/1040,W/500); return {s:s,x:W/2-270*s,y:bt+14-1046*s}; } }
+  if(id==='s-play'||id==='s-go'){
+    if(WIDE){ s=H/938; x=(id==='s-go'?Math.max(272*s,(W-566)/2):W/2)-270*s; y=H-1044*s; }
+    else { top=SAFE+62; s=Math.min(W/514,(H-top-6)/(1046-108)); y=top-108*s; y+=(H-6-(1046*s+y))*0.55; x=W/2-270*s; }
+    return {s:s,x:x,y:y}; }
+  var gap=$('t-gap'), a=0, b=H;
+  if(!WIDE&&gap&&gap.offsetParent!==null){ var r=gap.getBoundingClientRect(); a=r.top; b=r.bottom; VG.a=a; VG.b=b; }
+  else if(!WIDE&&VG.b){ a=VG.a; b=VG.b; }
+  if(WIDE){ s=H/962; return {s:s,x:W/2-270*s,y:H-1042*s}; }
+  s=Math.min((b-a+38)/944, W/500); return {s:s,x:W/2-270*s,y:b+38-1046*s};
+}
+var VG={a:0,b:0}, aimN=0;
+function aim(now){ VT=viewFor(curScreen); if(now||RM){ V.s=VT.s; V.x=VT.x; V.y=VT.y; } }
+
+/* ---------- things painted once ---------- */
+var SP={};
+function soft(size,stops){ var c=cvs(size,size), g=c.getContext('2d'), r=g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2), i; for(i=0;i<stops.length;i+=2)r.addColorStop(stops[i],stops[i+1]); g.fillStyle=r; g.fillRect(0,0,size,size); return c; }
+function bakeOnce(){ var g,c,i,k;
+  SP.glow=soft(128,[0,'rgba(255,226,160,1)',0.25,'rgba(255,206,120,.55)',0.6,'rgba(255,170,70,.14)',1,'rgba(255,160,60,0)']);
+  SP.white=soft(96,[0,'rgba(255,255,245,1)',0.2,'rgba(255,246,214,.75)',0.55,'rgba(255,220,150,.16)',1,'rgba(255,220,150,0)']);
+  SP.dark=soft(128,[0,'rgba(22,12,8,1)',0.45,'rgba(22,12,8,.72)',0.75,'rgba(22,12,8,.26)',1,'rgba(22,12,8,0)']);
+  SP.red=soft(128,[0,'rgba(255,60,20,0)',0.42,'rgba(230,48,20,.05)',0.7,'rgba(200,30,14,.36)',1,'rgba(130,12,8,.82)']);
+  SP.ember=soft(128,[0,'rgba(255,92,34,.95)',0.3,'rgba(240,58,22,.55)',0.65,'rgba(190,30,12,.16)',1,'rgba(150,16,8,0)']);
+  SP.dust=soft(64,[0,'rgba(176,122,78,.75)',0.45,'rgba(150,100,62,.42)',1,'rgba(140,92,58,0)']);
+  /* a four point glint */
+  c=cvs(64,64); g=c.getContext('2d'); g.translate(32,32); g.drawImage(SP.white,-15,-15,30,30); g.fillStyle='#fffbe6';
+  for(i=0;i<4;i++){ g.rotate(Math.PI/2); g.beginPath(); g.moveTo(0,-31); g.quadraticCurveTo(2.2,-4,7,0); g.lineTo(-7,0); g.quadraticCurveTo(-2.2,-4,0,-31); g.fill(); } SP.glint=c;
+  /* crumbs of soil */
+  SP.soil=[]; for(k=0;k<3;k++){ c=cvs(28,28); g=c.getContext('2d'); g.translate(14,14); var rg=g.createRadialGradient(-4,-5,1,0,0,12); rg.addColorStop(0,['#7E5637','#6A4529','#8A6240'][k]); rg.addColorStop(0.5,['#4F321D','#432917','#573922'][k]); rg.addColorStop(1,'#26160B'); g.fillStyle=rg; g.beginPath(); for(i=0;i<9;i++){ var a=i/9*6.283, rr=8+((i*7+k*5)%5); g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*(0.8+k*0.1)); } g.closePath(); g.fill(); SP.soil.push(c); }
+  SP.ring=soft(256,[0,'rgba(255,236,180,0)',0.70,'rgba(255,214,130,0)',0.83,'rgba(255,224,150,.50)',0.90,'rgba(255,250,225,1)',0.95,'rgba(255,214,130,.40)',1,'rgba(255,200,110,0)']);
+  c=cvs(256,256); g=c.getContext('2d'); g.translate(128,128); for(i=0;i<12;i++){ g.save(); g.rotate(i*0.5236+(i%2)*0.06); var ry=g.createLinearGradient(0,0,(i%2?96:126),0); ry.addColorStop(0,'rgba(255,238,180,0)'); ry.addColorStop(0.35,'rgba(255,232,160,.75)'); ry.addColorStop(1,'rgba(255,205,110,0)'); g.fillStyle=ry; g.beginPath(); g.moveTo(8,0); g.lineTo(126,-13); g.lineTo(126,13); g.closePath(); g.fill(); g.restore(); } SP.rays=c;
+  SP.crumb=soft(24,[0,'#B98458',0.5,'#8A5A38',0.8,'rgba(96,58,32,.9)',1,'rgba(80,46,26,0)']);
+  /* petals, one per colour */
+  SP.petal={}; ['#E9B565','#A8DE63','#8CC63F','#A97BD0','#B99BD8','#C46A4A','#F6B02C','#FFD45A','#FFC9DA','#FFFFFF','#F0A03C','#D9662B'].forEach(function(col){ c=cvs(40,28); g=c.getContext('2d'); g.translate(20,14); g.fillStyle=col; g.beginPath(); g.moveTo(-17,0); g.bezierCurveTo(-8,-13,10,-12,17,-1); g.bezierCurveTo(10,11,-8,12,-17,0); g.fill();
+    g.globalCompositeOperation='source-atop'; var lg=g.createLinearGradient(0,-12,0,12); lg.addColorStop(0,'rgba(255,250,225,.55)'); lg.addColorStop(0.5,'rgba(255,240,210,0)'); lg.addColorStop(1,'rgba(70,25,20,.38)'); g.fillStyle=lg; g.fillRect(-20,-14,40,28); g.strokeStyle='rgba(90,40,20,.25)'; g.lineWidth=1.4; g.beginPath(); g.moveTo(-14,0); g.quadraticCurveTo(0,-2,14,0); g.stroke(); SP.petal[col]=c; });
+  /* a column of light, wide at the foot */
+  c=cvs(128,256); g=c.getContext('2d'); var im=g.createImageData(128,256), d=im.data, x,y; for(y=0;y<256;y++)for(x=0;x<128;x++){ var u=Math.abs(x-63.5)/64, v=y/255, al=Math.pow(Math.max(0,1-u*u),2.2)*(0.55+0.45*v)*Math.min(1,v*5)*(1-Math.pow(v,14)); al*=0.86+0.14*Math.sin(x*0.42)*Math.sin(x*0.17+1); i=(y*128+x)*4; d[i]=255; d[i+1]=232; d[i+2]=172; d[i+3]=255*al; } g.putImageData(im,0,0); SP.beam=c;
+  bakeGlass();
+}
+/* the pane: soft dark at both sides, one broad shine and one thin, a lit edge. World window 70..470 by 205..955, two dots to a unit. */
+var GX=70, GY=205, GW=400, GH=750;
+function panePath(g,i){ var x0=84+i,x1=456-i,y0=222,y1=943-i,r=46-i*0.6; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y0); g.lineTo(x1,y1-r); g.quadraticCurveTo(x1,y1,x1-r,y1); g.lineTo(x0+r,y1); g.quadraticCurveTo(x0,y1,x0,y1-r); g.closePath(); }
+function bakeGlass(){ var k=1.5, c=cvs(GW*k,GH*k), g=c.getContext('2d'), l; g.scale(k,k); g.translate(-GX,-GY); g.save(); panePath(g,0); g.clip();
+  l=g.createLinearGradient(84,0,136,0); l.addColorStop(0,'rgba(30,16,10,.52)'); l.addColorStop(0.45,'rgba(30,16,10,.17)'); l.addColorStop(1,'rgba(30,16,10,0)'); g.fillStyle=l; g.fillRect(84,200,60,760);
+  l=g.createLinearGradient(456,0,392,0); l.addColorStop(0,'rgba(30,16,10,.60)'); l.addColorStop(0.45,'rgba(30,16,10,.20)'); l.addColorStop(1,'rgba(30,16,10,0)'); g.fillStyle=l; g.fillRect(386,200,72,760);
+  l=g.createLinearGradient(0,222,0,262); l.addColorStop(0,'rgba(30,16,10,.40)'); l.addColorStop(1,'rgba(30,16,10,0)'); g.fillStyle=l; g.fillRect(84,222,372,44);
+  /* shines, slanted, soft at both ends */
+  function shine(x,w,y0,y1,a){ g.save(); g.beginPath(); g.moveTo(x+(y1-y0)*0.10,y0); g.lineTo(x+w+(y1-y0)*0.10,y0); g.lineTo(x+w,y1); g.lineTo(x,y1); g.closePath(); var q=g.createLinearGradient(0,y0,0,y1); q.addColorStop(0,'rgba(236,250,246,'+a+')'); q.addColorStop(0.55,'rgba(236,250,246,'+a*0.6+')'); q.addColorStop(1,'rgba(236,250,246,0)'); g.fillStyle=q; g.fill(); g.restore(); }
+  shine(100,40,226,760,0.23); shine(150,10,226,660,0.20); shine(398,20,260,900,0.10);
+  g.restore();
+  l=g.createLinearGradient(84,222,456,943); l.addColorStop(0,'rgba(221,243,238,.75)'); l.addColorStop(0.35,'rgba(221,243,238,.22)'); l.addColorStop(0.7,'rgba(221,243,238,.10)'); l.addColorStop(1,'rgba(221,243,238,.42)'); g.strokeStyle=l; g.lineWidth=2.2; panePath(g,3); g.stroke();
+  SP.pane=c; }
+
+/* ---------- the seeds: painted art, one light for all of them ---------- */
+/* src = the good part of each painting (the berry's file carries a sliver of another plant at its foot) */
+var CROP={5:[2,2,202,210]}, SEEDS=[], SB=0;
+var EDGE=['#2A1206','#10240A','#10240A','#1C0C2C','#2B1338','#1A0A05','#3E1B04','#4A2203'];
+var LEAFY={1:1,2:1,3:1,4:1,7:1};
+/* the great bloom's file ends flat at its right side: the same painting, turned one petal, finishes the tips behind it */
+function seedArt(t){ var im=_spr('tiers/tier'+t+'_idle'); if(t!==7||!_spReady(im))return im; if(!SP.b7){ var c=cvs(268,256), g=c.getContext('2d'); g.save(); g.beginPath(); g.rect(230,72,38,124); g.clip(); g.translate(134,125); g.rotate(-Math.PI/4); g.drawImage(im,-134,-125); g.restore(); g.drawImage(im,0,0); c.complete=true; c.naturalWidth=268; c.naturalHeight=256; SP.b7=c; } return SP.b7; }
+function goPic(t){ var c=seedArt(t); try{ if(c.toDataURL)return c.toDataURL(); }catch(e){} return 'assets/tiers/tier'+t+'_idle.png?v='+ART_V; }
+function seedBox(t){ var im=seedArt(t), c=CROP[t]||[2,2,im.naturalWidth-4,im.naturalHeight-4], r=TIERS[t].r, k=2*r*1.225/Math.sqrt(c[2]*c[3]), m=2*r*1.42/Math.max(c[2],c[3]); if(k>m)k=m; return {c:c,w:c[2]*k,h:c[3]*k}; }
+function bakeSeed(t,px){ var im=seedArt(t); if(!_spReady(im))return null; var b=seedBox(t), pad=5, w=(b.w+pad*2)*px, h=(b.h+pad*2)*px, r=TIERS[t].r;
+  var c=cvs(w,h), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.scale(px,px); g.translate(pad,pad);
+  g.drawImage(im,b.c[0],b.c[1],b.c[2],b.c[3],0,0,b.w,b.h);
+  /* the outline a hair wider than the painting, which also closes the pinholes inside it */
+  var fat=cvs(w,h), n=fat.getContext('2d'), i, e=1.6; n.imageSmoothingQuality='high'; n.scale(px,px); for(i=0;i<10;i++)n.drawImage(im,b.c[0],b.c[1],b.c[2],b.c[3],pad+Math.cos(i*0.6283)*e,pad+Math.sin(i*0.6283)*e,b.w,b.h);
+  function tint(src,col,o){ var m=cvs(w,h), q=m.getContext('2d'); q.drawImage(src,0,0); if(o){ q.globalCompositeOperation='destination-out'; q.drawImage(src,o*px,o*px); } q.globalCompositeOperation='source-in'; q.fillStyle=col; q.fillRect(0,0,w,h); return m; }
+  g.globalCompositeOperation='source-atop'; var x=b.w/2,y=b.h/2,l;
+  l=g.createRadialGradient(x-r*0.45,y-r*0.55,r*0.1,x,y,r*1.45); l.addColorStop(0,'rgba(255,236,180,.30)'); l.addColorStop(0.4,'rgba(255,214,140,.06)'); l.addColorStop(0.72,'rgba(60,24,16,.10)'); l.addColorStop(1,'rgba(46,18,14,.46)'); g.fillStyle=l; g.fillRect(-pad,-pad,w,h);
+  /* the dark ones are lifted off the soil: a warm wash and a brighter lamp edge */
+  if(t===5||t===3||t===0){ l=g.createRadialGradient(x-r*0.3,y-r*0.4,r*0.1,x,y,r*1.2); var hue=t===3?'214,178,255':'255,186,120'; l.addColorStop(0,'rgba('+hue+','+(t===5?'.17':'.26')+')'); l.addColorStop(1,'rgba('+hue+',.05)'); g.fillStyle=l; g.fillRect(-pad,-pad,w,h); }
+  if(t===4){ g.fillStyle='rgba(255,226,236,.24)'; g.fillRect(-pad,-pad,w,h); }
+  /* the lamp catches the upper left edge, a little night on the lower right, and a thin deep line all round */
+  g.globalAlpha=t===5||t===3?0.92:0.62; g.drawImage(tint(fat,'#FFEDB8',e+Math.max(0.8,r*0.035)),-pad,-pad,w/px,h/px); g.globalAlpha=t===5?0.75:t===3?0.45:0.16; g.drawImage(tint(fat,'#9FC0DE',-e-Math.max(0.6,r*0.03)),-pad,-pad,w/px,h/px); g.globalAlpha=1;
+  g.globalCompositeOperation='destination-over'; g.drawImage(tint(fat,EDGE[t]),-pad,-pad,w/px,h/px);
+  g.globalCompositeOperation='source-over';
+  /* the shadow is the same outline, filled brown and blurred */
+  var s=cvs((b.w+r*0.9)*px*0.5,(b.h+r*0.9)*px*0.5), q=s.getContext('2d'), far=4000; q.scale(px*0.5,px*0.5); q.shadowColor='rgba(34,15,8,.95)'; q.shadowBlur=Math.max(3,r*0.2)*px*0.5; q.shadowOffsetX=far*px*0.5; q.drawImage(im,b.c[0],b.c[1],b.c[2],b.c[3],r*0.45-far,r*0.45,b.w,b.h);
+  return {c:c,w:b.w+pad*2,h:b.h+pad*2,s:s,sw:b.w+r*0.9,sh:b.h+r*0.9}; }
+function bakeSeeds(){ var s=viewFor('s-play').s*PX*1.12; if(Math.abs(s-SB)<0.02&&SEEDS.length===8&&SEEDS.every(Boolean))return; SB=s; for(var t=0;t<8;t++)SEEDS[t]=bakeSeed(t,s); }
+function seedSp(t){ if(!SEEDS[t]&&_spReady(seedArt(t)))SEEDS[t]=bakeSeed(t,SB||2); return SEEDS[t]; }
+
+/* small life of its own for each kind: x scale, y scale, tilt */
+var IDL={sx:1,sy:1,a:0};
+function idle(t,ph){ var c=clock+ph*1.7; IDL.sx=1; IDL.sy=1; IDL.a=0; if(RM)return IDL;
+  if(t===0)IDL.a=Math.sin(c*1.6)*0.05*(Math.sin(c*0.5)>0.4?1:0.2);
+  else if(t===1){ IDL.a=Math.sin(c*1.9)*0.07; IDL.sy=1+Math.sin(c*3.8)*0.018; }
+  else if(t===2){ IDL.sx=1+Math.sin(c*1.5)*0.03; IDL.a=Math.sin(c*0.9)*0.04; }
+  else if(t===3){ IDL.sx=1+Math.sin(c*1.7)*0.022; IDL.sy=1-Math.sin(c*1.7)*0.022; }
+  else if(t===4){ var b=Math.sin(c*1.3)*0.028; IDL.sx=1+b; IDL.sy=1+b; IDL.a=Math.sin(c*0.6)*0.06; }
+  else if(t===5){ IDL.sx=1+Math.sin(c*1.1)*0.01; IDL.sy=1-Math.sin(c*1.1)*0.012; }
+  else if(t===6){ IDL.sx=1+Math.sin(c*0.9)*0.012; IDL.sy=1-Math.sin(c*0.9)*0.014; }
+  else { var e=Math.sin(c*1.2)*0.016; IDL.sx=1+e; IDL.sy=1+e; IDL.a=c*0.05%6.283; }
+  return IDL; }
+function seedAt(x,y,t,sx,sy,a,al){ var s=seedSp(t); if(!s)return blob(x,y,t,sx); ctx.save(); if(al!==undefined)ctx.globalAlpha=al; ctx.translate(x,y); if(sx!==1||sy!==1)ctx.scale(sx,sy); if(a)ctx.rotate(a); ctx.drawImage(s.c,-s.w/2,-s.h/2,s.w,s.h); ctx.restore(); }
+function shadeAt(x,y,t,sx,sy,a,al){ var s=seedSp(t); if(!s)return; ctx.save(); ctx.globalAlpha=al; ctx.translate(x,y); if(sx!==1||sy!==1)ctx.scale(sx,sy); if(a)ctx.rotate(a); ctx.drawImage(s.s,-s.sw/2,-s.sh/2,s.sw,s.sh); ctx.restore(); }
+function blob(x,y,t,k){ var T=TIERS[t]; ctx.fillStyle=T.core; ctx.beginPath(); ctx.arc(x,y,T.r*k*1.05,0,7); ctx.fill(); ctx.fillStyle=T.body; ctx.beginPath(); ctx.arc(x-T.r*0.05*k,y-T.r*0.06*k,T.r*0.93*k,0,7); ctx.fill(); }
+
+/* springs beside each seed: squash on a knock, a jolt, a roll. Read by the drawing only. */
+function eye(f){ if(!f.q)f.q={k:0,kv:0,ox:0,oy:0,vx:0,vy:0,a:((f.id*0.7)%1-0.5)*0.5,pv:f.vy,pu:f.vx}; return f.q; }
+function springs(dt,list){ var i,f,q,d; if(!(dt>0))return;
+  for(i=0;i<list.length;i++){ f=list[i]; q=eye(f);
+    d=f.vy-q.pv; if(d<-170){ q.kv+=Math.min(9,-d*0.011); if(d<-520&&f.y>0){ dustAt(f.x,f.y+f.r*0.8,Math.min(6,3+f.tier),f.r); if(!RM)jolt(f.x,f.y,f.r,clamp(-d*0.12*(0.5+f.r/90),40,170)); } } q.pv=f.vy; q.pu=f.vx;
+    q.kv+=(-q.k*420-q.kv*17)*dt; q.k=clamp(q.k+q.kv*dt,-0.16,0.15);
+    q.vx+=(-q.ox*520-q.vx*22)*dt; q.vy+=(-q.oy*520-q.vy*22)*dt; q.ox+=q.vx*dt; q.oy+=q.vy*dt;
+    if(!RM&&Math.abs(f.vx)>9)q.a+=f.vx*dt/f.r*0.85; } }
+function jolt(x,y,r,p){ if(!G)return; for(var i=0;i<G.fruits.length;i++){ var f=G.fruits[i], dx=f.x-x, dy=f.y-y, d=Math.sqrt(dx*dx+dy*dy)||1, reach=r+f.r+26; if(d<2||d>reach)continue; var q=eye(f), m=p*(1-d/reach*0.5); q.vx+=dx/d*m; q.vy+=dy/d*m; q.kv+=m*0.012; } }
+
+/* ---------- bits in the air: one list, never above PMAX ---------- */
+function part(o){ if(!G)return; var P=G.parts; if(P.length>=PMAX)P.shift(); P.push(o); }
+var PETALC=['#E9B565','#A8DE63','#8CC63F','#A97BD0','#B99BD8','#C46A4A','#F6B02C','#FFD45A'];
+function burst(x,y,n,col,tier){ var i,a,sp,r=tier!==undefined?TIERS[tier].r:26, pc=tier!==undefined?PETALC[tier]:'#8CC63F'; if(RM)n=Math.ceil(n/3);
+  for(i=0;i<n;i++){ a=Math.random()*6.283; sp=90+Math.random()*(150+r*2.2); part({k:0,i:i%3,x:x+Math.cos(a)*r*1.15,y:y+Math.sin(a)*r*1.15,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-90,life:0.75+Math.random()*0.35,z:3.2+Math.random()*3.6,a:a,w:Math.random()*10-5}); }
+  for(i=0;i<n;i++){ a=Math.random()*6.283; sp=170+Math.random()*(200+r*2.6); part({k:1,c:pc,x:x+Math.cos(a)*r*1.25,y:y+Math.sin(a)*r*1.25,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,life:1.05+Math.random()*0.4,z:8+Math.random()*5+r*0.08,a:a,w:Math.random()*9-4.5}); } }
+function dustAt(x,y,n,r){ if(RM)return; for(var i=0;i<n;i++)part({k:2,x:x+(Math.random()-0.5)*r*1.4,y:y,vx:(Math.random()-0.5)*70,vy:-18-Math.random()*26,life:0.55,z:9+Math.random()*r*0.4,a:0,w:0}); }
+function drawParts(){ var i,p,al,z,s; for(i=0;i<G.parts.length;i++){ p=G.parts[i]; al=clamp(p.life*2.2,0,1); if(p.x<-400)continue;
+    if(p.k===2){ ctx.globalAlpha=al*0.42; z=p.z*(2.1-p.life); ctx.drawImage(SP.dust,p.x-z,p.y-z,z*2,z*2); continue; }
+    if(p.k===3){ ctx.globalAlpha=al; z=p.z*(0.6+0.4*Math.sin(p.life*16)); ctx.globalCompositeOperation='lighter'; ctx.drawImage(SP.glint,p.x-z,p.y-z,z*2,z*2); ctx.globalCompositeOperation='source-over'; continue; }
+    ctx.save(); ctx.globalAlpha=al; ctx.translate(p.x,p.y); ctx.rotate(p.a); z=p.z;
+    if(p.k===1){ s=SP.petal[p.c]||SP.petal['#FFD45A']; ctx.scale(1,0.45+0.55*Math.abs(Math.cos(p.a*1.3))); ctx.drawImage(s,-z*1.25,-z*0.87,z*2.5,z*1.74); }
+    else ctx.drawImage(SP.crumb,-z*1.15,-z*(0.8+(p.i||0)*0.15),z*2.3,z*(1.6+(p.i||0)*0.3));
+    ctx.restore(); } ctx.globalAlpha=1; }
+
+/* ---------- the season outside: a few drifting bits ---------- */
+var AIR=[];
+function airInit(){ AIR=[]; for(var i=0;i<16;i++)AIR.push({x:(i*0.618)%1,y:(i*0.377)%1,z:0.5+((i*0.29)%1)*0.9,p:i*1.9}); }
+function drawAir(dt,front){ if(RM)return; var se=seasonIdx(), i,a,x,y,s,u=WIDE?1:0.95;
+  for(i=0;i<AIR.length;i++){ a=AIR[i]; if((a.z>1.15)!==front)continue; if(!front||dt>0){ var v=se===1?-0.008:se===3?0.035:0.045; a.y+=v*a.z*dt; a.x+=Math.sin(clock*0.6+a.p)*0.012*dt+(se===1?0:0.006*dt); if(a.y>1.05)a.y=-0.05; if(a.y<-0.05)a.y=1.05; if(a.x>1.05)a.x=-0.05; }
+    x=a.x*W; y=a.y*H; s=a.z*u;
+    if(se===3){ ctx.globalAlpha=front?0.5:0.62; ctx.drawImage(SP.white,x-6*s,y-6*s,12*s,12*s); }
+    else if(se===1){ ctx.globalAlpha=0.35+0.35*Math.sin(clock*1.7+a.p); if(ctx.globalAlpha>0&&ctx.globalAlpha<1)ctx.drawImage(SP.glow,x-9*s,y-9*s,18*s,18*s); }
+    else { ctx.save(); ctx.globalAlpha=front?0.75:0.62; ctx.translate(x,y); ctx.rotate(clock*0.7+a.p); ctx.scale(1,0.4+0.6*Math.abs(Math.sin(clock*0.9+a.p))); var pc=se===0?'#FFC9DA':(i%2?'#F0A03C':'#D9662B'); ctx.drawImage(SP.petal[pc],-10*s,-7*s,20*s,14*s); ctx.restore(); } } ctx.globalAlpha=1; }
+
+/* ---------- the frame ---------- */
+var lampRed=0, dimNow=0;
+function css(){ ctx.setTransform(PX,0,0,PX,0,0); }
+function world(){ ctx.setTransform(PX*V.s,0,0,PX*V.s,PX*(V.x+shx),PX*(V.y+shy)); }
+var shx=0, shy=0;
+var DEMO=[[4,399,857],[2,221,874],[3,139,867],[5,300,848],[2,417,787],[1,116,814],[6,197,782],[3,354,776],[3,131,703],[1,188,694],[1,117,648],[2,291,766],[1,264,724],[6,377,675],[7,244,608],[4,399,565],[0,322,736]].map(function(d,i){ return {tier:d[0],x:d[1],y:d[2],vx:0,vy:0,r:TIERS[d[0]].r,id:i+1,born:-9}; });
+/* upright menus show more of the room, so they have their own wide-angle bake; it also carries the camera move into play */
+function room(){ if(WIDE)return 'wide'; if(curScreen==='s-go')return 'tall'; var inPlay=curScreen==='s-play'||curScreen==='s-go'; return (inPlay&&V.s===VT.s)?'tall':(_spReady(lk('title'))||!inPlay?'title':'tall'); }
+var WASH={spring:['#6E3A62','#2C2040','#4A2430','#96868E'],summer:['#1F5560','#2C3A2A','#4E3410','#9C8C74'],autumn:['#6A2C1C','#3A1E1C','#48240C','#9A806C'],winter:['#17386E','#14284A','#141C2C','#8A8C9E']};
+/* each season has its own evening: one small wash laid over the room, made once */
+function wash(){ var n=seasonNm(), w=WASH[n]||WASH.winter, c=SP['wash'+n], g, l; if(!c){ c=cvs(16,128); g=c.getContext('2d'); l=g.createLinearGradient(0,0,0,128); l.addColorStop(0,w[0]); l.addColorStop(0.55,w[1]); l.addColorStop(1,w[2]); g.fillStyle=l; g.fillRect(0,0,16,128); SP['wash'+n]=c; }
+  ctx.globalCompositeOperation='screen'; ctx.globalAlpha=0.55; ctx.drawImage(c,0,0,W,H); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+function backdrop(){ paintRoom(); wash(); }
+/* on the end card the pot steps back but the room stays where it was during play */
+function paintRoom(){ var rm=room(), b=lk(rm), cam=curScreen==='s-go'&&!WIDE?viewFor('s-play'):V, px=cam.x+270*cam.s, py=cam.y+1000*cam.s, s,x0,y0,w,h,cx;
+  if(_spReady(b)){ if(rm==='wide'){ x0=-790; y0=20; w=2120; h=1060; } else if(rm==='title'){ x0=-240; y0=-800; w=1020; h=2320; } else { x0=0; y0=-60; w=540; h=1220; }
+    cx=270-x0; s=Math.max(cam.s, py/(1000-y0), (H-py)/(h-(1000-y0)), px/cx, (W-px)/(w-cx));
+    ctx.drawImage(b,px-cx*s+shx*0.4,py-(1000-y0)*s+shy*0.4,w*s,h*s); }
+  else { if(!SP.night||SP.nw!==W||SP.nh!==H){ var c=cvs(W/4,H/4), g=c.getContext('2d'), l=g.createLinearGradient(0,0,0,H/4); l.addColorStop(0,'#1E2A3C'); l.addColorStop(0.7,'#2A2430'); l.addColorStop(0.78,'#5A3823'); l.addColorStop(1,'#2E1C12'); g.fillStyle=l; g.fillRect(0,0,W,H); SP.night=c; SP.nw=W; SP.nh=H; } ctx.drawImage(SP.night,0,0,W,H); }
+}
+/* the camera stands still nearly all the time: the bench, the pot and its front are each painted once at
+   screen size for that view and only copied after that. While the camera moves they are drawn directly. */
+var KEEP={}, KK='';
+function still(){ return Math.abs(V.s-VT.s)*600+Math.abs(V.x-VT.x)+Math.abs(V.y-VT.y)<0.6; }
+function layers(){ if(still()){ V.s=VT.s; V.x=VT.x; V.y=VT.y; } else return null;
+  var n=seasonNm(), k=[curScreen==='s-title',V.s.toFixed(4),V.x.toFixed(1),V.y.toFixed(1),W,H,PX,n,_spReady(lk(n+'_back')),_spReady(lk(n+'_front')),_spReady(lk('wall')),SEEDS.filter(Boolean).length,room(),_spReady(lk(room()))].join();
+  if(k!==KK){ KK=k; var real=ctx, sx=shx, sy=shy; shx=shy=0; ['bg','back','front'].forEach(function(q){ var c=KEEP[q]; if(!c)c=KEEP[q]=document.createElement('canvas'); if(c.width!==cv.width||c.height!==cv.height){ c.width=cv.width; c.height=cv.height; } ctx=c.getContext('2d'); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height); ctx.imageSmoothingQuality='high'; if(q==='bg'){ css(); backdrop(); world(); potShade(); } else { world(); if(q==='back')drawPotBack(); else drawPotFront(); } }); ctx=real; shx=sx; shy=sy; }
+  return KEEP; }
+function lay(c,margin){ ctx.setTransform(1,0,0,1,0,0); if(!shx&&!shy){ ctx.drawImage(c,0,0); return; } var m=margin?1.03:1; ctx.drawImage(c,shx*PX*(margin?0.4:1)-(m-1)/2*c.width,shy*PX*(margin?0.4:1)-(m-1)/2*c.height,c.width*m,c.height*m); }
+/* a soft dark behind the pot lifts it off the greenhouse; a pool of shade under it sets it on the bench */
+function potShade(){ ctx.globalAlpha=0.62; ctx.drawImage(SP.dark,-190,-60,920,1180); ctx.globalAlpha=0.85; ctx.drawImage(SP.dark,20,985,560,112); ctx.globalAlpha=1; }
+function drawPotBack(){ var im=lk(seasonNm()+'_back');
+  if(_spReady(im)){ ctx.drawImage(im,-10,110,560,940); hollow(); return; }
+  if(!SP.plain){ var c=cvs(560,940), g=c.getContext('2d'), l; g.translate(10,-110); l=g.createLinearGradient(20,0,520,0); l.addColorStop(0,'#B0592F'); l.addColorStop(0.25,'#D98652'); l.addColorStop(1,'#7A3A1E'); g.fillStyle=l; g.beginPath(); g.moveTo(22,160); g.lineTo(518,160); g.lineTo(500,300); g.lineTo(440,1010); g.lineTo(100,1010); g.lineTo(40,300); g.closePath(); g.fill(); l=g.createLinearGradient(84,200,456,940); l.addColorStop(0,'#5A3823'); l.addColorStop(1,'#2E1C12'); g.fillStyle=l; panePath(g,0); g.fill(); g.fillStyle='#3A2415'; g.fillRect(90,898,360,44); SP.plain=c; }
+  ctx.drawImage(SP.plain,-10,110,560,940); }
+/* the lamp reaches in from the upper left and warms the back wall; the corners stay deep */
+function hollow(){ ctx.save(); panePath(ctx,0); ctx.clip(); ctx.globalCompositeOperation='multiply'; ctx.fillStyle=(WASH[seasonNm()]||WASH.winter)[3]; ctx.fillRect(70,200,400,760); ctx.globalCompositeOperation='source-over'; if(_spReady(lk('wall')))ctx.drawImage(lk('wall'),80,215,380,700); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.30; ctx.drawImage(SP.glow,-40,130,520,620); ctx.globalAlpha=0.22; ctx.drawImage(SP.glow,20,440,500,620); ctx.globalCompositeOperation='screen'; ctx.globalAlpha=0.13; ctx.fillStyle='#A08C78'; ctx.fillRect(70,200,400,760); ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=0.75; ctx.drawImage(SP.dark,330,560,260,520); ctx.globalAlpha=0.5; ctx.drawImage(SP.dark,-40,620,220,460); ctx.globalAlpha=0.45; ctx.drawImage(SP.dark,300,120,280,420); ctx.restore(); ctx.globalAlpha=1; }
+/* a low bank of soil against the glass: everything at the bottom sits in it */
+function soilBank(){ var i,j,x,y,z; ctx.save(); panePath(ctx,2); ctx.clip(); ctx.fillStyle='#2B190E'; ctx.beginPath(); ctx.moveTo(80,960); for(i=0;i<=24;i++){ x=84+i*15.5; ctx.lineTo(x,893-Math.abs(i-12)*0.8+((i*7)%5)); } ctx.lineTo(460,960); ctx.fill();
+  for(j=0;j<5;j++)for(i=0;i<52;i++){ var h1=((i*37+j*61)%23)/23, h2=((i*53+j*29)%19)/19; x=82+i*7.3+h1*9; y=889+j*5+h2*7-Math.abs(i-26)*0.22; z=2.2+h1*h2*7+(h1>0.86?2.5:0); ctx.save(); ctx.translate(x,y); ctx.rotate(i*2.3+j); ctx.scale(1,0.62+h2*0.4); ctx.drawImage(SP.soil[(i*3+j)%3],-z,-z,z*2,z*2); ctx.restore(); } ctx.globalAlpha=0.55; ctx.drawImage(SP.dark,60,886,420,60); ctx.restore(); }
+function drawPotFront(){ soilBank(); ctx.drawImage(SP.pane,GX,GY,GW,GH); var im=lk(seasonNm()+'_front'); if(_spReady(im))ctx.drawImage(im,-10,110,560,940); if(!WIDE)footLadder(); }
+/* the growth ladder, set in a groove along the foot of the pot, smallest to greatest */
+function footLadder(){ var x=108,y=963,w=324,h=46,r=23,g=ctx,l,t,s,k,z; g.save(); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); g.lineWidth=3; g.strokeStyle='rgba(255,190,140,.42)'; g.translate(0,1.8); g.stroke(); g.translate(0,-1.8); l=g.createLinearGradient(0,y,0,y+h); l.addColorStop(0,'#4A2012'); l.addColorStop(0.35,'#6B3019'); l.addColorStop(1,'#8A4223'); g.fillStyle=l; g.fill(); g.lineWidth=2; g.strokeStyle='rgba(50,18,8,.75)'; g.stroke(); g.restore();
+  for(t=0;t<8;t++){ s=seedSp(t); if(!s)continue; z=22+t*2.6; k=z/Math.max(s.w,s.h); var cx=x+27+t*38.6; g.globalAlpha=0.6; g.drawImage(SP.dark,cx-z*0.5,y+h*0.5+z*0.32,z,z*0.3); g.globalAlpha=1; g.drawImage(s.c,cx-s.w*k/2,y+h*0.5-s.h*k/2,s.w*k,s.h*k); } }
+
+/* the paintings carry their own light, so a round one rocks instead of turning over */
+function rock(t,a){ return t===7||t===4?a:Math.sin(a)*(t===5||t===6?0.42:0.7); }
+function popScale(a){ if(a<0.07)return 0; if(a<0.20)return 0.6+0.84*ease((a-0.07)/0.13); if(a<0.33)return 1.44-0.56*ease((a-0.20)/0.13); if(a<0.44)return 0.88+0.16*ease((a-0.33)/0.11); if(a<0.54)return 1.04-0.04*ease((a-0.44)/0.10); return 1; }
+/* one heartbeat for the whole danger look: 0 to 1, a quick thump and a slow fall, faster as time runs out */
+function beat(){ if(!G||RM)return 0.6; var u=(clock*(1.6+Math.min(1.6,G.overTime)*0.9))%1; return u<0.14?u/0.14:Math.pow(1-(u-0.14)/0.86,1.6); }
+function drawSeeds(list,now){ var i,f,q,d,s,sx,sy, wn=G&&list===G.fruits&&!RM&&curScreen==='s-play'?G.warn:0;
+  for(i=0;i<list.length;i++){ f=list[i]; if(f.tier!==7||(f.pop&&now-f.born<0.12))continue; ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.34+0.10*Math.sin(clock*2+f.id); ctx.drawImage(SP.glow,f.x-f.r*1.8,f.y-f.r*1.8,f.r*3.6,f.r*3.6); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+  for(i=0;i<list.length;i++){ f=list[i]; q=eye(f); if(f.pop&&now-f.born<0.07)continue; shadeAt(f.x+f.r*0.16+7,f.y+f.r*0.2+9,f.tier,1.10,1.10,rock(f.tier,q.a),0.42); }
+  ctx.globalAlpha=0.5; for(i=0;i<list.length;i++){ f=list[i]; if(f.vy>420||(f.pop&&now-f.born<0.2))continue; s=f.r*1.6; ctx.drawImage(SP.dark,f.x-s+4,f.y-s+6,s*2,s*2); } ctx.globalAlpha=1;
+  for(i=0;i<list.length;i++){ f=list[i]; q=f.q; s=1; if(f.pop){ s=popScale(now-f.born); if(!s)continue; if(!f.popd&&now-f.born>0.2){ f.popd=true; q.kv+=6.5; } }
+    d=idle(f.tier,f.id); var fv=RM?0:clamp((f.vy-260)/700,0,1); sx=s*(1+q.k-fv*0.09)*d.sx; sy=s*(1-q.k+fv*0.13)*d.sy;
+    if(wn>0.2&&f.y-f.r<DANGER+260){ var tr=wn*clamp((DANGER+280-(f.y-f.r))/280,0,1); d.a+=Math.sin(clock*34+f.id*2)*0.12*tr; sx*=1+0.05*tr*beat(); sy*=1+0.05*tr*beat(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=tr*tr*(0.35+0.45*beat()); ctx.drawImage(SP.ember,f.x-f.r*1.7,f.y-f.r*1.7,f.r*3.4,f.r*3.4); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+    shadeAt(f.x+q.ox+3+f.r*0.05,f.y+q.oy+4+f.r*0.07,f.tier,sx*1.03,sy*1.03,rock(f.tier,q.a)+d.a,0.95);
+    seedAt(f.x+q.ox,f.y+q.oy,f.tier,sx,sy,rock(f.tier,q.a)+d.a); }
+  ctx.globalCompositeOperation='lighter'; if(!RM)for(i=0;i<list.length;i++){ f=list[i]; if(!(f.vy>300))continue; s=clamp((f.vy-300)/500,0,1); ctx.globalAlpha=0.5*s; var tl=f.r*(1.6+s*3.2); ctx.drawImage(SP.glow,f.x-f.r*0.95,f.y-tl,f.r*1.9,tl*1.15); } ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+  /* the shine stays where the lamp is, whichever way the seed has rolled */
+  ctx.globalCompositeOperation='lighter';
+  for(i=0;i<list.length;i++){ f=list[i]; q=f.q; if(f.pop&&now-f.born<0.12)continue; var t=f.tier, r=f.r, x=f.x+q.ox, y=f.y+q.oy, z;
+    if(t===5||t===6||t===0){ z=r*(t===5?0.62:0.5); ctx.globalAlpha=t===5?0.62:t===6?0.42:0.4; ctx.drawImage(SP.white,x-r*0.42-z*0.6,y-r*0.46-z*0.42,z*1.2,z*0.84); }
+    else { ctx.globalAlpha=t===7?0.08:0.16; z=r*0.95; ctx.drawImage(SP.glow,x-r*0.3-z,y-r*0.4-z,z*2,z*2); }
+    if(!RM&&t>=5){ var g=(clock*0.42+f.id*0.37)%1; if(g<0.16){ z=r*0.34*Math.sin(g/0.16*Math.PI); ctx.globalAlpha=0.9; ctx.drawImage(SP.glint,x-r*0.36-z,y-r*0.42-z,z*2,z*2); } } }
+  ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+
+/* two of a kind drawn together before the new one swells out of them. The light goes behind, so the new seed is always clear to see */
+function drawPairLight(){ if(!G.pairs)return; ctx.globalCompositeOperation='lighter'; for(var i=0;i<G.pairs.length;i++){ var p=G.pairs[i], a=G.t-p.t, n=p.to, R=n.r*(1.5+outBack(a/0.28)*0.9), al=a<0.09?a/0.09:Math.max(0,1-(a-0.09)/0.5); ctx.globalAlpha=al*0.9; ctx.drawImage(SP.glow,n.x-R,n.y-R,R*2,R*2); if(p.tier>=3&&a>0.06){ R=n.r*(1.5+p.tier*0.16)*outBack((a-0.06)/0.22); ctx.save(); ctx.translate(n.x,n.y); ctx.rotate(RM?0:a*0.9); ctx.globalAlpha=Math.max(0,1-(a-0.06)/0.56)*0.85; ctx.drawImage(SP.rays,-R,-R,R*2,R*2); ctx.restore(); } } ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+function drawPairs(){ if(!G.pairs)return; for(var i=G.pairs.length-1;i>=0;i--){ var p=G.pairs[i], a=G.t-p.t; if(a>0.62){ G.pairs.splice(i,1); continue; }
+    var n=p.to, x=n.x, y=n.y, k=ease(a/0.1), j, z;
+    if(a<0.1){ for(j=0;j<2;j++){ var o=p.p[j]; seedAt(o.x+(x-o.x)*k*0.72,o.y+(y-o.y)*k*0.72,p.tier,1-k*0.16,1-k*0.10,o.a,1); } }
+    if(a>0.07&&a<0.45){ k=(a-0.07)/0.38; z=n.r*(1.05+1.55*(1-(1-k)*(1-k))); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=(1-k)*(1-k)*0.95; ctx.drawImage(SP.ring,x-z,y-z,z*2,z*2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+    if(a>0.05&&a<0.19){ z=n.r*0.8; ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.75*Math.sin((a-0.05)/0.14*Math.PI); ctx.drawImage(SP.white,x-z,y-z,z*2,z*2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; } } }
+
+var ROOT=['vine/vine_calm','vine/vine_stirring','vine/vine_warning','vine/vine_overflow'];
+/* the four vine paintings: a calm sprig on the brass lip, then roots reaching in from both ends */
+/* the same painting turned to hang down the glass, thinning out to a tip */
+function rootDown(i,im){ if(!SP.rd)SP.rd={}; if(SP.rd[i])return SP.rd[i]; var L=Math.round(im.naturalWidth*0.42), h=im.naturalHeight, c=cvs(h,L), g=c.getContext('2d'), l, y; for(y=0;y<L;y+=2){ var u=y/L, w=1-0.72*u*u; g.save(); g.beginPath(); g.rect(0,y,h,2.6); g.clip(); g.translate(h/2+Math.sin(u*7)*h*0.05*u,0); g.scale(w,1); g.translate(h/2,0); g.rotate(Math.PI/2); g.drawImage(im,0,0); g.restore(); }
+  g.globalCompositeOperation='destination-in'; l=g.createLinearGradient(0,0,0,L); l.addColorStop(0,'#000'); l.addColorStop(0.72,'#000'); l.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=l; g.fillRect(0,0,h,L); SP.rd[i]=c; return c; }
+/* the line seeds must stay under: a thread of light across the glass, hotter as the pile nears it */
+function drawLimit(){ var w=clamp(G.warn*1.3+G.overTime,0,1), a=0.42+0.55*w; if(!SP.line){ var c=cvs(256,24), g=c.getContext('2d'), l; g.drawImage(SP.white,0,0,256,24); g.globalCompositeOperation='source-over'; l=g.createLinearGradient(0,0,256,0); l.addColorStop(0,'rgba(255,240,200,0)'); l.addColorStop(0.12,'rgba(255,240,200,.95)'); l.addColorStop(0.88,'rgba(255,240,200,.95)'); l.addColorStop(1,'rgba(255,240,200,0)'); g.fillStyle=l; g.fillRect(0,10,256,4); SP.line=c; } ctx.globalCompositeOperation='lighter'; var bt=w<0.2?1:beat(); ctx.globalAlpha=a*(0.45+0.55*bt); ctx.drawImage(SP.line,78,DANGER+6-(14+w*14*bt)/2,384,14+w*14*bt); if(w>0.05){ ctx.globalAlpha=w*(0.12+0.36*bt); ctx.drawImage(SP.ember,60,DANGER-70,420,190); ctx.globalAlpha=w*(0.06+0.22*bt); ctx.drawImage(SP.ember,-40,90,620,170); } ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+function drawDanger(){ var t=Math.min(3,G.warn*1.6+Math.min(1.6,G.overTime)), i, im, on, w,h,sw,half,grow, x0=72, x1=468, sway=RM?0:Math.sin(clock*(2+G.warn*7))*(0.6+G.warn*2)-G.warn*beat()*5;
+  for(i=0;i<4;i++){ im=_spr(ROOT[i]); if(!_spReady(im))continue; on=i===0?1-clamp(t-1,0,1)*0.9:clamp(t-(i-1),0,1); if(on<=0.01)continue;
+    w=x1-x0+(i*14); h=im.naturalHeight*w/im.naturalWidth; half=w/2; sw=im.naturalWidth/2; grow=i===0?1:ease(on); ctx.globalAlpha=i===0?on:Math.min(1,on*1.6);
+    var yy=DANGER+(i===0?4:10)-h*(i===0?0.5:0.62)+sway;
+    ctx.drawImage(im,0,0,sw*grow,im.naturalHeight,270-half,yy,half*grow,h); ctx.drawImage(im,im.naturalWidth-sw*grow,0,sw*grow,im.naturalHeight,270+half-half*grow,yy,half*grow,h);
+    if(i>=2){ /* and down the inside of the glass */ var hh=(i===3?210:120)*ease(on), ww=h*0.72; var d=rootDown(i,im); if(d){ ctx.drawImage(d,92-ww*0.5,DANGER,ww,hh); ctx.save(); ctx.scale(-1,1); ctx.drawImage(d,-448-ww*0.5,DANGER,ww,hh); ctx.restore(); } } }
+  ctx.globalAlpha=1; }
+
+function drawGuide(){ if(!SET.guide)return; var T=TIERS[G.cur], x=Math.max(WX0+T.r,Math.min(WX1-T.r,G.dropX)), y, i, z; ctx.globalAlpha=G.canDrop?1:0.3; for(y=DROPY+T.r+30,i=0;y<FLOOR-20;y+=30,i++){ z=10.5-i*0.12; ctx.drawImage(SP.white,x-z,y-z+((clock*20)%30)*(RM?0:1)-15,z*2,z*2); } ctx.globalAlpha=1; }
+function drawDropper(){ var T=TIERS[G.cur], x=Math.max(WX0+T.r,Math.min(WX1-T.r,G.dropX)), k=G.canDrop?1:outBack(1-clamp(G.dropCD/0.3,0,1)), i, y;
+  ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.8*k; var gz=T.r*2.1+26; ctx.drawImage(SP.glow,x-gz,DROPY-gz,gz*2,gz*2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+  if(k>0){ var bob=RM?0:Math.sin(clock*3)*3, d=idle(G.cur,3), kk=k*1.06; seedAt(x,DROPY+bob,G.cur,kk*d.sx,kk*d.sy,d.a); } }
+
+/* ---------- lettering ---------- */
+var FACE='"Potting Bench",Georgia,"Times New Roman",serif';
+function word(txt,x,y,size,fill,edge,al,align){ ctx.font=size+'px '+FACE; ctx.textAlign=align||'center'; ctx.globalAlpha=al===undefined?1:al; ctx.lineJoin='round'; ctx.lineWidth=Math.max(3,size*0.2); ctx.strokeStyle=edge||'#3A1C0C'; ctx.strokeText(txt,x,y+size*0.04); ctx.fillStyle=fill||'#FFF6DC'; ctx.fillText(txt,x,y); ctx.globalAlpha=1; }
+
+/* ---------- companions ---------- */
+function drawBuddy(ci,x,y,size,sx,sy,al){ var im=lk('critters'); ctx.save(); if(al!==undefined)ctx.globalAlpha=al; ctx.translate(x,y); ctx.scale(sx||1,sy||1);
+  if(_spReady(im)){ var cw=im.naturalWidth/5, ch=im.naturalHeight/2; ctx.drawImage(im,(ci%5)*cw,Math.floor(ci/5)*ch,cw,ch,-size/2,-size*0.93,size,size); }
+  else { ctx.font=Math.round(size*0.72)+'px system-ui'; ctx.textAlign='center'; ctx.fillText(COMPANIONS[ci],0,-size*0.12); }
+  ctx.restore(); }
+var PERCH=[[438,210],[96,210],[462,1036],[78,1036]];
+function drawPerch(){ if(!G||!G.perch)return; for(var i=0;i<G.perch.length;i++){ var p=G.perch[i], a=clock-p.t; if(a<0)continue; var sp=PERCH[i%4], land=a<0.32?Math.sin(a/0.32*Math.PI)*0.2:0, br=RM?0:Math.sin(clock*2.1+i)*0.02; drawBuddy(p.c,sp[0],sp[1],100,1+land-br,1-land+br); } }
+
+/* ---------- the hatch: two seconds, a tap ends it ---------- */
+var SHOW=2.5;
+function hatchArt(x,y,gone,ci){ if(!G)return; if(G.show)endShow(); if(!G.perch)G.perch=[]; var slot=G.perch.length<4?G.perch.length:((G.comps-1)%4);
+  G.show={t:0,x:x,y:y,c:ci,gone:gone,slot:slot,b:0,p:[]}; for(var i=0;i<44;i++)G.show.p.push({a:i/44*6.283*5,h:i/44,r:0.7+((i*0.41)%1)*0.6,c:['#FFD45A','#FFC9DA','#F6B02C','#FFFFFF'][i%4]}); }
+function endShow(){ var s=G.show; if(!s)return; G.show=null; G.perch[s.slot]={c:s.c,t:s.landed||clock}; }
+function stepShow(dt){ var s=G&&G.show; if(!s)return; s.t+=dt; if(!s.b&&s.t>1.3){ s.b=1; for(var i=0;i<(RM?6:26);i++){ var a=i/26*6.283, sp=180+Math.random()*240; part({k:i%3?1:3,c:i%2?'#FFD45A':'#FFC9DA',x:270+Math.cos(a)*24,y:250+Math.sin(a)*24,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-120,life:1.5,z:i%3?11:18,a:a,w:Math.random()*8-4}); } }
+  if(s.t>=2.2&&!s.landed){ s.landed=clock; var q=PERCH[s.slot]; if(!RM){ dustAt(q[0],q[1],4,22); } }
+  if(s.t>=SHOW)endShow(); }
+function drawShow(){ var s=G.show, t, i, p, k, a, x, y, col, bx, by, bs; if(!s)return; t=s.t;
+  k=ease(t/0.22)*(1-ease((t-2.05)/0.4)); css(); ctx.globalAlpha=0.46*k; ctx.fillStyle='#150B10'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; world();
+  col=ease((t-0.18)/0.3)*(1-ease((t-1.9)/0.4)); x=s.x+(270-s.x)*ease((t-0.5)/0.7);
+  ctx.globalCompositeOperation='lighter';
+  if(col>0){ var bw=236*col*(RM?1:1+0.05*Math.sin(t*22)); ctx.globalAlpha=col*0.8; ctx.drawImage(SP.beam,x-bw/2,-260,bw,1195); ctx.globalAlpha=col*0.7; ctx.drawImage(SP.glow,x-bw*0.8,FLOOR-62,bw*1.6,96); ctx.globalAlpha=1; }
+  ctx.globalCompositeOperation='source-over';
+  /* the swept seeds lift into the light */
+  for(i=0;i<s.gone.length;i++){ p=s.gone[i]; if(p.pair)continue; k=ease((t-0.15-i*0.03)/0.55); if(k>=1)continue; a=k*3.4+i; seedAt(p.x+(x-p.x)*k+Math.sin(a)*46*k*(1-k)*2,p.y-(p.y-240)*k*k*0.75,p.tier,1-k*0.75,1-k*0.75,a,1-k*k); }
+  /* petals wind round the column: the far half first */
+  function wind(far){ if(t<0.35||t>1.72)return; for(var j=0;j<s.p.length;j++){ var q=s.p[j], u=(t-0.35)/1.3-q.h*0.35; if(u<=0||u>=1)continue; var an=q.a+u*11, dz=Math.sin(an); if((dz<0)!==far)continue; var rad=(70+96*Math.sin(u*Math.PI))*q.r, px=x+Math.cos(an)*rad, py=s.y+60-(s.y-90)*u+dz*20, z=(14+dz*5)*(0.6+Math.sin(u*Math.PI)*0.9); ctx.save(); ctx.globalAlpha=Math.min(1,u*6,(1-u)*5)*(far?0.65:1); ctx.translate(px,py); ctx.rotate(an*1.3); ctx.scale(1,0.4+0.6*Math.abs(Math.cos(an*1.7))); ctx.drawImage(SP.petal[q.c],-z*1.3,-z*0.9,z*2.6,z*1.8); ctx.restore(); } ctx.globalAlpha=1; }
+  wind(true);
+  /* the heirlooms meet, become one great bloom, and it climbs to the light */
+  if(t<0.24){ k=ease(t/0.24); for(i=0;i<s.gone.length;i++){ p=s.gone[i]; if(p.pair)seedAt(p.x+(s.x-p.x)*k*0.9,p.y+(s.y-p.y)*k*0.9,7,1-k*0.1,1-k*0.1,(p.a||0)*(1-k)); } }
+  if(t>0.16&&t<1.42){ bx=x; by=s.y+(350-s.y)*ease((t-0.55)/0.72); bs=t<0.42?0.8+0.5*outBack((t-0.16)/0.26):1.3-0.12*ease((t-0.5)/0.6); if(t>1.28)bs*=1+ease((t-1.28)/0.14)*0.5;
+    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.85; var gl=170*bs; ctx.drawImage(SP.glow,bx-gl,by-gl,gl*2,gl*2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+    seedAt(bx,by,7,bs,bs,RM?0:t*1.5,t>1.28?1-ease((t-1.28)/0.14):1);
+    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=t>1.2?ease((t-1.2)/0.12):0.3+0.2*Math.sin(t*9); ctx.drawImage(SP.white,bx-gl*0.8,by-gl*0.8,gl*1.6,gl*1.6); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+  wind(false);
+  /* out of the burst: the companion, then one hop to its place on the rim */
+  if(t>1.3){ var g0=ease((t-1.3)/0.5), fl=Math.max(0,1-(t-1.3)/0.38); if(fl>0){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=fl; var rr=130+(1-fl)*190; ctx.drawImage(SP.white,270-rr,350-rr,rr*2,rr*2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+    var to=PERCH[s.slot], h=ease((t-1.94)/0.26), sz=100+190*(1-h); k=outBack((t-1.3)/0.2); bx=270+(to[0]-270)*h; by=480+(to[1]-480)*h-Math.sin(h*Math.PI)*70; var land=t>2.2?Math.sin(clamp((t-2.2)/0.3,0,1)*Math.PI)*0.2:0; drawBuddy(s.c,bx,by,sz,k*(1+land),k*(1-land)); }
+  if(t>1.36){ k=outBack((t-1.36)/0.22); a=1-ease((t-2.24)/0.26); ctx.save(); ctx.translate(270,590); ctx.scale(k,k); ctx.globalAlpha=a; hang('shelf',-190,-62,380,128); ctx.globalAlpha=1; word('COMPANION',0,0,50,'#FFE08A','#4A1F0A',a); word('HATCHED +500',0,46,35,'#FFF6DC','#4A1F0A',a); ctx.restore(); }
+}
+
+/* ---------- score and what comes next ---------- */
+var scShow=0, scPop=0, scWas=0, nxPop=0, nxWas='';
+function hud(dt){ if(!G)return; var u=clamp(Math.min(W,H)/400,0.92,1.5), sw,sh,x,y,m,fs,lx,by,top=SAFE+7, side=(W-530*V.s)/4, hung=WIDE&&V.x+4*V.s-86>130, md=G.mode==='daily'?'Daily pot':G.mode==='zen'?'Zen pot':'Classic', key=G.queue.join();
+  if(G.score!==scWas){ if(G.score>scWas)scPop=1; scWas=G.score; } scPop=Math.max(0,scPop-dt*4.5);
+  if(G.score<scShow)scShow=G.score; else scShow+=(G.score-scShow)*Math.min(1,dt*16); if(G.score-scShow<0.6)scShow=G.score;
+  if(key!==nxWas){ if(nxWas)nxPop=1; nxWas=key; } nxPop=Math.max(0,nxPop-dt*4); m=1+Math.sin(scPop*Math.PI)*0.12;
+  if(hung){ /* sideways there is room beside the pot: signs hang from the beam on ropes */
+    var edge=V.x+4*V.s-10; sw=Math.min(edge-76,H*0.72); lx=edge-sw/2; y=H*0.02; sh=sw*280/540; hang('sign',lx-sw/2,y,sw,sh); fs=sw*0.185; by=y+sh*0.60;
+    ctx.save(); ctx.translate(lx,by); ctx.scale(m,m); word(''+Math.round(scShow),0,0,fs,'#FFF3D0','#2E1509',1); ctx.restore(); word(md,lx,by+sw*0.112,Math.max(14,sw*0.074),'#FFD58A','#2E1509',1);
+    y+=sh*0.80; sh=sw*350/540; hang('rack',lx-sw/2,y,sw,sh);
+    for(var t=0;t<8;t++){ var row=t>>2, h=sw*(0.082+t*0.011); shelfSeed(lx-sw*0.315+(t%4)*sw*0.21,y+sw*(row?0.578:0.346),t,h,1); }
+    lx=V.x+536*V.s+10+sw/2; y=H*0.115; sh=sw*240/540; rope(lx-sw*0.40,0,y+4); rope(lx+sw*0.40,0,y+4); shelfOf(lx-sw/2,y,sw,sh); word('Next',lx,y+sh+23*u,20*u,'#FFD58A','#2A160C',1); return; }
+  fs=Math.round((WIDE?46:35)*u); lx=66; ctx.save(); ctx.translate(lx,top+fs*0.80); ctx.scale(m,m); word(''+Math.round(scShow),0,0,fs,'#FFF6DC','#2A160C',1,'left'); ctx.restore();
+  word(md,lx+1,top+fs*0.80+20*u,Math.max(14,15*u),'#FFD58A','#2A160C',1,'left');
+  sw=(WIDE?168:124)*u; sh=sw*240/540; x=W-sw-(WIDE?16:8); shelfOf(x,top-1,sw,sh); word('Next',x-8,top-1+sh*0.60,Math.max(14,16*u),'#FFD58A','#2A160C',1,'right'); }
+function hang(n,x,y,w,h){ var im=lk(n); if(_spReady(im))ctx.drawImage(im,x,y,w,h); else { ctx.fillStyle='#6B4022'; ctx.fillRect(x+w*0.05,y+h*0.22,w*0.9,h*0.68); } }
+function rope(x,y0,y1){ var im=lk('sign'), y, d; if(!_spReady(im))return; for(y=y0;y<y1;y+=26){ d=Math.min(26,y1-y); ctx.drawImage(im,64,2,20,52*d/26,x-5,y,10,d); } }
+function shelfOf(x,y,sw,sh){ var im=lk('shelf'); if(_spReady(im))ctx.drawImage(im,x,y,sw,sh); else { ctx.fillStyle='#5A3823'; ctx.fillRect(x,y,sw,sh); }
+  shelfSeed(x+sw*(0.34+nxPop*0.32),y+sh*0.80,G.queue[0],sh*0.68,1); shelfSeed(x+sw*0.73,y+sh*0.80,G.queue[1],sh*0.50,1-nxPop); }
+function shelfSeed(x,foot,t,h,al){ var s=seedSp(t); if(!s||al<=0)return; var k=h/s.h; if(s.w*k>h*1.15)k=h*1.15/s.w; ctx.globalAlpha=al*0.7; ctx.drawImage(SP.dark,x-s.w*k*0.5,foot-h*0.12,s.w*k,h*0.22); ctx.globalAlpha=al; ctx.drawImage(s.c,x-s.w*k/2,foot-s.h*k*0.97,s.w*k,s.h*k); ctx.globalAlpha=1; }
+
+function drawFloats(){ for(var i=0;i<G.floats.length;i++){ var f=G.floats[i], a=1.2-f.life, k=outBack(a/0.13), sz=(f.z||24)*1.6; if(k<=0.02||a>0.62)continue; ctx.save(); ctx.translate(f.x,f.y-18-46*outBack(a/0.5)); ctx.scale(k,k); word(f.txt,0,0,sz,f.c||'#FFE9A8','#3A1C0C',clamp((0.62-a)*5.5,0,1)*(i<G.floats.length-1?1-clamp((1.2-G.floats[G.floats.length-1].life)/0.12,0,1):1)); ctx.restore(); } }
+
+function render(dt){ if(!ctx)return; dt=dt||0; clock+=dt; var k=RM?1:1-Math.exp(-dt*9), play=(curScreen==='s-play'||curScreen==='s-go')&&G, list=play?G.fruits:DEMO;
+  if(dt>0){ if((curScreen==='s-title'||curScreen==='s-go')&&!(++aimN%10))aim(false); V.s+=(VT.s-V.s)*k; V.x+=(VT.x-V.x)*k; V.y+=(VT.y-V.y)*k; springs(dt,list); if(play)stepShow(dt); }
+  shx=shy=0; if(play&&SET.shake&&!RM&&G.shake>0.4){ var sh=Math.min(9,G.shake)*0.7; shx=Math.sin(clock*71)*sh; shy=Math.cos(clock*83)*sh; }
+  if(play&&SET.shake&&!RM&&curScreen==='s-play'&&G.warn>0.5)shx+=Math.sin(clock*44)*(G.warn-0.5)*2.6;
+  var L=layers(); ctx.imageSmoothingQuality='low'; if(L)lay(L.bg,true); else { css(); backdrop(); world(); potShade(); } css(); drawAir(dt,false); if(L)lay(L.back); world(); if(!L)drawPotBack(); if(play&&G.phase==='play'&&!G.show&&curScreen==='s-play')drawGuide(); if(play)drawPairLight(); drawSeeds(list,play?G.t:1);
+  if(play){ drawPairs(); drawParts(); if(L)lay(L.front); else drawPotFront(); world(); drawDanger(); if(curScreen==='s-play'&&!G.show)drawLimit(); drawPerch(); if(G.phase==='play'&&!G.show&&curScreen==='s-play')drawDropper();
+    css(); lampRed+=((G.phase==='over'?0.3:clamp(G.warn*0.55+G.overTime*0.22,0,1))-lampRed)*Math.min(1,dt*6); if(lampRed>0.01){ ctx.globalAlpha=lampRed*0.42; ctx.drawImage(SP.red,-W*0.25,-H*0.2,W*1.5,H*1.4); world(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=lampRed*(RM?0.75:0.62+0.3*Math.sin(clock*7)); ctx.drawImage(SP.ember,-60,DANGER-190,660,330); ctx.globalCompositeOperation='source-over'; css(); ctx.globalAlpha=1; } drawAir(dt,true);
+    if(curScreen==='s-play'){ world(); if(G.show)drawShow(); drawFloats(); css(); hud(dt); } }
+  else { if(L)lay(L.front); else drawPotFront(); world(); drawDangerCalm(); drawBuddy(0,462,202,104,1+Math.sin(clock*2)*0.02,1-Math.sin(clock*2)*0.02); css(); drawAir(dt,true); }
+  var want=curScreen==='s-go'?(WIDE?0.30:0.12):(curScreen==='s-how'||curScreen==='s-set')?0.55:0; dimNow+=(want-dimNow)*(RM?1:Math.min(1,dt*7)); if(dimNow>0.01){ css(); ctx.globalAlpha=dimNow; ctx.fillStyle='#160D12'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; } }
+function drawDangerCalm(){ var im=_spr(ROOT[0]); if(_spReady(im)){ var w=396,h=im.naturalHeight*w/im.naturalWidth; ctx.drawImage(im,72,DANGER+4-h*0.5,w,h); } }
+
+/* one clock for the whole page; the rules step only while a pot is being played */
+var ticking=false;
+function wake(){ if(ticking||document.hidden)return; ticking=true; lastTs=0; requestAnimationFrame(loop); }
+function loop(ts){ if(document.hidden){ ticking=false; return; } if(!lastTs)lastTs=ts; var raw=ts-lastTs, dt=raw/1000; lastTs=ts; if(dt>0.05)dt=0.05; if(running&&G)step(dt); render(dt);
+  if(raw>4&&raw<120){ qAcc+=raw; if(++qN>=40){ if(qAcc/qN>20){ if(qi<2){ qi++; resize(); } else PMAX=70; } qAcc=0; qN=0; } }
+  requestAnimationFrame(loop); }
+
+/* ===== the growth ladder, on a small shelf on the How page ===== */
+function drawLadder(){ var host=$('ladder'); if(!host)return; host.innerHTML=''; for(var t=0;t<TIERS.length;t++){ var c=cvs(96,96), g=c.getContext('2d'), s=seedSp(t); if(!s)continue; var h=44+t*7, k=h/Math.max(s.w,s.h); g.drawImage(SP.dark,48-s.w*k*0.5,84,s.w*k,14); g.drawImage(s.c,48-s.w*k/2,93-s.h*k,s.w*k,s.h*k); host.appendChild(c); } }
 
 function wireToggle(id,get,set){ var el=$(id); function paint(){ if(get())el.classList.add('on'); else el.classList.remove('on'); } paint();
   var host=el.parentNode||el; host.style.cursor='pointer'; host.addEventListener('click',function(e){ e.preventDefault(); set(!get()); paint(); saveSet(); sfx('ui'); }); }
@@ -609,28 +898,26 @@ function _vvH(){ var vv=window.visualViewport; return (vv&&vv.height)||window.in
   window.visualViewport.addEventListener('resize', _vvFire);
   window.visualViewport.addEventListener('scroll', _vvFire);
 })();
-function fit(){ var iw=_vvW(), ih=_vvH(); var s=Math.min(iw/VW, ih/VH); $('stage').style.transform='translateZ(0) scale('+s+')'; }
+function fit(){ var iw=_vvW(), ih=_vvH(); var s=Math.min(iw/VW, ih/VH); $('stage').style.transform='translateZ(0) scale('+s+')'; if(cv)resize(); }
 function shareIt(){ var url="https://lucidwinds.com/satellites/seed-pot/"; var sc=(G&&G.score)||0; var txt="Seed Pot: I grew "+sc+" nectar and hatched companions in the pot! Beat it?";
   if(navigator.share){ navigator.share({text:txt,url:url}).catch(function(){}); return; }
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt+"\n"+url).catch(function(){}); } }
 
 /* ===== input ===== */
-function evPos(e){ var r=cv.getBoundingClientRect(); var t=(e.touches&&e.touches[0])||e; return { x:(t.clientX-r.left)*VW/r.width, y:(t.clientY-r.top)*VH/r.height }; }
+function evPos(e){ var t=(e.touches&&e.touches[0])||e; return { x:(t.clientX-VT.x)/VT.s, y:(t.clientY-VT.y)/VT.s }; }
 var ptrDown=false;
-function onDown(e){ if(curScreen!=='s-play')return; e.preventDefault(); ac(); ptrDown=true; G.dropX=evPos(e).x; }
+function onDown(e){ if(curScreen!=='s-play')return; e.preventDefault(); ac(); ptrDown=true; G.dropX=evPos(e).x; if(G.show&&G.show.t>0.3&&G.show.t<1.72)G.show.t=1.72; }
 function onMove(e){ if(curScreen!=='s-play'||!G)return; e.preventDefault(); G.dropX=evPos(e).x; }
 function onUp(e){ if(curScreen!=='s-play'||!ptrDown)return; e.preventDefault(); ptrDown=false; G.dropX=evPos(e).x; dropSeed(); }
 
 function boot(){
-  cv=$('game'); ctx=cv.getContext('2d'); cv.width=Math.round(VW*DPR); cv.height=Math.round(VH*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
+  cv=$('game'); ctx=cv.getContext('2d',{alpha:false})||cv.getContext('2d'); bakeOnce(); airInit(); (_vvW()/_vvH()>0.86?['wide','wall','shelf','sign','rack','critters']:['title','tall','wall','shelf','critters']).forEach(lk);
+  try{ if(document.fonts&&document.fonts.load)document.fonts.load('40px "Potting Bench"'); }catch(e){}
   fit(); window.addEventListener('resize',fit); window.addEventListener('orientationchange',function(){ setTimeout(fit,200); });
   cv.addEventListener('pointerdown',onDown,{passive:false}); window.addEventListener('pointermove',onMove,{passive:false}); window.addEventListener('pointerup',onUp,{passive:false});
   document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
   document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
-  document.addEventListener('visibilitychange',function(){ if(document.hidden)running=false; else if(curScreen==='s-play'){running=true;lastTs=0;requestAnimationFrame(loop);} });
-  drawLadder();
-  // re-render the title ladder once the painted tier sprites finish loading
-  setTimeout(drawLadder,300); setTimeout(drawLadder,900); setTimeout(drawLadder,2000);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ running=false; try{ if(AC)AC.suspend(); }catch(e){} } else { if(curScreen==='s-play')running=true; lastTs=0; try{ if(AC)AC.resume(); }catch(e){} wake(); } });
   tap('b-classic', function(){ newGame('classic'); });
   tap('b-daily', function(){ newGame('daily'); });
   tap('b-zen', function(){ newGame('zen'); });
@@ -648,6 +935,7 @@ function boot(){
   wireToggle('tg-sound', function(){ return SET.sound; }, function(v){ SET.sound=v; });
   wireToggle('tg-shake', function(){ return SET.shake; }, function(v){ SET.shake=v; });
   wireToggle('tg-guide', function(){ return SET.guide; }, function(v){ SET.guide=v; });
+  wake();
   $('buildstamp').textContent='Seed Pot '+BUILD+' · best '+(PROG.best.classic||0)+' nectar';
 }
 
