@@ -94,7 +94,7 @@ a { color: #f7bf6a; }
     <p id="status-word">Loading the game</p>
     <button id="go" type="button">Race</button>
     <p id="status-notice"></p>
-    <p class="build" id="build" data-build="219a069">build 219a069</p>
+    <p class="build" id="build" data-build="3b62ca9">build 3b62ca9</p>
     <p class="links"><a href="privacy.html">Privacy</a></p>
   </div>
 </div>
@@ -107,7 +107,7 @@ a { color: #f7bf6a; }
     <h2>Turn your phone on its side</h2>
     <p>The game is made to be played sideways.</p>
     <p class="hint">If the picture does not turn, switch off the phone's rotation lock.</p>
-    <p class="build">build 219a069</p>
+    <p class="build">build 3b62ca9</p>
   </div>
 </div>
 
@@ -278,9 +278,9 @@ a { color: #f7bf6a; }
     if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
     navigator.serviceWorker.register('./sw.js?v=' + STAMP).catch(function () {});
   }
-  var STAMP = 'a2d58e5de3';
+  var STAMP = 'bd71352412';
 
-  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5660508,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4517472,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":""};
   var missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length !== 0) {
     fail(new Error('Missing: ' + missing.join(', ')));
@@ -324,7 +324,7 @@ a { color: #f7bf6a; }
     if (/^Godot Engine v/.test(line)) mark(MARK.engine);
     else if (/^Build configuration/.test(line)) mark(MARK.setup);
     else if (/^track: /.test(line)) mark(MARK.scene);
-    else if (/^startcard: /.test(line)) mark(MARK.ready);
+    else if (/^startcard: /.test(line)) { mark(MARK.ready); if (!drawn) setTimeout(uncover, 15000); }  // no picture 15 s after the race stands: the cover goes all the same
   }
   function bytes(current, total) {
     var all = total > 0 ? total : KNOWN;
@@ -355,7 +355,7 @@ a { color: #f7bf6a; }
     started = true;
     bytes(KNOWN, 0);
     if (drawn) uncover();
-    else setTimeout(uncover, 15000);  // a game that never says so (an older build): the cover goes all the same
+    else setTimeout(uncover, 60000);  // the last resort, long: since job 1157 the engine's start is over before the race is read (see heard)
     window.arStarted = true;
     keep();
     if (fresh) fresh.started();
