@@ -8,14 +8,14 @@
      sound file, picture or font needs its line here first. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#02050a">
+<meta name="theme-color" content="#071521">
 <meta name="description" content="Keep the light. Ships come in at night through rocks nobody can see until your beam finds them.">
 <title>LEADING LIGHT</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--ink:#e9e4d6;--dim:#8f9aa3;--beam:#fff1c4;--lamp:#ffc66e;--wreck:#e0654a;--bg:#02050a;
+:root{--ink:#eef0e6;--dim:#9db2bc;--beam:#ffe9b4;--lamp:#ffe2a0;--wreck:#ff5a46;--bg:#071521;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -24,38 +24,42 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 4px) 8px 0 14px;z-index:2;pointer-events:none;text-shadow:0 1px 3px #000}
 .hud>*{pointer-events:auto}
-.hud .night{flex:1;font-size:17px;letter-spacing:.06em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud .night{flex:1;font-size:19px;font-weight:600;letter-spacing:.06em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hud .night small{color:var(--dim);font-size:14px;margin-left:6px}
-.hud .home{font-size:17px}.hud .home b{color:var(--lamp)}
+.hud .home{font-size:19px;font-weight:600}.hud .home b{color:var(--lamp)}
 .hud .wrecks{display:flex;gap:4px}
-.hud .wrecks i{width:16px;height:8px;border-radius:0 0 8px 8px;border:1.5px solid #5d6670;display:block}
+.hud .wrecks i{width:24px;height:13px;border-radius:0 0 13px 13px;border:1.5px solid #9db2bc;display:block;background:#0715218c}
 .hud .wrecks i.on{background:var(--wreck);border-color:var(--wreck)}
 .icon{width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center;border-radius:50%}
 .icon svg{width:24px;height:24px;stroke:var(--dim);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#say{position:fixed;left:0;right:0;top:calc(var(--sat) + 50px);height:46px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px;font-size:16px;line-height:1.3;color:#d9d4c6;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2}
-#hornB{position:fixed;right:14px;bottom:calc(var(--sab) + 14px);width:64px;height:64px;border-radius:50%;border:1.5px solid #6b7680;background:#0a1118d9;z-index:2;display:grid;place-items:center;font-size:12px;letter-spacing:.08em;color:var(--ink)}
+#say{position:fixed;left:0;right:0;top:calc(var(--sat) + 50px);height:46px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px;font-size:17px;line-height:1.25;color:#e4dfd0;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2}
+#hornB{position:fixed;right:14px;bottom:calc(var(--sab) + 14px);width:64px;height:64px;border-radius:50%;border:1.5px solid #c9a868;background:radial-gradient(circle at 35% 28%,#24566a,#0b2431 62%,#071521);box-shadow:0 3px 10px #0009,inset 0 1px 0 #ffffff22;font-weight:700;z-index:2;display:grid;place-items:center;font-size:12px;letter-spacing:.08em;color:var(--ink)}
 #hornB svg{position:absolute;inset:-3px;width:70px;height:70px;transform:rotate(-90deg)}
-#hornB[disabled]{color:var(--dim)}
+#hornB[disabled]{color:var(--dim);border-color:#4f6a76}
 .panel{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;padding:calc(var(--sat) + 16px) 18px calc(var(--sab) + 18px);z-index:3;overflow-y:auto}
 .panel.on{display:flex}
-.card{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#07101aee,#03070cf5);border:1px solid #1f2c38;border-radius:14px;padding:18px 16px;box-shadow:0 20px 60px #000}
+.card{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#0e2c3bf2,#071824f7);border:1px solid #2b5263;border-top:2px solid #c9a868;border-radius:14px;padding:18px 16px;box-shadow:0 18px 50px #000b}
 .panel h2{margin:0;font-weight:600;font-size:30px;letter-spacing:.12em;color:var(--beam);text-transform:uppercase}
-.panel p{margin:0;font-size:17px;line-height:1.45;color:#b7bfc4}
+.panel p{margin:0;font-size:17px;line-height:1.45;color:#c3d0d4}
 .panel p b{color:var(--ink)}
-.btn{min-height:54px;border-radius:27px;border:1px solid #d8c48a;background:linear-gradient(180deg,#fff1c4,#e6cf8e);color:#0b1118;font-weight:700;font-size:18px;letter-spacing:.1em;text-transform:uppercase;padding:12px 18px;box-shadow:0 0 24px #fff1c433}
-.btn.ghost{background:transparent;color:var(--ink);border-color:#3a4a58;box-shadow:none}
+.btn{min-height:54px;border-radius:27px;border:1px solid #fff3cf;background:linear-gradient(180deg,#fff0c2,#f1c66c);color:#0b1c26;font-weight:700;font-size:18px;letter-spacing:.1em;text-transform:uppercase;padding:12px 18px;box-shadow:0 0 26px #ffe2a04d,inset 0 -3px 0 #c8963c66}
+.btn.ghost{background:transparent;color:var(--ink);border-color:#4a6a78;box-shadow:none}
 .btn:focus-visible,.icon:focus-visible,#hornB:focus-visible,.links button:focus-visible{outline:2px solid var(--beam);outline-offset:3px}
-.links{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
-.links button,.links a{min-height:48px;padding:0 12px;background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;font-family:var(--serif)}
+.links{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}#title .links{background:#071521cc;border-radius:26px;align-self:center;padding:0 8px}
+.links button,.links a{min-height:48px;padding:0 12px;background:none;border:0;color:#b9cad2;font-size:16px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;font-family:var(--serif)}
 #title{padding-bottom:calc(var(--sab) + min(100vw / 360 * 100, (100vh - 96px) / 640 * 100))}
-#title .card{background:transparent;border:0;box-shadow:none;padding:0}
-#title .lede{text-align:center;font-size:18px;color:var(--ink);text-shadow:0 1px 4px #000}
-.names{font-size:16px;color:#c9cfd2;line-height:1.6}
+#title .card{background:radial-gradient(ellipse at 50% 50%,#071521d9 30%,#07152100 72%);border:0;box-shadow:none;padding:14px 0}
+#title .lede{text-align:center;font-size:18px;color:var(--ink);text-shadow:0 1px 4px #000,0 0 12px #071521}
+.names{font-size:17px;color:#2b2118;line-height:28px;background:repeating-linear-gradient(180deg,transparent 0 27px,#8a6d3f4d 27px 28px)}
 .names span{display:block;break-inside:avoid}
-.names em{color:var(--dim);font-style:normal;font-size:13px}
-.names .unk{color:#3c4852}
-#ledger .card{max-height:calc(100vh - 40px);overflow-y:auto}
+.names em{color:#5a4428;font-style:italic;font-size:16px;float:right}
+.names .unk{color:#8a7654}
+#ledger .card{max-height:calc(100vh - 40px);overflow-y:auto;background:linear-gradient(180deg,#f4ead0,#e4d4ae);border:1px solid #b79f6c;border-left:6px solid #6e2a1e;box-shadow:0 18px 50px #000b,inset 0 0 44px #b8935a40}
+#ledger h2{color:#6e2a1e;border-bottom:2px solid #6e2a1e40;padding-bottom:8px}
+#ledger p{color:#514029}#ledger p b{color:#2b2118}
+#ledger .btn.ghost{color:#2b2118;border-color:#8a6d3f}
 .hidden{display:none!important}
+@media (orientation:landscape) and (max-height:520px){#title{padding-bottom:calc(var(--sab) + 10px)}#title .card{margin:0 3vw 0 auto;max-width:min(44vw,440px);gap:8px;background:linear-gradient(180deg,#0b2230f0,#071521f5);border:1px solid #ffe2a033;border-radius:18px;padding:14px 18px;box-shadow:0 10px 40px #0009}#title .lede{font-size:17px}}
 </style>
 </head>
 <body>
@@ -73,7 +77,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="card">
     <p class="lede">Ships are coming in through rocks nobody can see. Only your light shows the way.</p>
     <button class="btn" id="goB">Light the lamp</button>
-    <p id="bestL" style="text-align:center;font-size:15px"></p>
+    <p id="bestL" style="text-align:center;font-size:16px;text-shadow:0 1px 4px #000,0 0 12px #071521"></p>
     <div class="links"><button id="ledgerB">Harbour ledger</button><button id="muteT">Sound on</button><a href="privacy.html">Privacy</a></div>
   </div>
 </section>
@@ -307,26 +311,30 @@ var AU = (function () {
   function thunder() { nz('lowpass', 160, 0.7, 0.7, 0.08, 2.6, 0.3); nz('lowpass', 90, 0.7, 0.5, 0.4, 2.2, 0.6); }
   function lit() { tone(1560, 1560, 'sine', 0.025, 0.004, 0.25); }
   function swell(storm) { if (seaG) seaG.gain.setTargetAtTime(storm ? 0.42 : 0.22, ac.currentTime, 1); }
-  return { init: init, setMute: setMute, bell: bell, crunch: crunch, horn: horn, thunder: thunder, lit: lit, swell: swell };
+  function hush(h) { if (!ac) return; if (h) ac.suspend(); else if (ac.state === 'suspended') ac.resume(); }
+  return { init: init, setMute: setMute, hush: hush, bell: bell, crunch: crunch, horn: horn, thunder: thunder, lit: lit, swell: swell };
 })();
 
 /* ---------- state ---------- */
 var mode = 'title', G = null, coachStep = -1, demoAim = -Math.PI / 2;
 var cv = $('sea'), ctx = cv.getContext('2d'), W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0, TOPB = 96;
 var swells = [], rain = [], splash = [], homes = [];
+var SERIF = getComputedStyle(document.body).getPropertyValue('--serif') || 'Georgia,serif';
 function layout() {
-  W = innerWidth; H = innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  /* the size comes from the visual viewport: on a phone innerHeight can reach under the address bar */
+  var vv = window.visualViewport;
+  W = Math.round(vv && vv.width ? vv.width : innerWidth); H = Math.round(vv && vv.height ? vv.height : innerHeight);
+  DPR = Math.max(1, Math.min(QD[Math.min(QL, 2)], window.devicePixelRatio || 1, 1200 / Math.min(W, H), 2600 / Math.max(W, H)));
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
   /* the top band holds the HUD and the coach line, never the sea: the world is fitted below it, so no ship ever
      sails under the words (ships come in from the band's lower edge as if from over the horizon) */
   var sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
   TOPB = sat + 96;
-  S = Math.min(W / KC.WW, (H - TOPB) / KC.WH); OX = (W - KC.WW * S) / 2; OY = H - KC.WH * S;
-  var r = KC.rng(5); swells = [];
-  for (var i = 0; i < 260; i++) swells.push({ x: r() * W, y: r() * H, l: 10 + r() * 26, p: r() * 6.28, s: 0.4 + r() * 0.8 });
-  rain = []; for (var j = 0; j < 220; j++) rain.push({ x: r() * W, y: r() * H, v: 500 + r() * 300 });
+  var foot = W > H ? 26 : Math.min(56, Math.round(H * 0.065)); /* ground under the lamp, so the tower stands whole */
+  S = Math.min(W / KC.WW, (H - TOPB - foot) / KC.WH); OX = (W - KC.WW * S) / 2; OY = H - foot - KC.WH * S;
+  LK = null;
 }
-addEventListener('resize', layout);
+addEventListener('resize', layout); if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
 function sx(x) { return OX + x * S; } function sy(y) { return OY + y * S; }
 function wx(x) { return (x - OX) / S; } function wy(y) { return (y - OY) / S; }
 
@@ -356,7 +364,7 @@ function nightLine(p) {
   if (p.n === 5) return 'A fishing fleet comes in together. One sweep can light them all.';
   return 'Night ' + p.n + '. ' + p.ships + ' ships due.';
 }
-function say(t) { $('say').innerHTML = t; }
+function say(t) { $('say').innerHTML = t ? '<span>' + t + '</span>' : ''; } /* one span: the line is a flex box, and bare text beside a bold name lost its space */
 function hud() {
   if (!G) return;
   var p = G.plan;
@@ -377,17 +385,17 @@ function show(m) {
 function handle(e) {
   if (e.t === 'home') {
     AU.bell(); buzz(18);
-    homes.push({ x: e.x, y: e.y, t: 0, name: e.name });
+    fxHome(e);
     var L = save.ledger[e.name] || { kind: e.kind, n: 0 }; L.n++; L.kind = e.kind; save.ledger[e.name] = L; persist();
     if (coachStep === 1) { coachStep = 2; say('Home. Every lamp out there is a ship. Find the next one.'); setTimeout(function () { if (coachStep === 2) { coachStep = -1; say(''); } }, 4000); }
     hud();
   } else if (e.t === 'wreck') {
     AU.crunch(); buzz(e.why === 'collision' ? [120, 60, 120] : 160);
-    splash.push({ x: e.x, y: e.y, t: 0 });
+    fxWreck(e);
     var why = { rocks: 'on the rocks', collision: 'in a collision', shore: 'on the shore', lost: 'lost at sea' }[e.why];
     say('The <b>' + e.name + '</b>, ' + why + '.');
     hud();
-  } else if (e.t === 'flash') { if (!RM) AU.thunder(); else AU.thunder(); }
+  } else if (e.t === 'flash') { AU.thunder(); fxBolt(); }
   else if (e.t === 'horn') { AU.horn(); buzz(300); }
   else if (e.t === 'over') { setTimeout(endWatch, 1400); }
   else if (e.t === 'dawn') { setTimeout(dawn, 900); }
@@ -572,7 +580,7 @@ function drawHorn(lhx, lhy) {
   var half = 0.12 + 1.05 * left, off = 5 + (RM ? 0 : 12 * Math.max(0, 1 - e / 0.25));
   ctx.strokeStyle = 'rgba(158,205,235,' + Math.min(0.9, left * 8) + ')'; ctx.lineWidth = 2.5; ctx.beginPath();
   for (i = 0; i < G.ships.length; i++) {
-    var sh = G.ships[i], px = sx(sh.x), py = sy(sh.y), rr = hullPx(sh) * 0.62 + 4;
+    var sh = G.ships[i], px = sx(sh.x), py = sy(sh.y), rr = LK ? LK.ships[sh.kind].L * 0.5 + 4 : hullPx(sh) * 0.62 + 4;
     if (px + rr < 0 || px - rr > W) continue; /* its own ring is still past the edge: the horn does not give it away */
     rr += off;
     ctx.moveTo(px + rr * Math.cos(half), py - rr * Math.sin(half)); ctx.arc(px, py, rr, -half, half);
@@ -729,17 +737,683 @@ function drawTitle(t) {
   ctx.fillText('one light, many ships', W / 2, y + fs * 0.8);
 }
 
+
+/* ================= the painted coast =================
+   One lamp is the light. Everything that stands still is painted or sculpted once into a canvas of its own and
+   copied each frame: two sea tiles (dark and lit), the beam as two sprites that turn with the lamp, the rocks and
+   the hulls as small height fields lit from where the lamp stands, the shore and the sky. No blur, no filter and
+   no gradient is made while the game runs. */
+var QL = 0, QD = [2.5, 2, 1.5], PMAX = 150, LK = null, TILES = null, BEAMS = {}, GLOW = {};
+var homeGlow = 0, parts = [], rings = [], sinks = [], names = [], bolt = null, shake = 0, dawnK = 0, homeWave = -9, lastShips = [], rockSrc = null, rockSpr = [], lookT = 0, wreckFlash = null, wreckT = -9;
+var HULLV = { sloop: 52, cutter: 52, barge: 65, fleet: 40 };
+function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+function sm(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+function hx(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
+function rampLut(stops) {
+  var lut = new Uint8ClampedArray(768), i, j = 0;
+  for (i = 0; i < 256; i++) { var v = i / 255; while (j < stops.length - 2 && v > stops[j + 1][0]) j++;
+    var a = stops[j], b = stops[j + 1], u = sm(a[0], b[0], v), ca = hx(a[1]), cb = hx(b[1]);
+    lut[i * 3] = ca[0] + (cb[0] - ca[0]) * u; lut[i * 3 + 1] = ca[1] + (cb[1] - ca[1]) * u; lut[i * 3 + 2] = ca[2] + (cb[2] - ca[2]) * u; }
+  return lut;
+}
+function hash2(i, j) { var h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vn(x, y) { var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  var a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+function fbm(x, y) { return vn(x, y) * 0.55 + vn(x * 2.1 + 7.3, y * 2.1 + 1.9) * 0.3 + vn(x * 4.3 + 3.1, y * 4.3 + 11.7) * 0.15; }
+
+/* a sea tile that repeats: long swells out of whole-number waves, bent a little, with thin bright crests */
+function waterTile(N, stops, seed, glint) {
+  var c = mk(N, N), g = c.getContext('2d'), id = g.createImageData(N, N), d = id.data, r = KC.rng(seed), lut = rampLut(stops), ws = [], sum = 0, i, x, y, w;
+  for (i = 0; i < 8; i++) { w = { kx: Math.round((r() - 0.5) * 4), ky: 1 + Math.floor(r() * 4.5), a: 0.5 + r() * 0.8, p: r() * 6.283 }; sum += w.a; ws.push(w); }
+  var T = 6.283185 / N;
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+    var X = x * T, Y = y * T, wp = 0.9 * Math.sin(X + Y + 1.3) + 0.6 * Math.sin(2 * X - Y + 4.1), h = 0;
+    for (i = 0; i < 8; i++) { w = ws[i]; h += w.a * Math.sin(w.kx * X + w.ky * Y + w.p + wp * (i & 1 ? 1 : -0.7)); }
+    var cst = Math.max(0, Math.min(1, 0.5 + 0.8 * h / sum)); cst = Math.pow(cst, 1.6);
+    var f = Math.sin(2 * X + 7 * Y + wp * 2) * Math.sin(-1 * X + 10 * Y + 1.7 + wp);
+    var v = Math.max(0, Math.min(1, cst * 0.94 + f * 0.05 * (0.3 + cst))), q = Math.round(v * 255) * 3, o = (y * N + x) * 4;
+    var gl = glint && cst > 0.4 && f > 0.45 ? (f - 0.45) * glint * (cst - 0.4) * 5 : 0;
+    d[o] = lut[q] + gl * 255; d[o + 1] = lut[q + 1] + gl * 250; d[o + 2] = lut[q + 2] + gl * 225; d[o + 3] = 255;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+function mistTile(N) {
+  var c = mk(N, N), g = c.getContext('2d'), id = g.createImageData(N, N), d = id.data, T = 6.283185 / N, x, y;
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+    var X = x * T, Y = y * T, m = Math.sin(X + 2 * Y + 0.7 + 1.3 * Math.sin(2 * X - Y)) * 0.5 + Math.sin(3 * X - Y + 2.1 + Math.sin(Y * 2 + X)) * 0.3 + Math.sin(5 * X + 4 * Y + 4) * 0.2, o = (y * N + x) * 4;
+    d[o] = 214; d[o + 1] = 244; d[o + 2] = 232; d[o + 3] = sm(0.05, 0.9, m) * 105;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+function fogBank(seed, warm) {
+  var w = 300, h = 120, c = mk(w, h), g = c.getContext('2d'), id = g.createImageData(w, h), d = id.data, x, y;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    var ex = (x - w / 2) / (w / 2), ey = (y - h / 2) / (h / 2), e = 1 - Math.sqrt(ex * ex + ey * ey), n = fbm(x * 0.022 + seed * 9.1, y * 0.05 + seed * 3.3), o = (y * w + x) * 4;
+    var a = sm(0.0, 0.9, e) * sm(0.2, 0.8, n * 0.7 + e * 0.5);
+    d[o] = warm ? 255 : 150; d[o + 1] = warm ? 243 : 176; d[o + 2] = warm ? 214 : 190; d[o + 3] = a * (warm ? 150 : 120);
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+function glowSprite(rgb, n, hard) {
+  var c = mk(n, n), g = c.getContext('2d'), gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2), s = 'rgba(' + rgb + ',';
+  gr.addColorStop(0, s + '1)'); gr.addColorStop(hard || 0.12, s + '.85)'); gr.addColorStop(0.38, s + '.22)'); gr.addColorStop(0.7, s + '.06)'); gr.addColorStop(1, s + '0)');
+  g.fillStyle = gr; g.fillRect(0, 0, n, n); return c;
+}
+function streakSprite() {
+  var c = mk(48, 16), g = c.getContext('2d'); g.translate(24, 8); g.scale(3, 1); var gr = g.createRadialGradient(0, 0, 0, 0, 0, 8);
+  gr.addColorStop(0, 'rgba(255,252,236,1)'); gr.addColorStop(0.35, 'rgba(255,244,210,.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(-8, -8, 16, 16); return c;
+}
+function starSprite() {
+  var n = 32, c = mk(n, n), g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 7);
+  gr.addColorStop(0, 'rgba(255,252,236,1)'); gr.addColorStop(0.4, 'rgba(255,246,214,.5)'); gr.addColorStop(1, 'rgba(255,240,200,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, n, n);
+  g.strokeStyle = 'rgba(255,250,230,.75)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(3, 16); g.lineTo(29, 16); g.moveTo(16, 8); g.lineTo(16, 24); g.stroke();
+  return c;
+}
+/* the beam, pointing along +x from its left edge: one sprite is how much of the lit sea shows, one is the light in the air */
+function beamSprites(fog) {
+  var BW = 520, BH = fog ? 400 : 300, m = mk(BW, BH), gl = mk(BW, BH), mx = m.getContext('2d'), gx = gl.getContext('2d'), mi = mx.createImageData(BW, BH), gi = gx.createImageData(BW, BH), md = mi.data, gd = gi.data;
+  var edge = beamEdge(fog), core = KC.HALF * 0.5, Rr = BW / 1.04, r = KC.rng(77), x, y;
+  for (y = 0; y < BH; y++) for (x = 0; x < BW; x++) {
+    var dx = x + 0.5, dy = y + 0.5 - BH / 2, d = Math.sqrt(dx * dx + dy * dy), u = d / Rr, an = Math.abs(Math.atan2(dy, dx)), o = (y * BW + x) * 4;
+    if (an >= edge || u >= 1.04) continue;
+    var prof = an <= core ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (an - core) / (edge - core)), n = (r() - 0.5) * 0.02;
+    var rm = fog ? 0.92 * (1 - sm(0.2, 1.02, u)) : (1 - 0.35 * sm(0.45, 0.85, u) - 0.65 * sm(0.82, 1.04, u)) * (0.45 + 0.55 * sm(0.02, 0.3, u));
+    md[o] = md[o + 1] = md[o + 2] = 255; md[o + 3] = Math.max(0, Math.min(255, (Math.pow(prof, 0.65) * rm + n) * 255));
+    var coreP = Math.exp(-Math.pow(an / (KC.HALF * 0.3), 2)), mainP = 1 - sm(KC.HALF * 0.7, KC.HALF * 1.35, an);
+    var a = fog ? (prof * 0.6 + mainP * 0.22 + coreP * 0.08) * (0.62 * Math.exp(-u * 2.2) + 0.24 * Math.max(0, 1 - u))
+                : (prof * 0.16 + mainP * 0.26 + coreP * 0.5) * (1.1 * Math.exp(-u * 3.2) + 0.2 * Math.max(0, 1 - u / 1.04));
+    a = Math.max(0, Math.min(1, (a * 0.85 + n * 0.4) * (1 - sm(0.82, 1.03, u)))); /* nothing left at the far end: no arc where the light stops */
+    var k = sm(0, 0.8, u);
+    gd[o] = fog ? 250 : 255; gd[o + 1] = fog ? 234 : 206 + 36 * k; gd[o + 2] = fog ? 200 : 112 + 100 * k; gd[o + 3] = a * 255;
+  }
+  mx.putImageData(mi, 0, 0); gx.putImageData(gi, 0, 0); return { m: m, g: gl, BW: BW, BH: BH };
+}
+
+/* ---- sculpted things: a height field, its colours, then lit from one side ---- */
+function litField(F, lx, ly, lz, amb, warm, spec) {
+  var w = F.w, h = F.h, c = mk(w, h), g = c.getContext('2d'), id = g.createImageData(w, h), d = id.data, x, y;
+  var hl = Math.sqrt(lx * lx + ly * ly + (lz + 1) * (lz + 1)), hxv = lx / hl, hyv = ly / hl, hzv = (lz + 1) / hl;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    var i = y * w + x, al = F.a[i]; if (al <= 0) continue;
+    var zl = F.z[y * w + Math.max(0, x - 1)], zr = F.z[y * w + Math.min(w - 1, x + 1)], zu = F.z[Math.max(0, y - 1) * w + x], zd = F.z[Math.min(h - 1, y + 1) * w + x];
+    var nx = (zl - zr) * 0.5, ny = (zu - zd) * 0.5, nz = 1, nl = Math.sqrt(nx * nx + ny * ny + 1); nx /= nl; ny /= nl; nz /= nl;
+    var dif = Math.max(F.thin && F.thin[i] ? 0.4 : 0, nx * lx + ny * ly + nz * lz), sp = spec ? Math.pow(Math.max(0, nx * hxv + ny * hyv + nz * hzv), 22) * spec * (F.wet ? F.wet[i] : 1) : 0, o = i * 4;
+    d[o] = F.c[i * 3] * (amb[0] + dif * warm[0]) + sp * 255; d[o + 1] = F.c[i * 3 + 1] * (amb[1] + dif * warm[1]) + sp * 248; d[o + 2] = F.c[i * 3 + 2] * (amb[2] + dif * warm[2]) + sp * 224; d[o + 3] = al * 255;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+function newField(w, h) { return { w: w, h: h, z: new Float32Array(w * h), a: new Float32Array(w * h), c: new Uint8ClampedArray(w * h * 3), thin: new Uint8Array(w * h) }; }
+
+/* a hull, bow along +x, in units of its own length. hw(u) is half its beam */
+function hullHalf(k, u) {
+  var w, q;
+  if (k === 'barge') { if (u < -0.5 || u > 0.5) return -1; w = 0.2; if (u > 0.32) { q = (u - 0.32) / 0.18; w *= Math.sqrt(Math.max(0, 1 - q * q)); } if (u < -0.42) { q = (-0.42 - u) / 0.08; w *= 1 - 0.3 * q * q; } return w; }
+  if (k === 'fleet') { if (u < -0.46 || u > 0.5) return -1; w = 0.215; if (u > -0.05) { q = (u + 0.05) / 0.55; w *= Math.pow(Math.max(0, 1 - Math.pow(q, 2.2)), 0.6); } else { q = (-0.05 - u) / 0.41; w *= 1 - 0.2 * q * q; } return w; }
+  var w0 = k === 'cutter' ? 0.128 : 0.165; if (u < -0.48 || u > 0.5) return -1;
+  if (u > -0.1) { q = (u + 0.1) / 0.6; w = w0 * Math.pow(Math.max(0, 1 - Math.pow(q, 1.7)), 0.75); } else { q = (-0.1 - u) / 0.38; w = w0 * (1 - 0.32 * q * q); } return w;
+}
+var PAINT = { sloop: [236, 232, 220], cutter: [38, 96, 84], barge: [150, 52, 40], fleet: [46, 104, 150] };
+function shipField(k, P) { /* P: pixels per hull length */
+  var u0 = -0.62, u1 = 0.84, v0 = -0.44, w = Math.ceil((u1 - u0) * P), h = Math.ceil(0.88 * P), F = newField(w, h), x, y, e = 1.3 / P;
+  var cut = k === 'cutter', trim = PAINT[k];
+  function box(u, v, cx, cy, hw, hh) { return Math.min(hw - Math.abs(u - cx), hh - Math.abs(v - cy)); }
+  function sail(u, v, ax, ay, bx, by, B) { /* a sail from the mast (a) to the boom end (b), bellying out to starboard */
+    var ex = bx - ax, ey = by - ay, L = Math.sqrt(ex * ex + ey * ey), s = ((u - ax) * ex + (v - ay) * ey) / (L * L); if (s < 0 || s > 1) return null;
+    var n = ((u - ax) * ey - (v - ay) * ex) / L, b = B * Math.pow(4 * s * (1 - s), 0.55) * (0.6 + 0.4 * s); if (n < -0.004 || n > b) return null;
+    return [Math.min(n + 0.004, b - n, s * L, (1 - s) * L), b > 0 ? n / b : 0];
+  }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    var u = u0 + (x + 0.5) / P, v = v0 + (y + 0.5) / P, i = y * w + x, z = 0, a = 0, col = null, thin = 0, hw = hullHalf(k, u), d = hw < 0 ? -1 : Math.min(hw - Math.abs(v), u + 0.5 + 0.01, 0.52 - u), t, sl;
+    if (d > -e) {
+      a = sm(-e, 0, d); z = 0.07 * sm(0, 0.035, d);
+      if (d < 0.03) col = d < 0.012 ? [trim[0] * 0.55, trim[1] * 0.55, trim[2] * 0.55] : trim;
+      else { z = 0.05; var pl = ((v + 1) / 0.026) % 1; col = pl < 0.2 ? [118, 86, 54] : [176, 134, 86]; if (k === 'barge') col = pl < 0.2 ? [70, 62, 56] : [104, 92, 80]; }
+    }
+    if (k === 'barge') {
+      for (t = 0; t < 3; t++) { sl = box(u, v, -0.19 + t * 0.19, 0, 0.075, 0.135); if (sl > 0) { z = 0.07 + 0.05 * sm(0, 0.03, sl) + 0.03 * (1 - Math.abs(v) / 0.135); col = t === 1 ? [92, 116, 104] : [78, 102, 96]; if (sl < 0.012) col = [40, 50, 50]; } }
+      sl = box(u, v, -0.405, 0, 0.055, 0.12); if (sl > 0) { z = 0.1 + 0.07 * sm(0, 0.02, sl); col = sl < 0.018 ? [226, 222, 208] : [120, 44, 36]; }
+      sl = 0.03 - Math.sqrt((u + 0.405) * (u + 0.405) + v * v); if (sl > 0) { z = 0.24; col = sl < 0.012 ? [30, 30, 32] : [12, 12, 14]; }
+    } else if (k === 'fleet') {
+      sl = box(u, v, 0.12, 0, 0.1, 0.12); if (sl > 0) { z = 0.1 + 0.08 * sm(0, 0.025, sl); col = sl < 0.022 ? [236, 232, 220] : [206, 96, 52]; }
+      sl = 0.11 - Math.sqrt(Math.pow((u + 0.2) * 0.9, 2) + v * v * 1.6); if (sl > 0) { z = 0.07 + 0.05 * sm(0, 0.06, sl) + 0.02 * vn(u * 60, v * 60); col = vn(u * 90 + 3, v * 90) > 0.72 ? [240, 150, 60] : [96, 132, 120]; }
+      sl = Math.min(0.012 - Math.abs(u + 0.39), 0.25 - Math.abs(v)); if (sl > 0) { z = 0.2; col = [40, 44, 48]; a = Math.max(a, sm(0, e, sl)); }
+    } else {
+      var mxs = cut ? -0.02 : 0.08;
+      sl = box(u, v, cut ? -0.25 : -0.14, 0, cut ? 0.07 : 0.09, cut ? 0.045 : 0.06); if (sl > 0) { z = 0.08 + 0.04 * sm(0, 0.02, sl); col = sl < 0.014 ? [70, 52, 38] : (cut ? [214, 206, 186] : [150, 60, 46]); }
+      if (cut) { sl = Math.min(0.009 - Math.abs(v), 0.78 - u, u - 0.4); if (sl > 0) { z = 0.06; col = [60, 44, 30]; a = Math.max(a, sm(0, e, sl)); }
+        t = sail(u, v, 0.76, 0, mxs + 0.04, 0, 0.13); if (t) { z = 0.16 + 0.26 * Math.sin(Math.PI * Math.min(1, t[1])); col = [196, 92, 62]; a = Math.max(a, sm(0, e, t[0])); thin = 1; } }
+      else { t = sail(u, v, 0.47, 0, mxs + 0.03, 0, 0.11); if (t) { z = 0.16 + 0.24 * Math.sin(Math.PI * Math.min(1, t[1])); col = [255, 252, 240]; a = Math.max(a, sm(0, e, t[0])); thin = 1; } }
+      t = sail(u, v, mxs, 0, cut ? -0.52 : -0.46, cut ? 0.13 : 0.16, cut ? 0.27 : 0.31); if (t) { z = 0.2 + 0.4 * Math.sin(Math.PI * Math.min(1, t[1] * 1.1)); col = cut ? [204, 98, 66] : [255, 252, 240]; if (t[1] < 0.07) col = [96, 70, 46]; a = Math.max(a, sm(0, e, t[0])); thin = 1; }
+      sl = 0.016 - Math.sqrt((u - mxs) * (u - mxs) + v * v); if (sl > 0) { z = 0.5; col = [70, 50, 34]; }
+    }
+    if (a <= 0 || !col) { F.a[i] = col ? a : 0; if (!col) continue; }
+    F.a[i] = a; F.z[i] = z * P * 1.5; F.c[i * 3] = col[0]; F.c[i * 3 + 1] = col[1]; F.c[i * 3 + 2] = col[2]; F.thin[i] = thin;
+  }
+  return F;
+}
+function buildShips() {
+  var out = {}, kinds = ['sloop', 'cutter', 'barge', 'fleet'], el = 0.62, i, k;
+  for (i = 0; i < 4; i++) {
+    var kind = kinds[i], Lp = HULLV[kind] * Math.max(0.62, Math.min(1.25, S)), P = Lp * Math.min(DPR, 2.5), F = shipField(kind, P), lit = [];
+    for (k = 0; k < 16; k++) { var ph = k * Math.PI / 8; lit.push(litField(F, Math.cos(ph) * Math.cos(el), Math.sin(ph) * Math.cos(el), Math.sin(el), [0.2, 0.27, 0.33], [1.12, 1.0, 0.78], 0.25)); }
+    var silc = mk(F.w, F.h), sg = silc.getContext('2d'), sid = sg.createImageData(F.w, F.h), sq; for (sq = 0; sq < F.w * F.h; sq++) { sid.data[sq * 4] = 3; sid.data[sq * 4 + 1] = 12; sid.data[sq * 4 + 2] = 20; sid.data[sq * 4 + 3] = F.a[sq] * 255; } sg.putImageData(sid, 0, 0);
+    var rimc = mk(F.w, F.h), rg0 = rimc.getContext('2d'); for (sq = 0; sq < F.w * F.h; sq++) { sid.data[sq * 4] = 150; sid.data[sq * 4 + 1] = 196; sid.data[sq * 4 + 2] = 214; } rg0.putImageData(sid, 0, 0);
+    out[kind] = { sil: silc, rim: rimc, lit: lit, dark: litField(F, -0.3, -0.4, 0.86, [0.12, 0.2, 0.27], [0.3, 0.42, 0.52], 0), L: Lp, w: F.w / P * Lp, h: F.h / P * Lp, ox: 0.62 * Lp, oy: 0.44 * Lp, hw: hullHalf(kind, 0.1) * Lp };
+  }
+  /* the long shadow a lit hull throws away from the lamp */
+  var sh = mk(128, 48), g = sh.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(2,10,16,.62)'); gr.addColorStop(0.35, 'rgba(2,10,16,.4)'); gr.addColorStop(1, 'rgba(2,10,16,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(70, 10, 128, 20); g.lineTo(128, 28); g.quadraticCurveTo(70, 38, 0, 42); g.closePath(); g.fill();
+  out.shadow = sh; return out;
+}
+
+/* a rock: wet dark stone with its lit side toward the lamp and a long shadow away from it, all in one picture */
+function bakeRock(rk) {
+  var px = S * Math.min(DPR, 2) * 1.12, away = Math.atan2(rk.y - KC.LH.y, rk.x - KC.LH.x), sl = rk.r * 1.9, half = Math.ceil((rk.r * 1.2 + sl) * px) + 2, n = rk.pts.length, c = mk(half * 2, half * 2), g = c.getContext('2d'), k, q;
+  function rad(th) { var f = ((th / 6.283185) % 1 + 1) % 1 * n, i = Math.floor(f), u = f - i; u = u * u * (3 - 2 * u); return rk.r * (rk.pts[i % n] * (1 - u) + rk.pts[(i + 1) % n] * u); }
+  for (k = 16; k >= 1; k--) {
+    var off = k / 16 * sl * px, scl = 1 - 0.5 * k / 16; g.fillStyle = 'rgba(2,9,15,' + (0.022 + 0.034 * (1 - k / 16)) + ')'; g.beginPath();
+    for (q = 0; q <= 40; q++) { var an = q / 40 * 6.283185, rr = rad(an) * px * scl; g[q ? 'lineTo' : 'moveTo'](half + Math.cos(away) * off + Math.cos(an) * rr, half + Math.sin(away) * off + Math.sin(an) * rr); }
+    g.fill();
+  }
+  var pool = g.createRadialGradient(half, half, rk.r * 0.6 * px, half, half, rk.r * 1.55 * px); pool.addColorStop(0, 'rgba(2,10,16,.32)'); pool.addColorStop(1, 'rgba(2,10,16,0)'); g.fillStyle = pool; g.beginPath(); g.arc(half, half, rk.r * 1.55 * px, 0, 7); g.fill();
+  var R = Math.ceil(rk.r * 1.15 * px) + 2, w = R * 2, F = newField(w, w), x, y, sd = rk.x * 7.7 + rk.y * 3.1; F.wet = new Float32Array(w * w);
+  var faces = [], fr0 = KC.rng(Math.floor(sd) + 3), fk; for (fk = 0; fk < 6; fk++) faces.push({ c: Math.cos(fk / 6 * 6.283 + (fr0() - 0.5) * 0.8), s: Math.sin(fk / 6 * 6.283 + (fr0() - 0.5) * 0.8), d: rk.r * (0.92 + fr0() * 0.3), k: 0.55 + fr0() * 0.8, t: 0.82 + fr0() * 0.36 });
+  for (y = 0; y < w; y++) for (x = 0; x < w; x++) {
+    var dx = (x + 0.5 - R) / px, dy = (y + 0.5 - R) / px, d = Math.sqrt(dx * dx + dy * dy), re = rad(Math.atan2(dy, dx)), rho = d / re, i = y * w + x; if (rho >= 1) continue;
+    var n1 = fbm(dx * 0.1 + sd, dy * 0.1 + sd * 0.3), n2 = Math.abs(vn(dx * 0.26 + sd, dy * 0.26) * 2 - 1), ed = (1 - rho) * re;
+    F.a[i] = Math.min(1, ed * px / 1.3);
+    var zf = rk.r * 0.6, tone = 1, fq; for (fq = 0; fq < 6; fq++) { var fz = (faces[fq].d - dx * faces[fq].c - dy * faces[fq].s) * faces[fq].k; if (fz < zf) { zf = fz; tone = faces[fq].t; } }
+    F.z[i] = (Math.max(0, Math.min(zf, ed * 1.5)) + n2 * rk.r * 0.025 + n1 * rk.r * 0.03) * px * 0.8;
+    var low = sm(0.25, 0.02, 1 - rho);
+    F.c[i * 3] = (50 - 26 * low) * tone; F.c[i * 3 + 1] = (62 - 28 * low) * tone; F.c[i * 3 + 2] = (72 - 26 * low) * tone; F.wet[i] = 0.4 + low;
+  }
+  var el = 0.42; g.drawImage(litField(F, -Math.cos(away) * Math.cos(el), -Math.sin(away) * Math.cos(el), Math.sin(el), [0.1, 0.2, 0.3], [2.5, 2.1, 1.4], 0.5), half - R, half - R);
+  g.strokeStyle = 'rgba(2,9,15,.85)'; g.lineWidth = Math.max(1.5, 1.1 * px); g.lineJoin = 'round'; g.beginPath(); for (q = 0; q <= 48; q++) { var ao = q / 48 * 6.283185, ro = rad(ao) * px - g.lineWidth * 0.4; g[q ? 'lineTo' : 'moveTo'](half + Math.cos(ao) * ro, half + Math.sin(ao) * ro); } g.closePath(); g.stroke();
+  return { c: c, half: half / px * 1.12, px: px };
+}
+function foamSprite(seed) {
+  var n = 128, c = mk(n, n), g = c.getContext('2d'), id = g.createImageData(n, n), d = id.data, x, y;
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    var dx = (x - 64) / 44, dy = (y - 64) / 44, rho = Math.sqrt(dx * dx + dy * dy), an = Math.atan2(dy, dx), o = (y * n + x) * 4;
+    var nz = fbm(Math.cos(an) * 3 + seed * 5 + rho * 2.5, Math.sin(an) * 3 + seed * 2 + rho * 2.5), band = sm(0.72, 0.92, rho) * (1 - sm(1.02, 1.42, rho));
+    d[o] = 222; d[o + 1] = 238; d[o + 2] = 240; d[o + 3] = band * sm(0.36, 0.62, nz) * 235;
+  }
+  g.putImageData(id, 0, 0); return c;
+}
+
+/* ---- the shore: land, harbour walls, the town and the tower, painted once a layout ---- */
+function shoreY(x) {
+  var y = 560 + 3 * Math.sin(x * 0.045 + 1), e = x < -30 ? -30 - x : x > 390 ? x - 390 : 0;
+  if (e > 0) { var q = Math.min(1, e / (W > H ? 250 : 300)); q = q * q * (3 - 2 * q); y -= q * (W > H ? 300 : 185) + 14 * Math.sin(e * 0.031) * q; }
+  return y + sm(122, 133, x) * (1 - sm(227, 238, x)) * (576 - y);
+}
+function landTrace(p, yo) {
+  var x0 = wx(-4), x1 = wx(W + 4), x; p.moveTo(-4, H + 40 - yo); for (x = x0; x <= x1 + 2; x += 2) p.lineTo(sx(x), sy(shoreY(x)) - yo); p.lineTo(W + 4, H + 40 - yo); p.closePath();
+}
+function buildShore() {
+  var HS = Math.max(S, 0.78), top = Math.floor(sy(shoreY(wx(0))) - 30), t2 = Math.floor(sy(552) - 30); top = Math.min(top, t2);
+  var c = mk(W * DPR, (H - top + 40) * DPR), g = c.getContext('2d'), r = KC.rng(31), i, x, y; g.scale(DPR, DPR);
+  var wins = [], lg = g.createLinearGradient(0, sy(540) - top, 0, H - top); lg.addColorStop(0, '#0d222b'); lg.addColorStop(0.5, '#0a1a22'); lg.addColorStop(1, '#050d14');
+  g.fillStyle = lg; g.beginPath(); landTrace(g, top); g.fill();
+  g.save(); g.clip();
+  for (i = 0; i < 90; i++) { x = r() * W; y = r() * (H - top); g.fillStyle = i % 3 ? 'rgba(4,12,16,.35)' : 'rgba(24,58,56,.22)'; g.beginPath(); g.ellipse(x, y, (14 + r() * 30) * HS, (5 + r() * 8) * HS, 0, 0, 7); g.fill(); }
+  g.restore();
+  /* the wet edge of the land: a pale line of foam, then a dull band of sand */
+  g.lineJoin = 'round'; g.beginPath(); var xa = wx(-4), xb = wx(W + 4); for (x = xa; x <= xb; x += 2) g[x === xa ? 'moveTo' : 'lineTo'](sx(x), sy(shoreY(x)) - top + 2.2 * HS);
+  g.strokeStyle = 'rgba(70,96,96,.55)'; g.lineWidth = 3.4 * HS; g.stroke();
+  g.beginPath(); for (x = xa; x <= xb; x += 2) g[x === xa ? 'moveTo' : 'lineTo'](sx(x), sy(shoreY(x)) - top);
+  g.strokeStyle = 'rgba(191,217,230,.5)'; g.lineWidth = 1.3; g.stroke();
+  /* the quay at the back of the harbour */
+  g.strokeStyle = '#3b5560'; g.lineWidth = 3 * HS; g.beginPath(); g.moveTo(sx(131), sy(577) - top); g.lineTo(sx(229), sy(577) - top); g.stroke();
+  g.strokeStyle = 'rgba(160,190,200,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx(131), sy(577) - top - 1.5 * HS); g.lineTo(sx(229), sy(577) - top - 1.5 * HS); g.stroke();
+  /* two stone piers reach out and close on the mouth */
+  [[120, 566, 150, 553], [240, 566, 210, 553]].forEach(function (p) {
+    var ax = sx(p[0]), ay = sy(p[1]) - top, bx = sx(p[2]), by = sy(p[3]) - top; g.lineCap = 'round';
+    g.strokeStyle = '#061018'; g.lineWidth = 8.5 * HS; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    g.strokeStyle = '#34505c'; g.lineWidth = 6 * HS; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    g.strokeStyle = 'rgba(150,182,192,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ax, ay - 2.6 * HS); g.lineTo(bx, by - 2.6 * HS); g.stroke();
+    g.strokeStyle = 'rgba(8,18,24,.6)'; g.lineWidth = 1; for (var q = 1; q < 6; q++) { var mxp = ax + (bx - ax) * q / 6, myp = ay + (by - ay) * q / 6; g.beginPath(); g.moveTo(mxp, myp - 2.4 * HS); g.lineTo(mxp, myp + 2.4 * HS); g.stroke(); }
+    g.fillStyle = '#061018'; g.beginPath(); g.arc(bx, by, 5.6 * HS, 0, 7); g.fill(); g.fillStyle = '#3c5966'; g.beginPath(); g.arc(bx, by, 4.4 * HS, 0, 7); g.fill();
+    g.fillStyle = 'rgba(150,182,192,.6)'; g.beginPath(); g.arc(bx - 1.2 * HS, by - 1.2 * HS, 2.2 * HS, 0, 7); g.fill(); g.fillStyle = '#10202a'; g.beginPath(); g.arc(bx, by, 1.5 * HS, 0, 7); g.fill();
+  });
+  /* boats lying at the quay */
+  [[143, 571, 0.3], [160, 574, -0.1], [203, 574, 0.15], [218, 571, -0.35]].forEach(function (b, bi) {
+    g.save(); g.translate(sx(b[0]), sy(b[1]) - top); g.rotate(b[2]); g.fillStyle = ['#7a3a2c', '#2a5a6a', '#b9ad8e', '#35604c'][bi]; g.beginPath(); g.ellipse(0, 0, 5 * HS, 2 * HS, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(8,16,22,.7)'; g.beginPath(); g.ellipse(0, 0.3 * HS, 3.4 * HS, 1.1 * HS, 0, 0, 7); g.fill(); g.restore();
+  });
+  /* trees and houses, far ones first */
+  HS *= W > H ? 1.5 : 1.75;
+  var items = [], pitch = 17 * HS, row, y0 = sy(574) + 11 * HS;
+  for (row = 0; y0 + row * pitch < H + pitch; row++) {
+    for (x = -10 + (row % 2) * 9 * HS + r() * 8; x < W + 10; x += (20 + r() * 13) * HS) {
+      var xw = wx(x), yb = y0 + row * pitch + (r() - 0.5) * 4 * HS, land = sy(shoreY(xw)); r();
+      if (yb - 13 * HS < land + 2 || Math.abs(xw - 180) < 20 * HS / S) continue;
+      items.push({ t: r() < 0.3 ? 1 : 0, x: x, y: yb, s: 0.75 + r() * 0.7, v: r(), v2: r() });
+    }
+  }
+  for (i = 0; i < W / 6; i++) { x = r() * W; var ly = sy(shoreY(wx(x))); y = ly + 8 * HS + r() * Math.max(0, y0 - ly - 16 * HS); if (y0 - ly > 34 * HS && Math.abs(wx(x) - 180) > 80) items.push({ t: r() < (W > H ? 0.7 : 0.86) ? 1 : 0, x: x, y: y, s: 0.8 + r() * 0.5, v: r(), v2: r() }); else { r(); r(); r(); r(); } }
+  [86, 286].forEach(function (cx) { items.push({ t: 2, x: sx(cx), y: y0 + pitch * 0.4, s: 1.25, v: 0.5, v2: 0.5 }); });
+  items.sort(function (a, b) { return a.y - b.y; });
+  items.forEach(function (it) {
+    var X = it.x, Y = it.y - top, s = it.s * HS;
+    if (it.t) { /* a tree: a dark crown with the moon on its upper left */
+      g.fillStyle = '#081a1a'; g.beginPath(); g.arc(X, Y - 4.5 * s, 4.6 * s, 0, 7); g.arc(X + 3 * s, Y - 3 * s, 3.4 * s, 0, 7); g.fill();
+      g.fillStyle = 'rgba(46,96,88,.55)'; g.beginPath(); g.arc(X - 1.3 * s, Y - 5.8 * s, 2.6 * s, 0, 7); g.fill(); return; }
+    if (it.t === 2) { /* a church: nave, square tower, spire, one round window */
+      g.fillStyle = 'rgba(2,8,12,.5)'; g.beginPath(); g.ellipse(X + 3 * s, Y + 0.6 * s, 13 * s, 2.4 * s, 0, 0, 7); g.fill();
+      g.fillStyle = '#243a46'; g.fillRect(X - 4 * s, Y - 9 * s, 16 * s, 9 * s); g.fillStyle = '#2f3038'; g.beginPath(); g.moveTo(X - 5 * s, Y - 9 * s); g.lineTo(X - 2 * s, Y - 14 * s); g.lineTo(X + 10 * s, Y - 14 * s); g.lineTo(X + 13 * s, Y - 9 * s); g.closePath(); g.fill();
+      g.fillStyle = '#2c4552'; g.fillRect(X - 9 * s, Y - 17 * s, 6.5 * s, 17 * s); g.fillStyle = 'rgba(2,8,14,.4)'; g.fillRect(X - 5.4 * s, Y - 17 * s, 2.9 * s, 17 * s);
+      g.fillStyle = '#39343c'; g.beginPath(); g.moveTo(X - 9.8 * s, Y - 17 * s); g.lineTo(X - 5.75 * s, Y - 29 * s); g.lineTo(X - 1.7 * s, Y - 17 * s); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(191,217,230,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X - 9.8 * s, Y - 17 * s); g.lineTo(X - 5.75 * s, Y - 29 * s); g.stroke();
+      wins.push({ x: X - 7 * s, y: Y - 14 * s + top, w: 2.4 * s, h: 2.4 * s, ph: 1, d: Math.abs(X - sx(180)), wx: 0, wy: 0 }); wins.push({ x: X + 2 * s, y: Y - 6.5 * s + top, w: 2 * s, h: 3.6 * s, ph: 2, d: Math.abs(X - sx(180)), wx: 0, wy: 0 }); wins.push({ x: X + 7 * s, y: Y - 6.5 * s + top, w: 2 * s, h: 3.6 * s, ph: 3, d: Math.abs(X - sx(180)), wx: 0, wy: 0 });
+      return; }
+    var w = (11 + it.v * 6) * s, h = (6.5 + it.v2 * 3) * s, rh = (4.5 + it.v * 2) * s;
+    g.fillStyle = 'rgba(2,8,12,.5)'; g.beginPath(); g.ellipse(X + 2 * s, Y + 0.6 * s, w * 0.62, 2 * s, 0, 0, 7); g.fill();
+    g.fillStyle = ['#16303d', '#1d3440', '#2a3a42', '#243038'][Math.floor(it.v2 * 3.99)]; g.fillRect(X - w / 2, Y - h, w, h);
+    g.fillStyle = 'rgba(2,8,14,.45)'; g.fillRect(X + w * 0.18, Y - h, w * 0.32, h);
+    g.fillStyle = ['#22404e', '#2b4a52', '#3a2a2c', '#4a3230', '#33343e'][Math.floor(it.v * 4.99)]; var gb = it.v2 > 0.62, rx0 = gb ? X - 0.4 * s : X - w / 2 + 2.4 * s, rx1 = gb ? X + 0.4 * s : X + w / 2 - 2.4 * s, ry = Y - h - rh * (gb ? 1.5 : 1); g.beginPath(); g.moveTo(X - w / 2 - 1.2 * s, Y - h + 0.5); g.lineTo(rx0, ry); g.lineTo(rx1, ry); g.lineTo(X + w / 2 + 1.2 * s, Y - h + 0.5); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(191,217,230,.38)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X - w / 2 - 1.2 * s, Y - h + 0.5); g.lineTo(rx0, ry); g.lineTo(rx1, ry); g.stroke();
+    g.fillStyle = '#122530'; g.fillRect(X + w * 0.2, Y - h - rh - 2 * s, 2 * s, 3.4 * s);
+    var nw = w > 14 * s ? 3 : 2, q;
+    for (q = 0; q < nw; q++) { var wxp = X - w / 2 + w * (q + 0.5) / nw - 1.1 * s, wyp = Y - h * 0.72; g.fillStyle = '#3a2a1c'; g.fillRect(wxp, wyp, 2.3 * s, 2.9 * s);
+      if (hash2(Math.round(X * 3) + q, Math.round(Y)) < 0.72) wins.push({ x: wxp, y: wyp + top, w: 2.3 * s, h: 2.9 * s, ph: hash2(q, Math.round(X)) * 6.28, d: Math.abs(X - sx(180)) + (Y + top - sy(566)) * 0.6, wx: wx(X), wy: wy(Y + top) }); }
+  });
+  g.save(); g.beginPath(); landTrace(g, top); g.clip(); var hz = g.createLinearGradient(0, sy(545) - top - 60 * HS, 0, sy(545) - top + 110 * HS); hz.addColorStop(0, 'rgba(34,92,104,.42)'); hz.addColorStop(0.35, 'rgba(30,84,96,.26)'); hz.addColorStop(1, 'rgba(30,84,96,0)'); g.fillStyle = hz; g.fillRect(0, 0, W, H - top + 40); g.restore();
+  /* the tower: white with two red bands, moon on its left, standing on its rock. The lantern is the point the beam turns round */
+  var lhx = sx(KC.LH.x), lhy = sy(KC.LH.y) - top, th = Math.min(H - sy(KC.LH.y) - 11, 64 * HS), foot = lhy + th, bw = th * 0.235, tw = th * 0.15, gal = lhy + th * 0.12;
+  g.fillStyle = '#0a1a22'; g.beginPath(); g.ellipse(lhx, foot + 1, bw * 2.5, th * 0.17, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(86,112,118,.5)'; g.beginPath(); g.ellipse(lhx - bw * 0.7, foot - 0.5, bw * 1.3, th * 0.07, 0, 0, 7); g.fill();
+  var tg = g.createLinearGradient(lhx - bw, 0, lhx + bw, 0); tg.addColorStop(0, '#9fb4bb'); tg.addColorStop(0.3, '#e9e4d2'); tg.addColorStop(0.62, '#b9b6a8'); tg.addColorStop(1, '#3b4a55');
+  g.fillStyle = tg; g.beginPath(); g.moveTo(lhx - bw, foot); g.lineTo(lhx - tw, gal); g.lineTo(lhx + tw, gal); g.lineTo(lhx + bw, foot); g.closePath(); g.fill();
+  g.save(); g.clip(); var rg = g.createLinearGradient(lhx - bw, 0, lhx + bw, 0); rg.addColorStop(0, '#8a3a30'); rg.addColorStop(0.3, '#c84a38'); rg.addColorStop(1, '#4a1c1c'); g.fillStyle = rg;
+  g.fillRect(lhx - bw, gal + (foot - gal) * 0.2, bw * 2, (foot - gal) * 0.2); g.fillRect(lhx - bw, gal + (foot - gal) * 0.62, bw * 2, (foot - gal) * 0.2); g.restore();
+  g.fillStyle = '#16252e'; g.fillRect(lhx - 1.5 * HS, foot - 6 * HS, 3 * HS, 6 * HS);
+  g.fillStyle = '#14222b'; g.fillRect(lhx - tw * 1.7, gal - 1.2 * HS, tw * 3.4, 2.6 * HS); g.fillStyle = 'rgba(170,196,204,.7)'; g.fillRect(lhx - tw * 1.7, gal - 1.2 * HS, tw * 3.4, 0.9);
+  g.fillStyle = '#20343e'; g.fillRect(lhx - tw * 0.95, lhy - th * 0.11, tw * 1.9, th * 0.24);
+  g.fillStyle = '#14222b'; g.beginPath(); g.moveTo(lhx - tw * 1.25, lhy - th * 0.11); g.quadraticCurveTo(lhx, lhy - th * 0.36, lhx + tw * 1.25, lhy - th * 0.11); g.closePath(); g.fill();
+  g.fillRect(lhx - 0.7, lhy - th * 0.3, 1.4, th * 0.08);
+  var lp = new Path2D(); landTrace(lp, 0);
+  var surf = [], sxw; for (sxw = wx(-6); sxw <= wx(W + 6); sxw += 3) surf.push([sx(sxw), sy(shoreY(sxw)), (sxw > 120 && sxw < 124) || (sxw > 237 && sxw < 241) ? 1 : 0]);
+  surf = surf.filter(function (p) { var w0 = wx(p[0]); return w0 < 122 || w0 > 238; });
+  return { c: c, top: top, wins: wins, path: lp, th: th, tw: tw, HS: HS, surf: surf };
+}
+/* the sky above the horizon: the band the words sit on. The dawn sky is the same band, warm from the top */
+function buildSky(dawn) {
+  var hh = TOPB + 18, c = mk(W * DPR, hh * DPR), g = c.getContext('2d'), r = KC.rng(dawn ? 8 : 4), i; g.scale(DPR, DPR);
+  var lg = g.createLinearGradient(0, 0, 0, hh), e = (TOPB - 12) / hh;
+  if (dawn) { lg.addColorStop(0, '#17243f'); lg.addColorStop(e * 0.5, '#33365a'); lg.addColorStop(e * 0.78, '#8a5058'); lg.addColorStop(e * 0.93, '#d98452'); lg.addColorStop(e, 'rgba(244,170,96,.97)'); lg.addColorStop(1, 'rgba(244,170,100,0)'); }
+  else { lg.addColorStop(0, '#040b16'); lg.addColorStop(e * 0.6, '#071726'); lg.addColorStop(e, 'rgba(12,38,54,.97)'); lg.addColorStop(1, 'rgba(18,58,74,0)'); }
+  g.fillStyle = lg; g.fillRect(0, 0, W, hh);
+  if (dawn) { for (i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,170,120,' + (0.08 + r() * 0.1) + ')'; g.beginPath(); g.ellipse(r() * W, TOPB * 0.45 + r() * (TOPB * 0.4), 60 + r() * 90, 2.5 + r() * 3, 0, 0, 7); g.fill(); } return c; }
+  for (i = 0; i < Math.round(W / 5); i++) { var x = r() * W, y = r() * (TOPB - 16), a = 0.2 + r() * 0.6, s = r() < 0.12 ? 1.5 : 0.9; if (y > TOPB - 90 && y < TOPB - 46 && (x < W * 0.4 || x > W * 0.52)) continue; g.fillStyle = 'rgba(214,230,240,' + a + ')'; g.fillRect(x, y, s, s); }
+  /* a thin moon, low on the left */
+  var mx = W * 0.455, my = TOPB - 69, gl = g.createRadialGradient(mx, my, 0, mx, my, 40); gl.addColorStop(0, 'rgba(191,217,230,.28)'); gl.addColorStop(1, 'rgba(191,217,230,0)'); g.fillStyle = gl; g.fillRect(mx - 40, my - 40, 80, 80);
+  g.fillStyle = '#e4eef2'; g.beginPath(); g.arc(mx, my, 7.5, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(mx + 3.6, my - 1.6, 6.6, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+  return c;
+}
+/* depth over the whole sea, painted once at a quarter of the size: pale haze at the horizon, the moon's road, dark corners */
+function buildShade() {
+  var q = 0.5, c = mk(W * q, H * q), g = c.getContext('2d'), mx = W * 0.455 - 30, pr = KC.rng(17), pi; g.scale(q, q);
+  for (pi = 0; pi < 26; pi++) { var px0 = pr() * W, py0 = TOPB + pr() * (H - TOPB), prr = 60 + pr() * 130, pg = g.createRadialGradient(px0, py0, 0, px0, py0, prr), lt = pi % 2; pg.addColorStop(0, lt ? 'rgba(40,110,124,.2)' : 'rgba(3,10,16,.3)'); pg.addColorStop(1, lt ? 'rgba(40,110,124,0)' : 'rgba(3,10,16,0)'); g.fillStyle = pg; g.save(); g.translate(px0, py0); g.scale(1.8, 0.6); g.translate(-px0, -py0); g.fillRect(px0 - prr, py0 - prr, prr * 2, prr * 2); g.restore(); }
+  var lg = g.createLinearGradient(0, TOPB, 0, TOPB + (H - TOPB) * 0.5); lg.addColorStop(0, 'rgba(70,134,150,.42)'); lg.addColorStop(0.4, 'rgba(40,96,112,.16)'); lg.addColorStop(1, 'rgba(30,80,96,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(mx + 30, TOPB + 10); g.scale(1, (H - TOPB) / 110); var mg = g.createRadialGradient(0, 0, 0, 0, 0, 90); mg.addColorStop(0, 'rgba(191,217,230,.3)'); mg.addColorStop(1, 'rgba(191,217,230,0)'); g.fillStyle = mg; g.fillRect(-90, 0, 180, 91); g.restore();
+  var vg = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(2,8,14,0)'); vg.addColorStop(1, 'rgba(2,8,14,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (OX > 30) { [[OX, -1], [OX + KC.WW * S, 1]].forEach(function (e) { var sg = g.createLinearGradient(e[0], 0, e[0] + e[1] * 160, 0); sg.addColorStop(0, 'rgba(2,8,14,0)'); sg.addColorStop(1, 'rgba(2,8,14,.42)'); g.fillStyle = sg; if (e[1] < 0) g.fillRect(0, 0, e[0], H); else g.fillRect(e[0], 0, W - e[0], H); }); }
+  return c;
+}
+function buildLook() {
+  if (!TILES) {
+    TILES = { dark: waterTile(384, [[0, '#071824'], [0.25, '#0a2432'], [0.5, '#0d2b3a'], [0.76, '#113c4b'], [0.92, '#1a5260'], [1, '#33707c']], 11, 0.12),
+      lit: waterTile(384, [[0, '#114a55'], [0.3, '#1b616b'], [0.55, '#24727a'], [0.78, '#2f7f86'], [0.93, '#479c99'], [1, '#78c0b3']], 23, 0.15),
+      mist: mistTile(256), fog: [fogBank(1), fogBank(2), fogBank(3)], fogW: [fogBank(1, 1), fogBank(2, 1), fogBank(3, 1)], foam: [foamSprite(1), foamSprite(2)], star: starSprite(), streak: streakSprite() };
+    GLOW = { lamp: glowSprite('255,226,160', 96), warm: glowSprite('255,206,130', 48), red: glowSprite('255,90,70', 48), green: glowSprite('87,214,138', 48), white: glowSprite('244,248,255', 48), cold: glowSprite('190,225,255', 128, 0.3), gold: glowSprite('255,214,120', 128, 0.2) };
+    BEAMS.clear = beamSprites(false);
+  }
+  var q = DPR / 2, L = mk(W * q, H * q), r = KC.rng(5), i, glints = [];
+  for (i = 0; i < 150; i++) glints.push({ x: r() * W, y: TOPB + r() * (H - TOPB), p: r() * 6.28, s: 0.5 + r() * 0.9 });
+  LK = { L: L, lx: L.getContext('2d'), q: q, ships: buildShips(), shore: buildShore(), sky: buildSky(false), dawn: buildSky(true), shade: buildShade(), glints: glints, rain: [], motes: [] };
+  var tD = fitTile(TILES.dark, 190 * S * DPR), tLm = fitTile(TILES.lit, 190 * S * DPR), tL = fitTile(TILES.lit, 171 * S * q), tM = fitTile(TILES.mist, 300 * S * q);
+  LK.kD = 384 / tD.width; LK.kLm = 384 / tLm.width; LK.kL = 384 / tL.width; LK.kM = 256 / tM.width; LK.haze = hazeStrip('12,38,54'); LK.hazeD = hazeStrip('244,168,98');
+  LK.pDark = ctx.createPattern(tD, 'repeat'); LK.pLitMain = ctx.createPattern(tLm, 'repeat'); LK.pLit = LK.lx.createPattern(tL, 'repeat'); LK.pMist = LK.lx.createPattern(tM, 'repeat');
+  for (i = 0; i < Math.min(260, Math.round(W * H / 1500)); i++) LK.rain.push({ x: r() * (W + 80), y: r() * H, v: 520 + r() * 300, l: 11 + r() * 12 });
+  for (i = 0; i < 46; i++) LK.motes.push({ x: r() * KC.WW, y: 40 + r() * 520, p: r() * 6.28, s: 0.4 + r() });
+  rockSrc = null;
+}
+function fitTile(src, n) { var c = src, w = src.width; while (w / 2 >= 64 && w / 2 >= n * 0.75) { var h2 = mk(w / 2, w / 2); h2.getContext('2d').drawImage(c, 0, 0, w / 2, w / 2); c = h2; w = w / 2; } return c; }
+function hazeStrip(rgb) { var c = mk(4, 64), g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, 'rgba(' + rgb + ',.97)'); l.addColorStop(0.28, 'rgba(' + rgb + ',.6)'); l.addColorStop(0.6, 'rgba(' + rgb + ',.2)'); l.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = l; g.fillRect(0, 0, 4, 64); return c; }
+function tileFill(c, pat, ox, oy, sc, x, y, w, h) { c.save(); c.translate(ox, oy); c.scale(sc, sc); c.fillStyle = pat; c.fillRect((x - ox) / sc, (y - oy) / sc, w / sc, h / sc); c.restore(); }
+/* the box, in CSS pixels, that holds the whole beam */
+function beamRect(lhx, lhy, len, aim, edge) {
+  var a0 = aim - edge, a1 = aim + edge, x0 = lhx, x1 = lhx, y0 = lhy, y1 = lhy;
+  [a0, a1, -Math.PI, -Math.PI / 2, 0].forEach(function (a) { if (a < a0 || a > a1) return; var x = lhx + len * Math.cos(a), y = lhy + len * Math.sin(a); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  x0 = Math.max(0, Math.floor(x0) - 2); y0 = Math.max(0, Math.floor(y0) - 2); return { x: x0, y: y0, w: Math.max(0, Math.min(W, Math.ceil(x1) + 2) - x0), h: Math.max(0, Math.min(H, Math.ceil(y1) + 2) - y0) };
+}
+function spr(img, x, y, size, a) { if (a <= 0.004) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(img, x - size / 2, y - size / 2, size, size); }
+function puff(type, x, y, vx, vy, life, sz, rot) { if (parts.length >= PMAX) parts.shift(); parts.push({ k: type, x: x, y: y, vx: vx, vy: vy, t: 0, life: life, sz: sz, rot: rot || 0, vr: (Math.random() - 0.5) * 6 }); }
+
+function drawLook(now, dt) {
+  var t = now / 1000, i, j;
+  if (!LK) buildLook();
+  lookT += RM ? 0 : dt;
+  var fog = !!(G && G.plan && G.plan.fog), storm = !!(G && G.plan && G.plan.storm), flash = G ? G.flash : 0;
+  if (fog && !BEAMS.fog) BEAMS.fog = beamSprites(true);
+  if (mode === 'title' || !G) { demoAim = -Math.PI / 2 + Math.sin(t * 0.45) * 1.15; if (G) G.aim = demoAim; }
+  var aim = G ? G.aim : demoAim, range = G ? (G.range || 640) : 640, lhx = sx(KC.LH.x), lhy = sy(KC.LH.y), R = range * S;
+  var _G = G; if (!G) G = { aim: demoAim, range: 640 };
+  dawnK += ((mode === 'dawn' ? 1 : 0) - dawnK) * Math.min(1, dt * (mode === 'dawn' ? 1.5 : 4));
+  var hw = t - homeWave, hp2 = hw > 0.4 && hw < 1.9 ? Math.sin((hw - 0.4) / 1.5 * Math.PI) : 0, wk0 = t - wreckT;
+  var lampOn = (1 - dawnK * 0.8) * (wk0 < 0.32 && !RM ? 1 - 0.45 * Math.sin(Math.PI * Math.min(1, wk0 / 0.32)) : 1), B = fog ? BEAMS.fog : BEAMS.clear, edge = beamEdge(fog), bk = R * 1.04 / B.BW;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (shake > 0 && !RM) { shake = Math.max(0, shake - dt * 2.3); ctx.translate(Math.sin(t * 90) * 7 * shake * shake, Math.cos(t * 77) * 6 * shake * shake); }
+  /* the dark sea: two copies of one tile sliding over each other, then the depth painted over them */
+  var tsc = 190 * S / 384, drift = lookT * (storm ? 9 : 4);
+  tileFill(ctx, LK.pDark, OX + drift * 0.6, OY + drift, tsc * LK.kD, -8, -8, W + 16, H + 16);
+  ctx.save(); ctx.globalAlpha = 0.45; ctx.translate(W / 2, H / 2); ctx.rotate(0.21); ctx.translate(-W / 2, -H / 2); tileFill(ctx, LK.pDark, OX - drift * 1.1 + 70, OY + drift * 0.45 + 40, tsc * 1.87 * LK.kD, -W * 0.3, -H * 0.3, W * 1.6, H * 1.6); ctx.restore(); ctx.globalAlpha = 1;
+  ctx.drawImage(LK.shade, 0, 0, W, H);
+  drawSwells();
+  if (dawnK > 0.01) {
+    var dg = LK.dawnSea || (LK.dawnSea = (function () { var c = mk(8, 128), g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 128); l.addColorStop(0, 'rgba(244,164,96,.8)'); l.addColorStop(0.25, 'rgba(206,132,112,.56)'); l.addColorStop(0.6, 'rgba(120,108,140,.36)'); l.addColorStop(1, 'rgba(30,60,90,.12)'); g.fillStyle = l; g.fillRect(0, 0, 8, 128); return c; })());
+    ctx.globalAlpha = dawnK; ctx.drawImage(dg, 0, TOPB, W, H - TOPB); ctx.globalCompositeOperation = 'lighter';
+    var sunX = W * 0.68, sr = Math.min(W, 520); spr(GLOW.gold, sunX, TOPB + 6, sr * 1.0, dawnK * 0.4); spr(GLOW.lamp, sunX, TOPB + 4 - dawnK * 6, sr * 0.2, dawnK * 0.9);
+    for (i = 0; i < LK.glints.length; i++) { var dg2 = LK.glints[i], dd = Math.abs(dg2.x - sunX) - (dg2.y - TOPB) * 0.07; if (dd < 34) { var dw = (10 + 14 * dg2.s) * (0.6 + (dg2.y - TOPB) / (H - TOPB)); ctx.globalAlpha = dawnK * (1 - Math.max(0, dd) / 34) * (RM ? 0.5 : 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 * dg2.s + dg2.p))); ctx.drawImage(TILES.streak, dg2.x - dw / 2, dg2.y - dw / 6, dw, dw / 3); } }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  if (flash > 0) { ctx.globalAlpha = flash * (RM ? 0.15 : 0.5); tileFill(ctx, LK.pLitMain, OX + drift, OY + drift, tsc * LK.kLm, 0, 0, W, H); ctx.globalAlpha = 1; }
+  /* the beam: the lit sea shows through the beam's shape, with mist drifting in it; then the light itself is added */
+  var bx = beamRect(lhx, lhy, R * 1.05, aim, edge), lx = LK.lx, q = LK.q;
+  if (bx.w > 0 && bx.h > 0 && lampOn > 0.02) {
+    var X0 = Math.floor(bx.x * q), Y0 = Math.floor(bx.y * q), X1 = Math.min(LK.L.width, Math.ceil((bx.x + bx.w) * q)), Y1 = Math.min(LK.L.height, Math.ceil((bx.y + bx.h) * q));
+    lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.globalAlpha = 1; lx.save(); lx.beginPath(); lx.rect(X0, Y0, X1 - X0, Y1 - Y0); lx.clip(); lx.clearRect(X0, Y0, X1 - X0, Y1 - Y0); lx.setTransform(q, 0, 0, q, 0, 0);
+    lx.save(); lx.translate(lhx, lhy); lx.rotate(aim); lx.scale(bk, bk); lx.drawImage(B.m, 0, -B.BH / 2); lx.restore();
+    lx.globalCompositeOperation = 'source-in'; tileFill(lx, LK.pLit, OX - drift * 0.8, OY + drift * 1.3, tsc * 0.9 * LK.kL, bx.x, bx.y, bx.w, bx.h);
+    lx.globalCompositeOperation = 'source-atop'; lx.globalAlpha = fog ? 0.9 : 0.15; tileFill(lx, LK.pMist, OX + lookT * 7, OY - lookT * 3, 300 * S / 256 * LK.kM, bx.x, bx.y, bx.w, bx.h);
+    if (fog) { lx.globalAlpha = 0.85; for (i = 0; i < 12; i++) { var fx = ((i * 97 + lookT * (5 + i % 3 * 3)) % (KC.WW + 260)) - 130, fy = 50 + (i * 53) % 470, fw = 330 * S; lx.drawImage(TILES.fogW[i % 3], sx(fx) - fw / 2, sy(fy) - fw * 0.22, fw, fw * 0.44); } }
+    lx.restore();
+    ctx.globalAlpha = lampOn; ctx.drawImage(LK.L, X0, Y0, X1 - X0, Y1 - Y0, X0 / q, Y0 / q, (X1 - X0) / q, (Y1 - Y0) / q);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = lampOn; ctx.translate(lhx, lhy); ctx.rotate(aim); ctx.scale(bk, bk); ctx.drawImage(B.g, 0, -B.BH / 2); if (hp2 > 0.02) { ctx.globalAlpha = lampOn * hp2 * 0.6; ctx.drawImage(B.g, 0, -B.BH / 2); } if (!fog) { ctx.scale(1, 0.3); ctx.globalAlpha = lampOn * 0.55; ctx.drawImage(B.g, 0, -B.BH / 2); } ctx.restore(); ctx.globalAlpha = 1;
+  }
+  /* glitter: sharp points of light on the crests inside the beam, and a few cold ones on the moon's road */
+  ctx.globalCompositeOperation = 'lighter';
+  var gl = LK.glints, moonX = W * 0.455;
+  for (i = 0; i < gl.length; i++) {
+    var gp = gl[i], tw = RM ? 0.6 : Math.max(0, Math.sin(t * 2.2 * gp.s + gp.p)); tw = tw * tw * tw;
+    var Lg = light(wx(gp.x), wy(gp.y)) * lampOn + flash * 0.5;
+    if (Lg > 0.03) { var gw = (i % 4 ? 3 + 4 * gp.s : 9 + 9 * gp.s) * Math.max(0.7, S), gh = i % 4 ? gw * 0.7 : gw / 3; ctx.globalAlpha = Math.min(1, Lg * tw * 0.9); ctx.drawImage(TILES.streak, gp.x + (RM ? 0 : Math.sin(t * 0.7 + gp.p) * 3) - gw / 2, gp.y - gh / 2, gw, gh); }
+    else { var md = Math.abs(gp.x - moonX) - (gp.y - TOPB) * 0.05; if (md < 30) { var mw = 9 + 9 * gp.s; ctx.globalAlpha = (1 - Math.max(0, md) / 30) * (0.25 + 0.75 * tw) * 0.5 * (1 - dawnK); ctx.drawImage(TILES.streak, gp.x - mw / 2, gp.y - mw / 6, mw, mw / 3); } }
+  }
+  /* dust in the beam: slow motes, seen only where the light is */
+  for (i = 0; i < LK.motes.length; i++) { var mo = LK.motes[i], mxw = (mo.x + lookT * 5 * mo.s) % KC.WW, myw = mo.y + Math.sin(lookT * 0.5 + mo.p) * 14, Lm = light(mxw, myw) * lampOn; if (Lm > 0.05) spr(GLOW.lamp, sx(mxw), sy(myw), (5 + 5 * mo.s) * S, Lm * 0.34 * (0.5 + 0.5 * Math.sin(lookT * 1.3 + mo.p))); }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1 - dawnK; ctx.drawImage(LK.haze, 0, TOPB - 4, W, 84); if (dawnK > 0.01) { ctx.globalAlpha = dawnK; ctx.drawImage(LK.hazeD, 0, TOPB - 4, W, 170); } ctx.globalAlpha = 1;
+  if (_G) {
+    if (G.horn > 0 && mode === 'play') drawHorn(lhx, lhy);
+    drawRocks(t, flash);
+    drawShips(t, flash, lhx, lhy);
+    drawFx(dt);
+  }
+  /* fog banks outside the light: cold and dim, drifting */
+  if (fog) { for (i = 0; i < 12; i++) { var fx2 = ((i * 97 + lookT * (5 + i % 3 * 3)) % (KC.WW + 260)) - 130, fy2 = 50 + (i * 53) % 470, fw2 = 330 * S; ctx.globalAlpha = 0.42; ctx.drawImage(TILES.fog[i % 3], sx(fx2) - fw2 / 2, sy(fy2) - fw2 * 0.22, fw2, fw2 * 0.44); } ctx.globalAlpha = 1; }
+  if (storm) drawRain(dt, flash);
+  /* the shore, the town and the tower */
+  var sh = LK.shore; drawSurf(t); ctx.drawImage(sh.c, 0, sh.top, W, sh.c.height / DPR); drawGlide(dt);
+  if (lampOn > 0.02) { ctx.save(); ctx.clip(sh.path); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 * lampOn; ctx.translate(lhx, lhy); ctx.rotate(aim); ctx.scale(bk, bk); ctx.drawImage(B.g, 0, -B.BH / 2); ctx.restore(); }
+  if (flash > 0 && !RM) { ctx.save(); ctx.clip(sh.path); ctx.fillStyle = 'rgba(170,205,235,' + flash * 0.28 + ')'; ctx.fillRect(0, sh.top, W, H - sh.top + 40); ctx.restore(); }
+  /* windows: warm, a little unsteady; when a ship comes home a wave of light runs out through the town */
+  for (i = 0; i < sh.wins.length; i++) {
+    var wn = sh.wins[i], fl = RM ? 0.75 : 0.7 + 0.2 * Math.sin(t * 0.7 + wn.ph) + 0.1 * Math.sin(t * 3.1 + wn.ph * 3), rp = 0;
+    if (hw < 4.5) { var u = hw - 0.4 - wn.d / (120 * Math.max(0.6, S)); if (u > 0 && u < 1.7) { rp = Math.sin(Math.min(1, u / 1.7) * Math.PI); rp *= rp; } }
+    fl = (fl + rp * 0.9) * (1 - dawnK * 0.7);
+    ctx.fillStyle = rp > 0.2 ? 'rgba(255,226,160,' + Math.min(1, fl) + ')' : 'rgba(255,180,92,' + Math.min(1, fl) + ')'; ctx.fillRect(wn.x, wn.y, wn.w, wn.h);
+    ctx.globalCompositeOperation = 'lighter'; spr(GLOW.warm, wn.x + wn.w / 2, wn.y + wn.h / 2, (9 + rp * 22) * sh.HS, 0.3 * fl + rp * 0.7); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  /* pier heads: red to port, green to starboard, marking the mouth */
+  ctx.globalCompositeOperation = 'lighter';
+  if (homeGlow > 0) { homeGlow = Math.max(0, homeGlow - dt * 0.75); var hk = sm(0.2, 0.6, 1 - homeGlow); spr(GLOW.gold, sx(KC.MOUTH.x), sy(KC.MOUTH.y + 8), 330 * S * (0.45 + 0.75 * hk), hk * Math.pow(homeGlow, 1.4) * 1.15); }
+  var pb = RM ? 0.85 : 0.75 + 0.25 * Math.sin(t * 2.4), hp = hw < 1.2 ? 1 - hw / 1.2 : 0;
+  spr(GLOW.red, sx(150), sy(553), (20 + hp * 14) * sh.HS, pb); spr(GLOW.green, sx(210), sy(553), (20 + hp * 14) * sh.HS, pb);
+  /* the lantern: a hot heart, a wide glow, and the lens swinging round inside the glass */
+  var th = sh.th, lo = Math.cos(aim) * sh.tw * 0.55;
+  spr(GLOW.lamp, lhx, lhy, th * (2.6 + 2.2 * hp2), Math.min(1, (0.55 + 0.4 * hp2) * lampOn)); spr(GLOW.lamp, lhx + lo, lhy, th * (0.9 + 0.5 * hp2), lampOn);
+  ctx.save(); ctx.translate(lhx, lhy); ctx.rotate(aim); ctx.globalAlpha = 0.8 * lampOn; ctx.drawImage(GLOW.white, 0, -th * 0.09, th * 1.5, th * 0.18); ctx.restore();
+  spr(GLOW.white, lhx + lo, lhy, th * 0.32, lampOn);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  /* names coming home, in gold over the mouth */
+  for (i = 0; i < names.length; i++) {
+    var nm = names[i]; nm.t += dt; if (nm.t < 0) continue; var na = nm.t < 0.1 ? nm.t / 0.1 : Math.max(0, 1 - (nm.t - 1.6) / 0.9), nv = Math.min(1, nm.t / 0.34) - 1, ns = RM ? 1 : 0.55 + 0.45 * (1 + 2.7 * nv * nv * nv + 1.7 * nv * nv), ny = sy(KC.MOUTH.y) - 62 * S - 10 - (1 - Math.pow(1 - Math.min(1, nm.t / 2.5), 2)) * 30;
+    ctx.save(); ctx.translate(sx(KC.MOUTH.x), ny); ctx.scale(ns, ns); ctx.globalAlpha = na; ctx.font = 'italic 600 ' + Math.round(27 * Math.max(0.8, Math.min(1.15, S))) + 'px ' + SERIF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var nw2 = ctx.measureText(nm.name).width / 2 + 16; ctx.fillStyle = 'rgba(4,14,22,.55)'; ctx.beginPath(); ctx.moveTo(-nw2 + 18, -19); ctx.lineTo(nw2 - 18, -19); ctx.arc(nw2 - 18, 0, 19, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-nw2 + 18, 19); ctx.arc(-nw2 + 18, 0, 19, Math.PI / 2, Math.PI * 1.5); ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(4,14,22,.85)'; ctx.lineJoin = 'round'; ctx.strokeText(nm.name, 0, 0); ctx.fillStyle = '#ffe2a0'; ctx.fillText(nm.name, 0, 0); ctx.restore();
+  }
+  names = names.filter(function (p) { return p.t < 2.4; });
+  /* the sky band, the dawn warming it from the top, and the lightning */
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
+  if (mode !== 'title') { ctx.globalAlpha = 1 - dawnK * dawnK; ctx.drawImage(LK.sky, 0, 0, W, TOPB + 18); ctx.globalAlpha = 1; if (dawnK > 0.01) { ctx.globalAlpha = dawnK; ctx.drawImage(LK.dawn, 0, 0, W, TOPB + 18); ctx.globalAlpha = 1; } }
+  else { ctx.globalAlpha = 0.9; ctx.drawImage(LK.sky, 0, 0, W, TOPB + 18); ctx.globalAlpha = 1; }
+  if (flash > 0) {
+    if (bolt && !RM) { ctx.lineJoin = 'round'; ctx.lineCap = 'round'; for (j = 0; j < 3; j++) { ctx.strokeStyle = j === 2 ? 'rgba(255,255,255,' + Math.min(1, flash * 1.8) + ')' : j ? 'rgba(190,220,255,' + Math.min(1, flash * 1.1) + ')' : 'rgba(120,170,255,' + flash * 0.3 + ')'; ctx.lineWidth = j === 2 ? 2.2 : j ? 5 : 14;
+      bolt.forEach(function (ln, bi) { if (bi) ctx.lineWidth = j === 2 ? 1.2 : j ? 2.6 : 8; ctx.beginPath(); for (var b = 0; b < ln.length; b++) ctx[b ? 'lineTo' : 'moveTo'](ln[b][0], ln[b][1]); ctx.stroke(); }); } }
+    ctx.globalCompositeOperation = 'lighter'; if (bolt && !RM) { var be = bolt[0][bolt[0].length - 1]; spr(GLOW.white, be[0], be[1], 150, flash * 0.5); spr(GLOW.white, bolt[0][0][0], TOPB - 4, 220, flash * 0.4); ctx.globalAlpha = 1; }
+    ctx.fillStyle = 'rgba(110,150,205,' + flash * (RM ? 0.08 : 0.2) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+  }
+  if (mode === 'ledger' || mode === 'end') { ctx.fillStyle = mode === 'end' ? 'rgba(4,12,20,.3)' : 'rgba(4,12,20,.42)'; ctx.fillRect(0, 0, W, H); }
+  if (mode === 'title') drawTitle2(t);
+  G = _G;
+}
+/* long swells: a few pale broken crests rolling slowly toward the shore, closer together far away */
+function drawSwells() {
+  var n = 10, i, k, bot = sy(KC.SHORE) - 26, seg = Math.max(150, W / 3); ctx.lineCap = 'round';
+  for (i = 0; i < n; i++) {
+    var ph = ((i + lookT * 0.04) % n) / n, yy = TOPB + 16 + Math.pow(ph, 1.8) * (bot - TOPB), a = Math.sin(ph * Math.PI) * (0.07 + 0.11 * ph);
+    ctx.strokeStyle = 'rgba(128,196,206,' + a + ')'; ctx.lineWidth = 1 + ph * 2.4; ctx.beginPath();
+    for (k = -1; k * seg < W; k++) { var xa = k * seg + ((i * 137) % seg), len = seg * (0.45 + 0.3 * Math.sin(i * 2.3 + k * 1.9)), bow = 3 + 9 * ph;
+      ctx.moveTo(xa, yy + bow * 0.4 * Math.sin(i + k)); ctx.quadraticCurveTo(xa + len / 2, yy - bow, xa + len, yy + bow * 0.4 * Math.cos(i * 1.3 + k)); }
+    ctx.stroke();
+  }
+}
+/* surf: two pale lines that come in to the land and fade on it */
+function drawSurf(t) {
+  var pts = LK.shore.surf, k, i, HS = LK.shore.HS; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (k = 0; k < 2; k++) {
+    var ph = RM ? 0.35 + k * 0.3 : (t * 0.16 + k * 0.5) % 1, off = (1 - ph) * 9 * HS + 1.5, a = Math.sin(ph * Math.PI) * 0.6;
+    ctx.strokeStyle = 'rgba(214,236,240,' + a + ')'; ctx.lineWidth = (1.2 + 1.6 * ph) * Math.min(1.3, HS); ctx.beginPath();
+    for (i = 0; i < pts.length; i++) { var p = pts[i], yy = p[1] - off + Math.sin(p[0] * 0.06 + t * 0.9 + k * 2) * 1.6; if (p[2] || !i) ctx.moveTo(p[0], yy); else ctx.lineTo(p[0], yy); }
+    ctx.stroke();
+  }
+}
+function drawRocks(t, flash) {
+  var r, i;
+  if (rockSrc !== G.rocks) { rockSrc = G.rocks; rockSpr = []; for (r = 0; r < G.rocks.length; r++) rockSpr.push(bakeRock(G.rocks[r])); }
+  for (r = 0; r < G.rocks.length; r++) {
+    var rk = G.rocks[r], Lr = Math.max(light(rk.x, rk.y) * (1 - dawnK), flash, dawnK * 0.8), X = sx(rk.x), Y = sy(rk.y);
+    var rs = rockSpr[r], tg = Math.min(1, Lr * 1.5); rs.dv = rs.dv || 0; rs.dv += (tg - rs.dv) * (RM ? 1 : tg > rs.dv ? 0.22 : 0.1);
+    if (rs.dv <= 0.01 && rk.seen <= 0.01) continue;
+    if (rs.dv > 0.01) {
+      var a = rs.dv, fs = rk.r * S * 3.4;
+      /* foam where it meets the sea: two rings breathing in and out of step */
+      for (i = 0; i < 2; i++) { var ph = RM ? i * 0.5 : (t * 0.45 + i * 0.5 + r * 0.37) % 1, sc = 0.86 + 0.3 * ph; ctx.save(); ctx.translate(X, Y); ctx.rotate(r * 1.3 + i * 2.2); ctx.globalAlpha = a * Math.sin(ph * Math.PI) * 0.95; ctx.drawImage(TILES.foam[i], -fs * sc / 2, -fs * sc / 2, fs * sc, fs * sc); ctx.restore(); }
+      ctx.globalAlpha = a; ctx.drawImage(rs.c, X - rs.half * S, Y - rs.half * S, rs.half * 2 * S, rs.half * 2 * S); ctx.globalAlpha = 1;
+      /* the wet glint on the face toward the lamp */
+      var away = Math.atan2(rk.y - KC.LH.y, rk.x - KC.LH.x), tw = RM ? 0.6 : 0.4 + 0.6 * Math.max(0, Math.sin(t * 4 + r * 1.7));
+      ctx.globalCompositeOperation = 'lighter'; spr(TILES.star, X - Math.cos(away) * rk.r * 0.45 * S, Y - Math.sin(away) * rk.r * 0.45 * S, 12 * S, a * tw * 0.8); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
+    if (Lr < 0.6 && rk.seen > 0.01) { /* the memory of a rock: the same faint outline as ever */
+      ctx.save(); ctx.translate(X, Y); ctx.beginPath(); for (var q = 0; q < rk.pts.length; q++) { var an = q / rk.pts.length * 6.283; ctx[q ? 'lineTo' : 'moveTo'](Math.cos(an) * rk.r * rk.pts[q] * S, Math.sin(an) * rk.r * rk.pts[q] * S); } ctx.closePath();
+      ctx.fillStyle = 'rgba(4,14,22,' + rk.seen * 0.4 * (1 - Lr) + ')'; ctx.fill();
+      ctx.strokeStyle = 'rgba(140,176,200,' + (rk.seen * 0.4 * (1 - Lr)) + ')'; ctx.setLineDash([2, 5]); ctx.lineCap = 'round'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.restore();
+      var gs2 = rockSpr[r]; ctx.globalAlpha = rk.seen * 0.36 * (1 - rs.dv); ctx.drawImage(gs2.c, X - gs2.half * S, Y - gs2.half * S, gs2.half * 2 * S, gs2.half * 2 * S); ctx.globalAlpha = 1;
+    }
+  }
+}
+function drawShips(t, flash, lhx, lhy) {
+  var si, i, SP = LK.ships;
+  for (si = 0; si < G.ships.length; si++) {
+    var sh = G.ships[si], Ls = Math.max(light(sh.x, sh.y), flash * 0.8), K = SP[sh.kind], ca = Math.cos(sh.a), sa = Math.sin(sh.a), px = sx(sh.x) - ca * K.L * 0.38, py = sy(sh.y) - sa * K.L * 0.38, lit = Math.min(1, Ls * 1.5);
+    /* the wake: two pale lines opening behind the stern. It shows in the dark too, so the heading always reads */
+    if (!sh.wk) sh.wk = [];
+    if (!sh.wk.length || G.t - sh.wk[sh.wk.length - 1].t > 0.16) { sh.wk.push({ x: sh.x - ca * K.L * 0.8 / S, y: sh.y - sa * K.L * 0.8 / S, t: G.t, nx: -sa, ny: ca }); if (sh.wk.length > 24) sh.wk.shift(); }
+    var n = sh.wk.length;
+    if (n > 1) { ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (var band = 0; band < 3; band++) { var i0 = Math.floor(n * band / 3), i1 = Math.min(n - 1, Math.floor(n * (band + 1) / 3)); if (i1 <= i0) continue;
+        ctx.strokeStyle = 'rgba(214,236,242,' + ((0.4 + 0.5 * lit) * Math.min(1, n / 8) * (0.2 + 0.8 * (band + 1) / 3)) + ')'; ctx.lineWidth = (4.2 - band * 0.9) * Math.max(0.8, S * 0.9);
+        for (var side = -1; side <= 1; side += 2) { ctx.beginPath(); for (i = i0; i <= i1; i++) { var wk = sh.wk[i], age = Math.min(1, (G.t - wk.t) / 3.8), sp = (1.5 + age * (4 + sh.K.len * 0.6)) * side; ctx[i === i0 ? 'moveTo' : 'lineTo'](sx(wk.x + wk.nx * sp), sy(wk.y + wk.ny * sp)); } ctx.stroke(); } } }
+    /* its shadow, away from the lamp, when the beam is on it */
+    if (lit > 0.03 && flash < 0.3) { var away = Math.atan2(py - lhy, px - lhx); ctx.save(); ctx.translate(px, py); ctx.rotate(away); ctx.globalAlpha = lit * 0.62; ctx.drawImage(SP.shadow, -K.L * 0.1, -K.L * 0.36, K.L * 1.6, K.L * 0.72); ctx.restore(); ctx.globalAlpha = 1; }
+    /* the hull: a dim shape under the moon always, in full colour where the light falls, lit from the lamp's side */
+    var bob = RM ? 0 : Math.sin(t * 1.7 + si * 2.1);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(sh.a + bob * 0.075);
+    /* the bow wave: two short pale strokes thrown back from the stem */
+    ctx.strokeStyle = 'rgba(226,242,244,' + (0.3 + 0.5 * lit) * (0.75 + 0.25 * bob) + ')'; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(K.L * 0.5, -1); ctx.quadraticCurveTo(K.L * 0.4, -K.hw * 0.9, K.L * 0.2, -K.hw - 3.5); ctx.moveTo(K.L * 0.5, 1); ctx.quadraticCurveTo(K.L * 0.4, K.hw * 0.9, K.L * 0.2, K.hw + 3.5); ctx.stroke();
+    ctx.scale(1 + bob * 0.012, 1 - bob * 0.02);
+    if (lit < 0.98) { ctx.globalAlpha = 0.55 * (1 - lit); ctx.drawImage(K.rim, -K.ox * 1.07 + K.L * 0.008, -K.oy * 1.1, K.w * 1.07, K.h * 1.1); ctx.globalAlpha = 1; ctx.drawImage(K.dark, -K.ox, -K.oy, K.w, K.h); }
+    if (lit > 0.02) { ctx.globalAlpha = lit * 0.6; ctx.drawImage(K.sil, -K.ox * 1.1 + K.L * 0.012, -K.oy * 1.16, K.w * 1.1, K.h * 1.16); }
+    if (lit > 0.02) { var ph = Math.atan2(lhy - py, lhx - px) - sh.a, k = ((Math.round(ph / (Math.PI / 8)) % 16) + 16) % 16; ctx.globalAlpha = lit; ctx.drawImage(K.lit[k], -K.ox, -K.oy, K.w, K.h); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    /* running lights: red to port, green to starboard, white astern, and the warm lamp at the mast */
+    ctx.globalCompositeOperation = 'lighter';
+    var dim = 1 - 0.3 * lit, gs = 10 * Math.max(0.85, Math.min(1.2, S)), bw = K.hw + 0.5, fx = K.L * 0.16;
+    spr(GLOW.red, px + ca * fx + sa * bw, py + sa * fx - ca * bw, gs, dim);
+    spr(GLOW.green, px + ca * fx - sa * bw, py + sa * fx + ca * bw, gs, dim);
+    spr(GLOW.white, px - ca * K.L * 0.5, py - sa * K.L * 0.5, gs * 0.8, dim * 0.9);
+    spr(GLOW.warm, px + ca * K.L * 0.05, py + sa * K.L * 0.05, gs * (1.7 - 0.8 * lit), 0.9 - 0.6 * lit);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    /* how long it will steer by itself: a thin ring that empties */
+    if (sh.pop > 0) sh.pop = Math.max(0, sh.pop - 0.042);
+    var fr = sh.sight / sh.K.max, pv = -(sh.pop || 0), rr = (K.L * 0.5 + 4) * (0.4 + 0.6 * (1 + 2.7 * pv * pv * pv + 1.7 * pv * pv));
+    if (fr > 0) { ctx.strokeStyle = 'rgba(4,14,22,.4)'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(px, py, rr, -Math.PI / 2, -Math.PI / 2 + fr * 6.283); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,160,' + (0.5 + fr * 0.45) + ')'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(px, py, rr, -Math.PI / 2, -Math.PI / 2 + fr * 6.283); ctx.stroke(); ctx.lineCap = 'butt'; }
+    else { ctx.strokeStyle = 'rgba(255,120,96,' + (RM ? 0.7 : 0.62 + 0.26 * Math.sin(t * 8 + si)) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  }
+}
+/* a ship that made the mouth: it slides on between the pier heads, slowing, small and warm, and is gone at the quay */
+function drawGlide(dt) {
+  for (var i = 0; i < sinks.length; i++) { var sk = sinks[i]; if (!sk.home) continue; sk.t += dt; var u = sk.t / 1.15; if (u >= 1) continue; var K = LK.ships[sk.kind];
+    var ta = Math.atan2(572 - sk.y, 180 - sk.x); sk.a += KC.wrap(ta - sk.a) * Math.min(1, dt * 5); var v = Math.max(110, sk.v * 3) * (1 - u) * (1 - u) + 8; sk.x += Math.cos(sk.a) * v * dt; sk.y += Math.sin(sk.a) * v * dt;
+    var X = sx(sk.x), Y = sy(sk.y), sc = 1 - u * 0.34;
+    if (u < 0.3) { ctx.strokeStyle = 'rgba(255,226,160,' + 0.9 * (1 - u / 0.3) + ')'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(X, Y, K.L * 0.5 + 4, 0, 7); ctx.stroke(); }
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(sk.a); ctx.scale(sc, sc); ctx.globalAlpha = (1 - sm(0.78, 1, u)) * 0.6; ctx.drawImage(K.sil, -K.ox * 1.1 + K.L * 0.012, -K.oy * 1.16, K.w * 1.1, K.h * 1.16); ctx.globalAlpha = 1 - sm(0.78, 1, u); ctx.drawImage(K.lit[((Math.round((Math.PI / 2 - sk.a) / (Math.PI / 8)) % 16) + 16) % 16], -K.ox, -K.oy, K.w, K.h); ctx.restore();
+    ctx.globalCompositeOperation = 'lighter'; spr(GLOW.warm, X, Y, K.L * (0.9 + 1.2 * u), 0.5 * Math.sin(u * Math.PI)); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+}
+function drawFx(dt) {
+  var i;
+  /* a hull going down where it struck */
+  for (i = 0; i < sinks.length; i++) { var sk = sinks[i]; if (sk.home) continue; sk.t += dt; var K = LK.ships[sk.kind], u = sk.t / 1.6; if (u >= 1) continue;
+    var rc = 9 * (1 - Math.exp(-sk.t * 14)), lu = 0.38 * (1 - Math.exp(-sk.t * 12)) + u * 0.55;
+    var op = 1 - Math.pow(1 - Math.min(1, sk.t / 0.32), 2), im = u < 0.45 ? K.lit[4] : K.dark, hf;
+    for (hf = 0; hf < 2; hf++) { /* bow half and stern half part, each rolling its own way */
+      ctx.save(); ctx.translate(sx(sk.x - Math.cos(sk.a) * rc), sy(sk.y - Math.sin(sk.a) * rc)); ctx.rotate(sk.a + lu * sk.dir * (hf ? 1 : -0.7)); ctx.translate((hf ? 1 : -1) * op * K.L * 0.2, (hf ? -1 : 1) * op * K.L * 0.13 * sk.dir); ctx.scale(1 - u * 0.4, (1 - u * 0.4) * (1 - 0.25 * sm(0.2, 1, u))); ctx.globalAlpha = (1 - sm(0.3, 1, u)) * 0.95;
+      ctx.beginPath(); if (hf) ctx.rect(0, -K.oy, K.w, K.h); else ctx.rect(-K.ox, -K.oy, K.ox, K.h); ctx.clip(); ctx.drawImage(im, -K.ox, -K.oy, K.w, K.h); ctx.restore(); } }
+  sinks = sinks.filter(function (p) { return p.t < (p.home ? 1.2 : 1.6); }); ctx.globalAlpha = 1;
+  for (i = 0; i < rings.length; i++) { var rg = rings[i]; rg.t += dt; var ru = rg.t / rg.life; if (ru < 0 || ru >= 1) continue; var e = 1 - Math.pow(1 - ru, 3);
+    if (rg.foam) { var fr2 = (rg.r0 + (rg.r1 - rg.r0) * e) * S * 2.9; ctx.save(); ctx.translate(sx(rg.x), sy(rg.y)); ctx.rotate(rg.rot + ru * 0.5); ctx.globalAlpha = Math.pow(1 - ru, 1.3) * Math.min(1, ru * 8) * rg.a; ctx.drawImage(TILES.foam[rg.foam - 1], -fr2 / 2, -fr2 / 2, fr2, fr2); ctx.restore(); ctx.globalAlpha = 1; continue; }
+    ctx.strokeStyle = 'rgba(' + rg.col + ',' + (rg.inv ? ru : 1 - ru) * rg.a + ')'; ctx.lineWidth = rg.w * (1 - ru * 0.6); ctx.beginPath(); var rgo = rg.sh ? LK.ships[rg.sh.kind].L * 0.38 : 0; ctx.arc(sx(rg.sh ? rg.sh.x : rg.x) - (rgo ? Math.cos(rg.sh.a) * rgo : 0), sy(rg.sh ? rg.sh.y : rg.y) - (rgo ? Math.sin(rg.sh.a) * rgo : 0), (rg.r0 + (rg.r1 - rg.r0) * e) * S, 0, 7); ctx.stroke(); }
+  rings = rings.filter(function (p) { return p.t < p.life; });
+  if (wreckFlash) { wreckFlash.t += dt; var wu = wreckFlash.t / 0.36; if (wu < 1 && !RM) { ctx.globalCompositeOperation = 'lighter'; var we = Math.pow(wu, 0.55); spr(GLOW.cold, sx(wreckFlash.x), sy(wreckFlash.y), (40 + 470 * we) * S, (1 - wu) * 0.95); spr(GLOW.white, sx(wreckFlash.x), sy(wreckFlash.y), (22 + 140 * we) * S, (1 - wu) * (1 - wu)); ctx.save(); ctx.translate(sx(wreckFlash.x), sy(wreckFlash.y)); ctx.globalAlpha = (1 - wu) * 0.9; var jh = (40 + 90 * Math.sin(Math.min(1, wu * 1.4) * Math.PI / 2)) * S; ctx.drawImage(GLOW.white, -9 * S, -jh, 18 * S, jh * 1.15); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } else wreckFlash = null; }
+  for (i = 0; i < parts.length; i++) { var p = parts[i]; p.t += dt; var pu = p.t / p.life; if (pu >= 1 || p.t < 0) continue;
+    p.x += p.vx * dt; p.y += p.vy * dt; var dr = Math.pow(p.k === 'plank' ? 0.22 : p.k === 'spray' ? 0.05 : 0.3, dt); p.vx *= dr; p.vy *= dr; p.rot += p.vr * dt * (1 - pu * 0.6); if (p.k === 'plank') { p.y += 5 * dt; p.x += 3 * dt; } else if (p.k !== 'spray') p.vy -= 26 * dt;
+    var X = sx(p.x), Y = sy(p.y);
+    if (p.k === 'plank') { ctx.save(); ctx.translate(X, Y); ctx.rotate(p.rot + (RM ? 0 : Math.sin(p.t * 3.1 + p.sz) * 0.14)); var pb2 = (1 + (RM ? 0 : 0.1 * Math.sin(p.t * 4.3 + p.sz * 2))) * (1 - 0.4 * sm(0.6, 1, pu)); ctx.scale(pb2, pb2); ctx.globalAlpha = Math.min(1, (1 - pu) * 2.2); ctx.fillStyle = '#0a1a22'; ctx.fillRect(-p.sz * S / 2 - 0.8, -2.6, p.sz * S + 1.6, 5.2); ctx.fillStyle = p.sz > 10 ? '#c79a62' : '#8a6238'; ctx.fillRect(-p.sz * S / 2, -1.8, p.sz * S, 3.6); ctx.restore(); ctx.globalAlpha = 1; }
+    else if (p.k === 'spray') { ctx.globalAlpha = (1 - pu) * 0.95; ctx.fillStyle = '#e8f4f6'; ctx.beginPath(); ctx.arc(X, Y - Math.sin(pu * Math.PI) * (p.h || 16) * S, p.sz * S * (1 - pu * 0.5), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    else { ctx.globalCompositeOperation = 'lighter'; spr(p.k === 'gold' ? TILES.star : GLOW.gold, X, Y, p.sz * S * (p.k === 'gold' ? 1 : 2), Math.sin(pu * Math.PI) * 0.95); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+  }
+  parts = parts.filter(function (p) { return p.t < p.life; });
+}
+function drawRain(dt, flash) {
+  var i, rn = LK.rain;
+  ctx.lineCap = 'round';
+  for (var pass = 0; pass < 2; pass++) {
+    ctx.strokeStyle = pass ? 'rgba(255,244,206,.85)' : 'rgba(160,190,208,' + (0.26 + flash * 0.5) + ')'; ctx.lineWidth = pass ? 1.6 : 1.1; ctx.beginPath();
+    for (i = 0; i < rn.length; i++) { var d = rn[i];
+      if (!pass && !RM) { d.y += d.v * dt; d.x -= d.v * 0.28 * dt; if (d.y > H) { d.y = -12; d.x = Math.random() * (W + 120); } }
+      var Lr = light(wx(d.x), wy(d.y)); if ((Lr > 0.12) !== !!pass) continue;
+      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.28, d.y + d.l); }
+    ctx.stroke();
+  }
+  /* where the lit rain lands the sea is pocked with small rings */
+  if (!RM) for (i = 0; i < 3; i++) { var rx = Math.random() * KC.WW, ry = 30 + Math.random() * 510; if (light(rx, ry) > 0.2 && rings.length < 40) rings.push({ x: rx, y: ry, t: 0, life: 0.5, r0: 0.5, r1: 4, w: 1, a: 0.5, col: '236,246,240' }); }
+}
+function buildTitle() {
+  var wide = W > H * 1.2, fs = Math.min(62, (wide ? W * 0.44 : W) / 7.4, (H - TOPB) * (wide ? 0.2 : 0.16)), tcx = wide ? W * 0.26 : W / 2, gap = fs * 0.16, pad = fs * 0.3, hh = fs * 2.16 + pad * 2, cs = [mk(W * DPR, hh * DPR), mk(W * DPR, hh * DPR)], letters = [], v;
+  for (v = 0; v < 2; v++) {
+    var g = cs[v].getContext('2d'); g.scale(DPR, DPR); g.font = '600 ' + fs + 'px ' + SERIF; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round';
+    ['LEADING', 'LIGHT'].forEach(function (word, row) {
+      var total = 0, ws = [], ly = pad + fs * 0.54 + row * fs * 1.08, i, j;
+      for (i = 0; i < word.length; i++) { ws.push(g.measureText(word[i]).width); total += ws[i] + (i ? gap : 0); }
+      var x0 = tcx - total / 2;
+      for (j = 0; j < word.length; j++) {
+        g.lineWidth = fs * 0.1; g.strokeStyle = 'rgba(3,12,20,.62)'; g.strokeText(word[j], x0, ly + fs * 0.045);
+        var gr = g.createLinearGradient(0, ly - fs * 0.38, 0, ly + fs * 0.38);
+        if (v) { gr.addColorStop(0, '#fffdf0'); gr.addColorStop(0.5, '#ffe2a0'); gr.addColorStop(1, '#dc9c48'); } else { gr.addColorStop(0, '#c3d2da'); gr.addColorStop(0.55, '#8fa0ad'); gr.addColorStop(1, '#5d7483'); }
+        g.fillStyle = gr; g.fillText(word[j], x0, ly);
+        g.lineWidth = 1; g.strokeStyle = v ? 'rgba(255,255,255,.55)' : 'rgba(225,238,244,.35)'; g.strokeText(word[j], x0, ly - 0.6);
+        if (!v) letters.push({ x: x0 - gap / 2, w: ws[j] + gap, cx: x0 + ws[j] / 2, cy: ly, by: ly - fs * 0.54, bh: fs * 1.08 });
+        x0 += ws[j] + gap;
+      }
+    });
+  }
+  return { c: cs, letters: letters, fs: fs, pad: pad, h: hh, cx: tcx, wide: wide };
+}
+function drawTitle2(t) {
+  /* LEADING LIGHT painted on the dark: the letters light up as the beam passes over them */
+  var T = LK.title || (LK.title = buildTitle()), fs = T.fs, y = T.wide ? Math.max(40 + fs * 0.7, H * 0.26) : Math.max(OY + 140 * S, 40 + fs * 0.7), y0 = y - T.pad - fs * 0.54, i;
+  for (i = 0; i < T.letters.length; i++) {
+    var l = T.letters[i], L = Math.min(1, light(wx(l.cx), wy(y0 + l.cy)) * 1.5);
+    if (L > 0.05) { ctx.globalCompositeOperation = 'lighter'; spr(GLOW.lamp, l.cx, y0 + l.cy, fs * 2.4, L * 0.32); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.globalAlpha = 1; ctx.drawImage(T.c[0], l.x * DPR, l.by * DPR, l.w * DPR, l.bh * DPR, l.x, y0 + l.by, l.w, l.bh);
+    if (L > 0.02) { ctx.globalAlpha = L; ctx.drawImage(T.c[1], l.x * DPR, l.by * DPR, l.w * DPR, l.bh * DPR, l.x, y0 + l.by, l.w, l.bh); ctx.globalAlpha = 1; }
+  }
+  y += fs * 1.08;
+  ctx.font = 'italic ' + Math.max(15, fs * 0.3) + 'px ' + SERIF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(3,12,20,.6)'; ctx.strokeText('one light, many ships', T.cx, y + fs * 0.85); ctx.fillStyle = 'rgba(255,226,160,.92)';
+  ctx.fillText('one light, many ships', T.cx, y + fs * 0.85);
+}
+/* what a ship coming home, a wreck and a lightning strike throw up */
+function fxHome(e) {
+  names.push({ name: e.name, t: RM ? 0 : -0.45 }); homeWave = performance.now() / 1000;
+  var hs = null, hq; for (hq = 0; hq < lastShips.length; hq++) if (lastShips[hq].name === e.name) hs = lastShips[hq];
+  var ho = LK ? LK.ships[e.kind].L * 0.38 / S : 0, ha = hs ? hs.a : Math.PI / 2;
+  sinks.push({ x: e.x - Math.cos(ha) * ho, y: e.y - Math.sin(ha) * ho, a: ha, kind: e.kind, t: 0, dir: 0, home: 1, v: hs ? hs.v : 20 });
+  if (!RM) rings.push({ x: KC.MOUTH.x, y: KC.MOUTH.y + 4, t: 0, life: 0.32, r0: 120, r1: 8, w: 2.5, a: 0.9, col: '255,226,160', inv: 1 });
+  var mx = KC.MOUTH.x, my = KC.MOUTH.y + 4, i;
+  rings.push({ x: mx, y: my, t: -0.45, life: 0.8, r0: 3, r1: 110, w: 3, a: 0.9, col: '255,226,160' }, { x: mx, y: my, t: -0.6, life: 1.2, r0: 6, r1: 150, w: 2.5, a: 0.7, col: '255,226,160' }, { x: mx, y: my, t: -0.77, life: 1.5, r0: 6, r1: 190, w: 1.5, a: 0.5, col: '255,240,200' });
+  homeGlow = 1;
+  if (!RM) for (i = 0; i < 34; i++) { var a = -Math.PI * (0.05 + 0.9 * Math.random()), v = 50 + Math.random() * 150; puff(i % 3 ? 'gold' : 'mote', mx + (Math.random() - 0.5) * 30, my, Math.cos(a) * v, Math.sin(a) * v, 0.9 + Math.random() * 1.2, 11 + Math.random() * 13); parts[parts.length - 1].t = -0.45 - Math.random() * 0.25; }
+}
+function fxWreck(e) {
+  var i, s = null; for (i = 0; i < lastShips.length; i++) if (lastShips[i].name === e.name) s = lastShips[i];
+  var wo = LK ? LK.ships[e.kind].L * 0.38 / S : 0, wa = s ? s.a : 0;
+  sinks.push({ x: e.x - Math.cos(wa) * wo, y: e.y - Math.sin(wa) * wo, a: wa, kind: e.kind, t: 0, dir: Math.random() < 0.5 ? -1 : 1 });
+  wreckFlash = { x: e.x, y: e.y, t: 0 }; wreckT = performance.now() / 1000; if (!RM) shake = 1;
+  rings.push({ x: e.x, y: e.y, t: -0.04, life: 0.6, r0: 3, r1: 150, w: 3.5, a: 0.8, col: '214,240,255' }, { x: e.x, y: e.y, t: -0.14, life: 0.85, r0: 3, r1: 210, w: 2, a: 0.45, col: '190,225,255' });
+  rings.push({ x: e.x, y: e.y, t: 0, life: 1.0, r0: 8, r1: 52, w: 1, a: 1, col: '', foam: 1, rot: Math.random() * 6 }, { x: e.x, y: e.y, t: -0.12, life: 1.6, r0: 8, r1: 80, w: 1, a: 0.85, col: '', foam: 2, rot: Math.random() * 6 }, { x: e.x, y: e.y, t: -0.3, life: 2.2, r0: 10, r1: 84, w: 1, a: 0.5, col: '', foam: 1, rot: Math.random() * 6 }, { x: e.x, y: e.y, t: -0.2, life: 3.8, r0: 26, r1: 40, w: 1, a: 0.5, col: '', foam: 2, rot: Math.random() * 6 });
+  for (i = 0; i < (RM ? 8 : 44); i++) { var a = Math.random() * 6.283, v = 70 + Math.random() * 260; puff('spray', e.x, e.y, Math.cos(a) * v, Math.sin(a) * v, 0.5 + Math.random() * 0.8, 1.6 + Math.random() * 3.4); parts[parts.length - 1].h = 12 + Math.random() * 40; }
+  for (i = 0; i < 11; i++) { var a2 = Math.random() * 6.283, v2 = 80 + Math.random() * 130; puff('plank', e.x, e.y, Math.cos(a2) * v2, Math.sin(a2) * v2, 2.2 + Math.random() * 1.8, 7 + Math.random() * 8, Math.random() * 6); }
+}
+function fxLit(s) { /* the light finds a ship: its ring jumps and a gold ripple runs out from the hull */
+  s.pop = 1; rings.push({ x: s.x, y: s.y, t: 0, life: 0.45, r0: 10, r1: 34, w: 2.5, a: 0.8, col: '255,236,180', sh: s });
+  if (!RM) for (var i = 0; i < 5; i++) { var a = Math.random() * 6.283; puff('gold', s.x + Math.cos(a) * 6, s.y + Math.sin(a) * 6, Math.cos(a) * 26, Math.sin(a) * 26, 0.35 + Math.random() * 0.25, 7 + Math.random() * 5); }
+}
+function fxBolt() {
+  var x = sx(40 + Math.random() * 280), y0 = TOPB - 4, y = y0, main = [[x, y]], lines = [main], i, y1 = sy(110 + Math.random() * 200), n = 11;
+  for (i = 1; i <= n; i++) { x += (Math.random() - 0.5) * 46; y = y0 + (y1 - y0) * i / n; main.push([x, y]); if (i > 2 && i < n - 1 && Math.random() < 0.45) { var bx = x, by = y, br = [[bx, by]], dir = Math.random() < 0.5 ? -1 : 1, k; for (k = 0; k < 4; k++) { bx += dir * (8 + Math.random() * 16); by += 10 + Math.random() * 14; br.push([bx, by]); } lines.push(br); } }
+  bolt = lines; if (!RM) for (i = 0; i < 14; i++) { var sa2 = Math.random() * 6.283, sv = 20 + Math.random() * 80; puff('spray', wx(x), wy(y1), Math.cos(sa2) * sv, Math.sin(sa2) * sv, 0.4 + Math.random() * 0.5, 1 + Math.random() * 1.6); }
+}
+
 /* ---------- loop ---------- */
-var lastT = 0;
+var lastT = 0, running = true, fAcc = 0, fN = 0;
+/* a hidden page draws nothing and makes no sound */
+document.addEventListener('visibilitychange', function () { AU.hush(document.hidden); if (!document.hidden && !running) { running = true; lastT = 0; requestAnimationFrame(frame); } });
 function frame(now) {
+  if (document.hidden) { running = false; return; }
   requestAnimationFrame(frame);
-  var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+  var raw = now - (lastT || now), dt = Math.min(0.05, raw / 1000); lastT = now;
+  /* if frames run slow the picture steps down by itself: sharpness 2.5, 2, 1.5, then fewer particles */
+  if (raw > 0 && raw < 250) { fN++; if (fN > 0) fAcc += raw; if (fN >= 40) { if (fAcc / 40 > 20 && QL < 3) { QL++; if (QL < 3) layout(); else PMAX = 80; fN = -60; } else fN = 0; fAcc = 0; } }
   if (mode === 'play' && G && !G.over) {
     var sub = Math.ceil(dt / 0.02), h = dt / sub;
     for (var i = 0; i < sub; i++) {
-      var litBefore = G.ships.map(function (s) { return s.lit; });
+      var litBefore = G.ships.map(function (s) { return s.lit; }); lastShips = G.ships.slice();
       KC.step(G, h);
-      G.ships.forEach(function (s, ix) { if (s.lit && !litBefore[ix]) { AU.lit(); if (coachStep === 0) { coachStep = 1; say('Lit. A lit ship steers itself round the rocks for a few seconds. Bring it home.'); setTimeout(function () { if (coachStep === 1) say('Keep its ring full. When the ring runs out it sails blind.'); }, 5000); setTimeout(function () { if (coachStep === 1) { coachStep = -1; say(''); } }, 10000); } } });
+      G.ships.forEach(function (s, ix) { if (s.lit && !litBefore[ix]) { AU.lit(); fxLit(s); if (coachStep === 0) { coachStep = 1; say('Lit. A lit ship steers itself round the rocks for a few seconds. Bring it home.'); setTimeout(function () { if (coachStep === 1) say('Keep its ring full. When the ring runs out it sails blind.'); }, 5000); setTimeout(function () { if (coachStep === 1) { coachStep = -1; say(''); } }, 10000); } } });
       for (var e = 0; e < G.ev.length; e++) handle(G.ev[e]);
       G.ev.length = 0;
     }
@@ -747,7 +1421,7 @@ function frame(now) {
     hr.setAttribute('stroke-dashoffset', String(207 * cd));
     $('hornB').disabled = G.hornCd > 0;
   }
-  draw(now);
+  drawLook(now, dt);
 }
 
 /* ---------- buttons ---------- */
@@ -771,7 +1445,7 @@ function titleText() {
 }
 layout(); icon(); titleText();
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261209a').catch(function () {}); }); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') { addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=20261225a').catch(function () {}); }); }
 window.__kp = { get mode() { return mode; }, get G() { return G; }, get view() { return { S: S, OX: OX, OY: OY, W: W, H: H }; } };
 window.__kpIcon = function (size, maskable) {
   var keep = { ctx: ctx, W: W, H: H, DPR: DPR, S: S, OX: OX, OY: OY, G: G, mode: mode, swells: swells };
