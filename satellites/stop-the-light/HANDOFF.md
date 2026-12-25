@@ -1,7 +1,16 @@
 # Stop the Light — handoff
 
 Slug: `stop-the-light`
-Built: 2026-08-07. Build stamp in game: `v1.1` (bottom of the menu).
+Built: 2026-08-07. Build stamp in game: `v2.1` (bottom of the menu).
+
+**v2.1 (25 Dec 2026), the meadow night look.** The ring is one flower with a face in a night meadow, the
+light is a firefly, held sparks fill a jar, banked jars stand on the fence. Only the drawing and the styles
+changed: speeds, band widths, pay, streaks, the nightly ring and every save key are as in v2.0. The game is
+no longer one file: the 26 pictures in `art/` must travel with `index.html`, without them the flower does
+not draw. The look's recipe is in `LOOK.md`, its landing notes in `LAND.md` (both stay on the branch, they
+are not served). What v2.0 changed is in `AUDIT-NOTES.md`; the sections below were written for v1.1 and are
+corrected here only where the new look made them wrong. No real phone has run v2.1.
+
 v1.1 (same day, second pass): fleet sunbeam earn (`_sbCapEarn`, 30/day cap) +
 fleet exit pattern; sprig recolored into the night palette; all meaningless
 zeros hidden; play-screen hierarchy reworked to one label one control; the
@@ -14,30 +23,31 @@ tick added to the synth set.
 
 ## 1. Deploy
 
-Not deployed yet. This folder is the whole game.
+Live on the site since August 2026. This folder is the whole game.
 
 - **Serve path when vendored:** `lucidwinds.com/satellites/stop-the-light/`
 - **Pages:** whatever branch/path the rest of the fleet uses. Nothing here needs
   a build step, an Action or a config file. Copy the folder, done.
-- Every path in `index.html` is relative. The only file it references is
-  `thumb.png`, and only from the `og:image` / `twitter:image` meta tags, so a
+- The game's own paths in `index.html` are relative: `art/*.webp` (needed to play)
+  and `thumb.png`, only from the `og:image` / `twitter:image` meta tags, so a
   missing thumb costs a link preview and nothing else.
 - **No service worker ships with this game.** Nothing to strip when vendoring.
   There is no `manifest.webmanifest` either.
-- Verified over HTTP: the page makes exactly **one** network request, itself.
-  No fonts, no CDN, no favicon fetch (the icon is an inline SVG data URI), no
-  analytics, no SDK.
+- The page asks for itself, its 26 pictures in `art/` and the arcade's
+  music script on the same site. No other site is asked for anything: the font is
+  inside the page and the icon is an inline SVG data URI.
 
 ## 2. File manifest
 
 | File | Size | What it is |
 |---|---|---|
-| `index.html` | 54 KB | The entire game. Markup, CSS, JS, art, audio, all inline. |
-| `thumb.png` | 167 KB | Portal card source. 500x500, cropped from the live menu. |
+| `index.html` | 185 KB | The game. Markup, CSS, JS, font and audio inline. |
+| `art/` | 376 KB | 26 baked WebP pictures: petals, faces, fireflies, jar, signs, meadow. Needed to play. |
+| `check.js` | 20 KB | `node check.js` in this folder: 63 checks. The page never loads it. |
+| `thumb.png` | 167 KB | Portal card source. 500x500, cropped from the menu before the v2.1 look. |
 | `HANDOFF.md` | — | This file. Not deployable, harmless if it ships. |
 
-Deployable total: **221 KB** (244 KB with this handoff file in the folder).
-Nothing else is required.
+Needed to play: `index.html` and `art/`, about 561 KB together.
 
 ## 3. Portal card copy
 
@@ -163,7 +173,7 @@ came back with exactly one visible screen and zero overlays.
 
 ## 6. Thumbnail
 
-`thumb.png`, 500x500, 167 KB. A crop of the live menu: title, the ring of
+`thumb.png`, 500x500, 167 KB. Still the look before v2.1 (a new one is not made yet). A crop of that menu: title, the ring of
 petals, the gold band with its pale heart, and the firefly sitting at the band's
 leading edge. Regenerate any time by loading the page at a 540x960 viewport and
 screenshotting `{x:20, y:6, width:500, height:500}` about 2.4 seconds in, which
