@@ -1,0 +1,18 @@
+{
+  "name": "Lemon Coast (in development)",
+  "short_name": "Lemon Coast",
+  "description": "A kart race on a seaside island. In development.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#5bc3ec",
+  "theme_color": "#3aa2e4",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
