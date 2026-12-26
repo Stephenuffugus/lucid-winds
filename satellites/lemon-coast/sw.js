@@ -1,11 +1,11 @@
 // sw.js: keeps this build of the game in the browser, so the next visit opens from the kept copy, also with no network.
 // The page itself is always asked of the site first, so a new build is seen on the next visit. Every other file carries
 // its own fingerprint in its address: a file that did not change is taken over from the old store, not fetched again.
-var CACHE = 'lemon-coast-e9cf907e50';
+var CACHE = 'lemon-coast-50cd74f3db';
 var PREFIX = 'lemon-coast-';
 var FILES = [
   './index.html',
-  './game.js?v=b5597345e5',
+  './game.js?v=a4233d1f08',
   './assets/world.json?v=e566168ba6',
   './assets/up-coast.json?v=9c4874491d',
   './assets/racers.json?v=d750069378',
