@@ -1,15 +1,46 @@
-# Stop the Light — handoff
+# Stop the Light: handoff
 
-Slug: `stop-the-light`
-Built: 2026-08-07. Build stamp in game: `v2.1` (bottom of the menu).
+Slug: `stop-the-light`. Build stamp in game: `v3.2` (27 Dec 2026). Built first 2026-08-07.
 
-**v2.1 (25 Dec 2026), the meadow night look.** The ring is one flower with a face in a night meadow, the
-light is a firefly, held sparks fill a jar, banked jars stand on the fence. Only the drawing and the styles
-changed: speeds, band widths, pay, streaks, the nightly ring and every save key are as in v2.0. The game is
-no longer one file: the 26 pictures in `art/` must travel with `index.html`, without them the flower does
-not draw. The look's recipe is in `LOOK.md`, its landing notes in `LAND.md` (both stay on the branch, they
-are not served). What v2.0 changed is in `AUDIT-NOTES.md`; the sections below were written for v1.1 and are
-corrected here only where the new look made them wrong. No real phone has run v2.1.
+**Landed, not live (27 Dec 2026):** v3.2 is on the landing branch `land/looks-dec27a`; the site serves v2.1 until
+the deploy line is sent. What travels: `index.html`, the 36 pictures in `art/` (26 are the live ones, unchanged
+byte for byte; ten are new names: eight `help-*.webp`, `plank-small.webp`, `shelf.webp`), two new thumbnails
+(`thumb-square-v31.jpg`, `thumb-wide-v31.jpg`, no page names them yet), `check.js` and this file. `LAND.md`,
+`LOOK.md` and `PLAY.md` stay off the site. No picture changed under an address a phone has seen, and there is
+no service worker, so nothing needs a new name. At the landing: every script parsed, `node check.js` 97 of 97,
+and a save written in the v2.1 shape (no `stl_jars`) opened with its best score shown on the title.
+
+**The game now (v3.2, fourth play run):** a firefly runs round a flower; one tap stops it. Gold petals hold
+sparks, the heart holds three times as many. After every stop you bank into tonight's jar or go on for more.
+**Every bank costs a firefly** (`BANK_RULE` is 1 near the top of the script: 0 off, 1 as built, 2 the first
+bank of a night free). A night starts with three fireflies; a miss loses what you hold and a firefly; a full
+jar brings all three home; the last firefly never pays. Eight stops until the moon sets; fill the jar and the
+next night begins with a taller target, a flower you pick from two signs, and up to two friends beside you.
+The look is one material: every counter and message is a plank of the signs' wood (`panel()` draws them from
+`art/plank-small.webp`), the result has no slab. PLAY.md has the tables, what was measured and what still
+falls short. Not judged yet: the look test and the play test are run once, on this build.
+Next: the word of a stop sideways, the crowded lower third upright, the friend offer's small lines, and the
+pause, settings and How to play cards, which are still purple.
+Settings holds a sound reel ("Play every sound") and a frame time readout.
+
+- **Files:** `index.html` (all code), `art/` (small baked WebP pictures, loaded by relative
+  path), `thumb.png`. Dev only: `check.js` (`node check.js`, 97 checks), the `.md` notes.
+- **Rules to tune, all near the top of the script:** `STOPS`, `lineFor` (a night's target: 60, 95, 140, 185,
+  235 up to 1080 at night 16), `roundValue` (the climb's pay), `payOf` (pay with night and deal), `DEAL`
+  (three stop sizes), `WALK` (two friends walk), `HOME` (what a friend gives on its own flower), `kindOf`,
+  `HELP`, `HCOME` (jars ever filled before a friend comes), `bandDeg`, `lapSec`.
+- **Spill:** all of it is kept in `G.carry`; up to three quarters of the next target is poured at once and the
+  rest waits for later nights. A full jar brings all three fireflies home.
+- **Change one of these numbers and the tables in PLAY.md are out of date.** They all lean on each other: a
+  richer climb makes never banking best, a flatter one makes always banking best.
+- **Saves:** `stl_jars {best, nightly, all, fresh}` came with v3.0; every older key still loads as it was.
+- `reach()`/`canFill()` end a night at once when the stops left cannot fill the jar.
+- **Sunbeams (locked):** bank min(8, round+1), first bank 3, deep run 5, daily done 6, personal best 4.
+- **The site's music button** is held back while a night is played (`SWSMusic.hold`), given back after.
+- Everything below this line is from v1.1 and v2.0. Where it says "one file, one request", that is no
+  longer true: the pictures are separate files (the font is inline).
+
+---
 
 v1.1 (same day, second pass): fleet sunbeam earn (`_sbCapEarn`, 30/day cap) +
 fleet exit pattern; sprig recolored into the night palette; all meaningless
@@ -23,31 +54,30 @@ tick added to the synth set.
 
 ## 1. Deploy
 
-Live on the site since August 2026. This folder is the whole game.
+Not deployed yet. This folder is the whole game.
 
 - **Serve path when vendored:** `lucidwinds.com/satellites/stop-the-light/`
 - **Pages:** whatever branch/path the rest of the fleet uses. Nothing here needs
   a build step, an Action or a config file. Copy the folder, done.
-- The game's own paths in `index.html` are relative: `art/*.webp` (needed to play)
-  and `thumb.png`, only from the `og:image` / `twitter:image` meta tags, so a
+- Every path in `index.html` is relative. The only file it references is
+  `thumb.png`, and only from the `og:image` / `twitter:image` meta tags, so a
   missing thumb costs a link preview and nothing else.
 - **No service worker ships with this game.** Nothing to strip when vendoring.
   There is no `manifest.webmanifest` either.
-- The page asks for itself, its 26 pictures in `art/` and the arcade's
-  music script on the same site. No other site is asked for anything: the font is
-  inside the page and the icon is an inline SVG data URI.
+- Verified over HTTP: the page makes exactly **one** network request, itself.
+  No fonts, no CDN, no favicon fetch (the icon is an inline SVG data URI), no
+  analytics, no SDK.
 
 ## 2. File manifest
 
 | File | Size | What it is |
 |---|---|---|
-| `index.html` | 185 KB | The game. Markup, CSS, JS, font and audio inline. |
-| `art/` | 376 KB | 26 baked WebP pictures: petals, faces, fireflies, jar, signs, meadow. Needed to play. |
-| `check.js` | 20 KB | `node check.js` in this folder: 63 checks. The page never loads it. |
-| `thumb.png` | 167 KB | Portal card source. 500x500, cropped from the menu before the v2.1 look. |
+| `index.html` | 54 KB | The entire game. Markup, CSS, JS, art, audio, all inline. |
+| `thumb.png` | 167 KB | Portal card source. 500x500, cropped from the live menu. |
 | `HANDOFF.md` | — | This file. Not deployable, harmless if it ships. |
 
-Needed to play: `index.html` and `art/`, about 561 KB together.
+Deployable total: **221 KB** (244 KB with this handoff file in the folder).
+Nothing else is required.
 
 ## 3. Portal card copy
 
@@ -173,7 +203,7 @@ came back with exactly one visible screen and zero overlays.
 
 ## 6. Thumbnail
 
-`thumb.png`, 500x500, 167 KB. Still the look before v2.1 (a new one is not made yet). A crop of that menu: title, the ring of
+`thumb.png`, 500x500, 167 KB. A crop of the live menu: title, the ring of
 petals, the gold band with its pale heart, and the firefly sitting at the band's
 leading edge. Regenerate any time by loading the page at a 540x960 viewport and
 screenshotting `{x:20, y:6, width:500, height:500}` about 2.4 seconds in, which

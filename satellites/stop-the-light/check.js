@@ -201,33 +201,136 @@ if (H) {
     ok('a heart pays triple the round value', G.pot === STL.tune.roundValue(1) * 3, 'pot=' + G.pot);
     H.pump(2.0);
     ok('the choice opens after the stop beat', G.phase === 'choice', 'phase=' + G.phase);
-    const potWas = G.pot;
+    const potWas = G.pot, saidDeal = G.nextDeal, signGold = H.el('ch-g').textContent;
+    ok('the sign says what a miss costs, sparks and firefly', H.el('ch-miss').textContent === 'a miss loses ' + G.pot + ' and a firefly', H.el('ch-miss').textContent);
     H.click('ch-again'); H.pump(0.8);
     ok('go again starts the next round with the pot intact', G.chainRound === 2 && G.pot === potWas, 'round=' + G.chainRound + ' pot=' + G.pot);
+    /* 2026-12-26: a stop is dealt plain, wide or narrow, and the sign says which before the tap */
+    { const n0 = G.night, pay = (n, r) => { G.night = n; return STL.tune.payOf(r, 0); };
+      ok('the nights lift the high stops of a climb and never the first', pay(1, 1) === pay(12, 1) && pay(12, 5) >= pay(1, 5) * 2, pay(1, 1) + ' ' + pay(12, 1) + ', ' + pay(1, 5) + ' ' + pay(12, 5)); G.night = n0; }
+    ok('the stop on the sign is the stop that is played', G.roundVal === STL.tune.payOf(2, saidDeal) && G.deal === saidDeal, 'round=' + G.roundVal + ' deal=' + G.deal + ' said=' + saidDeal);
     STL.aim('band'); H.pump(2.0);
-    ok('a band hit pays the round value', G.pot === potWas + STL.tune.roundValue(2), 'pot=' + G.pot);
+    ok('a band hit pays what the sign said', G.pot === potWas + G.roundVal && signGold === '+' + G.roundVal, 'pot=' + G.pot + ' sign=' + signGold);
     const banked = G.pot;
     H.click('ch-bank'); H.pump(0.2);
     ok('banking moves the pot into the run total', G.runTotal === banked, 'runTotal=' + G.runTotal);
     /* 2026-08-21: a bank no longer spends the firefly. It restarts the climb
        from round 1 with the same firefly; only a miss spends one. */
-    ok('banking keeps the firefly', G.fireflies === 3, 'fireflies=' + G.fireflies);
+    /* 2026-12-27, his ruling: every bank costs a firefly again, but only one of tonight's three (a full jar brings all home) */
+    ok(STL.tune.bankCost() === 1 ? 'a bank costs one firefly' : 'banking keeps the firefly', G.fireflies === (STL.tune.bankCost() === 1 ? 2 : 3), 'fireflies=' + G.fireflies);
+    G.fireflies = 3;   /* the misses below are counted from three, as before */
+    H.pump(0.6);   /* the sparks pour into the jar first */
     ok('banking restarts the climb from round 1', G.chainRound === 1 && G.pot === 0, 'round=' + G.chainRound + ' pot=' + G.pot);
     ok('banking writes lifetime stats', (JSON.parse(store.stl_stats || '{}').banks || 0) === 1, store.stl_stats);
     ok('a bank pays sunbeams under the fleet cap', (JSON.parse(store['sw_sb_stop-the-light'] || '{}').n || 0) > 0, store['sw_sb_stop-the-light']);
 
     /* --- a miss burns the pot, not the banked total --- */
-    H.pump(0.8); STL.aim('miss'); H.pump(2.0);
+    H.pump(0.8); STL.state.moonUsed = true; STL.aim('miss'); H.pump(2.0);
     ok('a miss loses the unbanked pot only', G.pot === 0 && G.runTotal === banked, 'pot=' + G.pot + ' total=' + G.runTotal);
     ok('a miss spends a firefly', G.fireflies === 2, 'fireflies=' + G.fireflies);
 
     /* --- the run ends after the third MISS --- */
-    H.pump(0.8); STL.aim('miss'); H.pump(2.0);
+    H.pump(0.8); STL.state.moonUsed = true; STL.aim('miss'); H.pump(2.0);
     ok('a second miss spends the second firefly', G.fireflies === 1, 'fireflies=' + G.fireflies);
-    H.pump(0.8); STL.aim('miss'); H.pump(2.0);
+    H.pump(0.8); STL.state.moonUsed = true; STL.aim('miss'); H.pump(2.0);
     ok('the run ends when the fireflies run out', G.phase === 'idle', 'phase=' + G.phase);
     ok('the summary screen is the one showing', H.el('s-sum').classList.contains('on'));
     ok('the personal best is stored', (parseInt(store.stl_best, 10) || 0) === banked, 'best=' + store.stl_best);
+
+    /* --- 2026-12-26, the night: a jar to fill, eight stops, friends --- */
+    STL.launch('free'); H.pump(0.8);
+    ok('a night starts with eight stops and a jar of sixty', G.stopsLeft === 8 && G.need === 60 && G.got === 0, G.stopsLeft + ' ' + G.need);
+    STL.aim('heart'); H.pump(0.1);
+    ok('a stop uses one of the eight', G.stopsLeft === 7, 'left=' + G.stopsLeft);
+    H.pump(2.0); G.pot = 60; H.click('ch-bank'); H.pump(1.2);
+    ok('reaching the line fills the jar', G.jars === 1 && G.phase === 'filled', 'jars=' + G.jars + ' ' + G.phase);
+    H.pump(2.4);
+    ok('a full jar offers two different friends', G.phase === 'offer' && G.offer[0] !== G.offer[1], G.phase + ' ' + G.offer);
+    STL.take(0); H.pump(0.8);
+    ok('the friend joins and the next jar asks for more', G.night === 2 && G.need === 95 && G.order.length === 1, 'night=' + G.night + ' need=' + G.need);
+    ok('the next night has its stops back', G.stopsLeft >= 8, 'left=' + G.stopsLeft);
+    const lf = G.stopsLeft; STL.aim('moon'); H.pump(0.1);
+    ok('the moon petal gives two more stops', G.stopsLeft === lf + 2, lf + ' to ' + G.stopsLeft);
+    H.pump(2.4); if (G.phase === 'choice') { H.click('ch-again'); H.pump(0.8); } G.stopsLeft = 1; STL.aim('band'); H.pump(2.0); H.pump(2.0);
+    ok('the last stop pours itself in and the moon ends the run', G.phase === 'idle' && G.runTotal > 0, G.phase + ' ' + G.runTotal);
+    ok('the most jars are remembered', JSON.parse(store.stl_jars || '{}').best === 1, store.stl_jars);
+
+    /* --- 2026-12-26: spill, two friends, homes, the firefly a full jar brings --- */
+    STL.launch('free'); H.pump(0.8); STL.night(3, 0, null, ['moth', 'snail']); H.pump(0.8);
+    ok('friends give more at home', STL.tune.home.moth === 3 && STL.tune.wideX() === 1.5 && STL.tune.slowX() === 0.97, STL.tune.wideX() + ' ' + STL.tune.slowX());
+    G.fireflies = 1; STL.aim('band'); H.pump(2.0); G.pot = G.need + 300; H.click('ch-bank'); H.pump(1.2);
+    ok('a full jar brings every firefly home', G.fireflies === 3 && G.cameHome === 2, 'fireflies=' + G.fireflies);
+    /* 2026-12-27: a night filled without one bank adds its bonus to what is carried */
+    const keptWas = G.kept || 0;
+    ok('sparks over the brim are carried, with the bonus for a night without a bank', G.carry === 300 + keptWas && keptWas === (STL.tune.bankCost() ? STL.tune.keptBonus() : 0), 'carry=' + G.carry + ' kept=' + keptWas);
+    H.pump(2.4);
+    ok('the sign says the spill that the next jar will get, and what waits', G.spillSaid + G.waitSaid === G.carry && G.spillSaid === Math.min(G.carry, Math.floor(STL.tune.lineFor(G.night + 1) * .75)), G.spillSaid + ' + ' + G.waitSaid + ' of ' + G.carry);
+    const saidSpill = G.spillSaid;
+    ok('one friend of the two is at home tomorrow, the other is not', G.phase === 'offer' && G.offer.filter(function (k) { return STL.tune.home[k] === 4; }).length <= 1, G.offer);
+    STL.take(0); H.pump(0.8);
+    ok('two friends walk and the first one goes home', G.order.length === 2 && !G.help.moth && G.help.snail === 1, G.order);
+    ok('the spill is in the next jar and none is lost', G.got > 0 && G.got < G.need && G.got + G.carry === 300 + keptWas, G.got + ' + ' + G.carry);
+    ok('the next jar opens with exactly what the sign promised', G.got === saidSpill, G.got + ' against ' + saidSpill);
+    /* --- 2026-12-27: the bank rule, behind the one number BANK_RULE --- */
+    if (STL.tune.bankCost() === 1) {
+      /* his ruling of 27 Dec 2026: every bank costs a firefly, a night starts with three, no free bank */
+      ok('under this rule a night without a bank earns no bonus', STL.tune.keptBonus() === 0, 'bonus=' + STL.tune.keptBonus());
+      STL.launch('free'); H.pump(0.8); STL.night(6, 0, null, []); H.pump(0.8);
+      ok('a night starts with three fireflies', G.fireflies === 3, 'fireflies=' + G.fireflies);
+      STL.aim('band'); H.pump(2.0);
+      const sub1 = H.el('ch-bank-sub').innerHTML;
+      ok('the first bank says its cost before the tap, and nothing about a free one', G.phase === 'choice' && /costs 1 firefly/.test(sub1) && !/free|save it/.test(sub1) && /short of the jar/.test(sub1) && STL.tune.bankFee() === 1, sub1);
+      ok('Go on says a miss costs the sparks and a firefly', H.el('ch-miss').textContent === 'a miss loses ' + G.pot + ' and a firefly', H.el('ch-miss').textContent);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('the first bank costs one firefly', G.fireflies === 2 && G.paidFor === 1 && G.banks === 1, 'fireflies=' + G.fireflies);
+      STL.aim('band'); H.pump(2.0); H.click('ch-bank'); H.pump(1.2);
+      ok('the second bank costs one more', G.fireflies === 1 && G.paidFor === 2, 'fireflies=' + G.fireflies);
+      STL.aim('band'); H.pump(2.0);
+      ok('the last firefly never pays for a bank, and the sign says so', G.fireflies === 1 && STL.tune.bankFee() === 0 && /the last firefly stays/.test(H.el('ch-bank-sub').innerHTML), 'fireflies=' + G.fireflies + ' ' + H.el('ch-bank-sub').innerHTML);
+      ok('on the last firefly Go on says a miss ends the run', /and ends the run$/.test(H.el('ch-miss').textContent), H.el('ch-miss').textContent);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('a bank never ends a run', G.fireflies === 1 && G.phase !== 'idle', G.phase);
+      G.got = G.need - 5; STL.aim('band'); H.pump(2.0);
+      ok('the bank that fills the jar says it fills', G.phase === 'choice' && STL.tune.bankFee() === 0 && /^fills the jar/.test(H.el('ch-bank-sub').innerHTML), G.phase + ' ' + H.el('ch-bank-sub').innerHTML);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('the full jar brings all three home after two paid banks', G.fireflies === 3 && G.phase === 'filled', 'fireflies=' + G.fireflies + ' ' + G.phase);
+      STL.launch('free'); H.pump(0.8); STL.night(6, 0, null, []); H.pump(0.8);
+      STL.aim('band'); H.pump(2.0); H.click('ch-bank'); H.pump(1.2);
+      STL.aim('band'); H.pump(2.0); G.pot = G.need; H.click('ch-again'); H.pump(0.1);
+      ok('a sign is not pressed twice in one breath', G.phase !== 'choice', G.phase);
+    }
+    if (STL.tune.bankCost() === 2) {
+      STL.launch('free'); H.pump(0.8); STL.night(6, 0, null, []); H.pump(0.8);
+      STL.aim('band'); H.pump(2.0);
+      ok('the first bank of a night says it is free, and what saving it adds', G.phase === 'choice' && /free once a night/.test(H.el('ch-bank-sub').innerHTML) && H.el('ch-bank-sub').innerHTML.indexOf('or save it for +' + STL.tune.keptBonus()) > 0 && STL.tune.bankFee() === 0, H.el('ch-bank-sub').innerHTML);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('the first bank of a night keeps every firefly', G.fireflies === 3 && G.banks === 1, 'fireflies=' + G.fireflies);
+      STL.aim('band'); H.pump(2.0);
+      ok('the second bank says its cost before the tap', G.phase === 'choice' && /costs 1 firefly/.test(H.el('ch-bank-sub').innerHTML) && STL.tune.bankFee() === 1, H.el('ch-bank-sub').innerHTML);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('the second bank costs one firefly', G.fireflies === 2 && G.paidFor === 1, 'fireflies=' + G.fireflies);
+      STL.aim('band'); H.pump(2.0); H.click('ch-bank'); H.pump(1.2);
+      STL.aim('band'); H.pump(2.0);
+      ok('the last firefly never pays for a bank, and the sign says so', G.fireflies === 1 && STL.tune.bankFee() === 0 && /the last firefly stays/.test(H.el('ch-bank-sub').innerHTML), 'fireflies=' + G.fireflies + ' ' + H.el('ch-bank-sub').innerHTML);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('a bank never ends a run', G.fireflies === 1 && G.phase !== 'idle', G.phase);
+      STL.launch('free'); H.pump(0.8); STL.night(6, 0, null, []); H.pump(0.8);
+      STL.aim('band'); H.pump(2.0); H.click('ch-bank'); H.pump(1.2);
+      STL.aim('band'); H.pump(2.0); G.pot = G.need; H.click('ch-again'); H.pump(0.1);
+      ok('a sign is not pressed twice in one breath', G.phase !== 'choice', G.phase);
+      STL.launch('free'); H.pump(0.8); STL.night(6, 0, null, []); H.pump(0.8);
+      STL.aim('band'); H.pump(2.0); H.click('ch-bank'); H.pump(1.2);
+      G.got = G.need - 5; STL.aim('band'); H.pump(2.0);
+      ok('the bank that fills the jar is free and its sign says it fills', G.phase === 'choice' && STL.tune.bankFee() === 0 && /^fills the jar/.test(H.el('ch-bank-sub').innerHTML), G.phase + ' ' + H.el('ch-bank-sub').innerHTML);
+      H.click('ch-bank'); H.pump(1.2);
+      ok('a night with a bank in it earns no bonus', G.fireflies === 3 && !G.kept, 'kept=' + G.kept);
+    }
+    STL.launch('free'); H.pump(0.8); STL.night(2, 0, null, ['beetle']); H.pump(0.8);
+    STL.state.moonUsed = true; STL.aim('miss'); H.pump(2.0);
+    ok('the beetle at home spares the firefly', G.fireflies === 3 && G.saved === 1, 'fireflies=' + G.fireflies);
+    STL.launch('free'); H.pump(0.8); STL.night(4, 0, null, ['beetle']); H.pump(0.8);
+    STL.aim('heart'); H.pump(2.0); H.click('ch-again'); H.pump(0.8); const half = Math.floor(G.pot / 2); STL.state.moonUsed = true; STL.aim('miss'); H.pump(2.0);
+    ok('the beetle away saves half the pot, not the firefly', G.fireflies === 2 && G.got === half, 'fireflies=' + G.fireflies + ' got=' + G.got + ' half=' + half);
 
     /* --- tire out --- */
     STL.launch('free'); H.pump(0.8);
@@ -272,7 +375,7 @@ if (H) {
   ok('another tab cannot lower the deepest round', st.deepest >= 12, 'deepest=' + st.deepest);
   ok('another tab cannot lower the lifetime total', st.totalBanked >= 9000, 'totalBanked=' + st.totalBanked);
   T.ctx.STL.state.fireflies = 1;
-  T.pump(0.8); T.ctx.STL.aim('miss'); T.pump(2.0);
+  T.pump(0.8); T.ctx.STL.state.moonUsed = true; T.ctx.STL.aim('miss'); T.pump(2.0);
   ok('a smaller run cannot lower the stored personal best', (parseInt(store.stl_best, 10) || 0) >= 4321, 'best=' + store.stl_best);
 
   /* corrupt saves must not brick the boot or the settings */
@@ -298,7 +401,7 @@ if (H) {
   delete store.stl_streak; delete store.stl_daily; delete store.stl_moments;
   D.ctx.STL.launch('daily'); D.pump(0.8);
   D.ctx.STL.aim('band'); D.pump(2.0); D.click('ch-bank'); D.pump(0.2);
-  D.ctx.STL.state.fireflies = 1; D.pump(0.8); D.ctx.STL.aim('miss'); D.pump(2.0);
+  D.ctx.STL.state.fireflies = 1; D.pump(0.8); D.ctx.STL.state.moonUsed = true; D.ctx.STL.aim('miss'); D.pump(2.0);
   ok('the nightly ring locks after one run', !!store.stl_daily, store.stl_daily);
   ok('a first nightly ring starts a streak of one', D.ctx.STL.streak().n === 1, JSON.stringify(D.ctx.STL.streak()));
   const sh = D.ctx.STL.share();
@@ -310,14 +413,14 @@ if (H) {
   delete store.stl_daily;
   store.stl_streak = JSON.stringify({ last: yk, n: 4, best: 4 });
   const D2 = makeCtx({ storage: { stl_test: '1' } });
-  D2.ctx.STL.launch('daily'); D2.pump(0.8); D2.ctx.STL.aim('miss'); D2.pump(2.0);
-  D2.ctx.STL.state.fireflies = 1; D2.pump(0.8); D2.ctx.STL.aim('miss'); D2.pump(2.0);
+  D2.ctx.STL.launch('daily'); D2.pump(0.8); D2.ctx.STL.state.moonUsed = true; D2.ctx.STL.aim('miss'); D2.pump(2.0);
+  D2.ctx.STL.state.fireflies = 1; D2.pump(0.8); D2.ctx.STL.state.moonUsed = true; D2.ctx.STL.aim('miss'); D2.pump(2.0);
   ok('a ring played the next night extends the streak', D2.ctx.STL.streak().n === 5, JSON.stringify(D2.ctx.STL.streak()));
   delete store.stl_daily;
   store.stl_streak = JSON.stringify({ last: '2020-01-01', n: 9, best: 9 });
   const D3 = makeCtx({ storage: { stl_test: '1' } });
-  D3.ctx.STL.launch('daily'); D3.pump(0.8); D3.ctx.STL.aim('miss'); D3.pump(2.0);
-  D3.ctx.STL.state.fireflies = 1; D3.pump(0.8); D3.ctx.STL.aim('miss'); D3.pump(2.0);
+  D3.ctx.STL.launch('daily'); D3.pump(0.8); D3.ctx.STL.state.moonUsed = true; D3.ctx.STL.aim('miss'); D3.pump(2.0);
+  D3.ctx.STL.state.fireflies = 1; D3.pump(0.8); D3.ctx.STL.state.moonUsed = true; D3.ctx.STL.aim('miss'); D3.pump(2.0);
   ok('a broken streak restarts at one but keeps its best', D3.ctx.STL.streak().n === 1 && D3.ctx.STL.streak().best === 9, JSON.stringify(D3.ctx.STL.streak()));
 
   /* the pause must not eat the payoff beat */
