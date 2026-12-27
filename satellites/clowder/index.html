@@ -1033,8 +1033,33 @@ function makeFamily(byId) {
     kinMemo.set(key, v); return v;
   }
   const r = (a, b) => Math.min(1, 2 * kin(a, b));
-  return { gen, kin, r, par };
+  return { gen, kin, r, par, byId };
 }
+/* ---------- THE FAMILY RULE ----------
+   Close family never pairs. closeFamily(a, b, byId) is true for: the same cat (or its twin); a parent and child, a
+   grandparent and grandchild and every older direct line; siblings and half-siblings; an aunt or uncle with a niece or
+   nephew; first cousins (one shared grandparent is enough); and anything else as close by blood as first cousins (r of
+   an eighth or more). Read from the parent ids alone, and ONE known parent is enough. A cat whose parents are unknown
+   is family to nobody but its own descendants. The nursery (ui.js: mate, hatch, the chooser) and makeRequest below hold
+   it; breedPair() is breed() behind this rule. */
+const FAMILY_R = 0.125, LINE_DEPTH = 16;
+const knownParents = c => !c ? [] : (Array.isArray(c.parents) ? c.parents : []).concat([c.dam, c.sire]).filter((x, i, l) => x && x !== c.id && l.indexOf(x) === i);
+function closeFamily(a, b, byId, fam) {
+  if (!a || !b) return false; if (a === b || (a.id && a.id === b.id)) return true;
+  if ((a.twin && a.twin === b.id) || (b.twin && b.twin === a.id)) return true;
+  const get = id => id === a.id ? a : id === b.id ? b : byId ? byId(id) : null;
+  /* rows[d] = the ancestors d steps up, each at its nearest step only (so a forged loop still ends) */
+  const ups = c => { const rows = [[c.id]], seen = new Set([c.id]);
+    for (let d = 1; d <= LINE_DEPTH; d++) { const row = []; for (const id of rows[d - 1]) for (const p of knownParents(get(id))) if (!seen.has(p)) { seen.add(p); row.push(p); } if (!row.length) break; rows.push(row); }
+    return rows; };
+  const A = ups(a), B = ups(b), has = (rows, id, to) => { for (let d = 1; d <= to && d < rows.length; d++) if (rows[d].indexOf(id) >= 0) return true; return false; };
+  if (has(A, b.id, LINE_DEPTH) || has(B, a.id, LINE_DEPTH)) return true;                                  // the direct line: parent, grandparent and on up
+  for (let d = 1; d <= 2 && d < A.length; d++) for (const x of A[d]) if (has(B, x, 2)) return true;       // a shared parent or grandparent
+  fam = fam || (byId ? makeFamily(byId) : null);
+  return !!fam && fam.r(a.id, b.id) >= FAMILY_R - 1e-9;                                                   // as close by blood another way
+}
+/* breed() behind the family rule: null for two of one family (or a missing cat), else the kitten */
+function breedPair(mom, dad, nonce, byId, fam) { return !mom || !dad || closeFamily(mom, dad, byId, fam) ? null : breed(mom, dad, nonce); }
 /* Plain words for how two cats are related, for the pairing screen. Returns { r, level: 0 unrelated | 1 distant | 2 close, words }. */
 function relation(a, b, byId, fam) {
   fam = fam || makeFamily(byId); const r = a.id === b.id ? 1 : fam.r(a.id, b.id);
@@ -1297,7 +1322,11 @@ function wantWords(w) {
 function makeRequest(pool, seedStr, fam, owned) {
   const r = mulberry(parseInt(sha256('CLOWDER/request/' + seedStr).slice(0, 8), 16));
   const Fs = pool.filter(x => x.cat.sex === 'F'), Ms = pool.filter(x => x.cat.sex === 'M'); if (!Fs.length || !Ms.length) return null;
-  const pickPair = () => { for (let t = 0; t < 12; t++) { const m = Fs[Math.floor(r() * Fs.length)].cat, d = Ms[Math.floor(r() * Ms.length)].cat; if (!fam || fam.r(m.id, d.id) < KIN_CLOSE || t === 11) return [m, d]; } };
+  /* the family rule: a request is only ever planned from two cats who may pair; no such pair, no request */
+  const famOk = (m, d) => !closeFamily(m, d, fam && fam.byId, fam), allowed = [];
+  for (const x of Fs) for (const y of Ms) if (famOk(x.cat, y.cat)) allowed.push([x.cat, y.cat]);
+  if (!allowed.length) return null;
+  const pickPair = () => { for (let t = 0; t < 12; t++) { const m = Fs[Math.floor(r() * Fs.length)].cat, d = Ms[Math.floor(r() * Ms.length)].cat; if (famOk(m, d)) return [m, d]; } return allowed[Math.floor(r() * allowed.length)]; };
   for (let attempt = 0; attempt < 16; attempt++) {
     const [mom, dad] = pickPair(), nonce = 'req/' + seedStr + '/' + attempt, kit = breed(mom, dad, nonce), kp = pheno(kit), f = featuresOf(kp);
     const avail = WANT_ORDER.filter(k => f[k] !== null && f[k] !== undefined && !(k === 'curl' && f[k] !== 'curled ears') && !(k === 'long' && f[k] !== 'longhair') && !(k === 'silver' && f[k] === 'none') && !(k === 'points' && f[k] === 'none') && !(k === 'white' && f[k] === 'none'));
@@ -1390,7 +1419,7 @@ function featureLedger(c, p) { const rows = featureRows(c, p), groups = Object.k
 /* ================= APP (state, screens, events) ================= */
 /* The game's name is a working title. Every place the player sees it reads TITLE (see NOTES.md, Rename list). */
 const TITLE = 'Clowder';
-const VERSION = '0.3.1';
+const VERSION = '0.3.3';
 const DEV_LINE = true;              // the quiet "In development" line on the Play screen; set false to switch it off
 const KEY = 'clowder.v3', KEY_V2 = 'clowder.v2';   // v3 = genome v3 (face loci). A v2 save is migrated once and left in place as a backup.
 const SAVE_V = 3;
@@ -1634,9 +1663,16 @@ function findCat(id) { return catById(id) || S.visitors.find(c => c.id === id) |
 const byId = id => catById(id) || S.gone.find(c => c.id === id) || S.visitors.find(c => c.id === id) || null;
 let famCache = null, famKey = '';
 function fam() { const k = S.cats.length + '/' + S.gone.length + '/' + S.visitors.length + '/' + (S.cats.length ? S.cats[S.cats.length - 1].id : ''); if (!famCache || famKey !== k) { famCache = makeFamily(byId); famKey = k; } return famCache; }
-function kinWords(a, b) { const r = relation(a, b, byId, fam()); return r.level ? r.words : ''; }
-function relChip(a, b) { const r = relation(a, b, byId, fam());
-  return `<p class="relchip lvl${r.level}"><b>${esc(r.level === 0 ? 'Unrelated' : r.level === 1 ? 'Distant family' : 'Close family')}</b>${r.level ? ': ' + esc(r.words.replace(/^[^:]*: /, '')) + '.' : ' as far as their papers go.'}${r.level === 2 ? ' Kittens of close relatives are more likely to get two copies of the same hidden gene. Pairing them earns nothing extra; an unrelated mate is the kinder choice.' : ''}</p>`; }
+/* THE FAMILY RULE on the screens (systems.js closeFamily): close family is never offered as a match, a basket never
+   starts for two of one family, and no kitten is made from one. FAMILY_LINE is the one line a player reads when two of
+   one family are pointed at. */
+const FAMILY_LINE = "They're family. They'd rather nap together.";
+function isFamily(a, b) { return closeFamily(a, b, byId, fam()); }
+function kinWords(a, b) { return isFamily(a, b) ? FAMILY_LINE : ''; }
+function relChip(a, b) { return isFamily(a, b) ? `<p class="relchip">${esc(FAMILY_LINE)}</p>` : ''; }
+/* A basket of close family (only an older save can hold one) is let go: its sunbeams come back and no kitten is made. */
+function familyBaskets() { let n = 0; for (let i = S.baskets.length - 1; i >= 0; i--) { const b = S.baskets[i]; if (b && b.mom && b.dad && isFamily(b.mom, b.dad)) { S.baskets.splice(i, 1); S.sun += BASKET_COST; n++; } }
+  if (n) { save(); renderTop(); toast(FAMILY_LINE); } return n; }
 function famTile(c, small) { if (!c) return `<span class="ftile unknown"><span class="fpic"></span><span>Unknown</span></span>`;
   if (c.unknown || !c.g) return `<span class="ftile unknown"><span class="fpic"></span><span>${esc(c.name)}</span></span>`;
   return `<button class="ftile" data-act="cat" data-id="${c.id}">${small ? '' : `<span class="fpic">${art(c, { still: true })}</span>`}<span>${esc(c.name)} ${sexMark(c)}</span>${owns(c.id) ? '' : '<span class="mutetxt">no longer here</span>'}</button>`; }
@@ -1806,6 +1842,7 @@ function untag(id, t) { const c = catById(id); if (!c) return; c.tags = (c.tags 
 /* ---------- NURSERY ---------- */
 const BASKET_COST = ECON.BASKET, RUSH_COST = ECON.RUSH;
 function vNursery() {
+  familyBaskets();
   const t = today(); let h = `<div class="head"><h1>Nursery</h1></div>`;
   if (S.baskets.length) h += `<div class="baskets">` + S.baskets.map((b, i) => {
     const ready = b.care >= 3, can = b.last !== t;
@@ -1825,7 +1862,8 @@ const ODDS_WORDS = { coat: l => l === 'tortie' ? 'tortoiseshell (queens only)' :
 function oddsFor(mom, dad) { const k = mom.id + mom.g + '|' + dad.id + dad.g; let o = ODDS_CACHE.get(k); if (!o) { o = pairOdds(mom, dad); ODDS_CACHE.set(k, o); if (ODDS_CACHE.size > 60) ODDS_CACHE.delete(ODDS_CACHE.keys().next().value); } return o; }
 const RAR_CACHE = new Map();
 function pairPanel(mom, dad) {
-  const o = oddsFor(mom, dad); let h = relChip(mom, dad);
+  if (isFamily(mom, dad)) return relChip(mom, dad);   /* two of one family: the one line, no odds and no basket */
+  const o = oddsFor(mom, dad); let h = '';
   const ROWS = [['coat', 'Color'], ['pattern', 'Pattern'], ['points', 'Points'], ['silver', 'Silver'], ['white', 'White'], ['long', 'Coat'], ['curl', 'Ears'], ['bob', 'Tail'], ['poly', 'Paws'], ['eyes', 'Eyes']].concat(FACE.filter(F => FACE_ON.has(F.k)).map(F => ['f_' + F.k, F.name]));
   const chips = (key, list) => list.map(x => `<span class="ochip" data-k="${key}" data-l="${esc(x.label)}">${esc((ODDS_WORDS[key] || (l => l))(x.label))} <b>${pct(x.p)}</b></span>`).join('');
   const row = (key, name, list) => `<div class="orow"><span class="oname">${name}</span><span class="ochips">${chips(key, list)}</span></div>`;
@@ -1844,10 +1882,13 @@ function pairPanel(mom, dad) {
 function mateButton() { return `<button class="btn" data-act="mate" ${S.sun < BASKET_COST || S.baskets.length >= 3 ? 'disabled' : ''}>Start a basket <span class="cost">${SUN}${BASKET_COST}</span></button>${S.baskets.length >= 3 ? '<p class="mutetxt">All three baskets are in use.</p>' : S.sun < BASKET_COST ? `<p class="mutetxt">A basket costs ${BASKET_COST} sunbeams.</p>` : ''}`; }
 function basketSVG(ready) { return `<svg viewBox="0 0 80 60" aria-hidden="true"><ellipse cx="40" cy="52" rx="30" ry="5" fill="#000" opacity=".25"/><path d="M12 26h56l-6 24a6 6 0 0 1-6 4H24a6 6 0 0 1-6-4z" fill="#b98a55" stroke="#7b5a34" stroke-width="2"/><path d="M16 34h48M19 42h42" stroke="#7b5a34" stroke-width="1.5"/><path d="M14 27q26-16 52 0" fill="var(--accent)" opacity=".9"/>${ready ? '<path d="M30 22l3-9 6 6zM50 22l-3-9-6 6z" fill="#f2c9a0" stroke="#7b5a34"/><circle cx="36" cy="22" r="1.4"/><circle cx="44" cy="22" r="1.4"/>' : '<text x="52" y="14" font-size="10" fill="var(--mute)">z</text><text x="59" y="8" font-size="7" fill="var(--mute)">z</text>'}</svg>`; }
 function pickSheet(sx) {
-  const other = catById(pair[sx === 'F' ? 'M' : 'F']);
-  const list = S.cats.filter(c => c.sex === sx).sort((a, b) => P(b).points - P(a).points);
-  const sub = c => { if (typeof canPair === 'function') { const why = canPair(c); if (why) return why; } if (other && typeof kinWords === 'function') { const w = kinWords(c, other); if (w) return w; } const car = carries(c); return car.length ? 'carries ' + car.slice(0, 2).join(', ') : RARITY[P(c).rarity]; };
-  openModal(`<h2>Choose a ${sx === 'F' ? 'queen' : 'tom'}</h2>${list.length ? `<div class="grid">${list.map(c => catTile(c, 'choose', esc(sub(c)))).join('')}</div>` : `<p class="mutetxt">No ${sx === 'F' ? 'queens' : 'toms'} in your clowder yet.</p>`}`);
+  const other = catById(pair[sx === 'F' ? 'M' : 'F']), word = sx === 'F' ? 'queen' : 'tom';
+  /* the family rule: only grown cats are offered, and never the family of the cat already chosen */
+  const all = S.cats.filter(c => c.sex === sx), grown = all.filter(c => !canPair(c));
+  const list = grown.filter(c => !other || !isFamily(c, other)).sort((a, b) => P(b).points - P(a).points);
+  const sub = c => { const car = carries(c); return car.length ? 'carries ' + car.slice(0, 2).join(', ') : RARITY[P(c).rarity]; };
+  const none = !all.length ? `No ${word}s in your clowder yet.` : !grown.length ? `No grown ${word} yet. Kittens can be paired once they are grown.` : other ? `No match for ${esc(other.name)} here yet. The Alley has three strays every day.` : '';   /* nobody chosen on the other side yet: the list above is never empty then */
+  openModal(`<h2>Choose a ${word}</h2>${list.length ? `<div class="grid">${list.map(c => catTile(c, 'choose', esc(sub(c)))).join('')}</div>` : `<p class="mutetxt">${none}</p>`}`);
 }
 
 /* ---------- ALLEY: requests, the strays, visitors by code (view key 'porch') ---------- */
@@ -1929,10 +1970,10 @@ function requestsPanel() {
   h += `<p class="mutetxt">A neighbour wants a cat with a certain look. Every request can be bred from cats you have now. The cat you give goes to live with them.</p><div class="reqs">`;
   S.req.slots.forEach((q, k) => { if (S.cats.length < REQ_OPEN[k]) return;
     if (!q) { h += `<div class="req panel"><p class="mutetxt">Someone is on the way...</p></div>`; return; }
-    const fits = fitsReq(q), m = catById(q.best.mom), d = catById(q.best.dad), pct = q.best.p * 100;
+    const fits = fitsReq(q), m = catById(q.best.mom), d = catById(q.best.dad), pct = q.best.p * 100, kin = !!(m && d && isFamily(m, d));   /* an older save's note may name two of one family: never shown as a pair */
     h += `<div class="req panel t${q.tier}"><p class="eyebrow">${['Easy', 'Medium', 'Hard'][q.tier]} · ${SUN}${q.reward}</p><p class="reqwho"><b>${esc(q.who.split(' ')[0])}</b> ${esc(q.who.split(' ').slice(1).join(' '))} would love <b>${esc(q.words)}</b>.</p>
-      <p class="mutetxt">${m && d ? `Your best pair: ${esc(m.name)} × ${esc(d.name)}, ${pct < 1 ? 'under 1%' : 'about ' + Math.round(pct) + '%'} per kitten.` : 'The pair this was planned from has left. You can still breed it another way, or ask someone else.'}</p>
-      <div class="row wrap">${fits.length ? `<button class="btn" data-act="offer" data-k="${k}">Offer a cat (${fits.length} fit)</button>` : ''}${m && d ? `<button class="btn ghost" data-act="reqpair" data-k="${k}">Pair them</button>` : ''}<button class="btn ghost" data-act="reqswap" data-k="${k}">Ask someone else</button></div></div>`; });
+      <p class="mutetxt">${kin ? 'You can breed it from your cats, or ask someone else.' : m && d ? `Your best pair: ${esc(m.name)} × ${esc(d.name)}, ${pct < 1 ? 'under 1%' : 'about ' + Math.round(pct) + '%'} per kitten.` : 'The pair this was planned from has left. You can still breed it another way, or ask someone else.'}</p>
+      <div class="row wrap">${fits.length ? `<button class="btn" data-act="offer" data-k="${k}">Offer a cat (${fits.length} fit)</button>` : ''}${m && d && !kin ? `<button class="btn ghost" data-act="reqpair" data-k="${k}">Pair them</button>` : ''}<button class="btn ghost" data-act="reqswap" data-k="${k}">Ask someone else</button></div></div>`; });
   h += `</div>`; if (S.req.slots.some((q, k) => !q && S.cats.length >= REQ_OPEN[k])) setTimeout(fillRequests, 0);
   const nextOpen = REQ_OPEN.find(n => n > S.cats.length); if (nextOpen && open < 3) h += `<p class="mutetxt">Another neighbour comes by when you have ${nextOpen} cats.</p>`;
   return h;
@@ -2045,12 +2086,15 @@ const ACT = {
   sharepng: () => { if (shareBlob && navigator.share) navigator.share({ files: [shareBlob], title: TITLE }).catch(() => {}); },
   copy: e => { const i = $('#code'); i.select(); const done = () => { e.textContent = 'Copied'; }; try { navigator.clipboard.writeText(i.value).then(done, () => { e.textContent = 'Select and copy the code above'; }); } catch (err) { e.textContent = 'Select and copy the code above'; } },
   import: () => importCode($('#incode').value),
-  pick: e => pickSheet(e.dataset.sex), choose: e => { const c = catById(e.dataset.id); if (!c) { closeModal(); return; } if (typeof canPair === 'function' && canPair(c)) { toast(canPair(c)); return; } pair[c.sex] = c.id; closeModal(); vNursery(); if (pair.F && pair.M) { const p = $('.pair'); if (p) p.scrollIntoView({ block: 'start' }); } },
-  mate: () => { const mom = catById(pair.F), dad = catById(pair.M); if (!mom || !dad || S.sun < BASKET_COST || S.baskets.length >= 3) return; S.sun -= BASKET_COST; const snap = c => ({ id: c.id, name: c.name, sex: c.sex, g: c.g, parents: c.parents });
+  pick: e => pickSheet(e.dataset.sex), choose: e => { const c = catById(e.dataset.id); if (!c) { closeModal(); return; } if (typeof canPair === 'function' && canPair(c)) { toast(canPair(c)); return; } const mate = catById(pair[c.sex === 'F' ? 'M' : 'F']); if (mate && isFamily(c, mate)) { toast(FAMILY_LINE); return; } pair[c.sex] = c.id; closeModal(); vNursery(); if (pair.F && pair.M) { const p = $('.pair'); if (p) p.scrollIntoView({ block: 'start' }); } },
+  mate: () => { const mom = catById(pair.F), dad = catById(pair.M); if (!mom || !dad || S.sun < BASKET_COST || S.baskets.length >= 3) return;
+    /* the family rule, held where the basket starts whatever the screen showed: grown cats only, never close family */
+    const young = canPair(mom) || canPair(dad); if (young) { toast(young); return; } if (isFamily(mom, dad)) { toast(FAMILY_LINE); vNursery(); return; }
+    S.sun -= BASKET_COST; const snap = c => ({ id: c.id, name: c.name, sex: c.sex, g: c.g, parents: c.parents });
     S.baskets.push({ mom: snap(mom), dad: snap(dad), nonce: Date.now() + '-' + S.stats.bred + '-' + S.baskets.length, care: 0, last: '' }); pair = { F: null, M: null }; sfx.coin(); after(); vNursery(); toast('Basket started. Tuck it in on 3 different days.'); },
   care: e => { const b = S.baskets[+e.dataset.i]; if (!b || b.last === today()) return; b.care++; b.last = today(); sfx.coin(); buzz(12); after(); vNursery(); },
   rush: e => { const b = S.baskets[+e.dataset.i]; if (!b || S.sun < RUSH_COST || b.care >= 3) return; S.sun -= RUSH_COST; b.care++; sfx.coin(); after(); vNursery(); },
-  hatch: e => { const i = +e.dataset.i, b = S.baskets[i]; if (!b || b.care < 3) return; const k = breed(b.mom, b.dad, b.nonce); if (owns(k.id) || S.gone.some(g => g.id === k.id)) k.id = sha256(k.id + Date.now()).slice(0, 16);
+  hatch: e => { if (familyBaskets()) { vNursery(); return; } const i = +e.dataset.i, b = S.baskets[i]; if (!b || b.care < 3) return; const k = breedPair(b.mom, b.dad, b.nonce, byId, fam()); if (!k) return; if (owns(k.id) || S.gone.some(g => g.id === k.id)) k.id = sha256(k.id + Date.now()).slice(0, 16);
     if (typeof growStart === 'function') growStart(k); S.baskets.splice(i, 1); addCat(k); S.stats.bred++; gainXP(30); after(); render(); reveal(k, 'A kitten has arrived'); },
   buy: e => { const kind = e.dataset.kind, k = e.dataset.k, cost = (kind === 'theme' ? THEMES : CUSH)[k][1]; if (S.sun < cost) return; S.sun -= cost; (kind === 'theme' ? S.themes : S.cushions).push(k); if (kind === 'theme') S.theme = k; else S.cushion = k; sfx.coin(); after(); showShop(); },
   use: e => { if (e.dataset.kind === 'theme') S.theme = e.dataset.k; else S.cushion = e.dataset.k; after(); showShop(); },

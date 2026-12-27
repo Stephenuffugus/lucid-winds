@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "clowder-shell-20261130a";   // bump on every change, with VERSION in src/ui.js
+const SHELL_VERSION = "clowder-shell-20261227b";   // bump on every change, with VERSION in src/ui.js
 const SFX_CACHE     = "clowder-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
