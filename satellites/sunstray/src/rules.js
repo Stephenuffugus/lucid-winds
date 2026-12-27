@@ -260,8 +260,21 @@
   function buyRoom(st) { if (st.rooms.length > 1 || st.beams < ECON.SECOND_ROOM_COST) return false; st.beams -= ECON.SECOND_ROOM_COST; st.rooms.push('back'); st.beds += BACK_BEDS; placeCats(st); return true; }
 
   /* ================= pairing ================= */
+  /* THE FAMILY RULE: close family never pairs (the engine's closeFamily: parents and children, grandparents and
+     grandchildren, siblings and half-siblings, aunts, uncles, nieces, nephews, first cousins, and anything as close by
+     blood). A cat whose parents are unknown counts as unrelated. It is asked HERE, inside canPair, so pair() can never
+     start such a litter whatever the screen shows; deliver() and the engine's litter() refuse again. Cats born of
+     relatives in an older save stay as they are: the rule only stops new litters. FAMILY is the one line a player
+     reads when two of one family are pointed at. */
+  const FAMILY = "They're family. They'd rather nap together.";
+  const famMemo = new WeakMap();   /* one pedigree per house, rebuilt whenever a cat is added */
+  function familyOf(st) { let m = famMemo.get(st); if (!m || m.n !== st.order.length) { m = { n: st.order.length, fam: S.makeFamily(byId(st)) }; famMemo.set(st, m); } return m.fam; }
+  function isFamily(st, a, b) { return !!(a && b) && S.closeFamily(a, b, byId(st), familyOf(st)); }
+  /* who the Pair screen may offer a cat: grown cats of the other sex at home, never its family */
+  function matesFor(st, cat, now) { return !cat ? [] : owned(st).filter(c => c.sex !== cat.sex && stage(c, now) === 'adult' && !isFamily(st, cat, c)); }
   function canPair(st, q, t, now) {
     if (!q || !t || q.sex !== 'F' || t.sex !== 'M') return { ok: false, why: 'A queen and a tom' };
+    if (isFamily(st, q, t)) return { ok: false, why: FAMILY, family: true };
     if (q.home === 'gone' || t.home === 'gone' || q.home === 'window' || t.home === 'window') return { ok: false, why: 'Both must be home' };
     if (stage(q, now) !== 'adult' || stage(t, now) !== 'adult') return { ok: false, why: 'Both must be grown (day ' + ECON.ADULT_DAYS + ')' };
     if (q.restUntil && now < q.restUntil) return { ok: false, why: q.name + ' is resting', until: q.restUntil };
@@ -289,8 +302,14 @@
   /* any litter whose time has come is born now */
   function deliver(st, now) {
     const out = [];
-    for (const p of st.pending.slice()) if (now >= p.readyAt) {
-      const q = st.cats[p.dam], t = st.cats[p.sire], L = S.litter(q, [t], p.seed, { byId: byId(st) });
+    for (const p of st.pending.slice()) {
+      const q = st.cats[p.dam], t = st.cats[p.sire];
+      /* the family rule: a litter of close family is never born. One an older save has on the way is quietly let go
+         (the queen is simply not expecting; no cat is lost, none existed yet). */
+      if (!q || !t || isFamily(st, q, t)) { st.pending.splice(st.pending.indexOf(p), 1); continue; }
+      if (now < p.readyAt) continue;
+      const L = S.litter(q, [t], p.seed, { byId: byId(st) });
+      if (!L) { st.pending.splice(st.pending.indexOf(p), 1); continue; }
       if (p.first) { const plan = firstLitterPlan(q, t, L); if (plan) L.kittens = plan.map(id => L.kittens.find(k => k.id === id)); }
       else if (L.kittens.length > ECON.LITTER_CAP) { L.kittens = L.kittens.slice(0, ECON.LITTER_CAP); }
       st.pending.splice(st.pending.indexOf(p), 1); q.restUntil = p.readyAt + ECON.QUEEN_REST_DAYS * DAY;
@@ -351,10 +370,11 @@
   function wantText(want) { const ks = Object.keys(want); const head = ks.find(k => k === 'colour'); const parts = ks.filter(k => k !== 'colour' && k !== 'bold').map(k => WORD[k](want[k]));
     return (want.bold ? 'a bold ' : '') + (head ? WORD.colour(want.colour).replace(/^an? /, want.bold ? '' : 'a ').replace(/^a ([aeiou])/, 'an $1') : (want.bold ? 'cat' : 'a cat')) + (parts.length ? ' with ' + parts.join(' and ') : ''); }
   function matches(cat, want, now) { const L = layers(cat); for (const k in want) { if (k === 'bold') { if (boldOf(cat, now) < 4) return false; } else if (L[k] !== want[k]) return false; } return true; }
-  /* features reachable from the player's own cats within one litter (any adult or growing queen and tom) */
+  /* features reachable from the player's own cats within one litter (any adult or growing queen and tom who may pair:
+     never close family, so no note asks for a kitten only relatives could have) */
   function reachable(st) {
     const cats = owned(st), qs = cats.filter(c => c.sex === 'F'), ts = cats.filter(c => c.sex === 'M'), out = {};
-    for (const q of qs.slice(0, 4)) for (const t of ts.slice(0, 4)) { const o = S.pairOdds(q, t, REQ_LAYERS); for (const k of REQ_LAYERS) for (const x of o[k]) if (x.p >= .05) { const key = k + '=' + x.label; out[key] = Math.max(out[key] || 0, x.p); } }
+    for (const q of qs.slice(0, 4)) for (const t of ts.slice(0, 4)) { if (isFamily(st, q, t)) continue; const o = S.pairOdds(q, t, REQ_LAYERS); for (const k of REQ_LAYERS) for (const x of o[k]) if (x.p >= .05) { const key = k + '=' + x.label; out[key] = Math.max(out[key] || 0, x.p); } }
     return out;
   }
   function makeRequest(st, now) {
@@ -411,7 +431,7 @@
 
   return { plain, GIFTS, litterTags, firstLitterPlan, ECON, DAY, HOUR, MIN, dayKey, hourOf, isDay, ageDays, stage, lifeDays, layers, owned, everyone, inRoom, catOf, boldOf, firstPair, firstLitterOK,
     newState, addCat, earn, visit, tapMote, nappers, warmth, tickNaps, napLeft, pet, care, strayToday, giveStray, isShy, placeCats, buyBed, buyRoom,
-    canPair, relation, oddsFor, pair, deliver, welcome, reachable, makeRequest, tickRequests, matches, wantText, fulfil, placeFurniture,
+    canPair, relation, isFamily, matesFor, FAMILY, oddsFor, pair, deliver, welcome, reachable, makeRequest, tickRequests, matches, wantText, fulfil, placeFurniture,
     serialize, deserialize, catCode, readCode, tick, VERSION,
     ensureStreet, homeCell, setHome, isFirstGift, streetGift, noteCell, streetMeet, streetGive, metWaiting, collectPatch, patchTaken };
 });

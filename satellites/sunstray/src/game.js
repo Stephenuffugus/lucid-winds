@@ -3,7 +3,7 @@
 (function (W) {
   'use strict';
   var R = W.SunRules, E = W.SunEngine, A = W.SunArt, NB = W.SunNotebook, V = W.SunVoice, ECON = R.ECON;
-  var DEV_LINE = 'In development, version 0.2';   /* the one line that marks unseen work; switch off here */
+  var DEV_LINE = 'In development, version 0.2.1';   /* the one line that marks unseen work; switch off here */
   var $ = function (s) { return document.querySelector(s); };
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -234,7 +234,6 @@
     var par = el('div', 'parents'), pcs = {};
     [[q, 'mother'], [t, 'father']].forEach(function (x) { var col = el('div', 'pcol'), bx = portraitBox(x[0], PS); col.appendChild(el('div', 'featnote')); col.appendChild(bx); col.appendChild(el('div', 'nm', esc(x[0].name) + ', ' + x[1])); par.appendChild(col); pcs[x[0].id] = col; });
     pg.appendChild(par);
-    if (L.kin) pg.appendChild(el('div', 'warn', esc(R.relation(st, q, t).words) + '. Related parents have smaller litters.'));
     var kits = el('div', 'kits');
     R.litterTags(st, L).forEach(function (row) {
       var k = st.cats[row.id], col = el('div', 'kcol'), bx = portraitBox(k, KS); col.appendChild(bx);
@@ -345,17 +344,28 @@
     sh.appendChild(el('div', 'dev', DEV_LINE + '. Your cats stay on this phone: no account. Only the Map tab asks OpenFreeMap for street maps.' + (W.SUNSTRAY_PREVIEW ? '' : ' <a href="privacy.html">Privacy</a>')));
   }
   var pick = { q: null, t: null };
+  /* THE PAIR SCREEN offers only grown cats, and for the queen picked only toms who are not her family (R.isFamily, the
+     same rule R.pair holds). A tom already picked steps back when a queen of his family is picked: the one line says why. */
   function pairTab(sh) {
     sh.appendChild(el('h2', '', 'Pair'));
-    var t = now(), qs = R.owned(st).filter(function (c) { return c.sex === 'F'; }), ts = R.owned(st).filter(function (c) { return c.sex === 'M'; });
+    var t = now(), home = R.owned(st), grown = home.filter(function (c) { return R.stage(c, t) === 'adult'; });
+    var qs = grown.filter(function (c) { return c.sex === 'F'; }), ts = grown.filter(function (c) { return c.sex === 'M'; });
     st.pending.forEach(function (p) { sh.appendChild(el('div', 'note', esc(st.cats[p.dam].name) + ' and ' + esc(st.cats[p.sire].name) + ': kittens in ' + Math.max(1, Math.ceil((p.readyAt - t) / 6e4)) + ' minutes')); });
-    function chooser(list, key, label) { sh.appendChild(el('div', 'grp', label)); var row = el('div', 'pick');
-      list.forEach(function (c) { var ok = R.stage(c, t) === 'adult', b = el('button', pick[key] === c.id ? 'on' : ''); b.appendChild(A.catPortrait(c, 64, { ageDays: R.ageDays(c, t) })); b.appendChild(el('div', '', esc(c.name) + (ok ? '' : '<br><i>' + R.stage(c, t) + '</i>')));
-        b.addEventListener('click', function () { pick[key] = c.id; showTab('pair'); }); row.appendChild(b); }); sh.appendChild(row); }
-    chooser(qs, 'q', 'A queen'); chooser(ts, 't', 'A tom');
-    var q = st.cats[pick.q], m = st.cats[pick.t]; if (!q || !m) { sh.appendChild(el('div', 'one', 'Pick one of each.')); return; }
-    var can = R.canPair(st, q, m, t), rel = R.relation(st, q, m);
-    if (rel.level) sh.appendChild(el('div', 'warn', esc(rel.words) + '. Related parents have smaller litters.')); else sh.appendChild(el('div', 'one', 'Unrelated'));
+    var q = st.cats[pick.q], m = st.cats[pick.t], family = false;
+    if (q && qs.indexOf(q) < 0) { pick.q = null; q = null; }
+    if (m && ts.indexOf(m) < 0) { pick.t = null; m = null; }
+    if (q && m && R.isFamily(st, q, m)) { family = true; pick.t = null; m = null; }
+    if (q) ts = ts.filter(function (c) { return !R.isFamily(st, q, c); });
+    function chooser(list, key, label, sex) { sh.appendChild(el('div', 'grp', label)); var row = el('div', 'pick');
+      list.forEach(function (c) { var b = el('button', pick[key] === c.id ? 'on' : ''); b.appendChild(A.catPortrait(c, 64, { ageDays: R.ageDays(c, t) })); b.appendChild(el('div', '', esc(c.name)));
+        b.addEventListener('click', function () { pick[key] = c.id; showTab('pair'); }); row.appendChild(b); });
+      if (list.length) sh.appendChild(row);
+      else if (key === 't' && q) sh.appendChild(el('div', 'one', 'No match for ' + esc(q.name) + ' at home yet. A stray from the window could be one.'));
+      else sh.appendChild(el('div', 'one', home.some(function (c) { return c.sex === sex; }) ? 'None grown yet.' : 'None at home yet.')); }
+    chooser(qs, 'q', 'A queen', 'F'); chooser(ts, 't', 'A tom', 'M');
+    if (family) { sh.appendChild(el('div', 'one', esc(R.FAMILY))); return; }
+    if (!q || !m) { if (qs.length && ts.length) sh.appendChild(el('div', 'one', 'Pick one of each.')); return; }
+    var can = R.canPair(st, q, m, t);
     var od = R.oddsFor(q, m); sh.appendChild(el('div', 'grp', 'Each kitten'));
     od.rows.forEach(function (r) { var bx = el('div', 'bars'); bx.appendChild(el('div', '', '<b>' + esc(r.name) + '</b>'));
       r.bars.slice(0, 4).forEach(function (x) { bx.appendChild(el('div', 'b', '<span class="lbl">' + esc(x.label) + '</span><i style="width:' + Math.round(x.p * 45) + '%"></i><span>' + Math.round(x.p * 100) + '%</span>')); }); sh.appendChild(bx); });
@@ -455,6 +465,6 @@
   var GAME = { state: function () { return st; }, now: now, save: save, drawRing: function () { drawRing(true); }, refresh: function () { refresh(); },
     overlay: function () { var o = $('#overlay'); o.hidden = false; o.onclick = null; o.innerHTML = ''; o.scrollTop = 0; return o; }, closeOverlay: function () { var o = $('#overlay'); o.hidden = true; o.innerHTML = ''; } };
   W.SS = { state: function () { return st; }, room: function () { return roomInfo; }, advance: function (h) { OFF += h * 36e5; roomHour = -1; tick(); refresh(); }, now: now, agents: agents, showTab: showTab };
-  if (!W.SUNSTRAY_PREVIEW && 'serviceWorker' in navigator && location.protocol !== 'file:' && !/[?&]nosw=1/.test(location.search)) navigator.serviceWorker.register('sw.js?v=7').catch(function () { });
+  if (!W.SUNSTRAY_PREVIEW && 'serviceWorker' in navigator && location.protocol !== 'file:' && !/[?&]nosw=1/.test(location.search)) navigator.serviceWorker.register('sw.js?v=8').catch(function () { });
   W.addEventListener('load', boot);
 })(window);
