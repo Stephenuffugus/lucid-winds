@@ -1,6 +1,6 @@
 /* DEORBIT: input, HUD, sound and match flow. Rules live in engine.js, pictures in world.js. */
-import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229d';
-import { World, LANDS } from './world.js?v=20261229d';
+import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229e';
+import { World, LANDS } from './world.js?v=20261229e';
 
 const $ = id => document.getElementById(id), KEY = 'deorbit.v1';
 let save = { wins: {}, sound: true, invert: false, rival: 'pip', N: 4, best: 0, taught: false };

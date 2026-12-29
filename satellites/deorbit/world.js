@@ -2,7 +2,7 @@
    One scene, drawn once per player: each view puts its own planet up front and the
    other one out by the star, so a split screen is two passes over the same scene. */
 import * as THREE from './lib/three.module.min.js';
-import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229d';
+import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229e';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PIQ = Math.PI / 4, TILT = 60 * Math.PI / 180, ELEV = 26 * Math.PI / 180;
@@ -207,16 +207,34 @@ const coreMat = (own, map) => new THREE.ShaderMaterial({
   vec3 lava=mix(vec3(1.1,.13,.015),vec3(2.2,.85,.14),smoothstep(wide*.75,.0,big)*(.55+.45*flow));
   vec3 c=rock*shaded(p)+lava*fire*beat*(.95+.5*H)+vec3(.75,.12,.01)*burn*.22*(.5+g)+vec3(1.,.20,.03)*thin*beat+vec3(.95,.16,.03)*exp(-big*17.)*(.30+.65*H)*beat;gl_FragColor=vec4(c,1.);${OUT}`
 });
-// the star: the same baked plates, all of them alight. Each is one flat facet that breathes at its own pace, deep orange toward the rim
+// the star: the same baked plates, all of them alight. Each is one flat facet that breathes at its own pace, deep orange toward the rim.
+// near: 0 a lamp in the corner, 1 it fills the picture, and then it boils in small grains. scar: where a world has just gone in, and w the seconds since
 const starMat = () => new THREE.ShaderMaterial({
-  uniforms: { t: { value: 0 }, flash: { value: 0 }, map: { value: null } }, vertexShader: VS,
-  fragmentShader: `uniform sampler2D map;uniform float t,flash;varying vec3 vP;varying vec3 vN;varying vec3 vE;${LL}
-  void main(){vec3 p=normalize(vP);float a=t*.035;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec4 k=texture2D(map,ll(p));
+  uniforms: { t: { value: 0 }, flash: { value: 0 }, map: { value: null }, near: { value: 0 }, scar: { value: new THREE.Vector4(0, 0, 1, -1) } }, vertexShader: VS,
+  fragmentShader: `uniform sampler2D map;uniform float t,flash,near;uniform vec4 scar;varying vec3 vP;varying vec3 vN;varying vec3 vE;${LL}
+  vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+  vec3 grain(vec3 p){vec3 i=floor(p-.5),b=vec3(0.);float a=9.,c=9.;for(int j=0;j<8;j++){vec3 g=i+vec3(float(j&1),float(j>>1&1),float(j>>2&1)),h=h33(g),o=g+.5+(h-.5)*.8+.12*sin(t*.7+h*6.28)-p;float d=dot(o,o);if(d<a){c=a;a=d;b=h;}else c=min(c,d);}return vec3(b.x,sqrt(c)-sqrt(a),b.y);}
+  vec3 blaze(float h){return h<.5?mix(vec3(.62,.085,.004),vec3(1.0,.27,.014),h*2.):mix(vec3(1.0,.27,.014),vec3(1.75,.78,.11),h*2.-1.);}
+  void main(){vec3 q=normalize(vP),p=q;float a=t*.035;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec4 k=texture2D(map,ll(p));
   vec3 tilt=fract(vec3(k.b*7.3,k.b*13.7,k.b*29.1))-.5,n=normalize(vN+tilt*.9);float mu=max(0.,dot(vN,vE)),id=fract(k.b*5.1+.13),own=.5+.5*sin(t*(.4+fract(k.b*17.)*.8)+k.b*40.);
   float flow=texture2D(map,ll(normalize(p*1.02+vec3(.05*sin(t*.13),.05*cos(t*.11),.05*cos(t*.1))))).a,heat=clamp(.10+.42*id+.22*own+1.1*(max(0.,dot(n,normalize(vE+vec3(-.35,.5,.2))))-.72)+.5*(flow-.5),0.,1.);
-  vec3 c=heat<.5?mix(vec3(.62,.085,.004),vec3(1.0,.27,.014),heat*2.):mix(vec3(1.0,.27,.014),vec3(1.75,.78,.11),heat*2.-1.);c*=mix(.80,1.,smoothstep(.004,.03,k.g));
-  c+=vec3(.9,.42,.06)*exp(-k.r*42.)*(.25+.5*own);c*=mix(vec3(.72,.36,.2),vec3(1.),smoothstep(.0,.6,mu));gl_FragColor=vec4(c+flash*vec3(1.1,.62,.16),1.);${OUT}`
+  float seam=smoothstep(.004,.03,k.g);heat=mix(.34,heat,mix(1.,smoothstep(.0,.014,k.g),near));vec3 g=vec3(.5,1.,.5);
+  if(near>0.){g=grain(p*9.);heat=clamp(heat*mix(1.,.82,near)+near*((g.x-.5)*.34+.10*sin(t*(.6+g.z)+g.z*40.)-.20*smoothstep(.12,.0,g.y)),0.,1.);}
+  vec3 c=blaze(heat)*mix(.80,1.,seam);
+  c+=vec3(.9,.42,.06)*exp(-k.r*42.)*(.25+.5*own);
+  if(scar.w>=0.){float d=distance(q,scar.xyz),w=scar.w,j=d+(g.x-.5)*.10+(flow-.5)*.12,cool=exp(-w*.10),wave=sin(d*26.-w*5.)*exp(-d*2.4)*smoothstep(w*1.1+.05,w*1.1-.25,d);
+    c*=1.+.55*wave*cool+.10*wave;float crust=smoothstep(.20,.25,j)*smoothstep(.44,.36,j);c=mix(c,vec3(.10,.018,.022)+vec3(1.5,.30,.02)*smoothstep(.10,.0,g.y)*(.6+.6*cool),crust*.92);
+    c=mix(c,mix(vec3(1.9,.62,.06),vec3(3.2,2.3,1.1),smoothstep(.20,.02,j)*(.45+.55*cool)*(.85+.15*sin(t*3.+g.z*9.))),smoothstep(.25,.19,j));}
+  c*=mix(vec3(.72,.36,.2),vec3(1.),smoothstep(.0,.6,mu));gl_FragColor=vec4(c+flash*vec3(.75,.36,.07),1.);${OUT}`
 });
+// the star's own fire: chunky curled tongues standing on its edge, each rising and sinking at its own pace
+const TONGUE = Array.from({ length: 15 }, (_, i) => [i / 15 * Math.PI * 2 + (hash(i * 3.7) - .5) * .3, .55 + .75 * hash(i * 8.3 + 1), hash(i * 5.1 + 4) > .5 ? 1 : -1]);
+function tongueGeo() {
+  const g = new THREE.ConeGeometry(.5, 1, 5, 4).toNonIndexed(), p = g.attributes.position, c = [], lo = new THREE.Color(1.35, .5, .06), hi = new THREE.Color(.95, .10, .02), k = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) + .5; p.setXYZ(i, p.getX(i) * (1 + .5 * y * (1 - y)) + .55 * y * y, y, p.getZ(i)); }
+  for (let i = 0; i < p.count; i += 3) { const h = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3; k.copy(lo).lerp(hi, clamp(h * 1.25 + (hash(i) - .5) * .35)); for (let j = 0; j < 3; j++) c.push(k.r, k.g, k.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+}
 const airMat = () => new THREE.ShaderMaterial({
   uniforms: { c: { value: new THREE.Color('#5fb8ff') }, k: { value: 1 } }, vertexShader: VS, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   fragmentShader: `uniform vec3 c;uniform float k;varying vec3 vP;varying vec3 vN;varying vec3 vE;void main(){float d=max(0.,dot(-vN,vE));gl_FragColor=vec4(c,pow(d,2.6)*1.15*k);${OUT}`
@@ -564,10 +582,11 @@ export class World {
     const k = this.key = new THREE.DirectionalLight('#ffe2b2', 3.9); k.position.set(...SUN); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
     this.star = new THREE.Mesh(this.sphere, starMat()); this.star.renderOrder = 1; s.add(this.star);
+    this.fires = new THREE.InstancedMesh(tongueGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), TONGUE.length); this.fires.frustumCulled = false; this.star.add(this.fires); this.scar = V(0, 0, 1);
     this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); Object.assign(this.tail.mat, { blending: THREE.NormalBlending, premultipliedAlpha: true, fragmentShader: this.tail.mat.fragmentShader.replace('vec4(vC,1.)', 'vec4(vC,min(1.,vC.r))') }); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
     this.halo = [['#ffb14a', 5.2, .95], ['#ff5a2a', 11, .5], ['#ff3f6a', 20, .22]].map(([c, z, o]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData = { z, o }; s.add(m); return m; });
     this.sky(); this.balls = []; this.flash = 0;
-    fetch('./art/pieces.bin?v=20261229d').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => { this.kit = new Kit(b); this.balls.forEach(b => b.dress()); }).catch(() => { this.kit = null; });
+    fetch('./art/pieces.bin?v=20261229e').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => { this.kit = new Kit(b); this.balls.forEach(b => b.dress()); }).catch(() => { this.kit = null; });
   }
   sky() {
     const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -598,7 +617,7 @@ export class World {
   plan(asp, h) {
     const top = 1 - 132 / h;
     if (asp < .8) return { sink: .27, rival: .15, sun: .11, x: 1 - .07 - .15 / asp, y: top - .28, sx: .11 / asp - 1 + .08, sy: top - .2 };
-    if (asp < 1.5) return { grow: asp > 1.02 ? 1.24 : 1.16, sink: asp > 1.02 ? .2 : .02, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
+    if (asp < 1.5) return { grow: asp > 1.02 ? 1.24 : 1.16, sink: asp > 1.02 ? .2 : .15, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
     return { sink: .2, rival: .25, sun: .2, x: .64, y: .16, sx: -.64, sy: .36 };
   }
   // a ball near the edge of a wide picture is stretched by the lens: lean it back by as much, so a round thing looks round (k 1 all the way, 0 not at all)
@@ -611,6 +630,7 @@ export class World {
   draw(m, views, dt, fall, calm) {
     const { r, cam, T } = this, Y = this.Y || (this.Y = { aim: V(), sp: V(), rp: V(), off: V(), dir: V(), p0: V(), pf: V(), q0: new THREE.Quaternion(), qf: new THREE.Quaternion(), at: [V(), V()], v: V(), w: V() });
     r.info.reset(); r.setScissorTest(true); this.star.material.uniforms.t.value = T; this.star.material.uniforms.flash.value = this.flash;
+    TONGUE.forEach(([a, z, way], i) => { const live = .5 + .5 * Math.sin(T * (.5 + z * .5) + i * 2.4), A = a + T * .03, wide = z * (.20 + .05 * live); _q.setFromAxisAngle(_s.set(0, 0, 1), A - Math.PI / 2); _m.compose(_a.set(Math.cos(A), Math.sin(A), 0).multiplyScalar(.95), _q, _s.set(wide * way, .06 + z * (.05 + .17 * live), wide)); this.fires.setMatrixAt(i, _m); }); this.fires.instanceMatrix.needsUpdate = true;
     const scene = fall && !calm; if (!scene) this.tail.o.visible = false;
     for (let vi = 0; vi < views.length; vi++) {
       const v = views[vi], [x, y, w, h] = v.rect, asp = w / h, me = v.i, port = asp < .8, L = this.plan(asp, h); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h);
@@ -627,6 +647,7 @@ export class World {
         Y.p0.copy(cam.position); Y.q0.copy(cam.quaternion); Y.dir.copy(sp).sub(Y.p0).normalize(); Y.pf.copy(sp).addScaledVector(Y.dir, -R); cam.position.copy(Y.pf); cam.lookAt(sp); cam.rotateX(-Math.atan((port ? .1 : .06) * half)); Y.qf.copy(cam.quaternion);
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
+      this.fires.quaternion.copy(cam.quaternion); const su = this.star.material.uniforms; su.near.value = e; su.scar.value.set(this.scar.x, this.scar.y, this.scar.z, scene && fall.k >= 1 ? this.burst : -1);
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
       this.star.position.copy(sp); this.star.scale.setScalar(sr); this.round(this.star, 1 - e); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * .5); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .2); });
       this.rim.position.copy(sp);
@@ -639,7 +660,7 @@ export class World {
           // it comes up from below, once round the star and down onto its face, coming apart on the last leg until nothing is left
           if (fall.i === i) {
             const u = clamp((fall.k - .22) / .78), size = u => small * ((port ? 1.02 : 1.25) - (port ? .3 : .55) * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - .62 * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
-            at(u, Y.v); pos.lerp(Y.v, e); s += (size(u) - s) * e; hide = fall.k >= 1;
+            at(u, Y.v); this.scar.copy(Y.v).sub(sp).normalize(); pos.lerp(Y.v, e); s += (size(u) - s) * e; hide = fall.k >= 1;
             if (vi === 0 && fall.k > BREAK && !hide) { Y.w.copy(sp).sub(pos).normalize().applyQuaternion(_q.copy(b.ball.quaternion).invert()); b.shatter(m.p[i], clamp((fall.k - BREAK) / (.985 - BREAK)), Y.w); }
             // the burning tail is laid along the way it has just come
             const n = this.tail.n; for (let j = 0; j < n; j++) { const t = this.tail.p[j], w = u - .012 * (j + 1); t.v.set(0, 0, 0); t.m = 1; t.l = w > 0 && !hide ? e * e * e * (1 - j / n) : 0; if (t.l > 0) { at(w, t.x).sub(Y.v).multiplyScalar(e).add(pos); t.x.addScaledVector(Y.dir, size(u) * b.tall * .6); t.s = size(u) * b.tall * (2.5 - 1.5 * j / n); t.c.copy(BURN); } } this.tail.left = 1; this.tail.step(0);
