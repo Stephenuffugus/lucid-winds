@@ -1,11 +1,27 @@
 LEFT FOR THE TESTS: the last commit on this branch, 7 pictures, HOW.md
-FAULTS LEFT: no real phone has run it; no person has listened to the sound; the frame timing tool gave no numbers; the pieces have not been photographed alone in the game's own renderer; seen from straight above, the wave and the igloo have the same round outline and only colour parts them; the crash held sideways has not been seen in a picture; small meteors far away read as speckled stones.
+FAULTS LEFT: a drawn frame asks about a quarter more work of the processor than before in a software renderer (459 against 373 ms, fewer draws), and no real phone has run it; no person has listened to the sound; bright cracks look grainy right at the rim of the core; the flame tongues on the star look thin up close; a pale patch of gas sits low at the right edge upright; the big tree on a far world looks large for it.
 
 **The game in one sentence:** spin a small round world under falling lands, close a band right round it, and bury the other world until it drops into the star.
 
-**Deepen, not redo.** The idea and the rules stand. The first pass was about the thumb, the cost of a frame and the framing. This one gives every land, meteor and rival a modelled shape.
+**Deepen, not redo.** The idea and the rules stand. The first pass was about the thumb, the cost of a frame and the framing, the second gave every land, meteor and rival a modelled shape. This third one makes the planet a world, not a grid with toys on it. The rules were not touched.
 
-## What was dull or wrong, and what it is now
+## The world pass: what was dull or wrong, and what it is now
+- Every block stood alone, so a full planet read as tiles. Blocks of one land now grow into one country with a shared edge, a beach or lip where it ends, and a dark groove where another land begins. A cell can still be counted at the landing place and in a band nearly full.
+- The bare core was a flat glowing grid. It is now dark cooled plates with molten cracks between them, so an empty cell is the darkest thing on the ball and a gap reads in one look.
+- There was no air. A few slow clouds now drift above the tallest land with soft shadows under them. They fade out over the landing place.
+- Everything was lit apart. One light now falls on blocks, pieces, core and rivals alike.
+- The star was a soft ball. It is now alight plates with short tongues of flame, and it boils when the camera comes close. A lost world leaves a wound in it, above the result.
+- The sky was empty upright. A river of gas lies behind the worlds, dim behind the words.
+- In a two player match the lower planet covered Next and Hold, and sideways the peaks touched the dial. Both now stand clear.
+- A piece low over a hill hid its own outline. The outline now shows through.
+- Sideways the star was egg shaped. It is round.
+- A rival far away was a jumble of tiny pieces. It now shows its lands as colours and a few large shapes.
+- The wave and the igloo had one outline from above. The igloo is now a leaning iceberg.
+- Far meteors were speckled stones. They are now dark rock with a hot face.
+- A line of the lesson could speak while the outline was already gold. It now waits (0 of 200 tries).
+- The Step sound was the quietest of all. It is now level with the bump.
+
+## The first pass: what was dull or wrong, and what it became
 - The planet turned a step after the finger. It now moves with the finger from the first pixels and settles on the outline.
 - A press while a piece landed was lost. Turn, Hold and Drop are now kept for the next piece.
 - A wide piece covered the rival, and sideways the rival was cut off. Every layout now keeps its own clear place for the rival.
@@ -44,16 +60,16 @@ FAULTS LEFT: no real phone has run it; no person has listened to the sound; the 
 All these numbers live in `FEEL` in `game.js`.
 
 ## The cost of a frame, read from the renderer (412x915)
-| heavy moment | draws before the art | draws now | triangles before | triangles now |
+| heavy moment | draws, last build | draws now | triangles, last build | triangles now |
 |---|---|---|---|---|
-| tall | 45 | 34 | 79k | 103k |
-| giant | 52 | 41 | 108k | 143k |
-| meteors | 50 | 36 | 60k | 87k |
-| two players | 92 | 68 | 217k | 278k |
+| tall | 34 | 29 | 104k | 113k |
+| giant | 41 | 29 | 144k | 153k |
+| meteors | 36 | 31 | 86k | 91k |
+| two players | 68 | 56 | 278k | 252k |
 
-All the pieces on a world are one draw. These are counts, not speed: how fast it runs is for a real phone to say. The timing tool was tried twice on a busy computer and gave nothing.
+These are counts, not speed. The work inside a pixel went up: in a software renderer on a computer, a tall planet asked 459 ms of processor a frame against 373 before, mostly in the ground shader. Baking the ground's pattern into a picture and a simpler shadow were both tried and gave nothing there, so they were left out. A phone's graphics chip is a different thing; only a real phone can say. The quality steps below take pixels away if it struggles.
 
-What paid most: block shapes merged by symmetry, one mesh for the falling piece, buried blocks left out, all toppers of a world in one draw, and shadows from the player's own world only.
+All the pieces on a world are one draw, and so are all its blocks.
 
 **Quality steps.** 14 steps of about 8 percent of the pixels, down only during a match, at most one back up between matches. In a simulation of the stepping alone, a fast screen stayed at 0, a slow 1200x900 screen settled between 9 and 12, and a screen held up by its processor got its pixels back at the next match. The first two versions wrongly gave up on the slow screen; the last step now decides.
 
@@ -63,7 +79,13 @@ What paid most: block shapes merged by symmetry, one mesh for the falling piece,
 One key, `deorbit.v1`: wins, sound, invert, rival, N, best, taught, firstBand. An old save was opened and kept its wins, size and sound. No look setting is saved, so nothing old can hide the new look.
 
 ## The sound
-Open the page with `?sounds=1` and press the one button: it plays every sound in turn and names it. By meter all twelve sound and none clips; Step is very quiet. No person has listened yet.
+Open the page with `?sounds=1` and press the one button: it plays every sound in turn and names it. No person has listened yet. By meter, loudest point in dB:
+
+| step | turn | bump | hold | warn | band | orbit | land | meteor | crash |
+|---|---|---|---|---|---|---|---|---|---|
+| -22.8 (was -28.7) | -23.6 | -22.8 | -23.4 | -21.0 | -14.6 | -12.7 | -12.1 | -12.1 | -5.6 |
+
+None clips.
 
 ## Addresses
 `stalecheck: 0 styles, pictures or fonts and 0 scripts or data files changed under an old address (origin/main..this branch, satellites/deorbit)`

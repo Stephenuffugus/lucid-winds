@@ -1,7 +1,7 @@
 # DEORBIT, handoff for the codespace
 
 Stephen's brother's idea, 29 Dec 2026. Built in one chat session on branch `deorbit-dec29`.
-Status: playable v0.1, stamp 20261229d. Step 2 (thumb, frame cost, framing) and step 3 (modelled art) are built and not yet tried on a real phone: see `PLAY.md` and `LOOK.md`. Next is step 4, the music.
+Status: playable v0.1, stamp 20261229e. Step 2 (thumb, frame cost, framing), step 3 (modelled art) and the world pass (joined lands, cooled core, air, star) are built. The world pass has not been tried on a real phone: see `PLAY.md` and `LOOK.md`. Next is step 4, the music.
 
 **The idea, in Stephen's words:** "a Tetris game where the playing board is a planet like a sphere and you have to connect the pieces just like in Tetris in order to remove them. But then you send blocks to your opponent's planet ... the more the mass increases of your opponent's planet and it causes new blocks to fall down on their planet faster and one of the planet reaches the critical mass. It goes out of orbit and crashes into a star and that's how you lose."
 
@@ -43,11 +43,15 @@ World: 110 to 164 s average match by pairing. Moonlet 74 to 117 s. Giant 150 to 
 - To change one: edit its function in `tools/pieces.py`, then `blender -b -P tools/pieces.py -- art/pieces.bin pip=<moss house .glb from the private vault>,1300`, look at it with `blender -b -P tools/table.py -- art/pieces.bin out.png`, and raise the stamp. Without `pip=` the script makes its own simpler house.
 - Limits: a land under 200 triangles, base on 0, inside 0.6 by 0.6, never over the edge of its block.
 - If the file does not load, `props()` in `world.js` draws the old simple pieces. Keep it.
-- Blocks themselves stay generated: every cell of the ball is a different shape.
+- Blocks themselves stay generated: every cell of the ball is a different shape. The block shader reads what each side of a block touches (`join`, `nook`, `kin`), so neighbours of one land close up and all blocks of a world stay one draw.
+- The core's plates are worked out once for each size of world into a small picture (`cracks()`), then only looked up. The star uses the same picture.
+- Clouds: five in `this.puffs`, their shadows in the uniform `cloud`. They must fade over the landing place; test a nearly full band by eye after any change.
+- The star's wound (`scar`) shows only after the crash has finished (`fall.k >= 1`).
+- A shader change needs a picture from real Chrome, not only from the Node renderer: Chrome refuses code that the other one lets pass.
 
 ## Wiring
 - Dev gate, embed protocol, music unlocks, PWA and exit button are in. `sw.js` and its `?v=` bump together.
-- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229d", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229d", beta:true, fresh:true}`
+- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229e", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229e", beta:true, fresh:true}`
 - Earn moments posted to the parent, not priced: `first_band` once ever, `beat_pip`, `beat_cinder`, `beat_boreal`, `beat_umbra` once each, `storm_best` on a new solo record.
 
 ## Watch
