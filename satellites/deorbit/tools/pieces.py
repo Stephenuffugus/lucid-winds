@@ -132,12 +132,18 @@ def igloo(p, x, y, s, turn=0):
     for i in range(5):
         p.tri(B[i], O[i], O[i + 1], c2); p.tri(B[i], O[i + 1], B[i + 1], c2); p.tri(O[i], I[i], I[i + 1], c1); p.tri(O[i], I[i + 1], O[i + 1], c1); p.tri(I[i], K[i], K[i + 1], '#5aa6d8'); p.tri(I[i], K[i + 1], I[i + 1], '#5aa6d8')
     p.poly([K[i] for i in range(6)], '#1f4f86')
-def ice1(p): igloo(p, -.04, 0, 1.06)
+def berg(p, x, y, s, turn, H, ridge):
+    # a wedge of ice: a long six sided foot and a broken ridge, so from straight above it is a splinter and never a circle
+    foot = [(-.30, -.03), (-.13, -.15), (.14, -.12), (.31, .02), (.11, .14), (-.16, .13)]; m = p.at((x, y, 0), s, (0, 0, turn))
+    B = [m @ Vector((u, v, 0)) for u, v in foot]; W = [m @ Vector((u * .86, v * .8, h)) for (u, v), h in zip(foot, (.13, .2, .15, .1, .2, .16))]; R = [m @ Vector((u, v, h * H)) for u, v, h in ridge]; n = len(R)
+    for i in range(6): j = (i + 1) % 6; c = ('#3f9fdc', '#5bb6ea')[i % 2]; p.tri(B[i], B[j], W[j], c); p.tri(B[i], W[j], W[i], c)
+    for q, c in (((W[0], W[1], R[0]), '#bfeeff'), ((W[1], R[1], R[0]), '#8fd9f7'), ((W[1], W[2], R[1]), '#a9e6fc'), ((W[2], R[2], R[1]), '#7fd0f4'), ((W[2], W[3], R[2]), '#bfeeff'), ((W[3], W[4], R[2]), '#ffffff'), ((W[4], R[1], R[2]), '#e6f9ff'), ((W[4], W[5], R[1]), '#ffffff'), ((W[5], R[0], R[1]), '#d6f4ff'), ((W[5], W[0], R[0]), '#ffffff')): p.tri(*q, c)
+def ice1(p): berg(p, 0, 0, 1, .5, 1, [(-.12, -.01, .34), (.03, .01, .60), (.17, .02, .27)])
 def ice2(p):
     p.ball((0, 0, .15), .185, '#ffffff', 1, 0, (0, 0, .3)); p.ball((0, 0, .36), .135, '#f1fbff', 1, 0, (0, 0, .9)); p.ball((0, 0, .52), .098, '#ffffff', 1, 0, (0, 0, .2))
     p.lathe([(.024, 0), (0, .12)], '#ff8a2a', 4, (.08, 0, .52), (0, math.pi / 2, 0)); p.lathe([(.105, .425), (.125, .455), (.09, .475)], '#ff5a6a', 6)
     for y in (-.036, .036): p.ball((.082, y, .555), .016, '#1c2a4a', 1, flat=None) if False else p.lathe([(.017, 0), (0, .02)], '#1c2a4a', 4, (.078, y, .553), (0, math.pi / 2, 0))
-def ice3(p): igloo(p, -.07, .05, .82, -.5); p.ball((.19, .17, .05), .07, '#ffffff'); p.ball((.13, -.2, .04), .06, '#dff6ff'); p.lathe([(.012, .22), (.012, .48)], '#7a4a2c', 4, (-.07, .05, 0)); p.tri((-.07, .05, .48), (-.07, .05, .36), (.09, .05, .42), '#ff5a6a'); p.tri((-.07, .05, .48), (.09, .05, .42), (-.07, .05, .36), '#ff5a6a')
+def ice3(p): berg(p, -.03, .06, .92, -.7, .8, [(-.15, 0, .52), (0, .01, .33), (.16, .02, .44)]); berg(p, .1, -.17, .5, .4, .7, [(-.1, 0, .34), (.02, 0, .5), (.15, 0, .3)]); q = (-.13, .15); p.lathe([(.012, .30), (.012, .62)], '#7a4a2c', 4, (*q, 0)); p.tri((*q, .62), (*q, .49), (q[0] + .17, q[1], .555), '#ff5a6a'); p.tri((*q, .62), (q[0] + .17, q[1], .555), (*q, .49), '#ff5a6a')
 
 def handle(p, x, y, s, a, z0, z1, r0, out, col):
     m = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(s, 4); P = [(r0, z0), (r0 + out, z0 + (z1 - z0) * .45), (r0 + out * .9, z1), (r0 - .06, z1 + .01)]; w = .03
