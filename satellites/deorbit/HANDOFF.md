@@ -1,0 +1,51 @@
+# DEORBIT, handoff for the codespace
+
+Stephen's brother's idea, 29 Dec 2026. Built in one chat session on branch `deorbit-dec29`.
+Status: playable v0.1. Nobody human had play tested it when this was written.
+
+**The idea, in Stephen's words:** "a Tetris game where the playing board is a planet like a sphere and you have to connect the pieces just like in Tetris in order to remove them. But then you send blocks to your opponent's planet ... the more the mass increases of your opponent's planet and it causes new blocks to fall down on their planet faster and one of the planet reaches the critical mass. It goes out of orbit and crashes into a star and that's how you lose."
+
+## Run it
+Any static server on this folder. No build step, no dependencies beyond `lib/`.
+- `node test/sim.mjs` board geometry gates, then bot v bot balance (about 20 s)
+- `PW=<path to playwright> node test/shots.mjs /tmp/shots` plays the real page in Chrome, photographs every screen, checks touch. Add `touch`, `phone`, `two`, `wide`, `land`, `giant` or `art` for one part. Look at the pictures.
+
+| File | What it owns |
+|---|---|
+| `engine.js` | All rules, bots, tuning (`TUNE`, `RIVALS`, `PIECES`). No DOM, seeded, runs in node |
+| `world.js` | three.js drawing. Reads engine state and events, never writes to it |
+| `game.js` | Input, HUD, synth sound, match flow, saves (`localStorage deorbit.v1`) |
+
+## Rules as built
+- **Board:** a cube of 6 faces of N x N cells blown up into a ball. Every straight line of cells closes into a band of 4N cells round the world, in three directions, with no poles. N = 3, 4 or 5 (Moonlet, World, Giant).
+- **Clear:** fill a whole band on one layer. It goes, everything loose falls home, and that can chain (a quake).
+- **Weight:** a land block is 1, a meteor block 2, a crushed block 2 for keeps until you clear. Weight over critical mass is the percent on screen.
+- **More weight, faster pieces.** At 100 percent the planet falls into the star.
+- **Attack:** 1, 2, 3, 4 bands throw 4, 9, 15, 22 meteors, plus 3 per chain step. They circle for about 4 s. A clear shoots down waiting meteors first and throws only what is left over.
+- **No stalemates:** after 100 s the star swells and critical mass shrinks.
+- Meteor blocks count toward bands, so being hit hard is also how you come back.
+
+## Balance, bots only
+World: 129 to 187 s average match by pairing. Moonlet 73 to 101 s. Giant 168 to 216 s. Each rival beats the one below it in 19 to 23 of 24 World matches.
+
+## Next, in order
+1. **Stephen and his brother play it.** Drag direction, fall speed and Pip's pace are guesses until then.
+2. **Online duel.** The engine is ready: each phone runs its own planet from a shared seed and sends only `{lock, clear, send, load}` events; `receive(n)` is the whole attack interface. Use the studio's existing party or rt service.
+3. **Art, see below.** 4. A real music track in place of the synth pulse. 5. More rivals with their own look.
+
+## Art for Blender or Meshy
+The game draws everything in code today, so each of these is a swap, not a blocker. Low poly, flat shaded, saturated, chunky enough to read at 30 px, no text.
+- **Seven land toppers**, replacing `props()` in `world.js`: ocean whitecaps, jungle pines, desert cactus, crystal spires, ice peaks, clay mesa, blossom tree. 2 or 3 variants each. Under 200 triangles, base on y = 0, fits a 0.6 wide by 0.6 tall unit, vertex colors, one material. They are instanced, up to 150 per kind per planet.
+- **Meteor block topper** and **flying meteor**, under 150 triangles.
+- **Rival faces or landmarks:** Pip mossy, Cinder volcanic, Boreal ice, Umbra dark. One hero piece per planet that rides the pole of the opening band.
+- Blocks themselves must stay generated: every cell of the ball is a different shape.
+
+## Wiring
+- Dev gate, embed protocol, music unlocks, PWA and exit button are in. `sw.js` and its `?v=` bump together.
+- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229a", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229a", beta:true, fresh:true}`
+- Earn moments posted to the parent, not priced: `first_band` once ever, `beat_pip`, `beat_cinder`, `beat_boreal`, `beat_umbra` once each, `storm_best` on a new solo record.
+
+## Watch
+- **Never say Tetris** in the name, card, store text or tags. That company enforces its name and look hard. The round board, own piece set (nine, two of them three cells) and own colors were chosen partly for that. Not legal advice; get it checked before a paid release.
+- At the 8 corners of the cube three cells meet, so a piece can pinch and lose a cell. Intended.
+- Tested in headless desktop Chrome with emulated touch only. Frame rate on a real phone is unmeasured. `world.slower()` drops resolution, then shadows, if frames run long.
