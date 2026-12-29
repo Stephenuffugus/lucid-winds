@@ -27,7 +27,7 @@ const snd = {
   beat: 0, step: 0,
   // every sound the game makes, by name: the match and the ?sounds=1 reel both play them from here. v: how near it is, c: how far into a chain
   all: {
-    move: s => s.tone(330 + Math.random() * 30, .04, .05, 'square'), turn: s => s.tone(520, .07, .09, 'triangle', 780), bump: s => s.tone(120, .06, .1, 'square', 90), hold: s => s.tone(440, .1, .09, 'sine', 660),
+    move: s => s.tone(330 + Math.random() * 30, .05, .1, 'square'), turn: s => s.tone(520, .07, .09, 'triangle', 780), bump: s => s.tone(120, .06, .1, 'square', 90), hold: s => s.tone(440, .1, .09, 'sine', 660),
     land: (s, v) => { s.tone(150, .16, .34 * v, 'sine', 48); s.hiss(.09, .13 * v, 1800, 300); },
     band: (s, v, c) => { [0, 2, 4, 7].forEach((k, j) => s.tone(SCALE[k] * Math.pow(1.122, (c - 1) * 2), .5, .15 * v, 'triangle', undefined, j * .06)); s.hiss(.9, .16 * v, 400, 7000); },
     quake: (s, v) => s.tone(70, .4, .26 * v, 'sine', 34), rock: (s, v) => { s.tone(95, .25, .34 * v, 'sawtooth', 32); s.hiss(.22, .24 * v, 2400, 120); },
@@ -175,7 +175,7 @@ function tick(dt) {
   }
   if (play && mode === 'play') huds.forEach((h, i) => {
     h.paint(play); if (h.fell !== !!fall) h.e.classList.toggle('fall', h.fell = !!fall);
-    const tall = play.p[i].cur && world.balls[i].crush; h.say(fall ? '' : tall ? 'Too tall here. The red blocks get crushed' : lesson < 9 && !i ? LESSON[Math.min(lesson, 3)] : '');
+    const tall = play.p[i].cur && world.balls[i].crush; h.say(fall ? '' : tall ? 'Too tall here. The red blocks get crushed' : lesson < 9 && !i ? LESSON[world.balls[i].ready ? 3 : Math.min(lesson, 3)] : '');
   });
   const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip})) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], ...(innerHeight > innerWidth ? { zoom: 1.5, shift: [0, .045] } : { zoom: 1.75, shift: [.27, -.17], side: true }) }];
   world.draw(cur(), views, dt, fall, !play);

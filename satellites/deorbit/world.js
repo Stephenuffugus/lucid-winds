@@ -19,8 +19,8 @@ const hash = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x 
    A corner of the shape is [what, s side, t side, ring, s, t, rise]: what 0 inside, 1 and 4 the middle
    of a side, 2 and 3 the two points of a corner; ring 0 foot, 1 lip, 2 rim. bend() here and BEND in the
    shader are the same sums. */
-const EDGE = .03, BEVEL = .1, ROUND = .1, LIP = .82, SWELL = .3;
-const PAINT = [null, ['#2f8dff', '#1c6cf0', '#eafcff', '#1746b8'], ['#35b558', '#219247', '#f7e08e', '#7d5236'], ['#f6b63c', '#e8932a', '#ffe9ae', '#b3592c'], ['#9a5cff', '#7b3cf0', '#dcc4ff', '#47279c'], ['#8ee3ff', '#c9f5ff', '#ffffff', '#3a94cc'], ['#ee5236', '#d03a2a', '#ffb066', '#74222f'], ['#ff86bd', '#f2629f', '#ffe0ec', '#9c3c6e'], ['#4a4152', '#352c40', '#75657f', '#2a2132']].map(p => p && p.map(c => new THREE.Color(c)));
+const EDGE = .03, BEVEL = .1, ROUND = .1, LIP = .82, SWELL = .42;
+const PAINT = [null, ['#2f8dff', '#1c6cf0', '#eafcff', '#1746b8'], ['#35b558', '#219247', '#f7e08e', '#7d5236'], ['#f6b63c', '#e8932a', '#ffe9ae', '#b3592c'], ['#9a5cff', '#7b3cf0', '#dcc4ff', '#47279c'], ['#6accf4', '#a4e4fb', '#f4fcff', '#2f86c4'], ['#ee5236', '#d03a2a', '#ffb066', '#74222f'], ['#ff86bd', '#f2629f', '#ffe0ec', '#9c3c6e'], ['#4a4152', '#352c40', '#75657f', '#2a2132']].map(p => p && p.map(c => new THREE.Color(c)));
 function solid() {
   const pts = [], S = .27, line = ring => { const o = []; for (const [k, hs, ht] of [[3, 0, 0], [2, 0, 0], [1, 0, 0], [2, 0, 1], [3, 0, 1], [4, 0, 1], [3, 1, 1], [2, 1, 1], [1, 1, 0], [2, 1, 0], [3, 1, 0], [4, 0, 0]]) o.push([k, hs, ht, ring, 0, 0, 0]); return o; };
   const foot = line(0), lip = line(1), rim = line(2), g = [0, 1, 2].map(i => [0, 1, 2].map(j => [0, 0, 0, 2, S + i * (.5 - S), S + j * (.5 - S), i === 1 && j === 1 ? 1 : .75]));
@@ -167,15 +167,15 @@ function blockMat(own) {                                              // own: th
   m.onBeforeCompile = o => {
     Object.assign(o.uniforms, u);
     o.vertexShader = BEND + o.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=onBall(vec2(.5));').replace('#include <begin_vertex>', 'vec3 transformed=landAt();');
-    o.fragmentShader = `uniform vec3 topC[9],patC[9],shoC[9],clfC[9];uniform float t,heat;varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;flat varying vec3 vF;${NOISE}${SHADE}` + o.fragmentShader.replace('#include <color_fragment>', `
+    o.fragmentShader = `uniform vec3 topC[9],patC[9],shoC[9],clfC[9];uniform float t,heat;varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;flat varying vec3 vF;${NOISE}${SHADE}\n` + o.fragmentShader.replace('#include <color_fragment>', `
 int L=int(vLd+.5);float n=ns(vD*5.5+vLd*3.7),n2=ns(vD*19.+vLd),w=vK.x,hot=0.;vec3 c;
 if(w<${(LIP - .012).toFixed(3)}){float lay=w*3.1+n*.9+n2*.25,f=fract(lay);c=clfC[L]*(.7+.5*w)*(f<.42?1.2:.9);if(w>.66-.3*n2)c=mix(topC[L],patC[L],step(.5,n))*.86;if(L==1)c=mix(c,shoC[1],.55*step(.63,ns(vec3(vD.xy*26.,vD.z*26.+w*2.+t*1.4))));}
 else{float fa=h3(floor(vF*37.)+vLd);c=mix(topC[L],patC[L],clamp(smoothstep(.47,.51,n*.75+n2*.25)*.55+step(.6,fa)*.6,0.,1.))*(.93+.14*fract(fa*7.3));
 if(L==1){float r=sin(dot(vD,vec3(21.,-17.,14.))+n*7.+t*.9);c=mix(c,shoC[1],.5*step(.93,r)*step(.38,n2));}
 if(L==3){float r=sin(vD.y*34.+vD.x*13.+n*8.);c=mix(c,shoC[3],.4*step(.72,r));}
 if(L==8){hot=smoothstep(.055,.015,abs(n-.5))*smoothstep(1.2,.9,w+vK.y);}
-float s=vK.y+(n2-.5)*.3;c=mix(c,shoC[L],step(.6,s)*(L==1?.8:.85));if(vK.y<.02)c*=mix(.72,1.,smoothstep(${LIP},1.,w));}
-vec2 e2=min(vS.xy,1.-vS.xy);float e=min(e2.x,e2.y),fw=fwidth(e);c*=1.-(1.-smoothstep(.012,.012+fw*1.6,e))*(.10+.55*vK.w);
+float s=vK.y+(n2-.5)*.3;c=mix(c,shoC[L],smoothstep(.6-fwidth(s),.6+fwidth(s),s)*(L==1?.8:.85));if(vK.y<.02)c*=mix(.72,1.,smoothstep(${LIP},1.,w));}
+vec2 e2=min(vS.xy,1.-vS.xy);float e=min(e2.x,e2.y),fw=fwidth(e);c*=1.-(1.-smoothstep(.012,.012+fw*1.6,e))*(.08+.5*vK.w);
 diffuseColor.rgb=c*shaded(vD)+vColor;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=L==1?.3:L==4||L==5?.34:.72;')
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=c*vec3(.13,.10,.12)+vec3(2.,.5,.05)*hot+vec3(1.5,.32,.04)*vS.z*pow(max(0.,1.-w*2.),2.)*(.35+.7*heat);`);
   };
@@ -199,12 +199,12 @@ function cracks(r, grid) {
 const coreMat = (own, map) => new THREE.ShaderMaterial({
   uniforms: { ...own, map: { value: map } }, vertexShader: VS,
   fragmentShader: `uniform sampler2D map;uniform float t,heat;varying vec3 vP;varying vec3 vN;varying vec3 vE;${LL}${SHADE}
-  void main(){vec3 p=normalize(vP);vec4 k=texture2D(map,ll(p));float big=k.r,any=k.g,g=k.a,flow=texture2D(map,ll(normalize(p+vec3(.05*sin(t*.11),.04*t*.1,.05*cos(t*.13))))).a;
+  void main(){vec3 p=normalize(vP);float H=min(heat,1.7),burn=max(0.,heat-1.);vec4 k=texture2D(map,ll(p));float big=k.r,any=k.g,g=k.a,flow=texture2D(map,ll(normalize(p+vec3(.05*sin(t*.11),.04*t*.1,.05*cos(t*.13))))).a;
   vec3 tilt=fract(vec3(k.b*7.3,k.b*13.7,k.b*29.1))-.5,n=normalize(vN+tilt*.62);float lit=max(0.,dot(n,normalize(vec3(-.4,.72,.56)))),edge=smoothstep(.0,.05,any);
-  vec3 rock=mix(vec3(.060,.030,.085),vec3(.135,.052,.095),fract(k.b*5.1))*(.38+1.25*lit*lit)*(.8+.5*g);rock*=mix(.35,1.,edge);rock+=vec3(.30,.13,.16)*lit*(1.-smoothstep(.0,.012,abs(any-.040)))*.55;
-  float wide=.010+.032*smoothstep(.3,.75,g)+.022*heat,fire=smoothstep(wide,wide*.35,big),thin=smoothstep(.016+.012*heat,.004,any)*(.16+.9*heat),beat=.75+.5*flow+.16*sin(t*1.7+g*9.);
+  vec3 rock=mix(vec3(.060,.030,.085),vec3(.135,.052,.095),fract(k.b*5.1))*(.38+1.25*lit*lit)*(.8+.5*g);rock*=mix(.35,1.,edge);rock+=vec3(.30,.13,.16)*lit*(1.-smoothstep(.0,.012,abs(any-.040)))*.3;
+  float wide=.010+.032*smoothstep(.3,.75,g)+.022*H,fire=smoothstep(wide,wide*.35,big),thin=smoothstep(.016+.012*H,.004,any)*(.16+.9*H),beat=.75+.5*flow+.16*sin(t*1.7+g*9.);
   vec3 lava=mix(vec3(1.1,.13,.015),vec3(2.2,.85,.14),smoothstep(wide*.75,.0,big)*(.55+.45*flow));
-  vec3 c=rock*shaded(p)+lava*fire*beat*(.95+.5*heat)+vec3(1.,.20,.03)*thin*beat+vec3(.95,.16,.03)*exp(-big*17.)*(.30+.65*heat)*beat;gl_FragColor=vec4(c,1.);${OUT}`
+  vec3 c=rock*shaded(p)+lava*fire*beat*(.95+.5*H)+vec3(.75,.12,.01)*burn*.22*(.5+g)+vec3(1.,.20,.03)*thin*beat+vec3(.95,.16,.03)*exp(-big*17.)*(.30+.65*H)*beat;gl_FragColor=vec4(c,1.);${OUT}`
 });
 const starMat = () => new THREE.ShaderMaterial({
   uniforms: { t: { value: 0 }, flash: { value: 0 } }, vertexShader: VS,
@@ -256,6 +256,7 @@ class Ball {
   constructor(world, grid, i) {
     this.w = world; this.g = grid; this.i = i; const N = this.N = grid.N;
     this.root = new THREE.Group(); this.ball = new THREE.Group(); this.root.add(this.ball);
+    this.far = false;
     this.sky = [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 1, 0, 0)); this.own = { t: { value: 0 }, heat: { value: 0 }, cloud: { value: this.sky } };
     this.core = new THREE.Mesh(world.sphere, coreMat(this.own, world.plates(grid))); this.core.scale.setScalar(.985); this.core.renderOrder = 1; this.ball.add(this.core);   // after the blocks, so covered lava costs nothing
     this.air = new THREE.Mesh(world.sphere, airMat()); this.air.scale.setScalar(1.62); this.root.add(this.air);
@@ -298,7 +299,7 @@ class Ball {
   away(on) { if (this.far !== on) { this.far = on; this.rev = -1; this.held = null; } }
   // how big a piece may stand on a cell and still never lean over the next one
   fit(c) { return this.w.kit ? this.stand[c].room / REACH : (3.4 / this.N) * .44; }
-  reset() { if (this.loose) { this.loose = false; this.core.scale.setScalar(.985); this.air.visible = true; this.mark.visible = this.crowned; } this.anim = new Map(); this.grow = new Float32Array(this.g.C).fill(1); this.land = null; this.kick = 0; this.kv = 0; this.q = null; this.heat = 0; this.rev = -1; this.lean = null; this.held = null; this.lay = 0; this.gk = -1; this.tall = 1.4; this.peak = 1; this.busy = false; this.lit = []; this.beat = new Map(); this.root.visible = true; this.bits.length = 0; this.hot = []; }
+  reset() { this.w.calm = false; if (this.loose) { this.loose = false; this.core.scale.setScalar(.985); this.air.visible = true; this.mark.visible = this.crowned; } this.anim = new Map(); this.grow = new Float32Array(this.g.C).fill(1); this.land = null; this.kick = 0; this.kv = 0; this.q = null; this.heat = 0; this.rev = -1; this.lean = null; this.held = null; this.lay = 0; this.gk = -1; this.tall = 1.4; this.peak = 1; this.busy = false; this.lit = []; this.beat = new Map(); this.sky.forEach(o => o.w = 0); this.root.visible = true; this.bits.length = 0; this.hot = []; }
   frames(n, color) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * CRUSH.length * 3), 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; this.ball.add(m); return m;
@@ -336,8 +337,8 @@ class Ball {
     const m = this.puffs, eye = _e.set(0, Math.sin(ELEV), Math.cos(ELEV)).applyQuaternion(_q.copy(this.ball.quaternion).invert()), open = this.w.calm; let n = 0;
     for (let i = 0; i < 5; i++) {
       const o = this.sky[i], a = i * 2.4 + T * .02 * (1 + i * .16), y = [-.55, .35, .05, .78, -.2][i], r = Math.sqrt(1 - y * y); _d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (i & 1) _d.set(_d.y, _d.z, _d.x);
-      let to = open ? 1 : clamp((.62 - _d.dot(eye)) * 5); if (!open && this.held && _d.dot(this.mid) > .5) to = 0; if (this.lead) for (const c of this.lead) if (_d.dot(this.stand[c].d) > .8) to = 0;
-      const w = this.loose ? 0 : o.w + (to - o.w) * (1 - Math.exp(-dt * 3)); o.set(_d.x, _d.y, _d.z, w); if (w < .03) continue;
+      let to = open ? 1 : clamp((.45 - _d.dot(eye)) * 5); if (!open && this.held && _d.dot(this.mid) > .35) to = 0; if (this.lead) for (const c of this.lead) if (_d.dot(this.stand[c].d) > .7) to = 0;
+      const w = this.loose ? 0 : o.w + (to - o.w) * (1 - Math.exp(-dt * (to < o.w ? 24 : 1.2))); o.set(_d.x, _d.y, _d.z, w); if (w < .03) continue;
       const z = (.3 + .1 * hash(i + 3)) * w; m.setMatrixAt(n++, _m.compose(_a.copy(_d).multiplyScalar(Math.max(1.5, this.tall + .22)), _q.setFromUnitVectors(UP, _d), _s.set(z, z * .9, z)));
     }
     m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
@@ -406,7 +407,7 @@ class Ball {
   }
   // the lost world comes apart: k 0 whole, 1 nothing left. Outer blocks go first, each turning over, glowing, then drawn to the star (pull)
   shatter(p, k, pull) {
-    const C = this.g.C, peak = Math.max(1, this.peak), m = this.crust; m.count = 0; _J.fill(0); _K.fill(0); for (const m of this.flora) m.count = 0;
+    const C = this.g.C, peak = Math.max(1, this.peak), m = this.crust; m.count = 0; this.piece.visible = false; _J.fill(0); _K.fill(0); for (const m of this.flora) m.count = 0;
     const part = (i, l, c, u) => {                    // how a loose part has moved: into _m
       const z = Math.pow(1 - u, .5) * (1 + .25 * Math.sin(u * Math.PI)), o = Math.pow(Q, l + .5), d = this.stand[c].d, h = hash(i * 3.1) - .5, g = hash(i * 5.7) - .5;
       _a.copy(d).multiplyScalar(o * (1 + u * 1.1)).addScaledVector(pull, u * u * 2.4); _a.x += h * u * 2.2; _a.y += g * u * 2.2;
@@ -504,7 +505,7 @@ class Ball {
   stepRocks(p, T, dt, from, tick) {
     const n = Math.min(80, p.incoming.length), x = _a, few = n < 14; if (!n) { this.rocks.visible = false; return; }
     for (let i = 0; i < n; i++) {
-      const m = p.incoming[i], h = hash(m.id + i * 3.3), z = .15 + h * .06; this.rockAt(p, m, i, Math.max(0, m.t - .05), from, _e); const fast = this.rockAt(p, m, i, m.t, from, x); _e.sub(x).normalize(); this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromUnitVectors(_f.set(0, 0, 1), _e).multiply(_r.setFromAxisAngle(_f, T * 3 + h * 9)), _s.set(z, z, z)));
+      const m = p.incoming[i], h = hash(m.id + i * 3.3), z = .12 + h * .05; this.rockAt(p, m, i, Math.max(0, m.t - .05), from, _e); const fast = this.rockAt(p, m, i, m.t, from, x); _e.sub(x).normalize(); this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromUnitVectors(_f.set(0, 0, 1), _e).multiply(_r.setFromAxisAngle(_f, T * 3 + h * 9)), _s.set(z, z, z)));
       if (tick && (i + this.w.tick) % 2 === 0) for (let k = 0; k < (fast && few ? 3 : 1); k++) { if (k) this.rockAt(p, m, i, m.t + k * dt * .67, from, x); this.trail.add(x, STILL, this.w.fire, fast ? .46 - k * .04 : .26, fast ? .4 : .24); }   // a fast one leaves an unbroken tail, not beads
     }
     this.rocks.count = n; this.rocks.visible = true; this.rocks.instanceMatrix.needsUpdate = true;
@@ -550,8 +551,8 @@ export class World {
     this.glow = glowTex(); this.fire = new THREE.Color('#ff7a22'); this.sphere = new THREE.SphereGeometry(1, 48, 32); this.props = props();
     this.pieceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, flatShading: true });
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
-    this.rockMat = new THREE.MeshStandardMaterial({ color: '#2c2230', roughness: .85, flatShading: true });
-    this.rockMat.onBeforeCompile = o => { o.vertexShader = 'varying float vHot;' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot=position.z/length(position);'); o.fragmentShader = 'varying float vHot;' + o.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(1.6,.20,.02),vec3(3.2,1.5,.35),smoothstep(.45,.9,vHot))*smoothstep(.12,.3,vHot);'); }; this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
+    this.rockMat = new THREE.MeshStandardMaterial({ color: '#54435c', roughness: .85, flatShading: true });
+    this.rockMat.onBeforeCompile = o => { o.vertexShader = 'varying float vHot;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot=position.z/length(position);'); o.fragmentShader = 'varying float vHot;\n' + o.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(1.6,.20,.02),vec3(3.2,1.5,.35),smoothstep(.45,.9,vHot))*smoothstep(.12,.3,vHot);'); }; this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
     this.chunkMat = new THREE.MeshStandardMaterial({ roughness: .5, emissive: '#ffb040', emissiveIntensity: .35 }); this.chunkGeo = new THREE.BoxGeometry(1, 1, 1);
     this.puffGeo = puffGeo(); this.puffMat = new THREE.MeshStandardMaterial({ color: '#fff4fa', emissive: '#8a6cc0', emissiveIntensity: .34, roughness: 1, flatShading: true });
     const s = this.scene; s.add(new THREE.HemisphereLight('#cfc4ff', '#7a2c34', 1.45));
@@ -592,7 +593,7 @@ export class World {
   plan(asp, h) {
     const top = 1 - 132 / h;
     if (asp < .8) return { sink: .27, rival: .15, sun: .11, x: 1 - .07 - .15 / asp, y: top - .28, sx: .11 / asp - 1 + .08, sy: top - .2 };
-    if (asp < 1.5) return { sink: .22, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
+    if (asp < 1.5) return { grow: 1.16, sink: .02, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
     return { sink: .2, rival: .25, sun: .2, x: .64, y: .16, sx: -.64, sy: .36 };
   }
   // a ball near the edge of a wide picture is stretched by the lens: lean it back by as much, so a round thing looks round (k 1 all the way, 0 not at all)
@@ -609,7 +610,7 @@ export class World {
     for (let vi = 0; vi < views.length; vi++) {
       const v = views[vi], [x, y, w, h] = v.rect, asp = w / h, me = v.i, port = asp < .8, L = this.plan(asp, h); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h);
       cam.aspect = asp; const go = scene ? clamp(fall.k / .36) : 0, e = go * go * (3 - 2 * go), my = this.balls[me].tall;
-      const big = calm ? 1.4 : scene ? my + (Math.max(...this.balls.map(b => b.tall)) - my) * e : my, half = Math.tan(cam.fov * Math.PI / 360), need = 1.42 + (big - 1.19) * (calm ? .55 : .76), D = Math.max((need + 1.05) / half, need * 1.08 / (half * asp)) * (v.zoom || 1);
+      const big = calm ? 1.4 : scene ? my + (Math.max(...this.balls.map(b => b.tall)) - my) * e : my, half = Math.tan(cam.fov * Math.PI / 360), need = 1.42 + (big - 1.19) * (calm ? .55 : .76), D = Math.max((need + 1.05) / half, need * 1.08 / (half * asp)) * (v.zoom || calm ? v.zoom || 1 : L.grow || 1);
       const aim = Y.aim.set(0, calm ? port ? .42 : .55 : L.sink * D * half / Math.cos(ELEV), 0); this.calm = !!calm; cam.up.copy(UP); cam.position.set(0, Math.sin(ELEV) * D, Math.cos(ELEV) * D).add(aim); cam.lookAt(aim); if (v.shift) cam.setViewOffset(w, h, v.shift[0] * w, v.shift[1] * h, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const spot = (out, nx, ny, d) => out.set(nx, ny, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(d).add(cam.position), sw = m.p[0].crit0 / m.p[0].crit();
       const sp = calm ? v.side ? spot(Y.sp, -.16, .3, D + 30) : port ? spot(Y.sp, -.55, .52, D + 34) : spot(Y.sp, -.66, .52, D + 30) : spot(Y.sp, L.sx, L.sy, D + 30);
