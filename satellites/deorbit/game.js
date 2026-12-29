@@ -1,5 +1,5 @@
 /* DEORBIT: input, HUD, sound and match flow. Rules live in engine.js, pictures in world.js. */
-import { Match, Bot, RIVALS, PIECES } from './engine.js?v=20261229b';
+import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229b';
 import { World, LANDS } from './world.js?v=20261229b';
 
 const $ = id => document.getElementById(id), KEY = 'deorbit.v1';
@@ -7,6 +7,17 @@ let save = { wins: {}, sound: true, invert: false, rival: 'pip', N: 4, best: 0, 
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 const tell = moment => { try { if (parent !== window) parent.postMessage({ sws: 'earn', moment }, '*'); } catch (e) {} };
+
+/* ---------- the thumb: every number that decides how a drag feels ----------
+   step   one step of the planet, as a part of the view's short side, never under min CSS px
+   slack  px of travel swallowed before the planet starts to follow, so a tap does not wobble it
+   take   how far into a step the finger must be before the outline moves over (a little past half, so a resting finger never flickers)
+   tap    px a tap may slip and ms it may last and still turn the piece
+   bias   how much longer one direction must be before a drag changes its mind about which way it goes
+   cross  what is left of sideways drift after a step
+   wall   how far the planet gives when something is in the way */
+const FEEL = { step: .088, min: 26, slack: 5, take: .55, tap: 16, tapMs: 320, bias: 1.3, cross: .4, wall: .28 };
+const ASK = new URLSearchParams(location.search);
 
 /* ---------- sound: all synthesised ---------- */
 const snd = {
@@ -40,24 +51,36 @@ class Hud {
     $('huds').append(e); const q = s => e.querySelector(s); this.q = { orbit: q('.orbit'), m: q('.orbit .m'), r: q('.orbit .r'), me: q('.me'), you: q('.you'), say: q('.say'), pop: q('.pop'), edge: q('.edge'), slot: q('.slot'), hold: q('.slot canvas'), n: e.querySelectorAll('.next canvas'), sun: q('.sun') };
     const hit = (b, f) => b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); snd.on(); f(); }); const P = () => play && play.p[i];
     hit(q('.turn'), () => act(i, 'turn')); hit(q('.drop'), () => act(i, 'drop')); hit(this.q.slot, () => act(i, 'hold')); if (!i) q('.menu-b').onclick = () => pause(true);
-    const pad = q('.pad'); let d = null;
-    pad.addEventListener('pointerdown', ev => { snd.on(); d = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now(), m: 0 }; try { pad.setPointerCapture(ev.pointerId); } catch (e) {} });
-    pad.addEventListener('pointermove', ev => {
-      if (!d || d.id !== ev.pointerId || !P()) return; const s = (flip ? -1 : 1), z = Math.max(26, Math.min(e.clientWidth, e.clientHeight) * .088), k = save.invert ? -1 : 1; let dx = (ev.clientX - d.x) * s, dy = (ev.clientY - d.y) * s;
-      while (Math.abs(dx) >= z || Math.abs(dy) >= z) {
-        const h = Math.abs(dx) >= Math.abs(dy), sg = Math.sign(h ? dx : dy); d.m++;
-        if (h) { act(i, sg * k > 0 ? 'left' : 'right'); dx -= sg * z; d.x += sg * z * s; d.y += dy * s * .6; dy *= .4; } else { act(i, sg * k > 0 ? 'up' : 'down'); dy -= sg * z; d.y += sg * z * s; d.x += dx * s * .6; dx *= .4; }
+    const pad = q('.pad'), s = flip ? -1 : 1; let d = null; this.lean = null;
+    // the finger's place against its anchor. The anchor walks along one step at a time, so the
+    // planet is always exactly as far round as the finger is, and the outline is the nearest step
+    const follow = (ev, end) => {
+      const px = (ev.clientX - d.ox) * s, py = (ev.clientY - d.oy) * s; d.far = Math.max(d.far, Math.hypot(px, py)); if (!d.go && d.far <= FEEL.slack) return;
+      if (!d.go) { d.go = true; const l = Math.hypot(px, py) || 1; d.x = px / l * FEEL.slack; d.y = py / l * FEEL.slack; }
+      const z = Math.max(FEEL.min, Math.min(e.clientWidth, e.clientHeight) * FEEL.step), k = save.invert ? -1 : 1, name = (h, v) => h ? v * k > 0 ? 'left' : 'right' : v * k > 0 ? 'up' : 'down'; let dx = px - d.x, dy = py - d.y;
+      for (let guard = 0; guard < 24; guard++) {
+        const ax = Math.abs(dx), ay = Math.abs(dy); if (d.h === undefined || ax > ay * FEEL.bias) d.h = ax >= ay; else if (ay > ax * FEEL.bias) d.h = false;
+        const v = d.h ? dx : dy, sg = Math.sign(v), take = end ? .5 : FEEL.take; if (Math.abs(v) < z * take) break;
+        if (act(i, name(d.h, v))) { d.m++; if (d.h) { dx -= sg * z; dy *= FEEL.cross; } else { dy -= sg * z; dx *= FEEL.cross; } } else { d.m++; dx = dy = 0; }
       }
-    });
-    const up = ev => { if (d && d.id === ev.pointerId) { if (!d.m && ev.type === 'pointerup' && performance.now() - d.t < 320 && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 14) act(i, 'turn'); d = null; } };
-    pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+      d.x = px - dx; d.y = py - dy; const v = d.h ? dx : dy, p = P(), dir = name(d.h, v); this.lean = p && v && !end ? { d: dir, k: Math.min(1, Math.abs(v) / z) * (p.fits(dir) ? 1 : FEEL.wall) } : null;
+    };
+    pad.addEventListener('pointerdown', ev => { snd.on(); if (d) return; d = { id: ev.pointerId, ox: ev.clientX, oy: ev.clientY, x: 0, y: 0, t: performance.now(), m: 0, far: 0 }; try { pad.setPointerCapture(ev.pointerId); } catch (e) {} });
+    pad.addEventListener('pointermove', ev => { if (d && d.id === ev.pointerId && P()) follow(ev, false); });
+    const up = ev => {
+      if (!d || d.id !== ev.pointerId) return; const ok = ev.type === 'pointerup' && P(); if (ok) follow(ev, true);   // where the finger left counts too, so a swipe's last step is never lost
+      if (ok && !d.m && performance.now() - d.t < FEEL.tapMs && d.far < FEEL.tap) act(i, 'turn'); d = null; this.lean = null;
+    };
+    for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(k, up); this.set = {};
   }
   pop(a, b) { const p = this.q.pop; p.className = 'pop'; p.textContent = a; if (b) { const s = document.createElement('small'); s.textContent = b; p.append(s); } void p.offsetWidth; p.className = 'pop run'; }
   say(t) { if (this.said === t) return; this.said = t; this.q.say.textContent = ''; if (t) { const s = document.createElement('span'); s.textContent = t; this.q.say.append(s); } }
   paint(m) {
-    const p = m.p[this.i], o = m.p[1 - this.i], q = this.q, l = Math.min(1, p.load()), k = Math.round(l * 100); q.m.style.left = l * 50 + '%'; q.me.textContent = 'You ' + k + '%'; q.orbit.classList.toggle('hot', l > .7);
-    q.r.hidden = q.you.hidden = !o; if (o) { const r = Math.min(1, o.load()); q.r.style.left = 100 - r * 50 + '%'; q.you.textContent = (m.bot ? m.bot.r.name : 'Them') + ' ' + Math.round(r * 100) + '%'; }
-    q.sun.style.scale = p.crit0 / p.crit(); q.edge.style.opacity = l > .7 ? (l - .7) * 2.4 * (.65 + .35 * Math.sin(performance.now() / 110)) : 0;
+    // the page is only touched when a number on it really changed
+    const p = m.p[this.i], o = m.p[1 - this.i], q = this.q, l = Math.min(1, p.load()), k = Math.round(l * 100), was = this.set, put = (n, v, f) => { if (was[n] !== v) { was[n] = v; f(v); } };
+    put('m', Math.round(l * 500) / 10, v => q.m.style.left = v + '%'); put('me', k, v => q.me.textContent = 'You ' + v + '%'); put('hot', l > .7, v => q.orbit.classList.toggle('hot', v)); put('o', !o, v => q.r.hidden = q.you.hidden = v);
+    if (o) { const r = Math.min(1, o.load()); put('r', Math.round(1000 - r * 500) / 10, v => q.r.style.left = v + '%'); put('you', Math.round(r * 100), v => q.you.textContent = (m.bot ? m.bot.r.name : 'Them') + ' ' + v + '%'); }
+    put('sun', Math.round(p.crit0 / p.crit() * 100) / 100, v => q.sun.style.scale = v); put('edge', l > .7 ? Math.round((l - .7) * 2.4 * (.65 + .35 * Math.sin(performance.now() / 110)) * 50) / 50 : 0, v => q.edge.style.opacity = v);
     const sig = p.next.join() + '|' + p.hold + p.held; if (sig !== this.sig) { this.sig = sig; mini(q.n[0], p.next[0]); mini(q.n[1], p.next[1]); mini(q.hold, p.hold); q.slot.classList.toggle('off', p.held); }
   }
 }
@@ -68,7 +91,7 @@ const cur = () => play || demo;
 function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.setMatch(demo); fall = null; }
 
 function start(c) {
-  cfg = c; snd.on(); const seed = window.__seed || (Math.random() * 1e9) | 0; play = new Match({ N: save.N, seed, rival: c.rival || null, two: !!c.two }); demo = null; fall = null; warned = [];
+  cfg = c; snd.on(); const seed = window.__seed || (Math.random() * 1e9) | 0; play = new Match({ N: c.N || save.N, seed, rival: c.rival || null, two: !!c.two }); demo = null; fall = null; warned = [];
   huds.forEach(h => h.e.remove()); huds = []; world.setMatch(play); mode = 'play'; paused = false; lesson = save.taught || c.two ? 9 : 0;
   layout(); show(); huds.forEach(h => h.pop(c.two ? 'Ready' : c.rival ? 'You and ' + c.rival.name : 'Hold on', c.two ? 'One world will fall' : c.rival ? 'One world will fall' : 'The storm keeps coming'));
 }
@@ -86,9 +109,10 @@ function pause(v) { if (mode !== 'play') return; paused = v; show(); }
 function menu() { mode = 'menu'; play = null; layout(); attract(); draw(); show(); }
 
 function act(i, a) {
-  if (!play || paused || mode !== 'play') return; if (play.bot && i) return; const p = play.p[i]; if (!p) return;
-  if (a === 'turn') p.rotate(); else if (a === 'drop') p.drop(); else if (a === 'hold') p.swap(); else p.move(a);
+  if (!play || paused || mode !== 'play') return false; if (play.bot && i) return false; const p = play.p[i]; if (!p) return false;
+  const went = a === 'turn' ? p.rotate() : a === 'drop' ? p.drop() : a === 'hold' ? p.swap() : p.move(a);
   if (lesson < 9) { const need = ['move', 'turn', 'drop'][lesson]; if ((need === 'move' && /left|right|up|down/.test(a) && ++act.n > 2) || need === a) lesson++; }
+  return went;
 }
 act.n = 0;
 const K1 = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyX: 'turn', KeyF: 'turn', KeyR: 'turn', Space: 'drop', KeyC: 'hold' };
@@ -130,23 +154,43 @@ function finish() {
 
 // frames a second, counted on the phone itself while a match runs: the whole match and its worst second
 let fps = null; function speed(t) { if (!fps) { fps = { n: 0, ms: 0, was: t, sn: 0, st: t, low: 999 }; return; } const d = t - fps.was; fps.was = t; if (d > 400) { fps.sn = 0; fps.st = t; return; } fps.n++; fps.ms += d; fps.sn++; if (t - fps.st >= 1000) { fps.low = Math.min(fps.low, Math.round(fps.sn * 1000 / (t - fps.st))); fps.sn = 0; fps.st = t; } }
-let slow = 0, frames = 0; const STEP = 1 / 60; let acc = 0;
+const STEP = 1 / 60; let acc = 0;
 function tick(dt) {
   const m = cur(); if (!m) return;
   if (!(paused && mode === 'play')) {
     acc = Math.min(acc + dt, .1); while (acc >= STEP) { if (m.bots) m.bots.forEach(b => b.step(STEP)); m.step(STEP); acc -= STEP; }
     if (m.over !== null && !fall) fall = { i: m.over, k: 0 };
     if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { world.flash = 1.4; if (play) { snd.tone(60, 1.8, .5, 'sine', 24); snd.hiss(1.6, .4, 5000, 100); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
-    world.step(cur(), dt); if (play) { hear(play); if (mode === 'play' && !fall) snd.music(dt, Math.min(1, play.p[0].load())); } else m.p.forEach(p => p.ev.length = 0);
+    world.balls.forEach((b, i) => { b.lean = play && huds[i] && !fall ? huds[i].lean : null; }); world.step(cur(), dt); if (play) { hear(play); if (mode === 'play' && !fall) snd.music(dt, Math.min(1, play.p[0].load())); } else m.p.forEach(p => p.ev.length = 0);
   }
-  if (play && mode === 'play') { huds.forEach(h => { h.paint(play); h.e.classList.toggle('fall', !!fall); }); if (lesson < 9) huds[0].say(LESSON[Math.min(lesson, 3)]); else huds[0] && huds[0].say(''); }
-  const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip, zoom: fall ? 1 + .22 * Math.min(1, fall.k * 2) : 1, look: fall ? Math.min(1, fall.k * 2) : 0 })) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], look: 0, ...(innerHeight > innerWidth ? { zoom: 1.5, shift: [0, .045] } : { zoom: 1.75, shift: [.27, -.17], side: true }) }];
+  if (play && mode === 'play') huds.forEach((h, i) => {
+    h.paint(play); if (h.fell !== !!fall) h.e.classList.toggle('fall', h.fell = !!fall);
+    const tall = play.p[i].cur && world.balls[i].lay >= MAX; h.say(fall ? '' : tall ? 'Too tall here. This piece will be crushed' : lesson < 9 && !i ? LESSON[Math.min(lesson, 3)] : '');
+  });
+  const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip})) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], ...(innerHeight > innerWidth ? { zoom: 1.5, shift: [0, .045] } : { zoom: 1.75, shift: [.27, -.17], side: true }) }];
   world.draw(cur(), views, dt, fall, !play);
 }
 function loop(t) {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (window.__hold) return; tick(dt);
-  if (++frames > 90 && !document.hidden) { slow = slow * .97 + dt * .03; if (slow > .0185 && frames > 240) { world.slower(); frames = 91; slow = .0165; } }
+  requestAnimationFrame(loop); const ms = t - last, dt = Math.min(.05, ms / 1000); last = t; if (window.__hold) return;
+  if (!document.hidden && !paused && !fall) world.frame(ms); tick(dt);
   if (play && mode === 'play' && !paused && !document.hidden) speed(t);
+}
+
+/* ---------- the heaviest moments, on purpose: for tests, and on a phone with ?fps=1&worst=tall ---------- */
+function worst(name) {
+  const two = name === 'two'; start({ N: name === 'giant' ? 5 : 4, ...(two ? { two: true } : { rival: RIVALS[0] }) }); lesson = 9; const g = play.grid;
+  play.p.slice(0, two ? 2 : 1).forEach(p => {
+    for (let l = 0; l < (name === 'meteors' ? 2 : MAX); l++) { for (let c = 0; c < g.C; c++) p.cells[l * g.C + c] = (c * 7 + l * 3) % 29 ? 1 + (c * 5 + l * 2 + (c >> 2)) % 7 : 0; for (const b of g.bands) if (b.every(c => p.cells[l * g.C + c])) p.cells[l * g.C + b[l * 5 % b.length]] = 0; }
+    p.rev++; p.crit0 = p.mass() * 2; if (name === 'meteors') p.receive(24);
+  });
+}
+// ?fps=1: frames a second now, the worst whole second so far, the quality step, and what the last frame cost
+if (ASK.get('fps') === '1') {
+  const o = document.createElement('div'); o.id = 'fps'; document.body.append(o); let n = 0, from = 0, was = 0, low = 999;
+  const count = t => {
+    requestAnimationFrame(count); if (document.hidden || t - was > 1000) { n = 0; from = t; } was = t; n++; if (t - from < 1000) return;
+    const f = Math.round((n - 1) * 1000 / (t - from)), c = world.cost(); if (t > 5000) low = Math.min(low, f); n = 1; from = t; o.textContent = f + ' a second, worst ' + (low === 999 ? f : low) + ', step ' + c.step + ' of ' + world.pace.last + ', ' + c.draws + ' draws, ' + Math.round(c.triangles / 1000) + 'k triangles, ' + (c.pixels / 1e6).toFixed(2) + ' Mpx';
+  }; requestAnimationFrame(count);
 }
 
 /* ---------- menu ---------- */
@@ -161,4 +205,5 @@ $('help').onclick = () => { $('how').hidden = false; }; document.querySelector('
 $('resume').onclick = () => pause(false); $('quit').onclick = $('home').onclick = menu; $('again').onclick = () => start(cfg);
 $('snd').onclick = () => { save.sound = !save.sound; keep(); draw(); }; $('drag').onclick = () => { save.invert = !save.invert; keep(); draw(); };
 draw(); attract(); resize(); requestAnimationFrame(t => { last = t; loop(t); });
-window.__deorbit = { get m() { return cur(); }, tick, world, start, get mode() { return mode; } };   // for test/shots.mjs
+if (ASK.get('fps') === '1' && ASK.get('worst')) worst(ASK.get('worst'));
+window.__deorbit = { get m() { return cur(); }, tick, world, start, worst, get huds() { return huds; }, get fall() { return fall; }, get mode() { return mode; } };   // for test/shots.mjs
