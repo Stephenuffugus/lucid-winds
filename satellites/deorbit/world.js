@@ -2,7 +2,7 @@
    One scene, drawn once per player: each view puts its own planet up front and the
    other one out by the star, so a split screen is two passes over the same scene. */
 import * as THREE from './lib/three.module.min.js';
-import { MAX, IRON, Q, PIECES, TUNE } from './engine.js';
+import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229b';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PIQ = Math.PI / 4, TILT = 60 * Math.PI / 180, ELEV = 26 * Math.PI / 180;
@@ -321,7 +321,7 @@ export class World {
   }
   setMatch(m) { if (!this.balls.length || this.balls[0].N !== m.grid.N || this.balls.length !== m.p.length) { this.balls.forEach(b => b.free()); this.balls = m.p.map((p, i) => { const b = new Ball(this, m.grid, i); this.scene.add(b.root); return b; }); } this.balls.forEach(b => { b.g = m.grid; b.reset(); }); this.flash = 0; }
   size(w, h) { this.W = w; this.H = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.stars.material.uniforms.k.value = this.dpr; }
-  slower() { if (this.r.shadowMap.enabled && this.dpr <= 1.3) { this.key.castShadow = false; } else this.dpr = Math.max(1.2, this.dpr * .8); this.size(this.W, this.H); }
+  slower() { if (this.dpr <= 1.3) { if (!this.key.castShadow) return; this.key.castShadow = false; } else this.dpr = Math.max(1.2, this.dpr * .8); this.size(this.W, this.H); }
   step(m, dt) { this.T += dt; this.tick++; this.shake = Math.max(0, this.shake - dt * 2.2); this.flash = Math.max(0, this.flash - dt * .7); this.balls.forEach((b, i) => { b.events(m.p[i]); b.step(m.p[i], dt, this.T); }); }
   // fall: null, or {i, k}: planet i is k of the way into the star
   draw(m, views, dt, fall, calm) {
@@ -330,9 +330,9 @@ export class World {
       const [x, y, w, h] = v.rect, asp = w / h, me = v.i, port = asp < .8; r.setViewport(x, y, w, h); r.setScissor(x, y, w, h);
       cam.aspect = asp; const big = m.p[me] ? this.balls[me].tall = (this.balls[me].tall || 1.4) + (Math.pow(Q, [...Array(m.grid.C).keys()].reduce((a, c) => Math.max(a, m.p[me].top(c)), 1)) - (this.balls[me].tall || 1.4)) * .03 : 1.4;
       const half = Math.tan(cam.fov * Math.PI / 360), need = 1.42 + (big - 1.19) * .55, D = Math.max((need + 1.05) / half, need * 1.08 / (half * asp)) * (v.zoom || 1);
-      const aim = V(0, port ? .75 : .55, 0); cam.up.set(0, 1, 0); cam.position.set(0, Math.sin(ELEV) * D, Math.cos(ELEV) * D).add(aim); cam.lookAt(aim); if (v.flip) cam.rotateZ(Math.PI); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const aim = V(0, port ? .75 : .55, 0); cam.up.set(0, 1, 0); cam.position.set(0, Math.sin(ELEV) * D, Math.cos(ELEV) * D).add(aim); cam.lookAt(aim); if (v.flip) cam.rotateZ(Math.PI); if (v.shift) cam.setViewOffset(w, h, v.shift[0] * w, v.shift[1] * h, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const spot = (nx, ny, d) => { const p = V(nx, ny, .5).unproject(cam).sub(cam.position).normalize(); return p.multiplyScalar(d).add(cam.position); };
-      const sp = port ? spot(-.55, .52, D + 34) : spot(-.66, .52, D + 30), rp = port ? spot(.52, .4, D + 9) : spot(.66, .3, D + 8), slots = m.p.map((_, i) => i === me ? V(0, 0, 0) : rp);
+      const sp = v.side ? spot(-.16, .3, D + 30) : port ? spot(-.55, .52, D + 34) : spot(-.66, .52, D + 30), rp = v.side ? spot(-.2, -.42, D + 9) : port ? spot(.52, .4, D + 9) : spot(.66, .3, D + 8), slots = m.p.map((_, i) => i === me ? V(0, 0, 0) : rp);
       const sw = m.p[0].crit0 / m.p[0].crit(), sr = (port ? 1.55 : 1.9) * (.75 + sw * .35) * (1 + this.flash * .7);
       this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * 1.4); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .8); });
       this.rim.position.copy(sp); this.balls.forEach((b, i) => {

@@ -42,7 +42,7 @@ The game draws everything in code today, so each of these is a swap, not a block
 
 ## Wiring
 - Dev gate, embed protocol, music unlocks, PWA and exit button are in. `sw.js` and its `?v=` bump together.
-- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229a", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229a", beta:true, fresh:true}`
+- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229b", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229b", beta:true, fresh:true}`
 - Earn moments posted to the parent, not priced: `first_band` once ever, `beat_pip`, `beat_cinder`, `beat_boreal`, `beat_umbra` once each, `storm_best` on a new solo record.
 
 ## Watch

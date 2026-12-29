@@ -1,6 +1,6 @@
 /* DEORBIT: input, HUD, sound and match flow. Rules live in engine.js, pictures in world.js. */
-import { Match, Bot, RIVALS, PIECES } from './engine.js';
-import { World, LANDS } from './world.js';
+import { Match, Bot, RIVALS, PIECES } from './engine.js?v=20261229b';
+import { World, LANDS } from './world.js?v=20261229b';
 
 const $ = id => document.getElementById(id), KEY = 'deorbit.v1';
 let save = { wins: {}, sound: true, invert: false, rival: 'pip', N: 4, best: 0, taught: false };
@@ -124,10 +124,12 @@ const LESSON = ['Drag to spin your planet under the piece', 'Tap the planet to t
 function finish() {
   mode = 'over'; const i = play.over, p = play.p[0], win = i !== 0, m = Math.floor(play.t / 60), s = String(Math.floor(play.t % 60)).padStart(2, '0');
   if (cfg.two) $('ot').textContent = 'Player ' + (i ? 1 : 2) + ' is still in orbit'; else if (play.solo) { $('ot').textContent = 'You rode it out for ' + m + ':' + s; if (play.t > save.best) { save.best = play.t; tell('storm_best'); } } else { $('ot').textContent = win ? play.bot.r.name + ' fell into the star' : 'Your world fell into the star'; if (win) { const id = play.bot.r.id; if (!save.wins[id]) tell('beat_' + id); save.wins[id] = (save.wins[id] || 0) + 1; } }
-  keep(); const rows = [['Time', m + ':' + s], ['Bands closed', p.stat.bands], ['Best quake', 'x' + p.stat.best]]; if (!play.solo) rows.splice(2, 0, ['Meteors thrown', p.stat.sent]); $('od').textContent = ''; rows.forEach(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('od').append(t, d); });
+  keep(); const rows = [['Time', m + ':' + s], ['Bands closed', p.stat.bands], ['Best quake', 'x' + p.stat.best]]; if (!play.solo) rows.splice(2, 0, ['Meteors thrown', p.stat.sent]); if (fps && fps.ms > 2000) rows.push(['Frames a second', Math.round(fps.n * 1000 / fps.ms) + ', low ' + Math.min(fps.low, 999)]); fps = null; $('od').textContent = ''; rows.forEach(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('od').append(t, d); });
   huds.forEach(h => h.say('')); show();
 }
 
+// frames a second, counted on the phone itself while a match runs: the whole match and its worst second
+let fps = null; function speed(t) { if (!fps) { fps = { n: 0, ms: 0, was: t, sn: 0, st: t, low: 999 }; return; } const d = t - fps.was; fps.was = t; if (d > 400) { fps.sn = 0; fps.st = t; return; } fps.n++; fps.ms += d; fps.sn++; if (t - fps.st >= 1000) { fps.low = Math.min(fps.low, Math.round(fps.sn * 1000 / (t - fps.st))); fps.sn = 0; fps.st = t; } }
 let slow = 0, frames = 0; const STEP = 1 / 60; let acc = 0;
 function tick(dt) {
   const m = cur(); if (!m) return;
@@ -138,12 +140,13 @@ function tick(dt) {
     world.step(cur(), dt); if (play) { hear(play); if (mode === 'play' && !fall) snd.music(dt, Math.min(1, play.p[0].load())); } else m.p.forEach(p => p.ev.length = 0);
   }
   if (play && mode === 'play') { huds.forEach(h => { h.paint(play); h.e.classList.toggle('fall', !!fall); }); if (lesson < 9) huds[0].say(LESSON[Math.min(lesson, 3)]); else huds[0] && huds[0].say(''); }
-  const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip, zoom: fall ? 1 + .22 * Math.min(1, fall.k * 2) : 1, look: fall ? Math.min(1, fall.k * 2) : 0 })) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], zoom: innerHeight > innerWidth ? 1.22 : 1.1, look: 0 }];
+  const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip, zoom: fall ? 1 + .22 * Math.min(1, fall.k * 2) : 1, look: fall ? Math.min(1, fall.k * 2) : 0 })) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], look: 0, ...(innerHeight > innerWidth ? { zoom: 1.5, shift: [0, .045] } : { zoom: 1.75, shift: [.27, -.17], side: true }) }];
   world.draw(cur(), views, dt, fall, !play);
 }
 function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if (window.__hold) return; tick(dt);
-  if (++frames > 90 && !document.hidden) { slow = slow * .97 + dt * .03; if (slow > .027 && frames > 240) { world.slower(); frames = 91; slow = .016; } }
+  if (++frames > 90 && !document.hidden) { slow = slow * .97 + dt * .03; if (slow > .0185 && frames > 240) { world.slower(); frames = 91; slow = .0165; } }
+  if (play && mode === 'play' && !paused && !document.hidden) speed(t);
 }
 
 /* ---------- menu ---------- */
