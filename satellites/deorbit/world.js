@@ -159,7 +159,8 @@ if(fl)e=e.yx;st=vec2(hs>0?1.-e.x:e.x,ht>0?1.-e.y:e.y);if(k==4)st.x=.5;if(k==1)st
 vec3 d=onBall(st);vD=normalize(mat3(instanceMatrix)*d);float h=swell(vD);if(kin.x<1.5)h=.35*h+.3+.3*sin(dot(vD,vec3(13.,9.,-11.))+t*1.3);if(k==0)up*=.55+.45*kin.y;w+=up*h*${SWELL};
 vK=vec4(w,sh,kin.y,kin.z);vS=vec4(st,kin.w,0.);vLd=kin.x;vF=vD;return d*(1.+w*${(Q - 1).toFixed(3)});}
 `;
-const SHADE = `uniform vec4 cloud[5];float shaded(vec3 d){float s=0.;for(int i=0;i<5;i++)s+=cloud[i].w*smoothstep(.955,.985,dot(d,cloud[i].xyz));return 1.-.5*min(1.,s);}\n`;
+const SUN = [-5, 9, 7];                                             // where the star's light comes from, over your left shoulder
+const SHADE = `uniform vec4 cloud[5];uniform vec3 sun;vec3 shaded(vec3 d){float s=0.;for(int i=0;i<5;i++)s+=cloud[i].w*smoothstep(.955,.985,dot(d,cloud[i].xyz));return mix(vec3(.50,.47,.68),vec3(1.05,1.02,.97),smoothstep(-.62,.5,dot(d,sun)))*(1.-.5*min(1.,s));}\n`;
 const pal = k => PAINT.map(p => p ? p[k] : new THREE.Color(0));
 function blockMat(own) {                                              // own: this planet's clock, heat and clouds
   const u = { ...own, topC: { value: pal(0) }, patC: { value: pal(1) }, shoC: { value: pal(2) }, clfC: { value: pal(3) } };
@@ -257,7 +258,7 @@ class Ball {
     this.w = world; this.g = grid; this.i = i; const N = this.N = grid.N;
     this.root = new THREE.Group(); this.ball = new THREE.Group(); this.root.add(this.ball);
     this.far = false;
-    this.sky = [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 1, 0, 0)); this.own = { t: { value: 0 }, heat: { value: 0 }, cloud: { value: this.sky } };
+    this.sky = [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 1, 0, 0)); this.own = { t: { value: 0 }, heat: { value: 0 }, cloud: { value: this.sky }, sun: { value: new THREE.Vector3(...SUN).normalize() } };
     this.core = new THREE.Mesh(world.sphere, coreMat(this.own, world.plates(grid))); this.core.scale.setScalar(.985); this.core.renderOrder = 1; this.ball.add(this.core);   // after the blocks, so covered lava costs nothing
     this.air = new THREE.Mesh(world.sphere, airMat()); this.air.scale.setScalar(1.62); this.root.add(this.air);
     // every block of the crust in one draw: the shape is bent in the shader by what each block touches
@@ -334,10 +335,10 @@ class Ball {
 
   // a few slow clouds and the shadow each lays on the ground. One melts away before it can cover the piece, a gap that matters or the middle of the view
   drift(dt, T) {
-    const m = this.puffs, eye = _e.set(0, Math.sin(ELEV), Math.cos(ELEV)).applyQuaternion(_q.copy(this.ball.quaternion).invert()), open = this.w.calm; let n = 0;
+    const m = this.puffs, eye = _e.set(0, Math.sin(ELEV), Math.cos(ELEV)).applyQuaternion(_q.copy(this.ball.quaternion).invert()), open = this.w.calm; let n = 0; this.own.sun.value.set(...SUN).normalize().applyQuaternion(_q);
     for (let i = 0; i < 5; i++) {
       const o = this.sky[i], a = i * 2.4 + T * .02 * (1 + i * .16), y = [-.55, .35, .05, .78, -.2][i], r = Math.sqrt(1 - y * y); _d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (i & 1) _d.set(_d.y, _d.z, _d.x);
-      let to = open ? 1 : clamp((.45 - _d.dot(eye)) * 5); if (!open && this.held && _d.dot(this.mid) > .35) to = 0; if (this.lead) for (const c of this.lead) if (_d.dot(this.stand[c].d) > .7) to = 0;
+      let to = clamp(((open ? .62 : .45) - _d.dot(eye)) * 5); if (!open && this.held && _d.dot(this.mid) > .35) to = 0; if (this.lead) for (const c of this.lead) if (_d.dot(this.stand[c].d) > .7) to = 0;
       const w = this.loose ? 0 : o.w + (to - o.w) * (1 - Math.exp(-dt * (to < o.w ? 24 : 1.2))); o.set(_d.x, _d.y, _d.z, w); if (w < .03) continue;
       const z = (.3 + .1 * hash(i + 3)) * w; m.setMatrixAt(n++, _m.compose(_a.copy(_d).multiplyScalar(Math.max(1.5, this.tall + .22)), _q.setFromUnitVectors(UP, _d), _s.set(z, z * .9, z)));
     }
@@ -555,8 +556,8 @@ export class World {
     this.rockMat.onBeforeCompile = o => { o.vertexShader = 'varying float vHot;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot=position.z/length(position);'); o.fragmentShader = 'varying float vHot;\n' + o.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(1.6,.20,.02),vec3(3.2,1.5,.35),smoothstep(.45,.9,vHot))*smoothstep(.12,.3,vHot);'); }; this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
     this.chunkMat = new THREE.MeshStandardMaterial({ roughness: .5, emissive: '#ffb040', emissiveIntensity: .35 }); this.chunkGeo = new THREE.BoxGeometry(1, 1, 1);
     this.puffGeo = puffGeo(); this.puffMat = new THREE.MeshStandardMaterial({ color: '#fff4fa', emissive: '#8a6cc0', emissiveIntensity: .34, roughness: 1, flatShading: true });
-    const s = this.scene; s.add(new THREE.HemisphereLight('#cfc4ff', '#7a2c34', 1.45));
-    const k = this.key = new THREE.DirectionalLight('#ffe9c4', 3.5); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
+    const s = this.scene; s.add(new THREE.HemisphereLight('#c3b8ff', '#6a2440', 1.25));
+    const k = this.key = new THREE.DirectionalLight('#ffe2b2', 3.9); k.position.set(...SUN); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
     this.star = new THREE.Mesh(this.sphere, starMat()); this.star.renderOrder = 1; s.add(this.star);
     this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); Object.assign(this.tail.mat, { blending: THREE.NormalBlending, premultipliedAlpha: true, fragmentShader: this.tail.mat.fragmentShader.replace('vec4(vC,1.)', 'vec4(vC,min(1.,vC.r))') }); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
@@ -593,7 +594,7 @@ export class World {
   plan(asp, h) {
     const top = 1 - 132 / h;
     if (asp < .8) return { sink: .27, rival: .15, sun: .11, x: 1 - .07 - .15 / asp, y: top - .28, sx: .11 / asp - 1 + .08, sy: top - .2 };
-    if (asp < 1.5) return { grow: 1.16, sink: .02, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
+    if (asp < 1.5) return { grow: asp > 1.02 ? 1.24 : 1.16, sink: asp > 1.02 ? .2 : .02, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
     return { sink: .2, rival: .25, sun: .2, x: .64, y: .16, sx: -.64, sy: .36 };
   }
   // a ball near the edge of a wide picture is stretched by the lens: lean it back by as much, so a round thing looks round (k 1 all the way, 0 not at all)

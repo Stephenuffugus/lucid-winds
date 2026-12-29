@@ -98,7 +98,15 @@ class Hud {
 /* ---------- match flow ---------- */
 const world = new World($('c')); let play = null, demo = null, huds = [], mode = 'menu', paused = false, fall = null, last = 0, lesson = 0, cfg = null, warned = [];
 const cur = () => play || demo;
-function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.guest = save.rival; world.setMatch(demo); fall = null; }
+function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.guest = save.rival; world.setMatch(demo); fall = null; demo.p.forEach(settle); }
+// the title shows worlds people have lived on: a few lands already grown, never a whole band
+function settle(p, w) {
+  const g = p.g, C = g.C, at = world.balls[w].stand, home = [[.5, .5, .7], [-.8, .1, .55], [.1, -.75, .6], [.85, -.3, .3], [-.35, .9, -.1], [-.3, -.4, -.85], [.6, .5, -.6]];
+  const near = home.map(() => [9, 0]), order = []; for (let c = 0; c < C; c++) { const d = at[c].d; let b = 9, k = 0; home.forEach((h, i) => { const l = Math.hypot(...h), q = 1 - (d.x * h[0] + d.y * h[1] + d.z * h[2]) / l; if (q < b) { b = q; k = i; } }); order.push([b, c, 1 + (k + w * 3) % 7]); }
+  order.sort((a, b) => a[0] - b[0]).slice(0, C * .46 | 0).forEach(([, c, v], i) => { p.cells[c] = v; if (i < C * .13) p.cells[C + c] = v; });
+  for (const b of g.bands) if (b.every(c => p.cells[c])) p.cells[b[0]] = p.cells[C + b[0]] = 0;
+  p.rev++;
+}
 
 function start(c) {
   cfg = c; snd.on(); const seed = window.__seed || (Math.random() * 1e9) | 0; play = new Match({ N: c.N || save.N, seed, rival: c.rival || null, two: !!c.two }); demo = null; fall = null; warned = [];
