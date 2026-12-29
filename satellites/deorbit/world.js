@@ -144,7 +144,7 @@ const starMat = () => new THREE.ShaderMaterial({
   uniforms: { t: { value: 0 }, flash: { value: 0 } }, vertexShader: VS,
   fragmentShader: `uniform float t,flash;varying vec3 vP;varying vec3 vN;varying vec3 vE;${NOISE}
   void main(){vec3 p=normalize(vP);float n=fbm(p*3.5+t*.08),m=fbm(p*8.-t*.15+n);float f=pow(1.-max(0.,dot(vN,vE)),1.6);
-  vec3 c=mix(vec3(.75,.09,.01),vec3(1.7,.72,.10),clamp(m*1.7+n*.5-.45,0.,1.));gl_FragColor=vec4(c*(1.+f*.6)+flash*3.,1.);${OUT}`
+  vec3 c=mix(vec3(.75,.09,.01),vec3(1.7,.72,.10),clamp(m*1.7+n*.5-.45,0.,1.));gl_FragColor=vec4(c*(1.+f*.6)+flash*vec3(1.1,.62,.16),1.);${OUT}`
 });
 const airMat = () => new THREE.ShaderMaterial({
   uniforms: { c: { value: new THREE.Color('#5fb8ff') }, k: { value: 1 } }, vertexShader: VS, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -508,7 +508,7 @@ export class World {
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
-      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * 1.4); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .8); });
+      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * .5); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .2); });
       this.rim.position.copy(sp);
       const mine = m.p.length > 1 ? Y.off.copy(rp) : Y.off.set(4, 9, -12);
       for (let i = 0; i < this.balls.length; i++) {

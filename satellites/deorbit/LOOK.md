@@ -14,6 +14,6 @@
 - **Outline:** cream where the piece will land, faint through hills, red #FF3B22 with a cross when crushed. Gold rings on the last gaps of a band.
 - **Closing a band:** it swells, glows warm gold, then bursts in the lands' own colours.
 - **Crash:** the star is the picture, the tail #FF4416, the lost world comes apart block by block until nothing is left.
-- **Glow of the star** sits behind it, or it cuts a pale edge into the ball.
+- **Glow of the star** sits behind it, or it cuts a pale edge into the ball. **The flash** of a crash is warm gold, never a white screen.
 - **Letters:** Unbounded, never under 0.7rem. **The rival** has its own clear place in each layout.
 - **Never:** a topper leaning over an empty cell, white on the back of a wave (it reads as snow), glow above .45 on a crack (it turns cream), a landmark wider than its block, a second picture file for a land.
