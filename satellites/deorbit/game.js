@@ -1,6 +1,6 @@
 /* DEORBIT: input, HUD, sound and match flow. Rules live in engine.js, pictures in world.js. */
-import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229c';
-import { World, LANDS } from './world.js?v=20261229c';
+import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229d';
+import { World, LANDS } from './world.js?v=20261229d';
 
 const $ = id => document.getElementById(id), KEY = 'deorbit.v1';
 let save = { wins: {}, sound: true, invert: false, rival: 'pip', N: 4, best: 0, taught: false };
@@ -25,6 +25,16 @@ const snd = {
   tone(f, d, v = .2, type = 'triangle', f2 = f, at = 0) { if (!this.a || !save.sound) return; const t = this.a.currentTime + at, o = this.a.createOscillator(), g = this.a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g); g.connect(this.o); o.start(t); o.stop(t + d + .02); },
   hiss(d, v, f1, f2, at = 0) { if (!this.a || !save.sound) return; const t = this.a.currentTime + at, s = this.a.createBufferSource(), b = this.a.createBiquadFilter(), g = this.a.createGain(); s.buffer = this.n; s.loop = true; b.type = 'lowpass'; b.frequency.setValueAtTime(f1, t); b.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(b); b.connect(g); g.connect(this.o); s.start(t); s.stop(t + d); },
   beat: 0, step: 0,
+  // every sound the game makes, by name: the match and the ?sounds=1 reel both play them from here. v: how near it is, c: how far into a chain
+  all: {
+    move: s => s.tone(330 + Math.random() * 30, .04, .05, 'square'), turn: s => s.tone(520, .07, .09, 'triangle', 780), bump: s => s.tone(120, .06, .1, 'square', 90), hold: s => s.tone(440, .1, .09, 'sine', 660),
+    land: (s, v) => { s.tone(150, .16, .34 * v, 'sine', 48); s.hiss(.09, .13 * v, 1800, 300); },
+    band: (s, v, c) => { [0, 2, 4, 7].forEach((k, j) => s.tone(SCALE[k] * Math.pow(1.122, (c - 1) * 2), .5, .15 * v, 'triangle', undefined, j * .06)); s.hiss(.9, .16 * v, 400, 7000); },
+    quake: (s, v) => s.tone(70, .4, .26 * v, 'sine', 34), rock: (s, v) => { s.tone(95, .25, .34 * v, 'sawtooth', 32); s.hiss(.22, .24 * v, 2400, 120); },
+    warn: s => { s.tone(660, .16, .12, 'square', 620); s.tone(660, .16, .12, 'square', 620, .22); },
+    orbit: s => { s.tone(300, 2.6, .3, 'sawtooth', 30); s.hiss(2.8, .3, 200, 2600); }, crash: s => { s.tone(60, 1.8, .5, 'sine', 24); s.hiss(1.6, .4, 5000, 100); }
+  },
+  hit(n, v = 1, c = 1) { this.all[n](this, v, c); },
   music(dt, load) { // a slow pulse that quickens as you get heavier
     if (!this.a || !save.sound) return; this.beat -= dt; if (this.beat > 0) return; this.beat = .46 - .2 * load; const i = this.step++ % 32, root = [55, 55, 65.4, 49][i >> 3], pent = [1, 1.2, 1.5, 1.8, 2, 2.4, 3];
     if (i % 2 === 0) this.tone(root, .3, .13, 'sine'); if (i % 4 === 2) this.hiss(.05, .025, 6000, 3000); if ((i * 7) % 5 < 2 + load * 2) this.tone(root * 4 * pent[(i * 5 + (i >> 3)) % 7], .5, .032, 'triangle');
@@ -35,7 +45,7 @@ const SCALE = [392, 466, 523, 587, 698, 784, 932, 1046];
 /* ---------- little pictures of pieces ---------- */
 function mini(cv, type) {
   const s = 104; cv.width = cv.height = s; const x = cv.getContext('2d'); if (type === null || type === undefined) return;
-  const p = PIECES[type], a = p.c.map(c => c[0]), b = p.c.map(c => c[1]), h = Math.max(...a) - Math.min(...a) + 1, w = Math.max(...b) - Math.min(...b) + 1, z = Math.min(32, 100 / Math.max(w, h));
+  const p = PIECES[type], a = p.c.map(c => c[0]), b = p.c.map(c => c[1]), h = Math.max(...a) - Math.min(...a) + 1, w = Math.max(...b) - Math.min(...b) + 1, z = Math.min(34, 98 / Math.max(w, h));
   for (const [f, r] of p.c) { const X = s / 2 + (r - Math.min(...b) - w / 2) * z, Y = s / 2 + (Math.max(...a) - f - h / 2) * z; x.fillStyle = LANDS[p.land]; x.beginPath(); x.roundRect(X + 1.5, Y + 1.5, z - 3, z - 3, 6); x.fill(); x.fillStyle = '#0003'; x.beginPath(); x.roundRect(X + 1.5, Y + z - 8, z - 3, 6.5, [0, 0, 6, 6]); x.fill(); }
 }
 
@@ -88,7 +98,7 @@ class Hud {
 /* ---------- match flow ---------- */
 const world = new World($('c')); let play = null, demo = null, huds = [], mode = 'menu', paused = false, fall = null, last = 0, lesson = 0, cfg = null, warned = [];
 const cur = () => play || demo;
-function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.setMatch(demo); fall = null; }
+function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.guest = save.rival; world.setMatch(demo); fall = null; }
 
 function start(c) {
   cfg = c; snd.on(); const seed = window.__seed || (Math.random() * 1e9) | 0; play = new Match({ N: c.N || save.N, seed, rival: c.rival || null, two: !!c.two }); demo = null; fall = null; warned = [];
@@ -128,27 +138,27 @@ function hear(m) {
   m.p.forEach((p, i) => {
     const mine = !m.bot || i === 0, v = mine ? 1 : .22, h = huds[i];
     for (const e of p.ev) {
-      if (e.e === 'move' && mine) snd.tone(330 + Math.random() * 30, .04, .05, 'square'); if (e.e === 'turn' && mine) snd.tone(520, .07, .09, 'triangle', 780); if (e.e === 'bump' && mine) snd.tone(120, .06, .1, 'square', 90); if (e.e === 'hold' && mine) snd.tone(440, .1, .09, 'sine', 660);
-      if (e.e === 'lock') { snd.tone(150, .16, .34 * v, 'sine', 48); snd.hiss(.09, .13 * v, 1800, 300); if (e.crushed && h) h.pop('Crushed', 'Too tall. That weight stays in your core'); }
+      if (mine && (e.e === 'move' || e.e === 'turn' || e.e === 'bump' || e.e === 'hold')) snd.hit(e.e);
+      if (e.e === 'lock') { snd.hit('land', v); if (e.crushed && h) h.pop('Crushed', 'Too tall there. That weight stays in your core'); }
       if (e.e === 'clear') {
-        const n = e.bands.length; [0, 2, 4, 7].forEach((k, j) => snd.tone(SCALE[Math.min(7, k > 6 ? 7 : k)] * Math.pow(1.122, (e.chain - 1) * 2), .5, .15 * v, 'triangle', undefined, j * .06)); snd.hiss(.9, .16 * v, 400, 7000);
-        if (h) h.pop(e.chain > 1 ? 'Quake x' + e.chain : n > 1 ? n + ' bands' : 'Full band', e.shot && !e.send ? e.shot + ' meteors shot down' : m.solo ? 'Lighter' : e.send + ' meteors away'); if (i === 0 && play && lesson < 9) { lesson = 9; save.taught = true; keep(); }
+        const n = e.bands.length; snd.hit('band', v, e.chain);
+        if (h) h.pop(n > 1 ? n + ' bands at once' : e.chain > 1 ? e.chain + ' in a row' : 'Full band', e.shot && !e.send ? e.shot + ' meteors shot down' : m.solo ? 'Lighter' : e.send + ' meteors away'); if (i === 0 && play && lesson < 9) { lesson = 9; save.taught = true; keep(); }
         if (i === 0 && m.bot && !save.firstBand) { save.firstBand = 1; keep(); tell('first_band'); }
       }
-      if (e.e === 'quake') snd.tone(70, .4, .26 * v, 'sine', 34); if (e.e === 'rock') { snd.tone(95, .25, .34 * v, 'sawtooth', 32); snd.hiss(.22, .24 * v, 2400, 120); }
-      if (e.e === 'warn' && h) { h.pop('Meteors', e.n + ' coming. Close a band to stop them'); snd.tone(660, .16, .12, 'square', 620); snd.tone(660, .16, .12, 'square', 620, .22); }
-      if (e.e === 'dead') { if (h) h.pop('Orbit lost'); snd.tone(300, 2.6, .3, 'sawtooth', 30); snd.hiss(2.8, .3, 200, 2600); }
+      if (e.e === 'quake') snd.hit('quake', v); if (e.e === 'rock') snd.hit('rock', v);
+      if (e.e === 'warn' && h) { h.pop('Meteors', e.n + ' coming. Close a band to stop them'); snd.hit('warn'); }
+      if (e.e === 'dead') { if (h) h.pop('Orbit lost'); snd.hit('orbit'); }
     }
     if (h && mine) { const l = p.load(); if (l > .8 && l < 1 && !p.dead && !warned[i]) { warned[i] = true; h.pop('Orbit failing', 'Clear some weight'); } if (l < .6) warned[i] = false; }
     p.ev.length = 0;
   });
 }
-const LESSON = ['Drag to spin your planet under the piece', 'Tap the planet to turn the piece', 'Line it up with a gold gap, then press Drop', 'Fill every gold gap to close the band'];
+const LESSON = ['Drag to spin your planet under the piece', 'Tap the planet to turn the piece', 'Fill the gold gaps to close a band, then press Drop', 'Outline turns gold? That drop closes a band'];
 
 function finish() {
   mode = 'over'; const i = play.over, p = play.p[0], win = i !== 0, m = Math.floor(play.t / 60), s = String(Math.floor(play.t % 60)).padStart(2, '0');
   if (cfg.two) $('ot').textContent = 'Player ' + (i ? 1 : 2) + ' is still in orbit'; else if (play.solo) { $('ot').textContent = 'You rode it out for ' + m + ':' + s; if (play.t > save.best) { save.best = play.t; tell('storm_best'); } } else { $('ot').textContent = win ? play.bot.r.name + ' fell into the star' : 'Your world fell into the star'; if (win) { const id = play.bot.r.id; if (!save.wins[id]) tell('beat_' + id); save.wins[id] = (save.wins[id] || 0) + 1; } }
-  keep(); const rows = [['Time', m + ':' + s], ['Bands closed', p.stat.bands], ['Best quake', 'x' + p.stat.best]]; if (!play.solo) rows.splice(2, 0, ['Meteors thrown', p.stat.sent]); if (fps && fps.ms > 2000) rows.push(['Frames a second', Math.round(fps.n * 1000 / fps.ms) + ', low ' + Math.min(fps.low, 999)]); fps = null; $('od').textContent = ''; rows.forEach(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('od').append(t, d); });
+  keep(); const rows = [['Time', m + ':' + s], ['Bands closed', p.stat.bands], ['Bands in a row', p.stat.best]]; if (!play.solo) rows.splice(2, 0, ['Meteors thrown', p.stat.sent]); if (fps && fps.ms > 2000) rows.push(['Frames a second', Math.round(fps.n * 1000 / fps.ms) + ', low ' + Math.min(fps.low, 999)]); fps = null; $('od').textContent = ''; rows.forEach(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('od').append(t, d); });
   huds.forEach(h => h.say('')); show();
 }
 
@@ -160,12 +170,12 @@ function tick(dt) {
   if (!(paused && mode === 'play')) {
     acc = Math.min(acc + dt, .1); while (acc >= STEP) { if (m.bots) m.bots.forEach(b => b.step(STEP)); m.step(STEP); acc -= STEP; }
     if (m.over !== null && !fall) fall = { i: m.over, k: 0 };
-    if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { if (!play) world.flash = 1.4; if (play) { world.hit(); snd.tone(60, 1.8, .5, 'sine', 24); snd.hiss(1.6, .4, 5000, 100); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
+    if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { if (!play) world.flash = 1.4; if (play) { world.hit(); snd.hit('crash'); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
     world.balls.forEach((b, i) => { b.lean = play && huds[i] && !fall ? huds[i].lean : null; }); world.step(cur(), dt); if (play) { hear(play); if (mode === 'play' && !fall) snd.music(dt, Math.min(1, play.p[0].load())); } else m.p.forEach(p => p.ev.length = 0);
   }
   if (play && mode === 'play') huds.forEach((h, i) => {
     h.paint(play); if (h.fell !== !!fall) h.e.classList.toggle('fall', h.fell = !!fall);
-    const tall = play.p[i].cur && world.balls[i].lay >= MAX; h.say(fall ? '' : tall ? 'Too tall here. This piece will be crushed' : lesson < 9 && !i ? LESSON[Math.min(lesson, 3)] : '');
+    const tall = play.p[i].cur && world.balls[i].crush; h.say(fall ? '' : tall ? 'Too tall here. The red blocks get crushed' : lesson < 9 && !i ? LESSON[Math.min(lesson, 3)] : '');
   });
   const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip})) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], ...(innerHeight > innerWidth ? { zoom: 1.5, shift: [0, .045] } : { zoom: 1.75, shift: [.27, -.17], side: true }) }];
   world.draw(cur(), views, dt, fall, !play);
@@ -193,9 +203,19 @@ if (ASK.get('fps') === '1') {
   }; requestAnimationFrame(count);
 }
 
+// ?sounds=1: every sound once, in order, each named, then ten seconds of the pulse. For listening, never linked from the game
+if (ASK.get('sounds') === '1') {
+  const b = document.createElement('button'), NAMES = { move: 'Step', turn: 'Turn', bump: 'Blocked', hold: 'Hold', land: 'Piece lands', band: 'Band closed', quake: 'Quake', rock: 'Meteor hits', warn: 'Meteors coming', orbit: 'Orbit lost', crash: 'Into the star' }; b.id = 'reel'; b.textContent = 'Play every sound'; document.body.append(b);
+  b.onclick = async () => {
+    if (b.busy) return; b.busy = true; snd.on(); const was = save.sound, wait = s => new Promise(r => setTimeout(r, s * 1000)); save.sound = true; let i = 0;
+    for (const n in NAMES) { b.textContent = ++i + ' of 12. ' + NAMES[n]; snd.hit(n); await wait(n === 'orbit' ? 3.2 : n === 'crash' ? 2.4 : 1.3); }
+    b.textContent = '12 of 12. The pulse, calm to heavy'; for (let t = 0; t < 10; t += .05) { snd.music(.05, t / 10); await wait(.05); } save.sound = was; b.textContent = 'Play every sound'; b.busy = false;
+  };
+}
+
 /* ---------- menu ---------- */
 function draw() {
-  $('rivals').textContent = ''; RIVALS.forEach(r => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', r.id === save.rival); b.textContent = r.name; const e = document.createElement('em'); e.textContent = save.wins[r.id] ? save.wins[r.id] + (save.wins[r.id] > 1 ? ' wins' : ' win') : 'New'; b.append(e); b.onclick = () => { save.rival = r.id; keep(); draw(); }; $('rivals').append(b); });
+  $('rivals').textContent = ''; RIVALS.forEach(r => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', r.id === save.rival); b.textContent = r.name; const e = document.createElement('em'); e.textContent = save.wins[r.id] ? save.wins[r.id] + (save.wins[r.id] > 1 ? ' wins' : ' win') : 'New'; b.append(e); b.onclick = () => { save.rival = world.guest = r.id; if (world.balls[1]) world.balls[1].crown(r.id); keep(); draw(); }; $('rivals').append(b); });
   $('rl').textContent = RIVALS.find(r => r.id === save.rival).line;
   $('sizes').textContent = ''; [[3, 'Moonlet', 'quick'], [4, 'World', 'classic'], [5, 'Giant', 'long']].forEach(([n, a, s]) => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', n === save.N); b.textContent = a; const e = document.createElement('em'); e.textContent = s; b.append(e); b.onclick = () => { save.N = n; keep(); draw(); attract(); }; $('sizes').append(b); });
   $('snd').textContent = save.sound ? 'Sound on' : 'Sound off'; $('drag').textContent = save.invert ? 'Drag moves the piece' : 'Drag spins the planet';

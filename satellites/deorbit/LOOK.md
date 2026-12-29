@@ -1,12 +1,19 @@
 # Deorbit, style card
-- **One object:** a toy solar system on a dark shelf, lit by one warm star.
-- **Who has a face:** nobody yet. The rival's world is the character; landmarks for each rival belong to the art step.
-- **Horizon:** the curve of your own world, with the star behind it.
+- **One object:** a toy solar system on a dark shelf, lit by one warm star. Horizon: the curve of your own world.
 - **Space** #0D0819 to #2A1750. **Core** #FF7A22. **Star** #FFB02E. **Words** #FFF3DC. **You** #6CC4FF. **Rival** #FF86BD.
-- **Lands:** ocean #2F8DFF, jungle #35B558, desert #F4B23C, crystal #9A5CFF, ice #8EE3FF, clay #EE5236, blossom #FF86BD. Meteor rock #4A4152.
-- **Shapes:** low poly, flat shaded, chunky, readable at 30 px. Every block is cut from the ball, never a cube laid on it.
-- **Light:** one warm key, a rim from the star, a cool sky fill. Only your own world casts shadows.
-- **Outline:** cream where the piece will land, faint through hills, red #FF3B22 with a cross when it would be crushed.
-- **Crash:** the star is the picture. The tail is red orange #FF4416 so it shows on the yellow star and on dark space.
-- **Letters:** Unbounded, never under 0.7rem.
-- **Keep clear:** the rival has its own place in each layout: upper right upright, right side sideways.
+- **Lands:** ocean #2F8DFF, jungle #35B558, desert #F4B23C, crystal #9A5CFF, ice #8EE3FF, clay #EE5236, blossom #FF86BD. Meteor rock #4A4152 with cracks #FF8420 and #D93A0A.
+- **Line:** none. Shapes part by flat faces and by shadow.
+- **Shapes:** each land has its own outline: curling wave or whale tail, stacked pine, cactus with arms, crystal spray, igloo or snowman, clay jar, round blossom tree. The test is a grey picture 30 px wide.
+- **Landmarks,** one block, on the opening pole: Pip a moss house with red toadstools, Cinder a volcano, Boreal an ice spire, Umbra a moon on a dark stand.
+- **Light:** key #FFE9C4 at 3.5, fill #CFC4FF over #7A2C34 at 1.45, a rim from the star. Only your own world casts shadows.
+- **Material:** one, flat shaded, colour per corner, soft shadow baked into the corners and going to plum, never to black.
+- **How every piece is made:** `tools/pieces.py` in Blender 4.0.2, no hand steps. Lands under 200 triangles, base on 0, inside 0.6 by 0.6, meteor 80, landmarks 268 to 1452. All 28 packed in `art/pieces.bin` (161 KB), read once.
+- **The bought part:** only Pip's house, a generated model cut to 1300 triangles and repainted in our greens by `moss()`. The raw file is in the private vault. Without it the script builds its own house.
+- **Picture of all pieces:** `tools/table.py` (add `grey` for the outline test).
+- **Blocks** are cut from the ball in `world.js`, never modelled, never a cube laid on top.
+- **Outline:** cream where the piece will land, faint through hills, red #FF3B22 with a cross when crushed. Gold rings on the last gaps of a band.
+- **Closing a band:** it swells, glows warm gold, then bursts in the lands' own colours.
+- **Crash:** the star is the picture, the tail #FF4416, the lost world comes apart block by block until nothing is left.
+- **Glow of the star** sits behind it, or it cuts a pale edge into the ball. **The flash** of a crash is warm gold, never a white screen.
+- **Letters:** Unbounded, never under 0.7rem. **The rival** has its own clear place in each layout.
+- **Never:** a topper leaning over an empty cell, white on the back of a wave (it reads as snow), glow above .45 on a crack (it turns cream), a landmark wider than its block, a second picture file for a land.

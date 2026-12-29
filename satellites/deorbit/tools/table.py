@@ -1,0 +1,19 @@
+# A table of every piece in a packed file, rendered in Blender. For looking, not for the game.
+#   blender -b -P tools/table.py -- art/pieces.bin out.png [columns] [pixels per piece] [grey] [top] [ids,with,commas]
+import bpy, sys, json, struct, math
+A = sys.argv[sys.argv.index('--') + 1:]; src, out = A[:2]; num = [int(a) for a in A[2:] if a.isdigit()]; cols, px = (num + [7, 200])[:2] if len(num) > 1 else ((num or [7])[0], 200); grey = 'grey' in A; top = 'top' in A
+d = open(src, 'rb').read(); h = struct.unpack('<I', d[4:8])[0]; head = json.loads(d[8:8 + h]); at = 8 + h; pick = [a for a in A[2:] if a in head or ',' in a]; ids = pick[0].split(',') if pick else list(head); rows = math.ceil(len(ids) / cols)
+S = bpy.context.scene; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; lin = lambda c: (c / 255) ** 2.2
+mat = bpy.data.materials.new('m'); mat.use_nodes = True; N = mat.node_tree; b = N.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .7; v = N.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'c'
+if grey: e = N.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (.35, .35, .35, 1); N.links.new(e.outputs[0], N.nodes['Material Output'].inputs[0])
+else: N.links.new(v.outputs[0], b.inputs['Base Color']); g = N.nodes.new('ShaderNodeMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = 1.6; N.links.new(v.outputs[1], g.inputs[0]); N.links.new(v.outputs[0], b.inputs['Emission Color']); N.links.new(g.outputs[0], b.inputs['Emission Strength'])
+for i, k in enumerate(ids):
+    a, n = head[k]; P, C = [], []
+    for j in range(a, a + n): r = struct.unpack('<hhh4B', d[at + j * 10:at + j * 10 + 10]); P.append((r[0] / 8192, -r[2] / 8192, r[1] / 8192)); C.append((lin(r[3]), lin(r[4]), lin(r[5]), float(r[6])))
+    m = bpy.data.meshes.new(k); m.from_pydata(P, [], [(j, j + 1, j + 2) for j in range(0, n, 3)]); c = m.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); [setattr(c.data[j], 'color', C[j]) for j in range(n)]; m.materials.append(mat); o = bpy.data.objects.new(k, m); S.collection.objects.link(o)
+    s = max(p[0] for p in P) - min(p[0] for p in P); z = max(p[2] for p in P); t = min(1.25, .74 / max(s, z * .9)); o.scale = (t,) * 3; o.rotation_euler = (math.radians(58 if top else 24), 0, 0); o.rotation_euler.rotate_axis('Z', -.5); mid = z * t * .5 if k != 'meteor' else 0; o.location = (i % cols + .5, 0, -(i // cols) - .5 - mid * (.6 if top else .95))
+W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.35, .36, .6, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .9
+l = bpy.data.lights.new('s', 'SUN'); l.energy = 4; l.color = (1, .92, .8); l.angle = .1; q = bpy.data.objects.new('s', l); q.rotation_euler = (math.radians(48), 0, math.radians(-38)); S.collection.objects.link(q)
+c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = max(cols, rows); q = bpy.data.objects.new('c', c); q.location = (cols / 2, -20, -rows / 2); q.rotation_euler = (math.pi / 2, 0, 0); S.collection.objects.link(q); S.camera = q
+f = bpy.data.meshes.new('f'); f.from_pydata([(-9, 3, -99), (99, 3, -99), (99, 3, 99), (-9, 3, 99)], [], [(0, 1, 2, 3)]); fm = bpy.data.materials.new('f'); fm.use_nodes = True; e = fm.node_tree.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (.7, .7, .7, 1) if grey else (.028, .014, .06, 1); fm.node_tree.links.new(e.outputs[0], fm.node_tree.nodes['Material Output'].inputs[0]); f.materials.append(fm); S.collection.objects.link(bpy.data.objects.new('f', f))
+S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = False; S.view_settings.view_transform = 'Standard'; S.render.resolution_x = cols * px; S.render.resolution_y = rows * px; S.render.filepath = out; bpy.ops.render.render(write_still=True)

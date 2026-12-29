@@ -2,7 +2,7 @@
    One scene, drawn once per player: each view puts its own planet up front and the
    other one out by the star, so a split screen is two passes over the same scene. */
 import * as THREE from './lib/three.module.min.js';
-import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229c';
+import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229d';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PIQ = Math.PI / 4, TILT = 60 * Math.PI / 180, ELEV = 26 * Math.PI / 180;
@@ -48,7 +48,8 @@ function dirOf(N, f, s, t, out) {
 const corners = (N, f) => [[0, 0], [1, 0], [1, 1], [0, 1]].map(c => dirOf(N, f, c[0], c[1], V()));
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _s = V(), UP = V(0, 1, 0);
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _k = new THREE.Color(), _u = new THREE.Euler();
-const EMBER = new THREE.Color('#ff8a2a'), BURN = new THREE.Color('#ff4416'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(4, 3.1, 1.6);
+const EMBER = new THREE.Color('#ff8a2a'), BURN = new THREE.Color('#ff4416'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(2.6, 1.55, .34);
+const _w = new THREE.Matrix4(), BREAK = .5;                                      // BREAK: how far into the fall the lost world starts to come apart
 const STILL = V(), LIFT = .19, LQ = Math.log(Q), TILTED = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2 - TILT);   // LIFT: how far apart layers look while a piece is still up
 function bil(c, s, t, out) { _a.copy(c[0]).lerp(c[1], s); _b.copy(c[3]).lerp(c[2], s); return out.copy(_a).lerp(_b, t).normalize(); }
 
@@ -81,6 +82,47 @@ function props() {
   ];
 }
 
+/* ---------- the modelled pieces: art/pieces.bin, made by tools/pieces.py ----------
+   Every land piece of a planet is ONE instanced draw. All shapes lie in one small texture,
+   and each instance says where its own shape starts, so three variants of eight lands
+   cost no more draws than one. If the file never comes, the drawn props() above stay. */
+const VARIANTS = [null, ...['ocean', 'jungle', 'desert', 'crystal', 'ice', 'clay', 'blossom'].map(l => [l + 1, l + 2, l + 3]), ['meteor1', 'meteor2']];
+const WIDE = 1024, REACH = .37;                                       // REACH: the furthest any land piece stands from its middle, in its own units
+const PULL = `uniform highp usampler2D bank;attribute vec2 from;varying vec4 vLand;\n`, FETCH = `vec3 transformed=vec3(0.);vLand=vec4(0.);if(gl_VertexID<int(from.y)){int g=int(from.x)+gl_VertexID;uvec4 w=texelFetch(bank,ivec2(g&${WIDE - 1},g/${WIDE}),0);
+transformed=vec3(ivec3(int(w.x&65535u),int(w.x>>16),int(w.y&65535u))-32768)/8192.;vLand=vec4(pow(vec3(w.y>>16&255u,w.y>>24,w.z&255u)/255.,vec3(2.2)),float(w.z>>8));}`;
+function landMat(bank) {                                              // bank: read the shape from the texture; without it, from the mesh's own corners
+  const m = new THREE.MeshStandardMaterial({ roughness: .62, flatShading: true });
+  m.onBeforeCompile = o => {
+    if (bank) o.uniforms.bank = { value: bank };
+    o.vertexShader = (bank ? PULL : 'attribute vec4 land;varying vec4 vLand;\n') + o.vertexShader.replace('#include <begin_vertex>', bank ? FETCH : 'vec3 transformed=position;vLand=vec4(pow(land.rgb,vec3(2.2)),land.a);');
+    o.fragmentShader = 'varying vec4 vLand;\n' + o.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=vLand.rgb;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vLand.rgb*(vec3(.24,.19,.15)+vLand.a*1.5);');
+  };
+  m.customProgramCacheKey = () => bank ? 'bank' : 'land'; return m;
+}
+class Kit {
+  constructor(buf) {
+    const d = new DataView(buf); if (d.getUint32(0) !== 0x44454f31) throw new Error('not a pieces file');
+    const h = d.getUint32(4, true), at = 8 + h, n = (buf.byteLength - at) / 10; this.head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, h))); this.d = d; this.at = at;
+    const T = new Uint32Array(WIDE * Math.ceil(n / WIDE) * 4); let max = 0;
+    for (let i = 0; i < n; i++) { const o = at + i * 10, u = k => d.getInt16(o + k, true) + 32768, c = k => d.getUint8(o + 6 + k); T[i * 4] = (u(0) | u(2) << 16) >>> 0; T[i * 4 + 1] = (u(4) | c(0) << 16 | c(1) << 24) >>> 0; T[i * 4 + 2] = c(2) | c(3) << 8; }
+    this.bank = new THREE.DataTexture(T, WIDE, T.length / 4 / WIDE, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); this.bank.internalFormat = 'RGBA32UI'; this.bank.needsUpdate = true;
+    for (const l of VARIANTS) if (l) for (const v of l) max = Math.max(max, this.head[v][1]);
+    this.dummy = new THREE.BufferAttribute(new Int8Array(max * 3), 3); this.mat = landMat(this.bank); this.solid = landMat(null); this.geo = {};
+    this.deep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.deep.onBeforeCompile = o => { o.uniforms.bank = { value: this.bank }; o.vertexShader = PULL + o.vertexShader.replace('#include <begin_vertex>', FETCH); };
+  }
+  // one planet's worth of land pieces, any mix of lands
+  field(n) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', this.dummy); const from = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute('from', from);
+    const m = new THREE.InstancedMesh(g, this.mat, n); m.customDepthMaterial = this.deep; m.pick = (j, land, h) => { const v = VARIANTS[land], p = this.head[v[Math.floor(h * v.length) % v.length]]; from.array[j * 2] = p[0]; from.array[j * 2 + 1] = p[1]; from.needsUpdate = true; }; return m;
+  }
+  // a piece that stands alone, as a mesh of its own
+  one(id) {
+    if (this.geo[id]) return this.geo[id]; const [a, n] = this.head[id], P = new Float32Array(n * 3), L = new Uint8Array(n * 4), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) { const o = this.at + (a + i) * 10; for (let k = 0; k < 3; k++) P[i * 3 + k] = this.d.getInt16(o + k * 2, true) / 8192; for (let k = 0; k < 3; k++) L[i * 4 + k] = this.d.getUint8(o + 6 + k); L[i * 4 + 3] = this.d.getUint8(o + 9) * 255; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('land', new THREE.BufferAttribute(L, 4, true)); return this.geo[id] = g;
+  }
+}
+
 /* ---------- shaders ---------- */
 const NOISE = `float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -102,7 +144,7 @@ const starMat = () => new THREE.ShaderMaterial({
   uniforms: { t: { value: 0 }, flash: { value: 0 } }, vertexShader: VS,
   fragmentShader: `uniform float t,flash;varying vec3 vP;varying vec3 vN;varying vec3 vE;${NOISE}
   void main(){vec3 p=normalize(vP);float n=fbm(p*3.5+t*.08),m=fbm(p*8.-t*.15+n);float f=pow(1.-max(0.,dot(vN,vE)),1.6);
-  vec3 c=mix(vec3(.75,.09,.01),vec3(1.7,.72,.10),clamp(m*1.7+n*.5-.45,0.,1.));gl_FragColor=vec4(c*(1.+f*.6)+flash*3.,1.);${OUT}`
+  vec3 c=mix(vec3(.75,.09,.01),vec3(1.7,.72,.10),clamp(m*1.7+n*.5-.45,0.,1.));gl_FragColor=vec4(c*(1.+f*.6)+flash*vec3(1.1,.62,.16),1.);${OUT}`
 });
 const airMat = () => new THREE.ShaderMaterial({
   uniforms: { c: { value: new THREE.Color('#5fb8ff') }, k: { value: 1 } }, vertexShader: VS, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -156,40 +198,52 @@ class Ball {
       kind.set(a * N + b, m); this.blocks.push(m); this.ball.add(m);
     });
     this.meshOf = this.like.map(f => kind.get(f.a * N + f.b));
-    this.props = world.props.map(g => { if (!g) return null; const m = new THREE.InstancedMesh(g, world.propMat, grid.C + 4); m.frustumCulled = false; m.count = m.fix = 0; this.ball.add(m); return m; });
     // face basis, neighbours and prop stand for every cell
     this.basis = this.like.map(f => new THREE.Matrix4().makeBasis(V(...f.r), V(...f.u), V(...f.n)));
     this.by = grid.frames.map(f => [grid.fwd(f, 1), grid.fwd(f, -1), grid.right(f, 1), grid.right(f, -1)].map(h => grid.id(h)));
-    this.stand = grid.frames.map((f, k) => { const d = dirOf(N, f, .5, .5, V()); return { d, q: new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(k) * 6.28)) }; });
+    this.stand = grid.frames.map((f, k) => { const d = dirOf(N, f, .5, .5, V()); return { d, q: new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(k) * 6.28)), room: Math.min(...[[0, .5], [1, .5], [.5, 0], [.5, 1]].map(e => dirOf(N, f, e[0], e[1], _d).distanceTo(d))) }; });
     // falling piece, its ghost, the gaps to fill
     const pn = SHAPE.pts.length * 4, pg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) pg.setAttribute(k, new THREE.BufferAttribute(new Float32Array(pn * 3), 3));
     this.piece = new THREE.Mesh(pg, world.pieceMat); this.piece.frustumCulled = false; this.ball.add(this.piece); this.shape = [0, 1, 2, 3].map(() => [V(), V(), V(), V()]); this.mid = V();
     this.ghost = this.frames(4, '#fff6dc'); this.gaps = this.frames(20, '#ffd23a');
     // the landing place again, faint and through everything, so a hill in front never hides it
     const thru = new THREE.Mesh(this.ghost.geometry, new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: .34, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, depthTest: false })); thru.frustumCulled = false; this.ghost.add(thru); this.thru = thru;
-    this.casts = [...this.blocks, ...this.props.filter(Boolean), this.piece];
+    // the rival's landmark rides the pole of the band both worlds open with
+    const o = grid.fwd(grid.frames[0], 1), under = -1; this.mark = new THREE.Mesh(world.sphere, world.propMat); this.mark.visible = false; this.ball.add(this.mark); this.markDir = V(...o.u).multiplyScalar(under);
+    this.markOn = this.stand.map((s, c) => [c, s.d.dot(this.markDir)]).filter(e => e[1] > (N === 4 ? .9 : .97)).map(e => e[0]); this.mark.quaternion.setFromUnitVectors(UP, this.markDir);
     this.rocks = new THREE.InstancedMesh(world.rockGeo, world.rockMat, 80); this.rocks.frustumCulled = false; this.root.add(this.rocks);
     this.chunks = new THREE.InstancedMesh(world.chunkGeo, world.chunkMat, 120); this.chunks.setColorAt(0, COL[1]); this.chunks.frustumCulled = false; this.ball.add(this.chunks);
     this.bits = []; this.sparks = new Sparks(world.glow); this.ball.add(this.sparks.o);
-    this.trail = new Sparks(world.glow, 260); this.root.add(this.trail.o);
+    this.trail = new Sparks(world.glow, 420); this.root.add(this.trail.o);
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(.13, .3, 4), new THREE.MeshBasicMaterial({ color: '#ffc531' })); this.root.add(this.arrow);
-    this.reset();
+    this.dress(); this.reset();
   }
-  reset() { this.anim = new Map(); this.grow = new Float32Array(this.g.C).fill(1); this.land = null; this.kick = 0; this.kv = 0; this.q = null; this.heat = 0; this.rev = -1; this.lean = null; this.held = null; this.lay = 0; this.gk = -1; this.tall = 1.4; this.peak = 1; this.busy = false; this.lit = []; this.beat = new Map(); this.root.visible = true; this.bits.length = 0; this.hot = []; }
+  // the land pieces: the modelled ones when their file is here, the drawn ones until then
+  dress() {
+    const { kit } = this.w, C = this.g.C; if (this.props) for (const m of new Set(this.props)) if (m) { m.removeFromParent(); m.dispose(); }
+    const make = m => { m.frustumCulled = false; m.count = m.fix = 0; this.ball.add(m); return m; }, all = kit && make(kit.field(C + 4));
+    this.props = this.w.props.map(g => g && (all || make(new THREE.InstancedMesh(g, this.w.propMat, C + 4)))); this.flora = [...new Set(this.props.filter(Boolean))];
+    if (kit) { this.rocks.geometry = kit.one('meteor'); this.rocks.material = kit.solid; }
+    this.casts = [...this.blocks, ...this.flora, this.piece, this.mark]; this.cast = null; this.held = null; this.rev = -1; this.crown(this.who);
+  }
+  crown(id) { this.who = id; this.wide = id === 'pip' ? .92 : .8; const { kit } = this.w; this.crowned = !!(kit && id && kit.head[id]); if (this.crowned) { this.mark.geometry = kit.one(id); this.mark.material = kit.solid; } this.mark.visible = this.crowned; this.rev = -1; }
+  // how big a piece may stand on a cell and still never lean over the next one
+  fit(c) { return this.w.kit ? this.stand[c].room / REACH : (3.4 / this.N) * .44; }
+  reset() { if (this.loose) { this.loose = false; this.core.scale.setScalar(.985); this.air.visible = true; this.mark.visible = this.crowned; } this.anim = new Map(); this.grow = new Float32Array(this.g.C).fill(1); this.land = null; this.kick = 0; this.kv = 0; this.q = null; this.heat = 0; this.rev = -1; this.lean = null; this.held = null; this.lay = 0; this.gk = -1; this.tall = 1.4; this.peak = 1; this.busy = false; this.lit = []; this.beat = new Map(); this.root.visible = true; this.bits.length = 0; this.hot = []; }
   frames(n, color) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * CRUSH.length * 3), 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; this.ball.add(m); return m;
   }
-  setFrames(mesh, list, F = FRAME) {                 // list of [corners, layer]
+  setFrames(mesh, list, F = FRAME) {                 // list of [corners, layer, and a shape of its own if it has one]
     const P = mesh.geometry.attributes.position.array; let k = 0;
-    for (const [c, l] of list) { const r = Math.pow(Q, l) * 1.012; for (const p of F) { bil(c, p[0], p[1], _c).multiplyScalar(r); _c.toArray(P, k); k += 3; } }
+    for (const [c, l, own] of list) { const r = Math.pow(Q, l) * 1.012; for (const p of own || F) { bil(c, p[0], p[1], _c).multiplyScalar(r); _c.toArray(P, k); k += 3; } }
     mesh.geometry.setDrawRange(0, k / 3); mesh.geometry.attributes.position.needsUpdate = true; mesh.visible = k > 0;
   }
   events(p) {
     const C = this.g.C;
     for (const e of p.ev) {
       if (e.e === 'lock') {
-        for (const [l, c] of e.put) { this.anim.set(l * C + c, { from: Math.log(Math.pow(Q, l) + Math.max(0, e.from - l) * LIFT) / LQ, t: 0, d: e.from - l > .5 ? .1 : .01 }); this.grow[c] = .3; this.burst(c, l, COL[e.land], 4, .5); }
+        for (const [l, c] of e.put) { this.anim.set(l * C + c, { from: Math.log(Math.pow(Q, e.l) + Math.max(0, e.from - e.l) * LIFT) / LQ, t: 0, d: (e.from - e.l > .5 ? .1 : .01) + (e.l - l) * .05 }); this.grow[c] = .3; this.burst(c, l, COL[e.land], 4, .5); }
         this.kv -= e.from - e.l > 1 ? 2.6 : 1.1;
       } else if (e.e === 'rock') {
         this.anim.set(e.l * C + e.id, { from: e.l + 1.2, t: 0, d: .07 }); this.grow[e.id] = -.05; this.burst(e.id, Math.min(e.l, MAX - 1), EMBER, 9, 1.3); this.kv -= 1.5; this.w.shake = Math.max(this.w.shake, .5);
@@ -247,19 +301,40 @@ class Ball {
     }
     for (const m of this.blocks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
     // props on whatever is on top
-    for (const m of this.props) if (m) m.count = 0;
+    for (const m of this.flora) m.count = 0;
+    if (this.crowned) { let t = 0; for (const c of this.markOn) t = Math.max(t, p.top(c)); const r = Math.pow(Q, t); this.mark.position.copy(this.markDir).multiplyScalar(r * .985); this.mark.scale.setScalar(r * this.wide); }
     for (let c = 0; c < C; c++) {
-      const t = p.top(c); if (!t) continue; const i = (t - 1) * C + c, m = this.props[p.cells[i]], an = A.get(i); if (an && this.grow[c] < .3) { this.grow[c] = Math.min(this.grow[c], 0); continue; }
+      const t = p.top(c); if (!t || this.crowned && this.markOn.includes(c)) continue; const i = (t - 1) * C + c, m = this.props[p.cells[i]], an = A.get(i); if (an && this.grow[c] < .3) { this.grow[c] = Math.min(this.grow[c], 0); continue; }
       if (!an && this.grow[c] < 1) { this.grow[c] = Math.min(1, this.grow[c] + dt * 3.2); more = true; } const k = this.grow[c]; if (k <= 0) continue;
-      const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), r = Math.pow(Q, an ? an.y + 1 : t), z = r * e * (3.4 / N) * .44 * (gone && gone.has(i) ? 1 - cp : 1);
-      m.setMatrixAt(m.count++, _m.compose(_a.copy(this.stand[c].d).multiplyScalar(r * 1.004), this.stand[c].q, _s.set(z, z, z)));
+      const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), r = Math.pow(Q, an ? an.y + 1 : t), z = r * e * this.fit(c) * (gone && gone.has(i) ? 1 - cp : 1);
+      if (m.pick) m.pick(m.count, p.cells[i], hash(c * 3.7 + 2)); m.setMatrixAt(m.count++, _m.compose(_a.copy(this.stand[c].d).multiplyScalar(r * 1.004), this.stand[c].q, _s.set(z, z, z)));
     }
-    for (const m of this.props) if (m) { m.fix = m.count; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
+    for (const m of this.flora) { m.fix = m.count; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
     for (const [i, an] of A) if (an.done || !p.cells[i]) { A.delete(i); more = true; }
     return more;
   }
+  // the lost world comes apart: k 0 whole, 1 nothing left. Outer blocks go first, each turning over, glowing, then drawn to the star (pull)
+  shatter(p, k, pull) {
+    const C = this.g.C, peak = Math.max(1, this.peak); for (const m of this.blocks) m.count = 0; for (const m of this.flora) m.count = 0;
+    const part = (i, l, c, u) => {                    // how a loose part has moved: into _m
+      const z = Math.pow(1 - u, .5) * (1 + .25 * Math.sin(u * Math.PI)), o = Math.pow(Q, l + .5), d = this.stand[c].d, h = hash(i * 3.1) - .5, g = hash(i * 5.7) - .5;
+      _a.copy(d).multiplyScalar(o * (1 + u * 1.1)).addScaledVector(pull, u * u * 2.4); _a.x += h * u * 2.2; _a.y += g * u * 2.2;
+      _s.set(h, g, .4).normalize(); _q.setFromAxisAngle(_s, u * (3 + h * 5)); _m.compose(_a, _q, _s.set(z, z, z)); return _m.multiply(_n.makeTranslation(-d.x * o, -d.y * o, -d.z * o));
+    };
+    for (let i = 0; i < p.cells.length; i++) {
+      const v = p.cells[i]; if (!v) continue; const c = i % C, l = (i - c) / C, u = clamp((k - (1 - (l + 1) / peak) * .34 - hash(i * 2.3) * .22) / .44); if (u >= 1) continue;
+      const m = this.meshOf[c], s = Math.pow(Q, l), top = p.top(c) === l + 1; part(i, l, c, u);
+      if (top && !(this.crowned && this.markOn.includes(c))) { const t = this.props[v], z = s * Q * this.fit(c) * (1 - u); if (t.pick) t.pick(t.count, v, hash(c * 3.7 + 2)); t.setMatrixAt(t.count++, _w.compose(_a.copy(this.stand[c].d).multiplyScalar(s * Q * 1.004), this.stand[c].q, _s.set(z, z, z)).premultiply(_m)); }
+      m.setMatrixAt(m.count, _m.multiply(this.basis[c]).multiply(_n.makeScale(s, s, s)));
+      _k.copy(COL[v]).lerp(EMBER, clamp(u * 3)).multiplyScalar(1 + 1.6 * Math.sin(Math.min(1, u * 1.6) * Math.PI)); m.setColorAt(m.count++, _k);
+    }
+    for (const m of this.blocks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+    for (const m of this.flora) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
+    if (this.crowned) { const u = clamp(k / .4), r = Math.pow(Q, peak); this.mark.visible = u < 1; this.mark.position.copy(this.markDir).multiplyScalar(r * (.985 + u)); this.mark.scale.setScalar(r * this.wide * (1 - u)); }
+    this.core.scale.setScalar(.985 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(k / .86), 1.7)))); this.core.material.uniforms.heat.value = 1 + k * 5; this.air.visible = k < .3; this.loose = true;
+  }
   shimmer(T) {
-    for (const o of this.lit) { let w = 0; for (const k of o.k) w = Math.max(w, Math.pow(.5 + .5 * Math.sin(k - T * 5), 6)); const P = o.m.instanceColor.array, j = o.j * 3, u = 1 + w * .5; P[j] = o.r * u + w * .5; P[j + 1] = o.g * u + w * .36; P[j + 2] = o.b * u + w * .1; o.m.instanceColor.needsUpdate = true; }
+    for (const o of this.lit) { let w = 0; for (const k of o.k) w = Math.max(w, Math.pow(.5 + .5 * Math.sin(k - T * (this.ready ? 11 : 5)), this.ready ? 2 : 6)); const P = o.m.instanceColor.array, j = o.j * 3, u = 1 + w * .5; P[j] = o.r * u + w * .5; P[j + 1] = o.g * u + w * .36; P[j + 2] = o.b * u + w * .1; o.m.instanceColor.needsUpdate = true; }
   }
   cor(c) { const k = this.cc || (this.cc = []); return k[c] || (k[c] = corners(this.N, this.g.frames[c])); }
   // the same four corners, counted from the way this copy of the cell is facing
@@ -271,9 +346,9 @@ class Ball {
   }
   stepPiece(p, dt) {
     const cur = p.cur, M = this.piece;
-    if (!cur) { M.visible = this.ghost.visible = false; if (this.held) { const m = this.props[PIECES[this.held.type].land]; m.count = m.fix; m.visible = m.count > 0; } this.held = null; this.gk = -1; return; }
+    if (!cur) { M.visible = this.ghost.visible = false; if (this.held) { const m = this.props[PIECES[this.held.type].land]; m.count = m.fix; m.visible = m.count > 0; } this.held = null; this.gk = -1; this.crush = false; this.ready = 0; return; }
     const n = cur.cells.length, land = PIECES[cur.type].land, fresh = this.held !== cur, S = SHAPE.pts, sn = S.length, lay = this.lay = p.landing(), lean = this.lean;
-    if (fresh) { if (this.held) for (const m of this.props) if (m) { m.count = m.fix; m.visible = m.count > 0; } this.held = cur; this.fly = cur.alt; this.sc = Math.pow(Q, lay); }
+    if (fresh) { if (this.held) for (const m of this.flora) { m.count = m.fix; m.visible = m.count > 0; } this.held = cur; this.fly = cur.alt; this.sc = Math.pow(Q, lay); }
     if (lean) this.step1(p); const B = lean && this.toC.length === n ? this.toC : null, rate = fresh ? 1 : 1 - Math.exp(-dt * (lean ? 30 : 26)); let far = fresh ? 1 : 0;
     this.mid.set(0, 0, 0);
     for (let i = 0; i < n; i++) {
@@ -290,12 +365,15 @@ class Ball {
     if (fresh) { const K = G.attributes.color.array, co = COL[land]; for (let k = 0; k < 4 * sn; k++) { const s = SHAPE.shade[k % sn]; K[k * 3] = co.r * s; K[k * 3 + 1] = co.g * s; K[k * 3 + 2] = co.b * s; } G.attributes.color.needsUpdate = true; }
     M.visible = true; M.scale.setScalar(this.sc); M.position.copy(this.mid).multiplyScalar(Math.max(0, this.fly - lay) * LIFT);
     // its own land rides on it, drawn with the same things already growing on the ground
-    const m = this.props[land], z = this.sc * Q * (3.4 / this.N) * .44; m.count = m.fix;
-    for (let i = 0; i < n; i++) { _d.set(0, 0, 0); for (const v of this.shape[i]) _d.add(v); _d.normalize(); _q.setFromUnitVectors(UP, _d).multiply(_r.setFromAxisAngle(UP, hash(cur.type * 5 + i) * 6.28)); m.setMatrixAt(m.count++, _m.compose(_e.copy(_d).multiplyScalar(this.sc * Q * 1.004).add(M.position), _q, _s.set(z, z, z))); }
+    const m = this.props[land], z0 = this.sc * Q; m.count = m.fix;
+    for (let i = 0; i < n; i++) { _d.set(0, 0, 0); for (const v of this.shape[i]) _d.add(v); _d.normalize(); _q.setFromUnitVectors(UP, _d).multiply(_r.setFromAxisAngle(UP, hash(cur.type * 5 + i) * 6.28)); const z = z0 * this.fit(cur.cells[i].id); if (m.pick) m.pick(m.count, land, hash(cur.type * 5 + i + .5)); m.setMatrixAt(m.count++, _m.compose(_e.copy(_d).multiplyScalar(this.sc * Q * 1.004).add(M.position), _q, _s.set(z, z, z))); }
     m.visible = true; m.instanceMatrix.needsUpdate = true;
-    // the outline stands on the very cells it will land on
-    let key = lay; for (const c of cur.cells) key = key * 151 + c.id; const crush = lay >= MAX;
-    if (key !== this.gk) { this.gk = key; this.setFrames(this.ghost, cur.cells.map(c => [this.cor(c.id), Math.min(lay, MAX)]), crush ? CRUSH : FRAME); this.ghost.material.color.set(crush ? '#ff3b22' : '#fff6dc'); this.thru.material.color.copy(this.ghost.material.color); this.thru.material.opacity = crush ? .75 : .34; }
+    // the outline lies on the ground each block will come to rest on. Gold: this drop closes a band. A red cross: that block is crushed
+    let key = lay; for (const c of cur.cells) key = key * 151 + c.id;
+    if (key !== this.gk || this.gv !== p.rev) {
+      this.gk = key; this.gv = p.rev; const at = p.rest(), g = this.ghost.material, t = this.thru.material; this.crush = at.some(([l]) => l >= MAX); this.ready = p.closes().length;
+      this.setFrames(this.ghost, at.map(([l, c]) => [this.cor(c), l, l >= MAX ? CRUSH : FRAME])); g.color.set(this.crush ? '#ff3b22' : this.ready ? '#ffc21a' : '#fff6dc'); t.color.copy(g.color); t.opacity = this.crush ? .75 : this.ready ? .6 : .34;
+    }
     this.ghost.visible = true;
   }
   face(f, out) {                                 // the turn that brings frame f to the front of the world, heading up the screen
@@ -314,16 +392,17 @@ class Ball {
   }
   /* Incoming meteors need no state of their own: each one's place comes from its
      countdown. Fly over from the rival, ring the planet, then dive at the cell. */
+  rockAt(p, m, i, t, from, x) {
+    const h = hash(m.id + i * 3.3), a = t * 1.5 + h * 6.28 + i * .4, rad = Math.max(2.25, this.tall + .55) + h * .35, go = clamp((TUNE.flight - t + i * .05) / 1.5), dive = clamp(1 - t / .42);
+    _b.set(Math.cos(a) * rad, Math.sin(a) * rad * .28 + .5 + (h - .5) * .25, Math.sin(a) * rad * -.9); x.copy(from).lerp(_b, 1 - Math.pow(1 - go, 2)); x.y += Math.sin(go * Math.PI) * 1.2 * (go < 1 ? 1 : 0);
+    if (dive > 0) { _d.copy(this.stand[m.id].d).applyQuaternion(this.ball.quaternion); x.lerp(_d.multiplyScalar(Math.pow(Q, p.top(m.id) + 1.2)), dive * dive); }
+    return go < 1 || dive > 0;
+  }
   stepRocks(p, T, dt, from, tick) {
-    const n = Math.min(80, p.incoming.length), F = TUNE.flight, x = _a, o = _b, d = _d; if (!n) { this.rocks.visible = false; return; }
+    const n = Math.min(80, p.incoming.length), x = _a, few = n < 14; if (!n) { this.rocks.visible = false; return; }
     for (let i = 0; i < n; i++) {
-      const m = p.incoming[i], h = hash(m.id + i * 3.3), a = m.t * 1.5 + h * 6.28 + i * .4, rad = Math.max(2.25, this.tall + .55) + h * .35;
-      o.set(Math.cos(a) * rad, Math.sin(a) * rad * .28 + .5 + (h - .5) * .25, Math.sin(a) * rad * -.9);
-      const go = clamp((F - m.t + i * .05) / 1.5), dive = clamp(1 - m.t / .42);
-      x.copy(from).lerp(o, 1 - Math.pow(1 - go, 2)); x.y += Math.sin(go * Math.PI) * 1.2 * (go < 1 ? 1 : 0);
-      if (dive > 0) { d.copy(this.stand[m.id].d).applyQuaternion(this.ball.quaternion); x.lerp(d.multiplyScalar(Math.pow(Q, p.top(m.id) + 1.2)), dive * dive); }
-      const z = .11 + h * .06; this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromEuler(_u.set(T * 3 + h * 9, T * 2, h * 5)), _s.set(z, z, z)));
-      if (tick && (i + this.w.tick) % 2 === 0) this.trail.add(x, STILL, this.w.fire, go < 1 || dive > 0 ? .5 : .26, go < 1 || dive > 0 ? .4 : .22);
+      const m = p.incoming[i], h = hash(m.id + i * 3.3), z = .12 + h * .06, fast = this.rockAt(p, m, i, m.t, from, x); this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromEuler(_u.set(T * 3 + h * 9, T * 2, h * 5)), _s.set(z, z, z)));
+      if (tick && (i + this.w.tick) % 2 === 0) for (let k = 0; k < (fast && few ? 3 : 1); k++) { if (k) this.rockAt(p, m, i, m.t + k * dt * .67, from, x); this.trail.add(x, STILL, this.w.fire, fast ? .46 - k * .04 : .26, fast ? .4 : .24); }   // a fast one leaves an unbroken tail, not beads
     }
     this.rocks.count = n; this.rocks.visible = true; this.rocks.instanceMatrix.needsUpdate = true;
   }
@@ -371,13 +450,14 @@ export class World {
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
     this.rockMat = new THREE.MeshStandardMaterial({ color: '#6a4a58', emissive: '#ff3c08', emissiveIntensity: .22, roughness: .8, flatShading: true }); this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
     this.chunkMat = new THREE.MeshStandardMaterial({ roughness: .5, emissive: '#ffb040', emissiveIntensity: .35 }); this.chunkGeo = new THREE.BoxGeometry(1, 1, 1);
-    const s = this.scene; s.add(new THREE.HemisphereLight('#a9b4ff', '#5a2140', 1.35));
-    const k = this.key = new THREE.DirectionalLight('#fff0d8', 3.1); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
+    const s = this.scene; s.add(new THREE.HemisphereLight('#cfc4ff', '#7a2c34', 1.45));
+    const k = this.key = new THREE.DirectionalLight('#ffe9c4', 3.5); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
     this.star = new THREE.Mesh(this.sphere, starMat()); this.star.renderOrder = 1; s.add(this.star);
     this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); Object.assign(this.tail.mat, { blending: THREE.NormalBlending, premultipliedAlpha: true, fragmentShader: this.tail.mat.fragmentShader.replace('vec4(vC,1.)', 'vec4(vC,min(1.,vC.r))') }); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
     this.halo = [['#ffb14a', 5.2, .95], ['#ff5a2a', 11, .5], ['#ff3f6a', 20, .22]].map(([c, z, o]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData = { z, o }; s.add(m); return m; });
     this.sky(); this.balls = []; this.flash = 0;
+    fetch('./art/pieces.bin?v=20261229d').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => { this.kit = new Kit(b); this.balls.forEach(b => b.dress()); }).catch(() => { this.kit = null; });
   }
   sky() {
     const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -389,7 +469,7 @@ export class World {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('size', new THREE.BufferAttribute(z, 1));
     this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { map: { value: this.glow }, k: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float size;attribute vec3 color;varying vec3 c;uniform float k;void main(){c=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*2.2*k;}', fragmentShader: 'uniform sampler2D map;varying vec3 c;void main(){gl_FragColor=vec4(c,1.)*pow(texture2D(map,gl_PointCoord).a,.8);}' })); this.stars.frustumCulled = false; this.scene.add(this.stars);
   }
-  setMatch(m) { if (!this.balls.length || this.balls[0].N !== m.grid.N || this.balls.length !== m.p.length) { this.balls.forEach(b => b.free()); this.balls = m.p.map((p, i) => { const b = new Ball(this, m.grid, i); this.scene.add(b.root); return b; }); } this.balls.forEach(b => { b.g = m.grid; b.reset(); }); this.flash = 0; this.burst = 0; this.boom.left = 0; if (this.pace.start()) this.size(this.W, this.H); }
+  setMatch(m) { if (!this.balls.length || this.balls[0].N !== m.grid.N || this.balls.length !== m.p.length) { this.balls.forEach(b => b.free()); this.balls = m.p.map((p, i) => { const b = new Ball(this, m.grid, i); this.scene.add(b.root); return b; }); } this.balls.forEach(b => { b.g = m.grid; b.reset(); b.crown(b.i && m.bot ? m.bot.r.id : b.i && m.bots ? this.guest : null); }); this.flash = 0; this.burst = 0; this.boom.left = 0; if (this.pace.start()) this.size(this.W, this.H); }
   // at most 1.6 million pixels, less by the quality step; the last steps soften and then drop the shadows
   size(w, h) {
     if (!w) return; const q = this.pace.q, k = this.key; this.W = w; this.H = h; this.dpr = Math.max(.7, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(1.6e6 / (w * h))) * Math.pow(.92, q / 2));
@@ -431,7 +511,7 @@ export class World {
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
-      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * 1.4); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .8); });
+      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * .5); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .2); });
       this.rim.position.copy(sp);
       const mine = m.p.length > 1 ? Y.off.copy(rp) : Y.off.set(4, 9, -12);
       for (let i = 0; i < this.balls.length; i++) {
@@ -439,10 +519,11 @@ export class World {
         if (fall && calm && fall.i === i) { const k = fall.k, q = k * k * (3 - 2 * k); pos.lerp(sp, q).add(Y.v.set(1, .2, 0).applyQuaternion(cam.quaternion).multiplyScalar((own ? (port ? 1.5 : 5) : (port ? 1.2 : -4)) * Math.sin(q * Math.PI))); s = 1 - .3 * q; hide = k >= 1; }
         if (scene) {
           Y.w.copy(b.root.position); const small = base * .5 / b.tall;
-          // it comes up from below, once round the star and down onto its face, whole and in sight until the moment it goes in
+          // it comes up from below, once round the star and down onto its face, coming apart on the last leg until nothing is left
           if (fall.i === i) {
             const u = clamp((fall.k - .22) / .78), size = u => small * ((port ? 1.02 : 1.25) - (port ? .3 : .55) * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - .62 * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
             at(u, Y.v); pos.lerp(Y.v, e); s += (size(u) - s) * e; hide = fall.k >= 1;
+            if (vi === 0 && fall.k > BREAK && !hide) { Y.w.copy(sp).sub(pos).normalize().applyQuaternion(_q.copy(b.ball.quaternion).invert()); b.shatter(m.p[i], clamp((fall.k - BREAK) / (.985 - BREAK)), Y.w); }
             // the burning tail is laid along the way it has just come
             const n = this.tail.n; for (let j = 0; j < n; j++) { const t = this.tail.p[j], w = u - .012 * (j + 1); t.v.set(0, 0, 0); t.m = 1; t.l = w > 0 && !hide ? e * e * e * (1 - j / n) : 0; if (t.l > 0) { at(w, t.x).sub(Y.v).multiplyScalar(e).add(pos); t.x.addScaledVector(Y.dir, size(u) * b.tall * .6); t.s = size(u) * b.tall * (2.5 - 1.5 * j / n); t.c.copy(BURN); } } this.tail.left = 1; this.tail.step(0);
           }

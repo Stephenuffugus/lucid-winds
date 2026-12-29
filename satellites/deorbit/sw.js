@@ -12,16 +12,17 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "deorbit-shell-20261229c";
+const SHELL_VERSION = "deorbit-shell-20261229d";
 const SFX_CACHE     = "deorbit-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./game.js?v=20261229c",
-  "./engine.js?v=20261229c",
-  "./world.js?v=20261229c",
+  "./game.js?v=20261229d",
+  "./engine.js?v=20261229d",
+  "./world.js?v=20261229d",
+  "./art/pieces.bin?v=20261229d",
   "./lib/three.module.min.js",
   "./lib/unbounded.woff2",
   "./privacy.html",
