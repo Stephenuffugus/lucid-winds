@@ -1,7 +1,7 @@
 # DEORBIT, handoff for the codespace
 
 Stephen's brother's idea, 29 Dec 2026. Built in one chat session on branch `deorbit-dec29`.
-Status: playable v0.1, stamp 20261229d. Step 2 (thumb, frame cost, framing) is built and not yet tried on a real phone: see `PLAY.md` and `LOOK.md`.
+Status: playable v0.1, stamp 20261229d. Step 2 (thumb, frame cost, framing) and step 3 (modelled art) are built and not yet tried on a real phone: see `PLAY.md` and `LOOK.md`. Next is step 4, the music.
 
 **The idea, in Stephen's words:** "a Tetris game where the playing board is a planet like a sphere and you have to connect the pieces just like in Tetris in order to remove them. But then you send blocks to your opponent's planet ... the more the mass increases of your opponent's planet and it causes new blocks to fall down on their planet faster and one of the planet reaches the critical mass. It goes out of orbit and crashes into a star and that's how you lose."
 
@@ -14,6 +14,7 @@ Any static server on this folder. No build step, no dependencies beyond `lib/`.
 |---|---|
 | `engine.js` | All rules, bots, tuning (`TUNE`, `RIVALS`, `PIECES`). No DOM, seeded, runs in node |
 | `world.js` | three.js drawing. Reads engine state and events, never writes to it |
+| `tools/pieces.py` | Every modelled piece, built by script in Blender and packed into `art/pieces.bin` |
 | `game.js` | Input, HUD, synth sound, match flow, saves (`localStorage deorbit.v1`) |
 
 ## Rules as built
@@ -33,14 +34,14 @@ World: 129 to 187 s average match by pairing. Moonlet 73 to 101 s. Giant 168 to 
 ## Next, in order
 1. **Stephen and his brother play it.** Drag direction, fall speed and Pip's pace are guesses until then.
 2. **Online duel.** The engine is ready: each phone runs its own planet from a shared seed and sends only `{lock, clear, send, load}` events; `receive(n)` is the whole attack interface. Use the studio's existing party or rt service.
-3. **Art, see below.** 4. A real music track in place of the synth pulse. 5. More rivals with their own look.
+3. A real music track in place of the synth pulse. 4. More rivals.
 
-## Art for Blender or Meshy
-The game draws everything in code today, so each of these is a swap, not a blocker. Low poly, flat shaded, saturated, chunky enough to read at 30 px, no text.
-- **Seven land toppers**, replacing `props()` in `world.js`: ocean whitecaps, jungle pines, desert cactus, crystal spires, ice peaks, clay mesa, blossom tree. 2 or 3 variants each. Under 200 triangles, base on y = 0, fits a 0.6 wide by 0.6 tall unit, vertex colors, one material. They are instanced, up to 150 per kind per planet.
-- **Meteor block topper** and **flying meteor**, under 150 triangles.
-- **Rival faces or landmarks:** Pip mossy, Cinder volcanic, Boreal ice, Umbra dark. One hero piece per planet that rides the pole of the opening band.
-- Blocks themselves must stay generated: every cell of the ball is a different shape.
+## The art
+- 21 land toppers (seven lands, three each), two meteor toppers, one flying meteor, four landmarks. All in `art/pieces.bin`, one draw per world.
+- To change one: edit its function in `tools/pieces.py`, then `blender -b -P tools/pieces.py -- art/pieces.bin pip=<moss house .glb from the private vault>,1300`, look at it with `blender -b -P tools/table.py -- art/pieces.bin out.png`, and raise the stamp. Without `pip=` the script makes its own simpler house.
+- Limits: a land under 200 triangles, base on 0, inside 0.6 by 0.6, never over the edge of its block.
+- If the file does not load, `props()` in `world.js` draws the old simple pieces. Keep it.
+- Blocks themselves stay generated: every cell of the ball is a different shape.
 
 ## Wiring
 - Dev gate, embed protocol, music unlocks, PWA and exit button are in. `sw.js` and its `?v=` bump together.
@@ -50,6 +51,6 @@ The game draws everything in code today, so each of these is a swap, not a block
 ## Watch
 - **Never say Tetris** in the name, card, store text or tags. That company enforces its name and look hard. The round board, own piece set (nine, two of them three cells) and own colors were chosen partly for that. Not legal advice; get it checked before a paid release.
 - At the 8 corners of the cube three cells meet, so a piece can pinch and lose a cell. Intended.
-- Tested in headless desktop Chrome with emulated touch only. Frame rate on a real phone is unmeasured: open the page with `?fps=1` on the phone, and `?fps=1&worst=tall` (or `giant`, `meteors`, `two`) for the heaviest moments. `Pace` in `world.js` lowers quality in small steps, never raises it inside a match.
+- Tested in headless desktop Chrome with emulated touch only. Frame rate on a real phone is unmeasured: open the page with `?fps=1` on the phone, and `?fps=1&worst=tall` (or `giant`, `meteors`, `two`) for the heaviest moments. `?sounds=1` plays every sound in turn. `Pace` in `world.js` lowers quality in small steps, never raises it inside a match.
 - `p.rev` in `engine.js` must go up whenever a block comes or goes: the renderer only rebuilds a planet when it changed.
 - Every drag number is in `FEEL` at the top of `game.js`; what each promises, with its measurements, is in `PLAY.md`.

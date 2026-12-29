@@ -19,7 +19,7 @@ if (!only || only === 'phone') {
   await p.evaluate(() => window.__deorbit.m.p[0].drop()); for (let k = 0; k < 40 && await p.evaluate(() => window.__deorbit.m.p[0].state !== 'clear'); k++) await run(p, .034);
   for (const k of ['b', 'c', 'd', 'e', 'f', 'g', 'h']) { await run(p, .13); await shot(p, '5-' + k); }
   await p.evaluate(() => { window.__deorbit.m.p[0].receive(12); }); await run(p, 2.2); await shot(p, '6-meteors');
-  await p.evaluate(() => { const q = window.__deorbit.m.p[0]; q.dense += 60; }); for (let k = 1; k < 13; k++) { await run(p, .3); await shot(p, '7-' + String(k).padStart(2, '0')); } await run(p, 4.5); await shot(p, '8-over');
+  await p.evaluate(() => { const q = window.__deorbit.m.p[0]; q.dense += Math.ceil(q.crit() * 1.02); }); for (let k = 1; k < 13; k++) { await run(p, .3); await shot(p, '7-' + String(k).padStart(2, '0')); } await run(p, 4.5); await shot(p, '8-over');
 }
 if (!only || only === 'touch') {
   const p = await open(390, 844, true), cdp = await p.context().newCDPSession(p); let bad = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) bad++; };

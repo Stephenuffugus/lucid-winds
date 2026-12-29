@@ -508,7 +508,7 @@ export class World {
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
-      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * 1.4); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .8); });
+      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * 1.4); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .8); });
       this.rim.position.copy(sp);
       const mine = m.p.length > 1 ? Y.off.copy(rp) : Y.off.set(4, 9, -12);
       for (let i = 0; i < this.balls.length; i++) {

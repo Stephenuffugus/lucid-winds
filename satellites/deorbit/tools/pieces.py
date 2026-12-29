@@ -1,6 +1,6 @@
 # Every land piece, landmark and meteor of Deorbit, modelled by script and packed in one file.
 #   blender -b -P tools/pieces.py -- art/pieces.bin [id=file.glb,most triangles ...]
-# The file in the game is made with pip=<the bought moss house>,1450 ; without it pip() below is used.
+# The file in the game is made with pip=<the bought moss house>,1300 ; without it pip() below is used.
 # Low poly, flat faces. The soft shadow is cast here with rays and kept in the corner colours,
 # so the game needs no texture and one draw for all of it.
 # File: 'DEO1', u32 length of the JSON head, the head {id:[first corner, corners]}, then per corner

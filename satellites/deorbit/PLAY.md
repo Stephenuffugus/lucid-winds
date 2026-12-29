@@ -1,9 +1,9 @@
-LEFT FOR THE TESTS: the commit that raised the stamp to 20261229c, 6 pictures and a five frame strip of the crash, HOW.md
-FAULTS LEFT: no real phone has run it; the four heaviest moments and the sideways crash have not been seen in a picture; the cost numbers below are worked out from the code, not read from the renderer; the second Next piece is small; no person has listened to the sound.
+LEFT FOR THE TESTS: the last commit on this branch, 7 pictures, HOW.md
+FAULTS LEFT: no real phone has run it; no person has listened to the sound; the frame timing tool gave no numbers; the pieces have not been photographed alone in the game's own renderer; small meteors far away read as speckled stones.
 
 **The game in one sentence:** spin a small round world under falling lands, close a band right round it, and bury the other world until it drops into the star.
 
-**Deepen, not redo.** The idea and the rules stand. This pass is about the thumb, the cost of a frame, and five faults of framing.
+**Deepen, not redo.** The idea and the rules stand. The first pass was about the thumb, the cost of a frame and the framing. This one gives every land, meteor and rival a modelled shape.
 
 ## What was dull or wrong, and what it is now
 - The planet turned a step after the finger. It now moves with the finger from the first pixels and settles on the outline.
@@ -13,6 +13,16 @@ FAULTS LEFT: no real phone has run it; the four heaviest moments and the sideway
 - A piece that would be crushed gave no warning. Its outline is now red with a cross, with one short line of words.
 - The crash was small, over an empty screen. The camera now flies to the star, the lost world goes once round it with a burning tail, and the winner stays whole at the upper left.
 - Hold and Next now sit level.
+
+## The art pass: each land is known by its shape
+- The lands were small drawn cones and boxes, told apart by colour only. There are now 21 modelled pieces, three for each land, and each land keeps its own outline in a grey picture 30 px wide.
+- Meteor blocks looked like dark lands. They are now broken rock with fire inside, in two shapes, and the flying meteor is the same rock whole, with a tail that does not break up into dots.
+- The four rivals differed by name only. Each now carries its own landmark on one block of its world.
+- Pieces stay inside their own block, so a gap in a nearly full band stays open to the eye. Gold rings mark the last gaps.
+- The lost world used to sink into the star whole. It now comes apart block by block and burns until nothing is left.
+- In a two player match the meteor words stood over the towers. They now stand clear. The second Next piece is bigger.
+- The result screen no longer greys the star out.
+- Everything comes in one file, read once. If that file does not arrive the old drawn pieces stay and the game plays on (tried with the file taken away: no errors).
 
 ## The thumb, measured by scripted touches (`node test/shots.mjs <dir> touch`), not by a hand
 | What was tried | What happened |
@@ -31,18 +41,17 @@ FAULTS LEFT: no real phone has run it; the four heaviest moments and the sideway
 
 All these numbers live in `FEEL` in `game.js`.
 
-## The cost of a frame, worked out by hand from the code
-Not measured: the browser run that would have read these from the renderer was not made. Treat them as estimates.
-| | before | after |
-|---|---|---|
-| draw calls, World | about 134 | about 55 to 61 |
-| draw calls, Giant | about 170 | about 70 |
-| draw calls, two players | about 268 | about 122 |
-| block triangles, World six layers high | about 100k | about 34k |
-| pixels, 412x915 phone at sharpness 2 | 1.51 million | 1.51 million |
-| pixels, 1200x900 screen at sharpness 2 | 4.3 million | 1.6 million at most |
+## The cost of a frame, read from the renderer (412x915)
+| heavy moment | draws before the art | draws now | triangles before | triangles now |
+|---|---|---|---|---|
+| tall | 45 | 34 | 79k | 103k |
+| giant | 52 | 41 | 108k | 143k |
+| meteors | 50 | 36 | 60k | 87k |
+| two players | 92 | 68 | 217k | 278k |
 
-What paid most: block shapes merged by symmetry, one mesh for the falling piece, buried blocks left out, and shadows from the player's own world only.
+All the pieces on a world are one draw. These are counts, not speed: how fast it runs is for a real phone to say. The timing tool was tried twice on a busy computer and gave nothing.
+
+What paid most: block shapes merged by symmetry, one mesh for the falling piece, buried blocks left out, all toppers of a world in one draw, and shadows from the player's own world only.
 
 **Quality steps.** 14 steps of about 8 percent of the pixels, down only during a match, at most one back up between matches. In a simulation of the stepping alone, a fast screen stayed at 0, a slow 1200x900 screen settled between 9 and 12, and a screen held up by its processor got its pixels back at the next match. The first two versions wrongly gave up on the slow screen; the last step now decides.
 
@@ -51,5 +60,8 @@ What paid most: block shapes merged by symmetry, one mesh for the falling piece,
 ## Saves
 One key, `deorbit.v1`: wins, sound, invert, rival, N, best, taught, firstBand. An old save was opened and kept its wins, size and sound. No look setting is saved, so nothing old can hide the new look.
 
+## The sound
+Open the page with `?sounds=1` and press the one button: it plays every sound in turn and names it. By meter all twelve sound and none clips; Step is very quiet. No person has listened yet.
+
 ## Addresses
-`stalecheck: 0 styles, pictures or fonts and 0 scripts or data files changed under an old address` (run on 335464133; only drawing and layout numbers changed after it, under the same new stamp, which no phone has seen).
+`stalecheck: 0 styles, pictures or fonts and 0 scripts or data files changed under an old address (origin/main..this branch, satellites/deorbit)`
