@@ -1,5 +1,5 @@
 LEFT FOR THE TESTS: the last commit on this branch, 7 pictures, HOW.md
-FAULTS LEFT: no real phone has run it; no person has listened to the sound; the frame timing tool gave no numbers; the pieces have not been photographed alone in the game's own renderer; small meteors far away read as speckled stones.
+FAULTS LEFT: no real phone has run it; no person has listened to the sound; the frame timing tool gave no numbers; the pieces have not been photographed alone in the game's own renderer; seen from straight above, the wave and the igloo have the same round outline and only colour parts them; the crash held sideways has not been seen in a picture; small meteors far away read as speckled stones.
 
 **The game in one sentence:** spin a small round world under falling lands, close a band right round it, and bury the other world until it drops into the star.
 
@@ -15,7 +15,7 @@ FAULTS LEFT: no real phone has run it; no person has listened to the sound; the 
 - Hold and Next now sit level.
 
 ## The art pass: each land is known by its shape
-- The lands were small drawn cones and boxes, told apart by colour only. There are now 21 modelled pieces, three for each land, and each land keeps its own outline in a grey picture 30 px wide.
+- The lands were small drawn cones and boxes, told apart by colour only. There are now 21 modelled pieces, three for each land, and each land keeps its own outline from the side in a grey picture 30 px wide.
 - Meteor blocks looked like dark lands. They are now broken rock with fire inside, in two shapes, and the flying meteor is the same rock whole, with a tail that does not break up into dots.
 - The four rivals differed by name only. Each now carries its own landmark on one block of its world.
 - Pieces stay inside their own block, so a gap in a nearly full band stays open to the eye. Gold rings mark the last gaps.
