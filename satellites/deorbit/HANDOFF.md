@@ -22,6 +22,8 @@ Any static server on this folder. No build step, no dependencies beyond `lib/`.
 - **Weight:** a land block is 1, a meteor block 2, a crushed block 2 for keeps until you clear. Weight over critical mass is the percent on screen.
 - **More weight, faster pieces.** At 100 percent the planet falls into the star.
 - **Attack:** 1, 2, 3, 4 bands throw 4, 9, 15, 22 meteors, plus 3 per chain step. They circle for about 4 s. A clear shoots down waiting meteors first and throws only what is left over.
+- **Presses are kept.** Turn, Hold and Drop pressed while a piece lands or a band bursts are used on the next piece (`keep` and `spend` in `engine.js`); a kept Drop waits `TUNE.seen` so the piece is seen first. A drag in that time lines the world up.
+- **The outline is a promise.** It is built from the very cells the rules will fill, shows through hills, and turns red with a cross when the piece would be crushed.
 - **No stalemates:** after 100 s the star swells and critical mass shrinks.
 - Meteor blocks count toward bands, so being hit hard is also how you come back.
 
@@ -48,4 +50,6 @@ The game draws everything in code today, so each of these is a swap, not a block
 ## Watch
 - **Never say Tetris** in the name, card, store text or tags. That company enforces its name and look hard. The round board, own piece set (nine, two of them three cells) and own colors were chosen partly for that. Not legal advice; get it checked before a paid release.
 - At the 8 corners of the cube three cells meet, so a piece can pinch and lose a cell. Intended.
-- Tested in headless desktop Chrome with emulated touch only. Frame rate on a real phone is unmeasured. `world.slower()` drops resolution, then shadows, if frames run long.
+- Tested in headless desktop Chrome with emulated touch only. Frame rate on a real phone is unmeasured: open the page with `?fps=1` on the phone, and `?fps=1&worst=tall` (or `giant`, `meteors`, `two`) for the heaviest moments. `Pace` in `world.js` lowers quality in small steps, never raises it inside a match.
+- `p.rev` in `engine.js` must go up whenever a block comes or goes: the renderer only rebuilds a planet when it changed.
+- Every drag number is in `FEEL` at the top of `game.js`; what each promises, with its measurements, is in `PLAY.md`.

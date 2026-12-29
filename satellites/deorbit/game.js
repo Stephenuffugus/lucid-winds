@@ -160,7 +160,7 @@ function tick(dt) {
   if (!(paused && mode === 'play')) {
     acc = Math.min(acc + dt, .1); while (acc >= STEP) { if (m.bots) m.bots.forEach(b => b.step(STEP)); m.step(STEP); acc -= STEP; }
     if (m.over !== null && !fall) fall = { i: m.over, k: 0 };
-    if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { world.flash = 1.4; if (play) { snd.tone(60, 1.8, .5, 'sine', 24); snd.hiss(1.6, .4, 5000, 100); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
+    if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { if (!play) world.flash = 1.4; if (play) { world.hit(); snd.tone(60, 1.8, .5, 'sine', 24); snd.hiss(1.6, .4, 5000, 100); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
     world.balls.forEach((b, i) => { b.lean = play && huds[i] && !fall ? huds[i].lean : null; }); world.step(cur(), dt); if (play) { hear(play); if (mode === 'play' && !fall) snd.music(dt, Math.min(1, play.p[0].load())); } else m.p.forEach(p => p.ev.length = 0);
   }
   if (play && mode === 'play') huds.forEach((h, i) => {

@@ -48,7 +48,7 @@ function dirOf(N, f, s, t, out) {
 const corners = (N, f) => [[0, 0], [1, 0], [1, 1], [0, 1]].map(c => dirOf(N, f, c[0], c[1], V()));
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _s = V(), UP = V(0, 1, 0);
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _k = new THREE.Color(), _u = new THREE.Euler();
-const EMBER = new THREE.Color('#ff8a2a'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(4, 3.1, 1.6);
+const EMBER = new THREE.Color('#ff8a2a'), BURN = new THREE.Color('#ff4416'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(4, 3.1, 1.6);
 const STILL = V(), LIFT = .19, LQ = Math.log(Q), TILTED = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2 - TILT);   // LIFT: how far apart layers look while a piece is still up
 function bil(c, s, t, out) { _a.copy(c[0]).lerp(c[1], s); _b.copy(c[3]).lerp(c[2], s); return out.copy(_a).lerp(_b, t).normalize(); }
 
@@ -339,7 +339,7 @@ class Ball {
 
 /* ---------- keeping pace ----------
    Quality comes down in small steps nobody sees (8 percent of the pixels each), one second
-   of slow frames at a time, and never goes back up while a match is on. If five steps bought
+   of slow frames at a time, and never goes back up while a match is on. If nine steps (over half the pixels) bought
    nothing, pixels were not the trouble: it stops, and the next match starts with them back. A match that ran clean
    from start to end earns one step back at the next start, unless that step has failed twice. */
 export class Pace {
@@ -351,7 +351,7 @@ export class Pace {
     const avg = this.sum / this.n, rough = this.bad / this.n; this.rest(0);
     if (avg <= 18 && rough < .15) { this.good++; return false; }
     this.good = 0; if (this.q >= this.last || avg < this.stuck * 1.3) return false;
-    if (this.from && this.q - this.from.q >= 5) { if (avg > this.from.avg * .95) { this.stuck = avg; this.back = this.from.q; return false; } this.from = null; }
+    if (this.from && this.q - this.from.q >= 9) { if (avg > this.from.avg * .95) { this.stuck = avg; this.back = this.from.q; return false; } this.from = null; }
     if (!this.from) this.from = { q: this.q, avg };
     this.fails[this.q] = (this.fails[this.q] || 0) + 1; this.q = Math.min(this.last, this.q + (avg > 32 ? 3 : avg > 24 ? 2 : 1)); this.rest(15); return true;
   }
@@ -374,7 +374,7 @@ export class World {
     const k = this.key = new THREE.DirectionalLight('#fff0d8', 3.1); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
     this.star = new THREE.Mesh(this.sphere, starMat()); this.star.renderOrder = 1; s.add(this.star);
-    this.boom = new Sparks(this.glow, 220); s.add(this.boom.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ color: '#ffd890', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
+    this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
     this.halo = [['#ffb14a', 5.2, .95], ['#ff5a2a', 11, .5], ['#ff3f6a', 20, .22]].map(([c, z, o]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData = { z, o }; s.add(m); return m; });
     this.sky(); this.balls = []; this.flash = 0;
   }
@@ -398,33 +398,35 @@ export class World {
   frame(ms) { if (this.pace.frame(ms)) this.size(this.W, this.H); }
   // the renderer's own count for the last frame, every view and shadow pass together
   cost() { const i = this.r.info.render; return { draws: i.calls, triangles: i.triangles, pixels: Math.round(this.W * this.dpr) * Math.round(this.H * this.dpr), sharpness: +this.dpr.toFixed(2), step: this.pace.q }; }
-  step(m, dt) { this.T += dt; this.tick++; this.shake = Math.max(0, this.shake - dt * 2.2); this.flash = Math.max(0, this.flash - dt * .7); this.balls.forEach((b, i) => { b.events(m.p[i]); b.step(m.p[i], dt, this.T); }); }
+  hit() { this.flash = 1.4; this.burst = 1e-4; this.shake = 1.2; this.spray = true; }   // a world has gone in
+  step(m, dt) { this.T += dt; if (this.burst > 0) this.burst += dt; this.boom.step(dt); this.tick++; this.shake = Math.max(0, this.shake - dt * 2.2); this.flash = Math.max(0, this.flash - dt * .7); this.balls.forEach((b, i) => { b.events(m.p[i]); b.step(m.p[i], dt, this.T); }); }
   /* Where everything stands in one view, in screen parts from -1 to 1. The star and the rival
      share the top corners just under the orbit line, always whole; the piece falls between them.
      v.rect is in CSS pixels, so the line's 66 px are the same on every screen. */
   plan(asp, h) {
     const top = 1 - 132 / h;
-    if (asp < .8) return { sink: .27, rival: .11, sun: .1, x: 1 - .07 - .11 / asp, y: top - .15, sx: .1 / asp - 1 + .07, sy: top - .13 };
-    if (asp < 1.5) return { sink: .22, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .25, sx: .13 / asp - 1 + .07, sy: top - .17 };
+    if (asp < .8) return { sink: .27, rival: .125, sun: .11, x: 1 - .08 - .125 / asp, y: top - .25, sx: .11 / asp - 1 + .08, sy: top - .2 };
+    if (asp < 1.5) return { sink: .22, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
     return { sink: .2, rival: .25, sun: .2, x: .64, y: .16, sx: -.64, sy: .36 };
   }
   // fall: null, or {i, k}: planet i is k of the way into the star. calm: the menu's own quiet view
   draw(m, views, dt, fall, calm) {
     const { r, cam, T } = this, Y = this.Y || (this.Y = { aim: V(), sp: V(), rp: V(), off: V(), dir: V(), p0: V(), pf: V(), q0: new THREE.Quaternion(), qf: new THREE.Quaternion(), at: [V(), V()], v: V(), w: V() });
     r.info.reset(); r.setScissorTest(true); this.star.material.uniforms.t.value = T; this.star.material.uniforms.flash.value = this.flash;
-    const scene = fall && !calm; this.boom.step(dt);
+    const scene = fall && !calm; if (!scene) this.tail.o.visible = false;
     for (let vi = 0; vi < views.length; vi++) {
       const v = views[vi], [x, y, w, h] = v.rect, asp = w / h, me = v.i, port = asp < .8, L = this.plan(asp, h); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h);
-      cam.aspect = asp; const big = calm ? 1.4 : this.balls[me].tall, half = Math.tan(cam.fov * Math.PI / 360), need = 1.42 + (big - 1.19) * (calm ? .55 : .76), D = Math.max((need + 1.05) / half, need * 1.08 / (half * asp)) * (v.zoom || 1);
+      cam.aspect = asp; const go = scene ? clamp(fall.k / .36) : 0, e = go * go * (3 - 2 * go), my = this.balls[me].tall;
+      const big = calm ? 1.4 : scene ? my + (Math.max(...this.balls.map(b => b.tall)) - my) * e : my, half = Math.tan(cam.fov * Math.PI / 360), need = 1.42 + (big - 1.19) * (calm ? .55 : .76), D = Math.max((need + 1.05) / half, need * 1.08 / (half * asp)) * (v.zoom || 1);
       const aim = Y.aim.set(0, calm ? port ? .75 : .55 : L.sink * D * half / Math.cos(ELEV), 0); cam.up.copy(UP); cam.position.set(0, Math.sin(ELEV) * D, Math.cos(ELEV) * D).add(aim); cam.lookAt(aim); if (v.shift) cam.setViewOffset(w, h, v.shift[0] * w, v.shift[1] * h, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const spot = (out, nx, ny, d) => out.set(nx, ny, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(d).add(cam.position), sw = m.p[0].crit0 / m.p[0].crit();
       const sp = calm ? v.side ? spot(Y.sp, -.16, .3, D + 30) : port ? spot(Y.sp, -.55, .52, D + 34) : spot(Y.sp, -.66, .52, D + 30) : spot(Y.sp, L.sx, L.sy, D + 30);
       const rp = calm ? v.side ? spot(Y.rp, -.2, -.42, D + 9) : port ? spot(Y.rp, .52, .4, D + 9) : spot(Y.rp, .66, .3, D + 8) : spot(Y.rp, L.x, L.y, D + 9);
       const base = calm ? (port ? 1.55 : 1.9) * (.75 + sw * .35) : L.sun * half * (D + 30) * (.72 + .28 * sw), sr = base * (1 + this.flash * .7);
       // the crash is its own shot: the camera flies in until the star fills the frame and the falling world comes round it
-      const go = scene ? clamp(fall.k / .36) : 0, e = go * go * (3 - 2 * go), R = Math.max(base / (.56 * half * asp), base / (.44 * half)), ax = half * asp * .74 * R * .8, ay = half * (port ? .5 : .62) * R * .8;
+      const R = Math.max(base / (.74 * half * asp), base / (.52 * half)), ax = base * (port ? .66 : 1.5), ay = base * (port ? 1.3 : 1.08), low = base * (port ? .3 : .1);
       if (scene) {
-        Y.p0.copy(cam.position); Y.q0.copy(cam.quaternion); Y.dir.copy(sp).sub(Y.p0).normalize(); Y.pf.copy(sp).addScaledVector(Y.dir, -R); cam.position.copy(Y.pf); cam.lookAt(sp); cam.rotateX(-Math.atan((port ? .24 : .12) * half)); Y.qf.copy(cam.quaternion);
+        Y.p0.copy(cam.position); Y.q0.copy(cam.quaternion); Y.dir.copy(sp).sub(Y.p0).normalize(); Y.pf.copy(sp).addScaledVector(Y.dir, -R); cam.position.copy(Y.pf); cam.lookAt(sp); cam.rotateX(-Math.atan((port ? .2 : .06) * half)); Y.qf.copy(cam.quaternion);
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
@@ -436,19 +438,23 @@ export class World {
         if (fall && calm && fall.i === i) { const k = fall.k, q = k * k * (3 - 2 * k); pos.lerp(sp, q).add(Y.v.set(1, .2, 0).applyQuaternion(cam.quaternion).multiplyScalar((own ? (port ? 1.5 : 5) : (port ? 1.2 : -4)) * Math.sin(q * Math.PI))); s = 1 - .3 * q; hide = k >= 1; }
         if (scene) {
           Y.w.copy(b.root.position); const small = base * .5 / b.tall;
-          if (fall.i === i) { const u = clamp((fall.k - .3) / .7), a = .85 - 6.6 * Math.pow(u, 1.5), g = 1 - Math.pow(u, 1.8); shot(Y.v, Math.cos(a) * ax * g, Math.sin(a) * ay * g, R * .2 * (1 - u)); pos.lerp(Y.v, e); s += (small * (1 - .3 * u) - s) * e; hide = fall.k >= 1; }
-          else { shot(Y.v, -half * asp * (port ? .62 : .74) * R * 1.1, half * (port ? .46 : .5) * R * 1.1, -R * .1); pos.lerp(Y.v, e); s += (half * (port ? .085 : .15) * R * 1.1 / (b.tall + .3) - s) * e; }
+          // it comes up from below, once round the star and down onto its face, whole and in sight until the moment it goes in
+          if (fall.i === i) {
+            const u = clamp((fall.k - .22) / .78), size = u => small * (1.25 - .55 * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - .62 * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
+            at(u, Y.v); pos.lerp(Y.v, e); s += (size(u) - s) * e; hide = fall.k >= 1;
+            // the burning tail is laid along the way it has just come
+            const n = this.tail.n; for (let j = 0; j < n; j++) { const t = this.tail.p[j], w = u - .012 * (j + 1); t.v.set(0, 0, 0); t.m = 1; t.l = w > 0 && !hide ? e * e * e * (1 - j / n) : 0; if (t.l > 0) { at(w, t.x).lerp(pos, 1 - e); t.x.addScaledVector(Y.dir, size(u) * b.tall * .6); t.s = size(u) * b.tall * (2.5 - 1.5 * j / n); t.c.copy(BURN); } } this.tail.left = 1; this.tail.step(0);
+          }
+          else { shot(Y.v, -half * asp * (port ? .66 : .74) * R * 1.1, half * (port ? .46 : .5) * R * 1.1, -R * .1); pos.lerp(Y.v, e); s += (half * (port ? .085 : .15) * R * 1.1 / (b.tall + .3) - s) * e; }
         }
         b.root.visible = !hide; b.root.position.copy(pos); b.root.scale.setScalar(s); if (own !== b.cast) { b.cast = own; for (const o of b.casts) o.castShadow = own; }
         b.ghost.visible = b.held !== null && own && !fall; b.gaps.visible = b.hot.length > 0 && own && !fall && !calm; if (own && !calm && !fall) b.point(cam, T); else b.arrow.visible = false;
         if (fall && fall.i === i) b.rocks.visible = false; else { Y.v.copy(mine); if (!own) Y.v.negate(); b.stepRocks(m.p[i], T, dt, Y.v.divideScalar(s), vi === 0); }
-        b.sparks.mat.uniforms.px.value = b.trail.mat.uniforms.px.value = this.boom.mat.uniforms.px.value = h * this.dpr / (2 * half);
-        if (fall && fall.i === i && vi === 0 && fall.k < 1 && fall.k > .02) { const back = Y.w.sub(pos).normalize(); for (let j = 0; j < 4; j++) b.trail.add(Y.v.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(b.tall * 1.5), back.clone().multiplyScalar(3.5), j ? this.fire : EMBER, 1.5, .9); }
+        b.sparks.mat.uniforms.px.value = b.trail.mat.uniforms.px.value = this.boom.mat.uniforms.px.value = this.tail.mat.uniforms.px.value = h * this.dpr / (2 * half);
+        if (scene && fall.i === i && vi === 0 && fall.k < 1 && fall.k > .02 && (views.length < 2 || e >= 1)) for (let j = 0; j < 6; j++) { Y.v.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); this.boom.add(Y.p0.copy(pos).addScaledVector(Y.v, s * b.tall * 1.7), Y.v.multiplyScalar(s * .9), j % 3 ? this.fire : EMBER, s * b.tall * (.35 + Math.random() * .4), .5 + Math.random() * .7); }
       }
-      if (scene && fall.k >= 1) {
-        if (!this.burst && vi === 0) { for (let j = 0; j < 200; j++) { Y.v.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); this.boom.add(Y.w.copy(sp).addScaledVector(Y.v, base * .8), Y.v.multiplyScalar(base * (.8 + Math.random() * 2.6)), j % 3 ? this.fire : COL[1 + j % 7], base * (.12 + Math.random() * .3), .8 + Math.random() * 1.5); } this.boom.step(0); }
-        if (vi === 0) this.burst += dt; const u = clamp(this.burst / 1.1); this.ring.visible = u < 1; this.ring.position.copy(sp); this.ring.quaternion.copy(cam.quaternion); this.ring.scale.setScalar(base * (1 + 3.2 * (1 - Math.pow(1 - u, 3)))); this.ring.material.opacity = .9 * (1 - u);
-      } else this.ring.visible = false;
+      if (scene && this.spray) { this.spray = false; if (this.burst < .5) for (let j = 0; j < 420; j++) { Y.v.set(Math.random() - .5, Math.random() - .5, Math.random() - .3).normalize().applyQuaternion(cam.quaternion); this.boom.add(Y.w.copy(sp).addScaledVector(Y.v, base * .85), Y.v.multiplyScalar(base * (.5 + Math.random() * 2.2)), j % 3 ? this.fire : COL[1 + j % 7], base * (.1 + Math.random() * .26), .9 + Math.random() * 1.6); } }
+      const u = clamp(this.burst / 1.1); this.ring.visible = !!scene && this.burst > 0 && u < 1; if (this.ring.visible) { this.ring.position.copy(sp); this.ring.quaternion.copy(cam.quaternion); this.ring.scale.setScalar(base * (1 + 3.2 * (1 - Math.pow(1 - u, 3)))); this.ring.material.opacity = .8 * (1 - u) * (1 - u); }
       if (v.flip) cam.rotateZ(Math.PI);
       if (this.shake > 0) { cam.position.x += Math.sin(T * 71) * this.shake * .07; cam.position.y += Math.cos(T * 83) * this.shake * .07; }
       r.clear(); r.render(this.scene, cam);
