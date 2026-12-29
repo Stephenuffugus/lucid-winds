@@ -207,11 +207,15 @@ const coreMat = (own, map) => new THREE.ShaderMaterial({
   vec3 lava=mix(vec3(1.1,.13,.015),vec3(2.2,.85,.14),smoothstep(wide*.75,.0,big)*(.55+.45*flow));
   vec3 c=rock*shaded(p)+lava*fire*beat*(.95+.5*H)+vec3(.75,.12,.01)*burn*.22*(.5+g)+vec3(1.,.20,.03)*thin*beat+vec3(.95,.16,.03)*exp(-big*17.)*(.30+.65*H)*beat;gl_FragColor=vec4(c,1.);${OUT}`
 });
+// the star: the same baked plates, all of them alight. Each is one flat facet that breathes at its own pace, deep orange toward the rim
 const starMat = () => new THREE.ShaderMaterial({
-  uniforms: { t: { value: 0 }, flash: { value: 0 } }, vertexShader: VS,
-  fragmentShader: `uniform float t,flash;varying vec3 vP;varying vec3 vN;varying vec3 vE;${NOISE}
-  void main(){vec3 p=normalize(vP);float n=fbm(p*3.5+t*.08),m=fbm(p*8.-t*.15+n);float f=pow(1.-max(0.,dot(vN,vE)),1.6);
-  vec3 c=mix(vec3(.75,.09,.01),vec3(1.7,.72,.10),clamp(m*1.7+n*.5-.45,0.,1.));gl_FragColor=vec4(c*(1.+f*.6)+flash*vec3(1.1,.62,.16),1.);${OUT}`
+  uniforms: { t: { value: 0 }, flash: { value: 0 }, map: { value: null } }, vertexShader: VS,
+  fragmentShader: `uniform sampler2D map;uniform float t,flash;varying vec3 vP;varying vec3 vN;varying vec3 vE;${LL}
+  void main(){vec3 p=normalize(vP);float a=t*.035;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;vec4 k=texture2D(map,ll(p));
+  vec3 tilt=fract(vec3(k.b*7.3,k.b*13.7,k.b*29.1))-.5,n=normalize(vN+tilt*.9);float mu=max(0.,dot(vN,vE)),id=fract(k.b*5.1+.13),own=.5+.5*sin(t*(.4+fract(k.b*17.)*.8)+k.b*40.);
+  float flow=texture2D(map,ll(normalize(p*1.02+vec3(.05*sin(t*.13),.05*cos(t*.11),.05*cos(t*.1))))).a,heat=clamp(.10+.42*id+.22*own+1.1*(max(0.,dot(n,normalize(vE+vec3(-.35,.5,.2))))-.72)+.5*(flow-.5),0.,1.);
+  vec3 c=heat<.5?mix(vec3(.62,.085,.004),vec3(1.0,.27,.014),heat*2.):mix(vec3(1.0,.27,.014),vec3(1.75,.78,.11),heat*2.-1.);c*=mix(.80,1.,smoothstep(.004,.03,k.g));
+  c+=vec3(.9,.42,.06)*exp(-k.r*42.)*(.25+.5*own);c*=mix(vec3(.72,.36,.2),vec3(1.),smoothstep(.0,.6,mu));gl_FragColor=vec4(c+flash*vec3(1.1,.62,.16),1.);${OUT}`
 });
 const airMat = () => new THREE.ShaderMaterial({
   uniforms: { c: { value: new THREE.Color('#5fb8ff') }, k: { value: 1 } }, vertexShader: VS, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -576,7 +580,7 @@ export class World {
     this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { map: { value: this.glow }, k: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float size;attribute vec3 color;varying vec3 c;uniform float k;void main(){c=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*2.2*k;}', fragmentShader: 'uniform sampler2D map;varying vec3 c;void main(){gl_FragColor=vec4(c,1.)*pow(texture2D(map,gl_PointCoord).a,.8);}' })); this.stars.frustumCulled = false; this.scene.add(this.stars);
   }
   plates(grid) { const k = this.crackle || (this.crackle = {}); return k[grid.N] || (k[grid.N] = cracks(this.r, grid)); }   // once for each size of world
-  setMatch(m) { if (!this.balls.length || this.balls[0].N !== m.grid.N || this.balls.length !== m.p.length) { this.balls.forEach(b => b.free()); this.balls = m.p.map((p, i) => { const b = new Ball(this, m.grid, i); this.scene.add(b.root); return b; }); } this.balls.forEach(b => { b.g = m.grid; b.reset(); b.crown(b.i && m.bot ? m.bot.r.id : b.i && m.bots ? this.guest : null); }); this.flash = 0; this.burst = 0; this.boom.left = 0; if (this.pace.start()) this.size(this.W, this.H); }
+  setMatch(m) { if (!this.balls.length || this.balls[0].N !== m.grid.N || this.balls.length !== m.p.length) { this.balls.forEach(b => b.free()); this.balls = m.p.map((p, i) => { const b = new Ball(this, m.grid, i); this.scene.add(b.root); return b; }); } this.star.material.uniforms.map.value = this.plates(m.grid); this.balls.forEach(b => { b.g = m.grid; b.reset(); b.crown(b.i && m.bot ? m.bot.r.id : b.i && m.bots ? this.guest : null); }); this.flash = 0; this.burst = 0; this.boom.left = 0; if (this.pace.start()) this.size(this.W, this.H); }
   // at most 1.6 million pixels, less by the quality step; the last steps soften and then drop the shadows
   size(w, h) {
     if (!w) return; const q = this.pace.q, k = this.key; this.W = w; this.H = h; this.dpr = Math.max(.7, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(1.6e6 / (w * h))) * Math.pow(.92, q / 2));
