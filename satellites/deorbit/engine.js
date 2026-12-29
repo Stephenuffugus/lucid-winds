@@ -86,6 +86,11 @@ export class Grid {
     for (; k < 0; k++) if (--b < 0) { b = N - 1; const t = n; n = neg(r); r = t; }
     return { n, u, r, a, b };
   }
+  // every way to stand a piece, worked out once: 4 facings on every cell
+  spots(type) {
+    const S = this.spotted || (this.spotted = []); if (S[type]) return S[type];
+    return S[type] = this.frames.flatMap(f0 => { let f = f0; return [0, 1, 2, 3].map(() => { const at = f; f = this.turn(f); return { f: at, ids: this.place(type, at).map(c => c.id) }; }); });
+  }
   // where a piece's cells are when its anchor stands on f. On the 8 cube corners
   // three cells meet instead of four, so a piece can fold onto itself there: the
   // doubled cell is dropped and the piece simply pinches.
@@ -107,7 +112,8 @@ export const TUNE = {
   flight: 4.2,                         // seconds from a clear to the first impact
   swellAt: 100, swellRate: 0.0035,     // star starts swelling, critical mass shrinks per second
   fallSlow: 0.95, fallFast: 0.11,
-  lock: 0.45, clearT: 0.5, settleT: 0.24
+  lock: 0.45, clearT: 0.5, settleT: 0.24,
+  seen: 0.14                           // a drop kept from before the piece appeared waits this long
 };
 
 export class Planet {
@@ -118,6 +124,7 @@ export class Planet {
     this.rand = rng(seed); this.rock = rng(seed ^ (opts.salt || 0x51ED));
     this.bag = []; this.next = []; this.hold = null; this.held = false;
     this.incoming = []; this.dense = 0; this.time = 0; this.ev = [];
+    this.rev = 0; this.want = [];        // rev: up by one whenever a block comes or goes, so a renderer knows when to look again
     this.dead = false; this.state = 'wait'; this.t = 0.6; this.chain = 0;
     this.cur = null; this.frame = grid.fwd(grid.frames[0], 1);
     this.stat = { bands: 0, sent: 0, best: 0, pieces: 0 };
@@ -164,6 +171,14 @@ export class Planet {
     this.state = 'play'; this.stat.pieces++;
     this.ev.push({ e: 'spawn' });
   }
+  /* A press while there is no piece to act on (the blast, the landing) is kept and used on
+     the next one: hold and turns as it appears, a drop a beat later so it is seen first. */
+  keep(a) { if (this.dead) return false; const w = this.want; if (a === 'turn' ? w.filter(x => x === a).length < 3 : !w.includes(a)) w.push(a); return true; }
+  spend() {
+    const w = this.want; if (w.includes('hold')) { w.splice(w.indexOf('hold'), 1); this.swap(); }
+    while (w.includes('turn')) { w.splice(w.indexOf('turn'), 1); this.rotate(); }
+    if (w.length) this.cur.due = TUNE.seen; w.length = 0;
+  }
   hits(cells, l) { if (l < 0) return true; for (const c of cells) if (this.at(l, c.id)) return true; return false; }
   layer() { return Math.ceil(this.cur.alt - 1e-6); }
   landing(cells = this.cur.cells, from = this.layer()) { let l = from; while (!this.hits(cells, l - 1)) l--; return l; }
@@ -177,26 +192,33 @@ export class Planet {
     if (this.cur.lock > 0 && (this.cur.slides = (this.cur.slides || 0) + 1) < 12) this.cur.lock = 0;
     return true;
   }
+  beside(d, f = this.frame) { const g = this.g; return d === 'up' ? g.fwd(f, 1) : d === 'down' ? g.fwd(f, -1) : g.right(f, d === 'right' ? 1 : -1); }
+  fits(d) {                            // would that step go through? asks, changes nothing
+    if (this.state !== 'play') return !this.dead;
+    let pf = this.beside(d); for (let i = 0; i < this.cur.rot; i++) pf = this.g.turn(pf);
+    return !this.hits(this.g.place(this.cur.type, pf), this.layer());
+  }
   move(d) {
-    if (this.state !== 'play') return false;
-    const f = this.cur.frame, g = this.g;
-    const ok = this.tryPut(d === 'up' ? g.fwd(f, 1) : d === 'down' ? g.fwd(f, -1) : g.right(f, d === 'right' ? 1 : -1));
+    if (this.dead) return false;
+    if (this.state !== 'play') { this.frame = this.beside(d); this.ev.push({ e: 'move', d }); return true; }   // no piece yet: line the world up for the next one
+    const ok = this.tryPut(this.beside(d));
     this.ev.push({ e: ok ? 'move' : 'bump', d }); return ok;
   }
   rotate(dir = 1) {
-    if (this.state !== 'play') return false;
+    if (this.state !== 'play') return this.keep('turn');
     const g = this.g, f = this.cur.frame, rot = (this.cur.rot + (dir > 0 ? 1 : 3)) % 4;
     for (const k of [[0,0],[0,1],[0,-1],[1,0],[-1,0]]) if (this.tryPut(g.right(g.fwd(f, k[0]), k[1]), rot)) { this.ev.push({ e: 'turn' }); return true; }
     this.ev.push({ e: 'bump' }); return false;
   }
   swap() {
-    if (this.state !== 'play' || this.held) return false;
+    if (this.state !== 'play') return this.keep('hold');
+    if (this.held) return false;
     const t = this.cur.type, h = this.hold; this.hold = t;
     if (h === null) this.spawn(); else this.spawn(h);
     this.held = true; this.ev.push({ e: 'hold' }); return true;
   }
   drop() {
-    if (this.state !== 'play') return false;
+    if (this.state !== 'play') return this.keep('drop');
     const from = this.cur.alt; this.cur.alt = this.landing();
     this.lockNow(from); return true;
   }
@@ -205,7 +227,7 @@ export class Planet {
     let crushed = 0;
     for (const c of cells) if (l >= MAX) { this.dense++; crushed++; } else { this.cells[l * this.C + c.id] = land; put.push([l, c.id]); }
     this.ev.push({ e: 'lock', put, crushed, from: from === undefined ? l : from, l, land });
-    this.cur = null; this.chain = 0; this.resolve();
+    this.rev++; this.cur = null; this.chain = 0; this.resolve();
   }
   // full bands at every layer
   full() {
@@ -223,7 +245,7 @@ export class Planet {
     this.chain++;
     const idx = new Set();
     for (const [l, b] of f) for (const c of this.g.bands[b]) idx.add(l * this.C + c);
-    this.doomed = idx; this.state = 'clear'; this.t = TUNE.clearT;
+    this.rev++; this.doomed = idx; this.state = 'clear'; this.t = TUNE.clearT;
     this.stat.bands += f.length; this.stat.best = Math.max(this.stat.best, this.chain);
     this.dense = Math.max(0, this.dense - 3 * f.length);
     let hit = TUNE.attack[Math.min(4, f.length)] + (this.chain - 1) * TUNE.chainBonus;
@@ -234,7 +256,7 @@ export class Planet {
   }
   settle() {
     for (const i of this.doomed) this.cells[i] = 0;
-    this.doomed = null;
+    this.doomed = null; this.rev++;
     const moves = [];                    // a quake: every loose block falls home, which is where chains come from
     for (let c = 0; c < this.C; c++) {
       let w = 0;
@@ -255,7 +277,7 @@ export class Planet {
   impact(id) {
     const l = this.top(id);
     if (l >= MAX) { this.dense++; this.ev.push({ e: 'rock', id, l: MAX, crushed: 1 }); return; }
-    this.cells[l * this.C + id] = IRON;
+    this.cells[l * this.C + id] = IRON; this.rev++;
     this.ev.push({ e: 'rock', id, l });
     if (this.cur) while (this.hits(this.cur.cells, this.layer()) && this.cur.alt < MAX + 2) this.cur.alt = this.layer() + 1;
   }
@@ -264,6 +286,7 @@ export class Planet {
     this.time += dt;
     for (const m of this.incoming) m.t -= dt;
     if (this.state === 'play' || this.state === 'wait') while (this.incoming.length && this.incoming[0].t <= 0) this.impact(this.incoming.shift().id);
+    if (this.state === 'play' && this.cur.due > 0 && (this.cur.due -= dt) <= 0) this.drop();
     if (this.state === 'play') {
       const c = this.cur, fl = this.layer();
       if (this.hits(c.cells, fl - 1)) {
@@ -276,7 +299,7 @@ export class Planet {
       if (this.t <= 0) {
         if (this.state === 'clear') this.settle();
         else if (this.state === 'settle') this.resolve();
-        else this.spawn();
+        else { this.spawn(); if (this.want.length) this.spend(); }
       }
     }
     if (this.load() >= 1 && this.state !== 'clear' && this.state !== 'settle') { this.dead = true; this.cur = null; this.ev.push({ e: 'dead' }); }
@@ -295,22 +318,18 @@ export function bestSpot(p, type, slip, rand) {
   const g = p.g, C = p.C, tops = new Uint8Array(C), fill = [];
   for (let c = 0; c < C; c++) tops[c] = p.top(c);
   for (let l = 0; l < MAX; l++) fill.push(g.bands.map(b => { let n = 0; for (const c of b) if (p.cells[l * C + c]) n++; return n; }));
-  let best = null, bs = -1e9; const L = 4 * g.N;
-  for (let id = 0; id < C; id++) {
-    let f = g.frames[id];
-    for (let t = 0; t < 4; t++, f = g.turn(f)) {
-      const cells = g.place(type, f); let l = 0;
-      for (const c of cells) l = Math.max(l, tops[c.id]);
-      let s = -l * 9;
-      if (l >= MAX) s -= 200;
-      else {
-        const add = new Map();
-        for (const c of cells) { s -= (l - tops[c.id]) * 14; for (const b of g.cellBands[c.id]) add.set(b, (add.get(b) || 0) + 1); }
-        for (const [b, n] of add) { const v = fill[l][b] + n; s += v === L ? 120 : n * 14 * Math.pow(v / L, 2.4); }
-      }
-      s += rand() * (0.5 + slip * 60);
-      if (s > bs) { bs = s; best = f; }
+  let best = null, bs = -1e9; const L = 4 * g.N, add = new Uint8Array(g.bands.length), hit = [];
+  for (const { f, ids } of g.spots(type)) {
+    let l = 0; for (const c of ids) l = Math.max(l, tops[c]);
+    let s = -l * 9;
+    if (l >= MAX) s -= 200;
+    else {
+      hit.length = 0;
+      for (const c of ids) { s -= (l - tops[c]) * 14; for (const b of g.cellBands[c]) { if (!add[b]) hit.push(b); add[b]++; } }
+      for (const b of hit) { const n = add[b], v = fill[l][b] + n; add[b] = 0; s += v === L ? 120 : n * 14 * Math.pow(v / L, 2.4); }
     }
+    s += rand() * (0.5 + slip * 60);
+    if (s > bs) { bs = s; best = f; }
   }
   return { f: best, s: bs };
 }

@@ -37,24 +37,25 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 .slot canvas{width:52px;height:52px}
 .slot small,.next small{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:12px;color:#d9c9ee}
 .slot.off{opacity:.45}
-.next{position:relative;display:grid;pointer-events:none;justify-items:center;width:46px}
-.next canvas{width:40px;height:40px}.next canvas+canvas{width:28px;height:28px;opacity:.7}
+.next{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;width:46px;height:64px}
+.next canvas{width:38px;height:38px;display:block}.next canvas+canvas{width:24px;height:24px;opacity:.7}
+#fps{position:fixed;left:50%;bottom:2px;translate:-50% 0;z-index:50;padding:2px 8px;border-radius:8px;background:#0d0819cc;color:#fff3dc;font-size:12px;white-space:nowrap;pointer-events:none}
 .act{height:76px;min-width:76px;border-radius:26px;font-weight:700;font-size:15px;color:#2a1200;position:relative;top:0}
 .act.turn{background:#6cc4ff;box-shadow:0 6px 0 #2c77b8;color:#04233d}
 .act.drop{background:var(--sun);box-shadow:0 6px 0 #b8620a;min-width:104px}
 .act:active{top:5px;box-shadow:0 1px 0 #0008}
 .say{position:absolute;left:0;right:0;bottom:calc(var(--b) + 116px);text-align:center;pointer-events:none;padding:0 24px}
 .say span{display:inline-block;background:#0d0819e6;border-radius:16px;padding:10px 16px;font-size:14px;max-width:330px}
-.pop{position:absolute;left:0;right:0;top:calc(var(--t) + 80px);text-align:center;font-weight:800;font-size:clamp(22px,6.6cqw,40px);line-height:1;color:var(--sun);pointer-events:none;text-shadow:0 2px 0 #7a2a08,0 0 26px #ff7a2a}
+.pop{position:absolute;left:0;right:0;top:calc(var(--t) + 80px);text-align:center;font-weight:800;font-size:clamp(20px,5.7cqw,40px);line-height:1;color:var(--sun);pointer-events:none;text-shadow:0 2px 0 #7a2a08,0 0 26px #ff7a2a}
 .pop.run{animation:pop 1.1s both}
-.pop small{display:block;padding:0 12px;font-size:13px;font-weight:600;color:var(--cream);margin-top:8px;text-shadow:0 1px 4px #000}
+.pop small{display:block;max-width:168px;font-size:13px;font-weight:600;line-height:1.25;color:var(--cream);margin:8px auto 0;text-shadow:0 1px 4px #000}
 @keyframes pop{0%{opacity:0;transform:scale(.5)}14%{opacity:1;transform:scale(1.1)}24%{transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
 .hud.fall>*:not(.pop){visibility:hidden}
 .edge{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 10px #ff3a1e}
 /* words never sit on a world: upright they go under the orbit line, sideways in the gap below the star */
-@container (min-aspect-ratio:8/10){.pop{top:calc(var(--t) + 58px);font-size:22px}}
-@container (min-aspect-ratio:12/10){.pop{left:12px;right:66%;top:42%;font-size:clamp(24px,3.6cqw,48px)}}
-@container (max-height:460px){.act{height:60px;min-width:64px;font-size:14px}.act.drop{min-width:80px}.slot{width:56px;height:56px}.say{bottom:92px}.bay{bottom:12px}}
+@container (min-aspect-ratio:8/10){.pop{top:calc(var(--t) + 74px);font-size:20px}}
+@container (min-aspect-ratio:12/10){.pop{left:12px;right:66%;top:48%;font-size:clamp(24px,3.6cqw,48px)}}
+@container (max-height:460px){.act{height:60px;min-width:64px;font-size:14px}.act.drop{min-width:80px}.slot{width:56px;height:56px}.next{height:56px}.next canvas{width:34px;height:34px}.next canvas+canvas{width:22px;height:22px}.say{bottom:92px}.bay{bottom:12px}}
 
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;background:linear-gradient(#0d0819b0,transparent 26%,transparent 46%,#0d0819f2 72%)}
 #title>*{pointer-events:auto}
@@ -132,6 +133,6 @@ a.alt{display:grid;place-items:center;color:inherit;text-decoration:none}
   if(framed){ var r=function(){ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} }; r(); addEventListener('load',r); }
 })();
 </script>
-<script type="module" src="game.js?v=20261229b"></script>
-<script>if('serviceWorker' in navigator&&window.parent===window)addEventListener('load',function(){navigator.serviceWorker.register('./sw.js?v=20261229b').catch(function(){})});</script>
+<script type="module" src="game.js?v=20261229c"></script>
+<script>if('serviceWorker' in navigator&&window.parent===window)addEventListener('load',function(){navigator.serviceWorker.register('./sw.js?v=20261229c').catch(function(){})});</script>
 </body></html>
