@@ -1,7 +1,7 @@
 # DEORBIT, handoff for the codespace
 
 Stephen's brother's idea, 29 Dec 2026. Built in one chat session on branch `deorbit-dec29`.
-Status: playable v0.1, stamp 20261229c. Step 2 (thumb, frame cost, framing) is built and not yet tried on a real phone: see `PLAY.md` and `LOOK.md`.
+Status: playable v0.1, stamp 20261229d. Step 2 (thumb, frame cost, framing) is built and not yet tried on a real phone: see `PLAY.md` and `LOOK.md`.
 
 **The idea, in Stephen's words:** "a Tetris game where the playing board is a planet like a sphere and you have to connect the pieces just like in Tetris in order to remove them. But then you send blocks to your opponent's planet ... the more the mass increases of your opponent's planet and it causes new blocks to fall down on their planet faster and one of the planet reaches the critical mass. It goes out of orbit and crashes into a star and that's how you lose."
 
@@ -44,7 +44,7 @@ The game draws everything in code today, so each of these is a swap, not a block
 
 ## Wiring
 - Dev gate, embed protocol, music unlocks, PWA and exit button are in. `sw.js` and its `?v=` bump together.
-- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229c", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229c", beta:true, fresh:true}`
+- Card, not added to the portal yet: `{nm:"Deorbit", ds:"Build a round world, close bands around it, and throw the rubble at your rival until they fall into the star.", cat:"action", url:"/satellites/deorbit/?v=20261229d", ic:"🪐", thumb:"/portal-assets/thumbs/deorbit.jpg?v=20261229d", beta:true, fresh:true}`
 - Earn moments posted to the parent, not priced: `first_band` once ever, `beat_pip`, `beat_cinder`, `beat_boreal`, `beat_umbra` once each, `storm_best` on a new solo record.
 
 ## Watch

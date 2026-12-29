@@ -181,8 +181,8 @@ def meteor(p):                                                            # the 
     def col(c, n):
         d = c.normalized()
         w = min(abs(d.dot(Vector((.55, -.3, .78)).normalized()) + .12 * math.sin(d.x * 5)), abs(d.dot(Vector((-.75, .5, .42)).normalized()) + .1 * math.sin(d.y * 6 + 1)))
-        if w < .1: return [hexc(HOTC), 1]
-        if w < .2: return [hexc(LAVA), 1]
+        if w < .1: return [hexc('#ff8420'), .42]
+        if w < .2: return [hexc('#d93a0a'), .4]
         return hexc('#6d5570') if n.z > .1 else hexc('#54425c')
     s = p.at((0, 0, 0)); p.bm(b, col, s, foot=False)
 

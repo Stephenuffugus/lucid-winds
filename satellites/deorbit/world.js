@@ -2,7 +2,7 @@
    One scene, drawn once per player: each view puts its own planet up front and the
    other one out by the star, so a split screen is two passes over the same scene. */
 import * as THREE from './lib/three.module.min.js';
-import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229c';
+import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229d';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PIQ = Math.PI / 4, TILT = 60 * Math.PI / 180, ELEV = 26 * Math.PI / 180;
@@ -214,7 +214,7 @@ class Ball {
     this.rocks = new THREE.InstancedMesh(world.rockGeo, world.rockMat, 80); this.rocks.frustumCulled = false; this.root.add(this.rocks);
     this.chunks = new THREE.InstancedMesh(world.chunkGeo, world.chunkMat, 120); this.chunks.setColorAt(0, COL[1]); this.chunks.frustumCulled = false; this.ball.add(this.chunks);
     this.bits = []; this.sparks = new Sparks(world.glow); this.ball.add(this.sparks.o);
-    this.trail = new Sparks(world.glow, 260); this.root.add(this.trail.o);
+    this.trail = new Sparks(world.glow, 420); this.root.add(this.trail.o);
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(.13, .3, 4), new THREE.MeshBasicMaterial({ color: '#ffc531' })); this.root.add(this.arrow);
     this.dress(); this.reset();
   }
@@ -226,7 +226,7 @@ class Ball {
     if (kit) { this.rocks.geometry = kit.one('meteor'); this.rocks.material = kit.solid; }
     this.casts = [...this.blocks, ...this.flora, this.piece, this.mark]; this.cast = null; this.held = null; this.rev = -1; this.crown(this.who);
   }
-  crown(id) { this.who = id; const { kit } = this.w; this.crowned = !!(kit && id && kit.head[id]); if (this.crowned) { this.mark.geometry = kit.one(id); this.mark.material = kit.solid; } this.mark.visible = this.crowned; this.rev = -1; }
+  crown(id) { this.who = id; this.wide = id === 'pip' ? .92 : .8; const { kit } = this.w; this.crowned = !!(kit && id && kit.head[id]); if (this.crowned) { this.mark.geometry = kit.one(id); this.mark.material = kit.solid; } this.mark.visible = this.crowned; this.rev = -1; }
   // how big a piece may stand on a cell and still never lean over the next one
   fit(c) { return this.w.kit ? this.stand[c].room / REACH : (3.4 / this.N) * .44; }
   reset() { if (this.loose) { this.loose = false; this.core.scale.setScalar(.985); this.air.visible = true; this.mark.visible = this.crowned; } this.anim = new Map(); this.grow = new Float32Array(this.g.C).fill(1); this.land = null; this.kick = 0; this.kv = 0; this.q = null; this.heat = 0; this.rev = -1; this.lean = null; this.held = null; this.lay = 0; this.gk = -1; this.tall = 1.4; this.peak = 1; this.busy = false; this.lit = []; this.beat = new Map(); this.root.visible = true; this.bits.length = 0; this.hot = []; }
@@ -302,7 +302,7 @@ class Ball {
     for (const m of this.blocks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
     // props on whatever is on top
     for (const m of this.flora) m.count = 0;
-    if (this.crowned) { let t = 0; for (const c of this.markOn) t = Math.max(t, p.top(c)); const r = Math.pow(Q, t); this.mark.position.copy(this.markDir).multiplyScalar(r * .985); this.mark.scale.setScalar(r * .92); }
+    if (this.crowned) { let t = 0; for (const c of this.markOn) t = Math.max(t, p.top(c)); const r = Math.pow(Q, t); this.mark.position.copy(this.markDir).multiplyScalar(r * .985); this.mark.scale.setScalar(r * this.wide); }
     for (let c = 0; c < C; c++) {
       const t = p.top(c); if (!t || this.crowned && this.markOn.includes(c)) continue; const i = (t - 1) * C + c, m = this.props[p.cells[i]], an = A.get(i); if (an && this.grow[c] < .3) { this.grow[c] = Math.min(this.grow[c], 0); continue; }
       if (!an && this.grow[c] < 1) { this.grow[c] = Math.min(1, this.grow[c] + dt * 3.2); more = true; } const k = this.grow[c]; if (k <= 0) continue;
@@ -330,7 +330,7 @@ class Ball {
     }
     for (const m of this.blocks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
     for (const m of this.flora) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
-    if (this.crowned) { const u = clamp(k / .4), r = Math.pow(Q, peak); this.mark.visible = u < 1; this.mark.position.copy(this.markDir).multiplyScalar(r * (.985 + u)); this.mark.scale.setScalar(r * .92 * (1 - u)); }
+    if (this.crowned) { const u = clamp(k / .4), r = Math.pow(Q, peak); this.mark.visible = u < 1; this.mark.position.copy(this.markDir).multiplyScalar(r * (.985 + u)); this.mark.scale.setScalar(r * this.wide * (1 - u)); }
     this.core.scale.setScalar(.985 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(k / .86), 1.7)))); this.core.material.uniforms.heat.value = 1 + k * 5; this.air.visible = k < .3; this.loose = true;
   }
   shimmer(T) {
@@ -389,16 +389,17 @@ class Ball {
   }
   /* Incoming meteors need no state of their own: each one's place comes from its
      countdown. Fly over from the rival, ring the planet, then dive at the cell. */
+  rockAt(p, m, i, t, from, x) {
+    const h = hash(m.id + i * 3.3), a = t * 1.5 + h * 6.28 + i * .4, rad = Math.max(2.25, this.tall + .55) + h * .35, go = clamp((TUNE.flight - t + i * .05) / 1.5), dive = clamp(1 - t / .42);
+    _b.set(Math.cos(a) * rad, Math.sin(a) * rad * .28 + .5 + (h - .5) * .25, Math.sin(a) * rad * -.9); x.copy(from).lerp(_b, 1 - Math.pow(1 - go, 2)); x.y += Math.sin(go * Math.PI) * 1.2 * (go < 1 ? 1 : 0);
+    if (dive > 0) { _d.copy(this.stand[m.id].d).applyQuaternion(this.ball.quaternion); x.lerp(_d.multiplyScalar(Math.pow(Q, p.top(m.id) + 1.2)), dive * dive); }
+    return go < 1 || dive > 0;
+  }
   stepRocks(p, T, dt, from, tick) {
-    const n = Math.min(80, p.incoming.length), F = TUNE.flight, x = _a, o = _b, d = _d; if (!n) { this.rocks.visible = false; return; }
+    const n = Math.min(80, p.incoming.length), x = _a, few = n < 14; if (!n) { this.rocks.visible = false; return; }
     for (let i = 0; i < n; i++) {
-      const m = p.incoming[i], h = hash(m.id + i * 3.3), a = m.t * 1.5 + h * 6.28 + i * .4, rad = Math.max(2.25, this.tall + .55) + h * .35;
-      o.set(Math.cos(a) * rad, Math.sin(a) * rad * .28 + .5 + (h - .5) * .25, Math.sin(a) * rad * -.9);
-      const go = clamp((F - m.t + i * .05) / 1.5), dive = clamp(1 - m.t / .42);
-      x.copy(from).lerp(o, 1 - Math.pow(1 - go, 2)); x.y += Math.sin(go * Math.PI) * 1.2 * (go < 1 ? 1 : 0);
-      if (dive > 0) { d.copy(this.stand[m.id].d).applyQuaternion(this.ball.quaternion); x.lerp(d.multiplyScalar(Math.pow(Q, p.top(m.id) + 1.2)), dive * dive); }
-      const z = .11 + h * .06; this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromEuler(_u.set(T * 3 + h * 9, T * 2, h * 5)), _s.set(z, z, z)));
-      if (tick && (i + this.w.tick) % 2 === 0) this.trail.add(x, STILL, this.w.fire, go < 1 || dive > 0 ? .5 : .26, go < 1 || dive > 0 ? .4 : .22);
+      const m = p.incoming[i], h = hash(m.id + i * 3.3), z = .12 + h * .06, fast = this.rockAt(p, m, i, m.t, from, x); this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromEuler(_u.set(T * 3 + h * 9, T * 2, h * 5)), _s.set(z, z, z)));
+      if (tick && (i + this.w.tick) % 2 === 0) for (let k = 0; k < (fast && few ? 3 : 1); k++) { if (k) this.rockAt(p, m, i, m.t + k * dt * .67, from, x); this.trail.add(x, STILL, this.w.fire, fast ? .46 - k * .04 : .26, fast ? .4 : .24); }   // a fast one leaves an unbroken tail, not beads
     }
     this.rocks.count = n; this.rocks.visible = true; this.rocks.instanceMatrix.needsUpdate = true;
   }
@@ -453,7 +454,7 @@ export class World {
     this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); Object.assign(this.tail.mat, { blending: THREE.NormalBlending, premultipliedAlpha: true, fragmentShader: this.tail.mat.fragmentShader.replace('vec4(vC,1.)', 'vec4(vC,min(1.,vC.r))') }); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
     this.halo = [['#ffb14a', 5.2, .95], ['#ff5a2a', 11, .5], ['#ff3f6a', 20, .22]].map(([c, z, o]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData = { z, o }; s.add(m); return m; });
     this.sky(); this.balls = []; this.flash = 0;
-    fetch('./art/pieces.bin?v=20261229c').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => { this.kit = new Kit(b); this.balls.forEach(b => b.dress()); }).catch(() => { this.kit = null; });
+    fetch('./art/pieces.bin?v=20261229d').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => { this.kit = new Kit(b); this.balls.forEach(b => b.dress()); }).catch(() => { this.kit = null; });
   }
   sky() {
     const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',

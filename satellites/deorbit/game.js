@@ -1,6 +1,6 @@
 /* DEORBIT: input, HUD, sound and match flow. Rules live in engine.js, pictures in world.js. */
-import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229c';
-import { World, LANDS } from './world.js?v=20261229c';
+import { Match, Bot, RIVALS, PIECES, MAX } from './engine.js?v=20261229d';
+import { World, LANDS } from './world.js?v=20261229d';
 
 const $ = id => document.getElementById(id), KEY = 'deorbit.v1';
 let save = { wins: {}, sound: true, invert: false, rival: 'pip', N: 4, best: 0, taught: false };
@@ -25,6 +25,16 @@ const snd = {
   tone(f, d, v = .2, type = 'triangle', f2 = f, at = 0) { if (!this.a || !save.sound) return; const t = this.a.currentTime + at, o = this.a.createOscillator(), g = this.a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g); g.connect(this.o); o.start(t); o.stop(t + d + .02); },
   hiss(d, v, f1, f2, at = 0) { if (!this.a || !save.sound) return; const t = this.a.currentTime + at, s = this.a.createBufferSource(), b = this.a.createBiquadFilter(), g = this.a.createGain(); s.buffer = this.n; s.loop = true; b.type = 'lowpass'; b.frequency.setValueAtTime(f1, t); b.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(b); b.connect(g); g.connect(this.o); s.start(t); s.stop(t + d); },
   beat: 0, step: 0,
+  // every sound the game makes, by name: the match and the ?sounds=1 reel both play them from here. v: how near it is, c: how far into a chain
+  all: {
+    move: s => s.tone(330 + Math.random() * 30, .04, .05, 'square'), turn: s => s.tone(520, .07, .09, 'triangle', 780), bump: s => s.tone(120, .06, .1, 'square', 90), hold: s => s.tone(440, .1, .09, 'sine', 660),
+    land: (s, v) => { s.tone(150, .16, .34 * v, 'sine', 48); s.hiss(.09, .13 * v, 1800, 300); },
+    band: (s, v, c) => { [0, 2, 4, 7].forEach((k, j) => s.tone(SCALE[k] * Math.pow(1.122, (c - 1) * 2), .5, .15 * v, 'triangle', undefined, j * .06)); s.hiss(.9, .16 * v, 400, 7000); },
+    quake: (s, v) => s.tone(70, .4, .26 * v, 'sine', 34), rock: (s, v) => { s.tone(95, .25, .34 * v, 'sawtooth', 32); s.hiss(.22, .24 * v, 2400, 120); },
+    warn: s => { s.tone(660, .16, .12, 'square', 620); s.tone(660, .16, .12, 'square', 620, .22); },
+    orbit: s => { s.tone(300, 2.6, .3, 'sawtooth', 30); s.hiss(2.8, .3, 200, 2600); }, crash: s => { s.tone(60, 1.8, .5, 'sine', 24); s.hiss(1.6, .4, 5000, 100); }
+  },
+  hit(n, v = 1, c = 1) { this.all[n](this, v, c); },
   music(dt, load) { // a slow pulse that quickens as you get heavier
     if (!this.a || !save.sound) return; this.beat -= dt; if (this.beat > 0) return; this.beat = .46 - .2 * load; const i = this.step++ % 32, root = [55, 55, 65.4, 49][i >> 3], pent = [1, 1.2, 1.5, 1.8, 2, 2.4, 3];
     if (i % 2 === 0) this.tone(root, .3, .13, 'sine'); if (i % 4 === 2) this.hiss(.05, .025, 6000, 3000); if ((i * 7) % 5 < 2 + load * 2) this.tone(root * 4 * pent[(i * 5 + (i >> 3)) % 7], .5, .032, 'triangle');
@@ -128,16 +138,16 @@ function hear(m) {
   m.p.forEach((p, i) => {
     const mine = !m.bot || i === 0, v = mine ? 1 : .22, h = huds[i];
     for (const e of p.ev) {
-      if (e.e === 'move' && mine) snd.tone(330 + Math.random() * 30, .04, .05, 'square'); if (e.e === 'turn' && mine) snd.tone(520, .07, .09, 'triangle', 780); if (e.e === 'bump' && mine) snd.tone(120, .06, .1, 'square', 90); if (e.e === 'hold' && mine) snd.tone(440, .1, .09, 'sine', 660);
-      if (e.e === 'lock') { snd.tone(150, .16, .34 * v, 'sine', 48); snd.hiss(.09, .13 * v, 1800, 300); if (e.crushed && h) h.pop('Crushed', 'Too tall. That weight stays in your core'); }
+      if (mine && (e.e === 'move' || e.e === 'turn' || e.e === 'bump' || e.e === 'hold')) snd.hit(e.e);
+      if (e.e === 'lock') { snd.hit('land', v); if (e.crushed && h) h.pop('Crushed', 'Too tall. That weight stays in your core'); }
       if (e.e === 'clear') {
-        const n = e.bands.length; [0, 2, 4, 7].forEach((k, j) => snd.tone(SCALE[Math.min(7, k > 6 ? 7 : k)] * Math.pow(1.122, (e.chain - 1) * 2), .5, .15 * v, 'triangle', undefined, j * .06)); snd.hiss(.9, .16 * v, 400, 7000);
+        const n = e.bands.length; snd.hit('band', v, e.chain);
         if (h) h.pop(e.chain > 1 ? 'Quake x' + e.chain : n > 1 ? n + ' bands' : 'Full band', e.shot && !e.send ? e.shot + ' meteors shot down' : m.solo ? 'Lighter' : e.send + ' meteors away'); if (i === 0 && play && lesson < 9) { lesson = 9; save.taught = true; keep(); }
         if (i === 0 && m.bot && !save.firstBand) { save.firstBand = 1; keep(); tell('first_band'); }
       }
-      if (e.e === 'quake') snd.tone(70, .4, .26 * v, 'sine', 34); if (e.e === 'rock') { snd.tone(95, .25, .34 * v, 'sawtooth', 32); snd.hiss(.22, .24 * v, 2400, 120); }
-      if (e.e === 'warn' && h) { h.pop('Meteors', e.n + ' coming. Close a band to stop them'); snd.tone(660, .16, .12, 'square', 620); snd.tone(660, .16, .12, 'square', 620, .22); }
-      if (e.e === 'dead') { if (h) h.pop('Orbit lost'); snd.tone(300, 2.6, .3, 'sawtooth', 30); snd.hiss(2.8, .3, 200, 2600); }
+      if (e.e === 'quake') snd.hit('quake', v); if (e.e === 'rock') snd.hit('rock', v);
+      if (e.e === 'warn' && h) { h.pop('Meteors', e.n + ' coming. Close a band to stop them'); snd.hit('warn'); }
+      if (e.e === 'dead') { if (h) h.pop('Orbit lost'); snd.hit('orbit'); }
     }
     if (h && mine) { const l = p.load(); if (l > .8 && l < 1 && !p.dead && !warned[i]) { warned[i] = true; h.pop('Orbit failing', 'Clear some weight'); } if (l < .6) warned[i] = false; }
     p.ev.length = 0;
@@ -160,7 +170,7 @@ function tick(dt) {
   if (!(paused && mode === 'play')) {
     acc = Math.min(acc + dt, .1); while (acc >= STEP) { if (m.bots) m.bots.forEach(b => b.step(STEP)); m.step(STEP); acc -= STEP; }
     if (m.over !== null && !fall) fall = { i: m.over, k: 0 };
-    if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { if (!play) world.flash = 1.4; if (play) { world.hit(); snd.tone(60, 1.8, .5, 'sine', 24); snd.hiss(1.6, .4, 5000, 100); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
+    if (fall) { const was = fall.k; fall.k = Math.min(1, fall.k + dt / 3.4); if (was < 1 && fall.k >= 1) { if (!play) world.flash = 1.4; if (play) { world.hit(); snd.hit('crash'); } fall.t = 0; } if (fall.k >= 1) { fall.t += dt; if (fall.t > 1.3) { if (play && mode === 'play') finish(); else if (!play) attract(); } } }
     world.balls.forEach((b, i) => { b.lean = play && huds[i] && !fall ? huds[i].lean : null; }); world.step(cur(), dt); if (play) { hear(play); if (mode === 'play' && !fall) snd.music(dt, Math.min(1, play.p[0].load())); } else m.p.forEach(p => p.ev.length = 0);
   }
   if (play && mode === 'play') huds.forEach((h, i) => {
@@ -191,6 +201,16 @@ if (ASK.get('fps') === '1') {
     requestAnimationFrame(count); if (document.hidden || t - was > 1000) { n = 0; from = t; } was = t; n++; if (t - from < 1000) return;
     const f = Math.round((n - 1) * 1000 / (t - from)), c = world.cost(); if (t > 5000) low = Math.min(low, f); n = 1; from = t; o.textContent = f + ' a second, worst ' + (low === 999 ? f : low) + ', step ' + c.step + ' of ' + world.pace.last + ', ' + c.draws + ' draws, ' + Math.round(c.triangles / 1000) + 'k triangles, ' + (c.pixels / 1e6).toFixed(2) + ' Mpx';
   }; requestAnimationFrame(count);
+}
+
+// ?sounds=1: every sound once, in order, each named, then ten seconds of the pulse. For listening, never linked from the game
+if (ASK.get('sounds') === '1') {
+  const b = document.createElement('button'), NAMES = { move: 'Step', turn: 'Turn', bump: 'Blocked', hold: 'Hold', land: 'Piece lands', band: 'Band closed', quake: 'Quake', rock: 'Meteor hits', warn: 'Meteors coming', orbit: 'Orbit lost', crash: 'Into the star' }; b.id = 'reel'; b.textContent = 'Play every sound'; document.body.append(b);
+  b.onclick = async () => {
+    if (b.busy) return; b.busy = true; snd.on(); const was = save.sound, wait = s => new Promise(r => setTimeout(r, s * 1000)); save.sound = true; let i = 0;
+    for (const n in NAMES) { b.textContent = ++i + ' of 12. ' + NAMES[n]; snd.hit(n); await wait(n === 'orbit' ? 3.2 : n === 'crash' ? 2.4 : 1.3); }
+    b.textContent = '12 of 12. The pulse, calm to heavy'; for (let t = 0; t < 10; t += .05) { snd.music(.05, t / 10); await wait(.05); } save.sound = was; b.textContent = 'Play every sound'; b.busy = false;
+  };
 }
 
 /* ---------- menu ---------- */
