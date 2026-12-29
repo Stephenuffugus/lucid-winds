@@ -9,7 +9,7 @@ const errs = []; const open = async (w, h, touch) => { const c = await b.newCont
 const run = (p, s) => p.evaluate(s => { for (let i = 0; i < s * 30; i++) { const d = window.__deorbit, w = d.world.draw; if (i < s * 30 - 1) d.world.draw = () => {}; try { d.tick(1 / 30); } finally { d.world.draw = w; } } }, s);
 const shot = (p, n) => p.screenshot({ path: out + '/' + n + '.png' });
 // a stand in player: the bot drives player one
-const auto = (p, s) => p.evaluate(async s => { const { Bot, RIVALS } = await import('./engine.js?v=20261229b'); const d = window.__deorbit; const b = d.m.p.map((q, i) => (i && d.m.bot) ? null : new Bot(q, RIVALS[2], 3 + i)); for (let i = 0; i < s * 30 && d.m.over === null; i++) { b.forEach(x => x && x.step(1 / 30)); const w = d.world.draw; d.world.draw = () => {}; try { d.tick(1 / 30); } finally { d.world.draw = w; } } }, s);
+const auto = (p, s) => p.evaluate(async s => { const { Bot, RIVALS } = await import('./engine.js?v=20261229c'); const d = window.__deorbit; const b = d.m.p.map((q, i) => (i && d.m.bot) ? null : new Bot(q, RIVALS[2], 3 + i)); for (let i = 0; i < s * 30 && d.m.over === null; i++) { b.forEach(x => x && x.step(1 / 30)); const w = d.world.draw; d.world.draw = () => {}; try { d.tick(1 / 30); } finally { d.world.draw = w; } } }, s);
 const only = process.argv[3];
 if (!only || only === 'phone') {
   const p = await open(390, 844, true); await run(p, 9); await shot(p, '1-menu'); await p.click('#play'); await run(p, 1.4); await shot(p, '2-start'); await run(p, 1.6); await shot(p, '2b-fall');

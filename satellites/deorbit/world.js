@@ -2,7 +2,7 @@
    One scene, drawn once per player: each view puts its own planet up front and the
    other one out by the star, so a split screen is two passes over the same scene. */
 import * as THREE from './lib/three.module.min.js';
-import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229b';
+import { MAX, IRON, Q, PIECES, TUNE } from './engine.js?v=20261229c';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PIQ = Math.PI / 4, TILT = 60 * Math.PI / 180, ELEV = 26 * Math.PI / 180;
@@ -339,8 +339,8 @@ class Ball {
 
 /* ---------- keeping pace ----------
    Quality comes down in small steps nobody sees (8 percent of the pixels each), one second
-   of slow frames at a time, and never goes back up while a match is on. If nine steps (over half the pixels) bought
-   nothing, pixels were not the trouble: it stops, and the next match starts with them back. A match that ran clean
+   of slow frames at a time, and never goes back up while a match is on. If the last step
+   bought nothing, pixels were not the trouble: the next match starts with them back. A match that ran clean
    from start to end earns one step back at the next start, unless that step has failed twice. */
 export class Pace {
   constructor() { this.q = 0; this.last = 14; this.fails = []; this.rest(90); this.good = 0; this.from = this.back = null; this.stuck = 0; }
@@ -350,8 +350,9 @@ export class Pace {
     this.n++; this.sum += ms; if (ms > 21) this.bad++; if (this.n < 60 && this.sum < 1500) return false;
     const avg = this.sum / this.n, rough = this.bad / this.n; this.rest(0);
     if (avg <= 18 && rough < .15) { this.good++; return false; }
-    this.good = 0; if (this.q >= this.last || avg < this.stuck * 1.3) return false;
-    if (this.from && this.q - this.from.q >= 9) { if (avg > this.from.avg * .95) { this.stuck = avg; this.back = this.from.q; return false; } this.from = null; }
+    this.good = 0; if (avg < this.stuck * 1.3) return false;
+    // a screen shows whole refreshes only, so half the way down can still read as no gain: judge at the last step
+    if (this.q >= this.last) { if (this.from && avg > this.from.avg * .95) { this.stuck = avg; this.back = this.from.q; } return false; }
     if (!this.from) this.from = { q: this.q, avg };
     this.fails[this.q] = (this.fails[this.q] || 0) + 1; this.q = Math.min(this.last, this.q + (avg > 32 ? 3 : avg > 24 ? 2 : 1)); this.rest(15); return true;
   }
@@ -374,7 +375,7 @@ export class World {
     const k = this.key = new THREE.DirectionalLight('#fff0d8', 3.1); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
     this.star = new THREE.Mesh(this.sphere, starMat()); this.star.renderOrder = 1; s.add(this.star);
-    this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
+    this.boom = new Sparks(this.glow, 520); s.add(this.boom.o); this.tail = new Sparks(this.glow, 26); Object.assign(this.tail.mat, { blending: THREE.NormalBlending, premultipliedAlpha: true, fragmentShader: this.tail.mat.fragmentShader.replace('vec4(vC,1.)', 'vec4(vC,min(1.,vC.r))') }); s.add(this.tail.o); this.ring = new THREE.Mesh(new THREE.RingGeometry(.955, 1, 72), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); this.ring.visible = false; s.add(this.ring); this.burst = 0;
     this.halo = [['#ffb14a', 5.2, .95], ['#ff5a2a', 11, .5], ['#ff3f6a', 20, .22]].map(([c, z, o]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData = { z, o }; s.add(m); return m; });
     this.sky(); this.balls = []; this.flash = 0;
   }
@@ -424,9 +425,9 @@ export class World {
       const rp = calm ? v.side ? spot(Y.rp, -.2, -.42, D + 9) : port ? spot(Y.rp, .52, .4, D + 9) : spot(Y.rp, .66, .3, D + 8) : spot(Y.rp, L.x, L.y, D + 9);
       const base = calm ? (port ? 1.55 : 1.9) * (.75 + sw * .35) : L.sun * half * (D + 30) * (.72 + .28 * sw), sr = base * (1 + this.flash * .7);
       // the crash is its own shot: the camera flies in until the star fills the frame and the falling world comes round it
-      const R = Math.max(base / (.74 * half * asp), base / (.52 * half)), ax = base * (port ? .66 : 1.5), ay = base * (port ? 1.3 : 1.08), low = base * (port ? .3 : .1);
+      const R = Math.max(base / ((port ? .92 : .74) * half * asp), base / (.52 * half)), ax = base * (port ? .46 : 1.5), ay = base * (port ? 1.3 : 1.08), low = base * (port ? .3 : .1);
       if (scene) {
-        Y.p0.copy(cam.position); Y.q0.copy(cam.quaternion); Y.dir.copy(sp).sub(Y.p0).normalize(); Y.pf.copy(sp).addScaledVector(Y.dir, -R); cam.position.copy(Y.pf); cam.lookAt(sp); cam.rotateX(-Math.atan((port ? .2 : .06) * half)); Y.qf.copy(cam.quaternion);
+        Y.p0.copy(cam.position); Y.q0.copy(cam.quaternion); Y.dir.copy(sp).sub(Y.p0).normalize(); Y.pf.copy(sp).addScaledVector(Y.dir, -R); cam.position.copy(Y.pf); cam.lookAt(sp); cam.rotateX(-Math.atan((port ? .1 : .06) * half)); Y.qf.copy(cam.quaternion);
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
@@ -440,12 +441,12 @@ export class World {
           Y.w.copy(b.root.position); const small = base * .5 / b.tall;
           // it comes up from below, once round the star and down onto its face, whole and in sight until the moment it goes in
           if (fall.i === i) {
-            const u = clamp((fall.k - .22) / .78), size = u => small * (1.25 - .55 * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - .62 * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
+            const u = clamp((fall.k - .22) / .78), size = u => small * ((port ? 1.02 : 1.25) - (port ? .3 : .55) * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - .62 * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
             at(u, Y.v); pos.lerp(Y.v, e); s += (size(u) - s) * e; hide = fall.k >= 1;
             // the burning tail is laid along the way it has just come
-            const n = this.tail.n; for (let j = 0; j < n; j++) { const t = this.tail.p[j], w = u - .012 * (j + 1); t.v.set(0, 0, 0); t.m = 1; t.l = w > 0 && !hide ? e * e * e * (1 - j / n) : 0; if (t.l > 0) { at(w, t.x).lerp(pos, 1 - e); t.x.addScaledVector(Y.dir, size(u) * b.tall * .6); t.s = size(u) * b.tall * (2.5 - 1.5 * j / n); t.c.copy(BURN); } } this.tail.left = 1; this.tail.step(0);
+            const n = this.tail.n; for (let j = 0; j < n; j++) { const t = this.tail.p[j], w = u - .012 * (j + 1); t.v.set(0, 0, 0); t.m = 1; t.l = w > 0 && !hide ? e * e * e * (1 - j / n) : 0; if (t.l > 0) { at(w, t.x).sub(Y.v).multiplyScalar(e).add(pos); t.x.addScaledVector(Y.dir, size(u) * b.tall * .6); t.s = size(u) * b.tall * (2.5 - 1.5 * j / n); t.c.copy(BURN); } } this.tail.left = 1; this.tail.step(0);
           }
-          else { shot(Y.v, -half * asp * (port ? .66 : .74) * R * 1.1, half * (port ? .46 : .5) * R * 1.1, -R * .1); pos.lerp(Y.v, e); s += (half * (port ? .085 : .15) * R * 1.1 / (b.tall + .3) - s) * e; }
+          else { shot(Y.v, -half * asp * (port ? .66 : .74) * R * 1.1, half * (port ? .55 : .5) * R * 1.1, -R * .1); pos.lerp(Y.v, e); s += (half * (port ? .085 : .15) * R * 1.1 / (b.tall + .3) - s) * e; }
         }
         b.root.visible = !hide; b.root.position.copy(pos); b.root.scale.setScalar(s); if (own !== b.cast) { b.cast = own; for (const o of b.casts) o.castShadow = own; }
         b.ghost.visible = b.held !== null && own && !fall; b.gaps.visible = b.hot.length > 0 && own && !fall && !calm; if (own && !calm && !fall) b.point(cam, T); else b.arrow.visible = false;

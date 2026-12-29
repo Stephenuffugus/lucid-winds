@@ -1,0 +1,12 @@
+# Deorbit, style card
+- **One object:** a toy solar system on a dark shelf, lit by one warm star.
+- **Who has a face:** nobody yet. The rival's world is the character; landmarks for each rival belong to the art step.
+- **Horizon:** the curve of your own world, with the star behind it.
+- **Space** #0D0819 to #2A1750. **Core** #FF7A22. **Star** #FFB02E. **Words** #FFF3DC. **You** #6CC4FF. **Rival** #FF86BD.
+- **Lands:** ocean #2F8DFF, jungle #35B558, desert #F4B23C, crystal #9A5CFF, ice #8EE3FF, clay #EE5236, blossom #FF86BD. Meteor rock #4A4152.
+- **Shapes:** low poly, flat shaded, chunky, readable at 30 px. Every block is cut from the ball, never a cube laid on it.
+- **Light:** one warm key, a rim from the star, a cool sky fill. Only your own world casts shadows.
+- **Outline:** cream where the piece will land, faint through hills, red #FF3B22 with a cross when it would be crushed.
+- **Crash:** the star is the picture. The tail is red orange #FF4416 so it shows on the yellow star and on dark space.
+- **Letters:** Unbounded, never under 0.7rem.
+- **Keep clear:** the rival has its own place in each layout: upper right upright, right side sideways.
