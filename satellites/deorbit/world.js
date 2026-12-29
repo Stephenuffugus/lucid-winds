@@ -11,33 +11,47 @@ const COL = LANDS.map(c => c && new THREE.Color(c));
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const hash = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
-/* ---------- block shape, in cell space: s along facing, t along right, w up ---------- */
-function shape() {
-  const pts = [], shade = [], S = 3, g = 0.03, bv = 0.085, h = 0.8;
-  const tri = (a, b, c, k) => {
-    // cell space is right handed as (t, s, w): flip any triangle that faces inward
-    const p = [a, b, c].map(q => V(q[1], q[0], q[2])), n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0]));
-    const m = p[0].clone().add(p[1]).add(p[2]).divideScalar(3).sub(V(.5, .5, .45));
-    for (const q of n.dot(m) < 0 ? [a, c, b] : [a, b, c]) { pts.push(q); shade.push(typeof k === 'function' ? k(q) : k); }
-  };
-  const quad = (a, b, c, d, k) => { tri(a, b, c, k); tri(a, c, d, k); };
-  const top = (i, j) => { const lo = g + bv, r = 1 - 2 * lo, e = i === 0 || j === 0 || i === S || j === S; return [lo + r * i / S, lo + r * j / S, 1 + (e ? 0 : (hash(i * 7 + j) - .3) * .16)]; };
-  for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) quad(top(i, j), top(i + 1, j), top(i + 1, j + 1), top(i, j + 1), .94 + hash(i * 3 + j + 9) * .12);
-  const side = [(k, i, w) => [i + k * (1 - 2 * i), i, w], (k, i, w) => [i + k * (1 - 2 * i), 1 - i, w], (k, i, w) => [i, i + k * (1 - 2 * i), w], (k, i, w) => [1 - i, i + k * (1 - 2 * i), w]];
-  for (const f of side) for (let j = 0; j < S; j++) {
-    const a = j / S, b = (j + 1) / S;
-    quad(f(a, g, h), f(b, g, h), f(b, g + bv, 1), f(a, g + bv, 1), 1.16);
-    quad(f(a, g, 0), f(b, g, 0), f(b, g, h), f(a, g, h), q => q[2] > .1 ? .66 : .34);
-  }
-  return { pts, shade };
+/* ---------- the land: one block, shaped by what it touches ----------
+   Cell space: s along facing, t along right, w up. A block knows its four sides (0 open, 1 another
+   land, 2 the same land) and its four corners (0 a gap somewhere, 1 all covered, 2 all the same land).
+   Same lands run into each other with no seam, other lands meet in a shallow valley, and only an open
+   side gets a shore and a cliff: so the one thing with an edge on it is a gap.
+   A corner of the shape is [what, s side, t side, ring, s, t, rise]: what 0 inside, 1 and 4 the middle
+   of a side, 2 and 3 the two points of a corner; ring 0 foot, 1 lip, 2 rim. bend() here and BEND in the
+   shader are the same sums. */
+const EDGE = .03, BEVEL = .1, ROUND = .1, LIP = .82, SWELL = .3;
+const PAINT = [null, ['#2f8dff', '#1c6cf0', '#eafcff', '#1746b8'], ['#35b558', '#219247', '#f7e08e', '#7d5236'], ['#f6b63c', '#e8932a', '#ffe9ae', '#b3592c'], ['#9a5cff', '#7b3cf0', '#dcc4ff', '#47279c'], ['#8ee3ff', '#c9f5ff', '#ffffff', '#3a94cc'], ['#ee5236', '#d03a2a', '#ffb066', '#74222f'], ['#ff86bd', '#f2629f', '#ffe0ec', '#9c3c6e'], ['#4a4152', '#352c40', '#75657f', '#2a2132']].map(p => p && p.map(c => new THREE.Color(c)));
+function solid() {
+  const pts = [], S = .27, line = ring => { const o = []; for (const [k, hs, ht] of [[3, 0, 0], [2, 0, 0], [1, 0, 0], [2, 0, 1], [3, 0, 1], [4, 0, 1], [3, 1, 1], [2, 1, 1], [1, 1, 0], [2, 1, 0], [3, 1, 0], [4, 0, 0]]) o.push([k, hs, ht, ring, 0, 0, 0]); return o; };
+  const foot = line(0), lip = line(1), rim = line(2), g = [0, 1, 2].map(i => [0, 1, 2].map(j => [0, 0, 0, 2, S + i * (.5 - S), S + j * (.5 - S), i === 1 && j === 1 ? 1 : .75]));
+  const o = {}, at = v => { bend(v, [0, 0, 0, 0], [0, 0, 0, 0], o); return V(o.t, o.s, o.w); };
+  const tri = (a, b, c) => { const p = [a, b, c].map(at), n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])), m = p[0].clone().add(p[1]).add(p[2]).divideScalar(3).sub(V(.5, .5, .4)); pts.push(...(n.dot(m) < 0 ? [a, c, b] : [a, b, c])); };
+  for (let i = 0; i < 12; i++) { const j = (i + 1) % 12; tri(foot[i], foot[j], lip[j]); tri(foot[i], lip[j], lip[i]); tri(lip[i], lip[j], rim[j]); tri(lip[i], rim[j], rim[i]); }
+  const ring = [g[0][0], g[0][1], g[0][2], g[1][2], g[2][2], g[2][1], g[2][0], g[1][0]];      // the inside, once round, in the same order as the rim
+  const near = [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7];
+  for (let i = 0; i < 12; i++) { const j = (i + 1) % 12; tri(rim[i], rim[j], ring[near[j]]); if (near[i] !== near[j]) tri(rim[i], ring[near[j]], ring[near[i]]); }
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { tri(g[i][j], g[i + 1][j], g[i][j + 1]); tri(g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]); } else { tri(g[i][j], g[i + 1][j], g[i + 1][j + 1]); tri(g[i][j], g[i + 1][j + 1], g[i][j + 1]); }
+  return pts;
 }
+function bend(v, J, K, o) {
+  const k = v[0], r = v[3]; if (!k) { o.s = v[4]; o.t = v[5]; o.w = 1; o.up = v[6]; o.shore = 0; return o; }
+  const S = J[v[1]], T = J[2 + v[2]], flip = k > 2, x = flip ? T : S, y = flip ? S : T, open = x > 0 ? 0 : EDGE; let p, q;
+  if (k === 1 || k === 4) { p = x > 1 ? 0 : open + (r > 1 ? BEVEL : 0); q = .5; o.up = x > 1 ? .75 : 0; o.w = x > 1 || r > 1 ? 1 : r || x > 0 ? LIP : 0; o.shore = x > 0 ? 0 : r > 1 ? .7 : 1; }
+  else {
+    const d = K[v[2] ? 3 - v[1] : v[1]], all = d > 0, same = d > 1;
+    if (r > 1) { p = x > 1 ? 0 : open + BEVEL; q = same ? 0 : x > 1 ? EDGE + BEVEL : y > 1 ? ROUND : EDGE + BEVEL + ROUND; } else { p = open; q = all ? 0 : x > 0 ? EDGE : y > 0 ? ROUND : EDGE + ROUND; }
+    o.up = same ? 1 : 0; o.w = same || r > 1 ? 1 : r || all ? LIP : 0; o.shore = all ? 0 : r > 1 ? .7 : 1;
+  }
+  const hs = v[1], ht = v[2], a = flip ? q : p, b = flip ? p : q; o.s = k === 4 ? .5 : hs ? 1 - a : a; o.t = k === 1 ? .5 : ht ? 1 - b : b; return o;
+}
+const swell = d => .5 + .5 * Math.sin(d.x * 7.1 + d.y * 3.3 + d.z * 5.7 + 2 * Math.sin(d.x * 2.9 + d.y * 6.1 - d.z * 4.3));   // the lie of the land, the same everywhere on one world
 function frameShape(o, i) {                 // a flat square outline, for ghosts and gaps
   const pts = [], S = 3;
   const e = [k => [[o + k * (1 - 2 * o), o], [i + k * (1 - 2 * i), i]], k => [[o + k * (1 - 2 * o), 1 - o], [i + k * (1 - 2 * i), 1 - i]], k => [[o, o + k * (1 - 2 * o)], [i, i + k * (1 - 2 * i)]], k => [[1 - o, o + k * (1 - 2 * o)], [1 - i, i + k * (1 - 2 * i)]]];
   for (const f of e) for (let j = 0; j < S; j++) { const [a, b] = f(j / S), [c, d] = f((j + 1) / S); pts.push(a, b, d, a, d, c); }
   return pts;
 }
-const SHAPE = shape(), FRAME = frameShape(.04, .15), GAP = frameShape(.13, .34);
+const SHAPE = solid(), FRAME = frameShape(.04, .15), GAP = frameShape(.13, .34);
 const bar = (a, b, c, d, w) => { const e = [a + w, b - w], f = [a - w, b + w], g = [c - w, d + w], h = [c + w, d - w]; return b < d ? [e, f, g, e, g, h] : [[a - w, b - w], [a + w, b + w], [c + w, d + w], [a - w, b - w], [c + w, d + w], [c - w, d - w]]; };
 const CRUSH = [...FRAME, ...bar(.2, .2, .8, .8, .05), ...bar(.2, .8, .8, .2, .05)];   // the same outline with a cross in it: too tall, this one is crushed
 
@@ -50,7 +64,7 @@ const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _s = V(), UP =
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _k = new THREE.Color(), _u = new THREE.Euler();
 const EMBER = new THREE.Color('#ff8a2a'), BURN = new THREE.Color('#ff4416'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(2.6, 1.55, .34);
 const _w = new THREE.Matrix4(), BREAK = .5;                                      // BREAK: how far into the fall the lost world starts to come apart
-const STILL = V(), LIFT = .19, LQ = Math.log(Q), TILTED = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2 - TILT);   // LIFT: how far apart layers look while a piece is still up
+const _J = [0, 0, 0, 0], _K = [0, 0, 0, 0], STILL = V(), LIFT = .19, LQ = Math.log(Q), TILTED = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2 - TILT);   // LIFT: how far apart layers look while a piece is still up
 function bil(c, s, t, out) { _a.copy(c[0]).lerp(c[1], s); _b.copy(c[3]).lerp(c[2], s); return out.copy(_a).lerp(_b, t).normalize(); }
 
 /* ---------- little things that grow on the land ---------- */
@@ -129,16 +143,68 @@ float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p*=2.03;a*=.5;}return s;}`;
 const VS = `varying vec3 vP;varying vec3 vN;varying vec3 vE;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);vE=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`;
 const OUT = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`;
-const coreMat = N => new THREE.ShaderMaterial({
-  uniforms: { t: { value: 0 }, heat: { value: 0 }, N: { value: N } }, vertexShader: VS,
-  fragmentShader: `uniform float t,heat,N;varying vec3 vP;varying vec3 vN;varying vec3 vE;${NOISE}
-  void main(){vec3 p=normalize(vP),q=abs(p);vec2 c;if(q.x>q.y&&q.x>q.z)c=p.yz/q.x;else if(q.y>q.z)c=p.xz/q.y;else c=p.xy/q.z;
-  c=(atan(c)*1.27324+1.)*.5*N;vec2 e=min(fract(c),1.-fract(c));float d=min(e.x,e.y);
-  float n=fbm(p*4.+vec3(0,t*.05,0)),v=fbm(p*9.-vec3(t*.12));
-  float line=smoothstep(.10+n*.05,.015,d),pool=smoothstep(.56-heat*.16,.72,v*.6+n*.55);
-  vec3 rock=mix(vec3(.05,.022,.06),vec3(.17,.07,.12),n)*(.5+.7*max(0.,dot(vN,normalize(vec3(-.4,.7,.6)))));
-  vec3 lava=mix(vec3(.62,.05,.012),vec3(1.5,.36,.04),v*.8+heat*.35);
-  gl_FragColor=vec4(rock+lava*(line*(.75+.5*heat)+pool*.85),1.);${OUT}`
+/* The block shader. Every block of a planet is one instanced draw: cell says which part of a cube face it
+   is, join and nook what it touches, kin its land, how deep inland it lies, how hot its band is, and whether lava lights its foot. */
+const BEND = `attribute vec4 bk;attribute vec3 bs;attribute vec4 cell;attribute vec4 join;attribute vec4 nook;attribute vec4 kin;uniform float t;
+varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;
+float swell(vec3 d){return .5+.5*sin(dot(d,vec3(7.1,3.3,5.7))+2.*sin(dot(d,vec3(2.9,6.1,-4.3))));}
+vec3 onBall(vec2 st){vec2 a=tan((cell.xy+st*cell.z)*.7853982);return normalize(vec3(a.y,a.x,1.));}
+vec3 landAt(){float w=1.,up=bs.z,sh=0.;vec2 st=bs.xy;int k=int(bk.x+.5);float r=bk.w;
+if(k>0){int hs=int(bk.y+.5),ht=int(bk.z+.5);float S=join[hs],T=join[2+ht];bool fl=k>2;float x=fl?T:S,y=fl?S:T,o=x>.5?0.:${EDGE};vec2 e;
+if(k==1||k==4){bool m=x>1.5;e=vec2(m?0.:o+(r>1.5?${BEVEL}:0.),.5);up=m?.75:0.;w=m||r>1.5?1.:(r>.5||x>.5?${LIP}:0.);sh=x>.5?0.:r>1.5?.7:1.;}
+else{float d=nook[ht>0?3-hs:hs];bool al=d>.5,sm=d>1.5;
+if(r>1.5)e=vec2(x>1.5?0.:o+${BEVEL},sm?0.:x>1.5?${EDGE + BEVEL}:y>1.5?${ROUND}:${EDGE + BEVEL + ROUND});else e=vec2(o,al?0.:x>.5?${EDGE}:y>.5?${ROUND}:${EDGE + ROUND});
+up=sm?1.:0.;w=sm||r>1.5?1.:(r>.5||al?${LIP}:0.);sh=al?0.:r>1.5?.7:1.;}
+if(fl)e=e.yx;st=vec2(hs>0?1.-e.x:e.x,ht>0?1.-e.y:e.y);if(k==4)st.x=.5;if(k==1)st.y=.5;}
+vec3 d=onBall(st);vD=normalize(mat3(instanceMatrix)*d);float h=swell(vD);if(kin.x<1.5)h=.35*h+.3+.3*sin(dot(vD,vec3(13.,9.,-11.))+t*1.3);if(k==0)up*=.55+.45*kin.y;w+=up*h*${SWELL};
+vK=vec4(w,sh,kin.y,kin.z);vS=vec4(st,kin.w,0.);vLd=kin.x;return d*(1.+w*${(Q - 1).toFixed(3)});}
+`;
+const SHADE = `uniform vec4 cloud[5];float shaded(vec3 d){float s=0.;for(int i=0;i<5;i++)s+=cloud[i].w*smoothstep(.955,.985,dot(d,cloud[i].xyz));return 1.-.5*min(1.,s);}\n`;
+const pal = k => PAINT.map(p => p ? p[k] : new THREE.Color(0));
+function blockMat(own) {                                              // own: this planet's clock, heat and clouds
+  const u = { ...own, topC: { value: pal(0) }, patC: { value: pal(1) }, shoC: { value: pal(2) }, clfC: { value: pal(3) } };
+  const m = new THREE.MeshStandardMaterial({ roughness: .6, flatShading: true });
+  m.onBeforeCompile = o => {
+    Object.assign(o.uniforms, u);
+    o.vertexShader = BEND + o.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=onBall(vec2(.5));').replace('#include <begin_vertex>', 'vec3 transformed=landAt();');
+    o.fragmentShader = `uniform vec3 topC[9],patC[9],shoC[9],clfC[9];uniform float t,heat;varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;${NOISE}${SHADE}` + o.fragmentShader.replace('#include <color_fragment>', `
+int L=int(vLd+.5);float n=ns(vD*5.5+vLd*3.7),n2=ns(vD*19.+vLd),w=vK.x,hot=0.;vec3 c;
+if(w<${(LIP - .012).toFixed(3)}){float lay=w*3.1+n*.9+n2*.25,f=fract(lay);c=clfC[L]*(.72+.5*w)*(f<.42?1.22:.92);if(w>${(LIP - .1).toFixed(3)}-.2*n2)c=mix(shoC[L],topC[L],.45)*.92;if(L==1)c=mix(c,shoC[1],.55*step(.63,ns(vec3(vD.xy*26.,vD.z*26.+w*2.+t*1.4))));}
+else{c=mix(topC[L],patC[L],smoothstep(.47,.51,n*.75+n2*.25));
+if(L==1){float r=sin(dot(vD,vec3(21.,-17.,14.))+n*7.+t*.9);c=mix(c,shoC[1],.5*step(.93,r)*step(.38,n2));}
+if(L==3){float r=sin(vD.y*34.+vD.x*13.+n*8.);c=mix(c,shoC[3],.4*step(.72,r));}
+if(L==8){hot=smoothstep(.055,.015,abs(n-.5))*smoothstep(1.2,.9,w+vK.y);}
+float s=vK.y+(n2-.5)*.3;c=mix(c,shoC[L],step(.5,s));if(vK.y<.02)c*=mix(.72,1.,smoothstep(${LIP},1.,w));}
+vec2 e2=min(vS.xy,1.-vS.xy);float e=min(e2.x,e2.y),fw=fwidth(e);c*=1.-(1.-smoothstep(.012,.012+fw*1.6,e))*(.10+.55*vK.w);
+diffuseColor.rgb=c*shaded(vD)+vColor;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=L==1?.3:L==4||L==5?.34:.72;')
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=c*vec3(.13,.10,.12)+vec3(2.,.5,.05)*hot+vec3(1.5,.32,.04)*vS.z*pow(max(0.,1.-w*1.25),2.)*(.35+.7*heat);`);
+  };
+  m.customProgramCacheKey = () => 'block';
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = o => { o.uniforms.t = own.t; o.vertexShader = BEND + o.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=landAt();'); }; d.customProgramCacheKey = () => 'blockdeep';
+  return { m, d };
+}
+/* The bare core: dark plates, one to a cell but each its own shape, with fire between them. Where the plates
+   lie never changes, so it is worked out once into a picture (r the way to a great crack, g to any crack, b which plate, a grain). */
+const LL = `vec2 ll(vec3 d){return vec2(atan(d.z,d.x)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);}\n`;
+function cracks(r, grid) {
+  const N = grid.N, n = grid.C, big = Array.from({ length: Math.round(n / 7) }, (_, i) => V(hash(i * 3.3) - .5, hash(i * 5.1 + 2) - .5, hash(i * 7.7 + 4) - .5).normalize());
+  const sites = grid.frames.map((f, i) => { const d = dirOf(N, f, .5 + (hash(i * 2.1) - .5) * .5, .5 + (hash(i * 4.7 + 1) - .5) * .5, V()); let b = 0; big.forEach((v, k) => { if (v.dot(d) > big[b].dot(d)) b = k; }); return new THREE.Vector4(d.x, d.y, d.z, b); });
+  const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping }), s = new THREE.Scene();
+  const m = new THREE.ShaderMaterial({ uniforms: { s: { value: sites } }, depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `uniform vec4 s[${n}];varying vec2 u;${NOISE}void main(){float x=(u.x-.5)*6.28318,y=(u.y-.5)*3.14159;vec3 d=vec3(cos(y)*cos(x),sin(y),cos(y)*sin(x)),q=d;
+    d=normalize(d+(vec3(ns(q*6.),ns(q*6.+9.),ns(q*6.+19.))-.5)*${(.62 / N).toFixed(3)}+(vec3(ns(q*17.),ns(q*17.+9.),ns(q*17.+19.))-.5)*${(.16 / N).toFixed(3)});int a=0;float m=9.;for(int i=0;i<${n};i++){float k=distance(d,s[i].xyz);if(k<m){m=k;a=i;}}
+    float e=1.,f=1.;for(int j=0;j<${n};j++)if(j!=a){vec3 v=s[j].xyz-s[a].xyz;float k=dot((s[j].xyz+s[a].xyz)*.5-d,normalize(v));e=min(e,k);if(abs(s[j].w-s[a].w)>.5)f=min(f,k);}gl_FragColor=vec4(f,e,h3(vec3(float(a)*.37,1.7,2.3)),fbm(q*9.));}` });
+  s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); r.setRenderTarget(rt); r.render(s, new THREE.Camera()); r.setRenderTarget(null); m.dispose(); return rt.texture;
+}
+const coreMat = (own, map) => new THREE.ShaderMaterial({
+  uniforms: { ...own, map: { value: map } }, vertexShader: VS,
+  fragmentShader: `uniform sampler2D map;uniform float t,heat;varying vec3 vP;varying vec3 vN;varying vec3 vE;${LL}${SHADE}
+  void main(){vec3 p=normalize(vP);vec4 k=texture2D(map,ll(p));float big=k.r,any=k.g,g=k.a,flow=texture2D(map,ll(normalize(p+vec3(.05*sin(t*.11),.04*t*.1,.05*cos(t*.13))))).a;
+  vec3 tilt=fract(vec3(k.b*7.3,k.b*13.7,k.b*29.1))-.5,n=normalize(vN+tilt*.62);float lit=max(0.,dot(n,normalize(vec3(-.4,.72,.56)))),edge=smoothstep(.0,.05,any);
+  vec3 rock=mix(vec3(.060,.030,.085),vec3(.135,.052,.095),fract(k.b*5.1))*(.38+1.25*lit*lit)*(.8+.5*g);rock*=mix(.35,1.,edge);rock+=vec3(.30,.13,.16)*lit*(1.-smoothstep(.0,.012,abs(any-.040)))*.55;
+  float wide=.010+.032*smoothstep(.3,.75,g)+.022*heat,fire=smoothstep(wide,wide*.35,big),thin=smoothstep(.016+.012*heat,.004,any)*(.16+.9*heat),beat=.75+.5*flow+.16*sin(t*1.7+g*9.);
+  vec3 lava=mix(vec3(1.1,.13,.015),vec3(2.2,.85,.14),smoothstep(wide*.75,.0,big)*(.55+.45*flow));
+  vec3 c=rock*shaded(p)+lava*fire*beat*(.95+.5*heat)+vec3(1.,.20,.03)*thin*beat+vec3(.95,.16,.03)*exp(-big*17.)*(.30+.65*heat)*beat;gl_FragColor=vec4(c,1.);${OUT}`
 });
 const starMat = () => new THREE.ShaderMaterial({
   uniforms: { t: { value: 0 }, flash: { value: 0 } }, vertexShader: VS,
@@ -184,26 +250,20 @@ class Ball {
   constructor(world, grid, i) {
     this.w = world; this.g = grid; this.i = i; const N = this.N = grid.N;
     this.root = new THREE.Group(); this.ball = new THREE.Group(); this.root.add(this.ball);
-    this.core = new THREE.Mesh(world.sphere, coreMat(N)); this.core.scale.setScalar(.985); this.core.renderOrder = 1; this.ball.add(this.core);   // after the blocks, so covered lava costs nothing
+    this.sky = [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 1, 0, 0)); this.own = { t: { value: 0 }, heat: { value: 0 }, cloud: { value: this.sky } };
+    this.core = new THREE.Mesh(world.sphere, coreMat(this.own, world.plates(grid))); this.core.scale.setScalar(.985); this.core.renderOrder = 1; this.ball.add(this.core);   // after the blocks, so covered lava costs nothing
     this.air = new THREE.Mesh(world.sphere, airMat()); this.air.scale.setScalar(1.62); this.root.add(this.air);
-    // a cell and its three quarter turns are the same shape turned, so a face of 16 draws as 4 shapes and a Giant's 25 as 7
-    this.blocks = []; const f0 = { n: [0, 0, 1], u: [0, 1, 0], r: [1, 0, 0] }, kind = new Map();
-    this.like = grid.frames.map(f => { let best = f; for (let k = 0, h = f; k < 3; k++) { h = grid.turn(h); if (h.a * N + h.b < best.a * N + best.b) best = h; } return best; });
-    this.like.forEach(({ a, b }) => {
-      if (kind.has(a * N + b)) return;
-      const pos = new Float32Array(SHAPE.pts.length * 3), col = new Float32Array(pos.length), d = V(), f = { ...f0, a, b };
-      SHAPE.pts.forEach((p, k) => { dirOf(N, f, p[0], p[1], d).multiplyScalar(1 + p[2] * (Q - 1)); d.toArray(pos, k * 3); col.fill(SHAPE.shade[k], k * 3, k * 3 + 3); });
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-      const m = new THREE.InstancedMesh(g, world.blockMat, 24 * MAX); m.setColorAt(0, COL[1]); m.frustumCulled = false; m.receiveShadow = true; m.count = 0;
-      kind.set(a * N + b, m); this.blocks.push(m); this.ball.add(m);
-    });
-    this.meshOf = this.like.map(f => kind.get(f.a * N + f.b));
+    // every block of the crust in one draw: the shape is bent in the shader by what each block touches
+    const n = SHAPE.length, room = grid.C * MAX, g = new THREE.BufferGeometry(), put = (k, z, f) => { const A = new Float32Array(n * z); SHAPE.forEach((v, i) => A.set(f(v), i * z)); g.setAttribute(k, new THREE.BufferAttribute(A, z)); };
+    put('position', 3, v => [v[4], v[5], 0]); put('bk', 4, v => v.slice(0, 4)); put('bs', 3, v => v.slice(4)); this.info = {}; for (const k of ['cell', 'join', 'nook', 'kin']) g.setAttribute(k, this.info[k] = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
+    const mats = this.mats = blockMat(this.own), m = new THREE.InstancedMesh(g, mats.m, room); m.customDepthMaterial = mats.d; m.setColorAt(0, new THREE.Color(0)); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; this.crust = m; this.blocks = [m]; this.ball.add(m);
     // face basis, neighbours and prop stand for every cell
-    this.basis = this.like.map(f => new THREE.Matrix4().makeBasis(V(...f.r), V(...f.u), V(...f.n)));
-    this.by = grid.frames.map(f => [grid.fwd(f, 1), grid.fwd(f, -1), grid.right(f, 1), grid.right(f, -1)].map(h => grid.id(h)));
-    this.stand = grid.frames.map((f, k) => { const d = dirOf(N, f, .5, .5, V()); return { d, q: new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(k) * 6.28)), room: Math.min(...[[0, .5], [1, .5], [.5, 0], [.5, 1]].map(e => dirOf(N, f, e[0], e[1], _d).distanceTo(d))) }; });
+    this.basis = grid.frames.map(f => new THREE.Matrix4().makeBasis(V(...f.r), V(...f.u), V(...f.n)));
+    this.by = grid.frames.map(f => [grid.fwd(f, -1), grid.fwd(f, 1), grid.right(f, -1), grid.right(f, 1)].map(h => grid.id(h)));
+    this.over = grid.frames.map(f => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => grid.id(grid.right(grid.fwd(f, a), b))));
+    this.stand = grid.frames.map((f, k) => { const d = dirOf(N, f, .5, .5, V()); return { d, hill: swell(d), q: new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(k) * 6.28)), room: Math.min(...[[0, .5], [1, .5], [.5, 0], [.5, 1]].map(e => dirOf(N, f, e[0], e[1], _d).distanceTo(d))) }; });
     // falling piece, its ghost, the gaps to fill
-    const pn = SHAPE.pts.length * 4, pg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) pg.setAttribute(k, new THREE.BufferAttribute(new Float32Array(pn * 3), 3));
+    const pn = SHAPE.length * 4, pg = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) pg.setAttribute(k, new THREE.BufferAttribute(new Float32Array(pn * 3), 3));
     this.piece = new THREE.Mesh(pg, world.pieceMat); this.piece.frustumCulled = false; this.ball.add(this.piece); this.shape = [0, 1, 2, 3].map(() => [V(), V(), V(), V()]); this.mid = V();
     this.ghost = this.frames(4, '#fff6dc'); this.gaps = this.frames(20, '#ffd23a');
     // the landing place again, faint and through everything, so a hill in front never hides it
@@ -216,7 +276,7 @@ class Ball {
     this.bits = []; this.sparks = new Sparks(world.glow); this.ball.add(this.sparks.o);
     this.trail = new Sparks(world.glow, 420); this.root.add(this.trail.o);
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(.13, .3, 4), new THREE.MeshBasicMaterial({ color: '#ffc531' })); this.root.add(this.arrow);
-    this.dress(); this.reset();
+    this.deep = new Float32Array(grid.C); this.dress(); this.reset();
   }
   // the land pieces: the modelled ones when their file is here, the drawn ones until then
   dress() {
@@ -236,7 +296,7 @@ class Ball {
   }
   setFrames(mesh, list, F = FRAME) {                 // list of [corners, layer, and a shape of its own if it has one]
     const P = mesh.geometry.attributes.position.array; let k = 0;
-    for (const [c, l, own] of list) { const r = Math.pow(Q, l) * 1.012; for (const p of own || F) { bil(c, p[0], p[1], _c).multiplyScalar(r); _c.toArray(P, k); k += 3; } }
+    for (const [c, l, own] of list) { const r = Math.pow(Q, l) * (l ? 1.045 : 1.014); for (const p of own || F) { bil(c, p[0], p[1], _c).multiplyScalar(r); _c.toArray(P, k); k += 3; } }
     mesh.geometry.setDrawRange(0, k / 3); mesh.geometry.attributes.position.needsUpdate = true; mesh.visible = k > 0;
   }
   events(p) {
@@ -264,7 +324,7 @@ class Ball {
 
   step(p, dt, T) {
     const load = clamp(p.load()); this.heat += (load - this.heat) * Math.min(1, dt * 3);
-    const danger = clamp((this.heat - .7) / .3), core = this.core.material.uniforms, air = this.air.material.uniforms;
+    const danger = clamp((this.heat - .7) / .3), core = this.own, air = this.air.material.uniforms;
     core.t.value = T; core.heat.value = this.heat;
     air.c.value.copy(CALM).lerp(HOT, clamp((this.heat - .35) * 1.7)); air.k.value = .8 + danger * (.5 + .5 * Math.sin(T * 9));
     // bounce
@@ -286,28 +346,38 @@ class Ball {
     this.setFrames(this.gaps, gl, GAP); this.lead = lead;
     this.beat.clear(); for (const [, l, b] of hot) g.bands[b].forEach((c, k) => { const i = l * C + c; if (!this.beat.has(i)) this.beat.set(i, []); this.beat.get(i).push(k / (4 * N) * 12.57); });
   }
+  // what a block touches: J its sides, K its corners. Two blocks touch only while they move as one
+  touch(p, i, c, lo, J, K) {
+    const X = p.cells, A = this.anim, G = p.doomed, v = X[i], a = A.get(i), d = !!(G && G.has(i)), B = this.by[c], O = this.over[c];
+    const link = q => { const u = X[q]; if (!u) return 0; const b = A.get(q); if (a ? !b || a.from !== b.from || a.d !== b.d : b) return 0; if (G && G.has(q) !== d) return 0; return u === v ? 2 : 1; };
+    for (let k = 0; k < 4; k++) J[k] = link(lo + B[k]);
+    for (let k = 0; k < 4; k++) { const s = J[k === 1 || k === 2 ? 1 : 0], t = J[k > 1 ? 3 : 2]; K[k] = s && t ? Math.min(s, t, link(lo + O[k])) : 0; }
+    return (J[0] > 1) + (J[1] > 1) + (J[2] > 1) + (J[3] > 1);
+  }
+  lay1(j, c, land, deep, line, low) { const N = this.N, f = this.g.frames[c], I = this.info; j *= 4; const a = I.cell.array; a[j] = f.a / N * 2 - 1; a[j + 1] = f.b / N * 2 - 1; a[j + 2] = 2 / N; I.join.array.set(_J, j); I.nook.array.set(_K, j); const k = I.kin.array; k[j] = land; k[j + 1] = deep; k[j + 2] = line; k[j + 3] = low; }
+  sent() { const m = this.crust; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; for (const k in this.info) this.info[k].needsUpdate = true; }
   build(p, dt) {
-    const C = this.g.C, N = this.N, A = this.anim, gone = p.doomed, cp = p.state === 'clear' ? 1 - clamp(p.t / TUNE.clearT) : 0; let more = false; this.lit.length = 0;
-    const open = i => !p.cells[i] || A.has(i) || (gone && gone.has(i));
-    for (const m of this.blocks) m.count = 0;
+    const C = this.g.C, A = this.anim, gone = p.doomed, cp = p.state === 'clear' ? 1 - clamp(p.t / TUNE.clearT) : 0, m = this.crust; let more = false; this.lit.length = 0;
+    const open = i => !p.cells[i] || A.has(i) || (gone && gone.has(i)); m.count = 0; this.deep.fill(0);
     for (let i = 0; i < p.cells.length; i++) {
-      const v = p.cells[i]; if (!v) continue; const c = i % C, l = (i - c) / C, an = A.get(i), doom = gone && gone.has(i), y4 = this.by[c], lo = i - c; let y = l;
-      if (!an && !doom && l < MAX - 1 && !open(i + C) && !open(lo + y4[0]) && !open(lo + y4[1]) && !open(lo + y4[2]) && !open(lo + y4[3])) continue;   // walled in on every side: nobody can see it
+      const v = p.cells[i]; if (!v) continue; const c = i % C, l = (i - c) / C, an = A.get(i), doom = gone && gone.has(i), y4 = this.by[c], lo = i - c, cap = l === MAX - 1 || open(i + C); let y = l;
+      if (!an && !doom && !cap && !open(lo + y4[0]) && !open(lo + y4[1]) && !open(lo + y4[2]) && !open(lo + y4[3])) continue;   // walled in on every side: nobody can see it
+      const deep = this.touch(p, i, c, lo, _J, _K) / 4; if (cap) this.deep[c] = deep;
       if (an) { an.t += dt; const k = clamp(an.t / an.d); y = an.y = an.from + (l - an.from) * k * k; if (k >= 1) an.done = true; }
-      const m = this.meshOf[c], j = m.count++; let s = Math.pow(Q, y); if (doom) s *= 1 + .1 * cp * cp;
+      const j = m.count++; let s = Math.pow(Q, y); if (doom) s *= 1 + .1 * cp * cp; this.lay1(j, c, v, deep, this.beat.has(i) ? 1 : 0, l ? 0 : 1);
       m.setMatrixAt(j, _m.copy(this.basis[c]).multiply(_n.makeScale(s, s, s)));
-      _k.copy(COL[v]).multiplyScalar(.9 + hash(i * 1.7) * .2); if (doom) _k.lerp(BLAST, cp); else if (this.beat.has(i)) this.lit.push({ m, j, k: this.beat.get(i), r: _k.r, g: _k.g, b: _k.b });
+      _k.setRGB(0, 0, 0); if (doom) _k.lerp(BLAST, cp); else if (this.beat.has(i)) this.lit.push({ m, j, k: this.beat.get(i), r: 0, g: 0, b: 0 });
       m.setColorAt(j, _k);
     }
-    for (const m of this.blocks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+    this.sent();
     // props on whatever is on top
     for (const m of this.flora) m.count = 0;
     if (this.crowned) { let t = 0; for (const c of this.markOn) t = Math.max(t, p.top(c)); const r = Math.pow(Q, t); this.mark.position.copy(this.markDir).multiplyScalar(r * .985); this.mark.scale.setScalar(r * this.wide); }
     for (let c = 0; c < C; c++) {
       const t = p.top(c); if (!t || this.crowned && this.markOn.includes(c)) continue; const i = (t - 1) * C + c, m = this.props[p.cells[i]], an = A.get(i); if (an && this.grow[c] < .3) { this.grow[c] = Math.min(this.grow[c], 0); continue; }
       if (!an && this.grow[c] < 1) { this.grow[c] = Math.min(1, this.grow[c] + dt * 3.2); more = true; } const k = this.grow[c]; if (k <= 0) continue;
-      const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), r = Math.pow(Q, an ? an.y + 1 : t), z = r * e * this.fit(c) * (gone && gone.has(i) ? 1 - cp : 1);
-      if (m.pick) m.pick(m.count, p.cells[i], hash(c * 3.7 + 2)); m.setMatrixAt(m.count++, _m.compose(_a.copy(this.stand[c].d).multiplyScalar(r * 1.004), this.stand[c].q, _s.set(z, z, z)));
+      const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), r = Math.pow(Q, an ? an.y + 1 : t), z = r * e * this.fit(c) * (.84 + .32 * this.deep[c]) * (gone && gone.has(i) ? 1 - cp : 1), up = 1 + this.stand[c].hill * SWELL * (Q - 1) * (.5 + .4 * this.deep[c]);
+      if (m.pick) m.pick(m.count, p.cells[i], hash(c * 3.7 + 2)); m.setMatrixAt(m.count++, _m.compose(_a.copy(this.stand[c].d).multiplyScalar(r * up), this.stand[c].q, _s.set(z, z, z)));
     }
     for (const m of this.flora) { m.fix = m.count; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
     for (const [i, an] of A) if (an.done || !p.cells[i]) { A.delete(i); more = true; }
@@ -315,7 +385,7 @@ class Ball {
   }
   // the lost world comes apart: k 0 whole, 1 nothing left. Outer blocks go first, each turning over, glowing, then drawn to the star (pull)
   shatter(p, k, pull) {
-    const C = this.g.C, peak = Math.max(1, this.peak); for (const m of this.blocks) m.count = 0; for (const m of this.flora) m.count = 0;
+    const C = this.g.C, peak = Math.max(1, this.peak), m = this.crust; m.count = 0; _J.fill(0); _K.fill(0); for (const m of this.flora) m.count = 0;
     const part = (i, l, c, u) => {                    // how a loose part has moved: into _m
       const z = Math.pow(1 - u, .5) * (1 + .25 * Math.sin(u * Math.PI)), o = Math.pow(Q, l + .5), d = this.stand[c].d, h = hash(i * 3.1) - .5, g = hash(i * 5.7) - .5;
       _a.copy(d).multiplyScalar(o * (1 + u * 1.1)).addScaledVector(pull, u * u * 2.4); _a.x += h * u * 2.2; _a.y += g * u * 2.2;
@@ -323,15 +393,15 @@ class Ball {
     };
     for (let i = 0; i < p.cells.length; i++) {
       const v = p.cells[i]; if (!v) continue; const c = i % C, l = (i - c) / C, u = clamp((k - (1 - (l + 1) / peak) * .34 - hash(i * 2.3) * .22) / .44); if (u >= 1) continue;
-      const m = this.meshOf[c], s = Math.pow(Q, l), top = p.top(c) === l + 1; part(i, l, c, u);
+      const s = Math.pow(Q, l), top = p.top(c) === l + 1; part(i, l, c, u);
       if (top && !(this.crowned && this.markOn.includes(c))) { const t = this.props[v], z = s * Q * this.fit(c) * (1 - u); if (t.pick) t.pick(t.count, v, hash(c * 3.7 + 2)); t.setMatrixAt(t.count++, _w.compose(_a.copy(this.stand[c].d).multiplyScalar(s * Q * 1.004), this.stand[c].q, _s.set(z, z, z)).premultiply(_m)); }
-      m.setMatrixAt(m.count, _m.multiply(this.basis[c]).multiply(_n.makeScale(s, s, s)));
-      _k.copy(COL[v]).lerp(EMBER, clamp(u * 3)).multiplyScalar(1 + 1.6 * Math.sin(Math.min(1, u * 1.6) * Math.PI)); m.setColorAt(m.count++, _k);
+      this.lay1(m.count, c, v, 0, 0, 0); m.setMatrixAt(m.count, _m.multiply(this.basis[c]).multiply(_n.makeScale(s, s, s)));
+      _k.copy(EMBER).multiplyScalar(clamp(u * 3) * (.35 + 1.5 * Math.sin(Math.min(1, u * 1.6) * Math.PI))); m.setColorAt(m.count++, _k);
     }
-    for (const m of this.blocks) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+    this.sent();
     for (const m of this.flora) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
     if (this.crowned) { const u = clamp(k / .4), r = Math.pow(Q, peak); this.mark.visible = u < 1; this.mark.position.copy(this.markDir).multiplyScalar(r * (.985 + u)); this.mark.scale.setScalar(r * this.wide * (1 - u)); }
-    this.core.scale.setScalar(.985 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(k / .86), 1.7)))); this.core.material.uniforms.heat.value = 1 + k * 5; this.air.visible = k < .3; this.loose = true;
+    this.core.scale.setScalar(.985 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(k / .86), 1.7)))); this.own.heat.value = 1 + k * 5; this.air.visible = k < .3; this.loose = true;
   }
   shimmer(T) {
     for (const o of this.lit) { let w = 0; for (const k of o.k) w = Math.max(w, Math.pow(.5 + .5 * Math.sin(k - T * (this.ready ? 11 : 5)), this.ready ? 2 : 6)); const P = o.m.instanceColor.array, j = o.j * 3, u = 1 + w * .5; P[j] = o.r * u + w * .5; P[j + 1] = o.g * u + w * .36; P[j + 2] = o.b * u + w * .1; o.m.instanceColor.needsUpdate = true; }
@@ -344,10 +414,22 @@ class Ball {
     const f = p.cur ? p.cur.frame : p.frame, d = this.lean.d, t = p.cur ? p.cur.type * 4 + p.cur.rot : -1;
     if (this.sf !== f || this.sd !== d || this.st !== t) { this.sf = f; this.sd = d; this.st = t; let h = this.to = p.beside(d, f); if (p.cur) { for (let k = 0; k < p.cur.rot; k++) h = this.g.turn(h); this.toC = this.g.place(p.cur.type, h); } }
   }
+  // the falling piece is one piece of country too: its blocks are knit where they touch, and coloured by what is shore, top and cliff
+  knit(cur, land, fresh) {
+    let key = cur.type * 4 + cur.rot; for (const c of cur.cells) key = key * 151 + c.id; if (!fresh && key === this.kk) return; this.kk = key;
+    const g = this.g, C = cur.cells, has = f => C.some(c => c.id === g.id(f)) ? 2 : 0, sn = SHAPE.length, F = this.flat || (this.flat = new Float32Array(sn * 12)), K = this.piece.geometry.attributes.color.array, [top, pat, sho, clf] = PAINT[land], o = {};
+    C.forEach((c, i) => {
+      const f = c.f, u = [g.fwd(f, -1), g.fwd(f, 1)]; _J[0] = has(u[0]); _J[1] = has(u[1]); _J[2] = has(g.right(f, -1)); _J[3] = has(g.right(f, 1));
+      [[0, -1], [1, -1], [1, 1], [0, 1]].forEach(([a, b], k) => { _K[k] = _J[a] && _J[b > 0 ? 3 : 2] ? has(g.right(u[a], b)) : 0; });
+      SHAPE.forEach((v, j) => { bend(v, _J, _K, o); const e = (i * sn + j) * 3; F[e] = o.s; F[e + 1] = o.t; F[e + 2] = o.w + o.up * .12; });
+      for (let j = 0; j < sn; j += 3) { let w = 0, h = 0; for (let k = 0; k < 3; k++) { bend(SHAPE[j + k], _J, _K, o); w = Math.max(w, -o.w); h += o.shore; } _k.copy(w > -.5 ? clf : h > 1.9 ? sho : hash(j + i * 7) > .6 ? pat : top).multiplyScalar(w > -.5 ? 1 : .96 + hash(j * 1.3) * .1); for (let k = 0; k < 3; k++) _k.toArray(K, (i * sn + j + k) * 3); }
+    });
+    this.piece.geometry.attributes.color.needsUpdate = true;
+  }
   stepPiece(p, dt) {
     const cur = p.cur, M = this.piece;
     if (!cur) { M.visible = this.ghost.visible = false; if (this.held) { const m = this.props[PIECES[this.held.type].land]; m.count = m.fix; m.visible = m.count > 0; } this.held = null; this.gk = -1; this.crush = false; this.ready = 0; return; }
-    const n = cur.cells.length, land = PIECES[cur.type].land, fresh = this.held !== cur, S = SHAPE.pts, sn = S.length, lay = this.lay = p.landing(), lean = this.lean;
+    const n = cur.cells.length, land = PIECES[cur.type].land, fresh = this.held !== cur, sn = SHAPE.length, lay = this.lay = p.landing(), lean = this.lean;
     if (fresh) { if (this.held) for (const m of this.flora) { m.count = m.fix; m.visible = m.count > 0; } this.held = cur; this.fly = cur.alt; this.sc = Math.pow(Q, lay); }
     if (lean) this.step1(p); const B = lean && this.toC.length === n ? this.toC : null, rate = fresh ? 1 : 1 - Math.exp(-dt * (lean ? 30 : 26)); let far = fresh ? 1 : 0;
     this.mid.set(0, 0, 0);
@@ -358,11 +440,10 @@ class Ball {
     this.sn = n; this.mid.normalize(); this.fly += (cur.alt - this.fly) * (1 - Math.exp(-dt * 20)); this.sc += (Math.pow(Q, lay) - this.sc) * (1 - Math.exp(-dt * 24));
     const G = M.geometry, P = G.attributes.position.array, R = G.attributes.normal.array;
     if (far > 1e-7) {                            // cut the piece to the ground it hovers over; while it only falls, it is only moved
-      for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < sn; j++, k += 3) bil(this.shape[i], S[j][0], S[j][1], _d).multiplyScalar(1 + S[j][2] * (Q - 1)).toArray(P, k);
+      this.knit(cur, land, fresh); const E = this.flat; for (let i = 0, k = 0, e = 0; i < n; i++) for (let j = 0; j < sn; j++, k += 3, e += 3) bil(this.shape[i], E[e], E[e + 1], _d).multiplyScalar(1 + E[e + 2] * (Q - 1)).toArray(P, k);
       for (let k = 0; k < n * sn * 3; k += 9) { _d.fromArray(P, k); _e.fromArray(P, k + 3).sub(_d); _f.fromArray(P, k + 6).sub(_d); _e.cross(_f).normalize(); for (let j = 0; j < 9; j += 3) _e.toArray(R, k + j); }
       G.attributes.position.needsUpdate = G.attributes.normal.needsUpdate = true; G.setDrawRange(0, n * sn);
     }
-    if (fresh) { const K = G.attributes.color.array, co = COL[land]; for (let k = 0; k < 4 * sn; k++) { const s = SHAPE.shade[k % sn]; K[k * 3] = co.r * s; K[k * 3 + 1] = co.g * s; K[k * 3 + 2] = co.b * s; } G.attributes.color.needsUpdate = true; }
     M.visible = true; M.scale.setScalar(this.sc); M.position.copy(this.mid).multiplyScalar(Math.max(0, this.fly - lay) * LIFT);
     // its own land rides on it, drawn with the same things already growing on the ground
     const m = this.props[land], z0 = this.sc * Q; m.count = m.fix;
@@ -413,7 +494,7 @@ class Ball {
     if (bd > .22) return; best.addScaledVector(to, -best.dot(to)).normalize();
     this.arrow.visible = true; this.arrow.position.copy(best).multiplyScalar(this.tall + .55 + .08 * Math.sin(T * 7)).addScaledVector(to, .5); this.arrow.quaternion.setFromUnitVectors(UP, best);
   }
-  free() { this.root.removeFromParent(); this.blocks.forEach(m => m.geometry.dispose()); this.core.material.dispose(); }
+  free() { this.root.removeFromParent(); this.crust.geometry.dispose(); this.mats.m.dispose(); this.mats.d.dispose(); this.core.material.dispose(); }
 }
 
 /* ---------- keeping pace ----------
@@ -445,8 +526,7 @@ export class World {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false; r.info.autoReset = false; this.pace = new Pace(); this.sm = 1024;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, .1, 400); this.T = 0; this.shake = 0; this.tick = 0;
     this.glow = glowTex(); this.fire = new THREE.Color('#ff7a22'); this.sphere = new THREE.SphereGeometry(1, 48, 32); this.props = props();
-    this.blockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: 0 });
-    this.pieceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 });
+    this.pieceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, flatShading: true });
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
     this.rockMat = new THREE.MeshStandardMaterial({ color: '#6a4a58', emissive: '#ff3c08', emissiveIntensity: .22, roughness: .8, flatShading: true }); this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
     this.chunkMat = new THREE.MeshStandardMaterial({ roughness: .5, emissive: '#ffb040', emissiveIntensity: .35 }); this.chunkGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -469,6 +549,7 @@ export class World {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('size', new THREE.BufferAttribute(z, 1));
     this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { map: { value: this.glow }, k: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float size;attribute vec3 color;varying vec3 c;uniform float k;void main(){c=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*2.2*k;}', fragmentShader: 'uniform sampler2D map;varying vec3 c;void main(){gl_FragColor=vec4(c,1.)*pow(texture2D(map,gl_PointCoord).a,.8);}' })); this.stars.frustumCulled = false; this.scene.add(this.stars);
   }
+  plates(grid) { const k = this.crackle || (this.crackle = {}); return k[grid.N] || (k[grid.N] = cracks(this.r, grid)); }   // once for each size of world
   setMatch(m) { if (!this.balls.length || this.balls[0].N !== m.grid.N || this.balls.length !== m.p.length) { this.balls.forEach(b => b.free()); this.balls = m.p.map((p, i) => { const b = new Ball(this, m.grid, i); this.scene.add(b.root); return b; }); } this.balls.forEach(b => { b.g = m.grid; b.reset(); b.crown(b.i && m.bot ? m.bot.r.id : b.i && m.bots ? this.guest : null); }); this.flash = 0; this.burst = 0; this.boom.left = 0; if (this.pace.start()) this.size(this.W, this.H); }
   // at most 1.6 million pixels, less by the quality step; the last steps soften and then drop the shadows
   size(w, h) {
