@@ -35,7 +35,7 @@ const SCALE = [392, 466, 523, 587, 698, 784, 932, 1046];
 /* ---------- little pictures of pieces ---------- */
 function mini(cv, type) {
   const s = 104; cv.width = cv.height = s; const x = cv.getContext('2d'); if (type === null || type === undefined) return;
-  const p = PIECES[type], a = p.c.map(c => c[0]), b = p.c.map(c => c[1]), h = Math.max(...a) - Math.min(...a) + 1, w = Math.max(...b) - Math.min(...b) + 1, z = Math.min(32, 100 / Math.max(w, h));
+  const p = PIECES[type], a = p.c.map(c => c[0]), b = p.c.map(c => c[1]), h = Math.max(...a) - Math.min(...a) + 1, w = Math.max(...b) - Math.min(...b) + 1, z = Math.min(34, 98 / Math.max(w, h));
   for (const [f, r] of p.c) { const X = s / 2 + (r - Math.min(...b) - w / 2) * z, Y = s / 2 + (Math.max(...a) - f - h / 2) * z; x.fillStyle = LANDS[p.land]; x.beginPath(); x.roundRect(X + 1.5, Y + 1.5, z - 3, z - 3, 6); x.fill(); x.fillStyle = '#0003'; x.beginPath(); x.roundRect(X + 1.5, Y + z - 8, z - 3, 6.5, [0, 0, 6, 6]); x.fill(); }
 }
 
@@ -88,7 +88,7 @@ class Hud {
 /* ---------- match flow ---------- */
 const world = new World($('c')); let play = null, demo = null, huds = [], mode = 'menu', paused = false, fall = null, last = 0, lesson = 0, cfg = null, warned = [];
 const cur = () => play || demo;
-function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.setMatch(demo); fall = null; }
+function attract() { demo = new Match({ N: save.N, seed: (Math.random() * 1e9) | 0, two: true }); demo.bots = demo.p.map((p, i) => new Bot(p, RIVALS[2], 7 + i)); world.guest = save.rival; world.setMatch(demo); fall = null; }
 
 function start(c) {
   cfg = c; snd.on(); const seed = window.__seed || (Math.random() * 1e9) | 0; play = new Match({ N: c.N || save.N, seed, rival: c.rival || null, two: !!c.two }); demo = null; fall = null; warned = [];
@@ -195,7 +195,7 @@ if (ASK.get('fps') === '1') {
 
 /* ---------- menu ---------- */
 function draw() {
-  $('rivals').textContent = ''; RIVALS.forEach(r => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', r.id === save.rival); b.textContent = r.name; const e = document.createElement('em'); e.textContent = save.wins[r.id] ? save.wins[r.id] + (save.wins[r.id] > 1 ? ' wins' : ' win') : 'New'; b.append(e); b.onclick = () => { save.rival = r.id; keep(); draw(); }; $('rivals').append(b); });
+  $('rivals').textContent = ''; RIVALS.forEach(r => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', r.id === save.rival); b.textContent = r.name; const e = document.createElement('em'); e.textContent = save.wins[r.id] ? save.wins[r.id] + (save.wins[r.id] > 1 ? ' wins' : ' win') : 'New'; b.append(e); b.onclick = () => { save.rival = world.guest = r.id; if (world.balls[1]) world.balls[1].crown(r.id); keep(); draw(); }; $('rivals').append(b); });
   $('rl').textContent = RIVALS.find(r => r.id === save.rival).line;
   $('sizes').textContent = ''; [[3, 'Moonlet', 'quick'], [4, 'World', 'classic'], [5, 'Giant', 'long']].forEach(([n, a, s]) => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', n === save.N); b.textContent = a; const e = document.createElement('em'); e.textContent = s; b.append(e); b.onclick = () => { save.N = n; keep(); draw(); attract(); }; $('sizes').append(b); });
   $('snd').textContent = save.sound ? 'Sound on' : 'Sound off'; $('drag').textContent = save.invert ? 'Drag moves the piece' : 'Drag spins the planet';
