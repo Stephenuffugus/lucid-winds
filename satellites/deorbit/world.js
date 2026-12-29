@@ -36,11 +36,11 @@ function solid() {
 function bend(v, J, K, o) {
   const k = v[0], r = v[3]; if (!k) { o.s = v[4]; o.t = v[5]; o.w = 1; o.up = v[6]; o.shore = 0; return o; }
   const S = J[v[1]], T = J[2 + v[2]], flip = k > 2, x = flip ? T : S, y = flip ? S : T, open = x > 0 ? 0 : EDGE; let p, q;
-  if (k === 1 || k === 4) { p = x > 1 ? 0 : open + (r > 1 ? BEVEL : 0); q = .5; o.up = x > 1 ? .75 : 0; o.w = x > 1 || r > 1 ? 1 : r || x > 0 ? LIP : 0; o.shore = x > 0 ? 0 : r > 1 ? .7 : 1; }
+  if (k === 1 || k === 4) { p = x > 1 ? 0 : open + (r > 1 ? BEVEL : 0); q = .5; o.up = x > 1 ? .75 : 0; o.w = x > 1 || r > 1 ? 1 : r || x > 0 ? LIP : 0; o.shore = x > 0 ? 0 : r > 1 ? .5 : 1; }
   else {
     const d = K[v[2] ? 3 - v[1] : v[1]], all = d > 0, same = d > 1;
     if (r > 1) { p = x > 1 ? 0 : open + BEVEL; q = same ? 0 : x > 1 ? EDGE + BEVEL : y > 1 ? ROUND : EDGE + BEVEL + ROUND; } else { p = open; q = all ? 0 : x > 0 ? EDGE : y > 0 ? ROUND : EDGE + ROUND; }
-    o.up = same ? 1 : 0; o.w = same || r > 1 ? 1 : r || all ? LIP : 0; o.shore = all ? 0 : r > 1 ? .7 : 1;
+    o.up = same ? 1 : 0; o.w = same || r > 1 ? 1 : r || all ? LIP : 0; o.shore = all ? 0 : r > 1 ? .5 : 1;
   }
   const hs = v[1], ht = v[2], a = flip ? q : p, b = flip ? p : q; o.s = k === 4 ? .5 : hs ? 1 - a : a; o.t = k === 1 ? .5 : ht ? 1 - b : b; return o;
 }
@@ -146,18 +146,18 @@ const OUT = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 /* The block shader. Every block of a planet is one instanced draw: cell says which part of a cube face it
    is, join and nook what it touches, kin its land, how deep inland it lies, how hot its band is, and whether lava lights its foot. */
 const BEND = `attribute vec4 bk;attribute vec3 bs;attribute vec4 cell;attribute vec4 join;attribute vec4 nook;attribute vec4 kin;uniform float t;
-varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;
+varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;flat varying vec3 vF;
 float swell(vec3 d){return .5+.5*sin(dot(d,vec3(7.1,3.3,5.7))+2.*sin(dot(d,vec3(2.9,6.1,-4.3))));}
 vec3 onBall(vec2 st){vec2 a=tan((cell.xy+st*cell.z)*.7853982);return normalize(vec3(a.y,a.x,1.));}
 vec3 landAt(){float w=1.,up=bs.z,sh=0.;vec2 st=bs.xy;int k=int(bk.x+.5);float r=bk.w;
 if(k>0){int hs=int(bk.y+.5),ht=int(bk.z+.5);float S=join[hs],T=join[2+ht];bool fl=k>2;float x=fl?T:S,y=fl?S:T,o=x>.5?0.:${EDGE};vec2 e;
-if(k==1||k==4){bool m=x>1.5;e=vec2(m?0.:o+(r>1.5?${BEVEL}:0.),.5);up=m?.75:0.;w=m||r>1.5?1.:(r>.5||x>.5?${LIP}:0.);sh=x>.5?0.:r>1.5?.7:1.;}
+if(k==1||k==4){bool m=x>1.5;e=vec2(m?0.:o+(r>1.5?${BEVEL}:0.),.5);up=m?.75:0.;w=m||r>1.5?1.:(r>.5||x>.5?${LIP}:0.);sh=x>.5?0.:r>1.5?.5:1.;}
 else{float d=nook[ht>0?3-hs:hs];bool al=d>.5,sm=d>1.5;
 if(r>1.5)e=vec2(x>1.5?0.:o+${BEVEL},sm?0.:x>1.5?${EDGE + BEVEL}:y>1.5?${ROUND}:${EDGE + BEVEL + ROUND});else e=vec2(o,al?0.:x>.5?${EDGE}:y>.5?${ROUND}:${EDGE + ROUND});
-up=sm?1.:0.;w=sm||r>1.5?1.:(r>.5||al?${LIP}:0.);sh=al?0.:r>1.5?.7:1.;}
+up=sm?1.:0.;w=sm||r>1.5?1.:(r>.5||al?${LIP}:0.);sh=al?0.:r>1.5?.5:1.;}
 if(fl)e=e.yx;st=vec2(hs>0?1.-e.x:e.x,ht>0?1.-e.y:e.y);if(k==4)st.x=.5;if(k==1)st.y=.5;}
 vec3 d=onBall(st);vD=normalize(mat3(instanceMatrix)*d);float h=swell(vD);if(kin.x<1.5)h=.35*h+.3+.3*sin(dot(vD,vec3(13.,9.,-11.))+t*1.3);if(k==0)up*=.55+.45*kin.y;w+=up*h*${SWELL};
-vK=vec4(w,sh,kin.y,kin.z);vS=vec4(st,kin.w,0.);vLd=kin.x;return d*(1.+w*${(Q - 1).toFixed(3)});}
+vK=vec4(w,sh,kin.y,kin.z);vS=vec4(st,kin.w,0.);vLd=kin.x;vF=vD;return d*(1.+w*${(Q - 1).toFixed(3)});}
 `;
 const SHADE = `uniform vec4 cloud[5];float shaded(vec3 d){float s=0.;for(int i=0;i<5;i++)s+=cloud[i].w*smoothstep(.955,.985,dot(d,cloud[i].xyz));return 1.-.5*min(1.,s);}\n`;
 const pal = k => PAINT.map(p => p ? p[k] : new THREE.Color(0));
@@ -167,17 +167,17 @@ function blockMat(own) {                                              // own: th
   m.onBeforeCompile = o => {
     Object.assign(o.uniforms, u);
     o.vertexShader = BEND + o.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=onBall(vec2(.5));').replace('#include <begin_vertex>', 'vec3 transformed=landAt();');
-    o.fragmentShader = `uniform vec3 topC[9],patC[9],shoC[9],clfC[9];uniform float t,heat;varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;${NOISE}${SHADE}` + o.fragmentShader.replace('#include <color_fragment>', `
+    o.fragmentShader = `uniform vec3 topC[9],patC[9],shoC[9],clfC[9];uniform float t,heat;varying vec4 vK;varying vec4 vS;varying vec3 vD;flat varying float vLd;flat varying vec3 vF;${NOISE}${SHADE}` + o.fragmentShader.replace('#include <color_fragment>', `
 int L=int(vLd+.5);float n=ns(vD*5.5+vLd*3.7),n2=ns(vD*19.+vLd),w=vK.x,hot=0.;vec3 c;
-if(w<${(LIP - .012).toFixed(3)}){float lay=w*3.1+n*.9+n2*.25,f=fract(lay);c=clfC[L]*(.72+.5*w)*(f<.42?1.22:.92);if(w>${(LIP - .1).toFixed(3)}-.2*n2)c=mix(shoC[L],topC[L],.45)*.92;if(L==1)c=mix(c,shoC[1],.55*step(.63,ns(vec3(vD.xy*26.,vD.z*26.+w*2.+t*1.4))));}
-else{c=mix(topC[L],patC[L],smoothstep(.47,.51,n*.75+n2*.25));
+if(w<${(LIP - .012).toFixed(3)}){float lay=w*3.1+n*.9+n2*.25,f=fract(lay);c=clfC[L]*(.7+.5*w)*(f<.42?1.2:.9);if(w>.66-.3*n2)c=mix(topC[L],patC[L],step(.5,n))*.86;if(L==1)c=mix(c,shoC[1],.55*step(.63,ns(vec3(vD.xy*26.,vD.z*26.+w*2.+t*1.4))));}
+else{float fa=h3(floor(vF*37.)+vLd);c=mix(topC[L],patC[L],clamp(smoothstep(.47,.51,n*.75+n2*.25)*.55+step(.6,fa)*.6,0.,1.))*(.93+.14*fract(fa*7.3));
 if(L==1){float r=sin(dot(vD,vec3(21.,-17.,14.))+n*7.+t*.9);c=mix(c,shoC[1],.5*step(.93,r)*step(.38,n2));}
 if(L==3){float r=sin(vD.y*34.+vD.x*13.+n*8.);c=mix(c,shoC[3],.4*step(.72,r));}
 if(L==8){hot=smoothstep(.055,.015,abs(n-.5))*smoothstep(1.2,.9,w+vK.y);}
-float s=vK.y+(n2-.5)*.3;c=mix(c,shoC[L],step(.5,s));if(vK.y<.02)c*=mix(.72,1.,smoothstep(${LIP},1.,w));}
+float s=vK.y+(n2-.5)*.3;c=mix(c,shoC[L],step(.6,s)*(L==1?.8:.85));if(vK.y<.02)c*=mix(.72,1.,smoothstep(${LIP},1.,w));}
 vec2 e2=min(vS.xy,1.-vS.xy);float e=min(e2.x,e2.y),fw=fwidth(e);c*=1.-(1.-smoothstep(.012,.012+fw*1.6,e))*(.10+.55*vK.w);
 diffuseColor.rgb=c*shaded(vD)+vColor;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=L==1?.3:L==4||L==5?.34:.72;')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=c*vec3(.13,.10,.12)+vec3(2.,.5,.05)*hot+vec3(1.5,.32,.04)*vS.z*pow(max(0.,1.-w*1.25),2.)*(.35+.7*heat);`);
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=c*vec3(.13,.10,.12)+vec3(2.,.5,.05)*hot+vec3(1.5,.32,.04)*vS.z*pow(max(0.,1.-w*2.),2.)*(.35+.7*heat);`);
   };
   m.customProgramCacheKey = () => 'block';
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = o => { o.uniforms.t = own.t; o.vertexShader = BEND + o.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=landAt();'); }; d.customProgramCacheKey = () => 'blockdeep';
@@ -220,6 +220,12 @@ function glowTex() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.55)'); g.addColorStop(.45, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+}
+
+// a cloud: a flat bank of a few chunky lumps
+function puffGeo() {
+  const p = [], n = []; for (const [x, y, z, r] of [[0, .1, 0, .5], [.52, .02, .1, .36], [-.5, .03, -.06, .4], [.16, 0, .4, .32], [-.22, 0, -.38, .3], [.9, -.03, .02, .2]]) { const g = new THREE.IcosahedronGeometry(r, 0), a = g.attributes.position; g.rotateY(x * 9); for (let i = 0; i < a.count; i++) p.push(a.getX(i) + x, Math.max(-.06, a.getY(i) * .74 + y), a.getZ(i) + z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
 }
 
 /* ---------- sparks: one pooled point cloud per planet ---------- */
@@ -276,6 +282,7 @@ class Ball {
     this.bits = []; this.sparks = new Sparks(world.glow); this.ball.add(this.sparks.o);
     this.trail = new Sparks(world.glow, 420); this.root.add(this.trail.o);
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(.13, .3, 4), new THREE.MeshBasicMaterial({ color: '#ffc531' })); this.root.add(this.arrow);
+    this.puffs = new THREE.InstancedMesh(world.puffGeo, world.puffMat, 5); this.puffs.frustumCulled = false; this.ball.add(this.puffs);
     this.deep = new Float32Array(grid.C); this.dress(); this.reset();
   }
   // the land pieces: the modelled ones when their file is here, the drawn ones until then
@@ -283,10 +290,12 @@ class Ball {
     const { kit } = this.w, C = this.g.C; if (this.props) for (const m of new Set(this.props)) if (m) { m.removeFromParent(); m.dispose(); }
     const make = m => { m.frustumCulled = false; m.count = m.fix = 0; this.ball.add(m); return m; }, all = kit && make(kit.field(C + 4));
     this.props = this.w.props.map(g => g && (all || make(new THREE.InstancedMesh(g, this.w.propMat, C + 4)))); this.flora = [...new Set(this.props.filter(Boolean))];
-    if (kit) { this.rocks.geometry = kit.one('meteor'); this.rocks.material = kit.solid; }
+    if (kit) { this.rocks.geometry = kit.one('meteor'); }
     this.casts = [...this.blocks, ...this.flora, this.piece, this.mark]; this.cast = null; this.held = null; this.rev = -1; this.crown(this.who);
   }
   crown(id) { this.who = id; this.wide = id === 'pip' ? .92 : .8; const { kit } = this.w; this.crowned = !!(kit && id && kit.head[id]); if (this.crowned) { this.mark.geometry = kit.one(id); this.mark.material = kit.solid; } this.mark.visible = this.crowned; this.rev = -1; }
+  // seen small, a world shows one large landmark for each stretch of the same land
+  away(on) { if (this.far !== on) { this.far = on; this.rev = -1; this.held = null; } }
   // how big a piece may stand on a cell and still never lean over the next one
   fit(c) { return this.w.kit ? this.stand[c].room / REACH : (3.4 / this.N) * .44; }
   reset() { if (this.loose) { this.loose = false; this.core.scale.setScalar(.985); this.air.visible = true; this.mark.visible = this.crowned; } this.anim = new Map(); this.grow = new Float32Array(this.g.C).fill(1); this.land = null; this.kick = 0; this.kv = 0; this.q = null; this.heat = 0; this.rev = -1; this.lean = null; this.held = null; this.lay = 0; this.gk = -1; this.tall = 1.4; this.peak = 1; this.busy = false; this.lit = []; this.beat = new Map(); this.root.visible = true; this.bits.length = 0; this.hot = []; }
@@ -322,6 +331,17 @@ class Ball {
   }
   chunk(c, l, land) { if (this.bits.length > 116) return; const d = this.stand[c].d; for (let i = 0; i < 2; i++) this.bits.push({ x: d.clone().multiplyScalar(Math.pow(Q, l + .5)), v: d.clone().multiplyScalar(2.2 + Math.random() * 2).add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(2)), r: Math.random() * 6, l: .9 + Math.random() * .4, land, s: .07 + Math.random() * .08 }); }
 
+  // a few slow clouds and the shadow each lays on the ground. One melts away before it can cover the piece, a gap that matters or the middle of the view
+  drift(dt, T) {
+    const m = this.puffs, eye = _e.set(0, Math.sin(ELEV), Math.cos(ELEV)).applyQuaternion(_q.copy(this.ball.quaternion).invert()), open = this.w.calm; let n = 0;
+    for (let i = 0; i < 5; i++) {
+      const o = this.sky[i], a = i * 2.4 + T * .02 * (1 + i * .16), y = [-.55, .35, .05, .78, -.2][i], r = Math.sqrt(1 - y * y); _d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (i & 1) _d.set(_d.y, _d.z, _d.x);
+      let to = open ? 1 : clamp((.62 - _d.dot(eye)) * 5); if (!open && this.held && _d.dot(this.mid) > .5) to = 0; if (this.lead) for (const c of this.lead) if (_d.dot(this.stand[c].d) > .8) to = 0;
+      const w = this.loose ? 0 : o.w + (to - o.w) * (1 - Math.exp(-dt * 3)); o.set(_d.x, _d.y, _d.z, w); if (w < .03) continue;
+      const z = (.3 + .1 * hash(i + 3)) * w; m.setMatrixAt(n++, _m.compose(_a.copy(_d).multiplyScalar(Math.max(1.5, this.tall + .22)), _q.setFromUnitVectors(UP, _d), _s.set(z, z * .9, z)));
+    }
+    m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
+  }
   step(p, dt, T) {
     const load = clamp(p.load()); this.heat += (load - this.heat) * Math.min(1, dt * 3);
     const danger = clamp((this.heat - .7) / .3), core = this.own, air = this.air.material.uniforms;
@@ -334,7 +354,7 @@ class Ball {
     const busy = this.anim.size > 0 || !!p.doomed; if (fresh || busy || this.busy) this.busy = this.build(p, dt) || busy;
     this.tall += (Math.pow(Q, this.peak) - this.tall) * (1 - Math.exp(-dt * 1.8));
     if (this.hot.length) { this.gaps.material.opacity = .88 + .12 * Math.sin(T * 4.5); this.shimmer(T); }
-    this.stepPiece(p, dt); this.stepView(p, dt); this.stepBits(dt); this.sparks.step(dt); this.trail.step(dt);
+    this.stepPiece(p, dt); this.stepView(p, dt); this.drift(dt, T); this.stepBits(dt); this.sparks.step(dt); this.trail.step(dt);
   }
   // which bands are nearly there, where their gaps are, how tall the world stands
   scan(p) {
@@ -375,8 +395,9 @@ class Ball {
     if (this.crowned) { let t = 0; for (const c of this.markOn) t = Math.max(t, p.top(c)); const r = Math.pow(Q, t); this.mark.position.copy(this.markDir).multiplyScalar(r * .985); this.mark.scale.setScalar(r * this.wide); }
     for (let c = 0; c < C; c++) {
       const t = p.top(c); if (!t || this.crowned && this.markOn.includes(c)) continue; const i = (t - 1) * C + c, m = this.props[p.cells[i]], an = A.get(i); if (an && this.grow[c] < .3) { this.grow[c] = Math.min(this.grow[c], 0); continue; }
+      if (this.far && this.by[c].some(d => d < c && p.top(d) && p.cells[(p.top(d) - 1) * C + d] === p.cells[i])) { this.grow[c] = Math.max(this.grow[c], .99); continue; }
       if (!an && this.grow[c] < 1) { this.grow[c] = Math.min(1, this.grow[c] + dt * 3.2); more = true; } const k = this.grow[c]; if (k <= 0) continue;
-      const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), r = Math.pow(Q, an ? an.y + 1 : t), z = r * e * this.fit(c) * (.84 + .32 * this.deep[c]) * (gone && gone.has(i) ? 1 - cp : 1), up = 1 + this.stand[c].hill * SWELL * (Q - 1) * (.5 + .4 * this.deep[c]);
+      const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), r = Math.pow(Q, an ? an.y + 1 : t), z = r * e * this.fit(c) * (this.far ? 1.75 : .84 + .32 * this.deep[c]) * (gone && gone.has(i) ? 1 - cp : 1), up = 1 + this.stand[c].hill * SWELL * (Q - 1) * (.5 + .4 * this.deep[c]);
       if (m.pick) m.pick(m.count, p.cells[i], hash(c * 3.7 + 2)); m.setMatrixAt(m.count++, _m.compose(_a.copy(this.stand[c].d).multiplyScalar(r * up), this.stand[c].q, _s.set(z, z, z)));
     }
     for (const m of this.flora) { m.fix = m.count; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
@@ -401,7 +422,7 @@ class Ball {
     this.sent();
     for (const m of this.flora) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
     if (this.crowned) { const u = clamp(k / .4), r = Math.pow(Q, peak); this.mark.visible = u < 1; this.mark.position.copy(this.markDir).multiplyScalar(r * (.985 + u)); this.mark.scale.setScalar(r * this.wide * (1 - u)); }
-    this.core.scale.setScalar(.985 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(k / .86), 1.7)))); this.own.heat.value = 1 + k * 5; this.air.visible = k < .3; this.loose = true;
+    this.core.scale.setScalar(.985 * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(k / .86), 1.7)))); this.own.heat.value = 1 + k * 5; this.air.visible = k < .3; this.puffs.visible = false; this.loose = true;
   }
   shimmer(T) {
     for (const o of this.lit) { let w = 0; for (const k of o.k) w = Math.max(w, Math.pow(.5 + .5 * Math.sin(k - T * (this.ready ? 11 : 5)), this.ready ? 2 : 6)); const P = o.m.instanceColor.array, j = o.j * 3, u = 1 + w * .5; P[j] = o.r * u + w * .5; P[j + 1] = o.g * u + w * .36; P[j + 2] = o.b * u + w * .1; o.m.instanceColor.needsUpdate = true; }
@@ -422,7 +443,7 @@ class Ball {
       const f = c.f, u = [g.fwd(f, -1), g.fwd(f, 1)]; _J[0] = has(u[0]); _J[1] = has(u[1]); _J[2] = has(g.right(f, -1)); _J[3] = has(g.right(f, 1));
       [[0, -1], [1, -1], [1, 1], [0, 1]].forEach(([a, b], k) => { _K[k] = _J[a] && _J[b > 0 ? 3 : 2] ? has(g.right(u[a], b)) : 0; });
       SHAPE.forEach((v, j) => { bend(v, _J, _K, o); const e = (i * sn + j) * 3; F[e] = o.s; F[e + 1] = o.t; F[e + 2] = o.w + o.up * .12; });
-      for (let j = 0; j < sn; j += 3) { let w = 0, h = 0; for (let k = 0; k < 3; k++) { bend(SHAPE[j + k], _J, _K, o); w = Math.max(w, -o.w); h += o.shore; } _k.copy(w > -.5 ? clf : h > 1.9 ? sho : hash(j + i * 7) > .6 ? pat : top).multiplyScalar(w > -.5 ? 1 : .96 + hash(j * 1.3) * .1); for (let k = 0; k < 3; k++) _k.toArray(K, (i * sn + j + k) * 3); }
+      for (let j = 0; j < sn; j += 3) { let w = 9, h = 0; for (let k = 0; k < 3; k++) { bend(SHAPE[j + k], _J, _K, o); w = Math.min(w, o.w); h += o.shore; } _k.copy(w < .5 ? clf : h > 1.9 ? sho : hash(j + i * 7) > .6 ? pat : top).multiplyScalar(w < .5 ? 1 : .96 + hash(j * 1.3) * .1); for (let k = 0; k < 3; k++) _k.toArray(K, (i * sn + j + k) * 3); }
     });
     this.piece.geometry.attributes.color.needsUpdate = true;
   }
@@ -447,14 +468,15 @@ class Ball {
     M.visible = true; M.scale.setScalar(this.sc); M.position.copy(this.mid).multiplyScalar(Math.max(0, this.fly - lay) * LIFT);
     // its own land rides on it, drawn with the same things already growing on the ground
     const m = this.props[land], z0 = this.sc * Q; m.count = m.fix;
-    for (let i = 0; i < n; i++) { _d.set(0, 0, 0); for (const v of this.shape[i]) _d.add(v); _d.normalize(); _q.setFromUnitVectors(UP, _d).multiply(_r.setFromAxisAngle(UP, hash(cur.type * 5 + i) * 6.28)); const z = z0 * this.fit(cur.cells[i].id); if (m.pick) m.pick(m.count, land, hash(cur.type * 5 + i + .5)); m.setMatrixAt(m.count++, _m.compose(_e.copy(_d).multiplyScalar(this.sc * Q * 1.004).add(M.position), _q, _s.set(z, z, z))); }
+    for (let i = 0; i < (this.far ? 1 : n); i++) { _d.set(0, 0, 0); for (const v of this.shape[i]) _d.add(v); _d.normalize(); _q.setFromUnitVectors(UP, _d).multiply(_r.setFromAxisAngle(UP, hash(cur.type * 5 + i) * 6.28)); const z = z0 * this.fit(cur.cells[i].id) * (this.far ? 1.75 : 1); if (m.pick) m.pick(m.count, land, hash(cur.type * 5 + i + .5)); m.setMatrixAt(m.count++, _m.compose(_e.copy(_d).multiplyScalar(this.sc * Q * 1.004).add(M.position), _q, _s.set(z, z, z))); }
     m.visible = true; m.instanceMatrix.needsUpdate = true;
     // the outline lies on the ground each block will come to rest on. Gold: this drop closes a band. A red cross: that block is crushed
     let key = lay; for (const c of cur.cells) key = key * 151 + c.id;
     if (key !== this.gk || this.gv !== p.rev) {
       this.gk = key; this.gv = p.rev; const at = p.rest(), g = this.ghost.material, t = this.thru.material; this.crush = at.some(([l]) => l >= MAX); this.ready = p.closes().length;
-      this.setFrames(this.ghost, at.map(([l, c]) => [this.cor(c), l, l >= MAX ? CRUSH : FRAME])); g.color.set(this.crush ? '#ff3b22' : this.ready ? '#ffc21a' : '#fff6dc'); t.color.copy(g.color); t.opacity = this.crush ? .75 : this.ready ? .6 : .34;
+      this.setFrames(this.ghost, at.map(([l, c]) => [this.cor(c), l, l >= MAX ? CRUSH : FRAME])); g.color.set(this.crush ? '#ff3b22' : this.ready ? '#ffc21a' : '#fff6dc'); t.color.copy(g.color);
     }
+    const low = 1 - clamp((this.fly - lay - .4) / 2.4); this.thru.material.opacity = (this.crush ? .75 : this.ready ? .6 : .34) + low * (this.crush ? .25 : this.ready ? .4 : .6);
     this.ghost.visible = true;
   }
   face(f, out) {                                 // the turn that brings frame f to the front of the world, heading up the screen
@@ -482,7 +504,7 @@ class Ball {
   stepRocks(p, T, dt, from, tick) {
     const n = Math.min(80, p.incoming.length), x = _a, few = n < 14; if (!n) { this.rocks.visible = false; return; }
     for (let i = 0; i < n; i++) {
-      const m = p.incoming[i], h = hash(m.id + i * 3.3), z = .12 + h * .06, fast = this.rockAt(p, m, i, m.t, from, x); this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromEuler(_u.set(T * 3 + h * 9, T * 2, h * 5)), _s.set(z, z, z)));
+      const m = p.incoming[i], h = hash(m.id + i * 3.3), z = .15 + h * .06; this.rockAt(p, m, i, Math.max(0, m.t - .05), from, _e); const fast = this.rockAt(p, m, i, m.t, from, x); _e.sub(x).normalize(); this.rocks.setMatrixAt(i, _m.compose(x, _q.setFromUnitVectors(_f.set(0, 0, 1), _e).multiply(_r.setFromAxisAngle(_f, T * 3 + h * 9)), _s.set(z, z, z)));
       if (tick && (i + this.w.tick) % 2 === 0) for (let k = 0; k < (fast && few ? 3 : 1); k++) { if (k) this.rockAt(p, m, i, m.t + k * dt * .67, from, x); this.trail.add(x, STILL, this.w.fire, fast ? .46 - k * .04 : .26, fast ? .4 : .24); }   // a fast one leaves an unbroken tail, not beads
     }
     this.rocks.count = n; this.rocks.visible = true; this.rocks.instanceMatrix.needsUpdate = true;
@@ -528,8 +550,10 @@ export class World {
     this.glow = glowTex(); this.fire = new THREE.Color('#ff7a22'); this.sphere = new THREE.SphereGeometry(1, 48, 32); this.props = props();
     this.pieceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, flatShading: true });
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
-    this.rockMat = new THREE.MeshStandardMaterial({ color: '#6a4a58', emissive: '#ff3c08', emissiveIntensity: .22, roughness: .8, flatShading: true }); this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
+    this.rockMat = new THREE.MeshStandardMaterial({ color: '#2c2230', roughness: .85, flatShading: true });
+    this.rockMat.onBeforeCompile = o => { o.vertexShader = 'varying float vHot;' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot=position.z/length(position);'); o.fragmentShader = 'varying float vHot;' + o.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(1.6,.20,.02),vec3(3.2,1.5,.35),smoothstep(.45,.9,vHot))*smoothstep(.12,.3,vHot);'); }; this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
     this.chunkMat = new THREE.MeshStandardMaterial({ roughness: .5, emissive: '#ffb040', emissiveIntensity: .35 }); this.chunkGeo = new THREE.BoxGeometry(1, 1, 1);
+    this.puffGeo = puffGeo(); this.puffMat = new THREE.MeshStandardMaterial({ color: '#fff4fa', emissive: '#8a6cc0', emissiveIntensity: .34, roughness: 1, flatShading: true });
     const s = this.scene; s.add(new THREE.HemisphereLight('#cfc4ff', '#7a2c34', 1.45));
     const k = this.key = new THREE.DirectionalLight('#ffe9c4', 3.5); k.position.set(-5, 9, 7); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
@@ -567,9 +591,15 @@ export class World {
      v.rect is in CSS pixels, so the line's 66 px are the same on every screen. */
   plan(asp, h) {
     const top = 1 - 132 / h;
-    if (asp < .8) return { sink: .27, rival: .125, sun: .11, x: 1 - .08 - .125 / asp, y: top - .25, sx: .11 / asp - 1 + .08, sy: top - .2 };
+    if (asp < .8) return { sink: .27, rival: .15, sun: .11, x: 1 - .07 - .15 / asp, y: top - .28, sx: .11 / asp - 1 + .08, sy: top - .2 };
     if (asp < 1.5) return { sink: .22, rival: .17, sun: .13, x: 1 - .06 - .17 / asp, y: top - .34, sx: .13 / asp - 1 + .07, sy: top - .26 };
     return { sink: .2, rival: .25, sun: .2, x: .64, y: .16, sx: -.64, sy: .36 };
+  }
+  // a ball near the edge of a wide picture is stretched by the lens: lean it back by as much, so a round thing looks round (k 1 all the way, 0 not at all)
+  round(o, k) {
+    const { cam } = this, c = _c.copy(o.position).applyMatrix4(cam.matrixWorldInverse); o.matrixAutoUpdate = false; _w.compose(o.position, o.quaternion, o.scale);
+    if (k > 0 && c.z < 0) { const a = k * c.x / c.z, b = k * c.y / c.z; _m.set(1, 0, a, -a * c.z, 0, 1, b, -b * c.z, 0, 0, 1, 0, 0, 0, 0, 1); _w.premultiply(cam.matrixWorldInverse).premultiply(_m).premultiply(cam.matrixWorld); }
+    o.matrix.copy(_w); o.matrixWorldNeedsUpdate = true;
   }
   // fall: null, or {i, k}: planet i is k of the way into the star. calm: the menu's own quiet view
   draw(m, views, dt, fall, calm) {
@@ -580,7 +610,7 @@ export class World {
       const v = views[vi], [x, y, w, h] = v.rect, asp = w / h, me = v.i, port = asp < .8, L = this.plan(asp, h); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h);
       cam.aspect = asp; const go = scene ? clamp(fall.k / .36) : 0, e = go * go * (3 - 2 * go), my = this.balls[me].tall;
       const big = calm ? 1.4 : scene ? my + (Math.max(...this.balls.map(b => b.tall)) - my) * e : my, half = Math.tan(cam.fov * Math.PI / 360), need = 1.42 + (big - 1.19) * (calm ? .55 : .76), D = Math.max((need + 1.05) / half, need * 1.08 / (half * asp)) * (v.zoom || 1);
-      const aim = Y.aim.set(0, calm ? port ? .42 : .55 : L.sink * D * half / Math.cos(ELEV), 0); cam.up.copy(UP); cam.position.set(0, Math.sin(ELEV) * D, Math.cos(ELEV) * D).add(aim); cam.lookAt(aim); if (v.shift) cam.setViewOffset(w, h, v.shift[0] * w, v.shift[1] * h, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const aim = Y.aim.set(0, calm ? port ? .42 : .55 : L.sink * D * half / Math.cos(ELEV), 0); this.calm = !!calm; cam.up.copy(UP); cam.position.set(0, Math.sin(ELEV) * D, Math.cos(ELEV) * D).add(aim); cam.lookAt(aim); if (v.shift) cam.setViewOffset(w, h, v.shift[0] * w, v.shift[1] * h, w, h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const spot = (out, nx, ny, d) => out.set(nx, ny, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(d).add(cam.position), sw = m.p[0].crit0 / m.p[0].crit();
       const sp = calm ? v.side ? spot(Y.sp, -.16, .3, D + 30) : port ? spot(Y.sp, -.55, .52, D + 34) : spot(Y.sp, -.66, .52, D + 30) : spot(Y.sp, L.sx, L.sy, D + 30);
       const rp = calm ? v.side ? spot(Y.rp, -.2, -.42, D + 9) : port ? spot(Y.rp, .52, .4, D + 9) : spot(Y.rp, .66, .3, D + 8) : spot(Y.rp, L.x, L.y, D + 9);
@@ -592,11 +622,11 @@ export class World {
         cam.position.lerpVectors(Y.p0, Y.pf, e); cam.quaternion.slerpQuaternions(Y.q0, Y.qf, e); cam.updateMatrixWorld();
       }
       const shot = (out, X, Z, U) => out.set(X, Z, U).applyQuaternion(Y.qf).add(sp);
-      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * .5); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .2); });
+      this.star.position.copy(sp); this.star.scale.setScalar(sr); this.round(this.star, 1 - e); this.halo.forEach((q, i) => { q.position.copy(sp).sub(cam.position); q.position.multiplyScalar(1 + sr * 1.05 / q.position.length()).add(cam.position); const z = sr * q.userData.z * (1 + .03 * Math.sin(T * (2 + i)) + this.flash * .5); q.scale.set(z, z, 1); q.material.opacity = Math.min(1, q.userData.o + this.flash * .2); });
       this.rim.position.copy(sp);
       const mine = m.p.length > 1 ? Y.off.copy(rp) : Y.off.set(4, 9, -12);
       for (let i = 0; i < this.balls.length; i++) {
-        const b = this.balls[i], own = i === me, pos = Y.at[i]; let s = own || calm ? 1 : L.rival * half * (D + 9) / (b.tall + .3), hide = false; pos.copy(own ? STILL : rp);
+        const b = this.balls[i], own = i === me, pos = Y.at[i]; if (views.length < 2) b.away(!own && port && !calm && !fall); let s = own || calm ? 1 : L.rival * half * (D + 9) / (b.tall + .3), hide = false; pos.copy(own ? STILL : rp);
         if (fall && calm && fall.i === i) { const k = fall.k, q = k * k * (3 - 2 * k); pos.lerp(sp, q).add(Y.v.set(1, .2, 0).applyQuaternion(cam.quaternion).multiplyScalar((own ? (port ? 1.5 : 5) : (port ? 1.2 : -4)) * Math.sin(q * Math.PI))); s = 1 - .3 * q; hide = k >= 1; }
         if (scene) {
           Y.w.copy(b.root.position); const small = base * .5 / b.tall;
@@ -610,7 +640,7 @@ export class World {
           }
           else { shot(Y.v, -half * asp * (port ? .66 : .74) * R * 1.1, half * (port ? .55 : .5) * R * 1.1, -R * .1); pos.lerp(Y.v, e); s += (half * (port ? .085 : .15) * R * 1.1 / (b.tall + .3) - s) * e; }
         }
-        b.root.visible = !hide; b.root.position.copy(pos); b.root.scale.setScalar(s); if (own !== b.cast) { b.cast = own; for (const o of b.casts) o.castShadow = own; }
+        b.root.visible = !hide; b.root.position.copy(pos); b.root.scale.setScalar(s); this.round(b.root, own ? 0 : 1 - e); if (own !== b.cast) { b.cast = own; for (const o of b.casts) o.castShadow = own; }
         b.ghost.visible = b.held !== null && own && !fall; b.gaps.visible = b.hot.length > 0 && own && !fall && !calm; if (own && !calm && !fall) b.point(cam, T); else b.arrow.visible = false;
         if (fall && fall.i === i) b.rocks.visible = false; else { Y.v.copy(mine); if (!own) Y.v.negate(); b.stepRocks(m.p[i], T, dt, Y.v.divideScalar(s), vi === 0); }
         b.sparks.mat.uniforms.px.value = b.trail.mat.uniforms.px.value = this.boom.mat.uniforms.px.value = this.tail.mat.uniforms.px.value = h * this.dpr / (2 * half);
