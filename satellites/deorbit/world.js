@@ -591,7 +591,10 @@ export class World {
   sky() {
     const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: `varying vec2 u;${NOISE}void main(){float a=(u.x-.5)*6.28318,b=(u.y-.5)*3.14159;vec3 d=vec3(cos(b)*cos(a),sin(b),cos(b)*sin(a));float n=fbm(d*2.2+4.),m=fbm(d*4.6+n*2.2),w=smoothstep(.42,.78,n*.6+m*.5);
-      vec3 c=mix(vec3(.010,.008,.030),vec3(.045,.018,.085),n);c+=w*mix(vec3(.17,.03,.20),vec3(.03,.13,.22),smoothstep(.35,.65,m))*.75;c+=pow(w,3.)*vec3(.30,.10,.08)*.5;gl_FragColor=vec4(c,1.);}` }));
+      vec3 c=mix(vec3(.010,.008,.030),vec3(.045,.018,.085),n);c+=w*mix(vec3(.17,.03,.20),vec3(.03,.13,.22),smoothstep(.35,.65,m))*.75;c+=pow(w,3.)*vec3(.30,.10,.08)*.5;
+      vec3 f=vec3(0.,${(-Math.sin(ELEV)).toFixed(4)},${(-Math.cos(ELEV)).toFixed(4)}),up=vec3(0.,-f.z,f.y);float z=dot(d,f);if(z>.2){vec2 p=vec2(d.x,dot(d,up))/z;float k=fbm(d*7.+n*3.),l=p.x*.95+p.y*.55+(n-.5)*.75+(k-.5)*.30;      // a river of gas lies slantwise behind the worlds, so an upright picture has one too
+      float river=exp(-l*l*26.),vein=smoothstep(.10,.0,abs(l+.05+(k-.5)*.22))*smoothstep(.35,.65,k);vec3 g=mix(vec3(.21,.035,.17),vec3(.022,.13,.24),smoothstep(-.28,.22,-p.y+(k-.5)*.5));c+=smoothstep(.2,.5,z)*(1.-.8*smoothstep(.12,.29,p.y))*(g*river*(.02+1.25*k*k)+vec3(.24,.10,.13)*vein*river*.35);}
+      gl_FragColor=vec4(c,1.);}` }));
     const s = new THREE.Scene(); s.add(q); this.r.setRenderTarget(rt); this.r.render(s, this.cam); this.r.setRenderTarget(null); rt.texture.mapping = THREE.EquirectangularReflectionMapping; this.scene.background = rt.texture;
     const n = 900, p = new Float32Array(n * 3), c = new Float32Array(n * 3), z = new Float32Array(n), v = V(), tint = [[1, 1, 1], [.75, .85, 1], [1, .85, .65], [1, .7, .8]];
     for (let i = 0; i < n; i++) { v.set(hash(i) - .5, hash(i + .3) - .5, hash(i + .7) - .5).normalize().multiplyScalar(180); v.toArray(p, i * 3); const t = tint[i % 4], b = .35 + hash(i * 3.1) * .65; c.set(t.map(x => x * b), i * 3); z[i] = hash(i * 9.7) > .95 ? 6 : 1.4 + hash(i * 5.3) * 1.5; }
