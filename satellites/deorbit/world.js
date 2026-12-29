@@ -247,7 +247,7 @@ function glowTex() {
 
 // a cloud: a flat bank of a few chunky lumps
 function puffGeo() {
-  const p = [], n = []; for (const [x, y, z, r] of [[0, .1, 0, .5], [.52, .02, .1, .36], [-.5, .03, -.06, .4], [.16, 0, .4, .32], [-.22, 0, -.38, .3], [.9, -.03, .02, .2]]) { const g = new THREE.IcosahedronGeometry(r, 0), a = g.attributes.position; g.rotateY(x * 9); for (let i = 0; i < a.count; i++) p.push(a.getX(i) + x, Math.max(-.06, a.getY(i) * .74 + y), a.getZ(i) + z); }
+  const p = [], n = []; for (const [x, y, z, r] of [[0, .16, 0, .52], [.55, .04, .12, .40], [-.54, .06, -.08, .43], [.2, .02, .44, .36], [-.26, .02, -.42, .35], [.98, -.06, .0, .25], [-.98, -.05, .04, .26]]) { const g = new THREE.IcosahedronGeometry(r, r > .38 ? 1 : 0), a = g.attributes.position; g.rotateY(x * 9); for (let i = 0; i < a.count; i++) p.push(a.getX(i) + x, Math.max(-.24, a.getY(i) * .95 + y), a.getZ(i) + z); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
 }
 
@@ -362,7 +362,7 @@ class Ball {
       const o = this.sky[i], a = i * 2.4 + T * .02 * (1 + i * .16), y = [-.55, .35, .05, .78, -.2][i], r = Math.sqrt(1 - y * y); _d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (i & 1) _d.set(_d.y, _d.z, _d.x);
       let to = clamp(((open ? .62 : .45) - _d.dot(eye)) * 5); if (!open && this.held && _d.dot(this.mid) > .35) to = 0; if (this.lead) for (const c of this.lead) if (_d.dot(this.stand[c].d) > .7) to = 0;
       const w = this.loose ? 0 : o.w + (to - o.w) * (1 - Math.exp(-dt * (to < o.w ? 24 : 1.2))); o.set(_d.x, _d.y, _d.z, w); if (w < .03) continue;
-      const z = (.3 + .1 * hash(i + 3)) * w; m.setMatrixAt(n++, _m.compose(_a.copy(_d).multiplyScalar(Math.max(1.5, this.tall + .22)), _q.setFromUnitVectors(UP, _d), _s.set(z, z * .9, z)));
+      const z = (.3 + .1 * hash(i + 3)) * w; m.setMatrixAt(n++, _m.compose(_a.copy(_d).multiplyScalar(clamp(this.tall + .14, 1.42, 1.72)), _q.setFromUnitVectors(UP, _d), _s.set(z, z * .9, z)));
     }
     m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
   }
@@ -577,7 +577,7 @@ export class World {
     this.rockMat = new THREE.MeshStandardMaterial({ color: '#54435c', roughness: .85, flatShading: true });
     this.rockMat.onBeforeCompile = o => { o.vertexShader = 'varying float vHot;\n' + o.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHot=position.z/length(position);'); o.fragmentShader = 'varying float vHot;\n' + o.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(1.6,.20,.02),vec3(3.2,1.5,.35),smoothstep(.45,.9,vHot))*smoothstep(.12,.3,vHot);'); }; this.rockGeo = new THREE.IcosahedronGeometry(1, 0);
     this.chunkMat = new THREE.MeshStandardMaterial({ roughness: .5, emissive: '#ffb040', emissiveIntensity: .35 }); this.chunkGeo = new THREE.BoxGeometry(1, 1, 1);
-    this.puffGeo = puffGeo(); this.puffMat = new THREE.MeshStandardMaterial({ color: '#fff4fa', emissive: '#8a6cc0', emissiveIntensity: .34, roughness: 1, flatShading: true });
+    this.puffGeo = puffGeo(); this.puffMat = new THREE.MeshStandardMaterial({ color: '#fff4fa', emissive: '#b07cc8', emissiveIntensity: .42, roughness: 1, flatShading: true });
     const s = this.scene; s.add(new THREE.HemisphereLight('#c3b8ff', '#6a2440', 1.25));
     const k = this.key = new THREE.DirectionalLight('#ffe2b2', 3.9); k.position.set(...SUN); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 24 }); k.shadow.bias = -.002; k.shadow.normalBias = .03; s.add(k, k.target);
     this.rim = new THREE.DirectionalLight('#ff8a3c', 2.2); s.add(this.rim, this.rim.target);
@@ -659,7 +659,7 @@ export class World {
           Y.w.copy(b.root.position); const small = base * .5 / b.tall;
           // it comes up from below, once round the star and down onto its face, coming apart on the last leg until nothing is left
           if (fall.i === i) {
-            const u = clamp((fall.k - .22) / .78), size = u => small * ((port ? 1.02 : 1.25) - (port ? .3 : .55) * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - .62 * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
+            const u = clamp((fall.k - .22) / .78), size = u => small * ((port ? 1.02 : 1.25) - (port ? .3 : .55) * u), at = (u, out) => { const a = -1.5 + 6.4 * Math.pow(u, 1.35), g = 1 - (port ? .8 : .62) * Math.pow(u, 2.2), X = Math.cos(a) * ax * g, Z = Math.sin(a) * ay * g - low * (1 - u); return shot(out, X, Z, Math.sqrt(Math.max(0, base * base - X * X - Z * Z)) + size(u) * b.tall * (1.5 - 1.7 * u * u)); };
             at(u, Y.v); this.scar.copy(Y.v).sub(sp).normalize(); pos.lerp(Y.v, e); s += (size(u) - s) * e; hide = fall.k >= 1;
             if (vi === 0 && fall.k > BREAK && !hide) { Y.w.copy(sp).sub(pos).normalize().applyQuaternion(_q.copy(b.ball.quaternion).invert()); b.shatter(m.p[i], clamp((fall.k - BREAK) / (.985 - BREAK)), Y.w); }
             // the burning tail is laid along the way it has just come
