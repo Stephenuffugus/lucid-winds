@@ -105,14 +105,15 @@ export class Grid {
 }
 
 export const TUNE = {
-  crit: { 3: 84, 4: 150, 5: 215 },     // critical mass by world size
+  crit: { 3: 74, 4: 126, 5: 182 },     // critical mass by world size
   ironMass: 2, denseMass: 2,           // meteors and crushed blocks weigh double
-  attack: [0, 4, 9, 15, 22],           // meteors for 1, 2, 3, 4+ bands at once
-  chainBonus: 3,
+  attack: [0, 5, 12, 20, 28],          // meteors for 1, 2, 3, 4+ bands at once
+  chainBonus: 4, grace: 1,             // more for a streak; how many pieces in a row may close nothing before it ends
   flight: 4.2,                         // seconds from a clear to the first impact
-  swellAt: 100, swellRate: 0.0035,     // star starts swelling, critical mass shrinks per second
+  swellAt: 80, swellRate: 0.0042,      // star starts swelling, critical mass shrinks per second
   fallSlow: 0.95, fallFast: 0.11,
   lock: 0.45, clearT: 0.5, settleT: 0.24,
+  high: 6,                             // how much a bot dislikes each layer of height
   seen: 0.14                           // a drop kept from before the piece appeared waits this long
 };
 
@@ -125,7 +126,7 @@ export class Planet {
     this.bag = []; this.next = []; this.hold = null; this.held = false;
     this.incoming = []; this.dense = 0; this.time = 0; this.ev = [];
     this.rev = 0; this.want = [];        // rev: up by one whenever a block comes or goes, so a renderer knows when to look again
-    this.dead = false; this.state = 'wait'; this.t = 0.6; this.chain = 0;
+    this.dead = false; this.state = 'wait'; this.t = 0.6; this.chain = 0; this.dry = 0; this.landed = false;
     this.cur = null; this.frame = grid.fwd(grid.frames[0], 1);
     this.stat = { bands: 0, sent: 0, best: 0, pieces: 0 };
     this.head = opts.head || 1;
@@ -222,12 +223,25 @@ export class Planet {
     const from = this.cur.alt; this.cur.alt = this.landing();
     this.lockNow(from); return true;
   }
+  /* Gravity: a piece comes down whole until it touches, then every block of it falls to the
+     ground of its own column. So no block ever covers a gap, any gap on the world can always
+     be filled, and a bad landing costs height and weight, never the band. */
+  rest(cells = this.cur.cells) { return cells.map(c => [this.top(c.id), c.id]); }
   lockNow(from) {
-    const l = this.layer(), cells = this.cur.cells, land = PIECES[this.cur.type].land, put = [];
+    const l = this.layer(), land = PIECES[this.cur.type].land, put = [];
     let crushed = 0;
-    for (const c of cells) if (l >= MAX) { this.dense++; crushed++; } else { this.cells[l * this.C + c.id] = land; put.push([l, c.id]); }
+    for (const [t, id] of this.rest()) if (t >= MAX) { this.dense++; crushed++; } else { this.cells[t * this.C + id] = land; put.push([t, id]); }
     this.ev.push({ e: 'lock', put, crushed, from: from === undefined ? l : from, l, land });
-    this.rev++; this.cur = null; this.chain = 0; this.resolve();
+    this.rev++; this.cur = null; this.landed = true; this.resolve();
+  }
+  // what this piece would close if it landed here now: asks, changes nothing
+  closes(cells = this.cur.cells) {
+    const add = this.rest(cells), out = this.full();       // a band a meteor finished goes with this landing too
+    for (const [l, id] of add) if (l < MAX) for (const b of this.g.cellBands[id]) {
+      if (out.some(o => o[0] === l && o[1] === b)) continue;
+      if (this.g.bands[b].every(c => this.cells[l * this.C + c] || add.some(a => a[0] === l && a[1] === c))) out.push([l, b]);
+    }
+    return out;
   }
   // full bands at every layer
   full() {
@@ -241,14 +255,15 @@ export class Planet {
   }
   resolve() {
     const f = this.full();
-    if (!f.length) { this.state = 'wait'; this.t = 0.12; if (this.chain) this.ev.push({ e: 'chainEnd', n: this.chain }); return; }
-    this.chain++;
+    // the streak: closing again before two pieces in a row have closed nothing
+    if (!f.length) { if (this.landed && ++this.dry > TUNE.grace) this.chain = 0; this.landed = false; this.state = 'wait'; this.t = 0.12; return; }
+    if (this.landed) this.chain++; this.landed = false; this.dry = 0;
     const idx = new Set();
     for (const [l, b] of f) for (const c of this.g.bands[b]) idx.add(l * this.C + c);
     this.rev++; this.doomed = idx; this.state = 'clear'; this.t = TUNE.clearT;
     this.stat.bands += f.length; this.stat.best = Math.max(this.stat.best, this.chain);
     this.dense = Math.max(0, this.dense - 3 * f.length);
-    let hit = TUNE.attack[Math.min(4, f.length)] + (this.chain - 1) * TUNE.chainBonus;
+    let hit = TUNE.attack[Math.min(4, f.length)] + Math.max(0, this.chain - 1) * TUNE.chainBonus;
     const shot = Math.min(hit, this.incoming.length);   // your clear shoots down what is coming first
     this.incoming.splice(0, shot); hit -= shot;
     this.stat.sent += hit;
@@ -311,23 +326,21 @@ export const RIVALS = [
   { id: 'pip',    name: 'Pip',    line: 'A mossy little moon. Takes its time.', pace: 6.2,  slip: 0.34 },
   { id: 'cinder', name: 'Cinder', line: 'Hot headed. Clears one band at a time.', pace: 4.1, slip: 0.16 },
   { id: 'boreal', name: 'Boreal', line: 'Cold and tidy. Rarely misses a gap.',   pace: 2.7,  slip: 0.06 },
-  { id: 'umbra',  name: 'Umbra',  line: 'Has never once been hit by a star.',     pace: 1.6,  slip: 0 }
+  { id: 'umbra',  name: 'Umbra',  line: 'Has never once been hit by a star.',     pace: 1.8,  slip: 0 }
 ];
 
 export function bestSpot(p, type, slip, rand) {
   const g = p.g, C = p.C, tops = new Uint8Array(C), fill = [];
   for (let c = 0; c < C; c++) tops[c] = p.top(c);
   for (let l = 0; l < MAX; l++) fill.push(g.bands.map(b => { let n = 0; for (const c of b) if (p.cells[l * C + c]) n++; return n; }));
-  let best = null, bs = -1e9; const L = 4 * g.N, add = new Uint8Array(g.bands.length), hit = [];
+  let best = null, bs = -1e9; const L = 4 * g.N, B = g.bands.length, add = new Uint8Array(MAX * B), hit = [];
   for (const { f, ids } of g.spots(type)) {
-    let l = 0; for (const c of ids) l = Math.max(l, tops[c]);
-    let s = -l * 9;
-    if (l >= MAX) s -= 200;
-    else {
-      hit.length = 0;
-      for (const c of ids) { s -= (l - tops[c]) * 14; for (const b of g.cellBands[c]) { if (!add[b]) hit.push(b); add[b]++; } }
-      for (const b of hit) { const n = add[b], v = fill[l][b] + n; add[b] = 0; s += v === L ? 120 : n * 14 * Math.pow(v / L, 2.4); }
+    let s = 0; hit.length = 0;
+    for (const c of ids) {                 // every block goes to its own ground
+      const l = tops[c]; if (l >= MAX) { s -= 60; continue; }
+      s -= l * TUNE.high; for (const b of g.cellBands[c]) { const k = l * B + b; if (!add[k]) hit.push(k); add[k]++; }
     }
+    for (const k of hit) { const n = add[k], v = fill[(k / B) | 0][k % B] + n; add[k] = 0; s += v === L ? 120 : n * 14 * Math.pow(v / L, 2.4); }
     s += rand() * (0.5 + slip * 60);
     if (s > bs) { bs = s; best = f; }
   }

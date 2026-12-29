@@ -7,7 +7,7 @@ Status: playable v0.1, stamp 20261229c. Step 2 (thumb, frame cost, framing) is b
 
 ## Run it
 Any static server on this folder. No build step, no dependencies beyond `lib/`.
-- `node test/sim.mjs` board geometry gates, then bot v bot balance (about 20 s)
+- `node test/sim.mjs` the rules, then bot v bot balance. Add `rules`, `3`, `4` or `5` for one part and run the parts side by side
 - `PW=<path to playwright> node test/shots.mjs /tmp/shots` plays the real page in Chrome, photographs every screen, checks touch. Add `touch`, `phone`, `two`, `wide`, `land`, `giant` or `art` for one part. Look at the pictures.
 
 | File | What it owns |
@@ -18,17 +18,19 @@ Any static server on this folder. No build step, no dependencies beyond `lib/`.
 
 ## Rules as built
 - **Board:** a cube of 6 faces of N x N cells blown up into a ball. Every straight line of cells closes into a band of 4N cells round the world, in three directions, with no poles. N = 3, 4 or 5 (Moonlet, World, Giant).
-- **Clear:** fill a whole band on one layer. It goes, everything loose falls home, and that can chain (a quake).
+- **Landing:** a piece comes down whole until it touches, then each of its blocks drops to the ground of its own column. So nothing ever covers a gap and every gap on the world can still be filled. A bad landing costs height and weight, never the band. (Changed 29 Dec after the first play notes: with whole pieces left standing on one block, a quarter of an ordinary player's boards had a best band with a gap nothing could reach.)
+- **Clear:** fill a whole band on one layer. It goes and what stood on it falls home.
+- **In a row:** every band closed with at most one other piece between counts up (2 in a row, 3 in a row) and throws more.
 - **Weight:** a land block is 1, a meteor block 2, a crushed block 2 for keeps until you clear. Weight over critical mass is the percent on screen.
 - **More weight, faster pieces.** At 100 percent the planet falls into the star.
-- **Attack:** 1, 2, 3, 4 bands throw 4, 9, 15, 22 meteors, plus 3 per chain step. They circle for about 4 s. A clear shoots down waiting meteors first and throws only what is left over.
+- **Attack:** 1, 2, 3, 4 bands at once throw 5, 12, 20, 28 meteors, plus 4 for each step in a row (`TUNE.attack`, `TUNE.chainBonus`, `TUNE.grace`). They circle for about 4 s. A clear shoots down waiting meteors first and throws only what is left over.
 - **Presses are kept.** Turn, Hold and Drop pressed while a piece lands or a band bursts are used on the next piece (`keep` and `spend` in `engine.js`); a kept Drop waits `TUNE.seen` so the piece is seen first. A drag in that time lines the world up.
-- **The outline is a promise.** It is built from the very cells the rules will fill, shows through hills, and turns red with a cross when the piece would be crushed.
-- **No stalemates:** after 100 s the star swells and critical mass shrinks.
+- **The outline is a promise.** `rest()` gives the very ground each block will lie on, so on a slope the outline lies on the slope. It shows through hills, turns gold when the drop would close a band (`closes()`), and a block too high to fit is a red cross.
+- **No stalemates:** after 80 s the star swells and critical mass shrinks.
 - Meteor blocks count toward bands, so being hit hard is also how you come back.
 
 ## Balance, bots only
-World: 129 to 187 s average match by pairing. Moonlet 73 to 101 s. Giant 168 to 216 s. Each rival beats the one below it in 19 to 23 of 24 World matches.
+World: 110 to 164 s average match by pairing. Moonlet 74 to 117 s. Giant 150 to 180 s. Each rival beats the one below it in 19 to 24 of 24 matches on Moonlet and World, 13 to 16 of 16 on Giant. `sim.mjs` fails if a rival stops beating the one below, if any landing leaves a covered hole, or if the gold outline is ever wrong.
 
 ## Next, in order
 1. **Stephen and his brother play it.** Drag direction, fall speed and Pip's pace are guesses until then.

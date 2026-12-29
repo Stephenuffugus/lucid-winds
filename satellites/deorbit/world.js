@@ -180,16 +180,16 @@ class Ball {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * CRUSH.length * 3), 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; this.ball.add(m); return m;
   }
-  setFrames(mesh, list, F = FRAME) {                 // list of [corners, layer]
+  setFrames(mesh, list, F = FRAME) {                 // list of [corners, layer, and a shape of its own if it has one]
     const P = mesh.geometry.attributes.position.array; let k = 0;
-    for (const [c, l] of list) { const r = Math.pow(Q, l) * 1.012; for (const p of F) { bil(c, p[0], p[1], _c).multiplyScalar(r); _c.toArray(P, k); k += 3; } }
+    for (const [c, l, own] of list) { const r = Math.pow(Q, l) * 1.012; for (const p of own || F) { bil(c, p[0], p[1], _c).multiplyScalar(r); _c.toArray(P, k); k += 3; } }
     mesh.geometry.setDrawRange(0, k / 3); mesh.geometry.attributes.position.needsUpdate = true; mesh.visible = k > 0;
   }
   events(p) {
     const C = this.g.C;
     for (const e of p.ev) {
       if (e.e === 'lock') {
-        for (const [l, c] of e.put) { this.anim.set(l * C + c, { from: Math.log(Math.pow(Q, l) + Math.max(0, e.from - l) * LIFT) / LQ, t: 0, d: e.from - l > .5 ? .1 : .01 }); this.grow[c] = .3; this.burst(c, l, COL[e.land], 4, .5); }
+        for (const [l, c] of e.put) { this.anim.set(l * C + c, { from: Math.log(Math.pow(Q, e.l) + Math.max(0, e.from - e.l) * LIFT) / LQ, t: 0, d: (e.from - e.l > .5 ? .1 : .01) + (e.l - l) * .05 }); this.grow[c] = .3; this.burst(c, l, COL[e.land], 4, .5); }
         this.kv -= e.from - e.l > 1 ? 2.6 : 1.1;
       } else if (e.e === 'rock') {
         this.anim.set(e.l * C + e.id, { from: e.l + 1.2, t: 0, d: .07 }); this.grow[e.id] = -.05; this.burst(e.id, Math.min(e.l, MAX - 1), EMBER, 9, 1.3); this.kv -= 1.5; this.w.shake = Math.max(this.w.shake, .5);
@@ -259,7 +259,7 @@ class Ball {
     return more;
   }
   shimmer(T) {
-    for (const o of this.lit) { let w = 0; for (const k of o.k) w = Math.max(w, Math.pow(.5 + .5 * Math.sin(k - T * 5), 6)); const P = o.m.instanceColor.array, j = o.j * 3, u = 1 + w * .5; P[j] = o.r * u + w * .5; P[j + 1] = o.g * u + w * .36; P[j + 2] = o.b * u + w * .1; o.m.instanceColor.needsUpdate = true; }
+    for (const o of this.lit) { let w = 0; for (const k of o.k) w = Math.max(w, Math.pow(.5 + .5 * Math.sin(k - T * (this.ready ? 11 : 5)), this.ready ? 2 : 6)); const P = o.m.instanceColor.array, j = o.j * 3, u = 1 + w * .5; P[j] = o.r * u + w * .5; P[j + 1] = o.g * u + w * .36; P[j + 2] = o.b * u + w * .1; o.m.instanceColor.needsUpdate = true; }
   }
   cor(c) { const k = this.cc || (this.cc = []); return k[c] || (k[c] = corners(this.N, this.g.frames[c])); }
   // the same four corners, counted from the way this copy of the cell is facing
@@ -271,7 +271,7 @@ class Ball {
   }
   stepPiece(p, dt) {
     const cur = p.cur, M = this.piece;
-    if (!cur) { M.visible = this.ghost.visible = false; if (this.held) { const m = this.props[PIECES[this.held.type].land]; m.count = m.fix; m.visible = m.count > 0; } this.held = null; this.gk = -1; return; }
+    if (!cur) { M.visible = this.ghost.visible = false; if (this.held) { const m = this.props[PIECES[this.held.type].land]; m.count = m.fix; m.visible = m.count > 0; } this.held = null; this.gk = -1; this.crush = false; this.ready = 0; return; }
     const n = cur.cells.length, land = PIECES[cur.type].land, fresh = this.held !== cur, S = SHAPE.pts, sn = S.length, lay = this.lay = p.landing(), lean = this.lean;
     if (fresh) { if (this.held) for (const m of this.props) if (m) { m.count = m.fix; m.visible = m.count > 0; } this.held = cur; this.fly = cur.alt; this.sc = Math.pow(Q, lay); }
     if (lean) this.step1(p); const B = lean && this.toC.length === n ? this.toC : null, rate = fresh ? 1 : 1 - Math.exp(-dt * (lean ? 30 : 26)); let far = fresh ? 1 : 0;
@@ -293,9 +293,12 @@ class Ball {
     const m = this.props[land], z = this.sc * Q * (3.4 / this.N) * .44; m.count = m.fix;
     for (let i = 0; i < n; i++) { _d.set(0, 0, 0); for (const v of this.shape[i]) _d.add(v); _d.normalize(); _q.setFromUnitVectors(UP, _d).multiply(_r.setFromAxisAngle(UP, hash(cur.type * 5 + i) * 6.28)); m.setMatrixAt(m.count++, _m.compose(_e.copy(_d).multiplyScalar(this.sc * Q * 1.004).add(M.position), _q, _s.set(z, z, z))); }
     m.visible = true; m.instanceMatrix.needsUpdate = true;
-    // the outline stands on the very cells it will land on
-    let key = lay; for (const c of cur.cells) key = key * 151 + c.id; const crush = lay >= MAX;
-    if (key !== this.gk) { this.gk = key; this.setFrames(this.ghost, cur.cells.map(c => [this.cor(c.id), Math.min(lay, MAX)]), crush ? CRUSH : FRAME); this.ghost.material.color.set(crush ? '#ff3b22' : '#fff6dc'); this.thru.material.color.copy(this.ghost.material.color); this.thru.material.opacity = crush ? .75 : .34; }
+    // the outline lies on the ground each block will come to rest on. Gold: this drop closes a band. A red cross: that block is crushed
+    let key = lay; for (const c of cur.cells) key = key * 151 + c.id;
+    if (key !== this.gk || this.gv !== p.rev) {
+      this.gk = key; this.gv = p.rev; const at = p.rest(), g = this.ghost.material, t = this.thru.material; this.crush = at.some(([l]) => l >= MAX); this.ready = p.closes().length;
+      this.setFrames(this.ghost, at.map(([l, c]) => [this.cor(c), l, l >= MAX ? CRUSH : FRAME])); g.color.set(this.crush ? '#ff3b22' : this.ready ? '#ffc21a' : '#fff6dc'); t.color.copy(g.color); t.opacity = this.crush ? .75 : this.ready ? .6 : .34;
+    }
     this.ghost.visible = true;
   }
   face(f, out) {                                 // the turn that brings frame f to the front of the world, heading up the screen
