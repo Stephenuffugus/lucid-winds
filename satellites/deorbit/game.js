@@ -139,10 +139,10 @@ function hear(m) {
     const mine = !m.bot || i === 0, v = mine ? 1 : .22, h = huds[i];
     for (const e of p.ev) {
       if (mine && (e.e === 'move' || e.e === 'turn' || e.e === 'bump' || e.e === 'hold')) snd.hit(e.e);
-      if (e.e === 'lock') { snd.hit('land', v); if (e.crushed && h) h.pop('Crushed', 'Too tall. That weight stays in your core'); }
+      if (e.e === 'lock') { snd.hit('land', v); if (e.crushed && h) h.pop('Crushed', 'Too tall there. That weight stays in your core'); }
       if (e.e === 'clear') {
         const n = e.bands.length; snd.hit('band', v, e.chain);
-        if (h) h.pop(e.chain > 1 ? 'Quake x' + e.chain : n > 1 ? n + ' bands' : 'Full band', e.shot && !e.send ? e.shot + ' meteors shot down' : m.solo ? 'Lighter' : e.send + ' meteors away'); if (i === 0 && play && lesson < 9) { lesson = 9; save.taught = true; keep(); }
+        if (h) h.pop(n > 1 ? n + ' bands at once' : e.chain > 1 ? e.chain + ' in a row' : 'Full band', e.shot && !e.send ? e.shot + ' meteors shot down' : m.solo ? 'Lighter' : e.send + ' meteors away'); if (i === 0 && play && lesson < 9) { lesson = 9; save.taught = true; keep(); }
         if (i === 0 && m.bot && !save.firstBand) { save.firstBand = 1; keep(); tell('first_band'); }
       }
       if (e.e === 'quake') snd.hit('quake', v); if (e.e === 'rock') snd.hit('rock', v);
@@ -153,12 +153,12 @@ function hear(m) {
     p.ev.length = 0;
   });
 }
-const LESSON = ['Drag to spin your planet under the piece', 'Tap the planet to turn the piece', 'Line it up with a gold gap, then press Drop', 'Fill every gold gap to close the band'];
+const LESSON = ['Drag to spin your planet under the piece', 'Tap the planet to turn the piece', 'Fill the gold gaps to close a band, then press Drop', 'Outline turns gold? That drop closes a band'];
 
 function finish() {
   mode = 'over'; const i = play.over, p = play.p[0], win = i !== 0, m = Math.floor(play.t / 60), s = String(Math.floor(play.t % 60)).padStart(2, '0');
   if (cfg.two) $('ot').textContent = 'Player ' + (i ? 1 : 2) + ' is still in orbit'; else if (play.solo) { $('ot').textContent = 'You rode it out for ' + m + ':' + s; if (play.t > save.best) { save.best = play.t; tell('storm_best'); } } else { $('ot').textContent = win ? play.bot.r.name + ' fell into the star' : 'Your world fell into the star'; if (win) { const id = play.bot.r.id; if (!save.wins[id]) tell('beat_' + id); save.wins[id] = (save.wins[id] || 0) + 1; } }
-  keep(); const rows = [['Time', m + ':' + s], ['Bands closed', p.stat.bands], ['Best quake', 'x' + p.stat.best]]; if (!play.solo) rows.splice(2, 0, ['Meteors thrown', p.stat.sent]); if (fps && fps.ms > 2000) rows.push(['Frames a second', Math.round(fps.n * 1000 / fps.ms) + ', low ' + Math.min(fps.low, 999)]); fps = null; $('od').textContent = ''; rows.forEach(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('od').append(t, d); });
+  keep(); const rows = [['Time', m + ':' + s], ['Bands closed', p.stat.bands], ['Bands in a row', p.stat.best]]; if (!play.solo) rows.splice(2, 0, ['Meteors thrown', p.stat.sent]); if (fps && fps.ms > 2000) rows.push(['Frames a second', Math.round(fps.n * 1000 / fps.ms) + ', low ' + Math.min(fps.low, 999)]); fps = null; $('od').textContent = ''; rows.forEach(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('od').append(t, d); });
   huds.forEach(h => h.say('')); show();
 }
 
@@ -175,7 +175,7 @@ function tick(dt) {
   }
   if (play && mode === 'play') huds.forEach((h, i) => {
     h.paint(play); if (h.fell !== !!fall) h.e.classList.toggle('fall', h.fell = !!fall);
-    const tall = play.p[i].cur && world.balls[i].lay >= MAX; h.say(fall ? '' : tall ? 'Too tall here. This piece will be crushed' : lesson < 9 && !i ? LESSON[Math.min(lesson, 3)] : '');
+    const tall = play.p[i].cur && world.balls[i].crush; h.say(fall ? '' : tall ? 'Too tall here. The red blocks get crushed' : lesson < 9 && !i ? LESSON[Math.min(lesson, 3)] : '');
   });
   const views = play ? huds.map(h => ({ i: h.i, rect: h.rect, flip: h.flip})) : [{ i: 0, rect: [0, 0, innerWidth, innerHeight], ...(innerHeight > innerWidth ? { zoom: 1.5, shift: [0, .045] } : { zoom: 1.75, shift: [.27, -.17], side: true }) }];
   world.draw(cur(), views, dt, fall, !play);

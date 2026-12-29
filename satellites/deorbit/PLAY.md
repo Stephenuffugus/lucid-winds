@@ -9,7 +9,9 @@ FAULTS LEFT: no real phone has run it; no person has listened to the sound; the 
 - The planet turned a step after the finger. It now moves with the finger from the first pixels and settles on the outline.
 - A press while a piece landed was lost. Turn, Hold and Drop are now kept for the next piece.
 - A wide piece covered the rival, and sideways the rival was cut off. Every layout now keeps its own clear place for the rival.
-- Falling blocks were plain. They now carry the land they will become, and the outline sits on the exact cells they will fill.
+- Falling blocks were plain. They now carry the land they will become, and the outline sits on the exact cells they will fill, on a slope block by block.
+- After a few careless pieces no band could be closed any more. Each block of a piece now drops to the ground of its own column, so every gap can always be filled. In scripted play the best band had a gap nothing could reach on 24 percent of a beginner's boards before, and on none after.
+- The outline turns gold when the drop will close a band.
 - A piece that would be crushed gave no warning. Its outline is now red with a cross, with one short line of words.
 - The crash was small, over an empty screen. The camera now flies to the star, the lost world goes once round it with a burning tail, and the winner stays whole at the upper left.
 - Hold and Next now sit level.
