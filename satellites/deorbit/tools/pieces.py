@@ -78,7 +78,7 @@ class Piece:
 # ---------- the lands ----------
 def wave(p, loc=(0, 0, 0), sc=1, turn=0):                                 # a claw of water: thin back, big hollow, white all along the crest
     prof = [(-.31, 0), (-.29, .17), (-.19, .37), (-.03, .52), (.15, .54), (.28, .43), (.31, .25), (.2, .33), (.09, .37), (-.02, .31), (-.07, .19), (-.01, .07), (.13, 0)]
-    c = ['#1a5fd6', '#2f8dff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#bdeeff', '#7fd4ff', '#45aaff', '#2f8dff', '#8ad8ff', '#1d63d8']
+    c = ['#1a5fd6', '#2f8dff', '#3f9dff', '#8fdcff', '#ffffff', '#ffffff', '#ffffff', '#bdeeff', '#7fd4ff', '#45aaff', '#2f8dff', '#8ad8ff', '#1d63d8']
     p.slab(prof, [(-.2, .7), (-.07, 1), (.07, 1), (.2, .7)], lambda i: c[i] if i >= 0 else '#3d9bff', p.at(loc, sc, (0, 0, turn)))
 def foam(p, spots):
     for x, y, r in spots: p.ball((x, y, r * .35), r, '#ffffff', 0 if r < .07 else 1)
@@ -263,6 +263,15 @@ def moss(p):                                                              # Pip'
         o.append((t, tuple(min(1, x) for x in c), g))
     p.t = o
 
+def toadstools(p):                                                        # red caps on the roof: from above the house is more than a green dome
+    V_, F_ = [], []
+    for t, c, g in p.t: F_.append(tuple(range(len(V_), len(V_) + 3))); V_ += t
+    b = BVHTree.FromPolygons(V_, F_)
+    for x, y, s in ((.02, -.02, 1.5), (.2, .1, 1.05), (-.13, -.15, .95), (.1, -.2, .8)):
+        h = b.ray_cast(Vector((x, y, 3)), Vector((0, 0, -1)))[0]
+        if h is None: continue
+        z = h.z - .02; p.lathe([(.035, 0), (.03, .1)], '#fff3dc', 5, (x, y, z), sc=s); p.lathe([(0, .08), (.1, .075), (.075, .14), (0, .17)], ['#ffe2c0', '#ff5a4a', '#ff7a62'], 7, (x, y, z), sc=s)
+
 # ---------- the soft shadow, then the packing ----------
 RAYS = [Vector((math.cos(i * 2.39996) * math.sqrt(1 - z * z), math.sin(i * 2.39996) * math.sqrt(1 - z * z), z)) for i, z in ((i, 1 - (i + .5) / 72) for i in range(72))]
 SHADE = (.50, .40, .60)                                                   # shadows go to plum, never to black
@@ -293,7 +302,7 @@ if __name__ == '__main__':
         big = name in ('pip', 'cinder', 'boreal', 'umbra')
         if name in glb: f, *o = glb[name].split(','); p = load_glb(f, *([1.0, 1.0] if big else [2.2, 2.2] if name == 'meteor' else [.6, .6]), tris=int(o[0]) if o else None)
         else: p = Piece(k + 3); globals()[name](p)
-        if name == 'pip' and name in glb: moss(p)
+        if name == 'pip' and name in glb: moss(p); toadstools(p)
         fly = name == 'meteor'
         if fly and name in glb: h = max(v.z for t in p.t for v in t[0]) / 2; p.t = [(tuple(v - Vector((0, 0, h)) for v in t[0]), t[1], int(t[1][0] > .75 and t[1][2] < .35)) for t in p.t]
         T = finish(p, not fly, .7 if big else .45); P = [v for t in T for v, _, _ in t]

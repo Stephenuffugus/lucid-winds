@@ -48,7 +48,7 @@ function dirOf(N, f, s, t, out) {
 const corners = (N, f) => [[0, 0], [1, 0], [1, 1], [0, 1]].map(c => dirOf(N, f, c[0], c[1], V()));
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _s = V(), UP = V(0, 1, 0);
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _k = new THREE.Color(), _u = new THREE.Euler();
-const EMBER = new THREE.Color('#ff8a2a'), BURN = new THREE.Color('#ff4416'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(4, 3.1, 1.6);
+const EMBER = new THREE.Color('#ff8a2a'), BURN = new THREE.Color('#ff4416'), CALM = new THREE.Color('#4fb4ff'), HOT = new THREE.Color('#ff3a1e'), BLAST = new THREE.Color(2.6, 1.55, .34);
 const _w = new THREE.Matrix4(), BREAK = .5;                                      // BREAK: how far into the fall the lost world starts to come apart
 const STILL = V(), LIFT = .19, LQ = Math.log(Q), TILTED = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2 - TILT);   // LIFT: how far apart layers look while a piece is still up
 function bil(c, s, t, out) { _a.copy(c[0]).lerp(c[1], s); _b.copy(c[3]).lerp(c[2], s); return out.copy(_a).lerp(_b, t).normalize(); }
