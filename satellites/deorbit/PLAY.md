@@ -1,5 +1,5 @@
 LEFT FOR THE TESTS: the commit that raised the stamp to 20261229c, 6 pictures and a five frame strip of the crash, HOW.md
-FAULTS LEFT: no real phone has run it; the four heaviest moments and the sideways crash have not been seen in a picture; the cost numbers below are worked out from the code, not read from the renderer; the second Next piece is small; the menu's lower world sits partly behind the rival buttons; no person has listened to the sound.
+FAULTS LEFT: no real phone has run it; the four heaviest moments and the sideways crash have not been seen in a picture; the cost numbers below are worked out from the code, not read from the renderer; the second Next piece is small; no person has listened to the sound.
 
 **The game in one sentence:** spin a small round world under falling lands, close a band right round it, and bury the other world until it drops into the star.
 
@@ -50,3 +50,6 @@ What paid most: block shapes merged by symmetry, one mesh for the falling piece,
 
 ## Saves
 One key, `deorbit.v1`: wins, sound, invert, rival, N, best, taught, firstBand. An old save was opened and kept its wins, size and sound. No look setting is saved, so nothing old can hide the new look.
+
+## Addresses
+`stalecheck: 0 styles, pictures or fonts and 0 scripts or data files changed under an old address` (run on 335464133; only drawing and layout numbers changed after it, under the same new stamp, which no phone has seen).
