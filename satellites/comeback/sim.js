@@ -1,8 +1,8 @@
 // The game. No drawing, sound, clock or browser. Same seed + same inputs = same game.
-// The point of the game: open three doors, do each door's job, beat the core, pick a perk, next stage. Power runs out if you stall or drop.
+// The point of the game: climb the machine. Every floor has its own rule (doors, climb, swarm, vault, core) and the juggling never stops between them. Power runs out if you stall or drop.
 // Inputs: press(hand), flick(hand, angle, power, curve), step(). Angle in radians from straight up the table, power 0 to 1 from flick speed. Outputs: S (state) and drain() (events).
 (function (root) {
-  const { TUNING: K, TRICKS, JOBS, PERKS } = typeof module !== 'undefined' ? require('./table.js') : root.CB;
+  const { TUNING: K, TRICKS, JOBS, PERKS, TABLES, ROOMS, MACHINES } = typeof module !== 'undefined' ? require('./table.js') : root.CB;
   const B = K.beat, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, u) => a + (b - a) * u;
   const bez = (p, u) => { const v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], f = i => w[0] * p[0][i] + w[1] * p[1][i] + w[2] * p[2][i] + w[3] * p[3][i]; return { x: f(0), y: f(1), d: f(2) }; };
   const EASE = { out: t => 1 - Math.pow(1 - t, 1.5), home: t => Math.pow(t, 1.3), flat: t => t };
@@ -45,12 +45,12 @@
     return hit;
   }
 
-  function createSim({ tables, seed = 1, assist = K.assist, practice = false }) {
-    let table = tables[0];
-    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, perfects: 0, drops: 0,
+  function createSim({ seed = 1, assist = K.assist, practice = false, from = 0 }) {
+    let table = TABLES[0];
+    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, machine: 0, floor: 0, floors: MACHINES[0], mode: 'doors', climbed: 0, live: true, rise: null, prev: null, blocks: [], bugs: [], rowsLeft: 0, waves: 0, waveAt: 0, birdAt: K.birdEvery, vault: null, beam: null, doorSets: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, perfects: 0, drops: 0,
       rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, open: -9, buf: null, since: 0 })), dev: {}, feed: [], thrown: {}, tricks: {}, events: [],
       doors: [], job: null, loot: [], hauled: 0, key: null, boss: null, shots: [], offers: null, jobsDone: 0, bosses: 0, stageAt: 0,
-      perk: { magnet: 1, window: 1, damage: 0, bag: K.bag, arms: 0, drain: 1, spill: 0 }, perks: [] };
+      perk: { magnet: 1, window: 1, damage: 0, bag: K.bag, arms: 0, drain: 1, spill: 0, pierce: 0, guard: 1 }, perks: [] };
     let id = 1, rs = seed >>> 0; const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; };
     const emit = (type, o) => S.events.push(Object.assign({ type, t: S.t }, o)), air = () => S.rangs.filter(r => r.state === 'air'), inPlay = () => S.rangs.length + S.feed.length;
     const add = (pts, at, label) => { const m = Math.max(1, air().length) * Math.min(K.chainMax, 1 + Math.floor(S.chain / 20)); S.score += pts * m; emit('score', { pts: pts * m, m, at, label }); };
@@ -58,41 +58,94 @@
     const pace = () => { S.speed = Math.min(K.speedMax, K.speed0 + K.stageSpeed * S.stage + K.speedUp * Math.floor(S.flow / K.speedEvery)); };
     const scale = n => Math.ceil(n * (1 + K.stageGoals * S.stage));
 
-    // ---- Stages ----
-    function begin(n) {
-      S.stage = n; table = S.table = tables[n % tables.length]; S.dev = {}; table.devices.forEach(D => { S.dev[D.id] = { down: false, on: false, at: -9, up: 0 }; });
-      S.rangs = []; S.feed = []; S.loot = []; S.shots = []; S.key = null; S.job = null; S.boss = null; S.goal = K.base + S.perk.arms; S.phase = 'play'; S.stageAt = S.t; S.hands.forEach(h => { h.held = null; h.buf = null; h.open = -9; });
-      const pool = JOBS.slice(), pick = []; if (n === 0) pick.push(pool.splice(0, 1)[0]); while (pick.length < 3) pick.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
-      S.doors = pick.map(j => ({ job: j, done: false })); pace(); emit('stage', { n, name: table.name });
+    // ---- Floors ----
+    const mode = () => S.mode, hit = n => charge(-n * S.perk.guard);
+    // Nothing is cleared from the air between floors: the old floor slides down, the new one slides in, you keep juggling.
+    function enter(i) {
+      const first = !S.climbed && !S.prev; S.floor = i; S.mode = S.floors[i]; S.prev = table;
+      table = S.table = S.mode === 'doors' ? TABLES[S.doorSets++ % TABLES.length] : ROOMS[S.mode]; S.dev = {}; table.devices.forEach(D => { S.dev[D.id] = { down: false, on: false, at: -9, up: 0 }; });
+      S.loot = []; S.shots = []; S.blocks = []; S.bugs = []; S.key = null; S.job = null; S.boss = null; S.vault = null; S.beam = null; S.doors = [];
+      S.rise = first ? null : { t0: S.t, dur: K.riseTime * S.speed }; S.live = first; S.stageAt = S.t + (S.rise ? S.rise.dur : 0); if (first) setup();
+      emit('floor', { n: i, of: S.floors.length, mode: S.mode, name: table.name, machine: S.machine });
+    }
+    function setup() { // the floor has arrived
+      S.live = true; S.rise = null; S.prev = null; const m = S.mode;
+      if (m === 'doors') { const pool = JOBS.slice(), pick = []; if (!S.climbed) pick.push(pool.splice(0, 1)[0]); while (pick.length < 3) pick.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); S.doors = pick.map(j => ({ job: j, done: false })); }
+      if (m === 'climb') { S.rowsLeft = scale(K.climbRows); S.rowD = 11; for (let i = 0; i < 4; i++) blockRow(); }
+      if (m === 'swarm') { S.waves = K.waves + (S.stage > 2 ? 1 : 0); S.waveAt = S.t + 0.5; }
+      if (m === 'vault') { S.vault = { n: 0, need: scale(K.vaultNeed), end: S.t + K.vaultTime * S.speed }; S.beam = { d: 9.8, on: false }; for (const D of table.devices) if (D.kind === 'target' && rnd() < 0.5) spill(D, 1); }
+      if (m === 'core') wake();
+      emit('live', { mode: m });
+    }
+    function clearFloor() { S.climbed++; S.goal = Math.min(K.max, S.goal + 1); add(10000, { x: 0, y: 1, d: 8 }, null); charge(K.gainFloor); emit('floorClear', { mode: S.mode }); if (S.floor + 1 < S.floors.length) enter(S.floor + 1); }
+    function offer(why) { const pool = PERKS.slice(), o = []; while (o.length < 3) o.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); S.offers = o; S.after = why; S.phase = 'choose'; }
+    // What to do right now, in words and numbers. Any screen can show this as is.
+    function objective() {
+      if (S.phase === 'choose') return { text: 'Pick an upgrade' }; if (!S.live) return { text: 'Climbing. Keep juggling' }; const m = S.mode;
+      if (m === 'doors') return S.job ? { text: S.job.id === 'courier' ? (S.rangs.some(r => r.key) ? 'Take the key to door ' + (S.job.door + 1) : 'Fetch the key') : S.job.name, n: Math.min(S.job.n, S.job.need), need: S.job.need } : { text: 'Hit a door to start its job', n: S.doors.filter(d => d.done).length, need: K.doorsNeeded };
+      if (m === 'climb') return { text: 'Smash the blocks', left: S.rowsLeft + new Set(S.blocks.map(b => b.row)).size };
+      if (m === 'swarm') return { text: 'Swat the bugs', left: S.bugs.filter(b => b.kind !== 'bird').length, wave: K.waves + (S.stage > 2 ? 1 : 0) - S.waves };
+      if (m === 'vault') return { text: S.beam.on ? 'Beam on, it takes sparks' : 'Bring sparks home', n: Math.min(S.vault.n, S.vault.need), need: S.vault.need, time: Math.max(0, Math.ceil((S.vault.end - S.t) / S.speed)) };
+      return { text: 'Break the core', n: S.boss ? S.boss.max - S.boss.hp : 0, need: S.boss ? S.boss.max : 0 };
+    }
+
+    // ---- Climb: rows of blocks slide toward your hands ----
+    function blockRow() { if (S.rowsLeft <= 0) return; S.rowsLeft--; const n = 6, gap = Math.floor(rnd() * n), row = S.rowsLeft; for (let i = 0; i < n; i++) if (i !== gap && rnd() < 0.86) S.blocks.push({ x: (i - 2.5) * 1.62, d: S.rowD, hp: rnd() < 0.12 + 0.08 * S.stage ? 2 : 1, row, at: -9 }); S.rowD += K.climbGap; }
+    // ---- Swarm: bugs with different habits ----
+    function bug(kind, x, d) { S.bugs.push({ kind, x, d, x0: x, hp: kind === 'brute' ? 3 : 1, t: S.t, at: -9, v: (kind === 'brute' ? 0.7 : kind === 'dart' ? 1.7 : 1) * K.bugSpeed * (1 + 0.1 * S.stage) }); }
+    function wave() { S.waves--; const n = K.waveSize + S.stage + (K.waves - S.waves); for (let i = 0; i < n; i++) { const q = rnd(); bug(q < 0.45 ? 'drone' : q < 0.7 ? 'weaver' : q < 0.88 ? 'dart' : 'brute', (rnd() - 0.5) * 7.6, 18 + i * 0.9); } emit('wave', { left: S.waves }); }
+    function moveModes(dt) {
+      if (S.mode === 'climb' && S.live) { const v = K.climbSpeed * (1 + 0.12 * S.stage) * dt; S.rowD -= v; for (const b of S.blocks) b.d -= v; while (S.rowsLeft > 0 && S.rowD < 19.5) blockRow();
+        for (const b of S.blocks.slice()) if (b.d < 1.6) { S.blocks.splice(S.blocks.indexOf(b), 1); emit('crash', { at: { x: b.x, d: b.d } }); hit(K.costBlock); if (S.over) return; }
+        if (!S.blocks.length && S.rowsLeft <= 0) { clearFloor(); return; } }
+      if (S.mode === 'swarm' && S.live) { if (S.waves > 0 && S.t >= S.waveAt && !S.bugs.some(b => b.kind !== 'bird' && b.d > 9)) { wave(); S.waveAt = S.t + 3; } if (S.waves <= 0 && !S.bugs.some(b => b.kind !== 'bird')) { clearFloor(); return; } }
+      if (S.vault) { S.beam.d = 9.8 + 3.4 * Math.sin((S.t - S.stageAt) * 0.6); S.beam.on = (S.t - S.stageAt) % 4.6 > 2.6; if (S.t >= S.vault.end) { emit('alarm', {}); S.vault = null; charge(-K.costVault); if (!S.over) clearFloor(); return; } }
+      if (S.live && S.t >= S.birdAt) { S.birdAt = S.t + K.birdEvery; const s = rnd() < 0.5 ? 1 : -1; S.bugs.push({ kind: 'bird', x: -5 * s, x0: -5 * s, s, d: 8 + rnd() * 6, hp: 1, t: S.t, at: -9, v: 0 }); emit('bird', {}); }
+      for (const b of S.bugs.slice()) { const a = S.t - b.t; b.d -= b.v * dt; if (b.kind === 'weaver') b.x = clamp(b.x0 + Math.sin(a * 2.2) * 2.2, -4.6, 4.6); if (b.kind === 'dart') b.x += (S.hands[b.x0 > 0 ? 1 : 0].x - b.x) * dt * 0.5; if (b.kind === 'bird') { b.x += b.s * 2.3 * dt; b.d += Math.sin(a * 4) * dt * 1.5; }
+        if (b.kind === 'bird' ? Math.abs(b.x) > 5.4 : b.d < 1) { S.bugs.splice(S.bugs.indexOf(b), 1); if (b.kind !== 'bird') { emit('leak', { at: { x: b.x, d: b.d } }); hit(K.costBug); if (S.over) return; } } }
+    }
+    // A boomerang in flight against everything that moves. Returns true when it was sent home.
+    function fight(r) {
+      const p = r.pos, f = r.f;
+      for (const b of S.bugs.slice()) if (S.t - b.at > 0.3 && Math.hypot(b.x - p.x, b.d - p.d) < (b.kind === 'brute' ? 1 : 0.8)) { b.at = S.t; b.hp -= 1 + (r.charge ? 1 : 0); if (b.hp > 0) { emit('dent', { at: { x: b.x, d: b.d } }); continue; } S.bugs.splice(S.bugs.indexOf(b), 1); add(b.kind === 'bird' ? 3000 : 400, { x: b.x, y: 1, d: b.d }, null); emit('pop', { kind: b.kind, at: { x: b.x, d: b.d } }); if (b.kind === 'bird') spillAt(b.x, b.d, 5); else if (rnd() < K.bugLoot) spillAt(b.x, b.d, 1); }
+      for (const b of S.blocks.slice()) if (S.t - b.at > 0.25 && Math.abs(b.x - p.x) < 1.02 && Math.abs(b.d - p.d) < 0.7) { b.at = S.t; b.hp--; f.smash = (f.smash || 0) + 1; if (b.hp <= 0) { S.blocks.splice(S.blocks.indexOf(b), 1); add(200, { x: b.x, y: 1, d: b.d }, null); if (rnd() < K.blockLoot) spillAt(b.x, b.d, 1); } emit('smash', { at: { x: b.x, d: b.d }, broke: b.hp <= 0 });
+        if (!f.spent && f.smash >= K.smash + S.perk.pierce + (r.charge ? 1 : 0)) { r.charge = 0; release(r, [], S.t, { x: p.x, y: 1.4, d: p.d }, { smash: f.smash }); return true; } }
+      if (S.beam && S.beam.on && S.live && r.bag && r.from && (r.from.d - S.beam.d) * (p.d - S.beam.d) <= 0) { const n = r.bag; r.bag = 0; spillAt(p.x, S.beam.d + 2, n); emit('beam', { at: { x: p.x, d: p.d } }); }
+      r.from = p; return false;
     }
     const doorDev = i => table.devices.find(D => D.kind === 'door' && D.n === i);
     function openDoor(i) { const J = S.doors[i].job; S.job = { door: i, id: J.id, name: J.name, tag: J.tag, n: 0, need: scale(J.need) }; if (J.id === 'courier') dropKey(); emit('job', { name: J.name }); }
     function dropKey() { S.key = { x: (rnd() - 0.5) * table.reach * 1.5, d: table.length * (0.5 + rnd() * 0.25) }; }
     function progress(tag, n) {
       if (!S.job || S.job.tag !== tag) return; S.job.n += n || 1;
-      if (S.job.n >= S.job.need) { S.doors[S.job.door].done = true; S.jobsDone++; S.key = null; S.goal = Math.min(K.max, S.goal + 1); add(5000, { x: 0, y: 1, d: 8 }, null); emit('jobDone', { name: S.job.name, left: S.doors.filter(d => !d.done).length }); S.job = null; charge(K.gainJob); if (S.doors.every(d => d.done)) wake(); }
+      if (S.job.n >= S.job.need) { S.doors[S.job.door].done = true; S.jobsDone++; S.key = null; for (const r of S.rangs) r.key = false; add(5000, { x: 0, y: 1, d: 8 }, null); const left = K.doorsNeeded - S.doors.filter(d => d.done).length; emit('jobDone', { name: S.job.name, left }); S.job = null; charge(K.gainJob); if (left <= 0) clearFloor(); }
     }
-    function wake() { const hp = scale(K.bossHp); S.boss = { hp, max: hp, x: 0, d: table.boss.d, r: table.boss.r, at: -9, next: S.t + 4 }; emit('boss', { hp }); }
+    function wake() { const hp = scale(K.bossHp); S.boss = { hp, max: hp, x: 0, d: table.boss.d, r: table.boss.r, at: -9, next: S.t + 3 }; emit('boss', { hp }); }
     function hurt(r) {
       const Z = S.boss, dmg = 1 + (r.charge || 0) + S.perk.damage; Z.hp -= dmg; Z.at = S.t; add(500 * dmg, { x: Z.x, y: 1, d: Z.d }, null); emit('bossHit', { dmg, hp: Math.max(0, Z.hp), at: { x: Z.x, d: Z.d } }); r.charge = 0;
-      if (Z.hp <= 0) { S.boss = null; S.shots = []; S.bosses++; add(50000, { x: 0, y: 1, d: 8 }, null); charge(S.maxPower); const pool = PERKS.slice(), o = []; while (o.length < 3) o.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); S.offers = o; S.phase = 'choose'; emit('stageClear', { n: S.stage }); }
+      if (Z.hp <= 0) { S.boss = null; S.shots = []; S.bugs = []; S.bosses++; S.climbed++; add(50000, { x: 0, y: 1, d: 8 }, null); charge(S.maxPower); offer('machine'); emit('stageClear', { n: S.stage }); }
     }
-    function choose(i) { if (S.phase !== 'choose') return; const P = S.offers[i]; if (P.add) for (const k in P.add) S.perk[k] += P.add[k]; if (P.mul) for (const k in P.mul) S.perk[k] *= P.mul[k]; if (P.battery) S.maxPower += P.battery; S.power = S.maxPower; S.perks.push(P.id); S.offers = null; begin(S.stage + 1); }
+    function choose(i) {
+      if (S.phase !== 'choose') return; const P = S.offers[i]; if (P.add) for (const k in P.add) S.perk[k] += P.add[k]; if (P.mul) for (const k in P.mul) S.perk[k] *= P.mul[k]; if (P.battery) { S.maxPower += P.battery; S.power += P.battery; } S.perks.push(P.id); S.offers = null; S.phase = 'play';
+      if (S.after === 'machine') { S.stage++; S.machine++; S.floors = MACHINES[S.machine % MACHINES.length]; S.goal = K.base + S.perk.arms + 1; pace(); enter(0); } else clearFloor();
+    }
     // What the player should be aiming at right now. The screen lights exactly these.
     function wants(D) {
-      if (S.boss) return false; if (!S.job) return D.kind === 'door' && !S.doors[D.n].done;
+      if (S.mode === 'vault' || S.mode === 'core') return D.kind === 'target'; if (S.mode !== 'doors') return false; if (!S.job) return D.kind === 'door' && !!S.doors[D.n] && !S.doors[D.n].done;
       if (S.job.id === 'courier') return D.kind === 'door' && D.n === S.job.door && S.rangs.some(r => r.key);
       return D.tag === S.job.tag || (S.job.tag === 'row' && D.kind === 'star' && !S.dev[D.id].on) || (S.job.tag === 'loot' && (D.kind === 'bumper' || D.kind === 'target'));
     }
 
     // ---- Loot: knocked loose by hits, picked up in flight, yours only when you catch the boomerang ----
     function spill(D, n) { for (let i = 0; i < n && S.loot.length < 14; i++) { const x = clamp(devX(D, S.t) + (rnd() - 0.5) * 5, -table.reach + 0.4, table.reach - 0.4), d = clamp(D.d - 0.5 - rnd() * 4.5, 4.5, table.length * 0.8); S.loot.push({ x, d, fx: devX(D, S.t), fd: D.d, t: S.t }); } emit('spill', { n, x: devX(D, S.t), d: D.d }); }
+    function spillAt(x, d, n) { for (let i = 0; i < n && S.loot.length < 16; i++) S.loot.push({ x: clamp(x + (rnd() - 0.5) * 3, -4.4, 4.4), d: clamp(d + (rnd() - 0.6) * 3, 3.5, 17), fx: x, fd: d, t: S.t }); }
     function gather(r) {
-      const p = r.pos, R = K.grab * S.perk.magnet;
+      const p = r.pos, R = K.grab * S.perk.magnet, f0 = r.f;
       for (const L of S.loot.slice()) if ((r.bag || 0) < S.perk.bag && S.t - L.t > 0.35 && Math.hypot(L.x - p.x, L.d - p.d) < R) { S.loot.splice(S.loot.indexOf(L), 1); r.bag = (r.bag || 0) + 1; emit('grab', { at: { x: L.x, y: 1, d: L.d }, bag: r.bag }); }
       if (S.key && !r.key && Math.hypot(S.key.x - p.x, S.key.d - p.d) < R + 0.25) { r.key = true; S.key = null; emit('key', {}); }
       for (const Q of S.shots.slice()) if (Math.hypot(Q.x - p.x, Q.d - p.d) < 1) { S.shots.splice(S.shots.indexOf(Q), 1); add(400, { x: Q.x, y: 1, d: Q.d }, null); emit('block', { at: { x: Q.x, d: Q.d } }); }
-      const Z = S.boss; if (Z && S.t > (r.hitAt || -9) + 0.6 && Math.hypot(Z.x - p.x, Z.d - p.d) < Z.r + K.rang) { r.hitAt = S.t; hurt(r); if (S.phase === 'play') release(r, [], S.t, { x: p.x, y: 1.5, d: p.d }, {}); }
+      const Z = S.boss; if (Z && S.t > (r.hitAt || -9) + 0.6 && Math.hypot(Z.x - p.x, Z.d - p.d) < Z.r + K.rang) { r.hitAt = S.t; hurt(r); if (S.phase === 'play') release(r, [], S.t, { x: p.x, y: 1.5, d: p.d }, {}); return; }
+      if (r.f === f0) fight(r);
     }
 
     // ---- Juggling ----
@@ -124,12 +177,12 @@
           if (ok) { for (let i = 0; i < N; i++) delete S.thrown[b - i]; S.tricks[T.name] = (S.tricks[T.name] || 0) + 1; add(T.pts, { x: 0, y: 1, d: 3 }, T.name); charge(K.gainTrick); emit('trick', { name: T.name }); return; } }
       }
     }
-    const dark = D => (D.kind === 'target' && S.dev[D.id].down) || (D.kind === 'door' && !!S.boss);
+    const dark = D => !S.live || (D.kind === 'target' && S.dev[D.id].down);
     function catchIt(h, r, off) {
       const H = S.hands[h], perfect = Math.abs(off) <= K.perfect * S.perk.window; S.catches++; S.chain++; S.best = Math.max(S.best, S.chain); if (perfect) S.perfects++; S.flow++; pace();
       r.state = 'held'; r.hand = h; H.held = r; H.since = S.t; H.open = -9; r.pos = { x: H.x, y: 0.5, d: 0 };
       add(perfect ? 100 : 50, r.pos); emit('catch', { hand: h, id: r.id, perfect, off, chain: S.chain, bag: r.bag || 0 });
-      if (r.bag) { const n = r.bag; r.bag = 0; S.hauled += n; r.charge = Math.min(K.chargeMax, (r.charge || 0) + n); add(300 * n, r.pos, null); charge(K.gainLoot * n); emit('haul', { hand: h, n }); progress('loot', n); }
+      if (r.bag) { const n = r.bag; r.bag = 0; S.hauled += n; r.charge = Math.min(K.chargeMax, (r.charge || 0) + n); add(300 * n, r.pos, null); charge(K.gainLoot * n); emit('haul', { hand: h, n }); progress('loot', n); if (S.vault) { S.vault.n += n; if (S.vault.n >= S.vault.need) { S.vault = null; S.beam = null; offer('vault'); emit('vaultWon', {}); } } }
       if (S.over || S.phase !== 'play') return;
       if (H.buf && S.t - H.buf.t <= K.buffer) { const q = H.buf; H.buf = null; H.held = null; toss(h, r, q.angle, q.power, q.curve); } else H.buf = null;
     }
@@ -151,7 +204,7 @@
       segs.push({ p: [[at.x, at.y, at.d], [clamp(at.x + side * 2.6, -R, R), 1.8, Math.min(table.length * 0.97, at.d + 0.6)], [clamp(side * R * 1.15, -R, R), 1.2, at.d * 0.45], [H.x, 0.5, 0]], t0: tEnd, dur: beat * B - tEnd, e: 'flat' });
       fly(r, hand, beat, segs, Object.assign({ spent: true }, extra));
     }
-    const score = (D, r) => { S.dev[D.id].at = S.t; add(D.pts, { x: devX(D, S.t), y: 1, d: D.d }, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag }); if (D.kind === 'bumper' && rnd() < K.bumperLoot + S.perk.spill * 0.2) spill(D, 1); progress(D.tag); };
+    const score = (D, r) => { if (!S.dev[D.id]) return; S.dev[D.id].at = S.t; add(D.pts, { x: devX(D, S.t), y: 1, d: D.d }, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag }); if (D.kind === 'bumper' && rnd() < K.bumperLoot + S.perk.spill * 0.2) spill(D, 1); progress(D.tag); };
     function strike(r, D, a, b) {
       const q = S.dev[D.id];
       if (D.kind === 'target') { q.down = true; score(D, r); const bank = table.devices.filter(o => o.bank === D.bank); if (bank.every(o => S.dev[o.id].down)) { bank.forEach(o => { S.dev[o.id].up = S.t + 1.6; }); spill(D, 3 + S.perk.spill); emit('bank', { bank: D.bank }); } return; }
@@ -194,28 +247,29 @@
     function step() {
       if (S.phase !== 'play') return; S.tick++; S.t = S.tick * K.step; S.real += K.step / S.speed;
       if (S.t - S.stageAt > K.grace) charge(-(K.drain + K.drainStage * S.stage) * S.perk.drain * K.step / S.speed); if (S.over) return;
-      while (inPlay() < S.goal) feed(S.t - S.stageAt < 1 ? 5 : 3);
+      if (S.rise && S.t >= S.stageAt) setup(); moveModes(K.step); if (S.phase !== 'play') return;
+      while (inPlay() < S.goal) feed(S.t < 1 ? 5 : 3);
       for (const q of S.feed.slice()) if (S.t >= q.at) { S.feed.splice(S.feed.indexOf(q), 1); const h = q.beat & 1, H = table.hands[h], d0 = table.length * 0.95, r = { id: id++, loose: false, bag: 0, charge: 0, pos: { x: 0, y: 1.5, d: d0 } }; S.rangs.push(r);
         fly(r, h, q.beat, [{ p: [[0, 1.5, d0], [H.x * 1.7, 2, d0 * 0.8], [H.x * 1.2, 1.2, 5], [H.x, 0.5, 0]], t0: S.t, dur: q.beat * B - S.t, e: 'flat' }], { spent: true }); emit('feed', { id: r.id }); }
       for (const D of table.devices) { const q = S.dev[D.id]; if (q.down && q.up && S.t >= q.up) { q.down = false; q.up = 0; } }
       S.loot = S.loot.filter(L => S.t - L.t < K.lootLife);
       const Z = S.boss; if (Z) { Z.x = Math.sin((S.t - S.stageAt) * 0.7) * table.boss.sway;
-        if (S.t >= Z.next) { Z.next = S.t + Math.max(2.4, 5 - 0.5 * S.stage); const h = rnd() < 0.5 ? 0 : 1; S.shots.push({ x0: Z.x, d0: Z.d - Z.r, h, x: Z.x, d: Z.d, t0: S.t, dur: 3.4 }); emit('shot', { hand: h }); } }
-      for (const Q of S.shots.slice()) { const u = (S.t - Q.t0) / Q.dur; Q.x = mix(Q.x0, S.hands[Q.h].x, u); Q.d = mix(Q.d0, 0, u); if (u >= 1) { S.shots.splice(S.shots.indexOf(Q), 1); emit('shock', { hand: Q.h }); charge(-K.costShot); if (S.over) return; } }
+        if (S.t >= Z.next) { Z.next = S.t + Math.max(2.4, 5 - 0.5 * S.stage); if (S.stage && rnd() < 0.5) bug(rnd() < 0.5 ? 'drone' : 'weaver', Z.x, Z.d - 1.5); const h = rnd() < 0.5 ? 0 : 1; S.shots.push({ x0: Z.x, d0: Z.d - Z.r, h, x: Z.x, d: Z.d, t0: S.t, dur: 3.4 }); emit('shot', { hand: h }); } }
+      for (const Q of S.shots.slice()) { const u = (S.t - Q.t0) / Q.dur; Q.x = mix(Q.x0, S.hands[Q.h].x, u); Q.d = mix(Q.d0, 0, u); if (u >= 1) { S.shots.splice(S.shots.indexOf(Q), 1); emit('shock', { hand: Q.h }); hit(K.costShot); if (S.over) return; } }
       for (const r of S.rangs.slice()) {
         if (r.state !== 'air') continue; const a = r.pos, b = posAt(r.f, S.t, table.reach), f = r.f, H = S.hands[f.hand]; r.pos = b;
         if (S.t >= f.arrive) { if (!H.held && S.t - H.open <= K.open) { catchIt(f.hand, r, 0.1); if (S.phase !== 'play') return; continue; } if (S.t > f.arrive + K.late * S.perk.window) { miss(r); if (S.over) return; } continue; }
         while (f.hits && f.hits.length && S.t >= f.hits[0].t) { score(f.hits.shift().D, r); if (S.phase !== 'play') return; }
         if (r.loose) continue; gather(r); if (S.phase !== 'play') return; if (r.f !== f) continue;
         if (f.quiet > S.t) continue;
-        for (const D of table.devices) { if (dark(D) || (f.spent && TAKES[D.kind])) continue; if (touch(D, a, b, S.t)) { strike(r, D, a, b); if (S.phase !== 'play') return; if (r.f !== f || !S.rangs.includes(r)) break; } }
+        for (const D of table.devices) { if (dark(D) || (f.spent && TAKES[D.kind])) continue; if (touch(D, a, b, S.t)) { strike(r, D, a, b); if (S.phase !== 'play') return; if (!S.live || r.f !== f || !S.rangs.includes(r)) break; } }
       }
       // Two passing each other in mid air on their way to opposite hands
       const up = air(); for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const p = up[i], q = up[j]; if (p.f.hand === q.f.hand || p.loose || q.loose || p.pos.d < 1.5) continue;
         if (Math.hypot(p.pos.x - q.pos.x, p.pos.d - q.pos.d) < K.crossDist && !(p.f.met || (p.f.met = new Set())).has(q.f)) { p.f.met.add(q.f); const at = { x: (p.pos.x + q.pos.x) / 2, y: 1, d: (p.pos.d + q.pos.d) / 2 }; add(150, at, null); emit('cross', { at }); progress('cross'); if (S.phase !== 'play') return; } }
     }
-    begin(0);
-    return { S, wants, devX, choose, step, press, flick, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t, table.reach) : r.pos };
+    S.floors = MACHINES[0]; enter(from); if (!S.live) { S.stageAt = 0; setup(); }
+    return { S, wants, objective, devX, choose, step, press, flick, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t, table.reach) : r.pos };
   }
   const api = { createSim, planThrow, trace, at };
   if (typeof module !== 'undefined') module.exports = api; else root.CB = Object.assign(root.CB || {}, api);

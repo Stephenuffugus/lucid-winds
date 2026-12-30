@@ -2,12 +2,17 @@
 (function (root) {
   const TUNING = {
     step: 1 / 120, beat: 0.40,        // one catch slot per beat; even beats = left hand, odd beats = right hand
-    base: 3, max: 6,                  // boomerangs: start with base, +1 for every door finished, drops take one away
+    base: 3, max: 6,                  // boomerangs: start with base, +1 for every floor cleared, drops take one away
     // Power is your life. It drains all the time. Bringing things home refills it. Empty = game over.
-    power: 100, drain: 2.4, drainStage: 0.6, grace: 6, // a second; seconds of peace at the start of a stage
-    gainLoot: 1.2, gainJob: 25, gainTrick: 6, costFumble: 3, costDrop: 12, costShot: 10,
+    power: 100, drain: 3.0, drainStage: 0.55, grace: 6, // a second; seconds of peace at the start of a stage
+    gainLoot: 1.2, gainJob: 14, gainFloor: 22, gainTrick: 6, costFumble: 4, costDrop: 14, costShot: 11,
+    costBlock: 4, costBug: 7, costVault: 25, // a block or a bug that reaches your hands; an alarm in the vault
+    riseTime: 2.6, doorsNeeded: 2,    // seconds to climb a floor; doors to finish out of three
+    climbRows: 9, climbGap: 2.5, climbSpeed: 0.62, blockLoot: 0.22, smash: 2, // rows of blocks coming at you; blocks one throw breaks before it bounces home
+    waves: 3, waveSize: 5, bugSpeed: 1.25, bugLoot: 0.4, birdEvery: 15,
+    vaultNeed: 30, vaultTime: 32,
     bag: 3, grab: 0.8, lootLife: 11, bumperLoot: 0.2, chargeMax: 3, // loot one boomerang carries; pick up distance; caught loot charges the next throw against the core
-    bossHp: 20, stageGoals: 0.25, stageSpeed: 0.07,
+    bossHp: 22, stageGoals: 0.25, stageSpeed: 0.07,
     perfect: 0.07, early: 0.20, late: 0.17, // catch window in seconds around the arrival
     open: 0.32,                       // press this early and the hand waits, cupped
     buffer: 0.30,                     // a flick finished before the catch still counts, thrown on contact
@@ -46,9 +51,11 @@
     { id: 'gloves', name: 'Soft gloves', text: 'More time to make each catch', mul: { window: 1.2 } },
     { id: 'heavy', name: 'Heavy edge', text: 'Every hit on the core does 1 more', add: { damage: 1 } },
     { id: 'bag', name: 'Deep pockets', text: 'Each boomerang carries 2 more sparks', add: { bag: 2 } },
-    { id: 'arm', name: 'Extra boomerang', text: 'Start every stage with one more', add: { arms: 1 } },
+    { id: 'arm', name: 'Extra boomerang', text: 'Never fall below one more in the air', add: { arms: 1 } },
     { id: 'battery', name: 'Battery', text: '25 more power', battery: 25 },
     { id: 'burn', name: 'Slow burn', text: 'Power drains 15% slower', mul: { drain: 0.85 } },
+    { id: 'pierce', name: 'Sharp edge', text: 'Each throw smashes one more block', add: { pierce: 1 } },
+    { id: 'guard', name: 'Thick skin', text: 'Blocks, bugs and shots hurt a third less', mul: { guard: 0.67 } },
     { id: 'spill', name: 'Loose bolts', text: 'Hits knock out more sparks', add: { spill: 1 } },
   ];
   // Device kinds. Pass through: star (light), gate (spinner), target (drops), mover (slides), door (starts its job, takes the key).
@@ -78,6 +85,22 @@
     build('crossroads', 'Crossroads', { sway: 2.4, star: [4.4, 5.2, 6, 5.2, 4.4], spin: [3.2, 7.2], shuttle: 10.4, banks: [{ x: [-1.9, -1], d: 8.2 }, { x: [1, 1.9], d: 8.2 }, { x: [-0.45, 0.45], d: 12.6 }], doors: [[-4, 10], [0, 7.4], [4, 10]], ramp: [2.4, 12.2], portal: [4.2, 14], vortex: 13.9, bumpers: [[1.2, 16.2], [2.7, 15.2], [3.8, 17.4]] }),
     build('gauntlet', 'Gauntlet', { sway: 2.8, star: [6, 4.8, 6, 4.8, 6], spin: [0.9, 7.4], shuttle: 12.2, banks: [{ x: [-3.4, -2.5], d: 8 }, { x: [2.5, 3.4], d: 8 }, { x: [-0.45, 0.45], d: 9.6 }], doors: [[-1.9, 10.6], [0, 13.6], [1.9, 10.6]], ramp: [3.4, 13.4], portal: [2, 12.6], vortex: 15.2, bumpers: [[3.3, 10.4], [4.3, 15.4], [2.6, 17.6]] }),
   ];
-  const api = { TUNING, TRICKS, JOBS, PERKS, TABLES };
+  // Emptier floors for the modes that bring their own trouble. Same parts, fewer of them.
+  function room(id, name, devices) { const T = build(id, name, { sway: 2, star: [5, 4.7, 4.5, 4.7, 5], spin: [1.6, 6.6], shuttle: 8, banks: [], doors: [], ramp: [4.3, 12], portal: [2.9, 14], vortex: 14, bumpers: [] }); T.devices = T.devices.filter(D => D.kind === 'rubber' || devices.keep.includes(D.kind)).concat(devices.add); return T; }
+  const bump = (id, x, d) => ({ id, kind: 'bumper', tag: 'bumper', x, d, r: 0.5, pts: 100 });
+  const jars = [[-4.1, 8], [-3.2, 8], [3.2, 8], [4.1, 8], [-1.9, 11.4], [-1, 11.4], [1, 11.4], [1.9, 11.4], [-0.45, 16], [0.45, 16]].map((q, i) => ({ id: 'jar' + i, kind: 'target', tag: 'target', bank: 'j' + (i >> 1), x: q[0], d: q[1], w: 0.85, pts: 300 }));
+  const ROOMS = {
+    climb: room('shaft', 'The Shaft', { keep: ['star', 'gate'], add: [] }),
+    swarm: room('nest', 'The Nest', { keep: ['portal', 'star'], add: [bump('n0', 0, 11), bump('n1', -2.4, 16.5), bump('n2', 2.4, 16.5)] }),
+    vault: room('vault', 'The Vault', { keep: ['mover', 'vortex'], add: jars.concat([bump('v0', -3, 14), bump('v1', 3, 14)]) }),
+    core: room('crown', 'The Crown', { keep: ['star', 'gate', 'ramp', 'portal'], add: [bump('c0', -1.5, 12.5), bump('c1', 1.5, 12.5)].concat(jars.slice(0, 4)) }),
+  };
+  // One machine, bottom to top. Number = which door layout. Beat the core and the next machine starts, harder.
+  const MACHINES = [
+    ['doors', 'climb', 'doors', 'swarm', 'vault', 'core'],
+    ['doors', 'swarm', 'climb', 'doors', 'vault', 'climb', 'core'],
+    ['climb', 'doors', 'vault', 'swarm', 'doors', 'climb', 'swarm', 'core'],
+  ];
+  const api = { TUNING, TRICKS, JOBS, PERKS, TABLES, ROOMS, MACHINES };
   if (typeof module !== 'undefined') module.exports = api; else root.CB = Object.assign(root.CB || {}, api);
 })(this);

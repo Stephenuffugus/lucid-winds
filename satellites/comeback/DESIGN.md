@@ -8,11 +8,23 @@ The gameplay core runs today as a plain grey box. Get that feeling great first, 
 
 ## The point of the game
 
-**Send boomerangs out to fetch, and bring everything home before your power runs out.** That is what a boomerang does, so it is what the game is about.
+**Climb the machine, fetching as you go, before your power runs out.** A machine is a tower of six to eight floors, each a full 20 metre table. Clear a floor and the whole machine rolls down past you to the next one. The juggling never stops, even while you climb.
+
+**Every minute or less, a new kind of floor.** Each one asks for a different skill.
+
+| Floor | What happens | How you clear it |
+| --- | --- | --- |
+| Doors | Three doors, each hiding a job | Finish any two |
+| The Shaft | Rows of blocks slide down at your hands | Smash through all of them |
+| The Nest | Bugs fly at you in waves: straight, weaving, fast and tough | Swat every wave |
+| The Vault | A room full of sparks, a sweeping beam and an alarm clock | Bring enough home in time and win an upgrade; too slow costs a lot of power |
+| The Crown | The core, which slides around and shoots at your hands | Break it |
+
+A golden bird crosses the table every so often. Hit it for a shower of sparks.
 
 **Every few seconds: fetch.** Hits knock sparks loose. Fly through a spark and the boomerang carries it, up to three at once. It only counts when you catch the boomerang. Drop it and the sparks are gone. Caught sparks refill your power and charge your next throw.
 
-**Every minute: a job.** Each stage has three doors. Hit one to start its job; everything the job needs lights up. Finishing it adds a boomerang.
+**On a door floor, jobs.** Hit a door to start its job; everything the job needs lights up.
 
 | Job | What you do |
 | --- | --- |
@@ -24,17 +36,17 @@ The gameplay core runs today as a plain grey box. Get that feeling great first, 
 | Light the whole row | Five lights, each one aimed |
 | Cross them in the air | Time two throws to pass each other |
 
-**Every few minutes: the core.** Three finished doors wake it. It slides around at the back of the table and fires at your hands; hit a shot in the air to block it. Plain hits chip it. Throws charged with sparks do up to four times the damage, so you fetch under fire, then strike.
+**At the top, the core.** Hit its shots in the air to block them. Plain hits chip it. Throws charged with sparks do up to four times the damage, so you fetch under fire, then strike. From the second machine on, it sends bugs too.
 
-**Every run: build and go deeper.** Break the core and pick one of three upgrades, such as a spark magnet, softer gloves, or an extra boomerang. The next stage has a new layout, bigger jobs and faster drain.
+**Every run, build and go higher.** Cleaning out a vault or breaking a core lets you pick one of three upgrades, such as a spark magnet, softer gloves, or a sharper edge that smashes more blocks. The next machine stacks its floors in a new order, runs faster and drains harder.
 
-**You lose when power hits zero.** It drains all the time. A fumble costs a little, a drop costs a lot, and a core shot hurts. Safe juggling with no goal runs dry in about a minute. Practice mode turns losing off.
+**You lose when power hits zero.** It drains all the time. Drops cost the most; fumbles, blocks, bugs and core shots all hurt. Bringing sparks home and clearing floors fills it back up. Every floor cleared adds a boomerang, up to six. Safe juggling with no goal runs dry in under a minute. Practice mode turns losing off.
 
 ## The feel
 
 **The test for every decision: does it still feel like juggling?** That means hands always busy, a steady pulse, and a scramble when it goes wrong.
 
-- **Three from the first second.** A dropped one is always replaced. Every finished door adds one more, up to six.
+- **Three from the first second.** A dropped one is always replaced. Every floor cleared adds one more, up to six.
 - **One motion.** Swipe up on a side as a boomerang lands. The touch catches it and the swipe throws it.
 - **Left, right, left, right.** One boomerang lands per beat and hands alternate, as in real juggling.
 - **Mistakes make a scramble, not a stop.** A missed catch pops back up once. Miss it again and it is gone, along with what it carried.
@@ -82,7 +94,7 @@ Every table is built from the same parts, so a new table is a new layout, story 
 | The core | Top | The boss of the stage |
 | Twist | Any | One rule only this table has |
 
-The table is 10.4 by 20 metres, about 1.8 times the area of the last version. The grey box has three layouts built from these parts: Workshop, Crossroads and Gauntlet.
+Each floor is 10.4 by 20 metres, so a full machine is 120 to 160 metres tall. The grey box has three door layouts (Workshop, Crossroads and Gauntlet) and one room for each other kind of floor.
 
 **Score** multiplies by how many are in the air, and again for long catch streaks.
 
@@ -90,7 +102,7 @@ The table is 10.4 by 20 metres, about 1.8 times the area of the last version. Th
 
 Paint should be the first finished table, because the play makes the art. Boomerangs trail wet paint, bumpers burst color, and each cleared mission finishes part of a painting. In the finale the painting comes alive and you play inside it.
 
-The loop dresses up naturally here. Sparks become drops of pigment, each door is an unfinished part of the picture, and the core is the painting itself waking up. Every themed table should answer the same three questions: what am I fetching, what am I finishing, and what wakes up at the end?
+The loop dresses up naturally here. Sparks become drops of pigment, each floor you climb finishes another part of the picture, and the core is the painting itself waking up. Every themed table should answer the same three questions: what am I fetching, what am I finishing, and what wakes up at the end?
 
 | Room | Medium | Twist | Finale |
 | --- | --- | --- | --- |
@@ -140,5 +152,5 @@ The beat is the clock, so sound teaches timing. Each catch plays the next note, 
 ## Still open
 
 - [ ] Best starting speed on a phone. The grey box has sliders for speed, forgiveness and aim help to find it.
-- [ ] How long should a good run last? Simulated players last from under 2 minutes to about 9.
+- [ ] How long should a good run last? Simulated players last from about 1 minute to over 11.
 - [ ] The name. Comeback has not been checked against existing games.

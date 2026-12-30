@@ -10,8 +10,8 @@
       if (style === 'cascade') return [0, 0.12];
       const M = mapOf(S.table)[h], any = M[Math.floor(rnd() * M.length)], spots = [];
       if (rnd() < focus) {
-        if (S.shots.length) spots.push(S.shots[0]); if (S.boss) spots.push(S.boss); if (S.key) spots.push(S.key);
-        if (S.loot.length && (S.boss || (S.job && S.job.tag === 'loot') || S.power < 60 || rnd() < 0.3)) spots.push(...S.loot.slice(0, 5));
+        const near = S.bugs.concat(S.blocks).filter(q => q.d > 2.5).sort((a, b) => a.d - b.d).slice(0, 4); spots.push(...near); if (S.shots.length) spots.push(S.shots[0]); if (S.boss) spots.push(S.boss); if (S.key) spots.push(S.key);
+        if (S.loot.length && (S.vault || S.boss || (S.job && S.job.tag === 'loot') || S.power < 60 || rnd() < 0.3)) spots.push(...S.loot.slice(0, 5));
         if (spots.length) { const q = spots[Math.floor(rnd() * spots.length)]; let b = any, m = 9; for (const f of M) for (const p of f.pts) { const e = Math.hypot(p.x - q.x, p.d - q.d) + rnd() * 0.4; if (e < m) { m = e; b = f; } } return [b.a, b.p]; }
         const L = M.filter(f => f.hits.some(D => sim.wants(D))); if (L.length) { const f = L[Math.floor(rnd() * L.length)]; return [f.a, f.p]; }
       }
