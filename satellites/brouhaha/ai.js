@@ -3,16 +3,17 @@
 import { rng, gap, foe, canSpecial, free, reeling, routeFor } from './sim.js';
 const PRESS = { L: 'light', U: 'up', D: 'down', M: 'medium', H: 'heavy', B: 'back' };
 const LV = [
-  { react: 26, guard: .30, parry: .04, dodge: .10, chain: .80, idle: [50, 120], punish: .30, spec: .30 },
-  { react: 17, guard: .46, parry: .14, dodge: .16, chain: .92, idle: [26, 80],  punish: .60, spec: .55 },
-  { react: 10, guard: .52, parry: .28, dodge: .20, chain: .97, idle: [12, 48],  punish: .85, spec: .80 },
-  { react: 6,  guard: .50, parry: .36, dodge: .14, chain: .99, idle: [6, 30],   punish: .95, spec: .95 }
+  { react: 26, guard: .30, parry: .04, dodge: .10, chain: .80, idle: [50, 120], punish: .30, spec: .30, tight: 0.08 },
+  { react: 17, guard: .46, parry: .14, dodge: .16, chain: .92, idle: [26, 80],  punish: .60, spec: .55, tight: 0.3 },
+  { react: 10, guard: .52, parry: .28, dodge: .20, chain: .97, idle: [12, 48],  punish: .85, spec: .80, tight: 0.55 },
+  { react: 6,  guard: .50, parry: .36, dodge: .14, chain: .99, idle: [6, 30],   punish: .95, spec: .95, tight: 0.8 }
 ];
 export function makeAI(level, seed) {
   const L = LV[level], r = rng(seed ^ 0x9e37), s = { seen: -1, guard: 0, plan: null, at: 0, wait: 40, last: -1, hold: 0 };
   const span = () => L.idle[0] + r() * (L.idle[1] - L.idle[0]) | 0;
   const opener = f => { const q = f.def.routes.filter(x => routeFor(f, x.seq) >= 0 && x.seq[0] !== 'M'); return q.length && r() < .75 ? PRESS[q[r() * q.length | 0].seq[0]] : 'light'; };
-  return function think(w, f) {
+  return (w, f) => { const o = think(w, f); if (o.press) o.tag = r() < L.tight; return o; };
+  function think(w, f) {
     const o = foe(w, f), g = gap(w), out = {};
     if (s.guard > 0) { s.guard--; out.block = true; }
     if (s.hold > 0) { s.hold--; out.heavy = true; }
@@ -53,5 +54,5 @@ export function makeAI(level, seed) {
       else if (g > 3) out.press = 'medium';
     }
     return out;
-  };
+  }
 }

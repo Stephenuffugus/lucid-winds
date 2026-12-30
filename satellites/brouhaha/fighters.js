@@ -8,7 +8,7 @@ import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove,
    counter: what a well timed block does. at is the beat it lands on, len the whole thing, s shrinks if repeated. */
 
 export const FIGHTERS = Object.assign({
-  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 1020, atk: 15.96, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 1005, atk: 15.88, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
       start: (w, f) => { f.mem.lives = 2; },
@@ -28,7 +28,7 @@ export const FIGHTERS = Object.assign({
       s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
         fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
 
-  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1025, atk: 16.72, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
+  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1040, atk: 16.98, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
     rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
     on: { ender: (w, f, o) => {
       const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: b.k }); }
@@ -47,7 +47,7 @@ export const FIGHTERS = Object.assign({
       s2: { cost: 2, name: 'Wing Business', su: 18, hits: [0, 7, 14, 21, 28, 38], rc: 22, reach: 1.6, step: 1.9, dmg: 1.22, push: .06, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .6 }] },
       s3: { cost: 3, name: 'The Whole Gaggle', len: 160, hits: [58, 66, 74, 82, 90, 98, 124], dmg: 1.95, knock: 1, stop: 0, fx: [{ k: 'bleed', t: 420, p: .5 }] } } },
 
-  tofu: { name: 'The Tofu', kind: 'Brute', rig: 'block', hp: 950, atk: 14.58, armor: 70, wide: 1, spd: .92, color: '#d9a13b', immune: ['bleed'],
+  tofu: { name: 'The Tofu', kind: 'Brute', rig: 'block', hp: 985, atk: 14.96, armor: 70, wide: 1, spd: .92, color: '#d9a13b', immune: ['bleed'],
     rule: 'Soaks it up', ruleLine: 'The first debuff to touch it becomes its flavor, and every dash and ender hands it back. No blood, so no bleeding.',
     on: {
       soak: (w, f, k) => { if (f.mem.flavor || f.mem.dry > 0) return false; f.mem.flavor = k; f.mem.left = f.own.a ? 960 : 480; emit(w, 'soak', f, { fx: k }); return true; },
@@ -68,7 +68,7 @@ export const FIGHTERS = Object.assign({
         start: (w, f) => { f.mem.flavor = 'burn'; f.mem.left = 540; addFx(w, f, 'armor', 480, f, 2); emit(w, 'soak', f, { fx: 'burn' }); }, fx: [{ k: 'burn', t: 240 }] },
       s3: { cost: 3, name: 'Extra Firm', len: 150, hits: [84, 112], dmg: 7.2, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
 
-  raccoons: { name: 'Three Raccoons', kind: 'Trickster', rig: 'stack', hp: 935, atk: 14.52, armor: 15, wide: .8, spd: 1, color: '#2f8f83',
+  raccoons: { name: 'Three Raccoons', kind: 'Trickster', rig: 'stack', hp: 950, atk: 14.63, armor: 15, wide: .8, spd: 1, color: '#2f8f83',
     rule: 'Trench coat', ruleLine: 'One falls out at two thirds health and another at one third. The coat gets shorter and faster, and the loose ones throw trash.',
     on: {
       start: (w, f) => { f.mem.n = 3; f.mem.cd = 200; },

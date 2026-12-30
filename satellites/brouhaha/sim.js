@@ -61,7 +61,7 @@ export function makeWorld(a, b, seed = 1) {
     const f = { i, id: s.id, def: d, x: i ? 1.75 : -1.75, dir: i ? -1 : 1, st: 'idle', t: 0, seq: 0, mv: null, mk: '',
       max: Math.round(d.hp * (s.hpx || 1)), hp: 0, pw: 0, atkx: s.atkx || 1, chain: 0, combo: 0, best: 0, canc: 0, done: 0,
       dur: 0, charge: 0, fx: [], buf: null, bufT: 0, parryCd: 0, dodged: 0, spd: d.spd || 1, armor: d.armor || 0, gear, loot: [], mem: {}, skills: s.skills || {}, own: s.own || {}, outm: 1, inm: 1,
-      y: 0, vy: 0, kx: 0, hist: '', jug: 0, run: 0, stuck: 0, held: 0, soft: 1, hype: 30, recent: [],
+      y: 0, vy: 0, kx: 0, hist: '', jug: 0, run: 0, stuck: 0, held: 0, tight: 0, links: 0, judged: -1, ok: false, early: false, soft: 1, hype: 30, recent: [],
       stats: { dealt: 0, parry: 0, evade: 0, intercept: 0 } };
     f.hp = f.max; if (f.skills.start) f.pw = 50; return f;
   });
@@ -119,6 +119,12 @@ export function show(w, f, key) {
 export function power(w, f, v) { if (v > 0 && stacks(f, 'powerlock')) return; if (v > 0) v *= .85 + f.hype * .006; const b = f.pw / BAR | 0;
   f.pw = Math.max(0, Math.min(MAXP, f.pw + v)); if ((f.pw / BAR | 0) > b) emit(w, 'bar', f, { n: f.pw / BAR | 0 }); }
 
+/* The beat. A hit lands, the world holds for a breath, and just after it lets go there is a moment to press the next key.
+   Press inside it and the link is clean: a little more damage, a little more power, the next note up. A named combo with
+   every link clean is perfect. Early or late still works, it is just not clean, so a beginner never drops a combo for it.
+   Only the first press after a hit is judged, so mashing cannot find the beat by accident. */
+export const beat = f => { const c = cap(f); return c > 5 ? 4 : c < 4 ? 7 : 5; }, SLACK = 3;
+export const onBeat = (w, f) => f.st === 'atk' && !!f.canc && !w.stop && Math.abs(f.t - f.canc - beat(f)) <= SLACK;
 function set(f, st, dur = 0) { f.st = st; f.t = 0; f.dur = dur; if (st !== 'atk') { f.mv = null; f.canc = 0; } }
 export function stun(w, f, ticks) { if (f.st === 'ko' || f.st === 'down') return; set(f, 'stun', Math.round(ticks * (1 - stat(f, 'tough')) * (f.skills.sturdy ? .75 : 1))); f.chain = 0; }
 
@@ -157,7 +163,7 @@ function land(w, a, d, m, last) {               // a's move m touches d
   const crit = !blocked && w.rand() < .08 + .34 * stacks(d === a ? d : a, 'sharp') + stat(a, 'crit');
   let v = a.def.atk * a.atkx * m.dmg * wheel(a.def.kind, d.def.kind)
     * (1 + .14 * stacks(a, 'fury')) * (1 - .2 * stacks(a, 'weak')) * (1 + Math.min(a.combo, 30) * .012)
-    * a.outm * d.inm * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
+    * (1 + .05 * Math.min(a.tight, 6)) * a.outm * d.inm * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
     * (blocked ? (special ? .4 : .18) * (1 - stat(d, 'block')) : 1)
     * (n > 1 ? .8 : 1) * (blocked ? 1 : d.soft * Math.max(.45, 1 - Math.max(0, d.run - 6) * .07) * (aloft ? Math.max(.5, .85 - d.jug * .12) : 1))
     * (special ? 1 + stat(a, 'special') + (a.skills.last && a.hp < a.max * .25 ? .25 : 0) : 1) * (m.breaks ? 1 + a.charge * .55 + stat(a, 'heavy') : 1);
@@ -202,11 +208,15 @@ export function routeFor(f, hist) { const n = f.def.routes.findIndex(r => r.seq 
 /* L tap, U up and tap, D down and tap, M swipe in, H hold, B swipe back. The keys pressed so far are f.hist. If they spell one of the
    fighter's own combos, that comes out. Otherwise the last link (cap) is the ender. A combo that starts a longer one keeps its
    spelling, so the long one can still be finished. */
+function link(w, f) {                           // was this press on the beat?
+  const ok = f.st === 'atk' && f.ok && f.judged === f.seq; f.links++; f.tight = ok ? f.tight + 1 : 0; emit(w, ok ? 'tight' : 'loose', f, { n: f.tight, early: f.early && f.st === 'atk' }); if (ok) power(w, f, 1.5); }
 function normal(w, f, k) {
   if (!reeling(foe(w, f)) && !f.canc) { f.chain = 0; f.hist = ''; }
+  if (f.hist) link(w, f); else f.links = f.tight = 0;
   const n = routeFor(f, f.hist + k); f.hist += k; f.chain++;
   if (n < 0) return k !== 'H' && k !== 'B' ? attack(w, f, f.chain >= cap(f) ? 'E' : k) : void f.chain--;
-  const r = f.def.routes[n]; attack(w, f, 'R' + n); if (!f.def.routes.some((q, i) => q.seq !== f.hist && q.seq.startsWith(f.hist) && openRoute(f, i))) f.hist = '*'; f.chain = r.on ? Math.max(1, cap(f) - 3) : cap(f); emit(w, 'route', f, { name: r.name });
+  const r = f.def.routes[n]; attack(w, f, 'R' + n); if (!f.def.routes.some((q, i) => q.seq !== f.hist && q.seq.startsWith(f.hist) && openRoute(f, i))) f.hist = '*'; f.chain = r.on ? Math.max(1, cap(f) - 3) : cap(f); const perfect = f.tight >= f.links; if (perfect) { f.mv.dmg *= 1.2; f.mv.rc = Math.max(2, Math.round(f.mv.rc * .6)); f.hype = Math.min(100, f.hype + 8); }
+  emit(w, 'route', f, { name: r.name, perfect });
 }
 export const canSpecial = (f, n) => f.pw >= n * BAR;
 
@@ -223,7 +233,7 @@ function act(w, f, inp) {
   }
   if (b && (free(f) || chain || chainS)) {
     const go = () => { f.buf = null; if (f.st === 'block') f.parryCd = T.parryCd; };
-    if (b[0] === 's') { const n = +b[1]; if (canSpecial(f, n) && (free(f) || chainS)) { go(); attack(w, f, b); return; } f.buf = null; }
+    if (b[0] === 's') { const n = +b[1]; if (canSpecial(f, n) && (free(f) || chainS)) { go(); if (chainS) link(w, f); else f.tight = 0; attack(w, f, b); return; } f.buf = null; }
     else if ((b === 'back' || b === 'heavy') && chain && routeFor(f, f.hist + (b === 'back' ? 'B' : 'H')) >= 0) { go(); normal(w, f, b === 'back' ? 'B' : 'H'); return; }
     else if (b === 'back' && free(f)) { go(); f.dodged = 0; f.seq++; set(f, 'back'); emit(w, 'back', f); return; }
     else if (KEYOF[b] && (free(f) || chain)) { go(); normal(w, f, KEYOF[b]); return; }
@@ -240,7 +250,8 @@ function act(w, f, inp) {
 
 export function step(w, a = {}, b = {}) {
   w.t++; const F = w.f, I = [a, b];
-  F.forEach((f, i) => { const p = I[i].press; if (p) { f.buf = p; f.bufT = T.buffer; } else if (f.bufT > 0 && --f.bufT === 0) f.buf = null; });
+  F.forEach((f, i) => { const p = I[i].press; if (p) { f.buf = p; f.bufT = T.buffer;
+      if (f.st === 'atk' && f.judged !== f.seq) { f.judged = f.seq; f.ok = I[i].tag === undefined ? onBeat(w, f) : I[i].tag; f.early = !f.canc || w.stop > 0 || f.t - f.canc < beat(f); } } else if (f.bufT > 0 && --f.bufT === 0) f.buf = null; });
   if (w.intro > 0) { w.intro--; F.forEach(f => { f.t++; f.buf = null; }); if (!w.intro) emit(w, 'bell'); return; }
   if (w.cine) return cine(w);
   if (w.snap && !w.stop) return snap(w);

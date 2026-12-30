@@ -4,18 +4,18 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 
 | Fighter | Kind | Rule | Health | Attack |
 | --- | --- | --- | --- | --- |
-| Goose | Beast | Finders keepers | 1025 | 16.72 |
-| Rasputin | Spook | Not dead yet | 1020 | 15.96 |
-| The Tofu | Brute | Soaks it up | 950 | 14.58 |
-| Three Raccoons | Trickster | Trench coat | 935 | 14.52 |
-| The Pigeons | Brain | They learn | 730 | 12.61 |
-| Medusa | Spook | Don't look | 1225 | 18.53 |
-| Grandma | Brain | Guilt | 1075 | 16.13 |
-| Headless Horseman | Spook | Loses his head | 1190 | 18.71 |
-| Bigfoot | Beast | Out of focus | 1080 | 16.14 |
-| The Mime | Trickster | The wall is real | 1085 | 18.03 |
-| Vending Machine | Brute | Free snacks | 1225 | 16.65 |
-| Lawn Flamingo | Beast | One good leg | 1030 | 17.47 |
+| Goose | Beast | Finders keepers | 1040 | 16.98 |
+| Rasputin | Spook | Not dead yet | 1005 | 15.88 |
+| The Tofu | Brute | Soaks it up | 985 | 14.96 |
+| Three Raccoons | Trickster | Trench coat | 950 | 14.63 |
+| The Pigeons | Brain | They learn | 735 | 12.69 |
+| Medusa | Spook | Don't look | 1210 | 18.42 |
+| Grandma | Brain | Guilt | 1105 | 16.44 |
+| Headless Horseman | Spook | Loses his head | 1125 | 18.02 |
+| Bigfoot | Beast | Out of focus | 1080 | 16.11 |
+| The Mime | Trickster | The wall is real | 1060 | 17.8 |
+| Vending Machine | Brute | Free snacks | 1200 | 16.42 |
+| Lawn Flamingo | Beast | One good leg | 1010 | 17.28 |
 
 ## Goose
 **Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.
@@ -31,7 +31,7 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 | Neck Hook | tap, tap, swipe right | pulls them in |
 | Rude Awakening | down and tap, up and tap | launches |
 | Bite And Run | down and tap, down and tap, swipe left | Bleed x2 |
-| Takeoff | down and tap, up and tap, up and tap | sends them to the boards |
+| Takeoff | down and tap, up and tap, up and tap | knocks down |
 | Upsy Daisy | tap, tap, swipe right, up and tap | launches |
 | Dive Bomb | swipe right, down and tap, hold | Bleed |
 
@@ -63,7 +63,7 @@ Own skills
 | Long Goodbye | down and tap, swipe left | Weak |
 | Look Into My Eyes | up and tap, up and tap, swipe right | pulls them in, Weak |
 | The Toast | swipe right, tap, hold | knocks down |
-| Old Grudge | down and tap, down and tap, up and tap | knocks down |
+| Old Grudge | down and tap, down and tap, up and tap | launches |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -88,11 +88,11 @@ Own skills
 
 | Combo | Input | Does |
 | --- | --- | --- |
-| Bounce House | swipe right, tap | launches |
+| Bounce House | swipe right, up and tap | launches |
 | Paperweight | down and tap, hold | Cracked, Armor on self |
-| Second Bounce | swipe right, tap, up and tap | knocks down |
+| Second Bounce | swipe right, up and tap, up and tap | knocks down |
 | Rebound | tap, down and tap, swipe left | knocks down |
-| Press And Drain | swipe right, tap, up and tap, down and tap | Armor x2 on self |
+| Press And Drain | swipe right, up and tap, up and tap, down and tap | Armor x2 on self |
 | Hot Pan | up and tap, up and tap, down and tap | Burn x2 |
 
 | Special | What you see | Lasting effect |
@@ -118,11 +118,11 @@ Own skills
 
 | Combo | Input | Does |
 | --- | --- | --- |
-| Top Middle Bottom | up and tap, tap, down and tap | launches |
-| Switcheroo | tap, tap, swipe left | swaps sides |
+| Top Middle Bottom | up and tap, tap, down and tap | knocks down |
+| Switcheroo | swipe right, tap, swipe right | swaps sides |
 | Ankle Business | down and tap, tap | pulls them in |
 | Totem Pole | down and tap, tap, up and tap | launches |
-| Pass It Up | tap, down and tap, tap, up and tap | knocks down |
+| Pass It Up | tap, down and tap, tap, up and tap | launches |
 | Group Effort | up and tap, up and tap, hold | sends them to the boards |
 
 | Special | What you see | Lasting effect |
@@ -149,10 +149,10 @@ Own skills
 | Combo | Input | Does |
 | --- | --- | --- |
 | Murmuration | up and tap, down and tap, up and tap | launches |
-| Scatter | tap, swipe left | swaps sides |
-| Bread Crumbs | down and tap, up and tap, down and tap | pulls them in, Weak |
+| Scatter | tap, swipe right | swaps sides |
+| Bread Crumbs | down and tap, up and tap, swipe right | pulls them in, Weak |
 | Head Bob | tap, up and tap, down and tap, tap | knocks down |
-| Feeding Frenzy | down and tap, up and tap, down and tap, swipe right | Bleed x3 |
+| Feeding Frenzy | down and tap, up and tap, swipe right, hold | Bleed x3 |
 | Every Bird At Once | up and tap, down and tap, up and tap, down and tap, hold | sends them to the boards |
 
 | Special | What you see | Lasting effect |
@@ -178,10 +178,10 @@ Own skills
 
 | Combo | Input | Does |
 | --- | --- | --- |
-| Tail Crack | down and tap, down and tap | launches |
-| Eye Contact | tap, tap, up and tap | knocks down |
+| Tail Crack | down and tap, up and tap | launches |
+| Eye Contact | up and tap, tap | knocks down |
 | Slither By | down and tap, swipe right | swaps sides, Bleed |
-| Split Ends | down and tap, down and tap, up and tap | Bleed x2 |
+| Split Ends | down and tap, up and tap, down and tap | Bleed x2 |
 | Constrictor | down and tap, swipe right, hold | pulls them in |
 | Over The Shoulder | up and tap, up and tap, swipe left | knocks down |
 
@@ -239,7 +239,7 @@ Own skills
 | Combo | Input | Does |
 | --- | --- | --- |
 | Ride Through | swipe right, swipe right | swaps sides |
-| Off The Top | up and tap, tap | launches |
+| Off The Top | tap, up and tap | launches |
 | Rear Up | swipe right, swipe right, up and tap | launches |
 | Ride On | down and tap, tap, swipe left | knocks down |
 | Long Swing | swipe right, swipe right, up and tap, hold | sends them to the boards |
@@ -299,10 +299,10 @@ Own skills
 | Combo | Input | Does |
 | --- | --- | --- |
 | Invisible Ladder | up and tap, up and tap, up and tap | launches |
-| Tug Of War | down and tap, down and tap, tap | pulls them in |
+| Tug Of War | down and tap, down and tap, swipe right | pulls them in |
 | Against The Wind | tap, swipe right, swipe left | knocks down |
 | Mind The Step | up and tap, up and tap, up and tap, down and tap | knocks down |
-| Balloon | down and tap, down and tap, tap, up and tap | launches |
+| Balloon | down and tap, down and tap, swipe right, up and tap | launches |
 | Down The Stairs | swipe right, tap, down and tap, hold | Weak |
 
 | Special | What you see | Lasting effect |
@@ -330,7 +330,7 @@ Own skills
 | --- | --- | --- |
 | A1, Soda | swipe right, up and tap, tap | knocks down |
 | C3, Crisps | tap, down and tap, tap | knocks down |
-| Tilt | down and tap, up and tap, hold | launches |
+| Tilt | tap, tap, up and tap | launches |
 | Out Of Order | tap, up and tap, swipe left | Armor x2 on self |
 | D4, Candy | down and tap, down and tap, tap | knocks down |
 | Coin Return | up and tap, up and tap, down and tap, hold | sends them to the boards |
