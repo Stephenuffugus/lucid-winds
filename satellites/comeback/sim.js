@@ -1,28 +1,32 @@
 // The game. No drawing, sound, clock or browser. Same seed + same inputs = same game.
 // The point of the game: climb the machine. Every floor has its own rule (doors, climb, swarm, vault, core) and the juggling never stops between them. Power runs out if you stall or drop.
-// Inputs: press(hand), flick(hand, angle, power, curve), step(). Angle in radians from straight up the table, power 0 to 1 from flick speed. Outputs: S (state) and drain() (events).
+// Inputs: cover(pad, on), flick(pad, angle, power, curve), choose(i), step(). Outputs: S (state) and drain() (events).
+// Three pads, two thumbs. A thumb that is on a pad catches whatever lands there; there is no catch button. Flicking throws it.
+// Nothing ever waits in the air: every flight runs at its own natural speed.
 (function (root) {
-  const { TUNING: K, TRICKS, JOBS, PERKS, TABLES, ROOMS, MACHINES } = typeof module !== 'undefined' ? require('./table.js') : root.CB;
-  const B = K.beat, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, u) => a + (b - a) * u;
+  const { TUNING: K, JOBS, PERKS, TABLES, ROOMS, MACHINES } = typeof module !== 'undefined' ? require('./table.js') : root.CB;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, u) => a + (b - a) * u;
   const bez = (p, u) => { const v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], f = i => w[0] * p[0][i] + w[1] * p[1][i] + w[2] * p[2][i] + w[3] * p[3][i]; return { x: f(0), y: f(1), d: f(2) }; };
-  const EASE = { out: t => 1 - Math.pow(1 - t, 1.5), home: t => Math.pow(t, 1.3), flat: t => t };
+  const EASE = { out: t => 1 - Math.pow(1 - t, 1.5), home: t => t * (0.7 + 0.3 * t), flat: t => t };
 
   // The throw IS the flick. It leaves the hand along the flicked angle, at a speed and to a distance set by flick speed.
-  // Side walls bank it like a pinball. Only the trip home is planned: it curls round and comes down to a hand.
+  // Side walls bank it like a pinball. Then it curls toward the middle and drops, fast, to whichever pad is under it.
   // `fold` marks a leg drawn on an unfolded table, so walls are plain mirrors.
   const fold = (x, R) => { const w = 4 * R, u = (((x + R) % w) + w) % w; return u < 2 * R ? u - R : 3 * R - u; };
   const at = (seg, u, R) => { const q = bez(seg.p || seg, u); if (seg.fold) q.x = fold(q.x, R); return q; };
-  function planThrow(table, hand, angle, power, curve) {
-    const side = hand ? 1 : -1, h = table.hands[hand], R = table.reach, a = clamp(angle, -K.maxAngle, K.maxAngle), p = clamp(power, 0, 1), c = clamp(curve || 0, -1, 1) * K.bend;
-    const back = a * side > K.outAngle, land = back ? hand : 1 - hand, ls = land ? 1 : -1, H = table.hands[land], y = 0.9 + 1.4 * p;
+  function planThrow(table, hand, angle, power, curve, pad) {
+    const hs = table.hands, h = hs[hand], R = table.reach, a = clamp(angle, -K.maxAngle, K.maxAngle), p = clamp(power, 0, 1), c = clamp(curve || 0, -1, 1) * K.bend, y = 0.8 + 1.5 * p;
     let L = mix(K.reach[0], K.reach[1], p); const go = (t, l) => [h.x + Math.sin(t) * l, Math.cos(t) * l];
     const far = table.length * 0.94, top = Math.cos(a + c * 0.6) * L; if (top > far) L *= far / top;
     const q1 = go(a, L * 0.4), q2 = go(a + c * 0.35, L * 0.72), q3 = go(a + c * 0.6, L);
     const out = { fold: true, p: [[h.x, 0.5, 0], [q1[0], y * 0.8, q1[1]], [q2[0], y, Math.max(0.6, q2[1])], [q3[0], y, clamp(q3[1], 0.8, table.length * 0.955)]] };
-    const A = at(out, 1, R), B1 = at(out, 0.97, R), m = Math.hypot(A.x - B1.x, A.d - B1.d) || 1, vx = (A.x - B1.x) / m, vd = (A.d - B1.d) / m, X = v => clamp(v, -R, R), turn = 1.2 + L * 0.13;
-    const home = { p: [[A.x, y, A.d], [X(A.x + vx * turn + (H.x - A.x) * 0.15), y, clamp(A.d + vd * turn, 0.8, table.length * 0.98)], [X(back ? H.x - side * 2.4 : H.x + ls * 1.3), y * 0.8, Math.max(1.6, A.d * 0.5)], [H.x, 0.5, 0]] };
-    const v0 = mix(K.launch[0], K.launch[1], p);
-    return { hand, land, L, angle: a, out, home, outTime: L * 1.5 / v0, homeTime: 0.2 + bezLen(home.p) / K.homeSpeed };
+    const A = at(out, 1, R), B1 = at(out, 0.97, R), m = Math.hypot(A.x - B1.x, A.d - B1.d) || 1, vx = (A.x - B1.x) / m, vd = (A.d - B1.d) / m, X = v => clamp(v, -R, R), turn = 0.4 + L * 0.13;
+    // Where it wants to come down: past the far end of the throw, curling inward. From the middle, a dead straight throw could go either way.
+    const lean = Math.abs(h.x) > 0.5 ? -Math.sign(h.x) : a > 0.06 ? 1 : a < -0.06 ? -1 : 0, raw = A.x * 0.85 + vx * (1 + L * 0.12) + lean * Math.min(2.6, 0.6 + L * 0.22);
+    if (pad === undefined) { pad = 0; hs.forEach((q, i) => { if (Math.abs(q.x - raw) < Math.abs(hs[pad].x - raw)) pad = i; }); }
+    const H = hs[pad], bow = (Math.sign(H.x - A.x) || lean || 1) * Math.min(1.6, L * 0.12);
+    const home = { p: [[A.x, y, A.d], [X(A.x + vx * turn + (H.x - A.x) * 0.25), y, clamp(A.d + vd * turn, 0.6, table.length * 0.98)], [X(H.x + bow), y * 0.8, Math.max(0.9, A.d * 0.45)], [H.x, 0.5, 0]] };
+    return { hand, land: pad, raw, L, angle: a, out, home, outTime: L * 1.5 / mix(K.launch[0], K.launch[1], p), homeTime: Math.max(0.16, bezLen(home.p) / K.homeSpeed) };
   }
   function bezLen(p) { let l = 0, q = bez(p, 0); for (let i = 1; i <= 12; i++) { const n = bez(p, i / 12); l += Math.hypot(n.x - q.x, n.d - q.d); q = n; } return l; }
   function posAt(f, t, R) { let s = f.segs[0]; for (const q of f.segs) if (t >= q.t0) s = q; return at(s, EASE[s.e](clamp((t - s.t0) / s.dur, 0, 1)), R); }
@@ -47,8 +51,8 @@
 
   function createSim({ seed = 1, assist = K.assist, practice = false, from = 0 }) {
     let table = TABLES[0];
-    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, machine: 0, floor: 0, floors: MACHINES[0], mode: 'doors', climbed: 0, live: true, rise: null, prev: null, blocks: [], bugs: [], rowsLeft: 0, waves: 0, waveAt: 0, birdAt: K.birdEvery, vault: null, beam: null, doorSets: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, perfects: 0, drops: 0,
-      rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, open: -9, buf: null, since: 0 })), dev: {}, feed: [], thrown: {}, tricks: {}, events: [],
+    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, machine: 0, floor: 0, floors: MACHINES[0], mode: 'doors', climbed: 0, live: true, rise: null, prev: null, blocks: [], bugs: [], lift: 0, rowsLeft: 0, waves: 0, waveAt: 0, birdAt: K.birdEvery, vault: null, beam: null, doorSets: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, quicks: 0, drops: 0,
+      rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, on: false, left: -9, buf: null, since: 0 })), dev: {}, feed: [], events: [],
       doors: [], job: null, loot: [], hauled: 0, key: null, boss: null, shots: [], offers: null, jobsDone: 0, bosses: 0, stageAt: 0,
       perk: { magnet: 1, window: 1, damage: 0, bag: K.bag, arms: 0, drain: 1, spill: 0, pierce: 0, guard: 1 }, perks: [] };
     let id = 1, rs = seed >>> 0; const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; };
@@ -95,13 +99,14 @@
     function bug(kind, x, d) { S.bugs.push({ kind, x, d, x0: x, hp: kind === 'brute' ? 3 : 1, t: S.t, at: -9, v: (kind === 'brute' ? 0.7 : kind === 'dart' ? 1.7 : 1) * K.bugSpeed * (1 + 0.1 * S.stage) }); }
     function wave() { S.waves--; const n = K.waveSize + S.stage + (K.waves - S.waves); for (let i = 0; i < n; i++) { const q = rnd(); bug(q < 0.45 ? 'drone' : q < 0.7 ? 'weaver' : q < 0.88 ? 'dart' : 'brute', (rnd() - 0.5) * 7.6, 18 + i * 0.9); } emit('wave', { left: S.waves }); }
     function moveModes(dt) {
-      if (S.mode === 'climb' && S.live) { const v = K.climbSpeed * (1 + 0.12 * S.stage) * dt; S.rowD -= v; for (const b of S.blocks) b.d -= v; while (S.rowsLeft > 0 && S.rowD < 19.5) blockRow();
+      if (S.mode === 'climb' && S.live) { const front = S.blocks.reduce((m, b) => Math.min(m, b.d), S.rowD), v = K.climbSpeed * (1 + 0.12 * S.stage) * (1 + Math.max(0, front - 8) * 0.9) * dt; S.lift += v; // clear the way and you climb faster
+         S.rowD -= v; for (const b of S.blocks) b.d -= v; while (S.rowsLeft > 0 && S.rowD < 19.5) blockRow();
         for (const b of S.blocks.slice()) if (b.d < 1.6) { S.blocks.splice(S.blocks.indexOf(b), 1); emit('crash', { at: { x: b.x, d: b.d } }); hit(K.costBlock); if (S.over) return; }
         if (!S.blocks.length && S.rowsLeft <= 0) { clearFloor(); return; } }
       if (S.mode === 'swarm' && S.live) { if (S.waves > 0 && S.t >= S.waveAt && !S.bugs.some(b => b.kind !== 'bird' && b.d > 9)) { wave(); S.waveAt = S.t + 3; } if (S.waves <= 0 && !S.bugs.some(b => b.kind !== 'bird')) { clearFloor(); return; } }
       if (S.vault) { S.beam.d = 9.8 + 3.4 * Math.sin((S.t - S.stageAt) * 0.6); S.beam.on = (S.t - S.stageAt) % 4.6 > 2.6; if (S.t >= S.vault.end) { emit('alarm', {}); S.vault = null; charge(-K.costVault); if (!S.over) clearFloor(); return; } }
       if (S.live && S.t >= S.birdAt) { S.birdAt = S.t + K.birdEvery; const s = rnd() < 0.5 ? 1 : -1; S.bugs.push({ kind: 'bird', x: -5 * s, x0: -5 * s, s, d: 8 + rnd() * 6, hp: 1, t: S.t, at: -9, v: 0 }); emit('bird', {}); }
-      for (const b of S.bugs.slice()) { const a = S.t - b.t; b.d -= b.v * dt; if (b.kind === 'weaver') b.x = clamp(b.x0 + Math.sin(a * 2.2) * 2.2, -4.6, 4.6); if (b.kind === 'dart') b.x += (S.hands[b.x0 > 0 ? 1 : 0].x - b.x) * dt * 0.5; if (b.kind === 'bird') { b.x += b.s * 2.3 * dt; b.d += Math.sin(a * 4) * dt * 1.5; }
+      for (const b of S.bugs.slice()) { const a = S.t - b.t; b.d -= b.v * dt; if (b.kind === 'weaver') b.x = clamp(b.x0 + Math.sin(a * 2.2) * 2.2, -4.6, 4.6); if (b.kind === 'dart') b.x += (S.hands[b.x0 > 1.6 ? 2 : b.x0 < -1.6 ? 0 : 1].x - b.x) * dt * 0.5; if (b.kind === 'bird') { b.x += b.s * 2.3 * dt; b.d += Math.sin(a * 4) * dt * 1.5; }
         if (b.kind === 'bird' ? Math.abs(b.x) > 5.4 : b.d < 1) { S.bugs.splice(S.bugs.indexOf(b), 1); if (b.kind !== 'bird') { emit('leak', { at: { x: b.x, d: b.d } }); hit(K.costBug); if (S.over) return; } } }
     }
     // A boomerang in flight against everything that moves. Returns true when it was sent home.
@@ -149,60 +154,50 @@
     }
 
     // ---- Juggling ----
-    // Traffic control. One landing per beat, hands alternate, so no two catches ever collide.
-    function book(r, hand, want, minT) {
-      const free = b => (b & 1) === hand && b * B - S.t >= minT && !S.rangs.some(o => o !== r && o.state === 'air' && o.f.beat === b) && !S.feed.some(q => q.beat === b);
-      const c = 2 * Math.round((want - hand) / 2) + hand; // the nearest beat that belongs to this hand
-      for (let k = 0; k < 40; k += 2) { if (free(c + k)) return c + k; if (free(c - k)) return c - k; }
-      return c + 40;
+    // Pick the pad it falls to. It prefers the one underneath; if something else is about to land there it takes a neighbour.
+    // Timing may shift by a few percent to split two landings. It never waits.
+    const busy = (r, i, t) => S.rangs.some(o => o !== r && o.state === 'air' && o.f.hand === i && Math.abs(o.f.arrive - t) < K.padGap);
+    function choosePad(r, raw, timeTo) {
+      let best = null; table.hands.forEach((q, i) => { const t = timeTo(i), c = Math.abs(raw - q.x) / 3.1 + (busy(r, i, t) ? 1.1 : 0) + (S.hands[i].held ? 0.2 : 0); if (!best || c < best.c) best = { i, t, c }; });
+      const span = best.t - S.t; for (const k of [0, 0.05, -0.05, 0.1, -0.1, 0.15]) if (!busy(r, best.i, best.t + span * k)) return { pad: best.i, arrive: best.t + span * k };
+      return { pad: best.i, arrive: best.t };
     }
-    function fly(r, hand, beat, segs, keep) { r.state = 'air'; r.hand = hand; r.f = Object.assign({ hand, beat, arrive: beat * B, segs }, keep); }
+    function fly(r, hand, arrive, segs, keep) { r.state = 'air'; r.hand = hand; r.f = Object.assign({ hand, arrive, t0: S.t, segs }, keep); }
     function toss(h, r, angle, power, curve) {
-      let plan = planThrow(table, h, angle, power, curve);
       if (assist) { // a very small turn toward something worth hitting, never enough to feel
-        const worth = p => { let w = 0; for (const D of trace(table, p, dark, S.t)) w = Math.max(w, wants(D) ? 3 : TAKES[D.kind] ? 1 : 0); return w; };
-        let best = worth(plan);
-        for (let i = 1; i <= 4; i++) for (const s of [1, -1]) { const p = planThrow(table, h, angle + s * i * assist / 4, power, curve), v = worth(p) - i * 0.1; if (p.land === plan.land && v > best + 0.01) { best = v; plan = p; } }
+        const worth = a => { let w = 0; for (const D of trace(table, planThrow(table, h, a, power, curve), dark, S.t)) w = Math.max(w, wants(D) ? 3 : TAKES[D.kind] ? 1 : 0); return w; };
+        let best = worth(angle), pick = angle;
+        for (let i = 1; i <= 4; i++) for (const s of [1, -1]) { const a = angle + s * i * assist / 4, v = worth(a) - i * 0.1; if (v > best + 0.01) { best = v; pick = a; } }
+        angle = pick;
       }
-      const now = Math.round((S.t - 0.04) / B), from = (now & 1) === h ? now : (S.t / B > now ? now + 1 : now - 1);
-      // The way out is never touched by traffic control. Any waiting for a free beat happens on the way home.
-      const mid = S.t + plan.outTime, beat = book(r, plan.land, (mid + plan.homeTime) / B, Math.max(K.minAir, plan.outTime + 0.4));
-      fly(r, plan.land, beat, [Object.assign({ t0: S.t, dur: plan.outTime, e: 'out' }, plan.out), Object.assign({ t0: mid, dur: beat * B - mid, e: 'home' }, plan.home)], {});
-      r.loose = false; S.thrown[from] = beat - from; emit('throw', { hand: h, id: r.id, beats: beat - from, land: plan.land, angle: plan.angle, power, L: plan.L }); tricks(from);
-    }
-    function tricks(b) {
-      for (const T of TRICKS) {
-        const L = T.seq.length, N = L * T.reps;
-        for (let o = 0; o < L; o++) { let ok = true; for (let i = 0; i < N && ok; i++) { const q = b - N + 1 + i; ok = (S.thrown[q] || 0) === T.seq[(i + o) % L]; }
-          if (ok) { for (let i = 0; i < N; i++) delete S.thrown[b - i]; S.tricks[T.name] = (S.tricks[T.name] || 0) + 1; add(T.pts, { x: 0, y: 1, d: 3 }, T.name); charge(K.gainTrick); emit('trick', { name: T.name }); return; } }
-      }
+      const P = planThrow(table, h, angle, power, curve), mid = S.t + P.outTime, L = choosePad(r, P.raw, i => mid + planThrow(table, h, angle, power, curve, i).homeTime), plan = planThrow(table, h, angle, power, curve, L.pad);
+      fly(r, L.pad, L.arrive, [Object.assign({ t0: S.t, dur: P.outTime, e: 'out' }, plan.out), Object.assign({ t0: mid, dur: Math.max(0.1, L.arrive - mid), e: 'home' }, plan.home)], {});
+      r.loose = false; const quick = S.t - S.hands[h].since < K.quick; if (quick) { S.quicks++; add(100, { x: S.hands[h].x, y: 1, d: 0 }, null); }
+      emit('throw', { hand: h, id: r.id, land: L.pad, angle: P.angle, power, L: P.L, quick });
     }
     const dark = D => !S.live || (D.kind === 'target' && S.dev[D.id].down);
-    function catchIt(h, r, off) {
-      const H = S.hands[h], perfect = Math.abs(off) <= K.perfect * S.perk.window; S.catches++; S.chain++; S.best = Math.max(S.best, S.chain); if (perfect) S.perfects++; S.flow++; pace();
-      r.state = 'held'; r.hand = h; H.held = r; H.since = S.t; H.open = -9; r.pos = { x: H.x, y: 0.5, d: 0 };
-      add(perfect ? 100 : 50, r.pos); emit('catch', { hand: h, id: r.id, perfect, off, chain: S.chain, bag: r.bag || 0 });
+    function catchIt(h, r) {
+      const H = S.hands[h]; S.catches++; S.chain++; S.best = Math.max(S.best, S.chain); S.flow++; pace();
+      r.state = 'held'; r.hand = h; H.held = r; H.since = S.t; r.pos = { x: H.x, y: 0.5, d: 0 };
+      add(50, r.pos); emit('catch', { hand: h, id: r.id, chain: S.chain, bag: r.bag || 0 });
       if (r.bag) { const n = r.bag; r.bag = 0; S.hauled += n; r.charge = Math.min(K.chargeMax, (r.charge || 0) + n); add(300 * n, r.pos, null); charge(K.gainLoot * n); emit('haul', { hand: h, n }); progress('loot', n); if (S.vault) { S.vault.n += n; if (S.vault.n >= S.vault.need) { S.vault = null; S.beam = null; offer('vault'); emit('vaultWon', {}); } } }
       if (S.over || S.phase !== 'play') return;
       if (H.buf && S.t - H.buf.t <= K.buffer) { const q = H.buf; H.buf = null; H.held = null; toss(h, r, q.angle, q.power, q.curve); } else H.buf = null;
     }
-    const next = h => air().filter(r => r.f.hand === h).sort((a, b) => a.f.arrive - b.f.arrive)[0];
-    function press(h) {
-      if (S.phase !== 'play') return; const H = S.hands[h]; H.buf = null; if (H.held) return;
-      const r = next(h), off = r ? S.t - r.f.arrive : -9, w = S.perk.window;
-      if (r && off >= -K.early * w && off <= K.late * w) catchIt(h, r, off); else { H.open = S.t; emit('open', { hand: h }); }
-    }
+    // A thumb is on this pad, or has just left it. Leaving after a throw still counts for a moment: that is the follow through.
+    const ready = H => H.on || S.t - H.left <= K.follow * S.perk.window;
+    function cover(h, on) { const H = S.hands[h]; if (H.on === on) return; H.on = on; if (!on) H.left = S.t; }
     function flick(h, angle, power, curve) {
       if (S.phase !== 'play') return; const H = S.hands[h];
-      if (H.held) { const r = H.held; H.held = null; toss(h, r, angle, power, curve); } else if (S.t - H.open <= K.open) H.buf = { angle, power, curve, t: S.t };
+      if (H.held) { const r = H.held; H.held = null; toss(h, r, angle, power, curve); } else H.buf = { angle, power, curve, t: S.t };
     }
 
     // ---- Devices ----
-    // Let go of a boomerang after a device: `segs` play first, then it curves home across the table and lands on a booked beat.
+    // Let go of a boomerang after a device: `segs` play first, then it drops across the table to a pad at full speed.
     function release(r, segs, tEnd, at, extra) {
-      const hand = at.x > 0 ? 0 : 1, H = table.hands[hand], side = hand ? 1 : -1, R = table.reach, beat = book(r, hand, tEnd / B + at.d * 0.22, tEnd - S.t + K.minBounce);
-      segs.push({ p: [[at.x, at.y, at.d], [clamp(at.x + side * 2.6, -R, R), 1.8, Math.min(table.length * 0.97, at.d + 0.6)], [clamp(side * R * 1.15, -R, R), 1.2, at.d * 0.45], [H.x, 0.5, 0]], t0: tEnd, dur: beat * B - tEnd, e: 'flat' });
-      fly(r, hand, beat, segs, Object.assign({ spent: true }, extra));
+      const R = table.reach, len = table.length, path = i => { const H = table.hands[i], s = Math.sign(H.x - at.x) || 1; return [[at.x, at.y, at.d], [clamp(at.x + s * 1.8, -R, R), 1.8, Math.min(len * 0.97, at.d + 0.3)], [clamp(H.x + s * 1.2, -R, R), 1.2, at.d * 0.45], [H.x, 0.5, 0]]; };
+      const raw = clamp(-at.x * 0.9 + (rnd() - 0.5) * 2, -3.4, 3.4), L = choosePad(r, raw, i => tEnd + Math.max(0.25, bezLen(path(i)) / K.homeSpeed));
+      segs.push({ p: path(L.pad), t0: tEnd, dur: L.arrive - tEnd, e: 'home' }); fly(r, L.pad, L.arrive, segs, Object.assign({ spent: true }, extra));
     }
     const score = (D, r) => { if (!S.dev[D.id]) return; S.dev[D.id].at = S.t; add(D.pts, { x: devX(D, S.t), y: 1, d: D.d }, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag }); if (D.kind === 'bumper' && rnd() < K.bumperLoot + S.perk.spill * 0.2) spill(D, 1); progress(D.tag); };
     function strike(r, D, a, b) {
@@ -214,13 +209,14 @@
       score(D, r); if (S.phase !== 'play') return;
       if (D.kind === 'mover') spill(D, 1);
       if (D.kind === 'ramp') { // ride the rail over the top, then drop to its hand
-        const H = table.hands[D.hand], sd = D.hand ? 1 : -1, beat = book(r, D.hand, S.t / B + D.beats, 1.3), T = beat * B - S.t, v = D.via, m = S.t + T * 0.66; spill(D, 1);
-        fly(r, D.hand, beat, [{ p: [[b.x, b.y, b.d], [v[0][0], 2.4, v[0][1]], [v[1][0], 2.8, v[1][1]], [v[2][0], 2.2, v[2][1]]], t0: S.t, dur: T * 0.66, e: 'flat' }, { p: [[v[2][0], 2.2, v[2][1]], [v[2][0], 1.6, v[2][1] * 0.55], [H.x + sd, 1, 2.6], [H.x, 0.5, 0]], t0: m, dur: T * 0.34, e: 'flat' }], { quiet: m, spent: true });
+        spill(D, 1); const pad = D.hand ? 2 : 0, H = table.hands[pad], sd = D.hand ? 1 : -1, v = D.via, up = [[b.x, b.y, b.d], [v[0][0], 2.4, v[0][1]], [v[1][0], 2.8, v[1][1]], [v[2][0], 2.2, v[2][1]]], down = [[v[2][0], 2.2, v[2][1]], [v[2][0], 1.6, v[2][1] * 0.55], [H.x + sd, 1, 2.6], [H.x, 0.5, 0]];
+        const m = S.t + bezLen(up) / K.railSpeed; let end = m + bezLen(down) / K.homeSpeed; for (const k of [0.1, -0.1, 0.18]) if (busy(r, pad, end)) end += k * (end - S.t) * 0.5;
+        fly(r, pad, end, [{ p: up, t0: S.t, dur: m - S.t, e: 'flat' }, { p: down, t0: m, dur: end - m, e: 'home' }], { quiet: m, spent: true });
       } else if (D.kind === 'portal') { const E = table.devices.find(o => o.id === D.to); S.dev[E.id].at = S.t; emit('portal', { id: r.id }); release(r, [], S.t, { x: E.x, y: 1.8, d: E.d }, {});
       } else if (D.kind === 'vortex') { // one and a quarter turns, then out
         spill(D, 1); const segs = [], R = 0.95, k = 0.55 * R, dir = b.x >= D.x ? 1 : -1; let A = Math.atan2(b.d - D.d, b.x - D.x), t = S.t, at = b;
         for (let i = 0; i < 5; i++) { const c = [Math.cos(A), Math.sin(A)], A2 = A + dir * Math.PI / 2, e = [Math.cos(A2), Math.sin(A2)], P = i ? [D.x + c[0] * R, 1.6, D.d + c[1] * R] : [b.x, b.y, b.d], Q = [D.x + e[0] * R, 1.6, D.d + e[1] * R];
-          segs.push({ p: [P, [P[0] + e[0] * k, 1.6, P[2] + e[1] * k], [Q[0] + c[0] * k, 1.6, Q[2] + c[1] * k], Q], t0: t, dur: 0.13, e: 'flat' }); t += 0.13; A = A2; at = { x: Q[0], y: Q[1], d: Q[2] }; }
+          segs.push({ p: [P, [P[0] + e[0] * k, 1.6, P[2] + e[1] * k], [Q[0] + c[0] * k, 1.6, Q[2] + c[1] * k], Q], t0: t, dur: 0.1, e: 'flat' }); t += 0.1; A = A2; at = { x: Q[0], y: Q[1], d: Q[2] }; }
         release(r, segs, t, at, { quiet: t });
       } else if (D.kind === 'bumper') ricochet(r, D, a, b);
     }
@@ -230,35 +226,38 @@
       const n = K.hops[0] + Math.floor(rnd() * (K.hops[1] - K.hops[0] + 1)), pool = table.devices.filter(o => o.kind === 'bumper' || o.kind === 'rubber'), segs = [], hits = []; let cur = D, at = b, t = S.t, was = null;
       for (let i = 0; i < n; i++) {
         const o = pool.filter(q => q !== cur && q !== was).map(q => { const far = Math.hypot(q.x - at.x, q.d - at.d); return { q, w: far < 0.9 || far > 9 ? 0 : Math.pow(1.05 + ((q.x - at.x) * vx + (q.d - at.d) * vd) / far, 2.5) * (0.85 + 0.3 * rnd()) * (i && q.x * cur.x <= 0 ? 1.5 : 1) }; }).sort((x, y) => y.w - x.w)[0];
-        const E = o.q, dx = E.x - at.x, dd = E.d - at.d, m = Math.hypot(dx, dd), reach = Math.max(0.2, m - E.r - K.rang * 0.6), to = { x: at.x + dx / m * reach, y: 1.4, d: at.d + dd / m * reach }, bow = (rnd() - 0.5) * 1.2, dur = Math.max(0.13, reach / K.hopSpeed);
+        const E = o.q, dx = E.x - at.x, dd = E.d - at.d, m = Math.hypot(dx, dd), reach = Math.max(0.2, m - E.r - K.rang * 0.6), to = { x: at.x + dx / m * reach, y: 1.4, d: at.d + dd / m * reach }, bow = (rnd() - 0.5) * 1.2, dur = Math.max(0.1, reach / K.hopSpeed);
         segs.push({ p: [[at.x, at.y, at.d], [at.x + dx * 0.33 - dd / m * bow, 1.8, at.d + dd * 0.33 + dx / m * bow], [at.x + dx * 0.66 - dd / m * bow, 1.8, at.d + dd * 0.66 + dx / m * bow], [to.x, to.y, to.d]], t0: t, dur, e: 'flat' });
         t += dur; hits.push({ t, D: E }); was = cur; cur = E; at = to; vx = -dx / m * 0.6 - E.x * 0.12; vd = -dd / m * 0.6;
       }
       release(r, segs, t, at, { quiet: t, hits }); emit('ricochet', { id: r.id, n });
     }
 
-    function feed(beats) { let b = Math.ceil(S.t / B) + beats; while (S.rangs.some(r => r.state === 'air' && r.f.beat === b) || S.feed.some(q => q.beat === b)) b++; S.feed.push({ beat: b, at: Math.max(S.t, b * B - 1.5) }); }
+    function feed() { const last = S.feed.length ? S.feed[S.feed.length - 1].at : S.t; S.feed.push({ at: Math.max(S.t + 0.3, last + 0.45) }); }
+    // Missed: one quick hop off the pad, low and sideways. Blink and it is gone.
     function miss(r) {
       const h = r.f.hand, full = !!S.hands[h].held, H = table.hands[h]; S.flow = Math.max(0, S.flow - 15); pace();
-      if (!r.loose) { r.loose = true; charge(-K.costFumble); if (S.over) return; const beat = book(r, h, S.t / B + 3, K.minBounce), side = h ? -1 : 1;
-        fly(r, h, beat, [{ p: [[H.x, 0.4, 0.1], [H.x + side * 1.4, 1.6, 4], [H.x + side * 0.6, 1.4, 3.6], [H.x, 0.5, 0]], t0: S.t, dur: beat * B - S.t, e: 'flat' }], { spent: true }); emit('fumble', { hand: h, id: r.id, full }); return; }
+      if (!r.loose) { r.loose = true; charge(-K.costFumble); if (S.over) return; const to = h === 1 ? (rnd() < 0.5 ? 0 : 2) : 1, T = table.hands[to], end = S.t + K.hopTime;
+        fly(r, to, end, [{ p: [[H.x, 0.4, 0.1], [mix(H.x, T.x, 0.3), 2, 3], [mix(H.x, T.x, 0.75), 2, 3], [T.x, 0.5, 0]], t0: S.t, dur: K.hopTime, e: 'flat' }], { spent: true }); emit('fumble', { hand: h, id: r.id, full }); return; }
       S.rangs.splice(S.rangs.indexOf(r), 1); S.drops++; S.chain = 0; S.goal = Math.max(K.base + S.perk.arms, S.goal - 1); if (r.key && S.job) dropKey(); emit('drop', { hand: h, lost: r.bag || 0 }); charge(-K.costDrop);
     }
     function step() {
       if (S.phase !== 'play') return; S.tick++; S.t = S.tick * K.step; S.real += K.step / S.speed;
       if (S.t - S.stageAt > K.grace) charge(-(K.drain + K.drainStage * S.stage) * S.perk.drain * K.step / S.speed); if (S.over) return;
       if (S.rise && S.t >= S.stageAt) setup(); moveModes(K.step); if (S.phase !== 'play') return;
-      while (inPlay() < S.goal) feed(S.t < 1 ? 5 : 3);
-      for (const q of S.feed.slice()) if (S.t >= q.at) { S.feed.splice(S.feed.indexOf(q), 1); const h = q.beat & 1, H = table.hands[h], d0 = table.length * 0.95, r = { id: id++, loose: false, bag: 0, charge: 0, pos: { x: 0, y: 1.5, d: d0 } }; S.rangs.push(r);
-        fly(r, h, q.beat, [{ p: [[0, 1.5, d0], [H.x * 1.7, 2, d0 * 0.8], [H.x * 1.2, 1.2, 5], [H.x, 0.5, 0]], t0: S.t, dur: q.beat * B - S.t, e: 'flat' }], { spent: true }); emit('feed', { id: r.id }); }
+      while (inPlay() < S.goal) feed();
+      for (const q of S.feed.slice()) if (S.t >= q.at) { S.feed.splice(S.feed.indexOf(q), 1); const d0 = table.length * 0.95, r = { id: id++, loose: false, bag: 0, charge: 0, pos: { x: 0, y: 1.5, d: d0 } }; S.rangs.push(r); r.state = 'held';
+        release(r, [], S.t, { x: (rnd() - 0.5) * 6, y: 1.5, d: d0 }, {}); emit('feed', { id: r.id }); }
       for (const D of table.devices) { const q = S.dev[D.id]; if (q.down && q.up && S.t >= q.up) { q.down = false; q.up = 0; } }
       S.loot = S.loot.filter(L => S.t - L.t < K.lootLife);
       const Z = S.boss; if (Z) { Z.x = Math.sin((S.t - S.stageAt) * 0.7) * table.boss.sway;
-        if (S.t >= Z.next) { Z.next = S.t + Math.max(2.4, 5 - 0.5 * S.stage); if (S.stage && rnd() < 0.5) bug(rnd() < 0.5 ? 'drone' : 'weaver', Z.x, Z.d - 1.5); const h = rnd() < 0.5 ? 0 : 1; S.shots.push({ x0: Z.x, d0: Z.d - Z.r, h, x: Z.x, d: Z.d, t0: S.t, dur: 3.4 }); emit('shot', { hand: h }); } }
+        if (S.t >= Z.next) { Z.next = S.t + Math.max(2.4, 5 - 0.5 * S.stage); if (S.stage && rnd() < 0.5) bug(rnd() < 0.5 ? 'drone' : 'weaver', Z.x, Z.d - 1.5); const h = Math.floor(rnd() * 3); S.shots.push({ x0: Z.x, d0: Z.d - Z.r, h, x: Z.x, d: Z.d, t0: S.t, dur: 3.4 }); emit('shot', { hand: h }); } }
       for (const Q of S.shots.slice()) { const u = (S.t - Q.t0) / Q.dur; Q.x = mix(Q.x0, S.hands[Q.h].x, u); Q.d = mix(Q.d0, 0, u); if (u >= 1) { S.shots.splice(S.shots.indexOf(Q), 1); emit('shock', { hand: Q.h }); hit(K.costShot); if (S.over) return; } }
       for (const r of S.rangs.slice()) {
         if (r.state !== 'air') continue; const a = r.pos, b = posAt(r.f, S.t, table.reach), f = r.f, H = S.hands[f.hand]; r.pos = b;
-        if (S.t >= f.arrive) { if (!H.held && S.t - H.open <= K.open) { catchIt(f.hand, r, 0.1); if (S.phase !== 'play') return; continue; } if (S.t > f.arrive + K.late * S.perk.window) { miss(r); if (S.over) return; } continue; }
+        if (S.t >= f.arrive) {
+          if (!H.held && ready(H)) { catchIt(f.hand, r); if (S.phase !== 'play') return; continue; }
+          if (S.t > f.arrive + K.late * S.perk.window) { miss(r); if (S.over) return; } continue; }
         while (f.hits && f.hits.length && S.t >= f.hits[0].t) { score(f.hits.shift().D, r); if (S.phase !== 'play') return; }
         if (r.loose) continue; gather(r); if (S.phase !== 'play') return; if (r.f !== f) continue;
         if (f.quiet > S.t) continue;
@@ -269,7 +268,7 @@
         if (Math.hypot(p.pos.x - q.pos.x, p.pos.d - q.pos.d) < K.crossDist && !(p.f.met || (p.f.met = new Set())).has(q.f)) { p.f.met.add(q.f); const at = { x: (p.pos.x + q.pos.x) / 2, y: 1, d: (p.pos.d + q.pos.d) / 2 }; add(150, at, null); emit('cross', { at }); progress('cross'); if (S.phase !== 'play') return; } }
     }
     S.floors = MACHINES[0]; enter(from); if (!S.live) { S.stageAt = 0; setup(); }
-    return { S, wants, objective, devX, choose, step, press, flick, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t, table.reach) : r.pos };
+    return { S, wants, objective, devX, choose, step, cover, flick, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t, table.reach) : r.pos };
   }
   const api = { createSim, planThrow, trace, at };
   if (typeof module !== 'undefined') module.exports = api; else root.CB = Object.assign(root.CB || {}, api);

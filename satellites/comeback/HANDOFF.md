@@ -10,16 +10,18 @@
 
 **His words on the fifth take, 30 Dec:** "I ended up stopping after a few minutes I never lost. It's pretty fun. The machine needs to be a lot longer I think with a lot more going on and more diverse game loop but it's pretty good"
 
-So this folder is the **sixth take: a tower you climb, 6 to 8 floors a machine, five kinds of floor, harder power. Still a grey box.** He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
+**His words on the sixth take, 30 Dec:** "A lot of times if I don't flick it fast enough or if I send it too far to the side it's okay if it goes the other thumb but it hovers sometimes like it just goes out in really slowly hovers. I think that's garbage. It needs to be fast. Like if I screw up like that it needs to bounce back and I can easily drop it. We also could probably have more than just two points of catch. Maybe three at least to start one in the middle and we have to be able to catch and throw on these points just like on real juggling. It's like as you throw you should be able to catch and not necessarily have to tap to catch because you're going to be throwing and the catch will be like where your thumb is releasing the next one."
+
+So this folder is the **seventh take: nothing hovers, three pads, and a thumb that catches by being there. Still a grey box.** He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
 
 ## Run it
-Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 26 must pass after any change to table, sim or bot.
+Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 28 must pass after any change to table, sim or bot.
 **Watch it** plays itself. **Practice** cannot be lost. Four sliders tune feel live: speed, flick power, forgiveness, aim help.
 
 ## What is proven, and what is not
-- Proven by test: one landing per beat, hands alternate, three or more always in play, warning before every landing, exact replay from a seed, every device reachable, a throw leaves exactly along the flicked angle, a harder flick always goes farther and leaves faster, and 5 degrees of angle moves the far end at least 0.4 m.
+- Proven by test: every flight runs at natural speed (longest about 2.3 s of game time, a weak flick is back in about half a second), straight side throws go to another pad, all three pads get used about equally, a throw leaves exactly along the flicked angle, a harder flick goes farther and leaves faster, exact replay from a seed, every device reachable.
 - Proven by test: standing still loses, juggling safely without chasing goals loses in about a minute, every job can be finished, and new, average, good and expert bots rank in that order.
-- Seen in a browser at 390x780, playing itself, 60 fps on a desktop. Timed swipes at five angles and speeds launched as expected.
+- Proven in a browser at 390x780: two scripted thumbs that never lifted made 30 catches with no drops, and a thumb still raised from a throw caught the next one.
 - **Not proven: that it is fun in a human hand.** No real phone has run it. Bot game lengths (the `bot` lines in the tests) come from made up error rates. Treat them as a comparison tool, not a forecast.
 
 ## Files
@@ -48,13 +50,13 @@ To add a floor kind: a room in `ROOMS`, a line in `setup()`, its movement in `mo
 `wants(device)` says what the player should aim at right now. The screen lights exactly those. Real art must keep that: if a player cannot tell what to hit, the loop is broken.
 
 ## Contracts
-1. **In:** `press(hand)`, `flick(hand, angle, power, curve)`, `choose(i)`, `step()`. Touch, keys, bot, VR and replays all use only these. Angle is radians from straight up, right is positive. Power is 0 to 1 and comes from flick **speed**, not swipe length. Curve is -1 to 1 and comes from a bent swipe. The page turns the screen direction into a table angle with `un()`, so the boomerang goes where the thumb points on screen. Any new renderer must do the same with its own camera.
-2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, trick, feed, fumble, drop, over. Art and sound react to events and never change the sim.
-3. **Time is beats.** Even beats belong to the left hand, odd beats to the right. A cross throw always lasts an odd number of beats, a same hand throw an even number.
-   **The way out belongs to the player:** angle, distance and speed are never changed to suit the schedule. Waiting for a free beat happens only on the way home.
-4. **Every flight is booked.** Throws, ricochets, rails, vortex, portals, core hits and feeds all get their landing from `book()`. Anything that lets go of a boomerang mid table should end with `release()` in sim.js, which books it and always sends it home across the table. Never set `arrive` or `beat` by hand. This rule is what keeps juggling possible.
+1. **In:** `cover(pad, on)`, `flick(pad, angle, power, curve)`, `choose(i)`, `step()`. Pads are 0, 1, 2 from the left. **There is no catch input.** A covered pad catches. Angle is radians from straight up, right is positive. Power is 0 to 1 from flick speed. Curve is -1 to 1 from a bent swipe.
+   The page does the thumb reading: left and right position picks the pad, from anywhere in the lower part of the screen, and a flick is found in the movement itself without a lift. `un()` turns screen direction into table angle. Any new renderer or VR build must keep both.
+2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, fumble, drop, over. Art and sound react to events and never change the sim.
+3. **Nothing waits in the air.** This is the rule he cares about most. No flight may be slowed or stretched to make a catch easier. If you need to avoid a pile up, change the pad, not the speed. `choosePad()` does this and may shift a landing by at most 15 percent of the trip home.
+4. **The way out belongs to the player.** Angle, distance and speed are never changed. Only the pad it falls to is chosen, from where the throw ends up and which way it was drifting. Anything that lets go of a boomerang mid table ends with `release()`.
 5. **Position is a lookup:** `posOf(rang, time)`, so it draws smoothly at any refresh rate. Control points stay inside the table, so nothing can leave it.
-6. **Speed is the rate you play the sim** (`S.speed`). It never moves the beat grid. Drive the band from the same clock.
+6. **Speed is the rate you play the sim** (`S.speed`). Drive the band from the same clock. There is no beat grid any more; music follows the player.
 7. **No Math.random and no Date in sim.js.**
 8. World is metres: x right, y up, d away from the player. In three.js, z = -d.
 
@@ -90,7 +92,7 @@ Takes over the flight (put these high). One of these per flight, then it heads h
 **The twist** is the one rule a table adds. It is not coded yet. Add it as a `twist` object on the table with small hooks called from sim.js (start of step, plan a throw, touch a device), seeded and deterministic. If it changes a path, re-book the landing.
 
 ## Build order. Do not skip gate 1
-1. **Feel on his phone.** Defaults to settle: `speed0`, `early`, `late`, `launch`, `reach`, `outAngle`, `assist`, the power numbers, and V0 / V1 in index.html, which map thumb speed to power. Then log real catch offsets (`off` on catch events) and tune to those. Gate: he says it feels like juggling.
+1. **Feel on his phone.** Defaults to settle: `speed0`, `launch`, `homeSpeed`, `follow`, `late`, `reach`, the power numbers, and V0 / V1 / VS in index.html, which map thumb speed to power and decide what counts as a swing. Gate: he says it feels like juggling.
 2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table.
 3. **Table kit proof:** First Contact from data, art and one twist.
 4. Rest of Paint, then the other tables in DESIGN.md. Daily challenge. VR.
@@ -105,10 +107,10 @@ Not wired to the portal, and nothing here is on main. Still needed: the `?embed=
 ## Known gaps
 - Aim help runs inside the sim, so the slider value must be saved with a replay.
 - Some back bumpers are reached almost only by ricochets.
-- Balance comes from bots: new about 75 s, average 125 s, good 260 s, expert over 11 minutes. He lasted several minutes on take five without losing, so he plays better than the average bot.
-- Good bots mostly die on the climb floor of machine two. It may be a wall. Look at `climbSpeed`, `costBlock` and `stageGoals` first.
+- Balance comes from bots: new about 95 s, average about 4 minutes, good and expert past 11. Real thumbs will be slower than bots at moving between three pads, so expect people to land lower.
+- The shaft speeds up when the way ahead is clear. Before that, runs died there from slow power drain with nothing the player could do. If you add a floor kind, make sure playing well makes it end sooner.
 - Bots win the vault every time. Real players may not; watch it.
 - One room per floor kind. Each needs more layouts.
 - The door layouts share the same parts. They need twists before they feel like different places.
-- One finger held on a side blocks nothing, but a tap with no swipe leaves a full hand. Watch whether new players get stuck there.
+- A thumb parked on a pad catches forever. That is by design, since it still has to throw and power still drains, but watch for lazy play.
 - Art, music and the twist hooks do not exist yet.

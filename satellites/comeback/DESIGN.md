@@ -47,8 +47,8 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 **The test for every decision: does it still feel like juggling?** That means hands always busy, a steady pulse, and a scramble when it goes wrong.
 
 - **Three from the first second.** A dropped one is always replaced. Every floor cleared adds one more, up to six.
-- **One motion.** Swipe up on a side as a boomerang lands. The touch catches it and the swipe throws it.
-- **Left, right, left, right.** One boomerang lands per beat and hands alternate, as in real juggling.
+- **One motion.** There is no catch button. A thumb on a pad catches whatever lands there, and the end of one throw is already the next catch.
+- **Three pads, two thumbs.** There is always one more place to catch than you have thumbs, so you are always sliding to the next landing.
 - **Mistakes make a scramble, not a stop.** A missed catch pops back up once. Miss it again and it is gone, along with what it carried.
 
 ## The controls
@@ -62,17 +62,17 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 | Curve | A bent swipe bends the flight |
 | Aimed at a side wall | Banks off it like a pinball |
 
-**The way out is yours, the way home is the game’s.** Nothing changes your throw until it hits something. Then it curls round and comes down to a hand. Flick straight or inward and it lands in the other hand; flick wide to the outside and it returns to the same one.
+**Throw into the catch.** Your thumbs never have to lift. Flick up, and wherever your thumb finishes, left, middle or right, it is ready for whatever lands on that pad. Lift off instead and the pad you left keeps catching for about a quarter second. A pad holds one at a time, so if you have not thrown yet, the next one is gone.
 
-Soft flicks are quick and keep the pressure on. Hard flicks buy time and reach the big shots. Choosing between them is the whole game.
+**Nothing hovers.** Every flight runs at its own natural speed and never slows down to help you. A soft flick flops out and comes straight back in about half a second. A wild sideways one rattles off the wall. Hard throws go deep and buy you time.
 
-Catching is forgiving. A slightly early press waits with the hand open, and a flick finished just before the catch still throws on contact. Aim help is tiny, about 3 degrees at most, so a miss is a real miss.
+**It falls where it should.** The boomerang curls toward the middle and drops to the pad beneath it. A straight throw from the side usually crosses to another pad, so throws keep moving around.
+
+A missed catch gets one low, quick hop to another pad. Aim help is tiny, about 3 degrees at most.
 
 ## Why it stays fair
 
-The game books a beat for every landing before the boomerang leaves your hand. Two can never land together. When a bumper knocks one off course, it gets a new beat and enough warning to react.
-
-Real jugglers describe patterns with the same beat counts, so real patterns work here. The game spots them and pays out: Cascade, Fountain, Half shower, High flash, Five up. That is the skill ceiling, and it needs no extra buttons.
+The game tries not to drop two on the same pad at once. If one is already about to land, the next one falls to a neighbor instead. It does that by choosing the pad, or shifting the landing by a few percent, never by holding a boomerang in the air. Some pile-ups still happen, and they should.
 
 ## The pinball skeleton
 
@@ -138,7 +138,7 @@ The standard is a modern, detailed, animated pinball machine: layered depth, mov
 
 ## Sound
 
-The beat is the clock, so sound teaches timing. Each catch plays the next note, streaks add layers, and drops strip them away. Every table gets its own band.
+You are the drummer. Flights no longer wait for a beat, so the band follows your juggling: the faster you go, the faster it plays. Each catch plays the next note, streaks add layers, and drops strip them away. Every table gets its own band.
 
 ## Build order
 
