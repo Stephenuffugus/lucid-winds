@@ -4,6 +4,7 @@ import { RIGS, toon, solid, ball, wear, INK, look, boil } from './rigs.js';
 import { animOf, POSES, BASE_POSE } from './poses.js';
 import { GEAR } from './gear.js';
 import './rigs2.js';
+import './poses2.js';
 import { SHOWS } from './shows.js';
 const lerp = (a, b, t) => a + (b - a) * t, R = Math.random, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FXC = { bleed: 0xd8362f, burn: 0xf47a1f, weak: 0x9a7bd0, crack: 0xa58a6a, healblock: 0x7fae3a, powerlock: 0x4f94c9, fury: 0xe8437a, armor: 0xb9c2c9, regen: 0x5fbf6a, sharp: 0xffd23f, steady: 0xffffff, stone: 0xb5b5ad };
@@ -56,7 +57,7 @@ export class View {
   }
   on(w, e) {
     const f = e.i >= 0 ? w.f[e.i] : null, rig = f && this.rigs[e.i], o = f && w.f[1 - e.i], C = this.c;
-    if (e.k === 'hit') { const x = f.x - f.dir * .0 + (o.x - f.x) * .28, y = e.mk === 'L' ? 1.2 + R() * .4 : 1.25; f.seqHit = (f.seqHit || 0) + 1; this.star(x, y, (e.big || e.crit) && e.mk !== 'C', e.caught ? 0x7ee0d0 : e.crit ? 0xff7a2f : 0xffd23f); rig.flash = 1; C.shake = Math.max(C.shake, e.big ? .3 : .1); C.punch = Math.max(C.punch, e.big ? .8 : .25); this.cheer = Math.max(this.cheer, e.big ? 1 : .3); if (e.big) this.puff(f.x, 8, 1.4); if (f.id === 'goose') this.chip('feather', f.x, 1.3, 0xffffff, e.big ? 7 : 2); if (rig.jv !== undefined) rig.jv += e.big ? 22 : 12; }
+    if (e.k === 'hit') { const x = f.x - f.dir * .0 + (o.x - f.x) * .28, y = e.mk === 'U' ? 1.85 : e.mk === 'D' ? .5 : e.mk === 'L' ? 1.2 + R() * .4 : 1.25; f.seqHit = (f.seqHit || 0) + 1; this.star(x, y, (e.big || e.crit) && e.mk !== 'C', e.caught ? 0x7ee0d0 : e.crit ? 0xff7a2f : 0xffd23f); rig.flash = 1; C.shake = Math.max(C.shake, e.big ? .3 : .1); C.punch = Math.max(C.punch, e.big ? .8 : .25); this.cheer = Math.max(this.cheer, e.big ? 1 : .3); if (e.big) this.puff(f.x, 8, 1.4); if (f.id === 'goose') this.chip('feather', f.x, 1.3, 0xffffff, e.big ? 7 : 2); if (rig.jv !== undefined) rig.jv += e.big ? 22 : 12; }
     if (e.k === 'blocked') { this.star((f.x + o.x) / 2, 1.35, 0, 0xb9d7e8); C.shake = Math.max(C.shake, .05); } if (e.k === 'parry') { this.ring((f.x + o.x) / 2, 1.4, .5, 0xffffff, .4, 3, .35); this.star((f.x + o.x) / 2, 1.4, 1, 0x7ee0d0); C.punch = 1; }
     if (e.k === 'counter') { const q = ['orbit', 'over', 'face'].filter(k => k !== this.lastShot), k = q[R() * q.length | 0]; this.lastShot = k; this.shoot(k, e.i, .95); this.cheer = 1.4; this.ring(f.x + f.dir * .4, 1.4, .5, 0x7ee0d0, .2, 1.1, .3); this.star(f.x + f.dir * .6, 1.4, 0, 0x7ee0d0); }
     if (e.k === 'counterhit') { C.shake = .35; this.puff(o.x, 8, 1.4); } if (e.k === 'clean') { this.ring(f.x + f.dir * .4, 1.4, .4, 0xffffff, .3, 1.5, .25); this.star(f.x + f.dir * .5, 1.4, 0, 0xffffff); }
@@ -105,7 +106,7 @@ export class View {
       if (sh.k === 'orbit') { const h = sh.s * (-.95 + e * 1.5); G = { x: mid + Math.sin(h) * 4.4 * P, y: 1.15 + e * .7, z: Math.cos(h) * 4.4 * P, tx: mid, ty: 1.25, tz: 0 }; }
       if (sh.k === 'over') G = { x: f.vx - f.dir * (2.5 - e * .5) * P, y: 2.15, z: 3.3 * P, tx: o.vx - f.dir * .35, ty: 1.2, tz: 0 };
       if (sh.k === 'face') G = { x: f.vx + f.dir * (1.5 - e * .7) * P, y: 1.4 + e * .2, z: (2.5 - e * .3) * P, tx: f.vx + f.dir * .25, ty: 1.4, tz: 0 };
-      if (sh.k === 'low') G = { x: mid + sh.s * .8, y: .4, z: z * .8, tx: mid, ty: 1.35 + (f.vy2 || 0) * .45 + (port ? .5 : 0), tz: 0 };
+      if (sh.k === 'low') G = { x: mid + sh.s * .8, y: .5, z: z * (port ? 1.02 : .85), tx: mid, ty: 1.35 + (f.vy2 || 0) * .45 + (port ? .5 : 0), tz: 0 };
       if (sh.k === 'wall') G = { x: f.vx + f.dir * (2 + e) * P, y: 1.3, z: (4.6 + e * .6) * P, tx: f.vx + f.dir * .1, ty: 1.35, tz: 0 };
       k = 14; if (sh.cut && sh.k !== 'low') Object.assign(C, G); sh.cut = 0; } }
     const q = this.jump ? 1 : 1 - Math.exp(-k * dt); this.jump = 0; for (const i in G) C[i] = lerp(C[i], G[i], q); C.shake = Math.max(0, C.shake - dt * 1.5); C.punch = Math.max(0, C.punch - dt * 4); const s = this.calm ? 0 : C.shake * C.shake * 1.6, t = this.clock * 55;

@@ -8,6 +8,10 @@ A goofy one on one fighter where anyone from any story can settle it in the same
 
 **His notes on take two, 30 Dec 2026.** "This is getting really good. I want you to start really developing all the characters out. I want a large roster and I want a very diverse group of combos and specials. The specials need to have like animations to him and then we need to figure out how their skills and stuff relate to their characters."
 
+**His notes on take three, 30 Dec 2026.** "I want to be able to see the bars of power fill up. It seems like all the fighters have the same combos. I'm actually thinking we could get pretty crazy essentially having like an analog stick that allows you to do up and attack and down and attack giving you more in depth combos. The block would get it all but it would allow us to develop a pretty good combo system that can get deep. I want to really plan out the characters too and have them be really cool concepts before making more."
+
+**So: no new fighters until he has picked concepts.** They are in his private doc "Brouhaha character plan", short copy in `CHARACTERS.md`.
+
 **Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, specials on the left, the swipe controls, a skill tree with the counter first, different counters and combos per fighter, camera work on counters, claymation as the direction, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, which twelve fighters, what each counter, combo and special does, every skill but the counter, the crowd, the five kinds, the nine pieces of gear, every number.
 
 ## Four rules that hold the game together
@@ -20,18 +24,19 @@ A goofy one on one fighter where anyone from any story can settle it in the same
 That loop happens when one answer is always best and always looks the same. Five things break it here.
 1. **Every counter leads somewhere different.** So what you do next is a different skill for each fighter.
 2. **Counters are strong, not free.** Hits after one land at 65% until you learn Encore, and repeating it shortens the opening. Street Fighter 6 halves damage after a perfect parry for the same reason.
-3. **Three combos per fighter, and each one asks a question:** pull them in, get out safely, or put them in the air.
+3. **Six combos per fighter, and each one asks a question:** pull them in, get out safely, or put them in the air.
 4. **Launch, juggle, wall.** Tekken's shape: a launcher, a few hits, an ender, and a bonus if you got them to the boards. Ours is capped at two hits in the air and one wall hit, so nobody watches for ten seconds.
 5. **The crowd.** Something new warms them up, and a warm crowd fills your bars faster. The same trick a third time gets "Seen it", hits 20% softer and cools them off.
 
 Every counter, combo and special is in `ROSTER.md`. The shape of the variety:
 - **Counters end twelve ways.** Swap sides (Goose), long stare (Rasputin), hit the boards (Tofu), in the air with your power gone (Raccoons), flock behind you (Pigeons), cracked by your own reflection (Medusa), walked across the ring by the cheek (Grandma), swing through nothing and past him (Horseman), a hug (Bigfoot), your own counter done back to you (Mime), arm stuck in the slot (Vending Machine), rake to the face (Flamingo).
-- **Combos ask different questions.** Six different input patterns. Some pull in, some swap sides, some launch, some send you to the boards, some only make you safe.
+- **Combos feel different in the thumbs.** He was right that they were the same: in take three 10 of 12 shared one input and all 12 shared another. Now each fighter has their own chain length (3 for Grandma and Bigfoot, 7 for the Pigeons and Flamingo), their own up and down attack, and six combos. No input belongs to more than two fighters. A test enforces it.
+- **Combos branch.** Down, up is Rude Awakening. Down, up, up is Takeoff. Stopping early is a choice, not a mistake.
 
 ## Skill tree
 One point to start, so the first choice is Counter. A win pays 2, 3 or 4 points by level, a loss pays 1, and all points can be taken back for free. The tree is shared, but Counter and the two combo skills mean something different on every fighter.
 - **Feet:** Slippery, Rubber Soles, Encore
-- **Hands:** Second Combo, Third Combo, Keep It Up, Wall Work
+- **Hands:** Second Combo and Third Combo open two each, Keep It Up, Wall Work
 - **Nerve:** Showman, Warmed Up, Thick Skull, Last Laugh
 
 ## Own skills: how a fighter's skills relate to the fighter
@@ -46,17 +51,21 @@ If a skill would make sense on another fighter, it is the wrong skill. The share
 ## The fight
 | You do | It does | Beaten by |
 | --- | --- | --- |
-| Tap right | Light. Up to five links, the fifth is always an ender that knocks down | Block |
+| Tap right | Light. Three to seven links by fighter, the last is always an ender that knocks down | Block |
+| Left stick up, tap right | Up attack. Keeps a juggle going, one extra hit in the air | Block |
+| Left stick down, tap right | Down attack. Longer reach, and it catches a hop back | Block |
 | Swipe right, either thumb | Dash in and hit. The opener | **A tap.** It reaches a charging fighter first (Caught, +35%) |
 | Hold right, let go | Heavy. Breaks a block and stuns | Any fast hit while it charges |
-| Hold left | Block. Takes 18% of a hit, 40% of a special | Heavy |
+| Hold left | Block. It stops up, down and middle alike, his call. Takes 18% of a hit, 40% of a special | Heavy |
 | Press left just before the hit | Without the skill: a clean block, no damage. With it: your counter. Window 8 ticks (0.13 s) | Specials and heavies cannot be countered |
 | Swipe left, either thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
 | 1, 2, 3, stacked by the left thumb | Spend one, two or three bars. 1 and 2 cancel out of any landed hit | 1 and 2: block or dodge. **3: nothing** |
 
+The stick appears under the left thumb wherever it lands. Holding it is blocking, sliding it up or down aims, and it keeps blocking while you aim. The right thumb can also flick up or down. Holding block through your own combo never counts as a well timed block.
+
 Two blows on the same tick clash and both slide back. Mashing block does not parry: letting go locks the parry for 22 ticks.
 
-**Power.** Three bars of 100. Lights give 7, dashes 9, enders 11, heavies 13, half of that if blocked. Being hit gives 6.5, so the loser is always closer to a comeback.
+**Power.** Three bars of 100. Each special button is a bar and fills from the bottom, and flashes when it is ready. Lights give 7, dashes 9, enders 11, heavies 13, half of that if blocked. Being hit gives 6.5, so the loser is always closer to a comeback.
 
 **Damage.** `attack x move x kind x (1 + .14 Fury) x (1 - .20 Weak) x combo x armor x crit x caught x blocked x gear`
 - Combo adds 1.2% a hit up to 30 hits. Getting hit resets it.

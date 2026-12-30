@@ -4,18 +4,18 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 
 | Fighter | Kind | Rule | Health | Attack |
 | --- | --- | --- | --- | --- |
-| Goose | Beast | Finders keepers | 1060 | 16.97 |
-| Rasputin | Spook | Not dead yet | 900 | 14.64 |
-| The Tofu | Brute | Soaks it up | 930 | 14.3 |
-| Three Raccoons | Trickster | Trench coat | 1040 | 15.62 |
-| The Pigeons | Brain | They learn | 765 | 13.03 |
-| Medusa | Spook | Don't look | 1110 | 17.25 |
-| Grandma | Brain | Guilt | 960 | 14.89 |
-| Headless Horseman | Spook | Loses his head | 1080 | 17.51 |
-| Bigfoot | Beast | Out of focus | 1125 | 16.59 |
-| The Mime | Trickster | The wall is real | 1145 | 18.63 |
-| Vending Machine | Brute | Free snacks | 1375 | 18.04 |
-| Lawn Flamingo | Beast | One good leg | 1175 | 18.99 |
+| Goose | Beast | Finders keepers | 1025 | 16.72 |
+| Rasputin | Spook | Not dead yet | 1020 | 15.96 |
+| The Tofu | Brute | Soaks it up | 950 | 14.58 |
+| Three Raccoons | Trickster | Trench coat | 935 | 14.52 |
+| The Pigeons | Brain | They learn | 730 | 12.61 |
+| Medusa | Spook | Don't look | 1225 | 18.53 |
+| Grandma | Brain | Guilt | 1075 | 16.13 |
+| Headless Horseman | Spook | Loses his head | 1190 | 18.71 |
+| Bigfoot | Beast | Out of focus | 1080 | 16.14 |
+| The Mime | Trickster | The wall is real | 1085 | 18.03 |
+| Vending Machine | Brute | Free snacks | 1225 | 16.65 |
+| Lawn Flamingo | Beast | One good leg | 1030 | 17.47 |
 
 ## Goose
 **Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.
@@ -24,11 +24,16 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 
 **Counter, Duck:** Goes under it, comes up behind them, and bites.
 
+**In the hands:** In, bite, gone. Drags you around by whatever she can reach. 5 links. Up: Wing Slap. Down: Ankle Bite.
+
 | Combo | Input | Does |
 | --- | --- | --- |
 | Neck Hook | tap, tap, swipe right | pulls them in |
-| Flap Off | tap, tap, swipe left | Bleed x2 |
-| Up You Go | tap, tap, hold | launches |
+| Rude Awakening | down and tap, up and tap | launches |
+| Bite And Run | down and tap, down and tap, swipe left | Bleed x2 |
+| Takeoff | down and tap, up and tap, up and tap | sends them to the boards |
+| Upsy Daisy | tap, tap, swipe right, up and tap | launches |
+| Dive Bomb | swipe right, down and tap, hold | Bleed |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -49,11 +54,16 @@ Own skills
 
 **Counter, Not Today:** Catches it, looks them in the eye, and they forget where they are.
 
+**In the hands:** Slow hands, long stares. Every combo wants to end with you on the floor and him feeling better. 4 links. Up: Blessing. Down: Boot.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Coffin Nail | tap, tap, swipe right | launches |
-| Long Goodbye | tap, tap, swipe left | Weak |
-| The Toast | tap, swipe right, hold | knocks down |
+| Arise | tap, up and tap | launches |
+| Coffin Nail | tap, up and tap, down and tap | Cracked |
+| Long Goodbye | down and tap, swipe left | Weak |
+| Look Into My Eyes | up and tap, up and tap, swipe right | pulls them in, Weak |
+| The Toast | swipe right, tap, hold | knocks down |
+| Old Grudge | down and tap, down and tap, up and tap | knocks down |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -74,11 +84,16 @@ Own skills
 
 **Counter, Boing:** Sinks in, then springs back and sends them into the boards.
 
+**In the hands:** Bounces. Get one bounce going and see how many you can stack before the squash. 4 links. Up: Jiggle. Down: Flatten.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Bounce House | tap, swipe right | launches |
-| Rebound | tap, tap, swipe left | knocks down |
-| Paperweight | tap, tap, hold | Cracked, Armor on self |
+| Bounce House | swipe right, tap | launches |
+| Paperweight | down and tap, hold | Cracked, Armor on self |
+| Second Bounce | swipe right, tap, up and tap | knocks down |
+| Rebound | tap, down and tap, swipe left | knocks down |
+| Press And Drain | swipe right, tap, up and tap, down and tap | Armor x2 on self |
+| Hot Pan | up and tap, up and tap, down and tap | Burn x2 |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -99,11 +114,16 @@ Own skills
 
 **Counter, Wrong Raccoon:** They grab an empty coat. Everyone else grabs their ankles.
 
+**In the hands:** Three of them, three heights. Quick little hits from the top, the middle and the bottom. 6 links. Up: Top One. Down: Bottom One.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Ankle Business | tap, tap, swipe right | launches |
+| Top Middle Bottom | up and tap, tap, down and tap | launches |
 | Switcheroo | tap, tap, swipe left | swaps sides |
-| Group Effort | tap, swipe right, hold | sends them to the boards |
+| Ankle Business | down and tap, tap | pulls them in |
+| Totem Pole | down and tap, tap, up and tap | launches |
+| Pass It Up | tap, down and tap, tap, up and tap | knocks down |
+| Group Effort | up and tap, up and tap, hold | sends them to the boards |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -124,11 +144,16 @@ Own skills
 
 **Counter, Plot Twist:** There is nobody there. Then there are forty of them, behind you, with your power.
 
+**In the hands:** Tiny pecks from everywhere. Up and down in turn, like a head bobbing. 7 links. Up: Flutter. Down: Swoop.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Flyover | tap, tap, swipe right | launches |
-| Scatter | tap, tap, swipe left | swaps sides |
-| Bread Crumbs | tap, swipe right, hold | pulls them in, Weak |
+| Murmuration | up and tap, down and tap, up and tap | launches |
+| Scatter | tap, swipe left | swaps sides |
+| Bread Crumbs | down and tap, up and tap, down and tap | pulls them in, Weak |
+| Head Bob | tap, up and tap, down and tap, tap | knocks down |
+| Feeding Frenzy | down and tap, up and tap, down and tap, swipe right | Bleed x3 |
+| Every Bird At Once | up and tap, down and tap, up and tap, down and tap, hold | sends them to the boards |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -149,11 +174,16 @@ Own skills
 
 **Counter, Hand Mirror:** She holds up a mirror. They see themselves, crack, and the next hit shatters.
 
+**In the hands:** Tail for distance, eyes for the win. She is always one look from freezing you. 5 links. Up: Hair Whip. Down: Tail Swipe.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Tail Crack | tap, tap, swipe right | launches |
-| Slither By | tap, tap, swipe left | swaps sides, Bleed |
-| Constrictor | tap, swipe right, hold | pulls them in |
+| Tail Crack | down and tap, down and tap | launches |
+| Eye Contact | tap, tap, up and tap | knocks down |
+| Slither By | down and tap, swipe right | swaps sides, Bleed |
+| Split Ends | down and tap, down and tap, up and tap | Bleed x2 |
+| Constrictor | down and tap, swipe right, hold | pulls them in |
+| Over The Shoulder | up and tap, up and tap, swipe left | knocks down |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -174,11 +204,16 @@ Own skills
 
 **Counter, Cheek Pinch:** Look at you, so big. She walks you across the ring by the face.
 
+**In the hands:** Three hits and you have been told. Slow, exact, and she decides where you stand. 3 links. Up: Handbag. Down: Slipper.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Handbag | tap, tap, swipe right | launches |
-| Go To Your Room | tap, tap, swipe left | sends them to the boards |
-| Ear Pull | tap, swipe right, hold | pulls them in, Power lock |
+| What Is In That Bag | up and tap, down and tap | Cracked |
+| Go To Your Room | up and tap, swipe left | sends them to the boards |
+| Elbows Off The Table | tap, down and tap, up and tap | launches |
+| Ear Pull | down and tap, down and tap, swipe right | pulls them in, Power lock |
+| And Another Thing | tap, down and tap, up and tap, down and tap | knocks down |
+| Because I Said So | swipe right, hold | knocks down |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -199,11 +234,16 @@ Own skills
 
 **Counter, Nobody Home:** They swing for the head. There is no head. They keep going.
 
+**In the hands:** Rides. Everything good starts with a charge, and he would like another. 4 links. Up: High Cut. Down: Low Cut.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Off The Top | tap, tap, swipe right | launches |
-| Ride On | tap, tap, swipe left | knocks down |
-| Long Swing | tap, swipe right, hold | sends them to the boards |
+| Ride Through | swipe right, swipe right | swaps sides |
+| Off The Top | up and tap, tap | launches |
+| Rear Up | swipe right, swipe right, up and tap | launches |
+| Ride On | down and tap, tap, swipe left | knocks down |
+| Long Swing | swipe right, swipe right, up and tap, hold | sends them to the boards |
+| Chop Chop | up and tap, down and tap, hold | Cracked x2 |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -224,11 +264,16 @@ Own skills
 
 **Counter, Bear Hug:** He is just happy to be noticed.
 
+**In the hands:** Three big ones. Then he steps back and you are not sure he was there. 3 links. Up: Overhead. Down: Stomp.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Timber | tap, tap, swipe right | launches |
-| Did You See That | tap, tap, swipe left | knocks down |
 | Tree Trunk | tap, hold | sends them to the boards |
+| Timber | up and tap, up and tap | launches |
+| Did You See That | tap, swipe left | knocks down |
+| Size Twenty | down and tap, down and tap, hold | Cracked x2 |
+| Log Drop | up and tap, up and tap, down and tap | knocks down |
+| Back Into The Trees | swipe right, up and tap, swipe left | knocks down |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -249,11 +294,16 @@ Own skills
 
 **Counter, Copycat:** He does their counter. Better.
 
+**In the hands:** Acts things out. Climb, pull, walk down the stairs. If you see the joke coming you can dodge it. 5 links. Up: Rung. Down: Haul.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Tug Of War | tap, tap, swipe right | pulls them in |
-| Against The Wind | tap, tap, swipe left | knocks down |
-| Going Up | tap, swipe right, hold | launches |
+| Invisible Ladder | up and tap, up and tap, up and tap | launches |
+| Tug Of War | down and tap, down and tap, tap | pulls them in |
+| Against The Wind | tap, swipe right, swipe left | knocks down |
+| Mind The Step | up and tap, up and tap, up and tap, down and tap | knocks down |
+| Balloon | down and tap, down and tap, tap, up and tap | launches |
+| Down The Stairs | swipe right, tap, down and tap, hold | Weak |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -274,11 +324,16 @@ Own skills
 
 **Counter, Stuck Hand:** Their arm is in the slot. It is going to be a while.
 
+**In the hands:** You are pressing buttons on a machine. The right code gets the right snack. 4 links. Up: Top Row. Down: Bottom Row.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Tilt | tap, tap, swipe right | launches |
-| Out Of Order | tap, tap, swipe left | Armor x2 on self |
-| Coin Return | tap, tap, hold | sends them to the boards |
+| A1, Soda | swipe right, up and tap, tap | knocks down |
+| C3, Crisps | tap, down and tap, tap | knocks down |
+| Tilt | down and tap, up and tap, hold | launches |
+| Out Of Order | tap, up and tap, swipe left | Armor x2 on self |
+| D4, Candy | down and tap, down and tap, tap | knocks down |
+| Coin Return | up and tap, up and tap, down and tap, hold | sends them to the boards |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
@@ -299,11 +354,16 @@ Own skills
 
 **Counter, Twang:** Bends flat to the grass. Comes back like a rake.
 
+**In the hands:** Peck, peck, peck. Long fast strings, and it never moves its foot. 7 links. Up: High Peck. Down: Weeding.
+
 | Combo | Input | Does |
 | --- | --- | --- |
-| Croquet | tap, tap, swipe right | sends them to the boards |
-| Limbo | tap, tap, swipe left | Sharp on self |
-| Skewer | tap, tap, hold | launches |
+| Pecking Order | tap, up and tap, tap, up and tap | launches |
+| Limbo | tap, tap, down and tap, swipe left | Sharp on self |
+| Mow The Lawn | down and tap, down and tap, down and tap | Cracked |
+| Skewer | tap, up and tap, tap, up and tap, up and tap | knocks down |
+| Mulch | down and tap, down and tap, down and tap, up and tap, hold | Bleed x2 |
+| Croquet | swipe right, up and tap, swipe right | sends them to the boards |
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
