@@ -1,0 +1,63 @@
+/* The roster. A new fighter is one entry here plus one rig in rigs.js. The core never changes.
+   hooks: start, tick, took(x.v), ender, medium, evade, parry, soak(k) returns true to swallow a debuff,
+   fatal returns true to refuse to lose. Specials: hits are ticks after su; len is the length of a third. */
+import { addFx, wipe, heal, power, stun, emit, stacks, foe } from './sim.js';
+
+export const FIGHTERS = {
+  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 930, atk: 15, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+    rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
+    on: {
+      start: (w, f) => { f.mem.lives = 2; },
+      fatal: (w, f) => { if (!f.mem.lives) return false; f.mem.lives--; f.hp = Math.round(f.max * .06);
+        f.fx = f.fx.filter(e => e.k === 'fury'); addFx(w, f, 'fury', 99999); f.st = 'down'; f.t = 0; f.dur = 58; f.mv = null; f.chain = 0; emit(w, 'revive', f, { left: f.mem.lives }); return true; } },
+    moves: {
+      s1: { cost: 1, name: 'The Stare', su: 20, hits: [0], rc: 26, reach: 3.4, dmg: 3.6, push: .1, stop: 8, hs: 30,
+        hit: (w, a, d) => { addFx(w, d, 'weak', 420, a); stun(w, d, 62); } },
+      s2: { cost: 2, name: 'Bad Wine', su: 24, hits: [0, 12], rc: 26, reach: 3.8, dmg: 3.6, push: .5, stop: 8, knock: 1, hs: 30,
+        fx: [{ k: 'burn', t: 300 }], start: (w, f) => addFx(w, f, 'regen', 300) },
+      s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
+        fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
+
+  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1150, atk: 18, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
+    rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
+    on: { ender: (w, f, o) => {
+      const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); return emit(w, 'steal', f, { what: b.k }); }
+      const g = o.gear.find(e => !e.gone); if (g) { g.gone = 540; f.loot.push({ g: g.g, id: g.id, t: 540 }); return emit(w, 'steal', f, { what: g.g.name }); }
+      power(w, o, -14); power(w, f, 14); emit(w, 'steal', f, { what: 'power' }); } },
+    moves: {
+      L: { reach: 1.05, dmg: .76 }, M: { reach: 1.15 },
+      s1: { cost: 1, name: 'HONK', su: 15, hits: [0], rc: 22, reach: 3.2, dmg: 3.4, push: 1.4, stop: 10, hs: 34, knock: 1,
+        hit: (w, a, d) => { power(w, d, -45); addFx(w, d, 'powerlock', 360, a); } },
+      s2: { cost: 2, name: 'Wing Business', su: 18, hits: [0, 7, 14, 21, 28, 38], rc: 22, reach: 1.6, step: 1.9, dmg: 1.22, push: .06, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .6 }] },
+      s3: { cost: 3, name: 'The Whole Gaggle', len: 160, hits: [58, 66, 74, 82, 90, 98, 124], dmg: 1.95, knock: 1, stop: 0, fx: [{ k: 'bleed', t: 420, p: .5 }] } } },
+
+  tofu: { name: 'The Tofu', kind: 'Brute', rig: 'block', hp: 1120, atk: 16.2, armor: 70, wide: 1, spd: .92, color: '#d9a13b', immune: ['bleed'],
+    rule: 'Soaks it up', ruleLine: 'The first debuff to touch it becomes its flavor, and every dash and ender hands it back. No blood, so no bleeding.',
+    on: {
+      soak: (w, f, k) => { if (f.mem.flavor || f.mem.dry > 0) return false; f.mem.flavor = k; f.mem.left = 480; emit(w, 'soak', f, { fx: k }); return true; },
+      tick: (w, f) => { if (f.mem.dry > 0) f.mem.dry--; if (f.mem.flavor && --f.mem.left <= 0) { f.mem.flavor = null; f.mem.dry = 180; emit(w, 'dry', f); } },
+      ender: (w, f, o) => { if (f.mem.flavor) addFx(w, o, f.mem.flavor, 270, f); },
+      medium: (w, f, o) => { if (f.mem.flavor) addFx(w, o, f.mem.flavor, 180, f); } },
+    moves: {
+      L: { dmg: .84 }, E: { dmg: 1.7 },
+      s1: { cost: 1, name: 'Belly Flop', su: 26, hits: [0], rc: 24, reach: 1.5, step: 2.4, dmg: 4.3, push: .7, stop: 13, hs: 34, knock: 1, fx: [{ k: 'crack', t: 420, n: 2 }] },
+      s2: { cost: 2, name: 'Chili Dip', su: 22, hits: [0, 9, 18], rc: 24, reach: 3.6, dmg: 2.45, push: .25, stop: 6, hs: 28, knock: 1,
+        start: (w, f) => { f.mem.flavor = 'burn'; f.mem.left = 540; addFx(w, f, 'armor', 480, f, 2); emit(w, 'soak', f, { fx: 'burn' }); }, fx: [{ k: 'burn', t: 240 }] },
+      s3: { cost: 3, name: 'Extra Firm', len: 150, hits: [84, 112], dmg: 7.2, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
+
+  raccoons: { name: 'Three Raccoons', kind: 'Trickster', rig: 'stack', hp: 1110, atk: 16.3, armor: 15, wide: .8, spd: 1, color: '#2f8f83',
+    rule: 'Trench coat', ruleLine: 'One falls out at two thirds health and another at one third. The coat gets shorter and faster, and the loose ones throw trash.',
+    on: {
+      start: (w, f) => { f.mem.n = 3; f.mem.cd = 200; },
+      took: (w, f) => { const n = f.hp > f.max * .66 ? 3 : f.hp > f.max * .33 ? 2 : 1;
+        if (n < f.mem.n && f.hp > 0) { f.mem.n = n; f.spd = n === 2 ? 1.12 : 1.26; f.mem.cd = 80; addFx(w, f, 'steady', 90); emit(w, 'split', f, { n }); } },
+      tick: (w, f) => { if (f.mem.n > 2 || w.over) return; if (--f.mem.cd > 0) return; const o = foe(w, f);
+        if (f.mem.cd === 0) { f.mem.kind = ['weak', 'bleed', 'crack'][w.rand() * 3 | 0]; return emit(w, 'lob', f, { fx: f.mem.kind }); }
+        if (f.mem.cd <= -30) { f.mem.cd = f.mem.n === 2 ? 420 : 300; if (o.st === 'block' || o.st === 'back' || o.st === 'down' || o.st === 'up') emit(w, 'lobmiss', o); else { addFx(w, o, f.mem.kind, 240, f); emit(w, 'lobhit', o); } } } },
+    moves: {
+      M: { reach: 1.05 },
+      s1: { cost: 1, name: 'Bin Day', su: 18, hits: [0, 8, 16], rc: 20, reach: 4, dmg: 1.45, push: .15, stop: 4, hs: 28, knock: 1, fx: [{ k: 'crack', t: 360, p: .7 }] },
+      s2: { cost: 2, name: 'Many Small Hands', su: 16, hits: [0, 5, 10, 15, 20, 25, 34], rc: 20, reach: 1.5, step: 2, dmg: 1.0, push: .05, stop: 2, hs: 26, knock: 1,
+        hit: (w, a, d, last) => { const b = d.pw > 0; power(w, d, -9); if (b) power(w, a, 5); if (last) wipe(w, d, 3); } },
+      s3: { cost: 3, name: 'Dumpster', len: 150, hits: [78, 110], dmg: 6.9, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }, { k: 'weak', t: 480 }] } } }
+};
