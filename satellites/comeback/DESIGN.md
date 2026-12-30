@@ -8,17 +8,18 @@ The gameplay core runs today as a plain grey box. Get that feeling great first, 
 
 ## The point of the game
 
-**Climb the machine, fetching as you go, before your power runs out.** A machine is a tower of six to eight floors, each a full 20 metre table. Clear a floor and the whole machine rolls down past you to the next one. The juggling never stops, even while you climb.
+**Climb the machine, fetching as you go, before your power runs out.** A machine is a tower of seven to nine floors, each a full 32 metre table. Clear a floor and the whole machine rolls down past you to the next one. The juggling never stops, even while you climb.
 
 **Every minute or less, a new kind of floor.** Each one asks for a different skill.
 
 | Floor | What happens | How you clear it |
 | --- | --- | --- |
 | Doors | Three doors, each hiding a job | Finish any two |
-| The Shaft | Rows of blocks slide down at your hands | Smash through all of them |
+| The Shaft | Rows of blocks slide down at your hands, and throws bounce between them | Smash through all of them |
+| The Pinfield | A wall to wall field of pegs, bumpers and windmills | Rack up 240 bounces |
 | The Nest | Bugs fly at you in waves: straight, weaving, fast and tough | Swat every wave |
 | The Vault | A room full of sparks, a sweeping beam and an alarm clock | Bring enough home in time and win an upgrade; too slow costs a lot of power |
-| The Crown | The core, which slides around and shoots at your hands | Break it |
+| The Crown | The core, which slides around behind two windmills and shoots at your hands | Break it |
 
 A golden bird crosses the table every so often. Hit it for a shower of sparks.
 
@@ -30,10 +31,14 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 | --- | --- |
 | Bring home sparks | Break things, collect, catch |
 | Carry the key | Fly to the key, catch it, then hit the right door with that same boomerang |
-| Knock down targets | Low, accurate throws |
+| Knock down targets | Accurate throws, or lucky rattles |
 | Rattle the bumpers | Hard throws up the middle |
-| Ride the rails | Hard throws up the sides |
-| Light the whole row | Five lights, each one aimed |
+| Bounce off the slingshots | Wide throws at the angled kickers |
+| Get batted by the windmills | Time a throw into a turning bat |
+| Get 6 bounces in one throw | Send it deep and let it rattle |
+| Lock three for multiball | Reach the pink pocket at the top, three times |
+| Ride the rails | Aim at a rail entrance |
+| Light a whole row | Five lights, each one aimed |
 | Cross them in the air | Time two throws to pass each other |
 
 **At the top, the core.** Hit its shots in the air to block them. Plain hits chip it. Throws charged with sparks do up to four times the damage, so you fetch under fire, then strike. From the second machine on, it sends bugs too.
@@ -60,7 +65,7 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 | Angle | Sets the launch direction, matched to what you see on screen |
 | Speed | Sets how fast it leaves and how far it goes, from a soft toss to the back wall |
 | Curve | A bent swipe bends the flight |
-| Aimed at a side wall | Banks off it like a pinball |
+| Aimed at a side wall | Bounces off it like a pinball, as does everything else solid |
 
 **Throw into the catch.** Your thumbs never have to lift. Flick up, and wherever your thumb finishes, left, middle or right, it is ready for whatever lands on that pad. Lift off instead and the pad you left keeps catching for about a quarter second. A pad holds one at a time, so if you have not thrown yet, the next one is gone.
 
@@ -78,7 +83,7 @@ Catching is easy on purpose. The challenge is everything around it.
 - **Bombs: the one you must not catch.** A bomb joins the pattern and a red X marks where it will land. Slide or lift off that pad and it fizzles. Be there and it blows up. You can also hit it in the air.
 - **Hot hands: you cannot hold on.** A boomerang burns out of your hand after about a second. A ring around the pad shows the time left.
 
-Even a near perfect simulated player loses after about four minutes. The question is never whether you lose, only how far up you got.
+Even a near perfect simulated player loses, usually after 6 to 13 minutes. The question is never whether you lose, only how far up you got.
 
 ## Why it stays fair
 
@@ -86,25 +91,36 @@ The game tries not to drop two on the same pad at once. If one is already about 
 
 ## The pinball skeleton
 
-The table has two zones. The **low zone** is where throws cross; everything there lights up as boomerangs pass, without knocking them off course. The **high zone** is the pinball machine, where devices grab a boomerang and throw it around. Soft flicks keep you juggling low. Hard flicks send one up into the machine.
+**Everything solid really bounces.** A throw flies straight, hits whatever is in the way, and reflects off it at the true angle. Bumpers, slingshots and windmills kick it onward, so one good throw can rattle ten or twenty times before it curls home. Two boomerangs that meet in the air knock each other away.
+
+**Rattles pay.** Bounces add up during a throw and pay out only when you catch it, and long ones pay far more. Six in one throw also shakes loose extra sparks. After 16 bounces in one run, or about four seconds, it stops hitting things and comes straight home, so nothing gets stuck.
+
+**Multiball.** The pink pocket at the top locks a boomerang you threw. Lock three and they all burst out together: double points and free drops for 16 seconds.
+
+The table has two zones. The **low zone** is open, so throws can cross and you can read every landing. The **high zone** is packed. Soft flicks keep you juggling low. Hard flicks send one up into the machine.
 
 Every table is built from the same parts, so a new table is a new layout, story and look.
 
 | Part | Zone | Job |
 | --- | --- | --- |
-| Lights | Low | Light all five and sparks spill out |
+| Lights | Low and top | Light all five in a row and sparks spill out |
 | Spinners | Low | Score on every pass |
-| Shuttle | Low | Slides side to side, drops a spark when hit |
-| Target banks | Low | Clear one for a burst of sparks |
+| Slingshots | Middle | Angled kickers over the outer pads, with a lane outside each |
+| Windmills | Middle and high | Turning bats that swat a boomerang away |
+| Shuttle | Middle | A sliding bat; drops a spark when hit |
+| Target banks | Middle | Solid until hit. Clear one for a burst of sparks |
+| Wall targets | High | Stand along the side walls, hit by banking a throw |
 | Three doors | Middle | Start a job, take the key |
-| Bumpers and rubbers | High | One hit starts a ricochet: two to four bounces, then home |
-| Rails | High | Carry a boomerang over the top to the opposite hand |
+| Bumpers | High | Kick hard, in clusters |
+| Pegs and short walls | High | Small bounces that make every path different |
+| Rails | High | Carry a boomerang over the top and let it go, still moving |
 | Vortex | High | Spins one around, then flings it out |
-| Portals | High | In one side, out the other |
+| Portals | High | In one side, out the other, at the same speed |
+| Lock pocket | Top | Three locks start multiball |
 | The core | Top | The boss of the stage |
 | Twist | Any | One rule only this table has |
 
-Each floor is 10.4 by 20 metres, so a full machine is 120 to 160 metres tall. The grey box has three door layouts (Workshop, Crossroads and Gauntlet) and one room for each other kind of floor.
+Each floor is 13.2 by 32 metres, so a full machine is 224 to 288 metres tall. The grey box has four door layouts (Workshop, Crossroads, Gauntlet and Pinwheel), each with about 60 parts, and one room for each other kind of floor.
 
 **Score** multiplies by how many are in the air, and again for long catch streaks.
 
@@ -162,5 +178,5 @@ You are the drummer. Flights no longer wait for a beat, so the band follows your
 ## Still open
 
 - [ ] Best starting speed on a phone. The grey box has sliders for speed, forgiveness and aim help to find it.
-- [ ] How long should a good run last? Simulated players last from about 1 minute to about 4.
+- [ ] How long should a good run last? Simulated players last from about 2 minutes to about 6.
 - [ ] The name. Comeback has not been checked against existing games.

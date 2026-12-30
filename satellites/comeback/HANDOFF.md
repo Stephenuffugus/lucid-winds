@@ -16,22 +16,24 @@
 
 **His words on the eighth take, 30 Dec:** "I seem to lose though without dropping it like is it just constantly going down so a little confused". He reached floor 4 of machine 1, top heat 3, 243 sparks. He was right: power drained all the time.
 
-So this folder is the **ninth take: power never drains by itself. Every loss has a cause, shown on screen as it happens and totalled on the results screen. Still a grey box.** He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
+**His words on the ninth take, 30 Dec:** "I just want you to greatly expand. I want the the whole table to be bigger. I want it to be more intricate. I want things to bounce around more. I want to feel like you're playing pinball with it. I know this is just the skeleton so I'm curious what it's going to turn into, but I just want this really fleshed out as much as we can".
+
+So this folder is the **tenth take: real bounce physics, tables more than half again as long with about 60 parts each, a fourth door layout, the Pinfield floor, slingshots, windmills, locks and multiball. Still a grey box.** Power never drains by itself (take nine). He has not judged this take yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
 
 ## Run it
-Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 32 must pass after any change to table, sim or bot.
+Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 30 must pass after any change to table, sim or bot. `node tests/feel.js` measures how much like pinball it is: bounces a throw, flight times, rarest parts.
 **Watch it** plays itself. **Practice** cannot be lost. Four sliders tune feel live: speed, flick power, forgiveness, aim help.
 
 ## What is proven, and what is not
-- Proven by test: every flight runs at natural speed (longest about 2.3 s of game time, a weak flick is back in about half a second), straight side throws go to another pad, all three pads get used about equally, a throw leaves exactly along the flicked angle, a harder flick goes farther and leaves faster, exact replay from a seed, every device reachable.
-- Proven by test: standing still loses, juggling safely without chasing goals still loses, but slowly (about five minutes for a very accurate bot), every job can be finished, and new, average, good and expert bots rank in that order.
-- Proven in a browser at 390x780: two scripted thumbs that never lifted made 30 catches with no drops, and a thumb still raised from a throw caught the next one.
+- Proven by test: every flight keeps moving (never under 12 m/s in free flight, a weak flick is back in under half a second), nothing sits inside a bumper or gets stuck, a throw leaves exactly along the flicked angle, a harder flick goes farther and leaves faster, three quarters of throws bounce and the top tenth bounce 13 times or more, all three pads get used, every part of every table gets hit in play, exact replay from a seed.
+- Proven by test: standing still loses, juggling safely without chasing goals still loses, but slowly (about four minutes for a very accurate bot), every job can be finished, and new, average, good and expert bots rank in that order.
+- Proven in a browser at 390x780, headless desktop Chrome: about 60 frames a second, no page errors, and two scripted thumbs caught 41 in 25 seconds with no drops. A real phone's frame rate is not measured.
 - **Not proven: that it is fun in a human hand.** No real phone has run it. Bot game lengths (the `bot` lines in the tests) come from made up error rates. Treat them as a comparison tool, not a forecast.
 
 ## Files
 | File | Job |
 | --- | --- |
-| table.js | Every number, the juggling patterns, the table layouts. Data only |
+| table.js | Every number, the parts, the table layouts. Data only |
 | sim.js | The whole game. No drawing, sound, clock or browser |
 | bot.js | Plays through the same two inputs as a person. Attract mode and balance |
 | index.html | Grey box screen, swipes, beeps. Throw this away when the real renderer lands |
@@ -40,7 +42,8 @@ Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. A
 1. `MACHINES` lists the floors, bottom to top. `enter(i)` brings in a floor: the old one rolls down, the new one slides in, `S.live` is false until it lands, then `setup()` starts it. **Boomerangs are never cleared.** Keep it that way; it is what makes the climb feel like one long machine.
 2. Floor kinds (`S.mode`):
    - `doors`: three doors, one job drawn from `JOBS` for each, any two (`doorsNeeded`) clear the floor.
-   - `climb`: `S.blocks` slide toward the hands. A throw breaks `smash` blocks, then bounces home.
+   - `climb`: `S.blocks` slide toward the hands. Throws bounce off them, like a brick breaker. The Sharp edge perk lets one pass through first.
+   - `pins`: rack up `pinsNeed` bounces.
    - `swarm`: `S.bugs` in waves. drone, weaver, dart, brute. A boomerang goes straight through them.
    - `vault`: bring home `vaultNeed` sparks in `vaultTime`. `S.beam` empties any boomerang that crosses it while lit. Winning gives a perk. Too slow costs power, then you move on.
    - `core`: the boss. Damage is 1 + `r.charge` + perk. Its shots can be blocked. From machine two it also sends bugs.
@@ -62,44 +65,35 @@ To add a floor kind: a room in `ROOMS`, a line in `setup()`, its movement in `mo
 ## Contracts
 1. **In:** `cover(pad, on)`, `flick(pad, angle, power, curve)`, `choose(i)`, `step()`. Pads are 0, 1, 2 from the left. **There is no catch input.** A covered pad catches. Angle is radians from straight up, right is positive. Power is 0 to 1 from flick speed. Curve is -1 to 1 from a bent swipe.
    The page does the thumb reading: left and right position picks the pad, from anywhere in the lower part of the screen, and a flick is found in the movement itself without a lift. `un()` turns screen direction into table angle. Any new renderer or VR build must keep both.
-2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, lose, fumble, drop, burn, bomb, boom, dodge, defuse, heat, over. Art and sound react to events and never change the sim.
+2. **Out:** state `S` and `drain()` events: catch (with `rattle`), throw, bounce, side, rattle, clash, lock, multi, hit, score, bank, row, cross, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, lose, fumble, drop, burn, bomb, boom, dodge, defuse, heat, over. Art and sound react to events and never change the sim.
 3. **Nothing waits in the air.** This is the rule he cares about most. No flight may be slowed or stretched to make a catch easier. If you need to avoid a pile up, change the pad, not the speed. `choosePad()` does this and may shift a landing by at most 15 percent of the trip home.
-4. **The way out belongs to the player.** Angle, distance and speed are never changed. Only the pad it falls to is chosen, from where the throw ends up and which way it was drifting. Anything that lets go of a boomerang mid table ends with `release()`.
-5. **Position is a lookup:** `posOf(rang, time)`, so it draws smoothly at any refresh rate. Control points stay inside the table, so nothing can leave it.
+4. **The way out belongs to the player.** Angle, distance and speed are the flick's (aim help aside), until something solid is in the way. Only the pad it falls to is chosen, from where it ends up and which way it was drifting.
+5. **Two kinds of flight.** Every airborne rang has `r.f`.
+   - *Live* (`r.f.live`): `flyStep()` moves `r.q` (x, d, vx, vd) 120 times a second. It flies free for `left` metres, then curls home on a `turn` radius. Every solid reflects it in `bounce()`, which also gives the kick and a few more free metres (`kick`, `carry`). Below `line` and falling, `comeHome()` picks the pad.
+   - *Path*: a fixed curve for rails, the vortex, bombs and the last drop. `r.f.next` puts it back into live flight.
+   - Draw with `posOf(rang, time)` for both. A landing is known only once `r.f.arrive` is a real number, about 0.6 to 0.9 seconds ahead; the ring and dotted line show it.
+   - `predict()` runs the same steps ahead for aim help, the bot and the tests. If you change `flyStep`, it follows.
+   - Safety stops: `maxBounce`, `maxAir`, `rattleMax`, `longest`. Past them it ignores solids and comes home. Keep them; without them it can rattle in a corner for a minute.
 6. **Speed is the rate you play the sim** (`S.speed`). Drive the band from the same clock. There is no beat grid any more; music follows the player.
 7. **No Math.random and no Date in sim.js.**
 8. World is metres: x right, y up, d away from the player. In three.js, z = -d.
 
 ## Table kit
-`TABLES` holds the door layouts, used in turn. `ROOMS` holds one room for each other floor kind, made by `room()` from the same parts. Each is made by `build(id, name, layout)` from a short list of positions. A finished table is:
+`TABLES` holds the door layouts, used in turn. `ROOMS` holds one room for each other floor kind. Each is `table(id, name, parts)`, where parts come from small helpers (`bump`, `post`, `sling`, `wall`, `mill`, `mover`, `bank`, `stand`, `gate`, `stars`, `portal`, `vortex`, `lock`, `orbit`, `cross`, `doors`) and `both()` mirrors one to the other side. `base` is on every table except the Shaft. Ids are made for you. Portals pair up in the order listed.
 
-    { id, name, halfWidth, length, hands: [{x}, {x}], reach, boss: { d, r, sway }, devices: [{ id, kind, tag, x, d, pts, ... }] }
+Every door layout needs exactly three doors. Jobs live in `JOBS` and count a device tag, or `loot`, `courier`, `row`, `cross`, `combo`, `multi`. Perks live in `PERKS`.
 
-Every door layout needs exactly three `door` devices with n = 0, 1, 2. Jobs live in `JOBS` and count a device tag, or `loot`, `courier`, `row`, `cross`. Perks live in `PERKS`.
+| kind | What it does |
+| --- | --- |
+| star, gate, door | Pass through: light, spinner, job door |
+| bumper, sling, mill | Solid, and kick hard. `mill` turns at `w0` radians a second |
+| mover, target, post, wall | Solid. `mover` slides; `target` drops when hit, `h` makes it stand along a wall |
+| ramp | Entered only going away from you. Rides `via`, then flies on from the end |
+| vortex, portal, lock | Take it for a moment. `lock` holds three, only ones the player threw, then multiball |
 
-Passes through, path unchanged (put these low, where throws cross):
+**A layout is ready when** the tests pass, `node tests/shotmap.js 0` shows a different result every few degrees on hard flicks, `node tests/feel.js` shows no part near zero, and you have looked at it on a phone sized screen. Two traps to avoid: a pocket narrower than about a metre between solids, and anything solid below d = 9, where throws need room to cross.
 
-| kind | Extra fields | Behaviour |
-| --- | --- | --- |
-| star | r | Rollover light. All lit spills sparks and resets the row |
-| gate | w | Spinner. Scores every pass |
-| mover | w, range, period | Slides side to side, scores when hit |
-| target | w, bank | One hit. A cleared bank spills sparks, then resets |
-| door | n, r | Starts its job. Takes the key in the courier job |
-
-Takes over the flight (put these high). One of these per flight, then it heads home:
-
-| kind | Extra fields | Behaviour |
-| --- | --- | --- |
-| bumper | r | Starts a ricochet of 2 to 4 hops between bumpers and rubbers, favouring side to side |
-| rubber | r | Wall pad. Only ricochets reach it |
-| ramp | w, via (3 points), hand, beats | Entered only going away from you. Rides `via` over the top to `hand` |
-| vortex | r | One and a quarter turns, then flings it out |
-| portal | r, to | Comes out of the device named in `to` |
-
-**A layout is ready when:** `node tests/shotmap.js` shows soft flicks staying low and hard flicks giving a different shot every few degrees, every device a mission needs is reachable (portals and rails sit at 1 to 2% raw and lean on aim help), and the bots still rank new, average, good, expert in that order.
-
-**The twist** is the one rule a table adds. It is not coded yet. Add it as a `twist` object on the table with small hooks called from sim.js (start of step, plan a throw, touch a device), seeded and deterministic. If it changes a path, re-book the landing.
+**The twist** is the one rule a table adds. It is not coded yet. Add it as a `twist` object on the table with small hooks called from sim.js (start of step, plan a throw, touch a device), seeded and deterministic. Changing `r.q` during live flight is safe.
 
 ## Build order. Do not skip gate 1
 1. **Feel on his phone.** Defaults to settle: `speed0`, `launch`, `homeSpeed`, `follow`, `late`, `reach`, the power numbers, and V0 / V1 / VS in index.html, which map thumb speed to power and decide what counts as a swing. Gate: he says it feels like juggling.
@@ -109,15 +103,17 @@ Takes over the flight (put these high). One of these per flight, then it heads h
 
 He asked for more messing around with the feel, so keep experimenting on the grey box. Bring him each version to play before art starts.
 
-**Worth trying next if it still feels thin:** boomerangs that bump each other when they cross; a middle pair of flippers that swat low ones back up; a fourth and fifth boomerang arriving sooner.
+**Worth trying next:** flippers the player can trigger; a second small table inside the first, reached by a rail; magnets that swing a throw; parts that change after each job.
 
 ## Before it goes on the shelf
 Not wired to the portal, and nothing here is on main. Still needed: the `?embed=1` protocol from NEW_SATELLITE_BRIEF.md, manifest and service worker, icons, sunbeams, reduced motion, a card behind the tester key, font licence file for Jost.
 
 ## Known gaps
 - Aim help runs inside the sim, so the slider value must be saved with a replay.
-- Some back bumpers are reached almost only by ricochets.
-- Balance comes from bots: new about 155 s, average 260 s, good 325 s, expert 465 s, near perfect 240 to 850 s. These are longer than take eight because the hidden drain is gone. If he says it is too easy, raise `costDrop` or lower `heatUp`; do not bring the drain back.
+- The top corner lights are reached mostly by bounces, almost never by a clean throw.
+- Half of all bot throws bounce once or not at all, because the bot flicks softly as often as hard. Watch what real players do.
+- Balance comes from bots: new about 125 s, average 155 s, good 275 s, expert 360 s, near perfect 400 to 770 s. If he says it is too easy, raise `costDrop` or lower `heatUp`; do not bring the drain back.
+- Scores now reach hundreds of millions. Rescale before leaderboards.
 - The shaft speeds up when the way ahead is clear. If you add a floor kind, make sure playing well makes it end sooner.
 - Bots win the vault every time. Real players may not; watch it.
 - One room per floor kind. Each needs more layouts.

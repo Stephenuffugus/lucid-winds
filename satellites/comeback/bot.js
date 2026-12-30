@@ -3,7 +3,7 @@
 (function (root) {
   const C = typeof module !== 'undefined' ? require('./sim.js') : root.CB;
   const maps = {}; // for every floor: a set of flicks from each pad, where each one flies, what it reaches
-  function mapOf(T) { return maps[T.id] || (maps[T.id] = T.hands.map((_, h) => { const L = []; for (let a = -1; a <= 1.01; a += 0.1) for (let p = 0.1; p <= 1; p += 0.09) { const q = C.planThrow(T, h, a, p), pts = []; for (const s of [q.out, q.home]) for (let i = 1; i <= 14; i++) pts.push(C.at(s, i / 14, T.reach)); L.push({ a, p, pts, hits: C.trace(T, q) }); } return L; })); }
+  function mapOf(T) { return maps[T.id] || (maps[T.id] = T.hands.map((_, h) => { const L = []; for (let a = -1; a <= 1.01; a += 0.1) for (let p = 0.1; p <= 1; p += 0.09) { const q = C.predict(T, C.planThrow(T, h, a, p), { max: 1.6 }); L.push({ a, p, pts: q.pts, hits: q.hits.slice(0, 4) }); } return L; })); }
   function createBot(sim, { sigma = 0.05, lapse = 0, seed = 7, focus = 0.75, reflex = 0.16, travel = 0.16, style = 'play' } = {}) {
     let s = seed * 7919 + 1; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73, S = sim.S, blind = {}, go = [0, 0, 0];
     const th = [{ pad: 0, free: 0 }, { pad: 2, free: 0 }];
