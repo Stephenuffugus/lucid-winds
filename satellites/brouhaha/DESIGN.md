@@ -10,6 +10,10 @@ A goofy one on one fighter where anyone from any story can settle it in the same
 
 **His notes on take three, 30 Dec 2026.** "I want to be able to see the bars of power fill up. It seems like all the fighters have the same combos. I'm actually thinking we could get pretty crazy essentially having like an analog stick that allows you to do up and attack and down and attack giving you more in depth combos. The block would get it all but it would allow us to develop a pretty good combo system that can get deep. I want to really plan out the characters too and have them be really cool concepts before making more."
 
+**His notes on take four, 30 Dec 2026.** "This is so fun! Obviously theres a lot of tweaking to be done to all the moves, combos, and everything else but I'm loving it so far." He wants leveling and ranking so fighters grow into harder content, team synergies, fighters collected by opening something, a signature ability from copies, no irrelevant low star versions, levels similar to Contest of Champions "but completely different because you need to have to beat areas", and "a massive expansion of characters", thought out and relevant. On combos: "I want it simple and elegant and in that simplicity lies complex connections and precise timing."
+
+The proposal is `GAMEPLAN.md`. The two combo rules are built: the last key says what a combo does, and pressing on the beat makes it clean.
+
 **So: no new fighters until he has picked concepts.** They are in his private doc "Brouhaha character plan", short copy in `CHARACTERS.md`.
 
 **Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, specials on the left, the swipe controls, a skill tree with the counter first, different counters and combos per fighter, camera work on counters, claymation as the direction, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, which twelve fighters, what each counter, combo and special does, every skill but the counter, the crowd, the five kinds, the nine pieces of gear, every number.

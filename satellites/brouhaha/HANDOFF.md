@@ -2,14 +2,14 @@
 
 Read `DESIGN.md` for what the game is and which calls are his. This file is how to build on it.
 
-**Where it stands.** Take four. Playable from bell to knockout: twelve fighters, twelve bodies, 36 staged specials, 72 named combos, an up and a down attack each, 12 counters, 48 own skills, launches, wall hits, a crowd, a skill tree, nine pieces of gear, a practice ring, clay and ink looks. Touch, keys and controller.
+**Where it stands.** Take five. Playable from bell to knockout: twelve fighters, twelve bodies, 36 staged specials, 72 named combos, an up and a down attack each, 12 counters, 48 own skills, launches, wall hits, a crowd, a skill tree, nine pieces of gear, a practice ring, clay and ink looks. Touch, keys and controller.
 
-**He has seen take one** and asked for: specials on the left, swipe left to hop and right to dash, tap beats dash, hold left to block, a skill tree with the counter first, more variety than parry and attack, camera work on counters, a look at how Tekken and Street Fighter do it, and claymation. All of that went into take two. **He said "This is getting really good"** and asked for a large roster, diverse combos and specials, animated specials, and skills that relate to the character. That was take three. He then asked for power bars you can watch fill, a stick for up and down attacks that a block still stops, combos that are not the same on everyone, and a proper character plan before any new fighter. The first three are take four. **He has not judged take four yet. Do not build new fighters: he is choosing concepts in `CHARACTERS.md`.**
+**He has seen take one** and asked for: specials on the left, swipe left to hop and right to dash, tap beats dash, hold left to block, a skill tree with the counter first, more variety than parry and attack, camera work on counters, a look at how Tekken and Street Fighter do it, and claymation. All of that went into take two. **He said "This is getting really good"** and asked for a large roster, diverse combos and specials, animated specials, and skills that relate to the character. That was take three. He then asked for power bars you can watch fill, a stick for up and down attacks that a block still stops, combos that are not the same on everyone, and a proper character plan before any new fighter. The first three were take four. **He said "This is so fun!" and that he is loving it, with a lot of tweaking still to do.** Take five adds the combo grammar and the beat, and proposes leveling, books, bonds, areas and a 55 fighter roster in `GAMEPLAN.md`. **He has not judged take five yet. Do not build new fighters: he is choosing concepts in `CHARACTERS.md`.**
 
 ## Run it
 Serve this folder and open it. There is no build step.
 
-    node tests/run.mjs 30       41 rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
+    node tests/run.mjs 30       43 rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
     node tests/touch.mjs /tmp/look    real touches at 412x915, 360x640 and 844x390, the skill board, a full fight at each
     node tests/look.mjs /tmp/look     pictures. Add menu, fight, new, rig <ids>, combos <ids> or shows <ids>. All 36 specials take about 12 minutes on a software renderer. Then OPEN them
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
@@ -24,24 +24,24 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 120 fights each, no gear, both on the Mean AI with every skill:
+Row beats column, percent, 80 fights each, no gear, both on the Mean AI with every skill:
 
 | | Raspu | Goose | Tofu | Racco | Pigeo | Medus | Grand | Horse | Bigfo | Mime | Vendi | Flami | All |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rasputin |  | 63 | 40 | 57 | 33 | 48 | 37 | 48 | 57 | 45 | 45 | 61 | 48 |
-| Goose | 41 |  | 37 | 72 | 58 | 37 | 66 | 38 | 49 | 60 | 41 | 43 | 49 |
-| Tofu | 56 | 62 |  | 40 | 62 | 58 | 69 | 39 | 39 | 38 | 43 | 49 | 50 |
-| Raccoons | 45 | 40 | 71 |  | 58 | 43 | 33 | 43 | 48 | 35 | 73 | 38 | 48 |
-| Pigeons | 73 | 51 | 36 | 48 |  | 53 | 49 | 57 | 64 | 50 | 44 | 41 | 51 |
-| Medusa | 52 | 60 | 53 | 52 | 53 |  | 34 | 51 | 62 | 43 | 56 | 56 | 52 |
-| Grandma | 67 | 39 | 32 | 56 | 46 | 59 |  | 58 | 36 | 41 | 28 | 59 | 47 |
-| Horseman | 48 | 59 | 51 | 50 | 34 | 42 | 43 |  | 54 | 51 | 47 | 69 | 50 |
-| Bigfoot | 44 | 57 | 54 | 58 | 36 | 40 | 64 | 35 |  | 66 | 61 | 48 | 51 |
-| Mime | 49 | 46 | 55 | 53 | 49 | 55 | 53 | 45 | 35 |  | 71 | 28 | 49 |
-| Vending | 52 | 62 | 58 | 28 | 60 | 58 | 62 | 53 | 51 | 27 |  | 44 | 50 |
-| Flamingo | 38 | 62 | 52 | 62 | 63 | 48 | 47 | 31 | 58 | 61 | 58 |  | 52 |
+| Rasputin |  | 59 | 38 | 58 | 36 | 65 | 30 | 50 | 60 | 51 | 49 | 58 | 50 |
+| Goose | 44 |  | 35 | 71 | 54 | 40 | 59 | 44 | 48 | 70 | 46 | 40 | 50 |
+| Tofu | 51 | 54 |  | 35 | 60 | 55 | 69 | 44 | 54 | 45 | 48 | 43 | 51 |
+| Raccoons | 54 | 29 | 64 |  | 60 | 53 | 49 | 59 | 45 | 49 | 70 | 41 | 52 |
+| Pigeons | 68 | 45 | 38 | 51 |  | 59 | 48 | 61 | 68 | 55 | 35 | 43 | 52 |
+| Medusa | 49 | 59 | 50 | 44 | 54 |  | 31 | 59 | 65 | 39 | 38 | 60 | 50 |
+| Grandma | 60 | 40 | 35 | 59 | 50 | 68 |  | 58 | 48 | 55 | 35 | 54 | 51 |
+| Horseman | 45 | 63 | 45 | 45 | 43 | 38 | 30 |  | 55 | 53 | 51 | 65 | 48 |
+| Bigfoot | 46 | 45 | 56 | 59 | 38 | 34 | 54 | 44 |  | 65 | 58 | 44 | 49 |
+| Mime | 45 | 33 | 56 | 50 | 45 | 64 | 40 | 59 | 28 |  | 64 | 35 | 47 |
+| Vending | 48 | 63 | 54 | 34 | 69 | 55 | 60 | 49 | 56 | 23 |  | 53 | 51 |
+| Flamingo | 36 | 54 | 44 | 63 | 60 | 38 | 34 | 40 | 44 | 64 | 51 |  | 48 |
 
-Middle fight length 46 seconds, shortest 13, longest 92. Gear and Easy or Fair levels have not been measured.
+Middle fight length 43 seconds, shortest 12, longest 94. Gear and Easy or Fair levels have not been measured.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
@@ -85,6 +85,15 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 2. The windup and strike poses. Push them further apart before adding frames.
 3. `stop` on the move in sim.js. That is the freeze on contact and most of the weight.
 4. Only then su, ac and rc. Those change balance, so rerun the table.
+
+## The beat
+- `onBeat`, `beat` and `SLACK` in sim.js. After a hit the world holds (`w.stop`), then the window opens around `beat(f)` ticks later, 3 either side: 4 for flurry fighters, 5 for most, 7 for three link fighters. The hold counts as early.
+- Only the first press after each hit is judged (`f.judged`). `link` scores it. `tight` and `loose` are the events, `route` carries `perfect`.
+- **The page judges when the thumb lands**, not when it lifts, and passes it as `tag` with the press. Lose that and every tap reads late.
+- Rivals hit the beat by level: 8, 30, 55 and 80 percent (`tight` in ai.js).
+- Clean links are +5% damage each up to six, and +1.5 power. Perfect is +20%, 40% less recovery, +8 crowd. These are guesses. Tune them by feel on a real phone.
+- `notes` in sound.js plays the scale. Each fighter has a home note. The Mime is silent on purpose.
+- The last key grammar is in the header of combos.js, and run.mjs fails a combo that breaks it.
 
 ## Combos, counters and camera
 - **A combo** is one line in combos.js: `seq` (L tap, U up, D down, M swipe in, H hold, B swipe back), a `pose`, and any of launch, push (negative pulls), selfPush, swap, after, knock, fx, hit. `on: 1` lets them keep going. If one `seq` begins another, the short one flows into the long one. The first two are open, `route2` and `route3` open two more each (`ROUTE_SKILL` in sim.js).
