@@ -2,13 +2,13 @@
    hooks: start, tick, took(x.v), ender, medium, evade, parry, soak(k) returns true to swallow a debuff,
    fatal returns true to refuse to lose. Specials: hits are ticks after su; len is the length of a third. */
 import { CAST } from './cast.js';
-import { COMBOS } from './combos.js';
+import { COMBOS, NATURE } from './combos.js';
 import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike } from './sim.js';
 /* Combos, chain length and the up and down attacks live in combos.js.
    counter: what a well timed block does. at is the beat it lands on, len the whole thing, s shrinks if repeated. */
 
 export const FIGHTERS = Object.assign({
-  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 1005, atk: 15.88, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 980, atk: 15.54, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
       start: (w, f) => { f.mem.lives = 2; },
@@ -28,7 +28,7 @@ export const FIGHTERS = Object.assign({
       s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
         fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
 
-  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1040, atk: 16.98, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
+  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1045, atk: 17, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
     rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
     on: { ender: (w, f, o) => {
       const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: b.k }); }
@@ -47,7 +47,7 @@ export const FIGHTERS = Object.assign({
       s2: { cost: 2, name: 'Wing Business', su: 18, hits: [0, 7, 14, 21, 28, 38], rc: 22, reach: 1.6, step: 1.9, dmg: 1.22, push: .06, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .6 }] },
       s3: { cost: 3, name: 'The Whole Gaggle', len: 160, hits: [58, 66, 74, 82, 90, 98, 124], dmg: 1.95, knock: 1, stop: 0, fx: [{ k: 'bleed', t: 420, p: .5 }] } } },
 
-  tofu: { name: 'The Tofu', kind: 'Brute', rig: 'block', hp: 985, atk: 14.96, armor: 70, wide: 1, spd: .92, color: '#d9a13b', immune: ['bleed'],
+  tofu: { name: 'The Tofu', kind: 'Brute', rig: 'block', hp: 930, atk: 14.35, armor: 70, wide: 1, spd: .92, color: '#d9a13b',
     rule: 'Soaks it up', ruleLine: 'The first debuff to touch it becomes its flavor, and every dash and ender hands it back. No blood, so no bleeding.',
     on: {
       soak: (w, f, k) => { if (f.mem.flavor || f.mem.dry > 0) return false; f.mem.flavor = k; f.mem.left = f.own.a ? 960 : 480; emit(w, 'soak', f, { fx: k }); return true; },
@@ -68,7 +68,7 @@ export const FIGHTERS = Object.assign({
         start: (w, f) => { f.mem.flavor = 'burn'; f.mem.left = 540; addFx(w, f, 'armor', 480, f, 2); emit(w, 'soak', f, { fx: 'burn' }); }, fx: [{ k: 'burn', t: 240 }] },
       s3: { cost: 3, name: 'Extra Firm', len: 150, hits: [84, 112], dmg: 7.2, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
 
-  raccoons: { name: 'Three Raccoons', kind: 'Trickster', rig: 'stack', hp: 950, atk: 14.63, armor: 15, wide: .8, spd: 1, color: '#2f8f83',
+  raccoons: { name: 'Three Raccoons', kind: 'Trickster', rig: 'stack', hp: 945, atk: 14.59, armor: 15, wide: .8, spd: 1, color: '#2f8f83',
     rule: 'Trench coat', ruleLine: 'One falls out at two thirds health and another at one third. The coat gets shorter and faster, and the loose ones throw trash.',
     on: {
       start: (w, f) => { f.mem.n = 3; f.mem.cd = 200; },
@@ -90,5 +90,5 @@ export const FIGHTERS = Object.assign({
         hit: (w, a, d, last) => { const b = d.pw > 0; power(w, d, -9); if (b) power(w, a, 5); if (last) wipe(w, d, 3); } },
       s3: { cost: 3, name: 'Dumpster', len: 150, hits: [78, 110], dmg: 6.9, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }, { k: 'weak', t: 480 }], hit: (w, a, d, last) => { if (last && a.own.d) { heal(w, a, a.max * .08); addFx(w, a, 'steady', 240); } } } } }
 }, CAST);
-for (const id in FIGHTERS) { const f = FIGHTERS[id], q = COMBOS[id]; f.chain = q.chain; f.style = q.style; f.routes = q.routes; for (const k of 'LUD') f.moves[k] = Object.assign({}, f.moves[k], q[k]); }
-export const ORDER = ['goose', 'rasputin', 'tofu', 'raccoons', 'pigeons', 'medusa', 'grandma', 'horseman', 'bigfoot', 'mime', 'vending', 'flamingo'];
+for (const id in FIGHTERS) { const f = FIGHTERS[id], q = COMBOS[id]; f.chain = q.chain; f.style = q.style; f.routes = [q.trick]; const N = NATURE[id] || {}; f.immune = N.immune || []; f.fears = N.fears || []; f.why = N.why || ''; for (const k of 'LU') f.moves[k] = Object.assign({}, f.moves[k], q[k]); }
+export const ORDER = ['medusa', 'horseman', 'bigfoot', 'rasputin', 'raccoons', 'pigeons', 'grandma', 'mime', 'tofu', 'goose', 'vending', 'flamingo'];

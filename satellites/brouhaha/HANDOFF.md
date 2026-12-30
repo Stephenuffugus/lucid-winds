@@ -2,16 +2,15 @@
 
 Read `DESIGN.md` for what the game is and which calls are his. This file is how to build on it.
 
-**Where it stands.** Take five. Playable from bell to knockout: twelve fighters, twelve bodies, 36 staged specials, 72 named combos, an up and a down attack each, 12 counters, 48 own skills, launches, wall hits, a crowd, a skill tree, nine pieces of gear, a practice ring, clay and ink looks. Touch, keys and controller.
+**Where it stands.** Take seven. Playable from bell to knockout: twelve fighters, twelve bodies, 36 staged specials, one effect combo each, immunities, 12 counters, 48 own skills, launches, wall hits, a skill tree, nine pieces of gear, a practice ring, clay and ink looks. Touch, keys and controller.
 
 **He has seen take one** and asked for: specials on the left, swipe left to hop and right to dash, tap beats dash, hold left to block, a skill tree with the counter first, more variety than parry and attack, camera work on counters, a look at how Tekken and Street Fighter do it, and claymation. All of that went into take two. **He said "This is getting really good"** and asked for a large roster, diverse combos and specials, animated specials, and skills that relate to the character. That was take three. He then asked for power bars you can watch fill, a stick for up and down attacks that a block still stops, combos that are not the same on everyone, and a proper character plan before any new fighter. The first three were take four. **He said "This is so fun!" and that he is loving it, with a lot of tweaking still to do.** Take five adds the combo grammar and the beat, and proposes leveling, books, bonds, areas and a 55 fighter roster in `GAMEPLAN.md`. **The plan is out for review with Astra (`ASTRA_REVIEW.md`). Wait for that and for his decision.** **He has not judged take five yet. Do not build new fighters: he is choosing concepts in `CHARACTERS.md`.**
 
 ## Run it
 Serve this folder and open it. There is no build step.
 
-    node tests/run.mjs 30       43 rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
-    node tests/touch.mjs /tmp/look    real touches at 412x915, 360x640 and 844x390, the skill board, a full fight at each
-    node tests/hat.mjs /tmp/look      the first fight as a brand new player meets it, on three screens. About seven minutes
+    node tests/run.mjs 30       rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
+    node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each
     node tests/look.mjs /tmp/look     pictures. Add menu, fight, new, rig <ids>, combos <ids> or shows <ids>. All 36 specials take about 12 minutes on a software renderer. Then OPEN them
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
@@ -19,7 +18,7 @@ Serve this folder and open it. There is no build step.
 The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours live somewhere else.
 
 ## Proven, and not
-- **Proven by test:** each fighter's own chain length, no more than 10 hits without a way out in 6,000 random combo hunts, no combo input shared by more than two fighters, up and down blocked by any block, down catches a hop, counter and dodge windows, block mashing never counters, twelve counters with their own results, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
+- **Proven by test:** each fighter's own chain length, never hit forever, no two fighters share a string, up blocked by any block, immunities hold and fears double, counter and dodge windows, block mashing never counters, twelve counters with their own results, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured:** 85 to 103 draw calls and about 45,000 triangles in an ordinary fight in clay. The thirds peak higher: 286 calls and 81,000 triangles for Whole Front Lawn, about 200 for the rest measured. The ink look costs about 70% more calls.
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
@@ -51,7 +50,7 @@ Middle fight length 43 seconds, shortest 12, longest 94. Gear and Easy or Fair l
 | --- | --- |
 | sim.js | The whole fight. No drawing, sound, clock or browser |
 | fighters.js, cast.js | The roster: numbers, moves, one rule, four own skills each. Data with small hooks. The first four live in fighters.js, the other eight in cast.js |
-| combos.js | Chain length, style, up and down attacks and the six combos of every fighter. **Start here to change how someone feels** |
+| combos.js | Chain length, style, the up hit, the one effect combo and the immunities of every fighter. **Start here to change how someone feels** |
 | poses2.js | Up and down poses for every body, and the combo hits |
 | skills.js | The skill tree and what each rival level knows |
 | gear.js | Equipment. Same hook names as a fighter |
@@ -87,14 +86,10 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 3. `stop` on the move in sim.js. That is the freeze on contact and most of the weight.
 4. Only then su, ac and rc. Those change balance, so rerun the table.
 
-## The beat
-- `onBeat`, `beat` and `SLACK` in sim.js. After a hit the world holds (`w.stop`), then the window opens around `beat(f)` ticks later, 3 either side: 4 for flurry fighters, 5 for most, 7 for three link fighters. The hold counts as early.
-- Only the first press after each hit is judged (`f.judged`). `link` scores it. `tight` and `loose` are the events, `route` carries `perfect`.
-- **The page judges when the thumb lands**, not when it lifts, and passes it as `tag` with the press. Lose that and every tap reads late.
-- Rivals hit the beat by level: 8, 30, 55 and 80 percent (`tight` in ai.js).
-- Clean links are +3% damage each up to five, no extra power. Perfect adds no damage: +8 crowd and the chord. Cut on 30 Dec after Astra's review, so timing is style and a small edge, never the price of entry. Still guesses. Tune them by feel on a real phone.
-- `notes` in sound.js plays the scale. Each fighter has a home note. The Mime is silent on purpose.
-- The last key grammar is in the header of combos.js, and run.mjs fails a combo that breaks it.
+## The trick
+- `trick` in combos.js, `spells` and `normal` in sim.js. The trick fires the moment the keys pressed END with the fighter's string, so it works from a tap or off a dash. A string is always shorter than the chain to leave room for that dash.
+- It takes the place of the knockdown. Same combo, one key different, their effect instead.
+- `fears` doubles damage over time from that effect. `immune` stops it landing.
 
 ## Combos, counters and camera
 - **A combo** is one line in combos.js: `seq` (L tap, U up, D down, M swipe in, H hold, B swipe back), a `pose`, and any of launch, push (negative pulls), selfPush, swap, after, knock, fx, hit. `on: 1` lets them keep going. If one `seq` begins another, the short one flows into the long one. The first two are open, `route2` and `route3` open two more each (`ROUTE_SKILL` in sim.js).
@@ -104,7 +99,7 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 - **Clay** is `clay()` in rigs.js, one shader on every body. The twelve a second hold is in `frame`. If a hit ever feels late, look at `fresh` first.
 
 ## Adding a fighter
-1. Write its rule, its two answers, its six combos, its up and down attacks and its counter in DESIGN.md. If the counter leads to the same follow up as someone else's, think again.
+1. Write its rule, its two answers, its one string and its effect, its immunities and its counter in DESIGN.md. If the counter leads to the same follow up as someone else's, think again.
 2. Add an entry to `cast.js` with hooks for the rule and four own skills: the rule bent, a special changed, the counter changed, the payoff. Add the id to `ORDER`. Add a test for the rule and run the table.
 3. Reuse a body or extend `Doll` in `rigs2.js`. A rig needs `pose(p, dt)`, a `head` anchor and a `hand` anchor. Gear then works by itself. Add its hat position to `HAT`.
 4. Add its poses. Missing keys fall back to idle, so it moves on day one.
@@ -119,19 +114,13 @@ The bodies are drawn in code so the movement could be settled first. When models
 - The Tofu must match his own game in `satellites/tofu`: cream block, two dot eyes.
 - Order: Goose first. She has the clearest silhouette and the longest neck, so she shows every mistake.
 
-## The hat fight: what a new player sees first
-Goose against a Vending Machine in a Party Hat. Opens by itself on a first visit, or from the gold button on the menu. `bout`, `boutTick`, `boutEvents` and `TIP` in game.js.
-- Five hits in a row and she steals the hat. It flies across (`fly` in view.js) and brings a bar of power (`taken` in gear.js: 100 off the victim, 100 to the thief).
-- The machine waits for that, or 40 seconds. About four seconds later it rocks, then falls on her. That one cannot be blocked.
-- Then Rematch, Swap sides, or **Tell Stephen how it went**, which opens the phone's share sheet with test notes. Nothing is sent by the page itself.
-- The rival is soft here on purpose: 80% health, 70% attack, lowest AI. A scripted beginner who only taps steals the hat in about 2 seconds of contact and wins in about 40.
-- The timing ring fades as a player lands clean links. Pause has Ring off, fades or always.
-- **What to learn from five people:** did they notice the hat move, did they laugh when it fell, and did they press Rematch without being asked.
-
-## Decided 30 Dec
-- **Hold at twelve fighters until one fight is great.** No new characters, no collecting, no areas yet.
-- A new name. A public test on his site for about five people.
-- Taken from Astra's review: smaller timing bonus, a ring that fades, a real reward for stealing gear. Leaning, not decided: one assist per fight, signature on the second copy or by mastering the fighter's trick, bonds whole at one star.
+## Stephen's direction, 30 Dec, after playing it. This wins over anything older in these files
+- **Stay close to Contest of Champions.** Stop adding. The hat fight is gone, and so are the crowd meter, the timing ring, the down attack, the aiming stick and the input trail in fights. Take six (`32c9518b`) has them if they are ever wanted.
+- **Always sideways**, fight filling the screen, health and power along the top edge, specials down the left edge. Held upright or rotation locked, the page turns itself (`turned`, `spot`, `VW`, `VH` in game.js). Never read `innerWidth` or `clientX` anywhere else.
+- **One string per fighter with an UP in it** that sets off their effect: tap, tap, UP, tap. An up is blocked by the same block as anything else. Whether up stays at all is still his call.
+- **Immunities that make sense from who the character is** (`NATURE` in combos.js). Shock and Poison were added so there is something to be immune to.
+- **He finds the Goose and the Vending Machine random and pointless.** He wants relevance. The proposal in front of him is legends everyone already knows, keeping Medusa, the Horseman, Bigfoot and Rasputin. **Not decided. Build no new fighter until he answers.**
+- Hold at twelve until one fight is great. The name has to change. He has not said yes to going live, so nothing goes on main.
 
 ## Build order. Do not skip gate 1
 1. **Feel on his phone.** Real frame rate first, aim for 60. Then `T.parry`, `T.evade`, `T.dashV`, the hold time (160 ms in game.js), swipe length (26 px), and how long a counter holds the fight (`len`, 40 to 52 ticks). **Gate: he says it moves right.**

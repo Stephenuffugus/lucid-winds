@@ -1,5 +1,7 @@
 # Brouhaha (working title)
 
+> **30 Dec, take seven: simplified toward Contest of Champions at Stephen's request.** One effect combo per fighter with an UP in it, immunities, always landscape. No crowd meter, timing ring, down attack or aiming stick. Where this file says otherwise, `HANDOFF.md` wins.
+
 A goofy one on one fighter where anyone from any story can settle it in the same fairground ring. Fast to learn with two thumbs. Deep because every fighter breaks one rule and every break has an answer.
 
 **His words, 29 Dec 2026.** "look at the exact mechanics of, special abilities, counters, damage system, and see how all of Marvel's contest of champions functions to use as a basis for a game that's a little more goofy." "a super smash cross universe fighter but kind of like mcoc. Every fighter would be totally unique and we would keep expanding the roster regularly and adding stories and monthly quests." "create the skeletons and make sure that the physics and the movement and everything move really well." "three bars of power ... three special attacks. The third ones like an unstoppable one ... Maybe we're going to have equipment instead of relics. I think that could be cool or we'll see what happens."

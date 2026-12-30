@@ -1,5 +1,7 @@
 # Brouhaha game plan
 
+> **30 Dec, take seven: simplified toward Contest of Champions at Stephen's request.** One effect combo per fighter with an UP in it, immunities, always landscape. No crowd meter, timing ring, down attack or aiming stick. Where this file says otherwise, `HANDOFF.md` wins.
+
 **Team copy, 30 Dec 2026.** Stephen's live version is his private doc "Brouhaha game plan". Only the combo section is built. **Astra's review is back. Stephen decided on 30 Dec: hold at twelve fighters and make one fight great first (the hat fight, see `HANDOFF.md`). Do not build collecting, stars, areas or new fighters yet.** Everything outside Combos is a proposal.
 
 Yes to leveling, stars, teams and collecting, with one rule on top: there is only one version of each fighter, and every one of them can reach the top. Nobody ever pulls a useless one star.

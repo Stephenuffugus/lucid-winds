@@ -5,11 +5,11 @@ import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove,
 export const both = (w, f, o, v) => { const p = Math.min(o.pw, v); power(w, o, -p); power(w, f, p); };
 
 export const CAST = {
-  pigeons: { name: 'The Pigeons', kind: 'Brain', rig: 'flock', hp: 735, atk: 12.69, armor: 0, wide: .8, spd: 1.06, dash: 1.1, color: '#7c8fa6',
+  pigeons: { name: 'The Pigeons', kind: 'Brain', rig: 'flock', hp: 695, atk: 12.17, armor: 0, wide: .8, spd: 1.06, dash: 1.1, color: '#7c8fa6',
     rule: 'They learn', ruleLine: 'Keep using a move and they learn it, then dodge it when it counts. Mix it up or swing at nothing.',
     on: {
       start: (w, f) => { f.mem.know = {}; },
-      dodge: (w, f, a, m) => { const K = f.mem.know, k = a.mk, need = k === 'L' ? 8 : k === 'U' || k === 'D' ? 4 : 2; if (a.done && m.cost) return false;
+      dodge: (w, f, a, m) => { const K = f.mem.know, k = a.mk, need = k === 'L' ? 8 : k === 'U' ? 4 : 2; if (a.done && m.cost) return false;
         K[k] = (K[k] || 0) + 1; if (K[k] <= need) return false; K[k] = f.own.a ? need - 1 : 0; if (f.own.d) power(w, f, 25); emit(w, 'learned', f); return true; } },
     counter: { name: 'Plot Twist', line: 'There is nobody there. Then there are forty of them, behind you, with your power.', len: 46, at: 26, run: (w, f, a, s) => { swap(w, f, a); both(w, f, a, (f.own.c ? 70 : 40) * s); addFx(w, f, 'sharp', 240); a.st = 'hit'; a.dur = 40 * s | 0; a.t = 0; } },
     own: [
@@ -22,7 +22,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Statue Treatment', su: 16, hits: [0, 5, 10, 15, 20, 25, 30, 40], rc: 20, reach: 2.4, step: 2.2, dmg: .95, push: .1, stop: 2, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 260, p: .3 }] },
       s3: { cost: 3, name: 'The Plan', len: 170, hits: [104, 130], dmg: 6.8, knock: 1, stop: 0, fx: [{ k: 'powerlock', t: 480 }] } } },
 
-  medusa: { name: 'Medusa', kind: 'Spook', rig: 'gorgon', hp: 1210, atk: 18.42, armor: 20, wide: .9, spd: 1, color: '#3f9a6b',
+  medusa: { name: 'Medusa', kind: 'Spook', rig: 'gorgon', hp: 1115, atk: 17.44, armor: 20, wide: .9, spd: 1, color: '#3f9a6b',
     rule: 'Don\'t look', ruleLine: 'Every hit you block turns you a little to Stone. Three and you freeze. Hop back to shake one off.',
     on: {
       guarded: (w, f, o) => { petrify(w, f, o, 1); },
@@ -39,7 +39,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Bad Hair Day', su: 18, hits: [0, 6, 12, 18, 24, 34], rc: 22, reach: 2.6, step: 1.2, dmg: 1.2, push: .08, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .5 }] },
       s3: { cost: 3, name: 'Garden Statue', len: 172, hits: [70, 128], dmg: 6.4, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }] } } },
 
-  grandma: { name: 'Grandma', kind: 'Brain', rig: 'granny', hp: 1105, atk: 16.44, armor: 10, wide: .8, spd: .95, dash: .95, color: '#c96f9b',
+  grandma: { name: 'Grandma', kind: 'Brain', rig: 'granny', hp: 1245, atk: 17.9, armor: 10, wide: .8, spd: .95, dash: .95, color: '#c96f9b',
     rule: 'Guilt', ruleLine: 'Hitting her fills the guilt meter. When it is full she takes a whole bar of your power and you feel Weak about it.',
     on: {
       start: (w, f) => { f.mem.guilt = 0; },
@@ -56,7 +56,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Knitting', su: 22, hits: [0, 10, 20, 34], rc: 22, reach: 3.4, dmg: 1.7, push: -.25, stop: 5, hs: 32, fx: [{ k: 'powerlock', t: 300 }], hit: (w, a, d, last) => { if (last) stun(w, d, 70); } },
       s3: { cost: 3, name: 'Sunday Dinner', len: 176, hits: [74, 92, 134], dmg: 4.5, knock: 1, stop: 0, fx: [{ k: 'weak', t: 480, n: 2 }], hit: (w, a) => heal(w, a, a.max * .025) } } },
 
-  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 1125, atk: 18.02, armor: 20, wide: .8, spd: .98, color: '#e0782a',
+  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 1010, atk: 16.72, armor: 20, wide: .8, spd: .98, color: '#e0782a',
     rule: 'Loses his head', ruleLine: 'His ender throws it. On the floor it bites your ankles, he hits harder, and he cannot see what is coming. Fight away from it.',
     on: {
       start: (w, f) => { f.mem.head = null; f.mem.bite = 0; },
@@ -76,7 +76,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Hoofbeats', su: 24, hits: [0, 8, 16, 28], rc: 22, reach: 5, dmg: 1.8, push: .5, stop: 5, hs: 28, knock: 1, fx: [{ k: 'crack', t: 300, p: .6 }] },
       s3: { cost: 3, name: 'Midnight Ride', len: 168, hits: [76, 122], dmg: 7, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
 
-  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1080, atk: 16.11, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
+  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1325, atk: 18.56, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
     rule: 'Out of focus', ruleLine: 'Every hop back leaves him blurry. The next hit goes straight through him, and nobody can counter what they cannot see. Heavies are always in focus.',
     on: {
       dodge: (w, f, a, m) => { if (!(f.blur > 0) || m.breaks || (a.done && m.cost)) return false; f.blur = f.own.d ? Math.min(f.blur, 70) : 0; if (f.own.d && !f.mem.twice) f.mem.twice = 1; else { f.mem.twice = 0; f.blur = 0; } return true; },
@@ -93,7 +93,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Right Through Camp', su: 18, hits: [0, 9, 18, 28], rc: 22, reach: 1.7, step: 2.8, dmg: 1.9, push: 1.1, stop: 5, hs: 28, knock: 1 },
       s3: { cost: 3, name: 'Tree Hugger', len: 166, hits: [96], dmg: 14, knock: 1, stop: 0, push: 5, fx: [{ k: 'crack', t: 480, n: 2 }] } } },
 
-  mime: { name: 'The Mime', kind: 'Trickster', rig: 'mime', hp: 1060, atk: 17.8, armor: 0, wide: .75, spd: 1.08, color: '#4a4a5e',
+  mime: { name: 'The Mime', kind: 'Trickster', rig: 'mime', hp: 970, atk: 16.67, armor: 0, wide: .75, spd: 1.08, color: '#4a4a5e',
     rule: 'The wall is real', ruleLine: 'Blocking a hit builds an invisible wall. The next blow bounces off it. A heavy smashes it to pieces.',
     on: {
       start: (w, f) => { f.mem.wall = 0; f.mem.rest = 0; },
@@ -112,7 +112,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Trapped In A Box', su: 20, hits: [0, 12, 24, 38], rc: 20, reach: 3, dmg: 1.75, push: .02, stop: 5, hs: 30, knock: 1, fx: [{ k: 'powerlock', t: 330 }] },
       s3: { cost: 3, name: 'Silent Picture', len: 180, hits: [66, 116], dmg: 6.9, knock: 1, stop: 0, fx: [{ k: 'weak', t: 480 }] } } },
 
-  vending: { name: 'Vending Machine', kind: 'Brute', rig: 'machine', hp: 1200, atk: 16.42, armor: 60, wide: 1, spd: .88, dash: .92, color: '#3d7fc4', immune: ['bleed'],
+  vending: { name: 'Vending Machine', kind: 'Brute', rig: 'machine', hp: 1340, atk: 17.71, armor: 60, wide: 1, spd: .88, dash: .92, color: '#3d7fc4',
     rule: 'Free snacks', ruleLine: 'Every eighth hit shakes something loose. Soda gives power, crisps give health, candy gives Fury. Whoever stands on it keeps it.',
     on: {
       start: (w, f) => { f.mem.n = 0; f.mem.items = []; },
@@ -132,7 +132,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Shake Well', su: 24, hits: [0, 6, 12, 18, 24, 34], rc: 22, reach: 4.2, dmg: 1.25, push: .35, stop: 3, hs: 26, knock: 1, start: (w, f) => power(w, f, 12) },
       s3: { cost: 3, name: 'Do Not Rock', len: 160, hits: [92, 118], dmg: 7.4, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }] } } },
 
-  flamingo: { name: 'Lawn Flamingo', kind: 'Beast', staked: 1, rig: 'flamingo', hp: 1010, atk: 17.28, armor: 0, wide: .75, spd: 1.05, color: '#ef6fa0', immune: ['bleed'],
+  flamingo: { name: 'Lawn Flamingo', kind: 'Beast', staked: 1, rig: 'flamingo', hp: 985, atk: 17, armor: 0, wide: .75, spd: 1.05, color: '#ef6fa0',
     rule: 'One good leg', ruleLine: 'Staked into the ground. It will not go down until you have bent it three times, and it springs back Sharp every time.',
     on: {
       start: (w, f) => { f.mem.stand = f.own.a ? 4 : 3; f.mem.re = 0; },

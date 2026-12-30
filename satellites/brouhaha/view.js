@@ -7,7 +7,7 @@ import './rigs2.js';
 import './poses2.js';
 import { SHOWS } from './shows.js';
 const lerp = (a, b, t) => a + (b - a) * t, R = Math.random, V = (x, y, z) => new THREE.Vector3(x, y, z);
-const FXC = { bleed: 0xd8362f, burn: 0xf47a1f, weak: 0x9a7bd0, crack: 0xa58a6a, healblock: 0x7fae3a, powerlock: 0x4f94c9, fury: 0xe8437a, armor: 0xb9c2c9, regen: 0x5fbf6a, sharp: 0xffd23f, steady: 0xffffff, stone: 0xb5b5ad };
+const FXC = { bleed: 0xd8362f, burn: 0xf47a1f, shock: 0x4fd0ff, poison: 0x7ac74f, weak: 0x9a7bd0, crack: 0xa58a6a, healblock: 0x7fae3a, powerlock: 0x4f94c9, fury: 0xe8437a, armor: 0xb9c2c9, regen: 0x5fbf6a, sharp: 0xffd23f, steady: 0xffffff, stone: 0xb5b5ad };
 export const fxColor = k => '#' + FXC[k].toString(16).padStart(6, '0');
 
 export class View {
@@ -99,7 +99,7 @@ export class View {
     this.fly(dt, w); this.camera(dt, w, menu); this.r.render(this.s, this.cam);
   }
   camera(dt, w, menu) {
-    const C = this.c, [a, b] = w.f, mid = (a.vx + b.vx) / 2, asp = this.w / this.h, tan = Math.tan(this.cam.fov * Math.PI / 360), port = asp < 1; let span = Math.max(port ? 3.5 : 5, Math.abs(a.vx - b.vx) + (port ? 2.6 : 3.2)), G, k = 7; if (menu) span = Math.max(3.8, menu.span); const z = Math.max(span / 2 / (tan * asp), port ? 0 : 5.4 / 2 / tan * .78);
+    const C = this.c, [a, b] = w.f, mid = (a.vx + b.vx) / 2, asp = this.w / this.h, tan = Math.tan(this.cam.fov * Math.PI / 360), port = asp < 1; let span = Math.max(port ? 3.5 : 4.6, Math.abs(a.vx - b.vx) + (port ? 2.6 : 2.7)), G, k = 7; if (menu) span = Math.max(3.8, menu.span); const z = Math.max(span / 2 / (tan * asp), port ? 0 : 4.7 / 2 / tan * .74);
     if (w.cine && w.cine.t < w.cine.m.hits[0] - 26 && w.cine.t > 2) { const f = w.f[w.cine.i], n = port ? 1.5 : 1; G = { x: f.vx + f.dir * 1.5 * n, y: 1.45, z: 3.5 * n, tx: f.vx + f.dir * .1, ty: 1.35, tz: 0 }; k = 11; }
     else if (w.cine) { const o = w.f[1 - w.cine.i]; const q = lerp(w.f[w.cine.i].vx, o.x, port ? .62 : .75), zz = port ? z * 1.16 : z * .98; G = { x: q * .85, y: 1.2, z: zz, tx: q, ty: port ? 2.1 : 1.6, tz: 0 }; k = 12; }
     else { const p = this.calm ? 0 : C.punch * .06; G = { x: mid * .86, y: 1.75 + z * .02, z: z * (1 - p), tx: mid, ty: menu ? menu.ty : port ? 1.85 : 1.38, tz: 0 }; if (menu && menu.dx) { G.x += menu.dx; G.tx += menu.dx; } if (w.over && w.t - w.over.t > 40 && !menu) { const f = w.f[w.over.win]; G.x = f.vx + f.dir * .8; G.tx = f.vx; G.z = z * .72; k = 3; } }
