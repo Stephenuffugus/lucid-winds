@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>The One</title>
+    <meta
+      name="description"
+      content="A deck-building race for heroes pulled out of time. Buy cards that react to each other, beat bosses, and weave the fate that holds."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#5a1522" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="/dev-gate.js"></script>
+    <!-- workbench gate: take out when it graduates -->
+    <script>
+      /* Sky Wolf Studio embed protocol, from NEW_SATELLITE_BRIEF.md */
+      (function () {
+        var SWS_EMBED = /[?&]embed=1(&|$)/.test(location.search);
+        window.SWS_EMBED = SWS_EMBED;
+        window.SWS_EXIT = function () {
+          if (SWS_EMBED && parent !== window) {
+            try {
+              parent.postMessage({ sws: "close" }, "*");
+            } catch (e) {}
+            return;
+          }
+          location.href = "https://lucidwinds.com/portal/";
+        };
+        if (SWS_EMBED && parent !== window) {
+          try {
+            parent.postMessage({ sws: "ready" }, "*");
+          } catch (e) {}
+        }
+      })();
+    </script>
+    <script src="/music-unlocks.js" defer></script>
+  </head>
+  <body>
+    <main id="start">
+      <div class="poster">
+        <div class="ray"></div>
+        <div id="cast"></div>
+        <h1>The One</h1>
+      </div>
+      <p>You stand outside of time, where every life is a thread. Pull the ones you want and weave the fate you want to see.</p>
+      <button class="btn go" id="resume" style="width: 100%; margin: 6px 0 2px" hidden>Pick up where you left off</button>
+      <h2 style="font-size: 22px; margin: 8px 0 6px">Pull your first hero out of time</h2>
+      <div class="pick" id="picks"></div>
+      <div id="recd" hidden></div>
+      <details class="fold" id="opt">
+        <summary>Game options</summary>
+        <div class="row">
+          <span>Rivals</span>
+          <div class="seg" id="nr"></div>
+        </div>
+        <div class="row">
+          <span>Difficulty</span>
+          <div class="seg" id="lv"></div>
+        </div>
+        <label class="row" id="fbr" style="margin-top: 8px"
+          ><span>Final boss</span
+          ><select id="fb"></select
+        ></label>
+      </details>
+      <div class="row"><button class="btn go" id="begin" style="flex: 1">Start weaving</button></div>
+      <div class="row"><button class="btn line" id="rules0">How to play</button><button class="btn line" id="exit">All Sky Wolf games</button></div>
+      <p style="font-size: 14px">
+        Playtest build with stand-in art. Icons from <a href="CREDITS.md" style="color: inherit">game-icons.net</a> (CC BY 3.0).
+      </p>
+    </main>
+    <main id="game" hidden>
+      <div class="hd">
+        <div class="top" id="top"></div>
+        <button id="bm" aria-label="Menu"></button>
+      </div>
+      <div class="bar2"><span id="rd"></span><button id="tl"></button><button id="ev" hidden></button></div>
+      <div id="mk">
+        <div id="final" hidden></div>
+        <div id="lanes"></div>
+      </div>
+      <div id="hrow">
+        <button id="strip" aria-label="Your hero"></button><button id="kit"></button><button class="pile" id="pdeck"></button
+        ><button class="pile" id="pdis"></button>
+      </div>
+      <div id="tray">
+        <div class="th"><button id="sets" hidden aria-label="What is working for you"></button></div>
+        <div id="hand"></div>
+      </div>
+    </main>
+    <section id="heroP" hidden>
+      <h2><span id="hb">Your hero</span><button id="hx">Close</button></h2>
+      <div id="board"></div>
+      <div class="sum" id="sum"></div>
+      <p id="hp1"></p>
+      <div class="places" id="places"></div>
+      <div class="stay">
+        <b>What can stay out in front of you</b
+        ><span>2 weapons, 2 pieces of armor and 2 places. They work every turn until something knocks them off.</span
+        ><span
+          >Put down a third place and your oldest one goes to your discard pile. Put on a third weapon or armor and you pick which one comes
+          off.</span
+        ><span>Allies, items and deeds are used once, then go to your discard pile.</span>
+      </div>
+      <div class="row" style="justify-content: center"><button class="btn line" id="ls">Last Stand</button></div>
+    </section>
+    <div id="dock" hidden>
+      <div id="turn">
+        <div class="n"><b id="pow"></b><span>power</span></div>
+        <div class="n"><b id="str"></b><span>attack</span></div>
+        <div class="n"><b id="atk"></b><span id="atl">attacks</span></div>
+        <button class="btn sm" id="basic"></button><button class="btn go" id="all"></button><button class="btn go" id="end">End turn</button>
+      </div>
+      <div id="watch" hidden>
+        <div id="cap" aria-live="polite"></div>
+        <button class="btn line" id="fast"></button><button class="btn go" id="skip">Skip</button>
+      </div>
+    </div>
+    <div id="peek" hidden></div>
+    <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+    <div id="toast" aria-live="polite"></div>
+    <script src="icons.js"></script>
+    <script src="engine.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>
