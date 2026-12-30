@@ -4,7 +4,9 @@ A goofy one on one fighter where anyone from any story can settle it in the same
 
 **His words, 29 Dec 2026.** "look at the exact mechanics of, special abilities, counters, damage system, and see how all of Marvel's contest of champions functions to use as a basis for a game that's a little more goofy." "a super smash cross universe fighter but kind of like mcoc. Every fighter would be totally unique and we would keep expanding the roster regularly and adding stories and monthly quests." "create the skeletons and make sure that the physics and the movement and everything move really well." "three bars of power ... three special attacks. The third ones like an unstoppable one ... Maybe we're going to have equipment instead of relics. I think that could be cool or we'll see what happens."
 
-**Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, the ink look, the opening four, the five kinds, the nine pieces of gear, every number.
+**His notes on the first build, 30 Dec 2026.** "the three specials need to be on the left side so it's easy to reach ... swipe left to dash back, swipe forward to do a medium dash attack that will go to the opponent. Now this can be beaten by a quick tap on the right side which is a light attack. Holding the left side is blocking. We want a skill tree and one of the main skills everyone will want to unlock right away will be a parry which will stun the opponent or slip or something to create an opening or counter attack them which could be cooler. Mcoc is kind of monotonous with parry attack over and over. Different characters have different abilities and different types of combos and we can get better than them easily here with more diversity. We can get really cool with the camera work on counters ... look at how pros make fighting games like tekken and street fighter. I love claymation too."
+
+**Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, specials on the left, the swipe controls, a skill tree with the counter first, different counters and combos per fighter, camera work on counters, claymation as the direction, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, the opening four, what each counter and combo does, the other eleven skills, the crowd, the five kinds, the nine pieces of gear, every number.
 
 ## Four rules that hold the game together
 1. **One rule each.** A fighter ships only if you can say its rule in one sentence and it changes how you fight it. If two rules sound alike, cut one.
@@ -12,16 +14,46 @@ A goofy one on one fighter where anyone from any story can settle it in the same
 3. **Hands before stats.** A good player on a bad matchup should win. Kind advantage is 20%, never 200%.
 4. **The joke is in the move, not the text.** If it is not funny with the sound and words off, animate it again.
 
+## Why it is not parry, attack, parry, attack
+That loop happens when one answer is always best and always looks the same. Five things break it here.
+1. **Every counter leads somewhere different.** So what you do next is a different skill for each fighter.
+2. **Counters are strong, not free.** Hits after one land at 65% until you learn Encore, and repeating it shortens the opening. Street Fighter 6 halves damage after a perfect parry for the same reason.
+3. **Three combos per fighter, and each one asks a question:** pull them in, get out safely, or put them in the air.
+4. **Launch, juggle, wall.** Tekken's shape: a launcher, a few hits, an ender, and a bonus if you got them to the boards. Ours is capped at two hits in the air and one wall hit, so nobody watches for ten seconds.
+5. **The crowd.** Something new warms them up, and a warm crowd fills your bars faster. The same trick a third time gets "Seen it", hits 20% softer and cools them off.
+
+| | Counter | What it opens |
+| --- | --- | --- |
+| Rasputin | **Not Today:** catches it and stares | A long stun. Take your time |
+| Goose | **Duck:** under, behind, bite | You have swapped sides and they face the wrong way |
+| Tofu | **Boing:** sinks in, springs back | They hit the boards. Run after them |
+| Raccoons | **Wrong Raccoon:** an empty coat, then ankles | They are in the air and you have their power |
+
+| | First combo (open) | Second | Third |
+| --- | --- | --- | --- |
+| Rasputin | Coffin Nail: tap tap swipe right. Launches | Long Goodbye: tap tap swipe left. Weakens and backs off | The Toast: tap swipe right hold. Slams and heals him |
+| Goose | Neck Hook: tap tap swipe right. Drags them in, keep going | Flap Off: tap tap swipe left. Bleeds and leaves | Up You Go: tap tap hold. Launches |
+| Tofu | Bounce House: tap swipe right. Launches | Rebound: tap tap swipe left. Springs off, comes straight back | Paperweight: tap tap hold. Cracks armor, gains armor |
+| Raccoons | Ankle Business: tap tap swipe right. Trips them into the air | Switcheroo: tap tap swipe left. Swaps sides | Group Effort: tap swipe right hold. Throws them at the boards |
+
+## Skill tree
+One point to start, so the first choice is Counter. A win pays 2, 3 or 4 points by level, a loss pays 1, and all points can be taken back for free. The tree is shared, but Counter and the two combo skills mean something different on every fighter.
+- **Feet:** Slippery, Rubber Soles, Encore
+- **Hands:** Second Combo, Third Combo, Keep It Up, Wall Work
+- **Nerve:** Showman, Warmed Up, Thick Skull, Last Laugh
+
+Later: one node per fighter that bends their own rule.
+
 ## The fight
 | You do | It does | Beaten by |
 | --- | --- | --- |
 | Tap right | Light. Up to five links, the fifth is always an ender that knocks down | Block |
-| Swipe right thumb | Dash in and hit. The opener | A light thrown as they come in (Caught, +35%) |
+| Swipe right, either thumb | Dash in and hit. The opener | **A tap.** It reaches a charging fighter first (Caught, +35%) |
 | Hold right, let go | Heavy. Breaks a block and stuns | Any fast hit while it charges |
 | Hold left | Block. Takes 18% of a hit, 40% of a special | Heavy |
-| Press left just before the hit | Parry. Stuns them 1.3 seconds. Window 8 ticks (0.13 s) | Specials and heavies cannot be parried |
-| Swipe left thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
-| 1, 2, 3 | Spend one, two or three bars. 1 and 2 cancel out of any landed hit | 1 and 2: block or dodge. **3: nothing** |
+| Press left just before the hit | Without the skill: a clean block, no damage. With it: your counter. Window 8 ticks (0.13 s) | Specials and heavies cannot be countered |
+| Swipe left, either thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
+| 1, 2, 3, stacked by the left thumb | Spend one, two or three bars. 1 and 2 cancel out of any landed hit | 1 and 2: block or dodge. **3: nothing** |
 
 Two blows on the same tick clash and both slide back. Mashing block does not parry: letting go locks the parry for 22 ticks.
 
@@ -61,12 +93,11 @@ Picked because their skeletons share almost nothing, so the rig system is proven
 | **The Tofu** | Brute | Soaks the first debuff as a flavor and hands it back | Belly Flop: Cracked | Chili Dip: seasons itself, spits fire | Extra Firm: becomes very large, sits down |
 | **Three Raccoons** | Trickster | One falls out at 2/3 and at 1/3 health. Shorter, faster, and the loose ones throw trash | Bin Day: three thrown things | Many Small Hands: takes power, wipes buffs | Dumpster |
 
-**Why the matchups work** (measured, see HANDOFF)
-- Goose beats Raccoons 3 in 4. Kind advantage, and a fast body to punish the coat.
-- Raccoons beat Tofu 7 in 10. Kind advantage, and they wipe its armor.
+**Why the matchups work** (bots with every skill, see HANDOFF)
+- Goose beats Raccoons about 3 in 4. Kind advantage, and a fast body to punish the coat.
+- Raccoons beat Tofu about 7 in 10. Kind advantage, and they wipe its armor.
 - Tofu beats Goose and Rasputin. It cannot bleed, and it eats his first curse.
-- Rasputin beats Goose. She steals his Fury but still has to put him down three times.
-- **Garlic Bread** (enders Heal block) adds about 15 points against Rasputin with anyone: Goose 29 to 44, Tofu 53 to 68, Raccoons 51 to 67. That is a gear answer working without deciding the fight.
+- **Garlic Bread** (enders Heal block) is the gear answer to Rasputin. Before this round it was worth about 15 points against him. Measure it again.
 
 ## Equipment
 Three slots: hand, head, pocket. It shows on the fighter, it is always a joke, and it changes a decision more than a number. The goose can take it off you mid fight and wear it.
@@ -113,11 +144,13 @@ The rest of the 30 names he was shown are in reserve. Brain has nobody in the op
 **Money, to settle later.** Recommendation: fighters are earned by playing or bought outright, gear is only earned, and there are no random paid boxes. Random paid boxes bring store rules and, in some countries, gambling law. Check both if that ever changes.
 
 ## Look
-**One object:** a wind up toy theatre inside a striped fairground tent.
-- **Line:** plum ink #2A1A2E round everything that fights. Nothing in the crowd or the tent has a line, so the eye always finds the fighters.
-- **Tent** brick #B9443A and faded cream #E9C98F, darker at the foot. **Valance** teal #2F8F83, gold #F2B632. **Sawdust** #DBA65A.
-- **Light:** three flat steps from the left, no gradients on skin.
+**One object:** a claymation fight in a striped fairground tent, shot on a tabletop. Clay is the default now. The first ink outline version is still there: pause, then Try ink look.
+- **Clay:** soft light, thumb dents, faint ridges, slightly uneven colour. The surface is re-pressed twelve times a second, the way real clay changes under an animator's hands.
+- **Twelve poses a second, sixty steps of travel.** The pose holds like stop motion but the body keeps moving and **a new move never waits for its turn**. Guilty Gear Xrd held poses the same way to look hand made. This is what keeps it feeling fast.
 - **Bodies:** soft tubes with noodle limbs that stretch at the end of a punch, and hard little shoes, hats and hands on top.
+- **Tent** brick #B9443A and faded cream #E9C98F, darker at the foot. **Valance** teal #2F8F83, gold #F2B632. **Sawdust** #DBA65A.
+- **Camera:** still while you decide, brave when something lands. Counters cut to one of three shots and never the same one twice running: a swing round them, past the winner's shoulder, or in close. Launches drop to the floor, wall hits slide along the boards. **Never cut while the player has a choice to make.**
 - **Letters:** Alfa Slab One for shouting, Atkinson Hyperlegible for reading. Never under 13 px.
-- **Cyan #7EE0D0 means you did something clever** (parry, dodge, caught). Never use it for anything else.
+- **Cyan #7EE0D0 means you did something clever.** Never use it for anything else.
+- **Next for clay:** mouths and eyelids swapped as whole pieces, sparks and dust as clay lumps and cotton in place of flat shapes, a clay floor, squash that leaves a dent.
 - **Never:** blood, a realistic face, a dark arena, white text with no ink edge.

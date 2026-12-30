@@ -1,6 +1,7 @@
 /* The rival. It sees what a player sees, later than a player would, and forgets on purpose.
    level 0 easy, 1 fair, 2 mean, 3 perfect-ish (for balance sims). */
-import { rng, gap, foe, canSpecial, free } from './sim.js';
+import { rng, gap, foe, canSpecial, free, reeling, routeFor } from './sim.js';
+const PRESS = { L: 'light', M: 'medium', H: 'heavy', B: 'back' };
 const LV = [
   { react: 26, guard: .30, parry: .04, dodge: .10, chain: .80, idle: [50, 120], punish: .30, spec: .30 },
   { react: 17, guard: .46, parry: .14, dodge: .16, chain: .92, idle: [26, 80],  punish: .60, spec: .55 },
@@ -30,14 +31,16 @@ export function makeAI(level, seed) {
       return out;
     }
     if (f.st === 'atk' && f.canc && f.t - f.canc >= 2 && s.last !== f.seq) {
-      s.last = f.seq; const landed = o.st === 'hit' || o.st === 'stun';
+      s.last = f.seq; const landed = reeling(o);
+      if (f.hist.length === 1) { const open = f.def.routes.filter((q, i) => routeFor(f, q.seq) >= 0 && q.seq[0] === f.hist); s.goal = open.length && r() < .72 ? open[r() * open.length | 0].seq : null; }
+      if (landed && s.goal && s.goal.startsWith(f.hist) && r() < L.chain) { out.press = PRESS[s.goal[f.hist.length]]; return out; }
       const n = canSpecial(f, 3) ? 3 : canSpecial(f, 2) && r() < .75 ? 2 : canSpecial(f, 1) && r() < .5 ? 1 : 0;
       if (landed && n && f.chain >= 3 && r() < L.spec) out.press = 's' + n;
       else if (landed ? r() < L.chain : r() < .35) out.press = r() < .3 ? 'medium' : 'light';
       return out;
     }
     if (!free(f) || s.guard) return out;
-    const open = o.st === 'stun' || (o.st === 'atk' && !o.mv.cost && o.t > o.mv.su + o.mv.ac && !f.fxHold);
+    const open = o.st === 'stun' || o.st === 'splat' || o.st === 'air' || (o.st === 'atk' && !o.mv.cost && o.t > o.mv.su + o.mv.ac && !f.fxHold);
     if (open && g < 3.6 && s.open !== o.seq) { s.open = o.seq; if (r() < L.punish) { out.press = g < .8 ? 'light' : 'medium'; return out; } }
     if (--s.wait <= 0) {
       s.wait = span(); const x = r();

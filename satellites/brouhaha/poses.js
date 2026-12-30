@@ -14,6 +14,11 @@ const up = {
   L4w: { hy: .7, lean: .4, bx: -.1, by: .7, twist: .8 }, L4s: { hy: 1.05, lean: -.14, bx: .72, by: 1.98, bz: -.05, twist: -.8, head: -.35, sq: 1.08 },
   Mw: { lean: .5, bx: -.45, by: 1.4, fx: .3, twist: .8 }, Ms: { lean: .62, hx: .24, bx: 1.18, by: 1.36, bz: -.05, twist: -1.1, fx: -.2, fy: 1.2, ffx: .55, fbx: -.5 },
   Ew: { lean: -.34, twist: 1.3, bx: -.72, by: 1.7, hx: -.1, fx: .55, head: .3, ffx: .32, ffy: .22 }, Es: { lean: .58, hx: .32, twist: -1.3, bx: 1.34, by: 1.28, bz: -.1, fx: -.5, fy: 1.5, ffx: .6, fbx: -.52, sq: 1.05 },
+  shovew: { lean: -.1, fx: .1, fy: 1.4, bx: .05, by: 1.35, hy: .82, twist: 0 }, shoves: { lean: .5, hx: .2, fx: 1.15, fy: 1.45, bx: 1.12, by: 1.3, bz: -.05, twist: 0, ffx: .5, fbx: -.5, sq: 1.05 },
+  sweepw: { hy: .62, lean: .3, ffx: -.2, ffy: .1, bx: -.4, by: .8 }, sweeps: { hy: .52, lean: -.35, ffx: 1.25, ffy: .1, fbx: -.2, fx: -.2, fy: .9, bx: -.5, by: .35, head: -.2 },
+  spinw: { hy: .75, twist: 1.6, lean: .2, bx: -.4, by: 1.3 }, spins: { hy: .9, twist: -1.7, lean: .35, hx: .3, bx: .95, by: 1.25, fx: -.6, fy: 1.4, y: .15 },
+  air: { rot: .95, lean: -.35, fx: .7, fy: 1.9, bx: .3, by: 1.95, ffx: .5, ffy: .4, fbx: .1, fby: .28, head: -.5, eye: .15 }, splat: { rot: .12, lean: -.12, hx: -.18, fx: .3, fy: 1.95, fz: -.2, bx: .2, by: 1.9, bz: .3, head: -.5, sq: .9, ffx: .3, ffy: .16, fbx: -.05, fby: .16, eye: .1 },
+  cw: { hy: .84, lean: .02, fx: .72, fy: 1.55, bx: -.15, by: 1.05, head: .1, twist: .9, eye: 1.7 }, cs: { lean: .42, hx: .22, fx: .85, fy: 1.95, bx: .8, by: 1.9, head: .12, eye: 2, sq: 1.08, twist: 0 },
   hit: { lean: -.55, head: -.5, hx: -.12, fx: .6, fy: 1.7, bx: .35, by: 1.6, eye: .15, fbx: -.42, ffx: .3, ffy: .14 }, hit2: { lean: .5, head: .5, hx: -.16, hy: .84, fx: .1, fy: .85, bx: .25, by: .9, eye: .15 },
   stun: { lean: .22, head: .35, fx: .12, fy: .82, bx: .02, by: .8, twist: 0, eye: .5, hy: .86 }, down: { rot: 1.5, y: .2, hx: 0, lean: -.05, fx: .3, fy: 1.95, bx: .1, by: 1.95, ffx: .16, ffy: .1, fbx: -.1, fby: .02, eye: .12, head: -.2 },
   up: { hy: .6, lean: .8, fx: .3, fy: .5, bx: -.1, by: .55, head: -.3 }, win: { fx: .5, fy: 2.35, bx: -.4, by: 2.35, lean: -.08, hy: 1, head: -.25, twist: 0, sq: 1.03 }
@@ -31,6 +36,8 @@ export const POSES = {
     s3w: { lean: -.1, fx: .55, fy: .7, bx: -.5, by: .7, head: .5, eye: .1 }, s3s: { lean: .1, fx: .8, fy: 2.2, bx: .3, by: 2.3, head: -.2, eye: 1.8, sq: 1.1 }, s3b: { lean: .7, hx: .3, fx: 1.2, fy: .7, bx: 1.2, by: .9, eye: 1.8 },
     win: { fx: .15, fy: 1.35, bx: .15, by: 1.5, lean: -.12, head: -.3, eye: 1.7 } }),
   stack: Object.assign({}, up, {
+    cw: { sq: .42, hy: .7, lean: .2, fx: .3, fy: .6, bx: .1, by: .6, head: .7, eye: .1 }, cs: { sq: 1.22, hy: 1.02, fx: .6, fy: 2.3, bx: .1, by: 2.4, lean: .15, y: .12, head: -.2, eye: 1.4 },
+    L1s: { twist: .8, fx: 1.05, fy: 1.7, lean: .2, hx: .1, bx: -.2 }, L2w: { hy: .8, bx: .1, by: .7 }, L2s: { hy: .82, bx: 1.05, by: .85, twist: -.7, lean: .42, hx: .12 }, L3w: { twist: 1.3 }, L3s: { twist: -1.4, bx: 1.05, by: 1.35, fx: 1.0, fy: 1.7, lean: .3, hx: .15 }, L4w: { ffx: .1, ffy: .4, lean: -.1 }, L4s: { ffx: 1.1, ffy: .55, lean: -.3, bx: -.3, by: 1.5 },
     idle: { fx: .4, fy: 1.36, bx: .3, by: 1.2 },
     s1w: { bx: -.6, by: 1.8, fx: -.4, fy: 1.7, lean: -.25 }, s1s: { bx: 1.1, by: 1.6, lean: .35, twist: -.9 }, s1b: { fx: 1.1, fy: 1.6, lean: .35, twist: .9 },
     s2w: { lean: .5, fx: -.2, bx: -.3, hy: .82 }, s2s: { lean: .5, bx: 1.1, by: 1.3, fx: .3, fy: 1.1, twist: -.8, hx: .12 }, s2b: { lean: .5, fx: 1.1, fy: 1.05, bx: .3, by: 1.4, twist: .8, hx: .12 },
@@ -44,6 +51,9 @@ export const POSES = {
     s1w: { nx: -.1, ny: 1.75, head: -.7, puff: 1.35, wx: -.45, wy: 1.25, wo: .3, eye: .3 }, s1s: { nx: 1.25, ny: 1.35, head: -.05, beak: 1.5, puff: .85, lean: .2, wx: -.6, wy: 1.5, wo: .5, eye: 1.5 },
     s2w: { wx: -.5, wy: 1.8, wo: .5, lean: -.4, y: .25, nx: .3, ny: 1.7 }, s2s: { wx: .95, wy: 1.35, wo: 0, wd: -.7, lean: -.25, y: .28, nx: .15, ny: 1.7, beak: .8, ffx: .5, ffy: .3 }, s2b: { wx: .85, wy: .75, wo: .05, wd: .8, lean: -.2, y: .3, nx: .25, ny: 1.65, beak: .4 },
     s3w: { nx: .3, ny: 2.05, head: -.9, beak: 1.4, wx: -.6, wy: 1.7, wo: .6, puff: 1.2 }, s3s: { nx: 1, ny: 1.7, head: 0, beak: 1, wx: .8, wy: 1.5, wo: .1 }, s3b: { nx: .7, ny: 1.85, head: -.2, beak: .5, wx: .7, wy: 1.4 },
+    hookw: { nx: 1.45, ny: 1.2, head: .6, lean: .25, beak: .9 }, hooks: { nx: .15, ny: 1.35, head: .9, lean: -.35, kink: .25, wx: -.3, wy: 1.5, wo: .4, hx: -.15 }, flapw: { wx: -.4, wy: 1.8, wo: .5, hy: .6 }, flaps: { wx: .95, wy: 1.0, wo: 0, lean: -.45, y: .35, ffx: .75, ffy: .45, fbx: .55, fby: .35, nx: .1, ny: 1.75, beak: 1 },
+    air: { rot: 1.1, nx: .1, ny: 1.75, head: -.6, wx: .2, wy: 1.5, wo: .6, ffx: .5, ffy: .3, fbx: .3, fby: .2, eye: .12, beak: 1 }, splat: { rot: .35, hx: -.3, nx: .1, ny: 1.8, head: -.9, wx: -.1, wy: 1.6, wo: .7, ffx: .4, ffy: .3, fbx: .2, fby: .2, eye: .1, beak: 1.2, sq: .85 },
+    cw: { hy: .46, lean: .3, nx: .85, ny: .42, head: .1, eye: 1.4, wx: -.7, wy: .5, wo: .15, sq: .9 }, cs: { nx: 1.4, ny: .9, head: .3, beak: 1.3, lean: .25, hx: .15, wx: -.6, wy: 1.5, wo: .4 },
     hit: { nx: -.35, ny: 1.55, head: -.9, eye: .15, beak: .9, wx: -.1, wy: 1.5, wo: .4, lean: -.4, hx: -.2 }, hit2: { nx: .3, ny: .95, head: 1, eye: .15, beak: .7, wx: -.3, wy: 1.2, wo: .35, hx: -.2, kink: .2 }, stun: { nx: .62, ny: .98, head: .8, eye: .5, wx: -.35, wy: .4, wo: .1, beak: .4 },
     down: { rot: 1.45, y: .36, nx: .35, ny: 1.75, head: -.4, wx: .1, wy: 1.0, wo: .4, ffx: .35, ffy: .12, fbx: .2, fby: .05, eye: .12, beak: .6 }, up: { hy: .5, nx: .5, ny: 1, wx: -.2, wy: .3, wo: .3 }, win: { nx: .25, ny: 1.95, head: -.6, beak: 1, wx: -.2, wy: 1.85, wo: .5 } },
   block: {
@@ -54,20 +64,25 @@ export const POSES = {
     s1w: { sq: .62, fat: .26, eye: .5 }, s1air: { y: 1.5, sq: 1.15, rot: -.7, mouth: 1, eye: 1.4 }, s1s: { rot: -1.4, y: .45, sq: .72, hx: -.35, fat: .2, eye: .2 },
     s2w: { sq: .8, fat: .2, mouth: 0, lean: -.2, eye: .4 }, s2s: { lean: .4, mouth: 2, sq: 1.08, poke: .25, py: .7 }, s2b: { lean: .15, mouth: 1.3, sq: .95 },
     s3w: { sq: 1.1, eye: .3 }, s3s: { sq: .7, fat: .2 }, s3b: { sq: .82, fat: .14, mouth: 1 },
+    shovew: { sq: .75, fat: .25, lean: -.2 }, shoves: { sq: 1.05, fat: .22, lean: .4, hx: .35, mouth: 1 }, popw: { sq: .55, fat: .3 }, pops: { sq: 1.4, y: .15, lean: .15, hx: .2, mouth: 1.1, eye: 1.4 },
+    air: { rot: .9, sq: 1.12, eye: .15, mouth: 1 }, splat: { rot: .1, sq: 1.15, fat: .3, lean: -.1, hx: -.1, eye: .1, mouth: .8 }, cw: { poke: -.62, py: .85, lean: -.3, sq: .9, fat: .2, eye: 1.5, mouth: .8 }, cs: { poke: .95, py: .85, lean: .45, sq: 1.12, hx: .2, mouth: 1.4 },
     hit: { lean: -.55, sq: .92, eye: .15, mouth: .7, twist: .3 }, hit2: { sq: .7, fat: .22, lean: -.15, eye: .15, mouth: .5, twist: -.3 }, stun: { lean: .28, sq: .86, eye: .45, mouth: .35 }, down: { rot: 1.45, y: .42, sq: .86, eye: .12, mouth: .3 }, up: { sq: .7, fat: .2 }, win: { sq: 1.12, y: .1, mouth: 1.2, eye: .6 } }
 };
 /* The live fighter in, the pose name and spring settings out. The one place rules time becomes body time. */
 export function animOf(w, f) {
   const o = w.f[1 - f.i], m = f.mv, t = f.t;
   if (w.cine) { const c = w.cine; if (c.i === f.i) { const h = c.m.hits, n = h.filter(x => c.t >= x - 5).length; return n ? { key: n % 2 ? 's3s' : 's3b', k: 420, z: .55 } : { key: 's3w', k: 120, z: .7 }; } return c.t < c.m.hits[0] ? { key: 'stun', k: 90, z: .6 } : { key: f.st === 'down' ? 'down' : c.t % 16 < 8 ? 'hit' : 'hit2', k: 500, z: .4 }; }
+  if (w.snap) { const c = w.snap, k = w.f[c.i].def.counter; if (c.i === f.i) return c.t < k.at - 3 ? { key: 'cw', k: 520, z: .6 } : c.t < k.at + 13 ? { key: 'cs', k: 1500, z: .5 } : { key: 'idle', k: 180, z: .6 }; if (c.t < k.at) return { key: 'Ms', k: 700, z: .8 }; }
   if (f.st === 'atk') {
     let mk = f.mk; if (mk === 'L') mk = 'L' + (((f.chain - 1) % 4) + 1);
     if (m.cost) { const h = m.hits, a = m.su + h[0], n = h.filter(x => t >= m.su + x - 3).length; if (!n) return f.id === 'tofu' && f.mk === 's1' && t > 9 ? { key: 's1air', k: 190, z: .7 } : { key: mk + 'w', k: 200, z: .75 };
       if (t > m.su + h[h.length - 1] + 11) return { key: 'idle', k: 130, z: .55 }; return { key: h.length > 1 && n % 2 === 0 ? mk + 'b' : mk + 's', k: 760, z: .5 }; }
+    if (mk[0] === 'R') mk = m.pose;
     const su = m.su; if (t < su - 2) return { key: (mk === 'H' ? 'charge' : mk + 'w'), k: 1500, z: .8 };
     if (t < su + m.ac + (m.knock ? 8 : 4)) return { key: mk + 's', k: 1700, z: .55 }; return { key: 'idle', k: 190, z: .55 };
   }
   if (f.st === 'hit') return { key: f.seqHit % 2 ? 'hit2' : 'hit', k: t < 8 ? 900 : 160, z: .5 };
+  if (f.st === 'air') return { key: 'air', k: 150, z: .7 }; if (f.st === 'splat') return { key: 'splat', k: 600, z: .35 };
   if (f.st === 'stun') return { key: 'stun', k: 110, z: .45 };
   if (f.st === 'down' || f.st === 'ko') return { key: 'down', k: 95, z: .55 };
   if (f.st === 'up') return { key: 'up', k: 260, z: .7 };

@@ -1,15 +1,23 @@
 /* The roster. A new fighter is one entry here plus one rig in rigs.js. The core never changes.
    hooks: start, tick, took(x.v), ender, medium, evade, parry, soak(k) returns true to swallow a debuff,
    fatal returns true to refuse to lose. Specials: hits are ticks after su; len is the length of a third. */
-import { addFx, wipe, heal, power, stun, emit, stacks, foe } from './sim.js';
+import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike } from './sim.js';
+/* routes: a fighter's own three combos. seq is L tap, M swipe in, H hold, B swipe back. The first is open from
+   the start, the skill tree opens the rest. on: they can keep hitting after it. pose names the drawing.
+   counter: what a well timed block does. at is the beat it lands on, len the whole thing, s shrinks if repeated. */
 
 export const FIGHTERS = {
-  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 930, atk: 15, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 1010, atk: 15.8, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
       start: (w, f) => { f.mem.lives = 2; },
       fatal: (w, f) => { if (!f.mem.lives) return false; f.mem.lives--; f.hp = Math.round(f.max * .06);
         f.fx = f.fx.filter(e => e.k === 'fury'); addFx(w, f, 'fury', 99999); f.st = 'down'; f.t = 0; f.dur = 58; f.mv = null; f.chain = 0; emit(w, 'revive', f, { left: f.mem.lives }); return true; } },
+    counter: { name: 'Not Today', line: 'Catches it, looks them in the eye, and they forget where they are.', len: 52, at: 34, run: (w, f, a, s) => { stun(w, a, 92 * s); shove(a, .35); } },
+    routes: [
+      { seq: 'LLM', name: 'Coffin Nail', pose: 'L4', launch: .215, push: .35, su: 9, dmg: 1.3, on: 1 },
+      { seq: 'LLB', name: 'Long Goodbye', pose: 'shove', hs: 46, push: .5, selfPush: 1.9, dmg: 1, fx: [{ k: 'weak', t: 360 }] },
+      { seq: 'LMH', name: 'The Toast', pose: 'H', su: 10, dmg: 2.3, knock: 1, push: 1.2, stop: 13, hit: (w, a) => heal(w, a, a.max * .025) }],
     moves: {
       s1: { cost: 1, name: 'The Stare', su: 20, hits: [0], rc: 26, reach: 3.4, dmg: 3.6, push: .1, stop: 8, hs: 30,
         hit: (w, a, d) => { addFx(w, d, 'weak', 420, a); stun(w, d, 62); } },
@@ -18,12 +26,17 @@ export const FIGHTERS = {
       s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
         fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
 
-  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1150, atk: 18, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
+  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1130, atk: 17.8, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
     rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
     on: { ender: (w, f, o) => {
       const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); return emit(w, 'steal', f, { what: b.k }); }
       const g = o.gear.find(e => !e.gone); if (g) { g.gone = 540; f.loot.push({ g: g.g, id: g.id, t: 540 }); return emit(w, 'steal', f, { what: g.g.name }); }
       power(w, o, -14); power(w, f, 14); emit(w, 'steal', f, { what: 'power' }); } },
+    counter: { name: 'Duck', line: 'Goes under it, comes up behind them, and bites.', len: 40, at: 24, run: (w, f, a, s) => { swap(w, f, a); a.st = 'hit'; a.dur = 46 * s | 0; a.t = 0; addFx(w, a, 'bleed', 300, f); strike(w, f, a, .9 * s); } },
+    routes: [
+      { seq: 'LLM', name: 'Neck Hook', pose: 'hook', push: -.95, hs: 38, dmg: 1, reach: 1.7, on: 1 },
+      { seq: 'LLB', name: 'Flap Off', pose: 'flap', selfPush: 2.3, hs: 34, push: .5, dmg: 1.1, fx: [{ k: 'bleed', t: 330, n: 2 }] },
+      { seq: 'LLH', name: 'Up You Go', pose: 'L4', launch: .235, push: .3, su: 8, dmg: 1.2, on: 1 }],
     moves: {
       L: { reach: 1.05, dmg: .76 }, M: { reach: 1.15 },
       s1: { cost: 1, name: 'HONK', su: 15, hits: [0], rc: 22, reach: 3.2, dmg: 3.4, push: 1.4, stop: 10, hs: 34, knock: 1,
@@ -38,6 +51,11 @@ export const FIGHTERS = {
       tick: (w, f) => { if (f.mem.dry > 0) f.mem.dry--; if (f.mem.flavor && --f.mem.left <= 0) { f.mem.flavor = null; f.mem.dry = 180; emit(w, 'dry', f); } },
       ender: (w, f, o) => { if (f.mem.flavor) addFx(w, o, f.mem.flavor, 270, f); },
       medium: (w, f, o) => { if (f.mem.flavor) addFx(w, o, f.mem.flavor, 180, f); } },
+    counter: { name: 'Boing', line: 'Sinks in, then springs back and sends them into the boards.', len: 42, at: 25, run: (w, f, a, s) => { strike(w, f, a, 1.1 * s); if (a.st !== 'ko') launch(w, a, .13, 5.2 * s); } },
+    routes: [
+      { seq: 'LM', name: 'Bounce House', pose: 'pop', launch: .22, push: .3, su: 9, dmg: 1.1, on: 1 },
+      { seq: 'LLB', name: 'Rebound', pose: 'shove', selfPush: 2.2, hs: 44, push: .7, dmg: 1, rc: 12, after: 'dash' },
+      { seq: 'LLH', name: 'Paperweight', pose: 's1', su: 11, dmg: 2.2, knock: 1, push: .6, stop: 14, fx: [{ k: 'crack', t: 360 }, { k: 'armor', t: 360, self: 1 }] }],
     moves: {
       L: { dmg: .84 }, E: { dmg: 1.7 },
       s1: { cost: 1, name: 'Belly Flop', su: 26, hits: [0], rc: 24, reach: 1.5, step: 2.4, dmg: 4.3, push: .7, stop: 13, hs: 34, knock: 1, fx: [{ k: 'crack', t: 420, n: 2 }] },
@@ -54,6 +72,11 @@ export const FIGHTERS = {
       tick: (w, f) => { if (f.mem.n > 2 || w.over) return; if (--f.mem.cd > 0) return; const o = foe(w, f);
         if (f.mem.cd === 0) { f.mem.kind = ['weak', 'bleed', 'crack'][w.rand() * 3 | 0]; return emit(w, 'lob', f, { fx: f.mem.kind }); }
         if (f.mem.cd <= -30) { f.mem.cd = f.mem.n === 2 ? 420 : 300; if (o.st === 'block' || o.st === 'back' || o.st === 'down' || o.st === 'up') emit(w, 'lobmiss', o); else { addFx(w, o, f.mem.kind, 240, f); emit(w, 'lobhit', o); } } } },
+    counter: { name: 'Wrong Raccoon', line: 'They grab an empty coat. Everyone else grabs their ankles.', len: 48, at: 30, run: (w, f, a, s) => { const p = Math.min(a.pw, 30 * s); power(w, a, -p); power(w, f, p); strike(w, f, a, .5 * s); if (a.st !== 'ko') launch(w, a, .19 * Math.sqrt(s), .3); } },
+    routes: [
+      { seq: 'LLM', name: 'Ankle Business', pose: 'sweep', launch: .165, push: .2, dmg: 1, on: 1 },
+      { seq: 'LLB', name: 'Switcheroo', pose: 'spin', swap: 1, hs: 42, push: .1, dmg: 1.1, on: 1, hit: (w, a, d) => { power(w, d, -12); power(w, a, 12); } },
+      { seq: 'LMH', name: 'Group Effort', pose: 's2', su: 9, dmg: 1.9, knock: 1, push: 3.4, stop: 13 }],
     moves: {
       M: { reach: 1.05 },
       s1: { cost: 1, name: 'Bin Day', su: 18, hits: [0, 8, 16], rc: 20, reach: 4, dmg: 1.45, push: .15, stop: 4, hs: 28, knock: 1, fx: [{ k: 'crack', t: 360, p: .7 }] },

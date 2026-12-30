@@ -12,7 +12,21 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) =>
 export const INK = 0x2a1a2e;
 const ramp = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-export const toon = (c, o) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap: ramp }, o));
+/* Two looks from one set of bodies. ink: three flat steps of light and a plum outline.
+   clay: soft light, thumb dents and fine ridges pressed into the surface, re-pressed twelve times a second
+   the way real clay changes under an animator's hands. Change look.clay, then rebuild the fighters. */
+export const look = { clay: true }, boil = { value: 0 };
+const NOISE = `varying vec3 vC; uniform float uBoil;
+float hh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float nn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float dent(vec3 p){vec3 q=p+uBoil*.013;float big=nn(q*6.5+uBoil*.21),m=smoothstep(.6,.85,nn(p*4.+7.));float ridge=sin(length(p.xy-floor(p.xy*3.+.5)/3.)*150.+nn(p*9.)*5.);return big*.03+nn(q*19.)*.007+ridge*m*.0007;}
+`;
+function clay(m, lite) { m.customProgramCacheKey = () => 'clay' + (lite ? 1 : 0); /* lite is for the crowd: one noise lookup in place of five */ m.onBeforeCompile = s => { s.uniforms.uBoil = boil;
+  s.vertexShader = 'varying vec3 vC;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = position;');
+  s.fragmentShader = NOISE + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .9 + .2 * nn(vC * 5. + 3.);')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 e = -vViewPosition, sx = dFdx(e), sy = dFdy(e), r1 = cross(sy, normal), r2 = cross(normal, sx); float h = ${lite ? 'nn(vC * 7. + uBoil * .21) * .035' : 'dent(vC)'}, dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2)); }`); }; return m; }
+export const toon = (c, o, lite) => look.clay ? clay(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .68, metalness: 0 }, o)), lite) : new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap: ramp }, o));
 const inkMat = {};
 export function ink(w) {                         // the outline: the same mesh, swollen, inside out
   return inkMat[w] || (inkMat[w] = Object.assign(new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }), {
@@ -20,7 +34,7 @@ export function ink(w) {                         // the outline: the same mesh, 
     onBeforeCompile: s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${w.toFixed(4)};`); } }));
 }
 export function solid(geo, mat, w = .028) { const m = new THREE.Mesh(geo, mat); m.castShadow = true;
-  if (w) { const o = new THREE.Mesh(geo, ink(w)); m.add(o); m.ink = o; } return m; }
+  if (w && !look.clay) { const o = new THREE.Mesh(geo, ink(w)); m.add(o); m.ink = o; } return m; }
 export const ball = (r, c, x = 0, y = 0, z = 0, w) => { const m = solid(new THREE.SphereGeometry(r, 16, 12), c.isMaterial ? c : toon(c), w); m.position.set(x, y, z); return m; };
 
 /* Skin round a curve. pts: 2 to 6 points. rad: [across the screen, toward the camera] at each point. */
@@ -94,12 +108,14 @@ class Rig {
     const base = BASE_POSE[this.f.def.rig], to = POSES[this.f.def.rig][key] || POSES[this.f.def.rig].idle, n = Math.max(1, Math.ceil(dt / .006)), h = dt / n;
     for (const i in this.p) { const g = over && i in over ? over[i] : i in to ? to[i] : base[i], c = 2 * z * Math.sqrt(k); for (let s = 0; s < n; s++) { this.v[i] += ((g - this.p[i]) * k - this.v[i] * c) * h; this.p[i] += this.v[i] * h; } }
   }
+  /* between clay frames the pose holds still but the body keeps travelling, so the thumbs never feel late */
+  slide() { const f = this.f, x = f.vx === undefined ? f.x : f.vx, y = f.vy2 || 0; this.root.position.x = x; this.root.position.y = y; this.ropes.forEach(r => r.t.m.position.set(x - this.sx, y - this.sy, 0)); }
   update(dt, key, k, z, over) {
-    this.t += dt; this.drive(dt, key, k, z, over); const p = this.p, f = this.f; this.dt = dt;
-    this.root.position.set(f.vx === undefined ? f.x : f.vx, 0, this.zOff || 0); this.root.scale.set(f.dir, 1, 1);
+    this.t += dt; this.sx = this.f.vx === undefined ? this.f.x : this.f.vx; this.sy = this.f.vy2 || 0; this.ropes.forEach(r => r.t.m.position.set(0, 0, 0)); this.drive(dt, key, k, z, over); const p = this.p, f = this.f; this.dt = dt;
+    this.root.position.set(this.sx, this.sy, 0); this.root.scale.set(f.dir, 1, 1);
     const q = cl(p.sq, .35, 1.9); this.body.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)).multiplyScalar(this.big || 1); this.body.position.y = p.y + (this.lift || 0); this.body.rotation.z = p.rot;
     this.blink -= dt; if (this.blink < -.12) this.blink = 1.5 + Math.random() * 3; this.lid = this.blink < 0 ? .1 : 1;
-    this.flash = Math.max(0, this.flash - dt * 7); for (const m of this.mats) { m.emissive.setRGB(1, .95, .85); m.emissiveIntensity = this.flash * .42; }
+    this.flash = Math.max(0, this.flash - dt * 7); for (const m of this.mats) { m.emissive.setRGB(1, .95, .85); m.emissiveIntensity = this.flash * (look.clay ? .2 : .42); }
     this.pose(p, dt); this.root.updateMatrixWorld(true); this.dangle && this.dangle(dt);
   }
   show(v) { this.root.visible = v; this.ropes.forEach(r => { r.t.m.visible = v; }); this.extra.forEach(e => { e.visible = v; }); }
@@ -184,7 +200,7 @@ class Bird extends Rig {                          // Goose
 class Block extends Rig {                         // The Tofu
   constructor(s, f) { super(s, f); this.zero = new THREE.Color(0xf6ecd6); this.skin = this.mat(0xf6ecd6); const g = new THREE.BoxGeometry(1.04, 1.36, .94, 12, 14, 10), P = g.attributes.position, r = .2, v = V();
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const q = V(cl(v.x, -.52 + r, .52 - r), cl(v.y, -.68 + r, .68 - r), cl(v.z, -.47 + r, .47 - r)), d = v.clone().sub(q); if (d.lengthSq() > 0) d.setLength(r); P.setXYZ(i, q.x + d.x, q.y + d.y + .68, q.z + d.z); }
-    const g2 = merge(g); g2.computeVertexNormals(); this.g = g2; this.rest = Float32Array.from(g2.attributes.position.array); this.m = solid(g2, this.skin, .034); this.m.frustumCulled = this.m.ink.frustumCulled = false; this.body.add(this.m);
+    const g2 = merge(g); g2.computeVertexNormals(); this.g = g2; this.rest = Float32Array.from(g2.attributes.position.array); this.m = solid(g2, this.skin, .034); this.m.frustumCulled = false; if (this.m.ink) this.m.ink.frustumCulled = false; this.body.add(this.m);
     this.legs = [0, 1].map(() => this.tube(this.skin, 7, 8)); this.shoes = [0, 1].map(() => { const m = ball(.15, this.mat(0xc7432f)); m.scale.set(1.45, .8, 1); this.body.add(m); return m; });
     this.eye = eyes(this.head, 0, 0, 0, .1, .19, { white: INK, pupil: .32, dark: 0xffffff }); this.mouth = ball(.07, 0x8a2f35, .02, -.2, 0, .018); this.head.add(this.mouth); this.jig = 0; this.jv = 0; this.lx = f.x; this.pips = [0, 1, 2, 3, 4, 5, 6].map(i => { const m = ball(.05, 0x7fae3a, 0, 0, 0, .014); m.at = [Math.sin(i * 2.4) * .33, 1.39, Math.cos(i * 2.4) * .3]; m.visible = false; this.body.add(m); return m; }); }
   warp(x, y, z, out) {                            // bend, twist, poke, jiggle: every corner of the block goes through here
