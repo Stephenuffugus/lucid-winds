@@ -32,7 +32,7 @@ export const FIGHTERS = Object.assign({
     rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
     on: { ender: (w, f, o) => {
       const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: b.k }); }
-      const g = o.gear.find(e => !e.gone); if (g) { const keep = f.own.a ? 99999 : 540; g.gone = keep; f.loot.push({ g: g.g, id: g.id, t: keep }); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: g.g.name }); }
+      const g = o.gear.find(e => !e.gone); if (g) { const keep = f.own.a ? 99999 : 540; g.gone = keep; f.loot.push({ g: g.g, id: g.id, t: keep }); if (g.g.on && g.g.on.taken) g.g.on.taken(w, f, o); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: g.g.name, gear: g.id }); }
       power(w, o, -14); power(w, f, 14); emit(w, 'steal', f, { what: 'power' }); } },
     counter: { name: 'Duck', line: 'Goes under it, comes up behind them, and bites.', len: 40, at: 24, run: (w, f, a, s) => { swap(w, f, a); a.st = 'hit'; a.dur = 46 * s | 0; a.t = 0; addFx(w, a, 'bleed', 300, f, f.own.c ? 3 : 1); if (f.own.c) { power(w, a, -20); power(w, f, 20); } strike(w, f, a, .9 * s); } },
     own: [

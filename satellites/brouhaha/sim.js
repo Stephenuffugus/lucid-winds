@@ -120,8 +120,8 @@ export function power(w, f, v) { if (v > 0 && stacks(f, 'powerlock')) return; if
   f.pw = Math.max(0, Math.min(MAXP, f.pw + v)); if ((f.pw / BAR | 0) > b) emit(w, 'bar', f, { n: f.pw / BAR | 0 }); }
 
 /* The beat. A hit lands, the world holds for a breath, and just after it lets go there is a moment to press the next key.
-   Press inside it and the link is clean: a little more damage, a little more power, the next note up. A named combo with
-   every link clean is perfect. Early or late still works, it is just not clean, so a beginner never drops a combo for it.
+   Press inside it and the link is clean: a touch more damage and the next note up. The music is the real reward. A named combo with
+   every link clean is perfect: a chord and a happier crowd, nothing that locks the other player out. Early or late still works, it is just not clean, so a beginner never drops a combo for it.
    Only the first press after a hit is judged, so mashing cannot find the beat by accident. */
 export const beat = f => { const c = cap(f); return c > 5 ? 4 : c < 4 ? 7 : 5; }, SLACK = 3;
 export const onBeat = (w, f) => f.st === 'atk' && !!f.canc && !w.stop && Math.abs(f.t - f.canc - beat(f)) <= SLACK;
@@ -163,7 +163,7 @@ function land(w, a, d, m, last) {               // a's move m touches d
   const crit = !blocked && w.rand() < .08 + .34 * stacks(d === a ? d : a, 'sharp') + stat(a, 'crit');
   let v = a.def.atk * a.atkx * m.dmg * wheel(a.def.kind, d.def.kind)
     * (1 + .14 * stacks(a, 'fury')) * (1 - .2 * stacks(a, 'weak')) * (1 + Math.min(a.combo, 30) * .012)
-    * (1 + .05 * Math.min(a.tight, 6)) * a.outm * d.inm * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
+    * (1 + .03 * Math.min(a.tight, 5)) * a.outm * d.inm * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
     * (blocked ? (special ? .4 : .18) * (1 - stat(d, 'block')) : 1)
     * (n > 1 ? .8 : 1) * (blocked ? 1 : d.soft * Math.max(.45, 1 - Math.max(0, d.run - 6) * .07) * (aloft ? Math.max(.5, .85 - d.jug * .12) : 1))
     * (special ? 1 + stat(a, 'special') + (a.skills.last && a.hp < a.max * .25 ? .25 : 0) : 1) * (m.breaks ? 1 + a.charge * .55 + stat(a, 'heavy') : 1);
@@ -209,13 +209,13 @@ export function routeFor(f, hist) { const n = f.def.routes.findIndex(r => r.seq 
    fighter's own combos, that comes out. Otherwise the last link (cap) is the ender. A combo that starts a longer one keeps its
    spelling, so the long one can still be finished. */
 function link(w, f) {                           // was this press on the beat?
-  const ok = f.st === 'atk' && f.ok && f.judged === f.seq; f.links++; f.tight = ok ? f.tight + 1 : 0; emit(w, ok ? 'tight' : 'loose', f, { n: f.tight, early: f.early && f.st === 'atk' }); if (ok) power(w, f, 1.5); }
+  const ok = f.st === 'atk' && f.ok && f.judged === f.seq; f.links++; f.tight = ok ? f.tight + 1 : 0; emit(w, ok ? 'tight' : 'loose', f, { n: f.tight, early: f.early && f.st === 'atk' }); }
 function normal(w, f, k) {
   if (!reeling(foe(w, f)) && !f.canc) { f.chain = 0; f.hist = ''; }
   if (f.hist) link(w, f); else f.links = f.tight = 0;
   const n = routeFor(f, f.hist + k); f.hist += k; f.chain++;
   if (n < 0) return k !== 'H' && k !== 'B' ? attack(w, f, f.chain >= cap(f) ? 'E' : k) : void f.chain--;
-  const r = f.def.routes[n]; attack(w, f, 'R' + n); if (!f.def.routes.some((q, i) => q.seq !== f.hist && q.seq.startsWith(f.hist) && openRoute(f, i))) f.hist = '*'; f.chain = r.on ? Math.max(1, cap(f) - 3) : cap(f); const perfect = f.tight >= f.links; if (perfect) { f.mv.dmg *= 1.2; f.mv.rc = Math.max(2, Math.round(f.mv.rc * .6)); f.hype = Math.min(100, f.hype + 8); }
+  const r = f.def.routes[n]; attack(w, f, 'R' + n); if (!f.def.routes.some((q, i) => q.seq !== f.hist && q.seq.startsWith(f.hist) && openRoute(f, i))) f.hist = '*'; f.chain = r.on ? Math.max(1, cap(f) - 3) : cap(f); const perfect = f.tight >= f.links; if (perfect) { f.hype = Math.min(100, f.hype + 8); }
   emit(w, 'route', f, { name: r.name, perfect });
 }
 export const canSpecial = (f, n) => f.pw >= n * BAR;

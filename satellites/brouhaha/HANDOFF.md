@@ -11,6 +11,7 @@ Serve this folder and open it. There is no build step.
 
     node tests/run.mjs 30       43 rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
     node tests/touch.mjs /tmp/look    real touches at 412x915, 360x640 and 844x390, the skill board, a full fight at each
+    node tests/hat.mjs /tmp/look      the first fight as a brand new player meets it, on three screens. About seven minutes
     node tests/look.mjs /tmp/look     pictures. Add menu, fight, new, rig <ids>, combos <ids> or shows <ids>. All 36 specials take about 12 minutes on a software renderer. Then OPEN them
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
@@ -91,7 +92,7 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 - Only the first press after each hit is judged (`f.judged`). `link` scores it. `tight` and `loose` are the events, `route` carries `perfect`.
 - **The page judges when the thumb lands**, not when it lifts, and passes it as `tag` with the press. Lose that and every tap reads late.
 - Rivals hit the beat by level: 8, 30, 55 and 80 percent (`tight` in ai.js).
-- Clean links are +5% damage each up to six, and +1.5 power. Perfect is +20%, 40% less recovery, +8 crowd. These are guesses. Tune them by feel on a real phone.
+- Clean links are +3% damage each up to five, no extra power. Perfect adds no damage: +8 crowd and the chord. Cut on 30 Dec after Astra's review, so timing is style and a small edge, never the price of entry. Still guesses. Tune them by feel on a real phone.
 - `notes` in sound.js plays the scale. Each fighter has a home note. The Mime is silent on purpose.
 - The last key grammar is in the header of combos.js, and run.mjs fails a combo that breaks it.
 
@@ -118,6 +119,20 @@ The bodies are drawn in code so the movement could be settled first. When models
 - The Tofu must match his own game in `satellites/tofu`: cream block, two dot eyes.
 - Order: Goose first. She has the clearest silhouette and the longest neck, so she shows every mistake.
 
+## The hat fight: what a new player sees first
+Goose against a Vending Machine in a Party Hat. Opens by itself on a first visit, or from the gold button on the menu. `bout`, `boutTick`, `boutEvents` and `TIP` in game.js.
+- Five hits in a row and she steals the hat. It flies across (`fly` in view.js) and brings a bar of power (`taken` in gear.js: 100 off the victim, 100 to the thief).
+- The machine waits for that, or 40 seconds. About four seconds later it rocks, then falls on her. That one cannot be blocked.
+- Then Rematch, Swap sides, or **Tell Stephen how it went**, which opens the phone's share sheet with test notes. Nothing is sent by the page itself.
+- The rival is soft here on purpose: 80% health, 70% attack, lowest AI. A scripted beginner who only taps steals the hat in about 2 seconds of contact and wins in about 40.
+- The timing ring fades as a player lands clean links. Pause has Ring off, fades or always.
+- **What to learn from five people:** did they notice the hat move, did they laugh when it fell, and did they press Rematch without being asked.
+
+## Decided 30 Dec
+- **Hold at twelve fighters until one fight is great.** No new characters, no collecting, no areas yet.
+- A new name. A public test on his site for about five people.
+- Taken from Astra's review: smaller timing bonus, a ring that fades, a real reward for stealing gear. Leaning, not decided: one assist per fight, signature on the second copy or by mastering the fighter's trick, bonds whole at one star.
+
 ## Build order. Do not skip gate 1
 1. **Feel on his phone.** Real frame rate first, aim for 60. Then `T.parry`, `T.evade`, `T.dashV`, the hold time (160 ms in game.js), swipe length (26 px), and how long a counter holds the fight (`len`, 40 to 52 ticks). **Gate: he says it moves right.**
 2. **His roster call.** Twelve are in. He has not said which are favourites or cuts.
@@ -128,7 +143,7 @@ The bodies are drawn in code so the movement could be settled first. When models
 If the first or second take does not land, stop and take it to him before a third.
 
 ## Before it goes on the shelf
-Nothing here is on main and it is not wired to the portal. Still needed: the tester gate, a card, `?embed=1`, manifest, icons and service worker, sunbeams, privacy page, licence files for Alfa Slab One, Atkinson Hyperlegible and three.js, and a proper check that the name is free. A quick search found no fighting game called Brouhaha. That is not a trademark search.
+Nothing here is on main and it is not wired to the portal. Still needed: the tester gate, a card, `?embed=1`, manifest, icons and service worker, sunbeams, privacy page, and a proper check that the name is free. **The name has to change:** a Steam game called BrouHaHa came out in November 2026, and there is a phone party game with the name too. Stephen has said yes to a new one and has not picked it.
 
 ## Known gaps
 - Bots do not understand the new rules. They repeat moves into the Pigeons, block Medusa and ignore dropped snacks, so those fighters will play differently in human hands.

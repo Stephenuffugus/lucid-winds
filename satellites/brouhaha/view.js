@@ -1,6 +1,6 @@
 /* The tent, the camera, the sparks and the big moments. Reads the fight, never writes to it. */
 import * as THREE from './vendor/three.module.min.js';
-import { RIGS, toon, solid, ball, wear, INK, look, boil } from './rigs.js';
+import { RIGS, toon, solid, ball, wear, gearMesh, INK, look, boil } from './rigs.js';
 import { animOf, POSES, BASE_POSE } from './poses.js';
 import { GEAR } from './gear.js';
 import './rigs2.js';
@@ -67,11 +67,11 @@ export class View {
     if (e.k === 'lob' && this.rigs[e.i].loose.length) { const g = this.rigs[e.i].loose[w.t % (3 - f.mem.n)] || this.rigs[e.i].loose[0]; g.throwT = 0; this.throwAt(R() < .5 ? 'can' : 'bone', f, o, 30, V(g.position.x, .9, -.6)); } if (e.k === 'lobhit') { this.star(f.x, 1.5, 0); rig.flash = .6; }
     if (e.k === 'petrify') { rig.stoned = 1; this.chip('cone', f.x, 1.4, 0xc9c9c2, 12); this.ring(f.x, 1.3, .4, 0x7fe08a, .4, 2.6, .4); this.cheer = 1.2; } if (e.k === 'learned' && rig.burst !== undefined) rig.burst = 1; if (e.k === 'miss') this.puff(f.x, 5, 1); if (e.k === 'blur') this.ring(f.x, 1.1, .3, 0xffffff, .5, 1.8, .4);
     if (e.k === 'shatter') { this.chip('cone', f.x + f.dir * .75, 1.2, 0xdff4fa, e.by ? 22 : 9); C.shake = Math.max(C.shake, .22); } if (e.k === 'wall') this.ring(f.x + f.dir * .7, 1.1, .2, 0xffffff, .3, 1.3, .3, 0, 1); if (e.k === 'guilt') { this.ring(f.x, 1.4, .3, 0xe8437a, .4, 3, .5); this.chip('puff', o.x, 1.8, 0x9a7bd0, 9); } if (e.k === 'nip') this.star(f.x, .45, 0); if (e.k === 'snack') this.chip('puff', f.x, 1.2, { soda: 0x7ee0d0, crisps: 0x5fbf6a, candy: 0xe8437a }[e.what], 8); if (e.k === 'wobble') { rig.v.lean = -9; this.ring(f.x, .4, .3, 0xf7a8c6, .3, 1.6, .3); } if (e.k === 'behead' || e.k === 'rehead') this.puff(f.x, 7, 1.2, 0xcdb4f0, 1.6);
-    if (e.k === 'soak') this.chip('puff', f.x, 1.3, FXC[e.fx], 7); if (e.k === 'fx' && FXC[e.fx]) this.chip('puff', f.x, 1.5, FXC[e.fx], 3); if (e.k === 'steal') this.cheer = .7;
+    if (e.k === 'soak') this.chip('puff', f.x, 1.3, FXC[e.fx], 7); if (e.k === 'fx' && FXC[e.fx]) this.chip('puff', f.x, 1.5, FXC[e.fx], 3); if (e.k === 'steal') { this.cheer = .7; if (e.gear && GEAR[e.gear].slot !== 'pocket') { const m = gearMesh(e.gear); this.s.add(m); (this.loose = this.loose || []).push({ m, id: e.gear, slot: GEAR[e.gear].slot, i: e.i, t: 0 }); } }
   }
   /* run whatever special is playing, and put every borrowed body back when it stops */
   stage(w) {
-    this.silent = false; this.rigs.forEach(r => { Object.assign(r, { lift: 0, fly: 0, big: 1, spin: 0, flat: 0, swarm: null, wild: 0, hold: 0, tip: 0, tip2: 0, jolt: 0, squeeze: 1, fat: 1, away: 0, spin2: 0, shrink: 1, mirror: 0 }); if (!r.root.visible) r.show(true);
+    this.silent = false; this.rigs.forEach(r => { Object.assign(r, { lift: 0, fly: 0, big: 1, spin: 0, flat: 0, swarm: null, wild: 0, hold: 0, tip: 0, tip2: 0, jolt: 0, squeeze: 1, fat: 1, away: 0, spin2: 0, shrink: 1, mirror: 0 }); if (!r.root.visible) r.show(true); const q = r.f.mem.rattle; if (q) r.tip = Math.sin(this.clock * 24) * .24 * q;
       const f = r.f, n = f.fx.reduce((q, e) => q + (e.k === 'stone' ? 1 : 0), 0); if (r.stoned && f.st !== 'stun') r.stoned = 0; r.grey = r.stoned ? 1 : n * .24; r.hold = r.stoned; r.foggy = f.blur > 0; });
     w.f.forEach((f, i) => { const on = w.cine ? w.cine.i === i : f.st === 'atk' && f.mv && f.mv.cost, key = on ? f.seq + f.mk : null; let S = this.sets[i]; if (S && S.key !== key) { this.s.remove(S.g); S = this.sets[i] = null; } if (!on) return; const show = SHOWS[f.id] && SHOWS[f.id][f.mk]; if (!show) return;
       if (!S) { S = this.sets[i] = { key, g: new THREE.Group(), d: {}, did: new Set() }; this.s.add(S.g); if (i === 0 && f.mk === 's2') this.shoot('face', 0, Math.max(.1, (f.def.moves.s2.su - 11) / 60)); }
@@ -79,6 +79,8 @@ export class View {
       show(this, S, { f, o, me: this.rigs[i], foe: this.rigs[1 - i], t, m, hits: m.hits, H: (w.cine ? 0 : m.su) + m.hits[0], d: f.dir, X: o.vx, Y: f.vx }); });
     if (this.silent !== this.was) { this.was = this.silent; this.r.domElement.style.filter = this.silent ? 'grayscale(1) contrast(1.15)' : ''; }
   }
+  /* stolen gear really crosses the ring, turning over once on the way */
+  fly(dt, w) { if (!this.loose) return; this.loose = this.loose.filter(q => { const at = n => { const r = this.rigs[n], v = new THREE.Vector3(); (q.slot === 'head' ? r.head : r.hand).getWorldPosition(v); if (q.slot === 'head') v.y += .3; return v; }, R = this.rigs[q.i]; if (!R || w.f[q.i] !== R.f) { this.s.remove(q.m); return false; } q.t = Math.min(1, q.t + dt / .42); const a = at(1 - q.i), b = at(q.i), t = q.t; q.m.position.lerpVectors(a, b, t); q.m.position.y += Math.sin(t * Math.PI) * 1.1; q.m.rotation.z = R.f.dir * t * Math.PI * 2; q.m.scale.setScalar(1 + Math.sin(t * Math.PI) * .7); const worn = R.lootM[q.id]; if (worn) worn.visible = t >= 1; if (t < 1) return true; this.s.remove(q.m); return false; }); }
   frame(dt, w, alpha, menu) {
     this.clock += dt; const C = this.c, cn = w.cine; w.f.forEach(f => { f.vx = lerp(f.px, f.x, alpha); f.vy2 = lerp(f.py || 0, f.y || 0, alpha); }); boil.value = Math.floor(this.clock * 12) % 97;
     this.stage(w);
@@ -94,7 +96,7 @@ export class View {
     for (let i = this.shots.length - 1; i >= 0; i--) { const q = this.shots[i]; q.t += dt * 60 * (moving ? 1 : 0); const k = Math.min(1, q.t / q.n), b = q.o.vx; q.m.position.set(lerp(q.a.x, b, k), lerp(q.a.y, 1.35, k) + Math.sin(k * 3.14) * q.h, lerp(q.a.z, .2, k)); q.m.rotation.z += dt * 16; q.m.rotation.x += dt * 9; if (k >= 1) { this.s.remove(q.m); this.shots.splice(i, 1); this.chip('puff', b, 1.35, q.kind === 'blob' ? 0xe0522d : q.kind === 'plop' ? 0xffffff : q.kind === 'candy' ? 0xe8437a : q.kind === 'cup' ? 0x8a1f4a : 0xb9c2c9, 4); } }
     for (let i = this.bits.length - 1; i >= 0; i--) { const b = this.bits[i], d = b.slow ? dt : rdt; b.age += d; const k = b.age / b.life; if (k >= 1) { this.s.remove(b.m); this.bits.splice(i, 1); continue; } if (b.drag) b.v.multiplyScalar(1 - b.drag * d); b.v.y -= b.g * d; b.m.position.addScaledVector(b.v, d); if (b.m.position.y < .04 && b.g) { b.m.position.y = .04; b.v.y *= -.3; b.v.x *= .7; } if (b.spin) { b.m.rotation.x += b.spin * d; b.m.rotation.z += b.spin * .7 * d; } const e = b.pop ? 1 - (1 - k) ** 4 : k; b.m.scale.setScalar(Math.max(.001, lerp(b.s0, b.s1, e) * (b.pop && k > .6 ? (1 - k) / .4 : 1))); }
     this.cheer = Math.max(0, this.cheer - dt * .8); this.seats.forEach((s, i) => { const q = this.o3, j = Math.abs(Math.sin(this.clock * (3 + this.cheer * 5) + s.p)) * (.04 + Math.min(1, this.cheer) * .38); q.rotation.set(0, 0, 0); q.scale.setScalar(s.s); q.position.set(s.x, s.y + j, s.z); q.updateMatrix(); this.crowdB.setMatrixAt(i, q.matrix); q.position.y += .92 * s.s; q.updateMatrix(); this.crowdH.setMatrixAt(i, q.matrix); q.position.y += .3; q.scale.setScalar(s.hat ? s.s : .001); q.updateMatrix(); this.crowdT.setMatrixAt(i, q.matrix); }); this.crowdB.instanceMatrix.needsUpdate = this.crowdH.instanceMatrix.needsUpdate = this.crowdT.instanceMatrix.needsUpdate = true;
-    this.camera(dt, w, menu); this.r.render(this.s, this.cam);
+    this.fly(dt, w); this.camera(dt, w, menu); this.r.render(this.s, this.cam);
   }
   camera(dt, w, menu) {
     const C = this.c, [a, b] = w.f, mid = (a.vx + b.vx) / 2, asp = this.w / this.h, tan = Math.tan(this.cam.fov * Math.PI / 360), port = asp < 1; let span = Math.max(port ? 3.5 : 5, Math.abs(a.vx - b.vx) + (port ? 2.6 : 3.2)), G, k = 7; if (menu) span = Math.max(3.8, menu.span); const z = Math.max(span / 2 / (tan * asp), port ? 0 : 5.4 / 2 / tan * .78);

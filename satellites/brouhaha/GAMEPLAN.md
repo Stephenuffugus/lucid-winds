@@ -1,6 +1,6 @@
 # Brouhaha game plan
 
-**Team copy, 30 Dec 2026.** Stephen's live version is his private doc "Brouhaha game plan". Only the combo section is built. **Out for review with Astra (`ASTRA_REVIEW.md`). Do not build collecting, stars, areas or new fighters until that comes back and Stephen decides.** Everything outside Combos is a proposal.
+**Team copy, 30 Dec 2026.** Stephen's live version is his private doc "Brouhaha game plan". Only the combo section is built. **Astra's review is back. Stephen decided on 30 Dec: hold at twelve fighters and make one fight great first (the hat fight, see `HANDOFF.md`). Do not build collecting, stars, areas or new fighters yet.** Everything outside Combos is a proposal.
 
 Yes to leveling, stars, teams and collecting, with one rule on top: there is only one version of each fighter, and every one of them can reach the top. Nobody ever pulls a useless one star.
 
@@ -145,9 +145,9 @@ Both are in the game now, so judge them with your thumbs.
 | Back | Gets you out |
 | Tap | That fighter’s own trick |
 
-**Rule two: press on the beat.** A ring closes on your opponent after each hit and turns gold. Press then and the link is clean: 5% more damage each, up to six, and a little extra power.
+**Rule two: press on the beat.** A ring closes on your opponent after each hit and turns gold. Press then and the link is clean: 3% more damage each, up to five.
 
-- Every clean link plays the next note of a scale. A combo with every link clean is **Perfect**: it hits 20% harder, recovers faster and rings a chord.
+- Every clean link plays the next note of a scale. A combo with every link clean is **Perfect**: the crowd jumps and a chord rings. It does not hit harder.
 
 - Early or late still works. It just is not clean, so a beginner never loses a combo to timing.
 
