@@ -2,8 +2,6 @@
 
 **Team copy, 30 Dec 2026.** Stephen's live version is his private doc "Brouhaha game plan". Only the combo section is built. **Do not build collecting, stars, areas or new fighters until he answers the calls at the end.** Everything outside Combos is a proposal.
 
-Dec 30, 2026 · @Stephen Furpahs
-
 Yes to leveling, stars, teams and collecting, with one rule on top: there is only one version of each fighter, and every one of them can reach the top. Nobody ever pulls a useless one star.
 
 ## Collecting: pop-up books
