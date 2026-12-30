@@ -21,9 +21,10 @@ label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:1
 <canvas id="c" aria-label="Grey-box pinball table. F and J are your hands."></canvas>
 <div id="hud"><div id="score">0</div><div id="right"></div><div id="goal"></div><div id="lives"></div></div><div id="call"></div>
 <button id="p" aria-label="Pause" hidden>❚❚</button>
-<section id="menu"><h1 id="head">Comeback</h1><p id="msg">Catch, flick, catch, flick. Swipe up on a side as each one lands. Short swipes cross low, long swipes go up into the machine. Swipe outward and it comes back to the same hand.</p>
+<section id="menu"><h1 id="head">Comeback</h1><p id="msg">Catch, flick, catch, flick. Swipe up on a side as each one lands. It goes where you flick: the angle aims it, the speed of your flick sends it farther, and a curved flick bends it.</p>
 <button class="go" id="play">Play</button><div class="two"><button id="free">No losing</button><button id="watch">Watch it</button></div>
 <label for="s1">Speed<input id="s1" type="range" min="60" max="140" value="100"><output id="o1"></output></label>
+<label for="s4">Flick power<input id="s4" type="range" min="50" max="200" value="100"><output id="o4"></output></label>
 <label for="s2">Forgiveness<input id="s2" type="range" min="50" max="180" value="100"><output id="o2"></output></label>
 <label for="s3">Aim help<input id="s3" type="range" min="0" max="200" value="100"><output id="o3"></output></label></section>
 <script src="table.js"></script><script src="sim.js"></script><script src="bot.js"></script>
@@ -31,12 +32,14 @@ label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:1
 // Grey box on purpose: this page exists to judge feel. Replace it with the real renderer; keep the three files above.
 const {TUNING:K,TABLES,createSim,createBot}=CB,table=TABLES.testbed,$=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),COL=['#ff6b57','#ffd166','#5cc8ff','#8ee08a','#e59bff','#f4f1ea'];
 const save=(k,v)=>{try{localStorage.setItem('comeback2.'+k,v)}catch(e){}},load=(k,d)=>{try{return localStorage.getItem('comeback2.'+k)??d}catch(e){return d}};
-let W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,trails=new Map(),flash={},hue={},pops=[],rate=1,best=+load('best',0),callT=0;
+let W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,trails=new Map(),flash={},hue={},arrows=[],pops=[],rate=1,zip=1,best=+load('best',0),callT=0;
 const base={early:K.early,late:K.late,perfect:K.perfect,open:K.open,assist:K.assist};
-function sliders(){const v=[1,2,3].map(i=>{const n=+$('s'+i).value;$('o'+i).textContent=n+'%';save('s'+i,n);return n/100});rate=v[0];for(const k of['early','late','perfect','open'])K[k]=base[k]*v[1];K.assist=base.assist*v[2]}
-for(const i of[1,2,3]){$('s'+i).value=load('s'+i,100);$('s'+i).oninput=sliders}sliders();
+function sliders(){const v=[1,2,3,4].map(i=>{const n=+$('s'+i).value;$('o'+i).textContent=n+'%';save('s'+i,n);return n/100});rate=v[0];zip=v[3];for(const k of['early','late','perfect','open'])K[k]=base[k]*v[1];K.assist=base.assist*v[2]}
+for(const i of[1,2,3,4]){$('s'+i).value=load('s'+i,100);$('s'+i).oninput=sliders}sliders();
 // Camera: a pinhole looking up the table, fitted to the screen
 let cam;const pr=(x,y,d)=>{const {h,z0,cp,sp,f,cy}=cam,dz=d+z0,yy=y-h,Z=dz*cp-yy*sp,Y=yy*cp+dz*sp;return{x:W/2+f*x/Z,y:cy-f*Y/Z,s:f/Z}};
+// Screen point back to the table, so a flick goes where the thumb points on screen, perspective included
+const un=(sx,sy,y=.5)=>{const {h,z0,cp,sp,f,cy}=cam,k=(cy-sy)/f,yy=y-h,dz=-yy*(k*sp+cp)/(sp-k*cp),Z=dz*cp-yy*sp;return{x:(sx-W/2)*Z/f,d:dz-z0}};
 function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const a=innerHeight>innerWidth*1.4?1.17:1.0;let f=100;cam={h:15,z0:4.2,cp:Math.cos(a),sp:Math.sin(a),f,cy:0};
  const top=pr(0,0,13).y,bot=pr(0,0,-1.4).y,half=pr(4.3,0,-1.4).x-W/2,k=Math.min((H-86)/(bot-top),(W/2-4)/half);cam.f*=k;cam.cy=0;const t2=pr(0,0,13).y,b2=pr(0,0,-1.4).y;cam.cy=78+(H-86-(b2-t2))/2-t2}
 addEventListener('resize',size);size();
@@ -60,6 +63,7 @@ function draw(t,dt){const S=sim.S,D=table.devices;g.setTransform(dpr,0,0,dpr,0,0
   if(o.kind=='ramp'){const a=o.w/2;rail(o.via,o.x-a*.7,o.d,c,w);rail(o.via.map(v=>[v[0]*.93,v[1]-.35]),o.x+a*.7,o.d,c,w);line([pr(o.x-a,0,o.d),pr(o.x+a,0,o.d)],c,w+2)}
   g.globalAlpha=1}
  for(const h of[0,1]){const P=S.hands[h],k=flash[h]||0;flash[h]=k*Math.exp(-dt*8);ring(P.x,0,0,.85,P.held?'#fff':'#a9adb3',2+k*6,t-P.open<K.open&&!P.held?'#5a5f68':'#43474f')}
+ arrows=arrows.filter(o=>(o.t+=dt)<.35);for(const o of arrows){const x=S.hands[o.h].x,L=1.2+o.p*3,q=n=>pr(x+Math.sin(o.a)*n,.5,Math.cos(o.a)*n),e=q(L),b=q(.9);g.globalAlpha=1-o.t/.35;line([b,e],'#fff',3+o.p*6);g.globalAlpha=1}
  const live=new Set();for(const r of S.rangs){live.add(r.id);if(!(r.id in hue)){const used=new Set(S.rangs.map(q=>hue[q.id]));hue[r.id]=[0,1,2,3,4,5].find(n=>!used.has(n))??0}const c=COL[hue[r.id]],p=sim.posOf(r,t);let T=trails.get(r.id);if(!T)trails.set(r.id,T=[]);
   if(r.state=='air'){const left=r.f.arrive-t,x=S.hands[r.f.hand].x;T.unshift({...p});if(T.length>22)T.pop();if(T.length>1&&Math.hypot(T[0].x-T[1].x,T[0].d-T[1].d)>1.6)T.length=1;for(let i=1;i<T.length;i++){const a=pr(T[i-1].x,T[i-1].y,T[i-1].d),b=pr(T[i].x,T[i].y,T[i].d);line([a,b],c,(1-i/T.length)*.34*a.s)}
    if(left<.8&&left>-.1)ring(x,0,0,.85+Math.max(0,left)*2.2,c,left<K.perfect?6:3);const sh=pr(p.x,0,p.d);g.globalAlpha=.3;g.beginPath();g.ellipse(sh.x,sh.y,.35*sh.s,.2*sh.s,0,0,7);g.fillStyle='#000';g.fill();g.globalAlpha=1}else T.length=0;
@@ -73,7 +77,7 @@ function pulse(){if(!ax||mode!='play')return;const S=sim.S,v=rate*S.speed;if(nb*
 const call=s=>{$('call').textContent=s;callT=1.3};
 function events(){const S=sim.S,at=ax?ax.currentTime:0;for(const e of sim.drain()){
  if(e.type=='catch'){flash[e.hand]=1;note=(note+1)%10;blip(hz(12+SC[note]),at,.22,e.perfect?.3:.18,'triangle');if(e.perfect)pops.push({x:S.hands[e.hand].x,d:.6,a:0,s:'Perfect',c:'#ffd166'});if(navigator.vibrate&&mode=='play')try{navigator.vibrate(8)}catch(_){}if(e.chain%25==0)call(e.chain+' in a row')}
- if(e.type=='throw')blip(500,at,.1,.05,'sawtooth',1100);if(e.type=='hit')blip(hz(SC[(e.id.length*3+note)%10]+24),at,.15,.13,'square');
+ if(e.type=='throw'){blip(400+e.power*300,at,.12,.03+e.power*.05,'sawtooth',900+e.power*1400);arrows.push({h:e.hand,a:e.angle,p:e.power,t:0})}if(e.type=='hit')blip(hz(SC[(e.id.length*3+note)%10]+24),at,.15,.13,'square');
  if(e.type=='score'&&e.label&&e.label!='Lights')call(e.label);if(e.type=='row')pops.push({x:0,d:3.6,a:0,s:'All lit',c:'#ffd166'});if(e.type=='score'&&!e.label&&e.at&&e.at.d>1&&e.pts>=1500)pops.push({x:e.at.x,d:e.at.d,a:0,s:e.pts.toLocaleString('en-US')});
  if(e.type=='cross'){pops.push({x:e.at.x,d:e.at.d,a:0,s:'Cross',c:'#8ee08a'});blip(hz(36+SC[note]),at,.12,.09)}if(e.type=='portal')blip(300,at,.25,.12,'sine',1200);
  if(e.type=='release')call('Lock release');if(e.type=='fumble'){pops.push({x:S.hands[e.hand].x,d:.6,a:0,s:e.full?'Hand full, grab it':'Grab it',c:'#ff8b7a'});blip(160,at,.2,.2,'square',90)}
@@ -82,11 +86,17 @@ function over(){const S=sim.S;if(S.score>best){best=S.score;save('best',best)}se
 function start(m,endless){sliders();sim=createSim({table,seed:Date.now()%1e6,endless,assist:K.assist});mode=m;bot=m=='play'?null:createBot(sim,{sigma:.03,seed:Date.now()%99+1});acc=0;nb=0;fing.clear();trails.clear();hue={};$('menu').hidden=m!='menu';$('p').hidden=m=='menu';if(m=='play')snd()}
 function menu(h,msg){mode='pause';$('head').textContent=h;if(msg)$('msg').textContent=msg;$('menu').hidden=false;$('p').hidden=true;$('play').textContent=sim.S.over||bot?'Play':'Keep going'}
 $('play').onclick=()=>{if(mode=='pause'&&!sim.S.over&&!bot){mode='play';sliders();$('menu').hidden=true;$('p').hidden=false;snd()}else start('play',false)};$('free').onclick=()=>start('play',true);$('watch').onclick=()=>start('watch',true);$('p').onclick=()=>menu(bot?'Comeback':'Paused');document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play')menu('Paused')});
-// Swipe: finger down = hand open, finger up = throw. Direction aims, length is power.
-const fing=new Map();cv.onpointerdown=e=>{if(mode!='play')return;e.preventDefault();snd();const h=e.clientX<W/2?0:1;fing.set(e.pointerId,{h,x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}sim.press(h)};
-const fire=(id,x,y)=>{const f=fing.get(id);if(!f)return;const dx=x-f.x,dy=f.y-y,L=Math.hypot(dx,dy);fing.delete(id);if(L>14&&dy>-10)sim.flick(f.h,Math.atan2(dx,Math.max(dy,1)),Math.min(1,L/Math.min(230,H*.28)))};
-cv.onpointermove=e=>{const f=fing.get(e.pointerId);if(f&&Math.hypot(e.clientX-f.x,e.clientY-f.y)>Math.min(230,H*.28))fire(e.pointerId,e.clientX,e.clientY)};cv.onpointerup=e=>fire(e.pointerId,e.clientX,e.clientY);cv.onpointercancel=e=>fing.delete(e.pointerId);
-const key={},KH={KeyF:0,KeyJ:1};onkeydown=e=>{if(e.repeat||mode!='play')return;key[e.code]=1;if(e.code in KH){snd();sim.press(KH[e.code])}if(e.code=='Escape')menu('Paused')};onkeyup=e=>{key[e.code]=0;if(mode=='play'&&e.code in KH)sim.flick(KH[e.code],((key.ArrowRight||0)-(key.ArrowLeft||0))*.5,key.ArrowUp?.8:.3)};
+// Finger down = hand open, finger up = throw. The last moments of the swipe set everything:
+// its direction on screen is the launch direction, its speed is the launch speed, and a curved swipe bends the flight.
+const fing=new Map(),V0=.5,V1=4.2; // flick speed, screen heights a second: softest and hardest
+cv.onpointerdown=e=>{if(mode!='play')return;e.preventDefault();snd();const h=e.clientX<W/2?0:1;fing.set(e.pointerId,{h,q:[[e.clientX,e.clientY,e.timeStamp]]});try{cv.setPointerCapture(e.pointerId)}catch(_){}sim.press(h)};
+const track=e=>{const f=fing.get(e.pointerId);if(!f)return;for(const c of(e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]))f.q.push([c.clientX,c.clientY,c.timeStamp]);if(f.q.length>80)f.q.splice(1,20)};
+function flickOf(q){const n=q[q.length-1];let i=q.length-1;while(i>0&&n[2]-q[i-1][2]<=90)i--;if(i==q.length-1&&i>0)i--;const a=q[i],dx=n[0]-a[0],dy=a[1]-n[1],L=Math.hypot(dx,dy),dt=Math.max(12,n[2]-a[2]);if(L<8||dy<-.4*L)return null;
+ const v=zip*L/dt*1000/Math.min(H,900),power=Math.pow(Math.max(0,Math.min(1,(v-V0)/(V1-V0))),.8);let bend=0;for(let k=i+1;k<q.length-1;k++){const px=q[k][0]-a[0],py=a[1]-q[k][1],o=(px*dy-py*dx)/L;if(Math.abs(o)>Math.abs(bend))bend=o}
+ return{dx:dx/L,dy:dy/L,power,curve:Math.abs(bend)/L<.05?0:Math.max(-1,Math.min(1,-bend/L*4))}}
+function lift(e){const f=fing.get(e.pointerId);if(!f)return;track(e);fing.delete(e.pointerId);const k=flickOf(f.q);if(!k)return;const o=pr(table.hands[f.h].x,.5,0),r=un(o.x+k.dx*40,o.y-Math.max(.12,k.dy)*40),ang=Math.atan2(r.x-table.hands[f.h].x,Math.max(.05,r.d));sim.flick(f.h,ang,k.power,k.curve)}
+cv.onpointermove=track;cv.onpointerup=lift;cv.onpointercancel=e=>fing.delete(e.pointerId);
+const key={},KH={KeyF:0,KeyJ:1};onkeydown=e=>{if(e.repeat||mode!='play')return;key[e.code]=1;if(e.code in KH){snd();sim.press(KH[e.code])}if(e.code=='Escape')menu('Paused')};onkeyup=e=>{key[e.code]=0;if(mode=='play'&&e.code in KH)sim.flick(KH[e.code],((key.ArrowRight||0)-(key.ArrowLeft||0))*.5+(KH[e.code]?-.15:.15),key.ArrowUp?.85:key.ArrowDown?.05:.3)};
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||.016);last=now;const run=mode!='pause';if(run&&!sim.S.over){acc+=dt*rate*sim.S.speed;while(acc>=K.step){if(bot)bot();sim.step();acc-=K.step}}events();pulse();const S=sim.S;draw(S.t+acc,run?dt:0);if((callT-=dt)<0)$('call').textContent='';
  const M=sim.current(),set=(i,s)=>{if($(i).textContent!=s)$(i).textContent=s};set('score',S.score.toLocaleString('en-US'));set('right',S.rangs.length+' in play');set('goal',M.name+': '+Object.keys(M.goals).map(k=>Math.min(M.goals[k],S.prog[k]||0)+'/'+M.goals[k]+(Object.keys(M.goals).length>1?' '+k:'')).join(', '));set('lives',S.spares+' spares, '+S.rescues+' rescues')}
 start('menu',true);requestAnimationFrame(frame);window.GAME={get sim(){return sim}};

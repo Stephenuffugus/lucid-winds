@@ -17,20 +17,20 @@ The gameplay core runs today as a plain grey box. Get that feeling great first, 
 
 ## The controls
 
-| Swipe | Path | Time in the air |
-| --- | --- | --- |
-| Short, straight or inward | Cuts over the middle, swings round the far side, lands in the other hand | 3 beats |
-| Short, outward | Out round your own side, across the middle, back to the same hand | 4 beats |
-| Long, straight or inward | Up your own side, right across the top, down the far side | 5 beats |
-| Long, outward | Same wide loop, back to the same hand | 6 beats |
+**The throw is the flick.** The boomerang leaves along the line your thumb draws, at the speed your thumb was moving.
 
-These are the shortest times. With more in the air, throws hang longer so every catch gets its own beat.
+| Your flick | What it does |
+| --- | --- |
+| Angle | Sets the launch direction, matched to what you see on screen |
+| Speed | Sets how fast it leaves and how far it goes, from a soft toss to the back wall |
+| Curve | A bent swipe bends the flight |
+| Aimed at a side wall | Banks off it like a pinball |
 
-**Every path is wide.** A throw covers at least half the width of the table, so boomerangs keep crossing. Two that pass close on their way to opposite hands score a Cross. If a new path looks like straight up and straight down, it is wrong.
+**The way out is yours, the way home is the game’s.** Nothing changes your throw until it hits something. Then it curls round and comes down to a hand. Flick straight or inward and it lands in the other hand; flick wide to the outside and it returns to the same one.
 
-Long throws buy time and reach the big shots. Short throws keep the pressure on. Choosing between them is the whole game.
+Soft flicks are quick and keep the pressure on. Hard flicks buy time and reach the big shots. Choosing between them is the whole game.
 
-The controls forgive a lot. A slightly early press waits with the hand open, and a swipe finished just before the catch still throws on contact. Aim help bends a throw toward the shot the mission wants.
+Catching is forgiving. A slightly early press waits with the hand open, and a flick finished just before the catch still throws on contact. Aim help is tiny, about 3 degrees at most, so a miss is a real miss.
 
 ## Why it stays fair
 
@@ -40,7 +40,7 @@ Real jugglers describe patterns with the same beat counts, so real patterns work
 
 ## The pinball skeleton
 
-The table has two zones. The **low zone** is where throws cross; everything there lights up as boomerangs pass, without knocking them off course. The **high zone** is the pinball machine, where devices grab a boomerang and throw it around. Short swipes keep you juggling low. Long swipes send one up into the machine.
+The table has two zones. The **low zone** is where throws cross; everything there lights up as boomerangs pass, without knocking them off course. The **high zone** is the pinball machine, where devices grab a boomerang and throw it around. Soft flicks keep you juggling low. Hard flicks send one up into the machine.
 
 Every table is built from the same parts, so a new table is a new layout, story and look.
 

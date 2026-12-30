@@ -7,15 +7,18 @@
     open: 0.32,                       // press this early and the hand waits, cupped
     buffer: 0.30,                     // a flick finished before the catch still counts, thrown on contact
     minAir: 0.80, minBounce: 0.72,    // shortest time a throw / a deflection gives you
-    near: [5.2, 7.6], far: [8.8, 11.9], farAt: 0.5, // flick power: below farAt = near throw (3 or 4 beats), above = far (5 or 6)
-    outAngle: 0.30,                   // radians outside straight up before a flick returns to the same hand
-    assist: 0.85,                     // aim assist reach, metres
+    reach: [3.4, 12.2],               // how far a throw goes, softest flick to hardest
+    launch: [9, 21],                  // how fast it leaves the hand, metres a second, softest to hardest
+    maxAngle: 1.2, bend: 0.9,         // widest flick angle; how much a curved swipe bends the flight
+    homeSpeed: 11.5,
+    outAngle: 0.30,                   // flick wider than this to the outside and it returns to the same hand
+    assist: 0.05,                     // aim help: the most it may turn a flick, in radians (0.05 is about 3 degrees)
     rang: 0.36,
     hops: [2, 4], hopSpeed: 12,       // a bumper hit ricochets this many times between bumpers and rubbers before heading home
     crossDist: 0.95,                  // two boomerangs passing this close on their way to opposite hands score a cross
     saveTime: 12,          // drops are free this long after the start
     // rescues: a missed catch pops back up once if you have a rescue left; you earn one every rescueEvery catches
-    speed0: 0.75, speedUp: 0.03, speedEvery: 10, speedMax: 2.1, loopSpeed: 0.12, loopGoals: 0.5, // each finale beaten starts the next lap faster and longer
+    speed0: 0.85, speedUp: 0.03, speedEvery: 10, speedMax: 2.1, loopSpeed: 0.12, loopGoals: 0.5, // each finale beaten starts the next lap faster and longer
     chainMax: 5, // game rate climbs every 10 catches in a row
   };
   // Juggling patterns, spotted from the beats each throw stayed up. 0 = empty hand.
