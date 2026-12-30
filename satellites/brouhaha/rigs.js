@@ -94,7 +94,7 @@ function eyes(g, x, y, z, r, gapz, o = {}) {      // white, pupil, lid. Returns 
   return { blink: v => E.forEach(q => { q.e.scale.y = Math.max(.08, v); }), wide: v => E.forEach(q => q.p.scale.setScalar(v)) };
 }
 
-class Rig {
+export class Rig {
   constructor(scene, f) {
     this.scene = scene; this.f = f; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); scene.add(this.root); this.ropes = []; this.extra = [];
     this.p = Object.assign({}, BASE_POSE[f.def.rig]); this.v = {}; for (const k in this.p) this.v[k] = 0; this.head = new THREE.Group(); this.body.add(this.head); this.hand = new THREE.Group(); this.body.add(this.hand);
@@ -113,7 +113,9 @@ class Rig {
   update(dt, key, k, z, over) {
     this.t += dt; this.sx = this.f.vx === undefined ? this.f.x : this.f.vx; this.sy = this.f.vy2 || 0; this.ropes.forEach(r => r.t.m.position.set(0, 0, 0)); this.drive(dt, key, k, z, over); const p = this.p, f = this.f; this.dt = dt;
     this.root.position.set(this.sx, this.sy, 0); this.root.scale.set(f.dir, 1, 1);
-    const q = cl(p.sq, .35, 1.9); this.body.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)).multiplyScalar(this.big || 1); this.body.position.y = p.y + (this.lift || 0); this.body.rotation.z = p.rot;
+    const q = cl(p.sq, .35, 1.9); this.body.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)).multiplyScalar((this.big || 1) * (this.size || 1)); this.body.position.y = p.y + (this.lift || 0); this.body.rotation.set(0, this.spin || 0, p.rot);
+    if (this.greyNow !== (this.grey || 0)) { this.greyNow = this.grey || 0; for (const m of this.mats) { m.base = m.base || m.color.clone(); const g = .62 * (m.base.r * .3 + m.base.g * .5 + m.base.b * .2) + .3; m.color.copy(m.base).lerp(new THREE.Color(g * .96, g, g * .98), this.greyNow); } }
+    if (this.fogNow !== !!this.foggy) { this.fogNow = !!this.foggy; for (const m of this.mats) { m.transparent = this.fogNow; m.opacity = this.fogNow ? .42 : 1; } }
     this.blink -= dt; if (this.blink < -.12) this.blink = 1.5 + Math.random() * 3; this.lid = this.blink < 0 ? .1 : 1;
     this.flash = Math.max(0, this.flash - dt * 7); for (const m of this.mats) { m.emissive.setRGB(1, .95, .85); m.emissiveIntensity = this.flash * (look.clay ? .2 : .42); }
     this.pose(p, dt); this.root.updateMatrixWorld(true); this.dangle && this.dangle(dt);
@@ -123,7 +125,7 @@ class Rig {
 }
 
 /* Upright bodies share this: hips, spine, two arms, two legs. */
-class Upright extends Rig {
+export class Upright extends Rig {
   bones(p, o) {
     const up = (a, l, from) => V(from.x + Math.sin(a) * l, from.y + Math.cos(a) * l, 0), H = V(p.hx, p.hy, 0), C = up(p.lean, o.spine, H), N = up(p.lean * 1.15, o.neck, C), c = Math.cos(p.twist), s = Math.sin(p.twist);
     const far = V(C.x + s * o.shoulder, C.y, -c * o.shoulder), near = V(C.x - s * o.shoulder, C.y, c * o.shoulder);
@@ -181,8 +183,8 @@ class Stack extends Upright {                     // Three Raccoons in a coat
   }
   dangle(dt) { const d = this.f.dir; this.tail.update(dt, this.body.localToWorld(V(this.p.hx - .22, .38, 0)), V(-d, .55 + Math.sin(this.t * 3) * .25, 0).normalize()); }
 }
-class Bird extends Rig {                          // Goose
-  constructor(s, f) { super(s, f); const w = this.mat(0xfbf7ee), or = this.mat(0xf08a24), gr = this.mat(0xe3dccd);
+export class Bird extends Rig {                          // Goose
+  constructor(s, f, c = {}) { super(s, f); this.c = c; const w = this.mat(c.body || 0xfbf7ee), or = this.mat(c.leg || 0xf08a24), gr = this.mat(c.wing || 0xe3dccd);
     this.trunk = this.tube(w, 26, 16); this.legs = [0, 1].map(() => this.tube(or, 8, 7, .022)); this.feet = [0, 1].map(() => { const sh = new THREE.Shape(); sh.moveTo(-.08, 0); sh.quadraticCurveTo(.1, .05, .22, .17); sh.lineTo(.2, .05); sh.lineTo(.29, 0); sh.lineTo(.2, -.05); sh.lineTo(.22, -.17); sh.quadraticCurveTo(.1, -.05, -.08, 0); const m = solid(new THREE.ExtrudeGeometry(sh, { depth: .035, bevelEnabled: false }), or, .02); m.rotation.x = -1.57; this.body.add(m); return m; });
     this.wings = [0, 1].map(() => this.tube(gr, 12, 10)); this.wings[1].m.add(this.hand);
     const h = this.head, k = ball(.17, w); k.scale.set(1.15, 1, .95); h.add(k); const bk = () => { const b = solid(new THREE.ConeGeometry(.085, .3, 10), or, .02); b.scale.z = .8; b.rotation.z = -1.57; b.position.x = .15; return b; };
@@ -191,7 +193,7 @@ class Bird extends Rig {                          // Goose
   pose(p) {
     const B = V(p.hx, p.hy, 0), c = Math.cos(p.lean), s = Math.sin(p.lean), at = (x, y) => V(B.x + x * c + y * s, B.y - x * s + y * c, 0), breast = at(.27, .03), root = at(.38, .2), H = V(p.nx, p.ny, 0), d = H.clone().sub(root), L = d.length();
     const mid = root.clone().addScaledVector(d, .5); const slack = Math.max(0, 1.02 - L) * .55 + p.kink; mid.x += (-d.y / (L || 1)) * -slack * .7 + slack * .3; mid.y += (d.x / (L || 1)) * slack * .4;
-    this.trunk.set([at(-.62, .24), at(-.36, .06), at(0, -.03), breast, root.lerp(mid, .12), mid, H], [[.05, .1], [.24, .24], [.36 * p.puff, .34 * p.puff], [.31 * p.puff, .3 * p.puff], [.16, .16], [.1, .1], [.105, .105]]);
+    const k9 = this.c.neck || 1, b9 = (this.c.fat || 1) * p.puff; this.trunk.set([at(-.62, .24), at(-.36, .06), at(0, -.03), breast, root.lerp(mid, .12), mid, H], [[.05, .1], [.24 * b9, .24 * b9], [.36 * b9, .34 * b9], [.31 * b9, .3 * b9], [.16 * k9, .16 * k9], [.1 * k9, .1 * k9], [.105 * k9, .105 * k9]]);
     [[p.ffx, p.ffy, -.17], [p.fbx, p.fby, .17]].forEach((q, i) => { const h = at(-.04, -.24); h.z = q[2] * .8; const t = V(q[0], q[1] + .04, q[2]), k = bend(h, t, .3, -1, .1); this.legs[i].set([h, k, t], [[.075, .075], [.045, .045], [.045, .045]]); this.feet[i].position.set(t.x, q[1] + .01, q[2]); this.feet[i].rotation.y = q[1] > .05 ? .5 : 0; this.feet[i].rotation.z = -q[1] * .8; });
     this.wings.forEach((w, i) => { const z = i ? 1 : -1, S = at(.17, .13); S.z = z * .27; const tip = V(B.x + p.wx, p.wy + (i ? 0 : p.wd), z * (.33 + p.wo)), m = bend(S, tip, .4, -.2, .8, z * .5); w.set([S, m, tip], [[.13, .05], [.21, .055], [.05, .03]]); if (i) { this.hand.position.copy(tip); this.hand.rotation.z = Math.atan2(tip.y - m.y, tip.x - m.x); } });
     this.head.position.copy(H); this.head.rotation.set(0, -.42 + p.yaw, -p.head, 'ZYX'); this.jaw[0].rotation.z = p.beak * .55; this.jaw[1].rotation.z = -p.beak * .75; this.eye.blink(this.lid * p.eye);
@@ -219,10 +221,11 @@ function merge(g) {                               // weld a box so its corners s
   const p = g.attributes.position, seen = {}, pos = [], map = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(n => n.toFixed(3)).join(); if (!(k in seen)) { seen[k] = pos.length / 3; pos.push(p.getX(i), p.getY(i), p.getZ(i)); } map.push(seen[k]); }
   const o = new THREE.BufferGeometry(), I = []; for (let i = 0; i < g.index.count; i += 3) { const t = [0, 1, 2].map(j => map[g.index.array[i + j]]); if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) I.push(...t); } o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(I); return o;
 }
+export { eyes, bend, V as vec, cl };
 export const RIGS = { puppet: Puppet, stack: Stack, bird: Bird, block: Block };
 
 /* Gear you can see. Hats go on the head anchor, hand things on the hand anchor. */
-const HAT = { puppet: [-.03, .27, 0, 1], stack: [-.03, .38, 0, .9], bird: [-.02, .14, 0, .66], block: [-.32, .5, 0, 1.25] };
+export const HAT = { puppet: [-.03, .27, 0, 1], stack: [-.03, .38, 0, .9], bird: [-.02, .14, 0, .66], block: [-.32, .5, 0, 1.25] };
 export function gearMesh(id) {
   const g = new THREE.Group(), add = (geo, c, x = 0, y = 0, z = 0, w = .018) => { const m = solid(geo, toon(c), w); m.position.set(x, y, z); g.add(m); return m; }, C = THREE.CylinderGeometry, S = THREE.SphereGeometry;
   if (id === 'pan') { add(new C(.024, .024, .34, 8), 0x3a3342, .17).rotation.z = 1.57; const d = add(new C(.2, .16, .07, 20), 0x55525f, .5); d.rotation.x = 1.2; }
@@ -233,4 +236,4 @@ export function gearMesh(id) {
   if (id === 'cone') { add(new C(.05, .18, .4, 14), 0xf2632a, 0, .22); add(new C(.107, .137, .1, 14), 0xffffff, 0, .23, 0, .01); add(new THREE.BoxGeometry(.44, .04, .44), 0xf2632a); }
   return g;
 }
-export function wear(rig, id, slot) { if (slot === 'pocket') return null; const m = gearMesh(id); if (slot === 'head') { const h = HAT[rig.f.def.rig]; m.position.set(h[0], h[1], h[2]); m.scale.setScalar(h[3]); rig.head.add(m); if (rig.hat) rig.hat.visible = false; } else rig.hand.add(m); return m; }
+export function wear(rig, id, slot) { if (slot === 'pocket') return null; const m = gearMesh(id); if (slot === 'head') { const h = HAT[rig.f.def.rig] || [0, .25, 0, 1]; m.position.set(h[0], h[1], h[2]); m.scale.setScalar(h[3]); rig.head.add(m); if (rig.hat) rig.hat.visible = false; } else rig.hand.add(m); return m; }

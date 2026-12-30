@@ -17,7 +17,7 @@ export const T = { parry: 8, parryCd: 22, parryStun: 78, evade: 13, back: 19, ba
 export const WHEEL = ['Spook', 'Beast', 'Trickster', 'Brute', 'Brain'];
 export function wheel(a, b) {
   const d = (WHEEL.indexOf(b) - WHEEL.indexOf(a) + 5) % 5;
-  return d === 1 ? 1.2 : d === 4 ? .85 : 1;
+  return d === 1 ? 1.14 : d === 4 ? .9 : 1;
 }
 
 // The persistent effects. Stun is a state, not an effect, so it is not in here.
@@ -28,6 +28,7 @@ export const FX = {
   crack:     { bad: 1, cap: 3, name: 'Cracked',    tell: 'armor down' },
   healblock: { bad: 1, cap: 1, name: 'Heal block', tell: 'cannot heal or get back up' },
   powerlock: { bad: 1, cap: 1, name: 'Power lock', tell: 'gains no power' },
+  stone:     { bad: 1, cap: 3, name: 'Stone', tell: 'three and they freeze solid' },
   fury:      { cap: 4, name: 'Fury',   tell: 'hits 14% harder' },
   armor:     { cap: 5, name: 'Armor',  tell: 'takes less' },
   regen:     { cap: 2, name: 'Mend',   tell: 'heals' },
@@ -57,7 +58,7 @@ export function makeWorld(a, b, seed = 1) {
     const d = FIGHTERS[s.id], gear = (s.gear || []).filter(Boolean).map(id => ({ id, g: GEAR[id], gone: 0 }));
     const f = { i, id: s.id, def: d, x: i ? 1.75 : -1.75, dir: i ? -1 : 1, st: 'idle', t: 0, seq: 0, mv: null, mk: '',
       max: Math.round(d.hp * (s.hpx || 1)), hp: 0, pw: 0, atkx: s.atkx || 1, chain: 0, combo: 0, best: 0, canc: 0, done: 0,
-      dur: 0, charge: 0, fx: [], buf: null, bufT: 0, parryCd: 0, dodged: 0, spd: d.spd || 1, armor: d.armor || 0, gear, loot: [], mem: {}, skills: s.skills || {},
+      dur: 0, charge: 0, fx: [], buf: null, bufT: 0, parryCd: 0, dodged: 0, spd: d.spd || 1, armor: d.armor || 0, gear, loot: [], mem: {}, skills: s.skills || {}, own: s.own || {}, outm: 1, inm: 1,
       y: 0, vy: 0, kx: 0, hist: '', jug: 0, run: 0, stuck: 0, soft: 1, hype: 30, recent: [],
       stats: { dealt: 0, parry: 0, evade: 0, intercept: 0 } };
     f.hp = f.max; if (f.skills.start) f.pw = 50; return f;
@@ -84,7 +85,8 @@ function hook(w, f, name, x) {
   return r;
 }
 export const held = f => f.gear.filter(g => !g.gone).map(g => g.g).concat(f.loot.map(l => l.g));
-export const stat = (f, k) => held(f).reduce((s, g) => s + ((g.stat && g.stat[k]) || 0), 0);
+export const stat = (f, k) => held(f).reduce((s, g) => s + ((g.stat && g.stat[k]) || 0), 0) + (f.def.own || []).reduce((s, p) => s + (f.own[p.k] && p.stat && p.stat[k] || 0), 0);
+const ask = (w, f, name, ...x) => f.def.on && f.def.on[name] ? f.def.on[name](w, f, ...x) : false;   // a fighter's own rule, no gear
 
 export function addFx(w, f, k, ticks, by, n = 1) {
   const F = FX[k];
@@ -137,8 +139,9 @@ function land(w, a, d, m, last) {               // a's move m touches d
     return 'evade';
   }
   if (d.st === 'down' || d.st === 'up' || d.st === 'ko') return 'none';
+  if (!third && ask(w, d, 'dodge', a, m)) { emit(w, 'miss', d); return 'evade'; }
   let blocked = !third && d.st === 'block';
-  if (blocked && d.t <= T.parry && !special && !m.breaks) {
+  if (blocked && d.t <= T.parry && !special && !m.breaks && !a.sly) {
     w.stop = 6; d.t = 99; d.stats.parry++; power(w, d, 8);
     if (!d.skills.counter) { shove(a, .9); a.done = 9; emit(w, 'clean', d); return 'clean'; }
     // the fight holds its breath while the counter plays: see snap()
@@ -152,7 +155,7 @@ function land(w, a, d, m, last) {               // a's move m touches d
   const crit = !blocked && w.rand() < .08 + .34 * stacks(d === a ? d : a, 'sharp') + stat(a, 'crit');
   let v = a.def.atk * a.atkx * m.dmg * wheel(a.def.kind, d.def.kind)
     * (1 + .14 * stacks(a, 'fury')) * (1 - .2 * stacks(a, 'weak')) * (1 + Math.min(a.combo, 30) * .012)
-    * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
+    * a.outm * d.inm * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
     * (blocked ? (special ? .4 : .18) * (1 - stat(d, 'block')) : 1)
     * (n > 1 ? .8 : 1) * (blocked ? 1 : d.soft * Math.max(.45, 1 - Math.max(0, d.run - 6) * .07) * (aloft ? Math.max(.5, .85 - d.jug * .12) : 1))
     * (special ? 1 + stat(a, 'special') + (a.skills.last && a.hp < a.max * .25 ? .25 : 0) : 1) * (m.breaks ? 1 + a.charge * .55 + stat(a, 'heavy') : 1);
@@ -162,12 +165,13 @@ function land(w, a, d, m, last) {               // a's move m touches d
   if (!blocked) { a.combo++; a.best = Math.max(a.best, a.combo); d.combo = 0; }
   emit(w, blocked ? 'blocked' : 'hit', d, { v, crit, caught, mk: a.mk, big: !!m.knock || third, combo: a.combo });
   w.stop = Math.max(w.stop, blocked ? 3 : m.stop || 4);
-  if (blocked) { d.t = 99; shove(d, (m.push || .2) * .8); }
+  if (blocked) { d.t = 99; shove(d, (m.push || .2) * .8); hook(w, a, 'guarded', { m }); hook(w, d, 'guard', { m }); }
   else {
     shove(d, m.push || .15);
     if (!stacks(d, 'steady') && d.st !== 'ko') {
       const most = T.air + (a.skills.juggle ? 1 : 0);
-      if (m.launch && last && !aloft) launch(w, d, m.launch, m.push);
+      if ((m.knock || m.launch) && last && ask(w, d, 'rooted', a)) { set(d, 'hit', 20); d.chain = 0; d.hist = ''; }
+      else if (m.launch && last && !aloft) launch(w, d, m.launch, m.push);
       else if (aloft && !m.knock && d.jug < most) { d.jug++; d.vy = Math.max(d.vy, .118 - d.jug * .008); d.kx *= .6; }
       else if ((m.knock && last) || aloft) { set(d, 'down', T.down); d.chain = 0; d.hist = ''; if (aloft) emit(w, 'slam', d); }
       else { set(d, 'hit', (m.hs || 24) + (caught ? 12 : 0)); d.charge = 0; d.chain = 0; d.hist = ''; }
@@ -175,13 +179,14 @@ function land(w, a, d, m, last) {               // a's move m touches d
     if (m.fx) for (const e of m.fx) if (w.rand() < (e.p || 1)) addFx(w, e.self ? a : d, e.k, e.t, a, e.n || 1);
     if (m.hit) m.hit(w, a, d, last);
     if (m.selfPush && last) shove(a, m.selfPush); if (m.swap && last) swap(w, a, d);
-    if (a.mk === 'E' || (m.knock && a.mk[0] === 'R')) hook(w, a, 'ender'); else if (a.mk === 'M') hook(w, a, 'medium');
+    if (a.mk === 'E' || (m.knock && a.mk[0] === 'R')) hook(w, a, 'ender'); else if (a.mk === 'M') hook(w, a, 'medium'); else if (a.mk === 'L') hook(w, a, 'light');
   }
   hurt(w, d, v, third ? 'third' : 'hit');
   return blocked ? 'blocked' : 'hit';
 }
 
-export function moveOf(f, k) { if (k[0] === 'R') return Object.assign({}, BASE.R, f.def.routes[+k[1]]); return f.def.moves && f.def.moves[k] ? Object.assign({}, BASE[k], f.def.moves[k]) : BASE[k]; }
+export function moveOf(f, k) { const m = baseMove(f, k); let r = m; for (const p of f.def.own || []) if (f.own[p.k] && p.mod && p.mod[k]) r = Object.assign({}, r, p.mod[k]); return r; }
+function baseMove(f, k) { if (k[0] === 'R') return Object.assign({}, BASE.R, f.def.routes[+k[1]]); return f.def.moves && f.def.moves[k] ? Object.assign({}, BASE[k], f.def.moves[k]) : BASE[k]; }
 function attack(w, f, k) {
   const m = moveOf(f, k); set(f, 'atk'); f.seq++; f.mk = k; f.done = 0; f.canc = 0;
   f.mv = m.cost ? m : Object.assign({}, m, { su: fr(f, m.su), rc: fr(f, m.rc) });
@@ -274,6 +279,7 @@ function tick(w, f) {                           // movement and the end of each 
   else if (f.y > 0) { f.vy -= T.grav; f.y = Math.max(0, f.y + f.vy); if (!f.y) f.vy = 0; }
   if (free(f) || f.st === 'up') { f.run = f.jug = f.stuck = 0; f.soft = 1; }
   if (f.hype > 0) f.hype -= .018;
+  if (f.blur > 0) f.blur--;
   if (f.st === 'dash') { if (g > .55) f.x += f.dir * Math.min(T.dashV * (f.def.dash || 1), g - .5); if (g <= .6 || f.t >= T.dashMax) normal(w, f, 'M'); }
   else if (f.st === 'back') { const n = T.back - 5; if (f.t <= n) f.x -= f.dir * T.backDist * 2 * (n - f.t + .5) / (n * n); if (f.t >= T.back) set(f, 'idle'); }
   else if (f.st === 'atk') {
@@ -312,6 +318,9 @@ function snap(w) {
 }
 /* damage from outside a normal hit, such as a counter */
 export function strike(w, a, d, x) { const v = Math.max(1, Math.round(a.def.atk * a.atkx * x * wheel(a.def.kind, d.def.kind) * takes(armorOf(d)))); a.stats.dealt += v; a.combo++; a.best = Math.max(a.best, a.combo); d.combo = 0; emit(w, 'hit', d, { v, mk: 'C', big: 1, combo: a.combo }); hurt(w, d, v, 'hit'); }
+
+/* a small sting that does not stagger: loose heads, thrown trash */
+export function nip(w, a, d, x) { if (d.st === 'ko') return; const v = Math.max(1, Math.round(a.def.atk * a.atkx * x * takes(armorOf(d)))); a.stats.dealt += v; emit(w, 'nip', d, { v }); hurt(w, d, v, 'nip'); }
 
 /* The third special. The fight stops, nothing blocks it, dodges it or interrupts it. */
 function cine(w) {

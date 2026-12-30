@@ -6,12 +6,14 @@ A goofy one on one fighter where anyone from any story can settle it in the same
 
 **His notes on the first build, 30 Dec 2026.** "the three specials need to be on the left side so it's easy to reach ... swipe left to dash back, swipe forward to do a medium dash attack that will go to the opponent. Now this can be beaten by a quick tap on the right side which is a light attack. Holding the left side is blocking. We want a skill tree and one of the main skills everyone will want to unlock right away will be a parry which will stun the opponent or slip or something to create an opening or counter attack them which could be cooler. Mcoc is kind of monotonous with parry attack over and over. Different characters have different abilities and different types of combos and we can get better than them easily here with more diversity. We can get really cool with the camera work on counters ... look at how pros make fighting games like tekken and street fighter. I love claymation too."
 
-**Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, specials on the left, the swipe controls, a skill tree with the counter first, different counters and combos per fighter, camera work on counters, claymation as the direction, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, the opening four, what each counter and combo does, the other eleven skills, the crowd, the five kinds, the nine pieces of gear, every number.
+**His notes on take two, 30 Dec 2026.** "This is getting really good. I want you to start really developing all the characters out. I want a large roster and I want a very diverse group of combos and specials. The specials need to have like animations to him and then we need to figure out how their skills and stuff relate to their characters."
+
+**Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, specials on the left, the swipe controls, a skill tree with the counter first, different counters and combos per fighter, camera work on counters, claymation as the direction, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, which twelve fighters, what each counter, combo and special does, every skill but the counter, the crowd, the five kinds, the nine pieces of gear, every number.
 
 ## Four rules that hold the game together
 1. **One rule each.** A fighter ships only if you can say its rule in one sentence and it changes how you fight it. If two rules sound alike, cut one.
 2. **Every rule has two answers.** One from another fighter and one from gear, so nobody is a wall.
-3. **Hands before stats.** A good player on a bad matchup should win. Kind advantage is 20%, never 200%.
+3. **Hands before stats.** A good player on a bad matchup should win. Kind advantage is 14%, never 200%.
 4. **The joke is in the move, not the text.** If it is not funny with the sound and words off, animate it again.
 
 ## Why it is not parry, attack, parry, attack
@@ -22,19 +24,9 @@ That loop happens when one answer is always best and always looks the same. Five
 4. **Launch, juggle, wall.** Tekken's shape: a launcher, a few hits, an ender, and a bonus if you got them to the boards. Ours is capped at two hits in the air and one wall hit, so nobody watches for ten seconds.
 5. **The crowd.** Something new warms them up, and a warm crowd fills your bars faster. The same trick a third time gets "Seen it", hits 20% softer and cools them off.
 
-| | Counter | What it opens |
-| --- | --- | --- |
-| Rasputin | **Not Today:** catches it and stares | A long stun. Take your time |
-| Goose | **Duck:** under, behind, bite | You have swapped sides and they face the wrong way |
-| Tofu | **Boing:** sinks in, springs back | They hit the boards. Run after them |
-| Raccoons | **Wrong Raccoon:** an empty coat, then ankles | They are in the air and you have their power |
-
-| | First combo (open) | Second | Third |
-| --- | --- | --- | --- |
-| Rasputin | Coffin Nail: tap tap swipe right. Launches | Long Goodbye: tap tap swipe left. Weakens and backs off | The Toast: tap swipe right hold. Slams and heals him |
-| Goose | Neck Hook: tap tap swipe right. Drags them in, keep going | Flap Off: tap tap swipe left. Bleeds and leaves | Up You Go: tap tap hold. Launches |
-| Tofu | Bounce House: tap swipe right. Launches | Rebound: tap tap swipe left. Springs off, comes straight back | Paperweight: tap tap hold. Cracks armor, gains armor |
-| Raccoons | Ankle Business: tap tap swipe right. Trips them into the air | Switcheroo: tap tap swipe left. Swaps sides | Group Effort: tap swipe right hold. Throws them at the boards |
+Every counter, combo and special is in `ROSTER.md`. The shape of the variety:
+- **Counters end twelve ways.** Swap sides (Goose), long stare (Rasputin), hit the boards (Tofu), in the air with your power gone (Raccoons), flock behind you (Pigeons), cracked by your own reflection (Medusa), walked across the ring by the cheek (Grandma), swing through nothing and past him (Horseman), a hug (Bigfoot), your own counter done back to you (Mime), arm stuck in the slot (Vending Machine), rake to the face (Flamingo).
+- **Combos ask different questions.** Six different input patterns. Some pull in, some swap sides, some launch, some send you to the boards, some only make you safe.
 
 ## Skill tree
 One point to start, so the first choice is Counter. A win pays 2, 3 or 4 points by level, a loss pays 1, and all points can be taken back for free. The tree is shared, but Counter and the two combo skills mean something different on every fighter.
@@ -42,7 +34,14 @@ One point to start, so the first choice is Counter. A win pays 2, 3 or 4 points 
 - **Hands:** Second Combo, Third Combo, Keep It Up, Wall Work
 - **Nerve:** Showman, Warmed Up, Thick Skull, Last Laugh
 
-Later: one node per fighter that bends their own rule.
+## Own skills: how a fighter's skills relate to the fighter
+Each fighter also has a board of four, bought with points earned only by fighting as them (win 2, loss 1). Always the same shape, so a player learns it once:
+1. **The rule, bent.** One point. Bad Penny: Rasputin comes back with nearly twice the health.
+2. **A special, changed.** Collection Day: Bin Day throws five things.
+3. **The counter, changed.** You Never Call: Cheek Pinch adds a third of a guilt meter.
+4. **The payoff.** Three points, ties the rule to something else they want. All To Plan: every move the Pigeons see coming gives a quarter bar.
+
+If a skill would make sense on another fighter, it is the wrong skill. The shared tree teaches the player. This one deepens the character.
 
 ## The fight
 | You do | It does | Beaten by |
@@ -64,7 +63,7 @@ Two blows on the same tick clash and both slide back. Mashing block does not par
 - Armor: `600 / (600 + armor)`. Below zero it turns into extra damage, up to 1.5 times.
 - Crit 8%, plus 34% while Sharp. Worth 1.6 times.
 
-**The wheel.** Spook > Beast > Trickster > Brute > Brain > Spook. Strong 1.20, weak 0.85. Five kinds on purpose, with our own names and our own loop.
+**The wheel.** Spook > Beast > Trickster > Brute > Brain > Spook. Strong 1.14, weak 0.90. Five kinds on purpose, with our own names and our own loop.
 
 ## Effects
 | Effect | Does | Stopped by |
@@ -83,21 +82,18 @@ Two blows on the same tick clash and both slide back. Mashing block does not par
 
 Stun is a state, not an effect. **Add at most one new effect per new fighter.** The game we studied has about 200 terms. That took it over ten years and it is the main thing new players bounce off.
 
-## The opening four
-Picked because their skeletons share almost nothing, so the rig system is proven for whatever comes next.
+## The twelve
+| Kind | Fighters |
+| --- | --- |
+| Spook | Rasputin, Medusa, Headless Horseman |
+| Beast | Goose, Bigfoot, Lawn Flamingo |
+| Trickster | Three Raccoons, The Mime |
+| Brute | The Tofu, Vending Machine |
+| Brain | The Pigeons, Grandma |
 
-| | Kind | Rule | 1 | 2 | 3 |
-| --- | --- | --- | --- | --- | --- |
-| **Rasputin** | Spook | Gets back up twice, angrier each time | The Stare: Weak and a stun from across the ring | Bad Wine: burns them, mends him | Back From The River: sinks through ice, returns enormous |
-| **Goose** | Beast | Every ender steals a buff, then gear, then power | HONK: knocks down, drains power, Power lock | Wing Business: six slaps, Bleed | The Whole Gaggle |
-| **The Tofu** | Brute | Soaks the first debuff as a flavor and hands it back | Belly Flop: Cracked | Chili Dip: seasons itself, spits fire | Extra Firm: becomes very large, sits down |
-| **Three Raccoons** | Trickster | One falls out at 2/3 and at 1/3 health. Shorter, faster, and the loose ones throw trash | Bin Day: three thrown things | Many Small Hands: takes power, wipes buffs | Dumpster |
+Rules, answers, combos, specials and skills for each are in `ROSTER.md`, which the game writes itself.
 
-**Why the matchups work** (bots with every skill, see HANDOFF)
-- Goose beats Raccoons about 3 in 4. Kind advantage, and a fast body to punish the coat.
-- Raccoons beat Tofu about 7 in 10. Kind advantage, and they wipe its armor.
-- Tofu beats Goose and Rasputin. It cannot bleed, and it eats his first curse.
-- **Garlic Bread** (enders Heal block) is the gear answer to Rasputin. Before this round it was worth about 15 points against him. Measure it again.
+**How a special is staged.** One is a quick gag with one prop. Two is busier and opens on a short close up. Three is a sketch with a beginning, a turn and a last hit, about two and a half seconds. The test for each: would you laugh with the sound off?
 
 ## Equipment
 Three slots: hand, head, pocket. It shows on the fighter, it is always a joke, and it changes a decision more than a number. The goose can take it off you mid fight and wear it.
@@ -111,21 +107,8 @@ Three slots: hand, head, pocket. It shows on the fighter, it is always a joke, a
 Later: one signature item per fighter that only they can use, earned from their story.
 
 ## Who is next
-Order is a proposal. Each needs its two answers written down before anyone models it.
-
-| Fighter | Kind | Rule | Answers | Rig |
-| --- | --- | --- | --- | --- |
-| **The Pigeons** | Brain | One health bar, forty birds. Every five hits you land in a row, they learn that move and dodge it once. Clearly plotting something | Vary your chain. Specials hit the whole flock | New: flock |
-| **Medusa** | Spook | Blocking face on slowly turns you to stone. Three stages, then a long stun | Parry clears it. Umbrella slows it. Hop back resets it | Upright, hair as ropes |
-| **Headless Horseman** | Spook | Throws his head. It does double, then he fights blind until he walks over it | Knock him away from the head | Upright |
-| **Bigfoot** | Beast | Too blurry to parry for 3 seconds after every hop back | Heavies are always in focus | Upright, large |
-| **Grandma** | Brain | Guilt. Hitting her fills a bar, and when it is full your next special goes to her | Win with enders, or let it drain | Upright |
-| **Mime** | Trickster | His blocks leave a real wall for 4 seconds | Heavies shatter it for damage | Upright |
-| **Lawn Flamingo** | Brute | One leg. Cannot be knocked down, so your chain never ends safely | Stop at four | Bird |
-| **Haunted Vending Machine** | Brute | Every tenth hit on it drops an item either side can grab | Be standing closer | Block |
-| **A Lucid Winds plant** | Brain | A sprout at the bell, a monster at 60 seconds | Rush it | New: growing tube |
-
-The rest of the 30 names he was shown are in reserve. Brain has nobody in the opening four, so one of the next two must be a Brain.
+- **A Lucid Winds plant** (Brain): a sprout at the bell, a monster at 60 seconds. The answer is to rush it. It is his own character, and it needs a new growing body.
+- Trickster, Brute and Brain have two each, so the next three should go there. The rest of the 30 names he was shown are in reserve.
 
 ## Characters we can use
 - **Safest:** ones he owns or we invent. They also pull players toward his other games.

@@ -3,8 +3,12 @@
    M the dash hit, E the ender, H the heavy. Specials: s1w, s1s; a and b alternate on many hits.
    Upright bodies: hx hy hips, lean spine (+ is toward the rival), twist shoulders, head nod, yaw head turn,
    f* front hand and b* back hand (x from the chest, y from the floor, z toward the camera), ff* fb* feet, y lift, rot tumble, sq squash. */
-const upright = { hx: 0, hy: .93, lean: .12, twist: .4, head: -.05, yaw: 0, fx: .42, fy: 1.42, fz: 0, bx: .22, by: 1.22, bz: .08, ffx: .27, ffy: .06, fbx: -.27, fby: .06, y: 0, rot: 0, sq: 1, eye: 1, wrist: .5 };
-const up = {
+export const upright = { hx: 0, hy: .93, lean: .12, twist: .4, head: -.05, yaw: 0, fx: .42, fy: 1.42, fz: 0, bx: .22, by: 1.22, bz: .08, ffx: .27, ffy: .06, fbx: -.27, fby: .06, y: 0, rot: 0, sq: 1, eye: 1, wrist: .5 };
+export const up = {
+  hookw: { fx: 1.2, fy: 1.5, bx: 1.1, by: 1.35, lean: .45, hx: .15 }, hooks: { fx: .15, fy: 1.2, bx: .05, by: 1.15, lean: -.4, hx: -.2, twist: 0, ffx: .45, fbx: -.45 },
+  s1w: { bx: -.55, by: 1.75, fx: .3, lean: -.25, twist: 1 }, s1s: { bx: 1.15, by: 1.55, lean: .38, twist: -1, hx: .1 }, s1b: { fx: 1.15, fy: 1.5, lean: .32, twist: 1, hx: .1 },
+  s2w: { hy: .78, lean: .3, fx: -.15, fy: 1.1, bx: -.3, by: 1.1 }, s2s: { bx: 1.12, by: 1.35, lean: .45, twist: -.9, hx: .15, fx: .1 }, s2b: { fx: 1.12, fy: 1.5, lean: .4, twist: .9, hx: .15, bx: .1 },
+  s3w: { fx: .3, fy: 1.95, bx: -.1, by: 2.05, head: -.25, lean: -.12, hy: .97 }, s3s: { fx: .7, fy: 2.2, bx: .5, by: 2.3, lean: .1, head: -.1, sq: 1.08 }, s3b: { fx: 1.1, fy: .8, bx: 1.05, by: .95, lean: .6, hx: .25 },
   idle: {}, block: { hy: .84, lean: -.06, fx: .32, fy: 1.62, bx: .26, by: 1.38, bz: .16, head: .16, ffx: .34, fbx: -.32, eye: .55 },
   dash: { lean: .62, hx: .08, hy: .86, fx: -.3, fy: 1.1, bx: -.42, by: 1.16, head: -.4, eye: .8 }, back: { lean: -.22, hx: -.08, hy: 1, fx: .5, fy: 1.55, bx: .42, by: 1.35, ffx: .42, ffy: .3, fbx: -.05, fby: .2, y: .1, eye: 1.25 },
   charge: { hx: -.12, hy: .78, lean: -.3, twist: -.9, bx: -.62, by: 1.72, fx: .4, fy: 1.2, head: .25, ffx: .38, fbx: -.36, sq: .93, eye: .6 }, Hs: { hx: .32, hy: .78, lean: .72, twist: 1.1, bx: .95, by: .62, bz: 0, fx: .5, fy: .8, head: -.3, ffx: .5, fbx: -.4, sq: 1.06 },
