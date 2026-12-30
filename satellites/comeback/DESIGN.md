@@ -40,13 +40,13 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 
 **Every run, build and go higher.** Cleaning out a vault or breaking a core lets you pick one of three upgrades, such as a spark magnet, softer gloves, or a sharper edge that smashes more blocks. The next machine stacks its floors in a new order, runs faster and drains harder.
 
-**You lose when power hits zero.** It drains all the time. Drops cost the most; fumbles, blocks, bugs and core shots all hurt. Bringing sparks home and clearing floors fills it back up. Every floor cleared adds a boomerang, up to six. Safe juggling with no goal runs dry in under a minute. Practice mode turns losing off.
+**You lose when power hits zero.** It drains all the time. Drops cost the most; fumbles, blocks, bugs and core shots all hurt. Bringing sparks home and clearing floors fills it back up. Every floor cleared adds a boomerang, up to seven. Safe juggling with no goal runs dry in under a minute. Practice mode turns losing off.
 
 ## The feel
 
 **The test for every decision: does it still feel like juggling?** That means hands always busy, a steady pulse, and a scramble when it goes wrong.
 
-- **Three from the first second.** A dropped one is always replaced. Every floor cleared adds one more, up to six.
+- **Three from the first second.** A dropped one is always replaced. Every floor cleared adds one more, up to seven.
 - **One motion.** There is no catch button. A thumb on a pad catches whatever lands there, and the end of one throw is already the next catch.
 - **Three pads, two thumbs.** There is always one more place to catch than you have thumbs, so you are always sliding to the next landing.
 - **Mistakes make a scramble, not a stop.** A missed catch pops back up once. Miss it again and it is gone, along with what it carried.
@@ -69,6 +69,16 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 **It falls where it should.** The boomerang curls toward the middle and drops to the pad beneath it. A straight throw from the side usually crosses to another pad, so throws keep moving around.
 
 A missed catch gets one low, quick hop to another pad. Aim help is tiny, about 3 degrees at most.
+
+## Where the challenge comes from
+
+Catching is easy on purpose. The challenge is everything around it.
+
+- **Heat: the game rises to meet you.** Stay above 65% power for about 11 seconds and heat goes up one. Each point makes everything faster and drains more power, and every third one adds a boomerang. Heat also multiplies your score, so playing hot is how you win big. Struggle, and it eases off one.
+- **Bombs: the one you must not catch.** A bomb joins the pattern and a red X marks where it will land. Slide or lift off that pad and it fizzles. Be there and it blows up. You can also hit it in the air.
+- **Hot hands: you cannot hold on.** A boomerang burns out of your hand after about a second. A ring around the pad shows the time left.
+
+Even a near perfect simulated player loses after about four minutes. The question is never whether you lose, only how far up you got.
 
 ## Why it stays fair
 
@@ -152,5 +162,5 @@ You are the drummer. Flights no longer wait for a beat, so the band follows your
 ## Still open
 
 - [ ] Best starting speed on a phone. The grey box has sliders for speed, forgiveness and aim help to find it.
-- [ ] How long should a good run last? Simulated players last from about 1 minute to over 11.
+- [ ] How long should a good run last? Simulated players last from about 1 minute to about 4.
 - [ ] The name. Comeback has not been checked against existing games.

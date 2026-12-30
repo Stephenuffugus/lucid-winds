@@ -20,10 +20,10 @@
     }
     return () => { if (S.phase === 'choose') { sim.choose(Math.floor(rnd() * 3)); return; }
       const k = S.speed, jobs = []; S.hands.forEach((H, i) => { if (H.held) { if (!go[i]) go[i] = S.t + reflex * k * (0.7 + rnd() * 0.6); jobs.push({ pad: i, t: go[i], held: true }); } else go[i] = 0; });
-      for (const r of S.rangs) if (r.state === 'air' && r.f.arrive - S.t < 0.7) { const id = r.id + ':' + r.f.t0; if (!(id in blind)) blind[id] = rnd() < lapse * k * k; if (!blind[id]) jobs.push({ pad: r.f.hand, t: r.f.arrive }); }
+      for (const r of S.rangs) if (!r.bomb && r.state === 'air' && r.f.arrive - S.t < 0.7) { const id = r.id + ':' + r.f.t0; if (!(id in blind)) blind[id] = rnd() < lapse * k * k; if (!blind[id]) jobs.push({ pad: r.f.hand, t: r.f.arrive }); }
       jobs.sort((a, b) => a.t - b.t); const taken = new Set();
       for (const T of th) { if (S.t < T.free) { taken.add(T.pad); continue; } const j = jobs.find(q => !taken.has(q.pad) && (q.pad === T.pad || !th.some(o => o !== T && o.pad === q.pad))); if (j) { if (j.pad !== T.pad) { T.free = S.t + travel * k * Math.abs(j.pad - T.pad); T.pad = j.pad; } taken.add(T.pad); } }
-      S.hands.forEach((H, i) => { const on = th.some(T => T.pad === i && S.t >= T.free); sim.cover(i, on); if (H.held && on && S.t >= go[i]) { const a = pick(i); go[i] = 0; sim.flick(i, a[0] + gauss() * sigma, Math.max(0, Math.min(1, a[1] + gauss() * sigma))); } }); };
+      S.hands.forEach((H, i) => { const danger = S.rangs.some(r => { if (!r.bomb || r.f.hand !== i || r.f.arrive - S.t > 0.1) return false; const id = 'b' + r.id; if (!(id in blind)) blind[id] = rnd() < 0.04 + lapse * 3 * k; return !blind[id]; }), on = !danger && th.some(T => T.pad === i && S.t >= T.free); sim.cover(i, on); if (H.held && on && S.t >= go[i]) { const a = pick(i); go[i] = 0; sim.flick(i, a[0] + gauss() * sigma, Math.max(0, Math.min(1, a[1] + gauss() * sigma))); } }); };
   }
   if (typeof module !== 'undefined') module.exports = { createBot }; else root.CB = Object.assign(root.CB || {}, { createBot });
 })(this);

@@ -12,10 +12,12 @@
 
 **His words on the sixth take, 30 Dec:** "A lot of times if I don't flick it fast enough or if I send it too far to the side it's okay if it goes the other thumb but it hovers sometimes like it just goes out in really slowly hovers. I think that's garbage. It needs to be fast. Like if I screw up like that it needs to bounce back and I can easily drop it. We also could probably have more than just two points of catch. Maybe three at least to start one in the middle and we have to be able to catch and throw on these points just like on real juggling. It's like as you throw you should be able to catch and not necessarily have to tap to catch because you're going to be throwing and the catch will be like where your thumb is releasing the next one."
 
-So this folder is the **seventh take: nothing hovers, three pads, and a thumb that catches by being there. Still a grey box.** He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
+**His words on the seventh take, 30 Dec:** "It's pretty good. Really forgiving. I haven't lost or gone down at all and that sucks to complain about but we need it to pose a challenge in some way"
+
+So this folder is the **eighth take: heat that follows the player, bombs you must not catch, and hands that burn. Still a grey box.** He may have been in Practice when he wrote that; ask before turning anything up or down. He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
 
 ## Run it
-Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 28 must pass after any change to table, sim or bot.
+Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 31 must pass after any change to table, sim or bot.
 **Watch it** plays itself. **Practice** cannot be lost. Four sliders tune feel live: speed, flick power, forgiveness, aim help.
 
 ## What is proven, and what is not
@@ -49,10 +51,16 @@ To add a floor kind: a room in `ROOMS`, a line in `setup()`, its movement in `mo
 
 `wants(device)` says what the player should aim at right now. The screen lights exactly those. Real art must keep that: if a player cannot tell what to hit, the loop is broken.
 
+## Where the challenge comes from
+- **Heat** (`S.heat`, `setHeat`, `cool`): `heatUp` real seconds above `heatAt` of full power adds one. A drop or bomb below `heatEase` takes one away. Each point adds speed and drain and trims what sparks give back; every third adds a boomerang. Score is multiplied by 1 + heat. This is the difficulty curve. Tune heat before touching anything else.
+- **Bombs** (`bomb()`, `r.bomb`): in `S.rangs` but never counted, caught or crossed. Only a thumb on the pad at the moment it lands sets it off; the follow through does not. A boomerang can blow it up in the air. A renderer must mark the pad early and unmistakably.
+- **Burning** (`hold`, `H.fuse`): a held boomerang leaves the hand after `hold` seconds of game time and counts as a miss.
+- Keep catching generous. Do not make the game harder by shrinking the catch.
+
 ## Contracts
 1. **In:** `cover(pad, on)`, `flick(pad, angle, power, curve)`, `choose(i)`, `step()`. Pads are 0, 1, 2 from the left. **There is no catch input.** A covered pad catches. Angle is radians from straight up, right is positive. Power is 0 to 1 from flick speed. Curve is -1 to 1 from a bent swipe.
    The page does the thumb reading: left and right position picks the pad, from anywhere in the lower part of the screen, and a flick is found in the movement itself without a lift. `un()` turns screen direction into table angle. Any new renderer or VR build must keep both.
-2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, fumble, drop, over. Art and sound react to events and never change the sim.
+2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, fumble, drop, burn, bomb, boom, dodge, defuse, heat, over. Art and sound react to events and never change the sim.
 3. **Nothing waits in the air.** This is the rule he cares about most. No flight may be slowed or stretched to make a catch easier. If you need to avoid a pile up, change the pad, not the speed. `choosePad()` does this and may shift a landing by at most 15 percent of the trip home.
 4. **The way out belongs to the player.** Angle, distance and speed are never changed. Only the pad it falls to is chosen, from where the throw ends up and which way it was drifting. Anything that lets go of a boomerang mid table ends with `release()`.
 5. **Position is a lookup:** `posOf(rang, time)`, so it draws smoothly at any refresh rate. Control points stay inside the table, so nothing can leave it.
@@ -107,10 +115,9 @@ Not wired to the portal, and nothing here is on main. Still needed: the `?embed=
 ## Known gaps
 - Aim help runs inside the sim, so the slider value must be saved with a replay.
 - Some back bumpers are reached almost only by ricochets.
-- Balance comes from bots: new about 95 s, average about 4 minutes, good and expert past 11. Real thumbs will be slower than bots at moving between three pads, so expect people to land lower.
+- Balance comes from bots: new about 80 s, average 105 s, good 155 s, expert 225 s, near perfect about 240 s. He has played better than expected every time, so trust his runs over these.
 - The shaft speeds up when the way ahead is clear. Before that, runs died there from slow power drain with nothing the player could do. If you add a floor kind, make sure playing well makes it end sooner.
 - Bots win the vault every time. Real players may not; watch it.
 - One room per floor kind. Each needs more layouts.
 - The door layouts share the same parts. They need twists before they feel like different places.
-- A thumb parked on a pad catches forever. That is by design, since it still has to throw and power still drains, but watch for lazy play.
 - Art, music and the twist hooks do not exist yet.

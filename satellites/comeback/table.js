@@ -2,19 +2,24 @@
 (function (root) {
   const TUNING = {
     step: 1 / 120,
-    base: 3, max: 6,                  // boomerangs: start with base, +1 for every floor cleared, drops take one away
+    base: 3, max: 7,                  // boomerangs: start with base, +1 for every floor cleared and every 3 heat, drops take one away
     // Power is your life. It drains all the time. Bringing things home refills it. Empty = game over.
-    power: 100, drain: 3.4, drainStage: 0.6, grace: 6, // a second; seconds of peace at the start of a stage
-    gainLoot: 0.8, gainJob: 14, gainFloor: 15, costFumble: 4, costDrop: 14, costShot: 11,
+    power: 100, drain: 2.6, drainStage: 0.6, grace: 6, // a second; seconds of peace at the start of a stage
+    gainLoot: 0.8, gainJob: 14, gainFloor: 15, costFumble: 4, costDrop: 12, costShot: 11,
     costBlock: 4, costBug: 7, costVault: 25, // a block or a bug that reaches your hands; an alarm in the vault
     riseTime: 2.6, doorsNeeded: 2,    // seconds to climb a floor; doors to finish out of three
     climbRows: 15, climbGap: 2.2, climbSpeed: 0.95, blockLoot: 0.3, smash: 2, // rows of blocks coming at you; blocks one throw breaks before it bounces home
     waves: 3, waveSize: 6, bugSpeed: 1.45, bugLoot: 0.4, birdEvery: 15,
     vaultNeed: 36, vaultTime: 32,
+    // Heat: the game watches how well you are doing and turns itself up until you struggle.
+    heatUp: 11, heatAt: 0.65, heatEase: 0.3, // seconds above 65% power to gain one; a drop or bomb below 30% power loses one
+    heatSpeed: 0.05, heatDrain: 0.05, heatGain: 0.96, // each point: faster, drains more, sparks refill a little less
+    hold: 1.15,                       // hold a boomerang longer than this and it burns out of your hand
+    bombEvery: 11, bombMin: 2.6, costBomb: 12, // a bomb joins the pattern: do NOT have a thumb on that pad when it lands
     bag: 3, grab: 0.8, lootLife: 11, bumperLoot: 0.2, chargeMax: 3, // loot one boomerang carries; pick up distance; caught loot charges the next throw against the core
     bossHp: 22, stageGoals: 0.25, stageSpeed: 0.07,
-    late: 0.15,                       // a thumb arriving this late still saves it
-    follow: 0.22,                     // a pad keeps catching this long after the thumb lifts, so a throw flows into the next catch
+    late: 0.12,                       // a thumb arriving this late still saves it
+    follow: 0.17,                     // a pad keeps catching this long after the thumb lifts, so a throw flows into the next catch
     buffer: 0.18,                     // a flick finished just before it lands still counts, thrown on contact
     quick: 0.25,                      // caught and gone this fast counts as a quick throw
     padGap: 0.30, hopTime: 0.62,      // landings on one pad are split by this when possible; the one low hop a missed catch gets
@@ -26,7 +31,7 @@
     rang: 0.4,
     hops: [2, 4], hopSpeed: 22,       // a bumper hit ricochets this many times between bumpers and rubbers before heading home
     crossDist: 1.0,                   // two boomerangs passing this close on their way to opposite hands score a cross
-    speed0: 0.76, speedUp: 0.03, speedEvery: 10, speedMax: 1.9, chainMax: 5, // game rate climbs every 10 catches in a row
+    speed0: 0.80, speedMax: 2.4, chainMax: 5,
   };
   // One job sits behind each door. The first is always on stage one because it teaches fetching.
   const JOBS = [
