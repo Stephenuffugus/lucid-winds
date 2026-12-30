@@ -6,14 +6,38 @@ Comeback is a futuristic pinball game you play by juggling. At least three boome
 
 The gameplay core runs today as a plain grey box. Get that feeling great first, then dress it.
 
+## The point of the game
+
+**Send boomerangs out to fetch, and bring everything home before your power runs out.** That is what a boomerang does, so it is what the game is about.
+
+**Every few seconds: fetch.** Hits knock sparks loose. Fly through a spark and the boomerang carries it, up to three at once. It only counts when you catch the boomerang. Drop it and the sparks are gone. Caught sparks refill your power and charge your next throw.
+
+**Every minute: a job.** Each stage has three doors. Hit one to start its job; everything the job needs lights up. Finishing it adds a boomerang.
+
+| Job | What you do |
+| --- | --- |
+| Bring home sparks | Break things, collect, catch |
+| Carry the key | Fly to the key, catch it, then hit the right door with that same boomerang |
+| Knock down targets | Low, accurate throws |
+| Rattle the bumpers | Hard throws up the middle |
+| Ride the rails | Hard throws up the sides |
+| Light the whole row | Five lights, each one aimed |
+| Cross them in the air | Time two throws to pass each other |
+
+**Every few minutes: the core.** Three finished doors wake it. It slides around at the back of the table and fires at your hands; hit a shot in the air to block it. Plain hits chip it. Throws charged with sparks do up to four times the damage, so you fetch under fire, then strike.
+
+**Every run: build and go deeper.** Break the core and pick one of three upgrades, such as a spark magnet, softer gloves, or an extra boomerang. The next stage has a new layout, bigger jobs and faster drain.
+
+**You lose when power hits zero.** It drains all the time. A fumble costs a little, a drop costs a lot, and a core shot hurts. Safe juggling with no goal runs dry in about a minute. Practice mode turns losing off.
+
 ## The feel
 
 **The test for every decision: does it still feel like juggling?** That means hands always busy, a steady pulse, and a scramble when it goes wrong.
 
-- **Three from the first second.** The game never drops below three while you have spares. Missions add more, up to six.
+- **Three from the first second.** A dropped one is always replaced. Every finished door adds one more, up to six.
 - **One motion.** Swipe up on a side as a boomerang lands. The touch catches it and the swipe throws it.
 - **Left, right, left, right.** One boomerang lands per beat and hands alternate, as in real juggling.
-- **Mistakes make a scramble, not a stop.** A missed catch pops back up once if you have a rescue left. Drop it for good and another is fed in.
+- **Mistakes make a scramble, not a stop.** A missed catch pops back up once. Miss it again and it is gone, along with what it carried.
 
 ## The controls
 
@@ -46,24 +70,27 @@ Every table is built from the same parts, so a new table is a new layout, story 
 
 | Part | Zone | Job |
 | --- | --- | --- |
-| Rollover lights | Low | Light all five for a bonus |
+| Lights | Low | Light all five and sparks spill out |
 | Spinners | Low | Score on every pass |
-| Shuttle | Low | A target that slides side to side |
-| Target banks | Middle | Three banks; clear one to light the lock |
-| Lock | Middle | When lit, swallows two, then fires them back and raises the count |
-| Bumpers and rubbers | High | One hit starts a ricochet: two to four bounces, side to side, then home |
+| Shuttle | Low | Slides side to side, drops a spark when hit |
+| Target banks | Low | Clear one for a burst of sparks |
+| Three doors | Middle | Start a job, take the key |
+| Bumpers and rubbers | High | One hit starts a ricochet: two to four bounces, then home |
 | Rails | High | Carry a boomerang over the top to the opposite hand |
 | Vortex | High | Spins one around, then flings it out |
 | Portals | High | In one side, out the other |
+| The core | Top | The boss of the stage |
 | Twist | Any | One rule only this table has |
 
-**A run goes like this:** six missions in order, then a finale. Beat the finale and the table starts a faster lap with bigger goals. Boomerang count and speed rise together, and a drop eases both.
+The table is 10.4 by 20 metres, about 1.8 times the area of the last version. The grey box has three layouts built from these parts: Workshop, Crossroads and Gauntlet.
 
 **Score** multiplies by how many are in the air, and again for long catch streaks.
 
 ## Paint: the first real table
 
 Paint should be the first finished table, because the play makes the art. Boomerangs trail wet paint, bumpers burst color, and each cleared mission finishes part of a painting. In the finale the painting comes alive and you play inside it.
+
+The loop dresses up naturally here. Sparks become drops of pigment, each door is an unfinished part of the picture, and the core is the painting itself waking up. Every themed table should answer the same three questions: what am I fetching, what am I finishing, and what wakes up at the end?
 
 | Room | Medium | Twist | Finale |
 | --- | --- | --- | --- |
@@ -113,5 +140,5 @@ The beat is the clock, so sound teaches timing. Each catch plays the next note, 
 ## Still open
 
 - [ ] Best starting speed on a phone. The grey box has sliders for speed, forgiveness and aim help to find it.
-- [ ] Is six the right ceiling?
+- [ ] How long should a good run last? Simulated players last from under 2 minutes to about 9.
 - [ ] The name. Comeback has not been checked against existing games.

@@ -1,7 +1,8 @@
 // The game. No drawing, sound, clock or browser. Same seed + same inputs = same game.
+// The point of the game: open three doors, do each door's job, beat the core, pick a perk, next stage. Power runs out if you stall or drop.
 // Inputs: press(hand), flick(hand, angle, power, curve), step(). Angle in radians from straight up the table, power 0 to 1 from flick speed. Outputs: S (state) and drain() (events).
 (function (root) {
-  const { TUNING: K, TRICKS } = typeof module !== 'undefined' ? require('./table.js') : root.CB;
+  const { TUNING: K, TRICKS, JOBS, PERKS } = typeof module !== 'undefined' ? require('./table.js') : root.CB;
   const B = K.beat, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, u) => a + (b - a) * u;
   const bez = (p, u) => { const v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], f = i => w[0] * p[0][i] + w[1] * p[1][i] + w[2] * p[2][i] + w[3] * p[3][i]; return { x: f(0), y: f(1), d: f(2) }; };
   const EASE = { out: t => 1 - Math.pow(1 - t, 1.5), home: t => Math.pow(t, 1.3), flat: t => t };
@@ -15,11 +16,11 @@
     const side = hand ? 1 : -1, h = table.hands[hand], R = table.reach, a = clamp(angle, -K.maxAngle, K.maxAngle), p = clamp(power, 0, 1), c = clamp(curve || 0, -1, 1) * K.bend;
     const back = a * side > K.outAngle, land = back ? hand : 1 - hand, ls = land ? 1 : -1, H = table.hands[land], y = 0.9 + 1.4 * p;
     let L = mix(K.reach[0], K.reach[1], p); const go = (t, l) => [h.x + Math.sin(t) * l, Math.cos(t) * l];
-    const top = Math.cos(a + c * 0.6) * L; if (top > 12.2) L *= 12.2 / top;
+    const far = table.length * 0.94, top = Math.cos(a + c * 0.6) * L; if (top > far) L *= far / top;
     const q1 = go(a, L * 0.4), q2 = go(a + c * 0.35, L * 0.72), q3 = go(a + c * 0.6, L);
-    const out = { fold: true, p: [[h.x, 0.5, 0], [q1[0], y * 0.8, q1[1]], [q2[0], y, Math.max(0.6, q2[1])], [q3[0], y, clamp(q3[1], 0.8, 12.4)]] };
+    const out = { fold: true, p: [[h.x, 0.5, 0], [q1[0], y * 0.8, q1[1]], [q2[0], y, Math.max(0.6, q2[1])], [q3[0], y, clamp(q3[1], 0.8, table.length * 0.955)]] };
     const A = at(out, 1, R), B1 = at(out, 0.97, R), m = Math.hypot(A.x - B1.x, A.d - B1.d) || 1, vx = (A.x - B1.x) / m, vd = (A.d - B1.d) / m, X = v => clamp(v, -R, R), turn = 1.2 + L * 0.13;
-    const home = { p: [[A.x, y, A.d], [X(A.x + vx * turn + (H.x - A.x) * 0.15), y, clamp(A.d + vd * turn, 0.8, 12.8)], [X(back ? H.x - side * 2.4 : H.x + ls * 1.3), y * 0.8, Math.max(1.6, A.d * 0.5)], [H.x, 0.5, 0]] };
+    const home = { p: [[A.x, y, A.d], [X(A.x + vx * turn + (H.x - A.x) * 0.15), y, clamp(A.d + vd * turn, 0.8, table.length * 0.98)], [X(back ? H.x - side * 2.4 : H.x + ls * 1.3), y * 0.8, Math.max(1.6, A.d * 0.5)], [H.x, 0.5, 0]] };
     const v0 = mix(K.launch[0], K.launch[1], p);
     return { hand, land, L, angle: a, out, home, outTime: L * 1.5 / v0, homeTime: 0.2 + bezLen(home.p) / K.homeSpeed };
   }
@@ -27,7 +28,7 @@
   function posAt(f, t, R) { let s = f.segs[0]; for (const q of f.segs) if (t >= q.t0) s = q; return at(s, EASE[s.e](clamp((t - s.t0) / s.dur, 0, 1)), R); }
 
   // What a small move from a to b touches. Shared by the physics and by aim assist.
-  const ROUND = { bumper: 1, lock: 0.4, star: 0.5, vortex: 0.5, portal: 0.6 }, TAKES = { bumper: 1, ramp: 1, lock: 1, vortex: 1, portal: 1 };
+  const ROUND = { bumper: 1, lock: 0.4, star: 0.5, vortex: 0.5, portal: 0.6, door: 1 }, TAKES = { bumper: 1, ramp: 1, lock: 1, vortex: 1, portal: 1 };
   const devX = (D, t) => D.kind === 'mover' ? D.x + D.range * Math.sin(t * 2 * Math.PI / D.period) : D.x;
   function touch(D, a, b, t) {
     if (D.kind === 'rubber') return false;
@@ -44,15 +45,57 @@
     return hit;
   }
 
-  function createSim({ table, seed = 1, assist = K.assist, endless = false }) {
-    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, over: false, score: 0, spares: K.spares, goal: K.base, chain: 0, best: 0, flow: 0, rescues: K.rescues, catches: 0, perfects: 0, drops: 0,
-      rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, open: -9, buf: null, since: 0 })), dev: {}, lap: 0, locked: 0, lit: 0, feed: [], thrown: {}, mission: 0, prog: {}, done: 0, finale: false, tricks: {}, events: [], saveUntil: K.saveTime };
-    table.devices.forEach(D => { S.dev[D.id] = { down: false, on: false, at: -9, up: 0 }; });
+  function createSim({ tables, seed = 1, assist = K.assist, practice = false }) {
+    let table = tables[0];
+    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, perfects: 0, drops: 0,
+      rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, open: -9, buf: null, since: 0 })), dev: {}, feed: [], thrown: {}, tricks: {}, events: [],
+      doors: [], job: null, loot: [], hauled: 0, key: null, boss: null, shots: [], offers: null, jobsDone: 0, bosses: 0, stageAt: 0,
+      perk: { magnet: 1, window: 1, damage: 0, bag: K.bag, arms: 0, drain: 1, spill: 0 }, perks: [] };
     let id = 1, rs = seed >>> 0; const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; };
-    const emit = (type, o) => S.events.push(Object.assign({ type, t: S.t }, o)), air = () => S.rangs.filter(r => r.state === 'air');
-    const inPlay = () => S.rangs.length + S.feed.length;
+    const emit = (type, o) => S.events.push(Object.assign({ type, t: S.t }, o)), air = () => S.rangs.filter(r => r.state === 'air'), inPlay = () => S.rangs.length + S.feed.length;
     const add = (pts, at, label) => { const m = Math.max(1, air().length) * Math.min(K.chainMax, 1 + Math.floor(S.chain / 20)); S.score += pts * m; emit('score', { pts: pts * m, m, at, label }); };
+    const charge = n => { S.power = clamp(S.power + n, 0, S.maxPower); if (S.power <= 0 && !S.practice) { S.over = true; S.phase = 'over'; emit('over', { score: S.score }); } };
+    const pace = () => { S.speed = Math.min(K.speedMax, K.speed0 + K.stageSpeed * S.stage + K.speedUp * Math.floor(S.flow / K.speedEvery)); };
+    const scale = n => Math.ceil(n * (1 + K.stageGoals * S.stage));
 
+    // ---- Stages ----
+    function begin(n) {
+      S.stage = n; table = S.table = tables[n % tables.length]; S.dev = {}; table.devices.forEach(D => { S.dev[D.id] = { down: false, on: false, at: -9, up: 0 }; });
+      S.rangs = []; S.feed = []; S.loot = []; S.shots = []; S.key = null; S.job = null; S.boss = null; S.goal = K.base + S.perk.arms; S.phase = 'play'; S.stageAt = S.t; S.hands.forEach(h => { h.held = null; h.buf = null; h.open = -9; });
+      const pool = JOBS.slice(), pick = []; if (n === 0) pick.push(pool.splice(0, 1)[0]); while (pick.length < 3) pick.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+      S.doors = pick.map(j => ({ job: j, done: false })); pace(); emit('stage', { n, name: table.name });
+    }
+    const doorDev = i => table.devices.find(D => D.kind === 'door' && D.n === i);
+    function openDoor(i) { const J = S.doors[i].job; S.job = { door: i, id: J.id, name: J.name, tag: J.tag, n: 0, need: scale(J.need) }; if (J.id === 'courier') dropKey(); emit('job', { name: J.name }); }
+    function dropKey() { S.key = { x: (rnd() - 0.5) * table.reach * 1.5, d: table.length * (0.5 + rnd() * 0.25) }; }
+    function progress(tag, n) {
+      if (!S.job || S.job.tag !== tag) return; S.job.n += n || 1;
+      if (S.job.n >= S.job.need) { S.doors[S.job.door].done = true; S.jobsDone++; S.key = null; S.goal = Math.min(K.max, S.goal + 1); add(5000, { x: 0, y: 1, d: 8 }, null); emit('jobDone', { name: S.job.name, left: S.doors.filter(d => !d.done).length }); S.job = null; charge(K.gainJob); if (S.doors.every(d => d.done)) wake(); }
+    }
+    function wake() { const hp = scale(K.bossHp); S.boss = { hp, max: hp, x: 0, d: table.boss.d, r: table.boss.r, at: -9, next: S.t + 4 }; emit('boss', { hp }); }
+    function hurt(r) {
+      const Z = S.boss, dmg = 1 + (r.charge || 0) + S.perk.damage; Z.hp -= dmg; Z.at = S.t; add(500 * dmg, { x: Z.x, y: 1, d: Z.d }, null); emit('bossHit', { dmg, hp: Math.max(0, Z.hp), at: { x: Z.x, d: Z.d } }); r.charge = 0;
+      if (Z.hp <= 0) { S.boss = null; S.shots = []; S.bosses++; add(50000, { x: 0, y: 1, d: 8 }, null); charge(S.maxPower); const pool = PERKS.slice(), o = []; while (o.length < 3) o.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); S.offers = o; S.phase = 'choose'; emit('stageClear', { n: S.stage }); }
+    }
+    function choose(i) { if (S.phase !== 'choose') return; const P = S.offers[i]; if (P.add) for (const k in P.add) S.perk[k] += P.add[k]; if (P.mul) for (const k in P.mul) S.perk[k] *= P.mul[k]; if (P.battery) S.maxPower += P.battery; S.power = S.maxPower; S.perks.push(P.id); S.offers = null; begin(S.stage + 1); }
+    // What the player should be aiming at right now. The screen lights exactly these.
+    function wants(D) {
+      if (S.boss) return false; if (!S.job) return D.kind === 'door' && !S.doors[D.n].done;
+      if (S.job.id === 'courier') return D.kind === 'door' && D.n === S.job.door && S.rangs.some(r => r.key);
+      return D.tag === S.job.tag || (S.job.tag === 'row' && D.kind === 'star' && !S.dev[D.id].on) || (S.job.tag === 'loot' && (D.kind === 'bumper' || D.kind === 'target'));
+    }
+
+    // ---- Loot: knocked loose by hits, picked up in flight, yours only when you catch the boomerang ----
+    function spill(D, n) { for (let i = 0; i < n && S.loot.length < 14; i++) { const x = clamp(devX(D, S.t) + (rnd() - 0.5) * 5, -table.reach + 0.4, table.reach - 0.4), d = clamp(D.d - 0.5 - rnd() * 4.5, 4.5, table.length * 0.8); S.loot.push({ x, d, fx: devX(D, S.t), fd: D.d, t: S.t }); } emit('spill', { n, x: devX(D, S.t), d: D.d }); }
+    function gather(r) {
+      const p = r.pos, R = K.grab * S.perk.magnet;
+      for (const L of S.loot.slice()) if ((r.bag || 0) < S.perk.bag && S.t - L.t > 0.35 && Math.hypot(L.x - p.x, L.d - p.d) < R) { S.loot.splice(S.loot.indexOf(L), 1); r.bag = (r.bag || 0) + 1; emit('grab', { at: { x: L.x, y: 1, d: L.d }, bag: r.bag }); }
+      if (S.key && !r.key && Math.hypot(S.key.x - p.x, S.key.d - p.d) < R + 0.25) { r.key = true; S.key = null; emit('key', {}); }
+      for (const Q of S.shots.slice()) if (Math.hypot(Q.x - p.x, Q.d - p.d) < 1) { S.shots.splice(S.shots.indexOf(Q), 1); add(400, { x: Q.x, y: 1, d: Q.d }, null); emit('block', { at: { x: Q.x, d: Q.d } }); }
+      const Z = S.boss; if (Z && S.t > (r.hitAt || -9) + 0.6 && Math.hypot(Z.x - p.x, Z.d - p.d) < Z.r + K.rang) { r.hitAt = S.t; hurt(r); if (S.phase === 'play') release(r, [], S.t, { x: p.x, y: 1.5, d: p.d }, {}); }
+    }
+
+    // ---- Juggling ----
     // Traffic control. One landing per beat, hands alternate, so no two catches ever collide.
     function book(r, hand, want, minT) {
       const free = b => (b & 1) === hand && b * B - S.t >= minT && !S.rangs.some(o => o !== r && o.state === 'air' && o.f.beat === b) && !S.feed.some(q => q.beat === b);
@@ -60,11 +103,11 @@
       for (let k = 0; k < 40; k += 2) { if (free(c + k)) return c + k; if (free(c - k)) return c - k; }
       return c + 40;
     }
-    function fly(r, hand, beat, segs, keep) { r.state = 'air'; r.hand = hand; r.f = Object.assign({ hand, beat, arrive: beat * B, segs, last: null, lastAt: -9 }, keep); }
+    function fly(r, hand, beat, segs, keep) { r.state = 'air'; r.hand = hand; r.f = Object.assign({ hand, beat, arrive: beat * B, segs }, keep); }
     function toss(h, r, angle, power, curve) {
       let plan = planThrow(table, h, angle, power, curve);
       if (assist) { // a very small turn toward something worth hitting, never enough to feel
-        const goals = current().goals, worth = p => { let w = 0; for (const D of trace(table, p, dark, S.t)) w = Math.max(w, goals[D.tag] || (D.kind === 'target' && goals.bank) || (D.kind === 'lock' && goals.release) ? 3 : TAKES[D.kind] ? 1 : 0); return w; };
+        const worth = p => { let w = 0; for (const D of trace(table, p, dark, S.t)) w = Math.max(w, wants(D) ? 3 : TAKES[D.kind] ? 1 : 0); return w; };
         let best = worth(plan);
         for (let i = 1; i <= 4; i++) for (const s of [1, -1]) { const p = planThrow(table, h, angle + s * i * assist / 4, power, curve), v = worth(p) - i * 0.1; if (p.land === plan.land && v > best + 0.01) { best = v; plan = p; } }
       }
@@ -76,113 +119,103 @@
     }
     function tricks(b) {
       for (const T of TRICKS) {
-        const L = T.seq.length, N = L * T.reps; if (T.seq[0] === 0) continue;
+        const L = T.seq.length, N = L * T.reps;
         for (let o = 0; o < L; o++) { let ok = true; for (let i = 0; i < N && ok; i++) { const q = b - N + 1 + i; ok = (S.thrown[q] || 0) === T.seq[(i + o) % L]; }
-          if (ok) { for (let i = 0; i < N; i++) delete S.thrown[b - i]; S.tricks[T.name] = (S.tricks[T.name] || 0) + 1; add(T.pts, { x: 0, y: 1, d: 3 }, T.name); emit('trick', { name: T.name }); progress('trick'); return; } }
+          if (ok) { for (let i = 0; i < N; i++) delete S.thrown[b - i]; S.tricks[T.name] = (S.tricks[T.name] || 0) + 1; add(T.pts, { x: 0, y: 1, d: 3 }, T.name); charge(K.gainTrick); emit('trick', { name: T.name }); return; } }
       }
     }
-    // Every change of course in the air goes through here.
-    function redirect(r, at, dir, hand, beats, keep) {
-      const H = table.hands[hand], X = v => clamp(v, -table.reach, table.reach), beat = book(r, hand, S.t / B + beats, K.minBounce);
-      fly(r, hand, beat, [{ p: [[at.x, at.y, at.d], [X(at.x + dir.x * 3), 1.6, clamp(at.d + dir.d * 3, 1, 12.6)], [X(H.x), 1.1, clamp(at.d * 0.6, 2, 5)], [H.x, 0.5, 0]], t0: S.t, dur: beat * B - S.t, e: 'flat' }], keep);
-    }
-    const dark = D => (D.kind === 'lock' && !lit()) || (D.kind === 'target' && S.dev[D.id].down);
-    const lit = () => S.lit > 0 || !!base().goals.release;
-    const base = () => S.finale ? table.finale : table.missions[S.mission];
-    const current = () => { const M = base(), g = {}; for (const k in M.goals) g[k] = Math.ceil(M.goals[k] * (1 + K.loopGoals * S.lap)); return Object.assign({}, M, { goals: g }); };
-    const pace = () => { S.speed = Math.min(K.speedMax, K.speed0 + K.loopSpeed * S.lap + K.speedUp * Math.floor(S.flow / K.speedEvery)); };
-    function progress(tag) {
-      const M = current(); if (!(tag in M.goals)) return; S.prog[tag] = (S.prog[tag] || 0) + 1;
-      if (Object.keys(M.goals).every(k => (S.prog[k] || 0) >= M.goals[k])) {
-        add(M.pts, { x: 0, y: 1, d: 6 }, M.name); emit('mission', { id: M.id, name: M.name, finale: S.finale }); S.prog = {}; S.done++; S.lit = 0;
-        if (M.add) { S.goal = Math.min(K.max, S.goal + M.add); S.saveUntil = S.t + 6; }
-        if (S.finale) { S.finale = false; S.mission = 0; S.lap++; S.spares++; S.goal = K.base; pace(); } else if (++S.mission >= table.missions.length) S.finale = true;
-      }
-    }
+    const dark = D => (D.kind === 'target' && S.dev[D.id].down) || (D.kind === 'door' && !!S.boss);
     function catchIt(h, r, off) {
-      const H = S.hands[h], perfect = Math.abs(off) <= K.perfect; S.catches++; S.chain++; S.best = Math.max(S.best, S.chain); if (perfect) { S.perfects++; progress('perfect'); }
-      S.flow++; if (S.catches % K.rescueEvery === 0) S.rescues = Math.min(K.rescues, S.rescues + 1); pace();
+      const H = S.hands[h], perfect = Math.abs(off) <= K.perfect * S.perk.window; S.catches++; S.chain++; S.best = Math.max(S.best, S.chain); if (perfect) S.perfects++; S.flow++; pace();
       r.state = 'held'; r.hand = h; H.held = r; H.since = S.t; H.open = -9; r.pos = { x: H.x, y: 0.5, d: 0 };
-      add(perfect ? 100 : 50, r.pos); emit('catch', { hand: h, id: r.id, perfect, off, chain: S.chain }); progress('catch');
+      add(perfect ? 100 : 50, r.pos); emit('catch', { hand: h, id: r.id, perfect, off, chain: S.chain, bag: r.bag || 0 });
+      if (r.bag) { const n = r.bag; r.bag = 0; S.hauled += n; r.charge = Math.min(K.chargeMax, (r.charge || 0) + n); add(300 * n, r.pos, null); charge(K.gainLoot * n); emit('haul', { hand: h, n }); progress('loot', n); }
+      if (S.over || S.phase !== 'play') return;
       if (H.buf && S.t - H.buf.t <= K.buffer) { const q = H.buf; H.buf = null; H.held = null; toss(h, r, q.angle, q.power, q.curve); } else H.buf = null;
     }
     const next = h => air().filter(r => r.f.hand === h).sort((a, b) => a.f.arrive - b.f.arrive)[0];
     function press(h) {
-      if (S.over) return; const H = S.hands[h]; H.buf = null; if (H.held) return;
-      const r = next(h), off = r ? S.t - r.f.arrive : -9;
-      if (r && off >= -K.early && off <= K.late) catchIt(h, r, off); else { H.open = S.t; emit('open', { hand: h }); }
+      if (S.phase !== 'play') return; const H = S.hands[h]; H.buf = null; if (H.held) return;
+      const r = next(h), off = r ? S.t - r.f.arrive : -9, w = S.perk.window;
+      if (r && off >= -K.early * w && off <= K.late * w) catchIt(h, r, off); else { H.open = S.t; emit('open', { hand: h }); }
     }
     function flick(h, angle, power, curve) {
-      if (S.over) return; const H = S.hands[h];
+      if (S.phase !== 'play') return; const H = S.hands[h];
       if (H.held) { const r = H.held; H.held = null; toss(h, r, angle, power, curve); } else if (S.t - H.open <= K.open) H.buf = { angle, power, curve, t: S.t };
     }
 
+    // ---- Devices ----
     // Let go of a boomerang after a device: `segs` play first, then it curves home across the table and lands on a booked beat.
     function release(r, segs, tEnd, at, extra) {
-      const hand = at.x > 0 ? 0 : 1, H = table.hands[hand], side = hand ? 1 : -1, R = table.reach, beat = book(r, hand, tEnd / B + 2.6, tEnd - S.t + K.minBounce);
-      segs.push({ p: [[at.x, at.y, at.d], [clamp(at.x + side * 2.2, -R, R), 1.8, Math.min(12.6, at.d + 0.6)], [clamp(side * 4.4, -R, R), 1.2, at.d * 0.45], [H.x, 0.5, 0]], t0: tEnd, dur: beat * B - tEnd, e: 'flat' });
+      const hand = at.x > 0 ? 0 : 1, H = table.hands[hand], side = hand ? 1 : -1, R = table.reach, beat = book(r, hand, tEnd / B + at.d * 0.22, tEnd - S.t + K.minBounce);
+      segs.push({ p: [[at.x, at.y, at.d], [clamp(at.x + side * 2.6, -R, R), 1.8, Math.min(table.length * 0.97, at.d + 0.6)], [clamp(side * R * 1.15, -R, R), 1.2, at.d * 0.45], [H.x, 0.5, 0]], t0: tEnd, dur: beat * B - tEnd, e: 'flat' });
       fly(r, hand, beat, segs, Object.assign({ spent: true }, extra));
     }
-    const score = (D, r) => { S.dev[D.id].at = S.t; add(D.pts, { x: devX(D, S.t), y: 1, d: D.d }, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag, r: r && r.id }); progress(D.tag); };
+    const score = (D, r) => { S.dev[D.id].at = S.t; add(D.pts, { x: devX(D, S.t), y: 1, d: D.d }, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag }); if (D.kind === 'bumper' && rnd() < K.bumperLoot + S.perk.spill * 0.2) spill(D, 1); progress(D.tag); };
     function strike(r, D, a, b) {
       const q = S.dev[D.id];
-      if (D.kind === 'target') { q.down = true; score(D, r);
-        const bank = table.devices.filter(o => o.bank === D.bank); if (bank.every(o => S.dev[o.id].down)) { bank.forEach(o => { S.dev[o.id].up = S.t + 1.2; }); add(1500, D, 'Bank'); S.lit = 1; emit('bank', { bank: D.bank }); progress('bank'); } return; }
+      if (D.kind === 'target') { q.down = true; score(D, r); const bank = table.devices.filter(o => o.bank === D.bank); if (bank.every(o => S.dev[o.id].down)) { bank.forEach(o => { S.dev[o.id].up = S.t + 1.6; }); spill(D, 3 + S.perk.spill); emit('bank', { bank: D.bank }); } return; }
       if (D.kind === 'star') { if (r.f.stars && r.f.stars[D.id] > S.t - 0.4) return; (r.f.stars = r.f.stars || {})[D.id] = S.t; q.on = true; score(D, r);
-        const row = table.devices.filter(o => o.kind === 'star'); if (row.every(o => S.dev[o.id].on)) { row.forEach(o => { S.dev[o.id].on = false; }); add(1000, D, 'Lights'); emit('row', {}); progress('row'); } return; }
-      score(D, r);
+        const row = table.devices.filter(o => o.kind === 'star'); if (row.every(o => S.dev[o.id].on)) { row.forEach(o => { S.dev[o.id].on = false; }); spill(D, 2 + S.perk.spill); emit('row', {}); progress('row'); } return; }
+      if (D.kind === 'door') { if (q.at > S.t - 0.5) return; q.at = S.t; const G = S.doors[D.n]; if (S.job && S.job.id === 'courier' && S.job.door === D.n && r.key) { r.key = false; add(2000, D, null); emit('deliver', {}); progress('courier'); if (S.job) dropKey(); } else if (!S.job && !G.done) openDoor(D.n); return; }
+      score(D, r); if (S.phase !== 'play') return;
+      if (D.kind === 'mover') spill(D, 1);
       if (D.kind === 'ramp') { // ride the rail over the top, then drop to its hand
-        const H = table.hands[D.hand], sd = D.hand ? 1 : -1, beat = book(r, D.hand, S.t / B + D.beats, 1.3), T = beat * B - S.t, v = D.via, m = S.t + T * 0.66;
+        const H = table.hands[D.hand], sd = D.hand ? 1 : -1, beat = book(r, D.hand, S.t / B + D.beats, 1.3), T = beat * B - S.t, v = D.via, m = S.t + T * 0.66; spill(D, 1);
         fly(r, D.hand, beat, [{ p: [[b.x, b.y, b.d], [v[0][0], 2.4, v[0][1]], [v[1][0], 2.8, v[1][1]], [v[2][0], 2.2, v[2][1]]], t0: S.t, dur: T * 0.66, e: 'flat' }, { p: [[v[2][0], 2.2, v[2][1]], [v[2][0], 1.6, v[2][1] * 0.55], [H.x + sd, 1, 2.6], [H.x, 0.5, 0]], t0: m, dur: T * 0.34, e: 'flat' }], { quiet: m, spent: true });
-      } else if (D.kind === 'lock') {
-        S.rangs.splice(S.rangs.indexOf(r), 1); S.locked++; emit('lock', { n: S.locked });
-        if (S.locked >= D.need) { S.locked = 0; S.lit = 0; S.goal = Math.min(K.max, S.goal + 1); S.saveUntil = S.t + 6; for (let i = 0; i < D.need && inPlay() < K.max; i++) feed(4 + i, D); emit('release', {}); progress('release'); }
-      } else if (D.kind === 'portal') {
-        const E = table.devices.find(o => o.id === D.to); S.dev[E.id].at = S.t; emit('portal', { id: r.id }); release(r, [], S.t, { x: E.x, y: 1.8, d: E.d }, {});
+      } else if (D.kind === 'portal') { const E = table.devices.find(o => o.id === D.to); S.dev[E.id].at = S.t; emit('portal', { id: r.id }); release(r, [], S.t, { x: E.x, y: 1.8, d: E.d }, {});
       } else if (D.kind === 'vortex') { // one and a quarter turns, then out
-        const segs = [], R = 0.95, k = 0.55 * R, dir = b.x >= D.x ? 1 : -1; let A = Math.atan2(b.d - D.d, b.x - D.x), t = S.t, at = b;
+        spill(D, 1); const segs = [], R = 0.95, k = 0.55 * R, dir = b.x >= D.x ? 1 : -1; let A = Math.atan2(b.d - D.d, b.x - D.x), t = S.t, at = b;
         for (let i = 0; i < 5; i++) { const c = [Math.cos(A), Math.sin(A)], A2 = A + dir * Math.PI / 2, e = [Math.cos(A2), Math.sin(A2)], P = i ? [D.x + c[0] * R, 1.6, D.d + c[1] * R] : [b.x, b.y, b.d], Q = [D.x + e[0] * R, 1.6, D.d + e[1] * R];
           segs.push({ p: [P, [P[0] + e[0] * k, 1.6, P[2] + e[1] * k], [Q[0] + c[0] * k, 1.6, Q[2] + c[1] * k], Q], t0: t, dur: 0.13, e: 'flat' }); t += 0.13; A = A2; at = { x: Q[0], y: Q[1], d: Q[2] }; }
         release(r, segs, t, at, { quiet: t });
       } else if (D.kind === 'bumper') ricochet(r, D, a, b);
     }
-    // Pinball proper: bounce between bumpers and wall rubbers, swinging from side to side, then come home.
+    // Pinball proper: the first bounce follows the angle it was hit from, then it swings side to side and comes home.
     function ricochet(r, D, a, b) {
-      const im = Math.hypot(b.x - a.x, b.d - a.d) || 1, nm = Math.hypot(b.x - D.x, b.d - D.d) || 1; let vx = (b.x - a.x) / im, vd = (b.d - a.d) / im; const nx = (b.x - D.x) / nm, nd = (b.d - D.d) / nm, dot = Math.min(0, vx * nx + vd * nd); vx -= 2 * dot * nx; vd -= 2 * dot * nd; // true bounce direction off the first bumper
+      const im = Math.hypot(b.x - a.x, b.d - a.d) || 1, nm = Math.hypot(b.x - D.x, b.d - D.d) || 1; let vx = (b.x - a.x) / im, vd = (b.d - a.d) / im; const nx = (b.x - D.x) / nm, nd = (b.d - D.d) / nm, dot = Math.min(0, vx * nx + vd * nd); vx -= 2 * dot * nx; vd -= 2 * dot * nd;
       const n = K.hops[0] + Math.floor(rnd() * (K.hops[1] - K.hops[0] + 1)), pool = table.devices.filter(o => o.kind === 'bumper' || o.kind === 'rubber'), segs = [], hits = []; let cur = D, at = b, t = S.t, was = null;
       for (let i = 0; i < n; i++) {
-        const o = pool.filter(q => q !== cur && q !== was).map(q => { const far = Math.hypot(q.x - at.x, q.d - at.d); return { q, w: far < 0.9 || far > 7 ? 0 : Math.pow(1.05 + ((q.x - at.x) * vx + (q.d - at.d) * vd) / far, 2.5) * (0.85 + 0.3 * rnd()) * (i && q.x * cur.x <= 0 ? 1.5 : 1) }; }).sort((x, y) => y.w - x.w)[0];
+        const o = pool.filter(q => q !== cur && q !== was).map(q => { const far = Math.hypot(q.x - at.x, q.d - at.d); return { q, w: far < 0.9 || far > 9 ? 0 : Math.pow(1.05 + ((q.x - at.x) * vx + (q.d - at.d) * vd) / far, 2.5) * (0.85 + 0.3 * rnd()) * (i && q.x * cur.x <= 0 ? 1.5 : 1) }; }).sort((x, y) => y.w - x.w)[0];
         const E = o.q, dx = E.x - at.x, dd = E.d - at.d, m = Math.hypot(dx, dd), reach = Math.max(0.2, m - E.r - K.rang * 0.6), to = { x: at.x + dx / m * reach, y: 1.4, d: at.d + dd / m * reach }, bow = (rnd() - 0.5) * 1.2, dur = Math.max(0.13, reach / K.hopSpeed);
         segs.push({ p: [[at.x, at.y, at.d], [at.x + dx * 0.33 - dd / m * bow, 1.8, at.d + dd * 0.33 + dx / m * bow], [at.x + dx * 0.66 - dd / m * bow, 1.8, at.d + dd * 0.66 + dx / m * bow], [to.x, to.y, to.d]], t0: t, dur, e: 'flat' });
         t += dur; hits.push({ t, D: E }); was = cur; cur = E; at = to; vx = -dx / m * 0.6 - E.x * 0.12; vd = -dd / m * 0.6;
       }
       release(r, segs, t, at, { quiet: t, hits }); emit('ricochet', { id: r.id, n });
     }
-    function feed(beats, from) { let b = Math.ceil(S.t / B) + beats; while (S.rangs.some(r => r.state === 'air' && r.f.beat === b) || S.feed.some(q => q.beat === b)) b++; S.feed.push({ beat: b, at: Math.max(S.t, b * B - 1.3), from: from || { x: 0, d: 12.6 } }); }
+
+    function feed(beats) { let b = Math.ceil(S.t / B) + beats; while (S.rangs.some(r => r.state === 'air' && r.f.beat === b) || S.feed.some(q => q.beat === b)) b++; S.feed.push({ beat: b, at: Math.max(S.t, b * B - 1.5) }); }
     function miss(r) {
-      const h = r.f.hand, full = !!S.hands[h].held; S.flow = Math.max(0, S.flow - 15); pace();
-      if (!r.loose && S.rescues > 0) { S.rescues--; r.loose = true; const at = { x: S.hands[h].x, y: 0.4, d: 0.1 }; redirect(r, at, { x: h ? -0.4 : 0.4, d: 1.1 }, h, 3, { spent: true }); emit('fumble', { hand: h, id: r.id, full }); return; }
-      S.rangs.splice(S.rangs.indexOf(r), 1); S.drops++; S.chain = 0; const saved = S.t < S.saveUntil || endless, extra = inPlay() >= K.base; emit('drop', { hand: h, saved, extra });
-      if (saved) return; S.goal = Math.max(K.base, S.goal - 1); if (!extra) { S.spares--; if (S.spares < 0) { S.spares = 0; S.over = true; emit('over', { score: S.score }); } }
+      const h = r.f.hand, full = !!S.hands[h].held, H = table.hands[h]; S.flow = Math.max(0, S.flow - 15); pace();
+      if (!r.loose) { r.loose = true; charge(-K.costFumble); if (S.over) return; const beat = book(r, h, S.t / B + 3, K.minBounce), side = h ? -1 : 1;
+        fly(r, h, beat, [{ p: [[H.x, 0.4, 0.1], [H.x + side * 1.4, 1.6, 4], [H.x + side * 0.6, 1.4, 3.6], [H.x, 0.5, 0]], t0: S.t, dur: beat * B - S.t, e: 'flat' }], { spent: true }); emit('fumble', { hand: h, id: r.id, full }); return; }
+      S.rangs.splice(S.rangs.indexOf(r), 1); S.drops++; S.chain = 0; S.goal = Math.max(K.base + S.perk.arms, S.goal - 1); if (r.key && S.job) dropKey(); emit('drop', { hand: h, lost: r.bag || 0 }); charge(-K.costDrop);
     }
     function step() {
-      if (S.over) return; S.tick++; S.t = S.tick * K.step; S.real += K.step / S.speed;
-      while (inPlay() < S.goal) feed(S.t < 1 ? 5 : 3);
-      for (const q of S.feed.slice()) if (S.t >= q.at) { S.feed.splice(S.feed.indexOf(q), 1); const h = q.beat & 1, H = table.hands[h], r = { id: id++, loose: false, pos: { x: q.from.x, y: 1.5, d: q.from.d } }; S.rangs.push(r);
-        fly(r, h, q.beat, [{ p: [[q.from.x, 1.5, q.from.d], [H.x * 1.7, 2, q.from.d * 0.8], [H.x * 1.2, 1.2, 4], [H.x, 0.5, 0]], t0: S.t, dur: q.beat * B - S.t, e: 'flat' }], { spent: true }); emit('feed', { id: r.id }); }
+      if (S.phase !== 'play') return; S.tick++; S.t = S.tick * K.step; S.real += K.step / S.speed;
+      if (S.t - S.stageAt > K.grace) charge(-(K.drain + K.drainStage * S.stage) * S.perk.drain * K.step / S.speed); if (S.over) return;
+      while (inPlay() < S.goal) feed(S.t - S.stageAt < 1 ? 5 : 3);
+      for (const q of S.feed.slice()) if (S.t >= q.at) { S.feed.splice(S.feed.indexOf(q), 1); const h = q.beat & 1, H = table.hands[h], d0 = table.length * 0.95, r = { id: id++, loose: false, bag: 0, charge: 0, pos: { x: 0, y: 1.5, d: d0 } }; S.rangs.push(r);
+        fly(r, h, q.beat, [{ p: [[0, 1.5, d0], [H.x * 1.7, 2, d0 * 0.8], [H.x * 1.2, 1.2, 5], [H.x, 0.5, 0]], t0: S.t, dur: q.beat * B - S.t, e: 'flat' }], { spent: true }); emit('feed', { id: r.id }); }
       for (const D of table.devices) { const q = S.dev[D.id]; if (q.down && q.up && S.t >= q.up) { q.down = false; q.up = 0; } }
+      S.loot = S.loot.filter(L => S.t - L.t < K.lootLife);
+      const Z = S.boss; if (Z) { Z.x = Math.sin((S.t - S.stageAt) * 0.7) * table.boss.sway;
+        if (S.t >= Z.next) { Z.next = S.t + Math.max(2.4, 5 - 0.5 * S.stage); const h = rnd() < 0.5 ? 0 : 1; S.shots.push({ x0: Z.x, d0: Z.d - Z.r, h, x: Z.x, d: Z.d, t0: S.t, dur: 3.4 }); emit('shot', { hand: h }); } }
+      for (const Q of S.shots.slice()) { const u = (S.t - Q.t0) / Q.dur; Q.x = mix(Q.x0, S.hands[Q.h].x, u); Q.d = mix(Q.d0, 0, u); if (u >= 1) { S.shots.splice(S.shots.indexOf(Q), 1); emit('shock', { hand: Q.h }); charge(-K.costShot); if (S.over) return; } }
       for (const r of S.rangs.slice()) {
         if (r.state !== 'air') continue; const a = r.pos, b = posAt(r.f, S.t, table.reach), f = r.f, H = S.hands[f.hand]; r.pos = b;
-        if (S.t >= f.arrive) { if (!H.held && S.t - H.open <= K.open) { catchIt(f.hand, r, 0.1); continue; } if (S.t > f.arrive + K.late) { miss(r); if (S.over) return; } continue; }
-        while (f.hits && f.hits.length && S.t >= f.hits[0].t) score(f.hits.shift().D, r);
-        if (f.quiet > S.t || r.loose) continue;
-        for (const D of table.devices) { if (dark(D) || (f.spent && TAKES[D.kind])) continue; if (touch(D, a, b, S.t)) { strike(r, D, a, b); if (r.f !== f || !S.rangs.includes(r)) break; } }
+        if (S.t >= f.arrive) { if (!H.held && S.t - H.open <= K.open) { catchIt(f.hand, r, 0.1); if (S.phase !== 'play') return; continue; } if (S.t > f.arrive + K.late * S.perk.window) { miss(r); if (S.over) return; } continue; }
+        while (f.hits && f.hits.length && S.t >= f.hits[0].t) { score(f.hits.shift().D, r); if (S.phase !== 'play') return; }
+        if (r.loose) continue; gather(r); if (S.phase !== 'play') return; if (r.f !== f) continue;
+        if (f.quiet > S.t) continue;
+        for (const D of table.devices) { if (dark(D) || (f.spent && TAKES[D.kind])) continue; if (touch(D, a, b, S.t)) { strike(r, D, a, b); if (S.phase !== 'play') return; if (r.f !== f || !S.rangs.includes(r)) break; } }
       }
       // Two passing each other in mid air on their way to opposite hands
-      const up = air(); for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const p = up[i], q = up[j]; if (p.f.hand === q.f.hand || p.loose || q.loose || p.pos.d < 1.2) continue;
-        if (Math.hypot(p.pos.x - q.pos.x, p.pos.d - q.pos.d) < K.crossDist && !(p.f.met || (p.f.met = new Set())).has(q.f)) { p.f.met.add(q.f); const at = { x: (p.pos.x + q.pos.x) / 2, y: 1, d: (p.pos.d + q.pos.d) / 2 }; add(150, at, null); emit('cross', { at }); progress('cross'); } }
+      const up = air(); for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const p = up[i], q = up[j]; if (p.f.hand === q.f.hand || p.loose || q.loose || p.pos.d < 1.5) continue;
+        if (Math.hypot(p.pos.x - q.pos.x, p.pos.d - q.pos.d) < K.crossDist && !(p.f.met || (p.f.met = new Set())).has(q.f)) { p.f.met.add(q.f); const at = { x: (p.pos.x + q.pos.x) / 2, y: 1, d: (p.pos.d + q.pos.d) / 2 }; add(150, at, null); emit('cross', { at }); progress('cross'); if (S.phase !== 'play') return; } }
     }
-    return { S, lit, devX, step, press, flick, current, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t, table.reach) : r.pos };
+    begin(0);
+    return { S, wants, devX, choose, step, press, flick, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t, table.reach) : r.pos };
   }
   const api = { createSim, planThrow, trace, at };
   if (typeof module !== 'undefined') module.exports = api; else root.CB = Object.assign(root.CB || {}, api);
