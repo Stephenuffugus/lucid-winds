@@ -6,38 +6,51 @@
   const bez = (p, u) => { const v = 1 - u, w = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u], f = i => w[0] * p[0][i] + w[1] * p[1][i] + w[2] * p[2][i] + w[3] * p[3][i]; return { x: f(0), y: f(1), d: f(2) }; };
   const EASE = { out: t => 1 - Math.pow(1 - t, 1.5), home: t => Math.pow(t, 1.3), flat: t => t };
 
-  // Flick inside or straight: crosses to the other hand. Flick outside: loops back to the same hand.
+  // Three shapes of throw, all wide, so boomerangs keep crossing the table.
+  //   short cross: cuts over the middle, swings round the far side, drops into the other hand (a cascade: paths make an X)
+  //   long cross:  out round your own side, right across the top, down the other side
+  //   outside:     out round your own side, sweeps over the middle and back to the same hand
   function planThrow(table, hand, angle, power, dx) {
-    const side = hand ? 1 : -1, h = table.hands[hand], out = angle * side > K.outAngle, land = out ? hand : 1 - hand, H = table.hands[land];
+    const side = hand ? 1 : -1, h = table.hands[hand], back = angle * side > K.outAngle, land = back ? hand : 1 - hand, H = table.hands[land];
     const far = power >= K.farAt, r = far ? K.far : K.near, u = far ? (power - K.farAt) / (1 - K.farAt) : power / K.farAt;
-    const d = mix(r[0], r[1], clamp(u, 0, 1)), X = v => clamp(v, -table.reach, table.reach);
-    const ax = clamp(h.x + Math.tan(clamp(angle, -1.1, 1.1)) * d * (out ? 0.35 : 0.6) + (dx || 0), -table.reach + 0.5, table.reach - 0.5);
-    const y = far ? 2.2 : 1.2, k = out ? 1.7 : 2.6;
-    return { hand, land, d, ax, far, beats: out ? (far ? 6 : 4) : (far ? 5 : 3),
-      out: [[h.x, 0.5, 0], [X(h.x + side * (out ? 1.6 : 0.5)), y * 0.8, d * 0.5], [X(ax + side * 1.1), y, d], [ax, y, d]],
-      home: [[ax, y, d], [X(ax - side * k), y, d], [X(H.x + (out ? -side * 1.3 : -side * 1.3)), y * 0.8, d * 0.55], [H.x, 0.5, 0]] };
+    const d = mix(r[0], r[1], clamp(u, 0, 1)), R = table.reach, X = v => clamp(v, -R, R), y = far ? 2.2 : 1.3, lean = Math.tan(clamp(angle, -1.1, 1.1));
+    const aim = v => clamp(v + lean * d * 0.45 + (dx || 0), -R + 0.6, R - 0.6);
+    let ax, out, home;
+    if (back) { ax = clamp(side * (far ? 1.2 : 0.7) + (lean - side * 0.35) * d * 0.25 + (dx || 0), -R + 0.6, R - 0.6);
+      out = [[h.x, 0.5, 0], [X(side * 4.6), y * 0.8, d * 0.35], [X(ax + side * 2.4), y, d], [ax, y, d]];
+      home = [[ax, y, d], [X(ax - side * 3), y, d], [X(-side * 1.6), y * 0.8, d * 0.4], [H.x, 0.5, 0]];
+    } else if (far) { ax = aim(side * 0.9);
+      out = [[h.x, 0.5, 0], [X(side * 4.6), y * 0.8, d * 0.45], [X(ax + side * 2.2), y, d], [ax, y, d]];
+      home = [[ax, y, d], [X(ax - side * 2.6), y, d], [X(-side * 4.6), y * 0.8, d * 0.5], [H.x, 0.5, 0]];
+    } else { ax = aim(-side * 1.5);
+      out = [[h.x, 0.5, 0], [X(side * 1.2), y * 0.8, d * 0.45], [X(ax + side * 1.6), y, d], [ax, y, d]];
+      home = [[ax, y, d], [X(ax - side * 1.6), y, d], [X(-side * 4.2), y * 0.8, d * 0.5], [H.x, 0.5, 0]]; }
+    return { hand, land, d, ax, far, beats: back ? (far ? 6 : 4) : (far ? 5 : 3), out, home };
   }
   function posAt(f, t) { let s = f.segs[0]; for (const q of f.segs) if (t >= q.t0) s = q; return bez(s.p, EASE[s.e](clamp((t - s.t0) / s.dur, 0, 1))); }
 
   // What a small move from a to b touches. Shared by the physics and by aim assist.
-  function touch(D, a, b) {
+  const ROUND = { bumper: 1, lock: 0.4, star: 0.5, vortex: 0.5, portal: 0.6 }, TAKES = { bumper: 1, ramp: 1, lock: 1, vortex: 1, portal: 1 };
+  const devX = (D, t) => D.kind === 'mover' ? D.x + D.range * Math.sin(t * 2 * Math.PI / D.period) : D.x;
+  function touch(D, a, b, t) {
+    if (D.kind === 'rubber') return false;
+    if (D.kind in ROUND) return Math.hypot(b.x - D.x, b.d - D.d) < D.r + K.rang * ROUND[D.kind];
     const across = (a.d - D.d) * (b.d - D.d) <= 0 && a.d !== b.d;
-    if (D.kind === 'bumper' || D.kind === 'lock') return Math.hypot(b.x - D.x, b.d - D.d) < D.r + K.rang * (D.kind === 'lock' ? 0.4 : 1);
     if (D.kind === 'ramp') return across && b.d > a.d && Math.abs(b.x - D.x) < D.w / 2;
-    return across && Math.abs(b.x - D.x) < D.w / 2 + (D.kind === 'target' ? 0.15 : 0);
+    return across && Math.abs(b.x - devX(D, t || 0)) < D.w / 2 + 0.15;
   }
-  function trace(table, plan, skip) {
+  function trace(table, plan, skip, t) {
     const hit = []; let a = bez(plan.out, 0);
     for (const seg of [plan.out, plan.home]) for (let i = 1; i <= 24; i++) {
-      const b = bez(seg, i / 24); for (const D of table.devices) if (!hit.includes(D) && !(skip && skip(D)) && touch(D, a, b)) { hit.push(D); if (D.kind === 'bumper' || D.kind === 'ramp' || D.kind === 'lock') return hit; } a = b;
+      const b = bez(seg, i / 24); for (const D of table.devices) if (!hit.includes(D) && !(skip && skip(D)) && touch(D, a, b, t)) { hit.push(D); if (TAKES[D.kind]) return hit; } a = b;
     }
     return hit;
   }
 
   function createSim({ table, seed = 1, assist = K.assist, endless = false }) {
-    const S = { t: 0, tick: 0, real: 0, speed: K.speed0, over: false, score: 0, spares: K.spares, goal: K.base, chain: 0, best: 0, flow: 0, rescues: K.rescues, catches: 0, perfects: 0, drops: 0,
+    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, over: false, score: 0, spares: K.spares, goal: K.base, chain: 0, best: 0, flow: 0, rescues: K.rescues, catches: 0, perfects: 0, drops: 0,
       rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, open: -9, buf: null, since: 0 })), dev: {}, lap: 0, locked: 0, lit: 0, feed: [], thrown: {}, mission: 0, prog: {}, done: 0, finale: false, tricks: {}, events: [], saveUntil: K.saveTime };
-    table.devices.forEach(D => { S.dev[D.id] = { down: false, at: -9, up: 0 }; });
+    table.devices.forEach(D => { S.dev[D.id] = { down: false, on: false, at: -9, up: 0 }; });
     let id = 1, rs = seed >>> 0; const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; };
     const emit = (type, o) => S.events.push(Object.assign({ type, t: S.t }, o)), air = () => S.rangs.filter(r => r.state === 'air');
     const inPlay = () => S.rangs.length + S.feed.length;
@@ -54,13 +67,13 @@
     function toss(h, r, angle, power) {
       let plan = planThrow(table, h, angle, power, 0);
       if (assist) { // nudge toward the closest thing worth hitting, the current mission first
-        const goals = current().goals, worth = p => { let w = 0; for (const D of trace(table, p, dark)) if (!(D.kind === 'target' && S.dev[D.id].down)) w = Math.max(w, goals[D.tag] || (D.kind === 'target' && goals.bank) || (D.kind === 'lock' && goals.release) ? 3 : D.kind === 'bumper' ? 0 : 1); return w; };
+        const goals = current().goals, worth = p => { let w = 0; for (const D of trace(table, p, dark, S.t)) if (!(D.kind === 'target' && S.dev[D.id].down)) w = Math.max(w, goals[D.tag] || (D.kind === 'target' && goals.bank) || (D.kind === 'lock' && goals.release) ? 3 : 1); return w; };
         let best = worth(plan) * 1.0;
         for (let i = 1; i <= 5; i++) for (const s of [1, -1]) { const p = planThrow(table, h, angle, power, s * i * assist / 5), v = worth(p) - i * 0.12; if (v > best + 0.01) { best = v; plan = p; } }
       }
       const now = Math.round((S.t - 0.04) / B), from = (now & 1) === h ? now : (S.t / B > now ? now + 1 : now - 1);
       const beat = book(r, plan.land, from + plan.beats, K.minAir), T = beat * B - S.t, a = T * 0.45;
-      fly(r, plan.land, beat, [{ p: plan.out, t0: S.t, dur: a, e: 'out' }, { p: plan.home, t0: S.t + a, dur: T - a, e: 'home' }], { bounces: 0 });
+      fly(r, plan.land, beat, [{ p: plan.out, t0: S.t, dur: a, e: 'out' }, { p: plan.home, t0: S.t + a, dur: T - a, e: 'home' }], {});
       r.loose = false; S.thrown[from] = beat - from; emit('throw', { hand: h, id: r.id, beats: beat - from, land: plan.land }); tricks(from);
     }
     function tricks(b) {
@@ -106,26 +119,50 @@
       if (H.held) { const r = H.held; H.held = null; toss(h, r, angle, power); } else if (S.t - H.open <= K.open) H.buf = { angle, power, t: S.t };
     }
 
+    // Let go of a boomerang after a device: `segs` play first, then it curves home across the table and lands on a booked beat.
+    function release(r, segs, tEnd, at, extra) {
+      const hand = at.x > 0 ? 0 : 1, H = table.hands[hand], side = hand ? 1 : -1, R = table.reach, beat = book(r, hand, tEnd / B + 2.6, tEnd - S.t + K.minBounce);
+      segs.push({ p: [[at.x, at.y, at.d], [clamp(at.x + side * 2.2, -R, R), 1.8, Math.min(12.6, at.d + 0.6)], [clamp(side * 4.4, -R, R), 1.2, at.d * 0.45], [H.x, 0.5, 0]], t0: tEnd, dur: beat * B - tEnd, e: 'flat' });
+      fly(r, hand, beat, segs, Object.assign({ spent: true }, extra));
+    }
+    const score = (D, r) => { S.dev[D.id].at = S.t; add(D.pts, { x: devX(D, S.t), y: 1, d: D.d }, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag, r: r && r.id }); progress(D.tag); };
     function strike(r, D, a, b) {
-      const q = S.dev[D.id], f = r.f;
-      if (D.kind === 'target') { if (q.down) return; q.down = true; q.at = S.t; add(D.pts, D, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag }); progress(D.tag);
+      const q = S.dev[D.id];
+      if (D.kind === 'target') { q.down = true; score(D, r);
         const bank = table.devices.filter(o => o.bank === D.bank); if (bank.every(o => S.dev[o.id].down)) { bank.forEach(o => { S.dev[o.id].up = S.t + 1.2; }); add(1500, D, 'Bank'); S.lit = 1; emit('bank', { bank: D.bank }); progress('bank'); } return; }
-      q.at = S.t; add(D.pts, D, null); emit('hit', { id: D.id, kind: D.kind, tag: D.tag }); progress(D.tag);
-      if (D.kind === 'ramp') { // ride the rail, then drop to its hand
-        const H = table.hands[D.hand], beat = book(r, D.hand, S.t / B + D.beats, 1.1), T = beat * B - S.t, v = D.via;
-        fly(r, D.hand, beat, [{ p: [[b.x, b.y, b.d], [v[0][0], 2, v[0][1]], [v[1][0], 2.4, v[1][1]], [v[2][0], 2, v[2][1]]], t0: S.t, dur: T * 0.62, e: 'flat' }, { p: [[v[2][0], 2, v[2][1]], [v[2][0], 1.5, v[2][1] * 0.6], [H.x + (D.hand ? 1 : -1), 1, 2.4], [H.x, 0.5, 0]], t0: S.t + T * 0.62, dur: T * 0.38, e: 'flat' }], { rail: S.t + T * 0.62, bounces: K.bounces });
+      if (D.kind === 'star') { if (r.f.stars && r.f.stars[D.id] > S.t - 0.4) return; (r.f.stars = r.f.stars || {})[D.id] = S.t; q.on = true; score(D, r);
+        const row = table.devices.filter(o => o.kind === 'star'); if (row.every(o => S.dev[o.id].on)) { row.forEach(o => { S.dev[o.id].on = false; }); add(1000, D, 'Lights'); emit('row', {}); progress('row'); } return; }
+      score(D, r);
+      if (D.kind === 'ramp') { // ride the rail over the top, then drop to its hand
+        const H = table.hands[D.hand], sd = D.hand ? 1 : -1, beat = book(r, D.hand, S.t / B + D.beats, 1.3), T = beat * B - S.t, v = D.via, m = S.t + T * 0.66;
+        fly(r, D.hand, beat, [{ p: [[b.x, b.y, b.d], [v[0][0], 2.4, v[0][1]], [v[1][0], 2.8, v[1][1]], [v[2][0], 2.2, v[2][1]]], t0: S.t, dur: T * 0.66, e: 'flat' }, { p: [[v[2][0], 2.2, v[2][1]], [v[2][0], 1.6, v[2][1] * 0.55], [H.x + sd, 1, 2.6], [H.x, 0.5, 0]], t0: m, dur: T * 0.34, e: 'flat' }], { quiet: m, spent: true });
       } else if (D.kind === 'lock') {
         S.rangs.splice(S.rangs.indexOf(r), 1); S.locked++; emit('lock', { n: S.locked });
         if (S.locked >= D.need) { S.locked = 0; S.lit = 0; S.goal = Math.min(K.max, S.goal + 1); S.saveUntil = S.t + 6; for (let i = 0; i < D.need && inPlay() < K.max; i++) feed(4 + i, D); emit('release', {}); progress('release'); }
-      } else if (D.kind === 'bumper') {
-        const dx = b.x - D.x, dd = b.d - D.d, m = Math.hypot(dx, dd) || 1, jit = (rnd() - 0.5) * 0.5, x = dx / m + jit, d = dd / m;
-        redirect(r, b, { x, d }, x > 0 ? 1 : 0, 3, { last: D.id, lastAt: S.t, bounces: (f.bounces || 0) + 1 });
+      } else if (D.kind === 'portal') {
+        const E = table.devices.find(o => o.id === D.to); S.dev[E.id].at = S.t; emit('portal', { id: r.id }); release(r, [], S.t, { x: E.x, y: 1.8, d: E.d }, {});
+      } else if (D.kind === 'vortex') { // one and a quarter turns, then out
+        const segs = [], R = 0.95, k = 0.55 * R, dir = b.x >= D.x ? 1 : -1; let A = Math.atan2(b.d - D.d, b.x - D.x), t = S.t, at = b;
+        for (let i = 0; i < 5; i++) { const c = [Math.cos(A), Math.sin(A)], A2 = A + dir * Math.PI / 2, e = [Math.cos(A2), Math.sin(A2)], P = i ? [D.x + c[0] * R, 1.6, D.d + c[1] * R] : [b.x, b.y, b.d], Q = [D.x + e[0] * R, 1.6, D.d + e[1] * R];
+          segs.push({ p: [P, [P[0] + e[0] * k, 1.6, P[2] + e[1] * k], [Q[0] + c[0] * k, 1.6, Q[2] + c[1] * k], Q], t0: t, dur: 0.13, e: 'flat' }); t += 0.13; A = A2; at = { x: Q[0], y: Q[1], d: Q[2] }; }
+        release(r, segs, t, at, { quiet: t });
+      } else if (D.kind === 'bumper') ricochet(r, D, b);
+    }
+    // Pinball proper: bounce between bumpers and wall rubbers, swinging from side to side, then come home.
+    function ricochet(r, D, b) {
+      const n = K.hops[0] + Math.floor(rnd() * (K.hops[1] - K.hops[0] + 1)), pool = table.devices.filter(o => o.kind === 'bumper' || o.kind === 'rubber'), segs = [], hits = []; let cur = D, at = b, t = S.t, was = null;
+      for (let i = 0; i < n; i++) {
+        const o = pool.filter(q => q !== cur && q !== was).map(q => { const far = Math.hypot(q.x - at.x, q.d - at.d); return { q, w: far < 1 || far > 6.5 ? 0 : (0.4 + rnd()) * (q.x * cur.x <= 0 ? 1.8 : 1) * (far > 2 ? 1.3 : 1) }; }).sort((x, y) => y.w - x.w)[0];
+        const E = o.q, dx = E.x - at.x, dd = E.d - at.d, m = Math.hypot(dx, dd), reach = Math.max(0.2, m - E.r - K.rang * 0.6), to = { x: at.x + dx / m * reach, y: 1.4, d: at.d + dd / m * reach }, bow = (rnd() - 0.5) * 1.2, dur = Math.max(0.13, reach / K.hopSpeed);
+        segs.push({ p: [[at.x, at.y, at.d], [at.x + dx * 0.33 - dd / m * bow, 1.8, at.d + dd * 0.33 + dx / m * bow], [at.x + dx * 0.66 - dd / m * bow, 1.8, at.d + dd * 0.66 + dx / m * bow], [to.x, to.y, to.d]], t0: t, dur, e: 'flat' });
+        t += dur; hits.push({ t, D: E }); was = cur; cur = E; at = to;
       }
+      release(r, segs, t, at, { quiet: t, hits }); emit('ricochet', { id: r.id, n });
     }
     function feed(beats, from) { let b = Math.ceil(S.t / B) + beats; while (S.rangs.some(r => r.state === 'air' && r.f.beat === b) || S.feed.some(q => q.beat === b)) b++; S.feed.push({ beat: b, at: Math.max(S.t, b * B - 1.3), from: from || { x: 0, d: 12.6 } }); }
     function miss(r) {
       const h = r.f.hand, full = !!S.hands[h].held; S.flow = Math.max(0, S.flow - 15); pace();
-      if (!r.loose && S.rescues > 0) { S.rescues--; r.loose = true; const at = { x: S.hands[h].x, y: 0.4, d: 0.1 }; redirect(r, at, { x: h ? 0.25 : -0.25, d: 1.1 }, h, 3, { bounces: K.bounces }); emit('fumble', { hand: h, id: r.id, full }); return; }
+      if (!r.loose && S.rescues > 0) { S.rescues--; r.loose = true; const at = { x: S.hands[h].x, y: 0.4, d: 0.1 }; redirect(r, at, { x: h ? -0.4 : 0.4, d: 1.1 }, h, 3, { spent: true }); emit('fumble', { hand: h, id: r.id, full }); return; }
       S.rangs.splice(S.rangs.indexOf(r), 1); S.drops++; S.chain = 0; const saved = S.t < S.saveUntil || endless, extra = inPlay() >= K.base; emit('drop', { hand: h, saved, extra });
       if (saved) return; S.goal = Math.max(K.base, S.goal - 1); if (!extra) { S.spares--; if (S.spares < 0) { S.spares = 0; S.over = true; emit('over', { score: S.score }); } }
     }
@@ -133,16 +170,20 @@
       if (S.over) return; S.tick++; S.t = S.tick * K.step; S.real += K.step / S.speed;
       while (inPlay() < S.goal) feed(S.t < 1 ? 5 : 3);
       for (const q of S.feed.slice()) if (S.t >= q.at) { S.feed.splice(S.feed.indexOf(q), 1); const h = q.beat & 1, H = table.hands[h], r = { id: id++, loose: false, pos: { x: q.from.x, y: 1.5, d: q.from.d } }; S.rangs.push(r);
-        fly(r, h, q.beat, [{ p: [[q.from.x, 1.5, q.from.d], [H.x * 1.7, 2, q.from.d * 0.8], [H.x * 1.2, 1.2, 4], [H.x, 0.5, 0]], t0: S.t, dur: q.beat * B - S.t, e: 'flat' }], { bounces: K.bounces }); emit('feed', { id: r.id }); }
+        fly(r, h, q.beat, [{ p: [[q.from.x, 1.5, q.from.d], [H.x * 1.7, 2, q.from.d * 0.8], [H.x * 1.2, 1.2, 4], [H.x, 0.5, 0]], t0: S.t, dur: q.beat * B - S.t, e: 'flat' }], { spent: true }); emit('feed', { id: r.id }); }
       for (const D of table.devices) { const q = S.dev[D.id]; if (q.down && q.up && S.t >= q.up) { q.down = false; q.up = 0; } }
       for (const r of S.rangs.slice()) {
         if (r.state !== 'air') continue; const a = r.pos, b = posAt(r.f, S.t), f = r.f, H = S.hands[f.hand]; r.pos = b;
         if (S.t >= f.arrive) { if (!H.held && S.t - H.open <= K.open) { catchIt(f.hand, r, 0.1); continue; } if (S.t > f.arrive + K.late) { miss(r); if (S.over) return; } continue; }
-        if (f.rail > S.t || r.loose) continue;
-        for (const D of table.devices) { if (dark(D)) continue; if (D.kind === 'bumper' && (f.bounces >= K.bounces || (f.last === D.id && S.t - f.lastAt < 0.3))) continue; if (D.kind === 'lock' && f.bounces >= K.bounces) continue; if (D.kind === 'ramp' && f.bounces >= K.bounces) continue; if (touch(D, a, b)) { strike(r, D, a, b); if (r.f !== f || !S.rangs.includes(r)) break; } }
+        while (f.hits && f.hits.length && S.t >= f.hits[0].t) score(f.hits.shift().D, r);
+        if (f.quiet > S.t || r.loose) continue;
+        for (const D of table.devices) { if (dark(D) || (f.spent && TAKES[D.kind])) continue; if (touch(D, a, b, S.t)) { strike(r, D, a, b); if (r.f !== f || !S.rangs.includes(r)) break; } }
       }
+      // Two passing each other in mid air on their way to opposite hands
+      const up = air(); for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const p = up[i], q = up[j]; if (p.f.hand === q.f.hand || p.loose || q.loose || p.pos.d < 1.2) continue;
+        if (Math.hypot(p.pos.x - q.pos.x, p.pos.d - q.pos.d) < K.crossDist && !(p.f.met || (p.f.met = new Set())).has(q.f)) { p.f.met.add(q.f); const at = { x: (p.pos.x + q.pos.x) / 2, y: 1, d: (p.pos.d + q.pos.d) / 2 }; add(150, at, null); emit('cross', { at }); progress('cross'); } }
     }
-    return { S, lit, step, press, flick, current, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t) : r.pos };
+    return { S, lit, devX, step, press, flick, current, drain: () => S.events.splice(0), air, posOf: (r, t) => r.state === 'air' ? posAt(r.f, t) : r.pos };
   }
   const api = { createSim, planThrow, trace };
   if (typeof module !== 'undefined') module.exports = api; else root.CB = Object.assign(root.CB || {}, api);

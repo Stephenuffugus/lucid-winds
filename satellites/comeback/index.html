@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Comeback prototype</title>
-<meta name="claude:search" content="Grey-box prototype of a boomerang juggling pinball game. Keep three to five boomerangs in the air by catching and flicking with two thumbs while they hit ramps, targets, bumpers and a lock. Plain blueprint look with feel sliders for speed, forgiveness and aim help. Arcade, juggling, rhythm and pinball.">
+<meta name="claude:search" content="Grey-box prototype of a boomerang juggling pinball game. Keep three to six boomerangs crossing the table by catching and flicking with two thumbs while they ricochet off bumpers, ride rails, spin through a vortex and jump between portals. Plain blueprint look with feel sliders for speed, forgiveness and aim help. Arcade, juggling, rhythm and pinball.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="icon" href="data:,">
 <style>
 @font-face{font-family:Jost;font-weight:500 600;src:url(vendor/jost-600.woff2) format('woff2')}@font-face{font-family:Jost;font-weight:700;src:url(vendor/jost-700.woff2) format('woff2')}
@@ -21,7 +21,7 @@ label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:1
 <canvas id="c" aria-label="Grey-box pinball table. F and J are your hands."></canvas>
 <div id="hud"><div id="score">0</div><div id="right"></div><div id="goal"></div><div id="lives"></div></div><div id="call"></div>
 <button id="p" aria-label="Pause" hidden>❚❚</button>
-<section id="menu"><h1 id="head">Comeback</h1><p id="msg">Catch, flick, catch, flick. Swipe up on a side as each one lands. Short swipe is quick, long swipe goes deep. Swipe outward and it comes back to the same hand.</p>
+<section id="menu"><h1 id="head">Comeback</h1><p id="msg">Catch, flick, catch, flick. Swipe up on a side as each one lands. Short swipes cross low, long swipes go up into the machine. Swipe outward and it comes back to the same hand.</p>
 <button class="go" id="play">Play</button><div class="two"><button id="free">No losing</button><button id="watch">Watch it</button></div>
 <label for="s1">Speed<input id="s1" type="range" min="60" max="140" value="100"><output id="o1"></output></label>
 <label for="s2">Forgiveness<input id="s2" type="range" min="50" max="180" value="100"><output id="o2"></output></label>
@@ -29,9 +29,9 @@ label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:1
 <script src="table.js"></script><script src="sim.js"></script><script src="bot.js"></script>
 <script>{
 // Grey box on purpose: this page exists to judge feel. Replace it with the real renderer; keep the three files above.
-const {TUNING:K,TABLES,createSim,createBot}=CB,table=TABLES.testbed,$=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),COL=['#ff6b57','#ffd166','#5cc8ff','#8ee08a','#e59bff'];
+const {TUNING:K,TABLES,createSim,createBot}=CB,table=TABLES.testbed,$=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),COL=['#ff6b57','#ffd166','#5cc8ff','#8ee08a','#e59bff','#f4f1ea'];
 const save=(k,v)=>{try{localStorage.setItem('comeback2.'+k,v)}catch(e){}},load=(k,d)=>{try{return localStorage.getItem('comeback2.'+k)??d}catch(e){return d}};
-let W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,trails=new Map(),flash={},pops=[],rate=1,best=+load('best',0),callT=0;
+let W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,trails=new Map(),flash={},hue={},pops=[],rate=1,best=+load('best',0),callT=0;
 const base={early:K.early,late:K.late,perfect:K.perfect,open:K.open,assist:K.assist};
 function sliders(){const v=[1,2,3].map(i=>{const n=+$('s'+i).value;$('o'+i).textContent=n+'%';save('s'+i,n);return n/100});rate=v[0];for(const k of['early','late','perfect','open'])K[k]=base[k]*v[1];K.assist=base.assist*v[2]}
 for(const i of[1,2,3]){$('s'+i).value=load('s'+i,100);$('s'+i).oninput=sliders}sliders();
@@ -44,16 +44,24 @@ const line=(p,c,w,close)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.
 const ring=(x,y,d,r,c,w,fill)=>{const p=pr(x,y,d);g.beginPath();g.ellipse(p.x,p.y,r*p.s,r*p.s*.86,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(c){g.strokeStyle=c;g.lineWidth=w;g.stroke()}return p};
 function draw(t,dt){const S=sim.S,D=table.devices;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#2b2e33';g.fillRect(0,0,W,H);const hw=table.halfWidth,q=[[-hw,-1.4],[hw,-1.4],[hw,13],[-hw,13]].map(a=>pr(a[0],0,a[1]));g.beginPath();q.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.fillStyle='#363a41';g.fill();
  for(let d=0;d<=13;d+=1)line([pr(-hw,0,d),pr(hw,0,d)],'#41464e',1);for(let x=-4;x<=4;x++)line([pr(x,0,-1.4),pr(x,0,13)],'#41464e',1);line(q,'#a9adb3',2,1);
- const M=sim.current().goals,want=o=>M[o.tag]||(o.kind=='target'&&M.bank)||(o.kind=='lock'&&M.release);g.textAlign='center';g.font='600 13px Jost,sans-serif';
- for(const o of D){const s=S.dev[o.id],hit=Math.exp(-(t-s.at)*7),on=t>=s.at&&hit>.05,c=on?'#fff':want(o)?'#ffd166':'#a9adb3',w=on?5:want(o)?3:2;
-  if(o.kind=='bumper')ring(o.x,.4,o.d,o.r*(1+(on?hit*.3:0)),c,w,'#4b5058');
-  if(o.kind=='lock'){ring(o.x,0,o.d,o.r,sim.lit()?c:'#5a5f68',sim.lit()?w:2,'#22242a');if(sim.lit()){const p=pr(o.x,0,o.d);g.fillStyle=c;g.fillText(S.locked+'/'+o.need,p.x,p.y+5)}}
-  if(o.kind=='target'){const a=pr(o.x-o.w/2,0,o.d),b=pr(o.x+o.w/2,0,o.d),h=s.down?.08:.8;g.beginPath();g.rect(a.x,a.y-h*a.s*.8,b.x-a.x,h*a.s*.8);g.fillStyle=s.down?'#30343a':'#5a5f68';g.fill();g.strokeStyle=s.down?'#50555d':c;g.lineWidth=w;g.stroke()}
-  if(o.kind=='gate'){line([pr(o.x-o.w/2,0,o.d),pr(o.x-o.w/2,1.6,o.d),pr(o.x+o.w/2,1.6,o.d),pr(o.x+o.w/2,0,o.d)],c,w)}
-  if(o.kind=='ramp'){const v=o.via,a=o.w/2;line([pr(o.x-a,0,o.d),pr(v[0][0]-a*.7,1.6,v[0][1])],c,w);line([pr(o.x+a,0,o.d),pr(v[0][0]+a*.7,1.6,v[0][1])],c,w);line([pr(o.x-a,0,o.d),pr(o.x+a,0,o.d)],c,w);const p=pr(o.x,0,o.d-.55);g.fillStyle=c;g.fillText('ramp',p.x,p.y)}}
+ const M=sim.current().goals,want=o=>M[o.tag]||(o.kind=='target'&&(M.bank||M.release))||(o.kind=='lock'&&M.release);g.textAlign='center';g.font='600 12px Jost,sans-serif';
+ const KC={bumper:'#ff6b57',rubber:'#ff9d8f',star:'#ffe9a8',gate:'#5cc8ff',mover:'#8ee08a',target:'#c9ccd1',ramp:'#5cc8ff',vortex:'#e59bff',portal:'#e59bff',lock:'#ffd166'};
+ const rail=(v,x0,d0,c,w)=>{const q=[];for(let i=0;i<=26;i++){const u=i/26,k=1-u,m=n=>k*k*k*n[0]+3*k*k*u*n[1]+3*k*u*u*n[2]+u*u*u*n[3];q.push(pr(m([x0,v[0][0],v[1][0],v[2][0]]),m([0,2.4,2.8,2.2]),m([d0,v[0][1],v[1][1],v[2][1]])))}line(q,c,w)};
+ for(const o of D){const s=S.dev[o.id],hit=t>=s.at?Math.exp(-(t-s.at)*7):0,on=hit>.08,W1=want(o),c=on?'#fff':KC[o.kind],w=on?6:W1?4:2;g.globalAlpha=on||W1?1:.62;
+  if(o.kind=='bumper'){ring(o.x,0,o.d,o.r*1.15,null,0,'#22252a');ring(o.x,.6,o.d,o.r*(1.1+hit*.4),c,w+1,on?'#ffb3a7':'#5b3a37')}
+  if(o.kind=='rubber')ring(o.x,.4,o.d,o.r*(1+hit*.5),c,w,on?'#fff':'#4a3b3b');
+  if(o.kind=='star'){ring(o.x,0,o.d,o.r*.62,c,w-1,s.on||on?'#ffd166':null)}
+  if(o.kind=='gate'){const a=o.w/2,k=Math.cos((t-s.at)*22)*hit;line([pr(o.x-a,0,o.d),pr(o.x-a,1,o.d)],c,w);line([pr(o.x+a,0,o.d),pr(o.x+a,1,o.d)],c,w);const p0=pr(o.x-a,.75,o.d),p1=pr(o.x+a,.75,o.d),h=p0.s*.28*(on?Math.abs(k)+.1:.9);g.fillStyle=c;g.fillRect(p0.x,p0.y-h/2,p1.x-p0.x,h)}
+  if(o.kind=='mover'){const x=sim.devX(o,t),a=pr(x-o.w/2,.5,o.d),b=pr(x+o.w/2,.5,o.d);line([pr(-o.range-o.w/2,0,o.d),pr(o.range+o.w/2,0,o.d)],'#5a5f68',2);g.beginPath();g.ellipse((a.x+b.x)/2,a.y,(b.x-a.x)/2,a.s*.3,0,0,7);g.fillStyle=on?'#fff':'#3f6b46';g.fill();g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+  if(o.kind=='lock'){const L=sim.lit();g.globalAlpha=L?1:.35;ring(o.x,0,o.d,o.r*(L?1.15+.12*Math.sin(t*9):1),c,L?4:2,'#17191c');if(L){const p=pr(o.x,0,o.d);g.fillStyle=c;g.fillText(S.locked+'/'+o.need,p.x,p.y+4)}}
+  if(o.kind=='target'){const a=pr(o.x-o.w/2,0,o.d),b=pr(o.x+o.w/2,0,o.d),h=s.down?.08:.8;g.beginPath();g.rect(a.x,a.y-h*a.s*.8,b.x-a.x,h*a.s*.8);g.fillStyle=s.down?'#30343a':on?'#fff':'#6a6f79';g.fill();g.strokeStyle=s.down?'#50555d':c;g.lineWidth=w;g.stroke()}
+  if(o.kind=='portal'){for(let i=0;i<3;i++)ring(o.x,.1,o.d,o.r*(.45+((i/3+t*.5)%1)*.8),c,w-1,i?null:'#2a1f30')}
+  if(o.kind=='vortex'){const q=[];for(let i=0;i<=40;i++){const u=i/40,A=u*11-t*(on?14:4);q.push(pr(o.x+Math.cos(A)*u*1.05,.05,o.d+Math.sin(A)*u*1.05))}line(q,c,w)}
+  if(o.kind=='ramp'){const a=o.w/2;rail(o.via,o.x-a*.7,o.d,c,w);rail(o.via.map(v=>[v[0]*.93,v[1]-.35]),o.x+a*.7,o.d,c,w);line([pr(o.x-a,0,o.d),pr(o.x+a,0,o.d)],c,w+2)}
+  g.globalAlpha=1}
  for(const h of[0,1]){const P=S.hands[h],k=flash[h]||0;flash[h]=k*Math.exp(-dt*8);ring(P.x,0,0,.85,P.held?'#fff':'#a9adb3',2+k*6,t-P.open<K.open&&!P.held?'#5a5f68':'#43474f')}
- const live=new Set();for(const r of S.rangs){live.add(r.id);const c=COL[r.id%5],p=sim.posOf(r,t);let T=trails.get(r.id);if(!T)trails.set(r.id,T=[]);
-  if(r.state=='air'){const left=r.f.arrive-t,x=S.hands[r.f.hand].x;T.unshift({...p});if(T.length>16)T.pop();for(let i=1;i<T.length;i++){const a=pr(T[i-1].x,T[i-1].y,T[i-1].d),b=pr(T[i].x,T[i].y,T[i].d);line([a,b],c,(1-i/T.length)*.3*a.s)}
+ const live=new Set();for(const r of S.rangs){live.add(r.id);if(!(r.id in hue)){const used=new Set(S.rangs.map(q=>hue[q.id]));hue[r.id]=[0,1,2,3,4,5].find(n=>!used.has(n))??0}const c=COL[hue[r.id]],p=sim.posOf(r,t);let T=trails.get(r.id);if(!T)trails.set(r.id,T=[]);
+  if(r.state=='air'){const left=r.f.arrive-t,x=S.hands[r.f.hand].x;T.unshift({...p});if(T.length>22)T.pop();if(T.length>1&&Math.hypot(T[0].x-T[1].x,T[0].d-T[1].d)>1.6)T.length=1;for(let i=1;i<T.length;i++){const a=pr(T[i-1].x,T[i-1].y,T[i-1].d),b=pr(T[i].x,T[i].y,T[i].d);line([a,b],c,(1-i/T.length)*.34*a.s)}
    if(left<.8&&left>-.1)ring(x,0,0,.85+Math.max(0,left)*2.2,c,left<K.perfect?6:3);const sh=pr(p.x,0,p.d);g.globalAlpha=.3;g.beginPath();g.ellipse(sh.x,sh.y,.35*sh.s,.2*sh.s,0,0,7);g.fillStyle='#000';g.fill();g.globalAlpha=1}else T.length=0;
   const a=pr(p.x,p.y,p.d),A=t*(r.state=='air'?16:2)+r.id;g.save();g.translate(a.x,a.y);g.scale(a.s,a.s*.85);g.rotate(A);g.beginPath();g.moveTo(-.52,-.3);g.quadraticCurveTo(0,.62,.52,-.3);g.quadraticCurveTo(0,.1,-.52,-.3);g.closePath();g.restore();g.fillStyle=c;g.fill();g.strokeStyle=r.loose?'#ff6b57':'#fff';g.lineWidth=2.5;g.lineJoin='round';g.stroke()}
  for(const k of trails.keys())if(!live.has(k))trails.delete(k);g.font='700 17px Jost,sans-serif';pops=pops.filter(o=>(o.a+=dt)<.7);for(const o of pops){const p=pr(o.x,1,o.d);g.globalAlpha=1-o.a/.7;g.fillStyle=o.c||'#fff';g.fillText(o.s,p.x,p.y-o.a*50)}g.globalAlpha=1}
@@ -66,11 +74,12 @@ const call=s=>{$('call').textContent=s;callT=1.3};
 function events(){const S=sim.S,at=ax?ax.currentTime:0;for(const e of sim.drain()){
  if(e.type=='catch'){flash[e.hand]=1;note=(note+1)%10;blip(hz(12+SC[note]),at,.22,e.perfect?.3:.18,'triangle');if(e.perfect)pops.push({x:S.hands[e.hand].x,d:.6,a:0,s:'Perfect',c:'#ffd166'});if(navigator.vibrate&&mode=='play')try{navigator.vibrate(8)}catch(_){}if(e.chain%25==0)call(e.chain+' in a row')}
  if(e.type=='throw')blip(500,at,.1,.05,'sawtooth',1100);if(e.type=='hit')blip(hz(SC[(e.id.length*3+note)%10]+24),at,.15,.13,'square');
- if(e.type=='score'&&e.label)call(e.label);if(e.type=='score'&&!e.label&&e.at&&e.at.d>1)pops.push({x:e.at.x,d:e.at.d,a:0,s:e.pts.toLocaleString('en-US')});
+ if(e.type=='score'&&e.label&&e.label!='Lights')call(e.label);if(e.type=='row')pops.push({x:0,d:3.6,a:0,s:'All lit',c:'#ffd166'});if(e.type=='score'&&!e.label&&e.at&&e.at.d>1&&e.pts>=1500)pops.push({x:e.at.x,d:e.at.d,a:0,s:e.pts.toLocaleString('en-US')});
+ if(e.type=='cross'){pops.push({x:e.at.x,d:e.at.d,a:0,s:'Cross',c:'#8ee08a'});blip(hz(36+SC[note]),at,.12,.09)}if(e.type=='portal')blip(300,at,.25,.12,'sine',1200);
  if(e.type=='release')call('Lock release');if(e.type=='fumble'){pops.push({x:S.hands[e.hand].x,d:.6,a:0,s:e.full?'Hand full, grab it':'Grab it',c:'#ff8b7a'});blip(160,at,.2,.2,'square',90)}
  if(e.type=='drop'){call(e.saved?'Free drop':e.extra?'Down to '+S.goal:'Dropped');blip(120,at,.4,.3,'sawtooth',40)}if(e.type=='over')over()}}
 function over(){const S=sim.S;if(S.score>best){best=S.score;save('best',best)}setTimeout(()=>menu('Game over',`${S.score.toLocaleString('en-US')} points. Best ${best.toLocaleString('en-US')}. ${S.best} catches in a row, ${Math.round(S.catches/S.real*60)} catches a minute, missions done: ${S.done}.`),700)}
-function start(m,endless){sliders();sim=createSim({table,seed:Date.now()%1e6,endless,assist:K.assist});mode=m;bot=m=='play'?null:createBot(sim,{sigma:.03,seed:Date.now()%99+1});acc=0;nb=0;fing.clear();trails.clear();$('menu').hidden=m!='menu';$('p').hidden=m=='menu';if(m=='play')snd()}
+function start(m,endless){sliders();sim=createSim({table,seed:Date.now()%1e6,endless,assist:K.assist});mode=m;bot=m=='play'?null:createBot(sim,{sigma:.03,seed:Date.now()%99+1});acc=0;nb=0;fing.clear();trails.clear();hue={};$('menu').hidden=m!='menu';$('p').hidden=m=='menu';if(m=='play')snd()}
 function menu(h,msg){mode='pause';$('head').textContent=h;if(msg)$('msg').textContent=msg;$('menu').hidden=false;$('p').hidden=true;$('play').textContent=sim.S.over||bot?'Play':'Keep going'}
 $('play').onclick=()=>{if(mode=='pause'&&!sim.S.over&&!bot){mode='play';sliders();$('menu').hidden=true;$('p').hidden=false;snd()}else start('play',false)};$('free').onclick=()=>start('play',true);$('watch').onclick=()=>start('watch',true);$('p').onclick=()=>menu(bot?'Comeback':'Paused');document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play')menu('Paused')});
 // Swipe: finger down = hand open, finger up = throw. Direction aims, length is power.

@@ -10,19 +10,23 @@ The gameplay core runs today as a plain grey box. Get that feeling great first, 
 
 **The test for every decision: does it still feel like juggling?** That means hands always busy, a steady pulse, and a scramble when it goes wrong.
 
-- **Three from the first second.** The game never drops below three while you have spares. Missions raise it to four, then five.
+- **Three from the first second.** The game never drops below three while you have spares. Missions add more, up to six.
 - **One motion.** Swipe up on a side as a boomerang lands. The touch catches it and the swipe throws it.
 - **Left, right, left, right.** One boomerang lands per beat and hands alternate, as in real juggling.
 - **Mistakes make a scramble, not a stop.** A missed catch pops back up once if you have a rescue left. Drop it for good and another is fed in.
 
 ## The controls
 
-| Swipe | What happens | Time in the air |
+| Swipe | Path | Time in the air |
 | --- | --- | --- |
-| Short, straight or inward | Crosses to the other hand, stays low on the table | 3 beats |
-| Short, outward | Loops back to the same hand | 4 beats |
-| Long, straight or inward | Goes deep, then crosses | 5 beats |
-| Long, outward | Goes deep, then returns to the same hand | 6 beats |
+| Short, straight or inward | Cuts over the middle, swings round the far side, lands in the other hand | 3 beats |
+| Short, outward | Out round your own side, across the middle, back to the same hand | 4 beats |
+| Long, straight or inward | Up your own side, right across the top, down the far side | 5 beats |
+| Long, outward | Same wide loop, back to the same hand | 6 beats |
+
+These are the shortest times. With more in the air, throws hang longer so every catch gets its own beat.
+
+**Every path is wide.** A throw covers at least half the width of the table, so boomerangs keep crossing. Two that pass close on their way to opposite hands score a Cross. If a new path looks like straight up and straight down, it is wrong.
 
 Long throws buy time and reach the big shots. Short throws keep the pressure on. Choosing between them is the whole game.
 
@@ -36,18 +40,24 @@ Real jugglers describe patterns with the same beat counts, so real patterns work
 
 ## The pinball skeleton
 
-Every table is built from the same six parts. A new table is a new layout, story and look, not new code.
+The table has two zones. The **low zone** is where throws cross; everything there lights up as boomerangs pass, without knocking them off course. The **high zone** is the pinball machine, where devices grab a boomerang and throw it around. Short swipes keep you juggling low. Long swipes send one up into the machine.
 
-| Part | Job |
-| --- | --- |
-| Bumpers | Knock a boomerang off its path and change where it lands |
-| Targets | One hit each; clear the bank to light the lock |
-| Orbits | Fly-through lanes on the outside, the safest points |
-| Ramps | Catch a deep throw and ride it back to a set hand; the best way to buy a breath |
-| Lock | When lit, swallows two, then fires them back and raises the count |
-| Twist | One rule only this table has |
+Every table is built from the same parts, so a new table is a new layout, story and look.
 
-**A run goes like this:** five missions in order, then a finale. Beat the finale and the table starts a faster lap with bigger goals. Boomerang count and speed rise together, and a drop eases both.
+| Part | Zone | Job |
+| --- | --- | --- |
+| Rollover lights | Low | Light all five for a bonus |
+| Spinners | Low | Score on every pass |
+| Shuttle | Low | A target that slides side to side |
+| Target banks | Middle | Three banks; clear one to light the lock |
+| Lock | Middle | When lit, swallows two, then fires them back and raises the count |
+| Bumpers and rubbers | High | One hit starts a ricochet: two to four bounces, side to side, then home |
+| Rails | High | Carry a boomerang over the top to the opposite hand |
+| Vortex | High | Spins one around, then flings it out |
+| Portals | High | In one side, out the other |
+| Twist | Any | One rule only this table has |
+
+**A run goes like this:** six missions in order, then a finale. Beat the finale and the table starts a faster lap with bigger goals. Boomerang count and speed rise together, and a drop eases both.
 
 **Score** multiplies by how many are in the air, and again for long catch streaks.
 
@@ -103,5 +113,5 @@ The beat is the clock, so sound teaches timing. Each catch plays the next note, 
 ## Still open
 
 - [ ] Best starting speed on a phone. The grey box has sliders for speed, forgiveness and aim help to find it.
-- [ ] Is five the right ceiling, or should experts reach seven?
+- [ ] Is six the right ceiling?
 - [ ] The name. Comeback has not been checked against existing games.
