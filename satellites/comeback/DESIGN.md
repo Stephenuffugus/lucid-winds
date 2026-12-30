@@ -124,6 +124,27 @@ Each floor is 13.2 by 32 metres, so a full machine is 224 to 288 metres tall. Th
 
 **Score** multiplies by how many are in the air, and again for long catch streaks.
 
+## Big moments
+
+**When a special event triggers, the camera follows the boomerang that set it off.** It rides the last one in, hits the trigger with it, and a short animation opens the challenge mode. None of this is in the grey box yet; it gets built with the real graphics.
+
+Most pinball games can pause for a show because one ball is held. Here several are always in the air, so a proposed way to do it:
+
+1. The whole table freezes, every boomerang included. Nothing drifts or lands while you are not looking.
+2. The camera chases the last one into the trigger, and the table comes alive around it.
+3. The camera swings back, the landing rings light up, and a quick count gives your thumbs time to get set.
+4. Play resumes from exactly where it froze.
+
+Keep it to about two seconds, shorter after the first time in a run, and let a tap skip it.
+
+| Moment | What the camera could follow | What it opens |
+| --- | --- | --- |
+| Third lock | The last one into the pink pocket | The multiball mode, name to be decided. Multirang is one idea |
+| Vault | The boomerang that opens the vault door | The timed spark grab |
+| Core wakes | One flying up past the core as it opens its eye | The boss fight |
+| Core breaks | The hit that finishes it, in slow motion | The climb to the next machine |
+| Huge rattle | The one still bouncing, with no freeze | Nothing. It is just a show |
+
 ## Paint: the first real table
 
 Paint should be the first finished table, because the play makes the art. Boomerangs trail wet paint, bumpers burst color, and each cleared mission finishes part of a painting. In the finale the painting comes alive and you play inside it.

@@ -18,7 +18,7 @@
 
 **His words on the ninth take, 30 Dec:** "I just want you to greatly expand. I want the the whole table to be bigger. I want it to be more intricate. I want things to bounce around more. I want to feel like you're playing pinball with it. I know this is just the skeleton so I'm curious what it's going to turn into, but I just want this really fleshed out as much as we can".
 
-So this folder is the **tenth take: real bounce physics, tables more than half again as long with about 60 parts each, a fourth door layout, the Pinfield floor, slingshots, windmills, locks and multiball. Still a grey box.** Power never drains by itself (take nine). He has not judged this take yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
+So this folder is the **tenth take: real bounce physics, tables more than half again as long with about 60 parts each, a fourth door layout, the Pinfield floor, slingshots, windmills, locks and multiball. Still a grey box.** Power never drains by itself (take nine). Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
 
 ## Run it
 Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 30 must pass after any change to table, sim or bot. `node tests/feel.js` measures how much like pinball it is: bounces a throw, flight times, rarest parts.
@@ -29,6 +29,16 @@ Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. A
 - Proven by test: standing still loses, juggling safely without chasing goals still loses, but slowly (about four minutes for a very accurate bot), every job can be finished, and new, average, good and expert bots rank in that order.
 - Proven in a browser at 390x780, headless desktop Chrome: about 60 frames a second, no page errors, and two scripted thumbs caught 41 in 25 seconds with no drops. A real phone's frame rate is not measured.
 - **Not proven: that it is fun in a human hand.** No real phone has run it. Bot game lengths (the `bot` lines in the tests) come from made up error rates. Treat them as a comparison tool, not a forecast.
+
+## His verdict on take ten, and what he wants next
+**His words, 30 Dec:** "I think this is pretty good and you know one of the big things will be how we flush the game out and add like depth like sometimes when you trigger like special events like multi-boom multirang I don't know like the multi balls. We already kind of have multiple balls going at all times so I don't know what it'll be for this game but we could like follow the last one in and have it like hit the triggers and show like some animations when going into lake challenge modes and stuff which would be cool but that'll come once we're in the code space for the developing."
+
+So the grey box has done its job. Next is depth and show. The "Big moments" section of `DESIGN.md` has the plan. To build it:
+- It is screen work. Stop calling `sim.step()` during the show, play the animation, then carry on. The sim needs no change and replays stay exact. Drop thumb swipes made during the freeze, but keep `cover()` up to date so a thumb already on a pad counts when play resumes.
+- The freeze is the whole table, never one boomerang waiting in the air. He called hovering "garbage".
+- Triggers already exist as events: `lock` (`n` of `need`), `multi`, `floor`, `live`, `boss`, `stageClear`, `vaultWon`, `rattle`.
+- `lock` and `multi` fire in the same step on the third lock, after the boomerang has already gone in. To follow it in, keep the last second or so of `posOf()` for each boomerang and replay that.
+- The multiball mode has no final name, and a mode with only double points and free drops is thin when several are always flying. Give each table its own rule for it.
 
 ## Files
 | File | Job |
