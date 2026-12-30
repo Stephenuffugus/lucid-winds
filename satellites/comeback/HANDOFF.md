@@ -14,15 +14,17 @@
 
 **His words on the seventh take, 30 Dec:** "It's pretty good. Really forgiving. I haven't lost or gone down at all and that sucks to complain about but we need it to pose a challenge in some way"
 
-So this folder is the **eighth take: heat that follows the player, bombs you must not catch, and hands that burn. Still a grey box.** He may have been in Practice when he wrote that; ask before turning anything up or down. He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
+**His words on the eighth take, 30 Dec:** "I seem to lose though without dropping it like is it just constantly going down so a little confused". He reached floor 4 of machine 1, top heat 3, 243 sparks. He was right: power drained all the time.
+
+So this folder is the **ninth take: power never drains by itself. Every loss has a cause, shown on screen as it happens and totalled on the results screen. Still a grey box.** He has not judged it yet. Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
 
 ## Run it
-Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 31 must pass after any change to table, sim or bot.
+Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 32 must pass after any change to table, sim or bot.
 **Watch it** plays itself. **Practice** cannot be lost. Four sliders tune feel live: speed, flick power, forgiveness, aim help.
 
 ## What is proven, and what is not
 - Proven by test: every flight runs at natural speed (longest about 2.3 s of game time, a weak flick is back in about half a second), straight side throws go to another pad, all three pads get used about equally, a throw leaves exactly along the flicked angle, a harder flick goes farther and leaves faster, exact replay from a seed, every device reachable.
-- Proven by test: standing still loses, juggling safely without chasing goals loses in about a minute, every job can be finished, and new, average, good and expert bots rank in that order.
+- Proven by test: standing still loses, juggling safely without chasing goals still loses, but slowly (about five minutes for a very accurate bot), every job can be finished, and new, average, good and expert bots rank in that order.
 - Proven in a browser at 390x780: two scripted thumbs that never lifted made 30 catches with no drops, and a thumb still raised from a throw caught the next one.
 - **Not proven: that it is fun in a human hand.** No real phone has run it. Bot game lengths (the `bot` lines in the tests) come from made up error rates. Treat them as a comparison tool, not a forecast.
 
@@ -44,7 +46,7 @@ Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. A
    - `core`: the boss. Damage is 1 + `r.charge` + perk. Its shots can be blocked. From machine two it also sends bugs.
 3. Hits `spill()` loot, `gather()` picks it up in flight (`r.bag`), and only `catchIt()` makes it count.
 4. After a vault or a core, `S.phase` is `choose` and the sim waits for `choose(i)`.
-5. `S.power` is the only life. All costs and gains are at the top of table.js. At 0, `S.over`.
+5. `S.power` is the only life. It has no passive drain, by his request; do not add one. Every cost goes through `lose(why, n, at)`, which tallies `S.lost[why]` and emits `lose`. Never lower power any other way. A missed catch costs nothing (`costFumble` 0): it hops once, for `hopTime`, and only a real drop costs. All costs and gains are at the top of table.js. At 0, `S.over`.
 6. `objective()` returns the current goal as text and numbers. Any screen can show it as is.
 
 To add a floor kind: a room in `ROOMS`, a line in `setup()`, its movement in `moveModes()`, its hits in `fight()`, its text in `objective()`, then put its name in `MACHINES`. The tests check that it can be cleared once you add it to the list there.
@@ -52,15 +54,15 @@ To add a floor kind: a room in `ROOMS`, a line in `setup()`, its movement in `mo
 `wants(device)` says what the player should aim at right now. The screen lights exactly those. Real art must keep that: if a player cannot tell what to hit, the loop is broken.
 
 ## Where the challenge comes from
-- **Heat** (`S.heat`, `setHeat`, `cool`): `heatUp` real seconds above `heatAt` of full power adds one. A drop or bomb below `heatEase` takes one away. Each point adds speed and drain and trims what sparks give back; every third adds a boomerang. Score is multiplied by 1 + heat. This is the difficulty curve. Tune heat before touching anything else.
+- **Heat** (`S.heat`, `setHeat`, `cool`): climbs one every `heatUp` real seconds above `heatAt` of full power, every `heatSlow` below it. A drop or bomb below `heatEase` takes one away. Each point adds speed and trims what sparks give back; every third adds a boomerang. Score is multiplied by 1 + heat. This is the only clock and the difficulty curve. Tune heat before touching anything else.
 - **Bombs** (`bomb()`, `r.bomb`): in `S.rangs` but never counted, caught or crossed. Only a thumb on the pad at the moment it lands sets it off; the follow through does not. A boomerang can blow it up in the air. A renderer must mark the pad early and unmistakably.
-- **Burning** (`hold`, `H.fuse`): a held boomerang leaves the hand after `hold` seconds of game time and counts as a miss.
+- **Burning** (`hold`, `H.fuse`): a held boomerang leaves the hand after `hold` seconds of game time and has to be saved on the bounce.
 - Keep catching generous. Do not make the game harder by shrinking the catch.
 
 ## Contracts
 1. **In:** `cover(pad, on)`, `flick(pad, angle, power, curve)`, `choose(i)`, `step()`. Pads are 0, 1, 2 from the left. **There is no catch input.** A covered pad catches. Angle is radians from straight up, right is positive. Power is 0 to 1 from flick speed. Curve is -1 to 1 from a bent swipe.
    The page does the thumb reading: left and right position picks the pad, from anywhere in the lower part of the screen, and a flick is found in the movement itself without a lift. `un()` turns screen direction into table angle. Any new renderer or VR build must keep both.
-2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, fumble, drop, burn, bomb, boom, dodge, defuse, heat, over. Art and sound react to events and never change the sim.
+2. **Out:** state `S` and `drain()` events: catch, throw, hit, score, bank, row, cross, ricochet, portal, spill, grab, haul, key, deliver, job, jobDone, floor, live, floorClear, smash, crash, wave, pop, dent, leak, bird, beam, alarm, vaultWon, boss, bossHit, shot, block, shock, stageClear, feed, lose, fumble, drop, burn, bomb, boom, dodge, defuse, heat, over. Art and sound react to events and never change the sim.
 3. **Nothing waits in the air.** This is the rule he cares about most. No flight may be slowed or stretched to make a catch easier. If you need to avoid a pile up, change the pad, not the speed. `choosePad()` does this and may shift a landing by at most 15 percent of the trip home.
 4. **The way out belongs to the player.** Angle, distance and speed are never changed. Only the pad it falls to is chosen, from where the throw ends up and which way it was drifting. Anything that lets go of a boomerang mid table ends with `release()`.
 5. **Position is a lookup:** `posOf(rang, time)`, so it draws smoothly at any refresh rate. Control points stay inside the table, so nothing can leave it.
@@ -115,8 +117,8 @@ Not wired to the portal, and nothing here is on main. Still needed: the `?embed=
 ## Known gaps
 - Aim help runs inside the sim, so the slider value must be saved with a replay.
 - Some back bumpers are reached almost only by ricochets.
-- Balance comes from bots: new about 80 s, average 105 s, good 155 s, expert 225 s, near perfect about 240 s. He has played better than expected every time, so trust his runs over these.
-- The shaft speeds up when the way ahead is clear. Before that, runs died there from slow power drain with nothing the player could do. If you add a floor kind, make sure playing well makes it end sooner.
+- Balance comes from bots: new about 155 s, average 260 s, good 325 s, expert 465 s, near perfect 240 to 850 s. These are longer than take eight because the hidden drain is gone. If he says it is too easy, raise `costDrop` or lower `heatUp`; do not bring the drain back.
+- The shaft speeds up when the way ahead is clear. If you add a floor kind, make sure playing well makes it end sooner.
 - Bots win the vault every time. Real players may not; watch it.
 - One room per floor kind. Each needs more layouts.
 - The door layouts share the same parts. They need twists before they feel like different places.

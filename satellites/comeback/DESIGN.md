@@ -38,9 +38,9 @@ A golden bird crosses the table every so often. Hit it for a shower of sparks.
 
 **At the top, the core.** Hit its shots in the air to block them. Plain hits chip it. Throws charged with sparks do up to four times the damage, so you fetch under fire, then strike. From the second machine on, it sends bugs too.
 
-**Every run, build and go higher.** Cleaning out a vault or breaking a core lets you pick one of three upgrades, such as a spark magnet, softer gloves, or a sharper edge that smashes more blocks. The next machine stacks its floors in a new order, runs faster and drains harder.
+**Every run, build and go higher.** Cleaning out a vault or breaking a core lets you pick one of three upgrades, such as a spark magnet, softer gloves, or a sharper edge that smashes more blocks. The next machine stacks its floors in a new order, and runs faster.
 
-**You lose when power hits zero.** It drains all the time. Drops cost the most; fumbles, blocks, bugs and core shots all hurt. Bringing sparks home and clearing floors fills it back up. Every floor cleared adds a boomerang, up to seven. Safe juggling with no goal runs dry in under a minute. Practice mode turns losing off.
+**You lose when power hits zero.** It never drains by itself. Drops cost the most; bombs, blocks, bugs, core shots and the vault alarm also hurt, and the screen names the cost each time. A missed catch is free if you save it on its one quick bounce. Bringing sparks home and clearing floors fills it back up. Every floor cleared adds a boomerang, up to seven. Playing safe only delays the end, because heat keeps climbing. The results screen lists what cost you the most. Practice mode turns losing off.
 
 ## The feel
 
@@ -74,7 +74,7 @@ A missed catch gets one low, quick hop to another pad. Aim help is tiny, about 3
 
 Catching is easy on purpose. The challenge is everything around it.
 
-- **Heat: the game rises to meet you.** Stay above 65% power for about 11 seconds and heat goes up one. Each point makes everything faster and drains more power, and every third one adds a boomerang. Heat also multiplies your score, so playing hot is how you win big. Struggle, and it eases off one.
+- **Heat: the game rises to meet you.** Heat goes up one about every 10 seconds, or every 26 when you are below half power. Each point makes everything faster and sparks heal a little less, and every third one adds a boomerang. Heat also multiplies your score, so playing hot is how you win big. Struggle, and it eases off one.
 - **Bombs: the one you must not catch.** A bomb joins the pattern and a red X marks where it will land. Slide or lift off that pad and it fizzles. Be there and it blows up. You can also hit it in the air.
 - **Hot hands: you cannot hold on.** A boomerang burns out of your hand after about a second. A ring around the pad shows the time left.
 

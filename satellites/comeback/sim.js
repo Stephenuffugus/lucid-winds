@@ -1,5 +1,5 @@
 // The game. No drawing, sound, clock or browser. Same seed + same inputs = same game.
-// The point of the game: climb the machine. Every floor has its own rule (doors, climb, swarm, vault, core) and the juggling never stops between them. Power runs out if you stall or drop.
+// The point of the game: climb the machine. Every floor has its own rule (doors, climb, swarm, vault, core) and the juggling never stops between them. Power only drops when something goes wrong; heat keeps climbing until it does.
 // Inputs: cover(pad, on), flick(pad, angle, power, curve), choose(i), step(). Outputs: S (state) and drain() (events).
 // Three pads, two thumbs. A thumb that is on a pad catches whatever lands there; there is no catch button. Flicking throws it.
 // Nothing ever waits in the air: every flight runs at its own natural speed.
@@ -51,10 +51,10 @@
 
   function createSim({ seed = 1, assist = K.assist, practice = false, from = 0 }) {
     let table = TABLES[0];
-    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, machine: 0, floor: 0, floors: MACHINES[0], mode: 'doors', climbed: 0, live: true, rise: null, prev: null, blocks: [], bugs: [], lift: 0, rowsLeft: 0, waves: 0, waveAt: 0, birdAt: K.birdEvery, vault: null, beam: null, doorSets: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, quicks: 0, drops: 0, heat: 0, topHeat: 0, warm: 0, bombAt: 12, bombs: 0, dodged: 0,
+    const S = { table, t: 0, tick: 0, real: 0, speed: K.speed0, phase: 'play', over: false, practice, score: 0, machine: 0, floor: 0, floors: MACHINES[0], mode: 'doors', climbed: 0, live: true, rise: null, prev: null, blocks: [], bugs: [], lift: 0, rowsLeft: 0, waves: 0, waveAt: 0, birdAt: K.birdEvery, vault: null, beam: null, doorSets: 0, power: K.power, maxPower: K.power, stage: 0, goal: K.base, chain: 0, best: 0, flow: 0, catches: 0, quicks: 0, drops: 0, heat: 0, topHeat: 0, warm: 0, bombAt: 12, bombs: 0, dodged: 0, lost: {},
       rangs: [], hands: table.hands.map(h => ({ x: h.x, held: null, on: false, left: -9, buf: null, since: 0 })), dev: {}, feed: [], events: [],
       doors: [], job: null, loot: [], hauled: 0, key: null, boss: null, shots: [], offers: null, jobsDone: 0, bosses: 0, stageAt: 0,
-      perk: { magnet: 1, window: 1, damage: 0, bag: K.bag, arms: 0, drain: 1, spill: 0, pierce: 0, guard: 1 }, perks: [] };
+      perk: { magnet: 1, window: 1, damage: 0, bag: K.bag, arms: 0, tough: 1, spill: 0, pierce: 0, guard: 1 }, perks: [] };
     let id = 1, rs = seed >>> 0; const rnd = () => { rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0; return rs / 4294967296; };
     const emit = (type, o) => S.events.push(Object.assign({ type, t: S.t }, o)), air = () => S.rangs.filter(r => r.state === 'air'), inPlay = () => S.rangs.filter(r => !r.bomb).length + S.feed.length;
     const add = (pts, at, label) => { const m = Math.max(1, air().length) * Math.min(K.chainMax, 1 + Math.floor(S.chain / 20)) * (1 + S.heat); S.score += pts * m; emit('score', { pts: pts * m, m, at, label }); };
@@ -65,7 +65,7 @@
     const scale = n => Math.ceil(n * (1 + K.stageGoals * S.stage));
 
     // ---- Floors ----
-    const mode = () => S.mode, hit = n => charge(-n * S.perk.guard);
+    const mode = () => S.mode, lose = (why, n, at) => { if (S.over) return; n = Math.round(n * (why === 'miss' || why === 'drop' ? 1 : S.perk.guard) * S.perk.tough); S.lost[why] = (S.lost[why] || 0) + n; emit('lose', { why, n, at }); charge(-n); };
     // Nothing is cleared from the air between floors: the old floor slides down, the new one slides in, you keep juggling.
     function enter(i) {
       const first = !S.climbed && !S.prev; S.floor = i; S.mode = S.floors[i]; S.prev = table;
@@ -103,13 +103,13 @@
     function moveModes(dt) {
       if (S.mode === 'climb' && S.live) { const front = S.blocks.reduce((m, b) => Math.min(m, b.d), S.rowD), v = K.climbSpeed * (1 + 0.12 * S.stage) * (1 + Math.max(0, front - 8) * 0.9) * dt; S.lift += v; // clear the way and you climb faster
          S.rowD -= v; for (const b of S.blocks) b.d -= v; while (S.rowsLeft > 0 && S.rowD < 19.5) blockRow();
-        for (const b of S.blocks.slice()) if (b.d < 1.6) { S.blocks.splice(S.blocks.indexOf(b), 1); emit('crash', { at: { x: b.x, d: b.d } }); hit(K.costBlock); if (S.over) return; }
+        for (const b of S.blocks.slice()) if (b.d < 1.6) { S.blocks.splice(S.blocks.indexOf(b), 1); emit('crash', { at: { x: b.x, d: b.d } }); lose('block', K.costBlock, { x: b.x, d: 2 }); if (S.over) return; }
         if (!S.blocks.length && S.rowsLeft <= 0) { clearFloor(); return; } }
       if (S.mode === 'swarm' && S.live) { if (S.waves > 0 && S.t >= S.waveAt && !S.bugs.some(b => b.kind !== 'bird' && b.d > 9)) { wave(); S.waveAt = S.t + 3; } if (S.waves <= 0 && !S.bugs.some(b => b.kind !== 'bird')) { clearFloor(); return; } }
-      if (S.vault) { S.beam.d = 9.8 + 3.4 * Math.sin((S.t - S.stageAt) * 0.6); S.beam.on = (S.t - S.stageAt) % 4.6 > 2.6; if (S.t >= S.vault.end) { emit('alarm', {}); S.vault = null; charge(-K.costVault); if (!S.over) clearFloor(); return; } }
+      if (S.vault) { S.beam.d = 9.8 + 3.4 * Math.sin((S.t - S.stageAt) * 0.6); S.beam.on = (S.t - S.stageAt) % 4.6 > 2.6; if (S.t >= S.vault.end) { emit('alarm', {}); S.vault = null; lose('alarm', K.costVault, { x: 0, d: 4 }); if (!S.over) clearFloor(); return; } }
       if (S.live && S.t >= S.birdAt) { S.birdAt = S.t + K.birdEvery; const s = rnd() < 0.5 ? 1 : -1; S.bugs.push({ kind: 'bird', x: -5 * s, x0: -5 * s, s, d: 8 + rnd() * 6, hp: 1, t: S.t, at: -9, v: 0 }); emit('bird', {}); }
       for (const b of S.bugs.slice()) { const a = S.t - b.t; b.d -= b.v * dt; if (b.kind === 'weaver') b.x = clamp(b.x0 + Math.sin(a * 2.2) * 2.2, -4.6, 4.6); if (b.kind === 'dart') b.x += (S.hands[b.x0 > 1.6 ? 2 : b.x0 < -1.6 ? 0 : 1].x - b.x) * dt * 0.5; if (b.kind === 'bird') { b.x += b.s * 2.3 * dt; b.d += Math.sin(a * 4) * dt * 1.5; }
-        if (b.kind === 'bird' ? Math.abs(b.x) > 5.4 : b.d < 1) { S.bugs.splice(S.bugs.indexOf(b), 1); if (b.kind !== 'bird') { emit('leak', { at: { x: b.x, d: b.d } }); hit(K.costBug); if (S.over) return; } } }
+        if (b.kind === 'bird' ? Math.abs(b.x) > 5.4 : b.d < 1) { S.bugs.splice(S.bugs.indexOf(b), 1); if (b.kind !== 'bird') { emit('leak', { at: { x: b.x, d: b.d } }); lose('bug', K.costBug, { x: b.x, d: 2 }); if (S.over) return; } } }
     }
     // A boomerang in flight against everything that moves. Returns true when it was sent home.
     function fight(r) {
@@ -240,17 +240,17 @@
     // Missed: one quick hop off the pad, low and sideways. Blink and it is gone.
     function miss(r) {
       const h = r.f.hand, full = !!S.hands[h].held, H = table.hands[h]; S.flow = 0;
-      if (!r.loose) { r.loose = true; charge(-K.costFumble); if (S.over) return; const to = h === 1 ? (rnd() < 0.5 ? 0 : 2) : 1, T = table.hands[to], end = S.t + K.hopTime;
+      if (!r.loose) { r.loose = true; if (K.costFumble) lose('miss', K.costFumble, { x: H.x, d: 1.6 }); if (S.over) return; const to = h === 1 ? (rnd() < 0.5 ? 0 : 2) : 1, T = table.hands[to], end = S.t + K.hopTime;
         fly(r, to, end, [{ p: [[H.x, 0.4, 0.1], [mix(H.x, T.x, 0.3), 2, 3], [mix(H.x, T.x, 0.75), 2, 3], [T.x, 0.5, 0]], t0: S.t, dur: K.hopTime, e: 'flat' }], { spent: true }); emit('fumble', { hand: h, id: r.id, full }); return; }
-      S.rangs.splice(S.rangs.indexOf(r), 1); S.drops++; S.chain = 0; S.goal = Math.max(K.base + S.perk.arms, S.goal - 1); if (r.key && S.job) dropKey(); emit('drop', { hand: h, lost: r.bag || 0 }); charge(-K.costDrop); cool();
+      S.rangs.splice(S.rangs.indexOf(r), 1); S.drops++; S.chain = 0; S.goal = Math.max(K.base + S.perk.arms, S.goal - 1); if (r.key && S.job) dropKey(); emit('drop', { hand: h, lost: r.bag || 0 }); lose('drop', K.costDrop, { x: H.x, d: 1.6 }); cool();
     }
     // A bomb is a boomerang you must not catch. Slide or lift off the pad it is falling to and it fizzles. Hit it in the air to blow it up early.
     function bomb() { S.bombs++; const r = { id: id++, bomb: true, loose: false, bag: 0, charge: 0, state: 'held', pos: { x: 0, y: 1.5, d: table.length * 0.95 } }; S.rangs.push(r); release(r, [], S.t, { x: (rnd() - 0.5) * 7, y: 1.5, d: table.length * 0.95 }, {}); r.f.segs[0].dur *= 1.15; r.f.arrive = r.f.t0 + r.f.segs[0].dur; emit('bomb', { hand: r.f.hand }); }
     const gone = r => S.rangs.splice(S.rangs.indexOf(r), 1);
     function step() {
       if (S.phase !== 'play') return; S.tick++; S.t = S.tick * K.step; S.real += K.step / S.speed;
-      if (S.t - S.stageAt > K.grace) charge(-(K.drain + K.drainStage * S.stage) * (1 + K.heatDrain * S.heat) * S.perk.drain * K.step / S.speed); if (S.over) return;
-      if (S.power > S.maxPower * K.heatAt) { S.warm += K.step / S.speed; if (S.warm > K.heatUp) { S.warm = 0; setHeat(S.heat + 1); } }
+      // Power never drains by itself: every point lost is something that went wrong. Time pressure comes from heat, which always climbs, slower when you are in trouble.
+      S.warm += K.step / S.speed / (S.power > S.maxPower * K.heatAt ? K.heatUp : K.heatSlow); if (S.warm >= 1) { S.warm = 0; setHeat(S.heat + 1); }
       if (S.t > S.bombAt && S.live) { S.bombAt = S.t + Math.max(K.bombMin, K.bombEvery - 0.6 * S.heat) * (0.7 + rnd() * 0.6); bomb(); }
       for (const H of S.hands) if (H.held && H.fuse && S.t - H.since > K.hold) { const r = H.held; H.held = null; r.f = { hand: S.hands.indexOf(H), arrive: S.t, t0: S.t, segs: [] }; r.loose = false; emit('burn', { hand: r.f.hand }); miss(r); if (S.over) return; }
       if (S.rise && S.t >= S.stageAt) setup(); moveModes(K.step); if (S.phase !== 'play') return;
@@ -261,10 +261,10 @@
       S.loot = S.loot.filter(L => S.t - L.t < K.lootLife);
       const Z = S.boss; if (Z) { Z.x = Math.sin((S.t - S.stageAt) * 0.7) * table.boss.sway;
         if (S.t >= Z.next) { Z.next = S.t + Math.max(2.4, 5 - 0.5 * S.stage); if (S.stage && rnd() < 0.5) bug(rnd() < 0.5 ? 'drone' : 'weaver', Z.x, Z.d - 1.5); const h = Math.floor(rnd() * 3); S.shots.push({ x0: Z.x, d0: Z.d - Z.r, h, x: Z.x, d: Z.d, t0: S.t, dur: 3.4 }); emit('shot', { hand: h }); } }
-      for (const Q of S.shots.slice()) { const u = (S.t - Q.t0) / Q.dur; Q.x = mix(Q.x0, S.hands[Q.h].x, u); Q.d = mix(Q.d0, 0, u); if (u >= 1) { S.shots.splice(S.shots.indexOf(Q), 1); emit('shock', { hand: Q.h }); hit(K.costShot); if (S.over) return; } }
+      for (const Q of S.shots.slice()) { const u = (S.t - Q.t0) / Q.dur; Q.x = mix(Q.x0, S.hands[Q.h].x, u); Q.d = mix(Q.d0, 0, u); if (u >= 1) { S.shots.splice(S.shots.indexOf(Q), 1); emit('shock', { hand: Q.h }); lose('shot', K.costShot, { x: S.hands[Q.h].x, d: 2 }); if (S.over) return; } }
       for (const r of S.rangs.slice()) {
         if (r.state !== 'air') continue; const a = r.pos, b = posAt(r.f, S.t, table.reach), f = r.f, H = S.hands[f.hand]; r.pos = b;
-        if (r.bomb) { if (S.t >= f.arrive) { gone(r); if (H.on) { emit('boom', { hand: f.hand }); hit(K.costBomb); if (S.over) return; cool(); } else { S.dodged++; add(500, { x: H.x, y: 1, d: 0.5 }, null); emit('dodge', { hand: f.hand }); } } continue; }
+        if (r.bomb) { if (S.t >= f.arrive) { gone(r); if (H.on) { emit('boom', { hand: f.hand }); lose('bomb', K.costBomb, { x: H.x, d: 1.6 }); if (S.over) return; cool(); } else { S.dodged++; add(500, { x: H.x, y: 1, d: 0.5 }, null); emit('dodge', { hand: f.hand }); } } continue; }
         if (S.t >= f.arrive) {
           if (!H.held && ready(H)) { catchIt(f.hand, r); if (S.phase !== 'play') return; continue; }
           if (S.t > f.arrive + K.late * S.perk.window) { miss(r); if (S.over) return; } continue; }
