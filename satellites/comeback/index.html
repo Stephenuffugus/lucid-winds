@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Comeback prototype</title>
+<meta name="claude:search" content="Grey-box prototype of a boomerang juggling pinball game. Keep three to five boomerangs in the air by catching and flicking with two thumbs while they hit ramps, targets, bumpers and a lock. Plain blueprint look with feel sliders for speed, forgiveness and aim help. Arcade, juggling, rhythm and pinball.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Jost;font-weight:500 600;src:url(vendor/jost-600.woff2) format('woff2')}@font-face{font-family:Jost;font-weight:700;src:url(vendor/jost-700.woff2) format('woff2')}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:#2b2e33;color:#f2f2ee;color-scheme:dark;font:600 16px/1.35 Jost,Futura,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:0 12px;pointer-events:none}
+#score{font:700 32px/1.1 Jost,sans-serif;font-variant-numeric:tabular-nums}#right,#lives{text-align:right}#goal{color:#ffd166}
+#call{position:absolute;left:0;right:0;top:86px;text-align:center;font:700 28px/1 Jost,sans-serif;color:#ffd166;pointer-events:none}
+#p{position:absolute;right:10px;bottom:10px;width:48px;padding:0;background:#44484f}
+button{font:inherit;color:inherit;border:0;border-radius:10px;min-height:48px;padding:0 16px;background:#565b64;cursor:pointer}button:focus-visible{outline:3px solid #ffd166}
+.go{background:#ffd166;color:#22242a;font-size:20px}
+#menu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(400px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:#3a3e45;border-radius:16px;padding:16px;display:grid;gap:10px}
+#menu h1{margin:0;font:700 34px/1 Jost,sans-serif}#menu p{margin:0;font-weight:500}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:10px;min-height:40px}input{width:100%;accent-color:#ffd166;height:32px}output{text-align:right}
+</style></head><body>
+<canvas id="c" aria-label="Grey-box pinball table. F and J are your hands."></canvas>
+<div id="hud"><div id="score">0</div><div id="right"></div><div id="goal"></div><div id="lives"></div></div><div id="call"></div>
+<button id="p" aria-label="Pause" hidden>❚❚</button>
+<section id="menu"><h1 id="head">Comeback</h1><p id="msg">Catch, flick, catch, flick. Swipe up on a side as each one lands. Short swipe is quick, long swipe goes deep. Swipe outward and it comes back to the same hand.</p>
+<button class="go" id="play">Play</button><div class="two"><button id="free">No losing</button><button id="watch">Watch it</button></div>
+<label for="s1">Speed<input id="s1" type="range" min="60" max="140" value="100"><output id="o1"></output></label>
+<label for="s2">Forgiveness<input id="s2" type="range" min="50" max="180" value="100"><output id="o2"></output></label>
+<label for="s3">Aim help<input id="s3" type="range" min="0" max="200" value="100"><output id="o3"></output></label></section>
+<script src="table.js"></script><script src="sim.js"></script><script src="bot.js"></script>
+<script>{
+// Grey box on purpose: this page exists to judge feel. Replace it with the real renderer; keep the three files above.
+const {TUNING:K,TABLES,createSim,createBot}=CB,table=TABLES.testbed,$=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),COL=['#ff6b57','#ffd166','#5cc8ff','#8ee08a','#e59bff'];
+const save=(k,v)=>{try{localStorage.setItem('comeback2.'+k,v)}catch(e){}},load=(k,d)=>{try{return localStorage.getItem('comeback2.'+k)??d}catch(e){return d}};
+let W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,trails=new Map(),flash={},pops=[],rate=1,best=+load('best',0),callT=0;
+const base={early:K.early,late:K.late,perfect:K.perfect,open:K.open,assist:K.assist};
+function sliders(){const v=[1,2,3].map(i=>{const n=+$('s'+i).value;$('o'+i).textContent=n+'%';save('s'+i,n);return n/100});rate=v[0];for(const k of['early','late','perfect','open'])K[k]=base[k]*v[1];K.assist=base.assist*v[2]}
+for(const i of[1,2,3]){$('s'+i).value=load('s'+i,100);$('s'+i).oninput=sliders}sliders();
+// Camera: a pinhole looking up the table, fitted to the screen
+let cam;const pr=(x,y,d)=>{const {h,z0,cp,sp,f,cy}=cam,dz=d+z0,yy=y-h,Z=dz*cp-yy*sp,Y=yy*cp+dz*sp;return{x:W/2+f*x/Z,y:cy-f*Y/Z,s:f/Z}};
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const a=innerHeight>innerWidth*1.4?1.17:1.0;let f=100;cam={h:15,z0:4.2,cp:Math.cos(a),sp:Math.sin(a),f,cy:0};
+ const top=pr(0,0,13).y,bot=pr(0,0,-1.4).y,half=pr(4.3,0,-1.4).x-W/2,k=Math.min((H-86)/(bot-top),(W/2-4)/half);cam.f*=k;cam.cy=0;const t2=pr(0,0,13).y,b2=pr(0,0,-1.4).y;cam.cy=78+(H-86-(b2-t2))/2-t2}
+addEventListener('resize',size);size();
+const line=(p,c,w,close)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));if(close)g.closePath();g.strokeStyle=c;g.lineWidth=w;g.stroke()};
+const ring=(x,y,d,r,c,w,fill)=>{const p=pr(x,y,d);g.beginPath();g.ellipse(p.x,p.y,r*p.s,r*p.s*.86,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(c){g.strokeStyle=c;g.lineWidth=w;g.stroke()}return p};
+function draw(t,dt){const S=sim.S,D=table.devices;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#2b2e33';g.fillRect(0,0,W,H);const hw=table.halfWidth,q=[[-hw,-1.4],[hw,-1.4],[hw,13],[-hw,13]].map(a=>pr(a[0],0,a[1]));g.beginPath();q.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.fillStyle='#363a41';g.fill();
+ for(let d=0;d<=13;d+=1)line([pr(-hw,0,d),pr(hw,0,d)],'#41464e',1);for(let x=-4;x<=4;x++)line([pr(x,0,-1.4),pr(x,0,13)],'#41464e',1);line(q,'#a9adb3',2,1);
+ const M=sim.current().goals,want=o=>M[o.tag]||(o.kind=='target'&&M.bank)||(o.kind=='lock'&&M.release);g.textAlign='center';g.font='600 13px Jost,sans-serif';
+ for(const o of D){const s=S.dev[o.id],hit=Math.exp(-(t-s.at)*7),on=t>=s.at&&hit>.05,c=on?'#fff':want(o)?'#ffd166':'#a9adb3',w=on?5:want(o)?3:2;
+  if(o.kind=='bumper')ring(o.x,.4,o.d,o.r*(1+(on?hit*.3:0)),c,w,'#4b5058');
+  if(o.kind=='lock'){ring(o.x,0,o.d,o.r,sim.lit()?c:'#5a5f68',sim.lit()?w:2,'#22242a');if(sim.lit()){const p=pr(o.x,0,o.d);g.fillStyle=c;g.fillText(S.locked+'/'+o.need,p.x,p.y+5)}}
+  if(o.kind=='target'){const a=pr(o.x-o.w/2,0,o.d),b=pr(o.x+o.w/2,0,o.d),h=s.down?.08:.8;g.beginPath();g.rect(a.x,a.y-h*a.s*.8,b.x-a.x,h*a.s*.8);g.fillStyle=s.down?'#30343a':'#5a5f68';g.fill();g.strokeStyle=s.down?'#50555d':c;g.lineWidth=w;g.stroke()}
+  if(o.kind=='gate'){line([pr(o.x-o.w/2,0,o.d),pr(o.x-o.w/2,1.6,o.d),pr(o.x+o.w/2,1.6,o.d),pr(o.x+o.w/2,0,o.d)],c,w)}
+  if(o.kind=='ramp'){const v=o.via,a=o.w/2;line([pr(o.x-a,0,o.d),pr(v[0][0]-a*.7,1.6,v[0][1])],c,w);line([pr(o.x+a,0,o.d),pr(v[0][0]+a*.7,1.6,v[0][1])],c,w);line([pr(o.x-a,0,o.d),pr(o.x+a,0,o.d)],c,w);const p=pr(o.x,0,o.d-.55);g.fillStyle=c;g.fillText('ramp',p.x,p.y)}}
+ for(const h of[0,1]){const P=S.hands[h],k=flash[h]||0;flash[h]=k*Math.exp(-dt*8);ring(P.x,0,0,.85,P.held?'#fff':'#a9adb3',2+k*6,t-P.open<K.open&&!P.held?'#5a5f68':'#43474f')}
+ const live=new Set();for(const r of S.rangs){live.add(r.id);const c=COL[r.id%5],p=sim.posOf(r,t);let T=trails.get(r.id);if(!T)trails.set(r.id,T=[]);
+  if(r.state=='air'){const left=r.f.arrive-t,x=S.hands[r.f.hand].x;T.unshift({...p});if(T.length>16)T.pop();for(let i=1;i<T.length;i++){const a=pr(T[i-1].x,T[i-1].y,T[i-1].d),b=pr(T[i].x,T[i].y,T[i].d);line([a,b],c,(1-i/T.length)*.3*a.s)}
+   if(left<.8&&left>-.1)ring(x,0,0,.85+Math.max(0,left)*2.2,c,left<K.perfect?6:3);const sh=pr(p.x,0,p.d);g.globalAlpha=.3;g.beginPath();g.ellipse(sh.x,sh.y,.35*sh.s,.2*sh.s,0,0,7);g.fillStyle='#000';g.fill();g.globalAlpha=1}else T.length=0;
+  const a=pr(p.x,p.y,p.d),A=t*(r.state=='air'?16:2)+r.id;g.save();g.translate(a.x,a.y);g.scale(a.s,a.s*.85);g.rotate(A);g.beginPath();g.moveTo(-.52,-.3);g.quadraticCurveTo(0,.62,.52,-.3);g.quadraticCurveTo(0,.1,-.52,-.3);g.closePath();g.restore();g.fillStyle=c;g.fill();g.strokeStyle=r.loose?'#ff6b57':'#fff';g.lineWidth=2.5;g.lineJoin='round';g.stroke()}
+ for(const k of trails.keys())if(!live.has(k))trails.delete(k);g.font='700 17px Jost,sans-serif';pops=pops.filter(o=>(o.a+=dt)<.7);for(const o of pops){const p=pr(o.x,1,o.d);g.globalAlpha=1-o.a/.7;g.fillStyle=o.c||'#fff';g.fillText(o.s,p.x,p.y-o.a*50)}g.globalAlpha=1}
+// Sound: a soft pulse on every catch slot, and catches that climb a scale
+let ax,out,nb=0,note=0;function snd(){if(!ax){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ax=new C();out=ax.createGain();out.gain.value=.5;out.connect(ax.destination)}if(ax.state=='suspended')ax.resume()}
+const blip=(f,at,len,v,type='sine',to)=>{if(!ax||mode!='play')return;const o=ax.createOscillator(),e=ax.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(to)o.frequency.exponentialRampToValueAtTime(to,at+len);e.gain.setValueAtTime(v,at);e.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(e);e.connect(out);o.start(at);o.stop(at+len)};
+const SC=[0,2,4,7,9,12,14,16,19,21],hz=n=>220*2**(n/12);
+function pulse(){if(!ax||mode!='play')return;const S=sim.S,v=rate*S.speed;if(nb*K.beat<S.t)nb=Math.ceil(S.t/K.beat);while(nb*K.beat<S.t+.12*v){const at=ax.currentTime+(nb*K.beat-S.t)/v;blip(nb%4?110:150,at,.09,nb%4?.16:.3,'sine',50);nb++}}
+const call=s=>{$('call').textContent=s;callT=1.3};
+function events(){const S=sim.S,at=ax?ax.currentTime:0;for(const e of sim.drain()){
+ if(e.type=='catch'){flash[e.hand]=1;note=(note+1)%10;blip(hz(12+SC[note]),at,.22,e.perfect?.3:.18,'triangle');if(e.perfect)pops.push({x:S.hands[e.hand].x,d:.6,a:0,s:'Perfect',c:'#ffd166'});if(navigator.vibrate&&mode=='play')try{navigator.vibrate(8)}catch(_){}if(e.chain%25==0)call(e.chain+' in a row')}
+ if(e.type=='throw')blip(500,at,.1,.05,'sawtooth',1100);if(e.type=='hit')blip(hz(SC[(e.id.length*3+note)%10]+24),at,.15,.13,'square');
+ if(e.type=='score'&&e.label)call(e.label);if(e.type=='score'&&!e.label&&e.at&&e.at.d>1)pops.push({x:e.at.x,d:e.at.d,a:0,s:e.pts.toLocaleString('en-US')});
+ if(e.type=='release')call('Lock release');if(e.type=='fumble'){pops.push({x:S.hands[e.hand].x,d:.6,a:0,s:e.full?'Hand full, grab it':'Grab it',c:'#ff8b7a'});blip(160,at,.2,.2,'square',90)}
+ if(e.type=='drop'){call(e.saved?'Free drop':e.extra?'Down to '+S.goal:'Dropped');blip(120,at,.4,.3,'sawtooth',40)}if(e.type=='over')over()}}
+function over(){const S=sim.S;if(S.score>best){best=S.score;save('best',best)}setTimeout(()=>menu('Game over',`${S.score.toLocaleString('en-US')} points. Best ${best.toLocaleString('en-US')}. ${S.best} catches in a row, ${Math.round(S.catches/S.real*60)} catches a minute, missions done: ${S.done}.`),700)}
+function start(m,endless){sliders();sim=createSim({table,seed:Date.now()%1e6,endless,assist:K.assist});mode=m;bot=m=='play'?null:createBot(sim,{sigma:.03,seed:Date.now()%99+1});acc=0;nb=0;fing.clear();trails.clear();$('menu').hidden=m!='menu';$('p').hidden=m=='menu';if(m=='play')snd()}
+function menu(h,msg){mode='pause';$('head').textContent=h;if(msg)$('msg').textContent=msg;$('menu').hidden=false;$('p').hidden=true;$('play').textContent=sim.S.over||bot?'Play':'Keep going'}
+$('play').onclick=()=>{if(mode=='pause'&&!sim.S.over&&!bot){mode='play';sliders();$('menu').hidden=true;$('p').hidden=false;snd()}else start('play',false)};$('free').onclick=()=>start('play',true);$('watch').onclick=()=>start('watch',true);$('p').onclick=()=>menu(bot?'Comeback':'Paused');document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play')menu('Paused')});
+// Swipe: finger down = hand open, finger up = throw. Direction aims, length is power.
+const fing=new Map();cv.onpointerdown=e=>{if(mode!='play')return;e.preventDefault();snd();const h=e.clientX<W/2?0:1;fing.set(e.pointerId,{h,x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}sim.press(h)};
+const fire=(id,x,y)=>{const f=fing.get(id);if(!f)return;const dx=x-f.x,dy=f.y-y,L=Math.hypot(dx,dy);fing.delete(id);if(L>14&&dy>-10)sim.flick(f.h,Math.atan2(dx,Math.max(dy,1)),Math.min(1,L/Math.min(230,H*.28)))};
+cv.onpointermove=e=>{const f=fing.get(e.pointerId);if(f&&Math.hypot(e.clientX-f.x,e.clientY-f.y)>Math.min(230,H*.28))fire(e.pointerId,e.clientX,e.clientY)};cv.onpointerup=e=>fire(e.pointerId,e.clientX,e.clientY);cv.onpointercancel=e=>fing.delete(e.pointerId);
+const key={},KH={KeyF:0,KeyJ:1};onkeydown=e=>{if(e.repeat||mode!='play')return;key[e.code]=1;if(e.code in KH){snd();sim.press(KH[e.code])}if(e.code=='Escape')menu('Paused')};onkeyup=e=>{key[e.code]=0;if(mode=='play'&&e.code in KH)sim.flick(KH[e.code],((key.ArrowRight||0)-(key.ArrowLeft||0))*.5,key.ArrowUp?.8:.3)};
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||.016);last=now;const run=mode!='pause';if(run&&!sim.S.over){acc+=dt*rate*sim.S.speed;while(acc>=K.step){if(bot)bot();sim.step();acc-=K.step}}events();pulse();const S=sim.S;draw(S.t+acc,run?dt:0);if((callT-=dt)<0)$('call').textContent='';
+ const M=sim.current(),set=(i,s)=>{if($(i).textContent!=s)$(i).textContent=s};set('score',S.score.toLocaleString('en-US'));set('right',S.rangs.length+' in play');set('goal',M.name+': '+Object.keys(M.goals).map(k=>Math.min(M.goals[k],S.prog[k]||0)+'/'+M.goals[k]+(Object.keys(M.goals).length>1?' '+k:'')).join(', '));set('lives',S.spares+' spares, '+S.rescues+' rescues')}
+start('menu',true);requestAnimationFrame(frame);window.GAME={get sim(){return sim}};
+}</script></body></html>
