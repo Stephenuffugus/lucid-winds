@@ -2809,3 +2809,8 @@ body.fin #hand .art {
     height: 130px;
   }
 }
+
+/* an open sheet is the thing to read: tokens, numbers and the news still in the air pass under it */
+body:has(#veil:not([hidden])) :is(.fly, .pop, #feed) {
+  z-index: 9;
+}
