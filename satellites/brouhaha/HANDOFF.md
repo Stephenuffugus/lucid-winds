@@ -2,11 +2,11 @@
 
 Read `DESIGN.md` for what the game is and which calls are his. This file is how to build on it.
 
-**Where it stands, 31 Dec.** Take eight, on branch `brouhaha-dec29`. Six fighters in the menu: Goose, Medusa, Horseman, Bigfoot, Rasputin and **Dracula, who is new and whole**: body, age, poses, string, three staged specials, counter, four skills, sounds, portrait. Seven others left the menu. Their rules, bodies and specials are all still in the files and still load.
+**Where it stands, 31 Dec, after the clay run.** Take nine, on branch `brouhaha-dec29`. Six fighters in the menu: Goose, Medusa, Horseman, Bigfoot, Rasputin and Dracula. **The Goose and Dracula are sculpted clay**: one skin each, pressed with thumb marks, bent by bones. The ring, the lamp, the crowd, the loose clay and every third special are new for all six. **Medusa, the Horseman, Bigfoot and Rasputin still wear the old jointed bodies** and look plainly simpler beside the two. A new player opens on Goose against Dracula. An older save keeps its points, gear and skills but opens once on those two in the clay look (`made` in game.js). Seven others left the menu. Their rules, bodies and specials are all still in the files and still load.
 
-**Local branch `look/brouhaha-rules`, 31 Dec: the rival's power is yours to manage.** Rules, AI, tests, one chip, one coach line and one horn. No fighter, mode or name was added. How it works is under Power in `DESIGN.md`. **The clay run still has to draw it: the list is under contract 4.**
+**Local branch `look/brouhaha-rules`, 31 Dec: the rival's power is yours to manage.** Rules, AI, tests, one chip, one coach line and one horn. No fighter, mode or name was added. How it works is under Power in `DESIGN.md`. Merged here, and drawn: see contract 4 for what the body does and for the three still open.
 
-**Next: the owner plays Dracula on a phone. Stop there. Do not start Frankenstein's Monster before the owner answers.**
+**Next: the owner plays Goose against Dracula on a phone and says whether that is the look. Stop there.** After a yes, sculpt the other four one at a time (see The clay pipeline). Do not start Frankenstein's Monster before the owner answers.
 
 **The owner has seen takes one to seven**, said "This is getting really good", then on 30 Dec gave the direction lower down. That section wins over everything older here.
 
@@ -17,6 +17,8 @@ Serve this folder and open it. There is no build step.
     node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each. Add an id to be that fighter. SIZE=390x844 runs that one size
     node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight. Then OPEN them
     node tests/power.mjs fight 24     two scripted players, one who ignores power and one who manages it. off 24 is the bait table, feed is hits until three bars
+    node tests/look.mjs /tmp/look third goose dracula    a whole third special as pictures. menu also prints how much the first screen downloads
+    node tools/clay/stage.mjs a.jpg 844x390 goose dracula near heavy:30 x8:4    lure:0 and brew:0 show those two. The real fight drawn to a file in a second or two, with no browser. Its words are at the top of the file
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
 
@@ -36,8 +38,9 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 
   Before this run managing lost, 57 against 51 over all. On Mean it saves thirds but not yet fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
-- **Measured, Dracula against the Horseman:** 138 to 151 draw calls and about 58,000 triangles.
-- **Measured before Dracula:** 85 to 103 draw calls and about 45,000 triangles in an ordinary fight in clay. The thirds peak higher: 286 calls and 81,000 triangles for Whole Front Lawn, about 200 for the rest measured. The ink look costs about 70% more calls.
+- **Measured, Goose against Dracula, sculpted:** 18 to 22 draw calls and 102,000 to 137,000 triangles in the picture tool, loose clay included, and up to 21 calls and 129,000 triangles in their third specials. One reading in the real page gave 65 calls and 95,000 triangles. In the old bodies the same moment took 126 draw calls and 53,728 triangles. One of the two against an old body: 75 to 81 calls. Two old bodies in the new ring: 83 to 122 calls. Dracula's bats peak at 85 to 89.
+- **Measured, the first screen's download:** 1,357 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 780 KB together, are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) only once a fight has begun. The old bodies stand in until the clay arrives.
+- **Measured on the old bodies:** their thirds peak higher, 286 calls for Whole Front Lawn. The ink look costs about 70% more calls and always uses the old bodies.
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
 
@@ -69,6 +72,14 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 | rigs2.js | Eight newer bodies and `Doll`, the base for a person |
 | rigs3.js | The legends: Dracula's body, cloak, age, hat place and poses. The next legend goes here |
 | shows.js | The staging of every special, one function each, and `c` for a counter that needs a stage of its own |
+| clay/bodies.js | The Goose and Dracula as fighters: takes the same pose numbers as the old bodies and hands them to one skin. Blinks, mouths, squash, dents, age |
+| clay/skin.js | One skinned clay body, its shader (boil, dents, smear, grey, age) and the loader. Bump `V` here whenever a file in clay/ changes |
+| clay/goose.js, clay/dracula.js | The bones. Read by the game and by the sculpting tool, so clay always fits bone |
+| clay/set.js | Ring, table, sawdust, lamp, clay crowd |
+| clay/bits.js | Clay lumps, sawdust, cotton wool, feathers, the pressed star. One draw call a kind |
+| clay/cinema.js, clay/thirds.js | The film frame every third plays in, and the two films staged for the Goose and Dracula |
+| vendor/rapier.js | Physics for the lumps. Asked for after the first second of a fight, never needed: without it lumps fall by plain sums. The same file as in `satellites/keepsies/lib` |
+| tools/clay/ | Everything offline: the sculpts, the baker, the picture tools. The game never loads it |
 | mat.webp | Grey surface picture (thumb marks, cloth, leather) that `dark()` in rigs.js uses to keep near blacks apart |
 | rigs.js | The first four bodies, the base classes, the skin (Tube), dangling parts (Rope), hats and hand items |
 | poses.js | Every pose, `BEATS` (which pose a special shows at which tick), and `animOf`, the one place rules time becomes body time |
@@ -82,19 +93,19 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 1. **sim.js never learns about drawing.** The view reads the world and `w.ev`. It never writes to it.
 2. **No Math.random and no clock in sim.js, fighters.js, gear.js or ai.js.** Use `w.rand()`. Replays, the daily bout and online all rest on this.
 3. **In:** `step(world, inputA, inputB)` 60 times a second. An input is `{ press, block, heavy }` and press is light, up, down, medium, back, heavy, s1, s2 or s3. The heavy press is what combos read, the held flag is what charging reads. A heavy press while your own hit is landing is the shove: it ends the combo and floors them.
-4. **Out, `w.ev`:** swing, hit, blocked, clean, counter, counterhit, route, launch, splat, slam, thud, swap, fresh, stale, evade, clash, break, dash, back, charge, special, fx, immune, wipe, steal, soak, sip, full, younger, letgo, dry, split, lob, lobhit, lobmiss, revive, bar, dot, bell, ko. New 31 Dec: nearing, reached, spent, lured, eager, wasted, shove, spill. `i` is the one it happens to. **What the look has to draw for each:**
+4. **Out, `w.ev`:** swing, hit, blocked, clean, counter, counterhit, route, launch, splat, slam, thud, swap, fresh, stale, evade, clash, break, dash, back, charge, special, fx, immune, wipe, steal, soak, sip, full, younger, letgo, dry, split, lob, lobhit, lobmiss, revive, bar, dot, bell, ko. New 31 Dec: nearing, reached, spent, lured, eager, wasted, shove, spill. `i` is the one it happens to. **What the look draws for each** (`on`, `sign` and `brews` in view.js, poses `lurew`, `puffed`, `shovew`, `shoves` in poses2.js):
 
-   | Event | When | Draw |
+   | Event | When | Drawn |
    | --- | --- | --- |
-   | `nearing` | two and a half bars | the third bar starts to stir |
-   | `reached` | three bars, a third is ready | unmistakable at arm's length without reading a number: the bar, the body, the light. The coach line and the horn are in |
-   | `spent` {from} | dropped back under 3 or under 2.5 | the same, letting go |
-   | `lured` {n} | they are about to spend special n at you from a stand off. 18, 14 or 10 ticks of warning on Easy, Fair and Mean | a tell pose in the body: a breath in, a hand to the prop. **Nothing shows today, and it is what makes a bait readable** |
-   | `eager` | they hold three and come at you for it | leaning in |
-   | `wasted` {n} | special n landed nothing, `f.wasted` until they recover | puffing, hands on knees, the opening. Only the word shows today |
-   | `shove` | your hold after a landed hit | a two handed push of its own. It borrows the heavy today |
-   | `fx` {fx: 'brew'} | power brewing starts, about six to eight seconds | something rising off them, warm like the chip (#ffb03a) |
-   | `spill` {why} | brewing ended: heavy, fall, lock, taken, or spent by their own special | it goes over, on the floor. Not for spent |
+   | `nearing` | two and a half bars | **not yet**: the third bar should start to stir |
+   | `reached` | three bars, a third is ready | unmistakable at arm's length without reading a number: the bar and the third button change shape and wobble, the coach line and the horn are in. **Not yet: the body and the light** |
+   | `spent` {from} | dropped back under 3 or under 2.5 | the bar and button go back. Nothing more |
+   | `lured` {n} | they are about to spend special n at you from a stand off. 18, 14 or 10 ticks of warning on Easy, Fair and Mean | full height, one held breath, a small tremble, sawdust at the feet. The Goose lifts her chest, Dracula flings his cloak out with a hand at his mouth. The pose is dropped the moment the special starts |
+   | `eager` | they hold three and come at you for it | **not yet**: should lean in |
+   | `wasted` {n} | special n landed nothing, `f.wasted` until they recover | hands on knees, panting, breath puffs and sweat, for all of `f.wasted`. The Goose lets her horn drop on the floor |
+   | `shove` | your hold after a landed hit | hands or both wings drawn in to the chest, then straight out, one long shape. The mark is `rig.shoved` |
+   | `fx` {fx: 'brew'} | power brewing starts, about six to eight seconds | two strings of warm clay beads (#ffb03a) wind up round the body into the chest while it swells and glows, bigger and brighter as the time runs out |
+   | `spill` {why} | brewing ended: heavy, fall, lock, taken, or spent by their own special | the glow goes out and warm lumps burst from the chest onto the floor. Not for spent |
 5. **All damage goes through `hurt`, all effects through `addFx`.** That is where the hooks live.
 6. **Slow motion is the page running the rules slower.** It never changes a rule.
 7. **Knockback is a push that slows down** (`shove`), never a jump in x. Wall hits depend on it.
@@ -115,11 +126,14 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 ## How a body moves
 A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Every number chases its target on a spring, so any pose can interrupt any other and still flow. Two bone IK bends the elbows and knees. `Tube` wraps skin round the result. Ropes hang off that and trail behind.
 
+**Clay on top of that:** the pose is held 12 times a second (`frame` in view.js) while travel, camera and thumbs run at 60, and a new move is drawn on the very next frame. A held hit freezes both and shakes the struck one side to side.
+
 **Tuning feel, in the order that pays:**
 1. `k` and `z` in `animOf`. Stiffness is snap, z under 1 is overshoot. Strikes are 1700 and .55, idle is 130 and .58.
 2. The windup and strike poses. Push them further apart before adding frames.
 3. `stop` on the move in sim.js. That is the freeze on contact and most of the weight.
-4. Only then su, ac and rc. Those change balance, so rerun the table.
+4. *Wished for by the clay run, not done, because sim.js was not its file:* `stop` of 9 for a light, 11 for a medium and 13 for a heavy. They are 4, 6 and 13 today. The longer hold would let the dent and the star be seen. Rerun the table after.
+5. Only then su, ac and rc. Those change balance, so rerun the table.
 
 ## The trick
 - `trick` in combos.js, `spells` and `normal` in sim.js. The trick fires the moment the keys pressed END with the fighter's string, so it works from a tap or off a dash. A string is always shorter than the chain to leave room for that dash.
@@ -132,7 +146,8 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 - **A counter** is `counter: { name, line, at, len, run }`, drawn with the poses `cw` (the catch) and `cs` (the answer).
 - **Camera shots** are `shoot(kind, who, seconds)` in view.js: orbit, over, face, low, wall. Add new ones there.
 - **A tall fighter** sets `tall` on the rig. The ordinary shot rises as he straightens, and his titles sit along the bottom edge (`card(t, s, low)` in game.js) so they never cover his face. `view.under` lowers both fighters in practice, below the row of buttons.
-- **Clay** is `clay()` in rigs.js, one shader on every body. The twelve a second hold is in `frame`. If a hit ever feels late, look at `fresh` first.
+- **Clay** on the old bodies is `clay()` in rigs.js, on the sculpted two it is `clayMat` in clay/skin.js. The twelve a second hold is in `frame`. If a hit ever feels late, look at `fresh` first.
+- **A third special** opens the film frame (`Cinema` in clay/cinema.js) by itself for all six: bars of set timber, no buttons, its own lamps, three to five cuts, a clay name card, a curtain back to the fight. Cuts are data in that file. The page runs the rules slower while it plays (contract 6).
 
 ## Adding a fighter
 1. Write its rule, its two answers, its one string and its effect, its immunities and its counter in DESIGN.md. If the counter leads to the same follow up as someone else's, think again.
@@ -142,13 +157,24 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 5. Write its three shows in `shows.js`. The top of that file says what a show is given.
 6. Run `look.mjs` with rig and shows for its id and look at every picture. Then `tune.mjs`, then `roster.mjs`.
 
-## Art: replacing the bodies
-The bodies are drawn in code so the movement could be settled first. When models arrive from Blender or Meshy:
-- Keep the pose numbers and the springs. Drive real bones from `bones()` instead of tubes.
-- Ask for a neutral stance facing +x, feet at 0, about 2 units tall, mouth and eyelids as separate meshes, under 8,000 triangles.
-- Paint no light into the texture. The clay shader does dents, ridges and light, so plain flat colours work best.
-- The Tofu must match his own game in `satellites/tofu`: cream block, two dot eyes.
-- Order: Goose first. She has the clearest silhouette and the longest neck, so she shows every mistake.
+## The clay pipeline: one command makes one fighter
+    CLAY_TMP=/tmp/clay node tools/clay/make.mjs goose --size 2048
+
+About 80 seconds. It sculpts `tools/clay/goose.mjs` on the bones in `clay/goose.js`, thins it to about 14,000 triangles, cuts and lays out the skin in Blender (`lay.py`), presses the fine detail into it and writes `clay/goose.bin`, `goose.z.bin` (the same, packed, what a phone takes), `goose-c.webp` (colour) and `goose-n.webp` (thumb marks). It needs node, `blender` on the path (or `BLENDER=`), python3 with PIL and numpy.
+
+    export RIG=<a folder whose node_modules hold gl and @napi-rs/canvas>
+    node tools/clay/turn.mjs goose /tmp/a.jpg head      turntable, head or body, add hungry for a starved Dracula
+    node tools/clay/set.mjs      the crowd, the kerb and the sawdust
+    node tools/clay/props.mjs    the running geese and the box of earth
+
+**The next fighter, in this order:**
+1. `clay/<id>.js`: copy the nearer of the two (`goose.js` for a beast, `dracula.js` for a person). Bone names, `REST` and `bones(P)`. Add it to `BODIES` in clay/skin.js.
+2. `tools/clay/<id>.mjs`: the sculpt. Head first, look, then the rest. Big forms, then one thing pressed by a thumb on each of them. Words are in `knead.mjs`: blob, roll, thumb, and so on. Each part says how many triangles it may keep: a face deserves a third of them.
+3. Run make.mjs, open the turntable. Its silhouette has to read in flat black.
+4. A class in `clay/bodies.js` beside `Goose` and `Count`, and one entry in `BODY` in view.js. Keep `head`, `hand`, `HAT` and every borrowed field in contract 11, or the shows break.
+5. Look at it with stage.mjs against the Goose, then its film in clay/thirds.js.
+
+What went wrong once, so it does not again: parts sculpted as separate lumps need a real overlap or light leaks between them. An eyelid is its own part, swapped, never stretched. A cloak is part of the skin and hangs on its own bones. Tiny islands in the layout cost more download than any picture (`lay.py` now melts them together).
 
 ## The owner's direction, 30 Dec, after playing it. This wins over anything older in these files
 
@@ -176,8 +202,14 @@ If the first or second take does not land, stop and take it to him before a thir
 Nothing here is on main and it is not wired to the portal. Still needed: the tester gate, a card, `?embed=1`, manifest, icons and service worker, sunbeams, privacy page, and a proper check that the name is free. **The name has to change:** a Steam game called BrouHaHa came out in November 2026, and there is a phone party game with the name too. The owner has said yes to a new one and has not picked it.
 
 ## Known gaps
+- **Four of the six are not sculpted yet**, and beside the two that are it shows.
+- A gap shows at the root of her jaw when the beak is wide open, and the teeth in it are the same orange as the bill. His far hand is blocky up close.
+- The horn, the white rings and the bats are still the old flat ones, and Bigfoot's trees are flat shaded.
+- In his film the hopping coffin is plain and the painted star has a hard edge in the moonlight.
+- Hats and stolen gear fly in an arc drawn by `fly` in view.js. They are not physics bodies yet.
+- The loose clay is written here by hand in bits.js, because the particle library that was looked at needs a newer three.js than the one in vendor.
 - Bots do not understand the rules. They do not hurry to end a Bleed on themselves or save Burn for Dracula, so people will find him easier to beat than the table says. They do not shove a brewing rival on purpose either.
-- The horn has been measured, not heard. Nobody has tried a bait or a shove with a real thumb.
+- The horn for three bars has been measured, not heard. Nobody has tried a bait or a shove with a real thumb.
 - Once a third starts there is no answer, by his design. The most you can do is have baited it, blocked, or shoved before it.
 - On an upright phone a fighter who hops back or lies down near the edge can slip partly out of frame.
 - The rival picks combos at random and does not know matchups. It fights Rasputin the same way it fights the Goose.
@@ -185,5 +217,5 @@ Nothing here is on main and it is not wired to the portal. Still needed: the tes
 - Practice lists your combos but does not draw reach on the floor yet.
 - Skills are not explained in a fight. After learning Counter, a first timer needs one guided try.
 - Three times 1 beats one time 3 for some fighters. Look at special damage per bar once people have played.
-- The page keeps the last picks in local storage under `brouhaha`. A pick that has left the menu becomes Medusa or the Horseman.
-- The draw calls above were measured before Dracula. His bats have not been measured on a phone.
+- The page keeps the last picks in local storage under `brouhaha`. A pick that has left the menu becomes the Goose or Dracula.
+- No draw call or download figure here comes from a phone.

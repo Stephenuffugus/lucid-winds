@@ -1,6 +1,6 @@
 # Brouhaha (working title)
 
-> **30 Dec, take seven: simplified toward Contest of Champions at Stephen's request.** One effect combo per fighter with an UP in it, immunities, always landscape. No crowd meter, timing ring, down attack or aiming stick. Where this file says otherwise, `HANDOFF.md` wins.
+> **30 Dec, take seven: simplified toward Contest of Champions at the owner's request.** One effect combo per fighter with an UP in it, immunities, always landscape. No crowd meter, timing ring, down attack or aiming stick. Where this file says otherwise, `HANDOFF.md` wins.
 
 A goofy one on one fighter where anyone from any story can settle it in the same fairground ring. Fast to learn with two thumbs. Deep because every fighter breaks one rule and every break has an answer.
 
@@ -158,10 +158,15 @@ Later: one signature item per fighter that only they can use, earned from their 
 **One object:** a claymation fight in a striped fairground tent, shot on a tabletop. Clay is the default now. The first ink outline version is still there: pause, then Try ink look.
 - **Clay:** soft light, thumb dents, faint ridges, slightly uneven colour. The surface is re-pressed twelve times a second, the way real clay changes under an animator's hands.
 - **Twelve poses a second, sixty steps of travel.** The pose holds like stop motion but the body keeps moving and **a new move never waits for its turn**. Guilty Gear Xrd held poses the same way to look hand made. This is what keeps it feeling fast.
-- **Bodies:** soft tubes with noodle limbs that stretch at the end of a punch, and hard little shoes, hats and hands on top.
-- **Tent** brick #B9443A and faded cream #E9C98F, darker at the foot. **Valance** teal #2F8F83, gold #F2B632. **Sawdust** #DBA65A.
+- **Bodies:** plasticine pressed by thumbs over a skeleton, one skin each, so nothing comes apart at a joint. The Goose and Dracula are done. The other four are still soft tubes with noodle limbs.
+- **The hold and the boil:** a body keeps its shape for a twelfth of a second, then takes a slightly different one, the way clay does when an animator lets go of it. Mouths and eyelids are swapped, never stretched. A hard hit leaves a dent that fills back over a second.
+- **The set:** a small ring of clay blocks under loose sawdust, standing on a table, one warm lamp over it. Tent brick and faded cream, and the crowd behind is clay too but darker and simpler than the fighters, moving on twos, so the eye stays on the two who fight. **Sawdust** #DBA65A is the lightest large thing in the picture.
+- **What flies is real stuff:** lumps in the struck body's own colour, sawdust, cotton wool for dust and smoke, feathers that drift. Never a glow, never a flat spark.
+- **The hit** is a thick star cut out of clay, two held pictures long. It stands behind the two, so it never covers a face. A blow to the middle throws his hips back, and a lunge stops where the other one is.
+- **Power you can see:** the breath before a special, the beads of a brew and the puffing after a miss are all in the body, because the player has to read them without a word (see Power). The brew is the one thing allowed to glow.
 - **Camera:** still while you decide, brave when something lands. Counters cut to one of three shots and never the same one twice running: a swing round them, past the winner's shoulder, or in close. Launches drop to the floor, wall hits slide along the boards. **Never cut while the player has a choice to make.**
 - **Letters:** Alfa Slab One for shouting, Atkinson Hyperlegible for reading. Never under 13 px.
 - **Cyan #7EE0D0 means you did something clever.** Never use it for anything else.
-- **Next for clay:** mouths and eyelids swapped as whole pieces, sparks and dust as clay lumps and cotton in place of flat shapes, a clay floor, squash that leaves a dent.
+- **A third special is a short film.** Set timber slides in, buttons leave, the lamp changes, three to five hard cuts, the name on a clay card that never covers a face, the hit stops everything, and a curtain gives the ring back. When it is the rival's, the player should dread it and still laugh.
+- **Next for clay:** the other four bodies, hats and stolen gear as things that fall, a set piece of their own for each remaining third.
 - **Never:** blood, a realistic face, a dark arena, white text with no ink edge.

@@ -24,7 +24,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{tra
 /* a level three is a film: the furniture leaves. In a lesser special only the buttons step back, so no thumb covers a face */
 #hud>*{transition:opacity .16s}#hud.cine>*{opacity:0;pointer-events:none}#hud.cine button{pointer-events:none}#hud.busy #specials,#hud.busy #trail,#hud.busy #lab{opacity:.16}
 
-.side{position:absolute;top:calc(var(--t) + 7px);width:calc(50% - 38px - var(--l));max-width:400px}.side.a{left:calc(var(--l) + 10px)}.side.b{right:calc(var(--r) + 10px);text-align:right}
+.side{position:absolute;z-index:1;top:calc(var(--t) + 7px);width:calc(50% - 38px - var(--l));max-width:400px}.side.a{left:calc(var(--l) + 10px)}.side.b{right:calc(var(--r) + 10px);text-align:right}
 .name{color:var(--cream);font:400 15px/1 Slab,serif;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);white-space:nowrap}
 .hp{height:19px;border:3px solid var(--ink);border-radius:7px;background:#5a2f36;position:relative;overflow:hidden;margin:3px 0 3px}
 .hp i{position:absolute;inset:0;transform-origin:0 50%}.b .hp i{transform-origin:100% 50%}.hp .g{background:var(--cream);transition:transform .5s .25s}.hp .v{background:var(--gold)}.hp.low .v{background:#ef5a3c}
@@ -46,7 +46,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{tra
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-60%)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
 #combo{position:absolute;left:calc(var(--l) + 14px);top:calc(var(--t) + 96px);color:var(--cream);font:400 36px/.9 Slab,serif;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}#combo small{font-size:16px;margin-left:5px}
 #card{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 46px/1 Slab,serif;color:var(--cream);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;padding:0 12px;animation:card .3s both}#card.low{top:87%;font-size:34px;-webkit-text-stroke-width:7px}@keyframes card{from{transform:scale(2.2) rotate(-5deg);opacity:0}to{transform:rotate(-3deg)}}
-#lab{position:absolute;left:92px;right:calc(var(--r) + 10px);top:calc(var(--t) + 78px);display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}#lab button{pointer-events:auto;font-size:13px;padding:0 9px}
+#lab{position:absolute;left:92px;right:calc(var(--r) + 10px);top:calc(var(--t) + 94px);display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}#lab button{pointer-events:auto;font-size:13px;padding:0 9px}
 @media(prefers-reduced-motion:reduce){.pop,#card{animation-timing-function:step-end}}
 </style>
 <div id="hud" hidden>
