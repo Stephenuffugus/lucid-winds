@@ -1,6 +1,6 @@
 # Comeback game design
 
-Dec 29, 2026 · @Stephen Furpahs
+Dec 29, 2026 · the owner
 
 Comeback is a futuristic pinball game you play by juggling. At least three boomerangs are always in the air, your thumbs go catch, flick, catch, flick, and every flick is a pinball shot. Each table is its own world with its own art style.
 
