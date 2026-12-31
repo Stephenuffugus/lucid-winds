@@ -1,0 +1,3 @@
+struck.woff2: Alfa Slab One, Copyright (c) 2011 JM Sole, SIL Open Font License 1.1 (https://openfontlicense.org), cut down to the letters used.
+slab.woff2: Zilla Slab Bold, Copyright 2017 The Mozilla Foundation, SIL Open Font License 1.1, cut down to the letters used.
+struck.ttf: the whole Alfa Slab One, used only by tools/ to strike the numbers.
