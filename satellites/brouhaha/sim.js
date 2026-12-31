@@ -8,10 +8,11 @@
 import { FIGHTERS } from './fighters.js';
 import { GEAR } from './gear.js';
 
-export const BAR = 100, MAXP = 300, HALF = 4.6, CHAIN = 5;
+export const BAR = 100, MAXP = 300, HALF = 8, APART = 8, CHAIN = 5;
 export const T = { winded: 36, shove: 1.4, parry: 8, parryCd: 22, parryStun: 78, evade: 13, back: 19, backDist: 1.85,
   dashV: .17, dashMax: 22, chargeMin: 16, chargeMax: 58, down: 46, up: 16, guardBreak: 52, buffer: 9, intro: 70,
-  grav: .0115, slide: .8, splat: 46, air: 2 };   // slide: what is left of a shove each tick
+  grav: .0115, slide: .8, splat: 46, air: 2,
+  link: 22, linkBuf: 14, linkSkip: .45, linkLift: .34, linkDmg: 1 };   // slide: what is left of a shove each tick
 
 // Spook > Beast > Trickster > Brute > Brain > Spook
 export const WHEEL = ['Spook', 'Beast', 'Trickster', 'Brute', 'Brain'];
@@ -61,12 +62,12 @@ export const BASE = {
 };
 
 export function makeWorld(a, b, seed = 1) {
-  const w = { t: 0, rand: rng(seed), ev: [], stop: 0, cine: null, snap: null, over: null, intro: T.intro, f: [] };
+  const w = { t: 0, rand: rng(seed), ev: [], stop: 0, cine: null, snap: null, over: null, intro: T.intro, link: null, f: [] };
   w.f = [a, b].map((s, i) => {
     const d = FIGHTERS[s.id], gear = (s.gear || []).filter(Boolean).map(id => ({ id, g: GEAR[id], gone: 0 }));
     const f = { i, id: s.id, def: d, x: i ? 1.75 : -1.75, dir: i ? -1 : 1, st: 'idle', t: 0, seq: 0, clean: 0, wasted: 0, mv: null, mk: '',
       max: Math.round(d.hp * (s.hpx || 1)), hp: 0, pw: 0, atkx: s.atkx || 1, chain: 0, combo: 0, best: 0, canc: 0, done: 0,
-      dur: 0, charge: 0, fx: [], buf: null, bufT: 0, parryCd: 0, dodged: 0, spd: d.spd || 1, armor: d.armor || 0, gear, loot: [], mem: {}, skills: s.skills || {}, own: s.own || {}, outm: 1, inm: 1,
+      dur: 0, charge: 0, fx: [], buf: null, bufT: 0, parryCd: 0, dodged: 0, spd: d.spd || 1, link: 0, armor: d.armor || 0, gear, loot: [], mem: {}, skills: s.skills || {}, own: s.own || {}, outm: 1, inm: 1,
       y: 0, vy: 0, kx: 0, hist: '', jug: 0, run: 0, stuck: 0, held: 0, soft: 1, recent: [],
       stats: { dealt: 0, parry: 0, evade: 0, intercept: 0 } };
     f.hp = f.max; if (f.skills.start) f.pw = 50; return f;
@@ -131,6 +132,16 @@ export function spill(w, f, why) { if (!stacks(f, 'brew')) return; f.fx = f.fx.f
 function set(f, st, dur = 0) { f.st = st; f.t = 0; f.dur = dur; if (st !== 'atk') { f.mv = null; f.canc = 0; } }
 export function stun(w, f, ticks) { if (f.st === 'ko' || f.st === 'down') return; set(f, 'stun', Math.round(ticks * (1 - stat(f, 'tough')) * (f.skills.sturdy ? .75 : 1))); f.chain = 0; }
 
+/* THE LINK. A blow that landed opens a short window (f.link ticks, and it waits while the fight is stopped). A special pressed inside it is
+   sure: from the press to its last hit the other one is held, reeling, no block, no hop, no getting up, and one who was already falling is
+   caught and held up for it. w.link says whose it is. A blow they blocked opens nothing, so a special after it can be blocked like any other. */
+export const linkOpen = (w, f) => f.link > 0 && !w.over && foe(w, f).st !== 'ko';
+const linked = (w, f) => !!w.link && w.link.i === f.i;
+function tie(w, f, n) { const d = foe(w, f); f.link = d.link = 0; f.dir = d.x >= f.x ? 1 : -1; emit(w, 'linked', f, { n });
+  if (n === 3) return; w.link = { i: f.i, n, up: d.y > .02 || d.st === 'down' || d.st === 'air' || d.st === 'splat' || d.st === 'up' };
+  set(d, 'hit', 999); d.kx = d.vy = d.charge = d.chain = 0; d.hist = ''; d.buf = null; }
+function untie(w) { const d = w.f[1 - w.link.i]; w.link = null; if (d.st === 'hit' && d.dur === 999) set(d, 'hit', 20); }
+
 export function armorOf(f) { return f.armor + stat(f, 'armor') + 110 * stacks(f, 'armor') - 130 * stacks(f, 'crack') - 60 * stacks(f, 'burn'); }
 export function takes(a) { return a >= 0 ? 600 / (600 + a) : Math.min(1.5, 1 - a / 600); }
 
@@ -138,13 +149,13 @@ function hurt(w, f, v, how) {                   // every point of damage goes th
   if (f.st === 'ko') return;
   f.hp -= v; hook(w, f, 'took', { v, how });
   if (f.hp <= 0) {
-    if (!stacks(f, 'healblock') && how !== 'third' && f.def.on && f.def.on.fatal && f.def.on.fatal(w, f)) return;
+    if (!stacks(f, 'healblock') && how !== 'third' && f.def.on && f.def.on.fatal && f.def.on.fatal(w, f)) { f.saved = w.t; if (w.link) untie(w); return; }   // whoever refuses to lose drops out of a link as well
     f.hp = 0; set(f, 'ko'); w.over = { win: 1 - f.i, t: w.t }; emit(w, 'ko', f);
   }
 }
 
 function land(w, a, d, m, last) {               // a's move m touches d
-  const o = {}, special = !!m.cost, third = m.cost === 3;
+  const special = !!m.cost, third = m.cost === 3 || (special && linked(w, a)), tied = third && m.cost < 3;   // a linked special is as sure as a third
   if (!third && d.st === 'back' && d.t <= T.evade + (d.skills.slip ? 4 : 0)) {
     if (!d.dodged) { d.dodged = 1; d.stats.evade++; addFx(w, d, 'sharp', 170); emit(w, 'evade', d); hook(w, d, 'evade'); }
     return 'evade';
@@ -169,12 +180,12 @@ function land(w, a, d, m, last) {               // a's move m touches d
     * a.outm * d.inm * takes(armorOf(d)) * (crit ? 1.6 : 1) * (caught ? 1.35 : 1)
     * (blocked ? (special ? .4 : .18) * (1 - stat(d, 'block')) : 1)
     * (blocked ? 1 : d.soft * Math.max(.45, 1 - Math.max(0, d.run - 6) * .07) * (aloft ? Math.max(.5, .85 - d.jug * .12) : 1))
-    * (special ? 1 + stat(a, 'special') + (a.skills.last && a.hp < a.max * .25 ? .25 : 0) : 1) * (a.mk === 'R0' && a.skills.route2 ? 1.35 : 1) * (m.breaks ? 1 + a.charge * .55 + stat(a, 'heavy') : 1);
+    * (special ? 1 + stat(a, 'special') + (a.skills.last && a.hp < a.max * .25 ? .25 : 0) : 1) * (a.mk === 'R0' && a.skills.route2 ? 1.35 : 1) * (m.breaks ? 1 + a.charge * .55 + stat(a, 'heavy') : 1) * (tied ? T.linkDmg : 1);
   v = Math.max(1, Math.round(v)); a.stats.dealt += v;
   power(w, a, (m.pw || 0) * (blocked ? .5 : 1)); power(w, d, special ? 5 : blocked ? 3 : m.breaks ? FEED[1] : FEED[Math.min(d.run, FEED.length - 1)]);
   if (caught) { a.stats.intercept++; }
-  if (!blocked) { a.clean = 1; a.combo++; a.best = Math.max(a.best, a.combo); d.combo = 0; }
-  emit(w, blocked ? 'blocked' : 'hit', d, { v, crit, caught, mk: a.mk, big: !!m.knock || third, combo: a.combo });
+  if (!blocked) { a.clean = 1; a.combo++; a.best = Math.max(a.best, a.combo); d.combo = 0; d.link = 0; }
+  emit(w, blocked ? 'blocked' : 'hit', d, { v, crit, caught, mk: a.mk, big: !!m.knock || (third && !tied), combo: a.combo });
   w.stop = Math.max(w.stop, blocked ? 3 : m.stop || 4);
   if (blocked) { d.t = 99; shove(d, (m.push || .2) * .8); hook(w, a, 'guarded', { m }); hook(w, d, 'guard', { m }); }
   else {
@@ -192,16 +203,18 @@ function land(w, a, d, m, last) {               // a's move m touches d
     if (m.selfPush && last) shove(a, m.selfPush); if (m.swap && last) swap(w, a, d);
     if (a.mk === 'E' || (m.knock && a.mk[0] === 'R')) hook(w, a, 'ender'); else if (a.mk === 'M') hook(w, a, 'medium'); else if ('LU'.includes(a.mk)) hook(w, a, 'light');
   }
-  hurt(w, d, v, third ? 'third' : 'hit');
+  if (tied && w.link) { if (last) untie(w); else if (d.st !== 'ko') set(d, 'hit', 999); }
+  hurt(w, d, v, third && !tied ? 'third' : 'hit');
   return blocked ? 'blocked' : 'hit';
 }
 
 export function moveOf(f, k) { const m = baseMove(f, k); let r = m; for (const p of f.def.own || []) if (f.own[p.k] && p.mod && p.mod[k]) r = Object.assign({}, r, p.mod[k]); return r; }
 function baseMove(f, k) { if (k[0] === 'R') return Object.assign({}, BASE.R, f.def.routes[+k[1]]); return f.def.moves && f.def.moves[k] ? Object.assign({}, BASE[k], f.def.moves[k]) : BASE[k]; }
 function attack(w, f, k) {
-  const m = moveOf(f, k); set(f, 'atk'); f.seq++; f.mk = k; f.done = 0; f.canc = 0; f.clean = f.wasted = 0;
+  const m = moveOf(f, k); set(f, 'atk'); f.seq++; f.mk = k; f.done = 0; f.canc = 0; f.clean = f.wasted = 0; const sure = m.cost && linkOpen(w, f);
   f.mv = m.cost ? m : Object.assign({}, m, { su: fr(f, m.su), rc: fr(f, m.rc) });
   if (m.cost) { power(w, f, -m.cost * BAR); spill(w, f, 'spent'); f.chain = 0; if (m.start) m.start(w, f, foe(w, f)); }
+  if (sure) { tie(w, f, m.cost); if (m.cost < 3) f.t = m.su * T.linkSkip | 0; }   // it starts part of the way into its wind-up, so blow and special are one move
   if (m.cost === 3) { w.cine = { i: f.i, t: 0, len: m.len, m }; foe(w, f).fxHold = 1; set(foe(w, f), 'hit', 999); }
   emit(w, m.cost ? 'special' : 'swing', f, { mk: k, n: m.cost || 0, name: m.name });
 }
@@ -234,7 +247,7 @@ function act(w, f, inp) {
   if (b && (free(f) || chain || chainS)) {
     const go = () => { f.buf = null; if (f.st === 'block') f.parryCd = T.parryCd; };
     if (b[0] === 's') { const n = +b[1]; if (canSpecial(f, n) && (free(f) || chainS)) { go(); attack(w, f, b); return; } f.buf = null; }
-    else if (b === 'back' && free(f)) { go(); f.dodged = 0; f.seq++; set(f, 'back'); emit(w, 'back', f); return; }
+    else if (b === 'back' && free(f)) { go(); f.dodged = f.link = 0; f.seq++; set(f, 'back'); emit(w, 'back', f); return; }
     else if (KEYOF[b] && (free(f) || chain)) { go(); normal(w, f, KEYOF[b]); return; }
     else if (b === 'medium' && (free(f) || chain)) { go();
       if (chain || gap(w) < .7) normal(w, f, 'M'); else { f.seq++; set(f, 'dash'); emit(w, 'dash', f); } return; }
@@ -249,24 +262,25 @@ function act(w, f, inp) {
 
 export function step(w, a = {}, b = {}) {
   w.t++; const F = w.f, I = [a, b];
-  F.forEach((f, i) => { const p = I[i].press; if (p) { f.buf = p; f.bufT = T.buffer; } else if (f.bufT > 0 && --f.bufT === 0) f.buf = null; });
+  F.forEach((f, i) => { const p = I[i].press; if (p && (p[0] === 's' || !f.buf || f.buf[0] !== 's' || !canSpecial(f, +f.buf[1]))) { f.buf = p; f.bufT = p[0] === 's' && f.st === 'atk' ? T.linkBuf : T.buffer; } else if (f.bufT > 0 && !w.stop && --f.bufT === 0) f.buf = null; });   // a press waits while the fight is stopped, and no stray tap wipes out a special already asked for
   if (w.intro > 0) { w.intro--; F.forEach(f => { f.t++; f.buf = null; }); if (!w.intro) emit(w, 'bell'); return; }
   if (w.cine) return cine(w);
   if (w.snap && !w.stop) return snap(w);
   if (w.stop > 0) { w.stop--; return; }
   if (w.over) { F.forEach(f => { f.t++; if (f.st !== 'ko' && f.st !== 'win' && f.t > 40) set(f, 'win'); }); return; }
 
-  F.forEach((f, i) => { f.t++; f.held = I[i].block ? f.held + 1 : 0; if (f.parryCd > 0) f.parryCd--; act(w, f, I[i]); });
-  F.forEach(f => tick(w, f));
+  F.forEach((f, i) => { f.t++; f.held = I[i].block ? f.held + 1 : 0; if (f.parryCd > 0) f.parryCd--; if (f.link > 0) f.link--; act(w, f, I[i]); });
+  F.forEach(f => tick(w, f)); if (w.link && !(F[w.link.i].st === 'atk' && F[w.link.i].mv.cost)) untie(w);
   if (w.over) return solid(w);
   // contacts are collected first, so two blows on the same tick are a clash and not a coin toss
   const g = gap(w), hits = F.map(f => touch(w, f, g));
   const plain = h => h && !h.m.cost && !h.m.breaks;
   if (plain(hits[0]) && plain(hits[1])) {
-    F.forEach(f => { f.done = 1; f.x -= f.dir * .7; set(f, 'hit', 20); f.chain = 0; }); w.stop = 8; emit(w, 'clash');
+    F.forEach(f => { f.done = 1; f.link = 0; f.x -= f.dir * .7; set(f, 'hit', 20); f.chain = 0; }); w.stop = 8; emit(w, 'clash');
   } else hits.forEach((h, i) => {
     const f = F[i]; if (!h || f.st !== 'atk' || w.over) return;
     const r = land(w, f, F[1 - i], h.m, h.last);
+    if (!h.m.cost && r !== 'none') f.link = r === 'hit' && F[1 - i].st !== 'ko' && F[1 - i].saved !== w.t ? T.link : 0;
     if (r === 'none') return; if (r === 'counter') return;
     f.done = Math.max(f.done, h.n + 1); if (r === 'hit' || r === 'blocked') f.canc = f.t;
     if (r === 'blocked' && f.st === 'atk' && f.chain >= cap(f)) f.mv.rc += 12;
@@ -278,7 +292,7 @@ export function step(w, a = {}, b = {}) {
 function touch(w, f, g) {
   if (f.st !== 'atk') return null; const m = f.mv, t = f.t;
   if (m.cost) { const n = m.hits.findIndex((h, j) => j >= f.done && t >= m.su + h && t <= m.su + h + 2);
-    return n >= 0 && g <= m.reach ? { m, n, last: n === m.hits.length - 1 } : null; }
+    return n >= 0 && (g <= m.reach || linked(w, f)) ? { m, n, last: n === m.hits.length - 1 } : null; }
   const o = foe(w, f).st, reach = m.reach + (o === 'back' ? .9 : o === 'dash' ? .35 : 0);   // a dodge through a blow still counts as one, and a jab reaches a charging fighter first
   return !f.done && t >= m.su && t < m.su + m.ac && g <= reach ? { m, n: 0, last: true } : null;
 }
@@ -290,6 +304,7 @@ function tick(w, f) {                           // movement and the end of each 
       f.stuck = 1; f.kx = 0; f.vy = 0; f.y = Math.max(f.y * .6, .35); set(f, 'splat', T.splat + (o.skills.wall ? 14 : 0)); emit(w, 'splat', f); } }
   if (f.st === 'splat') { f.y = Math.max(0, f.y - .012); if (f.t >= f.dur) set(f, 'down', T.down - 14); }
   else if (f.st === 'air') { f.y += f.vy; f.vy -= T.grav; if (f.y <= 0 && f.vy < 0) { f.y = f.vy = 0; set(f, 'down', T.down); emit(w, 'thud', f); } }
+  else if (w.link && w.link.i !== f.i) { f.vy = 0; f.y += ((w.link.up ? T.linkLift : 0) - f.y) * .3; }   // held up for it
   else if (f.y > 0) { f.vy -= T.grav; f.y = Math.max(0, f.y + f.vy); if (!f.y) f.vy = 0; }
   if (free(f) || f.st === 'up') { f.run = f.jug = f.stuck = 0; f.soft = 1; }
   if (f.blur > 0) f.blur--;
@@ -298,7 +313,8 @@ function tick(w, f) {                           // movement and the end of each 
   else if (f.st === 'atk') {
     const su = m.su + (m.cost ? (m.hits[0] || 0) : 0);
     if (o.st === 'air' && !m.cost && !f.def.staked && f.t <= su + 3) { f.y += (Math.max(0, o.y * .8 - .1) - f.y) * .3; f.vy = 0; }   // leap up to meet a juggle. Looks only, reach ignores height
-    if (f.t <= su && m.step) f.x += f.dir * Math.min(m.step / su, Math.max(0, g - .42));
+    if (linked(w, f)) { const near = m.step ? .5 : Math.min(m.reach * .8, 3); if (f.t <= su && g > near) f.x += f.dir * (g - near) / (su - f.t + 1); else if (f.t > su && g > m.reach * .9) f.x += f.dir * Math.min(.22, g - m.reach * .9); }
+    else if (f.t <= su && m.step) f.x += f.dir * Math.min(m.step / su, Math.max(0, g - .42));
     const end = m.cost ? m.su + m.hits[m.hits.length - 1] + m.rc : m.su + m.ac + m.rc;
     // a smaller special that only met a guard or thin air leaves them puffing: longer to recover, and softer until they have. Your opening
     if (m.cost && m.cost < 3 && !m.after && !f.clean && !f.wasted && f.t > m.su + m.hits[m.hits.length - 1] + 2) { f.wasted = 1; f.soft = 1.3; f.mv = Object.assign({}, m, { rc: m.rc + T.winded }); emit(w, 'wasted', f, { n: m.cost }); return; }
@@ -320,11 +336,13 @@ function dots(w, f) {
   const r = stacks(f, 'regen'); if (r) heal(w, f, f.max * .0045 * r);
   if (stacks(f, 'brew')) power(w, f, FX.brew.feed);
 }
-function solid(w) {                             // walls, and two bodies never share the same floor
+function solid(w) {                             // walls, two bodies never share the same floor, and nobody backs out of the picture
   const [a, b] = w.f; const lim = f => { f.x = Math.max(-HALF, Math.min(HALF, f.x)); }; lim(a); lim(b);
+  const over = Math.abs(a.x - b.x) - APART; if (over > 0) { const q = a.x < b.x ? 1 : -1, ma = Math.max(0, q * (a.was - a.x)) || 0, mb = Math.max(0, q * (b.x - b.was)) || 0, k = ma + mb > 0 ? ma / (ma + mb) : .5; a.x += q * over * k; b.x -= q * over * (1 - k); }
   const s = a.x <= b.x ? 1 : -1, need = (a.def.wide + b.def.wide) / 2 + .3, d = need - Math.abs(a.x - b.x);
   if (d > 0) { a.x -= s * d / 2; b.x += s * d / 2; lim(a); lim(b); const e = need - Math.abs(a.x - b.x);
     if (e > 0) { if (Math.abs(a.x) >= HALF) b.x += s * e; else a.x -= s * e; } }
+  a.was = a.x; b.was = b.x;
 }
 /* A counter. Both fighters hold still, the counter lands on its beat, then the opening is yours. */
 function snap(w) {
@@ -345,5 +363,5 @@ function cine(w) {
   const c = w.cine, f = w.f[c.i], o = foe(w, f), n = c.m.hits.indexOf(++c.t);
   f.t = c.t; o.t = c.t;
   if (n >= 0) { land(w, f, o, c.m, n === c.m.hits.length - 1); w.stop = 0; if (o.st !== 'ko' && n < c.m.hits.length - 1) set(o, 'hit', 999); }
-  if (c.t >= c.len) { w.cine = null; if (f.st !== 'ko') set(f, 'idle'); if (o.st !== 'ko') set(o, 'down', T.down); f.chain = 0; }
+  if (c.t >= c.len) { w.cine = null; f.link = o.link = 0; if (f.st !== 'ko') set(f, 'idle'); if (o.st !== 'ko') set(o, 'down', T.down); f.chain = 0; }
 }

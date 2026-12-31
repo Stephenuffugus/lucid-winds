@@ -1,8 +1,8 @@
 # Brouhaha game plan
 
-> **30 Dec, take seven: simplified toward Contest of Champions at Stephen's request.** One effect combo per fighter with an UP in it, immunities, always landscape. No crowd meter, timing ring, down attack or aiming stick. Where this file says otherwise, `HANDOFF.md` wins.
+> **30 Dec, take seven: simplified toward Contest of Champions at the owner's request.** One effect combo per fighter with an UP in it, immunities, always landscape. No crowd meter, timing ring, down attack or aiming stick. Where this file says otherwise, `HANDOFF.md` wins.
 
-**Team copy, 30 Dec 2026.** Stephen's live version is his private doc "Brouhaha game plan". Only the combo section is built. **Astra's review is back. Stephen decided on 30 Dec: hold at twelve fighters and make one fight great first (the hat fight, see `HANDOFF.md`). Do not build collecting, stars, areas or new fighters yet.** Everything outside Combos is a proposal.
+**Team copy, 30 Dec 2026.** The owner's live version is his private doc "Brouhaha game plan". Only the combo section is built. **Astra's review is back. The owner decided on 30 Dec: hold at twelve fighters and make one fight great first (the hat fight, see `HANDOFF.md`). Do not build collecting, stars, areas or new fighters yet.** Everything outside Combos is a proposal.
 
 Yes to leveling, stars, teams and collecting, with one rule on top: there is only one version of each fighter, and every one of them can reach the top. Nobody ever pulls a useless one star.
 
@@ -156,6 +156,8 @@ Both are in the game now, so judge them with your thumbs.
 - Only your first press after a hit counts, so mashing cannot find the beat.
 
 - Fighters have different tempos. The Pigeons are quick and Grandma makes you wait.
+
+**Rule three, built 31 Dec: the last key can be a special.** If your blow landed, 1, 2 or 3 pressed out of it cannot be blocked. If they blocked the blow, they can block the special. The rival may do it to you as well.
 
 **Where the depth comes from:** six keys, combos that branch, a tempo per fighter, and choosing whether to stop early and stay safe. No new buttons, ever.
 

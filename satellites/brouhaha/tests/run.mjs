@@ -1,12 +1,13 @@
 /* node tests/run.mjs          rules checks, then the matchup table
    node tests/run.mjs 400      same with 400 fights per pairing */
 import assert from 'node:assert/strict';
-import { makeWorld, step, gap, stacks, addFx, heal, power, wipe, FX, T, wheel, WHEEL, BAR } from '../sim.js';
+import { makeWorld, step, gap, stacks, addFx, heal, power, wipe, FX, T, wheel, WHEEL, BAR, HALF, APART } from '../sim.js';
 import { FIGHTERS, ORDER } from '../fighters.js';
 import { GEAR } from '../gear.js';
 import { makeAI } from '../ai.js';
 import { ALL } from '../skills.js';
 import { standOff } from './power.mjs';
+import { go } from './link.mjs';
 const OWN = { a: 1, b: 1, c: 1, d: 1 };
 const ids = Object.keys(FIGHTERS), SIX = ORDER;   // the rules are checked on all thirteen, the table is the six on the menu
 const W = (a, b, g = [], h = [], sk = {}, own = {}) => { const w = makeWorld({ id: a, gear: g, skills: sk, own }, { id: b, gear: h, skills: sk, own }, 5); while (w.intro) step(w); w.ev = []; return w; };
@@ -14,6 +15,11 @@ const run = (w, n, a = {}, b = {}) => { for (let i = 0; i < n; i++) { step(w, a,
 const near = w => { w.f[0].x = -.7; w.f[1].x = .7; };
 const saw = (w, k) => w.ev.some(e => e.k === k);
 const T1 = {
+  'THE LINK: a special after any landed blow is sure, the knockdown and the shove included'() { for (const id of ids) for (const s of ['s1', 's2']) for (const late of [0, 9, 20]) { const seq = FIGHTERS[id].routes[0].seq.split(''); for (const [keys, sh] of [[['L'], 0], [seq, 0], [['L'], 1]]) for (const how of ['block', 'dodge']) { const r = go(id, 'goose', keys, sh, s, late, how, 0, 1, 0); assert(r.whole, [id, s, late, how, keys.join(''), sh, JSON.stringify(r)].join(' ')); } } },
+  'THE LINK: a special after a blocked blow is not sure'() { for (const id of ids) if (id !== 'medusa') { const r = go(id, 'rasputin', ['L'], 0, 's1', 4, 'block', 0, 1, 0, 1); assert(r.came && !r.linked, id); assert(r.blk > 0 || r.hits === 0, id + JSON.stringify(r)); } },
+  'THE LINK: a thumb still tapping does not wipe out the special'() { for (const id of ids) { const w = W(id, 'goose'); near(w); w.f[0].pw = 200; step(w, { press: 'light' }); step(w, { press: 's1' }); for (let i = 0; i < 40; i++) step(w, { press: 'light' }); assert(saw(w, 'linked') && saw(w, 'special'), id); } },
+  'THE LINK: no blow, no link. A press during the stop is kept, and one who gets back up shuts the window'() { let w = W('goose', 'dracula'); near(w); w.f[0].pw = 200; step(w, { press: 's1' }); assert(!saw(w, 'linked'));
+    w = W('dracula', 'rasputin'); near(w); w.f[0].pw = 200; w.f[1].hp = 1; step(w, { press: 'light' }); run(w, 9); assert(saw(w, 'revive')); assert.equal(w.f[0].link, 0); },
   'a light in range hits, out of range whiffs'() { let w = W('goose', 'rasputin'); near(w); step(w, { press: 'light' }); run(w, 20); assert(saw(w, 'hit')); w = W('goose', 'rasputin'); w.f[0].x = -3; step(w, { press: 'light' }); run(w, 40); assert(!saw(w, 'hit')); },
   'a medium closes the starting gap and hits'() { const w = W('tofu', 'rasputin'); step(w, { press: 'medium' }); run(w, 50); assert(saw(w, 'hit')); },
   'taps end in a knockdown at the length of that fighter'() { for (const id of ids) { const w = W(id, 'rasputin'); near(w); let n = 0; for (let i = 0; i < 200 && w.f[1].st !== 'down'; i++) step(w, { press: 'light' }); n = w.ev.filter(e => e.k === 'hit').length; assert.equal(n, FIGHTERS[id].chain, id); assert.equal(w.f[1].st, 'down'); } },
@@ -29,7 +35,7 @@ const T1 = {
   'poison halves healing, shock slows power'() { const w = W('goose', 'medusa'); const f = w.f[0]; f.hp = 100; heal(w, f, 100); assert.equal(f.hp, 200); addFx(w, f, 'poison', 200, w.f[1]); heal(w, f, 100); assert.equal(f.hp, 250); f.pw = 0; power(w, f, 50); assert.equal(f.pw, 50); addFx(w, f, 'shock', 200, w.f[1]); power(w, f, 50); assert.equal(f.pw, 80); },
   'a headless horseman cannot be turned to stone'() { const w = W('medusa', 'horseman'); addFx(w, w.f[1], 'stone', 200, w.f[0]); assert.equal(stacks(w.f[1], 'stone'), 1); w.f[1].fx = []; w.f[1].mem.head = { x: 0, t: 99 }; addFx(w, w.f[1], 'stone', 200, w.f[0]); assert.equal(stacks(w.f[1], 'stone'), 0); },
   'juggles end'() { for (const id of ids) { const w = W(id, 'rasputin', [], [], ALL); near(w); w.f[1].st = 'air'; w.f[1].vy = .2; let hits = 0, up = 0; for (let t = 0; t < 400 && !up; t++) { w.ev = []; step(w, { press: 'light' }); hits += w.ev.filter(e => e.k === 'hit').length; if (w.f[1].st === 'up') up = 1; } assert(up && hits <= 8, id + ' ' + hits); } },
-  'a big shove by the boards sticks once'() { const w = W('raccoons', 'goose', [], [], ALL); w.f[0].x = 2.6; w.f[1].x = 4; step(w, { heavy: 1 }); run(w, 40, { heavy: 1 }); run(w, 30); assert(saw(w, 'splat')); },
+  'a big shove by the boards sticks once'() { const w = W('raccoons', 'goose', [], [], ALL); w.f[0].x = HALF - 2; w.f[1].x = HALF - .6; step(w, { heavy: 1 }); run(w, 40, { heavy: 1 }); run(w, 30); assert(saw(w, 'splat')); },
   'a heavy breaks a block'() { const w = W('tofu', 'rasputin'); near(w); run(w, 22, { heavy: 1 }, { block: 1 }); run(w, 20, {}, { block: 1 }); assert(saw(w, 'break')); assert.equal(w.f[1].st, 'stun'); },
   'a light beats a heavy being charged'() { const w = W('tofu', 'rasputin'); near(w); step(w, { heavy: 1 }); run(w, 3, { heavy: 1 }); step(w, { heavy: 1 }, { press: 'light' }); run(w, 14, { heavy: 1 }); assert(w.ev.some(e => e.k === 'hit' && e.i === 0 && e.caught)); },
   'a clean dodge costs nothing and sharpens'() { const w = W('goose', 'rasputin'); near(w); const h = w.f[1].hp; step(w, { press: 'light' }); step(w); step(w, {}, { press: 'back' }); run(w, 12); assert(saw(w, 'evade')); assert.equal(w.f[1].hp, h); assert(stacks(w.f[1], 'sharp')); },
@@ -79,7 +85,8 @@ const T1 = {
   'three of the six brew: a head put back on, a man back on his feet, somebody turned to stone'() { const who = new Set(); for (const a of SIX) for (const b of SIX) if (a !== b && a !== 'goose' && b !== 'goose') for (let s = 1; s <= 4; s++) { const w = makeWorld({ id: a }, { id: b }, s), A = makeAI(1, s), B = makeAI(1, s + 9); while (!w.over && w.t < 9000) { step(w, A(w, w.f[0]), B(w, w.f[1])); for (const e of w.ev) if (e.k === 'fx' && e.fx === 'brew') who.add(w.f[e.i].id); w.ev = []; } } assert.deepEqual([...who].sort(), ['horseman', 'medusa', 'rasputin']); assert(!FX.brew.bad); },
   'power says when it is near three, at three and spent'() { const w = W('goose', 'horseman'), f = w.f[1], k = () => { const l = w.ev.filter(e => /nearing|reached|spent/.test(e.k)).map(e => e.k + (e.from || '') + e.i); w.ev = []; return l.join(' '); }; power(w, f, 240); assert.equal(k(), ''); power(w, f, 15); assert.equal(k(), 'nearing1'); power(w, f, 20); assert.equal(k(), ''); power(w, f, 90); assert.equal(k(), 'reached1'); power(w, f, 9); assert.equal(k(), '');
     step(w, {}, { press: 's1' }); assert.equal(k(), 'spent31'); power(w, f, 55); k(); step(w); run(w, 200); k(); step(w, {}, { press: 's2' }); assert.equal(k(), 'spent2.51'); },
-  'nobody leaves the ring or stands inside anybody'() { for (let s = 0; s < 24; s++) { const w = makeWorld({ id: ids[s % ids.length], skills: ALL }, { id: ids[(s + 5) % ids.length], skills: ALL }, s), A = makeAI(2, s), B = makeAI(2, s + 9); while (!w.over && w.t < 9000) { step(w, A(w, w.f[0]), B(w, w.f[1])); w.ev = []; assert(Math.abs(w.f[0].x) <= 4.601 && Math.abs(w.f[1].x) <= 4.601); assert(gap(w) > .2, String(gap(w))); assert(Number.isFinite(w.f[0].hp)); } } }
+  'nobody backs out of the picture, and the one who stands still is not dragged along'() { const w = W('goose', 'dracula'); w.f[0].x = -2; w.f[1].x = 5.5; for (let i = 0; i < 90; i++) step(w, { press: 'back' }); assert(Math.abs(w.f[1].x - 5.5) < .001 && w.f[0].x >= 5.5 - APART - .001 && w.f[0].x < -2.3, w.f.map(f => f.x) + ''); },
+  'nobody leaves the ring or stands inside anybody'() { for (let s = 0; s < 24; s++) { const w = makeWorld({ id: ids[s % ids.length], skills: ALL }, { id: ids[(s + 5) % ids.length], skills: ALL }, s), A = makeAI(2, s), B = makeAI(2, s + 9); while (!w.over && w.t < 9000) { step(w, A(w, w.f[0]), B(w, w.f[1])); w.ev = []; assert(Math.abs(w.f[0].x) <= HALF + .001 && Math.abs(w.f[1].x) <= HALF + .001 && Math.abs(w.f[0].x - w.f[1].x) <= APART + .001); assert(gap(w) > .2, String(gap(w))); assert(Number.isFinite(w.f[0].hp)); } } }
 };
 function fight(a, b, s, g = [], h = [], lv = 2) { const w = makeWorld({ id: a, gear: g, skills: ALL }, { id: b, gear: h, skills: ALL }, s), A = makeAI(lv, s * 7 + 1), B = makeAI(lv, s * 13 + 5); while (!w.over && w.t < 60 * 240) { step(w, A(w, w.f[0]), B(w, w.f[1])); w.ev = []; } return w; }
 let bad = 0; for (const [n, f] of Object.entries(T1)) { try { f(); console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + '\n     ' + String(e.stack).split('\n').slice(0, 4).join('\n     ')); } }

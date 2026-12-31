@@ -6,6 +6,8 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 
 **Local branch `look/brouhaha-rules`, 31 Dec: the rival's power is yours to manage.** Rules, AI, tests, one chip, one coach line and one horn. No fighter, mode or name was added. How it works is under Power in `DESIGN.md`. Merged here, and drawn: see contract 4 for what the body does and for the three still open.
 
+**Same branch, later on 31 Dec: the owner's three asks after playing it.** *A combo runs straight into a special they cannot block* (the link, contract 12, `tests/link.mjs`). *The rival's special can be seen:* their three are badges with the numbers in, on their side of the top row, and the name of what they throw comes up there with the answer beside it the moment the wind up starts. *The ring is wider*, 8 each way instead of 4.6, with a door, tubs and a gong to tell its ends apart. The page also makes its picture lighter half a second after a phone falls behind, not two (`smooth.js`).
+
 **Next: the owner plays Goose against Dracula on a phone and says whether that is the look. Stop there.** After a yes, sculpt the other four one at a time (see The clay pipeline). Do not start Frankenstein's Monster before the owner answers.
 
 **The owner has seen takes one to seven**, said "This is getting really good", then on 30 Dec gave the direction lower down. That section wins over everything older here.
@@ -27,35 +29,37 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 ## Proven, and not
 - **Proven by test:** each fighter's own chain length, never hit forever, no two fighters share a string, up blocked by any block, immunities hold and fears double, counter and dodge windows, block mashing never counters, every counter with its own result, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
 - **Proven by test, power:** long combos feed and short ones do not, a shove ends a combo and floors them, a special that lands nothing leaves them open, brewing fills a bar in six seconds and each of its answers ends it, only the Horseman, Medusa and Rasputin brew, a rival bites when you stand off and always shows a tell first.
-- **Measured, two scripted players, 60 fights a pairing at each level.** Same thumbs, one ignores power, one manages it (short combos and a shove, stands off at three bars, punishes a wasted special). The rival reaches three bars after 4.4 combos when ignored, 6.0 before this run.
+- **Measured, two scripted players, 50 fights a fighter at each level.** Same thumbs, one ignores power, one manages it (short combos and a shove, stands off at three bars, punishes a wasted special). The rival reaches three bars after 4.4 combos when ignored, 6.0 before this run.
 
   | | Wins, ignores | Wins, manages | Three bars a fight | Thirds eaten a fight |
   | --- | --- | --- | --- | --- |
-  | Easy | 99 | 100 | .89 to .30 | .43 to .10 |
-  | Fair | 51 | 58 | .91 to .46 | .66 to .30 |
-  | Mean | 8 | 7 | .83 to .61 | .70 to .54 |
-  | All | 53 | 55 | .88 to .46 | .59 to .31 |
+  | Easy | 98 | 99 | .87 to .29 | .43 to .10 |
+  | Fair | 46 | 52 | .77 to .28 | .54 to .18 |
+  | Mean | 3 | 3 | .41 to .21 | .33 to .18 |
+  | All | 49 | 51 | .68 to .26 | .43 to .15 |
 
-  Before this run managing lost, 57 against 51 over all. On Mean it saves thirds but not yet fights: the scripted thumbs hardly win there at all, so a person has to say.
+  The rival links his specials too, so Mean is a little harder than it was (8 wins in a hundred before the link, 3 now). On Mean managing saves thirds but not fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured, Goose against Dracula, sculpted:** 18 to 22 draw calls and 102,000 to 137,000 triangles in the picture tool, loose clay included, and up to 21 calls and 129,000 triangles in their third specials. One reading in the real page gave 65 calls and 95,000 triangles. In the old bodies the same moment took 126 draw calls and 53,728 triangles. One of the two against an old body: 75 to 81 calls. Two old bodies in the new ring: 83 to 122 calls. Dracula's bats peak at 85 to 89.
 - **Measured, the first screen's download:** 1,364 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 786 KB together (Goose 393,091 bytes and 14,726 triangles, Dracula 392,618 and 15,334), are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) only once a fight has begun. The old bodies stand in until the clay arrives.
 - **Measured on the old bodies:** their thirds peak higher, 286 calls for Whole Front Lawn. The ink look costs about 70% more calls and always uses the old bodies.
-- **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
+- **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long for half a second the page lowers its own sharpness, then drops shadows (`ease` in view.js, asked for by smooth.js), and stays there for the visit.
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 200 fights each, no gear, both on the Mean AI with every skill:
+Row beats column, percent, 60 fights each, no gear, both on the Mean AI with every skill, on the wide ring with the link:
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 67 | 46 | 45 | 67 | 29 | 51 |
-| Medusa | 30 | . | 64 | 43 | 50 | 43 | 46 |
-| Horseman | 51 | 33 | . | 56 | 42 | 56 | 48 |
-| Bigfoot | 51 | 62 | 41 | . | 47 | 45 | 49 |
-| Rasputin | 40 | 49 | 61 | 53 | . | 65 | 53 |
-| Dracula | 71 | 47 | 42 | 54 | 36 | . | 50 |
+| Goose | . | 67 | 48 | 57 | 55 | 30 | 51 |
+| Medusa | 38 | . | 68 | 38 | 52 | 45 | 48 |
+| Horseman | 57 | 37 | . | 58 | 45 | 63 | 52 |
+| Bigfoot | 52 | 58 | 37 | . | 40 | 42 | 46 |
+| Rasputin | 50 | 32 | 47 | 43 | . | 60 | 46 |
+| Dracula | 67 | 53 | 45 | 42 | 43 | . | 50 |
 
-Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 33.7 seconds on average and the others run from 28.8 to 35.5, so his healing does not stall. Gear and Easy or Fair levels have not been measured. Bigfoot's fights came down from 38.3 to 34.3 seconds, a hair over a tenth.
+Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 32.9 seconds on average and the others 31.9, so his healing does not stall. Gear and Easy or Fair levels have not been measured. After the link and the wide ring all six had life and damage set again with `tests/tune.mjs`.
+
+**Measured, a whole combo with a special on the end** (`tests/bite.mjs`, share of a full life, average over the six rivals): a first adds up to 11 to 17 percent, a second 17 to 23, a third 26 to 41. The worst single case is 78, Bigfoot's longest combo and Whole Front Lawn on Rasputin, for all three bars. Nothing takes a whole life.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
@@ -86,6 +90,9 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 | view.js | Tent, camera, sparks, thrown things |
 | sound.js | Placeholder sounds, synthesised |
 | zz.js | ZzFX, a tiny sound maker (MIT). So far only the horn when the rival reaches three bars |
+| smooth.js | Decides from frame times when the picture should be a step lighter. Also the figures behind the test line: set `window.BH_METER = true` before game.js in a copy of the page and a corner shows middle frame, slowest in twenty, frames over 25 ms, sharpness and shadows. Nobody else ever sees it |
+| tests/link.mjs, tests/bite.mjs, tests/smooth.mjs | Every landed blow into every special against a rival who blocks, dodges and mashes. How much of a life a combo and a special take. Made up frame times into smooth.js |
+| tests/says.mjs | The words that name the rival's special: every name with every answer, every 20 ms of the badge's leap, at three sizes. Clear at 844x390 and 412x915. **Still fails at 640x360:** the words for a ready third come 1.4 px under the pause button |
 | tests/power.mjs | The two scripted players, the bait table and the feeding table |
 | game.js, index.html | Menus, thumbs, HUD, the clock |
 
@@ -97,11 +104,13 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 
    | Event | When | Drawn |
    | --- | --- | --- |
-   | `nearing` | two and a half bars | **not yet**: the third bar should start to stir |
-   | `reached` | three bars, a third is ready | unmistakable at arm's length without reading a number: the bar and the third button change shape and wobble, the coach line and the horn are in. **Not yet: the body and the light** |
+   | `nearing` | two and a half bars | their 3 fills orange behind the number and beats slowly (`.near`). Yours the same on its bar |
+   | `reached` | three bars, a third is ready | unmistakable at arm's length without reading a number: the bar and the third button change shape and wobble, the coach line and the horn are in. On their side the 3 grows from a round badge into a star that beats, and the words Three bars and the name of their third come up beside it. **Not yet: the body and the light** |
    | `spent` {from} | dropped back under 3 or under 2.5 | the bar and button go back. Nothing more |
    | `lured` {n} | they are about to spend special n at you from a stand off. 18, 14 or 10 ticks of warning on Easy, Fair and Mean | full height, one held breath, a small tremble, sawdust at the feet. The Goose lifts her chest, Dracula flings his cloak out with a hand at his mouth. The pose is dropped the moment the special starts |
-   | `eager` | they hold three and come at you for it | **not yet**: should lean in |
+   | `eager` | they hold three and come at you for it | their star shakes for just under a second (`.eager`). **Not yet:** the body should lean in |
+   | `linked` {n} | a special pressed out of a landed blow. `i` is the one doing it | the word Linked over the name, a short bright chime, a camera push and an eighth of a second at half speed. While the window is open the buttons that can be paid for are ringed (`.go`) |
+   | `special` {n, name}, theirs | the wind up of their one or two starts | name and answer in their row (`says`), whole from the first frame; the badge with its number leaps beside them and grows away from them, a warning note, a third of a second at half speed. When it is linked it says so instead, because there is no answer left |
    | `wasted` {n} | special n landed nothing, `f.wasted` until they recover | hands on knees, panting, breath puffs and sweat, for all of `f.wasted`. The Goose lets her horn drop on the floor |
    | `shove` | your hold after a landed hit | hands or both wings drawn in to the chest, then straight out, one long shape. The mark is `rig.shoved` |
    | `fx` {fx: 'brew'} | power brewing starts, about six to eight seconds | two strings of warm clay beads (#ffb03a) wind up round the body into the chest while it swells and glows, bigger and brighter as the time runs out |
@@ -110,10 +119,12 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 6. **Slow motion is the page running the rules slower.** It never changes a rule.
 7. **Knockback is a push that slows down** (`shove`), never a jump in x. Wall hits depend on it.
 8. `w.snap` holds the fight during a counter. The counter's own `run` lands on tick `at` and must leave the other fighter in stun, hit, air or down.
-9. Distance is in body widths, x to the right. The ring runs from -4.6 to 4.6.
+9. Distance is in body widths, x to the right. The ring runs from -8 to 8 (`HALF` in sim.js, and the view and the tests read it from there). Nobody can back further than 8 from the other (`APART`): the one who backs away stops, the one who stands still is never dragged. That is the widest picture the camera has to hold.
 
 10. **Rule only hooks** go through `ask` in sim.js: dodge, guarded, guard, rooted, light. The first to answer true wins. Everything else uses `on`.
 11. **Shows only draw.** A show may ask for its own framing with `v.want`. The view resets that and every borrowed body field (lift, big, tip2, bare and so on) each frame, so a show never cleans up. Do not turn a body in both its pose and its show: that once put the Vending Machine through the floor.
+
+12. **The link.** A blow of yours that LANDS opens a window of 22 ticks (`T.link`, `f.link`, `linkOpen`). A special pressed in it, or up to 14 ticks before it while the blow is still coming (`T.linkBuf`), belongs to the combo: `w.link` stands until it ends, they stay in the hit they are in, and nothing they do stops it: no block, hop, parry, blur or steady nerve. Getting up from dying is the one thing that does. A blocked blow opens nothing, so a special after it is blocked as ever. A guard broken by a heavy opens it. A special straight after a counter is not a link. It works the same for the rival: how often they use it is `link` in ai.js. A tap that comes after the special was asked for does not wipe it out.
 
 ## Dracula, how he works
 - `f.mem.youth` in cast.js is his age, 0 starved to 1 fed. `thirst` moves it every 20 ticks: up while the rival bleeds, down slowly otherwise, down fast while he burns. The body reads it in `Count.extras`: hair white to iron grey, back bent to straight, cheeks hollow to full, eyes sunk to bright. His attack follows it, .92 to 1.12.
@@ -219,7 +230,6 @@ Nothing here is on main and it is not wired to the portal. Still needed: the tes
 - Once a third starts there is no answer, by his design. The most you can do is have baited it, blocked, or shoved before it.
 - On an upright phone a fighter who hops back or lies down near the edge can slip partly out of frame.
 - The rival picks combos at random and does not know matchups. It fights Rasputin the same way it fights the Goose.
-- In a very wide view the crowd ends at the sides.
 - Practice lists your combos but does not draw reach on the floor yet.
 - Skills are not explained in a fight. After learning Counter, a first timer needs one guided try.
 - Three times 1 beats one time 3 for some fighters. Look at special damage per bar once people have played.
