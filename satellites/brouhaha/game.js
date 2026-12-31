@@ -25,6 +25,7 @@ const fit = () => { const a = $('#app'), t = turned(); a.className = t ? 'turned
 /* on a phone, ask for the whole screen and hold it sideways. Where that is not allowed the turned page does the job */
 const fill = async () => { if (!matchMedia('(pointer:coarse)').matches || document.fullscreenElement) return; try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* fine */ } };
  addEventListener('resize', fit); fit();
+setTimeout(() => view.clays(id => { pics[id] = view.portrait(id, FIGHTERS[id]); const b = document.querySelector(`#cast button[data-id=${id}]`); if (b) b.style.backgroundImage = `url(${pics[id]})`; }), 60);
 let who = 'you'; for (const q of ['you', 'them']) $('#pk-' + q).onclick = () => { who = q; play('tick'); draw(); };
 for (const id of ids) { const b = el('button', { onclick: () => { set[who] = id; wake(); play('tick'); draw(); } }); b.style.backgroundImage = `url(${pics[id]})`; b.dataset.id = id; b.setAttribute('aria-label', FIGHTERS[id].name); $('#cast').append(b); }
 for (const s of SLOTS) { const b = el('button', { id: 'g-' + s, onclick: () => { const o = Object.keys(GEAR).filter(g => GEAR[g].slot === s).concat(null); set.gear[s] = o[(o.indexOf(set.gear[s]) + 1) % o.length]; play('tick'); draw(); } }); $('#gear').append(b); }

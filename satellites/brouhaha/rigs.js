@@ -124,9 +124,10 @@ export class Rig {
     if (this.greyNow !== (this.grey || 0)) { this.greyNow = this.grey || 0; for (const m of this.mats) { m.base = m.base || m.color.clone(); const g = .62 * (m.base.r * .3 + m.base.g * .5 + m.base.b * .2) + .3; m.color.copy(m.base).lerp(new THREE.Color(g * .96, g, g * .98), this.greyNow); } }
     if (this.fogNow !== !!this.foggy) { this.fogNow = !!this.foggy; for (const m of this.mats) { m.transparent = this.fogNow; m.opacity = this.fogNow ? .42 : 1; } }
     this.blink -= dt; if (this.blink < -.12) this.blink = 1.5 + Math.random() * 3; this.lid = this.blink < 0 ? .1 : 1;
-    this.flash = Math.max(0, this.flash - dt * 7); for (const m of this.mats) { m.emissive.setRGB(1, .95, .85); m.emissiveIntensity = this.flash * (look.clay ? .2 : .42); }
     this.pose(p, dt); this.root.updateMatrixWorld(true); this.dangle && this.dangle(dt);
   }
+  /* the pale flash of a blow lasts three drawn frames, whatever the clay is doing */
+  glow(dt) { this.flash = Math.max(0, this.flash - dt * 16); for (const m of this.mats) if (m.emissive) { m.emissive.setRGB(1, .95, .85); m.emissiveIntensity = this.flash * .2; } }
   show(v) { this.root.visible = v; this.ropes.forEach(r => { r.t.m.visible = v; }); this.extra.forEach(e => { e.visible = v; }); }
   dispose() { const free = o => o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); free(this.root); this.ropes.forEach(q => free(q.t.m)); this.extra.forEach(free); this.mats.forEach(m => m.dispose()); this.scene.remove(this.root); this.ropes.forEach(r => this.scene.remove(r.t.m)); this.extra.forEach(e => this.scene.remove(e)); }
 }
