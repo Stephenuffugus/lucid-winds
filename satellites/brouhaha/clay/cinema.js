@@ -9,7 +9,7 @@ const at = n => new URL('./' + n, import.meta.url).href, lerp = (a, b, t) => a +
 /* what the lamps do. sun, sky and back are [colour, strength], tent is what the walls and the crowd are painted down to */
 const MOOD = {
   goose: { sun: [0xffcf8e, 3.3], sky: [0xffc9a0, .72], back: [0xff7a4a, 1.7], at: [-3.2, 5.6, 5.2], tent: [.5, .3, .32], dim: .8 },
-  dracula: { sun: [0xc4d6ff, 2.5], sky: [0x7f92c8, .8], back: [0xa9c6ff, 2.6], at: [-2.4, 7.4, 4.6], tent: [.24, .3, .46], dim: .62 },
+  dracula: { sun: [0xd3e0ff, 3.4], sky: [0x7f94d0, .85], back: [0x9cc0ff, 3.4], at: [-5.2, 6.2, 2.6], tent: [.17, .22, .38], dim: .42 },
   medusa: { sun: [0xd9ffd6, 2.8], sky: [0x9ec7a8, .85], back: [0x7fe0a8, 1.9], at: [-3.4, 6.4, 5.2], tent: [.3, .42, .36], dim: .74 },
   horseman: { sun: [0xffb877, 2.9], sky: [0x8d78b8, .85], back: [0xff8a3a, 2.4], at: [-3.8, 5.8, 5.2], tent: [.36, .27, .42], dim: .68 },
   bigfoot: { sun: [0xffe6b8, 3.1], sky: [0xb8c9a0, .9], back: [0xbfe0ff, 1.6], at: [-3.8, 6.8, 5.2], tent: [.42, .4, .34], dim: .8 },
@@ -33,25 +33,29 @@ function card(who, name, color) { const cv = (fn, srgb) => { const c = document.
 
 /* where the camera stands. Each entry is [the tick it starts, a function of what is going on]. Everything is measured from the two fighters, so it holds at any distance and facing either way */
 const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side, y: y + lift, z: near, tx: x + d * .86 * side, ty: y - .04, tz: 0 });
+const GONE = { goose: 17, dracula: 26 };                                                                          // the tick a name card starts to leave
 const CUTS = {
   goose: q => [
-    [0, () => ({ ...face(q.Y, q.d, 1, 3.5 - q.u * .5, 1.36, -.32 + q.u * .1), roll: q.d * .03 })],
-    [38, () => ({ x: q.X + q.d * (.35 - q.u * .2), y: .95 + q.u * .16, z: 3.5 - q.u * .35, tx: q.X + q.d * .25, ty: 1.34, tz: -.6, roll: -q.d * .035 })],
-    [70, () => ({ x: q.X + q.d * (1.55 - q.u * .1), y: .62, z: 2.35 - q.u * .1, tx: q.Y - q.d * .5, ty: 1.05, tz: -.15, roll: q.d * .05 })],
-    [q.H - 5, () => ({ x: q.X + q.d * (.1 + q.u * .7), y: 1.2, z: 5.6, tx: q.X + q.d * (.05 + q.u * .7), ty: 1.45, tz: 0 })],
-    [q.L + 6, () => ({ x: q.X + q.d * 1.2, y: .55 + q.u * .1, z: 3.6 - q.u * .4, tx: q.X + q.d * .3, ty: .85, tz: 0, roll: -q.d * .02 })]],
+    [0, () => ({ x: q.Y + q.d * 1.6, y: 1.3 + q.u * .08, z: 4.1 - q.u * .5, tx: q.Y + q.d * .78, ty: 1.62, tz: 0, roll: q.d * .03 })],
+    [22, () => ({ x: q.X0 + q.d * (.3 - q.u * .15), y: .95 + q.u * .12, z: 3.6 - q.u * .35, tx: q.X0 + q.d * .22, ty: 1.3, tz: -.6, roll: -q.d * .035 })],
+    [44, () => ({ x: q.X0 + q.d * (1.9 - q.u * .1), y: .5, z: 2.9, tx: q.X0 - q.d * .55, ty: 1.12, tz: 0, roll: q.d * .05 })],
+    [q.H + 5, () => ({ x: q.X0 + q.d * (-.1 + q.u * 1.1), y: 1.15, z: 5.7, tx: q.X0 + q.d * (-.05 + q.u * 1.1), ty: 1.5, tz: 0 })],
+    [q.L + 4, () => ({ x: q.X + q.d * .55, y: .7 + q.u * .08, z: 4.1 - q.u * .55, tx: q.X + q.d * .1, ty: 1.02, tz: 0, roll: -q.d * .02 })]],
   dracula: q => [
-    [0, () => ({ ...face(q.Y, q.d, 1, 3.4 - q.u * .55, 1.4, -.42 + q.u * .1), roll: -q.d * .035 })],
-    [32, () => ({ x: q.X - q.d * (.7 - q.u * .15), y: .8, z: 3.7 - q.u * .35, tx: q.X - q.d * .55, ty: 1.42, tz: -.6, roll: q.d * .04 })],
-    [58, () => q.want || q.wide],
-    [q.H + 13, () => { const a = q.want || q.wide; return { x: a.tx + q.d * (1.5 - q.u * .5), y: 1.15 - q.u * .25, z: 4.4 - q.u * .75, tx: a.tx + q.d * .25, ty: .82 + (1 - q.u) * .1, tz: 0 }; }],
-    [q.L - 4, () => { const a = q.want || q.wide; return { x: a.tx + q.d * .9, y: .62, z: 5 - q.u * .35, tx: a.tx + q.d * .28, ty: 1.22, tz: 0, roll: q.d * .03 }; }]],
+    [0, () => ({ ...face(q.Y, q.d, 1, 3.7 - q.u * .4, 1.5, -.42 + q.u * .1), roll: -q.d * .035 })],
+    [32, () => { const c = grave(q.X0, q.d), r = c - q.d * 1.72; return { x: r - q.d * (.55 - q.u * .1), y: .95 + q.u * .12, z: 3.5 - q.u * .3, tx: r + q.d * .62, ty: 1.12, tz: -.1, roll: q.d * .035 }; }],
+    [58, () => { const c = grave(q.X0, q.d); return { x: c - q.d * (1.75 - q.u * .2), y: .5, z: 5.4 - q.u * .3, tx: c - q.d * .72, ty: 1.6, tz: 0, roll: -q.d * .05 }; }],
+    [q.H - 7, () => { const c = grave(q.X0, q.d); return { x: c - q.d * .5, y: 1.7, z: 5.5, tx: c - q.d * .35, ty: 1.18, tz: 0 }; }],
+    [q.H + 11, () => { const c = grave(q.X0, q.d); return { x: c - q.d * (1.7 - q.u * .7), y: 1.05 - q.u * .3, z: 4.3 - q.u * .85, tx: c - q.d * .15, ty: .74, tz: 0, roll: q.d * .02 }; }],
+    [q.L - 4, () => { const c = grave(q.X0, q.d); return { x: c - q.d * 1.25, y: .72, z: 5.2 - q.u * .4, tx: c - q.d * 1.05, ty: 1.22, tz: 0, roll: q.d * .025 }; }]],
   other: q => [
     [0, () => ({ ...face(q.Y, q.d, 1, (3.5 - q.u * .45) * q.big, 1.32 * q.big, -.2), roll: q.d * .025 })],
     [Math.min(38, q.H * .45), () => ({ x: q.Y - q.d * (1.75 - q.u * .3) * q.big, y: 1.75 * q.big, z: (3.1 - q.u * .2) * q.big, tx: q.X - q.d * .3, ty: 1.15, tz: 0 })],
     [q.H - 26, () => q.want || q.wide],
     [Math.min(q.L + 10, q.len - 34), () => { const a = q.want || q.wide; return { x: a.tx + q.d * .5, y: .7, z: a.z * .92, tx: a.tx + q.d * .1, ty: a.ty + .06, tz: 0, roll: -q.d * .02 }; }]] };
 
+/* where the box stands: behind the rival, and never outside the ring */
+export const grave = (X, d) => cl(X + d * 1.72, -3.2, 3.2);
 export class Cinema {
   constructor(v) { this.v = v; this.p = this.drop = 0; this.key = null; this.cut = -1; const g = this.g = new THREE.Group(); g.visible = false; g.position.z = -1; v.cam.add(g); v.s.add(v.cam); this.keep = { sun: v.sun.intensity, sunC: v.sun.color.clone(), at: v.sun.position.clone(), sky: v.sky.intensity, skyC: v.sky.color.clone(), back: v.back.intensity, backC: v.back.color.clone() }; this.k = 0; this.c = new THREE.Color();
     /* one cloth does two jobs: its hem is the pelmet, and let right down it is the curtain. It is thumbed clay, so the folds are fat and uneven */
@@ -63,13 +67,13 @@ export class Cinema {
     Promise.all([from.picture(at('clay-n.webp') + V), from.picture(at('wood-c.webp') + V)]).then(([n, w]) => { n = n.clone(); w = w.clone(); for (const t of [n, w]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } w.colorSpace = THREE.SRGBColorSpace; this.mat.normalMap = n; this.mat.normalScale.set(.7, .7); this.wood.map = w; this.wood.color.set(0xe0b48c); this.mat.needsUpdate = this.wood.needsUpdate = true; }).catch(() => {}); }
   /* the camera for this frame, or nothing. cut tells it to jump rather than glide */
   shot(w, want, wide) { const n = w.cine; if (!n) { this.cut = -1; this.home = 0; return null; } if (n.t > n.len - 8) return null; const m = n.m, a = w.f[n.i], b = w.f[1 - n.i], q = { Y: a.vx, X: b.vx, d: a.dir, t: n.t, H: m.hits[0], L: m.hits[m.hits.length - 1], len: n.len, want, wide, big: ({ squatch: 1.22, machine: 1.12 })[a.def.rig] || 1, u: 0 };
-    if (this.cut < 0) { this.Y = q.Y; this.X = q.X; } q.Y = this.Y; if (n.t < q.H - 5) q.X = this.X; else this.X = q.X;
+    if (this.cut < 0) { this.Y = q.Y; this.X = this.X0 = q.X; } q.X0 = this.X0; q.Y = this.Y; if (n.t < q.H - 5) q.X = this.X; else this.X = q.X;
     const list = (CUTS[a.id] || CUTS.other)(q); let i = 0; while (i + 1 < list.length && n.t >= list[i + 1][0]) i++; const end = i + 1 < list.length ? list[i + 1][0] : n.len - 8; q.u = soft((n.t - list[i][0]) / (end - list[i][0])); const g = list[i][1](); g.cut = i !== this.cut; this.cut = i; return g; }
   /* true once, on the frame the closed curtain lets the camera go home */
   back() { const k = this.cut >= 0; this.cut = -1; this.home = 1; return k; }
   frame(dt, w) { const n = w.cine, g = this.g, v = this.v; let p = 0, drop = 0;
     if (n) { const key = n.i + '|' + n.m.name; if (this.key !== key) { this.key = key; if (this.card) { g.remove(this.card); this.card.geometry.dispose(); this.card.material.map.dispose(); this.card.material.bumpMap.dispose(); this.card.material.dispose(); } const f = w.f[n.i]; this.card = card(f.def.name, n.m.name, f.def.color); g.add(this.card); this.side = f.dir; this.mood = MOOD[f.id] || MOOD.goose; }
-      p = 1; const e = n.len - n.t; drop = e < 18 ? (e > 8 ? out((18 - e) / 9) : 1 - out((8 - e) / 9)) : 0; this.p = Math.max(this.p, cl(n.t / 5)); this.drop = drop; const T = two(n.t), up = out(T / 11) * (1 - soft((T - (n.i, 30)) / 6)), asp = v.cam.aspect; if (this.card) { this.card.visible = up > .01; const room = Math.min(.5, asp * .3057 - .27); this.card.position.set(this.side * room * .92, -.02 - (1 - up) * .5, .02); this.card.rotation.set(-.08, -this.side * .16, this.side * -.045 + Math.sin(T * .9) * .06 * (1 - cl(T / 26))); this.card.scale.setScalar(1.04); } }
+      p = 1; const e = n.len - n.t; drop = e < 14 ? (e > 8 ? soft((14 - e) / 5) : 1 - out((8 - e) / 9)) : 0; this.p = Math.max(this.p, cl(n.t / 5)); this.drop = drop; const T = two(n.t), up = out(T / 11) * (1 - soft((n.t - (GONE[w.f[n.i].id] || 30)) / 6)), asp = v.cam.aspect; if (this.card) { this.card.visible = up > .01; const room = Math.min(.5, asp * .3057 - .27); this.card.position.set(this.side * room * .92, -.02 - (1 - up) * .5, .02); this.card.rotation.set(-.08, -this.side * .16, this.side * -.045 + Math.sin(T * .9) * .06 * (1 - cl(T / 26))); this.card.scale.setScalar(1.04); } }
     else { this.key = null; if (this.card) this.card.visible = false; this.p = Math.max(0, this.p - dt * 5); this.drop = Math.max(0, this.drop - dt * 6); }
     g.visible = this.p > .001; if (g.visible) { const top = .3057, e = out(this.p); this.cloth.position.set(0, top - .066 * e + this.hang + (1 - e) * .02 - this.drop * .62, .01); this.sill.position.set(0, -top + .03 - (1 - e) * .12, .02); }
     const k = this.k = n && n.len - n.t > 8 ? 1 : 0; if (k !== this.was) { this.was = k; this.light(k ? this.mood : null); } }

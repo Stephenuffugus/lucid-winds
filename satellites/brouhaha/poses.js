@@ -77,7 +77,7 @@ export const POSES = {
 const BEATS = { dracula: {
   s1: (t, m) => t < m.su - 1 ? { key: t % 12 < 6 ? 's1w' : 's1w2', k: 620, z: .7 } : t < m.su + 9 ? { key: 's1s', k: 1700, z: .5 } : t < m.su + 24 ? { key: 's1b', k: 260, z: .6 } : null,
   s2: t => t < 14 ? { key: 's2w', k: 260, z: .7 } : t < 57 ? { key: 's2s', k: 300, z: .7 } : t < 73 ? { key: 's2b', k: 420, z: .6 } : t < 77 ? { key: 'hit', k: 1200, z: .5 } : t < 90 ? { key: 's2s', k: 260, z: .6 } : null,
-  s3: t => t < 22 ? { key: 's3w', k: 110, z: .8 } : t < 42 ? { key: 's3l', k: 200, z: .7 } : t < 60 ? { key: 's3m', k: 90, z: .9 } : t < 140 ? { key: 's3s', k: 80, z: .95 } : { key: 's3b', k: 420, z: .5 } } };
+  s3: t => t < 22 ? { key: 's3w', k: 110, z: .8 } : t < 34 ? { key: 's3l', k: 200, z: .7 } : t < 58 ? { key: 's3s', k: 900, z: 1 } : t < 69 ? { key: 's3r', k: 210, z: .8 } : t < 77 ? { key: 'bitew', k: 700, z: .55 } : t < 80 ? { key: 'bites', k: 900, z: .6 } : t < 140 ? { key: 's3s', k: 300, z: .9 } : { key: 's3b', k: 420, z: .5 } } };
 export function animOf(w, f) {
   const o = w.f[1 - f.i], m = f.mv, t = f.t;
   if (w.cine) { const c = w.cine; if (c.i === f.i) { if (BEATS[f.id]) return BEATS[f.id].s3(c.t); const h = c.m.hits, n = h.filter(x => c.t >= x - 5).length; return n ? { key: n % 2 ? 's3s' : 's3b', k: 420, z: .55 } : { key: 's3w', k: 120, z: .7 }; } return c.t < c.m.hits[0] ? { key: 'stun', k: 90, z: .6 } : { key: f.st === 'down' ? 'down' : c.t % 16 < 8 ? 'hit' : 'hit2', k: 500, z: .4 }; }
