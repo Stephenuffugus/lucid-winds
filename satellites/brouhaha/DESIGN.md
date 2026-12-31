@@ -18,6 +18,10 @@ The proposal is `GAMEPLAN.md`. The two combo rules are built: the last key says 
 
 **So: no new fighters until he has picked concepts.** They are in his private doc "Brouhaha character plan", short copy in `CHARACTERS.md`.
 
+**His ruling after playing on his phone, 31 Dec 2026.** "If it flips sides then my controls need to flip too." A swipe always goes the way the thumb goes: at them is the dash, away is the hop, whichever side you stand on. He likes that fighters change places ("which is cool"), so that stays. A reversed controls effect is a different thing and is not this. Blocking stays on the left half of the screen and hitting on the right.
+
+**And on the third special, the same day.** "Special threes need to go into like a cinema mode so a lot of times you don't want to push your enemy to their third special and that can be a challenge cuz they might have some kind of power gain effect or other thing that's gaining them power. But you have to manage that as part of the game too." So the third is a full cinema scene, and keeping a rival off three bars is part of every fight.
+
 **Whose call is what.** His: the genre, the goofy tone, unique fighters, three power bars, an unstoppable third, specials on the left, the swipe controls, a skill tree with the counter first, different counters and combos per fighter, camera work on counters, claymation as the direction, equipment as the likely replacement for relics, stories and monthly quests. Proposed in this build and still his to change: the title, the tent, which twelve fighters, what each counter, combo and special does, every skill but the counter, the crowd, the five kinds, the nine pieces of gear, every number.
 
 ## Four rules that hold the game together
@@ -60,11 +64,11 @@ If a skill would make sense on another fighter, it is the wrong skill. The share
 | Tap right | Light. Three to seven links by fighter, the last is always an ender that knocks down | Block |
 | Left stick up, tap right | Up attack. Keeps a juggle going, one extra hit in the air | Block |
 | Left stick down, tap right | Down attack. Longer reach, and it catches a hop back | Block |
-| Swipe right, either thumb | Dash in and hit. The opener | **A tap.** It reaches a charging fighter first (Caught, +35%) |
+| Swipe at them, either thumb | Dash in and hit. The opener | **A tap.** It reaches a charging fighter first (Caught, +35%) |
 | Hold right, let go | Heavy. Breaks a block and stuns | Any fast hit while it charges |
 | Hold left | Block. It stops up, down and middle alike, his call. Takes 18% of a hit, 40% of a special | Heavy |
 | Press left just before the hit | Without the skill: a clean block, no damage. With it: your counter. Window 8 ticks (0.13 s) | Specials and heavies cannot be countered |
-| Swipe left, either thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
+| Swipe away from them, either thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
 | 1, 2, 3, stacked by the left thumb | Spend one, two or three bars. 1 and 2 cancel out of any landed hit | 1 and 2: block or dodge. **3: nothing** |
 
 The stick appears under the left thumb wherever it lands. Holding it is blocking, sliding it up or down aims, and it keeps blocking while you aim. The right thumb can also flick up or down. Holding block through your own combo never counts as a well timed block.

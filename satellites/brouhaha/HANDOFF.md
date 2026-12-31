@@ -123,6 +123,8 @@ The bodies are drawn in code so the movement could be settled first. When models
 - Order: Goose first. She has the clearest silhouette and the longest neck, so she shows every mistake.
 
 ## The owner's direction, 30 Dec, after playing it. This wins over anything older in these files
+
+**31 Dec, after he played it on his phone:** a swipe goes the way the thumb goes, at them to dash and away to hop, whichever side you stand on (`inward()` in game.js; both sides are checked in tests/touch.mjs). The third special is to become a full cinema scene, and holding a rival under three bars is part of the game. His words are in DESIGN.md. Every fighter is to look like professional clay work and move like it, and that comes before any new fighter.
 - **Stay close to Contest of Champions.** Stop adding. The hat fight is gone, and so are the crowd meter, the timing ring, the down attack, the aiming stick and the input trail in fights. Take six (`32c9518b`) has them if they are ever wanted.
 - **Always sideways**, fight filling the screen, health and power along the top edge, specials down the left edge. Held upright or rotation locked, the page turns itself (`turned`, `spot`, `VW`, `VH` in game.js). Never read `innerWidth` or `clientX` anywhere else.
 - **One string per fighter with an UP in it** that sets off their effect: tap, tap, UP, tap. An up is blocked by the same block as anything else. Whether up stays at all is still his call.

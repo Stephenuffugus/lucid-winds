@@ -46,12 +46,12 @@ $('#skills').onclick = () => { wake(); $('#tree').hidden = false; tab = 'own'; p
 $('#tab-own').onclick = () => { tab = 'own'; pick = 'a'; tree(); }; $('#tab-all').onclick = () => { tab = 'all'; pick = 'counter'; tree(); };
 $('#look').onclick = () => { set.clay = !set.clay; save(); location.reload(); };
 $('#mute').onclick = () => { set.sound = S.on = !S.on; save(); $('#mute').textContent = S.on ? 'Sound on' : 'Sound off'; };
-$('#pause').onclick = () => { if (!w.over) panel('Paused', 'Left side: hold to block, swipe left to hop back. Right side: tap to hit, flick up for an up hit, hold for a heavy, swipe right to dash in.', 'Resume'); }; const resume = () => { paused = false; $('#specials').hidden = false; $('#end').hidden = true; };
+$('#pause').onclick = () => { if (!w.over) panel('Paused', 'Left side: hold to block. Right side: tap to hit, flick up for an up hit, hold for a heavy. Swipe at them to dash in, away from them to hop back.', 'Resume'); }; const resume = () => { paused = false; $('#specials').hidden = false; $('#end').hidden = true; };
 function panel(h, p, a) { paused = true; $('#look').textContent = set.clay ? 'Try ink look' : 'Try clay look'; $('#specials').hidden = $('#card').hidden = true; $('#end h2').textContent = h; $('#end p').textContent = p; $('#again').textContent = a; $('#mute').textContent = S.on ? 'Sound on' : 'Sound off'; $('#end').hidden = false; }
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'menu' && !paused && !w.over) $('#pause').click(); });
 
 /* the skill board */
-let pick = 'a', tab = 'own', paid = false; const KEYS = { L: 'tap', U: 'up and tap', D: 'down and tap', M: 'swipe right', H: 'hold', B: 'swipe left' }, spell = q => [...q].map(k => KEYS[k]).join(', ');
+let pick = 'a', tab = 'own', paid = false; const KEYS = { L: 'tap', U: 'up and tap', D: 'down and tap', M: 'swipe in', H: 'hold', B: 'swipe back' }, spell = q => [...q].map(k => KEYS[k]).join(', ');
 /* one small picture per press, the same everywhere a combo is written down */
 const DRAW = { L: 'M12 7a5 5 0 1 0 .01 0z', U: 'M12 4l7 8h-4.5v8h-5v-8H5z', D: 'M12 20l7-8h-4.5V4h-5v8H5z', M: 'M20 12l-8 7v-4.5H4v-5h8V5z', B: 'M4 12l8 7v-4.5h8v-5h-8V5z', H: 'M12 3a9 9 0 1 0 .01 0zM12 7a5 5 0 1 1-.01 0z' };
 const glyphs = (q, lit = 0) => { const s = el('span', { className: 'gl' }); s.setAttribute('role', 'img'); s.setAttribute('aria-label', spell(q)); s.innerHTML = [...q].map((k, i) => `<i class="${k}${i < lit ? ' lit' : ''}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${DRAW[k]}"/></svg></i>`).join(''); return s; };
@@ -77,8 +77,10 @@ function drawLab() { const L = $('#lab'); L.replaceChildren(...[[{ stand: 'They 
 function dummy() { const f = w.f[1], o = {}; if (lab.foe === 'ai') return ai(w, f); if (lab.foe === 'block') o.block = true; if (lab.foe === 'hit' && w.t % 95 === 0) o.press = 'medium'; return o; }
 
 /* thumbs */
+/* Toward them is always the dash and away is always the hop, whichever side you stand on. A flick already begun when the two change places keeps the way it was meant. */
+const inward = () => w.f[1].x >= w.f[0].x ? 1 : -1;
 const hold = {}; const gl = $('#gl');
-gl.addEventListener('pointerdown', e => { wake(); if (mode === 'menu' || paused) return; const [px, py] = spot(e), left = px < VW() * .5; try { gl.setPointerCapture(e.pointerId); } catch (x) { /* synthetic */ } const h = hold[e.pointerId] = { left, x: px, y: py, nx: px, ny: py, used: false, rest: 0, t: 0, age: 0, seen: 0 };
+gl.addEventListener('pointerdown', e => { wake(); if (mode === 'menu' || paused) return; const [px, py] = spot(e), left = px < VW() * .5; try { gl.setPointerCapture(e.pointerId); } catch (x) { /* synthetic */ } const h = hold[e.pointerId] = { left, x: px, y: py, nx: px, ny: py, used: false, rest: 0, t: 0, age: 0, seen: 0, way: inward() };
   if (left) input.block = true; });
 /* asked once a frame, after the moves of that frame are in, so a slow frame can never turn a swipe into a heavy */
 function holds(now) { for (const h of Object.values(hold)) {
@@ -87,13 +89,13 @@ function holds(now) { for (const h of Object.values(hold)) {
   if (h.t = h.t || now, h.age = now - h.t, !h.left && !h.used && ++h.seen > 3 && h.age > 160) { h.used = true; input.heavy = true; input.press = 'heavy'; } } }
 gl.addEventListener('pointermove', e => { const h = hold[e.pointerId]; if (!h) return; [h.nx, h.ny] = spot(e); const dx = h.nx - h.x, dy = h.ny - h.y;
   if (h.used) return;
-  if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) { h.used = true; h.rest = 0; h.x = h.nx; h.y = h.ny; if (h.left) input.block = false; input.press = dx > 0 ? 'medium' : 'back'; }
+  if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) { h.used = true; h.rest = 0; h.x = h.nx; h.y = h.ny; if (h.left) input.block = false; input.press = dx * (h.age < 250 ? h.way : inward()) > 0 ? 'medium' : 'back'; }
   else if (!h.left && dy < -26) { h.used = true; input.press = 'up'; } });
 const lift = e => { const h = hold[e.pointerId]; if (!h) return; delete hold[e.pointerId]; if (h.left) { input.block = Object.values(hold).some(q => q.left && !q.used); } else { if (!h.used && e.type === 'pointerup') input.press = 'light'; input.heavy = false; } }; gl.addEventListener('pointerup', lift); gl.addEventListener('pointercancel', lift); gl.addEventListener('contextmenu', e => e.preventDefault());
 [1, 2, 3].forEach(n => $('#s' + n).addEventListener('pointerdown', e => { e.preventDefault(); wake(); input.press = 's' + n; })); [1, 2, 3].forEach(n => $('#s' + n).addEventListener('keydown', e => { if (e.key === 'Enter') input.press = 's' + n; }));
 /* keys and controller */
-const KEY = { KeyK: 'medium', KeyD: 'medium', ArrowRight: 'medium', KeyA: 'back', ArrowLeft: 'back', KeyJ: 'light', KeyI: 'up', KeyW: 'up', ArrowUp: 'up', Digit1: 's1', Digit2: 's2', Digit3: 's3' };
-addEventListener('keydown', e => { if (e.repeat || mode === 'menu' || paused) return; if (KEY[e.code]) input.press = KEY[e.code]; if (e.code === 'KeyL') { input.heavy = true; input.press = 'heavy'; } if (e.code === 'Space') { e.preventDefault(); input.block = true; } if (e.code === 'Escape') $('#pause').click(); });
+const SIDE = { KeyD: 1, ArrowRight: 1, KeyA: -1, ArrowLeft: -1 }, KEY = { KeyK: 'medium', KeyJ: 'light', KeyI: 'up', KeyW: 'up', ArrowUp: 'up', Digit1: 's1', Digit2: 's2', Digit3: 's3' };
+addEventListener('keydown', e => { if (e.repeat || mode === 'menu' || paused) return; if (KEY[e.code]) input.press = KEY[e.code]; if (SIDE[e.code]) input.press = SIDE[e.code] * inward() > 0 ? 'medium' : 'back'; if (e.code === 'KeyL') { input.heavy = true; input.press = 'heavy'; } if (e.code === 'Space') { e.preventDefault(); input.block = true; } if (e.code === 'Escape') $('#pause').click(); });
 addEventListener('keyup', e => { if (e.code === 'KeyL') input.heavy = false; if (e.code === 'Space') input.block = false; });
 const PAD = { 0: 'back', 2: 'light', 5: 'up', 3: 'medium', 12: 's3', 14: 's1', 15: 's2' }; let was = [];
 function pad() { const p = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null; if (!p) return; const now = p.buttons.map(b => b.pressed), dn = i => now[i] && !was[i], ch = i => !!now[i] !== !!was[i]; if (mode === 'menu') { if (dn(0) || dn(9)) start('fight'); } else if (paused) { if (dn(0) || dn(9)) $('#again').click(); if (dn(1)) menu(); } else { for (const i in PAD) if (dn(i)) input.press = PAD[i]; if (ch(1)) { input.heavy = now[1]; if (now[1]) input.press = 'heavy'; } if (ch(4) || ch(6)) input.block = now[4] || now[6]; if (dn(9)) $('#pause').click(); } was = now; }
