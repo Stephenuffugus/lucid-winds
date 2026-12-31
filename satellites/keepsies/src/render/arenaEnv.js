@@ -8,8 +8,8 @@
  * before there is art (DESIGN 9.8).
  */
 import * as THREE from 'three';
-import { art } from './art.js?v=20261209a';
-import { CHALK_REPEATS, CHALK_STRIP, CROSS_R2, LAG_R2 } from './plates.js?v=20261209a';
+import { art } from './art.js?v=20261231a';
+import { CHALK_REPEATS, CHALK_STRIP, CROSS_R2, LAG_R2 } from './plates.js?v=20261231a';
 
 /* Astra's lot (pack v1, KEEPSIES_BUILD_PLAN.md step 3). One dirt tile is 60 cm: her grit then reads as grit and
    her pebbles at 3 to 7 mm sit beside a 16 mm mib the way real ones do. The tone is a plate decision, not a
@@ -104,6 +104,28 @@ export function buildRingerGround(stage, tuning, opts) {
     new THREE.CircleGeometry(discR, 96),
     new THREE.MeshStandardMaterial({ map: tex, roughness: 0.97, metalness: 0.0, color: 0x9c8b70 })
   );
+  /* THE LAMP'S POOL: one wide warm pool on the dirt that falls off to cold dusk at its edge. Worked out in the
+     ground's own shader from where the dirt is in the world (no extra draw call, no light added), and laid on
+     the chalk too, so chalk in the dark is dark chalk. */
+  const pool = { c: new THREE.Vector2(-0.05 * ringR, -0.05 * ringR), r: { value: ringR } };
+  const lampPool = (mat) => {
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      sh.uniforms.uPoolC = { value: pool.c }; sh.uniforms.uPoolR = pool.r;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLot;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvLot = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uPoolC; uniform float uPoolR; varying vec2 vLot;')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float pd = length(vLot - uPoolC);'
+          + ' float pl = 1.0 - smoothstep(uPoolR * 0.18, uPoolR * 1.30, pd); pl = pl * pl * (3.0 - 2.0 * pl);'
+          + ' vec3 tint = mix(vec3(0.34, 0.38, 0.68), vec3(1.30, 1.06, 0.76), pl);'
+          + ' tint = mix(tint, vec3(0.55, 0.52, 0.56), smoothstep(uPoolR * 3.0, uPoolR * 9.0, pd));'
+          + ' gl_FragColor.rgb *= tint; }');
+    };
+    mat.customProgramCacheKey = () => 'lampPool' + (prev ? 'D' : '');
+    mat.needsUpdate = true;
+  };
+  lampPool(disc.material);
   disc.rotation.x = -Math.PI / 2;
   disc.receiveShadow = stage.tier.shadows !== 'off';
   group.add(disc);
@@ -145,7 +167,9 @@ export function buildRingerGround(stage, tuning, opts) {
     loader.load(art('env/dirt_detail.webp'), (dt) => {
       dt.colorSpace = THREE.SRGBColorSpace; dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.anisotropy = 8;
       const m = disc.material, rep = discR * 2 / 0.25;
-      m.onBeforeCompile = (sh) => {
+      const prevHook = m.onBeforeCompile;
+      m.onBeforeCompile = (sh, r) => {
+        if (prevHook) prevHook(sh, r);
         sh.uniforms.uDetail = { value: dt }; sh.uniforms.uDetailRep = { value: rep };
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCamDist; varying vec2 vDetailUv;')
           .replace('#include <fog_vertex>', '#include <fog_vertex>\nvCamDist = length((modelViewMatrix * vec4(position, 1.0)).xyz); vDetailUv = uv;');
@@ -164,6 +188,7 @@ export function buildRingerGround(stage, tuning, opts) {
   const decal = (file, w, h, y, alpha, repeatX) => {
     const mat = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, opacity: 0,
       roughness: 1, metalness: 0, color: 0xcdc2ad });
+    lampPool(mat);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     m.rotation.x = -Math.PI / 2;
     m.position.y = y;
@@ -182,6 +207,7 @@ export function buildRingerGround(stage, tuning, opts) {
   if (lot) {
     /* m3 step 11, B8: her chalk stroke laid along the ring, an integer repeat round it, rebuilt per ring size so it is never stretched */
     const stroke = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, opacity: 0, roughness: 1, metalness: 0, color: 0xcdc2ad });
+    lampPool(stroke);
     ring = new THREE.Mesh(chalkStrip(ringR), stroke);
     ring.position.y = 0.0012;
     ring.receiveShadow = stage.tier.shadows !== 'off';
@@ -195,7 +221,7 @@ export function buildRingerGround(stage, tuning, opts) {
     // the cross's arms reach a little past the outer mibs of the lay (three spacings each way)
     const span = 6 * tuning.ringer.crossSpacing + 0.05;
     const crossW = span * CROSS_R2.sizePx / (2 * CROSS_R2.armPx);
-    cross = decal('env/cross_marker_r2.png', crossW, crossW, 0.0010, 0.5);
+    cross = decal('env/cross_marker_r2.png', crossW, crossW, 0.0010, 0.13);   // chalk dust under the lay, not a board
     // the lag line beyond the far arc of the first view (the player's taw starts at +z), 2.4 m across the lane
     lag = decal('env/lag_line_r2.png', 2 * LAG_R2.widthPx * CHALK_STRIP.lineM / CHALK_STRIP.linePx, CHALK_STRIP.bandM, 0.0010, 0.7, 2);
   }
@@ -207,6 +233,7 @@ export function buildRingerGround(stage, tuning, opts) {
    */
   function dress(radius, formation) {
     /* rebuilt, never scaled: a scaled ring stretched its line and its grain with the ring */
+    pool.c.set(-0.05 * radius, -0.05 * radius); pool.r.value = radius;
     if (dressedR !== radius) {
       dressedR = radius;
       line.geometry.dispose();

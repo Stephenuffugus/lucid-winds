@@ -40,8 +40,8 @@
  *    the effect the whole input scheme exists to give the player.
  */
 import RAPIER from '../../lib/rapier.js';
-import { len2, len3 } from './dmath.js?v=20261209a';
-import { bodySpec } from './marbleBody.js?v=20261209a';
+import { len2, len3 } from './dmath.js?v=20261231a';
+import { bodySpec } from './marbleBody.js?v=20261231a';
 
 let _ready = false;
 
@@ -79,7 +79,7 @@ export function createWorld(tuning, opts) {
   return {
     rapier: world,
     tuning,
-    queue: new RAPIER.EventQueue(true),
+    queue: new RAPIER.EventQueue(true), _touches: [],
     marbles: new Map(),      // id -> marble record
     byCollider: new Map(),   // collider handle -> marble id
     statics: new Map(),      // collider handle -> {kind, normal, rollingMu}
@@ -288,6 +288,109 @@ export function place(W, id, pos, opts) {
 }
 
 /**
+ * ⛔ NO TIME IS LOST AT A TOUCH (31 Dec). Rapier parks a fast or spinning marble at the moment it touches the floor and throws the rest
+ * of that step away: a spun shooter lost nine tenths of its first step and a landing about half of one, a stutter you can see. So a
+ * marble that moved less than its speed says is given the rest of its way, where the way is clear.
+ * The two of a click (`done`) are paid too, the front one first; any other change of speed is a knock that answers for itself.
+ */
+function payLostTime(W, from, dt, done) {
+  if (done) { payOne(W, done.a, dt, true); payOne(W, done.b, dt, true); payOne(W, done.a, dt, true); }   // the one behind waits for the one in front
+  for (const q of from) if (!done || (q !== done.a && q !== done.b)) payOne(W, q, dt, false);
+}
+
+function payOne(W, q, dt, clicked) {
+  const tun = W.tuning.physics, m = W.marbles.get(q.id);
+  if (m.body.isSleeping()) return;
+  const v = m.body.linvel(), sp = len2(v.x, v.z);
+  if (sp < tun.lostTimeAbove || (!clicked && len2(v.x - q.vx, v.z - q.vz) > tun.lostTimeSame * sp)) return;   // some other knock answers for itself
+  const p = m.body.translation();
+  const lost = 1 - ((p.x - q.px) * v.x + (p.z - q.pz) * v.z) / (sp * sp * dt);
+  if (lost <= tun.lostTimeSlack) return;
+  const go = lost < 1 ? lost : 1, dx = v.x * dt * go, dz = v.z * dt * go;
+  if (clearWay(W, m, p, dx, dz)) m.body.setTranslation({ x: p.x + dx, y: p.y, z: p.z + dz }, false);
+}
+
+/**
+ * The first click still to come in the time `left`, or null when no fast marble meets another in it. Closed form. `done` is the pair that
+ * stands touching already and is answered in the coming part, so it is passed over.
+ */
+function nextClick(W, from, left, done) {
+  const tun = W.tuning.physics, least = tun.clickCutMin * W.dt;
+  if (left < 2 * least) return null;
+  let at = left, a0 = null, b0 = null;
+  for (let i = 0; i < from.length; i++) for (let j = i + 1; j < from.length; j++) {
+    const a = from[i], b = from[j], wx = b.vx - a.vx, wy = b.vy - a.vy, wz = b.vz - a.vz, w2 = wx * wx + wy * wy + wz * wz;
+    if (w2 < tun.clickCutAbove * tun.clickCutAbove || (done && done.a.id === a.id && done.b.id === b.id)) continue;
+    const x = b.px - a.px, y = b.py - a.py, z = b.pz - a.pz, near = x * wx + y * wy + z * wz;
+    if (near >= 0) continue;
+    const R = W.marbles.get(a.id).spec.radius + W.marbles.get(b.id).spec.radius, c = x * x + y * y + z * z - R * R;
+    const disc = near * near - w2 * c;
+    if (c <= 0 || disc <= 0) continue;
+    const t = (-near - Math.sqrt(disc)) / w2;
+    if (t < at) { at = t; a0 = a; b0 = b; }
+  }
+  if (!a0) return null;
+  return { dt: at < least ? least : at > left - least ? left - least : at, a: a0, b: b0 };
+}
+
+/**
+ * A click falls between two steps, and Rapier parks the marble there. So the step is cut at every click it holds (clickCuts at most): each
+ * part ends where two marbles touch, the next one answers them and is walked in full. All the parts together are one step of the clock.
+ */
+function stepByClicks(W, pre, take) {
+  let left = W.dt, from = pre, done = touching(W, pre);
+  for (let cuts = W.tuning.physics.clickCuts; ; cuts--) {
+    const hit = cuts > 0 ? nextClick(W, from, left, done) : null, dt = hit ? hit.dt : left;
+    W.rapier.timestep = dt;
+    W.rapier.step(W.queue);
+    W.queue.drainCollisionEvents(take);
+    payLostTime(W, from, dt, done);
+    if (!hit) break;
+    left -= dt;
+    from = whereAll(W, []);
+    done = { a: from.find(q => q.id === hit.a.id), b: from.find(q => q.id === hit.b.id) };
+  }
+  W.rapier.timestep = W.dt;
+}
+
+/** Two marbles that stand touching and still close on each other: their click fell on the very end of the last step. */
+function touching(W, from) {
+  const least = W.tuning.physics.clickCutAbove;
+  for (let i = 0; i < from.length; i++) for (let j = i + 1; j < from.length; j++) {
+    const a = from[i], b = from[j], x = b.px - a.px, y = b.py - a.py, z = b.pz - a.pz, gap = len3(x, y, z);
+    if (gap > W.marbles.get(a.id).spec.radius + W.marbles.get(b.id).spec.radius) continue;
+    if (x * (b.vx - a.vx) + y * (b.vy - a.vy) + z * (b.vz - a.vz) < -least * gap) return { a, b };
+  }
+  return null;
+}
+
+/** Where every marble is and how it moves, written into `out`. */
+function whereAll(W, out) {
+  out.length = 0;
+  for (const m of W.marbles.values()) {
+    const p = m.body.translation(), v = m.body.linvel();
+    out.push({ id: m.id, px: p.x, py: p.y, pz: p.z, vx: v.x, vy: v.y, vz: v.z });
+  }
+  return out;
+}
+
+/** Is the way from `p` along (dx, dz) free of every other marble and every statue? */
+function clearWay(W, m, p, dx, dz) {
+  const L = len2(dx, dz), ux = dx / L, uz = dz / L, r = m.spec.radius;
+  for (const o of W.marbles.values()) {
+    if (o === m) continue;
+    const c = o.body.translation(), ox = c.x - p.x, oy = c.y - p.y, oz = c.z - p.z;
+    let t = ox * ux + oz * uz;
+    if (t <= 0) continue;                       // behind: moving on only opens the gap
+    if (t > L) t = L;
+    if (len3(ox - ux * t, oy, oz - uz * t) < r + o.spec.radius) return false;
+  }
+  if (!W.statues || !W.statues.length) return true;
+  return !W.rapier.castShape(p, m.body.rotation(), { x: dx, y: 0, z: dz }, m.collider.shape, 0, 1, true, undefined, undefined, m.collider, m.body,
+    c => !W.byCollider.has(c.handle) && !W.statics.has(c.handle));
+}
+
+/**
  * One fixed step. Order matters and is the order of the three scars at the top:
  * reset forces, apply rolling resistance, step, read events, keep the sleep book.
  */
@@ -298,12 +401,7 @@ export function step(W) {
   W.events.length = 0;
 
   // pre step state: a closing speed is measured before the solver has answered it
-  const pre = W._pre;
-  pre.length = 0;
-  for (const m of W.marbles.values()) {
-    const p = m.body.translation(), v = m.body.linvel();
-    pre.push({ id: m.id, px: p.x, py: p.y, pz: p.z, vx: v.x, vy: v.y, vz: v.z });
-  }
+  const pre = whereAll(W, W._pre);
 
   for (const m of W.marbles.values()) {
     const body = m.body;
@@ -355,7 +453,14 @@ export function step(W) {
       const cap = slip * mass / (3.5 * dt);
       const fmag = Math.min(kinMu * load, cap);
       const fx = -(ux / slip) * fmag, fy = -(uy / slip) * fmag, fz = -(uz / slip) * fmag;
-      body.addForce({ x: fx, y: 0, z: fz }, true);
+      /* ⛔ THE FLOOR NEVER SPEEDS A MARBLE UP (31 Dec). True Coulomb friction turns left over spin into speed: a shooter that has just
+       * given its speed away in a click was pushed on again by its own roll (1.04 to 1.27 m/s), a topped shot left faster than it was
+       * flicked and a low one came back at the player. Each is real and each reads as a marble that changes its mind. So the push
+       * may turn a marble and slow it, never add to the speed it has; the spin still pays the whole torque and dies on the dirt. */
+      let px = fx, pz = fz;
+      const was = len2(v.x, v.z), gx = v.x + (fx / mass) * dt, gz = v.z + (fz / mass) * dt, now = len2(gx, gz);
+      if (now > was) { const k0 = was / now; px = ((gx * k0 - v.x) * mass) / dt; pz = ((gz * k0 - v.z) * mass) / dt; }
+      body.addForce({ x: px, y: 0, z: pz }, true);
       // the same force at the patch is a torque about the centre
       const k = dt / inertia;
       w.x += (rcy * fz - rcz * fy) * k;
@@ -392,11 +497,17 @@ export function step(W) {
     pushSpin(m, dt);
   }
 
-  W.rapier.step(W.queue);
+  const touches = W._touches;
+  touches.length = 0;
+  const take = (h1, h2, started) => { touches.push(h1, h2, started); };
+  // the AI's coarse guess is never drawn, and its aim is tuned as it is
+  if (dt <= tun.fixedStep) stepByClicks(W, pre, take);
+  else { W.rapier.step(W.queue); W.queue.drainCollisionEvents(take); }
 
   const byId = new Map();
   for (const p of pre) byId.set(p.id, p);
-  W.queue.drainCollisionEvents((h1, h2, started) => {
+  for (let i = 0; i < touches.length; i += 3) {
+    const h1 = touches[i], h2 = touches[i + 1], started = touches[i + 2];
     const a = W.byCollider.get(h1);
     const b = W.byCollider.get(h2);
     const sa = W.statics.get(h1);
@@ -425,17 +536,17 @@ export function step(W) {
           });
         }
       }
-      return;
+      continue;
     }
 
     if (a != null && b != null && started) {
       // two spheres: the centre line IS the contact normal, exactly, and it is
       // known from the positions before the step, which is what closing speed wants
       const pa = byId.get(a), pb = byId.get(b);
-      if (!pa || !pb) return;
+      if (!pa || !pb) continue;
       const dx = pb.px - pa.px, dy = pb.py - pa.py, dz = pb.pz - pa.pz;
       const L = len3(dx, dy, dz);
-      if (L < 1e-9) return;
+      if (L < 1e-9) continue;
       const nx = dx / L, ny = dy / L, nz = dz / L;
       const rx = pa.vx - pb.vx, ry = pa.vy - pb.vy, rz = pa.vz - pb.vz;
       const closing = rx * nx + ry * ny + rz * nz;
@@ -448,7 +559,7 @@ export function step(W) {
         t: W.t
       });
     }
-  });
+  }
 
   // the sleep book. A marble counts as at rest when Rapier has parked it, or
   // when it is under both thresholds; rolling couples spin to speed, so a marble
@@ -563,7 +674,7 @@ export function restore(bytes, tuning) {
   const world = RAPIER.World.restoreSnapshot(bytes.subarray(4 + hl));
   world.timestep = tuning.physics.fixedStep;
   const W = {
-    rapier: world, tuning, queue: new RAPIER.EventQueue(true),
+    rapier: world, tuning, _touches: [], queue: new RAPIER.EventQueue(true),
     marbles: new Map(), byCollider: new Map(), statics: new Map(), events: [],
     ringRadius: meta.ringRadius, t: meta.t, shotT: meta.shotT, steps: meta.steps,
     nextId: meta.nextId, restedFor: meta.restedFor, dt: tuning.physics.fixedStep, _pre: []

@@ -21,14 +21,14 @@
  * `{batch:true}` takes a fixed small N and a shorter marble time cap and no
  * wall clock deadline at all.
  */
-import { snapshot, restore, disposeWorld, impulse, step, atRest, specOf, positionOf, ringDistance, removeMarble, setTimestep } from '../core/physics.js?v=20261209a';
-import { aimToImpulse, makeAim, dirFromDeg, powerForSpeed } from '../core/snap.js?v=20261209a';
-import { atan, atan2, clamp, len2, DEG } from '../core/dmath.js?v=20261209a';
+import { snapshot, restore, disposeWorld, impulse, step, atRest, specOf, positionOf, ringDistance, removeMarble, setTimestep } from '../core/physics.js?v=20261231a';
+import { aimToImpulse, makeAim, dirFromDeg, powerForSpeed } from '../core/snap.js?v=20261231a';
+import { atan, atan2, clamp, len2, DEG } from '../core/dmath.js?v=20261231a';
 
 /** m3 step 9: the hand's error at this ring: a window of one mib's width from the ring's edge at the ring's hit rate for the tier (tuning ringer.ringTune), never tighter than the table; a ring with no rates plays the table */
-function noiseFor(W, T, level) {
+function noiseFor(W, T, level, ownRate) {
   const cfg = T.ai, base = cfg.noiseDeg[level] == null ? cfg.noiseDeg.rookie : cfg.noiseDeg[level];
-  const rates = T.snap.aiHitRate, rate = rates && (rates[level] == null ? rates.rookie : rates[level]);
+  const rates = T.snap.aiHitRate, rate = ownRate || (rates && (rates[level] == null ? rates.rookie : rates[level]));
   if (!rate || !W.ringRadius) return base;
   return Math.max(base, atan(T.diameterMm.mib / 1000 / W.ringRadius) / DEG / rate);
 }
@@ -49,7 +49,7 @@ export function plan(W, opts) {
   let N = batch ? cfg.batch.candidates : (cfg.candidates[opts.difficulty] || cfg.candidates.rookie);
   if (!batch && opts.quality === 'low') N = Math.max(2, Math.floor(N / cfg.lowQualityDivisor));
   const marbleSeconds = batch ? cfg.batch.marbleSeconds : cfg.candidateMarbleSeconds;
-  const noiseDeg = noiseFor(W, T, opts.difficulty);
+  const noiseDeg = noiseFor(W, T, opts.difficulty, opts.hitRate);   // hitRate: a new player's first matches only (tuning ringer.firstMatches)
   const pct = cfg.percentile[opts.difficulty] == null ? cfg.percentile.rookie : cfg.percentile[opts.difficulty];
 
   const bytes = snapshot(W);

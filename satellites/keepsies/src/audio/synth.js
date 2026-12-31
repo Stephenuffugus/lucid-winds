@@ -110,7 +110,7 @@ function impactInto(c, bus, hit, when) {
 
   const energy = Math.min(1, speed / 4.0);
   const t0 = when;
-  const pitch = a.referenceDiameterMm / Math.max(4, hit.diameterMm);
+  const pitch = a.referenceDiameterMm / Math.max(4, hit.otherMm ? (hit.diameterMm + hit.otherMm) / 2 : hit.diameterMm);
   const seed = hit.seed == null ? 0.5 : hit.seed;
   const detune = 1 + (seed - 0.5) * (a.detuneCents / 1200) * 2;
 
@@ -130,6 +130,19 @@ function impactInto(c, bus, hit, when) {
   ng.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.012 + bank.decay * 0.08);
   nz.connect(bp); bp.connect(ng); ng.connect(g);
   nz.start(t0); nz.stop(t0 + 0.25);
+  // glass on glass: a hard tick in front of the ring, a few thousandths of a second long, sharper the harder the hit
+  if (hit.otherMm && !hit.surface) {
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = (2600 + 3800 * energy) * pitch;
+    const tg = c.createGain();
+    tg.gain.setValueAtTime(0.0001, t0);
+    tg.gain.linearRampToValueAtTime(0.5 + 0.9 * energy + 1.5 * energy * energy, t0 + 0.0012);
+    tg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.006 + 0.008 * energy);
+    const tk = c.createBufferSource();
+    tk.buffer = noiseBuffer(c);
+    tk.connect(hp); hp.connect(tg); tg.connect(g);
+    tk.start(t0); tk.stop(t0 + 0.05);
+  }
 
   // the body: a few high Q modes, slightly inharmonic, so it is a marble not a bell
   let made = 0;
@@ -177,9 +190,11 @@ export function playContacts(events, lookup) {
   for (const e of events) {
     const m = lookup(e.a);
     if (!m) continue;
+    const o = e.b != null ? lookup(e.b) : null;
     impact({
       material: m.materialClass,
       diameterMm: m.diameterMm,
+      otherMm: o ? o.diameterMm : 0,
       relSpeed: e.relSpeed,
       surface: e.surface,
       seed: ((e.a * 2654435761 + (e.b || 0) * 40503 + Math.round(e.t * 1000)) >>> 8 & 1023) / 1023

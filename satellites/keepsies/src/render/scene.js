@@ -15,8 +15,8 @@
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from '../../lib/environments/RoomEnvironment.js';
-import { renderScale } from './quality.js?v=20261209a';
-import { art } from './art.js?v=20261209a';
+import { renderScale } from './quality.js?v=20261231a';
+import { art } from './art.js?v=20261231a';
 
 /**
  * @typedef {{update:(dt:number)=>void, getRay:(pose?:object)=>{origin:object,dir:object},
@@ -60,8 +60,8 @@ export function createStage(canvas, tuning, tier) {
      -z, the lamp at (-x, -z) projects upper left in that view, and the shadows fall toward the shooter and right. It is the ONLY shadow caster. The lamp, the panorama's
      lamp and the environment are fixed in the world: the camera orbits under them and they never move. The
      fill is neutral dusk and casts nothing. */
-  scene.add(new THREE.HemisphereLight(0xc9d0dc, 0x2a2119, 0.8));
-  const key = new THREE.DirectionalLight(0xffcf96, 2.3);
+  scene.add(new THREE.HemisphereLight(0xa9b2e0, 0x2a2440, 0.72));   // the dusk: indigo from above, so what the lamp misses is never grey
+  const key = new THREE.DirectionalLight(0xffc27a, 2.7);
   const KEY_EL = 35 * Math.PI / 180, KEY_AZ = 1.25 * Math.PI;
   key.position.set(Math.sin(KEY_AZ) * Math.cos(KEY_EL) * 4, Math.sin(KEY_EL) * 4, Math.cos(KEY_AZ) * Math.cos(KEY_EL) * 4);
   if (tier.shadows !== 'off') {
@@ -167,6 +167,41 @@ export function drawInset(stage, camera, rect) {
 }
 
 /**
+ * The hit lens: the same scene from marble height, drawn once into a small target and laid on the frame as a
+ * round glass with a chalk hairline that falls to dusk at its rim (a square inset read as a window on a call).
+ * The target is written in the screen's own encoding, so the lens shows the dirt exactly as the frame does.
+ */
+export function createLens(tier) {
+  const rt = new THREE.WebGLRenderTarget(256, 256, { depthBuffer: true, samples: tier && tier.name !== 'low' ? 4 : 0 });
+  rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, fog: false,
+    uniforms: { uMap: { value: rt.texture } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D uMap; varying vec2 vUv; void main(){ vec2 p = vUv * 2.0 - 1.0; float d = length(p);'
+      + ' vec3 c = texture2D(uMap, vUv).rgb;'
+      + ' c = mix(c, c * vec3(0.34, 0.36, 0.62), smoothstep(0.60, 0.97, d) * 0.8);'
+      + ' float ring = smoothstep(0.945, 0.958, d) * (1.0 - smoothstep(0.978, 0.992, d));'
+      + ' c = mix(c, vec3(0.91, 0.86, 0.78), ring * 0.8);'
+      + ' gl_FragColor = vec4(c, 1.0 - smoothstep(0.982, 1.0, d)); }' });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(quad);
+  return { rt, scene, cam: new THREE.Camera(), size: 0 };
+}
+export function drawLens(stage, camera, rect, lens) {
+  const r = stage.renderer, px = Math.max(8, Math.round(rect.size * r.getPixelRatio()));
+  if (lens.size !== px) { lens.rt.setSize(px, px); lens.size = px; }
+  r.setRenderTarget(lens.rt); r.clear(); r.render(stage.scene, camera); r.setRenderTarget(null);
+  const H = stage.height, ac = r.autoClear;
+  r.autoClear = false;
+  r.setViewport(rect.left, H - rect.top - rect.size, rect.size, rect.size);
+  r.render(lens.scene, lens.cam);
+  r.setViewport(0, 0, stage.width, H);
+  r.autoClear = ac;
+}
+
+/**
  * Draw somebody else's scene through the SAME renderer. A second WebGL context
  * on a phone is a second GPU allocation, and the inspect turntable is one marble.
  */
@@ -220,11 +255,15 @@ export function createOrbitRig(stage, opts) {
       const k = 1 - Math.pow(1 - state.damping, Math.max(1, dt * 60));
       state.azimuth += (state.wantAzimuth - state.azimuth) * k;
       state.distance += (state.wantDistance - state.distance) * k;
-      /* m3 step 8: the watch frame's look point and height ease too, over about half a second */
-      if (state.wantTarget || state.wantElevation != null) {
-        const kw = 1 - Math.pow(1 - 0.12, Math.max(1, dt * 60));
-        if (state.wantTarget) { state.target.x += (state.wantTarget.x - state.target.x) * kw; state.target.z += (state.wantTarget.z - state.target.z) * kw; }
-        if (state.wantElevation != null) state.elevationDeg += (state.wantElevation - state.elevationDeg) * kw;
+      /* the one glide of a shot: a set length, slow at both ends, so it never starts or stops with a jerk */
+      if (state.glide) {
+        const g = state.glide;
+        g.at += dt;
+        const u = Math.min(1, g.at / g.seconds), s = u * u * u * (u * (6 * u - 15) + 10);
+        state.target.x = g.from.x + (g.to.x - g.from.x) * s; state.target.z = g.from.z + (g.to.z - g.from.z) * s;
+        state.elevationDeg = g.from.elevationDeg + (g.to.elevationDeg - g.from.elevationDeg) * s;
+        state.distance = state.wantDistance = g.from.distance + (g.to.distance - g.from.distance) * s;
+        if (u >= 1) state.glide = null;
       }
       /* m3 step 2: a frame that turns about the shooter keeps its look point on the eased azimuth, not the wanted one */
       if (state.pivot) { state.target.x = state.pivot.x - state.pivot.look * Math.sin(state.azimuth); state.target.z = state.pivot.z - state.pivot.look * Math.cos(state.azimuth); }
@@ -271,8 +310,13 @@ export function createOrbitRig(stage, opts) {
         visible: v.z < 1
       };
     },
-    setTarget(x, y, z) { state.pivot = null; state.wantTarget = null; state.wantElevation = null; state.target.set(x, y, z); },
+    setTarget(x, y, z) { state.pivot = null; state.target.set(x, y, z); },
     setFov(v) { if (v && cam.fov !== v) { cam.fov = v; cam.updateProjectionMatrix(); } },
+    /** Move once to a frame over so many seconds. Anything that sets `state.glide` to null stops it where it is. */
+    glideTo(to, seconds) {
+      state.pivot = null;
+      state.glide = { at: 0, seconds, to, from: { x: state.target.x, z: state.target.z, elevationDeg: state.elevationDeg, distance: state.distance } };
+    },
     /** Forget the player's orbit and pinch. Called on the turn-change cut. */
     resetUser() { state.userAz = 0; state.userZoom = 1; },
     /** The drawing surface in CSS pixels, so callers can ask if a point is on it. */

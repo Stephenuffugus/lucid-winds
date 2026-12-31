@@ -25,8 +25,8 @@
  * carries `touch-action: none` and `user-select: none`, and the brace takes
  * setPointerCapture, or the snap never arrives at all.
  */
-import { clamp, len2, DEG } from '../core/dmath.js?v=20261209a';
-import { makeAim } from '../core/snap.js?v=20261209a';
+import { clamp, len2, DEG } from '../core/dmath.js?v=20261231a';
+import { makeAim } from '../core/snap.js?v=20261231a';
 
 /** A CSS pixel is about 0.264 mm of real glass, and that is already device
  *  independent: devicePixelRatio would count the same thing twice. */
@@ -202,7 +202,7 @@ export function createKnuckle(canvas, tuning, hooks) {
     // your thumb was SITTING on the marble is the contact, which is also what it
     // means in the dirt.
     const p = anchor;
-    /* m3 step 3: read against the spin ring, 0.6 of the circle, with a dead zone: near the middle is a centre ball */
+    /* m3 step 3: read against the spin ring with a dead zone: the inner half of the circle is a centre ball (snap.spinRadiusFrac, spinDeadZone) */
     const R = taw.spinR || taw.r, dz = T.spinDeadZone || 0;
     let ox = (p.x - taw.x) / R;
     let oy = -(p.y - taw.y) / R;
@@ -530,7 +530,9 @@ export function createKnuckle(canvas, tuning, hooks) {
       warmed: S.warmed,
       knuckledDown: S.secondFinger,
       handedness: S.handedness,
-      samples: S.samples.length
+      samples: S.samples.length,
+      // the spin this thumb would give if it flicked now, read as the release reads it: the marble shows it before the shot
+      offset: S.active ? contactOffset({ x: S.downX, y: S.downY }, hooks.taw()) : { x: 0, y: 0 }
     };
   }
 

@@ -18,19 +18,19 @@ import {
   createWorld, disposeWorld, addSurface, addMarble, removeMarble, impulse, place,
   step, atRest, specOf, positionOf, velocityOf, ringDistance, resolved,
   snapshot, restore, setTimestep, addStatue, removeStatue
-} from '../core/physics.js?v=20261209a';
-import { SHAPES, legal, aiPlacement, blocks, legalSpots } from '../core/statues.js?v=20261209a';
-import { makeStreams, makeRng } from '../core/rng.js?v=20261209a';
-import { aimToImpulse, makeAim, dirFromDeg, powerForSpeed } from '../core/snap.js?v=20261209a';
-import { STARTER_ENTRIES, CROSS_MIX } from '../core/marbleBody.js?v=20261209a';
-import { sin, cos, atan2, len2, clamp, DEG } from '../core/dmath.js?v=20261209a';
-import { frameFor, watchFor } from '../core/framing.js?v=20261209a';
+} from '../core/physics.js?v=20261231a';
+import { SHAPES, legal, aiPlacement, blocks, legalSpots } from '../core/statues.js?v=20261231a';
+import { makeStreams, makeRng } from '../core/rng.js?v=20261231a';
+import { aimToImpulse, makeAim, dirFromDeg, powerForSpeed } from '../core/snap.js?v=20261231a';
+import { STARTER_ENTRIES, CROSS_MIX } from '../core/marbleBody.js?v=20261231a';
+import { sin, cos, atan2, len2, clamp, DEG } from '../core/dmath.js?v=20261231a';
+import { frameFor, watchFor } from '../core/framing.js?v=20261231a';
 import {
   createMatch, skipLag, resolveLag, mayPlace, placeTaw, fireShot, resolveShot,
   summary, edgePosition, PHASE, DEFAULT_HOUSE_RULES, moveStatueTurn
-} from '../core/rules-ringer.js?v=20261209a';
-import { plan } from './ai.js?v=20261209a';
-import { detect as detectTechniques } from '../core/techniques.js?v=20261209a';
+} from '../core/rules-ringer.js?v=20261231a';
+import { plan } from './ai.js?v=20261231a';
+import { detect as detectTechniques } from '../core/techniques.js?v=20261231a';
 
 const RING_FT = { 5: '5ft', 7: '7ft', 10: '10ft', 13: '13ft' };
 
@@ -83,7 +83,7 @@ export const FORMATION_NAMES = Object.keys(FORMATIONS);
 /**
  * @param {{tuning:object, seed:number, houseRules?:object,
  *   players:{name:string, ai:string|null, tawEntry:string}[],
- *   hooks?:object}} setup
+ *   aiHitRate?:number, hooks?:object}} setup
  */
 export function createRinger(setup) {
   const hooks = setup.hooks || {};
@@ -360,7 +360,7 @@ export function createRinger(setup) {
     G.aiThinking = true;
     const res = plan(W, Object.assign({
       difficulty: p.ai, taw: shooterTaw().id, mibs: liveMibs().map(m => m.id),
-      rng: rng.ai, tuning: T
+      rng: rng.ai, tuning: T, hitRate: setup.aiHitRate
     }, opts || {}));
     G.aiThinking = false;
     /* step 10: when one of ITS OWN statues stands in its best shot, the AI spends the turn moving it, up to two
@@ -438,24 +438,39 @@ export function createRinger(setup) {
     /* m3 step 4: the camera never follows a shot. It holds while the shot plays, and the turn's cut still lands (main.js calls this
        every frame; TOP DOWN and the statues' view set absolute values after it, so nothing accumulates) */
     if (G.simulating && !snap) {
-      /* m3 step 8: the watch frame, fixed once as the shot starts: the same facing, eased up and back; a tap (main.js) stops the ease where it is */
-      if (!rig.state.watching) {
-        rig.state.watching = true;
-        const tw = shooterTaw();
-        if (!rig.state.watchSkip && W.marbles.has(tw.id)) {
+      /* m3 step 8: the watch frame, the same facing eased up and back; a tap (main.js) stops the ease where it is.
+         ⛔ It waits for the click (31 Dec 2026). Set as the shot started, it pulled back at eleven metres a second while the marble was still running in, so
+         the marble looked slow on the glass, and it was still moving as the glass met. Now the aim frame stands dead still through the roll and the hit, and
+         a moment after the first click it glides once. A shot that touches nothing glides when it has passed the last marble or has nearly stopped. */
+      const st = rig.state, tw = shooterTaw(), here = W.marbles.has(tw.id), C = T.render.ringerCam;
+      if (!st.watching) {
+        st.watching = true; st.watchGone = false; st.clickStep = -1; st.glide = null;
+        st.wantDistance = st.distance; st.wantAzimuth = st.azimuth;
+        st.watchFrame = null;
+        if (here) {
           const q = positionOf(W, tw.id), vq = rig.viewport, az = rig.state.azimuth + Math.PI;
           let range = 0, n = 0;
           for (const m of liveMibs()) { const p = positionOf(W, m.id), along = (p.x - q.x) * Math.sin(az) + (p.z - q.z) * Math.cos(az); if (along > 0) { range += along; n++; } }
           const w = watchFor({ tawX: q.x, tawZ: q.z, az, range: n ? range / n : ringRadius, ringR: ringRadius, vh: vq && vq.h, aspect: vq && vq.h ? vq.w / vq.h : 0.56 }, T.render.ringerCam);
-          rig.state.pivot = null;
-          rig.state.wantTarget = { x: w.tx, z: w.tz };
-          rig.state.wantElevation = w.elevation;
-          rig.state.wantDistance = w.distance;
+          st.pivot = null;
+          st.watchFrame = { tx: w.tx, tz: w.tz, elevation: w.elevation, distance: w.distance, fromX: q.x, fromZ: q.z, az };
         }
       }
+      if (st.watchGone || st.watchSkip || !st.watchFrame) return;
+      let go = !here;
+      if (G.firstStruckUid) {
+        if (st.clickStep < 0) st.clickStep = W.steps;
+        go = go || (W.steps - st.clickStep) * T.physics.fixedStep >= C.watchAfterClick;
+      } else if (here) {
+        const w = st.watchFrame, sx = Math.sin(w.az), cz = Math.cos(w.az), q = positionOf(W, tw.id), v = velocityOf(W, tw.id), far = (q.x - w.fromX) * sx + (q.z - w.fromZ) * cz;
+        let ahead = false;
+        for (const m of liveMibs()) { const p = positionOf(W, m.id); if ((p.x - w.fromX) * sx + (p.z - w.fromZ) * cz > far - C.watchPassed) { ahead = true; break; } }
+        go = !ahead || (far > C.watchPassed && len2(v.x, v.z) < C.watchMissSpeed);
+      }
+      if (go) { st.watchGone = true; const w = st.watchFrame; rig.glideTo({ x: w.tx, z: w.tz, elevationDeg: w.elevation, distance: w.distance }, C.watchEase); }
       return;
     }
-    rig.state.watching = false; rig.state.watchSkip = false;
+    rig.state.watching = false; rig.state.watchSkip = false; rig.state.glide = null;
     const taw = shooterTaw();
     if (!W.marbles.has(taw.id)) return;
     const tp = positionOf(W, taw.id);

@@ -6,18 +6,19 @@
 <meta name="theme-color" content="#0d100c">
 <meta name="description" content="Snap real marbles for keeps in the playground game and a marble battle arena, and risk the most beautiful thing you own.">
 <title>Keepsies</title>
-<link rel="manifest" href="manifest.webmanifest?v=20261209a">
-<link rel="icon" href="icon-192.png?v=20261209a">
-<link rel="apple-touch-icon" href="icon-192.png?v=20261209a">
+<link rel="manifest" href="manifest.webmanifest?v=20261231a">
+<link rel="icon" href="icon-192.png?v=20261231a">
+<link rel="apple-touch-icon" href="icon-192.png?v=20261231a">
 <style>
 :root{
-  --dirt:#4a3f31; --bg:#0d100c; --chalk:#e8dcc8; --brass:#c8a84b;
-  --glass:#9fc9e8; --muted:#98a086; --sb:env(safe-area-inset-bottom,0px);
+  --dirt:#806b50; --bg:#14162b; --chalk:#e8dcc8; --brass:#e0b060;
+  --indigo:#2a2f5c; --slate:#46506e; --rose:#d8664a;
+  --glass:#9fc9e8; --muted:#a3a6bd; --sb:env(safe-area-inset-bottom,0px);
   --st:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--chalk);overflow:hidden;
-  font-family:ui-rounded,"Avenir Next",Avenir,Corbel,"Segoe UI",system-ui,sans-serif;
+  font-family:"Roboto Condensed","Avenir Next Condensed","Arial Narrow",sans-serif-condensed,"Helvetica Neue",Arial,sans-serif;
   font-size:16px;line-height:1.45;overscroll-behavior:none}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;
   touch-action:none;user-select:none;-webkit-user-select:none}
@@ -25,7 +26,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--chalk);overflow:
 
 .veil{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;
   align-items:center;gap:16px;padding:24px calc(20px + env(safe-area-inset-left,0px)) calc(24px + var(--sb));
-  background:radial-gradient(120% 90% at 50% 30%,rgba(13,16,12,.74),rgba(13,16,12,.96));
+  background:radial-gradient(120% 90% at 50% 30%,rgba(20,22,43,.74),rgba(20,22,43,.96));
   text-align:center;overflow-y:auto}
 /* ⛔ A CENTRED FLEX COLUMN THAT SCROLLS EATS ITS OWN TOP. Once the collection's
    grid grew past the screen, `justify-content:center` pushed the heading off the
@@ -56,11 +57,58 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--chalk);overflow:
    the words when a card opened under it; while the rules or the snap card is open, the soundtrack's own pieces wait out of sight */
 :is(#rulesCard,#snapCard):not([hidden])~:is(#sws-music-chip,#sws-music-pill,#sws-music-toast,#sws-music-card){display:none !important}
 h2{font-size:1.15rem;letter-spacing:.1em;text-transform:uppercase;margin:0;color:var(--brass)}
-button{font:inherit;color:var(--bg);background:var(--brass);border:0;border-radius:10px;
-  min-height:56px;min-width:200px;padding:0 26px;font-size:1.05rem;letter-spacing:.12em;
-  text-transform:uppercase;cursor:pointer}
-button.quiet{background:transparent;color:var(--muted);border:1px solid rgba(152,160,134,.5);
-  min-height:48px;min-width:180px;font-size:.9rem}
+/* TIN AND SLATE: the one loud button is the lid of the tin (lamp amber, stamped, a dark lip under it); the quiet ones are slate with a chalk hairline */
+button{font:inherit;color:var(--bg);background:var(--brass);border:0;border-radius:7px;
+  min-height:56px;min-width:200px;padding:0 26px;font-size:1.05rem;font-weight:700;letter-spacing:.2em;
+  text-transform:uppercase;cursor:pointer;box-shadow:0 3px 0 #9a6f2c}
+button.quiet{background:rgba(26,29,58,.62);color:var(--chalk);border:1px solid rgba(232,220,200,.34);
+  min-height:48px;min-width:180px;font-size:.9rem;font-weight:400;letter-spacing:.14em;box-shadow:none}
+/* CHALK HAND (render/paper.js): the strokes are drawn; the words stay as text for a reader, out of sight */
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chalkhand{display:block;max-width:100%;height:auto;margin:0 auto;color:var(--chalk);overflow:visible}
+/* THE TITLE IS THE PLACE: the lot at dusk, the name chalked on the sky, Play under the thumb */
+#title{background:#1a1d3a var(--title-up) center bottom/cover no-repeat;gap:8px;padding-top:calc(18px + var(--st))}
+#title>.studio{margin-top:2vh !important;color:rgba(232,220,200,.78);text-shadow:0 1px 8px rgba(20,22,43,.9)}
+#title .wordmark{font-size:1rem;line-height:1}
+#title .rules{max-width:17rem;font-size:.84rem;color:var(--chalk);text-shadow:0 1px 6px rgba(20,22,43,.95),0 0 14px rgba(20,22,43,.8)}
+.titleFoot{margin-top:auto !important;margin-bottom:0 !important;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:23rem}
+.titleFoot #play{width:100%;max-width:19rem;min-height:60px;font-size:1.2rem}
+.titleRow{display:flex;gap:10px;width:100%;justify-content:center}
+.titleRow button{flex:1 1 0;min-width:0;max-width:11.5rem;padding:0 8px;font-size:.74rem;letter-spacing:.1em;line-height:1.15;background:rgba(26,29,58,.8)}
+#title #wallet{color:rgba(232,220,200,.7);font-size:.7rem;text-shadow:0 1px 6px rgba(20,22,43,.9)}
+@media (orientation:landscape) and (max-height:560px){
+  #title{background-image:var(--title-side);align-items:flex-end;padding-right:calc(5vw + env(safe-area-inset-right,0px));gap:6px}
+  #title>.studio,#title .wordmark,#title .rules{width:min(46vw,26rem);text-align:center}
+  #title .rules{max-width:none}
+  .titleFoot{width:min(46vw,23rem)}
+  .titleFoot #play{min-height:56px}
+}
+/* THE RESULT IS A SCENE: what you knocked out stands in a row on a chalk line in the lamp's pool; the words come after, small */
+#results{background:#15172d var(--result-up) center top/cover no-repeat !important;gap:8px}
+#resultRow{position:relative;display:flex;justify-content:center;align-items:flex-end;width:100%;max-width:26rem;height:124px;padding-left:66px;margin-top:max(9vh,28px) !important}
+#resultRow img{width:114px;height:91px;margin-left:-66px;flex:0 0 auto;position:relative;z-index:1}
+#resultRow .chalkline{position:absolute;left:3%;right:3%;bottom:14px;height:6px;border-radius:3px;background:var(--chalk);opacity:.62;filter:url(#chalkGrain)}
+#results.fair .row.pot{display:none}
+#results #resultTitle{order:-1;margin-top:max(7vh,34px) !important}
+#results #resultRow{margin-top:auto !important}
+#results .card,#results .why{text-shadow:0 1px 5px rgba(20,22,43,.95)}
+#results #again{margin-top:10px !important}
+#results>*:last-child{margin-bottom:max(2vh,8px) !important}
+#resultRow.none{height:44px}
+#results h2{margin-top:4px}
+#results .card{border-image:none !important;border:0 !important;border-top:1px solid rgba(232,220,200,.3) !important;border-radius:0 !important;background:transparent !important;padding-top:10px;font-size:.86rem}
+#results .row{font-size:.84rem;margin:.22rem 0;color:rgba(232,220,200,.86)}
+@media (orientation:landscape) and (max-height:560px){
+  #results{background-image:var(--result-side) !important;display:grid;grid-template-columns:50% 1fr 1fr;grid-template-rows:auto 1fr auto auto;column-gap:10px;justify-items:center;row-gap:8px;padding-top:12px;padding-bottom:12px}
+  #results>*{margin-top:0 !important;margin-bottom:0 !important}
+  #results #resultTitle{grid-column:1;grid-row:1;order:0;margin-top:4px !important}
+  #results #resultRow{grid-column:1;grid-row:2 / span 3;align-self:end;height:104px;margin:0 0 5vh !important}
+  #results .card{grid-column:2 / span 2;grid-row:1 / span 2;align-self:start}
+  #results #again{grid-column:2 / span 2;grid-row:3;min-height:52px;margin-top:0 !important}
+  #results #toTitle{grid-column:2;grid-row:4;min-width:0;width:100%}
+  #results #shareMatch{grid-column:3;grid-row:4;min-width:0;width:100%;font-size:.72rem;padding:0 6px;margin-bottom:0 !important}
+  #title #wallet{margin-top:2px}
+}
 
 /* ---- match HUD. Text, bars and sockets only: it has to be drawable to a
        canvas texture in K5, so no CSS filters live here. ---- */
@@ -80,8 +128,8 @@ button .lbl,button .ic,button .hrIc{pointer-events:none}
 .chip{padding:0 8px;min-width:80px;letter-spacing:.03em}
 /* ⛔ PLAY AND BACK ARE ALWAYS ON THE SCREEN. Seven house rules and two stake strips outgrow a 667 px phone at
    some ring sizes, so the setup scrolls and its two buttons stick to the foot of the scroll, Play over Back */
-#setupGo{position:sticky;bottom:calc(70px + var(--sb));z-index:3;box-shadow:0 -10px 16px rgba(13,16,12,.85)}
-#setupBack{position:sticky;bottom:calc(12px + var(--sb));z-index:3;background:rgba(13,16,12,.96)}
+#setupGo{position:sticky;bottom:calc(70px + var(--sb));z-index:3;box-shadow:0 -10px 16px rgba(20,22,43,.85)}
+#setupBack{position:sticky;bottom:calc(12px + var(--sb));z-index:3;background:rgba(20,22,43,.96)}
 /* the plates are nine slices of her SVG: the corners keep their radius, the edges stretch */
 .chip{border-style:solid;border-width:1px;border-color:transparent;background:transparent;
   border-image:var(--hr-off) 24 fill / 10px stretch}
@@ -199,7 +247,7 @@ button .lbl,button .ic,button .hrIc{pointer-events:none}
 .stBadge{position:absolute;width:12px;height:12px;border-radius:3px;background:#23291e;color:#eadfc9;pointer-events:none;z-index:4;overflow:hidden}
 .stBadge .ic{display:block;width:12px;height:12px;margin:0;stroke-width:3}
 /* m3 step 10: the Zoom's mirror, out of the 154 px circle it stood on */
-#moveStatue{position:absolute;left:10px;top:calc(60px + env(safe-area-inset-top,0px));min-height:48px;pointer-events:auto;font-size:.74rem;padding:0 10px;white-space:nowrap}
+#moveStatue{position:absolute;left:10px;top:calc(70px + env(safe-area-inset-top,0px));min-height:48px;pointer-events:auto;font-size:.74rem;padding:0 10px;white-space:nowrap}
 /* while statues are placed or moved, the tray IS the bottom of the screen: the shot's controls step aside */
 body.statuing #corners,body.statuing #houseRules,body.statuing #aimNudge,body.statuing #scopeBtn,body.statuing #moveStatue,body.statuing #say{display:none}
 /* the render sits INSIDE her frame (its edges carry her dark fill, which cropped the marble when it lay over it) */
@@ -211,7 +259,7 @@ body.statuing #corners,body.statuing #houseRules,body.statuing #aimNudge,body.st
 #scores #themFace{position:absolute;right:-6px;top:-8px;width:26px;height:26px;margin:0}   /* over the pips, her name band's right end */
 #scores{position:absolute;left:0;right:0;top:0;padding:calc(8px + var(--st)) 12px 8px;
   display:flex;justify-content:space-between;align-items:flex-start;
-  background:linear-gradient(180deg,rgba(13,16,12,.42),rgba(13,16,12,0) 78%)}
+  background:linear-gradient(180deg,rgba(20,22,43,.42),rgba(20,22,43,0) 78%)}
 .side{display:flex;flex-direction:column;gap:5px;min-width:44%}
 .side.them{align-items:flex-end}
 .who{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
@@ -224,9 +272,9 @@ body.statuing #corners,body.statuing #houseRules,body.statuing #aimNudge,body.st
    the marble the player is being asked to snap. This darkens the top and the
    bottom and leaves the middle of the screen alone. */
 #calib{position:fixed;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(13,16,12,.90) 0%,rgba(13,16,12,.78) 12%,
-    rgba(13,16,12,.42) 24%,rgba(13,16,12,.12) 33%,rgba(13,16,12,0) 42%,
-    rgba(13,16,12,0) 60%,rgba(13,16,12,.22) 72%,rgba(13,16,12,.66) 86%,rgba(13,16,12,.94) 100%)}
+  background:linear-gradient(180deg,rgba(20,22,43,.90) 0%,rgba(20,22,43,.78) 12%,
+    rgba(20,22,43,.42) 24%,rgba(20,22,43,.12) 33%,rgba(20,22,43,0) 42%,
+    rgba(20,22,43,0) 60%,rgba(20,22,43,.22) 72%,rgba(20,22,43,.66) 86%,rgba(20,22,43,.94) 100%)}
 #calibTop{position:absolute;left:0;right:0;top:calc(24px + var(--st));padding:0 22px;text-align:center}
 #calibTop h2{font-size:1.25rem;line-height:1.3}
 #calibSay{font-size:.92rem;color:var(--chalk);opacity:.9;margin:.6rem 0 0;min-height:1.4em}
@@ -275,7 +323,7 @@ body.statuing #corners,body.statuing #houseRules,body.statuing #aimNudge,body.st
    BACK button. The selector carries the element now. */
 button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-index:3;
   align-self:flex-start;min-width:0;width:auto;padding:0 22px;
-  background:var(--bg);box-shadow:0 0 0 12px var(--bg),0 14px 20px 10px rgba(13,16,12,.94)}
+  background:var(--bg);box-shadow:0 0 0 12px var(--bg),0 14px 20px 10px rgba(20,22,43,.94)}
 /* ⛔ min-width and min-height are RESET here. The global button rule sets a
    200 px minimum for the game's big buttons, and without overriding it a 96 px
    tile rendered at 205 px and the three column grid overlapped itself. */
@@ -284,7 +332,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
   background:rgba(20,23,15,.72);position:relative;padding:0;display:block;cursor:pointer;overflow:hidden}
 .tile canvas{display:block}
 .tile .nm{position:absolute;left:0;right:0;bottom:0;font-size:.56rem;line-height:1.2;padding:3px 4px;
-  color:var(--chalk);background:linear-gradient(180deg,rgba(13,16,12,0),rgba(13,16,12,.92) 45%);
+  color:var(--chalk);background:linear-gradient(180deg,rgba(20,22,43,0),rgba(20,22,43,.92) 45%);
   text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .cnt{position:absolute;right:4px;top:4px;font-size:.6rem;color:var(--bg);background:var(--brass);
   border-radius:7px;padding:1px 5px}
@@ -330,7 +378,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 #heirlooms{aspect-ratio:900/392;background-size:100% auto;background-position:50% 39.6%}
 #heirlooms button{position:absolute;top:5.1%;width:28%;height:92.86%;min-width:0;min-height:48px;margin:0;padding:0;
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  border-radius:12px;border:1px solid rgba(232,220,200,.22);background:rgba(13,16,12,.28);
+  border-radius:12px;border:1px solid rgba(232,220,200,.22);background:rgba(20,22,43,.28);
   text-transform:none;letter-spacing:0;font-size:.64rem;line-height:1.15;color:var(--chalk)}
 #heirlooms button:nth-child(1){left:2.667%}
 #heirlooms button:nth-child(2){left:36%}
@@ -421,9 +469,9 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
    sitting on something rather than floating in a void */
 #inspect{position:fixed;inset:0;pointer-events:none;
   background:
-    radial-gradient(46% 26% at 50% 30%, rgba(200,168,75,.13), rgba(13,16,12,0) 70%),
-    linear-gradient(180deg,rgba(13,16,12,.78) 0%,rgba(13,16,12,.10) 24%,
-      rgba(13,16,12,.10) 46%,rgba(13,16,12,.92) 60%,rgba(13,16,12,.98) 100%)}
+    radial-gradient(46% 26% at 50% 30%, rgba(200,168,75,.13), rgba(20,22,43,0) 70%),
+    linear-gradient(180deg,rgba(20,22,43,.78) 0%,rgba(20,22,43,.10) 24%,
+      rgba(20,22,43,.10) 46%,rgba(20,22,43,.92) 60%,rgba(20,22,43,.98) 100%)}
 /* the marble owns the top third (turntable LIFT), the card owns the box under it. The card
    hangs from the top of that box like a plinth label (a bottom anchored card left a 135px void
    between sphere and ribbon on a short card), and a grail card with two ability rows, 358px tall
@@ -481,15 +529,16 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
    bottom of the frame. */
 #houseRules{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + var(--sb));
   font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--chalk);opacity:.86;
-  background:rgba(13,16,12,.58);border-radius:7px;padding:4px 10px;white-space:nowrap}
+  background:rgba(20,22,43,.58);border-radius:7px;padding:4px 10px;white-space:nowrap}
 /* the message carries its own dark plate. It used to be bare text over dirt and
    it landed straight on the far chalk arc, where cream on cream is unreadable. */
 /* the guidance line lives in the band that is dirt in every frame, between the shooter and what it is
    shooting at: pinned to the top it sat over the last marble (k2-endgame-one, 14% of the height) */
 #say:empty{display:none}
+body.rolling #say{visibility:hidden}
 #say{position:absolute;left:50%;transform:translateX(-50%);top:62%;
   max-width:88%;text-align:center;font-size:.82rem;line-height:1.3;color:var(--chalk);
-  background:rgba(13,16,12,.62);border-radius:8px;padding:6px 12px}
+  background:rgba(20,22,43,.62);border-radius:8px;padding:6px 12px}
 #reticle{position:absolute;border:2px solid rgba(232,220,200,.8);border-radius:50%}
 .snapWords{display:flex;justify-content:space-around;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#98a086;margin:2px 0 6px}
 /* m4 (Astra round 3): the hold circle is her chalk invitation (an open centre, a dark keyline), braced when the thumb is down; the spin marks only when tuning asks */
@@ -503,6 +552,9 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
    aim line to the mib the shot is pointed at; the bracket is the cone's width at that range */
 #spyglass{position:absolute;left:50%;transform:translateX(-50%);width:180px;height:180px;border:2px solid var(--brass);
   border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 6px 18px rgba(0,0,0,.5);pointer-events:none;box-sizing:border-box}
+/* the hit lens: a round glass on the same dirt from marble height (drawn in the canvas, render/scene.js); this is only the shade it throws */
+@media (orientation:portrait){#scopeBtn{top:auto !important;right:8px;bottom:calc(148px + var(--sb));width:64px;min-width:0;padding:0;letter-spacing:.06em;line-height:1.15;white-space:normal}}   /* on top of the right hand aim button: one group at the edge, off the dirt the shot crosses */
+#hitLens{position:absolute;box-sizing:border-box;pointer-events:none;border-radius:50%;box-shadow:0 10px 26px rgba(14,15,34,.5)}
 #spyHair{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:rgba(232,220,200,.3)}
 #spyCone{position:absolute;top:50%;left:50%;height:28px;transform:translate(-50%,-50%);box-sizing:border-box;
   border-left:2px solid rgba(232,220,200,.6);border-right:2px solid rgba(232,220,200,.6)}
@@ -517,7 +569,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 #corners{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(10px + var(--sb));
   display:flex;justify-content:space-between}
 #corners button{pointer-events:auto;min-height:48px;min-width:104px;font-size:.78rem;
-  background:rgba(13,16,12,.66);color:var(--chalk);border:1px solid rgba(152,160,134,.45);
+  background:rgba(20,22,43,.66);color:var(--chalk);border:1px solid rgba(152,160,134,.45);
   letter-spacing:.1em}
 #corners{gap:8px}
 #corners button{min-width:0;flex:1 1 0;padding:0 8px}
@@ -526,12 +578,12 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 #aimNudge{position:absolute;left:0;right:0;bottom:calc(84px + var(--sb));display:flex;
   justify-content:space-between;padding:0 8px;pointer-events:none}
 #aimNudge button{pointer-events:auto;width:56px;height:56px;min-width:0;min-height:0;padding:0;
-  border-radius:50%;font-size:1.1rem;background:rgba(13,16,12,.7);color:var(--chalk);
+  border-radius:50%;font-size:1.1rem;background:rgba(20,22,43,.7);color:var(--chalk);
   border:1px solid rgba(200,168,75,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #aimNudge button:active{background:rgba(200,168,75,.35)}
 #scopeBtn{position:absolute;right:10px;top:calc(60px + env(safe-area-inset-top,0px));pointer-events:auto;
   min-height:48px;min-width:64px;padding:0 12px;font-size:.72rem;letter-spacing:.12em;
-  background:rgba(13,16,12,.66);color:var(--chalk);border:1px solid rgba(152,160,134,.45)}
+  background:rgba(20,22,43,.66);color:var(--chalk);border:1px solid rgba(152,160,134,.45)}
 #scopeBtn.on{color:var(--brass);border-color:var(--brass)}
 /* the card fits a 667 px phone with Got it on screen: the art is capped and the copy is short */
 #snapArt{width:100%;max-width:22rem;max-height:118px;height:auto;display:block}
@@ -540,19 +592,50 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 #snapCard{gap:10px}
 #assist .dot{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;border-radius:50%;
   background:rgba(232,220,200,.6)}
+/* A PHONE ON ITS SIDE has no foot to spare: the circle and the marbles have the middle to themselves, top to bottom, and
+   everything that is pressed or read stands down the two sides (main.js sideways() holds the same shape) */
+@media (orientation:landscape) and (max-height:560px){
+  #corners{top:0;padding:0;display:block}
+  #corners button,#scopeBtn{position:absolute;width:112px;padding:0 6px;letter-spacing:.03em;min-width:0;top:auto;bottom:calc(10px + var(--sb))}
+  #topDown,#snapHelp{left:calc(10px + env(safe-area-inset-left,0px))}
+  #pause,#scopeBtn{right:calc(10px + env(safe-area-inset-right,0px))}
+  #corners #snapHelp,#scopeBtn{bottom:calc(66px + var(--sb))}
+  #aimNudge{left:50%;right:auto;width:332px;margin-left:-166px;padding:0;bottom:calc(18px + var(--sb))}
+  #houseRules{left:auto;right:calc(10px + env(safe-area-inset-right,0px));transform:none;bottom:auto;top:72px}
+  #say{left:auto;right:calc(10px + env(safe-area-inset-right,0px));transform:none;top:104px;max-width:210px}
+}
 #slipCard{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;
-  background:rgba(13,16,12,.9);border:1px solid rgba(152,160,134,.6);border-radius:12px;padding:12px 18px;
+  background:rgba(20,22,43,.9);border:1px solid rgba(152,160,134,.6);border-radius:12px;padding:12px 18px;
   max-width:17rem}
 #slipCard p{margin:0 0 3px;font-size:1.05rem;letter-spacing:.06em;color:var(--chalk)}
 #slipCard small{font-size:.8rem;color:var(--muted)}
 #toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;
-  background:rgba(13,16,12,.88);border:1px solid var(--brass);border-radius:12px;padding:14px 20px;
+  background:rgba(20,22,43,.88);border:1px solid var(--brass);border-radius:12px;padding:14px 20px;
   max-width:17rem}
 #toastName{font-size:1.3rem;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:0 0 4px}
 #toastBlurb{font-size:.88rem;color:var(--chalk);margin:0}
+/* THE LOT'S OWN MATERIALS (28 Dec): what lies over the dirt in a match is school slate with a chalk line, a stamped tin lid for
+   a called shot, and glass in a chalk ring for the score (drawn by tools/hud_plates.py) */
+#corners button,#scopeBtn,#moveStatue{background:none;border:1px solid transparent;border-image:var(--voice) 24 fill / 11px stretch;box-shadow:none;color:var(--chalk)}
+#corners button:active,#scopeBtn:active,#moveStatue:active,#aimNudge button:active{filter:brightness(1.35)}
+#aimNudge button{background:radial-gradient(circle at 38% 24%,#565a72,#33364d 72%);border:1.5px solid rgba(232,220,200,.5);box-shadow:0 3px 7px rgba(11,12,28,.55),inset 0 0 0 3px rgba(48,50,74,.9)}
+#aimNudge button:active{background:radial-gradient(circle at 38% 24%,#565a72,#33364d 72%)}
+#scopeBtn.on{color:var(--brass)}
+#say{padding:9px 15px;text-shadow:0 1px 2px rgba(11,12,28,.7)}
+#houseRules{background:none;border:0;padding:3px 8px;opacity:1;text-shadow:0 1px 2px #14162b,0 0 6px rgba(20,22,43,.9)}
+#slipCard{background:none;border:1px solid transparent;border-image:var(--voice) 24 fill / 14px stretch;border-radius:0;padding:18px 24px}
+#toast{width:17rem;padding:15px 18px 17px 66px;border:0;border-radius:0;background:var(--toast) center/100% 100% no-repeat}
+#slipCard small{color:var(--chalk);line-height:1.4;display:block}
+#toastName{color:#2b1c10;font-weight:700;font-size:1.2rem;letter-spacing:.07em;line-height:1.15;text-shadow:0 1px 0 rgba(255,236,190,.65)}
+#toastBlurb{color:#2b1c10;line-height:1.3}
+#spyglass{border:1px solid transparent;border-image:var(--scope) 24 / 12px / 4px stretch;border-radius:0;box-shadow:0 8px 20px rgba(11,12,28,.5)}
+.who{color:var(--chalk)}
+.who.on{color:var(--brass)}
+#scores .sock.full{background:var(--pip-lit) center/100% 100% no-repeat}   /* the plain .sock.full rule above is the practice dots' */
+#scores .who{top:-3px}
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   padding:24px;color:var(--muted);font-size:.95rem;text-align:center}
-.card{background:rgba(13,16,12,.9);border:1px solid rgba(200,168,75,.5);border-radius:14px;
+.card{background:rgba(20,22,43,.9);border:1px solid rgba(200,168,75,.5);border-radius:14px;
   padding:16px 20px;max-width:23rem;width:100%}
 .row{display:flex;justify-content:space-between;font-size:.95rem;margin:.34rem 0}
 .row span:last-child{color:var(--brass)}
@@ -583,10 +666,11 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
   <p class="studio">Sky Wolf Studio</p>
   <h1 class="wordmark">Keepsies</h1>
   <p class="rules" style="text-align:center;padding:0">Thirteen marbles in a cross, a chalk ring, and a shooter you snap with your thumb.</p>
-  <button id="play">Play</button>
-  <p id="wallet" class="studio" style="letter-spacing:.1em"></p>
-  <button id="collect" class="quiet">Your marbles</button>
-  <button id="exitTitle" class="quiet">Sky Wolf Studio Arcade</button>
+  <div class="titleFoot">
+    <button id="play">Play</button>
+    <div class="titleRow"><button id="collect" class="quiet">Your marbles</button><button id="exitTitle" class="quiet">Sky Wolf Studio Arcade</button></div>
+    <p id="wallet" class="studio" style="letter-spacing:.1em"></p>
+  </div>
 </div>
 
 <div id="calib" hidden>
@@ -629,7 +713,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
   <ul id="rulesAll" class="rules">
     <li><b>The objective.</b> Knock seven of the thirteen mibs out of the ring before your opponent does.</li>
     <li><b>The turn.</b> Knock one out and you shoot again from where your shooter lies. Knock none out and the turn passes.</li>
-    <li><b>The shot.</b> Hold your thumb in the circle round your shooter and keep it still, the reticle tightens as your aim settles, then flick up the screen. Slide sideways first to turn your aim. Flick from low in the circle for backspin, from high for follow, from the side for english.</li>
+    <li><b>The shot.</b> Hold your thumb in the circle round your shooter and keep it still, the reticle tightens as your aim settles, then flick up the screen. Slide sideways first to turn your aim. A thumb near the middle rolls it straight. Set it low at the edge of the circle for backspin, high at the edge for follow, at the side for english, and the marble turns under your thumb to show it.</li>
   </ul>
   <!-- More stands before the gold button: a veil centres itself by its last child's margin, and a hidden last child sent the card to the foot -->
   <button id="rulesMore" class="quiet" hidden>More</button>
@@ -653,6 +737,8 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
   <!-- the spyglass (core/spyglass.js): the frame is DOM, the picture underneath is a second lens
        render on the same canvas -->
   <div id="spyglass" hidden><div id="spyHair"></div><div id="spyCone"></div></div>
+  <!-- the hit, seen close: the frame is DOM, the picture underneath is a lens at marble height drawn into the canvas -->
+  <div id="hitLens" hidden></div>
   <div id="power" hidden><div id="powerFill"></div></div>
   <!-- the fine aim (Sep 05, Stephen): two buttons that turn the aim line a step at a time, and
        a Zoom that opens the scope before the thumb is down, so the line can be walked onto the
@@ -726,6 +812,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
 </div>
 
 <div id="results" class="veil" hidden>
+  <div id="resultRow"></div>
   <h2 id="resultTitle">You win</h2>
   <div class="card">
     <!-- the pot is first and loudest: it is the only row where a marble changed
@@ -786,7 +873,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
     <li><b>Hold still.</b> Thumb in the circle. The ring goes gold when your aim has settled.</li>
     <li><b>Snap up the screen.</b> Speed is power. Distance is nothing.</li>
     <li><b>The shot goes up the line.</b> A snap off the line runs wilder, and past forty five degrees it is no shot at all. The game says when a snap pulled.</li>
-    <li><b>Where your thumb sits is spin.</b> Low in the circle is backspin, the stop shot. High is follow. A hook is a wild one.</li>
+    <li><b>Where your thumb sits is spin.</b> Near the middle is a plain roll. Low at the edge of the circle is backspin, the stop shot. High at the edge is follow. A hook is a wild one.</li>
   </ul>
   <button id="snapGo">Got it</button>
 </div>
@@ -831,7 +918,7 @@ button.sticky{position:sticky;top:calc(-24px + env(safe-area-inset-top,0px));z-i
      the studio had been taken down twice by one). sw.js carries both scars' cures, and tools/lint.mjs holds them: every
      fetch settles within a timeout, only keepsies- caches are ever deleted, the figures are never precached. Not
      inside the portal's frame: a framed game is the portal's page, not an app. */
-  if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209a').catch(function(){}); }catch(e){} }
+  if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261231a').catch(function(){}); }catch(e){} }
 })();
 
 /* studio standard 30 a day sunbeam cap helper (SUNBEAM_EARN_POLICY.md).
@@ -849,6 +936,6 @@ window._sbCapEarn=function(n,tag){
   return granted;
 };
 </script>
-<script type="module" src="src/main.js?v=20261209a"></script>
+<script type="module" src="src/main.js?v=20261231a"></script>
 </body>
 </html>

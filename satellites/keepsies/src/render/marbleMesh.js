@@ -165,12 +165,29 @@ void main(){
     body *= 1.35;
   }
 
-  float diffuse = 0.30 + 0.70 * ndl;
-  vec3 col = body * mix(diffuse, 0.55 + 0.45 * ndl, metal);
+  // ONE LAMP: amber where it reaches, dusk indigo where it does not, and glass lets some of it round the side
+  float wrap = smoothstep(-0.35, 0.85, dot(N, L));
+  vec3 lit = mix(vec3(0.30, 0.33, 0.60), vec3(1.10, 0.98, 0.80), mix(ndl, wrap, uMode > 0.5 ? 0.6 : 0.2));
+  vec3 col = body * mix(lit, vec3(0.55 + 0.45 * ndl), metal);
 
+  // the lamp seen in the glass: one soft window, upper on the lamp's side, with a small warm halo
+  vec3 Rv = reflect(-V, N);
+  vec3 Tw = normalize(cross(L, vec3(0.0, 1.0, 0.0)));
+  vec3 Bw = cross(Tw, L);
+  vec2 w = vec2(dot(Rv, Tw), dot(Rv, Bw));
+  float facing = max(dot(Rv, L), 0.0);
+  float win = (1.0 - smoothstep(0.15, 0.21, abs(w.x))) * (1.0 - smoothstep(0.24, 0.31, abs(w.y))) * step(0.5, facing);
+  win *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.035, abs(w.x + 0.02)));   // the bar of the lamp's glass
   vec3 H = normalize(L + V);
-  float spec = pow(max(dot(N, H), 0.0), uGloss) * (uMode < 0.5 ? 0.25 : 1.0);
-  col += vec3(spec);
+  float spec = pow(max(dot(N, H), 0.0), uGloss);
+  if (uMode < 0.5) col += vec3(1.0, 0.92, 0.78) * spec * 0.22;
+  else if (metal > 0.5) col += vec3(1.0, 0.94, 0.82) * (win * 0.55 + spec * 0.5);
+  else {
+    col += vec3(1.0, 0.95, 0.84) * (win * 0.92 + pow(facing, 22.0) * 0.22);
+    // and through it: the far side of the ball glows with its own colour where the lamp comes out again
+    float thru = pow(max(dot(N, -L) * 0.5 + 0.5, 0.0), 5.0);
+    col += (uVane * 0.55 + uSkin * 0.45) * thru * 0.55;
+  }
 
   if (uMode > 0.5) {
     // What separates glass from painted plastic is not the highlight, it is the
@@ -226,7 +243,7 @@ export function makeMarbleMaterial(render, tuning, uid) {
       uSkin: { value: new THREE.Color(pal[1] || pal[0]) },
       uVane: { value: new THREE.Color(pal[2] || pal[0]) },
       uRim: { value: new THREE.Color(pal[2] || '#ffffff') },
-      uLight: { value: new THREE.Vector3(-1.6, 3.0, 1.4).normalize() },
+      uLight: { value: new THREE.Vector3(-0.579, 0.574, -0.579) },   // the lamp, north west, 35 degrees up (render/scene.js)
       uFresnel: { value: tuning.render.fresnelPower },
       uEdgeDark: { value: 0.62 },
       uGloss: { value: recipe === 'clay' ? 12 : (recipe === 'steel' ? 120 : 54) },
@@ -274,23 +291,34 @@ export function makeMarbleMesh(entry, spec, tuning, tier, uid) {
  * This is the fix every marble game uses: a soft dark disc under the body that
  * tightens as it comes down and fades as it leaves the ground.
  */
-export function makeContactShadow(radius) {
+export function makeContactShadow(radius, mesh) {
+  /* glass throws a small pool of its own colour into its shadow; clay and steel throw none */
+  const mu = mesh && mesh.material && mesh.material.uniforms, mode = mu ? mu.uMode.value : 0;
+  const glass = mu && mode > 0.5 && !(mode > 2.5 && mode < 3.5) ? 1 : 0;
+  const tint = new THREE.Color(0xffffff);
+  if (glass) { tint.copy(mu.uVane.value).lerp(mu.uSkin.value, 0.4); const hsl = {}; tint.getHSL(hsl); tint.setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + 0.1), Math.max(0.5, Math.min(0.68, hsl.l + 0.2))); }
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uStrength: { value: 0.55 } },
+    uniforms: { uStrength: { value: 0.55 }, uTint: { value: new THREE.Vector3(Math.pow(tint.r, 0.4545), Math.pow(tint.g, 0.4545), Math.pow(tint.b, 0.4545)) }, uGlass: { value: glass } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     // A hard edged black disc reads as a hole in the ground, not a shadow, which
     // is what the second K0 shot showed. Real contact shadow: dark and tight
     // right under the body, then a long soft falloff, and pushed away from the
     // key light instead of sitting concentric.
-    fragmentShader: 'uniform float uStrength; varying vec2 vUv;'
-      // the lamp is at the north west (-x, -z), so the shadow leans to +x and +z (v up is -z on this plane)
-      + 'void main(){ vec2 q = vUv - vec2(0.56, 0.40);'
-      + ' float d = length(q) * 2.0;'
-      + ' float core = 1.0 - smoothstep(0.0, 0.34, d);'
-      + ' float soft = 1.0 - smoothstep(0.10, 1.0, d);'
-      + ' float a = (core * 0.55 + soft * 0.45) * uStrength;'
-      + ' gl_FragColor = vec4(0.03, 0.025, 0.02, a); }'
+    fragmentShader: 'uniform float uStrength; uniform vec3 uTint; uniform float uGlass; varying vec2 vUv;'
+      // the lamp is at the north west (-x, -z), 35 degrees up, so a ball of radius r throws an ellipse 1.74 r long whose
+      // middle lies 1.43 r away toward +x and +z (v up is -z on this plane, and the plane is 6.4 r wide)
+      + 'void main(){ vec2 c = vUv - vec2(0.5); vec2 dir = vec2(0.7071, -0.7071);'
+      + ' float al = dot(c, dir), la = dot(c, vec2(-dir.y, dir.x));'
+      + ' float d = length(vec2((al - 0.224) / 0.285, la / 0.150));'
+      + ' float soft = mix(0.22, 0.70, clamp(al / 0.5, 0.0, 1.0));'           // sharp at the contact, soft at its far end
+      + ' float sh = 1.0 - smoothstep(1.0 - soft, 1.0 + soft * 0.4, d);'
+      + ' float core = 1.0 - smoothstep(0.0, 0.12, length(c - dir * 0.02));'
+      + ' float a = max(sh * 0.66, core * 0.85) * (uStrength / 0.55);'
+      + ' vec3 col = vec3(0.045, 0.050, 0.135);'                              // dusk indigo, never grey or black
+      + ' float pool = (1.0 - smoothstep(0.15, 1.0, length(vec2((al - 0.285) / 0.150, la / 0.082)))) * uGlass;'
+      + ' col = mix(col, uTint * 1.15, pool * 0.9);'
+      + ' gl_FragColor = vec4(col, max(a * (1.0 - pool * 0.25), pool * 0.78 * (uStrength / 0.55))); }'
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 6.4, radius * 6.4), mat);
   m.rotation.x = -Math.PI / 2;

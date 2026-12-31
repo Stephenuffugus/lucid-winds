@@ -9,47 +9,49 @@
  * DIRECTIONS BEFORE PLAY. The rules card is shown before the first match of the
  * mode, which is a studio standard and not a preference.
  */
-import { detectQuality, forceQuality } from './render/quality.js?v=20261209a';
-import { createStage, createOrbitRig, resize, draw, drawScene, drawInset, THREE } from './render/scene.js?v=20261209a';
-import { spyglassFor, scopePxPerM } from './core/spyglass.js?v=20261209a';
-import { lookFit } from './core/framing.js?v=20261209a';
-import { POUCH_MOUTH, POUCH, HEIRLOOM, HORIZON } from './render/plates.js?v=20261209a';
-import { buildRingerGround } from './render/arenaEnv.js?v=20261209a';
-import { makeMarbleMesh, makeContactShadow, placeContactShadow } from './render/marbleMesh.js?v=20261209a';
-import { attachCameraControls } from './input/cameraCtl.js?v=20261209a';
-import { createKnuckle } from './input/knuckle.js?v=20261209a';
-import { createPullback } from './input/pullback.js?v=20261209a';
-import { attachPlacement } from './input/placement.js?v=20261209a';
-import { createHand } from './render/hand.js?v=20261209a';
-import * as AUDIO from './audio/synth.js?v=20261209a';
-import { initPhysics, positionOf, specOf, velocityOf, place, removeMarble } from './core/physics.js?v=20261209a';
-import { createRinger } from './game/ringer.js?v=20261209a';
-import { RINGER_TECHNIQUES } from './core/techniques.js?v=20261209a';
-import { launchSpeed } from './core/snap.js?v=20261209a';
-import { clamp, len2, DEG, wrapPi } from './core/dmath.js?v=20261209a';
-import * as SAVE from './meta/save.js?v=20261209a';
-import { createCalibration, calibrationFrom } from './meta/onboarding.js?v=20261209a';
-import { playPotCeremony } from './render/ceremony.js?v=20261209a';
+import { detectQuality, forceQuality } from './render/quality.js?v=20261231a';
+import { createStage, createOrbitRig, resize, draw, drawScene, drawInset, THREE, createLens, drawLens } from './render/scene.js?v=20261231a';
+import { spyglassFor, scopePxPerM } from './core/spyglass.js?v=20261231a';
+import { lookFit } from './core/framing.js?v=20261231a';
+import { POUCH_MOUTH, POUCH, HEIRLOOM, HORIZON } from './render/plates.js?v=20261231a';
+import { buildRingerGround } from './render/arenaEnv.js?v=20261231a';
+import { makeMarbleMesh, makeContactShadow, placeContactShadow } from './render/marbleMesh.js?v=20261231a';
+import { attachCameraControls } from './input/cameraCtl.js?v=20261231a';
+import { createFx } from './render/fx.js?v=20261231a';
+import { initPaper } from './render/paper.js?v=20261231a';
+import { createKnuckle } from './input/knuckle.js?v=20261231a';
+import { createPullback } from './input/pullback.js?v=20261231a';
+import { attachPlacement } from './input/placement.js?v=20261231a';
+import { createHand } from './render/hand.js?v=20261231a';
+import * as AUDIO from './audio/synth.js?v=20261231a';
+import { initPhysics, positionOf, specOf, velocityOf, place, removeMarble } from './core/physics.js?v=20261231a';
+import { createRinger } from './game/ringer.js?v=20261231a';
+import { RINGER_TECHNIQUES } from './core/techniques.js?v=20261231a';
+import { launchSpeed } from './core/snap.js?v=20261231a';
+import { clamp, len2, DEG, wrapPi } from './core/dmath.js?v=20261231a';
+import * as SAVE from './meta/save.js?v=20261231a';
+import { createCalibration, calibrationFrom } from './meta/onboarding.js?v=20261231a';
+import { playPotCeremony } from './render/ceremony.js?v=20261231a';
 import { createTurntable, createThumbnailer, useMaterialFactory, groupForGrid, starterGrant, provenance, hardnessWord, weightWord, TIER_ORDER, TIER_LABEL }
-  from './meta/collection.js?v=20261209a';
-import * as MARBLEMESH from './render/marbleMesh.js?v=20261209a';
-import { bodySpec } from './core/marbleBody.js?v=20261209a';
-import { createEconomy } from './meta/economy.js?v=20261209a';
-import { createDrops } from './meta/drops.js?v=20261209a';
-import * as RANSOM from './meta/ransom.js?v=20261209a';
-import * as PROG from './meta/progression.js?v=20261209a';
-import { createOnboarding, dustyLine } from './meta/beats.js?v=20261209a';
+  from './meta/collection.js?v=20261231a';
+import * as MARBLEMESH from './render/marbleMesh.js?v=20261231a';
+import { bodySpec } from './core/marbleBody.js?v=20261231a';
+import { createEconomy } from './meta/economy.js?v=20261231a';
+import { createDrops } from './meta/drops.js?v=20261231a';
+import * as RANSOM from './meta/ransom.js?v=20261231a';
+import * as PROG from './meta/progression.js?v=20261231a';
+import { createOnboarding, dustyLine } from './meta/beats.js?v=20261231a';
 import { tierMatchOk, matchTheirStake, escrow, settle, recoverOnBoot, potUp, currentPot }
-  from './game/match.js?v=20261209a';
-import { makeRng } from './core/rng.js?v=20261209a';
-import { makeMarbleMaterial } from './render/marbleMesh.js?v=20261209a';
-import { art, loadIcons, ic } from './render/art.js?v=20261209a';
-import { face } from './render/portraits.js?v=20261209a';
-import * as PROV from './meta/provenance.js?v=20261209a';
-import { marbleCard, matchCard, shareCanvas } from './render/share.js?v=20261209a';
-import { makeStatueMesh, makeMoveMarks, markGhost, disposeStatueMesh } from './render/statues.js?v=20261209a';
-import { figureFor, nextFigureFor, tileUrl, dressStatue } from './render/figures.js?v=20261209a';
-import { SHAPES, SHAPE_ORDER, PER_PLAYER, MOVE_MAX, scaleFor, snap as snapGrid, legal as statueLegal, legalSpots } from './core/statues.js?v=20261209a';
+  from './game/match.js?v=20261231a';
+import { makeRng } from './core/rng.js?v=20261231a';
+import { makeMarbleMaterial } from './render/marbleMesh.js?v=20261231a';
+import { art, loadIcons, ic } from './render/art.js?v=20261231a';
+import { face } from './render/portraits.js?v=20261231a';
+import * as PROV from './meta/provenance.js?v=20261231a';
+import { marbleCard, matchCard, shareCanvas } from './render/share.js?v=20261231a';
+import { makeStatueMesh, makeMoveMarks, markGhost, disposeStatueMesh } from './render/statues.js?v=20261231a';
+import { figureFor, nextFigureFor, tileUrl, dressStatue } from './render/figures.js?v=20261231a';
+import { SHAPES, SHAPE_ORDER, PER_PLAYER, MOVE_MAX, scaleFor, snap as snapGrid, legal as statueLegal, legalSpots } from './core/statues.js?v=20261231a';
 
 const $ = (id) => document.getElementById(id);
 const TEST = /[?&]keepsiestest=1/.test(location.search);
@@ -91,10 +93,10 @@ const HOUSE_RULES = [
 const RING_WORD = { 5: 'Five foot', 7: 'Seven foot', 10: 'Ten foot', 13: 'Thirteen foot' };
 /* Astra's HUD and tier plates (step 5), as style sheet variables set once at boot through art() */
 const ART_VARS = {
-  '--pip-empty': 'ui/pip_empty.svg', '--pip-lit': 'ui/pip_lit.svg', '--chip': 'ui/player_chip_r3.png',
+  '--pip-empty': 'ui/pip_ring.png', '--pip-lit': 'ui/pip_glass.png', '--chip': 'ui/plate_slate.png',
   '--level-strip': 'ui/level_up_strip.png', '--pot-cloth': 'ui/pot_cloth_r2.png', '--shadow-dark': 'env/shadow_dark.png', '--contact-lift': 'ui/contact_lift.png',
-  '--hr-on': 'ui/house_rule_on.svg', '--hr-off': 'ui/house_rule_off.svg', '--voice': 'ui/voice_bubble.svg',
-  '--toast': 'ui/technique_toast.svg', '--result': 'ui/result_card.svg', '--scope': 'ui/minimap_frame.svg',
+  '--hr-on': 'ui/house_rule_on.svg', '--hr-off': 'ui/house_rule_off.svg', '--voice': 'ui/note_slate.png',
+  '--toast': 'ui/lid_called.png', '--result': 'ui/result_card.svg', '--scope': 'ui/frame_chalk.png',
   '--tray': 'ui/tray.png', '--tile-idle': 'ui/tile_idle.png', '--tile-pressed': 'ui/tile_pressed.png', '--tile-drag': 'ui/tile_dragging.png', '--not-here': 'ui/not_here_chip.png',
   '--ret-a': 'ui/reticle_settling.svg', '--ret-b': 'ui/reticle_settled.svg', '--aim-dash': 'ui/aim_dash.svg', '--aim-cap': 'ui/aim_cap.svg',
   '--hold-a': 'ui/hold_circle.svg', '--hold-b': 'ui/hold_circle_braced.svg', '--spin-marks': 'ui/spin_marks.svg', '--dial-cue': 'ui/dial_cue.svg',   /* m4, Astra round 3 */
@@ -117,13 +119,48 @@ const LAY_WORD = { cross: 'The cross', x: 'The X', ring: 'The ring', bunch: 'The
 
 /* ------------------------------------------------------------------- boot */
 
+/** ?ft=1 puts a frame-time line in the corner; ?reel=1 opens a screen that plays every sound once, in order, each named. Neither is on unless asked for. */
+function testDoors() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('ft') === '1') {
+    const el = document.createElement('div');
+    el.id = 'ftLine';
+    el.style.cssText = 'position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:99;font-size:.72rem;color:#e8dcc8;background:rgba(20,22,43,.8);padding:3px 8px;border-radius:5px;pointer-events:none';
+    document.body.appendChild(el);
+    G.ft = { el, sum: 0, max: 0, n: 0 };
+  }
+  if (q.get('reel') === '1') {
+    const hit = (relSpeed, material, mm, other, surface) => () => AUDIO.impact({ relSpeed, material, diameterMm: mm, otherMm: other, surface: surface || null, seed: 0.5 });
+    const REEL = [
+      ['A soft click, glass on glass', hit(0.5, 'glass', 16, 16)], ['A firm click', hit(1.6, 'glass', 16, 16)], ['A hard click', hit(3.6, 'glass', 19, 16)],
+      ['A big shooter on a small marble', hit(2.2, 'glass', 25, 14)], ['Clay on clay', hit(1.8, 'clay', 16, 16)], ['Steel on glass', hit(2.2, 'steel', 16, 16)],
+      ['A marble landing on the dirt', hit(1.6, 'glass', 16, 0, 'dirt')],
+      ['One marble rolling, slow then fast', () => { AUDIO.updateRolling([{ id: 901, speed: 0.4, surface: 'dirt', diameterMm: 16 }]); setTimeout(() => AUDIO.updateRolling([{ id: 901, speed: 2.6, surface: 'dirt', diameterMm: 16 }]), 600); setTimeout(() => AUDIO.updateRolling([]), 1300); }],
+      ['The thumb warming up', () => { AUDIO.startWarming(); setTimeout(() => AUDIO.stopWarming(), 1200); }],
+      ['A marble knocked out of the ring', hit(1.4, 'glass', 16, 0)]
+    ];
+    const box = document.createElement('div');
+    box.id = 'reel';
+    box.style.cssText = 'position:fixed;inset:0;z-index:98;background:#14162b;color:#e8dcc8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center';
+    box.innerHTML = '<p style="margin:0;letter-spacing:.14em;text-transform:uppercase">Every sound, once</p><p id="reelNow" style="margin:0;min-height:3em;font-size:1.1rem"></p><button id="reelGo">Play the reel</button><button id="reelShut" class="quiet">Close</button>';
+    document.body.appendChild(box);
+    box.querySelector('#reelShut').addEventListener('click', () => box.remove());
+    box.querySelector('#reelGo').addEventListener('click', () => {
+      AUDIO.unlock();
+      REEL.forEach((r, i) => setTimeout(() => { box.querySelector('#reelNow').textContent = (i + 1) + ' of ' + REEL.length + ': ' + r[0]; try { r[1](); } catch (e) { } }, 300 + i * 1700));
+      setTimeout(() => { const n = box.querySelector('#reelNow'); if (n) n.textContent = 'That was all of them.'; }, 300 + REEL.length * 1700);
+    });
+  }
+}
+
 async function boot() {
+  try { initPaper(document); } catch (e) { }   // the chalk hand and the lot behind the title and the result (render/paper.js)
   loadIcons();   // Astra's one sprite, fetched once and injected (render/art.js); a miss leaves the labels
   // every plate in the page names its art in data-art; this is the one place its URL is made
   for (const el of document.querySelectorAll('[data-art]')) el.style.backgroundImage = 'url(' + art(el.dataset.art) + ')';
   // and every plate the style sheet draws (step 5, the HUD and the tiers) is a variable made here
   for (const k in ART_VARS) document.documentElement.style.setProperty(k, 'url(' + art(ART_VARS[k]) + ')');
-  const res = await fetch('src/data/tuning.json?v=20261209a');
+  const res = await fetch('src/data/tuning.json?v=20261231a');
   if (!res.ok) throw new Error('tuning.json did not load: ' + res.status);
   G.tuning = await res.json();
   G.save = SAVE.load();
@@ -133,10 +170,10 @@ async function boot() {
   AUDIO.configure(G.tuning);
   AUDIO.setEnabled(G.save.settings.sound !== false);
 
-  const cat = await fetch('src/data/marbles.json?v=20261209a');
+  const cat = await fetch('src/data/marbles.json?v=20261231a');
   if (!cat.ok) throw new Error('marbles.json did not load: ' + cat.status);
   G.catalog = await cat.json();
-  const dt = await fetch('src/data/droptables.json?v=20261209a');
+  const dt = await fetch('src/data/droptables.json?v=20261231a');
   if (!dt.ok) throw new Error('droptables.json did not load: ' + dt.status);
   G.dropTables = await dt.json();
 
@@ -151,11 +188,15 @@ async function boot() {
     fov: G.tuning.render.ringerCam.fov });
   G.ground = buildRingerGround(G.stage, G.tuning, { discRadius: 30 });
 
+  /* the hit, seen close: a second lens at marble height on the same scene, and what a shot leaves in the air */
+  G.fx = createFx(G.stage);
+  G.hit = { lens: createLens(G.tier), cam: new THREE.PerspectiveCamera(13, 1, 0.006, 80), on: false, rect: null, sim: false, first: null, target: null, wall: 0, since: 0, stop: 0, slow: 0, lost: 0, n: 0, last: null };
   await initPhysics();
   G.turntable = createTurntable(G.stage, G.tuning);
   // the zoom aim: one narrow lens, square, on the same scene (core/spyglass.js)
   G.spy = { cam: new THREE.PerspectiveCamera((G.tuning.render.spyglass || {}).fovDeg || 5, 1, 0.02, 80), on: false, rect: null, info: null };
   useMaterialFactory(MARBLEMESH);
+  try { testDoors(); } catch (e) { }
   G.thumbs = createThumbnailer(G.tuning);
   G.econ = createEconomy(G.tuning);
   G.drops = createDrops(G.dropTables, G.catalog, G.tuning);
@@ -211,7 +252,7 @@ async function boot() {
   /* ⛔ ONE OWNER PER FINGER (m3 law 14): the place drag registers before the camera, and while the thumb is
      braced the brace owns every finger, so a second finger can neither orbit nor turn the aim */
   G.place = attachPlacement(canvas, G, { canAim: () => canAim() });
-  canvas.addEventListener('pointerdown', () => { if (G.R && G.R.state.simulating) { G.rig.state.watchSkip = true; G.rig.state.wantTarget = null; G.rig.state.wantElevation = null; G.rig.state.wantDistance = G.rig.state.distance; } });
+  canvas.addEventListener('pointerdown', () => { if (G.R && G.R.state.simulating) { G.rig.state.watchSkip = true; G.rig.state.glide = null; G.rig.state.wantDistance = G.rig.state.distance; } });
   G.cam = attachCameraControls(canvas, G.rig, {
     orbitRadPerPx: G.tuning.render.orbitRadPerPx,
     isClaimed: (id) => G.knuckle.owns(id) || G.pullback.owns(id) || (G.placeDrag === id) || (G.moveDrag === id)
@@ -1227,6 +1268,7 @@ function startMatch(opts) {
     statues: o.statues || undefined,   // m5: a staged setup record (a look, a replay): these stand before the lag
     skipLag: !!o.calibrating,
     bare: !!o.calibrating,
+    aiHitRate: firstHitRate(o),
     forceFirst: o.calibrating ? 0 : o.forceFirst,
     houseRules: Object.assign({}, G.houseRules, o.houseRules),
     /* ⛔ CALIBRATION HAS ONE PLAYER. With Dusty in the world the first counted
@@ -1272,6 +1314,12 @@ function startMatch(opts) {
   // STATUES (step 9): the players place two each BEFORE the lag; the lag waits for the fourth
   if ((G.R.match.houseRules || {}).statues && !o.calibrating && !(o.statues && o.statues.length)) { beginStatues(); updateHud(); return; }
   lagAndFrame();
+}
+
+/** A new player's first three matches meet a wilder thumb across the ring (tuning ringer.firstMatches); from the fourth on, and for every save that has played three, it is the ladder as it was. */
+function firstHitRate(o) {
+  const f = G.tuning.ringer.firstMatches;
+  return f && !o.opponent && G.save ? f.aiHitRate[G.save.stats.matches || 0] : undefined;
 }
 
 /** The lag, its line, and the cut to the first shooter (after the statues, when there are any). */
@@ -1577,6 +1625,8 @@ function attachStatues(canvas) {
 function endMatch() {
   if (!G.R) return;
   AUDIO.stopAll();
+  if (G.fx) G.fx.clear();
+  closeLens(); if (G.hit) { G.hit.sim = false; G.hit.first = null; }
   G.warming = false;
   for (const [, mesh] of G.meshes) { G.stage.scene.remove(mesh); mesh.material.dispose(); }
   for (const [, sh] of G.shadows) { G.stage.scene.remove(sh); sh.material.dispose(); sh.geometry.dispose(); }
@@ -1596,11 +1646,12 @@ function buildMeshes() {
     const mesh = makeMarbleMesh(m.entry, spec, G.tuning, G.tier, m.uid);
     G.stage.scene.add(mesh);
     G.meshes.set(m.id, mesh);
-    const sh = makeContactShadow(spec.radius);
+    const sh = makeContactShadow(spec.radius, mesh);
     G.stage.scene.add(sh);
     G.shadows.set(m.id, sh);
     const p = positionOf(G.R.world, m.id);
-    G.prev.set(m.id, { p: new THREE.Vector3(p.x, p.y, p.z), q: new THREE.Quaternion() });
+    const b = G.R.world.marbles.get(m.id).body.rotation(), q = new THREE.Quaternion(b.x, b.y, b.z, b.w);
+    G.prev.set(m.id, { p: new THREE.Vector3(p.x, p.y, p.z), q, q1: q.clone() });   // q, q1: how the glass is turned at the start and the end of the step, drawn only
   }
 }
 
@@ -1701,8 +1752,9 @@ function updateSpyglass(st, t, force) {
   const top = Math.round(Math.max(C.top == null ? 96 : C.top, Math.min(low + 16, roof - size - 8)));
   const el = $('spyglass');
   el.hidden = false;
-  el.style.top = top + 'px'; el.style.width = el.style.height = size + 'px';
-  G.spy.rect = { left: Math.round((G.stage.width - size) / 2), top, size };
+  const wideNow = G.stage.width > G.stage.height, sTop = wideNow ? 74 : top, sLeft = wideNow ? 12 : Math.round((G.stage.width - size) / 2);
+  el.style.top = sTop + 'px'; el.style.width = el.style.height = size + 'px'; el.style.left = (sLeft + size / 2) + 'px';
+  G.spy.rect = { left: sLeft, top: sTop, size };
   const cam = G.spy.cam;
   cam.position.copy(G.rig.camera.position);
   cam.lookAt(s.tx, r, s.tz);
@@ -1734,13 +1786,31 @@ function reticlePath(r, full) {
   }
   return d;
 }
+/* the spin mark: three chalk chevrons that run over the face of the marble the way the thumb will spin it, longer and brighter the nearer the
+   edge the thumb sits; in the middle of the circle there is none, because a plain roll is the shot most people mean */
+function drawSpinMark(el, o, r) {
+  const g = el._svg && el._svg.querySelector('.spin');
+  if (!g) return;
+  const size = o ? len2(o.x, o.y) : 0;
+  if (!(size > 0)) { g.setAttribute('opacity', '0'); return; }
+  const step = 40 * DEG, at = (G.spinSeen || 0) % step;
+  g.setAttribute('opacity', (0.55 + 0.45 * size).toFixed(2));
+  g.setAttribute('transform', 'translate(77 77) rotate(' + (Math.atan2(-o.y, o.x) / DEG).toFixed(1) + ')');
+  for (let i = 0; i < 3; i++) {
+    const a = -60 * DEG + i * step + at, c = Math.cos(a), x = r * 0.84 * Math.sin(a) + r * 0.1, h = r * 0.46 * c, d = r * 0.34 * c;
+    const p = 'M' + (x - d).toFixed(1) + ' ' + (-h).toFixed(1) + 'L' + x.toFixed(1) + ' 0L' + (x - d).toFixed(1) + ' ' + h.toFixed(1);
+    const fade = clamp((c - 0.55) / 0.3, 0, 1).toFixed(2);
+    for (const path of [g.children[i], g.children[i + 3]]) { path.setAttribute('d', p); path.setAttribute('opacity', fade); }
+  }
+}
 function drawReticle(el, r, settled) {
   if (!el._svg) {
     el.innerHTML = '<svg viewBox="0 0 154 154" aria-hidden="true">' +
       '<path class="rk" fill="none" stroke="#121710" stroke-width="3" stroke-linecap="round" opacity="0.72"/>' +
       '<path class="rc" fill="none" stroke="#eadfc9" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>' +
       '<g class="tick" opacity="0"><path d="M72 101l4 4 7-8" fill="none" stroke="#121710" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>' +
-      '<path d="M72 101l4 4 7-8" fill="none" stroke="#c6a34b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+      '<path d="M72 101l4 4 7-8" fill="none" stroke="#c6a34b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<g class="spin" opacity="0" fill="none" stroke-linecap="round" stroke-linejoin="round">' + '<path stroke="#121710" stroke-width="4.5"/>'.repeat(3) + '<path stroke="#eadfc9" stroke-width="2.4"/>'.repeat(3) + '</g></svg>';
     el._svg = el.firstChild; el._k = el._svg.querySelector('.rk'); el._c = el._svg.querySelector('.rc'); el._t = el._svg.querySelector('.tick');
   }
   const rr = Math.round(r * 100) / 100, key = rr + (settled ? 's' : 'l');
@@ -1784,6 +1854,7 @@ function onBrace(st) {
   ret.style.left = (t.x - 77) + 'px';
   ret.style.top = (t.y - 77) + 'px';
   drawReticle(ret, 33.15 + kk * (71.65 - 33.15), st.settle01 > 0.98);
+  drawSpinMark(ret, st.offset, t.r);
   // a brace is the player saying they have read it: the guidance line and any toast go the
   // moment a thumb goes down, and come back when it lifts
   $('toast').hidden = true; $('say').hidden = true;
@@ -1873,10 +1944,15 @@ function holdScope() {
 
 function openSnapCard() { $('snapCard').hidden = false; }
 
+/* a phone on its side: index.html stands the buttons in the corners under the same shape */
+const LOOK_FOOT = 94;
+function sideways() { return G.stage.width > G.stage.height * 1.15 && G.stage.height <= 560; }
 /** The aim buttons and the Zoom belong to the human's aim phase and nothing else. */
 /* m3 step 8: LOOK and the statues' view: straight down, the whole chalk in the width, between the names and whatever owns the bottom */
 function applyLook(botPx) {
-  const L = lookFit({ ringR: G.R.ringRadius, vw: G.stage.width, vh: G.stage.height, topPx: G.tuning.render.ringerCam.fitTopClearPx - 4, botPx, az: G.rig.state.azimuth }, G.tuning.render.ringerCam);
+  /* on its side the names and the buttons stand in the corners, so the chalk may use the whole height between them */
+  const S = G.tuning.render.ringerCam.side, wide = !!S && sideways() && botPx === LOOK_FOOT;
+  const L = lookFit({ ringR: G.R.ringRadius, vw: G.stage.width, vh: G.stage.height, topPx: wide ? S.lookTopPx : G.tuning.render.ringerCam.fitTopClearPx - 4, botPx: wide ? S.lookBottomPx : botPx, az: G.rig.state.azimuth }, G.tuning.render.ringerCam);
   G.rig.setTarget(L.tx, 0.012, L.tz);
   G.rig.state.elevationDeg = L.elevation;
   G.rig.state.wantDistance = L.distance;
@@ -2317,17 +2393,186 @@ function physStep() {
   for (const [id, pr] of G.prev) {
     if (!W.marbles.has(id)) continue;
     const p = positionOf(W, id);
-    const b = W.marbles.get(id).body.rotation();
     pr.p.set(p.x, p.y, p.z);
-    pr.q.set(b.x, b.y, b.z, b.w);
+    pr.q.copy(pr.q1);
   }
   const events = G.R.tick();
+  for (const [id, pr] of G.prev) { const m = W.marbles.get(id); if (m) turnGlass(pr.q1, m.spin, G.tuning.physics.fixedStep); }
   if (events && events.length) {
     AUDIO.playContacts(events, (id) => {
       const m = W.marbles.get(id);
       return m ? m.spec : null;
     });
+    hitEvents(events, W);
   }
+}
+
+/* ------------------------------------------------- the hit, seen close */
+
+const LAMP_H = { x: -0.7071, z: -0.7071 };   // the lamp stands north west of the ring (render/scene.js)
+
+/** Glass met glass in this step: the glint in the same frame, and the first one of a shot holds the lens. */
+function hitEvents(events, W) {
+  const H = G.hit;
+  if (!H || !G.fx) return;
+  for (const e of events) {
+    if (e.b == null) continue;
+    const ma = W.marbles.get(e.a), mb = W.marbles.get(e.b);
+    if (!ma || !mb) continue;
+    const r = Math.min(ma.spec.radius, mb.spec.radius);
+    // the star stands between the two as they stand NOW (the reported point is a step old on a hard hit, and would hang behind the glass)
+    const pa = positionOf(W, e.a), pb = positionOf(W, e.b), gk = ma.spec.radius / (ma.spec.radius + mb.spec.radius);
+    const gx = pa.x + (pb.x - pa.x) * gk, gz = pa.z + (pb.z - pa.z) * gk, gy = ma.spec.radius + (mb.spec.radius - ma.spec.radius) * gk;
+    if (e.relSpeed > 0.12 && H.n < 10) { H.n++; G.fx.glint(gx, gy, gz, e.relSpeed / 2.6, r); }
+    if (!H.first && H.sim) {
+      H.first = { x: gx, y: gy, z: gz, relSpeed: e.relSpeed, r, step: W.steps, a: e.a, b: e.b, struck: e.a === H.shooter ? e.b : e.a };
+      H.gone = 0;
+      H.last = { relSpeed: +e.relSpeed.toFixed(3), step: W.steps, hard: e.relSpeed > 1.5 };
+      H.since = 0;
+      G.fx.puff(e.point.x, e.point.z, 'dust', e.normal.x, e.normal.z, e.relSpeed / 3.5, r);
+      aimLens(gx, gz, r, e.normal.x, e.normal.z, true);
+      if (e.relSpeed > 1.5 && !stillHands() && G.lastShooter === 0) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { } }
+    }
+  }
+}
+
+/** Where the lens stands: at marble height, side on to the shot and a little behind it, the lamp over its left shoulder. It is set, never turned. */
+function aimLens(x, z, r, dx, dz, cut) {
+  const H = G.hit, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+  if (!cut && H.look && Math.hypot(H.look.x - x, H.look.z - z) < 0.004) return;
+  // two sides to stand on; take the one with the lamp behind the lens and to its left, so the glass shows its window and the shadows fall away
+  let best = H.side || null;   // chosen once a shot: the lens may step to a new marble, it never swings round one
+  if (!best) for (const s of [1, -1]) {
+    const cx = -uz * s * 0.99 - ux * 0.13, cz = ux * s * 0.99 - uz * 0.13, d = cx * LAMP_H.x + cz * LAMP_H.z + (cx * LAMP_H.z - cz * LAMP_H.x) * 0.35;
+    if (!best || d > best.d) best = { cx, cz, d };
+  }
+  H.side = best; H.look = { x, z };
+  const span = 0.048, el = 5 * DEG, D = (span / 2) / Math.tan(6.5 * DEG);   // a long lens: the two marbles keep their true sizes side by side
+  H.cam.position.set(x + best.cx * D * Math.cos(el), r + D * Math.sin(el), z + best.cz * D * Math.cos(el));
+  H.cam.lookAt(x, r * 1.15, z);
+  H.pxPerM = 1 / span;
+}
+
+/** Every frame of a match: open the lens on the marble the shot is rolling at, hold it on the hit, close it after. ⛔ It never touches the clock of the shot: a marble that slows for the eye and then goes on reads as a marble that speeds up (31 Dec). */
+function hitWatch(dt) {
+  const H = G.hit;
+  if (!H || !G.R) return;
+  const R = G.R, W = R.world, sim = !!R.state.simulating;
+  if (sim && !H.sim) {   // a shot has just left
+    H.first = null; H.target = null; H.look = null; H.side = null; H.n = 0; H.lost = 0; H.since = 0; H.launched = false;
+    H.shooter = R.shooterTaw().id;
+  }
+  H.sim = sim;
+  if (sim && W.marbles.has(H.shooter)) {
+    const p = positionOf(W, H.shooter), v = velocityOf(W, H.shooter), sp = len2(v.x, v.z), rs = specOf(W, H.shooter).radius;
+    if (!H.launched && sp > 0.15) {
+      H.launched = true;
+      G.fx.puff(p.x, p.z, 'dust', -v.x / sp, -v.z / sp, sp / 3.2, rs);
+      G.fx.groove(p.x, p.z, -v.x / sp, -v.z / sp, rs);
+    }
+    if (!H.first) {
+      // the marble this shot will meet first, by its own line: no rule reads this
+      let best = null;
+      if (sp > 0.2) {
+        const ux = v.x / sp, uz = v.z / sp;
+        for (const m of R.liveMibs()) {
+          const q = positionOf(W, m.id), rx = q.x - p.x, rz = q.z - p.z, along = rx * ux + rz * uz;
+          if (along <= 0) continue;
+          const lat = Math.abs(rx * uz - rz * ux), reach = rs + specOf(W, m.id).radius;
+          if (lat > reach * 1.5) continue;
+          const dist = along - Math.sqrt(Math.max(0, reach * reach - Math.min(lat, reach) * Math.min(lat, reach)));
+          if (!best || dist < best.dist) best = { dist, ttc: dist / sp, q, r: specOf(W, m.id).radius, ux, uz, sure: lat < reach };
+        }
+      }
+      if (best && best.ttc < 0.45) {
+        H.lost = 0;
+        // where the two will touch, and the line between their middles then: the lens stands side on to THAT line, so a glancing hit is seen side by side too
+        const sx = p.x + best.ux * best.dist, sz = p.z + best.uz * best.dist;
+        let nx = best.q.x - sx, nz = best.q.z - sz;
+        const nl = Math.hypot(nx, nz) || 1;
+        nx /= nl; nz /= nl;
+        aimLens(sx + nx * rs, sz + nz * rs, best.r, nx, nz, false);
+        if (!underLens()) openLens();   // never over the marble that is rolling: the roll is seen whole, and the lens opens when it is past
+      } else if (H.on) { H.lost += dt; if (H.lost > 0.3) closeLens(); }
+    } else {
+      // after the click the lens rides with the marble that was struck (it slides, it never turns), so its roll and the chalk it raises at the line are seen close
+      H.since += dt;
+      const sid = H.first.struck;
+      if (W.marbles.has(sid) && R.liveMibs().some(m => m.id === sid)) {
+        // where it is DRAWN this frame (between two steps), or the lens runs a step ahead of the glass
+        const sm = G.meshes.get(sid), q = sm ? sm.position : positionOf(W, sid), sv = velocityOf(W, sid);
+        // it starts on the star and eases onto the struck marble over a third of a second, so the click is seen whole
+        const ek = Math.max(0, 1 - H.since / 0.33);
+        aimLens(q.x + (H.first.x - q.x) * ek, q.z + (H.first.z - q.z) * ek, H.first.r, 0, 0, true);
+        if (len2(sv.x, sv.z) < 0.04) H.gone += dt;
+      } else H.gone += dt;
+      if (H.since > 2.2 || H.gone > 0.45) closeLens(); else openLens();
+    }
+  } else if (H.on) {
+    // at rest the lens goes: at once under a thumb, so it never lies over the circle
+    H.since += dt; H.lost += dt;
+    if (H.lost > 0.25 || H.since > 2.2 || (G.knuckle && G.knuckle.state().bracing)) closeLens();
+  }
+  // the thumb is down: the shooter settles a hair into the dirt in the same frame
+  if (!sim && G.knuckle && R.state.phase !== 'over') {
+    const ks = G.knuckle.state();
+    if (ks.bracing) { const t = R.shooterTaw(), mesh = G.meshes.get(t.id); if (mesh) mesh.position.y -= specOf(W, t.id).radius * 0.07; }
+  }
+  // upright, the words stand across the lane: they wait until the marble has rolled past them
+  const lane = sim && !H.first && G.stage.height > G.stage.width ? R.tawOnScreen(G.rig) : null, wait = !!lane && lane.y + lane.r > G.stage.height * 0.62 - 6;
+  if (wait !== !!H.wait) { H.wait = wait; document.body.classList.toggle('rolling', wait); }
+  // the dust line: the shooter and the marble it struck, each where it is drawn this frame
+  const lit = H.first ? H.first.struck : null;
+  for (const [i, id] of [H.shooter, lit].entries()) {
+    const mesh = id != null && sim && W.marbles.has(id) ? G.meshes.get(id) : null;
+    if (mesh && mesh.visible) G.fx.trail(i, mesh.position.x, mesh.position.z, specOf(W, id).radius, dt); else G.fx.trail(i, 0, 0, 0, dt);
+  }
+  // chalk where a marble crosses the line
+  const ringR = R.ringRadius;
+  for (const [id, mesh] of G.meshes) {
+    if (!mesh.visible) {
+      // it went out over the line and was picked up there: the chalk it raised stays
+      const was = mesh.userData.fxR;
+      if (was != null && sim && was > ringR * 0.85 && was < ringR * 1.1) G.fx.puff(mesh.position.x, mesh.position.z, 'chalk', mesh.position.x / was, mesh.position.z / was, 0.9, 0.008);
+      mesh.userData.fxR = null;
+      continue;
+    }
+    const rr = Math.hypot(mesh.position.x, mesh.position.z), was = mesh.userData.fxR;
+    mesh.userData.fxR = rr;
+    if (was != null && sim && was < ringR && rr >= ringR && rr - was < 0.2) {
+      const m = W.marbles.get(id);
+      G.fx.puff(mesh.position.x, mesh.position.z, 'chalk', mesh.position.x / rr, mesh.position.z / rr, 0.8, m ? m.spec.radius : 0.008);
+    }
+  }
+  G.fx.update(dt);
+}
+
+/** Where the lens stands on the glass, in CSS pixels. */
+function lensRect() {
+  const W = G.stage.width, Hh = G.stage.height, wide = W > Hh;
+  const size = Math.round(wide ? Math.min(206, Hh * 0.5) : Math.min(212, W * 0.56));
+  return { left: wide ? 12 : Math.round((W - size) / 2), top: wide ? 74 : Math.round(Math.min(Hh - size - 96, Hh * 0.659)), size };
+}
+/** Is the rolling marble where the lens would stand? */
+function underLens() {
+  const t = G.R.tawOnScreen(G.rig), q = lensRect();
+  return !!t && t.x + t.r > q.left && t.x - t.r < q.left + q.size && t.y + t.r > q.top - 6 && t.y - t.r < q.top + q.size;
+}
+function openLens() {
+  const H = G.hit;
+  if (H.on || G.screen !== 'match') return;
+  const el = $('hitLens');
+  const { left, top, size } = H.rect = lensRect();
+  el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.width = el.style.height = size + 'px';
+  el.hidden = false;
+  H.on = true;
+}
+function closeLens() {
+  const H = G.hit;
+  if (!H) return;
+  H.on = false;
+  const el = $('hitLens');
+  if (el) el.hidden = true;
 }
 
 /**
@@ -2353,6 +2598,37 @@ function updateRollingAudio() {
   AUDIO.updateRolling(moving);
 }
 
+/* THE GLASS TURNS AS IT TRAVELS. The engine holds a body's own turning to a quarter turn a step, so a marble faster than a metre a second was
+   drawn sliding, its pattern turning too slowly for the ground under it. The picture turns by the marble's true spin instead (`m.spin`), and
+   nothing in the rules, the physics or a replay reads it. ⛔ Past turnTrue it eases to turnMost: a pattern that turns about half way round
+   between two frames looks still or runs backwards, and as the marble slowed the eye would see it stop, reverse and start again. */
+const _turnAxis = new THREE.Vector3(), _turn = new THREE.Quaternion();
+function turnGlass(q, w, dt) {
+  const rate = Math.sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
+  if (!(rate > 1e-4)) return;
+  const F = G.tuning.render.roll, span = F.turnMost - F.turnTrue;
+  const seen = rate <= F.turnTrue ? rate : F.turnTrue + span * (1 - Math.exp(-(rate - F.turnTrue) / span));
+  q.premultiply(_turn.setFromAxisAngle(_turnAxis.set(w.x / rate, w.y / rate, w.z / rate), seen * dt)).normalize();
+}
+
+/** The thumb is down at the edge of the circle: the glass under it already turns the way it will spin, before the shot. Nothing moves the marble itself. */
+function braceSpin(dt) {
+  const ks = !G.usePullback && G.knuckle && !G.R.state.simulating ? G.knuckle.state() : null, o = ks && ks.bracing ? ks.offset : null;
+  const size = o ? len2(o.x, o.y) : 0;
+  if (!(size > 0)) { G.spinSeen = 0; return; }
+  const F = G.tuning.render.roll, rate = F.braceMin + (F.braceMost - F.braceMin) * size;
+  G.spinSeen = (G.spinSeen || 0) + rate * dt;
+  const pr = G.prev.get(G.R.shooterTaw().id), az = G.rig.state.azimuth, sx = Math.sin(az), cz = Math.cos(az);
+  if (!pr) return;
+  /* away from the eye is (-sx, -cz) and the right hand is (cz, -sx). The near face runs from the middle toward the thumb: low is backspin (it turns
+     about the right hand), and at the side it turns about the upright */
+  const k = rate / size;
+  turnGlass(pr.q1, { x: -o.y * k * cz, y: o.x * k, z: o.y * k * sx }, dt);
+  pr.q.copy(pr.q1);
+  const mesh = G.meshes.get(G.R.shooterTaw().id);
+  if (mesh) mesh.quaternion.copy(pr.q1);
+}
+
 function syncMeshes(alpha) {
   if (!G.R) return;
   const W = G.R.world;
@@ -2364,14 +2640,14 @@ function syncMeshes(alpha) {
       if (s) s.visible = false;
       continue;
     }
-    const p = m.body.translation(), r = m.body.rotation();
+    const p = m.body.translation();
     const pr = G.prev.get(id);
     mesh.position.set(
       pr.p.x + (p.x - pr.p.x) * alpha,
       pr.p.y + (p.y - pr.p.y) * alpha,
       pr.p.z + (p.z - pr.p.z) * alpha
     );
-    mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    mesh.quaternion.slerpQuaternions(pr.q, pr.q1, alpha);
     const sh = G.shadows.get(id);
     if (sh) placeContactShadow(sh, mesh.position.x, mesh.position.y, mesh.position.z, m.spec.radius);
   }
@@ -2381,19 +2657,25 @@ function drawNow() { G.rig.update(1 / 60); draw(G.stage, G.rig); }
 
 function frame(now) {
   G.raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.25, (now - G.last) / 1000);
+  const dt = Math.max(0, Math.min(0.25, (now - G.last) / 1000));   // a frame can carry an earlier stamp than the start did: never run time backwards
   G.last = now;
 
   if (G.R && (G.screen === 'match' || G.screen === 'calib') && !G.paused) {
     const h = G.tuning.physics.fixedStep;
     const maxSteps = G.tuning.physics.maxSubstepsPerFrame;
-    G.acc += dt;
+    /* ⛔ ONE CLOCK FROM FLICK TO REST. Time waited before a flick is not owed to the shot: it used to pile up here while nothing rolled, and
+       the first drawn frame then paid it all at once (a 4.2 m/s flick was drawn at up to 18 m/s for one frame). At rest exactly one step is
+       kept, the one the picture trails the sum by, so the first frame of a roll is drawn at the speed it left with. */
+    if (G.R.state.simulating) G.acc += dt;
     let n = 0;
     while (G.acc >= h && n < maxSteps && G.R.state.simulating) { G.acc -= h; physStep(); n++; }
     // ⛔ a tab that was in the background returns with a full accumulator and
-    // would otherwise simulate the missing minute in one frame. Drop the debt.
-    if (G.acc > h * maxSteps) G.acc = 0;
+    // would otherwise simulate the missing minute in one frame. Drop the debt,
+    // all of it: a debt paid back over the next frames is a marble that speeds up.
+    if (!G.R.state.simulating) G.acc = h; else if (G.acc >= h) G.acc %= h;
     syncMeshes(G.R.state.simulating ? G.acc / h : 1);
+    braceSpin(dt);
+    if (G.screen === 'match') hitWatch(dt);
 
     // calibration: the marble flies off into the dark, then comes back to the
     // same spot for the next snap, the way three shots off a practice tee do.
@@ -2438,10 +2720,10 @@ function frame(now) {
       /* the far chalk at the top of the screen and the near chalk at the tray's edge (the top three quarters):
          at 80 degrees the view spans 0.249 d each side of the look point, so d = 5.35 (R + m), and the look point
          sits toward the player by (R + m) minus an eighth of that span */
-      applyLook(G.stage.height - ($('statueTray').hidden ? 94 : $('statueTray').getBoundingClientRect().top));
+      applyLook(G.stage.height - ($('statueTray').hidden ? LOOK_FOOT : $('statueTray').getBoundingClientRect().top));
     }
     else if (G.topDown) {
-      applyLook(94);
+      applyLook(LOOK_FOOT);
     }
     if (G.screen === 'match') { updateHud(); lotBand(); }
     // a thumb held perfectly still sends no pointermove, and the settle is a
@@ -2472,8 +2754,24 @@ function frame(now) {
   }
 
   G.rig.update(dt);
+  if (G.ft) {   // ?ft=1: the last half second of frames, mean and worst, in milliseconds
+    const F = G.ft; F.sum += dt * 1000; F.max = Math.max(F.max, dt * 1000); F.n++;
+    if (F.n >= 30) { F.el.textContent = (F.sum / F.n).toFixed(1) + ' ms  worst ' + F.max.toFixed(0); F.sum = 0; F.max = 0; F.n = 0; }
+  }
+  const pr = G.stage.renderer.getPixelRatio();
+  if (G.fx) G.fx.setViewH(G.stage.height * pr);
+  if (G.hit && G.hit.wide && G.hit.look) {   // dev door: the lens fills the frame (the card pictures are cut from this)
+    const c = G.hit.cam, f0 = c.fov, a0 = c.aspect, y0 = c.position.y, q0 = c.quaternion.clone();
+    c.fov = G.hit.wide; c.aspect = G.stage.width / G.stage.height; c.updateProjectionMatrix();
+    c.position.y = y0 + (G.hit.lift || 0); c.lookAt(G.hit.look.x, 0.011, G.hit.look.z);
+    drawScene(G.stage, G.stage.scene, c);
+    c.fov = f0; c.aspect = a0; c.position.y = y0; c.quaternion.copy(q0); c.updateProjectionMatrix();
+    G.frames++;
+    return;
+  }
   draw(G.stage, G.rig);
   if (G.spy && G.spy.on && G.spy.rect) drawInset(G.stage, G.spy.cam, G.spy.rect);
+  if (G.hit && G.hit.on && G.hit.rect && G.screen === 'match') { G.fx.setViewH(G.hit.rect.size * pr); drawLens(G.stage, G.hit.cam, G.hit.rect, G.hit.lens); }
   G.frames++;
 }
 
@@ -2614,6 +2912,22 @@ function installDevHook() {
     snapCard() { return { open: !$('snapCard').hidden, seen: !!(G.save && G.save.seen && G.save.seen.snapHelp) }; },
     said() { return G.said; },
     lesson() { return { hand: G.save.seen.hand || 0, showing: !$('hand').hasAttribute('hidden'), stroke: G.knuckle.lastStroke() }; },
+    /** the hit lens and the air, for a bench: is it open, where, how big a marble is in it, the last first contact */
+    fx() { const H = G.hit; return { on: H.on, rect: H.rect, first: H.first ? { step: H.first.step, relSpeed: +H.first.relSpeed.toFixed(3) } : null, last: H.last, look: H.look, marblePx: H.on && H.rect ? +(0.016 * H.pxPerM * H.rect.size).toFixed(1) : 0, struck: H.first ? H.first.struck : null, air: G.fx.active }; },
+    /** the click measured offline through the game's own synth: soft, firm and hard, glass on glass, with the old sound beside each (no tick, one size) */
+    async ears() {
+      const out = {}, db = (v) => +(20 * Math.log10(Math.max(1e-6, v))).toFixed(1);
+      for (const [name, sp] of [['soft', 0.5], ['firm', 1.6], ['hard', 3.6]]) {
+        const now = await AUDIO.measureOffline([{ relSpeed: sp, material: 'glass', diameterMm: 16, otherMm: 16, seed: 0.5, t: 0.01 }], 0.6);
+        const was = await AUDIO.measureOffline([{ relSpeed: sp, material: 'glass', diameterMm: 16, seed: 0.5, t: 0.01 }], 0.6);
+        out[name] = now ? { peakDb: db(now.peak), clipped: now.clipped, oldPeakDb: db(was.peak) } : null;
+      }
+      return out;
+    },
+    /** one frame's worth of the lens and the air without the frame loop (a frozen clock) */
+    /** Fill the frame with the hit lens at this field of view in degrees (0 turns it off). For pictures only. */
+    lensWide(fov, lift) { G.hit.wide = fov || 0; G.hit.lift = lift || 0; return G.hit.wide; },
+    fxStep(dt) { G.acc = G.tuning.physics.fixedStep * 0.999; syncMeshes(1); hitWatch(dt == null ? 1 / 60 : dt); return this.fx(); },
     /** Drive the pull back fallback the same way. */
     drag(from, to, offset) { return G.pullback._feed(from, to, G.R ? G.R.tawOnScreen(G.rig) : null, offset); },
     setPullback(on) { G.usePullback = !!on; },
@@ -2661,7 +2975,7 @@ function installDevHook() {
     camTarget(x, y, z) {
       G.freeCam = true;
       const st = G.rig.state;
-      st.pivot = null; st.wantTarget = null; st.wantElevation = null;
+      st.pivot = null; st.glide = null;
       st.target.set(x, y, z);
       G.rig.update(1 / 60);
       return true;

@@ -51,7 +51,7 @@
  * ⛔ Nothing here touches the accuracy cone. DESIGN 9.6: never rubber-band aim. A closer
  * camera lets you SEE the marble and turn to face it; it does not make the thumb steadier.
  */
-import { sin, cos, atan, atan2, len2, clamp, DEG, PI } from './dmath.js?v=20261209a';
+import { sin, cos, atan, atan2, len2, clamp, DEG, PI } from './dmath.js?v=20261231a';
 
 /**
  * @param {object} inp
@@ -65,7 +65,8 @@ import { sin, cos, atan, atan2, len2, clamp, DEG, PI } from './dmath.js?v=202612
  * @param {object} C   tuning.render.ringerCam
  * @param {object} [calib]   tuning.render.calibCam, for bare
  */
-export function frameFor(inp, C, calib) {
+export function frameFor(inp, C0, calib) {
+  const C = forShape(C0, inp.aspect);
   const { tawX, tawZ } = inp;
   const live = inp.live || [];
   let cx = 0, cz = 0;
@@ -143,6 +144,9 @@ export function frameFor(inp, C, calib) {
   };
 }
 
+/** A phone on its side has less than half the height, so it has its own numbers (tuning `side`): a lower camera and a longer
+    lens, and the buttons out of the frame's foot, so a marble stands about as large as it does upright. */
+function forShape(C, aspect) { return C.side && aspect > 1.15 ? Object.assign({}, C, C.side) : C; }
 /** the ring's row of the aim table: its nearest by radius */
 function aimRow(C, R) {
   let best = C.aimClose[0];
@@ -161,8 +165,8 @@ function fitSpan(S, se, ce, tanV, edgeB, edgeT) {
  * The watch frame (m3 step 8): on the flick the camera holds its facing and eases up and back to show the struck mibs and their side of the chalk. Same azimuth: the camera never follows the shot.
  * @param {{tawX:number,tawZ:number,az:number,range:number,ringR:number,vh?:number,aspect?:number}} inp  az is the aim's own bearing
  */
-export function watchFor(inp, C) {
-  const W = C.watch, A = aimRow(C, inp.ringR), e = W.elevationDeg * DEG, se = sin(e), ce = cos(e), halfV = (A.fov * DEG) / 2, tanV = sin(halfV) / cos(halfV);
+export function watchFor(inp, C0) {
+  const C = forShape(C0, inp.aspect), W = C.watch, A = aimRow(C, inp.ringR), e = W.elevationDeg * DEG, se = sin(e), ce = cos(e), halfV = (A.fov * DEG) / 2, tanV = sin(halfV) / cos(halfV);
   const S = clamp(inp.range + W.pastTarget, W.minSpan, 2 * inp.ringR + 0.1);
   const fit = fitSpan(S, se, ce, tanV, W.edgeBottom, edgeOf(inp.vh, C.fitTopClearPx));
   const aspect = Math.max(0.3, inp.aspect || 0.56), wide = (inp.ringR * W.chalkFrac) / (tanV * aspect);

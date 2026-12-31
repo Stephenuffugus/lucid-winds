@@ -15,7 +15,7 @@
  *
  * Handedness comes free: the side of the screen the first brace lands on.
  */
-import { clamp } from '../core/dmath.js?v=20261209a';
+import { clamp } from '../core/dmath.js?v=20261231a';
 
 /**
  * @param {{tuning:object, save:object, onSay:Function, onProgress:Function,

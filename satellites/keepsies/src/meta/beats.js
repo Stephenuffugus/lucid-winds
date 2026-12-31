@@ -24,7 +24,7 @@
  * ⛔ THE STATE IS IN THE SAVE, NOT IN A VARIABLE. A player who closes the tab in
  * beat 3 comes back to beat 3, not to the title screen with half a collection.
  */
-import * as SAVE from './save.js?v=20261209a';
+import * as SAVE from './save.js?v=20261231a';
 
 /**
  * The beats, in order. `waitsFor` is the ONE event that finishes each one, and
@@ -48,7 +48,7 @@ export const BEATS = [
     id: 'sticking', n: 2.5, waitsFor: 'stuck', skippable: false,
     title: 'Stick it',
     lines: [
-      'Flick from BELOW the marble and it comes back with you.',
+      'Set your thumb at the bottom edge of the circle, then flick: the marble stops where it hits.',
       'That is a stick, and it is how you shoot twice from the same spot.'
     ]
   },
