@@ -1,8 +1,9 @@
 # python3 look/paint.py <workdir> [table|world|lock ...]   The picture itself: where every stroke goes, which way it runs and what colour it carries.
 # Places come from the game's own table (moment.json, written by moment.js from table.js). Metres: x right, v up the canvas (v = d on the table floor).
-import sys, json, subprocess, numpy as np
+# ROOM=1 paints the ground the game uses: whole, with nothing in it that belongs to a device (those move from floor to floor), and with the moment each stroke is laid.
+import sys, os, json, subprocess, numpy as np
 from PIL import Image
-W = sys.argv[1]; which = sys.argv[2:] or ['table', 'world']; M = json.load(open(W + '/moment.json'))['still']; D = M['devices']; rng = np.random.default_rng(7)
+ROOM = bool(os.environ.get('ROOM')); W = sys.argv[1]; which = sys.argv[2:] or ['table', 'world']; M = json.load(open(W + '/moment.json'))['still']; D = M['devices']; rng = np.random.default_rng(7)
 hexa = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)]); ramp = lambda *c: np.array([hexa(k) for k in c])
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def noise(x, y, f, seed=0):  # value noise, smooth
@@ -50,7 +51,7 @@ def colour(z, t, x, v):
     out = np.zeros(x.shape + (3,)); f = np.clip(t, 0, .999) * 5; i = f.astype(int); u = (f - i)[..., None]
     for q, n in enumerate(NAMES): m = z == q; rr = R[n]; out[m] = (rr[i] * (1 - u) + rr[np.minimum(i + 1, 5)] * u)[m]
     return out
-bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26.5) * .42 - .95 * np.maximum(0, 16.5 - v) - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
+bare = lambda x, v: 0 * x if ROOM else sm(-1.6, 1.6, x + (v - 26.5) * .42 - .95 * np.maximum(0, 16.5 - v) - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
 S = []
 def add(x, v, a, k, L, Wd, atlas, c1, c2, h, op=1.0): n = len(x); f = lambda q: np.broadcast_to(np.asarray(q, float), (n,)); S.append(np.column_stack([x, v, f(a), f(k), f(L), f(Wd), f(atlas), np.clip(c1, 0, 1), np.clip(c2, 0, 1), f(h), f(op)]).astype(np.float32))
 def jitter(c, amt): n = len(c); return np.clip(c * (1 + rng.normal(0, amt, (n, 1))) + rng.normal(0, amt * .45, (n, 3)), 0, 1)
@@ -89,7 +90,7 @@ def drawing():
         for q in range(9): h = rng.uniform(0, .75); uu = np.linspace(h, h + .22, 5); line(np.stack([cx + rng.uniform(-.5, .5) * cw + .22 * np.sin(uu * 18 + q), cv + uu * ch], 1), .13, .7)
 def base():
     y, x = np.mgrid[0:1024, 0:1024]; X = (x + .5) / 1024 * 96 - 48; V = (y + .5) / 1024 * 96 - 12; b = np.ones(X.shape + (3,)) * hexa('#d2ba8e'); b *= (.95 + .08 * noise(X, V, .12, 31) + .03 * noise(X, V, .5, 32))[..., None]; b.astype(np.float32).tofile(W + '/base.f32')
-drawing(); in_table = lambda x, v, z, t: outline(x, v) > -.9; out_table = lambda x, v, z, t: outline(x, v) < .3
+drawing(); DRAWN = len(S); in_table = lambda x, v, z, t: outline(x, v) > -.9; out_table = lambda x, v, z, t: outline(x, v) < .3
 lay(-48, 48, -12, 84, 2.6, 2.6, -.10, .05, out_table, .05); lay(-48, 48, -12, 84, 1.9, 1.9, 0, .09, out_table, .06); lay(-48, 48, -12, 84, 1.5, .55, .16, .10, out_table, .08)
 lay(-8, 8, -5, 8, 1.8, 4.5, -.16, .05, in_table, .04); lay(-8, 8, -5, 34, 1.5, 3.0, -.12, .05, in_table, .05); lay(-8, 8, -5, 34, 1.05, 2.6, 0, .08, in_table); lay(-8, 8, -5, 34, .85, .55, .15, .10, lambda x, v, z, t: in_table(x, v, z, t) & (np.hypot(x - lock['x'], v - lock['d']) > 2.4), .085)
 sky_in = lambda x, v, z, t: in_table(x, v, z, t) & (z == 0) & (np.hypot(x - lock['x'], v - lock['d']) > 3.2)
@@ -99,23 +100,29 @@ lay(-48, 48, 20, 84, 2.7, .24, .20, .08, lambda x, v, z, t: (outline(x, v) < -5)
 lay(-15, 15, 18, 46, 1.15, 1.5, .04, .10, lambda x, v, z, t: (outline(x, v) < .2) & (outline(x, v) > -8) & (z == 0), .07); lay(-13, 13, 24, 42, .7, .30, .24, .10, lambda x, v, z, t: (outline(x, v) < .1) & (outline(x, v) > -6) & (z == 0), .08)
 lay(-16, 16, -9, 1, 1.5, 3.0, -.06, .08, None, .06, (5,)); lay(-8, 8, -5.5, 3, 1.1, 2.6, -.04, .10, lambda x, v, z, t: in_table(x, v, z, t) & (z == 5), .07)
 for v in np.arange(1.6, 19.6, .125):  # the lock and the stars lie broken on the water, as lamps do on a river
-    f = (v - 1.6) / 18; gold = rng.random() < .32 + .5 * f; w = rwide(np.array(v)); q = rng.normal(0, .13) if gold else rng.uniform(-.8, .8); c = hexa(rng.choice(['#ffcf3f', '#f3ae30', '#ffe38a'] if gold else ['#3f86c0', '#5fa3c4', '#2c66ac', '#7fbcc4'])) * (1 if gold else 1.0)
+    f = (v - 1.6) / 18; gold = rng.random() < .32 + .5 * f; w = rwide(np.array(v)); q = rng.normal(0, .13) if gold else rng.uniform(-.8, .8); c = hexa(rng.choice((['#d9c386', '#c4a766', '#e6d8a6'] if ROOM else ['#ffcf3f', '#f3ae30', '#ffe38a']) if gold else ['#3f86c0', '#5fa3c4', '#2c66ac', '#7fbcc4'])) * (1 if gold else 1.0)
     add(np.array([river(np.array(v)) + q * w]), np.array([v + rng.normal(0, .05)]), rng.normal(0, .16, 1), rng.normal(0, .5, 1), (rng.uniform(.30, .62, 1) if gold else rng.uniform(.45, 1.0, 1)) * (1.25 - .45 * f), rng.uniform(.09, .16, 1), rng.integers(12, 28, 1), jitter(c[None], .06), jitter(c[None] * .85, .06), .075)
 for i, (cx, cv, r) in enumerate(STARS): ring(cx, cv, r * .62, int(16 * r), .42 * r ** .5, .20 * r ** .5, ['#d9c25c', '#e8d98a', '#b8c39a'], .10, .10); ring(cx, cv, r * .34, int(10 * r), .40 * r ** .5, .22 * r ** .5, ['#f0c33e', '#f7e29a', '#e8a93a'], .11, .12); ring(cx, cv, r * .10, 5, .36 * r ** .5, .24 * r ** .5, ['#fbeeb8', '#f7d96a'], .12)
 # ---- the things that belong to the picture but lie flat: halos, wells, contact darks ----
+if ROOM: bump = []; ports = []
 for b in bump:
     q = b['id'] == json.load(open(W + '/moment.json'))['hit']
     if q: ring(b['x'], b['d'], 1.30, 26, .55, .24, ['#d8481f', '#f0642a', '#ff9b3a'], .09, .12); burst(b['x'], b['d'], 22, .55, 1.75, .19, ['#ffd166', '#fff0c0', '#ff8a3a', '#ff9b3a'], .11)
     else: ring(b['x'], b['d'], 1.52, 28, .50, .20, ['#5a9cc4', '#86bcc4', '#3f7fb8'], .080, .09); ring(b['x'], b['d'], 1.22, 24, .46, .22, ['#b9cfa8', '#d9d694', '#8fc0b8'], .085, .07); ring(b['x'], b['d'], .86, 18, .4, .22, ['#1b3a78', '#24508f'], .06, .05)
-for r, n, cols in ((3.0, 44, ['#2c61a4', '#3f7fb0', '#244f92']), (2.6, 44, ['#5d93ad', '#86b0a0', '#4a86ab']), (2.2, 40, ['#a8a75c', '#d0a63f', '#7f9f84']), (1.80, 36, ['#f0a92c', '#e58a22', '#ffc53a']), (1.35, 26, ['#ffd24a', '#fff0b0', '#ffbd2c'])): ring(lock['x'], lock['d'], r, n, .62, .23, cols, .10)
-for k, r in enumerate((.95, 1.35, 1.8, 2.3)): ring(vort['x'], vort['d'], r, int(9 + r * 9), .62 + r * .1, .17 + .02 * k, [['#081236', '#0f2460'], ['#9cc7c4', '#5fa0bd', '#d5ddb0'], ['#1a3f8a', '#2a5cad'], ['#6fa9bf', '#3f7fb5', '#b5cfb8']][k], .09, spiral=.28)
+for r, n, cols in () if ROOM else ((3.0, 44, ['#2c61a4', '#3f7fb0', '#244f92']), (2.6, 44, ['#5d93ad', '#86b0a0', '#4a86ab']), (2.2, 40, ['#a8a75c', '#d0a63f', '#7f9f84']), (1.80, 36, ['#f0a92c', '#e58a22', '#ffc53a']), (1.35, 26, ['#ffd24a', '#fff0b0', '#ffbd2c'])): ring(lock['x'], lock['d'], r, n, .62, .23, cols, .10)
+for k, r in enumerate(() if ROOM else (.95, 1.35, 1.8, 2.3)): ring(vort['x'], vort['d'], r, int(9 + r * 9), .62 + r * .1, .17 + .02 * k, [['#081236', '#0f2460'], ['#9cc7c4', '#5fa0bd', '#d5ddb0'], ['#1a3f8a', '#2a5cad'], ['#6fa9bf', '#3f7fb5', '#b5cfb8']][k], .09, spiral=.28)
 for p in ports:
     for k, r in enumerate((.45, .8, 1.12)): ring(p['x'], p['d'], r, int(6 + r * 10), .45, .16, [['#061a26', '#0c3038'], ['#2fa08a', '#1f7f78', '#8fd0a8'], ['#14505a', '#1f6a6e']][k], .08, spiral=.2 * np.sign(p['x']))
-for s in dev('star'):
+for s in [] if ROOM else dev('star'):
     q = s['state']['on']; ring(s['x'], s['d'], .20, 9, .34, .24, ['#1d3f8c', '#24509f', '#173274'], .05); ring(s['x'], s['d'], .46, 16, .34, .19, ['#2a5cad', '#3f7fc0', '#1f4391'], .06); burst(s['x'], s['d'], 10, .06, .50, .13, ['#ffe08a', '#ffc531'] if q else ['#ffcc3a', '#f2ae28', '#ffdf72'], .09); ring(s['x'], s['d'], .05, 3, .2, .15, ['#fff0b0'] if q else ['#ffe690', '#ffd860'], .10)
-base(); L = np.concatenate(S); L.tofile(W + '/list.f32'); print(len(L), 'strokes laid')
+def when(x, v):  # 0 is laid first, 1 last: the left and the middle of the table, then the right side, the top corner and the far half of the valley
+    ins = outline(x, v); far_ = .62 + .034 * (x + (v - 26.5) * .42 - .95 * np.maximum(0, 16.5 - v) - 5.4); near = .60 + .055 * (x - 2.9) + .021 * (v - 20) - .34 * np.exp(-((x - lock['x']) ** 2 + (v - lock['d']) ** 2) / 9)
+    return np.clip(np.where(ins > -.3, near, far_) + .30 * (noise(x, v, .35, 21) - .5), .02, .985)
+def timed(l, t): return np.column_stack([l, np.broadcast_to(t, (len(l),))]).astype(np.float32)
+base(); D0 = np.concatenate(S[:DRAWN]); L = np.concatenate(S[DRAWN if ROOM else 0:]); L = timed(L, np.clip(when(L[:, 0], L[:, 1]) + rng.normal(0, .022, len(L)), 0, .99)); L.tofile(W + '/list.f32'); timed(D0, 0).tofile(W + '/draw.f32'); print(len(L), 'strokes laid')
 WIN = dict(table=(-8, -4, 128, 2048, 4736), world=(-48, -12, 42.6667, 4096, 4096), lock=(-4, 22, 256, 2048, 2560), first=(-8, -4, 40, 640, 1480))
 for w in which:
-    x0, v0, k, pw, ph = WIN[w]; subprocess.run([W + '/paint', W + '/strokes.f32', W + '/list.f32', W + '/o.raw', *map(str, (x0, v0, k, pw, ph, .92, -.39, .46)), W + '/base.f32'], check=True); a = np.fromfile(W + '/o.raw', np.uint8).reshape(ph, pw, 7)
+    x0, v0, k, pw, ph = WIN[w]; subprocess.run([W + '/paint', W + '/strokes.f32', W + '/list.f32', W + '/o.raw', *map(str, (x0, v0, k, pw, ph, .92, -.39, .46)), W + '/base.f32'], check=True); a = np.fromfile(W + '/o.raw', np.uint8).reshape(ph, pw, 8)
     Image.fromarray(a[..., :3]).save(W + f'/{w}-c.png', compress_level=1); Image.fromarray(a[..., 3:6]).save(W + f'/{w}-n.png', compress_level=1)
     n = a[..., 3:6] / 127.5 - 1; lit = np.clip(n @ np.array([-.83, .35, .43]), 0, 1); p = a[..., :3] / 255 * (.45 + 1.0 * lit[..., None] * np.array([1.1, .98, .8])); im = Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8)); im.thumbnail((1400, 1400)); im.save(W + f'/{w}-look.jpg', quality=88)
+    if ROOM: Image.fromarray(a[..., 7]).save(W + f'/{w}-t.png', compress_level=1); Image.fromarray(a[..., 6]).save(W + f'/{w}-h.png', compress_level=1); subprocess.run([W + '/paint', W + '/strokes.f32', W + '/draw.f32', W + '/o.raw', *map(str, (x0, v0, k / 2, pw // 2, ph // 2, .92, -.39, .46)), W + '/base.f32'], check=True); Image.fromarray(np.fromfile(W + '/o.raw', np.uint8).reshape(ph // 2, pw // 2, 8)[..., :3]).save(W + f'/{w}-d.png', compress_level=1)
