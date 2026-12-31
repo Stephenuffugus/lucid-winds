@@ -20,8 +20,9 @@ button{font:inherit;color:inherit;border:0;border-radius:10px;min-height:48px;pa
 #menu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(400px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:#3a3e45;border-radius:16px;padding:16px;display:grid;gap:10px}
 #menu h1{margin:0;font:700 34px/1 Jost,sans-serif}#menu p{margin:0;font-weight:500}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:10px;min-height:40px}input{width:100%;accent-color:#ffd166;height:32px}output{text-align:right}
+body.room{background:#101a3e}body.room #c{background:none}
 </style></head><body>
-<canvas id="c" aria-label="Grey-box pinball table. F, G and J are the three pads."></canvas>
+<canvas id="g" aria-hidden="true" hidden></canvas><canvas id="c" aria-label="Pinball table. F, G and J are the three pads."></canvas>
 <div id="hud"><div id="score">0</div><div id="right"></div><div id="bar"><div id="fill"></div></div><div id="goal"></div><div id="num"></div></div><div id="call"></div>
 <button id="p" aria-label="Pause" hidden>❚❚</button>
 <section id="menu"><h1 id="head">Comeback</h1><p id="msg">Three pads, two thumbs. A thumb on a pad catches by itself. Flick up to throw, and slide to wherever the next one is landing. You never have to lift or tap. It goes where you flick, as hard as you flick, and everything up there bounces it. More bounces in one throw pay more when you catch it. Lock three in the pink pocket for multiball. Do not hold on, they burn. Never be on the pad where a bomb lands. You only lose power when something goes wrong: a drop, a bomb, or anything that gets past you. Miss a catch and you get one quick bounce to save it. Bring sparks home to heal. It keeps getting hotter, so see how high you can climb.</p><div id="perks" hidden></div>
@@ -35,7 +36,7 @@ label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:1
 // Grey box on purpose: this page exists to judge feel. Replace it with the real renderer; keep the three files above.
 const {TUNING:K,TABLES,createSim,createBot}=CB,$=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),COL=['#ff6b57','#ffd166','#5cc8ff','#8ee08a','#e59bff','#f4f1ea'];
 const save=(k,v)=>{try{localStorage.setItem('comeback8.'+k,v)}catch(e){}},load=(k,d)=>{try{return localStorage.getItem('comeback8.'+k)??d}catch(e){return d}};
-let table=TABLES[0],W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,trails=new Map(),flash={},hue={},arrows=[],pops=[],bits=[],topR=9,rate=1,zip=1,best=+load('best',0),callT=0,boomT=0,hurtT=0;
+let table=TABLES[0],W,H,dpr,sim,bot=null,mode='menu',acc=0,last=0,room=null,wait=!/[?&]plain=1/.test(location.search),trails=new Map(),flash={},hue={},arrows=[],pops=[],bits=[],topR=9,rate=1,zip=1,best=+load('best',0),callT=0,boomT=0,hurtT=0;
 const BEAT=.4,base={late:K.late,follow:K.follow,buffer:K.buffer,assist:K.assist};
 function sliders(){const v=[1,2,3,4].map(i=>{const n=+$('s'+i).value;$('o'+i).textContent=n+'%';save('s'+i,n);return n/100});rate=v[0];zip=v[3];for(const k of['late','follow','buffer'])K[k]=base[k]*v[1];K.assist=base.assist*v[2]}
 for(const i of[1,2,3,4]){$('s'+i).value=load('s'+i,100);$('s'+i).oninput=sliders}sliders();
@@ -43,8 +44,8 @@ for(const i of[1,2,3,4]){$('s'+i).value=load('s'+i,100);$('s'+i).oninput=sliders
 let cam;let SH=0;const pr=(x,y,d)=>{const {h,z0,cp,sp,f,cy}=cam,dz=d+SH+z0,yy=y-h,Z=dz*cp-yy*sp,Y=yy*cp+dz*sp;return{x:W/2+f*x/Z,y:cy-f*Y/Z,s:f/Z}};
 // Screen point back to the table, so a flick goes where the thumb points on screen, perspective included
 const un=(sx,sy,y=.5)=>{const {h,z0,cp,sp,f,cy}=cam,k=(cy-sy)/f,yy=y-h,dz=-yy*(k*sp+cp)/(sp-k*cp),Z=dz*cp-yy*sp;return{x:(sx-W/2)*Z/f,d:dz-z0}};
-function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const a=innerHeight>innerWidth*1.4?1.24:1.0;let f=100;cam={h:34,z0:8,cp:Math.cos(a),sp:Math.sin(a),f,cy:0};
- const top=pr(0,0,32.5).y,bot=pr(0,0,-1.6).y,half=pr(6.75,0,-1.6).x-W/2,k=Math.min((H-104)/(bot-top),(W/2-4)/half);cam.f*=k;cam.cy=0;const t2=pr(0,0,32.5).y,b2=pr(0,0,-1.6).y;cam.cy=96+(H-104-(b2-t2))/2-t2}
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const side=(room||wait)&&W>H,A=side?30:96,B=side?36:104,a=side?.78:innerHeight>innerWidth*1.4?1.24:1.0;let f=100;cam={h:side?12.6:34,z0:side?6.5:8,cp:Math.cos(a),sp:Math.sin(a),f,cy:0};
+ const top=pr(0,0,32.5).y,bot=pr(0,0,-1.6).y,half=pr(6.75,0,-1.6).x-W/2,k=Math.min((H-B)/(bot-top),(W/2-4)/half);cam.f*=k;cam.cy=0;const t2=pr(0,0,32.5).y,b2=pr(0,0,-1.6).y;cam.cy=A+(H-B-(b2-t2))/2-t2;if(room)room.size(W,H,dpr*room.fine(),cam)}
 addEventListener('resize',size);size();
 const BC={bumper:'#ff8b7a',sling:'#ff9f43',mill:'#4fe0c2',post:'#cfd3da',wall:'#cfd3da',target:'#fff',mover:'#8ee08a',boss:'#ff6b57',block:'#c4cfe6'};
 const burst=(x,d,n,c,nx,nd)=>{for(let i=0;i<n&&bits.length<160;i++){const A=Math.atan2(nx||0,nd||0)+(Math.random()-.5)*(nx==null?6.3:2.4),v=4+Math.random()*9;bits.push({x,d,vx:Math.sin(A)*v,vd:Math.cos(A)*v,a:0,l:.2+Math.random()*.25,c})}};
@@ -137,9 +138,16 @@ cv.onpointermove=e=>{const f=thumbs.get(e.pointerId);if(!f)return;eat(f,e);cover
 cv.onpointerup=e=>{const f=thumbs.get(e.pointerId);if(!f)return;eat(f,e);if(f.swing!=null)fire(f,f.swing,f.peak);else if(!f.cool){const v=speed(f.q,90);let b=f.q.length-1;while(b>0&&f.q[f.q.length-1][2]-f.q[b][2]<160)b--;if(v.up>.12)fire(f,b,v.all)}thumbs.delete(e.pointerId);covers()};
 cv.onpointercancel=e=>{thumbs.delete(e.pointerId);covers()};
 const key={},KH={KeyF:0,KeyG:1,KeyH:1,KeyJ:2};onkeydown=e=>{if(e.repeat||mode!='play')return;key[e.code]=1;if(e.code in KH){snd();sim.cover(KH[e.code],true)}if(e.code=='Escape')menu('Paused')};onkeyup=e=>{key[e.code]=0;if(mode=='play'&&e.code in KH){sim.flick(KH[e.code],((key.ArrowRight||0)-(key.ArrowLeft||0))*.4,key.ArrowUp?.9:key.ArrowDown?.15:.5);sim.cover(KH[e.code],false)}};
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||.016);last=now;const run=mode!='pause'&&mode!='perks';if(run&&!sim.S.over){acc+=dt*rate*sim.S.speed;while(acc>=K.step){if(bot)bot();sim.step();acc-=K.step}}events();pulse();const S=sim.S;draw(S.t+acc,run?dt:0);if((callT-=dt)<0)$('call').textContent='';
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||.016);last=now;const run=mode!='pause'&&mode!='perks';if(run&&!sim.S.over){acc+=dt*rate*sim.S.speed;while(acc>=K.step){if(bot)bot();sim.step();acc-=K.step}}events();pulse();const S=sim.S;if(room)paint(S.t+acc,run?dt:0,dt);else if(!wait)draw(S.t+acc,run?dt:0);if((callT-=dt)<0)$('call').textContent='';
  const set=(i,s)=>{if($(i).textContent!=s)$(i).textContent=s};set('score',S.score.toLocaleString('en-US'));set('right',(S.machine?'Machine '+(S.machine+1)+', f':'F')+'loor '+(S.floor+1)+'/'+S.floors.length+(S.multi>S.t?', x2 '+Math.ceil((S.multi-S.t)/S.speed)+'s':'')+(S.heat?', heat '+S.heat:'')+(S.practice&&mode!='watch'&&mode!='menu'?', practice':''));
  const f=S.power/S.maxPower;$('fill').style.width=f*100+'%';$('bar').style.outline=(hurtT-=dt)>0?'3px solid #ff5a4a':'none';$('fill').style.background=hurtT>.35?'#fff':f<.25?(Math.sin(now/70)>0?'#fff':'#ff6b57'):f<.5?'#ffd166':'#8ee08a';
  const o=sim.objective();set('goal',o.text);set('num',[o.need?o.n+' of '+o.need:o.left!=null?o.left+(S.mode=='climb'?' rows':' left'):'',o.time!=null?o.time+'s':''].filter(Boolean).join(', '))}
-start('menu',true);requestAnimationFrame(frame);window.GAME={get sim(){return sim}};
+start('menu',true);requestAnimationFrame(frame);window.GAME={get sim(){return sim},get room(){return room},get mode(){return mode}};
+// The painted room, laid over the same game. It reads and never writes. ?plain=1 leaves it out and shows the grey box.
+const view={hue:id=>{if(hue[id]==null){const u=new Set(sim.S.rangs.map(r=>hue[r.id]));let i=0;while(i<6&&u.has(i))i++;hue[id]=i}return hue[id]}};let words=0;
+function paint(t,dt,rt){const S=sim.S;table=S.table;if(boomT>0)boomT-=dt;for(const h in flash)flash[h]*=Math.exp(-dt*8);arrows=arrows.filter(o=>(o.t+=dt)<.35);bits=bits.filter(o=>(o.a+=dt)<o.l);for(const o of bits){o.x+=o.vx*dt;o.d+=o.vd*dt}pops=pops.filter(o=>(o.a+=dt)<.7);
+ view.sim=sim;view.flash=flash;view.arrows=arrows;view.bits=bits;view.boomT=boomT;view.hurtT=hurtT;view.rt=rt;room.draw(t,dt,view);
+ if(pops.length||words){words=pops.length;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.textAlign='center';g.lineJoin='round';for(const o of pops){if(o.s=='✦')continue;const p=pr(o.x,1,o.d);g.globalAlpha=Math.min(1,(1-Math.max(0,o.a)/.7)*2);g.font='700 '+(o.big?26:19)+'px Jost,sans-serif';g.lineWidth=5;g.strokeStyle='#0a1440';g.strokeText(o.s,p.x,p.y-o.a*50);g.fillStyle=o.c||'#fff3cf';g.fillText(o.s,p.x,p.y-o.a*50)}g.globalAlpha=1}}
+if(wait){document.body.classList.add('room');const plainly=()=>{room=null;wait=false;$('g').hidden=true;document.body.classList.remove('room');size()};
+ import('./room/room.js').then(m=>m.createRoom({canvas:$('g'),CB,fail:plainly})).then(r=>{room=r;wait=false;$('g').hidden=false;size();r.warm(TABLES.concat(Object.values(CB.ROOMS)))}).catch(e=>{console.warn(e);plainly()})}
 }</script></body></html>
