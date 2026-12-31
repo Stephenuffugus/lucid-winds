@@ -1,9 +1,9 @@
 # MAKING 186 GAMES FEEL LIKE ONE STUDIO — options, not a build
 
-Written 2026-08-16 for Stephen and Jessie. **Nothing here is built.** It is the thinking that
+Written 2026-08-16 for Stephen and the tester. **Nothing here is built.** It is the thinking that
 should happen before anything is, because the wrong version of this makes the arcade worse.
 
-Jessie's note, as relayed: *it is just a giant long list, it is kind of crap, and she wants
+The tester's note, as relayed: *it is just a giant long list, it is kind of crap, and she wants
 multiple pages you go through.* Stephen's: *186 games and they play none of them, because there
 are too many. Ask people what they like and recommend.*
 
@@ -48,7 +48,7 @@ Three specific ways that shows up:
 3. **The categories are the studio's words, not the player's.** Nobody has ever thought "I am
    in the mood for a pattern game." They think "I have five minutes and I do not want to think."
 
-### What Jessie is really asking for
+### What the tester is really asking for
 
 I do not read "multiple pages" as literal pagination. Pagination is the same list with a
 next button; it does not reduce anything. I read it as: **stop giving me one endless scroll,
@@ -195,7 +195,7 @@ it makes the storefront readable while the bigger decisions are still being argu
 fixes the New shelf holding 29 games, 13 of which a visitor cannot even open.
 
 **Step 3 — Option B, the four mood doors**, as the primary navigation, with categories kept
-underneath. This is the "multiple pages" Jessie asked for, in the form I think she actually
+underneath. This is the "multiple pages" the tester asked for, in the form I think she actually
 means: places, not pagination.
 
 **Step 4 — Option A, the picture quiz**, once there are tags to score against and rooms to

@@ -1,11 +1,11 @@
 # FLOCK THE WORLD — PLAY-WELL PLAN (2026-08-23)
 
-Written by Fable from Stephen's and Penny's notes. This is the design SSOT for the
+Written by Fable from Stephen's and the other tester's notes. This is the design SSOT for the
 Google Play push. `HANDOFF.md` stays the engine SSOT. Build tasks at the bottom are
 written for Opus, one per session, and they come BEFORE anything in
 `HANDOFF-OPUS-AUG23.md`.
 
-## The diagnosis (Penny, via Stephen)
+## The diagnosis (the other tester, via Stephen)
 
 Plague Inc lets you NAME your thing and shows the world's population actually
 dwindling, in people: Infected 2,104,331 / Dead 811,402. FTW shows a meter at 61%.

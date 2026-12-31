@@ -4,7 +4,7 @@
 
 > The sun is death. Shade is the only ground you can stand on — and it **moves** as the sun sweeps the sky. Sweep through the shadows, gather the aloe, beat the heat, and don't get burned.
 
-A single-file, mobile-first, top-down action-platformer. Hero: **Tomato Man** (named by Penny, who kept calling her sunburnt dad "tomato man"). No build step, no dependencies — just open the HTML file.
+A single-file, mobile-first, top-down action-platformer. Hero: **Tomato Man** (named by the other tester, who kept calling her sunburnt dad "tomato man"). No build step, no dependencies — just open the HTML file.
 
 ## ▶️ Play
 
@@ -64,4 +64,4 @@ Everything lives in `index.html`. Key sections (search the `<script>`):
 
 ---
 
-*Made with ☀️ for Penny.*
+*Made with ☀️ for the other tester.*

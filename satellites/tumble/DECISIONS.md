@@ -265,9 +265,9 @@ Both were the latest on npm on 2026-09-17. The Node tests use the same Rapier ve
   accent colours swapped. Drawer entries from the first day of testing may change look; heroes do not (their recipes
   name their shapes). `tests/golden.json` was regenerated (`node tests/atlas.test.mjs --update`).
 
-## Hints read at a new player's pace (Jessie's first note, 2026-09-17, 20260917n)
+## Hints read at a new player's pace (the tester's first note, 2026-09-17, 20260917n)
 
-- Jessie (a new player): "the instructions move too fast and she didnt get to read them as they popped up, she wants a
+- The tester (a new player): "the instructions move too fast and she didnt get to read them as they popped up, she wants a
   click to continue on those." Hints were timed (2.6 s default, 4.2 s for the first one) and could not be held or
   dismissed.
 - **Teaching hints are sticky**: the first tap hint, the first missed shot hint and the first lint fog hint stay until

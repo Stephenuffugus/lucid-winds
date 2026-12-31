@@ -133,7 +133,7 @@ Flower names and slugs above are placeholders Claude picked to get a playable ca
 
 1. The `CATALOG` object in `games/pollen.js` gets slug/name swapped row-by-row.
 2. Costs stay on the same row (already balanced to mirror Splendor).
-3. Jessie paints against the new slug list from this manifest.
+3. The tester paints against the new slug list from this manifest.
 
 ---
 

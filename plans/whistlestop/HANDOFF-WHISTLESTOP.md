@@ -382,14 +382,14 @@ The design's three open questions take these answers tonight:
 
 Yours without asking: the wood look, the engine shapes, the prop set, the puzzle solutions' timings, the sounds.
 
-Stephen's, never guessed: price, store, the name, the brother's consult, Penny's livery, anything with money.
+Stephen's, never guessed: price, store, the name, the brother's consult, the other tester's livery, anything with money.
 
 ---
 
 ## 11. STEPHEN ONLY
 
 The phone, both ways round: build a loop with a Y, run two trains, flip the switch under pressure, send the layout to
-Jessie. The three art sheets when the Midjourney month allows.
+the tester. The three art sheets when the Midjourney month allows.
 
 ---
 
@@ -985,7 +985,7 @@ the description has no dashes.
 - **The phone checklist** for the Pixel 9 once Fable lists it, both ways round: drag eight curves
   into a loop and listen for the chime; put two trains on and pull the whistle; tap a train that is
   standing on a switch and check you get the train; make them crash on purpose; send the rug to
-  Jessie and watch it build itself on her phone; then the two puzzles.
+  the tester and watch it build itself on her phone; then the two puzzles.
 
 **Puzzles 3 to 6, designed as data for the next session.** These follow the design's own teach ramp
 and are written in the same cursor language `PUZZLES` uses, so they can be pasted in and run

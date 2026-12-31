@@ -62,7 +62,7 @@ for a player, then by cost. Each line says what I would do if the call were mine
 17. **Strata: open `satellites/strata/docs/shots/p0-variety.png` and say which five you would
     keep.** The builder counted twelve worth keeping; if you count four, the grammar goes back
     on the bench.
-18. **Asterism: the six anchor myths with Penny.** `data/anchors.json` is empty and labelled
+18. **Asterism: the six anchor myths with the other tester.** `data/anchors.json` is empty and labelled
     theirs. The generated corpus is decent; six by hand would change the whole register.
 19. **Asterism: the serif.** The system stack ships; the poster decides, with one in your hand.
 
@@ -376,7 +376,7 @@ sort. Nothing in this section is started.
     so it teaches the hum. The omniscient sim bot clears every cave, but a player with perfect memory
     and perfect throws needs 3/4/4/4/5 stones just to SEE each route once, so a human who re pings after
     the walls fade is over budget in cave four. The dial is yours: the counts, cache placement, a slow
-    regain (one stone per N seconds, or a hum that glints caches), or Penny mode's infinite stones. My
+    regain (one stone per N seconds, or a hum that glints caches), or the other tester mode's infinite stones. My
     call: a regain of one stone every 20 seconds while standing still, capped at the cave's start
     count, which keeps the scarcity and removes the wall. Half a day plus a re solve. The silent tap
     at zero is a fault and is fixed regardless.

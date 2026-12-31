@@ -55,7 +55,7 @@ running a second after silence.
 - **The mood plates.** Behind `art/plates.json`, which ships empty.
 - **A second aurora idea.** The particles the design mentions rising on crescendo and falling on the
   resolving chord are not built; the curtains carry it.
-- **The Penny mode consideration.** The design answers it itself: the whole app is already safe.
+- **The other tester mode consideration.** The design answers it itself: the whole app is already safe.
 
 ## The one thing only a phone can test
 

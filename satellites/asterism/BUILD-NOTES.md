@@ -66,6 +66,6 @@ twelve screenshots:
 - **The official 88 constellation lines.** Out of the slice entirely; the line data needs its own
   licence check (plan 3.4). The catalogue's region codes are used instead, and every one of them has a
   charted English name so the myth can say "in the region the old charts call the Lyre".
-- **The six anchor myths** from Stephen and Penny. `data/anchors.json` is theirs and it is empty.
+- **The six anchor myths** from Stephen and the other tester. `data/anchors.json` is theirs and it is empty.
 - **Planets, meteor showers, the family almanac, the WebXR successor.** Design section 12.
 - **An embedded serif.** The system stack ships; the poster decides, with Stephen holding one.

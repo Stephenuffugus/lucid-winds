@@ -71,7 +71,7 @@ A little brass-and-walnut music box on a velvet cloth. Feed it a paper strip, pu
 - Duet strips (two colors of holes, two tine voices).
 - Physical-box community bridge: import from common strip-editor formats.
 - Music-box covers of the SWELL moods; Lullaby crossover with Twelve Realms audience.
-- Penny's first strip shipped as a starter melody, credited.
+- The other tester's first strip shipped as a starter melody, credited.
 
 ## 11. Open questions
 - Name: WINDUP vs TINKERBOX vs THE LITTLE CRANK. (WINDUP is clean; check collisions.)

@@ -343,7 +343,7 @@ that stays within 12 cells of its spine for at least 70 percent of the spine; th
 the grid.
 
 3.8 **Names are Latin flavoured, unique, and honour a dedication.** The binomial grammar makes a genus from syllable
-banks and a species from a bank or from a dedication name plus `i` (Penny → pennyi; a name ending in a vowel drops it
+banks and a species from a bank or from a dedication name plus `i` (a name → `[name]i`; a name ending in a vowel drops it
 first); TEST asserts 5,000 seeds give at least 4,950 distinct binomials.
 
 3.9 **Era bands are generated names with a real flavour, and depth is the progression.** Six bands per site from the
@@ -445,7 +445,7 @@ Every gate is watched to fail once before it counts.
 2. `sim.js --test`: 500 seeds give skeletons with `BONES_MIN` to `BONES_MAX` bones, every bone inside the grid, every bone
    connected to the spine by the armature graph, the skull never missing; all four plans and all four size classes appear
    within 200 seeds; deeper era bands give more ornaments on average; 5,000 seeds give at least 4,950 distinct binomials;
-   a dedication of Penny yields `pennyi`; histories are 12 to 40 words, every fragment reachable across 5,000 seeds, no
+   a dedication of [name] yields `[name]i`; histories are 12 to 40 words, every fragment reachable across 5,000 seeds, no
    fragment over 60 percent of its slot, no dashes, no absolutes; the same seed gives the same species, bones and identity.
 3. **The variety sheet.** Run `tools/variety.mjs` to `docs/shots/p0-variety.png`. Open it with the Read tool. Count the
    ones you would screenshot. Fewer than five: deepen the grammar (more skull archetypes, ornament combinations, proportion
@@ -475,7 +475,7 @@ Every gate is watched to fail once before it counts.
 2. MUSEUM: the hall, plinths, placards, reorder, the poster export.
 3. `test/mount.mjs` (browser): with a site's skeleton fully extracted by the TEST hook, real drags snap three bones to
    their slots (the slot's `filled` flag), MOUNT with 60 percent gives a specimen in the museum with the generated name;
-   the name field accepts a real typed dedication and the placard shows `pennyi`.
+   the name field accepts a real typed dedication and the placard shows `[name]i`.
 4. Shots: `p2-mount.png`, `p2-hall.png`, `p2-plate.png` (the poster scaled to 512 wide).
 
 ### P3. Depth, sharing, polish (about 3 hours; where a night stops, and the morning continues)
@@ -560,13 +560,13 @@ The design's three open questions take these answers tonight:
 Yours without asking: the syllable banks, the era words, the earth tones, the plinth look, the wing thresholds inside the
 rule.
 
-Stephen's, never guessed: price, store, the name, Penny's wing, the classroom page, anything with money.
+Stephen's, never guessed: price, store, the name, the other tester's wing, the classroom page, anything with money.
 
 ---
 
 ## 11. STEPHEN ONLY
 
-The phone: brush a skull out, crack a rib on purpose with the pick, mount it, name it after someone, send it to Jessie.
+The phone: brush a skull out, crack a rib on purpose with the pick, mount it, name it after someone, send it to the tester.
 Open `docs/shots/p0-variety.png` and say which five you would keep. The three art sheets when the Midjourney month allows.
 
 ---
@@ -720,7 +720,7 @@ of `index.html`, on the assertion that guards the rule:
 === the pick is harmless ===                     a pick stroke over a bone cracks it at once
 === a bone snaps into any slot ===               a bone dropped a long way from its slot stays in the crate
 === MOUNT is offered below the rule ===          MOUNT is not offered with the animal still in the ground
-=== the dedication is dropped ===                named for Penny (Halodonops primus)
+=== the dedication is dropped ===                named for [name] (Halodonops primus)
 === a museum that forgets ===                    and it is still there after the page is closed and opened again
 === the sender is dropped from the placard ===   and the placard says whose museum it came out of
 === the condition in a link is believed ===      but a condition nobody has is not believed (Immaculate)
@@ -890,7 +890,7 @@ is twelve, not five.**
   and no gate can say whether it lands.
 - **The phone checklist** for the Pixel 9: brush a skull out with the thumb, crack a rib on purpose
   with the pick, feel whether the shiver arrives in time to stop you with the chisel, mount it, name
-  it after someone, and send it to Jessie.
+  it after someone, and send it to the tester.
 
 ---
 

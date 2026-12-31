@@ -41,7 +41,7 @@ Source of truth: `incoming/PORTAL-CONTRACT.md` (verified live 2026-08-16). Key f
 - The `?v=` stamp is MANDATORY (host caching law) and changes on every deploy.
 - Add the display name to the search keyword map (~line 1359).
 - **Relative `/satellites/` URLs NAVIGATE TOP LEVEL — they are NOT framed.** Ship the embed protocol block anyway (verbatim pattern from PORTAL-CONTRACT.md: `{sws:'ready'}` at parse AND on load, `SWS_EXIT()` that postMessages `close` when framed and falls back to `document.referrer`/`history.back()`/portal URL when not). The referrer exit is what actually runs today.
-- Every game needs a findable exit button on its main surface calling `SWS_EXIT()` (Jessie rule).
+- Every game needs a findable exit button on its main surface calling `SWS_EXIT()` (the tester rule).
 - `beta:true` renders `data-indev` and hides the card behind the tester dev gate. Any automated portal check must set `localStorage.sws_dev_ok='1'` first or the click never reaches the card.
 - Thumb: screenshot the REAL game with puppeteer at a good moment, crop square, PNG ≤150KB, save to `portal-assets/thumbs/<id>.png`.
 

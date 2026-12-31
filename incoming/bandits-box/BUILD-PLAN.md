@@ -108,7 +108,7 @@ coercive gamification, ever.
    - No fail state, no streaks. Calm-motion setting damps the flight.
    - New tab id `bln`, glyph in TOYS array style; all sounds through
      `feel()`; flight animation respects `S.calm`.
-8. **"designed by Penny"** (CSS comment): not player-visible; leave it.
+8. **"designed by the other tester"** (CSS comment): not player-visible; leave it.
    Ask Stephen before surfacing any credit in UI.
 
 ## Build phases (gate each; commit AND push at every gate)

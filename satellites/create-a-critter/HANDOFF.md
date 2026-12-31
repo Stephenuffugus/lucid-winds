@@ -52,7 +52,7 @@ animation clips.
 - Meadow friends (up to 2 nursery critters visit), size-pitched voice, easel
   clears after each birth.
 
-## Aug 15 playtest round (Penny + Jessie feedback, v=20260815d)
+## Aug 15 playtest round (two testers' feedback, v=20260815d)
 - **Big pad + zoom**: tools compressed to two scroll strips (undo + zoom
   pinned, always visible), the canvas takes every remaining pixel. Pinch to
   zoom/pan or tap 🔍 (steps to x4); a second finger landing mid-stroke undoes

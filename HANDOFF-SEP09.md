@@ -88,7 +88,7 @@ on it before it is called visible.
 
 Highest first: **67** Inkswing's Gimbal at the paper's extreme corner (the reach law: clip or
 shrink); **68** how hard Burrow Bowl's corner 100 should be (a straight overthrow is a 10 by design);
-**62** Fathom's stone economy (regain or not, Penny mode); **59** Inkswing mixed rigs on one sheet
+**62** Fathom's stone economy (regain or not, the other tester mode); **59** Inkswing mixed rigs on one sheet
 (changes the link format); **70** Updraft's Delta and Box "no tail" cards, and the Fresh shudder.
 
 ## 5. JIMOTHY AND FLOCK, UNCHANGED, HIS HANDS

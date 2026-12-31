@@ -18,7 +18,7 @@ So for every game carded with a relative url:
 - A game with no exit at all leaves the browser back button as the only way
   home. In an installed PWA there is no back button, so the player is stuck.
 
-The Jessie rule: the way out has to be findable on the game's own surface.
+The tester rule: the way out has to be findable on the game's own surface.
 
 ## The seven games, what was actually wrong
 

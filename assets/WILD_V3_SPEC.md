@@ -108,7 +108,7 @@ The core Wild v3 mechanic is that **every interaction with a stranger's wild pla
 
 - **Requires:** Lv 5+, within 75m of plant
 - **Cost to plant:** None
-- **Reward to tender:** 2 pollen + 1 entry in target's journal ("Jessie tended your Moonvine")
+- **Reward to tender:** 2 pollen + 1 entry in target's journal ("the tester tended your Moonvine")
 - **Rate limit:** One tick per plant per 6h per tender
 - **Intent:** The default "kindness is free" interaction. Strangers who walk past your plants contribute to their well-being. This is the only way to boost a plant's **vitality** (see Decay section).
 
@@ -248,7 +248,7 @@ vaults/{uid}/memorials/{hash}   // hash is the 64-char plant hash, serves as doc
   chimeraGen: 3,
   causeOfDeath: "natural" | "wither" | "care_starvation",
   totalPollenTicked: 847,
-  uniqueTenders: ["jessie_uid", "ren_uid", ...],  // capped at 20
+  uniqueTenders: ["tester_uid", "ren_uid", ...],  // capped at 20
   cuttingsTaken: 3,                // by who doesn't matter for the memorial
   finalEA: 12,                     // EA at moment of death (after any cut wounds)
   lastCoords: {lat, lng}

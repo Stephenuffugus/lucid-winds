@@ -99,5 +99,5 @@ a short loop will read as a shaker instead of a stick.
 The every-~100th-pop surprises are synth sketches: door chime, small dog,
 duck, cuckoo, party horn, frog, coins spilling, tiny fanfare. Any real
 recording replaces its sketch (a real dog beats a sawtooth forever). Around
-the house counts. If Penny wants to record a surprise, a human "ta-da!" is
+the house counts. If the other tester wants to record a surprise, a human "ta-da!" is
 allowed to be one of them.

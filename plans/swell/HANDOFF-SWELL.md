@@ -425,7 +425,7 @@ the app refers to it), anything with money.
 ## 11. STEPHEN ONLY
 
 Listen to `docs/shots/p0-swell.wav` in the morning before anything else; that is the whole review. Then the phone: one finger,
-three fingers, a quick tap, Storm, Lullaby with the 15 minute timer, one recording shared to Jessie. The mood plates when the
+three fingers, a quick tap, Storm, Lullaby with the 15 minute timer, one recording shared to the tester. The mood plates when the
 Midjourney month allows.
 
 ---
@@ -806,7 +806,7 @@ verified byte identical to HEAD.
   stays suspended on iOS with every scheduled note landing in silence and no error; the engine is opened inside
   `pointerdown` for exactly that reason and only a real phone can prove it. Also on the phone: three fingers at once,
   a quick tap, tilt (which no gate can reach), Lullaby with the fifteen minute timer, and one recording shared to
-  Jessie.
+  the tester.
 
 **Next action:** nothing in Swell is half finished. The next session takes the next row of section 5 of the spine.
 
@@ -931,7 +931,7 @@ verified byte identical to HEAD.
   stays suspended on iOS with every scheduled note landing in silence and no error; the engine is opened inside
   `pointerdown` for exactly that reason and only a real phone can prove it. Also on the phone: three fingers at once,
   a quick tap, tilt (which no gate can reach), Lullaby with the fifteen minute timer, and one recording shared to
-  Jessie.
+  the tester.
 
 **Next action:** nothing in Swell is half finished. The next session takes the next row of section 5 of the spine.
 

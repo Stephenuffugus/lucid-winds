@@ -47,7 +47,7 @@ Optional: fly in **your real wind** — the app reads today's local conditions, 
 - Trick recognizer watches trajectory: Loop, Figure-8, Dive Bomb (dive + late save), Sky Write (sustained smooth arcs), Stall Save, High Park (steady 60s+). Named calligraphy-style stamps appear quietly; no score counter on the default screen.
 - **Free Fly** (default): endless field, tricks logged to a flight journal (best altitude, longest flight, tricks caught).
 - **Daily Wind:** seeded gust pattern, 3-minute flight, trick tally share link (house pattern).
-- **Kites:** diamond (starter), delta (stable cruiser), box (chunky, gust-hardy), sled (floaty), dragon (long serpent tail, pure spectacle). Unlock by flight-hours + journal feats, not currency. Custom colors; Penny-pattern kite credited.
+- **Kites:** diamond (starter), delta (stable cruiser), box (chunky, gust-hardy), sled (floaty), dragon (long serpent tail, pure spectacle). Unlock by flight-hours + journal feats, not currency. Custom colors; Tester-pattern kite credited.
 - **The Tree:** one big oak upwind of the launch spot. It wants your kite (Charlie Brown law). Rescue mini-interaction (careful tension wiggle) if snagged. It has a name. Players will screenshot it.
 
 ## 7. Presentation

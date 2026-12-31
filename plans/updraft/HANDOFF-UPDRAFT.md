@@ -763,7 +763,7 @@ The design's three open questions take these answers tonight:
 Yours without asking: the painterly look inside the palette, the cloud shapes, Mabel's drawing, the stamp calligraphy, the
 gust feel inside the amplitudes, the tree's name.
 
-Stephen's, never guessed: price, store, the name, Penny's kite pattern, anything with money.
+Stephen's, never guessed: price, store, the name, the other tester's kite pattern, anything with money.
 
 ---
 

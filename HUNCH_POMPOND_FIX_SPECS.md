@@ -35,8 +35,8 @@ min threshold), so you're forced to wait.
 
 ## POM POND  (pom-pond.web.app)  — family / kid-code join is broken
 
-**Symptom (Stephen, real use):** A parent tried to add a child (Penny) on her
-tablet. Penny was given the **kid code**, but in Pom Pond there was **no place to
+**Symptom (Stephen, real use):** A parent tried to add a child (the other tester) on her
+tablet. The other tester was given the **kid code**, but in Pom Pond there was **no place to
 enter a kid code** — only a **family code** field. She entered the kid code as the
 family code and it failed. This blocks families from connecting, which is the
 whole point of the app.

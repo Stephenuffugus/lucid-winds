@@ -39,7 +39,7 @@ The complete style guide + per-asset prompts follow. ⬇️
 ## 1. STYLE GUIDE — one cohesive look
 
 ### 1.1 The look in one sentence
-**Bright, juicy, slightly painterly beach-cartoon** — think gouache-painted vinyl stickers: chunky rounded shapes, a thick warm navy outline, soft cel-shaded volume with a single warm sun, and a sun-bleached coastal palette turned up to maximum saturation. Friendly enough for a kid (the game exists because Penny named him), punchy enough to read as an action-platformer.
+**Bright, juicy, slightly painterly beach-cartoon** — think gouache-painted vinyl stickers: chunky rounded shapes, a thick warm navy outline, soft cel-shaded volume with a single warm sun, and a sun-bleached coastal palette turned up to maximum saturation. Friendly enough for a kid (the game exists because the other tester named him), punchy enough to read as an action-platformer.
 
 ### 1.2 Master palette (locked — pulled from the live build)
 
@@ -477,7 +477,7 @@ UI is the **cream/navy** system layer. Buttons live over gameplay so they need h
 
 ### 7.6 Character-builder screen
 
-**`ui/builder_backdrop.png`** — Backdrop for the character-builder (Penny's "make a sandwich tomato man" screen). `1536×2048 px, opaque` (portrait). Center reserved for the live hero.
+**`ui/builder_backdrop.png`** — Backdrop for the character-builder (the other tester's "make a sandwich tomato man" screen). `1536×2048 px, opaque` (portrait). Center reserved for the live hero.
 > Portrait CHARACTER-BUILDER backdrop: a cozy beach-workshop scene with a wooden stage/turntable in the center (left empty for the live character), shelves of produce heads and hats around the edges, warm inviting lighting, soft and uncluttered in the middle, beach-cartoon, no text.
 
 **`ui/builder_arrow.png`** — Left/right swap arrows for cycling options. `128×128 px, transparent`.

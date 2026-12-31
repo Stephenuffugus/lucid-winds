@@ -230,7 +230,7 @@ They do not rewrite the fleet; they bind these folders. All thirteen CORE global
 no red X, buzzer or "Incorrect" anywhere (G7 stated again because every fleet game has a fail sound); no
 visible timers or speed scores (G5); adaptation silent and never rendered (CORE 2.3); the reveal contract's six
 rules (CORE 2.2), and SPAN's language rules (never "answer", "solve", or "equals" alone) enforced by grep in
-SPAN's lint. The fleet's rules for directions before play (Stephen and Jessie, Jul 19) meet CORE G8 (no reading
+SPAN's lint. The fleet's rules for directions before play (Stephen and the tester, Jul 19) meet CORE G8 (no reading
 required) this way: the directions are a wordless loop (every handoff's "first run" section describes one) and
 the one sentence description lives on the portal card, not in the game.
 

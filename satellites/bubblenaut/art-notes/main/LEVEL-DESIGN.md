@@ -1,6 +1,6 @@
 # Bubblenaut — enemies and rooms designed together
 
-Design proposal, 20 October 2026. These are construction briefs for 25 rooms, not implemented or playtested maps. Current game measurements and behavior descriptions come from reference/developer-brief.pdf, supplied by Jessie. The repository and executable were not supplied. Tune all dimensions against the actual game before release.
+Design proposal, 20 October 2026. These are construction briefs for 25 rooms, not implemented or playtested maps. Current game measurements and behavior descriptions come from reference/developer-brief.pdf, supplied by the tester. The repository and executable were not supplied. Tune all dimensions against the actual game before release.
 
 ## The governing idea
 The room teaches an enemy's movement, then asks the player to use that movement to trap it. Difficulty should come from route choices, timing, overlapping paths and recovering escaped enemies, rather than unreadable clutter or ever-smaller gaps. Every room needs a way to approach, a way to retreat, and a reachable place to pop captured enemies.
@@ -35,7 +35,7 @@ Coordinates in this file are logical pixels, not source image pixels. Grid row r
 ## The narrow-crack question
 With the PDF's present colliders, Pip and enemies have the SAME width. A vertical slot that excludes Pip by width also excludes an enemy. A horizontal gap 27–29px high could geometrically fit a 26px enemy but exclude a 30px Pip; the tiny margin makes this a poor foundation for a major mechanic without collision testing. A one-tile 36px opening admits both.
 
-If Jessie wants an enemy that visibly flattens to squeeze through, implement it as a NEW, clearly signaled mechanic:
+If the tester wants an enemy that visibly flattens to squeeze through, implement it as a NEW, clearly signaled mechanic:
 
 1. Give the chosen enemy a deliberate squeeze state with a shorter collider and a matching flattened pose. The belly or crystal plates should visibly fold, rather than clip through rock.
 2. Start with a proposed 22px aperture, a 16px squeezed height and 3px clearance above and below. These are experimental numbers, not approved production constants. A 30px Pip cannot enter.

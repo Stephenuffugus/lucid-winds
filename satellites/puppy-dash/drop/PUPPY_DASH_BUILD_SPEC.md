@@ -202,7 +202,7 @@ Lucid Winds already reads the user doc — it just needs to read the shared `sun
 2. **Sunbeam exchange rate & daily cap** — what's a fair bones→sunbeams number that rewards runners without devaluing Lucid Winds play?
 3. **Accounts:** anonymous-first (frictionless) then link, or require sign-in to earn sunbeams?
 4. **Art scope for launch:** puppy-only MVP, or all four animals at launch?
-5. **Keep the rainbow-poop jetpack as the hero power-up** (yes — it's the shareable moment), and does Penny want to name/design the worlds?
+5. **Keep the rainbow-poop jetpack as the hero power-up** (yes — it's the shareable moment), and does the other tester want to name/design the worlds?
 
 ---
 

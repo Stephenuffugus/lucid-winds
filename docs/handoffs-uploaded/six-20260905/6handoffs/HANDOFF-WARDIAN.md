@@ -121,7 +121,7 @@ Three coupled layers, all cheap:
 
 - Jarwright letter drip system (milestone-triggered).
 - Second jar slot ("the Jarwright left another…").
-- Penny collab: let her design a species — name, look, journal entry, spawn rule. Ship it credited.
+- The other tester collab: let her design a species — name, look, journal entry, spawn rule. Ship it credited.
 - Live wallpaper/widget exploration (PWA limits apply; a "glance mode" ultra-low-power render is the realistic version).
 - Classroom angle: real decomposer-food-web science is in here; a one-page teacher note could open the school-distribution door alongside Diamond Rules.
 

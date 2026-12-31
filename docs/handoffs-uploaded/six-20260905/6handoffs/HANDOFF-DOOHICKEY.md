@@ -47,7 +47,7 @@ Drag ridiculous parts onto a canvas — ramps, dominoes, fans, balloons, seesaws
 11. **Sleeping Cat** (wakes if touched or bell rings nearby → bats the nearest ball hard, then struts off — the personality part, every TIM-like needs one)
 12. **Switch** (pressure plate; activates fans/gates)
 
-**Later parts:** magnet, candle+string (burn through), toaster (launches toast), gear chain, portal pair, Penny-designed part (credited, same play as WARDIAN).
+**Later parts:** magnet, candle+string (burn through), toaster (launches toast), gear chain, portal pair, Tester-designed part (credited, same play as WARDIAN).
 
 Every part: one clear input, one clear output, readable silhouette, distinct sound.
 

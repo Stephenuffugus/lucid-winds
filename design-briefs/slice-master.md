@@ -1,6 +1,6 @@
 # Slice Master style (working title — Stephen names it)
 
-**Source request:** Penny (via Jessie doc, 7/16/2026) — plays "Slice Master" on poki. Doc cut off mid-sentence ("It counts…") — spec reconstructed from the actual poki game.
+**Source request:** The other tester (via the tester doc, 7/16/2026) — plays "Slice Master" on poki. Doc cut off mid-sentence ("It counts…") — spec reconstructed from the actual poki game.
 
 **Genre:** one-tap physics knife-flip runner. NON-botanical, kid-friendly, extremely snackable (poki's is one of their stickiest one-button games).
 

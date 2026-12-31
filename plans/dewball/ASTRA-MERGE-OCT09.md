@@ -84,7 +84,7 @@ big the first spend is.
 | D5 install offer after a run, not before | FAULT, small | the install button lives on the title | Phase 5 |
 | D6 Dream Meadow's "no clock" said on its card, with its unlock rule | FAULT, small | the card says "endless zen" in the data; the unlock rule is one star in w7 | Phase 5 |
 | D7 the store clip: bead, pawn, growth, the pawn collected | FAULT | Phase 6 | Phase 6 |
-| D8 validation order: new players on a physical phone first, local event logs, matched runs | ADOPT | our testers are Stephen, Jessie and the Pioneers' families, not ten strangers; the 8 of 10 targets become "each of three people" | the gate of the FIRST SLICE |
+| D8 validation order: new players on a physical phone first, local event logs, matched runs | ADOPT | our testers are Stephen, the tester and the Pioneers' families, not ten strangers; the 8 of 10 targets become "each of three people" | the gate of the FIRST SLICE |
 
 Nothing in Astra's file contradicts a law. Nothing asks for a currency, a timer, an ad, or a tuning change.
 
@@ -125,7 +125,7 @@ No credits until the free work is done and looked at. In order:
    from the real inventory. Both Meshy model types on the first three, then the better one for the rest.
    Fitted, packed, loaded through the Phase 1 path, shot beside the primitives at the three sizes a player
    passes through, at 412x915 and 360x740, worst angle included.
-9. **The gate (D8)**: Stephen, Jessie and one more person play the first ninety seconds of Crumb Country on a
+9. **The gate (D8)**: Stephen, the tester and one more person play the first ninety seconds of Crumb Country on a
    phone. Each must: collect something within five seconds, say which object went from wall to pickup, use
    dash on purpose, and name their largest pickup after results. Perf probe on w7 against the Phase 0 baseline.
    Then STOP: the before and after pairs, the bot numbers, the three people's answers, and the balance after.

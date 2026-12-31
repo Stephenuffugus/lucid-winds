@@ -465,7 +465,7 @@ Stephen's, never guessed: price, store, the name, the classroom pack, anything w
 
 ## 11. STEPHEN ONLY
 
-The phone, both ways round: build level 2 from scratch, break it, fix it, film it, send the link to Jessie. The three art
+The phone, both ways round: build level 2 from scratch, break it, fix it, film it, send the link to the tester. The three art
 sheets when the Midjourney month allows.
 
 ---

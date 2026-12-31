@@ -415,14 +415,14 @@ Yours without asking: the species rules inside the caps, the drawn look inside t
 voice, the montage feel, the sounds.
 
 Stephen's, never guessed: price, store, the name, the "Jarwright's Satchel" one time unlock (nothing is monetised tonight),
-the Penny designed species, the classroom page, anything with money.
+the other tester designed species, the classroom page, anything with money.
 
 ---
 
 ## 11. STEPHEN ONLY
 
 The phone: open it in the evening, mist, tap the glass, close it, open it the next morning and watch the montage. The four art
-sheets when the Midjourney month allows. Penny's species, whenever.
+sheets when the Midjourney month allows. The other tester's species, whenever.
 
 ---
 

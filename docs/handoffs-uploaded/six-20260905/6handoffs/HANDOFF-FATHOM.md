@@ -117,7 +117,7 @@ Find the exit. Don't get eaten. Remember what the light showed you.
 - Secondary wall reflections; ripples that bend around corners (raycast occlusion — pings shouldn't reveal through walls; slice can ignore this, ship it in v1.1 as "true occlusion").
 - Species 2: a lurker that pings BACK, revealing YOU to others.
 - Daily depth-run seed; share card.
-- Penny mode: no lurkers, infinite stones, just explore and find pearls.
+- The other tester mode: no lurkers, infinite stones, just explore and find pearls.
 
 ## 12. Open questions for Stephen
 

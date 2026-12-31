@@ -65,7 +65,7 @@ A wooden train set on a sunlit rug, in your browser, instantly. Snap curves, str
 - Yard Duty endless dispatch.
 - Cargo (crane loads a log at the mill, deliver to the depot) — light purpose without missions bloat.
 - Night mode: headlamps + firefly props.
-- Penny's engine livery; brother consult on classic layout patterns (he'll have opinions — retro toy hobbyist energy is adjacent).
+- The other tester's engine livery; brother consult on classic layout patterns (he'll have opinions — retro toy hobbyist energy is adjacent).
 
 ## 10. Open questions
 - Name: WHISTLESTOP vs CLICKETY vs SIDINGS. (WHISTLESTOP for warmth; SIDINGS if we lean puzzle.)

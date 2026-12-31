@@ -1,4 +1,4 @@
-# Kanoodle, virtually (Stephen 7/17 — Penny's puzzle)
+# Kanoodle, virtually (Stephen 7/17 — the other tester's puzzle)
 
 **The ask:** "a 3D model of each piece you can rotate and build in 3D and the flat version. once each piece is made then players can fit them together to make a pyramid or a flat rectangle and there are so many combinations."
 

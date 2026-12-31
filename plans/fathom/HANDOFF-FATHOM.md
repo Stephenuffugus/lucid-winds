@@ -113,7 +113,7 @@ a fleet law and is listed in section 3 with its reason.
   each; the ones worth acting on were acted on and the rest are in the morning report. The game is playable end to end
   by a real thumb: five caves, lurkers, the hum, sound, the save, and THE DEEP.
   **NOT BUILT, on purpose:** occlusion (design 11, plan 3.5, v1.1), the secondary echo off a big wall (design 5,
-  stretch), a second species, the daily seed and share card, Penny mode, and `art/title-bg.jpg` which the code reads
+  stretch), a second species, the daily seed and share card, the other tester mode, and `art/title-bg.jpg` which the code reads
   if it ever appears.
   **Next action for whoever opens this:** nothing is half finished. If more time goes into Fathom, the first thing is
   the world scale question in the morning report (a deep cave reads as a chunky maze because a screen is only fifteen

@@ -35,7 +35,7 @@ A cliff face of layered sediment. Brush away dust, chisel through stone, and som
 - **Parametric grammar:** spine spline (length, curve, whip-tail vs club-tail), skull archetype (long-jaw / beak / crest / dome), neck vertebra count, limb plan (biped/quadruped/flippers/wings), proportions, ornament pass (plates, spines, frill, sail — probability by era), size class (mouse → bus).
 - Bones derive from the parameters (vertebra chain, ribs from spine, limb bones, digits) → placed into sediment with taphonomic scatter (slight disarticulation, missing probability — small realism, big charm).
 - **Era bands** (generated names like "The Emberwash" alongside real-flavored epochs) bias the grammar: deep strata = stranger, older body plans; shallow = mammal-ish. Deeper digging = weirder wonders (natural progression, no XP needed).
-- **Identity generator** (ASTERISM myth-grammar pattern, offline, seeded): binomial name (latinate syllable grammar — *Vexicanthus pennyi* if you name it after someone), diet, era, one-line natural history ("Waded slow rivers; sang through its crest at dusk"). Real-name hook: name a species after anyone — the gift/dedication move.
+- **Identity generator** (ASTERISM myth-grammar pattern, offline, seeded): binomial name (latinate syllable grammar — *Vexicanthus [name]i* if you name it after someone), diet, era, one-line natural history ("Waded slow rivers; sang through its crest at dusk"). Real-name hook: name a species after anyone — the gift/dedication move.
 - Seeded end-to-end: a specimen's seed regenerates it exactly → **share-a-specimen links** (house pattern): recipient receives it as a crated loan, unpacks it, mounts it in *their* museum with your museum credited on the placard. Fossil trading with zero backend.
 
 ## 5. Excavation feel (the craft)
@@ -69,7 +69,7 @@ A cliff face of layered sediment. Brush away dust, chisel through stone, and som
 - Amber inclusions (tiny frozen scenes), trace fossils (footprint trackways that *imply* a creature you then hunt deeper).
 - Loan requests: a generated rival museum asks to borrow your best piece (temporary placard swap — pure flavor).
 - Classroom: real strata/superposition principle one-pager (fourth education-door title).
-- Penny co-curated wing; crinoid stone crossover already planted in GERPLUNK.
+- The other tester co-curated wing; crinoid stone crossover already planted in GERPLUNK.
 
 ## 10. Open questions
 - Name: STRATA vs BONEYARD vs THE DIG. (STRATA — elegant, expandable.)

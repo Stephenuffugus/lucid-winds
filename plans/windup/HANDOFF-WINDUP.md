@@ -381,7 +381,7 @@ money.
 
 ## 11. STEPHEN ONLY
 
-Listen to `docs/shots/p0-tine.wav` first. Then the phone: crank Twinkle, punch a bar, give it to Jessie by link, open the
+Listen to `docs/shots/p0-tine.wav` first. Then the phone: crank Twinkle, punch a bar, give it to the tester by link, open the
 link on her phone and pull the ribbon. Print one strip and lay it on a real one before the PDF leaves beta. The three art
 sheets when the Midjourney month allows.
 
@@ -641,7 +641,7 @@ ok    #giveName is reachable and 48 px (floor 48)
   ok    and it remembers which paper was chosen
   ok    the link opens as a parcel
   ok    and it is still wrapped
-  ok    the song came with its name (For Jessie)
+  ok    the song came with its name (For the tester)
   ok    and who it is from (Stephen)
   ok    and what it says
   ok    and the paper it is wrapped in
@@ -655,7 +655,7 @@ ok    #giveName is reachable and 48 px (floor 48)
   ok    with the line they wrote on it: "Turn it slowly, the way we used to"
   ok    and who it came from: "From Stephen"
   ok    one turn of their crank plays the notes the sender punched ([[0,7],[2,7],[4,11],[6,11]])
-  ok    SAVE TO MY SHELF keeps it (["For Jessie","Twinkle Twinkle","Happy Birthday","A Lullaby"])
+  ok    SAVE TO MY SHELF keeps it (["For the tester","Twinkle Twinkle","Happy Birthday","A Lullaby"])
   ok    and it is still there after a reload
   ok    no page errors
 

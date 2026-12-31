@@ -85,5 +85,5 @@ editing the game.
 - **The secondary echo off a big wall.** Design section 5, marked stretch. Not built.
 - **A second species.** Design section 11.
 - **A daily seed and a share card.** Design section 11.
-- **Penny mode.** Design section 11.
+- **The other tester mode.** Design section 11.
 - **`art/title-bg.jpg`.** The code reads it if it appears; nothing waits on it.

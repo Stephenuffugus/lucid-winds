@@ -82,7 +82,7 @@ Contract details that matter:
 - `{sws:'host-music', on:bool}` arrives FROM the portal for satellites flagged
   as having their own soundtrack; a cooperating game mutes/unmutes its own
   music accordingly. Only relevant if the satellite registers as self-music.
-- The exit affordance must be findable on the game's own menu (Jessie rule) —
+- The exit affordance must be findable on the game's own menu (the tester rule) —
   framed shows "close", unframed falls back to history/portal URL.
 
 ## Where the three incoming projects land (locked)

@@ -5,7 +5,7 @@ coming back? What is our game lacking that these games have?"
 
 ## What the biggest games have that keeps people returning
 
-Looking at the games Penny and Jessie actually play (Playhop/Poki hits, plus the
+Looking at the games two testers actually play (Playhop/Poki hits, plus the
 Wordle/Duolingo pattern):
 
 1. **A reason to come back TOMORROW, not just play longer today.** Streaks, daily
@@ -43,7 +43,7 @@ individual games where nobody sees it.
 - Earned only from the Daily Hub streaks/quests; spent only on portal-level cosmetics
   (profile plant badge, portal themes, name flair). Never buys gameplay.
 - Pro: a visible spend-sink that isn't LW-entangled. Con: second wallet to sync,
-  second thing to explain, and Jessie already questioned why Hues coins exist.
+  second thing to explain, and the tester already questioned why Hues coins exist.
 
 **C: Dew goes studio-wide.**
 - Not recommended: Dew is LW's wild-tending lane and its sinks (slots, skips,

@@ -52,7 +52,7 @@ No API calls; the generator is a seeded grammar fed by **shape analysis** of the
 - Name generator (dice): same grammar, offers "The Stitched Hare," "Grandmother Comet," "The Door Ajar."
 
 ### Voice anchor
-Write 6 complete myths by hand first (Stephen + Penny session — she'll be great at omens), then expand the fragment corpus in their voice (see toolchain §9).
+Write 6 complete myths by hand first (Stephen + the other tester, a session — she'll be great at omens), then expand the fragment corpus in their voice (see toolchain §9).
 
 ## 5. The sky (real astronomy, compact)
 
@@ -81,7 +81,7 @@ Write 6 complete myths by hand first (Stephen + Penny session — she'll be grea
 - **Tonight** (default): live sky, draw freely.
 - **Birth Sky:** any date/place → that exact sky. The gift engine and the poster driver.
 - **Prompt of the Night** (retention, date-seeded, no backend): "Draw something with exactly 6 stars" / "Draw what you lost this year." Shareable like the Daily Doohickey.
-- **Penny mode consideration:** none needed — the whole app is already 9-year-old-safe. Instead: a "family almanac" toggle so multiple people's constellations coexist with author initials.
+- **The other tester mode consideration:** none needed — the whole app is already 9-year-old-safe. Instead: a "family almanac" toggle so multiple people's constellations coexist with author initials.
 
 ## 9. AI toolchain plan
 
@@ -124,4 +124,4 @@ Write 6 complete myths by hand first (Stephen + Penny session — she'll be grea
 - Name: ASTERISM (current — the real term for an unofficial constellation; the name is the concept). Alternatives: SKYWRIGHT (ties the shared-universe knot tighter), STARLORE, THE ALMANAC.
 - Ghost the official 88 constellations at low opacity by default, or off by default? (Recommend: off, discoverable in settings — the blank sky is the invitation.)
 - Embed a real serif font subset (~30–80KB) or tune the system stack? (Recommend: try system stack first; the poster export is what decides it.)
-- Hand-write the 6 anchor myths with Penny before the build session, so the corpus voice is locked?
+- Hand-write the 6 anchor myths with the other tester before the build session, so the corpus voice is locked?

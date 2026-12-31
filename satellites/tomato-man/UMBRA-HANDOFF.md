@@ -1,6 +1,6 @@
 # UMBRA — Build Handoff (v3: the shadow-traversal puzzle-platformer)
 
-**Title:** UMBRA. Hero: **Tomato Man**. Origin: Penny, sunburned, declared she'd "make a sandwich tomato man."
+**Title:** UMBRA. Hero: **Tomato Man**. Origin: The other tester, sunburned, declared she'd "make a sandwich tomato man."
 **Logline:** The sun is death. Shade is the only ground you can stand on — and it moves as the sun sweeps the sky. Solve the route across a large level to the flag without stepping into the light.
 
 **Studio constraints (unchanged):** single-file vanilla HTML/CSS/JS, no build, mobile-first, Firebase only where needed, GitHub Pages / Firebase Hosting, portal-compatible but allowed to grow past mini-game scope.
@@ -77,7 +77,7 @@ Teach one idea per level; escalate sun elevation (shorter shadows) and gap relia
 
 ## 5. Art & procedural skins
 
-Hero (Tomato Man sandwich-parts: bread legs, lettuce arms, swappable produce heads — a character-builder screen echoes Penny's original pitch). Casters (awning, cabana, palm, lifeguard tower, rock arch, canyon overhang, billboard — each carries a footprint + shadowHeight + optional tilt). Per-world tiles. Juice: heat shimmer, BURNED flash, SPF shimmer, matched-umbrella glint, dash trail, checkpoint pop. **Procedural skin engine** (your Focus Grove / Pom Pond / VAULT strength): generate casters + hero parts from seeds, parameterized and logged so output is harvestable as the training corpus you've been scoping.
+Hero (Tomato Man sandwich-parts: bread legs, lettuce arms, swappable produce heads — a character-builder screen echoes the other tester's original pitch). Casters (awning, cabana, palm, lifeguard tower, rock arch, canyon overhang, billboard — each carries a footprint + shadowHeight + optional tilt). Per-world tiles. Juice: heat shimmer, BURNED flash, SPF shimmer, matched-umbrella glint, dash trail, checkpoint pop. **Procedural skin engine** (your Focus Grove / Pom Pond / VAULT strength): generate casters + hero parts from seeds, parameterized and logged so output is harvestable as the training corpus you've been scoping.
 
 ---
 

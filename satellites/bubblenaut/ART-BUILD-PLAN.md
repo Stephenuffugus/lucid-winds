@@ -162,10 +162,10 @@ the box on purpose; do not grow the boxes. Strips: hero 12 files, enemies 43, fx
 ## OPEN CALLS FOR STEPHEN (do not block the build; build with what arrived)
 
 1. THE CAST. Astra built FIVE DIFFERENT enemies (Crater Hop, Moon Mite, Orbit Jelly, Bolt
-   Bucket, Comet Chomp) and says Jessie approved them. His 20 Oct ruling was "the antagonist is
+   Bucket, Comet Chomp) and says the tester approved them. His 20 Oct ruling was "the antagonist is
    the enemy in every world, five variants of ONE character". The art is five characters. He
    confirms, or the enemies get redrawn.
 2. WORLD SKINS recolour each enemy away from the concept sheet (purple Crater Hop is green on
    Moss Moon, orange Bolt Bucket is ice white on Frost Ring, the Rust Belt jelly gets a copper
-   band). Jessie has not seen these. Show him `designs/` before the enemy chunk ships.
+   band). The tester has not seen these. Show him `designs/` before the enemy chunk ships.
 3. Jar and bubble crescent are optional polish; drop if they fight the screen.

@@ -10,7 +10,7 @@
 
 - **Status legend:** ⬜ not started · 🟡 in progress · 🟢 final-in-engine
 - Each row has a **filename** — use it exactly so the engine wiring is predictable.
-- **Owner** column: who's driving it (Stephen / Jessie / daughter).
+- **Owner** column: who's driving it (Stephen / the tester / daughter).
 - **Tool** column: which generator (MJ = Midjourney, GEM = Gemini, GPT = ChatGPT).
 - Keep a one-line **changelog** at the bottom every session.
 

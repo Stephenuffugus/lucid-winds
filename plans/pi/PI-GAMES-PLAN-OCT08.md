@@ -198,7 +198,7 @@ wallet**, and the API key step (his computer). Pi offers two wallets and a solo 
 2. Testers: `piGameStatus` on the test host already verifies every sign in; it also records
    `piGameTesters/{uid}` {username, at} on the TESTNET rail, so the list of people to pay builds itself.
 3. Five Pioneers open **https://tumble-test.lucidwinds.com/** in Pi Browser and sign in (they can play the free
-   Load; buying there uses test Pi, so they can even test the unlock). Stephen, Jessie if she has Pi, plus three.
+   Load; buying there uses test Pi, so they can even test the unlock). Stephen, the tester if she has Pi, plus three.
 4. Run the payout (a callable only he can trigger, by a shared secret, or a one off script): 1 test Pi to each of
    the five uids. Five completed A2U payments to five unique wallets = the gate.
 5. Portal, Mainnet app: App Wallets → Outgoing → Apply (reason: "Receive the 8 Pi unlock payment from players of

@@ -10,5 +10,5 @@ You are Opus, working in /workspaces/lucid-winds on branch add-sproing-jumper. S
    - One browser, one agent, never more (two-core box).
    - Never `node x | tail` for an exit code. Never `git clean`. Never touch art, audio, Steam, payments, index.html at the repo root, `satellites/chameleon*`.
    - No dashes in player-facing copy. Sky Wolf Studio, singular. Never remove a game.
-4. Ship: commit (message says WHY, quote Stephen or Penny when the change answers them), bump the portal card `?v=` for flock-the-world in `portal/index.html`, `git push origin add-sproing-jumper:main`, then probe the LIVE url with `?probe=$RANDOM` and grep for a string you just added. A 200 is not evidence.
+4. Ship: commit (message says WHY, quote Stephen or the other tester when the change answers them), bump the portal card `?v=` for flock-the-world in `portal/index.html`, `git push origin add-sproing-jumper:main`, then probe the LIVE url with `?probe=$RANDOM` and grep for a string you just added. A 200 is not evidence.
 5. Append ONE line to STATUS in `HANDOFF-OPUS-AUG23.md`: `- <date> Opus: <task> DONE|BLOCKED, <gate result>, <live probe result>, <three observations>`. Commit and push that too. Then STOP. Do not start the next task.

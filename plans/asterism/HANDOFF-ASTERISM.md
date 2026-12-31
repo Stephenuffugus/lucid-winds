@@ -274,7 +274,7 @@ the game folder; you do not fetch anything from the network at night.
   layouts exporting a 2048x2560 PNG, a share link that a fresh browser opens into the same sky, Birth Sky, the moon with
   its phase, the Milky Way, the time scrubber and a prompt a night.
   **NOT BUILT, on purpose:** the official 88 lines (plan 3.4, a licence question of its own), the six anchor myths
-  (`data/anchors.json` is Stephen and Penny's and it is empty), planets, meteor showers, the family almanac, an embedded
+  (`data/anchors.json` is Stephen and the other tester's and it is empty), planets, meteor showers, the family almanac, an embedded
   serif, and the four art sheets, none of which the app waits on.
   **Next action for whoever opens this:** nothing is half finished. The open questions are in the morning report and two
   of them are Stephen's: the CC BY SA licence read before a paid store, and whether the system serif holds up with a
@@ -409,7 +409,7 @@ t:createdIso, p:[lat,lon], d:skyIso}`; edges index into `s`. HIP numbers survive
 with no HIP (a handful of named faint stars) is skipped from picking entirely (TEST asserts every pickable star has `hip > 0`).
 
 3.12 **The myth corpus is written tonight in the studio voice, and the six anchors are Stephen's.** The design wants six hand
-written myths from Stephen and Penny first; that did not happen before this night. You write the grammar and a seed corpus
+written myths from Stephen and the other tester first; that did not happen before this night. You write the grammar and a seed corpus
 (section 4) under `HAIKU_PRINCIPLES.md` rules, and `data/anchors.json` ships empty with a comment saying whose it is. The
 morning report asks for the six.
 
@@ -689,7 +689,7 @@ The design's four open questions take these answers tonight:
 1. **Name: ASTERISM.** Stephen's folder and title. Skywright, Starlore and The Almanac stay in the morning report as his call.
 2. **Ghosted official 88: off, and not built.** Section 3.4.
 3. **Font: the system stack.** Section 3.8. Stephen decides with a poster in hand.
-4. **The six anchor myths: Stephen and Penny's, later.** Section 3.12. The corpus is yours tonight.
+4. **The six anchor myths: Stephen and the other tester's, later.** Section 3.12. The corpus is yours tonight.
 
 Yours without asking: the colours inside the palette, the exact size curve, the grammar's structure inside the counts, the city
 list, the 30 prompts, the drawn ornament.
@@ -701,9 +701,9 @@ share alike, or whether he wants a lawyer's read before a paid store), the poste
 
 ## 11. STEPHEN ONLY
 
-The six anchor myths with Penny (any time; they drop into `data/anchors.json` and the grammar prefers them). The licence read
+The six anchor myths with the other tester (any time; they drop into `data/anchors.json` and the grammar prefers them). The licence read
 (3.2) before Asterism goes on a paid store. The four art sheets. The phone test after listing: draw the Summer Triangle from the
-porch, name it, read the myth, export a poster, open the share link on Jessie's phone.
+porch, name it, read the myth, export a poster, open the share link on the tester's phone.
 
 ---
 
@@ -1001,10 +1001,10 @@ were created by mistake outside the fence during the run, `test/almanac.mjs` at 
   store that wants a lawyer's read, this is the thing to read.
 - **The name.** ASTERISM is what the folder and the title say. Skywright, Starlore and The Almanac are still yours.
 - **The serif.** The system stack ships. The plan says the poster decides; you decide with one in your hand.
-- **The six anchor myths** with Penny. `data/anchors.json` is empty and it is labelled as theirs. The generated corpus is
+- **The six anchor myths** with the other tester. `data/anchors.json` is empty and it is labelled as theirs. The generated corpus is
   290 fragments in the studio voice and it is decent, but six by hand would change the whole register.
 - **The phone checklist** once Fable lists it: draw the Summer Triangle from the porch, name it, read the myth, roll
-  ANOTHER twice, export a poster, and open the share link on Jessie's phone.
+  ANOTHER twice, export a poster, and open the share link on the tester's phone.
 
 **Next action:** nothing in Asterism is half finished. The next session takes the next row of section 5 of the spine.
 

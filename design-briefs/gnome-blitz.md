@@ -1,7 +1,7 @@
 # GNOME BLITZ (working title) — Design Brief
 
 **Status:** CONCEPT — Stephen review. No code until direction approved.
-**Source:** Jessie's queue (Jul 19) + checklist "new game, Dutch Blitz with garden gnomes."
+**Source:** The tester's queue (Jul 19) + checklist "new game, Dutch Blitz with garden gnomes."
 **One-liner:** A real-time race to empty your gnome's card pile into the shared
 flower beds before three rival gnomes empty theirs — no turns, fastest hands win.
 
@@ -25,7 +25,7 @@ Gnome**. Portal aliases regardless of name: "dutch blitz", "nertz", "pounce",
 - It is the rare REAL-TIME card game — arcade energy in a card frame, nothing
   else on the shelf plays like it.
 - Complete rules fit on one screen (numbers 1-10, four suits, three zones).
-- Family multiplayer DNA: Jessie asked for it, Penny can play it, and the AI
+- Family multiplayer DNA: The tester asked for it, the other tester can play it, and the AI
   rivals make solo feel like family night.
 
 ## CORE RULES (Nertz, rethemed — all names below are proposals, Stephen calls)

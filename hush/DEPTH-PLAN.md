@@ -1,7 +1,7 @@
 # HUSH, the depth campaign
 
 Stephen, 2026-08-19: "I want Hush to be the number one sound machine app."
-The family uses sound machines for Penny every night and could not find a
+The family uses sound machines for the other tester every night and could not find a
 free one worth using. That makes this app's QA lab a real nursery, and the
 bar is the premium hardware machines, not other free apps.
 
@@ -67,7 +67,7 @@ in real use.
 ## Round 3, the nursery hardware story
 
 - **iOS screen-off (stage 2, from AUDIT-NOTES S10):** the `<audio>` element
-  sink experiment needs a physical iPhone. Penny's household devices are the
+  sink experiment needs a physical iPhone. The other tester's household devices are the
   test hardware. Until measured, the wake-lock posture stays.
 - **Play packaging:** as a TWA on Android, audio already survives screen-off
   (it is Chrome). Hush's Play origin decision: move the app into the

@@ -1,14 +1,14 @@
 # Merge & Blast (working title — Stephen names it)
 
-**Source request:** Penny (via Jessie doc, 7/16/2026) — plays "Merge and Blast" on playhop.com. "5 rows across & 7 rows down of squares. Each square is a multiple of 2. 2 is one color, 4 is another, 8 a new color… click a color & the blocks disappear, but the blocks have to be touching the same number/color. Once it disappears, the number jumps to the next highest number. Goes up to numbers well into the thousands. Keeps track of how many levels you complete."
+**Source request:** The other tester (via the tester doc, 7/16/2026) — plays "Merge and Blast" on playhop.com. "5 rows across & 7 rows down of squares. Each square is a multiple of 2. 2 is one color, 4 is another, 8 a new color… click a color & the blocks disappear, but the blocks have to be touching the same number/color. Once it disappears, the number jumps to the next highest number. Goes up to numbers well into the thousands. Keeps track of how many levels you complete."
 
 **Genre:** tap-group number-merge collapse (2048-family × match-group). NON-botanical theme per the Jul-10 ruling; kid-friendly, chunky, readable.
 
 ## Core loop
 - Grid: **5 columns × 7 rows** of tiles, each a power of 2 (2, 4, 8 … 8192+). One color per value (loop the palette above 4096 with a badge glyph).
 - **Tap any group of ≥2 orthogonally-touching tiles of the same value** → all pop; ONE tile of the **next value** lands at the tapped cell. Rest fall (per-column gravity); new tiles feed in from the top of each column (weighted low values, bias toward values currently on the board so groups keep forming).
-- **Cascades:** if the merged/settled tiles form new touching groups of ≥5, auto-chain? NO — chains stay manual (Penny's version is manual; keep player agency), BUT falling tiles that land to form a group of same-value ≥4 flash a hint glow.
-- **Level goals:** each level has a target ("make a 256", "clear 40 tiles", "make two 128s"). Complete → level up, +1 to the persistent level counter (the thing Penny tracks). Board carries over between levels; every 5th level clears the bottom row as a breather.
+- **Cascades:** if the merged/settled tiles form new touching groups of ≥5, auto-chain? NO — chains stay manual (the other tester's version is manual; keep player agency), BUT falling tiles that land to form a group of same-value ≥4 flash a hint glow.
+- **Level goals:** each level has a target ("make a 256", "clear 40 tiles", "make two 128s"). Complete → level up, +1 to the persistent level counter (the thing the other tester tracks). Board carries over between levels; every 5th level clears the bottom row as a breather.
 - **Fail state:** none hard — but a "no possible group" board triggers a free shuffle (guaranteed by construction: feeder biases mean this is rare; count shuffles in stats).
 
 ## Numbers into the thousands

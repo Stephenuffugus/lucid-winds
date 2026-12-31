@@ -7,7 +7,7 @@
   `swFeedback` cloud function → Firestore `feedback` collection (read it in the console).
 - $3 Supporter Pack is LIVE on the web rail (nowCreateInvoice → NOWPayments → nowIpn →
   vaults/{uid}.sw_supporter). Invoice creation verified end-to-end from in-game; the
-  paid→completed webhook leg awaits ONE real test purchase (Jessie).
+  paid→completed webhook leg awaits ONE real test purchase (the tester).
 - ⛔ ART CACHE-BUSTER: spr() appends ?a=ARTV. The host edge caches bare asset URLs
   FOREVER — bump ARTV on any in-place art change or players keep the old file.
 - Big fixes this session: hero occlusion (painter's order interleave), bottom-anchored
