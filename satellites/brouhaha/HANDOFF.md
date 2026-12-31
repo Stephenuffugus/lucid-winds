@@ -92,6 +92,7 @@ Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 3
 | zz.js | ZzFX, a tiny sound maker (MIT). So far only the horn when the rival reaches three bars |
 | smooth.js | Decides from frame times when the picture should be a step lighter. Also the figures behind the test line: set `window.BH_METER = true` before game.js in a copy of the page and a corner shows middle frame, slowest in twenty, frames over 25 ms, sharpness and shadows. Nobody else ever sees it |
 | tests/link.mjs, tests/bite.mjs, tests/smooth.mjs | Every landed blow into every special against a rival who blocks, dodges and mashes. How much of a life a combo and a special take. Made up frame times into smooth.js |
+| tests/says.mjs | The words that name the rival's special: every name with every answer, every 20 ms of the badge's leap, at three sizes. Clear at 844x390 and 412x915. **Still fails at 640x360:** the words for a ready third come 1.4 px under the pause button |
 | tests/power.mjs | The two scripted players, the bait table and the feeding table |
 | game.js, index.html | Menus, thumbs, HUD, the clock |
 
@@ -109,7 +110,7 @@ Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 3
    | `lured` {n} | they are about to spend special n at you from a stand off. 18, 14 or 10 ticks of warning on Easy, Fair and Mean | full height, one held breath, a small tremble, sawdust at the feet. The Goose lifts her chest, Dracula flings his cloak out with a hand at his mouth. The pose is dropped the moment the special starts |
    | `eager` | they hold three and come at you for it | their star shakes for just under a second (`.eager`). **Not yet:** the body should lean in |
    | `linked` {n} | a special pressed out of a landed blow. `i` is the one doing it | the word Linked over the name, a short bright chime, a camera push and an eighth of a second at half speed. While the window is open the buttons that can be paid for are ringed (`.go`) |
-   | `special` {n, name}, theirs | the wind up of their one or two starts | name, number and answer in their row (`says`), the number over their head, a warning note, a third of a second at half speed. When it is linked it says so instead, because there is no answer left |
+   | `special` {n, name}, theirs | the wind up of their one or two starts | name and answer in their row (`says`), whole from the first frame; the badge with its number leaps beside them and grows away from them, a warning note, a third of a second at half speed. When it is linked it says so instead, because there is no answer left |
    | `wasted` {n} | special n landed nothing, `f.wasted` until they recover | hands on knees, panting, breath puffs and sweat, for all of `f.wasted`. The Goose lets her horn drop on the floor |
    | `shove` | your hold after a landed hit | hands or both wings drawn in to the chest, then straight out, one long shape. The mark is `rig.shoved` |
    | `fx` {fx: 'brew'} | power brewing starts, about six to eight seconds | two strings of warm clay beads (#ffb03a) wind up round the body into the chest while it swells and glows, bigger and brighter as the time runs out |
