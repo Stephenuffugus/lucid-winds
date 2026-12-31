@@ -52,13 +52,13 @@ headline: three "confusing game" notes were hiding REAL BUGS —
   game-over + rotate-hint glyph. Rename awaits Stephen (Trellis / Sprig Fit /
   Leaf Lattice suggested).
 Also shipped: **OriVex** full-width board + real-board 480x480 thumb (old
-portrait thumb was being square-cropped — Jessie's exact complaint);
+portrait thumb was being square-cropped — the tester's exact complaint);
 **Hexa Hive** chip-by-chip dealing animation with ascending blips (mid-flight
 screenshots + input-lock proof); **Hedgerow** replay button with keep-best rule;
 **Merge & Blast** honest goals (target always above current best, "Score N
 more"); **Season Sway** direction-aware loss messages (was telling players the
 OPPOSITE of why they lost); **Plot Bloom** neighbours defined with a diagram;
-**Tinker Loft** finger-drag + the "Tinker Shop" rename resolved from Jessie's
+**Tinker Loft** finger-drag + the "Tinker Shop" rename resolved from the tester's
 actual Drive doc (it's the Wardrobe screen, NOT the game title).
 Diagnosis-only: **Chameleon 1v1** — the relay server was NEVER DEPLOYED
 (render.yaml blueprint exists, abduct-relay.onrender.com answers no-server;
@@ -108,7 +108,7 @@ exposed the real mechanism, in three measured layers:
 
 ---
 
-## 2026-07-26 — the big day: Petal Match finished, Jessie's list, the fleet sweep
+## 2026-07-26 — the big day: Petal Match finished, the tester's list, the fleet sweep
 
 69 commits pushed to main. Checklist ran 121 open at breakfast, ~90 by night, every
 close with evidence (scripts/checklist_audit.js green throughout).
@@ -134,7 +134,7 @@ close with evidence (scripts/checklist_audit.js green throughout).
 - Every bottle cap reachable (14.2% had bushed approaches, 0.89% fully walled;
   measured before and after, 0.00% now; zero new rng draws) — `888dbc63`
 - Edge-stall cheat verified already fixed in code (wall-hops refuse outright)
-- Long description now leads the How screen (Jessie's placement split) — `32ebbd89`
+- Long description now leads the How screen (the tester's placement split) — `32ebbd89`
 
 ### 🗡 Super Slice 3D / Wall Climb
 - Climb brake discoverability (how-row + toast) + BUILD stamp truth — `1a873a02`
@@ -159,7 +159,7 @@ close with evidence (scripts/checklist_audit.js green throughout).
 - Glide steering: one drag walks the mouse tile by tile (was one step per full
   swipe-and-lift); flick still steps one; dpad snappier — `3593c86d`
 
-### 🎨 Jessie's 7/21 list (verified against code before working)
+### 🎨 the tester's 7/21 list (verified against code before working)
 - Word Lightning + OriVex renames: already live (verified, not redone)
 - Kakuro rules gate: already fixed by the 7/18 sweep (fresh-profile proof)
 - Mini Crossword typing flows through the line (cursor parked at word tails) — `0f535a33`

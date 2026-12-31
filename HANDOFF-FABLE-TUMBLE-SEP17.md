@@ -419,12 +419,12 @@ FTW keeps its own soundtrack (his tracks in `sfx/`), the ♪ mute button in the 
 button present), both watched red first; Play readiness still ready; live index byte identical. Not touched:
 `music-catalog.js` still lists flock-the-world in the Logic Den family (generated data; dead for FTW now, harmless).
 
-### 10.10 Jessie's first TUMBLE note (relayed by Stephen, Sep 17 ~21:50 UTC, verbatim)
+### 10.10 the tester's first TUMBLE note (relayed by Stephen, Sep 17 ~21:50 UTC, verbatim)
 
-> jessie is testing tuble she says the instructions move too fast and she didnt get to read them as they popped up, she
+> [the tester] is testing tuble she says the instructions move too fast and she didnt get to read them as they popped up, she
 > wants a click to continue on those
 
-Sorted: **fault in feel + his direction** (Jessie tests as a new player, which is the audience). The popped up
+Sorted: **fault in feel + his direction** (the tester tests as a new player, which is the audience). The popped up
 instructions are the hints (`ui.hint`): timed, fading on their own, no way to hold or dismiss them.
 **Fixed, LIVE as 20260917n (21:50 UTC):** the teaching hints (first tap, first missed shot, first lint fog) stay until a
 48 px Got it button or the hint itself is tapped; every timed hint lasts at least 1.8 s plus 55 ms a character and

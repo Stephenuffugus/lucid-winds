@@ -1,7 +1,7 @@
 # MASTER CHECKLIST — Sky Wolf Studio
 
 **This file is the single source of truth for outstanding work.** It merges the Jul 20
-dump, Jessie's Jul 19 queue, the Jul 20 handoff, and everything raised since. When
+dump, the tester's Jul 19 queue, the Jul 20 handoff, and everything raised since. When
 Stephen brings a new list, MERGE IT INTO THIS FILE rather than starting a fifth one.
 
 Marks: `[ ]` not started · `[~]` in progress · `[x]` done + deployed · `[?]` blocked on Stephen
@@ -93,7 +93,7 @@ screenshots.
   background, green/teal art stays on magenta). Sheet 4's lost board shadow flagged
   mandatory.
 - [x] **More large lists of notes are coming.** Landed 2026-07-26 (Stephen's notes +
-  Jessie's 7/21 doc) and merged below as THE JUL 21+26 LIST, verified against code
+  the tester's 7/21 doc) and merged below as THE JUL 21+26 LIST, verified against code
   before writing — three Jimothy items were already done, two renames already live.
 
 ---
@@ -112,7 +112,7 @@ screenshots.
   they turn up more often as well as running deeper. Verified in the endless drop:
   mid-cut through a stack with the colour bursts firing and +20 chaining, 0 JS
   errors, load time unchanged.
-- [x] **PENNY'S BUG FIXED 2026-07-28: pink crystals now end the normal run on
+- [x] **THE OTHER TESTER'S BUG FIXED 2026-07-28: pink crystals now end the normal run on
   contact.** She was right and the code agreed with her: `hitCrystal` only set
   `G.vx/G.vy` and cleared the combo, and the How screen literally said "Pink
   crystals knock you back and break the combo". A hazard you can shrug off reads as
@@ -177,7 +177,7 @@ screenshots.
 
 ---
 
-## 🚨 FROM STEPHEN + JESSIE 2026-07-28 (chat) — merged before work started
+## 🚨 FROM STEPHEN + THE TESTER 2026-07-28 (chat) — merged before work started
 
 - [x] **Super Slice wall climb is ENDLESS 2026-07-28.** The wall really did stop:
   `MULTS` held 20 authored bands and `nb=Math.min(MULTS.length, 9+min(lvl,11))`
@@ -250,7 +250,7 @@ screenshots.
   there is a "❓ How to play" button. The button sits at **y=907 inside an 1161px
   menu** — below the fold on every iPhone, under the goals card and two other
   links. So a returning player, who has already dismissed the first-run card, has
-  no way to reach the rules at all, which is exactly what Jessie hit.
+  no way to reach the rules at all, which is exactly what the tester hit.
   Fix: the same control, hoisted into the menu header beside the sound toggle
   where it cannot be missed. Verified as a RETURNING player (`hues_rules` already
   set, page reloaded): the ❓ renders at 22px from the top, 50x50, visible with no
@@ -260,7 +260,7 @@ screenshots.
 
 ---
 
-## 📒 THE JUL 21+26 LIST — Stephen 2026-07-26 notes + Jessie 2026-07-21
+## 📒 THE JUL 21+26 LIST — Stephen 2026-07-26 notes + the tester 2026-07-21
 
 Merged 2026-07-26 before any work started. Duplicates against older sections were
 FOLDED (the older entry got extended rather than doubled). Verified-already-done
@@ -381,7 +381,7 @@ items are marked here so nobody re-does them.
   entered with exact spawn counts, clean advance to The Core, 0 errors; five
   signature rooms screenshot-reviewed. Name finalized — working-title tag
   dropped from the buildstamp (Stephen approved). ⚠️ Feel pass still
-  Jessie's phone.
+  the tester's phone.
 - [x] **Feedback button dismissable DONE, verified (rode into e6c11ca7; cache rule
   d36adfaa).** Investigated first: the only FAB floating OVER gameplay is the
   portal's (shells use a sticky-header button; the LW app retired its floater in
@@ -412,7 +412,7 @@ items are marked here so nobody re-does them.
   disk wired to nothing** (a second plum monster and a full melting rainbow
   crayon frame), now shipped as Bigger Chomp and Full Melt; and the coin glyph
   was the 🪙 emoji in eleven places, which draws as an empty box wherever the
-  font is missing, on the one game Jessie singled out for readability. Replaced
+  font is missing, on the one game the tester singled out for readability. Replaced
   with an inline SVG coin.
   ⛔ Doing that swap taught something worth keeping: the eleven usages were NOT
   interchangeable. Two were markup, several were innerHTML, and several were
@@ -547,7 +547,7 @@ items are marked here so nobody re-does them.
   coarse re-aim) went 0/4 in 120s before → 3/3 in 20s on EASY after, while
   still going 0/5 on HARD — the ladder slopes again. test/huntfair.js EASY is
   a permanent gate in npm run all. ⚠️ Feel is pending Stephen's thumb.
-- [x] **3D: Penny's first playtest fixes SHIPPED, live-verified on github.io
+- [x] **3D: the other tester's first playtest fixes SHIPPED, live-verified on github.io
   (upstream b7c264b, card ?v=20260730).** Her paint-mode trap was a 26px muted
   close beside a touch-eating canvas — now a 48px high-contrast ✕ plus a
   full-width DONE bar; and the hide window is 120s (was 20) per the director's
@@ -556,7 +556,7 @@ items are marked here so nobody re-does them.
   Her third note (few colors, no detail to paint against) = the density pass
   below.
 - [ ] **3D engagement redesign — BRIEF WRITTEN 2026-07-29, awaiting Stephen's
-  cut (Penny's "no details to paint" note now backs the density pass):** `design-briefs/chameleon-3d-engagement.md`. Answers his scan worry
+  cut (the other tester's "no details to paint" note now backs the density pass):** `design-briefs/chameleon-3d-engagement.md`. Answers his scan worry
   (free reveal = degenerate; genre answer is probes that ping MOVEMENT + a
   costed target-lock), his distraction ask (tail-drop decoy + pebble flick),
   hide phase 35-45s (20s is below the genre floor), and a density-pass
@@ -564,7 +564,7 @@ items are marked here so nobody re-does them.
   build.
 - [x] **2D 1v1 ROUND SHAPE fixed from the couch playtest (upstream commit this
   session, card ?v=20260730d, all 14 suites green standalone).** Four walls
-  from Stephen + Penny playing live: HIDE PHASE 60s host-tunable ?hide2p=5..300
+  from Stephen + the other tester playing live: HIDE PHASE 60s host-tunable ?hide2p=5..300
   (hunter grounded + dark, clock waits, both screens count down) · TRACTOR
   PULL (half speed under the ship, fading at the ring edge — his exact idea) ·
   SCANNER BACK in 1v1 with 3 charges that EXPOSE for 6s (a blended hider could
@@ -573,7 +573,7 @@ items are marked here so nobody re-does them.
   ⏭ NEXT THERE: multi-player lobby (host picks size, up to 5 hiders + seeker)
   WITH role rotation between rounds — one build, roles become room settings.
   📝 Design notes from the couch: weather layer idea (rain masks movement /
-  lightning reveals — pairs with the scan economy) and Penny's "the eyes give
+  lightning reveals — pairs with the scan economy) and the other tester's "the eyes give
   it away" (candidate: eyes close while perfectly still = invisible but blind,
   a real trade). Both Stephen's call.
 - [x] **2D MULTIPLAYER IS ON — Stephen deployed the relay, the game wires it,
@@ -635,7 +635,7 @@ items are marked here so nobody re-does them.
   upstream (455080b..46e13e6), github.io byte-verified (sha ce1b03c0…), card
   repointed to github.io ?v=20260729b, vendored copy + patches deleted, portal
   sw v21. Feel pass pending his phone.
-- [~] **Jessie: online 1v1 broken — DIAGNOSED end to end (2026-07-27), blocked on
+- [~] **The tester: online 1v1 broken — DIAGNOSED end to end (2026-07-27), blocked on
   a Render deploy.** The relay server was NEVER DEPLOYED: game falls back to
   wss://stephenuffugus.github.io/ws and GitHub Pages rejects WebSocket upgrades
   (probed: HTTP 404, no 101). The repo already ships server/relay.mjs + render.yaml
@@ -645,7 +645,7 @@ items are marked here so nobody re-does them.
   The one-line portal ?mp= edit is pre-written in the 2026-07-27 sweep report
   (do NOT apply before the relay is live). Free-tier caveat: service sleeps when
   idle, first versus after a quiet period may need one ~30s retry.
-- [x] **River line map (Jessie) — bridges are REAL now (same commit c881a065).**
+- [x] **River line map (the tester) — bridges are REAL now (same commit c881a065).**
   Root cause: the two "bridges" were concrete causeway TERRAIN that dammed the
   river — there was no under-the-bridge to swim. Both strips re-tiled to water
   with a new `bridge` cover type (40 deck cells): blocks LoS including the
@@ -663,7 +663,7 @@ items are marked here so nobody re-does them.
   work today. Next step when Stephen wants it: play it, then decide direction
   (Kenney packs etc.).
 
-### 🦝 Jimothy (Jessie 7/21 — game is being promoted, checked against live code)
+### 🦝 Jimothy (the tester 7/21 — game is being promoted, checked against live code)
 - [x] **"Don't call him deformed"** — verified 0 hits for "deformed" across the
   game, portal and alias pages (grep 2026-07-26). Portal desc is one sentence.
 - [x] **Rules/objective/buttons page before play** — already built: `startGated`
@@ -678,13 +678,13 @@ items are marked here so nobody re-does them.
   0.00% on both, coin rate unchanged. BUILD v7.4, SWV+CACHE 69.
 - [x] **Edge-of-screen cheat — verified ALREADY FIXED in code** (startHop: a hop
   into the wall is refused outright, so a stationary "hop" no longer grants
-  mid-air safety; the comment cites Jessie's report). Down-hop at row 0 is the
+  mid-air safety; the comment cites the tester's report). Down-hop at row 0 is the
   same refusal. Needs her device to confirm the feel.
 
-### 🎨 Other per-game (Jessie 7/21)
+### 🎨 Other per-game (the tester 7/21)
 - [x] **Kakuro rules gate — verified ALREADY FIXED** (the 7/18 directions sweep,
   commit 8712fee0 on main; fresh-profile headless proof: card auto-shows before
-  first play, dismiss writes the flag, second visit skips). Jessie's 7/21 note
+  first play, dismiss writes the flag, second visit skips). The tester's 7/21 note
   predates/straddles the sweep's deploy. Screenshots on file. ⚠️ Minor: the card
   promises "Notes help track possibilities" — unaudited whether a notes mode exists.
 - [x] **Inkbound both DONE, verified (commits fc56aa7e + 8cc7393b).** Card copy one
@@ -711,14 +711,14 @@ items are marked here so nobody re-does them.
   governs) + summit share line; past 100 runs endless. Evidence: recipe curve
   printed + asserted, headless boots at ground 1 and pinned ground 95 with
   screenshots reviewed (correct names/targets/tints/counts), 0 errors, BUILD
-  v1.4, card ?v=hg14. ⚠️ Difficulty FEEL pending Jessie's device.
+  v1.4, card ?v=hg14. ⚠️ Difficulty FEEL pending the tester's device.
 - [x] **Hunch early-submit HARDENED, verified (Hunch repo, pushed to main, sw v5).**
   Honest finding: the listener/guard/hit-target were all correct and the deployed
   site matched HEAD — the tap was being eaten at the device layer. Closed both
   mechanisms: touch-action:manipulation (double-tap-zoom hold) + a pointerup
   listener beside the onclick (survives a never-synthesized click; roundActive
   guard makes double-fire a no-op). Verified incl. a dead-click simulation.
-  Submit row raised to 48px. ⚠️ Needs Jessie's device to confirm the real-world fix.
+  Submit row raised to 48px. ⚠️ Needs the tester's device to confirm the real-world fix.
 - [x] **Hunch prompt bank DONE, verified (Hunch repo commit c43e256, pushed).**
   342 original prompts in classic Pictionary category spirit: EASY 178 (kid-cold:
   dog, rainbow, snowman) + STANDARD 164 (lighthouse, telescope, volcano),
@@ -765,7 +765,7 @@ items are marked here so nobody re-does them.
   reason 'timeout', an honest 60s damage run is NOT cut short, settling still ends as
   'rest'. 90s sits well past any real run (they settle in ~5-20s) so it only ever
   catches the exploit.
-- [x] **Sprout Dice clarity DONE, verified (2026-07-27 sweep).** Jessie was right
+- [x] **Sprout Dice clarity DONE, verified (2026-07-27 sweep).** The tester was right
   and it was a BUG: the End Turn button rendered as a ~15px sliver OFF-SCREEN at
   every phone width (flex CSS bug) — players spent dice and hit a dead end. Fixed,
   plus one-time coach card naming the verb, labeled Resolve bar, "Floor 1 of 12",
@@ -789,16 +789,16 @@ items are marked here so nobody re-does them.
   screenshot-based card vs a painted piece; needs Stephen's pick.
 - [x] **Plot Bloom desc → one sentence DONE (commit fc56aa7e, rendered + verified).**
 - [ ] **Plot Bloom rework** — "needs reworking to make more sense" still open;
-  needs design intent (what confused Jessie: neighbours wording + depth, per the
+  needs design intent (what confused the tester: neighbours wording + depth, per the
   older note).
 - [x] **Mini Crossword typing FIXED, verified (commit 0f535a33).** advance() parked
   the cursor at a word's last cell forever; now flows forward to the next
   same-direction word with an open square. Real-keydown probe: trail 2-3-4-6-7-8,
   one fill per keystroke, backspace steps back one, built-in solve checks pass.
   BUILD stamp 1.1 so a stale phone copy is provable. Older "layout" note stays
-  open pending Jessie's specifics.
+  open pending the tester's specifics.
 
-### 💡 New game ideas (Stephen + Jessie — need names/design before building)
+### 💡 New game ideas (Stephen + the tester — need names/design before building)
 - [x] **Fox picnic hang-man — BUILT AND LIVE as "Fox & Basket" 2026-07-31.**
   `satellites/fox-basket/`, portal card + thumb + `hangman` search alias. Six
   wrong letters walk the fox from the treeline to the basket, and at six he
@@ -816,24 +816,24 @@ items are marked here so nobody re-does them.
   looked generous at 72px CSS and measured **44.6 RENDERED px** on a 375px
   phone, because the 540px stage scales to 0.694. Rebuilt as 5 rows of 5,5,5,5,6
   (smallest key now 50 real px). Emoji glyphs on the buttons were also swapped
-  for inline SVG: they rendered as tofu boxes off-device, and Jessie's standing
+  for inline SVG: they rendered as tofu boxes off-device, and the tester's standing
   rule asks for symbols that match the game's aesthetic, which a stock emoji is
   not. ⛔ Stephen: the NAME is yours to confirm ("Fox & Basket" is a working
   title; "Picnic Panic" was already taken by the Galaga remake).
 - [ ] **Sculpting game** — clay on a wheel, additive/subtractive sculpting.
 
-### 🔎 Jessie items that WERE done but were never written down (checked 2026-07-31)
+### 🔎 the tester items that WERE done but were never written down (checked 2026-07-31)
 Both came back as "missing" on a name search because she used a different
 spelling than the code. [[reference_display_name_slug_map]] again.
-- [x] **"Kakaru" missing its rules page (Jessie 7/21) — ALREADY DONE.** The game
+- [x] **"Kakaru" missing its rules page (the tester 7/21) — ALREADY DONE.** The game
   is **Kakuro** (`games/kakuro.js`, `play/kakuro.html`). It has no rules screen
   of its own because it does not need one: the shared shell owns directions, and
   `play/shell.js:602` carries a full `kakuro` entry (goal, how it plays, three
   controls), fired for a first play and from the ? button off
   `LW_PLAY.id="kakuro"`. Verified by reading both ends of the wire.
-- [x] **"Grove Groups" thin vocabulary (Jessie 7/19) — ALREADY DONE.** The game
+- [x] **"Grove Groups" thin vocabulary (the tester 7/19) — ALREADY DONE.** The game
   is **Root Groups** (`satellites/root-groups/`). The category bank carries an
-  expansion block commented "Jessie: more word/group variation" at :302.
+  expansion block commented "the tester: more word/group variation" at :302.
 
 ---
 
@@ -909,7 +909,7 @@ spelling than the code. [[reference_display_name_slug_map]] again.
   (canvas game, so DOM). **Blooming Words** already auto-opened an intro and now
   leads with the objective. Left alone because they were already right: **Doodle
   Pad** opens its How to use panel by itself, **Petal Plunge** shows its
-  tutorial on Play (the screen Jessie praised), **Dragon Philosophy** carries its
+  tutorial on Play (the screen the tester praised), **Dragon Philosophy** carries its
   objective and rules on the title screen. **The Attic** is a dev prototype
   behind the tester wall, not a shipped game. Verified in a browser for all of
   them: rules on screen on a first visit, quiet on the second after dismissing,
@@ -977,7 +977,7 @@ Ordered by how much it unblocks. Everything here is blocked ONLY on the art exis
 |---|---|---|---|
 | 1 | **Pop N Lock pieces** — 5 pods + 1 chaff, from sheet 10 in the "Pop N Lock — Art Pack" Drive folder | `satellites/chaff-wars/assets/pods/pod-0.png` … `pod-4.png` + `chaff.png` | Flip `CW_POD_ART=true` and the game uses your art instead of drawn shapes |
 | 2 | ~~**Petal Match art**~~ ✅ **DONE 2026-07-26** — 185 sprites + 5 paintings cut from 23 sheets and the board is wired and live | `assets/games/petalmatch/` | Only redo: sheet 4's board shadow is magenta-on-magenta, no data to recover |
-| 3 | **Blobworks monsters** — the purple middle monsters, sheet 12 | Blobworks art folder | Jessie's "redo the purple monsters" |
+| 3 | **Blobworks monsters** — the purple middle monsters, sheet 12 | Blobworks art folder | the tester's "redo the purple monsters" |
 | 4 | **Blobworks modular ramps** — sheet 13 | same | Ramps are drawn procedurally right now as a stand-in |
 | 5 | **OriVex** — origami clean-paper triangle sheets + WIDE peaceful backgrounds with contrast against the number colours | `art-asset-lists/orivex/` pack has the spec | O2 + O3, two open items |
 | 6 | **Card art, 3 satellites** — `mahjong`, `rootbound`, `sprout-dice` | `portal-assets/thumbs/<slug>.jpg`, 480×480 square | They currently post to social with the studio logo instead of game art |
@@ -1081,10 +1081,10 @@ matching code change from you.
   redesign, needs his call on scope.
 - [?] **Tomato Man** — "build it the rest of the way into a pseudo-platformer" needs
   specifics. More levels? New mechanics? New hazards? Ask before big content work.
-- [?] **Garden Path rename** — Jessie's note is cut off mid-sentence ("look back at the real
+- [?] **Garden Path rename** — the tester's note is cut off mid-sentence ("look back at the real
   Candy Land board and notice how…"). Ask her what the rest was.
 - [x] **Game descriptions, 1-sentence sweep — DONE 2026-07-27 (commit f0f0c6d8).** Stephen
-  ruled the question himself after Jessie hit the Blobworks wall of text: Jessie's list meant
+  ruled the question himself after the tester hit the Blobworks wall of text: the tester's list meant
   ALL of them, no exceptions. Every one of the 97 portal `ds:` fields rewritten to exactly one
   sentence, no dashes, ≤130 chars, applied by exact-match script with automated copy checks
   (scratchpad desc_sweep.js: 97/97 replaced, 0 misses). Headless verified: 0 JS errors, new
@@ -1442,27 +1442,27 @@ right now. These gate hosting strangers' code or advertising the program publicl
 ## 📒 THE JUL 16-18 LIST — recovered 2026-07-25, this is the one we were going down
 
 ⚠️ **I missed this when I built this file.** I merged the Jul 19/20 sources and did not
-merge Jessie's Jul 16 doc or the colour-coded per-game sweep. Stephen was right that it
-did not feel done. Source of truth is still the live Drive doc ("Notes on Games from
-Jessie", `1NWkCIbodKNS1dhsDEUgTcVsRc_oIJcbxOeA9iNWP_eQ`) — ⛔ **read it as HTML, not text,
+merge the tester's Jul 16 doc or the colour-coded per-game sweep. Stephen was right that it
+did not feel done. Source of truth is still the live Drive doc (the tester's "Notes on Games",
+ `1NWkCIbodKNS1dhsDEUgTcVsRc_oIJcbxOeA9iNWP_eQ`) — ⛔ **read it as HTML, not text,
 or the highlight colours that carry the session structure are lost.** It grows; check it
 every session.
 
 **Status below is 7-8 days old and NOT re-verified.** Treat each as "probably open, confirm
 before building."
 
-### PURPLE — the per-game readability sweep (Jessie's biggest batch, mostly open)
+### PURPLE — the per-game readability sweep (the tester's biggest batch, mostly open)
 The `/play/` shells got directions pages and the font pass on 7/18. **⛔ The SATELLITES did
 not.** These are per-game and specific:
 - [x] Cipher Bloom — off-screen FIXED. `fitStage()` measured `innerHeight`, which on a
   real phone includes the strip behind the URL bar, so the stage scaled bigger than the
   visible area. Now prefers `visualViewport` and listens to its resize/scroll events.
-  Verified: scale drops 0.7222 → 0.6250 when the visible area shrinks. ⚠️ needs Jessie
+  Verified: scale drops 0.7222 → 0.6250 when the visible area shrinks. ⚠️ needs the tester
   to confirm on her actual device — headless has no URL bar so it cannot reproduce there.
 - [x] Petal Alchemy — off-screen FIXED, same root cause, same fix, verified the same way.
 - [x] **STUDIO-WIDE VIEWPORT SWEEP — 47 games fixed.** This was never a handful of games;
   nearly every satellite sized its stage off `innerHeight`. Done in three verified waves:
-  the 2 Jessie reported → 9 → the 6 other games she flagged → 32 more matching the exact
+  the 2 the tester reported → 9 → the 6 other games she flagged → 32 more matching the exact
   proven signature. Verified 32/32 + 6/6 + 8/8 shrink correctly, all parse clean, smoke
   suites pass, 8 service worker caches bumped.
   ⛔ **NOT swept, deliberately:** ~30 other `innerHeight` patterns do genuinely different
@@ -1481,7 +1481,7 @@ not.** These are per-game and specific:
   of the note is now STALE: measured at 375x667 in rendered px, 8 of the 9 targets on
   that screen are 48-50px. The single sub-48 hit was not Loop Warden's at all — it was
   the shared fleet feedback fab (44x46), fixed below. Re-measured: **9 targets, 0 under
-  48px, 0 JS errors.** ⚠️ Jessie should still eyeball it on her own device; headless
+  48px, 0 JS errors.** ⚠️ The tester should still eyeball it on her own device; headless
   cannot reproduce a URL bar.
 - [x] **Fleet feedback fab was under BOTH house minimums — fixed in shared code
   2026-07-28.** `feedback.js` shipped the bug button at `min-height:44px` (mini variant
@@ -1524,7 +1524,7 @@ not.** These are per-game and specific:
   scroll inside their own pad); the OTHER reading — the goal parchment "scroll"
   text spilling — measured 0px overflow in all 14 trials + all modes (its fix
   was a20cf2d8). Note likely predates that fix. 21 screenshots on file.
-  ⚠️ If Jessie hits it again: which screen, and standalone or inside the arcade —
+  ⚠️ If the tester hits it again: which screen, and standalone or inside the arcade —
   one sentence re-arms the exact repro.
 - [x] **Plot Bloom neighbours+depth DONE, verified (commit e4d6fb02).** Coach + help now
   define a neighbour literally (8 touching squares, corners included, 3x3 diagram
@@ -1549,11 +1549,11 @@ not.** These are per-game and specific:
   picker (changes run economy). Pre-existing note: advance() stacks an extra rAF
   chain per Next press — future pass.
 - [x] **Tinker Loft finger-drag + Tinker Shop DONE, verified (commit b1e65e14).** Pulled
-  Jessie's actual Drive doc: "Tinker Shop" = the WARDROBE screen rename (done),
+  the tester's actual Drive doc: "Tinker Shop" = the WARDROBE screen rename (done),
   NOT the game title. Finger-drag added: drag parts from the tray (part rides
   ~40px above the thumb, validity ring), tilt planks by end handles snapped to
   the proven angle set; old controls intact; all 14 level proofs still pass.
-- [x] **Tinker Loft, rest of Jessie's doc list — ALL FIVE DONE 2026-07-28,
+- [x] **Tinker Loft, rest of the tester's doc list — ALL FIVE DONE 2026-07-28,
   verified (14/14 level proofs still win, 0 NaN, 0 JS errors).**
   · **Plaque above the box.** The level chip and hint used to float ON the machine
     and the nails really are underneath them (spikes live at world y=52). The
@@ -1655,7 +1655,7 @@ not.** These are per-game and specific:
   version stamp (6.8-7.8px). Player copy that must hit the 0.7rem floor, or dev
   chrome the auditor should exempt? One-line filter either way.
 
-### From the Jul 16 "New notes" + Jessie doc
+### From the Jul 16 "New notes" + the tester doc
 - [?] **Pong Arena landscape long-court — MEASURED 2026-07-28, and the landscape
   half is already DONE; what remains is a one-line design call from Stephen.**
   Verified on an emulated Pixel 9, Classic mode, rotating mid-match: `resize()`
@@ -1692,7 +1692,7 @@ not.** These are per-game and specific:
   Verified live: blockudoku/woodoku→Tetroku, frogger→Jimothy, dr mario→Acorn Drop,
   warioware→Think Fast, pinball→Blobworks, baduk→Go, old names still resolve,
   puzzle→8, dice→4, 12 blocks parse, 0 JS errors.
-  ⛔ STILL OPEN, needs Jessie: her "assistant-to-guide" idea — no spec written down.
+  ⛔ STILL OPEN, needs the tester: her "assistant-to-guide" idea — no spec written down.
 - [x] **Cosmic Cadets sprite scaling FIXED 2026-07-28** (⚠️ display≠slug: the note
   says "Comet Cadets", the game ships as **Cosmic Cadets** at
   `satellites/seed-flutter/` — another [[reference_display_name_slug_map]] trap).
@@ -1722,7 +1722,7 @@ not.** These are per-game and specific:
   levels or even a world mode". Parked on his call, do NOT build it. The game
   already has sky PHASES (Rosedawn / Goldveil / Meteor / Frostnight) which may be
   what the note was reaching for.
-- [ ] Dewtrail — retheme away from dew, THEN Jessie does the art
+- [ ] Dewtrail — retheme away from dew, THEN the tester does the art
 - [x] **Mosaic Draft clarity pass DONE 2026-07-28.** Looked at what a NEW player
   actually meets, because the rules panel auto-opens on first load
   (`if(!SAVE.howSeen) showScreen("s-how")`) — it is literally the first screen of
@@ -1794,10 +1794,10 @@ not.** These are per-game and specific:
 - [x] ~~New game: Mouse Trap~~ — ALREADY BUILT. Verified 2026-07-25: `satellites/mouse-trap/`
   exists and has a live portal card ("Trap the little garden mouse before it scurries off
   the edge"). Another stale entry on the Jul 16 list.
-- [ ] Penny's queue, still open: Plant Flip, Mecha Chameleon
+- [ ] The other tester's queue, still open: Plant Flip, Mecha Chameleon
 - [x] **NEW GAME: Bubble Bobble remake → BUBBLENAUT, SHIPPED (commit f28eb390),
   live at `/satellites/bubblenaut/?v=1`.** Stephen gave the angle 7/29 ("alien
-  theme, Jessie keeps asking, different levels = different worlds with
+  theme, the tester keeps asking, different levels = different worlds with
   different things to collect"). 5 worlds x 5 rooms, each world with its own
   critter BRAIN (hop / drop-through / fly / dash / player-homing), palette, and
   treasure; lifetime Collection screen per world; angry escapes; chain pops;
@@ -1809,7 +1809,7 @@ not.** These are per-game and specific:
   hover a jump above the catch), touch pads measured 84px rendered, both
   probed worlds + thumb + og screenshots reviewed, live 200. ⚠️ 'Bubblenaut'
   is a WORKING TITLE flagged in the buildstamp — ⛔ Stephen names it. Feel
-  pass pending Jessie's phone.
+  pass pending the tester's phone.
 
 ### Naming + economy calls (Stephen only)
 - [?] Merge & Blast and Super Slice both still carry placeholder names — "⛔ Stephen NAMES it"
@@ -1901,9 +1901,9 @@ something is done and it is not in this file with evidence, I am wrong and you s
 push back. That has already happened twice.
 
 ### Sources merged so far
-Jul 16 "New notes" + Jessie doc · the colour-coded per-game sweep · Jessie Jul 19 queue ·
+Jul 16 "New notes" + the tester doc · the colour-coded per-game sweep · the tester Jul 19 queue ·
 Jul 20 dump · Jul 20 handoff · everything raised in session since.
-⛔ Jessie's Drive doc is LIVE and GROWS. Read it as HTML, not text, or the highlight
+⛔ The tester's Drive doc is LIVE and GROWS. Read it as HTML, not text, or the highlight
 colours that carry the session structure are lost.
 
 ---

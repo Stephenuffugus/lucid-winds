@@ -1,7 +1,7 @@
 # Lucid Winds — Running Art Manifest
 
 **Maintainer:** Claude (auto-updated during sessions)
-**For:** Jessie + Stephen's Midjourney/ChatGPT/Gemini pipelines
+**For:** the tester + Stephen's Midjourney/ChatGPT/Gemini pipelines
 **Aesthetic anchor:** midnight-greenhouse — deep blacks (#0d100c), sage greens (#7ab356), warm gold (#c8a84b), cream (#e8dcc8), painterly botanical, no text on art, transparent or near-black backgrounds unless otherwise noted.
 **Image handling rule:** drop at source resolution. Never resize, never compress. Code scales down.
 

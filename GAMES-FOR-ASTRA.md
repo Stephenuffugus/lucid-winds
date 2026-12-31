@@ -8,7 +8,7 @@ Over the next couple of months every game gets worked into a better version of i
 
 ## 2. The studio in one page
 
-- **Sky Wolf Studio** (always singular). Stephen directs and decides every design and economy call. Jessie tests games as a new player. Claude builds.
+- **Sky Wolf Studio** (always singular). Stephen directs and decides every design and economy call. The tester tests games as a new player. Claude builds.
 - **The arcade** is `lucidwinds.com/portal/`: 215 cards. One is the flagship, **Lucid Winds**. 145 are **satellite games** (each a folder `satellites/<name>/` in the lucid-winds repo). Two are **page cards** (LOAF, the cat app, and Whack Box, the party game). 67 are **Lucid Winds' own mini games**, each with a standalone page. **163 are open to players**; the rest are dev-gated (hidden behind the tester gate) or marked "soon".
 - **Lucid Winds** is the garden app at the centre: play mini games, earn **Sunbeams**, and every 30 Sunbeams grows a one of one plant (procedural art, its own haiku). It has four tabs: Game, Greenhouse, Nursery, Wild (a real world map).
 - **Sunbeams are shared.** Satellite games earn them through the studio's `sunbeam-sdk.js` (hosted at lucidwinds.com), which credits the player's Lucid Winds account, so the arcade is one economy.

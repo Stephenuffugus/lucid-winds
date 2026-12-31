@@ -228,8 +228,8 @@ in it.
 - **No fake players.** No review written in a player's voice, no friend asked to post as a
   stranger, no second account, no upvote ring. Not because it is risky, though it is; because
   it turns a real thing into a fake one.
-- **A friend's quote is a friend's quote.** If Jessie says something good about a game, it goes
-  up as Jessie saying it, with her name on it, and only with her say so. The same rule covers
+- **A friend's quote is a friend's quote.** If a friend says something good about a game, it goes
+  up as that friend saying it, with their name on it, and only with their say so. The same rule covers
   the real itch commenter quoted at the top of this document.
 - **He is a father, and that is not a marketing angle, it is just true.** It belongs in the
   posts where it is relevant (family friendly games, cozy audiences, "why I built this") and

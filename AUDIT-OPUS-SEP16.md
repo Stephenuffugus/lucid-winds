@@ -36,7 +36,7 @@ Quick map (newest first):
 
 ## 1. Jimothy controller v2, crisp canvas, Steam overlay (HIGHEST PRIORITY, it ships Friday)
 
-**Why:** Stephen's first real Steam install (Jessie's Windows laptop, PDP Afterglow wired Switch pad).
+**Why:** Stephen's first real Steam install (the tester's Windows laptop, PDP Afterglow wired Switch pad).
 - **Notes:** his notes, verbatim, and the sorted causes are in `plans/jimothy/HANDOFF-STEAM-PAD-SEP16.md` §1 and §2.
 - **Symptoms:** Y selected, B did nothing, the D-pad was dead, the cursor could not reach off-screen items,
   there was no way to stop the music, menus lagged, the stick hopped sideways, and the picture was soft.
