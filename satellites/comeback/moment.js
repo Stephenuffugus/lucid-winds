@@ -1,7 +1,8 @@
 // The third lock's big moment, as a clock and nothing else. It never touches the sim: while it is on, the page stops stepping, and the drawing layer reads u().
 // First time in a run it is the whole ride (LONG), after that the quick one (SHORT). A tap skips it.
 (function (root) {
-  const LONG = { drop: .42, hit: 1.0, open: 1.42, back: 1.80, end: 2.15, ride: 1 }, SHORT = { drop: .0, hit: .14, open: .40, back: .62, end: .84, ride: 0 };
+  // drop: the camera is falling in behind it. hit: it sits in the cup. open: the moon is open. back: the first pad lights. home: the seat's own view again.
+  const LONG = { drop: .38, hit: .94, open: 1.28, back: 1.76, home: 1.84, end: 2.15, ride: 1 }, SHORT = { drop: .0, hit: .14, open: .34, back: .50, home: .64, end: .84, ride: 0 };
   function createMoment() {
     const M = { on: false, t: 0, seen: 0, K: LONG, held: null,
       start(info) { M.on = true; M.t = 0; M.K = M.seen++ ? SHORT : LONG; M.info = info || null; M.skipped = false; },

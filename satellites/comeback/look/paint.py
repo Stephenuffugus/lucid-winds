@@ -119,10 +119,10 @@ def when(x, v):  # 0 is laid first, 1 last: the left and the middle of the table
     ins = outline(x, v); far_ = .62 + .034 * (x + (v - 26.5) * .42 - .95 * np.maximum(0, 16.5 - v) - 5.4); near = .60 + .055 * (x - 2.9) + .021 * (v - 20) - .34 * np.exp(-((x - lock['x']) ** 2 + (v - lock['d']) ** 2) / 9)
     return np.clip(np.where(ins > -.3, near, far_) + .30 * (noise(x, v, .35, 21) - .5), .02, .985)
 def timed(l, t): return np.column_stack([l, np.broadcast_to(t, (len(l),))]).astype(np.float32)
-base(); D0 = np.concatenate(S[:DRAWN]); L = np.concatenate(S[DRAWN if ROOM else 0:]); L = timed(L, np.clip(when(L[:, 0], L[:, 1]) + rng.normal(0, .022, len(L)), 0, .99)); L.tofile(W + '/list.f32'); timed(D0, 0).tofile(W + '/draw.f32'); print(len(L), 'strokes laid')
+base(); D0 = np.concatenate(S[:DRAWN]); L = np.concatenate(S[DRAWN if ROOM else 0:]); L = timed(L, np.clip(when(L[:, 0], L[:, 1]) + rng.normal(0, .022, len(L)), 0, .99)); L.tofile(W + '/list.f32'); print(len(L), 'strokes laid')
 WIN = dict(table=(-8, -4, 128, 2048, 4736), world=(-48, -12, 42.6667, 4096, 4096), lock=(-4, 22, 256, 2048, 2560), first=(-8, -4, 40, 640, 1480))
 for w in which:
     x0, v0, k, pw, ph = WIN[w]; subprocess.run([W + '/paint', W + '/strokes.f32', W + '/list.f32', W + '/o.raw', *map(str, (x0, v0, k, pw, ph, .92, -.39, .46)), W + '/base.f32'], check=True); a = np.fromfile(W + '/o.raw', np.uint8).reshape(ph, pw, 8)
     Image.fromarray(a[..., :3]).save(W + f'/{w}-c.png', compress_level=1); Image.fromarray(a[..., 3:6]).save(W + f'/{w}-n.png', compress_level=1)
     n = a[..., 3:6] / 127.5 - 1; lit = np.clip(n @ np.array([-.83, .35, .43]), 0, 1); p = a[..., :3] / 255 * (.45 + 1.0 * lit[..., None] * np.array([1.1, .98, .8])); im = Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8)); im.thumbnail((1400, 1400)); im.save(W + f'/{w}-look.jpg', quality=88)
-    if ROOM: Image.fromarray(a[..., 7]).save(W + f'/{w}-t.png', compress_level=1); Image.fromarray(a[..., 6]).save(W + f'/{w}-h.png', compress_level=1); subprocess.run([W + '/paint', W + '/strokes.f32', W + '/draw.f32', W + '/o.raw', *map(str, (x0, v0, k / 2, pw // 2, ph // 2, .92, -.39, .46)), W + '/base.f32'], check=True); Image.fromarray(np.fromfile(W + '/o.raw', np.uint8).reshape(ph // 2, pw // 2, 8)[..., :3]).save(W + f'/{w}-d.png', compress_level=1)
+    if ROOM: Image.fromarray(a[..., 7]).save(W + f'/{w}-t.png', compress_level=1); Image.fromarray(a[..., 6]).save(W + f'/{w}-h.png', compress_level=1)  # the drawing under it (table-d, world-d) comes from look/charcoal.py
