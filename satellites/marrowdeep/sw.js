@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep (they are both the STAMP, and tools/lint.mjs asserts it) — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "marrowdeep-shell-20261209a";
+const SHELL_VERSION = "marrowdeep-shell-20261229a";
 const SFX_CACHE     = "marrowdeep-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -23,7 +23,41 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  "./art/bodies-l-1.webp",
+  "./art/bodies-n-1.webp",
+  "./art/boss-bell-l-1.webp",
+  "./art/boss-bell-n-1.webp",
+  "./art/boss-engine-l-1.webp",
+  "./art/boss-engine-n-1.webp",
+  "./art/boss-gate-l-1.webp",
+  "./art/boss-gate-n-1.webp",
+  "./art/boss-sluice-l-1.webp",
+  "./art/boss-sluice-n-1.webp",
+  "./art/boss-tide-l-1.webp",
+  "./art/boss-tide-n-1.webp",
+  "./art/boss-well-l-1.webp",
+  "./art/boss-well-n-1.webp",
+  "./art/heads-l-1.webp",
+  "./art/heads-n-1.webp",
+  "./art/marrow-cut-1.woff2",
+  "./art/marrow-text-1.woff2",
+  "./art/panel-1.webp",
+  "./art/paper-1.webp",
+  "./art/props-l-1.webp",
+  "./art/props-n-1.webp",
+  "./art/shaft0-l-1.webp",
+  "./art/shaft0-n-1.webp",
+  "./art/shaft1-l-1.webp",
+  "./art/shaft1-n-1.webp",
+  "./art/shaft2-l-1.webp",
+  "./art/shaft2-n-1.webp",
+  "./art/shaft3-l-1.webp",
+  "./art/shaft3-n-1.webp",
+  "./art/slab-dark-1.webp",
+  "./art/slab-lit-1.webp",
+  "./art/title-l-1.webp",
+  "./art/title-n-1.webp"
 ];
 
 self.addEventListener("install", event => {
