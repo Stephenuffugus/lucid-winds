@@ -6,8 +6,8 @@
   "scope": "/play/",
   "id": "/play/bloomwheel.html",
   "display": "standalone",
-  "background_color": "#0d100c",
-  "theme_color": "#0d100c",
+  "background_color": "#22394a",
+  "theme_color": "#22394a",
   "categories": [
     "games",
     "entertainment"
