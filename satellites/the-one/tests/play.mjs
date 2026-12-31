@@ -1,5 +1,5 @@
 /* node tests/play.mjs [outdir]
-   Opens the page in Chrome at three phone sizes and plays a whole game at each by tapping what a player would tap.
+   Opens the page in Chrome at three upright phone sizes and one sideways and plays a whole game at each by tapping what a player would tap.
    Checks: no page errors, no sideways scroll, a reload in round 6 resumes the same game, the game reaches an ending,
    and the framed version (?embed=1) says ready. Saves pictures to look at. Needs Playwright: set PW and CHROME if yours live elsewhere. */
 import { createRequire } from "node:module";
@@ -39,6 +39,7 @@ for (const [w, h] of [
   [340, 620],
   [360, 740],
   [390, 844],
+  [844, 390],
 ]) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }),
     errs = [];

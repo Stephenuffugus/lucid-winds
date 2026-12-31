@@ -2723,3 +2723,89 @@ body.fin #hand .art {
   font-size: 19px;
   display: block;
 }
+.lk {
+  display: inline-block;
+  padding: 15px 6px;
+  margin: -15px 0;
+  color: inherit;
+}
+
+/* A phone held sideways: the three rows on the left at full height, everything of yours on the right. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 40vw, 380px);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)) !important;
+  }
+  body.play #game {
+    display: contents;
+  }
+  body.play #mk {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    min-height: 0;
+  }
+  body.play .hd,
+  body.play .bar2,
+  body.play #hrow,
+  body.play #tray,
+  body.play #dock {
+    grid-column: 2;
+  }
+  body.play #tray {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  body.play #tray .th {
+    flex: none;
+  }
+  body.play #hand {
+    flex: 1;
+    min-height: 0;
+  }
+  body.play #hand .card {
+    height: auto;
+    align-self: stretch;
+    max-height: 140px;
+  }
+  body.play #hand .art {
+    flex: 1 1 26px;
+    height: auto;
+    max-height: 64px;
+  }
+  body.play #dock {
+    padding: 0;
+  }
+  body.play #peek {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    width: clamp(300px, 40vw, 380px);
+    max-width: none;
+    margin: 0 0 10px;
+    border-radius: 14px;
+    max-height: calc(100vh - 84px);
+  }
+  #threat .tc {
+    width: min(620px, 92vw);
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    align-content: center;
+  }
+  #threat .tc > * {
+    grid-column: 2;
+  }
+  #threat .ta {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    height: auto;
+    min-height: 220px;
+  }
+  #threat .ta svg {
+    height: 130px;
+  }
+}

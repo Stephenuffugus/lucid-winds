@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#5a1522" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261231a" />
     <script src="/dev-gate.js"></script>
     <!-- workbench gate: take out when it graduates -->
     <script>
@@ -68,7 +68,7 @@
       <div class="row"><button class="btn go" id="begin" style="flex: 1">Start weaving</button></div>
       <div class="row"><button class="btn line" id="rules0">How to play</button><button class="btn line" id="exit">All Sky Wolf games</button></div>
       <p style="font-size: 14px">
-        Playtest build with stand-in art. Icons from <a href="CREDITS.md" style="color: inherit">game-icons.net</a> (CC BY 3.0).
+        Playtest build with stand-in art. Icons from <a href="credits.html" class="lk">game-icons.net</a> (CC BY 3.0). <a href="privacy.html" class="lk">Privacy</a>
       </p>
     </main>
     <main id="game" hidden>
@@ -121,8 +121,14 @@
     <div id="peek" hidden></div>
     <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
     <div id="toast" aria-live="polite"></div>
-    <script src="icons.js"></script>
-    <script src="engine.js"></script>
-    <script src="ui.js"></script>
+    <script src="icons.js?v=20261231a"></script>
+    <script src="engine.js?v=20261231a"></script>
+    <script src="ui.js?v=20261231a"></script>
+    <script>
+      if ("serviceWorker" in navigator && window.parent === window)
+        addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js?v=20261231a").catch(function () {});
+        });
+    </script>
   </body>
 </html>
