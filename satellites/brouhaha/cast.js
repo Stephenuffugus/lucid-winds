@@ -95,7 +95,7 @@ export const CAST = {
       ender: (w, f, o) => { if (!f.mem.head) { f.mem.head = { x: Math.max(-4.3, Math.min(4.3, o.x + f.dir * .7)), t: 0 }; f.mem.bite = 60; emit(w, 'behead', f); } },
       tick: (w, f) => { const h = f.mem.head, o = foe(w, f); f.outm = h ? 1.15 : 1; f.inm = h && !f.own.a ? 1.12 : 1; if (!h || w.over) return; h.t++;
         if (--f.mem.bite <= 0 && Math.abs(o.x - h.x) < 1 && o.st !== 'down' && o.st !== 'up' && o.y < .5) { f.mem.bite = f.own.d ? 48 : 80; nip(w, f, o, .42); }
-        if (h.t > 90 && Math.abs(f.x - h.x) < .8 && (f.st === 'idle' || f.st === 'dash' || f.st === 'back')) { f.mem.head = null; power(w, f, 16); emit(w, 'rehead', f); } } },
+        if (h.t > 90 && Math.abs(f.x - h.x) < .8 && (f.st === 'idle' || f.st === 'dash' || f.st === 'back')) { f.mem.head = null; addFx(w, f, 'brew', 360); emit(w, 'rehead', f); } } },
     counter: { name: 'Nobody Home', line: 'They swing for the head. There is no head. They keep going.', len: 44, at: 26, run: (w, f, a, s) => { swap(w, f, a); a.st = 'down'; a.t = 0; a.dur = 34; shove(a, -1.2); addFx(w, f, 'sharp', 240); if (f.own.c) strike(w, f, a, 1.1 * s); else power(w, f, 25 * s); } },
     own: [
       { k: 'a', name: 'Knows The Way', cost: 1, line: 'Being headless no longer makes him easier to hurt.' },
@@ -182,6 +182,6 @@ export const CAST = {
       s2: { cost: 2, name: 'Garden Tornado', su: 16, hits: [0, 6, 12, 18, 24, 30, 40], rc: 22, reach: 1.7, step: 2, dmg: 1.08, push: .08, stop: 2, hs: 26, knock: 1 },
       s3: { cost: 3, name: 'Whole Front Lawn', len: 170, hits: [64, 74, 84, 94, 104, 132], dmg: 2.35, knock: 1, stop: 0, fx: [{ k: 'crack', t: 420, p: .5 }] } } }
 };
-export function petrify(w, f, o, n) { if (o.st === 'ko') return; addFx(w, o, 'stone', f.own.a ? 720 : 380, f, n); if (stacks(o, 'stone') >= 3) { o.fx = o.fx.filter(e => e.k !== 'stone'); if (f.own.d) addFx(w, o, 'crack', 420, f, 2); emit(w, 'petrify', o); stun(w, o, 96); } }
+export function petrify(w, f, o, n) { if (o.st === 'ko') return; addFx(w, o, 'stone', f.own.a ? 720 : 380, f, n); if (stacks(o, 'stone') >= 3) { o.fx = o.fx.filter(e => e.k !== 'stone'); if (f.own.d) addFx(w, o, 'crack', 420, f, 2); emit(w, 'petrify', o); stun(w, o, 96); addFx(w, f, 'brew', 360); } }
 export function build(w, f) { f.mem.wall = 260; emit(w, 'wall', f); }
 export function vend(w, f, x, kind) { if (f.mem.items && f.mem.items.length < 3) { f.mem.items.push({ x: Math.max(-4.3, Math.min(4.3, x)), k: kind || ['soda', 'crisps', 'candy'][w.rand() * 3 | 0], t: 0 }); emit(w, 'vend', f); } }

@@ -11,9 +11,10 @@ export const FIGHTERS = Object.assign({
   rasputin: { name: 'Rasputin', kind: 'Brain', rig: 'puppet', hp: 920, atk: 14.92, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
-      start: (w, f) => { f.mem.lives = 2; },
+      start: (w, f) => { f.mem.lives = 2; f.mem.rose = 0; },
+      tick: (w, f) => { if (f.mem.rose && f.st === 'idle') { f.mem.rose = 0; addFx(w, f, 'brew', 480); } },   // back on his feet: he starts to brew
       fatal: (w, f) => { if (!f.mem.lives) return false; f.mem.lives--; f.hp = Math.round(f.max * (f.own.a ? .11 : .06)); if (f.own.d) { const o = foe(w, f); if (o.st !== 'ko') { shove(o, 1.6); power(w, f, 40); } }
-        f.fx = f.fx.filter(e => e.k === 'fury'); addFx(w, f, 'fury', 99999); f.st = 'down'; f.t = 0; f.dur = 58; f.mv = null; f.chain = 0; emit(w, 'revive', f, { left: f.mem.lives }); return true; } },
+        f.fx = f.fx.filter(e => e.k === 'fury'); addFx(w, f, 'fury', 99999); f.st = 'down'; f.t = 0; f.dur = 58; f.mv = null; f.chain = 0; f.mem.rose = 1; emit(w, 'revive', f, { left: f.mem.lives }); return true; } },
     counter: { name: 'Not Today', line: 'Catches it, looks them in the eye, and they forget where they are.', len: 52, at: 34, run: (w, f, a, s) => { stun(w, a, (f.own.c ? 118 : 92) * s); shove(a, .35); } },
     own: [
       { k: 'a', name: 'Bad Penny', cost: 1, line: 'He comes back with nearly twice the health.' },

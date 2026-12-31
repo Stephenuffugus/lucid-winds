@@ -34,7 +34,7 @@ export function thumbs(seed, manage, lv = 1) {
     if (--s.wait <= 0) { const x = r(); s.wait = 18 + r() * 50 | 0;
       if (manage && o.pw >= 3 * BAR && x < .75) { if (x < .4 && g < 2.2 && Math.abs(f.x) < 4) out.press = 'back'; else s.guard = 30 + r() * 30 | 0; }
       else if (feeds && x < .6 && g < 1.8) s.hold = 22;
-      else if (careful && x < .3) { if (g < 1.4 && Math.abs(f.x) < 4) out.press = 'back'; }
+      else if (careful && x < .15) { if (g < 1.4 && Math.abs(f.x) < 4) out.press = 'back'; }
       else if (x < .12) s.hold = 22; else if (x < .9) out.press = g < .8 ? 'light' : 'medium'; else out.press = 'back'; }
     return out;
   };
