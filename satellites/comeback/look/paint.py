@@ -16,7 +16,7 @@ ridge = lambda x: 19.0 + 1.5 * np.sin(np.abs(x) * .30 - 1.2) + .7 * np.sin(x * .
 far = lambda x: ridge(x) + 1.0 + 1.2 * noise(x, x * 0 + 3, .16, 5) + 2.2 * np.exp(-((x + 30) / 9) ** 2) + 1.2 * sm(4, 12, np.abs(x))
 river = lambda v: .95 * np.sin(v * .33 - .1) * sm(1, 7, v) * (1 - .35 * sm(12, 19, v)); rwide = lambda v: 1.75 - 1.15 * sm(2, 19, v) + 1.8 * sm(3, -8, v)
 CREST = ['#0d1a44', '#17337a', '#2a5cad', '#4f90c4', '#9cc7c4', '#efe6a6']
-R = dict(sky=ramp('#12205a', '#1f4391', '#2f6fb8', '#5aa3cb', '#a9d6c8', '#f3ebb4'), field=ramp('#4a5a28', '#7d7a2e', '#b08f34', '#d8a93c', '#f0c552', '#fbe795'), water=ramp('#081638', '#0f2b62', '#1b4f88', '#3a7f9f', '#8fbcab', '#efdf9a'),
+R = dict(sky=ramp('#12205a', '#1f4391', '#2f6fb8', '#5aa3cb', '#a9d6c8', '#f3ebb4'), field=ramp('#33503a', '#69702f', '#a4822f', '#d8a93c', '#f0c552', '#fbe795'), water=ramp('#081638', '#0f2b62', '#1b4f88', '#3a7f9f', '#8fbcab', '#efdf9a'),
          hill=ramp('#10283a', '#1c4a55', '#2f6b62', '#568a5e', '#93a75c', '#d2c874'), far=ramp('#101c4a', '#1d3570', '#305693', '#5480ad', '#8fb0b8', '#d5d9b2'), bank=ramp('#13251c', '#26442a', '#45653a', '#718343', '#a89c4a', '#d8c166'))
 dev = lambda k: [d for d in D if d['kind'] == k]; bump = dev('bumper'); lock = dev('lock')[0]; vort = dev('vortex')[0]; ports = dev('portal')
 SWIRL = [(vort['x'], vort['d'], 3.0, 1.25, .30)] + [(lock['x'], lock['d'], 2.5, -.9, 0)] + [(p['x'], p['d'], 1.25, 1.0 * np.sign(p['x']), .25) for p in ports] + [(b['x'], b['d'], 1.15, .9 if i % 2 else -.9, 0) for i, b in enumerate(bump)] + \
@@ -44,7 +44,7 @@ def tone(x, v, z):
         dx, dv = x - cx, v - cv; q = np.hypot(dx, dv); ph = q / r * 9.5 + np.arctan2(dv, dx) * np.sign(a) * 1.0; big = np.exp(-(q / r) ** 2 * 1.5); t = np.where(z == 0, t + big * (.20 * np.sin(ph) + .16), t)
     for (cx, cv, r) in STARS: q = np.hypot(x - cx, v - cv) / r; t = np.where(z == 0, t + .62 * np.exp(-(q / .55) ** 2) - .20 * np.exp(-((q - .95) / .16) ** 2) + .14 * np.exp(-((q - 1.25) / .16) ** 2), t)
     t = np.where((z == 0) & (ins > 0), t * .96, t); t = np.where((z == 0) & (ins < 0), t + .10 * sm(26, 50, v), t)
-    t = np.where(z == 3, .45 + .20 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .17 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
+    t = np.where(z == 3, .31 + .20 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .17 * (noise(x, v, .5, 13) - .5) + .14 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
     t = np.where(z == 2, .40 + .5 * (noise(x, v, .7, 15) - .5) + .16 * (v - ridge(x)) / 2 + .10 * np.sin((ridge(x) - v) * 4), t); t = np.where(z == 1, .36 + .35 * (noise(x, v, .5, 16) - .5), t); t = np.where(z == 5, .30 + .34 * (noise(x, v, .9, 17) - .5) - .16 * np.exp(-((np.minimum(np.abs(x), np.abs(np.abs(x) - 3.9)) / 1.5) ** 2 + ((v + .3) / 1.3) ** 2)), t); return np.clip(t, .02, .98)
 def colour(z, t, x, v):
     out = np.zeros(x.shape + (3,)); f = np.clip(t, 0, .999) * 5; i = f.astype(int); u = (f - i)[..., None]
@@ -94,7 +94,7 @@ lay(-48, 48, -12, 84, 2.6, 2.6, -.10, .05, out_table, .05); lay(-48, 48, -12, 84
 lay(-8, 8, -5, 8, 1.8, 4.5, -.16, .05, in_table, .04); lay(-8, 8, -5, 34, 1.5, 3.0, -.12, .05, in_table, .05); lay(-8, 8, -5, 34, 1.05, 2.6, 0, .08, in_table); lay(-8, 8, -5, 34, .85, .55, .15, .10, lambda x, v, z, t: in_table(x, v, z, t) & (np.hypot(x - lock['x'], v - lock['d']) > 2.4), .085)
 sky_in = lambda x, v, z, t: in_table(x, v, z, t) & (z == 0) & (np.hypot(x - lock['x'], v - lock['d']) > 3.2)
 lay(-8, 8, 17, 34, 1.9, .55, .20, .12, sky_in, .07); lay(-8, 8, 17, 34, 1.5, .30, -.16, .06, sky_in, .07); lay(-8, 8, 17, 34, .55, .22, .30, .10, sky_in, .10)
-lay(-8, 8, 1, 17, 1.7, .35, .16, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .07); lay(-8, 8, 1, 17, .55, .22, .26, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .10)
+lay(-8, 8, 1, 17, 1.7, .35, .10, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .07); lay(-8, 8, 1, 17, .55, .20, .22, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .10)
 lay(-48, 48, 20, 84, 2.7, .24, .20, .08, lambda x, v, z, t: (outline(x, v) < -5) & (z == 0), .07)
 lay(-15, 15, 18, 46, 1.15, 1.5, .04, .10, lambda x, v, z, t: (outline(x, v) < .2) & (outline(x, v) > -8) & (z == 0), .07); lay(-13, 13, 24, 42, .7, .30, .24, .10, lambda x, v, z, t: (outline(x, v) < .1) & (outline(x, v) > -6) & (z == 0), .08)
 lay(-16, 16, -9, 1, 1.5, 3.0, -.06, .08, None, .06, (5,)); lay(-8, 8, -5.5, 3, 1.1, 2.6, -.04, .10, lambda x, v, z, t: in_table(x, v, z, t) & (z == 5), .07)
