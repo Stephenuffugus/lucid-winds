@@ -52,9 +52,9 @@ export async function createRoom({ canvas, CB, fail }) {
   const P = new Heap(); reseed(19); for (let i = 1; i < 4; i++) flower(P.as(i)); core(P.as(4), 1.3); P.as(0); const pads = paint(geoOf(P));
   const none = new T.BufferGeometry(), now = paint(none), old = paint(none), made = new Map(); old.visible = old.dark.visible = false;
   const F = new Heap(); reseed(5); rim(F, late); country(F, late); const still = paint(geoOf(F), far); still.dark.material.uniforms.uBox.value.set(-26, -8, 52, 52);
-  const seam = new T.Vector2(-9, 32), table = mesh(slab(), canvasMat(U, { c: X['ground-c'], n: X['ground-n'], t: X['ground-t'], d: X['ground-d'] }, { table: 1, seam, dim: .62 }));
-  const pg = new T.PlaneGeometry(7.9, 9.9); pg.rotateX(-Math.PI / 2); pg.translate(0, .012, -27); const patch = mesh(pg, canvasMat(U, { c: X['lock-c'], n: X['lock-n'], t: X['ground-t'], d: X['ground-d'] }, { patch: 1, seam, dim: .62 })); patch.visible = false;
-  mesh(sheet(), canvasMat(U, { c: X['world-c'], n: X['world-n'], t: X['world-t'], d: X['world-d'] }, { back: 1, dim: .8 }));
+  const seam = new T.Vector2(-9, 32), table = mesh(slab(), canvasMat(U, { c: X['ground-c'], n: X['ground-n'], t: X['ground-t'], d: X['ground-d'] }, { table: 1, seam, dim: .78 }));
+  const pg = new T.PlaneGeometry(7.9, 9.9); pg.rotateX(-Math.PI / 2); pg.translate(0, .012, -27); const patch = mesh(pg, canvasMat(U, { c: X['lock-c'], n: X['lock-n'], t: X['ground-t'], d: X['ground-d'] }, { patch: 1, seam, dim: .78 })); patch.visible = false;
+  mesh(sheet(), canvasMat(U, { c: X['world-c'], n: X['world-n'], t: X['world-t'], d: X['world-d'] }, { back: 1, dim: .9 }));
 
   let W = 1, H = 1, cam = null, clk = 0, share = -1, sharedAt = -9, wetF = 0, lastFloor = null, lastRun = null, calls = 0, tris = 0; const trail = new Map(), Q = new Float32Array(60), pool = { a: 0, x: 0, d: 0 };
   const R = { gl, U, seam, patch, eye, ride: null, trauma: 0, fine: () => Math.pow(.92, R.pace.q), pace: new Pace(), uPaint: () => share, want: null, stats: () => ({ calls, tris }) };
@@ -85,7 +85,7 @@ export async function createRoom({ canvas, CB, fail }) {
   const big = p => Math.max(1.12, 15.5 / (cam.f / Math.max(4, (p.d + cam.z0) * cam.cp + (cam.h - p.y) * cam.sp))) * .95;
   function flying(v, t, dt) {
     const sim = v.sim, S = sim.S; flow.reset(); const ups = [];
-    for (const r of S.rangs) { if (v.moment && R.ride.hide.has(r.id)) continue; const kind = v.hue(r.id), p = at(r, sim, t), inAir = r.state === 'air'; ups.push([r, kind, p, inAir]); const spin = t * (inAir ? 16 : 2) + r.id, s = big(p) * (v.moment ? 1 - .45 * R.ride.away(v.moment) : 1); flow.stamp(M.rang[kind], p.x, p.y + (inAir ? 0 : .55), p.d, spin, s, 0, inAir ? .22 : .05, null, 0, inAir ? .22 : .30); if (r.key) flow.stamp(M.key, p.x, p.y + .5, p.d, 0, .7); }
+    for (const r of S.rangs) { if (v.moment && R.ride.hide.has(r.id)) continue; const kind = v.hue(r.id), p = at(r, sim, t), inAir = r.state === 'air'; ups.push([r, kind, p, inAir]); const spin = t * (inAir ? 16 : 2) + r.id, s = big(p) * (v.moment ? 1 - 1.1 * R.ride.away(v.moment) : 1); if (s < .06) continue; flow.stamp(M.rang[kind], p.x, p.y + (inAir ? 0 : .55), p.d, spin, s, 0, inAir ? .22 : .05, null, 0, inAir ? .22 : .30); if (r.key) flow.stamp(M.key, p.x, p.y + .5, p.d, 0, .7); }
     if (S.blocks) for (const b of S.blocks) { const h = t >= b.at ? Math.exp(-(t - b.at) * 9) : 0, hot = b.d < 5 ? .45 + .25 * Math.sin(clk * 9) : 0; flow.stamp(M.block[b.hp > 1 ? 1 : 0], b.x, 0, b.d, 0, 1 + .18 * h, 0, 0, h > .1 ? CREAM : RED, Math.max(h * .8, hot), h * .7 + hot * .3); }
     if (S.bugs) for (const b of S.bugs) { if (b.d > S.table.length + .6) continue; const h = t >= b.at ? Math.exp(-(t - b.at) * 9) : 0, hot = b.d < 5 && b.kind !== 'bird' ? .4 + .2 * Math.sin(clk * 9) : 0; flow.stamp(M.bird[b.kind] || M.bird.drone, b.x, .5 + .12 * Math.sin(clk * 5 + b.d), b.d, .12 * Math.sin(clk * 3 + b.x), 1.15 + .3 * h, 0, .1 * Math.sin(clk * 4 + b.x * 3), h > .1 ? CREAM : RED, Math.max(h * .8, hot), h * .6, .55 + .75 * Math.sin(clk * 17 + b.x * 5)); }
     if (S.loot) for (const L of S.loot) { const u = clamp((t - L.t) / .35), left = K.lootLife ? L.t + K.lootLife - t : 9; if (left < 2.5 && Math.sin(t * 16) < -.2) continue; flow.stamp(M.loot, L.fx + (L.x - L.fx) * u, .4 + Math.sin(u * 3.1) * 1.5, L.fd + (L.d - L.fd) * u, clk * 1.5 + L.x, 1.1, 0, 0, null, 0, .3); }

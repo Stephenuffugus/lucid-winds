@@ -78,8 +78,8 @@ def hills(xs, w, inner):
     hatch(xs[0], xs[-1], lambda x: ridge(x) - 2.1, lambda x: ridge(x) - .25, inner, w * .6, inner * 1.2); hatch(xs[0], xs[-1], lambda x: ridge(x) + .25, lambda x: far(x) - .2, inner * 1.4, w * .5, -inner, .5)
 want = sys.argv[3:] or ['table', 'world']
 if 'table' in want:  # the floor of the game, seen from above: 2 of these metres are a thumb wide on an upright phone
-    A = Sheet(-8, -4, 16, 37, 64); spots = [(4.55, 28.9, 2.0), (-4.5, 27.6, 1.7)]; free = lambda x, v: v > far(x) + .8 and all(np.hypot(x - a, v - b) > r * 1.15 for a, b, r in spots) and np.hypot(x, v - 27.4) > 2.3 and not (1.2 < x < 6.3 and v < 23.6) and np.hypot(x - 5.5, v - 24) > 2.2
-    hills(np.linspace(-7.4, 7.4, 40), .20, .42); sky(-7.4, 7.6, 21, 33, .78, 1.55, .15, free); spiral(4.55, 28.9, 2.0, -1, .22); spiral(-4.5, 27.6, 1.7, 1, .20); [line(np.stack([np.cos(t) * r, 27.4 + np.sin(t) * r], 1), .2, .9) for r in (1.35, 2.0) for t in (np.linspace(o, o + 1.7, 14) for o in (0, 2.1, 4.2))]
+    A = Sheet(-8, -4, 16, 37, 64); spots = [(4.55, 28.9, 2.0), (-4.5, 27.6, 1.7), (6.35, 25.3, 1.0)]; free = lambda x, v: v > far(x) + .8 and all(np.hypot(x - a, v - b) > r * 1.15 for a, b, r in spots) and np.hypot(x, v - 27.4) > 2.3 and not (1.2 < x < 6.3 and v < 23.6) and np.hypot(x - 5.45, v - 22.6) > 1.3
+    hills(np.linspace(-7.4, 7.4, 40), .20, .42); sky(-7.4, 7.6, 21, 33, .78, 1.55, .15, free); spiral(4.55, 28.9, 2.0, -1, .22); spiral(-4.5, 27.6, 1.7, 1, .20); star(6.35, 25.3, .95, .17); [line(np.stack([np.cos(t) * r, 27.4 + np.sin(t) * r], 1), .2, .9) for r in (1.35, 2.0) for t in (np.linspace(o, o + 1.7, 14) for o in (0, 2.1, 4.2))]
     wheat(-7.2, 7.4, 1.6, 15.4, .74, 1.7, .11, lambda x, v: abs(x - river(v)) > rwide(v) + .35 and np.hypot((x - 5.35) * 1.5, (v - 14) * .5) > 1.9)
     for e in (-1, 1): v = np.linspace(-3, 19, 34); twice(np.stack([river(v) + e * rwide(v), v], 1), .22, .95)
     for v in np.arange(0, 18, 1.15): c = river(v); q = rwide(v) * .55; line([(c - q * pen.uniform(.4, 1), v), (c + q * pen.uniform(.4, 1), v + .08)], .13, .7)
