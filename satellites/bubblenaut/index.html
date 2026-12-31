@@ -47,105 +47,165 @@
   --bg:#070b16; --panel:#0e1526; --line:#22304d; --mint:#6fe8a8; --deepmint:#2f9c66;
   --pink:#ff7ac8; --cyan:#52d8ff; --cream:#eef2ff; --muted:#8b96b8; --gold:#ffd166;
 }
+@font-face{font-family:Chango; src:url(art/fonts/chango.woff2) format('woff2'); font-display:swap}
+@font-face{font-family:Fredoka; src:url(art/fonts/fredoka600.woff2) format('woff2'); font-weight:400 800; font-display:swap}
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0}
 html,body{height:100%; background:#000; overflow:hidden; overscroll-behavior:none;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  font-family:Fredoka,"Trebuchet MS",sans-serif; font-weight:600;
   color:var(--cream); user-select:none; -webkit-user-select:none}
-#wrap{position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(120% 80% at 50% 0%, #0b1224 0%, #05070f 70%, #000 100%)}
+button{font-family:inherit}
+#wrap{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#070b16}
 #stage{position:relative; flex:none; width:540px; height:960px; transform-origin:center center;
-  background:#070b16; overflow:hidden; box-shadow:0 0 60px #000a}
-canvas#game{position:absolute; inset:0; width:540px; height:960px; display:block; touch-action:none}
+  background:#070b16; overflow:hidden}
+canvas#game{position:absolute; left:0; top:0; width:540px; height:960px; display:block; touch-action:none}
+svg.ic{width:1.15em; height:1.15em; flex:none; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.2em}
 
 .screen{position:absolute; inset:0; display:none; flex-direction:column; z-index:20;
-  background:radial-gradient(130% 90% at 50% 0%, #0d1730 0%, #070b16 62%, #05070f 100%)}
+  background:radial-gradient(120% 70% at 50% 0%, #16265a 0%, #0a1130 55%, #060918 100%)}
 .screen.on{display:flex}
 .pad{padding:24px; flex:1; display:flex; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch}
 .center{align-items:center; justify-content:center; text-align:center}
-.title-word{font-size:52px; line-height:1; color:var(--cyan); font-weight:800;
-  text-shadow:0 3px 0 #0a1d36, 0 0 30px #52d8ff44; letter-spacing:1px}
-.title-sub{color:var(--pink); font-size:14px; letter-spacing:4px; margin-top:10px; text-transform:uppercase}
-.ribbon{margin-top:16px; color:var(--cream); font-size:15px; opacity:.9; max-width:420px; line-height:1.55}
-.btn{display:flex; align-items:center; justify-content:center; gap:10px;
-  min-height:72px; width:100%; border:1px solid var(--line); border-radius:16px;
-  background:linear-gradient(180deg,#152241,#0d1528); color:var(--cream);
-  font-size:19px; font-weight:700; letter-spacing:.5px; cursor:pointer;
-  transition:transform .06s ease, filter .12s ease}
-.btn:active{transform:translateY(2px) scale(.99); filter:brightness(1.15)}
-.btn.primary{background:linear-gradient(180deg,#57e0ff,#2f9fd0); color:#06202e; border-color:#8ceaff;
-  box-shadow:0 4px 0 #1a5f80, 0 8px 20px #0007}
-.btn.mint{background:linear-gradient(180deg,#6fe8a8,#3fae72); color:#04180d; border-color:#9df0c4; box-shadow:0 4px 0 #23744a}
-.btn.ghost{background:#0b1120; color:var(--muted)}
-.btn.sm{min-height:72px; font-size:16px}
+/* lettering: fat and round, filled with the colours of the film on a bubble */
+.title-word{font-family:Chango,Fredoka,sans-serif; font-weight:400; font-size:51px; line-height:1.05; letter-spacing:0; white-space:nowrap;
+  background:linear-gradient(176deg,#ffffff 8%,#a9f3ff 34%,#8fb4ff 56%,#d79bff 76%,#ff9ade 96%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 3px 0 #1a2a78) drop-shadow(0 0 16px rgba(120,190,255,.5))}
+.title-sub{color:#b8c6ff; font-size:18px; margin-top:8px}
+.ribbon{margin-top:12px; color:var(--cream); font-size:21px; max-width:430px; line-height:1.4}
+/* buttons: dark glass with the film's colours round the edge; size marks the main one */
+.btn{display:flex; align-items:center; justify-content:center; gap:12px; min-height:74px; width:100%; border:2px solid transparent; border-radius:40px;
+  background:linear-gradient(180deg,rgba(24,40,92,.96),rgba(10,17,44,.96)) padding-box,linear-gradient(100deg,#3d6bb5,#5b57b8 55%,#8a4f9f) border-box;
+  color:var(--cream); font-size:21px; font-weight:600; cursor:pointer; box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.35);
+  transition:transform .08s ease, filter .12s ease}
+.btn:active{transform:translateY(2px) scale(.97); filter:brightness(1.25)}
+.btn.primary{min-height:92px; border-width:4px; border-radius:50px; font-family:Chango,Fredoka,sans-serif; font-weight:400; font-size:29px; color:#f2fdff;
+  background:radial-gradient(120% 130% at 30% 0%,rgba(74,124,206,.95),rgba(24,34,100,.96) 70%) padding-box,linear-gradient(100deg,#7df0ff,#b9a0ff 50%,#ff94de) border-box;
+  box-shadow:inset 0 5px 0 rgba(255,255,255,.2),0 0 26px rgba(125,200,255,.42),0 8px 18px rgba(0,0,0,.4)}
+.btn.ghost{color:#b8c3ea}
+.btn.sm{min-height:74px}
 .row{display:flex; gap:12px; width:100%}
 .row>.btn{flex:1}
-.stack{display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin:0 auto}
-h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
-.hl{color:var(--gold); font-weight:800}
-.helprow{display:flex; gap:14px; align-items:flex-start; margin:14px 0; font-size:19px; line-height:1.5; font-weight:500}
-.helprow .hi{font-size:18px; font-weight:800; width:36px; height:36px; line-height:34px; text-align:center; flex:none; color:var(--cyan); background:#0d1a33; border:1px solid #2d5f8a; border-radius:50%}
-.win-stat{display:flex; justify-content:space-between; width:100%; max-width:320px; margin:6px auto;
-  font-size:17px; padding:8px 4px; border-bottom:1px solid var(--line)}
-.win-stat b{color:var(--gold)}
-.sun-earn{margin-top:14px; font-size:20px; color:var(--gold); font-weight:800}
-.settingline{display:flex; align-items:center; justify-content:space-between; width:100%; max-width:400px;
-  min-height:72px; margin:0 auto 12px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#0b1120}
-.toggle{width:64px; height:36px; border-radius:20px; background:#1a2440; position:relative; cursor:pointer; border:1px solid var(--line)}
-.toggle::after{content:''; position:absolute; left:-4px; right:-4px; top:-18px; bottom:-18px}
-.toggle.on{background:var(--deepmint)}
-.toggle b{position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:50%; background:var(--cream); transition:left .15s}
-.toggle.on b{left:31px; background:#e2ffee}
-.foot{margin-top:auto; padding-top:16px; text-align:center; color:var(--muted); font-size:11px}
+.stack{display:flex; flex-direction:column; gap:12px; width:100%; max-width:430px; margin:0 auto}
+h2.sc-h{font-family:Chango,Fredoka,sans-serif; font-size:32px; color:#bdf3ff; font-weight:400; margin-bottom:4px; line-height:1.15}
+.hl{color:var(--gold)}
+.helprow{display:flex; gap:16px; align-items:center; margin:12px 0; font-size:20px; line-height:1.4}
+.helprow .hi{width:56px; height:56px; font-size:28px; display:flex; align-items:center; justify-content:center; flex:none; color:#c8f6ff;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.35),rgba(60,96,190,.35) 45%,rgba(20,28,80,.7)); border:2px solid #7fb9ff; border-radius:50%}
+.helprow b{color:#bdf3ff}
+.chips{display:flex; gap:10px; width:100%; max-width:430px; margin:0 auto}
+.chip{flex:1; border-radius:24px; background:rgba(8,13,36,.82); padding:12px 6px; font-size:18px; color:#b8c3ea; text-align:center; line-height:1.25}
+.chip b{display:block; font-family:Chango,Fredoka,sans-serif; font-weight:400; font-size:29px; color:#fff}
+.chip.gold b{color:var(--gold)}
+.sun-earn{margin:12px 0; font-size:21px; color:var(--gold); min-height:26px}
+.settingline{display:flex; align-items:center; justify-content:space-between; width:100%; max-width:430px; font-size:21px;
+  min-height:76px; margin:0 auto 12px; padding:14px 22px; border-radius:38px; background:rgba(20,32,78,.75)}
+.toggle{width:72px; height:42px; border-radius:22px; background:#0a1130; position:relative; cursor:pointer; border:2px solid #44558f}
+.toggle::after{content:''; position:absolute; left:-10px; right:-10px; top:-18px; bottom:-18px}
+.toggle.on{background:linear-gradient(100deg,#3fa9d6,#7e78e0); border-color:#a7e9ff}
+.toggle b{position:absolute; top:3px; left:4px; width:32px; height:32px; border-radius:50%; background:radial-gradient(circle at 32% 28%,#fff,#a9b8e6); transition:left .15s}
+.toggle.on b{left:32px; background:radial-gradient(circle at 32% 28%,#fff,#aef0ff)}
+#reel{display:flex; flex-wrap:wrap; gap:8px; width:100%; max-width:430px; margin:12px auto}
+#reel[hidden]{display:none}
+#reel span{padding:8px 14px; border-radius:20px; background:rgba(20,32,78,.75); font-size:18px; color:#b8c3ea}
+#reel span.now{background:#ffd166; color:#1c1434}
+.foot{margin-top:14px; text-align:center; color:#93a0cc; font-size:17px}
 /* collection grid */
-.col-grid{display:flex; flex-direction:column; gap:12px; width:100%; max-width:420px; margin:0 auto}
-.col-row{display:flex; align-items:center; gap:14px; border:1px solid var(--line); border-radius:14px;
-  background:#0b1120; padding:12px 16px; min-height:76px}
+.col-grid{display:flex; flex-direction:column; gap:12px; width:100%; max-width:440px; margin:0 auto}
+.col-row{display:flex; align-items:center; gap:14px; border-radius:28px; background:rgba(20,32,78,.75); padding:12px 20px; min-height:76px}
 .col-row canvas{flex:none}
-.col-name{font-size:17px; font-weight:800}
-.col-sub{font-size:14px; color:var(--muted); margin-top:2px}
-.col-count{margin-left:auto; font-size:24px; font-weight:800; color:var(--gold)}
-/* touch controls */
-#ctl{position:absolute; left:0; right:0; bottom:0; height:172px; display:none; z-index:12;
-  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); gap:10px;
-  background:linear-gradient(0deg,rgba(7,11,22,.55) 60%,rgba(7,11,22,0))}
-#ctl .side{display:flex; gap:10px; flex:1}
-#stick-zone{position:absolute; left:0; top:90px; width:50%; bottom:0; z-index:13; display:none; touch-action:none}
+.col-name{font-size:20px}
+.col-sub{font-size:17px; color:#aab6e0; margin-top:2px}
+.col-count{margin-left:auto; font-family:Chango,Fredoka,sans-serif; font-size:27px; font-weight:400; color:var(--gold)}
+/* touch controls: the left side is a floating stick, the right side two big round buttons. Nothing of the room is under them */
+#ctl{position:absolute; inset:0; display:none; z-index:14; pointer-events:none}
+.padbtn{position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%; cursor:pointer; touch-action:none; pointer-events:auto;
+  border:3px solid transparent; color:#fff; transition:transform .07s ease}
+.padbtn svg{width:46%; height:46%; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; pointer-events:none}
+.padbtn.bub{right:14px; bottom:96px; width:150px; height:150px; color:#e6fbff;
+  background:radial-gradient(circle at 33% 26%,rgba(255,255,255,.55) 0,rgba(140,225,255,.3) 17%,rgba(76,110,220,.34) 55%,rgba(210,110,220,.5) 100%) padding-box,conic-gradient(from 210deg,#7df0ff,#b9a0ff,#ff94de,#ffe6a0,#8dffd2,#7df0ff) border-box}
+.padbtn.jmp{right:150px; bottom:20px; width:132px; height:132px; color:#1d1233;
+  background:radial-gradient(circle at 33% 26%,#fff3cf 0,#ffc35c 32%,#f2873a 100%) padding-box,linear-gradient(180deg,#ffe9b0,#b4501f) border-box}
+.padbtn.act{transform:scale(.9); filter:brightness(1.25)}
+.padbtn.need::after,#stick-rest.need::after{content:''; position:absolute; inset:-10px; border-radius:50%; border:5px solid #ffe9a0; animation:need 1.1s ease-out infinite; pointer-events:none}
+@keyframes need{0%{transform:scale(.92); opacity:1} 100%{transform:scale(1.28); opacity:0}}
+#b-pause{position:absolute; left:12px; top:14px; width:66px; height:66px; z-index:15; display:none; align-items:center; justify-content:center; border-radius:50%; cursor:pointer;
+  border:2px solid #7fa6e8; color:#e6f3ff; background:rgba(12,20,54,.72)}
+#b-pause svg{width:30px; height:30px; stroke-width:4}
+body.playing #b-pause{display:flex}
+#stick-zone{position:absolute; left:0; top:96px; width:46%; bottom:0; z-index:13; display:none; touch-action:none}
 #stick-zone.on{display:block}
-#sws-music-pill{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}   /* off the ◀ exit button (21 Oct study) */
-#stick-ring{position:absolute; width:110px; height:110px; margin:-55px 0 0 -55px; border:2px solid rgba(232,220,200,.45); border-radius:50%; display:none; pointer-events:none}
+#stick-rest{position:absolute; left:128px; bottom:122px; width:124px; height:124px; margin:0 0 -62px -62px; border:3px solid rgba(190,220,255,.4); border-radius:50%; pointer-events:none}
+#stick-rest i{position:absolute; left:36px; top:36px; width:46px; height:46px; border-radius:50%; background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75),rgba(150,190,255,.35))}
+#stick-rest.need i{animation:slide 1.5s ease-in-out infinite}
+#stick-rest.drop i{animation:hold 1.5s ease-in-out infinite}
+@keyframes slide{0%,100%{transform:translateX(-6px)} 50%{transform:translateX(44px)}}
+@keyframes hold{0%,100%{transform:translateY(0)} 35%,80%{transform:translateY(44px)}}
+#stick-zone.held #stick-rest{opacity:0}
+#stick-ring{position:absolute; width:116px; height:116px; margin:-58px 0 0 -58px; border:3px solid rgba(200,228,255,.6); border-radius:50%; display:none; pointer-events:none; background:rgba(20,32,80,.25)}
 #stick-ring.on{display:block}
-#stick-knob{position:absolute; width:44px; height:44px; left:33px; top:33px; border-radius:50%; background:rgba(232,220,200,.55); transition:background .1s}
-#stick-knob.down{background:rgba(255,215,122,.8)}
-#ctl-lesson{position:absolute; left:0; right:0; bottom:150px; z-index:14; display:none; pointer-events:none; padding:0 14px; justify-content:space-between; align-items:flex-end; gap:10px}
-#ctl-lesson.on{display:flex; animation:lessonIn .4s ease-out}
-#ctl-lesson .l-left,#ctl-lesson .l-right{background:rgba(8,12,24,.9); border:1px solid #2d5f8a; border-radius:12px; padding:10px 12px; color:#ffe9a8; font-size:14px; font-weight:800; line-height:1.3; max-width:52%}
-#ctl-lesson .l-left small{display:block; font-weight:600; color:var(--cream); font-size:12px}
-@keyframes lessonIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
-.padbtn{flex:1; min-height:76px; border-radius:16px; border:1px solid var(--line);
-  background:linear-gradient(180deg,#131f3a,#0c1426); color:var(--cream); font-size:26px; font-weight:800;
-  display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none}
-.padbtn.act{background:linear-gradient(180deg,#1d3158,#132038); border-color:#3a5a8a}
-.padbtn.bub{background:rgba(87,224,255,.22); color:#c9f3ff; border-color:rgba(140,234,255,.7)}
-.padbtn.jmp{background:rgba(111,232,168,.22); color:#d5ffe8; border-color:rgba(157,240,196,.7)}
-.padbtn.bub.act{background:rgba(87,224,255,.6); color:#06202e}
-.padbtn.jmp.act{background:rgba(111,232,168,.6); color:#04180d}
+#stick-knob{position:absolute; width:50px; height:50px; left:30px; top:30px; border-radius:50%; background:radial-gradient(circle at 32% 28%,#fff,#9ec4ff); transition:background .1s}
+#stick-knob.down{background:radial-gradient(circle at 32% 28%,#fff,#ffcf70)}
+/* one short line, beside the control it speaks of, only while that move is wanted */
+#teach{position:absolute; z-index:16; display:none; pointer-events:none; bottom:204px; padding:11px 20px; border-radius:28px; background:#fff4d2; color:#2a1840; font-size:22px; line-height:1.2; text-align:center; max-width:300px}
+#teach.on{display:block; animation:teachIn .28s cubic-bezier(.2,1.6,.4,1)}
+#teach::after{content:''; position:absolute; bottom:-12px; left:50%; margin-left:-12px; border:12px solid transparent; border-bottom-width:0; border-top-color:#fff4d2}
+#teach.l{left:16px} #teach.r{right:16px; width:max-content} #teach.r::after{left:auto; margin:0; right:var(--ar,40px)} #teach.beside::after{right:-12px; bottom:50%; margin-bottom:-12px; border:12px solid transparent; border-right-width:0; border-left-color:#fff4d2}
+#teach.m{left:50%; transform:translateX(-50%); width:max-content} #teach.m::after{display:none}
+@keyframes teachIn{from{opacity:0; margin-bottom:-14px} to{opacity:1; margin-bottom:0}}
+body.playing #sws-music-pill,body.playing .lwfb-fab,body.playing .lwfb-tip{display:none!important}   /* nothing floats over a thumb while a room is open */
+#sws-music-pill{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 #bn-toast{position:absolute; left:50%; bottom:196px; transform:translateX(-50%); z-index:40; max-width:84%;
-  background:rgba(8,12,24,.95); border:1px solid #2d5f8a; border-radius:13px; padding:12px 16px; color:var(--cream);
-  font-size:15px; line-height:1.4; text-align:center; box-shadow:0 8px 26px #000a; opacity:0; pointer-events:none; transition:opacity .25s}
+  background:#fff4d2; border-radius:28px; padding:12px 20px; color:#2a1840;
+  font-size:19px; line-height:1.3; text-align:center; opacity:0; pointer-events:none; transition:opacity .25s}
 #bn-toast.on{opacity:1}
-/* the title screen stands on Astra's title painting (art/r1/title.webp): the name in the open
-   sky at the top, the illustration left clear, the buttons on the quiet stars below. Over a
-   painting a button is a dark glass card with a coloured border, never a filled slab
-   (Stephen, 25 Jul); size marks the primary action, not saturation. If the picture never
-   arrives the screen is the old midnight gradient. */
-#s-title.art{background:linear-gradient(180deg,rgba(4,8,22,.64) 0%,rgba(4,8,22,.2) 19%,rgba(4,8,22,0) 30%,rgba(4,8,22,0) 56%,rgba(4,8,22,.5) 70%,rgba(4,8,22,.86) 100%),url(art/r1/title.webp) center top/cover no-repeat,#070b16}
-#s-title .title-word{margin-top:30px;text-shadow:0 3px 0 #0a1d36,0 0 26px rgba(82,216,255,.45),0 2px 14px rgba(0,0,0,.85)}
-#s-title .title-sub,#s-title .ribbon{text-shadow:0 1px 8px rgba(0,0,0,.95)}
-#s-title .ribbon{font-size:18px;font-weight:600;max-width:460px}   /* 15px rendered at 10px on a 375 phone */
-#s-title .btn{background:rgba(9,16,34,.84);border:2px solid #2d4a78;color:var(--cream);box-shadow:0 6px 18px rgba(0,0,0,.45)}
-#s-title .btn.primary{border-color:var(--cyan);color:#eafcff;box-shadow:0 0 20px rgba(82,216,255,.38),inset 0 0 22px rgba(82,216,255,.12)}
-#s-title .btn.mint{border-color:var(--mint)}
-#s-title .btn.ghost{background:rgba(6,10,22,.76);border-color:#24324f;color:var(--muted)}
+/* the title stands on its painting: the name in the open sky at the top, the picture left clear, the buttons on the quiet stars below.
+   If the picture never arrives the screen is the plain midnight gradient. */
+#s-title.art{background:linear-gradient(180deg,rgba(2,9,46,0) 56%,rgba(2,7,34,.55) 74%,rgba(2,6,28,.9) 100%),url(art/r1/title.webp) center top/cover no-repeat,#020a35}
+#s-title .title-word{margin-top:34px}
+#s-title .ff-more,#s-title .ff-q{border:2px solid transparent!important; background:linear-gradient(180deg,rgba(24,40,92,.9),rgba(10,17,44,.92)) padding-box,linear-gradient(100deg,#3d6bb5,#5b57b8 55%,#8a4f9f) border-box!important; opacity:1!important; font-size:21px!important}
+#s-title .ff-more{border-radius:40px!important; flex:1; min-height:74px!important}
+#s-title .ff-q{width:74px; height:74px; font-family:Chango,Fredoka,sans-serif!important; font-weight:400!important; font-size:27px!important}
+/* the quiet pages stand in the station too: a painted room behind them, their words gathered in the middle */
+#s-how,#s-set,#s-col{background:linear-gradient(180deg,rgba(6,9,30,.84),rgba(6,9,30,.62) 50%,rgba(6,9,30,.86)),url(art/r1/bg_moss_moon.webp) center/cover no-repeat,#0a1130}
+#s-how .pad::before,#s-how .pad::after,#s-set .pad::before,#s-set .pad::after,#s-col .pad::before,#s-col .pad::after{content:''; flex:1 0 0}
+#s-set h2,#s-col h2{text-align:center} #s-col h2+div{text-align:center; text-wrap:balance}
+.settingline,.col-row{background:rgba(12,20,58,.88)}
+.ribbon{text-wrap:balance}
+/* the end of a run is a scene drawn on the canvas behind these words */
+#s-over{background:linear-gradient(180deg,rgba(5,8,26,.62) 0%,rgba(5,8,26,0) 22%,rgba(5,8,26,0) 52%,rgba(5,8,26,.86) 74%,#050818 100%)}
+#s-over .pad{padding-top:56px}
+#over-title{font-size:38px; text-wrap:balance; color:#fff; filter:drop-shadow(0 3px 0 #1a2a78)}
+/* SIDEWAYS: its own composition. The room stands in the middle, both hands get a side each, and the menus put the picture on one side
+   and the words on the other */
+body.side .padbtn.bub{right:30px; bottom:172px; width:170px; height:170px}
+body.side .padbtn.jmp{right:196px; bottom:34px; width:160px; height:160px}
+body.side #stick-rest{left:180px; bottom:150px}
+body.side #stick-zone{width:44%}
+body.short .padbtn.bub{width:132px; height:132px; bottom:40px; right:12px} body.short .padbtn.jmp{width:122px; height:122px; right:148px; bottom:10px} body.short #stick-rest{bottom:90px} body.short #teach{bottom:170px}
+#b-resume{font-size:26px!important; padding:0 10px}
+body.side .toggle{width:84px} body.side .toggle.on b{left:44px} body.side .settingline{min-height:88px; margin-bottom:18px}
+body.side .row{gap:16px} body.side #s-title .ff-bar{gap:16px; margin-top:16px} body.side #s-title .ff-bar+*,body.side #s-title .stack{gap:16px}
+#s-title .stack .row{gap:14px} #s-title .ff-drawer{gap:14px}
+body.side #b-pause{left:30px; width:80px; height:80px}
+body.side .btn.sm,body.side #s-title .ff-more{min-height:80px!important} body.side #s-title .ff-q{width:80px; height:80px}
+body.side .foot,body.side .col-sub,body.side .chip,body.side #reel span{font-size:19px}
+body.side #teach{bottom:372px}
+body.side #teach.l{bottom:246px; left:36px; max-width:350px} body.side #teach.m{bottom:18px; left:auto; right:30px; transform:none} body.playing.cleared #ctl{opacity:.35; transition:opacity .25s}
+body.side.tight .padbtn.bub{right:14px; width:150px; height:150px; bottom:190px} body.side.tight .padbtn.jmp{right:26px; width:140px; height:140px}
+body.side.tight #stick-rest{left:98px} body.side.tight #teach{max-width:240px!important} body.side.tight #teach.l{left:14px; width:max-content}
+body.side #s-title.art{background:linear-gradient(90deg,rgba(2,10,53,0) 44%,rgba(2,10,53,.95) 62%,#020a35 72%),url(art/r1/title.webp) left 0 top -392px/960px auto no-repeat,#020a35}
+body.side #s-title .pad{margin-left:auto; width:41%; min-width:420px; padding:20px 34px 20px 0; justify-content:center}
+body.side #s-title .title-word{margin-top:0; font-size:55px}
+body.side #s-title .pad>div[style*="flex:1"]{display:none}
+body.side #s-title .stack{margin-top:26px}
+body.side #s-over{background:linear-gradient(90deg,rgba(5,8,26,0) 40%,rgba(5,8,26,.82) 58%,rgba(5,8,26,.92) 100%)}
+body.side #s-over .pad{margin-left:auto; width:44%; min-width:440px; padding:20px 34px 20px 0; justify-content:center}
+body.side #s-over .pad>div[style*="flex:1"]{display:none}
+body.side #s-over .stack{margin-top:16px}
+body.side #over-title{margin-bottom:18px}
+body.side #s-how .rows{display:grid; grid-template-columns:1fr 1fr; gap:0 40px}
+body.side #s-how .pad,body.side #s-set .pad,body.side #s-col .pad{padding:24px 60px}
+body.side .col-grid{display:grid; grid-template-columns:1fr 1fr; max-width:1100px}
+@media (prefers-reduced-motion:reduce){.padbtn.need::after,#stick-rest.need::after,#stick-rest i{animation:none!important}}
 </style>
 <meta name="description" content="Trap the runaway alien critters in bubbles and pop them across five treasure worlds.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/bubblenaut/">
@@ -158,7 +218,7 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
 <style>#wrap{background:var(--ff-bg,#0b0f0b)!important}#stage{transition:none}</style>
 <script>
 (function(){
-  var DW=540, DH=960, MIN=13, S=1, H=DH, OFF=0, minPx=0, stg=null, own='', fcache={}, smp=null, sctx=null;
+  var DW=540, DH=960, MIN=13, S=1, H=DH, W=DW, OFF=0, minPx=0, stg=null, own='', fcache={}, smp=null, sctx=null;
   function vw(){ var v=window.visualViewport; return (v&&v.width)||window.innerWidth||DW; }
   function vh(){ var v=window.visualViewport; return (v&&v.height)||window.innerHeight||DH; }
   /* canvas text floor: only canvases inside the stage, never offscreen caches */
@@ -192,15 +252,20 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
   function apply(){
     stg=document.getElementById('stage'); if(!stg) return;
     var w=vw(), h=vh(), oldS=S;
-    if(h/w>DH/DW+0.002){ S=w/DW; H=Math.ceil(h/S); } else { S=h/DH; H=DH; }
+    var side=w/h>=1.15;
+    /* sideways the stage is wide: the 540 wide room stands in the middle and each hand gets a side. In between (a tablet held up) the room keeps its height and the stage its full width */
+    if(side){ H=Math.max(664,Math.ceil(940*h/w)); S=h/H; W=Math.ceil(w/S); }
+    else if(h/w>DH/DW+0.002){ S=w/DW; H=Math.ceil(h/S); W=DW; } else { S=h/DH; H=DH; W=Math.max(DW,Math.ceil(w/S)); }
+    document.body.classList.toggle('side',side); document.body.classList.toggle('tight',side&&W<1240); document.body.classList.toggle('short',!side&&H<1050);
     OFF=Math.floor((H-DH)/2); minPx=MIN/S; fcache={};
     own='translateZ(0) scale('+S+')';
     if(stg.style.height!==H+'px') stg.style.height=H+'px';
+    if(stg.style.width!==W+'px') stg.style.width=W+'px';
     if(stg.style.transform!==own){ stg.style.zoom=''; stg.style.transform=own; }
     var cs=stg.getElementsByTagName('canvas'), tall=typeof window.FLEET_TALL==='function';
     for(var i=0;i<cs.length;i++){ var c=cs[i]; c.__ff=1;
       if(!tall&&c.parentNode===stg&&c.offsetHeight===DH&&getComputedStyle(c).position==='absolute') c.style.top=OFF+'px'; }
-    if(tall){ OFF=0; try{ window.FLEET_TALL(H); }catch(e){} }  /* a game that can draw at any height says so and gets the whole stage */
+    if(tall){ OFF=0; try{ window.FLEET_TALL(H,W); }catch(e){} }  /* a game that can draw at any height says so and gets the whole stage */
     var bg=getComputedStyle(stg).backgroundColor; if(bg&&bg!=='rgba(0, 0, 0, 0)') document.documentElement.style.setProperty('--ff-bg',bg);
     if(oldS!==S){ orig=new WeakMap(); }
     floorTree(document.body);
@@ -223,7 +288,7 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
   function later(n,fresh){ if(fresh) n.__fffresh=1; q.push(n); if(!pend){ pend=setTimeout(function(){ pend=0; var a=q; q=[]; for(var i=0;i<a.length;i++){ var f=a[i].__fffresh; a[i].__fffresh=0; floorTree(a[i],f); } },60); } }
   function start(){
     apply();
-    stg&&new MutationObserver(function(){ if(stg.style.transform!==own||stg.style.height!==H+'px') apply(); }).observe(stg,{attributes:true,attributeFilter:['style']});
+    stg&&new MutationObserver(function(){ if(stg.style.transform!==own||stg.style.height!==H+'px'||stg.style.width!==W+'px') apply(); }).observe(stg,{attributes:true,attributeFilter:['style']});
     new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i];
       if(m.type==='attributes') later(m.target,1);
       else { if(m.target.nodeType===1) floorEl(m.target); for(var j=0;j<m.addedNodes.length;j++){ var n=m.addedNodes[j]; if(n.nodeType===1) later(n); else if(n.parentNode) floorEl(n.parentNode); } } } })
@@ -231,7 +296,7 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
     window.addEventListener('resize',apply);
     if(window.visualViewport) window.visualViewport.addEventListener('resize',apply);
     setInterval(sample,500);
-    window.FLEET_FIT={S:function(){return S;},H:function(){return H;},OFF:function(){return OFF;},apply:apply};
+    window.FLEET_FIT={S:function(){return S;},W:function(){return W;},H:function(){return H;},OFF:function(){return OFF;},apply:apply};
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
@@ -243,36 +308,31 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
 <div id="wrap"><div id="stage">
   <canvas id="game"></canvas>
 
-  <!-- touch controls -->
-  <!-- 2026-10-23 (Stephen): no left and right pads. The left half of the screen is a FLOATING STICK:
-       the thumb lands anywhere, that spot is the centre, a small push walks, a big push runs, hold it
-       down to drop through a thin platform. Jump and bubble stay on the right, drawn clear. -->
-  <div id="stick-zone" aria-hidden="true"><div id="stick-ring"><div id="stick-knob"></div></div></div>
-  <div id="ctl-lesson" aria-hidden="true"><div class="l-left">slide a thumb here to move<br><small>hold it down to drop through a ledge</small></div><div class="l-right">JUMP and BUBBLE live here</div></div>
+  <!-- touch controls: the left side of the screen is a FLOATING STICK (the thumb lands anywhere, a small push walks, a big push runs,
+       holding it down drops through a thin platform). Jump and bubble are two big round buttons on the right. -->
+  <div id="stick-zone" aria-hidden="true"><div id="stick-rest"><i></i></div><div id="stick-ring"><div id="stick-knob"></div></div></div>
   <div id="ctl">
-    <div class="side" style="pointer-events:none"></div>
-    <div class="side">
-      <button class="padbtn jmp" id="t-jump">⬆</button>
-      <button class="padbtn bub" id="t-bub">◯</button>
-    </div>
+    <button class="padbtn jmp" id="t-jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 3.5l7.5 8h-4.2v5.2H8.7v-5.2H4.5z" fill="currentColor"/><path d="M7.5 20.8h9"/></svg></button>
+    <button class="padbtn bub" id="t-bub" aria-label="Blow a bubble"><svg viewBox="0 0 24 24"><circle cx="10" cy="14" r="7.2"/><path d="M6.6 12.6a3.8 3.8 0 0 1 2.6-2.5"/><circle cx="19" cy="6" r="2.6"/></svg></button>
   </div>
+  <button id="b-pause" aria-label="Pause"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="teach" aria-live="polite"></div>
 
   <!-- TITLE -->
   <div class="screen center on" id="s-title"><div class="pad center">
     <div class="title-word">BUBBLENAUT</div>
-    <div class="title-sub">Sky Wolf Studio</div>
-    <div class="ribbon">Trap runaway alien critters in bubbles, pop them, and collect the treasures of five strange worlds.</div>
+    <div class="ribbon">Bubble the runaway critters. Pop them for treasure.</div>
     <div style="flex:1"></div>
     <div class="stack">
       <button class="btn primary" id="b-resume" style="display:none">Continue the voyage</button>
-      <button class="btn primary" id="b-play">◯ Play</button>
-      <button class="btn mint sm" id="b-2p" style="display:none">👽👽 Two players, one keyboard</button>
+      <button class="btn primary" id="b-play">Play</button>
+      <button class="btn mint sm" id="b-2p" style="display:none">Two players, one keyboard</button>
       <div class="row">
-        <button class="btn sm" id="b-col">✦ Collection</button>
+        <button class="btn sm" id="b-col">Collection</button>
         <button class="btn sm" id="b-how">How to play</button>
         <button class="btn sm" id="b-set">Settings</button>
       </div>
-      <button class="btn ghost sm" id="b-exit">◀ Sky Wolf Studio Arcade</button>
+      <button class="btn ghost sm" id="b-exit"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Sky Wolf Studio Arcade</button>
     </div>
     <div class="foot" id="buildstamp"></div>
   </div></div>
@@ -283,14 +343,15 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
       <h2 class="sc-h">How to play</h2>
       <canvas id="how-pip" width="160" height="160" style="width:80px;height:80px;flex:none;visibility:hidden" aria-hidden="true"></canvas>
     </div>
-    <div style="color:var(--cream);font-size:15px;line-height:1.5;margin:2px 0 0;opacity:.92">You are a bubblenaut on specimen duty. The critters got loose across five worlds.</div>
-    <div style="color:var(--gold);font-size:15px;font-weight:700;margin:8px 0 0"><b>Objective:</b> clear every critter from the room to open the next one. Five rooms per world, five worlds.</div>
-    <div class="helprow"><div class="hi">◀▶</div><div><b>Move</b> by sliding a thumb anywhere on the left half of the screen (or A and D): a little walks, more runs. Hold it down to drop through a thin platform. Fall off the bottom and you drift back in from the top.</div></div>
-    <div class="helprow"><div class="hi">⬆</div><div><b>Jump</b> with the green button (or W). You can hop up through thin platforms.</div></div>
-    <div class="helprow"><div class="hi">◯</div><div><b>Bubble</b> with the blue button (or S). A fresh bubble traps any critter it touches, then floats away.</div></div>
-    <div class="helprow"><div class="hi">✦</div><div><b>Pop</b> a floating bubble by touching it. A trapped critter bursts into that world's treasure. Grab it before it fades. Bubbles popped together chain!</div></div>
-    <div class="helprow"><div class="hi">!</div><div>Leave a critter bubbled too long and it breaks out <b>angry</b>. Touching a loose critter costs a life.</div></div>
-    <div style="height:20px"></div>
+    <div style="font-size:20px;line-height:1.4">The critters got loose across five worlds. Clear a room of them and the next one opens.</div>
+    <div class="rows" style="margin-top:10px">
+    <div class="helprow"><div class="hi"><svg class="ic" viewBox="0 0 24 24"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M4 12h16"/></svg></div><div><b>Walk</b> with a thumb anywhere on the left side (A and D on a keyboard). Hold it down to drop through a thin ledge.</div></div>
+    <div class="helprow"><div class="hi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20V5M5 11l7-7 7 7"/></svg></div><div><b>Jump</b> with the orange button (W). You pass up through thin ledges.</div></div>
+    <div class="helprow"><div class="hi"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 11a4 4 0 0 1 3-3"/></svg></div><div><b>Bubble</b> a critter with the big bubble button (S).</div></div>
+    <div class="helprow"><div class="hi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg></div><div><b>Pop</b> it by jumping into it, then catch the treasure before it fades. Bubbles side by side pop together.</div></div>
+    <div class="helprow"><div class="hi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v8M12 18.5v.2"/></svg></div><div>Wait too long and it breaks out <b>angry</b>. Touching a loose critter costs a life.</div></div>
+    </div>
+    <div style="height:16px"></div>
     <button class="btn primary" id="how-back" style="max-width:400px;margin:0 auto">Got it</button>
   </div></div>
 
@@ -299,38 +360,39 @@ h2.sc-h{font-size:30px; color:var(--cyan); font-weight:800; margin-bottom:4px}
     <h2 class="sc-h">Settings</h2>
     <div style="height:12px"></div>
     <div class="settingline"><span>Sound</span><div class="toggle on" id="tg-sound"><b></b></div></div>
+    <div class="settingline"><span>Show frame time</span><div class="toggle" id="tg-fps"><b></b></div></div>
+    <button class="btn sm" id="b-reel" style="max-width:430px;margin:0 auto">Hear every sound</button>
+    <div id="reel" hidden></div>
     <div style="height:12px"></div>
-    <button class="btn ghost sm" id="set-back" style="max-width:400px;margin:0 auto">◀ Back</button>
-    <div class="foot">Bubblenaut: a Sky Wolf original in the spirit of the classic bubble-trap arcades.<br>Canvas2D + WebAudio · five worlds · five treasures</div>
+    <button class="btn ghost sm" id="set-back" style="max-width:430px;margin:0 auto"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
   </div></div>
 
   <!-- COLLECTION -->
   <div class="screen" id="s-col"><div class="pad">
     <h2 class="sc-h">Collection</h2>
-    <div style="color:var(--muted);font-size:14px;margin-bottom:14px">Every world hides its own treasure. Pop a bubbled critter and catch what falls.</div>
+    <div style="color:#aab6e0;font-size:19px;margin-bottom:14px">Every world hides its own treasure. Pop a bubbled critter and catch what falls.</div>
     <div class="col-grid" id="col-grid"></div>
     <div style="height:18px"></div>
-    <button class="btn ghost sm" id="col-back" style="max-width:400px;margin:0 auto">◀ Back</button>
+    <button class="btn ghost sm" id="col-back" style="max-width:430px;margin:0 auto"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
   </div></div>
 
   <!-- GAME OVER -->
   <div class="screen center" id="s-over"><div class="pad center">
+    <h2 class="sc-h" id="over-title">The critters won this one</h2>
     <div style="flex:1"></div>
-    <div style="font-size:52px" id="over-emoji">🛸</div>
-    <h2 class="sc-h" style="font-size:28px;margin-top:6px" id="over-title">The critters won this one</h2>
-    <div style="width:100%;margin-top:14px">
-      <div class="win-stat"><span>Rooms cleared</span><b id="over-level">0</b></div>
-      <div class="win-stat"><span>Treasures caught</span><b id="over-treas">0</b></div>
-      <div class="win-stat"><span>Score</span><b id="over-score">0</b></div>
-      <div class="win-stat"><span>Best</span><b id="over-best">0</b></div>
+    <div class="chips">
+      <div class="chip"><b id="over-level">0</b>rooms</div>
+      <div class="chip"><b id="over-treas">0</b>treasures</div>
+      <div class="chip gold"><b id="over-score">0</b><span id="over-bestl">best <span id="over-best">0</span></span></div>
     </div>
-    <div class="sun-earn" id="over-sun">☀ +0 sunbeams</div>
-    <div style="flex:1"></div>
+    <div class="sun-earn" id="over-sun"></div>
     <div class="stack">
-      <button class="btn primary" id="over-retry">↻ Retry this room</button>
-      <button class="btn sm" id="over-again">Start over from world 1</button>
-      <button class="btn sm" id="over-share">Share</button>
-      <button class="btn sm" id="over-back">◀ Back</button>
+      <button class="btn primary" id="over-retry"><svg class="ic" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3.5v4h-4"/></svg>Try again</button>
+      <div class="row">
+        <button class="btn sm" id="over-again">From room 1</button>
+        <button class="btn sm" id="over-share">Share</button>
+      </div>
+      <button class="btn ghost sm" id="over-back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Title</button>
     </div>
   </div></div>
   <div id="bn-toast"></div>
@@ -385,6 +447,8 @@ var curScreen='s-title';
    silently sent back to room 1. One function owns the button now. */
 function syncResume(){
   var rb=$('b-resume'); if(!rb) return;
+  // one bright button at a time: with something to go on with, Continue is the bright one and Play says what it does
+  var pb=$('b-play'), on=!!((G&&G.paused)||FURTHEST>0); if(pb){ pb.textContent=on?'From room 1':'Play'; pb.classList.toggle('primary',!on); pb.classList.toggle('sm',on); }
   if(G&&G.paused){ rb.style.display='flex'; rb.textContent='Continue the voyage'; return; }
   if(FURTHEST>0){ rb.style.display='flex'; rb.textContent='Continue at room '+(FURTHEST+1); return; }
   rb.style.display='none';
@@ -392,12 +456,12 @@ function syncResume(){
 function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++) s[i].classList.remove('on');
   if(id) $(id).classList.add('on'); curScreen=id;
   if(id==='s-how'){ if(!howPip.on){ howPip.on=true; howPip.last=0; requestAnimationFrame(howPipFrame); } } else howPip.on=false;
-  $('ctl').style.display=(id===null && TOUCH)?'flex':'none';
-  var sz=$('stick-zone'); if(sz)sz.classList.toggle('on', id===null && TOUCH); if(id!==null)lessonOff();
+  $('ctl').style.display=(id===null && TOUCH)?'block':'none'; document.body.classList.toggle('playing',id===null);
+  var sz=$('stick-zone'); if(sz)sz.classList.toggle('on', id===null && TOUCH); if(id!==null)teachShow('');
   if(id==='s-title'){ syncResume(); $('b-2p').style.display=TOUCH?'none':'flex'; } }
 function tap(id,fn){ var el=$(id); if(!el) return; el.addEventListener('click',function(e){ e.preventDefault(); sfx('ui'); fn(e); }); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
-var BUILD='v1.4';
+var BUILD='v1.5';
 var TOUCH=(('ontouchstart' in window)||navigator.maxTouchPoints>0);
 
 var LS=(function(){ var ok=true, mem={};
@@ -406,8 +470,8 @@ var LS=(function(){ var ok=true, mem={};
     set:function(k,v){ try{ if(ok) localStorage.setItem(k,v); else mem[k]=v; }catch(e){ mem[k]=v; } } };
 })();
 var K={ set:'bn_set', best:'bn_best', seen:'bn_seen', col:'bn_collection', far:'bn_furthest' };
-var SET={ sound:true };
-(function(){ try{ var s=JSON.parse(LS.get(K.set)||'{}'); if(typeof s.sound==='boolean') SET.sound=s.sound; }catch(e){} })();
+var SET={ sound:true, fps:false };
+(function(){ try{ var s=JSON.parse(LS.get(K.set)||'{}'); if(typeof s.sound==='boolean') SET.sound=s.sound; if(s.fps===true) SET.fps=true; }catch(e){} })();
 function saveSet(){ LS.set(K.set, JSON.stringify(SET)); }
 /* ── SAVE VALIDATION + TWO-TAB MERGE (2026-08-16 audit, classes 3 and 4) ─────
    `if(c && c.length===5) return c` accepted a FIVE-CHARACTER STRING. With
@@ -456,13 +520,19 @@ function beep(freq,dur,type,vol,slideTo){ if(!SET.sound) return; var c=actx(); i
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.02);
   }catch(e){}
 }
-function sfx(kind){ switch(kind){
+/* a breath of filtered noise: the film tearing */
+var _nb=null;
+function puff(dur,freq,vol){ if(!SET.sound) return; var c=actx(); if(!c) return;
+  try{ if(!_nb){ _nb=c.createBuffer(1,Math.floor(c.sampleRate*0.3),c.sampleRate); var d=_nb.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+    var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), t=c.currentTime; s.buffer=_nb; f.type='bandpass'; f.frequency.setValueAtTime(freq,t); f.Q.value=1.1;
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t+dur+0.02); }catch(e){} }
+function sfx(kind,n){ n=n||0; switch(kind){
   case 'ui': beep(430,0.05,'triangle',0.08); break;
   case 'jump': beep(240,0.09,'square',0.05,420); break;
   case 'shoot': beep(620,0.07,'sine',0.09,300); break;
   case 'trap': beep(500,0.12,'triangle',0.1,180); break;
-  case 'pop': beep(700,0.07,'sine',0.11,1100); break;
-  case 'chain': beep(880,0.08,'sine',0.1,1400); break;
+  case 'pop': puff(0.09,2400,0.16); beep(420*(1+n*0.12),0.1,'sine',0.14,1250*(1+n*0.12)); break;
+  case 'chain': puff(0.05,3400,0.08); beep(780*(1+n*0.12),0.08,'sine',0.1,1500*(1+n*0.12)); break;
   case 'collect': beep(1046,0.06,'triangle',0.1); setTimeout(function(){ beep(1318,0.09,'triangle',0.1); },60); break;
   case 'hurt': beep(220,0.2,'sawtooth',0.11,80); break;
   case 'angry': beep(180,0.14,'square',0.08,320); break;
@@ -475,7 +545,7 @@ function toast(msg,ms){ var el=$('bn-toast'); if(!el) return; el.textContent=msg
   if(_toastT) clearTimeout(_toastT); _toastT=setTimeout(function(){ el.classList.remove('on'); }, ms||2400); }
 
 /* =============================== worlds =============================== */
-/* Jessie: "different levels can be different worlds with different things to
+/* A tester: "different levels can be different worlds with different things to
    collect." Each world owns a palette, a critter with its OWN behavior, and a
    treasure. The collection screen keeps lifetime tallies per world. */
 var WORLDS=[
@@ -566,14 +636,34 @@ var cv, ctx, VW=540, VH=960;
    sitting in the middle between two bands; everything drawn from VH follows, and touches map through VH as before. Wide screens: 960.
    G540 is the height gained over 960; the game's own lines that read it anchor their parts lower. */
 var G540=0;
-window.FLEET_TALL=function(h){ h=Math.max(960,Math.round(h)||960); var c=document.getElementById('game'); if(!c) return;
-  c.style.top='0px'; if(VH===h&&c.style.height===h+'px') return;
-  VH=h; G540=h-960; c.style.height=h+'px';
-  var x=(typeof ctx!=='undefined'&&ctx&&ctx.canvas===c)?ctx:null; if(x){ var k=c.width/VW||1; c.height=Math.round(h*k); x.setTransform(k,0,0,k,0,0); } };
+/* THE VIEW: the stage is SW x VH. The room (540 wide, its own coordinates from FY down) is seen ZM times its size through the window
+   between RT and RB, its corner at VX, VY. Upright the whole height shows and the view slides a little sideways with Pip; held sideways the
+   width shows and it slides up and down. Drawing only: the bodies, the maps and the physics keep their own numbers. The canvas carries one
+   pixel for each pixel of the screen, never more than two for each unit of the stage. */
+var SW=540, VX=0, VY=0, ZM=1, RT=0, RB=960, SPX=0, SPY=0, CAMX=0, CAMY=0, SIDE=false, shake={t:0,a:0};
+function setView(){ var is=function(c){ return document.body.classList.contains(c); }, RH=ROWS*TILE; SIDE=is('side');
+  if(SIDE){ RT=0; RB=VH; ZM=clamp((SW-2*(TOUCH?(is('tight')?174:364):60))/VW,1,1.34); }
+  else { RT=92; RB=VH-(is('short')?184:258); ZM=clamp((RB-RT)/RH,1,1.25); }   // down to the thumbs' own ground, never under a pad
+  if(G&&G.mode==='2P') ZM=Math.min(1,(RB-RT)/RH);                             // two players: everybody in one view
+  SPX=Math.max(0,VW*ZM-SW); SPY=Math.max(0,RH*ZM-(RB-RT)); tileKey=''; stillKey=''; stepCam(0); }
+/* where the view wants to be is read straight from where Pip stands in the room, wall to wall: no jumps, and Pip is always inside it */
+function stepCam(dt){ var p=players[0], RH=ROWS*TILE, mx=Math.min(18*ZM,SPX/2), my=Math.min(12*ZM,SPY/2);
+  var px=p?CAMX+p.x*ZM:0, py=p?CAMY+p.y*ZM:0, away=p&&((SPX&&(px<20||px>SW-20))||(SPY&&(py<RT+44*ZM||py>RB-22*ZM)));   // Pip came back somewhere else: the view hurries over
+  var k=dt?1-Math.exp(-dt*(away?14:6)):1;
+  var fx=p?clamp((p.x-FX-56)/(VW-112),0,1):0.5, fy=p?clamp((p.y-FY-TILE*3)/(RH-TILE*4),0,1):1;
+  var ax=SPX?-(mx+(SPX-2*mx)*fx):(SW-VW*ZM)/2, ay=(SPY?RT-(my+(SPY-2*my)*fy):SIDE?RT+(RB-RT-RH*ZM)/2:RT)-FY*ZM;
+  CAMX+=(ax-CAMX)*k; CAMY+=(ay-CAMY)*k; VX=Math.round(CAMX*DPRC)/DPRC; VY=Math.round(CAMY*DPRC)/DPRC; }
+function sizeCanvas(){ var c=$('game'); if(!c) return; c.style.left='0px'; c.style.top='0px'; c.style.width=SW+'px'; c.style.height=VH+'px';
+  var k=Math.max(1,Math.min(2,(window.devicePixelRatio||1)*_vvH()/VH)); DPRC=k;
+  var w=Math.round(SW*k), h=Math.round(VH*k); if(c.width!==w) c.width=w; if(c.height!==h) c.height=h;
+  if(ctx){ ctx.setTransform(k,0,0,k,0,0); try{ ctx.imageSmoothingQuality='high'; }catch(e){} } tileKey=''; setView(); }
+window.FLEET_TALL=function(h,w){ h=Math.max(600,Math.round(h)||960); w=Math.max(540,Math.round(w)||540);
+  if(VH===h&&SW===w&&ctx&&SIDE===document.body.classList.contains('side')) return;
+  VH=h; SW=w; G540=Math.max(0,h-960); sizeCanvas(); };
 if(typeof evPos==='function') window.FLEET_TALL.pos=evPos;
 /* a picture drawn over the whole canvas keeps its shape on a tall stage: it covers (the sides crop a little) instead of stretching */
 function S540cover(x,im){ var iw=im&&(im.naturalWidth||im.width), ih=im&&(im.naturalHeight||im.height);
-  if(VH===960||!iw||!ih) return x.drawImage(im,0,0,VW,VH); var s=Math.max(VW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(VW-w)/2,(VH-hh)/2,w,hh); }
+  if(!iw||!ih) return; var s=Math.max(SW/iw,VH/ih), w=iw*s, hh=ih*s; x.drawImage(im,(SW-w)/2,(VH-hh)/2,w,hh); }
 
 var TILE=36, COLS=15, ROWS=19, FX=0, FY=90;   // field starts under the HUD
 var grid=null, spawns={p:[],e:[]};
@@ -620,7 +710,7 @@ function playRequest(mode){
 }
 var PENDING_MODE='1P';
 function newGame(mode){
-  G={ mode:mode||'1P', level:0, score:0, treasures:0, clearedMax:0, paused:false,
+  G={ mode:mode||'1P', level:0, score:0, treasures:0, clearedMax:0, cleared:0, paused:false,
     clearT:0, phase:'play', wLevel:0, flash:0, lostLifeThisLevel:false, lastSun:0 };
   /* a new run starts with full lives: startLevel carries lives over from the players it
      replaces, so after a game over "Start over" began with 0 lives and one touch ended it
@@ -631,16 +721,15 @@ function newGame(mode){
 }
 function continueGame(){
   if(G&&G.paused){ G.paused=false; show(null); running=true; lastTs=0; requestAnimationFrame(loop); return; }
-  G={ mode:'1P', level:FURTHEST, score:0, treasures:0, clearedMax:0, paused:false,
+  G={ mode:'1P', level:FURTHEST, score:0, treasures:0, clearedMax:0, cleared:0, paused:false,
     clearT:0, phase:'play', wLevel:0, flash:0, lostLifeThisLevel:false, lastSun:0 };
   players=[];   // a continued voyage is a new run: full lives (see newGame)
   startLevel(FURTHEST);
   show(null); running=true; lastTs=0; acc=0; requestAnimationFrame(loop);
 }
 function startLevel(idx){
-  if(TOUCH)lessonOn();
   G.level=idx; var w=worldOf(idx); G.world=w; G.wLevel=idx%5;
-  G.phase='play'; G.clearT=0; G.lostLifeThisLevel=false;
+  document.body.classList.remove('cleared'); G.phase='play'; G.clearT=0; G.lostLifeThisLevel=false;
   var map=levelData(idx);
   grid=[]; spawns={p:[],e:[]};
   for(var r=0;r<ROWS;r++){ var row=map[r].split('');
@@ -662,20 +751,21 @@ function startLevel(idx){
     if(old[p]){ pl.lives=old[p].lives; }
     pl.respT=0.4; pl.an='respawn'; pl.safe=2;   // every room opens with Pip sparkling in, safe for two clear seconds
     players.push(pl); }
-  fxs=[];
+  fxs=[]; pops=[]; nums=[]; TE.x=null; TE.still=0;
   artWorld(w);                                     // this world's critter, tiles and plate
   if(w<4){ if(G.wLevel>=3) artWorld(w+1); else artLoad(WKEY[w+1]); }   // the next world's ahead of time
-  tileKey='';
+  setView();                                       // a new room opens with the view already on Pip
   seedStars(w);
   if(idx>FURTHEST){ FURTHEST=Math.min(24,idx); saveFurthest(); }
 }
 function seedStars(w){ stars=[]; var seed=w*997+13;
   function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
-  for(var i=0;i<46;i++) stars.push({x:rnd()*VW, y:FY+rnd()*(ROWS*TILE), r:0.6+rnd()*1.6, tw:rnd()*6.28});
+  for(var i=0;i<46;i++) stars.push({x:rnd()*SW, y:rnd()*VH, r:0.6+rnd()*1.6, tw:rnd()*6.28});
 }
 function levelClear(){
-  G.phase='clear'; G.clearT=2.2; sfx('clear');
+  document.body.classList.add('cleared'); G.phase='clear'; G.clearT=2.2; sfx('clear');
   if(G.level>G.clearedMax) G.clearedMax=G.level;
+  G.cleared++;   // what the player reads; clearedMax is an index and still decides the Sunbeams
   var amt=2 + (G.lostLifeThisLevel?0:1) + ((G.level%5===4)?4:0);
   G.lastSun=window._sbCapEarn(amt,'bubblenaut:clear')||0;
   for(var i=0;i<26;i++) burst(FX+Math.random()*COLS*TILE, FY+Math.random()*ROWS*TILE, WORLDS[G.world].glow, 1);
@@ -683,15 +773,18 @@ function levelClear(){
 function gameOver(){
   G.phase='dead'; G.overT=1.5; sfx('over');
   if(G.score>BEST){ BEST=G.score; } saveBest();
-  $('over-level').textContent=''+(G.clearedMax+((G.phase==='clear')?1:0));
+  $('over-level').textContent=''+G.cleared;
   $('over-treas').textContent=''+G.treasures;
   $('over-score').textContent=''+G.score;
   $('over-best').textContent=''+BEST;
-  $('over-title').textContent=(G.clearedMax>0)?('You cleared '+(G.clearedMax+1)+' room'+(G.clearedMax>0?'s':'')):'The critters won this one';
+  $('over-title').textContent=(G.cleared>0)?('You cleared '+G.cleared+' room'+(G.cleared>1?'s':'')):'The critters won this one';
+  $('over-retry').style.display='flex'; G.won=false;
   var granted=0;
   if(G.clearedMax>=1){ granted=window._sbCapEarn(1,'bubblenaut:consolation')||0; }
-  $('over-sun').textContent=granted>0?('☀ +'+granted+' sunbeam'):'☀ better luck out there';
+  sunLine(granted,'');
 }
+var SUN='<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg> ';
+function sunLine(n,none){ $('over-sun').innerHTML=n>0?(SUN+n+' sunbeam'+(n>1?'s':'')):(none?SUN+none:''); }
 function pauseToTitle(){ if(!G) return; G.paused=true; running=false; show('s-title'); }
 
 /* =============================== input =============================== */
@@ -715,12 +808,12 @@ var touchCtl={left:false,right:false,jump:false,bub:false,mag:1,down:false,on:fa
 var STICK={id:null,ox:0,oy:0,DEAD:10,FULL:55,DOWN:44};
 (function(){ var zone=$('stick-zone'), ring=$('stick-ring'), knob=$('stick-knob'); if(!zone)return;
   function place(x,y){ ring.style.left=x+'px'; ring.style.top=y+'px'; }
-  function knobAt(dx,dy){ knob.style.left=(33+dx)+'px'; knob.style.top=(33+dy)+'px'; }
+  function knobAt(dx,dy){ knob.style.left=(30+dx)+'px'; knob.style.top=(30+dy)+'px'; }
   function local(e){ var r=zone.getBoundingClientRect(), sc=r.width/zone.offsetWidth; return { x:(e.clientX-r.left)/sc, y:(e.clientY-r.top)/sc }; }
-  function off(){ STICK.id=null; touchCtl.left=touchCtl.right=false; touchCtl.mag=1; touchCtl.down=false; touchCtl.on=false; ring.classList.remove('on'); knob.classList.remove('down'); }
+  function off(){ STICK.id=null; touchCtl.left=touchCtl.right=false; touchCtl.mag=1; touchCtl.down=false; touchCtl.on=false; ring.classList.remove('on'); zone.classList.remove('held'); knob.classList.remove('down'); }
   zone.addEventListener('pointerdown',function(e){ if(STICK.id!==null)return; e.preventDefault(); var p=local(e);
-    STICK.id=e.pointerId; STICK.ox=p.x; STICK.oy=p.y; touchCtl.on=true; touchCtl.mag=0; place(p.x,p.y); knobAt(0,0); ring.classList.add('on');
-    try{ zone.setPointerCapture(e.pointerId); }catch(e2){} lessonOff(); });
+    STICK.id=e.pointerId; STICK.ox=p.x; STICK.oy=p.y; touchCtl.on=true; touchCtl.mag=0; place(p.x,p.y); knobAt(0,0); ring.classList.add('on'); zone.classList.add('held');
+    try{ zone.setPointerCapture(e.pointerId); }catch(e2){} });
   zone.addEventListener('pointermove',function(e){ if(e.pointerId!==STICK.id)return; e.preventDefault(); var p=local(e), dx=p.x-STICK.ox, dy=p.y-STICK.oy;
     /* the centre follows a thumb that wanders */
     if(dx>STICK.FULL+16){ STICK.ox=p.x-STICK.FULL-16; dx=STICK.FULL+16; } else if(dx<-STICK.FULL-16){ STICK.ox=p.x+STICK.FULL+16; dx=-STICK.FULL-16; }
@@ -733,10 +826,60 @@ var STICK={id:null,ox:0,oy:0,DEAD:10,FULL:55,DOWN:44};
   zone.addEventListener('pointerup',end); zone.addEventListener('pointercancel',end);
   window.addEventListener('blur',off);
 })();
-/* the lesson on the first three runs: where the thumbs go */
-function lessonOn(){ var n=0; try{ n=parseInt(localStorage.getItem('bn_ctlTips')||'0',10)||0; }catch(e){} if(n>=3)return; try{ localStorage.setItem('bn_ctlTips',String(n+1)); }catch(e){}
-  var el=$('ctl-lesson'); if(!el)return; el.classList.add('on'); clearTimeout(lessonOn._t); lessonOn._t=setTimeout(lessonOff,6000); }
-function lessonOff(){ var el=$('ctl-lesson'); if(el)el.classList.remove('on'); }
+/* ---- each move is taught at the moment it is wanted ----
+   One short line at a time, beside the control it speaks of (or on the thing itself, in the room), gone the moment the move is made,
+   and never shown again. A phone that has played before (any room reached, any treasure, the old lesson seen) already knows. */
+var TK='bn_taught', TALL=['walk','jump','blow','pop','grab','drop'], TAUGHT=(function(){
+  var a=null; try{ a=JSON.parse(LS.get(TK)||'null'); }catch(e){ a=null; }
+  if(Object.prototype.toString.call(a)==='[object Array]') return a.filter(function(k){ return TALL.indexOf(k)>=0; });
+  var old=FURTHEST>0||(parseInt(LS.get('bn_ctlTips')||'0',10)||0)>0; for(var i=0;i<5;i++) if(COLLECT[i]>0) old=true;
+  return old?TALL.slice():[]; })();
+var TE={cur:'',x:null,still:0,dist:0};
+function knows(k){ return TAUGHT.indexOf(k)>=0; }
+function learn(k){ if(knows(k)) return; TAUGHT.push(k); LS.set(TK,JSON.stringify(TAUGHT)); }
+var TEXT={ walk:['Slide your thumb to walk','A and D to walk'], jump:['Tap to jump','W to jump'], blow:['Blow a bubble at it','S to blow a bubble at it'],
+  seek:['Go down to the critters','Go down to the critters'], drop:['Hold it down to drop through','Walk off the edge to go down'] };
+function teachShow(k){ if(TE.cur===k) return; TE.cur=k; var el=$('teach'), r=$('stick-rest');
+  $('t-jump').classList.toggle('need',k==='jump'); $('t-bub').classList.toggle('need',k==='blow');
+  if(r){ r.classList.toggle('need',k==='walk'); r.classList.toggle('drop',k==='drop'); }
+  if(!TEXT[k]){ el.className=''; return; }
+  el.textContent=TEXT[k][TOUCH?0:1]; el.className=''; void el.offsetWidth;
+  el.className='on '+(!TOUCH?'m':(k==='walk'||k==='drop'||k==='seek')?'l':'r'); pinTeach(el,k); }
+/* the word sits on its own button: its point stands over the middle of the pad it names, and it keeps clear of the other pad */
+function pinTeach(el,k){ el.style.right=el.style.bottom=''; el.style.removeProperty('--ar'); if(!TOUCH||(k!=='jump'&&k!=='blow')) return;
+  var c=$('ctl'), j=$('t-jump'), b=$('t-bub'), p=k==='jump'?j:b, W=c.offsetWidth, H=c.offsetHeight, w=el.offsetWidth;
+  var mid=W-p.offsetLeft-p.offsetWidth/2, up=H-p.offsetTop+17, right=Math.max(12,mid-w/2), edge=W-b.offsetLeft+12;
+  if(k==='jump'){ if(mid>edge+22) right=Math.max(right,edge);
+    else { el.classList.add('beside'); right=W-j.offsetLeft+24; up=H-j.offsetTop-j.offsetHeight/2-el.offsetHeight/2; } }
+  el.style.right=right+'px'; el.style.bottom=up+'px'; el.style.setProperty('--ar',(mid-right-12)+'px'); }
+function stepTeach(dt){
+  var p=players[0], want=''; if(!p||p.dead||G.phase!=='play'||G.mode==='2P'){ teachShow(''); return; }
+  if(TE.x!==null&&Math.abs(p.x-TE.x)<20){ TE.dist+=Math.abs(p.x-TE.x); if(TE.dist>46) learn('walk'); } TE.x=p.x;
+  if(TAUGHT.length>=TALL.length){ teachShow(''); return; }
+  var held=false, near=1e9, reach=false, below=false, i;
+  for(i=0;i<bubbles.length;i++) if(bubbles[i].holds&&!bubbles[i].dead) held=true;
+  for(i=0;i<critters.length;i++){ var c=critters[i]; if(c.dead) continue; if(Math.abs((c.y-c.h/2)-(p.y-MUZZLE.y))<30&&Math.abs(c.x-p.x)<215) reach=true; if(c.y>p.y+TILE*2) below=true; }
+  if(!knows('walk')) want='walk'; else if(!knows('jump')) want='jump';
+  else if(held&&!knows('pop')) want='pop'; else if(treasures.length&&!knows('grab')) want='grab';
+  else if(!knows('blow')) want=reach?'blow':(below?'seek':'');
+  if((want===''||want==='seek')&&below&&!knows('drop')&&TOUCH&&(G.level>0||want==='seek')){   // standing on a thin ledge with every critter further down: the one time the drop is wanted
+    TE.still=Math.abs(p.vx)<5&&p.airT<0.07?TE.still+dt:0; if(TE.still>1.1&&onThin(p)) want='drop'; }
+  teachShow(want);
+}
+function onThin(p){ var r=Math.floor((p.y+1-FY)/TILE), a=Math.floor((p.x-p.w/2-FX)/TILE), b=Math.floor((p.x+p.w/2-FX)/TILE), t=false;
+  for(var c=a;c<=b;c++){ if(isSolid(c,r)) return false; if(isPlat(c,r)) t=true; } return t; }
+/* a word on the thing itself, in the room */
+function drawTeachMarks(){
+  if(TE.cur!=='pop'&&TE.cur!=='grab') return; var i, b;
+  if(TE.cur==='pop'){ for(i=0;i<bubbles.length;i++){ b=bubbles[i]; if(b.holds&&!b.dead){ sayAt(strainOf(b)>0.15?'Quick, it is breaking out':'Jump into it to pop it',b.x,b.y-36); return; } } }
+  else for(i=0;i<treasures.length;i++){ b=treasures[i]; sayAt('Catch it',b.x,b.y-30); return; }
+}
+function sayAt(t,x,y){ ctx.save(); ctx.font='600 22px Fredoka,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  var w=ctx.measureText(t).width+34, h=40, bob=Math.sin(performance.now()/240)*3, cx=clamp(x,Math.max(0,-VX/ZM)+w/2+8,Math.min(VW,(SW-VX)/ZM)-w/2-8), top=y-h-12+bob;
+  if(top<Math.max(FY,(RT-VY)/ZM)+4){ top=y+74; } 
+  ctx.fillStyle='#fff4d2'; roundRect(cx-w/2,top,w,h,20); ctx.fill();
+  if(top<y){ ctx.beginPath(); ctx.moveTo(x-11,top+h-1); ctx.lineTo(x+11,top+h-1); ctx.lineTo(x,top+h+11); ctx.fill(); }
+  ctx.fillStyle='#2a1840'; ctx.fillText(t,cx,top+h/2+1); ctx.restore(); }
 bindPad('t-jump',function(){touchCtl.jump=true;},function(){touchCtl.jump=false;});
 bindPad('t-bub',function(){touchCtl.bub=true;},function(){touchCtl.bub=false;});
 function readCtl(p){
@@ -824,7 +967,7 @@ function stepPlayers(dt){
     /* jumps that count (the 21 Oct study, Ronin's feel): a press EDGE jumps from the ground or inside the coyote window
        after a ledge; a press just before landing is kept in a buffer and fires on the landing frame (below) */
     var jumpEdge=ctl.jump&&!p.prevJump; p.prevJump=ctl.jump;
-    if(jumpEdge){ if(p.ground||p.coyote>0){ p.vy=JUMP; p.ground=false; p.coyote=0; sfx('jump'); haptic(8); jumped=true; } else p.jumpBuf=JUMP_BUF; }
+    if(jumpEdge){ if(p.ground||p.coyote>0){ p.vy=JUMP; p.ground=false; p.coyote=0; sfx('jump'); haptic(8); jumped=true; if(knows('walk')) learn('jump'); } else p.jumpBuf=JUMP_BUF; }
     p.shootCd-=dt;
     /* a tap while the blaster cools is queued and fires the moment it is ready, instead of being lost */
     var bubEdge=ctl.bub&&!p.prevBub; p.prevBub=ctl.bub; if(bubEdge) p.bubQ=BUB_Q;
@@ -835,11 +978,11 @@ function stepPlayers(dt){
     if(ctl.down&&ctl.mag<0.5&&!ctl.left&&!ctl.right){ p.downT=(p.downT||0)+dt;
       if(p.downT>0.25&&p.ground){ var fr=Math.floor((p.y+1-FY)/TILE), fc0=Math.floor((p.x-p.w/2-FX)/TILE), fc1=Math.floor((p.x+p.w/2-FX)/TILE), onPlat=false, solidUnder=false;
         for(var fc=fc0;fc<=fc1;fc++){ if(isSolid(fc,fr))solidUnder=true; else if(isPlat(fc,fr))onPlat=true; }
-        if(onPlat&&!solidUnder){ p.dropT=0.3; p.ground=false; p.vy=60; } p.downT=0; } }
+        if(onPlat&&!solidUnder){ learn('drop'); p.dropT=0.3; p.ground=false; p.vy=60; } p.downT=0; } }
     else p.downT=0;
     if(p.dropT>0)p.dropT-=dt;
     moveActor(p,dt,p.dropT>0);
-    if(p.ground){ p.coyote=COYOTE; if(p.jumpBuf>0){ p.jumpBuf=0; p.vy=JUMP; p.ground=false; p.coyote=0; sfx('jump'); haptic(8); jumped=true; } }
+    if(p.ground){ p.coyote=COYOTE; if(p.jumpBuf>0){ p.jumpBuf=0; p.vy=JUMP; p.ground=false; p.coyote=0; sfx('jump'); haptic(8); jumped=true; if(knows('walk')) learn('jump'); } }
     else { if(p.coyote>0)p.coyote-=dt; if(p.jumpBuf>0)p.jumpBuf-=dt; }
     heroAnim(p,dt,jumped,shot,!wasGround&&p.ground,oldFace!==p.face);
     p.anim+=dt*(Math.abs(p.vx)>1?9:2);
@@ -875,23 +1018,30 @@ function hurt(p,hx){
   p.x=FX+(p.spawnC+0.5)*TILE; p.y=FY+(p.spawnR+1)*TILE-1; p.vx=0; p.vy=0; p.inv=2.2; p.safe=2;
   p.respT=0.4; p.an='respawn'; p.at=0; p.airT=0;   // a teleport is not a landing: no dust at the spawn
 }
+/* how hard the critter inside is straining: nothing for three seconds, then up to 1 at the moment it breaks out (7 s) */
+function strainOf(b){ return b.holds?clamp((b.holds.t-3.2)/3.8,0,1):0; }
 function shoot(p){
   sfx('shoot');
   // from the blaster's nozzle (MUZZLE, measured on the art); it was +22 / -18.6, the old alien's mouth
   bubbles.push({ t:0, x:clamp(p.x+p.face*MUZZLE.x, FX+TILE+15, FX+(COLS-1)*TILE-15), y:p.y-MUZZLE.y, vx:p.face*380, vy:0, r:15, face:p.face,
-    age:0, life:8, holds:null, dead:false, wob:Math.random()*6.28 });
+    age:0, life:8, holds:null, dead:false, wob:Math.random()*6.28, sq:0.42, sv:0, sp:Math.random()*6.28, vr:9 });
 }
 function stepBubbles(dt){
   for(var i=0;i<bubbles.length;i++){ var b=bubbles[i]; if(b.dead) continue;
     b.age+=dt; b.t=(b.t||0)+dt; b.wob+=dt*3;
+    if(b.fuse>0){ b.fuse-=dt; if(b.fuse<=0){ popBubble(i,false,b.chainN); continue; } }   // a neighbour burst: this one goes a beat later
+    // the film is a spring: a shot stretches it, a catch, a wall and Pip brushing past set it wobbling (picture only)
+    b.sv=(b.sv||0)+(-420*(b.sq||0)-7*(b.sv||0))*dt; b.sq=clamp((b.sq||0)+b.sv*dt,-0.45,0.45);
+    var vr=b.holds?28:b.r+1; b.vr=(b.vr||vr)+(vr-(b.vr||vr))*Math.min(1,dt*16);
+    if(b.holds){ var ss=strainOf(b); b.kick=(b.kick||0)-dt; if(ss>0&&b.kick<=0){ b.kick=0.42-0.26*ss; b.ang=Math.random()*6.28; b.kt=0; b.sv+=(Math.random()<0.5?-1:1)*(2+4*ss); } b.kt=(b.kt||0)+dt; }
     if(b.age<0.45){ // active phase: flies straight, traps critters
       b.x+=b.vx*dt;
       var c=Math.floor((b.x+(b.vx>0?b.r:-b.r)-FX)/TILE), r=Math.floor((b.y-FY)/TILE);
-      if(isSolid(c,r)){ b.x=(b.vx>0)?(FX+c*TILE-b.r-1):(FX+(c+1)*TILE+b.r+1); b.age=0.45; b.vx=0; }   /* stops AT the wall, never inside it */
+      if(isSolid(c,r)){ b.x=(b.vx>0)?(FX+c*TILE-b.r-1):(FX+(c+1)*TILE+b.r+1); b.age=0.45; b.vx=0; b.sv=-9; }   /* stops AT the wall, never inside it */
       if(!b.holds){
         for(var e=0;e<critters.length;e++){ var cr=critters[e]; if(cr.dead) continue;
           if(Math.abs(cr.x-b.x)<(cr.w/2+b.r) && Math.abs((cr.y-cr.h/2)-b.y)<(cr.h/2+b.r)){
-            b.holds={world:cr.world, angry:false, t:0}; cr.dead=true; b.r=19; sfx('trap');
+            b.holds={world:cr.world, angry:false, t:0}; cr.dead=true; b.r=19; b.sv=11; sfx('trap'); learn('blow'); haptic(10);
             // a held bubble hovers about one jump above the catch, so it is always
             // reachable. Rising to the ceiling made traps over open floor unpoppable,
             // which turned every good shot into a guaranteed angry respawn.
@@ -910,7 +1060,7 @@ function stepBubbles(dt){
       b.life-=dt;
       if(b.holds){ b.holds.t+=dt;
         if(b.holds.t>7){ escapeBubble(i); continue; } }
-      if(b.life<=0){ if(b.holds) escapeBubble(i); else { b.dead=true; burst(b.x,b.y,'#8ceaff',5); fxAdd('fx','pop',b.x,b.y,1,0.6); } }
+      if(b.life<=0){ if(b.holds) escapeBubble(i); else { b.dead=true; popFx(b,false); } }
     }
   }
   for(var k=bubbles.length-1;k>=0;k--) if(bubbles[k].dead) bubbles.splice(k,1);
@@ -925,28 +1075,70 @@ function escapeBubble(i){
   if(nb.world===2){ nb.anchorY=nb.y; nb.phase=0; }   // the flyer's lane starts at the burst, not at its cell's floor (it teleported up to 50 css)
   fxAdd('fx','escape',b.x,b.y,1,1);
   critters.push(nb);
-  b.dead=true; burst(b.x,b.y,'#ff7a6a',8);
+  popFx(b,true,'#ff8f7a'); b.dead=true;
 }
-function popBubble(i,byPlayer){
-  var b=bubbles[i]; if(b.dead) return;
+function popBubble(i,byPlayer,n){
+  var b=bubbles[i]; if(b.dead) return; n=n||0;
   b.dead=true;
   if(b.holds){
-    sfx('pop'); G.score+=250;
+    sfx('pop',Math.min(n,8)); G.score+=250; haptic(n?8:16); if(byPlayer) learn('pop');
     treasures.push({ x:b.x, y:b.y, vy:-120, world:b.holds.world, life:12 });
     // the treasure is paid at once, as before; the spin and the sparkle are only the picture of it
     fxAdd(WKEY[b.holds.world],'popped',b.x,b.y,b.face||1,bubbleFitOf(b.holds.world));
-    fxAdd('fx','pop',b.x,b.y,1,1);
-    burst(b.x,b.y,WORLDS[b.holds.world].cCol,10);
-  } else { sfx('chain'); G.score+=20; burst(b.x,b.y,'#8ceaff',6); fxAdd('fx','pop',b.x,b.y,1,b.r/19); }
-  // chain: neighbours pop too
+    popFx(b,true); sayScore(b.x,b.y-20,250);
+    if(!CALM){ shake.t=0.16; shake.a=3.2; }
+  } else { sfx('chain',Math.min(n,8)); G.score+=20; popFx(b,false); sayScore(b.x,b.y-8,20); }
+  // chain: neighbours pop too, one after the other so the eye and the ear can follow it
   for(var j=0;j<bubbles.length;j++){ var o=bubbles[j];
-    if(o.dead||o.age<0.45) continue;
+    if(o.dead||o.age<0.45||o.fuse>0) continue;
     var dx=o.x-b.x, dy=o.y-b.y;
-    if(dx*dx+dy*dy<64*64) popBubble(j,false);
+    if(dx*dx+dy*dy<64*64){ o.fuse=0.07; o.chainN=n+1; o.sv=(o.sv||0)+12; }
   }
 }
+/* the burst itself: a flash, the rim torn into shards that curl away, a ring, and droplets that fall */
+var pops=[], nums=[], CALM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches);
+function popFx(b,held,col){
+  var r=b.vr||b.r; pops.push({ x:b.x, y:b.y, r:r, held:held, t:0, a:Math.random()*6.28, col:col||null });
+  var n=held?24:9, cs=['#bff6ff','#d9c4ff','#ffb8ea','#ffffff'];
+  for(var i=0;i<n;i++){ var a=i/n*6.2832+Math.random()*0.3, s=(held?215:110)*(0.45+Math.random()*0.8);
+    parts.push({ x:b.x+Math.cos(a)*r, y:b.y+Math.sin(a)*r, vx:Math.cos(a)*s, vy:Math.sin(a)*s-50, r:(held?2.4:1.8)+Math.random()*(held?3.6:1.6), life:0.6+Math.random()*0.4, col:col&&i%2?col:cs[i%4], drop:true }); }
+}
+function stepPops(dt){ var i;
+  for(i=pops.length-1;i>=0;i--){ pops[i].t+=dt; if(pops[i].t>0.5) pops.splice(i,1); }
+  for(i=nums.length-1;i>=0;i--){ nums[i].t+=dt; if(nums[i].t>0.95) nums.splice(i,1); }
+  if(shake.t>0) shake.t-=dt; }
+function drawPops(){
+  for(var i=0;i<pops.length;i++){ var p=pops[i], k=p.t/0.5, e=1-Math.pow(1-k,3), big=p.held?1.5:0.8;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.lineCap='round';
+    if(p.held&&!CALM){   // light through the torn film: a bloom, and rays that shoot out and thin away
+      ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.max(0,1-k*1.7)*0.95; var gl=glowSprite('#bfe9ff'), gr=p.r*(2.2+e*1.8); ctx.drawImage(gl,-gr,-gr,gr*2,gr*2);
+      ctx.globalAlpha=Math.max(0,1-k*1.5); ctx.fillStyle='#eafcff';
+      for(var q=0;q<9;q++){ var qa=p.a*1.7+q/9*6.2832, q0=p.r*(0.5+e*1.5), q1=q0+p.r*(1.35-(q%3)*0.3)*(1-k), qw=(q%2?0.05:0.08)*(1-k); ctx.beginPath(); ctx.moveTo(Math.cos(qa-qw)*q0,Math.sin(qa-qw)*q0); ctx.lineTo(Math.cos(qa)*q1,Math.sin(qa)*q1); ctx.lineTo(Math.cos(qa+qw)*q0,Math.sin(qa+qw)*q0); ctx.fill(); }
+      ctx.globalCompositeOperation='source-over'; }
+    if(p.t<0.06){ ctx.globalAlpha=0.85; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,0,p.r*(0.7+p.t*6),0,6.2832); ctx.fill(); }
+    ctx.globalAlpha=(1-k)*0.55; ctx.strokeStyle=p.col||'#c9f4ff'; ctx.lineWidth=5*(1-k)+0.5; ctx.beginPath(); ctx.arc(0,0,p.r*(1+e*1.15*big),0,6.2832); ctx.stroke();
+    ctx.globalAlpha=Math.min(1,(1-k)*1.6); var n=p.held?9:5, cs=['#8ff0ff','#c3a4ff','#ff9fe2','#fff3b8'];
+    for(var j=0;j<n;j++){ var a=p.a+j/n*6.2832+k*0.5*(j%2?1:-1), d=p.r*(0.15+e*0.95*big), cr=p.r*(0.92-0.5*k), w=(0.36+(j%3)*0.09)*(1-k*0.65);
+      ctx.save(); ctx.translate(Math.cos(a)*d,Math.sin(a)*d+k*k*20); ctx.rotate(a+k*(j%2?1.5:-1.3)); ctx.strokeStyle=p.col&&j%2?p.col:cs[j%4]; ctx.lineWidth=(p.held?7:3.8)*(1-k*0.75);
+      ctx.beginPath(); ctx.arc(-cr*0.55,0,cr,-w,w); ctx.stroke(); ctx.restore(); }
+    ctx.restore(); }
+  ctx.globalAlpha=1;
+}
+/* Pops in a row add into ONE number that jumps and grows, so a chain reads as a sum and never as a pile of numbers. */
+function sayScore(x,y,v){ for(var i=0;i<nums.length;i++){ var n=nums[i];
+    if(n.t<0.5&&Math.abs(n.x-x)<130&&Math.abs(n.y-y)<100){ n.v+=v; n.c++; n.s='+'+n.v; n.big=n.v>=250; n.t=0; n.x+=(x-n.x)/(n.c+1); n.y=Math.min(n.y,y); return; } }
+  nums.push({ x:x, y:y, t:0, v:v, c:0, s:'+'+v, big:v>=250 }); }
+/* the height the room's own words stand at */
+function clearY(){ return SIDE?RT+(RB-RT)/2-20:RT+(RB-RT)/2-46; }
+function drawNums(){ ctx.textAlign='center'; ctx.textBaseline='middle';
+  /* the room's own words get the middle: a score still up there slides in under them, in line */
+  var by=(clearY()-VY)/ZM, dn=128/ZM, mx=(SW/2-VX)/ZM, lo=Math.max(FX,-VX/ZM)+76, hi=Math.min(VW,(SW-VX)/ZM)-76, bk=G.phase==='clear'?clamp((2.2-G.clearT)/0.18,0,1):0;
+  for(var i=0;i<nums.length;i++){ var n=nums[i], k=n.t/0.95, ny=n.y-34*Math.sqrt(k), pop=n.t<0.12?0.6+n.t/0.12*0.55:1.15-Math.min(0.15,(n.t-0.12)*1.5);
+    ctx.save(); ctx.globalAlpha=k>0.65?(1-k)/0.35:1; var nx=clamp(n.x,lo,hi); if(bk&&ny>by-190/ZM&&ny<by+dn){ ny+=(by+dn-ny)*bk; nx+=(mx-nx)*bk; } ctx.translate(nx,ny); pop*=1+0.13*Math.min(n.c||0,5); ctx.scale(pop,pop);
+    ctx.font='400 '+(n.big?25:19)+'px Chango,sans-serif'; ctx.lineJoin='round'; ctx.lineWidth=6; ctx.strokeStyle='#1b1240'; ctx.strokeText(n.s,0,0); ctx.fillStyle=n.big?'#ffe08a':'#c9f4ff'; ctx.fillText(n.s,0,0); ctx.restore(); }
+  ctx.globalAlpha=1; }
 function collectTreasure(){
-  sfx('collect');
+  sfx('collect'); learn('grab');
   var mult=1+G.world*0.5;
   G.score+=Math.round(100*mult);
   G.treasures++;
@@ -1057,7 +1249,7 @@ function frameAt(s,t){ return s.f[frameIndex(s,t)]; }
 function blit(img,store,f,x,y,face,sc){
   var k=(sc||1)/store, w=f[2]*k, h=f[3]*k;
   var dx=(face<0)?(x-(f[2]-f[4])*k):(x-f[4]*k), dy=y-f[5]*k;
-  if(!sc||sc===1){ dx=Math.round(dx*DPRC)/DPRC; dy=Math.round(dy*DPRC)/DPRC; }
+  if(!sc||sc===1||sc===ACT){ dx=Math.round(dx*DPRC)/DPRC; dy=Math.round(dy*DPRC)/DPRC; }
   if(face<0){ ctx.save(); ctx.translate(dx+w,dy); ctx.scale(-1,1); ctx.drawImage(img,f[0],f[1],f[2],f[3],0,0,w,h); ctx.restore(); }
   else ctx.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,w,h);
 }
@@ -1153,7 +1345,8 @@ function drawHeroSprite(p){
     var n=s.f.length, i=Math.min(n-1,Math.floor(p.at*s.fps)); f=s.f[p.turnTo<0?i:(n-1-i)]; face=1;
   } else f=frameAt(s,p.at);
   if(p.airT<0.07&&p.an!=='respawn') contactShadow(p.x,p.y,15);
-  blit(tintedImg(r,p.i),r.m.store,f,p.x+wallNudge(p.x,p.y,p.h,f,face,r.m.store),p.y,face,1);
+  rimGlow(p.x,p.y-20,44,'#ffb36a',0.4);
+  blit(tintedImg(r,p.i),r.m.store,f,p.x+wallNudge(p.x,p.y,p.h,f,face,r.m.store),p.y,face,ACT);
   return true;
 }
 /* The last life: Pip tumbles where he was hit and lies still. */
@@ -1162,7 +1355,7 @@ function drawDeadHero(p){
   var r=AR('hero'), s=stripOf(r,'die'); if(!s) return;
   ctx.globalAlpha=p.dieT>2?Math.max(0,1-(p.dieT-2)/0.6):1;
   var df=frameAt(s,p.dieT);
-  blit(tintedImg(r,p.i),r.m.store,df,p.x+wallNudge(p.x,p.y,p.h,df,p.dieFace,r.m.store),p.y,p.dieFace,1);
+  blit(tintedImg(r,p.i),r.m.store,df,p.x+wallNudge(p.x,p.y,p.h,df,p.dieFace,r.m.store),p.y,p.dieFace,ACT);
   ctx.globalAlpha=1;
 }
 /* The how to play screen: Pip waves at a new player. */
@@ -1192,19 +1385,63 @@ var tileKey='';
    green cave and Moon Mite blue on a blue one, so the painting steps back a little and
    the walls, ledges and everything that moves keep their full colour. Light on purpose:
    a heavy one turns a painting into a flat dark rectangle (Petal Match, 26 Jul). */
+var ACT=1.17;   // the picture only: everybody is drawn a sixth larger than the art was cut, the bodies the physics moves are the same
 var BG_SCRIM=[0.30,0.34,0.22,0.34,0.24];
-function drawBgPlate(){
-  var r=AR('bg_'+WKEY[G?G.world:0]); if(!r) return false;
-  S540cover(ctx,r.img);
-  ctx.fillStyle='rgba(5,9,16,'+BG_SCRIM[G?G.world:0]+')'; ctx.fillRect(0,FY,VW,ROWS*TILE);
+var BG_LIFT=['#5c6468','#4c4866','#4a4442','#48505c','#544444'];   // the paintings are dark on a phone in daylight: lifted by their own colours, not greyed
+function drawBgPlate(W,H){   // W x H: the stage, and the little the view can slide
+  var w=G?G.world:0, r=AR('bg_'+WKEY[w]); if(!r) return false; var iw=r.img.naturalWidth, ih=r.img.naturalHeight, RW=VW*ZM;
+  if(!SIDE&&SW<=VW+2){ var cs=Math.max(W/iw,H/ih); ctx.drawImage(r.img,(W-iw*cs)/2,(H-ih*cs)/2,iw*cs,ih*cs); }
+  else {   // a wide stage: the painting stands behind the room, its own mirror image carries it out to both edges (the walls hide the joins)
+    var nat=RW*ih/iw, h=Math.max(nat,H), sw=iw*nat/h, y=clamp(H/2-h*0.46,H-h,0), vx=(W-RW)/2;
+    for(var i=-1;i<=1;i++){ ctx.save(); ctx.translate(vx+(i===0?0:(i<0?0:2*RW)),0); if(i!==0) ctx.scale(-1,1); ctx.drawImage(r.img,(iw-sw)/2,0,sw,ih,0,y,RW,h); ctx.restore(); }
+    if(W>RW*3){ ctx.fillStyle='#070b16'; ctx.fillRect(0,0,vx-RW,H); ctx.fillRect(vx+2*RW,0,W,H); }
+    var g=ctx.createLinearGradient(0,0,W,0), a=Math.max(0.01,vx/W); g.addColorStop(0,'rgba(4,7,20,.8)'); g.addColorStop(a*0.75,'rgba(4,7,20,.5)'); g.addColorStop(a,'rgba(4,7,20,0)');
+    g.addColorStop(1-a,'rgba(4,7,20,0)'); g.addColorStop(1-a*0.75,'rgba(4,7,20,.5)'); g.addColorStop(1,'rgba(4,7,20,.8)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+  ctx.save(); ctx.globalCompositeOperation='color-dodge'; ctx.fillStyle=BG_LIFT[w]; ctx.fillRect(0,0,W,H); ctx.restore();
+  ctx.fillStyle='rgba(5,9,16,'+(BG_SCRIM[w]*0.35)+')'; ctx.fillRect(SPX?0:VX,SPY?0:VY+FY*ZM,SPX?W:RW,SPY?H:ROWS*TILE*ZM);
   return true;
 }
+/* The painting never changes inside a room, so it is laid into one canvas and stamped each frame, a touch wider (or taller) than the
+   stage: it slides a fraction of what the room slides, and so stands further away. */
+var stillCv=null, stillKey='';
+function drawStill(){
+  if(!G||!AR('bg_'+WKEY[G.world])||!AR('tiles_'+WKEY[G.world])) return false;
+  var px=SPX?Math.min(22,SPX/3):0, py=SPY?Math.min(56,SPY/3):0, key=[G.level,DPRC,SW,VH,SIDE,ZM].join('|');
+  if(stillKey!==key){ if(!stillCv) stillCv=document.createElement('canvas'); stillCv.width=Math.ceil((SW+px)*DPRC); stillCv.height=Math.ceil((VH+py)*DPRC);
+    var k=stillCv.getContext('2d'); if(!k) return false; var keep=ctx; ctx=k; k.setTransform(DPRC,0,0,DPRC,0,0); try{ k.imageSmoothingQuality='high'; }catch(e){}
+    try{ if(!drawBgPlate(SW+px,VH+py)) return false; } finally { ctx=keep; }
+    stillKey=key; }
+  ctx.drawImage(stillCv,SPX?px*clamp(CAMX/SPX,-1,0):0,SPY?-py*clamp((RT-CAMY-FY*ZM)/SPY,0,1):0,stillCv.width/DPRC,stillCv.height/DPRC); return true;
+}
+/* THE LIGHT: the station is dim, and what lights it is the bubbles, Pip's lamp and the treasure. A small canvas (an eighth of the
+   stage) holds the light, and is multiplied over the painting and the room; everything that moves is drawn after it, at full colour. */
+var AMB=['#9fb4be','#9c98c8','#b0a2a4','#9cb0cc','#b49a98'], litCv=null, glowCache={};
+function drawLight(){
+  var q=8, w=Math.ceil(SW/q), h=Math.ceil(VH/q), i;
+  if(!litCv) litCv=document.createElement('canvas'); if(litCv.width!==w) litCv.width=w; if(litCv.height!==h) litCv.height=h;
+  var k=litCv.getContext('2d'); if(!k) return; k.setTransform(1,0,0,1,0,0); k.globalCompositeOperation='source-over'; k.fillStyle=AMB[G.world]; k.fillRect(0,0,w,h);
+  k.globalCompositeOperation='lighter'; k.setTransform(ZM/q,0,0,ZM/q,VX/q,VY/q);
+  function L(x,y,r,c,a){ k.globalAlpha=a; k.drawImage(glowSprite(c),x-r,y-r,r*2,r*2); }
+  for(i=0;i<players.length;i++) if(!players[i].dead) L(players[i].x,players[i].y-20,150,'#ffe2b8',0.75);
+  for(i=0;i<bubbles.length;i++){ var b=bubbles[i]; if(b.dead) continue; var s=strainOf(b); if(b.holds) L(b.x,b.y,150,s>0.3?'#ff9c96':'#9fe9ff',0.95); else L(b.x,b.y,95,'#9fe9ff',0.7); }
+  for(i=0;i<treasures.length;i++) L(treasures[i].x,treasures[i].y,80,'#ffe6a0',0.8);
+  for(i=0;i<critters.length;i++){ var c=critters[i]; if(!c.dead) L(c.x,c.y-14,70,c.angry?'#ff8070':'#cfd8ff',c.angry?0.7:0.45); }
+  for(i=0;i<pops.length;i++) L(pops[i].x,pops[i].y,pops[i].held?250:130,'#ffffff',Math.max(0,1-pops[i].t/0.36));
+  k.globalAlpha=1;
+  ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.imageSmoothingEnabled=true; ctx.drawImage(litCv,0,0,w*q,h*q); ctx.restore();
+}
+function glowSprite(c){ var g=glowCache[c]; if(g) return g; g=document.createElement('canvas'); g.width=g.height=128; var k=g.getContext('2d'), r=k.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,c); r.addColorStop(0.35,hexA(c,0.62)); r.addColorStop(0.7,hexA(c,0.17)); r.addColorStop(1,hexA(c,0)); k.fillStyle=r; k.fillRect(0,0,128,128); glowCache[c]=g; return g; }
+/* a soft light behind a body, so it never sinks into a painting of its own colour */
+function rimGlow(x,y,r,c,a){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=a; ctx.drawImage(glowSprite(c),x-r,y-r,r*2,r*2); ctx.restore(); }
+function hexA(c,a){ return 'rgba('+parseInt(c.substr(1,2),16)+','+parseInt(c.substr(3,2),16)+','+parseInt(c.substr(5,2),16)+','+a+')'; }
 /* The art is wider than the bodies the physics moves (Pip 50 css on a 26 collider, his
    blaster in front; Bolt Bucket 51 on 26), so pressed against a wall it reached into the
    stone. Drawing only: the picture is held back by its overlap with a solid cell beside the
    body, at most 10 css, shrinking smoothly as the actor walks off; the collider never moves. */
 function wallNudge(x,y,h,f,face,store){
-  var k=1/store, left=(face<0)?(f[2]-f[4])*k:f[4]*k, right=(face<0)?f[4]*k:(f[2]-f[4])*k;
+  var k=ACT/store, left=(face<0)?(f[2]-f[4])*k:f[4]*k, right=(face<0)?f[4]*k:(f[2]-f[4])*k;
   var r0=Math.floor((y-h-FY)/TILE), r1=Math.floor((y-3-FY)/TILE), cx=Math.floor((x-FX)/TILE), lo=0, hi=0;
   for(var r=r0;r<=r1;r++){
     if(isSolid(cx+1,r)){ var o=(x+right)-(FX+(cx+1)*TILE); if(o>hi) hi=o; }
@@ -1213,7 +1450,7 @@ function wallNudge(x,y,h,f,face,store){
   // walls on both sides (a one cell slot): centre the picture between them; lo-hi there
   // moved the picture against the body (review, 20 Oct)
   var n=(lo>0&&hi>0)?(lo-hi)/2:(lo-hi);
-  return Math.max(-10,Math.min(10,n));
+  return Math.max(-13,Math.min(13,n));
 }
 /* Astra's art carries no ground shadow (by the brief), so a soft one is laid under
    anyone standing on something; it is what puts a foot ON a ledge instead of in front of it. */
@@ -1226,16 +1463,19 @@ function contactShadow(x,y,w){
 var tileCv=null;
 function drawTileLayer(){
   var r=AR('tiles_'+WKEY[G.world]); if(!r) return false;
-  var key=G.level+'|'+DPRC;
+  var key=G.level+'|'+DPRC+'|'+ZM;
   if(!tileCv||tileKey!==key){ tileCv=buildTiles(r); tileKey=key; }
   if(!tileCv) return false;
-  S540cover(ctx,tileCv); return true;
+  ctx.drawImage(tileCv,0,0,tileCv.width/(DPRC*ZM),tileCv.height/(DPRC*ZM)); return true;
 }
 /* One ledge per run of '=': left cap, the middle repeated an ODD number of times with
    every other copy mirrored (so each join meets its own mirror image and the last copy
    meets the right cap the way the picture does), right cap. Its walking surface sits on
    the tile's top edge, where the physics lands a foot. */
-function drawLedge(r,x,y,W){
+var LIP=['#e2ff9a','#c9b8ff','#ffc07a','#eafaff','#ffab66'], LIPA=[0.35,0.5,0.75,0.35,0.95];
+function drawLedge(r,x,y,W){ ledgeArt(r,x,y,W);   // its walking edge catches the light, so a foothold reads first in every world
+  ctx.save(); ctx.lineCap='round'; ctx.strokeStyle=LIP[G.world]; ctx.shadowColor=LIP[G.world]; ctx.shadowBlur=9*DPRC*ZM; ctx.globalAlpha=LIPA[G.world]; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x+6,y+2); ctx.lineTo(x+W-6,y+2); ctx.stroke(); ctx.restore(); }
+function ledgeArt(r,x,y,W){
   var f=r.m.strips.ledge.f[0], L=r.m.ledge, st=r.m.store;
   var sx=f[0], sy=f[1], sw=f[2], sh=f[3], h=sh/st, top=y-L.sy/st+1;
   var cl=L.capL, cr=L.capR, cm=sw-cl-cr, dl=cl/st, dr=cr/st, dm=W-dl-dr;
@@ -1254,9 +1494,9 @@ function nearSpawn(c,r){
   return false;
 }
 function buildTiles(r){
-  var c=document.createElement('canvas'); c.width=Math.round(VW*DPRC); c.height=Math.round(VH*DPRC);
+  var c=document.createElement('canvas'); var q=DPRC*ZM; c.width=Math.round(VW*q); c.height=Math.round((FY+ROWS*TILE+10)*q);
   var k=c.getContext('2d'); if(!k) return null;
-  k.setTransform(DPRC,0,0,DPRC,0,0); try{ k.imageSmoothingQuality='high'; }catch(e){}
+  k.setTransform(q,0,0,q,0,0); try{ k.imageSmoothingQuality='high'; }catch(e){}
   var keep=ctx; ctx=k;
   try{
     var S=r.m.strips, st=r.m.store, rr, cc;
@@ -1353,6 +1593,12 @@ function angryGlow(x,y,r){
   g.addColorStop(0,'rgba(255,90,70,0.42)'); g.addColorStop(1,'rgba(255,90,70,0)');
   ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2);
 }
+/* a green critter in a green world, a blue one in a blue world: the same frame in one light colour, drawn a hair wide behind it, is its
+   edge. Each world has its own colour for it. The painting itself is not touched; each light copy is made once */
+var paleCv={}, RIMC=['#fff6c8','#c9f6ff','#ffe6bd','#ffffff','#ffe9b8'], RIMA=[0.85,0.9,0.7,0.6,0.75], RIM=[[-1.5,0],[1.5,0],[0,-1.5],[0,1.2]];
+function paleCopy(w,img){ if(paleCv[w]&&paleCv[w].of===img) return paleCv[w]; var iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height, c=document.createElement('canvas'); c.width=iw; c.height=ih; c.of=img;
+  var k=c.getContext('2d'); k.drawImage(img,0,0); k.globalCompositeOperation='source-in'; k.fillStyle=RIMC[w]; k.fillRect(0,0,iw,ih); paleCv[w]=c; return c; }
+function rimOf(w,r,f,x,y,face,sc){ var pc=paleCopy(w,r.img); ctx.save(); ctx.globalAlpha*=RIMA[w]; for(var i=0;i<4;i++) blit(pc,r.m.store,f,x+RIM[i][0],y+RIM[i][1],face,sc); ctx.restore(); }
 function drawCritterSprite(b){
   var r=AR(WKEY[b.world]), s=stripOf(r,b.an); if(!s) return false;
   var f, face=b.dir;
@@ -1360,26 +1606,45 @@ function drawCritterSprite(b){
   else if(b.an==='bounce'){ f=frameAt(s,b.at); face=(b.turnFrom<0)?-1:1; }
   else if(b.afix>=0) f=s.f[Math.min(s.f.length-1,b.afix)];
   else f=frameAt(s,b.at);
-  if(b.angry) angryGlow(b.x,b.y-b.h/2,34);
   if(b.world!==2&&b.airT<0.07) contactShadow(b.x,b.y,15);
+  if(b.angry) angryGlow(b.x,b.y-b.h/2,38);
+  else rimGlow(b.x,b.y-b.h/2,40,WORLDS[b.world].glow,0.42);
   // feet on the collider's bottom, or the collider's centre for the flyer
-  blit(r.img,r.m.store,f,b.x+wallNudge(b.x,b.y,b.h,f,face,r.m.store),(b.world===2)?(b.y-b.h/2):b.y,face,1);
+  var px=b.x+wallNudge(b.x,b.y,b.h,f,face,r.m.store), py=(b.world===2)?(b.y-b.h/2):b.y;
+  if(!b.angry) rimOf(b.world,r,f,px,py,face,ACT);
+  blit(r.img,r.m.store,f,px,py,face,ACT);
   return true;
 }
 /* asleep in the bubble, then struggling after five seconds (the escape is at seven) */
 function drawHeldSprite(b,shake){
   var w=b.holds.world, r=AR(WKEY[w]), s=stripOf(r,b.holds.t>5?'struggle':'trapped'); if(!s) return false;
-  blit(r.img,r.m.store,frameAt(s,b.holds.t),b.x+shake,b.y,b.face||1,bubbleFitOf(w));
+  var f=frameAt(s,b.holds.t); rimOf(w,r,f,b.x+shake,b.y,b.face||1,bubbleFitOf(w));
+  blit(r.img,r.m.store,f,b.x+shake,b.y,b.face||1,bubbleFitOf(w));
   return true;
 }
+
+/* a critter just out of the view keeps its place on the edge: its own face in a small round window, pointing the way */
+function drawEdgeMarks(){ var i, b, taken=[];
+  for(i=0;i<critters.length;i++){ b=critters[i]; if(!b.dead) edgeMark(b.x,b.y-b.h/2,b.world,b.an,b.at,b.dir,b.angry?'#ff8070':WORLDS[b.world].glow,taken); }
+  for(i=0;i<bubbles.length;i++){ b=bubbles[i]; if(b.holds&&!b.dead) edgeMark(b.x,b.y,b.holds.world,'trapped',b.holds.t,b.face||1,strainOf(b)>0.15?'#ff8070':'#9fe9ff',taken); } }
+function edgeMark(x,y,w,an,at,face,col,taken){
+  var sx=VX+x*ZM, sy=VY+y*ZM, out=Math.max(SPY?Math.max(RT-sy,sy-RB):0,SPX?Math.max(-sx,sx-SW):0); if(out<=0) return;
+  var r=AR(WKEY[w]), s=stripOf(r,an)||stripOf(r,'trapped'); if(!s) return;
+  var ex=SPX?clamp(sx,27,SW-27):sx, ey=SPY?clamp(sy,RT+27,RB-27):sy, a=Math.atan2(sy-ey,sx-ex), i;
+  for(i=0;i<taken.length;i++) if(Math.abs(taken[i][0]-ex)<42&&Math.abs(taken[i][1]-ey)<42){ if(SPY) ex=taken[i][0]+(sx>=taken[i][0]?42:-42); else ey=taken[i][1]+(sy>=taken[i][1]?42:-42); }
+  taken.push([ex,ey]); ctx.save(); ctx.globalAlpha=clamp(out/14,0,1); ctx.translate(ex,ey);
+  ctx.save(); ctx.rotate(a); ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(25,0); ctx.lineTo(15,-10); ctx.lineTo(15,10); ctx.fill(); ctx.restore();
+  ctx.fillStyle='rgba(34,46,104,.92)'; ctx.strokeStyle=col; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(0,0,18,0,6.2832); ctx.fill(); ctx.stroke();
+  blit(r.img,r.m.store,frameAt(s,at),0,(an==='trapped'||w===2)?0:12,face,0.72); ctx.restore(); }
 
 /* =============================== render =============================== */
 function render(){
   var W=WORLDS[G?G.world:0];
-  ctx.clearRect(0,0,VW,VH);
-  if(!drawBgPlate()){
+  ctx.clearRect(0,0,SW,VH);
+  var still=G&&drawStill();
+  if(!still&&!drawBgPlate(SW,VH)){
     var bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,W.sky[0]); bg.addColorStop(1,W.sky[1]);
-    ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle=bg; ctx.fillRect(0,0,SW,VH);
     // stars
     for(var s=0;s<stars.length;s++){ var st=stars[s];
       ctx.globalAlpha=0.35+0.3*Math.sin(st.tw+performance.now()/900);
@@ -1387,19 +1652,8 @@ function render(){
     ctx.globalAlpha=1;
   }
   if(!G) return;
-  // HUD
-  ctx.textAlign='left'; ctx.textBaseline='middle';
-  ctx.fillStyle=W.glow; ctx.font='800 24px system-ui';
-  ctx.fillText('Room '+(G.level+1)+' / 25', 16, 30);
-  ctx.fillStyle='#8b96b8'; ctx.font='700 17px system-ui';
-  ctx.fillText(W.name+'  ·  '+W.treasure+'s', 16, 60);
-  ctx.textAlign='right';
-  ctx.fillStyle='#eef2ff'; ctx.font='800 24px system-ui'; ctx.fillText(''+G.score, VW-16, 30);
-  // lives per player
-  var lx=VW-16;
-  for(var pi=players.length-1;pi>=0;pi--){ var pl=players[pi];
-    for(var li=0;li<pl.lives;li++){ if(!drawLifeIcon(lx-13, 60, 9, pl.i)) drawMiniAlien(lx-13, 60, 9, pl.col); lx-=26; }
-    lx-=8; }
+  var sx=0, sy=0; if(shake.t>0){ var sk=shake.a*shake.t/0.16; sx=Math.sin(performance.now()/11)*sk; sy=Math.cos(performance.now()/14)*sk; }
+  ctx.save(); ctx.translate(VX,VY); ctx.scale(ZM,ZM);
   // field tiles
   if(!drawTileLayer()) for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){ var t=grid[r][c]; if(t==='.') continue;
     var x=FX+c*TILE, y=FY+r*TILE;
@@ -1412,10 +1666,19 @@ function render(){
       roundRect(x+1,y+3,TILE-2,12,5); ctx.fill();
       ctx.fillStyle='rgba(255,255,255,0.18)'; roundRect(x+3,y+4,TILE-6,4,2); ctx.fill();
     } }
+  ctx.restore();
+  drawLight();
+  drawHud(W);
   // everything that moves is drawn inside the playfield, never over the HUD band. Not clipped
   // below the ceiling row: that hid Pip's ears at the 4.4 spawn and would hide anything ever
   // stuck in the ceiling, as the old wrap softlock did (final review, 20 Oct)
+  ctx.save(); ctx.translate(VX+sx,VY+sy); ctx.scale(ZM,ZM);
   ctx.save(); ctx.beginPath(); ctx.rect(0,FY,VW,ROWS*TILE); ctx.clip();
+  // the glow each bubble throws in the air round it
+  ctx.globalCompositeOperation='lighter';
+  for(var gi=0;gi<bubbles.length;gi++){ var gb=bubbles[gi]; if(gb.dead) continue; var gs=strainOf(gb), gr=(gb.vr||gb.r)*(gb.holds?2.5:2.1);
+    ctx.globalAlpha=gb.holds?0.42:0.26; ctx.drawImage(glowSprite(gs>0.3?'#ff6a7e':'#4fb4ff'),gb.x-gr,gb.y-gr,gr*2,gr*2); }
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
   // treasures
   for(var ti=0;ti<treasures.length;ti++){ var tr=treasures[ti];
     var wob=Math.sin(performance.now()/220+tr.x)*2;
@@ -1434,32 +1697,84 @@ function render(){
     if(!drawHeroSprite(p)) drawAlien(p); }
   // bubbles
   for(var bi=0;bi<bubbles.length;bi++){ var b=bubbles[bi]; if(b.dead) continue; drawBubble(b); }
-  drawFx();
+  drawFx(); drawPops();
   ctx.restore();
   // particles
-  for(var qi=0;qi<parts.length;qi++){ var pa=parts[qi]; ctx.globalAlpha=clamp(pa.life,0,1);
-    ctx.fillStyle=pa.col; ctx.beginPath(); ctx.arc(pa.x,pa.y,pa.r,0,6.2832); ctx.fill(); }
+  for(var qi=0;qi<parts.length;qi++){ var pa=parts[qi]; ctx.globalAlpha=clamp(pa.life*1.6,0,1);
+    ctx.fillStyle=pa.col; ctx.beginPath(); ctx.arc(pa.x,pa.y,pa.r,0,6.2832); ctx.fill();
+    if(pa.drop){ ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(pa.x-pa.r*0.3,pa.y-pa.r*0.3,pa.r*0.35,0,6.2832); ctx.fill(); } }
   ctx.globalAlpha=1;
-  if(G.flash>0){ ctx.fillStyle='rgba(255,90,80,'+(G.flash*0.35)+')'; ctx.fillRect(0,0,VW,VH); }
+  if(G.phase!=='clear') drawNums();
+  if(G.phase==='play') drawTeachMarks();
+  ctx.restore();
+  if(G.phase==='play') drawEdgeMarks();
+  if(G.flash>0){ ctx.fillStyle='rgba(255,90,80,'+(G.flash*0.35)+')'; ctx.fillRect(0,0,SW,VH); }
   // clear banner
   if(G.phase==='clear'){
-    ctx.fillStyle='rgba(5,8,18,0.72)'; ctx.fillRect(0,FY,VW,ROWS*TILE);
-    // the cheer is the point of the banner: Pip dances above the dim, and the words sit
-    // above him so a Pip in the middle of the room never covers them (review, 20 Oct)
-    for(var cj=0;cj<players.length;cj++){ var cq=players[cj]; if(!cq.dead) drawHeroSprite(cq); }
-    ctx.textAlign='center';
-    var last=(G.level===24);
-    var newWorld=(G.level%5===4)&&!last;
-    ctx.fillStyle=W.glow; ctx.font='800 40px system-ui';
-    ctx.fillText(last?'Voyage complete!':'Room cleared!', VW/2, FY+ROWS*TILE/2-46);
-    ctx.fillStyle='#eef2ff'; ctx.font='700 20px system-ui';
-    if(last) ctx.fillText('All five worlds, every critter bubbled', VW/2, FY+ROWS*TILE/2-8);
-    else if(newWorld) ctx.fillText('Next stop: '+WORLDS[worldOf(G.level+1)].name, VW/2, FY+ROWS*TILE/2-8);
-    else ctx.fillText(W.name+'  ·  room '+((G.level%5)+2)+' of 5', VW/2, FY+ROWS*TILE/2-8);
-    if(G.lastSun>0){ ctx.fillStyle='#ffd166'; ctx.font='800 18px system-ui';
-      ctx.fillText('☀ +'+G.lastSun+' sunbeam'+(G.lastSun>1?'s':''), VW/2, FY+ROWS*TILE/2+26); }
+    var ck=clamp((2.2-G.clearT)/0.28,0,1), cy=clearY(), cx=SW/2;
+    ctx.fillStyle='rgba(6,8,30,'+(0.5*ck)+')'; ctx.fillRect(0,0,SW,VH);
+    // the room breathes out: bubbles rise past the words, each at its own pace
+    var up=2.2-G.clearT; for(var ub=0;ub<(CALM?0:15);ub++){ var ux=cx+Math.sin(ub*12.9898)*VW*0.47, uy=VH+60-(up*(330+(ub*83)%260))-((ub*137)%420), uR=13+(ub*29)%24; if(uy>-50&&(Math.abs(ux-cx)>VW*0.36||uy<cy-190||uy>cy+124)) film(ux+Math.sin(up*2+ub)*12,uy,uR,up*1.6+ub,Math.sin(up*7+ub)*0.08,0,ub,null); }
+    // the cheer is the point of the banner: Pip dances on the words, large, whatever corner of the room
+    // the last treasure was caught in
+    var hr=AR('hero'), hs=stripOf(hr,'cheer');
+    if(hs){ rimGlow(cx,cy-96,130,'#ffb36a',0.5*ck); blit(hr.img,hr.m.store,frameAt(hs,up),cx,cy-38,1,2.3*(0.6+0.4*ck)); }
+    var last=(G.level===24), newWorld=(G.level%5===4)&&!last, big=1+0.35*Math.sin(ck*Math.PI)*(CALM?0:1);
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(big*(0.6+0.4*ck),big*(0.6+0.4*ck)); ctx.globalAlpha=ck; word(last?'Voyage complete':'Room cleared',0,0,last?40:45); ctx.restore();
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.globalAlpha=ck; ctx.fillStyle='#eef2ff'; ctx.font='600 23px Fredoka,sans-serif';
+    ctx.fillText(last?'Every critter in five worlds, bubbled':newWorld?'Next stop, '+WORLDS[worldOf(G.level+1)].name:W.name+', room '+((G.level%5)+2)+' of 5 next', cx, cy+46);
+    if(G.lastSun>0){ ctx.fillStyle='#ffd166'; ctx.font='600 22px Fredoka,sans-serif'; var sm='+'+G.lastSun+' sunbeam'+(G.lastSun>1?'s':''), sw=ctx.measureText(sm).width; ctx.fillText(sm,cx+15,cy+82); sunIcon(cx-sw/2-6,cy+81); }
+    ctx.globalAlpha=1; ctx.save(); ctx.translate(VX,VY); ctx.scale(ZM,ZM); drawNums(); ctx.restore();
+  }
+  if(SET.fps) drawFrameTime();
+}
+/* the name's own lettering, drawn: the film's colours inside a deep blue edge */
+function word(t,x,y,px){ ctx.font='400 '+px+'px Chango,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+  ctx.lineWidth=px*0.22; ctx.strokeStyle='#16216a'; ctx.strokeText(t,x,y+px*0.05); var g=ctx.createLinearGradient(0,y-px*0.45,0,y+px*0.45);
+  g.addColorStop(0.05,'#fff'); g.addColorStop(0.4,'#a9f3ff'); g.addColorStop(0.62,'#9fb0ff'); g.addColorStop(0.82,'#e0a0ff'); g.addColorStop(1,'#ff9ade'); ctx.fillStyle=g; ctx.fillText(t,x,y); }
+function sunIcon(x,y){ ctx.save(); ctx.translate(x,y); ctx.strokeStyle=ctx.fillStyle='#ffd166'; ctx.lineWidth=2.6; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(0,0,5.5,0,6.2832); ctx.fill();
+  for(var i=0;i<8;i++){ var a=i*0.7854; ctx.beginPath(); ctx.moveTo(Math.cos(a)*8.5,Math.sin(a)*8.5); ctx.lineTo(Math.cos(a)*11.5,Math.sin(a)*11.5); ctx.stroke(); } ctx.restore(); }
+/* the band above the room (upright) or the two sides of it (sideways) */
+function drawHud(W){
+  var low=SIDE&&VX<300, L=low?20:SIDE?128:92, Rr=SW-(SIDE?36:16), i, y0=low?138:SIDE?38:34, nm=low?W.name.split(' '):[W.name], y1=y0+(SIDE?38:36), now=performance.now();
+  ctx.textBaseline='middle'; ctx.textAlign='left'; var px=25; ctx.font='400 '+px+'px Chango,sans-serif';
+  while(px>17&&Math.max(ctx.measureText(nm[0]).width,ctx.measureText(nm[1]||'').width)>(SIDE?VX-L-16:268)){ px--; ctx.font='400 '+px+'px Chango,sans-serif'; }
+  ctx.lineJoin='round'; ctx.lineWidth=6; ctx.strokeStyle='rgba(5,8,28,.75)'; for(i=0;i<nm.length;i++) ctx.strokeText(nm[i],L,y0-(nm.length-1-i)*30); ctx.fillStyle=W.glow; for(i=0;i<nm.length;i++) ctx.fillText(nm[i],L,y0-(nm.length-1-i)*30);
+  for(i=0;i<5;i++){ var bx=L+9+i*25, on=i<G.wLevel, me=i===G.wLevel, rr=me?9.5+Math.sin(now/300)*0.8:8;
+    ctx.beginPath(); ctx.arc(bx,y1,rr,0,6.2832); ctx.fillStyle=on?W.glow:me?'rgba(190,240,255,.35)':'rgba(160,180,230,.12)'; ctx.fill(); ctx.lineWidth=me?2.6:1.6; ctx.strokeStyle=me?'#d9f8ff':on?W.glow:'rgba(170,190,240,.55)'; ctx.stroke();
+    if(me||on){ ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(bx-rr*0.35,y1-rr*0.35,rr*0.24,0,6.2832); ctx.fill(); } }
+  ctx.fillStyle='#c3ccec'; ctx.font='600 '+(SIDE?19:18)+'px Fredoka,sans-serif'; var rt='Room '+(G.level+1)+' of 25', under=SIDE&&L+140+ctx.measureText(rt).width>VX; ctx.fillText(rt,under?L-8:L+132,under?y1+30:y1+1);   // a small phone held sideways: under the dots, never across the wall
+  if(low){ y0=38; y1=76; }   // little room beside the pause button: the name goes under it in two lines, the score stays at the top
+  ctx.textAlign='right'; ctx.fillStyle='#fff'; ctx.font='400 29px Chango,sans-serif'; ctx.fillText(''+G.score,Rr,y0);
+  var lx=Rr-2;
+  for(var pi=players.length-1;pi>=0;pi--){ var pl=players[pi];
+    for(var li=0;li<pl.lives;li++){ if(!drawLifeIcon(lx-13,y1,10,pl.i)) drawMiniAlien(lx-13,y1,9,pl.col); lx-=29; }
+    lx-=8; }
+}
+var FT=[]; function drawFrameTime(){ var s=0,m=0; for(var i=0;i<FT.length;i++){ s+=FT[i]; if(FT[i]>m) m=FT[i]; } ctx.font='600 18px Fredoka,sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillStyle='#ffe9a0';
+  ctx.fillText('Frame '+(s/Math.max(1,FT.length)).toFixed(1)+' ms, longest '+m.toFixed(1),SIDE?118:16,VH-16); }
+/* ---- the last page is a scene ---- lost: Pip drifts off in a bubble while that world's critters dance on the floor.
+   The voyage finished: Pip cheers on the treasure with every kind of critter floating by in bubbles. */
+function moveStrip(r){ var n=['hop','walk','run','fly','slide']; for(var i=0;i<n.length;i++){ var s=stripOf(r,n[i]); if(s) return s; } return null; }
+function drawOver(){
+  if(!G) return; var now=performance.now()/1000, w=G.won?0:G.world, cx=SIDE?SW*0.28:SW/2, fy=SIDE?VH-96:Math.round(VH*0.535), i, r, s, k=SIDE?1:Math.min(1,VH/1100);
+  ctx.clearRect(0,0,SW,VH); var pr=AR('bg_'+WKEY[w]); if(pr) S540cover(ctx,pr.img); else { ctx.fillStyle='#0a1130'; ctx.fillRect(0,0,SW,VH); }
+  ctx.fillStyle='rgba(5,8,26,.28)'; ctx.fillRect(0,0,SW,VH);
+  var tl=AR('tiles_'+WKEY[w]); if(tl){ var st=tl.m.strips, x0=cx-TILE*(SIDE?9:9), x1=cx+TILE*(SIDE?9:9);
+    for(var x=x0;x<=x1;x+=TILE){ var d=Math.abs(x-cx)/TILE, flip=(Math.round(x/TILE)%2)?-1:1; blit(tl.img,tl.m.store,st.capped.f[0],x,fy+TILE,flip,1); if(d<8) blit(tl.img,tl.m.store,st.block.f[0],x,fy+TILE*1.5,-flip,1); if(d<6) blit(tl.img,tl.m.store,st.block.f[0],x,fy+TILE*2.5,flip,1); } }
+  if(!G.won){
+    r=AR(WKEY[w]); s=moveStrip(r);
+    if(s) for(i=0;i<5;i++){ var a=now*1.5+i*0.7, hop=Math.abs(Math.sin(a*2))*(w===2?14:26), px=cx+(i-2)*88+Math.sin(a)*16, fc=Math.cos(a)>0?1:-1; contactShadow(px,fy+1,17-hop*0.2); blit(r.img,r.m.store,frameAt(s,now+i*0.21),px,fy-hop-(w===2?14:0),fc,1.55); }
+    bigBubble(cx+Math.sin(now*0.7)*26,fy-215*k+Math.sin(now*1.3)*10,86*k,'hurt',1.55*k,now);
+  } else {
+    var it=AR('items'); if(it) for(i=0;i<21;i++){ var row=i<9?0:i<16?1:2, n=[9,7,5][row], j=i-[0,9,16][row]; var q=stripOf(it,TKEY[(i*3)%5]); if(q) blit(it.img,it.m.store,q.f[0],cx+(j-(n-1)/2)*38,fy-14-row*24,1,1.15); }
+    r=AR('hero'); s=stripOf(r,'cheer'); if(s) blit(r.img,r.m.store,frameAt(s,now),cx,fy-66,1,2.1);
+    for(i=0;i<5;i++){ var cr=AR(WKEY[i]), cs=stripOf(cr,'trapped'); if(!cs) continue; var bx=cx+(i-2)*98*(SIDE?1.15:1), by=fy-(i%2?300:235)*k+Math.sin(now*1.2+i)*12; blit(cr.img,cr.m.store,frameAt(cs,now+i*0.3),bx,by,1,bubbleFitOf(i)*1.3); film(bx,by,37,now+i*2,0,0,i,null); }
   }
 }
+function bigBubble(x,y,R,strip,sc,now){ var g=glowSprite('#4fb4ff'); ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.6; ctx.drawImage(g,x-R*2.1,y-R*2.1,R*4.2,R*4.2); ctx.restore();
+  var r=AR('hero'), s=stripOf(r,'idle'); if(s){ var f=frameAt(s,now); ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(now*0.9)*0.22); blit(r.img,r.m.store,f,2,44*sc,1,sc*1.02); ctx.restore(); }
+  film(x,y,R,now,Math.sin(now*2)*0.05,0,1,null); }
 function roundRect(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y);
   ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function drawAlien(p){
@@ -1531,30 +1846,34 @@ function drawCritter(b){
   ctx.beginPath(); ctx.arc(b.dir*3+4+b.dir*1.4,-2,1.8,0,6.2832); ctx.fill();
   ctx.restore();
 }
+/* THE FILM: the colours of soap run round the rim and thin to nothing in the middle. Baked once, turned slowly, and pressed into a
+   shape that is never quite round: two slow waves run round it, the spring stretches it, and a straining critter pushes it out. */
+var filmCv={};
+function filmSprite(hot){ var id=hot?1:0; if(filmCv[id]) return filmCv[id]; var n=192, c=document.createElement('canvas'); c.width=c.height=n; var k=c.getContext('2d'), h=n/2, g, i;
+  var cs=hot?['#ff5f7a','#ffb36b','#ff4fa0','#ff8a5e','#ff5f7a']:['#6ff0ff','#8fa8ff','#d58cff','#ff9ade','#ffeaa6','#8dffd8','#6ff0ff'];
+  if(k.createConicGradient){ g=k.createConicGradient(0.6,h,h); } else g=k.createLinearGradient(0,0,n,n);
+  for(i=0;i<cs.length;i++) g.addColorStop(i/(cs.length-1),cs[i]); k.fillStyle=g; k.fillRect(0,0,n,n);
+  k.globalCompositeOperation='destination-in'; g=k.createRadialGradient(h,h,0,h,h,h); g.addColorStop(0,'rgba(0,0,0,.07)'); g.addColorStop(0.5,'rgba(0,0,0,.13)'); g.addColorStop(0.76,'rgba(0,0,0,.4)'); g.addColorStop(0.9,'rgba(0,0,0,.86)'); g.addColorStop(1,'rgba(0,0,0,1)');
+  k.fillStyle=g; k.fillRect(0,0,n,n); filmCv[id]=c; return c; }
+function filmPath(R,ph,sq,strain,b){ var n=30, i, a, r, px=[], py=[], w=0.028+0.02*strain, kx=1+sq*0.5, ky=1-sq*0.5, push=b&&strain>0?Math.max(0,1-(b.kt||0)/0.3)*(0.1+0.2*strain):0;
+  for(i=0;i<n;i++){ a=i/n*6.2832; r=R*(1+w*Math.sin(2*a+ph*2.1)+w*0.7*Math.sin(3*a-ph*2.9));
+    if(push){ var d=Math.cos(a-b.ang); if(d>0.4) r+=R*push*Math.pow((d-0.4)/0.6,1.5)*1.3; else r-=R*push*0.14; }
+    px.push(Math.cos(a)*r*kx); py.push(Math.sin(a)*r*ky); }
+  ctx.beginPath(); ctx.moveTo((px[n-1]+px[0])/2,(py[n-1]+py[0])/2);
+  for(i=0;i<n;i++){ var j=(i+1)%n; ctx.quadraticCurveTo(px[i],py[i],(px[i]+px[j])/2,(py[i]+py[j])/2); } ctx.closePath(); }
+function film(x,y,R,ph,sq,strain,spin,b){
+  ctx.save(); ctx.translate(x,y); filmPath(R,ph,sq,strain,b);
+  ctx.save(); ctx.clip(); var e=R*1.12; ctx.rotate(ph*0.5+spin); ctx.drawImage(filmSprite(false),-e,-e,e*2,e*2); if(strain>0){ ctx.globalAlpha=strain*(0.7+0.3*Math.sin(ph*14)); ctx.drawImage(filmSprite(true),-e,-e,e*2,e*2); } ctx.restore();
+  ctx.strokeStyle=strain>0.35?'#ffd9d2':'#e9fcff'; ctx.lineWidth=Math.max(1.6,R*0.055); ctx.stroke();
+  // the window it is lit by: one bright curl high on the left, a small echo low on the right
+  ctx.lineCap='round'; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=R*0.13; ctx.beginPath(); ctx.arc(0,0,R*0.72,3.55,4.3); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(R*0.72*Math.cos(4.62),R*0.72*Math.sin(4.62),R*0.065,0,6.2832); ctx.fill();
+  ctx.strokeStyle='rgba(255,235,255,.6)'; ctx.lineWidth=R*0.07; ctx.beginPath(); ctx.arc(0,0,R*0.76,0.6,1.15); ctx.stroke();
+  ctx.restore(); }
 function drawBubble(b){
-  var shake=(b.holds&&b.holds.t>5)?Math.sin(performance.now()/40)*2:0;
-  var held=b.holds?drawHeldSprite(b,shake):false;   // the critter first, the bubble's film over it
-  ctx.save(); ctx.translate(b.x,b.y);
-  ctx.strokeStyle='rgba(140,234,255,0.9)'; ctx.lineWidth=2;
-  ctx.fillStyle='rgba(82,216,255,0.14)';
-  ctx.beginPath(); ctx.arc(0,0,b.r,0,6.2832); ctx.fill(); ctx.stroke();
-  var gl=AR('items'), gs=stripOf(gl,'crescent');
-  if(!gs){ ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.arc(-b.r*0.32,-b.r*0.32,b.r*0.34,3.5,5.2); ctx.stroke(); }
-  if(b.holds&&!held){
-    var W=WORLDS[b.holds.world];
-    ctx.fillStyle=b.holds.t>5?'#ff6a56':W.cCol;
-    ctx.beginPath(); ctx.ellipse(shake,1,b.r*0.55,b.r*0.5,0,0,6.2832); ctx.fill();
-    ctx.fillStyle='#fff';
-    ctx.beginPath(); ctx.arc(shake-3,-2,2.6,0,6.2832); ctx.fill();
-    ctx.beginPath(); ctx.arc(shake+3,-2,2.6,0,6.2832); ctx.fill();
-    ctx.fillStyle='#0a0f1c';
-    ctx.beginPath(); ctx.arc(shake-3,-2,1.2,0,6.2832); ctx.fill();
-    ctx.beginPath(); ctx.arc(shake+3,-2,1.2,0,6.2832); ctx.fill();
-  }
-  ctx.restore();
-  if(gs) blit(gl.img,gl.m.store,gs.f[0],b.x-b.r*0.12,b.y-b.r*0.06,1,(b.r*1.72)/40);
-}
+  var st=strainOf(b), jig=st>0?Math.sin(performance.now()/38)*(0.6+2.2*st):0;
+  if(b.holds&&!drawHeldSprite(b,jig)){ var W=WORLDS[b.holds.world]; ctx.fillStyle=st>0.4?'#ff6a56':W.cCol; ctx.beginPath(); ctx.ellipse(b.x+jig,b.y+1,b.r*0.55,b.r*0.5,0,0,6.2832); ctx.fill(); }
+  film(b.x,b.y,(b.vr||b.r)*(1+0.1*st),b.wob*0.55,b.sq||0,st,b.sp||0,b); }
 function drawTreasure(x,y,w,s,rest){
   if(drawTreasureSprite(x,y,w,s,rest)) return;
   var W=WORLDS[w];
@@ -1580,14 +1899,17 @@ function drawTreasure(x,y,w,s,rest){
 /* =============================== loop =============================== */
 function loop(ts){
   if(!running) return;
-  var dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016; lastTs=ts;
+  var dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016; if(SET.fps){ FT.push(ts-(FT.last||ts)); FT.last=ts; if(FT.length>60) FT.shift(); }
+  lastTs=ts;
   if(G&&curScreen===null){
     if(G.phase==='play'){
       acc+=dt;
       var steps=0;
       while(acc>=DT&&steps<8){ stepPlayers(DT); stepBubbles(DT); stepCritters(DT); stepTreasures(DT); acc-=DT; steps++; }
       if(steps>=8) acc=0;
+      stepTeach(dt);
     } else if(G.phase==='clear'){
+      teachShow('');
       stepBubbles(dt); stepTreasures(dt);
       // Pip settles onto the floor and cheers through the banner
       for(var ci=0;ci<players.length;ci++){ var cp=players[ci]; if(cp.dead) continue;
@@ -1608,7 +1930,7 @@ function loop(ts){
       G.overT-=dt;
       if(G.overT<=0){ running=false; show('s-over'); return; }
     }
-    stepFx(dt);
+    stepCam(dt); stepFx(dt); stepPops(dt);
     for(var di=0;di<players.length;di++){ var dp=players[di];
       if(dp.dead&&dp.dieT>=0&&dp.dieT<2.6){ dp.dieT+=dt; dp.vx=0; var dy0=dp.y; moveActor(dp,dt,false);
         // moveActor wraps a body that leaves through a floor gap back to the top; a fallen
@@ -1624,13 +1946,12 @@ function voyageComplete(){
   running=false;
   if(G.score>BEST){ BEST=G.score; } saveBest();
   var granted=window._sbCapEarn(8,'bubblenaut:voyage')||0;
-  $('over-emoji').textContent='🏆';
-  $('over-title').textContent='Voyage complete! All 25 rooms cleared';
-  $('over-level').textContent='25';
+  $('over-title').textContent='Voyage complete'; G.won=true;
+  $('over-level').textContent=''+G.cleared;
   $('over-treas').textContent=''+G.treasures;
   $('over-score').textContent=''+G.score;
   $('over-best').textContent=''+BEST;
-  $('over-sun').textContent=granted>0?('☀ +'+granted+' sunbeams'):'☀ the cap is full for today';
+  sunLine(granted,'the cap is full for today');
   $('over-retry').style.display='none';
   show('s-over');
 }
@@ -1646,22 +1967,22 @@ function buildCollection(){
     try{ if(!drawJarSprite(24,24,w)) drawTreasure(24,24,w,13); } finally { ctx=keep; }
     row.appendChild(c);
     var txt=document.createElement('div');
-    txt.innerHTML='<div class="col-name">'+WORLDS[w].treasure+'s</div><div class="col-sub">'+WORLDS[w].name+' · guarded by '+WORLDS[w].critter+'s</div>';
+    txt.innerHTML='<div class="col-name">'+WORLDS[w].treasure+'s</div><div class="col-sub">'+WORLDS[w].name+', kept by the '+WORLDS[w].critter+'s</div>';
     row.appendChild(txt);
     var n=document.createElement('div'); n.className='col-count'; n.textContent=''+(COLLECT[w]||0);
     row.appendChild(n);
     g.appendChild(row);
   }
-  var tot=document.createElement('div'); tot.style.cssText='text-align:center;color:var(--gold);font-size:17px;font-weight:800;margin-top:6px';
-  tot.textContent='Lifetime treasures: '+total;
+  var tot=document.createElement('div'); tot.style.cssText='text-align:center;color:var(--gold);font-size:20px;margin:6px 0 14px';
+  tot.textContent=total+' treasures in all';
   g.appendChild(tot);
 }
 
 /* =============================== share =============================== */
 function shareRun(){
-  var rooms=G?(G.clearedMax+1):0, tre=G?G.treasures:0, sc=G?G.score:0;
+  var rooms=G?G.cleared:0, tre=G?G.treasures:0, sc=G?G.score:0;
   var url='https://lucidwinds.com/satellites/bubblenaut/';
-  var txt='Bubblenaut: I cleared '+rooms+' of 25 rooms and caught '+tre+' treasures for '+sc+' points! Can you beat it?';
+  var txt='Bubblenaut: I cleared '+rooms+' room'+(rooms===1?'':'s')+' and caught '+tre+' treasure'+(tre===1?'':'s')+' for '+sc+' points. Can you beat it?';
   if(navigator.share){ navigator.share({text:txt,url:url}).catch(function(){}); return; }
   if(navigator.clipboard){ navigator.clipboard.writeText(txt+'\n'+url).catch(function(){}); toast('Copied to clipboard'); }
 }
@@ -1669,7 +1990,7 @@ function shareRun(){
 /* =============================== fit + boot =============================== */
 function _vvW(){ var vv=window.visualViewport; return (vv&&vv.width)||window.innerWidth||540; }
 function _vvH(){ var vv=window.visualViewport; return (vv&&vv.height)||window.innerHeight||960; }
-function fit(){ var s=Math.min(_vvW()/VW,_vvH()/VH); $('stage').style.transform='translateZ(0) scale('+s+')'; }
+function fit(){ if(window.FLEET_FIT&&FLEET_FIT.apply){ FLEET_FIT.apply(); return; } var s=Math.min(_vvW()/VW,_vvH()/VH); $('stage').style.transform='translateZ(0) scale('+s+')'; }
 window.addEventListener('resize',fit);
 if(window.visualViewport){ window.visualViewport.addEventListener('resize',fit); window.visualViewport.addEventListener('scroll',fit); }
 
@@ -1685,6 +2006,7 @@ tap('how-back',function(){
 tap('b-set',function(){ show('s-set'); });
 tap('set-back',function(){ show('s-title'); });
 if(window.SWS_IN_TWA){ var bx=document.getElementById('b-exit'); if(bx) bx.style.display='none'; }   /* the Play app has no arcade to go back to */
+tap('b-pause',function(){ pauseToTitle(); });
 tap('b-exit',function(){ if(window.SWS_EXIT) SWS_EXIT(); });
 tap('over-retry',function(){ if(!G) return; G.phase='play';
   for(var i=0;i<players.length;i++){ players[i].lives=3; players[i].dead=false; }
@@ -1694,27 +2016,34 @@ tap('over-share',function(){ shareRun(); });
 tap('over-back',function(){ $('over-retry').style.display='flex'; show('s-title'); });
 $('tg-sound').addEventListener('click',function(){ SET.sound=!SET.sound; this.classList.toggle('on',SET.sound); saveSet(); sfx('ui'); });
 $('tg-sound').classList.toggle('on',SET.sound);
+$('tg-fps').addEventListener('click',function(){ SET.fps=!SET.fps; this.classList.toggle('on',SET.fps); saveSet(); sfx('ui'); });
+$('tg-fps').classList.toggle('on',SET.fps);
+/* every sound once, in order, each named as it plays */
+var REEL=[['ui','Button'],['jump','Jump'],['shoot','Blow a bubble'],['trap','Critter caught'],['pop','Pop'],['chain','Pop in a row'],['collect','Treasure'],['angry','Breaks out'],['hurt','Hurt'],['clear','Room cleared'],['over','Run over']], reelT=0;
+tap('b-reel',function(){ var el=$('reel'), i=0; clearTimeout(reelT); el.hidden=false; el.innerHTML='';
+  if(!SET.sound){ el.innerHTML='<span>Sound is off</span>'; return; }
+  for(var k=0;k<REEL.length;k++){ var s=document.createElement('span'); s.textContent=REEL[k][1]; el.appendChild(s); }
+  (function next(){ var c=el.children; for(var j=0;j<c.length;j++) c[j].className=j===i?'now':''; if(i>=REEL.length||curScreen!=='s-set') return; sfx(REEL[i][0]); i++; reelT=setTimeout(next,1100); })(); });
 
 cv=$('game'); ctx=cv.getContext('2d');
-(function(){ var d=Math.min(2,window.devicePixelRatio||1);
-  cv.width=VW*d; cv.height=VH*d; ctx.setTransform(d,0,0,d,0,0); DPRC=d; })();
-try{ ctx.imageSmoothingQuality='high'; }catch(e){}
+sizeCanvas();
 artLoad('hero'); artLoad('fx'); artLoad('items'); artWorld(0);
 FX=(VW-COLS*TILE)/2;
 fit();
 seedStars(0);
 G=null; render=render; // initial paint below
-(function idle(){ if(curScreen==='s-title'&&!running){ var keep=G; G=null;
-  var W=WORLDS[0]; ctx.clearRect(0,0,VW,VH);
+(function idle(){ if(curScreen==='s-over'&&!running) drawOver(); else if(curScreen==='s-title'&&!running&&!(G&&G.paused)){ var keep=G; G=null;
+  var W=WORLDS[0]; ctx.clearRect(0,0,SW,VH);
   var bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,'#0d1730'); bg.addColorStop(1,'#05070f');
-  ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH); G=keep; }
+  ctx.fillStyle=bg; ctx.fillRect(0,0,SW,VH); G=keep; }
   requestAnimationFrame(idle); })();
-$('buildstamp').textContent='Bubblenaut '+BUILD+' · best '+BEST;
+$('buildstamp').textContent='Bubblenaut '+BUILD+', best '+BEST;
 syncResume();
 $('b-2p').style.display=TOUCH?'none':'flex';
 
 /* test rig (headless suite + console) */
 try{ window.__bn={
+  get view(){ return {VX:VX,VY:VY,SW:SW,VH:VH,side:SIDE,zoom:ZM,top:RT,bottom:RB}; }, get teach(){ return {cur:TE.cur,known:TAUGHT.slice()}; },
   get state(){ return { screen:curScreen, running:running, level:G?G.level:-1, world:G?G.world:-1,
     phase:G?G.phase:null, score:G?G.score:0, treasures:G?G.treasures:0,
     players:players.map(function(p){return {x:Math.round(p.x),y:Math.round(p.y),lives:p.lives,dead:p.dead};}),
@@ -1744,7 +2073,7 @@ try{ window.__bn={
 })();
 </script>
 <script>/* fleet feedback fab ; never in the Play app (the form sends to our server) */addEventListener('load',function(){if(window.SWS_IN_TWA)return;var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'bubblenaut',surface:'satellite'});};document.head.appendChild(s);});</script>
-<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION. Not inside the portal's frame */(function(){ var framed=true; try{ framed=window.self!==window.top; }catch(e){} if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261209a').catch(function(){}); }catch(e){} } })();</script>
+<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION. Not inside the portal's frame */(function(){ var framed=true; try{ framed=window.self!==window.top; }catch(e){} if(!framed&&'serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261228a').catch(function(){}); }catch(e){} } })();</script>
 <!-- FLEET-PLAY dec03 v1: one big Play. The title keeps its Play button (and the way back to the
      arcade); every other choice sits one tap down behind More. Config is the line below. -->
 <style>
@@ -1764,7 +2093,7 @@ try{ window.__bn={
 .ff-drawer>*{flex:1 1 40%!important;min-height:72px;margin:0!important;width:auto!important}
 </style>
 <script>
-window.FLEET_PLAY={play:'b-play',how:'b-how',keep:['b-resume'],key:'bubblenaut',hint:{top:150,text:'Slide a thumb on the left half to walk.'}};
+window.FLEET_PLAY={play:'b-play',how:'b-how',keep:['b-resume'],key:'bubblenaut',more:'More'};
 (function(){
   function go(){
     var C=window.FLEET_PLAY; if(!C) return;
@@ -1801,7 +2130,7 @@ window.FLEET_PLAY={play:'b-play',how:'b-how',keep:['b-resume'],key:'bubblenaut',
       if(first&&kids.length>1&&!grows){ var sp1=document.createElement('div'), sp2=document.createElement('div');
         sp1.className=sp2.className='ff-sp'; T.insertBefore(sp1,first); T.appendChild(sp2); }
     }
-    more.addEventListener('click',function(e){ e.stopPropagation(); dr.hidden=!dr.hidden; more.textContent=dr.hidden?L:'✕  Close'; more.setAttribute('aria-expanded',String(!dr.hidden));
+    more.addEventListener('click',function(e){ e.stopPropagation(); dr.hidden=!dr.hidden; more.textContent=dr.hidden?L:'Close'; more.setAttribute('aria-expanded',String(!dr.hidden));
       /* a centred title that the open drawer overflows would clip its top: let it scroll from the top instead */
       for(var el=bar.parentNode; el; el=el.parentNode){
         if(dr.hidden){ if(el.__ffj!=null){ el.style.justifyContent=el.__ffj; el.style.overflowY=el.__ffo; el.__ffj=null; } }
