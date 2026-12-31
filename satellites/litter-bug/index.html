@@ -24,9 +24,11 @@
   --bg:#0b0d10; --panel:#141920; --line:#28323d; --ink:#e6ecf2; --dim:#8fa0b2;
   --shine:#e8c46a; --grub:#6fd08c; --rust:#c4703e; --bad:#c4543e;
 }
+@font-face{font-family:"Barlow Condensed";src:url(assets/fonts/barlow-condensed-600.woff2) format("woff2");font-weight:400 700;font-display:block}
+@font-face{font-family:"Barlow Condensed";src:url(assets/fonts/barlow-condensed-black.woff2) format("woff2");font-weight:800 900;font-display:block}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
-  font-family:"Trebuchet MS","Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;
   color:var(--ink);user-select:none;-webkit-user-select:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(120% 80% at 50% 0%,#161d26 0%,#080a0d 70%,#000 100%)}
@@ -428,72 +430,251 @@ h1.logo{font-size:46px;line-height:1;color:var(--grub);font-weight:800;letter-sp
 /* the grub is alive: its antennae twitch once every couple of seconds. On a still heap that is the
    one thing that moves, so a patient eye finds it even when its tone has walked into the junk. */
 @keyframes lbtw{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(-9deg)}91%{transform:rotate(6deg)}}
+
+/* ==================== THE ALLEY (2026-12-29): one canvas over the whole phone, plates laid on it ====================
+   The old rooms still live in the 540 stage; it floats over the same alley with the light turned down. */
+:root{--tag-teal:url(assets/alley/tag-teal-cfcf77f8.webp);--tag-tin:url(assets/alley/tag-tin-3b6d5681.webp);--tag-dark:url(assets/alley/tag-dark-9293adec.webp);--wide-amber:url(assets/alley/wide-amber-c84b089c.webp);--wide-teal:url(assets/alley/wide-teal-aee374d4.webp);--wide-tin:url(assets/alley/wide-tin-31420af3.webp)}
+#wrap{background:none;pointer-events:none;z-index:3}
+#wrap-bg,#bg-far,#bg-scrim{display:none}
+#stage{background:none;box-shadow:none;overflow:visible}
+#stage .screen{pointer-events:auto}
+button{font-family:inherit}
+#alley{position:fixed;left:0;top:0;z-index:0;touch-action:none;display:block}
+#alley-ui{position:fixed;inset:0;z-index:4;pointer-events:none}
+#alley-ui .screen{pointer-events:none}
+#alley-ui button{pointer-events:auto;touch-action:manipulation}
+.plate{border:0;background:var(--tag-tin) center/100% 100% no-repeat;color:#1b1612;font-weight:900;letter-spacing:.03em;text-transform:uppercase;
+  min-height:52px;font-size:1.18rem;line-height:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px 4px;text-shadow:0 1px 0 #ffffff55;
+  filter:drop-shadow(0 5px 6px #000b);transition:transform .15s cubic-bezier(.2,1.9,.4,1)}
+.plate:active{transform:scale(.93);transition-duration:.05s}
+.plate small{font-size:.8rem;font-weight:700;letter-spacing:.02em;text-transform:none;opacity:.86;margin-top:2px}
+.plate.teal{background-image:var(--tag-teal)} .plate.dark{background-image:var(--tag-dark);color:#f3ead6;text-shadow:0 1px 2px #000}
+.plate.amber{background-image:var(--wide-amber)} .plate.wteal{background-image:var(--wide-teal)}
+.ah-dock{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0 auto;width:min(94vw,400px);display:flex;flex-direction:column;gap:8px}
+.ah-row{display:flex;gap:8px} .ah-row>*{flex:1;min-width:0} .ah-cell{position:relative;display:flex} .ah-cell>.plate{flex:1}
+#b-scav,#b-more{min-height:86px;font-size:2.5rem} #b-scav small,#b-more small{font-size:.95rem}
+#b-mint{min-height:66px;font-size:1.6rem}
+#home-bug{left:6px;right:auto;bottom:8px;width:54px;z-index:2;filter:drop-shadow(0 3px 3px #0008)} #home-bug svg{display:block}
+#home-bug:not(:empty)+.plate{padding-left:52px;padding-right:12px;font-size:1.06rem}
+.ah-corner{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));min-height:48px;min-width:104px;font-size:1rem}
+#b-exit,#b-leave{left:10px} #b-snd{right:10px}
+#b-snd.off{color:#c9a9a0;text-decoration:line-through}
+.ah-stamp{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:.75rem;text-align:center;color:#9a8f80}
+#a-line{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);z-index:5;pointer-events:none;width:max-content;max-width:92vw;text-align:center;
+  font-weight:900;font-size:1.5rem;line-height:1.1;color:#ffe2ad;text-shadow:0 2px 3px #000,0 0 14px #000,0 0 3px #000;opacity:0;transition:opacity .25s,transform .25s}
+#a-line.on{opacity:1;transform:translate(-50%,0)}
+.al-home #a-line,.al-after #a-line{bottom:calc(262px + env(safe-area-inset-bottom,0px))}
+.al-fresh.al-home #a-line{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+#a-clock{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:5;min-width:74px;height:52px;display:none;align-items:center;justify-content:center;pointer-events:none;
+  background:var(--tag-dark) center/100% 100% no-repeat;color:#ffd58c;font-weight:900;font-size:1.7rem;padding-bottom:3px;text-shadow:0 1px 2px #000}
+.al-clock #a-clock{display:flex}
+.al-dig #s-dig .after,.al-make #s-dig .after,.al-home #s-dig{display:none}
+.al-after #b-leave{display:none}
+.al-fresh #s-home .ah-row,.al-fresh #b-exit,.al-fresh .ah-stamp,.al-fresh #b-mint{display:none}
+/* what was made: an enamel plate with its name, up on the wall over the bug */
+#a-plaque{position:absolute;left:0;right:0;top:0;padding:calc(20px + env(safe-area-inset-top,0px)) 14px 60px;background:linear-gradient(#07090de0 40%,#07090d00);text-align:center;opacity:0;transform:translateY(-24px);transition:opacity .3s,transform .45s cubic-bezier(.2,1.6,.4,1)}
+#a-plaque.on,.al-fail #a-plaque{opacity:1;transform:none}
+.al-fail #a-plaque .mintstage{display:block;margin:0 auto} #a-plaque .mintstage{display:none}
+#m-name{font-weight:900;font-size:2.7rem;line-height:.95;color:#ffe6b8;text-shadow:0 3px 0 #2a1508,0 0 22px #000,0 2px 6px #000;margin-top:0;text-wrap:balance}
+#m-species{color:#d8c7a8;font-size:1.05rem;font-style:normal;text-shadow:0 1px 3px #000}
+#m-lore{font-size:1.1rem;line-height:1.25;text-shadow:0 1px 3px #000,0 0 10px #000;margin-top:0;padding:0 10px}
+#m-grow{font-size:.9rem!important;color:#c5bba8;text-shadow:0 1px 3px #000}
+#m-kicker{color:#ffc777;font-size:1rem!important;font-weight:900;text-shadow:0 1px 3px #000}
+#a-plaque .mintwrap{gap:6px;margin-top:4px!important} #a-plaque .marks{display:none} .al-fail #a-plaque .marks{display:flex}
+#a-plaque .mark{background:#0c0e12cc;font-size:.75rem}
+#m-grade{background:var(--tag-dark) center/100% 100% no-repeat!important;border:0!important;border-radius:0;box-shadow:none!important;min-width:148px;height:44px;padding:0 24px 2px;display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem;letter-spacing:.12em;text-shadow:0 1px 2px #000;filter:drop-shadow(0 3px 4px #000a) brightness(1.12)}
+#b-mint-keep{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0 auto;width:min(94vw,400px);min-height:86px;font-size:2rem;opacity:0;pointer-events:none!important;transition:opacity .25s}
+.al-show #b-mint-keep,.al-fail #b-mint-keep{opacity:1;pointer-events:auto!important}
+#a-logo{position:absolute;left:0;right:0;top:120px;text-align:center;display:none} .al-fail #a-logo{display:block}
+/* lying down: the wall and floor keep the left, the plates hang in a column on the right, where the thumb is */
+.lying #s-home .ah-dock,.lying #s-dig .ah-dock{left:auto;right:calc(10px + env(safe-area-inset-right,0px));margin:0;width:276px;bottom:10px}
+.lying #b-scav,.lying #b-more{min-height:72px;font-size:2.2rem} .lying #b-scav small{font-size:.85rem}
+.lying .ah-row .plate{padding:0 12px 3px;font-size:1.05rem} .lying #home-bug{display:none} .lying #home-bug:not(:empty)+.plate{padding:0 12px 3px;font-size:1.05rem}
+.lying #b-mint{min-height:54px;font-size:1.35rem}
+.lying #b-snd{right:auto;left:122px} .lying.al-dig #a-clock{right:84px}
+.lying #a-line{bottom:14px;font-size:1.35rem}
+.lying.al-home #a-line,.lying.al-after #a-line,.lying.al-fresh.al-home #a-line{left:34%;bottom:16px}
+.lying.al-fresh.al-home #a-line{left:auto;right:10px;width:276px;transform:none;bottom:94px}
+.lying .ah-stamp{left:10px;right:auto;bottom:10px}
+.lying #a-plaque{left:auto;right:0;width:44vw;bottom:0;padding:16px 18px 0 40px;background:linear-gradient(90deg,#07090d00,#07090ddc 26%)} .lying #m-name{font-size:2.1rem} .lying #m-lore{font-size:1rem;padding:0} .lying #m-grow{display:none}
+.lying #b-mint-keep{left:auto;right:14px;margin:0;width:36vw;min-height:68px;font-size:1.5rem;bottom:12px}
+/* ---- the other rooms of the alley (rooms.js): words and buttons over the painted shelf, wall and dumpster ---- */
+.al-room #stage .screen.on{opacity:0;pointer-events:none!important} .al-room #stage .screen.on *{pointer-events:none!important}
+/* what was made hangs over it as a piece of cardboard on two nails */
+body:not(.al-fail) #a-plaque{left:50%;right:auto;width:min(396px,97vw);margin-left:calc(min(396px,97vw)/-2);top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;padding:24px 34px 26px;background:var(--sign) center/100% 100% no-repeat;transform:translateY(-120%) rotate(-5deg);transition:opacity .12s,transform .5s cubic-bezier(.3,1.45,.5,1);filter:drop-shadow(0 12px 14px #000c)}
+body:not(.al-fail) #a-plaque.on{transform:rotate(-1deg)}
+body:not(.al-fail) #m-kicker{color:#8a3a14;text-shadow:none;line-height:1} body:not(.al-fail) #m-name{color:#2a180b;text-shadow:none;font-size:2.5rem} body:not(.al-fail) #m-species{color:#5a3714;text-shadow:none;font-size:1rem} body:not(.al-fail) #m-lore{color:#3a220e;text-shadow:none;font-size:1.05rem;line-height:1.15;padding:0;text-wrap:balance} body:not(.al-fail) #m-grow{color:#5a3714;text-shadow:none}
+body:not(.al-fail) #a-plaque .mintwrap{gap:3px}
+.lying:not(.al-fail) #a-plaque{left:auto;right:12px;width:43vw;margin:0} .lying:not(.al-fail) #m-name{font-size:2rem} .lying:not(.al-fail) #m-lore{font-size:.98rem}
+#rooms{position:fixed;left:0;top:0;width:0;height:0;z-index:4;transform-origin:0 0;pointer-events:none;color:#1b1612;font-weight:700;line-height:1.1;user-select:none;-webkit-user-select:none}
+#rooms *{box-sizing:border-box} #rooms>*{position:absolute} #rooms button{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
+#rooms .rb{min-width:0;min-height:0;padding:0 8px 4px;margin:0;font-size:21px;line-height:1}
+#rooms .rcap{background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #000a);transition:transform .08s} #rooms .rcap:active{transform:scale(.9)} #rooms .rcap canvas{width:64px;height:40px;position:absolute;left:0;top:8px}
+#rooms .rcap i{position:absolute;left:32px;top:28px;width:13px;height:13px;border:solid #241206;border-width:0 5px 5px 0} #rooms .rcap .r{transform:translate(-9px,-7px) rotate(-45deg)} #rooms .rcap .l{transform:translate(-4px,-7px) rotate(135deg)}
+#rooms .rnum{display:flex;align-items:center;justify-content:center;color:#e9e4d6;font-size:20px;font-weight:900;text-shadow:0 2px 3px #000,0 0 6px #000}
+#rooms .rcard{background:center/100% 100% no-repeat;border:0;padding:4px 20px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#2a180b;filter:drop-shadow(0 5px 6px #000a)}
+#rooms .rcard b{font-size:23px;font-weight:900;line-height:1} #rooms .rcard span{font-size:16px;font-weight:700} #rooms .rcard em{font-style:normal;font-weight:900} button.rcard:active{filter:brightness(.9)!important}
+#rooms .sign{padding:12px 34px} #rooms .sign b{font-size:28px;margin-bottom:6px} #rooms .sign span{font-size:19px;line-height:1.15}
+#r-shade{left:-900px;top:-900px;width:3000px;height:3000px;background:#05070ab8;pointer-events:auto}
+#rooms .tally{background:center/100% 100% no-repeat;padding:58px 34px 40px;filter:drop-shadow(0 14px 18px #000c);color:#2a180b;pointer-events:auto;display:flex;flex-direction:column;justify-content:space-between} #rooms .tally.s{padding:44px 44px 48px}
+.tg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 4px;text-align:center;font-size:15px;font-weight:800} .s .tg{grid-template-columns:repeat(7,1fr)} .tg b{display:block;font-size:26px;font-weight:900;line-height:1} .tg .no{opacity:.6}
+.tf{display:flex;justify-content:space-between;font-size:16px;border-top:2px dashed #7a4d2488;border-bottom:2px dashed #7a4d2488;padding:7px 0} .tf b{font-weight:900} .tl{font-size:16px;font-weight:900}
+.tb{display:flex;gap:8px} .tb button{flex:1;min-height:50px;border:2px solid #6b421f;border-radius:7px 9px 6px 10px;background:#0000;color:#2a180b;font-size:18px;font-weight:900;padding:0 2px;line-height:1} .tb small{display:block;font-size:14px;font-weight:700} .tb .on{background:#33200f;color:#ffe0a6;border-color:#33200f}
+#rooms .rtag{transform-origin:50% 0;filter:drop-shadow(0 10px 12px #000b);pointer-events:auto;cursor:pointer;perspective:1100px} .rstr{pointer-events:none;overflow:visible}
+.sway{width:100%;height:100%;transform-origin:50% 6px;animation:sway 5.2s ease-in-out infinite} @keyframes sway{0%,100%{transform:rotate(-.7deg)}50%{transform:rotate(.8deg)}}
+.turn{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,1.35,.5,1)} .turn.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;background:center/100% 100% no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:44px 34px 18px;color:#2a180b;text-align:center;overflow:hidden} .face.bk{transform:rotateY(180deg)}
+.k1{font-size:31px;font-weight:900;line-height:.95;text-wrap:balance} .k1.sm{font-size:23px;margin-bottom:4px} .k2{font-size:16px;font-weight:700;color:#5a3714;margin-top:2px}
+.kt{position:absolute;right:24px;top:22px;border:3px solid;border-radius:5px;padding:1px 8px 2px;font-size:17px;font-weight:900;transform:rotate(7deg);opacity:.86;mix-blend-mode:multiply}
+.kn{display:flex;justify-content:space-between;margin:8px 0 7px;border-top:2px dashed #7a4d2488;border-bottom:2px dashed #7a4d2488;padding:5px 6px} .kn span{font-size:14px;font-weight:700} .kn b{display:block;font-size:25px;font-weight:900;line-height:.95}
+.k3{font-size:15.5px;line-height:1.16;text-align:left;margin-bottom:4px} .k3 b{font-weight:900} .k4{font-size:16px;line-height:1.15;margin-top:6px;color:#4a2b10;text-wrap:balance}
+.fit{transform-origin:0 0} .rows{text-align:left;font-size:14.5px;line-height:1.12} .rows div{display:flex;gap:8px;border-bottom:1px solid #7a4d2455;padding:2.5px 0} .rows b{flex:0 0 84px;font-weight:900} .rows span{flex:1} .k5{font-size:13px;margin-top:6px;color:#5a3714}
+#rooms .chalk{color:#e9e4d6;font-size:44px;font-weight:900;text-align:center;line-height:1;text-shadow:0 0 1px #e9e4d6,0 2px 6px #000a;opacity:.9;letter-spacing:.02em}
+#rooms .rnote{background:center/100% 100% no-repeat;border:0;padding:12px 18px 8px 10px;display:flex;align-items:center;text-align:left;color:#1d2430;filter:drop-shadow(0 7px 7px #0009);transition:transform .1s,filter .1s} #rooms .rnote:active{filter:brightness(.88)} #rooms .rnote.off{transform:translateY(16px) rotate(5deg) scale(1.03)!important;transition:transform .18s}
+.rnote canvas{width:104px;height:104px;flex:none;margin:-6px 0} .nt{flex:1;padding-left:4px;display:flex;flex-direction:column} .nt b{font-size:25px;font-weight:900;line-height:.95} .nt span{font-size:16px;font-weight:700;line-height:1.08;margin:3px 0} .nt i{font-style:normal;font-size:16px;font-weight:900;color:#8a3a14}
+.rnote em{position:absolute;right:10px;bottom:10px;font-style:normal;font-size:17px;font-weight:900;color:#a62c12;border:3px solid;border-radius:5px;padding:0 7px 1px;transform:rotate(-8deg);opacity:.85}
+#rooms .week2{color:#e9e4d6;text-align:center;font-size:16px;text-shadow:0 1px 4px #000,0 0 8px #000} .wk{display:flex;justify-content:center;gap:9px;margin-bottom:5px} .wk span{width:28px;height:28px;border:2.5px solid #e9e4d6a0;border-radius:52% 46% 55% 48%;display:grid;place-items:center;font-weight:900;font-size:16px} .wk .on{background:#e9e4d6;color:#231913;text-shadow:none} .wk .now{border-color:#ffb347;color:#ffb347} .wk .on.now{background:#ffb347;color:#231913}
+#rooms .tin{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#231a10;padding:4px 12px;text-shadow:0 1px 0 #fff5} #rooms .tin b{font-size:24px;font-weight:900;line-height:1} #rooms .tin>span{font-size:16px;font-weight:700;margin-top:3px}
+#rooms .me{background:var(--wide-tin) center/100% 100% no-repeat;filter:drop-shadow(0 4px 5px #000b)} #rooms .me b{font-size:20px} #rooms .me>span{font-size:15px;margin-top:1px}
+#rooms .fr{align-items:flex-start;text-align:left;padding-right:126px} .fl b{display:block} .fl div{display:flex;align-items:center;gap:5px;margin:5px 0;font-size:16px} .fl .py{font-size:19px;font-weight:900;color:#7a3410} .ty{color:#120c08;border-radius:4px;padding:1px 7px 2px;font-size:14.5px;font-weight:900;text-shadow:none;border:1px solid #0005} .lv{white-space:nowrap}
+.hp{position:relative;flex:none;width:206px;max-width:100%;height:19px;margin-top:4px;background:#1c1510;border-radius:4px;box-shadow:inset 0 2px 3px #000,0 1px 0 #fff6;overflow:hidden} .hp i{position:absolute;left:2px;top:2px;bottom:2px;max-width:calc(100% - 4px);border-radius:3px;background:#4fae5c;transition:width .25s} .hp .mid{background:#e0a02c} .hp .low{background:#d2452a} .hp em{position:absolute;inset:0;font-style:normal;color:#fff8e6;font-size:14.5px;font-weight:900;line-height:19px;text-shadow:0 1px 2px #000}
+.te{font-size:17px;line-height:1.14} #rooms .te b{font-size:18px} .te .coach{display:block} .te small{display:block;font-size:14.5px;color:#5a3714;margin-bottom:3px}
+#rooms .mvb{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;gap:2px;padding:2px 8px 5px} .mv1{display:flex;align-items:center;gap:6px;line-height:1} .mv1 u{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 2px #1b1612;flex:none} .mvb small{font-size:14.5px;font-weight:700;line-height:1.05;margin:0;opacity:1;letter-spacing:0;text-transform:none} .mvb .su{color:#0b5227;font-weight:900} .mvb .re{color:#8c2a10;font-weight:900} #rooms .wait{filter:brightness(.62)}
+#rooms .rover{background:center/100% 100% no-repeat;padding:54px 40px 96px;text-align:center;color:#2a180b;filter:drop-shadow(0 12px 14px #000c);animation:drop .38s cubic-bezier(.3,1.5,.5,1)} @keyframes drop{from{transform:translateY(-60px) rotate(-5deg)}} .o1{font-size:40px;font-weight:900;line-height:.95} .o2{font-size:18px;line-height:1.18;margin-top:6px} .o3{font-size:18px;font-weight:900;margin-top:4px;color:#1d6638}
+@media (prefers-reduced-motion:reduce){.sway,#rooms .rover{animation:none} .turn{transition:none}}
+/* the old rooms wear the same plates */
+.btn{border:0;border-radius:0;background:var(--wide-tin) center/100% 100% no-repeat;color:#1b1612;font-weight:900;font-size:23px;letter-spacing:.02em;filter:drop-shadow(0 5px 6px #000b)}
+.btn.primary,.btn.gold{background:var(--wide-amber) center/100% 100% no-repeat;color:#1b1612;box-shadow:none}
+.btn.ghost{background:var(--wide-teal) center/100% 100% no-repeat;color:#14201f}
+.hud{background:#0b0e12d9;border-bottom-color:#ffb3472e}
+#stage.wide #s-how .pad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr;column-gap:44px;padding:12px 44px}
+#stage.wide #s-how .dirh{grid-column:1/3;text-align:center;font-size:32px} #stage.wide #s-how .dsec{margin-top:10px;max-width:none} #stage.wide #s-how .dtxt,#stage.wide #s-how .dlist li{font-size:17px;line-height:1.35;margin-top:5px;margin-bottom:0}
+#stage.wide #s-how .dsec:nth-of-type(4){grid-row:3/5} #stage.wide #s-how .stack{grid-column:2;grid-row:4;margin:8px 0 0!important;max-width:none;gap:4px} #stage.wide #s-how .btn{min-height:56px} #stage.wide #s-how .reelname{min-height:20px;font-size:16px;line-height:20px}
+#s-dex .gcell .gl,#s-dex .fladder .gcell .gl,#s-dex .fladder .gcell .gn small{font-size:15px;letter-spacing:0} #s-dex .gcell .gn,#s-dex .fladder .gcell .gn{font-size:21px} #s-dex .card .nm{font-size:16px} #s-dex .card .gr{font-size:15px;letter-spacing:.3px}
+#s-dex .card{padding:4px 5px 9px;background:radial-gradient(circle at 50% 34%,#5a4128 0%,#2b2622 46%,#14181e 86%)} #s-dex .card svg{display:block;width:100%;height:auto;margin:-6px 0 -8px}
+#s-dex .dexchips .chip{min-width:78px;font-size:15px}
+#stage.wide #s-dex .hud{display:none} #stage.wide #s-dex .pad{display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:18px;padding:12px 18px;overflow:hidden}
+#stage.wide #s-dex .pad>*{grid-column:1;min-width:0} #stage.wide #s-dex .dexgrid{grid-column:2;grid-row:1/6;grid-template-columns:repeat(4,1fr);align-content:start;overflow-y:auto;margin-top:0;height:416px} #stage.wide #s-dex .gladder{margin-top:0} #stage.wide #s-dex .dexsort button,#stage.wide #s-dex .dexchips .chip{min-height:58px} #stage.wide #s-dex .dexchips{min-height:62px} #stage.wide #s-dex .dexchips .chip{min-width:72px;padding:0 6px} #stage.wide #s-dex .stack{align-self:end;margin:0!important}
+.dirh{font-weight:900;font-size:40px;color:#ffc777} .dlab{font-weight:900;color:#8fd6cd} .dtxt,.dlist li{font-size:20px;line-height:1.35}
+.reelname{min-height:26px;color:#ffc777;font-size:18px;text-align:center}
+
+/* ── the four jobs and the end of a shift, in the alley ── */
+#jobbg{position:fixed;inset:0;z-index:0;display:none;background:#1C222B center/cover no-repeat;pointer-events:none}
+.job #jobbg{display:block} .job #wrap,.job #stage,.job .screen.on{background:none!important} .job #wrap-bg{display:none} .job #stage{box-shadow:none;border:0}
+.job #s-play .hud{background:var(--wide-tin) center/100% 100% no-repeat;border:0;width:auto;margin:12px 14px 0;padding:0 34px;height:78px;box-sizing:border-box;filter:drop-shadow(0 8px 8px #000a)}
+.job #s-play .hud .l{color:#2b2f33;font-weight:800;letter-spacing:1px;text-shadow:0 1px 0 #ffffff80;font-size:17px} .job #s-play .hud .l b{color:#7a2a12;font-size:25px;margin-left:5px}
+.job .field{background:none;border:0;border-radius:0;overflow:visible}
+.job #s-play .btn.gold,.job #s-done .btn{background:var(--wide-amber) center/100% 100% no-repeat;border:0;box-shadow:none;color:#2a1606;text-shadow:0 1px 0 #ffe9b880;filter:drop-shadow(0 9px 8px #000a);font-size:25px;height:92px;letter-spacing:2px}
+.job #s-done .btn{font-size:20px;height:84px} .job #s-done .btn.primary{background-image:var(--wide-teal);color:#06201e;text-shadow:0 1px 0 #ffffff50} .job #s-done .btn.ghost{background-image:var(--wide-tin);color:#2b2f33;text-shadow:0 1px 0 #ffffff80}
+.job #s-play .btn:active,.job #s-done .btn:active{transform:scale(.95)}
+.job .bin{background:none;border:0;overflow:visible;min-height:128px;gap:0;justify-content:flex-end;filter:none} .jbin{display:block;width:112px;height:104px;background:center bottom/contain no-repeat;filter:drop-shadow(0 10px 8px #000b);transform-origin:50% 100%}
+.job .bin>div{color:#2b1a0c!important;background:var(--jstrip) center/100% 100% no-repeat;padding:8px 18px 7px;font-size:17px;letter-spacing:1px;margin-top:-16px;position:relative;z-index:1;min-width:70px;text-align:center}
+.job .falling{padding:0;justify-content:flex-start;filter:drop-shadow(0 12px 8px #000a);transition:filter .12s} .job .falling .flab{color:#2b1a0c!important;text-shadow:none;background:var(--jstrip) center/100% 100% no-repeat;padding:6px 12px 5px;font-size:15px;margin-top:-6px;white-space:nowrap}
+.job .falling.active{background:none;box-shadow:none;filter:drop-shadow(0 0 3px #fff6d8) drop-shadow(0 0 12px #FFB347) drop-shadow(0 12px 8px #000a) brightness(1.1)}
+.job .fieldchip,.job .pryhint{background:var(--jstrip) center/100% 100% no-repeat;border:0;border-radius:0;color:#2b1a0c;text-shadow:none;padding:12px 24px;font-size:17px;letter-spacing:.5px;min-height:0;filter:drop-shadow(0 5px 5px #0009)}
+.job #s-play .hud .l:first-child{min-width:0} .job .pileitem{filter:drop-shadow(0 7px 5px #000b)} .job .pryshelf{height:86px;bottom:10px} .job .pryshelf img{margin:0 -7px;filter:drop-shadow(0 8px 5px #000b)}
+.job .prylid{width:400px;height:400px;margin-top:6px}
+@keyframes jwig{0%,82%,100%{transform:none}86%{transform:rotate(-7deg)}90%{transform:rotate(6deg) translateY(-2px)}95%{transform:rotate(-3deg)}}
+.job #s-done .pad{gap:0;justify-content:center} #d-hero{display:none} .job #d-hero{display:block;height:190px;margin-bottom:-26px;position:relative;z-index:2;pointer-events:none} #d-hero img{height:100%;display:block;filter:drop-shadow(0 14px 10px #000c)} #d-hero .hop{animation:dhop 1.5s cubic-bezier(.4,0,.5,1) infinite;transform-origin:50% 100%}
+@keyframes dhop{0%,58%,100%{transform:none}66%{transform:scale(1.1,.88)}78%{transform:translateY(-22px) scale(.94,1.08)}90%{transform:scale(1.08,.92)}}
+.job .jd-tag{background:var(--jtag) center/100% 100% no-repeat;width:500px;box-sizing:border-box;padding:70px 58px 44px;color:#2a180b;text-align:center;filter:drop-shadow(0 16px 14px #000b)}
+.job .jd-tag .dirh,.job .jd-tag .dim,.job .jd-tag .weekhead{color:#3a2412!important;text-shadow:none} .job .jd-tag #d-shine{color:#a8380f!important;margin-top:4px!important;line-height:1.05;text-shadow:0 2px 0 #ffe2b0} .job .jd-tag .dirh{font-size:27px} .job .jd-tag .dim{font-size:19px;line-height:1.35;font-weight:700}
+.job .jd-tag .week .wd{background:#2a180b14;border-color:#2a180b40} .job .jd-tag .week .wd .wl{color:#3a2412!important} .job .jd-tag .week .wd .wm{border-color:#2a180b88} .job .jd-tag .week .wd.today{border-color:#a8380f;background:#ffe2b050} .job .jd-tag .week .wd.on .wm{background:#2f8f86;box-shadow:none}
+.toast{background:url(assets/alley/p-strip-3f93cf23.webp) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;color:#2b1a0c!important;box-shadow:none!important;padding:16px 30px!important;font-size:17px;font-weight:800;filter:drop-shadow(0 7px 7px #000b)}
+.job .puff{-webkit-mask:radial-gradient(circle,#000 12%,#0008 40%,transparent 70%);mask:radial-gradient(circle,#000 12%,#0008 40%,transparent 70%)}
+@media(orientation:landscape){#stage:not(.wide) .toast{font-size:38px!important;padding:32px 60px!important}}
+/* how to play is a sheet of cardboard hung in the alley */
+#s-how .pad{background:linear-gradient(#ffdf9c12,#2a100022),var(--jtag) center/100% 100% no-repeat;filter:drop-shadow(0 18px 16px #000b);padding:104px 52px 40px;margin:14px 10px;box-sizing:border-box;flex:none;width:auto}
+#s-how .dirh{color:#7a2a12!important;text-shadow:0 1px 0 #ffe2b080;background:none} #s-how .dlab{color:#14594f!important;font-size:17px;text-shadow:none} #s-how .dtxt,#s-how .dlist li,#s-how .dim{color:#2a180b!important;text-shadow:none;font-weight:700} #s-how .dim a{color:#7a2a12!important} #s-how .dlist li:before{background:#7a2a12!important} #s-how .reelname{color:#7a2a12!important;text-shadow:none}
+#stage.wide #s-how .pad{padding:40px 62px 30px;margin:0 6px;min-height:0;max-height:none;grid-template-rows:auto auto 1fr auto;column-gap:56px}
+#stage.wide #s-how .dirh{grid-column:1;grid-row:1;font-size:30px;margin:0;text-align:left}
+#stage.wide #s-how .dsec:nth-of-type(2){grid-column:1;grid-row:2;margin-top:4px} #stage.wide #s-how .dsec:nth-of-type(4){grid-column:1;grid-row:3/5;margin-top:8px}
+#stage.wide #s-how .dsec:nth-of-type(3){grid-column:2;grid-row:1/3;margin-top:8px} #stage.wide #s-how .dsec:nth-of-type(5){grid-column:2;grid-row:3;margin-top:4px}
+#stage.wide #s-how .stack{grid-column:2;grid-row:4;margin:6px 0 0!important} #stage.wide #s-how .btn{font-size:19px;white-space:nowrap;min-height:58px} #stage.wide #s-how .reelname{min-height:8px;line-height:1.1}
+#stage.wide #s-how .dtxt,#stage.wide #s-how .dlist li{font-size:16px;line-height:1.28;margin-top:3px}
+#stage.wide #s-play .hud{height:62px;margin:6px auto 0;width:640px;padding:0 46px} .wide #s-play .pad{flex-direction:row;gap:14px;padding:0 14px 8px!important;min-height:0;align-items:stretch} .wide #s-play .field{margin-top:6px;min-width:0} .wide #p-controls{flex:none;width:230px;display:flex;flex-direction:column;justify-content:center}
+.wide #s-play[data-job=wire] #p-controls{width:0;margin-left:-14px} .wide #s-play[data-job=grub] #p-controls{width:0;margin-left:-14px}
+.wide #s-play[data-job=sort] .field{flex:none;width:500px;margin-left:90px} .wide .bins{grid-template-columns:1fr;gap:4px;margin:0 0 0 20px} .wide .bin{flex-direction:row;min-height:112px;align-items:center;justify-content:flex-start} .wide .bin>div{margin:34px 0 0 -26px} .wide .jbin{width:116px;height:108px}
+.wide #s-play[data-job=sort] #p-controls{width:260px;margin-left:30px}
+.wide .prywrap{inset:0;flex-direction:row;justify-content:flex-start;padding:0 0 0 40px;gap:40px} .wide .prylid{order:0;width:350px;height:350px;margin:0} .wide .pryhint{order:1;max-width:230px;font-size:19px;padding:22px 26px;margin-top:-110px} .wide .pryshelf{left:410px;right:0;bottom:36px;justify-content:flex-start}
+.wide #s-done .pad{display:grid;grid-template-columns:190px 480px 224px;align-items:center;justify-content:center;column-gap:14px} .wide #d-hero{height:200px!important;margin:120px -40px 0 0!important;height:170px!important} .wide .jd-tag{width:480px!important} .wide .jd-tag{padding:52px 58px 34px!important;margin-top:-6px} .wide #s-done .stack{margin:0!important}
 </style>
 <meta name="description" content="Play a trial and mint a one of one bug made of trash, then battle for the dumpster.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/litter-bug/">
 </head>
 <body>
+<canvas id="alley" aria-hidden="true"></canvas>
+<div id="rooms"></div>
+<div id="alley-ui">
+  <!-- ══════════ HOME ══════════ -->
+  <div class="screen on" id="s-home">
+    <h1 class="logo" id="a-logo">LITTERBUGS</h1>
+    <button class="plate dark ah-corner" id="b-exit" type="button">Arcade</button>
+    <button class="plate dark ah-corner" id="b-snd" type="button">Sound on</button>
+    <div class="ah-dock">
+      <button class="plate amber" id="b-scav" type="button"><span id="b-scav-t">Dig</span><small id="b-scav-s"><b id="h-shine">0</b> of 30 shinies</small></button>
+      <button class="plate wteal" id="b-mint" type="button" style="display:none">A bug is ready</button>
+      <div class="ah-row">
+        <button class="plate" id="b-dex" type="button"><span>Bugdex <b id="h-dex">0</b></span></button>
+        <div class="ah-cell"><div class="bugstage" id="home-bug"></div><button class="plate" id="b-dump" type="button">The dumpster</button></div>
+      </div>
+      <div class="ah-row">
+        <button class="plate dark" id="b-blocks" type="button">Other jobs</button>
+        <button class="plate dark" id="b-how" type="button">How to play</button>
+      </div>
+      <span id="h-streak" hidden></span><span id="stamp" hidden></span>
+    </div>
+  </div>
+  <!-- ══════════ THE DIG ══════════ -->
+  <div class="screen" id="s-dig">
+    <button class="plate dark ah-corner" id="b-leave" type="button">Stop</button>
+    <div class="ah-dock after">
+      <button class="plate amber" id="b-more" type="button">Dig again</button>
+      <button class="plate dark" id="b-after-home" type="button">Home</button>
+    </div>
+  </div>
+  <!-- ══════════ THE BUG IS MADE ══════════ -->
+  <div class="screen" id="s-mint">
+    <div id="a-plaque">
+      <div class="dim" id="m-kicker">A NEW BUG</div>
+      <div class="mintwrap" id="m-wrap">
+        <div class="mintstage"><div class="mglow"></div><div class="mjar" id="m-jar"></div><div id="m-art"></div></div>
+        <div class="specname" id="m-name"></div>
+        <div class="gradepill" id="m-grade">COMMON</div>
+        <div class="specsp" id="m-species"></div>
+        <div class="speclore" id="m-lore"></div>
+        <div class="marks" id="m-marks"></div>
+        <div class="dim" id="m-grow"></div>
+      </div>
+    </div>
+    <button class="plate amber" id="b-mint-keep" type="button">Keep it</button>
+  </div>
+  <div id="a-clock"></div>
+</div>
+<div id="a-line" role="status"></div>
+<div id="jobbg" aria-hidden="true"></div>
 <div id="wrap"><div id="wrap-bg"><svg id="wrap-svg" viewBox="0 0 500 280" preserveAspectRatio="xMidYMid slice"></svg></div><div id="stage" data-scr="s-home">
 <div id="bg-far"><svg id="bg-svg" viewBox="0 0 500 280" preserveAspectRatio="xMidYMid slice"></svg></div>
 <div id="bg-scrim"></div>
 
-  <!-- ══════════ HOME ══════════ -->
-  <div class="screen on" id="s-home">
-    <div class="hud">
-      <div class="l">SHINIES <b id="h-shine">0</b> <span style="color:#3d4956">/ 30</span></div>
-      <div class="l" id="h-streak"></div>
-      <div class="l">BUGDEX <b id="h-dex">0</b></div>
-    </div>
-    <div class="pad">
-      <div class="alley"><svg id="alley-svg" viewBox="0 0 500 280" preserveAspectRatio="xMidYMid slice"></svg>
-        <div class="bugstage" id="home-bug"></div>
-      </div>
-      <div style="text-align:center;margin-top:12px">
-        <h1 class="logo">LITTERBUGS</h1>
-        <div class="sub">Sky Wolf Studio</div>
-      </div>
-      <div class="stack" style="margin-top:18px">
-        <button class="btn primary" id="b-scav">SCAVENGE</button>
-        <button class="btn gold" id="b-mint" style="display:none">A BUG IS READY</button>
-        <button class="btn" id="b-dex">BUGDEX</button>
-        <button class="btn" id="b-dump" style="display:none">THE DUMPSTER</button>
-        <button class="btn ghost" id="b-how">HOW TO PLAY</button>
-      </div>
-    </div>
-    <div class="exitpill" id="b-exit">◀ Sky Wolf Studio Arcade</div>
-    <button class="sndpill" id="b-snd" type="button">SOUND ON</button>
-    <div class="stamp"><span id="stamp"></span> · <a href="labs.html" style="color:#3d4956;text-decoration:none">labs</a></div>
-  </div>
-
   <!-- ══════════ HOW TO PLAY ══════════ -->
   <div class="screen" id="s-how">
-    <div class="pad center">
+    <div class="pad center" style="justify-content:flex-start">
       <div class="dirh">How to play</div>
-      <div class="dsec">
-        <div class="dlab">The goal</div>
-        <div class="dtxt">Work the alley for Shinies, and every thirty Shinies buys you one bug that has never existed before and never will again. Fill the Bugdex.</div>
-      </div>
-      <div class="dsec">
-        <div class="dlab">How it plays</div>
-        <div class="dtxt">SCAVENGE gives you a sixty second job on one of four blocks. Sort the recycling, hunt a grub out of a junk pile, untangle the wires, or pry the lids. Forty Shinies ends a shift early and stamps it clean, and then the clock is your score. Four shifts a day. One block is featured each day, and a clean shift there stamps the week.</div>
-      </div>
-      <div class="dsec">
-        <div class="dlab">The dumpster</div>
-        <div class="dtxt">Five challengers turn up every day, the same five for everybody. Pick a move, read what the other bug is winding up, and win. Every win feeds your champion and it grows. Beat all five and you are King of the Dumpster.</div>
-      </div>
-      <div class="dsec">
-        <div class="dlab">The controls</div>
-        <ul class="dlist">
-          <li>Sorting: tap the bin that matches the ringed piece</li>
-          <li>Grub hunt: tap the grub hiding in the pile</li>
-          <li>Wires: drag a pin until no two wires cross</li>
-          <li>Lids: tap PRY while the marker sits on the seam</li>
-          <li>Every bug you mint is graded and kept in the Bugdex</li>
-          <li>The arrow at the bottom left returns to the arcade</li>
-        </ul>
-      </div>
-      <div class="stack" style="margin-top:24px">
+      <div class="dsec"><div class="dlab">Dig</div>
+        <div class="dtxt">Lift the junk with a finger and toss it aside. Bug parts hide under it. Watch for a glint or a wriggle before you lift.</div></div>
+      <div class="dsec"><div class="dlab">Make</div>
+        <div class="dtxt">Every part is five shinies. Thirty shinies make one bug, and no two are ever the same. A dig lasts sixty seconds and pays forty at most. Four digs or jobs a day.</div></div>
+      <div class="dsec"><div class="dlab">Other jobs</div>
+        <ul class="dlist"><li>Sorting: tap the bin that matches the ringed piece</li><li>Grub hunt: tap the grub hiding in the pile</li><li>Wires: drag a pin until no two wires cross</li><li>Lids: tap PRY while the marker sits on the seam</li>
+        <li>One job is marked each day. A clean forty on it stamps the week</li></ul></div>
+      <div class="dsec"><div class="dlab">The dumpster</div>
+        <div class="dtxt">Five challengers a day, the same five for everybody. Read what the other bug is winding up, pick a move and win. Wins grow your bug.</div></div>
+      <div class="stack" style="margin-top:22px">
         <button class="btn primary" id="b-how-go">GOT IT</button>
+        <div class="reelname" id="reel-name"></div>
+        <div style="display:flex;gap:12px"><button class="btn" id="b-reel">HEAR EVERY SOUND</button><button class="btn" id="b-ft">FRAME TIME</button></div>
+        <div class="dim" style="text-align:center"><span id="stamp2"></span> · <a href="labs.html" style="color:#9fb0bf">labs</a></div>
       </div>
     </div>
   </div>
@@ -574,25 +755,7 @@ h1.logo{font-size:46px;line-height:1;color:var(--grub);font-weight:800;letter-sp
   </div>
 
   <!-- ══════════ MINT ══════════ -->
-  <div class="screen" id="s-mint">
-    <div class="pad center">
-      <div class="dim" style="letter-spacing:3px;font-size:13px" id="m-kicker">SOMETHING IN THE JAR</div>
-      <div class="mintwrap" id="m-wrap" style="margin-top:14px">
-        <div class="mintstage"><div class="mglow"></div><div class="mjar" id="m-jar"></div><div id="m-art"></div></div>
-        <div class="gradepill" id="m-grade">COMMON</div>
-        <div class="marks" id="m-marks"></div>
-        <div class="specname" id="m-name"></div>
-        <div class="specsp" id="m-species"></div>
-        <div class="speclore" id="m-lore"></div>
-        <div class="dim" id="m-grow" style="margin-top:10px;font-size:14px"></div>
-      </div>
-      <div class="stack" style="margin-top:22px">
-        <button class="btn primary" id="b-mint-keep">INTO THE BUGDEX</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ══════════ BUGDEX ══════════ -->
+    <!-- ══════════ BUGDEX ══════════ -->
   <div class="screen" id="s-dex">
     <div class="hud">
       <div class="l">BUGDEX <b id="x-count">0</b></div>
@@ -698,6 +861,8 @@ if (window.parent !== window) {
 </script>
 <script src="bug-engine.js?v=20260905d"></script>
 <script src="battle-engine.js?v=20260905b"></script>
+<script src="alley.js?v=475c5dd7"></script>
+<script src="rooms.js?v=0e39267a"></script>
 <script>
 /* ==========================================================================
    LITTERBUGS v1 — the game, assembled on the existing engines.
@@ -765,7 +930,7 @@ var LB_SFX=(function(){
     try{ c(); }catch(e){}
     return true;
   }
-  function toggle(){ on=!on; try{ localStorage.setItem('lb_snd', on?'1':'0'); }catch(e){} if(on) play('tick'); return on; }
+  function toggle(){ on=!on; if(window.LB_SOUNDS) setTimeout(function(){ LB_SOUNDS.rain(on); },30); try{ localStorage.setItem('lb_snd', on?'1':'0'); }catch(e){} if(on) play('tick'); return on; }
   /* bounce one cue through an offline context and report its RMS: proof of air, not of a call */
   function render(name, done){
     var c=cues[name]; if(!c){ done(-1); return; }
@@ -783,18 +948,26 @@ var LB_SFX=(function(){
     document.addEventListener('pointerdown', function(){ unlock(); });
   }catch(e){}
   return { play:play, toggle:toggle, on:function(){ return on; }, unlock:unlock, cues:cues, log:log,
-    reset:function(){ log.length=0; }, ctxRef:function(){ return ctx; }, render:render };
+    reset:function(){ log.length=0; }, ctxRef:function(){ return ctx; }, master:function(){ return master; }, render:render };
 })();
 window.LB_SFX=LB_SFX;
-/* every button is a tick; the beats below add their own voice on top */
-document.addEventListener('click', function(e){ var t=e.target; while(t&&t!==document){ if(t.classList&&t.classList.contains('btn')){ LB_SFX.play('tick'); break; } t=t.parentNode; } }, true);
+</script>
+<script src="alley-sounds.js?v=08312d74"></script>
+<script>
+/* every button is a tick, the wooden plates of the alley too; the beats below add their own voice on top.
+   The rooms' plates (.rb) speak for themselves, and the sound button ticks when it turns sound on. */
+document.addEventListener('click', function(e){ var t=e.target, c; while(t&&t!==document){ c=t.classList; if(c&&(c.contains('btn')||(c.contains('plate')&&!c.contains('rb')&&t.id!=='b-snd'))){ LB_SFX.play('tick'); break; } t=t.parentNode; } }, true);
 function $(id){ return document.getElementById(id); }
 
 /* ⛔ MEASURE visualViewport, NEVER innerHeight: the URL bar sliding away changes
    innerHeight without firing resize and the stage ends up taller than the screen. */
 function _vvW(){ var v=window.visualViewport; return (v&&v.width)||window.innerWidth||VW; }
 function _vvH(){ var v=window.visualViewport; return (v&&v.height)||window.innerHeight||VH; }
-function fit(){ var s=Math.min(_vvW()/VW,_vvH()/VH); $('stage').style.transform='translateZ(0) scale('+s+')'; }
+/* held sideways, the rooms you read and the bugs you kept lie down too, instead of shrinking to a strip */
+var WIDE={'s-how':1,'s-dex':1,'s-play':1,'s-done':1};
+function fit(){ var W=VW, H=VH, w=_vvW(), h=_vvH(), on=(document.querySelector('.screen.on')||{}).id, lie=w>h&&WIDE[on]; if(lie){ H=440; W=Math.min(1120,Math.round(H*w/h)); }
+  $('stage').classList.toggle('wide',!!lie); $('stage').style.width=W+'px'; $('stage').style.height=H+'px';
+  var s=Math.min(w/W,h/H); $('stage').style.transform='translateZ(0) scale('+s+')'; }
 window.addEventListener('resize',fit);
 if(window.visualViewport){ window.visualViewport.addEventListener('resize',fit);
   window.visualViewport.addEventListener('scroll',fit); }
@@ -987,13 +1160,15 @@ function paintMarks(el,gr,lvl){
 }
 
 /* ---------- screens ---------- */
-var cur='s-home';
+var cur='s-home', REEL=null, FT=null;
 function show(id){
   var all=document.querySelectorAll('.screen'), i;
   for(i=0;i<all.length;i++) all[i].classList.remove('on');
   $(id).classList.add('on'); cur=id;
   /* the backdrop is tinted per room; see #bg-far in the stylesheet */
-  var st=document.getElementById('stage'); if(st) st.setAttribute('data-scr', id);
+  var st=document.getElementById('stage'); if(st) st.setAttribute('data-scr', id); fit();
+  if(REEL&&id!=='s-how') REEL.stop();
+  if(window.LB_ALLEY) LB_ALLEY.screen(id);
 }
 function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('on');
   setTimeout(function(){ t.classList.remove('on'); },1700); }
@@ -1074,11 +1249,9 @@ function alleyMarkup(p){
 /* ⛔ the prefix is a NAMESPACE, not a letter: the first cut used 'b', which made a gradient
    called "b-dump", and document.getElementById('b-dump') then returned the gradient instead of
    THE DUMPSTER button, which silently vanished from HOME. Ids collide across the whole page. */
-function drawAlley(){
-  $('alley-svg').innerHTML=alleyMarkup('alleyA');
-  var bg=$('bg-svg'); if(bg) bg.innerHTML=alleyMarkup('alleyB');
-  var wb=$('wrap-svg'); if(wb) wb.innerHTML=alleyMarkup('alleyW');
-}
+function drawAlley(){ /* the drawn alley only stands behind the old open cards now; the alley itself is alley.js */ }
+/* is the real alley up? if its pictures never came, every old room still works by itself */
+function alleyOK(){ return !!(window.LB_ALLEY&&LB_ALLEY.ok()); }
 
 /* ---------- render a bug ---------- */
 /* ⛔ the third argument is the bug's LEVEL and it drives growth in the renderer.
@@ -1091,24 +1264,26 @@ function drawAlley(){
    small but legible grub and a veteran is fully grown by level 19. */
 function growLvl(l){ return Math.max(1, Math.round(7 + (l||1)*0.8)); }
 function bugSVG(codeblock,size,level){
+  if(alleyOK()){ var pic=LB_ALLEY.picture(codeblock,level||1,(size||140)>110?360:180);
+    if(pic) return '<svg xmlns="http://www.w3.org/2000/svg" class="junkbug" viewBox="0 0 '+pic.box+' '+pic.box+'" width="'+(size||140)+'" height="'+(size||140)+'"><image href="'+pic.url+'" width="'+pic.box+'" height="'+pic.box+'"/></svg>'; }
   try{ return BUG_ENGINE._generateBugSVG(codeblock,size||140,growLvl(level||1)); }
   catch(e){ return '<div style="width:'+(size||140)+'px;height:'+(size||140)+'px"></div>'; }
 }
 function paintHome(){
+  var dex=SAVE.dex||[], c=champ();
   $('h-shine').textContent=SAVE.shinies||0;
-  $('h-dex').textContent=(SAVE.dex||[]).length;
+  $('h-dex').textContent=dex.length;
   $('b-mint').style.display=readyToMint()?'':'none';
-  $('b-scav').textContent = canWork() ? 'SCAVENGE' : 'THE ALLEY IS PICKED CLEAN';
-  var c=champ();
-  $('home-bug').innerHTML = c
-    ? bugSVG(c.cb,150,lvlOf(c))+'<div class="lvl">'+BUG_ENGINE.bugName(c.cb).toUpperCase()+'  ·  LV '+lvlOf(c)+'</div>'
-    : '';
+  $('b-scav-t').textContent = canWork() ? 'Dig' : 'Picked clean';
+  document.body.classList.toggle('al-fresh', !dex.length&&!(SAVE.shinies>0)&&!(SAVE.jobs>0));
+  $('home-bug').innerHTML = c ? bugSVG(c.cb,alleySide()?44:52,lvlOf(c)) : '';
   var k=kingState(), left=5-k.beaten.length;
-  $('b-dump').textContent = !(SAVE.dex||[]).length ? 'THE DUMPSTER'
-    : (left>0 ? 'THE DUMPSTER  ·  '+left+' LEFT TODAY' : 'THE DUMPSTER  ·  CROWNED');
+  $('b-dump').innerHTML = '<span>Dumpster</span>'+(dex.length ? '<small>'+(left>0 ? left+' left today' : 'You are king')+'</small>' : '');
   $('h-streak').innerHTML = k.run>0 ? ('STREAK <b>'+k.run+'</b>') : '';
-  $('stamp').textContent='Litterbugs '+BUILD;
+  $('stamp').textContent=$('stamp2').textContent='Litterbugs '+BUILD;
+  if(alleyOK()) LB_ALLEY.setBugs(dex.slice(alleySide()?-4:-3).map(function(b){ return {cb:b.cb,lvl:lvlOf(b),name:BUG_ENGINE.bugName(b.cb)}; }));
 }
+function alleySide(){ return window.innerWidth>window.innerHeight; }
 
 /* ==========================================================================
    THE THREE BLOCKS. Sixty seconds each, native to the fiction, no new engines.
@@ -1425,10 +1600,10 @@ function initSort(){
   spawnPiece();
   var last=performance.now(), acc=0;
   (function loop(now){
-    if(!G||G.over) return;
+    if(!G||G.over||!G.pieces) return;
     var dt=Math.min(60,now-last); last=now; acc+=dt;
     var gone=60-G.t;
-    var speed=150+Math.min(90,gone*1.6);           /* px per second */
+    var speed=(150+Math.min(90,gone*1.6))*Math.min(1,(G.fh-72)/665);   /* px per second; a phone on its side has a shorter chute, so a piece takes as long to fall */
     var gap=2100-Math.min(800,gone*13);            /* ms between arrivals */
     if(acc>=gap && G.pieces.length<3){ acc=0; spawnPiece(); }
     var floor=G.fh-72, i;
@@ -1713,13 +1888,22 @@ function wireCheck(){
    THE MINT MOMENT
    ========================================================================== */
 var pending=null;
-async function doMint(){
-  if(!readyToMint()) return;
-  SAVE.shinies-=MINT_COST; save();
-  var salt=deviceId()+':'+Date.now()+':'+Math.floor(Math.random()*1e9);
-  var cb;
+/* The next bug is rolled before the dig starts, by the same roll as always, and kept in lb_next: the parts that
+   turn up under the junk are the parts of the very bug they make. It stays put until it is made. */
+var NEXT_KEY='lb_next';
+async function rollNext(){
+  var h=LS.get(NEXT_KEY,''); if(_isCB(h)) return h;
+  var salt=deviceId()+':'+Date.now()+':'+Math.floor(Math.random()*1e9), cb;
   try{ cb=await BUG_ENGINE.sha256Hex(salt); }
   catch(e){ cb=''; for(var i=0;i<64;i++) cb+=Math.floor(Math.random()*16).toString(16); }
+  LS.set(NEXT_KEY,cb); return cb;
+}
+/* pay for it, name it, write the plate. A bug that is paid for is never lost: until it is kept, lb_next holds it
+   marked M, and the next open puts it in the Bugdex. */
+async function mintNow(){
+  SAVE.shinies-=MINT_COST; save();
+  var cb=await rollNext();
+  LS.set(NEXT_KEY,'M:'+cb);
   var id=BUG_ENGINE.bugIdentity(cb), gr=gradeOf(cb);
   pending={ cb:cb, at:Date.now(), grade:gr.grade, score:gr.score, lvl:1, wins:0 };
   $('m-art').innerHTML=bugSVG(cb,230,1);
@@ -1728,19 +1912,51 @@ async function doMint(){
   $('m-name').textContent=id.name;
   $('m-species').textContent=id.species;
   $('m-lore').textContent=id.lore;
-  $('m-kicker').textContent='SPECIMEN '+((SAVE.dex||[]).length+1);
-  LB_SFX.play('jar');
-  /* the ceremony: reset the classes so a second mint plays it again, then let it run */
-  var mw=$('m-wrap'); mw.classList.remove('ceremony'); void mw.offsetWidth;
-  $('m-jar').innerHTML=jarSVG(); mw.classList.add('ceremony');
+  $('m-kicker').textContent='BUG '+((SAVE.dex||[]).length+1);
   var gl=growthLeft(gr,1);
-  $('m-grow').textContent='Level 1. It fights small. Every win in the dumpster grows it.'
-    +(gl.left ? ' '+gl.left+' of '+gl.total+' parts still to grow in, the '+gl.next.label+' first, at level '+gl.nextLvl+'.' : '');
-  show('s-mint');
+  $('m-grow').textContent=gl.left ? gl.left+' of '+gl.total+' parts still to grow in. First to come: '+gl.next.label+', at level '+gl.nextLvl+'.' : '';
+  return pending;
+}
+var MINTING=null;
+function doMint(){
+  if(!readyToMint()) return Promise.resolve();
+  if(alleyOK()){ show('s-mint'); LB_ALLEY.startMake(); return MINTING||Promise.resolve(); }
+  return mintNow().then(function(){
+    LB_SFX.play('jar');
+    var mw=$('m-wrap'); mw.classList.remove('ceremony'); void mw.offsetWidth;
+    $('m-jar').innerHTML=jarSVG(); mw.classList.add('ceremony'); show('s-mint'); });
+}
+function storeBug(){
+  if(!pending) return;
+  SAVE.dex=SAVE.dex||[]; SAVE.dex.push(pending); save(); pending=null; LS.set(NEXT_KEY,''); LS.set('lb_how','1');
 }
 function keepBug(){
-  if(pending){ SAVE.dex=SAVE.dex||[]; SAVE.dex.push(pending); save(); pending=null; }
-  paintHome(); show('s-home');
+  storeBug(); show('s-home'); paintHome();
+}
+/* the plate says keep it: it is in the Bugdex at once, then it walks off into the light by itself */
+function keepIt(){ if(alleyOK()&&LB_ALLEY.state().st==='make'){ storeBug(); LB_ALLEY.keep(); } else keepBug(); }
+function reclaimBug(){ var h=LS.get(NEXT_KEY,''); if(h.indexOf('M:')!==0) return; h=h.slice(2); LS.set(NEXT_KEY,''); var b=_cleanEntry({cb:h,at:Date.now(),lvl:1,wins:0});
+  if(b&&!SAVE.dex.some(function(d){ return d.cb===b.cb; })){ SAVE.dex.push(b); save(); } }
+
+/* ---------- THE DIG ----------
+   It is the grub hunt shift by another name: same sixty seconds, same forty cap, same four a day, same week stamp. */
+function goDig(){
+  if(!canWork()){ if(alleyOK()) LB_ALLEY.line('Picked clean. Come back tomorrow.',true,3); else toast('Nothing left out there today'); return; }
+  if(!alleyOK()){ if(window.LB_ALLEY&&!LB_ALLEY.failed()) return; capNote(); show('s-block'); return; }
+  show('s-dig'); LB_ALLEY.startDig(!(SAVE.dex||[]).length);
+}
+var NUMW=['No','One','Two','Three','Four','Five','Six','Seven','Eight'];
+function payDig(score,t0){
+  var paid=earnShinies(score), used=Math.max(1,(Date.now()-t0)/1000), clean=score>=SHIFT_CAP;
+  noteShift(); SAVE.jobs=(SAVE.jobs||0)+1;
+  var bests=SAVE.bests||(SAVE.bests={}), times=SAVE.times||(SAVE.times={}), stamped=false;
+  if(score>(bests.grub||0)) bests.grub=score;
+  if(clean&&used<=60&&(!times.grub||used<times.grub)) times.grub=Math.round(used*10)/10;
+  if(clean&&featuredBlock()==='grub') stamped=stampWeek();
+  save();
+  if(stamped) setTimeout(function(){ LB_SFX.play('stamp'); },600);
+  var need=Math.ceil((MINT_COST-(SAVE.shinies||0))/5), n=Math.round(score/5);
+  return { ready:readyToMint(), text: paid<score ? 'Picked clean. More tomorrow.' : (NUMW[n]||n)+(n===1?' part. ':' parts. ')+(NUMW[need]||need)+' more make'+(need===1?'s':'')+' a bug.' };
 }
 
 /* ---------- BUGDEX ---------- */
@@ -1797,7 +2013,7 @@ function paintDex(){
     if(DEX_FILTER>=0){ var ff=famOf(b.cb); if(!ff||ff.wing!==DEX_FILTER) return; }
     shown++;
     var c=document.createElement('div'); c.className='card';
-    c.innerHTML='<div>'+bugSVG(b.cb,84,lvlOf(b))+'</div>'
+    c.innerHTML='<div>'+bugSVG(b.cb,140,lvlOf(b))+'</div>'
       +'<div class="nm">'+BUG_ENGINE.bugName(b.cb)+'</div>'
       +'<div class="gr" style="color:'+GRADE_COLOR[b.grade]+'">'+b.grade+'</div>'
       +'<div class="gr" style="color:#8fa0b2">LV '+lvlOf(b)+'</div>';
@@ -2264,8 +2480,11 @@ function capNote(){
   $('cap-note').textContent=shiftsLeft()+' shift'+(shiftsLeft()===1?'':'s')+' and '
     +capLeft()+' Shinies still out there today.';
 }
-$('b-scav').onclick=function(){
-  if(!canWork()){ toast('Nothing left out there today'); return; }
+$('b-scav').onclick=goDig;
+$('b-more').onclick=function(){ if(canWork()) goDig(); else LB_ALLEY.leave(); };
+$('b-leave').onclick=$('b-after-home').onclick=function(){ LB_ALLEY.leave(); };
+$('b-blocks').onclick=function(){
+  if(!canWork()){ if(alleyOK()) LB_ALLEY.line('Picked clean. Come back tomorrow.',true,3); else toast('Nothing left out there today'); return; }
   capNote(); show('s-block');
 };
 $('b-how').onclick=function(){ show('s-how'); };
@@ -2278,7 +2497,7 @@ $('b-again').onclick=function(){ if(!canWork()){ paintHome(); show('s-home'); re
 $('b-done-home').onclick=function(){ paintHome(); show('s-home'); };
 $('b-done-mint').onclick=function(){ doMint(); };
 $('b-mint').onclick=function(){ doMint(); };
-$('b-mint-keep').onclick=function(){ keepBug(); };
+$('b-mint-keep').onclick=keepIt;
 /* a tap anywhere on the mint screen lands the ceremony at its end */
 $('s-mint').addEventListener('click', function(e){ var mw=$('m-wrap'); if(mw.classList.contains('ceremony') && !(e.target&&e.target.id==='b-mint-keep')) mw.classList.remove('ceremony'); }, true);
 $('b-dex').onclick=function(){ paintDex(); show('s-dex'); };
@@ -2303,7 +2522,7 @@ window.SWS_EXIT=function(){
   location.href='https://lucidwinds.com/portal/';
 };
 $('b-exit').onclick=function(){ window.SWS_EXIT(); };
-function paintSnd(){ var b=$('b-snd'); if(!b) return; b.textContent = LB_SFX.on() ? 'SOUND ON' : 'SOUND OFF'; b.classList.toggle('off', !LB_SFX.on()); }
+function paintSnd(){ var b=$('b-snd'); if(!b) return; b.textContent = LB_SFX.on() ? 'Sound on' : 'Sound off'; b.classList.toggle('off', !LB_SFX.on()); }
 $('b-snd').onclick=function(){ LB_SFX.toggle(); paintSnd(); };
 paintSnd();
 
@@ -2337,8 +2556,25 @@ $('b-open-skip').onclick=function(){ endOpen(); };
   /* THE DUMPSTER is the game now, not a flag. The ?battles=1 gate was hiding a
      crash in the old auto resolver, not an unfinished feature. */
   $('b-dump').style.display='';
-  try{ if(localStorage.getItem('lb_how')!=='1') openBeat(0); }catch(e){}
+  /* 2026-12-29: no cards. A fresh phone opens on the alley, the first touch lifts the lid */
 })();
+FT=LWFrameTime({ parent:document.body, on:/[?&]ft=1/.test(location.search), css:'position:fixed;' });
+$('b-ft').onclick=function(){ FT.set(!FT.on()); $('reel-name').textContent = FT.on() ? 'Frame time is on, at the top' : 'Frame time is off'; };
+REEL=LWReel({ list:LB_SOUNDS.list(), label:function(t){ $('reel-name').textContent=t; }, done:function(){ $('reel-name').textContent='That was every sound'; }, gap:1100, soundOn:LB_SFX.on });
+$('b-reel').onclick=function(){ if(REEL.on()){ REEL.stop(); $('reel-name').textContent=''; } else { LB_SFX.unlock(); REEL.play(); } };
+document.addEventListener('pointerdown',function(){ setTimeout(function(){ LB_SOUNDS.rain(true); },60); });
+reclaimBug();
+LB_ALLEY.boot({ base:'',
+  seed:function(){ return Math.floor(Math.random()*4294967295); },
+  next:function(cb){ rollNext().then(cb); }, have:function(){ return Math.floor((SAVE.shinies||0)%MINT_COST/5); },
+  plan:BUG_ENGINE.bugPlan, palette:function(cb){ return BUG_ENGINE.PALETTES[BUG_ENGINE.hashToBugTraits(cb).palette]; },
+  growth:function(l){ return growthOf(l); },
+  pay:payDig, mint:function(cb){ show('s-mint'); MINTING=mintNow().then(function(b){ cb(b); }); },
+  keep:function(){ storeBug(); }, home:function(){ show('s-home'); paintHome(); }, plaque:function(){},
+  dig:goDig, fresh:function(){ return document.body.classList.contains('al-fresh'); }, wake:function(){ LB_SFX.unlock(); },
+  buzzOn:function(){ return true; }, sfx:LB_SOUNDS.play, tick:function(t){ FT.tick(t); },
+  onReady:function(){ paintHome(); if(cur==='s-dex') paintDex(); if(document.body.classList.contains('al-fresh')) LB_ALLEY.line('Lift the lid',true); },
+  onFail:function(){ document.body.classList.add('al-fail'); } });
 
 /* headless test hook */
 if(/[?&]lbtest=1/.test(location.search)){
@@ -2365,16 +2601,23 @@ if(/[?&]lbtest=1/.test(location.search)){
        so the tuner reaches straight through to it. */
     cuts:BUG_ENGINE.GRADE_CUT,
     setCuts:function(a){ var C=BUG_ENGINE.GRADE_CUT; C.length=0; for(var i=0;i<a.length;i++) C.push(a[i]); return C; },
-    plan:BUG_ENGINE.bugPlan, svg:bugSVG, openSpec:openSpec, renderCard:renderBugCard, sfx:LB_SFX, openBeat:openBeat, openI:function(){ return OPEN_I; },
+    plan:BUG_ENGINE.bugPlan, svg:bugSVG, goDig:goDig, alley:window.LB_ALLEY, openSpec:openSpec, renderCard:renderBugCard, sfx:LB_SFX, openBeat:openBeat, openI:function(){ return OPEN_I; },
     coach:coachLine, growthNote:growthNote, ledger:function(){ return AR?AR.ledger:null; },
     ceremonyOn:function(){ return $('m-wrap').classList.contains('ceremony'); },
     dexOrder:function(){ return dexOrder(SAVE.dex||[]); }, setSort:function(k){ DEX_SORT=k; paintDex(); return DEX_SORT; },
     dailyCap:function(){ return DAILY_CAP; },
     capState:capState, jobState:function(){ return G; },
     reset:function(){ SAVE={shinies:0,dex:[],jobs:0,lastDay:0,champ:null,king:null,bests:{},times:{},week:null,cleanWeeks:0}; save();
-      try{ localStorage.removeItem('lb_cap'); }catch(e){} return SAVE; }
+      try{ localStorage.removeItem('lb_cap'); localStorage.removeItem('lb_next'); }catch(e){} return SAVE; }
   };
 }
+
+/* the painted rooms (rooms.js) hear about it each time one of the old screens has been painted again */
+(function(){ var R=window.LB_ROOMS; if(!R) return;
+  function after(n,f){ var o=window[n]; if(typeof o!=='function') return; window[n]=function(){ var r=o.apply(this,arguments); try{ f.apply(this,arguments); }catch(e){ if(window.console) console.warn('rooms: '+n,e); } return r; }; }
+  after('paintDex',function(){ R.paint('s-dex'); }); after('paintBlocks',function(){ R.paint('s-block'); }); after('paintDump',function(){ R.paint('s-dump'); });
+  after('paintArenaMoves',function(){ R.paint('s-arena'); }); after('updateBars',function(b,f){ R.bars(b,f); }); after('hitFlash',function(b,s){ R.hit(b,s); }); after('dmgPop',function(b,t){ R.pop(b,t); }); after('finishArena',function(){ R.over(); }); })();
 </script>
+<script src="jobs.js?v=541c726d"></script>
 </body>
 </html>
