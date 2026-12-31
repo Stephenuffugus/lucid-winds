@@ -148,6 +148,45 @@
       tone(990, 0.12, 0.07, 'sine');
     },
     tick: function () { if (ready()) noise(0.020, 2400, 6, 0.07); },
+    /* The cord. A short pitched creak every eighth of a lap, a step higher each lap; one soft note when the
+       third lap pulls taut; a sour pair when the string binds; the rip is a zip falling in pitch, longer
+       for more power; the landing is a low thud with a breath of grit; a hard blow clacks, lower the
+       harder it is. Nobody has heard these yet: they are measured, not judged. */
+    creak: function (eighth) {
+      if (!ready()) return;
+      var lap = Math.floor(eighth / 8), f = 196 * Math.pow(1.26, lap) * (1 + 0.012 * (eighth % 8));
+      tone(f, 0.075, 0.55, 'sawtooth', f * 0.80);
+      noise(0.040, 1700 + 240 * lap, 5, 0.30);
+    },
+    taut: function () {
+      if (!ready()) return;
+      tone(392, 0.50, 0.60, 'triangle');
+      tone(587, 0.60, 0.28, 'sine');
+    },
+    sour: function () {
+      if (!ready()) return;
+      tone(208, 0.26, 0.26, 'sawtooth', 150);
+      tone(221, 0.26, 0.20, 'square', 158);
+    },
+    rip: function (power) {
+      if (!ready()) return;
+      var p = Math.max(0.3, Math.min(1.4, power || 1)), d = 0.18 + 0.16 * p;
+      noise(d, 2400, 1.1, 0.95);
+      tone(1500 + 300 * p, d, 0.50, 'sawtooth', 240);
+    },
+    land: function (weight) {
+      if (!ready()) return;
+      var w = weight === undefined ? 1 : weight;
+      noise(0.20, 170, 0.7, 1.30 * w, 'lowpass');
+      tone(98, 0.26, 1.00 * w, 'sine', 46);
+      setTimeout(function () { if (ctx) noise(0.14, 3000, 1.5, 0.10 * w); }, 30);
+    },
+    clack: function (imp) {
+      if (!ready()) return;
+      var m = Math.min(1.6, imp / 0.020);
+      tone(1320 - 330 * m, 0.055, 0.60 + 0.25 * m, 'triangle', 760 - 160 * m);
+      noise(0.030, 3400, 3, 0.45 + 0.15 * m);
+    },
     win: function () {
       if (!ready()) return;
       [523, 659, 784, 1047].forEach(function (f, i) {

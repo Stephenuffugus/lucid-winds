@@ -12,7 +12,7 @@
    ⛔ Bump SHELL_VERSION and the ?v= on the registration in index.html together.
       A bare sw.js URL is edge pinned for seven days on this host. */
 
-const SHELL_VERSION  = "rc-shell-v20261203a";
+const SHELL_VERSION  = "rc-shell-v20261228b";
 const NAV_TIMEOUT_MS = 8000;
 
 const SHELL_ASSETS = [
@@ -107,7 +107,7 @@ self.addEventListener("fetch", event => {
      file that changes WITHOUT a rebuild: cutting a new part rewrites it. Served
      cache-first, a phone that had loaded it once would never see a part painted
      after that. Network first here, cache only as the offline fallback. */
-  if (url.pathname.indexOf("/assets/parts/manifest.json") >= 0) {
+  if (url.pathname.indexOf("/assets/parts-b/manifest.json") >= 0) {
     event.respondWith((async () => {
       const net = await timedFetch(req, NAV_TIMEOUT_MS);
       if (net && net.ok) {
