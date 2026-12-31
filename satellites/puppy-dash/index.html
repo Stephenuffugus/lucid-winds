@@ -3,110 +3,168 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#74c4ff">
+<meta name="theme-color" content="#8FD0EA">
 <script src="/dev-gate.js?v=2"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <title>Puppy Dash</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
+  /* Puppy Dash: a sunny suburb on a Saturday. Every button is an enamel dog tag. */
+  @font-face{font-family:'Fredoka';src:url('art/ui/fredoka-latin.woff2') format('woff2');font-weight:300 700;font-display:swap;}
   :root{
-    --sky-top:#74c4ff; --sky-bot:#cdeeff;
-    --grass:#6fce5b; --grass-dk:#4fae46;
-    --path:#cda775; --path-dk:#b8935a;
-    --bone:#f5e6c4; --tan:#e8b974;
-    --accent:#ff8a4c; --accent-dk:#ef6f33;
-    --cream:#fff8ec; --ink:#3a2c1d;
+    --sky-top:#5CB6E8; --sky-bot:#CDEFF7;
+    --grass:#7CC255; --grass-dk:#6BB049;
+    --path:#AFA6B4; --path-dk:#FFF4DA;
+    --bone:#FFF3D6; --brass:#D9A441; --brass-dk:#9A6A1E;
+    --red:#E2452F; --red-dk:#A92A1B;
+    --cream:#FFF9EC; --ink:#4A2C1C;
+    --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+    --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background:#0b1622;}
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
-  #stage{position:relative;width:100%;height:100%;max-width:520px;background:var(--sky-bot);overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.4);}
+  html,body{height:100%;overflow:hidden;font-family:'Fredoka',sans-serif;background:#8FD0EA;user-select:none;-webkit-user-select:none;}
+  #wrap{position:fixed;inset:0;}
+  #stage{position:relative;width:100%;height:100%;background:var(--sky-bot);overflow:hidden;}
   canvas{display:block;width:100%;height:100%;touch-action:none;}
-  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;pointer-events:none;font-family:'Fredoka',sans-serif;}
-  .pill{background:var(--cream);border-radius:999px;padding:7px 14px;display:flex;align-items:center;gap:7px;font-weight:700;color:var(--ink);font-size:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);}
-  .pill .ic{font-size:20px;}
-  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:'Fredoka',sans-serif;color:var(--ink);background:radial-gradient(120% 90% at 50% 0%, rgba(116,196,255,.5), rgba(11,22,34,.55));}
-  .screen.hidden{display:none;}
-  /* FOUND while looking at the actual screenshot, not just wiring: the
-     prototype toggled a bare "hidden" class on #hud/#pauseBtn/#muteBtn/#dbg/
-     #hintBar via JS, but only ".screen.hidden" existed in CSS (which only
-     matches an element carrying BOTH classes). Every one of those elements
-     was visible from the very first frame, before a run even starts. */
+  button{font-family:inherit;color:inherit;touch-action:manipulation;}
+  svg.i{width:1em;height:1em;display:block;flex:none;overflow:visible;}
   .hidden{display:none!important;}
-  .logo{font-size:clamp(42px,13vw,68px);font-weight:700;line-height:.95;color:var(--cream);text-shadow:0 6px 0 var(--accent-dk),0 10px 14px rgba(0,0,0,.3);letter-spacing:1px;}
-  /* the painted wordmark (Aug 25); the CSS .logo text is its fallback and is
-     hidden only once the image has actually loaded */
-  #wordmark{width:min(330px,84%);height:auto;display:block;filter:drop-shadow(0 8px 12px rgba(0,0,0,.28));}
-  .logo span{color:var(--tan);}
-  .sub{font-weight:600;color:#fff;opacity:.9;font-size:16px;margin-top:-6px;}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:100%;max-width:320px;}
-  .pick{background:var(--cream);border:none;border-radius:22px;padding:12px 8px 14px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .12s, box-shadow .12s;font-family:inherit;}
-  .pick:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18);}
-  .pick.sel{outline:4px solid var(--accent);}
-  .pick canvas{width:88px;height:88px;margin:0 auto;}
-  .pick .nm{font-weight:700;font-size:16px;color:var(--ink);margin-top:2px;}
-  .btn{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:16px 40px;font-size:22px;font-weight:700;font-family:'Fredoka',sans-serif;cursor:pointer;box-shadow:0 6px 0 var(--accent-dk);transition:transform .1s, box-shadow .1s;}
-  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-dk);}
-  .btn.alt{background:var(--cream);color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.18);}
-  .gocard{background:var(--cream);border-radius:28px;padding:26px 30px;box-shadow:0 10px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;gap:6px;min-width:230px;}
-  .gocard h2{font-size:34px;color:var(--accent-dk);}
-  .gocard .row{display:flex;justify-content:space-between;font-size:20px;font-weight:600;color:var(--ink);}
-  .gocard .row b{color:var(--accent-dk);}
-  .legend{display:flex;gap:16px;color:#fff;font-family:'Fredoka',sans-serif;font-weight:600;font-size:14px;opacity:.95;flex-wrap:wrap;justify-content:center;}
-  .legend span{display:inline-flex;align-items:center;gap:5px;}
-  .legend i{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:13px;}
-  .hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#fff;font-weight:600;font-size:14px;opacity:.9;pointer-events:none;font-family:'Fredoka',sans-serif;text-shadow:0 2px 4px rgba(0,0,0,.3);}
-  /* 48px minimum touch target floor (studio rule), measured as rendered px:
-     this stage has no CSS scale transform, so a declared px here IS the
-     rendered px at any viewport. The prototype shipped these at 42px. */
-  #dbg,#pauseBtn,#muteBtn{position:absolute;bottom:12px;width:48px;height:48px;border-radius:50%;border:none;background:rgba(0,0,0,.32);font-size:20px;cursor:pointer;z-index:6;}
-  #dbg{right:12px;} #muteBtn{right:68px;} #pauseBtn{right:124px;}
-  #dbg.on{background:#ff2d2d;}
+  /* the bar along the top left: two tags to read, two to press */
+  #hud{position:absolute;top:calc(12px + var(--st));left:calc(12px + var(--sl));display:flex;gap:8px;align-items:center;pointer-events:none;z-index:5;}
+  .pill{height:44px;min-width:78px;border-radius:22px;padding:0 13px 0 9px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:20px;color:var(--ink);
+    background:linear-gradient(#FFFDF6,#FBEBCB);border:3px solid var(--brass);box-shadow:0 0 0 2px var(--ink),0 5px 0 2px rgba(74,44,28,.28);font-variant-numeric:tabular-nums;}
+  .pill svg.i{font-size:26px;}
+  .pill.bump{animation:bump .22s ease-out;}
+  @keyframes bump{35%{transform:scale(1.13);}}
+  .round{width:48px;height:48px;border-radius:50%;border:3px solid var(--brass);background:radial-gradient(circle at 35% 28%,#4FA3D6,#2B77AE 70%);color:var(--cream);
+    box-shadow:0 0 0 2px var(--ink),0 5px 0 2px rgba(74,44,28,.28);display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;font-size:24px;transition:transform .09s;}
+  .round:active{transform:scale(.92);}
+  #muteBtn .on{display:block;} #muteBtn .offi{display:none;}
+  #muteBtn.off{background:radial-gradient(circle at 35% 28%,#B9AFA4,#857A70 70%);}
+  #muteBtn.off .on{display:none;} #muteBtn.off .offi{display:block;}
+  #dbg{position:absolute;right:12px;bottom:12px;width:48px;height:48px;display:none;}
+
+  .screen{position:absolute;inset:0;z-index:6;color:var(--ink);text-align:center;}
+  /* an enamel tag to press: brass rim, a punched hole, a wet shine */
+  .btn{position:relative;border:4px solid var(--brass);border-radius:999px;min-height:64px;padding:8px 46px 10px 60px;font-size:28px;font-weight:700;letter-spacing:.3px;color:var(--cream);cursor:pointer;
+    background:linear-gradient(180deg,#F26A4E 0%,var(--red) 46%,#CF3823 100%);box-shadow:0 0 0 3px var(--ink),0 8px 0 3px rgba(74,44,28,.34),inset 0 3px 0 rgba(255,255,255,.35);text-shadow:0 2px 0 rgba(110,20,8,.55);transition:transform .09s,box-shadow .09s;}
+  .btn::before{content:"";position:absolute;left:18px;top:50%;width:14px;height:14px;margin-top:-11px;border-radius:50%;background:#5B2A1C;border:4px solid #F3CF7A;box-shadow:0 0 0 2px var(--ink);}
+  .btn:active{transform:translateY(5px) scale(.98);box-shadow:0 0 0 3px var(--ink),0 3px 0 3px rgba(74,44,28,.34),inset 0 3px 0 rgba(255,255,255,.35);}
+  .btn.alt{background:linear-gradient(180deg,#FFFDF6,#F8E4BD);color:var(--ink);text-shadow:none;font-size:20px;min-height:52px;padding:6px 30px 8px 50px;}
+  .btn.alt::before{left:16px;width:10px;height:10px;margin-top:-9px;}
+
+  /* title: wordmark over the street, the dog itself runs in the gap, tags and Run by the thumb */
+  #selectScreen{display:flex;flex-direction:column;align-items:center;padding:calc(14px + var(--st)) 12px calc(10px + var(--sb));pointer-events:none;}
+  #selectScreen>*{pointer-events:auto;}
+  #wordmark{width:min(342px,84%);height:auto;margin-top:20px;filter:drop-shadow(0 6px 0 rgba(74,44,28,.25));pointer-events:none;}
+  .logo{font-size:58px;font-weight:700;line-height:.92;color:var(--cream);text-shadow:0 5px 0 var(--red-dk);}
+  #selectScreen .gap{flex:1;pointer-events:none;}
+  .grid{display:flex;justify-content:center;gap:9px;width:100%;}
+  .pick{position:relative;width:67px;height:92px;background:none;border:none;cursor:pointer;padding:0;transition:transform .14s cubic-bezier(.3,1.8,.5,1);}
+  .pick canvas{width:67px;height:67px;border-radius:50%;border:4px solid var(--brass);box-shadow:0 0 0 2px var(--ink),0 5px 0 1px rgba(74,44,28,.3);}
+  .pick::before{content:"";position:absolute;left:50%;top:-9px;width:12px;height:12px;margin-left:-10px;border-radius:50%;border:4px solid var(--brass);box-shadow:0 0 0 2px var(--ink);}
+  .pick .nm{display:inline-block;font-weight:700;font-size:13px;line-height:18px;color:var(--ink);margin-top:4px;padding:0 7px;border-radius:9px;background:var(--cream);box-shadow:0 0 0 1.5px var(--ink);}
+  .pick.sel{transform:translateY(-9px) scale(1.02);z-index:1;}
+  .pick.sel canvas{border-color:#FFE08A;box-shadow:0 0 0 2px var(--ink),0 0 0 6px var(--red),0 7px 0 5px rgba(74,44,28,.3);}
+  .pick:active{transform:scale(.95);}
+  #startBtn{margin-top:16px;min-width:226px;min-height:70px;font-size:34px;}
+  .help{margin-top:14px;font-size:14.5px;line-height:20px;font-weight:600;color:var(--ink);background:var(--cream);padding:4px 14px 5px;border-radius:15px;box-shadow:0 0 0 2px var(--ink);white-space:nowrap;}
+  #selectScreen>button:last-child:not(#startBtn){margin:10px auto 0!important;border:2px solid rgba(255,249,236,.85)!important;background:rgba(74,44,28,.55)!important;color:var(--cream)!important;font:600 14px Fredoka,sans-serif!important;padding:0 20px!important;}
+
+  /* the line that teaches, down where the thumb is */
+  .hint{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);z-index:4;pointer-events:none;display:flex;align-items:center;gap:10px;white-space:nowrap;
+    padding:8px 20px 8px 10px;border-radius:26px;border:3px solid var(--brass);background:var(--cream);box-shadow:0 0 0 2px var(--ink),0 5px 0 2px rgba(74,44,28,.28);font-weight:700;font-size:20px;animation:hintin .26s cubic-bezier(.3,1.7,.5,1);}
+  .hint .ar{width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;background:#2F86D8;}
+  .hint.slide .ar{background:#2E9E4F;} .hint.dodge .ar{background:#EE7A25;}
+  .hint.slide .ar svg{transform:rotate(180deg);} 
+  @keyframes hintin{from{transform:translateX(-50%) translateY(30px) scale(.8);opacity:0;}}
+
+  .veil{background:rgba(66,44,62,.38);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:16px;}
+  .gocard{position:relative;background:linear-gradient(#FFFDF6,#FBEBCB);border:5px solid var(--brass);border-radius:34px;padding:34px 24px 18px;width:min(336px,92%);box-shadow:0 0 0 3px var(--ink),0 10px 0 3px rgba(74,44,28,.34);animation:cardin .34s cubic-bezier(.3,1.5,.5,1);}
+  .gocard::before{content:"";position:absolute;left:50%;top:9px;width:14px;height:14px;margin-left:-12px;border-radius:50%;background:#6B4A2A;border:5px solid #F3CF7A;box-shadow:0 0 0 2px var(--ink);}
+  @keyframes cardin{from{transform:translateY(46px) scale(.86) rotate(-3deg);opacity:0;}}
+  .gocard h2{font-size:27px;line-height:1.1;color:var(--red);}
+  .gocard .why{font-size:16px;font-weight:600;line-height:1.25;margin:5px 0 10px;}
+  .big{font-size:58px;line-height:1;font-weight:700;color:var(--ink);}
+  .big small{font-size:28px;margin-left:3px;}
+  .newbest{display:inline-flex;align-items:center;gap:6px;background:var(--brass);color:#3B2110;font-weight:700;font-size:16px;border-radius:14px;padding:3px 12px;margin-top:4px;}
+  .gocard .rows{display:flex;gap:8px;margin-top:12px;}
+  .gocard .row{flex:1;background:rgba(217,164,65,.22);border-radius:16px;padding:7px 4px 6px;font-size:14px;font-weight:600;}
+  .gocard .row b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;font-weight:700;}
+  .acts{display:flex;flex-direction:column;align-items:center;gap:18px;}
+
+  @media (orientation:portrait) and (min-height:760px){ #gameOverScreen{padding-bottom:17vh;} }
+
+  @media (orientation:landscape) and (max-height:620px){
+    #selectScreen{left:auto;right:0;width:min(440px,50%);padding:calc(6px + var(--st)) calc(12px + var(--sr)) calc(8px + var(--sb)) 6px;justify-content:center;}
+    #wordmark{width:auto;height:31vh;margin-top:0;}
+    #selectScreen .gap{flex:0 0 12px;}
+    .grid{gap:9px;} .pick{width:58px;height:78px;} .pick canvas{width:58px;height:58px;} .pick .nm{line-height:15px;margin-top:4px;}
+    #startBtn{margin-top:10px;min-height:58px;font-size:29px;padding-top:4px;padding-bottom:6px;}
+    .help{margin-top:13px;font-size:14px;}
+    #selectScreen>button:last-child:not(#startBtn){position:fixed;left:calc(12px + var(--sl));top:calc(12px + var(--st));margin:0!important;}
+    .hint{left:auto;right:calc(18px + var(--sr));transform:none;}
+    @keyframes hintin{from{transform:translateY(30px) scale(.8);opacity:0;}}
+    .veil{flex-direction:row;gap:20px;} #gameOverScreen{justify-content:space-between;padding:8px 5vw;}
+    .gocard{width:340px;padding-top:32px;padding-bottom:14px;}
+  }
+  @media (max-width:380px) and (orientation:portrait){ .pill{min-width:70px;font-size:18px;padding:0 10px 0 7px;} .pick{width:60px;} .pick canvas{width:60px;height:60px;} .hint{font-size:18px;} }
+  @media (max-height:700px) and (orientation:portrait){ #wordmark{width:min(270px,70%);margin-top:4px;} #startBtn{min-height:60px;margin-top:10px;font-size:30px;} .help{margin-top:8px;} }
+  @media (prefers-reduced-motion:reduce){ .hint,.gocard,.pill.bump{animation:none;} }
 </style>
 <script src="/music-unlocks.js" defer></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="g-bone" viewBox="0 0 32 32"><path d="M9.6 14.2 17 6.8a4.6 4.6 0 1 1 7.6-1.9 4.6 4.6 0 1 1-1.8 7.7l-8 8a4.6 4.6 0 1 1-7.7 1.8 4.6 4.6 0 1 1 2.5-8.2z" transform="translate(0 2)" fill="#FFF0CC" stroke="#4A2C1C" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 20.5 21.6 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="g-flag" viewBox="0 0 32 32"><path d="M8 29V5" stroke="#4A2C1C" stroke-width="5" stroke-linecap="round"/><path d="M8 29V5" stroke="#D9A441" stroke-width="2" stroke-linecap="round"/><path d="M9 6c6-3 9 3 17 0l-3.4 6L26 18c-8 3-11-3-17 0z" fill="#E2452F" stroke="#4A2C1C" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+  <symbol id="g-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5.4" height="16" rx="2.4" fill="currentColor"/><rect x="13.6" y="4" width="5.4" height="16" rx="2.4" fill="currentColor"/></symbol>
+  <symbol id="g-snd" viewBox="0 0 24 24"><path d="M3 9.2h4l5.2-4.4v14.4L7 14.8H3z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.6 8.6a5 5 0 0 1 0 6.8M18.4 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+  <symbol id="g-mute" viewBox="0 0 24 24"><path d="M3 9.2h4l5.2-4.4v14.4L7 14.8H3z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m16 9 5.4 6M21.4 9 16 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="g-up" viewBox="0 0 24 24"><path d="M12 20V5M5 11.6 12 4.6l7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-side" viewBox="0 0 24 24"><path d="M3 12h18M8 6.6 2.8 12 8 17.4M16 6.6l5.2 5.4-5.2 5.4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2.6c0 3.6 1.4 5.4 4 6M18 5h3.4c0 3.6-1.4 5.4-4 6M12 14v4M7.6 21h8.8" fill="#FFE9A8" stroke="#4A2C1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
 <div id="wrap"><div id="stage">
   <canvas id="game"></canvas>
   <div id="hud" class="hidden">
-    <div class="pill"><span class="ic">🦴</span><span id="biscuits">0</span></div>
-    <div class="pill"><span class="ic">📏</span><span id="dist">0m</span></div>
+    <div class="pill" id="bisPill"><svg class="i"><use href="#g-bone"/></svg><span id="biscuits">0</span></div>
+    <div class="pill"><svg class="i"><use href="#g-flag"/></svg><span id="dist">0m</span></div>
+    <button id="pauseBtn" class="round hidden" title="Pause" aria-label="Pause"><svg class="i"><use href="#g-pause"/></svg></button>
+    <button id="muteBtn" class="round hidden" title="Sound" aria-label="Sound"><svg class="i on"><use href="#g-snd"/></svg><svg class="i offi"><use href="#g-mute"/></svg></button>
   </div>
   <div id="selectScreen" class="screen">
-    <img id="wordmark" alt="" src="art/ui/wordmark.webp?v=20260825b"
+    <img id="wordmark" alt="Puppy Dash" src="art/ui/wordmark.webp?v=20260825b"
       onload="document.getElementById('logoTxt').classList.add('hidden')" onerror="this.remove()">
-    <div class="logo" id="logoTxt">PUPPY<br><span>DASH</span></div>
-    <div class="sub">pick your runner</div>
+    <div class="logo" id="logoTxt">Puppy Dash</div>
+    <div class="gap"></div>
     <div class="grid" id="animalGrid"></div>
-    <div class="legend">
-      <span><i style="background:#3aa0ff">▲</i> jump</span>
-      <span><i style="background:#34c759">▼</i> slide</span>
-      <span><i style="background:#ff8a4c">⇄</i> switch lane</span>
-    </div>
-    <button class="btn" id="startBtn">Let's go!</button>
+    <button class="btn" id="startBtn">Run</button>
+    <div class="help">Swipe up to jump, down to slide, sideways to dodge</div>
   </div>
-  <div id="gameOverScreen" class="screen hidden">
+  <div id="gameOverScreen" class="screen veil hidden">
     <div class="gocard">
-      <h2>Caught!</h2>
-      <div class="row"><span>Distance</span><b id="goDist">0m</b></div>
-      <div class="row"><span>🦴 Biscuits</span><b id="goBiscuits">0</b></div>
-      <div class="row"><span>Total stash</span><b id="goTotal">0</b></div>
-      <div class="row"><span>Best</span><b id="goBest">0m</b></div>
+      <h2 id="goHead">What a run</h2>
+      <div class="why" id="goWhy"></div>
+      <div class="big"><span id="goDist">0</span><small>m</small></div>
+      <div class="newbest hidden" id="goNew"><svg class="i"><use href="#g-cup"/></svg>New best</div>
+      <div class="rows">
+        <div class="row"><b><svg class="i"><use href="#g-bone"/></svg><span id="goBiscuits">0</span></b>This run</div>
+        <div class="row"><b><svg class="i"><use href="#g-bone"/></svg><span id="goTotal">0</span></b>Stash</div>
+        <div class="row"><b><svg class="i"><use href="#g-cup"/></svg><span id="goBest">0m</span></b>Best</div>
+      </div>
     </div>
-    <button class="btn" id="retryBtn">Run again</button>
-    <button class="btn alt" id="changeBtn">Change animal</button>
+    <div class="acts">
+      <button class="btn" id="retryBtn">Run again</button>
+      <button class="btn alt" id="changeBtn">Change runner</button>
+    </div>
   </div>
-  <div id="hintBar" class="hint hidden">▲ jump · ▼ slide · ⇄ switch lane for walls</div>
-  <button id="pauseBtn" class="hidden" title="pause">⏸</button>
-  <button id="muteBtn" class="hidden" title="sound">🔊</button>
-  <button id="dbg" class="hidden" title="show hitboxes">🐞</button>
-  <div id="pauseScreen" class="screen hidden">
-    <div class="logo" style="font-size:46px">Paused</div>
+  <div id="hintBar" class="hint hidden"><span class="ar"><svg class="i"><use id="hintIc" href="#g-up"/></svg></span><span id="hintTxt">Swipe up to jump</span></div>
+  <button id="dbg" title="show hitboxes"></button>
+  <div id="pauseScreen" class="screen veil hidden">
+    <div class="logo">Good sit</div>
     <button class="btn" id="resumeBtn">Resume</button>
   </div>
 </div></div>
-
 <script>
 "use strict";
 /* ---- audio (synthesized, no assets) ---- */
@@ -155,6 +213,7 @@ const SFX={
   jet:()=>{ if(!snd("jet",0.55)) [420,560,720,940].forEach((f,i)=>setTimeout(()=>beep(f,0.13,"sawtooth",0.15),i*70)); },
   crash:()=>{ if(!snd("crash",0.6)){ beep(210,0.42,"sawtooth",0.2,55); noise(0.42,0.16); } },
   land:()=>{ snd("land",0.28); },              /* new cue: silent fallback, landing never beeped before */
+  step:()=>{ noise(0.028,0.035); },             /* paws: soft, two a stride */
   ui:()=>{ snd("ui",0.4); },
   best:()=>{ snd("best",0.6); },
   over:()=>{ snd("over",0.55); },
@@ -246,6 +305,7 @@ const PUP_STATES={
   land:  {n:4, i0:1,  refH:389, anchS:1.10},
   idle:  {n:3, i0:1,  refH:389, anchS:1.10},
 };
+const SUB_V="20261229a";      /* the street set and the whole puppy */
 const PUP_IMGS={}, PUP_READY={};
 (function(){
   for(const st in PUP_STATES){
@@ -254,7 +314,8 @@ const PUP_IMGS={}, PUP_READY={};
       const im=new Image();
       im.onload=function(){ if(++ok===d.n){ PUP_READY[st]=true;
         if(st==="idle"&&typeof buildSelect==="function") buildSelect(); } };
-      im.src="art/characters/puppy/"+st+"_"+String(d.i0+k).padStart(2,"0")+".png?v="+ART_V;
+      /* the whole puppy: the older sheets were cut flat at the frame edge */
+      im.src="art/characters/puppy-whole/"+st+"_"+String(d.i0+k).padStart(2,"0")+".webp?v="+SUB_V;
       arr.push(im);
     }
     PUP_IMGS[st]=arr;
@@ -277,17 +338,20 @@ function drawPupFrame(ctx,st,fi,x,footY,flip){
    Aug 25 remake is masonry with pillars and flower vines, clearly solid and
    taller than the dog — it ships at 1.22 S, width just over a lane like the
    trashcan. Procedural wall stays as the fallback. */
+/* h and w are what is drawn, in S. Each one is at least as big as what it hits:
+   jump boxes are .70 tall, dodge boxes 1.60 tall and a lane wide, and the
+   washing line hangs from 1.00 to 1.75 with clear air below it. */
 const OB_SPR={
-  hydrant:{h:0.86, refH:389}, cone:{h:0.72, refH:386}, trashcan:{h:1.09, refH:383},
-  wall:{h:1.22, refH:464},
-  puddle:{w:1.30, vs:0.55}, limbo:{fab:true},
+  hydrant:{h:0.92, refH:389}, cone:{h:0.80, refH:386}, trashcan:{h:1.62, refH:383, sx:.74},
+  wall:{h:1.62, refH:464, sx:.80},
+  puddle:{pic:[620,330], base:319, k:1.30/606, vs:1.05}, limbo:{pic:[620,900], base:880, k:1/470},
 };
 const OB_IMGS={}, OB_READY={};
 (function(){
   for(const id in OB_SPR){
     const im=new Image();
     im.onload=function(){ OB_READY[id]=true; };
-    im.src="art/obstacles/"+id+".png?v="+ART_V;
+    im.src=OB_SPR[id].pic?"art/suburb/"+(id==="limbo"?"washing":"pool")+".webp?v="+SUB_V:"art/obstacles/"+id+".webp?v="+ART_V;
     OB_IMGS[id]=im;
   }
 })();
@@ -296,20 +360,12 @@ function drawObSprite(ctx,o,x,y,s){
   if(!sp||!OB_READY[o.id]) return false;
   const im=OB_IMGS[o.id];
   ctx.save();
-  if(sp.fab){
-    ctx.translate(x,y);
-    ctx.fillStyle="#7a5230"; rr(ctx,-s*0.48,-s*1.7,s*0.07,s*0.95,s*0.03); rr(ctx,s*0.41,-s*1.7,s*0.07,s*0.95,s*0.03);
-    const k=(1.04*s)/512;
-    ctx.drawImage(im,-256*k,-1.75*s-296*k,512*k,512*k);
-    ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=Math.max(1,s*0.03); ctx.setLineDash([s*0.09,s*0.07]);
-    ctx.beginPath(); ctx.moveTo(-s*0.34,-s*0.05); ctx.lineTo(-s*0.34,-s*0.95); ctx.lineTo(s*0.28,-s*0.95); ctx.lineTo(s*0.28,-s*0.05); ctx.stroke(); ctx.setLineDash([]);
-  } else if(sp.vs){
-    ctx.translate(x,y); ctx.scale(1,sp.vs);
-    const k=(sp.w*s)/512;
-    ctx.drawImage(im,-256*k,-488*k,512*k,512*k);
+  if(sp.pic){
+    const k=sp.k*s; ctx.translate(x,y); ctx.scale(1,sp.vs||1);
+    ctx.drawImage(im,-sp.pic[0]/2*k,-sp.base*k,sp.pic[0]*k,sp.pic[1]*k);
   } else {
-    const k=(sp.h*s)/sp.refH;
-    ctx.drawImage(im,x-256*k,y-488*k,512*k,512*k);
+    const k=(sp.h*s)/sp.refH, kx=k*(sp.sx||1);
+    ctx.drawImage(im,x-256*kx,y-488*k,512*kx,512*k);
   }
   ctx.restore(); return true;
 }
@@ -321,31 +377,23 @@ function drawObSprite(ctx,o,x,y,s){
    proportion. Frames lazy-load per animal; every draw falls back to the
    procedural skin, so a missing PNG can never break the game. */
 const CH_ART_V="20260825a";
-/* bank (the "New list" late drop) leans RIGHT natively, the OPPOSITE of the
-   puppy's bank art, so these flip for LEFT. Cut anchored to each animal's own
-   run height because that sheet was a different generation batch (the kitten
-   came back drawn near double size; the saved rig scale would have clipped
-   its head off the 512 canvas). */
-const CH_META={
-  fox:    {refH:348, states:{run:8,jump:6,slide:4,caught:3,land:3,bank:3}},
-  bunny:  {refH:306, states:{run:8,jump:3,slide:4,caught:3,land:3,bank:3}},
-  raccoon:{refH:389, states:{run:8,jump:7,slide:4,caught:3,land:3,bank:3}},
-  kitten: {refH:389, states:{run:4,jump:3,slide:3,caught:4,bank:3}},
-};
+/* four animals, whole pictures for every move, each moving like itself: the
+   kitten pours, the bunny bounds on both back feet, the fox trots low with a
+   level tail, the raccoon ambles and rolls. Ears and tails lag inside the
+   pictures. Foot line y=488, middle of the picture is the middle of the body. */
+const ZOO_V="20261229b";
+const ZOO=slide=>({refH:389, states:{run:8,jump:5,slide:slide,land:3,caught:4,idle:4}});
+const CH_META={ fox:ZOO(4), bunny:ZOO(4), raccoon:ZOO(8), kitten:ZOO(4) };
 const CH_IMGS={}, CH_READY={};
-/* The select grid must show every runner's REAL face immediately. Full
-   sheets are 2.7 to 5.6 MB per animal, so only ONE run frame per animal
-   preloads at boot (~0.5 MB total); the full bag still loads on first tap
-   (and for the saved runner). Without this, four of five tiles sat on the
-   procedural blobs until tapped and read as missing art (Stephen, Aug 25:
-   "i dont see all 5 characters playable"). */
+/* one sitting picture per animal loads at boot, so every runner's own face is
+   on the menu at once. The rest of a runner loads when it is chosen. */
 const CH_PREVIEW={};
 function loadCharPreview(id){
   if(!CH_META[id]||CH_PREVIEW[id])return;
   const im=new Image(), slot=CH_PREVIEW[id]={im:im,ok:false};
   im.onload=function(){ slot.ok=true;
     if(typeof buildSelect==="function"&&state.mode==="select") buildSelect(); };
-  im.src="art/characters/"+id+"/run_01.png?v="+CH_ART_V;
+  im.src="art/zoo/"+id+"/idle_01.webp?v="+ZOO_V;
 }
 function loadCharArt(id){
   const M=CH_META[id]; if(!M||CH_IMGS[id])return;
@@ -357,7 +405,7 @@ function loadCharArt(id){
         const im=new Image();
         im.onload=function(){ if(++ok===n){ ready[st]=true;
           if(st==="run"&&typeof buildSelect==="function"&&state.mode==="select") buildSelect(); } };
-        im.src="art/characters/"+id+"/"+st+"_"+String(k+1).padStart(2,"0")+".png?v="+CH_ART_V;
+        im.src="art/zoo/"+id+"/"+st+"_"+String(k+1).padStart(2,"0")+".webp?v="+ZOO_V;
         arr.push(im);
       }
     })(st,n);
@@ -372,7 +420,7 @@ function drawChFrame(ctx,id,st,fi,x,footY,flip){
   const n=M.states[st], im=CH_IMGS[id][st][Math.max(0,Math.min(n-1,fi|0))];
   const k=(1.10*L.S)/M.refH;
   ctx.save(); ctx.translate(x,footY); if(flip) ctx.scale(-1,1);
-  ctx.drawImage(im,-256*k,-488*k,512*k,512*k);
+  const w=im.width||512; ctx.drawImage(im,-w/2*k,-488*k,w*k,512*k);
   ctx.restore(); return true;
 }
 /* ============ WORLD SKIN (Aug 25 drop): sky, treeline, fence, road,
@@ -380,28 +428,34 @@ function drawChFrame(ctx,id,st,fi,x,footY,flip){
    its procedural fallback, so the game with zero art is still the game. */
 const ENV_IMGS={}, ENV_READY={};
 (function(){
-  const files={sky:"environment/sky.jpg", road:"environment/road.jpg",
-    treeline:"environment/treeline.webp", fence:"environment/fence.webp",
+  const files={
+    treeline:"environment/treeline.webp",
     tree:"environment/props/tree.webp", bench:"environment/props/bench.webp",
     flowers:"environment/props/flowers.webp",
     bone:"pickups/bone.webp", bone_gold:"pickups/bone_gold.webp",
     magnet:"pickups/magnet.webp", jetpack:"pickups/jetpack.webp"};
+  const SUB={sky_m:"sky-morning.jpg",sky_n:"sky-noon.jpg",sky_e:"sky-evening.jpg"};
+  for(const n of ["hills","fartown","hedge","lamp","letterbox","sprinkler","house0l","house0r","house1l","house1r","house2l","house2r"]) SUB[n]=n+".webp";
+  for(const n in SUB) files[n]="suburb/"+SUB[n];
   for(const id in files){
     (function(id){
       const im=new Image();
-      im.onload=function(){ ENV_READY[id]=true; if(id==="road") makeRoadPattern(); };
-      im.src="art/"+files[id]+"?v="+CH_ART_V;
+      im.onload=function(){ ENV_READY[id]=true; };
+      im.src="art/"+files[id]+"?v="+(SUB[id]?SUB_V:CH_ART_V);
       ENV_IMGS[id]=im;
     })(id);
   }
 })();
-/* the road tile pre-scaled once so the speckle reads at road size; pattern
-   built lazily because ctx exists by the time any image can have loaded */
-let roadPat=null;
-function makeRoadPattern(){
-  const t=document.createElement("canvas"); t.width=220; t.height=220;
-  t.getContext("2d").drawImage(ENV_IMGS.road,0,0,220,220);
-  roadPat=ctx.createPattern(t,"repeat");
+/* The other three places. Fetched when a run starts, so the first screen stays light. */
+const PLACE_V="20261229c", PL_IMGS={}, PL_READY={};
+/* [height of the drawing in S, foot in the picture is 24 px up from its lower edge] */
+const PL_H={t_blossom:4.14,t_poplar:4.6,t_duck:.45,t_reeds:.8,t_bandstand:4.2,t_shop0l:6.5,t_shop0r:6.5,t_shop1l:6.5,t_shop1r:6.5,t_shop2l:6.5,t_shop2r:6.5,
+  t_planter:.95,t_cafe:1.7,b_hut0:3.4,b_hut1:3.4,b_hut2:3.4,b_grass:.8,b_boat:1.7,b_gull:1.3,b_deck:1.0};
+function loadPlaces(){
+  if(PL_IMGS.t_far) return;
+  const ids=Object.keys(PL_H).concat(["t_far","h_far","b_far","gate_s","gate_p","gate_h","gate_b"]);
+  for(const q of "phb") for(const o of OBSTACLES) ids.push(q+"_"+o.id);
+  for(const id of ids){ const im=new Image(); im.onload=function(){ PL_READY[id]=true; }; im.src="art/places/"+id+".webp?v="+PLACE_V; PL_IMGS[id]=im; }
 }
 /* ===================== [RESKIN] ANIMALS ===================== */
 const ANIMALS = [
@@ -447,8 +501,18 @@ const OBSTACLES = [
   { id:"puddle",   action:"jump"  },
   { id:"trashcan", action:"dodge" },
 ];
-function pickObstacle(){ return OBSTACLES[(Math.random()*OBSTACLES.length)|0]; }
-function drawObstacle(ctx,o,x,y,s){
+/* what each place asks for most: home a bit of all, the park hops, the high
+   street ducks and dodges, the beach weaves. Order: hydrant cone wall limbo puddle trashcan */
+const MIX=[[1,1,1,1,1,1],[2,2,1,2.4,2,.6],[.7,.7,1.4,3,.7,1.5],[1,1,1.7,1.3,1,1.7]];
+function pickObstacle(pl){
+  const m=MIX[pl||0]; let k=Math.random()*m.reduce((a,b)=>a+b,0);
+  for(let i=0;i<m.length;i++) if((k-=m[i])<0) return OBSTACLES[i];
+  return OBSTACLES[0];
+}
+function drawObstacle(ctx,o,x,y,s,pl){
+  /* the same six hazards, dressed for the place they stand in */
+  const id=pl?" phb"[pl]+"_"+o.id:"";
+  if(id&&PL_READY[id]){ const im=PL_IMGS[id], k=s/240; ctx.drawImage(im,x-im.width/2*k,y-(im.height-24)*k,im.width*k,im.height*k); return; }
   if(drawObSprite(ctx,o,x,y,s)) return;
   ctx.save(); ctx.translate(x,y);
   if(o.id==="hydrant"){
@@ -484,15 +548,20 @@ function drawObstacle(ctx,o,x,y,s){
   }
   ctx.restore();
 }
-function drawActionIcon(ctx,action,x,y,sc){
-  const map={jump:["▲","#3aa0ff"],slide:["▼","#34c759"],dodge:["⇄","#ff8a4c"]};
-  const m=map[action]; if(!m) return;
-  const r=Math.max(9,20*sc);
-  ctx.save(); ctx.globalAlpha=Math.min(1,sc*1.8);
-  ctx.fillStyle="rgba(0,0,0,.16)"; ctx.beginPath(); ctx.arc(x,y+r*0.18,r,0,7); ctx.fill();
-  ctx.fillStyle=m[1]; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
-  ctx.fillStyle="#fff"; ctx.font="bold "+(r*1.15)+"px Fredoka, sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.fillText(m[0],x,y+r*0.06); ctx.restore();
+const VERB={jump:"#2F8FE0",slide:"#2FA84F",dodge:"#F07A2E"};
+/* the verb as an enamel tag: a drawn arrow, never a letter from a font */
+function drawActionIcon(ctx,action,x,y,sc,mine){
+  const col=VERB[action]; if(!col) return;
+  const r=Math.max(11,L.S*.27*sc)*(mine?1+.07*Math.sin(state.wt*9):.86);
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle="#4A2C1C"; ctx.beginPath(); ctx.arc(0,0,r*1.13,0,7); ctx.fill();
+  ctx.fillStyle="#FFF9EC"; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill();
+  ctx.fillStyle=col; ctx.beginPath(); ctx.arc(0,0,r*.82,0,7); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.24)"; ctx.beginPath(); ctx.ellipse(-r*.18,-r*.40,r*.46,r*.26,-.4,0,7); ctx.fill();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=r*.26; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.beginPath();
+  if(action==="dodge"){ ctx.moveTo(-r*.5,0); ctx.lineTo(r*.5,0); ctx.moveTo(-r*.24,-r*.28); ctx.lineTo(-r*.52,0); ctx.lineTo(-r*.24,r*.28); ctx.moveTo(r*.24,-r*.28); ctx.lineTo(r*.52,0); ctx.lineTo(r*.24,r*.28); }
+  else { const u=action==="jump"?-1:1, b=u*Math.sin(state.wt*9)*r*.05; ctx.moveTo(0,-u*r*.44+b); ctx.lineTo(0,u*r*.44+b); ctx.moveTo(-r*.36,u*r*.08+b); ctx.lineTo(0,u*r*.46+b); ctx.lineTo(r*.36,u*r*.08+b); }
+  ctx.stroke(); ctx.restore();
 }
 /* The verb, painted FLAT ON THE ROAD in the obstacle's own lane.
    ⛔ The floating badge alone was not doing the job. It sits a fixed 2 dog
@@ -502,11 +571,11 @@ function drawActionIcon(ctx,action,x,y,sc){
    so it stays legible at depths where a small upright object does not, it sits
    in the lane so it doubles as a lane cue, and it scales with the projection so
    it reads as depth too. Three jobs, one mark. */
-function drawRoadDecal(ctx,action,x,y,sc){
-  const col={jump:"#3aa0ff",slide:"#34c759",dodge:"#ff8a4c"}[action]; if(!col) return;
+function drawRoadDecal(ctx,action,x,y,sc,mine){
+  const col=VERB[action]; if(!col) return;
   const w=L.S*sc*0.62, h=L.S*sc*0.26;
   ctx.save();
-  ctx.globalAlpha=0.60; ctx.fillStyle=col;
+  ctx.globalAlpha=mine?.80:.42; ctx.fillStyle=col;
   /* ⛔ Drawn AT the obstacle's own y this landed under its footprint and its
      shadow and you could not see it. It belongs on the road just in front of the
      obstacle, between you and it, which is also how it reads: here comes this. */
@@ -538,13 +607,12 @@ function drawBiscuit(ctx,x,y,s,gold){
        reading like bread loaves. The painted bone matches the drawn one now. */
     const ww=s*1.05, hh=ww*(bim.height/bim.width);
     ctx.save(); ctx.translate(x,y);
-    if(gold){ ctx.shadowColor="rgba(255,210,60,.7)"; ctx.shadowBlur=s*0.35; }
+    if(gold){ ctx.fillStyle="rgba(255,226,110,.42)"; ctx.beginPath(); ctx.arc(0,0,s*(.62+.06*Math.sin(state.wt*8)),0,7); ctx.fill(); }
     ctx.drawImage(bim,-ww/2,-hh/2,ww,hh);
     ctx.restore(); return;
   }
   ctx.save(); ctx.translate(x,y);
   if(gold){
-    ctx.shadowColor="rgba(255,210,60,.7)"; ctx.shadowBlur=s*0.35;
     ctx.fillStyle="#ffd23b"; ctx.strokeStyle="#c9960f";
   } else {
     ctx.fillStyle="#f5e6c4"; ctx.strokeStyle="#d8c193";
@@ -582,99 +650,161 @@ function tri(ctx,x1,y1,x2,y2,x3,y3){ ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lin
 
 /* ===================== ENGINE ===================== */
 const cv=document.getElementById("game"), ctx=cv.getContext("2d");
-let W=0,H=0,DPR=1,L={};
+let W=0,H=0,DPR=1;
+const L={};                 /* one object for good: it is mutated, never replaced */
+const mix=(a,b,k)=>a+(b-a)*k, clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+let CALM=false; try{ CALM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+/* TWO CAMERAS, TWO WAYS ROUND. "run" is where you play from, "menu" is the same
+   street with the camera down behind the runner. state.cam 0 is the menu, 1 is
+   the run, and the start of a run is the camera pulling back. Sideways the road
+   is thinner on a wider street and the far end is smaller (a), so more of it
+   is in sight; speed is in road lengths, so the time to read a row is the same. */
+function layoutFor(menu){
+  const side=W>H*1.12;
+  if(side) return menu
+    ? {HY:H*.27, PY:H*.86, LW:H*.40, CX:W*.27, a:.20, S:H*.36,  bend:W*.05}
+    : {HY:H*.19, PY:H*.885, LW:H*.325,CX:W*.5,  a:.24, S:H*.26, bend:W*.085};
+  const lw=Math.min(W*CFG.laneWF,H*.17);
+  return menu
+    ? {HY:H*.30, PY:H*.675, LW:lw*1.55, CX:W*.5, a:.24, S:lw*1.50, bend:W*.16}
+    : {HY:H*CFG.horizonF, PY:H*CFG.playerF, LW:lw, CX:W/2, a:.30, S:lw*CFG.dogF, bend:W*.15};
+}
+function layout(){
+  const k=ease(state.cam), A=layoutFor(true), B=layoutFor(false), oH=L.HY, oT=L.travel, oS=L.S;
+  for(const q in B) L[q]=mix(A[q],B[q],k);
+  L.travel=L.PY-L.HY; L.side=W>H*1.12;
+  L.pB=(H-L.HY)/L.travel; L.uB=uOf(L.pB+.25);
+  if(oT>0&&(oT!==L.travel||oH!==L.HY)){       /* turned the phone, or the camera moved: every thing keeps its place on the road */
+    for(const o of state.objs) o.y=L.HY+(o.y-oH)/oT*L.travel;
+    if(oS>0&&state.jump>0){ state.jump*=L.S/oS; state.jumpV*=L.S/oS; }
+  }
+}
 function resize(){
   const r=cv.getBoundingClientRect(); DPR=Math.min(window.devicePixelRatio||1,2);
   W=r.width; H=r.height; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
-  L={ HY:H*CFG.horizonF, PY:H*CFG.playerF, LW:W*CFG.laneWF, CX:W/2 };
-  L.S = L.LW*CFG.dogF; L.travel = L.PY-L.HY;
+  layout();
 }
 window.addEventListener("resize",resize);
 
 // depth: progress 0 (far, at horizon) -> 1 (near, at player line)
 const prog = y => Math.max(0,Math.min(1,(y-L.HY)/L.travel));
-/* ⛔ prog CLAMPS at the player line, which is right for anything on the road
-   because collision lives there. A verge prop has to keep going: clamped, a tree
-   stopped growing at the foot line and then slid off at a constant size, so
-   nothing ever swept past the camera and the biggest speed cue in the frame was
-   thrown away. Props use the unclamped depth. */
+/* prog clamps at the player line, which is right for anything on the road
+   because collision lives there. The world past it keeps going, so it uses
+   the unclamped depth and sweeps out past the camera. */
 const progRaw = y => Math.max(0,(y-L.HY)/L.travel);
-/* Scale is LINEAR in depth, which is what a real camera does, and it starts at
-   0.30 rather than 0.16 so an obstacle is legible the moment it exists.
-   ⛔ The scale curve is deliberately NOT the same shape as the motion curve
-   above. A camera couples them; a game does not have to, and decoupling them is
-   the whole trick here: the MOTION gives you the closing rush, the SCALE gives
-   you the early read. There is no reference geometry on screen for a player to
-   catch the mismatch with. Readable window at top speed: 0.29s -> 0.94s. */
-const dscale = p => 0.30 + 0.70*p;
+/* One camera for everything: width of the road, spread of the lanes and size of
+   a thing all come off this line, so the fence, the houses and the hazards
+   are nailed to the same ground. */
+const dscale = p => L.a + (1-L.a)*p;
+const lfac = dscale;
+/* ROAD TIME. u is how long a thing has been on the road at speed 1. The motion
+   curve below (obVY) turned into a formula, so the street can be drawn from one
+   number (state.scroll) and still move exactly with the hazards. */
+const DB=Math.sqrt(CFG.depthA*(1-CFG.depthA)), DK=Math.sqrt((1-CFG.depthA)/CFG.depthA), U1=Math.atan(DK)/DB;
+const uOf = p => p<1 ? Math.atan(Math.max(0,p)*DK)/DB : U1+(p-1);
+const pOf = u => u<U1 ? Math.tan(u*DB)/DK : 1+(u-U1);
+/* The street bends far away and is dead straight where you play. */
+const bend = p => { if(p>=1) return 0; const q=1-p; return q*q*state.curve*L.bend + q*(state.laneF-1)*L.LW*.34; };
+const gx = (off,p) => L.CX + bend(p) + off*L.LW*dscale(p);
 /* how fast a thing at depth p slides down the screen, px per second */
 const obVY = y => { const p=prog(y); return L.travel*state.speed*(CFG.depthA+(1-CFG.depthA)*p*p); };
-/* Advance one object by dt, SUB STEPPED.
-   ⛔ Screen speed now depends on where the object IS, so a single Euler step
-   over a long frame under advances it: it uses the slow far speed for the whole
-   trip. The suite caught this immediately, on the control check that exists to
-   prove the lane test is not vacuous, because it drives a deliberate 4 second
-   frame and the wall stopped 8px short of the contact line. The old model was
-   linear in dt so it never had this problem. Sub stepping at 1/50s makes the
-   motion dt independent again, which also means a hitched frame on a real phone
-   advances the world by the right amount instead of quietly slowing the game. */
+/* Advance one object by dt, SUB STEPPED: screen speed depends on where the
+   object is, so one big step over a long frame would fall short. */
 function obStep(y, dt){
   var n = Math.max(1, Math.ceil(dt/0.02)), h = dt/n, i;
   for(i=0;i<n;i++) y += obVY(y)*h;
   return y;
 }
-const lfac   = p => 0.42 + 0.58*p;
-const obX = (lane,p) => L.CX + (lane-1)*L.LW*lfac(p);
+const obX = (lane,p) => gx(lane-1,p);
 const dogX = () => L.CX + (state.laneF-1)*L.LW;
 
+const SCROLL0=40;            /* the street already exists behind you when a run starts */
 const state = {
   mode:"select", animal:ANIMALS[0],
-  speed:0, dist:0,
+  speed:0, dist:0, cam:0, scroll:SCROLL0, turn:0, curve:.35, day:0, wt:0,
   laneF:1, targetLane:1, laneVel:0,
   jump:0, jumpV:0, sliding:false, slideT:0, squashT:0, wasAir:false,
+  sq:0, sqV:0, lean:0, step:0, wag:0, runT:0,
   bufferKind:null, bufferT:0,
   objs:[], props:[], parts:[], shake:0, flashes:[], debug:false,
   jet:0, jetAlt:0, jetSpawnT:0, jetBoneT:0, flash:0,
   combo:0, comboT:0, jetBones:0, wasJet:false, floaters:[], best:0, bestBis:0,
-  spawnT:0, biscuits:0, totalStash:0, t:0,
+  spawnT:0, biscuits:0, totalStash:0, t:0, rows:0, seen:{}, hint:"", hitOb:null, overT:0,
   magnet:0, magnetSpawnT:0, jetpacksUsed:0,
+  w0:Infinity, trail:1, landW:-1e9,        /* where on the road this run began; the lane the biscuits last led to */
 };
 function reset(){
   Object.assign(state,{ mode:"play", speed:CFG.spd0, dist:0, laneF:1, targetLane:1, laneVel:0,
     jump:0, jumpV:0, sliding:false, slideT:0, squashT:0, wasAir:false, bufferKind:null, bufferT:0,
+    sq:0, sqV:0, lean:0, runT:0, step:0,
     objs:[], props:[], parts:[], shake:0, flashes:[], spawnT:0.5, propT:0, biscuits:0, t:0,
     jet:0, jetAlt:0, jetSpawnT:CFG.jetCooldown, jetBoneT:0, flash:0,
     combo:0, comboT:0, jetBones:0, wasJet:false, floaters:[],
+    rows:0, seen:{}, hint:"", hitOb:null, overT:0, cam:1, w0:state.scroll, trail:1, landW:-1e9,
     magnet:0, magnetSpawnT:CFG.magnetCooldown*0.55, jetpacksUsed:0 });
+  layout();
 }
 function startRun(){
-  initAudio(); SFX.ui(); reset();
+  if(state.mode==="play") return;
+  const from=state.mode==="select"&&!CALM?0:1;
+  loadPlaces(); initAudio(); SFX.ui(); reset(); state.cam=from; layout();
+  hudB=hudD=-1;
   document.getElementById("selectScreen").classList.add("hidden");
   document.getElementById("gameOverScreen").classList.add("hidden");
   document.getElementById("hud").classList.remove("hidden");
-  setControls(true);
-  const hb=document.getElementById("hintBar"); hb.classList.remove("hidden");
-  setTimeout(()=>hb.classList.add("hidden"),4500);
+  setControls(true); showHint("");
 }
 function setControls(show){
-  ["pauseBtn","muteBtn","dbg"].forEach(id=>document.getElementById(id).classList.toggle("hidden",!show));
+  ["pauseBtn","muteBtn"].forEach(id=>document.getElementById(id).classList.toggle("hidden",!show));
 }
+/* one line of help, by the thumb, while the thing it is about is coming */
+const HINTS={ jump:["Swipe up to jump","#g-up"], slide:["Swipe down to slide","#g-up"], dodge:["Swipe sideways to dodge","#g-side"] };
+function showHint(k){
+  if(state.hint===k&&k) return;
+  state.hint=k;
+  const hb=document.getElementById("hintBar"); hb.className="hint "+(k||"hidden");
+  if(k){ document.getElementById("hintTxt").textContent=HINTS[k][0]; document.getElementById("hintIc").setAttribute("href",HINTS[k][1]); }
+}
+const HITS={
+  hydrant:["Bonk","That was the fire hydrant. Swipe up to jump it.","#BFE9FF"],
+  cone:["Bonk","That was the road cone. Swipe up to jump it.","#FFB26B"],
+  puddle:["Splash","That was the paddling pool. Swipe up to jump it.","#9ADCF5"],
+  limbo:["Tangled","That was the washing line. Swipe down to slide under.","#FFFFFF"],
+  wall:["Thud","That was the garden wall. Swipe sideways to go round.","#E8C9A4"],
+  trashcan:["Clang","That was the trash can. Swipe sideways to go round.","#CFE3D2"],
+};
+const UP=" Swipe up to jump it.", DOWN=" Swipe down to slide under.", SIDE=" Swipe sideways to go round.";
+const HITS_AT=[HITS,
+  { hydrant:["Bonk","That was the log."+UP,"#C99A68"], cone:["Crunch","That was the picnic basket."+UP,"#F2B84B"], puddle:["Splash","That was the lily pond."+UP,"#9ADCD5"],
+    limbo:["Rustle","That was the low branch."+DOWN,"#7CC255"], wall:["Rustle","That was the big bush."+SIDE,"#6DB34E"], trashcan:["Thud","That was the flower urn."+SIDE,"#F3B4C6"] },
+  { hydrant:["Bonk","That was the orange crate."+UP,"#FFA23B"], cone:["Clack","That was the shop sign."+UP,"#FFF1D2"], puddle:["Splat","That was the spilled milk."+UP,"#FFFFFF"],
+    limbo:["Flap","That was the shop awning."+DOWN,"#E9907F"], wall:["Thud","That was the flower cart."+SIDE,"#F3B4C6"], trashcan:["Crash","That was the pile of crates."+SIDE,"#D9A66B"] },
+  { hydrant:["Squash","That was the sandcastle."+UP,"#F1D9A6"], cone:["Clonk","That was the bucket."+UP,"#7FC4DB"], puddle:["Splash","That was the rock pool."+UP,"#9ADCD5"],
+    limbo:["Tangled","That was the fishing net."+DOWN,"#E9DCC3"], wall:["Thud","That was the row of surfboards."+SIDE,"#F6C56B"], trashcan:["Thud","That was the big barrel."+SIDE,"#C99A68"] } ];
 function gameOver(){
   if(state.mode!=="play") return;
-  state.mode="over"; state.overT=0; state.shake=0.45; SFX.crash();
+  state.mode="over"; state.overT=0; state.overSpd=state.speed; state.shake=0.45; SFX.crash();
+  state.sqV-=FEEL.hitSquash; state.sliding=false; state.landed=false; state.shookT=0;
+  const hit=state.hitOb&&HITS_AT[state.hitOb.pl||0][state.hitOb.o.id];
+  if(state.hitOb) hitBurst(state.hitOb,hit[2]);
   const isBest = (state.dist|0) > state.best;
-  setTimeout(()=>{ if(isBest)SFX.best(); else SFX.over(); },420);
+  setTimeout(()=>{ if(isBest)SFX.best(); else SFX.over(); },FEEL.endWait*1000-160);
   const saved = pdWrite({ bestCandidate: state.dist|0, stashAdd: state.biscuits });
   state.best = saved.best; state.totalStash = saved.stash;
   state.bestBis=Math.max(state.bestBis,state.biscuits);
-  document.getElementById("goDist").textContent=(state.dist|0)+"m"+(isBest?" 🏆":"");
+  document.getElementById("goHead").textContent=hit?hit[0]:"What a run";
+  document.getElementById("goWhy").textContent=hit?hit[1]:"";
+  document.getElementById("goDist").textContent=state.dist|0;
+  document.getElementById("goNew").classList.toggle("hidden",!isBest);
   document.getElementById("goBiscuits").textContent=state.biscuits;
   document.getElementById("goTotal").textContent=state.totalStash;
   document.getElementById("goBest").textContent=state.best+"m";
-  document.getElementById("hud").classList.add("hidden");
-  document.getElementById("hintBar").classList.add("hidden");
-  setControls(false);
-  setTimeout(()=>document.getElementById("gameOverScreen").classList.remove("hidden"),350);
+  showHint(""); setControls(false);
+  /* the card waits until the tumble has been seen */
+  setTimeout(()=>{ if(state.mode!=="over") return;
+    document.getElementById("hud").classList.add("hidden");
+    document.getElementById("gameOverScreen").classList.remove("hidden"); },FEEL.endWait*1000);
   // TODO[economy]: send verified run summary to a Cloud Function that mints
   // sunbeams into Lucid Winds (server-authoritative — never trust the client).
   // Stub for now: log the run summary only. Do NOT wire Firebase/Sunbeams here
@@ -682,114 +812,526 @@ function gameOver(){
   console.log("[pd economy stub] run summary", { distance: state.dist|0, biscuits: state.biscuits, jetpacks: state.jetpacksUsed|0 });
 }
 
-/* ============ THE VERGE ============
-   ⛔ THE LAW: nothing decorative ever touches the running surface, and no prop
-   is ever red. The road carries obstacles and pickups and nothing else. The
-   moment a player has to ask whether a bench is a threat, they stop reading the
-   scenery, and the scenery is the whole point. Props live in their own array and
-   are never walked by the collide loop, so a prop physically cannot kill you. */
-/* ⛔ "lamp" was in here and it was wrong twice over: four lit lamp posts in a
-   bright morning dog park, and at this size the head rendered as a pale lozenge
-   on a stick that read as a cotton bud. Lamps belong to the NIGHT PARK biome
-   (sheet 2), not to the home one. Tall markers are trees here. */
-const PROPS=["tree","tree","tree","bench","tuft","tuft"];
-function spawnProp(){
-  state.props.push({ y:L.HY, side:(Math.random()<0.5?-1:1),
-    /* far enough out that the closest ones sweep the frame edge instead of
-       covering a third of the screen, near enough that they never leave early */
-    kind:PROPS[(Math.random()*PROPS.length)|0], out:0.60+Math.random()*0.70,
-    seed:Math.random() });
+/* ============ THE STREET ============
+   THE LAW: nothing decorative ever touches the running surface, and no prop
+   is ever red. The moment a player has to ask whether a bench is a threat, they
+   stop reading the scenery. Nothing here is ever walked by the collide loop.
+   The street is not a list of things: it is worked out from state.scroll. Plot
+   number k always holds the same house, gate and tree, so it needs no
+   spawning, and the ground, the fence and the hazards cannot drift apart. */
+const PLOT=.84, FENCE=2.72, ROAD=1.60;
+const hash=(k,s)=>{ let n=Math.imul(k*374761393+s*668265263,1274126177)>>>0; n=Math.imul(n^(n>>>13),1274126177)>>>0; return ((n^(n>>>16))>>>0)/4294967296; };
+/* ---- FOUR PLACES ---- the street goes somewhere: home street, the park, the
+   high street, the beach path at evening, and home again. Metres from the start
+   of the run; the first time round is slower than the ones after it. */
+const LAP=[0,200,460,740,1020], AGAIN=210, NAMES=["Home street","The park","High street","Beach path"], GATES=["gate_s","gate_p","gate_h","gate_b"];
+const segM=i=>i<=4?LAP[i]:LAP[4]+(i-4)*AGAIN;
+const segOf=m=>{ if(!(m>=LAP[1])) return 0; if(m>=LAP[4]) return 4+((m-LAP[4])/AGAIN|0); return m>=LAP[3]?3:m>=LAP[2]?2:1; };
+const segAt=w=>segOf((w-state.w0)*CFG.mPerUnit), placeAt=w=>segAt(w)%4, segW=i=>state.w0+segM(i)/CFG.mPerUnit;
+const LIGHT={m:1,n:0,e:0}, FARP=[1,0,0,0];
+function setLight(d){
+  const i=segOf(d), f=clamp((d-segM(i))/(segM(i+1)-segM(i)),0,1), pl=i%4, r=(a,b)=>ease(clamp((f-a)/(b-a),0,1));
+  let n=0, e=0;
+  if(pl===0){ e=i?1-r(0,.3):0; n=(1-e)*r(.45,.9); }
+  else if(pl===1) n=1;
+  else if(pl===2){ e=.6*r(.35,1); n=1-e; }
+  else { e=.6+.4*r(0,.3); n=1-e; }
+  LIGHT.n=n; LIGHT.e=e; LIGHT.m=1-n-e;
 }
-function drawProp(pr){
-  const p=progRaw(pr.y), sc=dscale(p);
-  /* off the road: road half width is 1.6 lane widths, props start beyond it */
-  const x=L.CX + pr.side*(1.6+pr.out)*L.LW*lfac(p);
-  const s=L.S*sc, y=pr.y;
-  if(x<-s*3||x>W+s*3) return;
-  ctx.save();
-  /* painted props (Aug 25 drop) with the procedural draws as fallback */
-  if(pr.kind==="tree"&&ENV_READY.tree){
-    const im=ENV_IMGS.tree, hh=s*3.3, ww=hh*(im.width/im.height);
-    ctx.drawImage(im,x-ww/2,y-hh,ww,hh); ctx.restore(); return;
+const PROPS=["tree","bench","tuft","lamp","letterbox","sprinkler","hedge","house"];
+/* [picture, height of its drawn part in S, x stretch] */
+const SPR={
+  tree:["tree",3.5,769,0,769], bench:["bench",1.0,386,0,386], tuft:["flowers",.62,253,0,253],
+  lamp:["lamp",3.3,620,-8,630], letterbox:["letterbox",1.12,422,0,458], sprinkler:["sprinkler",.42,159,0,196], hedge:["hedge",1.05,231,0,250],
+};
+function castShadow(x,y,w,s){
+  const e=LIGHT.e, len=w*(.55+e*.75);
+  ctx.fillStyle="rgba(58,40,92,.19)"; ctx.beginPath(); ctx.ellipse(x+len*.62,y+s*.06,w*.5+len*.5,Math.max(1,s*.13),0,0,7); ctx.fill();
+}
+function drawProp(kind,x,y,s,seed,sd){
+  if(PL_H[kind]){
+    if(!PL_READY[kind]) return;
+    const im=PL_IMGS[kind], k=PL_H[kind]*s/(im.height-24), ww=im.width*k;
+    if(kind!=="t_duck"&&kind!=="b_boat"&&kind!=="t_reeds"&&kind!=="b_grass") castShadow(x,y,Math.min(ww*.7,s*3.2),s);
+    ctx.drawImage(im,x-ww/2,y-(im.height-24)*k,ww,im.height*k); return;
   }
-  if(pr.kind==="bench"&&ENV_READY.bench){
-    const im=ENV_IMGS.bench, hh=s*1.02, ww=hh*(im.width/im.height);
-    ctx.drawImage(im,x-ww/2,y-hh,ww,hh); ctx.restore(); return;
+  if(kind==="house"){
+    const id="house"+((seed*2.999)|0)+(sd<0?"l":"r");
+    const k=4.0*s/505;
+    castShadow(x,y,3.4*s,s);
+    if(ENV_READY[id]) ctx.drawImage(ENV_IMGS[id],x-320*k,y-560*k,640*k,580*k);
+    else { ctx.fillStyle=["#F4D9A8","#BFDCE8","#EDBFA6"][(seed*2.999)|0]; ctx.fillRect(x-1.6*s,y-2.2*s,3.2*s,2.2*s);
+      ctx.fillStyle="#8A5B49"; tri(ctx,x-1.9*s,y-2.2*s,x,y-3.8*s,x+1.9*s,y-2.2*s); }
+    return;
   }
-  if(pr.kind==="tuft"&&ENV_READY.flowers){
-    const im=ENV_IMGS.flowers, hh=s*0.62, ww=hh*(im.width/im.height);
-    ctx.drawImage(im,x-ww/2,y-hh,ww,hh); ctx.restore(); return;
+  const d=SPR[kind], im=d&&ENV_IMGS[d[0]];
+  if(kind!=="tuft"&&kind!=="sprinkler") castShadow(x,y,s*(kind==="tree"?1.5:kind==="hedge"?1.7:kind==="lamp"?.5:.8),s*(kind==="tree"?1.4:1));
+  if(d&&ENV_READY[d[0]]){
+    const k=d[1]*s/d[2], ww=im.width*k;
+    ctx.drawImage(im,x-ww/2,y-d[4]*k,ww,im.height*k);
+    if(kind==="sprinkler") drawWater(x,y-s*.36,s,seed);
+    return;
   }
-  if(pr.kind==="tree"){
+  if(kind==="tree"){
     /* a tree is about three dogs tall. At one dog tall it read as a shrub and
        swept past without registering, which is the whole job of a tall marker. */
     ctx.fillStyle="#6b4a2b"; ctx.fillRect(x-s*0.13,y-s*2.30,s*0.26,s*2.30);
-    /* three overlapping masses, not one disc: at close range a single ellipse
-       reads as a flat green smear rather than as a tree going past */
     ctx.fillStyle="#378032";
     ctx.beginPath(); ctx.ellipse(x+s*0.34,y-s*2.52,s*0.70,s*0.62,0,0,7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(x-s*0.46,y-s*2.60,s*0.62,s*0.56,0,0,7); ctx.fill();
-    ctx.fillStyle="#3f8f3a";
+    ctx.fillStyle="#4fae46";
     ctx.beginPath(); ctx.ellipse(x,y-s*2.78,s*0.94,s*0.82,0,0,7); ctx.fill();
-    ctx.fillStyle="#4fae46";
-    ctx.beginPath(); ctx.ellipse(x-s*0.26,y-s*3.04,s*0.60,s*0.50,0,0,7); ctx.fill();
-  } else if(pr.kind==="bench"){
-    /* ⛔ The slats were 0.10 of a dog thick, which is about 4px at mid depth, so
-       this rendered as a thin brown line with a detached post and read as broken
-       fencing. Chunky or it does not read. */
-    ctx.fillStyle="#6b4a2b";
-    ctx.fillRect(x-s*0.52,y-s*0.34,s*0.13,s*0.34);
-    ctx.fillRect(x+s*0.39,y-s*0.34,s*0.13,s*0.34);
-    ctx.fillStyle="#8a6a42";
-    ctx.fillRect(x-s*0.62,y-s*0.48,s*1.24,s*0.17);   // seat
-    ctx.fillRect(x-s*0.62,y-s*0.88,s*1.24,s*0.15);   // back rail
-    ctx.fillStyle="#6b4a2b";
-    ctx.fillRect(x-s*0.50,y-s*0.88,s*0.11,s*0.44);   // back posts
-    ctx.fillRect(x+s*0.39,y-s*0.88,s*0.11,s*0.44);
-  } else if(pr.kind==="lamp"){
-    ctx.fillStyle="#5c5f63"; ctx.fillRect(x-s*0.08,y-s*2.90,s*0.16,s*2.90);
-    ctx.fillStyle="#4a4d51";
-    ctx.fillRect(x-s*0.26,y-s*3.02,s*0.52,s*0.14);
-    ctx.fillStyle="#ffe9a8";
-    ctx.beginPath(); ctx.ellipse(x,y-s*2.96,s*0.30,s*0.20,0,0,7); ctx.fill();
+  } else if(kind==="bench"){
+    ctx.fillStyle="#6b4a2b"; ctx.fillRect(x-s*0.52,y-s*0.34,s*0.13,s*0.34); ctx.fillRect(x+s*0.39,y-s*0.34,s*0.13,s*0.34);
+    ctx.fillStyle="#8a6a42"; ctx.fillRect(x-s*0.62,y-s*0.48,s*1.24,s*0.17); ctx.fillRect(x-s*0.62,y-s*0.88,s*1.24,s*0.15);
+  } else if(kind==="lamp"){
+    ctx.fillStyle="#3E5A55"; ctx.fillRect(x-s*0.06,y-s*2.90,s*0.12,s*2.90);
+    ctx.fillStyle="#ffe9a8"; ctx.beginPath(); ctx.ellipse(x,y-s*2.96,s*0.22,s*0.26,0,0,7); ctx.fill();
+  } else if(kind==="hedge"){
+    ctx.fillStyle="#4E9A44"; rr(ctx,x-s*1.2,y-s*.95,s*2.4,s*.95,s*.3);
   } else {
-    /* low clutter reads fastest of all because it is closest to the ground */
     ctx.fillStyle="#4fae46";
-    for(let i=0;i<3;i++){ const o=(i-1)*s*0.22;
-      ctx.beginPath(); ctx.ellipse(x+o,y-s*0.16,s*0.13,s*0.24,0,0,7); ctx.fill(); }
-    ctx.fillStyle= pr.seed<0.5 ? "#f6d15e" : "#e58fb0";
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.ellipse(x+(i-1)*s*0.22,y-s*0.16,s*0.13,s*0.24,0,0,7); ctx.fill(); }
+    ctx.fillStyle= seed<0.5 ? "#f6d15e" : "#e58fb0";
     ctx.beginPath(); ctx.arc(x,y-s*0.40,s*0.11,0,7); ctx.fill();
   }
-  ctx.restore();
+}
+/* the sprinkler really turns */
+function drawWater(x,y,s,seed){
+  if(s<14) return;
+  const a=Math.sin(state.wt*2.2+seed*9);
+  ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=Math.max(1,s*.035); ctx.lineCap="round"; ctx.setLineDash([s*.10,s*.09]); ctx.lineDashOffset=-state.wt*s*2.2;
+  ctx.beginPath();
+  for(let i=-2;i<=2;i++){ const r=(i*.34+a*.55)*s*1.5; ctx.moveTo(x,y); ctx.quadraticCurveTo(x+r*.55,y-s*(1.15-.12*Math.abs(i)),x+r*1.25,y+s*.34); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/* RA to RB is the piece of road being drawn now: one place at a time */
+let RA=0, RB=0, SA=0, SB=0;
+function range(a,b){ SA=a; SB=b; RA=Math.max(a,state.scroll-L.uB); RB=Math.min(b,state.scroll); return RB>RA; }
+function worldItem(kind,w,off,sd,seed,k){
+  const u=state.scroll-w; if(u<=0||u>L.uB||w<RA||w>=RB) return;
+  const p=pOf(u), x=gx(off*sd,p), s=L.S*dscale(p)*(k||1);
+  const half=kind==="house"||kind[1]==="_"?2.9*s:1.3*s;
+  if(x+half<-10||x-half>W+10) return;
+  const f=Math.min(1,u/.30), y=L.HY+p*L.travel;
+  if(f<1){ ctx.globalAlpha=f; drawProp(kind,x,y,s*(.72+.28*f),seed,sd); ctx.globalAlpha=1; }
+  else drawProp(kind,x,y,s,seed,sd);
+}
+/* a flat strip of ground between two lines that run with the road */
+const PS=[0,.04,.09,.16,.25,.37,.53,.74,1];
+function strip(o0,o1,col){
+  const p0=pOf(state.scroll-RB), p1=Math.min(L.pB+.05,pOf(state.scroll-RA)); if(p1<=p0) return;
+  ctx.fillStyle=col; ctx.beginPath();
+  for(let i=0;i<PS.length;i++){ const p=p0+(p1-p0)*PS[i], x=gx(o0,p), y=L.HY+p*L.travel; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+  for(let i=PS.length-1;i>=0;i--){ const p=p0+(p1-p0)*PS[i]; ctx.lineTo(gx(o1,p),L.HY+p*L.travel); }
+  ctx.closePath(); ctx.fill();
+}
+/* a patch of that ground from road time w0 to w1 (w grows away from you) */
+function patch(o0,o1,w0,w1){
+  const uA=state.scroll-RB, uZ=state.scroll-RA, u0=clamp(state.scroll-w1,uA,uZ), u1=clamp(state.scroll-w0,uA,uZ); if(u1-u0<1e-4) return;
+  const a=pOf(u0), b=pOf(u1), ya=L.HY+a*L.travel, yb=L.HY+b*L.travel;
+  ctx.moveTo(gx(o0,a),ya); ctx.lineTo(gx(o1,a),ya); ctx.lineTo(gx(o1,b),yb); ctx.lineTo(gx(o0,b),yb); ctx.closePath();
+}
+/* the same patch over and over */
+function rows(col,every,part,spans,shift){
+  ctx.fillStyle=col; ctx.beginPath();
+  const a=Math.floor((RA-(shift||0))/every), b=Math.floor((RB-(shift||0))/every);
+  for(let k=a;k<=b;k++) for(const q of spans) patch(q[0],q[1],k*every+(shift||0),k*every+(shift||0)+part);
+  ctx.fill();
+}
+function flood(col){ const y0=L.HY+pOf(state.scroll-RB)*L.travel, y1=Math.min(H+30,L.HY+pOf(state.scroll-RA)*L.travel+1); ctx.fillStyle=col; ctx.fillRect(-20,y0,W+40,y1-y0); }
+/* a round pool lying on the ground */
+function pool(oc,or,wc,wr,col){
+  if(wc+wr<RA||wc-wr>RB) return;
+  ctx.fillStyle=col; ctx.beginPath();
+  for(let i=0;i<28;i++){ const t=i*Math.PI/14, wob=1+.07*Math.sin(t*3+wc*9), u=state.scroll-clamp(wc+wr*wob*Math.sin(t),RA,RB), p=pOf(u), x=gx(oc+or*wob*Math.cos(t),p), y=L.HY+p*L.travel; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+  ctx.closePath(); ctx.fill();
+}
+/* short bright lines that drift on water */
+function glints(o0,o1,wc,wr,col){
+  ctx.strokeStyle=col; ctx.lineCap="round"; ctx.lineWidth=Math.max(1,L.S*.022); ctx.beginPath();
+  for(let i=0;i<9;i++){ const w=wc+wr*(hash(i,wc*31|0)*1.5-.75); if(w<=RA||w>=RB) continue; const p=pOf(state.scroll-w), x=gx(mix(o0,o1,hash(i,7+(wc*17|0))),p)+Math.sin(state.wt*1.4+i)*L.S*.08, l=L.S*dscale(p)*.24; ctx.moveTo(x-l,L.HY+p*L.travel); ctx.lineTo(x+l,L.HY+p*L.travel); }
+  ctx.stroke();
+}
+function tileAcross(id,bottom,h,shift){
+  const im=ENV_IMGS[id], w=h*(im.width/im.height); let x=-((shift%w)+w)%w;
+  for(;x<W;x+=w-.5) ctx.drawImage(im,x,bottom-h,w,h);
+}
+function coverSky(id,a){
+  if(a<=.01||!ENV_READY[id]) return false;
+  const im=ENV_IMGS[id], base=L.HY+H*.03, scl=Math.max(W*1.12/im.width,base/im.height);
+  const slack=im.width*scl-W, x=clamp(-slack/2-state.turn*W*.02,-slack,0);
+  ctx.globalAlpha=a; ctx.drawImage(im,x,base-im.height*scl,im.width*scl,im.height*scl); ctx.globalAlpha=1; return true;
+}
+const LAWN={m:[140,203,92,118,188,80],n:[124,194,85,105,176,73],e:[158,200,84,138,180,74]};
+const lawn=o=>{ const c=[0,1,2].map(i=>LAWN.m[o+i]*LIGHT.m+LAWN.n[o+i]*LIGHT.n+LAWN.e[o+i]*LIGHT.e|0); return "rgb("+c.join(",")+")"; };
+function drawStreet(){
+  /* sky: three lights of the same painting, blended as the run goes on */
+  const main=LIGHT.m>=LIGHT.n&&LIGHT.m>=LIGHT.e?"m":LIGHT.n>=LIGHT.e?"n":"e", SK={m:"sky_m",n:"sky_n",e:"sky_e"};
+  let any=coverSky(SK[main],1);
+  if(any) for(const q of "mne") if(q!==main) coverSky(SK[q],LIGHT[q]);
+  if(!any&&!coverSky("sky",1)){
+    const sky=ctx.createLinearGradient(0,0,0,L.PY);
+    sky.addColorStop(0,"#5CB6E8"); sky.addColorStop(1,"#CDEFF7");
+    ctx.fillStyle=sky; ctx.fillRect(-20,-20,W+40,H+40);
+    drawClouds();
+  }
+  const th=L.side?H*.20:H*.125;
+  /* hills, then the far side of town, each turning at its own speed */
+  const away=(ok,im,a,bottom,h,sh)=>{ if(a<.01||!ok) return; ctx.globalAlpha=a; const w=h*(im.width/im.height); let x=-((sh%w)+w)%w; for(;x<W;x+=w-.5) ctx.drawImage(im,x,bottom-h,w,h); ctx.globalAlpha=1; };
+  if(ENV_READY.hills) tileAcross("hills",L.HY+H*.004,th*1.25,state.turn*W*.07);
+  else { ctx.fillStyle="#8fd98a"; for(let i=-1;i<4;i++){ ctx.beginPath(); ctx.ellipse(i*W*.4-(state.turn*20)%(W*.4),L.HY+H*.02,W*.3,H*.09,0,0,7); ctx.fill(); } }
+  if(ENV_READY.fartown) away(1,ENV_IMGS.fartown,FARP[0]>.99?1:Math.min(1,FARP[0]*2),L.HY+H*.012,th,state.turn*W*.17);
+  else if(ENV_READY.treeline) tileAcross("treeline",L.HY+2,th*.7,state.turn*W*.17);
+  away(PL_READY.t_far,PL_IMGS.t_far,Math.min(1,FARP[1]*2),L.HY+H*.012,th*.95,state.turn*W*.17);
+  away(PL_READY.h_far,PL_IMGS.h_far,Math.min(1,FARP[2]*2),L.HY+H*.012,th*1.3,state.turn*W*.17);
+  away(PL_READY.b_far,PL_IMGS.b_far,Math.min(1,FARP[3]*2),L.HY+H*.012,th*1.1,state.turn*W*.12);
+  /* the ground of each place in sight, far to near, then what stands on it */
+  const s0=segAt(state.scroll-L.uB), s1=segAt(state.scroll);
+  for(let i=s1;i>=s0;i--) if(range(i?segW(i):-Infinity,segW(i+1))) GROUND[i%4]();
+  const hz=ctx.createLinearGradient(0,L.HY-2,0,L.HY+L.travel*.16);
+  const hc=LIGHT.e>.5?"255,214,160":"255,250,226"; hz.addColorStop(0,"rgba("+hc+",.62)"); hz.addColorStop(1,"rgba("+hc+",0)");
+  ctx.fillStyle=hz; ctx.fillRect(-20,L.HY-2,W+40,L.travel*.17);
+  for(let i=s1;i>=s0;i--) if(range(i?segW(i):-Infinity,segW(i+1))) DRESS[i%4](Math.floor(RA/PLOT)-1,Math.floor(RB/PLOT)+1);
+  range(-Infinity,Infinity);
+  for(const pr of state.props) worldItem(pr.kind,pr.w,pr.out,pr.side,pr.seed);
+}
+/* the way in to a place: it stands over the road with the name on its board */
+function gateNow(){
+  for(let i=segAt(state.scroll);i>0;i--){ const u=state.scroll-segW(i); if(u>0&&u<U1+.02) return {gate:i,y:L.HY+pOf(u)*L.travel}; if(u>=U1) return null; }
+  return null;
+}
+function drawGate(g){
+  const im=PL_IMGS[GATES[g.gate%4]], p=progRaw(g.y); if(!PL_READY[GATES[g.gate%4]]) return;
+  const d=dscale(p), k=2.92*L.LW*d/500, x=gx(0,p), h=im.height-24; ctx.globalAlpha=Math.min(1,p/.05)*(1-clamp((p-.72)/.24,0,1));
+  ctx.drawImage(im,x-im.width/2*k,g.y-h*k,im.width*k,im.height*k);
+  const fs=66*k; if(fs>5){ ctx.font="700 "+fs+"px Fredoka, sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle=g.gate%4===1?"#FFF6E2":"#4A2C1C"; ctx.fillText(NAMES[g.gate%4],x,g.y-590*k); }
+  ctx.globalAlpha=1;
+}
+/* little rails in the other places: hoops in the park, posts and rope by the sea */
+function drawRail(kind,sd,off){
+  const SP=kind==="hoop"?.085:.15, i0=Math.ceil(RA/SP), i1=Math.floor(RB/SP), P=[];
+  for(let i=i1;i>=i0;i--){ const u=state.scroll-i*SP, p=pOf(u), d=L.S*dscale(p)*Math.min(1,u/.2); P.push([gx(off*sd,p),L.HY+p*L.travel,d]); }
+  const line=(col,w)=>{ ctx.strokeStyle=col; ctx.lineCap="round";
+    for(let i=1;i<P.length;i++){ const a=P[i-1], b=P[i]; if(Math.max(a[0],b[0])<-20||Math.min(a[0],b[0])>W+20) continue; ctx.lineWidth=Math.max(.8,b[2]*w); ctx.beginPath();
+      if(kind==="hoop"){ ctx.moveTo(a[0],a[1]); ctx.bezierCurveTo(a[0],a[1]-a[2]*.52,b[0],b[1]-b[2]*.52,b[0],b[1]); }
+      else { ctx.moveTo(a[0],a[1]-a[2]*.56); ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2-(a[2]+b[2])*.17,b[0],b[1]-b[2]*.56); }
+      ctx.stroke(); } };
+  if(kind==="hoop"){ line("#5A4632",.075); line("#8CCB73",.042); return; }
+  line("#7B5A48",.085); line("#F6E6C4",.05);
+  for(const q of P){ if(q[0]<-20||q[0]>W+20) continue; const w=q[2]*.15, h=q[2]*.68; ctx.fillStyle="#7B5A48"; rr(ctx,q[0]-w/2-q[2]*.02,q[1]-h-q[2]*.02,w+q[2]*.04,h+q[2]*.04,w*.4); ctx.fillStyle="#D9AE7A"; rr(ctx,q[0]-w/2,q[1]-h,w,h,w*.35); ctx.fillStyle="#FFF6E2"; ctx.fillRect(q[0]-w/2,q[1]-h*.86,w,h*.16); }
+}
+/* flags on a string from side to side, high over the road */
+function bunting(w){
+  const u=state.scroll-w; if(u<=.05||w<RA||w>=RB) return; const p=pOf(u), fade=1-clamp((p-.55)/.3,0,1); if(fade<=0) return;
+  const s=L.S*dscale(p), y=L.HY+p*L.travel-s*5.0, x0=gx(-3.3,p), x1=gx(3.3,p); ctx.globalAlpha=fade*Math.min(1,u/.3);
+  ctx.strokeStyle="#7B5A48"; ctx.lineWidth=Math.max(.8,s*.03); ctx.beginPath(); ctx.moveTo(x0,y); ctx.quadraticCurveTo((x0+x1)/2,y+s*1.1,x1,y); ctx.stroke();
+  const C=["#F2B84B","#FFF9EC","#7FC4DB","#F3B4C6","#8CCB73"];
+  for(let i=0;i<13;i++){ const t=(i+.5)/13, x=mix(x0,x1,t), yy=y+s*1.1*2*t*(1-t), sw=Math.sin(state.wt*3+i)*s*.05; ctx.fillStyle=C[i%5]; ctx.strokeStyle="#7B5A48"; ctx.beginPath(); ctx.moveTo(x-s*.17,yy); ctx.lineTo(x+s*.17,yy); ctx.lineTo(x+sw,yy+s*.42); ctx.closePath(); ctx.stroke(); ctx.fill(); }
+  ctx.globalAlpha=1;
+}
+const LANES=[[-.532,-.468],[.468,.532]], LANEW=[[-ROAD,ROAD]];
+const CROSS=k=>((k%7)+7)%7===3&&(k-.3)*PLOT>SA&&(k+1.3)*PLOT<SB;            /* the plots where the park path crosses the water */
+function mow(){
+  flood(lawn(0)); const MOW=.21, uA=state.scroll-RB, uZ=state.scroll-RA;
+  ctx.fillStyle=lawn(3); ctx.beginPath();
+  for(let k=Math.floor(RA/(MOW*2)),k1=Math.floor(RB/(MOW*2));k<=k1;k++){
+    const ua=clamp(state.scroll-(k*2+1)*MOW,uA,uZ), ub=clamp(state.scroll-k*2*MOW,uA,uZ); if(ub<=ua) continue;
+    const ya=L.HY+pOf(ua)*L.travel, yb=L.HY+pOf(ub)*L.travel; ctx.rect(-20,ya,W+40,yb-ya);
+  }
+  ctx.fill();
+}
+/* tree shade lying in from the left */
+function shade(q0,q1,much){
+  ctx.fillStyle="rgba(66,46,104,"+(.13+.07*LIGHT.e).toFixed(3)+")"; ctx.beginPath();
+  for(let k=q0;k<=q1;k++) if(hash(k,3)<much) for(let i=0;i<5;i++){
+    const w=(k+.10)*PLOT+(hash(k,30+i)-.5)*.045, u=state.scroll-w; if(u<.12||w<RA||w>RB) continue;
+    const pp=pOf(u), sc=L.S*dscale(pp), off=-2.45+i*.34*(1+LIGHT.e*.5), x=gx(off,pp), y=L.HY+pp*L.travel, rx=sc*(.62-.05*i), ry=sc*(.26-.03*i);
+    ctx.moveTo(x+rx,y); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  }
+  ctx.fill();
+}
+const GROUND=[
+function home(){
+  const q0=Math.floor(RA/PLOT)-1, q1=Math.floor(RB/PLOT)+1;
+  mow();
+  strip(-2.32,2.32,"#CDBB9C"); strip(-2.29,2.29,"#E9DCC3");
+  strip(-1.72,1.72,"#8D7F8E"); strip(-1.70,1.70,"#FFF6E2"); strip(-ROAD,ROAD,"#A99FB0");
+  rows("#B1A8B7",.5,.25,LANEW);
+  rows("rgba(150,122,92,.55)",.125,.012,[[-2.29,-1.70],[1.70,2.29]]);
+  rows("#FFF1D2",.22,.11,LANES);
+  /* a zebra crossing every few gardens */
+  rows("#F6EBD6",PLOT*4,.15,[0,1,2,3,4,5,6,7].map(i=>[-1.5+i*.4,-1.28+i*.4]),2.1*PLOT);
+  shade(q0,q1,.62);
+  /* garden paths and gates */
+  ctx.fillStyle="#E9DCC3"; ctx.beginPath();
+  for(let k=q0;k<=q1;k++){ patch(-3.9,-2.25,(k+GATE)*PLOT,(k+GATE)*PLOT+.10); patch(2.25,3.9,(k+GATE+.5)*PLOT,(k+GATE+.5)*PLOT+.10); }
+  ctx.fill();
+},
+function park(){
+  const q0=Math.floor(RA/PLOT)-1, q1=Math.floor(RB/PLOT)+1;
+  mow();
+  /* ponds on the grass, now one side, now the other */
+  for(let k=q1;k>=q0;k--) if(((k%3)+3)%3===0&&!CROSS(k)&&!CROSS(k-1)&&!CROSS(k+1)){ const sd=hash(k,41)<.5?-1:1, w=(k+.5)*PLOT, c=5.2*sd;
+    pool(c,2.5,w,.50,"#4E8F4A"); pool(c,2.38,w,.465,"#E3CFA4"); pool(c,2.1,w,.40,"#5FB3B0"); pool(c-.3,1.4,w+.05,.24,"#7CC8C2"); glints(c-1.5,c+1.5,w,.36,"rgba(255,255,255,.8)"); }
+  strip(-1.90,1.90,"#6B8F45"); strip(-1.82,1.82,"#8A6244"); strip(-1.74,1.74,"#C99A68"); strip(-1.64,1.64,"#E9D3A6");
+  rows("#E1C894",.36,.18,[[-1.64,1.64]]);
+  rows("rgba(138,98,68,.9)",.16,.014,[[-1.82,-1.64],[1.64,1.82]]);
+  rows("#FFF9EC",.22,.11,[[-.54,-.46],[.46,.54]]); rows("#B58A5C",.22,.012,[[-.54,-.46],[.46,.54]],.11);
+  /* the stepping stones: broad flat slabs, so every lane is plainly safe */
+  for(let k=q0;k<=q1;k++) if(CROSS(k)){ const w=(k+.5)*PLOT;
+    pool(0,15,w,.60,"#4E8F4A"); pool(0,14.6,w,.565,"#E3CFA4"); pool(0,14,w,.51,"#5FB3B0"); pool(2,6,w+.08,.30,"#74C2BD"); glints(-6,6,w,.42,"rgba(255,255,255,.85)");
+    for(const c of ["#3F8C8C","#8B7F78","#EFE6D6"]){ ctx.fillStyle=c; ctx.beginPath(); const g=c==="#EFE6D6"?.03:0, dn=c==="#3F8C8C"?-.022:0;
+      for(let i=0;i<5;i++) for(const l of [-1.06,0,1.06]) patch(l-.50+g,l+.50-g,w-.50+i*.205+g*.35+dn,w-.50+i*.205+.18-g*.35+(dn?-.01:0)); ctx.fill(); }
+    ctx.fillStyle="#DDD0BC"; ctx.beginPath(); for(let i=0;i<5;i++) for(const l of [-1.06,0,1.06]) patch(l-.30+.12*hash(i,k),l-.02,w-.44+i*.205,w-.44+i*.205+.02); ctx.fill(); }
+  shade(q0,q1,.8);
+},
+function high(){
+  const q0=Math.floor(RA/PLOT)-1, q1=Math.floor(RB/PLOT)+1;
+  flood("#DCCBB0"); rows("#D3C0A3",.30,.15,[[-30,30]]);
+  strip(-2.86,2.86,"#C2AD8D"); strip(-2.82,2.82,"#F0E3CB");
+  /* warm and pale slabs in a chequer */
+  for(const h of [0,1]) rows(h?"#E7D3B4":"#E2C9AA",.25,.125,h?[[-2.82,-2.54],[-2.26,-1.98],[1.98,2.26],[2.54,2.82]]:[[-2.54,-2.26],[-1.98,-1.70],[1.70,1.98],[2.26,2.54]],h*.125);
+  strip(-1.74,1.74,"#8D7272"); strip(-1.71,1.71,"#FFF1D8"); strip(-ROAD,ROAD,"#B9A3A0");
+  rows("#C3AFA9",.36,.18,LANEW);
+  /* cobbles: courses, and joints that step half a stone each course */
+  rows("rgba(112,82,86,.42)",.06,.007,LANEW);
+  ctx.fillStyle="rgba(112,82,86,.34)"; ctx.beginPath();
+  for(let k=Math.floor(Math.max(RA,state.scroll-L.uB)/.06),e=Math.floor(Math.min(RB,state.scroll-.75)/.06);k<=e;k++) for(let i=0;i<8;i++){ const o=-1.5+i*.4+(k&1?.2:0); patch(o-.012,o+.012,k*.06,k*.06+.06); }
+  ctx.fill();
+  rows("#FFF6E2",.22,.11,LANES);
+  rows("#F6EBD6",PLOT*4,.15,[0,1,2,3,4,5,6,7].map(i=>[-1.5+i*.4,-1.28+i*.4]),2.1*PLOT);
+},
+function beach(){
+  flood("#F1D9A6"); rows("#EACE96",.26,.09,[[-30,30]]); rows("#F8E6BE",.26,.03,[[-30,30]],.10);
+  /* the sea, far over on the left, with one slow line of foam */
+  const wv=.16*Math.sin(state.wt*.9);
+  strip(-70,-4.55+wv,"#E2C28C"); strip(-70,-4.85+wv,"#FFF6E6"); strip(-70,-5.15+wv,"#7CC8C2"); strip(-70,-6.3,"#5FB3B0"); strip(-70,-9,"#4C9CA6");
+  rows("rgba(255,246,230,.55)",.34,.012,[[-6.2,-5.5],[-8.4,-7.2],[-12.5,-10.2]],.03*Math.sin(state.wt*.7)); rows("rgba(255,214,160,.65)",.34,.014,[[-7.4,-6.7],[-10.4,-9]],.17);
+  strip(-1.98,1.98,"rgba(120,82,70,.30)"); strip(-1.84,1.84,"#6E5C5E"); strip(-1.78,1.78,"#A69AA2"); strip(-1.66,1.66,"#D9D8E0");
+  rows("#C9C8D4",.18,.09,[[-1.66,1.66]]); rows("rgba(92,76,92,.45)",.09,.009,[[-1.78,1.78]]);
+  rows("#7C6B72",.18,.02,[[-1.75,-1.70],[1.70,1.75]],.035);
+  rows("#FFF6E2",.22,.11,LANES);
+}];
+const GATE=.30;
+const DRESS=[
+function home(q0,q1){
+  for(let k=q1;k>=q0;k--) for(const sd of [-1,1]){
+    const w0=(k+(sd>0?.5:0))*PLOT, r=hash(k,sd+5), r2=hash(k,sd+9), r3=hash(k,sd+13);
+    if(L.side){ worldItem("tree",w0+PLOT*.9,11.2+r2*2,sd,r,1.15); worldItem("tree",w0+PLOT*.42,8.6+r*1.2,sd,r2,1.05); }
+    else if(r3>.35) worldItem("tree",w0+PLOT*.85,7.6+r2,sd,r,1.1);
+    worldItem("house",w0+PLOT*.62,5.25,sd,r);
+    worldItem("tree",w0+PLOT*.10,4.1+r2*.7,sd,r2,.82+.3*r3);
+    if(r3<.36) worldItem("sprinkler",w0+PLOT*.52,3.5,sd,r);
+    else if(r3<.72) worldItem("hedge",w0+PLOT*.70,3.75,sd,r,.9);
+    else { worldItem("tuft",w0+PLOT*.74,3.3,sd,r,1.1); worldItem("tuft",w0+PLOT*.50,3.45,sd,r,1); }
+  }
+  drawFence(-1); drawFence(1);
+  /* this side of it: the near layer that sweeps past your ears */
+  for(let k=q1;k>=q0;k--) for(const sd of [-1,1]){
+    const w0=(k+(sd>0?.5:0))*PLOT, r=hash(k,sd+21), r2=hash(k,sd+25);
+    if(((k%2)+2)%2===(sd>0?1:0)) worldItem("lamp",w0+PLOT*.80,2.5,sd,r);
+    if(r2>.62) worldItem("bench",w0+PLOT*.62,2.62,sd,r,.9); else worldItem("tuft",w0+PLOT*.55,2.5,sd,r,.95);
+    if(((k%2)+2)%2===(sd>0?0:1)) worldItem("letterbox",w0+PLOT*(GATE-.07),2.42,sd,r);
+    worldItem("tuft",w0+PLOT*.04,2.52,sd,r2,.8);
+  }
+},
+function park(q0,q1){
+  for(let k=q1;k>=q0;k--){
+    const wet=CROSS(k), pond=((k%3)+3)%3===0&&!wet&&!CROSS(k-1)&&!CROSS(k+1), ps=hash(k,41)<.5?-1:1;
+    for(const sd of [-1,1]){
+      const w0=k*PLOT, r=hash(k,sd+5), r2=hash(k,sd+9), r3=hash(k,sd+13);
+      if(wet){ for(let i=0;i<3;i++) worldItem("t_duck",w0+PLOT*(.72-.2*i),2.9+hash(k*3+i,sd)*2.4+.25*Math.sin(state.wt*.5+i),sd,r); for(let i=0;i<3;i++) worldItem("t_reeds",w0+PLOT*(.97-.47*i),2.3+i*.5,sd,r,1.1); if(r>.3) worldItem("t_blossom",w0+PLOT*.99,5.6,sd,r); continue; }
+      if(L.side){ worldItem("t_poplar",w0+PLOT*.94,11+r2*2,sd,r,1.05); worldItem("tree",w0+PLOT*.45,9+r*1.5,sd,r2,1.1); }
+      worldItem(r3<.5?"t_poplar":"tree",w0+PLOT*.92,7.2+r2,sd,r,1.05);
+      if(pond&&sd===ps){ worldItem("t_reeds",w0+PLOT*.90,4.3,sd,r,1.2); worldItem("t_duck",w0+PLOT*.62,4.5+.3*Math.sin(state.wt*.4+k),sd,r,1.1); worldItem("t_duck",w0+PLOT*.42,5.3+.3*Math.sin(state.wt*.5+k),sd,r,1); worldItem("t_reeds",w0+PLOT*.12,3.9,sd,r,1.1); }
+      else if(((k%5)+5)%5===1&&sd<0) worldItem("t_bandstand",w0+PLOT*.62,5.9,sd,r);
+      else { worldItem("t_blossom",w0+PLOT*.60,4.5+r2*.8,sd,r,.9+.25*r3); worldItem("hedge",w0+PLOT*.22,4.0,sd,r,.9); }
+    }
+  }
+  drawRail("hoop",-1,2.14); drawRail("hoop",1,2.14);
+  for(let k=q1;k>=q0;k--) if(!CROSS(k)) for(const sd of [-1,1]){
+    const w0=(k+(sd>0?.4:0))*PLOT, r=hash(k,sd+21), r2=hash(k,sd+25);
+    worldItem("tuft",w0+PLOT*.92,2.5,sd,r,1.1); worldItem("tuft",w0+PLOT*.66,2.85+r*.3,sd,r,1);
+    if(r2>.5) worldItem("bench",w0+PLOT*.48,2.75,sd,r,.95); else worldItem("t_blossom",w0+PLOT*.46,3.1,sd,r,.72);
+    if(((k%2)+2)%2===(sd>0?1:0)) worldItem("lamp",w0+PLOT*.25,2.5,sd,r);
+    worldItem("tuft",w0+PLOT*.08,2.45,sd,r2,.85);
+  }
+},
+function high(q0,q1){
+  const ST=PLOT*.52, a=Math.floor(RA/ST)-1, b=Math.floor(RB/ST)+1;
+  for(let k=b;k>=a;k--) for(const sd of [-1,1]){ const v=((k+(sd>0?1:0))%3+3)%3, e=sd<0?"l":"r";
+    if(L.side) worldItem("t_shop"+(v+1)%3+e,(k+.6)*ST,9.9,sd,0,1.12);
+    worldItem("t_shop"+v+e,(k+.5)*ST,5.35,sd,0); }
+  for(let k=q1;k>=q0;k--){
+    for(const sd of [-1,1]){
+      const w0=(k+(sd>0?.5:0))*PLOT, r=hash(k,sd+21), r2=hash(k,sd+25);
+      if(r2>.45) worldItem("t_cafe",w0+PLOT*.84,2.75,sd,r,.92); else worldItem("bench",w0+PLOT*.84,2.72,sd,r,.9);
+      worldItem("t_planter",w0+PLOT*.60,2.46,sd,r);
+      worldItem("lamp",w0+PLOT*.40,2.36,sd,r);
+      worldItem("t_planter",w0+PLOT*.16,2.46,sd,r);
+    }
+    if(((k%2)+2)%2===0) bunting((k+.35)*PLOT);
+  }
+},
+function beach(q0,q1){
+  for(let k=q1;k>=q0;k--){
+    const w0=k*PLOT, r=hash(k,5), r2=hash(k,9);
+    if(((k%2)+2)%2===0) worldItem("b_boat",w0+PLOT*.7,7.6+r*4,-1,r,1+.3*r2);
+    const ST=PLOT*.5;
+    for(const i of [1,0]){ const v=(((k*2+i)%3)+3)%3; if(L.side) worldItem("b_grass",w0+ST*(i+.7),7.4+r*3,1,r,1.6); worldItem("b_hut"+v,w0+ST*(i+.5),5.0,1,r,1.05); }
+    worldItem("b_grass",w0+PLOT*.95,3.1+r,-1,r,1.1); worldItem("b_deck",w0+PLOT*.72,3.35+r2*.4,-1,r,1.1); worldItem("b_grass",w0+PLOT*.40,2.75+r2*.4,-1,r2,1);
+    if(r>.55) worldItem("b_deck",w0+PLOT*.34,3.5,1,r,1);
+  }
+  drawRail("rope",-1,2.06); drawRail("rope",1,2.06);
+  for(let k=q1;k>=q0;k--) for(const sd of [-1,1]){
+    const w0=(k+(sd>0?.5:0))*PLOT, r=hash(k,sd+21), r2=hash(k,sd+25);
+    worldItem("b_grass",w0+PLOT*.9,2.5,sd,r,.95);
+    if(r2>.45) worldItem("b_gull",w0+PLOT*.55,2.42,sd,r,.9); else worldItem("b_deck",w0+PLOT*.55,2.7,sd,r,.95);
+    if(((k%2)+2)%2===(sd>0?1:0)) worldItem("lamp",w0+PLOT*.3,2.5,sd,r);
+    worldItem("b_grass",w0+PLOT*.12,2.6,sd,r2,.85);
+  }
+}];
+/* white pickets, both sides, drawn as one path a side */
+function drawFence(sd){
+  const SP=.052, off=FENCE*sd, hs=sd>0?.5:0;
+  const i0=Math.ceil(RA/SP), i1=Math.floor(RB/SP);
+  ctx.lineJoin="round";
+  /* rails first, broken at the gates */
+  for(const h of [.17,.42]){
+    let px=null, py=0, pd=0;
+    for(let i=i1;i>=i0;i--){
+      const w=i*SP, u=state.scroll-w, p=pOf(u), g=(((w/PLOT-hs-GATE)%1)+1)%1*PLOT;
+      if(g<.10){ px=null; continue; }
+      const d=dscale(p), x=gx(off,p), y=L.HY+p*L.travel-h*L.S*d*Math.min(1,u/.2);
+      if(px!==null&&Math.min(x,px)<W+20&&Math.max(x,px)>-20){ const a=.028*L.S*pd, b=.028*L.S*d;
+        ctx.beginPath(); ctx.moveTo(px,py-a); ctx.lineTo(x,y-b); ctx.lineTo(x,y+b); ctx.lineTo(px,py+a); ctx.closePath();
+        ctx.strokeStyle="#7B5A48"; ctx.lineWidth=Math.max(.8,L.S*.02*d); ctx.stroke(); ctx.fillStyle=sd<0?"#EADCC8":"#FFF3DC"; ctx.fill(); }
+      px=x; py=y; pd=d;
+    }
+  }
+  for(let i=i1;i>=i0;i--){
+    const w=i*SP, u=state.scroll-w, g=(((w/PLOT-hs-GATE)%1)+1)%1*PLOT; if(g<.10) continue;
+    const p=pOf(u), sc=L.S*dscale(p), x=gx(off,p); if(x<-20||x>W+20) continue;
+    const y=L.HY+p*L.travel, h=sc*.60*Math.min(1,u/.2);
+    /* a picket is a flat board standing along the street, so its foot follows the street */
+    const pa=pOf(Math.max(0,u-SP*.34)), pb=pOf(u+SP*.34), xa=gx(off,pa), xb=gx(off,pb), wide=Math.abs(xb-xa)>sc*.07;
+    const t=wide?1:Math.min(2.6,sc*.036/Math.max(.01,Math.abs(xa-x))), x0=wide?xa:x+(xa<x?-1:1)*sc*.036, x1=wide?xb:x*2-x0;
+    const y0=y+(L.HY+pa*L.travel-y)*t, y1=y+(L.HY+pb*L.travel-y)*t, h0=h*(1+(dscale(pa)/dscale(p)-1)*t), h1=h*(1+(dscale(pb)/dscale(p)-1)*t);
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0-h0); ctx.lineTo((x0+x1)/2,y-h-sc*.10); ctx.lineTo(x1,y1-h1); ctx.lineTo(x1,y1); ctx.closePath();
+    ctx.strokeStyle="#7B5A48"; ctx.lineWidth=Math.max(.8,sc*.024); ctx.stroke(); ctx.fillStyle="#FFF9EC"; ctx.fill();
+  }
+}
+/* the light over everything, once a frame: warm mornings, golden evenings.
+   The painted sky already holds its own light, so only the ground is tinted. */
+function drawLight(){
+  const e=LIGHT.e, m=LIGHT.m, top=L.HY-(L.side?H*.25:H*.156);
+  if(e>.02){
+    const g=ctx.createLinearGradient(0,top,0,H);
+    g.addColorStop(0,"rgba(255,214,160,0)"); g.addColorStop(.12,"rgba(255,206,140,"+(.50*e).toFixed(3)+")"); g.addColorStop(1,"rgba(255,184,140,"+(.48*e).toFixed(3)+")");
+    ctx.globalCompositeOperation="multiply"; ctx.fillStyle=g; ctx.fillRect(-20,top,W+40,H+40-top); ctx.globalCompositeOperation="source-over";
+  }
+  const a=.46*e+.24*m; if(a<.02) return;
+  const R=Math.max(W,H)*.8, g=ctx.createRadialGradient(W*.12,L.HY*.8,0,W*.12,L.HY*.8,R);
+  g.addColorStop(0,"rgba(255,224,140,"+a.toFixed(3)+")"); g.addColorStop(.45,"rgba(255,190,100,"+(a*.34).toFixed(3)+")"); g.addColorStop(1,"rgba(255,190,100,0)");
+  ctx.fillStyle=g; ctx.fillRect(-20,-20,W+40,H+40);
+}
+/* one loose thing on the verge (the test hook uses it) */
+function spawnProp(){ state.props.push({w:state.scroll,kind:PROPS[(Math.random()*PROPS.length)|0],side:Math.random()<.5?-1:1,out:2.5,seed:Math.random()}); }
+/* ============ FEEL ============ every number the hand can feel, in one place.
+   Springs return in about a tenth of a second, the shake is squared so small
+   knocks stay small, and nothing here changes speed, hit boxes or timing. */
+const FEEL={
+  springK:420, springC:17,          /* one damped spring stretches and squashes the runner */
+  jumpKick:9, landKick:-9.5, slideKick:-6, hitSquash:7,
+  lean:.17, leanRate:16, noseUp:.20,/* radians */
+  wagBase:9, wagCombo:1.5,          /* the tail speeds up with the biscuits in a row */
+  shakePx:11, endWait:.92,          /* seconds of tumble before the card */
+  teachGap:1.7, newGap:1.25,        /* room round a hazard you have not met this run */
+  hintUntil:150,                    /* the help line stops once your best is past this */
+};
+/* THE BISCUIT LINE. Biscuits are laid as a path that shows the good move before
+   the hazard is there: an arc over what you jump, a low row under what you slide
+   beneath, a curve round what you dodge. The path never asks for more than one
+   lane at a time unless both near lanes are shut. Hazards know nothing of it. */
+function layLine(row,picks,teach){
+  const at=[null,null,null]; for(const q of picks) at[q[1]]=q[0].action;
+  const from=state.trail, v=state.speed, back=.40*L.S/L.travel, out=[];
+  /* nothing flat is laid where you would still be in the air from the last jump */
+  const bis=(du,lane,h)=>(h||0)<=0&&state.scroll+du-back<state.landW?0:out.push({kind:"bis",lane,y:du>0?L.HY-du*L.travel*CFG.depthA:L.HY+pOf(-du)*L.travel,dead:false,gold:false,h:h||0,row,born:state.wt});
+  const arc=(ln,n)=>{ for(let i=0;i<n;i++){ const t=(i/(n-1)-.5)*.38; bis(back+t*v,ln,1.307-13.5*t*t); } };
+  const low=(ln,n)=>{ for(let i=0;i<n;i++) bis(-.06+i*.10,ln,-.30); };
+  const level=(ln,n)=>{ const d=ln-from; for(let i=0;i<n;i++) bis(-.26+i*.115,n===1?ln:from+d*(Math.abs(d)>1?.72:.5)*(i?0:1)+(i?d*[0,.92,1,1,1][i]:0),0); };
+  const lay=(ln,n)=>at[ln]==="jump"?arc(ln,n||3):at[ln]==="slide"?low(ln,n||3):level(ln,n||(ln===from?2+(Math.random()*2|0):4));
+  const can=[0,1,2].filter(l=>at[l]!=="dodge"), near=can.filter(l=>Math.abs(l-from)<2), use=near.length?near:can;
+  let ln=use[(Math.random()*use.length)|0];
+  if(use.includes(from)&&Math.random()<.35) ln=from;
+  if(teach){ const o=picks[0]; ln=o[0].action==="dodge"?(from===1?(Math.random()<.5?0:2):1):o[1]; }
+  /* now and then the path splits: few on the easy side, many where you must jump or slide */
+  const hard=use.find(l=>at[l]), easy=use.find(l=>!at[l]);
+  if(!teach&&row>5&&hard!=null&&easy!=null&&Math.random()<.34){ lay(easy,1); lay(hard,5); ln=hard; }
+  else lay(ln);
+  if(out.length&&Math.random()<CFG.goldChance) out[(Math.random()*out.length)|0].gold=true;
+  if(!out.length) bis(.30,ln,0);
+  if(at[ln]==="jump") state.landW=state.scroll+back+.34*v;
+  state.trail=ln; for(const o of out) state.objs.push(o);
 }
 function spawnRow(){
-  const used=new Set();
-  const n=Math.random()<0.30?2:1;
+  const put=(o,lane,teach)=>{ state.seen[o.id]=1; state.objs.push({kind:"ob", o, lane, y:L.HY, resolved:false, teach:!!teach, pl:placeAt(state.scroll)}); };
+  const row=state.rows++;
+  /* the first three rows of a run each ask for one thing, alone, in your lane:
+     jump, slide, go round */
+  if(row<3){
+    const o=OBSTACLES.find(q=>q.id===["hydrant","limbo","wall"][row]), ln=state.targetLane;
+    put(o,ln,true); state.gapK=FEEL.teachGap;
+    state.trail=ln; layLine(row,[[o,ln]],true);
+    return;
+  }
+  state.gapK=1;
+  const used=new Set(), picks=[];
+  const here=placeAt(state.scroll), n=Math.random()<(here===3?.48:.30)?2:1;
   for(let i=0;i<n;i++){
     if(used.size>=2) break;
     let ln,tr=0; do{ ln=(Math.random()*3)|0; tr++; }while(used.has(ln)&&tr<6);
     if(used.has(ln)) break; used.add(ln);
-    state.objs.push({kind:"ob", o:pickObstacle(), lane:ln, y:L.HY, resolved:false});
+    picks.push([pickObstacle(here),ln]);
   }
-  let b=(Math.random()*3)|0,g=0; while(used.has(b)&&g<6){ b=(Math.random()*3)|0; g++; }
-  if(!used.has(b)){
-    const c=2+((Math.random()*3)|0);
-    const goldIdx = Math.random()<CFG.goldChance ? (Math.random()*c)|0 : -1;
-    for(let j=0;j<c;j++) state.objs.push({kind:"bis", lane:b, y:L.HY-j*H*0.05, dead:false, gold:(j===goldIdx)});
-  }
+  /* a kind you have not met this run comes alone, with room to read it */
+  const fresh=picks.find(q=>!state.seen[q[0].id]);
+  const real=fresh?[fresh]:picks;
+  if(fresh) state.gapK=FEEL.newGap;
+  for(const q of real) put(q[0],q[1]);
+  layLine(row,real,false);
 }
 function spawnJet(){ state.objs.push({kind:"jet", lane:(Math.random()*3)|0, y:L.HY, resolved:false, dead:false}); }
 function spawnMagnet(){ state.objs.push({kind:"magnet", lane:(Math.random()*3)|0, y:L.HY, resolved:false, dead:false}); }
 function activateJet(){
   state.jetpacksUsed=(state.jetpacksUsed||0)+1;
-  state.jet=CFG.jetDur; state.flash=0.32; state.jetBoneT=0; state.jetBones=0; SFX.jet();
-  for(let i=0;i<26;i++) state.parts.push({x:dogX(),y:L.PY-L.S*0.5,vx:(Math.random()-.5)*440,vy:-Math.random()*320-60,life:.6,fire:true,col:RAINBOW[(Math.random()*RAINBOW.length)|0]});
+  state.jet=CFG.jetDur; state.flash=0.32; state.jetBoneT=0; state.jetBones=0; state.sqV+=FEEL.jumpKick; SFX.jet();
+  for(let i=0;i<26;i++) part(dogX(),L.PY-L.S*0.5,(Math.random()-.5)*440,-Math.random()*320-60,.6,L.S*.10,RAINBOW[(Math.random()*RAINBOW.length)|0]);
+}
+/* ---- little loose things ---- */
+function part(x,y,vx,vy,life,r,col,g,grow,shape){
+  if(state.parts.length>150) return;
+  state.parts.push({x,y,vx,vy,life,l0:life,r,col,g:g==null?1400:g,grow:grow||0,shape:shape||0,a:Math.random()*6});
+}
+function dust(n,spread,up){
+  const x=dogX(), s=L.S, v=L.travel*state.speed;
+  for(let i=0;i<n;i++){ const d=(Math.random()-.5)*2;
+    part(x+d*s*.34,L.PY-s*.02,d*s*spread,v*.35-Math.random()*s*up,.26+Math.random()*.2,s*(.025+Math.random()*Math.random()*.11),"#FFF6E4",0,s*.34,3); }
+}
+function hitBurst(ob,col){
+  const s=L.S, x=obX(ob.lane,1), wet=(ob.o.id==="hydrant"&&!ob.pl)||ob.o.id==="puddle", y=L.PY-s*(ob.o.action==="slide"?1.1:.55);
+  for(let i=0;i<(wet?34:18);i++){ const a=Math.random()*Math.PI*2, v=s*(2+Math.random()*4.2);
+    part(x+(Math.random()-.5)*s*.5,y,Math.cos(a)*v*.8,-Math.abs(Math.sin(a))*v-s*1.2,.5+Math.random()*.35,s*(.045+Math.random()*.07),i%4?col:"#FFFFFF",s*15,0,wet?0:2); }
+  for(let i=0;i<8;i++) part(x,L.PY-s*.6,Math.cos(i*.785)*s*4.4,Math.sin(i*.785)*s*4.4,.26,s*.10,"#FFE27A",0,0,1);
 }
 
 /* ---- actions + input ---- */
-function moveLane(d){ if(state.mode!=="play")return; state.targetLane=Math.max(0,Math.min(2,state.targetLane+d)); }
-function doJump(){ state.jumpV=CFG.jumpV*L.S; state.sliding=false; SFX.jump(); }
-function doSlide(){ state.sliding=true; state.slideT=CFG.slideTime; SFX.slide(); }
+function moveLane(d){ if(state.mode!=="play")return; const was=state.targetLane; state.targetLane=Math.max(0,Math.min(2,state.targetLane+d));
+  if(was!==state.targetLane&&state.jump<=.5){ dust(4,1.6,.8); } }
+function doJump(){ state.jumpV=CFG.jumpV*L.S; state.sliding=false; state.sqV+=FEEL.jumpKick; dust(6,2.2,.6); SFX.jump(); }
+function doSlide(){ state.sliding=true; state.slideT=CFG.slideTime; state.sqV+=FEEL.slideKick; dust(5,2.6,.5); SFX.slide(); }
 function jump(){ if(state.mode!=="play")return; if(state.jump<=0.5){ doJump(); } else { state.bufferKind="jump"; state.bufferT=CFG.bufferTime; } }
 function slide(){ if(state.mode!=="play")return; if(state.jump<=0.5 && !state.sliding){ doSlide(); } else { state.bufferKind="slide"; state.bufferT=CFG.bufferTime; } }
 addEventListener("keydown",e=>{
@@ -813,32 +1355,80 @@ cv.addEventListener("mousemove",e=>{ if(trk)inMove(e.clientX,e.clientY); });
 cv.addEventListener("mouseup",inEnd);
 
 /* ---- update ---- */
+let hudB=-1, hudD=-1;
+function springs(dt){
+  const n=Math.max(1,Math.ceil(dt/.01)), h=dt/n;
+  for(let i=0;i<n&&i<40;i++){ state.sqV+=(-FEEL.springK*state.sq-FEEL.springC*state.sqV)*h; state.sq+=state.sqV*h; }
+  state.sq=clamp(state.sq,-.36,.36);
+  for(const p of state.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=p.g*dt; p.r+=p.grow*dt; p.a+=dt*7; p.life-=dt; }
+  state.parts=state.parts.filter(p=>p.life>0);
+  for(const f of state.floaters){ f.y+=f.vy*dt; f.life-=dt; if(f.fly&&f.life<=0) bump(); }
+  state.floaters=state.floaters.filter(f=>f.life>0);
+}
+function bump(){ const el=document.getElementById("bisPill"); el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+/* the street rolls, bends and changes its light. Runs in every mode. */
+function world(dt){
+  state.wt+=dt; if(state.mode==="select") state.w0=Infinity;
+  state.scroll+=state.speed*dt;
+  const c=Math.sin(state.scroll*.33-12.6);
+  state.curve+=(c-state.curve)*Math.min(1,dt*1.5);
+  state.turn+=state.curve*state.speed*dt;
+  const old=[LIGHT.m,LIGHT.n,LIGHT.e]; setLight(state.mode==="select"?0:state.dist);
+  { const f=placeAt(state.scroll), q=Math.min(1,dt*1.5); for(let i=0;i<4;i++) FARP[i]+=((i===f?1:0)-FARP[i])*q; }
+  const k=Math.min(1,dt*1.6); LIGHT.m=mix(old[0],LIGHT.m,k); LIGHT.n=mix(old[1],LIGHT.n,k); LIGHT.e=mix(old[2],LIGHT.e,k);
+  const want=state.mode==="select"?0:1;
+  if(state.cam!==want){ state.cam=want>state.cam?Math.min(want,state.cam+dt/.65):Math.max(want,state.cam-dt/.6); layout(); }
+}
+function gallop(dt,rate){
+  const nf=8, a=state.step;
+  state.step+=dt*(10+6*(state.speed-CFG.spd0)/(CFG.spdMax-CFG.spd0))*rate;
+  state.wag+=dt*(FEEL.wagBase+Math.min(state.combo,12)*FEEL.wagCombo);
+  /* two landings a stride: a soft patter and a puff at each */
+  if(Math.floor(a/(nf/2))!==Math.floor(state.step/(nf/2))) return true;
+  return false;
+}
+function updateOver(dt){
+  state.overT+=dt; const t=state.overT;
+  /* held sideways the card stands on the left: the camera slides over so the runner sits in the gap beside it */
+  if(L.side) L.CX=W*(.5+(.56-.5-(state.laneF-1)*L.LW/W)*ease(clamp((t-.3)/.7,0,1)));
+  /* the whole street rocks back, so you see what you hit and are not inside it */
+  state.speed=CALM?0:-2.2*Math.exp(-8.5*t);
+  world(dt);
+  for(const ob of state.objs) if(state.speed) ob.y=obStep(ob.y,dt);
+  state.jump*=Math.exp(-9*dt); state.jetAlt*=Math.exp(-6*dt);
+  if(!state.landed&&t>.50){ state.landed=true; state.speed=0; state.sqV+=FEEL.landKick; dust(12,3.4,1.2); state.shake=Math.max(state.shake,.2); SFX.land(); }
+  if(t>.58&&t<.9){ state.shookT-=dt; if(state.shookT<=0){ state.shookT=.03; const s=L.S, a=Math.random()*7;
+    part(dogX()+Math.cos(a)*s*.35,L.PY-s*.6+Math.sin(a)*s*.3,Math.cos(a)*s*4,Math.sin(a)*s*3-s*1.5,.32,s*.045,state.hitOb&&(state.hitOb.o.id==="puddle"||state.hitOb.o.id==="hydrant")?"#C6EEFF":"#FFF1D0",s*12); } }
+  springs(dt);
+}
 function update(dt){
   if(state.shake>0) state.shake=Math.max(0,state.shake-dt);
-  if(state.mode==="over") state.overT=(state.overT||0)+dt;
-  if(state.mode!=="play") return;
+  if(state.mode==="over"){ updateOver(dt); return; }
+  if(state.mode!=="play"){ const wait=sits(); state.speed=wait?0:.30; world(dt); gallop(dt,.92); if(wait) state.sq+=Math.sin(state.wt*3.4)*.0016; springs(dt); return; }
   state.t+=dt;
   const diff=Math.min(1, state.dist/(CFG.rampDist* (H*0.01) ) ); // dist is "m"; ramp scaled
   state.speed = CFG.spd0 + (CFG.spdMax-CFG.spd0)*Math.min(1, state.dist/ (CFG.rampDist*10));
   state.dist += state.speed*CFG.mPerUnit*dt;   // road lengths -> the "m" on the HUD
-  /* road texture scroll, at roughly the mid-road screen speed (0.55 ~ the
-     average of the depth blend), so the dirt and the hazards agree on pace */
-  state.roadY=((state.roadY||0)+L.travel*state.speed*dt*0.55)%220;
+  world(dt);
 
   // lane tween (smooth, snappy)
+  const lf=state.laneF;
   state.laneF += (state.targetLane-state.laneF)*Math.min(1, dt/CFG.laneSnap);
+  const lv=dt>0?(state.laneF-lf)/dt:0;
+  state.lean+=(clamp(lv/6,-1,1)*FEEL.lean-state.lean)*(1-Math.exp(-FEEL.leanRate*dt));
 
   // jump arc (px)
   if(state.jumpV!==0 || state.jump>0){
     state.jump += state.jumpV*dt; state.jumpV -= CFG.jumpG*L.S*dt;
-    if(state.jump<=0){ state.jump=0; state.jumpV=0; if(state.wasAir){ state.squashT=0.16; SFX.land(); } }
+    if(state.jump<=0){ state.jump=0; state.jumpV=0; if(state.wasAir){ state.squashT=0.16; state.sqV+=FEEL.landKick; dust(9,3,.7); SFX.land(); } }
   }
   state.wasAir = state.jump>0.5;
   if(state.squashT>0) state.squashT=Math.max(0,state.squashT-dt);
-  if(state.sliding){ state.slideT-=dt; if(state.slideT<=0)state.sliding=false; }
+  if(state.sliding){ state.slideT-=dt; if(state.slideT<=0){ state.sliding=false; state.sqV+=5; } else if(Math.random()<dt*30) dust(1,1.3,.42); }
   if(state.bufferT>0){ state.bufferT-=dt; if(state.jump<=0.5){
     if(state.bufferKind==="jump"){ doJump(); state.bufferT=0; }
     else if(state.bufferKind==="slide"&&!state.sliding){ doSlide(); state.bufferT=0; } } }
+  if(gallop(dt,1)&&state.jump<=.5&&!state.sliding&&state.jet<=0&&state.jetAlt<1){ dust(2,.9,.5); SFX.step(); }
 
   // jetpack flight
   const jetActive = state.jet>0;
@@ -846,33 +1436,26 @@ function update(dt){
     state.jet-=dt;
     const tgt=(state.jet>0.9)?L.travel*CFG.jetAltFrac:0;        // descend in the last 0.9s
     state.jetAlt += (tgt-state.jetAlt)*Math.min(1,CFG.jetEase*dt);
-    state.parts.push({x:dogX()+(Math.random()-.5)*L.S*0.35, y:L.PY-state.jump-state.jetAlt+L.S*0.15, vx:(Math.random()-.5)*60, vy:240+Math.random()*150, life:.34, fire:true, col:RAINBOW[(Math.random()*RAINBOW.length)|0]});
+    part(dogX()+(Math.random()-.5)*L.S*0.35,L.PY-state.jump-state.jetAlt+L.S*0.15,(Math.random()-.5)*60,240+Math.random()*150,.34,L.S*.10,RAINBOW[(Math.random()*RAINBOW.length)|0]);
     state.jetBoneT-=dt;
     if(state.jetBoneT<=0){ state.jetBoneT=CFG.jetBoneEvery; state.objs.push({kind:"bis", lane:Math.round(state.laneF), y:L.HY-L.S*0.5, dead:false}); }
   } else if(state.jetAlt>0){
-    state.jetAlt += (0-state.jetAlt)*Math.min(1,CFG.jetEase*dt); if(state.jetAlt<0.6) state.jetAlt=0;
+    state.jetAlt += (0-state.jetAlt)*Math.min(1,CFG.jetEase*dt); if(state.jetAlt<0.6){ state.jetAlt=0; state.sqV+=FEEL.landKick; dust(10,3,.8); SFX.land(); }
   }
   if(state.wasJet && state.jet<=0){                 // flight just ended -> bonus popup
-    if(state.jetBones>0) state.floaters.push({x:L.CX, y:L.PY-L.travel*0.4, text:"+"+state.jetBones+" 🦴", life:1.4, vy:-40});
+    if(state.jetBones>0) state.floaters.push({x:L.CX, y:L.PY-L.travel*0.4, text:"+"+state.jetBones, bone:1, life:1.4, vy:-40});
     state.jetBones=0;
   }
   state.wasJet = state.jet>0;
   if(state.flash>0) state.flash=Math.max(0,state.flash-dt);
   if(state.comboT>0){ state.comboT-=dt; if(state.comboT<=0) state.combo=0; }
   if(state.magnet>0) state.magnet=Math.max(0,state.magnet-dt);
-  for(const f of state.floaters){ f.y+=f.vy*dt; f.life-=dt; }
-  state.floaters=state.floaters.filter(f=>f.life>0);
+  springs(dt);
 
   // spawn
   state.spawnT-=dt;
-  if(state.spawnT<=0){ spawnRow(); state.spawnT=CFG.spawn0-(CFG.spawn0-CFG.spawnMin)*diff; }
-  /* the verge, on the SAME motion curve as the obstacles so the world and the
-     hazards close on you at one rate. Cadence scales with speed so the props do
-     not thin out as the run gets faster. */
-  state.propT-=dt;
-  if(state.propT<=0){ spawnProp(); state.propT=CFG.propEvery*(CFG.spd0/state.speed); }
-  for(const pr of state.props) pr.y=obStep(pr.y,dt);
-  if(state.props.length) state.props=state.props.filter(pr=>pr.y<H+L.S*4);
+  if(state.spawnT<=0){ spawnRow(); state.spawnT=(CFG.spawn0-(CFG.spawn0-CFG.spawnMin)*diff)*(state.gapK||1); }
+  if(state.props.length) state.props=state.props.filter(pr=>state.scroll-pr.w<L.uB);
   if(state.jet<=0){ state.jetSpawnT-=dt; if(state.jetSpawnT<=0){ spawnJet(); state.jetSpawnT=CFG.jetCooldown; } }
   state.magnetSpawnT-=dt; if(state.magnetSpawnT<=0){ spawnMagnet(); state.magnetSpawnT=CFG.magnetCooldown; }
 
@@ -884,15 +1467,19 @@ function update(dt){
   // move + collide. Bones are grabbed at the puppy (works on the ground AND in flight).
   const cY = L.PY + L.S*CFG.contactOffset;
   const pcY = L.PY - state.jump - state.jetAlt - L.S*0.40;   // where the puppy grabs bones
+  let teach=null;
   for(const ob of state.objs){
     const py=ob.y; ob.y = obStep(ob.y, dt);   // per object: things accelerate as they close
     if(ob.kind==="bis"){
       const grabR = state.magnet>0 ? CFG.magnetGrab : CFG.biscuitGrab;   // magnet pulls bones in from every lane
-      if(!ob.dead && py<pcY && ob.y>=pcY && Math.abs(ob.lane-state.laneF)<grabR){
+      /* one up on an arc is taken by jumping through it; any other the way it always was */
+      const up=ob.h>0&&state.magnet<=0&&state.jet<=0&&state.jetAlt<1;
+      if(!ob.dead && (up?ob.y>=L.PY-L.S*.10&&py<=L.PY+L.S*.16&&state.jump>=(ob.h-.55)*L.S:py<pcY&&ob.y>=pcY) && Math.abs(ob.lane-state.laneF)<grabR){
         ob.dead=true; const val=ob.gold?CFG.biscuitValueGold:CFG.biscuitValue;
-        state.biscuits+=val; pop(ob.lane, pcY);
-        state.combo++; state.comboT=1.1;
-        if(ob.gold){ SFX.gold(); state.floaters.push({x:obX(ob.lane,1), y:pcY-L.S*0.6, text:"+"+val+" 🦴✨", life:1.0, vy:-60}); }
+        state.biscuits+=val; pop(state.magnet>0?state.laneF:ob.lane, pcY, ob.gold);
+        state.combo++; state.comboT=1.1; state.sqV+=1.1;
+        state.floaters.push({x:obX(state.magnet>0?state.laneF:ob.lane,1),y:pcY,x0:obX(state.magnet>0?state.laneF:ob.lane,1),y0:pcY,fly:1,gold:ob.gold,life:.34,vy:0});
+        if(ob.gold){ SFX.gold(); state.floaters.push({x:obX(ob.lane,1), y:pcY-L.S*0.6, text:"+"+val, bone:2, life:1.0, vy:-60}); }
         else SFX.coin(state.combo);
         if(state.jet>0) state.jetBones+=val; }
       continue;
@@ -902,241 +1489,212 @@ function update(dt){
       continue;
     }
     if(ob.kind==="magnet"){
-      if(!ob.dead && py<cY && ob.y>=cY && Math.abs(ob.lane-state.laneF)<CFG.biscuitGrab){ ob.dead=true; state.magnet=CFG.magnetDur; SFX.magnet(); }
+      if(!ob.dead && py<cY && ob.y>=cY && Math.abs(ob.lane-state.laneF)<CFG.biscuitGrab){ ob.dead=true; state.magnet=CFG.magnetDur; state.sqV+=5; SFX.magnet(); }
       continue;
     }
     if(ob.resolved) continue;
+    if(ob.teach&&(!teach||ob.y>teach.y)) teach=ob;
     if(py<cY && ob.y>=cY){                // reached the dog this frame
       ob.resolved=true;
       const laneClose = Math.abs(ob.lane-state.laneF) < CFG.laneHitDist;
       const box=OB_VBOX[ob.o.action];
       const isHit = !jetActive && laneClose && dogBot<box[1] && dogTop>box[0];   // invincible in flight
       state.flashes.push({x:obX(ob.lane,1), hit:isHit, life:0.6});
-      if(isHit){ gameOver(); return; }
+      if(isHit){ state.hitOb=ob; gameOver(); return; }
     }
   }
-  state.objs=state.objs.filter(o=>o.y<H*1.15 && !o.dead);
+  state.objs=state.objs.filter(o=>o.y<H+L.S*2.2 && !o.dead);
+  /* the help line belongs to the next thing you have to do */
+  const hk=teach&&state.best<FEEL.hintUntil&&prog(teach.y)>.10?teach.o.action:"";
+  if(hk!==state.hint) showHint(hk);
 
-  for(const p of state.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=1400*dt; p.life-=dt; }
-  state.parts=state.parts.filter(p=>p.life>0);
   for(const f of state.flashes) f.life-=dt;
   state.flashes=state.flashes.filter(f=>f.life>0);
 
-  document.getElementById("biscuits").textContent=state.biscuits;
-  document.getElementById("dist").textContent=(state.dist|0)+"m";
+  if(state.biscuits!==hudB){ hudB=state.biscuits; document.getElementById("biscuits").textContent=hudB; }
+  if((state.dist|0)!==hudD){ hudD=state.dist|0; document.getElementById("dist").textContent=hudD+"m"; }
 }
-function pop(lane,y){ const x=obX(lane,1), yy=y||(L.PY-L.S*0.4); for(let i=0;i<10;i++) state.parts.push({x,y:yy,vx:(Math.random()-.5)*360,vy:-Math.random()*340-80,life:.5}); }
+function pop(lane,y,gold){ const x=obX(lane,1), yy=y||(L.PY-L.S*0.4), s=L.S;
+  for(let i=0;i<(gold?14:7);i++) part(x,yy,(Math.random()-.5)*s*4.4,-Math.random()*s*4-s,.42,s*(.04+Math.random()*.04),gold?"#FFD24A":"#FFF0CC",1400,0,i%3?0:1); }
 
 /* ---- render ---- */
+/* which drawing the runner is on. Picked off the SAME state the physics runs
+   on, so art and hit box can never disagree. Returns null until it has loaded. */
+const sits=()=>state.animal.id==="puppy"?PUP_READY.idle:CH_READY[state.animal.id]&&CH_READY[state.animal.id].idle;
+function runnerFrame(){
+  const id=state.animal.id, pup=id==="puppy", M=pup?null:CH_META[id];
+  const count=st=>pup?(PUP_STATES[st]?PUP_STATES[st].n:0):(M.states[st]||0);
+  const get=(st,fi,flip)=>{
+    if(pup){ if(!PUP_READY[st]) return null; const d=PUP_STATES[st]; return {im:PUP_IMGS[st][clamp(fi|0,0,d.n-1)],k:d.anchS*L.S/d.refH,flip,st}; }
+    if(!CH_READY[id]||!CH_READY[id][st]||!M.states[st]) return null;
+    return {im:CH_IMGS[id][st][clamp(fi|0,0,M.states[st]-1)],k:1.10*L.S/M.refH,flip,st};
+  };
+  const run=()=>get("run",state.step%count("run"),false)||(CH_PREVIEW[id]&&CH_PREVIEW[id].ok?{im:CH_PREVIEW[id].im,k:1.10*L.S/M.refH,st:"run"}:null);
+  if(!pup&&!M) return null;
+  /* on the menu the puppy waits in the road, looks back at you and wags */
+  if(state.mode==="select"&&pup&&PUP_READY.idle){ const q=state.wt%5.2; const g=get("idle",q>4.1?0:(q%2.6>2.42?2:1)); if(g) g.k*=1.22; return g; }
+  if(state.mode==="select"&&!pup){ const g=get("idle",Math.floor(state.wt*4.6)%4); if(g){ g.k*=1.16; return g; } }
+  if(state.mode==="over"){
+    const t=state.overT, n=count("caught");
+    if(!pup) return get("caught",t<.12?0:t<.5?1:t<1.25?2:3)||run();   /* oh no, over, sitting up, smiling again */
+    return get("caught",t<.10?0:t<.5?1:n-1)||run();
+  }
+  if(state.jet>0||state.jetAlt>L.S*.5) return get("jump",2)||run();
+  if(state.jump>0.5){
+    const vv=state.jumpV/(CFG.jumpV*L.S);
+    if(pup) return get("jump", vv>0.45?1 : vv>0.12?2 : vv>-0.12?3 : (state.jump>L.S*0.5?4:5))||run();
+    const ph=vv>0.45?0.08:vv>0.12?0.3:vv>-0.12?0.5:(state.jump>L.S*0.5?0.75:0.97);
+    return get("jump",Math.round(ph*(count("jump")-1)))||run();
+  }
+  if(state.sliding){
+    const sp=1-state.slideT/CFG.slideTime;
+    if(count("slide")===8) return get("slide",sp*15.9%8)||run();   /* the raccoon rolls, twice round */
+    return get("slide", sp<0.16?0:(sp<0.5?1:(sp<0.82?2:3)))||run();
+  }
+  if(state.squashT>0&&count("land")) return get("land",(1-state.squashT/0.16)*(count("land")-.01))||run();
+  const dLane=state.targetLane-state.laneF, a2=Math.abs(dLane);
+  /* the puppy's bank art leans left, everyone else's leans right */
+  if(state.mode==="play"&&a2>0.08) return get("bank", a2>0.7?0:(a2>0.28?1:2), pup?dLane>0:dLane<0)||run();
+  return run();
+}
+/* the tail, in the 512 frame: [x0,x1,y0,y1, way]. "r" swings rows sideways, tip at
+   the top. "c" swings columns up and down, tip at the outside. */
+const TAIL={ puppy:[-34,140,110,300,"r"], sit:[50,142,205,314,"r"] };
+function drawFrame(f,wag){
+  const im=f.im, k=f.k, T=wag?(f.st==="run"?TAIL[state.animal.id]:f.st==="idle"&&state.animal.id==="puppy"?TAIL.sit:null):null;
+  const pad=((im.width||512)-512)/2, L0=-pad, R0=512+pad;   /* the puppy's sheets are wider: nothing is cut at the frame */
+  const X=v=>(v-256)*k, Y=v=>(v-488)*k;
+  if(!T){ ctx.drawImage(im,X(L0),Y(0),(R0-L0)*k,512*k); return; }
+  /* pieces overlap by a pixel so no seam can show between them */
+  const cut=(xa,xb,ya,yb,dx,dy)=>{ xa=Math.max(L0,xa); xb=Math.min(R0,xb); ya=Math.max(0,ya); yb=Math.min(512,yb); if(xb-xa>.5&&yb-ya>.5) ctx.drawImage(im,xa+pad,ya,xb-xa,yb-ya,X(xa+(dx||0)),Y(ya+(dy||0)),(xb-xa)*k,(yb-ya)*k); };
+  const [x0,x1,y0,y1,way]=T, o=1.5;
+  const A=26*(CALM?.4:1), s=Math.sin(wag);
+  if(way==="r"){ const n=19,h=(y1-y0)/n; for(let i=0;i<n;i++){ const q=1-i/n; cut(x0,x1+o,y0+i*h,y0+(i+1)*h+o,A*s*Math.pow(q,1.4)); } }
+  else { const n=20,w=(x1-x0)/n; for(let i=0;i<n;i++){ const q=1-i/n; cut(x0+i*w,x0+(i+1)*w+o,y0,y1+o,0,A*s*Math.pow(q,1.4)); } }
+  cut(L0,R0,0,y0+o); cut(L0,x0+o,y0,y1); cut(x1,R0,y0,y1); cut(L0,R0,y1,512);
+}
+function drawRunner(){
+  const x=dogX(), s=L.S, lift=state.jump+state.jetAlt, over=state.mode==="over", t=state.overT;
+  let hop=0, rot=state.lean, sx=1/Math.sqrt(1+state.sq), sy=1+state.sq, wob=0;
+  if(over&&!CALM){
+    const k=clamp((t-.05)/.45,0,1); hop=4*k*(1-k)*s*1.15; rot=-Math.PI*2*ease(k);
+    if(t>.58&&t<.92){ wob=Math.sin((t-.58)*78)*.16*Math.sin((t-.58)/.34*Math.PI); }
+  } else if(state.jump>.5) rot+=-clamp(state.jumpV/(CFG.jumpV*s),-1,1)*FEEL.noseUp*.6;
+  const footY=L.PY-lift-hop;
+  if(state.magnet>0){
+    ctx.strokeStyle="#ffd23b"; ctx.lineWidth=Math.max(2,s*.055);
+    for(let i=0;i<2;i++){ const q=(state.t*1.3+i*.5)%1; ctx.globalAlpha=.75*(1-q); ctx.beginPath(); ctx.ellipse(x,L.PY,s*(1.7-1.0*q),s*(.55-.33*q),0,0,7); ctx.stroke(); }
+    ctx.globalAlpha=1;
+  }
+  const up=lift+hop, sh=1-Math.min(.6,up/(s*2.6)), e=LIGHT.e;
+  ctx.fillStyle="rgba(58,40,92,"+(.30*(1-Math.min(.6,up/(s*4)))).toFixed(3)+")";
+  ctx.beginPath(); ctx.ellipse(x+s*((state.mode==="select"?0:.10)+e*.16)+up*.10,L.PY+s*.02,s*(.52+e*.16)*sh,s*.15*sh,0,0,7); ctx.fill();
+  if(state.jet>0) drawJetpack(x, L.PY-lift-s*.10, s);
+  const f=runnerFrame();
+  ctx.save(); ctx.translate(x,footY-s*.5); ctx.rotate(rot); ctx.translate(0,s*.5);
+  if(wob) ctx.transform(1,0,wob,1,0,0);
+  ctx.scale(sx,sy);
+  if(f){ if(f.flip) ctx.scale(-1,1); drawFrame(f,state.wag); }
+  else {
+    const pose = state.jet>0 ? "jump" : (state.sliding?"slide":(state.jump>0.5?"jump":"run"));
+    drawAnimal(ctx,state.animal,0,-s*DOG_FOOT,s,state.wt,pose,1);
+  }
+  ctx.restore();
+  if(over&&t>.42){ /* seeing stars */
+    const a=clamp((t-.42)/.15,0,1);
+    for(let i=0;i<4;i++){ const q=t*5+i*1.57, z=Math.sin(q); star(x+s*.12+Math.cos(q)*s*.42,L.PY-s*1.12+z*s*.11,s*(.10+.03*z)*a,"#FFD24A"); }
+  }
+}
+function star(x,y,r,col){
+  if(r<=0) return; ctx.beginPath();
+  for(let i=0;i<10;i++){ const q=i*Math.PI/5-Math.PI/2, k=i%2?r*.46:r; i?ctx.lineTo(x+Math.cos(q)*k,y+Math.sin(q)*k):ctx.moveTo(x+Math.cos(q)*k,y+Math.sin(q)*k); }
+  ctx.closePath(); ctx.lineWidth=Math.max(1.2,r*.36); ctx.lineJoin="round"; ctx.strokeStyle="#5A351F"; ctx.stroke(); ctx.fillStyle=col; ctx.fill();
+}
+const ARROWS=[];
+function drawArrows(){ for(const q of ARROWS){ ctx.globalAlpha=q[5]; drawActionIcon(ctx,q[0],q[1],q[2],q[3],q[4]); } ctx.globalAlpha=1; ARROWS.length=0; }
+function drawThing(ob){
+  if(ob.gate){ drawArrows(); drawGate(ob); return; }   /* tags of things behind the gate stay behind its board */
+  const p=progRaw(ob.y); if(p<=0) return;
+  const sc=dscale(p), s=L.S*sc;
+  if(ob.kind==="bis"){
+    /* No ground mark under a bone: a dark patch on the running surface is the
+       puddle's alone. With the magnet on, a bone leans into your lane as it comes. */
+    let ln=ob.lane; if(state.magnet>0) ln=mix(ob.lane,state.laneF,ease((p-.5)/.38));
+    const grow=ob.born==null?1:clamp((state.wt-ob.born)/.16,.05,1), hi=state.magnet>0||state.jet>0?0:(ob.h||0);
+    drawBiscuit(ctx,obX(ln,p),ob.y-s*(.55+hi+.05*Math.sin(state.wt*6+ob.y*.02)),s*(ob.row==null?.78:(ob.h>0?.60:.68)*(L.side?.86:1))*grow,ob.gold);
+    return;
+  }
+  const x=obX(ob.lane,p);
+  /* what has gone past the runner thins out quickly, so it never hides the dog */
+  const past=ob.kind==="ob"&&ob!==state.hitOb&&state.mode==="play"?clamp((ob.y-L.PY-1)/(L.S*.26),0,1):0;
+  ctx.globalAlpha=Math.min(1,p/.06)*(1-.88*past);
+  if(ob.kind==="jet"){ drawShadow(x,ob.y,s*.5,0); drawJetItem(ctx,x,ob.y,s,state.t); }
+  else if(ob.kind==="magnet"){ drawShadow(x,ob.y,s*.5,0); drawMagnetItem(ctx,x,ob.y,s,state.t); }
+  else {
+    const mine=Math.abs(ob.lane-state.laneF)<CFG.laneHitDist, hit=ob===state.hitOb;
+    if(!hit&&p<1) drawRoadDecal(ctx,ob.o.action,x,ob.y,sc,mine);
+    if(ob.o.id!=="puddle"&&ob.o.id!=="limbo") castShadow(x,ob.y,s*1.05,s);
+    if(hit){
+      const t=state.overT; ctx.save(); ctx.translate(x,ob.y);
+      if(CALM) ; else if(ob.o.id==="cone"&&!ob.pl){ const k=clamp(t/.62,0,1); ctx.translate(s*1.3*k,-4*k*(1-k)*s*1.5); ctx.translate(0,-s*.36); ctx.rotate(k*9.42); ctx.translate(0,s*.36); }
+      else { ctx.transform(1,0,Math.sin(t*30)*.20*Math.exp(-4.5*t),1,0,0); const q=1+.16*Math.sin(t*34)*Math.exp(-6*t); ctx.scale(1/q,q); }
+      drawObstacle(ctx,ob.o,0,0,s,ob.pl); ctx.restore();
+      if(ob.o.id==="hydrant"&&!ob.pl&&t<.92&&!CALM){ ctx.strokeStyle="rgba(176,230,255,.92)"; ctx.lineWidth=s*.11; ctx.lineCap="round"; ctx.setLineDash([s*.26,s*.12]); ctx.lineDashOffset=-t*s*9;
+        ctx.beginPath(); for(const d of [-1,-.45,.45,1]){ ctx.moveTo(x,ob.y-s*.8); ctx.quadraticCurveTo(x+d*s*.6,ob.y-s*2.3,x+d*s*1.35,ob.y-s*.1); } ctx.stroke(); ctx.setLineDash([]); }
+    } else drawObstacle(ctx,ob.o,x,ob.y,s,ob.pl);
+    /* the verb rides on top of the thing itself, kept below the skyline */
+    if(p<.93&&state.mode==="play"){
+      const top=ob.o.action==="jump"?1.24:ob.o.action==="slide"?2.16:2.0;
+      /* by now it has been read: gone before the runner leaps in front of it */
+      const read=clamp((L.PY-L.S*.38-ob.y)/(L.S*.42),0,1)*(mine&&ob.y>L.PY-L.S*2?clamp(1-state.jump/(L.S*.22),0,1):1);
+      if(read>0) ARROWS.push([ob.o.action,x,Math.max(L.HY-L.S*.10,ob.y-s*top),sc,mine,ctx.globalAlpha*read]);
+    }
+  }
+  ctx.globalAlpha=1;
+}
+function flyBiscuit(f){ const k=1-f.life/.34, q=k*k, tx=44, ty=34; drawBiscuit(ctx,mix(f.x0,tx,q),mix(f.y0,ty,q)-Math.sin(k*3.14)*L.S*.7,L.S*mix(.46,.34,k),f.gold); }
 function render(){
-  ctx.save();
+  ctx.save(); ctx.lineCap="butt"; ctx.lineJoin="round";
+  if(state.shake>0&&!CALM){ const m=Math.pow(Math.min(1,state.shake/.45),2)*FEEL.shakePx, t=state.wt; ctx.translate(Math.sin(t*61)*m,Math.sin(t*47+1.3)*m*.8); }
+  drawStreet();
+  // far things first, the runner in the middle, then whatever has gone past
+  const list=state.objs.slice(), gate=gateNow(); if(gate) list.push(gate); list.sort((a,b)=>a.y-b.y);
+  let i=0;
+  ARROWS.length=0;
+  for(;i<list.length&&list[i].y<=L.PY+(state.mode==="over"?L.S*.5:1);i++) drawThing(list[i]);
+  /* the arrows ride over the biscuits, so a line of them never hides what to do */
+  drawArrows();
+  /* a biscuit just picked up pops up from behind the runner, and only then flies to the count */
+  if(state.mode==="play"){ for(const pt of state.parts) if(pt.shape===1){ ctx.globalAlpha=Math.min(1,pt.life/pt.l0*1.7); star(pt.x,pt.y,pt.r*1.6,pt.col); } ctx.globalAlpha=1; for(const f of state.floaters) if(f.fly&&f.life>.20) flyBiscuit(f); }
+  drawRunner();
+  for(;i<list.length;i++) drawThing(list[i]);
+  /* dust: every rim first, then every puff, so a kick reads as one cloud */
+  for(const pass of [0,1]){ ctx.fillStyle=pass?"#FFF6E4":"#B79C92"; ctx.beginPath();
+    for(const pt of state.parts) if(pt.shape===3){ const k=pt.life/pt.l0, o=pass?0:Math.max(1,L.S*.014), r=pt.r*.8*Math.min(1,k*1.5)+o, q=r*.62; /* a small cloud, low and wide */ ctx.moveTo(pt.x+r,pt.y); ctx.arc(pt.x,pt.y,r,0,7); ctx.moveTo(pt.x-r*.9+q,pt.y+r*.3); ctx.arc(pt.x-r*.9,pt.y+r*.3,q,0,7); ctx.moveTo(pt.x+r*.9+q*.9,pt.y+r*.34); ctx.arc(pt.x+r*.9,pt.y+r*.34,q*.9,0,7); } ctx.fill(); }
+  for(const pt of state.parts){ if(pt.shape===3) continue; const k=pt.life/pt.l0; ctx.globalAlpha=Math.min(1,k*1.7);
+    if(pt.shape===1&&state.mode==="play") continue;
+    if(pt.shape===1) star(pt.x,pt.y,pt.r*1.6,pt.col);
+    else if(pt.shape===2){ ctx.save(); ctx.translate(pt.x,pt.y); ctx.rotate(pt.a); ctx.fillStyle=pt.col; ctx.fillRect(-pt.r,-pt.r*.7,pt.r*2,pt.r*1.4); ctx.restore(); }
+    else { ctx.fillStyle=pt.col; ctx.beginPath(); ctx.arc(pt.x,pt.y,Math.max(1.2,pt.r),0,7); ctx.fill(); } }
+  ctx.globalAlpha=1;
+  drawLight();
   const jetActive=state.jet>0;
-  if(state.shake>0){ const m=state.shake*14; ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m); }
-  // sky: Stephen's painted morning (sun anchored to the bottom edge) with the
-  // gradient as the zero-art fallback. The painting carries its own clouds.
-  if(ENV_READY.sky){
-    const im=ENV_IMGS.sky, scl=Math.max(W/im.width,(L.HY+H*0.05)/im.height);
-    ctx.drawImage(im,(W-im.width*scl)/2, L.HY+H*0.05-im.height*scl, im.width*scl, im.height*scl);
-  } else {
-    const sky=ctx.createLinearGradient(0,0,0,L.PY);
-    sky.addColorStop(0,css("--sky-top")); sky.addColorStop(1,css("--sky-bot"));
-    ctx.fillStyle=sky; ctx.fillRect(-20,-20,W+40,H+40);
-    drawClouds();
-  }
-  // the horizon band: painted treeline when it exists, the old hills when not.
-  // Static on purpose: the run goes INTO the screen, so the horizon holds still
-  // while everything on the ground sweeps past.
-  if(ENV_READY.treeline){
-    const im=ENV_IMGS.treeline, th=H*0.085, tw=th*(im.width/im.height);
-    for(let bx=0;bx<W;bx+=tw) ctx.drawImage(im,bx,L.HY-th+2,tw,th);
-  } else {
-    ctx.fillStyle="#8fd98a";
-    const hillShift=(state.dist*3)%(W*0.5);
-    for(let i=-1;i<3;i++){ const bx=i*W*0.5-hillShift; ctx.beginPath(); ctx.ellipse(bx+W*0.25,L.HY+H*0.02,W*0.32,H*0.10,0,0,7); ctx.fill(); }
-  }
-  // grass
-  ctx.fillStyle=css("--grass"); ctx.fillRect(-20,L.HY,W+40,H);
-  // the park fence, a shallow band on the grass just past the horizon. The
-  // road draws AFTER it and cuts straight through, which reads as the gap the
-  // path passes through.
-  if(ENV_READY.fence){
-    const im=ENV_IMGS.fence, fh=H*0.052, fw=fh*(im.width/im.height);
-    for(let bx=-10;bx<W;bx+=fw) ctx.drawImage(im,bx,L.HY+H*0.012,fw,fh);
-  }
-  // road (trapezoid from horizon to player line, widening)
-  const pTop=lfac(0), pBot=lfac(1);
-  ctx.fillStyle=css("--path");
-  ctx.beginPath();
-  ctx.moveTo(L.CX-1.6*L.LW*pTop, L.HY); ctx.lineTo(L.CX+1.6*L.LW*pTop, L.HY);
-  ctx.lineTo(L.CX+1.6*L.LW*pBot, H);    ctx.lineTo(L.CX-1.6*L.LW*pBot, H); ctx.closePath(); ctx.fill();
-  // dirt texture scrolled INSIDE the trapezoid, over the flat fill. The tile
-  // is flat (no perspective) on purpose: it is low contrast speckle, the lane
-  // dashes and props carry the depth read, and a true perspective map costs
-  // more than a phone frame budget wants to pay.
-  if(roadPat){
-    ctx.save(); ctx.clip();
-    const off=(state.roadY||0);
-    ctx.translate(0,off);
-    ctx.fillStyle=roadPat;
-    ctx.fillRect(-20,L.HY-off-220,W+40,(H-L.HY)+off+260);
-    ctx.restore();
-  }
-  // lane dashes (scrolling for speed)
-  /* ⛔ These sat at +/- 1.0 lane widths, which is the ROAD EDGE, not a lane
-     boundary, so the game had three lanes and nothing on screen said so. Lane
-     centres are at CX + (lane-1)*LW*lfac, so the boundaries between them are at
-     +/- 0.5 LW. Two dash columns there give the player a lane grid, a depth read
-     and the strongest speed cue on the screen, all from one change. */
-  ctx.strokeStyle=css("--path-dk");
-  for(const k of [-0.5,0.5]){
-    for(let i=0;i<14;i++){
-      const yy=((i*H*0.10 + state.dist*4)%(H*1.0));
-      const y0=L.HY+yy*(L.travel+H*0.2)/H; if(y0<L.HY||y0>H) continue;
-      const p0=prog(y0); const x0=L.CX+k*L.LW*lfac(p0);
-      const y1=y0+H*0.04, p1=prog(y1), x1=L.CX+k*L.LW*lfac(p1);
-      ctx.lineWidth=Math.max(2,16*dscale(p0));
-      ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
-    }
-  }
-  // the verge, depth sorted, drawn before anything on the road
-  const pl=state.props.slice().sort((a,b)=>a.y-b.y);
-  for(const pr of pl) drawProp(pr);
-  // sort near-last so closer things overlap farther things
-  const list=state.objs.slice().sort((a,b)=>a.y-b.y);
-  for(const ob of list){
-    const p=prog(ob.y), sc=dscale(p);
-    if(ob.kind==="bis"){
-      /* ⛔ Was L.S*0.5*sc at full strength. The new scale curve is far more
-         generous at depth, so these grew into dark ellipses on the road that
-         read as potholes, and a dark patch on the running surface is the one
-         thing the PUDDLE obstacle owns. A bone floats: it gets a small faint
-         contact hint and nothing more. Found by looking at the frame, not by a
-         gate, and it was introduced by my own scale change. */
-      /* ⛔ No contact shadow on a bone. Even shrunk it read as a dark oval on the
-         road, detached from the bone floating above it, and a dark patch on the
-         running surface is the PUDDLE obstacle's alone. A bone does not touch
-         the ground, so it does not get a ground mark. */
-      const x=obX(ob.lane,p);
-      drawBiscuit(ctx,x,ob.y-L.S*0.55*sc,L.S*0.7*sc,ob.gold);
-    } else if(ob.kind==="jet"){
-      const x=obX(ob.lane,p); drawShadow(x,ob.y,L.S*0.5*sc,0);
-      drawJetItem(ctx,x,ob.y,L.S*sc,state.t);
-    } else if(ob.kind==="magnet"){
-      const x=obX(ob.lane,p); drawShadow(x,ob.y,L.S*0.5*sc,0);
-      drawMagnetItem(ctx,x,ob.y,L.S*sc,state.t);
-    } else {
-      const x=obX(ob.lane,p);
-      drawRoadDecal(ctx,ob.o.action,x,ob.y,sc);
-      drawShadow(x,ob.y,L.S*0.6*sc,0);
-      drawObstacle(ctx,ob.o,x,ob.y,L.S*sc);
-      /* ⛔ clamped to the road. Unclamped this floated above the horizon and into
-         the sky for anything far away. */
-      if(ob.y<L.PY-L.S*0.3)
-        drawActionIcon(ctx,ob.o.action,x,Math.max(L.HY+L.S*0.30, ob.y-L.S*2.0*sc),sc);
-    }
-  }
-  // player — feet on the contact line; lifted by jump and/or jetpack
-  if(state.mode==="play"||state.mode==="over"){
-    const x=dogX(), s=L.S, lift=state.jump+state.jetAlt;
-    if(state.magnet>0){
-      ctx.save(); ctx.globalAlpha=0.30+0.25*Math.sin(state.t*10);
-      ctx.strokeStyle="#ffd23b"; ctx.lineWidth=Math.max(2,s*0.06);
-      ctx.beginPath(); ctx.ellipse(x,L.PY,s*0.95,s*0.34,0,0,7); ctx.stroke(); ctx.restore();
-    }
-    drawShadow(x,L.PY, s*0.5*(1-Math.min(0.7,lift/(L.S*2))), lift/(L.S*3));
-    const py = L.PY - L.S*DOG_FOOT - lift;
-    const footY = L.PY - lift;
-    if(jetActive) drawJetpack(x, py + s*0.48, s);
-    /* sprite skin: pick the frame off the SAME state the physics runs on, so
-       art and hitbox can never disagree. Anything not loaded falls through to
-       the procedural dog below. */
-    let spr=false;
-    if(CH_META[state.animal.id]){
-      /* the Aug 25 animals: same physics-driven state machine as the puppy,
-         with each animal's own frame counts, and any state its sheet lacks
-         borrowing run inside drawChFrame. Bank frames only shipped for the
-         puppy, so lane changes stay in the run cycle here. */
-      const id=state.animal.id, M=CH_META[id];
-      if(state.mode==="over"){
-        const oT=state.overT||0, cn=M.states.caught;
-        spr=drawChFrame(ctx,id,"caught", oT<0.12?0:(oT<0.30?1:cn-1), x,footY,false);
-      } else if(jetActive){
-        spr=drawChFrame(ctx,id,"jump",Math.min(M.states.jump-1,2),x,footY,false);
-      } else if(state.jump>0.5){
-        const vv=state.jumpV/(CFG.jumpV*L.S);
-        const ph=vv>0.45?0.08:vv>0.12?0.3:vv>-0.12?0.5:(state.jump>L.S*0.5?0.75:0.97);
-        spr=drawChFrame(ctx,id,"jump",Math.round(ph*(M.states.jump-1)),x,footY,false);
-      } else if(state.sliding){
-        const sp=1-state.slideT/CFG.slideTime, sn=M.states.slide;
-        spr=drawChFrame(ctx,id,"slide",Math.min(sn-1,(sp*sn)|0),x,footY,false);
-      } else if(state.squashT>0&&M.states.land){
-        spr=drawChFrame(ctx,id,"land",((1-state.squashT/0.16)*(M.states.land-0.01))|0,x,footY,false);
-      } else {
-        const dLane=state.targetLane-state.laneF;
-        if(M.states.bank&&Math.abs(dLane)>0.08){
-          const a2=Math.abs(dLane);
-          /* this art leans RIGHT natively: flip for a LEFT change */
-          spr=drawChFrame(ctx,id,"bank", a2>0.7?0:(a2>0.28?1:2), x,footY, dLane<0);
-        }
-        if(!spr){
-          const fps=10+6*(state.speed-CFG.spd0)/(CFG.spdMax-CFG.spd0);
-          spr=drawChFrame(ctx,id,"run",(state.t*fps)%M.states.run,x,footY,false);
-        }
-      }
-    }
-    else if(state.animal.id==="puppy"){
-      if(state.mode==="over"){
-        const oT=state.overT||0;
-        spr=drawPupFrame(ctx,"caught", oT<0.12?0:(oT<0.30?1:2), x, footY, false);
-      } else if(jetActive){
-        spr=drawPupFrame(ctx,"jump",2,x,footY,false);
-      } else if(state.jump>0.5){
-        const vv=state.jumpV/(CFG.jumpV*L.S);
-        const fi = vv>0.45?1 : vv>0.12?2 : vv>-0.12?3 : (state.jump>L.S*0.5?4:5);
-        spr=drawPupFrame(ctx,"jump",fi,x,footY,false);
-      } else if(state.sliding){
-        const sp=1-state.slideT/CFG.slideTime;
-        spr=drawPupFrame(ctx,"slide", sp<0.16?0:(sp<0.5?1:(sp<0.82?2:3)), x,footY,false);
-      } else if(state.squashT>0){
-        spr=drawPupFrame(ctx,"land",(1-state.squashT/0.16)*3.99, x,footY,false);
-      } else {
-        const dLane=state.targetLane-state.laneF;
-        if(Math.abs(dLane)>0.08){
-          const a2=Math.abs(dLane);
-          spr=drawPupFrame(ctx,"bank", a2>0.7?0:(a2>0.28?1:2), x,footY, dLane>0);
-        }
-        if(!spr){
-          const fps=10+6*(state.speed-CFG.spd0)/(CFG.spdMax-CFG.spd0);
-          spr=drawPupFrame(ctx,"run",(state.t*fps)%8, x,footY,false);
-        }
-      }
-    }
-    if(!spr){
-      const pose = jetActive ? "jump" : (state.sliding?"slide":(state.jump>0.5?"jump":"run"));
-      const squash = state.squashT>0 ? 1 - 0.35*(state.squashT/0.16) : 1;
-      drawAnimal(ctx,state.animal,x,py,s,state.t,pose,squash);
-    }
-  }
-  for(const pt of state.parts){ ctx.globalAlpha=Math.max(0,pt.life*(pt.fire?2.6:2));
-    ctx.fillStyle = pt.fire ? (pt.col||"#ff8a2a") : css("--bone");
-    ctx.beginPath(); ctx.arc(pt.x,pt.y,Math.max(2,L.S*(pt.fire?0.10:0.08)),0,7); ctx.fill(); }
-  ctx.globalAlpha=1;
-  // jetpack glow + speed lines + timer bar
   if(jetActive){
-    ctx.fillStyle="rgba(255,210,90,.10)"; ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=2;
-    for(let i=0;i<7;i++){ const lx=((i*W/7)+ (state.t*1400)%(W/7)); const ly=(i*97+ (state.t*900)%H)%H;
-      ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx,ly+H*0.10); ctx.stroke(); }
-    const bw=W*0.5, bx=(W-bw)/2, fr=Math.max(0,state.jet/CFG.jetDur);
-    ctx.fillStyle="rgba(0,0,0,.25)"; rr(ctx,bx,52,bw,10,5);
-    ctx.fillStyle="#ffd23b"; rr(ctx,bx,52,bw*fr,10,5);
+    ctx.strokeStyle="rgba(255,255,255,.42)"; ctx.lineWidth=Math.max(2,L.S*.03); ctx.lineCap="round"; ctx.beginPath();
+    for(let i=0;i<14;i++){ const q=(state.t*1.5+i*.382)%1, an=i*2.4, r0=(.25+q*.8)*Math.max(W,H)*.6, c=Math.cos(an), z=Math.sin(an), cy=L.HY+L.travel*.35;
+      ctx.moveTo(L.CX+c*r0,cy+z*r0); ctx.lineTo(L.CX+c*r0*1.16,cy+z*r0*1.16); }
+    ctx.stroke();
   }
-  // floating bonus text
-  for(const f of state.floaters){ ctx.globalAlpha=Math.min(1,f.life); ctx.fillStyle="#fff";
-    ctx.font="bold "+(L.S*0.6)+"px Fredoka, sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.strokeStyle="rgba(0,0,0,.4)"; ctx.lineWidth=4; ctx.strokeText(f.text,f.x,f.y); ctx.fillText(f.text,f.x,f.y); }
-  ctx.globalAlpha=1;
-  if(state.flash>0){ ctx.globalAlpha=Math.min(1,state.flash*1.8); ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
+  /* time left on a power, over the runner's head where the eyes already are */
+  const pw=state.jet>0?[state.jet/CFG.jetDur,"#FF8FC7"]:state.magnet>0?[state.magnet/CFG.magnetDur,"#FFD23B"]:null;
+  if(pw&&state.mode==="play"){ const bw=L.S*1.2, bh=Math.max(7,L.S*.10), bx=dogX()-bw/2, by=L.PY-state.jump-state.jetAlt-L.S*1.58;
+    ctx.fillStyle="#4A2C1C"; rr(ctx,bx-2.5,by-2.5,bw+5,bh+5,(bh+5)/2); ctx.fillStyle="#FFF9EC"; rr(ctx,bx,by,bw,bh,bh/2); if(pw[0]>.09){ ctx.fillStyle=pw[1]; rr(ctx,bx,by,bw*pw[0],bh,bh/2); } }
+  for(const f of state.floaters){
+    if(f.fly){ if(f.life<=.20) flyBiscuit(f); continue; }
+    const fs=L.S*.52, a=Math.min(1,f.life*2); ctx.globalAlpha=a; ctx.font="700 "+fs+"px Fredoka, sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+    ctx.lineJoin="round"; ctx.strokeStyle="#4A2C1C"; ctx.lineWidth=fs*.26; ctx.fillStyle="#FFF6DC"; ctx.strokeText(f.text,f.x+fs*.1,f.y); ctx.fillText(f.text,f.x+fs*.1,f.y);
+    drawBiscuit(ctx,f.x+fs*.85,f.y,fs*1.15,f.bone===2); ctx.globalAlpha=1; }
+  if(state.flash>0){ ctx.globalAlpha=Math.min(.55,state.flash*1.8); ctx.fillStyle="#fff"; ctx.fillRect(-20,-20,W+40,H+40); ctx.globalAlpha=1; }
   if(state.debug) drawDebug();
   ctx.restore();
 }
@@ -1223,55 +1781,68 @@ function drawClouds(){ if(!clouds.length) for(let i=0;i<4;i++) clouds.push({x:Ma
   ctx.fillStyle="rgba(255,255,255,.9)";
   for(const c of clouds){ const x=((c.x - state.dist*0.004)%1+1)%1*W, y=c.y*H, s=c.s*H*0.045;
     ctx.beginPath(); ctx.arc(x,y,s,0,7); ctx.arc(x+s,y+s*0.2,s*0.8,0,7); ctx.arc(x-s,y+s*0.2,s*0.7,0,7); ctx.fill(); } }
-function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 
 let last=0;
 let paused=false;
-function loop(ts){ const dt=Math.min(0.04,(ts-last)/1000||0); last=ts; if(!paused) update(dt); render(); requestAnimationFrame(loop); }
+/* open the page with ?ms=1 to read the frame time off a real phone */
+const MS=/[?&]ms=1(&|$)/.test(location.search)?{el:null,a:[],d:[]}:null;
+function readMs(gap,work){
+  MS.a.push(gap); MS.d.push(work); if(MS.a.length<60) return;
+  if(!MS.el){ MS.el=document.createElement("div"); MS.el.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99;background:#000b;color:#fff;font:14px monospace;padding:6px 9px;border-radius:8px;pointer-events:none"; document.body.appendChild(MS.el); }
+  const s=MS.a.slice().sort((x,y)=>x-y), m=MS.d.reduce((x,y)=>x+y,0)/60;
+  MS.el.textContent="frame "+s[30].toFixed(1)+" ms, slowest "+s[59].toFixed(1)+", drawing "+m.toFixed(1); MS.a=[]; MS.d=[];
+}
+function loop(ts){ const gap=ts-last, dt=Math.min(0.04,gap/1000||0), t0=MS?performance.now():0; last=ts; if(!paused) update(dt); render(); if(MS) readMs(gap,performance.now()-t0); requestAnimationFrame(loop); }
 
+/* each runner's face on an enamel tag: where its head sits in the 512 frame */
+const TAGS={ puppy:["#5DB4DE",332,200,125], kitten:["#F2A07B",256,226,150], bunny:["#8CC66A",256,190,172], fox:["#4FA8A0",256,218,152], raccoon:["#F0C04E",262,232,146] };
 function buildSelect(){
   const grid=document.getElementById("animalGrid"); grid.innerHTML="";
   ANIMALS.forEach(a=>{
     const b=document.createElement("button"); b.className="pick"+(a.id===state.animal.id?" sel":"");
     const c=document.createElement("canvas"); c.width=176; c.height=176; b.appendChild(c);
     const nm=document.createElement("div"); nm.className="nm"; nm.textContent=a.name; b.appendChild(nm);
-    const cc=c.getContext("2d"); cc.scale(2,2);
-    if(a.id==="puppy"&&PUP_READY.idle){ const im=PUP_IMGS.idle[2], k=74/389; cc.drawImage(im,44-256*k,86-488*k,512*k,512*k); }
-    else if(CH_META[a.id]&&CH_READY[a.id]&&CH_READY[a.id].run){
-      const im=CH_IMGS[a.id].run[0], k=74/CH_META[a.id].refH;
-      cc.drawImage(im,44-256*k,86-488*k,512*k,512*k);
-    }
-    else if(CH_PREVIEW[a.id]&&CH_PREVIEW[a.id].ok){
-      const im=CH_PREVIEW[a.id].im, k=74/CH_META[a.id].refH;
-      cc.drawImage(im,44-256*k,86-488*k,512*k,512*k);
-    }
-    else drawAnimal(cc,a,44,56,46,0.6,"run",1);
-    b.onclick=()=>{ state.animal=a; loadCharArt(a.id); pdWrite({animal:a.id}); buildSelect(); }; grid.appendChild(b);
+    const cc=c.getContext("2d"), T=TAGS[a.id];
+    cc.fillStyle=T[0]; cc.fillRect(0,0,176,176);
+    cc.fillStyle="rgba(255,255,255,.26)"; cc.beginPath(); cc.arc(88,104,74,0,7); cc.fill();
+    let im=null;
+    if(a.id==="puppy"&&PUP_READY.idle) im=PUP_IMGS.idle[2];
+    else if(CH_PREVIEW[a.id]&&CH_PREVIEW[a.id].ok) im=CH_PREVIEW[a.id].im;
+    if(im){ const k=80/T[3]; const pd=((im.width||512)-512)/2; cc.drawImage(im,88-(T[1]+pd)*k,94-T[2]*k,(512+2*pd)*k,512*k); }
+    else { cc.scale(2,2); drawAnimal(cc,a,40,66,56,0.6,"run",1); }
+    b.onclick=()=>{ state.animal=a; state.sqV+=6; initAudio(); SFX.ui(); loadCharArt(a.id); pdWrite({animal:a.id}); buildSelect(); }; grid.appendChild(b);
   });
 }
 document.getElementById("startBtn").onclick=startRun;
 document.getElementById("retryBtn").onclick=startRun;
-document.getElementById("changeBtn").onclick=()=>{ document.getElementById("gameOverScreen").classList.add("hidden"); document.getElementById("selectScreen").classList.remove("hidden"); };
+document.getElementById("changeBtn").onclick=()=>{ SFX.ui(); state.mode="select"; state.objs=[]; state.parts=[]; state.floaters=[]; state.laneF=state.targetLane=1; state.lean=0; state.jump=state.jetAlt=state.magnet=0; state.shake=0; state.hitOb=null; state.combo=0;
+  document.getElementById("gameOverScreen").classList.add("hidden"); document.getElementById("selectScreen").classList.remove("hidden"); buildSelect(); };
 const dbgBtn=document.getElementById("dbg");
 function toggleDbg(){ state.debug=!state.debug; dbgBtn.classList.toggle("on",state.debug); }
 dbgBtn.onclick=toggleDbg;
 function setPause(p){ if(state.mode!=="play") return; paused=p; document.getElementById("pauseScreen").classList.toggle("hidden",!p); }
 document.getElementById("pauseBtn").onclick=()=>{ initAudio(); setPause(true); };
 document.getElementById("resumeBtn").onclick=()=>setPause(false);
+/* a call or a locked phone never costs you the run */
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) setPause(true); });
 const muteBtn=document.getElementById("muteBtn");
-muteBtn.onclick=()=>{ muted=!muted; muteBtn.textContent=muted?"🔇":"🔊"; pdWrite({mute:muted}); };
+const showMute=()=>muteBtn.classList.toggle("off",muted);
+muteBtn.onclick=()=>{ muted=!muted; showMute(); pdWrite({mute:muted}); };
 addEventListener("keydown",e=>{ if(e.key==="g"||e.key==="G") toggleDbg(); else if(e.key==="p"||e.key==="P") setPause(!paused); else if(e.key==="m"||e.key==="M") muteBtn.onclick(); });
+/* open the page with ?reel=1 to hear every sound once, each with its name */
+if(/[?&]reel=1(&|$)/.test(location.search)){
+  const r=document.createElement("button"); r.className="btn"; r.style.cssText="position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:99"; r.textContent="Play every sound"; document.body.appendChild(r);
+  r.onclick=()=>{ initAudio(); const n=Object.keys(SFX); let i=0; const go=()=>{ if(i>=n.length){ r.textContent="That is all of them"; return; } r.textContent=n[i]; SFX[n[i]](4); i++; setTimeout(go,1100); }; go(); };
+}
 
-/* resize() first so L is populated before anything below reads it (the PD
-   test hook especially: L is REASSIGNED, not mutated, inside resize(), so
-   capturing it before this call would freeze a stale empty object). */
-resize();
+/* resize() first so L is populated before anything below reads it. */
+resize(); setLight(0);
 
 /* ---- boot: load persisted best / stash / animal / mute ---- */
 (function(){
   const saved = pdRead();
   state.best = saved.best; state.totalStash = saved.stash;
-  muted = saved.mute; muteBtn.textContent = muted ? "🔇" : "🔊";
+  muted = saved.mute; showMute();
   const savedAnimal = ANIMALS.find(a=>a.id===saved.animal);
   if(savedAnimal) state.animal = savedAnimal;
   /* the saved runner's sheets start loading immediately; everyone else's
@@ -1317,7 +1888,7 @@ buildSelect(); requestAnimationFrame(loop);
     try{ parent.postMessage({sws:'ready'},'*'); }catch(e){}
     window.addEventListener('load',function(){ try{ parent.postMessage({sws:'ready'},'*'); }catch(e){} });
   }
-  /* findable exit on the main menu (Jessie rule from Skitterlings). Puppy
+  /* findable exit on the main menu (tester rule from Skitterlings). Puppy
      Dash's menu screen is #selectScreen, not #menu. */
   var menu=document.getElementById('selectScreen');
   if(menu){
