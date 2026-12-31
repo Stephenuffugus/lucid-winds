@@ -25,7 +25,7 @@ var SF_NAME = {
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-:root{--ink:#0b1424;--deep:#121f36;--line:#2b3d5c;--frost:#e3ebf4;--dim:#9fb0c8;--amber:#f0b46a;--paper:#f6f3ec;
+:root{--ink:#0b1424;--deep:#121f36;--line:#2b3d5c;--frost:#e3ebf4;--dim:#9fb0c8;--amber:#f0b46a;--paper:#f6f3ec;--card:#d8d3c7;--card2:#c4bfb4;--pen:#1a2338;--wood:none;--woodD:none;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -39,74 +39,83 @@ header{display:flex;align-items:center;gap:8px;padding:6px 10px 2px 12px;min-hei
 #dev{font-size:12px;color:var(--dim);letter-spacing:.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{margin:0;font-weight:400;font-size:21px;letter-spacing:.16em;font-variant:small-caps;white-space:nowrap;color:var(--frost)}
 h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:normal;font-size:17px;margin:0 .1em 0 -.12em}
-.icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
+.icon,.zb{width:48px;height:48px;border-radius:50%;border:0;background:radial-gradient(circle at 34% 26%,#e9e5da,var(--card) 45%,var(--card2));color:var(--pen);box-shadow:0 3px 7px #0009,inset 0 0 0 1px #ffffff38;display:grid;place-items:center;flex:none;padding:0}
 .icon svg{width:22px;height:22px}
-.pill{height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line);background:#16243d;font-size:16px;flex:none}
+.pill{height:48px;padding:0 18px;border:0;border-radius:3px;font-size:16px;flex:none;background:linear-gradient(168deg,#e6e2d7,var(--card) 40%,var(--card2));color:var(--pen);box-shadow:0 3px 7px #0009,inset 0 0 0 1px #ffffff38}
 #stage{flex:1;min-height:0;position:relative;touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);bottom:6px;text-align:center;font-size:15px;line-height:1.35;color:var(--frost);pointer-events:none;transition:opacity .4s;background:#0b1424cc;border-radius:14px;padding:4px 12px}
 #hint:empty{display:none}
-#hint{white-space:pre-line}
+#hint{white-space:pre-line;text-wrap:balance}
 /* (5 Dec) the day you come back: one line on the first screen, a button to the street */
-#comeBack{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:3;width:max-content;max-width:calc(100% - 24px);min-height:48px;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;border-radius:24px;border:1px solid var(--amber);background:#16243df0;color:var(--frost);font-size:16px;box-shadow:0 0 16px #f0b46a40}
-#comeBack svg{width:22px;height:22px;flex:none;stroke:var(--amber);fill:none;stroke-width:1.8;stroke-linejoin:round}
-#comeBack svg .lit{fill:var(--amber);stroke:none}
-.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 8px calc(8px + var(--sb))}
-#winTools{grid-template-columns:repeat(4,1fr)}#albTools{grid-template-columns:1fr 1fr}
-#revTools{grid-template-columns:repeat(4,1fr);position:relative}
+#comeBack{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:3;width:max-content;max-width:calc(100% - 24px);min-height:48px;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;border-radius:3px;border:0;background:linear-gradient(168deg,#fffdf6,#ece7da);color:var(--pen);font-size:16px;box-shadow:0 4px 10px #0009,0 0 22px #f0b46a66}
+#comeBack svg{width:22px;height:22px;flex:none;stroke:#7a4312;fill:none;stroke-width:1.8;stroke-linejoin:round}
+#comeBack svg .lit{fill:#e8953a;stroke:none}
+/* (28 Dec) THE SILL: every row of buttons is a set of paper tags hung by a thread from the edge of the window's own wood
+   (woodTile draws the grain in the colour of the frame you chose). A tag you cannot use yet is out of the light. */
+.tools{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,170px));justify-content:center;gap:8px;padding:11px 8px calc(9px + var(--sb));box-shadow:0 -5px 14px #0008;
+  background:linear-gradient(#ffe2b466 0 1px,#ffd9a01f 1px 3px,#0007 3px,#0000 9px),radial-gradient(70% 150% at 90% 0,#ffc07a38,#0000),linear-gradient(#0000,#0007),var(--wood) 0 0/512px 128px,#1d1915}
+#winTools{grid-template-columns:repeat(4,minmax(0,170px))}#albTools{grid-template-columns:repeat(2,minmax(0,170px))}
+#revTools{grid-template-columns:repeat(4,minmax(0,170px))}
 #revWait{display:none}
-#revTools.wait #revWait{display:flex;position:absolute;left:8px;right:8px;top:6px;bottom:calc(8px + var(--sb));margin:0;align-items:center;justify-content:center;text-align:center}
+#revTools.wait #revWait{display:flex;position:absolute;left:8px;right:8px;top:8px;bottom:calc(8px + var(--sb));margin:0;align-items:center;justify-content:center;text-align:center}
 /* (9 Dec, job 317) the opening line in the game's own letters: the hint's serif and size (15 px, 14 on a short screen),
-   in a pill of the buttons' own colour where they will come back, "fold" in amber italic as in the title */
-#revWait span{font-size:15px;line-height:1.35;color:var(--frost);background:#14223a;border:1px solid var(--line);border-radius:14px;padding:6px 16px;max-width:100%}
-#revWait i{color:var(--amber);letter-spacing:.02em}
+   on a slip of the tags' own paper where they will come back, "fold" in amber italic as in the title */
+#revWait span{font-size:15px;line-height:1.35;color:var(--pen);background:linear-gradient(168deg,#e6e2d7,var(--card) 40%,var(--card2));box-shadow:0 3px 7px #0009;border-radius:3px;padding:8px 18px;max-width:100%}
+#revWait i{color:#8a4a10;letter-spacing:.02em}
 #revTools.wait .t{visibility:hidden}
 #printImg{display:block;width:100%;max-width:420px;margin:0 auto 12px;background:#fff;border-radius:4px;-webkit-touch-callout:default}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.ft{background:#14223a;border:1px solid var(--line);border-radius:12px;padding:4px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;line-height:1.15;min-height:48px}
+.ft{background:linear-gradient(160deg,#1a2a48,#0e1830);border:0;box-shadow:inset 0 3px 7px #000a,0 1px 0 #ffe2b433;border-radius:4px;padding:4px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;line-height:1.15;min-height:48px}
 .ft canvas{width:100%;aspect-ratio:1;display:block}
-.ft.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.ft.on{box-shadow:0 0 0 2px var(--amber)}
 .ft.lock{opacity:.55}.ft small{color:var(--dim);font-size:12px}
-.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:8px;z-index:2}
-.zb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#14223ad9;display:grid;place-items:center;padding:0}
+/* three discs of paper strung on one thread */
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:10px;z-index:2}
+.zoom:before{content:"";position:absolute;left:50%;top:-10px;bottom:24px;border-left:1px solid #ebe4d4b0;z-index:-1}
 .zb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.zb:disabled{opacity:.35}
+.zb:disabled{background:#565c6b;color:#1c263b;box-shadow:0 2px 5px #0008}
 .swr{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:10px;width:100%;background:transparent;border:0;padding:0;text-align:left;font-size:16px}
-.swr .k{flex:none;width:52px;height:30px;border-radius:15px;background:#2b3d5c;position:relative;transition:background .2s}
+.swr .k{flex:none;width:52px;height:30px;border-radius:15px;background:#0e1524;box-shadow:inset 0 2px 4px #000a;position:relative;transition:background .2s}
 .swr .k:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--frost);transition:left .2s}
 .swr[aria-checked=true] .k{background:var(--amber)}.swr[aria-checked=true] .k:after{left:25px}
 .swr small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
-.t{background:#14223a;border:1px solid var(--line);border-radius:12px;min-height:56px;font-size:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.t{background:linear-gradient(168deg,#e6e2d7,var(--card) 40%,var(--card2));color:var(--pen);border:0;border-radius:3px;box-shadow:0 4px 7px #000a,inset 0 0 0 1px #ffffff38;min-height:58px;font-size:14px;padding:8px 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
 .t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.t.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+/* the thread and the hole it goes through */
+.t:before{content:"";position:absolute;left:50%;top:-10px;height:15px;border-left:1px solid #f3ecdc}
+.t:after{content:"";position:absolute;left:50%;top:3px;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:#14110f}
+.t:nth-child(odd){transform:rotate(-.5deg)}.t:nth-child(even){transform:rotate(.6deg)}
+.t.go{background:linear-gradient(168deg,#fffefa,#f6f1e4);box-shadow:0 4px 7px #000a,0 0 16px #ffc98a4d}
 .t.glow{box-shadow:0 0 0 2px var(--amber),0 0 18px #f0b46a88}
-.t:active{transform:translateY(1px)}.t:disabled{opacity:.38}
+.t:active{transform:translateY(2px)}.t:disabled{background:#6a6c72;color:#20293b;box-shadow:0 2px 4px #0008}.t:disabled:before{opacity:.4}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .hide{display:none!important}
 /* sheets */
 .veil{position:fixed;inset:0;background:#050a14b0;display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.sheet{width:100%;max-width:560px;background:#111d31;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + var(--sb));max-height:92%;overflow:auto}
+.sheet{width:100%;max-width:560px;background:linear-gradient(#ffe2b466 0 1px,#ffd9a01f 1px 3px,#0000 3px),radial-gradient(80% 240px at 88% 0,#ffc07a2b,#0000),var(--woodD) 0 0/512px 128px,#1d1915;border-radius:6px 6px 0 0;padding:14px 14px calc(14px + var(--sb));max-height:92%;overflow:auto}
 .sheet h2{margin:2px 0 10px;font-weight:400;font-size:19px;letter-spacing:.06em}
 .sheet p{margin:0 0 12px;color:var(--dim);font-size:15px;line-height:1.4}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .sw{width:48px;height:48px;border-radius:50%;border:2px solid transparent;padding:0}
-.sw.on{border-color:var(--amber);box-shadow:0 0 0 3px #111d31 inset}
-.szg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
-.sz{background:#14223a;border:1px solid var(--line);border-radius:12px;padding:5px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;line-height:1.1;min-height:48px}
-.sz canvas{width:100%;height:46px;display:block;border-radius:7px}
-.sz.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.sw.on{border-color:var(--amber);box-shadow:0 0 0 3px #1d1915 inset}
+.szg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.sz{background:linear-gradient(160deg,#1a2a48,#0e1830);border:0;box-shadow:inset 0 3px 7px #000a,0 1px 0 #ffe2b433;border-radius:4px;padding:5px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;line-height:1.1;min-height:48px}
+.sz canvas{width:100%;height:46px;display:block;border-radius:2px}
+.sz.on{box-shadow:0 0 0 2px var(--amber)}
 .sz small{color:var(--dim);font-size:12px}
-/* the Scissors button: the scissors, and beside them the chosen size as a little cut */
-.szi{display:flex;align-items:center;gap:3px}
-#bSizeC{width:28px;height:18px;display:block;border-radius:3px}
+/* the Scissors button: the scissors at the end of a cut of the chosen size, the word under them; the size is read out */
+.szi{display:block;height:22px;margin-right:24px}
+#bSizeC{position:absolute;left:50%;top:8px;width:50%;height:22px;display:block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #sizePrev{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;display:none}
-.fo{min-width:72px;height:48px;border-radius:24px;border:1px solid var(--line);background:#14223a;font-size:16px}
-.fo.on{background:var(--frost);color:var(--ink)}
+.fo{min-width:72px;height:48px;border-radius:3px;border:0;background:var(--card2);color:var(--pen);font-size:16px}
+.fo.on{background:#fffdf6}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.b{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#16243d;font-size:16px;padding:6px 8px}
-.b.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.b{min-height:52px;border-radius:3px;border:0;background:linear-gradient(168deg,#dedacf,var(--card) 40%,var(--card2));color:var(--pen);box-shadow:0 3px 7px #0008,inset 0 0 0 1px #ffffff38;font-size:16px;padding:6px 8px}
+.b.go{background:linear-gradient(168deg,#fffefa,#f3eee1)}
 .b.wide{grid-column:1/-1}
-.b.quiet{background:transparent}#fDel{color:var(--dim)}
+.b.quiet{background:transparent;color:var(--frost);box-shadow:inset 0 0 0 1px #ebe4d455}#fDel{color:var(--dim)}
 #prev{display:block;margin:0 auto 12px;width:min(62vw,240px,30vh);height:min(62vw,240px,30vh)}
 #picImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 10px;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #linkBox{width:100%;min-height:48px;font:14px/1.3 ui-monospace,Menlo,monospace;background:#0b1424;color:var(--frost);border:1px solid var(--line);border-radius:10px;padding:10px;user-select:text;-webkit-user-select:text;margin-bottom:10px;word-break:break-all}
@@ -153,15 +162,15 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 .gsw.frame{border-radius:4px;background:transparent!important;border:6px solid}
 .gsw svg{width:30px;height:30px;stroke:var(--frost);fill:none;stroke-width:1.6}
 .day .btns{gap:8px}
-#strTools{grid-template-columns:1fr 1fr 1fr}
-.t .dot{position:absolute;margin:-30px 0 0 34px;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+#strTools{grid-template-columns:repeat(3,minmax(0,170px))}
+.t .dot{position:absolute;margin:-30px 0 0 34px;width:9px;height:9px;border-radius:50%;background:#e0741c;box-shadow:0 0 8px var(--amber)}
 .t{position:relative}
 .rowL{margin:4px 0 6px;color:var(--dim);font-size:14px}
 .sw.frame{border-radius:8px;border:7px solid;background:#1a2a46!important}
 .sw.frame.on{box-shadow:0 0 0 2px var(--amber)}
 #flakeSub{margin:-6px 0 12px;color:var(--dim);font-size:14px}
 #delAsk p{color:var(--frost);font-size:16px}
-@media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:52px}#hint,#revWait span{font-size:14px}}
+@media (max-height:680px){header{min-height:52px;padding-top:2px}.t{min-height:54px}#hint,#revWait span{font-size:14px}}
 /* (8 Dec) the narrowest phones (320 px): the name ran under the sound button */
 @media (max-width:359px){.brand{gap:6px}h1{font-size:17px;letter-spacing:.05em}h1 i{font-size:15px;letter-spacing:.02em;margin-left:0}header .pill{padding:0 12px}}
 /* BIG SCREENS (3 Dec). A phone (under 600 px wide) never meets these rules. A tablet or a computer uses the whole
@@ -170,11 +179,12 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 @media (min-width:600px){
   .app{max-width:none}
   .veil{align-items:center;padding:24px}
-  .sheet{max-width:560px;border:1px solid var(--line);border-radius:18px;padding-bottom:14px;max-height:100%}
+  .sheet{max-width:560px;border-radius:6px;padding-bottom:14px;max-height:100%}
   /* the Scissors sheet stays low: its preview is drawn on the paper above it */
   #sizeV{align-items:flex-end}
-  .tools{width:min(100%,640px);margin:0 auto}
-  #cutTools{width:min(100%,max(500px,var(--pw,560px)));position:relative;left:var(--pwx,0px)}
+  /* the wood runs the whole width, the tags stand together under the paper */
+  .tools{padding-left:max(8px,calc(50% - 320px));padding-right:max(8px,calc(50% - 320px))}
+  #cutTools{--tw:max(500px,var(--pw,560px));padding-left:max(8px,calc(50% - var(--tw) / 2 + var(--pwx,0px)));padding-right:max(8px,calc(50% - var(--tw) / 2 - var(--pwx,0px)))}
   /* (4 Dec) the album on a big screen: cards grow with the screen up to 190 px (their pictures are drawn at 200), in a
      centred column at most 1600 px wide, so five flakes are not a strip in the corner of an empty night */
   .album{padding:22px 4vw 40px}
@@ -186,19 +196,22 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 }
 /* (5 Dec) on a big screen the line under the paper or the street grows with the screen (15 px was tiny under a street
    1384 px tall at 2560 x 1440); a laptop or tablet keeps 15 px */
+@media (orientation:landscape) and (max-height:479px){.app.rv #hint{left:14px;transform:none;max-width:calc(50% - 178px);bottom:auto;top:50%;transform:translateY(-50%);text-align:left}}
 @media (min-width:1600px){#hint{font-size:clamp(15px,1.65vmin,30px);padding:.28em .8em;border-radius:.95em;bottom:8px}}
 @media (min-width:600px) and (orientation:landscape) and (min-height:480px){
   .app{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
   header{grid-column:1/-1}
   #stage{grid-column:1;grid-row:2}
-  .tools,#cutTools,#winTools,#albTools,#revTools,#strTools{grid-column:2;grid-row:2;width:auto;margin:0;left:0;grid-template-columns:92px;align-content:center;gap:8px;padding:8px 12px calc(8px + var(--sb)) 4px}
+  .tools,#cutTools,#winTools,#albTools,#revTools,#strTools{grid-column:2;grid-row:2;width:auto;margin:0;left:0;grid-template-columns:92px;align-content:center;gap:14px;padding:8px 12px calc(8px + var(--sb))}
   header{padding-right:16px}
 }
 /* (5 Dec, the return) the wide street: the street takes the whole width; Album and Street picture stand in the header */
 @media (min-width:900px) and (orientation:landscape) and (min-height:480px){
   .app.stw{grid-template-columns:minmax(0,1fr)}
   .app.stw #strTools{position:fixed;z-index:5;display:flex;gap:8px;padding:0;margin:0;width:auto;left:auto}
-  .app.stw #strTools .t{flex-direction:row;height:48px;min-height:48px;padding:0 18px;border-radius:24px;gap:8px;font-size:16px;white-space:nowrap}
+  .app.stw #strTools{background:none;box-shadow:none}
+  .app.stw #strTools .t:before,.app.stw #strTools .t:after{display:none}
+  .app.stw #strTools .t{flex-direction:row;height:48px;min-height:48px;padding:0 18px;gap:8px;font-size:16px;white-space:nowrap}
   .app.stw #sWin{display:none}
   .app.stw #hint{padding:.28em .8em;border-radius:.95em}
 }
@@ -245,7 +258,7 @@ h1 i{font-style:italic;letter-spacing:.04em;color:var(--amber);font-variant:norm
 
     <button class="t" id="bUndo" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/></svg>Undo</button>
     <button class="t" id="bRedo" disabled><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12h2" transform="translate(0 -6)"/></svg>Redo</button>
-    <button class="t" id="bSize" aria-label="Scissors"><span class="szi"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><canvas id="bSizeC" aria-hidden="true"></canvas></span><span id="bSizeL">Fine</span></button>
+    <button class="t" id="bSize"><span class="szi"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><path d="M8.2 16.6 20 6M8.2 7.4 20 18"/></svg><canvas id="bSizeC" aria-hidden="true"></canvas></span><span>Scissors</span><span class="vh" id="bSizeL">Fine</span></button>
     <button class="t" id="bPaper"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M4.6 7.8l14.8 8.4M4.6 16.2l14.8-8.4"/></svg>Paper</button>
     <button class="t go" id="bOpen"><svg viewBox="0 0 24 24"><path d="M12 21V8M12 21 6 6M12 21l6-15"/><path d="M4 13l-1.5-4M20 13l1.5-4"/></svg>Open it</button>
   </nav>
@@ -1212,6 +1225,8 @@ function crispTex(T, k, strokes) {
   crispFill(T, im, null, 0, 0, w, h, 1 / k, 0, 0, 1 / k, 0, 0, strokes ? CUT_EDGE : 0.5);
   x.putImageData(im, 0, 0); c.k = k;
   if (strokes) { x.setTransform(k, 0, 0, k, 0, 0); x.translate(P, T.g.TOP + P); x.scale(1, -1); cutVec(x, T.g, strokes); }
+  /* the paper's round rim is a true arc, just inside the stair of whole cells */
+  if (T.g.kind === 'sector') { x.setTransform(k, 0, 0, k, 0, 0); x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(P, T.g.TOP + P, RAD - 1.1, 0, 6.3); x.fillStyle = '#000'; x.fill(); }
   return c;
 }
 /* THE CUTS AS DRAWN LINES. The cells hold the paper to about a cell; the strokes hold every cut exactly. So the paper is
@@ -1305,7 +1320,7 @@ function crispReady() {
       /* the folded view shows the wedge alone: the mirrored margin is only there to be sampled at the folds */
       [crisp.x, crisp.dx].forEach(function (q) {
         q.save(); q.beginPath(); q.rect(x0, y0, w, h); q.clip(); q.globalCompositeOperation = 'destination-in';
-        q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); wedgePath(q, g, 0, 0, L.s, 0.6 * L.s); q.fillStyle = '#000'; q.fill(); q.restore();
+        q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); wedgePath(q, g, 0, 0, L.s, (g.kind === 'sector' ? -1.1 : 0.6) * L.s); q.fillStyle = '#000'; q.fill(); q.restore();
         if (!gifting) { q.save(); q.beginPath(); q.rect(x0, y0, w, h); q.clip(); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.translate(L.ax, L.ay); q.rotate(-L.half); q.scale(L.s, -L.s); cutVec(q, g, liveStrokes()); q.restore(); }
       });
       crispWall(x0, y0, x1, y1);
@@ -1447,7 +1462,7 @@ function noise(t, dur, type, freq, q, vol, attack) {
   s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
   f.type = type; f.frequency.value = freq; f.Q.value = q;
   gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.002)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f); f.connect(gn); gn.connect(master); s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.02);
+  s.connect(f); f.connect(gn); gn.connect(master); s.start(t, Math.random() * Math.max(0.02, Math.min(0.8, 1.15 - dur * 1.25))); s.stop(t + dur + 0.02);
   return gn;
 }
 var lastSnip = 0;
@@ -1481,10 +1496,14 @@ function chime() {
 /* the reveal: each fold that opens is a long paper rustle, and it settles with a soft press of paper on paper */
 function beatSound(k) {
   vib(6);
-  if (!ac || save.mute) return; var t = ac.currentTime;
-  for (var i = 0; i < 5; i++) noise(t + i * 0.07 + Math.random() * 0.03, 0.12 + Math.random() * 0.08, 'bandpass', 1100 + Math.random() * 1800, 0.8, 0.05 + Math.random() * 0.04, 0.02);
-  noise(t + 0.02, 0.4, 'lowpass', 900, 0.7, 0.04, 0.08);
+  if (!ac || save.mute) return; var t = ac.currentTime, i, u, per = rev && rev.tm ? rev.tm.per : 0.5;
+  for (i = 0; i < 5; i++) noise(t + i * per * 0.16 + Math.random() * 0.03, 0.12 + Math.random() * 0.08, 'bandpass', 1100 + 160 * k + Math.random() * 1800, 0.8, 0.05 + Math.random() * 0.04, 0.02);
+  /* the crackle of the sheet: many tiny grains, thickest while the flap stands */
+  for (i = 0; i < 14; i++) { u = (Math.random() + Math.random()) / 2; noise(t + u * per, 0.008 + Math.random() * 0.016, 'bandpass', 2600 + Math.random() * 4200, 1.8, 0.03 + 0.06 * Math.random() * Math.sin(Math.PI * u), 0.001); }
+  noise(t + 0.01, per * 0.9, 'lowpass', 700 + 120 * k, 0.7, 0.05, per * 0.4);      // the air it moves
 }
+/* the open flake given one shake: air, then paper */
+function shakeSound() { if (!ac || save.mute) return; var t = ac.currentTime, i; noise(t, 0.5, 'lowpass', 820, 0.7, 0.07, 0.12); for (i = 0; i < 12; i++) noise(t + 0.05 + Math.random() * 0.5, 0.01 + Math.random() * 0.03, 'bandpass', 2200 + Math.random() * 3600, 1.4, 0.03 + Math.random() * 0.03, 0.002); }
 function creaseSound() { if (!ac || save.mute) return; var t = ac.currentTime; noise(t, 0.09, 'lowpass', 420, 1, 0.12, 0.004); noise(t, 0.05, 'bandpass', 2400, 1.5, 0.03); }
 /* Chrome counts a touch as a user gesture only when it ends, so a buzz on the very first pointerdown is refused and
    logged. Nothing buzzes until the page has had one whole touch. */
@@ -1586,6 +1605,7 @@ cv.addEventListener('pointerdown', function (e) {
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   p = [clampF(p[0]), clampF(p[1])];
   drag = { id: e.pointerId, pts: [p[0], p[1]], travel: 0, last: p, sx: q[0], sy: q[1], dir: -Math.PI / 2, t: performance.now(), t0: performance.now(), open: 0, b: bladeNow(), zs: L.s };          /* zs: the zoom the cut is made at, which its fit is true to */
+  scissorsAt(q); flecks = [];
   var rb = PS.blade(g, drag.b), bb = PS.carveSeg(g, mask, p[0], p[1], p[0], p[1], rb, rb * rb);
   if (PS.EDGE[drag.b]) { drag.walk = PS.edgeWalker(PS.EDGE[drag.b]); drag.wl = drag.walk(p[0], p[1]); }
   texDirty(T, mask, bb); flakeDirty = true; snip(0.3);
@@ -1595,6 +1615,7 @@ cv.addEventListener('pointerdown', function (e) {
 var hover = null;
 function drawRing() {
   if (!hover || view !== 'cut' || gifting || folding) return;
+  if (sc2 && drag) return;                              // the scissors are the pointer while they cut
   var r = Math.max(1, PS.blade(g, drag ? drag.b : bladeNow()) * L.s);
   cx.save(); cx.lineWidth = 1.5; cx.strokeStyle = 'rgba(11,20,36,.85)'; cx.beginPath(); cx.arc(hover[0], hover[1], r + 0.75, 0, 6.2832); cx.stroke();
   cx.lineWidth = 1; cx.strokeStyle = 'rgba(240,180,106,.95)'; cx.beginPath(); cx.arc(hover[0], hover[1], r + 2, 0, 6.2832); cx.stroke(); cx.restore();
@@ -1711,9 +1732,9 @@ function moveTo(q) {
   texDirty(T, mask, bb); flakeDirty = true;
   drag.pts.push(p[0], p[1]); drag.last = p;
   var now = performance.now(), speed = d / Math.max(8, now - drag.t); drag.t = now;
-  drag.dir = Math.atan2(q[1] - drag.sy, q[0] - drag.sx); drag.sx = q[0]; drag.sy = q[1];
+  scissorsTo(q); drag.sx = q[0]; drag.sy = q[1];
   var before = drag.travel; drag.travel += d * L.s;          // in screen pixels: a snip every 16 px of finger travel
-  if (Math.floor(drag.travel / 16) !== Math.floor(before / 16)) { snip(speed * L.s, drag.b); drag.open = 1; }
+  if (Math.floor(drag.travel / 16) !== Math.floor(before / 16)) { snip(speed * L.s, drag.b); if (PS.at) fleck(q[0], q[1]); }
 }
 /* the points a fine cut keeps: the fewest that let its curve stay within FIT_PX screen pixels of the finger's path. A cut
    so long that it would pass the link's limits (2000 points a cut, 20000 a sheet, 60000 bytes) is kept a little looser */
@@ -1758,7 +1779,7 @@ function cancelDrag() {
 var tremble = null;
 function settleTremble() {
   if (!tremble) return; var d = tremble.drop; tremble = null;
-  texAll(T, mask); flakeDirty = true; dropPieces(d);
+  dropPieces(d); texAll(T, mask); flakeDirty = true;
 }
 cv.addEventListener('click', function (e) { if (view === 'win') winTap(pointerXY(e)); else if (view === 'street') streetTap(pointerXY(e)); });
 cv.addEventListener('pointerup', function (e) { dropTouch(e); endDrag(e); }); cv.addEventListener('pointercancel', function (e) { dropTouch(e); endDrag(e); });
@@ -1774,12 +1795,21 @@ function dropPieces(drop) {
     if (i < minx) minx = i; if (i > maxx) maxx = i; if (j < miny) miny = j; if (j > maxy) maxy = j;
   }
   x.putImageData(im, 0, 0);
+  /* its own bit of the sheet, fibres and all, cropped to its size, and its edge and its shaded back */
+  x.globalCompositeOperation = 'source-atop'; x.drawImage(T.wc, 0, 0);
+  var bx0 = minx + P - 2, by0 = g.TOP + P - maxy - 3, bw = maxx - minx + 5, bh = maxy - miny + 5, cc = document.createElement('canvas'); cc.width = bw; cc.height = bh;
+  cc.getContext('2d').drawImage(c, -bx0, -by0); c = cc;
+  var edge = edgeOf(c), dark = solidOf(c, 'rgb(20,30,56)', 1), stack = Math.min(5, Math.round(g.copies / 4) + 1);
   var cxl = (minx + maxx + 1) / 2, cyl = (miny + maxy + 1) / 2, at = toScreen(cxl, cyl);
-  var f = { c: c, x: cxl, y: cyl, top: g.TOP, s: L.s, x0: at[0], y0: at[1], a0: -L.half, hw: (maxx - minx + 1) / 2 * L.s + 1, hh: (maxy - miny + 1) / 2 * L.s + 1,
-    vx: (Math.random() - 0.5) * 30 * L.s, va: (Math.random() - 0.5) * 3, g: reduce ? 0 : FALL_G, t: 0, life: FALL_LIFE };
-  if (reduce) { f.vx = 0; f.va = 0; }
-  fallPlan(f, fallKeepOut());
-  if (f.life > 0) falling.push(f);
+  var keep = fallKeepOut(), px = Math.max(maxx - minx, maxy - miny) * L.s, leaves = reduce ? 1 : px > 26 && stack > 2 ? 3 : px > 14 ? 2 : 1;
+  /* the scrap is as many layers as the fold: it leaves as one piece and comes apart in the air into a few sheets */
+  for (var lf = 0; lf < leaves; lf++) {
+    var f = { c: c, edge: edge, dark: dark, ox: bx0 - (cxl + P), oy: by0 - (g.TOP + P - cyl), stack: lf === leaves - 1 ? Math.max(1, stack - lf) : 1, x: cxl, y: cyl, top: g.TOP, s: L.s, x0: at[0], y0: at[1], a0: -L.half, hw: ((maxx - minx + 1) / 2 * L.s + 2) * 1.08, hh: ((maxy - miny + 1) / 2 * L.s + 2) * 1.08,
+      vx: (Math.random() - 0.5) * 30 * L.s + (lf - (leaves - 1) / 2) * 34, va: (Math.random() - 0.5) * 3, g: reduce ? 0 : FALL_G * (1 - 0.17 * lf), t: 0, life: FALL_LIFE, turn: (4.2 + Math.random() * 3.4) * (lf % 2 ? -1 : 1), tilt: (Math.random() - 0.5) * 1.6 };
+    if (reduce) { f.vx = 0; f.va = 0; }
+    fallPlan(f, keep);
+    if (f.life > 0) falling.push(f);
+  }
   flutter(); vib([4, 30, 4]);
 }
 /* (9 Dec, job 317) A PIECE THAT FALLS NEVER LIES ON A BUTTON. It used to fall along the paper's own slant (down and to
@@ -1819,19 +1849,25 @@ var spin = { a: 0, v: 0 };
 
 /* ---------------- the cut view ---------------- */
 var bgCache = null;
+/* (28 Dec) THE PAPER IS HELD UP IN FRONT OF THE WINDOW. Behind it stands the game's own window, the same street, lamp,
+   frost and wood, far out of focus: drawn once at a sixth of its size, smeared over a disc as a lens does it, dimmed so
+   the paper stays the brightest thing on the screen. */
 function cutBackdrop() {
   if (bgCache && bgCache.w === cv.width && bgCache.h === cv.height) return bgCache.c;
-  var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var x = c.getContext('2d');
-  x.scale(dpr, dpr);
-  var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0c1628'); gr.addColorStop(0.6, '#101d33'); gr.addColorStop(1, '#16253f');
+  var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var x = c.getContext('2d'), q = Math.min(0.34, 150 / Math.min(W, H)), i;
+  x.scale(dpr, dpr); x.fillStyle = '#0c1628'; x.fillRect(0, 0, W, H);
+  var sc = buildScene(W, H, q), a = document.createElement('canvas'), b = document.createElement('canvas'), w = sc.out.width, h = sc.out.height;
+  a.width = b.width = w; a.height = b.height = h; var ax = a.getContext('2d'), bx = b.getContext('2d');
+  ax.drawImage(sc.out, 0, 0); ax.drawImage(sc.frost, 0, 0); ax.drawImage(sc.frame, 0, 0);
+  var R = Math.min(w, h) * 0.045, n = 30;
+  for (i = 0; i < n; i++) { var r = R * Math.sqrt((i + 0.5) / n), t = i * 2.39996; bx.globalAlpha = 1 / (i + 1); bx.drawImage(a, r * Math.cos(t), r * Math.sin(t)); }
+  x.imageSmoothingQuality = 'high'; x.drawImage(b, w * 0.06, h * 0.075, w * 0.88, h * 0.85, 0, 0, W, H);
+  var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(9,17,33,.42)'); gr.addColorStop(0.5, 'rgba(11,21,40,.50)'); gr.addColorStop(1, 'rgba(10,18,34,.62)');
   x.fillStyle = gr; x.fillRect(0, 0, W, H);
-  var lamp = x.createRadialGradient(W * 0.92, -H * 0.05, 0, W * 0.92, -H * 0.05, H * 0.75);
-  lamp.addColorStop(0, 'rgba(240,180,106,.22)'); lamp.addColorStop(0.4, 'rgba(240,180,106,.06)'); lamp.addColorStop(1, 'rgba(240,180,106,0)');
+  /* the lamp's own glow through the glass */
+  var LP = [(sc.G.lamp[0] - W * 0.06) / 0.88, (sc.G.lamp[1] - H * 0.075) / 0.85], lamp = x.createRadialGradient(LP[0], LP[1], 0, LP[0], LP[1], Math.max(W, H) * 0.5);
+  lamp.addColorStop(0, 'rgba(246,186,112,.30)'); lamp.addColorStop(0.25, 'rgba(240,180,106,.13)'); lamp.addColorStop(1, 'rgba(240,180,106,0)');
   x.fillStyle = lamp; x.fillRect(0, 0, W, H);
-  // a table under the paper: a long soft pool of light
-  var pool = x.createRadialGradient(W / 2, H * 0.62, 4, W / 2, H * 0.62, Math.max(W, H) * 0.6);
-  pool.addColorStop(0, 'rgba(160,185,220,.10)'); pool.addColorStop(1, 'rgba(160,185,220,0)');
-  x.fillStyle = pool; x.fillRect(0, 0, W, H);
   bgCache = { w: cv.width, h: cv.height, c: c };
   return c;
 }
@@ -1877,7 +1913,7 @@ function drawCut(now, dt) {
   var shake = 0;
   if (tremble) { tremble.t += dt; if (tremble.t >= tremble.dur) settleTremble(); else shake = reduce ? 0 : Math.sin(tremble.t * 70) * (1.6 + 2.4 * tremble.t / tremble.dur); }
   stepZoom(dt);
-  if (revAfterZoom && !zoomTween) { revAfterZoom = false; if (sheet.strokes.length && view === 'cut') { startReveal(); return; } }
+  restStep(dt);
   if (folding) { drawFoldIn(now, dt); return; }
   if (save.peek) {
     // Peek: the open flake, held up to the light, changing with every cut
@@ -1893,7 +1929,7 @@ function drawCut(now, dt) {
     var fs = flakeCv.width / dpr; cx.drawImage(flakeCv, -fs / 2, -fs / 2, fs, fs);
     cx.restore(); peekFrames++;
   }
-  drawFolded(cx, shake);
+  drawScissors(0, dt); drawFolded(cx, shake);
   // the folds, so a stranger knows which edges are folded
   var eA = g.lin ? [[0, 0], [0, g.PH]] : [[0, 0], [0, (g.kind === 'square' ? RAD : RAD * 0.98)]];
   var eB = g.lin ? [[g.PW, 0], [g.PW, g.PH]] : [[0, 0], g.kind === 'square' ? [RAD, 0] : [RAD * 0.98 * Math.sin(g.th), RAD * 0.98 * Math.cos(g.th)]];
@@ -1903,13 +1939,11 @@ function drawCut(now, dt) {
   // falling pieces
   for (var i = falling.length - 1; i >= 0; i--) {
     var f = falling[i]; f.t += dt;
-    var pos = fallAt(f, f.t), al = Math.max(0, 1 - f.t / f.life);
-    if (al <= 0) { falling.splice(i, 1); continue; }
-    cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(pos[2]); cx.scale(f.s, f.s);
-    cx.drawImage(f.c, -(f.x + P), -(f.top + P - f.y)); cx.restore();
+    if (f.t >= f.life) { falling.splice(i, 1); continue; }
+    if (f.t > 0) drawScrap(f);
   }
-  if (drag) drawScissors(drag);
-  else if (!gifting && !tremble && guideNow()) drawGuide(now, guideNow());
+  drawFlecks(dt); drawScissors(1, dt);
+  if (!drag && !gifting && !tremble && guideNow()) drawGuide(now, guideNow());
   drawRing();
 }
 
@@ -1955,16 +1989,19 @@ function camFit(g, I, rot, box) {
   var s = Math.min(box.w / (mxx - mnx), box.h / (mxy - mny), box.smax || 9);
   return { x: box.x + box.w / 2 - s * (mnx + mxx) / 2, y: box.y + box.h / 2 - s * (mny + mxy) / 2, s: s, rot: rot };
 }
+/* a phone on its side: the words stand beside the flake, so the flake has the whole height */
+function revSide() { return W > H * 1.5 && H < 480; }
 function midRot(g, I) { return g.lin ? 0 : -((I[0] + I[1]) / 2) * Math.PI / 180; }
 /* the camera before each beat and after the last: the first matches the cut view exactly, so nothing jumps */
 function revCams(g, bs, fromFit) {
   var F = fromFit ? L.fit : L, a0 = bs[0].from[0];
   var cams = [{ x: F.ax, y: F.ay, s: F.s, rot: g.lin ? 0 : -(a0 * Math.PI / 180 + g.th / 2) }];
+  var air = g.kind === 'square' ? 34 : 20;               // room round the open paper, for its last lift
   var box = { x: 18, y: 18, w: W - 36, h: H - 36 - 30 }, rot = cams[0].rot;
   for (var i = 0; i < bs.length; i++) {
     var to = bs[i].to, full = to[1] - to[0] >= (g.lin ? g.n * g.PW : 360) - 1e-6;
     if (!full) rot = midRot(g, to);
-    var bx = full ? { x: 14, y: 14, w: W - 28, h: H - 28 - 34, smax: 9 } : box;
+    var bx = full ? (revSide() ? { x: 14, y: 12, w: W - 28, h: H - 26, smax: 9 } : { x: air, y: 14, w: W - 2 * air, h: H - 28 - 34, smax: 9 }) : box;
     cams.push(camFit(g, to, rot, bx));
   }
   return cams;
@@ -1972,46 +2009,212 @@ function revCams(g, bs, fromFit) {
 function lerpCam(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, s: a.s * Math.pow(b.s / a.s, u), rot: a.rot + (b.rot - a.rot) * u }; }
 function camSet(c, cam) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(cam.x, cam.y); c.rotate(cam.rot); c.scale(cam.s, cam.s); }
 function imgAt(c, img) { c.drawImage(img, -img.ox / img.k, -img.oy / img.k, img.width / img.k, img.height / img.k); }
-/* the sharper picture while the camera is close, the lighter one once it is far */
-function revImg(r, cam) { return r.hi && cam.s * dpr > r.img.k * 1.25 ? r.hi : r.img; }
-/* one beat at progress u (0 folded over, 1 open): the open region stays, each flap turns over its crease */
-function paintBeat(c, img, g, b, u, cam) {
-  var grow = g.kind === 'square' ? 1.02 : 1.03;
-  var k = Math.cos(Math.PI * u), lift = Math.sin(Math.PI * u);
-  var fls = b.flaps.map(function (fl) {
-    var d = g.lin ? [0, 1] : [Math.sin(fl.c * Math.PI / 180), -Math.cos(fl.c * Math.PI / 180)], n = [-d[1], d[0]];
-    return { P0: g.lin ? [fl.c, 0] : [0, 0], m: [d[0] * d[0] + k * n[0] * n[0], d[0] * d[1] + k * n[0] * n[1], d[1] * d[1] + k * n[1] * n[1]], src: regionPts(g, fl.src, grow) };
-  });
-  // a lifted flap's shadow falls on the table (drawn first, so it never darkens the paper still lying flat)
-  if (lift > 0.02) fls.forEach(function (f) {
-    c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.translate(4 * lift, 12 * lift); c.translate(cam.x, cam.y); c.rotate(cam.rot); c.scale(cam.s, cam.s);
-    c.translate(f.P0[0], f.P0[1]); c.transform(f.m[0], f.m[1], f.m[1], f.m[2], 0, 0); c.translate(-f.P0[0], -f.P0[1]);
-    polyPath(c, f.src); c.fillStyle = 'rgba(0,0,0,' + (0.28 * lift).toFixed(3) + ')'; c.fill(); c.restore();
-  });
+/* ---- PAPER THAT TURNS IN THE ROOM (28 Dec) ----
+   A flap used to be the flat picture squashed over its crease. Now it is a sheet: cut into narrow strips beside the
+   crease, each strip lifted off the table along a bend and seen from above with perspective, so the flap grows toward
+   you as it stands, its loose edge peels up first and lands last. Every strip has its own angle to two lights: the cold
+   window (up and to the left) and the lamp behind the glass (up and to the right). The stack's cut edge shows under it,
+   and its shadow lies soft on the paper and the table and runs away as the flap rises.
+   World = open cells, screen y down; z = height above the table. Everything is drawn from small pictures made once per
+   flap, so a frame is a few dozen small drawImage calls and no clipping. */
+var PAPER_D = 4 * RAD, LIGHT = [-0.38, -0.52, 0.765], LAMP = [0.62, -0.45, 0.64], CURL = 0.85;
+function solidOf(src, col, k) {
+  var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k));
+  var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c;
+}
+/* the edge of the stack: the same paper in its own shade, as on the cut view */
+function edgeOf(src) {
+  var c = document.createElement('canvas'); c.width = src.width; c.height = src.height; var x = c.getContext('2d');
+  x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(34,46,84,.44)'; x.fillRect(0, 0, c.width, c.height); return c;
+}
+function dress(sh) { sh.edge = edgeOf(sh.cv); sh.soft = solidOf(sh.cv, 'rgb(3,7,18)', 0.16); return sh; }
+/* the sheet as the light falls on it now: one picture, shaded across the bend in one smooth run (light laid on strip by
+   strip left a dotted seam at every strip). lit: per strip [shade, glow] */
+function lightSheet(sh, lit) {
+  var c = sh.lit || (sh.lit = document.createElement('canvas')), x, n = lit.length, g1, g2, i, any = 0;
+  if (c.width !== sh.cv.width || c.height !== sh.cv.height) { c.width = sh.cv.width; c.height = sh.cv.height; }
+  x = c.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(sh.cv, 0, 0); x.globalCompositeOperation = 'source-atop';
+  g1 = x.createLinearGradient(sh.off, 0, sh.off + sh.A * sh.k, 0); g2 = x.createLinearGradient(sh.off, 0, sh.off + sh.A * sh.k, 0);
+  for (i = 0; i < n; i++) { g1.addColorStop((i + 0.5) / n, 'rgba(20,30,56,' + Math.min(1, lit[i][0]).toFixed(3) + ')'); g2.addColorStop((i + 0.5) / n, 'rgba(255,186,104,' + Math.min(1, lit[i][1]).toFixed(3) + ')'); any = Math.max(any, lit[i][1]); }
+  x.fillStyle = g1; x.fillRect(0, 0, c.width, c.height); if (any > 0.01) { x.fillStyle = g2; x.fillRect(0, 0, c.width, c.height); }
+}
+/* a flap's own picture, with its crease down the left side: across = distance from the crease, down = along it */
+function flapSheet(img, g, fl, grow) {
+  var key = 'f' + fl.c + ':' + fl.src; img.sheets = img.sheets || {}; if (img.sheets[key]) return img.sheets[key];
+  var a = fl.c * Math.PI / 180, d = g.lin ? [0, 1] : [Math.sin(a), -Math.cos(a)], n = [-d[1], d[0]], P0 = g.lin ? [fl.c, 0] : [0, 0], src = regionPts(g, fl.src, grow), k = img.k, m = 0;
+  src.forEach(function (p) { m += (p[0] - P0[0]) * n[0] + (p[1] - P0[1]) * n[1]; }); if (m < 0) n = [-n[0], -n[1]];
+  var A = 0, t0 = 1e9, t1 = -1e9;
+  src.forEach(function (p) { var x = p[0] - P0[0], y = p[1] - P0[1], t = x * d[0] + y * d[1]; A = Math.max(A, x * n[0] + y * n[1]); t0 = Math.min(t0, t); t1 = Math.max(t1, t); });
+  var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil(A * k) + 3; c.height = Math.ceil((t1 - t0) * k) + 3;
+  x.imageSmoothingQuality = 'high';
+  x.setTransform(k * n[0], k * d[0], k * n[1], k * d[1], 1 - k * (P0[0] * n[0] + P0[1] * n[1]), 1 - k * (P0[0] * d[0] + P0[1] * d[1] + t0));
+  polyPath(x, src); x.clip(); imgAt(x, img);
+  return (img.sheets[key] = dress({ cv: c, k: k, off: 1, A: A, t0: t0, t1: t1, dir: d, o: [-n[0], -n[1]], P0: P0 }));
+}
+/* the part that stays on the table, and its edge */
+function restSheet(img, g, I, grow) {
+  var key = 'r' + I; img.sheets = img.sheets || {}; if (img.sheets[key]) return img.sheets[key];
+  var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = img.width; c.height = img.height;
+  x.setTransform(img.k, 0, 0, img.k, img.ox, img.oy); polyPath(x, regionPts(g, I, grow)); x.clip(); imgAt(x, img);
+  return (img.sheets[key] = { cv: c, edge: edgeOf(c) });
+}
+/* the whole open flake as one sheet, for the last shake into the light */
+function wholeSheet(img) {
+  if (img.whole) return img.whole;
+  return (img.whole = dress({ cv: img, k: img.k, off: 0, A: img.width / img.k, t0: -img.oy / img.k, t1: (img.height - img.oy) / img.k, dir: [0, 1], o: [1, 0], P0: [-img.ox / img.k, 0] }));
+}
+/* the bend of a turning flap at n + 1 lines across it: x from the crease (toward the open side), z up, a = the angle */
+function bendOf(A, u, spring, n, curl) {
+  var x = [0], z = [0], a = [], base = Math.PI * (1 - u), cu = -curl * Math.sin(2 * Math.PI * u), dd = A / n;
+  for (var i = 0; i < n; i++) {
+    var th = base + (cu + spring) * (i + 0.5) / n; th = th < 0 ? 0 : th > Math.PI ? Math.PI : th;
+    a.push(th); x.push(x[i] + Math.cos(th) * dd); z.push(z[i] + Math.sin(th) * dd);
+  }
+  return { x: x, z: z, a: a, n: n };
+}
+/* draw a sheet along a bend. pic: which picture; off(i): a shift in world cells; flat: no perspective but a slide per unit of height (the shadow) */
+function drawStrips(c, sh, pic, B, C, off, flat) {
+  var src = sh[pic], q = src.width / sh.cv.width, k = sh.k, n = B.n, dd = sh.A / n, tm = (sh.t0 + sh.t1) / 2, d = sh.dir, o = sh.o, h = src.height;
+  function at(i) {
+    var X = sh.P0[0] + o[0] * B.x[i] + d[0] * tm, Y = sh.P0[1] + o[1] * B.x[i] + d[1] * tm;
+    if (flat) return [X + flat[0] * B.z[i], Y + flat[1] * B.z[i], 1];
+    var p = PAPER_D / (PAPER_D - Math.min(B.z[i], PAPER_D * 0.6)); return [C[0] + (X - C[0]) * p, C[1] + (Y - C[1]) * p, p];
+  }
+  var a = at(0), T = c.getTransform(), px = Math.sqrt(Math.abs(T.a * T.d - T.b * T.c)), most = Math.max(1, Math.round(n / 5));
+  for (var i = 0, m; i < n; i += m) {
+    var b, w = off ? off(i) : null;
+    /* seen edge on, a strip is thinner than a pixel and a row of them combs: take several as one */
+    for (m = 1; b = at(i + m), m < most && i + m < n && Math.abs((b[0] - a[0]) * d[1] - (b[1] - a[1]) * d[0]) * px < 1.6; m++) { }
+    {
+      var ds = dd * m, pm = (a[2] + b[2]) / 2, Vx = (b[0] - a[0]) / ds, Vy = (b[1] - a[1]) / ds, Ux = d[0] * pm, Uy = d[1] * pm, d0 = i * dd;
+      c.save();
+      /* source pixel -> world: across = (px / q - off) / k, along = (py / q - off) / k + t0 */
+      var kk = 1 / (k * q), ox = d0 + sh.off / k, oy = sh.t0 - sh.off / k - tm;
+      c.transform(Vx * kk, Vy * kk, Ux * kk, Uy * kk, a[0] - Vx * ox + Ux * oy + (w ? w[0] : 0), a[1] - Vy * ox + Uy * oy + (w ? w[1] : 0));
+      var s0 = Math.max(0, (d0 * k + sh.off) * q - (i ? 0.6 : sh.off * q)), s1 = Math.min(src.width, ((d0 + ds) * k + sh.off) * q + 0.9 + (i + m >= n ? 2 : 0));
+      if (s1 > s0) c.drawImage(src, s0, 0, s1 - s0, h, s0, 0, s1 - s0, h);
+      c.restore();
+    }
+    a = b;
+  }
+}
+/* how a strip at angle th takes the light: [shade, lamp glow]. os = the open side's direction on the screen */
+function litAt(th, os) {
+  var s = Math.sin(th), k = Math.cos(th), f = k < 0 ? -1 : 1, nx = -s * os[0] * f, ny = -s * os[1] * f, nz = k * f;
+  var r = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / LIGHT[2], w = nx * LAMP[0] + ny * LAMP[1] + nz * LAMP[2] - LAMP[2];
+  return [Math.max(0, Math.min(0.58, (1 - r) * 0.52)) + (k < 0 ? 0.03 : 0), Math.max(0, Math.min(0.26, w * 0.62))];
+}
+function stackOf(g, w) { var N = (g.lin ? g.n * g.PW : 360) / Math.max(1e-6, w); return Math.min(5, 0.75 + 0.27 * N); }
+/* a soft shadow layer, a sixth of the screen, blurred by being drawn small and large again */
+var shA = null, shB = null;
+function shadowLayer(c, cam, paint, alpha) {
+  var w = Math.ceil(c.canvas.width / 6), h = Math.ceil(c.canvas.height / 6);
+  if (!shA) { shA = document.createElement('canvas'); shB = document.createElement('canvas'); }
+  if (shA.width !== w || shA.height !== h) { shA.width = w; shA.height = h; shB.width = Math.ceil(w / 2); shB.height = Math.ceil(h / 2); }
+  var a = shA.getContext('2d'), b = shB.getContext('2d');
+  a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w, h); a.save(); a.scale(1 / 6, 1 / 6); a.scale(dpr, dpr); a.translate(cam.x, cam.y); a.rotate(cam.rot); a.scale(cam.s, cam.s); paint(a); a.restore();
+  b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, shB.width, shB.height); b.drawImage(shA, 0, 0, shB.width, shB.height);
+  a.clearRect(0, 0, w, h); a.globalAlpha = 0.5; a.drawImage(shB, -0.8, -0.8, w, h); a.drawImage(shB, 0.8, 0.8, w, h); a.globalAlpha = 1;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingQuality = 'high'; c.globalAlpha = alpha; c.drawImage(shA, 0, 0, w * 6, h * 6); c.restore();
+}
+/* a vector on the screen (CSS px) in world cells under this camera */
+function toWorld(cam, x, y) { var c = Math.cos(cam.rot), s = Math.sin(cam.rot); return [(x * c + y * s) / cam.s, (y * c - x * s) / cam.s]; }
+function wallSteps(px) { return Math.max(1, Math.min(7, Math.ceil(px * 1.8))); }
+/* one beat at progress u (0 folded over, 1 open): the open region stays, each flap turns over its crease. o: spring (a
+   landed flap's last lift), lite (the small tiles: fewer strips) */
+function paintBeat(c, img, g, b, u, cam, o) {
+  o = o || {};
+  var grow = g.kind === 'square' ? 1.02 : 1.03, lite = o.lite, N = lite ? 9 : 24, NF = lite ? 9 : 60, spring = reduce ? 0 : o.spring || 0, curl = reduce ? 0 : CURL;
+  var lb = stackOf(g, b.from[1] - b.from[0]), la = stackOf(g, (b.from[1] - b.from[0]) * (b.flaps.length + 1)), under = lb + (la - lb) * Math.min(1, u * 2.5);
+  var cr = Math.cos(cam.rot), sr = Math.sin(cam.rot), vw = c.canvas.width / dpr, vh = c.canvas.height / dpr, C = toWorld(cam, vw / 2 - cam.x, vh / 2 - cam.y);
+  var rest = restSheet(img, g, b.from, grow), turning = u > 0.004 && (u < 0.996 || spring > 0.002);
+  function flat(pic) { c.drawImage(pic, -img.ox / img.k, -img.oy / img.k, img.width / img.k, img.height / img.k); }
+  function base(sheet2, lay) {
+    var n = lite ? 1 : wallSteps(lay), i, w;
+    for (i = n; i >= 1; i--) {
+      w = toWorld(cam, 1.1 * lay * i / n, 1.5 * lay * i / n); c.save();
+      if (i === n) { c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = (lite ? 5 : 18) * dpr; c.shadowOffsetY = (lite ? 2 : 8) * dpr; }
+      c.translate(w[0], w[1]); flat(sheet2.edge); c.restore();
+    }
+    flat(sheet2.cv);
+  }
   camSet(c, cam);
-  c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 20; c.shadowOffsetY = 10;
-  polyPath(c, regionPts(g, b.from, grow)); c.clip(); imgAt(c, img); c.restore();
-  fls.forEach(function (f) {
-    var P0 = f.P0, src = f.src;
-    c.save(); c.translate(P0[0], P0[1]); c.transform(f.m[0], f.m[1], f.m[1], f.m[2], 0, 0); c.translate(-P0[0], -P0[1]);
-    polyPath(c, src); c.clip(); imgAt(c, img);
-    // a turning flap catches less light; its far side is in its own shade
-    var sh = 0.32 * (1 - Math.abs(k)) + (k < 0 ? 0.06 : 0);
-    if (sh > 0.01) { c.fillStyle = 'rgba(20,30,52,' + sh.toFixed(3) + ')'; c.fillRect(-2000, -2000, 4000, 4000); }
-    c.restore();
+  var fl = b.flaps.map(function (f) {
+    var sh = flapSheet(img, g, f, grow), os = [sh.o[0] * cr - sh.o[1] * sr, sh.o[0] * sr + sh.o[1] * cr], B = bendOf(sh.A, u, spring, N, curl);
+    /* the face in fine strips, so its round rim has no steps; the edge and the shadow under it in coarser ones */
+    var Bf = NF === N ? B : bendOf(sh.A, u, spring, NF, curl), Bs = N === 9 ? B : bendOf(sh.A, u, spring, 14, curl);
+    var soft = Math.min(1, u * 9);                        // the light comes on as the flap leaves the paper, never at once
+    Bf.lit = Bf.a.map(function (th) { var q = litAt(th, os); return [q[0] * soft, q[1] * soft]; }); return { sh: sh, B: B, Bf: Bf, Bs: Bs, os: os };
   });
+  base(rest, turning ? under : u < 0.5 ? lb : la);
+  if (!lite && turning) {
+    var sl = toWorld({ rot: cam.rot, s: 1 }, 0.2, 0.42);
+    shadowLayer(c, cam, function (a) { fl.forEach(function (f) { drawStrips(a, f.sh, 'soft', f.Bs, C, null, sl); }); }, 0.5);
+  }
+  fl.forEach(function (f) {
+    var B = f.B, n = lite || la < 1.6 ? 1 : 2, i;
+    /* the edge of this flap's own layers, on the side turned away from you */
+    for (i = n; i >= 1; i--) (function (q) {
+      drawStrips(c, f.sh, 'edge', B, C, function (j) {
+        var th = B.a[j], s = Math.sin(th), k = Math.cos(th), sg = k < 0 ? -1 : 1, e = la * q;
+        return toWorld(cam, 1.1 * e * Math.abs(k) + f.os[0] * s * sg * 1.6 * e, 1.5 * e * Math.abs(k) + f.os[1] * s * sg * 1.6 * e);
+      }, null);
+    })(i / n);
+    lightSheet(f.sh, f.Bf.lit); drawStrips(c, f.sh, 'lit', f.Bf, C, null, null);
+  });
+}
+/* the whole flake, shaken open and held up to the window: one wave runs across the sheet and the light with it */
+function paintWhole(c, img, cam, td) {
+  var sh = wholeSheet(img), N = 30, B = { x: [], z: [], a: [], n: N, lit: [] }, amp = reduce ? 0 : RAD * (0.085 * Math.exp(-td * 2.1) * Math.min(1, td * 9) + 0.010), os = [Math.cos(cam.rot), Math.sin(cam.rot)], dd = sh.A / N, i;
+  for (i = 0; i <= N; i++) {
+    var ph = 5.4 * i / N - td * 5.2, m = 0.35 + 0.65 * i / N;
+    B.x.push(i * dd); B.z.push(amp * m * (1 + Math.sin(ph)));
+    if (i) { var th = Math.atan2(B.z[i] - B.z[i - 1], dd); B.a.push(th); var q = litAt(Math.abs(th), th < 0 ? [-os[0], -os[1]] : os); B.lit.push([q[0] * 1.5, q[1] * 1.3]); }
+  }
+  camSet(c, cam);
+  var vw = c.canvas.width / dpr, vh = c.canvas.height / dpr, C = toWorld(cam, vw / 2 - cam.x, vh / 2 - cam.y), up = reduce ? 0 : Math.sin(Math.PI * Math.min(1, td / 1.1)), sl = toWorld(cam, 4 + 16 * up, 13 + 26 * up);
+  shadowLayer(c, cam, function (a) { a.drawImage(sh.soft, sh.P0[0] + sl[0], sh.t0 + sl[1], sh.A, sh.t1 - sh.t0); }, 0.62 - 0.2 * up);
+  if (amp < 0.5) {
+    var w0 = toWorld(cam, 1.1, 1.5); c.save(); c.translate(w0[0], w0[1]); c.drawImage(sh.edge, sh.P0[0], sh.t0, sh.A, sh.t1 - sh.t0); c.restore(); imgAt(c, img); return;
+  }
+  for (i = 2; i >= 1; i--) (function (e) { var w = toWorld(cam, 1.1 * e, 1.5 * e); drawStrips(c, sh, 'edge', B, C, function () { return w; }, null); })(i / 2 * 1.1);
+  lightSheet(sh, B.lit); drawStrips(c, sh, 'lit', B, C, null, null);
+}
+/* READY BEFORE THE TAP. The open paper's pictures are made while the scissors rest (one a frame, only when no finger is
+   down and nothing falls), so the tap on Open it has nothing left to wait for. */
+var ready = null, restT = 0;
+function revSizes() {
+  var big = Math.max(120, Math.round(Math.min(W, H - 34) * 0.48 * dpr * (g.lin ? 1.1 : 1))), k = big / (g.lin ? g.n * g.PW / 2 : RAD), want = L.fit.s * dpr;
+  return [big, want > k * 1.3 ? Math.round(Math.min(1.4, want) * (g.lin ? g.n * g.PW / 2 : RAD)) : 0];
+}
+function readyKey() { return [T.ver, W, H, dpr, sheet.fold, sheet.col, sheet.strokes.length].join(); }
+function getReady(all) {                                 // makes what is missing; one picture a call unless all
+  var z = revSizes(), key = readyKey();
+  if (!ready || ready.T !== T || ready.key !== key) ready = { T: T, key: key, img: null, hi: null, n: 0 };
+  if (!ready.img) { ready.img = renderFlake(sheet, z[0], { mask: mask }); ready.img.mask = mask.slice(); if (!all) return; }
+  if (z[1] && !ready.hi) { ready.hi = renderFlake(sheet, z[1], { mask: mask }); if (!all) return; }
+  var bs = PS.beats(g), grow = g.kind === 'square' ? 1.02 : 1.03;
+  if (!all) while (ready.n < bs.length) {               // the flaps' own pictures, a fold at a time
+    var b = bs[ready.n], im = ready.n === 0 && ready.hi ? ready.hi : ready.img; ready.n++;
+    restSheet(im, g, b.from, grow); b.flaps.forEach(function (f) { flapSheet(im, g, f, grow); }); return;
+  }
+  ready.done = true;
+}
+function restStep(dt) {
+  if (drag || pinch || folding || tremble || falling.length || zoomTween || gifting || !sheet.strokes.length || !g) { restT = 0; return; }
+  restT += dt; if (restT < 0.3) return;
+  if (ready && ready.done && ready.T === T && ready.key === readyKey()) return;
+  getReady(false);
 }
 function startReveal(opt) {
   opt = opt || {}; var t0 = performance.now();          // the open's clock starts at the tap, before the paper is drawn
   if (tremble) settleTremble();
   if (drag) endDrag();
-  var big = Math.round(Math.min(W, H - 34) * 0.48 * dpr * (g.lin ? 1.1 : 1));
-  var img = renderFlake(sheet, Math.max(120, big), { mask: mask }), hi = null, want = L.fit.s * dpr;
-  if (want > img.k * 1.3) hi = renderFlake(sheet, Math.round(Math.min(1.4, want) * (g.lin ? g.n * g.PW / 2 : RAD)), { mask: mask });
-  var bs = PS.beats(g);
-  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'intro', bits: [], hi: hi, gift: !!opt.gift, again: !!opt.again, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet), wall: t0 };
+  getReady(true); var img = ready.img, hi = ready.hi, bs = PS.beats(g); ready = null;
+  rev = { g: g, img: img, bs: bs, k: 0, t: 0, phase: 'beat', bits: [], hi: hi, gift: !!opt.gift, again: !!opt.again, sheet: cloneSheet(sheet), code: PS.encodeRaw(sheet), wall: t0 };
   rev.cams = revCams(g, bs, false);          // from the view as it is now, zoomed or not, so nothing jumps
-  view = 'reveal'; falling = [];
+  view = 'reveal'; falling = []; beatSound(0);
   $('cutTools').classList.add('hide'); $('revTools').classList.remove('hide'); $('zoomBox').classList.add('hide');
   Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = true; });
   $('revTools').classList.add('wait'); revWait();
@@ -2040,16 +2243,25 @@ function revLayout() {
    the six-point flake's: eight, twelve, the chain and the star turn in 20.5 frames too; the panels of one accordion
    fold flow on with no rest between them (the ease already slows each to a stop), and the rest before a new crease
    (0.4 of a turn, 8 frames) is shortened only as far as keeps every open inside 2 s. Four points stays 0.54 s a turn. */
-var REV = { intro: 0.15, most: 1.5, per: 0.55, cap: 2.0 };
+/* (28 Dec) NOTHING STANDS STILL. The first fold moves on the very first frame after the tap: no intro, and the pictures
+   are ready beforehand (getReady). A turn now takes 0.36 to 0.62 s, long enough to see the paper stand up and come
+   down, and the short rest after a new crease is the flap's own spring as it lands. A touch still hurries it. */
+/* (28 Dec, later) THE TENTH IS QUICKER THAN THE FIRST: each flake you finish takes a little off, down to about two thirds of
+   the first one's time at the tenth. A flake someone sent you keeps the full time. And a second tap, anywhere on the
+   screen, opens it at once: only the end of the last fold is seen coming down. */
+var REV = { most: 1.75, per: 0.62, least: 0.36, rest: 0.15, quick: 0.36, floor: 0.28 };
 function revTiming() {
   if (rev.tm) return rev.tm;
-  var n = rev.bs.length, intro = reduce ? 0.1 : REV.intro, fit = (REV.most - intro - 0.05) / (n + 0.4 * (n - 1)), six = (REV.most - REV.intro - 0.05) / 3.8;
-  var per = reduce ? Math.min(0.3, fit) : Math.min(REV.per, Math.max(six, fit)), turns = 0;
-  for (var k = 1; k < n; k++) if (rev.bs[k].step !== rev.bs[k - 1].step) turns++;
-  var gap = turns ? Math.max(0, Math.min(per * 0.4, (REV.cap - intro - 0.05 - n * per) / turns)) : 0;
-  return (rev.tm = { per: per, gap: gap, intro: intro });
+  var n = rev.bs.length, per = Math.max(REV.least, Math.min(REV.per, REV.most / n));
+  var q = rev.gift ? 1 : 1 - REV.quick * Math.min(1, (save.flakes | 0) / 9); per = Math.min(per, Math.max(REV.floor, per * q));
+  return (rev.tm = { per: reduce ? Math.min(0.3, per) : per, gap: REV.rest * q, intro: 0 });
 }
-function revTap() { if (!rev || rev.phase === 'done') return; rev.hurry = true; }
+/* a turn sets off at once and arrives with a little speed left, so the flap is put down and not parked */
+function turnEase(u) { return 0.3 * u + 0.7 * u * u * (3 - 2 * u); }
+function revTap() {
+  var r = rev, n; if (!r || r.phase === 'done' || r.hurry) return;
+  r.hurry = true; n = r.bs.length; r.tapped = 1; if (r.k < n - 1 || (r.phase === 'beat' && r.t < revTiming().per * 0.6)) { r.k = n - 1; r.phase = 'beat'; r.t = revTiming().per * 0.6; creaseSound(); }
+}
 function drawReveal(now, dt) {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(cutBackdrop(), 0, 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); snowScale = 1; drawSnow(cx, W, H, dt, 46, null);
@@ -2059,7 +2271,7 @@ function drawReveal(now, dt) {
      step used to start again from nothing and take one whole frame at least: with 350 ms frames the seven steps of six
      points took 2.5 s whatever their length. */
   for (var go = 0; go < 4 * n + 4 && r.phase !== 'done'; go++) {
-    var len = r.phase === 'intro' ? tm.intro : r.phase === 'beat' ? tm.per : r.k === n - 1 ? 0.05 : r.bs[r.k + 1].step === r.bs[r.k].step ? 0 : tm.gap;
+    var len = r.phase === 'intro' ? tm.intro : r.phase === 'beat' ? tm.per : r.k === n - 1 ? 0.1 : r.bs[r.k + 1].step === r.bs[r.k].step ? 0 : tm.gap;
     if (r.t < len) break;
     r.t -= len;
     if (r.phase === 'intro') { r.phase = 'beat'; beatSound(0); }
@@ -2067,15 +2279,23 @@ function drawReveal(now, dt) {
     else { r.k++; if (r.k >= n) revDone(); else { r.phase = 'beat'; beatSound(r.k); revWait(); } }
   }
   cx.imageSmoothingQuality = 'high';
-  if (r.phase === 'intro') paintBeat(cx, revImg(r, r.cams[0]), r.g, r.bs[0], 0, r.cams[0]);
-  else if (r.phase === 'beat') {
-    var e = ease(Math.min(1, r.t / tm.per)), cm = lerpCam(r.cams[r.k], r.cams[r.k + 1], e); paintBeat(cx, revImg(r, cm), r.g, r.bs[r.k], e, cm);
-  } else if (r.phase === 'gap') paintBeat(cx, revImg(r, r.cams[r.k + 1]), r.g, r.bs[r.k], 1, r.cams[r.k + 1]);
+  if (r.phase === 'beat') {
+    var e = turnEase(Math.min(1, r.t / tm.per)), cm = lerpCam(r.cams[r.k], r.cams[r.k + 1], ease(Math.min(1, r.t / tm.per)));
+    paintBeat(cx, r.k === 0 && r.hi ? r.hi : r.img, r.g, r.bs[r.k], e, cm);
+  } else if (r.phase === 'gap') {
+    var gp = r.t / (r.k === n - 1 ? 0.1 : tm.gap), gc = r.cams[r.k + 1];
+    paintBeat(cx, r.k === 0 && r.hi ? r.hi : r.img, r.g, r.bs[r.k], 1, gc, { spring: 0.34 * Math.sin(Math.PI * Math.min(1, gp)) * (r.k === n - 1 ? 0.6 : 1) });
+  }
   if (r.phase === 'done') {
     r.td = (r.td || 0) + dt;
     var cam = r.cams[n], br = reduce ? 0 : Math.sin(r.td * 0.9) * 0.012;
-    cam = { x: cam.x, y: cam.y, s: cam.s * (1 + Math.min(1, r.td / 1.2) * 0.03), rot: cam.rot + br };
-    camSet(cx, cam); cx.save(); cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 24; cx.shadowOffsetY = 12; imgAt(cx, r.img); cx.restore();
+    /* picked up off the table: a lift toward you, and down again to rest a little nearer than it lay */
+    var up = reduce ? 1 : 1 + Math.min(1, r.td / 1.2) * 0.015 + 0.042 * Math.sin(Math.PI * Math.min(1, r.td / 1.1)), hx = W / 2, hy = cam.y; if (r.g.lin) hy = H / 2;
+    cam = { x: hx + (cam.x - hx) * up, y: hy + (cam.y - hy) * up, s: cam.s * up, rot: cam.rot + br };
+    var gl = Math.min(1, r.td / 0.5), halo = cx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.55);
+    halo.addColorStop(0, 'rgba(190,212,245,' + (0.30 * gl).toFixed(3) + ')'); halo.addColorStop(0.55, 'rgba(170,196,235,' + (0.12 * gl).toFixed(3) + ')'); halo.addColorStop(1, 'rgba(170,196,235,0)');
+    cx.fillStyle = halo; cx.fillRect(0, 0, W, H);
+    paintWhole(cx, r.img, cam, r.td);
     // the loose bits, shaken out of the folds, drift down
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (var i = r.bits.length - 1; i >= 0; i--) {
@@ -2104,7 +2324,7 @@ function revDone() {
     r.bits.push({ x: cam.x + cam.s * (ox * c - oy * sn), y: cam.y + cam.s * (ox * sn + oy * c), vy: -20 - Math.random() * 30, a: Math.random() * 6, va: (Math.random() - 0.5) * 6, p: Math.random() * 6,
       w: 1.5 + Math.random() * 3, h: 1.2 + Math.random() * 2.4, t: -Math.random() * 0.5, life: 1.6 + Math.random() * 1.2, col: 'rgb(' + rgb.join(',') + ')' });
   }
-  chime(); vib([10, 60, 14]);
+  shakeSound(); chime(); vib([10, 60, 14]);
   Array.prototype.forEach.call($('revTools').querySelectorAll('button'), function (b) { b.disabled = false; });
   $('revTools').classList.remove('wait');
   var pk = streetState().pick;
@@ -2115,18 +2335,95 @@ function revDone() {
   if (nf) $('hint').textContent = (r.gift ? 'Someone cut this for you. Hang it, and your album keeps it.' : pk && !streetState().lit[pk] ? 'Hang it to light window ' + pk + '. Your album keeps it.' : 'Hang it, and your album keeps it.') + '\n' + nf;
 }
 function endReveal() { rev = null; view = 'cut'; $('revTools').classList.add('hide'); $('cutTools').classList.remove('hide'); hintNow(); }
-function drawScissors(d) {
-  var p = toScreen(d.last[0], d.last[1]); d.open = Math.max(0, d.open - 0.12);
-  var ang = 0.12 + 0.32 * d.open;
-  cx.save(); cx.translate(p[0], p[1]); cx.rotate(d.dir + Math.PI);
-  cx.translate(-6, 0);
-  for (var s = -1; s <= 1; s += 2) {
-    cx.save(); cx.rotate(s * ang);
-    cx.fillStyle = '#c9d3df'; cx.strokeStyle = '#0b1424'; cx.lineWidth = 1;
-    cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-34, -2.6 * s); cx.lineTo(-36, 0); cx.closePath(); cx.fill(); cx.stroke();
-    cx.beginPath(); cx.ellipse(-46, 6 * s, 7, 5, 0, 0, 6.3); cx.strokeStyle = '#e8b56f'; cx.lineWidth = 2.4; cx.stroke();
-    cx.restore();
+/* ---- THE SCISSORS (28 Dec) ----
+   They were 40 px of dark line drawn ahead of the finger. Now: a pair of steel blades with amber grips. The place where the
+   blades meet is exactly under the finger, the blades follow its way like something towed (so on a round cut they swing
+   round smoothly and never jitter), the grips stand off to the side the hand is on, clear of the line just cut, one blade goes under the paper and one over it, and they open and close with the way
+   travelled. When the finger lifts they lift too. */
+var sc2 = null, scArt = null, SCS = 0.86;
+function scissorArt() {
+  if (scArt && scArt.dpr === dpr) return scArt;
+  scArt = { dpr: dpr, half: [1, -1].map(function (s) {
+    var c = document.createElement('canvas'); c.width = Math.ceil(170 * SCS * dpr); c.height = Math.ceil(130 * SCS * dpr); var x = c.getContext('2d');
+    x.scale(SCS * dpr, SCS * dpr); x.translate(96, 26);            // the screw is at 0,0; forward is +x
+    x.lineJoin = 'round'; x.lineCap = 'round';
+    /* bent like a dressmaker's shears: the shank turns off to one side at the screw, so hand and grips lie beside the cut */
+    var th = (s > 0 ? 97 : 131) * Math.PI / 180, ca = Math.cos(th), sa = Math.sin(th), nx = s > 0 ? 1 : -1;
+    var shank = function (o) { x.beginPath(); x.moveTo(o, 0); x.quadraticCurveTo(-3 + 20 * ca + o, 26, 45 * ca + o, 45 * sa); x.stroke(); };
+    x.strokeStyle = '#1b2942'; x.lineWidth = 10; shank(0); x.strokeStyle = '#a9b7c9'; x.lineWidth = 7.4; shank(0); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.6; shank(-2);
+    x.save(); x.translate(66 * ca, 66 * sa); x.rotate(th + 0.16 * nx);
+    x.lineWidth = 9.5; x.strokeStyle = '#5d3413'; x.beginPath(); x.ellipse(0, 0, 22, 13.5, 0, 0, 6.3); x.stroke();
+    x.lineWidth = 7; x.strokeStyle = '#d98f3f'; x.stroke();
+    x.lineWidth = 2; x.strokeStyle = 'rgba(255,226,176,.9)'; x.beginPath(); x.ellipse(0, 0.8, 23.4, 14.9, 0, 0.6, 2.8); x.stroke(); x.restore();
+    /* the blade: a straight inner edge that cuts, a long outer curve, a bevel along the edge */
+    var gr = x.createLinearGradient(0, -8 * s, 0, 2 * s); gr.addColorStop(0, '#7f90a8'); gr.addColorStop(0.45, '#e9eff6'); gr.addColorStop(1, '#b4c1d1');
+    x.beginPath(); x.moveTo(-8, 3.5 * s); x.lineTo(66, 0.6 * s); x.quadraticCurveTo(40, -8.5 * s, 6, -8 * s); x.quadraticCurveTo(-9, -7 * s, -8, 3.5 * s); x.closePath();
+    x.fillStyle = gr; x.fill(); x.strokeStyle = '#22314b'; x.lineWidth = 1.2; x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(6, 1.2 * s); x.lineTo(62, 0.2 * s); x.stroke();
+    if (s < 0) { x.fillStyle = '#2b3b57'; x.beginPath(); x.arc(0, 0, 4.6, 0, 6.3); x.fill(); x.fillStyle = '#e8c48c'; x.beginPath(); x.arc(0, 0, 3.4, 0, 6.3); x.fill(); x.strokeStyle = '#6b4a22'; x.lineWidth = 1; x.beginPath(); x.moveTo(-2, -1.4); x.lineTo(2, 1.4); x.stroke(); }
+    return c;
+  }) };
+  return scArt;
+}
+function scissorsAt(q) {                                  // the finger put down
+  var m = toScreen(0, (g.lin ? g.PH : RAD) * 0.5), a = Math.atan2(m[1] - q[1], m[0] - q[0]);
+  sc2 = { x: q[0], y: q[1], tx: q[0] - 24 * Math.cos(a), ty: q[1] - 24 * Math.sin(a), dir: a, way: 0, open: 1, a: reduce ? 1 : 0.35, up: 0 }; sc2.side = sc2.flip = handSide(a, 0);
+}
+/* which side of the cut the hand is on: below it, or to the right of it when the cut runs up or down; it changes sides only
+   when the other one is clearly better */
+function handSide(a, now) { var w = Math.cos(a) - 0.45 * Math.sin(a); return Math.abs(w) < (now ? 0.35 : 0) ? now : w < 0 ? -1 : 1; }
+function scissorsTo(q) {
+  if (!sc2) scissorsAt(q); var s = sc2; s.way += Math.hypot(q[0] - s.x, q[1] - s.y); s.x = q[0]; s.y = q[1];
+  var vx = s.x - s.tx, vy = s.y - s.ty, d = Math.hypot(vx, vy); if (d > 24) { s.tx = s.x - vx / d * 24; s.ty = s.y - vy / d * 24; }
+  if (d > 1) s.dir = Math.atan2(s.y - s.ty, s.x - s.tx);
+  s.side = handSide(s.dir, s.side);
+}
+function drawScissors(part, dt) {
+  if (!sc2) return; var s = sc2;
+  if (!part) {                                           // under the paper: the lower blade
+    s.flip += (s.side - s.flip) * Math.min(1, dt * 16);   // the hand turns over
+    if (drag) { s.a = Math.min(1, s.a + dt * 9); var want = 0.5 + 0.5 * Math.cos(s.way * Math.PI / 16); s.open += (want - s.open) * Math.min(1, dt * 28); }
+    else { s.a -= dt * (reduce ? 9 : 3.6); s.up += dt; s.open = Math.max(0, s.open - dt * 6); if (s.a <= 0) { sc2 = null; return; } }
   }
+  /* the lower blade is guessed through the sheet; both grips are in the hand, over it */
+  if (part) { scissorHalf(s, 0, 0, 0.2); scissorHalf(s, 0, 1); scissorHalf(s, 1, 0); } else scissorHalf(s, 0, 0);
+}
+function scissorHalf(s, i, rear, seen) {
+  var A = scissorArt(), h = 0.10 + 0.21 * s.open, lift = 1 + (reduce ? 0 : s.up * 0.35), k = lift / dpr;
+  cx.save(); cx.globalAlpha = Math.max(0, Math.min(1, s.a)) * (seen || 1); cx.translate(s.x, s.y - (reduce ? 0 : 60 * s.up * s.up + 14 * s.up)); cx.rotate(s.dir);
+  /* no bigger than the paper can carry, so the cut behind them is still seen on a phone held sideways */
+  var z = Math.max(0.56, Math.min(0.86, cx.canvas.height / dpr / 800)); cx.scale(z, z); cx.translate(-6 * SCS * lift, 0); cx.scale(1, Math.abs(s.flip) < 0.12 ? 0.12 : s.flip); cx.rotate((i ? 1 : -1) * h);
+  cx.scale(k, k); cx.shadowColor = 'rgba(4,8,20,.55)'; cx.shadowBlur = (5 + 30 * s.up) * dpr; cx.shadowOffsetX = (2 + 14 * s.up) * dpr; cx.shadowOffsetY = (5 + 40 * s.up) * dpr;
+  var im = A.half[i ? 1 : 0];
+  if (rear) { cx.beginPath(); cx.rect(-96 * SCS * dpr, 5 * SCS * dpr, im.width, im.height); cx.arc(0, 0, 9 * SCS * dpr, 0, 6.3); cx.clip(); cx.drawImage(im, -96 * SCS * dpr, -26 * SCS * dpr); }
+  else cx.drawImage(im, -96 * SCS * dpr, -26 * SCS * dpr);
+  cx.restore();
+}
+/* a few crumbs of paper at each snip */
+var flecks = [];
+function fleck(x, y) {
+  if (reduce || flecks.length > 40) return; var rgb = T.rgb;
+  for (var i = 0; i < 2; i++) flecks.push({ x: x, y: y, vx: (i ? 1 : -1) * (50 + Math.random() * 90), vy: -60 - Math.random() * 80, a: Math.random() * 6, w: 1.2 + Math.random() * 1.3, t: 0, col: 'rgb(' + rgb.map(function (v) { return Math.round(v * (i ? 0.97 : 0.82)); }).join(',') + ')' });
+}
+function drawFlecks(dt) {
+  for (var i = flecks.length - 1; i >= 0; i--) {
+    var b = flecks[i]; b.t += dt; if (b.t > 0.7) { flecks.splice(i, 1); continue; }
+    b.vy += 420 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    cx.save(); cx.globalAlpha = Math.min(1, (0.7 - b.t) * 4); cx.translate(b.x, b.y); cx.rotate(b.a + b.t * 9); cx.scale(1, Math.cos(b.t * 14 + b.a)); cx.beginPath(); cx.moveTo(-b.w * 1.3, -b.w * 0.6); cx.lineTo(b.w * 1.3, -b.w * 0.2); cx.lineTo(-b.w * 0.2, b.w); cx.closePath(); cx.fillStyle = b.col; cx.shadowColor = 'rgba(10,18,36,.5)'; cx.shadowBlur = 2 * dpr; cx.shadowOffsetY = 2 * dpr; cx.fill(); cx.restore();
+  }
+}
+/* a scrap on its way down: real paper with a cut edge, which tips over and shows its shaded back as it goes */
+function drawScrap(f) {
+  var pos = fallAt(f, f.t), u = f.t / f.life, al = 1 - Math.max(0, (u - 0.72) / 0.28); if (al <= 0) return;
+  var ph = reduce ? 0 : f.turn * Math.max(0, f.t - 0.06) * Math.min(1, f.t * 2.2), flip = Math.cos(ph), back = flip < 0, z = reduce ? 1 : 1 + 0.07 * Math.sin(Math.PI * Math.min(1, f.t / 0.5));
+  if (Math.abs(flip) < 0.07) flip = back ? -0.07 : 0.07;
+  var e = 1.6 + f.stack * 0.45;
+  cx.save(); cx.globalAlpha = al; cx.translate(pos[0], pos[1]); cx.rotate(pos[2] + f.tilt); cx.scale(f.s * z, f.s * z * flip); cx.rotate(-f.tilt);
+  cx.save(); cx.shadowColor = 'rgba(2,6,16,.5)'; cx.shadowBlur = (8 + 16 * u) * dpr; cx.shadowOffsetX = (4 + 14 * u) * dpr; cx.shadowOffsetY = (8 + 26 * u) * dpr;
+  var ca = Math.cos(pos[2]), sa = Math.sin(pos[2]), ex = (0.7 * ca + sa) * e / f.s, ey = (ca - 0.7 * sa) * e / f.s * (back ? -1 : 1);
+  cx.drawImage(f.edge, f.ox + ex, f.oy + ey); cx.restore();
+  cx.drawImage(f.c, f.ox, f.oy);
+  var dim = back ? 0.17 : 0.24 * (1 - Math.abs(flip)); if (dim > 0.02) { cx.globalAlpha = al * dim; cx.drawImage(f.dark, f.ox, f.oy); }
   cx.restore();
 }
 /* The first sheet teaches the two cuts that make a flake look like a flake, by doing. Each is a faint dashed line the
@@ -2617,12 +2914,14 @@ function drawScene(c, w, h, t, items, opt) {
     /* on its thread a flake turns a few degrees each way, and rocks a little in its own plane */
     var sway = reduce || opt.still ? 0.12 + s.ph * 0.03 : Math.sin(t / 2600 + s.ph) * 0.3, swing = reduce || opt.still ? 0 : Math.sin(t / 3400 + s.ph * 1.3) * 3;
     var rock = reduce ? 0 : opt.still ? (s.ph - 3) * 0.02 : Math.sin(t / 4100 + s.ph * 0.7) * 0.05;
-    var fx = s.x + swing, fy = s.y;
+    var fx = s.x + swing, fy = s.y, onWay = opt.fly && opt.fly.e === it.e, aloft = onWay && opt.fly.t < FLY, reach = aloft ? Math.pow(opt.fly.t / FLY, 3) : 1;
+    if (onWay) rock += flyRock();
     // thread
-    c.strokeStyle = 'rgba(235,228,212,.6)'; c.lineWidth = 0.8 * snowScale; c.beginPath(); c.moveTo(s.x, sc.rodY); c.lineTo(fx, fy - s.r * 0.97); c.stroke();
+    c.strokeStyle = 'rgba(235,228,212,.6)'; c.lineWidth = 0.8 * snowScale; c.beginPath(); c.moveTo(s.x, sc.rodY); c.lineTo(s.x + (fx - s.x) * reach, sc.rodY + (fy - s.r * 0.97 - sc.rodY) * reach); c.stroke();
     c.fillStyle = 'rgba(235,228,212,.7)'; c.beginPath(); c.arc(s.x, sc.rodY + snowScale, 1.6 * snowScale, 0, 6.3); c.fill();
     if (!v) return;
     var k = s.r / v.lit.r || 1, size = v.lit.width / (opt.px || 1), turn = Math.cos(sway), ins = 1 - turn;
+    if (aloft) { opt.fly.to = [fx, fy, v.lit.k / (opt.px || 1), turn]; hits.push({ x: fx, y: fy, r: s.r, i: i }); return; }
     // shadow on the glass behind, pushed away from the lamp
     var su = sc.u || 1;
     c.save(); c.globalAlpha = 0.4; c.translate(fx + (fx - L0[0]) * 0.025 + 5 * su, fy + 8 * su); c.rotate(rock); c.scale(turn, 1); c.drawImage(v.sh, -size / 2, -size / 2, size, size); c.restore();
@@ -2640,6 +2939,7 @@ function drawScene(c, w, h, t, items, opt) {
     var v2 = hungFlakeView(items[i2], rpx * (opt.px || 1)); if (!v2) continue;
     var px = opt.px || 1, ww = v2.lit.width / px, hh = v2.lit.height / px, x0 = G.gx + G.gw / 2 + (back & 1 ? -1 : 1) * back * G.gw * 0.04, y0 = base - back * hh * 0.18 - hh / 2 + v2.lit.pad / px;
     var sw2 = reduce || opt.still ? 0 : Math.sin(t / 3000 + ci) * 0.006;
+    if (opt.fly && opt.fly.e === items[i2].e && opt.fly.t < FLY) { opt.fly.to = [x0, y0, v2.lit.k / px, 1]; hits.push({ x: x0, y: y0, r: hh / 2, w: ww / 2, i: i2 }); continue; }
     c.save(); c.globalAlpha = 0.35; c.drawImage(v2.sh, x0 - ww / 2 + 6, y0 - hh / 2 + 4, ww, hh); c.restore();
     c.save(); c.translate(x0, y0 + hh / 2); c.rotate(sw2); c.drawImage(v2.lit, -ww / 2, -hh, ww, hh);
     if (back) { c.globalAlpha = Math.min(0.6, back * 0.25); c.drawImage(v2.dk, -ww / 2, -hh, ww, hh); }
@@ -2669,7 +2969,8 @@ function drawWin(now, dt) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!sceneCache || sceneCache.w !== W || sceneCache.h !== H) sceneCache = buildScene(W, H, dpr);
   var items = hungItems();
-  winHits = drawScene(cx, W, H, now, items, { cache: sceneCache, dt: dt, px: dpr });
+  winHits = drawScene(cx, W, H, now, items, { cache: sceneCache, dt: dt, px: dpr, fly: fly });
+  if (fly) drawFly(cx, dt);
   if (!items.length) {
     cx.fillStyle = 'rgba(227,235,244,.85)'; cx.font = '17px ' + getComputedStyle(document.body).fontFamily; cx.textAlign = 'center';
     cx.fillText('The window is empty.', W / 2, H * 0.36); cx.fillText(save.album.length ? 'Hang one from the album.' : 'Cut a snowflake and hang it here.', W / 2, H * 0.36 + 26); cx.textAlign = 'left';
@@ -3587,7 +3888,7 @@ function dayCard(d, fresh) {
   $('dayNum').textContent = 'Window ' + d; $('dayWish').textContent = '\u201c' + D.w + '\u201d';
   sw.className = 'gsw'; sw.innerHTML = ''; sw.style.background = ''; sw.style.borderColor = '';
   if (D.p) { sw.style.background = 'rgb(' + PS.COLOURS[D.p].rgb.join(',') + ')'; gt = PS.COLOURS[D.p].name + ' paper. It is in the Paper sheet now.'; }
-  else if (D.f) { sw.className = 'gsw frame'; sw.style.borderColor = FRAMES[D.f].col; gt = 'A ' + FRAMES[D.f].name.toLowerCase() + ' window frame. Your window has it now.'; if (fresh) { save.frame = D.f; sceneCache = null; persist(); } }
+  else if (D.f) { sw.className = 'gsw frame'; sw.style.borderColor = FRAMES[D.f].col; gt = 'A ' + FRAMES[D.f].name.toLowerCase() + ' window frame. Your window has it now.'; if (fresh) { save.frame = D.f; sceneCache = null; persist(); layWood(); } }
   else if (D.b) { sw.innerHTML = D.b === 6 ? '<svg viewBox="0 0 30 30"><path d="M3 18l4-6 4 6 4-6 4 6 4-6 4 6"/></svg>' : '<svg viewBox="0 0 30 30"><path d="M3 15a4 4 0 0 0 8 0a4 4 0 0 0 8 0a4 4 0 0 0 8 0"/></svg>'; gt = BLADE_NAME[D.b] + '. Tap the scissors on the table to use them.'; }
   $('dayGiftT').textContent = (fresh ? 'A present for you: ' : 'Its present: ') + gt.charAt(0).toLowerCase() + gt.slice(1);
   if (lit) $('dayGiftT').textContent = 'Lit for good with your snowflake.';
@@ -3626,11 +3927,12 @@ function streetPicture() {
 }
 
 /* ---------------- the frame loop ---------------- */
-var frames = 0;
+var frames = 0, rvOn = false;
 function frame(now) {
   requestAnimationFrame(frame); frames++;
   var dt = Math.min(0.05, (now - (lastFrameT || now)) / 1000); lastFrameT = now;
   if (!W) return;
+  if (rvOn !== (view === 'reveal')) { rvOn = view === 'reveal'; $('app').classList.toggle('rv', rvOn); }
   if (view === 'win') drawWin(now, dt); else if (view === 'album') drawAlbumBack(now, dt); else if (view === 'street') drawStreetView(now, dt); else if (view === 'reveal' && rev) drawReveal(now, dt); else drawCut(now, dt);
   if (gifting) giftStep(now, dt);
   if (picker) drawPicker(now, dt);
@@ -3684,7 +3986,7 @@ function stwPlace() {
 }
 function setView(v) {
   if (rev && v !== 'reveal') { rev = null; $('revTools').classList.add('hide'); }
-  view = v; selected = -1;
+  view = v; selected = -1; fly = null;
   $('cutTools').classList.toggle('hide', v !== 'cut'); $('winTools').classList.toggle('hide', v !== 'win');
   $('albTools').classList.toggle('hide', v !== 'album'); $('album').classList.toggle('hide', v !== 'album');
   $('swap').textContent = v === 'win' ? 'Cut' : 'Window';   // first: the header's buttons are measured from it (stwPlace)
@@ -3728,7 +4030,33 @@ function drawCutTile(c, b, w, h, sc, wd) {
   x.save(); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#0b1424'; x.fillRect(0, 0, w, h); x.restore();
   return cap;
 }
-function sizeButton() { $('bSizeL').textContent = SIZES[save.brush] || 'Fine'; var c = $('bSizeC'); drawCutTile(c, save.brush, c.clientWidth || 28, c.clientHeight || 18, L.fit ? L.fit.s : 0); }
+/* the button's own cut: it runs in from the edge of the tag to the scissors, as wide as the chosen size */
+function sizeButton() {
+  $('bSizeL').textContent = SIZES[save.brush] || 'Fine';
+  var c = $('bSizeC'), w = c.clientWidth || 34, h = 22, k = Math.max(2, dpr || 1), x, b = save.brush, wd = Math.min(9, 0.7 * (TILE_W[b] || 6) + 0.6), n = Math.round(w / 1.2), i, u;
+  c.width = w * k; c.height = h * k; x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.lineJoin = x.lineCap = 'round';
+  x.beginPath(); for (i = 0; i <= n; i++) { u = i / n; x.lineTo(3 + wd / 2 + w * u, 11 + (b === 6 ? Math.abs(i % 6 - 3) * 1.7 - 2.5 : b === 7 ? 2 - Math.abs(Math.sin(i * Math.PI / 6)) * 5 : Math.sin(u * 5) * 2)); }
+  x.lineWidth = b > 5 ? 2.4 : wd; x.strokeStyle = '#14110f'; x.stroke();
+  x.globalCompositeOperation = 'destination-over'; x.translate(0.7, 0.9); x.strokeStyle = '#ffffffb0'; x.stroke();   // the lit lower lip of the cut
+}
+/* THE WINDOW'S WOOD for the sill the buttons hang on and for the cards: grain in the frame's own colour, one tile that
+   repeats without a seam */
+function woodTile(hex) {
+  var w = 512, h = 128, c = document.createElement('canvas'), x, R = rng(31), i, u; c.width = w; c.height = h; x = c.getContext('2d');
+  x.fillStyle = hex; x.fillRect(0, 0, w, h);
+  function vein(y, a1, p1, a2, p2, lw, st) {
+    x.strokeStyle = st; x.lineWidth = lw;
+    for (var o = -h; o <= h; o += h) { x.beginPath(); for (u = 0; u <= w; u += 16) x.lineTo(u, y + o + a1 * Math.sin(u / w * 6.2832 + p1) + a2 * Math.sin(u / w * 18.8496 + p2)); x.stroke(); }
+  }
+  for (i = 0; i < 70; i++) vein(R() * h, 2 + R() * 2, 1 + R() * 0.6, 0.8, 2 + R() * 0.5, 0.5 + R() * 1.6, R() < 0.55 ? 'rgba(0,0,0,' + (0.08 + R() * 0.16).toFixed(3) + ')' : 'rgba(255,226,184,' + (0.03 + R() * 0.06).toFixed(3) + ')');
+  return 'url(' + c.toDataURL() + ')';
+}
+var woodKey = '';
+function layWood() {
+  var col = (FRAMES[save.frame] || FRAMES[0]).col; if (col === woodKey) return;
+  var st = document.documentElement.style; if (!woodKey) st.setProperty('--woodD', woodTile('#2a211a'));
+  woodKey = col; st.setProperty('--wood', woodTile(save.frame ? col : '#2a211a'));
+}
 /* the width each tile draws its cut at, in CSS px: a ladder, so the five plain sizes are five clearly different widths in
    their true order (to scale, Hair and Thin were one hairline). The true width is shown on the paper (drawSizePreview).
    The edged blades sit between Thin and Fine, as their blade does. */
@@ -3862,11 +4190,11 @@ $('bOpen').onclick = function () {
   if (view !== 'cut' || gifting) return;
   if (!sheet.strokes.length) { $('hint').textContent = 'Make a cut first. ' + FIRST_TIP; return; }
   folding = null;
-  /* zoomed in, the paper first eases back to the whole view, so the opening starts sharp and where the eye expects */
-  if (L.s > L.fit.s * 1.01) { fitView(); revAfterZoom = true; return; }
+  /* zoomed in or not, the paper starts to turn at once, from the view as it is (28 Dec: it used to ease back first) */
   startReveal();
 };
-var revAfterZoom = false;
+/* a finger coming down on Open it is already a sign: whatever is not ready yet is made now, before the tap is over */
+$('bOpen').addEventListener('pointerdown', function () { if (view === 'cut' && !gifting && !folding && !tremble && !drag && sheet.strokes.length) getReady(true); });
 /* a snowflake counts as finished the first time it is opened (opening the same one again does not count twice) */
 function finishedFlake(code) {
   if (save.lastOpened === code) return '';
@@ -3879,7 +4207,30 @@ var newFold = null;
 $('rBack').onclick = function () { audio(); rustle(0.5); endReveal(); $('hint').textContent = 'Folded back up. Keep cutting, then open it again.'; };
 $('rPng').onclick = function () { audio(); if (!rev) return; var c = renderFlake(rev.sheet, 560); c.toBlob(function (b) { shareOrSave(b, SF_NAME.file + '.png'); }, 'image/png'); };
 $('rPrint').onclick = function () { audio(); if (rev) printSheet(rev.sheet); };
-$('rHang').onclick = function () { audio(); if (!rev) return; var gift = !!rev.gift; setView('cut'); hangIt(gift); };
+$('revTools').addEventListener('click', function () { if (rev && rev.phase !== 'done') revTap(); });
+$('rHang').onclick = function () {
+  if (rev && rev.tapped && (rev.td || 0) < 0.35) return;          // the taps that hurried the paper open are not a tap on this
+  audio(); if (!rev) return; var gift = !!rev.gift, r = rev, cam = r.cams[r.cams.length - 1]; setView('cut'); hangIt(gift);
+  if (view === 'win' && !reduce && r.img && cam) fly = { t: 0, img: r.img, g: r.g, cam: cam, e: save.album[save.album.length - 1], to: null };
+};
+/* the finished flake goes from your hands to its thread: it shrinks into the window while the room behind comes sharp,
+   and it swings a little when the thread takes it */
+var fly = null, FLY = 0.72;
+function flyRock() { var a = fly.t - FLY; return a > 0 ? 0.13 * Math.exp(-a * 1.9) * Math.sin(a * 6.2) : 0; }
+function drawFly(c, dt) {
+  var f = fly, u, e, b, m, k, x, y, a; f.t += Math.min(dt, 0.05);
+  if (!f.to || f.t > FLY + 3) { fly = null; return; }
+  if (f.t >= FLY) return;
+  u = f.t / FLY; e = ease(u); b = 1 - u * 2.4;
+  if (b > 0) { c.save(); c.globalAlpha = b; c.drawImage(cutBackdrop(), 0, 0, W, H); c.restore(); }
+  m = f.g.lin ? [f.g.n * f.g.PW / 2, -f.g.PH / 2] : [0, 0]; a = f.cam.rot;
+  x = f.cam.x + f.cam.s * (m[0] * Math.cos(a) - m[1] * Math.sin(a)); y = f.cam.y + f.cam.s * (m[0] * Math.sin(a) + m[1] * Math.cos(a));
+  if (f.g.kind === 'sector') a -= Math.round(a / (2 * f.g.th)) * 2 * f.g.th;      // the flake looks the same every other wedge round
+  k = f.cam.s * Math.pow(f.to[2] / f.cam.s, e);
+  c.save(); c.translate(x + (f.to[0] - x) * e, y + (f.to[1] - y) * e - Math.sin(Math.PI * u) * 22); c.rotate(a * (1 - e)); c.scale(k * (1 + (f.to[3] - 1) * e), k); c.translate(-m[0], -m[1]);
+  c.shadowColor = 'rgba(4,8,20,' + (0.5 * (1 - e * 0.7)).toFixed(3) + ')'; c.shadowBlur = (22 - 14 * e) * dpr; c.shadowOffsetX = 5 * dpr; c.shadowOffsetY = (20 - 12 * e) * dpr;
+  imgAt(c, f.img); c.restore();
+}
 function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 /* a hung flake goes into the album for good and up in the window; the same flake hung twice is one album entry */
 function keepFlake(code) {
@@ -3945,7 +4296,7 @@ function buildPaperSheet() {
   FRAMES.forEach(function (f, i) {
     if (!hasFrame(i)) return;
     var b = document.createElement('button'); b.className = 'sw frame' + (i === save.frame ? ' on' : ''); b.style.borderColor = f.col;
-    b.setAttribute('aria-label', f.name + ' window frame'); b.onclick = function () { save.frame = i; sceneCache = null; persist(); buildPaperSheet(); rustle(0.2); };
+    b.setAttribute('aria-label', f.name + ' window frame'); b.onclick = function () { save.frame = i; sceneCache = null; persist(); layWood(); buildPaperSheet(); rustle(0.2); };
     fr.appendChild(b);
   });
 }
@@ -4004,7 +4355,7 @@ function tileCams(gg, bs, w, h) {
   for (var i = 0; i < bs.length; i++) { var to = bs[i].to, full = to[1] - to[0] >= (gg.lin ? gg.n * gg.PW : 360) - 1e-6; if (!full) rot = midRot(gg, to); cams.push(camFit(gg, to, rot, box)); }
   return cams;
 }
-function paintBeatOn(c, img, gg, b, u, cam) { var keep = cx; paintBeat(c, img, gg, b, u, cam); }
+function paintBeatOn(c, img, gg, b, u, cam) { paintBeat(c, img, gg, b, u, cam, { lite: true }); }
 $('bPaper').onclick = function () { audio(); buildPaperSheet(); peekSw(); openV('paperV'); };
 function peekSw() { $('peekSw').setAttribute('aria-checked', save.peek ? 'true' : 'false'); $('stillSw').setAttribute('aria-checked', save.still ? 'true' : 'false'); }
 $('stillSw').onclick = function () { save.still = !save.still; reduce = reduceOS || save.still; persist(); peekSw(); rustle(0.2); };
@@ -4286,7 +4637,7 @@ function iconCanvas(size, maskable) {
 /* ---------------- start ---------------- */
 document.title = SF_NAME.name;
 (function () { var h = $('mark'); h.textContent = SF_NAME.mark[0]; if (SF_NAME.mark[1]) { var i = document.createElement('i'); i.textContent = SF_NAME.mark[1]; h.appendChild(i); } h.setAttribute('aria-label', SF_NAME.name); })();
-load(); loadLegacy(); legacyToAlbum(); var oldSave = !save.lastDay && save.album.length > 0; countPlayDay(); dropAside(); cameBack = (save.playDays | 0) >= 2 || oldSave; persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); sizeButton();
+load(); loadLegacy(); legacyToAlbum(); var oldSave = !save.lastDay && save.album.length > 0; countPlayDay(); dropAside(); cameBack = (save.playDays | 0) >= 2 || oldSave; persist(); muteIcon(); reduce = reduceOS || !!save.still; $('dev').textContent = DEV_LINE; $('dev').classList.toggle('hide', !DEV_LINE); sizeButton(); layWood();
 var start = { fold: 6, col: 0, strokes: [] };
 if (save.draft) { try { start = PS.decodeRaw(save.draft); } catch (e) {} }
 window.addEventListener('resize', function () { stwPlace(); layout(); });
@@ -4327,6 +4678,35 @@ window.Snowfold.streetSizes = function () { var G = streetGeom(W, H); return { p
 window.Snowfold.street = function () { var s = streetState(); return { open: s.open, lit: Object.keys(s.lit).length, avail: streetAvail(), pick: s.pick || 0, states: DAYS.map(function (x, i) { return dayState(i + 1); }), frame: save.frame, brush: save.brush, playDays: save.playDays }; };
 /* where to touch window d (scrolling it into view first, as a finger would) */
 window.Snowfold.streetHit = function (d) { var G = streetGeom(W, H), c = dayCell(G, d), r = cv.getBoundingClientRect(); if (c.cy - streetScroll < 40 || c.cy - streetScroll > H - 90) { streetScroll = c.cy - H * 0.42; clampStreet(); } return [r.left + c.cx, r.top + c.cy - streetScroll]; };
+/* FOR THE OWNER'S EAR AND EYE (28 Dec), never shown unless asked for in the address: ?reel=1 is one screen that plays every
+   sound the game makes, one after another, each by its name; ?ms=1 shows how long the frames really take on this phone. */
+(function () {
+  if (/[?&]ms=1(&|$)/.test(location.search)) {
+    var box = document.createElement('div'), ring = [], last = 0, shown = 0;
+    box.id = 'msBox'; box.style.cssText = 'position:fixed;left:8px;top:64px;z-index:90;pointer-events:none;background:rgba(11,20,36,.86);color:#e3ebf4;border:1px solid rgba(240,180,106,.5);border-radius:10px;padding:4px 9px;font-size:13px;line-height:1.35;white-space:pre';
+    document.body.appendChild(box);
+    (function tick(n) {
+      if (last) { ring.push(n - last); if (ring.length > 120) ring.shift(); } last = n;
+      if (n - shown > 400 && ring.length > 5) { shown = n; var o = ring.slice().sort(function (a, b) { return a - b; }); box.textContent = 'middle frame ' + o[o.length >> 1].toFixed(1) + ' ms\nslowest ' + o[o.length - 1].toFixed(1) + ' ms of the last ' + o.length; }
+      requestAnimationFrame(tick);
+    })(0);
+  }
+  if (!/[?&]reel=1(&|$)/.test(location.search)) return;
+  var list = [['Scissors, one snip', function () { snip(0.6, 1); }], ['Scissors, the finest blade', function () { snip(0.6, 5); }], ['A scrap comes loose', flutter],
+    ['The sheet folds itself, or trembles', function () { rustle(0.5); }], ['A fold turns over', function () { beatSound(0); }], ['The last fold turns over', function () { beatSound(3); }],
+    ['A flap comes down on its crease', creaseSound], ['The open flake is shaken out', shakeSound], ['The flake is finished', chime]], at = -1, tm = 0;
+  var el = document.createElement('div'); el.id = 'reel';
+  el.style.cssText = 'position:fixed;inset:0;z-index:95;background:#0b1424;color:#e3ebf4;overflow:auto;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px';
+  el.innerHTML = '<div style="font-size:19px;margin:4px 0">Every sound in the game</div>';
+  function row(t, fn) { var b = document.createElement('button'); b.className = 'b wide'; b.style.cssText = 'width:min(360px,92vw);min-height:48px;flex:none'; b.textContent = t; b.onclick = fn; el.appendChild(b); return b; }
+  function light(i) { rows.forEach(function (b, k) { b.style.boxShadow = k === i ? '0 0 0 2px #f0b46a' : ''; }); }
+  function one(i) { audio(); light(i); list[i][1](); }
+  function next() { at++; if (at >= list.length) { at = -1; light(-1); return; } one(at); tm = setTimeout(next, 1700); }
+  row('Play them all, in order', function () { clearTimeout(tm); audio(); at = -1; next(); }).classList.add('go');
+  var rows = list.map(function (l, i) { return row((i + 1) + '. ' + l[0], function () { clearTimeout(tm); at = -1; one(i); }); });
+  row('Back to the game', function () { clearTimeout(tm); el.remove(); });
+  document.body.appendChild(el);
+})();
 /* one write hook, for the test page only (?test=1): hang a sheet through the same path the Hang it button takes */
 /* test page only: what one frame of the street costs, drawn and rasterised (the read back forces the canvas to finish) */
 if (/[?&]test=1(&|$)/.test(location.search)) window.Snowfold.streetCost = function (n) { var t0 = performance.now(), i; for (i = 0; i < n; i++) { drawStreetView(t0 + i * 16.7, 1 / 60); cx.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; };
