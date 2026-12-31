@@ -1,6 +1,21 @@
-# Who could be next
+# The characters
 
-**Nothing here is approved. Do not build any of it until Stephen picks.** His full version, with the sharpened current twelve, is his private doc "Brouhaha character plan". This is the short copy so the team knows what is coming.
+**In the menu, 31 Dec:** Goose, Medusa, Horseman, Bigfoot, Rasputin, Dracula. Their numbers, moves and words are in `ROSTER.md`, written from the game itself.
+
+**Next, in the owner's order, one at a time:** Frankenstein's Monster, then Mummy, Monkey King, Robin Hood, Big Bad Wolf. The rules for each are in `HANDOFF.md` under the owner's direction. None is started. The owner plays Dracula first.
+
+**Dracula, in one line each**
+- Wants: to be thought a gentleman with servants. He has none.
+- Rule: he heals off your Bleed and grows younger as he does. His age is his meter.
+- The question he asks: how long do you let it run. Burn him, block the up, or put him on the floor.
+- Hands: slow and long, five hits. Tap, tap, up, up is his bite.
+- Third: his box of earth arrives, he goes to bed in the middle of the fight, and sits up fifty years younger.
+- Cannot stand: garlic, running water, being caught making the beds.
+- From the 1897 book only. No film's cape, collar, medal or accent.
+
+## Ideas for later
+
+**Nothing below is approved. Do not build any of it until the owner picks.** The current plan is legends everyone knows, plus the Goose, so these come after it, if at all.
 
 A fighter needs: a want in one line, a body that fights like that want, a question for the other player, a thumb rhythm nobody else has, a third that is a tiny story, and somebody they cannot stand. Missing two, it waits.
 

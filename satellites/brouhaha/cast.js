@@ -18,8 +18,8 @@ const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d
   f.outm = .92 + .2 * m.youth; };
 
 export const CAST = {
-  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 990, atk: 16.53, armor: 10, wide: .8, spd: .96, color: '#7d8497',
-    rule: 'Older than he looks', ruleLine: 'He heals while you bleed. The younger he looks, the harder he hits. Block the up, knock him down to stop the Bleed, or Burn him old again.',
+  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 990, atk: 16.53, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
+    rule: 'Older than he looks', ruleLine: 'He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.',
     on: {
       start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = f.mem.age = 0; },
       tick: thirst },

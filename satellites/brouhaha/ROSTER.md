@@ -137,7 +137,7 @@ Own skills
 - **Last Rites:** Getting back up throws them off and fills him with power.
 
 ## Dracula
-**Spook. Older than he looks.** He heals while you bleed. The younger he looks, the harder he hits. Block the up, knock him down to stop the Bleed, or Burn him old again.
+**Spook. Older than he looks.** He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.
 
 **How to beat it:** Burn him, or end the Bleed: block the up, knock him down, or finish it before he is full.
 
@@ -145,7 +145,7 @@ Own skills
 
 **In the hands:** Slow, long hands. Two taps, two ups, and he has your neck. 5 hits.
 
-**Nature:** Immune to Bleed. There is nothing in there. Burn hurts double and puts the years back on him.
+**Nature:** Immune to Bleed, being empty. Burn hurts double and ages him.
 
 **Own combo, Only A Sip:** tap, tap, UP, UP. Two Bleeds, and he drinks.
 

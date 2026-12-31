@@ -41,7 +41,7 @@ export const COMBOS = {
 /* What each fighter shrugs off and what gets to them. Every line has to be guessable from who they are.
    fears: that effect hurts double. */
 export const NATURE = {
-  dracula: { immune: ['bleed'], fears: ['burn'], why: 'Immune to Bleed. There is nothing in there. Burn hurts double and puts the years back on him.' },
+  dracula: { immune: ['bleed'], fears: ['burn'], why: 'Immune to Bleed, being empty. Burn hurts double and ages him.' },
   rasputin: { immune: ['poison'], why: 'Immune to Poison. They tried that already.' },
   medusa: { immune: ['poison', 'stone'], why: 'Immune to Poison and Stone. Her hair is venomous and she has seen her own face.' },
   horseman: { immune: ['bleed', 'poison'], fears: ['shock'], why: 'Immune to Bleed and Poison. He is already dead. Lose the head and he has no eyes to turn to Stone. Shock hurts double through all that iron.' },
