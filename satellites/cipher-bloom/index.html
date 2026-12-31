@@ -3,367 +3,185 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='5' fill='%230e140d'/%3E%3Crect x='8' y='6' width='16' height='20' rx='2' fill='%23e8dcc8'/%3E%3Crect x='11' y='10' width='10' height='2' fill='%238a9178'/%3E%3Crect x='11' y='14' width='10' height='2' fill='%238a9178'/%3E%3Ccircle cx='16' cy='21' r='3' fill='%23c8a84b'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#EFEDE6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='3' fill='%23F2F6F5'/%3E%3Crect x='4' y='4' width='24' height='24' rx='1' fill='%2312406E'/%3E%3Cpath d='M16 27V14' stroke='%23F2F6F5' stroke-width='1.6'/%3E%3Cg fill='%23F2F6F5'%3E%3Cellipse cx='16' cy='9' rx='2.4' ry='4'/%3E%3Cellipse cx='11.5' cy='12' rx='4' ry='2.3'/%3E%3Cellipse cx='20.5' cy='12' rx='4' ry='2.3'/%3E%3Cellipse cx='12' cy='21' rx='4' ry='1.7' transform='rotate(25 12 21)'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cipher Bloom">
 <title>Cipher Bloom · Sky Wolf Studio</title>
-<!-- Social preview (2026-07-25). 80 of 83 satellites had no og:image, so every
-     link posted rendered as a bare grey box. Card art from the portal thumb. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sky Wolf Studio">
 <meta property="og:title" content="Cipher Bloom">
-<meta property="og:description" content="Cipher Bloom. Free to play at Sky Wolf Studio.">
+<meta property="og:description" content="Cipher Bloom. Read a hidden verse and it develops into a blue sun print. Free to play at Sky Wolf Studio.">
 <meta property="og:url" content="https://lucidwinds.com/satellites/cipher-bloom/">
-<meta property="og:image" content="https://lucidwinds.com/satellites/cipher-bloom/og/card.jpg">
+<meta property="og:image" content="https://lucidwinds.com/satellites/cipher-bloom/og/card-print.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cipher Bloom">
-<meta name="twitter:description" content="Cipher Bloom. Free to play at Sky Wolf Studio.">
-<meta name="twitter:image" content="https://lucidwinds.com/satellites/cipher-bloom/og/card.jpg">
+<meta name="twitter:description" content="Cipher Bloom. Read a hidden verse and it develops into a blue sun print. Free to play at Sky Wolf Studio.">
+<meta name="twitter:image" content="https://lucidwinds.com/satellites/cipher-bloom/og/card-print.jpg">
 
 <script src="/sunbeam-sdk.js?v=7"></script>
 <script>window.Sunbeam&&Sunbeam.init({gameId:"cipherbloom"}).catch(function(){});</script>
 <style>
-:root{ --bg:#0d100c; --sage:#7ab356; --deep:#3f6b34; --gold:#c8a84b; --cream:#e8dcc8;
-  --muted:#8a9178; --line:#2a331f; --pink:#e58fa0; --blue:#5b9bd5; --dew:#bfe0f2;
-  --paper:#e8dcc8; --ink:#2a241a; }
-*{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0}
-html,body{height:100%; background:#000; overflow:hidden; overscroll-behavior:none;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
-  color:var(--cream); user-select:none; -webkit-user-select:none}
-#wrap{position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(120% 80% at 50% 0%, #101610 0%, #05070a 70%, #000 100%)}
-#stage{position:relative; flex:none; width:540px; height:960px; transform-origin:center center;
-  background:#0b0f0b; overflow:hidden; box-shadow:0 0 60px #000a}
-canvas#game{position:absolute; inset:0; width:540px; height:960px; display:block}
-.screen{position:absolute; inset:0; display:none; flex-direction:column; z-index:20;
-  background:linear-gradient(180deg,#0e140d 0%, #0b0f0b 100%)}
-.screen.on{display:flex}
-.pad{padding:26px; flex:1; display:flex; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch}
-.center{align-items:center; justify-content:center; text-align:center}
-.title-word{font-size:48px; line-height:1; color:var(--gold); font-weight:800; text-shadow:0 3px 0 #3a2c10, 0 0 26px #c8a84b44; letter-spacing:1px}
-.title-sub{color:var(--sage); font-size:14px; letter-spacing:4px; margin-top:10px; text-transform:uppercase}
-.ribbon{margin-top:16px; color:var(--cream); font-size:14px; opacity:.9; max-width:430px; line-height:1.5}
-/* 48px touch targets (studio rule 11, sweep 2026-07-26): the 540x960 stage is
-   SCALED to the phone (390w = x0.722), so stage px shrink on screen. 72 stage
-   px = 52px real on a 390w phone, 48px on a 360w phone. The old 60/50 stage-px
-   buttons landed at 43/36 real px. */
-.btn{display:flex; align-items:center; justify-content:center; gap:10px; min-height:72px; width:100%;
-  border:1px solid var(--line); border-radius:16px; background:linear-gradient(180deg,#1a2415,#121a0f); box-shadow:inset 0 1px 0 rgba(200,168,75,.22), 0 2px 0 #0a0e08;
-  color:var(--cream); font-size:18px; font-weight:700; letter-spacing:.5px; cursor:pointer; transition:transform .06s ease, filter .12s ease}
-.btn:active{transform:translateY(2px) scale(.99); filter:brightness(1.12)}
-.btn.primary{background:linear-gradient(180deg,#d9b85a,#b2913a); color:#241c08; border-color:#eed48a; box-shadow:0 4px 0 #6f5a23, 0 8px 20px #0006}
-.btn.sm{min-height:72px; font-size:15px}
-.btn.ghost{background:#0f150c; color:var(--muted)}
-.row{display:flex; gap:12px; width:100%}
-.row>.btn{flex:1}
-.stack{display:flex; flex-direction:column; gap:12px; width:100%; max-width:430px; margin:0 auto}
-h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
-.hl{color:var(--gold); font-weight:800}
-.helprow{display:flex; gap:14px; align-items:flex-start; margin:16px 0; font-size:21px; line-height:1.5; font-weight:500}
-.helprow .hi{font-size:18px; font-weight:800; width:36px; height:36px; line-height:34px; text-align:center; flex:none;
-  color:var(--gold); background:#241d10; border:1px solid #6f5a23; border-radius:50%}
-.settingline{display:flex; align-items:center; justify-content:space-between; width:100%; max-width:430px; margin:0 auto 12px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#0f150c}
-/* the difficulty cycler is a text control; give it a real 72-stage-px tap box
-   (negative margin keeps the row height unchanged) */
-#diff-lab{display:inline-flex; align-items:center; justify-content:center; min-height:72px; min-width:110px; padding:0 12px; margin:-18px -12px}
-.toggle{width:64px; height:36px; border-radius:20px; background:#26301c; position:relative; cursor:pointer; border:1px solid var(--line); flex:none}
-/* invisible tap-zone extension to 72x72 stage px; the switch art stays 64x36 */
-.toggle::after{content:""; position:absolute; left:-4px; right:-4px; top:-18px; bottom:-18px}
-.toggle.on{background:var(--deep)}
-.toggle b{position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:50%; background:var(--cream); transition:left .15s}
-.toggle.on b{left:31px; background:#eafbd6}
-.wardwrap{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; max-width:480px; margin:0 auto}
-.wardcard{width:140px; border:1px solid var(--line); border-radius:14px; background:#0f150c; padding:10px; cursor:pointer; text-align:center}
-.wardcard.locked{opacity:.5}
-.wardcard.on{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold)}
-.wardcard .sw{width:100%; height:52px; border-radius:8px; margin-bottom:6px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px}
-.wardcard .wn{font-size:13px; font-weight:700; color:var(--cream)}
-.wardcard .wt{font-size:11px; color:var(--muted); margin-top:2px}
-.grovewrap{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:480px; margin:0 auto}
-.gcard{width:150px; border:1px solid var(--line); border-radius:12px; background:#0f150c; padding:8px 6px; text-align:center}
-.gcard canvas{width:74px; height:74px; display:block; margin:0 auto 4px}
-.gcard .gv{font-size:12px; color:var(--muted); line-height:1.35; font-style:italic}
-.foot{margin-top:auto; padding-top:16px; text-align:center; color:var(--muted); font-size:11px}
-.go-big{font-size:24px; font-weight:800; color:var(--gold); line-height:1.15}
-.go-lab{font-size:13px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-top:2px}
-.sun-earn{margin-top:10px; font-size:19px; color:var(--gold); font-weight:800}
-.pill{display:inline-block; padding:5px 14px; border-radius:20px; background:#241d10; border:1px solid var(--line); color:var(--gold); font-weight:800; font-size:13px; margin:6px 4px 0}
-.verse-poem{margin:8px 0; font-size:17px; line-height:1.6; color:var(--cream); font-style:italic}
-/* ===== play surface ===== */
-#s-play{background:linear-gradient(180deg,#0e140d 0%, #0b0f0b 100%)}
-#pl-top{display:flex; align-items:center; justify-content:space-between; padding:12px 14px 6px; flex:none}
-#pl-top .pchip{font-size:13px; font-weight:800; color:var(--gold); background:#241d10; border:1px solid var(--line); padding:6px 12px; border-radius:20px}
-#pl-top .pmode{font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted)}
-.iconbtn{min-width:46px; min-height:46px; border-radius:12px; border:1px solid var(--line); background:#0f150c; color:var(--cream); font-size:20px; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative}
-/* invisible tap-zone extension to 72x72 stage px (52px real on a 390w phone);
-   the visible 46px chip stays. Corner buttons sit far apart, safe to extend. */
-.iconbtn::after{content:""; position:absolute; left:-13px; right:-13px; top:-13px; bottom:-13px}
-#paper{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:6px 12px; border-radius:14px;
-  background:linear-gradient(180deg,#e8dcc8,#dccbb0); color:var(--ink); padding:18px 12px 14px;
-  box-shadow:inset 0 0 40px #0002, 0 4px 18px #0007}
-.vline{display:flex; flex-wrap:wrap; justify-content:center; gap:2px 3px; margin-bottom:14px}
-/* cell HEIGHT padded to 68 stage px (49px real on a 390w phone) for the 48px
-   rule; cell WIDTH is physically constrained by letter-aligned cryptogram
-   lines on a 540px stage (same exemption as keyboard keys). */
-.cell{width:34px; display:flex; flex-direction:column; align-items:center; cursor:pointer; padding-top:4px; padding-bottom:3px}
-.cell .pl{font-family:Georgia,'Times New Roman',serif; font-size:27px; font-weight:800; height:32px; line-height:32px; color:var(--ink); letter-spacing:0}
-.cell .pl.empty{color:transparent}
-.cell .un{width:28px; height:2px; background:#9a8a6a; border-radius:2px; margin:1px 0 2px}
-.cell .cg{font-family:Georgia,'Times New Roman',serif; font-size:16px; font-weight:700; color:#6b5426; line-height:1.1}
-.cell .fq{width:24px; height:4px; background:#c9b892; border-radius:2px; margin-top:2px; overflow:hidden}
-.cell .fq b{display:block; height:100%; background:#b08a3a}
-.cell.sel .un{background:var(--gold); height:3px}
-.cell.sel .cg{color:#9a6b1a}
-.cell.same .un{background:#c8a84b}
-.cell.wrong .pl{color:#b04a3a}
-.cell.locked .pl{color:#3a6b28}
-.cell.locked{cursor:default}
-.cell.good .pl{color:#2f6b1e}
-/* dark paper (Midnight Slate): lift the clue letters, bars and correct/locked glyphs so tentative guesses stay readable */
-#paper.dark .cell .cg{color:#b8a888}
-#paper.dark .cell .un{background:#b8a888}
-#paper.dark .cell.sel .cg{color:#e0b050}
-#paper.dark .cell.good .pl{color:#8fd06a}
-#paper.dark .cell.locked .pl{color:#8fd06a}
-.sp{width:12px}
-.punct{font-family:Georgia,'Times New Roman',serif; font-size:27px; font-weight:800; color:var(--ink); height:32px; line-height:32px; align-self:flex-start}
-#pl-bar{flex:none; padding:4px 12px 2px; display:flex; align-items:center; gap:8px; justify-content:center; font-size:14px; font-weight:600; color:var(--muted)}
-#pl-bar .prog{flex:1; height:6px; background:#0f150c; border:1px solid var(--line); border-radius:4px; overflow:hidden; max-width:260px}
-#pl-bar .prog b{display:block; height:100%; background:linear-gradient(90deg,var(--sage),var(--gold)); width:0}
-#kbd{flex:none; padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:5px}
-.krow{display:flex; gap:4px; justify-content:center}
-/* key HEIGHT raised to 72 stage px for the 48px rule; key WIDTH is physically
-   constrained by ten letters per row on a 540px stage (like any phone keyboard)
-   and stays content-sized. */
-.kbtn{flex:1; max-width:70px; min-height:72px; border-radius:9px; border:1px solid var(--line); background:linear-gradient(180deg,#1a2415,#121a0f);
-  color:var(--cream); font-size:21px; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer}
-.kbtn:active{filter:brightness(1.2)}
-.kbtn.used{opacity:.32}
-.kbtn.wide{font-size:18px; font-weight:700}
-.kbtn.hint{background:#241d10; color:var(--gold); border-color:#6f5a23}
-.kbtn.act{background:#12203a; color:var(--dew); border-color:#2b567c}
-.fade-in{animation:fadein .5s ease}
-@keyframes fadein{from{opacity:0}to{opacity:1}}
-.mode-note{font-size:15px; color:var(--muted); margin-top:2px}
+@font-face{font-family:"CB Hand";src:url(fonts/fondamento-latin-400.woff2) format("woff2");font-display:block}
+@font-face{font-family:"CB Type";src:url(fonts/special-elite-latin-400.woff2) format("woff2");font-display:block}
+html,body{margin:0;height:100%;overflow:hidden;background:#EFEDE6;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0;overflow:hidden;touch-action:none;font-family:"CB Type",monospace;color:#1c2f45}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.shade{position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .8s}
+.shade.on{opacity:1} body.read .shade.on{opacity:.66}
+#fly{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+#hits{position:absolute;inset:0;pointer-events:none}
+#hits button{position:absolute;margin:0;padding:0;border:0;background:none;color:transparent;font-size:1px;overflow:hidden;pointer-events:none;border-radius:4px}
+#hits button:focus-visible{outline:3px solid #C79A4B;outline-offset:2px}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#probe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+/* the feedback button and the way back to the arcade stand on the first page only; at play the corners are the player's */
+body.away .lwfb-fab,body.away [data-corner]{display:none!important}
 </style>
-<meta name="description" content="Crack the swapped letter cipher hiding a short garden verse, with no clock and no way to lose.">
-<link rel="canonical" href="https://lucidwinds.com/satellites/cipher-bloom/">
 <script src="/music-unlocks.js" defer></script>
-<!-- FLEET-FIT dec03 v3: the stage fits the phone. One block, the same in every July family game.
-     On a tall phone the 540 wide stage grows taller instead of leaving bands: the screens fill it,
-     the 540 x 960 play canvas sits in the middle and the room above and below takes the colour of
-     the canvas edge. Text the player reads never lands under 13 px on screen. Remove this block to
-     get the old letterbox back. -->
-<style>#wrap{background:var(--ff-bg,#0b0f0b)!important}#stage{transition:none}</style>
-<script>
-(function(){
-  var DW=540, DH=960, MIN=13, S=1, H=DH, OFF=0, minPx=0, stg=null, own='', fcache={}, smp=null, sctx=null;
-  function vw(){ var v=window.visualViewport; return (v&&v.width)||window.innerWidth||DW; }
-  function vh(){ var v=window.visualViewport; return (v&&v.height)||window.innerHeight||DH; }
-  /* canvas text floor: only canvases inside the stage, never offscreen caches */
-  try{
-    var P=CanvasRenderingContext2D.prototype, d=Object.getOwnPropertyDescriptor(P,'font');
-    if(d&&d.set){ Object.defineProperty(P,'font',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){
-      var cv=this.canvas, f=cv&&cv.__ff; if(f===undefined&&cv&&stg&&cv.isConnected) f=cv.__ff=stg.contains(cv)?1:0;
-      if(minPx>0&&f&&typeof v==='string'){
-        var o=fcache[v]; if(o===undefined){ o=v.replace(/(^|\s)(\d*\.?\d+)px/,function(m,a,n){ n=+n; return a+((n>=6&&n<minPx)?Math.ceil(minPx):n)+'px'; }); fcache[v]=o; }
-        this.__ffc=(o!==v); v=o; } else this.__ffc=false;
-      d.set.call(this,v); }});
-      /* a line the floor made wider than the canvas is squeezed to fit (only lines whose font was raised) */
-      ['fillText','strokeText'].forEach(function(fn){ var f0=P[fn]; P[fn]=function(t,x,y,mw){
-        if(this.__ffc&&mw===undefined){ var W=(this.canvas&&this.canvas.offsetWidth)||DW, a=this.textAlign, av=a==='center'?2*Math.min(x,W-x)-12:((a==='right'||a==='end')?x-6:W-x-6);
-          if(av>40&&this.measureText(t).width>av) return f0.call(this,t,x,y,av); }
-        return f0.apply(this,arguments); }; }); }
-  }catch(e){}
-  var orig=new WeakMap();
-  function floorEl(el,fresh){
-    if(!el||el.nodeType!==1||!stg) return;
-    var tag=el.tagName, has=(tag==='BUTTON'||tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'), c=el.firstChild;
-    for(;!has&&c;c=c.nextSibling){ if(c.nodeType===3&&/\S/.test(c.nodeValue)) has=true; }
-    if(!has) return;
-    var inS=stg.contains(el), k=inS?S:1, o=fresh?undefined:orig.get(el);
-    if(o===undefined){ if(el.style.fontSize&&el.__ffset){ el.style.fontSize=''; } o=parseFloat(getComputedStyle(el).fontSize)||16; orig.set(el,o); }
-    var want=MIN/k;
-    if(o<want-0.01){ el.style.fontSize=Math.ceil(want*2)/2+'px'; el.__ffset=1; }
-    else if(el.__ffset){ el.style.fontSize=''; el.__ffset=0; }
-  }
-  function floorTree(root,fresh){ if(!root||root.nodeType!==1) return; floorEl(root,fresh); var a=root.getElementsByTagName('*'); for(var i=0;i<a.length;i++) floorEl(a[i],fresh); }
-  function apply(){
-    stg=document.getElementById('stage'); if(!stg) return;
-    var w=vw(), h=vh(), oldS=S;
-    if(h/w>DH/DW+0.002){ S=w/DW; H=Math.ceil(h/S); } else { S=h/DH; H=DH; }
-    OFF=Math.floor((H-DH)/2); minPx=MIN/S; fcache={};
-    own='translateZ(0) scale('+S+')';
-    if(stg.style.height!==H+'px') stg.style.height=H+'px';
-    if(stg.style.transform!==own){ stg.style.zoom=''; stg.style.transform=own; }
-    var cs=stg.getElementsByTagName('canvas'), tall=typeof window.FLEET_TALL==='function';
-    for(var i=0;i<cs.length;i++){ var c=cs[i]; c.__ff=1;
-      if(!tall&&c.parentNode===stg&&c.offsetHeight===DH&&getComputedStyle(c).position==='absolute') c.style.top=OFF+'px'; }
-    if(tall){ OFF=0; try{ window.FLEET_TALL(H); }catch(e){} }  /* a game that can draw at any height says so and gets the whole stage */
-    var bg=getComputedStyle(stg).backgroundColor; if(bg&&bg!=='rgba(0, 0, 0, 0)') document.documentElement.style.setProperty('--ff-bg',bg);
-    if(oldS!==S){ orig=new WeakMap(); }
-    floorTree(document.body);
-  }
-  /* the band above and below the canvas takes the colour of the canvas edge (sampled twice a second, only while there is a band) */
-  function sample(){
-    if(!stg||OFF<2||document.hidden) return;
-    var cv=null, cs=stg.children; for(var i=0;i<cs.length;i++){ if(cs[i].tagName==='CANVAS'&&cs[i].offsetHeight===DH){ cv=cs[i]; break; } }
-    if(!cv||!cv.width) return;
-    try{
-      if(!smp){ smp=document.createElement('canvas'); smp.width=1; smp.height=2; sctx=smp.getContext('2d',{willReadFrequently:true}); }
-      var r=Math.max(1,Math.round(cv.height/DH*6));
-      sctx.drawImage(cv,0,0,cv.width,r,0,0,1,1); sctx.drawImage(cv,0,cv.height-r,cv.width,r,0,1,1,1);
-      var p=sctx.getImageData(0,0,1,2).data;
-      var t='rgb('+p[0]+','+p[1]+','+p[2]+')', b='rgb('+p[4]+','+p[5]+','+p[6]+')';
-      if(p[3]>200&&p[7]>200) stg.style.background='linear-gradient(to bottom,'+t+' 0,'+t+' 50%,'+b+' 50%,'+b+' 100%)';
-    }catch(e){}
-  }
-  var pend=0, q=[];
-  function later(n,fresh){ if(fresh) n.__fffresh=1; q.push(n); if(!pend){ pend=setTimeout(function(){ pend=0; var a=q; q=[]; for(var i=0;i<a.length;i++){ var f=a[i].__fffresh; a[i].__fffresh=0; floorTree(a[i],f); } },60); } }
-  function start(){
-    apply();
-    stg&&new MutationObserver(function(){ if(stg.style.transform!==own||stg.style.height!==H+'px') apply(); }).observe(stg,{attributes:true,attributeFilter:['style']});
-    new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i];
-      if(m.type==='attributes') later(m.target,1);
-      else { if(m.target.nodeType===1) floorEl(m.target); for(var j=0;j<m.addedNodes.length;j++){ var n=m.addedNodes[j]; if(n.nodeType===1) later(n); else if(n.parentNode) floorEl(n.parentNode); } } } })
-      .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-    window.addEventListener('resize',apply);
-    if(window.visualViewport) window.visualViewport.addEventListener('resize',apply);
-    setInterval(sample,500);
-    window.FLEET_FIT={S:function(){return S;},H:function(){return H;},OFF:function(){return OFF;},apply:apply};
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
-})();
-</script>
-<!-- /FLEET-FIT -->
 </head>
 <body>
-<h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">Cipher Bloom</h1>
-<div id="wrap"><div id="stage">
-  <canvas id="game" width="540" height="960"></canvas>
-
-  <div class="screen center on" id="s-title"><div class="pad center" style="justify-content:center"><div style="flex:1 1 0"></div>
-    <div style="margin-top:14px" class="title-word">Cipher Bloom</div>
-    <div class="title-sub">Decode the Garden</div>
-    <div class="ribbon">A hidden verse waits under scrambled letters. Crack the cipher, and the poem blooms into a keepsake.</div>
-    <div class="stack" style="margin-top:22px">
-      <button class="btn primary" id="b-play" onclick="startGame('garden')">Play</button>
-      <button class="btn" id="b-daily" onclick="startGame('daily')">Daily Cipher</button>
-      <div class="row">
-        <button class="btn sm" onclick="startGame('race')">Sun Race</button>
-        <button class="btn sm" onclick="startGame('zen')">Zen Reading</button>
-      </div>
-      <div class="row">
-        <button class="btn sm ghost" onclick="show('s-gallery');renderGallery()">Gallery</button>
-        <button class="btn sm ghost" onclick="show('s-ward');renderWard()">Wardrobe</button>
-      </div>
-      <div class="row">
-        <button class="btn sm ghost" id="b-how" onclick="show('s-how')">How to Play</button>
-        <button class="btn sm ghost" onclick="show('s-set')">Settings</button>
-      </div>
-    </div>
-    <div style="flex:1 1 0"></div><div class="foot">Sky Wolf Studio &middot; Lucid Winds</div>
-  </div></div>
-
-  <div class="screen" id="s-how"><div class="pad">
-    <h2 class="sc-h">How to Play</h2>
-    <div class="helprow"><div class="hi">1</div><div>Each letter of a short verse was swapped for another. Tap a scrambled letter to select it everywhere.</div></div>
-    <div class="helprow"><div class="hi">2</div><div>Tap a letter on the keyboard to guess what it really is. Your guess fills every matching spot at once.</div></div>
-    <div class="helprow"><div class="hi">3</div><div>The little bar under a letter shows how often it appears. Common letters are usually E, T, A, O.</div></div>
-    <div class="helprow"><div class="hi">4</div><div>Stuck? Spend Dew to reveal one true letter. Tap Check to gently flag wrong guesses. There is no way to lose.</div></div>
-    <div class="helprow"><div class="hi">5</div><div>Crack the verse and its plant blooms into your Gallery, with a splash of Dew and Sunbeams.</div></div>
-    <div class="stack" style="margin-top:14px"><button class="btn" onclick="show('s-title')">Back</button></div>
-  </div></div>
-
-  <div class="screen" id="s-set"><div class="pad">
-    <h2 class="sc-h">Settings</h2>
-    <div class="settingline"><span>Sound</span><div class="toggle" id="tg-sound" onclick="tog('sound')"><b></b></div></div>
-    <div class="settingline"><span>Haptics</span><div class="toggle" id="tg-haptic" onclick="tog('haptic')"><b></b></div></div>
-    <div class="settingline"><span>Frequency bars</span><div class="toggle" id="tg-freq" onclick="tog('freq')"><b></b></div></div>
-    <div class="settingline"><span>Difficulty</span><span id="diff-lab" class="hl" onclick="cycleDiff()" style="cursor:pointer">Standard</span></div>
-    <div class="mode-note" style="text-align:center;max-width:430px;margin:0 auto">Tap difficulty to cycle: Gentle (vowels given) &middot; Standard &middot; Master (nothing given). Zen mode is always gentle with free hints.</div>
-    <div class="stack" style="margin-top:16px"><button class="btn" onclick="show('s-title')">Back</button></div>
-  </div></div>
-
-  <div class="screen" id="s-ward"><div class="pad">
-    <h2 class="sc-h">Wardrobe</h2>
-    <div class="mode-note" style="text-align:center;margin-bottom:10px">Paper and ink, earned by decoding. <span id="ward-dew" class="hl"></span></div>
-    <div class="wardwrap" id="ward-grid"></div>
-    <div class="stack" style="margin-top:16px"><button class="btn" onclick="show('s-title')">Back</button></div>
-  </div></div>
-
-  <div class="screen" id="s-gallery"><div class="pad">
-    <h2 class="sc-h">Decoded Gallery</h2>
-    <div class="mode-note" id="gal-sub" style="text-align:center;margin-bottom:10px"></div>
-    <div class="grovewrap" id="gal-grid"></div>
-    <div class="stack" style="margin-top:16px"><button class="btn" onclick="show('s-title')">Back</button></div>
-  </div></div>
-
-  <div class="screen" id="s-play">
-    <div id="pl-top">
-      <div class="iconbtn" onclick="quitPlay()">&#8249;</div>
-      <div style="text-align:center"><div class="pchip" id="pl-dew">Dew 0</div><div class="pmode" id="pl-mode"></div></div>
-      <div class="iconbtn" onclick="doCheck()">&#10003;</div>
-    </div>
-    <div id="paper"></div>
-    <div id="pl-bar"><span id="pl-count">0/0</span><div class="prog"><b id="pl-prog"></b></div><span id="pl-timer"></span></div>
-    <div id="kbd"></div>
-  </div>
-
-  <div class="screen center" id="s-go"><div class="pad center">
-    <div class="go-lab" id="go-lab">Decoded</div>
-    <canvas id="go-plant" width="150" height="150" style="margin:8px auto"></canvas>
-    <div class="verse-poem" id="go-verse"></div>
-    <div class="sun-earn" id="go-earn"></div>
-    <div id="go-pills"></div>
-    <div class="stack" style="margin-top:20px">
-      <button class="btn primary" id="go-again" onclick="nextVerse()">Next Verse</button>
-      <button class="btn sm ghost" onclick="show('s-gallery');renderGallery()">Gallery</button>
-      <button class="btn sm ghost" onclick="show('s-title')">Menu</button>
-    </div>
-  </div></div>
-
-</div></div>
+<div id="probe"></div>
+<div id="wrap">
+  <canvas id="cv" role="img" aria-label="Cipher Bloom, a sun print on a garden table"></canvas>
+  <img class="shade" id="sh2" alt=""><img class="shade" id="sh1" alt="">
+  <canvas id="fly" width="1" height="1" aria-hidden="true"></canvas>
+  <div id="hits"></div>
+  <div id="say" aria-live="polite"></div>
+</div>
 <script>
-/* ================= Cipher Bloom — Cryptogram remake =================
-   Self-contained ES5 satellite. Decode a scrambled botanical verse.
-   NOTE: in the full Lucid Winds app these verses would come from the real
-   getHaiku engine and the reveal would render through the plant SVG engine
-   (aspirational cross-app). This satellite ships its own verse bank + a small
-   canvas keepsake so it is fully standalone. */
+"use strict";
+/* ================= Cipher Bloom: a sun print on a garden table =================
+   ES5, one page. The place is baked pictures (tools/bake, art/); this script lays the verse on the sheet,
+   develops the print as the verse is read, washes it, and keeps the prints in a book.
+   Prussian blue is made by sunlight; the letters and the plant are the paper left white. */
 var $=function(id){return document.getElementById(id);};
 var TEST=/[?&]cbtest=1/.test(location.search);
-var VW=540, VH=960;
+/* kept for other scripts that may look for them; this page lays itself out for the real screen */
+window.FLEET_FIT=window.FLEET_FIT||{own:true}; window.FLEET_TALL=window.FLEET_TALL||{own:true}; window.FLEET_PLAY=window.FLEET_PLAY||{own:true};
 
-/* ---------- stage fit: scale the fixed 540x960 stage to the viewport ---------- */
-/* ⛔ MEASURE visualViewport, NEVER innerHeight. Jessie: "Cipher Bloom off-screen."
-   On a real phone innerHeight reports the height INCLUDING the strip behind the
-   collapsing URL bar, so scaling off it makes the stage bigger than the area the
-   player can actually see, and the bottom of the board walks off the screen.
-   visualViewport reports what is genuinely visible. Headless browsers have no URL
-   bar, which is why this never reproduced in testing and only Jessie saw it. */
-function fitStage(){
-  var vv = window.visualViewport;
-  var iw = (vv && vv.width)  || window.innerWidth  || 540;
-  var ih = (vv && vv.height) || window.innerHeight || 960;
-  var s = Math.min(iw/VW, ih/VH);
-  $('stage').style.transform='translateZ(0) scale('+s+')';
+/* sounds: ZzFX, MIT, Frank Force; the licence stands beside the game in LICENSES.txt */
+/* zz.js: small made sounds for a one-file game. The sound maker is ZzFX Micro v1.4.0, MIT License, Copyright (c) 2019 Frank Force
+   (github.com/KilledByAPixel/ZzFX, commit 7e0cd48; LICENSE beside this file: keep this note in the game). Changed for this studio
+   (29 Dec 2026): it opens no sound engine of its own (the original does so while the page loads, before a touch), it plays through
+   the GAME'S engine and volume, and every sound is made once and kept, so a hit costs nothing.
+   var Z = ZZ(function(){ return actx; }, function(){ return masterGain; });       // the game's own context and its own volume node
+   Z.def('pock', [1.2,0,190,.001,.01,.06,0,1.6,-6,0,0,0,0,.3], 4);                 // name, 20 ZzFX numbers, how many varied copies
+   Z.play('pock', {vol:.9, rate:1.05, pan:-.2});                                   // rate up a little on a streak; pan early left, late right
+   The 20 numbers: volume, randomness, frequency, attack, sustain, release, shape (0 sine 1 triangle 2 saw 3 tan 4 noise 5 square),
+   shapeCurve, slide, deltaSlide, pitchJump, pitchJumpTime, repeatTime, noise, modulation, bitCrush, delay, sustainVolume, decay,
+   tremolo, filter (minus = low pass). Good for ticks, pocks, thuds, coins, scrapes; NOT for voices, engines or anything his own
+   songs or a recorded sound already does well. Check loudness with kit/sfx-meter or kit/ears; he judges the sound on his phone. */
+function ZZ(getCtx, getOut) {
+  var bank = {};
+  function make(p) {
+    var d = [1, .05, 220, 0, 0, .1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], q = d.map(function (v, i) { return p[i] == null ? v : p[i]; });
+    var R = 44100, PI2 = Math.PI * 2, abs = Math.abs, sign = function (v) { return v < 0 ? -1 : 1; };
+    var volume = q[0] * .3, shape = q[6], curve = q[7], slide = q[8] * 500 * PI2 / R / R, startSlide = slide;
+    var freq = q[2] * (1 + q[1] * 2 * Math.random() - q[1]) * PI2 / R, startFreq = freq;
+    var attack = q[3] * R + 9, sustain = q[4] * R, release = q[5] * R, dSlide = q[9] * 500 * PI2 / Math.pow(R, 3);
+    var pj = q[10] * PI2 / R, pjT = q[11] * R, rep = q[12] * R | 0, noise = q[13], mod = q[14] * PI2 / R, crushN = q[15] * 100 | 0;
+    var delay = q[16] * R, susV = q[17], decay = q[18] * R, trem = q[19], filter = q[20];
+    var w = PI2 * abs(filter) * 2 / R, cos = Math.cos(w), al = Math.sin(w) / 4, a0 = 1 + al, a1 = -2 * cos / a0, a2 = (1 - al) / a0;
+    var b0 = (1 + sign(filter) * cos) / 2 / a0, b1 = -(sign(filter) + cos) / a0, x2 = 0, x1 = 0, y2 = 0, y1 = 0, s = 0, t = 0, m = 0, r = 0, crush = 0, jump = 1;
+    var n = attack + decay + sustain + release + delay | 0, b = new Float32Array(n), i, f, y;
+    for (i = 0; i < n; b[i++] = s * volume) {
+      if (!crushN || !(++crush % crushN)) {
+        s = shape ? shape > 1 ? shape > 2 ? shape > 3 ? shape > 4 ? (t / PI2 % 1 < curve / 2) * 2 - 1 : Math.sin(t * t * t) : Math.max(Math.min(Math.tan(t), 1), -1)
+          : 1 - (2 * t / PI2 % 2 + 2) % 2 : 1 - 4 * abs(Math.round(t / PI2) - t / PI2) : Math.sin(t);
+        s = (rep ? 1 - trem + trem * Math.sin(PI2 * i / rep) : 1) * (shape > 4 ? s : sign(s) * Math.pow(abs(s), curve)) *
+          (i < attack ? i / attack : i < attack + decay ? 1 - (i - attack) / decay * (1 - susV) : i < attack + decay + sustain ? susV : i < n - delay ? (n - i - delay) / release * susV : 0);
+        if (delay) s = s / 2 + (delay > i ? 0 : (i < n - delay ? 1 : (n - i) / delay) * b[i - delay | 0] / 2 / volume);
+        if (filter) { y = b0 * s + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = s; y2 = y1; y1 = y; s = y; }
+      }
+      slide += dSlide; freq += slide; f = freq * Math.cos(mod * m++); t += f + f * noise * (i * i * PI2 % 2 - 1);
+      if (jump && ++jump > pjT) { freq += pj; startFreq += pj; jump = 0; }
+      if (rep && !(++r % rep)) { freq = startFreq; slide = startSlide; jump = jump || 1; }
+    }
+    return b;
+  }
+  return {
+    make: make, bank: bank,
+    def: function (name, p, copies) { var k = [], i; for (i = 0; i < (copies || 1); i++) k.push(make(p)); bank[name] = { raw: k, buf: [], last: -1 }; },
+    play: function (name, o) {
+      var c = getCtx(), e = bank[name], i, src, g, node; if (!c || !e || c.state === 'suspended') return null; o = o || {};
+      i = Math.random() * e.raw.length | 0; if (i === e.last && e.raw.length > 1) i = (i + 1) % e.raw.length; e.last = i;
+      if (!e.buf[i]) { e.buf[i] = c.createBuffer(1, e.raw[i].length, 44100); e.buf[i].getChannelData(0).set(e.raw[i]); }
+      src = c.createBufferSource(); src.buffer = e.buf[i]; src.playbackRate.value = o.rate || 1;
+      g = c.createGain(); g.gain.value = o.vol == null ? 1 : o.vol; src.connect(g); node = g;
+      if (o.pan && c.createStereoPanner) { node = c.createStereoPanner(); node.pan.value = o.pan; g.connect(node); }
+      node.connect(getOut ? getOut() : c.destination); src.start(o.at || 0); return src;
+    }
+  };
 }
-window.addEventListener('resize',fitStage);
-window.addEventListener('orientationchange',function(){ setTimeout(fitStage,200); });
-// The URL bar sliding away fires visualViewport events, not window resize.
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', fitStage);
-  window.visualViewport.addEventListener('scroll', fitStage);
-}
-fitStage();
-
-/* ---------- storage + settings ---------- */
+if (typeof module !== 'undefined') module.exports = ZZ;
+/* reel-ft.js: the two things every finished look must leave for the owner's ear and phone, as one small drop-in for a single page game.
+   No frameworks, ES5, nothing saved, off until asked for.
+   1. SOUND REEL: plays every sound once, in order, each named on screen.
+        var reel=LWReel({ list:[["A gate",function(){SFX.gate();}], ["A crash",function(){SFX.crash();}]],   // [name, play]
+                          label:function(text){ el.textContent=text; },      // where the name is shown (a line in Settings)
+                          done:function(){ ... }, gap:1400, soundOn:function(){ return !!P.set.sound; } });
+        button.onclick=function(){ reel.on()?reel.stop():reel.play(); };
+      Call reel.stop() when the screen is left. Give a looping sound its own stop inside its play function (a setTimeout).
+   2. FRAME TIME: milliseconds a frame, the mean and the worst of the last second, in a small quiet line.
+        var ft=LWFrameTime({ parent:document.getElementById("app"), on:/[?&]ft=1/.test(location.search) });
+        // first line of the game's own requestAnimationFrame callback:  ft.tick(t);
+        switchEl.onclick=function(){ ft.set(!ft.on()); };
+      It only reads the clock the game already gets; it never says a game is fast. */
+function LWReel(o){ var on=false,i=0,tm=0;
+  function step(){ if(!on) return; var it=o.list[i]; if(!it){ stop(); if(o.done) o.done(); return; }
+    if(o.label) o.label((i+1)+" of "+o.list.length+": "+it[0]); try{ it[1](); }catch(e){} i++; tm=setTimeout(step,o.gap||1400); }
+  function stop(){ on=false; clearTimeout(tm); }
+  return { on:function(){ return on; }, stop:stop,
+    play:function(){ if(o.soundOn&&!o.soundOn()){ if(o.label) o.label("Sound is off. Switch it on first"); return false; } on=true; i=0; step(); return true; } }; }
+function LWFrameTime(o){ var on=!!o.on,el=null,n=0,sum=0,max=0,at=0,last=0;
+  function show(){ if(!el){ el=document.createElement("div"); el.setAttribute("aria-hidden","true");
+      el.style.cssText="position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);z-index:30;pointer-events:none;font:600 0.7rem system-ui,sans-serif;color:#fff6dc;background:rgba(20,30,10,.62);padding:3px 9px;border-radius:6px;white-space:nowrap;"+(o.css||"");
+      (o.parent||document.body).appendChild(el); } el.style.display=on?"block":"none"; n=0; sum=0; max=0; last=0; }
+  return { on:function(){ return on; }, set:function(v){ on=!!v; show(); },
+    tick:function(t){ if(!on) return; if(!el) show(); if(last){ var d=t-last; n++; sum+=d; if(d>max) max=d; } last=t;
+      if(t-at>1000&&n){ el.textContent=(sum/n).toFixed(1)+" ms a frame, worst "+max.toFixed(0); at=t; n=0; sum=0; max=0; } } }; }
+// wet-edge.js: a flat shape on its own square clear canvas becomes wet paint: soft uneven edge, pooled darker line, faint stain.
+//   wetEdge(canvas, rimColour, fineLine)   then draw hair marks on top, then lay the canvas on the page with multiply.
+// Taken from Bloom Wheel, 28 Dec 2026. ES5, no libraries. Faults it already cures: stair steps (six shifted copies), blur (five lays), patchy thin strokes (core laid whole).
+(function(){var E={mk:function(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c}};
+    var WT=null;
+    function wetKit(){
+      var N=360,g=E.mk(N,N),x=g.getContext('2d'),i,a=7;function rn(){a=(a*16807)%2147483647;return a/2147483647}
+      for(i=0;i<1500;i++){var qr=2.2+rn()*rn()*9;x.globalAlpha=0.22+0.3*rn();x.beginPath();x.arc(rn()*N,rn()*N,qr,0,7);x.fill()}
+      WT={N:N,M:240,L:90,D:540,grain:g,a:E.mk(N,N),b:E.mk(240,240),c:E.mk(90,90),d:E.mk(540,540)};
+    }
+    function wipe(x,w){x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.imageSmoothingEnabled=true;try{x.imageSmoothingQuality='high'}catch(e){}x.clearRect(0,0,w,w)}
+    E.wet=function(cv,rim,fine){
+      if(!WT)wetKit();var n=cv.width,N=WT.N,M=WT.M,L=WT.L,x=cv.getContext('2d'),a=WT.a.getContext('2d'),b=WT.b.getContext('2d'),c=WT.c.getContext('2d'),d=WT.d.getContext('2d'),Q=WT.D,i;
+      wipe(a,N);a.drawImage(cv,0,0,N,N);
+      wipe(c,L);c.drawImage(WT.a,0,0,L,L);
+      x.save();x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=true;
+      if(!fine){
+        a.globalCompositeOperation='destination-out';a.globalAlpha=0.62;a.drawImage(WT.grain,0,0);
+        // the unevenness is the edge's alone: the stroke's middle is laid whole again
+        c.globalCompositeOperation='destination-in';c.drawImage(WT.c,0,0);c.drawImage(WT.c,0,0);a.globalCompositeOperation='source-over';a.globalAlpha=1;a.drawImage(WT.c,0,0,N,N);
+        wipe(c,L);c.drawImage(cv,0,0,L,L);
+        wipe(b,M);b.drawImage(WT.a,0,0,M,M);b.globalCompositeOperation='destination-in';b.drawImage(WT.b,0,0);
+        // enlarged as the mean of six copies set round a small circle, so the soft edge has no steps in it
+        wipe(d,Q);for(i=0;i<6;i++){d.globalAlpha=1/(i+1);d.drawImage(WT.b,Math.cos(i*Math.PI/3)*2,Math.sin(i*Math.PI/3)*2,Q,Q)}
+        x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,n,n);
+        for(i=0;i<5;i++)x.drawImage(WT.d,0,0,n,n);
+        // where it dries it leaves a darker line just inside the edge
+        wipe(a,N);for(i=0;i<3;i++)a.drawImage(WT.d,0,0,N,N);
+        a.globalCompositeOperation='destination-out';c.globalCompositeOperation='destination-in';c.drawImage(WT.c,0,0);c.drawImage(WT.c,0,0);a.drawImage(WT.c,0,0,N,N);a.drawImage(WT.c,0,0,N,N);
+        a.globalCompositeOperation='source-in';a.fillStyle=rim;a.fillRect(0,0,N,N);
+        x.globalCompositeOperation='source-atop';x.globalAlpha=0.6;x.drawImage(WT.a,0,0,n,n);
+        wipe(c,L);c.drawImage(WT.d,0,0,L,L);
+      }
+      x.globalCompositeOperation='destination-over';x.globalAlpha=0.2;x.drawImage(WT.c,0,0,n,n);
+      x.restore();
+    };
+window.wetEdge=E.wet;})();
 var LS={ get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}}, set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}} };
 var SET={ sound:true, haptic:true, freq:true, diff:1 };
 (function(){ try{ var s=JSON.parse(LS.get('cb_set')||'{}'); ['sound','haptic','freq'].forEach(function(k){ if(typeof s[k]==='boolean')SET[k]=s[k]; }); if(typeof s.diff==='number')SET.diff=s.diff; }catch(e){} })();
@@ -459,63 +277,223 @@ function makeCipher(rng){
   return {enc:enc, dec:dec};
 }
 
-/* ---------- audio ---------- */
-var AC=null;
-function ac(){ if(!SET.sound)return null; try{ if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended')AC.resume(); }catch(e){AC=null;} return AC; }
-function beep(f,d,g,type){ var c=ac(); if(!c)return; try{ var o=c.createOscillator(), gn=c.createGain(); o.type=type||'sine'; o.frequency.value=f; gn.gain.value=g||0.05; o.connect(gn); gn.connect(c.destination); o.start(); gn.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+(d||0.12)); o.stop(c.currentTime+(d||0.12)+0.02); }catch(e){} }
+/* ---------- twenty more verses, for Garden of Verses and Zen Reading only.
+   The Daily Cipher and Sun Race go on drawing from the first 34 (POEMS), so no phone's daily changes. ---------- */
+var MORE_VERSES=[
+"a bee on the bean","now two bees on the one bean","the bean nods to both",
+"a wren on the fence","one straw longer than her wings","she tries the door twice",
+"steam lifts from the beds","a slug has signed the lettuce","in looping silver",
+"noon on the tin shed","the lizard lifts one hot foot","then lifts the other",
+"the watering can","left out since early april","a toad has moved in",
+"peas climb the old net","each thin green hand finds a string","and will not let go",
+"laundry on the line","a bee walks up the blue sleeve","looking for flowers",
+"the bean poles are bare","two sparrows have the top one","one waits on the gate",
+"cut grass on my boots","all the way up the back stairs","the lawn has come in",
+"dandelion clock","the small girl counts to seven","the last seed stays put",
+"a ladder still leans","in the tree with no more plums","starlings have the top",
+"the scarecrow is new","by noon a crow has his hat","and most of his straw",
+"ripe figs on the wall","the ant road runs up one side","and down the other",
+"onions on a string","the kitchen window turns gold","one skin at a time",
+"the hose has a leak","a blackbird stands in the spray","and shuts both his eyes",
+"snow on the bird bath","a row of three toed tracks leads","to the kitchen step",
+"late sun through the leeks","the shadow of the fork grows","as long as the bed",
+"a pot with a crack","the thyme has found the way out","and gone down the step",
+"jam cools on the sill","three wasps walk around the rim","heads down like doctors",
+"the gate needs new paint","the rose has covered for it","since the first warm week"
+];
+/* ---------- plain, true garden sentences, each one thought cut in three lines, so that a reader who has half of it
+   can guess the rest. Since 1 January 2027 every way of playing draws from these. The verses above stay for the books they
+   are already in, and for the daily of the days before: never move or change a line of them, a save finds its print by its place. ---------- */
+var PLAIN_VERSES=[
+"the bee sees the rose","the rose is open","so the bee goes in",
+"water the beans at dawn","before the sun is strong","and they will climb all day",
+"plant the seeds in spring","when the soil is warm","and keep the birds away",
+"pick the peas when they are","fat and green and sweet","and more will grow",
+"a worm makes good soil","so leave it in the ground","and let it work",
+"cut the dead roses off","and the bush will make","new ones all summer",
+"put the tomato plants","where the sun is best","and tie them to a stick",
+"the carrot grows down","so give it deep soft soil","with no stones in the way",
+"pull the weeds after rain","when the ground is wet","and the roots lift out whole",
+"give the birds some water","and they will come back","to eat the slugs for you",
+"snails come out at night","to eat the young leaves","so look with a lamp",
+"a toad is a good friend","it sleeps under a pot","and eats slugs all night",
+"leave the apple alone","until it comes away","with one small turn",
+"put the old leaves in a heap","and in a year or two","you will have good soil",
+"a young sunflower turns","to follow the sun","from morning to night",
+"plant the garlic in autumn","and let it sleep all winter","then dig it up in summer",
+"mint will take over","if it grows in a bed","so keep it in a pot",
+"a bee carries the dust","from flower to flower","and that is how fruit starts",
+"water the roots","not the leaves","and do it in the morning",
+"an onion is ready","when its green top falls over","so leave it to dry in the sun",
+"the strawberry sends out","long arms over the ground","and each can be a new plant",
+"cover the young plants","when the night is cold","and lift it off by day",
+"a ladybug eats","the small green flies","that harm the roses",
+"let one lettuce flower","and save its seeds","to plant again next year",
+"dig up the potatoes","when the leaves turn brown","and store them in the dark",
+"the pond needs a stone","that comes out of the water","so the frogs can climb out",
+"hang up some seeds","when the snow comes","and the small birds will eat",
+"pumpkins need room","so give them a corner","and a lot of water",
+"do not dig wet soil","or it will set hard","wait for a dry day",
+"a butterfly starts","as a caterpillar","so leave it some leaves",
+"the ivy on the wall","feeds the last bees of the year","when nothing else is open",
+"put straw under the fruit","to keep it off the ground","and it will stay clean",
+"a new tree needs water","all through its first summer","then it can look after itself",
+"sow a few seeds each week","and you will have salad","from spring until autumn",
+"the nut you find in spring","was hidden by a squirrel","who forgot where it was",
+"a spider web by the door","means fewer flies in the house","so leave it there",
+"cut the grass less often","and small flowers will come up","for the bees to visit",
+"when the leaves go yellow","the plant may have had","too much water",
+"the herbs by the kitchen","are the ones you will use","so plant them near the door",
+"sharp shears make a clean cut","and a clean cut heals","so look after your tools",
+"turn the pot each week","so the plant grows straight","and not toward the window",
+"rain water is best","so stand a barrel","under the edge of the roof",
+"bulbs go in the ground","before the first frost","and flower in spring",
+"a hen will scratch the beds","and eat the seeds","so shut the garden gate",
+"wait for a blackberry","to go from red to black","or it will taste sour",
+"rub a leaf of mint","between your fingers","and smell it all morning",
+"a hedgehog wants a hole","at the foot of the fence","to go from garden to garden",
+"leave the seed heads","on the plants in winter","for the hungry birds"
+];
+var ALLPOEMS=POEMS.slice(), PLAIN=[];
+(function(){ var i; for(i=0;i+2<MORE_VERSES.length;i+=3){ ALLPOEMS.push([MORE_VERSES[i],MORE_VERSES[i+1],MORE_VERSES[i+2]]); } for(i=0;i+2<PLAIN_VERSES.length;i+=3){ PLAIN.push([PLAIN_VERSES[i],PLAIN_VERSES[i+1],PLAIN_VERSES[i+2]]); } })();
+var ARTS=ALLPOEMS.length; /* 54 verses with a print of their own; the plain ones take the same prints from the first on */
+ALLPOEMS=ALLPOEMS.concat(PLAIN);
+var FIRST_IDX=ARTS; /* the bee and the rose: eleven letters, four of them given to a new player */
+var PLAIN_DAY=20819; /* 1 January 2027: from this day on the daily is a plain verse too */
+
+/* ================= sound ================= */
+var AC=null, OUT=null;
+function ac(){ if(!SET.sound)return null; try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); OUT=AC.createGain(); OUT.gain.value=.55; OUT.connect(AC.destination); } if(AC.state==='suspended')AC.resume(); }catch(e){AC=null;} return AC; }
+var Z=ZZ(function(){return AC;},function(){return OUT;});
+/* volume, randomness, frequency, attack, sustain, release, shape, curve, slide, dslide, jump, jumpT, repeat, noise, mod, crush, delay, sustainVol, decay, tremolo, filter */
+Z.def('pick',[.5,.04,520,.001,.004,.05,0,1.6,-9,0,0,0,0,.6,0,0,0,.6,.01,0,-2600],3);
+Z.def('place',[.8,.04,176,.001,.012,.09,0,1.7,-3,0,0,0,0,1.1,0,0,0,.6,.03,0,-1500],4);
+Z.def('lift',[.5,.05,250,.004,.02,.09,0,1.2,5,0,0,0,0,1.6,0,0,0,.5,.02,0,-1900],3);
+Z.def('undo',[.5,.04,300,.004,.03,.08,0,1.3,-5,0,0,0,0,1.4,0,0,0,.5,.03,0,-1700],2);
+Z.def('clash',[.55,.02,196,.004,.05,.18,1,1.2,0,0,-24,.07,0,.2,0,0,0,.6,.06,0,-1200],2);
+Z.def('chime',[.5,.0,784,.003,.05,.55,0,1,0,0,0,0,0,0,0,0,.09,.45,.12],1);
+Z.def('hint',[.5,0,988,.004,.05,.5,0,1,0,0,247,.09,0,0,0,0,.08,.5,.1],1);
+Z.def('soft',[.4,.02,392,.004,.03,.22,0,1,0,0,0,0,0,.1,0,0,0,.5,.06,0,-1600],2);
+Z.def('card',[.6,.08,120,.001,.01,.06,4,1.4,0,0,0,0,0,0,0,0,0,.5,.02,0,-2100],4);
+Z.def('page',[.5,.08,210,.05,.08,.16,4,.9,2,0,0,0,0,0,0,0,0,.6,.06,0,-3000],3);
+Z.def('splash',[.9,.05,90,.01,.12,.42,4,1.2,-1,0,0,0,0,0,0,0,.05,.5,.14,.1,-1500],2);
+Z.def('bird',[.16,.05,2600,.01,.03,.05,0,1,18,0,420,.03,.06,0,0,0,0,.5,.03],4);
+function snd(n,o){ if(ac())Z.play(n,o||{}); }
+function pour(len){ /* the wash running off: filtered noise that opens and closes */
+  var c=ac(); if(!c)return; try{ var n=Math.floor(c.sampleRate*len), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0), i, l=0; for(i=0;i<n;i++){ l=l*.86+(Math.random()*2-1)*.14; d[i]=l*2.4*(.7+.3*Math.sin(i/c.sampleRate*31+Math.sin(i/c.sampleRate*7)*3)); }
+    var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), t=c.currentTime; s.buffer=b; f.type='bandpass'; f.Q.value=.7; f.frequency.setValueAtTime(500,t); f.frequency.linearRampToValueAtTime(2100,t+len*.4); f.frequency.linearRampToValueAtTime(800,t+len); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.34,t+len*.18); g.gain.linearRampToValueAtTime(.0001,t+len); s.connect(f); f.connect(g); g.connect(OUT); s.start(); }catch(e){} }
+function chord(){ var r=[1,1.25,1.5,2,2.52], i; for(i=0;i<r.length;i++)snd('chime',{rate:r[i]*.75,vol:.7,at:i*.075}); }
+var SOUNDS=[['Touch a letter',function(){snd('pick');}],['Place a letter',function(){snd('place');}],['Lift a letter',function(){snd('lift');}],['Undo',function(){snd('undo');}],['Same letter twice',function(){snd('clash');}],['A word reads true',function(){snd('chime');}],['Hint',function(){snd('hint');}],['Check',function(){snd('soft');}],['A label',function(){snd('card');}],['A page of the book',function(){snd('page');}],['Sheet into the water',function(){snd('splash');}],['The wash runs off',function(){pour(1.3);}],['Verse solved',chord],['Bird in the garden',function(){snd('bird');}]];
 function haptic(ms){ if(SET.haptic&&navigator.vibrate){ try{ navigator.vibrate(ms||8); }catch(e){} } }
 
+/* ================= pictures ================= */
+var IMG={}, dirty=true;
+function im(n){ var q=IMG[n]; if(!q){ q=IMG[n]=new Image(); q.decoding='async'; q.onload=function(){ q.ok=true; dirty=true; PCACHE={}; }; q.src='art/'+n+'.webp'; } return q.ok?q:null; }
+function mk(w,h){ var c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h)); return c; }
+var SHEETCOL=['#C3CB86','#C8C27C','#F0A592','#D6C65E','#7F9A5E']; /* the wash alone, for the blink before a sheet's picture lands */
+var KINDS=['linen','birch','petal','gilt','slate'];
+var DEEPS=['#12406E','#143C64','#33386F','#0F3C66','#0C2A4C'];
+/* the wardrobe inks: dark on the green wash, and the tint the letters keep when the sheet turns blue */
+var TINT=['#F6FAF8','#D6F2B8','#BCE5FF','#FFCEDA'], INKDARK=['#2a241a','#214510','#103a5e','#741430'];
+var PLANTS=['Fern','Poppy','Dandelion','Honesty','Ginkgo','Wild carrot','Sweet pea','Seaweed','Hop','Clematis','Oak','Thistle','Quaking grass','Bluebell'];
+function plantOf(i){ if(i>=ARTS)i=(i-ARTS)%ARTS; return PLANTS[(i*5+(i/14|0)*3)%14]; }
+var SEEDIDX={}; (function(){ for(var i=0;i<ALLPOEMS.length;i++)SEEDIDX[hashStr(ALLPOEMS[i].join('|'))]=i; })();
+function printOf(b){ var i=SEEDIDX[b.s]; return i===undefined?((b.s>>>0)%ARTS):i; }
+function pr2(i){ if(i>=ARTS)i=(i-ARTS)%ARTS; return 'prints/print-'+('0'+i).slice(-2); }
+
+/* ================= the screen ================= */
+var cv=$('cv'), X=cv.getContext('2d'), W=0,H=0,U=1,DPR=1,DW=412,DH=915,SIDE=false,SA={t:0,r:0,b:0,l:0}, OX=0, WASHW='#C9CF9A';
+var HAND='"CB Hand"', TYPE='"CB Type"';
+function resize(){
+  var vv=window.visualViewport, w=Math.round((vv&&vv.width)||innerWidth), h=Math.round((vv&&vv.height)||innerHeight), p=getComputedStyle($('probe'));
+  W=w;H=h; SIDE=w>h; U=SIDE?Math.min(h/412,w/800):Math.min(w/412,h/700); DPR=Math.min(window.devicePixelRatio||1,2.6); if(w*h*DPR*DPR>4.2e6)DPR=Math.sqrt(4.2e6/(w*h));
+  DW=w/U;DH=h/U; OX=(DW-412)/2; SA.t=(parseFloat(p.paddingTop)||0)/U; SA.b=(parseFloat(p.paddingBottom)||0)/U; SA.l=(parseFloat(p.paddingLeft)||0)/U; SA.r=(parseFloat(p.paddingRight)||0)/U;
+  cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR); $('wrap').style.width=w+'px'; $('wrap').style.height=h+'px'; PCACHE={}; RC=null; MASK=null; layoutPlay(); shadeSize(); dirty=true;
+}
+function txt(c,s,x,y,size,font,col,al,sp){ c.font=size+'px '+font+(font===HAND?',Georgia,serif':',monospace'); c.fillStyle=col; c.textAlign=al||'center'; c.textBaseline='alphabetic'; try{ c.letterSpacing=(sp||0)+'px'; }catch(e){} c.fillText(s,x+(sp&&(al||'center')==='center'?sp/2:0),y); try{ c.letterSpacing='0px'; }catch(e){} }
+function pic(c,n,x,y,w,h,pad){ var q=im(n); if(!q)return; pad=pad||0; c.drawImage(q,x-pad,y-pad,w+pad*2,h+pad*2); }
+/* a baked label with its own margin: art name, design size, margin */
+var LAB={'b-blue':[300,66],'b-blue2':[146,56],'b-tag':[146,52],'b-tagw':[260,52],'b-card':[104,48],'b-sq':[48,48]};
+function lab(c,n,x,y,w,h){ var a=LAB[n],q=im(n); if(!q)return; w=w||a[0];h=h||a[1]; var px=7*w/a[0],py=7*h/a[1]; if(Math.abs(w-a[0])>14&&q.width){ /* longer labels keep their ends: three slices */
+    var s=q.width/(a[0]+14), e=30, se=e*s, r=(h+14)/(a[1]+14), y0=y-7*r; c.drawImage(q,0,0,se,q.height,x-7,y0,e,(a[1]+14)*r); c.drawImage(q,q.width-se,0,se,q.height,x+w+7-e,y0,e,(a[1]+14)*r); c.drawImage(q,se,0,q.width-2*se,q.height,x-7+e,y0,w+14-2*e,(a[1]+14)*r); return; }
+  c.drawImage(q,x-px,y-py,w+px*2,h+py*2); }
+function key(c,i,x,y,s){ var q=im('keys'); if(!q)return; s=s||48; var k=62*s/48, m=7*s/48; c.drawImage(q,(i%6)*186,(i/6|0)*186,186,186,x-m,y-m,k,k); }
+function spr(c,n,cx,cy,s,rot){ var q=im(n); if(!q)return; c.save(); c.translate(cx,cy); if(rot)c.rotate(rot); c.scale(s,s); c.drawImage(q,-q.width/4,-q.height/4,q.width/2,q.height/2); c.restore(); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; } function mixn(a,b,t){ return a+(b-a)*t; } function ease(t){ t=clamp(t,0,1); return t*t*(3-2*t); } function out(t){ t=clamp(t,0,1); return 1-Math.pow(1-t,3); } function back(t){ t=clamp(t,0,1); var c=1.6; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); }
+
+/* ---------- touch places ---------- */
+var HITS=[], PRESS=null;
+function hit(id,x,y,w,h,label,fn,o){ var q={id:id,x:x,y:y,w:w,h:h,label:label,fn:fn}; if(o)for(var k in o)q[k]=o[k]; HITS.push(q); return PRESS&&PRESS.id===id&&PRESS.inside?1.5:0; }
+var hitSig='';
+function syncHits(){ var s=curScreen+U, i; for(i=0;i<HITS.length;i++)s+='|'+HITS[i].id+(HITS[i].x|0)+','+(HITS[i].y|0)+HITS[i].label; if(s===hitSig)return; hitSig=s; var h=$('hits'), n=HITS.length, b; while(h.children.length>n)h.removeChild(h.lastChild);
+  while(h.children.length<n){ b=document.createElement('button'); b.type='button'; b.onclick=function(ev){ var q=HITS[+this.getAttribute('data-i')]; if(q&&ev.detail===0)q.fn(q); }; h.appendChild(b); }
+  for(i=0;i<n;i++){ var q=HITS[i]; b=h.children[i]; b.setAttribute('data-i',i); b.setAttribute('data-id',q.id); if(b.getAttribute('aria-label')!==q.label)b.setAttribute('aria-label',q.label); b.style.cssText='left:'+q.x*U+'px;top:'+q.y*U+'px;width:'+q.w*U+'px;height:'+q.h*U+'px'; } }
+function say(s){ $('say').textContent=s; }
+
+/* ---------- the table ---------- */
+function table(c){
+  c.fillStyle='#EFEDE6'; c.fillRect(0,0,DW,DH); var q=im(SIDE?'table-side':'table-up'); if(!q)return; var tw=SIDE?1040:440, th=SIDE?480:1040, s=Math.max(DW/tw,DH/th,1); c.drawImage(q,(DW-tw*s)/2*(SIDE?.4:1),SA.t*0,tw*s,th*s);
+}
+function sheetRectPlay(){ return P.sheet; }
+
+/* ================= the print ================= */
+var PCACHE={};
+/* a finished print at any size: blue sheet, the plant left white, the verse at its foot */
+function printCv(vi,w,h,o){ o=o||{}; var side=w>h, k=o.kind===undefined?PROG.back:o.kind, key0=[vi,Math.round(w),Math.round(h),k,PROG.ink,o.verse?1:0,o.dull?1:0,o.title?1:0].join(','); if(PCACHE[key0])return PCACHE[key0];
+  var nm=KINDS[k]||'linen', b=im(nm+(side?'-side-b':'-up-b')), p=im(pr2(vi)); if(!b)return null;
+  var s=U*DPR, c=mk((w+w*32/(side?496:380))*s,(h+h*32/(side?384:520))*s), x=c.getContext('2d'); x.scale(c.width/(side?528:412),c.height/(side?416:552)); /* now in sheet units with 16 of margin */
+  x.imageSmoothingQuality='high'; x.drawImage(b,0,0,side?528:412,side?416:552);
+  if(p){ var q=mk(c.width,c.height), y=q.getContext('2d'); y.scale(c.width/(side?528:412),c.height/(side?416:552)); y.imageSmoothingQuality='high';
+    if(side){ var ph=338, sx=528-28-ph*.714; y.drawImage(p,sx,(416-ph)/2+4,ph*.714,ph); if(o.verse||o.title){ y.globalCompositeOperation='destination-out'; var gs=y.createLinearGradient(o.title?248:250,0,o.title?320:312,0); gs.addColorStop(0,'rgba(0,0,0,.94)'); gs.addColorStop(1,'rgba(0,0,0,0)'); y.fillStyle=gs; y.fillRect(0,0,340,416); y.globalCompositeOperation='source-over'; } } else if(o.verse||o.title)y.drawImage(p,55,42,302,423); else y.drawImage(p,45,46,322,451);
+    if(!side&&(o.verse||o.title)){ y.globalCompositeOperation='destination-out'; var g=y.createLinearGradient(0,o.title?318:354,0,o.title?425:426); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.93)'); y.fillStyle=g; y.fillRect(0,300,412,260); }
+    x.globalCompositeOperation='screen'; x.globalAlpha=.97; x.drawImage(q,0,0,side?528:412,side?416:552); x.globalAlpha=1; x.globalCompositeOperation='destination-in'; x.drawImage(b,0,0,side?528:412,side?416:552); x.globalCompositeOperation='source-over'; } /* nothing shows past the torn corner */
+  if(o.dull){ x.globalCompositeOperation='source-atop'; x.fillStyle='rgba(126,134,82,.60)'; x.fillRect(0,0,600,600); x.globalCompositeOperation='source-over'; }
+  if(o.verse){ var v=ALLPOEMS[vi], i; if(o.text)v=o.text; var sz=side?27:23, mxw=side?248:318; x.font=sz+'px '+HAND+',Georgia,serif'; for(i=0;i<3;i++)sz=Math.min(sz,sz*mxw/x.measureText(v[i]).width); for(i=0;i<3;i++)if(side)txt(x,v[i],52,258+i*37,sz,HAND,TINT[PROG.ink]||TINT[0],'left'); else txt(x,v[i],206,434+i*29,sz,HAND,TINT[PROG.ink]||TINT[0]); }
+  if(o.title){ if(side){ txt(x,'Cipher',44,210,80,HAND,TINT[PROG.ink],'left'); txt(x,'Bloom',44,288,80,HAND,TINT[PROG.ink],'left'); } else { txt(x,'Cipher Bloom',206,480,55,HAND,TINT[PROG.ink]); } }
+  c.whole=!!p; if(p)PCACHE[key0]=c; return c; }
+function drawPrint(c,vi,x,y,w,h,o){ var q=printCv(vi,w,h,o); if(!q)return; var mx=w*16/(w>h?496:380), my=h*16/(w>h?384:520); c.drawImage(q,x-mx,y-my,w+mx*2,h+my*2); }
+
 /* ================= game state ================= */
-var G=null, curScreen='s-title';
-function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id; }
+var G=null, curScreen='s-title', PREV='s-title', P={sheet:{x:0,y:0,w:380,h:520},cells:[],words:[]}, MASK=null, LAY=null, layDirty=true, NOTE=null, UNDO=[], HOLD=null, DRAG=null, T=0, DT=0, scrT=0, RES=null, RC=null;
+function show(id){ if(id!==curScreen)PREV=curScreen; curScreen=id; scrT=T; dirty=true; NOTE=id==='s-play'?NOTE:null; document.body.className=(id==='s-title')?'':id==='s-play'?'away read':'away'; }
+var DIFFS=['Gentle','Standard','Master'], DIFFNOTE=['vowels, T and N given','two letters given','nothing given'];
+function cycleDiff(){ SET.diff=(SET.diff+1)%3; saveSet(); dirty=true; say('Level '+DIFFS[SET.diff]); }
+var MODEN={garden:'Garden of Verses',daily:'Daily Cipher',race:'Sun Race',zen:'Zen Reading'};
+function isNew(){ return !PROG.solved&&!PROG.blooms.length; }
 
-var DIFFS=['Gentle','Standard','Master'];
-function cycleDiff(){ SET.diff=(SET.diff+1)%3; saveSet(); $('diff-lab').textContent=DIFFS[SET.diff]; }
-
+/* Every way of playing draws from the plain verses, Garden and Zen a verse not yet in the book first.
+   The daily of a day before PLAIN_DAY is the one it always was, by the same arithmetic. */
+var lastIdx=-1;
 function pickPoem(mode){
   var rng, idx;
-  if(mode==='daily'){ rng=mulberry32(todayNum()*2654435761>>>0); idx=Math.floor(rng()*POEMS.length); }
-  else { idx=Math.floor(Math.random()*POEMS.length); rng=mulberry32((hashStr(POEMS[idx].join('|'))^ (Math.random()*1e9|0))>>>0); }
-  return {poem:POEMS[idx], rng:rng, idx:idx};
+  if(mode==='daily'){ rng=mulberry32(todayNum()*2654435761>>>0); if(todayNum()<PLAIN_DAY)idx=Math.floor(rng()*POEMS.length); else idx=ARTS+Math.floor(rng()*PLAIN.length); return {poem:ALLPOEMS[idx], rng:rng, idx:idx}; }
+  if(mode==='race'){ idx=ARTS+Math.floor(Math.random()*PLAIN.length); }
+  else if(mode==='garden'&&isNew()){ idx=FIRST_IDX; }
+  else { var fresh=[], i; for(i=ARTS;i<ALLPOEMS.length;i++)if(i!==lastIdx&&!seedInBlooms(hashStr(ALLPOEMS[i].join('|'))))fresh.push(i);
+    idx=fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:ARTS+Math.floor(Math.random()*PLAIN.length); if(idx===lastIdx)idx=ARTS+(idx+1-ARTS)%PLAIN.length; }
+  lastIdx=idx; rng=mulberry32((hashStr(ALLPOEMS[idx].join('|'))^ (Math.random()*1e9|0))>>>0);
+  return {poem:ALLPOEMS[idx], rng:rng, idx:idx};
 }
-
 function startGame(mode){
-  ac();
-  var diff = mode==='zen' ? 0 : (mode==='daily' ? 1 : (mode==='race' ? 1 : SET.diff));
-  if(mode==='daily'){
-    var ts=todayStr();
-    if(PROG.dailyDone===ts){ /* replay allowed but no extra streak/sunbeam */ }
-  }
-  buildPuzzle(mode, diff);
-  show('s-play');
-  renderPuzzle();
-  paintKbd();
-  updateBar();
-  $('pl-mode').textContent = mode==='daily'?'Daily Cipher':mode==='garden'?'Garden of Verses':mode==='race'?'Sun Race':'Zen Reading';
-  $('pl-dew').innerHTML='Dew '+PROG.dew;
-  if(mode==='race'){ G.t0=Date.now(); tickTimer(); } else { $('pl-timer').textContent=''; }
+  ac(); if(G&&G.timerId){ clearInterval(G.timerId); G.timerId=0; }
+  var first=mode==='garden'&&isNew(), diff = mode==='zen' ? 0 : (mode==='daily' ? 1 : (mode==='race' ? 1 : SET.diff));
+  buildPuzzle(mode, diff, first); UNDO=[]; HOLD=null; DRAG=null; RES=null; RC=null; NOTE=null; show('s-play'); renderPuzzle();
+  im(pr2(G.idx)); if(mode==='race'){ G.t0=Date.now(); tickTimer(); }
+  if(first){ G.coach=0; note('Tap a gap with a gold ring',0); } else note(MODEN[mode]+(mode==='daily'&&PROG.dailyDone===todayStr()?'. Already read today':''),2.4);
 }
-
-function buildPuzzle(mode, diff){
-  var p=pickPoem(mode);
-  var plain=p.poem.join('\n').toUpperCase();
-  var cph=makeCipher(p.rng);
-  // cipher text
-  var cipher='';
-  for(var i=0;i<plain.length;i++){ var ch=plain[i]; cipher += (ch>='A'&&ch<='Z') ? cph.enc[ch] : ch; }
-  // frequency of each cipher letter
+function buildPuzzle(mode, diff, first){
+  var p=pickPoem(mode), plain=p.poem.join('\n').toUpperCase(), cph=makeCipher(p.rng), cipher='', i, c;
+  for(i=0;i<plain.length;i++){ var ch=plain[i]; cipher += (ch>='A'&&ch<='Z') ? cph.enc[ch] : ch; }
   var freq={}, maxf=1, present={};
-  for(i=0;i<cipher.length;i++){ var c=cipher[i]; if(c>='A'&&c<='Z'){ freq[c]=(freq[c]||0)+1; if(freq[c]>maxf)maxf=freq[c]; present[c]=1; } }
-  // difficulty prefill: reveal correct guesses for some PLAIN letters that appear
-  var guess={}, locked={};
-  var reveal=[];
-  if(diff===0){ reveal=['A','E','I','O','U','T','N']; }         // gentle: vowels + common
-  else if(diff===1){ reveal=pickCommon(cipher, cph, 2); }        // standard: 2 most-common
-  // master: none
-  for(i=0;i<reveal.length;i++){ var pl=reveal[i]; var cg=cph.enc[pl]; if(present[cg]){ guess[cg]=pl; locked[cg]=1; } }
-  G={ mode:mode, diff:diff, plain:plain, cipher:cipher, poem:p.poem, idx:p.idx,
-      enc:cph.enc, dec:cph.dec, freq:freq, maxf:maxf, present:present,
-      guess:guess, locked:locked, sel:null, solved:false, hintsUsed:0, phase:'play', t0:0, timerId:0 };
+  for(i=0;i<cipher.length;i++){ c=cipher[i]; if(c>='A'&&c<='Z'){ freq[c]=(freq[c]||0)+1; if(freq[c]>maxf)maxf=freq[c]; present[c]=1; } }
+  var guess={}, locked={}, reveal=[];
+  if(first)reveal=['E','T','H','O'];                             /* a new player's first verse: four given */
+  else if(diff===0){ reveal=['A','E','I','O','U','T','N']; }     /* gentle: vowels + common */
+  else if(diff===1){ reveal=pickCommon(cipher, cph, 2); }        /* standard: the 2 most common */
+  for(i=0;i<reveal.length;i++){ var cg=cph.enc[reveal[i]]; if(present[cg]){ guess[cg]=reveal[i]; locked[cg]=1; } }
+  G={ mode:mode, diff:diff, plain:plain, cipher:cipher, poem:p.poem, idx:p.idx, enc:cph.enc, dec:cph.dec, freq:freq, maxf:maxf, present:present,
+      guess:guess, locked:locked, sel:null, solved:false, hintsUsed:0, phase:'play', t0:0, timerId:0, placed:0, first:!!first, coach:-1, cell:-1, checks:3, asked:{}, given:{} };
+  for(i in locked)G.given[i]=1;
 }
 function pickCommon(cipher, cph, count){
   var f={}; for(var i=0;i<cipher.length;i++){ var c=cipher[i]; if(c>='A'&&c<='Z')f[c]=(f[c]||0)+1; }
@@ -525,118 +503,99 @@ function pickCommon(cipher, cph, count){
   return out;
 }
 
-/* ---------- render puzzle ---------- */
-function renderPuzzle(){
-  var paper=$('paper'); paper.innerHTML='';
-  var st=applyPaperTheme(paper);
-  var lines=G.cipher.split('\n');
-  for(var li=0; li<lines.length; li++){
-    var row=document.createElement('div'); row.className='vline';
-    var line=lines[li];
-    for(var i=0;i<line.length;i++){
-      var ch=line[i];
-      if(ch>='A'&&ch<='Z'){
-        var cell=document.createElement('div'); cell.className='cell'; cell.setAttribute('data-c',ch);
-        var g=G.guess[ch]||'';
-        var isGood = g && (G.dec[ch]===g);
-        var pl=document.createElement('div'); pl.className='pl'+(g?'':' empty'); pl.textContent=g||'.'; cell.appendChild(pl);
-        var un=document.createElement('div'); un.className='un'; cell.appendChild(un);
-        var cg=document.createElement('div'); cg.className='cg'; cg.textContent=ch; cell.appendChild(cg);
-        if(SET.freq){ var fq=document.createElement('div'); fq.className='fq'; var bb=document.createElement('b'); bb.style.width=Math.round((G.freq[ch]/G.maxf)*100)+'%'; fq.appendChild(bb); cell.appendChild(fq); }
-        if(G.locked[ch]){ cell.className+=' locked'; }
-        if(isGood && !G.locked[ch]){ cell.className+=' good'; }
-        (function(letter,node){ node.onclick=function(){ selectCipher(letter); }; })(ch, cell);
-        row.appendChild(cell);
-      } else if(ch===' '){ var sp=document.createElement('div'); sp.className='sp'; row.appendChild(sp); }
-      else { var pu=document.createElement('div'); pu.className='punct'; pu.textContent=ch; row.appendChild(pu); }
-    }
-    paper.appendChild(row);
-  }
-  markSelection();
+/* ================= laying the verse on the sheet ================= */
+var WG=.86; /* the gap between words, in letter widths */
+function layoutPlay(){
+  var y0,ky,tl,hx,hy,s;
+  if(SIDE){ hx=DW-Math.max(SA.r,0)-14-384; var sw=Math.min(530,hx-18-SA.l-12), sh=Math.min(sw*.78,DH-22), gap=hx-18-SA.l-12-sw; s={x:SA.l+12+gap/2,y:(DH-sh)/2,w:sw,h:sh}; var top=Math.max(8,(DH-356)/2); hy=top; ky=top+68; tl=ky+216+10; }
+  else { hx=OX+14; hy=SA.t+5; ky=DH-SA.b-16-216; tl=ky-10-48; y0=SA.t+62; var av=tl-10-y0, w=Math.min(380+OX*1.2,av*.80), hh=Math.min(av,w*1.62); w=Math.max(w,Math.min(380,DW-24)); s={x:(DW-w)/2,y:y0+(av-hh)/2,w:w,h:hh}; }
+  P.sheet=s; P.hx=hx; P.hy=hy; P.kx=SIDE?hx:(DW-384)/2; P.ky=ky; P.tl=tl; P.cells=[]; P.words=[]; layDirty=true;
+  if(!G)return;
+  var ix=s.w*(SIDE?.062:.052), iy=s.h*(SIDE?.062:.058), iw=s.w-ix*2, ih=s.h-iy*2, lines=G.cipher.split('\n'), cw, rows, rh, li, i, k;
+  for(cw=SIDE?38:36;cw>=17;cw-=.5){ rows=[]; for(li=0;li<3;li++){ var ws=lines[li].split(' '), row=[], rw=0; for(i=0;i<ws.length;i++){ var ww=ws[i].length*cw; if(ww>iw){ rw=1e9; } if(row.length&&rw+cw*WG+ww>iw){ rows.push({l:li,ws:row,w:rw}); row=[]; rw=0; } rw+=(row.length?cw*WG:0)+ww; row.push(ws[i]); } rows.push({l:li,ws:row,w:rw}); }
+    rh=Math.max(48,cw*1.86); var ok=true; for(i=0;i<rows.length;i++)if(rows[i].w>iw)ok=false; if(ok&&rows.length*rh+rh*.32<=ih)break; }
+  /* no word left alone at a line's end: the narrowest width that still takes the same number of rows */
+  var even=[]; for(li=0;li<3;li++){ var wl=lines[li].split(' '), want=0, best=null, lim, longest=0; for(i=0;i<rows.length;i++)if(rows[i].l===li)want++; for(i=0;i<wl.length;i++)longest=Math.max(longest,wl[i].length*cw);
+    for(lim=iw;lim>=longest-.01;lim-=cw*.5){ var rs=[], r1=[], w1=0; for(i=0;i<wl.length;i++){ var w2=wl[i].length*cw; if(r1.length&&w1+cw*WG+w2>lim+.01){ rs.push({l:li,ws:r1,w:w1}); r1=[]; w1=0; } w1+=(r1.length?cw*WG:0)+w2; r1.push(wl[i]); } rs.push({l:li,ws:r1,w:w1}); if(rs.length>want)break; best=rs; } even=even.concat(best||rows.filter(function(q){ return q.l===li; })); } rows=even;
+  /* loosen the rows into the room there is, so the verse fills its sheet */
+  var spare=ih-rows.length*rh, lg=Math.min(rh*.42,spare*.26); rh+=Math.min(rh*.22,(spare-lg*2)/rows.length); var y=s.y+iy+(ih-rows.length*rh-lg*2)/2; P.cw=cw; P.rh=rh;
+  for(k=0;k<rows.length;k++){ if(k&&rows[k].l!==rows[k-1].l)y+=lg; var x=s.x+s.w/2-rows[k].w/2; for(i=0;i<rows[k].ws.length;i++){ var wd=rows[k].ws[i], W0={x:x,y:y,w:wd.length*cw,cells:[],t:0,full:0,tr:false}; for(var j=0;j<wd.length;j++){ var ce={c:wd[j],x:x+cw*(j+.5),y:y,i:P.cells.length,dev:0,at:-9,pop:''}; ce.word=W0; P.cells.push(ce); W0.cells.push(ce); } P.words.push(W0); x+=wd.length*cw+cw*WG; } y+=rh; }
+  settle(true);
 }
-function applyPaperTheme(paper){ var pp=PAPERS[PROG.back]||PAPERS[0]; paper.style.background=pp.bg; var ink=(INKS[PROG.ink]||INKS[0]).col;
-  if(pp.dark){ ink=pp.ink; } // the ink cosmetics are all dark, tuned for light paper; force a legible light ink on dark paper
-  paper.className=pp.dark?'dark':''; paper.style.color=ink;
-  // update css var used by .pl etc via inline on cells is heavy; set root vars
-  document.documentElement.style.setProperty('--ink', ink); return pp; }
+/* a word goes deep blue when every letter in it is known to be true: given, bought as a hint, or read in a word that Check said yes to.
+   Until then the sheet never tells, or changing one letter over and over would do the reading. */
+function wordTrue(w){ for(var i=0;i<w.cells.length;i++)if(!G.locked[w.cells[i].c])return false; return true; }
+function wordFull(w){ for(var i=0;i<w.cells.length;i++)if(!G.guess[w.cells[i].c])return false; return true; }
+function selWord(){ var c=G&&G.sel&&G.cell>=0?P.cells[G.cell]:null; return c&&c.c===G.sel?c.word:null; }
+/* where each patch is heading: placed letters a middle blue, words known to be true all the way down. Each new true word gives a Check back */
+function settle(now){ var i,c,n=0; for(i=0;i<P.cells.length;i++){ c=P.cells[i]; c.to=G.guess[c.c]?1:0; if(now){ c.dev=c.to; c.pop=G.guess[c.c]||''; } else if((G.guess[c.c]||'')!==c.pop){ c.pop=G.guess[c.c]||''; c.at=T+(c.i%9)*.012; } }
+  for(i=0;i<P.words.length;i++){ c=P.words[i]; var t=wordTrue(c); if(t&&!c.tr&&!now){ c.t=T; n++; } c.tr=t; if(now)c.full=t?1:0; } if(!now&&!G.prep){ var gn=0,ga=0; for(i in G.present){ ga++; if(G.guess[i])gn++; } if(gn*2>=ga){ G.prep=1; setTimeout(prepWash,220); } } if(!now)G.checks+=n; layDirty=true; dirty=true; return n; }
+function renderPuzzle(){ layoutPlay(); dirty=true; }
+/* the same letter standing for two others */
+function clashes(){ var by={}, o={}, c; for(c in G.guess)if(G.guess[c]){ (by[G.guess[c]]=by[G.guess[c]]||[]).push(c); } for(c in by)if(by[c].length>1)o[c]=by[c]; return o; }
 
-function selectCipher(c){ if(G.locked[c]){ G.sel=null; markSelection(); return; } G.sel=c; markSelection(); beep(320,0.05,0.03); }
-function markSelection(){
-  var cells=$('paper').querySelectorAll('.cell');
-  for(var i=0;i<cells.length;i++){ var c=cells[i].getAttribute('data-c'); cells[i].classList.remove('sel','same');
-    if(G.sel){ if(c===G.sel)cells[i].classList.add('sel'); }
-  }
-  paintKbd();
-}
-
-/* ---------- keyboard ---------- */
-function paintKbd(){
-  var kbd=$('kbd'); if(!kbd.hasChildNodes()){ buildKbd(); }
-  // mark used plain letters
-  var used={}; for(var c in G.guess){ if(G.guess.hasOwnProperty(c)&&G.guess[c])used[G.guess[c]]=1; }
-  var btns=kbd.querySelectorAll('.kbtn[data-l]');
-  for(var i=0;i<btns.length;i++){ var l=btns[i].getAttribute('data-l'); if(used[l])btns[i].classList.add('used'); else btns[i].classList.remove('used'); }
-}
-function buildKbd(){
-  var kbd=$('kbd'); kbd.innerHTML='';
-  var rows=['ABCDEFG','HIJKLMN','OPQRSTU','VWXYZ'];
-  for(var r=0;r<rows.length;r++){
-    var row=document.createElement('div'); row.className='krow';
-    for(var i=0;i<rows[r].length;i++){ (function(letter){ var b=document.createElement('div'); b.className='kbtn'; b.setAttribute('data-l',letter); b.textContent=letter; b.onclick=function(){ assign(letter); }; row.appendChild(b); })(rows[r][i]); }
-    if(r===3){
-      var del=document.createElement('div'); del.className='kbtn wide act'; del.innerHTML='&#9003;'; del.onclick=function(){ clearSel(); }; row.appendChild(del);
-      var hint=document.createElement('div'); hint.className='kbtn wide hint'; hint.innerHTML='HINT'; hint.onclick=function(){ buyHint(); }; row.appendChild(hint);
-    }
-    kbd.appendChild(row);
-  }
-}
+/* ================= moves ================= */
+function snapG(){ var o={}, c; for(c in G.guess)if(G.guess[c])o[c]=G.guess[c]; return o; }
+function pushUndo(){ UNDO.push(snapG()); if(UNDO.length>60)UNDO.shift(); }
+function selectCipher(c,cell){ if(!G||G.solved)return; if(G.locked[c]){ G.sel=c; G.cell=cell===undefined?-1:cell; G.look=1; note(G.guess[c]+(G.given[c]?' is given, it stays':' is true, it stays')); snd('soft',{vol:.6}); dirty=true; return; }
+  if(HOLD){ var h=HOLD; HOLD=null; G.sel=c; G.cell=cell===undefined?-1:cell; assign(h); return; }
+  G.sel=c; G.cell=cell===undefined?-1:cell; snd('pick'); dirty=true; say('Letter '+c+' stands '+G.freq[c]+(G.freq[c]===1?' time':' times'));
+  if(G.coach===0){ G.coach=1; note('Now tap the letter you think it is',0); } }
+function markSelection(){ dirty=true; }
 function assign(plain){
-  if(!G.sel || G.locked[G.sel])return;
-  // uniqueness: if this plain letter is used by another cipher, clear it there
-  for(var c in G.guess){ if(G.guess.hasOwnProperty(c) && G.guess[c]===plain && !G.locked[c]){ delete G.guess[c]; } }
-  G.guess[G.sel]=plain;
-  beep(G.dec[G.sel]===plain?520:300,0.06,0.04); haptic(6);
-  renderPuzzle(); updateBar(); checkSolved();
+  if(!G||G.solved)return;
+  if(!G.sel||G.locked[G.sel]){ G.sel=null; HOLD=HOLD===plain?null:plain; if(HOLD)note('Now tap where '+plain+' goes',0); else if(NOTE&&!NOTE.d)NOTE=null; snd('pick'); dirty=true; return; }
+  if(G.guess[G.sel]===plain){ clearSel(); return; }
+  pushUndo(); G.guess[G.sel]=plain; G.placed++; HOLD=null;
+  settle(); var w=selWord(), cl=clashes()[plain]; haptic(6);
+  if(cl){ snd('clash'); note(plain+' stands for two letters here. Only one can be right'); } else { snd('place',{rate:.94+Math.random()*.12}); if(NOTE&&!NOTE.d)NOTE=null; }
+  if(G.coach===1){ G.coach=2; if(G.guess[G.sel]===G.dec[G.sel])note(w&&wordFull(w)?'A whole word. Now press Check':'It fills every gap like it. Carry on',w&&wordFull(w)?0:4.5); else note('Undo takes it back. Try another',4.5); }
+  if(!cl&&!isSolved()&&Object.keys(G.present).every(function(c){ return G.guess[c]; }))note('All filled, but it does not read right yet',4.5);
+  dirty=true; checkSolved();
 }
-function clearSel(){ if(!G.sel||G.locked[G.sel])return; delete G.guess[G.sel]; renderPuzzle(); updateBar(); }
+function trueChime(){ if(!isSolved())snd('chime',{rate:[1,1.125,1.25,1.5,1.6875][Math.min(4,trueCount()%5)],vol:.55,at:.09}); }
+function trueCount(){ var n=0,i; for(i=0;i<P.words.length;i++)if(P.words[i].tr)n++; return n; }
+function clearSel(){ if(!G||G.solved)return; if(!G.sel||G.locked[G.sel]||!G.guess[G.sel]){ note('Tap a placed letter first'); snd('soft',{vol:.6}); return; } pushUndo(); delete G.guess[G.sel]; settle(); snd('lift'); dirty=true; }
+function undo(){ if(!G||G.solved)return; if(!UNDO.length){ note('Nothing to undo yet'); snd('soft',{vol:.6}); return; } var o=UNDO.pop(), c, g={}; for(c in G.guess)if(G.locked[c])g[c]=G.guess[c]; for(c in o)if(!G.locked[c])g[c]=o[c]; G.guess=g; HOLD=null; settle(); snd('undo'); haptic(5); if(G.first&&G.coach===2)note('Good. Try another letter there',4); dirty=true; }
 function buyHint(){
-  if(G.solved)return;
+  if(!G||G.solved)return;
   var cost = (G.mode==='zen')?0:3;
-  if(PROG.dew<cost){ flashDew(); return; }
-  // find a present cipher letter not yet correctly guessed
+  if(PROG.dew<cost){ flashDew(); note('A hint costs 3 Dew. Reading a verse earns some'); return; }
   var cands=[]; for(var c in G.present){ if(G.present.hasOwnProperty(c) && !G.locked[c] && G.guess[c]!==G.dec[c])cands.push(c); }
   if(!cands.length)return;
   var pick=cands[Math.floor(Math.random()*cands.length)];
-  // clear any other cipher holding this plain
   for(var c2 in G.guess){ if(G.guess.hasOwnProperty(c2)&&G.guess[c2]===G.dec[pick]&&!G.locked[c2])delete G.guess[c2]; }
   G.guess[pick]=G.dec[pick]; G.locked[pick]=1; G.hintsUsed++;
   if(cost>0){ PROG.dew-=cost; save(); }
-  $('pl-dew').innerHTML='Dew '+PROG.dew;
-  beep(660,0.14,0.05); haptic(12);
-  G.sel=null; renderPuzzle(); updateBar(); checkSolved();
+  snd('hint'); haptic(12); G.sel=pick; if(settle())trueChime(); note(G.dec[pick]+' is a true letter'); G.sel=null; checkSolved();
 }
-function flashDew(){ var d=$('pl-dew'); d.style.color='#e56b6b'; setTimeout(function(){ d.style.color=''; },400); }
-function doCheck(){
-  if(!G || G.solved)return;
-  var cells=$('paper').querySelectorAll('.cell'); var any=false;
-  for(var i=0;i<cells.length;i++){ var c=cells[i].getAttribute('data-c'); var g=G.guess[c];
-    if(g && g!==G.dec[c]){ cells[i].classList.add('wrong'); any=true; } }
-  beep(any?240:600,0.12,0.04);
-  if(any)setTimeout(function(){ var w=$('paper').querySelectorAll('.cell.wrong'); for(var j=0;j<w.length;j++)w[j].classList.remove('wrong'); },900);
-}
+var dewT=-9; function flashDew(){ dewT=T; snd('soft'); dirty=true; }
+/* Check answers for one whole word and is spent: three a verse, one more for each word that turns blue, so a right one costs nothing.
+   A no says only that the word is not true, never which letter. Asking the same thing twice, or asking about nothing, is free. */
+var CHK=-9, CHKW=null;
+function checksLeft(){ return G.checks===0?'No checks left':G.checks===1?'One check left':G.checks+' checks left'; }
+function doCheck(){ if(!G||G.solved)return; var w=selWord(), i, n, k;
+  if(!w){ snd('soft',{vol:.6}); note('Tap a word, then press Check'); return; }
+  if(wordTrue(w)){ snd('soft',{vol:.6}); note('That word is true already'); return; }
+  if(!wordFull(w)){ snd('soft',{vol:.6}); note('Fill the whole word, then press Check'); return; }
+  k=w.cells.map(function(c){ return c.c+G.guess[c.c]; }).join('');
+  if(G.asked[k]){ CHK=T; CHKW=w; snd('soft',{rate:.8}); note('You asked that one. Not that word yet'); return; }
+  if(!G.checks){ snd('soft',{vol:.6}); note('No checks left. Read on, it prints when it is all true',4); return; }
+  G.checks--; for(i=n=0;i<w.cells.length;i++)if(G.guess[w.cells[i].c]!==G.dec[w.cells[i].c])n++;
+  if(n){ G.asked[k]=1; CHK=T; CHKW=w; snd('soft',{rate:.8}); haptic(8); note('Not that word yet. '+checksLeft(),3.4); return; }
+  for(i=0;i<w.cells.length;i++)G.locked[w.cells[i].c]=1;
+  CHK=-9; n=settle(); trueChime(); haptic(10); note((n>1?n+' words are true. ':'True. ')+checksLeft(),3.4); }
+function note(s,d){ NOTE={s:s,t:T,d:d===undefined?2.6:d}; say(s); dirty=true; }
 
 /* ---------- progress + solve ---------- */
-function uniqueMapped(){ var need={}, got=0, tot=0; for(var c in G.present){ if(G.present.hasOwnProperty(c)){ tot++; if(G.guess[c])got++; } } return {got:got,tot:tot}; }
-function updateBar(){ var u=uniqueMapped(); $('pl-count').textContent=u.got+'/'+u.tot; $('pl-prog').style.width=(u.tot?Math.round(u.got/u.tot*100):0)+'%'; $('pl-dew').innerHTML='Dew '+PROG.dew; }
+function uniqueMapped(){ var got=0, tot=0; for(var c in G.present){ if(G.present.hasOwnProperty(c)){ tot++; if(G.guess[c])got++; } } return {got:got,tot:tot}; }
+function updateBar(){ dirty=true; }
 function isSolved(){ for(var c in G.present){ if(G.present.hasOwnProperty(c)){ if(G.guess[c]!==G.dec[c])return false; } } return true; }
 function checkSolved(){ if(!G.solved && isSolved()){ onSolve(); } }
-
 function onSolve(){
-  G.solved=true; G.phase='done'; if(G.timerId){ clearInterval(G.timerId); G.timerId=0; }
-  // mark all good
-  var cells=$('paper').querySelectorAll('.cell'); for(var i=0;i<cells.length;i++)cells[i].classList.add('good');
-  beep(523,0.1,0.05); setTimeout(function(){beep(659,0.1,0.05);},90); setTimeout(function(){beep(784,0.16,0.06);},190); haptic(20);
-  // economy
+  G.solved=true; G.phase='done'; G.sel=null; HOLD=null; NOTE=null; if(G.timerId){ clearInterval(G.timerId); G.timerId=0; }
+  for(var lc in G.present)G.locked[lc]=1; settle(); /* the last letter turns every word blue at once */
+  chord(); haptic(20);
   var verse=G.poem.join(' / ');
   var seed=hashStr(G.poem.join('|'));
   var first = PROG.blooms.indexOf(seed)<0 && !seedInBlooms(seed);
@@ -644,105 +603,291 @@ function onSolve(){
   var dewGain = 4 + (G.diff*2) + (G.hintsUsed===0?3:0) + (G.mode==='race'?2:0);
   if(G.mode==='zen')dewGain=2;
   PROG.dew += dewGain;
-  // sunbeam
   var amt=0;
   if(G.mode==='zen'){ amt=0; }
-  else { amt = 3 + G.diff + (G.hintsUsed===0?2:0); if(G.mode==='race'){ var secs=(Date.now()-G.t0)/1000; if(secs<60)amt+=3; else if(secs<120)amt+=1; } amt=Math.min(12,amt); }
-  // daily bonus + streak
+  else { amt = 3 + G.diff + (G.hintsUsed===0?2:0); if(G.mode==='race'){ var secs=(Date.now()-G.t0)/1000; G.secs=secs; if(secs<60)amt+=3; else if(secs<120)amt+=1; } amt=Math.min(12,amt); }
   var dailyBonus=0;
   if(G.mode==='daily'){ var ts=todayStr(); if(PROG.dailyDone!==ts){
       var yd=yesterdayStr(); PROG.streak = (PROG.lastDaily===yd)?(PROG.streak+1):1; PROG.lastDaily=ts; PROG.dailyDone=ts;
       dailyBonus=2+Math.min(4,Math.floor(PROG.streak/2)); amt=Math.min(12, amt+dailyBonus);
     } }
   var granted=0; if(amt>0){ try{ if(window._sbCapEarn)granted=window._sbCapEarn(amt,'cipherbloom:'+G.mode)||0; }catch(e){} }
-  // store keepsake
   if(first){ PROG.blooms.push({s:seed, v:verse}); }
-  save();
-  // result screen
-  setTimeout(function(){ showResult(verse, seed, dewGain, granted, first); }, 620);
+  save(); var g=G;
+  setTimeout(function(){ if(G===g&&curScreen==='s-play')showResult(verse, seed, dewGain, granted, first); }, 720);
 }
 function seedInBlooms(seed){ for(var i=0;i<PROG.blooms.length;i++){ if(PROG.blooms[i] && PROG.blooms[i].s===seed)return true; } return false; }
 function yesterdayStr(){ var d=new Date(Date.now()-864e5); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
-
-function showResult(verse, seed, dewGain, granted, first){
-  show('s-go');
-  $('go-lab').textContent = first ? 'A New Bloom' : 'Decoded Again';
-  drawKeepsake($('go-plant').getContext('2d'), 75, 78, 1, seed);
-  $('go-verse').innerHTML = G.poem.join('<br>');
-  $('go-earn').innerHTML = granted>0 ? ('&#9728; +'+granted+' Sunbeams') : 'Zen &middot; no Sunbeams';
-  var pills='<span class="pill">+'+dewGain+' Dew</span>';
-  if(G.mode==='daily' && PROG.streak>1)pills+='<span class="pill">&#9733; '+PROG.streak+'-day streak</span>';
-  if(G.hintsUsed===0 && G.diff>0)pills+='<span class="pill">&#9733; Hintless</span>';
-  $('go-pills').innerHTML=pills;
-  $('go-again').textContent = (G.mode==='daily') ? 'Play Free Verse' : 'Next Verse';
-}
 function nextVerse(){ if(G && G.mode==='daily'){ startGame('garden'); } else { startGame(G?G.mode:'garden'); } }
 function quitPlay(){ if(G&&G.timerId){clearInterval(G.timerId);G.timerId=0;} show('s-title'); }
+function tickTimer(){ if(G.timerId)clearInterval(G.timerId); G.timerId=setInterval(function(){ if(!G||curScreen!=='s-play'||G.solved){ if(G){clearInterval(G.timerId);G.timerId=0;} return;} dirty=true; },500); }
+function raceTime(){ var s=Math.floor((Date.now()-G.t0)/1000); return s<60?s+' s':(Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)); }
 
-/* ---------- race timer ---------- */
-function tickTimer(){ if(G.timerId)clearInterval(G.timerId); G.timerId=setInterval(function(){ if(curScreen!=='s-play'||G.solved){clearInterval(G.timerId);G.timerId=0;return;} var s=Math.floor((Date.now()-G.t0)/1000); $('pl-timer').textContent=(s<60?s+'s':(Math.floor(s/60)+':'+('0'+(s%60)).slice(-2))); },500); }
-
-/* ---------- keepsake flower ---------- */
-function drawKeepsake(ctx,cx,cy,scale,seed){
-  ctx.clearRect(0,0,150,150); ctx.save(); ctx.translate(cx,cy); ctx.scale(scale,scale);
-  var r=mulberry32(seed>>>0);
-  var hueSets=[['#e58fa0','#c8546f'],['#c8a84b','#8a6f22'],['#b57de0','#7d4aa0'],['#6fb0e0','#3f78ad'],['#7ab356','#3f6b34'],['#e8a06a','#b06a2a']];
-  var pal=hueSets[Math.floor(r()*hueSets.length)];
-  var petals=5+Math.floor(r()*5), rot=r()*Math.PI, plen=30+r()*10, pw=10+r()*6;
-  // stem
-  ctx.strokeStyle='#3f6b34'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,10); ctx.lineTo(0,52); ctx.stroke();
-  ctx.fillStyle='#5c8f3f'; ctx.beginPath(); ctx.ellipse(-9,36,9,4,-0.5,0,7); ctx.ellipse(9,44,9,4,0.5,0,7); ctx.fill();
-  // petals
-  for(var i=0;i<petals;i++){ var a=rot + i*Math.PI*2/petals; ctx.save(); ctx.rotate(a);
-    var grd=ctx.createLinearGradient(0,0,0,-plen); grd.addColorStop(0,pal[1]); grd.addColorStop(1,pal[0]);
-    ctx.fillStyle=grd; ctx.beginPath(); ctx.ellipse(0,-plen*0.6,pw,plen*0.55,0,0,7); ctx.fill(); ctx.restore(); }
-  // center
-  ctx.fillStyle='#ffe9a8'; ctx.beginPath(); ctx.arc(0,-2,8,0,7); ctx.fill();
-  ctx.fillStyle='#c8a84b'; for(i=0;i<7;i++){ var aa=i*Math.PI*2/7; ctx.beginPath(); ctx.arc(Math.cos(aa)*4,-2+Math.sin(aa)*4,1.6,0,7); ctx.fill(); }
-  ctx.restore();
+/* ================= drawing the developing sheet ================= */
+var STAMP=[], RIM=[];
+function stamps(){ if(STAMP.length)return; var r=mulberry32(77),i,j; for(i=0;i<4;i++){ var c=mk(200,200), x=c.getContext('2d'); x.strokeStyle='#12406E'; x.lineCap='butt'; for(j=0;j<17;j++){ x.lineWidth=13+r()*5; var px=18+j*10.2, a=22+r()*17, b=178-r()*17; x.beginPath(); x.moveTo(px+(r()-.5)*4,a); x.lineTo(px+(r()-.5)*4,b); x.stroke(); }
+    var q=mk(200,200); q.getContext('2d').drawImage(c,0,0); try{ wetEdge(q,'#0A2747'); }catch(e){} STAMP.push(c); RIM.push(q); } }
+var EDGE=null;
+function patches(x){ /* every developed patch, drawn solid so that neighbours run together */
+  var i,c,w,cw=P.cw,rh=P.rh,f; function p(n,x0,y0,w0,h0){ x.drawImage(STAMP[n],14,18,172,164,x0,y0,w0,h0); }
+  for(i=0;i<P.cells.length;i++){ c=P.cells[i]; if(c.dev>.01){ f=.35+.65*out(c.dev); x.globalAlpha=Math.min(1,c.dev*1.6); p(c.i%4,c.x-cw*.80*f,c.y+rh*.5-rh*(.60+(c.i*37%7)*.008)*f,cw*1.6*f,rh*1.2*f); } }
+  for(i=0;i<P.words.length;i++){ w=P.words[i]; if(w.full>.01){ var g=w.full, k, e=cw*.34*g, n=Math.max(1,Math.round(w.w/(cw*1.7))); x.globalAlpha=1; for(k=0;k<n;k++)p((i+k)%4,w.x-e-cw*.3+k*w.w/n,w.y-rh*(.10+.09*g)-(k*31+i*17)%5,w.w/n+e*2+cw*.6,rh*(1.2+.18*g)); } }
+  /* a gap keeps its own bare paper, so its code letter never stands half on blue */
+  x.globalCompositeOperation='destination-out'; for(i=0;i<P.cells.length;i++){ c=P.cells[i]; if(c.dev<.98){ x.globalAlpha=1-c.dev; p((c.i+2)%4,c.x-cw*.53,c.y+rh*.10,cw*1.06,rh*.96); } } x.globalCompositeOperation='source-over'; x.globalAlpha=1; }
+function drawSheetPlay(c){
+  var i,w,s=P.sheet, k=KINDS[PROG.back]||'linen', sd=SIDE, a=im(k+(sd?'-side-a':'-up-a')), b=im(k+(sd?'-side-b':'-up-b')), mx=s.w*16/(sd?496:380), my=s.h*16/(sd?384:520), f=U*DPR; stamps();
+  if(a)c.drawImage(a,s.x-mx,s.y-my,s.w+mx*2,s.h+my*2); else { c.fillStyle=SHEETCOL[PROG.back]||SHEETCOL[0]; c.fillRect(s.x,s.y,s.w,s.h); }
+  if(layDirty&&b){ var ww=s.w+mx*2, hh=s.h+my*2; if(!LAY||Math.abs(LAY.width-ww*f)>1||Math.abs(LAY.height-hh*f)>1){ LAY=mk(ww*f,hh*f); MASK=mk(ww*f*.5,hh*f*.5); }
+    var m=MASK.getContext('2d'); m.setTransform(1,0,0,1,0,0); m.clearRect(0,0,MASK.width,MASK.height); m.setTransform(f*.5,0,0,f*.5,-(s.x-mx)*f*.5,-(s.y-my)*f*.5);
+    patches(m); if(G.flood>0){ m.globalAlpha=G.flood; m.fillStyle='#12406E'; m.fillRect(s.x-mx,s.y-my,ww,hh); m.globalAlpha=1; }
+    /* the pooled dark line at the rim of the wash: the mask with a slightly smaller mask taken out */
+    if(!EDGE||EDGE.width!==MASK.width||EDGE.height!==MASK.height){ EDGE=mk(MASK.width,MASK.height); EDGE.b=mk(MASK.width,MASK.height); } var e=EDGE.getContext('2d'), eb=EDGE.b.getContext('2d'), o=1.5*f*.5, q; eb.globalCompositeOperation='copy'; eb.drawImage(MASK,0,0); eb.globalCompositeOperation='destination-in'; for(q=0;q<4;q++)eb.drawImage(MASK,[o,-o,0,0][q],[0,0,o,-o][q]); e.globalCompositeOperation='copy'; e.drawImage(MASK,0,0); e.globalCompositeOperation='destination-out'; e.drawImage(EDGE.b,0,0);
+    var l=LAY.getContext('2d'); l.setTransform(1,0,0,1,0,0); l.globalCompositeOperation='copy'; l.drawImage(b,0,0,LAY.width,LAY.height); l.globalCompositeOperation='source-over'; l.setTransform(f,0,0,f,-(s.x-mx)*f,-(s.y-my)*f);
+    var p=im(pr2(G.idx)); if(p){ l.globalCompositeOperation='screen'; l.globalAlpha=.10; if(sd){ l.drawImage(p,s.x+s.w-s.h*.92*.714-14,s.y+s.h*.04,s.h*.92*.714,s.h*.92); } else l.drawImage(p,s.x+s.w*.04,s.y+s.h*.03,s.w*.92,s.h*.94); l.globalAlpha=1; }
+    /* a letter placed is a middle blue; a word that reads true goes all the way down */
+    l.fillStyle=PROG.back===2?'#8079C6':'#6FA6D6'; l.globalAlpha=.34*(1-(G.flood||0)); l.beginPath();
+    for(i=0;i<P.words.length;i++){ w=P.words[i]; if(!w.full&&wordHas(w)) l.rect(w.x-P.cw*.3,w.y-P.rh*.16,w.w+P.cw*.6,P.rh*1.28); }
+    l.fill(); /* one shape, so neighbours never double up */
+    for(i=0;i<P.words.length;i++){ w=P.words[i]; if(w.full>0&&w.full<1&&wordHas(w)){ l.globalAlpha=.34*(1-w.full)*(1-(G.flood||0)); l.fillRect(w.x-P.cw*.3,w.y-P.rh*.16,w.w+P.cw*.6,P.rh*1.28); } }
+    l.globalAlpha=1; l.setTransform(1,0,0,1,0,0); l.globalAlpha=.55; l.drawImage(EDGE,0,0,LAY.width,LAY.height); l.globalAlpha=1;
+    l.setTransform(1,0,0,1,0,0); l.globalCompositeOperation='destination-in'; l.drawImage(MASK,0,0,LAY.width,LAY.height); l.globalCompositeOperation='source-over'; layDirty=false; }
+  if(LAY&&b)c.drawImage(LAY,s.x-mx,s.y-my,s.w+mx*2,s.h+my*2);
 }
-
-/* ---------- gallery + wardrobe ---------- */
-function renderGallery(){
-  var host=$('gal-grid'); host.innerHTML=''; var n=PROG.blooms.length;
-  $('gal-sub').innerHTML = n ? ('You have decoded <span class="hl">'+n+'</span> verse'+(n===1?'':'s')+'. '+PROG.dew+' Dew banked.') : 'Decode a verse to press its bloom here.';
-  var start=Math.max(0,n-40);
-  for(var i=start;i<n;i++){ (function(b){ var card=document.createElement('div'); card.className='gcard';
-    var cv=document.createElement('canvas'); cv.width=74; cv.height=74; card.appendChild(cv); drawKeepsake(cv.getContext('2d'),37,40,0.5,b.s);
-    var v=document.createElement('div'); v.className='gv'; v.textContent=b.v; card.appendChild(v); host.appendChild(card); })(PROG.blooms[i]); }
-  if(n===0){ var e=document.createElement('div'); e.style.cssText='color:var(--muted);font-size:14px;padding:20px'; e.textContent='no blooms yet'; host.appendChild(e); }
-}
-function renderWard(){
-  $('ward-dew').innerHTML='You have '+PROG.dew+' Dew';
-  var host=$('ward-grid'); host.innerHTML='';
-  function addSection(list, kind){
-    for(var i=0;i<list.length;i++){ (function(c){ var un=cosmUnlocked(c); var eq=(kind==='back'?PROG.back:PROG.ink)===c.id;
-      var card=document.createElement('div'); card.className='wardcard'+(un?'':' locked')+(eq?' on':'');
-      var sw=document.createElement('div'); sw.className='sw';
-      if(kind==='back'){ sw.style.background=c.bg; sw.style.color=c.ink; sw.textContent='Aa'; } else { sw.style.background='#0f150c'; sw.style.color=c.col; sw.textContent='Aa'; }
-      card.appendChild(sw);
-      var nm=document.createElement('div'); nm.className='wn'; nm.textContent=c.nm; card.appendChild(nm);
-      var wt=document.createElement('div'); wt.className='wt'; wt.textContent=un?(eq?'Equipped':'Tap to wear'):c.desc; card.appendChild(wt);
-      if(un){ card.onclick=function(){ if(kind==='back')PROG.back=c.id; else PROG.ink=c.id; save(); renderWard(); beep(440,0.06,0.04); }; }
-      host.appendChild(card); })(list[i]); }
+function drawVerse(c){
+  var i,j,ce,g,cw=P.cw,rh=P.rh,ink=INKDARK[PROG.ink]||INKDARK[0],tint=TINT[PROG.ink]||TINT[0],cl=clashes(),slate=PROG.back===4,base=.52*rh,ps=Math.min(cw*1.24,rh*.60),cs=Math.max(13,cw*.5); if(slate)ink='#0d1710';
+  var tgt=DRAG&&DRAG.over>=0?P.cells[DRAG.over].c:null;
+  for(i=0;i<P.words.length;i++){ var w=P.words[i]; if(!G.placed&&!G.solved&&w.cells.length<=3){ c.fillStyle=w.full>.5||wordHas(w)?'rgba(242,246,245,.62)':'rgba(20,40,60,.55)'; c.fillRect(w.x+2,w.y+rh*.965,w.w-4,1.3); }
+    if(w.t&&T-w.t<.7){ var q=(T-w.t)/.7; c.save(); c.globalCompositeOperation='screen'; c.globalAlpha=.55*(1-q); var gr=c.createLinearGradient(w.x-20+w.w*q*1.2-30,0,w.x-20+w.w*q*1.2+34,0); gr.addColorStop(0,'rgba(150,205,255,0)'); gr.addColorStop(.5,'rgba(190,228,255,1)'); gr.addColorStop(1,'rgba(150,205,255,0)'); c.fillStyle=gr; c.fillRect(w.x-8,w.y-2,w.w+16,rh); c.restore(); dirty=true; } }
+  var sw=G.solved?null:selWord(); if(sw&&!sw.tr){ /* the word that Check would answer for */ c.fillStyle='#B98528'; rr(c,sw.x-1,sw.y+rh*.985,sw.w+2,2.6,1.3); c.fill(); }
+  for(i=0;i<P.cells.length;i++){ ce=P.cells[i]; g=G.guess[ce.c]; var d=ce.dev, on=G.sel===ce.c||tgt===ce.c, x=ce.x, y=ce.y;
+    if(on){ /* sunlight falls on every place it stands */ var pu=.5+.5*Math.sin(T*4); c.fillStyle=d>.5?'rgba(150,205,245,.34)':'rgba(255,253,232,.80)'; rr(c,x-cw*.47,y+rh*.03,cw*.94,rh*.92,5); c.fill(); if(ce.i===G.cell||tgt){ c.lineWidth=2.2; c.strokeStyle='#B98528'; rr(c,x-cw*.47,y+rh*.03,cw*.94,rh*.92,5); c.stroke(); } }
+    if(G.coach===0&&G.guide===ce.c){ c.lineWidth=2.4; c.globalAlpha=.55+.45*Math.sin(T*5); c.strokeStyle='#B98528'; rr(c,x-cw*.46,y+rh*.04,cw*.92,rh*.9,5); c.stroke(); c.globalAlpha=1; dirty=true; }
+    if(g){ var t=clamp((T-ce.at)/.17,0,1), sc=1.45-.45*out(t), bad=cl[g], wr=CHK>0&&T-CHK<1.7&&CHKW===ce.word&&!G.locked[ce.c]; if(t<1)dirty=true; c.save(); c.translate(x+(wr?Math.sin(T*30)*1.4*(1-(T-CHK)/1.7):0),y+base); c.scale(sc,sc); c.globalAlpha=.2+.8*t; txt(c,g.toLowerCase(),0,0,ps,HAND,bad?'#FFD27A':wr?'#FFC2A6':tint); c.restore();
+      if(bad||wr){ c.strokeStyle=bad?'#F0B84E':'#FFA98A'; c.lineWidth=1.8; c.beginPath(); for(j=0;j<=8;j++)c[j?'lineTo':'moveTo'](x-cw*.36+j*cw*.09,y+base+6.5+(j%2?1.4:-1.4)); c.stroke(); if(wr)dirty=true; } }
+    else { c.fillStyle=slate?'rgba(10,22,14,.75)':'rgba(24,44,62,.72)'; c.fillRect(x-cw*.34,y+base+2.5,cw*.68,1.5); }
+    if(!G.solved){ c.globalAlpha=d>.5?.92:1; txt(c,ce.c,x,y+base+cs+5.5,cs,TYPE,d>.5?'#DCEBF7':ink); c.globalAlpha=1; }
+    if(G.sel===ce.c&&SET.freq){ var n=G.freq[ce.c], per=Math.min(n,Math.max(4,Math.floor(cw*.86/4.6))), r0=Math.ceil(n/per); c.fillStyle=d>.5?'#EAF4FB':'#8F6316'; for(j=0;j<n;j++){ var rw=j/per|0, inr=Math.min(per,n-rw*per); c.beginPath(); c.arc(x+((j%per)-(inr-1)/2)*4.6,y+rh*.055+3+rw*4.6,1.7,0,7); c.fill(); } }
   }
-  var h1=document.createElement('div'); h1.style.cssText='width:100%;text-align:center;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin:2px 0'; h1.textContent='Paper'; host.appendChild(h1);
-  addSection(PAPERS,'back');
-  var h2=document.createElement('div'); h2.style.cssText='width:100%;text-align:center;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin:8px 0 2px'; h2.textContent='Ink'; host.appendChild(h2);
-  addSection(INKS,'ink');
 }
+function wordHas(w){ for(var i=0;i<w.cells.length;i++)if(G.guess[w.cells[i].c])return true; return false; }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function wrap(c,s,max){ var w=s.split(' '), o=[], l=''; for(var i=0;i<w.length;i++){ var t=l?l+' '+w[i]:w[i]; if(l&&c.measureText(t).width>max){ o.push(l); l=w[i]; } else l=t; } o.push(l); return o; }
+function para(c,s,x,y,size,col,max,lh,al){ c.font=size+'px '+TYPE+',monospace'; var l=wrap(c,s,max), i; for(i=0;i<l.length;i++)txt(c,l[i],x,y+i*lh,size,TYPE,col,al||'left'); return l.length*lh; }
+function drop(c,x,y,s,col){ c.fillStyle=col; c.beginPath(); c.moveTo(x,y-s); c.bezierCurveTo(x+s*.25,y-s*.4,x+s*.72,y,x+s*.62,y+s*.4); c.arc(x,y+s*.36,s*.63,0.06,Math.PI-.06); c.bezierCurveTo(x-s*.72,y,x-s*.25,y-s*.4,x,y-s); c.fill(); c.fillStyle='rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(x-s*.24,y+s*.32,s*.12,s*.22,.4,0,7); c.fill(); }
+function arrow(c,x,y,s,col,dir){ c.strokeStyle=col; c.lineWidth=2.4; c.lineCap='round'; c.lineJoin='round'; c.beginPath(); c.moveTo(x+s*.9*dir,y); c.lineTo(x-s*.8*dir,y); c.moveTo(x-s*.15*dir,y-s*.62); c.lineTo(x-s*.85*dir,y); c.lineTo(x-s*.15*dir,y+s*.62); c.stroke(); }
+var BLU='#1C4672', INKY='#22384f';
+function backBtn(c,x,y,fn,l){ var p=hit('back',x,y,48,48,l||'Back',fn); lab(c,'b-sq',x+p,y+p); arrow(c,x+24+p,y+24+p,12,BLU,1); }
+function hud(c){ var x=P.hx,y=P.hy,p;
+  backBtn(c,x,y,quitPlay,'Back to the table');
+  if(NOTE){ var a=NOTE.d?clamp(Math.min((T-NOTE.t)/.14,(NOTE.d-(T-NOTE.t))/.2),0,1):clamp((T-NOTE.t)/.14,0,1); if(NOTE.d&&T-NOTE.t>NOTE.d){ NOTE=null; dirty=true; } else { if(a<1||NOTE.d)dirty=true; c.save(); c.globalAlpha=a; c.translate(0,(1-a)*-6); lab(c,'b-tagw',x+56,y-2,328,52); c.font='15px '+TYPE; var l=wrap(c,NOTE.s,276), i; for(i=0;i<l.length;i++)txt(c,l[i],x+56+175,y+29+(i-(l.length-1)/2)*17,15,TYPE,INKY); c.restore(); if(a>=1)return; } }
+  if(NOTE&&a>.5)return;
+  var sh=T-dewT<.5?Math.sin(T*50)*3*(1-(T-dewT)*2):0; if(sh)dirty=true; lab(c,'b-tag',x+56+sh,y-2,146,52); drop(c,x+97+sh,y+23,10,'#2F6FA3'); txt(c,'Dew '+PROG.dew,x+115+sh,y+29.5,17,TYPE,T-dewT<.5?'#8a2f2f':INKY,'left');
+  var u=uniqueMapped(); lab(c,'b-tag',x+210,y-2,174,52); txt(c,MODEN[G.mode],x+306,y+20,12,TYPE,'#4a5f74'); txt(c,G.mode==='race'?raceTime()+'   '+u.got+' of '+u.tot:u.got+' of '+u.tot+' letters',x+306,y+37,14,TYPE,INKY);
+}
+function drawKeys(c){ var x0=P.kx,y0=P.ky,i,l,used={},cl=clashes(),ch,dy=0; for(ch in G.guess)if(G.guess[ch])used[G.guess[ch]]=ch;
+  for(i=0;i<26;i++){ l=AL[i]; var x=x0+(i%7)*56, y=y0+(i/7|0)*56, u=used[l], held=HOLD===l||(DRAG&&DRAG.l===l), mine=G.sel&&G.guess[G.sel]===l, p=hit('k'+l,x,y,48,48,'Letter '+l+(u?', used':''),keyFn(l),{l:l});
+    c.save(); c.translate(p,p-(held?3:0)); if(held&&DRAG)c.globalAlpha=.35; key(c,cl[l]?11:held||mine?10:u?6+i%4:i%6,x,y); var tag=u&&!cl[l]; txt(c,l.toLowerCase(),x+(tag?18:24),y+(tag?31:33),tag?28:30,HAND,cl[l]?'#3a2405':held||mine?'#ffffff':u?'rgba(24,48,40,.86)':'#F6FAF8'); if(tag)txt(c,u,x+36,y+41,13.5,TYPE,held||mine?'#F6FAF8':INKY); c.restore(); } /* a used key carries the code letter it was given to */
+  p=hit('undo',x0+280,y0+168,104,48,'Undo',undo); lab(c,'b-card',x0+280+p,y0+168+p); curl(c,x0+304+p,y0+193+p,8,UNDO.length?BLU:'#8b98a3'); txt(c,'Undo',x0+346+p,y0+198+p,16,TYPE,UNDO.length?INKY:'#7b8794');
+  var ty=P.tl; p=hit('rub',x0,ty,104,48,'Rub out the letter',clearSel); lab(c,'b-card',x0+p,ty+p); txt(c,'Rub out',x0+52+p,ty+30+p,16,TYPE,G.sel&&G.guess[G.sel]?INKY:'#6d7b88');
+  var cw=selWord(), ck=cw&&!cw.tr&&wordFull(cw)&&G.checks>0; p=hit('check',x0+112,ty,104,48,'Check this word, '+checksLeft(),doCheck); lab(c,'b-card',x0+112+p,ty+p); txt(c,'Check',x0+152+p,ty+30+p,16,TYPE,ck?INKY:'#6d7b88'); c.fillStyle=G.checks?'#2F6FA3':'#93A1AC'; c.beginPath(); c.arc(x0+196+p,ty+24.5+p,G.checks>9?12:10.5,0,7); c.fill(); txt(c,String(G.checks),x0+196+p,ty+29.7+p,14.5,TYPE,'#F6FAF8');
+  p=hit('hint',x0+224,ty,160,48,G.mode==='zen'?'Hint, free':'Hint, costs 3 Dew',buyHint); lab(c,'b-tag',x0+224+p,ty-2+p,160,52); txt(c,'Hint',x0+274+p,ty+30+p,16,TYPE,G.mode==='zen'||PROG.dew>=3?INKY:'#6d7b88'); if(G.mode==='zen')txt(c,'free',x0+334+p,ty+30+p,14,TYPE,'#4a5f74'); else { drop(c,x0+322+p,ty+24+p,8,'#2F6FA3'); txt(c,'3',x0+342+p,ty+30+p,16,TYPE,INKY); } }
+function keyFn(l){ return function(){ assign(l); }; }
+function curl(c,x,y,r,col){ c.strokeStyle=col; c.lineWidth=2.2; c.lineCap='round'; c.beginPath(); c.arc(x,y,r,-2.5,1.6); c.stroke(); c.beginPath(); c.moveTo(x-r*.95,y-r*1.05); c.lineTo(x-r*.86,y-r*.42); c.lineTo(x-r*.12,y-r*.62); c.stroke(); }
+var PEB=[['pebblea',0],['pebbleb',1],['pebblec',2],['pebbled',3],['pebblee',1],['pebblef',2]];
+function pebbles(c,s,k,lift){ var q=[[s.x+4,s.y+7],[s.x+s.w-3,s.y+4],[s.x+1,s.y+s.h-7],[s.x+s.w-9,s.y+s.h-4]], n=['pebblea','pebblec','pebbled','pebblef'], i; for(i=0;i<4;i++){ var o=lift?ease(lift*1.4-i*.12):0; spr(c,n[i],q[i][0]+(i%2?1:-1)*o*90,q[i][1]+(i<2?-1:1)*o*70,(k||.62)); } }
+function drawPlay(c){ table(c); drawSheetPlay(c); drawVerse(c); pebbles(c,P.sheet,SIDE?.56:.58); var s=P.sheet; hit('sheet',s.x,s.y,s.w,s.h,'The verse. Press for the next letter without a guess',function(){ var i; for(i=0;i<P.cells.length;i++)if(!G.guess[P.cells[i].c]&&P.cells[i].c!==G.sel){ selectCipher(P.cells[i].c,i); return; } }); hud(c); drawKeys(c);
+  if(DRAG&&DRAG.moved){ key(c,10,DRAG.x-28,DRAG.y-28-46,56); txt(c,DRAG.l.toLowerCase(),DRAG.x,DRAG.y-36,34,HAND,'#fff'); } }
+/* the first gap a new player is shown: a word with one letter missing */
+function findGuide(){ var b=null,bn=0,i,j; for(i=0;i<P.words.length;i++){ var w=P.words[i], m={}, n=0; for(j=0;j<w.cells.length;j++)if(!G.guess[w.cells[j].c]&&!m[w.cells[j].c]){ m[w.cells[j].c]=1; n++; var last=w.cells[j].c; } if(n===1&&w.cells.length>bn){ bn=w.cells.length; b=last; } } G.guide=b; }
 
-/* ---------- settings toggles ---------- */
-function tog(k){ SET[k]=!SET[k]; saveSet(); paintToggles(); if(k==='freq'&&G&&curScreen==='s-play')renderPuzzle(); }
-function paintToggles(){ ['sound','haptic','freq'].forEach(function(k){ var el=$('tg-'+k); if(el){ if(SET[k])el.classList.add('on'); else el.classList.remove('on'); } }); $('diff-lab').textContent=DIFFS[SET.diff]; }
+/* ================= the title: one finished print on the table ================= */
+function btn(c,id,name,x,y,w,h,label,fn,size,sub){ var p=hit(id,x,y,w,h,label+(sub?', '+sub:''),fn); if(p){ c.save(); c.translate(0,p); } var bl=name.indexOf('blue')>0; lab(c,name,x,y,w,h); var cx=x+w/2+(name.indexOf('tag')>0?9:0); if(sub){ txt(c,label,cx,y+h/2-1,size||17,TYPE,bl?'#F6FAF8':INKY); txt(c,sub,cx,y+h/2+15,12,TYPE,bl?'#CFE3F2':'#4a5f74'); } else txt(c,label,cx,y+h/2+(size||17)*.33,size||17,TYPE,bl?'#F6FAF8':INKY); if(p)c.restore(); }
+var TITLEP=(function(){ for(var i=0;i<ALLPOEMS.length;i++)if(plantOf(i)==='Poppy')return i; return 0; })();
+/* the book holds every plain verse, and the older ones this reader already has */
+function bookSize(){ var n=PLAIN.length,i,j; for(i=0;i<PROG.blooms.length;i++){ j=SEEDIDX[PROG.blooms[i].s]; if(j===undefined||j<ARTS)n++; } return n; }
+function titlePlant(){ var b=PROG.blooms; return b.length?printOf(b[b.length-1]):TITLEP; }
+function drawTitle(c){
+  table(c); var today=PROG.dailyDone===todayStr(), pl=titlePlant(), w,h,x,y,k;
+  if(SIDE){ h=Math.min(376,DH-26); w=h*496/384; x=Math.max(74,(DW-w-330)/2-10); y=(DH-h)/2; k=x+w+26+Math.max(0,(DW-x-w-26-300-20)/2);
+    spr(c,'fern',k+262,60,.62,1.05); drawPrint(c,pl,x,y,w,h,{title:1}); pebbles(c,{x:x,y:y,w:w,h:h},.62); y=Math.max(104,DH/2-88);
+    btn(c,'play','b-blue',k,y,300,66,'Play',function(){ startGame('garden'); },24); btn(c,'today','b-tag',k,y+82,146,52,'Today',function(){ startGame('daily'); },17,today?'read':'daily verse'); btn(c,'book','b-tag',k+154,y+82,146,52,'Book',openBook,17,PROG.blooms.length+' of '+bookSize());
+    btn(c,'more','b-card',k,y+146,104,48,'More',function(){ show('s-more'); },16); spr(c,'jar',k+176,y+196,.86); return; }
+  h=Math.min(DH-330-SA.t-SA.b,500); w=h*380/520; if(w>356){ w=356; h=w*520/380; } x=(DW-w)/2; y=SA.t+66; var slack=DH-SA.b-y-h-250; y+=Math.max(0,slack*.16);
+  var by=y+h+26+Math.max(0,slack*.16); 
+  spr(c,'fern',DW-34,y+h+58,.72,.75); spr(c,'brush',34,by+138,.74,.32); spr(c,'jar',DW-78,by+190,1.0);
+  drawPrint(c,pl,x,y,w,h,{title:1}); pebbles(c,{x:x,y:y,w:w,h:h},.72); x=DW/2;
+  btn(c,'play','b-blue',x-150,by,300,66,'Play',function(){ startGame('garden'); },24); btn(c,'today','b-tag',x-150,by+82,146,52,'Today',function(){ startGame('daily'); },17,today?'read':'daily verse'); btn(c,'book','b-tag',x+4,by+82,146,52,'Book',openBook,17,PROG.blooms.length+' of '+bookSize());
+  btn(c,'more','b-card',x-52,by+150,104,48,'More',function(){ show('s-more'); },16);
+}
+/* a paper card with a heading, for the quieter screens */
+function card(c,title,back){ table(c); var w=SIDE?600:372, h=SIDE?384:560, x=(DW-w)/2, y=SIDE?(DH-h)/2:Math.max(SA.t+62,(DH-h)/2-10); if(!SIDE&&DH<650){ y=SA.t+58; }
+  if(!SIDE&&DH>800)props(c,y+h); pic(c,SIDE?'card-side':'card-up',x,y,w,h,16); if(!SIDE)pebbles(c,{x:x+4,y:y+6,w:w-8,h:h-12},.6); else pebbles(c,{x:x+4,y:y+6,w:w-8,h:h-12},.52);
+  txt(c,title,DW/2,y+48,31,HAND,'#174169'); if(SIDE)backBtn(c,Math.max(SA.l+8,x-62),y+4,back); else backBtn(c,14,SA.t+5,back); return {x:x,y:y,w:w,h:h}; }
+function props(c,y){ if(DH-y<120)return; spr(c,'jar',DW-84,y+Math.min(120,(DH-y)*.52),1.05); spr(c,'brush',92,y+Math.min(150,(DH-y)*.5),.8,1.25); }
+function toTitle(){ show('s-title'); } function toMore(){ show('s-more'); }
+function drawMore(c){ var q=card(c,'More to read',toTitle), L=[
+    ['race','Sun Race','quick reading earns more',function(){ startGame('race'); }],['zen','Zen Reading','seven letters given, free hints',function(){ startGame('zen'); }],
+    ['ward','Papers and inks','change the sheet you read on',function(){ renderWard(); show('s-ward'); }],['diff','Level: '+DIFFS[SET.diff],DIFFNOTE[SET.diff],function(){ cycleDiff(); snd('soft'); }],
+    ['how','How it works','the whole craft in four steps',function(){ show('s-how'); }],['set','Settings','sound, buzz and dots',function(){ show('s-set'); }]], i;
+  for(i=0;i<6;i++){ var x=SIDE?q.x+24+(i%2)*282:q.x+26, y=SIDE?q.y+76+(i/2|0)*92:q.y+76+i*78, w=SIDE?270:320; btn(c,L[i][0],'b-tagw',x,y,w,60,L[i][1],L[i][3],18,L[i][2]); } }
+var HOWT=[['A letter stands for another','Every code letter hides one true letter, the same one all through the verse.'],['Look for short words','A word of one letter is often a. Three letters may be the. They have a line under them.'],['Tap, then place','Tap a letter to light every place it stands. Then tap a key, or drag the key on to the sheet.'],['Check a whole word','Three checks a verse, and one back for every true word. Read it all and a plant washes up.']];
+function drawHow(c){ var q=card(c,'How it works',toMore), i; for(i=0;i<4;i++){ var x=SIDE?q.x+30+(i%2)*280:q.x+26, y=SIDE?q.y+80+(i/2|0)*142:q.y+82+i*114, k=DEMO[i]; key(c,k[1],x,y,52); txt(c,k[0],x+26,y+36,31,HAND,k[1]===11?'#3a2405':'#fff'); txt(c,HOWT[i][0],x+66,y+16,SIDE?14:16,TYPE,'#174169','left'); para(c,HOWT[i][1],x+66,y+38,14,'#33475a',SIDE?200:258,18); } }
+var DEMO=[['q',2],['a',11],['e',10],['b',0]];
+var REEL=null, FT=null, setTaps=0;
+function tog(k){ SET[k]=!SET[k]; saveSet(); paintToggles(); if(k==='sound'&&SET.sound)snd('place'); if(k==='haptic')haptic(14); }
+function paintToggles(){ dirty=true; layDirty=true; }
+function drawSet(c){ var q=card(c,'Settings',function(){ if(REEL)REEL.stop(); toMore(); }), L=[['sound','Sound','taps, chimes and water'],['haptic','Buzz','a small shake on a tap'],['freq','Count dots','how often a letter stands']], i;
+  hit('head',q.x+q.w/2-90,q.y+14,180,46,'Settings',function(){ if(++setTaps%5===0){ FT.set(!FT.on()); } });
+  for(i=0;i<3;i++){ var x=SIDE?q.x+24:q.x+26, y=q.y+(SIDE?76:84)+i*(SIDE?70:78), w=SIDE?300:320, on=SET[L[i][0]], p=hit(L[i][0],x,y,w,60,L[i][1]+(on?', on':', off'),togFn(L[i][0])); lab(c,'b-tagw',x,y+p,w,60); txt(c,L[i][1],x+52,y+28+p,18,TYPE,INKY,'left'); txt(c,L[i][2],x+52,y+45+p,12,TYPE,'#4a5f74','left');
+    /* a little window of wash that has or has not seen the sun */ var sx=x+w-78, sy=y+15+p; c.fillStyle=on?'#12406E':'#C9CF9A'; rr(c,sx,sy,60,30,6); c.fill(); c.strokeStyle=on?'#0A2747':'#8f9762'; c.lineWidth=1.5; c.stroke(); txt(c,on?'On':'Off',sx+30,sy+20,14,TYPE,on?'#F6FAF8':'#39401c'); }
+  if(SIDE)btn(c,'reel','b-card',q.x+350,q.y+76,220,60,REEL.on()?'Stop':'Hear each sound',reelGo,16); else btn(c,'reel','b-tagw',q.x+26,q.y+84+234,320,60,REEL.on()?'Stop':'Hear each sound',reelGo,18);
+  para(c,REELT||'Your prints and Dew are kept on this device.',SIDE?q.x+460:DW/2,SIDE?q.y+170:q.y+84+234+92,15,'#33475a',SIDE?210:300,20,'center'); }
+var REELT=''; function togFn(k){ return function(){ tog(k); }; }
+function reelGo(){ if(REEL.on()){ REEL.stop(); REELT=''; } else { ac(); REELT=''; REEL.play(); } dirty=true; }
 
-/* ---------- ambient bg (static, no loop) ---------- */
-(function(){ var cv=$('game'); if(!cv)return; var x=cv.getContext('2d'); var g=x.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#101610'); g.addColorStop(1,'#080b08'); x.fillStyle=g; x.fillRect(0,0,VW,VH);
-  var rr=mulberry32(12345); for(var i=0;i<26;i++){ x.globalAlpha=0.05+rr()*0.08; x.fillStyle='#cfe6b0'; x.beginPath(); x.arc(rr()*VW, rr()*VH, 1+rr()*1.5, 0, 7); x.fill(); } x.globalAlpha=1; })();
+/* ================= papers and inks ================= */
+function renderWard(){ dirty=true; }
+function applyPaperTheme(){ PCACHE={}; RC=null; layDirty=true; dirty=true; }
+function needTxt(o){ return cosmUnlocked(o)?'':o.desc.replace('hintless solves','with no hint').replace('hintless','with no hint').replace('7-day streak','7 days in a row').replace('Solve','Read'); }
+function pickPaper(i,ink){ return function(){ var o=(ink?INKS:PAPERS)[i]; if(!cosmUnlocked(o)){ snd('soft'); WN={s:o.nm+': '+needTxt(o)+'. You have '+cosmVal(o.kind),t:T}; say(WN.s); dirty=true; return; } if(ink)PROG.ink=i; else PROG.back=i; save(); applyPaperTheme(); snd('page'); WN={s:o.nm+' is on the table',t:T}; dirty=true; }; }
+var WN=null;
+function drawWard(c){ table(c); var i,o,x,y,w,h,ok,on,vi=titlePlant(), big=!SIDE&&DH>800, vs=big?1.14:1; backBtn(c,SIDE?SA.l+14:14,SIDE?10:SA.t+5,toMore);
+  var wn=WN&&T-WN.t<3?WN.s:'Papers and inks'; if(WN&&T-WN.t<3)dirty=true; if(SIDE)lab(c,'b-tagw',DW/2-190,8,380,48); else lab(c,'b-tagw',70,SA.t+4,328,52); c.font='15px '+TYPE; var l=wrap(c,wn,280); for(i=0;i<l.length;i++)txt(c,l[i],SIDE?DW/2+10:243,(SIDE?38:SA.t+36)+(i-(l.length-1)/2)*16,l.length>1?14:17,TYPE,INKY);
+  for(i=0;i<5;i++){ o=PAPERS[i]; ok=cosmUnlocked(o); on=PROG.back===i; if(SIDE){ w=130;h=178; x=(DW-5*150+20)/2+i*150; y=66; } else { w=112*(big?1.03:1);h=w*1.368; x=(i<3?18+i*131:84+(i-3)*131)-(big?2:0); y=SA.t+72+(i<3?0:h+46); }
+    var p=hit('p'+i,x-4,y-4,w+8,h+34,o.nm+(ok?on?', in use':'':', locked, '+needTxt(o)),pickPaper(i)); y+=p; var mx=w*16/380,my=h*16/520,a=im(KINDS[i]+'-up-a'); if(a)c.drawImage(a,x-mx,y-my,w+mx*2,h+my*2);
+    c.save(); c.beginPath(); c.moveTo(x-mx,y+h*.30); c.lineTo(x+w+mx,y+h*.12); c.lineTo(x+w+mx,y+h+my); c.lineTo(x-mx,y+h+my); c.clip(); c.globalAlpha=ok?1:.30; drawPrint(c,vi,x,y,w,h,{kind:i}); c.restore();
+    if(on)spr(c,'clip',x+w/2,y+3,.62); plate(c,o.nm,x+w/2,y+h+15,on); if(!ok)tagNeed(c,needTxt(o),x+w/2,y+h*.62,w-6); }
+  for(i=0;i<4;i++){ o=INKS[i]; ok=cosmUnlocked(o); on=PROG.ink===i; if(SIDE){ x=(DW-4*170+20)/2+i*170; y=290; w=150;h=62; } else { w=86;h=big?92:74; x=16+i*98; y=SA.t+72+2*(112*(big?1.03:1)*1.368+46)+6; }
+    p=hit('i'+i,x-2,y,w+4,h+26,o.nm+' ink'+(ok?on?', in use':'':', locked, '+needTxt(o)),pickPaper(i,true)); y+=p; stamps(); c.drawImage(RIM[i],14,18,172,164,x,y,w,h); c.globalAlpha=ok?1:.45; txt(c,'abc',x+w/2,y+h*.5+(on?6:12),32,HAND,TINT[i]); c.globalAlpha=1; if(on)c.fillStyle=TINT[i],c.fillRect(x+w*.24,y+h*.72,w*.52,2.4); plate(c,o.nm,x+w/2,y+h+13,on); if(!ok)tagNeed(c,needTxt(o),x+w/2,y+h*.80,w); }
+  if(big){ y+=h+40; if(DH-y>120){ spr(c,'fern',90,y+90,.62,-1.2); spr(c,'jar',DW-84,y+70,.9); } } }
+function plate(c,s,x,y,on){ c.font='13px '+TYPE; var w=c.measureText(s).width+14; c.fillStyle=on?'#12406E':'rgba(250,249,243,.92)'; rr(c,x-w/2,y-9,w,20,3); c.fill(); txt(c,s,x,y+5.5,13,TYPE,on?'#fff':INKY); }
+function tagNeed(c,s,x,y,w){ c.font='12px '+TYPE; var l=wrap(c,s,w-10),i,h=l.length*14+8; c.fillStyle='rgba(20,45,70,.25)'; rr(c,x-w/2+2,y-h/2+3,w,h,3); c.fill(); c.fillStyle='#F7F3E4'; rr(c,x-w/2,y-h/2,w,h,3); c.fill(); for(i=0;i<l.length;i++)txt(c,l[i],x,y-h/2+15+i*14,12,TYPE,'#33475a'); }
 
-paintToggles();
+/* ================= the book of prints ================= */
+var BK={i:0,from:0,t:-9,d:0};
+function openBook(){ renderGallery(); show('s-gallery'); snd('page'); }
+function renderGallery(){ var n=PROG.blooms.length; BK={i:SIDE?Math.max(0,(n-1)&~1):Math.max(0,n-1),from:0,t:-9,d:0}; dirty=true; }
+function turn(d){ var n=PROG.blooms.length, st=SIDE?2:1, j=BK.i+d*st; if(SIDE)j&=~1; if(j<0||j>=n){ snd('soft',{vol:.5}); BK.nud=T; BK.nd=d; dirty=true; return; } BK.from=BK.i; BK.i=j; BK.d=d; BK.t=T; snd('page'); dirty=true; }
+function bookPage(c,j,x,y,w,h){ /* one page's print and its label */ var b=PROG.blooms[j]; if(!b){ if(!PROG.blooms.length&&j===0){ para(c,'No prints yet. Read a verse to the end and it washes up here.',x+w/2,y+h*.42,17,'#4a5f74',w-70,24,'center'); } return; } var vi=printOf(b), t=b.v?String(b.v).split(' / '):null, pw=w-(SIDE?84:56), ph=pw*1.368; if(ph>h-62){ ph=h-62; pw=ph/1.368; } var px=x+(w-pw)/2, py=y+(h-ph-34)/2; drawPrint(c,vi,px,py,pw,ph,{verse:1,text:t&&t.length===3?t:null}); txt(c,PLANTS[0]&&plantOf(vi),x+w/2,py+ph+27,16,TYPE,'#33475a'); }
+function drawBook(c){ table(c); var n=PROG.blooms.length, q=clamp((T-BK.t)/.42,0,1), e=ease(q), bw,bh,s,x,y; if(q<1)dirty=true;
+  if(SIDE){ s=Math.min((DH-16)/392,(DW-170)/640); bw=640*s;bh=392*s; x=(DW-bw)/2; y=(DH-bh)/2; pic(c,'book-side',x,y,bw,bh,18*s); var hw=bw/2-14*s, ly=y+10*s, lh=bh-20*s, L=x+14*s, R=x+bw/2;
+    c.save(); if(q<1){ var a=BK.d>0, o=a?BK.from:BK.i, nw=a?BK.i:BK.from; bookPage(c,o,L,ly,hw,lh); bookPage(c,nw+1,R,ly,hw,lh); flap(c,R,ly,hw,lh,a?e:1-e,o+1,nw); } else { bookPage(c,BK.i,L,ly,hw,lh); bookPage(c,BK.i+1,R,ly,hw,lh); } c.restore();
+    y=DH/2-24; if(BK.i>0)arrowBtn(c,'prev',x-60,y,1,'Newer page'.replace('Newer','Earlier'),-1); if(BK.i+2<n)arrowBtn(c,'next',x+bw+12,y,-1,'Later page',1); backBtn(c,x-60,SA.t+12,toTitle); btn(c,'pap','b-sq',x+bw+12,12,48,48,'',toWard,12); inkIcon(c,x+bw+36,36); lab(c,'b-card',x+bw+8,DH-74,60,56); txt(c,n?(BK.i+1<n?(BK.i+1)+', '+(BK.i+2):(BK.i+1)+''):'0',x+bw+38,DH-49,15,TYPE,INKY); txt(c,'of '+n,x+bw+38,DH-31,13,TYPE,INKY); }
+  else { s=Math.min((DH-SA.t-SA.b-150)/560,1.0); bw=384*s;bh=560*s; x=(DW-bw)/2; y=SA.t+64+Math.max(0,(DH-SA.t-SA.b-150-bh)*.12); pic(c,'book-up',x,y,bw,bh,18*s); var X0=x+20*s,Y0=y+9*s,PW=bw-29*s,PH=bh-18*s;
+    if(q<1){ if(BK.d>0){ bookPage(c,BK.i,X0,Y0,PW,PH); fold(c,BK.from,X0,Y0,PW,PH,1-e); } else { bookPage(c,BK.from,X0,Y0,PW,PH); fold(c,BK.i,X0,Y0,PW,PH,e); } } else bookPage(c,BK.i,X0,Y0,PW,PH);
+    var ny=y+bh+18; if(DH-ny>190){ spr(c,'brush',88,ny+128,.8,1.3); spr(c,'ginkgo',DW-86,ny+118,.62,.4); } if(BK.i>0)arrowBtn(c,'prev',DW/2-160,ny,1,'Earlier page',-1); if(BK.i<n-1)arrowBtn(c,'next',DW/2+112,ny,-1,'Later page',1); lab(c,'b-tag',DW/2-92,ny-2,184,52); txt(c,n?'Print '+(BK.i+1)+' of '+n:'0 of '+ALLPOEMS.length,DW/2+9,ny+30,17,TYPE,INKY);
+    backBtn(c,14,SA.t+5,toTitle); lab(c,'b-tag',DW/2-84,SA.t+3,168,52); txt(c,'The Book',DW/2+8,SA.t+35,18,TYPE,INKY); btn(c,'pap','b-sq',DW-62,SA.t+5,48,48,'',toWard); inkIcon(c,DW-38,SA.t+29); }
+  hit('page',x+30,y<60?60:y+10,bw-60,(SIDE?DH-120:bh-20),'Print '+(BK.i+1),function(){}); }
+function toWard(){ renderWard(); show('s-ward'); }
+function inkIcon(c,x,y){ stamps(); c.drawImage(RIM[0],14,18,172,164,x-13,y-14,20,27); c.fillStyle='#C9CF9A'; c.fillRect(x+2,y-10,11,22); c.strokeStyle='#8f9762'; c.lineWidth=1; c.strokeRect(x+2,y-10,11,22); }
+function arrowBtn(c,id,x,y,dir,l,d){ var p=hit(id,x,y,48,48,l,function(){ turn(d); }); lab(c,'b-sq',x,y+p); arrow(c,x+24,y+24+p,12,BLU,dir); }
+function paperFill(c,x,y,w,h,sh){ c.fillStyle='#F1EFE4'; c.fillRect(x,y,w,h); if(sh){ var g=c.createLinearGradient(x,0,x+w,0); g.addColorStop(0,'rgba(20,45,75,'+.30*sh+')'); g.addColorStop(.35,'rgba(20,45,75,0)'); g.addColorStop(1,'rgba(20,45,75,'+.16*sh+')'); c.fillStyle=g; c.fillRect(x,y,w,h); } }
+function fold(c,j,x,y,w,h,k){ if(k<.02)return; c.save(); c.fillStyle='rgba(24,48,80,'+.22*(1-k)+')'; c.fillRect(x,y,w*Math.min(1,k+.14),h); c.translate(x,0); c.transform(k,-.10*(1-k),0,1,0,0); paperFill(c,0,y,w,h); bookPage(c,j,0,y,w,h); c.globalAlpha=1; var g=c.createLinearGradient(0,0,w,0); g.addColorStop(0,'rgba(20,45,75,'+.35*(1-k)+')'); g.addColorStop(1,'rgba(20,45,75,0)'); c.fillStyle=g; c.fillRect(0,y,w,h); c.restore(); }
+function flap(c,x,y,w,h,e,rj,lj){ if(e<.5)fold(c,rj,x,y,w,h,1-e*2); else { var k=e*2-1; if(k<.02)return; c.save(); c.translate(x,0); c.transform(k,.10*(1-k),0,1,0,0); paperFill(c,-w,y,w,h); bookPage(c,lj,-w,y,w,h); c.restore(); } }
 
-/* ================= headless test hook ================= */
+/* ================= the wash ================= */
+var WASH=2.25;
+function showResult(verse, seed, dewGain, sb, first){ RES={t:T,vi:G.idx,dew:dewGain,sb:sb,first:first,pour:false,done:false,snap:null}; RC=null; show('s-result'); }
+function trayBox(){ var s,x,y; if(SIDE){ s=Math.min(1.16,(DH-6)/350,(DW-330)/480); x=Math.max(4,(DW-330-480*s)/2+6); y=(DH-350*s)/2+2*s; return {n:'tray',x:x,y:y,s:s,w:480,h:350,wx:x+42*s,wy:y+40*s,ww:404*s,wh:276*s,sx:x+90*s,sy:y+62*s,sw:310*s,sh:240*s}; }
+  var av=DH-SA.t-SA.b-50-262; s=Math.min(.955,av/580); x=(DW-460*s)/2; y=SA.t+42+Math.max(0,(av-600*s)*.2); return {n:'trayup',x:x,y:y,s:s,w:460,h:600,wx:x+42*s,wy:y+42*s,ww:382*s,wh:520*s,sx:x+78*s,sy:y+86*s,sw:330*s,sh:452*s}; }
+function skipWash(){ if(RES&&!RES.done){ RES.t=T-WASH-.01; if(typeof PLAYPOUR==="function")PLAYPOUR(); dirty=true; } }
+var PLAYPOUR=null;
+var CA=null, CT=null, caN=0;
+/* the net of light in the water: put together small, every other frame, and laid down as one piece */
+function caustics(c,b,al){ var q=im('water'); if(!q)return; var z=1.2, s=236, w=Math.round(b.ww*z), h=Math.round(b.wh*z), i,x,y,g; if(!CT){ CT=mk(Math.round(s*z)+1,Math.round(s*z)+1); g=CT.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(q,0,0,CT.width,CT.height); }
+  if(!CA||CA.width!==w||CA.height!==h){ CA=mk(w,h); caN=0; }
+  if(caN++%2===0){ g=CA.getContext('2d'); g.globalCompositeOperation='source-over'; g.clearRect(0,0,w,h); var t=CT.width-1; for(i=0;i<2;i++){ g.globalAlpha=i?.55:.8; var ox=Math.round(((T*(i?-7:9)+Math.sin(T*.7+i)*8)*z%t+t)%t)-t, oy=Math.round(((T*(i?6:4)+Math.cos(T*.6+i)*7)*z%t+t)%t)-t; for(x=ox;x<w;x+=t)for(y=oy;y<h;y+=t)g.drawImage(CT,x,y); }
+    g.globalAlpha=1; g.globalCompositeOperation='destination-in'; rr(g,0,0,w,h,16*b.s*z); g.fill(); }
+  c.save(); c.globalAlpha=al; c.drawImage(CA,b.wx,b.wy,b.ww,b.wh); c.restore(); }
+function snapSheet(){ var s=P.sheet,f=U*DPR,m=16*s.w/(SIDE?496:380),q=mk((s.w+m*2)*f,(s.h+m*2)*f),x=q.getContext('2d'); x.setTransform(f,0,0,f,-(s.x-m)*f,-(s.y-m)*f); drawSheetPlay(x); drawVerse(x); q.m=m; return q; }
+function frontPath(c,b,y,up){ c.beginPath(); var x0=b.sx-20*b.s,x1=b.sx+b.sw+20*b.s,i; c.moveTo(x0,up?b.sy-20:b.sy+b.sh+20); for(i=0;i<=18;i++){ var x=x0+(x1-x0)*i/18; c.lineTo(x,y+Math.sin(i*.9+T*5)*5+Math.sin(i*2.1-T*3)*3.5+Math.sin(i*.35)*9); } c.lineTo(x1,up?b.sy-20:b.sy+b.sh+20); c.closePath(); }
+/* the parts of the wash that never change are painted once, half way through the verse, so the lift starts at once */
+var BG=null;
+function washBack(b){ var k=[cv.width,cv.height,SIDE].join(); if(BG&&BG.k===k&&BG.ok)return BG; BG=mk(cv.width,cv.height); BG.k=k; var r=BG.getContext('2d'); r.setTransform(U*DPR,0,0,U*DPR,0,0); table(r); resProps(r,b,1); spr(r,b.n,b.x+b.w*b.s/2,b.y+b.h*b.s/2,b.s); r.fillStyle='rgba(70,140,190,.16)'; rr(r,b.wx,b.wy,b.ww,b.wh,16*b.s); r.fill(); BG.ok=!!(im(b.n)&&im(SIDE?'table-side':'table-up')&&im('jar')&&im('brush')); return BG; }
+function prepWash(){ if(!G||G.solved||curScreen!=='s-play')return; var b=trayBox(); washBack(b); im('water'); printCv(G.idx,b.sw,b.sh,{verse:1}); }
+function whole(c,q){ c.save(); c.setTransform(1,0,0,1,0,0); c.drawImage(q,0,0); c.restore(); }
+function drawWash(c){
+  var t=T-RES.t,b=trayBox(),s=P.sheet,end=t>=WASH; dirty=true;
+  if(end){ if(!RES.done){ RES.done=true; RES.at=T; snd('bird'); } if(!RC||!RC.ok){ RC=mk(cv.width,cv.height); var r=RC.getContext('2d'); r.setTransform(U*DPR,0,0,U*DPR,0,0); whole(r,washBack(b)); sheetShadow(r,b.sx,b.sy,b.sw,b.sh,5); drawPrint(r,RES.vi,b.sx,b.sy,b.sw,b.sh,{verse:1}); RC.ok=im(b.n)&&im(pr2(RES.vi)); }
+    c.setTransform(1,0,0,1,0,0); c.drawImage(RC,0,0); c.setTransform(U*DPR,0,0,U*DPR,0,0); caustics(c,b,.34); resUI(c,b); return; }
+  if(t<.52)table(c); else whole(c,washBack(b)); if(!RES.snap){ G.flood=1; layDirty=true; RES.snap=snapSheet(); G.flood=0; layDirty=true; printCv(RES.vi,b.sw,b.sh,{verse:1}); }
+  if(t<.34){ var k=out(t/.30); c.save(); c.translate(SIDE?k*420:0,SIDE?0:k*340); drawKeys(c); c.restore(); }
+  var tin=out((t-.16)/.36), tx=SIDE?0:(1-tin)*(DW+80), ty=SIDE?(1-tin)*(DH+60):0; HITS=[]; hit('skip',0,0,DW,DH,'Show the print',skipWash);
+  if(t>.16){ var mv=t<.52; if(mv){ resProps(c,b,tin); spr(c,b.n,b.x+b.w*b.s/2+tx,b.y+b.h*b.s/2+ty,b.s); } { c.save(); c.translate(tx,ty); if(mv){ c.fillStyle='rgba(70,140,190,.16)'; rr(c,b.wx,b.wy,b.ww,b.wh,16*b.s); c.fill(); } var tint=clamp((t-.8)/.3,0,1)*clamp((WASH-t)/.55,0,1); if(tint){ c.fillStyle='rgba(176,190,72,'+.40*tint+')'; rr(c,b.wx,b.wy,b.ww,b.wh,16*b.s); c.fill(); } caustics(c,b,.34); c.restore(); } }
+  if(t<.34){ q=RES.snap; drawSheetPlay(c); drawVerse(c); c.globalAlpha=k; c.drawImage(q,s.x-q.m,s.y-q.m,s.w+q.m*2,s.h+q.m*2); c.globalAlpha=1; pebbles(c,s,SIDE?.56:.58,clamp((t-.08)/.24,0,1)); return; }
+  var m=ease((t-.34)/.40), lift=Math.sin(Math.PI*clamp((t-.30)/.48,0,1)), z=1+.07*lift, w=mixn(s.w,b.sw,m)*z, h=mixn(s.h,b.sh,m)*z, x=mixn(s.x+s.w/2,b.sx+b.sw/2,m)-w/2, y=mixn(s.y+s.h/2,b.sy+b.sh/2,m)-h/2-lift*16, q=RES.snap, f=w/s.w, g=h/s.h;
+  sheetShadow(c,x,y,w,h,5+lift*30); c.drawImage(q,x-q.m*f,y-q.m*g,w+q.m*2*f,h+q.m*2*g);
+  if(t>.74){ if(!RES.pour){ RES.pour=true; snd('splash'); PLAYPOUR=pour(1.3); haptic(14); }
+    var o=clamp((t-.74)/.14,0,1), fy=mixn(b.sy-24,b.sy+b.sh+34,ease((t-.80)/1.18)), i;
+    /* below the front: the old wash turns a dull bronze and starts to run */
+    c.save(); frontPath(c,b,fy,false); c.clip(); c.globalAlpha=.52*o; c.fillStyle='#7f8a4c'; c.fillRect(b.sx,b.sy,b.sw,b.sh); c.globalAlpha=1; c.restore();
+    c.save(); c.beginPath(); rr(c,b.wx,b.wy,b.ww,b.wh,16*b.s); c.clip(); frontPath(c,b,fy,true); c.clip(); drawPrint(c,RES.vi,b.sx,b.sy,b.sw,b.sh,{verse:1}); var fl=c.createLinearGradient(0,fy-120*b.s,0,fy); fl.addColorStop(0,'rgba(190,225,250,0)'); fl.addColorStop(1,'rgba(205,234,252,.55)'); c.fillStyle=fl; c.fillRect(b.sx,fy-120*b.s,b.sw,150*b.s); c.restore();
+    c.save(); c.beginPath(); rr(c,b.wx,b.wy,b.ww,b.wh,16*b.s); c.clip(); for(i=0;i<30;i++){ var xx=b.sx+b.sw*((i*.618)%1), L=(40+((i*53)%70))*b.s*o, yy=fy+((i*37)%30)*b.s-6, wob=Math.sin(T*4+i)*4; if(yy>b.wy+b.wh)continue; var gr=c.createLinearGradient(0,yy,0,yy+L); gr.addColorStop(0,'rgba(222,229,120,.85)'); gr.addColorStop(1,'rgba(196,205,96,0)'); c.strokeStyle=gr; c.lineWidth=(3+(i%4)*2.4)*b.s; c.lineCap='round'; c.beginPath(); c.moveTo(xx,yy); c.quadraticCurveTo(xx+wob,yy+L*.5,xx-wob*.7,yy+L); c.stroke(); }
+    c.strokeStyle='rgba(255,255,255,.92)'; c.lineWidth=3.2*b.s; c.beginPath(); for(i=0;i<=18;i++){ xx=b.sx-10+(b.sw+20)*i/18; yy=fy+Math.sin(i*.9+T*5)*5+Math.sin(i*2.1-T*3)*3.5+Math.sin(i*.35)*9; c[i?'lineTo':'moveTo'](xx,yy); } c.stroke(); c.restore();
+    if(t<1.2)for(i=0;i<3;i++){ var rr0=(t-.74-i*.09)/.42; if(rr0<=0||rr0>=1)continue; c.strokeStyle='rgba(255,255,255,'+.8*(1-rr0)+')'; c.lineWidth=2.4; rr(c,b.sx-rr0*26*b.s,b.sy-rr0*26*b.s,b.sw+rr0*52*b.s,b.sh+rr0*52*b.s,20); c.stroke(); }
+    caustics(c,b,.30);
+  }
+}
+var SHC={};
+/* a soft shadow is blurred once per softness and then only stretched */
+function sheetShadow(c,x,y,w,h,d){ var n=Math.round(d/4), q=SHC[n], bl=(3+n*2)*2; if(!q){ q=SHC[n]=mk(256,256); var g=q.getContext('2d'); g.shadowColor='rgba(24,48,84,.42)'; g.shadowBlur=bl; g.shadowOffsetX=1000; g.fillStyle='#000'; g.fillRect(-1000+40,40,176,176); }
+  var kx=(w-8)/176, ky=(h-8)/176; c.drawImage(q,x+4+d*.8-40*kx,y+4+d-40*ky,256*kx,256*ky); }
+function resProps(c,b,a){ if(SIDE){ var sx=b.x+b.w*b.s+Math.max(2,(DW-b.x-b.w*b.s-310)/2-2), sy=DH/2+80; if(DH-sy<100)return; spr(c,'brush',sx+84,sy+68,.60,1.35); spr(c,'jar',sx+254,sy+62,.80); return; } var y=b.y+b.h*b.s+188; if(DH-y<70)return; spr(c,'brush',104,y+Math.min(70,(DH-y)*.55),.72,1.35); spr(c,'jar',DW-74,y+Math.min(66,(DH-y)*.55),.86); }
+function resUI(c,b){ var a=T-RES.at, n='A new print: '+plantOf(RES.vi), x,y,i,L; if(!RES.first)n=plantOf(RES.vi)+', read again'; function pop(d){ var k=clamp((a-d)/.26,0,1); return k; }
+  if(SIDE){ x=b.x+b.w*b.s+Math.max(2,(DW-b.x-b.w*b.s-310)/2-2); y=DH/2-168; } else { x=DW/2-150; y=b.y+b.h*b.s-6; }
+  var k=pop(0); c.save(); c.globalAlpha=k; var tw=Math.max(260,300); if(SIDE)lab(c,'b-tagw',x,y+(1-k)*8,300,52); else lab(c,'b-tagw',x,SA.t+4+(1-k)*-8,300,52); txt(c,n,x+159,(SIDE?y:SA.t+4)+32,17,TYPE,INKY); c.restore(); if(SIDE)y+=64;
+  L=[['+'+RES.dew+' Dew',1]]; if(RES.sb)L.push(['+'+RES.sb+' Sunbeams',2]); if(G.mode==='daily'&&PROG.streak>1)L.push([PROG.streak+' days in a row',0]); else if(G.mode==='race'&&G.secs)L.push([G.secs<60?Math.round(G.secs)+' s':Math.floor(G.secs/60)+':'+('0'+Math.floor(G.secs%60)).slice(-2),0]); else if(!G.hintsUsed&&G.diff>0)L.push(['No hints',0]);
+  c.font='14px '+TYPE; var ws=[],tot=0; for(i=0;i<L.length;i++){ ws[i]=c.measureText(L[i][0]).width+(L[i][1]?42:24); tot+=ws[i]+8; } var px=x+150-(tot-8)/2; for(i=0;i<L.length;i++){ k=pop(.10+i*.08); if(k>0){ var z=back(k); c.save(); c.translate(px+ws[i]/2,y+19); c.scale(z,z); lab(c,'b-card',-ws[i]/2,-18,ws[i],36); var ic=L[i][1]; if(ic===1)drop(c,-ws[i]/2+19,1,8,'#2F6FA3'); if(ic===2)beam(c,-ws[i]/2+19,0); txt(c,L[i][0],ic?11:0,5,14,TYPE,INKY); c.restore(); } px+=ws[i]+8; }
+  y+=50; k=pop(.2); if(k<=0)return; c.save(); c.globalAlpha=k; btn(c,'next','b-blue',x,y,300,66,G.mode==='daily'?'Play a new verse':'Next verse',nextVerse,21); btn(c,'book','b-tag',x,y+80,146,52,'Book',openBook,17); btn(c,'home','b-tag',x+154,y+80,146,52,'Title',toTitle,17); c.restore(); }
+function beam(c,x,y){ var i; c.fillStyle='#E0A62E'; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); c.strokeStyle='#E0A62E'; c.lineWidth=1.8; for(i=0;i<8;i++){ c.beginPath(); c.moveTo(x+Math.cos(i*.785)*7,y+Math.sin(i*.785)*7); c.lineTo(x+Math.cos(i*.785)*9.6,y+Math.sin(i*.785)*9.6); c.stroke(); } }
+
+/* ================= wind: one breath moves the branch shadows and the visitor ================= */
+var wv=0,gust=0,shadeS=1;
+function warm(l){ l.forEach(im); }
+function warmPapers(){ var i,l=['clip']; for(i=0;i<5;i++)l.push(KINDS[i]+'-up-a',KINDS[i]+'-up-b'); l.push(SIDE?'card-side':'card-up',SIDE?'book-side':'book-up',KINDS[PROG.back]+'-up-b'); warm(l); }
+function shadeSize(){ shadeS=SIDE?U*1.0:U*1.12; ['sh1','sh2'].forEach(function(id,i){ var e=$(id); if(!e.src)e.src='art/shade-'+(i+1)+'.webp'; e.style.width=460*shadeS+'px'; e.onload=function(){ this.className='shade on'; }; if(e.complete&&e.naturalWidth)e.className='shade on'; }); }
+function wind(){ gust=Math.max(0,Math.sin(T*.31)*Math.sin(T*.13+1.2))*1.1; wv=.45+.35*Math.sin(T*.47)+gust; var r1=(Math.sin(T*.9)*.35+wv)*1.5, r2=(Math.sin(T*1.27+1)*.45+wv)*2.1, ox=SIDE?-70:-96, oy=SIDE?-150:-60;
+  $('sh1').style.transform='translate3d('+(ox*U+wv*5*U)+'px,'+(oy*U+wv*2*U)+'px,0) rotate('+(r1-1).toFixed(3)+'deg)'; $('sh2').style.transform='translate3d('+((ox-24)*U+wv*8*U)+'px,'+((oy-14)*U+wv*4*U)+'px,0) rotate('+(r2-1.5).toFixed(3)+'deg)'; }
+/* a cabbage white comes by now and then and never lands on a letter */
+var FL={t:-14,a:0}, fc=$('fly'), fx=null;
+function fly(){ if(!fx){ fc.width=132; fc.height=132; fc.style.width=fc.style.height='66px'; fx=fc.getContext('2d'); } var t=T-FL.t; if(t<0)return; if(t>8.5){ FL.t=T+16+Math.random()*14; FL.a++; fx.clearRect(0,0,132,132); return; }
+  var k=t/8.5, w=W/U, h=H/U, y0=SIDE?h*.12:h*.10, x=mixn(-50,w+50,k)+Math.sin(t*1.9)*26, y=y0+Math.sin(t*1.3+FL.a)*(SIDE?24:34)+Math.sin(t*3.4)*9, f=Math.abs(Math.sin(t*13))*.86+.14, i; if(FL.a%2)x=w-x;
+  fx.setTransform(2,0,0,2,0,0); fx.clearRect(0,0,66,66); for(i=0;i<2;i++){ fx.save(); fx.translate(i?27:37,i?25:42); fx.rotate((FL.a%2?-1:1)*(1.15+Math.sin(t*1.9)*.3)); [-1,1].forEach(function(s){ fx.save(); fx.scale(f*s,1); fx.fillStyle=i?'#FBFBF4':'rgba(28,54,92,.30)'; fx.beginPath(); fx.moveTo(0,-2); fx.bezierCurveTo(6,-14,18,-13,16,-4); fx.bezierCurveTo(15,1,6,2,0,1); fx.bezierCurveTo(8,2,13,7,9,11); fx.bezierCurveTo(6,14,1,8,0,3); fx.fill(); if(i){ fx.fillStyle='#50575e'; fx.beginPath(); fx.arc(14.6,-9.4,2.4,0,7); fx.arc(9,-4,1.2,0,7); fx.fill(); } fx.restore(); }); if(i){ fx.fillStyle='#4c4a44'; fx.beginPath(); fx.ellipse(0,1,1.2,6,0,0,7); fx.fill(); } fx.restore(); }
+  fc.style.transform='translate3d('+(x-27)*U+'px,'+(y-25)*U+'px,0)'; }
+
+/* ================= the frame ================= */
+var SCR={'s-title':drawTitle,'s-play':drawPlay,'s-result':drawWash,'s-more':drawMore,'s-how':drawHow,'s-set':drawSet,'s-ward':drawWard,'s-gallery':drawBook}, last=0;
+function ease2(){ var i,c,w,mv=false; if(!G||curScreen!=='s-play')return; for(i=0;i<P.cells.length;i++){ c=P.cells[i]; if(c.dev!==c.to){ var d=DT/.35; c.dev=c.to>c.dev?Math.min(c.to,c.dev+d):Math.max(c.to,c.dev-d); mv=true; } } for(i=0;i<P.words.length;i++){ w=P.words[i]; var g=w.tr?1:0; if(w.full!==g){ w.full=g>w.full?Math.min(g,w.full+DT/.45):Math.max(g,w.full-DT/.3); mv=true; } } if(mv){ layDirty=true; dirty=true; } }
+function frame(ms){ requestAnimationFrame(frame); FT.tick(ms); DT=Math.min(.05,(ms-last)/1000||0); last=ms; T+=DT; wind(); fly(); ease2(); if(!dirty)return; dirty=false; draw(); }
+function draw(){ HITS=[]; X.setTransform(U*DPR,0,0,U*DPR,0,0); (SCR[curScreen]||drawTitle)(X); syncHits(); if(G&&G.first&&curScreen==='s-play'&&G.guide===undefined){ findGuide(); dirty=true; } }
+
+/* ================= fingers ================= */
+function at(x,y){ var i,b=null,bd=9; for(i=HITS.length-1;i>=0;i--){ var q=HITS[i], dx=Math.max(q.x-x,0,x-q.x-q.w), dy=Math.max(q.y-y,0,y-q.y-q.h), d=Math.max(dx,dy); if(d<bd&&(d===0||q.id!=='sheet')){ bd=d; b=q; if(d===0)return q; } } return b; }
+function cellAt(x,y,far){ var i,b=-1,bd=far||26; for(i=0;i<P.cells.length;i++){ var c=P.cells[i], dx=Math.max(0,Math.abs(x-c.x)-P.cw*.5), dy=Math.max(0,Math.abs(y-(c.y+P.rh*.5))-P.rh*.5), d=Math.sqrt(dx*dx+dy*dy); if(d<bd){ bd=d; b=i; } } return b; }
+var wrapEl=$('wrap');
+function pt(e){ var r=wrapEl.getBoundingClientRect(); return {x:(e.clientX-r.left)/U,y:(e.clientY-r.top)/U}; }
+wrapEl.addEventListener('pointerdown',function(e){ if(e.target.closest&&e.target.closest('.lwfb-fab,[data-corner]'))return; ac(); if(PRESS)return; var p=pt(e), q=at(p.x,p.y); if(!q)return; PRESS={id:q.id,q:q,x:p.x,y:p.y,inside:true,pid:e.pointerId}; dirty=true; try{ wrapEl.setPointerCapture(e.pointerId); }catch(er){}
+  if(q.id==='sheet'){ var i=cellAt(p.x,p.y); if(i>=0)selectCipher(P.cells[i].c,i); else if(G){ G.sel=null; } PRESS.used=true; } });
+wrapEl.addEventListener('pointermove',function(e){ if(!PRESS||e.pointerId!==PRESS.pid)return; var p=pt(e), q=PRESS.q; if(q.l&&!DRAG&&Math.abs(p.x-PRESS.x)+Math.abs(p.y-PRESS.y)>12){ DRAG={l:q.l,x:p.x,y:p.y,moved:true,over:-1}; HOLD=null; snd('lift'); }
+  if(DRAG){ DRAG.x=p.x; DRAG.y=p.y; DRAG.over=cellAt(p.x,p.y-46,20); if(DRAG.over>=0&&G.locked[P.cells[DRAG.over].c])DRAG.over=-1; dirty=true; return; } var ins=p.x>q.x-14&&p.x<q.x+q.w+14&&p.y>q.y-14&&p.y<q.y+q.h+14; if(ins!==PRESS.inside){ PRESS.inside=ins; dirty=true; } });
+function up(e,cancel){ if(!PRESS||e.pointerId!==PRESS.pid)return; var pr=PRESS, p=pt(e), d=DRAG; PRESS=null; DRAG=null; dirty=true; if(cancel)return;
+  if(d){ if(d.over>=0){ G.sel=P.cells[d.over].c; G.cell=d.over; if(G.guess[G.sel]!==d.l)assign(d.l); if(G&&G.first&&G.coach===0)G.coach=2; } else snd('undo',{vol:.5}); return; }
+  if(curScreen==='s-gallery'&&Math.abs(p.x-pr.x)>36&&Math.abs(p.x-pr.x)>Math.abs(p.y-pr.y)){ turn(p.x<pr.x?1:-1); return; }
+  if(pr.used||!pr.inside)return; if(!pr.q.l&&pr.id!=='skip'&&pr.id!=='undo'&&pr.id!=='rub'&&pr.id!=='check'&&pr.id!=='hint'&&pr.id!=='page')snd('card'); pr.q.fn(pr.q); }
+wrapEl.addEventListener('pointerup',function(e){ up(e); }); wrapEl.addEventListener('pointercancel',function(e){ up(e,true); });
+document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+/* a keyboard works too */
+addEventListener('keydown',function(e){ if(curScreen!=='s-play'||e.ctrlKey||e.metaKey||e.altKey)return; var k=e.key.toUpperCase(); if(/^[A-Z]$/.test(k)){ assign(k); } else if(k==='BACKSPACE')clearSel(); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ last=0; dirty=true; } });
+addEventListener('resize',resize); if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+REEL=LWReel({list:SOUNDS,gap:1300,label:function(s){ REELT=s; dirty=true; },done:function(){ REELT=''; dirty=true; },soundOn:function(){ return SET.sound; }});
+FT=LWFrameTime({parent:wrapEl,on:/[?&]ft=1/.test(location.search)});
+if(document.fonts&&document.fonts.load){ Promise.all([document.fonts.load('20px "CB Hand"'),document.fonts.load('20px "CB Type"')]).then(function(){ PCACHE={}; RC=null; dirty=true; }); }
+resize(); im(pr2(titlePlant())); [KINDS[PROG.back]+(SIDE?'-side-a':'-up-a'),KINDS[PROG.back]+(SIDE?'-side-b':'-up-b'),'keys','b-blue','b-tag','b-tagw','b-card','b-sq','jar','fern','brush'].forEach(im); if(/[?&]reel=1/.test(location.search))show('s-set');
+/* the wash is fetched while the first verse is being read, so it never waits */
+addEventListener('load',function(){ setTimeout(function(){ warm([SIDE?'tray':'trayup','water',SIDE?'card-side':'card-up',SIDE?'book-side':'book-up']); PROG.blooms.slice(-2).forEach(function(b){ im(pr2(printOf(b))); }); },900); setTimeout(warmPapers,2600); });
+requestAnimationFrame(frame);
+
 if(TEST){
   window.CB_DEV={
     start:function(mode){ startGame(mode||'garden'); return window.CB_DEV.state(); },
@@ -758,96 +903,4 @@ if(TEST){
 <script>/* shared arcade exit (2026-07-28): 30 satellites had no way back to the
      portal at all — see arcade-exit.js */addEventListener('load',function(){var s=document.createElement('script');s.src='/arcade-exit.js?v=2';document.head.appendChild(s);});</script>
 <script>/* fleet feedback fab (2026-07-27) */addEventListener('load',function(){var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'cipher-bloom',surface:'satellite'});};document.head.appendChild(s);});</script>
-<!-- FLEET-PLAY dec03 v1: one big Play. The title keeps its Play button (and the way back to the
-     arcade); every other choice sits one tap down behind More. Config is the line below. -->
-<style>
-.ff-bar{display:flex;gap:10px;justify-content:center;width:100%;margin-top:10px}
-.ff-more{min-height:72px;min-width:190px;font-size:24px;padding:0 22px;border-radius:14px;border:1px solid rgba(255,255,255,.22);
-  background:rgba(0,0,0,.35);color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.92}
-.ff-q{width:72px;min-width:72px;height:72px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:24px;font-weight:700;cursor:pointer;padding:0;flex:none}
-.ff-hint{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:470px;padding:14px 22px;border-radius:30px;
-  background:rgba(10,14,10,.86);color:#fff;font:600 22px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none;
-  box-shadow:0 0 0 3px rgba(255,236,150,.55),0 0 28px rgba(255,236,150,.55);animation:ffpulse 1.4s ease-in-out infinite}
-@keyframes ffpulse{50%{box-shadow:0 0 0 3px rgba(255,236,150,.9),0 0 44px rgba(255,236,150,.85)}}
-@media (prefers-reduced-motion:reduce){.ff-hint{animation:none}}
-.ff-big{grid-column:1/-1;width:100%!important;max-width:460px;min-height:84px!important;font-size:28px!important;flex:none!important}
-.ff-sp{flex:1 1 0;min-height:0}
-.ff-drawer{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:10px}
-.ff-drawer[hidden]{display:none!important}
-.ff-drawer>*{flex:1 1 40%!important;min-height:72px;margin:0!important;width:auto!important}
-</style>
-<script>
-window.FLEET_PLAY={play:'b-play',how:'b-how',key:'cipher-bloom',hint:{screen:'s-play',top:120,text:'Tap a scrambled letter, then tap a key to guess it.'}};
-(function(){
-  function go(){
-    var C=window.FLEET_PLAY; if(!C) return;
-    var T=document.getElementById(C.title||'s-title'), P=document.getElementById(C.play);
-    if(!T||!P||T.__ffp) return; T.__ffp=1;
-    if(C.label) P.textContent=C.label;
-    if(C.big) P.classList.add('ff-big');
-    var keep={}; keep[C.play]=1; if(C.how) keep[C.how]=1; (C.keep||[]).forEach(function(k){ keep[k]=1; });
-    var bs=T.querySelectorAll('button'), mv=[], i;
-    /* the way back to the arcade stays where the game put it: it is plainly not the game, and a player looking for the door must not have to open a menu */
-    var EXIT=/^(b-exit|b-arcade|lw-home|sws-back|exitLink|b-back1)$/, EXT=/sky wolf|back to the arcade|all .*games|^[\s\u2190\u25c0\u25c4\u2039<]+\s*arcade/i;
-    for(i=0;i<bs.length;i++){ var b=bs[i]; if(!keep[b.id]&&!b.closest('.ff-bar')&&!EXIT.test(b.id)&&!EXT.test(b.textContent||'')) mv.push(b); }
-    if(mv.length<1) return;
-    var anchor=P; while(anchor.parentNode&&anchor.parentNode!==T&&anchor.parentNode.children.length===1) anchor=anchor.parentNode;
-    if(anchor.parentNode&&anchor.parentNode.classList&&anchor.parentNode.classList.contains('row')) anchor=anchor.parentNode;
-    if(C.anchor){ var an=T.querySelector(C.anchor); if(an) anchor=an; }
-    var bar=document.createElement('div'); bar.className='ff-bar';
-    var more=document.createElement('button'); more.className='ff-more'; more.type='button'; more.setAttribute('aria-expanded','false');
-    var L=C.more||'☰  More'; more.textContent=L;
-    var dr=document.createElement('div'); dr.className='ff-drawer'; dr.hidden=true;
-    var parents=[];
-    mv.forEach(function(b){ if(parents.indexOf(b.parentNode)<0) parents.push(b.parentNode); dr.appendChild(b); });
-    bar.appendChild(more);
-    var hw=C.how&&document.getElementById(C.how);
-    if(hw){ hw.className='ff-q'; hw.setAttribute('aria-label','How to play'); hw.title='How to play'; hw.textContent='?'; hw.style.cssText=''; bar.appendChild(hw); }
-    anchor.parentNode.insertBefore(bar,anchor.nextSibling); bar.parentNode.insertBefore(dr,bar.nextSibling);
-    parents.forEach(function(p){ if(p!==T&&p.children.length===0&&!p.querySelector('button')) p.style.display='none'; });
-    /* a title laid out from the top gets its room shared above and below (auto margins stay safe when it overflows) */
-    var cs=getComputedStyle(T);
-    if(cs.flexDirection==='column'&&/^(flex-start|normal|start)$/.test(cs.justifyContent)){
-      var kids=[], k; for(k=T.firstElementChild;k;k=k.nextElementSibling){ var ks=getComputedStyle(k); if(ks.position!=='absolute'&&ks.position!=='fixed'&&ks.display!=='none') kids.push(k); }
-      var first=kids[0]; if(first&&/^(lw-home|sws-back)$/.test(first.id)) first=kids[1];
-      var grows=false; kids.forEach(function(k){ if(parseFloat(getComputedStyle(k).flexGrow)>0) grows=true; });
-      if(first&&kids.length>1&&!grows){ var sp1=document.createElement('div'), sp2=document.createElement('div');
-        sp1.className=sp2.className='ff-sp'; T.insertBefore(sp1,first); T.appendChild(sp2); }
-    }
-    more.addEventListener('click',function(e){ e.stopPropagation(); dr.hidden=!dr.hidden; more.textContent=dr.hidden?L:'✕  Close'; more.setAttribute('aria-expanded',String(!dr.hidden));
-      /* a centred title that the open drawer overflows would clip its top: let it scroll from the top instead */
-      for(var el=bar.parentNode; el; el=el.parentNode){
-        if(dr.hidden){ if(el.__ffj!=null){ el.style.justifyContent=el.__ffj; el.style.overflowY=el.__ffo; el.__ffj=null; } }
-        else if(el.scrollHeight>el.clientHeight+2&&el.__ffj==null){ el.__ffj=el.style.justifyContent; el.__ffo=el.style.overflowY; el.style.justifyContent='flex-start'; el.style.overflowY='auto'; }
-        if(el===T) break; }
-      if(!dr.hidden&&dr.scrollIntoView) try{ dr.scrollIntoView({block:'nearest'}); }catch(e){} });
-  }
-  /* the first move, taught inside the level: one short line with a glow, once per device, gone at the first touch */
-  function hint(){
-    var C=window.FLEET_PLAY; if(!C||!C.hint) return;
-    var K='ff_hint_'+(C.key||location.pathname); try{ if(localStorage.getItem(K)==='1') return; }catch(e){}
-    var st=document.getElementById('stage')||document.body, S=C.hint.screen?document.getElementById(C.hint.screen):st, shown=false;
-    if(!S) return;
-    /* no screen named: the level is the canvas, shown when no menu screen is up */
-    function on(){ if(C.hint.when) return C.hint.when(); if(!C.hint.screen) return !document.querySelector('.screen.on');
-      return S.classList.contains('on')||S.classList.contains('active'); }
-    var tapped=false; document.addEventListener('pointerdown',function(){ tapped=true; setTimeout(show,50); },true);
-    function show(){
-      if(shown||!tapped||!on()) return; shown=true; mo.disconnect();
-      try{ localStorage.setItem(K,'1'); }catch(e){}
-      var h=document.createElement('div'); h.className='ff-hint'; h.textContent=C.hint.text;
-      if(C.hint.top!=null){ h.style.top=C.hint.top+'px'; h.style.bottom='auto'; } else if(C.hint.bottom!=null) h.style.bottom=C.hint.bottom+'px';
-      st.appendChild(h);
-      var t0=Date.now();
-      function bye(){ if(Date.now()-t0<700) return; if(h.parentNode) h.parentNode.removeChild(h); document.removeEventListener('pointerdown',bye,true); }
-      document.addEventListener('pointerdown',bye,true); setTimeout(function(){ t0=0; bye(); }, C.hint.ms||9000);
-    }
-    var mo=new MutationObserver(show); mo.observe(S,{attributes:true,attributeFilter:['class','style'],subtree:!C.hint.screen}); show();
-  }
-  function boot(){ go(); hint(); }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
-})();
-</script>
-<!-- /FLEET-PLAY -->
-</body>
-</html>
+</body></html>
