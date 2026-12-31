@@ -18,7 +18,7 @@ const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d
   f.outm = .92 + .2 * m.youth; };
 
 export const CAST = {
-  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1010, atk: 16.8, armor: 10, wide: .8, spd: .96, color: '#7d8497',
+  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 990, atk: 16.53, armor: 10, wide: .8, spd: .96, color: '#7d8497',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed. The younger he looks, the harder he hits. Block the up, knock him down to stop the Bleed, or Burn him old again.',
     on: {
       start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = f.mem.age = 0; },
@@ -52,7 +52,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Statue Treatment', su: 16, hits: [0, 5, 10, 15, 20, 25, 30, 40], rc: 20, reach: 2.4, step: 2.2, dmg: .95, push: .1, stop: 2, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 260, p: .3 }] },
       s3: { cost: 3, name: 'The Plan', len: 170, hits: [104, 130], dmg: 6.8, knock: 1, stop: 0, fx: [{ k: 'powerlock', t: 480 }] } } },
 
-  medusa: { name: 'Medusa', kind: 'Spook', rig: 'gorgon', hp: 1115, atk: 17.44, armor: 20, wide: .9, spd: 1, color: '#3f9a6b',
+  medusa: { name: 'Medusa', kind: 'Spook', rig: 'gorgon', hp: 1085, atk: 17.2, armor: 20, wide: .9, spd: 1, color: '#3f9a6b',
     rule: 'Don\'t look', ruleLine: 'Every hit you block turns you a little to Stone. Three and you freeze. Hop back to shake one off.',
     on: {
       guarded: (w, f, o) => { petrify(w, f, o, 1); },
@@ -86,7 +86,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Knitting', su: 22, hits: [0, 10, 20, 34], rc: 22, reach: 3.4, dmg: 1.7, push: -.25, stop: 5, hs: 32, fx: [{ k: 'powerlock', t: 300 }], hit: (w, a, d, last) => { if (last) stun(w, d, 70); } },
       s3: { cost: 3, name: 'Sunday Dinner', len: 176, hits: [74, 92, 134], dmg: 4.5, knock: 1, stop: 0, fx: [{ k: 'weak', t: 480, n: 2 }], hit: (w, a) => heal(w, a, a.max * .025) } } },
 
-  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 1010, atk: 16.72, armor: 20, wide: .8, spd: .98, color: '#e0782a',
+  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 915, atk: 15.66, armor: 20, wide: .8, spd: .98, color: '#e0782a',
     rule: 'Loses his head', ruleLine: 'His ender throws it. On the floor it bites your ankles, he hits harder, and he cannot see what is coming. Fight away from it.',
     on: {
       start: (w, f) => { f.mem.head = null; f.mem.bite = 0; },
@@ -106,7 +106,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Hoofbeats', su: 24, hits: [0, 8, 16, 28], rc: 22, reach: 5, dmg: 1.8, push: .5, stop: 5, hs: 28, knock: 1, fx: [{ k: 'crack', t: 300, p: .6 }] },
       s3: { cost: 3, name: 'Midnight Ride', len: 168, hits: [76, 122], dmg: 7, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
 
-  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1325, atk: 18.56, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
+  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1400, atk: 19.3, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
     rule: 'Out of focus', ruleLine: 'Every hop back leaves him blurry. The next hit goes straight through him, and nobody can counter what they cannot see. Heavies are always in focus.',
     on: {
       dodge: (w, f, a, m) => { if (!(f.blur > 0) || m.breaks || (a.done && m.cost)) return false; f.blur = f.own.d ? Math.min(f.blur, 70) : 0; if (f.own.d && !f.mem.twice) f.mem.twice = 1; else { f.mem.twice = 0; f.blur = 0; } return true; },

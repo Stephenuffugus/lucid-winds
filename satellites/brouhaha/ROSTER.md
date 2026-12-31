@@ -4,18 +4,37 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 
 | Fighter | Kind | Rule | Health | Attack |
 | --- | --- | --- | --- | --- |
-| Medusa | Spook | Don't look | 1115 | 17.44 |
-| Headless Horseman | Spook | Loses his head | 1010 | 16.72 |
-| Bigfoot | Beast | Out of focus | 1325 | 18.56 |
-| Rasputin | Spook | Not dead yet | 980 | 15.54 |
-| Three Raccoons | Trickster | Trench coat | 945 | 14.59 |
-| The Pigeons | Brain | They learn | 695 | 12.17 |
-| Grandma | Brain | Guilt | 1245 | 17.9 |
-| The Mime | Trickster | The wall is real | 970 | 16.67 |
-| The Tofu | Brute | Soaks it up | 930 | 14.35 |
-| Goose | Beast | Finders keepers | 1045 | 17 |
-| Vending Machine | Brute | Free snacks | 1340 | 17.71 |
-| Lawn Flamingo | Beast | One good leg | 985 | 17 |
+| Goose | Beast | Finders keepers | 1165 | 18.37 |
+| Medusa | Spook | Don't look | 1085 | 17.2 |
+| Headless Horseman | Spook | Loses his head | 915 | 15.66 |
+| Bigfoot | Beast | Out of focus | 1400 | 19.3 |
+| Rasputin | Spook | Not dead yet | 940 | 15.11 |
+| Dracula | Spook | Older than he looks | 990 | 16.53 |
+
+## Goose
+**Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.
+
+**How to beat it:** Do not let a chain finish. Go in without gear you rely on.
+
+**Counter, Duck:** Goes under it, comes up behind them, and bites.
+
+**In the hands:** Quick and close. In, bite, gone. 5 hits.
+
+**Nature:** Shock hurts double. Wet feathers.
+
+**Own combo, Neck Bite:** tap, tap, UP, tap. Two Bleeds.
+
+| Special | What you see | Lasting effect |
+| --- | --- | --- |
+| 1. HONK | A brass horn slides on and the honk comes out as rings | - |
+| 2. Wing Business | Six slaps in a cloud of feathers | Bleed |
+| 3. The Whole Gaggle | Fifteen geese, three in party hats, run over everybody | Bleed |
+
+Own skills
+- **Sticky Beak:** Stolen gear is hers for the rest of the fight.
+- **Louder:** HONK blows them all the way to the boards.
+- **Bite Down:** Duck bites three times as deep and takes some power.
+- **Hoarder:** Everything she steals puts her in a Fury.
 
 ## Medusa
 **Spook. Don't look.** Every hit you block turns you a little to Stone. Three and you freeze. Hop back to shake one off.
@@ -117,202 +136,27 @@ Own skills
 - **Look At Me:** Not Today holds them for longer.
 - **Last Rites:** Getting back up throws them off and fills him with power.
 
-## Three Raccoons
-**Trickster. Trench coat.** One falls out at two thirds health and another at one third. The coat gets shorter and faster, and the loose ones throw trash.
+## Dracula
+**Spook. Older than he looks.** He heals while you bleed. The younger he looks, the harder he hits. Block the up, knock him down to stop the Bleed, or Burn him old again.
 
-**How to beat it:** Stay in close, where the thrown trash cannot help. A fast body.
+**How to beat it:** Burn him, or end the Bleed: block the up, knock him down, or finish it before he is full.
 
-**Counter, Wrong Raccoon:** They grab an empty coat. Everyone else grabs their ankles.
+**Counter, Thin Air:** They hit mist. He is behind them, seeing to a cuff.
 
-**In the hands:** Lots of little hits. 6 hits.
+**In the hands:** Slow, long hands. Two taps, two ups, and he has your neck. 5 hits.
 
-**Nature:** Immune to Poison. They eat out of bins.
+**Nature:** Immune to Bleed. There is nothing in there. Burn hurts double and puts the years back on him.
 
-**Own combo, Pass It Up:** tap, tap, tap, UP, tap. Steals a third of a bar.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. Bin Day | Wheels in a bin and throws what is in it | Cracked |
-| 2. Many Small Hands | Twelve hands from nowhere | - |
-| 3. Dumpster | A dumpster falls. The lid closes. It rocks | Cracked x2, Weak |
-
-Own skills
-- **Good Arm:** The loose raccoons throw a lot more trash.
-- **Collection Day:** Bin Day throws five things.
-- **Deep Pockets:** Wrong Raccoon takes twice the power.
-- **Group Hug:** Dumpster heals them and makes them Steady.
-
-## The Pigeons
-**Brain. They learn.** Keep using a move and they learn it, then dodge it when it counts. Mix it up or swing at nothing.
-
-**How to beat it:** Vary your moves. Thirds cannot be seen coming.
-
-**Counter, Plot Twist:** There is nobody there. Then there are forty of them, behind you, with your power.
-
-**In the hands:** Tiny pecks from everywhere. 7 hits.
-
-**Nature:** Burn hurts double. Feathers.
-
-**Own combo, Feeding Frenzy:** tap, tap, tap, tap, UP, tap. Three Bleeds.
+**Own combo, Only A Sip:** tap, tap, UP, UP. Two Bleeds, and he drinks.
 
 | Special | What you see | Lasting effect |
 | --- | --- | --- |
-| 1. Droppings | A line of birds flies over. You know the rest | Weak |
-| 2. Statue Treatment | The whole flock leaves its coat and swarms | Bleed |
-| 3. The Plan | A corkboard meeting with red string, then six of them carry in a park bench | Power lock |
+| 1. Do Not Get Up | Crawls in along the ground head first, then stands up under their chin and dusts himself off | Bleed |
+| 2. One Is Late | Comes apart into bats. The white one is his moustache, and it is late | Bleed |
+| 3. An Early Night | His box of earth is delivered. Nightcap on, he lies down with great care, the lid bangs on them, and he sits up fifty years younger | Cracked |
 
 Own skills
-- **Long Memory:** After they dodge a move they only need to see it once more.
-- **Big Lunch:** Droppings falls twice as many times.
-- **Pickpockets:** Plot Twist takes nearly a whole bar.
-- **All To Plan:** Every move they see coming gives a quarter bar.
-
-## Grandma
-**Brain. Guilt.** Hitting her fills the guilt meter. When it is full she takes a whole bar of your power and you feel Weak about it.
-
-**How to beat it:** Short chains and big single hits. Spend your power before the meter fills.
-
-**Counter, Cheek Pinch:** Look at you, so big. She walks you across the ring by the face.
-
-**In the hands:** Three hits and you have been told. 3 hits.
-
-**Nature:** Never Weak. She raised six children.
-
-**Own combo, Ear Pull:** tap, UP. Locks their power.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. Hard Candy | Flicks boiled sweets at your head | - |
-| 2. Knitting | Knits you into a tube | Power lock |
-| 3. Sunday Dinner | A table lands on you, laid for dinner | Weak x2 |
-
-Own skills
-- **After All I've Done:** Guilt builds much faster.
-- **Handful:** Hard Candy throws five, and they really are hard.
-- **You Never Call:** Cheek Pinch adds a third of a guilt meter.
-- **Not Angry:** Just disappointed. Guilt weakens twice over and she feels better for it.
-
-## The Mime
-**Trickster. The wall is real.** Blocking a hit builds an invisible wall. The next blow bounces off it. A heavy smashes it to pieces.
-
-**How to beat it:** Heavy into the wall. It smashes and he staggers.
-
-**Counter, Copycat:** He does their counter. Better.
-
-**In the hands:** Light on his feet and always behind something. 5 hits.
-
-**Nature:** Immune to Shock. Rubber gloves.
-
-**Own combo, Against The Wind:** tap, UP, tap, tap. Puts up his wall.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. Invisible Rope | Hauls you in on a rope that is not there | - |
-| 2. Trapped In A Box | You are in a glass box | Power lock |
-| 3. Silent Picture | Everything goes black and white and silent. A pie, then a piano | Weak |
-
-Own skills
-- **Thick Glass:** Bouncing off the wall leaves them open for longer.
-- **Longer Rope:** Invisible Rope pulls them all the way in and hurts more.
-- **Studied:** Copycat uses the upgraded version of their counter.
-- **Method Actor:** He can build another wall almost twice as soon.
-
-## The Tofu
-**Brute. Soaks it up.** The first debuff to touch it becomes its flavor, and every dash and ender hands it back. No blood, so no bleeding.
-
-**How to beat it:** Open with a cheap debuff to use up the soak. Cracked eats its armor.
-
-**Counter, Boing:** Sinks in, then springs back and sends them into the boards.
-
-**In the hands:** Soft hits, hard to hurt. 4 hits.
-
-**Nature:** Immune to Bleed and Poison, there is nothing in there. Burn hurts double.
-
-**Own combo, Hot Pan:** UP, tap, tap. Two Burns.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. Belly Flop | Flattens, leaps, lands on them | Cracked x2 |
-| 2. Chili Dip | Sits in a bowl of chili and spits it | Burn |
-| 3. Extra Firm | Goes up as a snack, comes down as furniture | Heal block |
-
-Own skills
-- **Marinade:** A soaked flavor lasts twice as long.
-- **Extra Bounce:** Belly Flop bounces them into the air.
-- **Pressed:** Boing leaves it wearing two Armor.
-- **Seasoned:** Taps can hand the flavor back too.
-
-## Goose
-**Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.
-
-**How to beat it:** Do not let a chain finish. Go in without gear you rely on.
-
-**Counter, Duck:** Goes under it, comes up behind them, and bites.
-
-**In the hands:** Quick and close. In, bite, gone. 5 hits.
-
-**Nature:** Shock hurts double. Wet feathers.
-
-**Own combo, Neck Bite:** tap, tap, UP, tap. Two Bleeds.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. HONK | A brass horn slides on and the honk comes out as rings | - |
-| 2. Wing Business | Six slaps in a cloud of feathers | Bleed |
-| 3. The Whole Gaggle | Fifteen geese, three in party hats, run over everybody | Bleed |
-
-Own skills
-- **Sticky Beak:** Stolen gear is hers for the rest of the fight.
-- **Louder:** HONK blows them all the way to the boards.
-- **Bite Down:** Duck bites three times as deep and takes some power.
-- **Hoarder:** Everything she steals puts her in a Fury.
-
-## Vending Machine
-**Brute. Free snacks.** Every eighth hit shakes something loose. Soda gives power, crisps give health, candy gives Fury. Whoever stands on it keeps it.
-
-**How to beat it:** Be standing closer than it is when the snack drops.
-
-**Counter, Stuck Hand:** Their arm is in the slot. It is going to be a while.
-
-**In the hands:** Slow, heavy, and full of wires. 4 hits.
-
-**Nature:** Immune to Bleed and Poison, it is a machine. Shock hurts double for the same reason.
-
-**Own combo, Loose Wire:** tap, UP, UP. Two Shocks.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. B4 | Types B4 and fires one giant can | - |
-| 2. Shake Well | Shakes itself and sprays soda | - |
-| 3. Do Not Rock | Rocks. Rocks more. Falls on you | Cracked x2 |
-
-Own skills
-- **Loose Coil:** Snacks fall every sixth hit.
-- **Button Masher:** B4 always lands with a crack in their armor and a snack.
-- **Keep The Change:** Stuck Hand takes some power too.
-- **Employee Discount:** Snacks are worth double to the machine.
-
-## Lawn Flamingo
-**Beast. One good leg.** Staked into the ground. It will not go down until you have bent it three times, and it springs back Sharp every time.
-
-**How to beat it:** Stop your chain at four and keep the turn. Being bent three times uses the stake up for a while.
-
-**Counter, Twang:** Bends flat to the grass. Comes back like a rake.
-
-**In the hands:** Peck, peck, peck. 7 hits.
-
-**Nature:** Immune to Bleed, Poison and Shock. It is plastic, so Burn hurts double.
-
-**Own combo, Skewer:** tap, tap, tap, tap, tap, UP. Breaks their armor and bleeds.
-
-| Special | What you see | Lasting effect |
-| --- | --- | --- |
-| 1. Sprinkler | Turns on a garden sprinkler | Weak |
-| 2. Garden Tornado | Spins into a pink tornado | - |
-| 3. Whole Front Lawn | Twenty lawn flamingos come up through the floor | Cracked |
-
-Own skills
-- **Deeper Stake:** It takes four bends to put it down.
-- **Full Pressure:** Sprinkler pushes them right to the boards.
-- **Galvanised:** Twang hits much harder.
-- **Bounce Back:** Every bend gives power.
+- **Candlelight:** He grows old half as fast.
+- **Long Nails:** Do Not Get Up puts on three Bleeds.
+- **The Other Cuff:** Thin Air puts on a second Bleed.
+- **Seconds:** He can drink half as much again before he is full.
