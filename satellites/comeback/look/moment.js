@@ -4,11 +4,13 @@
 const fs = require('fs'), path = require('path'), R = p => require(path.join(__dirname, '..', p));
 const { TUNING: K } = R('table.js'), { createSim } = R('sim.js'), { createBot } = R('bot.js');
 const FROM = +(process.env.FROM || 1), TO = +(process.env.TO || 900), found = [];
+// the line a flat piece stands on right now, as sim.js works it out
+const ends = (D, t, sim) => { if (D.a) return [...D.a, ...D.b]; if (D.h) return [D.x, D.d - D.h / 2, D.x, D.d + D.h / 2]; if (D.kind === 'mill') { const A = t * D.w0, c = Math.cos(A) * D.len, s = Math.sin(A) * D.len; return [D.x - c, D.d - s, D.x + c, D.d + s]; } const x = sim.devX(D, t), w = D.w || 0; return [x - w / 2, D.d, x + w / 2, D.d]; };
 const snap = (sim, hist) => { const S = sim.S, T = S.table; return {
   t: S.t, table: { id: T.id, name: T.name, halfWidth: T.halfWidth, length: T.length, arch: T.arch },
-  devices: T.devices.map(D => ({ ...D, x: sim.devX(D, S.t), x0: D.x, state: S.dev[D.id], wants: !!sim.wants(D), turn: D.kind === 'mill' ? D.w0 * S.t : 0 })),
+  devices: T.devices.map(D => ({ ...D, x: sim.devX(D, S.t), x0: D.x, line: ends(D, S.t, sim), state: S.dev[D.id], wants: !!sim.wants(D), turn: D.kind === 'mill' ? D.w0 * S.t : 0 })),
   hands: S.hands.map(h => ({ x: h.x, on: h.on, held: h.held ? 1 : 0, left: S.t - h.left })),
-  rangs: S.rangs.map(r => { const p = sim.posOf(r, S.t); return { id: r.id, state: r.state, bomb: !!r.bomb, x: p.x, y: p.y, d: p.d, bag: r.bag || 0, rattle: r.rattle || 0, hand: r.f && r.state === 'air' ? r.f.hand : r.hand, left: r.state === 'air' ? r.f.arrive - S.t : 0, trail: (hist[r.id] || []).slice() }; }),
+  rangs: S.rangs.map(r => { const p = sim.posOf(r, S.t); return { id: r.id, state: r.state, bomb: !!r.bomb, x: p.x, y: p.y, d: p.d, bag: r.bag || 0, rattle: r.rattle || 0, hand: r.f && r.state === 'air' ? r.f.hand : r.hand, left: r.state === 'air' ? r.f.arrive - S.t : 0, trail: (hist[r.id] || []).slice(), next: r.state === 'air' && !r.f.live && r.f.arrive - S.t < 5 ? Array.from({ length: 13 }, (_, i) => { const q = sim.posOf(r, S.t + (r.f.arrive - S.t) * i / 12); return [q.x, q.y, q.d]; }) : [] }; }),
   loot: S.loot.map(L => { const u = Math.min(1, (S.t - L.t) / .35); return { x: L.fx + (L.x - L.fx) * u, d: L.fd + (L.d - L.fd) * u }; }),
   doors: S.doors.map(d => ({ done: d.done, name: d.job.name })), job: S.job && { ...S.job }, locks: S.locks.length, power: S.power, maxPower: S.maxPower, score: S.score, heat: S.heat, objective: sim.objective(), floors: S.floors, floor: S.floor }; };
 for (let seed = FROM; seed <= TO; seed++) {

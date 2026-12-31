@@ -9,7 +9,7 @@ def noise(x, y, f, seed=0):  # value noise, smooth
     g = np.random.default_rng(1000 + seed).random((64, 64)); X = x * f + 300.5; Y = y * f + 300.5; i = np.floor(X).astype(int); j = np.floor(Y).astype(int); u = X - i; v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
     return (g[j % 64, i % 64] * (1 - u) + g[j % 64, (i + 1) % 64] * u) * (1 - v) + (g[(j + 1) % 64, i % 64] * (1 - u) + g[(j + 1) % 64, (i + 1) % 64] * u) * v
 def outline(x, v):  # metres inside the table's own wall (minus is outside)
-    hw, L, r = M['table']['halfWidth'], M['table']['length'], M['table']['arch'] if isinstance(M['table']['arch'], (int, float)) else 4.4; ax = np.abs(x); cx, cv = hw - r, L - .4 - r
+    hw, L, r = M['table']['halfWidth'], M['table']['length'], 4.4  # the corner the game draws; ax = np.abs(x); cx, cv = hw - r, L - .4 - r
     return np.where((v > cv) & (ax > cx), r - np.hypot(ax - cx, v - cv), np.minimum(np.minimum(hw - ax, L - .4 - v), v + 3.2))
 # ---- the land ----
 ridge = lambda x: 19.0 + 1.5 * np.sin(np.abs(x) * .30 - 1.2) + .7 * np.sin(x * .41 + 1.7) + np.where(np.abs(x) > 7, 2.0 * noise(x, x * 0, .11, 3), 0) * sm(7, 14, np.abs(x)) + 4.2 * np.exp(-((x + 17) / 7.5) ** 2) + 2.6 * np.exp(-((x - 19) / 9) ** 2)
