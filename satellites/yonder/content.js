@@ -15,6 +15,13 @@ export const COPY = Object.freeze({
   of: ' of ',
   whyPiece: 'Play on for a new road and one more piece of the map.',
   whyMore: 'Play on for a new road.',
+  /* the map's one line: how many letters went out on which road */
+  postedOne: ' letter posted on the road to ',
+  postedMany: ' letters posted on the road to ',
+  postedAll: ' letters posted on ',
+  roadsWord: ' roads',
+  racedLine: 'You walked all ten squares',
+  posterOf: ' to ',
   arcade: 'Back to the arcade'
 });
 

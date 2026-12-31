@@ -9,15 +9,15 @@
  * animation callback and no loop that steps, and tools/lint.mjs refuses one (a step called from anywhere but an event
  * listener's body). Do not add an auto move, a skip to the end or a hold to repeat, even as an accessibility option.
  */
-import { rng } from '../math/core/core.js?v=20261208b';
-import { raceMoves } from './engine.js?v=20261208b';
-import { spriteCanvas, drawInto } from './draw.js?v=20261208b';
+import { rng } from '../math/core/core.js?v=20261229a';
+import { raceMoves } from './engine.js?v=20261229a';
+import { figure, draw, drawLetters } from './draw.js?v=20261229a';
 
 export const SQUARES = 10;
 /* enough cards for a long visit; a race uses at most ten */
 const DECK = 400;
 
-export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
+export function mountRace({ host, seed, copy, speak, sound, onEnd, scale, hog }) {
   const make = (tag, id, cls) => { const e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; return e; };
   const numberEl = make('div', 'race-number');
   numberEl.setAttribute('aria-live', 'polite');
@@ -39,21 +39,23 @@ export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
     squares.push(sq);
   }
   const racer = make('div', 'racer');
-  racer.append(spriteCanvas('travelerWalk1', 3));
+  const him = figure('standR', 1);
+  racer.append(him);
   track.append(racer);
   strip.append(track);
-  const card = make('button', 'card', 'lw-btn');
+  const card = make('button', 'card', 'postcard');
   card.type = 'button';
   card.setAttribute('aria-label', copy.card);
   card.dataset.face = 'down';
   const face = make('span', null, 'card-face');
-  /* the count shown twice, as a numeral and as square pips (Y1: never round) */
-  const pips = spriteCanvas('pipsTwo', 6);
+  /* the count shown twice, as a numeral and as letters (Y1: never round) */
+  const pips = document.createElement('canvas');
+  drawLetters(pips, 2, 1.7);
   card.append(pips, face);
-  const again = make('button', 'race-again', 'lw-btn');
+  const again = make('button', 'race-again', 'tick');
   again.type = 'button';
   again.setAttribute('aria-label', copy.again);
-  again.innerHTML = '&#9654;';
+  again.innerHTML = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M0 10h22V0l18 14-18 14V18H0z"/></svg>';
   again.hidden = true;
   const row = make('div', 'race-controls');
   row.append(card, again);
@@ -61,7 +63,8 @@ export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
 
   const moves = raceMoves(rng(seed >>> 0), DECK);
   const log = { flips: [], steps: [], races: 0 };
-  let pos = 0, remaining = 0, dealt = 0, byKey = false;
+  let pos = 0, remaining = 0, dealt = 0, byKey = false, cel = 'standR';
+  const pose = n => { cel = n; draw(him, n, hog()); };
 
   const place = () => {
     const sq = squares[pos];
@@ -87,8 +90,8 @@ export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
     remaining = m;
     card.dataset.face = String(m);
     face.textContent = String(m);
-    /* ⛔ the first pips were a card outline with dots drawn inside the card, and read as a face; now bare squares */
-    drawInto(pips, m === 2 ? 'pipsTwo' : 'pipsOne', 6);
+    /* ⛔ the first pips were a card outline with dots drawn inside the card, and read as a face; now the letters he carries */
+    drawLetters(pips, m, m === 2 ? 1.7 : 2.2);
     log.flips.push({ move: m, at: pos });
     /* one sound for the one card (A1) */
     sound('flip');
@@ -106,6 +109,9 @@ export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
     /* one step, one sound, and the square's numeral named (Y7) */
     sound('step');
     speak(n);
+    /* he is drawn mid hop on every other stone; the hop itself is the style sheet's, set off by this one tap */
+    pose(pos >= SQUARES ? 'wave1R' : 'walk' + (n % 2 ? 2 : 6) + 'R');
+    track.classList.remove('hop'); void track.offsetWidth; track.classList.add('hop');
     if (remaining === 0) faceDown();
     let handled = false;
     if (pos >= SQUARES) { again.hidden = false; log.races++; if (onEnd) handled = !!onEnd(log.races); }
@@ -119,6 +125,7 @@ export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
     again.hidden = true;
     faceDown();
     strip.scrollLeft = 0;
+    pose('standR');
     place();
     follow();
   }
@@ -133,6 +140,6 @@ export function mountRace({ host, seed, copy, speak, sound, onEnd }) {
 
   return {
     state: () => ({ pos, remaining, face: card.dataset.face, dealt, flips: log.flips.slice(), steps: log.steps.slice(), races: log.races }),
-    refresh: () => place()
+    refresh: () => { pose(cel); drawLetters(pips, remaining === 1 && card.dataset.face === '1' ? 1 : 2, 1.7); place(); }
   };
 }
