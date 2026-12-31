@@ -18,6 +18,7 @@ export const COPY = Object.freeze({
   /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
   of: ' of ',
   whyPage: 'Play on for a new night and one more page for the journal.',
+  names: { moth: 'moth', toad: 'toad', primrose: 'evening primrose', owl: 'owl', snail: 'snail', hedgehog: 'hedgehog', mushroom: 'mushroom', bat: 'bat' },
   whyMore: 'Play on for a new night.',
   arcade: 'Back to the arcade'
 });

@@ -5,56 +5,98 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Glimpse</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../math/core/core.css?v=20261208b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208b">
+<link rel="stylesheet" href="../math/core/core.css?v=20261229a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261229a">
 <style>
-  body { background: #10161f; color: #e9eef2; overflow-x: hidden; }
-  main { max-width: 480px; margin: 0 auto; padding: 64px 12px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  /* the meadow: a square field, never wider than the screen or 360 px */
-  #meadow-wrap { position: relative; width: min(100%, 360px); }
-  #meadow { display: block; width: 100%; aspect-ratio: 1 / 1; border: 3px solid #26323f; border-radius: 6px; box-sizing: border-box; background: #10161f; image-rendering: pixelated; }
-  #truth { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: var(--type-34); font-variant-numeric: tabular-nums lining-nums; color: #e9eef2; pointer-events: none; }
+  @font-face { font-family: "Meadow Pencil"; src: url("./art/pencil.woff2?v=20261229a") format("woff2"); font-display: block; }
+  :root { --game-font: "Meadow Pencil", "Trebuchet MS", sans-serif; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #171f44; color: #f4ecd2; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+  /* the place: the picture, the two sheets of lit grass, the gust and the sky, all under the page */
+  #place { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .sheet { position: absolute; left: 0; top: 0; }
+  #lit-there, #lit-home { will-change: opacity; }
+  #gust { will-change: opacity, transform; }
+  main { position: relative; z-index: 1; box-sizing: border-box; min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: 56px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  main::before { content: ""; flex: 1 1 0; max-height: 128px; margin-bottom: -12px; }
+  main::after { content: ""; flex: 0.35 1 0; margin-top: -12px; }
+  #first:not([hidden]) ~ main, main[inert] { visibility: hidden; }
+  /* the gap in the grass where the lights come: a square field, never wider than the screen or 360 px */
+  #meadow-wrap { position: relative; width: min(100%, 360px); flex: none; }
+  #meadow { display: block; width: 100%; aspect-ratio: 1 / 1; }
+  #truth { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums lining-nums; color: #fdf3d0; text-shadow: 0 0 14px rgba(255, 203, 92, .75), 0 2px 5px #0c1230; white-space: pre; pointer-events: none; }
   #truth[hidden] { display: none; }
-  /* the pads: at most four to a row (3.6), each a numeral and its dot pattern (GL7) */
-  #pads { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 124px; }
+  /* the stones: at most four to a row (3.6), each a numeral and its dot pattern (GL7). Awake they are pale and lit; at rest they
+     lie dark in the grass */
+  #pads { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 124px; flex: none; }
   .pad-row { display: flex; gap: 8px; }
-  .pad.lw-btn { width: 56px; min-width: 56px; min-height: 56px; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #1a2330; border: 2px solid #3a4a5c; color: #e9eef2; font-variant-numeric: tabular-nums lining-nums; font-size: var(--type-20); line-height: 1; }
-  .pad[aria-disabled="true"] { opacity: 0.35; }
-  .pad[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #e9eef2; }
-  .pad canvas { display: block; }
-  #controls { width: 100%; display: flex; justify-content: flex-end; min-height: 56px; }
-  #next { min-width: 64px; min-height: 56px; }
+  .pad.lw-btn { position: relative; width: var(--stone, 56px); min-width: 56px; height: var(--stone, 56px); min-height: 56px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: 0; border-radius: 46%; color: #1d2147; font-size: calc(var(--stone, 56px) * .41); line-height: 1; font-variant-numeric: tabular-nums lining-nums; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: 1; }
+  .pad::before { content: ""; position: absolute; inset: -9.5%; z-index: -1; background: url("./art/stones.webp?v=20261229a") 0 50% / 400% 300% no-repeat; }
+  .pad:nth-child(2)::before { background-position-x: 33.333%; } .pad:nth-child(3)::before { background-position-x: 66.667%; } .pad:nth-child(4)::before { background-position-x: 100%; }
+  .pad { isolation: isolate; }
+  .pad[aria-disabled="true"] { color: #c9cdea; }
+  .pad[aria-disabled="true"]::before { background-position-y: 0; }
+  .pad[aria-disabled="true"] canvas { opacity: .62; }
+  #pads.try .pad[data-value]::before { background-position-y: 50%; }
+  #pads.try .pad { color: #1d2147; } #pads.try .pad canvas { opacity: 1; }
+  .pad[data-truth]::before, #pads.try .pad[data-truth]::before, #pads.try .pad[data-held]::before, .pad:active::before { background-position-y: 100%; }
+  .pad[data-truth] { color: #1d2147; } .pad[data-truth] canvas { opacity: 1; }
+  .pad[aria-pressed="true"]::after { content: ""; position: absolute; inset: -1px; border: 2.5px solid #fdf3d0; border-radius: 48% 52% 50% 50% / 50% 48% 52% 50%; box-shadow: 0 0 10px rgba(255, 232, 168, .8), inset 0 0 6px rgba(255, 232, 168, .5); }
+  .pad:focus-visible, .stone-go:focus-visible, .door:focus-visible { outline: 3px solid #fdf3d0; outline-offset: 3px; }
+  .pad canvas { display: block; margin-top: -1px; } .pad-num { display: block; height: .82em; margin-top: .10em; }
+  .pad[aria-disabled="true"] canvas[data-dots] { filter: invert(1); opacity: .72; }
+  #pads.try .pad canvas[data-dots], .pad[data-truth] canvas[data-dots] { filter: none; opacity: 1; }
+  #controls { display: flex; justify-content: center; min-height: 60px; flex: none; }
+  .stone-go.lw-btn { position: relative; isolation: isolate; width: 124px; height: 60px; min-height: 56px; padding: 0; background: none; border: 0; border-radius: 30px; color: #1d2147; display: inline-flex; align-items: center; justify-content: center; }
+  .stone-go::before { content: ""; position: absolute; inset: -14% -10%; z-index: -1; background: url("./art/longstone.webp?v=20261229a") center / 100% 100% no-repeat; }
+  .stone-go svg { display: block; width: 46px; height: 30px; }
   #next[hidden] { display: inline-flex; visibility: hidden; }
   #first[hidden], #play[hidden] { display: none; }
-  #first { position: fixed; inset: 0; z-index: 30; background: #10161f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-  /* the wordless loop: three fireflies blink on and off, grass stirs, three dots light on a pad */
-  .loop { position: relative; width: 220px; height: 120px; border-radius: 8px; background: #10161f; border: 3px solid #26323f; overflow: hidden; }
-  .loop i { position: absolute; top: 44px; width: 16px; height: 16px; background: #4a90d9; box-shadow: 0 0 0 4px #244a70; animation: blink 4s infinite; }
-  .loop i:nth-child(1) { left: 56px; } .loop i:nth-child(2) { left: 100px; top: 70px; } .loop i:nth-child(3) { left: 146px; top: 36px; }
-  .loop b { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, #1f3526 0 6px, #2f4d36 6px 10px); opacity: 0; animation: stir 4s infinite; }
-  @keyframes blink { 0%, 10% { opacity: 0; } 15%, 30% { opacity: 1; } 35%, 100% { opacity: 0; } }
-  @keyframes stir { 0%, 33% { opacity: 0; } 35%, 45% { opacity: 1; } 50%, 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .loop i, .loop b { animation: none; } }
-  /* the four doors, a picture each; a link that names a mode shows its one door */
-  .doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-inline: 16px; }
-  .door.lw-btn { min-width: 64px; min-height: 64px; padding: 6px; background: #1a2330; border: 2px solid #3a4a5c; }
+  /* the first screen: the name in lights over the hills, and four pools in the grass, one a game */
+  #first { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; padding: 44px 12px 16px; box-sizing: border-box; overflow: hidden; }
+  body:not([data-dressed]) #first { visibility: hidden; }
+  #title { display: block; flex: none; }
+  .doors { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; gap: 14px 16px; flex: 1; }
+  .door.lw-btn { min-width: 64px; min-height: 64px; padding: 0; background: none; border: 0; border-radius: 40px; color: #f4ecd2; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 19px; line-height: 1.1; text-shadow: 0 1px 4px #0c1230, 0 0 10px #0c1230; }
   .door canvas { display: block; }
+  .door:active canvas { transform: scale(.96); }
+  body[data-fixed] .doors { grid-template-columns: auto; } body[data-fixed] .door { font-size: 24px; }
   body[data-fixed] #start-groups, body[data-fixed] #start-frame, body[data-fixed] #start-spread { display: none; }
   /* the field journal, after a run */
-  #shelf { position: fixed; inset: 0; z-index: 25; background: #10161f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-inline: 16px; }
+  #shelf { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 60px 6px 22px; box-sizing: border-box; background: linear-gradient(rgba(16,16,44,0) 24%, rgba(16,16,44,.42) 60%, rgba(12,14,38,.62)); }
+  .shelf-frame { flex: none; touch-action: none; filter: drop-shadow(0 12px 14px rgba(8,8,30,.6)); }
+  #shelf-canvas { display: block; }
+  #shelf .wl-why { color: #f4ecd2; opacity: 1; font-size: 20px; line-height: 1.25; text-shadow: 0 1px 4px #0c1230, 0 0 10px #0c1230; }
+  .lw-btn.wl-arcade { position: relative; isolation: isolate; min-width: 210px; min-height: 56px; padding: 0 26px 3px; border: 0; border-radius: 30px; background: none; color: #1d2147; font-size: 20px; }
+  .wl-arcade::before { content: ""; position: absolute; inset: -12% -5%; z-index: -1; background: url("./art/longstone.webp?v=20261229a") center / 100% 100% no-repeat; }
   #shelf[hidden] { display: none; }
-  .shelf-frame { max-width: 100%; padding: 8px; border: 3px solid #3a4a5c; background: #1a2330; box-sizing: border-box; }
-  #shelf-canvas { display: block; max-width: 100%; image-rendering: pixelated; }
-  #shelf-go { min-width: 64px; min-height: 64px; font-size: var(--type-26); }
+  .lw-settings-open.lw-settings-open { isolation: isolate; border: 0; background: none; color: #f4ecd2; }
+  .lw-settings-open::before { content: ""; position: absolute; inset: -9%; z-index: -1; background: url("./art/stones.webp?v=20261229a") 66.667% 0 / 400% 300% no-repeat; }
+  .wl-count { font-size: 19px !important; opacity: .92 !important; text-shadow: 0 1px 4px #0c1230; } .wl-count.wl-big { font-size: 36px !important; }
   @media (max-height: 600px) { main { padding-top: 56px; gap: 8px; } #meadow-wrap { width: min(100%, 260px); } }
-  /* FRAME carries eleven pads in three rows: its meadow gives up the height so go on stands above the fold after the reveal */
+  @media (min-height: 800px) and (min-width: 400px) and (orientation: portrait) { :root { --stone: 72px; } }
+  /* FRAME carries eleven stones in three rows: its gap gives up the height so go on stands above the fold after the reveal */
   @media (max-height: 700px) { body[data-mode="frame"] #meadow-wrap { width: min(100%, 300px); } }
   @media (max-height: 600px) { body[data-mode="frame"] #meadow-wrap { width: min(100%, 228px); } }
+  /* sideways: the gap on the left with its own sky, the stones beside it under the thumb */
+  @media (orientation: landscape) and (min-width: 560px) {
+    :root { --stone: clamp(56px, 17.4vh, 76px); }
+    main { max-width: none; display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr auto auto 1fr; justify-content: center; column-gap: clamp(16px, 5vw, 72px); row-gap: 10px; padding: 8px 12px; }
+    main::before, main::after { display: none; }
+    .wl-count.wl-big { left: auto !important; right: 96px !important; transform: none !important; top: 14px !important; width: auto !important; }
+    #shelf { display: grid; grid-template-columns: auto minmax(0, 236px); grid-template-rows: 1fr auto auto auto 1fr; justify-content: center; align-items: center; justify-items: center; column-gap: 28px; padding: 10px 12px; }
+    .shelf-frame { grid-column: 1; grid-row: 1 / -1; } #shelf .wl-why { grid-column: 2; grid-row: 2; } #shelf-go { grid-column: 2; grid-row: 3; } #shelf .wl-arcade { grid-column: 2; grid-row: 4; }
+    #meadow-wrap, body[data-mode="frame"] #meadow-wrap { grid-column: 1; grid-row: 1 / 5; align-self: center; width: min(360px, 100vh - 66px, 42vw); margin-top: 44px; }
+    #pads { grid-column: 2; grid-row: 2; min-width: calc(var(--stone) * 4 + 24px); min-height: calc(var(--stone) * 2 + 8px); margin-top: 48px; }
+    #controls { grid-column: 2; grid-row: 3; }
+    #first { padding: 12px 12px 8px; gap: 4px; }
+    .doors { grid-template-columns: repeat(4, auto); gap: 10px 14px; }
+  }
 </style>
 </head>
 <body>
 <div id="first">
-  <div class="loop" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+  <canvas id="title" role="img" aria-label="Glimpse"></canvas>
   <div class="doors">
     <button id="start" class="lw-btn door" type="button"></button>
     <button id="start-groups" class="lw-btn door" type="button"></button>
@@ -69,9 +111,9 @@
   </div>
   <div id="pads"></div>
   <div id="controls">
-    <button id="next" class="lw-btn" type="button" hidden>&#10132;</button>
+    <button id="next" class="lw-btn stone-go" type="button" hidden><svg viewBox="0 0 46 30" aria-hidden="true"><path d="M4 16c8-2 20-2 35-1M28 5c3 4 7 8 12 10-5 2-9 6-12 10" fill="none" stroke="#1d2147" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </main>
-<script type="module" src="./main.js?v=20261208b"></script>
+<script type="module" src="./main.js?v=20261229a"></script>
 </body>
 </html>

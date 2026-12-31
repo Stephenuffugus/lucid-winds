@@ -10,27 +10,42 @@
    - ⛔ a module imported at two addresses must be precached at both: core.js imports pure.js and STAMP.js at CORE's stamp;
      GLIMPSE's own modules import only core.js and each other, at GLIMPSE's. */
 
-const SHELL_VERSION = 'glimpse-shell-20261208b';
+const SHELL_VERSION = 'glimpse-shell-20261229a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261208b',
-  './tally.js?v=20261208b',
-  './engine.js?v=20261208b',
-  './content.js?v=20261208b',
-  './config.js?v=20261208b',
-  './render.js?v=20261208b',
-  './sprites.js?v=20261208b',
-  './journal.js?v=20261208b',
-  './manifest.webmanifest?v=20261208b',
+  './main.js?v=20261229a',
+  './tally.js?v=20261229a',
+  './engine.js?v=20261229a',
+  './content.js?v=20261229a',
+  './config.js?v=20261229a',
+  './render.js?v=20261229a',
+  './sprites.js?v=20261229a',
+  './journal.js?v=20261229a',
+  './meadow.js?v=20261229a',
+  './plates.js?v=20261229a',
+  './wet.js?v=20261229a',
+  './listen.js?v=20261229a',
+  './art/basins.webp?v=20261229a',
+  './art/gust.webp?v=20261229a',
+  './art/leaf.webp?v=20261229a',
+  './art/longstone.webp?v=20261229a',
+  './art/pencil.woff2?v=20261229a',
+  './art/stones.webp?v=20261229a',
+  './art/tray.webp?v=20261229a',
+  './art/up-back.webp?v=20261229a',
+  './art/up.webp?v=20261229a',
+  './art/wide-back.webp?v=20261229a',
+  './art/wide.webp?v=20261229a',
+  './manifest.webmanifest?v=20261229a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  '../math/core/core.css?v=20261208b',
-  '../math/core/core.js?v=20261208b',
+  '../math/core/core.css?v=20261229a',
+  '../math/core/core.js?v=20261229a',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];
