@@ -29,16 +29,16 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 ## Proven, and not
 - **Proven by test:** each fighter's own chain length, never hit forever, no two fighters share a string, up blocked by any block, immunities hold and fears double, counter and dodge windows, block mashing never counters, every counter with its own result, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
 - **Proven by test, power:** long combos feed and short ones do not, a shove ends a combo and floors them, a special that lands nothing leaves them open, brewing fills a bar in six seconds and each of its answers ends it, only the Horseman, Medusa and Rasputin brew, a rival bites when you stand off and always shows a tell first.
-- **Measured, two scripted players, 60 fights a pairing at each level.** Same thumbs, one ignores power, one manages it (short combos and a shove, stands off at three bars, punishes a wasted special). The rival reaches three bars after 4.4 combos when ignored, 6.0 before this run.
+- **Measured, two scripted players, 50 fights a fighter at each level.** Same thumbs, one ignores power, one manages it (short combos and a shove, stands off at three bars, punishes a wasted special). The rival reaches three bars after 4.4 combos when ignored, 6.0 before this run.
 
   | | Wins, ignores | Wins, manages | Three bars a fight | Thirds eaten a fight |
   | --- | --- | --- | --- | --- |
-  | Easy | 99 | 100 | .89 to .30 | .43 to .10 |
-  | Fair | 51 | 58 | .91 to .46 | .66 to .30 |
-  | Mean | 8 | 7 | .83 to .61 | .70 to .54 |
-  | All | 53 | 55 | .88 to .46 | .59 to .31 |
+  | Easy | 98 | 99 | .87 to .29 | .43 to .10 |
+  | Fair | 46 | 52 | .77 to .28 | .54 to .18 |
+  | Mean | 3 | 3 | .41 to .21 | .33 to .18 |
+  | All | 49 | 51 | .68 to .26 | .43 to .15 |
 
-  Before this run managing lost, 57 against 51 over all. On Mean it saves thirds but not yet fights: the scripted thumbs hardly win there at all, so a person has to say.
+  The rival links his specials too, so Mean is a little harder than it was (8 wins in a hundred before the link, 3 now). On Mean managing saves thirds but not fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured, Goose against Dracula, sculpted:** 18 to 22 draw calls and 102,000 to 137,000 triangles in the picture tool, loose clay included, and up to 21 calls and 129,000 triangles in their third specials. One reading in the real page gave 65 calls and 95,000 triangles. In the old bodies the same moment took 126 draw calls and 53,728 triangles. One of the two against an old body: 75 to 81 calls. Two old bodies in the new ring: 83 to 122 calls. Dracula's bats peak at 85 to 89.
 - **Measured, the first screen's download:** 1,357 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 780 KB together, are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) only once a fight has begun. The old bodies stand in until the clay arrives.
@@ -46,18 +46,20 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long for half a second the page lowers its own sharpness, then drops shadows (`ease` in view.js, asked for by smooth.js), and stays there for the visit.
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 200 fights each, no gear, both on the Mean AI with every skill:
+Row beats column, percent, 60 fights each, no gear, both on the Mean AI with every skill, on the wide ring with the link:
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 67 | 46 | 45 | 67 | 29 | 51 |
-| Medusa | 30 | . | 64 | 43 | 50 | 43 | 46 |
-| Horseman | 51 | 33 | . | 56 | 42 | 56 | 48 |
-| Bigfoot | 51 | 62 | 41 | . | 47 | 45 | 49 |
-| Rasputin | 40 | 49 | 61 | 53 | . | 65 | 53 |
-| Dracula | 71 | 47 | 42 | 54 | 36 | . | 50 |
+| Goose | . | 67 | 48 | 57 | 55 | 30 | 51 |
+| Medusa | 38 | . | 68 | 38 | 52 | 45 | 48 |
+| Horseman | 57 | 37 | . | 58 | 45 | 63 | 52 |
+| Bigfoot | 52 | 58 | 37 | . | 40 | 42 | 46 |
+| Rasputin | 50 | 32 | 47 | 43 | . | 60 | 46 |
+| Dracula | 67 | 53 | 45 | 42 | 43 | . | 50 |
 
-Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 33.7 seconds on average and the others run from 28.8 to 35.5, so his healing does not stall. Gear and Easy or Fair levels have not been measured. Bigfoot's fights came down from 38.3 to 34.3 seconds, a hair over a tenth.
+Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 32.9 seconds on average and the others 31.9, so his healing does not stall. Gear and Easy or Fair levels have not been measured. After the link and the wide ring all six had life and damage set again with `tests/tune.mjs`.
+
+**Measured, a whole combo with a special on the end** (`tests/bite.mjs`, share of a full life, average over the six rivals): a first adds up to 11 to 17 percent, a second 17 to 23, a third 26 to 41. The worst single case is 78, Bigfoot's longest combo and Whole Front Lawn on Rasputin, for all three bars. Nothing takes a whole life.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
