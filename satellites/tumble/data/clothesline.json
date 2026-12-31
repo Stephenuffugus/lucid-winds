@@ -31,10 +31,10 @@
    "id": "second-look",
    "name": "Second look",
    "effect": "Tilt a sock in your hand to peek at its heel and toe.",
-   "hint": "Turn an inside out sock right side out.",
+   "hint": "Match 25 pairs.",
    "earn": {
-    "stat": "flips",
-    "gte": 1
+    "stat": "pairs",
+    "gte": 25
    },
    "comfort": "secondLook",
    "eyes": true,
@@ -226,10 +226,10 @@
    "id": "empty-peg-1",
    "name": "Sleeves rolled up",
    "effect": "A tap anywhere on the sock in your hand turns it, not just in the middle of it.",
-   "hint": "Turn 100 inside out socks the right way out.",
+   "hint": "Make 200 basket shots.",
    "earn": {
-    "stat": "flips",
-    "gte": 100
+    "stat": "shotsMade",
+    "gte": 200
    },
    "comfort": "sleevesRolled",
    "eyes": false,

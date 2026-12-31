@@ -10,7 +10,7 @@
 //       * pages are fetched network first with cache: 'no-cache'; local files are served from this version's
 //         cache only (no background refresh, which could put a stale edge copy over a fresh one)
 const PREFIX = 'tumble-';
-const VERSION = '20261203a';
+const VERSION = '20261228d';
 const LOCAL = PREFIX + 'local-' + VERSION;
 const CDN = PREFIX + 'cdn-v1';
 const TIMEOUT = 6000;
@@ -30,8 +30,14 @@ const PRECACHE = [
   'src/tomorrow.js',
   'src/radio.js',
   'src/pi.js',
-  'engine/sockgen.js', 'engine/sha256.js', 'engine/color.js', 'engine/flat.js', 'engine/atlas-worker.js',
-  'assets/geo/placeholder.js', 'assets/geo/manifest.json',
+  'src/fabrics.js',
+  'src/paper.js',
+  // the one face of type (28 Dec): one file, named by fingerprint
+  'assets/type/label-65917fa5.woff2',
+  'engine/sockgen.js', 'engine/sha256.js', 'engine/color.js', 'engine/flat.js', 'engine/woolshapes.js', 'engine/atlas-worker.js',
+  // the six sheets of cut cloth (27 Dec): named by fingerprint, so a changed sheet is a new file
+  'assets/fabrics/antiquities-8ff018b0.webp', 'assets/fabrics/arcade-ca0598ba.webp', 'assets/fabrics/art-oddities-8c1febcf.webp', 'assets/fabrics/classic-7c0c69d8.webp', 'assets/fabrics/farm-b001e26b.webp', 'assets/fabrics/snacks-nature-5ba41e33.webp',
+  'assets/geo/placeholder.js', 'assets/geo/knit.js', 'assets/geo/manifest.json',
   'data/hero-socks.json', 'data/lore.json', 'data/unlocks.json', 'data/clothesline.json', 'data/finds.json',
   'data/levels.json', 'assets/heroes/manifest.json',   // 24 Sep: the Sorter levels and the painted hero art list (the cat's file is fetched on demand, never precached)
   'assets/finds/manifest.json',   // 29 Sep: app.js reads it at boot (the painted finds list)

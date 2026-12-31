@@ -26,7 +26,9 @@ const bySize = (small, regular, heavy, mountain) => ({ small, regular, heavy, mo
 export const MOMENTS = {
   door: { draws: bySize(1, 2, 3, 4), once: true, says: 'the dryer door opens' },
   flip: { draws: 1, chance: FLIP_CHANCE, cap: bySize(1, 2, 3, 4), says: 'a coin in the cuff' },
-  trap: { draws: bySize(1, 2, 3, 4), once: true, says: 'the lint trap' },
+  // 28 Dec 2026: nothing is dealt inside out any more, so the coins that hid in cuffs wait in the lint trap instead
+  // (it was 1, 2, 3, 4). A Load is worth what it was.
+  trap: { draws: bySize(2, 4, 5, 7), once: true, says: 'the lint trap' },
   allFlipped: { coin: bySize('nickel', 'dime', 'dime', 'dime'), once: true, says: 'every sock the right way out' },
   clean: { coin: 'quarter', once: true, says: 'a Clean Load' },
   spotless: { coin: 'quarter', once: true, says: 'a Spotless Load' },

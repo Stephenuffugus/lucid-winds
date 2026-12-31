@@ -739,7 +739,7 @@ export function noteTexture(text) {
   x.lineTo(256, 190); x.lineTo(0, 190); x.closePath(); x.fill();
   x.strokeStyle = 'rgba(120,150,190,0.35)'; x.lineWidth = 2;
   for (let y = 46; y < 190; y += 34) { x.beginPath(); x.moveTo(8, y); x.lineTo(248, y); x.stroke(); }
-  x.fillStyle = '#4a4540'; x.font = 'italic 27px Georgia, serif';
+  x.fillStyle = '#4a4540'; x.font = 'italic 27px "Tumble Label", sans-serif';
   const words = String(text).split(' '), lines = [];
   let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > 226 && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -785,7 +785,7 @@ export function dryerDecalTexture(decal) {
   x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,0.22)'; x.stroke();
   x.fillStyle = decal.ink; x.textAlign = 'center'; x.textBaseline = 'middle';
   if (decal.kind === 'badge') {
-    x.font = '700 60px "Fraunces", Georgia, serif';
+    x.font = '700 60px "Tumble Label", sans-serif';
     x.fillText(decal.text || '', w / 2, h / 2 + 3);
   } else if (decal.kind === 'grille') {
     for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++) {
@@ -798,7 +798,7 @@ export function dryerDecalTexture(decal) {
   } else if (decal.kind === 'coin') {
     x.fillStyle = decal.ink;
     round(36, 22, 22, h - 44, 10); x.fill();
-    x.font = '700 50px "Fraunces", Georgia, serif';
+    x.font = '700 50px "Tumble Label", sans-serif';
     x.fillText(decal.text || '', w / 2 + 34, h / 2 + 3);
   }
   const t = tex(c);
@@ -807,11 +807,18 @@ export function dryerDecalTexture(decal) {
 }
 
 // A label card (the Odd Bin tag, drawer tags).
-export function labelTexture(text, { w = 256, h = 96, bg = '#f3ead6', ink = '#5b4a36', font = '600 44px "Fraunces", Georgia, serif' } = {}) {
+export function labelTexture(text, { w = 256, h = 96, bg = '#f3ead6', ink = '#5b4a36', font = '600 44px "Tumble Label", sans-serif', tape = null } = {}) {
   const c = canvas(w, h), x = c.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, w, h);
-  x.strokeStyle = 'rgba(91,74,54,0.5)'; x.lineWidth = 3; x.setLineDash([7, 5]);
-  x.strokeRect(8, 8, w - 16, h - 16);
+  if (tape) {
+    // a care label: one hairline in the ink, and the woven selvedge at each end
+    x.strokeStyle = ink; x.lineWidth = 1.5; x.strokeRect(5, 5, w - 10, h - 10);
+    x.fillStyle = tape; x.fillRect(11, 11, 5, h - 22); x.fillRect(w - 16, 11, 5, h - 22);
+    try { x.letterSpacing = '3px'; } catch (e) { /* older canvases */ }
+  } else {
+    x.strokeStyle = 'rgba(91,74,54,0.5)'; x.lineWidth = 3; x.setLineDash([7, 5]);
+    x.strokeRect(8, 8, w - 16, h - 16);
+  }
   x.fillStyle = ink; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(text, w / 2, h / 2 + 2);
   const t = tex(c);
@@ -966,4 +973,369 @@ export function particleTexture(kind) {
   t.colorSpace = THREE.SRGBColorSpace;
   _particles[kind] = t;
   return t;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// THE CLOTH AND THE MORNING (the look of 27 Dec 2026). Everything below is new and is baked once at boot.
+// ---------------------------------------------------------------------------------------------------------
+
+// KNIT RELIEF: stocking stitch as a height field worked out once (each stitch is a V of two leaning yarn legs that
+// tuck under the row above), kept as a normal in RGB and how deep in the stitch a point lies in A (1 on the crown
+// of the yarn, 0 down in the gap). Bytes, not a canvas, so the alpha is never multiplied into the colour.
+export function knitReliefTexture({ size = 256, cols = 4, rows = 4, depth = 1.5 } = {}) {
+  const H = new Float32Array(size * size);
+  const cw = size / cols, rh = size / rows;
+  const ASPECT = 0.74;                       // a stitch is wider than it is tall
+  const seg = (px, py, ax, ay, bx, by) => {
+    const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+    const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy)));
+    return [Math.hypot(wx - vx * t, wy - vy * t), t];
+  };
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const fu = (px / cw) % 1, fv = (py / rh) % 1;
+    let h = 0;
+    // this row's V and the ones above and below it (their legs reach into this cell)
+    for (let r = -1; r <= 1; r++) for (const s of [-1, 1]) for (const cx of [-1, 0, 1]) {
+      const y = (fv - r) * ASPECT;
+      const [d, t] = seg(fu - cx, y, 0.5 + s * 0.06, -0.22 * ASPECT, 0.5 + s * 0.43, 0.98 * ASPECT);
+      const rad = 0.168 * (0.8 + 0.2 * Math.sin(t * Math.PI));
+      if (d < rad) {
+        const k = Math.sqrt(1 - (d / rad) * (d / rad));
+        // each leg dives under the stitch above it at its top end
+        h = Math.max(h, k * (0.62 + 0.38 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.9 + 0.2)));
+      }
+    }
+    H[py * size + px] = h;
+  }
+  const data = new Uint8Array(size * size * 4);
+  const at = (x, y) => H[((y + size) % size) * size + ((x + size) % size)];
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const dx = (at(px + 1, py) - at(px - 1, py)) * depth * (cw / 20);
+    const dy = (at(px, py + 1) - at(px, py - 1)) * depth * (cw / 20);
+    const l = Math.hypot(dx, dy, 1);
+    const o = (py * size + px) * 4;
+    data[o] = (-dx / l * 0.5 + 0.5) * 255;
+    data[o + 1] = (-dy / l * 0.5 + 0.5) * 255;
+    data[o + 2] = (1 / l * 0.5 + 0.5) * 255;
+    data[o + 3] = Math.min(255, at(px, py) * 255);
+  }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.colorSpace = THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+// PRESSED LINEN: the plain cloth the heap lies on. Slubby threads both ways, the soft grid of folds an ironed cloth
+// keeps from the drawer, and a turned hem. Laid once over the whole play area (repeat 1, 1), so no crease repeats.
+export function linenTexture({ size = 768, base = [228, 218, 198], seed = 11, folds = true, rim = 0 } = {}) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const n = makeNoise(seed, 64), n2 = makeNoise(seed + 7, 64);
+  const fold = (t, at, w) => { const d = (t - at) / w; return Math.exp(-d * d); };
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const u = px / size, v = py / size;
+    // threads: long streaks along U and along V, with the odd thick slub
+    const weft = fbm(n, u * 5, v * 210, 2), warp = fbm(n2, u * 190, v * 6, 2);
+    const cross = ((px ^ py) & 1) ? 0.012 : -0.012;
+    let k = 1 + (weft - 0.5) * 0.085 + (warp - 0.5) * 0.07 + cross;
+    k += (fbm(n, u * 3.1 + 9, v * 3.1, 3) - 0.5) * 0.05;                 // the cloth is not one flat tone
+    // folds: a light ridge with its shadow beside it (the light comes from the right)
+    if (folds) for (const [dir, at] of [[0, 0.5], [1, 0.335], [1, 0.667]]) {
+      const t = dir ? v : u;
+      k += 0.045 * fold(t, at - 0.004, 0.006) - 0.05 * fold(t, at + 0.005, 0.008);
+    }
+    // the hem: a doubled edge with a row of stitching
+    const e = Math.min(u, 1 - u, v, 1 - v);
+    if (rim) {
+      // a cloth lining a basket: it lies in soft rumples, and it is darker where the woven wall stands over it
+      k += (fbm(n2, u * 2.3 + 3, v * 4.1 + 7, 3) - 0.5) * 0.11 * rim;
+      const eu = Math.min(u, 1 - u), ev = Math.min(v, 1 - v) * 1.25;
+      const near = Math.min(eu, ev);
+      k *= 1 - 0.30 * rim * Math.exp(-near / 0.05) - 0.08 * rim * Math.exp(-near / 0.16);
+    }
+    if (e < 0.03) k *= 0.955 + (e < 0.004 ? -0.03 : 0);
+    if (Math.abs(e - 0.03) < 0.0016) k *= ((px + py) % 9 < 6) ? 0.86 : 1;
+    const o = (py * size + px) * 4;
+    img.data[o] = Math.min(255, base[0] * k); img.data[o + 1] = Math.min(255, base[1] * k); img.data[o + 2] = Math.min(255, base[2] * k); img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = tex(c, { aniso: 8 });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
+// LIT PLASTER: the default wall. One quiet tone, trowel marks you only see where light rakes it.
+export function plasterTexture({ size = 256, base = [232, 224, 207], seed = 31 } = {}) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const n = makeNoise(seed, 32);
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const k = 0.965 + fbm(n, px / 40, py / 22, 4) * 0.07;
+    const o = (py * size + px) * 4;
+    img.data[o] = Math.min(255, base[0] * k); img.data[o + 1] = Math.min(255, base[1] * k); img.data[o + 2] = Math.min(255, base[2] * k * 1.01); img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  return tex(c);
+}
+
+// LINO: the default floor. Two pale tones in big squares with the fleck lino always has; it carries the window's light.
+export function linoTexture({ size = 256, a = [150, 160, 190], b = [170, 177, 198], seed = 41 } = {}) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const n = makeNoise(seed, 64);
+  const r = rng32(seed);
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const half = size / 2;
+    const col = ((px < half) ^ (py < half)) ? a : b;
+    const seam = Math.min(px % half, py % half, half - 1 - (px % half), half - 1 - (py % half)) < 1 ? 0.9 : 1;
+    const k = (0.95 + fbm(n, px / 9, py / 9, 3) * 0.1 + (r() < 0.04 ? -0.07 : 0)) * seam;
+    const o = (py * size + px) * 4;
+    img.data[o] = col[0] * k; img.data[o + 1] = col[1] * k; img.data[o + 2] = col[2] * k; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  return tex(c, { aniso: 8 });
+}
+
+// WICKER, woven for real: stakes standing up, weavers passing over one and under the next, each strand round with its
+// own shade, and the dark of the basket's inside in every gap. Returns colour and a matching normal map.
+export function wovenWickerTextures({ w = 512, h = 256, stakes = 26, rows = 9, cane = [218, 176, 116], dark = [66, 40, 28], ao = 0, sun = 0 } = {}) {
+  const sm = (e0, e1, t) => { const k = Math.min(1, Math.max(0, (t - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+  const c = canvas(w, h), x = c.getContext('2d'), cn = canvas(w, h), xn = cn.getContext('2d');
+  const img = x.createImageData(w, h), nim = xn.createImageData(w, h);
+  const n = makeNoise(53, 64);
+  const H = new Float32Array(w * h);
+  const sw = w / stakes, rh = h / rows;
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const si = Math.floor(px / sw), fu = px / sw - si;
+    const ri = Math.floor(py / rh), fv = py / rh - ri;
+    const over = ((si + ri) & 1) === 0;                       // this weaver passes over this stake
+    // the weaver: a round strand that bows out over a stake and dips behind the next
+    const bow = Math.cos((fu - 0.5) * Math.PI);
+    const strand = Math.sqrt(Math.max(0, 1 - Math.pow((fv - 0.5) / 0.47, 2)));
+    const hw = strand * (over ? 0.62 + 0.38 * bow : 0.5 - 0.3 * bow);
+    // the stake: a narrow upright seen where the weaver goes behind it
+    const stake = Math.sqrt(Math.max(0, 1 - Math.pow((fu - 0.5) / 0.2, 2))) * 0.6;
+    const hh = over ? hw : Math.max(hw, stake);
+    H[py * w + px] = hh;
+    const isStake = !over && stake > hw;
+    const grain = fbm(n, px / (isStake ? 3 : 26), py / (isStake ? 30 : 3), 2);
+    const tone = 0.74 + 0.3 * grain + ((ri * 7 + si * 3) % 5) * 0.018;
+    const k = Math.pow(hh, 0.7);
+    const o = (py * w + px) * 4;
+    // a mat lying in a basket (`ao`): darker where the woven wall stands over it. And the window's sun (`sun`): a warm
+    // pool of four panes leaning across it, so the afternoon lies on the cloth and never on a sock's colours
+    let lk = 1, warm = 0;
+    if (ao || sun) {
+      const u = px / w, v = py / h;
+      if (ao) { const near = Math.min(Math.min(u, 1 - u), Math.min(v, 1 - v) * 1.25); lk *= 1 - 0.36 * ao * Math.exp(-near / 0.05) - 0.10 * ao * Math.exp(-near / 0.16); }
+      if (sun) {
+        const su = u - (v - 0.5) * 0.34;
+        const inU = sm(0.06, 0.2, su) * (1 - sm(0.82, 0.96, su)), inV = sm(0.10, 0.22, v) * (1 - sm(0.76, 0.92, v));
+        const bar = (1 - 0.55 * Math.exp(-Math.pow((su - 0.5) / 0.035, 2))) * (1 - 0.55 * Math.exp(-Math.pow((v - 0.5) / 0.03, 2)));
+        warm = inU * inV * bar * sun;
+        lk *= 0.80 + 0.30 * warm;
+      }
+    }
+    for (let q = 0; q < 3; q++) img.data[o + q] = Math.min(255, lerp(dark[q], cane[q] * tone * (isStake ? 0.9 : 1), Math.min(1, k * 1.15)) * lk * (q === 2 ? 1 - 0.10 * warm : 1));
+    img.data[o + 3] = 255;
+  }
+  const at = (px, py) => H[((py + h) % h) * w + ((px + w) % w)];
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const dx = (at(px + 1, py) - at(px - 1, py)) * 3.2, dy = (at(px, py + 1) - at(px, py - 1)) * 3.2;
+    const l = Math.hypot(dx, dy, 1), o = (py * w + px) * 4;
+    nim.data[o] = (-dx / l * 0.5 + 0.5) * 255; nim.data[o + 1] = (-dy / l * 0.5 + 0.5) * 255; nim.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; nim.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0); xn.putImageData(nim, 0, 0);
+  return { map: tex(c, { aniso: 8 }), normal: tex(cn, { linear: true }) };
+}
+
+// THE WINDOW'S LIGHT ON THE WALL, worked out once: brightest toward the window on the right, with the long soft
+// patch a low winter sun lays across plaster and the shadow of one glazing bar in it. Used as the wall's own glow,
+// because the window sits a little behind the table and its beam cannot reach the wall behind the dryer.
+export function wallLightTexture({ size = 256, lit = [236, 229, 214], cool = [150, 160, 196] } = {}) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const sm = (e0, e1, t) => { const k = Math.min(1, Math.max(0, (t - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const u = px / size, v = 1 - py / size;
+    // the patch leans: it falls from the upper right to the lower left
+    const d = (u - 0.5) * 0.82 + (v - 0.42) * 0.57;
+    const across = (u - 0.5) * -0.57 + (v - 0.42) * 0.82;
+    let patch = sm(-0.20, -0.13, d) * (1 - sm(0.13, 0.22, d)) * sm(-0.30, -0.18, across) * (1 - sm(0.20, 0.34, across));
+    patch *= 1 - 0.75 * Math.exp(-Math.pow((d - 0.0) / 0.012, 2));          // one glazing bar
+    const base = 0.30 + 0.22 * sm(0.2, 0.95, u);
+    const k = Math.min(1, base + 0.5 * patch);
+    const o = (py * size + px) * 4;
+    for (let q = 0; q < 3; q++) img.data[o + q] = lerp(cool[q] * 0.55, lit[q], k);
+    img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// THE DRUM, SEEN THROUGH ITS DOOR: amber and deep, brightest at the heart, with the ring of holes a drum has.
+// the drum's punched wall: rows of small dark holes in the steel, wrapped round the cylinder
+export function drumHolesTexture() {
+  const c = canvas(128, 64), x = c.getContext('2d');
+  x.fillStyle = '#b9b6c6'; x.fillRect(0, 0, 128, 64);
+  x.fillStyle = '#4a4458';
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { x.beginPath(); x.arc(i * 16 + (r % 2 ? 12 : 4), r * 16 + 8, 3.2, 0, Math.PI * 2); x.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 3); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function drumGlowTexture(size = 256) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const g = x.createRadialGradient(size * 0.5, size * 0.56, 2, size * 0.5, size * 0.5, size * 0.5);
+  g.addColorStop(0, '#ffd08a'); g.addColorStop(0.35, '#f2a23c'); g.addColorStop(0.75, '#8a4a1e'); g.addColorStop(1, '#2a1a1c');
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  x.fillStyle = 'rgba(40,22,20,0.55)';
+  for (let r = 1; r <= 4; r++) { const n = r * 9; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r; x.beginPath(); x.arc(size / 2 + Math.cos(a) * r * size * 0.095, size / 2 + Math.sin(a) * r * size * 0.095, size * 0.012, 0, 7); x.fill(); } }
+  // three lifters
+  x.strokeStyle = 'rgba(255,214,150,0.5)'; x.lineWidth = size * 0.03; x.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; x.beginPath(); x.moveTo(size / 2 + Math.cos(a) * size * 0.12, size / 2 + Math.sin(a) * size * 0.12); x.lineTo(size / 2 + Math.cos(a) * size * 0.4, size / 2 + Math.sin(a) * size * 0.4); x.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// THE WINDOW'S LIGHT ON THE FLOOR: four soft panes leaning the way the light falls, for an additive plane.
+export function floorLightTexture(size = 256) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const sm = (e0, e1, t) => { const k = Math.min(1, Math.max(0, (t - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const u = px / size, v = py / size;
+    const su = u + (v - 0.5) * 0.32;                       // sheared: the beam comes from the right and behind
+    const inU = sm(0.14, 0.2, su) * (1 - sm(0.8, 0.88, su)), inV = sm(0.1, 0.2, v) * (1 - sm(0.8, 0.92, v));
+    const barU = 1 - 0.85 * Math.exp(-Math.pow((su - 0.5) / 0.022, 2)), barV = 1 - 0.85 * Math.exp(-Math.pow((v - 0.5) / 0.03, 2));
+    const k = inU * inV * barU * barV;
+    const o = (py * size + px) * 4;
+    img.data[o] = 255 * k; img.data[o + 1] = 246 * k; img.data[o + 2] = 226 * k; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// ---------- wool, wicker and wood: the three materials of the room (the look of 27 Dec, evening) ----------
+
+// WORN BENCH WOOD: boards with a straight, fine grain along U, a few knots, pale where hands and baskets have
+// rubbed it, darker in the seams. `planks` boards lie across V.
+export function wornWoodTexture({ w = 512, h = 512, planks = 4, base = [176, 124, 78], dark = [104, 66, 40], pale = [214, 170, 118], seed = 71, wear = 1 } = {}) {
+  const c = canvas(w, h), x = c.getContext('2d');
+  const img = x.createImageData(w, h);
+  const n = makeNoise(seed, 64), n2 = makeNoise(seed + 5, 64);
+  const pr = rng32(seed + 3);
+  const P = Array.from({ length: planks }, () => ({ ox: pr() * 40, tone: pr() * 0.16 - 0.08, kx: 0.15 + pr() * 0.7, ky: 0.25 + pr() * 0.5, kr: 0.03 + pr() * 0.03, knot: pr() < 0.4 }));
+  for (let py = 0; py < h; py++) {
+    const fy = (py / h) * planks, pi = Math.min(planks - 1, Math.floor(fy)), iv = fy - pi, p = P[pi];
+    for (let px = 0; px < w; px++) {
+      const u = px / w, uu = u * 6 + p.ox;
+      // the grain: long rings pulled along the board, bending round a knot
+      let ring = iv * 7 + fbm(n, uu * 0.55, iv * 1.6 + pi * 9, 3) * 3.2;
+      let knotK = 0;
+      if (p.knot) { const dx = (u - p.kx) * 3.2, dy = iv - p.ky, d = Math.hypot(dx, dy); knotK = Math.exp(-(d * d) / (p.kr * p.kr)); ring += knotK * 2.6 * Math.sin(d * 60); }
+      const g = 0.5 + 0.5 * Math.sin(ring * 6.2832);
+      const fine = fbm(n2, uu * 9, iv * 90 + pi * 13, 2);
+      let t = Math.pow(g, 1.8) * 0.42 + fine * 0.30 + knotK * 0.55;
+      // worn pale along the middle of a board, in soft patches
+      const rub = Math.max(0, fbm(n, u * 2.2 + 30, fy * 0.9 + 4, 3) - 0.42) * 2.4 * wear;
+      const o = (py * w + px) * 4;
+      const seam = Math.min(iv, 1 - iv) * (h / planks);
+      const sk = seam < 2.2 ? 0.50 + 0.22 * seam : 1;
+      for (let q = 0; q < 3; q++) {
+        let v = lerp(base[q], dark[q], Math.min(1, Math.max(0, t)));
+        v = lerp(v, pale[q], Math.min(0.75, rub));
+        img.data[o + q] = Math.min(255, v * (1 + p.tone) * sk);
+      }
+      img.data[o + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  return tex(c, { aniso: 8 });
+}
+
+// THE AFTERNOON SUN ON THE PLASTER, worked out once: the window is high on the LEFT, so its four panes fall
+// across the wall leaning down to the right, warm, with the glazing bars as soft shade between them.
+// Used as the wall's own glow (the real beam cannot reach the wall behind the machine).
+export function sunWallTexture({ size = 512, lit = [255, 232, 190], shade = [112, 86, 96], cx = 0.29, cy = 0.33 } = {}) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const sm = (e0, e1, t) => { const k = Math.min(1, Math.max(0, (t - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const u = px / size, v = 1 - py / size;
+    // the patch leans: it falls from the upper left to the lower right
+    // (the wall is 4.8 m by 2.96 m: work in metres so the panes come out square)
+    const mx = (cx - u) * 4.8, my = (v - cy) * 2.96;
+    const d = mx * 0.86 + my * 0.5;
+    const across = mx * -0.5 + my * 0.86;
+    let patch = sm(-0.46, -0.40, d) * (1 - sm(0.40, 0.46, d)) * sm(-0.62, -0.54, across) * (1 - sm(0.54, 0.66, across));
+    patch *= 1 - 0.75 * Math.exp(-Math.pow(d / 0.028, 2));            // the upright glazing bar
+    patch *= 1 - 0.75 * Math.exp(-Math.pow((across - 0.02) / 0.032, 2));   // the cross bar
+    const base = 0.34 + 0.20 * sm(0.15, 0.95, 1 - u) + 0.05 * v;
+    const k = Math.min(1, base + 0.62 * patch);
+    const o = (py * size + px) * 4;
+    for (let q = 0; q < 3; q++) img.data[o + q] = lerp(shade[q] * 0.6, lit[q], k);
+    img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// THE SAME SUN ON THE BOARDS: four warm panes sheared the way the beam falls (from the left), for an additive plane.
+export function sunFloorTexture(size = 256) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const img = x.createImageData(size, size);
+  const sm = (e0, e1, t) => { const k = Math.min(1, Math.max(0, (t - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const u = px / size, v = py / size;
+    const su = u - (v - 0.5) * 0.36;
+    const inU = sm(0.12, 0.2, su) * (1 - sm(0.8, 0.9, su)), inV = sm(0.08, 0.2, v) * (1 - sm(0.8, 0.94, v));
+    const barU = 1 - 0.8 * Math.exp(-Math.pow((su - 0.5) / 0.024, 2)), barV = 1 - 0.8 * Math.exp(-Math.pow((v - 0.5) / 0.032, 2));
+    const k = inU * inV * barU * barV;
+    const o = (py * size + px) * 4;
+    img.data[o] = 255 * k; img.data[o + 1] = 222 * k; img.data[o + 2] = 168 * k; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// A BRAIDED RIM: three canes plaited along U, round and lit, with the dark between them. Colour and normal.
+export function braidTextures({ w = 256, h = 64, turns = 6, cane = [206, 160, 98], dark = [74, 44, 26] } = {}) {
+  const c = canvas(w, h), x = c.getContext('2d'), cn = canvas(w, h), xn = cn.getContext('2d');
+  const img = x.createImageData(w, h), nim = xn.createImageData(w, h);
+  const H = new Float32Array(w * h);
+  const n = makeNoise(77, 64);
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const u = px / w, v = py / h;
+    // canes wrapped round the rim on a slant, each one round, the whole rim round across
+    const ridge = Math.abs(Math.sin((u * turns + v * 0.85) * Math.PI));
+    const best = (0.22 + 0.78 * Math.pow(ridge, 0.55)) * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.5) / 0.5, 2))));
+    H[py * w + px] = best;
+    const o = (py * w + px) * 4, tone = 0.78 + 0.3 * fbm(n, px / 5, py / 22, 2), k = Math.pow(best, 0.75);
+    for (let q = 0; q < 3; q++) img.data[o + q] = lerp(dark[q], Math.min(255, cane[q] * tone), Math.min(1, k * 1.1));
+    img.data[o + 3] = 255;
+  }
+  const at = (px, py) => H[Math.min(h - 1, Math.max(0, py)) * w + ((px + w) % w)];
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const dx = (at(px + 1, py) - at(px - 1, py)) * 3.0, dy = (at(px, py + 1) - at(px, py - 1)) * 3.0;
+    const l = Math.hypot(dx, dy, 1), o = (py * w + px) * 4;
+    nim.data[o] = (-dx / l * 0.5 + 0.5) * 255; nim.data[o + 1] = (-dy / l * 0.5 + 0.5) * 255; nim.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; nim.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0); xn.putImageData(nim, 0, 0);
+  return { map: tex(c, { aniso: 8 }), normal: tex(cn, { linear: true }) };
 }

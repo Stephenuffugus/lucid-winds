@@ -19,13 +19,14 @@ export function buildRoom(R, app) {
   g.userData.roomProps = true;   // the shadow budget: none of this casts in the table view (render.js, 7.10)
   room.add(g);
   const T = TABLE;
-  const wood = TX.woodTexture({ w: 256, h: 256, planks: 3, base: [184, 138, 96], dark: [128, 88, 58], seed: 12 });
+  // (wool, wicker and wood: the room's own woodwork is bare and worn, like the bench)
+  const wood = TX.wornWoodTexture({ w: 256, h: 256, planks: 3, base: [168, 118, 76], dark: [104, 68, 44], pale: [206, 164, 116], seed: 12 });
   const shadowed = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
   const box = (w, h, d, mat, x, y, z, r = 0.01) => { const m = shadowed(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), mat)); m.position.set(x, y, z); g.add(m); return m; };
 
   // ---------- dresser: the Drawer ----------
   const dresserX = 1.02, dresserZ = T.back + 0.25;
-  const paint = new THREE.MeshStandardMaterial({ color: 0x9db59a, roughness: 0.55 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0x8fa286, roughness: 0.6 });
   const trim = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.5 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd4b06a, roughness: 0.3, metalness: 1 });
   const dH = 1.0, dW = 0.66, dD = 0.46;
@@ -35,7 +36,7 @@ export function buildRoom(R, app) {
   for (let i = 0; i < 3; i++) {
     const y = FLOOR + 0.2 + i * 0.3;
     const open = i === 2 ? 0.14 : 0;
-    const dr = box(dW - 0.06, 0.25, 0.04, new THREE.MeshStandardMaterial({ color: 0xb4c9ae, roughness: 0.5 }), dresserX, y, dresserZ + dD / 2 + 0.005 + open, 0.012);
+    const dr = box(dW - 0.06, 0.25, 0.04, new THREE.MeshStandardMaterial({ color: 0xa3b497, roughness: 0.55 }), dresserX, y, dresserZ + dD / 2 + 0.005 + open, 0.012);
     for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), brass); k.position.set(dresserX + s * 0.16, y, dresserZ + dD / 2 + 0.035 + open); g.add(k); }
     drawers.push(dr);
     if (open) {
@@ -54,11 +55,13 @@ export function buildRoom(R, app) {
 
   // ---------- door ----------
   const doorX = -1.2;
-  // a painted door in dusty blue, so it reads as a door against the cream wall (it used to vanish into it)
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x9fb6c2, roughness: 0.55 });
+  // a plank door in old oak, darker than the bench, so it reads as a door against the plaster
+  const doorTex = TX.wornWoodTexture({ w: 256, h: 512, planks: 4, base: [134, 92, 60], dark: [82, 52, 36], pale: [170, 126, 86], seed: 19, wear: 0.5 });
+  doorTex.center.set(0.5, 0.5); doorTex.rotation = Math.PI / 2;
+  const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.62 });
   const door = box(0.86, 2.0, 0.05, doorMat, doorX, FLOOR + 1.0, T.back + 0.03, 0.01);
   for (const [px, py, pw, ph] of [[0, 0.5, 0.62, 0.66], [0, -0.35, 0.62, 0.8]]) {
-    const panel = box(pw, ph, 0.02, new THREE.MeshStandardMaterial({ color: 0xb3c6cf, roughness: 0.55 }), doorX + px, FLOOR + 1.0 + py, T.back + 0.065, 0.02);
+    const panel = box(pw, ph, 0.02, new THREE.MeshStandardMaterial({ map: doorTex, color: 0xf2dcc0, roughness: 0.6 }), doorX + px, FLOOR + 1.0 + py, T.back + 0.065, 0.02);
     void panel;
   }
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), brass);
@@ -83,7 +86,7 @@ export function buildRoom(R, app) {
   viewPlane.position.set(winX, winY, T.back + 0.008);
   viewPlane.name = 'windowView';   // in front of the wallpaper (it showed sprigs through the glass)
   g.add(viewPlane);
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf6efe2, roughness: 0.5 });
+  const frameMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 });
   for (const m of [
     box(winW + 0.08, 0.05, 0.06, frameMat, winX, winY + winH / 2 + 0.02, T.back + 0.02),
     box(winW + 0.08, 0.05, 0.12, frameMat, winX, winY - winH / 2 - 0.02, T.back + 0.04),
@@ -92,7 +95,7 @@ export function buildRoom(R, app) {
     box(0.025, winH, 0.03, frameMat, winX, winY, T.back + 0.01),
     box(winW, 0.025, 0.03, frameMat, winX, winY, T.back + 0.01),
   ]) m.name = 'windowFrame';
-  const winLight = new THREE.PointLight(0xdfe9ff, 0.5, 2.5, 1.5);
+  const winLight = new THREE.PointLight(0xffe9c8, 0.5, 2.5, 1.5);
   winLight.position.set(winX, winY, T.back + 0.3);
   g.add(winLight);
   // THE TWO VIEWS THAT MOVE (DESIGN-T2 3.3). Repainting a 256x240 canvas every frame for a train is not a
@@ -174,7 +177,7 @@ export function buildRoom(R, app) {
   const radio = new THREE.Group();
   radio.position.set(-0.2, 0.96, T.back + 0.08);
   g.add(radio);
-  const rBody = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.12, 0.08, 3, 0.03), new THREE.MeshStandardMaterial({ color: 0xc0714a, roughness: 0.45 })));
+  const rBody = shadowed(new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.12, 0.08, 3, 0.03), new THREE.MeshStandardMaterial({ color: 0xcf3a2b, roughness: 0.42 })));
   radio.add(rBody);
   const grille = new THREE.Mesh(new THREE.CircleGeometry(0.035, 24), new THREE.MeshStandardMaterial({ color: 0xf1e1c5, roughness: 0.9, map: TX.slotTexture(false, true) }));
   grille.position.set(-0.05, 0, 0.041);
@@ -210,7 +213,7 @@ export function buildRoom(R, app) {
   bulb.position.y = 1.65;
   pendant.add(bulb);
   // braided rug under the table, and a basket of clean towels by the door
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(1, 56), new THREE.MeshStandardMaterial({ map: TX.rugTexture({ colors: ['#c9a27e', '#efe0c8'] }), roughness: 1 }));
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(1, 56), new THREE.MeshStandardMaterial({ map: TX.rugTexture({ colors: ['#a07c5c', '#c9b690'] }), roughness: 1 }));
   rug.rotation.x = -Math.PI / 2; rug.scale.set(1.05, 0.72, 1);
   rug.position.set(0, FLOOR + 0.003, -0.15);
   rug.receiveShadow = true;
@@ -421,8 +424,11 @@ export function buildRoom(R, app) {
     const placed = (save.equipped.decor || []).map((id) => appRef.item(id)).filter(Boolean);
     const view = placed.find((it) => it.look && it.look.slot === 'window');
     R.windowNight = night;
-    const vKey = (view ? view.look.variant : 'woods') + (night ? '-night' : '');
-    if (!views[vKey]) views[vKey] = windowView(view ? view.look.variant : 'woods', night);
+    // the sun lies across the wall and the floor at every hour (the room's one light), so the window never shows stars
+    // over it: its view is the day's. The lamp still comes on in the evening.
+    const nightView = false;
+    const vKey = (view ? view.look.variant : 'woods') + (nightView ? '-night' : '');
+    if (!views[vKey]) views[vKey] = windowView(view ? view.look.variant : 'woods', nightView);
     viewPlane.material.map = views[vKey];
     viewPlane.material.needsUpdate = true;
     // the mover, for the two views that move
@@ -917,7 +923,7 @@ function binPortrait() {
     x.restore();
   }
   x.fillStyle = '#7a6552';
-  x.font = '700 18px Nunito, sans-serif';
+  x.font = '700 18px "Tumble Label", sans-serif';
   x.textAlign = 'center';
   x.fillText('from all of us', 128, 182);
   const t = new THREE.CanvasTexture(c);
@@ -936,7 +942,7 @@ function postcardTexture() {
   x.strokeStyle = 'rgba(160,210,255,.8)'; x.lineWidth = 3;
   for (let r = 10; r < 60; r += 12) { x.beginPath(); x.arc(96, 60, r, 0, Math.PI * 2); x.stroke(); }
   x.fillStyle = '#fbf5e9';
-  x.font = '700 16px Nunito, sans-serif';
+  x.font = '700 16px "Tumble Label", sans-serif';
   x.textAlign = 'center';
   x.fillText('wish you were here', 96, 116);
   x.strokeStyle = '#fbf5e9'; x.lineWidth = 4; x.strokeRect(2, 2, 188, 124);
@@ -1134,7 +1140,7 @@ function labelTexture(text) {
     x.fillStyle = '#6a5a3c';
     let size = 26;
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    do { x.font = `italic ${size}px Georgia, serif`; size -= 2; } while (size > 12 && x.measureText(text).width > w - 18);
+    do { x.font = `italic ${size}px "Tumble Label", sans-serif`; size -= 2; } while (size > 12 && x.measureText(text).width > w - 18);
     x.fillText(text, w / 2, h / 2 + 1);
   });
   labelCache.set(text, t);
@@ -1146,7 +1152,7 @@ function calendarTexture(save) {
   return canvasTex(128, 160, (x, w, h) => {
     x.fillStyle = '#fbf5e9'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#c46a3f'; x.fillRect(0, 0, w, 30);
-    x.fillStyle = '#fff'; x.font = '700 18px Nunito, sans-serif'; x.textAlign = 'center';
+    x.fillStyle = '#fff'; x.font = '700 18px "Tumble Label", sans-serif'; x.textAlign = 'center';
     x.fillText(new Date().toLocaleString('en', { month: 'long' }).toUpperCase(), w / 2, 22);
     // every Daily finished this month, Laundry or Rush, gets a circle
     const now = new Date();
@@ -1155,7 +1161,7 @@ function calendarTexture(save) {
     const played = new Set(days.filter((d) => typeof d === 'string' && d.startsWith(ym)).map((d) => Number(d.slice(8))));
     const len = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const lead = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
-    x.font = '700 11px Nunito, sans-serif';
+    x.font = '700 11px "Tumble Label", sans-serif';
     for (let d = 1; d <= len; d++) {
       const k = d - 1 + lead;
       const cx = 11 + (k % 7) * 17.6, cy = 48 + Math.floor(k / 7) * 21;
@@ -1172,7 +1178,7 @@ function posterTexture(title, a, b) {
     x.beginPath(); x.arc(w / 2, h * 0.4, 42, 0, 7); x.fill();
     x.fillStyle = a;
     x.beginPath(); x.arc(w / 2 + 14, h * 0.36, 30, 0, 7); x.fill();
-    x.fillStyle = b; x.font = '700 15px Fraunces, Georgia, serif'; x.textAlign = 'center';
+    x.fillStyle = b; x.font = '700 15px "Tumble Label", sans-serif'; x.textAlign = 'center';
     const words = String(title).toUpperCase().split(' ');
     let line = '', y = h * 0.78;
     for (const wd of words) { if ((line + ' ' + wd).length > 14) { x.fillText(line, w / 2, y); y += 18; line = wd; } else line = (line ? line + ' ' : '') + wd; }

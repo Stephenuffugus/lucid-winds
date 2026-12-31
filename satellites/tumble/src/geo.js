@@ -3,6 +3,7 @@
 
 import { SILHOUETTES } from './silhouettes.js';
 import { buildSilhouette, buildMask, MASK_SIZE } from '../assets/geo/placeholder.js';
+import { buildKnitSock } from '../assets/geo/knit.js';
 
 export async function loadSilhouettes(base = './') {
   let manifest = { glb: [] };
@@ -17,7 +18,8 @@ export async function loadSilhouettes(base = './') {
     if (wanted.has(sil.key)) {
       try { g = await loadGlb(base, sil); } catch (e) { console.warn('TUMBLE: GLB for', sil.key, 'failed, using placeholder', e); }
     }
-    if (!g) g = { ...buildSilhouette(sil), mask: buildMask(sil), source: 'placeholder' };
+    // the cloth sock made by code (assets/geo/knit.js); the mask is the one the painter has always used
+    if (!g) g = { ...buildKnitSock(sil), mask: buildMask(sil), source: 'knit' };
     out.push(g);
   }
   return out;

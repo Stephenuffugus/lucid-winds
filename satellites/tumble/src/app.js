@@ -18,6 +18,7 @@ import { decode, sockName, specKey, paint, paintFind, FAMILY_FUSS, decalOver, si
 export const THUMB = 96;
 import { sha256 } from '../engine/sha256.js';
 import { renderFlat } from '../engine/flat.js';
+import { fabricOf } from './fabrics.js';
 import { RUSH } from './session.js';
 import { BASKET, TABLE, PHYS, DRYER } from './config.js';
 import { rng32, doorSwing, DOOR_SWING_S } from './mathx.js';
@@ -156,16 +157,17 @@ export class App {
 
   // size: THUMB for the Drawer's grid; a sock's own card asks for twice that, so a fine pattern (tweed, pinstripe)
   // is not a 96 px tile stretched over a 200 px card (DESIGN-T2 5.2, seen in shots-gen2)
-  thumbTile(seed, size = THUMB) {
+  // plain: the sock's yarn with no chart on it (cuff, heel, toe and ground), to lie under its cut cloth on a large card
+  thumbTile(seed, size = THUMB, plain = false) {
     if (!this.thumbCache) this.thumbCache = new Map();
     const mode = this.game.settings.cvd || 'normal';
-    const key = seed + '|' + mode + '|' + size;
+    const key = seed + '|' + mode + '|' + size + (plain ? '|plain' : '');
     if (this.thumbCache.has(key)) return this.thumbCache.get(key);
     const sp = decode(seed);
     const hero = sp.hero ? this.heroById(sp.hero) : null;
     if (sp.hero) sp.silhouette = hero ? silIndex(hero.silhouette) : 1;
-    const bytes = paint(sp, this.game.atlas.masks[sp.silhouette], { size, mode, recipe: hero ? hero.recipe : null });
-    if (hero) this._decorateTile(seed, bytes, { ...hero.recipe, silhouette: sp.silhouette }, size);   // painted hero art (24 Sep)
+    const bytes = paint(sp, this.game.atlas.masks[sp.silhouette], { size, mode, recipe: hero ? (plain ? { ...hero.recipe, layers: [] } : hero.recipe) : null });
+    if (hero && !plain) this._decorateTile(seed, bytes, { ...hero.recipe, silhouette: sp.silhouette }, size);   // painted hero art (24 Sep)
     if (this.thumbCache.size > 400) this.thumbCache.clear();
     this.thumbCache.set(key, bytes);
     return bytes;
@@ -343,23 +345,12 @@ export class App {
     const g = this.game, ui = this.ui, A = this.audio;
     g.hooks.sfx = (n, p) => A.play(n, p);
     g.hooks.hint = (t, ms) => ui.hint(t, ms);
+    g.hooks.resize = () => ui.placeHint();
     g.hooks.state = (s, info) => this._onState(s, info);
     g.hooks.frame = (dt) => this._frame(dt);
     g.hooks.step = (dt) => this._step(dt);
     g.hooks.arc = (L) => g.render.setArc(L);
     g.hooks.settle = () => this.settleBasket();
-    // THE INSIDE OUT TIP (7 Oct, Stephen: "I've had multiple players who have tested this, not realize that the socks
-    // were inside out and they could double tap it"; 9 Oct, a player paired faded socks and thought the game let a
-    // mismatch through): the first inside out sock she picks up says so, and what a flip is for; up to three times
-    // across Loads, and never again once she has flipped one herself.
-    g.hooks.grab = (e) => {
-      const s = this.save;
-      if (!e.sock || !e.sock.insideOut || s.seen.flipped || (s.seen.insideOutTips || 0) >= 3) return;
-      s.seen.insideOutTips = (s.seen.insideOutTips || 0) + 1;
-      s.seen.insideOutTip = true;
-      this.store.save();
-      g.hint('Inside out. Double tap it to turn it right side out. Coins and pocket finds hide inside.', 5200);
-    };
     g.hooks.fault = () => { this.ui.hint('The pile got tangled, so this Load was put away. Open the dryer for a fresh one.', 5000); };
     g.hooks.fadeReshuffle = () => this.fadeReshuffle();
     g.hooks.looseSort = (pts) => this.looseSort(pts);
@@ -367,13 +358,6 @@ export class App {
     g.hooks.picked = (kind) => { if (kind === 'ball') ui.retireHint('miss'); };
     g.hooks.match = (r, be) => {
       ui.retireHint('firstTap');
-      // 9 Oct: a pair made with a sock still inside out looked like a mismatch and paired anyway. Say why, and what a
-      // flip would have shaken out; twice at most, never once she has flipped one herself.
-      if (r.unflipped > 0 && !this.save.seen.flipped && (this.save.seen.unflippedTips || 0) < 2) {
-        this.save.seen.unflippedTips = (this.save.seen.unflippedTips || 0) + 1;
-        this.store.save();
-        g.hint('They matched. The faded one was its twin, inside out. Double tap one first next time and see what falls out.', 5600);
-      }
       const wp = be.viewPose || g.physics.pose(be.id) || { x: 0, y: 0, z: 0 };
       const s = g.render.project(wp);
       if (!g.settings.reduceMotion) g.render.puff(wp, { color: 0xfff1d0, count: 16, speed: 0.22, size: 34 });
@@ -1151,13 +1135,13 @@ export class App {
     x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
     x.fillStyle = '#4a3a2c';
     x.textAlign = 'center';
-    x.font = '700 110px Fraunces, Georgia, serif';
+    x.font = '700 110px "Tumble Label", sans-serif';
     x.fillText('TUMBLE', 540, 190);
-    x.font = '700 44px Nunito, sans-serif';
+    x.font = '700 44px "Tumble Label", sans-serif';
     x.fillText('Daily Rush, ' + prettyDate(date), 540, 270);
-    x.font = '700 190px Fraunces, Georgia, serif';
+    x.font = '700 190px "Tumble Label", sans-serif';
     x.fillText(S.stats.rushPoints.toLocaleString(), 540, 520);
-    x.font = '700 42px Nunito, sans-serif';
+    x.font = '700 42px "Tumble Label", sans-serif';
     x.fillStyle = '#7a6552';
     x.fillText(`${S.stats.matches} ${S.stats.matches === 1 ? 'pair' : 'pairs'}, best streak ${S.bestStreak}`, 540, 600);
     x.fillText("The day's three rarest socks", 540, 760);
@@ -1167,7 +1151,8 @@ export class App {
       const hero = this.heroOf(seed);
       const sil = hero ? silIndex(hero.silhouette) : sp.silhouette;
       // the sock fills its card, with its name underneath (a polaroid)
-      const f = renderFlat(this.tileBytes(seed), 256, sil, { w: 272, h: 250, pad: 0.03 });
+      const fabric = fabricOf(this, hero, sil);
+      const f = renderFlat(fabric ? this.thumbTile(seed, 256, true) : this.tileBytes(seed), 256, sil, { w: 272, h: 250, pad: 0.03, fabric });
       const id = new ImageData(f.rgba, f.w, f.h);
       const tmp = document.createElement('canvas'); tmp.width = f.w; tmp.height = f.h;
       tmp.getContext('2d').putImageData(id, 0, 0);
@@ -1182,13 +1167,13 @@ export class App {
       const name = this.nameOf(seed);
       x.fillStyle = '#4a3a2c';
       // the name on one or two lines, at a size that reads in a feed
-      x.font = '700 28px Nunito, sans-serif';
+      x.font = '700 28px "Tumble Label", sans-serif';
       let l1 = '', l2 = '';
       for (const w of name.split(' ')) { const t = l1 ? l1 + ' ' + w : w; if (!l2 && x.measureText(t).width <= 272) l1 = t; else l2 = l2 ? l2 + ' ' + w : w; }
       if (l2) { x.fillText(l1, 0, 126, 276); x.fillText(l2, 0, 160, 276); } else x.fillText(l1, 0, 142, 276);
       x.restore();
     });
-    x.font = '700 36px Nunito, sans-serif';
+    x.font = '700 36px "Tumble Label", sans-serif';
     x.fillStyle = '#7a6552';
     x.fillText('Sky Wolf Studio', 540, 1290);
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));

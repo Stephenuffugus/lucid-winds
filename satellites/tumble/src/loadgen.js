@@ -45,7 +45,6 @@ export function tierParams(tier, rule = 3) {
     rule,
     decoyRatio: rule >= 2 ? Math.min(0.5, [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9][t]) : [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9][t],
     decoyFields: fields,
-    insideOut: [0, 0, 0.1, 0.1, 0.2, 0.25, 0.3, 0.33, 0.36, 0.4][t],
     silhouettes: silhouettesForTier(t),
     // 5.625 degrees per step. A colour decoy at low tiers is a clearly different colour (67 degrees, green against
     // yellow or blue), not a neighbour (Stephen, Sep 17: four white and green pairs in one Load); the hard tiers close in.
@@ -384,14 +383,16 @@ export function generateLoad(opts) {
     odd.push({ seed: s, reunion: binSeeds.has(s), hero: null });
   }
 
-  // the socks themselves, shuffled; inside out by tier (heroes only when allowed)
+  // The socks themselves, shuffled. NOTHING IS DEALT INSIDE OUT (28 Dec 2026): a faded sock beside its twin read as
+  // two different socks. The number is still drawn, so every Load and every Daily deals the very same socks as before.
   const socks = [];
   const heroDef = new Map((opts.heroes || []).map((h) => [h.id, h]));
   const ioAllowed = (heroId) => !heroId || ((heroDef.get(heroId) || {}).conditionAllowed || []).includes('insideOut');
+  const rightSideOut = (heroId) => { if (ioAllowed(heroId)) rand(); return false; };
   pairs.forEach((p, i) => {
-    for (let k = 0; k < 2; k++) socks.push({ seed: p.seed, pair: i, odd: null, insideOut: ioAllowed(p.hero) && rand() < params.insideOut, hero: p.hero });
+    for (let k = 0; k < 2; k++) socks.push({ seed: p.seed, pair: i, odd: null, insideOut: rightSideOut(p.hero), hero: p.hero });
   });
-  odd.forEach((o, i) => socks.push({ seed: o.seed, pair: null, odd: i, insideOut: ioAllowed(o.hero) && rand() < params.insideOut * 0.5, hero: o.hero }));
+  odd.forEach((o, i) => socks.push({ seed: o.seed, pair: null, odd: i, insideOut: rightSideOut(o.hero), hero: o.hero }));
   for (let i = socks.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [socks[i], socks[j]] = [socks[j], socks[i]]; }
 
   const tiles = new Set(socks.map((s) => s.seed));

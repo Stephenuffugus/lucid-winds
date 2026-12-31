@@ -376,7 +376,7 @@ export class Screens {
     const comfort = (this.app.data.finds.comforts || []).find((c) => c.id === f.help);
     const WHERE = {
       door: 'It came out of the drum when the door opened.',
-      flip: 'It was in a cuff, the wrong way out.',
+      flip: 'It was tucked down inside a cuff.',
       trap: 'It was sitting in the lint trap.',
       pull: 'It came up from under the pile.',
       clean: 'It turned up at the end of a Clean Load.',
@@ -487,7 +487,7 @@ export class Screens {
     // the note tucked in the Bin, when the next Laundry Day Load truly brings a mate home (DESIGN-T2 phase 8)
     const note = this.app.oddBinNote ? this.app.oddBinNote() : null;
     const html = `
-      ${note ? `<p class="binnote" style="font-family:Georgia,serif;font-style:italic;font-size:1.02rem;margin:0 0 12px;padding:10px 14px;background:#fbf6ea;border-radius:6px;box-shadow:0 1px 3px rgba(60,40,20,.14);transform:rotate(-1deg)">${esc(note)}</p>` : ''}
+      ${note ? `<p class="binnote" style="font-family:var(--ui);font-size:1.02rem;margin:0 0 12px;padding:10px 14px;background:#fbf6ea;border-radius:6px;box-shadow:0 1px 3px rgba(60,40,20,.14);transform:rotate(-1deg)">${esc(note)}</p>` : ''}
       <p class="lead">${esc(L.binIntro || 'Socks without a twin wait here. Some of them are patient about it.')}</p>
       <div class="earn"><div>${I.reunion}<span><b>${s.economy.reunions}</b><small>${s.economy.reunions === 1 ? 'Reunion' : 'Reunions'}</small></span></div><div>${I.odd.replace('<svg', '<svg style="width:30px;height:30px"')}<span><b>${s.oddBin.length}</b><small>waiting</small></span></div></div>
       ${s.oddBin.length ? '<p><b>Waiting</b></p><div class="grid" id="obGrid"></div>' : ''}

@@ -5,10 +5,13 @@
 
 import * as THREE from 'three';
 import { PHYS, HELD } from './config.js';
-import { SILHOUETTES } from './silhouettes.js';
+import { SILHOUETTES, centerline } from './silhouettes.js';
 
 // how wide a sock's contact shadow is (DESIGN-T2 7.7): its own footprint, worked out once from the
 // silhouette rather than guessed, so a knee high casts more than an ankle
+// the middle of each sock's cuff in its own space (what the hand holds it by), and how the stiff L hangs from there
+const CUFF_AT = SILHOUETTES.map((s) => centerline(s, 12).pts[0]);
+const HANG_LEAN = -0.10;
 const SOCK_SHADOW = SILHOUETTES.map((s) => Math.max(0.055, (Math.max(s.leg, s.foot) + s.w) * 0.34));
 import { quatSlerp, clamp, smooth } from './mathx.js';
 import { arrivalPlan, playbackEnd, flightPoint } from './arrivals.js';
@@ -18,6 +21,8 @@ const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _e = new THREE.Euler();
+const _q2 = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0);
 
 export class Table {
   constructor(physics, render) {
@@ -111,6 +116,29 @@ export class Table {
     e.spinState = { t: 0, dur };
   }
 
+  // THE HEAP STIRS when a sock is pulled out of it: its near neighbours shift and settle. Drawing only: nothing here
+  // moves a body, and picking reads the bodies, never what is drawn.
+  stirNear(e, r = 0.14) {
+    const p = e.drawn || this.P.pose(e.id);
+    if (!p || (this.R && this.R.reduceMotion)) return;
+    for (const n of this.ents.values()) {
+      if (n === e || n.state !== 'table' || !n.drawn) continue;
+      const d = Math.hypot(n.drawn.x - p.x, n.drawn.z - p.z);
+      if (d < r) n.stir = { t: 0, k: 1 - d / r, s: n.id % 2 ? 1 : -1, ax: (n.drawn.x - p.x) / (d || 1), az: (n.drawn.z - p.z) / (d || 1) };
+    }
+  }
+
+  // The dump has landed: the heap lets out its breath. Every sock sinks and shifts a few millimetres, each in its
+  // own moment, so the pile never freezes in one frame. Drawing only.
+  settleAll() {
+    if (this.R && this.R.reduceMotion) return;
+    for (const n of this.ents.values()) {
+      if (n.kind !== 'sock' || n.state !== 'table') continue;
+      const h = Math.sin(n.id * 12.9898) * 43758.5453, u = h - Math.floor(h);
+      n.stir = { t: -u * 0.85, k: 0.75 + 0.5 * u, s: n.id % 2 ? 1 : -1, ax: Math.cos(u * 6.28), az: Math.sin(u * 6.28), slow: 1 };
+    }
+  }
+
   snapshotAll() {
     for (const id of this.ents.keys()) {
       const p = this.P.pose(id);
@@ -184,16 +212,30 @@ export class Table {
     let spinA = 0;
     if (e.spinState) spinA = Math.PI * 2 * Math.min(1, e.spinState.t / e.spinState.dur);
     const extra = new THREE.Quaternion().setFromAxisAngle(up, tilt + spinA);
-    const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(right, up), 0.18 + (opts.lean || 0));
+    // A sock held by its cuff hangs with its weight under the thumb, so the stiff L leans a little toward its heel.
+    const facing = new THREE.Vector3().crossVectors(right, up);
+    const lean = new THREE.Quaternion().setFromAxisAngle(facing, (e.kind === 'sock' ? HANG_LEAN : 0.18) + (opts.lean || 0));
     q.premultiply(lean).premultiply(extra);
     if (e.kind === 'sock') {
       // centre the L: shift so the leg sits above the heel point
       const sil = SILHOUETTES[e.sock.silId];
       const off = new THREE.Vector3(-(sil.leg * 0.15), -(sil.t * 0.5), -(sil.foot * 0.25)).multiplyScalar(e.sock.scale || 1).applyQuaternion(q);
       pos.add(off);
+      // THE SWING, IN ONE PIECE: the whole sock turns about the middle of its cuff. Its shape never changes in the hand.
+      if (opts.swing) {
+        R.heldAt?.(pos);
+        const a = R.swingLean || 0;
+        if (a) {
+          const cuff = new THREE.Vector3(CUFF_AT[e.sock.silId].x, 0, CUFF_AT[e.sock.silId].z).multiplyScalar(e.sock.scale || 1).applyQuaternion(q);
+          const turn = new THREE.Quaternion().setFromAxisAngle(facing, a);
+          pos.add(cuff).sub(cuff.applyQuaternion(turn));
+          q.premultiply(turn);
+        }
+      }
     }
     let sc = 1;
-    if (e.pop) sc = 1 + Math.sin(Math.min(1, 1 - e.pop) * Math.PI) * 0.25 - (e.pop > 0.7 ? (e.pop - 0.7) * 2.2 : 0);
+    // the new ball arrives the size of the wad the pair made and springs down to its own size (drawing only)
+    if (e.pop) sc = 1 - 0.32 * e.pop * Math.cos((1 - e.pop) * Math.PI * 1.5);
     return { x: pos.x, y: pos.y, z: pos.z, qx: q.x, qy: q.y, qz: q.z, qw: q.w, scale: sc };
   }
 
@@ -228,9 +270,12 @@ export class Table {
       e.drawn = pose;
       _q.set(pose.qx, pose.qy, pose.qz, pose.qw);
       const sc = (e.kind === 'sock' ? e.sock.scale || 1 : 1) * (pose.scale || 1) * (e.fade ? 1 - smooth(e.fade) * 0.85 : 1);
-      _m.compose(_v.set(pose.x, pose.y, pose.z), _q, _s.set(sc, sc, sc));
+      _m.compose(_v.set(pose.x, pose.y, pose.z), _q, pose.gather ? _s.set(sc * pose.gather[0], sc * pose.gather[1], sc * pose.gather[2]) : _s.set(sc, sc, sc));
       if (e.kind === 'sock') {
-        const flags = e.sock.insideOut ? 1 : 0;
+        // (the 2s place of the flags says how far off the table it is, in eighths: the cloth ripples as it tumbles out
+        // of the drum; a sock from her hand never does: it keeps its shape all the way down)
+        const air = e.state === 'dumping' && !held && !(R.reduceMotion) ? Math.max(0, Math.min(8, Math.round((pose.y - 0.07) / 0.02))) : 0;
+        const flags = (e.sock.insideOut ? 1 : 0) + air * 2;
         // a table sock mid flip turns over in place
         if (!held && e.spinState) {
           const k = e.spinState.t / e.spinState.dur;
@@ -240,15 +285,29 @@ export class Table {
         }
         // a table sock that was just tapped hops once
         if (!held && e.nudge) { _v.y += Math.sin((1 - e.nudge) * Math.PI) * 0.02; _m.compose(_v, _q, _s); }
+        // a neighbour of the sock she just pulled out: dragged a little after it, then it settles back
+        if (!held && e.stir) {
+          const S = e.stir; S.t += dt;
+          const k = S.t < 0 ? 0 : S.k * Math.exp(-S.t * (S.slow ? 3.0 : 4.2)), w = Math.sin(S.t * (S.slow ? 9 : 13));
+          _q.premultiply(_q2.setFromAxisAngle(_up, w * 0.13 * k * S.s));
+          _v.x -= S.ax * 0.012 * k * Math.cos(S.t * 9); _v.z -= S.az * 0.012 * k * Math.cos(S.t * 9);
+          _v.y += Math.abs(w) * 0.007 * k;
+          _m.compose(_v, _q, _s);
+          if (S.t > 1.5) e.stir = null;
+        }
         R.sock(e.sock.silId, _m, e.sock.tile, flags, e.glow, e.phase, held || e.nearCam);
         // A CONTACT SHADOW under a sock that is on the table (DESIGN-T2 7.7). Not for the one in her hand:
         // that one is not on the table, it is in front of the camera.
         if (!held && !e.nearCam && pose) R.contact(pose.x, pose.y, pose.z, SOCK_SHADOW[e.sock.silId] || 0.1);
       } else {
+        // the new ball lands in the hand with a squash and springs back
+        if (e.pop && !(R.reduceMotion)) { const sq = Math.sin(e.pop * Math.PI * 2.4) * 0.13 * e.pop; _m.compose(_v, _q, _s.set(sc * (1 + sq), sc * (1 - sq), sc * (1 + sq))); }
         R.ball(_m, e.ball.tile, e.glow, e.phase, held || e.nearCam);
         if (!held && !e.nearCam && pose) R.contact(pose.x, pose.y, pose.z, 0.075);
       }
     }
+    // THE LINE (drawing only): the pairs she has found hang pegged on the cord over the machine
+    if (this.line && this.line.length && R.lineUp) R.lineUp(this.line, this.time);
     R.end();
   }
 

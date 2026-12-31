@@ -18,6 +18,7 @@ const CAP = PHYS.bodyCap + 24;
 // scratch for the contact shadow pool (DESIGN-T2 7.7): allocating a Matrix4 per sock per frame is 200 a frame
 const _cm = new THREE.Matrix4();
 const _ccol = new THREE.Color();
+const _swv = new THREE.Vector3();
 
 export const FLAG = { INSIDE_OUT: 1 };
 
@@ -59,9 +60,13 @@ export class Renderer {
       uAtlasN: { value: ATLAS_N },
       uTime: { value: 0 },
       uGlow: { value: new THREE.Color(0xffe7a8) },
+      uWinDirV: { value: new THREE.Vector3(0.5, 0.8, 0.2) },   // toward the window, in view space (set every frame)
+      uWinCol: { value: new THREE.Color(0xfff0d6) },
     };
     this.pools = [];
     this.heldPools = [];
+    this.swingLean = 0;   // how far the held sock leans from its cuff right now (radians), one stiff piece
+    this._sw = { x: 0, vx: 0, px: null, gx: 0 };
     this.view = 'table';
     this.camAnim = null;
   }
@@ -69,11 +74,11 @@ export class Renderer {
   init(silGeoms) {
     const pm = new THREE.PMREMGenerator(this.r);
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.42;
+    this.scene.environmentIntensity = 0.26;
     pm.dispose();
     this._lights();
     this._room();
-    this.knit = TX.knitNormalTexture();
+    this.knit = TX.knitReliefTexture();
     this.silGeoms = silGeoms;
     silGeoms.forEach((g, i) => {
       const geo = new THREE.BufferGeometry();
@@ -83,13 +88,28 @@ export class Renderer {
       geo.setAttribute('aShade', new THREE.BufferAttribute(g.shade, 1));
       geo.setIndex(new THREE.BufferAttribute(g.indices, 1));
       geo.computeBoundingSphere();
-      const reps = [Math.max(3, Math.round(g.circumference / 0.022)), Math.max(6, Math.round(g.length / 0.02))];
-      this.pools.push(this._pool(geo, this._sockMaterial(reps), true, `sock-${g.key}`));
-      this.heldPools.push(this._pool(geo, this._sockMaterial(reps, true), false, `held-${g.key}`, 3));
+      // STITCHES YOU CAN SEE AT HEAP SIZE: the relief tile holds 4 by 4 stitches, so a sock is about twelve chunky
+      // columns round, and its rows follow from a stitch being three quarters as tall as it is wide
+      const around = Math.max(2, Math.round(g.circumference / 0.062));
+      const stitchW = g.circumference / (around * 4);
+      const reps = [around, Math.max(4, Math.round(g.length / (stitchW * 0.74 * 4)))];
+      const cloth = { cuff: g.cuff || 0, toe: g.toeV || 2, ribs: Math.round(around * 4 * 2 / 3), heel: g.heelS || 0.4 };
+      this.pools.push(this._pool(geo, this._sockMaterial(reps, false, false, cloth), true, `sock-${g.key}`));
+      this.heldPools.push(this._pool(geo, this._sockMaterial(reps, true, false, cloth), false, `held-${g.key}`, 3));
+    });
+    // where a sock is pegged when it hangs on the line: the middle of its cuff's mouth, and a size that fits the line
+    this.silHang = silGeoms.map((g) => {
+      const P = g.positions; let minX = 9;
+      for (let i = 0; i < P.length; i += 3) if (P[i] < minX) minX = P[i];
+      let z = 0, n = 0;
+      for (let i = 0; i < P.length; i += 3) if (P[i] < minX + 0.006) { z += P[i + 2]; n++; }
+      let maxX = -9; for (let i = 0; i < P.length; i += 3) if (P[i] > maxX) maxX = P[i];
+      // (how far it hangs below its peg at full size)
+      return { cuffX: minX + 0.004, cuffZ: n ? z / n : 0, len: maxX - minX + 0.03 };
     });
     this.ballGeo = ballGeometry();
-    this.ballPool = this._pool(this.ballGeo, this._sockMaterial([10, 4], false, true), true, 'balls');
-    this.heldBallPool = this._pool(this.ballGeo, this._sockMaterial([10, 4], true, true), false, 'held-balls', 3);
+    this.ballPool = this._pool(this.ballGeo, this._sockMaterial([4, 3], false, true), true, 'balls');
+    this.heldBallPool = this._pool(this.ballGeo, this._sockMaterial([4, 3], true, true), false, 'held-balls', 3);
     this._contactShadows();
     this.setAtlas(placeholderAtlas());
   }
@@ -102,8 +122,8 @@ export class Renderer {
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({
-      map: TX.blobTexture(128, 'rgba(0,0,0,0.5)'),
-      transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85,
+      map: TX.blobTexture(128, 'rgba(64,26,34,0.82)'),      // a warm plum: no shadow in this room is grey
+      transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9,
     });
     // Each shadow fades on its own as its sock rises. An instance colour only ever reaches RGB in three.js,
     // and a black blob multiplied by anything is still black, so the fade rides in the instance colour's red
@@ -158,21 +178,27 @@ export class Renderer {
     return { mesh: m, tile, flags, n: 0, cap };
   }
 
-  _sockMaterial(reps, held = false, ball = false) {
+  // KNITTED CLOTH. The painted tile is used exactly as painted; the cloth is everything round it: the stitch relief
+  // (normal and the yarn's own shadow in the gaps), a ribbed cuff, the toe seam, and a soft bright edge of loose
+  // fibre on the side that faces the window.
+  _sockMaterial(reps, held = false, ball = false, cloth = null) {
     const knit = this.knit.clone();
     knit.needsUpdate = true;
     knit.repeat.set(reps[0], reps[1]);
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.9,
+      roughness: 0.97,
       metalness: 0,
       normalMap: knit,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      envMapIntensity: 0.55,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      envMapIntensity: 0.3,
     });
     const U = this.uniforms;
+    const C = cloth || { cuff: 0, toe: 2, ribs: 8 };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
+      sh.uniforms.uCloth = { value: new THREE.Vector3(C.cuff, C.toe, C.ribs) };
+      sh.uniforms.uHeel = { value: C.heel || 0.4 };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
 attribute vec2 aTile;
@@ -181,15 +207,50 @@ attribute float aShade;
 varying vec2 vTile;
 varying vec3 vFlags;
 varying vec2 vSockUv;
-varying float vShade;`)
+varying float vShade;
+uniform vec3 uCloth;
+uniform float uHeel;
+uniform float uTime;`)
         .replace('#include <uv_vertex>', `#include <uv_vertex>
-vTile = aTile; vFlags = aFlags; vSockUv = uv; vShade = aShade;`);
+vTile = aTile; vFlags = aFlags; vSockUv = uv; vShade = aShade;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+${ball ? '' : `{
+  // CLOTH NEVER LIES RULER STRAIGHT: each sock is eased a few millimetres out of true, its own way
+  float ph = aFlags.z;
+  transformed.xz += 0.0055 * vec2(sin(position.z * 13.0 + ph * 3.1), sin(position.x * 11.0 + ph * 1.7 + 1.3));
+  // NO TWO SOCKS LIE THE SAME: each has its own slack bow down the leg, its own along the foot, and its foot sits
+  // at its own angle. Cuff, heel and toe stay where the body has them, so a touch still lands on the sock she sees.
+  {
+    float hv = uHeel, sv = uv.y;
+    float onFoot = smoothstep(hv - 0.05, hv + 0.10, sv);
+    float tl = clamp(sv / hv, 0.0, 1.0), tf = clamp((sv - hv) / (1.0 - hv), 0.0, 1.0);
+    float b1 = sin(ph * 2.7 + 0.5), b2 = sin(ph * 4.3 + 2.0), b3 = sin(ph * 6.1 + 4.0);
+    float fa = 0.10 * b3 * onFoot, cfa = cos(fa), sfa = sin(fa);
+    transformed.xz = vec2(transformed.x * cfa + transformed.z * sfa, -transformed.x * sfa + transformed.z * cfa);
+    transformed.z += 0.0105 * b1 * sin(tl * 3.14159) * (1.0 - onFoot);
+    transformed.x += 0.0085 * b2 * sin(tf * 3.14159) * onFoot;
+    // and the ends lie a little lower than the middle: cloth rests, it does not hover
+    transformed.y -= 0.004 * (1.0 - sin(sv * 3.14159)) * step(0.0, transformed.y);
+  }
+  // IN THE AIR it is cloth, not a board: it ripples along its length and folds a little about its middle
+  float air = floor(aFlags.x * 0.5) * 0.125;
+  if (air > 0.0) {
+    float sa = uv.y;
+    transformed.y += air * (0.020 * sin(sa * 7.0 - uTime * 16.0 + ph * 5.0) * (0.25 + sa) + 0.034 * (sa - 0.5) * (sa - 0.5) * 4.0 * sin(uTime * 8.0 + ph * 3.0));
+    transformed.xz += air * 0.012 * vec2(sin(sa * 5.0 + uTime * 11.0 + ph), cos(sa * 6.0 - uTime * 9.0 + ph * 2.0)) * sa;
+  }
+  // IN THE HAND the shape is the shape it had on the table: no droop, no fold, no lag down its length. It tilts as one
+  // piece from its cuff (table.js heldPose), so nothing here may bend by who is holding it.
+}`}`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 uniform sampler2D uAtlas;
 uniform float uAtlasN;
 uniform float uTime;
 uniform vec3 uGlow;
+uniform vec3 uCloth;
+uniform vec3 uWinDirV;
+uniform vec3 uWinCol;
 varying vec2 vTile;
 varying vec3 vFlags;
 varying vec2 vSockUv;
@@ -211,6 +272,10 @@ suv.x = fract(suv.x);
 vec2 tuv = (vTile + vec2(0.012) + clamp(suv, 0.0, 1.0) * 0.976) / uAtlasN;
 vec2 tgx = dFdx(contUv) * (0.976 / uAtlasN), tgy = dFdy(contUv) * (0.976 / uAtlasN);
 vec3 sockCol = textureGrad(uAtlas, tuv, tgx, tgy).rgb;
+// DYED WOOL, NOT PRINTED COTTON: the painted colours are taken a step deeper and a shade warmer, the way yarn
+// holds dye. One rule for every sock, so two that differed still differ and twins are still twins.
+sockCol = mix(vec3(dot(sockCol, vec3(0.299, 0.587, 0.114))), sockCol, 0.70);
+sockCol = pow(sockCol, vec3(1.22)) * vec3(1.03, 0.975, 0.88);
 float io = step(0.5, mod(vFlags.x, 2.0));
 float lum = dot(sockCol, vec3(0.299, 0.587, 0.114));
 vec3 inside = mix(vec3(lum), sockCol, 0.22) * 0.72 + 0.16;
@@ -218,7 +283,38 @@ float terry = tHash(floor(vSockUv * vec2(110.0, 260.0)));
 inside *= 0.9 + 0.16 * terry;
 sockCol = mix(sockCol, inside, io);
 ${ball ? 'sockCol *= 1.0 - openK * 0.55; sockCol *= 1.0 - (1.0 - smoothstep(0.0, 0.03, abs(vSockUv.y - 0.69))) * 0.28;' : ''}
+// THE KNIT: where on the yarn this point lies (1 on a stitch's crown, 0 down in the gap between two)
+vec4 kn = texture2D(normalMap, vNormalMapUv);
+float cuffK = ${ball ? '0.0' : '(1.0 - smoothstep(uCloth.x - 0.012, uCloth.x + 0.006, vSockUv.y)) * step(0.001, uCloth.x)'};
+float ribPh = vSockUv.x * uCloth.z * 6.2831853;
+float ribH = 0.5 + 0.5 * sin(ribPh);
+float deep = mix(kn.a, ribH * (0.5 + 0.5 * kn.a), cuffK);
+// the gaps sit in the yarn's own shade and keep a deeper colour; the crowns take the light
+float lit = smoothstep(0.0, 0.85, deep);
+sockCol = mix(sockCol * (0.55 + 0.35 * sockCol), sockCol, 0.35 + 0.65 * lit) * (0.90 + 0.20 * lit);
+// the rib's furrows are deep: the cuff reads as ribbing from across the room
+sockCol *= mix(1.0, 0.66 + 0.40 * ribH, cuffK);
+// the toe seam: one row of linking stitches across the toe
+${ball ? '' : 'sockCol *= 1.0 - 0.20 * (1.0 - smoothstep(0.002, 0.007, abs(vSockUv.y - uCloth.y)));'}
+// the cuff is doubled wool: where it ends the leg sits a step lower, in its shade
+${ball ? '' : 'sockCol *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.016, vSockUv.y - uCloth.x)) * step(uCloth.x, vSockUv.y) * step(0.001, uCloth.x);'}
+${ball ? '' : `// A FAT TUBE, NOT A RIBBON: the wool turns away from the light toward both its edges
+// (the same on BOTH faces: about half the socks land turned over, and until 28 Dec the face they showed was treated
+// as an underside nobody sees, half as bright, so one sock of a true pair looked like a different dye)
+${held ? 'sockCol *= 0.56 + 0.44 * pow(abs(sin(vSockUv.x * 6.2831853)), 0.5);' : `// in the heap a busy pattern hides the light, so there the turn is rounder and starts nearer the crown
+float turn = abs(sin(vSockUv.x * 6.2831853));
+sockCol *= 0.40 + 0.70 * pow(turn, 0.85);`}`}
 diffuseColor.rgb *= sockCol * vShade;
+`)
+        .replace('#include <normal_fragment_maps>', `
+{
+  vec3 mapN = kn.xyz * 2.0 - 1.0;
+  // the cuff is ribbed: round columns of knit with a furrow of purl between
+  vec3 ribN = normalize(vec3(-cos(ribPh) * 1.9, 0.0, 1.0));
+  mapN = normalize(mix(mapN, ribN + vec3(mapN.xy * 0.4, 0.0), cuffK));
+  mapN.xy *= normalScale;
+  normal = normalize(tbn * mapN);
+}
 `)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float glow = vFlags.y * (0.55 + 0.45 * sin(uTime * 3.2 + vFlags.z));
@@ -228,9 +324,13 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
 `)
         .replace('#include <opaque_fragment>', `
 {
+  // LOOSE FIBRE ON THE EDGE: wool has a halo, and it lights up on the side that faces the window
   vec3 vd = normalize(vViewPosition);
-  float rim = pow(1.0 - clamp(dot(normal, vd), 0.0, 1.0), 2.6);
-  outgoingLight += diffuseColor.rgb * rim * ${held ? '0.32' : '0.22'};
+  float edge = pow(1.0 - clamp(dot(nonPerturbedNormal, vd), 0.0, 1.0), 2.1);
+  float toWin = clamp(dot(nonPerturbedNormal, uWinDirV) * 0.5 + 0.5, 0.0, 1.0);
+  float fibre = 0.72 + 0.56 * tHash(floor(vSockUv * vec2(90.0, 160.0)));
+  vec3 halo = mix(diffuseColor.rgb, vec3(1.0), 0.38) * uWinCol;
+  outgoingLight += halo * edge * fibre * (0.12 + 1.05 * toWin * toWin) * ${held ? '1.15' : '1.0'};
 }
 #include <opaque_fragment>`);
     };
@@ -301,34 +401,71 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     }
   }
 
+  // THE SOCK IN HER HAND SWINGS A BEAT BEHIND THE THUMB, in one stiff piece ("like they've been starched"): a spring
+  // that chases where the hand was a moment ago gives one angle, and heldPose turns the whole sock about its cuff by
+  // it. Drawing only. Reduce motion stops the swing.
+  heldAt(pos) { (this._heldAt = this._heldAt || new THREE.Vector3()).copy(pos); this._heldSeen = true; }
+  _stepSwing(dt) {
+    const S = this._sw;
+    if (!dt) return;
+    let tx = 0;
+    if (this._heldSeen && this._heldAt) {
+      const p = _swv.copy(this._heldAt).applyMatrix4(this.camera.matrixWorldInverse);
+      if (S.px !== null) {
+        const k = Math.min(1, dt * 14);
+        S.gx += ((p.x - S.px) / dt - S.gx) * k;
+        tx = Math.max(-0.11, Math.min(0.11, -S.gx * 0.12));
+        // a sock on a thumb is never quite still
+        tx += 0.012 * Math.sin(this.clock * 2.1);
+      } else S.gx = 0;
+      S.px = p.x;
+    } else { S.px = null; S.gx = 0; }
+    this._heldSeen = false;
+    // an underdamped spring: it overshoots once and settles, like a sock on a thumb
+    const w = 10.5, z = 0.3;
+    const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      S.vx += (w * w * (tx - S.x) - 2 * z * w * S.vx) * h; S.x += S.vx * h;
+    }
+    this.swingLean = this.reduceMotion ? 0 : S.x * 2.6;
+  }
+
   // ---------- lights and room ----------
   _lights() {
     const S = this.scene;
-    const hemi = new THREE.HemisphereLight(0xfff0dc, 0x7a6450, 0.85);
+    // ONE BIG SOFT DAYLIGHT: a window high on the right and a little behind the heap, near white, because the
+    // match is made by COLOUR and no tinted light may fall on the play cloth. Everything it does not reach is lit by
+    // the sky half of the room, which is why every shadow here is a clear blue violet and never grey.
+    const hemi = new THREE.HemisphereLight(0xe9dfee, 0x7c5f6e, 0.5);
     S.add(hemi);
     this.hemi = hemi;
-    const key = new THREE.DirectionalLight(0xffe0b8, 2.3);
-    key.position.set(-1.15, 2.7, 1.1);
-    key.target.position.set(0.05, 0, -0.15);
+    // (27 Dec, evening: the window moved to the upper LEFT and the hour to mid afternoon, after the owner's picture.
+    // The sun is a warm white, never orange: the wood, the wicker and the plaster carry the warmth, not the light.)
+    const key = new THREE.DirectionalLight(0xfff4e2, 2.7);
+    key.position.set(-1.55, 2.1, -0.18);
+    key.target.position.set(0, 0, 0.05);
     key.castShadow = true;
     const q = this.opts.lowShadows ? 1024 : 2048;
     key.shadow.mapSize.set(q, q);
     const sc = key.shadow.camera;
-    sc.left = -1.05; sc.right = 1.05; sc.top = 1.25; sc.bottom = -1.1; sc.near = 0.5; sc.far = 6;
+    sc.left = -1.15; sc.right = 1.15; sc.top = 1.1; sc.bottom = -1.1; sc.near = 0.5; sc.far = 6;
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.012;
-    key.shadow.radius = 3;
+    key.shadow.radius = 4.5;
     S.add(key, key.target);
     this.keyLight = key;
-    const fill = new THREE.DirectionalLight(0xcfe0ff, 0.45);
-    fill.position.set(1.6, 1.4, 0.8);
+    // the room's own bounce, from the camera's side: it opens the shadows, it never draws one
+    const fill = new THREE.DirectionalLight(0xf0dcc8, 0.24);
+    fill.position.set(1.3, 1.0, 1.6);
     S.add(fill);
-    const glow = new THREE.PointLight(0xffc27a, 0, 1.4, 1.6);
-    glow.position.set(DRYER.x, DRYER.doorY, TABLE.back + 0.12);
+    // THE ONE WARM THING: amber from the open drum, and it dies before it reaches the play cloth
+    // (it sits INSIDE the drum, behind the painted front, so the front never takes a coloured ring from it)
+    const glow = new THREE.PointLight(0xf2a23c, 0, 0.62, 2);
+    glow.position.set(DRYER.x, DRYER.doorY - 0.01, DRYER.z - 0.02);
     S.add(glow);
     this.dryerGlow = glow;
-    const lamp = new THREE.PointLight(0xffb86b, 0.9, 3.2, 1.8);
-    lamp.position.set(-0.9, 1.25, -0.6);
+    const lamp = new THREE.PointLight(0xfff1dc, 0, 3.2, 1.8);
+    lamp.position.set(0.9, 1.25, -0.6);
     S.add(lamp);
     this.lamp = lamp;
     // GOOD LIGHT (DESIGN-T2 2.6): a little task light over the table, off until the peg is earned. It is a
@@ -356,45 +493,51 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     const K = this.keyLight;
     if (K) {
       // noon is a cool white through the window; evening is the ceiling lamp, which is warm and lower
-      K.intensity = 0.85 + day * 1.75;
-      K.color.setRGB(1, 0.80 + day * 0.14, 0.62 + day * 0.28);
+      // the window is near white at every hour (colour is the game); the hour only turns it up and down
+      K.intensity = 2.2 + day * 0.75;
+      K.color.setRGB(1, 0.948 + day * 0.006, 0.868 + day * 0.014);
     }
     if (this.lamp) {
-      this.lamp.intensity = evening ? 1.35 : 0.35 + (1 - day) * 0.5;
-      this.lamp.color.setHex(0xffb86b);
+      this.lamp.intensity = evening ? 0.5 : 0;
+      this.lamp.color.setHex(0xfff1dc);
     }
     if (this.pendantLight) {
       this.pendantLight.intensity = evening ? 1.1 : 0.25;
     }
-    if (this.scene) this.scene.environmentIntensity = 0.18 + day * 0.34;
+    if (this.scene) this.scene.environmentIntensity = 0.14 + day * 0.14;
     const hemi = this.hemi;
-    if (hemi) {
-      hemi.intensity = 0.34 + day * 0.62;
-      hemi.color.setRGB(1, 0.92 + day * 0.06, 0.82 + day * 0.14);
-    }
+    if (hemi) hemi.intensity = 0.33 + day * 0.17;
     return { hour: h, day: +day.toFixed(3), evening };
   }
 
   _room() {
     const S = this.scene, T = TABLE;
-    const wood = TX.woodTexture({});
-    const woodDark = TX.woodTexture({ base: [150, 104, 70], dark: [96, 62, 40], planks: 7, seed: 8 });
     const tableH = 0.76;
     this.room = new THREE.Group();
     S.add(this.room);
 
-    // floor
-    const floorTex = woodDark.clone(); floorTex.needsUpdate = true; floorTex.repeat.set(3, 3);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7 }));
+    // floor: old oak boards, dark, so the pale bench and the basket stand out of it and the sun has something to lie on
+    const floorTex = TX.wornWoodTexture({ planks: 5, base: [112, 74, 50], dark: [62, 38, 28], pale: [150, 108, 74], seed: 91, wear: 0.6 }); floorTex.repeat.set(9, 9);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.62 }));
     floor.rotation.x = -Math.PI / 2; floor.position.set(0, -tableH, 0.5);
-    floor.receiveShadow = true;
     this.room.add(floor);
+    // THE WINDOW'S SUN ON THE BOARDS: four warm panes in front of the bench and four beside it on the window's side
+    // (the side ones are what a phone held sideways sees), laid on once
+    // (one mesh for both: every mesh here is a draw call on a phone)
+    const paneGeos = [[2.1, 1.25, 0.2, 1.0], [1.25, 1.7, -1.36, -0.02]].map(([pw, pd, px, pz]) => { const q = new THREE.PlaneGeometry(pw, pd); q.rotateX(-Math.PI / 2); q.translate(px, -tableH + 0.0035, pz); return q; });
+    const panes = new THREE.Mesh(mergeGeometries(paneGeos), new THREE.MeshBasicMaterial({ map: TX.sunFloorTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.46 }));
+    // the bench stands ON this floor: one soft plum shadow under it, thrown away from the window
+    // (painted, not cast: the shadow map is tuned to the heap, and on the far floor it came out in steps)
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 3.0), new THREE.MeshBasicMaterial({ map: TX.particleTexture('dust'), color: 0x1e1118, transparent: true, depthWrite: false, opacity: 0.78 }));
+    under.rotation.x = -Math.PI / 2; under.position.set(0.5, -tableH + 0.002, 0.05); under.renderOrder = 1;
+    this.room.add(under);
+    this.room.add(panes);
     this.floorMat = floor.material;      // DESIGN-T2 3.1: re-skinned at runtime, never rebuilt
 
-    // walls: back wall with a hole for the dryer
-    const wp = TX.wallpaperTexture({});
+    // walls: back wall with a hole for the dryer. Warm plaster, and the afternoon sun lies across it from the left.
+    const wp = TX.plasterTexture({ base: [238, 219, 190] });
     wp.repeat.set(3.2, 2.4);
-    const wallMat = new THREE.MeshStandardMaterial({ map: wp, roughness: 0.95 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: wp, roughness: 0.95, emissive: 0xffffff, emissiveMap: TX.sunWallTexture({}), emissiveIntensity: 0.46 });
     this.wallMat = wallMat;
     const shape = new THREE.Shape();
     shape.moveTo(-2.4, -tableH); shape.lineTo(2.4, -tableH); shape.lineTo(2.4, 2.2); shape.lineTo(-2.4, 2.2); shape.closePath();
@@ -409,68 +552,209 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     wall.receiveShadow = true;
     this.room.add(wall);
     // ceiling and crown moulding: the room view looks up past the top of the wall
-    // a ceiling faces down, so the hemisphere light gives it the floor colour; paint it as lamp lit plaster instead
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 5), new THREE.MeshBasicMaterial({ map: TX.radialTexture('#fff3df', '#e6cfab') }));
+    // a ceiling faces down, so the hemisphere light gives it the floor colour; paint it as sun warmed plaster instead
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 5), new THREE.MeshBasicMaterial({ map: TX.radialTexture('#f3e6cf', '#cdb9a6') }));
     ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 2.2, 1.5);
     this.room.add(ceil);
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.09, 0.07), new THREE.MeshStandardMaterial({ color: 0xf8f1e4, roughness: 0.6 }));
+    const trimWood = new THREE.MeshStandardMaterial({ color: 0x9a6b44, roughness: 0.6 });
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.09, 0.07), trimWood);
     crown.position.set(0, 2.16, T.back + 0.035);
     this.room.add(crown);
-    const skirting = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xf8f1e4, roughness: 0.6 }));
+    const skirting = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.12, 0.03), trimWood);
     skirting.position.set(0, -tableH + 0.06, T.back + 0.015);
     this.room.add(skirting);
     // side walls
-    const side = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.96), wallMat);
+    // (their own material: the sun's panes are painted for the back wall, and a side wall wearing them went grey)
+    const sideMat = new THREE.MeshStandardMaterial({ map: wp, roughness: 0.95, emissive: 0xe6c8a0, emissiveIntensity: 0.26 });
+    this.sideWallMat = sideMat;
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.96), sideMat);
     side.rotation.y = Math.PI / 2; side.position.set(-2.4, 2.2 - 1.48, 1.5);
     this.room.add(side);
     const side2 = side.clone(); side2.rotation.y = -Math.PI / 2; side2.position.x = 2.4;
     this.room.add(side2);
-    // beadboard wainscot and a chair rail behind the table
-    const bead = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 0.03), new THREE.MeshStandardMaterial({ color: 0xe9dcc4, roughness: 0.6 }));
+    // a wooden rail along the wall behind the bench
+    const bead = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 0.03), trimWood);
     bead.position.set(0, 0.8, T.back + 0.015);
     this.room.add(bead);
 
-    // table: top, legs
-    const topMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55 });
-    const top = new THREE.Mesh(new RoundedBoxGeometry(T.halfW * 2 + 0.12, 0.05, T.front - T.back + 0.08, 3, 0.012), topMat);
-    top.position.set(0, -0.025, (T.front + T.back) / 2 + 0.02);
-    top.receiveShadow = true; top.castShadow = true;
+    // THE BENCH: worn boards on trestle legs. Its top lies a hand's width BELOW the play surface, because the heap
+    // lives in a wicker basket that stands on it: the basket's wall is seen from outside, deep, and from inside only
+    // as deep as its rim stands over the cloth (the physics rail), as a basket filled to the brim is.
+    const DROP = 0.15, OUT = 0.22;
+    const benchTex = TX.wornWoodTexture({ planks: 5, seed: 73 });
+    benchTex.center.set(0.5, 0.5); benchTex.rotation = Math.PI / 2; benchTex.repeat.set(2.6, 1.2);
+    const benchMat = new THREE.MeshStandardMaterial({ map: benchTex, roughness: 0.72 });
+    const benchW = T.halfW * 2 + 2 * T.railT + 2 * OUT, benchD = T.front - T.back + T.railT + OUT + 0.06;
+    const top = new THREE.Mesh(new RoundedBoxGeometry(benchW, 0.05, benchD, 3, 0.01), benchMat);
+    top.position.set(0, -DROP - 0.025, T.back + benchD / 2 - 0.01);
+    top.receiveShadow = true;      // (it casts nothing: the floor's shadow under the bench is painted)
     this.room.add(top);
-    const legMat = new THREE.MeshStandardMaterial({ map: woodDark, roughness: 0.6 });
-    for (const sx of [-1, 1]) for (const sz of [T.front - 0.05, T.back + 0.08]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, tableH - 0.05, 0.05), legMat);
-      leg.position.set(sx * (T.halfW + 0.02), -tableH / 2 - 0.025, sz);
-      leg.castShadow = true;
-      this.room.add(leg);
+    // trestle legs and a stretcher, one mesh
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x8a5c3a, roughness: 0.75 });
+    const legGeos = [];
+    const legH = tableH - DROP - 0.05;
+    for (const sx of [-1, 1]) for (const sz of [T.front + OUT - 0.06, T.back + 0.1]) {
+      const lg = new THREE.BoxGeometry(0.055, legH + 0.02, 0.07);
+      lg.rotateZ(sx * 0.10);
+      lg.translate(sx * (benchW / 2 - 0.11), -DROP - 0.05 - legH / 2, sz);
+      legGeos.push(lg);
     }
-    // quilted folding mat on the play area
-    const mat = TX.matTexture({});
-    mat.repeat.set(2, 2.5);
+    { const st = new THREE.BoxGeometry(benchW - 0.26, 0.04, 0.05); st.translate(0, -DROP - 0.05 - legH * 0.62, T.front + OUT - 0.06); legGeos.push(st); }
+    const legs = new THREE.Mesh(mergeGeometries(legGeos), legMat);
+    this.room.add(legs);
+
+    // THE BASKET THE HEAP LIVES IN: woven wicker walls and a plaited rim, exactly where the rails stand in the physics
+    // (left, right and front; the back runs to the wall). A U shaped path, corners eased a finger's width.
+    const xr = T.halfW + T.railT / 2, zf = T.front + T.railT / 2, cr = 0.045;
+    const path = [];           // { x, z, nx, nz, s }: centre of the wall, outward normal, length so far
+    const pushPt = (x, z, nx, nz) => { const p0 = path[path.length - 1]; path.push({ x, z, nx, nz, s: p0 ? p0.s + Math.hypot(x - p0.x, z - p0.z) : 0 }); };
+    for (let i = 0; i <= 14; i++) pushPt(-xr, T.back + (zf - cr - T.back) * (i / 14), -1, 0);
+    for (let i = 1; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pushPt(-xr + cr - Math.cos(a) * cr, zf - cr + Math.sin(a) * cr, -Math.cos(a), Math.sin(a)); }
+    for (let i = 1; i <= 10; i++) pushPt(-xr + cr + (2 * xr - 2 * cr) * (i / 10), zf, 0, 1);
+    for (let i = 1; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pushPt(xr - cr + Math.sin(a) * cr, zf - cr + Math.cos(a) * cr, Math.sin(a), Math.cos(a)); }
+    for (let i = 1; i <= 14; i++) pushPt(xr, zf - cr + (T.back - zf + cr) * (i / 14), 1, 0);
+    // a wall as a strip along the path: rows of (offset from the centre line, height)
+    const strip = (rows, uPer, flip) => {
+      const pos = [], uv = [], idx = [], R = rows.length;
+      for (const p of path) rows.forEach(([off, y], r) => { pos.push(p.x + p.nx * off, y, p.z + p.nz * off); uv.push(p.s / uPer, r / (R - 1)); });
+      for (let i = 0; i < path.length - 1; i++) for (let r = 0; r < R - 1; r++) {
+        const a = i * R + r, b = a + 1, c2 = a + R, d = c2 + 1;
+        if (flip) idx.push(a, c2, b, b, c2, d); else idx.push(a, b, c2, b, d, c2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    };
+    const hT = T.railT / 2, yTop = T.railH - 0.004;
+    const trayWick = TX.wovenWickerTextures({ stakes: 8, rows: 7, cane: [214, 170, 108], dark: [62, 36, 24] });
+    const wickMat = new THREE.MeshStandardMaterial({ map: trayWick.map, normalMap: trayWick.normal, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.74, side: THREE.DoubleSide });
+    // outside: it bellies out a little toward the middle of its height, and stands on the bench
+    const outer = strip([[hT + 0.006, -DROP], [hT + 0.020, -DROP * 0.55], [hT + 0.022, -DROP * 0.15], [hT + 0.012, yTop * 0.6], [hT + 0.002, yTop]], 0.30, true);
+    const inner = strip([[-hT, 0], [-hT - 0.001, yTop * 0.6], [-hT + 0.003, yTop]], 0.30, false);
+    const walls = new THREE.Mesh(mergeGeometries([outer, inner]), wickMat);
+    walls.castShadow = true; walls.receiveShadow = true;
+    this.room.add(walls);
+    // the rim: three canes plaited round the top edge
+    const braid = TX.braidTextures({ turns: 3 });
+    braid.map.repeat.set(1, 1); braid.normal.repeat.set(1, 1);
+    const rimR = 0.027, rimRows = [];
+    for (let k = 0; k <= 8; k++) { const a = -0.25 * Math.PI + (k / 8) * 1.5 * Math.PI; rimRows.push([-Math.cos(a) * rimR + 0.002, yTop - 0.004 + Math.max(-0.3, Math.sin(a)) * rimR * 0.8]); }
+    const rim = new THREE.Mesh(strip(rimRows, 0.17, false), new THREE.MeshStandardMaterial({ map: braid.map, normalMap: braid.normal, normalScale: new THREE.Vector2(1.5, 1.5), roughness: 0.66, side: THREE.DoubleSide }));
+    rim.receiveShadow = true;
+    this.room.add(rim);
+    // the basket's own floor, woven flat, seen on the back half where the little basket and the odd box stand
+    const floorWick = TX.wovenWickerTextures({ stakes: 34, rows: 62, cane: [186, 142, 90], dark: [84, 54, 36] });
+    const bfloor = new THREE.Mesh(new THREE.PlaneGeometry(T.halfW * 2 + 0.004, T.front - T.back), new THREE.MeshStandardMaterial({ map: floorWick.map, normalMap: floorWick.normal, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.8 }));
+    bfloor.rotation.x = -Math.PI / 2; bfloor.position.set(0, -0.0005, (T.front + T.back) / 2);
+    bfloor.receiveShadow = true;
+    this.room.add(bfloor);
+    // A PALE RUSH MAT lies in the play end: woven like the basket but finer and lighter, so the heap lies on wicker
+    // and no pattern under it fights a patterned sock. The afternoon's pool of sun is woven into it (see the painter).
+    const rush = TX.wovenWickerTextures({ w: 512, h: 640, stakes: 30, rows: 38, cane: [232, 204, 154], dark: [150, 112, 72], ao: 1, sun: 1 });
+    rush.map.wrapS = rush.map.wrapT = THREE.ClampToEdgeWrapping;
     const pad = new THREE.Mesh(
-      new RoundedBoxGeometry(T.halfW * 2 - 0.01, 0.006, T.front - T.playBack - 0.01, 2, 0.003),
-      new THREE.MeshStandardMaterial({ map: mat, roughness: 0.95 })
+      new RoundedBoxGeometry(T.halfW * 2 - 0.004, 0.006, T.front - T.playBack - 0.004, 2, 0.003),
+      new THREE.MeshStandardMaterial({ map: rush.map, normalMap: rush.normal, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.9 })
     );
+    pad.material.userData.bootNormal = rush.normal;
     pad.position.set(0, 0.0, (T.front + T.playBack) / 2);
     pad.receiveShadow = true;
     this.room.add(pad);
     this.matMat = pad.material;
-    // rails
-    const railMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.5 });
-    const depth = T.front - T.back;
-    const mkRail = (w, h, d, x, z) => {
-      const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.008), railMat);
-      m.position.set(x, h / 2, z);
-      m.castShadow = true; m.receiveShadow = true;
-      this.room.add(m);
-    };
-    mkRail(T.railT, T.railH, depth, -T.halfW - T.railT / 2, (T.front + T.back) / 2);
-    mkRail(T.railT, T.railH, depth, T.halfW + T.railT / 2, (T.front + T.back) / 2);
-    mkRail(T.halfW * 2 + T.railT * 2, T.railH, T.railT, 0, T.front + T.railT / 2);
+    // the same sun lies across the bench's boards in front of the basket
+    {
+      const sun = new THREE.Mesh(new THREE.PlaneGeometry(benchW - 0.04, OUT + 0.02), new THREE.MeshBasicMaterial({ map: TX.sunFloorTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.17 }));
+      sun.material.map.repeat.set(1, 0.42); sun.material.map.offset.set(0, 0.3);
+      sun.rotation.x = -Math.PI / 2; sun.position.set(0, -DROP + 0.0015, zf + OUT / 2 + 0.035);
+      this.room.add(sun);
+    }
+    // wool waiting to be socks: two balls of yarn and a pair of needles on the bench by the basket's front corner
+    {
+      const yarn = TX.braidTextures({ w: 128, h: 128, turns: 9, cane: [255, 250, 240], dark: [150, 132, 120] }); const yarnN = yarn.normal; yarnN.repeat.set(3, 5); yarn.map.repeat.set(3, 5);
+      const yg = [];
+      for (const [yx, yz, yr, yc] of [[-0.335, 0.105, 0.05, 0xa85238], [-0.245, 0.15, 0.036, 0xc2a04a]]) {
+        const q = new THREE.SphereGeometry(yr, 20, 14);
+        q.rotateX(0.6); q.rotateZ(0.9); q.rotateY(yx * 9);
+        q.translate(yx, -DROP + yr * 0.94, zf + yz);
+        const c = new THREE.Color(yc), ca = new Float32Array(q.attributes.position.count * 3);
+        for (let i = 0; i < ca.length; i += 3) { ca[i] = c.r; ca[i + 1] = c.g; ca[i + 2] = c.b; }
+        q.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+        yg.push(q);
+      }
+      const balls = new THREE.Mesh(mergeGeometries(yg), new THREE.MeshStandardMaterial({ vertexColors: true, map: yarn.map, roughness: 1, normalMap: yarnN, normalScale: new THREE.Vector2(1.6, 1.6) }));
+      balls.castShadow = true; balls.receiveShadow = true;
+      this.room.add(balls);
+    }
+    // three wooden pegs left on the bench in front of the basket
+    {
+      const pegMat = new THREE.MeshStandardMaterial({ color: 0xd9b07a, roughness: 0.6 });
+      const pg = [];
+      for (const [px, pz, ry] of [[0.05, 0.05, 0.5], [0.16, 0.10, -0.9], [0.36, 0.05, 1.9]]) {
+        for (const s of [-1, 1]) { const b = new THREE.BoxGeometry(0.078, 0.009, 0.0085); b.rotateY(s * 0.07); b.translate(0, 0.005, s * 0.0062); b.rotateY(ry); b.translate(px, -DROP, zf + 0.06 + pz); pg.push(b); }
+      }
+      // (the two knitting needles through the yarn are the same wood, so they ride in this mesh)
+      for (const [ry, dx] of [[0.5, 0], [0.74, 0.02]]) { const n = new THREE.CylinderGeometry(0.0028, 0.0012, 0.24, 6); n.rotateZ(Math.PI / 2); n.rotateY(ry); n.translate(-0.30 + dx, -DROP + 0.052, zf + 0.115); pg.push(n); }
+      const pegs = new THREE.Mesh(mergeGeometries(pg), pegMat);
+      pegs.receiveShadow = true;
+      this.room.add(pegs);
+    }
 
+    this._line();
     this._dryer();
     this._basket();
     this._oddBin();
     this._shelf();
+  }
+
+  // THE LINE: a cord across the wall with wooden pegs, where the pairs she has found hang side by side.
+  // Drawing only. It shows what the session already counts (the newest few pairs in the basket) and decides nothing.
+  _line() {
+    const T = TABLE;
+    const L = this.lineRig = { z: T.back + 0.085, gap: 0.092, yMid: 0.668, sag: 0.05,
+      // three places: beside the door a pair may hang long; over the door it must end above the glass
+      at: [{ x: -0.375, hang: 0.235 }, { x: 0.245, hang: 0.235 }, { x: -0.062, hang: 0.165 }] };
+    L.slots = L.at.length;
+    L.yAt = (x) => L.yMid + L.sag * x * x;
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const x = -1.5 + 3 * (i / 24); pts.push(new THREE.Vector3(x, L.yAt(x), L.z)); }
+    const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0062, 6, false), new THREE.MeshStandardMaterial({ color: 0xd8c29a, roughness: 0.9 }));
+    this.room.add(cord);
+    const pg = [];
+    for (const s of [-1, 1]) { const b = new THREE.BoxGeometry(0.016, 0.082, 0.008); b.rotateX(s * 0.07); b.translate(0, -0.016, s * 0.0068); pg.push(b); }
+    const pegs = new THREE.InstancedMesh(mergeGeometries(pg), new THREE.MeshStandardMaterial({ color: 0xdcb681, roughness: 0.6 }), L.slots * 2);
+    pegs.frustumCulled = false;
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < L.slots; i++) for (let k = 0; k < 2; k++) { const x = L.at[i].x + k * L.gap; m.makeTranslation(x, L.yAt(x), L.z); pegs.setMatrixAt(i * 2 + k, m); }
+    this.room.add(pegs);
+    L.q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
+    L.q = new THREE.Quaternion(); L.qa = new THREE.Quaternion(); L.v = new THREE.Vector3(); L.s = new THREE.Vector3(); L.m = new THREE.Matrix4(); L.zAxis = new THREE.Vector3(0, 0, 1);
+  }
+
+  // list: [{ silId, tile, scale, born }], oldest first. Called between begin() and end().
+  lineUp(list, time) {
+    const L = this.lineRig;
+    if (!L || !this.silHang || !list || !list.length) return;
+    const from = Math.max(0, list.length - L.slots);
+    for (let i = from; i < list.length; i++) {
+      const p = list[i], H = this.silHang[p.silId];
+      if (!H) continue;
+      // (a pair keeps its place while it is on the line: the place is its number, so nothing slides when one leaves)
+      const A = L.at[i % L.slots], s = Math.min(0.92, A.hang / H.len) * (p.scale || 1);
+      for (let k = 0; k < 2; k++) {
+        const x = A.x + k * L.gap;
+        // a pair just pegged swings and comes to rest; after that the line only breathes
+        const age = Math.max(0, time - (p.born || 0));
+        const a = this.reduceMotion ? 0 : 0.03 * Math.sin(time * 1.1 + i * 1.7 + k * 0.9) + 0.5 * Math.exp(-age * 2.4) * Math.sin(age * 9 + k);
+        L.qa.setFromAxisAngle(L.zAxis, a);
+        L.q.copy(L.qa).multiply(L.q0);
+        L.v.set(s * H.cuffZ, s * H.cuffX, 0).applyQuaternion(L.qa);
+        L.v.x += x; L.v.y += L.yAt(x) - 0.02; L.v.z += L.z + 0.004 + k * 0.004;
+        L.m.compose(L.v, L.q, L.s.set(s, s, s));
+        this.sock(p.silId, L.m, p.tile, 0, 0, i * 2.1 + k, false);
+      }
+    }
   }
 
   _dryer() {
@@ -480,6 +764,18 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     g.position.set(D.x, 0, T.back);
     this.room.add(g);
     const enamel = new THREE.MeshStandardMaterial({ map: TX.enamelTexture({ base: [176, 214, 196] }), roughness: 0.32, metalness: 0.0, envMapIntensity: 0.85 });
+    // THE MACHINE STANDS IN A WOODEN CUPBOARD: two posts and a lintel of the bench's own wood, proud of the wall, so the
+    // enamel front sits in a frame with a shadow down one side instead of lying flat on the plaster
+    {
+      const cw = TX.wornWoodTexture({ w: 256, h: 256, planks: 2, base: [156, 108, 68], dark: [96, 62, 40], pale: [196, 152, 104], seed: 29, wear: 0.5 });
+      const cm = new THREE.MeshStandardMaterial({ map: cw, roughness: 0.7 });
+      const cg = [];
+      for (const sx of [-1, 1]) { const p = new RoundedBoxGeometry(0.075, 0.95, 0.075, 2, 0.008); p.translate(sx * (0.34 + 0.034), 0.68 + 0.05 - 0.475, 0.036); cg.push(p); }
+      { const l = new RoundedBoxGeometry(0.34 * 2 + 0.19, 0.06, 0.095, 2, 0.008); l.translate(0, 0.68 + 0.052, 0.046); cg.push(l); }
+      const cup = new THREE.Mesh(mergeGeometries(cg), cm);
+      cup.castShadow = true; cup.receiveShadow = true;
+      g.add(cup);
+    }
     // front plate with a round hole
     const W = 0.34, yb = -0.06, yt = 0.68;
     const sh = new THREE.Shape();
@@ -489,7 +785,7 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     sh.holes.push(h);
     const front = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 40 }), enamel);
     front.position.z = -0.012;
-    front.castShadow = true; front.receiveShadow = true;
+    front.castShadow = false; front.receiveShadow = true;   // the window is behind it: its shadow would only be a bar across the shelf
     g.add(front);
     // a short sleeve behind the front plate hides the wall's cut edge (no front face: the drum shows through the door)
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(D.doorR + 0.012, D.doorR + 0.012, 0.06, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfc8ba, roughness: 0.5, side: THREE.BackSide }));
@@ -502,7 +798,7 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     const trimMat = new THREE.MeshStandardMaterial({ color: 0xb0d6c4, roughness: 0.32, metalness: 0.0, envMapIntensity: 0.85 });
     const topSlab = new THREE.Mesh(new RoundedBoxGeometry(W * 2, 0.026, 0.1, 2, 0.007), trimMat);
     topSlab.position.set(0, yt + 0.013, 0.038);
-    topSlab.castShadow = true; topSlab.receiveShadow = true;
+    topSlab.castShadow = false; topSlab.receiveShadow = true;
     g.add(topSlab);
     // control strip
     const strip = new THREE.Mesh(new RoundedBoxGeometry(W * 2 - 0.04, 0.085, 0.02, 2, 0.006), new THREE.MeshStandardMaterial({ color: 0xf1ead8, roughness: 0.4 }));
@@ -525,13 +821,36 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     // drum
     const drum = new THREE.Mesh(
       new THREE.CylinderGeometry(D.doorR + 0.02, D.doorR + 0.02, 0.5, 40, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x9c9f9d, metalness: 0.35, roughness: 0.55, emissive: 0x3a2a1c, emissiveIntensity: 0.35, side: THREE.BackSide })
+      new THREE.MeshStandardMaterial({ color: 0x4b4c62, metalness: 0.4, roughness: 0.5, emissive: 0xf2a23c, emissiveIntensity: 0.03, side: THREE.BackSide })
     );
+    this.drumWall = drum;
     drum.rotation.x = Math.PI / 2; drum.position.set(0, D.doorY, -0.27);
     g.add(drum);
-    const back = new THREE.Mesh(new THREE.CircleGeometry(D.doorR + 0.02, 40), new THREE.MeshStandardMaterial({ color: 0x3d3935, metalness: 0.2, roughness: 0.8, emissive: 0x5a3e24, emissiveIntensity: 0.3 }));
+    const back = new THREE.Mesh(new THREE.CircleGeometry(D.doorR + 0.02, 40), new THREE.MeshStandardMaterial({ color: 0x2a2028, metalness: 0.2, roughness: 0.8, emissive: 0xffffff, emissiveMap: TX.drumGlowTexture(), emissiveIntensity: 0.05 }));
+    this.drumBack = back;
     back.position.set(0, D.doorY, -0.5);
     g.add(back);
+    // THE FRONT HAS DEPTH (28 Dec; drawing only, nothing here is a physics body): a pressed steel collar stands proud
+    // round the door and dishes in toward it, so the low sun rakes across a rim instead of a flat plate
+    {
+      const R = D.doorR;
+      const prof = [[R + 0.108, 0.004], [R + 0.098, 0.024], [R + 0.084, 0.03], [R + 0.066, 0.027], [R + 0.034, 0.012], [R + 0.016, 0.002]].map((q) => new THREE.Vector2(q[0], q[1]));
+      const collar = new THREE.Mesh(new THREE.LatheGeometry(prof, 56), enamel);
+      collar.rotation.x = Math.PI / 2; collar.position.set(0, D.doorY, 0.006);
+      collar.receiveShadow = true;
+      g.add(collar);
+      // inside the drum: three lifting paddles on a punched wall, seen through the glass
+      const pg = [];
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.5;
+        const b = new THREE.BoxGeometry(0.05, 0.44, 0.034);
+        b.translate(0, 0, R + 0.02 - 0.017); b.rotateY(a);
+        pg.push(b);
+      }
+      const paddles = new THREE.Mesh(mergeGeometries(pg), new THREE.MeshStandardMaterial({ color: 0x9a97a8, metalness: 0.45, roughness: 0.42, emissive: 0xf2a23c, emissiveIntensity: 0.05 }));
+      drum.add(paddles);
+      drum.material.map = TX.drumHolesTexture();
+    }
     // door, hinged on the left
     const hinge = new THREE.Group();
     hinge.position.set(-D.doorR, D.doorY, 0.03);
@@ -544,10 +863,20 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     hinge.add(ring);
     const glass = new THREE.Mesh(
       new THREE.CircleGeometry(D.doorR - 0.01, 48),
-      new THREE.MeshPhysicalMaterial({ color: 0xe3f1f3, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.26, envMapIntensity: 1.5, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshPhysicalMaterial({ color: 0xdfeaf2, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.12, envMapIntensity: 0.55, clearcoat: 0.6, side: THREE.DoubleSide, depthWrite: false })
     );
     glass.position.set(D.doorR, 0, 0.004);
     hinge.add(glass);
+    // the rubber seal inside the ring, and the window's light lying on the curve of the glass
+    const seal = new THREE.Mesh(new THREE.TorusGeometry(D.doorR - 0.026, 0.013, 10, 48), new THREE.MeshStandardMaterial({ color: 0x3b3038, roughness: 0.85 }));
+    seal.position.set(D.doorR, 0, -0.004);
+    hinge.add(seal);
+    {
+      const sg = [new THREE.RingGeometry(D.doorR * 0.6, D.doorR * 0.76, 24, 1, Math.PI * 0.56, Math.PI * 0.42), new THREE.RingGeometry(D.doorR * 0.66, D.doorR * 0.72, 16, 1, Math.PI * 1.62, Math.PI * 0.2)];
+      const shine = new THREE.Mesh(mergeGeometries(sg), new THREE.MeshBasicMaterial({ color: 0xfff6e4, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }));
+      shine.position.set(D.doorR, 0, 0.007);
+      hinge.add(shine);
+    }
     const handle = new THREE.Mesh(new RoundedBoxGeometry(0.022, 0.07, 0.03, 2, 0.008), doorMetal);
     handle.position.set(D.doorR * 2 + 0.01, 0, 0.012);
     hinge.add(handle);
@@ -654,6 +983,7 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
 
   setWallpaper(look) {
     this._swapMap(this.wallMat, look && (() => TX.wallpaperTexture({ bg: look.bg, ink: look.ink, ink2: look.ink2, pattern: look.pattern })), [3.2, 2.4]);
+    if (this.sideWallMat) { this.sideWallMat.map = this.wallMat.map; this.sideWallMat.needsUpdate = true; }
   }
 
   setFloor(look) {
@@ -662,6 +992,8 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
 
   setTabletop(look) {
     this._swapMap(this.matMat, look && (() => TX.matTexture({ base: look.base, line: look.line, pattern: look.pattern })), [2, 2.5]);
+    // an owned tabletop is cloth: it does not carry the rush mat's weave
+    if (this.matMat) { this.matMat.normalMap = look ? null : (this.matMat.userData.bootNormal || null); this.matMat.needsUpdate = true; }
   }
 
   // THE DRYER'S LOOK DRIVES THE MACHINE (DESIGN-T2 6.1): every part below comes from data/unlocks.json through
@@ -861,6 +1193,9 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
   }
 
   setDryerDoor(open) {
+    // the door swings open on a warm drum: a breath of steam rolls out of its mouth
+    if (open > 0.3 && !(this._doorWas > 0.3)) this.steam({ x: DRYER.x, y: DRYER.doorY + 0.04, z: TABLE.back + 0.07 }, { count: 12, spread: 0.1, size: 330, out: 0.2, alpha: 0.5, life: 1.9 });
+    this._doorWas = open;
     this.dryerDoor.rotation.y = -open * 1.9;
   }
 
@@ -883,7 +1218,7 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     const look = this.basketLook || {};
     const style = look.style || 'wicker';
     const k = radius / B.radius;
-    if (!this.wicker) this.wicker = TX.wickerTextures({});
+    if (!this.wicker) this.wicker = TX.wovenWickerTextures({});
     const r0 = B.bottomRadius * k, R = radius, H = B.height;
     const col = new THREE.Color(look.color || '#c89a5c');
     const col2 = new THREE.Color(look.color2 || look.color || '#b5834c');
@@ -898,13 +1233,13 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     // two loops standing up at the sides, like the wicker basket's (the phase 8 tub, rope and felt bin carry them)
     const sideHandles = (mat, rad = 0.035, tube = 0.008) => { for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(rad * Math.max(0.7, k), tube, 10, 24, Math.PI), mat); h.position.set(s * (R + 0.008), H - 0.012, 0); h.rotation.y = Math.PI / 2; g.add(h); } };
     if (style === 'wicker' || style === 'doll') {
-      const map = this.wicker.map.clone(); map.needsUpdate = true; map.repeat.set(style === 'doll' ? 2 : 3, 1);
-      const nrm = this.wicker.normal.clone(); nrm.needsUpdate = true; nrm.repeat.set(style === 'doll' ? 2 : 3, 1);
+      const map = this.wicker.map.clone(); map.needsUpdate = true; map.repeat.set(style === 'doll' ? 2 : 1, 1);
+      const nrm = this.wicker.normal.clone(); nrm.needsUpdate = true; nrm.repeat.set(style === 'doll' ? 2 : 1, 1);
       const tint = look.color ? col : new THREE.Color(0xffffff);
-      const mat = new THREE.MeshStandardMaterial({ map, color: tint, normalMap: nrm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.8, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ map, color: tint, normalMap: nrm, normalScale: new THREE.Vector2(1.5, 1.5), roughness: 0.78, side: THREE.DoubleSide });
       add(new THREE.Mesh(new THREE.LatheGeometry(profile(), 48), mat));
-      floorDisc(new THREE.MeshStandardMaterial({ map, color: tint, roughness: 0.85 }));
-      const rimMat = new THREE.MeshStandardMaterial({ color: look.color2 ? col2 : 0xb5834c, roughness: 0.7, normalMap: nrm, normalScale: new THREE.Vector2(0.8, 0.8) });
+      floorDisc(new THREE.MeshStandardMaterial({ color: look.color ? col : 0x9c8466, roughness: 0.9 }));
+      const rimMat = new THREE.MeshStandardMaterial({ color: look.color2 ? col2 : 0xcfae7c, roughness: 0.7, normalMap: nrm, normalScale: new THREE.Vector2(0.8, 0.8) });
       rimTorus(rimMat);
       for (const s of [-1, 1]) {
         const handle = new THREE.Mesh(new THREE.TorusGeometry(0.035 * Math.max(0.7, k), 0.008, 10, 24, Math.PI), rimMat);
@@ -1185,6 +1520,7 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
   setBasketRadius(r) { this._basketMesh(r); }
 
   setBasketTilt(tx, tz) {
+    this._tilt = [tx, tz];
     this.basketGroup.rotation.set(tx, 0, tz);
   }
 
@@ -1193,35 +1529,33 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     const g = new THREE.Group();
     g.position.set(B.x, 0, B.z);
     this.room.add(g);
-    const card = TX.cardboardTexture({});
-    const m = new THREE.MeshStandardMaterial({ map: card, roughness: 0.9 });
-    const add = (w, h, d, x, y, z) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-      b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true;
-      g.add(b);
-    };
+    // A LITTLE WOODEN CRATE, the kind pegs are kept in: one mesh, the same walls in the same places, with a woven
+    // name tape leaning out from its front lip
+    const crateTex = TX.wornWoodTexture({ w: 256, h: 256, planks: 3, base: [196, 150, 100], dark: [120, 80, 50], pale: [226, 190, 140], seed: 83 });
+    const m = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.7 });
+    const geos = [];
+    const add = (w, h, d, x, y, z, rx = 0) => { const b = new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d) * 0.3); if (rx) b.rotateX(rx); b.translate(x, y, z); geos.push(b); };
     add(B.halfW * 2, B.wallT, B.halfD * 2, 0, B.wallT / 2, 0);
     add(B.wallT, B.height, B.halfD * 2, -B.halfW, B.height / 2, 0);
     add(B.wallT, B.height, B.halfD * 2, B.halfW, B.height / 2, 0);
     add(B.halfW * 2, B.height, B.wallT, 0, B.height / 2, -B.halfD);
     add(B.halfW * 2, B.height, B.wallT, 0, B.height / 2, B.halfD);
-    // flaps folded outward, their inner edge resting on the wall tops; the label rides the front flap
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.056), new THREE.MeshStandardMaterial({ map: TX.labelTexture('ODD SOCKS'), roughness: 0.8 }));
-    for (const s of [-1, 1]) {
-      const f = new THREE.Mesh(new THREE.BoxGeometry(B.halfW * 2, 0.004, 0.06), m);
-      f.position.set(0, B.height - 0.014, s * (B.halfD + 0.026));
-      f.rotation.x = s * 0.55;
-      f.castShadow = true;
-      g.add(f);
-      if (s === 1) { label.position.set(0, 0.0025, 0); label.rotation.set(-Math.PI / 2, 0, -0.04); f.add(label); }
-    }
+    for (const s of [-1, 1]) add(B.halfW * 2, 0.004, 0.06, 0, B.height - 0.014, s * (B.halfD + 0.026), s * 0.55);
+    const tin = new THREE.Mesh(mergeGeometries(geos), m);
+    tin.castShadow = true; tin.receiveShadow = true;
+    g.add(tin);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.192, 0.064), new THREE.MeshStandardMaterial({ map: TX.labelTexture('ODD SOCKS', { bg: '#fbfaf6', ink: '#1d2640', font: '700 33px "Arial Narrow", "Helvetica Neue", Arial, sans-serif', tape: '#cf3a2b' }), roughness: 0.7 }));
+    const holder = new THREE.Group();
+    holder.position.set(0, B.height - 0.014, B.halfD + 0.026); holder.rotation.x = 0.55;
+    label.position.set(0, 0.0026, 0); label.rotation.set(-Math.PI / 2, 0, 0);
+    holder.add(label); g.add(holder);
     this.binGroup = g;
   }
 
   _shelf() {
     // a shelf above the dryer with a jar and a plant: the room reads as lived in
     const T = TABLE;
-    const wood = new THREE.MeshStandardMaterial({ color: 0x9a6b44, roughness: 0.6 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0xa8774a, roughness: 0.6 });   // bare wood, like the bench
     const SH = WALL_SHELF;
     // one group, so the shadow budget can find the shelf and everything on it (7.10)
     const sg = new THREE.Group();
@@ -1329,6 +1663,65 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
       ps.setX(i, d.size);
     });
     if (live) { pos.needsUpdate = true; al.needsUpdate = true; col.needsUpdate = true; ps.needsUpdate = true; }
+  }
+
+  // STEAM AND WARM AIR: big soft wisps that rise and thin out. One draw call, and only while a wisp is alive.
+  // Reduce motion draws none.
+  steam(p, { count = 5, spread = 0.05, size = 200, rise = 0.13, out = 0, life = 1.5, alpha = 0.34 } = {}) {
+    if (this.reduceMotion) return;
+    if (!this.steamPts) {
+      const N = 40;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+      g.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(N), 1));
+      g.setAttribute('psize', new THREE.BufferAttribute(new Float32Array(N), 1));
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uMap: { value: TX.particleTexture('dust') }, uPx: { value: this.r.getPixelRatio() } },
+        vertexShader: 'attribute float alpha; attribute float psize; uniform float uPx; varying float vA; void main(){ vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = psize * uPx / -mv.z; gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform sampler2D uMap; varying float vA; void main(){ float a = texture2D(uMap, gl_PointCoord).a * vA; gl_FragColor = vec4(vec3(1.0, 0.985, 0.96), a);\n#include <colorspace_fragment>\n}',
+      });
+      this.steamPts = new THREE.Points(g, mat);
+      this.steamPts.frustumCulled = false; this.steamPts.renderOrder = 6; this.steamPts.visible = false;
+      this.scene.add(this.steamPts);
+      this.steamData = Array.from({ length: N }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 9, life: 1, size: 100, a: 0.3 }));
+      this.steamNext = 0;
+    }
+    for (let i = 0; i < count; i++) {
+      const d = this.steamData[this.steamNext];
+      this.steamNext = (this.steamNext + 1) % this.steamData.length;
+      // its own dice: drawing never takes a number from the stream the game plays with
+      const u = () => { this._sd = (Math.imul(this._sd || 7919, 1664525) + 1013904223) | 0; return (this._sd >>> 8) / 16777216; };
+      const r = () => u() - 0.5;
+      Object.assign(d, { x: p.x + r() * spread * 2, y: p.y + r() * spread, z: p.z + r() * spread, vx: r() * 0.05, vy: rise * (0.6 + u() * 0.7), vz: out * (0.5 + u()) + r() * 0.03, age: -i * 0.05, life: life * (0.7 + u() * 0.6), size: size * (0.7 + u() * 0.6), a: alpha });
+    }
+  }
+
+  // fresh from the dryer: for a few seconds the heap gives off warm air
+  warmHeap(sec = 6) { this._warm = sec; this._warmT = 0; }
+
+  _stepSteam(dt) {
+    if (this._warm > 0 && !this.reduceMotion) {
+      this._warm -= dt; this._warmT -= dt;
+      if (this._warmT <= 0) { this._warmT = 0.38; this.steam({ x: Math.sin(this.clock * 7.3) * 0.25, y: 0.07, z: 0.08 + Math.sin(this.clock * 4.1 + 1) * 0.3 }, { count: 1, size: 230, rise: 0.11, life: 1.8, alpha: 0.2 * Math.min(1, this._warm / 2) }); }
+    }
+    if (!this.steamPts) return;
+    const pos = this.steamPts.geometry.attributes.position, al = this.steamPts.geometry.attributes.alpha, ps = this.steamPts.geometry.attributes.psize;
+    let live = false;
+    this.steamData.forEach((d, i) => {
+      if (d.age >= d.life) { al.setX(i, 0); return; }
+      live = true;
+      d.age += dt;
+      if (d.age < 0) { al.setX(i, 0); return; }
+      d.vy *= 1 - dt * 0.5; d.vz *= 1 - dt * 1.6;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      const k = d.age / d.life;
+      pos.setXYZ(i, d.x, d.y, d.z);
+      al.setX(i, d.a * Math.sin(Math.min(1, k * 2.2) * Math.PI * 0.5) * (1 - k * k));
+      ps.setX(i, d.size * (0.6 + 0.9 * k));
+    });
+    this.steamPts.visible = live;
+    if (live) { pos.needsUpdate = true; al.needsUpdate = true; ps.needsUpdate = true; }
   }
 
   // a quick squash of the basket when a ball lands in it
@@ -1596,6 +1989,7 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.framings = { table: this._fitTable(w / h), room: this._fitRoom(w / h) };
+    this.rimLine = this._rimLine(this.framings.table, w, h);
     if (this.camOverride) this._applyPose(this.camOverride);
     else if (!this.camAnim) this._applyPose(this.framings[this.view] || this.framings.table);
   }
@@ -1604,15 +1998,23 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
     // keep the table's front corners inside the width, the basket and dryer door inside
     // the height, and leave the top band for the HUD. Searched, not guessed.
     const T = TABLE;
-    const cam = new THREE.PerspectiveCamera(aspect < 0.8 ? 44 : 40, aspect, 0.05, 30);
-    const elev = aspect < 0.8 ? 0.97 : 0.9; // radians below horizontal
+    // A phone held sideways (28 Dec): the table was a narrow strip with small socks. The view comes down and in, so the
+    // heap is drawn over a third larger; the lower half of the machine, the whole basket and the Odd Bin stay in frame,
+    // and the basket's rim stays under the line the messages stand on.
+    const near = aspect >= 1.5;
+    const cam = new THREE.PerspectiveCamera(aspect < 0.8 ? 44 : near ? 38 : 40, aspect, 0.05, 30);
+    const elev = aspect < 0.8 ? 0.97 : near ? 0.72 : 0.9; // radians below horizontal
     const pts = [
       [-T.halfW - 0.035, 0.05, T.front + 0.04], [T.halfW + 0.035, 0.05, T.front + 0.04],
       [-T.halfW - 0.035, 0.05, T.playBack], [T.halfW + 0.035, 0.05, T.playBack],
       [BASKET.x + BASKET.radius, BASKET.height, BASKET.z], [ODDBIN.x - ODDBIN.halfW, ODDBIN.height, ODDBIN.z],
-      [DRYER.x, DRYER.doorY + DRYER.doorR + 0.02, T.back],
+      near ? [DRYER.x, DRYER.doorY, T.back] : [DRYER.x, DRYER.doorY + DRYER.doorR + 0.02, T.back],
     ].map((p) => new THREE.Vector3(...p));
-    const topLimit = aspect < 0.8 ? 0.78 : 0.86;
+    const rim = near ? new THREE.Vector3(BASKET.x, BASKET.height, BASKET.z - BASKET.radius) : null;
+    const topLimit = aspect < 0.8 ? 0.78 : near ? 0.93 : 0.86;
+    // sideways the wicker rim in front of the table edge was cut by the screen's bottom (28 Dec): the wide view leaves
+    // room under the table's front for the whole rim and a strip of bench. Upright is as it was.
+    const botLimit = aspect < 0.8 ? -0.97 : near ? -0.95 : -0.78;
     let best = null;
     for (let d = 1.2; d < 5 && !best; d += 0.02) {
       for (let tz = 0.3; tz > -0.7; tz -= 0.02) {
@@ -1622,13 +2024,23 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
         let ok = true, minY = 9;
         for (const p of pts) {
           const v = p.clone().project(cam);
-          if (Math.abs(v.x) > 0.97 || v.y > topLimit || v.y < -0.97) { ok = false; break; }
+          if (Math.abs(v.x) > 0.97 || v.y > topLimit || v.y < botLimit) { ok = false; break; }
           minY = Math.min(minY, v.y);
         }
+        if (ok && rim && rim.clone().project(cam).y > 0.735) ok = false;
         if (ok) { best = { pos: cam.position.toArray(), look: [0, 0, tz], fov: cam.fov }; break; }
       }
     }
     return best || { pos: [0, 2.6, 1.6], look: [0, 0, -0.1], fov: 44 };
+  }
+
+  // how far down the screen the basket's far rim is on the table view: in a Load the messages stand just above it
+  _rimLine(p, w, h) {
+    const cam = new THREE.PerspectiveCamera(p.fov, w / h, 0.05, 30);
+    cam.position.fromArray(p.pos);
+    cam.lookAt(new THREE.Vector3().fromArray(p.look));
+    cam.updateMatrixWorld();
+    return (1 - new THREE.Vector3(BASKET.x, BASKET.height, BASKET.z - BASKET.radius).project(cam).y) / 2 * h;
   }
 
   _applyPose(p) {
@@ -1684,6 +2096,18 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
       this.basketBump = Math.max(0, this.basketBump - dt * 4);
       const k = Math.sin((1 - this.basketBump) * Math.PI) * 0.06;
       this.basketGroup.scale.set(1 + k, 1 - k, 1 + k);
+      // and it ROCKS on its foot as the pair lands, a wobble that dies away (drawing only: the rim it is judged by
+      // is the physics one, which does not move). Its lean in Basket Balance is kept and added to.
+      const T = this._tilt || [0, 0];
+      const rk = this.reduceMotion ? 0 : Math.sin(this.basketBump * 10.5) * 0.085 * this.basketBump;
+      this.basketGroup.rotation.set(T[0] + rk, 0, T[1] + rk * 0.55);
+    }
+    this._stepSteam(dt);
+    // the drum is dark when it is shut and cold, and lit from inside while it gives up its load
+    if (this.drumBack) {
+      const lit = Math.min(1, this.dryerGlow.intensity * 1.8);
+      this.drumBack.material.emissiveIntensity = 0.05 + lit;
+      if (this.drumWall) this.drumWall.material.emissiveIntensity = 0.03 + 0.3 * lit;
     }
     // the paper roll sits on the jar for a beat after 25 cents fold themselves up, then it is gone
     if (this.coinJar && this.coinJar.rollT > 0) {
@@ -1692,8 +2116,12 @@ totalEmissiveRadiance += uGlow * glow * (0.1 + 1.1 * gRim);
       if (this.coinJar.rollT <= 0) this.coinJar.roll.visible = false;
     }
     this.onFrame?.(dt);
+    this._stepSwing(dt);
     this.clock += dt;
     this.uniforms.uTime.value = this.clock;
+    // where the window is, as the socks' shader wants it: a direction in view space
+    const K = this.keyLight;
+    if (K) this.uniforms.uWinDirV.value.copy(K.position).sub(K.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     this.r.render(this.scene, this.camera);
   }
 

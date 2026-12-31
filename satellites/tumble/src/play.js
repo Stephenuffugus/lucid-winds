@@ -4,7 +4,7 @@
 //   tap a sock ............. it jumps into the hand (bottom of the screen)
 //   tap another sock ....... it flies to the hand; a match rolls into a ball, a mismatch drops back
 //   hold + tap another ..... same, with the first sock still under the finger
-//   double tap ............. flips the sock (inside out socks must be flipped to read)
+//   double tap ............. turns the sock over (nothing is dealt inside out since 28 Dec 2026)
 //   flick a ball ........... an arc shot at the basket; misses stay on the table
 //   tap the basket ......... the ball in hand is lobbed in (accessibility, DESIGN 12)
 //   tap the Odd Bin ........ the sock in hand goes to the Bin (or its mate comes out: a Reunion)
@@ -263,6 +263,7 @@ export class Play {
     // the sock rises from the pile to the thumb over a moment instead of jumping there
     e.lift = { from: { ...e.viewPose, scale: e.viewPose.scale || 1 }, t: 0 };
     e.state = 'held';
+    this.T.stirNear(e);          // drawing only: the heap shifts as the sock leaves it
     if (e.kind === 'ball') this.S.pickUpBall(e.id); else { this.S.setState(e.id, 'hand'); this._pulled(e); }
     this.g.hooks.picked?.(e.kind);
     this.hand = { id: e.id, kind: e.kind, mode: 'drag', ptr: { x: p.x, y: p.y, vx: 0 }, tilt: 0 };
@@ -465,7 +466,7 @@ export class Play {
   // ---------- flows ----------
   _pocketPose(e) {
     const c = this.pocketPoint();
-    return this.T.heldPose(e, c.x, c.y, { lift: 0, center: true });
+    return this.T.heldPose(e, c.x, c.y, { lift: 0, center: true, swing: true });
   }
 
   toPocket(e) {
@@ -474,6 +475,7 @@ export class Play {
     if (from) e.cameFrom = { x: from.x, z: from.z }; // where putBack returns it
     this.P.setGhost(e.id, true);
     this.unwatch(e.id);
+    this.T.stirNear(e);          // drawing only
     if (e.kind === 'ball') this.S.pickUpBall(e.id); else { this.S.setState(e.id, 'hand'); this._pulled(e); }
     this.g.hooks.picked?.(e.kind);
     this.hand = { id: e.id, kind: e.kind, mode: 'pocket', ptr: null, tilt: 0 };
@@ -509,7 +511,7 @@ export class Play {
   // throw starts (Stephen, Sep 17: "the ball is actually above where im touching, it should be in the middle").
   _dragPose(e, h) {
     if (e.kind === 'ball') return this.T.heldPose(e, h.ptr.x, h.ptr.y, { tilt: h.tilt, lift: 0, center: true });
-    return this.T.heldPose(e, h.ptr.x, h.ptr.y, { tilt: h.tilt });
+    return this.T.heldPose(e, h.ptr.x, h.ptr.y, { tilt: h.tilt, swing: true });
   }
 
   bringToHand(e2) {
@@ -576,8 +578,8 @@ export class Play {
     be.state = 'hidden';
     const dur = 0.36;
     const center = () => this.handPose(be);
-    this.T.anim(a, (k) => shrinkTo(pa, center(), k), dur);
-    this.T.anim(b, (k) => shrinkTo(pb, center(), k), dur);
+    this.T.anim(a, (k) => shrinkTo(pa, center(), k, 1), dur);
+    this.T.anim(b, (k) => shrinkTo(pb, center(), k, -1), dur);
     this.g.sfx('thwip');
     this.g.haptic('pair');
     setTimeoutFrames(this.g, dur, () => {
@@ -921,7 +923,7 @@ export class Play {
       }
     } else if (e.state === 'pocket') {
       h.tilt = Math.sin(this.T.time * 1.3) * 0.08;
-      e.viewPose = this.T.heldPose(e, this.pocketPoint().x, this.pocketPoint().y, { lift: 0, center: true, tilt: h.tilt });
+      e.viewPose = this.T.heldPose(e, this.pocketPoint().x, this.pocketPoint().y, { lift: 0, center: true, tilt: h.tilt, swing: true });
       this.R.setHandGlow(e.viewPose, h.kind === 'ball' ? 0.22 : 0.38);
     } else this.R.setHandGlow(null);
   }
@@ -959,17 +961,26 @@ function blendPose(a, b, k) {
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, qx: q.x, qy: q.y, qz: q.z, qw: q.w, scale: (a.scale || 1) + ((b.scale || 1) - (a.scale || 1)) * k };
 }
 
-function shrinkTo(a, c, k) {
+// The pair rolls up (drawing only): the two socks lay themselves together, then wind round their own length, one
+// each way, faster and faster as they close into the ball. `side` is 1 for the first sock and -1 for its twin.
+function shrinkTo(a, c, k, side = 1) {
   const kk = k * k * (3 - 2 * k);
   const q = new THREE.Quaternion(a.qx, a.qy, a.qz, a.qw);
-  const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.3, 1, 0.2).normalize(), kk * 5);
-  q.multiply(spin);
+  // they swirl round each other, one each way, as they come together
+  const turn = new THREE.Quaternion().setFromAxisAngle(_faceAxis, kk * (side > 0 ? 4.6 : 3.9));
+  q.multiply(turn);
+  // and they GATHER: the length is taken up while the cloth bunches thicker, so what closes into the ball is a
+  // plump wad and never a thin stick. `gather` is read by the table's draw only.
+  const kg = Math.min(1, k * 1.3), g = kg * kg * (3 - 2 * kg);
+  const len = 1 - 0.66 * g, fat = 1 + 1.9 * g;
   return {
     x: a.x + (c.x - a.x) * kk, y: a.y + (c.y - a.y) * kk, z: a.z + (c.z - a.z) * kk,
     qx: q.x, qy: q.y, qz: q.z, qw: q.w,
-    scale: (a.scale || 1) * (1 - 0.8 * kk),
+    scale: (a.scale || 1) * (1 - 0.12 * g * g),
+    gather: [len, fat, len],
   };
 }
+const _faceAxis = new THREE.Vector3(0, 1, 0);
 
 // run a callback after `sec` seconds of game time (so a frozen tab does not fire it early)
 function setTimeoutFrames(game, sec, fn) {

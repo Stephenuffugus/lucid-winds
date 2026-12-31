@@ -135,6 +135,29 @@ export class Game {
   onShot(id, made, res, p, felt) { this.hooks.shot?.(id, made, res, p, felt); }
   onBasketIn(p) { this.hooks.basketIn?.({ x: p.x, y: p.y, z: p.z }); }
 
+  // THE LINE (drawing only): the pairs already in the basket, oldest first, for the cord over the machine. It reads
+  // what the session counts and changes nothing in it.
+  _lineUp() {
+    const S = this.session, T = this.table;
+    if (!S || !S.balls) return null;
+    let n = 0;
+    for (const b of S.balls.values()) if (b.state === 'basket') n++;
+    const L = this._line || (this._line = { n: -1, S: null, list: [], seen: new Map() });
+    if (L.S !== S) { L.S = S; L.n = -1; L.seen = new Map(); }
+    if (L.n !== n) {
+      L.n = n; L.list = [];
+      for (const b of S.balls.values()) {
+        if (b.state !== 'basket') continue;
+        const be = T.ents.get(b.id), sk = this._sockLook && this._sockLook.get(b.socks[0]);
+        if (!sk || sk.silId === undefined) continue;
+        if (!L.seen.has(b.id)) L.seen.set(b.id, T.time);
+        L.list.push({ silId: sk.silId, tile: be && be.ball ? be.ball.tile : sk.tile, scale: sk.scale || 1, born: L.seen.get(b.id) });
+      }
+      L.list.sort((p, q) => p.born - q.born);
+    }
+    return L.list;
+  }
+
   // ---------- a Load ----------
   // opts: { mode, sub, size, tier, seed, oddBin, heroes, load (pre-built), basketScale }
   async startLoad(opts = {}) {
@@ -212,6 +235,7 @@ export class Game {
     await Promise.all([ready, this._dryerSpin(0.9, ready, arrival)]);
     this.paintMs = performance.now() - t0;
     this.play.begin(session);
+    this._sockLook = new Map(socks.map((k) => [k.id, k]));     // drawing only: what each sock looks like, for the line
     const pb = this.table.dump(socks, (r() * 1e9) | 0, { arrival });
     this.lastDump = { n: socks.length, simMs: pb.simMs, settledAt: pb.settledAt, paintMs: this.paintMs };
     if (this.params.has('skipdump')) pb.t = pb.end;
@@ -259,7 +283,7 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const s = Array.from({ length: 8 }, () => Math.floor(r() * 4294967295).toString(16).padStart(8, '0')).join('');
       if (tiles.length < 64) tiles.push(s);
-      socks.push({ seed: tiles[i % 64], pair: null, odd: i, insideOut: r() < 0.15 });
+      socks.push({ seed: tiles[i % 64], pair: null, odd: i, insideOut: r() < 0 });
     }
     const load = { seed: 'smoke' + seed, mode: 'laundry', tier: 0, pairs: [], odd: socks.map(() => ({ reunion: false })), socks, tiles };
     return this.startLoad({ load });
@@ -297,7 +321,12 @@ export class Game {
         for (const ta of pb.arrive.values()) if (ta > (pb.heard || 0) && ta <= pb.t) k++;
         pb.heard = pb.t;
         pb.landed = (pb.landed || 0) + k;
-        if (pb.landed && pb.t - (pb.lastShuffle || 0) >= 0.12) { this.sfx('shuffle', { bodies: pb.landed * 3 }); pb.landed = 0; pb.lastShuffle = pb.t; }
+        if (pb.landed && pb.t - (pb.lastShuffle || 0) >= 0.12) {
+          this.sfx('shuffle', { bodies: pb.landed * 3 });
+          // drawing only: hot laundry lands in a breath of warm air
+          this.render.steam?.({ x: 0, y: 0.06, z: 0.05 }, { count: Math.min(2, pb.landed), spread: 0.24, size: 210, rise: 0.17, alpha: 0.24 });
+          pb.landed = 0; pb.lastShuffle = pb.t;
+        }
       }
       if (pb && (pb.arrival === 'cart' || pb.arrival === 'chute')) {
         // the cart tips once and thumps; the chute thumps for each of its three bursts, and the door's coins come
@@ -309,11 +338,13 @@ export class Game {
       } else {
         const door = Math.min(1, (pb ? pb.t : 1) / 0.35);
         this.render.setDryerDoor(door);
-        this.render.dryerGlow.intensity = 1.6 * door;
+        this.render.dryerGlow.intensity = 0.5 * door;
       }
       if (T.playbackDone()) {
         if (pb) this.render.stepArrival(pb.arrival, Infinity, pb.props);
         T.finishPlayback();
+        this.render.warmHeap?.(6);     // drawing only
+        T.settleAll?.();               // drawing only
         this.state = 'play';
         this.session.startClock();
         this.hooks.state?.('play');
@@ -343,7 +374,7 @@ export class Game {
       if (n === maxSteps) this.acc = 0;
       const door = this.render.dryerDoor.rotation.y;
       if (door < 0) this.render.setDryerDoor(Math.max(0, -door / 1.9 - dt * 1.5));
-      this.render.dryerGlow.intensity = Math.max(0, this.render.dryerGlow.intensity - dt * 2);
+      this.render.dryerGlow.intensity = Math.max(0, this.render.dryerGlow.intensity - dt * 0.7);
     }
     if (this.state === 'play' && this.session) {
       this.session.tick(dt);
@@ -358,6 +389,7 @@ export class Game {
     if (this.session) this._drainCoins();
     this.play.frame(dt);
     this.hooks.frame?.(dt);
+    T.line = this._lineUp();
     T.draw(dt, this.acc / P.dt);
     this.render.render(dt);
     if (this.debug) this.debug.update(dt, this);

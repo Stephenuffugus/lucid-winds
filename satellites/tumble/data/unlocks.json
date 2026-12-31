@@ -3283,6 +3283,84 @@
    }
   },
   {
+   "id": "pack-farm",
+   "cat": "pack",
+   "name": "Farmyard",
+   "desc": "Socks from the far side of the farm gate start turning up in your Loads.",
+   "cost": {
+    "quarters": 10
+   },
+   "start": false,
+   "look": {
+    "pack": "farm"
+   }
+  },
+  {
+   "id": "pack-classic",
+   "cat": "pack",
+   "name": "Classics",
+   "desc": "Houndstooth, tartan, argyle and their friends start turning up in your Loads.",
+   "cost": {
+    "quarters": 10
+   },
+   "start": false,
+   "look": {
+    "pack": "classic"
+   }
+  },
+  {
+   "id": "pack-arcade",
+   "cat": "pack",
+   "name": "Arcade",
+   "desc": "Socks knitted in pixels start turning up in your Loads.",
+   "cost": {
+    "quarters": 10
+   },
+   "start": false,
+   "look": {
+    "pack": "arcade"
+   }
+  },
+  {
+   "id": "pack-antiquities",
+   "cat": "pack",
+   "name": "Antiquities",
+   "desc": "Socks from old pots, floors and temple steps start turning up in your Loads.",
+   "cost": {
+    "quarters": 10
+   },
+   "start": false,
+   "look": {
+    "pack": "antiquities"
+   }
+  },
+  {
+   "id": "pack-art-oddities",
+   "cat": "pack",
+   "name": "Art and Oddities",
+   "desc": "Socks from the studio floor start turning up in your Loads.",
+   "cost": {
+    "quarters": 10
+   },
+   "start": false,
+   "look": {
+    "pack": "art-oddities"
+   }
+  },
+  {
+   "id": "pack-snacks-nature",
+   "cat": "pack",
+   "name": "Snacks and Nature",
+   "desc": "Socks from the kitchen counter and the garden path start turning up in your Loads.",
+   "cost": {
+    "quarters": 10
+   },
+   "start": false,
+   "look": {
+    "pack": "snacks-nature"
+   }
+  },
+  {
    "id": "lore-1",
    "cat": "reunion",
    "name": "Page 1: Oh. Hi.",

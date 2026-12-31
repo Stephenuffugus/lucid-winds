@@ -3,9 +3,11 @@
 // Player facing copy follows the studio rule: no dashes, one sentence descriptions.
 
 import { renderFlat } from '../engine/flat.js';
+import { fabricOf } from './fabrics.js';
 import { VERSION } from './config.js';
 import { TILE, sockName, decode } from '../engine/sockgen.js';
 import { SILHOUETTES } from './silhouettes.js';
+import { PAPER_CSS } from './paper.js';
 
 const CSS = `
 #ui [hidden] { display: none !important; }
@@ -71,6 +73,20 @@ const CSS = `
 /* a line about the Odd Bin sits to the right, clear of the bin it names (the first Load's end, 3 Dec) */
 .hint.aside { left: auto; right: 10px; max-width: min(56vw, 230px); transform: translate(0, -8px); text-align: left; }
 .hint.aside.on { transform: translate(0, 0); }
+/* IN A LOAD (28 Dec): a message covered the basket, the Odd Bin and the heap. It stands on the one strip where no sock,
+   basket or button ever is: over the machine's door, its foot on the basket's far rim (--line, set by hint()). */
+.hud:not(.off) ~ .hint { left: 10px; right: 10px; top: auto; bottom: calc(100% - var(--line, 200px)); width: fit-content; max-width: 392px; margin: 0 auto; padding: 8px 14px; font-size: .88rem; line-height: 1.25; text-align: left; transform: none; transition: opacity .25s; }
+.hud:not(.off) ~ .hint.on { transform: none; }
+.hud:not(.off) ~ .hint.sticky { flex-direction: row; gap: 12px; padding: 4px 4px 4px 14px; }
+.hud:not(.off) ~ .hint .hint-go { flex: none; min-width: 84px; padding: 8px 12px; }
+.hud:not(.off) ~ .powers:not([hidden]) ~ .hint { right: 74px; }
+/* a phone on its side: one line along the top, right of the pause button */
+@media (orientation: landscape) and (max-height: 520px) {
+  .timer { right: auto; width: 333px; } /* under the tags, so it never crosses the basket's rim */
+  .hud:not(.off) ~ .hint, .hud:not(.off) ~ .powers:not([hidden]) ~ .hint { left: auto; right: 10px; top: calc(4px + var(--sat)); bottom: auto; margin: 0; max-width: calc(100vw - 366px); }
+  .hud:not(.off) ~ .hint.long { font-size: .76rem; padding-left: 12px; }
+  .hud:not(.off) ~ .hint.sticky { top: calc(3px + var(--sat)); padding-top: 2px; padding-bottom: 2px; }
+}
 .hint-go { min-height: 48px; min-width: 128px; padding: 10px 22px; border-radius: 14px; border: none; font: inherit; font-weight: 800; font-size: .95rem; background: var(--butter); color: var(--ink); cursor: pointer; }
 .jarchip { padding: 6px 10px 6px 6px; gap: 3px; }
 .jarchip svg { width: 24px; height: 24px; }
@@ -124,7 +140,7 @@ const CSS = `
 .pockets .pc.miss { background: #efe7d6; box-shadow: inset 0 0 0 1px #ded0ae; cursor: default; }
 .pockets .pc.miss span { color: var(--ink-soft); }
 .pockets .done { box-shadow: inset 0 0 0 2px #cdae5c; background: #fbf3e0; border-radius: 16px; padding: 8px; }
-.pockets .label { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: .92rem; color: #6a5a3c; text-align: center; margin: 6px 0 2px; }
+.pockets .label { font-family: var(--ui); font-size: .92rem; color: #6a5a3c; text-align: center; margin: 6px 0 2px; }
 /* THE BOBBY PIN's clip (DESIGN-T2 2.5): a place at the table's edge to park one sock while she keeps looking.
    The sock itself is drawn in 3D over it; this is the clip it hangs on, and the thing her thumb aims at. */
 .sockclip { position: absolute; width: 56px; height: 72px; margin: -36px 0 0 -28px; pointer-events: none; opacity: .62; transition: opacity .2s; }
@@ -205,7 +221,7 @@ const CSS = `
 .stars { display: flex; gap: 8px; justify-content: center; margin: 6px 0 2px; }
 .stars svg { width: 44px; height: 44px; }
 .tidyname { text-align: center; font-family: var(--display); font-size: 1.3rem; font-weight: 700; }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
 .stat { background: #f3ead8; border-radius: 14px; padding: 8px 4px; text-align: center; }
 .stat b { display: block; font-size: 1.25rem; font-family: var(--display); }
 .stat span { font-size: .72rem; font-weight: 700; color: var(--ink-soft); }
@@ -362,12 +378,12 @@ const I = {
   spread: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>',
   putback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   lint: '<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="13" fill="#d6cabb" stroke="#a8977f" stroke-width="1.5"/><circle cx="14" cy="17" r="6" fill="#ece4d8"/><circle cx="25" cy="15" r="5" fill="#e4dacb"/><circle cx="23" cy="26" r="7" fill="#c8bba9"/><path d="M9 22c4 2 9 1 12-2M18 28c3-1 6-1 9 1" stroke="#9c8b75" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
-  quarter: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#aeb6bd"/><circle cx="20" cy="20" r="15" fill="none" stroke="#8d969e" stroke-width="2" stroke-dasharray="1.6 1.4"/><circle cx="20" cy="20" r="11.5" fill="#dde2e6"/><text x="20" y="24.5" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="12" fill="#6f7880">25</text></svg>',
+  quarter: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#aeb6bd"/><circle cx="20" cy="20" r="15" fill="none" stroke="#8d969e" stroke-width="2" stroke-dasharray="1.6 1.4"/><circle cx="20" cy="20" r="11.5" fill="#dde2e6"/><text x="20" y="24.5" text-anchor="middle" font-family=""Tumble Label", sans-serif" font-weight="800" font-size="12" fill="#6f7880">25</text></svg>',
   reunion: '<svg viewBox="0 0 40 40"><path d="M20 33s-11-7-11-15a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 8-11 15-11 15z" fill="#e89a8c"/></svg>',
   // pocket change: a penny, a nickel, a dime and a quarter, at the sizes they really are (DESIGN-T2 1.5)
-  penny: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#c07c4e"/><circle cx="20" cy="20" r="11" fill="none" stroke="#9a5f37" stroke-width="1.6"/><circle cx="20" cy="20" r="8" fill="#d9a074"/><text x="20" y="24" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="10" fill="#8a5330">1</text></svg>',
-  nickel: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14.5" fill="#a9b0b6"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#8a9299" stroke-width="1.8"/><circle cx="20" cy="20" r="10" fill="#d7dde1"/><text x="20" y="24.5" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="11" fill="#6f7880">5</text></svg>',
-  dime: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="#b4bbc1"/><circle cx="20" cy="20" r="10" fill="none" stroke="#8d969e" stroke-width="1.4" stroke-dasharray="1.4 1.2"/><circle cx="20" cy="20" r="7.5" fill="#e2e7ea"/><text x="20" y="23.5" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="9" fill="#6f7880">10</text></svg>',
+  penny: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#c07c4e"/><circle cx="20" cy="20" r="11" fill="none" stroke="#9a5f37" stroke-width="1.6"/><circle cx="20" cy="20" r="8" fill="#d9a074"/><text x="20" y="24" text-anchor="middle" font-family=""Tumble Label", sans-serif" font-weight="800" font-size="10" fill="#8a5330">1</text></svg>',
+  nickel: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14.5" fill="#a9b0b6"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#8a9299" stroke-width="1.8"/><circle cx="20" cy="20" r="10" fill="#d7dde1"/><text x="20" y="24.5" text-anchor="middle" font-family=""Tumble Label", sans-serif" font-weight="800" font-size="11" fill="#6f7880">5</text></svg>',
+  dime: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="#b4bbc1"/><circle cx="20" cy="20" r="10" fill="none" stroke="#8d969e" stroke-width="1.4" stroke-dasharray="1.4 1.2"/><circle cx="20" cy="20" r="7.5" fill="#e2e7ea"/><text x="20" y="23.5" text-anchor="middle" font-family=""Tumble Label", sans-serif" font-weight="800" font-size="9" fill="#6f7880">10</text></svg>',
   // LOOKED AT at 24 px (g-coins-412-inload.png): the first jar read as a battery, a pale lozenge with a cap, and
   // the coins inside were lost. Wider body, a dark rim, a screw band, and three big coins that carry at chip size.
   jar: '<svg viewBox="0 0 40 40"><rect x="13" y="5" width="14" height="4" rx="1.2" fill="#b39b74"/><rect x="14.5" y="8" width="11" height="3" rx="1" fill="#9d8560"/><path d="M11 12h18v20a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z" fill="#e7f0f4" fill-opacity=".7" stroke="#7f95a1" stroke-width="2"/><circle cx="17" cy="29" r="4.4" fill="#c07c4e" stroke="#8a5330" stroke-width="1.2"/><circle cx="24.5" cy="30.5" r="3.8" fill="#aeb6bd" stroke="#7d868e" stroke-width="1.2"/><circle cx="21" cy="22.5" r="4" fill="#d9a074" stroke="#8a5330" stroke-width="1.2"/><path d="M13 14.5c1.6 4 1.4 10 0 14" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
@@ -419,7 +435,7 @@ export class UI {
   constructor(root, app) {
     this.app = app;
     const st = document.createElement('style');
-    st.textContent = CSS;
+    st.textContent = CSS + PAPER_CSS;
     document.head.appendChild(st);
     const el = document.createElement('div');
     el.id = 'ui';
@@ -583,7 +599,7 @@ export class UI {
     el.classList.add('on');
   }
 
-  // A hint reads at a new player's pace (Jessie, Sep 17: "the instructions move too fast"): a teaching hint
+  // A hint reads at a new player's pace (a tester, Sep 17: "the instructions move too fast"): a teaching hint
   // (opts.sticky) stays until its Got it button, or until she has done what it teaches (opts.id, retireHint); a timed
   // hint lasts at least 1.8 s plus 55 ms a character (opts.exact keeps the given time, for hints tied to a clock) and a
   // tap anywhere clears it. Neither ever takes a tap meant for the game (23 Sep).
@@ -601,10 +617,18 @@ export class UI {
     }
     h.classList.toggle('sticky', sticky);
     h.classList.toggle('aside', !!opts.aside);
+    h.classList.toggle('long', text.length > 64);
+    this.placeHint();
     h.classList.add('on');
     clearTimeout(this.hintTimer);
     this.hintTimer = 0;
     if (!sticky) this.hintTimer = setTimeout(() => this.hideHint(), opts.exact ? ms : Math.max(ms, 1800 + text.length * 55));
+  }
+
+  // the foot of an in-Load message: a hair above the basket's far rim, wherever this screen draws it
+  placeHint() {
+    const R = this.app.game && this.app.game.render;
+    if (R && R.rimLine) this.$('hint').style.setProperty('--line', Math.round(R.rimLine - 4) + 'px');
   }
 
   hideHint() {
@@ -717,6 +741,7 @@ export class UI {
     }
     // long lists (the shop, the Drawer) open at full height, so the sheet does not jump as a tab changes
     s.classList.toggle('tall', tall && !center);
+    s.classList.remove('ticket');   // only the result is a ticket (set by results())
     // a bottom sheet covers the room's tags and wallet: fade them instead of slicing them
     this.el.classList.toggle('sheeted', !center);
     this.$('sheetTitle').textContent = title;
@@ -755,14 +780,19 @@ export class UI {
     const c = document.createElement('canvas');
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     c.width = w * dpr; c.height = h * dpr;
-    try {
-      const sp = decode(seed);
-      const silId = hero ? Math.max(0, SILHOUETTES.findIndex((s) => s.key === hero.silhouette)) : sp.silhouette;
-      const bytes = this.app.thumbTile(seed, tile);
-      const f = renderFlat(bytes, tile, silId, { w: c.width, h: c.height, insideOut, pad: 0.08 });
-      const x = c.getContext('2d');
-      x.putImageData(new ImageData(f.rgba, f.w, f.h), 0, 0);
-    } catch (e) { console.warn('TUMBLE: thumbnail failed', e); }
+    const draw = (first) => {
+      try {
+        const sp = decode(seed);
+        const silId = hero ? Math.max(0, SILHOUETTES.findIndex((s) => s.key === hero.silhouette)) : sp.silhouette;
+        // seen large, a sock of the fabric packs wears its cut cloth (drawn again once, when its sheet has come)
+        const fabric = hero && hero.fabric && !insideOut && w >= 70 ? fabricOf(this.app, hero, silId, first ? () => draw(false) : null) : null;
+        const bytes = this.app.thumbTile(seed, tile, !!fabric);
+        const f = renderFlat(bytes, tile, silId, { w: c.width, h: c.height, insideOut, pad: 0.08, fabric });
+        const x = c.getContext('2d');
+        x.putImageData(new ImageData(f.rgba, f.w, f.h), 0, 0);
+      } catch (e) { console.warn('TUMBLE: thumbnail failed', e); }
+    };
+    draw(true);
     return c;
   }
 
@@ -851,7 +881,6 @@ export class UI {
         <li><b>Find a pair.</b> Tap a sock to pick it up, then tap its twin. They roll into a ball.</li>
         <li><b>Basket it.</b> Flick the ball up toward the basket, or tap the basket to toss it in gently.</li>
         <li><b>Odd socks</b> have no twin on the table. Tap one, then tap the Odd Bin; its mate may turn up in a later Load.</li>
-        <li><b>Inside out socks</b> look faded, so a true pair can look like a mismatch. Double tap one to flip it right side out before you pair it. Coins and pocket finds hide inside.</li>
         <li><b>Drag</b> a sock to dig through the pile, and swipe with two fingers (or tap the arrows button) to spread it out.</li>
       </ol>
       <p><b>Laundry Day</b> has no timer and nothing to fail. Misses stay on the table and cost nothing.</p>
@@ -930,6 +959,27 @@ export class UI {
     body.querySelector('#mDaily').addEventListener('click', () => { this.closeSheet(); onPick({ mode: 'laundry', daily: true, size: 'regular' }); });
   }
 
+  // ---------- the sound reel (a tester's screen, opened by ?reel=1): every sound once, in order, each named ----------
+  soundReel() {
+    const names = ['grab', 'fly', 'whoosh', 'toss', 'shuffle', 'thwip', 'basket', 'rim', 'land', 'flop', 'huh', 'flip', 'flipSoft', 'bin', 'reunion', 'match', 'doorOpen', 'dryerEnd', 'ding', 'click', 'coin', 'roll', 'find', 'findSet', 'paper', 'paperOff', 'peg', 'results', 'power', 'tick', 'tip'];
+    const html = `<p class="lead">Every sound in the game, in order. Tap one to hear it alone.</p>
+      <div class="btnrow" style="margin-top:0"><button class="btn" id="reelAll">Play every sound</button></div>
+      <div class="seg" id="reelList" style="margin-top:14px">${names.map((n, i) => `<button data-reel="${n}">${i + 1}. ${n}</button>`).join('')}</div>`;
+    const body = this.openSheet('Sound reel', html, { tall: true });
+    const audio = this.app.audio;
+    const one = (n) => {
+      audio.unlock();
+      body.querySelectorAll('[data-reel]').forEach((b) => b.classList.toggle('on', b.dataset.reel === n));
+      audio.play(n, { speed: 1 });
+    };
+    body.querySelectorAll('[data-reel]').forEach((b) => b.addEventListener('click', () => one(b.dataset.reel)));
+    let run = 0;
+    body.querySelector('#reelAll').addEventListener('click', () => {
+      const mine = ++run;
+      names.forEach((n, i) => setTimeout(() => { if (mine === run && body.isConnected) one(n); }, i * 1300));
+    });
+  }
+
   // ---------- results (DESIGN 10.5) ----------
   results(data, { onAgain, onRoom, onShare, onLore, onRadio }) {
     const { session: S, out, title, daily, board, days } = data;
@@ -940,10 +990,7 @@ export class UI {
     let html = `<p class="lead">${esc(title)}</p>`;
     if (S.mode === 'laundry') {
       html += `<div class="stars" aria-label="Tidy rating ${tidyName}">${[1, 2, 3].map((i) => (i <= tidyLevel ? I.towelOn : I.towelOff)).join('')}</div><div class="tidyname">${tidyName}</div>`;
-      const noneIO = !st.insideOutTotal;
-      const tidyLine = out.tidy === 'spotless' ? (noneIO ? 'No misses. Every shot went in.' : 'No misses, and every inside out sock flipped.')
-        : out.tidy === 'tidy' ? (st.shotsMissed === 0 ? 'No misses. Flip every inside out sock for Spotless.' : noneIO ? 'Nothing was inside out this time. Land every shot for Spotless.' : 'Every sock flipped. A Load with no misses is Spotless.')
-        : 'Next time: no misses, and flip the inside out ones.';
+      const tidyLine = out.tidy === 'spotless' ? 'No misses. Every shot went in.' : 'All put away. Land every shot for Spotless.';
       html += `<p class="lead" style="text-align:center">${tidyLine}</p>`;
     } else {
       // Timed and Basket Balance (23 Sep, no cutoff): the medal and the time first, then the points it went into
@@ -964,13 +1011,12 @@ export class UI {
       <div class="stat"><b>${st.matches}</b><span>pairs</span></div>
       <div class="stat"><b>${st.shotsMade - st.tapShots}</b><span>flicked in</span></div>
       <div class="stat"><b>${st.shotsMissed}</b><span>missed</span></div>
-      <div class="stat"><b>${st.flips}</b><span>flipped</span></div>
     </div>`;
     html += `<div class="earn"><div>${I.lint}<span><b data-count="${out.lint.total}">0</b><small>Lint</small></span></div><div>${I.quarter}<span><b data-count="${out.quarters.total}">0</b><small>${out.quarters.total === 1 ? 'Quarter rolled' : 'Quarters rolled'}</small></span></div></div>`;
     // the one new line: the coins this Load turned up, drawn as coins, then the jar (DESIGN-T2 1.5)
     html += this.coinLine(out.coins, jar);
     html += this.findLine(out);
-    if (!out.coins || !out.coins.cents) html += `<p class="lead">${S.mode === 'laundry' ? 'Coins turn up in the drum, in the lint trap and in the cuffs of inside out socks. A Clean Load pays a whole Quarter.' : 'Coins turn up in the drum, in the lint trap and in the cuffs of inside out socks.'}</p>`;
+    if (!out.coins || !out.coins.cents) html += `<p class="lead">Coins turn up in the drum and in the lint trap.${S.mode === 'laundry' ? ' A Clean Load pays a whole Quarter.' : ''}</p>`;
     if (out.reunions.length) {
       html += `<div class="note gold">${I.reunion.replace('<svg', '<svg style="width:22px;height:22px;vertical-align:-5px"')} Reunion. A sock from the Odd Bin found its twin${out.reunions[0].waited ? ` after ${out.reunions[0].waited} ${out.reunions[0].waited === 1 ? 'Load' : 'Loads'}` : ''}.</div><div class="reunion" id="reunionStage"></div>`;
     }
@@ -1015,6 +1061,9 @@ export class UI {
     html += `<div class="btnrow"${daily ? ' style="margin-top:10px"' : ''}><button class="btn soft" id="rRoom">Room</button><button class="btn" id="rAgain">${daily ? 'Laundry Day' : 'Another Load'}</button></div>`;
     html += '</div>';
     const body = this.openSheet(S.mode === 'rush' ? 'Rush result' : 'Load done', html, { dismiss: false });
+    // drawing only: the result is a numbered laundry ticket (the number is how many Loads this save has done)
+    const tk = this.$('sheet'); tk.classList.add('ticket');
+    const hd = tk.querySelector('header'); if (hd) hd.dataset.no = String(((this.app.save.stats && this.app.save.stats.loads) || 0) % 10000).padStart(4, '0');
     // count up
     body.querySelectorAll('[data-count]').forEach((b) => {
       const target = +b.dataset.count;

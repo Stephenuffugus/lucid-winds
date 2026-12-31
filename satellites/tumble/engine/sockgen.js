@@ -680,7 +680,15 @@ export function paint(spec, mask, opts = {}) {
   }
   if (recipe && recipe.layers) {
     const mark = new Uint8Array(size * size);
-    paintLayers(out, size, recipe, pal, dims, mode, mark);
+    // where the heel, toe and cuff yarn lies (a stitch chart leaves those plain, as a knitter does)
+    const plainAt = (u, v) => {
+      if (mask) {
+        const mi = (Math.min(maskSize - 1, Math.floor(v * maskSize)) * maskSize + Math.min(maskSize - 1, Math.floor(u * maskSize))) * 4;
+        return Math.max(mask[mi], mask[mi + 1], mask[mi + 2]) / 255;
+      }
+      const m = pmask(u, v); return Math.max(m[0], m[1], m[2]);
+    };
+    paintLayers(out, size, recipe, pal, dims, mode, mark, plainAt);
     // the hero pass: the heathered yarn runs through what the layers painted (the same heather the body wears)
     for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
       const i = py * size + px;
@@ -792,6 +800,15 @@ function textSDF(text, x, y, h) {
 //   emblem: { shapes: [{ sdf: 'circle'|'ellipse'|'box'|'seg'|'motif', ...args, color }], at: [u, v], size (cm) }
 //   text:   { text, color, height (cm), at: [u, v], stroke (cm) }  drawn on both faces
 //   band:   { from, to, color }
+//   knit:   { chart: [rows of characters], keys: { character: colour }, round, from, to, ... }  A STITCH CHART
+//           (27 Dec 2026), colourwork the way it is knitted: every character is one stitch, `round` is how many
+//           stitches go round the sock (taken to whole repeats of the chart, so U wraps without a seam), and a stitch
+//           is `aspect` (0.74) as tall as it is wide. The chart repeats round and down from v=from; `rows: 'once'`
+//           knits one band of it; `gapX`, `gapY` leave plain stitches between repeats; `drop` shifts every second
+//           repeat down the sock by half a chart; `whole` knits only repeats that fit above v=to. A repeat is centred
+//           on each face when round / 2 is a whole number of repeats. A character with no key is the ground showing.
+//           Heel, toe and cuff stay plain yarn unless `over` is set. Only recipes that name this layer are touched by
+//           it, so every sock painted before it paints as it did.
 // THE HERO PASS (24 Sep 2026, Stephen: the seed socks "kind of look like s***"). Hero recipes only (paintLayers is called
 // for nothing else, so no pinned procedural seed moves): an emblem is never smaller than HERO.minEmblem cm (at play size a
 // sock is about 70 px tall, so a 3 cm picture was a speck), its ink never thinner than HERO.minInk cm, a fill too close to
@@ -807,7 +824,7 @@ function autoEdge(fill, body) {
   return [fill[0] * k, fill[1] * k, fill[2] * k];
 }
 
-function paintLayers(out, size, recipe, pal, dims, mode, mark = null) {
+function paintLayers(out, size, recipe, pal, dims, mode, mark = null, plainAt = null) {
   const circ = dims.circ, L = dims.len;
   const aa = Math.max(circ, L) / size * 0.75;
   const color = (c) => (typeof c === 'string' && c.startsWith('#') ? parseHex(c) : pal[c] || pal.accent);
@@ -815,8 +832,46 @@ function paintLayers(out, size, recipe, pal, dims, mode, mark = null) {
   const ink = (w) => Math.max(w, HERO.minInk);
   for (const layer of recipe.layers) {
     const v0 = layer.from !== undefined ? layer.from : 0.12, v1 = layer.to !== undefined ? layer.to : 0.86;
-    const py0 = Math.max(0, Math.floor((layer.type === 'band' ? layer.from : layer.type === 'motif' ? v0 : 0) * size));
-    const py1 = Math.min(size, Math.ceil((layer.type === 'band' ? layer.to : layer.type === 'motif' ? v1 : 1) * size));
+    const ranged = layer.type === 'motif' || layer.type === 'knit';
+    const py0 = Math.max(0, Math.floor((layer.type === 'band' ? layer.from : ranged ? v0 : 0) * size));
+    const py1 = Math.min(size, Math.ceil((layer.type === 'band' ? layer.to : ranged ? v1 : 1) * size));
+    let K = null;
+    if (layer.type === 'knit') {
+      const rows = layer.chart, cw = rows[0].length, ch = rows.length;
+      const pw = cw + (layer.gapX || 0), ph = ch + (layer.gapY || 0);
+      const round = Math.max(pw, Math.round((layer.round || 36) / pw) * pw);
+      const cellW = circ / round, cellH = cellW * (layer.aspect || 0.74);
+      const keys = {};
+      for (const k in layer.keys || {}) keys[k] = layer.keys[k] ? color(layer.keys[k]) : null;
+      K = { rows, cw, ch, pw, ph, round, cellW, cellH, keys, once: layer.rows === 'once', drop: layer.drop ? Math.floor(pw / 2) : 0, y0: v0 * L, shift: layer.shift || 0,
+        last: layer.whole ? Math.floor(((v1 - v0) * L) / (ph * cellH)) - 1 : Infinity,
+        // a knitter finishes the row: a row that would be cut by the end of the range is left as ground
+        lastRow: Math.floor(((v1 - v0) * L) / cellH + 1e-6) - 1 };
+      if (layer.wholeOnly) {
+        // a picture is knitted whole or not at all: one that the heel, the toe, the cuff or the end of the range
+        // would cut is left out, and the ground runs on in its place
+        const memo = new Map(), reps = K.round / K.pw;
+        K.alive = (rp, ci) => {
+          const key = rp * 256 + (((ci % reps) + reps) % reps);
+          let a = memo.get(key);
+          if (a !== undefined) return a;
+          a = rp <= K.last;
+          for (let r = 0; a && r < ch; r++) {
+            const ry = rp * ph + r;
+            if (ry > K.lastRow) { a = false; break; }
+            const vv = (K.y0 + (ry + 0.5) * cellH) / L;
+            for (let c = 0; c < cw; c++) {
+              if (!keys[rows[r][c]]) continue;
+              let uu = 0.75 - (ci * pw + c + 0.5 - pw / 2 - K.shift - (rp & 1 ? K.drop : 0)) / K.round;
+              uu -= Math.floor(uu);
+              if (vv >= 1 || (!layer.over && plainAt && plainAt(uu, vv) >= 0.5)) { a = false; break; }
+            }
+          }
+          memo.set(key, a);
+          return a;
+        };
+      }
+    }
     for (let py = py0; py < py1; py++) {
       const v = (py + 0.5) / size, Y = v * L;
       for (let px = 0; px < size; px++) {
@@ -825,6 +880,18 @@ function paintLayers(out, size, recipe, pal, dims, mode, mark = null) {
         col[0] = out[o]; col[1] = out[o + 1]; col[2] = out[o + 2];
         let changed = false;
         if (layer.type === 'band') { mixc(col, color(layer.color), 1); changed = true; }
+        else if (layer.type === 'knit') {
+          const ry = Math.floor((Y - K.y0) / K.cellH);
+          const rp = Math.floor(ry / K.ph), rr = ry - rp * K.ph;
+          if (ry >= 0 && ry <= K.lastRow && rr < K.ch && rp <= K.last && (!K.once || rp === 0) && (layer.over || !plainAt || plainAt(u, v) < 0.5)) {
+            // +U runs to the viewer's left on the face a held sock shows, so the chart is read from 0.75 backwards
+            let cx = Math.floor((0.75 - u) * K.round + K.pw / 2 + K.shift + (rp & 1 ? K.drop : 0));
+            const ci = Math.floor(cx / K.pw);
+            cx = ((cx % K.pw) + K.pw) % K.pw;
+            const c = cx < K.cw && (!K.alive || K.alive(rp, ci)) ? K.keys[K.rows[rr][cx]] : null;
+            if (c) { col[0] = c[0]; col[1] = c[1]; col[2] = c[2]; changed = true; }
+          }
+        }
         else if (layer.type === 'motif') {
           const cols = layer.cols || Math.max(2, Math.round(circ / (layer.size * 2.2)));
           const w = circ / cols, hh = (layer.size || 2) * 2.1;
