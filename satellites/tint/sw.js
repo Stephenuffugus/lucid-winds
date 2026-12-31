@@ -10,21 +10,38 @@
    - ⛔ a module imported at two addresses must be precached at both: core.js imports pure.js and STAMP.js at CORE's stamp;
      TINT's modules import core.js and each other at TINT's stamp, never pure.js directly. */
 
-const SHELL_VERSION = 'tint-shell-20261208b';
+const SHELL_VERSION = 'tint-shell-20261229a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261208b',
-  './tally.js?v=20261208b',
-  './engine.js?v=20261208b',
-  './colour.js?v=20261208b',
-  './render.js?v=20261208b',
-  './content.js?v=20261208b',
-  './config.js?v=20261208b',
-  './manifest.webmanifest?v=20261208b',
+  './main.js?v=20261229a',
+  './tally.js?v=20261229a',
+  './engine.js?v=20261229a',
+  './colour.js?v=20261229a',
+  './render.js?v=20261229a',
+  './places.js?v=20261229a',
+  './reel-ft.js?v=20261229a',
+  './content.js?v=20261229a',
+  './art/cloths.webp?v=20261229a',
+  './art/dyer-hand-bold-t29a.woff2?v=20261229a',
+  './art/dyer-hand-t29a.woff2?v=20261229a',
+  './art/gate-side.webp?v=20261229a',
+  './art/gate-up.webp?v=20261229a',
+  './art/jugs.webp?v=20261229a',
+  './art/props.webp?v=20261229a',
+  './art/sheet.webp?v=20261229a',
+  './art/strip-indigo.webp?v=20261229a',
+  './art/strip-linen.webp?v=20261229a',
+  './art/strip-madder.webp?v=20261229a',
+  './art/strip-weld.webp?v=20261229a',
+  './art/title.webp?v=20261229a',
+  './art/yard-side.webp?v=20261229a',
+  './art/yard-up.webp?v=20261229a',
+  './config.js?v=20261229a',
+  './manifest.webmanifest?v=20261229a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
