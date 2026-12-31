@@ -39,7 +39,7 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
   Before this run managing lost, 57 against 51 over all. On Mean it saves thirds but not yet fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured, Goose against Dracula, sculpted:** 18 to 22 draw calls and 102,000 to 137,000 triangles in the picture tool, loose clay included, and up to 21 calls and 129,000 triangles in their third specials. One reading in the real page gave 65 calls and 95,000 triangles. In the old bodies the same moment took 126 draw calls and 53,728 triangles. One of the two against an old body: 75 to 81 calls. Two old bodies in the new ring: 83 to 122 calls. Dracula's bats peak at 85 to 89.
-- **Measured, the first screen's download:** 1,357 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 780 KB together, are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) only once a fight has begun. The old bodies stand in until the clay arrives.
+- **Measured, the first screen's download:** 1,364 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 786 KB together (Goose 393,091 bytes and 14,726 triangles, Dracula 392,618 and 15,334), are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) only once a fight has begun. The old bodies stand in until the clay arrives.
 - **Measured on the old bodies:** their thirds peak higher, 286 calls for Whole Front Lawn. The ink look costs about 70% more calls and always uses the old bodies.
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
@@ -160,7 +160,7 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 ## The clay pipeline: one command makes one fighter
     CLAY_TMP=/tmp/clay node tools/clay/make.mjs goose --size 2048
 
-About 80 seconds. It sculpts `tools/clay/goose.mjs` on the bones in `clay/goose.js`, thins it to about 14,000 triangles, cuts and lays out the skin in Blender (`lay.py`), presses the fine detail into it and writes `clay/goose.bin`, `goose.z.bin` (the same, packed, what a phone takes), `goose-c.webp` (colour) and `goose-n.webp` (thumb marks). It needs node, `blender` on the path (or `BLENDER=`), python3 with PIL and numpy.
+About 80 seconds. It sculpts `tools/clay/goose.mjs` on the bones in `clay/goose.js`, thins it to about 15,000 triangles, cuts and lays out the skin in Blender (`lay.py`), presses the fine detail into it and writes `clay/goose.bin`, `goose.z.bin` (the same, packed, what a phone takes), `goose-c.webp` (colour) and `goose-n.webp` (thumb marks). It needs node, `blender` on the path (or `BLENDER=`), python3 with PIL and numpy.
 
     export RIG=<a folder whose node_modules hold gl and @napi-rs/canvas>
     node tools/clay/turn.mjs goose /tmp/a.jpg head      turntable, head or body, add hungry for a starved Dracula
