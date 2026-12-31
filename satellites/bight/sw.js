@@ -5,9 +5,10 @@
    - a navigation is network first with a 3 second wait, then the cached page; everything else is cache first;
    - every network call races a timer, so a hung fetch can never leave respondWith or an install unsettled.
    VERSION must equal 'BIGHT-' + BUILD in index.html (dev/check.mjs enforces it). */
-var VERSION = 'BIGHT-1.0.0-rc3';
+var VERSION = 'BIGHT-1.2.0-rc1';
 var CACHE = 'bight-' + VERSION;
-var CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+var CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+  './art/bench-up-b4.webp', './art/bench-side-b4.webp', './art/lip-up-b4.webp', './art/lip-side-b4.webp', './art/rope-b4.webp', './art/end-red-b4.webp', './art/plate-title-b4.webp', './art/plate-k1-b4.webp', './art/plate-k2-b4.webp', './art/plate-k6-b4.webp', './art/spar-b4.webp', './art/disc-b4.webp', './art/tag-b4.webp', './art/walk-b5.webp'];
 var PAGE_WAIT = 3000;
 var NET_MAX = 20000;
 function noop() {}
