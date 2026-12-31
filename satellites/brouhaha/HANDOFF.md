@@ -10,7 +10,9 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 
 **Same branch, 31 Dec, 08:00 to 08:45: smoothness and writing.** Physics, the film's cloth, sill and name cards, the loose clay and every shader are made ready before the first blow, so the opening of a fight and of a third no longer stalls (see Getting ready). Numbers, words and names each keep to one place (see Writing over a fight). The crowd moves in every picture.
 
-**Same branch, 31 Dec, 08:45 to 09:45: her wing and their feet.** The Goose's wing no longer opens at the elbow in a block or a fall. A planted foot of the two clay fighters stays where it is (see Planted feet). **Goose against Dracula is still unfair, 27 to 74.** Many sets of small numbers were tried, the best did not hold on fresh fights, and no number was changed (see the table and the lines under it).
+**Seen in the last pictures, not mended:** at the start of her lunge the smear (`uSmear` in clay/skin.js, about a fifteenth of a second) most likely is what pulls her tail back into a square block with a flat end. Try the same small share for the tail that the skull has, and look at it in a real fight. Lying flat, her wing is whole but short and knobbly.
+
+**Same branch, 31 Dec, 08:45 to 09:45: her wing and their feet.** The Goose's wing no longer opens at the elbow in a block or a fall. A planted foot of the two clay fighters stays where it is (see Planted feet). **Goose against Dracula is still unfair, 27 to 74.** A search over small numbers was tried, its best set did not hold on fresh fights, and no number was changed (see the table and the lines under it).
 
 **Next: the owner plays Goose against Dracula on a phone and says whether that is the look. Stop there.** After a yes, sculpt the other four one at a time (see The clay pipeline). Do not start Frankenstein's Monster before the owner answers.
 
