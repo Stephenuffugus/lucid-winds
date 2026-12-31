@@ -29,7 +29,7 @@ if (l > .06) { d /= l; float back = smoothstep(-.1, .9, dot(normalize(objectNorm
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying float vGloss, vRegion; uniform float uGrey, uFed; uniform vec4 uWash; uniform vec3 uHair;`).replace('#include <color_fragment>', `#include <color_fragment>
 /* region 1 is skin that goes from candle wax to warm as he feeds, region 2 is hair that takes one colour */
-if (vRegion > 1.5) diffuseColor.rgb *= uHair; else if (vRegion > .5 && uFed < 1.) { float g = dot(diffuseColor.rgb, vec3(.3, .59, .11)) / .6; diffuseColor.rgb = mix(vec3(.8, .775, .75) * pow(g, 1.35), diffuseColor.rgb, uFed); }
+if (vRegion > 1.5) diffuseColor.rgb *= uHair; else if (vRegion > .5 && uFed < 1.) { float g = dot(diffuseColor.rgb, vec3(.3, .59, .11)) / .6; diffuseColor.rgb = mix(mix(vec3(.47, .43, .53) * pow(g, 1.4), diffuseColor.rgb * .8, .16), diffuseColor.rgb, uFed); }
 if (uGrey > 0.) { float g = dot(diffuseColor.rgb, vec3(.3, .5, .2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.96, 1., .98) * (g * .62 + .2), uGrey); } diffuseColor.rgb = mix(diffuseColor.rgb, uWash.rgb * (.35 + .65 * dot(diffuseColor.rgb, vec3(.33))), uWash.a);`).replace('#include <emissivemap_fragment>', `/* a struck body flares in its own colours. White on a black coat looked like a ghost */
 totalEmissiveRadiance *= diffuseColor.rgb * 3. + .12;`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(.86, .16, vGloss);`); }; return m; }

@@ -54,6 +54,6 @@ export class Count extends Clay {
     for (let i = 0; i <= n; i++) { const a = (i / n - .5) * 2, q = Math.abs(a), lift = fan * (.35 + .65 * q), sw = Math.sin(this.tk * 1.7 + i * .5) * .05; tops.push(M(C[0] - .06 - Math.sqrt(1 - a * a) * .15 + q * .03, C[1] + .13 - q * .1, a * .25)); dirs.push(M(-.42 + sw - q * .1 - fan * .5 * (1 - q * .3) + (a < 0 ? fan * .5 : 0), -1 + lift * 1.5, a * (.4 + fan * 1.05)).sub(org).normalize()); }
     const cx = M(C[0], 0, 0).x, hx = M(H[0], 0, 0).x, top = C[1], bot = H[1], back = q => { if (Math.abs(p.rot) > .5) return; const t = cl((q.y - bot) / (top - bot), 0, 1), lim = mix(hx, cx, t) - d * .17; if (fan < .3 && (q.x - lim) * d > 0) q.x = mix(q.x, lim, .6); };
     if (this.root.visible !== false) for (let i = 0; i < N; i++) this.sim.update(h, tops, dirs, .09 + fan * .3, back);
-    this.P.cloak.forEach((c, i) => c.forEach((t, j) => { const v = this.body.worldToLocal(this.sim.P[i][j * 2].clone()); t[0] = v.x; t[1] = v.y; t[2] = v.z; })); this.skin.set(this.P); }
+    this.P.cloak.forEach((c, i) => c.forEach((t, j) => { const v = this.body.worldToLocal(this.sim.P[i][j * 2].clone()); t[0] = Math.max(v.x, Math.min(v.x + [0, .15, .18, .07][j] * (1 - Math.min(1, fan)), -.2 - j * .09)); t[1] = v.y; t[2] = v.z; })); /* it lies on his back and kicks out at the hem, where the bare cloth would stand off like a plank */ this.skin.set(this.P); }
   dispose() { this.sim.g.dispose(); super.dispose(); }
 }
