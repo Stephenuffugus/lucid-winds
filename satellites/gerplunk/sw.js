@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep (they are both the STAMP, and tools/lint.mjs asserts it) — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "gerplunk-shell-20261204a";
+const SHELL_VERSION = "gerplunk-shell-20261231a";
 const SFX_CACHE     = "gerplunk-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -22,7 +22,24 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  // the lake's baked pictures (tools/bake-lake.py); a changed picture gets a new tag
+  "./art/far-d28e.webp",
+  "./art/water-d28e.webp",
+  "./art/bank-d28e.webp",
+  "./art/tuft-d28e.webp",
+  "./art/stones-d28e.webp",
+  "./art/name-d28f.webp",
+  "./art/shore-d28g.webp",
+  "./art/water-hand-d28a.woff2",
+  "./art/water-hand-bold-d28a.woff2",
+  "./art/post-d28c.webp",
+  "./art/rings-d28e.webp",
+  "./art/splash-d28f.webp",
+  "./art/life-d31a.webp",
+  "./art/flow-d31a.webp",
+  "./art/spin-d31a.webp",
+  "./art/mist-d28e.webp"
 ];
 
 self.addEventListener("install", event => {
