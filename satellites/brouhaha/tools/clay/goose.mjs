@@ -73,4 +73,5 @@ export const PARTS = [
   ...feet.map((g, i) => ({ name: 'foot' + i, tris: 520, vol: g.v, cell: .04, bump: both(lump(.004, 7), presses(g.marks)), color: (p, n) => g.nail(p) ? hex(0x5a2c1a) : orange(p, n), gloss: .4, bone: i ? 'footN' : 'footF', far: i ? 1 : .6 })),
 ];
 /* drumsticks belong partly to the thigh */
-export function extra(part, p, w) { if (!part.legs) return; for (const [s, name] of [[-1, 'thighF'], [1, 'thighN']]) { const k = smooth(.66, .5, p[1]) * smooth(.1, .17, p[2] * s) * smooth(.3, .1, p[0]); if (k > 0) { for (const b2 in w) w[b2] *= 1 - k; w[name] = (w[name] || 0) + k; } } }
+/* what hangs beside the neck but stands out past it (cheeks, cheek tufts, chin) is head, or it tears when she ducks */
+export function extra(part, p, w) { if (!part.legs) return; { const n = neck(Math.min(1, Math.max(0, (p[1] - rt[1]) / (H[1] - rt[1])))), k = smooth(.108, .14, Math.hypot(p[0] - n[0], p[2])) * smooth(H[1] - .27, H[1] - .19, p[1]); if (k > 0) { for (const b2 in w) w[b2] *= 1 - k; w.head = (w.head || 0) + k; } } for (const [s, name] of [[-1, 'thighF'], [1, 'thighN']]) { const k = smooth(.66, .5, p[1]) * smooth(.1, .17, p[2] * s) * smooth(.3, .1, p[0]); if (k > 0) { for (const b2 in w) w[b2] *= 1 - k; w[name] = (w[name] || 0) + k; } } }
