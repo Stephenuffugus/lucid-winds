@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "orrery-shell-20261208a";
+const SHELL_VERSION = "orrery-shell-20261231r";
 const SFX_CACHE     = "orrery-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -23,7 +23,7 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png","./art/caslon-bold.woff2","./art/caslon-italic.woff2","./art/caslon.woff2","./art/chart.webp","./art/collar.webp","./art/dial.webp","./art/dividers.webp","./art/enamel.webp","./art/hub-side.webp","./art/hub-up.webp","./art/knob.webp","./art/limb.webp","./art/panel.webp","./art/plate.webp","./art/sky.webp","./art/slot.webp","./art/sun.webp","./art/table.webp","./art/title-side.webp","./art/title-up.webp","./art/word.webp","./art/worlds.webp"
 ];
 
 self.addEventListener("install", event => {
