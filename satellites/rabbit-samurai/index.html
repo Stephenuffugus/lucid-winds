@@ -38,7 +38,7 @@ html,body{height:100%; background:#000; overflow:hidden; overscroll-behavior:non
   background:radial-gradient(120% 80% at 50% 0%, #141410 0%, #05070a 70%, #000 100%)}
 #stage{position:relative; flex:none; width:540px; height:960px; transform-origin:center center;
   background:#0b0f0b; overflow:hidden; box-shadow:0 0 60px #000a}
-canvas#game{position:absolute; inset:0; width:540px; height:960px; display:block; touch-action:none}
+canvas#game{position:absolute; left:0; top:0; width:540px; height:960px; display:block; touch-action:none}
 .screen{position:absolute; inset:0; display:none; flex-direction:column; z-index:20;
   background:linear-gradient(180deg,#14110d 0%, #0b0f0b 100%)}
 .screen.on{display:flex}
@@ -51,10 +51,27 @@ canvas#game{position:absolute; inset:0; width:540px; height:960px; display:block
 @keyframes hero-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @keyframes hero-drift{from{transform:translateX(-30px)}to{transform:translateX(340px)}}
 @keyframes hero-glow{from{opacity:.6}to{opacity:1}}
+.testrooms{margin:6px 0 4px; padding:4px 12px 12px; border:1px dashed #4a4236; border-radius:16px}
+.testrooms .dojogrid{grid-template-columns:1fr 1fr; margin:0 auto}
+/* on its side: the picture keeps the left, the buttons take the right */
+#stage.wide #s-title{background-size:auto 150%; background-position:left 30%; background-size:58% auto}
+#stage.wide #s-title .pad{background:linear-gradient(90deg,rgba(12,18,8,0) 0%,rgba(12,18,8,0) 30%,#0c1208 57%,#0c1208 100%); padding:14px 40px 14px 58%; justify-content:center}
+#stage.wide #s-title .title-word{margin-top:0!important; font-size:42px}
+#stage.wide #s-title .title-sub{margin-top:4px; margin-bottom:12px}
+#stage.wide #s-title .stack{gap:9px} #stage.wide #s-title .btn{min-height:64px; font-size:17px} #stage.wide #s-title .foot{padding-top:6px; margin-top:0}
+#stage.wide .st-pad{padding:18px 40px 116px} #stage.wide #st-img{width:300px; margin-bottom:8px} #stage.wide .st-name{margin-bottom:8px} #stage.wide .st-line,#stage.wide .st-line2{max-width:860px; line-height:1.35} #stage.wide .st-line2{margin-top:8px}
+#stage.wide #s-title #sws-arcade-exit{position:absolute; right:40px; bottom:12px; width:calc(42% - 40px)!important; max-width:none!important; margin:0!important} #stage.wide #s-title .pad{padding-bottom:92px}
+#stage.wide #st-cv{width:150px; height:150px; margin-bottom:0}
+#stage.wide .st-btns{left:50%; right:auto; width:560px; margin-left:-280px}
+#stage.wide{--fty:12px}
+#stage.wide #shop-items,#stage.wide #set-rows{display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; max-width:980px; width:100%; margin:0 auto 14px} #stage.wide .shopline,#stage.wide .settingline{max-width:none; margin:0}
+#stage.wide #select-worlds{display:grid; grid-template-columns:1fr 1fr; gap:0 18px} #stage.wide .testrooms{grid-column:1 / -1}
+#stage.wide .testrooms .dojogrid{max-width:none} #stage.wide .dojogrid{max-width:none}
 @media (prefers-reduced-motion:reduce){ #hero-vine,#hero-crows,#hero-halo{animation:none} }
 .title-word{font-size:50px; line-height:1; color:var(--cream); font-weight:800; text-shadow:0 3px 0 #3a1512, 0 0 26px #c0392b55; letter-spacing:1px}
 .title-word b{color:var(--red)}
 .title-sub{color:var(--gold); font-size:14px; letter-spacing:4px; margin-top:10px; text-transform:uppercase}
+#stage:not(.wide) #s-title .title-sub{font-size:15px; transform:translateY(-92px)}
 .ribbon{margin-top:16px; color:var(--cream); font-size:15px; opacity:.92; max-width:440px; line-height:1.55}
 .hl{color:var(--gold); font-weight:800}
 .btn{display:flex; align-items:center; justify-content:center; gap:10px; min-height:72px; width:100%;
@@ -74,7 +91,8 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
 .settingline{display:flex; align-items:center; justify-content:space-between; width:100%; max-width:440px; min-height:72px; margin:0 auto 12px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#140f0c; cursor:pointer}
 .toggle{width:64px; height:36px; border-radius:20px; background:#30231c; position:relative; cursor:pointer; border:1px solid var(--line); flex:none; padding:0; font:inherit}
 .toggle:focus-visible{outline:2px solid var(--gold); outline-offset:3px}
-.settingline small{display:block; font-size:12px; color:var(--muted); margin-top:2px}
+.settingline span{padding-right:12px}
+.settingline small{display:block; font-size:15px; line-height:1.3; color:var(--muted); margin-top:2px}
 .pz-dojo{color:var(--muted); font-size:15px; margin-top:4px}
 .toggle.on{background:var(--deep)}
 .toggle b{position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:50%; background:var(--cream); transition:left .15s}
@@ -88,9 +106,10 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
 .shopline{display:flex; align-items:center; gap:12px; width:100%; max-width:460px; margin:0 auto 12px; padding:14px; border:1px solid var(--line); border-radius:14px; background:#140f0c}
 .shopline .ic{font-size:26px; width:44px; text-align:center; flex:none}
 .shopline .nm{font-weight:800; font-size:16px}
-.shopline .ds{color:var(--muted); font-size:12.5px; line-height:1.35; margin-top:2px}
-.shopline .tier{color:var(--sage); font-size:12px; letter-spacing:2px; margin-top:3px}
-.shopline button{flex:none; min-width:96px; min-height:52px; border-radius:12px; border:1px solid #e88a80;
+.shopline .ds{color:var(--muted); font-size:15px; line-height:1.3; margin-top:2px}
+.shopline button small{display:block; font-size:15px; font-weight:600}
+.shopline .tier{color:var(--sage); font-size:15px; letter-spacing:2px; margin-top:3px}
+.shopline button{flex:none; min-width:96px; min-height:66px; border-radius:12px; border:1px solid #e88a80;
   background:linear-gradient(180deg,#d0574a,#9a2f27); color:#fff2ee; font-weight:800; font-size:15px; cursor:pointer}
 .shopline button:disabled{background:#241a15; border-color:var(--line); color:var(--muted)}
 .worldblock{padding:4px 12px 12px; margin:10px 0 0; border-radius:16px; border:1px solid var(--line); background:linear-gradient(180deg,var(--w0,#20351c) 0%,var(--w1,#16210f) 60%,var(--w2,#0c1208) 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 8px 20px #0006}
@@ -166,7 +185,7 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
 <style>#wrap{background:var(--ff-bg,#0b0f0b)!important}#stage{transition:none}</style>
 <script>
 (function(){
-  var DW=540, DH=960, MIN=13, S=1, H=DH, OFF=0, minPx=0, stg=null, own='', fcache={}, smp=null, sctx=null;
+  var DW=540, DH=960, MIN=13, S=1, H=DH, WD=DW, OFF=0, minPx=0, stg=null, own='', fcache={}, smp=null, sctx=null;
   function vw(){ var v=window.visualViewport; return (v&&v.width)||window.innerWidth||DW; }
   function vh(){ var v=window.visualViewport; return (v&&v.height)||window.innerHeight||DH; }
   /* canvas text floor: only canvases inside the stage, never offscreen caches */
@@ -199,16 +218,19 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
   function floorTree(root,fresh){ if(!root||root.nodeType!==1) return; floorEl(root,fresh); var a=root.getElementsByTagName('*'); for(var i=0;i<a.length;i++) floorEl(a[i],fresh); }
   function apply(){
     stg=document.getElementById('stage'); if(!stg) return;
-    var w=vw(), h=vh(), oldS=S;
-    if(h/w>DH/DW+0.002){ S=w/DW; H=Math.ceil(h/S); } else { S=h/DH; H=DH; }
+    var w=vw(), h=vh(), oldS=S; WD=DW;
+    /* this game draws at any size: on its side the stage is 540 high and as wide as the phone; a tablet keeps the 960 height */
+    if(w>h){ S=h/DW; H=DW; WD=Math.ceil(w/S); } else if(h/w>DH/DW+0.002){ S=w/DW; H=Math.ceil(h/S); } else { S=h/DH; H=DH; WD=Math.ceil(w/S); }
     OFF=Math.floor((H-DH)/2); minPx=MIN/S; fcache={};
     own='translateZ(0) scale('+S+')';
     if(stg.style.height!==H+'px') stg.style.height=H+'px';
+    if(stg.style.width!==WD+'px') stg.style.width=WD+'px';
+    stg.classList.toggle('wide',w>h);
     if(stg.style.transform!==own){ stg.style.zoom=''; stg.style.transform=own; }
     var cs=stg.getElementsByTagName('canvas'), tall=typeof window.FLEET_TALL==='function';
     for(var i=0;i<cs.length;i++){ var c=cs[i]; c.__ff=1;
       if(!tall&&c.parentNode===stg&&c.offsetHeight===DH&&getComputedStyle(c).position==='absolute') c.style.top=OFF+'px'; }
-    if(tall){ OFF=0; try{ window.FLEET_TALL(H); }catch(e){} }  /* a game that can draw at any height says so and gets the whole stage */
+    if(tall){ OFF=0; try{ window.FLEET_TALL(H,WD); }catch(e){} }  /* a game that can draw at any height says so and gets the whole stage */
     var bg=getComputedStyle(stg).backgroundColor; if(bg&&bg!=='rgba(0, 0, 0, 0)') document.documentElement.style.setProperty('--ff-bg',bg);
     if(oldS!==S){ orig=new WeakMap(); }
     floorTree(document.body);
@@ -231,7 +253,7 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
   function later(n,fresh){ if(fresh) n.__fffresh=1; q.push(n); if(!pend){ pend=setTimeout(function(){ pend=0; var a=q; q=[]; for(var i=0;i<a.length;i++){ var f=a[i].__fffresh; a[i].__fffresh=0; floorTree(a[i],f); } },60); } }
   function start(){
     apply();
-    stg&&new MutationObserver(function(){ if(stg.style.transform!==own||stg.style.height!==H+'px') apply(); }).observe(stg,{attributes:true,attributeFilter:['style']});
+    stg&&new MutationObserver(function(){ if(stg.style.transform!==own||stg.style.height!==H+'px'||stg.style.width!==WD+'px') apply(); }).observe(stg,{attributes:true,attributeFilter:['style']});
     new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i];
       if(m.type==='attributes') later(m.target,1);
       else { if(m.target.nodeType===1) floorEl(m.target); for(var j=0;j<m.addedNodes.length;j++){ var n=m.addedNodes[j]; if(n.nodeType===1) later(n); else if(n.parentNode) floorEl(n.parentNode); } } } })
@@ -307,7 +329,7 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
     <div class="foot" id="buildstamp"></div>
   </div></div>
 
-  <!-- STORY: the card between dojos. Text and rules in STORY.md (Stephen, 2026-09-05:
+  <!-- STORY: the card between dojos. Text and rules in STORY.md (the owner, 2026-09-05:
        "you finish a level and it just cuts straight to the next level which makes it feel
        kind of cold"). The whole card is the tap target. -->
   <div class="screen" id="s-story"><div class="pad st-pad">
@@ -358,12 +380,12 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
   <div class="screen" id="s-how"><div class="pad">
     <h2 class="sc-h">How to play</h2>
     <div class="helprow"><div class="hi">1</div><div><b>Get to the diamond.</b> Each level is a small maze of platforms. Reach the sparkling diamond at the far end to clear it. An old mole rat pops up and gives you a thumbs up.</div></div>
-    <div class="helprow"><div class="hi">2</div><div><b>Move and jump.</b> Slide a thumb anywhere on the left half of the screen: a little to walk, more to run, hold it down to drop through a ledge. Tap the big <b class="hl">JUMP</b> button to hop. On a keyboard use the arrow keys and the space bar. Find the sword and the <b class="hl">DASH</b> button wakes up: see step 7.</div></div>
-    <div class="helprow"><div class="hi">3</div><div><b>Throw your vine.</b> Hold the <b class="hl">VINE</b> button (or press anywhere on the field) and your dagger flies to the nearest glowing anchor. <b class="hl">Drag left or right</b> to pump the swing, release to fling. The ring shows which anchor you will catch.</div></div>
+    <div class="helprow"><div class="hi">2</div><div><b>Move and jump.</b> Slide a thumb anywhere on the left half of the screen: a little to walk, more to run, hold it down to drop through a ledge. Tap <b class="hl">JUMP</b> for a hop, hold it for a high one. Jump at a wall and he sticks to it. Jump again to spring off, push into the wall to climb.</div></div>
+    <div class="helprow"><div class="hi">3</div><div><b>Throw your spear.</b> Hold <b class="hl">VINE</b>, or touch the place you want to hit. The spear bites rings, walls, ceilings and the underside of ledges. Lean left or right to swing, let go to fly. A quick tap is a tug instead of a swing.</div></div>
     <div class="helprow"><div class="hi">4</div><div><b>Speed is your blade.</b> Swing fast enough and you slice straight through hedgehogs and crows. Touch them slowly and they hurt you. You can also stomp a hedgehog from above.</div></div>
     <div class="helprow"><div class="hi">5</div><div><b>Free the mice.</b> Mice sit in little cages along every dojo. Run into a cage to pop the mouse out. Freed mice follow you in a happy line. Bounce pads and cannons launch you to the high ledges.</div></div>
     <div class="helprow"><div class="hi">6</div><div><b>Carrots are coin.</b> Every carrot you carry out of a cleared dojo goes into your bank. Spend them at the <b class="hl">Dojo Shop</b>: longer vine, mightier fling, swifter paws, a fourth heart. Big spike pits have no floor worth landing on. Swing them.</div></div>
-    <div class="helprow"><div class="hi">7</div><div><b>Dash to cut.</b> Once you have cleared the first two dojos and found the sword, the <b class="hl">DASH</b> button lunges you forward, blade out, on the ground or in the air. It needs a moment to recover, unless the dash connects: a kill cools it at once, so a line of enemies is a chain, and every link is worth more.</div></div>
+    <div class="helprow"><div class="hi">7</div><div><b>Dash through.</b> <b class="hl">DASH</b> lunges the way your thumb points and slips past a foe. Once you find the sword, after the second dojo, it cuts. You get one in the air, and the ground, a wall, the spear or a cut foe gives it back. Dash while you swing and the vine reels you in.</div></div>
     <div style="height:18px"></div>
     <button class="btn primary" id="how-back" style="max-width:400px;margin:0 auto">Got it</button>
   </div></div>
@@ -372,10 +394,14 @@ h2.sc-h{font-size:30px; color:var(--gold); font-weight:800; margin-bottom:4px}
   <div class="screen" id="s-set"><div class="pad">
     <h2 class="sc-h">Comfort</h2>
     <div style="height:8px"></div>
+    <div id="set-rows">
     <div class="settingline"><span id="lb-sound">Sound</span><button class="toggle on" id="tg-sound" role="switch" aria-checked="true" aria-labelledby="lb-sound"><b></b></button></div>
     <div class="settingline"><span id="lb-haptic">Haptics</span><button class="toggle on" id="tg-haptic" role="switch" aria-checked="true" aria-labelledby="lb-haptic"><b></b></button></div>
     <div class="settingline"><span id="lb-story">Story cards</span><button class="toggle on" id="tg-story" role="switch" aria-checked="true" aria-labelledby="lb-story"><b></b></button></div>
     <div class="settingline"><span id="lb-motion">Reduce motion<small>no shake, no ghost trail, quick fades</small></span><button class="toggle" id="tg-motion" role="switch" aria-checked="false" aria-labelledby="lb-motion"><b></b></button></div>
+    <div class="settingline"><span id="lb-ft">Frame time<small>milliseconds a frame, shown while you play</small></span><button class="toggle" id="tg-ft" role="switch" aria-checked="false" aria-labelledby="lb-ft"><b></b></button></div>
+    <div class="settingline"><span>Every sound<small id="reel-now" aria-live="polite">plays each one once and names it</small></span><button class="btn sm" id="b-reel" style="width:96px;min-height:66px;flex:none;margin:0">Play</button></div>
+    </div>
     <div style="height:8px"></div>
     <button class="btn ghost sm" id="set-back" style="max-width:400px;margin:0 auto">Back</button>
   </div></div>
@@ -449,20 +475,20 @@ function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e)
 var VW=540, VH=960, DPR=Math.min(2,window.devicePixelRatio||1);
 var BUILD='v2.17';
 var TESTMODE=/[?&]rstest=1/.test(location.search);
-/* the level editor (2026-10-23, Stephen: "i may want to create a level editor so i can hand sculpt each level"):
+/* the level editor (2026-10-23, the owner: "i may want to create a level editor so i can hand sculpt each level"):
    ?edit=1 loads editor.js over the game. Edit play never writes his save, never earns sunbeams, and a clear returns
    to the editor instead of the next dojo. HAND holds hand made dojos by index; genLevel uses one when it is there. */
 var EDIT=/[?&]edit=1/.test(location.search), HAND={}, RRE_CB={};
 
 /* ---------- world constants ---------- */
 var T=40, ROWS=24;
-/* MOVE 232 -> 208 (2026-08-21, Stephen: "it moves pretty quick... plays a
+/* MOVE 232 -> 208 (2026-08-21, the owner: "it moves pretty quick... plays a
    little fast still") — a tenth off the run speed; jump and swing untouched */
-var GRAV=2200, MAXFALL=1500, MOVE=208, ACCEL=1700, FRIC=1500;
+var GRAV=2200, MAXFALL=1500, MOVE=250, ACCEL=1700, FRIC=1500;
 var JUMP=770, BOUNCE=1250, CANNON=1560;
 var ROPE_MAX=235, ROPE_MIN=62, ASSIST=1050;
 var HW=12, HH=16; /* bunny half extents */
-/* 2026-08-21 second pass (Stephen: "we need a lot of worlds and a lot of
+/* 2026-08-21 second pass (the owner: "we need a lot of worlds and a lot of
    levels, objectives... more enemies... unlock more abilities as we play").
    Four worlds of six dojos. Each world brings a tile theme, a sky, its own
    background silhouettes (his painted art drops in over them, see BG hook)
@@ -497,9 +523,9 @@ function save(){ if(EDIT)return; try{ LS.set('rabbitsamurai_save', JSON.stringif
 /* ---------- upgrades (Dojo Shop) — carrots are the coin ---------- */
 var SHOP=[
   { key:'vine',  ic:'🌿', nm:'Longer Vine',  costs:[30,70,120],
-    ds:'The dagger reaches farther anchors. +45 reach per tier.' },
+    ds:'The spear bites from farther away. +45 reach per tier.' },
   { key:'fling', ic:'💨', nm:'Mighty Fling', costs:[40,90],
-    ds:'Releasing the vine throws you harder and faster.' },
+    ds:'Letting go throws you harder, and you keep more speed.' },
   { key:'paws',  ic:'🐾', nm:'Swift Paws',   costs:[35,80],
     ds:'Run 12 percent faster per tier.' },
   { key:'heart', ic:'❤️', nm:'Fourth Heart', costs:[150],
@@ -508,8 +534,9 @@ var SHOP=[
 function ropeMax(){ return ROPE_MAX + PROG.up.vine*45; }
 /* abilities unlocked by PLAY, not purchase: clear The Crate Yards and the
    ronin learns the Air Dash (tap JUMP in the air to lunge forward) */
-function dashUnlocked(){ return (PROG.cleared||0)>=SWORD_AT; }
-var SWORD_AT=2;   /* 2026-10-22 Stephen: reached dojo 5 without the sword; it is found after the second yard now */
+function dashUnlocked(){ return true; }   /* the dash is a move of his legs, there from the first yard */
+function hasSword(){ return !!(G&&G.room)||(PROG.cleared||0)>=SWORD_AT; }   /* the sword makes it cut */
+var SWORD_AT=2;   /* 2026-10-22 the owner: reached dojo 5 without the sword; it is found after the second yard now */
 function flingHop(){ return 150 + PROG.up.fling*85; }     /* release kick */
 function flingCap(){ return 760 + PROG.up.fling*70; }     /* momentum cap on release */
 function moveSpd(){ return MOVE * (1 + PROG.up.paws*0.12); }
@@ -535,6 +562,11 @@ function sfx(kind){ if(!SET.sound)return;
   else if(kind==='carrot')blip(720,0.08,'triangle',0.10);
   else if(kind==='rope')blip(300,0.10,'sawtooth',0.07);
   else if(kind==='fling'){ blip(500,0.10,'triangle',0.10); setTimeout(function(){blip(760,0.12,'triangle',0.09);},70); }
+  else if(kind==='throw'){ blip(900,0.05,'sawtooth',0.05); setTimeout(function(){blip(520,0.07,'sawtooth',0.04);},35); }
+  else if(kind==='bite'){ blip(210,0.05,'square',0.10); setTimeout(function(){blip(120,0.09,'triangle',0.12);},30); }
+  else if(kind==='bonk'){ blip(330,0.06,'triangle',0.13); setTimeout(function(){blip(196,0.14,'triangle',0.11);},55); }
+  else if(kind==='stick')blip(260,0.05,'triangle',0.10);
+  else if(kind==='thud')blip(110,0.08,'triangle',0.13);
   else if(kind==='bounce')blip(560,0.12,'sine',0.11);
   else if(kind==='cannon'){ blip(180,0.18,'sawtooth',0.12); setTimeout(function(){blip(640,0.16,'square',0.09);},60); }
   else if(kind==='mouse')blip(880,0.10,'square',0.09);
@@ -556,8 +588,8 @@ fitCanvas();
 /* ⛔ MEASURE visualViewport, NEVER innerHeight (studio-wide sweep 2026-07-25).
    innerHeight includes the strip behind the collapsing URL bar, so a stage scaled
    off it is bigger than the area the player can actually see and the bottom walks
-   off screen. Jessie reported this as "off-screen" on Cipher Bloom and Petal
-   Alchemy; Stephen confirmed the fix on device before this swept the rest.
+   off screen. A player reported this as "off-screen" on Cipher Bloom and Petal
+   Alchemy; the owner confirmed the fix on device before this swept the rest.
    ⛔ Headless browsers have no URL bar, so it CANNOT reproduce in automated
    testing. Do not "simplify" this back to innerHeight. */
 function _vvW(){ var vv=window.visualViewport; return (vv&&vv.width)||window.innerWidth||540; }
@@ -574,12 +606,12 @@ function _vvH(){ var vv=window.visualViewport; return (vv&&vv.height)||window.in
   window.visualViewport.addEventListener('resize', _vvFire);
   window.visualViewport.addEventListener('scroll', _vvFire);
 })();
-function fit(){ var iw=_vvW(), ih=_vvH(); var s=Math.min(iw/VW, ih/VH); $('stage').style.transform='scale('+s+')'; }
+function fit(){ if(window.FLEET_FIT){ FLEET_FIT.apply(); return; } var iw=_vvW(), ih=_vvH(); var s=Math.min(iw/VW, ih/VH); $('stage').style.transform='scale('+s+')'; }
 window.addEventListener('resize',fit); fit();
 
 /* ---------- screens ---------- */
 var G=null, running=false, lastTs=0, curScreen='s-title';
-function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id; running=false;
+function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); if(curScreen==='s-set'&&id!=='s-set')reelStop(); curScreen=id; running=false; if(id!=='s-pause')ROOMN=0;
   if(id==='s-title'){
     var tb=$('t-bank'); if(tb)tb.textContent=PROG.bank;
     var ts2=$('t-stars'); if(ts2)ts2.textContent=totalStars();
@@ -594,7 +626,7 @@ function toPlay(){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.l
 
 /* ---------- level generation ---------- */
 function solidChar(){ return true; }
-/* 2026-08-21 rebuild (Stephen: "this game was supposed to be grappling hook
+/* 2026-08-21 rebuild (the owner: "this game was supposed to be grappling hook
    style... swing around the level. full rebuild"). The old anchors hung at
    rows 7 to 9 — 470px above the ground against a 235px vine, so the grapple
    was geometrically unreachable outside a cannon flight and the game played
@@ -602,14 +634,14 @@ function solidChar(){ return true; }
    height, wide pits are floored with spikes wall to wall (you swing them,
    you do not jump them), carrots trace the swing arcs, and hedgehogs + crows
    patrol the path. Speed is the blade: hit them fast and you slice through. */
-/* 2026-10-22, Stephen: "I want these levels to be at least five times longer than they are."
+/* 2026-10-22, the owner: "I want these levels to be at least five times longer than they are."
    A dojo is now SEGS runs of the old generator stitched end to end (each with its own seed,
    so no two look alike), with a rest post at every join: fall after it and you come back
    there, not to the start. The old generator is genSeg; genLevel stitches. */
 var SEGS=5, SEGS_REAL=5;
 var RS_SEG=-1;   /* solver isolation (?rstest=1): rs_segs = how many segments, rs_seg = build ONE dojo from segment seed N alone */
 (function(){ try{ if(TESTMODE){ var sv=parseInt(LS.get('rs_segs')||'',10); if(sv>0)SEGS=sv; var sg=parseInt(LS.get('rs_seg')||'',10); if(sg>=0){ RS_SEG=sg; SEGS=1; } } }catch(e){} })();
-/* 2026-10-23 (LEVEL-BUILDOUT-PLAN Part A; Stephen: "the level looks pretty much the same and repetitive
+/* 2026-10-23 (LEVEL-BUILDOUT-PLAN Part A; the owner: "the level looks pretty much the same and repetitive
    the whole way through"). Every segment gets a BEAT, the one thing that place is about:
    0 The Approach: a warm up run, small hops only, a row of cages on the ground, one hedgehog, the most carrots.
    1 The Works: the world's structures doubled, the cages on and inside them, one small pit, no swing.
@@ -640,7 +672,7 @@ function genLevel(li){
     if(i<SEGS-1) lvl.checkpoints.push({ x:sg.diamond.x+dx, y:sg.diamond.y, got:false, lm:landmarkOf(li,i) });
     else lvl.diamond={ x:sg.diamond.x+dx, y:sg.diamond.y, got:false };
     ox+=sg.W; }
-  /* 2026-10-23 (Stephen: "the hedgehogs and mice are still floating"): the segment code set ground hogs 28 px over the
+  /* 2026-10-23 (the owner: "the hedgehogs and mice are still floating"): the segment code set ground hogs 28 px over the
      floor with a 14 px half box, cages 40 over with a 26 px half, toads 26 over with a 15 px half, so every one stood
      11 to 14 px in the air, art and hit box alike. Each now rests on the first surface under it (within a tile and a
      half, so nothing placed in the air on purpose falls): its box bottom IS the floor, and the draws put feet there. */
@@ -816,7 +848,7 @@ function genSeg(li,seg,last){
     var hx=(pp.c+pp.w/2)*T, hy=(pp.r-4)*T+T/2;
     if(anchorClear(hx,hy)) lvl.porcs.push({ x:hx, y:hy, spin:rng()*6.28, dir:rng()<0.5?1:-1 }); }
 
-  /* ---- structures: the intricacy ramp per world (2026-09-05, Stephen: "the levels
+  /* ---- structures: the intricacy ramp per world (2026-09-05, the owner: "the levels
      should get more intricate as you go"). Crate stacks in the yards, tunnel roofs in the
      burrows, stair ledges and stumps in the grove, terraces and gusts on the peaks. Every
      one sits on a flat run at least two tiles from a pit lip and four from any anchor, so
@@ -1025,7 +1057,7 @@ function genSeg(li,seg,last){
 
   /* no carrot inside solid rock: arc carrots under an anchor and platform
      carrots can land inside a tile, which reads as a prize you can never
-     have (Stephen 2026-08-21: "carrots inside a box that you can't get").
+     have (the owner 2026-08-21: "carrots inside a box that you can't get").
      Anything whose cell is solid, or whose bottom tip pokes into rock with
      rock above it too, is culled. A carrot under a cage is culled too. */
   lvl.carrots=lvl.carrots.filter(function(ca){
@@ -1079,10 +1111,53 @@ function jobDone(){ var j=G.job, all=G.lvl.cells.length;
   if(j.k==='swing')return G.swingBest>=j.n; if(j.k==='hogs')return G.hogsCut>=j.n; return !G.lostLife; }
 
 /* ---------- start / state ---------- */
-function startRun(){ var li=Math.min(PROG.cleared||0, LEVELS-1); runStory(storyCards(li), function(){ startLevel(li, true); }); }
+function startRun(){ ROOMN=0; var li=Math.min(PROG.cleared||0, LEVELS-1); runStory(storyCards(li), function(){ startLevel(li, true); }); }
+/* ---------- two test rooms (plain shapes on purpose) ----------
+   Room 1 runs sideways, room 2 climbs. Each can be crossed more than one way: on his legs and paws, or on the spear.
+   Nothing here pays, saves or costs a heart. Opened from the dojo map, or by ?room=1 and ?room=2. */
+function genRoom(n){ var W=n===1?74:22, H=n===1?26:52, g=[], r, c;
+  for(r=0;r<H;r++){ g.push([]); for(c=0;c<W;c++)g[r].push(0); }
+  function f(c0,r0,c1,r1,v){ for(var a=r0;a<=r1;a++)for(var b=c0;b<=c1;b++)g[a][b]=v===undefined?1:v; }
+  var L={ W:W, H:H, grid:g, plain:true, theme:'peak', name:n===1?'The long room':'The tall room', spawn:null, porcs:[], carrots:[], cells:[], bounces:[], cannons:[], spikes:[], hogs:[], crows:[], spits:[], projs:[], checkpoints:[], gusts:[], segs:[], signs:[] };
+  function ring(cx,cy){ L.porcs.push({ x:cx*T, y:cy*T, spin:0, dir:1 }); }
+  function thorns(c0,c1,row){ for(var b=c0;b<=c1;b++)if(!g[row][b])L.spikes.push({ x:b*T+T/2, y:row*T+T/2 }); }
+  function sign(cx,cy,t){ L.signs.push({ x:cx*T, y:cy*T, t:t }); }
+  function rest(cx,row){ L.checkpoints.push({ x:cx*T, ry:row*T-HH-1, gy:row*T, plain:true }); }
+  if(n===1){ f(0,0,W-1,2); f(0,21,10,25); L.spawn={ x:2.5*T, y:21*T-HH-1 };
+    f(13,3,16,14); f(14,22,15,25); f(19,21,26,25);                          /* the first gap: hang from the block, or two hops */
+    f(27,11,28,18); f(27,19,28,20,3); f(27,21,30,25);                       /* the wall: up and over, or through the paper */
+    f(33,3,34,12); f(38,3,39,12); f(34,22,35,22,2); f(39,21,40,21,2); ring(43.5,13.5);   /* the long gap: two swings, or ledge to ledge */
+    f(44,21,52,25); f(50,3,51,9); f(53,9,54,17); f(58,9,73,25); f(53,21,57,25);     /* the shaft: wall to wall, or over the top */
+    thorns(11,18,25); thorns(31,43,25); rest(20,21); rest(45,21);
+    L.diamond={ x:68.5*T, y:9*T-26, got:false };
+    sign(5,17,'Hold VINE. The spear bites the block.'); sign(22.6,16.6,'Jump at the wall. He sticks.'); sign(24,18.4,'Or DASH through the paper.'); sign(48,17.4,'Up between the walls.'); sign(63,6.6,'Top of the room.'); }
+  else { f(0,0,1,H-1); f(W-2,0,W-1,H-1); f(0,0,W-1,1); f(0,49,W-1,51); L.spawn={ x:9.5*T, y:49*T-HH-1 };
+    f(5,31,6,45); f(5,29,12,30);                                             /* left: the narrow shaft */
+    f(10,41,13,42); f(16,44,19,44,2); f(15,37,19,37,2); f(9,35,11,35,2); f(16,32,18,33);   /* right: block, ledge, block */
+    f(12,19,19,20); f(15,19,16,20,3); f(13,25,15,25,2); f(17,22,19,22,2);    /* upper right: straight up through the paper */
+    ring(4.5,23.5); ring(7.5,17.5); f(2,13,4,14); f(9,9,13,9,2); f(6,2,8,4); /* upper left: rings */
+    f(15,8,19,9); rest(8,29); L.checkpoints[0].ex=1;
+    L.diamond={ x:17.5*T, y:8*T-26, got:false };
+    sign(10.5,46.4,'Left: wall to wall.'); sign(10.5,47.2,'Right: spear and swing.'); sign(8.5,27.6,'Stick up aims up.'); sign(16,23.6,'DASH up'); }
+  return L; }
+function openRoom(n){ ROOMN=n; G=null; startLevel(0,true); }
+function drawRoomBack(){ var L=G.lvl, i, z=ZOOM, y0=-viewY(), x0=-G.cam*z; ctx.fillStyle='#c9c2b0'; ctx.fillRect(0,0,VW,VH);
+  ctx.strokeStyle='rgba(60,54,44,0.10)'; ctx.lineWidth=1; ctx.beginPath(); var s=T*2*z;
+  for(i=((x0%s)+s)%s;i<VW;i+=s){ ctx.moveTo(i,0); ctx.lineTo(i,VH); } for(i=((y0%s)+s)%s;i<VH;i+=s){ ctx.moveTo(0,i); ctx.lineTo(VW,i); } ctx.stroke();
+  ctx.fillStyle='#34343a'; var wR=x0+L.W*T*z, hB=y0+L.H*T*z; if(x0>0)ctx.fillRect(0,0,x0,VH); if(wR<VW)ctx.fillRect(wR,0,VW-wR,VH); if(y0>0)ctx.fillRect(0,0,VW,y0); if(hB<VH)ctx.fillRect(0,hB,VW,VH-hB); }
+function drawSlab(c,r){ var g=G.lvl.grid, v=g[r][c], x=c*T, y=r*T;
+  if(v===2){ ctx.fillStyle='#7a5c3a'; ctx.fillRect(x,y,T+0.5,9); ctx.fillStyle='#a98558'; ctx.fillRect(x,y,T+0.5,3); return; }
+  if(v===3){ ctx.fillStyle='#f6eed8'; ctx.fillRect(x,y,T+0.5,T+0.5); ctx.strokeStyle='#8a6a42'; ctx.lineWidth=2.5; ctx.strokeRect(x+1,y+1,T-2,T-2); ctx.beginPath(); ctx.moveTo(x+T/2,y); ctx.lineTo(x+T/2,y+T); ctx.moveTo(x,y+T/2); ctx.lineTo(x+T,y+T/2); ctx.stroke(); return; }
+  ctx.fillStyle='#34343a'; ctx.fillRect(x,y,T+0.5,T+0.5);
+  ctx.fillStyle='#5d5d66'; if(r>0&&g[r-1][c]!==1)ctx.fillRect(x,y,T+0.5,4); if(r<G.lvl.H-1&&g[r+1][c]!==1)ctx.fillRect(x,y+T-3,T+0.5,3); if(c>0&&g[r][c-1]!==1)ctx.fillRect(x,y,3,T); if(c<G.lvl.W-1&&g[r][c+1]!==1)ctx.fillRect(x+T-3,y,3,T); }
+function drawSigns(){ var S=G.lvl.signs||[]; ctx.textAlign='center'; ctx.font='800 15px system-ui'; ctx.fillStyle='#4a4236'; for(var i=0;i<S.length;i++)ctx.fillText(S[i].t,S[i].x,S[i].y); }
+function drawPlainSpike(s){ ctx.fillStyle='#b23a2c'; for(var i=0;i<3;i++){ var x=s.x-T/2+i*T/3; ctx.beginPath(); ctx.moveTo(x,s.y+T/2); ctx.lineTo(x+T/6,s.y-10); ctx.lineTo(x+T/3,s.y+T/2); ctx.closePath(); ctx.fill(); } }
+function drawPlainRing(p){ ctx.lineWidth=7; ctx.strokeStyle='#34343a'; ctx.beginPath(); ctx.arc(p.x,p.y,15,0,6.28); ctx.stroke(); ctx.lineWidth=2.5; ctx.strokeStyle='#e8c86a'; ctx.stroke(); }
+function drawPlainPost(p){ ctx.fillStyle='#34343a'; ctx.fillRect(p.x-2,p.gy-46,4,46); ctx.fillStyle=p.got?'#c0392b':'#8a8374'; ctx.beginPath(); ctx.moveTo(p.x+2,p.gy-46); ctx.lineTo(p.x+24,p.gy-38); ctx.lineTo(p.x+2,p.gy-30); ctx.closePath(); ctx.fill(); }
+var ROOMN=0;   /* 1 or 2 while a test room is open, 0 in the dojos */
 function startLevel(li, freshRun){
-  var lvl=genLevel(li);
-  if((PROG.ctlTips||0)<3){ PROG.ctlTips=(PROG.ctlTips||0)+1; save(); }
+  var lvl=ROOMN?genRoom(ROOMN):genLevel(li);
+  if(!ROOMN&&(PROG.ctlTips||0)<3){ PROG.ctlTips=(PROG.ctlTips||0)+1; save(); }
   var keepLives=(G&&!freshRun)?G.lives:maxLives();
   var keepScore=(G&&!freshRun)?G.score:0;
   var keepMice=(G&&!freshRun)?G.miceTotal:0;
@@ -1090,12 +1165,13 @@ function startLevel(li, freshRun){
     bx:lvl.spawn.x, by:lvl.spawn.y, vx:0, vy:0, onGround:false, facing:1,
     held:{left:false,right:false,jump:false,rope:false,dash:false}, prevJump:false, prevRope:false,
     rope:{attached:false,node:null,len:0}, ropeVisual:0, dashed:false, dashT:0,
-    stick:{on:false,ox:0,oy:0,x:0,y:0,axis:0,down:false}, downT:0, dropT:0, prevBy:lvl.spawn.y, tipT:(PROG.ctlTips||0)<3?5:0,
-    dashCd:0, dashChain:0, dashHit:false, hitstop:0, shake:0, ghosts:[], prevDash:false,
+    stick:{on:false,ox:0,oy:0,x:0,y:0,axis:0,ay:0,down:false}, downT:0, dropT:0, prevBy:lvl.spawn.y, tipT:(PROG.ctlTips||0)<3?5:0,
+    dashCd:0, dashN:1, chainT:0, grip:null, spear:null, zip:false, zipT:0, flung:false, jumping:false, jumpT:0, regrip:0, lockT:0, lockDir:0, wallT:0, wallS:0, awayT:0,
+    ropeSpent:false, bonkT:0, hoist:0, hoistD:1, hitX:0, hitY:0, hitVx:0, hitVy:0, sq:0, sqv:0, rot:0, flipT:0, flipD:1, skid:0, aimPt:null, aim:null, cm:null, room:ROOMN, dashChain:0, dashHit:false, hitstop:0, shake:0, ghosts:[], prevDash:false,
     lives:keepLives, score:keepScore, carrots:0, mice:0, miceTotal:keepMice,
     invuln:0, cam:0, trail:[], followers:[], parts:[], floats:[],
     clearT:0, moleY:0, sunAmt:(G&&!freshRun)?(G.sunAmt||0):0,
-    job:jobOf(li), jobT:3.6, lostLife:false, hogsCut:0, airSwings:0, swingBest:0, chain:[],
+    job:ROOMN?null:jobOf(li), jobT:3.6, lostLife:false, hogsCut:0, airSwings:0, swingBest:0, chain:[],
     levelsCleared:(G&&!freshRun)?(G.levelsCleared||0):0 };
   toPlay();
 }
@@ -1113,63 +1189,210 @@ function resolveAxis(axis,dir){
   for(r=minR;r<=maxR;r++){ for(c=minC;c<=maxC;c++){ var tv=tileAt(c,r); if(!tv)continue;
     /* a one way ledge only catches a fall onto its top edge, and not while dropping through */
     if(tv===2){ if(axis!=='y'||dir<=0||G.dropT>0||(G.prevBy+HH)>r*T+6)continue; }
+    if(G.lvl.grid[r]&&G.lvl.grid[r][c]===3&&(G.dashT>0||hyp(G.vx,G.vy)>470)){ tearPaper(c,r); continue; }   /* a paper screen: go through it fast enough and it tears */
+    if(axis==='x'){ if(!G.hitX){ G.hitX=dir; G.hitVx=G.vx; } } else if(!G.hitY){ G.hitY=dir; G.hitVy=G.vy; }
     if(axis==='x'){ if(dir>0)G.bx=c*T-HW-0.01; else if(dir<0)G.bx=(c+1)*T+HW+0.01; G.vx=0; }
     else { if(dir>0){ G.by=r*T-HH-0.01; G.vy=0; G.onGround=true; } else if(dir<0){ G.by=(r+1)*T+HH+0.01; G.vy=0; } }
   } }
 }
 
+function tearPaper(c,r){ var g=G.lvl.grid, q=[[c,r]], a;   /* one touch of the blade opens the whole screen */
+  while(q.length){ a=q.pop(); if(!g[a[1]]||g[a[1]][a[0]]!==3)continue; g[a[1]][a[0]]=0; burst(a[0]*T+20,a[1]*T+20,'#efe4cc',6); q.push([a[0]+1,a[1]],[a[0]-1,a[1]],[a[0],a[1]+1],[a[0],a[1]-1]); }
+  G.shake=Math.max(G.shake,0.08); sfx('slash'); haptic(12); }
 function approach(a,b,st){ if(a<b)return Math.min(a+st,b); return Math.max(a-st,b); }
 
-/* ---------- rope ---------- */
-/* which anchor a throw would catch. Prefers anchors AHEAD of the facing
-   direction: at a pit lip the nearest anchor can be a chain anchor 20px
-   BEHIND you, and nearest-wins hooked it, swung the player backward and
-   flung them into the spikes (caught by the solver bot on dojo 6). The
-   highlight ring uses this same rule, so what glows is what you get. */
-function aimAnchor(){
-  var RM=ropeMax(), best=null, bd=RM*RM, bestB=null, bdB=RM*RM;
+/* ---------- the spear, the vine and the paws ----------
+   One chain of moves: throw, bite, swing, let go, dash, grip, jump. The spear bites a ring, a wall, a ceiling or the
+   underside of a ledge; the vine only ever PULLS (it can go slack), so a throw never teleports him; the speed he
+   has when he lets go is his to keep until he lands. */
+var SPEAR_V=2300, REEL=460, ZIP_V=920, GRIP_HOLD=2.6, KEEP_CAP=980, SURF_EXTRA=70;
+function fullAt(c,r){ return c>=0&&c<G.lvl.W&&tileAt(c,r)===1; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function hyp(a,b){ return Math.sqrt(a*a+b*b); }
+function squash(v){ G.sqv+=v; }   /* the body is a spring: minus flattens, plus stretches */
+function padDir(){ if(G.stick.on)return { x:G.stick.axis, y:G.stick.ay||0 }; return { x:(G.held.right?1:0)-(G.held.left?1:0), y:(G.held.down?1:0)-(G.held.up?1:0) }; }
+function clearLine(x0,y0,x1,y1){ var d=hyp(x1-x0,y1-y0), n=Math.ceil(d/10); for(var i=1;i<n;i++){ var u=i/n; if(tileAt(colAt(x0+(x1-x0)*u),rowAt(y0+(y1-y0)*u))===1)return false; } return true; }
+/* which ring a throw would catch. Rings AHEAD win: at a pit lip the nearest ring can be one 20px behind, and
+   nearest-wins swung the player backward into the spikes (dojo 6). A ring behind a full wall does not count. */
+function aimAnchor(any){
+  var RM=ropeMax(), best=null, bd=RM*RM, bestB=null, bdB=RM*RM, f=G.grip&&G.grip.k==='wall'?-G.grip.s:G.facing;
   for(var i=0;i<G.lvl.porcs.length;i++){ var p=G.lvl.porcs[i];
     if(p.y>G.by+50)continue; var dx=p.x-G.bx, dy=p.y-G.by, d2=dx*dx+dy*dy;
-    if(dx*G.facing>=-30){ if(d2<bd){ bd=d2; best=p; } }
+    if(d2>=RM*RM||(!any&&!clearLine(G.bx,G.by-6,p.x,p.y)))continue;
+    if(dx*f>=-30){ if(d2<bd){ bd=d2; best=p; } }
     else if(d2<bdB){ bdB=d2; bestB=p; } }
   return best||bestB;
 }
-function tryGrapple(){ if(G.rope.attached)return false;
-  var RM=ropeMax();
-  var best=aimAnchor();
-  if(!best)return false;
-  var ddx=best.x-G.bx, ddy=best.y-G.by, bd=ddx*ddx+ddy*ddy;
-  var dd=Math.sqrt(bd)||1; G.rope.attached=true; G.rope.node=best; G.dashed=false; G.dashT=0;
-  G.rope.len=Math.max(ROPE_MIN,Math.min(RM,dd)); G.throwT=0.2; sfx('rope'); haptic(10); tutDone('vine');
-  if(G.onGround)G.chain.length=0;
-  if(G.chain.indexOf(best)<0){ G.chain.push(best); G.airSwings=G.chain.length; if(G.airSwings>G.swingBest)G.swingBest=G.airSwings; }   /* a ring counts once per chain (review: A, B, A counted three) */
-  return true;
+/* the first face a straight throw meets: { surf, x, y, nx, ny, d } */
+function rayHit(x,y,dx,dy,R){ var pc=colAt(x), pr=rowAt(y);
+  for(var d=5;d<=R;d+=5){ var c=colAt(x+dx*d), r=rowAt(y+dy*d); if(c===pc&&r===pr)continue;
+    if(c<0||c>=G.lvl.W||r>=G.lvl.H)return null;
+    var tv=tileAt(c,r);
+    if(tv===1||(tv===2&&r!==pr)){ var side=c!==pc&&(r===pr||(tv===1&&tileAt(c,pr)===1));
+      return { surf:true, x:side?(dx>0?c*T:(c+1)*T):x+dx*d, y:side?y+dy*d:(dy<0?(r+1)*T:r*T), nx:side?(dx>0?-1:1):0, ny:side?0:(dy<0?1:-1), d:d, tv:tv }; }
+    pc=c; pr=r; }
+  return null; }
+var FAN=[0,-0.2,0.2,-0.4,0.4,-0.62,0.62,-0.86,0.86];
+/* what the spear would catch from here, with the thumb as it is: a ring, a face, or nothing. A generous fan: point
+   roughly, get the best thing near where you pointed. Pointing at nothing falls back to what is ahead and above. */
+function aimSpear(){
+  var ox=G.bx, oy=G.by-6, R=ropeMax()+SURF_EXTRA, p=padDir(), ex=null, i, f=G.grip&&G.grip.k==='wall'?-G.grip.s:G.facing;
+  if(G.aimPt&&hyp(G.aimPt.x-ox,G.aimPt.y-oy)>40)ex=Math.atan2(G.aimPt.y-oy,G.aimPt.x-ox);
+  else if(p.y<-0.55)ex=Math.atan2(-1,Math.abs(p.x)>0.3?p.x:f*0.15);
+  else if(p.y>0.75&&!G.onGround)ex=Math.atan2(1,p.x);
+  if(ex!==null){ var RM=ropeMax(), br=null, bs=0.75;
+    for(i=0;i<G.lvl.porcs.length;i++){ var q=G.lvl.porcs[i], dq=hyp(q.x-ox,q.y-oy); if(dq>RM)continue;
+      var da=Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-oy,q.x-ox)-ex),Math.cos(Math.atan2(q.y-oy,q.x-ox)-ex)));
+      if(da<bs&&clearLine(ox,oy,q.x,q.y)){ bs=da; br=q; } }
+    if(br)return br;
+    var h1=fan(ox,oy,ex,R,true); if(h1)return h1; }
+  var ring=aimAnchor(); if(ring)return ring;
+  return fan(ox,oy,Math.atan2(-0.8,f*0.6),R,false);
 }
-function releaseRope(hop){ if(!G.rope.attached)return false; G.rope.attached=false; G.rope.node=null;
-  if(hop){ G.vy-=flingHop(); sfx('fling'); haptic(14); tutDone('fling'); }
-  /* keep flung momentum but cap (Mighty Fling raises both) */
-  var sp=Math.sqrt(G.vx*G.vx+G.vy*G.vy); var cap=flingCap(); if(sp>cap){ G.vx*=cap/sp; G.vy*=cap/sp; } return true;
+function fan(ox,oy,a,R,ex){ var best=null, bs=9;
+  for(var i=0;i<FAN.length;i++){ var b=a+FAN[i], h=rayHit(ox,oy,Math.cos(b),Math.sin(b),R); if(!h)continue;
+    if(!ex&&(h.ny<0||h.y>G.by-34))continue;   /* not told where: only things above him */
+    if(ex&&h.ny<0&&Math.sin(a)<0.3)continue;
+    var s=Math.abs(FAN[i])*0.7+(h.d<76?0.9:0)+Math.abs(h.d/R-0.6)*0.3-(h.ny>0?0.35:0);
+    if(s<bs){ bs=s; best=h; } }
+  return best; }
+function throwSpear(h){
+  if(G.spear||G.rope.attached)return false;
+  if(h===undefined)h=aimSpear();
+  var ox=G.bx, oy=G.by-6, tx, ty;
+  if(h){ tx=h.x; ty=h.y; if(Math.abs(tx-ox)>14&&!(G.grip&&G.grip.k==='wall'))G.facing=tx>ox?1:-1; }
+  else { var p=padDir(), a=G.aimPt?Math.atan2(G.aimPt.y-oy,G.aimPt.x-ox):Math.atan2(p.y<-0.55?-1:-0.8,p.y<-0.55?p.x:G.facing*0.6); tx=ox+Math.cos(a)*ropeMax()*0.8; ty=oy+Math.sin(a)*ropeMax()*0.8; }
+  G.spear={ st:'fly', x:ox, y:oy, h:h||null, tx:tx, ty:ty, a:Math.atan2(ty-oy,tx-ox), t:0 };
+  G.throwT=0.2; squash(2.2); sfx('throw'); return true;
 }
-function pendulum(dt){ var n=G.rope.node; if(!n){ G.rope.attached=false; return; }
-  G.vy+=GRAV*dt;
-  G.bx+=G.vx*dt; G.by+=G.vy*dt;
-  var dx=G.bx-n.x, dy=G.by-n.y, d=Math.sqrt(dx*dx+dy*dy)||0.001;
-  var nx=dx/d, ny=dy/d;
-  G.bx=n.x+nx*G.rope.len; G.by=n.y+ny*G.rope.len;
-  var rad=G.vx*nx+G.vy*ny; G.vx-=rad*nx; G.vy-=rad*ny; /* keep tangential only */
-  /* 2026-08-21: tangential was (-ny,nx), which at the BOTTOM of the arc points
-     LEFT — holding right pumped the swing leftward. The solver bot hung on it
-     (swing never rose on the far side); a thumb felt it as "drag the wrong
-     way". (ny,-nx) points rightward at the bottom. */
-  var tx=ny, ty=-nx; var tv=G.vx*tx+G.vy*ty;
-  var pump=0; if(G.held.left)pump-=1; if(G.held.right)pump+=1;
-  var sign=pump!==0?pump:(tv>=0?1:-1);
-  G.vx+=tx*ASSIST*sign*dt; G.vy+=ty*ASSIST*sign*dt;
-  /* spinning porcupine also feeds a steady boost in the swing direction */
-  G.vx+=tx*260*(tv>=0?1:-1)*dt; G.vy+=ty*260*(tv>=0?1:-1)*dt;
-  if(G.vx>0)G.facing=1; else if(G.vx<0)G.facing=-1;
-  /* if it would swing into the ground, let go */
-  if(G.by+HH>=(G.lvl.H-2)*T-1) releaseRope(false);
+function spearStep(dt){ var s=G.spear; if(!s)return; s.t+=dt;
+  if(s.st==='fly'){ var dx=s.tx-s.x, dy=s.ty-s.y, d=hyp(dx,dy), m=SPEAR_V*dt;
+    if(d>m){ s.x+=dx/d*m; s.y+=dy/d*m; return; }
+    s.x=s.tx; s.y=s.ty;
+    if(s.h&&hyp(s.h.x-G.bx,s.h.y-G.by)<ropeMax()+SURF_EXTRA+90){ G.spear=null; bite(s.h); return; }
+    s.st='back'; s.t=0; s.fx=s.x; s.fy=s.y; return; }
+  /* nothing out there: it runs out of vine, comes home end over end and raps him on the head. He never stops moving. */
+  var u=Math.min(1,s.t/0.3); s.x=s.fx+(G.bx-s.fx)*u; s.y=s.fy+(G.by-26-s.fy)*u-Math.sin(u*3.14)*34; s.a+=dt*24;
+  if(u>=1){ G.spear=null; if(!s.quiet){ G.bonkT=0.45; squash(-6); sfx('bonk'); haptic(12); burst(G.bx,G.by-24,'#ffe9a8',5); } } }
+/* the vine shortens until his feet clear whatever is under the swing */
+function floorUnder(x,y){ var c=clamp(colAt(x),0,G.lvl.W-1), r=Math.max(0,rowAt(y)); for(;r<G.lvl.H;r++){ if(tileAt(c,r)&&!(tileAt(c,r)===2&&r*T<G.by+HH-4))return r*T; } return G.lvl.plain?G.lvl.H*T:(G.lvl.H-2)*T; }
+function ropeWant(n,len){ var nx=n.x+(n.nx||0)*22, y0=n.y+(n.ny>0?6:0), f=Math.min(floorUnder(nx,y0),floorUnder(G.bx,G.by),floorUnder((nx+G.bx)/2,Math.max(y0,G.by-40)));
+  if(!G.lvl.plain)f=Math.min(f,(G.lvl.H-2)*T);
+  return Math.max(ROPE_MIN,Math.min(len,f-HH-14-n.y)); }
+function bite(h){ var r=G.rope, d=hyp(h.x-G.bx,h.y-G.by);
+  sfx(h.surf?'bite':'rope'); haptic(10); tutDone('vine'); burst(h.x,h.y,h.surf?'#c9b48a':'#c6f090',6);
+  G.dashN=1; G.dashed=false; G.jumping=false;
+  if(G.grip){ if(G.grip.k==='wall')G.vx=-G.grip.s*150; G.grip=null; G.regrip=0.18; }
+  if(!G.held.rope&&!G.pin){ /* a tap, not a hold: one tug that way, and the spear comes home */
+    var k=430/(d||1); G.vx=clamp(G.vx+(h.x-G.bx)*k,-760,760); G.vy=clamp(Math.min(G.vy,60)+(h.y-G.by)*k*1.15,-720,600); G.onGround=false; G.flung=true; squash(4);
+    G.spear={ st:'back', quiet:true, x:h.x, y:h.y, fx:h.x, fy:h.y, a:0, t:0.08 }; return; }
+  r.attached=true; r.node=h; r.t=0; r.taut=false; r.len=clamp(d,ROPE_MIN,ropeMax()+(h.surf?SURF_EXTRA:0)); r.want=ropeWant(h,r.len);
+  if(G.onGround){ G.chain.length=0; if(h.y<G.by-40){ G.vy=Math.min(G.vy,-300); G.onGround=false; } }
+  if(!h.surf&&G.chain.indexOf(h)<0){ G.chain.push(h); G.airSwings=G.chain.length; if(G.airSwings>G.swingBest)G.swingBest=G.airSwings; }   /* a ring counts once per chain (review: A, B, A counted three) */
+}
+function tryGrapple(){ if(G.rope.attached)return false; var h=aimAnchor(true); if(!h)return false; G.pin=true; bite(h); G.pin=false; return true; }   /* the tests' instant throw */
+function releaseRope(hop){ var r=G.rope; if(!r.attached)return false; r.attached=false; r.node=null; G.zip=false; G.ropeSpent=true; G.regrip=Math.max(G.regrip,0.1);
+  /* let go on the backswing while leaning the other way: he kicks off the way you lean */
+  if(hop){ var ld=(G.held.right?1:0)-(G.held.left?1:0); if(ld&&G.vx*ld<120){ var bk=Math.max(0,-G.vx*ld); G.vx=ld*(120+bk*0.4); G.vy-=bk*0.3; }
+    G.vy-=flingHop(); sfx('fling'); haptic(14); tutDone('fling'); }
+  letFly(); return true; }
+/* he keeps the speed he earned: a soft ceiling (Mighty Fling lifts it), then the air barely slows him */
+function letFly(){ var sp=hyp(G.vx,G.vy), cap=KEEP_CAP+90*PROG.up.fling; if(sp>cap){ G.vx*=cap/sp; G.vy*=cap/sp; sp=cap; }
+  G.flung=true; if(sp>600&&!noMotion()){ G.flipT=0.5; G.flipD=G.vx<0?-1:1; } squash(5); }
+function swingStep(h){ var r=G.rope, n=r.node; if(!n){ r.attached=false; return; }
+  r.t+=h;
+  var dx=G.bx-n.x, dy=G.by-n.y, d=hyp(dx,dy)||0.001, taut=d>=r.len-1.5, dir=(G.held.right?1:0)-(G.held.left?1:0), wasG=G.onGround;
+  G.vy+=GRAV*h;
+  if(taut&&!wasG){ var tx=dy/d, ty=-dx/d, tv=G.vx*tx+G.vy*ty, sp=Math.abs(tv), top=flingCap()+160;
+    /* (dy,-dx) points right at the bottom of the arc: hold right, swing right */
+    var a=dir!==0?dir*(ASSIST+(tv*dir>0?260:0)):(tv>=0?1:-1)*900*clamp((620-sp)/160,0,1);
+    if(sp>top&&a*tv>0)a=0;
+    G.vx+=tx*a*h; G.vy+=ty*a*h; }
+  else if(dir!==0)G.vx=approach(G.vx,dir*moveSpd()*1.15,(wasG?ACCEL:900)*h);
+  if(G.vy>MAXFALL)G.vy=MAXFALL;
+  if(G.vx>30)G.facing=1; else if(G.vx<-30)G.facing=-1;
+  G.onGround=false; var vx0=G.vx, vy0=G.vy;
+  shift(G.vx*h,G.vy*h);
+  if(r.len>r.want)r.len=Math.max(r.want,r.len-REEL*h);
+  dx=G.bx-n.x; dy=G.by-n.y; d=hyp(dx,dy)||0.001;
+  if(d>r.len){ var nx=dx/d, ny=dy/d, rad=G.vx*nx+G.vy*ny;
+    if(rad>0){ var s0=hyp(G.vx,G.vy); G.vx-=rad*nx; G.vy-=rad*ny;
+      if(!r.taut){ /* the catch turns the fall into swing instead of eating it */
+        var s1=hyp(G.vx,G.vy); if(s1>20){ var k=Math.min(s0,s1+rad*0.6)/s1; G.vx*=k; G.vy*=k; } squash(clamp(rad*0.008,0,5)); } }
+    r.taut=true; var kx=G.vx, ky=G.vy, hx=G.hitX, hy=G.hitY; shift(-nx*(d-r.len),-ny*(d-r.len)); if(!G.hitX)G.vx=kx; if(!G.hitY)G.vy=ky; if(hx)G.hitX=hx; if(hy)G.hitY=hy; }
+  if(G.onGround){ G.dashN=1; if(Math.abs(G.hitVy)>260)squash(-3); return; }
+  if(G.hitX){ if(dir===G.hitX&&r.t>0.12&&fullAt(colAt(G.bx+dir*(HW+4)),rowAt(G.by))){ var sd=G.hitX; releaseRope(false); G.flipT=0; gripWall(sd); return; }
+    if(Math.abs(vx0)>120){ G.vx=-vx0*0.55; squash(-4); sfx('thud'); } }
+  if(G.hitY<0&&vy0<-120){ G.vy=-vy0*0.4; squash(-4); sfx('thud'); }
+}
+function shift(mx,my){ if(mx){ G.bx+=mx; resolveAxis('x',mx>0?1:-1); } if(my){ G.prevBy=G.by; G.by+=my; resolveAxis('y',my>0?1:-1); } }
+/* dash while the vine holds: he reels in along it like a thrown rabbit, through the ring or flat onto the face */
+function zipStep(h){ var n=G.rope.node; if(!n){ G.zip=false; return; }
+  var dx=n.x-G.bx, dy=n.y-G.by, d=hyp(dx,dy)||0.001, ux=dx/d, uy=dy/d; G.zipT+=h; G.dashT=Math.max(G.dashT,0.05);
+  G.vx=ux*ZIP_V; G.vy=uy*ZIP_V; if(Math.abs(ux)>0.15)G.facing=ux>0?1:-1;
+  var x0=G.bx, y0=G.by; shift(G.vx*h,G.vy*h);
+  var moved=hyp(G.bx-x0,G.by-y0), near=d<26+ZIP_V*h, bx=G.hitX, by=G.hitY;
+  if(n.surf){ if(near||bx||by||G.zipT>0.6){ var s=n, wall=bx||(n.nx?-n.nx:0); G.vx=ux*ZIP_V; G.vy=uy*ZIP_V;
+      if(n.tv===2&&n.ny>0&&near){ endZip(); G.vx*=0.5; G.vy=-560; G.flung=true; return; }   /* up through the ledge, feet first onto it */
+      endZip();
+      if(by<0&&gripCeil())return; if(wall&&fullAt(colAt(G.bx+wall*(HW+4)),rowAt(G.by))){ gripWall(wall); return; } if(s.ny>0&&gripCeil())return;
+      G.vx*=0.6; G.vy*=0.6; G.flung=true; } return; }
+  if(near){ endZip(); G.vx=ux*ZIP_V*0.86; G.vy=uy*ZIP_V*0.78-170; letFly(); sfx('fling'); haptic(14); return; }
+  if(moved<ZIP_V*h*0.2||G.zipT>0.6){ endZip(); G.vx*=0.4; G.vy*=0.4; if(by<0)gripCeil(); else if(bx)gripWall(bx); }
+}
+function endZip(){ G.zip=false; G.rope.attached=false; G.rope.node=null; G.ropeSpent=true; G.dashT=0; G.dashCd=DASH_CD; G.dashN=1; }
+/* ---- paws: he sticks to a wall or a ceiling ---- */
+function landGrip(){ G.flung=false; G.jumping=false; G.dashT=0; G.dashN=1; G.flipT=0; G.awayT=0; G.vx=0; G.onGround=false; squash(-7); sfx('stick'); haptic(10); }
+function gripWall(s){ var v=Math.abs(G.vy)+Math.abs(G.hitVx||0); G.grip={ k:'wall', s:s, t:0, v:0 }; G.facing=s; landGrip(); G.vy=0; if(v>300)burst(G.bx+s*HW,G.by,'#d8ccb0',7); }
+function gripCeil(){ if(!fullAt(colAt(G.bx),rowAt(G.by-HH-6)))return false; G.grip={ k:'ceil', s:0, t:0, v:0 }; landGrip(); G.vy=0; burst(G.bx,G.by-HH,'#d8ccb0',7); return true; }
+function dropGrip(cd){ var g=G.grip; if(!g)return; G.grip=null; G.regrip=cd||0.12; if(g.k==='wall'){ G.wallT=0.12; G.wallS=g.s; } }
+function gripStep(h){ var g=G.grip, p=padDir(), dir=(G.held.right?1:0)-(G.held.left?1:0); g.t+=h;
+  if(p.y>0.8&&Math.abs(p.x)<0.5){ dropGrip(0.28); G.vy=80; return; }
+  if(g.k==='wall'){
+    if(dir===-g.s){ G.awayT+=h; if(G.awayT>0.16){ dropGrip(0.12); G.vx=dir*170; G.facing=dir; return; } } else G.awayT=0;
+    g.v=g.t<GRIP_HOLD?0:Math.min(130,40+(g.t-GRIP_HOLD)*70);
+    if(g.v){ shift(0,g.v*h); if(G.onGround){ G.grip=null; return; } }
+    if(!fullAt(colAt(G.bx+g.s*(HW+4)),rowAt(G.by)))dropGrip(0.05);
+    return; }
+  if(dir){ G.facing=dir; shift(dir*110*h,0); }
+  if(g.t>GRIP_HOLD||!fullAt(colAt(G.bx),rowAt(G.by-HH-6))){ dropGrip(0.2); G.vy=40; }
+}
+function gripJump(){ var g=G.grip, dir=(G.held.right?1:0)-(G.held.left?1:0);
+  if(g.k==='ceil'){ G.grip=null; G.regrip=0.25; G.vy=120; G.vx=dir*moveSpd(); sfx('jump'); return; }
+  G.grip=null; wallJump(g.s,dir); }
+function wallJump(s,dir){ G.regrip=0.1; G.wallT=0; squash(6); sfx('jump'); haptic(8); burst(G.bx+s*HW,G.by+8,'#d8ccb0',6);
+  if(dir===s){ G.vy=-600; G.vx=0; G.jumping=true; return; }   /* leaning into the wall: hop up it */
+  G.vx=-s*370; G.vy=-700; G.facing=-s; G.lockT=0.12; G.lockDir=s; G.flung=true; G.jumping=true; }
+function hitWall(s,dir){ var c=colAt(G.bx+s*(HW+4)), r=rowAt(G.by), hv=Math.abs(G.hitVx), press=dir===s;
+  /* a step no taller than he is: up and over, no questions asked */
+  var tr=rowAt(G.by+HH-3), top=tr*T, need=G.by+HH-top+8; if(!fullAt(c,tr))return;
+  if(fullAt(c,tr-1)){ tr--; need+=T; }
+  if((press||hv>300)&&need<=50&&!fullAt(c,tr-1)&&!fullAt(c,tr-2)&&G.vy>-Math.sqrt(2*GRAV*need)){ G.vy=-Math.sqrt(2*GRAV*need)-20; G.vx=s*Math.max(60,Math.min(hv,moveSpd())); G.hoist=0.2; G.hoistD=s; G.dashT=0; G.jumping=false; return; }
+  if(!fullAt(c,r))return;
+  if((press&&G.vy>=-60)||(hv>330&&(G.flung||G.dashT>0)))gripWall(s); }
+function freeStep(h){ var dir=(G.held.right?1:0)-(G.held.left?1:0), mag=G.stick.on?Math.max(0.35,Math.abs(G.stick.axis)):1, wasG=G.onGround, top=moveSpd()*mag;
+  if(G.lockT>0){ G.lockT-=h; if(dir===G.lockDir)dir=0; }
+  if(G.hoist>0){ G.hoist-=h; if(dir===0||dir===G.hoistD)G.vx=G.hoistD*Math.max(120,Math.abs(G.vx)); }
+  if(G.dashT>0){ G.dashT-=h; if(G.dashT<=0){ var dv=hyp(G.vx,G.vy)||1, dk=Math.max(400,Math.min(dv,G.dashIn))/dv; G.vx*=dk; G.vy*=G.vy<0?Math.max(dk,0.62):dk; G.flung=true; } }   /* he leaves a dash as fast as he came in, never slower than a good leap */
+  else {
+    var ax=Math.abs(G.vx), same=G.vx*dir>0;
+    if(wasG){ if(dir===0)G.vx=approach(G.vx,0,FRIC*h);
+      else if(same&&ax>top)G.vx=approach(G.vx,dir*top,1300*h);
+      else { if(!same&&ax>90){ G.skid=0.12; } G.vx=approach(G.vx,dir*top,(!same&&ax>20?2700:ACCEL)*h); } }
+    else if(G.flung){ if(dir===0)G.vx=approach(G.vx,0,110*h); else if(same&&ax>top)G.vx=approach(G.vx,dir*top,(ax>460?70:240)*h); else G.vx=approach(G.vx,dir*top,1350*h); }
+    else G.vx=dir!==0?approach(G.vx,dir*top,ACCEL*h):approach(G.vx,0,FRIC*h);
+    if(dir)G.facing=dir;
+    if(G.jumping&&!G.held.jump&&G.jumpT>0.05){ if(G.vy<-220)G.vy*=0.66; G.jumping=false; }
+    if(G.jumping){ G.jumpT+=h; if(G.vy>0)G.jumping=false; }
+    G.vy+=GRAV*h; if(G.vy>MAXFALL)G.vy=MAXFALL;
+  }
+  if(!wasG&&G.lvl.gusts&&G.lvl.gusts.length){ for(var gi=0;gi<G.lvl.gusts.length;gi++){ var gu=G.lvl.gusts[gi]; if(G.bx>gu.x0&&G.bx<gu.x1)G.vx+=gu.dir*gu.f*h; } }
+  G.onGround=false;
+  G.bx+=G.vx*h; resolveAxis('x',G.vx>0?1:(G.vx<0?-1:0));
+  G.prevBy=G.by; G.by+=G.vy*h; resolveAxis('y',G.vy>0?1:(G.vy<0?-1:0));
+  if(G.onGround){ G.flung=false; G.jumping=false; G.dashN=1; G.hoist=0; if(G.hitX&&G.dashT>0){ G.dashT=0; squash(-5); sfx('thud'); } return; }
+  if(G.hitX&&G.regrip<=0){ hitWall(G.hitX,dir); }
+  else if(G.hitY<0&&G.regrip<=0&&(G.dashT>0||G.hitVy<-560)){ gripCeil(); }
 }
 
 /* ---------- interactions ---------- */
@@ -1199,59 +1422,72 @@ function interact(dt){
      on hedgehogs. */
   var spd=Math.sqrt(G.vx*G.vx+G.vy*G.vy);
   var dashing = G.dashT>0;
-  var slicing = dashing || (G.rope.attached ? spd>340 : spd>430);
+  var slicing = dashing ? hasSword() : (G.rope.attached ? spd>340 : spd>430);
+  /* no sword yet: a dash slips past a foe, and he is let clear of it */
+  function slip(){ if(!dashing)return false; G.slipT=0.22; return true; }
+  if(G.slipT>0)G.slipT-=dt;
   for(i=0;i<L.hogs.length;i++){ var hg2=L.hogs[i]; if(hg2.dead)continue;
     if(!ovl(G.bx,G.by,HW,HH,hg2.x,hg2.y,16,14)) continue;
     var stomp = !G.rope.attached && G.vy>250 && G.by<hg2.y-8;
     if(slicing||stomp){ hg2.dead=true; hg2.deadT=0.45; G.hogsCut++; if(dashing)dashKill(hg2.x,hg2.y,30); else G.score+=30; sfx('slash'); haptic(14);
-      floatUp(hg2.x,hg2.y-20,'slash!'); burst(hg2.x,hg2.y,'#d9cfe6',10);
+      if(!dashing)floatUp(hg2.x,hg2.y-20,'slash!'); burst(hg2.x,hg2.y,'#d9cfe6',10);
       if(stomp){ G.vy=-460; G.onGround=false; } }
-    else if(G.invuln<=0) hurt();
+    else if(!slip()&&!(G.slipT>0)&&G.invuln<=0) hurt(hg2.x);
   }
   for(i=0;i<L.crows.length;i++){ var cw2=L.crows[i]; if(cw2.dead)continue;
     if(!ovl(G.bx,G.by,HW,HH,cw2.x,cw2.y,17,12)) continue;
     if(slicing){ cw2.dead=true; cw2.deadT=0.45; cw2.fall=0; if(dashing)dashKill(cw2.x,cw2.y,40); else G.score+=40; sfx('slash'); haptic(14);
-      floatUp(cw2.x,cw2.y-20,'slash!'); burst(cw2.x,cw2.y,'#3a3f4a',10); }
-    else if(G.invuln<=0) hurt();
+      if(!dashing)floatUp(cw2.x,cw2.y-20,'slash!'); burst(cw2.x,cw2.y,'#3a3f4a',10); }
+    else if(!slip()&&!(G.slipT>0)&&G.invuln<=0) hurt(cw2.x);
   }
   for(i=0;i<L.spits.length;i++){ var st2=L.spits[i]; if(st2.dead)continue;
     if(!ovl(G.bx,G.by,HW,HH,st2.x,st2.y,17,15)) continue;
     var stomp2 = !G.rope.attached && G.vy>250 && G.by<st2.y-8;
     if(slicing||stomp2){ st2.dead=true; st2.deadT=0.45; if(dashing)dashKill(st2.x,st2.y,35); else G.score+=35; sfx('slash'); haptic(14);
-      floatUp(st2.x,st2.y-20,'slash!'); burst(st2.x,st2.y,'#8a9a4a',10);
+      if(!dashing)floatUp(st2.x,st2.y-20,'slash!'); burst(st2.x,st2.y,'#8a9a4a',10);
       if(stomp2){ G.vy=-460; G.onGround=false; } }
-    else if(G.invuln<=0) hurt();
+    else if(!slip()&&!(G.slipT>0)&&G.invuln<=0) hurt(st2.x);
   }
   /* their lobs: slice them out of the air at speed, or wear them */
   for(i=L.projs.length-1;i>=0;i--){ var pj2=L.projs[i];
     if(!ovl(G.bx,G.by,HW,HH,pj2.x,pj2.y,pj2.r+4,pj2.r+4)) continue;
     if(slicing){ L.projs.splice(i,1); G.score+=5; if(dashing)G.dashCd=Math.min(G.dashCd,0.5); sfx('slash'); burst(pj2.x,pj2.y,'#9bd36a',6); }
-    else if(G.invuln<=0){ L.projs.splice(i,1); hurt(); }
+    else if(!slip()&&!(G.slipT>0)&&G.invuln<=0){ L.projs.splice(i,1); hurt(pj2.x); }
   }
   /* spikes */
   for(i=0;i<L.spikes.length;i++){ var sp=L.spikes[i];
-    if(G.invuln<=0 && ovl(G.bx,G.by,HW,HH,sp.x,sp.y,15,12)) hurt(); }
+    if(ovl(G.bx,G.by,HW,HH,sp.x,sp.y,15,12)){ if(G.invuln<=0)hurt(); else fallBack(); return; } }   /* knocked in by a hit: thrown out again, no second heart */
   /* rest posts between the segments: pass one and a fall brings you back here */
   for(i=0;i<L.checkpoints.length;i++){ var cp=L.checkpoints[i]; if(cp.got)continue;
-    if(G.bx>cp.x && G.onGround){ cp.got=true; G.cpX=cp.x; G.cpY=cp.ry||L.spawn.y; G.cpName=cp.lm?cp.lm.name:''; sfx('ui'); haptic(8);
+    if((cp.ex?G.by<cp.gy:G.bx>cp.x) && G.onGround){ cp.got=true; G.cpX=cp.x; G.cpY=cp.ry||L.spawn.y; G.cpName=cp.lm?cp.lm.name:''; sfx('ui'); haptic(8);
       floatUp(cp.x,cp.y-40,'Rest post '+(i+1)+' of '+L.checkpoints.length+(cp.lm?' at '+cp.lm.name:'')); burst(cp.x,cp.y-10,'#c8a84b',10); } }
   /* diamond */
   if(!L.diamond.got && G.phase==='play' && ovl(G.bx,G.by,HW,HH,L.diamond.x,L.diamond.y,18,20)){ L.diamond.got=true; levelClear(); }
   /* fell in a pit */
-  if(G.by-HH>(G.lvl.H)*T+50) hurt();
+  if(G.by-HH>(G.lvl.H)*T+50){ if(G.invuln<=0)hurt(); else fallBack(); }
 }
-function hurt(){ if(G.invuln>0||G.phase!=='play')return; if(TESTMODE&&window.__rrNoHurt)return;   /* test builds: shots from a spot a hedgehog walks through */ G.lostLife=true; G.lives--; G.hurtT=0.4; sfx('hurt'); haptic([20,40,20]);
+function hurt(sx){ if(G.invuln>0||G.phase!=='play')return; if(TESTMODE&&window.__rrNoHurt)return;   /* test builds: shots from a spot a hedgehog walks through */ G.lostLife=true; G.lives--; G.hurtT=0.4; sfx('hurt'); haptic([20,40,20]);
   if(TESTMODE){ try{ window.__lastHurt={x:Math.round(G.bx),y:Math.round(G.by),vy:Math.round(G.vy),ground:G.onGround,where:String((new Error()).stack).split('\n').slice(1,4).join(' | ')}; }catch(e){} }
-  releaseRope(false);
-  if(G.lives<=0){ /* Jessie: dying restarts THIS level, not the whole game — keep your run score/progress */
-    G.lives=maxLives(); startLevel(G.li,false); floatUp(G.bx,G.by-30,'try again!'); return; }
-  /* respawn at level start, keep collected progress */
-  G.bx=G.cpX||G.lvl.spawn.x; G.by=G.cpY||G.lvl.spawn.y; G.vx=0; G.vy=0; G.invuln=1.4; G.followers=[]; G.trail=[]; G.airSwings=0; G.chain.length=0;
+  releaseRope(false); G.grip=null; G.zip=null; G.spear=null; G.flung=false; G.dashT=0; G.dashN=1; G.flipT=0; G.ropeSpent=true; G.airSwings=0; G.chain.length=0; if(G.room)G.lives=maxLives();
+  if(G.lives<=0){ G.lives=maxLives(); G.cm=null;
+    if(!G.cpX){ startLevel(G.li,false); floatUp(G.bx,G.by-30,'try again!'); return; }   /* out of hearts before the first rest post: this dojo from its start */
+    G.bx=G.cpX; G.by=G.cpY; G.vx=0; G.vy=0; G.invuln=1.4; G.followers=[]; G.trail=[]; floatUp(G.bx,G.by-30,'try again!'); return; }   /* past one: back to the post with full hearts */
   floatUp(G.bx,G.by-30,'ouch!');
-}
+  /* a hit knocks him head over heels and he plays on; a fall throws him back up to the ground he left. No trip to the post. */
+  if(sx!=null){ var kd=G.bx<sx?-1:1; G.vx=kd*230; G.vy=-370; G.onGround=false; G.jumping=false; G.coyote=0; G.invuln=1.4; G.bonkT=0.3; if(!noMotion()){ G.flipT=0.5; G.flipD=kd; } squash(-6); return; }
+  fallBack(); }
+function fallBack(){ var x=G.safeX||G.lvl.spawn.x, y=G.safeY||G.lvl.spawn.y, y0=Math.min(G.by,G.lvl.H*T+30);
+  var bd=x<G.bx?-1:1, bc=colAt(x)+bd, br=rowAt(y+HH+2); if(tileAt(bc,br)===1&&!tileAt(bc,br-1)&&!tileAt(bc,br-2))x+=bd*T;   /* one step back from the edge: room for a run up */
+  releaseRope(false); G.spear=null; G.grip=null; G.zip=null; G.dashT=0; G.flung=false;
+  G.back={ t:0, d:clamp(hyp(x-G.bx,y-y0)/800,0.34,0.62), x0:G.bx, y0:y0, x1:x, y1:y }; G.invuln=1.4; }
+/* half a second in the air, tumbling, and he lands on the last ground he stood on */
+function backStep(dt){ var k=G.back; k.t+=dt; var u=Math.min(1,k.t/k.d); G.vx=G.vy=0; G.onGround=false;
+  G.bx=k.x0+(k.x1-k.x0)*u; G.by=k.y0+(k.y1-k.y0)*u-Math.sin(u*3.1416)*70;
+  if(u>=1){ G.back=null; G.onGround=true; G.invuln=1.4; G.landT=0.16; squash(-9); sfx('thud'); burst(G.bx,G.by+HH,'#d8ccb0',8); } }
 
 /* ---------- level flow ---------- */
 function levelClear(){ if(G.phase!=='play')return; G.phase='clear'; G.clearT=2.0; G.moleY=0;
+  if(G.room){ sfx('clear'); haptic([10,30,10,30]); burst(G.lvl.diamond.x,G.lvl.diamond.y,'#bfe0f2',18); return; }   /* a test room pays and saves nothing */
   G.levelsCleared++; sfx('clear'); haptic([10,30,10,30]);
   if(G.score>(PROG.bestScore||0))PROG.bestScore=G.score;
   if(G.li>(PROG.bestLevel||0))PROG.bestLevel=G.li;
@@ -1266,11 +1502,9 @@ function levelClear(){ if(G.phase!=='play')return; G.phase='clear'; G.clearT=2.0
   /* the dojo's job (Part D): a badge, and 10 carrots the first time */
   G.jobOk=jobDone(); G.jobNew=false;
   if(G.jobOk&&!PROG.jobs[G.li]){ PROG.jobs[G.li]=1; PROG.bank=(PROG.bank||0)+10; G.jobNew=true; }   /* the clear banner says it */
-  var hadDash=dashUnlocked();
-  PROG.cleared=Math.max(PROG.cleared||0, G.li+1);
+    PROG.cleared=Math.max(PROG.cleared||0, G.li+1);
   /* the sixth clear used to float "DASH learned"; the sword card (STORY.md) does that now,
-     and the DASH button carries a "tap DASH" prompt until the first dash. */
-  void hadDash;
+     and the DASH button says so until its first cut. */
   save();
   var amt=Math.min(12, 8+G.mice+Math.floor(G.carrots/4));
   var granted=0; try{ if(window._sbCapEarn)granted=window._sbCapEarn(amt,'rabbitsamurai:lvl'+G.li)||0; }catch(e){}
@@ -1278,6 +1512,7 @@ function levelClear(){ if(G.phase!=='play')return; G.phase='clear'; G.clearT=2.0
   burst(G.lvl.diamond.x,G.lvl.diamond.y,'#bfe0f2',18);
 }
 function advanceLevel(){
+  if(G.room){ openRoom(G.room===1?2:1); return; }
   if(EDIT&&RRE_CB.clear){ running=false; RRE_CB.clear(); return; }
   /* reached from inside step() when the clear countdown ends. The story card sits between
      this dojo and the next (STORY.md); with nothing owed the next dojo starts at once as before. */
@@ -1290,7 +1525,7 @@ function advanceLevel(){
 }
 
 /* ---------- the story between the dojos (2026-09-05, STORY.md) ----------
-   Stephen, dojo 6 on his phone: "you finish a level and it just cuts straight to the next
+   the owner, dojo 6 on his phone: "you finish a level and it just cuts straight to the next
    level which makes it feel kind of cold... I unlocked the dash attack but it just cut to
    level 7 and I magically had a dash attack for no reason." A card after each clear, a world
    card before each world, the sword found after dojo 6 (that is the dash), the sheath at the
@@ -1326,7 +1561,7 @@ var STORY_DOJO=[
   'The sheath, nailed to a post like a trophy. Take it back. The nail can stay.',
   'The last post on the last peak. Everything you came for is on the other side of it.' ];
 var STORY_SWORD=['Under the second yard\u2019s last crate, wrapped in a rice sack: the sword. Your master\u2019s. The crows kept the sheath.',
-  'Draw it and you lunge. Everything the blade passes through is cut. A kill sharpens it. That is the DASH.'];
+  'Draw it and you lunge. Everything your DASH passes through is cut now. A kill sharpens it.'];
 var STORY_END='The sword goes back in its sheath. The mice go wherever mice go. The mole asks what a ronin does now. You show him the vine. Same as before. Just sharper.';
 if(!PROG.story||typeof PROG.story!=='object')PROG.story={};
 function storyOn(){ return SET.story!==false; }
@@ -1430,29 +1665,37 @@ function burst(x,y,col,n){ for(var i=0;i<n;i++){ var a=Math.random()*6.28,s=40+M
   if(G.parts.length>180)G.parts.splice(0,G.parts.length-180); }
 
 /* ---------- input processing ---------- */
-/* ---------- the DASH ATTACK (2026-09-03, Stephen: "it's a dash and an attack,
+/* ---------- the DASH ATTACK (2026-09-03, the owner: "it's a dash and an attack,
    there's a cooldown unless maybe a certain criteria are met") ----------
    The old air dash was movement only, once per airtime. Now the dash IS the blade:
    for 0.18 s the ronin is slicing whatever it passes through, on the ground or in
    the air, from a run or straight off the vine. It costs a 1.4 s cooldown, and the
    criteria that waives it is a KILL: a dash that connects cools instantly, so a line
    of hedgehogs is a chain, and every chained kill is worth more than the last. */
-var DASH_CD=1.4, DASH_T=0.18, DASH_V=600;
+var DASH_CD=0.35, DASH_T=0.16, DASH_V=640;   /* one dash in the air, given back by the ground, a grip, a bite or a cut; a short beat between two */
 function doDash(){
-  if(!dashUnlocked()||G.dashCd>0||G.dashT>0)return false;
-  if(G.rope.attached)releaseRope(false);
-  G.dashT=DASH_T; G.dashCd=DASH_CD; G.dashHit=false; G.dashed=true;
-  if(!PROG.dashUsed){ PROG.dashUsed=1; save(); }
-  G.vx=G.facing*DASH_V; if(G.vy>0)G.vy=0;
-  sfx('dash'); haptic(10); burst(G.bx-G.facing*10,G.by,'#e8dcc8',8);
+  if(!dashUnlocked()||G.dashCd>0||G.dashT>0||G.zip)return false;
+  if(!PROG.dashUsed&&!G.room){ PROG.dashUsed=1; save(); }
+  G.dashHit=false; G.dashed=true;
+  if(G.rope.attached){ G.zip=true; G.zipT=0; G.dashT=DASH_T; squash(6); sfx('dash'); haptic(10); return true; }
+  if(G.dashN<=0)return false;
+  /* the way the thumb points, in eight; no thumb, the way he faces (off a wall, away from it) */
+  var p=padDir(), x=0, y=0; if(hyp(p.x,p.y)>0.4){ var q=Math.round(Math.atan2(p.y,p.x)/(Math.PI/4))*(Math.PI/4); x=Math.cos(q); y=Math.sin(q); }
+  if(G.onGround&&y>0.1){ x=x?(x>0?1:-1):0; y=0; }
+  if(Math.abs(x)<0.01&&Math.abs(y)<0.01){ x=G.grip&&G.grip.k==='wall'?-G.grip.s:G.facing; y=0; }
+  if(G.grip){ if(G.grip.k==='wall'&&x*G.grip.s>0.1){ x=0; y=-1; } G.grip=null; G.regrip=0.12; }
+  G.dashIn=hyp(G.vx,G.vy); var v=clamp(G.dashIn+140,DASH_V,1050);
+  G.dashT=DASH_T; G.dashCd=DASH_CD; if(!G.onGround)G.dashN=0; G.jumping=false; G.flung=false; G.flipT=0;
+  G.vx=x*v; G.vy=y*v; if(Math.abs(x)>0.1)G.facing=x>0?1:-1;
+  squash(6); sfx('dash'); haptic(10); burst(G.bx-x*10,G.by-y*10,'#e8dcc8',8);
   return true;
 }
 /* a read only window for the headless tests; nothing in the game calls it */
 window.__RR=function(){ return {G:G,unlocked:dashUnlocked(),screen:curScreen,running:running,ART:ART,PROG:PROG,hero:(G&&G.phase)?heroSet():null,toTitle:function(){ clearTimeout(storyTimer); running=false; show('s-title'); },save:save}; };
 function dashKill(x,y,base){
-  G.dashHit=true; G.dashChain++;
+  G.dashHit=true; G.dashChain++; if(!PROG.dashCut&&!G.room){ PROG.dashCut=1; save(); }
   var pts=base*G.dashChain;
-  G.score+=pts; G.dashCd=0;
+  G.score+=pts; G.dashCd=0; G.dashN=1; G.chainT=1.4;
   G.hitstop=0.06; G.shake=0.14;
   floatUp(x,y-34,G.dashChain>1?'x'+G.dashChain+' chain!':'dash kill');
   if(G.dashChain>=3)haptic([10,20,10,20,10]);
@@ -1463,15 +1706,20 @@ function processInput(){
   var dashEdge=G.held.dash&&!G.prevDash;
   if(dashEdge)doDash();
   if(jumpEdge){ if(G.rope.attached)releaseRope(true);
-    else if(G.onGround||G.coyote>0){ G.vy=-JUMP; G.onGround=false; G.coyote=0; sfx('jump'); haptic(8); tutDone('jump'); }   /* 100 ms of coyote time (Astra RR13) */
-    else if(dashUnlocked()) doDash();   /* JUMP in the air still dashes, the way it was taught */
-    else G.jumpBuf=0.12;                /* before the sword: a press just before landing still jumps */
+    else if(G.grip)gripJump();
+    else if(G.onGround||G.coyote>0)jumpNow();   /* 100 ms of coyote time (Astra RR13) */
+    else if(G.wallT>0)wallJump(G.wallS,(G.held.right?1:0)-(G.held.left?1:0));
+    else if(G.vy>0&&groundIn(46))G.jumpBuf=0.14;   /* a press just before landing is a jump, never a dash into the floor */
+    else if(!doDash())G.jumpBuf=0.12;              /* JUMP in the air still dashes, the way it was taught */
   }
-  if(ropeEdge && !G.rope.attached) tryGrapple();      /* press the field -> shoot the rope */
-  if(ropeUp && G.rope.attached) releaseRope(true);    /* let go of the field -> fling off */
+  if(ropeEdge){ G.ropeSpent=false; if(!G.rope.attached)throwSpear(); }        /* press: the spear flies */
+  else if(G.held.rope&&!G.rope.attached&&!G.spear&&!G.ropeSpent){ var late=aimSpear(); if(late)throwSpear(late); }   /* still holding: it goes again the moment something is in reach */
+  if(ropeUp&&G.rope.attached&&!G.zip)releaseRope(true);    /* let go: he flies */
   G.prevJump=G.held.jump; G.prevRope=G.held.rope; G.prevDash=G.held.dash;
 }
 
+function jumpNow(){ G.vy=-JUMP; G.onGround=false; G.coyote=0; G.jumpBuf=0; G.jumping=true; G.jumpT=0; if(Math.abs(G.vx)>moveSpd()*1.15)G.flung=true; squash(5); sfx('jump'); haptic(8); tutDone('jump'); }
+function groundIn(d){ var r=rowAt(G.by+HH+d); return !!(tileAt(colAt(G.bx-HW+2),r)||tileAt(colAt(G.bx+HW-2),r)); }
 /* ---------- step ---------- */
 function step(dt){ if(!G)return; if(dt>0.05)dt=0.05; G.t+=dt;
   /* spin porcupines always */
@@ -1501,59 +1749,74 @@ function step(dt){ if(!G)return; if(dt>0.05)dt=0.05; G.t+=dt;
   for(i=G.parts.length-1;i>=0;i--){ var p=G.parts[i]; p.vy+=300*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt*1.3; if(p.life<=0)G.parts.splice(i,1); }
   for(i=G.floats.length-1;i>=0;i--){ G.floats[i].y-=26*dt; G.floats[i].life-=dt; if(G.floats[i].life<=0)G.floats.splice(i,1); }
 
-  if(G.phase==='clear'){ G.clearT-=dt; G.moleY=Math.min(1,G.moleY+dt*2.2); if(G.clearT<=0)advanceLevel(); updateCam(); return; }
+  if(G.phase==='clear'){ G.clearT-=dt; G.moleY=Math.min(1,G.moleY+dt*2.2); if(G.clearT<=0)advanceLevel(); bodySpring(dt); updateCam(dt); return; }
   if(G.phase!=='play')return;
 
   if(G.invuln>0)G.invuln-=dt;
   if(G.jobT>0)G.jobT-=dt;   /* the dojo card's clock runs on time, not frames (review: 1.8 s on a 120 Hz screen) */
   if(G.hurtT>0)G.hurtT-=dt; if(G.throwT>0)G.throwT-=dt; if(G.landT>0)G.landT-=dt;
   var wasGround=G.onGround, fallV=G.vy;
-  if(G.dashCd>0){ G.dashCd-=dt; if(G.dashCd<=0&&!G.dashHit)G.dashChain=0; }
+  if(G.dashCd>0)G.dashCd-=dt;
+  if(G.chainT>0){ G.chainT-=dt; if(G.chainT<=0)G.dashChain=0; }
+  if(G.regrip>0)G.regrip-=dt; if(G.wallT>0)G.wallT-=dt; if(G.bonkT>0)G.bonkT-=dt; if(G.flipT>0)G.flipT-=dt;
   if(G.shake>0)G.shake-=dt;
-  if(G.dashT>0 && !noMotion()){ G.ghosts.push({x:G.bx,y:G.by,f:G.facing,life:0.22}); }
+  if((G.dashT>0||(G.flung&&hyp(G.vx,G.vy)>640)) && !noMotion()){ var lg=G.ghosts[G.ghosts.length-1]; if(!lg||hyp(lg.x-G.bx,lg.y-G.by)>34)G.ghosts.push({x:G.bx,y:G.by,f:G.facing,life:0.16,r:G.rot||0,c:heroSet()}); }
   for(var gi=G.ghosts.length-1;gi>=0;gi--){ G.ghosts[gi].life-=dt; if(G.ghosts[gi].life<=0)G.ghosts.splice(gi,1); }
-  processInput();
-
-  if(G.rope.attached){ G.ropeVisual=Math.min(1,G.ropeVisual+dt*6); pendulum(dt); }
-  else {
-    G.ropeVisual=Math.max(0,G.ropeVisual-dt*6);
-    var dir=(G.held.right?1:0)-(G.held.left?1:0), mag=G.stick.on?Math.max(0.35,Math.abs(G.stick.axis)):1;
-    if(dir!==0){ G.vx=approach(G.vx,dir*moveSpd()*mag,ACCEL*dt); G.facing=dir; }
-    else G.vx=approach(G.vx,0,FRIC*dt);
-    /* hold DOWN on the stick for a quarter second while standing still on a ledge: drop through it */
-    if(G.stick.on&&G.stick.down&&G.onGround&&Math.abs(G.stick.axis)<0.3){ G.downT+=dt; if(G.downT>0.25&&tileAt(colAt(G.bx),rowAt(G.by+HH+2))===2){ G.dropT=0.3; G.onGround=false; G.downT=0; sfx('ui'); } }
-    else G.downT=0;
-    if(G.dashT>0){ G.dashT-=dt; if(G.vy>0)G.vy=0; }
-    else { G.vy+=GRAV*dt; if(G.vy>MAXFALL)G.vy=MAXFALL; }
-    if(!G.onGround&&G.lvl.gusts&&G.lvl.gusts.length){ for(var gi=0;gi<G.lvl.gusts.length;gi++){ var gu=G.lvl.gusts[gi]; if(G.bx>gu.x0&&G.bx<gu.x1)G.vx+=gu.dir*gu.f*dt; } }
-    G.onGround=false;
-    G.bx+=G.vx*dt; resolveAxis('x',G.vx>0?1:(G.vx<0?-1:0));
-    G.prevBy=G.by;
-    if(G.dropT>0)G.dropT-=dt;
-    G.by+=G.vy*dt; resolveAxis('y',G.vy>0?1:(G.vy<0?-1:0));
-    if(G.onGround)G.dashed=false;
-    if(G.onGround && !wasGround && fallV>300) G.landT=0.16;
-    if(G.onGround){ G.airSwings=0; G.chain.length=0; }   /* touching the ground ends a run of rings (Part D) */
-    if(G.onGround){ G.coyote=0.1; if(G.jumpBuf>0){ G.jumpBuf=0; G.vy=-JUMP; G.onGround=false; G.coyote=0; sfx('jump'); haptic(8); tutDone('jump'); } }
-    else { if(G.coyote>0)G.coyote-=dt; if(G.jumpBuf>0)G.jumpBuf-=dt; }
-    if(G.bx<HW){ G.bx=HW; G.vx=0; }
-    if(G.bx>G.lvl.W*T-HW){ G.bx=G.lvl.W*T-HW; G.vx=0; }
-  }
+  if(!G.back){ processInput(); spearStep(dt); }
+  G.ropeVisual=clamp(G.ropeVisual+(G.rope.attached?6:-6)*dt,0,1);
+  /* hold DOWN on the stick for a quarter second while standing still on a ledge: drop through it */
+  if(G.stick.on&&G.stick.down&&G.onGround&&Math.abs(G.stick.axis)<0.3){ G.downT+=dt; if(G.downT>0.25&&tileAt(colAt(G.bx),rowAt(G.by+HH+2))===2){ G.dropT=0.3; G.onGround=false; G.downT=0; sfx('ui'); } }
+  else G.downT=0;
+  if(G.dropT>0)G.dropT-=dt;
+  /* small steps: at a full fling he covers half a tile a frame, and a wall must stop him every time */
+  for(var ns=Math.max(1,Math.ceil(dt*120)), sh=dt/ns, si=0;si<ns;si++){ G.hitX=0; G.hitY=0;
+    if(G.back){ backStep(sh); if(!G.back)break; continue; }
+    if(G.zip)zipStep(sh); else if(G.rope.attached)swingStep(sh); else if(G.grip)gripStep(sh); else freeStep(sh);
+    if(G.bx<HW){ G.bx=HW; if(G.vx<0)G.vx=0; }
+    if(G.bx>G.lvl.W*T-HW){ G.bx=G.lvl.W*T-HW; if(G.vx>0)G.vx=0; } }
+  if(G.onGround){ G.dashed=false; var fc=colAt(G.bx), fr=rowAt(G.by+HH+2), ft=tileAt(fc,fr); if(fr<G.lvl.H&&(ft===1||ft===2)){ G.safeX=fc*T+T/2; G.safeY=fr*T-HH-0.01; } }
+  if(G.onGround&&!wasGround&&fallV>300){ G.landT=0.16; squash(-clamp(fallV*0.009,3,9)); if(fallV>620)burst(G.bx,G.by+HH,'#d8ccb0',6); }
+  if(G.onGround&&!G.rope.attached){ G.airSwings=0; G.chain.length=0; }   /* touching the ground ends a run of rings (Part D) */
+  if(G.skid>0){ G.skid-=dt; if(Math.random()<dt*40)burst(G.bx,G.by+HH,'#d8ccb0',1); }
+  if(G.onGround){ G.coyote=0.1; if(G.jumpBuf>0&&!G.rope.attached)jumpNow(); }
+  else { if(G.coyote>0)G.coyote-=dt; if(G.jumpBuf>0)G.jumpBuf-=dt; }
+  G.aim=G.rope.attached||G.spear?null:aimSpear();
+  bodySpring(dt);
 
   /* mouse conga trail */
   G.trail.unshift({x:G.bx,y:G.by}); if(G.trail.length>200)G.trail.pop();
   for(i=0;i<G.followers.length;i++){ var f=G.followers[i]; var t=G.trail[Math.min(G.trail.length-1,f.delay)]; if(t){ f.x=t.x; f.y=t.y; } }
 
-  interact(dt);
-  updateCam();
+  if(!G.back)interact(dt);
+  updateCam(dt);
 }
-function updateCam(){ var vw=VW/ZOOM, maxCam=Math.max(0,G.lvl.W*T-vw); G.cam=Math.max(0,Math.min(maxCam,G.bx-vw*0.42)); G.hour=hourAt(G.cam+vw/2); }
+/* ---------- the camera ----------
+   It keeps him in the middle of the picture, looks the way he is going, follows him UP (to a ledge, a wall, a ring),
+   and pulls back with speed. Close in while he stands, wide while he flies. */
+function updateCam(dt,snap){ var L=G.lvl, C=G.cm, wide=VW>VH, n=G.rope.attached?G.rope.node:null, sp=hyp(G.vx,G.vy);
+  if(!C){ C=G.cm={ z:0, lead:0, fy:G.by }; snap=true; }
+  var near=wide?1.14:1.36, far=wide?0.98:1.14, k=clamp((sp-MOVE*1.15)/560,0,1); if(n)k=Math.max(k,0.6);
+  var zt=near-(near-far)*k; dt=dt||0;
+  C.z=snap?zt:C.z+(zt-C.z)*Math.min(1,dt*(zt<C.z?2.6:1.3));
+  ZOOM=C.z; var vw=VW/ZOOM, lt=n?(n.x-G.bx)*0.5+G.vx*0.05:G.facing*vw*(wide?0.06:0.1)+G.vx*0.13;
+  lt=clamp(lt,-vw*0.27,vw*0.27); C.lead=snap?lt:C.lead+(lt-C.lead)*Math.min(1,dt*3.4);
+  var ty=C.fy, rate=6; if(n)ty=(G.by*0.62+n.y*0.38)+30; else if(G.onGround||G.grip)ty=G.by; else if(G.by<C.fy-90)ty=G.by+90; else if(G.by>C.fy+26){ ty=G.by-26; rate=11; }
+  C.fy=snap?G.by:C.fy+(ty-C.fy)*Math.min(1,dt*rate);
+  C.fy=clamp(C.fy,G.by-VH*0.33/ZOOM,G.by+VH*0.42/ZOOM);
+  var py=VH*(wide?0.63:0.575); GROUND_Y=py+(22*T-C.fy)*ZOOM;
+  var maxCam=L.W*T-vw; G.cam=maxCam<0?maxCam/2:clamp(G.bx+C.lead-vw/2,0,maxCam); G.hour=hourAt(G.cam+vw/2); }
+/* the body: one spring for squash and stretch, and a turn toward whatever holds him */
+function bodySpring(dt){ for(var i=0;i<2;i++){ var h=dt/2; G.sqv+=(-300*G.sq-17*G.sqv)*h; G.sq+=G.sqv*h; } G.sq=clamp(G.sq,-0.4,0.4);
+  var t=0, n=G.rope.node; if(G.grip)t=G.grip.k==='wall'?-G.grip.s*1.5:3.1416; else if(G.rope.attached&&n&&!G.onGround)t=Math.atan2(n.x-G.bx,G.by-n.y);
+  else if(G.dashT>0)t=G.facing>0?Math.atan2(G.vy,G.vx):-Math.atan2(G.vy,-G.vx);
+  else if(!G.onGround&&G.flung)t=clamp(G.vx/2600,-0.3,0.3);
+  var d=Math.atan2(Math.sin(t-G.rot),Math.cos(t-G.rot)); G.rot+=d*Math.min(1,dt*(G.grip?26:16)); }
 /* the hour of the dojo (Part B): 0 in the first segment, 4 in the last, eased over the twelve flat tiles
    of each rest post (six either side of the join), so the light turns as you pass a post and never pops */
 function hourAt(cx){ var S=(G&&G.lvl.segs)||[], h=0, Z=6*T; for(var i=1;i<S.length;i++){ var u=(cx-(S[i].x0-Z))/(2*Z); u=u<0?0:(u>1?1:u); h+=u*u*(3-2*u); } return h; }
 
 /* ---------- render ---------- */
-function loop(ts){ if(!running)return; if(!lastTs)lastTs=ts; var dt=(ts-lastTs)/1000; lastTs=ts;
+function loop(ts){ if(!running)return; FT.tick(ts); if(!lastTs)lastTs=ts; var dt=(ts-lastTs)/1000; lastTs=ts;
   if(G&&G.hitstop>0){ G.hitstop-=dt; render(); if(running)requestAnimationFrame(loop); return; }   /* a dash kill freezes the frame for a beat */
   step(dt); render(); if(running)requestAnimationFrame(loop); }
 
@@ -1595,9 +1858,9 @@ function artLoad(){ var v='?v='+BUILD;
 function artSet(sheet,set){ var m=ART.map&&ART.map[sheet]; return m?m[set]:null; }
 /* draw frame i of a set with the feet (cell bottom minus 8) at (x,y); s = scale; f = facing (-1 flips) */
 function spr(sheet,set,i,x,y,s,f,alpha){ var st=artSet(sheet,set), im=ART.img[sheet]; if(!st||!im)return false;
-  var n=st.f.length, fr=st.f[((i%n)+n)%n], cw=st.cw, ch=st.ch;
+  var n=st.f.length, fr=st.f[((i%n)+n)%n], cw=st.cw, ch=st.ch, cut=sheet==='hero'&&(set==='run'||set==='hurt'||set==='land')?30:0;   /* specks from the frame above */
   ctx.save(); ctx.translate(x,y); if(f<0)ctx.scale(-1,1); if(alpha!=null)ctx.globalAlpha=alpha;
-  ctx.drawImage(im, fr[0],fr[1],cw,ch, -cw*s/2, -(ch-8)*s, cw*s, ch*s); ctx.restore(); return true; }
+  ctx.drawImage(im, fr[0],fr[1]+cut,cw,ch-cut, -cw*s/2, -(ch-8-cut)*s, cw*s, (ch-cut)*s); ctx.restore(); return true; }
 /* draw a frame centred on (x,y) */
 function sprC(sheet,set,i,x,y,s,f,rot){ var st=artSet(sheet,set), im=ART.img[sheet]; if(!st||!im)return false;
   var n=st.f.length, fr=st.f[((i%n)+n)%n], cw=st.cw, ch=st.ch;
@@ -1606,7 +1869,7 @@ function sprC(sheet,set,i,x,y,s,f,rot){ var st=artSet(sheet,set), im=ART.img[she
 function sprFrames(sheet,set){ var st=artSet(sheet,set); return st?st.f.length:0; }
 artLoad();
 /* ---------- the light across a dojo (2026-10-23, LEVEL-BUILDOUT-PLAN Part B) ----------
-   Stephen: "the level looks pretty much the same and repetitive the whole way through". Each world has an arc of
+   the owner: "the level looks pretty much the same and repetitive the whole way through". Each world has an arc of
    five keys, one per segment, and G.hour lerps between them: the sky's three stops (s0 top, s1 middle, s2 the
    horizon behind the skyline), the sun [share of the width, y, radius, alpha] and its colour, the moon [x, y, alpha],
    a wash over the scenery, a lighter one over the play, how much of the stars show, the far plate's alpha, how bright
@@ -1651,11 +1914,11 @@ function rgba(c,a){ return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Mat
    a sun is a soft glow and a disc; the moon is the painted moon. The sun sets behind the skyline while the moon rises. */
 function drawBody(LT,cam){ if(G.lvl.theme==='burrow')return;
   var s=LT.sun, m=LT.moon, x, y, r;
-  if(s[3]>0.02){ x=s[0]*VW; y=s[1]; r=s[2];
+  if(s[3]>0.02){ x=s[0]*VW; y=s[1]*Math.min(1,GROUND_Y/650); r=s[2];
     var gl=sunGlow(LT.sc); ctx.globalAlpha=s[3]; ctx.drawImage(gl,x-r*3.6,y-r*3.6,r*7.2,r*7.2); ctx.globalAlpha=1;
     ctx.fillStyle=rgba(LT.sc,s[3]); ctx.beginPath(); ctx.arc(x,y,r,0,6.28); ctx.fill();
     ctx.fillStyle=rgba([255,255,250],0.7*s[3]); ctx.beginPath(); ctx.arc(x,y,r*0.62,0,6.28); ctx.fill(); }
-  if(m[2]>0.02){ x=m[0]*VW; y=m[1];
+  if(m[2]>0.02){ x=m[0]*VW; y=m[1]*Math.min(1,GROUND_Y/650);
     if(ART.ui.moon){ ctx.globalAlpha=m[2]; ctx.drawImage(ART.ui.moon,x-42,y-42,84,84); ctx.globalAlpha=1; }
     else { ctx.fillStyle=rgba([239,230,214],0.8*m[2]); ctx.beginPath(); ctx.arc(x,y,26,0,6.28); ctx.fill(); } } }
 /* the sun's glow, drawn once per colour (rounded) into a small sprite: a radial gradient that size, every frame,
@@ -1711,8 +1974,8 @@ function drawSky(theme,cam,LT){ var t=G?G.t:0, i, x, y, k, st=LT?LT.stars:1;
       ctx.beginPath(); ctx.moveTo(x,80); ctx.bezierCurveTo(x+sw,80+rl*0.4,x-sw,80+rl*0.7,x+sw*0.5,80+rl); ctx.stroke(); }
   } else {
     /* the yards: a warm haze on the horizon, strongest at dusk */
-    var hz=LT?LT.fx:0.10, hg=ctx.createLinearGradient(0,380,0,700); hg.addColorStop(0,'rgba(200,140,60,0)'); hg.addColorStop(1,'rgba(200,140,60,'+hz.toFixed(3)+')');
-    ctx.globalAlpha=1; ctx.fillStyle=hg; ctx.fillRect(0,380,VW,320);
+    var hz=LT?LT.fx:0.10, hd=GROUND_Y-650, hg=ctx.createLinearGradient(0,380+hd,0,700+hd); hg.addColorStop(0,'rgba(200,140,60,0)'); hg.addColorStop(1,'rgba(200,140,60,'+hz.toFixed(3)+')');
+    ctx.globalAlpha=1; ctx.fillStyle=hg; ctx.fillRect(0,380+hd,VW,320);
   }
   ctx.globalAlpha=1; ctx.lineCap='butt';
 }
@@ -1753,22 +2016,22 @@ function drawBgSil(theme,layer,cam,LT){
 
 function render(){ if(!ctx||!G)return; var L=G.lvl, cam=G.cam, i, LT=lightNow(), still=noMotion();
   /* sky: the hour's three stops, the horizon colour reached behind the skyline */
-  var bg=ctx.createLinearGradient(0,0,0,600);
+  var gd=GROUND_Y-650, pr=!!L.plain, bg=ctx.createLinearGradient(0,0,0,Math.max(400,GROUND_Y-50));
   bg.addColorStop(0,rgba(LT.s0,1)); bg.addColorStop(0.55,rgba(LT.s1,1)); bg.addColorStop(1,rgba(LT.s2,1));
-  ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
-  var plain=G.phase==='edit'&&RRE_CB.plain;   /* the editor's "scenery off": sky colour only, the play reads clearer */
+  ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH); if(pr)drawRoomBack();
+  var plain=pr||(G.phase==='edit'&&RRE_CB.plain);   /* the editor's "scenery off": sky colour only, the play reads clearer */
   if(!plain){
   if(!(TESTMODE&&window.__rrNoLight))drawBody(LT,cam);
   /* parallax dots (dust, snow by world); in the grove at dusk they are fireflies, drifting and glowing */
   var fly=L.theme==='grove'?LT.fx:0;
-  for(i=0;i<26;i++){ var px=((i*97 - cam*0.3)%(VW+40)+VW+40)%(VW+40)-20; var py=(i*53)%520+30;
+  for(i=0;i<26;i++){ var px=((i*97 - cam*0.3)%(VW+40)+VW+40)%(VW+40)-20; var py=(i*53)%Math.max(200,GROUND_Y-130)+30;
     if(fly>0.05&&!still){ px+=Math.sin(G.t*0.7+i*2.1)*10*fly; py+=Math.sin(G.t*0.9+i)*8*fly; }
     var tw=still?0.5:0.5+0.5*Math.sin(G.t*(1+fly*2)+i);
     ctx.globalAlpha=0.10+0.06*tw+0.75*fly*tw; ctx.fillStyle=fly>0.05?'#eef7a0':(DOTCOL[L.theme]||'#7ab356');
     ctx.beginPath(); ctx.arc(px,py,1.6+1.4*fly,0,6.28); ctx.fill();
     if(fly>0.3){ ctx.globalAlpha=0.22*fly*tw; ctx.beginPath(); ctx.arc(px,py,8,0,6.28); ctx.fill(); } }
   ctx.globalAlpha=1;
-  /* the sky has weather now (2026-09-05, Stephen: "we can make the graphics better too") */
+  /* the sky has weather now (2026-09-05, the owner: "we can make the graphics better too") */
   drawSky(L.theme,cam,LT);
   /* background world: a distant layer, then far, then near silhouettes (or his painted layers) */
   drawBgSil(L.theme,'deep',cam,LT);
@@ -1777,68 +2040,54 @@ function render(){ if(!ctx||!G)return; var L=G.lvl, cam=G.cam, i, LT=lightNow(),
   }
   /* the hour over the scenery (down to the floor line: below it the tiles and the pit fill cover); the peaks'
      dawn fog; the burrows' exit light. TESTMODE __rrNoLight turns the whole pass off to time it. */
-  var lit=!(TESTMODE&&window.__rrNoLight);
-  if(lit&&LT.wash[3]>0.003){ ctx.fillStyle=rgba(LT.wash); ctx.fillRect(0,0,VW,GROUND_Y+4); }
-  if(lit&&L.theme==='peak'&&LT.fx>0.02){ var fgr=ctx.createLinearGradient(0,330,0,700); fgr.addColorStop(0,'rgba(232,236,244,0)'); fgr.addColorStop(0.55,rgba([232,236,244],0.5*LT.fx)); fgr.addColorStop(1,'rgba(232,236,244,0)'); ctx.fillStyle=fgr; ctx.fillRect(0,330,VW,370); }
-  if(lit&&L.theme==='burrow'&&LT.fx>0.02){ var egr=ctx.createRadialGradient(VW+40,500,30,VW+40,500,400); egr.addColorStop(0,rgba([255,206,110],0.45*LT.fx)); egr.addColorStop(1,'rgba(255,206,110,0)'); ctx.fillStyle=egr; ctx.fillRect(VW-360,100,360,GROUND_Y-96); }
+  var lit=!pr&&!(TESTMODE&&window.__rrNoLight);
+  if(lit&&LT.wash[3]>0.003){ ctx.fillStyle=rgba(LT.wash); ctx.fillRect(0,0,VW,Math.min(VH,GROUND_Y+4)); }
+  if(lit&&L.theme==='peak'&&LT.fx>0.02){ var fgr=ctx.createLinearGradient(0,330+gd,0,700+gd); fgr.addColorStop(0,'rgba(232,236,244,0)'); fgr.addColorStop(0.55,rgba([232,236,244],0.5*LT.fx)); fgr.addColorStop(1,'rgba(232,236,244,0)'); ctx.fillStyle=fgr; ctx.fillRect(0,330+gd,VW,370); }
+  if(lit&&L.theme==='burrow'&&LT.fx>0.02){ var egr=ctx.createRadialGradient(VW+40,500+gd,30,VW+40,500+gd,400); egr.addColorStop(0,rgba([255,206,110],0.45*LT.fx)); egr.addColorStop(1,'rgba(255,206,110,0)'); ctx.fillStyle=egr; ctx.fillRect(VW-360,100+gd,360,554); }
   /* under the floor line is earth, not sky: a pit stays a dark hole at noon too (the daylight skies showed through them) */
   var pg=ctx.createLinearGradient(0,GROUND_Y,0,GROUND_Y+60); pg.addColorStop(0,'rgba(12,12,9,0.55)'); pg.addColorStop(1,'rgba(10,10,8,0.94)');
-  ctx.fillStyle=pg; ctx.fillRect(0,GROUND_Y,VW,VH-GROUND_Y);
+  if(!pr&&GROUND_Y<VH){ ctx.fillStyle=pg; ctx.fillRect(0,GROUND_Y,VW,VH-GROUND_Y); }
 
   ctx.save(); ctx.scale(ZOOM,ZOOM); ctx.translate(-cam,-viewY()/ZOOM);
   if(G.shake>0 && !noMotion()){ var sk=G.shake*28; ctx.translate((Math.random()-.5)*sk,(Math.random()-.5)*sk); }
   /* the landmarks stand behind the rest posts (Part C), drawn before the tiles so the ground overlaps their feet */
-  for(i=0;i<L.checkpoints.length;i++){ var cpl=L.checkpoints[i]; if(cpl.lm&&cpl.x>cam-160&&cpl.x<cam+VW/ZOOM+160)drawLandmark(cpl,LT); }
+  for(i=0;i<L.checkpoints.length;i++){ var cpl=L.checkpoints[i]; if(!pr&&cpl.lm&&cpl.x>cam-160&&cpl.x<cam+VW/ZOOM+160)drawLandmark(cpl,LT); }
   /* tiles */
   var c0=Math.max(0,colAt(cam)-1), c1=Math.min(L.W-1,colAt(cam+VW/ZOOM)+1);
-  for(var r=0;r<L.H;r++){ for(var c=c0;c<=c1;c++){ if(L.grid[r][c]) drawTile(c*T,r*T,L.theme, L.grid[r-1]&&L.grid[r-1][c], r<L.H-1&&!(L.grid[r+1]&&L.grid[r+1][c]), !(c>0&&L.grid[r][c-1]), !(c<L.W-1&&L.grid[r][c+1])); } }
+  var rA=Math.max(0,rowAt(viewY()/ZOOM)-1), rB=rowAt((viewY()+VH)/ZOOM)+1;   /* only the rows on the screen */
+  for(var r=rA;r<L.H&&r<=rB;r++){ for(var c=c0;c<=c1;c++){ if(!L.grid[r][c])continue; if(pr)drawSlab(c,r); else drawTile(c*T,r*T,L.theme, L.grid[r-1]&&L.grid[r-1][c], r<L.H-1&&!(L.grid[r+1]&&L.grid[r+1][c]), !(c>0&&L.grid[r][c-1]), !(c<L.W-1&&L.grid[r][c+1])); } }
   /* the ground continues under the lifted world (VSHIFT): the bottom floor row repeats
      down to the screen edge, pits stay open */
-  for(var r2=L.H;r2<L.H+3;r2++){ for(var c2=c0;c2<=c1;c2++){ if(L.grid[L.H-1][c2]) drawTile(c2*T,r2*T,L.theme,true); } }
+  for(var r2=L.H;!pr&&r2<=rB;r2++){ for(var c2=c0;c2<=c1;c2++){ if(L.grid[L.H-1][c2]) drawTile(c2*T,r2*T,L.theme,true); } }
   /* gusts: streaks drifting through the wind zones */
   if(L.gusts&&L.gusts.length){ ctx.strokeStyle='rgba(220,235,255,0.30)'; ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.beginPath();
     for(i=0;i<L.gusts.length;i++){ var gu2=L.gusts[i], gw2=gu2.x1-gu2.x0;
       for(var s2=0;s2<9;s2++){ var gx=gu2.x0+(((G.t*170*gu2.dir)+s2*73)%gw2+gw2)%gw2, gy=21*T-14-(s2%4)*30-((s2*7)%11); ctx.moveTo(gx,gy); ctx.lineTo(gx+gu2.dir*22,gy-2); } }
     ctx.stroke(); }
   /* entities */
+  if(pr){ drawSigns(); for(i=0;i<L.spikes.length;i++)drawPlainSpike(L.spikes[i]); for(i=0;i<L.porcs.length;i++)drawPlainRing(L.porcs[i]); for(i=0;i<L.checkpoints.length;i++)drawPlainPost(L.checkpoints[i]); }
+  else {
   for(i=0;i<L.spikes.length;i++)drawSpike(L.spikes[i]);
   for(i=0;i<L.bounces.length;i++)drawBounce(L.bounces[i]);
   for(i=0;i<L.cannons.length;i++)drawCannon(L.cannons[i]);
   for(i=0;i<L.cells.length;i++)drawCell(L.cells[i]);
   for(i=0;i<L.carrots.length;i++){ if(!L.carrots[i].got)drawCarrot(L.carrots[i]); }
   for(i=0;i<L.porcs.length;i++)drawPorc(L.porcs[i]);
+  }
   for(i=0;i<L.hogs.length;i++){ if(!L.hogs[i].dead||L.hogs[i].deadT>0)drawHog(L.hogs[i]); }
   for(i=0;i<L.crows.length;i++){ if(!L.crows[i].dead||L.crows[i].deadT>0)drawCrow(L.crows[i]); }
   for(i=0;i<L.spits.length;i++){ if(!L.spits[i].dead||L.spits[i].deadT>0)drawSpit(L.spits[i]); }
   for(i=0;i<L.projs.length;i++)drawProj(L.projs[i]);
   if(!L.diamond.got||G.phase==='clear')drawDiamond(L.diamond);
-  for(i=0;i<L.checkpoints.length;i++)drawPost(L.checkpoints[i]);
-  /* which anchor the dagger would catch: a pulsing ring + a faint sight line,
-     so throwing the vine is never a guess */
-  if(!G.rope.attached && G.phase==='play'){
-    var bestA=aimAnchor();
-    if(bestA){ var pu=0.5+0.4*Math.sin(G.t*6);
-      ctx.globalAlpha=0.20; ctx.strokeStyle='#9ec46a'; ctx.lineWidth=1.5; ctx.setLineDash([4,7]);
-      ctx.beginPath(); ctx.moveTo(G.bx,G.by-6); ctx.lineTo(bestA.x,bestA.y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.globalAlpha=0.35+0.35*pu; ctx.strokeStyle='#c6f090'; ctx.lineWidth=2.5;
-      ctx.beginPath(); ctx.arc(bestA.x,bestA.y,26+4*pu,0,6.28); ctx.stroke(); ctx.globalAlpha=1;
-    }
-  }
-  /* the vine: a living green line with leaf tufts, dagger at the anchor end */
-  if(G.rope.attached&&G.rope.node){ var vn=G.rope.node;
-    ctx.strokeStyle='#6f9c44'; ctx.lineWidth=3.5; ctx.beginPath(); ctx.moveTo(G.bx,G.by-4); ctx.lineTo(vn.x,vn.y); ctx.stroke();
-    ctx.strokeStyle='#9ec46a'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(G.bx,G.by-4); ctx.lineTo(vn.x,vn.y); ctx.stroke();
-    var vdx=vn.x-G.bx, vdy=vn.y-(G.by-4);
-    for(var vt=0.22;vt<0.95;vt+=0.24){ var lx=G.bx+vdx*vt, ly=G.by-4+vdy*vt;
-      ctx.fillStyle='#7ab356'; ctx.beginPath(); ctx.ellipse(lx+3,ly-2,4.5,2.2,-0.6+vt,0,6.28); ctx.fill(); }
-  }
+  if(!pr)for(i=0;i<L.checkpoints.length;i++)drawPost(L.checkpoints[i]);
+  drawAim(); drawVine();
   /* followers (mice) */
   for(i=0;i<G.followers.length;i++){ var fo=G.followers[i], fo2=G.trail[Math.min(G.trail.length-1,fo.delay+4)]; drawMouse(fo.x,fo.y+HH-12,G.t+i,   /* feet on the trail of the rabbit's feet, not its middle */ (fo2&&fo2.x>fo.x)?-1:1); }
   /* bunny */
   drawGhosts();
   drawBunny();
   /* mole rat on clear */
-  if(G.phase==='clear'){ var mc0=colAt(L.diamond.x-46); drawMole(L.diamond.x, ((L.gt&&L.gt[mc0]>0)?L.gt[mc0]:22)*T, G.moleY); }   /* the mole comes up on the dais */
+  if(G.phase==='clear'&&!pr){ var mc0=colAt(L.diamond.x-46); drawMole(L.diamond.x, ((L.gt&&L.gt[mc0]>0)?L.gt[mc0]:22)*T, G.moleY); }   /* the mole comes up on the dais */
   /* the hour over the play (lighter than the scenery's), then the lanterns' glow on top of it */
   if(lit&&LT.play[3]>0.003){ ctx.fillStyle=rgba(LT.play); ctx.fillRect(cam-60,viewY()/ZOOM-60,VW/ZOOM+120,VH/ZOOM+120); }   /* every floor row too (stopping at row 23 left a seam in the dark hours: review) */
   if(lit)drawLights(LT); else LIGHTS.length=0;
@@ -1849,13 +2098,14 @@ function render(){ if(!ctx||!G)return; var L=G.lvl, cam=G.cam, i, LT=lightNow(),
   for(i=0;i<G.floats.length;i++){ var ff=G.floats[i]; ctx.globalAlpha=Math.max(0,ff.life); ctx.fillStyle='#ffe9a8'; ctx.fillText(ff.txt,ff.x,ff.y); } ctx.globalAlpha=1;
   if(G.phase==='edit'){ if(RRE_CB.over)RRE_CB.over(ctx); ctx.restore(); return; }
   ctx.restore();
+  if(!pr){
   /* the fill under the floor fades to black so five rows of crates do not shout */
-  var ug=ctx.createLinearGradient(0,GROUND_Y+T*ZOOM*0.8,0,VH); ug.addColorStop(0,'rgba(8,10,6,0)'); ug.addColorStop(1,'rgba(8,10,6,0.82)');
-  ctx.fillStyle=ug; ctx.fillRect(0,GROUND_Y,VW,VH-GROUND_Y);
+  var ug=ctx.createLinearGradient(0,GROUND_Y+T*ZOOM*0.8,0,Math.max(VH,GROUND_Y+T*ZOOM*3)); ug.addColorStop(0,'rgba(8,10,6,0)'); ug.addColorStop(1,'rgba(8,10,6,0.82)');
+  ctx.fillStyle=ug; if(GROUND_Y<VH)ctx.fillRect(0,GROUND_Y,VW,VH-GROUND_Y);
   /* a soft vignette: the corners fall away, the play sits in the middle */
-  var vg=ctx.createRadialGradient(VW/2,VH*0.45,VH*0.3,VW/2,VH*0.45,VH*0.85); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.30)');
+  var vg=ctx.createRadialGradient(VW/2,VH*0.45,Math.max(VW,VH)*0.3,VW/2,VH*0.45,Math.max(VW,VH)*0.85); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.30)');
   ctx.fillStyle=vg; ctx.fillRect(0,0,VW,VH);
-
+  }
   drawHUD();
   drawControls();
   if(G.phase==='clear')drawClearBanner();
@@ -1969,7 +2219,7 @@ function drawLandmark(cp,LT){ var x=cp.x, gy=cp.gy||22*T, t=noMotion()?0:G.t, k=
 
 /* ---------- art ---------- */
 var DECOR={ crate:['lantern','rope_coil'], burrow:['mushroom','root_curl'], grove:['fern','stump'], peak:['cairn','cairn'] };
-/* 2026-10-23 (Stephen: "our character is floating on the ground", "a weird hole in the ground"): every ground cap,
+/* 2026-10-23 (the owner: "our character is floating on the ground", "a weird hole in the ground"): every ground cap,
    pit edge and platform tile in the atlas starts with 17 to 32 transparent rows of its 128, and the near scenery
    plates end with 66 to 84 transparent rows of their 640. Drawn edge to edge, the painted grass sat about 10 px
    below the physics floor (the rabbit stood on air) and the painted crates ended 40 px above it (a dark band that
@@ -2001,7 +2251,7 @@ function alphaSide(img,sx,sy,sw,sh,fromRight,key){
   if(m>=sw) m=0;
   _SIDE[key]=m; return m;
 }
-/* 2026-10-23 (Stephen: "a stupid ditch all over in the land that just looks dumb and you float over it"): Astra's
+/* 2026-10-23 (the owner: "a stupid ditch all over in the land that just looks dumb and you float over it"): Astra's
    pit_edge_left is the LEFT LIP of a pit, ground painted on the left half of the cell (0 to ~64 of 128) and its cliff
    facing right; the draw had the two lips swapped, so beside every pit and on every one tile pillar half a cell of
    nothing showed over solid ground, a ditch you walked across. Each lip now goes on its own side of the pit and is slid
@@ -2232,10 +2482,33 @@ function drawMole(x,groundY,t){ var rise=t*46;
   ctx.fillStyle='#c8a84b'; ctx.fillRect(21,-16,4,8);
   ctx.restore(); }
 
+/* the spear: a short ash shaft, a steel leaf, one red tassel. (x,y) is its middle, a the way it points */
+function drawSpear(x,y,a,len){ var h=len/2; ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.lineCap='round';
+  ctx.strokeStyle='#4a3320'; ctx.lineWidth=4.2; ctx.beginPath(); ctx.moveTo(-h,0); ctx.lineTo(h-8,0); ctx.stroke();
+  ctx.strokeStyle='#9a7448'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-h,-0.6); ctx.lineTo(h-8,-0.6); ctx.stroke();
+  ctx.fillStyle='#c0392b'; ctx.beginPath(); ctx.moveTo(h-9,-2.6); ctx.lineTo(h-19,-6.5); ctx.lineTo(h-16,0); ctx.lineTo(h-19,6.5); ctx.lineTo(h-9,2.6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#e6eaf0'; ctx.strokeStyle='#4a5058'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(h+5,0); ctx.lineTo(h-5,-4.4); ctx.lineTo(h-10,0); ctx.lineTo(h-5,4.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.lineCap='butt'; ctx.restore(); }
+function vinePath(x0,y0,x1,y1,sag){ ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo((x0+x1)/2,(y0+y1)/2+sag,x1,y1); ctx.stroke(); }
+function drawVine(){ var s=G.spear, n=G.rope.attached?G.rope.node:null; if(!s&&!n)return;
+  var hx=G.bx, hy=G.by-6, x, y, a, sag=0;
+  if(n){ a=Math.atan2(n.y-hy,n.x-hx); x=n.x-Math.cos(a)*(n.surf?12:0); y=n.y-Math.sin(a)*(n.surf?12:0); sag=Math.max(0,G.rope.len-hyp(n.x-hx,n.y-hy))*0.7; }
+  else { a=s.a; x=s.x; y=s.y; sag=s.st==='back'?30:0; }
+  var tx=x-Math.cos(a)*13, ty=y-Math.sin(a)*13, wob=n&&G.rope.t<0.22?Math.sin(G.rope.t*70)*9*(1-G.rope.t/0.22):0; sag+=wob;
+  ctx.lineCap='round'; ctx.strokeStyle='#3f5f28'; ctx.lineWidth=5; vinePath(hx,hy,tx,ty,sag); ctx.strokeStyle='#86b256'; ctx.lineWidth=2.6; vinePath(hx,hy,tx,ty,sag); ctx.lineCap='butt';
+  for(var vt=0.22;vt<0.95;vt+=0.24){ var iv=1-vt, lx=iv*iv*hx+2*iv*vt*(hx+tx)/2+vt*vt*tx, ly=iv*iv*hy+2*iv*vt*((hy+ty)/2+sag)+vt*vt*ty;
+    ctx.fillStyle='#7ab356'; ctx.beginPath(); ctx.ellipse(lx+3,ly-2,4.5,2.2,-0.6+vt,0,6.28); ctx.fill(); }
+  drawSpear(x,y,a,34); }
+/* where the spear would bite, before he throws: a ring lights up, a face gets a small bracket */
+function drawAim(){ var h=G.aim; if(!h||G.phase!=='play')return; var pu=0.5+0.4*Math.sin(G.t*6);
+  ctx.globalAlpha=0.32; ctx.strokeStyle='#c6f090'; ctx.lineWidth=1.8; ctx.setLineDash([4,7]); ctx.beginPath(); ctx.moveTo(G.bx,G.by-6); ctx.lineTo(h.x,h.y); ctx.stroke(); ctx.setLineDash([]);
+  if(!h.surf){ ctx.globalAlpha=0.35+0.35*pu; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(h.x,h.y,26+4*pu,0,6.28); ctx.stroke(); }
+  else { ctx.save(); ctx.translate(h.x,h.y); ctx.rotate(Math.atan2(h.ny,h.nx)); ctx.globalAlpha=0.7+0.3*pu; ctx.lineWidth=5; ctx.strokeStyle='#1c2410'; ctx.beginPath(); ctx.moveTo(8,-13); ctx.lineTo(2,-13); ctx.lineTo(2,13); ctx.lineTo(8,13); ctx.stroke(); ctx.lineWidth=2.6; ctx.strokeStyle='#d8f7a4'; ctx.stroke(); ctx.restore(); }
+  ctx.globalAlpha=1; }
 function drawGhosts(){
   for(var i=0;i<G.ghosts.length;i++){ var gh=G.ghosts[i];
-    if(ART.ok){ spr('hero','dash',2,gh.x,gh.y+HH,HERO_S,gh.f,gh.life/0.22*0.45); continue; }
-    ctx.save(); ctx.translate(gh.x,gh.y); ctx.scale(gh.f,1); ctx.globalAlpha=gh.life/0.22*0.45;
+    if(ART.ok){ ctx.save(); ctx.translate(gh.x,gh.y); ctx.rotate(gh.r); spr('hero',gh.c[0],gh.c[1],0,HH,HERO_S,gh.f,gh.life/0.2*0.3); ctx.restore(); continue; }
+    ctx.save(); ctx.translate(gh.x,gh.y); ctx.scale(gh.f,1); ctx.globalAlpha=gh.life/0.2*0.3;
     ctx.fillStyle='#efe6d6'; ctx.beginPath(); ctx.ellipse(0,2,11,13,0,0,6.28); ctx.fill();
     ctx.beginPath(); ctx.arc(2,-11,9,0,6.28); ctx.fill();
     ctx.fillStyle='#c0392b'; roundRect(-6,-16,17,5,2); ctx.fill();
@@ -2246,20 +2519,33 @@ function heroSet(){
   if(G.phase==='clear') return ['clear',Math.floor(G.t*5)];
   if(G.dashT>0) return ['dash',Math.min(5,Math.floor((1-G.dashT/DASH_T)*6))];
   if(G.invuln>1.0 && G.hurtT>0) return ['hurt',Math.floor((1.4-G.invuln)*6)];
-  if(G.throwT>0) return ['vine_throw',Math.min(2,Math.floor((0.2-G.throwT)/0.2*3))];
+  if(G.back) return ['hurt',1];
+  if(G.bonkT>0.1&&!G.grip&&!G.rope.attached) return ['hurt',G.bonkT>0.28?0:1];
+  if(G.grip) return G.grip.t<0.1?['land',0]:['land',1];
+  /* vine_throw and jump_fall are painted with the feet cut off (2026-12-28): in the air only whole
+     bodies are used. Arm up, then both paws on the vine; a long drop sets his legs running. */
+  if(G.throwT>0.1) return ['clear',0];
+  if(G.spear&&!G.onGround) return ['swing',0];
   if(G.rope.attached) return ['swing',Math.floor(G.t*6)];
-  if(!G.onGround) return G.vy<0 ? ['jump_rise',G.vy<-300?0:1] : ['jump_fall',G.vy>500?1:0];
+  if(!G.onGround) return G.vy<0 ? ['jump_rise',G.vy<-300?0:1] : (G.vy<420?['run',2]:['run',Math.floor(G.t*20)]);
   if(G.landT>0) return ['land',G.landT>0.08?0:1];
   if(Math.abs(G.vx)>20) return ['run',Math.floor(G.t*14)];
   return ['idle',Math.floor(G.t*5)];
 }
-function drawBunny(){ var x=G.bx, y=G.by, f=G.facing;
+function drawBunny(){ var f=G.facing, g=G.grip, still=noMotion(), rot=still&&!g?0:G.rot, sq=still?0:G.sq, y0=HH;
+  if(g&&g.k==='ceil')f=-f;
+  if(G.flipT>0&&!G.rope.attached&&!g){ var u=1-G.flipT/0.5; rot+=G.flipD*6.283*u*(2-u); }
+  if(G.back&&!still)rot=(G.back.x1<G.back.x0?-1:1)*6.283*Math.min(1,G.back.t/G.back.d);
+  ctx.save(); ctx.translate(G.bx-(g&&g.k==='wall'?g.s*4:0),G.by+(g&&g.k==='ceil'&&g.t>GRIP_HOLD-0.7?Math.sin(G.t*50)*1.5:0));
+  if(G.onGround&&!G.rope.attached&&G.dashT<=0){ ctx.translate(0,HH); ctx.rotate(rot); ctx.scale(1-sq*0.75,1+sq); ctx.translate(0,-HH); }
+  else { ctx.rotate(rot); if(g)ctx.translate(0,HH); ctx.scale(1-sq*0.75,1+sq); if(g)ctx.translate(0,-HH); }
+  if(!G.rope.attached&&!G.spear)drawSpear(-f*9,HH-20,-Math.PI/2-f*0.55,30);   /* the spear rides on his back until it is thrown */
   if(ART.ok){ var hs=heroSet();
     if(G.invuln>0 && Math.floor(G.t*16)%2===0) ctx.globalAlpha=0.5;
-    if(PROG.sword) spr('sprites','sword_on_back',0,x-f*7,y+HH-6,0.40,f);
-    spr('hero',hs[0],hs[1],x,y+HH,HERO_S,f);
-    ctx.globalAlpha=1; return; }
-  ctx.save(); ctx.translate(x,y); ctx.scale(f,1);
+    if(PROG.sword) spr('sprites','sword_on_back',0,-f*7,HH-6,0.40,f);
+    spr('hero',hs[0],hs[1],0,y0,HERO_S,f);
+    ctx.globalAlpha=1; ctx.restore(); return; }
+  ctx.scale(f,1);
   if(G.dashT>0){ ctx.strokeStyle='rgba(243,235,220,.85)'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(10,-4); ctx.lineTo(34,-14); ctx.stroke(); ctx.beginPath(); ctx.moveTo(8,4); ctx.lineTo(30,10); ctx.stroke(); ctx.lineCap='butt'; }
   if(G.invuln>0 && Math.floor(G.t*16)%2===0)ctx.globalAlpha=0.5;
   var run=(Math.abs(G.vx)>20 && G.onGround)?Math.sin(G.t*16):0;
@@ -2290,7 +2576,8 @@ function drawHUD(){
   /* the HUD was set for dark skies; Part B brought noon and dawn: a scrim under the top lines keeps them readable */
   var hs=ctx.createLinearGradient(0,0,0,104); hs.addColorStop(0,'rgba(8,8,6,0.58)'); hs.addColorStop(0.72,'rgba(8,8,6,0.38)'); hs.addColorStop(1,'rgba(8,8,6,0)');
   ctx.fillStyle=hs; ctx.fillRect(0,0,VW,104);
-  ctx.textAlign='left'; ctx.fillStyle='#f3ebdc'; ctx.font='800 20px system-ui'; ctx.fillText('Dojo '+(G.li+1)+' / '+LEVELS+' · '+(G.lvl.name||''), 62, 30);
+  ctx.textAlign='left'; ctx.fillStyle='#f3ebdc'; ctx.font='800 20px system-ui'; ctx.fillText(G.room?G.lvl.name:'Dojo '+(G.li+1)+' / '+LEVELS+' · '+(G.lvl.name||''), 62, 30);
+  if(G.room){ ctx.font='800 15px system-ui'; ctx.fillStyle='#e8dcc8'; ctx.fillText('Reach the diamond any way you like', 62, 52); hudBtn(PAUSE,'‹'); return; }
   /* carrots + mice */
   ctx.font='800 17px system-ui'; ctx.fillStyle='#e08a2a';
   if(ART.ui.hud_carrot){ ctx.drawImage(ART.ui.hud_carrot,60,38,20,20); ctx.fillText(''+G.carrots, 84, 52); } else ctx.fillText('• '+G.carrots, 62, 52);
@@ -2301,9 +2588,9 @@ function drawHUD(){
   /* score */
   ctx.textAlign='right'; ctx.fillStyle='#c8a84b'; ctx.font='800 16px system-ui'; ctx.fillText('score '+G.score, VW-16, 52);
   /* the dojo's job, live (Part D) */
-  if(G.job&&G.phase==='play'){ var jn=jobNow(), jt=(jn.done?'✓ job: ':'job: ')+jn.line; ctx.textAlign='left'; ctx.font='800 13px system-ui';
-    ctx.fillStyle='rgba(16,12,10,0.55)'; roundRect(56,62,ctx.measureText(jt).width+12,18,9); ctx.fill();
-    ctx.fillStyle=jn.done?'#c6f090':(jn.lost?'#cfc4a8':'#ffe9a8'); ctx.fillText(jt, 62, 75); }
+  if(G.job&&G.phase==='play'){ var jn=jobNow(), jt=(jn.done?'✓ job: ':'job: ')+jn.line; ctx.textAlign='left'; ctx.font='800 15px system-ui';
+    ctx.fillStyle='rgba(16,12,10,0.55)'; roundRect(54,64,ctx.measureText(jt).width+16,24,12); ctx.fill();
+    ctx.fillStyle=jn.done?'#c6f090':(jn.lost?'#cfc4a8':'#ffe9a8'); ctx.fillText(jt, 62, 81); }
   /* pause button */
   hudBtn(PAUSE,'‹');
   if(ART.ui.hud_pause){ ctx.fillStyle='rgba(20,15,12,0.72)'; roundRect(PAUSE.x,PAUSE.y,PAUSE.w,PAUSE.h,10); ctx.fill(); ctx.drawImage(ART.ui.hud_pause,PAUSE.x+8,PAUSE.y+6,28,28); }
@@ -2312,7 +2599,7 @@ function drawHeart(x,y,full){
   if(ART.ok && sprC('sprites',full?'heart_full':'heart_empty',0,x,y,0.42,1)) return;
   ctx.save(); ctx.translate(x,y); ctx.fillStyle=full?'#e05666':'#3a2b2b';
   ctx.beginPath(); ctx.arc(-3,-1,3.2,0,6.28); ctx.arc(3,-1,3.2,0,6.28); ctx.moveTo(-6,0.5); ctx.lineTo(0,7); ctx.lineTo(6,0.5); ctx.closePath(); ctx.fill(); ctx.restore(); }
-/* 2026-09-05, Stephen, playing dojo 6 on his phone: "the screen needs scooted up just a
+/* 2026-09-05, the owner, playing dojo 6 on his phone: "the screen needs scooted up just a
    little so the buttons aren't blocking the screen. Right now my thumbs have to block the
    rabbit because of where the buttons are." The floor is rows 22 and 23 (y 880 to 960) and
    the pads start at y 836, so the ronin ran at thumb height. The world is DRAWN 110px higher
@@ -2322,12 +2609,21 @@ function drawHeart(x,y,full){
 var VSHIFT=110;   /* kept for the procedural silhouettes */
 var ZOOM=1.2, GROUND_Y=650;           /* 2026-10-22: the world is drawn 1.2x with the floor (row 22) at screen y 650, above the thumbs */
 function viewY(){ return 22*T*ZOOM-GROUND_Y; }
-var PAUSE={x:8,y:10,w:44,h:40};
+var PAUSE={x:6,y:6,w:52,h:50};
+/* the stage takes any size now: upright 540 wide and as tall as the phone, on its side 540 high and as wide */
+function placePads(){ BJUMP.x=VW-118; BJUMP.y=VH-124; BROPE.x=VW-118; BROPE.y=VH-232; BDASH.x=VW-226; BDASH.y=VH-118; BLEFT.y=BRIGHT.y=VH-118; }
+window.FLEET_TALL=function(h,w){ w=w||540; if(w!==VW||h!==VH){ VW=w; VH=h; placePads(); fitCanvas(); }
+  cv.style.width=VW+'px'; cv.style.height=VH+'px'; if(G&&G.lvl){ if(G.phase!=='edit')updateCam(0,true); render(); } };
 var BLEFT={x:22,y:VH-118,w:92,h:96};
 var BRIGHT={x:124,y:VH-118,w:92,h:96};
 var BJUMP={x:VW-118,y:VH-124,w:96,h:96};
 var BROPE={x:VW-118,y:VH-232,w:96,h:96};
-var BDASH={x:VW-226,y:VH-118,w:92,h:96};   /* 2026-09-03: the dash attack, Stephen's ask */
+var BDASH={x:VW-226,y:VH-118,w:92,h:96};   /* 2026-09-03: the dash attack, the owner's ask */
+/* a hint in its own dark pill, as wide as its words really are; right=true hangs it from its right edge */
+function pill(t,x,y,fs,al,right){ var L=typeof t==='string'?[t]:t, i, w=0, lh=fs+5; ctx.font='800 '+fs+'px system-ui';
+  for(i=0;i<L.length;i++)w=Math.max(w,ctx.measureText(L[i]).width); w+=24; var h=L.length*lh+10; if(right)x-=w/2; x=clamp(x,w/2+6,VW-w/2-6);
+  ctx.globalAlpha=al; ctx.fillStyle='rgba(20,15,12,0.88)'; roundRect(x-w/2,y-h/2,w,h,Math.min(13,h/2)); ctx.fill(); ctx.fillStyle='#ffe9a8'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(i=0;i<L.length;i++)ctx.fillText(L[i],x,y-h/2+5+lh*(i+0.5)); ctx.textBaseline='alphabetic'; ctx.globalAlpha=1; }
 function drawControls(){ if(G.phase!=='play'&&G.phase!=='clear')return;
   /* the stick: a faint ring where the thumb landed, a knob where it is now */
   var st=G.stick;
@@ -2336,32 +2632,29 @@ function drawControls(){ if(G.phase!=='play'&&G.phase!=='clear')return;
     ctx.globalAlpha=0.45; ctx.fillStyle=st.down?'#c8a84b':'#e8dcc8'; ctx.beginPath(); ctx.arc(kx,ky,22,0,6.28); ctx.fill(); ctx.globalAlpha=1; }
   /* the first three runs: a short lesson in where the hands go */
   if(G.tipT>0){ G.tipT-=1/60; var ta=Math.min(1,G.tipT); ctx.globalAlpha=0.85*ta;
-    ctx.fillStyle='rgba(20,15,12,0.85)'; roundRect(VW*0.25-96,VH-250,192,52,12); ctx.fill(); ctx.fillStyle='#ffe9a8'; ctx.font='800 14px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('slide a thumb here to move',VW*0.25,VH-230); ctx.fillText('hold it down to drop',VW*0.25,VH-211);
-    ctx.globalAlpha=0.4*ta; ctx.strokeStyle='#e8dcc8'; ctx.lineWidth=2; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.arc(VW*0.25,VH-120,STICK_FULL,0,6.28); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha=0.85*ta; ctx.fillStyle='rgba(20,15,12,0.85)'; roundRect(VW-230,VH-290,220,30,10); ctx.fill(); ctx.fillStyle='#ffe9a8'; ctx.fillText('VINE · JUMP · DASH live here',VW-120,VH-275);
+    var wide=VW>VH, tx=VW*0.25, a1=0.9*ta;
+    if(wide)pill('slide a thumb here to move, hold it down to drop',tx,VH-24,14,a1);
+    else pill(['slide a thumb here to move','hold it down to drop'],tx,VH-222,14,a1);
+    ctx.globalAlpha=0.4*ta; ctx.strokeStyle='#e8dcc8'; ctx.lineWidth=2; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.arc(tx,VH-120,STICK_FULL,0,6.28); ctx.stroke(); ctx.setLineDash([]);
+    pill('VINE, JUMP and DASH live here',VW-10,BROPE.y-24,14,a1,true);
     ctx.textBaseline='alphabetic'; ctx.globalAlpha=1; }
   padBtn(BJUMP,'JUMP', G.held.jump, '#3f6b34', 'btn_jump');
   /* the VINE gets a real button (2026-08-21 rebuild). Field press still works. */
   padBtn(BROPE,'VINE', G.held.rope, '#2e4a2a', 'btn_vine');
-  if(!dashUnlocked()){
-    /* the DASH slot is reserved from dojo 1 (Astra RR03): a locked button where it will live */
-    ctx.globalAlpha=0.35; padBtn(BDASH,'DASH', false, '#2a2320', 'btn_dash'); ctx.globalAlpha=0.8;
-    ctx.fillStyle='#e8dcc8'; ctx.font='800 13px system-ui'; ctx.textAlign='center'; ctx.fillText('🔒 dojo 3', BDASH.x+BDASH.w/2, BDASH.y-6); ctx.globalAlpha=1;
-  } else {
-    var ready=G.dashCd<=0;
+  {
+    var ready=G.dashCd<=0&&(G.dashN>0||G.rope.attached);
     padBtn(BDASH,'DASH', G.held.dash, ready?'#6b2f2a':'#2a2320', 'btn_dash');
-    if(!ready){ var cx=BDASH.x+BDASH.w/2, cy=BDASH.y+BDASH.h/2, k=1-G.dashCd/DASH_CD;
+    if(!ready){ var cx=BDASH.x+BDASH.w/2, cy=BDASH.y+BDASH.h/2, k=clamp(1-G.dashCd/DASH_CD,0,1);
       ctx.globalAlpha=0.9; ctx.strokeStyle='#c8a84b'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,BDASH.w/2-3,-Math.PI/2,-Math.PI/2+k*6.283); ctx.stroke(); ctx.globalAlpha=1; }
-    if(G.dashChain>1){ ctx.fillStyle='#e6cd6a'; ctx.font='800 13px system-ui'; ctx.textAlign='center'; ctx.fillText('x'+G.dashChain,BDASH.x+BDASH.w/2,BDASH.y-6); }
-    else if(PROG.dashUsed){ ctx.fillStyle=ready?'#c6f090':'#9a9178'; ctx.font='800 12px system-ui'; ctx.textAlign='center'; ctx.fillText(ready?'READY':'cooling', BDASH.x+BDASH.w/2, BDASH.y-6); }
-    else if(!PROG.dashUsed){ var px=BDASH.x+BDASH.w/2, py=BDASH.y-12; ctx.globalAlpha=0.7+0.3*Math.sin(G.t*5);
-      ctx.fillStyle='rgba(20,15,12,0.85)'; roundRect(px-40,py-11,80,22,11); ctx.fill();
-      ctx.fillStyle='#ffe9a8'; ctx.font='800 13px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('tap DASH',px,py); ctx.textBaseline='alphabetic'; ctx.globalAlpha=1; }
+    if(G.dashChain>1){ ctx.fillStyle='#e6cd6a'; ctx.font='800 15px system-ui'; ctx.textAlign='center'; ctx.fillText('x'+G.dashChain,BDASH.x+BDASH.w/2,BDASH.y-6); }
+    else if(PROG.dashUsed&&(PROG.dashCut||G.room||!hasSword())){ ctx.fillStyle=ready?'#c6f090':'#9a9178'; ctx.font='800 15px system-ui'; ctx.textAlign='center'; ctx.fillText(ready?'READY':(G.dashCd>0?'cooling':'land first'), BDASH.x+BDASH.w/2, BDASH.y-6); }
+    else if(!tutStep()){ var px=BDASH.x+BDASH.w/2, py=BDASH.y-12; ctx.globalAlpha=0.7+0.3*Math.sin(G.t*5);
+      if(G.tipT<=0)pill(PROG.dashUsed?'DASH cuts now':'tap DASH',px,py,15,ctx.globalAlpha); ctx.globalAlpha=1; }
   }
   drawTut();
   drawJobCard();
-  if(G.rope.attached){ ctx.globalAlpha=0.5+0.3*Math.sin(G.t*10); ctx.fillStyle='#e6cd6a'; ctx.font='700 13px system-ui'; ctx.textAlign='center'; ctx.fillText('drag to swing · release to fling', VW/2, VH-24); ctx.globalAlpha=1; ctx.textAlign='left'; }
+  if(G.rope.attached&&G.tipT<=0&&!tutStep()&&(ROOMN||!(PROG.tut&&PROG.tut.fling&&PROG.dashUsed)))pill('lean to swing, let go to fly',VW/2,VH-22,13,0.85);
+  ctx.textAlign='left';
 }
 function padBtn(b,label,active,tint,art){ var cx=b.x+b.w/2, cy=b.y+b.h/2, r=b.w/2;
   if(art && ART.ui[art]){ var ga=ctx.globalAlpha; ctx.globalAlpha=ga*(active?1:0.5); ctx.drawImage(ART.ui[art],cx-r,cy-r,r*2,r*2);
@@ -2372,7 +2665,9 @@ function padBtn(b,label,active,tint,art){ var cx=b.x+b.w/2, cy=b.y+b.h/2, r=b.w/
   ctx.globalAlpha=1; ctx.fillStyle='#f3ebdc'; ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font=(label.length>2?'800 18px system-ui':'800 34px system-ui'); ctx.fillText(label,cx,cy+1); ctx.textBaseline='alphabetic'; }
 function hudBtn(b,glyph){ ctx.fillStyle='rgba(20,15,12,0.72)'; roundRect(b.x,b.y,b.w,b.h,10); ctx.fill(); ctx.strokeStyle='rgba(200,168,75,0.5)'; ctx.lineWidth=1.5; roundRect(b.x,b.y,b.w,b.h,10); ctx.stroke(); ctx.fillStyle='#e8dcc8'; ctx.font='800 26px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(glyph,b.x+b.w/2,b.y+b.h/2+1); ctx.textBaseline='alphabetic'; }
-function drawClearBanner(){ ctx.fillStyle='rgba(10,12,8,0.55)'; ctx.fillRect(0,VH*0.28,VW,G.job?206:150);
+function drawClearBanner(){ if(G.room){ ctx.fillStyle='rgba(10,12,8,0.62)'; ctx.fillRect(0,VH*0.28,VW,96); ctx.textAlign='center'; ctx.fillStyle='#c8a84b'; ctx.font='800 30px system-ui'; ctx.fillText('Room crossed',VW/2,VH*0.28+44);
+    ctx.fillStyle='#e8dcc8'; ctx.font='700 16px system-ui'; ctx.fillText('Now the other one',VW/2,VH*0.28+74); ctx.textAlign='left'; return; }
+  ctx.fillStyle='rgba(10,12,8,0.55)'; ctx.fillRect(0,VH*0.28,VW,G.job?206:150);
   ctx.textAlign='center'; ctx.fillStyle='#c8a84b'; ctx.font='800 34px system-ui'; ctx.fillText('Dojo '+(G.li+1)+' cleared!', VW/2, VH*0.28+46);
   var st='', k; for(k=0;k<3;k++)st+=(k<(G.clearStars||1)?'★':'☆');
   ctx.fillStyle='#ffd77a'; ctx.font='800 30px system-ui'; ctx.fillText(st, VW/2, VH*0.28+84);
@@ -2415,41 +2710,41 @@ function tutStep(){ if(!G||G.li!==0||G.phase!=='play'||G.tipT>0)return null; var
   if(!t.jump)return 'jump'; if(!t.vine)return 'vine'; if(!t.fling)return 'fling'; return null; }
 function tutDone(k){ if(!PROG.tut)PROG.tut={}; if(PROG.tut[k])return; PROG.tut[k]=1; save(); }
 function drawTut(){ var st=tutStep(); if(!st)return;
-  var b=st==='jump'?BJUMP:BROPE, txt=st==='jump'?'tap JUMP':(st==='vine'?'hold VINE by a ring':'let go to fling');
-  if(st==='fling'&&!G.rope.attached){ txt='hold VINE by a ring'; }
+  var b=st==='jump'?BJUMP:BROPE, txt=st==='jump'?'tap JUMP':(st==='vine'?'hold VINE':'let go to fly');
+  if(st==='fling'&&!G.rope.attached){ txt='hold VINE'; }
   var px=b.x+b.w/2, py=b.y-14, pu=0.5+0.5*Math.sin(G.t*5);
   ctx.globalAlpha=0.55+0.35*pu; ctx.strokeStyle='#ffe9a8'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(b.x+b.w/2,b.y+b.h/2,b.w/2+6+4*pu,0,6.28); ctx.stroke();
   ctx.globalAlpha=0.92; ctx.fillStyle='rgba(20,15,12,0.88)'; ctx.font='800 14px system-ui'; var w=ctx.measureText(txt).width+26;
   roundRect(px-w/2,py-13,w,26,13); ctx.fill(); ctx.fillStyle='#ffe9a8'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,px,py); ctx.textBaseline='alphabetic'; ctx.globalAlpha=1; }
-/* 2026-10-23 (Stephen): no left and right pads. The left half of the screen is a FLOATING STICK:
+/* 2026-10-23 (the owner): no left and right pads. The left half of the screen is a FLOATING STICK:
    wherever the thumb lands is the centre; a small push moves slowly, a big push runs; hold it
    down to drop through a ledge. The right half keeps JUMP, VINE and DASH, and the open right
    field still throws the vine. */
 var STICK_DEAD=10, STICK_FULL=55, STICK_DOWN=44;
 function stickPoint(pts){ for(var i=0;i<pts.length;i++){ var p=pts[i]; if(p.x<VW*0.5 && p.y>70 && !inRect(p,PAUSE)) return p; } return null; }
 function applyPointers(pts){ if(!G)return;
-  var L=false,R=false,J=false,Ro=false,D=false,ropePt=null, sp=stickPoint(pts), st=G.stick;
+  var L=false,R=false,J=false,Ro=false,D=false,ropePt=null, sp=stickPoint(pts), st=G.stick; G.aimPt=null;
   if(sp){ if(!st.on){ st.on=true; st.ox=sp.x; st.oy=sp.y; if(G.tipT>0)G.tipT=Math.min(G.tipT,0.8); }
     var dx=sp.x-st.ox, dy=sp.y-st.oy;
     /* the centre follows a thumb that wanders, so the stick never pins far from it */
     if(dx>STICK_FULL+16){ st.ox=sp.x-STICK_FULL-16; dx=STICK_FULL+16; } else if(dx<-STICK_FULL-16){ st.ox=sp.x+STICK_FULL+16; dx=-STICK_FULL-16; }
     if(dy>STICK_DOWN+30){ st.oy=sp.y-STICK_DOWN-30; dy=STICK_DOWN+30; } else if(dy<-STICK_DOWN-30){ st.oy=sp.y+STICK_DOWN+30; dy=-STICK_DOWN-30; }
     var m=Math.max(0,Math.min(1,(Math.abs(dx)-STICK_DEAD)/(STICK_FULL-STICK_DEAD)));
-    st.axis=dx<0?-m:m; st.x=sp.x; st.y=sp.y; st.down=dy>STICK_DOWN && Math.abs(dx)<30;
+    st.axis=dx<0?-m:m; var my=clamp((Math.abs(dy)-STICK_DEAD)/(STICK_DOWN-STICK_DEAD),0,1); st.ay=dy<0?-my:my; st.x=sp.x; st.y=sp.y; st.down=dy>STICK_DOWN && Math.abs(dx)<30;
     if(st.axis<0)L=true; else if(st.axis>0)R=true; }
-  else { st.on=false; st.axis=0; st.down=false; }
+  else { st.on=false; st.axis=0; st.ay=0; st.down=false; }
   for(var i=0;i<pts.length;i++){ var p=pts[i];
     if(p===sp) continue;
     if(inCircle(p,BJUMP)){ J=true; continue; }
     if(inCircle(p,BROPE)){ Ro=true; continue; }
     if(dashUnlocked()&&inCircle(p,BDASH)){ D=true; continue; }
     if(inRect(p,PAUSE)) continue;
-    /* any touch on the open field also throws/holds the vine (Jessie),
-       and now there is a VINE button too (Stephen rebuild) */
+    /* any touch on the open field also throws/holds the vine,
+       and now there is a VINE button too (the owner rebuild) */
     Ro=true; ropePt=p;
   }
-  /* drag where you want to swing: the rope touch steers the pendulum */
-  if(Ro && ropePt && G.rope.attached){ if(ropePt.x < G.bx-14)L=true; else if(ropePt.x > G.bx+14)R=true; }
+  /* a touch on the open field is a place in the world: the spear flies at it, and dragging it leans the swing */
+  if(ropePt){ G.aimPt={ x:G.cam+ropePt.x/ZOOM, y:(ropePt.y+viewY())/ZOOM }; if(!sp&&G.rope.attached){ if(G.aimPt.x<G.bx-24)L=true; else if(G.aimPt.x>G.bx+24)R=true; } }
   G.held.left=L; G.held.right=R; G.held.jump=J; G.held.rope=Ro; G.held.dash=D;
 }
 function onDown(e){ if(curScreen!=='s-play')return; e.preventDefault(); ac();
@@ -2460,7 +2755,7 @@ function onDown(e){ if(curScreen!=='s-play')return; e.preventDefault(); ac();
 }
 /* 2026-10-22 (Astra RR06): the top left button pauses; the run is kept. Resume, retry the dojo, the map or the title. */
 function pauseGame(){ if(!G||curScreen!=='s-play')return; sfx('ui'); running=false; G.held={left:false,right:false,jump:false,rope:false,dash:false}; KEYS={};
-  $('pz-dojo').textContent='Dojo '+(G.li+1)+' of '+LEVELS+' · '+(G.lvl.name||'')+(G.cpName?' · rested at '+G.cpName:''); show('s-pause'); }
+  $('pz-dojo').textContent=G.room?G.lvl.name+' · test room':'Dojo '+(G.li+1)+' of '+LEVELS+' · '+(G.lvl.name||'')+(G.cpName?' · rested at '+G.cpName:''); show('s-pause'); }
 function resumeGame(){ if(!G)return; sfx('ui'); toPlay(); }
 tap('pz-resume',resumeGame);
 tap('pz-retry',function(){ if(!G)return; sfx('ui'); G.lives=maxLives(); startLevel(G.li,false); });
@@ -2471,7 +2766,7 @@ document.addEventListener('visibilitychange',function(){ if(document.hidden&&cur
 function onMove(e){ if(curScreen!=='s-play')return; e.preventDefault(); applyPointers(evList(e)); }
 function onUp(e){ if(curScreen!=='s-play')return; e.preventDefault();
   if(e.touches&&e.touches.length){ applyPointers(evList(e)); }
-  else if(G){ G.held.left=G.held.right=G.held.jump=G.held.rope=G.held.dash=false; G.stick.on=false; G.stick.axis=0; G.stick.down=false; }
+  else if(G){ G.held.left=G.held.right=G.held.jump=G.held.rope=G.held.dash=false; G.stick.on=false; G.stick.axis=0; G.stick.ay=0; G.stick.down=false; G.aimPt=null; }
 }
 cv.addEventListener('touchstart',onDown,{passive:false});
 cv.addEventListener('touchmove',onMove,{passive:false});
@@ -2492,7 +2787,7 @@ function syncKeys(){ if(!G)return;
   G.held.right = !!(KEYS['arrowright']||KEYS['d']);
   G.held.jump = !!(KEYS[' ']||KEYS['arrowup']||KEYS['w']);
   G.held.rope = !!(KEYS['shift']||KEYS['e']||KEYS['arrowdown']||KEYS['s']);
-  G.held.dash = !!(KEYS['k']||KEYS['x']||KEYS['f']);
+  G.held.dash = !!(KEYS['k']||KEYS['x']||KEYS['f']); G.held.up=!!KEYS['q']; G.held.down=!!KEYS['z'];
 }
 
 /* ---------- share ---------- */
@@ -2516,13 +2811,15 @@ function renderSelect(){
       var unlocked=li2<=(PROG.cleared||0);
       var stx='', k2; for(k2=0;k2<3;k2++)stx+=(k2<(PROG.stars[li2]||0)?'★':'☆');
       html+='<button class="dojocell'+(unlocked?'':' locked')+(li2===(PROG.cleared||0)?' next':'')+'" data-dojo="'+li2+'">'
-        +(li2+1)+'<span class="st">'+(unlocked?stx:'🔒')+'</span>'+(PROG.jobs[li2]?'<span class="jb" aria-label="job badge">✦</span>':'')+'</button>';
+        +(li2+1)+'<span class="st">'+(unlocked?stx:'locked')+'</span>'+(PROG.jobs[li2]?'<span class="jb" aria-label="job badge">✦</span>':'')+'</button>';
     }
     html+='</div></div>';
   }
+  html='<div class="testrooms"><div class="worldhead">Test rooms<small>no stars, no pay, just the spear</small></div><div class="dojogrid"><button class="dojocell" data-room="1">The long room</button><button class="dojocell" data-room="2">The tall room</button></div></div>'+html;
   $('select-worlds').innerHTML=html;
 }
 $('select-worlds').addEventListener('click',function(e){
+  var rb=e.target.closest?e.target.closest('button[data-room]'):null; if(rb){ sfx('ui'); openRoom(parseInt(rb.getAttribute('data-room'),10)); return; }
   var b=e.target.closest?e.target.closest('button[data-dojo]'):null; if(!b)return;
   var li3=parseInt(b.getAttribute('data-dojo'),10);
   if(!(li3>=0&&li3<LEVELS)||li3>(PROG.cleared||0))return;
@@ -2542,7 +2839,7 @@ function renderShop(){
       '<div style="flex:1"><div class="nm">'+it.nm+'</div><div class="ds">'+it.ds+'</div>'+
       '<div class="tier">'+pips+'</div></div>'+
       '<button data-buy="'+it.key+'" '+((maxed||PROG.bank<cost)?'disabled':'')+'>'+
-      (maxed?'MAXED':(cost+' 🥕'))+'</button></div>';
+      (maxed?'MAXED':(cost+' <small>carrots</small>'))+'</button></div>';
   }
   $('shop-items').innerHTML=html;
 }
@@ -2572,6 +2869,27 @@ function wireToggle(id,key){ var el=$(id); function paint(){ if(SET[key])el.clas
   function flip(e){ if(e)e.preventDefault(); SET[key]=!SET[key]; paint(); saveSet(); sfx('ui'); }
   var host=el.parentNode||el; host.addEventListener('click',flip);
   el.addEventListener('keydown',function(e){ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); flip(); } }); }
+function LWReel(o){ var on=false,i=0,tm=0;
+  function step(){ if(!on) return; var it=o.list[i]; if(!it){ stop(); if(o.done) o.done(); return; }
+    if(o.label) o.label((i+1)+" of "+o.list.length+": "+it[0]); try{ it[1](); }catch(e){} i++; tm=setTimeout(step,o.gap||1400); }
+  function stop(){ on=false; clearTimeout(tm); }
+  return { on:function(){ return on; }, stop:stop,
+    play:function(){ if(o.soundOn&&!o.soundOn()){ if(o.label) o.label("Sound is off. Switch it on first"); return false; } on=true; i=0; step(); return true; } }; }
+function LWFrameTime(o){ var on=!!o.on,el=null,n=0,sum=0,max=0,at=0,last=0;
+  function show(){ if(!el){ el=document.createElement("div"); el.setAttribute("aria-hidden","true");
+      el.style.cssText="position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);z-index:30;pointer-events:none;font:600 0.7rem system-ui,sans-serif;color:#fff6dc;background:rgba(20,30,10,.62);padding:3px 9px;border-radius:6px;white-space:nowrap;"+(o.css||"");
+      (o.parent||document.body).appendChild(el); } el.style.display=on?"block":"none"; n=0; sum=0; max=0; last=0; }
+  return { on:function(){ return on; }, set:function(v){ on=!!v; show(); },
+    tick:function(t){ if(!on) return; if(!el) show(); if(last){ var d=t-last; n++; sum+=d; if(d>max) max=d; } last=t;
+      if(t-at>1000&&n){ el.textContent=(sum/n).toFixed(1)+" ms a frame, worst "+max.toFixed(0); at=t; n=0; sum=0; max=0; } } }; }
+var FT=LWFrameTime({parent:$('stage'),css:'font-size:15px;top:var(--fty,104px);'});
+$('tg-ft').onclick=function(){ sfx('ui'); FT.set(!FT.on()); this.classList.toggle('on',FT.on()); this.setAttribute('aria-checked',String(FT.on())); };
+var REEL=LWReel({ gap:1200, soundOn:function(){ return SET.sound; }, label:function(t){ $('reel-now').textContent=t; },
+  done:function(){ $('b-reel').textContent='Play'; $('reel-now').textContent='that was all of them'; },
+  list:[['Jump','jump'],['Throw','throw'],['The spear bites','bite'],['A miss','bonk'],['Vine','rope'],['Let go','fling'],['Dash','dash'],['Grip a wall','stick'],['Hard landing','thud'],['Slash','slash'],['Hurt','hurt'],
+    ['Carrot','carrot'],['Mouse free','mouse'],['Toad','spit'],['Bounce pad','bounce'],['Cannon','cannon'],['Dojo cleared','clear'],['Shop','buy'],['Button','ui']].map(function(a){ return [a[0],function(){ sfx(a[1]); }]; }) });
+function reelStop(){ if(REEL.on())REEL.stop(); $('b-reel').textContent='Play'; }
+$('b-reel').onclick=function(){ if(REEL.on()){ reelStop(); $('reel-now').textContent='stopped'; } else if(REEL.play())$('b-reel').textContent='Stop'; };
 wireToggle('tg-sound','sound'); wireToggle('tg-haptic','haptic'); wireToggle('tg-story','story'); wireToggle('tg-motion','motion');
 $('buildstamp').textContent='Rabbit Ronin '+BUILD+' (formerly Rabbit Samurai)';
 renderShop();
@@ -2589,20 +2907,22 @@ function snap(){ if(!G)return null;
 /* ---------- DEV hook ---------- */
 if(TESTMODE){
   window.RB_DEV={
-    start:function(li){ startRun(); if(li)startLevel(li,false); return snap(); },
-    startLevel:function(li){ startLevel(li||0,false); return snap(); },
+    start:function(li){ ROOMN=0; startRun(); if(li)startLevel(li,false); return snap(); },
+    startLevel:function(li){ ROOMN=0; startLevel(li||0,false); return snap(); },
     state:function(){ return snap(); },
     /* the editor's format, round trip: handAll() swaps every dojo for its own generated level saved and loaded back */
     hand:{ to:function(li){ var h=HAND[li]; delete HAND[li]; var l=genLevel(li); if(h)HAND[li]=h; return toHand(l); }, from:fromHand, set:function(li,h){ if(h)HAND[li]=h; else delete HAND[li]; },
       all:function(){ for(var q=0;q<LEVELS;q++){ delete HAND[q]; HAND[q]=JSON.parse(JSON.stringify(toHand(genLevel(q)))); } return LEVELS; } },
     full:function(){ return G; },
+    heroAt:function(){ return { x:(G.bx-G.cam)*ZOOM, y:G.by*ZOOM-viewY(), z:ZOOM }; },
     alpha:function(){ return _ALPHA; },   /* the measured art margins (test builds) */
     job:function(){ return G?{ job:G.job, now:jobNow(), lost:G.lostLife, cut:G.hogsCut, best:G.swingBest, t:G.t, ok:G.jobOk, isNew:G.jobNew, bank:PROG.bank, badge:!!PROG.jobs[G.li] }:null; },
     renderMs:function(n){ n=n||60; var t0=performance.now(); for(var q=0;q<n;q++){ render(); ctx.getImageData(0,0,1,1); } return (performance.now()-t0)/n; },   /* the light's cost (Part B gate) */
     story:{ cards:storyCards, next:storyNext, prog:function(){ return PROG; }, set:SET, screen:function(){ return curScreen; },
       clear:function(){ levelClear(); return snap(); }, advance:function(){ advanceLevel(); return curScreen; } },
     input:function(keys){ if(!G)return null; keys=keys||{};
-      G.held.left=!!keys.left; G.held.right=!!keys.right; G.held.jump=!!keys.jump; G.held.rope=!!keys.rope; return snap(); },
+      G.held.left=!!keys.left; G.held.right=!!keys.right; G.held.jump=!!keys.jump; G.held.rope=!!keys.rope; G.held.dash=!!keys.dash; G.held.up=!!keys.up; G.held.down=!!keys.down; return snap(); },
+    room:function(n){ openRoom(n); return snap(); },
     step:function(dt){ step(dt||1/60); return snap(); },
     teleport:function(x,y){ if(!G)return null; G.bx=x; G.by=y; G.vx=0; G.vy=0; G.rope.attached=false; return snap(); },
     grapple:function(){ if(!G)return false; var ok=tryGrapple(); return { attached:G.rope.attached, ok:ok }; },
@@ -2676,6 +2996,7 @@ if(EDIT){
   var es=document.createElement('script'); es.src='editor.js?v='+BUILD; document.head.appendChild(es);
 }
 show('s-title');
+var rq=(/[?&]room=([12])/.exec(location.search)||[])[1]; if(rq)openRoom(+rq);
 })();
 </script>
 <script>/* shared arcade exit (2026-07-28): 30 satellites had no way back to the
