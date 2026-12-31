@@ -206,7 +206,7 @@
     try { p = (typeof raw === 'string') ? JSON.parse(raw) : raw; } catch (e) { p = null; }
     if (!(p instanceof Array)) return out;
     for (i = 0; i < p.length && out.length < SHELF_MAX; i++) {
-      if (typeof p[i] === 'string' && /^[0-9a-f]{64}$/.test(p[i]) && !seen[p[i]]) {
+      if (typeof p[i] === 'string' && /^[0-9a-fz][0-9a-f]{63}$/.test(p[i]) && !seen[p[i]]) {
         seen[p[i]] = 1; out.push(p[i]);
       }
     }
@@ -226,7 +226,7 @@
     try { p = (typeof raw === 'string') ? JSON.parse(raw) : raw; } catch (e) { p = null; }
     if (!isObj(p)) return out;
     for (k in p) {
-      if (!p.hasOwnProperty(k) || !/^[0-9a-f]{64}$/.test(k)) continue;
+      if (!p.hasOwnProperty(k) || !/^[0-9a-fz][0-9a-f]{63}$/.test(k)) continue;
       v = Number(p[k]);
       if (!isFinite(v) || v <= 0) continue;
       out[k] = Math.floor(v);
@@ -257,7 +257,7 @@
     try { p = (typeof raw === 'string') ? JSON.parse(raw) : raw; } catch (e) { p = null; }
     if (!isObj(p)) return out;
     for (k in p) {
-      if (!p.hasOwnProperty(k) || !/^[0-9a-f]{64}$/.test(k)) continue;
+      if (!p.hasOwnProperty(k) || !/^[0-9a-fz][0-9a-f]{63}$/.test(k)) continue;
       v = Number(p[k]);
       if (!isFinite(v) || v <= 0 || now - v > GONE_TTL) continue;
       out[k] = Math.floor(v);

@@ -1,0 +1,155 @@
+/* THE ATTIC, the paper and tin that lie on top of the drawn room. Light comes from the upper right, so every shadow falls left and down. */
+@font-face{font-family:'Attic Stencil';src:url('art/stencil.woff2') format('woff2');font-display:block}
+@font-face{font-family:'Attic Type';src:url('art/type.woff2') format('woff2');font-display:block}
+:root{--paper:#efe1c4;--ink:#2a1a12;--rust:#b4472e;--teal:#2f8c86;--plum:#24161c;--wood:#3b2417;
+ --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .55' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .34 -.08'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+html,body{overflow:hidden;background:var(--plum)}
+body{display:block;padding:0;font-family:'Attic Type','Courier New',monospace;color:var(--paper);background:var(--plum);background-image:none;touch-action:none}
+button{font-family:inherit;color:inherit}
+#stage{position:fixed;inset:0;z-index:0;touch-action:none;background:#1a1013}
+#curtain{position:fixed;inset:0;z-index:40;background:#160d11;pointer-events:none;transition:opacity .9s ease}
+#curtain.up{opacity:0}
+.hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ui{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
+body[data-view=room] #roomUI,body[data-view=crate] #crateUI,body[data-view=hold] #holdUI{opacity:1;visibility:visible;transition:opacity .3s .34s}
+.ui button{pointer-events:auto}
+/* a place in the room you can touch: nothing drawn but its paper label */
+.spot{position:absolute;left:0;top:0;background:none;border:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;min-width:48px;min-height:48px}
+.spot:focus-visible,.tag:focus-visible{outline:3px dashed var(--paper);outline-offset:2px}
+.lab{display:inline-block;white-space:nowrap;font-size:.74rem;line-height:1;letter-spacing:.02em;color:var(--ink);padding:6px 9px 5px;background:var(--grain),linear-gradient(200deg,#f6ead0,#dcc79f);border-radius:1px;box-shadow:-3px 4px 6px rgba(12,5,6,.55),inset 0 0 0 1px rgba(90,55,25,.18);transform:rotate(-1.6deg);transition:transform .09s}
+.lab b{font-weight:400;color:var(--rust)}
+.spot:active .lab{transform:rotate(-1.6deg) scale(.93)}
+#go .lab{font-size:.9rem;padding:9px 13px 7px;transform:rotate(1.2deg)}
+#go.call .lab{animation:nod 2.6s ease-in-out infinite}
+@keyframes nod{0%,72%,100%{transform:rotate(1.2deg) translateY(0)}80%{transform:rotate(-2deg) translateY(-7px)}88%{transform:rotate(2.6deg) translateY(1px)}94%{transform:rotate(.6deg) translateY(-2px)}}
+#dailyGo[disabled]{opacity:0;pointer-events:none}
+@media(orientation:landscape){#dailyGo .lab{position:relative;left:88px;top:-14px}}
+/* paper tags with a punched hole, tin buttons */
+.tag{position:relative;min-height:48px;padding:0 16px 0 30px;border:0;cursor:pointer;font-size:.82rem;line-height:1.05;color:var(--ink);background:radial-gradient(circle at 15px 50%,#2a1812 0 4px,#b08a58 4.4px 6.4px,transparent 7px),var(--grain),linear-gradient(200deg,#f3e6ca,#d4bd92);clip-path:polygon(11px 0,100% 0,100% 100%,11px 100%,0 76%,0 24%);transition:transform .06s}
+.tagw{filter:drop-shadow(-3px 5px 4px rgba(12,5,6,.6));display:inline-block}
+.tag:active,.tin:active{transform:scale(.94)}
+.tin{min-height:54px;padding:3px 22px 0;border:0;cursor:pointer;font-family:'Attic Stencil','Attic Type',monospace;font-size:1.12rem;letter-spacing:.05em;color:#fbe9c6;text-shadow:0 1px 0 #5a1d10;border-radius:5px;background:var(--grain),radial-gradient(circle at 10px 10px,#f0b48c 0 2px,transparent 3px),radial-gradient(circle at calc(100% - 10px) 10px,#f0b48c 0 2px,transparent 3px),radial-gradient(circle at 10px calc(100% - 10px),#6d2415 0 2px,transparent 3px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#6d2415 0 2px,transparent 3px),linear-gradient(205deg,#d6643f,#a33c25 55%,#842d1a);box-shadow:-4px 6px 9px rgba(12,5,6,.6),inset -2px 2px 1px rgba(255,214,160,.45),inset 2px -3px 2px rgba(60,12,6,.5);transition:transform .06s}
+.corner{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}
+/* over the open crate */
+#hint{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:12px;max-width:calc(100vw - 150px);text-align:right;font-size:.86rem;line-height:1.35;color:#f0dcb4;text-shadow:-1px 2px 3px #000,0 0 10px #1a0d08}
+#peek{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(372px,94vw);transform:translate(-50%,130%);transition:transform .22s cubic-bezier(.2,1.25,.4,1);display:flex;align-items:stretch;gap:10px}
+#peek.on{transform:translate(-50%,0)}
+#peekTag{flex:1;display:flex;flex-direction:column;justify-content:center;color:var(--ink);padding:8px 12px 6px;background:var(--grain),linear-gradient(200deg,#f6ead0,#dcc79f);box-shadow:-4px 6px 9px rgba(12,5,6,.6);transform:rotate(-.8deg);position:relative;font-size:1rem;line-height:1.2}
+#peekTag small{font-size:.78rem;color:#6b4a30}
+.stamp{position:absolute;right:-4px;top:-15px;transform:rotate(-7deg);font-family:'Attic Stencil';font-size:.76rem;letter-spacing:.05em;color:#fbe9c6;background:var(--rust);padding:5px 8px 3px;box-shadow:-2px 3px 4px rgba(12,5,6,.5)}
+/* the find in the hand: its paper */
+#card{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(388px,95vw);margin:0;transform:translateX(-50%);padding:0;background:none;border:0;border-radius:0;box-shadow:none;display:none;animation:none;text-align:left}
+#card.on{display:block}
+body[data-view=hold] #card.on{animation:rise .42s .12s cubic-bezier(.2,1.1,.4,1) backwards}
+@keyframes rise{from{transform:translateX(-50%) translateY(110%)}}
+.note{position:relative;padding:13px 16px 11px;color:var(--ink);background:var(--grain),linear-gradient(200deg,#f6ead0,#dac59b);box-shadow:-5px 8px 14px rgba(12,5,6,.65),inset 0 0 26px rgba(120,76,32,.22);transform:rotate(-.5deg)}
+.note .cls{font-size:.74rem;color:#7a4b2c;letter-spacing:.04em;text-transform:none;margin:0 0 3px;font-family:inherit}
+.note .nm{font-family:'Attic Type';font-size:1.18rem;line-height:1.15;color:var(--ink);margin:0}
+.note .sub{font-size:.82rem;color:#5a3c26;margin-top:3px;font-style:normal;font-family:inherit}
+.note .prov{font-size:.8rem;line-height:1.36;color:#5a3c26;margin:7px 0 0;padding:0;border:0;font-style:normal}
+.note .err{font-size:.8rem;color:#8c2f1b;margin-top:6px;background:none;border:0;padding:0}
+.note .gradeSlot{margin:21px 0 0;padding:0;min-height:0;border:0;background:none}
+.note .wear{font-size:.82rem;line-height:1.36;color:#3d2719;margin:8px 0 0;display:none;font-style:normal;text-align:left}
+.note .graded .wear{display:block}
+#gb{width:100%;min-height:48px;border:2px dashed #a07a4c;border-radius:3px;background:rgba(150,104,56,.13);color:#6b4326;font-size:.86rem;font-family:inherit;letter-spacing:0;cursor:pointer;animation:none;box-shadow:none}
+.graded #gb{display:none}
+.gradePlate{--a:#d9b35f;--b:#8f6a2a;--c:#3a230c;position:relative;display:none;align-items:center;justify-content:center;min-height:50px;width:auto;margin:14px 14px 0;padding:4px 20px 0;border:0;border-radius:3px;font-family:'Attic Stencil','Attic Type';font-size:1.36rem;letter-spacing:.08em;color:var(--c);text-shadow:0 1px 0 rgba(255,240,200,.5);
+ background:radial-gradient(circle at 9px 9px,#4a3312 0 2.4px,rgba(255,240,200,.6) 2.6px 3.3px,transparent 3.6px),radial-gradient(circle at calc(100% - 9px) 9px,#4a3312 0 2.4px,rgba(255,240,200,.6) 2.6px 3.3px,transparent 3.6px),var(--grain),linear-gradient(196deg,#fff0c0 0,var(--a) 16%,var(--b) 62%,var(--a) 100%);box-shadow:-4px 7px 9px rgba(40,18,8,.55),inset -1px 1px 0 rgba(255,246,214,.8),inset 1px -2px 1px rgba(70,40,10,.55)}
+.gradePlate::before,.gradePlate::after{content:"";position:absolute;top:-18px;width:5px;height:24px;background:radial-gradient(ellipse 2.4px 3.8px at 50% 50%,transparent 52%,#6d4e20 60% 88%,transparent 96%) 0 0/5px 6px}
+.gradePlate::before{left:7px}.gradePlate::after{right:7px}
+.graded .gradePlate{display:flex}
+.gradePlate.drop{transform-origin:50% -24px;animation:swing 1.15s cubic-bezier(.3,.7,.4,1) both}
+@keyframes swing{0%{transform:perspective(420px) rotateX(-104deg)}26%{transform:perspective(420px) rotateX(34deg)}46%{transform:perspective(420px) rotateX(-19deg)}66%{transform:perspective(420px) rotateX(10deg)}84%{transform:perspective(420px) rotateX(-4deg)}100%{transform:none}}
+.gradePlate.p0{--a:#9a6a4a;--b:#5e3420;--c:#24120a}.gradePlate.p1{--a:#a9a090;--b:#6b6357;--c:#241e18}.gradePlate.p2{--a:#c0a066;--b:#7d6234}.gradePlate.p4{--a:#ecc768;--b:#a87a28}.gradePlate.p5{--a:#ffdc7c;--b:#c08e2c}
+.gradePlate.g-sealed{--a:#d6573a;--b:#8f2b18;--c:#ffe9ae;text-shadow:0 1px 1px #4a1208;color:#ffe9ae;font-size:1.24rem;border:0;animation-name:swing}
+.sealNote{margin:9px 0 0;text-align:center;font-family:'Attic Stencil';font-size:1rem;letter-spacing:.06em;color:var(--rust);background:none;border:0;padding:0}
+.sealNote span{display:block;font-family:'Attic Type';font-size:.8rem;letter-spacing:0;color:#5a3c26;margin-top:2px;font-style:normal}
+.acts{display:flex;gap:9px;margin-top:11px;align-items:stretch}
+.acts .tin{flex:1.5}.acts .tagw{flex:1}.acts .tag{width:100%;height:100%;padding:0 6px 0 24px;font-size:.78rem}
+#card.sealedhit{animation:none}
+/* the long shelf: paper tabs along the top, the finds themselves are drawn */
+#shelfSheet{position:fixed;inset:0;z-index:6;display:none;background:none;background-image:linear-gradient(180deg,rgba(20,10,8,.72),rgba(20,10,8,0) 150px);pointer-events:none;overflow:hidden;padding:0}
+#shelfSheet.on{display:block;animation:fadein .3s .3s backwards}
+@keyframes fadein{from{opacity:0}}
+#shelfSheet button{pointer-events:auto}
+.shWrap{max-width:none;margin:0;padding:0;position:static}
+.shTop{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));margin:0;padding:0;background:none;border:0;display:block}
+.shTop h2{display:none}
+.shCount{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));max-width:min(250px,56vw);margin:0;padding:0;text-align:right;font-size:.78rem;line-height:1.35;color:#f0dcb4;text-shadow:-1px 2px 3px #000;font-family:inherit;letter-spacing:0;border:0;background:none}
+.shCount b{color:#ffcf84;font-weight:400}
+.shSort{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:9px;margin:0}
+.shSort button{min-height:48px;min-width:92px;padding:3px 12px 0;border:0;border-radius:2px;font-family:inherit;font-size:.78rem;letter-spacing:0;color:#5a3c26;background:var(--grain),linear-gradient(200deg,#cdb68c,#a88d62);box-shadow:-3px 5px 7px rgba(12,5,6,.6)}
+.shSort button.on{color:var(--ink);background:var(--grain),linear-gradient(200deg,#f8edd4,#e0cba2);transform:translateY(-5px)}
+.shGrid{position:absolute;inset:0;display:block;margin:0;padding:0;pointer-events:none}
+#shelfSheet .shCard{position:absolute;left:0;top:0;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:none;min-height:0;opacity:0;display:block}
+#shelfSheet .shCard:focus-visible{opacity:1;outline:3px dashed var(--paper)}
+.shEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(300px,80vw);padding:20px;font-size:.95rem;line-height:1.4;text-align:center;color:var(--ink);background:var(--grain),linear-gradient(200deg,#f6ead0,#dcc79f);box-shadow:-5px 8px 14px rgba(12,5,6,.65);border:0;font-style:normal}
+/* papers you pick up: the want list, the rules, a find's own card */
+.sheet,#howSheet,#fcSheet,#dustSheet{background:rgba(20,10,12,.80)!important;background-image:none!important}
+.sheetcard,.howcard{color:var(--ink);background:var(--grain),linear-gradient(200deg,#f6ead0,#dac59b)!important;border:0!important;border-radius:1px!important;box-shadow:-8px 14px 26px rgba(8,3,4,.7),inset 0 0 40px rgba(120,76,32,.25)!important;transform:rotate(-.6deg);font-family:'Attic Type'!important}
+.sheet.on .sheetcard,#howSheet.on .howcard{animation:pick .34s cubic-bezier(.2,1.2,.4,1)}
+@keyframes pick{from{transform:rotate(-7deg) translateY(60px) scale(.9);opacity:0}}
+.sheetcard h2,.howcard h2,.howcard h3,.howcard .kick{font-family:'Attic Stencil'!important;color:var(--rust)!important;letter-spacing:.05em!important;border:0!important}
+.sheetcard h2,.howcard h2{font-size:1.5rem!important}.howcard h3{font-size:1rem!important}
+.sheetsub,.howcard p,.howcard li{color:#4a2f1e!important;font-size:.84rem!important;line-height:1.42!important;font-family:'Attic Type'!important}
+#dailySub{margin:12px 0;padding:10px 12px;border:2px solid var(--rust);font-size:.82rem;line-height:1.4;color:#4a2f1e;transform:rotate(.4deg)}
+#dailySub b{color:var(--rust);font-weight:400}
+.paperbtns{display:flex;gap:10px;margin-top:12px}.paperbtns>*{flex:1}
+#wantClose,#howOpen,#howGo,#shelfClose,#dustDone{margin:0}
+@media(orientation:landscape){
+ #card{left:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:auto;top:50%;width:min(356px,44vw);transform:translateY(-50%);max-height:96vh}
+ @keyframes rise{from{opacity:0}}
+ body[data-view=hold] #card.on{animation:risel .42s .12s cubic-bezier(.2,1.1,.4,1) backwards}
+ .note{padding:10px 14px 9px}.note .nm{font-size:1.04rem}.note .prov,.note .wear,.note .sub{font-size:.75rem;line-height:1.28}.gradePlate{min-height:44px;font-size:1.16rem}.acts{margin-top:8px}
+ .shSort{left:auto;right:12px;bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));transform:none}.shCount{right:330px;top:14px;max-width:34vw}
+}
+@keyframes risel{from{transform:translateY(-50%) translateX(110%)}}
+@media(max-height:380px) and (orientation:landscape){.note .prov{display:none}}
+.nogl #fall{display:flex}
+#fall{display:none;position:absolute;inset:80px 12px 100px;flex-direction:column;justify-content:center;gap:16px;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){#go.call .lab,.gradePlate.drop,#card.on,.sheetcard,.howcard{animation:none!important}}
+.want{border:0!important;border-bottom:1px dashed rgba(110,70,35,.45)!important;background:none!important;color:#3d2719!important;padding:9px 2px!important;display:flex;align-items:center;gap:10px;font-size:.86rem;line-height:1.3;border-radius:0!important}
+.want .mark{flex:none;width:20px;height:20px;border:2px solid #7a4b2c;border-radius:2px;position:relative;color:transparent}
+.want .mark svg{position:absolute;left:-1px;top:-7px;width:26px;height:26px;overflow:visible}.want .mark path{fill:none;stroke:var(--rust);stroke-width:3.4;stroke-linecap:round}
+.want .txt{color:#3d2719!important;font-family:'Attic Type'!important}.want.got .txt{text-decoration:line-through;text-decoration-color:var(--rust);opacity:.7}
+
+/* a word from the room: a strip of paper that drops in at the top, clear of every button */
+#toast { top:calc(14px + env(safe-area-inset-top, 0px)); bottom:auto; max-width:min(78vw,430px); width:max-content; background:#efe1c4; border:0; border-radius:2px;
+  color:#3b2417; font:400 .84rem/1.4 'Attic Type',serif; padding:10px 16px 11px; box-shadow:0 7px 16px rgba(20,10,8,.55), inset 0 0 0 1px rgba(120,84,44,.35), inset 0 -10px 18px rgba(150,108,60,.18); transform:translateX(-50%) rotate(-.6deg); transition:opacity .22s; }
+body[data-view=room] #toast,body[data-view=crate] #toast,body[data-view=shelf] #toast{top:calc(66px + env(safe-area-inset-top,0px))}
+@media (orientation:landscape){body[data-view=room] #toast,body[data-view=crate] #toast{top:calc(6px + env(safe-area-inset-top,0px));padding:8px 14px 8px}}
+
+/* a find's own card: the same typed paper, two sides */
+.fcFace{background:var(--grain),linear-gradient(200deg,#f6ead0,#dac59b);border:0;border-radius:2px;color:var(--ink);box-shadow:-8px 14px 26px rgba(8,3,4,.7),inset 0 0 40px rgba(120,76,32,.25)}
+.fcFace *{font-family:'Attic Type',serif!important}.fcFace svg *{font-family:inherit}
+.fcFace,.fcFace b,.fcFace div,.fcFace span{color:var(--ink)}
+.fcProv{color:#4a2f1e!important;border-left:3px solid var(--rust);font-style:normal;font-size:.86rem}
+.fcMeta,.fcRow .k,.fcHead .s,.fcHash,.fcMark,.fcMark span{font-size:.72rem;letter-spacing:.03em;color:#6b4a30!important}
+.fcHead .s{color:var(--rust)!important}.fcHead .t{font-size:1.05rem}
+.fcRow{border-top:1px dashed rgba(110,70,35,.45);font-size:.84rem}.fcRow .v{color:#3d2719!important}
+.fcMark{border-top:1px dashed rgba(110,70,35,.45);color:var(--rust)!important}
+.fcFlipHint{color:#efe1c4;font-size:.78rem;letter-spacing:.02em;margin:12px 0}
+.fcBtns button,.fcBtns button.warn{border:0;border-radius:2px;color:var(--ink);background:var(--grain),linear-gradient(200deg,#f1e2bf,#cdb582);box-shadow:-4px 7px 9px rgba(12,5,6,.5);font-size:.84rem;letter-spacing:.02em}
+.fcBtns button:active{background:#d2bb8a;transform:translateY(2px)}
+#fcSave,#fcWipe{background:var(--grain),linear-gradient(200deg,#cd5a3c,#96351f)!important;color:#fff0d6!important;font-family:'Attic Stencil'!important;font-size:1rem!important;letter-spacing:.06em!important}
+
+/* dust off: an open box, its boards round the scrubbing */
+.dustcard{background:var(--grain),repeating-linear-gradient(90deg,rgba(40,20,10,.32) 0 2px,transparent 2px 88px),linear-gradient(200deg,#a86f3a,#6e4322);border:0;border-radius:3px;box-shadow:-10px 18px 34px rgba(8,3,4,.8),inset 0 2px 0 rgba(255,214,150,.35),inset 0 -8px 20px rgba(30,12,6,.5)}
+.dusthead b{font-family:'Attic Stencil';font-weight:400;font-size:1.3rem;color:#2c170c;letter-spacing:.06em;text-shadow:0 1px 0 rgba(255,214,150,.35)}
+.dusthead .t{font-family:'Attic Type';font-size:.92rem;color:var(--ink);background:var(--grain),#efe1c4;padding:7px 10px 5px;border-radius:1px;box-shadow:-2px 4px 6px rgba(12,5,6,.45);transform:rotate(.7deg)}
+#dustStage{border:0!important;border-radius:2px!important;box-shadow:inset 0 0 0 4px #3b2417,0 0 0 3px rgba(40,18,8,.7)}
+.dustfoot .msg{font-family:'Attic Type'!important;color:#fbeed2!important;font-size:.86rem!important;line-height:1.35;text-shadow:0 1px 2px rgba(20,8,4,.8)}
+.fcHead .t{color:var(--ink)!important}
+
+#card .wear .flaw,.note .wear .flaw,.wear .flaw{color:#8a4a22}
+.note .gradeSlot{margin-top:16px}
+/* the paper of a bundle says one line. Then the words arrive, one after another */
+.note.dusty{padding:15px 16px 14px}.note.dusty .nm{font-size:1.24rem}.note.dusty .gradeSlot{margin-top:11px}
+#peekTag{font-size:1.16rem;text-align:center}
+.note .stamp{right:10px;top:-13px}
+.note .cls{margin:3px 0 0}
+@keyframes told{from{opacity:0;transform:translateX(-9px)}}
+.staged .st1{animation:told .24s .06s ease-out backwards}.staged .st2{animation:told .24s .34s ease-out backwards}.staged .st3{animation:told .24s .56s ease-out backwards}.staged .st4{animation:told .26s .78s ease-out backwards}
+.staged .gradePlate{animation:none!important;visibility:hidden}.staged .st5,.staged .st6{visibility:hidden}
+.told .st5{animation:told .22s .12s ease-out backwards}.told .st6{animation:told .22s .2s ease-out backwards}
+@media(prefers-reduced-motion:reduce){.staged *,.told *{animation:none!important}}

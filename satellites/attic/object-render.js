@@ -791,7 +791,35 @@
     return g + wear(h, gr, bx, by, bw, bh, { kind: 'LUNCHBOX', sy: 40 });
   }
 
+  /* a thing nobody has wiped yet, for a phone without the lit scene: one bundle of
+     dust, the same for every kind, so the picture cannot give the find away */
+  function bundleSVG(h, size) {
+    var g = '', i, a, r, x, y, p = [], sd = parseInt(h.slice(40, 48), 16), rnd = function () { sd = (sd * 16807 + 11) % 2147483647; return sd / 2147483647; };
+    for (i = 0; i < 22; i++) { a = i / 22 * Math.PI * 2; r = 104 + rnd() * 13; p.push((150 + Math.cos(a) * r * 1.08).toFixed(1) + ' ' + (152 + Math.sin(a) * r * .94).toFixed(1)); }
+    g += '<defs><radialGradient id="bn" cx=".64" cy=".3" r=".8"><stop offset="0" stop-color="#c2b094"/><stop offset=".5" stop-color="#8b7c69"/><stop offset="1" stop-color="#3d3230"/></radialGradient></defs><rect width="300" height="300" fill="#24161c"/><path d="M' + p.join('L') + 'Z" fill="url(#bn)" stroke="#8b7c69" stroke-width="7" stroke-linejoin="round"/>';
+    for (i = 0; i < 90; i++) { a = rnd() * 6.283; r = Math.sqrt(rnd()) * 96; x = 150 + Math.cos(a) * r * 1.05; y = 150 + Math.sin(a) * r * .9; g += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (3 + rnd() * 13).toFixed(1) + '" ry="' + (2 + rnd() * 6).toFixed(1) + '" fill="' + (rnd() < .5 ? '#d8c8ab' : '#3d3230') + '" opacity="' + (.05 + rnd() * .13).toFixed(2) + '"/>'; }
+    for (i = 0; i < 9; i++) g += '<path d="M' + (60 + rnd() * 180).toFixed(0) + ' ' + (60 + rnd() * 180).toFixed(0) + 'q' + (rnd() * 80 - 40).toFixed(0) + ' ' + (rnd() * 60 - 30).toFixed(0) + ' ' + (rnd() * 120 - 60).toFixed(0) + ' ' + (rnd() * 40 - 20).toFixed(0) + '" fill="none" stroke="#eadcc0" stroke-width="1" opacity=".35"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="' + size + '" height="' + size + '">' + g + '</svg>';
+  }
+
   // ── dispatch ─────────────────────────────────────────────────────
+  /* the round kinds. A phone that can draw them gives a still of the thing itself;
+     one that cannot gets its outline, in its own colours, lit from the upper right */
+  function drawSolid(h, it) {
+    var B = root.ATTIC_BENCH, im = B && B.photo(h, it), P = ['#c0402c', '#d9a02c', '#2f8c86', '#e6d5ae', '#dd6f2c', '#35466f', '#d98293', '#8fae3c', '#74405f', '#6fa3b8', '#3a2f2c', '#4f7c46'], L = it.look;
+    if (im) return '<image href="' + im + '" x="0" y="0" width="300" height="300"/>';
+    var a = P[(L.col === undefined ? (L.c1 === undefined ? L.skin : L.c1) : L.col) % 12], b = P[(L.col2 === undefined ? (L.c2 === undefined ? (L.cart === undefined ? L.v1 + 3 : L.cart) : L.c2) : L.col2) % 12];
+    var S = {
+      KEYCHAIN: '<circle cx="150" cy="62" r="30" fill="none" stroke="#c9b48a" stroke-width="10"/><path d="M150 92V140" stroke="#c9b48a" stroke-width="9" stroke-dasharray="12 7"/><path d="M96 200Q92 142 150 140Q208 142 204 200Q202 262 150 264Q98 262 96 200Z" fill="A"/><path d="M118 214Q150 246 182 214L176 238Q150 256 124 238Z" fill="B"/>',
+      MASK: '<path d="M66 128Q70 36 150 34Q230 36 234 128Q238 206 192 250Q150 280 108 250Q62 206 66 128Z" fill="A"/><path d="M92 120Q118 96 138 124Q118 148 92 120ZM208 120Q182 96 162 124Q182 148 208 120ZM104 196Q150 232 196 196Q188 238 150 238Q112 238 104 196Z" fill="#24161c"/><path d="M150 128Q178 178 150 182Q122 178 150 128Z" fill="B"/>',
+      WINDUP: '<path d="M70 190Q64 92 150 88Q236 92 230 190Q226 226 150 228Q74 226 70 190Z" fill="A"/><path d="M96 226H138V256H84ZM162 226H204L216 256H162Z" fill="B"/><path d="M226 132H262M262 112V152" stroke="#c9b48a" stroke-width="13" stroke-linecap="round"/><circle cx="122" cy="142" r="13" fill="#efe1c4"/><circle cx="178" cy="142" r="13" fill="#efe1c4"/>',
+      FIGURE: '<circle cx="150" cy="58" r="32" fill="#d9a77c"/><path d="M104 96H196L208 176H188L182 122V172H118V122L112 176H92Z" fill="A"/><path d="M118 172H182L188 270H156V204H144V270H112Z" fill="B"/>',
+      CARTRIDGE: '<path d="M104 24H196V96H104Z" fill="B"/><path d="M82 84Q82 74 92 74H208Q218 74 218 84V268Q218 280 206 280H94Q82 280 82 268Z" fill="A"/><path d="M100 98H200V174H100Z" fill="#26332b"/><circle cx="184" cy="222" r="13" fill="B"/><path d="M106 214H138V230H106ZM114 206H130V238H114Z" fill="#24161c"/>',
+      PROP: '<path d="M84 236H216L226 262H74Z" fill="#7a4a28"/><path d="M150 40Q212 70 196 142Q184 190 164 236H136Q116 190 104 142Q88 70 150 40Z" fill="A"/><path d="M150 78Q176 104 164 142H136Q124 104 150 78Z" fill="B"/>'
+    }[it.cls];
+    return '<g>' + S.replace(/"A"/g, '"' + a + '"').replace(/"B"/g, '"' + b + '"') + '</g>';
+  }
+
   /* opts.dusty renders the UNREVEALED object: the thing itself, under
      grime, with every condition mark withheld. Two objects of the same
      class and era must be indistinguishable while dusty or the wipe is
@@ -800,6 +828,8 @@
     var it = A.hashToItem(h);
     h = it.hash;   // normalised, so a junk paste still renders
     var dusty = !!(opts && opts.dusty);
+    if (opts && opts.bundle) return { svg: bundleSVG(h, size), item: it };
+    if (it.look) return { svg: dusty ? bundleSVG(h, size).replace('<svg ', '<svg data-dusty="1" ') : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="' + size + '" height="' + size + '">' + drawSolid(h, it) + '</svg>', item: it };
     if (it.cls === 'RECORD') return S.renderSleeve(h, size, opts);
     var look = ERA_LOOK[it.era] || ERA_LOOK['1970s'];
     var gr = dusty ? '?' : it.grade, g;

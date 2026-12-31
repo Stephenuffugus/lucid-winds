@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E%F0%9F%93%A6%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2324161c'/%3E%3Cpath d='M5 11h22v16H5z' fill='%23b9793f'/%3E%3Cpath d='M4 8h24v5H4z' fill='%23e0a55e'/%3E%3Cpath d='M5 19h22' stroke='%233b2417' stroke-width='2'/%3E%3C/svg%3E">
 <title>The Attic · Sky Wolf Studio</title>
-<meta name="theme-color" content="#141110">
+<meta name="theme-color" content="#24161c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The Attic">
@@ -27,7 +27,7 @@
       radial-gradient(ellipse at 50% -10%, #2b2118 0%, rgba(43,33,24,0) 55%),
       repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 3px, rgba(255,255,255,0.015) 3px 6px);
     color:#e6d8bc;
-    font-family: Georgia, 'Times New Roman', serif;
+    font-family: 'Attic Type', 'Courier New', monospace;
     display:flex; flex-direction:column; align-items:center;
     padding:18px 14px calc(24px + env(safe-area-inset-bottom, 0px));
     min-height:100%;
@@ -78,17 +78,17 @@
     }
   }
   h1 { font-size:1.35rem; letter-spacing:0.14em; color:#d9a94e; text-align:center; font-weight:normal; }
-  h1 small { display:block; font-size:0.62rem; letter-spacing:0.3em; color:#8a7a5e; margin-top:4px; font-family:ui-monospace, monospace; }
+  h1 small { display:block; font-size:0.62rem; letter-spacing:0.3em; color:#8a7a5e; margin-top:4px; font-family:'Attic Type', 'Courier New', monospace; }
   .demo-note { font-size:0.7rem; color:#8a7a5e; text-align:center; margin:8px 0 14px; line-height:1.5; max-width:340px; }
 
   /* the economy bar: what you can spend, and what you are hunting */
   .topbar { width:100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin:2px 0 12px; }
   .tix { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 14px;
     background:#221b14; border:1px solid #4a3b26; border-radius:24px; color:#e8c977;
-    font-family:ui-monospace, monospace; font-size:0.78rem; letter-spacing:0.08em; }
+    font-family:'Attic Type', 'Courier New', monospace; font-size:0.78rem; letter-spacing:0.08em; }
   .tix b { font-size:1rem; color:#f0d68a; }
   .wantbtn { min-height:48px; padding:0 14px; background:#1c1610; border:1px solid #4a3b26;
-    border-radius:24px; color:#c4b294; font-family:ui-monospace, monospace; font-size:0.66rem;
+    border-radius:24px; color:#c4b294; font-family:'Attic Type', 'Courier New', monospace; font-size:0.66rem;
     letter-spacing:0.16em; cursor:pointer; }
   .wantbtn b { color:#d9a94e; }
   .wantbtn:active { background:#2a2016; }
@@ -100,7 +100,7 @@
   .backrow { width:100%; display:flex; justify-content:flex-start; margin:0 0 10px; }
   .backchip { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 16px;
     background:#1c1610; border:1px solid #4a3b26; border-radius:24px; color:#a8906a;
-    font-family:ui-monospace, monospace; font-size:0.62rem; letter-spacing:0.16em; cursor:pointer; }
+    font-family:'Attic Type', 'Courier New', monospace; font-size:0.62rem; letter-spacing:0.16em; cursor:pointer; }
   .backchip:active { background:#2a2016; color:#d9a94e; }
   #sndBtn { margin-left:auto; }
   #sndBtn.off { color:#5e5240; text-decoration:line-through; }
@@ -114,25 +114,24 @@
      sheet was fixed for exactly this on 2026-08-16 and the other two overlays
      were left behind. See the rule written out above #howSheet. */
   .sheet { position:fixed; inset:0; z-index:60; background:#0d0b0a; display:none;
-    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
     align-items:center; justify-content:center; padding:18px; }
   .sheet.on { display:flex; }
   .sheetcard { width:100%; max-width:420px; max-height:88vh; overflow-y:auto; background:#1e1811;
     border:1px solid #4a3b26; border-radius:12px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,0.6); }
-  .sheetcard h2 { font-size:0.72rem; font-family:ui-monospace, monospace; letter-spacing:0.3em;
+  .sheetcard h2 { font-size:0.72rem; font-family:'Attic Type', 'Courier New', monospace; letter-spacing:0.3em;
     color:#d9a94e; font-weight:normal; margin-bottom:4px; }
   .sheetsub { font-size:0.68rem; color:#8a7a5e; line-height:1.5; margin-bottom:12px; }
   .want { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid #2e2418;
     font-size:0.78rem; line-height:1.45; color:#d8c8a8; }
-  .want .mark { flex:none; width:22px; font-family:ui-monospace, monospace; color:#5e5240; }
+  .want .mark { flex:none; width:22px; font-family:'Attic Type', 'Courier New', monospace; color:#5e5240; }
   .want.got { color:#8a7a5e; }
   .want.got .mark { color:#7fb069; }
   .want.got .txt { text-decoration:line-through; }
   .closebtn { width:100%; min-height:48px; margin-top:14px; background:#2a2016; border:1px solid #4a3b26;
-    border-radius:9px; color:#e6d8bc; font-family:ui-monospace, monospace; font-size:0.7rem;
+    border-radius:9px; color:#e6d8bc; font-family:'Attic Type', 'Courier New', monospace; font-size:0.7rem;
     letter-spacing:0.2em; cursor:pointer; }
   .scrapbtn { width:100%; min-height:48px; margin-top:10px; background:#1c1610; border:1px solid #4a3b26;
-    border-radius:8px; color:#a8906a; font-family:ui-monospace, monospace; font-size:0.62rem;
+    border-radius:8px; color:#a8906a; font-family:'Attic Type', 'Courier New', monospace; font-size:0.62rem;
     letter-spacing:0.18em; cursor:pointer; }
   .scrapbtn:active { background:#2a2016; }
   #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:70; max-width:86%;
@@ -185,9 +184,9 @@
     animation:sealPulse 2.4s ease-out 2; }
   @keyframes sealPulse { 0%,100% { box-shadow:0 0 0 1px rgba(245,216,122,0.5), 0 0 30px rgba(245,216,122,0.14), 0 8px 30px rgba(0,0,0,0.55); }
     50% { box-shadow:0 0 0 1px rgba(245,216,122,0.9), 0 0 62px rgba(245,216,122,0.4), 0 8px 30px rgba(0,0,0,0.55); } }
-  .sealNote { margin-top:9px; text-align:center; font-family:ui-monospace, monospace;
+  .sealNote { margin-top:9px; text-align:center; font-family:'Attic Type', 'Courier New', monospace;
     font-size:0.64rem; letter-spacing:0.16em; color:#f0d68a; line-height:1.9; }
-  .sealNote span { display:block; font-family:Georgia, serif; letter-spacing:0;
+  .sealNote span { display:block; font-family:'Attic Type', 'Courier New', monospace; letter-spacing:0;
     font-size:0.78rem; color:#e6d8bc; }
   .fleck { position:fixed; width:7px; height:7px; border-radius:1px; background:#f5d87a;
     pointer-events:none; z-index:80; animation:fleck 1.5s cubic-bezier(0.15,0.7,0.4,1) forwards; }
@@ -197,14 +196,14 @@
   }
   /* .shCard.sealed is the glass case now, styled with the shelf */
 
-  .cls { font-family:ui-monospace, monospace; font-size:0.62rem; letter-spacing:0.28em; color:#d9a94e; }
+  .cls { font-family:'Attic Type', 'Courier New', monospace; font-size:0.62rem; letter-spacing:0.28em; color:#d9a94e; }
   .nm { font-size:1.15rem; line-height:1.25; margin:4px 0 2px; color:#f0e4c8; }
   .sub { font-size:0.82rem; color:#b8a888; font-style:italic; line-height:1.4; }
-  .meta { font-family:ui-monospace, monospace; font-size:0.68rem; color:#9a8a6e; margin-top:10px; line-height:1.7; }
+  .meta { font-family:'Attic Type', 'Courier New', monospace; font-size:0.68rem; color:#9a8a6e; margin-top:10px; line-height:1.7; }
   .prov { font-size:0.8rem; color:#c4b294; margin-top:10px; line-height:1.5; border-left:2px solid #4a3b26; padding-left:10px; }
   .err {
     margin-top:10px; padding:7px 10px; border:1px dashed #b4652f; border-radius:6px;
-    color:#e09a55; font-family:ui-monospace, monospace; font-size:0.68rem; line-height:1.5;
+    color:#e09a55; font-family:'Attic Type', 'Courier New', monospace; font-size:0.68rem; line-height:1.5;
   }
   .err b { letter-spacing:0.2em; }
 
@@ -216,13 +215,13 @@
   .gradeBtn {
     width:100%; min-height:52px; border:1px solid #4a3b26; border-radius:8px;
     background:linear-gradient(180deg, #33281c, #241b12);
-    color:#c8b898; font-family:ui-monospace, monospace; font-size:0.72rem;
+    color:#c8b898; font-family:'Attic Type', 'Courier New', monospace; font-size:0.72rem;
     letter-spacing:0.1em; cursor:pointer;
   }
   .gradePlate {
     display:none; width:100%; min-height:52px; border-radius:8px;
     align-items:center; justify-content:center; text-align:center;
-    font-family:ui-monospace, monospace; letter-spacing:0.2em; font-size:0.92rem;
+    font-family:'Attic Type', 'Courier New', monospace; letter-spacing:0.2em; font-size:0.92rem;
     border:1px solid; animation:plate 0.4s ease-out;
   }
   @keyframes plate { 0% { transform:scale(0.85); opacity:0; } 60% { transform:scale(1.05); } 100% { transform:none; opacity:1; } }
@@ -242,7 +241,7 @@
     background:linear-gradient(180deg, #d9a94e, #a87a2c); color:#171310;
     /* was 1.05rem / 0.18em, which wrapped RUMMAGE . 1 TICKET onto two lines
        on a 412px phone */
-    font-family:Georgia, serif; font-size:0.95rem; letter-spacing:0.08em;
+    font-family:'Attic Type', 'Courier New', monospace; font-size:0.95rem; letter-spacing:0.08em;
     box-shadow:0 4px 14px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.35);
   }
   .rummage:active { transform:translateY(1px); }
@@ -254,14 +253,14 @@
   .daily { width:100%; margin:0 0 12px; }
   .dailybtn { width:100%; min-height:56px; border-radius:10px; cursor:pointer;
     background:#221b14; border:1px solid #6a552c; color:#f0d68a;
-    font-family:Georgia, serif; font-size:0.98rem; letter-spacing:0.12em; }
+    font-family:'Attic Type', 'Courier New', monospace; font-size:0.98rem; letter-spacing:0.12em; }
   .dailybtn:active { background:#2f2417; }
   .dailybtn[disabled] { opacity:0.5; border-color:#3a2e1e; color:#a8906a; }
   .dailysub { font-size:0.7rem; color:#a8906a; text-align:center; margin-top:8px; line-height:1.6; }
   .dailysub b { color:#e8c977; font-weight:normal; }
 
   .shelf { width:100%; margin-top:14px; }
-  .shelf h2 { font-size:0.62rem; font-family:ui-monospace, monospace; letter-spacing:0.3em; color:#8a7a5e; margin-bottom:8px; font-weight:normal; }
+  .shelf h2 { font-size:0.62rem; font-family:'Attic Type', 'Courier New', monospace; letter-spacing:0.3em; color:#8a7a5e; margin-bottom:8px; font-weight:normal; }
   .shelfRow { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
   .shelfRow .slot {
     aspect-ratio:1; border:1px solid #3a2e1e; border-radius:6px; overflow:hidden;
@@ -271,15 +270,14 @@
   .shelfRow .slot svg { width:100%; height:100%; display:block; }
 
   .hashRow { width:100%; margin-top:16px; }
-  .hashRow label { font-size:0.62rem; font-family:ui-monospace, monospace; letter-spacing:0.3em; color:#8a7a5e; display:block; margin-bottom:6px; }
+  .hashRow label { font-size:0.62rem; font-family:'Attic Type', 'Courier New', monospace; letter-spacing:0.3em; color:#8a7a5e; display:block; margin-bottom:6px; }
   .hashRow input {
     width:100%; min-height:48px; background:#1c1610; border:1px solid #3a2e1e; border-radius:8px;
-    color:#c4b294; font-family:ui-monospace, monospace; font-size:0.7rem; padding:0 12px;
+    color:#c4b294; font-family:'Attic Type', 'Courier New', monospace; font-size:0.7rem; padding:0 12px;
   }
 
 /* ── DUST OFF: the second ticket source (plan section B2) ────────────────── */
 #dustSheet{ position:fixed; inset:0; z-index:60; display:none; background:#0d0b0a;
-  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
   align-items:center; justify-content:center; padding:16px }
 #dustSheet.on{ display:flex }
 .dustcard{ width:100%; max-width:520px; background:#191513; border:1px solid #3a322c; border-radius:14px;
@@ -337,13 +335,13 @@
 #shelfSheet.on{ display:block }
 .shWrap{ max-width:620px; margin:0 auto }
 .shTop{ display:flex; align-items:center; gap:10px; justify-content:space-between; margin-bottom:6px }
-.shTop h2{ font-family:ui-monospace, monospace; font-size:.72rem; letter-spacing:.28em;
+.shTop h2{ font-family:'Attic Type', 'Courier New', monospace; font-size:.72rem; letter-spacing:.28em;
   color:#d9a94e; font-weight:normal }
 .shCount{ font-size:.72rem; color:#8a7a5e; line-height:1.55; margin-bottom:12px }
 .shCount b{ color:#c4b294; font-weight:normal }
 .shSort{ display:flex; gap:8px; margin-bottom:14px }
 .shSort button{ flex:1; min-height:48px; background:#1c1610; border:1px solid #3a2e1e; border-radius:9px;
-  color:#a8906a; font-family:ui-monospace, monospace; font-size:.6rem; letter-spacing:.14em; cursor:pointer }
+  color:#a8906a; font-family:'Attic Type', 'Courier New', monospace; font-size:.6rem; letter-spacing:.14em; cursor:pointer }
 .shSort button.on{ background:#2f2417; border-color:#6a552c; color:#f0d68a }
 .shGrid{ display:grid; grid-template-columns:repeat(2, 1fr); column-gap:0; row-gap:30px }
 @media (min-width:620px){ .shGrid{ grid-template-columns:repeat(3, 1fr) } }
@@ -381,13 +379,13 @@
 .shName{ font-size:.74rem; line-height:1.3; color:#e6d8bc; min-height:2.6em; overflow:hidden;
   display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical }
 .shFoot{ display:flex; align-items:center; justify-content:space-between; gap:6px }
-.shChip{ font-family:ui-monospace, monospace; font-size:.54rem; letter-spacing:.14em;
+.shChip{ font-family:'Attic Type', 'Courier New', monospace; font-size:.54rem; letter-spacing:.14em;
   padding:4px 8px; border-radius:20px; border:1px solid #4a3b26; color:#a8906a; white-space:nowrap }
 .shChip.sealed{ color:#171310; border-color:#f5d87a; font-weight:bold;
   background:linear-gradient(100deg, #b8892e, #f5d87a 50%, #b8892e) }
-.shWhen{ font-family:ui-monospace, monospace; font-size:.6rem; color:#9a8a6e; white-space:nowrap }
+.shWhen{ font-family:'Attic Type', 'Courier New', monospace; font-size:.6rem; color:#9a8a6e; white-space:nowrap }
 .shMore{ width:100%; min-height:48px; margin-top:14px; background:#1c1610; border:1px solid #4a3b26;
-  border-radius:9px; color:#c4b294; font-family:ui-monospace, monospace; font-size:.64rem;
+  border-radius:9px; color:#c4b294; font-family:'Attic Type', 'Courier New', monospace; font-size:.64rem;
   letter-spacing:.18em; cursor:pointer }
 .shEmpty{ padding:34px 10px; text-align:center; color:#8a7a5e; font-size:.86rem; line-height:1.6 }
 
@@ -411,29 +409,29 @@
 #fcFront{ display:flex; flex-direction:column; min-height:560px; box-sizing:border-box }
 .fcFoot{ margin-top:auto; padding-top:14px }
 .fcProv{ font-size:.82rem; line-height:1.5; color:#c4b294; font-style:italic; border-left:2px solid #4a3b26; padding-left:10px }
-.fcMeta{ margin-top:10px; font-family:ui-monospace, monospace; font-size:.6rem; letter-spacing:.16em; color:#8a7a5e; text-transform:uppercase; line-height:1.6 }
+.fcMeta{ margin-top:10px; font-family:'Attic Type', 'Courier New', monospace; font-size:.6rem; letter-spacing:.16em; color:#8a7a5e; text-transform:uppercase; line-height:1.6 }
 .fcBack{ position:absolute; inset:0; transform:rotateY(180deg); overflow-y:auto }
-.fcFlipHint{ text-align:center; font-family:ui-monospace, monospace; font-size:.56rem;
+.fcFlipHint{ text-align:center; font-family:'Attic Type', 'Courier New', monospace; font-size:.56rem;
   letter-spacing:.2em; color:#9a8a6e; margin:2px 0 12px }
 .fcRow{ display:flex; gap:10px; padding:8px 0; border-top:1px solid #2e2418; font-size:.76rem; line-height:1.45 }
-.fcRow .k{ flex:none; width:96px; font-family:ui-monospace, monospace; font-size:.58rem;
+.fcRow .k{ flex:none; width:96px; font-family:'Attic Type', 'Courier New', monospace; font-size:.58rem;
   letter-spacing:.14em; color:#8a7a5e; padding-top:2px }
 .fcRow .v{ flex:1; color:#d8c8a8; word-break:break-word }
 .fcHead{ display:flex; gap:10px; align-items:center; margin-bottom:8px }
 .fcHead svg{ width:64px; height:64px; flex:none; border-radius:4px }
 .fcHead .t{ font-size:.92rem; line-height:1.2; color:#f0e4c8 }
-.fcHead .s{ font-family:ui-monospace, monospace; font-size:.58rem; letter-spacing:.16em; color:#d9a94e }
-.fcHash{ font-family:ui-monospace, monospace; font-size:.6rem; color:#9a8a6e; line-height:1.6;
+.fcHead .s{ font-family:'Attic Type', 'Courier New', monospace; font-size:.58rem; letter-spacing:.16em; color:#d9a94e }
+.fcHash{ font-family:'Attic Type', 'Courier New', monospace; font-size:.6rem; color:#9a8a6e; line-height:1.6;
   word-break:break-all }
 .fcBtns{ display:grid; grid-template-columns:1fr 1fr; gap:9px }
 .fcBtns button{ min-height:48px; background:#1c1610; border:1px solid #4a3b26; border-radius:9px;
-  color:#c4b294; font-family:ui-monospace, monospace; font-size:.62rem; letter-spacing:.16em; cursor:pointer }
+  color:#c4b294; font-family:'Attic Type', 'Courier New', monospace; font-size:.62rem; letter-spacing:.16em; cursor:pointer }
 .fcBtns button:active{ background:#2a2016 }
 .fcBtns button.wide{ grid-column:1 / -1 }
 .fcBtns button.warn{ color:#a8906a }
 .fcMark{ margin-top:26px; padding-top:16px; border-top:1px solid #2e2418; text-align:center;
-  font-family:ui-monospace, monospace; font-size:.6rem; letter-spacing:.28em; color:#d9a94e; line-height:2 }
-.fcMark span{ display:block; font-family:Georgia, serif; font-size:.74rem; letter-spacing:0;
+  font-family:'Attic Type', 'Courier New', monospace; font-size:.6rem; letter-spacing:.28em; color:#d9a94e; line-height:2 }
+.fcMark span{ display:block; font-family:'Attic Type', 'Courier New', monospace; font-size:.74rem; letter-spacing:0;
   color:#8a7a5e; line-height:1.5; margin-top:6px }
 
 /* ── rules, shown once per device before the first dig ─────────────────────
@@ -450,8 +448,7 @@
    under it is fully opaque with a blur behind that as belt and braces.
    Everything this sheet says is the teaching, so it has to be the easiest
    thing on screen to read. */
-#howSheet{ position:fixed; inset:0; z-index:70; display:none; background:#0d0b0a;
-  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); overflow-y:auto; padding:22px 16px }
+#howSheet{ position:fixed; inset:0; z-index:70; display:none; background:#0d0b0a; overflow-y:auto; padding:22px 16px }
 #howSheet.on{ display:block }
 .howcard{ max-width:470px; margin:0 auto; background:#191513; border:1px solid #3a322c;
   border-radius:14px; padding:20px 18px; box-shadow:0 20px 60px rgba(0,0,0,0.55) }
@@ -474,6 +471,7 @@
   #howGo{ margin-top:12px !important }
 }
 </style>
+<link rel="stylesheet" href="attic-look.css?v=20261231a">
 <!-- ⛔⛔ SWS EMBED PROTOCOL: announce ready on EVERY framed page, three times.
      The portal arms a black screen watchdog when it opens a game and rescues
      anything that never announces, so a silent page gets yanked mid play.
@@ -505,122 +503,45 @@
 <link rel="canonical" href="https://lucidwinds.com/satellites/attic/">
 <script src="/music-unlocks.js" defer></script>
 </head>
-<body>
-<!-- ⛔ SCENERY, NOT SURFACE. aria-hidden and pointer-events:none, and every
-     tone within a few points of the page ground so the cream body copy on top
-     of it stays the easiest thing to read. -->
-<div class="atticbg" aria-hidden="true">
-  <svg viewBox="0 0 420 900" preserveAspectRatio="xMidYMax slice" focusable="false">
-    <defs>
-      <linearGradient id="atBeam" x1="0.2" y1="0" x2="0.8" y2="1">
-        <stop offset="0" stop-color="#e8c977" stop-opacity="0.18"/>
-        <stop offset="0.55" stop-color="#e8c977" stop-opacity="0.09"/>
-        <stop offset="1" stop-color="#e8c977" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="atBulb" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stop-color="#f0d68a" stop-opacity="0.2"/>
-        <stop offset="1" stop-color="#f0d68a" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="420" height="900" fill="#171310"/>
-    <!-- the roof slope and its rafters -->
-    <path d="M0 0 L420 0 L420 74 L0 128 Z" fill="#2a2016"/>
-    <path d="M0 118 L420 64 L420 82 L0 136 Z" fill="#37291b"/>
-    <path d="M56 0 L84 0 L128 900 L96 900 Z" fill="#271e14"/>
-    <path d="M352 0 L378 0 L410 900 L382 900 Z" fill="#271e14"/>
-    <path d="M0 0 L420 0 L420 74 L0 128 Z" fill="none" stroke="#3d3021" stroke-width="2"/>
-    <!-- the round window, and the one shaft of light in the room -->
-    <!-- ⛔ THE WINDOW AND THE BULB BOTH SAT BEHIND BODY COPY. The bulb's glow
-         landed in the middle of the pitch paragraph and the window's cross bars
-         ran through WANT LIST. Both moved out to the margins and dimmed: art
-         behind text always wants to be further back than it feels like it
-         should be, and further OVER too. -->
-    <circle cx="368" cy="150" r="50" fill="#2b2412"/>
-    <circle cx="368" cy="150" r="42" fill="#3a3320" opacity="0.55"/>
-    <circle cx="368" cy="150" r="50" fill="none" stroke="#4a3d2a" stroke-width="5"/>
-    <path d="M368 100 L368 200 M318 150 L418 150" stroke="#4a3d2a" stroke-width="4"/>
-    <path d="M330 124 L410 124 L420 700 L150 790 Z" fill="url(#atBeam)"/>
-    <!-- the bulb on its flex, hard left, clear of the column of copy -->
-    <!-- ⛔ QUIETER, NOT MOVED. Moving the bulb out of the paragraph put a
-         filled trapezoid beside the BACK chip where it read as a stray UI icon,
-         because at this crop you see the shade and none of the ceiling it hangs
-         from. Both the shade and the window are outlines a shade off the page
-         ground now: present if you look for them, invisible if you are reading. -->
-    <path d="M42 0 L42 120" stroke="#241d14" stroke-width="2"/>
-    <path d="M26 120 L58 120 L51 142 L33 142 Z" fill="#2a2016" stroke="#4a3d2a" stroke-width="2"/>
-    <circle cx="42" cy="150" r="5" fill="#f0d68a" opacity="0.5"/>
-    <circle cx="42" cy="152" r="54" fill="url(#atBulb)"/>
-    <!-- the floor and what is stacked on it -->
-    <rect y="806" width="420" height="94" fill="#241b13"/>
-    <path d="M0 806 L420 806" stroke="#463826" stroke-width="3"/>
-    <path d="M0 836 L420 836 M0 868 L420 868" stroke="#2e2419" stroke-width="2"/>
-    <g fill="#2d2318">
-      <rect x="-14" y="676" width="132" height="130" rx="3"/>
-      <rect x="12" y="600" width="92" height="78" rx="3"/>
-      <rect x="288" y="700" width="146" height="106" rx="3"/>
-      <rect x="316" y="628" width="86" height="74" rx="3"/>
-      <rect x="150" y="742" width="120" height="64" rx="3"/>
-    </g>
-    <g fill="none" stroke="#463826" stroke-width="2">
-      <rect x="-14" y="676" width="132" height="130" rx="3"/>
-      <rect x="12" y="600" width="92" height="78" rx="3"/>
-      <rect x="288" y="700" width="146" height="106" rx="3"/>
-      <rect x="316" y="628" width="86" height="74" rx="3"/>
-      <rect x="150" y="742" width="120" height="64" rx="3"/>
-      <path d="M-14 720 L118 720 M12 638 L104 638 M288 748 L434 748 M150 772 L270 772"/>
-    </g>
-    <!-- a chair nobody has sat in for thirty years -->
-    <g stroke="#3d2f1f" stroke-width="5" fill="none">
-      <path d="M196 806 L196 700 L246 700 L246 806 M196 748 L246 748 M204 700 L204 664 L240 664 L240 700"/>
-    </g>
-  </svg>
-  <div class="motes" id="motes"></div>
+<body data-view="room">
+<div id="curtain"></div>
+<!-- THE ROOM. One drawn place fills the screen; every button lies over a thing in it, placed by placeRoomUI(). -->
+<canvas id="stage" aria-hidden="true"></canvas>
+<h1 class="hid">THE ATTIC</h1>
+<div class="ui" id="roomUI">
+  <button class="spot" id="shelfOpen" type="button" aria-label="The shelf"><span class="lab">THE SHELF <b id="shelfN">0</b></span></button>
+  <button class="spot" id="wantOpen" type="button" aria-label="The want list"><span class="lab">WANTED <b id="wantN">0/8</b></span></button>
+  <span class="spot" id="stubTag" style="pointer-events:none"><span class="lab"><b id="tixN">0</b> <span id="tixW">TICKETS</span></span></span>
+  <button class="spot" id="dustBtn" type="button" aria-label="Dust off old boxes for ticket stubs"><span class="lab">DUST OFF</span></button>
+  <button class="spot" id="dailyGo" type="button"><span class="lab" id="dailyLab">TODAY&rsquo;S FIND</span></button>
+  <button class="spot" id="sndBtn" type="button" aria-label="Sound on or off"><span class="lab" id="sndLab">SOUND ON</span></button>
+  <button class="spot" id="go" type="button" aria-label="Open the crate, one ticket"><span class="lab" id="goLab">OPEN IT &middot; 1 TICKET</span></button>
+  <div class="corner tagw"><button class="tag" id="swsBack" type="button" aria-label="Back to the arcade">ARCADE</button></div>
 </div>
-<div class="wrap">
-  <div class="backrow"><button class="backchip" id="swsBack" type="button" aria-label="Back to the arcade">&#8249; BACK TO THE ARCADE</button><button class="backchip" id="sndBtn" type="button" aria-label="Sound on or off">SOUND ON</button></div>
-  <h1>THE ATTIC<small>Sky Wolf Studio</small></h1>
-  <p class="demo-note">Every rummage turns up one object that has never existed before and never will again. Records, comics, tapes, carded toys, handheld games, lunchboxes, paperbacks, zines, board games and cereal boxes, each with its own era, its own wear, and its own story.</p>
-
-  <div class="topbar">
-    <span class="tix"><b id="tixN">0</b> tickets</span>
-    <button class="wantbtn" id="shelfOpen">THE SHELF <b id="shelfN">0</b></button>
-    <button class="wantbtn" id="wantOpen">WANT LIST <b id="wantN">0/8</b></button>
-  </div>
-
-  <div class="daily">
-    <button class="dailybtn" id="dailyGo" type="button">TODAY&rsquo;S FIND</button>
-    <div class="dailysub" id="dailySub"></div>
-  </div>
-
-  <div class="btnRow"><button class="rummage" id="go">RUMMAGE &middot; 1 TICKET</button><button class="dustbtn" id="dustBtn">DUST OFF</button></div>
-  <div class="brokenote" id="brokenote"></div>
-
-  <div class="card" id="card"></div>
-
-  <div class="shelf" id="shelfWrap" style="display:none">
-    <h2>THE SHELF (this session)</h2>
-    <div class="shelfRow" id="shelf"></div>
-  </div>
-
-  <div class="hashRow" id="hashRow" style="display:none">
-    <label for="hashIn">OR PASTE A 64-CHAR HASH (DETERMINISM CHECK)</label>
-    <input id="hashIn" placeholder="e.g. 8f3c9a..." spellcheck="false" autocomplete="off">
-  </div>
+<div class="hid" id="brokenote" role="status"></div>
+<div class="ui" id="crateUI">
+  <div class="corner tagw"><button class="tag" id="crateBack" type="button" aria-label="Back to the room">BACK</button></div>
+  <div id="hint">Move the lamp.<br>Pull one out.</div>
+  <div id="fall"></div>
+  <div id="peek"><div id="peekTag"></div><button class="tin" id="pullBtn" type="button">PULL IT OUT</button></div>
 </div>
+<div class="ui" id="holdUI"><div class="card" id="card"></div></div>
+<div class="hid" id="hashRow"><input id="hashIn" tabindex="-1" aria-hidden="true" autocomplete="off"></div>
 
 <div class="sheet" id="wantSheet">
   <div class="sheetcard">
     <h2>THE WANT LIST</h2>
     <div class="sheetsub">Eight things you are hunting. They are yours alone, and they do not change. Cross one off and the attic pays you three tickets.</div>
     <div id="wantRows"></div>
-    <button class="closebtn" id="wantClose">CLOSE</button>
+    <div id="dailySub"></div>
+    <div class="paperbtns"><button class="tin" id="wantClose">PIN IT BACK</button><div class="tagw"><button class="tag" id="howOpen" type="button" style="width:100%">HOW TO PLAY</button></div></div>
   </div>
 </div>
 
 <div id="shelfSheet"><div class="shWrap">
   <div class="shTop">
     <h2>THE SHELF</h2>
-    <button class="backchip" id="shelfClose" type="button">CLOSE</button>
+    <div class="tagw"><button class="tag" id="shelfClose" type="button">BACK</button></div>
   </div>
   <div class="shCount" id="shCount"></div>
   <div class="shSort">
@@ -629,7 +550,7 @@
     <button data-sort="type">TYPE</button>
   </div>
   <div class="shGrid" id="shGrid"></div>
-  <button class="shMore" id="shMore" style="display:none"></button>
+  
 </div></div>
 
 <div id="fcSheet"><div class="fcWrap">
@@ -654,7 +575,7 @@
   </div>
   <div class="dustfoot">
     <div class="msg" id="dustMsg">Scrub the grime off. Ticket stubs are buried in it.</div>
-    <button class="dustbtn" id="dustDone">DONE</button>
+    <button class="tin" id="dustDone">DONE</button>
   </div>
 </div></div>
 
@@ -664,30 +585,36 @@
   <h3>The goal</h3>
   <p>Rummage up one of one fake vintage records, comics, tapes, toys and handhelds, and pray for factory sealed. Ten kinds of thing are buried up here and each one wears in its own way. Everything you keep goes on the shelf, and eight grails on your Want List are yours alone.</p>
   <h3>How it plays</h3>
-  <p>A rummage costs one ticket, so a dig is a decision rather than a button you hold down. Five tickets arrive every day. A find in FINE or better pays one back, anything on your Want List pays three, and two things scrapped off the shelf make one more. When the tickets run dry, DUST OFF the old boxes and find some stubs.</p>
+  <p>One ticket opens the crate. Three things lie in the straw. Your finger is the lamp: look as long as you like, then pull one out. The lid falls on the other two. The lamp shows what kind of thing it is and how old, never what shape it is in. Five tickets arrive every day. A find in FINE or better pays one back, anything on your Want List pays three, and two things scrapped off the shelf make one more. When the tickets run dry, DUST OFF the old boxes and find some stubs.</p>
   <h3>The controls</h3>
   <ul>
     <li>TODAY&rsquo;S FIND is free, once a day, and it is the same object for everybody</li>
-    <li>RUMMAGE digs, and the condition is revealed last</li>
-    <li>DUST OFF opens the grime panel: drag across it to wipe</li>
+    <li>Rub the dust off with your finger. The condition comes last</li>
+    <li>DUST OFF, the feather duster, is where more ticket stubs hide</li>
     <li>Tap anything on the shelf to look at it again, or to scrap it</li>
-    <li>WANT LIST shows the eight things you are hunting</li>
+    <li>The paper on the beam shows the eight things you are hunting</li>
   </ul>
-  <button class="dustbtn go" id="howGo" style="width:100%;margin-top:20px">START DIGGING</button>
+  <button class="tin" id="howGo" style="width:100%;margin-top:14px">START DIGGING</button>
 </div></div>
 <div id="toast"></div>
 
-<script src="attic-engine.js?v=20260905g"></script>
-<script src="attic-econ.js?v=20260905g"></script>
-<script src="sleeve-render.js?v=20260905g"></script>
-<script src="object-render.js?v=20260905g"></script>
+<script src="attic-engine.js?v=20261231a"></script>
+<script src="attic-econ.js?v=20261231a"></script>
+<script src="sleeve-render.js?v=20261231a"></script>
+<script src="object-render.js?v=20261231a"></script>
+<script src="attic-crate.js?v=20261231a"></script>
+<script src="attic-gl.js?v=20261231a"></script>
+<script src="attic-things.js?v=20261231a"></script>
+<script src="attic-kinds.js?v=20261231a"></script>
+<script src="attic-bench.js?v=20261231a"></script>
+<script src="attic-scene.js?v=20261231a"></script>
 <script>
 (function () {
   'use strict';
   var E = window.ATTIC_ECON;
   var card = document.getElementById('card');
-  var shelf = document.getElementById('shelf');
-  var shelfWrap = document.getElementById('shelfWrap');
+  var CRATE = window.ATTIC_CRATE, SC = window.ATTIC_SCENE, GLOK = false, HELD = null, HELD_FROM = 'room', BOX = null;
+  function el(id) { return document.getElementById(id); }
 
   var SHELF_KEY = 'attic_shelf_v1', W_KEY = 'attic_wallet_v1', R_KEY = 'attic_revealed_v1';
   var F_KEY = 'attic_found_v1', G_KEY = 'attic_gone_v1';
@@ -748,10 +675,12 @@
   };
 
   function randHash() {
-    var b = new Uint8Array(32), s = '', i;
+    var b = new Uint8Array(33), s = '', i;
     (window.crypto || window.msCrypto).getRandomValues(b);
     for (i = 0; i < 32; i++) s += ('0' + b[i].toString(16)).slice(-2);
-    return s;
+    /* every second find is one of the round kinds, by its own mark and its own table.
+       A mark found before them reads as it always did */
+    return b[32] & 1 ? ATTIC.solid(s) : s;
   }
 
   /* ── THE WIPE ────────────────────────────────────────────────────────
@@ -820,6 +749,19 @@
       stub: function () { var t = ctx.currentTime; noise(0.05, 0.2, 'highpass', 2500, t); tone(1568, 0, 0.18, 'sine', 0.16, t + 0.02); tone(2093, 0, 0.22, 'sine', 0.1, t + 0.1); },
       scrap: function () { var t = ctx.currentTime; noise(0.3, 0.3, 'lowpass', 1200, t); noise(0.15, 0.2, 'lowpass', 700, t + 0.12); },
       want: function () { var t = ctx.currentTime; tone(1319, 0, 0.3, 'sine', 0.18, t); tone(1760, 0, 0.4, 'sine', 0.14, t + 0.14); },
+      creak: function () { var t = ctx.currentTime, i; for (i = 0; i < 9; i++) tone(150 + i * 17 + (i % 2) * 40, 120 + i * 15, 0.05, 'sawtooth', 0.05, t + i * 0.055 + (i % 3) * 0.012); noise(0.4, 0.1, 'bandpass', 700, t + 0.05); tone(95, 60, 0.18, 'sine', 0.3, t + 0.56); },
+      straw: function () { var t = ctx.currentTime, i; for (i = 0; i < 5; i++) noise(0.05, 0.16, 'highpass', 2600 + i * 300, t + i * 0.035); },
+      pull: function () { var t = ctx.currentTime, i; for (i = 0; i < 7; i++) noise(0.07, 0.2, 'highpass', 1800 + (i % 3) * 700, t + i * 0.04); tone(170, 320, 0.22, 'sine', 0.16, t + 0.04); },
+      lid: function () { var t = ctx.currentTime; tone(120, 48, 0.24, 'sine', 0.55, t); noise(0.12, 0.4, 'lowpass', 500, t); noise(0.3, 0.1, 'bandpass', 1500, t + 0.06); },
+      swing: function () { var t = ctx.currentTime, i; for (i = 0; i < 4; i++) tone(2300 - i * 190, 1900 - i * 160, 0.06, 'triangle', 0.09, t + i * 0.07); tone(520, 500, 0.4, 'triangle', 0.16, t + 0.26); tone(1390, 1370, 0.3, 'sine', 0.07, t + 0.26); },
+      set: function () { var t = ctx.currentTime; tone(210, 120, 0.09, 'sine', 0.34, t); noise(0.06, 0.2, 'lowpass', 900, t); },
+      clink: function () { var t = ctx.currentTime; tone(2100, 2060, 0.22, 'sine', 0.1, t); tone(3170, 3120, 0.15, 'sine', 0.05, t + 0.01); },
+      rattle: function () { var t = ctx.currentTime, i; for (i = 0; i < 6; i++) { noise(0.025, 0.3, 'bandpass', 1500 + (i % 2) * 900, t + i * 0.05); tone(420 + (i % 3) * 60, 300, 0.03, 'square', 0.05, t + i * 0.05); } },
+      squeak: function () { var t = ctx.currentTime; tone(520, 1180, 0.13, 'triangle', 0.2, t); tone(1040, 2300, 0.13, 'sine', 0.07, t); tone(1240, 560, 0.22, 'triangle', 0.17, t + 0.17); noise(0.2, 0.05, 'bandpass', 2400, t + 0.16); },
+      wind: function () { var t = ctx.currentTime, i, u = 0; for (i = 0; i < 34; i++) { u += 0.055 + i * i * 0.00009; noise(0.018, 0.2, 'bandpass', i % 2 ? 2600 : 3400, t + u); tone(i % 2 ? 880 : 760, 500, 0.02, 'square', 0.03, t + u); } },
+      hum: function () { var t = ctx.currentTime; tone(92, 138, 1.5, 'sine', 0.24, t + 0.15); tone(276, 414, 1.4, 'triangle', 0.06, t + 0.2); tone(1100, 1660, 0.9, 'sine', 0.025, t + 0.5); },
+      snap: function () { var t = ctx.currentTime; noise(0.03, 0.4, 'highpass', 2000, t); tone(340, 180, 0.06, 'square', 0.08, t); },
+      power: function () { var t = ctx.currentTime; noise(0.04, 0.4, 'bandpass', 1300, t + 0.22); tone(240, 120, 0.07, 'sine', 0.3, t + 0.22); tone(988, 0, 0.09, 'square', 0.06, t + 0.5); tone(1319, 0, 0.26, 'square', 0.06, t + 0.6); },
       flip: function () { noise(0.05, 0.3, 'highpass', 1800); tone(320, 200, 0.05, 'sine', 0.1); }
     };
     function play(name, arg) {
@@ -855,7 +797,7 @@
     SFX.play('wipe');
     var clean = ATTIC_OBJECT.renderItem(h, size).svg;
     if (!motion()) { slot.innerHTML = clean; return; }
-    var dusty = ATTIC_OBJECT.renderItem(h, size, { dusty: true }).svg;
+    var dusty = ATTIC_OBJECT.renderItem(h, size, { bundle: true }).svg;
     slot.innerHTML = '<div class="wipeBox"><div class="wClean">' + clean + '</div>'
       + '<div class="wDust"><div class="wDustArt">' + dusty + '</div><div class="cloth"></div></div></div>';
     var box = slot.querySelector('.wipeBox'), dust = slot.querySelector('.wDust'), i, d, a, r;
@@ -938,8 +880,10 @@
   var CLS_WORD = {}, CLS_PLURAL = {}, CLS_ORDER = {};
   (function () {
     var i, c;
-    for (i = 0; i < CLS_LIST.length; i++) {
-      c = CLS_LIST[i];
+    /* the want list draws from the first ten only, so nobody's list is dealt again */
+    var all = CLS_LIST.concat(ATTIC.SOLIDS);
+    for (i = 0; i < all.length; i++) {
+      c = all[i];
       CLS_WORD[c] = ATTIC.CLASS_WORD[c][0];
       CLS_PLURAL[c] = ATTIC.CLASS_WORD[c][1];
       CLS_ORDER[c] = i;
@@ -1038,7 +982,7 @@
     var box = document.getElementById('wantRows'), html = '', i;
     for (i = 0; i < GRAILS.length; i++) {
       var got = !!WAL.wants[GRAILS[i].id];
-      html += '<div class="want' + (got ? ' got' : '') + '"><span class="mark">' + (got ? '✓' : '·') +
+      html += '<div class="want' + (got ? ' got' : '') + '"><span class="mark">' + (got ? '<svg viewBox="0 0 24 24"><path d="M3 13c3 2 4 4 6 7C12 12 16 6 22 3"/></svg>' : '') +
         '</span><span class="txt">' + esc(GRAILS[i].txt) + '</span></div>';
     }
     box.innerHTML = html;
@@ -1046,10 +990,9 @@
   function paintWallet() {
     document.getElementById('tixN').textContent = WAL.tix;
     document.getElementById('wantN').textContent = wantsGot() + '/' + GRAILS.length;
-    var go = document.getElementById('go'), bn = document.getElementById('brokenote');
+    var bn = document.getElementById('brokenote');
     var dust = E.dustLeft(WAL, dayIndex());
     if (WAL.tix < E.RUMMAGE_COST) {
-      go.setAttribute('disabled', 'disabled');
       /* ⛔ never leave the player in a room with no door. Name every way out
          that is actually open right now, and if none is, say when one opens. */
       var outs = [];
@@ -1058,7 +1001,7 @@
       bn.textContent = outs.length
         ? 'Out of tickets. You can ' + outs.join(', or ') + '.'
         : 'Out of tickets, and the attic is wiped clean for today. ' + E.DAILY + ' more arrive tomorrow.';
-    } else { go.removeAttribute('disabled'); bn.textContent = ''; }
+    } else bn.textContent = '';
   }
 
   /* ── THE CARD ────────────────────────────────────────────────────────
@@ -1076,10 +1019,12 @@
      the highest grade index the player has ever pulled, and the shelf shows it. */
   /* was this the first FACTORY SEALED this player has EVER turned up? WAL.best
      is the highest grade index ever pulled, so ask BEFORE payReveal moves it. */
-  var LAST_FIRST_SEAL = false;
+  var LAST_FIRST_SEAL = false, WIPEAT = 0;
   function payForReveal(h, it) {
-    /* the sting lands when the cloth is done, which is when the plate appears */
-    setTimeout(function () { SFX.play(it.grade === 'FACTORY SEALED' ? 'sealed' : 'plate', it.grade); }, 900);
+    /* the sting lands with the plate. Counted from the last stroke, so on a slow phone, where the
+       plate itself comes late, the sound does not come later still */
+    var since = WIPEAT ? Date.now() - WIPEAT : 420; WIPEAT = 0;
+    setTimeout(function () { SFX.play(it.grade === 'FACTORY SEALED' ? 'sealed' : 'plate', it.grade); }, Math.max(40, Math.min(420, 900 - since)));
     if (revealed[h]) return 0;
     LAST_FIRST_SEAL = it.grade === 'FACTORY SEALED' && (WAL.best | 0) < E.gIdx('FACTORY SEALED');
     revealed[h] = 1; saveRevealed();
@@ -1100,106 +1045,188 @@
     return earned;
   }
 
-  function show(h) {
-    /* ⛔ A TOAST OUTLIVED THE CARD THAT EARNED IT. "A keeper. One ticket back."
-       was still on screen over a TRASHED item on the next card. A new object
-       clears whatever the last one said. */
+  /* ── THE THING IN YOUR HAND ──────────────────────────────────────────
+     The scene draws the find; this is its paper. Nothing on the paper tells
+     the condition before the dust is off: not the plate, not the wear, not
+     the words added to its name. */
+  function show(h, via) {
+    /* a new object clears whatever the last one said */
     toastClear();
     var it = ATTIC.hashToItem(h);
     h = it.hash;
-    var isRevealed = !!revealed[h];
-    var html = '<div class="art" id="artSlot">' + ATTIC_OBJECT.renderItem(h, 240, { dusty: !isRevealed }).svg + '</div>'
-      + '<div class="cls">' + esc(it.cls) + ' &middot; ' + esc(it.era) + '</div>'
-      + '<div class="nm" id="nmSlot">' + esc(it.name) + (isRevealed && it.revealSuffix ? esc(it.revealSuffix) : '') + '</div>'
-      + (it.sub ? '<div class="sub">' + esc(it.sub) + '</div>' : '')
-      + (it.sticker ? '<div class="sub">' + esc(it.sticker) + '</div>' : '')
-      + '<div class="prov">' + esc(it.provenance) + '</div>'
-      + (it.error ? '<div class="err"><b>FACTORY ERROR</b><br>' + esc(it.error) + '</div>' : '')
-      + '<div class="gradeSlot' + (isRevealed ? ' graded' : '') + '" id="gs">'
-      +   '<button class="gradeBtn" id="gb">WIPE OFF THE DUST &middot; CHECK CONDITION</button>'
-      +   '<div class="gradePlate" id="gp"></div>'
-      +   '<div class="wear" id="wearSlot">' + (isRevealed ? wearHTML(it) : '') + '</div>'
-      + '</div>'
-      + '<div class="meta">' + h.slice(0, 16) + '&hellip; &middot; ' + it.year + '</div>'
-      + '<button class="scrapbtn" id="scrap">SCRAP THIS</button>';
-    card.innerHTML = html;
+    var isRevealed = !!revealed[h], known = pulls.indexOf(h) >= 0;
+    HELD = h; if (via !== 'pull') HELD_FROM = SC.view() === 'shelf' ? 'shelf' : 'room'; else HELD_FROM = 'room';
+    card.innerHTML = isRevealed ? paperHTML(h, it) : dustyHTML(h);
     card.className = 'card on';
-
-    var gs = document.getElementById('gs'), gp = document.getElementById('gp');
-    function paintPlate() {
-      if (it.grade === 'FACTORY SEALED') {
-        gp.className = 'gradePlate g-sealed';
-        gp.textContent = '★ FACTORY SEALED ★';
-      } else {
-        var lk = GRADE_LOOK[it.grade] || GRADE_LOOK.GOOD;
-        gp.className = 'gradePlate';
-        gp.style.color = lk[0]; gp.style.borderColor = lk[0]; gp.style.background = lk[1];
-        gp.textContent = it.grade;
-      }
-    }
-    if (isRevealed) paintPlate();
-    document.getElementById('gb').onclick = function () {
-      wipeReveal(document.getElementById('artSlot'), h, 240);
-      paintPlate();
-      gs.className = 'gradeSlot graded';
-      if (it.revealSuffix) document.getElementById('nmSlot').textContent = it.name + it.revealSuffix;
-      document.getElementById('wearSlot').innerHTML = wearHTML(it);
-      payForReveal(h, it);
-      if (it.grade === 'FACTORY SEALED') {
-        card.className = 'card on sealedhit';
-        sealBurst(gp);
-        var note = document.createElement('div');
-        note.className = 'sealNote';
-        note.innerHTML = 'ONE IN 256<span>' + (LAST_FIRST_SEAL
-          ? 'The first one you have ever pulled. Nobody has opened this.'
-          : 'Nobody has opened this. Nobody ever will.') + '</span>';
-        gs.parentNode.insertBefore(note, gs.nextSibling);
-      }
-      /* the shelf thumb was staying dusty until the next dig, so a wiped find
-         still read as a to do on the strip right below it */
-      renderShelf();
-    };
-    /* ⛔ SCRAPPING PAYS LESS THAN A DIG COSTS. It used to pay the full ticket
-       straight back, which made a rummage free and the whole ticket economy
-       decoration: dig, scrap, repeat, forever. */
-    document.getElementById('scrap').onclick = function () {
-      scrapHash(h);
-      card.className = 'card';
-    };
-
-    if (pulls.indexOf(h) < 0) { pulls.unshift(h); saveShelf(); markFound(h); }
+    clearTimeout(STAGET); STAGED = null;
+    if (isRevealed) { paintPlate(el('gp'), it); wireKeys(h); }
+    else { el('gb').onclick = function () { if (GLOK) SC.blow(); else reveal(h); }; if (el('keep')) el('keep').onclick = keepIt; }
+    if (!known) { pulls.unshift(h); saveShelf(); markFound(h); }
+    if (via !== 'pull') SC.take(h, isRevealed); else SC.relayout();
+    if (!GLOK) setView('hold');
     renderShelf();
     reseatChip();
   }
+  /* before the dust is off nobody knows what it is, so the paper does not say.
+     One that was put away dusty can be put back dusty */
+  function dustyHTML(h) {
+    return '<div class="note dusty">'
+      + (GLOK ? '' : '<div class="art" id="artSlot">' + ATTIC_OBJECT.renderItem(h, 200, { bundle: true }).svg + '</div>')
+      + '<div class="nm" id="nmSlot">Something from the crate</div>'
+      + '<div class="gradeSlot" id="gs">'
+      +   '<button class="gradeBtn" id="gb">Rub the dust off, or blow</button>'
+      +   '<div class="gradePlate" id="gp"></div><div class="wear" id="wearSlot"></div>'
+      + '</div></div>'
+      + (HELD_FROM === 'shelf' ? '<div class="acts"><button class="tin" id="keep">PUT IT BACK</button></div>' : '');
+  }
+  /* the whole paper. st1 to st6 are the order it is told in: what, when, which one, its story, its condition, and then the keys */
+  function paperHTML(h, it) {
+    /* the stamp comes after the plate, so it is only ever put on a find that really crosses something off */
+    var listed = GRAILS.some(function (g) { return !WAL.wants[g.id] && grailMet(g, it); });
+    return '<div class="note">'
+      + (GLOK ? '' : '<div class="art" id="artSlot">' + ATTIC_OBJECT.renderItem(h, 200).svg + '</div>')
+      + (listed ? '<span class="stamp st6">ON YOUR LIST</span>' : '')
+      + '<div class="nm st1" id="nmSlot">' + esc(it.name) + (it.revealSuffix ? esc(it.revealSuffix) : '') + '</div>'
+      + '<div class="cls st2">' + esc(ATTIC.isSolid(h) ? CLS_WORD[it.cls].toUpperCase() : it.cls) + ', ' + esc(it.era) + ', ' + it.year + '</div>'
+      + (it.sub ? '<div class="sub st3">' + esc(it.sub) + '</div>' : '')
+      + (it.sticker ? '<div class="sub st3">' + esc(it.sticker) + '</div>' : '')
+      + '<div class="prov st4">' + esc(it.provenance) + '</div>'
+      + (it.error ? '<div class="err st4">FACTORY ERROR. ' + esc(it.error) + '</div>' : '')
+      + '<div class="gradeSlot graded" id="gs">'
+      +   '<button class="gradeBtn" id="gb" tabindex="-1">Rub the dust off, or blow</button>'
+      +   '<div class="gradePlate" id="gp"></div>'
+      +   '<div class="wear st5" id="wearSlot">' + wearHTML(it) + '</div>'
+      + '</div></div>'
+      + '<div class="acts st6"><button class="tin" id="keep">' + (HELD_FROM === 'shelf' ? 'PUT IT BACK' : 'KEEP IT') + '</button>'
+      + '<div class="tagw" id="cardW"><button class="tag" id="theCard">ITS CARD</button></div>'
+      + '<div class="tagw"><button class="tag" id="scrap">SCRAP IT</button></div></div>';
+  }
+  function wireKeys(h) {
+    el('keep').onclick = keepIt;
+    el('theCard').onclick = function () { openFlip(h); };
+    /* scrapping pays less than a dig costs, or a dig would be free */
+    el('scrap').onclick = function () { var back = HELD_FROM; scrapHash(h); leaveHold(back); };
+  }
+  /* the words come one after another; a tap anywhere brings the rest at once */
+  var STAGED = null, STAGET = 0;
+  function hurry() { if (!STAGED) return; var f = STAGED; STAGED = null; clearTimeout(STAGET); card.className = card.className.replace(' staged', '') + ' told'; f(); }
+  /* a tap, not a rub: a thumb still rubbing when the dust goes must not rush the words */
+  document.addEventListener('pointerdown', function (e) { if (STAGED) STAGED.tap = [e.clientX, e.clientY]; }, true);
+  document.addEventListener('pointerup', function (e) { var t = STAGED && STAGED.tap; if (t && Math.abs(e.clientX - t[0]) + Math.abs(e.clientY - t[1]) < 14) hurry(); }, true);
+  function paintPlate(gp, it) {
+    var g = E.gIdx(it.grade);
+    gp.className = 'gradePlate p' + g + (it.grade === 'FACTORY SEALED' ? ' g-sealed' : '');
+    gp.textContent = it.grade;
+  }
+  /* the scene calls this once enough dust is off and the real face is showing */
+  function reveal(h) {
+    if (HELD !== h || !el('gs') || el('gs').className.indexOf('graded') >= 0) return;
+    var it = ATTIC.hashToItem(h), gp, seal = it.grade === 'FACTORY SEALED', slow = motion();
+    card.innerHTML = paperHTML(h, it); gp = el('gp');
+    card.className = 'card on' + (seal ? ' sealedhit' : '') + (slow ? ' staged' : '');
+    paintPlate(gp, it); gp.className += ' drop'; wireKeys(h);
+    SFX.play('set');
+    payForReveal(h, it);
+    if (seal) {
+      var note = document.createElement('div');
+      note.className = 'sealNote st6';
+      note.innerHTML = 'ONE IN 256<span>' + (LAST_FIRST_SEAL
+        ? 'The first one you have ever pulled. Nobody has opened this.'
+        : 'Nobody has opened this. Nobody ever will.') + '</span>';
+      el('gs').appendChild(note);
+    }
+    clearTimeout(STAGET);
+    STAGED = function () { if (el('gp') !== gp) return; SFX.play('swing'); if (seal) sealBurst(gp); if (card.querySelector('.stamp')) SFX.play('want'); };
+    STAGED.at = Date.now();
+    if (slow) STAGET = setTimeout(hurry, 1500); else hurry();
+    renderShelf();
+    SC.relayout();
+  }
+  function leaveHold(to) {
+    HELD = null; toastHold = 0;
+    if (to === 'shelf') openShelfSheet(true); else { setView('room'); }
+    card.className = 'card'; card.innerHTML = '';
+  }
+  function keepIt() {
+    var h = HELD, to = HELD_FROM; if (!h) return;
+    HELD = null;
+    if (to === 'shelf') { openShelfSheet(true); return; }
+    SFX.play('straw'); setView('room', { fly: h });
+  }
+  var toastHold = 0;
+
+  /* one word says where we are, and the paper for that place is the only paper up */
+  function setView(v, o) {
+    if (v !== 'shelf') el('shelfSheet').className = '';
+    document.body.setAttribute('data-view', v);
+    if (GLOK) SC.go(v, o);
+    if (v === 'room') { paintGo(); placeRoomUI(); }
+  }
+
+  /* ── THE CRATE ───────────────────────────────────────────────────────
+     One ticket opens it. The three finds are written to the phone first and
+     paid for second, and the same three come back until one is pulled. */
+  function openCrate() {
+    BOX = CRATE.read(lsGet(CRATE.KEY));
+    if (!BOX) {
+      if (WAL.tix < E.RUMMAGE_COST) { toast(el('brokenote').textContent, 5200); SFX.play('clink'); SC.swing(1.4); return; }
+      BOX = CRATE.make(randHash, function (h) { return ATTIC.hashToItem(h); }, !pulls.length ? CRATE.wishFor(GRAILS, WAL.wants) : null);
+      lsSet(CRATE.KEY, CRATE.write(BOX));
+    }
+    if (!BOX.paid) {
+      if (!E.spend(WAL, E.RUMMAGE_COST)) { toast(el('brokenote').textContent, 5200); return; }
+      BOX.paid = 1; lsSet(CRATE.KEY, CRATE.write(BOX));
+      saveWallet(); paintWallet();
+    }
+    toastClear();
+    SFX.play('rummage'); setTimeout(function () { SFX.play('creak'); }, 260);
+    SC.setCrate(BOX.h); peek(-1); setView('crate');
+    if (!GLOK) fallCrate();
+  }
+  var PEEK = -1;
+  var HINT = { RECORD: ['It is light.', 'It is thin and stiff.'], VHS: ['It rattles.', 'It is heavy.'], TOY: ['It rattles.', 'It is light.'], GAME: ['It is heavy.', 'It rattles.'], CEREAL: ['It is light.', 'It rattles.'], COMIC: ['It is soft.', 'It is light.'], PAPERBACK: ['It is soft.', 'It is heavy.'], ZINE: ['It is soft.', 'It is light.'], HANDHELD: ['It is cold.', 'It is heavy.'], LUNCHBOX: ['It is cold.', 'It rattles.'], KEYCHAIN: ['It jingles.', 'It is cold.'], MASK: ['It is soft.', 'It is light.'], WINDUP: ['It ticks.', 'It is cold.'], FIGURE: ['It rattles.', 'It is light.'], CARTRIDGE: ['It is heavy.', 'It rattles.'], PROP: ['It is heavy.', 'It is cold.'] };
+  function hintOf(h) { var a = HINT[ATTIC.hashToItem(h).cls] || ['It is heavy.']; return a[parseInt(h.slice(14, 16), 16) % a.length]; }
+  function peek(i) {
+    PEEK = i; var p = el('peek'); if (i < 0 || !BOX) { p.className = ''; return; }
+    el('peekTag').innerHTML = esc(hintOf(BOX.h[i]));   /* one thing the hand can tell through the dust, and no more */
+    p.className = 'on';
+  }
+  function pull(i) {
+    if (!BOX || SC.view() !== 'crate' && GLOK || !(BOX.h[i])) return null;
+    var h = BOX.h[i]; SFX.play('pull'); setTimeout(function () { SFX.play('lid'); }, 380);
+    if (GLOK) SC.pullOut(i);
+    document.body.setAttribute('data-view', 'hold');
+    show(h, 'pull');              /* on the shelf first */
+    lsSet(CRATE.KEY, ''); BOX = null; paintGo(); /* and only then is the crate empty */
+    return h;
+  }
+  function fallCrate() {
+    var f = el('fall'), i, html = ''; for (i = 0; i < 3; i++) { html += '<button class="tin" data-i="' + i + '">' + esc(hintOf(BOX.h[i])) + '</button>'; }
+    f.innerHTML = html; var b = f.querySelectorAll('button'); for (i = 0; i < b.length; i++) b[i].onclick = function () { pull(+this.getAttribute('data-i')); };
+  }
+  function paintGo() {
+    var c = CRATE.read(lsGet(CRATE.KEY)), open = c && c.paid, g = el('go'), t = el('tixW');
+    el('goLab').textContent = open ? 'STILL OPEN' : WAL.tix > 0 ? 'OPEN IT · 1 TICKET' : 'NO TICKETS LEFT';
+    g.className = 'spot' + (open || WAL.tix > 0 ? ' call' : '');
+    if (t) t.textContent = WAL.tix === 1 ? 'TICKET' : 'TICKETS';
+    SC.tickets(WAL.tix); SC.daily(E.dailyReady(WAL, dayIndex()));
+  }
+  /* the buttons lie on the things: the scene says where each thing is */
+  function placeRoomUI() {
+    var s = GLOK ? SC.scale() : 1, W = innerWidth, H = innerHeight, side = W > H;
+    function put(id, k, w, h, dy) {
+      var a = GLOK ? SC.anchor(k) : FALLAT[k]; w = Math.max(48, w * s); h = Math.max(48, h * s);
+      var x = a[0] - w / 2, y = a[1] - h / 2 + (dy || 0) * s, e = el(id); x = Math.max(6, Math.min(W - w - 6, x)); y = Math.max(6, Math.min(H - h - 6, y));
+      e.style.width = w + 'px'; e.style.height = h + 'px'; e.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    }
+    var FALLAT = { crate: [W * .45, H * .72], shelf: [W * .7, H * .5], want: [W * .16, H * .22], stub: [W * .4, H * .2], duster: [W * .3, H * .42], parcel: [W * .2, H * .6], radio: [W * .85, H * .7] };
+    put('go', 'crate', side ? 330 : 270, side ? 190 : 200, side ? 12 : 20); put('shelfOpen', 'shelf', side ? 150 : 124, 48, 12);
+    put('wantOpen', 'want', 84, 116, 8); put('stubTag', 'stub', 96, 100, 40); put('dustBtn', 'duster', side ? 74 : 76, side ? 78 : 78, 20); put('dailyGo', 'parcel', 104, 84, 6); put('sndBtn', 'radio', 92, 80, 12);
+  }
 
   function renderShelf() {
-    var cnt = document.getElementById('shelfN');
-    if (cnt) cnt.textContent = pulls.length;
-    /* the pitch line has done its job once there is a collection under it, and
-       on a 915px tall phone it was four lines of the seven hundred that stood
-       between the player and their own find */
-    var note = document.querySelector('.demo-note');
-    if (note) note.style.display = pulls.length ? 'none' : '';
-    if (!pulls.length) { shelfWrap.style.display = 'none'; shelf.innerHTML = ''; return; }
-    shelfWrap.style.display = 'block';
-    var head = shelfWrap.querySelector('h2');
-    if (head) head.textContent = 'THE SHELF · ' + pulls.length + ' FIND' + (pulls.length === 1 ? '' : 'S') + (pulls.length > 24 ? ' · NEWEST 24' : '');
-    var html = '', i, n = Math.min(pulls.length, 24);
-    for (i = 0; i < n; i++) {
-      var h = pulls[i], it = ATTIC.hashToItem(h);
-      /* an unwiped find shows as unwiped on the shelf too, so the shelf is a
-         to do list and not a spoiler sheet */
-      var inner = ATTIC_OBJECT.renderItem(h, 90, { dusty: !revealed[h] }).svg;
-      html += '<button class="slot" data-i="' + i + '" title="' + esc(it.name) + '">' + inner + '</button>';
-    }
-    shelf.innerHTML = html;
-    var slots = shelf.querySelectorAll('.slot'), j;
-    for (j = 0; j < slots.length; j++) {
-      slots[j].onclick = function () {
-        var p = pulls[parseInt(this.getAttribute('data-i'), 10)];
-        if (p) show(p);
-      };
-    }
+    el('shelfN').textContent = pulls.length;
+    if (GLOK && SC.view() === 'room') SC.refresh();
   }
 
   /* ── THE SHELF SCREEN ────────────────────────────────────────────────
@@ -1226,60 +1253,39 @@
   }
 
   function shelfSummary() {
-    var i, wiped = 0, best = -1, byCls = {}, it;
+    var i, wiped = 0, best = -1, it;
     for (i = 0; i < pulls.length; i++) {
       it = ATTIC.hashToItem(pulls[i]);
-      byCls[it.cls] = (byCls[it.cls] || 0) + 1;
       if (revealed[pulls[i]]) { wiped++; if (gIdx(it.grade) > best) best = gIdx(it.grade); }
     }
-    var parts = [], k;
-    /* "cereal box" + "s" is "cereal boxs", so the plurals are spelled out */
-    for (k in CLS_ORDER) if (byCls[k]) parts.push(byCls[k] + ' ' + (byCls[k] === 1 ? CLS_WORD[k] : CLS_PLURAL[k]));
-    var s = '<b>' + pulls.length + '</b> on the shelf';
-    if (parts.length) s += ': ' + parts.join(', ');
+    var s = '<b>' + pulls.length + '</b> ' + (pulls.length === 1 ? 'find' : 'finds');
+    if (pulls.length - wiped > 0) s += ', <b>' + (pulls.length - wiped) + '</b> still under dust';
     s += '.';
-    if (pulls.length - wiped > 0) s += ' <b>' + (pulls.length - wiped) + '</b> still under dust.';
-    if (best >= 0) s += ' Best condition found: <b>' + GRADE_ORDER[best] + '</b>.';
+    if (best >= 0) s += '<br>Best so far: <b>' + GRADE_ORDER[best] + '</b>';
     return s;
   }
 
+  /* the finds are drawn; these are the labelled buttons that lie over the ones in sight */
   function paintShelfSheet(reset) {
-    var grid = document.getElementById('shGrid'), more = document.getElementById('shMore');
-    var list = shelfSorted(), i, h, it, wiped, html = '';
-    if (reset) SH_SHOWN = 0;
-    document.getElementById('shCount').innerHTML = pulls.length ? shelfSummary()
-      : 'Nothing on the shelf yet.';
-    if (!pulls.length) {
-      grid.innerHTML = '';
-      grid.insertAdjacentHTML('beforeend',
-        '<div class="shEmpty" style="grid-column:1 / -1">The shelf is empty. Every find you keep lands here, dusty until you wipe it.</div>');
-      more.style.display = 'none';
-      return;
-    }
-    SH_SHOWN = Math.min(list.length, Math.max(SH_PAGE, SH_SHOWN));
-    for (i = 0; i < SH_SHOWN; i++) {
-      h = list[i]; it = ATTIC.hashToItem(h); wiped = !!revealed[h];
-      html += '<button class="shCard' + (wiped && it.grade === 'FACTORY SEALED' ? ' sealed' : '') + '" data-h="' + h + '">'
-        + '<div class="shObj" data-cls="' + esc(it.cls) + '">' + ATTIC_OBJECT.renderItem(h, 260, { dusty: !wiped }).svg + '</div>'
-        + '<div class="shPlank"></div>'
-        + '<div class="shLabel"><div class="shName">' + esc(it.name) + (wiped && it.revealSuffix ? esc(it.revealSuffix) : '') + '</div>'
-        + '<div class="shFoot">'
-        + '<span class="shChip' + (wiped && it.grade === 'FACTORY SEALED' ? ' sealed' : '') + '">'
-        + (wiped ? esc(it.grade) : 'UNWIPED') + '</span>'
-        + '<span class="shWhen">' + esc(foundWhen(h)) + '</span>'
-        + '</div></div></button>';
+    var grid = el('shGrid');
+    el('shCount').innerHTML = pulls.length ? shelfSummary() : 'Nothing on the shelf yet.';
+    grid.innerHTML = pulls.length ? '' : '<div class="shEmpty">The shelf is empty. Every find you keep lands here, dusty until you rub it clean.</div>';
+    if (GLOK) { if (reset) SC.resort(); else SC.refresh(); }
+    layCards();
+  }
+  function layCards() {
+    var grid = el('shGrid'), f = GLOK ? SC.shelfFinds() : shelfSorted().map(function (h, i) { return { h: h, box: [[(i % 3) * 120 + 20, 120 + Math.floor(i / 3) * 120], [(i % 3) * 120 + 120, 120 + Math.floor(i / 3) * 120], [(i % 3) * 120 + 120, 220 + Math.floor(i / 3) * 120], [0, 0]] }; }), i, it, w, b, html = '';
+    if (!pulls.length) return;
+    for (i = 0; i < f.length; i++) {
+      it = ATTIC.hashToItem(f[i].h); w = !!revealed[f[i].h]; b = f[i].box;
+      html += '<button class="shCard' + (w && it.grade === 'FACTORY SEALED' ? ' sealed' : '') + '" data-h="' + f[i].h + '" aria-label="' + esc((w ? it.cls + ', ' + it.name + (it.revealSuffix || '') + ', ' + it.grade : 'Something with its dust still on') + ', ' + foundWhen(f[i].h)).replace(/"/g, '') + '" style="width:' + Math.max(48, Math.round(b[1][0] - b[0][0])) + 'px;height:' + Math.max(48, Math.round(b[2][1] - b[1][1])) + 'px;transform:translate(' + Math.round(b[0][0]) + 'px,' + Math.round(b[0][1]) + 'px)' + (GLOK ? '' : ';opacity:1;pointer-events:auto') + '">' + (GLOK ? '' : ATTIC_OBJECT.renderItem(f[i].h, 96, { dusty: !w }).svg) + '</button>';
     }
     grid.innerHTML = html;
-    var left = list.length - SH_SHOWN;
-    more.style.display = left > 0 ? 'block' : 'none';
-    more.textContent = left > 0 ? ('SHOW ' + Math.min(left, SH_PAGE) + ' MORE (' + left + ' LEFT)') : '';
     var cards = grid.querySelectorAll('.shCard'), j;
-    for (j = 0; j < cards.length; j++) {
-      cards[j].onclick = function () { openFlip(this.getAttribute('data-h')); };
-    }
+    for (j = 0; j < cards.length; j++) cards[j].onclick = function () { show(this.getAttribute('data-h')); };
   }
-  function openShelfSheet() { paintShelfSheet(true); document.getElementById('shelfSheet').className = 'on'; reseatChip(); }
-  function closeShelfSheet() { document.getElementById('shelfSheet').className = ''; reseatChip(); }
+  function openShelfSheet(back) { toastClear(); setView('shelf'); el('shelfSheet').className = 'on'; paintShelfSheet(back !== true); reseatChip(); }
+  function closeShelfSheet() { setView('room'); reseatChip(); }
 
   /* ── THE OBJECT CARD ────────────────────────────────────────────────── */
   var FC_H = null, FC_BLOB = null;
@@ -1494,9 +1500,8 @@
     return paid;
   }
 
-  document.getElementById('shelfOpen').onclick = openShelfSheet;
+  document.getElementById('shelfOpen').onclick = function () { openShelfSheet(); };
   document.getElementById('shelfClose').onclick = closeShelfSheet;
-  document.getElementById('shMore').onclick = function () { SH_SHOWN += SH_PAGE; paintShelfSheet(false); };
   (function wireSort() {
     var b = document.querySelectorAll('.shSort button'), i;
     for (i = 0; i < b.length; i++) {
@@ -1518,27 +1523,24 @@
   document.getElementById('fcShare').onclick = shareCard;
   document.getElementById('fcScrap').onclick = function () {
     if (!FC_H) return;
-    scrapHash(FC_H); closeFlip(); paintShelfSheet(true);
+    var held = HELD === FC_H, back = HELD_FROM; scrapHash(FC_H); closeFlip(); if (held) leaveHold(back); else if (el('shelfSheet').className) paintShelfSheet(true);
   };
   addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (document.getElementById('fcSheet').className) { closeFlip(); return; }
-    if (document.getElementById('shelfSheet').className) closeShelfSheet();
+    if (el('wantSheet').className !== 'sheet') { el('wantSheet').className = 'sheet'; return; }
+    if (HELD) { keepIt(); return; }
+    if (document.body.getAttribute('data-view') !== 'room') setView('room');
   });
 
-  document.getElementById('go').onclick = function () {
-    if (!E.spend(WAL, E.RUMMAGE_COST)) { toast('No tickets left.'); return; }
-    saveWallet(); paintWallet();
-    show(randHash());
-    SFX.play('rummage');
-    /* the header is 700px tall on a phone, so a find dropped in below it was
-       landing off the bottom of the screen every single time */
-    if (card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest' }); } catch (e) { card.scrollIntoView(); } }
-  };
-  function paintSnd() { var b = document.getElementById('sndBtn'); if (!b) return; b.textContent = SFX.on() ? 'SOUND ON' : 'SOUND OFF'; b.className = 'backchip' + (SFX.on() ? '' : ' off'); }
+  el('go').onclick = openCrate;
+  el('crateBack').onclick = function () { setView('room'); };
+  el('pullBtn').onclick = function () { pull(PEEK); };
+  function paintSnd() { el('sndLab').textContent = SFX.on() ? 'SOUND ON' : 'SOUND OFF'; }
   document.getElementById('sndBtn').onclick = function () { SFX.toggle(); paintSnd(); };
   paintSnd();
   document.getElementById('wantOpen').onclick = function () { paintWants(); document.getElementById('wantSheet').className = 'sheet on'; };
+  el('howOpen').onclick = function () { el('wantSheet').className = 'sheet'; el('howSheet').className = 'on'; };
   document.getElementById('wantClose').onclick = function () { document.getElementById('wantSheet').className = 'sheet'; };
   document.getElementById('wantSheet').onclick = function (e) { if (e.target === this) this.className = 'sheet'; };
 
@@ -1567,8 +1569,9 @@
   function paintDaily() {
     var d = dayIndex(), btn = document.getElementById('dailyGo'), sub = document.getElementById('dailySub');
     var ready = E.dailyReady(WAL, d), bits = [];
-    if (ready) { btn.removeAttribute('disabled'); btn.textContent = 'TODAY’S FIND'; }
-    else { btn.setAttribute('disabled', 'disabled'); btn.textContent = 'TODAY’S FIND IS ON THE SHELF'; }
+    if (ready) { btn.removeAttribute('disabled'); el('dailyLab').textContent = 'TODAY’S FIND'; }
+    else { btn.setAttribute('disabled', 'disabled'); el('dailyLab').textContent = 'ON THE SHELF'; }
+    SC.daily(ready);
     if (WAL.streak > 0) bits.push('<b>' + WAL.streak + '</b> day' + (WAL.streak === 1 ? '' : 's') + ' in a row.');
     bits.push(E.wantedReady(WAL, d)
       ? ('Wanted this week, paying double: <b>' + esc(WANTED.txt) + '</b>.')
@@ -1581,7 +1584,6 @@
     var r = E.claimDaily(WAL, d);
     saveWallet(); paintWallet(); paintDaily();
     show(ATTIC.dailyHash(d));
-    if (card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest' }); } catch (e) { card.scrollIntoView(); } }
     toast(r.bonus
       ? ('Day ' + r.streak + ' in a row, and the seventh day pays a ticket.')
       : ('Today’s find, the same one everybody gets. Day ' + r.streak + ' in a row.'), 3800);
@@ -1631,7 +1633,7 @@
   var DUST_BITE = 0.34;      // how much of what is left ONE stroke takes
   var DUST_SETTLE_EVERY = 25, DUST_SETTLE = 0.2;
   var GW = 64, GH = 48;      // the grime depth grid, in cells across the stage
-  var DUST = null;
+  var DUST = null, DUSTWOOD = null;
 
   /* ⛔ ONE MODEL FOR THE PICTURE AND THE SCORE. The first version of this
      panel erased freehand into the grime canvas AND kept a coarse depth grid
@@ -1651,33 +1653,25 @@
     /* ⛔ WHAT IS UNDER THE DUST IS LIGHTER THAN THE DUST. The old panel turned
        cleaned cells NEAR BLACK, so cleaning something made it darker, which is
        the opposite of what cleaning does. Warm boards under grey brown grime. */
-    x.fillStyle = '#8a6a45'; x.fillRect(0, 0, W, H);
-    for (i = 0; i * 26 < H + 26; i++) {
-      x.fillStyle = i % 2 ? '#9b7a52' : '#82623f';
-      x.fillRect(0, i * 26, W, 24);
-      x.fillStyle = 'rgba(52,34,18,0.35)'; x.fillRect(0, i * 26 + 24, W, 2);
+    x.fillStyle = '#9b6a3a'; x.fillRect(0, 0, W, H);
+    if (!DUSTWOOD) { DUSTWOOD = new Image(); DUSTWOOD.onload = function () { if (DUST) dustPaintScene(DUST); }; DUSTWOOD.src = 'art/up-shut-look.webp?v=20261231a'; }
+    if (DUSTWOOD.naturalWidth) {   // the lid of the very crate he digs in, close up
+      var iw = DUSTWOOD.naturalWidth, ih = DUSTWOOD.naturalHeight, sw = iw * .56, sh = Math.min(ih * .5, sw * H / W); sw = sh * W / H;
+      x.save(); x.filter = 'none'; x.drawImage(DUSTWOOD, (iw - sw) / 2, ih * .25, sw, sh, 0, 0, W, H); x.restore();
     }
-    for (i = 0; i < 9; i++) {
-      x.fillStyle = 'rgba(255,244,214,0.13)';
-      x.fillRect((i * 97) % W, (i * 61) % H, 40 + (i * 13) % 60, 3);
-      x.fillStyle = 'rgba(52,34,18,0.16)';
-      x.fillRect((i * 53) % W, (i * 89) % H, 3, 20 + (i * 11) % 40);
-    }
-    x.strokeStyle = 'rgba(38,26,14,0.75)'; x.lineWidth = 3;
-    x.strokeRect(1.5, 1.5, W - 3, H - 3);
     for (i = 0; i < D.stubs.length; i++) {
       var st = D.stubs[i];
       x.save(); x.translate(st.x, st.y); x.rotate(st.rot);
-      x.fillStyle = 'rgba(40,26,12,0.4)'; x.fillRect(-st.r + 3, -st.r * 0.62 + 3, st.r * 2, st.r * 1.24);
-      x.fillStyle = '#f2dc9e'; x.fillRect(-st.r, -st.r * 0.62, st.r * 2, st.r * 1.24);
-      x.fillStyle = '#d8b56a'; x.fillRect(-st.r, -st.r * 0.62, st.r * 0.42, st.r * 1.24);
-      x.strokeStyle = '#7a5f24'; x.lineWidth = 1.4;
+      x.shadowColor = 'rgba(30,14,6,.75)'; x.shadowBlur = 7 * D.dpr; x.shadowOffsetX = -3 * D.dpr; x.shadowOffsetY = 5 * D.dpr;
+      x.fillStyle = '#f3e6c8'; x.fillRect(-st.r, -st.r * 0.62, st.r * 2, st.r * 1.24);
+      x.shadowColor = 'transparent'; x.fillStyle = '#c9563a'; x.fillRect(-st.r, -st.r * 0.62, st.r * 0.42, st.r * 1.24);
+      x.strokeStyle = 'rgba(90,50,24,.55)'; x.lineWidth = 1;
       x.strokeRect(-st.r, -st.r * 0.62, st.r * 2, st.r * 1.24);
       x.setLineDash([3, 3]); x.beginPath();
       x.moveTo(-st.r + st.r * 0.42, -st.r * 0.62); x.lineTo(-st.r + st.r * 0.42, st.r * 0.62); x.stroke();
       x.setLineDash([]);
-      x.fillStyle = '#4a3a18';
-      x.font = 'bold ' + Math.round(st.r * 0.4) + 'px ui-monospace, monospace';
+      x.fillStyle = '#3b2417';
+      x.font = Math.round(st.r * 0.42) + "px 'Attic Stencil',serif";
       x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText('TICKET', st.r * 0.28, 0);
       x.restore();
@@ -1688,17 +1682,15 @@
   function dustBakeGrime(D) {
     var cv = D.el.base, x = cv.getContext('2d'), W = D.w, H = D.h, i;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.scale(D.dpr, D.dpr);
-    x.fillStyle = '#6b5f4c'; x.fillRect(0, 0, W, H);
-    x.globalAlpha = 0.5;
-    for (i = 0; i < 46; i++) {
-      x.fillStyle = i % 3 ? '#7d715c' : '#4e4436';
-      x.beginPath(); x.arc((i * 137) % W, (i * 89) % H, 10 + (i * 7) % 34, 0, 6.284); x.fill();
-    }
-    x.globalAlpha = 0.85;
-    for (i = 0; i < 170; i++) {
-      x.fillStyle = i % 4 ? '#4a4033' : '#a89a8d';
-      x.fillRect((i * 71) % W, (i * 43) % H, 1 + (i % 3), 1 + (i % 2));
-    }
+    /* thick fluff, lit from the upper right like everything else up here */
+    var n = 256, c = document.createElement('canvas'), g, im, d, a = new Float32Array(n * n), px, py, o, k, v, l;
+    var seed = 7, R = new Float32Array(4096), r = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; for (k = 0; k < 4096; k++) R[k] = r();
+    var ns = function (u, w, m) { var x0 = Math.floor(u), y0 = Math.floor(w), fx = u - x0, fy = w - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); var q = function (e, f) { return R[(((e % m) + m) % m + (((f % m) + m) % m) * 64) & 4095]; }; return (q(x0, y0) * (1 - fx) + q(x0 + 1, y0) * fx) * (1 - fy) + (q(x0, y0 + 1) * (1 - fx) + q(x0 + 1, y0 + 1) * fx) * fy; };
+    c.width = c.height = n; g = c.getContext('2d'); im = g.createImageData(n, n); d = im.data;
+    for (py = 0; py < n; py++) for (px = 0; px < n; px++) { v = 0; for (o = 0, k = .5, l = 12; o < 4; o++, k *= .55, l *= 2) v += k * ns(px / n * l, py / n * l, l); a[py * n + px] = v; }
+    for (py = 0; py < n; py++) for (px = 0; px < n; px++) { v = a[py * n + px]; l = (v - a[((py + n - 2) % n) * n + (px + 2) % n]) * 2.9; k = .66 + (v - .5) * .5 + l; k = Math.max(.25, Math.min(1.25, k)); o = (py * n + px) * 4; d[o] = 176 * k; d[o + 1] = 152 * k; d[o + 2] = 118 * k; d[o + 3] = 255; }
+    g.putImageData(im, 0, 0); for (py = 0; py < H; py += 300) for (px = 0; px < W; px += 300) x.drawImage(c, px, py, 300, 300);
+    v = x.createRadialGradient(W * .8, H * .1, 10, W * .5, H * .5, Math.max(W, H) * .8); v.addColorStop(0, 'rgba(255,200,120,.28)'); v.addColorStop(1, 'rgba(36,18,16,.42)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
     x.globalAlpha = 1;
   }
   /* ⛔ THE GRIME MUST NOT GIVE AWAY ITS OWN ANSWERS. With a linear mask, one
@@ -1727,6 +1719,12 @@
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, cv.width, cv.height);
     x.drawImage(D.el.base, 0, 0);
+    /* a pass that has not got through yet still leaves its groove, so a finger is always answered.
+       It darkens the fluff evenly and says nothing about what lies below. */
+    if (!D.el.groove) { D.el.groove = document.createElement('canvas'); D.el.groove.width = GW; D.el.groove.height = GH; }
+    for (i = 0; i < GW * GH; i++) { d[i * 4] = 40; d[i * 4 + 1] = 22; d[i * 4 + 2] = 14; d[i * 4 + 3] = Math.round((1 - D.depth[i]) * 118); }
+    D.el.groove.getContext('2d').putImageData(img, 0, 0); x.imageSmoothingEnabled = true;
+    x.drawImage(D.el.groove, 0, 0, cv.width, cv.height);
     x.globalCompositeOperation = 'destination-out';
     x.imageSmoothingEnabled = true;
     x.drawImage(D.el.mask, 0, 0, cv.width, cv.height);
@@ -1892,7 +1890,7 @@
 
   /* headless hook */
   if (/[?&]attictest=1/.test(location.search)) {
-    window.ATTIC_DEV = {
+    window.ATTIC_DEV = { faceSvg: function (h, b) { return faceSvg(h, b); },
       sfx: SFX,
       wallet: function () { return WAL; },
       dustLeft: function () { return E.dustLeft(WAL, dayIndex()); },
@@ -1953,7 +1951,8 @@
       gone: function () { return gone; },
       revealed: function () { return revealed; },
       item: function (h) { return ATTIC.hashToItem(h); },
-      show: show,
+      show: show, reveal: reveal, pull: pull, scene: SC, openCrate: openCrate, keep: keepIt, view: function () { return document.body.getAttribute('data-view'); },
+      crate: function () { return CRATE.read(lsGet(CRATE.KEY)); }, setWants: function (w) { WAL.wants = w; saveWallet(); },
       setTix: function (n) { WAL.tix = n; saveWallet(); paintWallet(); return WAL.tix; },
       grails: function () { return GRAILS; }, dayIndex: dayIndex,
       openShelf: openShelfSheet, closeShelf: closeShelfSheet,
@@ -1967,34 +1966,70 @@
     };
   }
 
-  /* ── DUST IN THE BEAM ────────────────────────────────────────────────
-     Fourteen motes, drifting up through the shaft from the window. They are
-     the one animated thing in the scene and they carry the whole premise, so
-     they earn their place; anything more would be ambience for its own sake.
-     Cheap: transform only, no layout, and off entirely under reduced motion. */
-  (function motes() {
-    var box = document.getElementById('motes'), i, m;
-    if (!box) return;
-    for (i = 0; i < 10; i++) {
-      m = document.createElement('i');
-      m.className = 'mote';
-      m.style.left = (44 + (i * 41) % 52) + '%';   /* inside the shaft */
-      m.style.top = (26 + (i * 37) % 58) + '%';
-      m.style.width = m.style.height = (2 + (i % 3)) + 'px';
-      m.style.animationDuration = (11 + (i % 7) * 2.6) + 's';
-      m.style.animationDelay = (-i * 1.7) + 's';
-      box.appendChild(m);
-    }
-  })();
+  /* ── THE ROOM OPENS ──────────────────────────────────────────────── */
+  var FACES = {};
+  /* a picture is read more strictly than a page: quotes inside a font list and page only entities stop it */
+  var ENT = { middot: 183, nbsp: 160, times: 215, hellip: 8230, bull: 8226, copy: 169, reg: 174, deg: 176, ldquo: 8220, rdquo: 8221, lsquo: 8216, rsquo: 8217, eacute: 233 };
+  function xmlSafe(s) {
+    return s.replace(/font-family="(.*?)"(?=\s+[a-zA-Z:-]+=|\s*\/?>)/g, function (m, f) { return 'font-family="' + f.replace(/"/g, "'") + '"'; })
+      .replace(/&([a-z]+);/g, function (m, n) { return ENT[n] ? '&#' + ENT[n] + ';' : m; })
+      .replace(/<([a-zA-Z]+)((?:\s+[a-zA-Z:-]+="[^"]*")+)/g, function (m, t, at) { var had = {}; return '<' + t + at.replace(/\s+([a-zA-Z:-]+)="[^"]*"/g, function (q, n) { if (had[n]) return ''; had[n] = 1; return q; }); });
+  }
+  function faceSvg(h, bare) {
+    if (!bare) return xmlSafe(ATTIC_OBJECT.renderItem(h, 300, { dusty: false }).svg);
+    /* under the dust, before the plate: the print with no wear on it, so nothing tells the condition.
+       The drawn grime is always the last thing on the page and the real dust takes its place. */
+    var s = ATTIC_OBJECT.renderItem(h, 300, { dusty: !revealed[h] || bare }).svg, i = s.indexOf('fill="#5c5142" opacity="0.62"');
+    return xmlSafe(i < 0 ? s : s.slice(0, s.lastIndexOf('<', i)) + '</svg>');
+  }
+  function owned() { return pulls.map(function (h) { return { h: h, clean: !!revealed[h] }; }); }
+  GLOK = SC.init(el('stage'), {
+    item: function (h) { return ATTIC.hashToItem(h); }, hint: hintOf, svg: faceSvg, owned: owned,
+    sorted: function () { return shelfSorted().map(function (h) { return { h: h, clean: !!revealed[h], sealed: !!revealed[h] && ATTIC.hashToItem(h).grade === 'FACTORY SEALED' }; }); },
+    snd: function (n) { SFX.play(n === 'brush' ? 'dust' : n); }, wake: function () { SFX.unlock(); },
+    act: function (h, c) { SFX.play({ KEYCHAIN: 'clink', MASK: 'squeak', WINDUP: 'wind', FIGURE: 'snap', CARTRIDGE: 'power', PROP: 'hum' }[c]); },
+    wiping: function () { WIPEAT = Date.now(); SFX.play('wipe'); }, wiped: reveal, pull: pull,
+    near: function (i) { if (i !== PEEK) { peek(i); SFX.play('straw'); } },
+    tapped: function (h) { show(h); }, view: function (v) { document.body.setAttribute('data-view', v); if (v !== 'shelf') el('shelfSheet').className = ''; if (v === 'room') { paintGo(); placeRoomUI(); } if (v !== 'crate') peek(-1); },
+    layout: function () { placeRoomUI(); if (el('shelfSheet').className) layCards(); SC.relayout(); },
+    room: function () { var c = card.className.indexOf('on') >= 0 ? card.getBoundingClientRect() : null, W = innerWidth, H = innerHeight; if (W > H) return { x: 70, y: 14, w: (c ? W - Math.min(356, W * .44) - 14 : W * .56) - 84, h: H - 28 }; return { x: 0, y: 66, w: W, h: Math.max(200, (c ? H - c.height - 12 : H * .6) - 80) }; },
+    shown: function () { el('curtain').className = 'up'; placeRoomUI(); }, frame: shelfFollow
+  }, { calm: !motion(), ver: '?v=20261231a' });
+  setTimeout(function () { el('curtain').className = 'up'; placeRoomUI(); }, 7000);   /* the buttons work even when a picture is late */
+  if (!GLOK) { document.body.className = 'nogl'; el('curtain').className = 'up'; document.body.setAttribute('data-view', 'room'); placeRoomUI(); }
+  var SHX = 0, SHT = 0;
+  function shelfFollow(dt) { if (!el('shelfSheet').className) return; var x = SC.shelfBox().x; if (Math.abs(x - SHX) > .5) { SHX = x; SHT = .12; } else if (SHT > 0) { SHT -= dt; if (SHT <= 0) layCards(); } }
 
-  renderShelf(); /* returning visitor sees their collection before the first pull */
+  renderShelf();
   paintWants();
   paintWallet();
   paintDaily();
+  paintGo();
   document.getElementById('hashIn').addEventListener('change', function () {
     var v = String(this.value).trim().toLowerCase();
-    if (/^[0-9a-f]{64}$/.test(v)) { show(v); this.value = ''; }
+    if (/^[0-9a-fz][0-9a-f]{63}$/.test(v)) { show(v); this.value = ''; }
   });
+})();
+</script>
+<script>
+/* two workshop screens, never on by themselves:
+   ?lwlisten=1 plays every sound once, in order, each one named; ?lwframes=1 shows how long each picture takes */
+(function () {
+  var q = location.search, box, i = 0, on = false;
+  function panel(css) { var d = document.createElement('div'); d.style.cssText = "position:fixed;z-index:90;background:#efe1c4;color:#3b2417;font:400 14px/1.5 'Attic Type',serif;" + css; document.body.appendChild(d); return d; }
+  if (/[?&]lwlisten=1/.test(q) && window.ATTIC_SFX) {
+    var S = window.ATTIC_SFX, names = Object.keys(S.cues);
+    box = panel('inset:0;padding:18px;overflow:auto;-webkit-overflow-scrolling:touch');
+    box.innerHTML = '<b style="font-size:20px">EVERY SOUND, ONCE</b><br><button class="tin" id="lwPlay" type="button" style="margin:12px 0;width:min(260px,100%)">PLAY THEM ALL</button><div id="lwList"></div>';
+    var L = document.getElementById('lwList');
+    names.forEach(function (n, k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = (k + 1) + '. ' + n; b.style.cssText = "display:inline-block;min-width:130px;min-height:48px;margin:0 8px 8px 0;border:0;background:#dcc79a;color:#3b2417;font:400 15px 'Attic Type',serif"; b.onclick = function () { play(k); }; L.appendChild(b); });
+    var play = function (k) { [].forEach.call(L.children, function (b, j) { b.style.background = j === k ? '#d9b26a' : '#dcc79a'; }); S.unlock(); S.play(names[k], 'MINT'); };
+    document.getElementById('lwPlay').onclick = function () { if (on) return; on = true; i = 0; (function next() { if (i >= names.length) { on = false; return; } play(i++); setTimeout(next, 1300); })(); };
+  }
+  if (/[?&]lwframes=1/.test(q)) {
+    var f = panel('left:8px;bottom:8px;padding:4px 8px;font-size:12px;pointer-events:none;opacity:.92'), last = 0, a = [], n = 0;
+    (function tick(t) { if (last) { a.push(t - last); if (a.length > 120) a.shift(); } last = t; if (++n % 30 === 0 && a.length) { var b = a.slice().sort(function (x, y) { return x - y; }); f.textContent = 'middle ' + b[b.length >> 1].toFixed(1) + ' ms, slowest ' + b[b.length - 1].toFixed(0) + ' ms'; } requestAnimationFrame(tick); })(0);
+  }
 })();
 </script>
 </body>

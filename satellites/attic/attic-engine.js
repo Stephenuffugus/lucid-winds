@@ -61,7 +61,7 @@
      object and still shows the SAME object every time. */
   function normHash(h) {
     h = String(h == null ? '' : h).toLowerCase();
-    if (/^[0-9a-f]{64}$/.test(h)) return h;
+    if (/^[0-9a-fz][0-9a-f]{63}$/.test(h)) return h;   // a first z marks a find with a shape of its own, see SOLID_SPLIT
     var r = stream(h, 'norm'), out = '', i;
     for (i = 0; i < 8; i++) out += ('0000000' + (r(0) >>> 0).toString(16)).slice(-8);
     return out;
@@ -571,6 +571,102 @@
     };
   }
 
+  // ── THE SECOND TABLE: finds with a shape of their own ────────────
+  /* ⛔ A SAVED FIND IS ONLY ITS HASH, and the first byte of an old one says what
+     it is by CLASS_SPLIT below. Widening that table would turn every shelf
+     already out there into other things. So a new find carries its own mark: its
+     first character is a z, which no old hash can have, and its KIND is read off
+     the sixth byte by the table here. The other bytes mean what they always
+     meant: years, condition, error. Never edit CLASS_SPLIT for a new kind: add it
+     here, and once a kind has shipped in this table its band stays too.
+     `look` is the shape: every number picks one part of the model in
+     attic-kinds.js, and the words are chosen from the same numbers, so a find is
+     never described as something it is not. */
+  var SOLID_SPLIT = [
+    { c: 'KEYCHAIN',  hi: 46 },   // 18.0%
+    { c: 'MASK',      hi: 90 },   // 17.2%
+    { c: 'WINDUP',    hi: 134 },  // 17.2%
+    { c: 'FIGURE',    hi: 180 },  // 18.0%
+    { c: 'CARTRIDGE', hi: 216 },  // 14.1%
+    { c: 'PROP',      hi: 256 }   // 15.6%
+  ];
+  /* how many choices each part has. The models read these numbers, so a part
+     added to a model is added here too, at the END of its list. */
+  var PARTS = {
+    KEYCHAIN: { charm: 20, col: 12, col2: 12, ring: 3, chain: 4, extra: 11, face: 5, fin: 4, v: 4 },
+    MASK: { skin: 12, base: 5, brow: 4, eye: 5, nose: 7, mouth: 7, ear: 6, top: 9, extra: 7, hair: 6 },
+    WINDUP: { body: 5, col: 12, col2: 12, v1: 5, v2: 4, v3: 4, key: 4, art: 6, top: 5 },
+    FIGURE: { head: 10, torso: 6, leg: 4, shoulder: 4, acc: 8, cape: 3, gone: 6, c1: 12, c2: 12, c3: 12, belt: 3, face: 4 },
+    CARTRIDGE: { body: 5, col: 12, btn: 12, cart: 12, pad: 3, spk: 3, art: 12, extra: 5, add: 5 },
+    PROP: { type: 12, mat: 6, col: 12, v1: 5, v2: 5, v3: 4, stand: 4, plinth: 4 }
+  };
+  function lookOf(h, c) { var r = stream(contentKey(h), 'shape:' + c), o = {}, k; for (k in PARTS[c]) o[k] = r(PARTS[c][k]); return o; }
+  var N_COL = ['red', 'mustard', 'teal', 'cream', 'orange', 'navy', 'pink', 'lime', 'plum', 'sky blue', 'black', 'green'];
+  function title(s) { return s.toLowerCase().replace(/(^|[\s(])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+
+  var KC_WHAT = ['FROG', 'CAT', 'BEAR', 'RABBIT', 'GHOST', 'DOUGHNUT', 'ROOM KEY', 'LUCKY DIE', 'ROCKET', 'TOADSTOOL', 'TELEVISION', 'ICE LOLLY', 'DUCK', 'CACTUS', 'CAMERA', 'ROLLER SKATE', 'SKULL', 'DINOSAUR', 'BALLOON', 'LIGHTHOUSE'];
+  var KC_ADJ = ['LUCKY', 'POCKET', 'TINY', 'SLEEPY', 'HONEST', 'MIDNIGHT', 'SUNDAY', 'ROADSIDE', 'GENUINE', 'LONESOME', 'DELUXE', 'SALTED', 'TWENTY CENT', 'BASHFUL', 'OFFICIAL', 'SLIGHTLY SMUG'];
+  var KC_FROM = ['ROUTE 8', 'LOWER SANDUSKY', 'THE TOWPATH', 'CAMP KETTLE', 'THE SPILLWAY', 'THE COUNTY FAIR', 'AISLE NINE', 'THE WEST ANNEX', 'EXIT 41', 'THE CAVERN GIFT SHOP', 'THE THIRD BIGGEST SPOON', 'THE FERRY OFFICE', 'THE WAX MUSEUM', 'THE LAKE', 'THE HALF MOON DINER', 'THE LAST GAS STATION'];
+  var KC_MOTEL = ['KETTLE', 'TOWPATH', 'HALF MOON', 'GRAVEL', 'PORCHLIGHT', 'HERON', 'SPILLWAY', 'VACANCY', 'THISTLE', 'PONTOON', 'LANTERN', 'CULVERT', 'MARMOT', 'TURNPIKE'];
+  var KC_SUB = ['the keys are long gone', 'came free with a full tank', 'won at a counter, not bought at one', 'one key still on it, and nobody knows the door', 'given out at a grand opening', 'from a machine by the exit, twenty five cents a turn', 'hung on a nail by the back door for years', 'sold beside the postcards'];
+  var KC_FLAW = ['the split ring has sprung', 'worn smooth where a thumb lived', 'the paint has gone from the high spots', 'one link is a bent paper clip', 'tooth marks, small ones', 'it has been through the wash'];
+
+  var MK_WHO = ['GHOUL', 'GOBLIN', 'SWAMP THING', 'UNCLE', 'MARTIAN', 'WARLOCK', 'LANDLORD', 'TROLL', 'NEIGHBOUR', 'GRANDFATHER', 'DEEP SEA MAN', 'CARETAKER', 'SUBSTITUTE TEACHER', 'BOG BARON', 'MOLE KING', 'TAX COLLECTOR'];
+  var MK_ADJ = ['WEEPING', 'POLITE', 'TERRIBLE', 'DISAPPOINTED', 'LAUGHING', 'MIDNIGHT', 'UNINVITED', 'SECOND', 'RADIOACTIVE', 'SLEEPLESS', 'RELUCTANT', 'FAMOUS', 'NINE DOLLAR', 'HOWLING', 'DAMP', 'HONORARY'];
+  var MK_TOP = ['with horns', 'with feelers', 'with a full head of curls', 'with a row of spikes', 'with one stubborn tuft', 'going thin on top', 'with the hat it came with', 'with a toadstool on its head', 'bald as an egg'];
+  var MK_SUB = ['rubber, over the head', 'latex, one size fits nobody', 'poured rubber, dust on the inside too', 'rubber, breathing holes added later', 'rubber, smells of a cellar', 'latex, still faintly sticky'];
+  var MK_USE = ['worn once, to a school dance', 'the prize for best costume, 2nd place', 'sold in a paper sack, no returns', 'from the window of a joke shop', 'kept on a lamp for eleven years', 'used to answer the door exactly twice', 'worn by the whole street, one at a time', 'it scared the dog and nobody else'];
+  var MK_FLAW = ['the rubber has cracked at the jaw', 'talcum powder never quite out of the ears', 'a safety pin where the chin strap was', 'the paint has rubbed off the nose', 'somebody cut the eye holes bigger', 'it has slumped to one side'];
+
+  var WU_WHAT = [['ROBOT', 'ROBOT', 'WALKING BOILER', 'MECHANICAL MAN'], ['DUCK', 'PENGUIN', 'BIRD', 'WADDLER'], ['BEETLE', 'LADYBIRD', 'CLICK BUG', 'BEETLE'], ['TEETH', 'CHATTERERS', 'CHOPPERS', 'TEETH'], ['MOTOR CAR', 'RUNABOUT', 'ROADSTER', 'WAGON']];
+  var WU_ADJ = ['MARCHING', 'TIN', 'CLOCKWORK', 'TIRELESS', 'NERVOUS', 'MIGHTY', 'SUNDAY', 'TURBO', 'WOBBLING', 'FAITHFUL', 'RATTLING', 'AMAZING', 'CONFIDENT', 'PATENT', 'STUBBORN', 'WHIRRING'];
+  var WU_NAME = ['MISTER', 'CAPTAIN', 'LITTLE', 'PROFESSOR', 'OLD', 'PRINCESS', 'COUSIN', 'DEPUTY'], WU_NAME2 = ['CLANK', 'BISCUIT', 'TOCK', 'RIVET', 'PEPPER', 'WHIRR', 'BOLTS', 'NIBBS', 'GASKET', 'TICKET', 'MARBLES', 'SPROCKET', 'BUTTONS', 'HICCUP', 'RATCHET', 'WALNUT'];
+  var WU_SUB = ['tin, clockwork, still runs', 'tin litho, wind it three turns and stand back', 'clockwork, walks in a circle and always has', 'tin, the key turns the wrong way', 'clockwork, it stops when you look away', 'tin litho, runs best downhill'];
+  var WU_FLAW = ['the spring slips on the fourth turn', 'the tin has rusted along the seam', 'wound too far by somebody in a hurry', 'the litho has worn to bare tin at the edges', 'a new screw where an old one was', 'it only turns left'];
+
+  var FG_WHAT = ['SPACEMAN', 'ROBOT', 'LIZARD MAN', 'WRESTLER', 'FROG', 'CAT', 'SKELETON', 'ONE EYED MONSTER', 'KNIGHT', 'HERO'];
+  var FG_ACC = ['with its sword', 'with its ray gun', 'with its shield', 'with its staff', 'with a briefcase', 'with its hammer', 'with a jet pack', 'the thing it held is long lost'];
+  var FG_SUB = ['from the line', 'series two of', 'mail away only, from', 'the slow seller from', 'the villain from', 'the best friend from', 'the one everybody had from', 'the one nobody asked for from'];
+  var FG_FLAW = ['loose at the hips', 'the paint has gone from the nose', 'chewed at one boot', 'buried once and dug up again', 'marker on the back, a phone number', 'the elbow squeaks'];
+
+  var CT_BODY = ['a grey slab with a slot in the top', 'the wide one', 'a round one, for round pockets', 'the brick', 'the one with horns'];
+  var CT_SUB = ['the cartridge is stuck in it, and it still works', 'cartridge in the slot, blown into twice', 'it lights up if you lean on the lid', 'four batteries, two of them original', 'high scores still in it', 'one game for it, and this is the one'];
+  var CT_FLAW = ['the battery door is tape', 'A wears down first, and A has worn down', 'a line of the screen never lights', 'the label is peeling at one corner', 'a name scratched on the back with a compass', 'sand in it, from one good summer'];
+
+  var PR_WHAT = ['RAY GUN', 'IDOL', 'GOBLET', 'ORB', 'SPACE HELMET', 'MACHINE WITH THE DIALS', 'KEY', 'COMPASS', 'HOURGLASS', 'CROWN', 'LANTERN', 'ROBOT HEAD'];
+  var PR_ADJ = ['THE NEXT TO LAST', 'THE CURSED', 'THE STUNT', 'THE HERO', 'THE SECOND BEST', 'THE FORBIDDEN', 'THE DOUBLE CROSSER’S', 'THE CAPTAIN’S', 'THE WRONG', 'THE MIDNIGHT', 'THE WIDOW’S', 'THE PROFESSOR’S', 'THE STOLEN', 'THE UNDERSTUDY’S', 'THE GILDED', 'THE BORROWED'];
+  var PR_OF = ['ZARNOK', 'THE MOON UNION', 'THE LOW COUNCIL', 'QUEEN KEENA', 'THE SUNKEN MALL', 'MORDANT', 'THE NINTH ROW', 'THE FROG EMPEROR', 'THE GLASS COUNTY', 'DOCTOR VACANCY', 'THE LONG STAIRS', 'QUORB', 'THE TWO DOLLAR KING', 'THE DEEP SHELF', 'BRAAL', 'THE CAVERN'];
+  var PR_OLD = ['FIRST', 'SPARE', 'SACRED', 'BROKEN', 'SECRET', 'SINGING', 'EMERGENCY', 'FAVOURITE'];
+  var PR_SUB = ['on screen for four seconds', 'cut from the picture, kept by the carpenter', 'one of three made, the other two exploded', 'dropped in take nine', 'made of a soap dish and good intentions', 'sold off when the studio became a car wash', 'the star kept the real one', 'you can see it behind the door in reel two'];
+  var PR_FLAW = ['the gold is paint and the paint is going', 'plaster showing at one edge', 'hot glue, plenty of it', 'a prop room number inked underneath', 'dented in the fight scene', 'the back was never finished'];
+
+  function solidFind(h, c) {
+    var k = lookOf(h, c), r = stream(contentKey(h), 'words:' + c), o = { cls: c, look: k, sticker: null, solid: 1 }, n;
+    if (c === 'KEYCHAIN') {
+      if (k.charm === 6) { n = String(1 + r(48)); o.tag = [pick(r, KC_MOTEL) + ' MOTEL', n]; o.name = 'THE ' + o.tag[0] + ', ROOM ' + n; o.sub = 'keychain · drop it in any mailbox, postage guaranteed'; }
+      else { o.tag = ['', '']; o.name = r(3) ? 'THE ' + pick(r, KC_ADJ) + ' ' + KC_WHAT[k.charm] + ' OF ' + pick(r, KC_FROM) : pick(r, KC_ADJ) + ' ' + pick(r, T_NAME) + ' THE ' + KC_WHAT[k.charm]; o.sub = 'keychain, ' + N_COL[k.col] + ' · ' + pick(r, KC_SUB); }
+      o._flaw = pick(r, KC_FLAW); o._mint = ' (NEVER HELD A KEY)';
+    } else if (c === 'MASK') {
+      n = r(4); o.name = n < 2 ? 'THE ' + pick(r, MK_ADJ) + ' ' + pick(r, MK_WHO) : n === 2 ? 'THE ' + pick(r, MK_WHO) + ' FROM ' + pick(r, V_PLACE) : pick(r, T_ALIEN) + ' THE ' + pick(r, MK_ADJ) + ' ' + pick(r, MK_WHO);
+      o.sub = pick(r, MK_SUB) + ', ' + MK_TOP[k.top] + ' · ' + pick(r, MK_USE); o._flaw = pick(r, MK_FLAW); o._mint = ' (TAG STILL IN THE EAR)';
+    } else if (c === 'WINDUP') {
+      n = WU_WHAT[k.body][r(4)]; o.name = r(5) < 3 ? 'THE ' + pick(r, WU_ADJ) + ' ' + n : pick(r, WU_NAME) + ' ' + pick(r, WU_NAME2) + (r(2) ? ', THE ' : ' THE ' + pick(r, WU_ADJ) + ' ') + n;
+      o.sub = pick(r, WU_SUB); o._flaw = pick(r, WU_FLAW); o._mint = ' (KEY STILL TIED ON)';
+    } else if (c === 'FIGURE') {
+      o.name = toyName(r); n = pick(r, T_FACTION);
+      o.sub = FG_WHAT[k.head].toLowerCase() + (k.gone === 0 ? ', one arm missing' : ', ' + FG_ACC[k.acc]) + (k.gone === 1 ? ', one leg short' : '') + ' · ' + pick(r, FG_SUB) + ' ' + title(n);
+      o._flaw = pick(r, FG_FLAW); o._mint = ' (JOINTS STILL STIFF)';
+    } else if (c === 'CARTRIDGE') {
+      o.name = handheldName(r); o.sub = 'the ' + pick(r, D_BRAND_A) + ' ' + pick(r, ['Pocket', 'Major', 'Junior', 'Super', 'Traveller', 'Duo', 'Comet', 'Sprite']) + ' in ' + N_COL[k.col] + ' · ' + pick(r, CT_SUB);
+      o._flaw = pick(r, CT_FLAW); o._mint = ' (FILM STILL ON THE SCREEN)';
+    } else {
+      o.film = vhsName(r); if (o.film.length > 30) o.film = o.film.slice(0, 30).replace(/\s+\S*$/, ''); o.scene = 'SCENE ' + (2 + r(88)) + ', TAKE ' + (1 + r(24));
+      n = PR_WHAT[k.type]; o.name = [pick(r, PR_ADJ) + ' ' + n, 'THE ' + n + ' OF ' + pick(r, PR_OF), 'THE ' + n + ' FROM ' + pick(r, V_PLACE), pick(r, T_ALIEN) + '’S ' + pick(r, PR_OLD) + ' ' + n][r(4)]; o.sub = 'film prop from "' + title(o.film) + '" · ' + pick(r, PR_SUB);
+      o._flaw = pick(r, PR_FLAW); o._mint = ' (STUDIO TAG ATTACHED)';
+    }
+    return o;
+  }
+
   // ── the two stage split ──────────────────────────────────────────
   /* ⛔ thresholds are on the RAW byte, not on byte % 100. The old code did
      hb(0) % 100 against 35/60/80/92, which folds 0..255 unevenly and shipped
@@ -609,15 +705,20 @@
   };
   var BUILD = { RECORD: record, VHS: vhs, TOY: toy, GAME: game, CEREAL: cereal,
     COMIC: comic, PAPERBACK: paperback, ZINE: zine, HANDHELD: handheld, LUNCHBOX: lunchbox };
+  CLASS_WORD.KEYCHAIN = ['keychain', 'keychains']; CLASS_WORD.MASK = ['rubber mask', 'rubber masks']; CLASS_WORD.WINDUP = ['wind up toy', 'wind up toys'];
+  CLASS_WORD.FIGURE = ['action figure', 'action figures']; CLASS_WORD.CARTRIDGE = ['game cartridge', 'game cartridges']; CLASS_WORD.PROP = ['film prop', 'film props'];
+  function isSolid(h) { return h.charAt(0) === 'z'; }
   function classOf(h) {
-    var b = hb(h, 0), i;
+    var b, i;
+    if (isSolid(h)) { b = hb(h, 5); for (i = 0; i < SOLID_SPLIT.length; i++) if (b < SOLID_SPLIT[i].hi) return SOLID_SPLIT[i].c; }
+    b = hb(h, 0);
     for (i = 0; i < CLASS_SPLIT.length; i++) if (b < CLASS_SPLIT[i].hi) return CLASS_SPLIT[i].c;
     return 'CEREAL';
   }
 
   function hashToItem(h) {
     h = normHash(h);
-    var item = BUILD[classOf(h)](h);
+    var item = isSolid(h) ? solidFind(h, classOf(h)) : BUILD[classOf(h)](h);
     item.hash = h;
     item.year = year(h);
     item.era = ERAS[era(h) - 5];
@@ -687,6 +788,10 @@
       for (i = 0; i < CLASS_SPLIT.length; i++) { if (CLASS_SPLIT[i].c === c) return (CLASS_SPLIT[i].hi - lo) / 256; lo = CLASS_SPLIT[i].hi; }
       return 0;
     },
+    SOLID_SPLIT: SOLID_SPLIT, PARTS: PARTS, isSolid: isSolid,
+    SOLIDS: (function () { var a = [], i; for (i = 0; i < SOLID_SPLIT.length; i++) a.push(SOLID_SPLIT[i].c); return a; })(),
+    /* turns a plain random hash into a find of the second table */
+    solid: function (h) { return 'z' + h.slice(1); },
     dailyHash: dailyHash, weekIndex: weekIndex, weeklyPick: weeklyPick,
     ERAS: ERAS, GRADE_ORDER: ['TRASHED', 'PLAYED', 'GOOD', 'FINE', 'NEAR MINT', 'MINT', 'FACTORY SEALED']
   };
