@@ -1,5 +1,55 @@
-# Comeback handoff: boomerang juggling pinball
+# HANDOFF: Comeback, boomerang juggling pinball (comeback)
 
+Updated: 2026-12-30 21:30 ET by Opus 5.6 on branch `comeback-dec29` (last commit: see `git log -1`; not pushed)
+
+## The game in two lines
+Three thumb pads and several boomerangs always in the air: catch, flick, catch, flick, up a long pinball machine. It should feel like juggling: fast, never hovering, and a drop is your own fault.
+
+## Where it stands
+- Live version: not live. Nothing here is on main.
+- On the branch: the grey box he likes (take ten), and now the painted Van Gogh room drawn over the same game, with one big moment, the third lock.
+- **Nobody has looked at the room yet.** Picture runs were refused on the build machine this round, so every colour, stroke and camera move in the real game was built blind and proved by numbers only. The three stills he liked were made by the code in `look/`; the real room uses the same paint, baked, and has not been put beside them.
+
+## This round's goal and what done looks like
+The painted room and one moment, in the real game, without touching the feel. **Not done until someone has looked.** Done by numbers: feel unchanged, exact resume, cost. Not done: the finish of the paint, the moment judged from strips, the pictures.
+
+## Next steps, in order
+1. **Look at it.** Serve this folder. `index.html` is the room, `?plain=1` the grey box, `?fps=1` the frame time, **Watch it** plays until a third lock comes. Take the pictures upright and sideways, a strip of the third lock, one picture for each floor from bare to painted, and the grey box beside the room. Put them beside the three stills.
+2. Judge these first, they are guesses: is the lit thing the only gold thing; can each boomerang be found at once in a burst; does the ride into the moon read in two seconds; is the bare canvas on floor 1 pretty or just empty; can the goal line be read at arm's length.
+3. Fix the biggest fault, look again. Three rounds at least on the moment.
+4. Then a private copy for his phone. `?fps=1` shows the frame time there.
+5. Only after his yes: the finale (the sky turns, every star a target), then the next moment. Neither is built.
+
+## Decided, and calls still open
+- Decided: `sim.js`, `table.js` and `bot.js` are byte for byte what they were. The room only reads them. Keep it so.
+- Decided: `?plain=1` is the grey box, unchanged, for comparing.
+- Decided: upright the camera is the grey box's own, so rings and pads stay where the thumb learned them. Sideways the room has its own camera, wider and lower: pads are about 110 px apart (51 in the grey box).
+- Decided: lamp gold only on what the thumb wants now. So the power line is pale sky and the bumper stars are pale straw. Bits thrown off a bounce take the colour of the thing hit and never a boomerang's own colour, because the mint one was lost in a mint burst.
+- Decided: in the menu the sliders and the long rules sit behind one button, "Rules and feel". In the room the lock is called the moon, not the pink pocket.
+- Decided: swipes made while the game stands still are dropped; when it goes on, the thumbs are read afresh.
+- Decided: where the page cannot start the room (no WebGL, a missing file) the grey box plays on.
+- **Open, his call: the name of the mode the third lock opens.** The room shows no name, only "Double points, free drops". Three to pick from: **Full Moon**, **Moonrise**, **Three Moons**. Default until he says: no name.
+
+## Guesses we are betting on
+- 2.15 s for the first ride and 0.84 s after that is right. Fails if he taps it away every time.
+- Floor 1 at a bit over half painted looks like a picture in progress. Fails if a stranger thinks it did not load.
+- A phone draws it at 60. Fails if `?fps=1` shows more than 17 ms or the step number keeps climbing.
+
+## Checked, and not checked
+- Seen with my own eyes: nothing of the real room.
+- Checked by numbers (`tests/room-check.mjs`, `tests/freeze.js`): what is drawn and what the thumb aims at agree at four screen sizes; at most 12 draws and 89,407 triangles a frame over two whole games in Watch it; five third locks in the page with the state hash equal before and after, one of them skipped by a tap and one with a thumb held down, and the pads then follow the thumbs; the paint share grows from 0.58 to full floor by floor and starts again with each machine; menu, score line and buttons sit inside the screen both ways round, buttons 48 px or more and 9 px or more apart (on 844x390 the opened "Rules and feel" scrolls); the grey box plays when WebGL, a script or a picture is missing; 5.2 MB zipped; console clean
+- Not checked: any look at all, real phone, frame rate (this box has no graphics card), sound by ear, sideways play beyond placing, the whole of `tests/run.js` since the room went in (30 of 30 before it, and the three files it tests have not changed since).
+
+## If the box died mid job
+- Safe: everything in this folder is committed. Nothing else is needed.
+
+## Where this session fell short
+- Built for hours without opening one picture. The numbers cannot say whether it is beautiful, and that was the point of the round.
+
+---
+# Everything a builder needs to know
+
+## His words, take by take
 **His words, 29 Dec 2026, on the first take:** "extremely boring. When I said juggling I meant like literally at least three and you're going to have to like catch flick, catch flick. It's going to have to kind of feel like you're juggling and then I really want like a more futuristic better graphics, detailed pinball game and we can have different tables ... all different kinds of themes and styles and art styles." And: "focus on the mechanics and the core skeleton of the game and the physics and everything."
 
 **His words on the second take, same night:** "It's getting there. There's not nearly enough stuff up there. They're literally just going up and straight back down. There's no kind of juggle back and forth, so this is definitely going to take some unique messing around keep going"
@@ -18,7 +68,22 @@
 
 **His words on the ninth take, 30 Dec:** "I just want you to greatly expand. I want the the whole table to be bigger. I want it to be more intricate. I want things to bounce around more. I want to feel like you're playing pinball with it. I know this is just the skeleton so I'm curious what it's going to turn into, but I just want this really fleshed out as much as we can".
 
-So this folder is the **tenth take: real bounce physics, tables more than half again as long with about 60 parts each, a fourth door layout, the Pinfield floor, slingshots, windmills, locks and multiball. Still a grey box.** Power never drains by itself (take nine). Read `DESIGN.md` for the vision and why each rule exists. This file is how to build on it.
+**Take ten, the grey box:** real bounce physics, long tables of about 60 parts, four door layouts, the Pinfield floor, slingshots, windmills, locks and multiball. Power never drains by itself (take nine).
+
+## The room and the moment: files
+| File | Job |
+| --- | --- |
+| room/room.js | Builds each floor, draws a frame: `room.draw(t, dt, view)`. Reads the sim, never writes |
+| room/paint.js, things.js | The strokes, and the things built of them |
+| room/oil.js | The one lamp and the paint shaders |
+| room/flow.js | Everything that moves, packed into a few draws |
+| room/ride.js | The camera and paint of the third lock |
+| room/hud.js | Painted plates, buttons and sliders over the page's own elements |
+| room/pace.js, frame-time.js | Fewer pixels when a phone is slow; the `?fps=1` line |
+| moment.js | The moment as a clock only. LONG and SHORT hold its times |
+| room/art/ | Baked pictures, 4.8 MB. Made by `look/` |
+
+On the event `multi` the page calls `lockRide()`: it hashes the state, stops stepping, and starts the clock. `resume()` hashes again and compares; `GAME.proof` holds the last pair. `S.floors` and `S.floor` set how much of the canvas is painted (`share` in room.js); the finale can hang on the same number.
 
 ## Run it
 Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. All 30 must pass after any change to table, sim or bot. `node tests/feel.js` measures how much like pinball it is: bounces a throw, flight times, rarest parts.
@@ -33,7 +98,7 @@ Serve this folder and open it. Tests: `node satellites/comeback/tests/run.js`. A
 ## His verdict on take ten, and what he wants next
 **His words, 30 Dec:** "I think this is pretty good and you know one of the big things will be how we flush the game out and add like depth like sometimes when you trigger like special events like multi-boom multirang I don't know like the multi balls. We already kind of have multiple balls going at all times so I don't know what it'll be for this game but we could like follow the last one in and have it like hit the triggers and show like some animations when going into lake challenge modes and stuff which would be cool but that'll come once we're in the code space for the developing."
 
-So the grey box has done its job. Next is depth and show. The "Big moments" section of `DESIGN.md` has the plan. To build it:
+So the grey box has done its job. Next is depth and show. The "Big moments" section of `DESIGN.md` has the plan. The third lock is built this way; the others are not:
 - It is screen work. Stop calling `sim.step()` during the show, play the animation, then carry on. The sim needs no change and replays stay exact. Drop thumb swipes made during the freeze, but keep `cover()` up to date so a thumb already on a pad counts when play resumes.
 - The freeze is the whole table, never one boomerang waiting in the air. He called hovering "garbage".
 - Triggers already exist as events: `lock` (`n` of `need`), `multi`, `floor`, `live`, `boss`, `stageClear`, `vaultWon`, `rattle`.
@@ -46,7 +111,7 @@ So the grey box has done its job. Next is depth and show. The "Big moments" sect
 | table.js | Every number, the parts, the table layouts. Data only |
 | sim.js | The whole game. No drawing, sound, clock or browser |
 | bot.js | Plays through the same two inputs as a person. Attract mode and balance |
-| index.html | Grey box screen, swipes, beeps. Throw this away when the real renderer lands |
+| index.html | The page: swipes, beeps, menu, the freeze, and the grey box drawing (`?plain=1`) |
 
 ## The loop, as coded
 1. `MACHINES` lists the floors, bottom to top. `enter(i)` brings in a floor: the old one rolls down, the new one slides in, `S.live` is false until it lands, then `setup()` starts it. **Boomerangs are never cleared.** Keep it that way; it is what makes the climb feel like one long machine.
@@ -107,7 +172,7 @@ Every door layout needs exactly three doors. Jobs live in `JOBS` and count a dev
 
 ## Build order. Do not skip gate 1
 1. **Feel on his phone.** Defaults to settle: `speed0`, `launch`, `homeSpeed`, `follow`, `late`, `reach`, the power numbers, and V0 / V1 / VS in index.html, which map thumb speed to power and decide what counts as a swing. Gate: he says it feels like juggling.
-2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table. (Written, with three stills made by the code in `look/`. The game itself is not changed; nothing is built until the owner says yes to the pictures.)
+2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table. (Written, with three stills made by the code in `look/`. The owner said yes; the room is now in the game, not yet looked at.)
 3. **Table kit proof:** First Contact from data, art and one twist.
 4. Rest of Paint, then the other tables in DESIGN.md. Daily challenge. VR.
 

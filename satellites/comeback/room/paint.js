@@ -59,7 +59,7 @@ export function star(B, D, way) {
   B.as(i); lathe(B, O, [[r * .95, 0], [r * .88, .14], [r * .6, .26], [.001, .32]], '#8f7a3a', 12);
   const ring = (q0, n, w, c1, c2, spin, y, tilt = .16) => { B.as(i, spin); const o = ru(0, 6); for (let k = 0; k < n; k++) { const a0 = o + k / n * 6.283, sp = 6.283 / n * 1.26, P = [], N = []; for (let e = 0; e <= 3; e++) { const q = q0 + (e / 3 - .5) * tilt, a = a0 + way * sp * e / 3; P.push([Math.cos(a) * r * q, Y(q) + y, Math.sin(a) * r * q]); N.push(nrm([Math.cos(a) * Math.min(1, q) * .8, 1.1, Math.sin(a) * Math.min(1, q) * .8])); } card(B, P, N, r * w, MID(), pick(c1), pick(c2), { taper: .3, lift: .025 }); } };
   B.wet(.05); ring(1.62, 12, .17, ['#7fb8c4', '#a9d0c4', '#c9d3a0'], ['#5f9ec0', '#8fc6cc'], .35, 0); ring(1.32, 11, .21, ['#dcd6a2', '#bcd3b4', '#ece2ae'], ['#c9c48e', '#93c0b8'], .6, 0);
-  B.wet(.12); ring(1.0, 9, .32, ['#dcb45c', '#e3c272', '#cfa148'], ['#c4923c', '#e0bb68'], .9, .02); ring(.70, 7, .34, ['#ead08c', '#f1dda2'], ['#dcb964', '#ead08c'], 1.2, .03);
+  B.wet(.12); ring(1.0, 9, .32, ['#bda878', '#c9b98c', '#a99a74'], ['#938664', '#b7a67c'], .9, .02); ring(.70, 7, .34, ['#d3c699', '#ddd3ac'], ['#bdb083', '#d3c699'], 1.2, .03);
   B.wet(.26); ring(.38, 5, .40, ['#fff6d2', '#fdeebc'], ['#f3e0a4', '#fff6d2'], 1.6, .05); B.as(i).wet(0);
 }
 export function post(B, few) { // a small cypress

@@ -126,7 +126,7 @@ Each floor is 13.2 by 32 metres, so a full machine is 224 to 288 metres tall. Th
 
 ## Big moments
 
-**When a special event triggers, the camera follows the boomerang that set it off.** It rides the last one in, hits the trigger with it, and a short animation opens the challenge mode. None of this is in the grey box yet; it gets built with the real graphics.
+**When a special event triggers, the camera follows the boomerang that set it off.** It rides the last one in, hits the trigger with it, and a short animation opens the challenge mode. The third lock is built, in the painted room only. The rest are not.
 
 Most pinball games can pause for a show because one ball is held. Here several are always in the air, so a proposed way to do it:
 

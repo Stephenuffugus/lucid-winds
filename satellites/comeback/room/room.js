@@ -7,6 +7,8 @@ import { createRide } from './ride.js';
 import { Pace } from './pace.js';
 
 const ART = new URL('./art/', import.meta.url).href, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hex = new Map(), col = c => { let v = hex.get(c); if (!v) hex.set(c, v = C(c)); return v; };
+// What flies off a bounce takes the colour of the thing hit, and never the colour of a boomerang: thrown out of a mint cloud, the mint one was lost.
+const CHIP = { '#ff8b7a': '#b7a67c', '#ff9f43': '#a4822f', '#4fe0c2': '#3f78b0', '#cfd3da': '#37845c', '#fff': '#9fcbd0', '#8ee08a': '#2f62ab', '#ff7ac0': '#c9b98c' };
 const GOLD = col('#ffd24a'), LAMP2 = col('#ffb52c'), CREAM = col('#fff3cf'), RED = col('#ff5426'), DARK = col('#0a1440'), BONE = col('#efe0b8');
 const longT = i => i % 12, midT = i => 12 + (i % 8), dabT = i => 20 + (i % 8), dryT = i => 28 + (i % 4), dice = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -96,7 +98,7 @@ export async function createRoom({ canvas, CB, fail }) {
       for (let k = 1; k < 15; k++) { const q = r.f.arrive - k * .075; if (q < t + .10) break; const a = at(r, sim, q), b = at(r, sim, q - .02); flow.dab(a.x, .14, a.d, Math.atan2(a.d - b.d, a.x - b.x), .34, .15, dabT(k), c[0], c[1], .30); } }
     for (let i = 0; i < S.hands.length; i++) { const h = S.hands[i]; if (!h.held && h.held !== 0) continue; const r = S.rangs.find(q => q.state === 'held' && q.hand === i); if (!r || !h.fuse) continue; const u = clamp((t - h.since) / K.hold); if (u < .4) continue; const n = 12, full = (1 - u) / .6 * n; for (let e = 0; e < full; e++) flow.arc(h.x, .5, 0, 1.62, 1.57 + e / n * 6.283, .40, .22, midT(e), mix(GOLD, RED, clamp((u - .4) * 2)), RED, .5, 3); }
     for (const o of v.arrows) { const h = S.hands[o.h], u = o.t / .35, L = 1.2 + 3 * o.p, sa = Math.sin(o.a), ca = Math.cos(o.a); for (let b = -1; b <= 1; b++) { const g = 5; for (let e = 0; e < g; e++) { const q = .9 + (L - .9 - Math.abs(b) * .5) * (u * .35 + (1 - u * .35) * e / (g - 1)); Q[e * 3] = h.x + sa * q + ca * b * .24; Q[e * 3 + 1] = .5; Q[e * 3 + 2] = ca * q - sa * b * .24; } flow.ribbon(Q, g, .32 * (1 - u), .16 * (1 - u), longT(b + 5), CREAM, BONE, .5); } }
-    for (const o of v.bits) { const u = 1 - o.a / o.l, c = col(o.c); flow.dab(o.x, .9 + o.a * 1.2 - o.a * o.a * 3, o.d, Math.atan2(o.vd, o.vx || .001), .30 + .34 * u, .10 + .15 * u, dabT(Math.floor(o.l * 97)), c, c, .5 * u); }
+    for (const o of v.bits) { const u = 1 - o.a / o.l, c = col(CHIP[o.c] || o.c); flow.dab(o.x, .9 + o.a * 1.2 - o.a * o.a * 3, o.d, Math.atan2(o.vd, o.vx || .001), .30 + .34 * u, .10 + .15 * u, dabT(Math.floor(o.l * 97)), c, c, .5 * u); }
     if (S.shots) for (const o of S.shots) { const h = S.hands[o.h]; for (let k = 1; k < 8; k++) { const u = k / 8; flow.dab(o.x + (h.x - o.x) * u, .16, o.d * (1 - u), Math.atan2(-o.d, h.x - o.x), .4, .16, dabT(k), RED, RED, .3); } }
     if (S.beam && !S.rise) { const b = S.beam; for (let k = 0; k < 9; k++) { const x = -5.6 + k * 1.4 + .3 * Math.sin(clk * 7 + k); flow.dab(x, .35, b.d + .05 * Math.sin(clk * 13 + k * 2), 0, b.on ? 1.9 : .5, b.on ? .34 : .12, b.on ? longT(k) : dabT(k), RED, b.on ? CREAM : DARK, b.on ? .8 : .1); } }
     if (S.mode === 'climb' && !S.rise) for (let k = 0; k < 9; k++) flow.dab(-5.7 + k * 1.42, .1, 1.6, 0, .9, .14, dryT(k), RED, RED, .15);

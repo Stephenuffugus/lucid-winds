@@ -16,7 +16,7 @@
 | Hill and cypress | `#27503a` |
 | Outline under everything thrown | `#0a1440` |
 | Bare canvas | `#d2ba8e`, drawn on in `#3b2a1e` |
-| LOUD 1, lamp gold, at full strength only on what the thumb wants now (stars and sunflowers use duller golds; in the still they are still too close to it) | `#ffc531` |
+| LOUD 1, lamp gold, at full strength only on what the thumb wants now (stars are pale straw and sunflowers a duller gold; in the stills the stars were too close to it) | `#ffc531` |
 | LOUD 2, the boomerang on its way home, its trail and its ring | vermilion `#ff5426` |
 
 **Boomerangs are the brightest things.** Each has its own colour AND its own shape: vermilion V, mint hook, ivory three blade. Each has a navy outline, a light and a dark edge, and trails wet paint of its own colour that dries out at the end. The game can have seven at once: these three shapes are drawn, pink and lime are chosen, and the other shapes are still to design.
@@ -48,14 +48,13 @@
 | Keepsies | one street lamp at dusk; here a whole sky of lamps | amber and indigo, quiet dirt; here colour everywhere, calmest on the wheat | real glass and chalk; here nothing but paint | low at marble height; here high, low only in the chase |
 | Sixfold | moon behind black lacquer; here the light falls on things | near black, gold line, blood red; here no black | sharp ink cuts, figures side on; here round strokes, no figures | flat stage; here deep |
 
-## How it would run on a phone
-Not built or timed yet. The still uses the kind of drawing a phone does (three.js, one lamp with shadows and a soft sky fill, normal maps, no after effects), averaged over 20 passes for smooth edges.
-- **Baked per floor, 4 floors:** ground colour and normal, 1024x2368 each, about 1.7 MB a floor as WebP. Shadows of things that stand still go into the colour.
-- **Baked once:** the hill and sky, colour and normal, 2048x2048 each, about 1.8 MB; the stroke sheet, colour and normal, 2048x1024 each, about 0.3 MB.
-- **Chase only:** a sharper patch round the moon, 1024x1280 twice, about 1.1 MB.
-- **Live strokes:** only moving things (boomerangs, trails, bursts, rings, pads, stars, boat). Still things merge into one mesh a floor.
-- **Weight now:** 145 draws and 292,000 triangles a pass with shadows, on this still. Aim for under 40 draws and 120,000.
-- **Cost to know:** the game draws on a flat 2D canvas today, so this means a new drawing layer. The three.js library adds about 180 KB zipped. Rules, timing and touch stay as they are.
+## How it runs in the game (`room/`)
+Three.js, one lamp with shadows and a soft sky fill, normal maps, no after effects. Measured in a desktop browser with no graphics card, over two whole games:
+- **At most 12 draws and about 89,000 triangles a frame,** against 145 and 292,000 in the still.
+- **5.2 MB zipped for a first load,** 4.8 of it paint. One ground, one country, one sharper patch round the moon, one sheet of strokes.
+- Everything that moves is packed into a few meshes. The shadows of the country are drawn again only when more of it is painted.
+- A slow phone gets fewer pixels, a step at a time (`room/pace.js`).
+- **Not known:** the frame rate on a phone, and whether it looks like the stills. No picture of the game itself has been taken yet.
 
 ## Making the pictures again (`look/`, code only)
 `moment.js` plays a true run and saves one moment; `strokes.py` makes the stroke sheet; `paint.py` and `paint.c` lay about 43,000 strokes along the lanes; `scene.js` builds the table from that moment; `hud.js` letters it; `render.mjs` takes the picture. In order, with `W` a scratch folder:

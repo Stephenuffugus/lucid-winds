@@ -31,5 +31,5 @@ body.room input{-webkit-appearance:none;appearance:none;background:var(--trough)
 body.room #menu.short label,body.room #menu.short #rest{display:none}body.room #more2{background:none;min-height:48px;text-decoration:underline;text-underline-offset:5px}
 @media(orientation:landscape){body.room #hud{grid-template-columns:min(300px,34%) min(300px,34%);justify-content:space-between;gap:0}body.room #hud::before{display:none}
 body.room #score,body.room #right{align-self:start}body.room #bar{grid-column:1;grid-row:2}body.room #goal{grid-column:1;grid-row:3;white-space:normal;line-height:1.15}body.room #num{grid-column:2;grid-row:2}
-body.room #call{top:44px;font-size:24px}body.room #p{top:64px;right:10px}body.room #menu{left:auto;right:12px;bottom:50%;transform:translateY(50%);width:min(430px,48%);max-height:calc(100% - 20px);padding:24px 34px 28px;gap:8px}body.room #menu h1{font-size:34px}}`; document.head.append(css);
+body.room #call{top:94px;left:12px;right:auto;width:min(300px,34%);text-align:left;font-size:22px}body.room #p{top:64px;right:10px}body.room #menu{left:auto;right:12px;bottom:50%;transform:translateY(50%);width:min(430px,48%);max-height:calc(100% - 20px);padding:18px 34px 22px;gap:8px}body.room #menu h1{font-size:34px}}`; document.head.append(css);
 }
