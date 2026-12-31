@@ -21,7 +21,7 @@ export async function paintHud(base) {
 body.room{color:#fff3cf}body.room #score,body.room #right,body.room #goal,body.room #num,body.room #call{text-shadow:0 0 3px #0a1440,0 1px 2px #0a1440,0 2px 5px #0a1440}
 body.room #hud{isolation:isolate;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 0}body.room #hud::before{content:"";position:absolute;inset:-14px -30px -8px;background:var(--plate) center/100% 100%;z-index:-1;opacity:.94}
 body.room #goal{color:#fff3cf}body.room #bar{height:20px;border-radius:0;background:var(--trough) center/100% 100%;overflow:visible;margin:2px 0}body.room #fill{border-radius:0;background:var(--sky) left center/var(--bw,380px) 100% no-repeat}body.room #fill.low{background-image:var(--red)}body.room #fill.hurt{background-image:var(--pale)}
-body.room #call{top:112px;color:#fff3cf;font-size:min(26px,5.2vw);padding:0 58px}body.room #score{white-space:nowrap;font-size:min(26px,6.6vw)}body.room #right{white-space:pre;font-size:13.5px;line-height:1.12}
+body.room #call{top:112px;color:#fff3cf;font-size:min(26px,5.2vw);padding:0 66px}body.room #score{white-space:nowrap;font-size:min(26px,6.6vw)}body.room #right{white-space:pre;font-size:13.5px;line-height:1.12}
 body.room #hud,body.room #p{transition:opacity .14s}body.ride #p,body.ride #hud{opacity:0;pointer-events:none}body.ride #c{pointer-events:auto}
 body.room button{border-radius:0;color:#fff3cf;background:var(--other) center/100% 100% no-repeat;min-height:56px;text-shadow:0 1px 2px #0a1440}body.room .go{background-image:var(--go);color:#0a1440;text-shadow:none;font:700 24px/1 Jost,sans-serif;min-height:68px}
 body.room button:active{transform:translateY(2px) scale(.985)}body.room button:focus-visible{outline:3px solid #9fcbd0}
