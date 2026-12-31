@@ -8,12 +8,13 @@ import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove,
    counter: what a well timed block does. at is the beat it lands on, len the whole thing, s shrinks if repeated. */
 
 export const FIGHTERS = Object.assign({
-  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 940, atk: 15.11, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+  rasputin: { name: 'Rasputin', kind: 'Brain', rig: 'puppet', hp: 895, atk: 14.67, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
-      start: (w, f) => { f.mem.lives = 2; },
+      start: (w, f) => { f.mem.lives = 2; f.mem.rose = 0; },
+      tick: (w, f) => { if (f.mem.rose && f.st === 'idle') { f.mem.rose = 0; addFx(w, f, 'brew', 480); } },   // back on his feet: he starts to brew
       fatal: (w, f) => { if (!f.mem.lives) return false; f.mem.lives--; f.hp = Math.round(f.max * (f.own.a ? .11 : .06)); if (f.own.d) { const o = foe(w, f); if (o.st !== 'ko') { shove(o, 1.6); power(w, f, 40); } }
-        f.fx = f.fx.filter(e => e.k === 'fury'); addFx(w, f, 'fury', 99999); f.st = 'down'; f.t = 0; f.dur = 58; f.mv = null; f.chain = 0; emit(w, 'revive', f, { left: f.mem.lives }); return true; } },
+        f.fx = f.fx.filter(e => e.k === 'fury'); addFx(w, f, 'fury', 99999); f.st = 'down'; f.t = 0; f.dur = 58; f.mv = null; f.chain = 0; f.mem.rose = 1; emit(w, 'revive', f, { left: f.mem.lives }); return true; } },
     counter: { name: 'Not Today', line: 'Catches it, looks them in the eye, and they forget where they are.', len: 52, at: 34, run: (w, f, a, s) => { stun(w, a, (f.own.c ? 118 : 92) * s); shove(a, .35); } },
     own: [
       { k: 'a', name: 'Bad Penny', cost: 1, line: 'He comes back with nearly twice the health.' },
@@ -28,7 +29,7 @@ export const FIGHTERS = Object.assign({
       s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
         fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
 
-  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1165, atk: 18.37, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
+  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1110, atk: 17.77, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
     rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
     on: { ender: (w, f, o) => {
       const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: b.k }); }

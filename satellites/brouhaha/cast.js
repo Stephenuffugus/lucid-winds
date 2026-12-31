@@ -19,7 +19,7 @@ const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d
   f.outm = .92 + .2 * m.youth; };
 
 export const CAST = {
-  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 975, atk: 16.3, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
+  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1145, atk: 18.33, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.',
     on: {
       start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = f.mem.age = 0; },
@@ -54,7 +54,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Statue Treatment', su: 16, hits: [0, 5, 10, 15, 20, 25, 30, 40], rc: 20, reach: 2.4, step: 2.2, dmg: .95, push: .1, stop: 2, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 260, p: .3 }] },
       s3: { cost: 3, name: 'The Plan', len: 170, hits: [104, 130], dmg: 6.8, knock: 1, stop: 0, fx: [{ k: 'powerlock', t: 480 }] } } },
 
-  medusa: { name: 'Medusa', kind: 'Spook', rig: 'gorgon', hp: 1085, atk: 17.2, armor: 20, wide: .9, spd: 1, color: '#3f9a6b',
+  medusa: { name: 'Medusa', kind: 'Brain', rig: 'gorgon', hp: 1115, atk: 17.56, armor: 20, wide: .9, spd: 1, color: '#3f9a6b',
     rule: 'Don\'t look', ruleLine: 'Every hit you block turns you a little to Stone. Three and you freeze. Hop back to shake one off.',
     on: {
       guarded: (w, f, o) => { petrify(w, f, o, 1); },
@@ -88,14 +88,14 @@ export const CAST = {
       s2: { cost: 2, name: 'Knitting', su: 22, hits: [0, 10, 20, 34], rc: 22, reach: 3.4, dmg: 1.7, push: -.25, stop: 5, hs: 32, fx: [{ k: 'powerlock', t: 300 }], hit: (w, a, d, last) => { if (last) stun(w, d, 70); } },
       s3: { cost: 3, name: 'Sunday Dinner', len: 176, hits: [74, 92, 134], dmg: 4.5, knock: 1, stop: 0, fx: [{ k: 'weak', t: 480, n: 2 }], hit: (w, a) => heal(w, a, a.max * .025) } } },
 
-  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 915, atk: 15.66, armor: 20, wide: .8, spd: .98, color: '#e0782a',
+  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 930, atk: 15.94, armor: 20, wide: .8, spd: .98, color: '#e0782a',
     rule: 'Loses his head', ruleLine: 'His ender throws it. On the floor it bites your ankles, he hits harder, and he cannot see what is coming. Fight away from it.',
     on: {
       start: (w, f) => { f.mem.head = null; f.mem.bite = 0; },
       ender: (w, f, o) => { if (!f.mem.head) { f.mem.head = { x: Math.max(-4.3, Math.min(4.3, o.x + f.dir * .7)), t: 0 }; f.mem.bite = 60; emit(w, 'behead', f); } },
       tick: (w, f) => { const h = f.mem.head, o = foe(w, f); f.outm = h ? 1.15 : 1; f.inm = h && !f.own.a ? 1.12 : 1; if (!h || w.over) return; h.t++;
         if (--f.mem.bite <= 0 && Math.abs(o.x - h.x) < 1 && o.st !== 'down' && o.st !== 'up' && o.y < .5) { f.mem.bite = f.own.d ? 48 : 80; nip(w, f, o, .42); }
-        if (h.t > 90 && Math.abs(f.x - h.x) < .8 && (f.st === 'idle' || f.st === 'dash' || f.st === 'back')) { f.mem.head = null; power(w, f, 16); emit(w, 'rehead', f); } } },
+        if (h.t > 90 && Math.abs(f.x - h.x) < .8 && (f.st === 'idle' || f.st === 'dash' || f.st === 'back')) { f.mem.head = null; addFx(w, f, 'brew', 360); emit(w, 'rehead', f); } } },
     counter: { name: 'Nobody Home', line: 'They swing for the head. There is no head. They keep going.', len: 44, at: 26, run: (w, f, a, s) => { swap(w, f, a); a.st = 'down'; a.t = 0; a.dur = 34; shove(a, -1.2); addFx(w, f, 'sharp', 240); if (f.own.c) strike(w, f, a, 1.1 * s); else power(w, f, 25 * s); } },
     own: [
       { k: 'a', name: 'Knows The Way', cost: 1, line: 'Being headless no longer makes him easier to hurt.' },
@@ -108,7 +108,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Hoofbeats', su: 24, hits: [0, 8, 16, 28], rc: 22, reach: 5, dmg: 1.8, push: .5, stop: 5, hs: 28, knock: 1, fx: [{ k: 'crack', t: 300, p: .6 }] },
       s3: { cost: 3, name: 'Midnight Ride', len: 168, hits: [76, 122], dmg: 7, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
 
-  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1400, atk: 19.3, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
+  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1185, atk: 17.26, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
     rule: 'Out of focus', ruleLine: 'Every hop back leaves him blurry. The next hit goes straight through him, and nobody can counter what they cannot see. Heavies are always in focus.',
     on: {
       dodge: (w, f, a, m) => { if (!(f.blur > 0) || m.breaks || (a.done && m.cost)) return false; f.blur = f.own.d ? Math.min(f.blur, 70) : 0; if (f.own.d && !f.mem.twice) f.mem.twice = 1; else { f.mem.twice = 0; f.blur = 0; } return true; },
@@ -182,6 +182,6 @@ export const CAST = {
       s2: { cost: 2, name: 'Garden Tornado', su: 16, hits: [0, 6, 12, 18, 24, 30, 40], rc: 22, reach: 1.7, step: 2, dmg: 1.08, push: .08, stop: 2, hs: 26, knock: 1 },
       s3: { cost: 3, name: 'Whole Front Lawn', len: 170, hits: [64, 74, 84, 94, 104, 132], dmg: 2.35, knock: 1, stop: 0, fx: [{ k: 'crack', t: 420, p: .5 }] } } }
 };
-export function petrify(w, f, o, n) { if (o.st === 'ko') return; addFx(w, o, 'stone', f.own.a ? 720 : 380, f, n); if (stacks(o, 'stone') >= 3) { o.fx = o.fx.filter(e => e.k !== 'stone'); if (f.own.d) addFx(w, o, 'crack', 420, f, 2); emit(w, 'petrify', o); stun(w, o, 96); } }
+export function petrify(w, f, o, n) { if (o.st === 'ko') return; addFx(w, o, 'stone', f.own.a ? 720 : 380, f, n); if (stacks(o, 'stone') >= 3) { o.fx = o.fx.filter(e => e.k !== 'stone'); if (f.own.d) addFx(w, o, 'crack', 420, f, 2); emit(w, 'petrify', o); stun(w, o, 96); addFx(w, f, 'brew', 360); } }
 export function build(w, f) { f.mem.wall = 260; emit(w, 'wall', f); }
 export function vend(w, f, x, kind) { if (f.mem.items && f.mem.items.length < 3) { f.mem.items.push({ x: Math.max(-4.3, Math.min(4.3, x)), k: kind || ['soda', 'crisps', 'candy'][w.rand() * 3 | 0], t: 0 }); emit(w, 'vend', f); } }

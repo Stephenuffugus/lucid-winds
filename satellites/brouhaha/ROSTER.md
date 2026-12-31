@@ -4,12 +4,12 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 
 | Fighter | Kind | Rule | Health | Attack |
 | --- | --- | --- | --- | --- |
-| Goose | Beast | Finders keepers | 1165 | 18.37 |
-| Medusa | Spook | Don't look | 1085 | 17.2 |
-| Headless Horseman | Spook | Loses his head | 915 | 15.66 |
-| Bigfoot | Beast | Out of focus | 1400 | 19.3 |
-| Rasputin | Spook | Not dead yet | 940 | 15.11 |
-| Dracula | Spook | Older than he looks | 975 | 16.3 |
+| Goose | Beast | Finders keepers | 1110 | 17.77 |
+| Medusa | Brain | Don't look | 1115 | 17.56 |
+| Headless Horseman | Spook | Loses his head | 930 | 15.94 |
+| Bigfoot | Beast | Out of focus | 1185 | 17.26 |
+| Rasputin | Brain | Not dead yet | 895 | 14.67 |
+| Dracula | Spook | Older than he looks | 1145 | 18.33 |
 
 ## Goose
 **Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.
@@ -37,7 +37,7 @@ Own skills
 - **Hoarder:** Everything she steals puts her in a Fury.
 
 ## Medusa
-**Spook. Don't look.** Every hit you block turns you a little to Stone. Three and you freeze. Hop back to shake one off.
+**Brain. Don't look.** Every hit you block turns you a little to Stone. Three and you freeze. Hop back to shake one off.
 
 **How to beat it:** Counter or dodge in place of blocking. Hop back to shake a Stone.
 
@@ -112,7 +112,7 @@ Own skills
 - **Never Proven:** Blurry lasts through two hits.
 
 ## Rasputin
-**Spook. Not dead yet.** Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.
+**Brain. Not dead yet.** Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.
 
 **How to beat it:** Heal block (Garlic Bread), or finish him with a third.
 

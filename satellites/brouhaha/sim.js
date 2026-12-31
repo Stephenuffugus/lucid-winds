@@ -9,7 +9,7 @@ import { FIGHTERS } from './fighters.js';
 import { GEAR } from './gear.js';
 
 export const BAR = 100, MAXP = 300, HALF = 4.6, CHAIN = 5;
-export const T = { parry: 8, parryCd: 22, parryStun: 78, evade: 13, back: 19, backDist: 1.85,
+export const T = { winded: 36, shove: 1.4, parry: 8, parryCd: 22, parryStun: 78, evade: 13, back: 19, backDist: 1.85,
   dashV: .17, dashMax: 22, chargeMin: 16, chargeMax: 58, down: 46, up: 16, guardBreak: 52, buffer: 9, intro: 70,
   grav: .0115, slide: .8, splat: 46, air: 2 };   // slide: what is left of a shove each tick
 
@@ -19,6 +19,10 @@ export function wheel(a, b) {
   const d = (WHEEL.indexOf(b) - WHEEL.indexOf(a) + 5) % 5;
   return d === 1 ? 1.14 : d === 4 ? .9 : 1;
 }
+
+/* What a blow gives the one who takes it, by its place in the row they have taken without a breath. A poke and a shove feed almost
+   nothing. A long combo is dear: it hurts them most, and it hands them their special. So a combo is a choice. */
+export const FEED = [0, 1, 3, 20, 32, 38];
 
 // The persistent effects. Stun is a state, not an effect, so it is not in here.
 export const FX = {
@@ -35,7 +39,8 @@ export const FX = {
   armor:     { cap: 5, name: 'Armor',  tell: 'takes less' },
   regen:     { cap: 2, name: 'Mend',   tell: 'heals' },
   sharp:     { cap: 1, name: 'Sharp',  tell: 'crits far more often' },
-  steady:    { cap: 1, name: 'Steady', tell: 'cannot be staggered' }
+  steady:    { cap: 1, name: 'Steady', tell: 'cannot be staggered' },
+  brew:      { cap: 1, feed: 6, name: 'Brewing', tell: 'gains power until a heavy, a fall or a special ends it' }
 };
 
 export function rng(seed) {
@@ -59,7 +64,7 @@ export function makeWorld(a, b, seed = 1) {
   const w = { t: 0, rand: rng(seed), ev: [], stop: 0, cine: null, snap: null, over: null, intro: T.intro, f: [] };
   w.f = [a, b].map((s, i) => {
     const d = FIGHTERS[s.id], gear = (s.gear || []).filter(Boolean).map(id => ({ id, g: GEAR[id], gone: 0 }));
-    const f = { i, id: s.id, def: d, x: i ? 1.75 : -1.75, dir: i ? -1 : 1, st: 'idle', t: 0, seq: 0, mv: null, mk: '',
+    const f = { i, id: s.id, def: d, x: i ? 1.75 : -1.75, dir: i ? -1 : 1, st: 'idle', t: 0, seq: 0, clean: 0, wasted: 0, mv: null, mk: '',
       max: Math.round(d.hp * (s.hpx || 1)), hp: 0, pw: 0, atkx: s.atkx || 1, chain: 0, combo: 0, best: 0, canc: 0, done: 0,
       dur: 0, charge: 0, fx: [], buf: null, bufT: 0, parryCd: 0, dodged: 0, spd: d.spd || 1, armor: d.armor || 0, gear, loot: [], mem: {}, skills: s.skills || {}, own: s.own || {}, outm: 1, inm: 1,
       y: 0, vy: 0, kx: 0, hist: '', jug: 0, run: 0, stuck: 0, held: 0, soft: 1, recent: [],
@@ -95,6 +100,7 @@ export function addFx(w, f, k, ticks, by, n = 1) {
   const F = FX[k];
   if ((f.def.immune && f.def.immune.includes(k)) || (k === 'stone' && f.mem.head)) { if (by && by !== f) ask(w, by, 'dry', f, k); return emit(w, 'immune', f, { fx: k }); }
   if (F.bad && f.def.on && f.def.on.soak && f.def.on.soak(w, f, k)) return;
+  if (k === 'powerlock') spill(w, f, 'lock'); if (k === 'brew' && stacks(f, 'powerlock')) return;
   for (let j = 0; j < n; j++) {
     const same = f.fx.filter(e => e.k === k);
     if (same.length >= F.cap) { same.sort((p, q) => p.t - q.t)[0].t = Math.max(ticks, same[0].t); continue; }
@@ -105,14 +111,22 @@ export function addFx(w, f, k, ticks, by, n = 1) {
 export function wipe(w, f, n = 9) {            // take buffs away, newest first
   const out = [];
   for (let j = f.fx.length - 1; j >= 0 && out.length < n; j--) if (!FX[f.fx[j].k].bad) out.push(f.fx.splice(j, 1)[0]);
-  if (out.length) emit(w, 'wipe', f, { n: out.length });
+  if (out.length) emit(w, 'wipe', f, { n: out.length }); if (out.some(e => e.k === 'brew')) emit(w, 'spill', f, { why: 'taken' });
   return out;
 }
 export function heal(w, f, v) { if (stacks(f, 'healblock') || f.hp <= 0) return; f.hp = Math.min(f.max, f.hp + v * (stacks(f, 'poison') ? .5 : 1)); }
 /* only counters wear out: the same one again and again opens them for less time, see snap() */
 export function show(w, f, key) { f.recent.push(key); if (f.recent.length > 6) f.recent.shift(); }
 export function power(w, f, v) { if (v > 0 && stacks(f, 'powerlock')) return; if (v > 0) v *= (f.skills.showman ? 1.12 : 1) * (stacks(f, 'shock') ? .6 : 1); const b = f.pw / BAR | 0;
-  f.pw = Math.max(0, Math.min(MAXP, f.pw + v)); if ((f.pw / BAR | 0) > b) emit(w, 'bar', f, { n: f.pw / BAR | 0 }); }
+  const was = f.pw; f.pw = Math.max(0, Math.min(MAXP, f.pw + v)); if ((f.pw / BAR | 0) > b) emit(w, 'bar', f, { n: f.pw / BAR | 0 }); brink(w, f, was); }
+/* The two lines that matter in a bar of power, for whoever draws it: half a bar short of a third (nearing), a third in hand (reached),
+   and back under either (spent, from says which). */
+export const NEAR = 2.5 * BAR;
+function brink(w, f, was) { const now = f.pw;
+  if (was < MAXP && now >= MAXP) emit(w, 'reached', f); else if (was < NEAR && now >= NEAR) emit(w, 'nearing', f);
+  else if (was >= MAXP && now < MAXP) emit(w, 'spent', f, { from: 3 }); else if (was >= NEAR && now < NEAR) emit(w, 'spent', f, { from: 2.5 }); }
+/* Brewing feeds its owner over time, about a bar in six seconds. A heavy that lands, any fall, a power lock or a special of their own ends it. */
+export function spill(w, f, why) { if (!stacks(f, 'brew')) return; f.fx = f.fx.filter(e => e.k !== 'brew'); emit(w, 'spill', f, { why }); }
 
 function set(f, st, dur = 0) { f.st = st; f.t = 0; f.dur = dur; if (st !== 'atk') { f.mv = null; f.canc = 0; } }
 export function stun(w, f, ticks) { if (f.st === 'ko' || f.st === 'down') return; set(f, 'stun', Math.round(ticks * (1 - stat(f, 'tough')) * (f.skills.sturdy ? .75 : 1))); f.chain = 0; }
@@ -145,6 +159,7 @@ function land(w, a, d, m, last) {               // a's move m touches d
     show(w, d, 'C'); hook(w, d, 'parry'); a.soft = d.skills.encore ? 1 : .65; set(a, 'hit', 999); a.chain = 0; a.hist = ''; a.kx = 0; set(d, 'counter');
     w.snap = { i: d.i, t: 0 }; emit(w, 'counter', d, { name: d.def.counter.name }); return 'counter';
   }
+  if (m.breaks) spill(w, d, 'heavy');
   if (blocked && m.breaks) { stun(w, d, T.guardBreak); emit(w, 'break', d); w.stop = 8; shove(d, .5); return 'hit'; }
   const caught = !blocked && !third && ((d.st === 'atk' && d.t < d.mv.su) || d.st === 'dash' || d.st === 'charge');
   d.run = blocked ? d.run : d.run + 1; const aloft = d.st === 'air';
@@ -156,9 +171,9 @@ function land(w, a, d, m, last) {               // a's move m touches d
     * (blocked ? 1 : d.soft * Math.max(.45, 1 - Math.max(0, d.run - 6) * .07) * (aloft ? Math.max(.5, .85 - d.jug * .12) : 1))
     * (special ? 1 + stat(a, 'special') + (a.skills.last && a.hp < a.max * .25 ? .25 : 0) : 1) * (a.mk === 'R0' && a.skills.route2 ? 1.35 : 1) * (m.breaks ? 1 + a.charge * .55 + stat(a, 'heavy') : 1);
   v = Math.max(1, Math.round(v)); a.stats.dealt += v;
-  power(w, a, (m.pw || 0) * (blocked ? .5 : 1)); power(w, d, special ? 5 : blocked ? 3 : 6.5);
+  power(w, a, (m.pw || 0) * (blocked ? .5 : 1)); power(w, d, special ? 5 : blocked ? 3 : m.breaks ? FEED[1] : FEED[Math.min(d.run, FEED.length - 1)]);
   if (caught) { a.stats.intercept++; }
-  if (!blocked) { a.combo++; a.best = Math.max(a.best, a.combo); d.combo = 0; }
+  if (!blocked) { a.clean = 1; a.combo++; a.best = Math.max(a.best, a.combo); d.combo = 0; }
   emit(w, blocked ? 'blocked' : 'hit', d, { v, crit, caught, mk: a.mk, big: !!m.knock || third, combo: a.combo });
   w.stop = Math.max(w.stop, blocked ? 3 : m.stop || 4);
   if (blocked) { d.t = 99; shove(d, (m.push || .2) * .8); hook(w, a, 'guarded', { m }); hook(w, d, 'guard', { m }); }
@@ -184,9 +199,9 @@ function land(w, a, d, m, last) {               // a's move m touches d
 export function moveOf(f, k) { const m = baseMove(f, k); let r = m; for (const p of f.def.own || []) if (f.own[p.k] && p.mod && p.mod[k]) r = Object.assign({}, r, p.mod[k]); return r; }
 function baseMove(f, k) { if (k[0] === 'R') return Object.assign({}, BASE.R, f.def.routes[+k[1]]); return f.def.moves && f.def.moves[k] ? Object.assign({}, BASE[k], f.def.moves[k]) : BASE[k]; }
 function attack(w, f, k) {
-  const m = moveOf(f, k); set(f, 'atk'); f.seq++; f.mk = k; f.done = 0; f.canc = 0;
+  const m = moveOf(f, k); set(f, 'atk'); f.seq++; f.mk = k; f.done = 0; f.canc = 0; f.clean = f.wasted = 0;
   f.mv = m.cost ? m : Object.assign({}, m, { su: fr(f, m.su), rc: fr(f, m.rc) });
-  if (m.cost) { f.pw -= m.cost * BAR; f.chain = 0; if (m.start) m.start(w, f, foe(w, f)); }
+  if (m.cost) { power(w, f, -m.cost * BAR); spill(w, f, 'spent'); f.chain = 0; if (m.start) m.start(w, f, foe(w, f)); }
   if (m.cost === 3) { w.cine = { i: f.i, t: 0, len: m.len, m }; foe(w, f).fxHold = 1; set(foe(w, f), 'hit', 999); }
   emit(w, m.cost ? 'special' : 'swing', f, { mk: k, n: m.cost || 0, name: m.name });
 }
@@ -208,6 +223,8 @@ function act(w, f, inp) {
   const o = foe(w, f), b = f.buf, chain = (f.st === 'atk' && f.canc && f.t - f.canc >= 3 && f.chain < cap(f) && !f.mv.cost && !f.mv.breaks)
     || (f.st === 'idle' && f.hist && f.chain < cap(f) && reeling(o));
   if (b === 'medium' && f.st === 'back' && f.skills.soles && f.t >= 8) { f.buf = null; f.seq++; f.kx = 0; set(f, 'dash'); emit(w, 'dash', f); return; }
+  // a blow of yours has landed and you hold: the heavy comes out at once as a shove. It knocks them down, and it feeds them next to nothing
+  if (inp.heavy && chain && f.st === 'atk' && reeling(o)) { f.buf = null; f.charge = 0; emit(w, 'shove', f); attack(w, f, 'H'); f.mv.dmg *= T.shove; f.chain = cap(f); return; }
   const chainS = f.st === 'atk' && f.canc && f.t - f.canc >= 2 && !f.mv.cost;
   if (f.st === 'charge') {
     f.charge = Math.min(1, Math.max(0, f.t - T.chargeMin) / (T.chargeMax - T.chargeMin));
@@ -283,6 +300,8 @@ function tick(w, f) {                           // movement and the end of each 
     if (o.st === 'air' && !m.cost && !f.def.staked && f.t <= su + 3) { f.y += (Math.max(0, o.y * .8 - .1) - f.y) * .3; f.vy = 0; }   // leap up to meet a juggle. Looks only, reach ignores height
     if (f.t <= su && m.step) f.x += f.dir * Math.min(m.step / su, Math.max(0, g - .42));
     const end = m.cost ? m.su + m.hits[m.hits.length - 1] + m.rc : m.su + m.ac + m.rc;
+    // a smaller special that only met a guard or thin air leaves them puffing: longer to recover, and softer until they have. Your opening
+    if (m.cost && m.cost < 3 && !m.after && !f.clean && !f.wasted && f.t > m.su + m.hits[m.hits.length - 1] + 2) { f.wasted = 1; f.soft = 1.3; f.mv = Object.assign({}, m, { rc: m.rc + T.winded }); emit(w, 'wasted', f, { n: m.cost }); return; }
     if (f.t >= end) { const go = m.after; set(f, 'idle'); if (!reeling(o)) { f.chain = 0; f.hist = ''; } if (go === 'dash') { f.seq++; f.chain = 0; f.hist = ''; set(f, 'dash'); emit(w, 'dash', f); } }
   }
   else if (f.st === 'hit' || f.st === 'stun') { if (f.t >= f.dur) set(f, 'idle'); }
@@ -294,10 +313,12 @@ function tick(w, f) {                           // movement and the end of each 
 }
 function dots(w, f) {
   for (let j = f.fx.length - 1; j >= 0; j--) if (--f.fx[j].t <= 0) f.fx.splice(j, 1);
+  if (f.st === 'down' || f.st === 'air' || f.st === 'splat') spill(w, f, 'fall');
   if (w.t % 20 || w.over) return;
   let v = 0; for (const e of f.fx) v += e.d;
   if (v) { v = Math.max(1, Math.round(v)); emit(w, 'dot', f, { v }); foe(w, f).stats.dealt += v; hurt(w, f, v, 'dot'); }
   const r = stacks(f, 'regen'); if (r) heal(w, f, f.max * .0045 * r);
+  if (stacks(f, 'brew')) power(w, f, FX.brew.feed);
 }
 function solid(w) {                             // walls, and two bodies never share the same floor
   const [a, b] = w.f; const lim = f => { f.x = Math.max(-HALF, Math.min(HALF, f.x)); }; lim(a); lim(b);

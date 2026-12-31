@@ -4,6 +4,8 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 
 **Where it stands, 31 Dec.** Take eight, on branch `brouhaha-dec29`. Six fighters in the menu: Goose, Medusa, Horseman, Bigfoot, Rasputin and **Dracula, who is new and whole**: body, age, poses, string, three staged specials, counter, four skills, sounds, portrait. Seven others left the menu. Their rules, bodies and specials are all still in the files and still load.
 
+**Local branch `look/brouhaha-rules`, 31 Dec: the rival's power is yours to manage.** Rules, AI, tests, one chip, one coach line and one horn. No fighter, mode or name was added. How it works is under Power in `DESIGN.md`. **The clay run still has to draw it: the list is under contract 4.**
+
 **Next: the owner plays Dracula on a phone. Stop there. Do not start Frankenstein's Monster before the owner answers.**
 
 **The owner has seen takes one to seven**, said "This is getting really good", then on 30 Dec gave the direction lower down. That section wins over everything older here.
@@ -14,6 +16,7 @@ Serve this folder and open it. There is no build step.
     node tests/run.mjs 30       rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
     node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each. Add an id to be that fighter. SIZE=390x844 runs that one size
     node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight. Then OPEN them
+    node tests/power.mjs fight 24     two scripted players, one who ignores power and one who manages it. off 24 is the bait table, feed is hits until three bars
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
 
@@ -21,24 +24,35 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 
 ## Proven, and not
 - **Proven by test:** each fighter's own chain length, never hit forever, no two fighters share a string, up blocked by any block, immunities hold and fears double, counter and dodge windows, block mashing never counters, every counter with its own result, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
+- **Proven by test, power:** long combos feed and short ones do not, a shove ends a combo and floors them, a special that lands nothing leaves them open, brewing fills a bar in six seconds and each of its answers ends it, only the Horseman, Medusa and Rasputin brew, a rival bites when you stand off and always shows a tell first.
+- **Measured, two scripted players, 60 fights a pairing at each level.** Same thumbs, one ignores power, one manages it (short combos and a shove, stands off at three bars, punishes a wasted special). The rival reaches three bars after 4.4 combos when ignored, 6.0 before this run.
+
+  | | Wins, ignores | Wins, manages | Three bars a fight | Thirds eaten a fight |
+  | --- | --- | --- | --- | --- |
+  | Easy | 99 | 100 | .89 to .30 | .43 to .10 |
+  | Fair | 51 | 58 | .91 to .46 | .66 to .30 |
+  | Mean | 8 | 7 | .83 to .61 | .70 to .54 |
+  | All | 53 | 55 | .88 to .46 | .59 to .31 |
+
+  Before this run managing lost, 57 against 51 over all. On Mean it saves thirds but not yet fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured, Dracula against the Horseman:** 138 to 151 draw calls and about 58,000 triangles.
 - **Measured before Dracula:** 85 to 103 draw calls and about 45,000 triangles in an ordinary fight in clay. The thirds peak higher: 286 calls and 81,000 triangles for Whole Front Lawn, about 200 for the rest measured. The ink look costs about 70% more calls.
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 60 fights each, no gear, both on the Mean AI with every skill:
+Row beats column, percent, 200 fights each, no gear, both on the Mean AI with every skill:
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 68 | 55 | 47 | 58 | 35 | 53 |
-| Medusa | 40 | . | 58 | 47 | 55 | 38 | 48 |
-| Horseman | 45 | 40 | . | 55 | 43 | 58 | 48 |
-| Bigfoot | 65 | 37 | 53 | . | 40 | 53 | 50 |
-| Rasputin | 42 | 48 | 58 | 63 | . | 45 | 51 |
-| Dracula | 62 | 65 | 32 | 57 | 32 | . | 49 |
+| Goose | . | 67 | 46 | 45 | 67 | 29 | 51 |
+| Medusa | 30 | . | 64 | 43 | 50 | 43 | 46 |
+| Horseman | 51 | 33 | . | 56 | 42 | 56 | 48 |
+| Bigfoot | 51 | 62 | 41 | . | 47 | 45 | 49 |
+| Rasputin | 40 | 49 | 61 | 53 | . | 65 | 53 |
+| Dracula | 71 | 47 | 42 | 54 | 36 | . | 50 |
 
-Middle fight length 35 seconds, shortest 11, longest 62. Dracula's fights last 34.6 seconds on average and the others run from 30.5 to 38.4, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
+Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 33.7 seconds on average and the others run from 28.8 to 35.5, so his healing does not stall. Gear and Easy or Fair levels have not been measured. Bigfoot's fights came down from 38.3 to 34.3 seconds, a hair over a tenth.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
@@ -60,13 +74,27 @@ Middle fight length 35 seconds, shortest 11, longest 62. Dracula's fights last 3
 | poses.js | Every pose, `BEATS` (which pose a special shows at which tick), and `animOf`, the one place rules time becomes body time |
 | view.js | Tent, camera, sparks, thrown things |
 | sound.js | Placeholder sounds, synthesised |
+| zz.js | ZzFX, a tiny sound maker (MIT). So far only the horn when the rival reaches three bars |
+| tests/power.mjs | The two scripted players, the bait table and the feeding table |
 | game.js, index.html | Menus, thumbs, HUD, the clock |
 
 ## Contracts. Breaking one costs a week later
 1. **sim.js never learns about drawing.** The view reads the world and `w.ev`. It never writes to it.
 2. **No Math.random and no clock in sim.js, fighters.js, gear.js or ai.js.** Use `w.rand()`. Replays, the daily bout and online all rest on this.
-3. **In:** `step(world, inputA, inputB)` 60 times a second. An input is `{ press, block, heavy }` and press is light, up, down, medium, back, heavy, s1, s2 or s3. The heavy press is what combos read, the held flag is what charging reads.
-4. **Out, `w.ev`:** swing, hit, blocked, clean, counter, counterhit, route, launch, splat, slam, thud, swap, fresh, stale, evade, clash, break, dash, back, charge, special, fx, immune, wipe, steal, soak, sip, full, younger, letgo, dry, split, lob, lobhit, lobmiss, revive, bar, dot, bell, ko.
+3. **In:** `step(world, inputA, inputB)` 60 times a second. An input is `{ press, block, heavy }` and press is light, up, down, medium, back, heavy, s1, s2 or s3. The heavy press is what combos read, the held flag is what charging reads. A heavy press while your own hit is landing is the shove: it ends the combo and floors them.
+4. **Out, `w.ev`:** swing, hit, blocked, clean, counter, counterhit, route, launch, splat, slam, thud, swap, fresh, stale, evade, clash, break, dash, back, charge, special, fx, immune, wipe, steal, soak, sip, full, younger, letgo, dry, split, lob, lobhit, lobmiss, revive, bar, dot, bell, ko. New 31 Dec: nearing, reached, spent, lured, eager, wasted, shove, spill. `i` is the one it happens to. **What the look has to draw for each:**
+
+   | Event | When | Draw |
+   | --- | --- | --- |
+   | `nearing` | two and a half bars | the third bar starts to stir |
+   | `reached` | three bars, a third is ready | unmistakable at arm's length without reading a number: the bar, the body, the light. The coach line and the horn are in |
+   | `spent` {from} | dropped back under 3 or under 2.5 | the same, letting go |
+   | `lured` {n} | they are about to spend special n at you from a stand off. 18, 14 or 10 ticks of warning on Easy, Fair and Mean | a tell pose in the body: a breath in, a hand to the prop. **Nothing shows today, and it is what makes a bait readable** |
+   | `eager` | they hold three and come at you for it | leaning in |
+   | `wasted` {n} | special n landed nothing, `f.wasted` until they recover | puffing, hands on knees, the opening. Only the word shows today |
+   | `shove` | your hold after a landed hit | a two handed push of its own. It borrows the heavy today |
+   | `fx` {fx: 'brew'} | power brewing starts, about six to eight seconds | something rising off them, warm like the chip (#ffb03a) |
+   | `spill` {why} | brewing ended: heavy, fall, lock, taken, or spent by their own special | it goes over, on the floor. Not for spent |
 5. **All damage goes through `hurt`, all effects through `addFx`.** That is where the hooks live.
 6. **Slow motion is the page running the rules slower.** It never changes a rule.
 7. **Knockback is a push that slows down** (`shove`), never a jump in x. Wall hits depend on it.
@@ -131,7 +159,7 @@ The bodies are drawn in code so the movement could be settled first. When models
 - **Immunities that make sense from who the character is** (`NATURE` in combos.js). Shock and Poison were added so there is something to be immune to.
 - **Roster, 30 Dec: legends everyone knows, plus the Goose.** She is the one nonsense fighter he keeps. She is for his partner, so she gets the most care of anyone. Medusa, Horseman, Bigfoot and Rasputin stay. Raccoons, Pigeons, Grandma, Mime, Tofu, Vending Machine and Flamingo have left the menu, done 31 Dec. Keep their code: the bodies and specials are worth reusing.
 - **Dracula is built.** Still to build, one at a time, Frankenstein's Monster first and only after the owner has played Dracula: Monster (Shock charges him, fears Burn; design from the 1818 book, never the film's flat head and bolts). Mummy (no Bleed or Poison, fears Burn). Monkey King (armor cannot be Cracked). Robin Hood (steals power and buffs). Big Bad Wolf (hits harder as you bleed, blows you to the boards). Baba Yaga (Heal block). Blackbeard (lit beard, no Burn). That makes 13 with the Goose.
-- **The wheel is already in** (`WHEEL` in sim.js): Spook > Beast > Trickster > Brute > Brain > Spook. 14% more damage into the one you beat, 10% less into the one that beats you. He is open to five or six. *Proposed* sorting, his call: Spook = Horseman, Dracula, Mummy. Beast = Goose, Bigfoot, Wolf. Trickster = Monkey King, Robin Hood. Brute = Monster, Blackbeard. Brain = Medusa, Rasputin, Baba Yaga. This moves Medusa and Rasputin out of Spook.
+- **The wheel is already in** (`WHEEL` in sim.js): Spook > Beast > Trickster > Brute > Brain > Spook. 14% more damage into the one you beat, 10% less into the one that beats you. He is open to five or six. *Done 31 Dec, on his yes:* Medusa and Rasputin are Brain now. On the menu that is Spook 2 (Horseman, Dracula), Beast 2 (Goose, Bigfoot), Brain 2 (Medusa, Rasputin), Trickster and Brute empty. *Proposed* for those still to come, his call: Spook = Horseman, Dracula, Mummy. Beast = Goose, Bigfoot, Wolf. Trickster = Monkey King, Robin Hood. Brute = Monster, Blackbeard. Brain = Medusa, Rasputin, Baba Yaga.
 - **Goose toolkit, *proposed*, he wants to work this out himself:** she counters many fighters because she is a thief. Whatever makes you strong, she takes: buffs first, then gear, then power. That beats anyone who builds up (Dracula's healing, Monkey King's armor, a charged Monster). Her price: no immunities, Shock hurts double, Spooks have class advantage, and she has little to steal from fighters who never build anything, such as the Horseman.
 - One great fight comes before a bigger roster. The name has to change. He has not said yes to going live, so nothing goes on main.
 
@@ -140,7 +168,7 @@ The bodies are drawn in code so the movement could be settled first. When models
 2. **Dracula, on his phone.** Does it read in one round that he feeds and grows younger, and is he fun on both sides. **Gate: he answers before the next fighter.**
 3. **Goose to full art and sound**, one fighter all the way up to the studio bar. **Gate: he says that is the look.** Then the rest.
 4. **First story and the board screen**, which is also the Monthly Mess with one page.
-5. One fighter at a time. Trickster, Brute and Brain are thinnest.
+5. One fighter at a time. Trickster and Brute are empty on the menu.
 
 If the first or second take does not land, stop and take it to him before a third.
 
@@ -148,7 +176,9 @@ If the first or second take does not land, stop and take it to him before a thir
 Nothing here is on main and it is not wired to the portal. Still needed: the tester gate, a card, `?embed=1`, manifest, icons and service worker, sunbeams, privacy page, and a proper check that the name is free. **The name has to change:** a Steam game called BrouHaHa came out in November 2026, and there is a phone party game with the name too. The owner has said yes to a new one and has not picked it.
 
 ## Known gaps
-- Bots do not understand the rules. They do not hurry to end a Bleed on themselves or save Burn for Dracula, so people will find him easier to beat than the table says.
+- Bots do not understand the rules. They do not hurry to end a Bleed on themselves or save Burn for Dracula, so people will find him easier to beat than the table says. They do not shove a brewing rival on purpose either.
+- The horn has been measured, not heard. Nobody has tried a bait or a shove with a real thumb.
+- Once a third starts there is no answer, by his design. The most you can do is have baited it, blocked, or shoved before it.
 - On an upright phone a fighter who hops back or lies down near the edge can slip partly out of frame.
 - The rival picks combos at random and does not know matchups. It fights Rasputin the same way it fights the Goose.
 - In a very wide view the crowd ends at the sides.
