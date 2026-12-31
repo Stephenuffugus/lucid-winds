@@ -25,7 +25,16 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 ## Proven, and not
 - **Proven by test:** each fighter's own chain length, never hit forever, no two fighters share a string, up blocked by any block, immunities hold and fears double, counter and dodge windows, block mashing never counters, every counter with its own result, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
 - **Proven by test, power:** long combos feed and short ones do not, a shove ends a combo and floors them, a special that lands nothing leaves them open, brewing fills a bar in six seconds and each of its answers ends it, only the Horseman, Medusa and Rasputin brew, a rival bites when you stand off and always shows a tell first.
-- **Measured, two scripted players, all levels together, 24 fights a pairing.** One who ignores power wins 52%, faces three bars in 88% of fights and eats 0.61 thirds a fight. One who manages it wins 54%, 50% and 0.34. Before this run managing lost: 57% against 51%. On Mean the gain in wins is nothing yet (7% against 6%), only fewer thirds, because the scripted thumbs hardly win there at all.
+- **Measured, two scripted players, 60 fights a pairing at each level.** Same thumbs, one ignores power, one manages it (short combos and a shove, stands off at three bars, punishes a wasted special). The rival reaches three bars after 4.4 combos when ignored, 6.0 before this run.
+
+  | | Wins, ignores | Wins, manages | Three bars a fight | Thirds eaten a fight |
+  | --- | --- | --- | --- | --- |
+  | Easy | 99 | 100 | .89 to .30 | .43 to .10 |
+  | Fair | 51 | 58 | .91 to .46 | .66 to .30 |
+  | Mean | 8 | 7 | .83 to .61 | .70 to .54 |
+  | All | 53 | 55 | .88 to .46 | .59 to .31 |
+
+  Before this run managing lost, 57 against 51 over all. On Mean it saves thirds but not yet fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured, Dracula against the Horseman:** 138 to 151 draw calls and about 58,000 triangles.
 - **Measured before Dracula:** 85 to 103 draw calls and about 45,000 triangles in an ordinary fight in clay. The thirds peak higher: 286 calls and 81,000 triangles for Whole Front Lawn, about 200 for the rest measured. The ink look costs about 70% more calls.
