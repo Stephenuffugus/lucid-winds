@@ -1,39 +1,476 @@
 {
-  "points": [10, 7, 5, 3],
-  "prizeShare": [1.0, 0.6, 0.35, 0.15],
-  "seasons": [
-    {
-      "id": "rookie", "name": "Rookie Cup", "sub": "Six rounds on the Amateur tracks. Dusty thinks it is his.",
-      "events": [[0, 0], [1, 0], [2, 0], [3, 0], [0, 2], [2, 1]],
-      "prize": 3000, "unlock": null,
-      "rival": { "name": "Dusty", "paint": "orange", "edge": 0.03,
-        "intro": "Dusty rides the orange bike. He has won this cup twice and says so.",
-        "ahead": "Dusty: Nice start. Ovals are easy. Wait for the gulch.",
-        "behind": "Dusty: Told you. Save your sprockets for a bus ticket.",
-        "won": "Dusty: Fine. You were faster. The Pro Tour is a different animal.",
-        "lost": "Dusty: Two for me, zero for you. Come back when the bike is real." }
-    },
-    {
-      "id": "pro", "name": "Pro Tour", "sub": "Eight rounds on the Pro tracks, mirrors and reverses included.",
-      "events": [[4, 0], [5, 0], [6, 0], [7, 0], [4, 1], [6, 2], [5, 3], [7, 2]],
-      "prize": 6000, "unlock": "rookie",
-      "rival": { "name": "Rico", "paint": "purple", "edge": 0.035,
-        "intro": "Rico does not talk much. He wins on the mud and expects you to fall in it.",
-        "ahead": "Rico: Points are not trophies.",
-        "behind": "Rico: You are learning the lines. Slowly.",
-        "won": "Rico: Good. Mags is waiting. She does not lose.",
-        "lost": "Rico: Same time next season." }
-    },
-    {
-      "id": "ironman", "name": "Ironman Series", "sub": "Eight rounds. Reverse laps, long races, and the Den to finish.",
-      "events": [[8, 0], [9, 0], [10, 0], [8, 2], [9, 3], [10, 2], [11, 0], [11, 2]],
-      "prize": 12000, "unlock": "pro",
-      "rival": { "name": "Mags", "paint": "mint", "edge": 0.04,
-        "intro": "Mags has never lost a series. She has the Den memorized.",
-        "ahead": "Mags: The Den decides it. Not the points.",
-        "behind": "Mags: Keep up or go home.",
-        "won": "Mags: Nobody has done that. Enjoy it. I will not let it happen twice.",
-        "lost": "Mags: As expected. The Den is mine." }
-    }
-  ]
+ "points": [
+  10,
+  7,
+  5,
+  3
+ ],
+ "prizeShare": [
+  1.0,
+  0.6,
+  0.35,
+  0.15
+ ],
+ "seasons": [
+  {
+   "id": "rookie",
+   "name": "Rookie Cup",
+   "sub": "Six rounds on the Amateur tracks. Dusty thinks it is his.",
+   "events": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     1
+    ]
+   ],
+   "prize": 3000,
+   "unlock": null,
+   "rival": {
+    "name": "Dusty",
+    "paint": "orange",
+    "edge": 0.03,
+    "intro": "Dusty rides the orange bike. He has won this cup twice and says so.",
+    "ahead": "Dusty: Nice start. Ovals are easy. Wait for the gulch.",
+    "behind": "Dusty: Told you. Save your sprockets for a bus ticket.",
+    "won": "Dusty: Fine. You were faster. The Pro Tour is a different animal.",
+    "lost": "Dusty: Two for me, zero for you. Come back when the bike is real."
+   }
+  },
+  {
+   "id": "pro",
+   "name": "Pro Tour",
+   "sub": "Eight rounds on the Pro tracks, mirrors and reverses included.",
+   "events": [
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     7,
+     2
+    ]
+   ],
+   "prize": 6000,
+   "unlock": "rookie",
+   "rival": {
+    "name": "Rico",
+    "paint": "purple",
+    "edge": 0.035,
+    "intro": "Rico does not talk much. He wins on the mud and expects you to fall in it.",
+    "ahead": "Rico: Points are not trophies.",
+    "behind": "Rico: You are learning the lines. Slowly.",
+    "won": "Rico: Good. Mags is waiting. She does not lose.",
+    "lost": "Rico: Same time next season."
+   }
+  },
+  {
+   "id": "ironman",
+   "name": "Ironman Series",
+   "sub": "Eight rounds. Reverse laps, long races, and the Den to finish.",
+   "events": [
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     9,
+     3
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     11,
+     2
+    ]
+   ],
+   "prize": 12000,
+   "unlock": "pro",
+   "rival": {
+    "name": "Mags",
+    "paint": "mint",
+    "edge": 0.04,
+    "intro": "Mags has never lost a series. She has the Den memorized.",
+    "ahead": "Mags: The Den decides it. Not the points.",
+    "behind": "Mags: Keep up or go home.",
+    "won": "Mags: Nobody has done that. Enjoy it. I will not let it happen twice.",
+    "lost": "Mags: As expected. The Den is mine."
+   }
+  },
+  {
+   "id": "icecup",
+   "name": "Frozen Lake Cup",
+   "sub": "Four rounds on ice. Turn early and let it slide.",
+   "events": [
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     14,
+     0
+    ],
+    [
+     15,
+     2
+    ]
+   ],
+   "prize": 4000,
+   "unlock": "pro",
+   "rival": {
+    "name": "Nilla",
+    "paint": "blue",
+    "edge": 0.03,
+    "intro": "Nilla grew up on this lake. She knows which ice will hold.",
+    "ahead": "Nilla: You braked. Never brake on ice.",
+    "behind": "Nilla: Fine. You can slide.",
+    "won": "Nilla: The lake likes you. Go and see the sea.",
+    "lost": "Nilla: The ice will be here next week."
+   }
+  },
+  {
+   "id": "beachcup",
+   "name": "Low Tide Cup",
+   "sub": "Four rounds by the sea. Watch the water.",
+   "events": [
+    [
+     16,
+     0
+    ],
+    [
+     17,
+     0
+    ],
+    [
+     18,
+     1
+    ],
+    [
+     19,
+     0
+    ]
+   ],
+   "prize": 5500,
+   "unlock": "icecup",
+   "rival": {
+    "name": "Sandy",
+    "paint": "yellow",
+    "edge": 0.0315,
+    "intro": "Sandy rides when the tide is out and naps when it is in.",
+    "ahead": "Sandy: Dry sand again. Look at the sea, not at me.",
+    "behind": "Sandy: You read the water well.",
+    "won": "Sandy: My bucket and spade are yours.",
+    "lost": "Sandy: The tide comes back. So can you."
+   }
+  },
+  {
+   "id": "junkcup",
+   "name": "Scrap Cup",
+   "sub": "Four rounds under the big magnet.",
+   "events": [
+    [
+     20,
+     0
+    ],
+    [
+     21,
+     0
+    ],
+    [
+     22,
+     0
+    ],
+    [
+     23,
+     2
+    ]
+   ],
+   "prize": 7000,
+   "unlock": "beachcup",
+   "rival": {
+    "name": "Rusty",
+    "paint": "orange",
+    "edge": 0.033,
+    "intro": "Rusty built his bike from six other bikes. Two of them were yours.",
+    "ahead": "Rusty: Wrong side of the belt, friend.",
+    "behind": "Rusty: Mind the crane. No, really.",
+    "won": "Rusty: I will build a faster one tonight.",
+    "lost": "Rusty: I kept your old mudguard."
+   }
+  },
+  {
+   "id": "farmcup",
+   "name": "Harvest Cup",
+   "sub": "Four rounds in the corn. Follow the tractor.",
+   "events": [
+    [
+     24,
+     0
+    ],
+    [
+     25,
+     0
+    ],
+    [
+     26,
+     1
+    ],
+    [
+     27,
+     0
+    ]
+   ],
+   "prize": 8500,
+   "unlock": "junkcup",
+   "rival": {
+    "name": "Clover",
+    "paint": "green",
+    "edge": 0.0345,
+    "intro": "Clover knows every row on this farm. The corn does not help you.",
+    "ahead": "Clover: Lost in the corn already.",
+    "behind": "Clover: Hey, that was my short way.",
+    "won": "Clover: Take a pumpkin. You won it.",
+    "lost": "Clover: Come back at dinner time."
+   }
+  },
+  {
+   "id": "junglecup",
+   "name": "River Cup",
+   "sub": "Four rounds in the jungle. Jump or go round.",
+   "events": [
+    [
+     28,
+     0
+    ],
+    [
+     29,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     31,
+     2
+    ]
+   ],
+   "prize": 10000,
+   "unlock": "farmcup",
+   "rival": {
+    "name": "Kojo",
+    "paint": "green",
+    "edge": 0.036,
+    "intro": "Kojo jumps the river before breakfast. The bridge is for guests.",
+    "ahead": "Kojo: The bridge is slow, isn't it.",
+    "behind": "Kojo: Good jump. Do it again.",
+    "won": "Kojo: The river will miss you.",
+    "lost": "Kojo: Dry your boots and try again."
+   }
+  },
+  {
+   "id": "lavacup",
+   "name": "Smoke Cup",
+   "sub": "Four rounds on a hot mountain.",
+   "events": [
+    [
+     32,
+     0
+    ],
+    [
+     33,
+     0
+    ],
+    [
+     34,
+     1
+    ],
+    [
+     35,
+     0
+    ]
+   ],
+   "prize": 11500,
+   "unlock": "junglecup",
+   "rival": {
+    "name": "Ember",
+    "paint": "red",
+    "edge": 0.0375,
+    "intro": "Ember counts the steam. One, two, up she goes.",
+    "ahead": "Ember: You waited too long. It glows, then it goes.",
+    "behind": "Ember: Hot riding.",
+    "won": "Ember: The mountain is asleep now. Well done.",
+    "lost": "Ember: Cool down and come back."
+   }
+  },
+  {
+   "id": "roofscup",
+   "name": "Rooftop Cup",
+   "sub": "Four rounds over the city at night.",
+   "events": [
+    [
+     36,
+     0
+    ],
+    [
+     37,
+     0
+    ],
+    [
+     38,
+     0
+    ],
+    [
+     39,
+     2
+    ]
+   ],
+   "prize": 13000,
+   "unlock": "lavacup",
+   "rival": {
+    "name": "Vex",
+    "paint": "purple",
+    "edge": 0.039,
+    "intro": "Vex never rides on the ground. Vex says it is too low.",
+    "ahead": "Vex: Enjoy the bin.",
+    "behind": "Vex: You jumped it. Most people look first.",
+    "won": "Vex: There is only one place higher than this.",
+    "lost": "Vex: The roofs are open every night."
+   }
+  },
+  {
+   "id": "mooncup",
+   "name": "Moon Cup",
+   "sub": "Four rounds with almost no weight.",
+   "events": [
+    [
+     40,
+     0
+    ],
+    [
+     41,
+     0
+    ],
+    [
+     42,
+     1
+    ],
+    [
+     43,
+     0
+    ]
+   ],
+   "prize": 14500,
+   "unlock": "roofscup",
+   "rival": {
+    "name": "Luna",
+    "paint": "white",
+    "edge": 0.0405,
+    "intro": "Luna has been up here so long that her tracks are still there from last year.",
+    "ahead": "Luna: You land like a dropped plate.",
+    "behind": "Luna: Soft landing. Good.",
+    "won": "Luna: Look up. There is one more stop.",
+    "lost": "Luna: Slow down. The moon is not going anywhere."
+   }
+  },
+  {
+   "id": "ringcup",
+   "name": "Ring Cup",
+   "sub": "The last four rounds. No fence.",
+   "events": [
+    [
+     44,
+     0
+    ],
+    [
+     45,
+     0
+    ],
+    [
+     46,
+     0
+    ],
+    [
+     47,
+     2
+    ]
+   ],
+   "prize": 16000,
+   "unlock": "mooncup",
+   "rival": {
+    "name": "Orbit",
+    "paint": "purple",
+    "edge": 0.042,
+    "intro": "Orbit has won here nine times. Nobody else has finished ten.",
+    "ahead": "Orbit: The edge is closer than it looks.",
+    "behind": "Orbit: Nobody has been in front of me before.",
+    "won": "Orbit: The road ends here. You are the best there is.",
+    "lost": "Orbit: The stars will wait."
+   }
+  }
+ ]
 }

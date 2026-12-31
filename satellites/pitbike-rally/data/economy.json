@@ -78,6 +78,141 @@
         "circuit": "ironman",
         "medals": 6
       }
+    },
+    {
+      "id": "ice",
+      "name": "Frozen Lake",
+      "tracks": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "fee": 300,
+      "unlock": {
+        "circuit": "pro",
+        "medals": 6
+      }
+    },
+    {
+      "id": "beach",
+      "name": "Low Tide Beach",
+      "tracks": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "fee": 400,
+      "unlock": {
+        "circuit": "ice",
+        "medals": 3
+      }
+    },
+    {
+      "id": "junk",
+      "name": "The Junkyard",
+      "tracks": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "fee": 500,
+      "unlock": {
+        "circuit": "beach",
+        "medals": 3
+      }
+    },
+    {
+      "id": "farm",
+      "name": "Harvest Farm",
+      "tracks": [
+        24,
+        25,
+        26,
+        27
+      ],
+      "fee": 600,
+      "unlock": {
+        "circuit": "junk",
+        "medals": 3
+      }
+    },
+    {
+      "id": "jungle",
+      "name": "Jungle River",
+      "tracks": [
+        28,
+        29,
+        30,
+        31
+      ],
+      "fee": 700,
+      "unlock": {
+        "circuit": "farm",
+        "medals": 4
+      }
+    },
+    {
+      "id": "lava",
+      "name": "Smoke Mountain",
+      "tracks": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "fee": 800,
+      "unlock": {
+        "circuit": "jungle",
+        "medals": 4
+      }
+    },
+    {
+      "id": "roofs",
+      "name": "City Roofs",
+      "tracks": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "fee": 900,
+      "unlock": {
+        "circuit": "lava",
+        "medals": 4
+      }
+    },
+    {
+      "id": "moon",
+      "name": "The Moon",
+      "tracks": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "fee": 1000,
+      "unlock": {
+        "circuit": "roofs",
+        "medals": 4
+      }
+    },
+    {
+      "id": "ring",
+      "name": "Ring Station",
+      "tracks": [
+        44,
+        45,
+        46,
+        47
+      ],
+      "fee": 1100,
+      "unlock": {
+        "circuit": "moon",
+        "medals": 5
+      }
     }
   ],
   "medals": {
