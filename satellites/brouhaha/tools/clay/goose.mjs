@@ -5,7 +5,7 @@ const R = rng(7), H = REST.H, h = (x, y, z) => [H[0] + x, H[1] + y, z], T = (x, 
 const hex = c => [c >> 16 & 255, c >> 8 & 255, c & 255].map(v => v / 255), WHITE = hex(0xfffaf0), CREAM = hex(0xf6e6c8), ORANGE = hex(0xf0831f), DEEP = hex(0xd45f14), GREY = hex(0xf4ecdf), TIP = hex(0x9c8d7d), EYE = hex(0xfffaf0), INK = hex(0x231a22), MOUTH = hex(0xb23a44);
 
 /* body, neck and head are one piece of white clay */
-const CAVE = h(.225, -.055, 0), hollow = p => smooth(1.2, 1.02, Math.hypot((p[0] - CAVE[0]) / .14, (p[1] - CAVE[1]) / .068, p[2] / .076)), GULLET = hex(0x5e1a20);
+const CAVE = h(.225, -.055, 0), cave = p => Math.hypot((p[0] - CAVE[0]) / .14, (p[1] - CAVE[1]) / .068, p[2] / .076), hollow = p => smooth(1.2, 1.02, cave(p)), /* the corner of the mouth is bill, not feather: an orange lip joins the two halves when she opens wide */ lip = p => smooth(1.62, 1.42, cave(p)), GULLET = hex(0x5e1a20);
 const body = new Volume(); blob(body, T(-.05, -.02), [.33, .46, .34], [1, -.12, 0], .02); blob(body, T(.22, .05), [.3, .32, .29], [.6, .8, 0], .12); blob(body, T(-.4, .1), [.18, .3, .2], [1, -.42, 0], .14); blob(body, T(-.04, -.2), [.23, .3, .2], [1, 0, 0], .1);
 roll(body, [T(.2, .08), neck(.04), neck(.22), neck(.42), neck(.62), neck(.82), neck(1)], [.25, .175, .124, .105, .098, .1, .112], .1); blob(body, h(.0, -.1, 0), [.105, .13, .1], [1, .5, 0], .1);
 blob(body, h(.0, .035, 0), [.195, .235, .2], [1, .12, 0], .07); blob(body, h(-.07, .05, 0), [.18, .17, .18], [1, 0, 0], .06); for (const s of [-1, 1]) { blob(body, h(.07, -.055, s * .105), [.085, .11, .085], [1, 0, 0], .05); blob(body, h(.0, -.045, s * .1), .1, undefined, .05); }   // cheeks
@@ -28,7 +28,7 @@ const lump = (k, f = 5) => (x, y, z) => k * noise(x * f + 3, y * f, z * f + 9) +
 const both = (...f) => (x, y, z) => f.reduce((s, g) => s + g(x, y, z), 0);
 /* two whites that were never quite kneaded together, warmer below */
 const streak = (x, y, z) => smooth(-.1, .75, noise(x * 3 + noise(x * 4, y * 4, z * 4) * 1.6, y * 7, z * 3 + 4));
-const white = (p, n) => mix(plain(p, n), GULLET, hollow(p)), plain = (p, n) => mix(mix(WHITE, CREAM, .5 * streak(...p) + .28 * smooth(.2, -.7, n[1])), ORANGE, .16 * smooth(.115, .0, Math.hypot(p[0] - H[0] - .2, p[1] - H[1] + .01, p[2] * .8) - .04));
+const white = (p, n) => mix(mix(plain(p, n), DEEP, lip(p)), GULLET, hollow(p)), plain = (p, n) => mix(mix(WHITE, CREAM, .5 * streak(...p) + .28 * smooth(.2, -.7, n[1])), ORANGE, .16 * smooth(.115, .0, Math.hypot(p[0] - H[0] - .2, p[1] - H[1] + .01, p[2] * .8) - .04));
 
 /* the bill: upper with a knob, a hooked nail and nostrils; lower with a row of teeth, because geese have them */
 const bill = new Volume(), b = (x, y, z = 0) => h(.17 + x, y, z); roll(bill, [b(-.06, .035), b(.1, .02), b(.27, -.012)], [.1, .082, .058], .02); blob(bill, b(.02, .09), [.056, .07, .056], [1, -.35, 0], .04); blob(bill, b(.31, -.028), [.045, .052, .034], [1, -.45, 0], .03);
