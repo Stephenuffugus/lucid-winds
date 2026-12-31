@@ -1,0 +1,35 @@
+// node look/moment.js out.json   Plays the real game (sim.js and bot.js, unchanged) and keeps one true moment for the still:
+// the Workshop, job "Lock three for multiball", two locked, the third boomerang fresh off a bumper on its way to the lock.
+// Everything the still draws (places, turns, rings, lit targets) comes out of this file, so nothing is posed.
+const fs = require('fs'), path = require('path'), R = p => require(path.join(__dirname, '..', p));
+const { TUNING: K } = R('table.js'), { createSim } = R('sim.js'), { createBot } = R('bot.js');
+const FROM = +(process.env.FROM || 1), TO = +(process.env.TO || 900), found = [];
+const snap = (sim, hist) => { const S = sim.S, T = S.table; return {
+  t: S.t, table: { id: T.id, name: T.name, halfWidth: T.halfWidth, length: T.length, arch: T.arch },
+  devices: T.devices.map(D => ({ ...D, x: sim.devX(D, S.t), x0: D.x, state: S.dev[D.id], wants: !!sim.wants(D), turn: D.kind === 'mill' ? D.w0 * S.t : 0 })),
+  hands: S.hands.map(h => ({ x: h.x, on: h.on, held: h.held ? 1 : 0, left: S.t - h.left })),
+  rangs: S.rangs.map(r => { const p = sim.posOf(r, S.t); return { id: r.id, state: r.state, bomb: !!r.bomb, x: p.x, y: p.y, d: p.d, bag: r.bag || 0, rattle: r.rattle || 0, hand: r.f && r.state === 'air' ? r.f.hand : r.hand, left: r.state === 'air' ? r.f.arrive - S.t : 0, trail: (hist[r.id] || []).slice() }; }),
+  loot: S.loot.map(L => { const u = Math.min(1, (S.t - L.t) / .35); return { x: L.fx + (L.x - L.fx) * u, d: L.fd + (L.d - L.fd) * u }; }),
+  doors: S.doors.map(d => ({ done: d.done, name: d.job.name })), job: S.job && { ...S.job }, locks: S.locks.length, power: S.power, maxPower: S.maxPower, score: S.score, heat: S.heat, objective: sim.objective(), floors: S.floors, floor: S.floor }; };
+for (let seed = FROM; seed <= TO; seed++) {
+  const sim = createSim({ seed, practice: false }), S = sim.S, bot = createBot(sim, { seed, sigma: .05, lapse: .02 }), hist = {}; let ring = [], best = null;
+  while (S.real < 90 && !S.over && S.climbed === 0) {
+    bot(); sim.step();
+    for (const r of S.rangs) { const h = hist[r.id] = hist[r.id] || []; if (r.state === 'air') { const p = sim.posOf(r, S.t); h.push([p.x, p.y, p.d]); if (h.length > 110) h.shift(); } else h.length = 0; }
+    const ev = sim.drain(), on = S.job && S.job.id === 'multi' && S.locks.length === 2;
+    if (on) { ring.push(snap(sim, hist)); if (ring.length > 40) ring.shift();
+      const air = S.rangs.filter(r => r.state === 'air' && !r.bomb).map(r => ({ r, p: sim.posOf(r, S.t) }));
+      if (air.length >= 2 && !S.rangs.some(r => r.bomb)) for (const D of S.table.devices) { if (D.kind !== 'bumper') continue; const ago = S.t - S.dev[D.id].at; if (ago < .05 || ago > .13) continue;
+        const me = air.find(a => a.r.f.live && Math.hypot(a.p.x - D.x, a.p.d - D.d) < 3); if (!me) continue;
+        const others = air.filter(a => a !== me), land = others.filter(a => a.r.f.arrive - S.t > .15 && a.r.f.arrive - S.t < .62 && a.p.d > 2.2 && a.p.d < 12 && Math.abs(a.p.x) < 5.6); if (!land.length) continue;
+        let apart = 99; air.forEach((a, i) => air.slice(i + 1).forEach(b => apart = Math.min(apart, Math.hypot(a.p.x - b.p.x, a.p.d - b.p.d))));
+        const hands = S.hands.filter(h => h.on).length, xs = air.map(a => a.p.x), L = land[0], pad = S.hands[L.r.f.hand]; // a clear picture: three or so in the air, well apart, one coming home to a pad with a thumb on it
+        const sc = (hands === 2 ? 3 : 0) + (pad.on ? 2 : 0) + (Math.abs(pad.x) > 1 ? 1.5 : 0) + Math.min(5, apart) - Math.abs(S.rangs.length - 3) * 1.5 - S.loot.length * .12 + Math.min(6, Math.max(...xs) - Math.min(...xs)) * .4 + Math.min(1.5, Math.hypot(me.p.x, me.p.d - 27.4) * .3) + (L.p.d > 5 ? 1.5 : 0) + (me.p.d > 19 ? 1.5 : 0);
+        if (!best || sc > best.score) best = { seed, t: S.t, score: sc, hit: D.id, me: me.r.id, on: hands, s: snap(sim, hist) }; } }
+    if (best && !best.chase && ev.some(e => e.type === 'multi') && ring.length > 20) { best.chase = ring.slice(-24); found.push(best); break; }
+    if (!on) { if (S.locks.length !== 2) { ring = []; } }
+  }
+}
+found.sort((a, b) => b.score - a.score); for (const f of found.slice(0, 6)) console.log(f.seed, f.t.toFixed(2), f.score.toFixed(1), f.hit, 'on', f.on, 'loot', f.s.loot.length, f.s.rangs.map(r => (r.state[0] + r.x.toFixed(1) + ',' + r.d.toFixed(1) + '>' + r.hand + (r.left < 50 ? ':' + r.left.toFixed(2) : ''))).join(' '));
+const f = found[+(process.env.PICK || 0)]; if (f && process.argv[2]) { fs.writeFileSync(process.argv[2], JSON.stringify({ seed: f.seed, who: f.me, hit: f.hit, still: f.s, chase: f.chase })); console.log('kept', f.seed, f.t); }
+console.log(found.length, 'moments found');
