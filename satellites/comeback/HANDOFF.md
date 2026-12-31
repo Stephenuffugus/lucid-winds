@@ -1,24 +1,23 @@
 # HANDOFF: Comeback, boomerang juggling pinball (comeback)
 
-Updated: 2026-12-30 21:30 ET by Opus 5.6 on branch `comeback-dec29` (last commit: see `git log -1`; not pushed)
+Updated: 2026-12-31 00:15 ET by Opus 5.6 on branch `comeback-dec29` (last commit: see `git log -1`)
 
 ## The game in two lines
 Three thumb pads and several boomerangs always in the air: catch, flick, catch, flick, up a long pinball machine. It should feel like juggling: fast, never hovering, and a drop is your own fault.
 
 ## Where it stands
 - Live version: not live. Nothing here is on main.
-- On the branch: the grey box he likes (take ten), and now the painted Van Gogh room drawn over the same game, with one big moment, the third lock.
-- **Nobody has looked at the room yet.** Picture runs were refused on the build machine this round, so every colour, stroke and camera move in the real game was built blind and proved by numbers only. The three stills he liked were made by the code in `look/`; the real room uses the same paint, baked, and has not been put beside them.
+- On the branch: the grey box the owner likes, and the painted Van Gogh room drawn over the same game, with one big moment, the third lock.
+- The room has now been looked at, upright and sideways, and its seven worst faults are worked on: the ride keeps the boomerang and the moon in the picture the whole way, no number, call or pause button lies over it, the bare canvas is a charcoal village and sky, the score and the status have a line each, points near one spot join into one, the goal line counts the boomerangs in the lock, and the sideways start shows all three sunflowers.
+- The rules, the feel and the state hash are what they were.
 
 ## This round's goal and what done looks like
-The painted room and one moment, in the real game, without touching the feel. **Not done until someone has looked.** Done by numbers: feel unchanged, exact resume, cost. Not done: the finish of the paint, the moment judged from strips, the pictures.
+A stranger with the sound off understands the third lock: this one is going in, it went in, now there are three. Done = a strip of twelve frames each way round in which every frame can be named.
 
 ## Next steps, in order
-1. **Look at it.** Serve this folder. `index.html` is the room, `?plain=1` the grey box, `?fps=1` the frame time, **Watch it** plays until a third lock comes. Take the pictures upright and sideways, a strip of the third lock, one picture for each floor from bare to painted, and the grey box beside the room. Put them beside the three stills.
-2. Judge these first, they are guesses: is the lit thing the only gold thing; can each boomerang be found at once in a burst; does the ride into the moon read in two seconds; is the bare canvas on floor 1 pretty or just empty; can the goal line be read at arm's length.
-3. Fix the biggest fault, look again. Three rounds at least on the moment.
-4. Then a private copy for his phone. `?fps=1` shows the frame time there.
-5. Only after his yes: the finale (the sky turns, every star a target), then the next moment. Neither is built.
+1. **The owner plays it on his phone.** `?fps=1` shows the frame time there, `?plain=1` the grey box. No more on the look before that.
+2. What the builder would fix next, worst first: upright the bare canvas is only a strip at the right edge, so floor 1 shows little of the drawn village there; in the short ride the boomerangs lie over each other at the moon and one can sit half under the line of words; the long ride swings sideways fast at about 0.4 s before it settles behind the boomerang.
+3. Only after his yes: the finale (the sky turns, every star a target), then the next moment. Neither is built.
 
 ## Decided, and calls still open
 - Decided: `sim.js`, `table.js` and `bot.js` are byte for byte what they were. The room only reads them. Keep it so.
@@ -28,23 +27,28 @@ The painted room and one moment, in the real game, without touching the feel. **
 - Decided: in the menu the sliders and the long rules sit behind one button, "Rules and feel". In the room the lock is called the moon, not the pink pocket.
 - Decided: swipes made while the game stands still are dropped; when it goes on, the thumbs are read afresh.
 - Decided: where the page cannot start the room (no WebGL, a missing file) the grey box plays on.
-- **Open, his call: the name of the mode the third lock opens.** The room shows no name, only "Double points, free drops". Three to pick from: **Full Moon**, **Moonrise**, **Three Moons**. Default until he says: no name.
+- **Open, the owner's call: the name of the mode the third lock opens.** The room shows no name, only "Double points, free drops". Three to pick from: **Full Moon**, **Moonrise**, **Three Moons**. Default until the owner says: no name.
+
+- Decided: during a ride, long or short, the page has the class `ride`. `room/hud.js` hides the numbers, the call and the pause button by it; the opening's own line is the only text.
+- Decided: `moment.js` holds the times, `room/ride.js` holds the camera. The camera is fitted so that the boomerang and the moon are both inside the picture from the seat to the hit. Change one of the two and take the strip again.
 
 ## Guesses we are betting on
-- 2.15 s for the first ride and 0.84 s after that is right. Fails if he taps it away every time.
-- Floor 1 at a bit over half painted looks like a picture in progress. Fails if a stranger thinks it did not load.
-- A phone draws it at 60. Fails if `?fps=1` shows more than 17 ms or the step number keeps climbing.
+- 2.15 s for the first ride and 0.84 s after that is right. Fails if the owner taps it away every time.
+- Floor 1 at a bit over half painted looks like a picture begun. Fails if a stranger thinks it did not load. Upright only the right edge and the upper right corner are bare; sideways it is the whole right side.
+- A phone draws it at 60. Fails if `?fps=1` shows more than 17 ms or the step number keeps climbing. The two charcoal pictures are larger than before and take a few MB more of picture memory.
 
 ## Checked, and not checked
-- Seen with my own eyes: nothing of the real room.
-- Checked by numbers (`tests/room-check.mjs`, `tests/freeze.js`): what is drawn and what the thumb aims at agree at four screen sizes; at most 12 draws and 89,407 triangles a frame over two whole games in Watch it; five third locks in the page with the state hash equal before and after, one of them skipped by a tap and one with a thumb held down, and the pads then follow the thumbs; the paint share grows from 0.58 to full floor by floor and starts again with each machine; menu, score line and buttons sit inside the screen both ways round, buttons 48 px or more and 9 px or more apart (on 844x390 the opened "Rules and feel" scrolls); the grey box plays when WebGL, a script or a picture is missing; 5.2 MB zipped; console clean
-- Not checked: any look at all, real phone, frame rate (this box has no graphics card), sound by ear, sideways play beyond placing, the whole of `tests/run.js` since the room went in (30 of 30 before it, and the three files it tests have not changed since).
+- Seen, by software drawing on a computer: the long ride in twelve frames upright (412x915) and sideways (915x412), the short ride in eight frames both ways, floors 1, 3 and 5 and a late busy moment both ways, the start, play, the pause and upgrade panels, after a skip, after a whole ride and out of power at 390x844 and 844x390, two boomerangs in the lock, and the grey box start.
+- Checked by numbers: `node tests/run.js` 30 of 30; the state hash before and after the third lock the same for a whole ride, a short one and one skipped by a tap; the old build and this one end on the same hash under the same swipes, both ways round, and with `?plain=1`; most 12 draws and 89,407 triangles, as before; score and status do not touch up to 9,999,999,999 at 412, 390 and 360 wide.
+- Not checked: a real phone, the frame rate, the sound by ear, a stranger's eyes.
 
 ## If the box died mid job
-- Safe: everything in this folder is committed. Nothing else is needed.
+- Safe: everything in this folder is committed. The pictures were scratch and can be taken again.
 
 ## Where this session fell short
-- Built for hours without opening one picture. The numbers cannot say whether it is beautiful, and that was the point of the round.
+- No fresh pair of eyes judged the pictures; the builder judged his own.
+- The strips were taken before the last small changes to the size and margin of the called line. Those are only in `room/hud.js`.
+- An old small oddity stays: the goal can read "Swat the bugs, 0 left" for a moment just before a wave.
 
 ---
 # Everything a builder needs to know
@@ -81,7 +85,7 @@ The painted room and one moment, in the real game, without touching the feel. **
 | room/hud.js | Painted plates, buttons and sliders over the page's own elements |
 | room/pace.js, frame-time.js | Fewer pixels when a phone is slow; the `?fps=1` line |
 | moment.js | The moment as a clock only. LONG and SHORT hold its times |
-| room/art/ | Baked pictures, 4.8 MB. Made by `look/` |
+| room/art/ | Baked pictures, 5.2 MB. Made by `look/` (`paint.py`, then `charcoal.py`, then `pack.py`) |
 
 On the event `multi` the page calls `lockRide()`: it hashes the state, stops stepping, and starts the clock. `resume()` hashes again and compares; `GAME.proof` holds the last pair. `S.floors` and `S.floor` set how much of the canvas is painted (`share` in room.js); the finale can hang on the same number.
 
@@ -172,7 +176,7 @@ Every door layout needs exactly three doors. Jobs live in `JOBS` and count a dev
 
 ## Build order. Do not skip gate 1
 1. **Feel on his phone.** Defaults to settle: `speed0`, `launch`, `homeSpeed`, `follow`, `late`, `reach`, the power numbers, and V0 / V1 / VS in index.html, which map thumb speed to power and decide what counts as a swing. Gate: he says it feels like juggling.
-2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table. (Written, with three stills made by the code in `look/`. The owner said yes; the room is now in the game, not yet looked at.)
+2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table. (Written, with three stills made by the code in `look/`. The owner said yes; the room is in the game and has been looked at on a computer. The phone comes next.)
 3. **Table kit proof:** First Contact from data, art and one twist.
 4. Rest of Paint, then the other tables in DESIGN.md. Daily challenge. VR.
 
