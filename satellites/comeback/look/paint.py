@@ -61,7 +61,7 @@ def lay(x0, x1, v0, v1, size, cover, tshift=0, spread=.07, keep=None, h=.075, on
     if only is not None: ok &= np.isin(z, only)
     x, v, z, t = x[ok], v[ok], z[ok], t[ok]; n = len(x); F = flow(x, v); pick = np.array([0, 3, 3, 1, 2, 4])[z]; pickf = np.array(F); d = pickf[pick, :, np.arange(n)]; e = .35
     F2 = np.array(flow(x + d[:, 0] * e, v + d[:, 1] * e))[pick, :, np.arange(n)]; F1 = np.array(flow(x - d[:, 0] * e, v - d[:, 1] * e))[pick, :, np.arange(n)]; ang = np.arctan2(d[:, 1], d[:, 0]); dk = np.arctan2(F1[:, 0] * F2[:, 1] - F1[:, 1] * F2[:, 0], (F1 * F2).sum(1)) / (2 * e)
-    L = LEN[z] * size * rng.uniform(.65, 1.3, n); Wd = WID[z] * size * rng.uniform(.75, 1.3, n); dk = np.clip(dk, -2.2 / L, 2.2 / L); L = np.where(np.abs(dk) * L > 1.5, 1.5 / np.maximum(np.abs(dk), 1e-6), L); flip = rng.random(n) < .28
+    L = LEN[z] * size * rng.uniform(.65, 1.3, n); Wd = WID[z] * size * rng.uniform(.75, 1.3, n); Wd = np.where((size > 2) & (np.abs(dk) > .42) & (t > .6), .02, Wd); dk = np.clip(dk, -2.2 / L, 2.2 / L); L = np.where(np.abs(dk) * L > 1.5, 1.5 / np.maximum(np.abs(dk), 1e-6), L); flip = rng.random(n) < .28
     c1 = jitter(colour(z, t, x, v), .05); c2 = jitter(colour(z, np.clip(t + rng.normal(-.10, .10, n), 0, 1), x, v), .05); L = np.maximum(L, Wd * 1.6)
     add(x, v, ang + flip * np.pi + rng.normal(0, .07, n), np.where(flip, dk, dk), L, Wd, np.where(L > .9 * size, rng.integers(0, 12, n), rng.integers(12, 28, n)), c1, c2, h * size * rng.uniform(.7, 1.25, n))
 def ring(cx, cv, r, n, L, Wd, cols, h=.09, wob=.05, a0=0, spiral=0, op=1, arc=(0, 6.2832)):  # short stiff dabs round a centre
@@ -95,7 +95,7 @@ lay(-8, 8, -5, 8, 1.8, 4.5, -.16, .05, in_table, .04); lay(-8, 8, -5, 34, 1.5, 3
 sky_in = lambda x, v, z, t: in_table(x, v, z, t) & (z == 0) & (np.hypot(x - lock['x'], v - lock['d']) > 3.2)
 lay(-8, 8, 17, 34, 1.9, .55, .20, .12, sky_in, .07); lay(-8, 8, 17, 34, 1.5, .30, -.16, .06, sky_in, .07); lay(-8, 8, 17, 34, .55, .22, .30, .10, sky_in, .10)
 lay(-8, 8, 1, 17, 1.7, .35, .16, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .07); lay(-8, 8, 1, 17, .55, .22, .26, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .10)
-lay(-48, 48, 20, 84, 3.0, .14, .14, .08, lambda x, v, z, t: (outline(x, v) < -5) & (z == 0), .07)
+lay(-48, 48, 20, 84, 2.7, .24, .20, .08, lambda x, v, z, t: (outline(x, v) < -5) & (z == 0), .07)
 lay(-15, 15, 18, 46, 1.15, 1.5, .04, .10, lambda x, v, z, t: (outline(x, v) < .2) & (outline(x, v) > -8) & (z == 0), .07); lay(-13, 13, 24, 42, .7, .30, .24, .10, lambda x, v, z, t: (outline(x, v) < .1) & (outline(x, v) > -6) & (z == 0), .08)
 lay(-16, 16, -9, 1, 1.5, 3.0, -.06, .08, None, .06, (5,)); lay(-8, 8, -5.5, 3, 1.1, 2.6, -.04, .10, lambda x, v, z, t: in_table(x, v, z, t) & (z == 5), .07)
 for v in np.arange(1.6, 19.6, .125):  # the lock and the stars lie broken on the water, as lamps do on a river
