@@ -3,165 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0E141C">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='r' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='%23a06cff'/><stop offset='.5' stop-color='%2340c4e8'/><stop offset='1' stop-color='%23f7c24a'/></linearGradient></defs><rect width='32' height='32' rx='6' fill='%230b0f16'/><circle cx='16' cy='16' r='9' fill='%23101219' stroke='url(%23r)' stroke-width='2.4'/><circle cx='12.6' cy='12.6' r='2' fill='%23e8f0ff' opacity='.5'/></svg>">
 <title>Tangent</title>
 <style>
+  @font-face{font-family:"Big Shoulders";src:url(art/big-shoulders-800.woff2) format("woff2");font-weight:800;font-display:block}
+  @font-face{font-family:"Saira";src:url(art/saira-400.woff2) format("woff2");font-weight:400;font-display:block}
+  @font-face{font-family:"Saira";src:url(art/saira-600.woff2) format("woff2");font-weight:600;font-display:block}
   :root{
-    --ground:#0E141C; --deck:#1B2431; --etch:#3A4A5C;
-    --ball:#F2A93B; --tele:#79D0E6; --warn:#E0517B;
-    --ink:#D8E2EC; --ink-dim:#7C8B9B; --ok:#6FCF97;
+    --cream:#F3EADB; --dim:#B4A998; --copper:#E39A62; --ice:#CDEEF7; --go:#83F2A6; --warn:#FF8A5C;
+    --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+    --big:"Big Shoulders","Saira",sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,var(--ground),#060A10) fixed;
-    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    color:var(--ink);font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;touch-action:none}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  .hud{position:fixed;left:0;right:0;pointer-events:none;z-index:5}
-  .hud > *{pointer-events:auto}
-
-  #top{top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
-    background:linear-gradient(180deg,rgba(14,20,28,.94),rgba(14,20,28,0))}
-  .lvline{display:flex;align-items:center;gap:8px;letter-spacing:-.01em;
-    width:100%;min-height:48px;background:transparent;border:0;padding:0;
-    color:inherit;font-family:inherit;text-align:left;cursor:pointer}
-  .lvcaret{margin-left:auto;font-size:11.5px;color:var(--tele);
-    border:1px solid rgba(121,208,230,.35);padding:4px 9px;border-radius:2px}
-  .lvnum{font-size:12px;color:var(--ink-dim)}
-  .lvname{font-size:17px;font-weight:600}
-  .crit{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-  .chip{font-size:11.5px;padding:3px 8px;border-radius:2px;border:1px solid var(--etch);
-    color:var(--ink-dim);background:rgba(27,36,49,.7);display:flex;align-items:center;gap:5px;line-height:1.35}
-  .chip .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-dim)}
-  .chip.met{color:var(--ok);border-color:rgba(111,207,151,.4)}
-  .chip.met .dot{background:var(--ok)}
-  .chip.bad{color:var(--warn);border-color:rgba(224,81,123,.45)}
-  .chip.bad .dot{background:var(--warn)}
-
-  #bottom{bottom:0;padding:14px 12px calc(env(safe-area-inset-bottom) + 12px);
-    background:linear-gradient(0deg,rgba(14,20,28,.96) 55%,rgba(14,20,28,0))}
-  /* A grid that wraps, never a strip that scrolls. On a 320px screen the old
-     flex row put Erase entirely off the edge, so the tool a beginner needs
-     most was the one tool they could not see. */
-  .palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));
-    gap:6px;margin-bottom:11px}
-  /* On a phone auto-fit strands the last tool alone in a row of empty cells:
-     four columns then Erase at 320, five then Erase at 390. Three by two is
-     deliberate, and with six tools it fills exactly. This rule wins on source
-     order, not specificity, so it must stay after the one above. */
-  @media (max-width:440px){ .palette{grid-template-columns:repeat(3,1fr)} }
-  .tool{min-width:0;min-height:52px;padding:7px 5px;border-radius:3px;background:var(--deck);
-    border:1px solid var(--etch);color:var(--ink-dim);font-size:12.5px;text-align:left;line-height:1.25;
-    cursor:pointer;font-family:inherit;overflow:hidden}
-  .tool b{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:1px}
-  /* one line each, so wrapped rows stay the same height as each other */
-  .tool b,.tool span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  .tool.on{border-color:var(--tele);background:#22323E;color:var(--tele)}
-  .tool.on b{color:var(--tele)}
-
-  .row{display:flex;align-items:center;gap:10px}
-  .gauge{flex:1;height:34px;position:relative;background:var(--deck);border:1px solid var(--etch);
-    border-radius:3px;overflow:hidden}
-  .gauge .lab{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--ink-dim);z-index:2}
-  .gauge .val{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;z-index:2}
-  .bubble{position:absolute;top:0;bottom:0;width:3px;background:var(--tele);left:50%;transform:translateX(-50%)}
-  .tickmid{position:absolute;top:6px;bottom:6px;left:50%;width:1px;background:var(--etch)}
-  .tol{position:absolute;top:0;bottom:0;background:rgba(121,208,230,.09);
-    border-left:1px dashed var(--etch);border-right:1px dashed var(--etch)}
-
-  button.act{padding:0 18px;height:48px;border-radius:3px;border:1px solid transparent;
-    font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit}
-  .go{background:var(--ball);color:#20160A}
-  /* not fully transparent: over a bright patch of starfield a transparent
-     ghost button reads as loose text and stops looking pressable */
-  .ghost{background:rgba(27,36,49,.88);border-color:var(--etch);color:var(--ink)}
-  .danger{border-color:var(--warn);color:var(--warn)}
-
-  .spinrow{display:flex;gap:9px;align-items:stretch}
-  #throttle{flex:1;height:88px;border-radius:4px;border:1px solid var(--etch);background:var(--deck);
-    color:var(--ink);font-size:15px;font-weight:600;font-family:inherit;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:3px;position:relative;overflow:hidden;cursor:pointer}
-  #throttle .fill{position:absolute;left:0;bottom:0;width:100%;background:rgba(242,169,59,.16);height:0}
-  #throttle span{position:relative;z-index:2}
-  #throttle .sub{font-size:11.5px;font-weight:400;color:var(--ink-dim)}
-  #throttle.hot{border-color:var(--ball)}
-  #release{width:118px;height:88px;border-radius:4px;border:1px solid var(--etch);background:#22323E;
-    color:var(--tele);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-  #release .sub{font-size:11px;font-weight:400;color:var(--ink-dim)}
-  /* the thumb is on this one: on a system that asks, all of it turns green */
-  #throttle.go{background:var(--ok);border-color:var(--ok);color:#0B2416}
-  #throttle.go *{color:#0B2416}
-  #throttle.go #thfill{background:none}
-  #release.lands{border-color:var(--ok);background:#1E3A2C;color:var(--ok)}
-  #release.lands .sub{color:rgba(111,207,151,.8)}
-
-  .card{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);background:var(--deck);
-    border:1px solid var(--etch);border-radius:4px;padding:20px 18px;z-index:20;max-width:400px;margin:0 auto}
-  .card{overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .card h2{margin:0 0 4px;font-size:22px;font-weight:600;letter-spacing:-.02em}
-  .card .sc{font-size:44px;font-weight:600;color:var(--ball);letter-spacing:-.03em;line-height:1.05;margin:10px 0 2px}
-  .card p{margin:6px 0 0;font-size:13.5px;color:var(--ink-dim);line-height:1.5}
-  .card .btns{display:flex;gap:8px;margin-top:18px}
-  .card .btns button{flex:1}
-  .brk{margin-top:14px;border-top:1px solid var(--etch);padding-top:12px;display:flex;flex-direction:column;
-    gap:5px;font-size:12.5px}
-  .brk div{display:flex;justify-content:space-between}
-  .brk span:first-child{color:var(--ink-dim)}
-  .scrim{position:fixed;inset:0;background:rgba(6,10,16,.74);z-index:15}
-  /* the inset shadow is the scroll cue: a row cut off by the container edge
-     otherwise reads as a rendering fault rather than as "there is more" */
-  .lvlist{margin-top:12px;display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow-y:auto;
-    box-shadow:inset 0 -16px 14px -14px #060A10}
-  .lvrow{display:flex;align-items:center;gap:9px;padding:8px 10px;min-height:48px;
-    border:1px solid var(--etch);border-radius:3px;background:#161E29;color:var(--ink);
-    font-family:inherit;font-size:13px;text-align:left;cursor:pointer}
-  .lvrow:disabled{opacity:.4;cursor:default}
-  .lvrow.now{border-color:var(--tele);background:#1A2634}
-  .lvrow.now .nm{color:var(--tele)}
-  .lvrow .n{color:var(--ink-dim);font-size:11.5px;min-width:20px}
-  .lvrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lvrow .md{display:flex;gap:4px}
-  .lvrow .m{width:7px;height:7px;border-radius:50%;background:#2C3849;display:block}
-  .lvrow .m.on{background:var(--ok)}
-  .lvrow .sc{color:var(--ink-dim);font-size:11.5px;min-width:42px;text-align:right}
-  .lvrow .sub2{color:var(--ink-dim);font-size:11px;font-weight:400}
-  /* the systems list truncates long names on purpose; a setting's explanation
-     is the point of the row, so it wraps instead */
-  #setlist .nm{white-space:normal;overflow:visible;line-height:1.35}
-  #setlist .lvrow{align-items:flex-start;padding:10px}
-  #setlist .tog{margin-top:2px}
-  .tog{margin-left:auto;font-size:12px;color:var(--ink-dim);border:1px solid var(--etch);
-    border-radius:2px;padding:5px 11px;min-width:52px;text-align:center}
-  .tog.on{color:var(--ok);border-color:rgba(111,207,151,.45);background:rgba(111,207,151,.08)}
-  .coach{color:var(--tele)}
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Saira",sans-serif;font-size:16px;
+    color:var(--cream);-webkit-user-select:none;user-select:none;touch-action:none}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+  button{font:600 1rem "Saira",sans-serif;color:var(--cream);background:none;border:0;padding:0;margin:0;touch-action:manipulation}
   .hide{display:none!important}
-  .hint{font-size:11.5px;color:var(--ink-dim);margin-top:9px;line-height:1.45}
-  .brand{margin-top:6px;opacity:.6;font-size:11px}
-  /* 2026-12-08, the first flight. `bare`: nothing on the deck yet, so nothing to
-     balance or clear. `first`: system one, never cleared, by someone new. */
+  .hud{position:fixed;left:0;right:0;pointer-events:none;z-index:5}
+  .hud button,.tool{pointer-events:auto}
+  #top{top:0;padding:calc(10px + var(--st)) 16px 4px}
+  #bottom{bottom:0;padding:0 14px calc(12px + var(--sb))}
+
+  /* the name of the place, and one line of what to do there */
+  .lvline{width:100%;display:flex;align-items:center;gap:11px;min-height:48px;text-align:left}
+  .lvnum{flex:0 0 44px;height:44px;display:grid;place-items:center;background:url(art/knob.webp) center/100% 100%;
+    font:800 1.18rem var(--big);color:var(--cream);text-shadow:0 1px 2px #000}
+  .lvname{font:800 1.62rem/1 var(--big);letter-spacing:.01em;text-shadow:0 2px 8px #000}
+  .lvcaret{position:relative;isolation:isolate;margin-left:auto;font-size:.86rem;font-weight:600;color:var(--cream);padding:9px 13px 10px;text-shadow:0 1px 3px #000}
+  .lvcaret::before{content:"";position:absolute;inset:0;z-index:-1;border:12px solid transparent;border-image:url(art/tile.webp) 44 fill/12px stretch}
+  .crit{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;padding:3px 0 0 2px;font-size:.92rem;text-shadow:0 1px 5px #000}
+  .chip{display:flex;align-items:center;gap:6px;color:var(--dim)}
+  .chip.goal{color:var(--cream)}
+  .chip.met{color:var(--go)} .chip.bad{color:var(--warn)}
+  .chip .ring{width:13px;height:13px;border-radius:50%;border:2.5px solid currentColor}
+  .chip.met .ring{background:currentColor;box-shadow:0 0 8px currentColor}
+  .pips{display:flex;gap:3px} .pips i{width:7px;height:7px;border-radius:50%;background:#4a4540;box-shadow:inset 0 1px 1px #000}
+  .pips i.on{background:var(--copper);box-shadow:0 0 5px rgba(227,154,98,.7)} .bad .pips i.on{background:var(--warn)}
+
+  /* iron with a copper rim: every control is the same metal */
+  .act,#throttle,#release,.lvrow,.tool{position:relative;isolation:isolate}
+  .act::before,#throttle::before,#release::before{content:"";position:absolute;inset:0;z-index:-1;
+    border:26px solid transparent;border-image:url(art/bar.webp) 68 80 fill/26px 30px stretch}
+  .act{min-height:54px;padding:0 20px;font-size:1.02rem;text-shadow:0 1px 2px #000}
+  .act.go{font:800 1.42rem var(--big);letter-spacing:.02em}
+  .act.lit,#release.lands,#throttle.go{color:#08301A;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+  .act.lit::before,#release.lands::before,#throttle.go::before{border-image-source:url(art/barlit.webp)}
+  .act.go:not(.lit)::before{border-image-source:url(art/barhot.webp)} .act.go:not(.lit){color:#2A0F03;text-shadow:0 1px 0 rgba(255,236,214,.45)}
+  .act:active,#release:active,.tool:active,.lvrow:active{transform:translateY(2px) scale(.985)}
+  .act.danger{color:var(--warn)}
+  .row{display:flex;gap:10px}
+  .grow{flex:1}
+
+  #buildui{display:flex;flex-direction:column;gap:9px}
+  .palette{display:grid;gap:8px;grid-template-columns:repeat(6,1fr);align-items:end}
+  .tool{min-height:76px;min-width:48px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;padding:0 2px 7px;overflow:visible}
+  .tool::before{content:"";position:absolute;inset:0;z-index:-1;border:18px solid transparent;border-image:url(art/tile.webp) 44 fill/18px stretch;opacity:.94}
+  .tool .pic{width:42px;height:38px;background:center/contain no-repeat}
+  .tool b{font-size:.8rem;font-weight:600;line-height:1.1} .tool span{display:none}
+  .tool.on b{color:var(--ink,#fff)} .tool.on::after{content:"";position:absolute;inset:3px;border-radius:11px;box-shadow:inset 0 0 0 2px var(--copper),0 0 14px rgba(227,154,98,.55);pointer-events:none}
+  .tool .nw{position:absolute;top:-7px;right:-2px;font-style:normal;font-size:.72rem;color:#08301A;background:var(--go);border-radius:9px;padding:1px 7px}
+  .pic.rail{background-image:linear-gradient(#0000 0 0)} .pic.rail::after{content:"";display:block;width:36px;height:8px;margin:16px 3px;border-radius:5px;transform:rotate(-20deg);
+    background:linear-gradient(#ffe2c4,#d98d55 40%,#6e3a1c);box-shadow:0 3px 3px #000}
+  .pic.bumper{background-image:url(art/part-bumper.webp)} .pic.brake{background-image:url(art/part-brake.webp)}
+  .pic.booster{background-image:url(art/part-booster.webp)} .pic.vane{background-image:url(art/part-vane.webp)}
+  .pic.erase::after{content:"";display:block;width:26px;height:26px;margin:7px 8px;border-radius:50%;border:3px dashed var(--dim)}
+  #toolsay{font-size:.86rem;color:var(--dim);text-align:center;min-height:1.2em;text-shadow:0 1px 4px #000}
+  .gauge{position:relative;flex:1;height:22px;display:flex;align-items:center;gap:10px;font-size:.84rem;color:var(--dim);text-shadow:0 1px 4px #000}
+  .gauge .bar{position:relative;flex:1;height:10px;border-radius:6px;background:#17181c;box-shadow:inset 0 2px 3px #000,0 1px 0 rgba(255,255,255,.14)}
+  .gauge .tol{position:absolute;top:2px;bottom:2px;left:50%;transform:translateX(-50%);border-radius:4px;background:rgba(131,242,166,.42)}
+  .gauge .bubble{position:absolute;top:-3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--ice) 45%,#4f8ba0)}
+  .gauge.bad .bubble{background:radial-gradient(circle at 35% 30%,#fff,var(--warn) 45%,#8a2f12)}
+  .gauge .val{min-width:74px;text-align:right}
+
+  .hint{font-size:.95rem;line-height:1.32;text-align:center;color:var(--cream);text-shadow:0 1px 3px #000,0 0 10px #000;text-wrap:balance}
+  .hint.quiet{color:var(--dim);font-size:.84rem}
+  .hint.coach{color:var(--ice)}
   .bare #balrow,.bare #clearbtn{display:none}
-  /* on the tile's second line: beside the name it cut "Booster" short when four tiles share a row */
-  .tool{position:relative}
-  .tool .nw{position:absolute;right:5px;bottom:8px;font-style:normal;font-size:11px;font-weight:600;color:var(--ball)}
-  .tapme{display:none}
-  .first .tapme{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--ball);
-    font-size:15px;font-weight:600;pointer-events:none}
-  .tapme i{width:0;height:0;border:11px solid transparent;border-top:15px solid var(--ball);border-bottom:0;
-    animation:tapme 900ms ease-in-out infinite alternate}
-  @keyframes tapme{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
-  @media (prefers-reduced-motion:reduce){.tapme i{animation:none}}
-  #palette .tapme{grid-column:2 / -1}
-  .first #buildhint,.first #spinhint{font-size:15px;color:var(--ink)}
-  .first #spinui .tapme{margin-left:113px;padding-bottom:10px}
-  .first #throttle{flex:0 0 104px;font-size:13px}
-  .first #release{flex:1;width:auto;font-size:19px}
-  .first #release .sub{font-size:13px}
-  .first #release.lands{background:var(--ok);color:#0B2416}
-  .first #release.lands .sub{color:#0B2416}
-  /* position: the rule for the game's own canvas pins every canvas to its box, and
-     the first build of this picture lay over the words of its own card */
-  #cardpic{position:static;display:block;width:100%;height:196px;margin-top:10px;border:1px solid var(--etch);border-radius:3px}
+
+  .spinrow{display:flex;gap:12px;align-items:stretch}
+  #throttle,#release{min-height:78px;flex:1;font:800 1.4rem/1.05 var(--big);letter-spacing:.015em;text-shadow:0 1px 2px #000;touch-action:none;padding:0 12px}
+  #throttle .sub,#release .sub{display:block;font:600 .84rem/1.2 "Saira",sans-serif;letter-spacing:0;color:var(--dim);margin-top:3px}
+  #throttle .sub{margin-bottom:9px} #throttle.go .sub{color:#0C3B20}
+  /* one button to launch with. The second is a choice in Settings */
+  body:not(.twobtn) #release{display:none}
+  #throttle .fill{position:absolute;left:12px;right:12px;bottom:10px;height:5px;border-radius:4px;background:#111;overflow:hidden}
+  #throttle .fill i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a4a22,#ffcf94);border-radius:4px;box-shadow:0 0 8px #ffb060}
+  #throttle.hot::after{content:"";position:absolute;inset:7px;border-radius:24px;box-shadow:inset 0 0 18px rgba(255,165,90,.55);pointer-events:none}
+  #throttle.go .fill{opacity:0}
+  #release.lands .sub{color:#0C3B20}
+  #release.lands,#throttle.go{animation:lit 620ms ease-in-out infinite alternate}
+  @keyframes lit{to{filter:brightness(1.14) drop-shadow(0 0 12px rgba(131,242,166,.75))}}
+  #spinui .hint{margin-bottom:10px} #flyui{display:flex;justify-content:center}
+  #palette .tapme{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font-weight:600;font-size:1rem;color:var(--copper);pointer-events:none;text-shadow:0 1px 4px #000}
+  .tapme i{width:0;height:0;border:10px solid transparent;border-top:14px solid var(--copper);border-bottom:0;animation:tapme 900ms ease-in-out infinite alternate}
+  @keyframes tapme{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+  #palette .tapme{grid-column:2/-1;min-height:60px}
+
+  /* a sheet over the sky: rows of iron, no box round them */
+  .scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8)}
+  .sheet{position:fixed;inset:0;z-index:21;display:flex;flex-direction:column;gap:12px;width:min(100%,560px);margin:0 auto;padding:calc(18px + var(--st)) 18px calc(16px + var(--sb))}
+  .sheet h2{font:800 2.5rem/1 var(--big);margin:0} .sheet p{margin:0;color:var(--dim);font-size:.92rem;line-height:1.35}
+  .lvlist{flex:0 1 auto;overflow:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;margin:0 -4px;padding:2px 4px}
+  .lvrow{display:flex;align-items:center;gap:12px;min-height:62px;flex:0 0 auto;padding:6px 18px 6px 12px;text-align:left}
+  .lvrow::before{content:"";position:absolute;inset:0;z-index:-1;border:20px solid transparent;border-image:url(art/tile.webp) 44 fill/20px stretch}
+  .lvrow.now::after{content:"";position:absolute;inset:4px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--copper);pointer-events:none}
+  .lvrow[disabled]{filter:brightness(.55) saturate(.4)}
+  .lvrow .moon{flex:0 0 44px;height:44px;background:center/contain no-repeat} .lvrow .nm{flex:1;font:800 1.28rem/1.1 var(--big)}
+  .lvrow .sub2{font:400 .84rem/1.25 "Saira",sans-serif;color:var(--dim)}
+  .md{display:flex;gap:5px} .md i,.stud{width:13px;height:13px;border-radius:50%;background:#16171a;box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.2)}
+  .md i.on,.stud.on{background:radial-gradient(circle at 35% 30%,#fff,#ffc98d 40%,#b8632c);box-shadow:0 0 8px rgba(255,180,110,.7)}
+  .tog{font:800 1.15rem var(--big);color:var(--dim)} .tog.on{color:var(--go)}
+  .btns{display:flex;gap:10px;margin-top:auto}
+  #reelsay{min-height:1.3em;color:var(--ice)}
+
+  .sheeted .hud{visibility:hidden}
+  /* the end of a run: words on the sky under the shot itself, never a form */
+  #card{position:fixed;left:0;right:0;bottom:0;z-index:12;pointer-events:none;padding:56px 18px calc(14px + var(--sb));text-align:center;
+    background:linear-gradient(transparent,rgba(0,0,0,.72) 34%,rgba(0,0,0,.86));animation:rise 420ms 520ms both ease-out}
+  #card.won{animation-delay:900ms}
+  @keyframes rise{from{opacity:0;transform:translateY(26px);visibility:hidden}to{opacity:1;transform:none;visibility:visible}}
+  #cardtitle{font:800 3.5rem/.92 var(--big);margin:0;letter-spacing:.01em;text-shadow:0 3px 14px #000}
+  .won #cardtitle{color:var(--go)} .lost #cardtitle{color:#FFC79A}
+  #cardbody{margin:8px auto 0;max-width:23em;font-size:1.05rem;line-height:1.34;text-wrap:balance;text-shadow:0 1px 4px #000}
+  #cardbrk{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 18px;margin-top:8px;font-size:.9rem;color:var(--dim)}
+  #cardbrk div{display:flex;align-items:center;gap:7px} #cardbrk .got{color:var(--cream)} #cardbrk .new{flex-basis:100%;justify-content:center;color:var(--go);font-size:1rem}
+  #cardbrk .new .pic{width:44px;height:36px;background-position:center;background-size:contain;background-repeat:no-repeat}
+  #cardscore{font:600 .92rem "Saira",sans-serif;color:var(--copper);margin-top:6px}
+  #card .btns{margin-top:14px;pointer-events:auto} #card .act{flex:1} #card .act.go{flex:1.5}
+  #ftline{position:fixed;left:50%;top:calc(var(--st) + 2px);transform:translateX(-50%);z-index:30;pointer-events:none;font-size:.72rem;color:var(--cream);background:rgba(0,0,0,.6);padding:1px 8px;border-radius:6px}
+
+  @media (max-height:720px) and (orientation:portrait){
+    .tool{min-height:62px} .tool .pic{height:30px} .hint{font-size:.88rem} #throttle,#release{min-height:66px;font-size:1.25rem}
+    #buildui{gap:7px} #cardtitle{font-size:2.8rem} .lvrow{min-height:54px} .brand{display:none}
+  }
+  @media (max-width:350px){ .tool b{font-size:.7rem} .palette{gap:4px} #bottom{padding-left:6px;padding-right:6px} .lvname{font-size:1.4rem} }
+
+  /* on its side: the deck on the left, the world on the right, one hand in each corner */
+  @media (orientation:landscape) and (max-height:560px){
+    #top{padding:calc(8px + var(--st)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between} .lvline{width:auto} .lvcaret{margin-left:4px}
+    #bottom{padding:0 max(14px,env(safe-area-inset-right,0px)) calc(8px + var(--sb)) max(14px,env(safe-area-inset-left,0px))}
+    #buildui{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:end}
+    #buildhint{grid-column:1/-1;order:-2} #toolsay,.brand,#best{display:none}
+    #palette{grid-column:1;grid-template-columns:repeat(6,minmax(48px,74px))!important}
+    #balrow{grid-column:1/-1;order:-1;width:min(420px,60%);justify-self:center}
+    #buildbtns{grid-column:2} #spinbtn{min-width:170px}
+    .tool{min-height:62px;padding-bottom:5px} .tool .pic{height:32px;width:36px} .tool .pic.rail::after{margin-top:11px}
+    #palette .tapme{grid-column:2/7;flex-direction:row;justify-content:flex-end;align-items:center} .tapme i{transform:rotate(-90deg)!important;animation:none}
+    #spinui{position:relative} .spinrow{justify-content:flex-end} #throttle{flex:0 0 min(340px,42%);min-height:74px}
+    #spinui .hint{position:absolute;left:4px;right:calc(min(340px,42%) + 24px);bottom:14px;margin:0;z-index:1}
+    .twobtn .spinrow{justify-content:space-between} .twobtn #throttle,.twobtn #release{flex:0 0 236px;min-height:70px} .twobtn #spinui .hint{left:252px;right:252px}
+    #flyui{justify-content:flex-start}
+    .sheet{width:min(100%,820px);gap:8px;padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))} .sheet h2{font-size:1.9rem}
+    #levels .lvlist,#settings .lvlist{display:grid;grid-template-columns:1fr 1fr;gap:8px} .lvrow{min-height:54px}
+    #card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 20px;align-items:center;text-align:left;padding:40px 18px calc(10px + var(--sb))}
+    #cardtitle{font-size:2.9rem;grid-row:1/3} #cardbody{margin:0;max-width:none;font-size:.98rem} #cardbrk{grid-column:2;justify-content:flex-start;margin-top:4px} #cardscore{display:none}
+    #card .btns{grid-column:3;grid-row:1/3;margin:0} #card .act{min-width:118px}
+  }
+  @media (prefers-reduced-motion:reduce){.tapme i,#release.lands,#throttle.go{animation:none}}
 </style>
 <script src="/music-unlocks.js" defer></script>
 </head>
@@ -169,78 +169,77 @@
 <canvas id="cv"></canvas>
 
 <div class="hud" id="top">
-  <button class="lvline" id="lvpick"><span class="lvnum" id="lvnum">01</span><span class="lvname" id="lvname"></span><span class="lvcaret">Systems</span></button>
+  <button class="lvline" id="lvpick"><span class="lvnum" id="lvnum">1</span><span class="lvname" id="lvname"></span><span class="lvcaret">Systems</span></button>
   <div class="crit" id="crit"></div>
 </div>
 
 <div class="hud" id="bottom">
   <div id="buildui">
+    <div class="hint" id="buildhint"></div>
     <div class="palette" id="palette"></div>
-    <div class="row" id="balrow" style="margin-bottom:9px">
+    <div id="toolsay"></div>
+    <div class="row" id="balrow">
       <div class="gauge" id="balgauge">
-        <div class="tol" id="toltol"></div><div class="tickmid"></div><div class="bubble" id="bubble"></div>
-        <div class="lab">Balance</div><div class="val" id="balval">centred</div>
+        <div class="lab">Balance</div>
+        <div class="bar"><div class="tol" id="toltol"></div><div class="bubble" id="bubble"></div></div>
+        <div class="val" id="balval">level</div>
       </div>
     </div>
-    <div class="row">
-      <button class="act ghost" id="clearbtn">Clear deck</button>
-      <button class="act go" id="spinbtn" style="flex:1">Spin up</button>
+    <div class="row" id="buildbtns">
+      <button class="act" id="clearbtn">Clear deck</button>
+      <button class="act go grow" id="spinbtn">Spin up</button>
     </div>
-    <div class="hint" id="buildhint"></div>
-    <div class="hint" id="best" style="margin-top:4px"></div>
-    <div class="hint brand">Tangent · Sky Wolf Studio</div>
+    <div class="hint quiet" id="best"></div>
+    <div class="hint quiet brand">Tangent · Sky Wolf Studio</div>
   </div>
 
   <div id="spinui" class="hide">
-    <div class="tapme">Tap here<i></i></div>
-    <div class="spinrow">
-      <button id="throttle"><div class="fill" id="thfill"></div>
-        <span id="thlab">Hold to spin up</span><span class="sub" id="rpm">0 rpm</span></button>
-      <button id="release"><span>Launch</span><span class="sub" id="relsub">or just let go</span></button>
-    </div>
     <div class="hint" id="spinhint"></div>
+    <div class="spinrow">
+      <button id="throttle"><div class="fill"><i id="thfill"></i></div><span id="thlab">Hold to spin up</span><span class="sub" id="thsub">let go to launch</span></button>
+      <button id="release"><span>Launch</span><span class="sub" id="relsub"></span></button>
+    </div>
   </div>
 
   <div id="flyui" class="hide">
-    <div class="row"><button class="act ghost" id="abortbtn" style="flex:1">Rebuild deck</button></div>
-    <div class="hint">Tracking the shot.</div>
+    <button class="act" id="abortbtn">Rebuild deck</button>
   </div>
 </div>
 
 <div class="scrim hide" id="scrim"></div>
 
-<div class="card hide" id="settings">
+<div class="sheet hide" id="settings">
   <h2>Settings</h2>
   <div class="lvlist" id="setlist"></div>
-  <p class="hint" style="margin-top:10px">Starting over clears your scores, your medals and the coaching, so the opening plays as it would for someone new.</p>
+  <p id="reelsay"></p>
+  <p>Starting over clears your scores, your medals and the coaching, so the opening plays as it would for someone new.</p>
   <div class="btns">
-    <button class="act ghost" id="setreset">Start over</button>
-    <button class="act go" id="setclose" style="flex:1">Done</button>
+    <button class="act" id="setreset">Start over</button>
+    <button class="act go grow" id="setclose">Done</button>
   </div>
-  <div class="btns" style="margin-top:8px">
-    <button class="act ghost" id="mExit" style="flex:1">Sky Wolf Studio Arcade</button>
+  <div class="row">
+    <button class="act grow" id="mExit">Sky Wolf Studio Arcade</button>
   </div>
 </div>
 
-<div class="card hide" id="levels">
+<div class="sheet hide" id="levels">
   <h2>Systems</h2>
-  <p>Pick a system to fly. A system opens when you clear the one before it.</p>
+  <p>A system opens when you clear the one before it.</p>
   <div class="lvlist" id="lvlist"></div>
-  <p class="hint" style="margin-top:10px">Dots: landed · every gate crossed · built under half the budget.</p>
+  <p>Three lamps: landed, every gate crossed, built with under half the parts.</p>
   <div class="btns">
-    <button class="act ghost" id="setopen">Settings</button>
-    <button class="act go" id="lvclose" style="flex:1">Close</button>
+    <button class="act" id="setopen">Settings</button>
+    <button class="act go grow" id="lvclose">Close</button>
   </div>
 </div>
 
-<div class="card hide" id="card">
+<div class="hide" id="card">
   <h2 id="cardtitle"></h2>
-  <canvas id="cardpic" class="hide"></canvas>
-  <div class="sc" id="cardscore">0</div>
   <p id="cardbody"></p>
-  <div class="brk" id="cardbrk"></div>
+  <div id="cardbrk"></div>
+  <div id="cardscore"></div>
   <div class="btns">
-    <button class="act ghost" id="retrybtn">Rebuild</button>
+    <button class="act" id="retrybtn">Rebuild</button>
     <button class="act go" id="nextbtn">Next</button>
   </div>
 </div>
@@ -272,19 +271,15 @@ const TH_FLOOR=0.30, DT=1/120, RUN_LIMIT=34;
 const FLY_H=1/60, FLY_STEPS=1500, FLY_BOUND=2200;
 const HOLE_ANIM=1.5, HOLE_HOLD=0.18;
 const WALL_REST=0.05, WALL_DRAG=2.0, CONTACT=1.6;
-/* Camera fill factors. The deck has to be big enough to aim on, so while you
-   are spinning it fills NEAR_FILL of the band left between the two HUD strips
-   rather than of the raw viewport: on a short screen, filling the viewport
-   just hides the dish behind the part palette. On release the framing opens
-   out to the whole system at CAM_LERP per second. */
-const BUILD_FILL=0.80, NEAR_FILL=0.68, WIDE_FILL=0.92, CAM_LERP=3.2;
+/* how fast the framing follows, per second */
+const CAM_LERP=3.2;
 const eqRadius = om => om*om/BOWL;
 
 const PARTS={
-  rail:   {label:"Rail",   blurb:"turns it",  mass:3, kind:"segment"},
-  bumper: {label:"Bumper", blurb:"throws in", mass:2, kind:"circle", r:8.5, rest:1.12},
-  brake:  {label:"Brake",  blurb:"slows",     mass:1, kind:"zone", r:15},
-  booster:{label:"Booster",blurb:"speeds",    mass:1, kind:"zone", r:12},
+  rail:   {label:"Rail",   blurb:"turns it",  say:"turns the comet.",  mass:3, kind:"segment"},
+  bumper: {label:"Bumper", blurb:"throws in", say:"throws it back in.", mass:2, kind:"circle", r:8.5, rest:1.12},
+  brake:  {label:"Brake",  blurb:"slows",     say:"slows it down.",     mass:1, kind:"zone", r:15},
+  booster:{label:"Booster",blurb:"speeds",    say:"pushes it outward.",    mass:1, kind:"zone", r:12},
   /* Surface drag relaxes the ball toward deck speed from whichever side it is
      on, so which way it walks in the deck's own frame is a question about the
      THROTTLE, not a law: while the deck is spinning up the ball lags and walks
@@ -294,7 +289,7 @@ const PARTS={
      spatially placed version of the same thing: it drives the ball past deck
      speed inside its own zone, wherever the player puts it, whatever the
      throttle is doing. */
-  vane:   {label:"Vane",   blurb:"leads",      mass:1, kind:"zone", r:13},
+  vane:   {label:"Vane",   blurb:"leads",     say:"pushes it ahead.",      mass:1, kind:"zone", r:13},
 };
 const VANE_PUSH=340;
 const TOOLS=["rail","bumper","brake","booster","vane","erase"];
@@ -311,7 +306,7 @@ const LEVELS=[
     in FIRST_MADE, and lighter, so no shot wins by falling back twenty seconds later. */
  { name:"Behind you", budget:7, tol:0.35, gates:[{r:72,a:-1.35,w:30}], linger:1.1,
    bodies:[{n:"Kell",x:-300,y:265,r:44,m:3.2e6,target:true}],
-   note:"Kell is behind you. Hold, and let go when the line is green." },
+   note:"Kell is further round the deck. Hold, and let go when the line is green." },
 
  /* The gate is further along the held ball's own track than it was in FIRST_MADE, so
     it opens once the ball is fast: the slow early shots won by falling back, up to
@@ -367,7 +362,7 @@ const LEVELS=[
 const FIRST_MADE={
  1:{ mark:"two", name:"Behind you", budget:7, tol:0.35, gates:[{r:66,a:-1.35,w:30}],
    bodies:[{n:"Kell",x:-340,y:300,r:28,m:6.8e6,target:true}],
-   note:"Kell is behind the deck. Hold the ball back most of a turn." },
+   note:"Kell is behind the deck. Hold the comet back most of a turn." },
  2:{ mark:"three", name:"Not the nearest", budget:8, tol:0.30,
    gates:[{r:50,a:-0.55,w:28}],
    bodies:[{n:"Ash",x:60,y:-250,r:27,m:1.1e6},
@@ -475,6 +470,9 @@ const sfx = (()=>{
     near(d){ ping(300+2000/Math.max(20,d),0.05,"sine",0.05); },
     land(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>ping(f,0.3,"triangle",0.18),i*90)); },
     crash(){ thud(0.4,220); setTimeout(()=>thud(0.25,140),70); },
+    lock(){ ping(784,0.16,"triangle",0.20); setTimeout(()=>ping(1175,0.34,"triangle",0.20),70); },
+    climb(u){ ping(240+u*420,0.07,"square",0.05+u*0.06); thud(0.05+u*0.08,900); },
+    slip(){ ping(620,1.1,"triangle",0.22,70); thud(0.18,500); },
     fail(){ ping(200,0.5,"sawtooth",0.16,70); },
     invert(){
       if(!on) return;
@@ -487,93 +485,22 @@ const sfx = (()=>{
 })();
 
 
-/* ---------------- ferrofluid ----------------
-   Rosensweig instability: a magnetic fluid spikes along the field lines
-   running through it, elongating into cones at both poles. We already have
-   a field — the gravity vector from every body — so the spikes are not
-   decoration, they are a readout. The ball visibly reaches toward whatever
-   is pulling hardest on it.                                            */
-let ferroT=0;
-
-function fieldAt(x,y,skip){
-  let fx=0, fy=0;
-  for(const b of live()){
-    if(b===skip) continue;
-    const dx=b.x-x, dy=b.y-y;
-    const d2=Math.max(b.r*b.r, dx*dx+dy*dy), d=Math.sqrt(d2);
-    const g=b.m/d2*sideGrav();
-    fx+=(dx/d)*g; fy+=(dy/d)*g;
-  }
-  return [fx,fy,Math.hypot(fx,fy)];
-}
-
-function ferroBlob(cx,cy,r,fa,s,seed,detail){
-  const N=detail||96, nS=7;
-  s=Math.max(0,Math.min(1,s));
-  const pts=[];
-  for(let i=0;i<N;i++){
-    const th=i/N*Math.PI*2;
-    const al=Math.cos(th-fa);
-    const pole=Math.pow(Math.abs(al),4);
-    const cones=Math.pow(Math.max(0,Math.cos((th-fa)*nS)),10);
-    const wob=0.055*Math.sin(th*5+ferroT*1.1+seed)
-             +0.035*Math.sin(th*9-ferroT*0.7+seed*2.3);
-    const k=1 + 0.30*s*pole + 0.55*s*pole*cones + wob*(0.5+0.5*s);
-    pts.push([cx+Math.cos(th)*r*k, cy+Math.sin(th)*r*k]);
-  }
-  return pts;
-}
-function tracePts(pts){
-  ctx.beginPath();
-  ctx.moveTo((pts[pts.length-1][0]+pts[0][0])/2,(pts[pts.length-1][1]+pts[0][1])/2);
-  for(let i=0;i<pts.length;i++){
-    const a=pts[i], b=pts[(i+1)%pts.length];
-    ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);
-  }
-  ctx.closePath();
-}
-/* Near-black body, iridescent rim. Ferrofluid is not shiny all over — it is
-   matte black with a thin oil-slick edge and one hard specular. */
-function paintFerro(cx,cy,r,fa,s,hueA,hueB){
-  const g=ctx.createRadialGradient(cx-r*0.34,cy-r*0.4,r*0.06,cx,cy,r*1.5);
-  g.addColorStop(0,"#232733"); g.addColorStop(0.35,"#12141C");
-  g.addColorStop(1,"#05060A");
-  ctx.fillStyle=g; ctx.fill();
-  const lx=Math.cos(fa), ly=Math.sin(fa);
-  const rim=ctx.createLinearGradient(cx-lx*r,cy-ly*r,cx+lx*r,cy+ly*r);
-  rim.addColorStop(0,   `hsla(${hueA},90%,64%,.85)`);
-  rim.addColorStop(0.42,`hsla(${(hueA+hueB)/2},80%,52%,.30)`);
-  rim.addColorStop(0.72,`hsla(${hueB},92%,60%,.60)`);
-  rim.addColorStop(1,   `hsla(${hueB+26},95%,72%,.9)`);
-  ctx.strokeStyle=rim; ctx.lineWidth=1.5+r*0.045; ctx.stroke();
-  ctx.save(); ctx.clip();
-  ctx.beginPath();
-  ctx.ellipse(cx-r*0.33,cy-r*0.42,r*0.30,r*0.17,fa+0.6,0,7);
-  ctx.fillStyle="rgba(226,236,255,.30)"; ctx.fill();
-  ctx.restore();
-}
-
-/* starfield, generated once per resize into an offscreen canvas */
+/* hard white stars on true black, once per resize into an offscreen canvas */
 let starCv=null;
 function makeStars(){
   starCv=document.createElement("canvas");
   starCv.width=Math.max(1,Math.round(W*DPR)); starCv.height=Math.max(1,Math.round(H*DPR));
   const c=starCv.getContext("2d");
-  c.fillStyle="#04050A"; c.fillRect(0,0,starCv.width,starCv.height);
+  c.fillStyle="#000"; c.fillRect(0,0,starCv.width,starCv.height);
   let seed=20260901;
   const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-  for(let i=0;i<34;i++){
-    const x=rnd()*starCv.width, y=rnd()*starCv.height, rr=(60+rnd()*190)*DPR;
-    const h=200+rnd()*110;
-    const g=c.createRadialGradient(x,y,0,x,y,rr);
-    g.addColorStop(0,`hsla(${h},70%,50%,.14)`); g.addColorStop(1,"hsla(0,0%,0%,0)");
-    c.fillStyle=g; c.beginPath(); c.arc(x,y,rr,0,7); c.fill();
-  }
-  for(let i=0;i<380;i++){
-    const x=rnd()*starCv.width, y=rnd()*starCv.height;
-    const a=0.15+rnd()*0.75, rr=(rnd()*1.25+0.25)*DPR;
-    c.fillStyle=`hsla(${190+rnd()*90},${30+rnd()*40}%,${80+rnd()*20}%,${a})`;
-    c.beginPath(); c.arc(x,y,rr,0,7); c.fill();
+  for(let i=0;i<230;i++){
+    const x=rnd()*starCv.width, y=rnd()*starCv.height, big=rnd()>.93, k=big?1:rnd()*rnd();
+    if(y<84*DPR&&(x<W*.62*DPR||x>(W-110)*DPR)) continue;       // none behind the words at the top
+    const z=(big?1.9:.5+k*1.1)*DPR;
+    c.fillStyle=`rgba(${big?"255,255,255":rnd()>.7?"255,232,206":"214,232,255"},${big?1:.3+k*.6})`;
+    c.beginPath(); c.arc(x,y,z*.62,0,7); c.fill();
+    if(big){ c.fillStyle="rgba(214,232,255,.34)"; c.fillRect(x-z*3.4,y-z*.11,z*6.8,z*.22); c.fillRect(x-z*.11,y-z*3.4,z*.22,z*6.8); }
   }
 }
 
@@ -681,7 +608,9 @@ function recordResult(i,o){
 /* Player options. Reduced motion defaults to whatever the system asks for,
    because a player who has told their phone to calm down should not have to
    tell this game separately. */
-const OPT_DEF={audio:1,haptics:1,motion:1};
+/* launch: a second button does the launching and lifting only eases off. Off unless
+   it was chosen, so holding and letting go is the one way anybody new is shown. */
+const OPT_DEF={audio:1,haptics:1,motion:1,launch:0};
 let opt=Object.assign({},OPT_DEF);
 function loadOpt(){
   const saved=readSave().opt||{};
@@ -691,7 +620,7 @@ function loadOpt(){
   applyOpt();
 }
 function setOpt(k,v){ opt[k]=v?1:0; writeSave(s=>{ s.opt=Object.assign({},s.opt||{},opt); }); applyOpt(); }
-function applyOpt(){ sfx.hush(!opt.audio); }
+function applyOpt(){ sfx.hush(!opt.audio); document.body.classList.toggle("twobtn",!!opt.launch); }
 function buzz(ms){
   if(!opt.haptics) return;
   try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){}
@@ -789,7 +718,7 @@ function imbalance(){
   const M=M_DECK+m;
   return M<=0?0:len(mx,my)/M/DECK_R;
 }
-function canvasToWorld(cx,cy){ const s=camScale(),o=camOrigin(); return [(cx-o[0])/s,(cy-o[1])/s]; }
+const canvasToWorld=(cx,cy)=>unproject(cx,cy);
 
 function onDown(e){
   if(phase!=="build") return;
@@ -833,7 +762,7 @@ function distToSeg(px,py,x1,y1,x2,y2){
   let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
   return len(px-(x1+dx*t),py-(y1+dy*t));
 }
-const buildNote=()=> first ? "Throw the ball from the deck to Vesper." : lv.note;
+const buildNote=()=> first ? "Throw the comet from the deck to Vesper." : lv.note;
 function flashHint(msg){
   const el=$("buildhint"); el.textContent=msg; el.style.color="var(--warn)";
   setTimeout(()=>{ el.style.color=""; el.textContent=buildNote(); },1700);
@@ -1042,11 +971,17 @@ function buildGhost(){ ghost=trackFor(1); ghostIdle=trackFor(TH_FLOOR); }
    letting go at the first "lands" lands the ball but leaves the gate uncrossed
    on level two, which reads to a new player as the game refusing to advance. */
 const COACH={
-  build:"Hold and the ball walks one way round the deck. Let it ride and it walks the other. A Vane pushes it ahead of the deck where you place it.",
-  hold: "Hold the throttle. The deck spins up and the ball rides outward.",
-  line: "The dashed line is where the ball goes if you let go right now.",
-  gate: "Keep holding. The ball has to cross the gate before you let go.",
+  build:"Hold and the comet walks one way round the deck. Let it ride and it walks the other. A Vane pushes it ahead.",
+  hold: "Hold the button. The deck spins up and the comet rides outward.",
+  line: "The line is where the comet goes if you let go right now.",
+  gate: "Keep holding. The comet has to cross the gate before you let go.",
   letgo:"That is the shot. Let go.",
+};
+/* the same beats for a player who has chosen the second button */
+const COACH_TWO={
+  line: "The line is where the comet goes if you launch right now.",
+  gate: "Keep holding. The comet has to cross the gate before you launch.",
+  letgo:"That is the shot. Press Launch.",
 };
 const COACH_READ=2.6;                 // seconds on screen before a beat retires
 let coachSeen={}, coachAt=null, coachT=0, everHeld=false;
@@ -1087,6 +1022,54 @@ function coachTick(dt,pr){
   }
 }
 
+/* ---------------- why it missed ----------------
+   While the deck turns, every frame notes where the comet was and whether the
+   line was green. When a shot is let go and will not clear, two moments are
+   looked for: the last one that would have (it was let go too late), and the
+   next one that would have come (too early), which is the same deck arithmetic
+   run on from the moment of release. The nearer of the two is the lesson, and
+   drawTell() shows it in the place where it happened.                       */
+let promise=null, tell=null, spinLog=[], flyOut=null, lastHold=0, slip=null, doneT=0, rideT=0, rideTick=0;
+const RIDE_MAX=9;                       // seconds pinned to the lip before it climbs over
+function logSpin(path){ if(!ball) return; spinLog.push({t:runT,x:ball.x,y:ball.y,good:path}); if(spinLog.length>1500) spinLog.shift(); }
+function beginTell(){
+  tell=null;
+  if(!spinLog.length||!ball) return;
+  tell={from:[ball.x,ball.y], back:null, fwd:null, pick:null, n:0, om:deck.omega, track:[[ball.x,ball.y]], gates:gatesHit.slice(), th:lastHold,
+        sim:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy,theta:deck.theta,omega:deck.omega,throttle,quiet:true}};
+  for(let i=spinLog.length-1;i>=0;i--) if(spinLog[i].good){
+    const g=spinLog[i];
+    tell.back={late:true, at:[g.x,g.y], path:g.good, dt:runT-g.t, track:[...spinLog.slice(i).map(q=>[q.x,q.y]),tell.from]}; break;
+  }
+}
+function tellTick(n){
+  const T=tell; if(!T||T.pick||T.fwd||!T.sim) return;
+  while(n-->0){
+    if(T.n*DT>4||(T.back&&T.n*DT>T.back.dt)){ T.sim=null; return; }      // the late one is nearer
+    for(let k=0;k<4;k++){
+      advanceDeck(T.sim,T.th); T.n++;
+      const l=rot(T.sim.x,T.sim.y,-T.sim.theta);
+      lv.gates.forEach((g,i)=>{ if(len(l[0]-Math.cos(g.a)*g.r,l[1]-Math.sin(g.a)*g.r)<g.w/2+BALL_R) T.gates[i]=true; });
+    }
+    T.track.push([T.sim.x,T.sim.y]);
+    if(!T.gates.every(Boolean)) continue;
+    const p=predictRelease(T.sim);
+    if(p.outcome==="land"){ T.fwd={late:false, at:[T.sim.x,T.sim.y], path:p.path, dt:T.n*DT, track:T.track}; T.sim=null; return; }
+  }
+}
+function finishTell(){
+  if(!tell) return;
+  if(inversions){ tell=null; return; }           // the near side no longer exists to point at
+  while(tell.sim) tellTick(20);
+  tell.pick=tell.fwd||tell.back;
+}
+/* how far round the deck that was, in words */
+function tellSize(){
+  const a=tell.pick.dt*tell.om;
+  return a<.16?"A hair":a<.5?"A touch":a<1.15?"A step":a<2.2?"A quarter turn":a<4?"Half a turn":a<8?"A whole turn":"Far";
+}
+const tellTitle=()=> tellSize()+(tell.pick.late?" late":" early");
+
 /* ---------------- run control ---------------- */
 /* One place decides which strip of controls is showing, so the camera can
    remeasure the band every time that changes. */
@@ -1113,60 +1096,105 @@ function startSpin(){
   throttle=TH_FLOOR; holding=false; runT=0; flightT=0;
   const r0=eqRadius(OM_IDLE);
   ball={x:r0,y:0,vx:0,vy:OM_IDLE*r0};
-  trail.length=0; flightTrail.length=0; trailFrom=0;
-  gatesHit=lv.gates.map(()=>false);
-  closestTo={}; crashedInto=null; assists=new Set(); launchInfo=null; _predDirty=true; nearT=0;
-  everHeld=false; coachAt=null; coachT=0;
-  resetSystem();
+  clearRun();
+  everHeld=false; coachAt=null; coachT=0; tapAt=-1e9;
+  resetSystem(); modal(null);
   showUI("spin");
   refreshHUD();
 }
+function clearRun(){
+  trail.length=0; flightTrail.length=0; trailFrom=0; spinLog=[]; fx=[];
+  tell=slip=flyOut=null; doneT=rideT=lampLit=greenAt=0;
+  gatesHit=lv.gates.map(()=>false);
+  closestTo={}; crashedInto=null; assists=new Set(); launchInfo=null; _predDirty=true; nearT=0;
+}
 function backToBuild(){
-  phase="build"; ball=null; trail.length=0; flightTrail.length=0;
+  phase="build"; ball=null; clearRun();
   deck.theta=0; deck.omega=0; deck.wobble=0;
   /* A run that went through a hole leaves the palette inverted, the far side
      hues on the target and the deck sitting wherever the inversion moved it,
      while taps still map to the origin, so no part could be placed at all.
      Returning to the build screen puts the system back as authored. */
-  gatesHit=lv.gates.map(()=>false);
   resetSystem(); readFirst();
   modal(null); showUI("build"); refreshHUD();
 }
 /* Systems list. Progress is one door at a time, and every cleared system stays
    open so a better run on an old deck is always available. */
 /* One place opens and closes the overlays, so the dimmer behind them can never
-   drift out of step with whichever card is showing. */
+   drift out of step with whichever card is showing. The result is words laid
+   over the world, so it brings no dimmer. */
 function modal(which){
-  $("scrim" ).classList.toggle("hide",!which);
+  reel.stop(); $("reelsay").textContent="";
+  $("scrim" ).classList.toggle("hide",which!=="levels"&&which!=="settings");
+  document.body.classList.toggle("sheeted",which==="levels"||which==="settings");
   $("card"    ).classList.toggle("hide",which!=="card");
   $("levels"  ).classList.toggle("hide",which!=="levels");
   $("settings").classList.toggle("hide",which!=="settings");
 }
-const OPTS=[["audio","Sound","the deck, the ball and every impact"],
+const OPTS=[["audio","Sound","the deck, the comet and every impact"],
              ["haptics","Vibration","a short buzz on launch and on landing"],
-             ["motion","Camera shake","screen shake and the flash at a collapse"]];
+             ["motion","Camera shake","screen shake and the flash at a collapse"],
+             ["launch","Launch button","a second button launches, letting go only eases off"]];
+/* every voice in the game once, in order, each named on the screen */
+const reel=(()=>{
+  let on=false,i=0,tm=0;
+  const list=[["A button",()=>sfx.click(true)],["A button, back",()=>sfx.click(false)],
+    ["The deck and the comet rolling",()=>{ let n=0; const t=setInterval(()=>{ n++; sfx.deck(1.1+n*.1,40+n*9,n<20&&on); if(n>=20) clearInterval(t); },60); }],
+    ["Off a part",()=>sfx.tick(90)],["Against the rim",()=>sfx.wall(90)],["Through a gate",()=>sfx.gate()],
+    ["The line turns green",()=>sfx.lock()],["Let go",()=>sfx.release()],
+    ["Getting close",()=>[260,180,110,60,30].forEach((d,k)=>setTimeout(()=>sfx.near(d),k*130))],
+    ["Landed",()=>sfx.land()],["Crashed",()=>sfx.crash()],
+    ["Climbing the rim",()=>[0,.3,.6,1].forEach((u,k)=>setTimeout(()=>sfx.climb(u),k*180))],
+    ["Over the edge",()=>sfx.slip()],["The run fails",()=>sfx.fail()],["Through a hole",()=>sfx.invert()]];
+  const stop=()=>{ on=false; clearTimeout(tm); };
+  const next=()=>{ if(!on) return; const it=list[i]; if(!it){ stop(); openSettings(); return; }
+    $("reelsay").textContent=(i+1)+" of "+list.length+": "+it[0]; it[1](); i++; tm=setTimeout(next,1500); };
+  return {get on(){ return on; }, stop, play(){ sfx.boot(); on=true; i=0; next(); }};
+})();
+/* milliseconds a frame, mean and worst of the last second. It only reads the clock. */
+const frameTime=(()=>{
+  let el=null,on=false,n=0,sum=0,max=0,at=0,was=0;
+  return {get on(){ return on; },
+    set(v){ on=v; if(!el){ el=document.createElement("div"); el.id="ftline"; document.body.appendChild(el); }
+      el.style.display=on?"block":"none"; el.textContent=""; n=sum=max=was=0; frameMs=on?this.tick:null; },
+    tick(t){ if(was){ const d=t-was; n++; sum+=d; max=Math.max(max,d); } was=t;
+      if(t-at>1000&&n){ el.textContent=(sum/n).toFixed(1)+" ms a frame, worst "+max.toFixed(0); at=t; n=sum=max=0; } }};
+})();
 function openSettings(){
-  $("setlist").innerHTML=OPTS.map(o=>
-    `<button class="lvrow" data-k="${o[0]}"><span class="nm">${o[1]}`
-    +`<br><span class="sub2">${o[2]}</span></span>`
-    +`<span class="tog${opt[o[0]]?" on":""}">${opt[o[0]]?"On":"Off"}</span></button>`).join("");
+  const row=(k,name,sub,on,word)=>`<button class="lvrow" data-k="${k}"><span class="nm">${name}<br><span class="sub2">${sub}</span></span>`
+    +`<span class="tog${on?" on":""}">${word||(on?"On":"Off")}</span></button>`;
+  $("setlist").innerHTML=OPTS.map(o=>row(o[0],o[1],o[2],opt[o[0]])).join("")
+    +row("reel","Sound reel","plays every sound once and names it",reel.on,reel.on?"Stop":"Play")
+    +row("ft","Frame time","a small readout at the top of the screen",frameTime.on);
   [...document.querySelectorAll("#setlist .lvrow")].forEach(b=>{
-    b.onclick=()=>{ setOpt(b.dataset.k,!opt[b.dataset.k]); sfx.click(!!opt[b.dataset.k]); openSettings(); };
+    b.onclick=()=>{
+      const k=b.dataset.k;
+      if(k==="reel"){
+        if(reel.on){ reel.stop(); openSettings(); }
+        else if(!opt.audio) $("reelsay").textContent="Sound is off. Switch it on first.";
+        else { reel.play(); b.querySelector(".tog").textContent="Stop"; }
+        return;
+      }
+      if(k==="ft"){ frameTime.set(!frameTime.on); sfx.click(frameTime.on); }
+      else { setOpt(k,!opt[k]); sfx.click(!!opt[k]); }
+      openSettings();
+    };
   });
   modal("settings");
 }
+const moonPic=i=>lvIndexMoon(i)+".webp";
+const lvIndexMoon=i=>{ const L=LEVELS[i], h=L.bodies.some(b=>b.hole); return h?"hole-deep":i%2?"moon-ice":"moon-home"; };
 function openLevels(){
   const max=unlockedThrough();
   $("lvlist").innerHTML=LEVELS.map((L,i)=>{
     const st=lvState(i), lock=i>max;
     return `<button class="lvrow${i===lvIndex?" now":""}" data-i="${i}"${lock?" disabled":""}>`
-      +`<span class="n">${String(i+1).padStart(2,"0")}</span>`
-      +`<span class="nm">${lock?"Locked":L.name}</span>`
-      +`<span class="md"><i class="m${st.cleared?" on":""}"></i>`
-      +`<i class="m${st.gates?" on":""}"></i><i class="m${st.thrift?" on":""}"></i></span>`
-      +`<span class="sc">${st.best?st.best.toLocaleString():""}</span></button>`;
+      +`<span class="moon" style="background-image:url(art/${moonPic(i)})"></span>`
+      +`<span class="nm">${lock?"Locked":L.name}<br><span class="sub2">${lock?"clear the one before":"to "+(L.bodies.find(b=>b.target||b.targetSide!==undefined)||{n:""}).n+(st.best?", best "+st.best.toLocaleString():"")}</span></span>`
+      +(L.sandbox?"":`<span class="md"><i class="m${st.cleared?" on":""}"></i>`
+      +`<i class="m${st.gates?" on":""}"></i><i class="m${st.thrift?" on":""}"></i></span>`)+`</button>`;
   }).join("");
-  [...document.querySelectorAll(".lvrow")].forEach(b=>{
+  [...document.querySelectorAll("#lvlist .lvrow")].forEach(b=>{
     if(b.disabled) return;
     b.onclick=()=>{ sfx.click(true); modal(null); loadLevel(+b.dataset.i); };
   });
@@ -1175,15 +1203,15 @@ function openLevels(){
 function loadLevel(i){
   lvIndex=Math.max(0,Math.min(LEVELS.length-1,i)); lv=levelAt(lvIndex); parts=[]; ghost=null; ghostIdle=null;
   resetSystem();
-  $("lvnum").textContent=String(lvIndex+1).padStart(2,"0");
+  $("lvnum").textContent=String(lvIndex+1);
   $("lvname").textContent=lv.name;
   readFirst();
   $("buildhint").textContent=buildNote();
   const b=bestFor(lvIndex);
   $("best").textContent = b ? `Best on this deck: ${b.toLocaleString()}` : "";
   $("best").style.display = b ? "" : "none";   // no empty line eating the deck
-  $("spinhint").textContent="Hold to push the ball outward. Let go and it flies.";
-  backToBuild();
+  $("spinhint").textContent="Hold, and let go when the line is green."; $("spinhint")._say="";
+  backToBuild(); camReady=false; beacon=90;
 }
 
 /* A miss used to be watched for the full 22 seconds before the card came. The flight
@@ -1191,12 +1219,13 @@ function loadLevel(i){
    whether this one ever arrives. If it does not, the run ends a beat after the
    first pass that is about as close as it will ever get, and missNear keeps the
    closest it would have come, so a graze still scores as one. */
-let missEnd=Infinity, missNear=Infinity;
+let missEnd=Infinity, missNear=Infinity, flyWay=[];      // flyWay: where it will be, thirty a second, for the camera
 function planMiss(){
   const s={x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy}, t=targetBody(), passes=[];
   let was=Infinity, closing=true;
-  missEnd=missNear=Infinity;
+  missEnd=missNear=Infinity; flyWay=[];
   for(let i=0;i<PREVIEW_STEPS;i++){
+    if(i%4===0) flyWay.push([s.x,s.y]);
     const d=len(t.x-s.x,t.y-s.y);
     if(d>was&&closing) passes.push([i,was]);
     closing=d<=was; was=d;
@@ -1211,24 +1240,42 @@ function planMiss(){
 }
 function doRelease(reason){
   if(phase!=="spin") return;
+  _predDirty=true;
+  const pr=cachedPredict(), v=verdict(pr).key;
+  flyOut=v==="clears"?"land":v; promise=v==="clears"?cachedPredict().path:null;
+  if(v!=="clears") beginTell();
   planMiss();
+  ringOut(ball.x,ball.y,ICE,34,.45); if(!calm()) spark(ball.x,ball.y,12,ICE,110);
   sfx.release();
   launchInfo={speed:len(ball.vx,ball.vy), radius:len(ball.x,ball.y),
-              rpm:deck.omega*9.549, reason};
+              reason};
   buzz(18); if(!first) coachDone("letgo");
   phase="flight"; flightTrail.push([ball.x,ball.y]);
   showUI("fly");
 }
-function failRun(msg){ phase="done"; lastOutcome="failed"; shakeT=0.5; sfx.fail(); showCard({title:"Run failed",score:0,body:msg,rows:[]}); }
+function failRun(title,msg){
+  phase="done"; lastOutcome="failed"; doneT=0; shakeT=0.5; sfx.fail();
+  showCard({title,score:0,body:msg});
+}
+/* Held against the lip for too long the comet climbs it and is gone. There is
+   plenty of warning: the rim heats, sparks fly, a tick rises, the hold button
+   and the hint both say let go. */
+function slideOff(){
+  beginTell(); if(tell){ tell.sim=null; finishTell(); if(!tell.pick) tell=null; }
+  slip={x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy,t:0,trail:[]};
+  sfx.slip(); buzz([20,40,60]);
+  failRun("Over the edge",tell?"You held on too long. Let go at the green mark.":"You held on too long and it climbed the rim.");
+}
 
 /* ---------------- step ---------------- */
 function step(){
   if(phase==="spin"){
     runT+=DT;
-    if(runT>RUN_LIMIT){ failRun("Run called off. You have to release it eventually."); return; }
+    if(runT>RUN_LIMIT){ failRun("Burned out","A comet does not last. Launch it while it is bright."); return; }
     const s={x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy,
              theta:deck.theta,omega:deck.omega,throttle:throttle};
-    advanceDeck(s, holding?1:TH_FLOOR);
+    lastHold=holding?1:TH_FLOOR;
+    advanceDeck(s, lastHold);
     ball.x=s.x;ball.y=s.y;ball.vx=s.vx;ball.vy=s.vy;
     deck.theta=s.theta;deck.omega=s.omega;throttle=s.throttle;
     /* The two beats that retire on a SIM event live here and not in frame().
@@ -1242,7 +1289,13 @@ function step(){
     const imb=imbalance();
     deck.wobble += (imb*(deck.omega/OMEGA_MAX)-deck.wobble)*Math.min(1,DT*4);
     if(!lv.sandbox && imb>lv.tol && deck.omega>OMEGA_MAX*0.72){
-      failRun("The deck shook itself apart. Spread the mass more evenly."); return;
+      failRun("Shaken apart","Too much weight on one side. Put something across from it."); return;
+    }
+    rideT=holding&&len(ball.x,ball.y)>DECK_R-7 ? rideT+DT : Math.max(0,rideT-DT*2);
+    if(rideT>RIDE_MAX*.45&&(rideTick-=DT)<=0){ const u=(rideT/RIDE_MAX-.45)/.55; sfx.climb(u); rideTick=.42-.3*u; }
+    if(rideT>=RIDE_MAX){                                  // the edge never takes it out of a lit moment
+      if(verdict(cachedPredict()).key!=="clears"){ slideOff(); return; }
+      rideT=RIDE_MAX;
     }
     checkGates();
     if(lv.gates.length && gatesHit.every(Boolean)) coachDone("gate");
@@ -1293,65 +1346,49 @@ function checkGates(){
   const [lx,ly]=rot(ball.x,ball.y,-deck.theta);
   lv.gates.forEach((g,i)=>{
     if(gatesHit[i]) return;
-    if(len(lx-Math.cos(g.a)*g.r, ly-Math.sin(g.a)*g.r) < g.w/2+BALL_R){ gatesHit[i]=true; sfx.gate(); }
+    if(len(lx-Math.cos(g.a)*g.r, ly-Math.sin(g.a)*g.r) < g.w/2+BALL_R){ gatesHit[i]=true; sfx.gate(); buzz(8); ringOut(ball.x,ball.y,GO,30,.5); }
   });
 }
 
 function settle(how){
-  phase="done"; lastOutcome=how;
+  phase="done"; lastOutcome=how; doneT=0;
   const tb=targetBody();
   const m=closestTo[tb.n] ?? Infinity;
-  const gatesOK=gatesHit.every(Boolean);
-  let title,body,score=0,rows;
+  const gatesOK=gatesHit.every(Boolean), won=how==="land"&&gatesOK;
+  let title,body,score=0;
+  if(won) tell=null; else finishTell();
+  const pick=tell&&tell.pick, green=pick?" Let go at the green mark.":"";
 
   if(how==="crash"){
-    title="Crashed into "+crashedInto;
-    body=lv.linger ? `You want ${tb.n}, not ${crashedInto}. Hold until the line is green, then let go.`
-      : "That body was not your target. Release earlier or later so its pull carries you past instead of into it.";
-  } else if(how==="land" && gatesOK){
+    title="Into "+crashedInto;
+    body=`It hit ${crashedInto}. You want ${tb.n}.`;
+    ringOut(ball.x,ball.y,ROSE,70); spark(ball.x,ball.y,calm()?8:34,ROSE,190); spark(ball.x,ball.y,8,"255,240,210",120); shakeT=.25;
+  } else if(won){
     title="Landed on "+tb.n;
     const thrift=Math.max(0,lv.budget-parts.length)*120;
     const bal=Math.round((1-Math.min(1,imbalance()/Math.max(0.05,lv.tol)))*250);
     const assistBonus=assists.size*400 + inversions*900;
     const speedBonus=Math.max(0,Math.round((14-flightT)*60));
     score=2000+gatesHit.filter(Boolean).length*300+thrift+bal+assistBonus+speedBonus;
-    body=assists.size
-      ? `Slung past ${[...assists].join(" and ")} on the way in. That is the efficient route.`
-      : `Clean approach at ${Math.round(launchInfo.speed)} units per second.`;
+    body=assists.size ? `Slung past ${[...assists].join(" and ")} on the way in.`
+      : inversions ? "Through the hole and home." : parts.length ? "Your deck put it there." : "Straight off the deck and home.";
+    ringOut(tb.x,tb.y,GO,tb.r*2.6,1.1); ringOut(tb.x,tb.y,"255,255,255",tb.r*1.7,.6);
+    spark(ball.x,ball.y,calm()?14:46,"225,250,255",230); spark(ball.x,ball.y,calm()?6:22,GO,150); shakeT=.12;
   } else if(how==="land"){
-    title="Landed, but short";
+    title="Missed the gate";
     score=gatesHit.filter(Boolean).length*300;
-    body=lv.linger ? `You let go before the ball went through the gate. Hold until the line is green, then let go.`
-      : "You reached "+tb.n+" without passing every checkpoint. Route the ball through the gates before releasing.";
+    body=`It reached ${tb.n}, but it has to cross ${lv.gates.length>1?"every gate":"the gate"} on the deck first.`;
   } else {
     const graze=Math.min(m,missNear)<80;
-    title = graze ? "Grazed "+tb.n : "Lost to open space";
+    title = graze ? "So close to "+tb.n : "Lost to open space";
     score = graze ? 500 : 0;
-    body = isFinite(m)
-      ? `${missSide(tb)} ${lv.linger?"Hold until the line is green, then let go."
-        :"Let go while the ball is nearer the middle and it flies slower, so it bends more."}`
-      : "The ball never came near the target.";
+    body = isFinite(m) ? missSide(tb)+(pick?"":inversions?" Aim the mark on the ring." :" Launch when the line is green.")
+                       : `The comet never came near ${tb.n}.`;
   }
-  // only rows that say something: three "none"s in a row on a simple shot is
-  // a card reporting on things that never happened
-  rows=[["Closest to "+tb.n, isFinite(m)?Math.round(m)+" units":"none"]];
-  if(how==="land") rows.unshift(["Outcome","landed"]);      // a miss has its picture
-  if(lv.gates.length) rows.push(["Gates",`${gatesHit.filter(Boolean).length} / ${lv.gates.length}`]);
-  if(launchInfo){
-    rows.push(["Distance from the middle", Math.round(launchInfo.radius)]);
-    rows.push(["Launch speed", Math.round(launchInfo.speed)]);
-  }
-  if(parts.length) rows.push(["Parts used", `${parts.length} / ${lv.budget}`]);
-  if(assists.size) rows.push(["Slingshots", assists.size]);
-  if(inversions)   rows.push(["Inversions", inversions]);
-  const cleared = how==="land"&&gatesOK;
-  showCard({title,score,body,rows,cleared,gatesOK,miss:how!=="land",
-            thrift: cleared && parts.length*2<=lv.budget});
+  if(pick){ title=tellTitle(); body+=green; }
+  showCard({title,score,body,cleared:won,gatesOK,thrift: won && parts.length*2<=lv.budget});
 }
-/* ---------------- the miss, drawn ----------------
-   A miss used to be a card of numbers. This is the flight seen from above: the
-   deck, the bodies, the way the ball went, and a red arrow from where it passed
-   closest to where it should have been. */
+/* which side it went by on, as the player sees it */
 function nearestPass(tb){
   let i=Math.max(0,Math.min(trailFrom,flightTrail.length-1)), at=i, bd=Infinity;
   for(let k=i;k<flightTrail.length;k++){
@@ -1361,93 +1398,56 @@ function nearestPass(tb){
   return {p:flightTrail[at]||[ball.x,ball.y], away:at-i<12};   // away: it was never closer than at launch
 }
 function missSide(tb){
-  const c=nearestPass(tb), dx=c.p[0]-tb.x, dy=c.p[1]-tb.y;
-  if(c.away) return `The ball flew away from ${tb.n}.`;
-  return `The ball went by ${Math.abs(dx)>Math.abs(dy) ? (dx<0?"on the left of":"on the right of")
-                                                      : (dy<0?"above":"below")} ${tb.n}.`;
-}
-function drawMiss(tb){
-  const el=$("cardpic"), c=el.getContext("2d"), w=el.clientWidth||300, h=el.clientHeight||168;
-  el.width=Math.round(w*DPR); el.height=Math.round(h*DPR);
-  const near=nearestPass(tb), end=crashedInto?[ball.x,ball.y]:near.p;
-  let x0=tb.x-tb.r, x1=tb.x+tb.r, y0=tb.y-tb.r, y1=tb.y+tb.r;
-  const fit=(x,y,r)=>{ x0=Math.min(x0,x-r); x1=Math.max(x1,x+r); y0=Math.min(y0,y-r); y1=Math.max(y1,y+r); };
-  fit(deckPos[0],deckPos[1],46); fit(end[0],end[1],10);   // the near half of the deck is enough
-  for(const b of live()) fit(b.x,b.y,b.r);
-  const k=Math.min((w-120)/(x1-x0),(h-24)/(y1-y0)), X=x=>w/2+(x-(x0+x1)/2)*k, Y=y=>h/2+(y-(y0+y1)/2)*k;
-  const size=r=>Math.max(7,r*k);
-  const disc=(x,y,r,fill,line)=>{ c.beginPath(); c.arc(X(x),Y(y),size(r),0,7);
-    c.fillStyle=fill; c.fill(); c.strokeStyle=line; c.lineWidth=2; c.stroke(); };
-  c.setTransform(DPR,0,0,DPR,0,0);
-  c.fillStyle="#080C14"; c.fillRect(0,0,w,h);
-  disc(deckPos[0],deckPos[1],DECK_R,"#141A24","#46586C");
-  c.font="600 13px ui-sans-serif, system-ui, sans-serif";
-  for(const b of live()){
-    const t=b===tb, col=t?"#79D0E6":b.hole?"#9B5CFF":"#E0517B";
-    disc(b.x,b.y,b.r,t?"#17323C":"#12141C",col);
-    // the name on the side the ball did not use
-    const left=end[0]>b.x; c.textAlign=left?"right":"left";
-    c.fillStyle=col; c.fillText(b.n,X(b.x)+(left?-1:1)*(size(b.r)+7),Y(b.y)+5);
-  }
-  c.beginPath();                                        // the way it went, off the edge if it left
-  for(let i=Math.max(0,trailFrom);i<flightTrail.length;i+=3) c.lineTo(X(flightTrail[i][0]),Y(flightTrail[i][1]));
-  c.strokeStyle="#F2A93B"; c.lineWidth=2.5; c.stroke();
-  // the gap, from where it passed (or hit) to the edge of the target
-  const ax=X(end[0]), ay=Y(end[1]), a=Math.atan2(Y(tb.y)-ay,X(tb.x)-ax);
-  const L=len(X(tb.x)-ax,Y(tb.y)-ay)-size(tb.r)-2;
-  if(L>8){
-    c.save(); c.translate(ax,ay); c.rotate(a);
-    c.strokeStyle=c.fillStyle="#FF7A9C"; c.lineWidth=3; c.setLineDash(L>40?[6,4]:[]);
-    c.beginPath(); c.moveTo(0,0); c.lineTo(L-8,0); c.stroke(); c.setLineDash([]);
-    c.beginPath(); c.moveTo(L,0); c.lineTo(L-11,-6); c.lineTo(L-11,6); c.closePath(); c.fill();
-    c.restore();
-  }
-  c.beginPath(); c.arc(ax,ay,4.5,0,7); c.fillStyle="#F2A93B"; c.fill();
+  const c=nearestPass(tb), p=project(c.p[0],c.p[1]), q=project(tb.x,tb.y), dx=p[0]-q[0], dy=p[1]-q[1];
+  if(c.away) return `The comet flew away from ${tb.n}.`;
+  return `It went by ${Math.abs(dx)>Math.abs(dy) ? (dx<0?"on the left of":"on the right of")
+                                                 : (dy<0?"above":"below")} ${tb.n}.`;
 }
 function showCard(o){
   showUI("none");
-  // never taller than the screen it is shown on, whatever the body text says
-  $("card").style.maxHeight=Math.max(160,H-24)+"px";
   const had=partsOpen().length;
   recordResult(lvIndex,o);
-  if(o.cleared) for(const t of PART_ORDER.slice(had,1+unlockedThrough()))
-    if(newHand) o.rows.push(["New part",`${PARTS[t].label}, ${PARTS[t].blurb}`]);
+  const lamp=(on,t)=>`<div class="${on?"got":""}"><i class="stud${on?" on":""}"></i>${t}</div>`;
+  let brk="";
+  if(o.cleared&&!lv.sandbox){
+    brk=lamp(1,"landed")+(lv.gates.length?lamp(o.gatesOK,lv.gates.length>1?"every gate":"the gate"):"")+lamp(o.thrift,"light deck");
+    for(const t of PART_ORDER.slice(had,1+unlockedThrough()))
+      if(newHand) brk+=`<div class="new"><i class="pic ${t}"></i>New part: ${PARTS[t].label}, ${PARTS[t].blurb}</div>`;
+  }
   $("cardtitle").textContent=o.title;
-  $("cardscore").textContent=(o.score||0).toLocaleString();
-  $("cardscore").classList.toggle("hide",!o.score);     // a big 0 says nothing a miss has not said
-  $("cardpic").classList.toggle("hide",!o.miss);
+  $("cardscore").textContent=o.cleared&&o.score?"Score "+o.score.toLocaleString():"";
   $("cardbody").textContent=o.body;
-  $("cardbrk").innerHTML=(o.rows||[]).map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join("");
-  $("nextbtn").textContent=o.cleared?"Next system":"Try again";
-  $("nextbtn").onclick=()=>o.cleared?loadLevel(lvIndex+1):backToBuild();
+  $("cardbrk").innerHTML=brk;
+  $("card").classList.toggle("won",!!o.cleared); $("card").classList.toggle("lost",!o.cleared);
+  $("nextbtn").textContent=o.cleared?(lvIndex<LEVELS.length-1?"Next system":"Again"):"Try again";
+  $("nextbtn").onclick=()=>o.cleared&&lvIndex<LEVELS.length-1?loadLevel(lvIndex+1):startSpin();
   modal("card");
-  if(o.miss) drawMiss(targetBody());                    // after it is shown, so it has a size
+  measureHUD();                                         // the picture is framed above the words
 }
 
 /* ---------------- camera ----------------
-   Two framings, one animated value between them. While you are building or
-   aiming the camera holds the DECK, because the deck is what you are reading;
-   the moment you let go it opens out to the whole SYSTEM.
+   One seat for the whole run. The camera stands behind and above the deck and
+   looks across it at the target, so the deck, the comet and the place it is
+   going share the screen from the first tap to the landing. It turns once per
+   system (yaw) so that the target lies up the screen when the phone is upright
+   and to the right when it is on its side. In flight it opens out only as far
+   as it must to keep the comet, and it leans in when the comet arrives.
 
-   Both fit into the band left between the two HUD strips rather than into the
-   raw viewport. Filling the viewport is what buried the dish behind the part
-   palette on a short screen: the deck was nominally large and actually half
-   hidden. Measuring the band means the deck is as big as it can be while
-   still being entirely visible.                                            */
+   project() is the only way from the world to the screen. The physics never
+   hears about the tilt.                                                      */
+const TILT=.62;
 let hudTop=96, hudBot=150;
 function measureHUD(){
-  const t=$("top"), b=$("bottom");
+  const t=$("top"), b=$("bottom"), k=$("card");
   // guarded: under the headless harness these are stubs with no real layout,
   // and the fallbacks above keep the framing deterministic there
   const th=t&&typeof t.offsetHeight==="number"?t.offsetHeight:0;
-  const bh=b&&typeof b.offsetHeight==="number"?b.offsetHeight:0;
+  let bh=b&&typeof b.offsetHeight==="number"?b.offsetHeight:0;
+  if(phase==="done"&&k&&typeof k.offsetHeight==="number"&&k.offsetHeight>0) bh=k.offsetHeight-44;
   if(th>0) hudTop=th;
   if(bh>0) hudBot=bh;
 }
 function viewBand(){
-  // floor low: clamping this to 120 on a screen with only 80px free put the
-  // deck straight back behind the palette, which is the fault it exists to
-  // prevent. A small deck that is entirely visible beats a big hidden one.
   const h=Math.max(40,H-hudTop-hudBot);
   return {w:W, h:h, cx:W/2, cy:hudTop+h/2};
 }
@@ -1457,39 +1457,68 @@ function systemExtent(){
   if(ball&&(phase==="flight"||phase==="done")) e=Math.max(e,len(ball.x,ball.y)+60);
   return e;
 }
-function systemCentre(){
-  let sx=0,sy=0,n=1;
-  for(const b of bodies()){ sx+=b.x; sy+=b.y; n++; }
-  return [sx/n,sy/n];
-}
-/* The first flight is one picture from the build to the landing: the deck at the
-   bottom, the target at the top, the line between them. It opens out only if the
-   ball leaves it. Everyone else, and every later flight, has the framings below. */
-function firstView(B){
-  const t=targetBody();
-  let x=DECK_R+30, y0=t.y-t.r-30, y1=DECK_R+18;
-  if(ball&&(phase==="flight"||phase==="done")){
-    x=Math.max(x,Math.abs(ball.x)+40); y0=Math.min(y0,ball.y-40); y1=Math.max(y1,ball.y+40);
+/* things to keep in the picture: [x, y, half width, up, down], in world units on screen */
+const deckBox=()=>[deckPos[0],deckPos[1],107,68,82];
+const bodyBox=(b,k)=>isTarget(b)?[b.x,b.y,b.r*1.9*k+28,b.r*1.2*k+13,b.r*1.2*k+42]:b.hole?[b.x,b.y,(b.R||b.r*3.2)*.9*k+8,(b.R||b.r*3.2)*.62*k+8,(b.R||b.r*3.2)*.62*k+8]:[b.x,b.y,b.r*k+12,b.r*k+12,b.r*k+26];
+function fitBox(pts,B,yaw){
+  const c=Math.cos(yaw), n=Math.sin(yaw);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const p of pts){
+    const X=p[0]*c-p[1]*n, Y=(p[0]*n+p[1]*c)*TILT;
+    x0=Math.min(x0,X-p[2]); x1=Math.max(x1,X+p[2]); y0=Math.min(y0,Y-p[3]); y1=Math.max(y1,Y+p[4]);
   }
-  return {s:Math.min(B.w/(2*x),B.h/(y1-y0)), c:[0,(y0+y1)/2]};
+  const X=(x0+x1)/2, Y=(y0+y1)/2/TILT;
+  return {s:Math.min((B.w-(B.w>B.h*2?72:16))/(x1-x0),(B.h-10)/(y1-y0)), c:[X*c+Y*n,-X*n+Y*c]};
+}
+/* the way the camera faces: tried all round, wherever the deck and target come
+   out largest with the target still ahead of the player */
+let camYaw=0, yawOf=[];
+function viewYaw(){
+  if(yawOf[0]===lv&&yawOf[1]===W&&yawOf[2]===H) return camYaw;
+  yawOf=[lv,W,H];
+  const t=lv.bodies.find(b=>b.target||b.targetSide!==undefined), side=W>H, ahead=(side?0:-Math.PI/2)-Math.atan2(t.y,t.x);
+  if(lvIndex===0) return camYaw=ahead;
+  const B={w:W,h:Math.max(40,H-(side?150:260))}, d0=[0,0,107,68,82], boxes=lv.bodies.map(b=>bodyBox(b,1));
+  let best=-1;
+  for(let k=-8;k<=8;k++){
+    const y=ahead+k*.07, s=fitBox([d0,...boxes],B,y).s+.5*fitBox([d0,bodyBox(t,1)],B,y).s-Math.abs(k)*.006;
+    if(s>best){ best=s; camYaw=y; }
+  }
+  return camYaw;
+}
+function aimView(){
+  const B=viewBand(), yaw=viewYaw(), t=targetBody(), near=fitBox([deckBox(),bodyBox(t,1)],B,yaw);
+  const all=fitBox([deckBox(),...bodies().map(b=>bodyBox(b,1))],B,yaw);
+  // a deck too small to aim on helps nobody: far off worlds go to an arrow at the edge
+  const floor=Math.min(near.s,.56*Math.min(W,H)/(DECK_R*2));
+  return all.s>=floor ? all : {s:floor,c:near.c};
 }
 function camTarget(){
-  const B=viewBand(), fit=Math.min(B.w,B.h);
-  if(first) return firstView(B);
-  if(phase==="build")  return {s:fit*BUILD_FILL/(DECK_R*2), c:[deckPos[0],deckPos[1]]};
-  if(phase==="spin")   return {s:fit*NEAR_FILL /(DECK_R*2), c:[deckPos[0],deckPos[1]]};
-  /* The collapse is framed on the horizon ring, not on the system. Everything
-     in the level arrives on that ring at the halfway point, so that ring IS
-     the picture; framing the whole system instead left the one moment the
-     mechanic is built around happening inside a thirty pixel circle. Past the
-     midpoint the world blooms back outward, so the camera hands back to the
-     system framing and follows it out. */
-  if(phase==="invert"){
-    if(inverting && inverting.t<0.55)
-      return {s:fit*0.72/(inverting.R*2), c:[inverting.hc[0],inverting.hc[1]]};
-    return {s:fit/(systemExtent()*2)*WIDE_FILL, c:[0,0]};
+  const B=viewBand(), yaw=viewYaw(), t=targetBody();
+  if(phase==="invert"&&inverting&&inverting.t<0.55){
+    const R=inverting.R, h=inverting.hc;
+    return fitBox([[h[0],h[1],R*1.5,R*1.15,R*1.15]],B,yaw);
   }
-  return {s:fit/(systemExtent()*2)*WIDE_FILL, c:systemCentre()};
+  if(!ball||phase==="build"||phase==="spin"||(phase==="done"&&lastOutcome!=="land"&&!inversions)) return aimView();
+  if(phase==="done"&&lastOutcome==="land"&&gatesHit.every(Boolean)){
+    const f=fitBox([[t.x,t.y,t.r+40,t.r+(W>H?22:70),t.r+(W>H?30:62)]],B,yaw);
+    return {s:Math.min(f.s,2.7),c:f.c};
+  }
+  const bb=[[ball.x,ball.y,22,22,22]];
+  if(inversions||phase==="invert"){
+    const f=fitBox([bodyBox(t,1.1),...bb,...bodies().filter(b=>b.hole).map(b=>bodyBox(b,1))],B,yaw);
+    return {s:Math.max(.42,Math.min(f.s,2)),c:f.c};
+  }
+  const A=aimView(), d=len(ball.x-t.x,ball.y-t.y);
+  // the way it will fly is known, so the picture opens before the comet gets there
+  if(phase==="flight") for(const s of [.3,.7]){ const w=flyWay[Math.min(flyWay.length-1,Math.round((flightT+s)*30))]; if(w) bb.push([w[0],w[1],22,22,22]); }
+  if(flyOut==="land"&&d<190){
+    const f=fitBox([[t.x,t.y,t.r+46,t.r+50,t.r+50],...bb],B,yaw);
+    return {s:Math.max(A.s,Math.min(f.s,A.s*1.45)),c:f.c};
+  }
+  let f=fitBox([deckBox(),bodyBox(t,1),...bb],B,yaw);
+  if(f.s<A.s*.62) f=fitBox([bodyBox(t,1),...bb],B,yaw);
+  return {s:Math.max(A.s*.3,Math.min(A.s,f.s)),c:f.s>=A.s?A.c:f.c};
 }
 let camS=0, camC=[0,0], camReady=false;
 function camSnap(){ const t=camTarget(); camS=t.s; camC=[t.c[0],t.c[1]]; camReady=true; }
@@ -1500,386 +1529,409 @@ function camUpdate(dt){
   // geometric on scale, so a zoom of 4x reads at the same rate as a zoom of 2x
   camS*=Math.pow(t.s/camS,k);
   camC[0]+=(t.c[0]-camC[0])*k; camC[1]+=(t.c[1]-camC[1])*k;
+  if(phase==="flight"&&ball) keepBoth();
+}
+/* In flight the comet and its target are both in the picture on every frame. When the
+   easing above has fallen behind a fast throw it moves on toward the view that holds
+   both, by just as much as it takes. */
+function keepBoth(){
+  const B=viewBand(), yaw=viewYaw(), k=Math.cos(yaw), n=Math.sin(yaw), t=targetBody(), m=16/camS;
+  const need=[[ball.x,ball.y,0,0,0],[t.x,t.y,t.r,t.r,t.r]];
+  const shows=(s,c)=>need.every(p=>{ const x=p[0]-c[0], y=p[1]-c[1];
+    return Math.abs((x*k-y*n)*s)+(p[2]+m)*s<=B.w/2 && Math.abs((x*n+y*k)*TILT*s)+(p[2]+m*.5)*s<=B.h/2; });
+  if(shows(camS,camC)) return;
+  const f=fitBox(need.map(p=>[p[0],p[1],p[2]+m+6,p[2]+m+6,p[2]+m+6]),B,yaw), s1=Math.min(f.s,camS);
+  let lo=0, hi=1; const at=u=>[camS*Math.pow(s1/camS,u),[camC[0]+(f.c[0]-camC[0])*u,camC[1]+(f.c[1]-camC[1])*u]];
+  for(let i=0;i<7;i++){ const u=(lo+hi)/2, v=at(u); if(shows(v[0],v[1])) hi=u; else lo=u; }
+  const v=at(hi); camS=v[0]; camC=v[1];
 }
 function camScale(){ return camReady?camS:camTarget().s; }
+/* where the middle of the deck's plane (world 0,0) lands on the screen */
 function camOrigin(){
-  const s=camScale(), B=viewBand();
-  const c=camReady?camC:camTarget().c;
-  return [B.cx-c[0]*s, B.cy-c[1]*s];
+  const s=camScale(), B=viewBand(), y=viewYaw(), c=camReady?camC:camTarget().c, k=Math.cos(y), n=Math.sin(y);
+  return [B.cx-(c[0]*k-c[1]*n)*s, B.cy-(c[0]*n+c[1]*k)*s*TILT];
+}
+function project(x,y){
+  const s=camScale(), o=camOrigin(), a=viewYaw(), k=Math.cos(a), n=Math.sin(a);
+  return [o[0]+(x*k-y*n)*s, o[1]+(x*n+y*k)*s*TILT];
+}
+function unproject(px,py){
+  const s=camScale(), o=camOrigin(), a=viewYaw(), k=Math.cos(a), n=Math.sin(a);
+  const X=(px-o[0])/s, Y=(py-o[1])/(s*TILT);
+  return [X*k+Y*n, -X*n+Y*k];
 }
 
-/* ---------------- render ---------------- */
+/* ---------------- render ----------------
+   The place (sky, planet, deck, moons, the hole, the iron of the parts) is
+   baked art lit by one star at the upper left. Only what moves is drawn here:
+   the comet and its tail, the turning marks and lamps on the deck, the line,
+   the rings round the target. V holds this frame's view so every helper maps
+   a point the same way.                                                      */
+const ART={};
+function art(n){
+  let i=ART[n];
+  if(!i){ if(typeof Image==="undefined") return null; i=ART[n]=new Image(); i.src="art/"+n+".webp"; }
+  return i.complete&&i.naturalWidth?i:null;
+}
+["deck","hole-deep","moon-home","moon-ice","moon-rock","moon-heavy","part-bumper","part-brake","part-booster","part-vane"].forEach(art);
+const fetchWorlds=()=>{ if(W>0) for(const k of ["sea","giant","ember"]) art("world-"+k+(W>H?"-side":"-up")); };
+const PLACE=["sea","giant","ember","giant","sea","ember","giant","sea"];
+const moonOf=b=> (b.target||b.targetSide!==undefined) ? (isTarget(b)?(lvIndex%2?"moon-ice":"moon-home"):"moon-rock")
+  : (PLACE[lvIndex]==="ember"||lvIndex===3?"moon-heavy":"moon-rock");
+const ICE="205,238,247", GO="131,242,166", AMBER="255,178,110", ROSE="255,138,92", VIOLET="180,140,255";
+let V={s:1,k:1,n:0,x:0,y:0}, clock=0, beacon=90, lampLit=0, greenAt=0, fx=[], tail=[];
+const P=(x,y)=>[V.x+(x*V.k-y*V.n)*V.s, V.y+(x*V.n+y*V.k)*V.s*TILT];
+const depth=(x,y)=>x*V.n+y*V.k;
+function flat(x,y,k){ const p=P(x,y), s=V.s*(k||1); ctx.transform(V.k*s,V.n*s*TILT,-V.n*s,V.k*s*TILT,p[0],p[1]); }
+const calm=()=>!opt.motion;
+
 function draw(){
+  clock+=1/60;
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  ferroT+=1/60;
-  if(starCv) ctx.drawImage(starCv,0,0,W,H); else { ctx.fillStyle="#04050A"; ctx.fillRect(0,0,W,H); }
-  const s=camScale(),o=camOrigin();
-  ctx.save();
   let sx=0,sy=0;
   if(opt.motion){
-    if(shakeT>0){ sx=(Math.random()-.5)*70*shakeT; sy=(Math.random()-.5)*70*shakeT; }
+    if(shakeT>0){ sx=(Math.random()-.5)*60*shakeT; sy=(Math.random()-.5)*60*shakeT; }
     const wob=deck.wobble*5;
     if(phase==="spin"&&wob>0.3){ sx+=Math.sin(deck.theta*6)*wob; sy+=Math.cos(deck.theta*6.3)*wob; }
   }
-  ctx.translate(o[0]+sx,o[1]+sy); ctx.scale(s,s);
-
-  /* The frame wide colour inversion is a single composite over the finished
-     picture, which means it inverts the actors along with the sky. Two things
-     go wrong if they are painted underneath it.
-
-     At the halfway point a difference blend with white at alpha 0.5 maps every
-     pixel to the same mid grey, so the one image the whole mechanic is built
-     around, every object collapsed onto the horizon ring, came out as a flat
-     empty field with the ring nowhere to be seen.
-
-     And once the flip has settled, matte black bodies on a black sky become
-     near white on a near white sky: on the far side the ball was invisible.
-
-     So the world inverts and the actors are painted on top of it. The sky is
-     somewhere else; the ferrofluid still looks like ferrofluid.            */
-  const actorsOnTop = !!inverting || invAmt>0.5;
-  if((phase!=="build"||first) && !actorsOnTop) drawBodies();
+  const o=camOrigin(), a=viewYaw();
+  V={s:camScale(),k:Math.cos(a),n:Math.sin(a),x:o[0]+sx,y:o[1]+sy};
+  drawPlace();
+  farSide();                          // the far side changes the place, never the actors
   drawDeck();
-  if(first&&phase==="build"&&!parts.length) drawFirstWay();
+  if(phase==="build"){ if(first&&!parts.length) drawFirstWay(); drawResting(); }
+  drawRings();
   if(phase==="spin") drawPrediction();
-  if(phase==="flight"||phase==="done") drawFlight();
-  if(!actorsOnTop) drawBall();
+  if(phase==="flight"&&flyOut==="land"&&promise&&!inversions){   // the line it was promised, still lit under it
+    ctx.save(); ctx.globalCompositeOperation="lighter"; const R=Math.max(W,H)*1.15;
+    if(!lite) pathOn(promise,R,()=>{ ctx.strokeStyle=`rgba(${GO},.10)`; ctx.lineWidth=15; }); pathOn(promise,R,()=>{ ctx.strokeStyle=`rgba(${GO},.42)`; ctx.lineWidth=2.6; }); ctx.restore();
+  }
+  if(phase==="done"&&tell) drawTell();
+  const list=bodies().map(b=>{ const q=shown(b); return {y:depth(q[0],q[1]),f:()=>drawBody(b,q)}; });
+  if(ball){
+    const near=len(ball.x-deckPos[0],ball.y-deckPos[1])<DECK_R*1.15;
+    list.push({y:near||(phase==="done"&&lastOutcome!=="lost")?1e6:depth(ball.x,ball.y)+(lastOutcome==="land"||lastOutcome==="crash"?60:0),f:drawBall});
+  }
+  list.sort((p,q)=>p.y-q.y).forEach(i=>i.f());
+  if(inverting) drawHorizonFlash();
+  drawFx();
+  drawChevrons();
+}
+function drawPlate(){
+  const side=W>H, im=art("world-"+PLACE[lvIndex%PLACE.length]+(side?"-side":"-up"));
+  if(!im||world.key!==im.src+W+"|"+H+"|"+DPR||shade.h!==hudBot+70||shade.side!==side) return false;   // let the full version lay its parts first
+  const key=world.key+"|"+hudBot, wx=(W-world.w)/2, wy=H*(side?.47:.43)-Math.min(W,H)*.3, y=H-hudBot-70;
+  if(!plate||plate.key!==key) plate={key,near:layPlate(false,wx,wy,y),far:null,tint:""};
+  if(invAmt>.001&&(!plate.far||plate.tint!==sideStyle.tint)){ plate.far=layPlate(true,wx,wy,y); plate.tint=sideStyle.tint; }
+  if(invAmt<.999) ctx.drawImage(plate.near,0,0,W,H);
+  if(invAmt>.001){ ctx.globalAlpha=invAmt; ctx.drawImage(plate.far,0,0,W,H); ctx.globalAlpha=1; }
+  return true;
+}
+/* black sky, a few hard stars, one great lit world filling the lower half */
+function drawPlace(){
+  if(lite&&world&&shade&&drawPlate()) return;
+  if(starCv) ctx.drawImage(starCv,0,0,W,H); else { ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H); }
+  const side=W>H, im=art("world-"+PLACE[lvIndex%PLACE.length]+(side?"-side":"-up"));
+  if(!im) return;
+  const A=aimCam(), c=camReady?camC:A.c, z=Math.pow(V.s/Math.max(.01,A.s),.12);
+  const dx=-((c[0]-A.c[0])*V.k-(c[1]-A.c[1])*V.n)*V.s*.07, dy=-((c[0]-A.c[0])*V.n+(c[1]-A.c[1])*V.k)*V.s*.05;
+  const iw=side?1500:1000, ih=side?760:1250, limb=side?80:50, body=side?670:1190;
+  const k0=Math.max(W*1.12/iw,H*.62/body), zz=Math.max(.94,Math.min(1.12,z));
+  const top=H*(side?.47:.43)+Math.max(-30,Math.min(30,dy));
+  // the world and its air are laid down once per size, then only moved
+  const key=im.src+W+"|"+H+"|"+DPR, up=Math.min(W,H)*.3;
+  if(!world||world.key!==key){
+    const cw=iw*k0, ch=H-H*(side?.47:.43)+up+100, c=document.createElement("canvas"); c.width=Math.ceil(cw*DPR); c.height=Math.ceil(ch*DPR); world={key,cv:c,w:cw,h:ch};
+    layWorld(c.getContext("2d"),im,k0,limb,iw,ih,side,cw,ch,up);
+  }
+  const room=Math.max(0,Math.min(W*.05,(world.w*zz-W)/2-1));          // the world is never slid so far that its side shows
+  const wx=W/2-world.w*zz*.5+Math.max(-room,Math.min(room,dx)), wy=top-up*zz;
+  if(invAmt<.999){ ctx.globalAlpha=1-invAmt; ctx.drawImage(world.cv,wx,wy,world.w*zz,world.h*zz); }
+  if(invAmt>.001){ ctx.globalAlpha=invAmt; ctx.drawImage(farWorld(),wx,wy,world.w*zz,world.h*zz); }
+  ctx.globalAlpha=1;
+  {
+    const y=H-hudBot-70;
+    if(!shade||shade.h!==H-y||shade.side!==side){ const c=document.createElement("canvas"); c.width=1; c.height=Math.max(1,H-y); shade={cv:c,h:H-y,side}; const q=c.getContext("2d"), d=q.createLinearGradient(0,0,0,c.height);
+      d.addColorStop(0,"rgba(2,4,8,0)"); d.addColorStop(.4,"rgba(2,4,8,.62)"); d.addColorStop(1,side?"rgba(2,4,8,.7)":"rgba(2,4,8,.88)"); q.fillStyle=d; q.fillRect(0,0,1,c.height); }
+    ctx.drawImage(shade.cv,0,y,W,H-y);
+  }
+}
+let world=null, shade=null, far=null;
+/* ---------------- the light version ----------------
+   When a phone keeps handing frames over late, the place behind the game becomes one
+   finished picture at one pixel to the point (sky, world, air and shade together, no
+   blending) and the wide glows on the line and the tail are left off. It switches on
+   by itself, stays on until the page is opened again, and is never saved. */
+let lite=false, lateN=0, lateSeen=0, lateRuns=0, plate=null;
+const LATE_MS=21, LATE_WIN=60, LATE_MANY=18;
+function lateWatch(gap){
+  if(lite||!(gap>0)) return;
+  if(gap>200){ lateN=lateSeen=lateRuns=0; return; }            // a pause or one long stall is not a slow phone
+  lateSeen++; if(gap>LATE_MS) lateN++;
+  if(lateSeen<LATE_WIN) return;
+  lateRuns=lateN>=LATE_MANY?lateRuns+1:0; lateN=lateSeen=0;
+  if(lateRuns>=2) lite=true;
+}
+function layPlate(far,wx,wy,y){
+  const c=document.createElement("canvas"); c.width=Math.max(1,W); c.height=Math.max(1,H); const q=c.getContext("2d",{alpha:false});
+  if(starCv) q.drawImage(starCv,0,0,W,H);
+  q.drawImage(far?farWorld():world.cv,wx,wy,world.w,world.h);
+  q.drawImage(shade.cv,0,y,W,H-y);
+  if(far) farShade(q);
+  return c;
+}
+function farShade(q){
+  const g=q.createRadialGradient(W/2,H*.42,Math.min(W,H)*.2,W/2,H*.5,Math.max(W,H)*.72);
+  g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,.45)"); q.fillStyle=g; q.fillRect(0,0,W,H);
+}
+/* the same world from the other side of a hole: the dawn stands on the other hand,
+   and its colour is the one that side is known by. The sky stays black. */
+function farWorld(){
+  const key=world.key+sideStyle.tint; if(far&&far.key===key) return far.cv;
+  const w=world.cv.width, h=world.cv.height, c=document.createElement("canvas"); c.width=w; c.height=h; const q=c.getContext("2d");
+  const turn=()=>{ q.save(); q.translate(w,0); q.scale(-1,1); q.drawImage(world.cv,0,0); q.restore(); };
+  turn(); q.globalCompositeOperation="color"; q.globalAlpha=.92; q.fillStyle=sideStyle.tint; q.fillRect(0,0,w,h);
+  q.globalCompositeOperation="overlay"; q.globalAlpha=.35; q.fillStyle="#000"; q.fillRect(0,0,w,h);
+  q.globalAlpha=1; q.globalCompositeOperation="destination-in"; turn();        // only the world, never a box round it
+  far={key,cv:c}; return c;
+}
+function layWorld(c,im,k,limb,iw,ih,side,cw,ch,up){
+  c.scale(DPR,DPR);
+  const R=(side?SIDE_R:1130)*k, gx=SIDE_X*k, gy=up+R;
+  const g=c.createRadialGradient(gx,gy,R*.99,gx,gy,R+up), air=AIR[PLACE[lvIndex%PLACE.length]];
+  g.addColorStop(0,`rgba(${air},.42)`); g.addColorStop(.12,`rgba(${air},.17)`); g.addColorStop(.45,`rgba(${air},.05)`); g.addColorStop(1,`rgba(${air},0)`);
+  c.fillStyle=g; c.fillRect(0,0,cw,ch);
+  c.drawImage(im,0,up-limb*k,iw*k,ih*k);
+}
+const AIR={sea:"80,180,230",giant:"120,165,235",ember:"235,160,95"}, SIDE_X=560, SIDE_R=1450;
+let _aim=null,_aimKey="";
+function aimCam(){ const k=lvIndex+"|"+W+"|"+H; if(k!==_aimKey||!_aim){ if(phase==="build"||phase==="spin"||!_aim){ _aim=aimView(); _aimKey=k; } } return _aim; }
+/* through a hole the light turns over for a moment, then the far side stands there, black sky and all */
+function farSide(){
+  if(invAmt<=0.001) return;
+  const S=sideStyle, turn=4*invAmt*(1-invAmt)*(S.inv||1)*(opt.motion?.42:.15);
+  ctx.save();
+  if(turn>.004){ ctx.globalCompositeOperation="difference"; ctx.globalAlpha=turn; ctx.fillStyle="#cbb6ff"; ctx.fillRect(0,0,W,H); }
+  ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=invAmt;
+  if(!(lite&&plate)) farShade(ctx);                              // the light version has it in its picture already
   ctx.restore();
-
-  // colour inversion of the whole frame. One composite op, no palette rewrite.
-  if(invAmt>0.001){
-    const S=sideStyle;
-    if(S.inv>0){
-      ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0);
-      ctx.globalCompositeOperation="difference";
-      ctx.globalAlpha=invAmt*S.inv; ctx.fillStyle="#fff";
-      ctx.fillRect(0,0,W,H); ctx.restore();
-    }
-    if(S.tintAmt>0){
-      ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0);
-      ctx.globalCompositeOperation=S.mode||"multiply";
-      ctx.globalAlpha=invAmt*S.tintAmt; ctx.fillStyle=S.tint;
-      ctx.fillRect(0,0,W,H); ctx.restore();
-    }
-    if(S.bloom){
-      ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0);
-      ctx.globalCompositeOperation="screen";
-      ctx.globalAlpha=invAmt*S.bloom; ctx.fillStyle=S.bloomColor||"#120A22";
-      ctx.fillRect(0,0,W,H); ctx.restore();
-    }
-  }
-  /* Inverting a dark sky gives a pale one, and a pale flat one at that: the
-     far side came out as an empty beige field. Multiplying the starfield back
-     over it puts the depth and the stars back without undoing the flip. */
-  if(invAmt>0.5 && starCv){
-    ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0);
-    ctx.globalCompositeOperation="multiply";
-    ctx.globalAlpha=Math.min(1,(invAmt-0.5)*2)*0.72;
-    ctx.drawImage(starCv,0,0,W,H);
-    ctx.restore();
-  }
-  if(actorsOnTop){
-    ctx.save();
-    ctx.translate(o[0]+sx,o[1]+sy); ctx.scale(s,s);
-    if(phase!=="build") drawBodies();
-    drawBall();
-    if(inverting) drawHorizonFlash();
-    ctx.restore();
-  }
-  drawOverlay();
 }
 
 /* the first build screen says one thing: from here, to there */
 function drawFirstWay(){
-  const t=targetBody(), iz=1/Math.max(1e-3,camScale()), top=t.y+t.r+34*iz, r0=eqRadius(OM_IDLE);
-  ctx.strokeStyle=ctx.fillStyle="rgba(242,169,59,.9)"; ctx.lineWidth=2.5*iz;
-  ctx.setLineDash([2*iz,9*iz]); ctx.lineCap="round";
-  ctx.beginPath(); ctx.moveTo(0,-DECK_R-10*iz); ctx.lineTo(0,top+14*iz); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap="butt";
-  ctx.beginPath(); ctx.moveTo(0,top); ctx.lineTo(-8*iz,top+14*iz); ctx.lineTo(8*iz,top+14*iz); ctx.closePath(); ctx.fill();
-  drawDroplet(r0,0);                                     // where a run really starts
+  const t=targetBody(), y0=-DECK_R-14, y1=t.y+t.r*1.9;
+  ctx.save(); flat(0,0);
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  for(let i=0;i<5;i++){
+    const u=((i/5+clock*.16)%1), y=y0+(y1-y0)*u, w=11-u*3;
+    ctx.beginPath(); ctx.moveTo(-w,y+w*.9); ctx.lineTo(0,y); ctx.lineTo(w,y+w*.9);
+    ctx.strokeStyle=`rgba(${ICE},${(.95*Math.sin(Math.PI*Math.min(1,u*1.02+.02))).toFixed(3)})`; ctx.lineWidth=4; ctx.stroke();
+  }
+  ctx.restore();
+}
+/* waiting by the hub, its tail blown straight away from the star */
+function drawResting(){
+  if(inversions%2) return;
+  const p=P(eqRadius(OM_IDLE),0), r=cometR(), pts=[];
+  for(let i=0;i<22;i++){ const u=i/21; pts.push([p[0]+r*8.4*u,p[1]+r*5.4*u+Math.sin(clock*2.4+u*5)*r*.35*u]); }
+  streak(pts,r*1.05,.85,"120,200,230"); comet(p[0],p[1],r,0);
 }
 // during the collapse every body is drawn at its in-flight inverted position
 function shown(b){
   if(!inverting) return [b.x,b.y,1];
-  const e=Math.min(1,inverting.t);
-  const p=invMap(b.x,b.y,inverting.hc,inverting.R,e);
+  const p=invMap(b.x,b.y,inverting.hc,inverting.R,Math.min(1,inverting.t));
   return [p[0],p[1],Math.max(0.35,Math.min(2.6,p[2]))];
 }
-function drawHole(b,x,y,s){
-  const R=b.R||b.r*3.2;
-  // horizon ring: the one circle inversion leaves untouched
-  ctx.beginPath(); ctx.arc(x,y,R,0,7);
-  ctx.strokeStyle="rgba(190,150,255,.30)"; ctx.lineWidth=1.4;
-  ctx.setLineDash([3,7]); ctx.stroke(); ctx.setLineDash([]);
-  for(let i=4;i>=1;i--){
-    const rr=b.r*(1+i*0.55);
-    ctx.beginPath(); ctx.arc(x,y,rr*s,0,7);
-    ctx.strokeStyle=`rgba(${150+i*14},${90+i*10},255,${0.16-i*0.028})`;
-    ctx.lineWidth=2.4; ctx.stroke();
-  }
-  const g=ctx.createRadialGradient(x,y,b.r*s*0.2,x,y,b.r*s*2.1);
-  g.addColorStop(0,"#000"); g.addColorStop(0.58,"#0B0714");
-  g.addColorStop(0.84,"rgba(150,90,255,.45)"); g.addColorStop(1,"rgba(150,90,255,0)");
-  ctx.beginPath(); ctx.arc(x,y,b.r*s*2.1,0,7); ctx.fillStyle=g; ctx.fill();
-  // crown of spikes, sheared by the vortex
-  for(let i=0;i<3;i++){
-    const rr=b.r*s*(1.42-i*0.16);
-    tracePts(ferroBlob(x,y,rr,ferroT*(0.5+i*0.25)+i*1.1,0.85,i*2.7,72));
-    ctx.strokeStyle=`hsla(${272+i*16},92%,${44+i*9}%,${0.34-i*0.07})`;
-    ctx.lineWidth=1.4; ctx.stroke();
-  }
-  tracePts(ferroBlob(x,y,b.r*s,ferroT*0.7,0.5,1.3,72));
-  ctx.fillStyle="#000"; ctx.fill();
-  ctx.strokeStyle="#9B5CFF"; ctx.lineWidth=1.6; ctx.stroke();
-}
-/* Body names live in world space so they follow the body, but the camera zooms
-   by a factor of four between framings. Sizing the font in world units made
-   them billboard-sized while aiming and about four pixels tall once the camera
-   pulled out, so the size is divided back out by the current scale. */
-function worldFont(px){ return `500 ${(px/Math.max(1e-3,camScale())).toFixed(2)}px ui-sans-serif, system-ui, sans-serif`; }
-function drawBodies(){
-  const iz=1/Math.max(1e-3,camScale());     // world units per screen pixel
+/* flat rings lying in the plane the comet flies in: the hole's horizon, and the
+   beacon round the target, which draws in as the shot on the line comes closer */
+function drawRings(){
   for(const b of bodies()){
-    const sh=shown(b);
-    if(!active(b)){
-      ctx.globalAlpha=0.30; ctx.setLineDash([3,5]);
-      ctx.beginPath(); ctx.arc(sh[0],sh[1],b.r*sh[2],0,7);
-      ctx.strokeStyle=isTarget(b)?"#79D0E6":b.hole?"#9B5CFF":"#E0517B";
-      ctx.lineWidth=1.3; ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.font=worldFont(11);
-      ctx.fillStyle="rgba(216,226,236,.5)"; ctx.textAlign="center";
-      ctx.fillText(b.n+" · other side", sh[0], sh[1]+b.r*sh[2]+14*iz);
-      ctx.textAlign="left"; ctx.globalAlpha=1;
-      continue;
+    const q=shown(b);
+    if(b.hole){
+      const R=(b.R||b.r*3.2);
+      ctx.save(); flat(q[0],q[1]); ctx.rotate(clock*.25);
+      ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.strokeStyle=`rgba(${VIOLET},.75)`; ctx.lineWidth=2.6; ctx.setLineDash([3,9]); ctx.lineCap="round"; ctx.stroke();
+      ctx.setLineDash([]); ctx.beginPath(); ctx.arc(0,0,R*.985,0,7); ctx.strokeStyle=`rgba(${VIOLET},.13)`; ctx.lineWidth=9; ctx.stroke();
+      ctx.restore(); continue;
     }
-    if(b.hole){ drawHole(b,sh[0],sh[1],sh[2]);
-      ctx.font=worldFont(13);
-      ctx.fillStyle="rgba(190,150,255,.8)"; ctx.textAlign="center";
-      ctx.fillText(b.n, sh[0], sh[1]+b.r*sh[2]+16*iz); ctx.textAlign="left";
-      continue; }
-    // influence halo, sized by how far its pull reaches
-    const bx=sh[0], by=sh[1], br=b.r*sh[2];
-    const reach=Math.sqrt(b.m/40)*sh[2];
-    const g=ctx.createRadialGradient(bx,by,br,bx,by,reach);
-    g.addColorStop(0, isTarget(b)?"rgba(121,208,230,.13)":"rgba(224,81,123,.10)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.beginPath(); ctx.arc(bx,by,reach,0,7); ctx.fillStyle=g; ctx.fill();
-
-    // ferrofluid body: spikes align with the net field from everything else
-    const f=fieldAt(b.x,b.y,b);
-    const fa=Math.atan2(f[1],f[0]);
-    const s=Math.min(1,Math.sqrt(f[2])/34);
-    tracePts(ferroBlob(bx,by,br,fa,s,(b.n.charCodeAt(0)%9)*1.7));
-    const hA=isTarget(b)?(sideStyle.hueA??188):322, hB=isTarget(b)?(sideStyle.hueB??266):32;
-    paintFerro(bx,by,br,fa,s,hA,hB);
-
-    ctx.font=worldFont(13);
-    ctx.fillStyle=isTarget(b)?"rgba(121,208,230,.85)":"rgba(224,81,123,.7)";
-    ctx.textAlign="center"; ctx.fillText(b.n, bx, by+br+16*iz); ctx.textAlign="left";
+    if(!isTarget(b)||!active(b)||phase==="invert") continue;
+    const pr=phase==="spin"?cachedPredict():null, v=pr?verdict(pr).key:"";
+    const lit=v==="clears"||(phase==="flight"&&flyOut==="land")||(phase==="done"&&lastOutcome==="land"&&gatesHit.every(Boolean));
+    const goal=lit?b.r*1.42:v&&isFinite(pr.closest)?b.r*1.5+Math.min(b.r*.4+8,Math.max(0,pr.closest-b.r)*.2):b.r*1.9;
+    beacon+=(goal-beacon)*.16;
+    ctx.save(); flat(q[0],q[1]);
+    const col=lit?GO:ICE;
+    ctx.beginPath(); ctx.arc(0,0,beacon,0,7); ctx.strokeStyle=`rgba(${col},${lit?.30:.13})`; ctx.lineWidth=lit?15:9; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,0,beacon,0,7); ctx.strokeStyle=`rgba(${col},${lit?1:.72})`; ctx.lineWidth=lit?4:2.4; ctx.stroke();
+    ctx.rotate(clock*(lit?1.4:.35));
+    for(let i=0;i<4;i++){ ctx.rotate(Math.PI/2); ctx.beginPath(); ctx.moveTo(beacon+4,0); ctx.lineTo(beacon+13,-5); ctx.lineTo(beacon+13,5); ctx.closePath(); ctx.fillStyle=`rgba(${col},${lit?1:.6})`; ctx.fill(); }
+    ctx.restore();
   }
 }
-
-/* The deck face never changes: the turned finish, the sheen, the lip, the
-   bolts, the rings and the spokes are all fixed in the deck's own frame and
-   only the whole disc rotates. Drawing them every frame cost more than the
-   rest of the game put together, so the face is rendered once and blitted.
-   Anything the player can change (parts, gates, the orbit ring, the index
-   mark) stays live below.                                                 */
-let deckCv=null;
-const DECK_PAD=DECK_R+6;
-function makeDeckFace(){
-  const px=Math.max(64,Math.ceil(DECK_PAD*2*DPR*1.35));
-  deckCv=document.createElement("canvas"); deckCv.width=px; deckCv.height=px;
-  const c=deckCv.getContext("2d"), k=px/(DECK_PAD*2), keep=ctx;
-  ctx=c;                                   // the face art draws through ctx
-  c.setTransform(k,0,0,k,px/2,px/2);
-  drawDeckFace();
-  ctx=keep;
+const FONT=(px,w)=>`${w||600} ${px}px Saira, sans-serif`;
+function word(txt,x,y,px,col,al){
+  ctx.font=FONT(px); ctx.textAlign=al||"center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+  ctx.strokeStyle="rgba(0,0,0,.72)"; ctx.lineWidth=4; ctx.strokeText(txt,x,y);
+  ctx.fillStyle=col; ctx.fillText(txt,x,y); ctx.textAlign="left"; ctx.textBaseline="alphabetic";
 }
-function drawDeckFace(){
-  const g=ctx.createRadialGradient(0,0,2,0,0,DECK_R);
-  g.addColorStop(0,"#0B0F16"); g.addColorStop(0.55,"#141A24"); g.addColorStop(1,"#1E2734");
-  ctx.beginPath(); ctx.arc(0,0,DECK_R,0,7); ctx.fillStyle=g; ctx.fill();
-
-  /* Machined, not drawn: a turned finish of fine concentric cuts plus one
-     sheen across the face. Both live inside the deck's own rotation, so the
-     highlight sweeps as it spins, which is most of what sells a disc as a
-     solid object rather than a circle. Deterministic, because anything random
-     per frame would boil.                                                  */
-  ctx.save();
-  ctx.beginPath(); ctx.arc(0,0,DECK_R,0,7); ctx.clip();
-  for(let i=0;i<46;i++){
-    const rr=6+i*2.05, a=0.030+0.026*Math.abs(Math.sin(i*2.399));
-    ctx.beginPath(); ctx.arc(0,0,rr,0,7);
-    ctx.strokeStyle=`rgba(${i%2?190:120},${i%2?205:140},${i%2?225:170},${a})`;
-    ctx.lineWidth=i%2?0.6:1.1; ctx.stroke();
-  }
-  const sh=ctx.createLinearGradient(-DECK_R,-DECK_R,DECK_R*0.55,DECK_R);
-  sh.addColorStop(0,   "rgba(190,214,240,.11)");
-  sh.addColorStop(0.42,"rgba(190,214,240,.03)");
-  sh.addColorStop(0.7, "rgba(0,0,0,.14)");
-  sh.addColorStop(1,   "rgba(0,0,0,.22)");
-  ctx.fillStyle=sh; ctx.fillRect(-DECK_R,-DECK_R,DECK_R*2,DECK_R*2);
-  ctx.restore();
-
-  // retaining wall: a rolled lip with a bevel catching the light on the inside
-  ctx.lineWidth=5; ctx.lineCap="butt";
-  ctx.beginPath(); ctx.arc(0,0,DECK_R,0,7); ctx.strokeStyle="#46586C"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,0,DECK_R-3.1,0,7);
-  ctx.strokeStyle="rgba(206,224,246,.22)"; ctx.lineWidth=1.4; ctx.stroke();
-  ctx.lineWidth=1; ctx.strokeStyle="#3A4A5C";
-  ctx.beginPath(); ctx.arc(0,0,DECK_R+2.6,0,7); ctx.stroke();
-  // bolts around the lip, one per spoke, so the rotation has something to count
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6, bx=Math.cos(a)*(DECK_R-8.5), by=Math.sin(a)*(DECK_R-8.5);
-    ctx.beginPath(); ctx.arc(bx,by,2.1,0,7);
-    ctx.fillStyle="#26303E"; ctx.fill();
-    ctx.strokeStyle="rgba(206,224,246,.30)"; ctx.lineWidth=0.7; ctx.stroke();
-  }
-
-  ctx.strokeStyle="rgba(58,74,92,.55)"; ctx.lineWidth=0.7;
-  for(let r=20;r<DECK_R;r+=20){ ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.stroke(); }
-  // spokes stay visible while spinning — a bare disc reads as motionless
-  for(let i=0;i<12;i++){ const a=i*Math.PI/6;
-    ctx.beginPath(); ctx.moveTo(Math.cos(a)*16,Math.sin(a)*16);
-    ctx.lineTo(Math.cos(a)*DECK_R,Math.sin(a)*DECK_R); ctx.stroke(); }
-  ctx.beginPath(); ctx.arc(0,0,7,0,7); ctx.fillStyle="#27333F"; ctx.fill();
-  ctx.strokeStyle="#4A5D71"; ctx.lineWidth=1; ctx.stroke();
+function glow(x,y,r,col,a){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,`rgba(${col},${a})`); g.addColorStop(.45,`rgba(${col},${a*.35})`); g.addColorStop(1,`rgba(${col},0)`);
+  ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2);
 }
+function drawBody(b,q){
+  const p=P(q[0],q[1]), r=b.r*q[2]*V.s, on=active(b), tgt=isTarget(b);
+  if(b.hole){
+    const im=art("hole-deep"), h=r*2.76;
+    if(im) ctx.drawImage(im,p[0]-h,p[1]-h,h*2,h*2);
+    else { ctx.beginPath(); ctx.arc(p[0],p[1],r*.8,0,7); ctx.fillStyle="#000"; ctx.fill(); }
+    word(b.n,p[0],Math.max(W>H?26:hudTop+16,p[1]-r*1.72-10),15,`rgb(${VIOLET})`); return;   // over the light, never on it
+  }
+  const im=art(moonOf(b)), k=r*320/314;
+  if(!on){ ctx.save(); ctx.globalAlpha=.34; if(im) ctx.drawImage(im,p[0]-k,p[1]-k,k*2,k*2); ctx.restore();
+    word(b.n+", other side",p[0],p[1]+r+14,14,"rgba(205,238,247,.75)"); return; }
+  const lit=tgt&&((phase==="spin"&&verdict(cachedPredict()).key==="clears")||(phase==="flight"&&flyOut==="land")||(phase==="done"&&lastOutcome==="land"&&gatesHit.every(Boolean)));
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  glow(p[0]-r*.12,p[1]-r*.12,r*(tgt?1.9:1.6),tgt?(lit?GO:ICE):ROSE,lit?.55:tgt?.34:.26); ctx.restore();
+  if(im) ctx.drawImage(im,p[0]-k,p[1]-k,k*2,k*2);
+  else { ctx.beginPath(); ctx.arc(p[0],p[1],r,0,7); ctx.fillStyle=tgt?"#cfd6d8":"#5a3a30"; ctx.fill(); }
+  if(!tgt&&b.targetSide===undefined&&phase==="done"&&lastOutcome==="crash"&&crashedInto===b.n) { ctx.save(); ctx.globalCompositeOperation="lighter"; glow(p[0],p[1],r*1.5,ROSE,.5); ctx.restore(); }
+  if(phase!=="done"&&(p[1]-r*.8>H-hudBot-18||p[1]+r*.8<(W>H?26:hudTop+18))) return;            // under the controls: the arrow at the edge names it
+  let ny=p[1]+(tgt?Math.max(r,(beacon+13)*V.s*TILT):r)+15; if(phase!=="done"&&ny>H-hudBot-9) ny=p[1]+r+15; if(phase!=="done"&&ny>H-hudBot-9) ny=p[1]-r-13;    // never under the controls
+  word(b.n,p[0],ny,tgt?17:14.5,tgt?(lit?`rgb(${GO})`:"#EAF7FB"):"#FFB596");
+}
+
+/* The deck itself is one baked picture and never turns: the light stays where
+   the star is. What turns is laid on top of it: the scored spokes, the lamps
+   along the lip that come on as the deck gains speed, the amber index mark. */
 function drawDeck(){
-  ctx.save();
   let dp=deckPos, ds=1;
   if(inverting){ const p=invMap(deckPos[0],deckPos[1],inverting.hc,inverting.R,Math.min(1,inverting.t));
                  dp=[p[0],p[1]]; ds=Math.max(0.25,Math.min(2.2,p[2])); }
-  ctx.translate(dp[0],dp[1]); ctx.scale(ds,ds);
-  ctx.rotate(deck.theta);
-  if(!deckCv) makeDeckFace();
-  ctx.drawImage(deckCv,-DECK_PAD,-DECK_PAD,DECK_PAD*2,DECK_PAD*2);
-
-  if(phase!=="build"){
-    // one bright index mark, so a revolution is countable at a glance
-    ctx.beginPath();
-    ctx.moveTo(DECK_R*0.30,0); ctx.lineTo(DECK_R*0.96,0);
-    ctx.strokeStyle="rgba(242,169,59,.75)"; ctx.lineWidth=2.6; ctx.stroke();
-    ctx.beginPath(); ctx.arc(DECK_R*0.96,0,3.4,0,7);
-    ctx.fillStyle="#F2A93B"; ctx.fill();
+  else if(inversions%2) ds=.34;
+  const c=P(dp[0],dp[1]), k=DECK_R*V.s*ds/500, im=art("deck");
+  if(im) ctx.drawImage(im,c[0]-600*k,c[1]-480*k,1200*k,960*k);
+  const clears=phase==="spin"&&ball&&verdict(cachedPredict()).key==="clears";
+  ctx.save(); flat(dp[0],dp[1],ds);
+  if(!im){ ctx.beginPath(); ctx.arc(0,0,DECK_R,0,7); ctx.fillStyle="#8a4a26"; ctx.fill(); }
+  ctx.save(); ctx.rotate(deck.theta);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6, x=Math.cos(a), y=Math.sin(a);
+    ctx.beginPath(); ctx.moveTo(x*19,y*19); ctx.lineTo(x*92,y*92); ctx.strokeStyle="rgba(40,14,4,.34)"; ctx.lineWidth=1.7; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x*19-y*1.3,y*19+x*1.3); ctx.lineTo(x*92-y*1.3,y*92+x*1.3); ctx.strokeStyle="rgba(255,222,190,.20)"; ctx.lineWidth=.9; ctx.stroke();
   }
-  if(phase==="spin"){
-    const re=eqRadius(deck.omega);
-    // Fine dots, and dim. This ring and a gate ring were both dashed cyan,
-    // which made the orbit the ball settles into look like something to fly
-    // through. The gate is the bright one now.
-    if(re<DECK_R*1.3){ ctx.beginPath(); ctx.arc(0,0,Math.min(re,DECK_R+12),0,7);
-      ctx.strokeStyle="rgba(121,208,230,.20)"; ctx.lineWidth=1;
-      ctx.setLineDash([1,6]); ctx.stroke(); ctx.setLineDash([]); }
+  const goal=phase==="spin"?1+11*Math.max(0,Math.min(1,(deck.omega-OM_IDLE)/(OMEGA_MAX*.93-OM_IDLE))):0;
+  lampLit+=(goal-lampLit)*.2;
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6, x=Math.cos(a)*98, y=Math.sin(a)*98, on=Math.max(0,Math.min(1,lampLit-i)), col=clears?GO:AMBER;
+    ctx.beginPath(); ctx.arc(x,y,3.6,0,7); ctx.fillStyle="#24100a"; ctx.fill();
+    if(on>0){ ctx.beginPath(); ctx.arc(x,y,7.5,0,7); ctx.fillStyle=`rgba(${col},${.28*on})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(x,y,2.8,0,7); ctx.fillStyle=`rgba(${clears?"225,255,234":"255,232,200"},${on})`; ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(x-.5,y-.5,2,0,7); ctx.fillStyle="#6b4630"; ctx.fill(); }
   }
-
-  if(phase==="build"&&!(first&&!parts.length)){      // the tracks come in with the first part
-    if(!ghost) buildGhost();
-    const iz=1/Math.max(1e-3,camScale());
-    const tag=(t,txt,col)=>{                    // name each track at its own end
-      if(!t||t.length<3) return;
-      const e=t[t.length-1];
-      ctx.font=worldFont(10.5); ctx.fillStyle=col; ctx.textAlign="center";
-      ctx.fillText(txt,e[0],e[1]-7*iz); ctx.textAlign="left";
-    };
-    if(ghostIdle&&ghostIdle.length>1){          // if you leave the throttle alone
-      ctx.beginPath(); ctx.moveTo(ghostIdle[0][0],ghostIdle[0][1]);
-      for(const q of ghostIdle) ctx.lineTo(q[0],q[1]);
-      ctx.strokeStyle="rgba(121,208,230,.55)"; ctx.lineWidth=1.5;
-      ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
-      tag(ghostIdle,"let it ride","rgba(121,208,230,.85)");
-    }
-    if(ghost&&ghost.length>1){                  // if you hold it down
-      ctx.beginPath(); ctx.moveTo(ghost[0][0],ghost[0][1]);
-      for(const q of ghost) ctx.lineTo(q[0],q[1]);
-      ctx.strokeStyle="rgba(242,169,59,.42)"; ctx.lineWidth=1.5;
-      ctx.setLineDash([4,5]); ctx.stroke(); ctx.setLineDash([]);
-      tag(ghost,"hold","rgba(242,169,59,.9)");
-      ctx.beginPath(); ctx.arc(ghost[0][0],ghost[0][1],4.2,0,7);
-      ctx.fillStyle="rgba(242,169,59,.85)"; ctx.fill();
-    }
+  if(phase!=="build"&&!(inversions%2)){                // one bright mark, so a turn can be counted
+    ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(90,0); ctx.strokeStyle=`rgba(${AMBER},.28)`; ctx.lineWidth=7; ctx.lineCap="round"; ctx.stroke();
+    ctx.strokeStyle="rgba(255,216,170,.95)"; ctx.lineWidth=2.4; ctx.stroke(); ctx.lineCap="butt";
   }
-  lv.gates.forEach((g2,i)=>{
-    const gx=Math.cos(g2.a)*g2.r, gy=Math.sin(g2.a)*g2.r;
-    ctx.beginPath(); ctx.arc(gx,gy,g2.w/2,0,7);
-    ctx.strokeStyle=gatesHit[i]?"#6FCF97":"#79D0E6";
-    ctx.globalAlpha=gatesHit[i]?0.9:0.8;
-    ctx.setLineDash([5,4]); ctx.lineWidth=2.2; ctx.stroke();
-    ctx.setLineDash([]);
-    // a pip in the middle, so a gate never reads as just another faint circle
-    ctx.beginPath(); ctx.arc(gx,gy,2.2,0,7);
-    ctx.fillStyle=gatesHit[i]?"#6FCF97":"#79D0E6"; ctx.fill();
-    ctx.globalAlpha=1;
+  if(phase==="build"&&!(first&&!parts.length)) drawTracks();
+  lv.gates.forEach((g,i)=>{
+    const gx=Math.cos(g.a)*g.r, gy=Math.sin(g.a)*g.r, hit=gatesHit[i], col=hit?GO:ICE, r=g.w/2;
+    ctx.beginPath(); ctx.arc(gx,gy,r,0,7); ctx.fillStyle=`rgba(${col},${hit?.26:.14})`; ctx.fill();
+    ctx.strokeStyle=`rgba(${col},.30)`; ctx.lineWidth=6; ctx.stroke();
+    ctx.strokeStyle=`rgba(${col},1)`; ctx.lineWidth=2.2; ctx.stroke();
+    for(let k=0;k<4;k++){ const a=k*Math.PI/2+clock*.7; ctx.beginPath(); ctx.arc(gx,gy,r-4.2,a,a+.5); ctx.lineWidth=2; ctx.stroke(); }
   });
-  for(const p of parts) drawPart(p,1);
-  if(drag) drawPart(drag,0.55);
-  if(phase==="build"&&parts.length){
-    let mx=0,my=0,m=0;
-    for(const p of parts){const c=partCentre(p),mm=partMass(p);mx+=c[0]*mm;my+=c[1]*mm;m+=mm;}
-    mx/=m;my/=m;
-    const bad=imbalance()>lv.tol&&!lv.sandbox;
-    ctx.strokeStyle=bad?"#E0517B":"#79D0E6"; ctx.lineWidth=1.4;
-    ctx.beginPath(); ctx.arc(mx,my,4,0,7); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(mx-7,my); ctx.lineTo(mx+7,my);
-    ctx.moveTo(mx,my-7); ctx.lineTo(mx,my+7); ctx.globalAlpha=.6; ctx.stroke(); ctx.globalAlpha=1;
+  ctx.restore(); ctx.restore();
+  if(!(inversions%2)&&!inverting){ for(const p of parts) drawPart(p,1); if(drag) drawPart(drag,.6); }
+  if(phase==="build"&&parts.length) drawMassMark();
+  if(phase==="spin"&&ball) drawRimHeat();
+}
+function drawTracks(){
+  if(!ghost) buildGhost();
+  const line=(t,col,w)=>{ if(!t||t.length<2) return; ctx.beginPath(); ctx.moveTo(t[0][0],t[0][1]); for(const q of t) ctx.lineTo(q[0],q[1]);
+    ctx.strokeStyle="rgba(20,6,0,.5)"; ctx.lineWidth=w+1.8; ctx.stroke(); ctx.strokeStyle=col; ctx.lineWidth=w; ctx.stroke(); };
+  line(ghostIdle,`rgba(${ICE},.85)`,1.5); line(ghost,"rgba(255,206,150,.9)",1.5);
+  trackEnds=[[ghostIdle,"let it ride",`rgb(${ICE})`],[ghost,"hold","#FFD9A8"]];
+}
+let trackEnds=[];
+const onDeck=(x,y)=>{ const r=rot(x,y,deck.theta); return P(deckPos[0]+r[0],deckPos[1]+r[1]); };
+function drawPart(p,alpha){
+  ctx.save(); ctx.globalAlpha=alpha;
+  if(p.type==="rail"){
+    const a=onDeck(p.x,p.y), b=onDeck(p.x2,p.y2), u=V.s;
+    const bar=(dy,w,col)=>{ ctx.beginPath(); ctx.moveTo(a[0],a[1]+dy); ctx.lineTo(b[0],b[1]+dy); ctx.strokeStyle=col; ctx.lineWidth=w*u; ctx.stroke(); };
+    ctx.lineCap="round";
+    bar(3*u,8,"rgba(10,2,0,.45)"); bar(.6*u,6.6,"#3b2a22"); bar(-2.2*u,6,"#7f8a96"); bar(-3.2*u,3.4,"#cfd9e2"); bar(-4*u,1.3,"#ffffff");
+  } else {
+    const c=onDeck(p.x,p.y), h=PARTS[p.type].r*1.35*V.s, im=art("part-"+p.type);
+    ctx.save(); ctx.translate(c[0]+h*.12,c[1]+h*.2); ctx.scale(1,TILT); ctx.beginPath(); ctx.arc(0,0,h*.74,0,7); ctx.fillStyle="rgba(10,2,0,.42)"; ctx.fill(); ctx.restore();
+    if(im) ctx.drawImage(im,c[0]-h,c[1]-h,h*2,h*2);
+    if(p.type==="vane"||p.type==="booster"){                  // which way it pushes
+      const a=Math.atan2(p.y,p.x)+(p.type==="vane"?Math.PI/2:0), q=(d,o)=>onDeck(p.x+Math.cos(a)*d-Math.sin(a)*o,p.y+Math.sin(a)*d+Math.cos(a)*o);
+      const t=q(6,0),l=q(-3,5),r=q(-3,-5);
+      ctx.beginPath(); ctx.moveTo(l[0],l[1]); ctx.lineTo(t[0],t[1]); ctx.lineTo(r[0],r[1]); ctx.strokeStyle="#fff"; ctx.lineWidth=2.2*V.s; ctx.lineJoin=ctx.lineCap="round"; ctx.stroke();
+    }
   }
   ctx.restore();
 }
-function drawPart(p,alpha){
-  ctx.globalAlpha=alpha;
-  if(p.type==="rail"){
-    ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x2,p.y2);
-    ctx.lineCap="round"; ctx.lineWidth=5; ctx.strokeStyle="#8FA3BF"; ctx.stroke();
-    ctx.lineWidth=1.6; ctx.strokeStyle="#C3D2E2"; ctx.stroke();
-  } else if(p.type==="bumper"){
-    ctx.beginPath(); ctx.arc(p.x,p.y,PARTS.bumper.r,0,7);
-    ctx.fillStyle="#3A2430"; ctx.fill(); ctx.strokeStyle="#E0517B"; ctx.lineWidth=1.8; ctx.stroke();
-  } else if(p.type==="brake"){
-    ctx.beginPath(); ctx.arc(p.x,p.y,PARTS.brake.r,0,7);
-    ctx.fillStyle="rgba(78,110,142,.22)"; ctx.fill();
-    ctx.strokeStyle="#4E6E8E"; ctx.lineWidth=1.2; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
-  } else if(p.type==="vane"){
-    ctx.beginPath(); ctx.arc(p.x,p.y,PARTS.vane.r,0,7);
-    ctx.fillStyle="rgba(121,208,230,.13)"; ctx.fill();
-    ctx.strokeStyle="#79D0E6"; ctx.lineWidth=1.4; ctx.stroke();
-    // a chevron pointing the way the deck turns, so it reads as "ahead"
-    const t=Math.atan2(p.y,p.x)+Math.PI/2;
-    const cx=p.x+Math.cos(t)*4, cy=p.y+Math.sin(t)*4;
-    ctx.beginPath();
-    ctx.moveTo(cx-Math.cos(t)*7-Math.cos(t+2.4)*5, cy-Math.sin(t)*7-Math.sin(t+2.4)*5);
-    ctx.lineTo(cx+Math.cos(t)*6, cy+Math.sin(t)*6);
-    ctx.lineTo(cx-Math.cos(t)*7-Math.cos(t-2.4)*5, cy-Math.sin(t)*7-Math.sin(t-2.4)*5);
-    ctx.lineWidth=2; ctx.stroke();
-  } else if(p.type==="booster"){
-    ctx.beginPath(); ctx.arc(p.x,p.y,PARTS.booster.r,0,7);
-    ctx.fillStyle="rgba(242,169,59,.14)"; ctx.fill();
-    ctx.strokeStyle="#F2A93B"; ctx.lineWidth=1.4; ctx.stroke();
-    const a=Math.atan2(p.y,p.x);
-    ctx.beginPath(); ctx.moveTo(p.x+Math.cos(a)*-5,p.y+Math.sin(a)*-5);
-    ctx.lineTo(p.x+Math.cos(a)*6,p.y+Math.sin(a)*6); ctx.lineWidth=2; ctx.stroke();
+/* where the weight sits: a bead that wants to be over the hub */
+function drawMassMark(){
+  let mx=0,my=0,m=0;
+  for(const p of parts){const c=partCentre(p),mm=partMass(p);mx+=c[0]*mm;my+=c[1]*mm;m+=mm;}
+  const bad=imbalance()>lv.tol&&!lv.sandbox, c=onDeck(mx/m,my/m), h=onDeck(0,0), col=bad?ROSE:ICE;
+  ctx.beginPath(); ctx.moveTo(h[0],h[1]); ctx.lineTo(c[0],c[1]); ctx.strokeStyle=`rgba(${col},.8)`; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(c[0],c[1],6,0,7); ctx.fillStyle=`rgb(${col})`; ctx.fill(); ctx.strokeStyle="#1a0a04"; ctx.lineWidth=2; ctx.stroke();
+}
+/* pinned to the lip too long and the comet starts to climb it */
+function drawRimHeat(){
+  const u=rideT/RIDE_MAX; if(u<=.02) return;
+  const a=Math.atan2(ball.y,ball.x), hot=Math.max(0,(u-.42)/.58);
+  ctx.save(); flat(deckPos[0],deckPos[1]); ctx.lineCap="round"; ctx.globalCompositeOperation="lighter";
+  const w=.35+u*2.7, pulse=.75+.25*Math.sin(clock*(6+hot*22));
+  for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(0,0,DECK_R-1,a-w*(1-i*.25),a+.12); ctx.strokeStyle=`rgba(255,${Math.round(170-hot*120)},${Math.round(90-hot*60)},${(.12+.34*u)*pulse})`; ctx.lineWidth=14-i*4.4; ctx.stroke(); }
+  ctx.restore();
+  if(hot>0&&!calm()&&Math.random()<.5+hot) spark(ball.x,ball.y,1,`${ROSE}`,60+hot*120);
+}
+
+/* The line is light, not ink: it flows the way the comet would go, it fades with
+   distance until it is worth looking at, and it sets solid green when it is right. */
+function pathOn(path,upto,style){
+  const list=bodies().filter(b=>!b.hole&&active(b)).map(b=>({p:P(b.x,b.y),r:b.r*V.s*.97,d:depth(b.x,b.y)}));
+  const pts=[]; let L=0;
+  for(let i=0;i<path.length;i++){
+    const p=P(path[i][0],path[i][1]); if(i) L+=len(p[0]-pts[i-1][0],p[1]-pts[i-1][1]);
+    const d=depth(path[i][0],path[i][1]);
+    pts.push([p[0],p[1],L,list.some(b=>d<b.d-2&&len(p[0]-b.p[0],p[1]-b.p[1])<b.r)]);
+    if(L>upto) break;
   }
-  ctx.globalAlpha=1;
+  const n=pts.length; if(n<2) return pts;
+  const per=Math.max(1,Math.ceil(n/18));
+  for(let i=0;i<n-1;i+=per){
+    ctx.beginPath(); let pen=false;
+    for(let j=i;j<=Math.min(n-1,i+per);j++){ const q=pts[j]; if(q[3]){ pen=false; continue; } pen?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); pen=true; }
+    style(pts[i][2]/upto,pts[i][2]); ctx.stroke();
+  }
+  return pts;
 }
 function drawPrediction(){
-  const pr=cachedPredict(); if(!pr) return;
-  if(pr.path.length<2) return;
-  // the line is painted by the same verdict as the readout and the button: it
-  // used to stay green on a shot that lands without clearing, so the one
-  // element the player watches most disagreed with everything else
-  const v=verdict(pr), good=v.key==="clears";
-  const line = v.key==="miss"||v.key==="none"
-    ? (pr.closest<120?"rgba(121,208,230,.5)":"rgba(121,208,230,.22)") : v.col;
-  ctx.beginPath(); ctx.moveTo(pr.path[0][0],pr.path[0][1]);
-  for(const p of pr.path) ctx.lineTo(p[0],p[1]);
-  ctx.strokeStyle=line; ctx.globalAlpha=good?0.9:0.75;
-  ctx.lineWidth = good?2:1.4; ctx.setLineDash([5,6]); ctx.stroke();
-  ctx.setLineDash([]); ctx.globalAlpha=1;
-  const e=pr.path[pr.path.length-1];
-  ctx.beginPath(); ctx.arc(e[0],e[1],good?6:4,0,7);
-  ctx.strokeStyle=line; ctx.lineWidth=1.8; ctx.stroke();
-  if(pr.outcome==="invert") drawEntryBearing(e);
+  const pr=cachedPredict(); if(!pr||pr.path.length<2) return;
+  const v=verdict(pr), good=v.key==="clears", reach=Math.max(W,H)*1.15;
+  const col=good?GO:v.key==="crash"?ROSE:v.key==="invert"?VIOLET:v.key==="short"?AMBER:ICE;
+  const near=good?1:v.key==="miss"?Math.max(.34,1-Math.max(0,pr.closest-30)/260):.8;
+  ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+  const fade=u=>good?1:Math.max(0,1-u*u*1.05);
+  ctx.globalCompositeOperation="lighter"; ctx.lineCap="butt";
+  if(!lite) pathOn(pr.path,reach,u=>{ ctx.strokeStyle=`rgba(${col},${(good?.30:.13*near)*fade(u)})`; ctx.lineWidth=good?17:11; });
+  if(good) pathOn(pr.path,reach,()=>{ ctx.strokeStyle=`rgba(${GO},.95)`; ctx.lineWidth=5; });
+  ctx.globalCompositeOperation="source-over"; ctx.lineCap="round";
+  ctx.setLineDash(good?[2,26]:[13,12]);
+  const run=clock*(good?150:62);
+  const e=pathOn(pr.path,reach,(u,L)=>{ ctx.lineDashOffset=L-run; ctx.strokeStyle=good?"#fff":`rgba(${col},${(.35+.6*near)*fade(u)})`; ctx.lineWidth=good?4:3.6; });
+  ctx.setLineDash([]); ctx.restore();
+  const z=e[e.length-1], end=pr.path[pr.path.length-1];
+  if(v.key==="crash"){ ctx.save(); ctx.strokeStyle=`rgb(${ROSE})`; ctx.lineWidth=4; ctx.lineCap="round"; ctx.beginPath();
+    ctx.moveTo(z[0]-7,z[1]-7); ctx.lineTo(z[0]+7,z[1]+7); ctx.moveTo(z[0]+7,z[1]-7); ctx.lineTo(z[0]-7,z[1]+7); ctx.stroke(); ctx.restore(); }
+  if(pr.outcome==="invert") drawEntryBearing(end);
 }
 /* The far side is not predicted, and it must not be (D2): the line stops at
    the hole and what happens through it is the mystery. But D8 fixes one thing
@@ -1898,351 +1950,278 @@ function entryBearing(e){
 }
 function drawEntryBearing(e){
   const E=entryBearing(e); if(!E) return;
-  const a=E.a, mx=E.x, my=E.y;
-  // screen-space floor, or the mark vanishes once the camera pulls out
-  const sc=Math.max(1e-3,camScale()), rad=Math.max(4,5/sc), tick=Math.max(10,14/sc);
-  ctx.save();
-  ctx.strokeStyle="#B48CFF"; ctx.lineWidth=Math.max(1.2,2/sc);
-  ctx.beginPath(); ctx.arc(mx,my,rad,0,7); ctx.stroke();
-  ctx.globalAlpha=0.45;
-  ctx.beginPath(); ctx.moveTo(mx+Math.cos(a)*rad,my+Math.sin(a)*rad);
-  ctx.lineTo(mx+Math.cos(a)*(rad+tick),my+Math.sin(a)*(rad+tick)); ctx.stroke();
+  const p=P(E.x,E.y), q=P(E.x+Math.cos(E.a)*24,E.y+Math.sin(E.a)*24), c=P(E.hole.x,E.hole.y);
+  ctx.save(); ctx.strokeStyle="#B48CFF"; ctx.lineWidth=3; ctx.lineCap="round";
+  ctx.beginPath(); ctx.arc(p[0],p[1],7,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); ctx.restore();
+  const m=14, inside=p[0]>m&&p[0]<W-m&&p[1]>hudTop&&p[1]<H-hudBot;
+  if(!inside) return;                                       // the arrow at the edge says it instead
+  // outward from the hole, past the tick, so it never lies over the hole or its name
+  const dx=p[0]-c[0], dy=p[1]-c[1], L=len(dx,dy)||1, al=dx/L>.45?"left":dx/L<-.45?"right":"center";
+  ctx.font=FONT(14); const w=ctx.measureText("comes back out").width+8;
+  const lo=al==="left"?8:al==="right"?w:w/2+4, hi=al==="left"?W-w:al==="right"?W-8:W-w/2-4;
+  word("comes back out",Math.max(lo,Math.min(hi,q[0]+dx/L*10)),q[1]+dy/L*15,14,"#B48CFF",al);
+}
+/* ---------------- the comet ----------------
+   A small ball of dirty ice, lit from the same star as everything else, with
+   its light streaming off behind it. The faster it goes the longer it streams. */
+const cometR=()=>Math.max(9.5,Math.min(17,7*V.s));
+function comet(x,y,r,dim){
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  glow(x,y,r*3.6,ICE,.62*(1-dim)); glow(x,y,r*1.7,"255,255,255",.5*(1-dim)); ctx.restore();
+  const g=ctx.createRadialGradient(x-r*.38,y-r*.42,r*.1,x,y,r*1.05), k=1-dim*.7, t=(a,b,c)=>`rgb(${a*k|0},${b*k|0},${c*k|0})`;
+  g.addColorStop(0,t(255,255,255)); g.addColorStop(.42,t(214,240,248)); g.addColorStop(.78,t(120,164,184)); g.addColorStop(1,t(52,80,98));
+  ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillStyle=g; ctx.fill();
+  ctx.fillStyle="rgba(40,66,84,.42)";
+  for(const c of [[.28,.12,.2],[-.22,.42,.15],[.12,-.36,.12]]){ ctx.beginPath(); ctx.arc(x+c[0]*r,y+c[1]*r,c[2]*r,0,7); ctx.fill(); }
+}
+function streak(pts,r,al,col,wide){
+  // pts: newest first, on screen; a ribbon that thins and fades to nothing
+  if(lite) pts=pts.filter((p,i)=>i%2===0);
+  const n=pts.length; if(n<3) return;
+  ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.lineCap="butt";
+  if(wide&&!lite) for(let i=0;i<n-1;i++){                            // in open flight the dust spreads as it falls behind
+    const u=i/(n-1); ctx.beginPath(); ctx.moveTo(pts[i][0],pts[i][1]); ctx.lineTo(pts[i+1][0],pts[i+1][1]);
+    ctx.strokeStyle=`rgba(${ICE},${(.24*al*(1-u)).toFixed(3)})`; ctx.lineWidth=r*(1.5+u*2.6); ctx.stroke(); }
+  for(let pass=0;pass<2;pass++){
+    const w=pass?.75:2.1, a=pass?.5:.16;
+    for(let i=0;i<n-1;i+=1){
+      const u=i/(n-1), f=(1-u)*(1-u);
+      ctx.beginPath(); ctx.moveTo(pts[i][0],pts[i][1]); ctx.lineTo(pts[i+1][0],pts[i+1][1]);
+      ctx.strokeStyle=`rgba(${pass?"235,250,255":col},${(a*al*f).toFixed(3)})`; ctx.lineWidth=Math.max(.6,r*w*(1-u*.8)); ctx.stroke();
+    }
+  }
   ctx.restore();
 }
-function drawFlight(){
-  if(flightTrail.length<2) return;
-  ctx.beginPath(); ctx.moveTo(flightTrail[0][0],flightTrail[0][1]);
-  for(const t of flightTrail) ctx.lineTo(t[0],t[1]);
-  ctx.strokeStyle="rgba(242,169,59,.6)"; ctx.lineWidth=1.6; ctx.stroke();
+function tailOf(src,from,count,every){
+  const out=[]; for(let i=src.length-1;i>=from&&out.length<count;i-=every) out.push(P(src[i][0],src[i][1])); return out;
+}
+/* where it came down: thrown ice lying round a fresh hollow, the comet at rest in it */
+function struck(r){
+  const land=lastOutcome==="land", b=bodies().find(b=>!b.hole&&active(b)&&(land?isTarget(b):b.n===crashedInto)); if(!b) return;
+  const q=shown(b), c=P(q[0],q[1]), R=b.r*q[2]*V.s, p=P(ball.x,ball.y), dx=p[0]-c[0], dy=p[1]-c[1], L=len(dx,dy)||1, u=Math.min(1,doneT/.35), e=1-(1-u)*(1-u), k=R*.2;
+  ctx.save(); ctx.beginPath(); ctx.arc(c[0],c[1],R,0,7); ctx.clip();
+  ctx.translate(c[0]+dx/L*R*.56,c[1]+dy/L*R*.56); ctx.rotate(Math.atan2(dy,dx)); ctx.scale(.8,1);
+  ctx.lineCap="round";
+  for(let i=0;i<13;i++){ const a=i*.483+.2, n=k*(1.5+((i*7)%5)*.34)*e;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*k*.95,Math.sin(a)*k*.95); ctx.lineTo(Math.cos(a)*n,Math.sin(a)*n);
+    ctx.strokeStyle=land?`rgba(226,246,252,${i%2?.75:.45})`:"rgba(60,14,4,.6)"; ctx.lineWidth=R*(i%2?.036:.022); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(0,0,k,0,7); ctx.fillStyle="rgba(12,16,20,.82)"; ctx.fill();
+  ctx.strokeStyle=land?"rgba(236,250,255,.95)":`rgba(${ROSE},.95)`; ctx.lineWidth=R*.035; ctx.stroke(); ctx.restore();
+  if(land&&u>=.4) comet(c[0]+dx/L*R*.56,c[1]+dy/L*R*.56,Math.min(r,k*.82),0);
 }
 function drawBall(){
   if(!ball) return;
+  const r=cometR();
   if(inverting){
-    const e=Math.min(1,inverting.t);
-    const p=invMap(ball.x,ball.y,inverting.hc,inverting.R,e);
-    const pull=1-Math.abs(e-0.5)*2;                    // pinches to nothing at the ring
-    const rr=BALL_R*2.05*(1-pull*0.8);
-    const fa2=Math.atan2(p[1]-inverting.hc[1],p[0]-inverting.hc[0]);
-    tracePts(ferroBlob(p[0],p[1],Math.max(0.6,rr),fa2,1,3.1,48));
-    paintFerro(p[0],p[1],Math.max(0.6,rr),fa2,1,268,44);
-    ctx.beginPath(); ctx.arc(p[0],p[1],BALL_R+22*pull,0,7);
-    ctx.strokeStyle=`rgba(180,140,255,${0.55*(1-pull)})`; ctx.lineWidth=2; ctx.stroke();
-    return;
+    const e=Math.min(1,inverting.t), p=invMap(ball.x,ball.y,inverting.hc,inverting.R,e), q=P(p[0],p[1]), pull=1-Math.abs(e-0.5)*2;
+    comet(q[0],q[1],r*(1-pull*.55),0); return;
   }
-  if(phase==="spin"&&trail.length>1){
-    ctx.beginPath(); ctx.moveTo(trail[0][0],trail[0][1]);
-    for(const t of trail) ctx.lineTo(t[0],t[1]);
-    ctx.strokeStyle="rgba(242,169,59,.30)"; ctx.lineWidth=1.4; ctx.stroke();
+  const p=P(ball.x,ball.y), sp=len(ball.vx,ball.vy);
+  if(phase==="spin"){
+    const left=Math.max(0,Math.min(1,(RUN_LIMIT-runT)/8)), dim=1-left;      // a comet left on the deck burns away
+    ctx.save(); ctx.translate(p[0]+r*.45,p[1]+r*.75); ctx.scale(1,TILT); ctx.beginPath(); ctx.arc(0,0,r*1.05,0,7); ctx.fillStyle="rgba(16,4,0,.5)"; ctx.fill(); ctx.restore();
+    const pts=tailOf(trail,0,Math.round(8+sp*.11),3); pts.unshift(p); streak(pts,r,1-dim*.8,"120,200,230");
+    const lift=rideT/RIDE_MAX, out=P(ball.x*(1+lift*.05),ball.y*(1+lift*.05));
+    comet(out[0],out[1]-lift*lift*r*.8,r*(1-dim*.45),dim*.6); return;
   }
-  drawDroplet(ball.x,ball.y);
+  if(slip){                                                   // over the lip and down toward the world
+    const t=slip.t, q=P(slip.x+slip.vx*t*.5,slip.y+slip.vy*t*.5), y=q[1]+t*t*W*.22+Math.min(H,W)*.1*t*t, z=r*Math.max(.12,1-t*.42);
+    slip.trail.unshift([q[0],y]); if(slip.trail.length>34) slip.trail.pop();
+    if(t<2.1){ streak(slip.trail,z,1,"255,170,110"); comet(q[0],y,z,0); } return;
+  }
+  if(phase==="done"&&lastOutcome!=="lost") {
+    if(lastOutcome==="failed") return;
+    const pts=tailOf(flightTrail,trailFrom,60,3); streak(pts,r,Math.max(0,.9-doneT*1.2),"120,200,230"); struck(r); return;   // it is part of the moon now
+  }
+  if(phase==="done"&&tell){ return; }
+  const want=Math.round(34+sp*.2), pts=tailOf(flightTrail,trailFrom,want,2);
+  if(!inversions&&pts.length<want) pts.push(...tailOf(trail,0,Math.min(24,want-pts.length),2));      // it leaves the deck with the tail it had
+  pts.unshift(p); streak(pts,r*1.15,1,"120,200,230",1);
+  comet(p[0],p[1],r,0);
 }
-function drawDroplet(x,y){
-  let fa=0, s=0;
-  if(phase==="build"||phase==="spin"){
-    fa=Math.atan2(y,x)+Math.PI;               // on the deck the dish is the field
-    s=0.42+0.4*Math.min(1,len(x,y)/DECK_R);
-  } else {
-    const f=fieldAt(x,y,null);
-    fa=Math.atan2(f[1],f[0]);
-    s=Math.min(1,Math.sqrt(f[2])/22);          // spikes lengthen as a body grabs it
+/* ---------------- why it missed ----------------
+   Drawn where it happened: the flight that went wrong in dim amber, the comet
+   where it was let go, the place on the same track where letting go would have
+   worked, the way round between the two, and the flight that was waiting there. */
+function drawTell(){
+  const T=tell, u=Math.min(1,doneT/.9);
+  ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+  if(flightTrail.length>2){
+    const f=flightTrail.filter((_,i)=>i%6===0);
+    pathOn(f,Math.max(W,H)*1.3,k=>{ ctx.strokeStyle=`rgba(${ROSE},${.62*(1-k*.6)})`; ctx.lineWidth=3; });
   }
-  // Never smaller than a few screen pixels. In the system framing the true
-  // radius comes out around two pixels, so the player was watching a trail
-  // with nothing on the end of it. Rendering only: BALL_R still does collision.
-  const R=Math.max(BALL_R*2.05, 7/Math.max(1e-3,camScale()));
-  /* A drop of liquid moving fast is not a circle. Stretch along the direction
-     of travel and thin across it, conserving area, harder while it is pressed
-     against the retaining wall: riding the rim is the one moment the player
-     can see the ball being squeezed by something. Rendering only. */
-  const vx=ball?ball.vx:0, vy=ball?ball.vy:0, sp=len(vx,vy);
-  let k=Math.min(0.30,sp/1100);
-  if(phase==="spin"&&len(x,y)>DECK_R-CONTACT) k=Math.min(0.44,k+0.15);
-  const va=sp>1?Math.atan2(vy,vx):fa;
-  ctx.save();
-  ctx.translate(x,y); ctx.rotate(va); ctx.scale(1+k,1/(1+k));
-  ctx.rotate(-va); ctx.translate(-x,-y);
-  tracePts(ferroBlob(x,y,R,fa,s,3.1,64));
-  const g=ctx.createRadialGradient(x-R*0.3,y-R*0.35,R*0.05,x,y,R*1.4);
-  g.addColorStop(0,"#2A2E3C"); g.addColorStop(0.4,"#101219"); g.addColorStop(1,"#04050A");
-  /* The glow used to be set, then restored before anything was painted with
-     it: tracePts only builds a path. It goes on the body fill and comes off
-     again so the rim and the specular stay crisp. */
-  ctx.save();
-  ctx.shadowColor="rgba(150,120,255,.5)"; ctx.shadowBlur=9;
-  ctx.fillStyle=g; ctx.fill();
+  const g=T.pick;
+  if(g){
+    const w=Math.max(0,Math.min(1,(doneT-.35)/.8));
+    ctx.globalCompositeOperation="lighter"; ctx.lineCap="butt";
+    pathOn(g.path,Math.max(W,H)*1.3*w+1,()=>{ ctx.strokeStyle=`rgba(${GO},.26)`; ctx.lineWidth=15; });
+    ctx.globalCompositeOperation="source-over";
+    pathOn(g.path,Math.max(W,H)*1.3*w+1,()=>{ ctx.strokeStyle=`rgb(${GO})`; ctx.lineWidth=4.5; });
+    ctx.lineCap="round";
+    // the way round between them, along the track the comet really rode
+    const tr=g.track, n=Math.max(2,Math.ceil(tr.length*u));
+    ctx.beginPath(); for(let i=0;i<n&&i<tr.length;i++){ const q=P(tr[i][0],tr[i][1]); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }
+    ctx.strokeStyle="rgba(20,5,0,.6)"; ctx.lineWidth=11; ctx.stroke(); ctx.strokeStyle="#FFE2BC"; ctx.lineWidth=6; ctx.stroke();
+    if(u>=1&&tr.length>2){
+      const e=P(tr[tr.length-1][0],tr[tr.length-1][1]); let j=tr.length-2, b=P(tr[j][0],tr[j][1]);
+      while(j>0&&len(e[0]-b[0],e[1]-b[1])<18){ j--; b=P(tr[j][0],tr[j][1]); }
+      void b;
+    }
+  }
   ctx.restore();
-  const rim=ctx.createLinearGradient(x-Math.cos(fa)*R,y-Math.sin(fa)*R,x+Math.cos(fa)*R,y+Math.sin(fa)*R);
-  rim.addColorStop(0,"hsla(268,95%,72%,.95)");
-  rim.addColorStop(0.5,"hsla(196,90%,60%,.45)");
-  rim.addColorStop(1,"hsla(44,98%,68%,.95)");
-  ctx.strokeStyle=rim; ctx.lineWidth=1.5; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x-R*0.28,y-R*0.32,R*0.20,0,7);
-  ctx.fillStyle="rgba(232,240,255,.5)"; ctx.fill();
+  const a=P(T.from[0],T.from[1]), r=cometR(), c=P(deckPos[0],deckPos[1]);
+  const away=(p,d)=>{ const x=p[0]-c[0],y=(p[1]-c[1])/TILT,L=len(x,y)||1; return [p[0]+x/L*d,p[1]+y/L*d*.8]; };
+  comet(a[0],a[1],r*.92,.45);
+  ctx.beginPath(); ctx.arc(a[0],a[1],r*1.5,0,7); ctx.strokeStyle=`rgb(${ROSE})`; ctx.lineWidth=3; ctx.stroke();
+  const say=(txt,p,col,d)=>{ const q=away(p,d); ctx.font=FONT(16); const w=ctx.measureText(txt).width/2+10; word(txt,Math.max(w,Math.min(W-w,q[0])),q[1],16,col); };
+  if(g){
+    const b=P(g.at[0],g.at[1]);
+    ctx.beginPath(); ctx.arc(b[0],b[1],r*1.25,0,7); ctx.fillStyle=`rgba(${GO},.25)`; ctx.fill(); ctx.strokeStyle=`rgb(${GO})`; ctx.lineWidth=4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(b[0],b[1],4,0,7); ctx.fillStyle="#fff"; ctx.fill();
+    const close=len(a[0]-b[0],a[1]-b[1])<70;
+    say("let go here",b,`rgb(${GO})`,close?r*3.3:r*3); say("you",a,"#FFC79A",close?-r*2.9:r*2.8);
+  } else say("you",a,"#FFC79A",r*2.8);
+}
+
+/* sparks and rings: the only loose particles in the game */
+function spark(x,y,n,col,v){ for(let i=0;i<n&&fx.length<140;i++){ const a=Math.random()*6.28, s=v*(.35+Math.random()); fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:.35+Math.random()*.5,col,r:1.2+Math.random()*2}); } }
+function ringOut(x,y,col,r,life){ fx.push({ring:1,x,y,col,r,t:0,life:life||.7}); }
+function stepFx(dt){ for(const f of fx) f.t+=dt; fx=fx.filter(f=>f.t<f.life); if(slip) slip.t+=dt; if(phase==="done") doneT+=dt; }
+function drawFx(){
+  ctx.save(); ctx.globalCompositeOperation="lighter";
+  for(const f of fx){
+    const u=f.t/f.life;
+    if(f.ring){ ctx.save(); flat(f.x,f.y); ctx.beginPath(); ctx.arc(0,0,f.r*(.3+1.1*Math.sqrt(u)),0,7); ctx.strokeStyle=`rgba(${f.col},${(1-u)*.9})`; ctx.lineWidth=1+9*(1-u); ctx.stroke(); ctx.restore(); continue; }
+    const p=P(f.x,f.y), x=p[0]+f.vx*f.t, y=p[1]+f.vy*f.t*.8;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-f.vx*.05*(1-u),y-f.vy*.04*(1-u)); ctx.strokeStyle=`rgba(${f.col},${1-u})`; ctx.lineWidth=f.r*(1-u*.6)*1.4; ctx.lineCap="round"; ctx.stroke();
+  }
   ctx.restore();
 }
 /* At t=0.5 the entire system is sitting on the horizon. Light it up. */
 function drawHorizonFlash(){
-  const e=Math.min(1,inverting.t);
-  let peak=1-Math.abs(e-0.5)*2;
+  let peak=1-Math.abs(Math.min(1,inverting.t)-0.5)*2;
   if(!opt.motion) peak*=0.35;          // the collapse still reads, it stops flashing
   if(peak<=0.02) return;
-  const [hx,hy]=inverting.hc, R=inverting.R;
-  ctx.beginPath(); ctx.arc(hx,hy,R,0,7);
-  ctx.strokeStyle=`rgba(255,255,255,${0.85*peak*peak})`;
-  ctx.lineWidth=1.5+16*peak*peak; ctx.stroke();
-  ctx.beginPath(); ctx.arc(hx,hy,R,0,7);
-  ctx.strokeStyle=`rgba(190,150,255,${0.5*peak})`;
-  ctx.lineWidth=2+44*peak*peak; ctx.stroke();
-  for(let i=0;i<3;i++){
-    ctx.beginPath(); ctx.arc(hx,hy,R*(1+(i+1)*0.10*peak),0,7);
-    ctx.strokeStyle=`rgba(255,255,255,${0.16*peak})`; ctx.lineWidth=1; ctx.stroke();
-  }
+  const R=inverting.R;
+  ctx.save(); flat(inverting.hc[0],inverting.hc[1]); ctx.globalCompositeOperation="lighter";
+  const ring=(r,c,w)=>{ ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.strokeStyle=c; ctx.lineWidth=w; ctx.stroke(); };
+  ring(R,`rgba(${VIOLET},${0.5*peak})`,2+34*peak*peak); ring(R,`rgba(255,255,255,${0.85*peak*peak})`,1.5+12*peak*peak);
+  for(let i=1;i<4;i++) ring(R*(1+i*0.10*peak),`rgba(255,255,255,${0.16*peak})`,1.4);
+  ctx.restore();
 }
-/* Everything worth knowing that is currently off the edge of the frame.
-   Holding the deck close enough to aim on means most of the system is out of
-   shot, so the edge has to carry it: which way each body lies, how far away it
-   is, and where the predicted shot leaves the screen.                      */
-function chevronColour(b){
-  if(!active(b)) return "rgba(150,162,178,.85)";
-  return b.hole?"#9B5CFF":isTarget(b)?"#79D0E6":"#E0517B";
-}
-/* Where the readout panel sits, so nothing else is drawn under it. */
-function panelRect(){
-  if(phase!=="spin"||!ball||first) return null;
-  // narrower on a small screen, where a fixed 162px panel is half the width
-  const narrow=W<360, pw=narrow?132:162, ph=narrow?66:74;
-  return {x:W-10-pw, y:hudTop+6, w:pw, h:ph, narrow:narrow};
-}
+/* a world that is off the edge of the picture gets an arrow and its name, and so
+   does the place the comet would come back out of a hole */
 function drawChevrons(){
-  if((phase==="build"&&!newHand)||!sys.length) return;
-  const s=camScale(), o=camOrigin();
-  const m=20, x0=m, x1=W-m, y0=hudTop+m, y1=Math.max(y0+40,H-hudBot-m);
-  const cx=(x0+x1)/2, cy=(y0+y1)/2;
-  const from=ball?[ball.x,ball.y]:[deckPos[0],deckPos[1]];
-  const inView=(px,py,pad)=> px>x0-pad&&px<x1+pad&&py>y0-pad&&py<y1+pad;
-  const marks=[];
-  for(const b of bodies()){
-    if(phase==="build"&&!isTarget(b)) continue;          // while building, only where you are going
-    const sh=shown(b);
-    const px=o[0]+sh[0]*s, py=o[1]+sh[1]*s;
-    if(inView(px,py,b.r*sh[2]*s)) continue;              // already on screen
-    marks.push({px,py,label:b.n,dist:len(b.x-from[0],b.y-from[1]),
-                col:chevronColour(b),faint:!active(b),edge:null,yields:false});
-  }
+  if(phase==="build"){ for(const t of trackEnds){ const e=t[0]&&t[0][t[0].length-1]; if(!e||(first&&!parts.length)) continue; const p=onDeck(e[0],e[1]), h=onDeck(0,0), dx=p[0]-h[0], dy=(p[1]-h[1])/TILT, L=len(dx,dy)||1; word(t[1],Math.max(34,Math.min(W-34,p[0]+dx/L*30)),Math.min(H-hudBot-10,p[1]+dy/L*20+(dy<0?-4:4)),14,t[2]); } }
+  if(!sys.length||phase==="done"||phase==="invert") return;
+  const m=18, x0=m, x1=W-m, y0=W>H?26:hudTop+m, y1=Math.max(y0+40,H-hudBot-m), cx=(x0+x1)/2, cy=(y0+y1)/2;
+  const inView=(p,pad)=>p[0]>x0-pad&&p[0]<x1+pad&&p[1]>y0-pad&&p[1]<y1+pad, marks=[];
+  for(const b of bodies()){ const q=shown(b), p=P(q[0],q[1]); if(!inView(p,b.r*q[2]*V.s*.8)) marks.push([p,b.n,b.hole?"#B48CFF":isTarget(b)?"#CDEEF7":"#FFB596"]); }
   if(phase==="spin"){
     const pr=cachedPredict();
-    if(pr&&pr.path.length>1){
-      // Anchor this one where the drawn line actually leaves the frame, so the
-      // marker reads as the same shot continuing rather than a separate thing.
-      let edge=null;
-      for(let i=1;i<pr.path.length;i++){
-        const px=o[0]+pr.path[i][0]*s, py=o[1]+pr.path[i][1]*s;
-        if(!inView(px,py,0)){ edge=[px,py]; break; }
-      }
-      const e=pr.path[pr.path.length-1];
-      const v=verdict(pr);
-      /* On a shot that falls in, the edge carries the useful half. The panel
-         already says "falls in", so repeating it here spends the one marker
-         the player gets on something they have been told; the bearing the ball
-         RE-EMERGES at is the thing they can aim and cannot otherwise see,
-         because while you are aiming the camera is on the deck and the horizon
-         ring is off the top of the frame. */
-      const E = v.key==="invert" ? entryBearing(e) : null;
-      const wx = E ? E.x : e[0], wy = E ? E.y : e[1];
-      const px=o[0]+wx*s, py=o[1]+wy*s;
-      if(!inView(px,py,0)){
-        /* `yields` is why this marker exists at all. The ordinary shot marker
-           steps aside when its label collides, because the panel already says
-           "falls in" in words. The entry bearing is not in the panel and is
-           not anywhere else, so it must not yield: on Inside out the Maw and
-           Lior markers take the same edge and the shot marker was dropped on
-           EVERY frame, which is how a mark can be drawn correctly and still
-           never once be seen. */
-        marks.push({px,py,dist:null,faint:false,edge:E?null:edge,yields:!E,
-          label: E ? "comes back out" : (v.key==="miss"||v.key==="none" ? "shot" : v.text),
-          col:   v.key==="miss"||v.key==="none" ? "rgba(121,208,230,.75)" : v.col});
-      }
-    }
+    if(pr&&pr.outcome==="invert"){ const E=entryBearing(pr.path[pr.path.length-1]);
+      if(E){ const p=P(E.x,E.y); if(!(p[0]>14&&p[0]<W-14&&p[1]>hudTop&&p[1]<H-hudBot)) marks.unshift([p,"comes back out","#B48CFF"]); } }
   }
-  if(!marks.length) return;
-  ctx.font="600 11px ui-sans-serif, system-ui, sans-serif";
-  const panel=panelRect(), placed=[];
-  for(const mk of marks){
-    let dx=mk.px-cx, dy=mk.py-cy;
-    const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L;
-    let ex,ey;
-    if(mk.edge){ ex=Math.max(x0,Math.min(x1,mk.edge[0])); ey=Math.max(y0,Math.min(y1,mk.edge[1])); }
-    else {
-      const tx = dx>0 ? (x1-cx)/dx : dx<0 ? (x0-cx)/dx : Infinity;
-      const ty = dy>0 ? (y1-cy)/dy : dy<0 ? (y0-cy)/dy : Infinity;
-      const t=Math.min(tx,ty); ex=cx+dx*t; ey=cy+dy*t;
-    }
-    const text=mk.dist!=null?`${mk.label} ${Math.round(mk.dist)}`:mk.label;
-    const tw=ctx.measureText(text).width;
-    const align = dx> 0.4?"right": dx<-0.4?"left":"center";
-    let lx=ex-dx*15, ly=ey-dy*15;
-    // Keep clear of the readout panel. Slide sideways first, because a marker
-    // that stays on the edge still reads as a direction; only drop below the
-    // panel if there is no room, and move the arrow with its label so the two
-    // never come apart.
-    if(panel){
-      const boxL=()=> align==="right"?lx-tw:align==="left"?lx:lx-tw/2;
-      const hits=()=> boxL()<panel.x+panel.w+6 && boxL()+tw>panel.x-6
-                   && ly<panel.y+panel.h+12 && ly>panel.y-16;
-      if(hits()){
-        const shift=boxL()+tw-(panel.x-8);
-        if(boxL()-shift>=x0){ ex-=shift; lx-=shift; }
-        else { const d2=panel.y+panel.h+20-ey; ex+=0; ey+=d2; ly+=d2; }
-      }
-    }
-    /* Two markers pointing much the same way print their labels on top of each
-       other and the result is unreadable, so collisions are resolved between
-       the label BOXES rather than between the arrow tips: two arrows 50px
-       apart still overlap if their labels are 90px wide. The shot marker
-       yields, because the panel already states the shot in words. */
-    const base = dy>0.5?"bottom": dy<-0.5?"top":"middle";
-    const boxOf=(x,y)=>[ align==="right"?x-tw:align==="left"?x:x-tw/2,
-                         base==="bottom"?y-13: base==="top"?y-1: y-7, tw+8, 15 ];
-    const hits=(r)=>placed.some(p=>!(r[0]+r[2]<p[0]||p[0]+p[2]<r[0]||r[1]+r[3]<p[1]||p[1]+p[3]<r[1]));
-    let box=boxOf(lx,ly), tries=0;
-    while(hits(box) && tries<3){
-      if(mk.yields){ box=null; break; }            // the plain shot marker gives way
-      ey+=18; ly+=18; box=boxOf(lx,ly); tries++;
-    }
-    if(!box || hits(box)) continue;
-    placed.push(box);
-    ctx.save();
-    ctx.globalAlpha=mk.faint?0.55:1;
-    ctx.translate(ex,ey); ctx.rotate(Math.atan2(dy,dx));
-    ctx.beginPath(); ctx.moveTo(7,0); ctx.lineTo(-5,5.5); ctx.lineTo(-5,-5.5); ctx.closePath();
-    ctx.fillStyle=mk.col; ctx.fill();
-    ctx.restore();
-    ctx.textAlign=align; ctx.textBaseline=base;
-    ctx.fillStyle="rgba(10,15,22,.72)"; ctx.fillRect(box[0]-4,box[1],box[2],box[3]);
-    ctx.globalAlpha=mk.faint?0.7:1; ctx.fillStyle=mk.col;
-    ctx.fillText(text,lx,ly);
-    ctx.globalAlpha=1;
+  const put=[];
+  for(const k of marks){
+    let dx=k[0][0]-cx, dy=k[0][1]-cy; const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L;
+    const t=Math.min(dx?((dx>0?x1:x0)-cx)/dx:1e9,dy?((dy>0?y1:y0)-cy)/dy:1e9);
+    const ex=cx+dx*t; let ey=cy+dy*t; while(put.some(q=>Math.abs(q[1]-ey)<22&&Math.abs(q[0]-ex)<150)) ey+=24;
+    if(ey<hudTop+12&&(ex<270||ex>W-340)) ey=hudTop+12;         // sideways the header leaves the middle of the top free
+    put.push([ex,ey]);
+    ctx.save(); ctx.translate(ex,ey); ctx.rotate(Math.atan2(dy,dx)); ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(-6,8); ctx.lineTo(-6,-8); ctx.closePath(); ctx.fillStyle=k[2]; ctx.fill(); ctx.restore();
+    const al=dx>.35?"right":dx<-.35?"left":"center"; word(k[1],ex-dx*17,ey-(al==="center"?dy*18:0),14.5,k[2],al);
   }
-  ctx.textAlign="left"; ctx.textBaseline="alphabetic";
 }
 /* What this shot actually does, in the player's terms. Landing is not the
-   same as clearing: the readout said "lands" and the Launch button went green
-   on shots that settle as "Landed, but short", because the prediction knows
-   about bodies and nothing about gates. A shot that cannot clear the level
-   should not be painted like the good outcome. */
+   same as clearing: a shot that cannot clear the level should not be painted
+   like the good outcome. */
 function verdict(pr){
-  if(!pr) return {key:"none", text:"", col:"#7C8B9B"};
-  if(pr.outcome==="crash")  return {key:"crash", text:"crashes",  col:"#E0517B"};
-  if(pr.outcome==="invert") return {key:"invert",text:"falls in", col:"#B48CFF"};
+  if(!pr) return {key:"none", text:""};
+  if(pr.outcome==="crash")  return {key:"crash", text:"it would crash"};
+  if(pr.outcome==="invert") return {key:"invert",text:"it would fall in"};
   if(pr.outcome==="land"){
     const left=gatesHit.filter(g=>!g).length;
-    if(!left) return {key:"clears", text:"clears", col:"#6FCF97"};
-    return {key:"short", col:"#F2A93B",
-            text: left===1 ? "lands, gate left" : `lands, ${left} gates left`};
+    if(!left) return {key:"clears", text:"clears"};
+    return {key:"short", text: left===1 ? "cross the gate first" : "cross the gates first"};
   }
-  return {key:"miss", col:"#7C8B9B",
-          text: isFinite(pr.closest)?Math.round(pr.closest)+" off":"misses"};
-}
-function drawOverlay(){
-  drawChevrons();
-  if(phase!=="spin"||!ball||first) return;               // the first flight reads the line, not numbers
-  // Anchored under the top strip rather than at a fraction of screen height,
-  // so it cannot slide into the criteria chips on a short screen, and backed
-  // so it stays readable over the starfield at any framing.
-  const R=panelRect(), px=R.x+R.w, py=R.y;
-  ctx.fillStyle="rgba(10,15,22,.66)"; ctx.fillRect(R.x,R.y,R.w,R.h);
-  ctx.strokeStyle="rgba(58,74,92,.55)"; ctx.lineWidth=1;
-  ctx.strokeRect(R.x+0.5,R.y+0.5,R.w-1,R.h-1);
-  const gap=R.narrow?14:15, y1=py+(R.narrow?17:19);
-  ctx.font=`500 ${R.narrow?10.5:11}px ui-sans-serif, system-ui, sans-serif`;
-  ctx.fillStyle="#7C8B9B"; ctx.textAlign="right";
-  ctx.fillText(`distance ${Math.round(len(ball.x,ball.y))} / ${DECK_R}`,px-9,y1);
-  ctx.fillText(`speed ${Math.round(len(ball.vx,ball.vy))}`,px-9,y1+gap);
-  ctx.fillText(`${(RUN_LIMIT-runT).toFixed(1)}s`,px-9,y1+gap*2);
-  const pr=cachedPredict();
-  if(pr){
-    /* the one line that must never be clipped: "release now: lands, gate left" ran
-       out of the panel, so it is short, and a long one is set a little smaller */
-    const v=verdict(pr), say="now: "+v.text, room=R.w-18;
-    const font=n=>{ ctx.font=`600 ${n}px ui-sans-serif, system-ui, sans-serif`; };
-    const size=R.narrow?12:13; font(size);
-    const wide=ctx.measureText(say).width;
-    if(wide>room) font(size*room/wide);
-    ctx.fillStyle=v.col;
-    ctx.fillText(say,px-9,R.narrow?py+R.h-8:py+67);
-  }
-  ctx.textAlign="left";
+  return {key:"miss", text:"not yet"};
 }
 
 /* ---------------- HUD ---------------- */
 function refreshHUD(){
   const imb=imbalance(), bad=imb>lv.tol&&!lv.sandbox;
   $("bubble").style.left=(50+Math.min(1,imb/0.7)*46)+"%";
-  $("bubble").style.background=bad?"#E0517B":"#79D0E6";
-  $("balval").textContent=imb<0.02?"centred":imb.toFixed(2);
-  $("balval").style.color=bad?"#E0517B":"#D8E2EC";
-  $("toltol").style.left="50%"; $("toltol").style.width=Math.min(1,lv.tol/0.7)*46+"%";
+  $("balgauge").classList.toggle("bad",bad);
+  $("balval").textContent=bad?"will shake":imb<0.02?"level":imb<lv.tol*.6?"steady":"leaning";
+  $("toltol").style.width=Math.min(1,lv.tol/0.7)*92+"%";
   const bare=newHand&&!parts.length;                     // nothing placed: nothing to count or balance
   document.body.classList.toggle("bare",bare);
   syncPalette();
-  const chips=bare?[]:[{t:`${parts.length} / ${lv.budget} parts`,ok:parts.length<=lv.budget,bad:parts.length>lv.budget}];
-  if(!lv.sandbox&&!bare) chips.push({t:`balance under ${lv.tol.toFixed(2)}`,ok:!bad,bad});
-  lv.gates.forEach((g,i)=>chips.push({t:`gate ${i+1}`,ok:gatesHit[i],bad:false}));
-  const tb=targetBody();
-  chips.push({t:`land on ${tb.n}`,ok:false,bad:false});
-  $("crit").innerHTML=chips.map(c=>`<div class="chip ${c.bad?'bad':c.ok?'met':''}"><i class="dot"></i>${c.t}</div>`).join("");
+  const tb=targetBody(), chips=lv.gates.map((g,i)=>`<div class="chip ${gatesHit[i]?"met":""}"><i class="ring"></i>${lv.gates.length>1?(i?"second gate":"first gate"):"gate"}</div>`);
+  chips.push(`<div class="chip goal">${lv.gates.length?"then land":"Land"} on ${tb.n}</div>`);
+  if(!bare&&phase==="build") chips.push(`<div class="chip ${parts.length>lv.budget?"bad":""}">parts<span class="pips">${Array.from({length:lv.budget},(_,i)=>`<i${i<parts.length?' class="on"':""}></i>`).join("")}</span></div>`);
+  $("crit").innerHTML=chips.join("");
   $("spinbtn").textContent=(!lv.sandbox&&bad)?"Spin up anyway":"Spin up";
-  if(newHand) measureHUD();                              // the strip grows and shrinks with the parts
+  measureHUD();
 }
 
 /* ---------------- loop ---------------- */
-let paused=false;
+let paused=false, frameMs=null, tapAt=-1e9;
 function frame(ts){
   requestAnimationFrame(frame);
+  if(frameMs) frameMs(ts);
   // tabbed away: hold everything still and forget the clock, so coming back
   // does not hand the simulation a lump of elapsed time to chew through
   if(paused){ last=0; return; }
   if(!last) last=ts;
+  lateWatch(ts-last);
   const dtms=Math.min(64,ts-last); last=ts;
   const dt=dtms/1000;
   acc+=dt*spinPace();
   let guard=0;
   while(acc>=DT&&guard++<400){ step(); acc-=DT; }
   if(shakeT>0) shakeT=Math.max(0,shakeT-dt);
+  stepFx(dt);
   sfx.deck(deck.omega, ball?len(ball.vx,ball.vy):0, phase==="spin");
   if(phase==="spin"){
-    $("thfill").style.height=(throttle*100)+"%";
-    $("rpm").textContent=Math.round(deck.omega*9.549)+" rpm";
-    $("throttle").classList.toggle("hot",throttle>0.05);
-    const pr=cachedPredict();
-    const v=verdict(pr);
-    $("release").classList.toggle("lands",v.key==="clears");
-    const easy=first||!!lv.linger, go=v.key==="clears";
-    $("throttle").classList.toggle("go",!!lv.linger&&holding&&go);
-    $("thlab").textContent=holding?(!lv.linger?"Let go to launch":go?"Let go now":"Keep holding"):first?"Hold to go faster":"Hold to spin up";
-    $("relsub").textContent = easy ? (go?`it will reach ${targetBody().n}`:"not yet")
-      : v.key==="none"||v.key==="miss" ? "or just let go" : v.text;
+    const pr=cachedPredict(), v=verdict(pr), go=v.key==="clears";
+    logSpin(go?pr.path:null);
+    if(go&&!greenAt){ greenAt=1; sfx.lock(); buzz(12); } else if(!go) greenAt=0;
+    $("thfill").style.width=Math.round(Math.max(0,Math.min(1,(deck.omega-OM_IDLE*.9)/(OMEGA_MAX-OM_IDLE*.9)))*100)+"%";
+    const two=!!opt.launch, hot=rideT>RIDE_MAX*.45, open=gatesHit.every(Boolean), tapped=performance.now()-tapAt<2600;
+    $("throttle").classList.toggle("hot",throttle>0.5&&!go);
+    $("release").classList.toggle("lands",go);
+    $("throttle").classList.toggle("go",!two&&holding&&go);
+    // one button, and it always says the one thing to do with it now
+    $("thlab").textContent=!holding?"Hold to spin up":hot?"Let go":two?"Speeding up":go?"Let go now":v.key==="invert"&&open?"Let go to launch":"Keep holding";
+    $("thsub").textContent=two?"":!holding?"let go to launch":go?`it will reach ${targetBody().n}`:hot?"before it slides off":v.key==="invert"&&!lv.sandbox?(open?"it goes through the hole":"cross the gate first"):v.text;
+    $("relsub").textContent=go?`it will reach ${targetBody().n}`:v.text;
     const g=gatesHit.filter(Boolean).length;
     if(g!==frame._g){ frame._g=g; refreshHUD(); }
     if(!first) coachTick(dt,pr);
-    const say=first?"Launch when the line is green."
-      :lv.linger&&go?"Let go now."
-      :coachAt?COACH[coachAt]
-      :lv.linger?"Hold, and let go when the line is green.":"Hold to push the ball outward. Let go and it flies.";
+    const say=hot?"It is climbing the rim. Let go before it slides off."
+      :runT>RUN_LIMIT-8?"The comet is burning away. Launch it."
+      :tapped?"Keep your finger down. The deck spins up while you hold."
+      :go&&(two||holding)?"The line is green."
+      :coachAt?(two&&COACH_TWO[coachAt])||COACH[coachAt]
+      :lv.bodies.some(b=>b.hole)&&!lv.sandbox?(two?"Hold to push the comet outward. Launch, and it flies.":"Hold to push the comet outward. Let go and it flies.")
+      :two?"Hold, and launch when the line is green.":"Hold, and let go when the line is green.";
     const sh=$("spinhint");
-    if(sh._say!==say){ sh._say=say; sh.textContent=say; sh.classList.toggle("coach",!!coachAt||(!!lv.linger&&go)); }
+    if(sh._say!==say){ sh._say=say; sh.textContent=say; sh.classList.toggle("coach",tapped||!!coachAt||go); }
   }
+  if((phase==="flight"||phase==="done")&&tell) tellTick(3);
   if(phase==="build"){
     coachTick(dt,null);
     const say=coachAt?COACH[coachAt]:buildNote();
     const bh=$("buildhint");
-    if(bh._say!==say){ bh._say=say; bh.textContent=say; bh.classList.toggle("coach",!!coachAt); }
+    if(bh._say!==say){ bh._say=say; bh.textContent=say; bh.classList.toggle("coach",!!coachAt); measureHUD(); }
   }
   camUpdate(dt);
   draw();
 }
 
-/* ---------------- boot ---------------- */
 function resize(){
   DPR=Math.min(2,window.devicePixelRatio||1);
   // Measure the VISUAL viewport. The layout viewport does not shrink when the
@@ -2254,27 +2233,31 @@ function resize(){
   cv.style.width=W+"px"; cv.style.height=H+"px";
   cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
   measureHUD();
+  fetchWorlds();               // so no system ever opens on a bare sky
   camReady=false;              // reframe cleanly rather than lerping from a stale size
-  deckCv=null;                 // the cached deck face is sized from DPR
   makeStars();
 }
 let paletteKey="";
+const toolName=t=>t==="erase"?"Erase":PARTS[t].label;
+const toolBlurb=t=>t==="erase"?"tap a part":PARTS[t].blurb;
 function syncPalette(){
   const open=toolsOpen(), n=open.length, fresh=newHand&&lvIndex>0&&lvIndex===unlockedThrough()?PART_ORDER[lvIndex]:"";
   const key=open.join()+fresh+first;
   if(key===paletteKey) return;
   paletteKey=key;
   if(!open.includes(tool)) tool=open[0];
-  $("palette").innerHTML=open.map(t=>t==="erase"
-    ? `<button class="tool" data-t="erase"><b>Erase</b><span>tap part</span></button>`
-    : `<button class="tool" data-t="${t}"><b>${PARTS[t].label}${t===fresh?'<i class="nw">new</i>':""}</b><span>${PARTS[t].blurb}</span></button>`).join("")
+  $("palette").innerHTML=open.map(t=>
+      `<button class="tool" data-t="${t}"><i class="pic ${t}"></i><b>${toolName(t)}</b><span>${toolBlurb(t)}</span>${t===fresh?'<i class="nw">new</i>':""}</button>`).join("")
     +(first&&n===1?`<div class="tapme">Tap Spin up<i></i></div>`:"");
   // one to three tools keep the size they will have later, four share a row
-  $("palette").style.gridTemplateColumns = n<4?"repeat(3,1fr)":n===4?"repeat(4,1fr)":"";
+  $("palette").style.gridTemplateColumns = n<4?"repeat(3,1fr)":n<6?`repeat(${n},1fr)`:"";
   [...document.querySelectorAll(".tool")].forEach(b=>{ b.onclick=()=>{tool=b.dataset.t;syncTools();sfx.click(true);}; });
   syncTools();
 }
-function syncTools(){ [...document.querySelectorAll(".tool")].forEach(b=>b.classList.toggle("on",b.dataset.t===tool)); }
+function syncTools(){
+  [...document.querySelectorAll(".tool")].forEach(b=>b.classList.toggle("on",b.dataset.t===tool));
+  $("toolsay").textContent=first?"":tool==="erase"?"Tap a part to take it off.":`${PARTS[tool].label}: ${PARTS[tool].say} Tap the deck to place it.`;
+}
 
 function init(){
   /* The manifest is attached only when the game is actually served. A manifest
@@ -2305,15 +2288,21 @@ function init(){
   cv.addEventListener("pointerup",onUp);
   cv.addEventListener("pointercancel",onUp);
   const th=$("throttle");
-  th.addEventListener("pointerdown",e=>{e.preventDefault();holding=true;});
+  let downAt=0;
+  th.addEventListener("pointerdown",e=>{e.preventDefault();holding=true;downAt=performance.now();tapAt=-1e9;});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>
     th.addEventListener(ev,e=>{
       e.preventDefault();
-      if(holding && phase==="spin"){ holding=false; doRelease("player"); }
-      else holding=false;
+      const was=holding; holding=false;
+      if(!was||phase!=="spin"||opt.launch) return;                 // with the second button, lifting only eases off
+      const v=verdict(cachedPredict()).key;
+      // a quick tap by somebody who has not found the hold yet must not throw the comet away
+      if(performance.now()-downAt<220&&v!=="clears"&&(v!=="invert"||lv.sandbox)){ tapAt=performance.now(); return; }
+      doRelease("player");
     }));
   $("release").addEventListener("pointerdown",e=>{e.preventDefault();doRelease("player");});
   $("spinbtn").onclick=()=>{ sfx.boot(); startSpin(); };
+  ["nextbtn","retrybtn"].forEach(i=>$(i).addEventListener("click",()=>sfx.click(true)));
   $("clearbtn").onclick=()=>{parts=[];ghost=null;ghostIdle=null;refreshHUD();sfx.click(false);};
   $("retrybtn").onclick=backToBuild;
   $("abortbtn").onclick=()=>{ if(performance.now()-uiShownAt<500) return; backToBuild(); };
