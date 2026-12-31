@@ -9,17 +9,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sky Wolf Studio">
 <meta property="og:title" content="Shell Shuffle">
-<meta property="og:description" content="Watch the cups. Find the ball. Build your streak. A daily shell game with 100+ collectibles.">
+<meta property="og:description" content="Watch the cups. Find the ball. Build your streak. A daily cups and ball puzzle with 100+ collectibles.">
 <meta property="og:url" content="https://lucidwinds.com/satellites/shell-shuffle/">
 <meta property="og:image" content="https://lucidwinds.com/satellites/shell-shuffle/og/card-s1.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Shell Shuffle">
-<meta name="twitter:description" content="Watch the cups. Find the ball. Build your streak. A daily shell game with 100+ collectibles.">
+<meta name="twitter:description" content="Watch the cups. Find the ball. Build your streak. A daily cups and ball puzzle with 100+ collectibles.">
 <meta name="twitter:image" content="https://lucidwinds.com/satellites/shell-shuffle/og/card-s1.jpg">
 
-<meta name="description" content="Watch the cups. Find the ball. Build your streak. A daily shell game with 100+ collectibles." />
+<meta name="description" content="Watch the cups. Find the ball. Build your streak. A daily cups and ball puzzle with 100+ collectibles." />
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#241634" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -36,9 +36,10 @@
   if(window.Sunbeam) Sunbeam.init({ gameId: "shell-shuffle" }).catch(function(){ /* network blocked — earn calls will degrade silently */ });
 </script>
 <script src="/pass-mark.js?v=1" async></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  @font-face{ font-family:'Fredoka'; src:url('fonts/fredoka-latin.woff2') format('woff2'); font-weight:300 700; font-display:swap; }
+  @font-face{ font-family:'Nunito'; src:url('fonts/nunito-latin.woff2') format('woff2'); font-weight:200 1000; font-display:swap; }
+</style>
 <style>
   :root{
     --bg0:#140f1f; --bg1:#241634; --bg2:#3a1a3f;
@@ -52,7 +53,7 @@
     font-family:'Nunito',sans-serif;
     color:var(--cream);
     background:
-      var(--plate, linear-gradient(transparent,transparent)) center 70%/cover no-repeat,
+      var(--plate, var(--plate-up, linear-gradient(transparent,transparent))) center var(--platey,44.5%)/cover no-repeat,
       radial-gradient(120% 80% at 50% -10%, rgba(255,206,140,.16), transparent 55%),
       radial-gradient(90% 60% at 50% 115%, rgba(120,40,120,.35), transparent 60%),
       linear-gradient(160deg, var(--bg0), var(--bg1) 55%, var(--bg2));
@@ -88,19 +89,21 @@
     background:linear-gradient(180deg,#fff,var(--gold) 130%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
     filter:drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
-  header p{ margin:4px 0 0; color:var(--muted); font-size:13px; font-weight:700; }
+  header p{ margin:6px 0 0; color:var(--cream); font-size:17px; font-weight:700; text-shadow:0 2px 6px rgba(8,3,12,.9); }
 
   /* Status */
-  .status{ text-align:center; font-family:'Fredoka',sans-serif; font-size:19px; font-weight:600;
-    min-height:26px; margin:10px 0 2px; transition:color .2s; }
-  .status.win{ color:var(--good); } .status.lose{ color:var(--bad); }
-  .streak{ text-align:center; height:18px; font-size:13px; font-weight:800; color:#ffb24d; }
+  .status{ text-align:center; font-family:'Fredoka',sans-serif; font-size:min(23px,5.6vw); font-weight:600; line-height:27px;
+    min-height:27px; margin:16px -6px 4px; position:relative; z-index:9; text-shadow:0 2px 6px rgba(8,3,12,.9); }
+  .status.win{ color:#ffd876; font-size:min(28px,6.8vw); } .status.lose{ color:#ffc9b0; }
+  .streak{ height:26px; display:flex; align-items:center; justify-content:center; gap:3px; position:relative; z-index:9;
+    font-family:'Fredoka',sans-serif; font-size:16px; font-weight:600; color:#ffc46b; text-shadow:0 2px 5px rgba(8,3,12,.9); }
+  .streak img{ width:22px; height:22px; } .streak b{ margin-left:6px; font-weight:600; }
 
   /* Playfield */
   .stage{ position:relative; flex:1 1 auto; display:flex; align-items:flex-end; justify-content:center; }
   /* her mat under the cup row, its middle on the cups' feet (8 px over the stage's bottom); the lamp's glow over the cups */
-  .table{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(8px - min(92vw, 440px) * 60 / 420);
-    width:min(92vw, 440px); aspect-ratio:420/120; background:var(--mat, none) center/100% 100% no-repeat; z-index:-1; }
+  .table{ position:absolute; left:50%; transform:translateX(-50%); width:min(97vw, 460px); height:calc(var(--gap,136px) + var(--big,98px)*1.12); bottom:calc(8px - var(--big,98px)*.46);
+    background:var(--mat, var(--mat-up, none)) center/100% 100% no-repeat; z-index:-1; filter:drop-shadow(0 5px 7px rgba(20,6,4,.55)); }
   .app.compact .hint{ display:none; }
   .app.compact #openHelp{ margin-top:2px !important; }
   #rowSpacer{ flex:0 0 auto; height:0; }
@@ -108,39 +111,35 @@
     background:var(--glow, none) center/cover no-repeat; opacity:.22; pointer-events:none; z-index:5; }
   /* (the mat at z-index -1 paints over the body's background because html has none: keep it that way) */
   header h1{ line-height:0; }
-  .logo{ width:60%; max-width:300px; height:auto; display:inline-block; }
+  .logo{ width:74%; max-width:330px; height:auto; display:inline-block; }
   /* the logo is the opening title's: once a run has started it gives its room to the status line for the session (a miss
      that brought it back pushed the page past a short phone's screen) */
   .app.started header{ display:none; }
   .app:not(.started) #playfield{ height:min(260px, 24vh) !important; }
-  #playfield{ position:relative; width:100%; height:260px; }
-  #playfield.no-anim .cup-wrap, #playfield.no-anim .ball{ transition:none !important; }
+  #playfield{ position:relative; z-index:3; width:100%; height:260px; }   /* its own pile: a cup's place in the rows never lifts it over the words */
 
-  .cup-wrap{ position:absolute; bottom:8px; left:0; z-index:3; transition:transform var(--swap) cubic-bezier(.45,.05,.3,1); }
-  .cup-shadow{ position:absolute; left:50%; bottom:-4px; transform:translateX(-50%);
-    width:78%; height:14px; border-radius:50%; background:rgba(0,0,0,.45);
-    filter:blur(3px); transition:opacity .35s, transform .35s; z-index:1; }
-  .cup-body{ position:relative; z-index:3; transition:transform .42s cubic-bezier(.34,1.4,.5,1);
-    cursor:pointer; }
-  .cup-body.lifted{ transform:translateY(-122%) rotate(-3deg); }
+  /* every cup is posed by the one frame loop (render), never by a css transition: a pass can be paused in the middle */
+  .cup-wrap{ position:absolute; bottom:8px; left:0; z-index:3; transform-origin:50% 100%; will-change:transform; }
+  /* the shadow stays on the felt while the cup lifts: a tight one at the foot, a long soft one away from the lantern */
+  .cup-shadow{ position:absolute; left:-14%; right:-34%; bottom:-9%; height:30%; z-index:1; pointer-events:none; transform-origin:34% 60%;
+    background:radial-gradient(closest-side,rgba(10,3,8,.78),rgba(10,3,8,.5) 62%,rgba(10,3,8,0)) 9% 50%/72% 74% no-repeat,
+      radial-gradient(closest-side,rgba(10,3,8,.5),rgba(10,3,8,.26) 55%,rgba(10,3,8,0)) 100% 40%/92% 100% no-repeat; }
+  .cup-body{ position:relative; z-index:3; cursor:pointer; transform-origin:50% 100%; scale:var(--k,1); }
   .cup-sw{ height:56px; display:block; margin:2px auto 8px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.4)); }
   .cup-img{ width:100%; height:100%; display:block; pointer-events:none; transform:translateY(calc((1 - var(--foot, 1)) * 100%));
-    -webkit-user-drag:none; user-select:none; filter:drop-shadow(0 8px 9px rgba(0,0,0,.45)); }
+    -webkit-user-drag:none; user-select:none; }
   .cup-inner{ position:absolute; left:0; width:100%; bottom:calc((1 - var(--foot, 1)) * -100% - 18%); display:none; pointer-events:none; }
   .cup-body.lifted .cup-inner{ display:block; }
-  .cup-wrap.good .cup-body{ filter:drop-shadow(0 0 5px var(--good)) drop-shadow(0 0 10px var(--good)); }
-  .cup-wrap.bad .cup-body{ filter:drop-shadow(0 0 5px var(--bad)) drop-shadow(0 0 10px var(--bad)); }
   /* the reveal's marks, in cream so they never rest on hue alone: a check under the ball's cup, an empty ring under a wrong tap */
   .cup-mark{ position:absolute; left:50%; bottom:-18px; transform:translateX(-50%); width:24px; height:24px; border-radius:50%;
     z-index:4; display:none; pointer-events:none; box-sizing:border-box; }
-  .cup-mark.ok{ display:flex; align-items:center; justify-content:center; background:var(--cream); color:#2a1b10; font:800 15px/1 system-ui,sans-serif; }
+  .cup-mark.ok{ display:flex; align-items:center; justify-content:center; background:var(--cream); color:#2a1b10; font-size:0; }
+  .cup-mark.ok::after{ content:''; width:6px; height:11px; margin-top:-3px; border:solid #2a1b10; border-width:0 3.5px 3.5px 0; transform:rotate(45deg); }
   .cup-mark.ring{ display:block; border:3px solid var(--cream); }
   .cup-wrap[role="button"]:focus-visible .cup-body{ outline:3px solid var(--cream); outline-offset:4px; border-radius:12px; }
 
   .ball{ position:absolute; bottom:14px; left:0; border-radius:50%; z-index:1;
-    visibility:hidden;
-    transition:transform var(--swap) cubic-bezier(.45,.05,.3,1);
-    box-shadow:0 6px 10px rgba(0,0,0,.45); overflow:hidden; }
+    visibility:hidden; box-shadow:0 5px 7px rgba(8,2,6,.55); overflow:hidden; }
   .ball.show{ visibility:visible; }
   .ball.egg, .swatch.egg{ border-radius:0 !important; overflow:visible !important; box-shadow:none !important; background-color:transparent !important; }
   .ball .shine{ position:absolute; left:22%; top:16%; width:34%; height:30%; border-radius:50%;
@@ -151,7 +150,7 @@
     font-size:60%; }
 
   /* Action button */
-  .actions{ display:flex; justify-content:center; margin-top:6px; min-height:56px; }
+  .actions{ display:flex; justify-content:center; margin-top:46px; min-height:56px; position:relative; z-index:7; }
   .btn{ font-family:'Fredoka',sans-serif; font-weight:700; font-size:19px; border:none;
     color:#3a230a; padding:14px 34px; border-radius:16px; cursor:pointer;
     background:linear-gradient(180deg,#ffe08a,var(--gold) 60%, var(--gold-deep));
@@ -159,10 +158,10 @@
   .btn:active{ transform:translateY(4px); box-shadow:0 1px 0 #a9740f, 0 4px 8px rgba(0,0,0,.35); }
   .btn.hidden{ display:none; }
 
-  .pausebtn{ position:absolute; top:4px; right:2px; z-index:6; width:48px; height:48px; border-radius:13px;
-    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); color:var(--cream);
-    font-size:13px; letter-spacing:1px; cursor:pointer; display:none; }
-  .pausebtn.show{ display:block; }
+  .pausebtn{ position:absolute; top:76px; right:12px; z-index:9; width:48px; height:48px; border-radius:14px; padding:0;
+    background:linear-gradient(180deg,#4a2a4e,#2c1733); border:2px solid #b98a37; box-shadow:0 3px 0 #170b1b; cursor:pointer; display:none; align-items:center; justify-content:center; }
+  .pausebtn::before{ content:''; width:16px; height:18px; border:solid var(--cream); border-width:0 5px; box-sizing:border-box; border-radius:1px; }
+  .pausebtn.show{ display:flex; }
   .paused-overlay{ position:fixed; top:0; left:0; right:0; bottom:0; width:100%; height:100%; z-index:26; background:rgba(12,8,20,.74); backdrop-filter:blur(5px);
     display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
   .paused-overlay.open{ display:flex; }
@@ -219,7 +218,7 @@
   .usecustom{ margin-top:4px; width:100%; min-height:48px; font-family:'Fredoka',sans-serif; font-weight:600;
     border:none; border-radius:11px; padding:11px 0; cursor:pointer;
     background:linear-gradient(180deg,#ffe08a,var(--gold)); color:#3a230a; }
-  .hint{ text-align:center; color:var(--muted); font-size:13px; font-weight:700; margin-top:10px; }
+  .hint{ text-align:center; color:var(--cream); font-size:14px; font-weight:700; margin:10px auto 0; padding:3px 14px; width:max-content; max-width:94%; border-radius:12px; background:rgba(22,9,24,.74); }
   /* daily streak */
   .dailybtn{ position:relative; cursor:pointer; font-size:13px; }
   .dot{ display:none; width:9px; height:9px; border-radius:50%; background:#ff4d6d; margin-left:2px;
@@ -251,20 +250,44 @@
 </style>
 <style>
   /* Part 2 (plans/shell-shuffle/BUILD-PLAN-OCT25.md): the results sheet on Astra's card, the reveal frames, the painted calendar plates */
-  .results-card{ width:min(92vw,360px); aspect-ratio:540/660; margin:0 auto; background:center/100% 100% no-repeat; display:flex; flex-direction:column; align-items:center; padding:23% 9% 6%; box-sizing:border-box; color:var(--cream); }
-  .results-card h2{ font-family:'Fredoka',sans-serif; margin:0; font-size:26px; color:var(--gold); line-height:1.1; }
-  .results-card .rsub{ font-size:14px; font-weight:700; color:var(--muted); margin:2px 0 8px; }
-  .rrows{ width:100%; display:grid; gap:6px; margin-bottom:auto; }
-  .rrow{ display:flex; align-items:center; justify-content:space-between; font-size:14px; font-weight:800; padding:6px 10px; background:rgba(255,255,255,.06); border-radius:12px; }
+  /* the ending is the table itself: the lifted cup and the ball stay in view, the score hangs over them, the buttons stand under them */
+  body:has(.app.over) .lwfb-tip{ left:112px !important; right:70px !important; top:auto !important; bottom:14px !important; max-width:none; }   /* the shared button's one hint, clear of ours */
+  @media (orientation:portrait) and (max-height:660px){ body:has(.app.over) #sws-music-chip{ visibility:hidden !important; } }   /* no free corner beside the result on a short phone: it would sit on a cup */
+  /* the two buttons the whole site shares: their signs are letters a phone may not have, so this page draws them itself */
+  .lwfb-fab.lwfb-mini{ font-size:0 !important; } .lwfb-fab.lwfb-mini::before{ content:''; position:absolute; inset:9px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23f2dfb4' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 7 9.5 3.5M20 7l2.500-3.500M6.500 13 3 11M5.500 19H2M7.500 24.500 4.500 27M25.500 13 29 11M26.500 19H30M24.500 24.500l3 2.500'/%3E%3C/g%3E%3Cpath d='M10.500 10a5.500 5 0 0 1 11 0z' fill='%23f2dfb4'/%3E%3Cellipse cx='16' cy='19' rx='9.500' ry='10' fill='%23d8492f'/%3E%3Cpath d='M16 10v19' stroke='%23391014' stroke-width='1.800'/%3E%3Cg fill='%23391014'%3E%3Ccircle cx='11.500' cy='16' r='1.900'/%3E%3Ccircle cx='20.500' cy='16' r='1.900'/%3E%3Ccircle cx='11.800' cy='22.500' r='1.900'/%3E%3Ccircle cx='20.200' cy='22.500' r='1.900'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; }
+  #sws-music-chip{ font-size:0 !important; } #sws-music-chip::before{ content:''; display:inline-block; width:20px; height:20px; vertical-align:middle; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f2dfb4'%3E%3Cellipse cx='6.800' cy='18' rx='3.600' ry='2.800' transform='rotate(-18 6.800 18)'/%3E%3Cellipse cx='17' cy='15.800' rx='3.600' ry='2.800' transform='rotate(-18 17 15.800)'/%3E%3Cpath d='M8.600 17.500V6l12-2.600v12h-1.900V8.200l-8.200 1.800v7.500z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; }
+  #sws-music-chip:not(.swsm-tight)::after{ content:'Music'; margin-left:7px; font:600 15px 'Fredoka',sans-serif; vertical-align:middle; } #sws-music-chip:not(.swsm-tight)[aria-label^="A new song"]::after{ content:'New song'; }
+  #results{ background:linear-gradient(180deg,rgba(12,5,16,.72),rgba(12,5,16,.5) 38%,rgba(12,5,16,0) 50%); backdrop-filter:none; }
+  @media (orientation:portrait){ #results{ background:linear-gradient(180deg,rgba(12,5,16,.42),rgba(12,5,16,.26) 34%,rgba(12,5,16,0) 46%); } }   /* the room stays in sight behind the words */
+  #results .shop-inner{ position:relative; padding:0; overflow:hidden; display:block !important; }
+  .results-card{ position:absolute; left:16px; right:16px; top:62px; padding:12px 14px 14px; box-sizing:border-box; color:var(--cream); text-align:center;
+    background:linear-gradient(180deg,#1d2a22,#131a17); border:2px solid #c8a24a; border-radius:18px; box-shadow:0 0 0 4px #131a17, 0 0 0 5px #6d5727, 0 12px 26px rgba(5,1,8,.6); }
+  .results-card h2{ font-family:'Fredoka',sans-serif; margin:0; font-size:30px; font-weight:700; color:#ffd876; line-height:1.05; }
+  .results-card .rsub{ font-size:15px; font-weight:700; color:var(--cream); margin:3px 0 9px; }
+  .rrows{ display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .rrow{ display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:14px; font-weight:800; padding:6px 10px; min-height:26px; background:#26362c; border-radius:11px; text-align:left; }
+  .rrow.wide{ grid-column:1 / -1; }
   .rrow span{ display:inline-flex; align-items:center; gap:7px; }
-  .rrow img{ width:20px; height:20px; }
-  .rrow b{ color:var(--gold); font-size:16px; }
-  .rbtns{ width:100%; display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
-  .rbtns .btn{ font-size:15px; padding:10px 6px; min-height:48px; }
-  .rbtns .btn.main{ grid-column:1 / -1; font-size:18px; }
-  .rbtns .btn.quiet{ background:rgba(255,255,255,.1); color:var(--cream); }
-  .rnote{ min-height:18px; text-align:center; font-size:12.5px; font-weight:700; color:var(--gold); margin-top:5px; }
-  .fx{ position:absolute; left:50%; bottom:0; width:180%; aspect-ratio:1; transform:translate(-50%,8%); pointer-events:none; z-index:6; }
+  .rrow img{ width:22px; height:22px; }
+  .rrow b{ font-family:'Fredoka',sans-serif; font-weight:600; color:#ffd876; font-size:18px; } .rrow.wide b{ font-size:15px; }
+  .rbtns{ position:absolute; left:16px; right:16px; top:calc(70vh + 54px); display:grid; grid-template-columns:repeat(4,1fr); gap:9px 8px; }
+  .rbtns .btn.main{ grid-column:1 / -1; justify-self:center; min-width:230px; font-size:20px; padding:13px 26px 14px; }
+  .rbtns .plaque{ padding:0 4px; }
+  .rnote{ grid-column:1 / -1; min-height:18px; text-align:center; font-size:13px; font-weight:700; color:var(--cream); text-shadow:0 1px 4px #0c0510; }
+  .app.over .actions, .app.over .foot, .app.over .hint, .app.over .status, .app.over .streak{ visibility:hidden; }
+  /* the held breath: the room goes dark but for the light on one cup */
+  #hush{ position:fixed; inset:0; z-index:8; pointer-events:none; opacity:0; display:none; }
+  #sparks{ position:fixed; inset:0; width:100%; height:100%; z-index:10; pointer-events:none; display:none; }
+  .foot{ display:flex; justify-content:center; gap:8px; margin-top:10px; position:relative; z-index:7; transition:opacity .2s; }
+  .plaque{ font-family:'Fredoka',sans-serif; font-weight:600; font-size:15px; line-height:1; color:var(--cream); min-height:48px; padding:0 14px; box-sizing:border-box; cursor:pointer;
+    background:linear-gradient(180deg,#4a2a4e,#2c1733); border:2px solid #b98a37; border-radius:14px; box-shadow:0 3px 0 #170b1b, inset 0 1px 0 rgba(255,226,170,.22); }
+  .plaque:active{ transform:translateY(2px); box-shadow:0 1px 0 #170b1b; }
+  .app.busy .foot{ opacity:0; pointer-events:none; } .app.busy .hint{ opacity:0; }
+  .hud .pill{ background:linear-gradient(180deg,#3d2342,#28142f); border:2px solid #8f6a2c; backdrop-filter:none; font-family:'Fredoka',sans-serif; font-weight:600; font-size:16px; min-height:26px; }
+  .hud .pill img{ width:22px; height:22px; margin:-2px 0; } .hud .pill.shopbtn{ background:linear-gradient(180deg,#ffe08a,#f5c451); color:#3a230a; border-color:#fff0bd; }
+  .hud .coin{ background:var(--coin) center/100% 100% no-repeat; box-shadow:none; width:24px; height:24px; margin:-2px 0; } .hud .coin::after{ content:none; }
+  .hud .shopbtn i{ font-style:normal; padding-left:9px; border-left:2px solid rgba(90,55,10,.35); }
+  .fx{ position:absolute; left:50%; bottom:0; width:180%; aspect-ratio:1; transform:translate(-50%,8%); pointer-events:none; z-index:2; }   /* behind the cup: it cannot be seen until the cup is off it */
   .confetti{ position:absolute; left:50%; top:50%; width:min(100%,520px); aspect-ratio:1; transform:translate(-50%,-50%); pointer-events:none; z-index:7; object-fit:contain; }
   .day.plated{ border-color:transparent; background-color:transparent; aspect-ratio:1; padding:5px 1px 2px; display:flex; flex-direction:column; justify-content:flex-start; gap:0; line-height:1.15; background-size:100% 100%; background-position:center; background-repeat:no-repeat; }
   .day.plated .d{ font-size:9.5px; }
@@ -279,6 +302,42 @@
   .tg[aria-pressed="true"]{ background:linear-gradient(180deg,#ffe08a,#f5c451); color:#3a230a; border-color:transparent; }
   .tg.wide{ min-width:150px; }
   .setnote{ color:var(--muted); font-size:13px; font-weight:700; margin:10px 4px 0; line-height:1.4; }
+  #buildTap{ display:block; margin:14px auto 0; }
+  .reel{ display:grid; gap:6px; margin-top:10px; } .reel div{ padding:9px 14px; border-radius:11px; background:#28182f; font-weight:700; font-size:15px; }
+  .reel div.now{ background:#f5c451; color:#3a230a; }
+  #ftime{ position:fixed; left:8px; bottom:8px; z-index:60; padding:6px 10px; border-radius:9px; background:#120a16; color:#f6efe4; font:700 12px/1.3 'Nunito',sans-serif; pointer-events:none; display:none; }
+  /* while the cups are out the words stand just over them, where the eyes already are */
+  @media not all and (orientation:landscape) and (max-height:540px){
+    .app.started .status{ position:fixed; left:12px; right:12px; top:var(--words,calc(70vh - 390px)); margin:0; } .app.started .streak{ position:fixed; left:12px; right:12px; top:calc(var(--words,calc(70vh - 390px)) + 29px); } }
+  /* a phone on its side: its own picture. The horizon sits a third of the way down, the row on the near half of the table,
+     the words over it, the big button at the right thumb */
+  @media (orientation:landscape) and (max-height:540px){
+    body{ --plate:var(--plate-side); --platey:56%; --mat:var(--mat-side); }
+    .app{ max-width:none; height:100vh; min-height:0; padding:0; overflow:hidden; }
+    .hud{ position:absolute; left:14px; right:14px; top:10px; z-index:7; justify-content:flex-start; gap:12px; } .hud .shopbtn{ margin-left:auto; margin-right:62px; }
+    .status{ position:absolute; left:220px; right:270px; top:10px; margin:0; font-size:22px; }
+    .streak{ position:absolute; left:220px; right:270px; top:38px; }
+    .stage{ position:absolute; left:50%; bottom:26vh; width:min(60vw,560px); transform:translateX(-50%); display:block; }
+    .app .stage #playfield{ width:100%; }
+    .table{ width:min(74vw,700px); height:auto; filter:none; bottom:calc(8px - min(74vw,700px)*52/420); aspect-ratio:420/104; }
+    .pausebtn{ top:6px; right:12px; }
+    .actions{ position:absolute; right:26px; bottom:26vh; margin:0; }
+    .hint, #rowSpacer{ display:none !important; }
+    .foot{ position:absolute; left:14px; bottom:10px; margin:0; }
+    header{ position:absolute; left:34px; top:64px; width:290px; margin:0; } .logo{ width:100%; max-width:none; }
+    .app:not(.started) .stage{ left:63%; width:min(50vw,470px); } .app:not(.started) .table{ width:min(52vw,480px); bottom:calc(8px - min(52vw,480px)*54/420); aspect-ratio:420/110; }
+    .app:not(.started) .status{ left:14px; right:auto; width:330px; top:228px; font-size:19px; } .app:not(.started) .actions{ right:auto; left:86px; bottom:84px; }
+    .app:not(.started) #playfield{ height:52vh !important; }
+    .app.over .stage{ left:30%; transform:translateX(-50%) scale(.8); transform-origin:50% 100%; }
+    /* the site's two small buttons keep to the empty floor, off the cups and the result */
+    body:has(.app.over) #sws-music-chip{ left:12px !important; right:auto !important; top:auto !important; bottom:12px !important; }
+    body:has(.app.over) .lwfb-fab{ left:53% !important; right:auto !important; top:auto !important; bottom:12px !important; }
+    .app:not(.started) .hud .shopbtn{ margin-right:0; }
+    #results{ background:linear-gradient(90deg,rgba(12,5,16,0) 52%,rgba(12,5,16,.66) 74%); }
+    #results .shop-inner{ max-width:none; }
+    .results-card{ left:auto; right:16px; width:330px; top:12px; } .rbtns{ left:auto; right:12px; width:338px; top:auto; bottom:4px; gap:7px; } .rnote{ min-height:16px; font-size:12px; }
+    .paused-overlay{ gap:8px; } .paused-overlay h2{ font-size:28px; } #helpOv > div{ max-width:640px !important; font-size:15px !important; line-height:1.35 !important; } #helpOv p{ margin-bottom:6px !important; }
+  }
   .paused-overlay .count{ font-family:'Fredoka',sans-serif; font-size:64px; line-height:1; min-height:70px; color:var(--gold); }
 </style>
 <link rel="canonical" href="https://lucidwinds.com/satellites/shell-shuffle/">
@@ -288,8 +347,8 @@
 <div class="app">
   <div class="hud">
     <div class="pill lvl">Level <span id="lvl">1</span></div>
-    <div class="pill dailybtn" id="openDaily">🔥<span id="dstreak">0</span> · 🎁<span class="dot" id="dbadge"></span></div>
-    <div class="pill shopbtn" id="openShop" style="background:linear-gradient(180deg,#ffe08a,#f5c451);color:#3a230a;"><span class="coin"></span><span id="coins">0</span> · 🛒 SHOP</div>
+    <div class="pill dailybtn" id="openDaily" role="button" aria-label="Daily"><img id="hFlame" alt="" draggable="false"><span id="dstreak">0</span><img id="hGift" alt="" draggable="false"><span class="dot" id="dbadge"></span></div>
+    <div class="pill shopbtn" id="openShop" role="button"><span class="coin"></span><span id="coins">0</span><i>Shop</i></div>
   </div>
 
   <header>
@@ -298,21 +357,22 @@
     <!-- build 20 -->
   </header>
 
+  <button class="pausebtn" id="pauseBtn" aria-label="Pause"></button>
   <div class="status" id="status" aria-live="polite"><span data-press="Tap">Tap</span> Start and find the ball.</div>
   <div class="streak" id="streakEl"></div>
 
   <div class="stage">
     <div class="table"></div>
     <div id="playfield"></div>
-    <button class="pausebtn" id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
 
   <div class="actions">
     <button class="btn" id="actBtn">Start Game</button>
   </div>
-  <div class="hint" id="hint">Each round adds a cup, shuffles faster, and pays more coins.</div>
-  <div style="display:flex;justify-content:center;align-items:center;gap:8px;height:48px;margin:2px auto 0;"><button id="openHelp" style="display:inline-block;margin:0;min-height:48px;padding:8px 18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;color:var(--cream);font:inherit;font-weight:800;font-size:14px;cursor:pointer;">? How to play</button><button id="openSettings" style="display:inline-block;box-sizing:border-box;margin:0;height:48px;min-height:48px;align-self:center;line-height:1;padding:8px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;color:var(--cream);font:inherit;font-weight:700;font-size:14px;cursor:pointer;">⚙ Settings</button></div>
-  <button id="exitPortal" style="display:block;margin:6px auto 0;min-height:48px;padding:10px 18px;background:none;border:none;color:rgba(255,255,255,.55);font:inherit;font-weight:700;font-size:14px;cursor:pointer;">← All Sky Wolf games</button>
+  <div class="hint" id="hint">Each round adds a cup and moves faster.</div>
+  <div class="foot">
+    <button class="plaque" id="openHelp">How to play</button><button class="plaque" id="openSettings">Settings</button><button class="plaque" id="exitPortal">All games</button>
+  </div>
   <div id="rowSpacer" aria-hidden="true"></div>
 </div>
 
@@ -323,7 +383,7 @@
     <p style="margin:0 0 12px;">1. <span data-press="Tap">Tap</span> <b>Start Game</b>. A ball hides under one cup.</p>
     <p style="margin:0 0 12px;">2. Watch closely as the cups shuffle around.</p>
     <p style="margin:0 0 12px;">3. When they stop, <span data-press="tap">tap</span> the cup you think hides the ball.</p>
-    <p style="margin:0 0 12px;">4. Guess right to win coins. Each round adds a cup, shuffles faster, and pays more.</p>
+    <p style="margin:0 0 12px;">4. Find it and the next round adds a cup and moves faster. Every ball you find gives you coins. A miss takes none away: you play on from one level lower.</p>
     <p style="margin:0;">Spend coins in the <b>Shop</b> on new balls and cups. Come back daily to build your streak and unlock exclusives.</p>
     <p id="buildLine" style="margin:14px 0 0;font-size:12px;font-weight:600;opacity:.6;"></p>
   </div>
@@ -335,7 +395,8 @@
   <h2>Paused</h2>
   <div class="count" id="pausedCount" aria-live="assertive"></div>
   <button class="btn" id="resumeBtn">Resume</button>
-  <button class="btn" id="pausedExit" style="opacity:.8">← All Sky Wolf games</button>
+  <button class="plaque" id="pausedSettings">Settings</button>
+  <button class="plaque" id="pausedExit">All games</button>
 </div>
 
 <!-- SHOP -->
@@ -415,7 +476,12 @@
     <div class="setrow"><span>Vibration</span><button class="tg" id="tgVibe" aria-pressed="true">On</button></div>
     <div class="setrow"><span>Motion</span><button class="tg wide" id="tgMotion">Follows the phone</button></div>
     <p class="setnote">Reduced motion turns off the reveal frames and the confetti. The cups still shuffle. Sounds are made in the page, nothing is downloaded.</p>
-    <p class="setnote" id="buildLine2"></p>
+    <button class="plaque" id="buildTap"><span id="buildLine2"></span></button>
+    <div id="bench" style="display:none">
+      <div class="setrow" style="margin-top:12px"><span>Every sound, one by one</span><button class="tg" id="reelBtn">Play</button></div>
+      <div class="setrow"><span>Frame times</span><button class="tg" id="ftBtn" aria-pressed="false">Off</button></div>
+      <div class="reel" id="reel"></div>
+    </div>
   </div>
 </div>
 
@@ -427,28 +493,30 @@
       <div class="rsub">The ball got away</div>
       <div class="rrows">
         <div class="rrow"><span>Best level</span><b id="rBest">1</b></div>
-        <div class="rrow"><span><img id="rIcoCoin" alt="">Coins this run</span><b id="rCoins">0</b></div>
-        <div class="rrow"><span><img id="rIcoStreak" alt="">Streak you had</span><b id="rStreak">0</b></div>
-        <div class="rrow"><span><img id="rIcoGift" alt="">Daily</span><b id="rNext"></b></div>
+        <div class="rrow"><span><img id="rIcoStreak" alt="">In a row</span><b id="rStreak">0</b></div>
+        <div class="rrow wide"><span><img id="rIcoCoin" alt="">Coins found</span><b id="rCoins">0</b></div>
+        <div class="rrow wide"><span><img id="rIcoGift" alt="">Daily</span><b id="rNext"></b></div>
       </div>
-      <div class="rbtns">
-        <button class="btn main" id="rAgain">Play again</button>
-        <button class="btn quiet" id="rDaily">Daily</button>
-        <button class="btn quiet" id="rShop">Shop</button>
-        <button class="btn quiet" id="rShare">Share</button>
-        <button class="btn quiet" id="rClose">Back to the table</button>
-      </div>
+    </div>
+    <div class="rbtns">
+      <button class="btn main" id="rAgain">Play again</button>
+      <button class="plaque" id="rDaily">Daily</button>
+      <button class="plaque" id="rShop">Shop</button>
+      <button class="plaque" id="rShare">Share</button>
+      <button class="plaque" id="rClose">Table</button>
       <div class="rnote" id="rNote"></div>
     </div>
   </div>
 </div>
 
+<div id="hush" aria-hidden="true"></div><canvas id="sparks" aria-hidden="true"></canvas><div id="ftime"></div>
+
 <script>
 (function(){
   "use strict";
-  /* the word for a press (job 342): a thumb taps, a mouse clicks. A phone or a tablet reads "Tap" exactly as before;
-     a computer whose main pointer is a mouse reads "Click". The page's own words carry data-press and are filled at boot. */
-  const press=low=>{ let w='Tap'; try{ if(!matchMedia('(pointer:coarse)').matches) w='Click'; }catch(e){} return low?w.toLowerCase():w; };
+  /* the word for a press: always a tap. A phone in desktop mode, or with a mouse or pen paired, answers the pointer question
+     like a computer and used to be told to click */
+  const press=low=>low?'tap':'Tap';
   const BUILD='v1.4';   /* shown small in How to play, so a phone can prove which build it holds; every art URL carries it */
   /* Astra's Midnight Cabinet (Part 1): art/s1, cut by tools/cut_art.py. The painted cups are 260 x 300 with their feet
      at 0.95 of the canvas (measured on the saved files, art/s1/art.json), so they stand on the line, never on the margin */
@@ -804,6 +872,69 @@
     saveBase={coins:state.coins};
   }
 
+  /* HANDS:BEGIN the cups' motion, pure: no page and no clock of its own. tools/check_hands.mjs cuts these lines out and runs them.
+     Two rules it keeps: a cup is never drawn more than half its own width from where it was a sixtieth of a second ago, and two
+     cups that pass each other are never at the same depth: one goes round the front of the table, the other round the back.
+     The places are given to it as at[]: x in cup widths, r the row (1 the near one, 0 the far one). Two cups that change rows
+     go round each other side by side, a full cup apart when they are level, so neither ever slips behind the other unseen. */
+  const Hands=(function(){
+    const PI=Math.PI, ease=u=>u<=0?0:u>=1?1:(1-Math.cos(PI*u))/2, FRAME=1000/60, STEP=.5, SIDE=.56, DEEP=1.4;
+    /* how long one pass takes: shorter each level, longer when the two cups stand further apart */
+    function passMs(level, apart, reach){ const b=Math.max(210, 500-level*30);
+      return Math.max(b*(.8+.2*apart), reach*PI/2*FRAME/STEP); }
+    /* the same for two places on the table: apart in neighbours, reach in cup widths along the widest part of the way */
+    function between(level, at, a, b){ const p=at[a], q=at[b], dx=p.x-q.x, dy=(p.r-q.r)*DEEP; let pitch=9; for(const s of at) if(s!==at[0]&&s.r===at[0].r) pitch=Math.min(pitch,Math.abs(s.x-at[0].x));
+      return dy?passMs(level,Math.hypot(dx,dy)/pitch,Math.hypot(dx,dy,2*SIDE)):passMs(level,Math.abs(dx)/pitch,Math.abs(dx)); }
+    /* do two passes need the same part of the table? */
+    function meet(at, edge, p, q){ const R=at.reduce((m,s)=>Math.max(m,s.x),0)+edge, c=[p,q].map(o=>{ const a=at[o[0]], b=at[o[1]], over=a.r!==b.r; let lo=Math.min(a.x,b.x), hi=Math.max(a.x,b.x);
+        if(over){ const inL=Math.max(0,SIDE-edge-lo), inR=Math.max(0,hi+SIDE-R); hi+=SIDE+inL; lo-=SIDE+inR; } return { over, r:a.r, lo, hi }; });
+      if(!c[0].over&&!c[1].over&&c[0].r!==c[1].r) return false; const room=c[0].over||c[1].over?1:-.01;
+      return c[0].lo-c[1].hi<room&&c[1].lo-c[0].hi<room; }
+    /* from level 4 the next pair starts before the last has landed; the ball's own cup always lands before it moves again */
+    function overlap(level){ return level<4?0:Math.min(.42,(level-3)*.05); }
+    /* the whole shuffle, worked out before the first cup moves */
+    function plan(o){ const r=o.rng, at=o.at, n=at.length, rows=at.some(s=>s.r!==at[0].r), order=[], free=[], passes=[]; let t=0, last='', quiet=0, rest=4+Math.floor(r()*3);
+      for(let i=0;i<n;i++){ order.push(i); free.push(0); }
+      const start=order.slice();
+      const pair=(not,need)=>{ for(let g=0;g<60;g++){ let a=need>=0?need:Math.floor(r()*n), b=Math.floor(r()*n); if(a===b||(not&&(not.includes(a)||not.includes(b)))) continue;
+          if(n>2&&g<40&&(Math.min(a,b)+','+Math.max(a,b))===last) continue; return [a,b]; } return null; };
+      const send=(a,b,when,dur,lane)=>{ const swing=r()<.5; passes.push({ at:when, dur, lane, a, b, side:swing?1:-1, front:order[swing?a:b], back:order[swing?b:a], frontFrom:swing?a:b, backFrom:swing?b:a });
+        const x=order[a]; order[a]=order[b]; order[b]=x; free[a]=free[b]=when+dur+24; };
+      for(let i=0;i<o.beats;i++){
+        let p=pair(null, quiet>=2?order.indexOf(o.ball):-1), q0=null; if(!p) continue; const two=n>=4&&r()<o.dbl;
+        /* on two rows the second pair is one that never comes near the first */
+        if(two&&rows) for(let g=0;g<60&&!q0;g++){ const p2=pair(null, quiet>=2?order.indexOf(o.ball):-1), q2=p2&&pair(p2,-1); if(q2&&!meet(at,o.edge||0,p2,q2)){ p=p2; q0=q2; } }
+        const [a,b]=p;
+        last=Math.min(a,b)+','+Math.max(a,b); quiet=(order[a]===o.ball||order[b]===o.ball)?0:quiet+1;
+        const q=!two?null:rows?q0:pair(p,-1), pace=i<2?1.25:i===o.beats-1?1.12:1;
+        /* two pairs at once leave together and land together, the second pair on a wider sweep */
+        const dur=Math.max(between(o.level,at,a,b), q?between(o.level,at,q[0],q[1]):0)*pace;
+        /* a pair never sets off from under a cup that is still crossing its part of the table */
+        const lo=Math.min(a,b,q?Math.min(q[0],q[1]):n), hi=Math.max(a,b,q?Math.max(q[0],q[1]):0), hits=f=>rows?meet(at,o.edge||0,[f.a,f.b],p)||(q&&meet(at,o.edge||0,[f.a,f.b],q)):Math.min(f.a,f.b)<=hi&&Math.max(f.a,f.b)>=lo;
+        let when=Math.max(t,free[a],free[b],q?free[q[0]]:0,q?free[q[1]]:0); for(const f of passes) if(hits(f)) when=Math.max(when,f.at+f.dur+24);
+        send(a,b,when,dur,1); if(q){ if(order[q[0]]===o.ball||order[q[1]]===o.ball) quiet=0; send(q[0],q[1],when,dur,2); }
+        t=when+dur*(1-overlap(o.level))+24;
+        if(--rest===0){ rest=4+Math.floor(r()*3); t=Math.max.apply(null,free)+Math.max(70,190-o.level*10); }   /* the magician takes a breath */
+      }
+      return { at, edge:o.edge||0, start, passes, end:order, total:Math.max.apply(null,free) }; }
+    /* where a cup is at time t: x in cup widths, r its row, d its swing inside the row (plus toward you, minus away), z who is drawn over whom */
+    const over=r=>4+Math.round(r*40);
+    function where(pl, id, t){ const at=pl.at; let slot=pl.start.indexOf(id), x=at[slot].x, r=at[slot].r, d=0, u=1, z=over(r);
+      for(const p of pl.passes){ if(p.at>t) continue; const f=p.front===id; if(!f&&p.back!==id) continue;
+        const A=at[f?p.frontFrom:p.backFrom], B=at[f?p.backFrom:p.frontFrom]; u=(t-p.at)/p.dur;
+        if(u>=1){ x=B.x; r=B.r; d=0; z=over(r); continue; }
+        const e=ease(u), sn=Math.sin(PI*u); x=A.x+(B.x-A.x)*e;
+        if(A.r===B.r){ d=(f?1:-1)*(1+(p.lane-1)*.5)*sn; z=over(r=A.r)+(f?p.lane:-p.lane); }   /* z holds for a whole pass, so no cup ever swaps from behind to before while the two overlap */
+        else { const wide=SIDE*sn*sn*p.side*(B.r>A.r?1:-1), mate=B.x+(A.x-B.x)*e-wide; x+=wide; r=A.r+(B.r-A.r)*e; d=0; z=over(r);
+          /* a pair on the outside of the table comes in a little, so neither leaves the cloth */
+          const lo=Math.min(x,mate), hi=Math.max(x,mate), xs=at.map(s=>s.x), L=Math.min.apply(null,xs)-pl.edge, R=Math.max.apply(null,xs)+pl.edge; x+=Math.max(0,L-lo)-Math.max(0,hi-R); } }
+      return { x, r, d, z, moving:u<1 }; }
+    /* the lean: the top of a cup lags when it is pushed and tips on when it stops, on a stiff damped spring */
+    function lean(c, ax, dt){ const goal=-13*Math.tanh(ax/36); for(let left=dt; left>0; left-=4){ const h=Math.min(4,left)/1000; c.lv+=(-520*(c.lean-goal)-17*c.lv)*h; c.lean+=c.lv*h; } }
+    return { ease, passMs, overlap, plan, where, lean, DEEP };
+  })();
+  /* HANDS:END */
+
   // ---------- HUD ----------
   function hud(){
     $('coins').textContent=state.coins; $('coins2').textContent=state.coins;
@@ -811,7 +942,7 @@
     const bv=$('bestv'); if(bv) bv.textContent=state.bestLevel;
     $('dstreak').textContent=state.daily.streak;
     $('dbadge').style.display = dailyAvailable() ? 'inline-block' : 'none';
-    $('streakEl').textContent = state.streak>1 ? ('🔥 '+state.streak+' in a row') : '';
+    $('streakEl').innerHTML = state.streak>1 ? ('<img alt="" src="'+artUrl('ui/streak_flame.webp')+'">').repeat(Math.min(5,state.streak))+'<b>'+state.streak+' in a row</b>' : '';
     const ht=$('hint'); if(ht) ht.textContent=hintText();
   }
   function setStatus(t,cls){ const s=$('status'); s.textContent=t; s.className='status'+(cls?' '+cls:''); }
@@ -820,9 +951,10 @@
 
   // ---------- playfield ----------
   const pf = $('playfield');
-  let order=[], ballCup=0, cupW=80, cupH=108, slots=[], curCount=0;
+  let order=[], ballCup=0, cupW=80, cupH=108, slots=[], curCount=0, rowGap=0, edge=0;   /* slots: x in cup widths from the first, r the row */
   let runCoins=0, runBest=0;   /* Part 2: what this run earned and the longest streak in it, for the results sheet */
-  const wraps={}, bodies={}; let ballEl=null, guessResolver=null;
+  const wraps={}, bodies={}, cups={}; let ballEl=null, guessResolver=null;
+  const sideways=()=>window.innerWidth>window.innerHeight && window.innerHeight<=540;
 
   function cupCount(){ return Math.min(state.level+1, MAX_CUPS); }
   /* 2026-08-16 audit: every knob used to stop turning. Cups capped at 6 (lv 5),
@@ -836,32 +968,47 @@
     if(state.level>9) n += Math.floor((state.level-9)/2);
     return Math.min(n, 44);                       // a round must still end
   }
-  function swapDur(){ return Math.max(115, 470 - state.level*34); }
+  /* one pass of two neighbours; the floor used to be 115 ms, seven frames for any distance, which is a jump and not a slide */
+  function swapDur(){ return Math.round(Hands.passMs(state.level,1,1.13)); }
   /* From level 11, a growing share of the beats move TWO independent pairs at
      once. Capped at 45% so the ball's own pair is still followable. */
   function doubleChance(){ return state.level<11 ? 0 : Math.min(0.45, (state.level-10)*0.06); }
   function reward(){ return cupCount()*5 + state.streak*3 + (state.level>5?8:0); }
   function hintText(){
-    if(state.level<5)  return 'Each round adds a cup, shuffles faster, and pays more coins.';
-    if(state.level<10) return 'Six cups now. Every round shuffles faster and pays more coins.';
-    return 'Double swaps: two pairs move at once. Keep your eye on the ball.';
+    if(state.level<5)  return 'Each round adds a cup and moves faster.';
+    if(state.level<10) return 'Six cups now. Every round moves faster.';
+    return 'Double swaps now: two pairs move at once.';
   }
 
+  /* upright the table is deep: up to four cups stand in one row across its middle, five and six in two rows, the far one of
+     them drawn a little smaller. On its side the phone has the width for one row. rowGap is the far row's distance up the
+     screen: a near cup's head just clears the far cup's foot */
+  const FAR=.92, persp=r=>FAR+(1-FAR)*r;
   function layout(count){
-    const W = pf.clientWidth || 360;
-    const gap = count>4 ? 6 : 14, side = 6;   /* six cups keep a 48 px hit box on a 360 phone */
-    let w = Math.floor((W - side*2 - gap*(count-1))/count);
-    w = Math.max(48, Math.min(110, w));
-    cupW=w; cupH=Math.round(w*curCup().aspect);
-    const total = count*cupW + gap*(count-1);
-    const startX = Math.max(side, Math.round((W-total)/2));
-    slots=[]; for(let i=0;i<count;i++) slots.push(startX + i*(cupW+gap));
-    pf.style.height = (Math.round(cupH*2.25) + 16) + 'px';
+    const W = pf.clientWidth || 360, H=window.innerHeight, side=6, flat=sideways(), two=!flat&&count>4;
+    const big=Math.max(56, Math.min(104, H*.11, Math.floor((W-side*2-28)/3)));   /* a cup of the two rows; the table is measured by it at every level */
+    const cols=two?3:count, gap=two?14:count>4?6:14;
+    let w = Math.floor((W - side*2 - gap*(cols-1))/cols);
+    w = two?Math.floor(big):Math.max(48, Math.min(flat?Math.min(104,H*.25):Math.min(110,H*.16), w));
+    cupW=w; cupH=Math.round(w*curCup().aspect); rowGap=flat?0:Math.round(big*1.38);
+    pf.style.setProperty('--k', count>3?1.13:1);   /* the drawn cup is 88% of its box: from four cups on, where they get small, it fills the box and no more */
+    const pitch = two?Math.min(1.24,(W-side*2-w)/2/w):Math.min(count<4&&!flat?1.24:9,(w+gap)/w);
+    slots=[]; const back=two?count-3:0; for(let i=0;i<count;i++) slots.push(i<back?{ x:(3-back)/2*pitch+i*pitch, r:0 }:{ x:(i-back)*pitch, r:two||flat?1:.5 });
+    edge = two?Math.max(0,Math.min(.6,(W+12)/2/w/persp(.5)-.5-pitch)):0;
+    pf.style.height = (Math.round((flat?cupH:big*1.17)*1.95) + rowGap + 16) + 'px';
+    const st=document.querySelector('.stage').style; st.setProperty('--gap',rowGap+'px'); st.setProperty('--big',Math.round(big)+'px');
+    /* the words stand clear of the highest a cup is ever lifted, at every level the same */
+    document.body.style.setProperty('--words',Math.max(112,Math.round(.70*H-60-Math.max(rowGap+big*1.17*FAR*1.74,rowGap/2+Math.min(110,H*.16,(W-40)/3)*1.17*1.74)))+'px');
+    if(show){ show.plan.at=slots; show.plan.edge=edge; }
     placeRow();
   }
+  /* a place on the table in the playfield's pixels: the left of the cup's box, its foot's height over the near line, its size */
+  function onTable(x,r,d){ const k=persp(r), mid=slots.reduce((a,s)=>Math.max(a,s.x),0)/2;
+    return { x:(pf.clientWidth||360)/2+(x-mid)*cupW*k-cupW/2, y:(r-1)*rowGap+d*cupH*.24, k:k*(1+d*.085) }; }
+  const sideOf=s=>{ const m=slots.reduce((a,q)=>Math.max(a,q.x),0); return m?slots[s].x/m*2-1:0; };   /* -1 the left of the table, 1 the right */
   function placeRow(){
     const app=document.querySelector('.app'), sp=$('rowSpacer'); if(!app||!sp||!pf) return;
-    app.classList.remove('compact'); sp.style.height='0px';
+    app.classList.remove('compact'); sp.style.height='0px'; if(sideways()) return;   /* on its side the style sheet places the row */
     const want=0.70*window.innerHeight, feet=()=>pf.getBoundingClientRect().bottom+window.scrollY-8;   /* .cup-wrap bottom:8px */
     if(feet()<want-2) app.classList.add('compact');      /* a short phone: the level hint gives its room */
     const f=feet(); if(f>want+2 && document.documentElement.scrollHeight<=window.innerHeight) sp.style.height=Math.round(f-want)+'px';   /* a tall one: room under the controls lifts the row */
@@ -876,15 +1023,73 @@
       const bh=(sb&&sb.egg)?Math.round(bw*(sb.aspect||1.4)):bw;
       ballEl.style.width=bw+'px'; ballEl.style.height=bh+'px'; }
   }
-  function applyTransforms(){
-    for(let s=0;s<order.length;s++){ const id=order[s]; wraps[id].style.transform=`translateX(${slots[s]}px)`; }
-    if(ballEl){ const bw=Math.round(cupW*0.5); const s=order.indexOf(ballCup);
-      ballEl.style.transform=`translateX(${slots[s]+(cupW-bw)/2}px)`; }
+  const rest=()=>({ lift:0, tilt:0, lean:0, lv:0, vx:0, x:null, press:0, shake:0 });
+  function applyTransforms(){ render(0); }
+  function instant(fn){ fn(); }
+
+  /* ---------- the one frame loop: every cup, the ball, the dark and the sparks are drawn from a clock that stops with the pause ---------- */
+  let gt=0, prev=0, looping=false, show=null, hush=0, hushAt=null, ballHop=0;
+  const tweens=[], frameMs=[]; let ftOn=false, ftAt=0;
+  const outBack=u=>{ const c=1.5, v=u-1; return 1+(c+1)*v*v*v+c*v*v; }, outCubic=u=>1-Math.pow(1-u,3), inCubic=u=>u*u*u, inOut=Hands.ease;
+  function wake(){ if(looping) return; looping=true; prev=performance.now(); requestAnimationFrame(frame); }
+  function frame(now){ const real=now-prev; prev=now;
+    /* a late frame slows the hand down; it never makes a cup skip ahead */
+    const dt=paused?0:Math.max(0,Math.min(34,real)); gt+=dt;
+    if(ftOn){ frameMs.push(real); if(frameMs.length>90) frameMs.shift(); if(now-ftAt>400){ ftAt=now; const a=frameMs.slice().sort((x,y)=>x-y); $('ftime').textContent='frame '+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+' ms, slowest of 90: '+a[a.length-1].toFixed(1)+' ms'; } }
+    for(let i=0;i<tweens.length;i++){ const w=tweens[i]; if(gt<w.t0) continue; const u=w.ms<=0?1:Math.min(1,(gt-w.t0)/w.ms); w.fn&&w.fn(w.ez?w.ez(u):u,u); if(u>=1){ tweens.splice(i--,1); w.done&&w.done(); } }
+    render(dt); drawSparks(dt);
+    if(tweens.length||show||sparks.length||moving()||ftOn) requestAnimationFrame(frame); else looping=false; }
+  const moving=()=>Object.keys(cups).some(k=>Math.abs(cups[k].lean)>.02||Math.abs(cups[k].lv)>.4);
+  /* run fn over ms of the game's clock; hold is the same with nothing to draw */
+  function tween(ms, fn, ez, wait){ return new Promise(done=>{ tweens.push({ t0:gt+(wait||0), ms, fn, ez, done }); wake(); }); }
+  const hold=ms=>tween(ms);
+  function render(dt){
+    const n=order.length; if(!n) return; let bx=0, by=0, bk=1, bz=4;
+    for(let s=0;s<n;s++){ const id=order[s], c=cups[id], w=wraps[id]; if(!c||!w) continue;
+      let p={ x:slots[s].x, r:slots[s].r, d:0, z:4+Math.round(slots[s].r*40) }; if(show) p=Hands.where(show.plan,id,gt-show.t0);
+      const { x, y, k }=onTable(p.x,p.r,p.d);
+      if(dt>0&&c.x!==null){ const vx=(x-c.x)/cupW/(dt/1000); if(!motionOff()) Hands.lean(c,(vx-c.vx)/(dt/1000),dt); c.vx=vx; if(!show&&Math.abs(c.lean)<=.02&&Math.abs(c.lv)<=.4){ c.lean=0; c.lv=0; } }
+      c.x=x;
+      w.style.zIndex=p.z; w.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+k.toFixed(4)+')';
+      const jig=c.shake?Math.sin(gt*.095)*c.shake:0, sq=c.press, edge=Math.abs(Math.sin(c.lean*Math.PI/180))*cupW*.42;   /* a leaning cup stands on the rim it leans on, it does not dig into the felt */
+      bodies[id].style.transform='translate('+(jig*.35).toFixed(2)+'px,'+(-c.lift*cupH*.74-edge).toFixed(2)+'px) rotate('+(c.lean+c.tilt+jig).toFixed(3)+'deg) scale('+(1+sq*.05).toFixed(4)+','+(1-sq*.07).toFixed(4)+')';
+      bodies[id].classList.toggle('lifted', c.lift>.1);
+      const sh=w.firstChild; sh.style.opacity=(1-c.lift*.5).toFixed(3); sh.style.transform='translateX('+(c.lift*18).toFixed(1)+'%) scale('+(1-c.lift*.16).toFixed(3)+')';
+      if(id===ballCup){ bx=x; by=y; bk=k; bz=p.z; } }
+    if(ballEl){ const bw=Math.round(cupW*0.5); ballEl.style.transform='translate3d('+(bx+(cupW-bw)/2).toFixed(2)+'px,'+(by-ballHop*cupH*.2).toFixed(2)+'px,0) scale('+bk.toFixed(4)+')'; ballEl.style.zIndex=bz-3; }
+    const h=$('hush'); if(hush>.004){ h.style.display='block'; h.style.opacity=hush.toFixed(3); } else h.style.display='none';
   }
-  function instant(fn){ pf.classList.add('no-anim'); fn(); pf.offsetHeight; requestAnimationFrame(()=>pf.classList.remove('no-anim')); }
+  function lightOn(id){ const r=wraps[id].getBoundingClientRect(), R=Math.max(74,cupW*1.05); hushAt=id;
+    const x=Math.round(r.left+r.width/2), y=Math.round(r.bottom-cupH*.62);
+    $('hush').style.background='radial-gradient('+Math.round(R*1.25)+'px '+Math.round(R*1.75)+'px at '+x+'px '+y+'px,rgba(255,205,120,.16),rgba(255,190,100,.05) 52%,rgba(10,4,16,.8) 100%)'; }
+
+  /* the small bright things: gold stars, coins on their way to the counter, dust off the felt. One canvas, cleared only while it is used */
+  const sparks=[], spr={}, coinImg=new Image(); coinImg.src=artUrl('ui/coin.webp'); let sparkCtx=null, sparkK=1;
+  function sprite(kind){ if(spr[kind]) return spr[kind]; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); g.translate(32,32);
+    if(kind==='star'){ g.beginPath(); for(let i=0;i<8;i++){ const r=i%2?7:30, a=i*Math.PI/4; g[i?'lineTo':'moveTo'](Math.sin(a)*r,-Math.cos(a)*r); } g.closePath(); g.fillStyle='#8a5a16'; g.fill(); g.scale(.82,.82); g.fillStyle='#ffd35f'; g.fill(); g.scale(.55,.55); g.fillStyle='#fff6d2'; g.fill(); }
+    else { const q=g.createRadialGradient(-6,-7,2,0,0,30); q.addColorStop(0,'rgba(232,214,178,.9)'); q.addColorStop(.55,'rgba(176,150,116,.6)'); q.addColorStop(1,'rgba(120,96,74,0)'); g.fillStyle=q; g.beginPath(); g.arc(0,0,30,0,7); g.fill(); }
+    return spr[kind]=c; }
+  function burst(id, kind, n){ if(motionOff()||!wraps[id]) return; const r=wraps[id].getBoundingClientRect(), x=r.left+r.width/2, y=r.bottom-cupH*(kind==='star'?.3:.04);
+    for(let i=0;i<n;i++){ const u=(i+.5)/n, a=kind==='star'?-Math.PI*(.08+.84*u):(i%2?Math.PI+.35*u:-.35*u), v=(kind==='star'?.34+.2*((i*7)%5)/5:.11+.07*((i*5)%4)/4)*cupW/90;
+      sparks.push({ kind, x:x+Math.cos(a)*cupW*(kind==='star'?.25:.1+.4*u), y, vx:Math.cos(a)*v, vy:Math.sin(a)*v*(kind==='star'?1:.35), g:kind==='star'?.0009:-.00004, life:0, end:kind==='star'?620+((i*37)%5)*50:480, size:(kind==='star'?20+((i*13)%4)*6:30+((i*11)%3)*14)*cupW/90, spin:(i%2?1:-1)*.004, a:i }); } wake(); }
+  function sendCoins(id, n, from, to){ const pill=document.querySelector('.hud .coin').getBoundingClientRect(), r=wraps[id].getBoundingClientRect(); if(motionOff()){ $('coins').textContent=to; return; }
+    $('coins').textContent=from; let landed=0;
+    /* they leave after the words have been read, go out to the right of them and up to the counter, never across a line of text */
+    const x0=r.left+r.width/2, y0=r.bottom-cupH*.3, x3=pill.left+pill.width/2, y3=pill.top+pill.height/2, out=sideways()?x3+46:innerWidth+34;
+    for(let i=0;i<n;i++) sparks.push({ kind:'coin', c:[x0,y0,out+(i%2)*10,y0-10-i*3,out-(i%3)*7,y3+(y0-y3)*.32,x3,y3], life:-430-i*75, end:760, size:26, spin:0, a:0,
+      land(){ landed++; $('coins').textContent=landed>=n?state.coins:Math.round(from+(to-from)*landed/n); if(landed===1) SFX.coin(); } }); wake(); }
+  function drawSparks(dt){ const cv=$('sparks'); if(!sparks.length){ if(cv.style.display==='block') cv.style.display='none'; return; }
+    if(cv.style.display!=='block'){ cv.style.display='block'; sparkK=Math.min(2,window.devicePixelRatio||1); cv.width=Math.round(innerWidth*sparkK); cv.height=Math.round(innerHeight*sparkK); sparkCtx=cv.getContext('2d'); }
+    const g=sparkCtx; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height);
+    for(let i=0;i<sparks.length;i++){ const p=sparks[i]; p.life+=dt; if(p.life<0) continue; if(p.life>=p.end){ sparks.splice(i--,1); p.land&&p.land(); continue; } const u=p.life/p.end; let k=1, al=1;
+      if(p.kind==='coin'){ const e=.25*u+.75*inOut(u), f=1-e, c=p.c, B=o=>f*f*f*c[o]+3*f*f*e*c[o+2]+3*f*e*e*c[o+4]+e*e*e*c[o+6]; p.x=B(0); p.y=B(1); k=.75+.4*Math.sin(Math.PI*u); }
+      else { p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=p.g*dt; p.vx*=Math.pow(.998,dt); p.a+=p.spin*dt; if(p.kind==='star') k=u<.18?u/.18:1-(u-.18)/.82; else { k=.45+1.1*u; al=.3*(1-u)*(1-u); } }
+      const z=p.size*k*sparkK, im=p.kind==='coin'?coinImg:sprite(p.kind); if(z<1||(p.kind==='coin'&&!coinImg.naturalWidth)) continue;
+      g.globalAlpha=al; g.setTransform(Math.cos(p.a)*z/64,Math.sin(p.a)*z/64,-Math.sin(p.a)*z/64,Math.cos(p.a)*z/64,p.x*sparkK,p.y*sparkK); g.drawImage(im,-32,-32,64,64); }
+    g.globalAlpha=1; }
 
   function buildCups(count){
-    pf.innerHTML=''; for(const k in wraps){ delete wraps[k]; delete bodies[k]; }
+    pf.innerHTML=''; show=null; ballHop=0; for(const k in wraps){ delete wraps[k]; delete bodies[k]; delete cups[k]; }
     curCount=count; layout(count);
     order=[]; for(let i=0;i<count;i++) order.push(i);
     ballCup = Math.floor(Math.random()*count);
@@ -896,35 +1101,31 @@
       body.innerHTML='<img class="cup-img" src="'+cc.uri+'" draggable="false" alt="">'+(cc.painted?'<img class="cup-inner" src="'+artUrl('cups/inner.webp')+'" draggable="false" alt="">':'');
       const mark=document.createElement('div'); mark.className='cup-mark'; mark.setAttribute('aria-hidden','true');
       wrap.appendChild(shadow); wrap.appendChild(body); wrap.appendChild(mark); pf.appendChild(wrap);
-      wraps[i]=wrap; bodies[i]=body;
+      wraps[i]=wrap; bodies[i]=body; cups[i]=rest();
     }
     ballEl=document.createElement('div'); ballEl.className='ball'; decorateBall(ballEl, state.selected);
     pf.appendChild(ballEl);
     applySizes(); instant(applyTransforms);
   }
-  function swapOnce(exclude){
-    const n=order.length;
-    let a=Math.floor(Math.random()*n), b=Math.floor(Math.random()*n), guard=0;
-    while((b===a || (exclude&&(exclude.has(a)||exclude.has(b)))) && guard++<40){
-      a=Math.floor(Math.random()*n); b=Math.floor(Math.random()*n);
-    }
-    if(a===b) return null;
-    const t=order[a]; order[a]=order[b]; order[b]=t;
-    return [a,b];
+  /* the whole shuffle by the magician's plan. The order the game knows moves on at the instant each pass starts */
+  async function shuffle(my){
+    const pl=Hands.plan({ level:state.level, at:slots, edge, beats:shuffleCount(), dbl:doubleChance(), ball:order.indexOf(ballCup), rng:Math.random });
+    /* the plan counts cups by their first place; the names on the table are put to it here */
+    const name=order.slice(), nm=i=>name[i]; pl.start=pl.start.map(nm); pl.end=pl.end.map(nm); pl.passes.forEach(p=>{ p.front=nm(p.front); p.back=nm(p.back); });
+    show={ plan:pl, t0:gt };
+    pl.passes.forEach(p=>{ const far=Math.hypot(slots[p.a].x-slots[p.b].x,slots[p.a].r-slots[p.b].r), at=(sideOf(p.a)+sideOf(p.b))/2;
+      tween(0,()=>{ if(my!==run) return; const x=order[p.a]; order[p.a]=order[p.b]; order[p.b]=x; SFX.slide(p.dur,far,at*.5); },null,p.at);
+      tween(0,()=>{ if(my===run) SFX.tock(.55+.1*far,at*.5); },null,p.at+p.dur); });
+    await hold(pl.total); if(my!==run) return;
+    show=null; await hold(240);
   }
-  function doSwap(){
-    const first=swapOnce(null);
-    if(first && order.length>=4 && Math.random()<doubleChance()){
-      swapOnce(new Set(first));   // a second, independent pair in the same beat
-    }
-    applyTransforms();
-  }
-  function clearGlow(){ for(const id in wraps){ wraps[id].classList.remove('good','bad'); bodies[id].classList.remove('lifted');
+  function clearGlow(){ for(const id in wraps){ wraps[id].classList.remove('good','bad'); if(cups[id]) cups[id]=rest();
     const m=wraps[id].querySelector('.cup-mark'); if(m){ m.className='cup-mark'; m.textContent=''; } } }
   function markCup(id, kind){ const m=wraps[id]&&wraps[id].querySelector('.cup-mark'); if(!m) return; m.className='cup-mark '+kind; m.textContent=kind==='ok'?'✓':''; }
   /* where the ball was, in words: left, middle, right for up to three cups, then "cup N of M" counted from the left */
   function whereWords(id){ const n=order.length, s=order.indexOf(id);
     /* job 342: "It was the right cup" read as "the correct cup" when the player had picked wrong; say where it was */
+    if(slots.some(q=>q.r!==slots[0].r)){ const row=slots.filter(q=>q.r===slots[s].r), i=row.indexOf(slots[s]); return (slots[s].r?'in front, ':'at the back, ')+(i===0?'on the left':i===row.length-1?'on the right':'in the middle'); }
     if(n<=3) return s===0?'on the left':(s===n-1?'on the right':'in the middle');
     return 'cup '+(s+1)+' of '+n; }
   /* while a guess is wanted the cups are buttons (a name by position, never by contents; Enter and Space tap); otherwise not */
@@ -953,11 +1154,8 @@
 
   // ---------- pause ----------
   let paused=false;
-  function gate(){ return new Promise(res=>{
-    if(!paused) return res();
-    const t=setInterval(()=>{ if(!paused){ clearInterval(t); res(); } }, 80);
-  }); }
   function updatePause(){ $('pauseBtn').classList.toggle('show', state.phase==='play');
+    document.querySelector('.app').classList.toggle('busy', state.phase==='play'||state.phase==='reveal');
     const app=document.querySelector('.app'), was=app.classList.contains('started');
     if(state.phase==='play') app.classList.add('started');
     if(!was && app.classList.contains('started')) placeRow(); }   /* the title's logo leaves: the row is placed again */
@@ -968,28 +1166,39 @@
 
   // ---------- game loop ----------
   /* ---------- Part 3: the synth (no audio files, the fleet law; Astra's WAVs are the reference for pitch and length), the settings, pause on hide ---------- */
-  const SFX={ ctx:null, created:0, started:0,
+  const SFX={ ctx:null, created:0, started:0, bus:null,
+    out(pan){ const c=this.ctx; if(!this.bus){ const k=c.createDynamicsCompressor(); k.threshold.value=-14; k.ratio.value=5; k.connect(c.destination); this.bus=k; }
+      if(pan&&c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); p.connect(this.bus); return p; } return this.bus; },
     ensure(){ if(this.ctx) return this.ctx; try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; this.ctx=new AC(); this.created++; }catch(e){ return null; } return this.ctx; },
     on(){ return !!(state.settings&&state.settings.sound!==false); },
     live(){ if(!this.on()) return null; const c=this.ensure(); if(!c) return null; if(c.state==='suspended'){ try{ c.resume(); }catch(e){} } return c; },
-    tone(f0,f1,ms,type,gain,when){ const c=this.live(); if(!c) return; const t=c.currentTime+(when||0), o=c.createOscillator(), g=c.createGain();
+    tone(f0,f1,ms,type,gain,when,pan){ const c=this.live(); if(!c) return; const t=c.currentTime+(when||0), o=c.createOscillator(), g=c.createGain();
       o.type=type||'sine'; o.frequency.setValueAtTime(f0,t); if(f1&&f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+ms/1000);
       g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(gain||0.18,t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+ms/1000);
-      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+ms/1000+0.02); this.started++; },
+      o.connect(g); g.connect(this.out(pan)); o.start(t); o.stop(t+ms/1000+0.02); this.started++; },
     noise(ms,center,gain){ const c=this.live(); if(!c) return; const n=Math.floor(c.sampleRate*ms/1000), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
       for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
       const src=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); src.buffer=b; f.type='bandpass'; f.frequency.value=center; f.Q.value=1.2; g.gain.value=gain||0.12;
-      src.connect(f); f.connect(g); g.connect(c.destination); src.start(); this.started++; },
-    /* the cues: ui_tap 620 Hz 85 ms; cup_lift 383 Hz 180 ms; cup_slide a 2.3 kHz hiss 180 ms; cup_settle 183 Hz 120 ms; reveal_win 517 to 800 Hz 880 ms;
-       reveal_miss 383 to 350 Hz 720 ms; coin_award 1040 Hz 250 ms; collection_unlock 383 to 1040 Hz 1.08 s (measured on her files) */
-    tap(){ this.tone(620,620,85,'sine',0.12); },
-    lift(){ this.tone(383,383,180,'triangle',0.12); },
-    slide(){ this.noise(180,2300,0.09); },
-    settle(){ this.tone(183,120,120,'sine',0.18); },
-    win(){ this.tone(517,800,880,'triangle',0.18); this.tone(1034,1600,500,'sine',0.05,0.08); },
-    miss(){ this.tone(383,350,720,'sine',0.1); },
-    coin(){ this.tone(1040,1040,250,'sine',0.14); this.tone(1560,1560,120,'sine',0.05,0.05); },
-    unlock(){ this.tone(383,1040,1080,'triangle',0.18); }
+      src.connect(f); f.connect(g); g.connect(this.out()); src.start(); this.started++; },
+    /* a hiss whose strength follows shape(0 to 1) and whose colour moves from f0 to f1 and back */
+    brush(ms,f0,f1,q,gain,shape,pan,when){ const c=this.live(); if(!c) return; const n=Math.max(1,Math.floor(c.sampleRate*ms/1000)), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
+      for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*shape(i/n);
+      const t=c.currentTime+(when||0), src=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); src.buffer=b; f.type='bandpass'; f.Q.value=q; f.frequency.setValueAtTime(f0,t); f.frequency.linearRampToValueAtTime(f1,t+ms/2000); f.frequency.linearRampToValueAtTime(f0,t+ms/1000);
+      g.gain.value=gain; src.connect(f); f.connect(g); g.connect(this.out(pan)); src.start(t); this.started++; },
+    /* the cues, all made here. A pass is a rim dragged over the table and a knock where it lands; the breath is a soft roll that stops
+       just before the lift; the ball and the empty table each have their own voice, struck with the picture */
+    tap(){ this.tone(620,560,70,'sine',0.1); },
+    lift(){ this.brush(170,700,1900,1.1,0.07,u=>u*(1-u)*4); this.tone(300,420,130,'triangle',0.05); },
+    slide(ms,far,pan){ this.brush(ms||300,520,1150+130*(far||1),1.4,0.12,u=>Math.pow(Math.sin(Math.PI*u),1.3),pan); },
+    tock(v,pan){ v=v||.7; const k=.95+Math.random()*.1; this.brush(16,2100,2100,.8,0.3*v,u=>1-u,pan); this.tone(430*k,290*k,75,'triangle',0.2*v,0,pan); this.tone(1240*k,1180*k,32,'sine',0.07*v,0,pan); },
+    settle(){ this.tock(.9); },
+    breath(ms){ ms=ms||400; this.brush(ms,240,420,.9,0.34,u=>(.25+.75*u)*(.55+.45*Math.sin(u*ms/1000*24*Math.PI*2))); },
+    win(){ [392,494,587,784].forEach((f,i)=>{ this.tone(f,f,420+i*90,'triangle',0.13,i*.07); this.tone(f*2,f*2,260,'sine',0.035,i*.07); }); this.tone(2093,2093,520,'sine',0.045,.02); },
+    empty(){ this.tone(174,112,300,'sine',0.26); this.brush(90,330,260,1.6,0.34,u=>Math.pow(1-u,2)); },
+    there(){ this.tone(392,392,260,'triangle',0.1); this.tone(330,330,460,'triangle',0.1,.16); },
+    miss(){ this.empty(); },
+    coin(){ this.tone(1040,1040,230,'sine',0.11); this.tone(1560,1560,240,'sine',0.07,0.06); },
+    unlock(){ [392,523,659,784,1046].forEach((f,i)=>this.tone(f,f,360,'triangle',0.12,i*.09)); }
   };
   /* the context is made on the first gesture only, inside its handler, so the browser lets it run */
   const _firstGesture=()=>{ document.removeEventListener('pointerdown',_firstGesture,true); document.removeEventListener('keydown',_firstGesture,true); if(SFX.on()){ const c=SFX.ensure(); if(c&&c.state==='suspended'){ try{ c.resume(); }catch(e){} } } };
@@ -1009,61 +1218,86 @@
   document.addEventListener('visibilitychange',()=>{   /* a hide mid shuffle pauses where it is; a hide while guessing does nothing (the guess is untimed) */
     if(document.visibilityState==='hidden' && state.phase==='play' && !paused){ paused=true; hidPaused=true; $('pausedCount').textContent=''; $('pausedOv').classList.add('open'); }
   });
+  let run=0;   /* a new round ends the one before it, wherever that one was waiting */
+  const BREATH=400, STILL=120;   /* the held breath: a roll, then nothing at all, then the lift */
+  function raise(id, up, ms, ez){ const c=cups[id], l=c.lift, t=c.tilt, side=sideOf(order.indexOf(id))<=0?-1:1; return tween(ms,v=>{ c.lift=l+((up?1:0)-l)*v; c.tilt=t+((up?side*9:0)-t)*v; },ez); }
+  function dim(to, ms){ const h=hush; return tween(ms,v=>{ hush=h+(to-h)*v; }); }
   async function round(){
-    state.phase='play'; hideBtn(); clearGlow(); hud(); updatePause(); preloadFx();
-    buildCups(cupCount());
-    setStatus('Watch the ball…');
-    await gate(); await delay(400);
-    SFX.lift(); for(const id in bodies) bodies[id].classList.add('lifted');
-    ballEl.classList.add('show');
-    await gate(); await delay(1100);
+    const my=++run; tweens.length=0; hush=0; guessResolver=null;
+    state.phase='play'; closeResults(); hideBtn(); clearGlow(); hud(); updatePause(); preloadFx();
+    buildCups(cupCount()); wake();
+    setStatus('Watch the ball.');
+    /* the new set is held up over the table with the ball in plain sight, then comes down one by one, the ball's own cup last */
+    SFX.lift(); ballEl.classList.add('show');
+    /* on two rows only the ball's own row is held up: a near cup in the air would hang in front of the far row's ball */
+    const row=slots[order.indexOf(ballCup)].r;
+    order.forEach((id,i)=>{ const c=cups[id], side=sideOf(i)<=0?-1:1, up=slots[i].r===row?1:0; c.lift=up+.3; c.tilt=side*4*up; wraps[id].style.opacity=0;
+      tween(300,(v,u)=>{ c.lift=up+.3-.3*Math.min(up?9:1,v); c.tilt=side*(4+5*v)*up; wraps[id].style.opacity=Math.min(1,u*2.2); },outBack,i*45); });
+    render(0);
+    await hold(1320); if(my!==run) return;
+    const down=order.filter((id,i)=>id!==ballCup&&slots[i].r===row).concat(ballCup);
+    down.forEach((id,i)=>tween(0,()=>{ if(my===run) raise(id,false,170,inCubic).then(()=>{ if(my===run){ SFX.tock(id===ballCup?1:.6,sideOf(order.indexOf(id))*.5); const c=cups[id]; if(c&&!motionOff()) tween(130,(v,u)=>{ c.press=Math.sin(Math.PI*u)*.8; }); } }); },null,i*75+(id===ballCup?70:0)));
+    await hold(down.length*75+70+330); if(my!==run) return;
     ballEl.classList.remove('show');
-    for(const id in bodies) bodies[id].classList.remove('lifted'); SFX.settle();
-    await gate(); await delay(480);
 
     setStatus('Shuffling…');
-    pf.style.setProperty('--swap', swapDur()+'ms');
-    const n=shuffleCount();
-    for(let i=0;i<n;i++){ await gate(); doSwap(); SFX.slide(); await delay(swapDur()+25); }
+    await shuffle(my); if(my!==run) return;
 
     setStatus('Where is the ball? '+press()+' a cup.');
     state.phase='guessing'; updatePause(); cupsAsButtons(true);
-    const guess = await waitGuess();
+    /* your turn: a nod runs along the row, the same for every cup */
+    if(!motionOff()) order.forEach((id,i)=>{ const c=cups[id]; tween(190,(v,u)=>{ if(state.phase==='guessing') c.press=Math.sin(Math.PI*u)*.7; },null,i*55); });
+    const guess = await waitGuess(); if(my!==run) return;
     state.phase='reveal'; updatePause(); cupsAsButtons(false);
-    const correct = (guess===ballCup);
-    bodies[guess].classList.add('lifted'); SFX.lift();
-    wraps[guess].classList.add(correct?'good':'bad');
-    if(correct) ballEl.classList.add('show');
+    const correct = (guess===ballCup), c=cups[guess], calm=motionOff();
 
+    /* the held breath: a finger on the cup, the room goes dark around it, a roll that grows and stops */
+    setStatus('And under this one'); lightOn(guess); SFX.tock(.5); vibe(12);
+    tween(140,(v,u)=>{ c.press=Math.sin(Math.PI*u); }); dim(1,260);
+    if(!calm){ SFX.breath(BREATH); tween(BREATH,(v,u)=>{ c.shake=u>=1?0:.35+1.5*u*u; }); }
+    await hold(BREATH+STILL); if(my!==run) return;
+
+    /* the lift: the ball or the bare table, seen and heard on the same frame. The words, the mark and the sound wait
+       until the rim is clear of the ball, so nothing gives the answer away before the cup does */
+    raise(guess,true,210,outBack);
+    playFx(guess, correct?'win':'miss');   /* drawn behind the cup, so it starts with the lift and shows nothing early */
+    const tell=f=>{ if(calm) f(); else tween(0,()=>{ if(my===run) f(); },null,80); };
     if(correct){
-      const r=reward();
+      ballEl.classList.add('show');
+      const r=reward(), was=state.coins;
       state.coins+=r; state.streak++; runCoins+=r; runBest=Math.max(runBest,state.streak);
       const newBest = state.level>state.bestLevel;
       if(newBest) state.bestLevel=state.level;
-      markCup(guess,'ok'); playFx(guess,'win'); if(newBest) confetti(); SFX.win(); setTimeout(()=>SFX.coin(),420);   /* one coin cue a round, never one per coin */
-      setStatus('Found it, +'+r+'.', 'win'); vibe(35); hud(); save();
+      const at=state.streak, coins=state.coins;
+      tell(()=>{ SFX.win(); markCup(guess,'ok'); burst(guess,'star',16); if(newBest) confetti();
+        setStatus('Found it. '+r+' coins.', 'win'); vibe(35); hud(); sendCoins(guess,Math.min(7,3+Math.floor(at/2)),was,coins); });
+      if(!calm) tween(620,(v,u)=>{ ballHop=u<.6?Math.sin(Math.PI*u/.6):.35*Math.sin(Math.PI*(u-.6)/.4); });
+      save();
       window._sbCapEarn&&window._sbCapEarn(3, "shell-shuffle:level_complete");/* 30/day cap */
-      state.level++;
-      await delay(1500);
+      await hold(620); if(my!==run) return; state.level++; dim(0,320);
+      await hold(1000); if(my!==run) return;
       round();
     }else{
+      tell(()=>{ SFX.empty(); burst(guess,'dust',16); markCup(guess,'ring'); setStatus('Nothing there.', 'lose'); vibe([25,60,25]); });
       window.PassMark&&PassMark.played('shell-shuffle','run'); /* arcade mark: a run ended, worth nothing */
-      await delay(360);
-      bodies[ballCup].classList.add('lifted'); wraps[ballCup].classList.add('good');
-      ballEl.classList.add('show'); markCup(ballCup,'ok'); markCup(guess,'ring'); playFx(guess,'miss'); SFX.miss();
-      /* one line: two wrapped under the lifted cups at 375 px; the level reached stays in the HUD (#lvl) */
-      setStatus('Not that one. It was '+whereWords(ballCup)+'.', 'lose'); vibe([25,60,25]);
       if(state.level>state.bestLevel) state.bestLevel=state.level;
-      state.streak=0; state.phase='idle'; hud(); save(); updatePause();
+      save();   /* kept at the lift, so leaving during the show loses nothing */
+      await hold(560); if(my!==run) return;
+      /* and then where it was: the light crosses the table to the right cup */
+      if(slots[order.indexOf(guess)].r>slots[order.indexOf(ballCup)].r) raise(guess,false,170,inCubic);   /* a near cup comes down first: it would hang before the far one */
+      await dim(.25,150); if(my!==run) return; lightOn(ballCup); dim(.85,200); SFX.there();
+      raise(ballCup,true,300,outBack); ballEl.classList.add('show'); markCup(ballCup,'ok');
+      /* one line at 375 px; the level reached stays in the HUD (#lvl) */
+      setStatus((slots.some(q=>q.r!==slots[0].r)?'It was ':'Not that one. It was ')+whereWords(ballCup)+'.', 'lose');
+      state.streak=0; state.phase='idle'; hud(); updatePause();
       const back = Math.max(1, state.level - 1);
       showBtn('Play again (Lv '+back+')', ()=>startAt(back));   /* one spelling with the card's own button (job 342) */
-      await delay(700); if(state.phase==='idle') showResults(back);   /* the sheet after the reveal has been read; Play Again stays behind it.
-         A quick tap on Play Again is already the next round: the sheet used to open over it, and its own button then ran a second round on the same cups */
+      await hold(1150); if(my!==run||state.phase!=='idle') return; dim(0,300); showResults(back);
     }
   }
 
   /* ---------- Part 2: the reveal frames, the confetti, the results sheet ---------- */
-  function motionOff(){ try{ const m=state.settings&&state.settings.motion; if(m==='off') return true; if(m==='on') return false; return pf.classList.contains('no-anim') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+  function motionOff(){ try{ const m=state.settings&&state.settings.motion; if(m==='off') return true; if(m==='on') return false; return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
   function playFrames(img, name, n, ms){ let i=1; img.src=artUrl('fx/'+name+'_01.webp');
     const t=setInterval(()=>{ i++; if(i>n){ clearInterval(t); img.remove(); return; } img.src=artUrl('fx/'+name+'_'+String(i).padStart(2,'0')+'.webp'); }, ms); }
   function playFx(id, kind){ if(motionOff()||!wraps[id]) return; const img=document.createElement('img'); img.className='fx'; img.alt=''; img.draggable=false;
@@ -1077,7 +1311,7 @@
   function shareText(){ return 'Shell Shuffle: level '+state.level+', best '+state.bestLevel; }
   function nextRewardText(){ return dailyAvailable() ? ('+'+DAILY_COINS[state.daily.streak%7]+' coins waiting') : 'claimed, back tomorrow'; }
   function showResults(back){
-    $('rTitle').textContent='Level '+state.level; $('rBest').textContent=state.bestLevel; $('rCoins').textContent=runCoins; $('rStreak').textContent=runBest;
+    $('rTitle').textContent='Level '+state.level; document.querySelector('.app').classList.add('over'); $('rBest').textContent=state.bestLevel; $('rCoins').textContent=runCoins; $('rStreak').textContent=runBest;
     $('rNext').textContent=nextRewardText(); $('rNote').textContent='';
     $('rAgain').textContent='Play again (Lv '+back+')'; $('rAgain').onclick=()=>{ closeResults(); startAt(back); };
     $('results').classList.add('open'); $('rAgain').focus();
@@ -1085,7 +1319,7 @@
        leaves; no touch, moves nothing */
     if(window.Sunbeam&&Sunbeam.payLine) Sunbeam.payLine($('resultsCard'),'below');
   }
-  function closeResults(){ $('results').classList.remove('open'); }
+  function closeResults(){ $('results').classList.remove('open'); document.querySelector('.app').classList.remove('over'); }
   async function share(){ const t=shareText();
     try{ if(navigator.share){ await navigator.share({text:t}); $('rNote').textContent='Shared'; return; } }catch(e){ if(e&&e.name==='AbortError') return; }
     try{ await navigator.clipboard.writeText(t); $('rNote').textContent='Copied to your clipboard.'; }catch(e){ $('rNote').textContent=t; } }
@@ -1093,7 +1327,7 @@
   function startGame(){ startAt(1); }
 
   window.addEventListener('resize', ()=>{
-    if(curCount && Object.keys(wraps).length){ layout(curCount); applySizes(); instant(applyTransforms); }
+    if(curCount && Object.keys(wraps).length){ for(const k in cups) cups[k].x=null; layout(curCount); applySizes(); applyTransforms(); if(hush>0&&hushAt!==null&&wraps[hushAt]) lightOn(hushAt); }
   });
 
   // ---------- shop ----------
@@ -1287,10 +1521,11 @@
   function closeDaily(){ $('daily').classList.remove('open'); }
   $('buildLine').textContent='Build '+BUILD;
   /* the scene: the plate behind everything (the small twin under 2x), the mat under the cups, the lamp's glow over them */
-  document.body.style.setProperty('--plate', 'url("'+artUrl('scene/table_main'+((window.devicePixelRatio||1)<2&&window.innerWidth<=540?'_540':'')+'.webp')+'")');
-  document.body.style.setProperty('--mat', 'url("'+artUrl('scene/mat.webp')+'")');
+  { const small=(window.devicePixelRatio||1)<2&&Math.min(window.innerWidth,window.innerHeight)<=540?'_540':'', put=(k,f)=>document.body.style.setProperty(k,'url("'+artUrl('scene/'+f+'.webp')+'")');
+    put('--plate-up','table_deep'+small); put('--plate-side','table_night'+small); put('--mat-up','mat_deep'); put('--mat-side','mat'); }   /* only the one in use is fetched */
   document.body.style.setProperty('--glow', 'url("'+artUrl('scene/lamp_glow.webp')+'")');
-  $('logo').src=artUrl('ui/logo.webp');
+  document.body.style.setProperty('--coin', 'url("'+artUrl('ui/coin.webp')+'")');
+  $('logo').src=artUrl('ui/logo.webp'); $('hFlame').src=artUrl('ui/streak_flame.webp'); $('hGift').src=artUrl('ui/gift.webp');
   placeRow(); window.addEventListener('resize', placeRow);
   $('logo').addEventListener('load', placeRow);
   try{ document.fonts && document.fonts.ready.then(placeRow); }catch(e){}
@@ -1299,7 +1534,6 @@
   $('openDaily').onclick=openDaily;
   $('closeDaily').onclick=closeDaily;
   /* Part 2 wiring: the results sheet's buttons and Astra's card, the icons, the hero flame */
-  $('resultsCard').style.backgroundImage='url("'+artUrl('ui/results_card.webp')+'")';
   $('rIcoCoin').src=artUrl('ui/coin.webp'); $('rIcoStreak').src=artUrl('ui/streak_flame.webp'); $('rIcoGift').src=artUrl('ui/gift.webp');
   $('rDaily').onclick=()=>{ closeResults(); openDaily(); }; $('rShop').onclick=()=>{ closeResults(); openShop(); };
   $('rShare').onclick=share; $('rClose').onclick=closeResults;
@@ -1340,6 +1574,16 @@
   if(SWS_EMBED&&parent!==window){try{parent.postMessage({sws:'ready'},'*');}catch(e){}}
   $('exitPortal').onclick=()=>SWS_EXIT();
   $('pausedExit').onclick=()=>SWS_EXIT();
+  $('pausedSettings').onclick=openSettings;
+  /* the bench, behind the build line in Settings (or ?bench=1): every sound once, named, and the frame times */
+  const REEL=[['Tap',()=>SFX.tap(),300],['Cups lift',()=>SFX.lift(),600],['A slow pass, then its knock',()=>{ SFX.slide(460,1,-.4); setTimeout(()=>SFX.tock(.65,.4),460); },900],['A quick pass, then its knock',()=>{ SFX.slide(200,3,.4); setTimeout(()=>SFX.tock(.85,-.4),200); },700],['A cup put down',()=>SFX.settle(),500],
+    ['The held breath',()=>SFX.breath(400),700],['The ball is there',()=>SFX.win(),1100],['Coins',()=>SFX.coin(),600],['Nothing there',()=>SFX.empty(),700],['It was here',()=>SFX.there(),900],['Something unlocked',()=>SFX.unlock(),1000]];
+  let reeling=false;
+  $('buildTap').onclick=()=>{ const b=$('bench'); b.style.display=b.style.display==='none'?'block':'none'; if(b.style.display==='block') b.scrollIntoView({block:'start'}); };
+  $('reelBtn').onclick=async()=>{ if(reeling) return; reeling=true; const el=$('reel'); el.innerHTML=REEL.map(r=>'<div>'+r[0]+'</div>').join('');
+    for(let i=0;i<REEL.length;i++){ const d=el.children[i]; d.className='now'; d.scrollIntoView({block:'nearest'}); try{ REEL[i][1](); }catch(e){} await delay(REEL[i][2]+350); d.className=''; } reeling=false; };
+  $('ftBtn').onclick=()=>{ ftOn=!ftOn; $('ftBtn').textContent=ftOn?'On':'Off'; $('ftBtn').setAttribute('aria-pressed',ftOn?'true':'false'); $('ftime').style.display=ftOn?'block':'none'; if(ftOn) wake(); };
+  if(/[?&]bench=1(&|$)/.test(location.search)){ openSettings(); $('bench').style.display='block'; }
 
   /* Test rig for audit_check.mjs. Everything above lives inside this IIFE and a
      top-level `const` in a classic script is NOT a window property, so the
@@ -1367,6 +1611,7 @@
     try{ await load(); }catch(e){ /* keep defaults and carry on */ }
     try{ refreshWeek(); if(checkUnlocks().length) save(); hud(); }catch(e){}
     showBtn('Start Game', startGame);
+    try{ if(state.phase==='idle'){ buildCups(3); ballCup=1; ballEl.classList.add('show'); cups[1].lift=.92; cups[1].tilt=9; render(0); } }catch(e){}
     try{ document.querySelectorAll('[data-press]').forEach(e=>{ e.textContent=press(e.dataset.press==='tap'); }); }catch(e){}
     /* The Daily sheet used to open itself 450ms after boot, over the Start
        button the player was already reaching for. The 🎁 badge on the daily

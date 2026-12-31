@@ -1,7 +1,7 @@
 {
   "name": "Shell Shuffle",
   "short_name": "Shell Shuffle",
-  "description": "Watch the cups. Find the ball. Build your streak — a cozy daily shell game with 100+ collectibles.",
+  "description": "Watch the cups. Find the ball. Build your streak. A cozy daily cups and ball puzzle with 100+ collectibles.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
