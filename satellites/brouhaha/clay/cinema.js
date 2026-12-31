@@ -36,7 +36,7 @@ const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side,
 const GONE = { goose: 17, dracula: 26 };                                                                          // the tick a name card starts to leave
 const CUTS = {
   goose: q => [
-    [0, () => ({ x: q.Y + q.d * 1.6, y: 1.3 + q.u * .08, z: 4.1 - q.u * .5, tx: q.Y + q.d * .78, ty: 1.62, tz: 0, roll: q.d * .03 })],
+    [0, () => ({ x: q.Y + q.d * 1.98, y: 1.3 + q.u * .08, z: 4.15 - q.u * .4, tx: q.Y + q.d * 1.16, ty: 1.62, tz: 0, roll: q.d * .03 })],
     [22, () => ({ x: q.X0 + q.d * (.3 - q.u * .15), y: .95 + q.u * .12, z: 3.6 - q.u * .35, tx: q.X0 + q.d * .22, ty: 1.3, tz: -.6, roll: -q.d * .035 })],
     [44, () => ({ x: q.X0 + q.d * (1.9 - q.u * .1), y: .5, z: 2.9, tx: q.X0 - q.d * .55, ty: 1.12, tz: 0, roll: q.d * .05 })],
     [q.H + 5, () => ({ x: q.X0 + q.d * (-.1 + q.u * 1.1), y: 1.15, z: 5.7, tx: q.X0 + q.d * (-.05 + q.u * 1.1), ty: 1.5, tz: 0 })],

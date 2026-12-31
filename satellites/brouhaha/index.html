@@ -22,7 +22,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{tra
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
 /* a level three is a film: the furniture leaves. In a lesser special only the buttons step back, so no thumb covers a face */
-#hud>*{transition:opacity .16s}#hud.cine>*{opacity:0;pointer-events:none}#hud.cine button{pointer-events:none}#hud.busy #specials,#hud.busy #trail{opacity:.16}
+#hud>*{transition:opacity .16s}#hud.cine>*{opacity:0;pointer-events:none}#hud.cine button{pointer-events:none}#hud.busy #specials,#hud.busy #trail,#hud.busy #lab{opacity:.16}
 
 .side{position:absolute;top:calc(var(--t) + 7px);width:calc(50% - 38px - var(--l));max-width:400px}.side.a{left:calc(var(--l) + 10px)}.side.b{right:calc(var(--r) + 10px);text-align:right}
 .name{color:var(--cream);font:400 15px/1 Slab,serif;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);white-space:nowrap}
@@ -66,6 +66,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{tra
 .row{display:flex;gap:7px}.row button{flex:1}#lv{margin-bottom:10px}#lv button[aria-pressed=true]{background:var(--ink);color:var(--cream)}#go button{padding:0 8px}#fight{flex:1.6!important;background:var(--red);color:var(--cream);font:400 24px/1 Slab,serif;min-height:58px}
 #end{position:fixed;inset:0;display:grid;align-content:center;justify-items:end;padding:0 calc(var(--r) + 16px) 0 16px}#end>div{background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:14px;width:100%;max-width:360px;text-align:center}#end h2{font:400 30px/1.05 Slab,serif;margin:0 0 6px}#end p{margin:0 0 10px;font-size:15px}#end .row+.row{margin-top:8px}
 #go{position:sticky;bottom:calc(-14px - var(--b));background:var(--cream);padding:8px 0 calc(var(--b) + 14px);margin-bottom:calc(-14px - var(--b))}
+/* a low phone, lying down or turned: every row fits without a scroll */
+@media(max-height:430px),(max-width:430px) and (orientation:portrait){#sheet{padding-top:7px}#who{margin-bottom:6px}#who button{min-height:48px;padding:2px 8px}#cast{margin-bottom:5px}#cast button{height:48px}#rule{margin:0 0 5px;font-size:13px;line-height:1.24}#rule b{display:inline;margin-right:6px;font-size:16px}#rule .why{margin-top:2px}#rule .gl i{width:20px;height:20px}#gear{margin-bottom:6px}#gear button{padding:3px 6px;min-height:48px}#gear small{margin-top:1px}#lv{margin-bottom:3px}#lv button{min-height:48px}#go{padding-top:4px;padding-bottom:calc(var(--b) + 9px);bottom:calc(-9px - var(--b));margin-bottom:calc(-9px - var(--b))}#fight{min-height:50px}}
 </style>
 <div id="menu"><header><h1>Brouhaha</h1><p>Anyone from any story. One ring.</p></header>
 <div id="sheet"><div><div class="row" id="who"><button id="pk-you"></button><button id="pk-them"></button></div><div id="cast"></div><p id="rule"></p><div id="gear"></div><div class="row" id="lv"></div><div class="row" id="go"><button id="fight">Fight</button><button id="skills">Skills</button><button id="practice">Practice</button></div></div></div></div>

@@ -52,8 +52,8 @@ export const SHOWS = {
     c(v, S, { me, t, H, d, X, Y }) {               // only the moustache keeps its shape
       v.shotNow = null; v.want = { x: (X + Y) / 2, y: 1.6, ty: 1.55, span: 4.4, k: 12 };
       const q = S.d.q || (S.d.q = { y0: Y, x0: X, d0: d, m: [...Array(13)].map((_, i) => { const b = ball(.2 + (i % 4) * .045, 0xc3cbe0, 0, 0, 0, .012); S.g.add(b); return b; }), t: tash(S, me.hair) }); if (t >= 2 && t < H) me.show(false); const go = cl((t - 7) / (H - 12)), g = go * go * (3 - 2 * go), pull = cl((t - H + 8) / 9), x = lerp(q.y0, q.x0 + q.d0 * .05, g);
-      q.m.forEach((b, i) => { const w = sin(PI * g), lag = cl(g * 1.25 - (i % 5) * .05), u = i / 12; b.position.set(lerp(q.y0, q.x0 + q.d0 * .05, lag) + sin(i * 2.4 + t * .16) * (.12 + .4 * w), lerp(.2 + u * 1.6, .35 + u * .75, w) + sin(t * .2 + i) * .05, w * 1.05 + cos(i * 2.4 + t * .12) * .2); b.scale.setScalar(Math.max(.001, cl((t - 1) / 4) * (.98 - pull * .98) * (1 + .15 * sin(t * .3 + i)))); });
-      q.t.visible = t >= 2 && t < H; q.t.position.set(x + d * .1, 1.62 - sin(PI * g) * .35 + sin(t * .35) * .05, .32 + sin(PI * g) * 1.1); q.t.rotation.z = sin(t * .4) * .2; S.at(H, () => v.puff(q.x0, 9, 1, 0xc3cbe0, .9)); [H + 9, H + 14].forEach((n, i) => S.at(n, () => v.chip('puff', X * 0 + Y + d * .4, 1.45, 0xe7d3ac, 2))); }
+      q.m.forEach((b, i) => { const w = sin(PI * g), lag = cl(g * 1.25 - (i % 5) * .05), u = i / 12; b.position.set(lerp(q.y0, q.x0 + q.d0 * .05, lag) + sin(i * 2.4 + t * .16) * (.12 + .4 * w), lerp(.2 + u * 1.6, .35 + u * .75, w) + sin(t * .2 + i) * .05, w * 1.05 + cos(i * 2.4 + t * .12) * .2); b.scale.setScalar(Math.max(.001, cl((t - 1) / 4) * (.98 - pull * .98) * (1 + .15 * sin(t * .3 + i)) * (t < H ? 1 : 0))); });
+      q.t.visible = t >= 2 && t < H; q.t.position.set(x + d * .1, 1.62 - sin(PI * g) * .35 + sin(t * .35) * .05, .32 + sin(PI * g) * 1.1); q.t.rotation.z = sin(t * .4) * .2; S.at(H, () => v.puff(q.x0 - d * .75, 5, .7, 0xc3cbe0, .15)); [H + 9, H + 14].forEach((n, i) => S.at(n, () => v.chip('puff', X * 0 + Y + d * .4, 1.45, 0xe7d3ac, 2))); }
   },
   goose: {
     s1(v, S, { f, t, H, d, Y }) {                 // the honk is so big it needs a horn
