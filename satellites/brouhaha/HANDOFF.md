@@ -10,6 +10,8 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 
 **Same branch, 31 Dec, 08:00 to 08:45: smoothness and writing.** Physics, the film's cloth, sill and name cards, the loose clay and every shader are made ready before the first blow, so the opening of a fight and of a third no longer stalls (see Getting ready). Numbers, words and names each keep to one place (see Writing over a fight). The crowd moves in every picture.
 
+**Same branch, 31 Dec, 08:45 to 09:45: her wing and their feet.** The Goose's wing no longer opens at the elbow in a block or a fall. A planted foot of the two clay fighters stays where it is (see Planted feet). **Goose against Dracula is still unfair, 27 to 74.** Many sets of small numbers were tried, the best did not hold on fresh fights, and no number was changed (see the table and the lines under it).
+
 **Next: the owner plays Goose against Dracula on a phone and says whether that is the look. Stop there.** After a yes, sculpt the other four one at a time (see The clay pipeline). Do not start Frankenstein's Monster before the owner answers.
 
 **The owner has seen takes one to seven**, said "This is getting really good", then on 30 Dec gave the direction lower down. That section wins over everything older here.
@@ -22,7 +24,7 @@ Serve this folder and open it. There is no build step.
     node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight. Then OPEN them
     node tests/power.mjs fight 24     two scripted players, one who ignores power and one who manages it. off 24 is the bait table, feed is hits until three bars
     node tests/look.mjs /tmp/look third goose dracula    a whole third special as pictures. menu also prints how much the first screen downloads
-    node tools/clay/stage.mjs a.jpg 844x390 goose dracula near heavy:30 x8:4    lure:0 and brew:0 show those two. The real fight drawn to a file in a second or two, with no browser. Its words are at the top of the file
+    node tools/clay/stage.mjs a.jpg 844x390 goose dracula near heavy:30 x8:4    lure:0 and brew:0 show those two. The real fight drawn to a file in a second or two, with no browser. Its words are at the top of the file, among them guard and drop, on:, and spot:x,y, a close view of one place on the floor that does not follow the fighters, which is how to see a foot slide
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
 
@@ -48,16 +50,31 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long for half a second the page lowers its own sharpness, then drops shadows (`ease` in view.js, asked for by smooth.js), and stays there for the visit.
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 60 fights each, no gear, both on the Mean AI with every skill, on the wide ring with the link:
+Row beats column, percent, 1200 fights a pairing, no gear, both on the Mean AI with every skill, on the wide ring with the link. These are the numbers in the game:
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 67 | 48 | 57 | 55 | 30 | 51 |
-| Medusa | 38 | . | 68 | 38 | 52 | 45 | 48 |
-| Horseman | 57 | 37 | . | 58 | 45 | 63 | 52 |
-| Bigfoot | 52 | 58 | 37 | . | 40 | 42 | 46 |
-| Rasputin | 50 | 32 | 47 | 43 | . | 60 | 46 |
-| Dracula | 67 | 53 | 45 | 42 | 43 | . | 50 |
+| Goose | . | 62 | 44 | 52 | 62 | 27 | 49 |
+| Medusa | 38 | . | 65 | 41 | 61 | 48 | 51 |
+| Horseman | 56 | 35 | . | 63 | 44 | 64 | 52 |
+| Bigfoot | 48 | 59 | 37 | . | 53 | 51 | 50 |
+| Rasputin | 38 | 40 | 56 | 47 | . | 58 | 48 |
+| Dracula | 74 | 52 | 36 | 49 | 43 | . | 51 |
+
+**Tried on 31 Dec to bring Goose against Dracula to 42 or better with small numbers only (damage, wind up, reach, power gained), and not kept.** The best set read 42 on the fights it was tuned on and 38 on 1200 fresh ones, and pushed three other pairings past 65:
+
+| | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Goose | . | 64 | 48 | 51 | 64 | 38 | 53 |
+| Medusa | 36 | . | 69 | 38 | 64 | 56 | 53 |
+| Horseman | 52 | 31 | . | 57 | 42 | 69 | 50 |
+| Bigfoot | 49 | 63 | 43 | . | 56 | 57 | 53 |
+| Rasputin | 36 | 36 | 58 | 44 | . | 68 | 48 |
+| Dracula | 62 | 44 | 31 | 43 | 32 | . | 42 |
+
+That set, old to new. Goose: attack 17.26 to 17.86, light damage .76 to .85 and power 7 to 9, upper damage .85 to .89, heavy reach 1.15 to 1.2 and power 9 to 10, ender damage 1.6 to 1.7, first wind up 15 to 14, second wind up 18 to 19, third damage 1.95 to 1.83. Dracula: light wind up 6 to 7 and power 7 to 9, upper damage .9 to .94, heavy wind up 4 to 5, first damage 3.5 to 3.92, second 1.35 to 1.27, third 6.4 to 6.78. Medusa: attack 18.14 to 18.9, first 3.4 to 3.2, second 1.2 to 1.13, third 6.4 to 7. Bigfoot: attack 17.3 to 18.5. Horseman: attack 16.39 to 16.8, burn of his combo 330 to 225 ticks. Rasputin: attack 13.66 to 14.1.
+
+What was learned: slowing Dracula's light and heavy by one tick is what helped the Goose most (taking either back cost her 6 or 7 points), but with this set he loses more often to the Horseman and Rasputin too. Half a point of attack either way moved the pairing by a point or two. So numbers shared by all pairings may not be able to mend this one. A guess, not tested: something that counts only between these two, which would be a rule and so the owner's call. **Judge any set on fresh seeds and at least 1200 fights a pairing:** at 400 a pairing moves 4 or 5 points by luck.
 
 Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 32.9 seconds on average and the others 31.9, so his healing does not stall. Gear and Easy or Fair levels have not been measured. After the link and the wide ring all six had life and damage set again with `tests/tune.mjs`.
 
@@ -140,6 +157,8 @@ Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 3
 A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Every number chases its target on a spring, so any pose can interrupt any other and still flow. Two bone IK bends the elbows and knees. `Tube` wraps skin round the result. Ropes hang off that and trail behind.
 
 **Smooth in the fight, clay in the films.** Since 31 Dec a body in a fight is posed on every frame. Only a third special is still held at about twelve a second (`frame` in view.js). A held hit freezes both and shakes the struck one side to side, and during that freeze a struck body is still driven into its hit pose (`lands`): without the old hold a body met the freeze standing at ease. Script time on this box, no drawing, Goose against Dracula: 0.30 ms a frame before, about 0.4 after, and the worst frames fell from 1.2 to 0.4 to 0.7 ms. No phone has run it.
+
+**Planted feet.** `Clay.plant(p, dt)` in clay/bodies.js. A foot of a sculpted body that carries weight keeps its place on the floor. When the pose wants it more than 13 cm away it is lifted, carried over and put down, one foot at a time; in a wind up it already aims for where the blow will stand. A body that is shoved drags its feet, and that skid cuts a groove (`g.cut`, drawn by `feet` in clay/set.js, gone after four seconds) and kicks up dust. In the air, falling, down, dashing, and in a film or a snapped pose (`r.free`, set in view.js) the feet are loose and follow the pose. The shake of a held hit leans a clay body over its feet, it does not move them. Each planted foot has its own small shadow. Shadows and grooves lie at .046, just above the star's slab: lower, and the middle of the ring hides them. Measured in the real fight, both feet together, sliding under weight in a heavy blow: Goose 81 cm before, 9 after, Dracula 248 and 10. The four old bodies do not do this yet.
 
 **Getting ready.** `warm(w)` in view.js does one small job a picture and remembers it in `did`: ask for every shader at once, build the physics world, then draw one of each loose clay kind, the ring, the stars, the two name cards, the cloth, the sill and the props of the two thirds, all at a hundred thousandth of their size. That is the only sure way to get a program, a shape and its pictures onto the graphics chip without showing them. It runs while the menu stands still (every fifth picture), under the Ready card, in the first 14 ticks of a fight and after a knock out. It skips anybody who is not in this fight.
 - **Physics comes in two steps** (clay/bits.js). `bringPhysics()` only carries the file, `physics()` unpacks it, because unpacking 2.9 MB holds the page for a moment. It used to be asked for in the first second of a fight. On the box that never cost a picture over 3 times the middle one, so how much it helps a phone is a guess.
@@ -230,11 +249,11 @@ Nothing here is on main and it is not wired to the portal. Still needed: the tes
 
 ## Known gaps
 - **Four of the six are not sculpted yet**, and beside the two that are it shows.
-- **Scan, 31 Dec:** pink pixels in eight poses, before and after: Goose 13,413 and 8,805, Dracula 8,752 and 681. What is left on the Goose is almost all one crease, the elbow of a wing folded hard in `block` and `down` (two tries, not mended). Dracula's is his coat slit when he lies down. Deepest presses: his forearm 13 cm through the cloak behind him in a jab, his nails 9 cm into the hip his hand rests on, her brow 5 cm into her bill.
+- **Scan, 31 Dec:** pink pixels in eight poses, before and after: Goose 13,413 and 8,805, Dracula 8,752 and 681. The Goose's elbow crease was mended later that day: the wing goes round the shoulder in a block and a fall and never folds shorter than its feathers allow (block 3,871 to 70, down 4,791 to 52). Dracula's is his coat slit when he lies down. Deepest presses: his forearm 13 cm through the cloak behind him in a jab, his nails 9 cm into the hip his hand rests on, her brow 5 cm into her bill.
 - Somebody who taps Fight before the menu has stood still for a few seconds gets the getting ready under the Ready card, where there is nothing to control yet. No phone has shown how that feels.
 - The hit burst still covers a face for a few pictures, and a low name can touch a fighter who is lying down.
 - `crowd()` costs 0.01 ms of script a picture on the box (0.04 a step before).
-- A struck body's feet slide when a heavy throws it down.
+- The feet of the four old bodies still slide.
 - The horn and the bats are still the old flat ones, and Bigfoot's trees are flat shaded.
 - In his film the hopping coffin is plain and the painted star has a hard edge in the moonlight.
 - Hats and stolen gear fly in an arc drawn by `fly` in view.js. They are not physics bodies yet.
