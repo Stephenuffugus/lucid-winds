@@ -8,7 +8,7 @@ import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove,
    counter: what a well timed block does. at is the beat it lands on, len the whole thing, s shrinks if repeated. */
 
 export const FIGHTERS = Object.assign({
-  rasputin: { name: 'Rasputin', kind: 'Spook', rig: 'puppet', hp: 940, atk: 15.11, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+  rasputin: { name: 'Rasputin', kind: 'Brain', rig: 'puppet', hp: 920, atk: 14.92, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
       start: (w, f) => { f.mem.lives = 2; },
@@ -28,7 +28,7 @@ export const FIGHTERS = Object.assign({
       s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
         fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
 
-  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1165, atk: 18.37, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
+  goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1105, atk: 17.73, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
     rule: 'Finders keepers', ruleLine: 'Every ender steals something: a buff, then a piece of gear, then power.',
     on: { ender: (w, f, o) => {
       const b = wipe(w, o, 1)[0]; if (b) { addFx(w, f, b.k, Math.min(b.t, 480)); if (f.own.d) addFx(w, f, 'fury', 480); return emit(w, 'steal', f, { what: b.k }); }

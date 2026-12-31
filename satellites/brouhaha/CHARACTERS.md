@@ -1,6 +1,6 @@
 # The characters
 
-**In the menu, 31 Dec:** Goose, Medusa, Horseman, Bigfoot, Rasputin, Dracula. Their numbers, moves and words are in `ROSTER.md`, written from the game itself.
+**In the menu, 31 Dec:** Goose and Bigfoot (Beast), Medusa and Rasputin (Brain), Horseman and Dracula (Spook). Nobody on the menu is a Trickster or a Brute yet. Their numbers, moves and words are in `ROSTER.md`, written from the game itself.
 
 **Next, in the owner's order, one at a time:** Frankenstein's Monster, then Mummy, Monkey King, Robin Hood, Big Bad Wolf. The rules for each are in `HANDOFF.md` under the owner's direction. None is started. The owner plays Dracula first.
 

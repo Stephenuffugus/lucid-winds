@@ -104,13 +104,13 @@ Stun is a state, not an effect. **Add at most one new effect per new fighter.** 
 ## The twelve
 | Kind | Fighters |
 | --- | --- |
-| Spook | Rasputin, Medusa, Headless Horseman |
+| Spook | Headless Horseman, Dracula |
 | Beast | Goose, Bigfoot, Lawn Flamingo |
 | Trickster | Three Raccoons, The Mime |
 | Brute | The Tofu, Vending Machine |
-| Brain | The Pigeons, Grandma |
+| Brain | Medusa, Rasputin, The Pigeons, Grandma |
 
-Rules, answers, combos, specials and skills for each are in `ROSTER.md`, which the game writes itself.
+On the menu that is Spook 2, Beast 2, Brain 2, and nobody yet in Trickster or Brute. Rules, answers, combos, specials and skills for each are in `ROSTER.md`, which the game writes itself.
 
 **How a special is staged.** One is a quick gag with one prop. Two is busier and opens on a short close up. Three is a sketch with a beginning, a turn and a last hit, about two and a half seconds. The test for each: would you laugh with the sound off?
 
@@ -127,7 +127,7 @@ Later: one signature item per fighter that only they can use, earned from their 
 
 ## Who is next
 - **A Lucid Winds plant** (Brain): a sprout at the bell, a monster at 60 seconds. The answer is to rush it. It is his own character, and it needs a new growing body.
-- Trickster, Brute and Brain have two each, so the next three should go there. The rest of the 30 names he was shown are in reserve.
+- On the menu Trickster and Brute are empty, so the next ones should go there. The rest of the 30 names he was shown are in reserve.
 
 ## Characters we can use
 - **Safest:** ones he owns or we invent. They also pull players toward his other games.

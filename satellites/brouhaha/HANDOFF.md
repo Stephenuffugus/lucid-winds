@@ -27,18 +27,18 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 60 fights each, no gear, both on the Mean AI with every skill:
+Row beats column, percent, 200 fights each, no gear, both on the Mean AI with every skill:
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 68 | 55 | 47 | 58 | 35 | 53 |
-| Medusa | 40 | . | 58 | 47 | 55 | 38 | 48 |
-| Horseman | 45 | 40 | . | 55 | 43 | 58 | 48 |
-| Bigfoot | 65 | 37 | 53 | . | 40 | 53 | 50 |
-| Rasputin | 42 | 48 | 58 | 63 | . | 45 | 51 |
-| Dracula | 62 | 65 | 32 | 57 | 32 | . | 49 |
+| Goose | . | 68 | 43 | 43 | 57 | 31 | 48 |
+| Medusa | 34 | . | 66 | 46 | 58 | 43 | 49 |
+| Horseman | 53 | 38 | . | 54 | 42 | 62 | 50 |
+| Bigfoot | 58 | 54 | 45 | . | 54 | 46 | 51 |
+| Rasputin | 36 | 48 | 59 | 54 | . | 60 | 51 |
+| Dracula | 72 | 57 | 34 | 54 | 42 | . | 52 |
 
-Middle fight length 35 seconds, shortest 11, longest 62. Dracula's fights last 34.6 seconds on average and the others run from 30.5 to 38.4, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
+Middle fight length 34 seconds, shortest 11, longest 72. Dracula's fights last 33.9 seconds on average and the others run from 29.9 to 38.3, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
@@ -131,7 +131,7 @@ The bodies are drawn in code so the movement could be settled first. When models
 - **Immunities that make sense from who the character is** (`NATURE` in combos.js). Shock and Poison were added so there is something to be immune to.
 - **Roster, 30 Dec: legends everyone knows, plus the Goose.** She is the one nonsense fighter he keeps. She is for his partner, so she gets the most care of anyone. Medusa, Horseman, Bigfoot and Rasputin stay. Raccoons, Pigeons, Grandma, Mime, Tofu, Vending Machine and Flamingo have left the menu, done 31 Dec. Keep their code: the bodies and specials are worth reusing.
 - **Dracula is built.** Still to build, one at a time, Frankenstein's Monster first and only after the owner has played Dracula: Monster (Shock charges him, fears Burn; design from the 1818 book, never the film's flat head and bolts). Mummy (no Bleed or Poison, fears Burn). Monkey King (armor cannot be Cracked). Robin Hood (steals power and buffs). Big Bad Wolf (hits harder as you bleed, blows you to the boards). Baba Yaga (Heal block). Blackbeard (lit beard, no Burn). That makes 13 with the Goose.
-- **The wheel is already in** (`WHEEL` in sim.js): Spook > Beast > Trickster > Brute > Brain > Spook. 14% more damage into the one you beat, 10% less into the one that beats you. He is open to five or six. *Proposed* sorting, his call: Spook = Horseman, Dracula, Mummy. Beast = Goose, Bigfoot, Wolf. Trickster = Monkey King, Robin Hood. Brute = Monster, Blackbeard. Brain = Medusa, Rasputin, Baba Yaga. This moves Medusa and Rasputin out of Spook.
+- **The wheel is already in** (`WHEEL` in sim.js): Spook > Beast > Trickster > Brute > Brain > Spook. 14% more damage into the one you beat, 10% less into the one that beats you. He is open to five or six. *Done 31 Dec, on his yes:* Medusa and Rasputin are Brain now. On the menu that is Spook 2 (Horseman, Dracula), Beast 2 (Goose, Bigfoot), Brain 2 (Medusa, Rasputin), Trickster and Brute empty. *Proposed* for those still to come, his call: Spook = Horseman, Dracula, Mummy. Beast = Goose, Bigfoot, Wolf. Trickster = Monkey King, Robin Hood. Brute = Monster, Blackbeard. Brain = Medusa, Rasputin, Baba Yaga.
 - **Goose toolkit, *proposed*, he wants to work this out himself:** she counters many fighters because she is a thief. Whatever makes you strong, she takes: buffs first, then gear, then power. That beats anyone who builds up (Dracula's healing, Monkey King's armor, a charged Monster). Her price: no immunities, Shock hurts double, Spooks have class advantage, and she has little to steal from fighters who never build anything, such as the Horseman.
 - One great fight comes before a bigger roster. The name has to change. He has not said yes to going live, so nothing goes on main.
 
@@ -140,7 +140,7 @@ The bodies are drawn in code so the movement could be settled first. When models
 2. **Dracula, on his phone.** Does it read in one round that he feeds and grows younger, and is he fun on both sides. **Gate: he answers before the next fighter.**
 3. **Goose to full art and sound**, one fighter all the way up to the studio bar. **Gate: he says that is the look.** Then the rest.
 4. **First story and the board screen**, which is also the Monthly Mess with one page.
-5. One fighter at a time. Trickster, Brute and Brain are thinnest.
+5. One fighter at a time. Trickster and Brute are empty on the menu.
 
 If the first or second take does not land, stop and take it to him before a third.
 
