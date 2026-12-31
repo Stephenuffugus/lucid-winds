@@ -27,6 +27,13 @@ function clay(m, lite) { m.customProgramCacheKey = () => 'clay' + (lite ? 1 : 0)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { vec3 e = -vViewPosition, sx = dFdx(e), sy = dFdy(e), r1 = cross(sy, normal), r2 = cross(normal, sx); float h = ${lite ? 'nn(vC * 7. + uBoil * .21) * .035' : 'dent(vC)'}, dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2)); }`); }; return m; }
 export const toon = (c, o, lite) => look.clay ? clay(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .68, metalness: 0 }, o)), lite) : new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap: ramp }, o));
+/* Black clay that is not a hole. A cool rim along every edge, a little of the tent's warm floor underneath, and worn grey
+   from one small picture (mat.webp, four tiles: 0 rock, 1 tar, 2 plaster, 3 cracks) so thumb marks and wear show at phone size. */
+let worn; const wornTex = () => { if (!worn) { worn = new THREE.TextureLoader().load(new URL('./mat.webp', import.meta.url).href); worn.generateMipmaps = false; worn.minFilter = THREE.LinearFilter; } return worn; };
+export function dark(c, o = {}) { const m = toon(c, { roughness: o.rough || .74 }); if (!look.clay) return m; const was = m.onBeforeCompile, u = { uWorn: { value: wornTex() }, uRim: { value: new THREE.Color(o.rim || 0x9fb0d8).multiplyScalar(o.k || .7) }, uTile: { value: new THREE.Vector2((o.tile || 0) % 2 * .5, 1 - ((o.tile || 0) >> 1) * .5 - .5) } };
+  m.customProgramCacheKey = () => 'claydark'; m.onBeforeCompile = s => { was(s); Object.assign(s.uniforms, u); s.fragmentShader = 'uniform sampler2D uWorn; uniform vec3 uRim; uniform vec2 uTile;\n' + s.fragmentShader
+    .replace('#include <color_fragment>', '#include <color_fragment>\nfloat wr = texture2D(uWorn, uTile + .004 + .492 * fract(vec2(vC.x + vC.z * .7, vC.y) * .8)).r; diffuseColor.rgb *= .35 + 1.3 * wr; diffuseColor.rgb += .05 * smoothstep(.55, .8, wr);')
+    .replace('#include <opaque_fragment>', '{ float fz = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), up = smoothstep(-.7, .7, normal.y); outgoingLight += uRim * (pow(1. - fz, 3.1) * (.2 + .8 * up)) + vec3(.05, .026, .016) * (1. - up); }\n#include <opaque_fragment>'); }; return m; }
 const inkMat = {};
 export function ink(w) {                         // the outline: the same mesh, swollen, inside out
   return inkMat[w] || (inkMat[w] = Object.assign(new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }), {

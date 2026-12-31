@@ -4,7 +4,36 @@
 import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike, nip, BAR } from './sim.js';
 export const both = (w, f, o, v) => { const p = Math.min(o.pw, v); power(w, o, -p); power(w, f, p); };
 
+/* Dracula. f.mem.youth is his age, 0 a starved old man, 1 a well fed one. The body reads it, so the player can too.
+   Bleed on the rival feeds him, a fight only holds so much, Burn puts the years back, and a fall lets go of the Bleed. */
+const FULL = .26;
+const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d ? 1.5 : 1);
+  if (f.st !== 'down' && f.st !== 'ko') m.fell = 0; else if (!m.fell) { m.fell = 1; if (stacks(o, 'bleed')) { o.fx = o.fx.filter(e => e.k !== 'bleed'); emit(w, 'letgo', o); } }
+  if (w.t % 20 === 0 && !w.over) { const n = Math.min(4, stacks(o, 'bleed')), b = stacks(f, 'burn');
+    if (b) m.youth -= .03 * b;
+    else if (n && f.hp > 0) { m.youth += .022 * n; if (m.fed < cap) { const was = f.hp; heal(w, f, f.max * Math.min(.0024 * n, cap - m.fed)); m.fed += .0024 * n; emit(w, 'sip', f, { n, v: Math.round(f.hp - was), first: w.t - m.last > 90 ? 1 : 0 }); if (m.fed >= cap && !m.full) { m.full = 1; emit(w, 'full', f); } } m.last = w.t; }
+    else m.youth -= f.own.a ? .005 : .01;
+    m.youth = Math.max(0, Math.min(1, m.youth)); }
+  f.outm = .92 + .2 * m.youth; };
+
 export const CAST = {
+  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1010, atk: 16.8, armor: 10, wide: .8, spd: .96, color: '#7d8497',
+    rule: 'Older than he looks', ruleLine: 'He heals while you bleed. The younger he looks, the harder he hits. Block the up, knock him down to stop the Bleed, or Burn him old again.',
+    on: {
+      start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = 0; },
+      tick: thirst },
+    counter: { name: 'Thin Air', line: 'They hit mist. He is behind them, seeing to a cuff.', len: 56, at: 32, run: (w, f, a, s) => { swap(w, f, a); strike(w, f, a, .7 * s); if (a.st === 'ko') return; a.st = 'hit'; a.t = 0; a.dur = 40 * s | 0; shove(a, .8); addFx(w, a, 'bleed', 360, f, f.own.c ? 2 : 1); } },
+    own: [
+      { k: 'a', name: 'Candlelight', cost: 1, line: 'He grows old half as fast.' },
+      { k: 'b', name: 'Long Nails', cost: 2, line: 'Do Not Get Up puts on three Bleeds.', mod: { s1: { fx: [{ k: 'bleed', t: 360, n: 3 }] } } },
+      { k: 'c', name: 'The Other Cuff', cost: 2, line: 'Thin Air puts on a second Bleed.' },
+      { k: 'd', name: 'Seconds', cost: 3, line: 'He can drink half as much again before he is full.' }],
+    moves: {
+      M: { reach: 1.05 },
+      s1: { cost: 1, name: 'Do Not Get Up', su: 30, hits: [0], rc: 26, reach: 1.7, step: 3.4, dmg: 3.5, push: .5, stop: 11, hs: 36, fx: [{ k: 'bleed', t: 360 }] },
+      s2: { cost: 2, name: 'One Is Late', su: 20, hits: [0, 6, 12, 18, 24, 46], rc: 24, reach: 4, dmg: 1.35, push: .12, stop: 3, hs: 30, knock: 1, fx: [{ k: 'bleed', t: 300, p: .3 }] },
+      s3: { cost: 3, name: 'An Early Night', len: 186, hits: [84, 142], dmg: 6.4, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480 }], hit: (w, a, d, last) => { if (last) a.mem.youth = 1; } } } },
+
   pigeons: { name: 'The Pigeons', kind: 'Brain', rig: 'flock', hp: 695, atk: 12.17, armor: 0, wide: .8, spd: 1.06, dash: 1.1, color: '#7c8fa6',
     rule: 'They learn', ruleLine: 'Keep using a move and they learn it, then dodge it when it counts. Mix it up or swing at nothing.',
     on: {

@@ -1,6 +1,6 @@
 /* The up attack (U), the down attack (D) and the combo hits that only some bodies know. w is the windup, s the strike.
    Keep each one readable as a silhouette: up leaves the head line, down goes under the knee. */
-import { POSES } from './poses.js'; import './rigs2.js';
+import { POSES } from './poses.js'; import './rigs2.js'; import './rigs3.js';
 const add = (k, o) => Object.assign(POSES[k], o);
 /* shared by everybody with two arms and two legs */
 const two = {
@@ -8,7 +8,7 @@ const two = {
   risew: { hy: .6, lean: .5, fx: .3, fy: .45, bx: .1, by: .5, sq: .88 }, rises: { hy: 1.1, y: .22, lean: -.18, fx: .75, fy: 2.35, bx: .55, by: 2.2, head: -.45, sq: 1.14, ffx: .2, ffy: .3, fbx: -.15, fby: .16 },
   thrustw: { fx: -.15, fy: 1.45, bx: -.3, by: 1.4, lean: -.2, twist: .9 }, thrusts: { fx: 1.42, fy: 1.5, bx: -.45, by: 1.35, lean: .42, hx: .28, twist: 1.1, ffx: .62, fbx: -.52 }
 };
-for (const k of ['puppet', 'stack', 'granny', 'mime', 'squatch', 'rider', 'gorgon', 'machine', 'flock']) for (const q in two) if (!POSES[k][q]) POSES[k][q] = two[q];
+for (const k of ['puppet', 'stack', 'granny', 'mime', 'squatch', 'rider', 'gorgon', 'machine', 'flock', 'count']) for (const q in two) if (!POSES[k][q]) POSES[k][q] = two[q];
 
 add('puppet', { Uw: { fx: .2, fy: 1.1, lean: .1, head: .2 }, Us: { fx: .85, fy: 2.42, bx: -.1, by: 1.1, lean: -.05, head: -.4, twist: .5, eye: 1.6 }, Dw: { ffx: .35, ffy: .85, lean: -.3, bx: -.3, by: 1.6 }, Ds: { ffx: 1.05, ffy: .04, lean: .3, hy: .8, hx: .12, fx: .1, fy: 1.9, bx: -.4, by: 1.7, head: .3 } });
 add('stack', { Uw: { bx: -.3, by: 2.4, lean: -.15 }, Us: { fx: 1.0, fy: 2.0, bx: 1.12, by: 1.85, lean: .35, hy: 1.05, head: .2, twist: -.5, sq: 1.1 }, Dw: { ffx: -.2, ffy: .3, hy: .8 }, Ds: { ffx: 1.2, ffy: .22, fbx: -.35, hy: .76, lean: -.3, fx: .1, fy: 1.7, bx: -.3, by: 1.6, sq: .9 } });

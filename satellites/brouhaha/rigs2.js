@@ -5,7 +5,7 @@ import { RIGS, HAT, Upright, Bird, Tube, solid, ball, toon, eyes, vec as V, cl, 
 import { BASE_POSE, POSES, up, upright } from './poses.js';
 const B = THREE.BoxGeometry, S = THREE.SphereGeometry, C = THREE.CylinderGeometry, K = THREE.ConeGeometry, T = THREE.TorusGeometry, CP = THREE.CapsuleGeometry;
 
-class Doll extends Upright {
+export class Doll extends Upright {
   constructor(s, f, o) { super(s, f); this.o = o = Object.assign({ b: { spine: .52, neck: .2, shoulder: .25 }, armR: [.09, .1], armL: .36, legR: .08, legL: .47, up: .24, yaw: -.5 }, o); this.size = o.size || 1;
     const m = c => this.mat(c); if (o.leg) { this.legs = [0, 1].map(() => this.tube(o.leg, 9, 8)); this.shoes = [0, 1].map(() => { const q = ball(.12, m(o.shoe)); q.scale.set(1.5, .78, 1); this.body.add(q); return q; }); }
     if (o.coat) this.torso = this.tube(o.coat, 18, 16); this.arms = [0, 1].map(() => this.tube(o.sleeve || o.coat, 11, 10)); this.hands = [0, 1].map(() => { const g = new THREE.Group(); g.add(ball(o.handR || .105, m(o.hand))); const th = ball((o.handR || .105) * .45, m(o.hand), .05, .08, 0); g.add(th); this.body.add(g); return g; }); this.hands[1].add(this.hand); }

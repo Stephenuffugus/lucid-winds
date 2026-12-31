@@ -10,6 +10,8 @@ const fx = (k, t, n = 1) => ({ k, t, n });
 const t = (seq, name, pose, line, o) => Object.assign({ seq, name, pose, line, knock: 1, stop: 13, dmg: 1.7, push: 1 }, o);
 
 export const COMBOS = {
+  dracula: { chain: 5, style: 'Slow, long hands. Two taps, two ups, and he has your neck.', L: { su: 6, reach: .95, dmg: .82 }, U: { name: 'Allow Me', reach: 1.1, dmg: .9 },
+    trick: t('LLUU', 'Only A Sip', 'bite', 'Two Bleeds, and he drinks', { su: 9, dmg: 1.6, push: .8, stop: 15, fx: [fx('bleed', 420, 2)] }) },
   goose: { chain: 5, style: 'Quick and close. In, bite, gone.', U: { name: 'Wing Slap' },
     trick: t('LLUL', 'Neck Bite', 'L4', 'Two Bleeds', { fx: [fx('bleed', 360, 2)] }) },
   rasputin: { chain: 4, style: 'Slow hands, long reach.', L: { su: 6, dmg: .92 }, U: { name: 'Blessing', dmg: 1.05 },
@@ -39,6 +41,7 @@ export const COMBOS = {
 /* What each fighter shrugs off and what gets to them. Every line has to be guessable from who they are.
    fears: that effect hurts double. */
 export const NATURE = {
+  dracula: { immune: ['bleed'], fears: ['burn'], why: 'Immune to Bleed. There is nothing in there. Burn hurts double and puts the years back on him.' },
   rasputin: { immune: ['poison'], why: 'Immune to Poison. They tried that already.' },
   medusa: { immune: ['poison', 'stone'], why: 'Immune to Poison and Stone. Her hair is venomous and she has seen her own face.' },
   horseman: { immune: ['bleed', 'poison'], fears: ['shock'], why: 'Immune to Bleed and Poison. He is already dead. Lose the head and he has no eyes to turn to Stone. Shock hurts double through all that iron.' },

@@ -1,7 +1,7 @@
 /* node tests/touch.mjs [outdir]   real touches on the real clock: every gesture, a whole fight, sideways, held upright, and small; draw cost */
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const req = createRequire(import.meta.url); let pw; for (const p of ['playwright', process.env.PW || '/opt/npm-tools/node_modules/playwright']) try { pw = req(p); break; } catch (e) { /* next */ }
-const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2] || '/tmp/look'; fs.mkdirSync(out, { recursive: true }); const mime = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2' };
+const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2] || '/tmp/look'; fs.mkdirSync(out, { recursive: true }); const mime = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const srv = http.createServer((q, r) => fs.readFile(path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(q.url)] || (q.url === '/' ? 'text/html' : 'application/octet-stream') }); r.end(d); })).listen(0);
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), errs = []; let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'ok   ' : 'FAIL ') + n + ' ' + x); if (!v) bad++; };
 for (const [w, h] of [[844, 390], [412, 915], [640, 360]]) {

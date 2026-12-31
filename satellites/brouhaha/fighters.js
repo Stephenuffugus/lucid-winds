@@ -91,4 +91,5 @@ export const FIGHTERS = Object.assign({
       s3: { cost: 3, name: 'Dumpster', len: 150, hits: [78, 110], dmg: 6.9, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }, { k: 'weak', t: 480 }], hit: (w, a, d, last) => { if (last && a.own.d) { heal(w, a, a.max * .08); addFx(w, a, 'steady', 240); } } } } }
 }, CAST);
 for (const id in FIGHTERS) { const f = FIGHTERS[id], q = COMBOS[id]; f.chain = q.chain; f.style = q.style; f.routes = [q.trick]; const N = NATURE[id] || {}; f.immune = N.immune || []; f.fears = N.fears || []; f.why = N.why || ''; for (const k of 'LU') f.moves[k] = Object.assign({}, f.moves[k], q[k]); }
-export const ORDER = ['medusa', 'horseman', 'bigfoot', 'rasputin', 'raccoons', 'pigeons', 'grandma', 'mime', 'tofu', 'goose', 'vending', 'flamingo'];
+/* ORDER is the menu and every rival. The seven who left it still load, so their tricks can be lent to somebody new. */
+export const ORDER = ['goose', 'medusa', 'horseman', 'bigfoot', 'rasputin', 'dracula'];

@@ -1,7 +1,7 @@
 /* node tests/tune.mjs [rounds] [fights]   nudges hp and atk until everyone wins about half, then writes them back.
    It only ever touches those two numbers. If a fighter needs to go far from where it started, its rule is the problem. */
-import fs from 'node:fs'; import { makeWorld, step } from '../sim.js'; import { FIGHTERS } from '../fighters.js'; import { makeAI } from '../ai.js'; import { ALL } from '../skills.js';
-const ids = Object.keys(FIGHTERS), R = +process.argv[2] || 12, N = +process.argv[3] || 10, was = {}; ids.forEach(i => { was[i] = [FIGHTERS[i].hp, FIGHTERS[i].atk]; });
+import fs from 'node:fs'; import { makeWorld, step } from '../sim.js'; import { FIGHTERS, ORDER } from '../fighters.js'; import { makeAI } from '../ai.js'; import { ALL } from '../skills.js';
+const ids = ORDER, R = +process.argv[2] || 12, N = +process.argv[3] || 10, was = {}; ids.forEach(i => { was[i] = [FIGHTERS[i].hp, FIGHTERS[i].atk]; });
 const fight = (a, b, s) => { const w = makeWorld({ id: a, skills: ALL }, { id: b, skills: ALL }, s), A = makeAI(2, s * 7 + 1), B = makeAI(2, s * 13 + 5); while (!w.over && w.t < 14400) { step(w, A(w, w.f[0]), B(w, w.f[1])); w.ev = []; } return w.over ? w.over.win : .5; };
 for (let r = 0; r < R; r++) { const win = {}, n = {}; ids.forEach(i => { win[i] = n[i] = 0; }); for (const a of ids) for (const b of ids) if (a !== b) for (let k = 0; k < N; k++) { const q = fight(a, b, 1 + k + r * 1000); win[a] += 1 - q; win[b] += q; n[a]++; n[b]++; }
   const g = r < R / 2 ? .5 : .28; console.log(r, ids.map(i => i.slice(0, 5) + ' ' + Math.round(100 * win[i] / n[i])).join('  ')); if (r === R - 1) break; for (const i of ids) { const e = win[i] / n[i] - .5, d = FIGHTERS[i]; d.hp = Math.round(d.hp * (1 - e * g) / 5) * 5; d.atk = Math.round(d.atk * (1 - e * g * .7) * 100) / 100; } }
