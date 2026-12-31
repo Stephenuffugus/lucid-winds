@@ -3,9 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@700&family=Open+Sans:wght@400;600&display=swap">
 <meta name="theme-color" content="#e7e0cb">
 <link rel="manifest" href="manifest.webmanifest?v=20261105a">
 <link rel="apple-touch-icon" href="icon-192.png?v=20261105a">
@@ -216,7 +213,7 @@
   .cover-banner{ position:absolute; left:50%; top:10px; transform:translate(-50%,-170%); z-index:7; isolation:isolate; min-width:min(260px,88%); height:56px; padding:0 22px; color:var(--deep);
     display:flex; align-items:center; gap:10px; white-space:nowrap; transition:transform .12s ease-out; pointer-events:none;}
   .cover-banner::before{ content:""; position:absolute; inset:0; z-index:-1; border:20px solid transparent; border-image:var(--a-coverBanner,none) 40 fill / 20px stretch; filter:var(--art-filter) drop-shadow(0 4px 8px rgba(0,0,0,.3));}
-  .cover-banner .ico .ic{ width:28px; height:28px;}
+  .cover-banner .ico .ic{ width:24px; height:24px;}
   .cover-banner .cb-txt{ display:flex; flex-direction:column; align-items:flex-start; line-height:1.15;}
   .cover-banner .cb-sub{ font-size:.78rem; font-weight:600; letter-spacing:.06em; opacity:.85;}
   .cover-banner #coverText{ font-weight:600; font-size:1rem;}
@@ -423,14 +420,6 @@
     --accent:#a8905c; --relief:#d2d2ca; --danger:#383836; --art-filter:grayscale(1);
     --paper-2:#d3d3cd; --sage-2:#30302e; --mint-deep:#93938e;}
 
-  .result-shot{ position:relative; width:100%; aspect-ratio:720/500; border-radius:10px; overflow:hidden; margin:8px 0 10px; background:var(--paper-2); box-shadow:inset 0 0 0 2px var(--sage-2);}
-  .result-shot .rs-room{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 100%; display:block;}
-  .result-shot .rs-strip{ position:absolute; left:0; bottom:0; width:100%; aspect-ratio:2/1; margin-bottom:-2.78%; display:block;}
-  .result-shot .rs-strip:not([src]), .result-shot .rs-room:not([src]){ visibility:hidden;}
-  .result-shot .rs-r{ display:none;}
-  .result-shot[data-split="1"] .rs-strip{ clip-path:inset(0 calc((1 - var(--split,.5)) * 100%) 0 0); transform:translateX(calc(var(--shL,0) * 100%));}
-  .result-shot[data-split="1"] .rs-r{ display:block; clip-path:inset(0 0 0 calc(var(--split,.5) * 100%)); transform:translateX(calc(var(--shR,0) * 100%));}
-  .result-shot .bust{ position:absolute; left:50%; bottom:0; width:56%; height:auto; aspect-ratio:1; transform:translateX(-50%);}
   .result-where{ margin:6px 0 0; font-weight:600; color:var(--sage-2); font-size:.95rem;}
   .stats-lead{ font-family:var(--serif); font-weight:700; font-size:1.15rem; line-height:1.3; color:var(--sage-2); margin:6px 0 0;}
   .medal-grid + *, #medalCount{ margin-top:4px;}
@@ -495,7 +484,293 @@
 
   #pauseScreen{ background:rgba(43,58,49,.65); backdrop-filter:blur(3px);}
   .toggle-btn[aria-pressed="false"]{ opacity:.55;}
+
+  /* ===================== THE THEATRE (28 Dec 2026) =====================
+     The game is one toy theatre at night with the house dark: a gilt stage above (the room painting as the drop scene,
+     the witnesses as card figures a step upstage, the hero downstage), a row of footlights, and below it the front row:
+     the brass rail with four card plaques and two velvet cushions. One ink line, flat colour, print dots in the shade. */
+  :root{ --cream:#EFE4C8; --cream-d:#D6C6A4; --bottle:#2E4A3D; --aub:#35233F; --aub-d:#241A2C; --gilt:#C9A14A; --gilt-d:#96702F; --foot:#FFB03B; --caught:#D8402E;
+    --th-ink:#2E2624; --th-mint:#7EC8AA; --dots:radial-gradient(circle, rgba(84,60,96,.5) 0 1.1px, transparent 1.3px);
+    --serif:Georgia,"Noto Serif","Times New Roman",serif; --sans:Georgia,"Noto Serif","Times New Roman",serif; --th-pal:none; }
+  body{ background:#17101c; color:var(--th-ink);}
+  #app{ background:var(--aub-d); box-shadow:none;}
+  #app::before{ opacity:1; background-image:var(--dots); background-size:6px 6px;}
+  #app::after{ display:none;}
+  #hud, #startScreen .th-tscene{ filter:var(--th-pal);}
+  body.pal-midnight{ --th-pal:hue-rotate(-28deg) saturate(.8) brightness(.94);} body.pal-technicolor{ --th-pal:saturate(1.35) contrast(1.04);} body.pal-silver{ --th-pal:grayscale(1) contrast(1.05);}
+  .fat{ font-family:var(--serif); font-weight:900; text-transform:uppercase; letter-spacing:.02em;}
+
+  /* ---- the stage ---- */
+  .topbar{ position:absolute; left:0; right:0; top:0; z-index:14; height:48px; padding:0 8px 0 2px; gap:6px; pointer-events:none;}
+  @media (max-width:359px){ .scene-chip.scene-chip{ font-size:.7rem; letter-spacing:.02em; padding-left:6px; padding-right:6px;} .topbar.topbar{ gap:3px;} .topbar .score{ min-width:34px;} .topbar .topright{ gap:5px;} .topbar .strikes{ gap:2px;} .topbar .pip{ width:18px; height:18px;} }
+  .topbar > *{ pointer-events:auto;}
+  .icon-btn{ color:var(--cream); opacity:1; filter:drop-shadow(0 1px 0 var(--th-ink)) drop-shadow(0 -1px 0 var(--th-ink)) drop-shadow(1px 0 0 var(--th-ink)) drop-shadow(-1px 0 0 var(--th-ink));}
+  .icon-btn .ic{ width:24px; height:24px;}
+  .scene-chip{ flex:0 1 auto; margin:0 auto; font-family:var(--serif); font-weight:900; font-size:.72rem; letter-spacing:.16em; color:var(--th-ink); background:var(--cream);
+    border:1.5px solid var(--th-ink); border-radius:3px 5px 4px 6px; padding:5px 12px; box-shadow:0 2.5px 0 var(--cream-d), 0 2.5px 0 1.5px var(--th-ink);}
+  .score{ font-family:var(--serif); font-weight:900; font-size:1.2rem; color:var(--cream); min-width:50px; text-shadow:0 1.5px 0 var(--th-ink), 0 -1.5px 0 var(--th-ink), 1.5px 0 0 var(--th-ink), -1.5px 0 0 var(--th-ink);}
+  .pip{ width:18px; height:18px; background:var(--aub-d); border:2px solid var(--cream); border-radius:50%; box-shadow:0 0 0 1.5px var(--th-ink);}
+  .pip.broke{ background:var(--caught);}
+  .stage{ margin:0; border-radius:0; background:var(--aub-d); box-shadow:none;
+    --bh:calc(100cqw * 96 / 412); --feet:calc(100cqw * 78 / 412); --hh:min(calc(100cqh - 100cqw * 78 / 412 - max(28px, 14cqh)), 112cqw);}
+  .bust-wrap{ display:none !important;}
+  /* THE ROOM, from the side: one small world of 412 by 440 px standing on the bottom of the stage, scaled whole */
+  .sv-world{ position:absolute; left:50%; bottom:0; width:412px; height:440px; margin-left:-206px; transform-origin:50% 100%; transform:scale(var(--k,1)); z-index:1; pointer-events:none;}
+  .sv-world img, .sv-world i{ position:absolute;}
+  .sv-world img:not([src]), .sv-late .sv-p, .sv-late #svShB{ visibility:hidden;}
+  .sv-room{ left:-94px; top:-180px; width:600px; height:620px;}
+  #svWorld{ bottom:var(--apron,0px);} .sv-apron{ position:absolute; left:-94px; top:439.5px; width:600px; height:130px;}   /* the room's own floor, run on toward the player */
+  .sv-front{ left:-94px; top:215px; width:600px; height:135px;}
+  .sv-p, .sv-sh, .sv-ot, .sv-mv{ left:0; top:0;}
+  .sv-body{ width:240px; height:440px;} .sv-au{ width:90px; height:52px;} .sv-af{ width:100px; height:60px;} .sv-it{ width:64px; height:64px;}
+  .sv-hf{ width:60.5px; height:129.7px;}
+  .sv-sh{ width:200px; height:40px;} .sv-ot{ width:110px; height:130px;}
+  .sv-win{ position:absolute; overflow:hidden;}
+  .sv-dim{ inset:-220px -120px 0; background:rgba(36,24,44,.0); display:none;}
+  .sv-cough{ width:44px; height:44px; display:none; background:repeating-conic-gradient(from -8deg, #2E2624 0 6deg, transparent 6deg 40deg); -webkit-mask:radial-gradient(circle, transparent 0 13px, #000 14px 21px, transparent 22px); mask:radial-gradient(circle, transparent 0 13px, #000 14px 21px, transparent 22px);}
+  .cp-sign{ position:absolute; left:8px; top:52px; z-index:9; display:none; align-items:center; gap:6px; padding:4px 10px 5px 6px; color:var(--th-ink); background:var(--cream); border:2px solid var(--th-ink); border-radius:4px 7px 5px 8px; box-shadow:0 2.5px 0 var(--foot), 0 2.5px 0 1.5px var(--th-ink); transform-origin:0 0; pointer-events:none;}
+  .cp-sign.on{ display:flex;} .cp-sign .ic{ width:22px; height:22px;}
+  .cp-sign b{ font:900 .78rem/1 var(--serif); letter-spacing:.05em; text-transform:uppercase; white-space:nowrap;}
+  .th-waves{ position:absolute; left:0; top:0; width:0; height:0; display:none;} .th-waves.on{ display:block;}
+  .th-waves i{ width:200px; height:200px; margin:-100px 0 0 -100px; border-radius:50%; border:6px solid #FFC45A; border-top-color:transparent; border-bottom-color:transparent; filter:drop-shadow(0 0 2px rgba(150,70,20,.8));}
+  .th-hero{ position:absolute; left:13px; top:36px; width:190px; height:380px;}
+  .th-pup{ position:absolute; inset:0; transform-origin:50% 100%;}
+  .th-pup img{ inset:0; width:100%; height:100%; opacity:0;}
+  .th-pup img.p3, .th-pup[data-pose="3"] .th-flush{ transform:translateX(-9%);}
+  .th-pup[data-pose="1"] .p1, .th-pup[data-pose="2"] .p2, .th-pup[data-pose="3"] .p3, .th-pup[data-pose="4"] .p4{ opacity:1;}
+  .th-pup.reach .q0, .th-pup:not(.reach) .q1{ opacity:0 !important;}
+  .th-flush{ inset:0; -webkit-mask:center/100% 100% no-repeat; mask:center/100% 100% no-repeat; background:radial-gradient(circle at var(--hx,48%) var(--hy,11.5%), rgba(216,64,46,.4) 0, rgba(216,64,46,.26) 5%, rgba(216,64,46,0) 9.5%); opacity:var(--flush,0); mix-blend-mode:multiply;}
+  .th-sweat{ left:calc(var(--hx,48%) + 10%); top:calc(var(--hy,11.5%) - 4%); width:4.6%; aspect-ratio:2/3; background:#d6ecf2; border:1.5px solid var(--th-ink); border-radius:50% 50% 50% 50%/32% 32% 68% 68%; opacity:0;}
+  .th-fx{ position:absolute; inset:0;}
+  .th-puff{ left:108px; top:372px; width:62px; aspect-ratio:64/48; margin-left:-31px; filter:brightness(1.16); background:var(--a-th_puff) center/100% 100% no-repeat;}
+  .combo.th-combo{ position:absolute; left:auto; right:8px; top:54px; z-index:10; border:1.5px solid var(--th-ink); border-radius:3px 5px 4px 6px; background:var(--cream); color:var(--th-ink); font-family:var(--serif); font-weight:700; font-size:.8rem; box-shadow:0 2px 0 var(--cream-d), 0 2px 0 1.5px var(--th-ink); transform:rotate(-3deg);}
+  .count-in{ z-index:12;}
+
+  /* ---- the pit rail: the placard and the brass gauge ---- */
+  .th-rail{ position:relative; z-index:13; display:flex; align-items:center; gap:6px; padding:5px 8px 5px; min-height:56px;}
+  .th-plac{ position:relative; flex:1; min-width:0; min-height:46px; display:flex;}
+  .th-slip{ position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; box-sizing:border-box; border:14px solid transparent; border-image:var(--a-th_card) 28 fill / 14px stretch; color:#C5301F; font:italic 700 .9rem/1.1 var(--serif); white-space:nowrap; pointer-events:none;}
+  .th-slip.on{ display:flex;}
+  .ribbon{ flex:1; margin:0; min-height:46px; border:0; border-radius:0; background:none; color:var(--th-ink); font-family:var(--serif); font-style:italic; font-size:.9rem; line-height:1.2; padding:6px 16px; isolation:isolate;}
+  .ribbon::before, .cover-banner::before, .tut-card::before{ content:""; position:absolute; inset:0; z-index:-1; border:14px solid transparent; border-image:var(--a-th_card) 28 fill / 14px stretch; filter:none; background:none;}
+  .ribbon[data-kind="3"], .ribbon[data-kind="4"]{ color:var(--caught); font-style:normal; font-weight:700;}
+  .ribbon[data-kind="2"]{ font-weight:700; font-style:normal;}
+  .hud-tut .th-rail{ display:none;}
+  .cover-banner{ position:absolute; left:0; top:0; right:0; bottom:0; transform:none; min-width:0; height:auto; padding:0 16px 4px; display:none; align-items:center; gap:10px; color:var(--th-ink); isolation:isolate; z-index:5; font-family:var(--serif); transition:none;}
+  .cover-banner.show{ display:flex; transform:none;}
+  .cover-banner::after{ content:""; position:absolute; inset:5px 6px 7px 5px; border:2.5px solid var(--foot); border-radius:3px; pointer-events:none;}
+  .cover-banner .cb-txt{ flex:1; min-width:0; flex-direction:row; align-items:baseline; gap:8px; white-space:nowrap; overflow:hidden;}
+  .cover-banner #coverText{ font-weight:900; font-size:.86rem; text-transform:uppercase; letter-spacing:.05em;}
+  .cover-banner .cb-sub{ font-size:.78rem; font-style:italic; font-weight:400; letter-spacing:0; opacity:1;}
+  .cover-banner .cb-count{ font-weight:900; font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:4px;}
+  .cb-bar{ position:absolute; left:12px; right:12px; bottom:10px; height:3.5px; background:var(--foot); transform-origin:0 50%; border-radius:2px;}
+  .cb-bar.late{ background:var(--th-mint);}
+  .cb-ros{ position:absolute; right:-2px; top:-20px; width:36px; aspect-ratio:72/96; background:var(--a-th_rosette) center/100% 100% no-repeat; display:none; transform:rotate(9deg); z-index:3;}
+  .cb-ros.on{ display:block;}
+  .th-dial{ flex:none; width:46px; height:46px; background:var(--a-th_dial) center/100% 100% no-repeat; position:relative;}
+  #thNeedle{ position:absolute; left:50%; top:50%; width:2.6px; height:36%; margin-left:-1.3px; background:var(--th-ink); transform-origin:50% 0; transform:rotate(60deg); border-radius:2px;}
+  .th-dial::after{ content:""; position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--gilt); border:1.5px solid var(--th-ink);}
+  .gauge{ display:none;}
+  #tutOverlay.coach{ z-index:13; margin:5px 8px;}
+  #tutOverlay .tut-card{ padding:8px 16px 10px;} .tut-obj{ text-wrap:balance;}
+  #tutOverlay .tut-card::before, #tutOverlay .tut-card.done::before{ border:14px solid transparent; border-image:var(--a-th_card) 28 fill / 14px stretch; filter:none;}   /* the lesson is on the same printed card as every other word */
+  #tutOverlay .tut-card.done::after{ content:""; position:absolute; right:16px; top:50%; width:9px; height:18px; margin-top:-14px; border:solid var(--th-ink); border-width:0 4px 4px 0; transform:rotate(42deg);}
+  .tut-card{ position:relative; isolation:isolate; background:none !important; border:0 !important; box-shadow:none !important; color:var(--th-ink);}
+
+  /* ---- the front row: four card plaques on the brass rail, two velvet cushions ---- */
+  .deck4.deck6{ column-gap:0; row-gap:4px; padding:0 4px calc(6px + env(safe-area-inset-bottom,0px));}
+  .deck4.deck6 > button{ height:clamp(92px, 15.3vh, 170px); height:clamp(92px, 15.3dvh, 170px);}
+  .hand{ color:var(--th-ink); padding:26px 16px 12px; justify-content:center; border-radius:0; font-family:var(--serif);}
+  .hand::before{ border:0; border-image:none; background:var(--a-th_plq_idle) center/100% 100% no-repeat; filter:none;}
+  .hand.called::before{ background-image:var(--a-th_plq_lit);} .hand.holding::before, .hand.done::before{ background-image:var(--a-th_plq_hold);}
+  .hand.missed::before{ background-image:var(--a-th_plq_miss);} .hand.leave::before{ background-image:var(--a-th_plq_leave);}
+  .hand.called{ filter:drop-shadow(0 0 9px rgba(255,176,59,.8));}
+  .hand .rim-ring{ inset:17px 9px 7px 9px; width:auto; height:auto;}
+  .hand.idle .hring{ height:42px;} .hand.idle .hico{ opacity:.78;}
+  .hand.idle .hand-words{ position:static; font-size:.7rem; font-weight:700; opacity:.9;}
+  .hand-words{ font-weight:700; font-size:15px;}
+  .hand.called .hand-words{ font-weight:900;}
+  .hand.idle::before{ background-image:var(--a-th_plq_dark);}
+  .hand.idle{ color:#EBDDB8;} .hand.idle .hico{ opacity:.95;} .hand.idle .hand-words{ font-size:.76rem; letter-spacing:.13em; opacity:1;}
+  .th-away{ position:absolute; left:167px; top:296px; width:62px; display:none; pointer-events:none; transform-origin:50% 20%; text-align:center;}
+  .th-away.on{ display:block;}
+  .sv-world .th-away i{ position:static; display:block; width:100%; aspect-ratio:72/96; background:var(--a-th_rosette) center/100% 100% no-repeat;}
+  .th-away b{ display:inline-block; margin:-6px -40px 0; padding:2px 6px; background:var(--cream); color:var(--th-ink); border:1.5px solid var(--th-ink); border-radius:2px; font:900 .76rem/1.2 var(--serif); letter-spacing:.05em; transform:rotate(-3deg); white-space:nowrap; box-shadow:1.5px 2px 0 rgba(53,35,63,.55);}
+  #bestBadgeWrap .badge{ color:var(--th-ink);}
+  @media (orientation:portrait){
+    .deck4.deck6 > button.hand{ height:clamp(84px, 11.4vh, 130px); height:clamp(84px, 11.4dvh, 130px);}
+    .hand{ padding:22px 14px 8px;} .hand.idle .hring{ height:34px;}
+    #startScreen.th-title .th-tscene{ flex:1 1 auto; height:auto; min-height:50vh; --hh:min(70cqh, 110cqw);} #startScreen.th-title .th-tctl{ flex:0 0 auto;}
+  }
+  @media (orientation:portrait) and (max-height:640px){
+    .deck4.deck6 > button.hand{ height:64px;}
+    .hand{ flex-direction:row; gap:8px; padding:19px 10px 6px;} .hand .hring, .hand.idle .hring{ width:30px; height:30px;}
+  }
+  .pad{ color:var(--cream); border-radius:0; font-family:var(--serif);}
+  .pad::before{ border:0; border-image:none; background:var(--a-th_cush_idle) center/100% 100% no-repeat; filter:none;}
+  #padL.down::before, #padR.down::before{ background-image:var(--a-th_cush_held);}
+  #padL.down.cue::before, #padR.down.cue::before{ background-image:var(--a-th_cush_cue);}
+  #padL.squeak::before, #padR.squeak::before, #padL.warn::before, #padR.warn::before{ background-image:var(--a-th_cush_squeak);}
+  #padL.lifted::before, #padR.lifted::before{ background-image:var(--a-th_cush_up);}
+  .pad.cue, .pad.lifted{ filter:drop-shadow(0 0 9px rgba(255,176,59,.7));}
+  .pad .rim-ring{ display:none !important;}
+  .pad .pad-label{ font-weight:700; letter-spacing:.14em; font-size:.7rem; text-shadow:0 1px 0 var(--th-ink);}
+  .pad.cheek .pad-label{ margin-top:11px;} .pad.cheek .pad-hint{ margin-top:clamp(16px,2.6vh,24px);}   /* the words sit above and below the cushion's gold button */
+  .pad .pad-hint{ font-family:var(--serif); font-weight:900; opacity:.9; text-shadow:0 1.5px 0 var(--th-ink), 0 -1px 0 var(--th-ink), 1px 0 0 var(--th-ink), -1px 0 0 var(--th-ink);}
+  .deck4 .pad{ padding:0 14px 8px;}
+
+  /* ---- every other screen: cards and gilt plaques in the dark house ---- */
+  .card::before{ border:16px solid transparent; border-image:var(--a-th_card) 32 fill / 16px stretch; filter:none;}
+  .card::after{ display:none;}
+  .card .eyebrow{ font-family:var(--serif); color:var(--caught); font-weight:700; letter-spacing:.26em;}
+  .card h1{ font-family:var(--serif); font-weight:900; text-transform:uppercase; color:var(--th-ink); letter-spacing:.01em;}
+  .card .sub, .how-step, .how-list{ color:var(--th-ink);} .how-step b, .how-list b{ color:var(--th-ink);}
+  .rule{ border-top:2px solid var(--th-ink); opacity:1; box-shadow:0 3px 0 -1.2px var(--th-ink); height:4px;}
+  .btn{ font-family:var(--serif); font-weight:900; color:var(--th-ink); background:var(--gilt); border:2px solid var(--th-ink); border-radius:4px 7px 5px 8px; box-shadow:0 4px 0 var(--gilt-d), 0 4px 0 2px var(--th-ink); min-height:52px; transition:none;}
+  .btn:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--gilt-d), 0 1px 0 2px var(--th-ink);}
+  .btn.ghost{ background:var(--cream); color:var(--th-ink); border:2px solid var(--th-ink); box-shadow:0 3px 0 var(--cream-d), 0 3px 0 2px var(--th-ink);}
+  .mode-btn{ font-family:var(--serif); border:2px solid var(--th-ink); border-radius:4px 6px 5px 7px; background:var(--cream); color:var(--th-ink); box-shadow:0 3px 0 var(--cream-d), 0 3px 0 2px var(--th-ink); transition:none;}
+  .mode-btn .mt{ font-weight:900;}
+  .mode-btn[aria-pressed="true"]{ background:var(--bottle); color:var(--cream); box-shadow:0 3px 0 #1E322C, 0 3px 0 2px var(--th-ink);}
+  .menu-stats, .daily-note{ color:var(--cream); opacity:.9;}
+  #introScreen{ background:rgba(23,16,28,.5);}
+  .intertitle{ aspect-ratio:auto; width:min(80vw, 330px); padding:26px 20px;}
+  .intertitle::before{ background:none; border:16px solid transparent; border-image:var(--a-th_card) 32 fill / 16px stretch; filter:none;}
+  .intertitle .it-band{ position:static; width:auto; height:auto;}
+  .it-act{ font-family:var(--serif); color:var(--caught); font-weight:700;}
+  .it-title{ font-weight:900; text-transform:uppercase; color:var(--th-ink); letter-spacing:.01em;}
+  .it-sub{ font-style:italic; color:var(--th-ink);}
+  .ward-card, .ward-card .wn, .ward-card .wprog, .ward-sec{ color:var(--th-ink);}
+
+  /* ---- the title: he waits in the first room, the bill is pinned to its wall ---- */
+  #startScreen.th-title{ background:none; padding:0; gap:0; align-items:stretch; overflow:hidden;}
+  #startScreen.th-title > :first-child{ margin-top:0;} #startScreen.th-title > :last-child{ margin-bottom:0;}
+  .th-tscene{ position:relative; flex:0 0 auto; height:min(57vh, 134vw, 780px); height:min(57dvh, 134vw, 780px); container-type:size; overflow:hidden; --bh:calc(100cqw * 96 / 412); --hh:min(70cqh, 100cqw);}
+  .tt-poster{ position:absolute; right:calc(412px - var(--pr,388px)); top:var(--pt,-138px); width:var(--pw,232px); transform:rotate(-1.2deg); filter:drop-shadow(2px 4px 0 rgba(58,36,24,.34));}
+  .tt-poster::after{ content:""; position:absolute; left:50%; top:5px; width:9px; height:9px; margin-left:-5px; border-radius:50%; background:var(--gilt); border:2px solid var(--th-ink);}
+  .sv-world .th-tbill{ position:static; display:block; width:100%; aspect-ratio:300/319; background:var(--a-th_bill) 50% 0/100% auto no-repeat;}
+  .sv-world .tt-a{ left:204px; top:122px;} .sv-world .tt-b{ left:290px; top:128px; transform:scaleX(-1);} .sv-world .tt-sh{ left:8px; top:398px; width:200px; height:40px; opacity:.84;}
+  .th-thero{ position:absolute; inset:0; background:var(--a-th_hero1) center/100% 100% no-repeat; transform-origin:50% 100%; animation:ttbreath 3.4s ease-in-out infinite;}
+  @keyframes ttbreath{ 50%{ transform:scale(.996,1.009);} }
+  /* now and then the two in the pew look round at him */
+  .tt-turn{ opacity:0; animation:ttturn 7s steps(1) infinite;} .tt-b.tt-turn{ animation-delay:.17s;} .tt-a:not(.tt-turn), .tt-b:not(.tt-turn){ animation:ttaway 7s steps(1) infinite;} .tt-b:not(.tt-turn){ animation-delay:.17s;}
+  @keyframes ttturn{ 0%, 56%{ opacity:0;} 58%, 80%{ opacity:1;} 82%, 100%{ opacity:0;} } @keyframes ttaway{ 0%, 56%{ opacity:1;} 58%, 80%{ opacity:0;} 82%, 100%{ opacity:1;} }
+  .th-tctl{ position:relative; flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px; padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px));}
+  .th-tctl .objective{ margin:0; color:var(--cream); font-style:italic; font-size:1.05rem;}
+  #startBtn{ width:100%; max-width:420px; font-size:1.25rem; min-height:68px; letter-spacing:.12em;}
+  .th-two{ display:flex; gap:10px; width:100%; max-width:420px;}
+  .th-two .btn{ flex:1; min-width:0; min-height:64px; padding:6px 8px;}
+  .th-open{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-transform:none; letter-spacing:0;}
+  .th-o1{ font-weight:900; text-transform:uppercase; letter-spacing:.1em; font-size:.95rem;} .th-o2{ font-size:.78rem; font-weight:400; font-style:italic;}
+  .th-panel{ position:absolute; left:0; right:0; bottom:0; z-index:8; max-height:100%; overflow-y:auto; padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; align-items:center; gap:10px;
+    background:var(--aub-d) var(--dots) 0 0/6px 6px; border-top:3px solid var(--gilt); box-shadow:0 -2px 0 var(--th-ink);}
+  .th-ptitle{ color:var(--cream); font-family:var(--serif); font-weight:900; text-transform:uppercase; letter-spacing:.2em; font-size:.84rem;}
+  .th-panel .settings-row{ gap:10px 8px; max-width:420px;} .th-panel .settings-row .btn{ flex:1 1 40%;}
+  .th-ft{ position:absolute; left:6px; top:52px; z-index:40; font:700 .7rem/1.2 monospace; color:var(--cream); background:rgba(23,16,28,.8); padding:3px 6px; border:1px solid var(--gilt); pointer-events:none;}
+  .th-reel-line{ color:var(--cream); font-style:italic; font-size:.8rem; min-height:1.2em; margin:0;}
+  .vh{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+
+  /* ---- the result: it happens on the stage; the words come after, on a card where the front row was ---- */
+  #hud.hud-over .deck4, #hud.hud-over .th-rail, #hud.hud-over #tutOverlay, #hud.hud-over .topbar, #hud.hud-over .th-combo{ visibility:hidden;}
+  #overScreen.th-over{ background:none; top:var(--over-top,46%); padding:6px 14px calc(10px + env(safe-area-inset-bottom,0px)); gap:12px; justify-content:flex-start;}
+  #overScreen.th-over > :first-child{ margin-top:auto;} #overScreen.th-over > :last-child{ margin-bottom:auto;}
+  .result-card{ padding:16px 22px 12px;}
+  .result-card h1{ font-size:2.3rem; color:var(--caught);}
+  .th-miss{ text-wrap:balance; margin:6px 0 0; font-style:italic; font-size:.92rem;}
+  .th-prog summary{ min-height:48px; display:flex; align-items:center; justify-content:center; font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.74rem; cursor:pointer; list-style:none; text-decoration:underline; text-underline-offset:3px;}
+  .th-prog summary::-webkit-details-marker{ display:none;}
+  .stat-row{ color:var(--th-ink);}
+  #againBtn{ width:100%; max-width:380px; min-height:58px; font-size:1.1rem;}
+  #overScreen .th-two{ max-width:380px;} #overScreen .th-two .btn{ font-size:.74rem; letter-spacing:.06em;}
+
+  /* ---- sideways: the stage fills the height on the left; the rail and the front row stand on the right ---- */
+  @media (orientation:landscape) and (max-height:560px){
+    #app{ max-width:none;}
+    #hud{ display:grid; grid-template-columns:minmax(0,46fr) minmax(0,54fr); grid-template-rows:auto minmax(0,1fr);}
+    #hud > .topbar{ right:auto; width:46%;}
+    #hud > .stage{ grid-column:1; grid-row:1 / span 2;}
+    #hud > .th-rail, #hud > #tutOverlay{ grid-column:2; grid-row:1;}
+    #hud > .deck4{ grid-column:2; grid-row:2; grid-template-rows:repeat(3, minmax(0,1fr)); padding:0 6px 6px 2px; row-gap:3px;}
+    .deck4.deck6 > button{ height:auto; min-height:48px;}
+    .hand{ padding:22px 14px 8px; flex-direction:row; gap:10px;} .hand .hring{ width:40px; height:40px;} .hand.idle .hring{ height:36px;}
+    .th-rail{ min-height:50px; padding:4px 8px 3px 4px;} .th-plac, .ribbon{ min-height:42px;} .th-dial{ width:42px; height:42px;}
+    #startScreen.th-title{ flex-direction:row;}
+    /* the table card: its button stands beside the picture, never under the screen's edge */
+    #tableScreen{ flex-direction:row; justify-content:center; gap:22px;} #tableScreen > .table-card{ width:auto; margin:0;} #tableScreen .table-pic{ width:min(360px, 84vh);} #tableScreen > .btn{ flex:0 0 auto; margin:0;}
+    .th-tscene{ height:100%; flex:0 0 46%;}
+    .th-tctl{ padding:8px 18px;}
+    .th-panel{ left:46%; top:0; justify-content:center; border-top:0; border-left:3px solid var(--gilt);}
+    #overScreen.th-over{ top:0; left:46%; overflow-y:auto; justify-content:center;}
+    #overScreen.th-over > :first-child{ margin-top:auto;} #overScreen.th-over > :last-child{ margin-bottom:auto;}
+    .result-card{ padding:12px 20px 8px;} .result-card h1{ font-size:1.9rem;}
+    .cp-sign.on{ display:none;}   /* sideways his head stands where the label would be; the slip beside the pads names the noise */
+    #introScreen{ right:54%;}
+  }
+
   @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important;} }
+  /* ===== THE SPOTS: six round ones on the edge of the screen, three a side. The scene is the whole screen behind them;
+     the words and the placard keep the middle. --sp is a spot, --se how far it stands off the edge (clear of a phone's
+     own back swipe), --sb2 off the bottom, --band the placard's height ===== */
+  #hud{ --sp:clamp(66px, 20vw, 84px); --se:calc(26px + env(safe-area-inset-left, 0px)); --sr:calc(26px + env(safe-area-inset-right, 0px)); --sbt:calc(26px + env(safe-area-inset-bottom, 0px)); --band:66px;
+    background:var(--a-th_boards) center bottom/auto 192px repeat-x, linear-gradient(#5b3a22,#4a2e1b);}
+  #hud > .stage{ position:absolute; left:0; right:0; top:0; height:calc(100% - var(--sbt) - var(--sp) - var(--band) - 16px); flex:none; min-height:0;}
+  .spots{ position:absolute; inset:0; z-index:15; pointer-events:none;}
+  .spot{ position:absolute; width:var(--sp); height:var(--sp); padding:0; margin:0; border:0; background:none; color:var(--th-ink); font-family:var(--serif); pointer-events:auto; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; border-radius:50%;}
+  .spot > *{ pointer-events:none;}
+  #padL,#handL,#handL2{ left:var(--se);} #padR,#handR,#handR2{ right:var(--sr);}
+  #padL,#padR{ bottom:var(--sbt);}
+  #handL,#handR{ bottom:calc(var(--sbt) + var(--sp) + var(--band) + 20px);}
+  #handL2,#handR2{ top:calc(58px + env(safe-area-inset-top, 0px));}
+  .sp-disc{ position:absolute; inset:0; border-radius:50%; border:3px solid var(--th-ink); background:radial-gradient(circle at 50% 44%, var(--c1) 0 55%, var(--c2) 56% 100%); box-shadow:0 5px 0 rgba(46,38,36,.55); transition:transform .09s ease-out, box-shadow .09s ease-out, filter .16s;}
+  .c-green{ --c1:#4FAE7C; --c2:#2F8059;} .c-plum{ --c1:#A070C6; --c2:#74489A;} .c-gold{ --c1:#F6C651; --c2:#DA9F2E;}
+  .spot.s-none .sp-disc{ filter:saturate(.86) brightness(.84);} .c-gold.s-none .sp-disc{ filter:saturate(1.05) brightness(.93);}
+  .spot .hico{ position:absolute; inset:22%; display:flex; align-items:center; justify-content:center; color:#FFF6DF;} .spot .hico .ic{ width:100%; height:100%; filter:drop-shadow(0 0 1px var(--th-ink)) drop-shadow(0 1px 0 var(--th-ink));}
+  .sp-ring{ position:absolute; inset:-7px; width:calc(100% + 14px); height:calc(100% + 14px); overflow:visible; opacity:0;}
+  .sp-ring circle{ fill:none; stroke-width:6;} .sp-ring .rim-bg{ stroke:rgba(46,38,36,.8); stroke-width:9;} .sp-ring .rim-fg{ stroke:var(--foot); stroke-dasharray:var(--ring-a,100) 200; stroke-dashoffset:var(--ring-o,0);}
+  .spot.s-lit .sp-ring,.spot.s-back .sp-ring,.spot.s-cue .sp-ring,.spot.s-held .sp-ring,.spot.s-up .sp-ring,.spot.s-done .sp-ring,.spot.s-missed .sp-ring{ opacity:1;}
+  .spot.s-held .rim-fg,.spot.s-done .rim-fg{ stroke:var(--th-mint);} .spot.s-missed .rim-fg,.spot.s-back .rim-fg{ stroke:var(--caught);}
+  .spot.s-up .rim-fg{ stroke:var(--cream);}
+  .spot.s-lit .sp-disc,.spot.s-back .sp-disc{ filter:brightness(1.14); box-shadow:0 5px 0 rgba(46,38,36,.55), 0 0 0 9px rgba(255,176,59,.34), 0 0 26px 8px rgba(255,176,59,.62);}
+  .spot.s-lit,.spot.s-back{ animation:spCall .62s cubic-bezier(.3,1.5,.5,1) infinite alternate;}
+  @keyframes spCall{ from{ transform:scale(1);} to{ transform:scale(1.09);} }
+  .spot.s-lit .hico .ic{ animation:spPress .62s ease-in infinite alternate;} @keyframes spPress{ from{ transform:translateY(-16%);} to{ transform:translateY(12%);} }
+  .spot.s-cue{ animation:spLift .3s ease-out infinite alternate;} @keyframes spLift{ from{ transform:translateY(0);} to{ transform:translateY(-6px);} }
+  .spot.s-leave .hico .ic{ transform:rotate(var(--move-rot,0deg));}
+  .spot.down .sp-disc{ transform:translateY(4px) scale(.95,.9); box-shadow:0 1px 0 rgba(46,38,36,.55);}
+  .spot.tap .sp-disc{ filter:none;}
+  /* the word stands off the spot, where a thumb does not cover it */
+  .sp-word{ position:absolute; left:calc(100% + 11px); top:5px; white-space:nowrap; padding:3px 9px 4px; background:var(--cream); color:var(--th-ink); border:2px solid var(--th-ink); border-radius:7px 9px 6px 8px; font:900 .98rem/1.1 var(--serif); letter-spacing:.01em; box-shadow:0 2px 0 rgba(46,38,36,.5);}
+  .sp-word:empty{ display:none;}
+  #padR .sp-word,#handR .sp-word,#handR2 .sp-word{ left:auto; right:calc(100% + 11px);}
+  .spot.s-back .sp-word,.spot.s-missed .sp-word{ background:var(--caught); color:#FFF6DF;} .spot.s-cue .sp-word{ background:var(--foot);}
+  /* the placard and the lesson card: one band across the middle, between the two pairs of spots */
+  #hud > .th-rail{ position:absolute; left:10px; right:10px; bottom:calc(var(--sbt) + var(--sp) + 10px); height:var(--band); min-height:0; padding:0; margin:0; align-items:center;}
+  #hud > #tutOverlay.coach{ position:absolute; left:10px; right:10px; bottom:calc(var(--sbt) + var(--sp) + 10px); margin:0; min-height:var(--band); display:flex; align-items:center; justify-content:center;} #hud > #tutOverlay.coach.hidden{ display:none;}
+  #tutOverlay.coach .tut-card{ width:100%; padding:7px 14px; text-align:center;} #tutObj{ display:none;} #tutBig{ font-size:1.28rem; line-height:1.15;} #tutHint{ font-size:.95rem; font-weight:700; line-height:1.2; min-height:1.1em; color:#24563F;}
+  #hud #tutSkip{ position:absolute; left:50%; top:calc(100% + 50px); transform:translateX(-50%); min-height:48px;}
+  #hud .cp-sign{ left:50%; right:auto; top:calc(58px + env(safe-area-inset-top, 0px)); translate:-50% 0;}
+  #hud .combo.th-combo{ right:10px; top:calc(92px + var(--sp) + env(safe-area-inset-top, 0px));}
+  @media (max-width:400px){ #hud > .th-rail .ribbon{ font-size:.82rem; line-height:1.06; padding:4px 12px;} }
+  #hud.hud-over .spots{ visibility:hidden;} #hud.hud-over > .stage{ height:52%;}
+  @media (orientation:landscape) and (max-height:560px){
+    #hud{ --sp:clamp(66px, 19.5vh, 84px); --sbt:calc(16px + env(safe-area-inset-bottom, 0px)); --band:56px; display:block; background:var(--a-th_boards) center bottom/auto 124px repeat-x, #241A2C;}
+    #hud > .topbar{ width:auto; right:0;}
+    #hud .scene-chip{ margin:0 auto 0 14px;}   /* on the curtain, clear of the bell */
+    #hud > .stage{ height:calc(100% - 68px); background:#241A2C;}
+    /* a curtain on each side, drawn back just far enough to cover the edge of the room */
+    #hud > .stage::before,#hud > .stage::after{ content:""; position:absolute; z-index:2; top:0; bottom:0; left:0; width:max(0px, calc(50% - 300px*var(--k,1) + 14px)); background:var(--a-th_curtain) right top/auto 101% repeat-x; filter:drop-shadow(5px 0 5px rgba(20,12,26,.55)); pointer-events:none;}
+    #hud > .stage::after{ left:auto; right:0; transform:scaleX(-1);}
+    #hud.hud-over > .stage::before,#hud.hud-over > .stage::after{ display:none;}
+    #handL,#handR{ bottom:auto; top:calc(50% + 16px - var(--sp)/2);} #handL2,#handR2{ top:52px;}
+    #hud > .th-rail,#hud > #tutOverlay.coach{ left:calc(var(--se) + var(--sp) + 18px); right:calc(var(--sr) + var(--sp) + 18px); bottom:6px; max-width:none;}
+    #hud #tutSkip{ left:auto; right:8px; top:50%; transform:translateY(-50%);} #tutOverlay.coach .tut-card{ padding-right:112px;}
+    #hud .combo.th-combo{ top:56px; right:calc(var(--sr) + var(--sp) + 22px);}
+    /* a word in a column of three stands beside its spot, toward the scene */
+    .spot .sp-word{ top:50%; transform:translateY(-50%);} #padL .sp-word,#padR .sp-word{ top:0; transform:none;}   /* the lowest pair clears the placard */
+    #introScreen{ right:0;}
+    #hud.hud-over > .stage{ height:100%; right:auto; width:46%;}
+  }
+  @media (prefers-reduced-motion:reduce){ .spot,.spot .hico .ic{ animation:none !important;} }
 </style>
 <meta name="description" content="A silent film game of pure composure where you hold it in until a passing bus gives you cover.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/flatulence-fighter/">
@@ -627,14 +902,32 @@
 <div id="app">
 
   <!-- ============ START / MENU ============ -->
-  <div id="startScreen" class="screen">
-    <svg class="bust menu-bust" id="menuBust" viewBox="0 0 360 360" data-tier="calm" data-char="everyman" aria-hidden="true" focusable="false"></svg>
-    <div class="card">
-      <div class="eyebrow">A silent comedy of composure</div>
-      <h1 class="wm"><svg class="wordmark" viewBox="0 0 1000 340" role="img" aria-label="Flatulence Fighter"><use href="#i-wordmark_paper"/></svg></h1>
-      <div class="rule"></div>
-      <p class="objective">Get through the scene without anyone hearing you.</p>
+  <div id="startScreen" class="screen th-title">
+    <div class="th-tscene" aria-hidden="true">
+      <svg class="bust menu-bust hidden" id="menuBust" viewBox="0 0 360 360" data-tier="calm" data-char="everyman" aria-hidden="true" focusable="false"></svg>
+      <div class="sv-world" id="ttWorld">
+        <img class="sv-room" id="ttRoom" alt=""><div class="tt-poster"><i class="th-tbill"></i></div>
+        <img class="sv-ot tt-a" id="ttA" alt=""><img class="sv-ot tt-a tt-turn" id="ttA1" alt=""><img class="sv-ot tt-b" id="ttB" alt=""><img class="sv-ot tt-b tt-turn" id="ttB1" alt="">
+        <img class="sv-front" id="ttFront" alt=""><img class="sv-sh tt-sh" id="ttSh" alt="">
+        <div class="th-hero"><div class="th-thero"></div></div>
+      </div>
     </div>
+    <div class="th-tctl">
+      <h1 class="vh">Flatulence Fighter</h1>
+      <p class="objective">Get through the scene without anyone hearing you.</p>
+      <button class="btn" id="startBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-begin"/></svg> Begin the ordeal</button>
+      <div class="th-two">
+        <button class="btn ghost th-open" id="billOpen" type="button" aria-expanded="false"><span class="th-o1">The bill</span><span class="th-o2" id="billNow">Stage, Normal</span></button>
+        <button class="btn ghost th-open" id="roomOpen" type="button" aria-expanded="false"><span class="th-o1">Dressing room</span><span class="th-o2">Lesson, medals, wardrobe</span></button>
+      </div>
+    <div class="menu-stats">
+      <span>Best <b id="menuBest">0</b></span>
+      <span>Sunbeams <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sunbeam"/></svg> <b id="menuSun">0</b></span>
+      <span>Ordeals <b id="menuPlays">0</b></span>
+    </div>
+    </div>
+    <div class="th-panel hidden" id="billPanel">
+      <div class="th-ptitle">The bill</div>
     <div class="modes playrow" role="group" aria-label="Play mode">
       <button class="mode-btn play-btn" data-play="stage" aria-pressed="true"><span class="mt"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mode_stage"/></svg>Stage</span><span class="md">the classic bill</span></button>
       <button class="mode-btn play-btn" data-play="daily" aria-pressed="false"><span class="mt"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mode_daily"/></svg>Daily</span><span class="md">today's ordeal</span></button>
@@ -646,23 +939,28 @@
       <button class="mode-btn" data-mode="panic" aria-pressed="false"><span class="mt"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-difficulty_panic"/></svg>Panic</span><span class="md">no mercy</span></button>
     </div>
     <div class="daily-note hidden" id="dailyNote">Daily streak 0. Best today 0.</div>
-    <button class="btn" id="startBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-begin"/></svg> Begin the ordeal</button>
+      <button class="btn" id="billClose" type="button">Done</button>
+    </div>
+    <div class="th-panel hidden" id="roomPanel">
+      <div class="th-ptitle">Dressing room</div>
     <div class="settings-row">
       <button class="btn ghost" id="howBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-how_to_play"/></svg> How to play</button>
       <button class="btn ghost" id="medalsBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-medals"/></svg> Medals</button>
       <button class="btn ghost" id="wardBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wardrobe"/></svg> Wardrobe</button>
       <button class="btn ghost" id="statsBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-stats"/></svg> Stats</button>
     </div>
-    <div class="menu-stats">
-      <span>Best <b id="menuBest">0</b></span>
-      <span>Sunbeams <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sunbeam"/></svg> <b id="menuSun">0</b></span>
-      <span>Ordeals <b id="menuPlays">0</b></span>
-    </div>
     <div class="settings-row compact">
       <button class="btn ghost toggle-btn" id="soundToggle" aria-pressed="true">Sound</button>
       <button class="btn ghost" id="musicToggle" type="button">Music</button>
       <button class="btn ghost toggle-btn" id="hapticToggle" aria-pressed="true">Haptics</button>
       <button class="btn ghost" id="arcadeBtn" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg> Arcade</button>
+    </div>
+      <div class="settings-row">
+        <button class="btn ghost" id="reelBtn" type="button">Sound reel</button>
+        <button class="btn ghost toggle-btn" id="ftBtn" type="button" aria-pressed="false">Frame time</button>
+      </div>
+      <p class="th-reel-line" id="reelLine" aria-live="polite"></p>
+      <button class="btn" id="roomClose" type="button">Done</button>
     </div>
   </div>
 
@@ -673,15 +971,15 @@
       <h1 style="font-size:2rem;">How to play</h1>
       <p class="objective">Get through the scene without anyone hearing you.</p>
       <div class="rule"></div>
-      <div class="how-table"><div class="table-pic" aria-hidden="true"></div><p class="table-line">Set your phone flat on a table and use both hands.</p></div>
+      <div class="how-table"><div class="table-pic" aria-hidden="true"></div><p class="table-line">Hold it in two hands. Later rooms want it flat on a table.</p></div>
       <ol class="how-steps">
-        <li class="how-step"><span class="hs-art hs-pads" aria-hidden="true"><i></i><i></i></span><span class="hs-txt"><b>Hold both cheeks,</b> the two lower pads. Pressure rises the whole time, and a cheek lifted in the quiet is heard.</span></li>
-        <li class="how-step"><span class="hs-art hs-vent" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-passing_bus"/></svg><span>Let go</span></span><span class="hs-txt"><b>Let go under the noise.</b> When a bus, the organ or applause plays, lift both cheeks to vent and put them back before it ends. Lift right as it starts for a Perfect.</span></li>
-        <li class="how-step"><span class="hs-art hs-hand" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-call_book"/></svg></span><span class="hs-txt"><b>Answer the hands,</b> the two upper pads. One lights with what the scene wants. Touch it before its ring runs out and hold it until it lets go.</span></li>
-        <li class="how-step"><span class="hs-art hs-move" aria-hidden="true"></span><span class="hs-txt"><b>A call can move.</b> Follow it, and let go of the pad it left.</span></li>
+        <li class="how-step"><span class="hs-art hs-pads" aria-hidden="true"><i></i><i></i></span><span class="hs-txt"><b>Hold the lit spots,</b> one for each thumb. Pressure rises the whole time, and a thumb lifted in the quiet is heard.</span></li>
+        <li class="how-step"><span class="hs-art hs-vent" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-passing_bus"/></svg><span>Let go</span></span><span class="hs-txt"><b>Let go under the noise.</b> When a bus, the organ or applause plays, lift both thumbs to vent and put them back before it ends. Lift right as it starts for a Perfect.</span></li>
+        <li class="how-step"><span class="hs-art hs-hand" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-call_book"/></svg></span><span class="hs-txt"><b>Move when a spot lights.</b> Slide that thumb across before the ring runs out and keep the other one still.</span></li>
+        <li class="how-step"><span class="hs-art hs-move" aria-hidden="true"></span><span class="hs-txt"><b>Later, more fingers.</b> Then the room calls a third and a fourth at once, so lay the phone down first.</span></li>
       </ol>
       <div class="how-list">
-        <p>A missed call is a strike, and the room hears a little toot. <b>Three strikes and the room knows.</b> Later acts call two pads at once, even under the noise, and a call can move to another pad while you hold it. Let go of the one it left.</p>
+        <p>A missed call is a strike, and the room hears a little toot. <b>Three strikes and the room knows.</b> The first room is kinder. Later a call can hop to another spot while you hold it. Follow it, and let go of the one it left.</p>
       </div>
     </div>
     <button class="btn" id="howPractice"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-practice"/></svg> Play the lesson</button>
@@ -691,7 +989,7 @@
   <!-- ============ THE TABLE CARD (m2): before the first lesson ============ -->
   <div id="tableScreen" class="screen hidden">
     <div class="card table-card" style="max-width:380px;">
-      <div class="table-pic" role="img" aria-label="A phone flat on a table, two fingers of each hand on it"><p class="table-line">Set your phone flat on a table and use both hands.</p></div>
+      <div class="table-pic" role="img" aria-label="A phone flat on a table, two fingers of each hand on it"><p class="table-line">Hold it in two hands. Later rooms want it flat on a table.</p></div>
     </div>
     <button class="btn" id="tableGotIt" type="button">Got it</button>
   </div>
@@ -719,10 +1017,6 @@
     </div>
 
     <div class="stage" id="stage">
-      <div class="room ff-art-layer" aria-hidden="true"><img id="roomImg" alt=""></div>
-      <div class="cprops ff-art-layer" aria-hidden="true"><img class="cp cp-bus" id="cpBus" alt=""><img class="cp cp-books" id="cpBooks" alt=""><img class="cp cp-lamp" id="cpLamp" alt=""></div>
-      <img class="strip ff-art-layer" id="stripImg" alt="" aria-hidden="true">
-      <img class="strip sR ff-art-layer" id="stripImg2" alt="" aria-hidden="true">
       <div class="bust-wrap" aria-hidden="true">
         <svg id="face" class="bust" viewBox="0 0 360 360" data-tier="calm" data-char="everyman" focusable="false">
           <defs><radialGradient id="ffFlushG"><stop offset="0" stop-color="#e8604f" stop-opacity=".9"/><stop offset="1" stop-color="#e8604f" stop-opacity="0"/></radialGradient></defs>
@@ -741,32 +1035,47 @@
           </g>
         </svg>
       </div>
+      <div class="sv-world" id="svWorld" aria-hidden="true">
+        <img class="sv-room" id="svRoom" alt=""><canvas class="sv-apron" id="svApron" width="1200" height="260" aria-hidden="true"></canvas><div class="sv-win" id="svWin"></div><div id="svBack"></div>
+        <div class="th-waves" id="thWaves"><i></i><i></i><i></i></div>
+        <div id="svOthers"></div><img class="sv-front" id="svFront" alt="">
+        <img class="sv-sh" id="svShA" alt=""><img class="sv-sh" id="svShB" alt="">
+        <img class="sv-p sv-au" id="svFU" alt=""><img class="sv-p sv-af" id="svFF" alt=""><img class="sv-p sv-it" id="svIt2" alt="">
+        <img class="sv-p sv-body" id="svBody" alt=""><img class="sv-p" id="svHead" alt=""><img class="sv-p" id="svHeadB" alt=""><img class="sv-mid" id="svMid" alt="">
+        <img class="sv-p sv-au" id="svNU" alt=""><img class="sv-p sv-af" id="svNF" alt="">
+        <div class="th-hero" id="thHero"><div class="th-pup" id="thPup" data-pose="1"><i class="th-flush"></i><i class="th-sweat"></i></div></div>
+        <img class="sv-p sv-hf" id="svHF" alt=""><img class="sv-p sv-it" id="svIt" alt=""><img class="sv-p sv-it" id="svIt3" alt="" style="display:none"><img class="sv-p sv-af" id="svNT" alt=""><img class="sv-p sv-hf" id="svHT" alt="" style="display:none">
+        <img class="sv-near" id="svNear" alt=""><div class="th-fx" id="thFx"></div><i class="sv-cough" id="svCough"></i><i class="sv-dim" id="svDim"></i>
+        <div class="th-away" id="thAway"><i></i><b id="thAwayT">Away with it</b></div>
+      </div>
+      <div class="cp-sign" id="cpSign" aria-hidden="true"></div>
+      <span class="combo th-combo" id="combo"></span>
       <div id="leaks"></div>
-      <div class="cover-banner" id="coverBanner"><span class="ico" id="coverIco"></span><span class="cb-txt"><span id="coverText">Applause</span><span class="cb-sub" id="coverSub">Let go now</span></span><span class="cb-count" id="coverCount"></span></div>
       <div id="countIn" class="count-in hidden" aria-live="assertive"></div>
     </div>
-    <div class="ribbon" id="ribbon" aria-live="polite">Nobody suspects a thing</div>
+    <div class="th-rail"><div class="th-plac"><div class="ribbon" id="ribbon" aria-live="polite">Nobody suspects a thing</div><span class="th-slip" id="thSlip" aria-hidden="true">A cheek is up. Put it back.</span>
+        <div class="cover-banner" id="coverBanner"><span class="ico" id="coverIco"></span><span class="cb-txt"><span id="coverText">Applause</span><span class="cb-sub" id="coverSub">Let go now</span></span><span class="cb-count" id="coverCount"></span><i class="cb-bar" id="cbBar"></i><i class="cb-ros" id="cbRos"></i></div></div><div class="th-dial" aria-hidden="true"><i id="thNeedle"></i></div></div>
     <div id="tutOverlay" class="coach hidden">
       <div class="tut-card coach-card" id="tutText" aria-live="polite"><span class="tut-obj" id="tutObj"></span><span class="tut-big" id="tutBig">Hold both cheeks</span><span class="tut-hint" id="tutHint"></span></div>
       <button class="btn ghost" id="tutSkip" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-skip"/></svg> Skip</button>
     </div>
       <div class="gauge">
-        <div class="gauge-label"><span>Pressure</span><span class="combo" id="combo"></span><span id="pctText">0%</span></div>
+        <div class="gauge-label"><span>Pressure</span><span id="pctText">0%</span></div>
         <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div><div class="gauge-danger"></div></div>
       </div>
 
     <div id="callout" class="callout"></div>
     <div id="fx"></div>
 
-    <!-- THE DECK (m2): the four pads in a 2 by 2 block, the hands on top and the cheeks below (law 10: one deck owns
-         every touch on it; the input section hit tests each pointer against the four boxes) -->
-    <div class="deck4 deck6" id="deck" role="group" aria-label="The six pads">
-      <button class="hand idle" id="handL2" type="button" aria-label="Left finger"><svg class="rim-ring" aria-hidden="true" focusable="false"><path class="rim-bg" d=""/><path class="rim-fg" d="" pathLength="100"/></svg><span class="hring" aria-hidden="true"><span class="hico" id="handLIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-call_hand"/></svg></span></span><span class="hand-words" id="handLText">Left hand</span></button>
-      <button class="hand idle" id="handR2" type="button" aria-label="Right finger"><svg class="rim-ring" aria-hidden="true" focusable="false"><path class="rim-bg" d=""/><path class="rim-fg" d="" pathLength="100"/></svg><span class="hring" aria-hidden="true"><span class="hico" id="handRIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-call_hand"/></svg></span></span><span class="hand-words" id="handRText">Right hand</span></button>
-      <button class="hand idle" id="handL" type="button" aria-label="Left hand"><svg class="rim-ring" aria-hidden="true" focusable="false"><path class="rim-bg" d=""/><path class="rim-fg" d="" pathLength="100"/></svg><span class="hring" aria-hidden="true"><span class="hico" id="handLIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-call_hand"/></svg></span></span><span class="hand-words" id="handLText">Left hand</span></button>
-      <button class="hand idle" id="handR" type="button" aria-label="Right hand"><svg class="rim-ring" aria-hidden="true" focusable="false"><path class="rim-bg" d=""/><path class="rim-fg" d="" pathLength="100"/></svg><span class="hring" aria-hidden="true"><span class="hico" id="handRIco"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-call_hand"/></svg></span></span><span class="hand-words" id="handRText">Right hand</span></button>
-      <button class="pad cheek" id="padL" type="button" aria-label="Left cheek"><svg class="rim-ring" aria-hidden="true" focusable="false"><path class="rim-bg" d=""/><path class="rim-fg" d="" pathLength="100"/></svg><span class="pad-label">Left cheek</span><span class="pad-hint" id="padLHint">Hold</span></button>
-      <button class="pad cheek" id="padR" type="button" aria-label="Right cheek"><svg class="rim-ring" aria-hidden="true" focusable="false"><path class="rim-bg" d=""/><path class="rim-fg" d="" pathLength="100"/></svg><span class="pad-label">Right cheek</span><span class="pad-hint" id="padRHint">Hold</span></button>
+    <!-- THE SPOTS: six round ones on the edge of the screen, three a side, like a floor game. The scene keeps the
+         middle. The bottom two are the first two; the input section hit tests every finger against all six -->
+    <div class="spots" id="deck" role="group" aria-label="The six spots">
+      <button type="button" class="spot c-gold" id="handL2" tabindex="-1" data-ask="none" aria-label="Top left spot"><i class="sp-disc"></i><span class="hico" aria-hidden="true"></span><svg class="sp-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="rim-bg" cx="50" cy="50" r="46"/><circle class="rim-fg" cx="50" cy="50" r="46" pathLength="100" transform="rotate(-90 50 50)"/></svg><b class="sp-word"></b></button>
+      <button type="button" class="spot c-plum" id="handR2" tabindex="-1" data-ask="none" aria-label="Top right spot"><i class="sp-disc"></i><span class="hico" aria-hidden="true"></span><svg class="sp-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="rim-bg" cx="50" cy="50" r="46"/><circle class="rim-fg" cx="50" cy="50" r="46" pathLength="100" transform="rotate(-90 50 50)"/></svg><b class="sp-word"></b></button>
+      <button type="button" class="spot c-plum" id="handL" tabindex="-1" data-ask="none" aria-label="Middle left spot"><i class="sp-disc"></i><span class="hico" aria-hidden="true"></span><svg class="sp-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="rim-bg" cx="50" cy="50" r="46"/><circle class="rim-fg" cx="50" cy="50" r="46" pathLength="100" transform="rotate(-90 50 50)"/></svg><b class="sp-word"></b></button>
+      <button type="button" class="spot c-green" id="handR" tabindex="-1" data-ask="none" aria-label="Middle right spot"><i class="sp-disc"></i><span class="hico" aria-hidden="true"></span><svg class="sp-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="rim-bg" cx="50" cy="50" r="46"/><circle class="rim-fg" cx="50" cy="50" r="46" pathLength="100" transform="rotate(-90 50 50)"/></svg><b class="sp-word"></b></button>
+      <button type="button" class="spot c-green" id="padL" tabindex="-1" data-ask="none" aria-label="Bottom left spot"><i class="sp-disc"></i><span class="hico" aria-hidden="true"></span><svg class="sp-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="rim-bg" cx="50" cy="50" r="46"/><circle class="rim-fg" cx="50" cy="50" r="46" pathLength="100" transform="rotate(-90 50 50)"/></svg><b class="sp-word"></b></button>
+      <button type="button" class="spot c-gold" id="padR" tabindex="-1" data-ask="none" aria-label="Bottom right spot"><i class="sp-disc"></i><span class="hico" aria-hidden="true"></span><svg class="sp-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="rim-bg" cx="50" cy="50" r="46"/><circle class="rim-fg" cx="50" cy="50" r="46" pathLength="100" transform="rotate(-90 50 50)"/></svg><b class="sp-word"></b></button>
     </div>
     <!-- m1's controls, retired from play in m2: their code is dormant and still finds them here; nothing of them shows -->
     <div class="retired hidden" aria-hidden="true">
@@ -849,18 +1158,15 @@
   </div>
 
   <!-- ============ GAME OVER ============ -->
-  <div id="overScreen" class="screen hidden">
+  <div id="overScreen" class="screen hidden th-over">
     <div class="card result-card" style="max-width:380px;">
       <div class="eyebrow">The room has spoken</div>
-      <div class="result-shot" aria-hidden="true">
-        <img class="rs-room ff-art-layer" id="overRoom" alt="">
-        <img class="rs-strip ff-art-layer" id="overStrip" alt="">
-        <img class="rs-strip rs-r ff-art-layer" id="overStrip2" alt="">
-        <svg class="bust" id="overBust" viewBox="0 0 360 360" data-tier="blowout" data-char="everyman" focusable="false"></svg>
-      </div>
       <h1 id="overTitle">Exposed</h1>
       <p class="sub" id="overSub">Three sounds too many.</p>
       <p class="result-where" id="overWhere"></p>
+      <p class="th-miss" id="overMiss"></p>
+      <div id="bestBadgeWrap" class="hidden" style="text-align:center;"><span class="badge">New personal best</span></div>
+      <details class="th-prog"><summary>The programme</summary>
       <div class="rule"></div>
       <div class="stat-row"><span>Composure held</span><b id="overTime">0s</b></div>
       <div class="stat-row"><span>Best vent combo</span><b id="overCombo">×1.0</b></div>
@@ -869,11 +1175,13 @@
       <div class="stat-row"><span>Best (<span id="overModeName">normal</span>)</span><b id="overBest">0</b></div>
       <div class="stat-row"><span>Sunbeams earned <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sunbeam"/></svg></span><b id="overSun">0</b></div>
       <div class="stat-row"><span>Medals</span><b id="overMedals">0/12</b></div>
-      <div id="bestBadgeWrap" class="hidden" style="text-align:center;"><span class="badge">New personal best</span></div>
+      </details>
     </div>
     <button class="btn" id="againBtn">Face it again</button>
-    <button class="btn ghost" id="shareBtn" type="button">Share this ordeal</button>
-    <button class="btn ghost" id="menuBtn">Back to menu</button>
+    <div class="th-two">
+      <button class="btn ghost" id="shareBtn" type="button">Share this ordeal</button>
+      <button class="btn ghost" id="menuBtn">Back to menu</button>
+    </div>
   </div>
 </div>
 <script>
@@ -899,7 +1207,7 @@
   //  DATA
   // ==================================================================
   // Astra's pack v1 (4 Nov 2026): every asset URL carries ?v=ART_V; bump it when any file under assets/ changes.
-  const ART_V="20261107a";
+  const ART_V="20261231a";
   const art=p=>p+"?v="+ART_V;
   // one inline sprite (tools/ff-tests/build-sprite.js): ic("vent") draws icon_vent.svg in currentColor
   const ic=(name,cls)=>'<svg class="ic'+(cls?" "+cls:"")+'" aria-hidden="true" focusable="false"><use href="#i-'+name+'"/></svg>';
@@ -921,26 +1229,26 @@
   };
 
   // SCENES index -> Astra's style guide ids and art; the SCENES order never changes (saved acts and Daily seeds use it).
-  // split [x, left shift, right shift] (fractions of the strip width): the Library, Confession and Baby's Nap rows sit
-  // in the middle where the bust hides them, so those strips are cut at the empty column between the two people
-  // (measured in both states) and each half slides outward. The other nine use the whole strip.
   const SCENE_ART=[
-    {id:"funeral",            bg:"assets/stage/bg_funeral.webp",            backs:"assets/onlookers/onlookers_funeral_backs.png",            turned:"assets/onlookers/onlookers_funeral_turned.png"},
-    {id:"job_interview",      bg:"assets/stage/bg_job_interview.webp",      backs:"assets/onlookers/onlookers_job_interview_backs.png",      turned:"assets/onlookers/onlookers_job_interview_turned.png"},
-    {id:"first_date",         bg:"assets/stage/bg_first_date.webp",         backs:"assets/onlookers/onlookers_first_date_backs.png",         turned:"assets/onlookers/onlookers_first_date_turned.png"},
-    {id:"live_on_air",        bg:"assets/stage/bg_live_on_air.webp",        backs:"assets/onlookers/onlookers_live_on_air_backs.png",        turned:"assets/onlookers/onlookers_live_on_air_turned.png"},
-    {id:"silent_yoga",        bg:"assets/stage/bg_silent_yoga.webp",        backs:"assets/onlookers/onlookers_silent_yoga_backs.png",        turned:"assets/onlookers/onlookers_silent_yoga_turned.png"},
-    {id:"wedding_vows",       bg:"assets/stage/bg_wedding_vows.webp",       backs:"assets/onlookers/onlookers_wedding_vows_backs.png",       turned:"assets/onlookers/onlookers_wedding_vows_turned.png"},
-    {id:"library",            split:[0.485,-0.155,0.185], bg:"assets/stage/bg_library.webp",            backs:"assets/onlookers/onlookers_library_backs.png",            turned:"assets/onlookers/onlookers_library_turned.png"},
-    {id:"elevator",           bg:"assets/stage/bg_elevator.webp",           backs:"assets/onlookers/onlookers_elevator_backs.png",           turned:"assets/onlookers/onlookers_elevator_turned.png"},
-    {id:"recital",            bg:"assets/stage/bg_recital.webp",            backs:"assets/onlookers/onlookers_recital_backs.png",            turned:"assets/onlookers/onlookers_recital_turned.png"},
-    {id:"confession",         split:[0.4926,-0.15,0.17], bg:"assets/stage/bg_confession.webp",         backs:"assets/onlookers/onlookers_confession_backs.png",         turned:"assets/onlookers/onlookers_confession_turned.png"},
-    {id:"meditation_retreat", bg:"assets/stage/bg_meditation_retreat.webp", backs:"assets/onlookers/onlookers_meditation_retreat_backs.png", turned:"assets/onlookers/onlookers_meditation_retreat_turned.png"},
-    {id:"babys_nap",          split:[0.474,-0.10,0.10], bg:"assets/stage/bg_babys_nap.webp",          backs:"assets/onlookers/onlookers_babys_nap_backs.png",          turned:"assets/onlookers/onlookers_babys_nap_turned.png"},
+    {id:"funeral"},
+    {id:"job_interview"},
+    {id:"first_date"},
+    {id:"live_on_air"},
+    {id:"silent_yoga"},
+    {id:"wedding_vows"},
+    {id:"library"},
+    {id:"elevator"},
+    {id:"recital"},
+    {id:"confession"},
+    {id:"meditation_retreat"},
+    {id:"babys_nap"},
   ];
-  const COVER_PROPS={ bus:"assets/onlookers/prop_passing_bus.png", books:"assets/onlookers/prop_dropped_books.png", lamp:"assets/onlookers/prop_radio_lamp.png" };
   const UI_ART={ paper:"assets/stage/paper_tile.png", grain:"assets/stage/film_grain_tile.png", card:"assets/stage/card_frame.png",
     intertitle:"assets/controls/intertitle_frame.png", wardFrame:"assets/wardrobe/wardrobe_frame.png", shareSquare:"assets/sharing/result_square.png", menu:"assets/stage/bg_menu_mood.webp", over:"assets/stage/bg_game_over_mood.webp",
+    th_boards:"assets/theatre/boards.webp", th_curtain:"assets/theatre/curtain.webp", th_card:"assets/theatre/card.webp",
+    th_puff:"assets/theatre/puff.webp", th_rosette:"assets/theatre/rosette.webp", th_dial:"assets/theatre/dial.webp", th_bill:"assets/theatre/bill.webp", th_hero1:"assets/side/him-1a.webp",
+    th_plq_idle:"assets/theatre/plq-idle.webp", th_plq_lit:"assets/theatre/plq-lit.webp", th_plq_hold:"assets/theatre/plq-hold.webp", th_plq_miss:"assets/theatre/plq-miss.webp", th_plq_leave:"assets/theatre/plq-leave.webp", th_plq_dark:"assets/theatre/plq-dark.webp",
+    th_cush_idle:"assets/theatre/cush-idle.webp", th_cush_held:"assets/theatre/cush-held.webp", th_cush_cue:"assets/theatre/cush-cue.webp", th_cush_up:"assets/theatre/cush-up.webp", th_cush_squeak:"assets/theatre/cush-squeak.webp",
     padLIdle:"assets/controls/hold_left_idle.png", padLHeld:"assets/controls/hold_left_held.png", padLTired:"assets/controls/hold_left_tired.png",
     padRIdle:"assets/controls/hold_right_idle.png", padRHeld:"assets/controls/hold_right_held.png", padRTired:"assets/controls/hold_right_tired.png",
     ventUnsafe:"assets/controls/vent_unsafe.png", ventCover:"assets/controls/vent_cover.png", ventPerfect:"assets/controls/vent_perfect.png",
@@ -1042,7 +1350,7 @@
     // m2 the hands: a call waits about 2 s on Normal (less each act, scaled by mode), then holds 1.5 to 3 s; the
     // Twister: from overlapAct a call may come under a cover, from fourAct both hands at once and a call may move
     callFirst:8, callWait:2.0, callWaitMin:1.35, callWaitAct:0.06, callHoldMin:1.5, callHoldMax:3.0,
-    callGapMin:1.6, callGapRand:3.2, callGapAct:0.07, callCoverClear:0.6, overlapAct:3, fourAct:5,
+    callGapMin:1.6, callGapRand:3.2, callGapAct:0.07, callCoverClear:0.6, overlapAct:4, fourAct:6,
     callPairBase:0.30, callPairStep:0.06, callPairMax:0.6, callMoveChance:0.3, callScore:30, comboCall:1, flashDur:0.6,
     // m3 (6 Nov, Stephen: "constantly switching up what you have to hold"): from hopAct a call moves to another pad part way
     // through its hold (twice from hopTwoAct), the new pad lights, the old one says let go; a finger left on the old pad
@@ -1072,8 +1380,8 @@
   const MODES={
     // m2 step 4: Easy is a real first game: a slower rise, longer covers, longer windows for the hand calls, calls further
     // apart, nothing overlaps before Act IV and both hands are not called before Act VI
-    easy  :{riseMul:0.65, coverGapMul:0.80, coverDurMul:1.45, leakGapMul:1.6, strainFillMul:0.85, leakMul:0.7, sipCdMul:0.75, breathDrainMul:0.80, wobbleDriftMul:0.65, callWaitMul:1.6, callGapMul:1.3, overlapAct:4, fourAct:6, coverCap:78},
-    normal:{riseMul:1.00, coverGapMul:1.00, coverDurMul:1.00, leakGapMul:1.0, strainFillMul:1.00, leakMul:1.0, sipCdMul:1.00, breathDrainMul:1.00, wobbleDriftMul:1.00, callWaitMul:1.0, callGapMul:1.0, overlapAct:3, fourAct:5, coverCap:88},
+    easy  :{riseMul:0.65, coverGapMul:0.80, coverDurMul:1.45, leakGapMul:1.6, strainFillMul:0.85, leakMul:0.7, sipCdMul:0.75, breathDrainMul:0.80, wobbleDriftMul:0.65, callWaitMul:1.6, callGapMul:1.3, overlapAct:5, fourAct:7, coverCap:78},
+    normal:{riseMul:1.00, coverGapMul:1.00, coverDurMul:1.00, leakGapMul:1.0, strainFillMul:1.00, leakMul:1.0, sipCdMul:1.00, breathDrainMul:1.00, wobbleDriftMul:1.00, callWaitMul:1.0, callGapMul:1.0, overlapAct:4, fourAct:6, coverCap:88},
     panic :{riseMul:1.32, coverGapMul:1.28, coverDurMul:0.85, leakGapMul:0.6, strainFillMul:1.15, leakMul:1.4, sipCdMul:1.25, breathDrainMul:1.25, wobbleDriftMul:1.45, callWaitMul:0.8, callGapMul:0.85, overlapAct:3, fourAct:5, coverCap:96},
   };
 
@@ -1135,7 +1443,7 @@
             bestTime:"ff.l.besttime", modes:"ff.l.modes", medals:"ff.medals", tut:"ff.tutseen",
             daily:"ff.daily", bestStreak:"ff.l.beststreak", bestAct:"ff.l.bestact", bestScore:"ff.l.bestscore",
             playModes:"ff.l.playmodes", dailyPlays:"ff.l.dailyplays", save:"ff_save",
-            tut2:"ff.tut2seen", vents:"ff.l.vents", calls:"ff.l.calls", fidgets:"ff.l.fidgets", bestCalls:"ff.l.bestcalls", bestPads:"ff.l.bestpads" }; // m2: the lesson has been seen (a new key; m1's ff.tutseen is left as it is)
+            tut2:"ff.tut2seen", tut3:"ff.tut3seen", vents:"ff.l.vents", calls:"ff.l.calls", fidgets:"ff.l.fidgets", bestCalls:"ff.l.bestcalls", bestPads:"ff.l.bestpads" }; // m2: the lesson has been seen (a new key; m1's ff.tutseen is left as it is)
   const get=(k,d)=>store.get(k,d), set=(k,v)=>store.set(k,v);
 
   // ==================================================================
@@ -1151,7 +1459,24 @@
   // m3 (6 Nov): a fart is a flap. A low buzz whose pitch droops, chopped by a sputter (a square gate at 14 to 40 Hz that
   // slows down as it runs out), a wet brown rumble under it, and for the big ones a few loose pops at the end. Every one
   // rolls its own pitch, rate and length, so no two are the same
-  function fart(bigness){ if(!actx||!soundOn) return; const t=actx.currentTime, big=Math.max(0,Math.min(1.2,bigness)), dur=0.25+big*0.75+Math.random()*0.15;
+  // the toot (28 Dec): a whoopee cushion and a slide trombone, dry. A reedy buzz that slides down and lifts at its end,
+  // a flutter that slows as it runs out. Under a cover it is tucked below the noise; alone in the quiet it is plain
+  function toot(bigness,loud){ if(!actx||!soundOn) return; const t=actx.currentTime, big=Math.max(0.1,Math.min(1.2,bigness)), dur=0.16+big*0.46;
+    const master=actx.createGain(), pk=(loud?0.42:0.2)+big*(loud?0.2:0.1); master.gain.setValueAtTime(0.0001,t); master.gain.exponentialRampToValueAtTime(pk,t+0.012); master.gain.setValueAtTime(pk,t+dur*0.7); master.gain.exponentialRampToValueAtTime(0.0001,t+dur); master.connect(actx.destination);
+    const f0=196-big*70+Math.random()*16, up=big>0.55, o=actx.createOscillator(); o.type="sawtooth"; o.frequency.setValueAtTime(f0*1.12,t); o.frequency.exponentialRampToValueAtTime(f0*0.8,t+dur*0.6); o.frequency.exponentialRampToValueAtTime(f0*(up?1.25:0.9),t+dur);
+    const o2=actx.createOscillator(), g2=actx.createGain(); o2.type="square"; o2.frequency.setValueAtTime(f0*0.56,t); o2.frequency.exponentialRampToValueAtTime(f0*0.4,t+dur*0.6); o2.frequency.exponentialRampToValueAtTime(f0*(up?0.62:0.45),t+dur); g2.gain.value=0.35;
+    const bp=actx.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=2.2; bp.frequency.setValueAtTime(520+big*160,t); bp.frequency.exponentialRampToValueAtTime(300,t+dur*0.65); bp.frequency.exponentialRampToValueAtTime(680,t+dur);
+    const r0=30+Math.random()*10-big*8, lfo=actx.createOscillator(); lfo.type="triangle"; lfo.frequency.setValueAtTime(r0,t); lfo.frequency.linearRampToValueAtTime(r0*0.55,t+dur);
+    const lg=actx.createGain(); lg.gain.value=0.42; const gate=actx.createGain(); gate.gain.value=0.58; lfo.connect(lg).connect(gate.gain);
+    o.connect(bp); o2.connect(g2).connect(bp); bp.connect(gate).connect(master);
+    [o,o2,lfo].forEach(x=>{ x.start(t); x.stop(t+dur+0.03); }); }
+  // a card figure flips on its slide: one wooden clack
+  function clack(delay){ if(!actx||!soundOn) return; const t=actx.currentTime+(delay||0);
+    const n=actx.createBufferSource(); n.buffer=noiseBuf(0.05,false); const bp=actx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1700; bp.Q.value=3.5; const g=actx.createGain(); env(g,t,0.002,0.3,0.05);
+    n.connect(bp).connect(g).connect(actx.destination); n.start(t); n.stop(t+0.06);
+    const o=actx.createOscillator(), og=actx.createGain(); o.type="triangle"; o.frequency.setValueAtTime(420,t); o.frequency.exponentialRampToValueAtTime(210,t+0.05); env(og,t,0.002,0.22,0.07); o.connect(og).connect(actx.destination); o.start(t); o.stop(t+0.08); }
+  function fart(bigness){ toot(bigness,true); }   // every sound the room hears is the dry one now
+  function fartWet(bigness){ if(!actx||!soundOn) return; const t=actx.currentTime, big=Math.max(0,Math.min(1.2,bigness)), dur=0.25+big*0.75+Math.random()*0.15;
     const master=actx.createGain(); env(master,t,0.015,0.55+big*0.45,dur); master.connect(actx.destination);
     const f0=62+Math.random()*34+big*18, o=actx.createOscillator(); o.type="sawtooth"; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f0*(0.45+Math.random()*0.15),t+dur);
     const wob=actx.createOscillator(), wg=actx.createGain(); wob.type="sine"; wob.frequency.value=4+Math.random()*5; wg.gain.value=6+big*8; wob.connect(wg).connect(o.frequency);
@@ -1247,8 +1572,7 @@
         overScreen=$("overScreen"), medalsScreen=$("medalsScreen"), statsScreen=$("statsScreen");
   const gaugeFill=$("gaugeFill"), pctText=$("pctText"), scoreEl=$("score"), sceneChip=$("sceneChip"), comboEl=$("combo");
   const strainLbar=$("strainL"), strainRbar=$("strainR"), padL=$("padL"), padR=$("padR");
-  const deckEl=$("deck"), handL=$("handL"), handR=$("handR"), handL2=$("handL2"), handR2=$("handR2"), padLHint=$("padLHint"), padRHint=$("padRHint");
-  const HAND_EL=[handL,handR,handL2,handR2], HAND_NAME=["Left hand","Right hand","Left finger","Right finger"];
+  const deckEl=$("deck"), handL=$("handL"), handR=$("handR"), handL2=$("handL2"), handR2=$("handR2");
   const ventBtn=$("ventBtn"), ventMainText=$("ventMainText"), ventSub=$("ventSub"), ventTimer=$("ventTimer"), ventMark=$("ventMark");
   const coverBanner=$("coverBanner"), coverText=$("coverText"), coverSub=$("coverSub"), strikesEl=$("strikes"), leaksEl=$("leaks"),
         fxEl=$("fx"), calloutEl=$("callout"), toastsEl=$("toasts"), ribbonEl=$("ribbon"), coverCount=$("coverCount"), waftRim=$("waftRim"), bustWrap=document.querySelector(".bust-wrap");
@@ -1263,34 +1587,18 @@
   // ==================================================================
   //  ART (Astra INTEGRATION 3, 4, 7): decode before a swap, keep the old drawing on a failure, a small bounded cache
   // ==================================================================
-  const roomImg=$("roomImg"), stripImg=$("stripImg"), stripImg2=$("stripImg2"), artCache=new Map();
+  const artCache=new Map(), artIn={};
   function loadArt(url){
     if(artCache.has(url)){ const p=artCache.get(url); artCache.delete(url); artCache.set(url,p); return p; }
     const im=new Image(); im.decoding="async"; im.src=url;
-    const p=(im.decode?im.decode():new Promise((res,rej)=>{ im.onload=res; im.onerror=rej; })).then(()=>im,()=>{ artCache.delete(url); return null; });
+    const p=(im.decode?im.decode():new Promise((res,rej)=>{ im.onload=res; im.onerror=rej; })).then(()=>{ artIn[url]=1; return im; },()=>{ artCache.delete(url); return null; });
     artCache.set(url,p);
-    while(artCache.size>8) artCache.delete(artCache.keys().next().value);
+    while(artCache.size>56){ const old=artCache.keys().next().value; artCache.delete(old); delete artIn[old]; }
     return p; }
   function showArt(el,url){ el.dataset.want=url;
     loadArt(url).then(im=>{ if(im&&el.dataset.want===url&&el.getAttribute("src")!==url) el.setAttribute("src",url); }); }
-  function setSceneArt(i){ const a=SCENE_ART[i]; if(!a) return;
-    const st=$("stage"); st.dataset.split=a.split?"1":"0";
-    if(a.split){ st.style.setProperty("--split",a.split[0]); st.style.setProperty("--shL",a.split[1]); st.style.setProperty("--shR",a.split[2]); }
-    showArt(roomImg, art(a.bg)); setStrip(art(a.backs)); loadArt(art(a.turned)); }
-  function setStrip(url){ showArt(stripImg,url); showArt(stripImg2,url); }
-  const cpBus=$("cpBus"), cpBooks=$("cpBooks"), cpLamp=$("cpLamp");
-  cpBus.src=art(COVER_PROPS.bus); cpBooks.src=art(COVER_PROPS.books); cpLamp.src=art(COVER_PROPS.lamp);
-  function renderCoverProps(){
-    const a=SCENE_ART[sceneIdx(S.scene)], id=a?a.id:"", t=S.coverType, live=S.cover&&!S.inIntro;
-    const busOn=live&&t==="BUS"&&(id==="funeral"||id==="elevator"), booksOn=live&&t==="BOOKS"&&id==="library",
-          lampOn=live&&(t==="SIREN"||t==="APPLAUSE")&&id==="live_on_air";
-    cpBus.classList.toggle("on",busOn); cpBooks.classList.toggle("on",booksOn); cpLamp.classList.toggle("on",lampOn);
-    if(!live) return;
-    const fr=Math.max(0,Math.min(1,(S.time-S.coverStart)/Math.max(0.01,S.coverUntil-S.coverStart)));
-    if(busOn){ const W=stageEl.clientWidth||360, bw=cpBus.offsetWidth||160, x=reduceMotion?(W-bw)/2:(-bw+fr*(W+bw)); cpBus.style.transform="translateX("+x.toFixed(0)+"px)"; }
-    if(booksOn) cpBooks.style.setProperty("--tip",(-28*(reduceMotion?1:Math.min(1,fr/0.18))).toFixed(1)+"deg");
-    if(lampOn) cpLamp.style.setProperty("--glow",(reduceMotion?10:6+8*Math.abs(Math.sin(fr*Math.PI*3))).toFixed(1)+"px"); }
-  function preloadScene(i){ const a=SCENE_ART[i]; if(!a) return; loadArt(art(a.bg)); loadArt(art(a.backs)); }
+  function setSceneArt(i){ if(SCENE_ART[i]) thSetScene(i); }
+  function preloadScene(i){ const a=SCENE_ART[i]; if(a) sideFiles(a.id).forEach(u=>loadArt(u)); }
   (function(){ const r=document.documentElement.style; for(const k in UI_ART) r.setProperty("--a-"+k,'url("'+art(UI_ART[k])+'")'); })();
 
   // ==================================================================
@@ -1303,7 +1611,7 @@
   function dayKey(off){ const d=new Date(); if(off) d.setDate(d.getDate()+off); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
   function newState(modeKey, playKey){
     return { phase:"playing", modeKey, M:MODES[modeKey], playMode:playKey||"stage",
-      pressure:0, strainL:0, strainR:0, padL:false, padR:false, slipL:0, slipR:0, handL:false, handR:false,
+      pressure:0, strainL:0, strainR:0, padL:false, padR:false, slipL:0, slipR:0,
       breath:CFG.breathMax, breathHold:false, breathLock:0,
       wobble:0, wobbleDir:1, wobbleFlipAt:CFG.wobbleFlipMin, leanL:false, leanR:false,
       strikes:0, score:0, time:0, combo:0, bestCombo:0, calloutIdx:-1,
@@ -1318,7 +1626,10 @@
       // m2: the cheeks (last seen, armed since the act began, a squeak's grace, a lift under this cover, this cover's
       // vent, the back on deadline after one), the hands (last seen, presses counted) and the caller's calls
       cPrev:[false,false], cArmed:[false,false], cGrace:[0,0], coverLift:false, vented:false, ventAt:0, backBy:0, quietUntil:0,
-      hand:[false,false,false,false], hPrev:[false,false,false,false], handPressN:[0,0,0,0], calls:[], nextCallAt:CFG.callFirst, lastCall:"", fidgets:0, actFidget:false, actCalls:0, lesson:false,
+      // the spots: which are under a finger, the spot each thumb sits on, how much of the empty floor has been called (0 one
+      // spot, 1 the second too, 2 play), and the two streams the Daily fixes (calls, covers)
+      on:[false,false,false,false,false,false], seat:[0,1], open:2, openHold:0, openCue:0, warned:false, rc:Math.random, rv:Math.random,
+      calls:[], nextCallAt:CFG.callFirst, lastCall:"", fidgets:0, actFidget:false, actCalls:0, lesson:false,
       rp:{perfects:0, plugs:0, cleanVents:0, coughVents:0, wafts:0, sips:0, vents:0, calls:0, fidgets:0, squeaks:0, maxPads:0, cleanActs:0},
       tut:null };
   }
@@ -1341,14 +1652,14 @@
     if(pm==="daily"){ const order=SCENES.map((_,i)=>i);
       for(let i=order.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=order[i]; order[i]=order[j]; order[j]=t; }
       S.sceneOrder=order; }
-    hideAllScreens(); hud.classList.remove("hidden"); hud.classList.remove("hud-tut"); tutOverlay.classList.add("hidden");
+    hideAllScreens(); hud.classList.remove("hidden"); hud.classList.remove("hud-tut"); tutOverlay.classList.add("hidden"); thReset();
     clearLeaks(); ribbonIdle(); bustWrap.classList.remove("struck");
     renderPips(); renderHands();
     comboEl.classList.remove("on"); comboEl.innerHTML="";
     padL.classList.remove("benched","slipped"); padR.classList.remove("benched","slipped");
     sipBtn.classList.remove("sipping");
     breathBtn.classList.remove("held","locked"); leanLbtn.classList.remove("held","down"); leanRbtn.classList.remove("held","down");
-    showIntro(0); syncPads();
+    S.open=0; showIntro(0); syncPads();
     S.last=performance.now();
     if(raf) cancelAnimationFrame(raf);
     loop();
@@ -1361,11 +1672,17 @@
     if(idx>0&&S.phase==="playing"&&S.actCalls>0&&!S.actFidget) S.rp.cleanActs++;
     S.actFidget=false; S.actCalls=0; S.calls=[]; S.cGrace=[0,0]; S.backBy=0;
     if(S.cover){ S.vented=false; S.coverLift=false; closeCover(); }
+    // the Daily's calls and noises are fixed per act and never depend on a player's timing: each act starts its two streams afresh
+    if(S.playMode==="daily"){ S.rc=mulberry32(dayKey()*31+idx*7+1); S.rv=mulberry32(dayKey()*17+idx*13+5); }
+    S.seat=[0,1];
     renderHands();
     S.inIntro=true; S.introTime=CFG.introDur; S.scene=idx; S.sceneTime=CFG.sceneDur;
     const sc=SCENES[sceneIdx(idx)];
     S.turnedUntil=0; setSceneArt(sceneIdx(idx)); preloadScene(sceneIdx(idx+1));
     actLabel.textContent="Act "+ROMAN[idx%ROMAN.length]; sceneTitle.textContent=sc.t; sceneSub.textContent=sc.s; sceneChip.textContent=sc.t;
+    // three and four fingers want the phone on a table: the card before those rooms says so and stays up longer
+    const more=idx+1===(S.M.overlapAct||CFG.overlapAct)?"Lay the phone down. Three fingers now":idx+1===(S.M.fourAct||CFG.fourAct)?"Phone down. Four fingers now":"";
+    if(more){ sceneSub.textContent=more; S.introTime=3.5; }
     introScreen.classList.remove("hidden");
     if(idx>0 && S.phase==="playing"){ // surviving an act restocks the pocket
       if(S.coughCharges<CFG.coughChargeCap) S.coughCharges++;
@@ -1378,12 +1695,12 @@
     let key, c;
     if(force){ key=force; c=COVER_TYPES[key]; }
     else if(self){ key="FAKECOUGH"; c=COVER_TYPES[key]; }
-    else { const sc=curScene(); key=sc.covers[Math.floor(rnd()*sc.covers.length)]; c=COVER_TYPES[key]; }
+    else { const sc=curScene(); key=sc.covers[Math.floor(S.rv()*sc.covers.length)]; c=COVER_TYPES[key]; }
     S.cover=true; S.coverSelf=!!self; S.coverType=key; S.coverStart=S.time;
     let dur=Math.max(CFG.coverDurMin, CFG.coverDurBase-rampLevel()*0.12)*S.M.coverDurMul;
     if(self) dur*=CFG.coughDurFrac;
     S.coverUntil=S.time+dur;
-    coverText.textContent=c.label; $("coverIco").innerHTML=ic(c.ico); coverBanner.classList.add("show");
+    coverText.textContent=c.label; $("coverIco").innerHTML=ic(c.ico); coverBanner.classList.add("show"); thCover(key,c);
     ventMark.style.display=self?"none":"block"; ventMark.style.left=((1-CFG.perfectFrac)*100)+"%";
     // m2: a cheek lifted inside its squeak grace as the noise begins is covered by it (and counts toward the vent)
     S.vented=false; S.coverLift=false;
@@ -1392,9 +1709,9 @@
   }
   // m2: the cover runs its whole length (a vent no longer ends it); after a vent both cheeks are back on by its end
   function endCover(){ const vented=S.vented; S.vented=false; S.coverLift=false; closeCover();
-    if(vented&&(!S.padL||!S.padR)) S.backBy=S.time+CFG.squeakGrace; }
+    if(vented&&(!S.padL||!S.padR)) S.backBy=S.time+(S.scene===0?0.9:CFG.squeakGrace); }
   function closeCover(){ const wasSelf=S.coverSelf; S.cover=false; S.coverSelf=false;
-    let base=(CFG.coverGapMin+rnd()*CFG.coverGapRand)*S.M.coverGapMul/(curScene().coverMul||1);
+    let base=(CFG.coverGapMin+S.rv()*CFG.coverGapRand)*S.M.coverGapMul/(curScene().coverMul||1);
     if(wasSelf) base*=CFG.coughRegapFrac; // a fake cough only half-postpones the room's next real noise
     // m2: pressure never stops rising, so the next cover is booked before a player who vented at this one would burst
     // (the cap is the mode's coverCap percent of the gauge at the rate right now; a missed cover still bursts)
@@ -1484,8 +1801,13 @@
   // -- strikes / vent / blowout --
   // m2: the Waft is retired, so the third strike is the end (no borrowed breath); cause names what the room heard
   function addStrike(cause){
-    if(S.lesson){ roomReact(cause); return; }                             // the lesson cannot be lost
+    if(S.lesson){ restSeats(); roomReact(cause); return; }                 // the lesson cannot be lost
     if(S.playMode==="zen"){ S.zenHits++; roomReact(cause); return; } // Zen: the room reacts, nothing counts
+    // the first room teaches: the first slip is a look and half a mark, later ones count, and it never takes the third
+    if(S.scene===0){ restSeats();
+      if(!S.warned){ S.warned=true; S.fidgets=1; renderPips(); glance(); say("Careful. They looked round","strike",1.8,3); return; }
+      if(S.strikes>=2){ roomReact(cause); return; }
+      S.fidgets=0; }
     S.strikes++; renderPips();
     roomReact(cause);
     if(S.strikes>=3){ S.strikes=3; gameOver(); } }
@@ -1523,6 +1845,10 @@
       face.dataset.tier="blowout"; S.reliefUntil=S.time+0.5; breakCombo(); addStrike();
     }
   }
+  // a spot the thumb has left is asked for again and is not heard twice
+  function restSeats(){ for(let k=0;k<2;k++) if(!(k?S.padR:S.padL)){ S.cArmed[k]=false; S.cGrace[k]=0; } S.backBy=0; }
+  // the first room never punishes a player who only holds on: a little one gets out, nobody counts it
+  function littleOne(){ fart(0.35); S.pressure=70; haptic([14,30]); face.dataset.tier="relief"; S.reliefUntil=S.time+0.6; say("A little one got out","vent",1.8,2); }
   function blowout(){ fart(1); S.pressure=CFG.blowoutReset; S.stun=CFG.blowoutStun; shudder();
     face.dataset.tier="blowout"; S.reliefUntil=S.time+CFG.blowoutStun; breakCombo(); addStrike("It slipped out"); }
 
@@ -1540,8 +1866,8 @@
         else if(S.cArmed[k]&&S.cover) S.coverLift=true; }
       // the walk's fix: in the quiet an armed cheek that is OFF is heard, not only the frame it lifts: after the grace,
       // then again every squeakRepeat while it stays off (a cheek left off under a cover that gave no vent, too)
-      if(!on&&S.cArmed[k]&&!S.cover&&!S.backBy&&!S.cGrace[k]) S.cGrace[k]=S.time+CFG.squeakGrace;
-      if(S.cGrace[k]&&S.time>=S.cGrace[k]){ S.cGrace[k]=0; if(!on&&!S.cover){ cheekSqueak("A squeak"); if(S.phase!=="playing"&&S.phase!=="tutorial") return; S.cGrace[k]=S.time+CFG.squeakRepeat; } }
+      if(!on&&S.cArmed[k]&&!S.cover&&!S.backBy&&!S.cGrace[k]) S.cGrace[k]=S.time+(S.scene===0?0.4:CFG.squeakGrace);
+      if(S.cGrace[k]&&S.time>=S.cGrace[k]){ S.cGrace[k]=0; if(!on&&!S.cover){ cheekSqueak("A squeak"); if(S.phase!=="playing"&&S.phase!=="tutorial") return; S.cGrace[k]=S.cArmed[k]?S.time+CFG.squeakRepeat:0; } }
     }
     if(S.cover&&!S.vented&&S.coverLift&&!S.padL&&!S.padR&&S.cArmed[0]&&S.cArmed[1]) cheekVent();
     if(S.backBy&&S.time>=S.backBy){ S.backBy=0; if(!S.padL||!S.padR) cheekSqueak("Back on too late"); }
@@ -1555,6 +1881,7 @@
   function cheekVent(){
     S.vented=true; S.ventAt=S.time; S.rp.vents++;
     const perfect=(S.time-S.coverStart)<=(S.coverUntil-S.coverStart)*CFG.perfectFrac;
+    thVent(S.pressure/100, perfect);
     if(S.lesson){ S.pressure=0; face.dataset.tier="relief"; S.reliefUntil=S.time+0.7;
       if(perfect){ S.perfectUntil=S.time+0.45; perfectSfx(); } else chime(); haptic([12,20]);
       if(S.tut){ S.tut.vented=true; S.tut.perfect=perfect; } return; }
@@ -1567,76 +1894,107 @@
     if(perfect){ S.perfectUntil=S.time+0.45; perfectSfx(); haptic([10,20,10,20]); say("Perfect +"+pts+". Cheeks back on","perfect",1.4,1); }
     else { chime(); haptic([15,25,15]); say("Vented +"+pts+". Cheeks back on","vent",1.3,1); }
   }
-  // the hands: presses are counted per pad, so a call only takes a touch that lands after it lit
-  function handEdges(){ for(let k=0;k<4;k++){ const on=S.hand[k]; if(on&&!S.hPrev[k]) S.handPressN[k]++; S.hPrev[k]=on; } }
-  function freePads(){ return [0,1,2,3].filter(k=>!S.calls.some(c=>c.side===k&&(c.phase==="wait"||c.phase==="hold"))); }
-  const rollHold=()=>CFG.callHoldMin+rnd()*(CFG.callHoldMax-CFG.callHoldMin);
+  // the spots a call can ask for. An even spot is on the left, an odd one on the right; each thumb works the lower two of
+  // its own side, so two thumbs on a phone in the hands can always reach. A spot a finger already rests on when it
+  // lights is a hit: nothing asks for a fresh press.
+  const LOWER=[[0,2],[1,3]];
+  const liveCall=c=>c.phase==="wait"||c.phase==="hold";
+  const twoThumbs=()=>S.lesson||S.scene+1<(S.M.overlapAct||CFG.overlapAct);
+  const moveOf=k=>S.calls.find(c=>c.seat===k&&liveCall(c));
+  // is each thumb on its spot? One on its way to the spot that calls it still counts, and for a moment as it lands
+  function seats(){ for(let k=0;k<2;k++){ const m=moveOf(k), v=S.on[S.seat[k]]||(!!m&&(m.phase==="wait"||S.time-m.landAt<0.25)); if(k) S.padR=v; else S.padL=v; } }
+  function freePads(){ return [0,1,2,3,4,5].filter(i=>i!==S.seat[0]&&i!==S.seat[1]&&!S.calls.some(c=>c.pad===i&&liveCall(c))); }
+  const rollHold=()=>CFG.callHoldMin+S.rc()*(CFG.callHoldMax-CFG.callHoldMin);
   function callWaitDur(){ return Math.max(CFG.callWaitMin, CFG.callWait-S.scene*CFG.callWaitAct)*(S.M.callWaitMul||1); }
-  function newCall(side,wait,words,icon,hold){
-    if(!words){ const list=CALLS[sceneIdx(S.scene)]||CALLS[0]; let k=Math.floor(rnd()*list.length);
+  function newCall(pad,wait,words,icon,hold){
+    if(!words){ const list=CALLS[sceneIdx(S.scene)]||CALLS[0]; let k=Math.floor(S.rc()*list.length);
       if(list[k][0]===S.lastCall&&list.length>1) k=(k+1)%list.length; words=list[k][0]; icon=list[k][1]; }
     S.lastCall=words; S.actCalls++;
-    const c={ side, words, icon, phase:"wait", t0:S.time, wait, hold:hold||rollHold(), ht:0, press0:S.handPressN[side], until:0, move:null, flash:"", hops:0, hopAt:0, from:-1, fromAt:0 };
-    S.calls=S.calls.filter(o=>o.side!==side); S.calls.push(c); return c; }
-  // the caller: every roll is made as a call starts and the next start is booked from the rolls alone, so the Daily's
-  // calls never depend on the player's timing. The Twister by act: one call at a time and never under a cover (the
-  // whole call ends before the next cover begins) until overlapAct; from fourAct both hands at once, or a call that
-  // moves straight across to the other hand pad
+    const c={ pad, seat:-1, words, icon, phase:"wait", t0:S.time, wait, hold:hold||rollHold(), ht:0, landAt:0, gap:2, until:0, flash:"", hops:0, hopAt:0, from:-1, fromAt:0 };
+    S.calls=S.calls.filter(o=>o.pad!==pad); S.calls.push(c); return c; }
+  // a thumb is asked to move to the other low spot of its own side while the other thumb stays
+  function newMove(k,wait,hold){ const from=S.seat[k], to=LOWER[k][0]===from?LOWER[k][1]:LOWER[k][0]; const c=newCall(to,wait,"","",hold); c.seat=k; c.from=from; return c; }
+  // the two thumb rooms: one thumb at a time (from act III sometimes both), never while a noise is on or about to come
+  function scheduleMoves(){ const act=S.scene+1;
+    if(S.cover||S.backBy){ S.nextCallAt=(S.cover?S.coverUntil:S.time)+0.9; return; }
+    if(S.calls.some(liveCall)||!S.padL||!S.padR){ S.nextCallAt=S.time+0.4; return; }
+    if(S.nextCover-S.time<1.4){ S.nextCallAt=S.nextCover+0.5; return; }
+    if(S.sceneTime<3){ S.nextCallAt=S.time+S.sceneTime+1; return; }
+    const k=S.rc()<0.5?0:1, both=S.rc()<0.35&&act>=3, wait=S.scene===0?6:callWaitDur()+0.4, hold=0.9+S.rc()*0.5;
+    const gap=(1.3+S.rc()*1.5)*Math.max(0.45,1-S.scene*CFG.callGapAct)*(S.M.callGapMul||1);
+    newMove(k,wait,hold).gap=gap; if(both) newMove(1-k,wait,hold).gap=gap;
+    cueSfx(); haptic(6); say(both?"Move both":"Move one. Keep the other","",wait,0);
+    S.nextCallAt=S.time+wait+hold+gap; }
+  // the caller: every roll is made as a call starts, from the act's own stream, so the Daily's calls never depend on the
+  // player's timing. After the two thumb rooms a third finger is called, under a cover too; from fourAct two at once, or
+  // a call that moves straight across to another spot
   function scheduleCalls(){
-    const act=S.scene+1, M=S.M, early=act<(M.overlapAct||CFG.overlapAct), four=act>=(M.fourAct||CFG.fourAct);
-    if(S.calls.some(c=>c.phase==="wait"||c.phase==="hold")){ S.nextCallAt=S.time+0.5; return; }
-    const wait=callWaitDur();
-    if(early&&S.cover){ S.nextCallAt=S.coverUntil+CFG.callCoverClear; return; }
-    const hold=rollHold();
-    // acts I and II: the whole call ends before the next cover begins; the cover may wait for it, but only as long as the
-    // pressure cap allows (the slack booked with the cover), else the call waits for the cover to pass
-    const need=S.time+wait+hold+CFG.callCoverClear;
-    if(early&&S.nextCover<need){ if(!S.cover&&need-S.nextCover<=(S.coverSlack||0)){ S.coverSlack-=need-S.nextCover; S.nextCover=need; }
-      else { S.nextCallAt=S.nextCover+CFG.callCoverClear; return; } }
+    if(twoThumbs()){ scheduleMoves(); return; }
+    const act=S.scene+1, M=S.M, four=act>=(M.fourAct||CFG.fourAct);
+    if(S.calls.some(liveCall)){ S.nextCallAt=S.time+0.5; return; }
+    const wait=callWaitDur(), hold=rollHold();
     // a call never starts that the act's intertitle would cut short; it waits for the next act
     if(S.sceneTime<wait+hold+0.3){ S.nextCallAt=S.time+Math.max(0.5,S.sceneTime)+0.8; return; }
-    const pair=four&&rnd()<Math.min(CFG.callPairMax, CFG.callPairBase+(act-(M.fourAct||CFG.fourAct))*CFG.callPairStep);
+    const pair=four&&S.rc()<Math.min(CFG.callPairMax, CFG.callPairBase+(act-(M.fourAct||CFG.fourAct))*CFG.callPairStep);
     const free=freePads(); if(!free.length){ S.nextCallAt=S.time+0.5; return; }
-    const first=free[Math.floor(rnd()*free.length)], rest=free.filter(k=>k!==first);
-    const sides=pair&&rest.length?[first,rest[Math.floor(rnd()*rest.length)]]:[first];
-    const hops=act>=(M.hopTwoAct||CFG.hopTwoAct)?2:act>=(M.hopAct||CFG.hopAct)?1:0, hopW=CFG.hopWait*(M.callWaitMul||1);
+    const first=free[Math.floor(S.rc()*free.length)], rest=free.filter(k=>k!==first);
+    const pads=pair&&rest.length?[first,rest[Math.floor(S.rc()*rest.length)]]:[first];
+    const hops=act>=(M.hopTwoAct||CFG.hopTwoAct)&&four?2:four?1:0, hopW=CFG.hopWait*(M.callWaitMul||1);
     let span=0;
-    sides.forEach((side,i)=>{ const c=newCall(side,wait,"","",i?0:hold); c.hops=hops; c.hopAt=c.hold*(0.35+rnd()*0.3);
+    pads.forEach((pad,i)=>{ const c=newCall(pad,wait,"","",i?0:hold); c.hops=hops; c.hopAt=c.hold*(0.35+S.rc()*0.3); if(!i) say(c.words,c.icon,wait,0);
       span=Math.max(span, c.wait+c.hold+c.hops*hopW); });
     cueSfx(); haptic(6);
-    S.nextCallAt=S.time+span+(CFG.callGapMin+rnd()*CFG.callGapRand)*Math.max(0.45,1-S.scene*CFG.callGapAct)*(M.callGapMul||1);
+    S.nextCallAt=S.time+span+(CFG.callGapMin+S.rc()*CFG.callGapRand)*Math.max(0.45,1-S.scene*CFG.callGapAct)*(M.callGapMul||1);
   }
+  // a thumb's move: touched, the spot becomes that thumb's own; never touched, the first room just stops asking
+  function moveTick(c,dt){ const on=S.on[c.pad], k=c.seat;
+    if(c.phase==="wait"){
+      if(on){ c.phase="hold"; c.ht=0; c.landAt=S.time; S.seat[k]=c.pad; S.cPrev[k]=S.cArmed[k]=true; S.cGrace[k]=0; haptic(10); clack(0); }
+      else if(S.time-c.t0>=c.wait){ const stay=S.on[c.from]; if(!stay){ S.cArmed[k]=false; S.cPrev[k]=false; S.cGrace[k]=0; }
+        S.nextCallAt=S.time+c.gap;
+        if(S.lesson||S.scene===0){ c.phase="gone"; c.until=S.time; }
+        else { c.phase="miss"; c.until=S.time+CFG.flashDur; c.flash="Missed"; fidget("late"); } } }
+    else if(on){ c.ht+=dt; if(c.ht>=c.hold){ callDone(c); S.nextCallAt=S.time+c.gap; } } }
   function callTick(dt){
-    for(const c of S.calls.slice()){ const on=S.hand[c.side];
-      // the pad a call left: a finger still on it past hopLetGo is a fidget (the room sees you stuck)
-      if(c.from>=0){ if(!S.hand[c.from]) c.from=-1; else if(S.time-c.fromAt>=CFG.hopLetGo){ c.from=-1; fidget("stuck"); if(S.phase!=="playing"&&S.phase!=="tutorial") return; } }
+    for(const c of S.calls.slice()){ if(!liveCall(c)) continue;
+      if(c.seat>=0){ moveTick(c,dt); if(!isLive()) return; continue; }
+      const on=S.on[c.pad];
+      // the spot a call left: a finger still on it past hopLetGo is a fidget (the room sees you stuck)
+      if(c.from>=0){ if(!S.on[c.from]) c.from=-1; else if(S.time-c.fromAt>=CFG.hopLetGo){ c.from=-1; fidget("stuck"); if(!isLive()) return; } }
       if(c.phase==="wait"){
-        if(on&&S.handPressN[c.side]>c.press0){ c.phase="hold"; c.ht=0; haptic(8); }
+        if(on){ c.phase="hold"; c.ht=0; haptic(8); clack(0); }
         else if(S.time-c.t0>=c.wait){ c.phase="miss"; c.until=S.time+CFG.flashDur; c.flash="Missed"; fidget("late"); }
       } else if(c.phase==="hold"){
         if(!on){ c.phase="miss"; c.until=S.time+CFG.flashDur; c.flash="Too soon"; fidget("early"); }
         else { c.ht+=dt; if(c.hops>0&&c.ht>=c.hopAt) hopCall(c); else if(c.ht>=c.hold) callDone(c); }
       }
-      if(S.phase!=="playing"&&S.phase!=="tutorial") return;
+      if(!isLive()) return;
     }
-    S.calls=S.calls.filter(c=>(c.phase==="wait"||c.phase==="hold")||S.time<c.until);
+    S.calls=S.calls.filter(c=>liveCall(c)||S.time<c.until);
     if(!S.lesson&&S.time>=S.nextCallAt) scheduleCalls();
   }
+  // the empty floor: one spot lights, then a second, and only when both thumbs rest on them does the room begin. Nothing
+  // runs meanwhile, and the ask comes round again every three seconds
+  function openTick(dt){
+    S.openHold=(S.open?S.padL&&S.padR:S.padL)?S.openHold+dt:0;
+    if(S.openHold>=(S.open?0.3:0.45)){ S.open++; S.openHold=0; S.openCue=0;
+      if(S.open===2){ armPads(); S.nextCallAt=S.time+2.6; S.nextCover=S.time+8.5; say("Keep holding. Not a sound","",2.2,1); return; } }
+    if(S.time>=S.openCue){ S.openCue=S.time+3; cueSfx(); haptic(6); say(S.open?"And this one":"Hold the lit pad","",3.2,1); } }
   // m3: the call moves. The rest of its hold goes to another free pad, which lights with the same words; the old pad asks
   // for the finger to lift. Nothing to move to, it stays
-  function hopCall(c){ const free=freePads().filter(k=>k!==c.side); if(!free.length){ c.hops=0; return; }
-    const to=free[Math.floor(rnd()*free.length)];
-    c.from=c.side; c.fromAt=S.time; c.side=to; c.hold=Math.max(0.6,c.hold-c.ht); c.ht=0; c.hops--; c.hopAt=c.hold*(0.35+rnd()*0.3);
-    c.phase="wait"; c.t0=S.time; c.wait=CFG.hopWait*(S.M.callWaitMul||1); c.press0=S.handPressN[to];
+  function hopCall(c){ const free=freePads().filter(k=>k!==c.pad); if(!free.length){ c.hops=0; return; }
+    const to=free[Math.floor(S.rc()*free.length)];
+    c.from=c.pad; c.fromAt=S.time; c.pad=to; c.hold=Math.max(0.6,c.hold-c.ht); c.ht=0; c.hops--; c.hopAt=c.hold*(0.35+S.rc()*0.3);
+    c.phase="wait"; c.t0=S.time; c.wait=CFG.hopWait*(S.M.callWaitMul||1);
     cueSfx(); haptic([6,30,6]); }
   function callDone(c){
     S.rp.calls++; plugSfx(); haptic(10);
     if(S.lesson){ if(S.tut) S.tut.callsDone=(S.tut.callsDone||0)+1; }
     else { const pts=Math.round(CFG.callScore*comboMult()); S.score+=pts;
-      S.combo+=CFG.comboCall; if(S.combo>S.bestCombo) S.bestCombo=S.combo; bumpCombo(); floatAtPad(c.side,"+"+pts); }
+      S.combo+=CFG.comboCall; if(S.combo>S.bestCombo) S.bestCombo=S.combo; bumpCombo(); floatAtPad(c.pad,"+"+pts); }
     c.phase="done"; c.until=S.time+CFG.flashDur; c.flash="Done"; c.from=-1;
   }
-  // m5 (Stephen, 7 Nov: "a miss is a strike with a little fart"): a missed call is a strike at once, a small toot the room hears;
+  // m5 (the owner, 7 Nov: "a miss is a strike with a little fart"): a missed call is a strike at once, a small toot the room hears;
   // the lesson keeps its teaching words and loses nothing. Below, m2's words for the record: a fidget the witnesses notice, the first a warning, the second
   // a strike, and the count starts again (DECISION 2's default)
   function fidget(why){
@@ -1644,10 +2002,10 @@
     if(S.lesson){ if(S.tut) S.tut.fidgets=(S.tut.fidgets||0)+1; say(why==="early"?"Hold until it lets go":why==="stuck"?"Let go of the pad it left":"Touch the pad that lights","strike",1.8,3); glance(); return; }
     S.fidgets=0; fart(0.3); addStrike(why==="early"?"Let go too soon":why==="stuck"?"Stuck on the old pad":"Missed the call");
     renderPips(); }
-  function glance(){ const a=SCENE_ART[sceneIdx(S.scene)]; if(a){ S.turnedUntil=S.time+0.9; setStrip(art(a.turned)); } }
+  function glance(){ const a=SCENE_ART[sceneIdx(S.scene)]; if(a){ S.turnedUntil=S.time+0.9; thGlance(); } }
   function renderPips(){ const pips=strikesEl.children, f=S?S.fidgets:0, n=S?S.strikes:0;
     for(let i=0;i<pips.length;i++){ pips[i].classList.toggle("broke", i<n); pips[i].classList.toggle("half", i===n&&f>0); } }
-  function floatAtPad(side,text){ const el=side?handR:handL, r=el.getBoundingClientRect(), a=app.getBoundingClientRect();
+  function floatAtPad(pad,text){ const el=PADS[pad].el, r=el.getBoundingClientRect(), a=app.getBoundingClientRect();
     floatText(r.left-a.left+r.width/2, r.top-a.top+8, text, "gold"); }
 
   // -- breath / posture (the extra clench-juggle layer) --
@@ -1752,7 +2110,7 @@
     $("overSun").textContent=granted;
     { const ea=new Set(get(L.medals,[])), sh=shownMedals(ea); $("overMedals").textContent=sh.filter(m=>ea.has(m.id)).length+"/"+sh.length; }
     $("overCalls").textContent=S.rp.calls;
-    $("bestBadgeWrap").classList.toggle("hidden", !isBest);
+    $("bestBadgeWrap").classList.toggle("hidden", !isBest||prevBest<=0);   // a first run beat nothing: it sets the mark, and the card says that
     if(S.playMode==="zen"){ $("overTitle").textContent="Curtain Call"; $("overSub").textContent="You bowed out with grace."; }
     else if(S.time<12){ $("overTitle").textContent="Exposed"; $("overSub").textContent="You lasted no time at all."; }
     else if(S.time<45){ $("overTitle").textContent="Mortified"; $("overSub").textContent="A valiant, doomed effort."; }
@@ -1764,12 +2122,11 @@
       verdict:$("overTitle").textContent, score:finalScore, heard, char:face.dataset.char||"everyman",
       flush:Math.min(1,Math.max(0,(S.pressure/100-0.25)/0.75)), version:ART_V, day:S.playMode==="daily"?dayKey():0 };
     $("overWhere").textContent=lastRun.sceneTitle+", Act "+ROMAN[(lastRun.act-1)%ROMAN.length];
-    $("overRoom").src=art(sa.bg); $("overStrip").src=$("overStrip2").src=art(heard?sa.turned:sa.backs);
-    const rs=document.querySelector(".result-shot"); rs.dataset.split=sa.split?"1":"0";
-    if(sa.split){ rs.style.setProperty("--split",sa.split[0]); rs.style.setProperty("--shL",sa.split[1]); rs.style.setProperty("--shR",sa.split[2]); }
-    const ob=$("overBust"), rg=face.querySelector('.rig[data-rig="'+lastRun.char+'"]');
-    if(rg){ ob.innerHTML=rg.outerHTML; ob.dataset.char=lastRun.char; ob.dataset.tier=expr; }
-    hud.classList.add("hidden"); pauseScreen.classList.add("hidden"); overScreen.classList.remove("hidden");
+    if(V.id!==sa.id) setSceneArt(sIdx);   // stopped on an act card: the result shows the room that was really played
+    // the result happens in the room: the pads give way to the card, the room stays
+    { const secs=v=>{ const n=Math.max(1,Math.ceil(v)); return n+(n===1?" second":" seconds"); }, left=Math.max(0,S.sceneTime), bestNow=Math.max(prevBest,finalScore), m=$("overMiss");
+      m.textContent=S.playMode==="zen"?"":isBest?(prevBest>0?"Up from "+prevBest+" to "+finalScore+".":"You set the mark at "+finalScore+".")+" The next scene was "+secs(left)+" away.":(left<=8?"The next scene was only "+secs(left)+" away.":(bestNow-finalScore)+" short of your best."); }
+    pauseScreen.classList.add("hidden"); overScreen.classList.remove("hidden"); thOver(heard);
     face.dataset.tier="calm";
     if(med.newly.length||newWard.length) setTimeout(()=>queueToasts(med.newly.concat(newWard)), 500);
     setTimeout(()=>{ try{ if(window.SWSMusic&&SWSMusic.reveal&&S&&S.phase==="over") SWSMusic.reveal(); }catch(e){} }, 2600);
@@ -1791,24 +2148,24 @@
     const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
     return loadImg(url).finally(()=>setTimeout(()=>URL.revokeObjectURL(url),2000)); }
   function fitFont(x,text,weight,size,family,maxW){ let z=size; do{ x.font=weight+" "+z+"px "+family; z-=2; } while(x.measureText(text).width>maxW&&z>18); }
+  // every picture of the room, in its own order, where the page has put it
+  function drawWorld(x,el,skip){ for(const c of el.children){ if(c===skip||(skip&&(c===P.HF||c===P.HT))) continue; const g=getComputedStyle(c); if(g.display==="none"||g.visibility==="hidden"||!+g.opacity) continue;
+      x.save(); x.globalAlpha*=+g.opacity; if(c.offsetParent===el) x.translate(c.offsetLeft,c.offsetTop);
+      if(g.transform!=="none"){ const o=g.transformOrigin.split(" ").map(parseFloat), m=new DOMMatrix(g.transform); x.translate(o[0],o[1]); x.transform(m.a,m.b,m.c,m.d,m.e,m.f); x.translate(-o[0],-o[1]); }
+      if(g.overflow==="hidden"&&c.tagName!=="IMG"){ x.beginPath(); x.rect(0,0,c.offsetWidth,c.offsetHeight); x.clip(); }
+      if(c.tagName==="IMG"){ if(c.naturalWidth) x.drawImage(c,0,0,c.offsetWidth,c.offsetHeight); } else drawWorld(x,c,skip); x.restore(); } }
   async function drawShareCard(R){
     const c=document.createElement("canvas"); c.width=c.height=1080; const x=c.getContext("2d");
-    const sa=SCENE_ART.find(a=>a.id===R.sceneId)||SCENE_ART[0], cs=getComputedStyle(document.body);
-    const [frame,room,strip,bust]=await Promise.all([loadImg(art(UI_ART.shareSquare)), loadImg(art(sa.bg)).catch(()=>null),
-      loadImg(art(R.heard?sa.turned:sa.backs)).catch(()=>null), bustImage(R).catch(()=>null)]);
+    const cs=getComputedStyle(document.body);
+    const other=R.char!=="everyman", [frame,bust]=await Promise.all([loadImg(art(UI_ART.shareSquare)), other?bustImage(R).catch(()=>null):null]);
     try{ await Promise.all([document.fonts.load('700 52px "Noto Serif"'), document.fonts.load('600 40px "Open Sans"'), document.fonts.load('400 30px "Open Sans"')]); }catch(e){}
     const WX=180, WY=255, WW=720, WH=500, af=(cs.getPropertyValue("--art-filter")||"").trim()||"none";
     x.fillStyle=cs.getPropertyValue("--paper-2").trim()||"#d8cfb2"; x.fillRect(WX,WY,WW,WH);
     x.save(); x.beginPath(); const r=22; x.moveTo(WX+r,WY); x.arcTo(WX+WW,WY,WX+WW,WY+WH,r); x.arcTo(WX+WW,WY+WH,WX,WY+WH,r); x.arcTo(WX,WY+WH,WX,WY,r); x.arcTo(WX,WY,WX+WW,WY,r); x.closePath(); x.clip();
     x.filter=af;
-    if(room){ const k=WW/room.width, sh=WH/k; x.drawImage(room, 0, Math.max(0,room.height-sh), room.width, Math.min(room.height,sh), WX, WY, WW, WH); }
-    if(strip){ const k=WW/strip.width, y0=WY+WH-510*k, h=strip.height*k;
-      if(sa.split){ const cx=sa.split[0]*strip.width;
-        x.drawImage(strip, 0, 0, cx, strip.height, WX+sa.split[1]*WW, y0, cx*k, h);
-        x.drawImage(strip, cx, 0, strip.width-cx, strip.height, WX+cx*k+sa.split[2]*WW, y0, (strip.width-cx)*k, h); }
-      else x.drawImage(strip, WX, y0, WW, h); }
+    { const k=1.36; x.save(); x.translate(WX+WW/2-206*k,WY-34*k); x.scale(k,k); drawWorld(x,worldEl,bust?heroEl:null); x.restore(); }   // the room as it stands on the screen, from the heads down to the knees
     x.filter=document.body.classList.contains("pal-silver")?"grayscale(1)":"none";
-    if(bust){ const b=WW*0.56; x.drawImage(bust, WX+(WW-b)/2, WY+WH-b, b, b); }
+    if(bust){ const b=WW*0.5; x.drawImage(bust, WX+WW*0.06, WY+WH-b, b, b); }   // somebody else from the wardrobe stands in his place
     x.restore(); x.filter="none";
     x.drawImage(frame,0,0,1080,1080);
     x.textAlign="center"; x.textBaseline="middle"; x.fillStyle=cs.getPropertyValue("--sage-2").trim()||"#2b3a31";
@@ -1901,18 +2258,18 @@
       if(off(0)||off(1)){ cheekSqueak(S.backBy?"Back on too late":"A squeak"); if(S.phase!=="playing") return; } }
     S.phase="paused"; releaseAll(); countInEl.classList.add("hidden");
     // m2: every finger was let go; nothing squeaks for it, and a call being held waits again with a fresh window
-    S.hPrev=[false,false,false,false]; S.cGrace=[0,0]; S.backBy=0;
-    S.calls.forEach(c=>{ if(c.phase==="hold"){ c.phase="wait"; c.hold=Math.max(0.6,c.hold-c.ht); c.ht=0; c.t0=S.time; c.wait=callWaitDur(); c.press0=S.handPressN[c.side]; } });
+    S.cGrace=[0,0]; S.backBy=0;
+    S.calls.forEach(c=>{ if(c.seat<0&&c.phase==="hold"){ c.phase="wait"; c.hold=Math.max(0.6,c.hold-c.ht); c.ht=0; c.wait=callWaitDur(); } if(c.phase==="wait") c.t0=S.time; });
     $("quitBtn").textContent = S.playMode==="zen" ? "Take a bow" : "Give up the act";
     pauseScreen.classList.remove("hidden"); }
   // resume counts three beats before pressure moves; pads may be pressed during the count
   const BEAT=0.6;
   function resumeGame(){ if(!S||S.phase!=="paused") return; S.phase="countin"; S.countIn=3*BEAT; pauseScreen.classList.add("hidden");
-    countInEl.textContent="3"; countInEl.classList.remove("hidden"); S.last=performance.now(); }
+    countInEl.textContent="3"; countInEl.classList.remove("hidden"); syncPads(); S.last=performance.now(); }
   function tickCountIn(dt){ S.countIn-=dt;
-    if(S.countIn<=0){ S.countIn=0; S.phase="playing"; countInEl.classList.add("hidden"); armPads(); return; }
+    if(S.countIn<=0){ S.countIn=0; S.phase="playing"; countInEl.classList.add("hidden"); syncPads(); armPads(); return; }
     countInEl.textContent=String(Math.ceil(S.countIn/BEAT)); }
-  function toMenu(){ if(raf){ cancelAnimationFrame(raf); raf=null; } releaseAll(); S=null; countInEl.classList.add("hidden"); hud.classList.add("hidden"); tutOverlay.classList.add("hidden");
+  function toMenu(){ if(raf){ cancelAnimationFrame(raf); raf=null; } releaseAll(); S=null; countInEl.classList.add("hidden"); hud.classList.add("hidden"); hud.classList.remove("hud-over"); if(window.__ffPanels) window.__ffPanels(); tutOverlay.classList.add("hidden");
     padL.classList.remove("benched","slipped","down"); padR.classList.remove("benched","slipped","down");
     breathBtn.classList.remove("held","locked"); leanLbtn.classList.remove("held","down"); leanRbtn.classList.remove("held","down");
     hideAllScreens(); startScreen.classList.remove("hidden"); refreshMenu(); }
@@ -1979,13 +2336,15 @@
   //  (no strike counts, the pressure only moves when you vent); one beat at a time, each waiting for the player; the
   //  words sit on the pads plus one big line in the coach band, never a paragraph.
   // ==================================================================
-  const OBJECTIVE="Get through the scene without anyone hearing you";
-  const LESSON=["Hold both cheeks","A bus. Let go now","Cheeks back on","Hold the hymn book","A hand call while a bus comes","A call can move. Follow it","You are ready. Three strikes and the room knows"];   // m4: the move beat (Astra round 2), before the last
-  const LESSON_COVER=3.0, LESSON_HOLD=[2.0,5.0];
-  function startTutorial(){
+  // It moves by itself: a step the player does not take says so again after four seconds and goes on after eight, so no
+  // step can wait for ever. Every step is on the spots themselves; its line is five words or fewer.
+  const LESSON=["Hold the lit pad","And this one","Move one. Keep the other","Noise coming. Let both go","Now back on","You are ready"];
+  const LESSON_AGAIN=["Press and keep holding","Now your other thumb","Slide to the lit pad","Lift both thumbs now","Press both pads again",""];
+  const LESSON_COVER=3.0, LESSON_NUDGE=4, LESSON_ON=8;
+  function startTutorial(then){
     rngFn=Math.random;
-    S=newState("normal","stage"); S.phase="tutorial"; S.lesson=true;
-    S.tut={ step:0, stepT:0, held:0, vented:false, perfect:false, squeaks:0, fidgets:0, callsDone:0, seenSq:0, seenFd:0, hintUntil:0, again:0, ventIn4:false, cover4:false };
+    S=newState("normal","stage"); S.phase="tutorial"; S.lesson=true; S.open=0;
+    S.tut={ then:then||"menu", step:0, stepT:0, held:0, nudged:false, vented:false, perfect:false, squeaks:0, fidgets:0, callsDone:0, seenSq:0, seenFd:0, hintUntil:0, again:0, buses:0 };
     S.nextCover=Infinity; S.nextCallAt=Infinity;
     hideAllScreens(); clearLeaks(); ribbonIdle(); setSceneArt(0); sceneChip.textContent=SCENES[0].t; coverBanner.classList.remove("show");
     hud.classList.remove("hidden"); hud.classList.add("hud-tut"); hud.classList.remove("show-pips"); tutOverlay.classList.remove("hidden");
@@ -1993,73 +2352,55 @@
     setupTutStep();
     S.last=performance.now(); if(raf) cancelAnimationFrame(raf); loop();
   }
-  function lessonCover(){ openCover(false,"BUS"); S.coverUntil=S.time+LESSON_COVER; }
-  function lessonCall(side,k){ const it=CALLS[0][k]; return newCall(side,Infinity,it[0],it[1],LESSON_HOLD[side]); }
+  function lessonCover(){ S.tut.buses++; openCover(false,"BUS"); S.coverUntil=S.time+LESSON_COVER; }
   function lessonLine(t){ if(tutBig.textContent!==t) tutBig.textContent=t; }
-  function lessonHint(t){ tutHint.textContent=t; S.tut.hintUntil=S.time+2.4; }
-  function setupTutStep(){ const T=S.tut; T.stepT=0; T.again=0;
-    if(T.step===1){ S.pressure=Math.max(S.pressure,60); T.vented=false; lessonCover(); }
-    if(T.step===3){ S.pressure=Math.max(S.pressure,35); T.callsDone=0; lessonCall(0,0); }
-    if(T.step===4){ S.pressure=Math.max(S.pressure,55); T.callsDone=0; T.vented=false; T.ventIn4=false; T.cover4=false; lessonCall(1,1); }
-    if(T.step===5){ T.callsDone=0; T.hopped=false; lessonHop(); }   // m4: the call that moves
-    hud.classList.toggle("show-pips", T.step===6);
-    tutObj.textContent=T.step===0?OBJECTIVE:"";
-    if(T.step===6&&innerHeight<=600){ lessonLine("You are ready."); tutHint.textContent="Three strikes and the room knows."; S.tut.hintUntil=S.time+9; return; }   // her short screen split
-    lessonLine(LESSON[T.step]); tutHint.textContent=""; }
-  function lessonHop(){ const c=lessonCall(0,0); c.hold=3.2; c.hops=1; c.hopAt=0.9; return c; }
+  function lessonHint(t){ tutHint.textContent=t; S.tut.hintUntil=S.time+2.6; }
+  function setupTutStep(){ const T=S.tut; T.stepT=0; T.held=0; T.again=0; T.nudged=false;
+    lessonLine(LESSON[T.step]); tutHint.textContent="";
+    S.open=Math.min(2,T.step); if(T.step<3) cueSfx();
+    if(T.step===2){ T.callsDone=0; newMove(1,Infinity,0.7); haptic(6); }
+    if(T.step===3){ S.calls=[]; S.pressure=Math.max(S.pressure,64); T.vented=false; T.buses=0; lessonCover(); }
+    hud.classList.toggle("show-pips", T.step===5); }
   // m4: her done plate shows for a moment between beats
   function nextTut(){ S.tut.step++; tutText.classList.add("done"); clearTimeout(nextTut._t); nextTut._t=setTimeout(()=>tutText.classList.remove("done"),600); setupTutStep(); }
-  function endTutorial(){ set(L.tut2,true); if(raf){ cancelAnimationFrame(raf); raf=null; } releaseAll(); S=null;
-    hud.classList.add("hidden"); hud.classList.remove("hud-tut","show-pips"); tutOverlay.classList.add("hidden"); coverBanner.classList.remove("show");
-    clearLeaks(); renderHands(); hideAllScreens(); startScreen.classList.remove("hidden"); refreshMenu(); }
+  // from Begin it goes straight on into the first room, with every finger still where it is; from How to play, the menu
+  function endTutorial(){ const play=!!(S&&S.tut&&S.tut.then==="play"); set(L.tut2,true); set(L.tut3,true); if(raf){ cancelAnimationFrame(raf); raf=null; }
+    hud.classList.remove("hud-tut","show-pips"); tutOverlay.classList.add("hidden"); coverBanner.classList.remove("show"); clearLeaks();
+    if(play){ begin(chosenMode,chosenPlay); return; }
+    releaseAll(); S=null; hud.classList.add("hidden"); renderHands(); hideAllScreens(); startScreen.classList.remove("hidden"); refreshMenu(); }
 
   function lessonStep(dt){
-    const T=S.tut; T.stepT+=dt;
-    // a slip gets one short note under the line (the room still turns; nothing counts)
-    if(T.squeaks>T.seenSq){ T.seenSq=T.squeaks; lessonHint(T.step<=1||T.step===3?"They heard that. Keep both cheeks on until a noise":"They heard that. Back on before the noise ends"); }
-    if(T.fidgets>T.seenFd){ T.seenFd=T.fidgets; lessonHint(T.step===5?"Follow the call to its new pad and let go of the old one":"Touch the pad that lights and hold it until it lets go"); }
+    const T=S.tut, both=S.padL&&S.padR; T.stepT+=dt;
+    if(T.squeaks>T.seenSq){ T.seenSq=T.squeaks; lessonHint("They heard that. Hold on"); }
     if(T.hintUntil&&S.time>=T.hintUntil){ T.hintUntil=0; tutHint.textContent=""; }
-    const live=k=>S.calls.find(o=>o.side===k&&(o.phase==="wait"||o.phase==="hold"));
+    if(!T.nudged&&T.step!==3&&T.step<5&&T.stepT>=LESSON_NUDGE){ T.nudged=true; lessonHint(LESSON_AGAIN[T.step]); cueSfx(); haptic([8,40,8]); }
+    const late=T.stepT>=LESSON_ON;
     switch(T.step){
-      case 0: // hold both cheeks
-        if(S.padL&&S.padR) T.held+=dt; else T.held=0;
-        if(T.held>0.8) nextTut();
+      case 0: case 1: // one spot, then the second
+        T.held=(T.step?both:S.padL)?T.held+dt:0;
+        if(T.held>=0.45||late) nextTut();
         break;
-      case 1: // a bus: let go now (aim for a Perfect); a bus that passes unvented comes round again
-        if(T.vented){ const vh=T.perfect?"Perfect. Right as it started":"Vented. Let go right as it starts for a Perfect"; nextTut(); lessonHint(vh); break; }
-        if(!S.cover){ if(!T.again){ T.again=S.time+1.2; lessonLine("Wait for the next one"); } else if(S.time>=T.again){ T.again=0; lessonLine(LESSON[1]); lessonCover(); } }
+      case 2: // one thumb moves, the other stays
+        if(T.callsDone>0||late) nextTut();
         break;
-      case 2: // cheeks back on (the bus may still be passing)
-        if(S.padL&&S.padR&&!S.cover) nextTut();
-        else if(S.padL&&S.padR) lessonLine("Now hold until it passes");
+      case 3: // a bus: let both go. Not let go by the second bus, it lets itself out under the noise and the lesson goes on
+        if(T.vented){ const h=T.perfect?"Perfect. Nobody heard":"Nobody heard a thing"; nextTut(); lessonHint(h); break; }
+        if(S.cover&&T.buses>=2&&S.time-S.coverStart>1.6){ fart(0.7); thVent(S.pressure/100,false); S.vented=true; S.pressure=0; nextTut(); lessonHint("It got out by itself"); break; }
+        if(!S.cover){ if(!T.again){ T.again=S.time+0.9; lessonLine("Here comes another"); } else if(S.time>=T.again){ T.again=0; lessonLine(LESSON_AGAIN[3]); lessonCover(); } }
         break;
-      case 3: // the hymn book: a hand call that waits for the player; let go too soon and it lights again
-        if(T.callsDone>0){ nextTut(); break; }
-        if(!S.calls.length) lessonCall(0,0);
+      case 4: // both back on
+        if((both&&!S.cover)||late) nextTut();
         break;
-      case 4: { // a hand call while a bus comes: hold the hand, lift the cheeks under the bus, cheeks back on
-        const c=live(1);
-        if(T.vented&&!T.ventIn4){ T.ventIn4=true; lessonLine("Cheeks back on. Keep the hand"); }
-        if(c&&c.phase==="hold"&&c.ht>0.5&&!T.cover4&&!S.cover){ T.cover4=true; lessonCover(); lessonLine("Keep the hand. Let go with both cheeks"); }
-        if(T.ventIn4&&T.callsDone>0&&S.padL&&S.padR&&!S.cover){ nextTut(); break; }
-        if(!c&&!S.calls.length&&!(T.ventIn4&&T.callsDone>0)){ // dropped, or held to the end without a vent: again
-          T.callsDone=0; T.cover4=false; lessonCall(1,1); lessonLine(LESSON[4]); }
-        break; }
-      case 5: { // m4: a call that moves: it lights the left hand, hops after 0.9 s of its hold, and finishes on the pad it moved to
-        const c=S.calls.find(o=>o.phase==="wait"||o.phase==="hold");
-        if(c&&c.from>=0&&!T.hopped){ T.hopped=true; lessonLine("Follow it"); lessonHint("Let go of the pad it left"); }
-        if(T.callsDone>0){ nextTut(); break; }
-        if(!c&&!S.calls.length){ T.hopped=false; lessonHop(); lessonLine(LESSON[5]); }   // dropped or missed: again
-        break; }
-      case 6: // you are ready
-        if(T.stepT>3.4) endTutorial();
+      case 5: // you are ready
+        if(T.stepT>1.2) endTutorial();
         break;
     }
   }
 
   function tickTutorial(dt){
     if(S.cover&&S.time>=S.coverUntil) endCover();
-    if(S.tut.step<5){ handEdges(); cheekTick(); callTick(dt); } // the last beat lets every finger go in peace
+    seats();
+    if(S.tut.step<5){ cheekTick(); seats(); callTick(dt); seats(); } // the last beat lets every finger go in peace
     if(!S||S.phase!=="tutorial") return;
     S.pressure=Math.max(0,Math.min(92,S.pressure)); // it only moves when you vent
     S.time+=dt;
@@ -2072,7 +2413,7 @@
   // ==================================================================
   function loop(){
     raf=requestAnimationFrame(loop);
-    const now=performance.now(); let dt=(now-S.last)/1000; S.last=now; if(dt>0.1) dt=0.1;
+    const now=performance.now(); if(window.__ffFt) window.__ffFt(now); let dt=(now-S.last)/1000; S.last=now; if(dt>0.1) dt=0.1;
     if(S.phase==="tutorial"||S.phase==="playing") musicTick();
     if(S.phase==="tutorial"){ tickTutorial(dt); return; }
     if(S.phase==="countin"){ tickCountIn(dt); render(); return; }
@@ -2083,19 +2424,21 @@
   // posture, breath, strain and slips, Cough, Sip, Waft and One Cheek are retired from play (their code is dormant).
   function tick(dt){
     if(S.inIntro){ S.introTime-=dt; if(S.introTime<=0){ S.inIntro=false; introScreen.classList.add("hidden"); armPads(); } render(); return; }
+    seats();
+    if(S.open<2){ openTick(dt); S.time+=dt; render(); return; }   // the empty floor
     // an act ends once its last cover has played out (the intertitle never cuts a vent in half)
     S.sceneTime-=dt; if(S.sceneTime<=0&&!S.cover&&!S.backBy&&!S.cGrace[0]&&!S.cGrace[1]){ showIntro(S.scene+1); render(); return; }   // the walk's fix: never ends over a pending squeak
     if(S.stun>0) S.stun-=dt;
 
-    if(!S.cover && S.time>=S.nextCover) openCover();
+    if(!S.cover && S.time>=S.nextCover && !moveOf(0) && !moveOf(1)) openCover();   // a noise waits for a thumb on its way
     if(S.cover && S.time>=S.coverUntil) endCover();
 
-    handEdges();
     cheekTick(); if(S.phase!=="playing") return;   // a third strike ends the run mid frame
     callTick(dt); if(S.phase!=="playing") return;
+    seats();
 
     if(S.stun<=0) S.pressure+=riseRate()*dt;
-    if(S.pressure>=100) blowout();
+    if(S.pressure>=100) { if(S.scene===0&&S.playMode!=="zen") littleOne(); else blowout(); }
     if(S.phase!=="playing") return;
 
     // the Twister's count: both cheeks held plus each hand that is holding a call (a hand resting on a pad is not counted)
@@ -2118,55 +2461,45 @@
     if(!(S.reliefUntil && S.time<S.reliefUntil)){ S.reliefUntil=0; face.dataset.tier=faceTier(p); }
     const sc=sweatCount(p);
     setDrop("d1",sc>=1); setDrop("d2",sc>=2); setDrop("d3",sc>=3);
-    renderCheeks(); renderHands();
+    renderHands();
     if(S.cover){ const left=Math.max(0,S.coverUntil-S.time), frac=left/(S.coverUntil-S.coverStart), inPerf=!S.vented&&frac>(1-CFG.perfectFrac);
       coverCount.innerHTML=(inPerf?ic("perfect"):"")+'<span>'+left.toFixed(1)+" s</span>";
       coverSub.textContent=S.vented?(S.padL&&S.padR?"Now hold":"Cheeks back on"):"Let go now"; }
-    renderCoverProps();
-    if(S.turnedUntil&&S.time>=S.turnedUntil){ S.turnedUntil=0; const a=SCENE_ART[sceneIdx(S.scene)]; if(a) setStrip(art(a.backs)); }
+    if(S.turnedUntil&&S.time>=S.turnedUntil){ S.turnedUntil=0; }
     bustWrap.classList.toggle("struck", S.struckUntil>S.time);
     if(S.ribbonOn&&S.time>=S.ribbonUntil){ S.ribbonOn=false; S.ribbonPri=0; ribbonEl.dataset.kind="0"; ribbonEl.textContent=RIBBON_IDLE; }
+    thRender();
   }
-  // the cheeks' words say what to do right now: Hold, Let go (a cover, not vented yet), Back on (after a vent, or a
-  // lift the room is about to hear); the tired plate warns while a lifted cheek is about to be heard
-  function renderCheeks(){
-    const play=!S.inIntro&&(S.phase==="playing"||S.phase==="tutorial");
-    [[padL,padLHint,0],[padR,padRHint,1]].forEach(([el,hint,k])=>{ const on=k?S.padR:S.padL;
-      const cue=play&&S.cover&&!S.vented&&on, back=play&&!on&&S.cArmed[k]&&(S.cGrace[k]>0||(S.cover&&S.vented)||S.backBy>0);
-      const t=cue?"Let go":(back?"Back on":"Hold");
-      if(hint.textContent!==t) hint.textContent=t;
-      el.classList.toggle("cue",cue); el.classList.toggle("warn",back);
-      // m4: her seat plates: lifted under a cover (venting), or lifted in the quiet and about to be heard (the squeak plate)
-      const lifted=play&&!on&&S.cover, squeak=play&&!on&&!S.cover&&S.cArmed[k];
-      el.classList.toggle("lifted",lifted); el.classList.toggle("squeak",squeak);
-      // the remaining noise on the rim: brass through the Perfect window (the first 40 percent), then relief
-      if(play&&S.cover&&(cue||lifted)){ const r=Math.max(0,Math.min(1,(S.coverUntil-S.time)/Math.max(0.01,S.coverUntil-S.coverStart)));
-        el.style.setProperty("--ring-a",(100*r).toFixed(2)); el.style.setProperty("--ring-o",(-100*(1-r)).toFixed(2)); el.style.setProperty("--ring-c",(1-r)<CFG.perfectFrac?"#c8a84b":"var(--relief)"); }
-      else { el.style.setProperty("--ring-a","0"); el.style.setProperty("--ring-o","0"); } });
-  }
-  // the hands: Left hand or Right hand until called; then the call's words and its icon, a ring that counts the time
-  // left to touch it down, then fills as it is held; Done, Other hand, Missed or Too soon for a moment after
+  // the six spots. data-ask is what the spot wants of a finger right now (ask, off, none); the state picks its light, and
+  // the word (one or two) stands beside it. Unlit is dull, lit is bright, a held one has the mint rim
   function renderHands(){
-    HAND_EL.forEach((el,k)=>{
-      const c=S?S.calls.find(o=>o.side===k&&(o.phase==="wait"||o.phase==="hold"))||S.calls.find(o=>o.side===k):null, left=!c&&S?S.calls.find(o=>o.from===k):null;
-      const ph=c?c.phase:left?"leave":"idle";
-      // a call takes only a touch that lands after it lit: a finger already resting there is asked to lift and touch
-      const resting=ph==="wait"&&S&&S.hand[k];
-      // m4 (Astra round 2): the idle mark is the pad's own (hands, fingers); the pad a call left shows her move mark turned
-      // toward the destination, with the words Let go; the destination keeps the call's icon and words
-      const words=ph==="leave"?"Let go":!c?HAND_NAME[k]:(resting?"Lift, then touch":(ph==="wait"||ph==="hold"?c.words:c.flash)), icon=c?c.icon:left?"call_move":(k>=2?"call_finger":"call_hand");
-      const rot=ph==="leave"&&left?Math.round(Math.atan2((left.side<2?1:0)-(k<2?1:0),(left.side%2)-(k%2))*180/Math.PI):0;
-      const key=ph+"|"+words+"|"+icon+"|"+rot;
+    const play=!!S&&!S.inIntro&&(S.phase==="playing"||S.phase==="tutorial"||S.phase==="countin");
+    PADS.forEach(({el},i)=>{ const k=i%2, on=!!S&&S.on[i];
+      let st="none", word="", icon="", ask="none", hot="0", a=100, o=0, rot=0, seat=false;
+      if(play){
+        const c=S.calls.find(q=>q.pad===i&&liveCall(q))||S.calls.find(q=>q.pad===i&&q.phase!=="gone");
+        const mv=S.calls.find(q=>q.from===i&&q.seat>=0&&q.phase==="wait"), left=S.calls.find(q=>q.from===i&&q.seat<0&&liveCall(q));
+        seat=S.seat[k]===i&&S.open>=k; const cue=S.cover&&!S.vented;
+        if(c&&c.phase==="wait"){ st="lit"; word=c.seat>=0?"Here":"Hold"; icon=c.seat>=0?"call_finger":c.icon; ask="ask"; hot="1";
+          if(isFinite(c.wait)){ const r=Math.max(0,1-(S.time-c.t0)/c.wait); a=100*r; o=-100*(1-r); } }
+        else if(c&&c.phase==="hold"){ st=on?"held":"back"; word="Hold"; icon=c.seat>=0?"":c.icon; ask="ask"; a=100*Math.min(1,c.ht/c.hold); if(!on) hot="1"; }
+        else if(c&&c.phase==="miss"){ st="missed"; word=c.flash; ask=seat?"ask":"none"; }
+        else if(c&&c.phase==="done"&&!(seat&&S.cover)&&(on||!seat)){ st="done"; word=c.seat>=0?"Good":"Done"; ask=seat?"ask":"off"; }
+        else if(mv){ st="leave"; word="Move"; icon="call_move"; ask="off"; rot=Math.round(Math.atan2(mv.pad>i?-1:1,0)*180/Math.PI); }
+        else if(left){ st="leave"; word="Let go"; icon="call_move"; ask="off"; rot=Math.round(Math.atan2((i>>1)-(left.pad>>1),(left.pad%2)-(i%2))*180/Math.PI); }
+        else if(seat){
+          if(cue&&on){ st="cue"; word="Let go"; ask="off"; }
+          else if(on){ st="held"; ask="ask"; word=S.cover?"Stay":""; }
+          else if(cue&&S.cArmed[k]){ st="up"; ask="off"; }
+          else if(S.cArmed[k]){ st="back"; word="Back on"; ask="ask"; hot="1"; }
+          else { st="lit"; word="Hold"; icon="call_finger"; ask="ask"; hot=S.open<2?"1":"0"; }
+          if(S.cover&&(st==="cue"||st==="up"||st==="back")){ const r=Math.max(0,Math.min(1,(S.coverUntil-S.time)/Math.max(0.01,S.coverUntil-S.coverStart))); a=100*r; o=-100*(1-r); } } }
+      const key=st+"|"+word+"|"+icon+"|"+rot+"|"+ask+hot+(seat?"s":"");
       if(el._key!==key){ el._key=key;
-        el.classList.remove("idle","called","holding","done","missed","leave");
-        el.classList.add(ph==="wait"?"called":ph==="hold"?"holding":ph==="done"?"done":ph==="miss"?"missed":ph==="leave"?"leave":"idle");
-        el.querySelector(".hico").innerHTML=ic(icon); el.querySelector(".hand-words").textContent=words; el.style.setProperty("--move-rot",rot+"deg");
-        el.setAttribute("aria-label",HAND_NAME[k]+(c&&(ph==="wait"||ph==="hold")?". "+c.words:ph==="leave"?". Let go":"")); }
-      // the rim ring (her specimen): a countdown erases clockwise from the top (dash 100r, offset minus 100(1 minus r)); a hold fills from the top (dash 100p, offset 0)
-      if(c&&ph==="wait"){ const r=Math.max(0,1-(S.time-c.t0)/c.wait); el.style.setProperty("--ring-a",(100*r).toFixed(2)); el.style.setProperty("--ring-o",(-100*(1-r)).toFixed(2)); }
-      else if(c&&ph==="hold"){ el.style.setProperty("--ring-a",(100*Math.min(1,c.ht/c.hold)).toFixed(2)); el.style.setProperty("--ring-o","0"); }
-      else if(c&&ph==="done"){ el.style.setProperty("--ring-a","100"); el.style.setProperty("--ring-o","0"); }
-      else { el.style.setProperty("--ring-a","0"); el.style.setProperty("--ring-o","0"); } });
+        el.classList.remove("s-none","s-lit","s-held","s-cue","s-up","s-back","s-leave","s-done","s-missed"); el.classList.add("s-"+st); el.classList.toggle("seat",seat);
+        el.dataset.ask=ask; el.dataset.hot=hot; el.querySelector(".sp-word").textContent=word; el.querySelector(".hico").innerHTML=icon?ic(icon):"";
+        el.style.setProperty("--move-rot",rot+"deg"); }
+      el.style.setProperty("--ring-a",a.toFixed(2)); el.style.setProperty("--ring-o",o.toFixed(2)); });
   }
   function dotRow(n,cap){ let s=""; for(let i=0;i<cap;i++) s+= i<n ? '<i class="cdot on"></i>' : '<i class="cdot"></i>'; return s; }
   function renderAbilities(){
@@ -2209,18 +2542,18 @@
   function roomReact(cause){ const sc=curScene(), n=S.playMode==="zen"?S.zenHits:Math.max(1,S.strikes);
     const line=sc.reacts[Math.max(0,Math.min(n-1, sc.reacts.length-1))];
     say((cause?cause+". ":"")+line,"strike",2.5,3);
-    const a=SCENE_ART[sceneIdx(S.scene)]; if(a){ S.turnedUntil=S.time+2.5; setStrip(art(a.turned)); }
-    S.struckUntil=S.time+0.6; }
+    const a=SCENE_ART[sceneIdx(S.scene)]; if(a) S.turnedUntil=S.time+2.5;
+    S.struckUntil=S.time+0.6; thCaught(); }
   function shudder(){ if(reduceMotion||(S&&S.leaks.length)) return; bustWrap.classList.remove("shudder"); void bustWrap.offsetWidth; bustWrap.classList.add("shudder"); }
 
   // ==================================================================
   //  INPUT
   // ==================================================================
-  // m2 (law 10): the four pads are one deck. Every pointer that lands on the deck is captured by it and hit tested
-  // against the four pad boxes on its down and on every move, so each pad counts its own pointer ids, a finger that
-  // slides off a pad lets go of it and a finger that slides onto one presses it. F and J are the cheeks, R and U the
-  // hands; Escape pauses. releaseAll() lets go of everything (pause, blur, a hidden page, an orientation change).
-  // bindHold and bindPad stay for m1's retired controls (dormant, hidden; their keys are gone).
+  // Every finger on the glass is kept in one list, rebuilt whole from the touches the browser reports, and the six spots are
+  // read from it: a spot is down while any finger is on it, wherever that finger first landed and whenever it did. A
+  // finger that slides on presses, one that slides off lets go, and one already resting when a spot lights counts at
+  // once. A pause or a blur lets go of the spots but never forgets the fingers. F and J are the bottom two, R and U the
+  // middle, E and I the top; Escape pauses. bindHold and bindPad stay for m1's retired controls (dormant, hidden).
   const holds=[];
   function bindHold(el,down,up){ const ids=new Set();
     el.addEventListener("pointerdown",e=>{ e.preventDefault(); unlockAudio(); ids.add(e.pointerId); down(); try{ el.setPointerCapture(e.pointerId);}catch(_){} });
@@ -2228,44 +2561,47 @@
     el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end); el.addEventListener("lostpointercapture",end);
     holds.push(()=>{ if(ids.size){ ids.clear(); up(); } }); }
   function bindPad(el,key){ bindHold(el, ()=>{ el.classList.add("down"); if(S) S[key]=true; }, ()=>{ el.classList.remove("down"); if(S) S[key]=false; }); }
-  const PADS=[{el:padL,key:"padL"},{el:padR,key:"padR"},{el:handL,key:"hand0"},{el:handR,key:"hand1"},{el:handL2,key:"hand2"},{el:handR2,key:"hand3"}];
+  const PADS=[padL,padR,handL,handR,handL2,handR2].map(el=>({el}));
   const PAD_KEY={KeyF:0,KeyJ:1,KeyR:2,KeyU:3,KeyE:4,KeyI:5}, padKey=code=>Object.prototype.hasOwnProperty.call(PAD_KEY,code)?PAD_KEY[code]:-1;
-  // m4 (Astra round 2): the rim ring is a rounded rectangle on each pad's real size, inset 9, radius 12, stroke 3, starting at
-  // the top centre and running clockwise (pathLength 100 keeps the dash maths in percent); rebuilt whenever a pad resizes
-  function rimPath(w,h){ const i=9, r=12, x0=i, y0=i, x1=w-i, y1=h-i, cx=w/2;
-    return "M"+cx+" "+y0+"H"+(x1-r)+"A"+r+" "+r+" 0 0 1 "+x1+" "+(y0+r)+"V"+(y1-r)+"A"+r+" "+r+" 0 0 1 "+(x1-r)+" "+y1+"H"+(x0+r)+"A"+r+" "+r+" 0 0 1 "+x0+" "+(y1-r)+"V"+(y0+r)+"A"+r+" "+r+" 0 0 1 "+(x0+r)+" "+y0+"Z"; }
-  function fitRims(){ PADS.forEach(({el})=>{ const w=el.clientWidth, h=el.clientHeight; if(!w||!h) return; const d=rimPath(w,h);
-      el.querySelectorAll(".rim-ring").forEach(svg=>{ svg.setAttribute("viewBox","0 0 "+w+" "+h); svg.querySelectorAll("path").forEach(pa=>{ if(pa.getAttribute("d")!==d) pa.setAttribute("d",d); }); }); }); }
-  if(window.ResizeObserver){ const ro=new ResizeObserver(fitRims); PADS.forEach(({el})=>ro.observe(el)); } else addEventListener("resize",fitRims);
-  addEventListener("orientationchange",()=>setTimeout(fitRims,80)); setTimeout(fitRims,0);
-  const ptrPad=new Map(), keyPad=[false,false,false,false,false,false];
-  function padAt(x,y){ for(let i=0;i<PADS.length;i++){ const r=PADS[i].el.getBoundingClientRect();
-      if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom) return i; } return -1; }
-  function syncPad(i){ let on=keyPad[i]; if(!on) ptrPad.forEach(v=>{ if(v===i) on=true; });
-    PADS[i].el.classList.toggle("down",on); if(S){ const k=PADS[i].key; if(k.charAt(0)==="h"){ S.hand[+k.charAt(4)]=on; S.handL=S.hand[0]; S.handR=S.hand[1]; } else S[k]=on; } }
-  function syncPads(){ for(let i=0;i<PADS.length;i++) syncPad(i); }
-  deckEl.addEventListener("pointerdown",e=>{ e.preventDefault(); unlockAudio();
-    const i=padAt(e.clientX,e.clientY); ptrPad.set(e.pointerId,i); try{ deckEl.setPointerCapture(e.pointerId); }catch(_){}
-    if(i>=0) syncPad(i); });
-  deckEl.addEventListener("pointermove",e=>{ if(!ptrPad.has(e.pointerId)) return;
-    const was=ptrPad.get(e.pointerId), i=padAt(e.clientX,e.clientY); if(i===was) return;
-    ptrPad.set(e.pointerId,i); if(was>=0) syncPad(was); if(i>=0) syncPad(i); });
-  const ptrEnd=e=>{ if(!ptrPad.has(e.pointerId)) return; const was=ptrPad.get(e.pointerId); ptrPad.delete(e.pointerId); if(was>=0) syncPad(was); };
-  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>deckEl.addEventListener(t,ptrEnd));
+  const fingers=new Map(), keyPad=[false,false,false,false,false,false], downNow=[false,false,false,false,false,false];
+  // the nearest spot whose middle is within its own size and a little more: a thumb is wider than the point it reports
+  function padAt(x,y){ let best=-1, bd=1e9; for(let i=0;i<PADS.length;i++){ const r=PADS[i].el.getBoundingClientRect(); if(!r.width) continue;
+      const d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2); if(d<=r.width/2+14&&d<bd){ bd=d; best=i; } } return best; }
+  function syncPads(){ const now=keyPad.slice(); fingers.forEach(p=>{ const i=padAt(p.x,p.y); if(i>=0) now[i]=true; });
+    PADS.forEach(({el},i)=>{ const was=downNow[i]; downNow[i]=now[i]; el.classList.toggle("down",now[i]); if(S) S.on[i]=now[i]; if(now[i]&&!was) pressed(i); });
+    if(S&&isLive()) seats(); }
+  // a spot always answers: asked for, a felt knock; not lit, it squashes, brightens and lets out a very small one
+  function pressed(i){ if(!isLive()||S.inIntro) return; const el=PADS[i].el;
+    if(el.dataset.ask==="ask"){ haptic(10); clack(0); return; }
+    haptic(5); toot(0.12,false); el.classList.add("tap"); clearTimeout(el._tap); el._tap=setTimeout(()=>el.classList.remove("tap"),180); }
+  const realButton=t=>!!(t&&t.closest&&t.closest("button:not(.spot),summary,a,input"));
+  const inPlay=()=>!hud.classList.contains("hidden")&&!hud.classList.contains("hud-over");
+  function readTouches(e){ if(!inPlay()){ if(fingers.size){ fingers.clear(); syncPads(); } return; }
+    fingers.clear(); for(const t of e.touches) if(!realButton(t.target)) fingers.set(t.identifier,{x:t.clientX,y:t.clientY});
+    if(!realButton(e.target)&&e.cancelable) e.preventDefault();
+    if(e.type==="touchstart") unlockAudio();
+    syncPads(); }
+  ["touchstart","touchmove","touchend","touchcancel"].forEach(t=>document.addEventListener(t,readTouches,{passive:false}));
+  // a mouse or a pen is one more finger
+  document.addEventListener("pointerdown",e=>{ if(e.pointerType==="touch"||!inPlay()||realButton(e.target)) return; unlockAudio(); fingers.set("m"+e.pointerId,{x:e.clientX,y:e.clientY}); syncPads(); });
+  document.addEventListener("pointermove",e=>{ const p=fingers.get("m"+e.pointerId); if(!p) return; p.x=e.clientX; p.y=e.clientY; syncPads(); });
+  ["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,e=>{ if(fingers.delete("m"+e.pointerId)) syncPads(); }));
   deckEl.addEventListener("contextmenu",e=>e.preventDefault());
   function releaseAll(){ holds.forEach(f=>f()); for(const k in down) down[k]=false;
-    ptrPad.clear(); keyPad.fill(false); syncPads();
+    keyPad.fill(false); downNow.fill(false); PADS.forEach(({el})=>el.classList.remove("down")); if(S){ S.on.fill(false); S.padL=false; S.padR=false; }
     leanLbtn.classList.remove("held"); leanRbtn.classList.remove("held");
     if(S){ S.leanL=false; S.leanR=false; } endBreath(); sipEnd(); }
   const down={};
   window.addEventListener("keydown",e=>{ if(down[e.code]) return; down[e.code]=true;
-    const k=padKey(e.code); if(k>=0){ e.preventDefault(); unlockAudio(); keyPad[k]=true; syncPad(k); }
+    const k=padKey(e.code); if(k>=0){ e.preventDefault(); unlockAudio(); keyPad[k]=true; syncPads(); }
     if(e.code==="Escape"){ if(S&&S.phase==="playing") pauseGame(); else if(S&&S.phase==="paused") resumeGame(); } });
   window.addEventListener("keyup",e=>{ down[e.code]=false;
-    const k=padKey(e.code); if(k>=0){ keyPad[k]=false; syncPad(k); } });
+    const k=padKey(e.code); if(k>=0){ keyPad[k]=false; syncPads(); } });
 
-  const letGo=()=>{ if(S&&(S.phase==="playing"||S.phase==="countin")) pauseGame(); else releaseAll(); };
-  document.addEventListener("visibilitychange",()=>{ if(document.hidden) letGo(); });
+  // a blur or a turn pauses a room. The lesson only lets go, and takes the fingers that are still there up again at once
+  const letGo=()=>{ if(document.hidden) fingers.clear(); if(S&&(S.phase==="playing"||S.phase==="countin")) pauseGame(); else { releaseAll(); syncPads(); } };
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) letGo(); else syncPads(); });
+  window.addEventListener("focus",()=>syncPads());
   window.addEventListener("blur",letGo);
   window.addEventListener("orientationchange",letGo);
   try{ if(screen.orientation&&screen.orientation.addEventListener) screen.orientation.addEventListener("change",letGo); }catch(e){}
@@ -2277,14 +2613,15 @@
   function syncChoice(){
     document.querySelectorAll("#diffRow .mode-btn").forEach(x=>x.setAttribute("aria-pressed", x.dataset.mode===chosenMode?"true":"false"));
     document.querySelectorAll(".play-btn").forEach(x=>x.setAttribute("aria-pressed", x.dataset.play===chosenPlay?"true":"false"));
-    diffRow.classList.toggle("disabled", chosenPlay==="daily"); }
+    diffRow.classList.toggle("disabled", chosenPlay==="daily"); thBillNow(); }
   (function(){ const pl=get(UI.play,"stage"), df=get(UI.diff,"normal");
     if(["stage","daily","zen"].indexOf(pl)>=0) chosenPlay=pl; if(MODES[df]) chosenMode=df; syncChoice(); })();
   document.querySelectorAll("#diffRow .mode-btn").forEach(b=>b.addEventListener("click",()=>{
     chosenMode=b.dataset.mode; set(UI.diff,chosenMode); syncChoice(); refreshMenu(); }));
   document.querySelectorAll(".play-btn").forEach(b=>b.addEventListener("click",()=>{
     chosenPlay=b.dataset.play; set(UI.play,chosenPlay); syncChoice(); refreshMenu(); }));
-  $("startBtn").addEventListener("click",()=>begin(chosenMode,chosenPlay));
+  $("startBtn").addEventListener("click",()=>{ // the lesson once for every save, then straight into the first room
+    if(!get(L.tut3,false)&&!FFTEST){ unlockAudio(); startTutorial("play"); } else begin(chosenMode,chosenPlay); });
   $("againBtn").addEventListener("click",()=>begin(S?S.modeKey:chosenMode, S?S.playMode:chosenPlay));
   $("menuBtn").addEventListener("click",toMenu);
   $("shareBtn").addEventListener("click",shareRun);
@@ -2332,7 +2669,7 @@
       s.n=(s.n||0)+n; localStorage.setItem(k,JSON.stringify(s)); granted=n; }catch(e){}
     if(granted>0 && window.Sunbeam&&Sunbeam.earn) Sunbeam.earn(granted,tag).catch(function(){}); return granted; };
   window.SWS_EMBED=/[?&]embed=1(&|$)/.test(location.search);
-  window.SWS_EXIT=function(){ if(window.SWS_IN_TWA) return;   /* ⛔ never leave the Play app */
+  window.SWS_EXIT=function(){ if(window.SWS_IN_TWA) return;   /* never leave the Play app */
     const emb=window.SWS_EMBED||window.self!==window.top;
     if(emb&&parent!==window){ try{ parent.postMessage({sws:"close"},"*"); }catch(e){} return; }
     if(document.referrer.indexOf("/portal")>=0&&history.length>1){ history.back(); return; }
@@ -2349,7 +2686,241 @@
   let tableThen=false;
   function openTable(thenLesson){ tableThen=!!thenLesson; hideAllScreens(); tableScreen.classList.remove("hidden"); }
   $("tableGotIt").addEventListener("click",()=>{ unlockAudio(); tableScreen.classList.add("hidden"); if(tableThen) startTutorial(); else toMenu(); });
-  if(!get(L.tut2,false) && !FFTEST){ openTable(true); }
+
+
+  // ==================================================================
+  //  THE SIDE VIEW (28 Dec 2026): the drawing only. The rules above never read anything in here.
+  //  We stand to the side of a real room: he is on the left, somebody he has to deal with is on the right, the others
+  //  belong to the room behind. One table (SIDE) says who, where and with what; one set of code moves all of them, all of
+  //  it on the game's own clock (S.time), so a pause freezes it and a picture of a moment is the same every time.
+  // ==================================================================
+  const HERO_POSES=["assets/side/him-1a.webp","assets/side/him-2a.webp","assets/side/him-3a.webp","assets/side/him-4a.webp"].map(art), HERO_HEAD=[[48.4,11.4],[48.8,12.2],[52.9,13.1],[44.6,11.5]];
+  // THE TABLE. head: size and neck point of the partner's head; o: the others [file, neck x, neck y]; win: the hole a thing outside
+  // is seen through [x,y,w,h,radius]; mv: things of the room that make the noise [file,x,y,w,h,noise,how]; cough: which of the others
+  // coughs; fix: where a fixed thing of the room is touched; mid/near: furniture in front of the partner or of both [x,y,w,h]
+  const SIDE={
+    funeral:{ head:[112.5,144.3,53.6,95.5], o:[["a",210,186],["b",28,196]], front:1, win:[173,22,66,100,"33px 33px 0 0"], bus:[4,1],
+      mv:[["bellwin",164,14,84,116,"","still"],["bell",185,30,42,49.5,"BELLS","swing"],["pipes",352,18,120,200,"ORGAN","shake"]], cough:1, over:1 },
+    job_interview:{ head:[116.0,154.8,82.0,84.8], o:[["a",209,190],["b",28,192]], front:1, mid:[190,250,240,170], win:[162,-12,88,106], bus:[4,.8], mv:[["jobwin",154,-20,104,126,"","still"]], cough:0 },
+    first_date:{ head:[128.6,152.4,62.0,99.2], o:[["a",212,192]], front:1, mid:[146,252,124,176], win:[142,60,128,120], bus:[2,.9], cough:0, babyO:0 },
+    live_on_air:{ head:[140.4,156.1,67.0,86.4], o:[["a",206,192]], front:1, mid:[121,150,170,266], mv:[["airlamp",158,20,96,56,"","still"],["airglow",158,20,96,56,"SIREN","lamp"]], cough:0 },
+    silent_yoga:{ head:[99.0,145.6,54.2,104.3], o:[["a",206,172,1,250],["b",24,172,1,250]], cough:0 },
+    wedding_vows:{ head:[103.0,137.5,52.2,95.0], o:[["a",206,176,1,250],["b",24,176,1,250]], mv:[["bell",134,14,42,49.5,"BELLS","swing"],["bell",236,14,42,49.5,"BELLS","swing"],["pipes",356,18,120,200,"ORGAN","shake"]], cough:1 },
+    library:{ head:[112.3,145.1,55.8,91.8], o:[["a",206,192]], front:1, mid:[190,250,240,170], mv:[["bookpile",122,150,60,70,"BOOKS","fall",0]], cough:0 },
+    elevator:{ head:[157.6,147.2,68.2,92.6], o:[["a",30,176,1,250]], win:[140,10,130,96], bus:[3,.9], bx:-22, mv:[["liftwin",132,2,146,112,"","still"]], cough:0 },
+    recital:{ head:[112.0,140.7,56.0,83.3], o:[["a",204,196],["b",28,190]], front:1, cough:1, over:1 },
+    confession:{ head:[113.6,155.6,62.0,92.0], o:[["a",30,176,1,250]], mv:[["bellwin",136,20,62,86,"","still"],["bell",151,33,32,38,"BELLS","swing"],["pipes",-34,20,84,140,"ORGAN","shake"]], cough:0 },
+    meditation_retreat:{ head:[121.7,145.8,66.6,87.0], o:[["a",206,172,1,250],["b",24,172,1,250]], mv:[["bell",181,18,50,59,"BELLS","swing"]], cough:0 },
+    babys_nap:{ head:[141.9,176.3,74.6,91.0], o:[["a",28,176,1,250]], mid:[142,258,140,160], win:[172,100,74,88], bus:[2,.8], mv:[["napwin",161,91,96,112,"","still"],["mobile",158,-14,100,96,"","still"],["napbaby",174,234,76,50,"BABY","bob"]], cough:0 }
+  };
+  // what each call puts between them: a thing that is held out and taken, or something their hands do together
+  const DO={ call_book:["hymn","give"], call_shake:["","shake"], call_tissues:["tissues","give"], call_pen:["pen","give"], call_cup:["cup","give"], call_menu:["menu","give"], call_glass:["glass","clink"], call_hands:["","hands"],
+    call_mic:["mic","give"], call_headphones:["phones","give"], call_camera:["","wave"], call_pose:["","pose"], call_palms:["","palms"], call_toes:["","low"], call_rings:["rings","give"], call_bouquet:["bouquet","give"],
+    call_book_library:["book","give"], call_page:["page","give"], call_stamp:["stamp","give"], call_button:["","fix"], call_rail:["","rail"], call_door:["","door"], call_clap:["","clap"], call_program:["program","give"], call_wave:["","wave"],
+    call_fold:["","fold"], call_rosary:["rosary","give"], call_grille:["","grille"], call_bowl:["bowl","give"], call_mudra:["","pose"], call_candle:["candle","give"], call_cradle:["","cradle"], call_bottle:["bottle","give"], call_mobile:["","mobile"] };
+  // where the two palms go: hers while it is asked, his and hers while it is held
+  const HANDS={ give:[[217,232],[206,236],[250,242]], clink:[[244,226],[212,228],[247,227]], shake:[[215,234],[209,236],[215,234]], hands:[[216,238],[210,240],[216,238]], wave:[[222,160],[196,112],[222,160]],
+    pose:[[234,186],[186,190],[234,186]], palms:[[222,206],[200,206],[220,206]], low:[[232,296],[190,292],[232,296]], clap:[[262,214],[184,212],[262,214]], fold:[[262,226],[180,212],[260,220]], fix:[[230,206],[206,206],[236,214]], rail:[[238,262],[184,262],[238,262]], grille:[[238,160],[192,160],[238,160]], door:[[222,196],[186,172],[222,196]], cradle:[[246,270],[176,270],[246,270]], mobile:[[220,146],[192,112],[220,146]] };
+  const sideArt=n=>art("assets/side/"+n+".webp"), sideOf=id=>SIDE[id]||SIDE.funeral, sideName=id=>SIDE[id]?id:"funeral", el$=id=>$(id);
+  function sideFiles(id){ const d=sideOf(id), n=sideName(id), o=["room-"+n,n+"-body",n+"-polite",n+"-appalled",n+"-u",n+"-f",n+"-t"];
+    (d.o||[]).forEach(x=>o.push(n+"-"+x[0]+"0",n+"-"+x[0]+"1")); if(d.front) o.push(n+"-front"); if(d.mid) o.push(n+"-mid"); if(d.near) o.push(n+"-near"); (d.mv||[]).forEach(m=>o.push(m[0])); if(d.win) o.push("bus","van","train");
+    (CALLS[SCENE_ART.findIndex(a=>a.id===id)]||[]).forEach(c=>{ const t=DO[c[1]]; if(t&&t[0]) o.push("it-"+t[0]); }); return o.map(sideArt); }
+  const heroEl=$("thHero"), pupEl=$("thPup"), awayEl=$("thAway"), slipEl=$("thSlip"), wavesEl=$("thWaves"), waveEls=Array.from($("thWaves").children), awayT=$("thAwayT"), thFx=$("thFx"), worldEl=$("svWorld"),
+        needleEl=$("thNeedle"), cbBar=$("cbBar"), cbRos=$("cbRos"), cpSign=$("cpSign"), sweatEl=pupEl.querySelector(".th-sweat"), flushEl=pupEl.querySelector(".th-flush"), P={};
+  ["Room","Win","Back","Others","Front","ShA","ShB","FU","FF","It","It2","It3","Body","Head","HeadB","Mid","Near","NU","NF","NT","HF","HT","Cough","Dim"].forEach(k=>P[k]=$("sv"+k));
+  const V={ pose:0, poseAt:-9, ventAt:-9, ventBig:0, caughtAt:-9, limeUntil:0, flipAt:null, unflipAt:0, cards:[], mv:[], puffs:[], rosUntil:0, signKey:"", over:false, d:SIDE.funeral, lt:0,
+    call:null, call2:null, own:0, own2:0, itk:0, itk2:0, near:[286,246], far:[282,252], him:[150,285], out:0, backAt:-9 };
+  pupEl.insertAdjacentHTML("afterbegin", HERO_POSES.map((u,i)=>'<img alt="" class="q0 p'+(i+1)+'" src="'+u+'"><img alt="" class="q1 p'+(i+1)+'" src="'+sideArt("him-"+(i+1)+"c")+'">').join(""));
+  P.HF.src=sideArt("arm-g"); P.HT.src=sideArt("thumb-g"); P.ShA.src=P.ShB.src=sideArt("shadow");
+  // upright, the floor runs on under the middle pair of spots: --apron is how much
+  function svFit(){ const w=stageEl.clientWidth, h0=stageEl.clientHeight; if(!w||!h0) return; const flat=w>h0*1.3, ap=flat||h0<330||$("hud").classList.contains("hud-over")?0:$("handL").offsetHeight, h=h0-ap;
+    worldEl.style.setProperty("--apron",ap+"px"); stageEl.style.setProperty("--k",(flat?(h-22)/440:Math.max(w/(h<330?590:480), Math.min(w/412, h/(h<330?486:462)), ap?h/618:0)).toFixed(4)); }
+  // each row of the floor below the picture is a row above its edge, spread out from the vanishing point, so the boards run on straight
+  function drawApron(){ const im=P.Room, g=$("svApron").getContext("2d"), W=im.naturalWidth, H=im.naturalHeight; if(!W||!H) return; const vy=H*.742, u=W/1200; g.clearRect(0,0,1200,260);
+    for(let y=0;y<260;y++){ const sy=H-2-y*.4*u, f=(sy-vy)/(H+y*u-vy); g.drawImage(im,W/2*(1-f),sy,W*f,1,0,y,1200,1.5); } }
+  P.Room.addEventListener("load",drawApron);
+  // the title stands in the same world; the poster takes what wall there is above the pew
+  const ttW=$("ttWorld"), ttS=ttW.parentNode;
+  function ttFit(){ const w=ttS.clientWidth, h=ttS.clientHeight; if(!w||!h) return; const k=Math.max(w/480, Math.min(w/412, h/462), h/600), top=440-h/k, pw=Math.min(232,Math.max(110,(150-top-14)/1.07)), set=(n,v)=>ttW.style.setProperty(n,v);
+    set("--k",k.toFixed(4)); set("--pw",pw.toFixed(0)+"px"); set("--pt",Math.max(top+14,Math.min(-138,118-pw*1.07)).toFixed(0)+"px"); set("--pr",Math.min(404,206+w/k/2-12).toFixed(0)+"px"); }
+  [["ttRoom","room-funeral"],["ttFront","funeral-front"],["ttA","funeral-a0"],["ttA1","funeral-a1"],["ttB","funeral-b0"],["ttB1","funeral-b1"],["ttSh","shadow"]].forEach(p=>showArt($(p[0]),sideArt(p[1])));
+  if(window.ResizeObserver) new ResizeObserver(ttFit).observe(ttS); window.addEventListener("resize",ttFit); ttFit(); setTimeout(()=>preloadScene(0),600);   // the first room is in before anybody asks for it
+  if(window.ResizeObserver) new ResizeObserver(svFit).observe(stageEl); window.addEventListener("resize",svFit); svFit();
+  function thPose(k){ if(k===V.pose) return; V.pose=k; V.poseAt=S?S.time:0; pupEl.dataset.pose=k; const m="url("+HERO_POSES[k-1]+")";
+    flushEl.style.webkitMaskImage=m; flushEl.style.maskImage=m;
+    pupEl.style.setProperty("--hx",HERO_HEAD[k-1][0]+"%"); pupEl.style.setProperty("--hy",HERO_HEAD[k-1][1]+"%"); }
+  thPose(1);
+  const pic=(el,u)=>{ el.style.display=u?"":"none"; if(u) showArt(el,u); };
+  // put a piece down: its pivot (px,py) lands on (x,y) in the room, turned by r degrees
+  function put(el,x,y,px,py,r,sx,sy){ el.style.transformOrigin=px+"px "+py+"px"; el.style.transform="translate("+(x-px).toFixed(2)+"px,"+(y-py).toFixed(2)+"px) rotate("+r.toFixed(2)+"deg)"+(sx!==undefined?" scale("+sx.toFixed(3)+","+(sy===undefined?sx:sy).toFixed(3)+")":""); }
+  // a room is swapped whole: until every picture of the next one is in, the last room stays. If one cannot be had, the room comes
+  // without its partner, who walks in whole when the picture does: never a body without its head, never the last one's sleeve
+  function thSetScene(i){ const a=SCENE_ART[i]; if(!a) return; V.want=i; const all=sideFiles(a.id), get=()=>Promise.all(all.map(loadArt)), late=(ims,n)=>{ if(V.want!==i) return; const miss=ims.some(im=>!im); worldEl.classList.toggle("sv-late",miss);
+      if(V.id!==a.id||!miss) thScene(i); if(miss&&n<20) setTimeout(()=>get().then(m=>late(m,n+1)),3000); };
+    if(all.every(u=>artIn[u])){ worldEl.classList.remove("sv-late"); thScene(i); return; }
+    if(!V.id){ worldEl.classList.add("sv-late"); thScene(i); }   // the very first room: its wall first, its people when they are whole
+    get().then(ims=>late(ims,0)); }
+  function thScene(i){ const a=SCENE_ART[i], d=sideOf(a.id), n=sideName(a.id); V.d=d; V.id=a.id;
+    showArt(P.Room,sideArt("room-"+n)); pic(P.Front,d.front?sideArt(n+"-front"):""); pic(P.Body,sideArt(n+"-body")); showArt(P.Head,sideArt(n+"-polite")); showArt(P.HeadB,sideArt(n+"-appalled"));
+    [["FU","u"],["NU","u"],["FF","f"],["NF","f"],["NT","t"]].forEach(p=>showArt(P[p[0]],sideArt(n+"-"+p[1])));
+    [["Mid","mid"],["Near","near"]].forEach(p=>{ const m=d[p[1]], el=P[p[0]]; pic(el,m?sideArt(n+"-"+p[1]):""); if(m){ el.style.left=m[0]+"px"; el.style.top=m[1]+"px"; el.style.width=m[2]+"px"; el.style.height=m[3]+"px"; } });
+    P.Head.style.width=P.HeadB.style.width=d.head[0]+"px"; P.Head.style.height=P.HeadB.style.height=d.head[1]+"px";
+    P.Others.innerHTML=""; V.cards=(d.o||[]).map(o=>{ const el=document.createElement("div"); el.innerHTML='<img class="sv-ot" alt=""><img class="sv-ot" alt="" style="display:none">'; const f=el.children[0], b=el.children[1]; showArt(f,sideArt(n+"-"+o[0]+"0")); showArt(b,sideArt(n+"-"+o[0]+"1"));
+      P.Others.appendChild(el); const h=o[4]||130; if(o[4]) f.style.height=b.style.height=h+"px"; return { f, b, x:o[1], y:o[2], s:o[3]||1, h }; });
+    [P.Head,P.HeadB].forEach(e=>P.Body.parentNode.insertBefore(e, d.over?P.Body.nextSibling:P.Body));   // a collar covers the neck; a beard or a veil hangs over it
+    P.Win.innerHTML=""; P.Back.innerHTML=""; const w=d.win; if(w) P.Win.style.cssText="left:"+w[0]+"px;top:"+w[1]+"px;width:"+w[2]+"px;height:"+w[3]+"px;border-radius:"+(w[4]||0);
+    V.mv=(d.mv||[]).map(m=>{ const el=document.createElement("img"); el.alt=""; el.className="sv-mv"; el.style.width=m[3]+"px"; el.style.height=m[4]+"px"; showArt(el,sideArt(m[0])); put(el,m[1],m[2],0,0,0); P.Back.appendChild(el); return { el, x:m[1], y:m[2], w:m[3], h:m[4], by:m[5], how:m[6], drop:m[7]||0 }; });
+    V.bus=null; if(w){ const el=document.createElement("img"); el.alt=""; el.className="sv-mv"; el.style.display="none"; P.Win.appendChild(el); V.bus=el; }
+    V.flipAt=null; V.unflipAt=0; V.call=V.call2=null; V.own=V.own2=0; V.itk=V.itk2=0; V.out=0; V.near=[286,246]; V.far=[282,252]; if(S){ if(S.time<V.limeUntil) V.flipAt=V.cards.map(()=>S.time-1); thRender(); } }
+  function thReset(){ V.ventAt=-9; V.caughtAt=-9; V.limeUntil=0; V.flipAt=null; V.unflipAt=0; V.rosUntil=0; V.over=false; V.poseAt=-9; V.call=V.call2=null; V.own=V.own2=0; V.itk=V.itk2=0; V.out=0; V.lt=0; V.backAt=-9;
+    V.puffs.forEach(p=>p.el.remove()); V.puffs=[]; cbRos.classList.remove("on"); cpSign.classList.remove("on"); hud.classList.remove("hud-over"); }
+  // away with it: the toot is sized by what was let go; he hops, lands, settles; dust off the floor
+  function thVent(big,perfect){ V.ventAt=S.time; V.ventBig=Math.max(0.15,Math.min(1,big)); toot(V.ventBig,false);
+    awayT.textContent=perfect?"Perfectly timed":"Away with it";
+    if(reduceMotion) return;
+    const n=3+Math.round(V.ventBig*3); for(let i=0;i<n;i++){ const el=document.createElement("i"); el.className="th-puff"; thFx.appendChild(el);
+      const side=i%2?0.6:-1; V.puffs.push({el, t0:S.time+i*0.03, dx:side*(5+i*3.2+V.ventBig*5), dy:2.5+((i*7)%5)*1.3, r:side*(18+i*9), s:0.55+V.ventBig*0.5}); } }
+  // heard: one held beat on his worst face, then the partner's face, then the others turn to him one, two, three, each with a clack
+  function thCaught(){ if(!S) return; V.caughtAt=S.time; V.limeUntil=S.turnedUntil||S.time+2.5; V.unflipAt=V.limeUntil;
+    V.flipAt=V.cards.map((c,i)=>S.time+0.37+i*0.17); for(let i=0;i<Math.max(3,V.cards.length+1);i++) clack(0.3+i*0.17); }
+  function thGlance(){ if(!S||!V.cards.length) return; V.flipAt=V.cards.map((c,i)=>i===0?S.time:1e9); V.unflipAt=S.turnedUntil||S.time+0.9; clack(0.1); }
+  function thCover(key,c){ V.signKey=key; cpSign.innerHTML=ic(c.ico)+"<b>"+c.label+"</b>"; }
+  function thOver(heard){ V.over=true; hud.classList.add("hud-over");
+    $("overScreen").style.setProperty("--over-top", Math.round(stageEl.getBoundingClientRect().bottom-app.getBoundingClientRect().top)+"px");
+    introScreen.classList.add("hidden"); svFit();
+    if(heard){ V.caughtAt=S.time-9; V.limeUntil=1e9; V.unflipAt=1e9; V.flipAt=V.cards.map(()=>-9); }
+    thRender(); }
+  // an arm of two pieces: shoulder, palm and the two lengths give the elbow (always the lower of the two)
+  function bend(sx,sy,tx,ty,a,b){ let dx=tx-sx, dy=ty-sy, d=Math.hypot(dx,dy)||1; const m=a+b-0.5; if(d>m){ dx*=m/d; dy*=m/d; d=m; } if(d<Math.abs(a-b)+1){ const q=(Math.abs(a-b)+1)/d; dx*=q; dy*=q; d*=q; }
+    const base=Math.atan2(dy,dx), k=Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d)))), e1=[sx+a*Math.cos(base+k),sy+a*Math.sin(base+k)], e2=[sx+a*Math.cos(base-k),sy+a*Math.sin(base-k)], e=e1[1]>e2[1]?e1:e2;
+    return { ex:e[0], ey:e[1], a1:Math.atan2(e[1]-sy,e[0]-sx)*57.2958, a2:Math.atan2(sy+dy-e[1],sx+dx-e[0])*57.2958, px:sx+dx, py:sy+dy }; }
+  const HE=[[156.5,211],[165,176],[150,179],[158,211]];   // his elbow in each of the four drawings: the forearm is the piece that turns
+  function thHands(t,dt,shocked,T,R){
+    // which call is being played out between them (the held one first), and which is a second one waiting
+    const list=S.inIntro||V.over?[]:S.calls.filter(c=>DO[c.icon]), live=c=>c.phase==="wait"||c.phase==="hold";
+    let c=V.call&&list.indexOf(V.call)>=0?V.call:null; if(!c||(!live(c)&&list.some(live)&&t>V.doneAt+0.4)) c=list.find(k=>k.phase==="hold"&&k!==V.call2)||list.filter(live).pop()||c||null;
+    if(c!==V.call){ V.call=c; V.own=0; V.itk=0; V.phase=""; }
+    if(c&&c.phase!==V.phase){ V.phase=c.phase; V.phAt=t; if(!live(c)) V.doneAt=t; if(c.phase==="miss") V.own=0; if(c.phase==="done") V.backAt=-9; }
+    let c2=V.call2&&list.indexOf(V.call2)>=0&&live(V.call2)&&V.call2!==c?V.call2:null; if(!c2) c2=list.find(k=>k!==c&&live(k)&&DO[k.icon][0])||null; if(c2!==V.call2){ V.call2=c2; V.own2=0; V.itk2=0; }
+    const m=c?DO[c.icon]:null, H=m?(V.d.hands&&V.d.hands[m[1]])||HANDS[m[1]]||HANDS.fix:null, thing=m&&m[0]; let near=[286,246], far=[280,252], him=null, look=0;
+    if(m){ const beat=reduceMotion?0:Math.sin(t*15);
+      if(c.phase==="wait"){ near=H[0].slice(); if(!reduceMotion) near[1]+=Math.sin(t*5)*1.6; if(m[1]==="wave"&&!reduceMotion) near[0]+=Math.sin(t*9)*9; if(m[1]==="clap") near[0]+=beat*7; }
+      else if(c.phase==="hold"){
+        if(thing&&m[1]==="give"&&!V.own){ near=H[0].slice(); him=[H[0][0]-4,H[0][1]+2]; if(Math.hypot(V.him[0]-V.near[0],V.him[1]-V.near[1])<13||t-V.phAt>0.3) V.own=1; }
+        else { him=H[1].slice(); near=H[2].slice(); if(m[1]==="shake"){ him[1]+=beat*7; near[1]+=beat*7; } if(m[1]==="wave"){ him[0]+=beat*8; near[0]-=beat*8; } if(m[1]==="clap"){ him[0]+=beat*7; near[0]+=beat*7; } } }
+      else if(c.phase==="done"){ if(V.own){ him=[H[0][0]-4,H[0][1]+2]; near=H[0].slice(); if(Math.hypot(V.him[0]-V.near[0],V.him[1]-V.near[1])<13||t-V.phAt>0.3){ V.own=0; V.backAt=t; } } else if(m[1]!=="give"&&t-V.phAt<0.12){ him=H[1].slice(); near=H[2].slice(); } }
+      else { near=H[0].slice(); near[1]+=6; look=1; }
+      if(m[1]==="clap") far=[near[0]-16,near[1]]; if(m[1]==="fold"||m[1]==="palms") far=[near[0]+3,near[1]+2]; }
+    if(c2){ const w=c2.phase==="hold"; if(w&&!V.own2){ him=him||[H?H[1][0]:190,240]; if(t-c2.ht>0.18||!c2.ht) V.own2=1; } far=V.own2?[262,250]:[238,266]; if(V.own2&&!him) him=[187,238]; }
+    if(shocked){ near=[274,186]; far=[276,216]; him=null; look=0; }
+    const e=reduceMotion?1:1-Math.exp(-dt*17), go=(p,q)=>{ p[0]+=(q[0]-p[0])*e; p[1]+=(q[1]-p[1])*e; };
+    go(V.near,near); go(V.far,far); V.look=(V.look||0)+(look-(V.look||0))*e;
+    // his arm: the drawn one hangs until a hand is wanted, then the cut one goes out from the same shoulder
+    const el=T(HE[V.pose-1]), rest=[el[0]+13,el[1]+74]; if(V.out<0.02&&!him){ V.him=rest; } go(V.him,him||rest); V.out=him?1:(V.out>0&&Math.hypot(V.him[0]-rest[0],V.him[1]-rest[1])>5&&!reduceMotion)?V.out*(1-e*0.4):0;
+    const reach=V.out>=0.02; pupEl.classList.toggle("reach",reach); P.HF.style.display=reach?"":"none";
+    let hp=null; if(reach){ const dx=V.him[0]-el[0], dy=V.him[1]-el[1], len=Math.hypot(dx,dy)||1, k=Math.max(0.84,Math.min(1.1,len/76.9)); hp={ px:el[0]+dx/len*76.9*k, py:el[1]+dy/len*76.9*k }; put(P.HF,el[0],el[1],15.56,17.29,Math.atan2(dy,dx)*57.2958-73,k); }
+    // hers: the pieces point to the left with the palm up
+    const s1=R([326,190]), s2=R([284,190]), n=bend(s1[0],s1[1],V.near[0],V.near[1],54,62), f=bend(s2[0],s2[1],V.far[0],V.far[1],54,62);
+    put(P.NU,s1[0],s1[1],80,26,n.a1-180); put(P.NF,n.ex,n.ey,88,29,n.a2-180); put(P.NT,n.ex,n.ey,88,29,n.a2-180); put(P.FU,s2[0],s2[1],80,26,f.a1-180); put(P.FF,f.ex,f.ey,88,29,f.a2-180);
+    // the things themselves, in whoever's hand they are
+    const give=thing&&!shocked, k1=give&&(live(c)||t-V.phAt<(c.phase==="miss"?0.75:0.45))?1:0; V.itk+=(k1-V.itk)*(reduceMotion?1:1-Math.exp(-dt*(k1?26:14)));
+    const it=P.It; if(V.itk<0.04||!thing) it.style.display="none"; else { it.style.display=""; showArt(it,sideArt("it-"+thing)); const at=V.own&&hp?[hp.px+5,hp.py-6]:[n.px-2,n.py]; put(it,at[0],at[1],32,50,(c.phase==="miss"?-9:0)+(V.own?4:-4),V.itk); }
+    // two glasses meet: his own is in his hand for as long as the pad is held
+    const gl=give&&m[1]==="clink"&&hp&&(c.phase==="hold"||t-V.phAt<0.12&&c.phase==="done"); P.It3.style.display=gl?"":"none"; if(gl){ showArt(P.It3,sideArt("it-"+thing)); put(P.It3,hp.px+2,hp.py-1,32,50,9,-1,1); }
+    // his thumb closes over whatever he has hold of: the same arm, its thumb alone, in front of the thing
+    const hold=reach&&((V.own&&give&&V.itk>0.04)||gl); P.HT.style.display=hold?"":"none"; if(hold) P.HT.style.transform=P.HF.style.transform, P.HT.style.transformOrigin=P.HF.style.transformOrigin;
+    P.NT.style.display=(give&&!V.own&&V.itk>0.04)?"":"none";
+    const t2=c2&&DO[c2.icon][0]; V.itk2+=((t2&&!shocked?0.92:0)-V.itk2)*(reduceMotion?1:1-Math.exp(-dt*22)); if(V.itk2<0.04||!t2) P.It2.style.display="none"; else { P.It2.style.display=""; showArt(P.It2,sideArt("it-"+t2)); const at=V.own2&&hp?[hp.px-10,hp.py-12]:[f.px-2,f.py]; put(P.It2,at[0],at[1],32,50,V.own2?-10:-4,V.itk2); }
+  }
+  function thRender(){ if(!S) return;
+    const t=S.time, dt=Math.max(0,Math.min(0.1,t-V.lt)), p=Math.min(1,S.pressure/100), tier=face.dataset.tier, since=t-V.caughtAt, held=since>=0&&since<0.2, over=V.over, live=!S.inIntro&&!over; V.lt=t;
+    thPose(over?(V.limeUntil>t?3:4):tier==="relief"?4:(tier==="blowout"||held||(since>=0&&since<1.0))?3:(since>=0&&t<V.limeUntil)?2:(t-V.ventAt>=0.3&&t-V.ventAt<1.7)?4:p<0.28?1:p<0.6?2:3);
+    let x=0,y=0,rot=0,sx=1,sy=1;
+    if(!reduceMotion){
+      const q=p*p;
+      if(!held&&tier!=="relief"&&!over){ x+=Math.sin(t*83)*q*1.5+Math.sin(t*131)*q*0.7; rot+=Math.sin(t*61)*q*1.0+Math.sin(t*1.7)*(0.5+p*0.9); if(p>0.6) y-=Math.abs(Math.sin(t*10.5))*(p-0.6)*5.5; }
+      const pop=t-V.poseAt; if(pop>=0&&pop<0.14){ const k=1-pop/0.14; sy*=1-0.05*k; sx*=1+0.04*k; }
+      const v=t-V.ventAt; if(v>=0&&v<1.2){ const big=0.55+V.ventBig*0.9;
+        if(v<0.07){ const k=v/0.07; sy*=1-0.09*k; sx*=1+0.06*k; }
+        else if(v<0.36){ const k=Math.sin((v-0.07)/0.29*Math.PI); y-=k*5.6*big; sy*=1+0.06*k; sx*=1-0.04*k; rot-=3*k; }
+        else if(v<0.52){ const k=Math.sin((v-0.36)/0.16*Math.PI); sy*=1-0.10*k; sx*=1+0.07*k; }
+        else { const k=v-0.52, d=Math.exp(-k*6); sy*=1+0.035*d*Math.sin(k*30); rot+=1.7*d*Math.sin(k*21); } }
+      if(since>=0&&since<2.6&&!over){ if(held){ sy*=1.05; sx*=1.03; } else { const k=Math.min(1,(since-0.2)/0.22); sy*=1-0.075*k; rot+=Math.sin(t*44)*0.6*Math.max(0,1-(since-0.2)/1.1); } }
+    }
+    if(over&&V.limeUntil>t){ sy*=0.925; }
+    pupEl.style.transform="translate("+x.toFixed(2)+"%,"+y.toFixed(2)+"%) rotate("+rot.toFixed(2)+"deg) scale("+sx.toFixed(3)+","+sy.toFixed(3)+")";
+    const cr=Math.cos(rot/57.2958), sr=Math.sin(rot/57.2958), T=q=>{ const a=(q[0]-108)*sx, b=(q[1]-416)*sy; return [108+x*1.9+a*cr-b*sr, 416+y*3.8+a*sr+b*cr]; };
+    pupEl.style.setProperty("--flush",(V.pose>=3||over)?"0":Math.min(1,Math.max(0,(p-0.18)/0.5)).toFixed(2));
+    const wet=p>0.3&&V.pose<4&&!over; sweatEl.style.opacity=wet?"1":"0";
+    if(wet){ const k=reduceMotion?0.3:(t*0.5)%1; sweatEl.style.transform="translateY("+(k*190).toFixed(0)+"%) scale("+(0.75+0.4*k).toFixed(2)+")"; }
+    const air=1-Math.min(0.35,Math.max(0,-y)*0.05); put(P.ShA,V.pose===2?112:V.pose===3?92:108,418,100,20,0,(V.pose===3?0.5:V.pose===2?0.62:0.84)*air,0.8*air);
+    // THE PARTNER: polite until he is heard; then the face, the lean back and a hand to the chest
+    const shocked=since>=0.2&&t<V.limeUntil, k=!shocked?0:reduceMotion?1:Math.min(1,(since-0.2)/0.16), over1=shocked&&!reduceMotion?Math.exp(-(since-0.2)*5)*Math.sin((since-0.2)*22):0;
+    const lean=k*5.5+over1*3+(reduceMotion?0:Math.sin(t*1.3)*0.35), step=k*9, lr=lean/57.2958, cl=Math.cos(lr), sl=Math.sin(lr), bx=V.d.bx||0, R=q=>{ const a=q[0]+bx-308, b=q[1]-416; return [308+step+a*cl-b*sl, 416+a*sl+b*cl]; };
+    put(P.Body,308+step+bx,416,120,416,lean); put(P.ShB,302+step+bx,420,100,20,0,V.d.shw||0.86,0.86);
+    const neck=R([302,V.d.ny||166]), nod=reduceMotion?0:Math.sin(t*2.1)*0.8, hr=lean*0.7+nod-(V.look||0)*9+(shocked?3:0);
+    P.Head.style.display=shocked?"none":""; P.HeadB.style.display=shocked?"":"none"; put(shocked?P.HeadB:P.Head,neck[0]-(V.look||0)*2,neck[1]-(shocked&&!reduceMotion?Math.max(0,over1)*5:0),V.d.head[2],V.d.head[3],hr);
+    thHands(t,dt,shocked,T,R);
+    // the noise: what makes it in the room moves, and its rings come from there; a small label names it in a free corner
+    const pre=live&&!S.cover&&S.nextCover-t<0.45&&S.nextCover-t>-0.05, noise=live&&S.cover, key=noise?S.coverType:"", d=V.d; let src=null;
+    V.mv.forEach(m=>{ const on=m.by.split(" ").indexOf(key)>=0, w=on&&!reduceMotion?1:0, e=t-S.coverStart; if(on) src=[m.x+m.w/2,m.y+m.h*0.55];
+      if(m.how==="swing") put(m.el,m.x+m.w/2,m.y,m.w/2,0,w*Math.sin(e*9)*27+(on&&reduceMotion?14:pre?-8:0));
+      else if(m.how==="shake") put(m.el,m.x+Math.sin(t*70)*w*1.8,m.y+Math.sin(t*93)*w*1.4,0,0,0);
+      else if(m.how==="bob") put(m.el,m.x+m.w/2,m.y+m.h,m.w/2,m.h,w*Math.sin(e*14)*4,1,1+w*Math.abs(Math.sin(e*14))*0.05);
+      else if(m.how==="fall"){ const f=on?(reduceMotion?1:Math.min(1,e/0.32)):0; put(m.el,m.x+m.w/2+f*6,m.y+m.h+f*f*(m.drop||0),m.w/2,m.h,f*24+w*Math.exp(-Math.max(0,e-0.32)*6)*Math.sin(e*40)*7); }
+      else if(m.how==="lamp"){ put(m.el,m.x,m.y,0,0,0); m.el.style.opacity=on?(reduceMotion?1:0.55+0.45*Math.abs(Math.sin(e*8))).toFixed(2):"0"; } });
+    if(V.bus&&d.win){ const f={BUS:"bus",SIREN:"van",TRAIN:"train"}[key], w=d.win; V.bus.style.display=f?"":"none"; if(f){ showArt(V.bus,sideArt(f)); const bw=(d.bus||[0,1])[1]*150, fr=Math.max(0,Math.min(1,(t-S.coverStart)/Math.max(0.01,S.coverUntil-S.coverStart))); V.bus.style.width=bw+"px"; V.bus.style.height=bw/2+"px";
+        const bxx=reduceMotion?(w[2]-bw)/2:w[2]-(w[2]+bw)*((fr*2.2)%1), by=w[3]-bw/2-((d.bus||[0,0])[0]); V.bus.style.transform="translate("+bxx.toFixed(1)+"px,"+(by+(reduceMotion?0:Math.sin(t*30)*0.8)).toFixed(1)+"px)"; src=[w[0]+w[2]/2,w[1]+w[3]*0.6]; } }
+    const coughs=key==="COUGH"||key==="SNEEZE"||key==="BABY"&&d.babyO!==undefined, ci=coughs?(key==="BABY"?d.babyO:d.cough||0):-1, clapAll=key==="APPLAUSE"&&!src;
+    // the others: they mind the scene; when he is heard their heads come round to him; a cough or applause comes from them
+    V.cards.forEach((c,i)=>{ let a=0; const f=V.flipAt?V.flipAt[i]:1e9; if(t>=f){ a=reduceMotion?1:Math.min(1,(t-f)/0.16); if(t>=V.unflipAt){ a=reduceMotion?0:1-Math.min(1,(t-V.unflipAt)/0.2); if(a<=0) V.flipAt[i]=1e9; } }
+      const cough=i===ci||clapAll, turned=a>=0.5||(i===ci&&!clapAll), e=t-S.coverStart, hack=cough&&!reduceMotion?Math.max(0,Math.sin(e*(clapAll?16+i*2:11))):0, sq=1-0.3*Math.sin(a*Math.PI);
+      const el=turned?c.b:c.f; c.f.style.display=turned?"none":""; c.b.style.display=turned?"":"none"; const br=reduceMotion?0:Math.sin(t*1.6+i*2)*0.5; put(el,c.x,c.y+c.h-70-Math.sin(a*Math.PI)*5-hack*4+br,55,c.h,hack*(clapAll?2:5)*(c.x<200?1:-1),sq*c.s,(1+(turned&&a>0&&a<1?0.03:0))*c.s);
+      if(i===ci) src=[c.x,c.y-34]; if(clapAll&&i===0) src=[c.x,c.y-20]; });
+    P.Cough.style.display=ci>=0?"":"none"; if(ci>=0&&V.cards[ci]){ const c=V.cards[ci], h=reduceMotion?1:0.8+0.45*Math.max(0,Math.sin((t-S.coverStart)*11)); put(P.Cough,c.x+(c.x<200?20:-20),c.y-18,22,22,0,h); }
+    stageEl.classList.toggle("th-pre",!!pre); stageEl.classList.toggle("th-cover",!!noise);
+    P.Dim.style.display=shocked&&!over?"block":"none"; if(shocked) P.Dim.style.background="rgba(36,24,44,"+(0.0).toFixed(2)+")";
+    wavesEl.classList.toggle("on",!!(noise&&src)); if(noise&&src){ wavesEl.style.transform="translate("+src[0].toFixed(1)+"px,"+src[1].toFixed(1)+"px)";
+      waveEls.forEach((el,i)=>{ const q=reduceMotion?0.2+i*0.25:((t*1.25+i/3)%1), s=0.3+q*1.15; el.style.transform="scale("+s.toFixed(3)+")"; el.style.opacity=(Math.min(1,(1-q)*1.25)*0.85).toFixed(2); }); }
+    cpSign.classList.toggle("on",!!noise); if(noise){ const e=t-S.coverStart, left=S.coverUntil-t, q=reduceMotion?1:Math.min(1,e/0.16)*Math.min(1,Math.max(0,left/0.14)); cpSign.style.transform="scale("+(q*(reduceMotion?1:1+0.12*Math.max(0,Math.sin(Math.min(1,e/0.3)*Math.PI)))).toFixed(3)+") rotate(-2deg)"; }
+    // the placard: how long the noise lasts (amber through the Perfect window)
+    if(S.cover){ const fr=Math.max(0,Math.min(1,(S.coverUntil-t)/Math.max(0.01,S.coverUntil-S.coverStart)));
+      cbBar.style.transform="scaleX("+fr.toFixed(3)+")"; cbBar.classList.toggle("late",fr<=(1-CFG.perfectFrac)); }
+    cbRos.classList.remove("on");
+    slipEl.classList.toggle("on", live&&!S.cover&&!!(S.cGrace[0]||S.cGrace[1])&&t-V.caughtAt>1.2);
+    { const a=t-V.ventAt-0.34, onA=live&&a>=0&&a<1.9&&V.caughtAt<V.ventAt; awayEl.classList.toggle("on",onA);
+      if(onA&&!reduceMotion){ const sc=a<0.12?a/0.12*1.2:a<0.24?1.2-(a-0.12)/0.12*0.2:1; awayEl.style.transform="scale("+sc.toFixed(3)+") rotate("+(-3+Math.sin(a*5)*3).toFixed(1)+"deg)"; awayEl.style.opacity=(a>1.6?1-(a-1.6)/0.3:1).toFixed(2); }
+      else { awayEl.style.transform="rotate(-3deg)"; awayEl.style.opacity=""; } }
+    needleEl.style.transform="rotate("+(60+240*p).toFixed(1)+"deg)";
+    // the dust off the floor
+    for(let i=V.puffs.length-1;i>=0;i--){ const pf=V.puffs[i], q=(t-pf.t0)/0.7;
+      if(q>=1){ pf.el.remove(); V.puffs.splice(i,1); continue; } if(q<0){ pf.el.style.opacity="0"; continue; }
+      const e=1-(1-q)*(1-q); pf.el.style.opacity=(1-q*q).toFixed(2);
+      pf.el.style.transform="translate("+(pf.dx*e*4.12).toFixed(1)+"px,"+(-pf.dy*e*4.12).toFixed(1)+"px) rotate("+(pf.r*q).toFixed(0)+"deg) scale("+(pf.s*(0.5+0.8*e)).toFixed(2)+")"; }
+  }
+  // the title's two doors: the bill of modes and the dressing room; everything of the old menu is behind one of them
+  (function(){ const bp=$("billPanel"), rp=$("roomPanel"), bo=$("billOpen"), ro=$("roomOpen");
+    function show(p,on){ p.classList.toggle("hidden",!on); (p===bp?bo:ro).setAttribute("aria-expanded",on?"true":"false"); if(!on&&window.__ffReel) window.__ffReel.stop(); }
+    bo.addEventListener("click",()=>{ show(rp,false); show(bp,true); }); ro.addEventListener("click",()=>{ show(bp,false); show(rp,true); });
+    $("billClose").addEventListener("click",()=>show(bp,false)); $("roomClose").addEventListener("click",()=>show(rp,false));
+    window.__ffPanels=()=>{ show(bp,false); show(rp,false); }; })();
+  function thBillNow(){ const el=$("billNow"); if(el) el.textContent=(MODE_NAMES[chosenPlay]||chosenPlay)+(chosenPlay==="stage"?", "+(DIFF_NAMES[chosenMode]||chosenMode):""); }
+  // HIS EAR AND HIS PHONE: a reel that plays every sound once, each named, and a frame time line he can switch on
+  (function(){ const line=$("reelLine"), btn=$("reelBtn"), ftBtn=$("ftBtn"); let on=false, i=0, tm=0, ftOn=/[?&]ft=1/.test(location.search), ftEl=null, n=0, sum=0, worst=0, last=0, at=0;
+    const LIST=[["A small toot under cover",()=>toot(0.25,false)],["A big toot under cover",()=>toot(1,false)],["A parp heard by the room",()=>toot(0.6,true)],["A blowout",()=>toot(1.1,true)],
+      ["The squeak of a slipped cheek",squeak],["A witness card turns",()=>clack(0)],["The noise is coming",cueSfx],["A clean let go",chime],["A Perfect",perfectSfx],["A combo",()=>comboSfx(2)],
+      ["Cover: a rumble",()=>coverSfx("rumble")],["Cover: applause",()=>coverSfx("burstHi")],["Cover: a cough",()=>coverSfx("burstMid")],["Cover: bells",()=>coverSfx("bell")],
+      ["Cover: a siren",()=>coverSfx("siren")],["Cover: the organ",()=>coverSfx("organ")],["Cover: a baby",()=>coverSfx("cry")]];
+    function stop(){ on=false; clearTimeout(tm); btn.textContent="Sound reel"; }
+    function step(){ if(!on) return; const it=LIST[i]; if(!it){ stop(); line.textContent="That was every sound"; return; }
+      line.textContent=(i+1)+" of "+LIST.length+": "+it[0]; try{ it[1](); }catch(e){} i++; tm=setTimeout(step,1900); }
+    btn.addEventListener("click",()=>{ if(on){ stop(); line.textContent=""; return; } unlockAudio(); if(!soundOn){ line.textContent="Sound is off. Switch it on first"; return; } on=true; i=0; btn.textContent="Stop the reel"; step(); });
+    window.__ffReel={ stop:stop, list:LIST };
+    function ftShow(){ if(!ftEl){ ftEl=document.createElement("div"); ftEl.className="th-ft"; ftEl.setAttribute("aria-hidden","true"); app.appendChild(ftEl); } ftEl.style.display=ftOn?"block":"none"; ftBtn.setAttribute("aria-pressed",ftOn?"true":"false"); n=0; sum=0; worst=0; last=0; }
+    ftBtn.addEventListener("click",()=>{ ftOn=!ftOn; ftShow(); });
+    window.__ffFt=function(t){ if(!ftOn) return; if(!ftEl) ftShow(); if(last){ const d=t-last; n++; sum+=d; if(d>worst) worst=d; } last=t;
+      if(t-at>1000&&n){ ftEl.textContent=(sum/n).toFixed(1)+" ms a frame, worst "+worst.toFixed(0); at=t; n=0; sum=0; worst=0; } };
+    if(ftOn) ftShow(); })();
 
   // ==================================================================
   //  HEADLESS TEST HOOK (?fftest=1)
@@ -2358,6 +2929,8 @@
     window.FF_DEV={
       start:function(play,diff){ chosenPlay=play||"stage"; chosenMode=diff||"normal";
         begin(chosenMode,chosenPlay); if(raf){ cancelAnimationFrame(raf); raf=null; } return true; },
+      ready:function(){ return V.want!=null&&V.id===SCENE_ART[V.want].id&&Array.from(document.querySelectorAll("#stage img")).every(e=>!e.dataset.want||e.getAttribute("src")===e.dataset.want); },
+      scene:function(n){ if(!S) return; S.scene=n; S.sceneTime=CFG.sceneDur; S.calls=[]; S.cGrace=[0,0]; setSceneArt(sceneIdx(n)); preloadScene(sceneIdx(n)); sceneChip.textContent=SCENES[sceneIdx(n)].t; },
       startTut:function(){ startTutorial(); if(raf){ cancelAnimationFrame(raf); raf=null; } return true; },
       table:function(then){ openTable(then); return true; },
       lesson:function(){ return S&&S.tut?{ step:S.tut.step, line:tutBig.textContent, obj:tutObj.textContent, hint:tutHint.textContent, vented:S.tut.vented, perfect:S.tut.perfect, callsDone:S.tut.callsDone, squeaks:S.tut.squeaks, fidgets:S.tut.fidgets, strikes:S.strikes, zen:S.zenHits }:null; },
@@ -2368,23 +2941,23 @@
           sipping:S.sipping, scene:S.scene, leaks:S.leaks.length, cover:S.cover, coverType:S.coverType,
           coverSelf:S.coverSelf, strainL:S.strainL, strainR:S.strainR, pendingExpose:S.pendingExpose,
           breath:S.breath, breathHold:S.breathHold, wobble:S.wobble, breathLock:S.breathLock,
-          tutStep:S.tut?S.tut.step:-1, padL:S.padL, padR:S.padR, handL:S.handL, handR:S.handR, hand:S.hand.slice(),
+          tutStep:S.tut?S.tut.step:-1, padL:S.padL, padR:S.padR, on:S.on.slice(), seat:S.seat.slice(), open:S.open,
           armed:S.cArmed.slice(), vented:S.vented, coverLift:S.coverLift, backBy:S.backBy, fidgets:S.fidgets, calls:S.calls.length,
           nextCallAt:S.nextCallAt, nextCover:S.nextCover, coverUntil:S.coverUntil, zenHits:S.zenHits, rp:Object.assign({},S.rp) };
         o.nan=Object.keys(o).some(k=>typeof o[k]==="number"&&!isFinite(o[k])); return o; },
-      setPads:function(l,r){ if(S){ S.padL=!!l; S.padR=!!r; } },
-      setHands:function(l,r,a,b){ if(S){ S.hand=[!!l,!!r,!!a,!!b]; S.handL=S.hand[0]; S.handR=S.hand[1]; } },
+      setPads:function(l,r){ if(S){ S.on[S.seat[0]]=!!l; S.on[S.seat[1]]=!!r; seats(); } },
+      setHands:function(l,r,a,b){ if(S){ [l,r,a,b].forEach((v,i)=>S.on[i+2]=!!v); seats(); } },
       deck:function(){ return PADS.map(p=>({ id:p.el.id, down:p.el.classList.contains("down"), cls:p.el.className, text:p.el.textContent.trim() })); },
-      pointers:function(){ return [...ptrPad.entries()]; },
+      pointers:function(){ return [...fingers.entries()]; },
       setBreath:function(on){ if(S){ if(on) startBreath(); else endBreath(); } },
       setLean:function(l,r){ if(S){ S.leanL=!!l; S.leanR=!!r; } },
-      vent:function(){ if(S){ S.padL=false; S.padR=false; } }, cough:doCough, waft:doWaft,
+      vent:function(){ if(S){ S.on.fill(false); seats(); } }, cough:doCough, waft:doWaft,
       forceCall:function(side,k){ if(!S) return null; const list=CALLS[sceneIdx(S.scene)]||CALLS[0], it=list[(k||0)%list.length];
-        const c=newCall(side?1:0, callWaitDur(), it[0], it[1]); return c.words; },
-      calls:function(){ return S?S.calls.map(c=>({side:c.side, phase:c.phase, words:c.words, wait:+c.wait.toFixed(2), hold:+c.hold.toFixed(2), ht:+c.ht.toFixed(2), move:!!c.move, flash:c.flash})):[]; },
+        const c=newCall(side?3:2, callWaitDur(), it[0], it[1]); return c.words; },
+      calls:function(){ return S?S.calls.map(c=>({pad:c.pad, seat:c.seat, phase:c.phase, words:c.words, wait:+c.wait.toFixed(2), hold:+c.hold.toFixed(2), ht:+c.ht.toFixed(2), flash:c.flash})):[]; },
       CALLS:CALLS,
       sip:function(on){ if(on) sipStart(); else sipEnd(); },
-      forceCover:function(self){ if(S&&!S.cover) openCover(!!self); },
+      forceCover:function(self,key){ if(S&&!S.cover) openCover(!!self, key&&COVER_TYPES[key]?key:undefined); },
       forceLeak:function(){ if(S) spawnLeak(); },
       forceWhiff:function(){ if(S) startWhiff(); },
       forceStrike:function(){ if(S) addStrike(); },
@@ -2400,12 +2973,9 @@
       // touched 0.4 s after it lights and held until it lets go
       autoplay:function(sec){ const n=Math.round((sec||10)*60);
         for(let i=0;i<n;i++){ if(!S||(S.phase!=="playing"&&S.phase!=="tutorial")) break;
-          if(S.phase==="playing"&&!S.inIntro){
-            if(S.cover&&!S.vented){ S.padL=false; S.padR=false; }
-            else if(!S.cover||S.time-S.ventAt>0.4){ S.padL=true; S.padR=true; }
-            for(let k=0;k<2;k++){ const c=S.calls.find(o=>o.side===k&&(o.phase==="wait"||o.phase==="hold")), key=k?"handR":"handL";
-              S[key]=!!c&&(c.phase==="hold"||S.time-c.t0>0.4); }
-          }
+          if(S.phase==="playing"&&!S.inIntro){ const off=S.cover&&!S.vented, wait=S.cover&&S.time-S.ventAt<=0.4;
+            for(let p=0;p<6;p++){ const c=S.calls.find(q=>q.pad===p&&liveCall(q)), k=p%2;
+              S.on[p]=c?(c.phase==="hold"||S.time-c.t0>0.4):(S.seat[k]===p&&!off&&!wait&&S.open>=k); } }
           if(S.phase==="tutorial") tickTutorial(1/60); else tick(1/60); }
         return window.FF_DEV.state(); },
       earnTest:function(){ return window._sbCapEarn(3,"ff:test"); },
@@ -2419,6 +2989,6 @@
 <script>/* shared arcade exit (2026-07-28): 30 satellites had no way back to the
      portal at all — see arcade-exit.js */addEventListener('load',function(){if(window.SWS_IN_TWA)return;/* never in the Play app */var s=document.createElement('script');s.src='/arcade-exit.js?v=2';document.head.appendChild(s);});</script>
 <script>/* fleet feedback fab (2026-07-27) ; never in the Play app (the form sends to our server) */addEventListener('load',function(){if(window.SWS_IN_TWA)return;var s=document.createElement('script');s.src='/feedback.js?v=6';s.onload=function(){if(window.LW_Feedback)window.LW_Feedback.mountFab({game:'flatulence-fighter',surface:'satellite'});};document.head.appendChild(s);});</script>
-<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION */if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261208a').catch(function(){}); }catch(e){} }</script>
+<script>/* the offline shell (22 Nov 2026, the Play gates): sw.js; its ?v= moves with SHELL_VERSION */if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js?v=20261231a').catch(function(){}); }catch(e){} }</script>
 </body>
 </html>
