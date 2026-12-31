@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "whistlestop-shell-20261203a";
+const SHELL_VERSION = "whistlestop-shell-20261228b";
 const SFX_CACHE     = "whistlestop-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -23,7 +23,13 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  "./art/trains.webp?v=20261228b",
+  "./art/props.webp?v=20261228b",
+  "./art/signs.webp?v=20261228b",
+  "./art/wool.webp?v=20261228b",
+  "./art/boards.webp?v=20261228b",
+  "./art/zen-maru-gothic-700.woff2?v=20261228b"
 ];
 
 self.addEventListener("install", event => {

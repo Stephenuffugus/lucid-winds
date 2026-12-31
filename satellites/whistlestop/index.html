@@ -9,11 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="WHISTLESTOP">
-<link rel="manifest" href="./manifest.webmanifest?v=20261203a">
-<link rel="apple-touch-icon" href="./icon-192.png?v=20261203a">
-<link rel="icon" href="./icon-192.png?v=20261203a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261228b">
+<link rel="apple-touch-icon" href="./icon-192.png?v=20261228b">
+<link rel="icon" href="./icon-192.png?v=20261228b">
 <link rel="canonical" href="https://lucidwinds.com/satellites/whistlestop/">
 <style>
+/* Zen Maru Gothic, SIL Open Font License 1.1, cut to Latin */
+@font-face{font-family:"Zen Maru Gothic";src:url("art/zen-maru-gothic-700.woff2?v=20261228b") format("woff2");font-weight:400 900;font-display:swap}
 /*  WHISTLESTOP
     game id: whistlestop   a wooden train set on a sunlit rug
     ⛔ THE TRACK IS A GRAPH AND THE TRAIN IS AN ARC LENGTH. Nothing in the SIM
@@ -39,20 +41,24 @@
    docs/shots/p0-track-wide.png, not by any gate. */
 [hidden]{display:none!important}
 html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink);
-  font-family:ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  font-family:"Zen Maru Gothic",ui-rounded,"Trebuchet MS",sans-serif;
   overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #app{position:fixed;inset:0;overflow:hidden;background:var(--floor)}
 #board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 #chrome{position:absolute;inset:0;pointer-events:none;z-index:5}
-.btn{pointer-events:auto;background:var(--card);border:3px solid var(--ink);color:var(--ink);
-  border-radius:14px;min-height:48px;padding:10px 16px;font-family:inherit;font-size:.92rem;
-  font-weight:700;letter-spacing:.06em;box-shadow:0 3px 0 var(--ink);text-transform:uppercase}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+/* a button is a block of painted beech out of the same box as the track: lit from the top
+   left, a thick edge below, a shadow on the wool. No outline. */
+.btn{pointer-events:auto;background:linear-gradient(168deg,#FFF6E0,#F1DDB4 70%,#E8CE9C);border:0;color:var(--ink);
+  border-radius:14px;min-height:48px;padding:10px 16px;font-family:inherit;font-size:.95rem;
+  font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -2px 0 rgba(150,104,48,.25),0 4px 0 #A87B42,0 8px 12px rgba(48,26,8,.36)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 1px 0 #A87B42,0 3px 5px rgba(48,26,8,.4)}
 .btn.big{min-height:56px;font-size:1rem;padding:12px 22px}
 .btn.icon{min-width:48px;min-height:48px;padding:0;display:flex;align-items:center;justify-content:center;font-size:1.15rem}
-.btn.ghost{background:transparent;box-shadow:none;border-color:var(--line);color:#6B5636}
-.btn.on{background:var(--gold)}
+.btn.ghost{background:linear-gradient(168deg,#E9CE9D,#D4B27A);color:#4A3218;
+  box-shadow:inset 0 2px 0 rgba(255,244,214,.55),0 3px 0 #93693A,0 6px 9px rgba(48,26,8,.3)}
+.btn.on{background:linear-gradient(168deg,#F6CE72,#DFA53D 70%,#CF932D);box-shadow:inset 0 2px 0 rgba(255,243,200,.8),0 4px 0 #8C5F1E,0 8px 14px rgba(48,26,8,.4)}
 .btn[disabled]{opacity:.42}
 
 /* ⛔ the whistle is bottom RIGHT, the thumb side, and it is round so that a
@@ -63,7 +69,8 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
    which blows a steam whistle. It says what it does now. */
 #btnWhistle{position:absolute;right:calc(14px + var(--safeR));bottom:calc(14px + var(--safeB));
   width:62px;height:62px;min-height:62px;border-radius:31px;padding:0;font-size:.78rem;
-  letter-spacing:.04em;display:flex;align-items:center;justify-content:center;background:var(--gold)}
+  letter-spacing:.04em;display:flex;align-items:center;justify-content:center;font-size:.9rem;
+  background:radial-gradient(circle at 36% 28%,#FFE6A0,#E6B048 48%,#C98D2C);box-shadow:inset 0 0 0 4px rgba(140,95,30,.32),inset 0 3px 2px rgba(255,248,214,.7),0 4px 0 #8C5F1E,0 9px 14px rgba(48,26,8,.42)}
 #btnTrains{position:absolute;left:calc(126px + var(--safeL));top:calc(12px + var(--safeT));
   min-width:52px;height:48px;min-height:48px;border-radius:14px;padding:0 10px;font-size:1.2rem;
   display:flex;align-items:center;justify-content:center}
@@ -73,8 +80,8 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
 #btnReset{position:absolute;left:calc(14px + var(--safeL));top:calc(12px + var(--safeT))}
 #goalLine{position:absolute;left:50%;transform:translateX(-50%);top:calc(13px + var(--safeT));
   pointer-events:none;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:var(--ink);
-  background:rgba(251,243,226,.9);border-radius:12px;padding:6px 12px;max-width:66%;
-  text-align:center;line-height:1.35;border:2px solid var(--line)}
+  background:linear-gradient(168deg,#FFF8E6,#F2E0BA);border-radius:12px;padding:7px 13px;max-width:66%;text-wrap:balance;
+  text-align:center;line-height:1.35;box-shadow:inset 0 1px 0 #fff,0 3px 0 #B98D53,0 6px 10px rgba(48,26,8,.3)}
 #goalLine[hidden]{display:none}
 /* POLISH 20 Nov: the par and the flips get their own line, so a long goal at 360 wide
    does not leave "flips 0." alone on a fourth line */
@@ -86,8 +93,8 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
    the hint borrows it. */
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(13px + var(--safeT));
   pointer-events:none;font-size:.8rem;font-weight:700;color:var(--ink);
-  background:rgba(251,243,226,.94);border-radius:12px;padding:6px 12px;max-width:66%;
-  text-align:center;line-height:1.35;border:2px solid var(--line);
+  background:linear-gradient(168deg,#FFF8E6,#F2E0BA);border-radius:12px;padding:7px 13px;max-width:66%;text-wrap:balance;
+  text-align:center;line-height:1.35;box-shadow:inset 0 1px 0 #fff,0 3px 0 #B98D53,0 6px 10px rgba(48,26,8,.3);
   opacity:0;transition:opacity 220ms ease-out;z-index:6}
 #hint.on{opacity:1}
 #goalLine.behind{opacity:0}
@@ -95,7 +102,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
 /* the tray dock. In landscape it is the bottom strip, padded clear of the
    music corner on the left and the whistle on the right. */
 #tray{position:absolute;left:0;right:0;bottom:0;pointer-events:auto;
-  background:var(--card2);border-top:3px solid var(--ink);
+  background:linear-gradient(#D9B378,#C2965A);box-shadow:inset 0 3px 0 rgba(255,240,205,.6),0 -5px 14px rgba(48,26,8,.3);
   display:flex;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;
   padding:8px calc(86px + var(--safeR)) calc(8px + var(--safeB)) calc(126px + var(--safeL))}
 #tray[hidden]{display:none}
@@ -128,11 +135,11 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
   #tray{left:50%;right:auto;transform:translateX(-50%);width:min(300px,96vw);
     bottom:calc(126px + var(--safeB));flex-wrap:wrap;justify-content:center;
     overflow-x:hidden;overflow-y:auto;max-height:40%;
-    border:3px solid var(--ink);border-radius:18px;
+    border-radius:18px;box-shadow:inset 0 3px 0 rgba(255,240,205,.6),0 5px 0 #7E5628,0 12px 20px rgba(48,26,8,.4);
     padding:8px 10px}
 }
-.tile{flex:0 0 auto;width:58px;height:58px;border:3px solid var(--ink);border-radius:12px;
-  background:var(--card);position:relative;padding:0;font-family:inherit}
+.tile{flex:0 0 auto;width:58px;height:58px;border:0;border-radius:12px;
+  background:#8E5F3C;box-shadow:inset 0 3px 6px rgba(52,26,8,.5),0 1px 0 rgba(255,240,205,.55);position:relative;padding:0;font-family:inherit}
 .tile canvas{width:100%;height:100%;display:block;border-radius:9px}
 .tile.on{background:var(--gold)}
 #handles{position:absolute;pointer-events:auto;display:none;gap:6px;z-index:8}
@@ -148,20 +155,44 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
    phone and no scroll can reach it (the level list at 667x375 began 16 px above the edge).
    Two empty flex items with auto margins centre what fits and give way when it does not. */
 .screen::before,.screen::after{content:'';flex:0 0 0;min-height:0;margin:auto 0}
+/* the lists lie on the same rug, in the same window light */
+#scrSelect,#scrHow,#scrSand{background:
+  linear-gradient(118deg,rgba(255,206,110,0) 14%,rgba(255,206,110,.34) 14.500%,rgba(255,206,110,.28) 33%,rgba(96,42,18,.10) 33.500%,rgba(96,42,18,.10) 36%,rgba(255,206,110,.28) 36.500%,rgba(255,206,110,.16) 56%,rgba(255,206,110,0) 56.500%),
+  linear-gradient(160deg,rgba(120,60,24,0) 40%,rgba(84,36,14,.42)),
+  url(art/wool.webp?v=20261228b) 0 0/210px 210px #AB764F}
+#scrSelect .cap,#scrSand .cap,#scrHow .title{align-self:center;color:#4A2A12;background:linear-gradient(168deg,#FFF6E0,#F0DCB2);border-radius:12px;padding:8px 18px;margin:0 0 14px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.75),0 3px 0 #A87B42,0 6px 10px rgba(48,26,8,.3);text-align:center}
+#puzzleList .card,#slotList .card{margin:0 0 12px}
+#scrHow .lede{display:flex;align-items:center;gap:14px;line-height:1.4;padding:10px 14px;margin:0 0 12px;border-radius:14px;background:linear-gradient(168deg,#FFF6E0,#F0DCB2);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.75),0 4px 0 #A87B42,0 7px 11px rgba(48,26,8,.32)}
+@media (max-height:480px){
+  #scrSelect .col,#scrSand .col,#scrHow .col{max-width:760px;width:100%}
+  #puzzleList,#slotList{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+  #slotList{grid-template-columns:1fr 1fr 1fr}
+  #puzzleList .card,#slotList .card{margin:0}
+  #scrHow .col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  #scrHow .title{grid-column:1 / -1;justify-self:center;margin:0}
+  #scrHow .lede{flex-direction:column;text-align:center;justify-content:center;margin:0 0 4px}
+  #scrHow #btnHowBack{grid-column:2 / 4;width:100%}
+  #scrSelect #btnSelectBack,#scrSand #btnSandBack{margin-top:14px}
+}
+#scrHow .lede svg{width:64px;height:56px;flex:0 0 64px}
 /* the title lets the rug through: a scrim, not a fill */
 /* light where the railway is, dark where the buttons are: a scrim that is one
    flat wash over everything turns the rug to mud and the wood loses the one
    thing it has, which is being the brightest thing in the room */
-#scrTitle{background:linear-gradient(to bottom,rgba(110,82,50,.08) 0%,rgba(110,82,50,.13) 34%,rgba(92,66,36,.42) 50%,rgba(78,54,24,.74) 66%,rgba(78,54,24,.88) 100%);
+#scrTitle{background:linear-gradient(to bottom,rgba(84,44,16,0) 0%,rgba(84,44,16,0) 44%,rgba(84,44,16,.34) 72%,rgba(70,36,12,.5) 100%);
   justify-content:flex-end}
 #scrTitle .title{text-shadow:0 2px 6px rgba(60,40,18,.75);color:#FBF3E2}
-#scrTitle .tag{color:#EFDCC0;text-shadow:0 1px 4px rgba(60,40,18,.7)}
-#scrTitle .btn.ghost{border-color:#E8D4B2;color:#F3E4CE;background:rgba(78,54,24,.35)}
+#scrTitle .tag{color:#FBEBD0;font-size:.95rem;text-shadow:0 1px 3px rgba(50,24,6,.9),0 0 14px rgba(70,34,10,.8);text-wrap:balance}
 @media (orientation:landscape){
-  #scrTitle{background:linear-gradient(to bottom,rgba(110,82,50,.08) 0%,rgba(96,70,40,.40) 28%,rgba(78,54,24,.74) 46%,rgba(78,54,24,.9) 100%)}
+  /* sideways the railway has the left of the rug and the sign stands at the right */
+  #scrTitle{align-items:flex-end;padding-right:calc(26px + var(--safeR));background:linear-gradient(to right,rgba(84,44,16,0) 50%,rgba(84,44,16,.42) 82%)}
+  #scrTitle .col{width:40%;max-width:360px;align-items:stretch}
+  #scrTitle .sign{font-size:clamp(1.5rem,4.300vw,2.5rem)}
 }
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:12;background:var(--card);
-  border-top:3px solid var(--ink);border-radius:18px 18px 0 0;max-height:90%;
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:12;background:linear-gradient(#F6E6C4,#E6CB99);
+  box-shadow:inset 0 3px 0 #fff,0 -10px 26px rgba(48,26,8,.45);border-radius:20px 20px 0 0;max-height:90%;
   display:none;flex-direction:column;align-items:center;
   padding:18px 18px calc(20px + var(--safeB));overflow-y:auto;overscroll-behavior:contain}
 .sheet.on{display:flex}
@@ -200,30 +231,45 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
 #engineRow .btn{padding-left:2px;padding-right:2px;letter-spacing:.02em}
 /* POLISH 20 Nov: on the rug the ghost buttons and captions were #6B5636 on #AE7A52,
    about 1.9 to 1; ink on the rug reads */
-.screen .btn.ghost{color:var(--ink);border-color:var(--ink);background:rgba(251,243,226,.16)}
 .screen .cap{color:#4A3820}
 .title{font-size:2rem;font-weight:800;letter-spacing:.12em;text-align:center;margin:0 0 2px}
 .tag{font-size:.86rem;text-align:center;color:#6B5636;margin:0 0 16px;line-height:1.6}
+/* the name on a station board: two planks on two posts */
+.sign{font-size:clamp(1.7rem,9.200vw,2.500rem);letter-spacing:.03em;color:#FFF3D6!important;text-shadow:0 2px 0 rgba(60,20,8,.55)!important;
+  position:relative;padding:12px 6px 14px;margin:0 0 10px;border-radius:14px;
+  background:linear-gradient(rgba(255,226,180,.26),rgba(255,226,180,0) 12%,rgba(60,16,6,0) 49%,rgba(60,16,6,.35) 50%,rgba(255,226,180,.16) 53%,rgba(60,16,6,0) 60%),linear-gradient(168deg,#C9553F,#A63A2A);
+  box-shadow:inset 0 0 0 4px #F3DDAF,inset 0 0 0 5px rgba(60,20,8,.35),0 5px 0 #6F2318,0 14px 22px rgba(38,18,4,.5)}
 .cap{font-size:.74rem;letter-spacing:.18em;color:#6B5636;text-transform:uppercase;margin:8px 0 2px}
 .lede{font-size:.94rem;line-height:1.7;margin:6px 0}
 .tiny{font-size:.78rem;line-height:1.6;color:#6B5636;margin:4px 0}
-.card{width:100%;min-height:64px;border:3px solid var(--ink);border-radius:14px;background:var(--card);
-  box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;gap:12px;padding:10px 14px;
+.card{width:100%;min-height:66px;border:0;border-radius:14px;background:linear-gradient(168deg,#FFF6E0,#F0DCB2);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.75),0 4px 0 #A87B42,0 7px 11px rgba(48,26,8,.32);display:flex;align-items:center;gap:12px;padding:10px 14px;
   font-family:inherit;text-align:left;color:var(--ink)}
 .card .nm{font-size:.98rem;font-weight:700;display:block}
 .card .sub{font-size:.76rem;color:#6B5636;display:block;margin-top:2px}
-.card .stars{margin-left:auto;font-size:1rem;letter-spacing:.1em;color:var(--gold)}
-.card.locked{opacity:.45;box-shadow:none}
-.card.next{background:var(--gold)}
+.card .stars{margin-left:auto;display:flex;gap:2px;flex:0 0 auto;color:var(--gold)}
+.card.locked{background:#C99B6B;box-shadow:inset 0 3px 5px rgba(70,38,12,.4);color:#5B3C1E}
+.card.locked .sub{color:#5B3C1E}
+.card.locked .stars{opacity:.4}
+.card.next{background:linear-gradient(168deg,#F8D47E,#DFA53D);box-shadow:inset 0 2px 0 rgba(255,243,200,.8),0 4px 0 #8C5F1E,0 8px 13px rgba(48,26,8,.4)}
 .card.next .sub,.card.next .stars{color:var(--ink)}
 #winCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:14;
-  width:86%;max-width:340px;background:var(--card);border:3px solid var(--ink);border-radius:18px;
-  box-shadow:0 5px 0 var(--ink);padding:18px;display:none;flex-direction:column;gap:10px;align-items:stretch}
+  width:86%;max-width:340px;background:linear-gradient(168deg,#FFF8E6,#F0DCB2);border-radius:20px;
+  box-shadow:inset 0 2px 0 #fff,0 6px 0 #A87B42,0 14px 26px rgba(48,26,8,.45);padding:18px;display:none;flex-direction:column;gap:10px;align-items:stretch}
 @media (orientation:landscape){
   #winCard{left:calc(16px + var(--safeL));transform:translateY(-50%);width:46%;max-width:320px}
 }
-#winCard.on{display:flex}
-#winStars{font-size:2rem;text-align:center;letter-spacing:.14em;color:var(--gold)}
+#winCard{--wd:1s}
+#winCard.eased{--wd:0s}   /* the view has already settled */
+#winCard.on{display:flex;animation:cardIn .35s ease-out calc(var(--wd) + .05s) both}
+#winCard.wait{visibility:hidden}
+#winCard.wait,#winCard.wait #winStars svg{animation:none!important}
+@keyframes cardIn{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+#winCard.on #winStars svg{animation:starIn .34s cubic-bezier(.3,1.6,.5,1) both}
+#winStars svg:nth-child(1){animation-delay:calc(var(--wd) + .3s)!important}#winStars svg:nth-child(2){animation-delay:calc(var(--wd) + .48s)!important}#winStars svg:nth-child(3){animation-delay:calc(var(--wd) + .66s)!important}
+@keyframes starIn{from{transform:scale(0)}to{transform:none}}
+#btnNext{background:linear-gradient(168deg,#F6CE72,#DFA53D 70%,#CF932D);box-shadow:inset 0 2px 0 rgba(255,243,200,.8),0 4px 0 #8C5F1E,0 8px 14px rgba(48,26,8,.4)}
+#winStars{display:flex;justify-content:center;gap:6px;min-height:54px}
 #winLine{text-align:center;font-size:.9rem;color:#6B5636}
 #toast{position:fixed;left:50%;bottom:calc(150px + var(--safeB));transform:translateX(-50%);
   background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:.84rem;
@@ -233,7 +279,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
   font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;padding:14px;display:none;white-space:pre-wrap}
 #testPanel.on{display:block}
 .swatch{width:34px;height:34px;border-radius:10px;border:3px solid var(--ink);flex:0 0 auto}
-@media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important;animation-duration:1ms!important;animation-delay:0s!important}}
 /* the soundtrack held (musicSync sets the class): its chip, pill and toast stay hidden whatever its reseat writes */
 .sws-music-held #sws-music-chip,.sws-music-held #sws-music-pill,.sws-music-held #sws-music-toast{display:none!important}
 </style>
@@ -244,7 +290,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
 (function(){ try{ var n=+(localStorage.getItem("whistlestop_launches")||0)||0;
   localStorage.setItem("whistlestop_launches",String(n+1));
   if(n<1&&!localStorage.getItem("lw_whistlestop_v1")) window.SWS_MUSIC_HOLD=true; }catch(e){} })();</script>
-<script src="/music-unlocks.js?v=20261203a" defer></script>
+<script src="/music-unlocks.js?v=20261228b" defer></script>
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">WHISTLESTOP</h1>
@@ -252,12 +298,12 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
   <canvas id="board"></canvas>
 
   <div id="chrome">
-    <button class="btn icon" id="btnUndo" aria-label="Undo" hidden>&#8630;</button>
-    <button class="btn icon" id="btnRedo" aria-label="Redo" hidden>&#8631;</button>
-    <button class="btn icon" id="btnReset" hidden>&#8635;</button>
-    <button class="btn icon" id="btnMenu" aria-label="Menu">&#9776;</button>
+    <button class="btn icon" id="btnUndo" aria-label="Undo" hidden></button>
+    <button class="btn icon" id="btnRedo" aria-label="Redo" hidden></button>
+    <button class="btn icon" id="btnReset" aria-label="Set it up again" hidden></button>
+    <button class="btn icon" id="btnMenu" aria-label="Menu"></button>
     <div id="goalLine" hidden></div>
-    <button class="btn" id="btnTrains" aria-label="Trains" hidden>&#128644;</button>
+    <button class="btn" id="btnTrains" aria-label="Trains" hidden></button>
     <button class="btn" id="btnWhistle" aria-label="Whistle" hidden>TOOT</button>
     <div id="hint"></div>
   </div>
@@ -276,7 +322,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
 
   <div class="screen on" id="scrTitle">
     <div class="col">
-      <div class="title">WHISTLESTOP</div>
+      <div class="title sign">WHISTLESTOP</div>
       <p class="tag">You have built the track. Now run the railroad.</p>
       <button class="btn big on" id="btnPuzzles">PUZZLES</button>
       <button class="btn" id="btnBuild">BUILD</button>
@@ -303,10 +349,10 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
   <div class="screen" id="scrHow">
     <div class="col">
       <div class="title" style="font-size:1.4rem">How it goes</div>
-      <p class="lede">Drag pieces from the tray. Ends snap together.</p>
-      <p class="lede">Tap the whistle. Tap a train to change its speed.</p>
-      <p class="lede">Tap a switch to send the next train the other way.</p>
-      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261203a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
+      <p class="lede"><svg viewBox="0 0 64 56" aria-hidden="true"><defs><linearGradient id="hwd" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#F6E2B4"/><stop offset="1" stop-color="#CFA468"/></linearGradient><linearGradient id="hgd" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#F8D47E"/><stop offset="1" stop-color="#CF932D"/></linearGradient></defs><g fill="none" stroke-linecap="butt"><path d="M22 58V-2M22 40C22 22 40 18 44 -2" stroke="#8E6431" stroke-width="16"/><path d="M22 58V-2M22 40C22 22 40 18 44 -2" stroke="#EFD7A0" stroke-width="13"/><path d="M18 58V-2M26 58V-2M18 40C18 20 36 16 40 -2M26 40C26 24 44 20 48 -2" stroke="#7A5527" stroke-width="1.700"/></g><ellipse cx="49" cy="43" rx="11" ry="9" fill="rgba(60,30,8,.3)"/><circle cx="47" cy="39" r="10" fill="url(#hwd)"/><path d="M47 39L55 22" stroke="#8C5F1E" stroke-width="7" stroke-linecap="round"/><path d="M47 39L55 22" stroke="#D9A441" stroke-width="5" stroke-linecap="round"/><circle cx="55" cy="21" r="6" fill="url(#hgd)"/></svg><span>Tap a switch to send the next train the other way.</span></p>
+      <p class="lede"><svg viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="34" cy="50" rx="27" ry="5" fill="rgba(60,30,8,.28)"/><g><rect x="8" y="16" width="19" height="26" rx="3" fill="#6B4527"/><rect x="5" y="11" width="25" height="7" rx="3" fill="#8A5A33"/><rect x="12" y="21" width="11" height="9" rx="2" fill="#FFE9B8"/><rect x="25" y="22" width="29" height="20" rx="8" fill="#C4402F"/><rect x="25" y="24" width="27" height="5" rx="2.500" fill="#E27A62"/><path d="M42 22V12h-3V8h12v4h-3v10z" fill="#3A2A20"/></g><g fill="#D9A441" stroke="#7A5527" stroke-width="2"><circle cx="17" cy="43" r="7"/><circle cx="34" cy="44" r="6"/><circle cx="48" cy="44" r="6"/></g><circle cx="53" cy="5" r="4" fill="#FFF6E0"/><circle cx="59" cy="1" r="3" fill="#FFF6E0"/></svg><span>Tap the whistle. Tap a train to change its speed.</span></p>
+      <p class="lede"><svg viewBox="0 0 64 56" aria-hidden="true"><g transform="rotate(-14 32 28)"><path d="M2 20h24v5a4.500 4.500 0 1 1 0 9v5H2z" transform="translate(0 2)" fill="#8E6431"/><path d="M2 18h24v5a4.500 4.500 0 1 1 0 9v5H2z" fill="url(#hwd)"/><path d="M2 23h24M2 32h24" stroke="#7A5527" stroke-width="1.700"/><path d="M37 20h26v19H37v-5a4.500 4.500 0 1 0 0-9z" transform="translate(0 2)" fill="#8E6431"/><path d="M37 18h26v19H37v-5a4.500 4.500 0 1 0 0-9z" fill="url(#hwd)"/><path d="M42 23h21M42 32h21" stroke="#7A5527" stroke-width="1.700"/></g></svg><span>Drag pieces from the tray. Ends snap together.</span></p>
+      <a class="btn ghost" id="lnkPrivacy" href="privacy.html?v=20261228b" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <button class="btn ghost" id="btnHowBack">BACK</button>
     </div>
   </div>
@@ -321,7 +367,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
       <button class="btn" id="btnPassThrough">TRAINS BUMP</button>
       <button class="btn ghost" id="btnClear">CLEAR THE RUG</button>
       <button class="btn ghost" id="btnQuit">BACK TO THE TITLE</button>
-      <p class="tiny">Sky Wolf Studio</p>
+      <p class="tiny" id="lnkShed">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
     </div>
   </div>
@@ -338,6 +384,17 @@ html,body{margin:0;padding:0;height:100%;background:var(--floor);color:var(--ink
       </div>
       <p class="tiny" id="carsLine">Three cars</p>
       <button class="btn ghost" id="btnTrainClose">CLOSE</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="scrShed">
+    <div class="col">
+      <div class="cap">The signal box</div>
+      <p class="tiny">Hear every sound in the set, one after another.</p>
+      <button class="btn" id="btnReel">PLAY EVERY SOUND</button>
+      <p class="lede" id="reelName" aria-live="polite">Ready</p>
+      <button class="btn" id="btnFrames">FRAME TIMES OFF</button>
+      <button class="btn ghost" id="btnShedClose">CLOSE</button>
     </div>
   </div>
 
@@ -1785,6 +1842,20 @@ function linkLevers(g, links) {
     if (g.junctions[la] && g.junctions[lb] && la !== lb) { g.junctions[la].link = lb; g.junctions[lb].link = la; }
   }
 }
+/* the same puzzle laid at a turn of k eighths: only where the first piece of each run is
+   put down changes. Pieces, joints, levers, trains and yards keep their numbers, and
+   sim.js proves every answer at every turn. */
+function turnedPuzzle(pz, k) {
+  if (!k) return pz;
+  var out = {}, key, i, a = k * DPI / 4, c = dcos(a), s = dsin(a);
+  for (key in pz) out[key] = pz[key];
+  out.build = [];
+  for (i = 0; i < pz.build.length; i++) {
+    var op = pz.build[i];
+    out.build.push(op[0] === 'at' ? ['at', op[1] * c - op[2] * s, op[1] * s + op[2] * c, (op[3] || 0) + 45 * k] : op);
+  }
+  return out;
+}
 function makePuzzle(pz) {
   var lay = buildLayout(pz.build), g = buildGraph(lay), i;
   var st = newState(g);
@@ -2483,7 +2554,7 @@ function suitePurity(T, src) {
 
 
 /* ========================= 10. THE GAME'S STATE ========================= */
-var STAMP = '20261203a';
+var STAMP = '20261228b';
 var REDUCED = false;
 var G = {
   mode: 'build',          /* build or puzzle */
@@ -2506,6 +2577,7 @@ var G = {
 var V = { cv: null, ctx: null, zoom: 1, cx: 0, cy: 0, w: 1, h: 1, dpr: 1, userMoved: false,
   padT: 0, padB: 0, padL: 0, padR: 0 };
 var FRAMES = 0, RAF = 0, LAST = 0;
+var FONT = '"Zen Maru Gothic",ui-rounded,"Trebuchet MS",sans-serif';
 function el(id) { return document.getElementById(id); }
 
 /* ---- the camera ---- */
@@ -2536,7 +2608,11 @@ function measureChrome() {
       var tc = document.querySelector('#scrTitle .col'), tr0 = tc && tc.getBoundingClientRect();
       if (tr0 && tr0.height > 4) V.padB = Math.max(Math.round(V.h * 0.4), Math.round(V.h - tr0.top + 8));
     }
-    else { V.padT = 8; V.padB = 8; }
+    else {
+      V.padT = 8; V.padB = 8;
+      var tc2 = document.querySelector('#scrTitle .col'), tr2 = tc2 && tc2.getBoundingClientRect();
+      if (toysOn()) V.padR = Math.round(tr2 && tr2.width > 4 ? V.w - tr2.left + 34 : V.w * 0.43);
+    }
     return;
   }
   V.padL = 0; V.padR = 0;
@@ -2576,6 +2652,7 @@ function measureChrome() {
 /* the railway and its platforms: the thing the player is looking at, and the
    thing the camera is centred on. Scenery is NOT in here, on purpose. */
 function railBounds() {
+  if (toysOn() && G.st) return toyBounds();
   var b = layoutBounds(G.layout), i;
   /* the platform and its flag, where they actually stand, rather than a
      generous circle round the joint in every direction */
@@ -2615,6 +2692,7 @@ function sceneBounds() {
   return b;
 }
 function fitView() {
+  V.ease = null;
   measureChrome();
   /* ⛔ upright the fit is bound by the WIDTH, and by the scenery at the sides
      of the railway rather than by the railway, so the loop cannot get much
@@ -2638,12 +2716,14 @@ function fitView() {
   var f = railFit();
   V.zoom = f.zoom;
   V.cx = f.cx; V.cy = f.cy;
+  if (f.padB !== undefined) { V.padB = f.padB; V.padR = f.padR; }
   V.userMoved = false;
   TRACK.key = '';
 }
 /* the railway's own fit, with no side effects: zoom and centre for the
    current chrome pads. fitView commits it; makeProps reads it to know the frame. */
 function railFit() {
+  if (toysOn() && G.mode === 'puzzle' && G.screen === 'Play' && !el('btnWhistle').hidden) return puzzleFit();
   var rb = railBounds();
   /* ⛔ THE MARGIN IS SCREEN PIXELS, NOT A SHARE OF A UNIT. With the railway
      binding the fit, a 0.4U margin put the outermost curve's centreline
@@ -2668,6 +2748,8 @@ function fitCanvas() {
   V.dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(w * V.dpr); cv.height = Math.round(h * V.dpr);
   V.w = w; V.h = h;
+  /* turned in the hand: the puzzle is laid again at the turn that suits the new shape */
+  if (G.mode === 'puzzle' && G.screen === 'Play' && G.turnUp !== undefined && G.turnUp !== (h > w)) { measureChrome(); turnBoard(); V.userMoved = false; }
   if (!V.userMoved) fitView();
   /* ⛔ THE SCENERY IS LAID FOR AN ORIENTATION. Laid for a wide frame and then
      turned upright (the shot tool does this; so does a phone), the copses sat
@@ -2912,7 +2994,9 @@ function edgeStroke(c, e, wid, col, off, dy, alpha) {
   c.lineWidth = Math.max(0.6, ss(wid));
   c.lineCap = 'butt';
   c.beginPath();
-  if (e.kind === 'line') {
+  if (e._w && !LOOK_CLASSIC) {
+    for (var k = 0; k <= 16; k++) { var q = seenPoint(e, e.len * k / 16, off || 0); if (k) c.lineTo(sx(q.x), sy(q.y + (dy || 0))); else c.moveTo(sx(q.x), sy(q.y + (dy || 0))); }
+  } else if (e.kind === 'line') {
     var nx = -dsin(e.th) * (off || 0), ny = dcos(e.th) * (off || 0);
     c.moveTo(sx(e.ax + nx), sy(e.ay + ny + (dy || 0)));
     c.lineTo(sx(e.bx + nx), sy(e.by + ny + (dy || 0)));
@@ -2947,8 +3031,20 @@ function drawRug(c) {
   var step = 0.3 * U;
   while (ss(step) < 6) step *= 2;
   var i, n;
+  if (TOY.ready) {
+    /* the wool itself, then the woven bands */
+    tileFill(c, TOY.im.wool, ss(2.4 * U) / 512, x0, y0, 0.9, x0, y0, x1 - x0, y1 - y0);
+    var bw = Math.max(5, ss(0.2 * U)), q, inset = [0.42, 0.78], cols = ['#8A4A34', '#E2C08C'];
+    for (q = 0; q < 2; q++) {
+      c.strokeStyle = cols[q]; c.globalAlpha = q ? 0.5 : 0.62; c.lineWidth = q ? bw * 0.4 : bw;
+      c.strokeRect(x0 + ss(inset[q] * U), y0 + ss(inset[q] * U), x1 - x0 - 2 * ss(inset[q] * U), y1 - y0 - 2 * ss(inset[q] * U));
+    }
+    c.globalAlpha = 1;
+  }
   c.save();
   c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+  if (TOY.ready) { c.restore(); }
+  else {
   /* ⛔ equal lines both ways is graph paper, not wool. The weft is drawn at
      full strength and the warp at a third of it, which is what makes a woven
      surface read as woven rather than as a grid. */
@@ -2964,11 +3060,14 @@ function drawRug(c) {
   for (i = r.x0, n = 0; i < r.x1 && n < 120; i += step, n++) { c.moveTo(sx(i), y0); c.lineTo(sx(i), y1); }
   c.stroke();
   c.restore();
+  }
+  if (!TOY.ready) {
   /* a woven band inside the edge, and the fringe on the two short ends, so the
      thing reads as a rug and not as a background colour */
   c.strokeStyle = PAL.rugBand;
   c.lineWidth = Math.max(2, ss(0.16 * U));
   c.strokeRect(x0 + ss(0.5 * U), y0 + ss(0.5 * U), (x1 - x0) - ss(U), (y1 - y0) - ss(U));
+  }
   c.strokeStyle = PAL.rugEdge;
   c.lineWidth = Math.max(2, ss(0.1 * U));
   c.strokeRect(x0, y0, x1 - x0, y1 - y0);
@@ -2986,6 +3085,7 @@ function drawRug(c) {
    ⛔ the plan's P1 step 2 is a stop: if this reads as a flat grey shape the
    game is not a wooden train set and nothing else matters yet. */
 function drawTrack(c, g, upto) {
+  if (!LOOK_CLASSIC) { drawToyTrack(c, g, upto); return; }
   var i, n = upto === undefined ? g.edges.length : upto;
   for (i = 0; i < n; i++) edgeStroke(c, g.edges[i], 0.46 * U, PAL.shade, 0, 0.07 * U, 0.28);
   for (i = 0; i < n; i++) edgeStroke(c, g.edges[i], 0.44 * U, PAL.woodDark, 0, 0);
@@ -3030,7 +3130,7 @@ function drawTrack(c, g, upto) {
 function trackKey() {
   return G.layout.pieces.length + '|' + V.padT + '|' + V.padB + '|' + V.zoom.toFixed(4) + '|' + V.cx.toFixed(2) + '|'
     + V.cy.toFixed(2) + '|' + V.w + 'x' + V.h + '|' + (G.assemble >= 0 ? G.assemble.toFixed(2) : 'a')
-    + '|' + G.layout.pieces.length;
+    + '|' + G.layout.pieces.length + '|' + V.padL + '|' + V.padR + '|' + (G.turn || 0) + '|' + (TOY.ready ? 1 : 0);
 }
 function paintTrackCache() {
   var key = trackKey();
@@ -3042,6 +3142,7 @@ function paintTrackCache() {
   c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   c.clearRect(0, 0, V.w, V.h);
   drawFloor(c);
+  if (TOY.ready) tileFill(c, TOY.im.boards, ss(3.6 * U) / 512, sx(0), sy(0), 1, 0, 0, V.w, V.h);
   drawRug(c);
   var upto;
   if (G.assemble >= 0) {
@@ -3051,9 +3152,8 @@ function paintTrackCache() {
     upto = eg;
   }
   drawTrack(c, G.st.g, upto);
-  drawBuffers(c, G.st.g);
-  drawStations(c, G.st.g);
-  drawYards(c, G.st.g);
+  if (toysOn()) drawToyBuffers(c, G.st.g);
+  else { drawBuffers(c, G.st.g); drawStations(c, G.st.g); drawYards(c, G.st.g); }
   drawLight(c);
   TRACK.key = key;
 }
@@ -3063,6 +3163,10 @@ function paintTrackCache() {
 function stationPose(g, st) {
   var nd = g.nodes[st.node];
   if (!nd) return null;
+  if (toysOn()) {
+    var all = standsOf(g), q = all.by[st.node + (st.colour ? 'cot' : 'yard')];
+    if (q) return { nd: nd, perp: q.perp, x: q.x, y: q.y };
+  }
   var perp = nd.h + DHALF_PI;
   var b = layoutBounds(G.layout);
   var mcx = (b.x0 + b.x1) / 2, mcy = (b.y0 + b.y1) / 2;
@@ -3186,6 +3290,7 @@ function leverBase(g, j) {
   return { x: nd.x - dsin(ang) * 0.44 * U, y: nd.y + dcos(ang) * 0.44 * U };
 }
 function drawLevers(c, g) {
+  if (!LOOK_CLASSIC) { drawToyLevers(c, g); return; }
   var nid, j, i;
   /* two switches on one lever: a gold wire between the two lever bases, under
      both, so a child can see before tapping that one tap moves the pair */
@@ -3470,6 +3575,7 @@ function makeProps(seed, b) {
         for (m = 0; m < members.length; m++) {
           var mx2 = cx + members[m][1] * U * sc, my2 = cy + members[m][2] * U * sc, mr = 0.36 * U * sc;
           if (mx2 - mr < fr.x0 || mx2 + mr > fr.x1 || my2 - mr < fr.y0 || my2 + mr * 0.5 > fr.y1) { off = true; break; }
+          if (fr.tb && mx2 + mr * 1.6 > fr.tb[0] && my2 + mr > fr.tb[1]) { off = true; break; }   /* never behind the whistle */
           if (nearTrack(mx2, my2, 0.8 * U)) { off = true; break; }
         }
         if (off) continue;
@@ -3547,7 +3653,7 @@ function stepProps(dt) {
       if (G.st.trains[k].speedIx <= 0) continue;
       var e0 = bodyPose(G.st.g, G.st.trains[k], 0);
       var d = len2(e0.x - pr.x, e0.y - pr.y);
-      if (d < 2.6 * U) near = Math.max(near, 1 - d / (2.6 * U));
+      if (d < 3.6 * U) near = Math.max(near, Math.min(1, 1.7 * (1 - d / (3.6 * U))));
     }
     var was = pr.look;
     pr.look += (near - pr.look) * Math.min(1, dt * 3);
@@ -3649,6 +3755,11 @@ function puffFrom(pose, dt, tr) {
   tr._puff = (tr._puff || 0) + dt * CONFIG.SPEEDS[tr.speedIx];
   if (tr._puff < 0.55) return;
   tr._puff = 0;
+  if (toysOn()) {
+    var ft = funnelAt(viewBodies(G.st.g, tr)[0]);
+    PUFFS.push({ x: ft.x, y: ft.y, age: 0, r: 0.07 * U * ENG_K * toyK(), vx: 26 + (PUFFS.length % 3) * 6, vy: -34 });
+    return;
+  }
   /* the funnel tip, in the engine's own frame, mirrored the same way the
      sprite is so the steam leaves the chimney and not the floor */
   var flip = dcos(pose.h) < 0 ? -1 : 1;
@@ -3675,6 +3786,7 @@ function drawPuffs(c) {
   for (i = 0; i < PUFFS.length; i++) {
     var p = PUFFS[i];
     c.globalAlpha = 0.5 * (1 - p.age / 1.2) * (1 - p.age / 1.2);
+    if (TOY.ready) { var pr = ss(p.r) * 1.5; c.globalAlpha = Math.min(0.75, 1.25 * c.globalAlpha); c.drawImage(steamSprite(), sx(p.x) - pr, sy(p.y) - pr, 2 * pr, 2 * pr); continue; }
     c.fillStyle = '#F6EBD6';
     c.beginPath(); c.arc(sx(p.x), sy(p.y), ss(p.r), 0, 6.2832); c.fill();
   }
@@ -3712,7 +3824,7 @@ function drawTrains(c, g) {
     /* the name flag over the engine */
     var e0 = bodies[0];
     var label = tr.fault ? tr.name + ' bumped' : tr.name;
-    c.font = '700 ' + Math.max(12, Math.round(ss(0.17 * U))) + 'px ui-rounded, "Trebuchet MS", system-ui, sans-serif';
+    c.font = '700 ' + Math.max(12, Math.round(ss(0.17 * U))) + 'px ' + FONT;
     var tw = c.measureText(label).width;
     var fx = sx(e0.x), fy = sy(e0.y) - ss(0.62 * U);
     /* ⛔ in a head on bump the two engines stand a body apart and their two
@@ -3732,7 +3844,7 @@ function drawTrains(c, g) {
   /* every stem first and every flag after, so a lifted flag's stem passes
      UNDER the flag below it rather than through the word, and no flag is
      painted over by the next train's bodies */
-  var font = '700 ' + Math.max(12, Math.round(ss(0.17 * U))) + 'px ui-rounded, "Trebuchet MS", system-ui, sans-serif';
+  var font = '700 ' + Math.max(12, Math.round(ss(0.17 * U))) + 'px ' + FONT;
   c.strokeStyle = PAL.ink;
   c.lineWidth = Math.max(1, ss(0.026 * U));
   c.beginPath();
@@ -3800,6 +3912,777 @@ function drawSelection(c) {
   }
   c.restore();
 }
+/* ========================= 11C. THE TOYS ========================= */
+/* The engines, cars, cottages, scenery and the cow are pictures of modelled wooden
+   toys, sixteen headings round, lit from the same window as the rug. Everything in
+   this block is PICTURE: it reads the rules' trains and never writes to them, so the
+   puzzles, the pars and the links run exactly as they did.
+   ?look=classic, or a phone that cannot load the pictures, gets the drawn toys. */
+var TOY = { im: {}, n: 0, bad: false, ready: false, cells: {}, count: 0, scr: null };
+var TOY_CELL = 1.45, PROP_CELL = 2.4;
+/* the engine is the hero: drawn bigger than the cars behind it, and the cars closer
+   together, so the train is no longer than the rules' own. Picture only. */
+var ENG_K = 1.34, CAR_K = 0.84, TO_CAR = 0.7, CAR_CAR = 0.46;
+/* every colour has a shape as well, for anybody who cannot tell red from green: the
+   same wooden sign rides on the engine's roof and stands on the pole at its cottage */
+var SIGN_AT = { red: 0, blue: 1, green: 2, gold: 3 };
+var CAR_PAINT = { red: '#D2604F', blue: '#5B8CB8', green: '#7BA968', gold: '#E6BA61' };
+function drawSign(c, colour, x, y, d) {
+  if (SIGN_AT[colour] === undefined) return;
+  var w = d * 1.2;
+  c.drawImage(toyCell('signs', 160, SIGN_AT[colour], 0, 0, 0, '', w * V.dpr), x - w / 2, y - w / 2, w, w);
+}
+/* how wide the sign on an engine's roof is on the screen, and its cottage's to match */
+function signD() { return 0.37 * ENG_K * toyK() * ss(U); }
+function cotSignD() { return clamp(signD() * 1.12, 25, 0.78 * ss(U)); }
+/* from the middle of the engine back to the middle of body i, in units */
+function bodyOff(tr, i, k) {
+  if (tr.rake) return TO_CAR * k - CONFIG.CAR_SPACING + i * CAR_CAR * k;
+  return i ? (TO_CAR + (i - 1) * CAR_CAR) * k : 0;
+}
+var PROP_AT = { cot: 0, cotlit: 1, cotm: 2, tree0: 3, tree1: 4, bush: 5, tower: 6, yard: 7, cow: 8 };
+/* what each picture covers, in units about the spot it stands on */
+var PROP_BOX = {
+  cot: [-0.66, -1.12, 0.72, 0.28], yard: [-0.66, -0.58, 0.66, 0.24], tree0: [-0.34, -0.75, 0.34, 0.17],
+  tree1: [-0.34, -0.83, 0.33, 0.15], bush: [-0.31, -0.31, 0.31, 0.14], tower: [-0.26, -0.95, 0.34, 0.18],
+  cow: [-0.35, -0.47, 0.56, 0.14]
+};
+function loadToys() {
+  if (LOOK_CLASSIC) { TOY.bad = true; return; }
+  ['trains', 'props', 'signs', 'wool', 'boards'].forEach(function (n) {
+    var im = new Image();
+    im.onload = function () { TOY.n++; if (TOY.n === 5) { TOY.ready = true; TRACK.key = ''; } };
+    im.onerror = function () { TOY.bad = true; TRACK.key = ''; if (G.st && !V.userMoved) fitView(); };
+    im.src = 'art/' + n + '.webp?v=' + STAMP;
+    TOY.im[n] = im;
+  });
+}
+/* the modelled toys are wanted here: false for ?look=classic and when a picture failed */
+function toysOn() { return !LOOK_CLASSIC && !TOY.bad; }
+function mkCanvas(w, h) {
+  var cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h));
+  return cv;
+}
+/* one picture cut from a sheet at the size the screen wants, painted once in its colour */
+function toyCell(sheet, cw, col, row, mcol, mrow, tint, px) {
+  px = Math.max(8, Math.min(cw, Math.ceil(px)));
+  var key = sheet + col + ',' + row + tint + px, hit = TOY.cells[key];
+  if (hit) return hit;
+  if (TOY.count > 420) { TOY.cells = {}; TOY.count = 0; }
+  var im = TOY.im[sheet], out = mkCanvas(px, px), o = out.getContext('2d');
+  o.imageSmoothingQuality = 'high';
+  o.drawImage(im, col * cw, row * cw, cw, cw, 0, 0, px, px);
+  if (tint) {
+    var s = mkCanvas(px, px), c = s.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(im, mcol * cw, mrow * cw, cw, cw, 0, 0, px, px);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = tint; c.fillRect(0, 0, px, px);
+    o.globalCompositeOperation = 'multiply';
+    o.drawImage(s, 0, 0);
+    o.globalCompositeOperation = 'destination-in';
+    o.drawImage(im, col * cw, row * cw, cw, cw, 0, 0, px, px);
+  }
+  TOY.cells[key] = out; TOY.count++;
+  return out;
+}
+function drawPropPic(c, name, x, y, u, tint, frame, alpha) {
+  var w = PROP_CELL * u, ix = PROP_AT[name] + (frame || 0);
+  var cell = toyCell('props', 300, ix % 4, Math.floor(ix / 4), 2, 0, tint || '', w * V.dpr);
+  if (alpha !== undefined) { c.save(); c.globalAlpha *= alpha; }
+  c.drawImage(cell, x - w / 2, y - w / 2 - 0.281 * u, w, w);
+  if (alpha !== undefined) c.restore();
+}
+
+/* ---- how big a toy is on this board ---- */
+/* The track is drawn to the board's scale. The toys on it are drawn up to a third
+   bigger when the board is long, so the train a child has to follow never becomes a
+   thread. The rules' train is the size it always was. */
+/* never so big that one train's tail lies over another on a crossing: the limits were
+   measured by running each puzzle's own answer and keeping every two bodies apart */
+var TOY_MAX = { 3: 1, 5: 1.38, 6: 1, 10: 1.12 };
+function toyK() {
+  if (!TOY.ready || LOOK_CLASSIC) return 1;
+  return clamp(41 / (0.76 * ss(U)), 1, G.mode === 'puzzle' ? TOY_MAX[G.puzzleId] || 1.45 : 1.6);
+}
+/* A loop of wooden track closes with a little play in its joints (up to a tenth of a
+   length). Drawn as it is, that is a step in the rail; here the two pieces lean to meet
+   in the middle of the gap, and the train on them follows the same line. */
+function seams(g) {
+  if (g._seam === g.edges.length && g._seamN === g.nodes) return;
+  g._seam = g.edges.length; g._seamN = g.nodes;
+  var i, sum = [], e, n;
+  for (i = 0; i < g.nodes.length; i++) sum.push([0, 0, 0]);
+  for (i = 0; i < g.edges.length; i++) {
+    e = g.edges[i];
+    n = sum[e.a]; n[0] += e.ax; n[1] += e.ay; n[2]++;
+    n = sum[e.b]; n[0] += e.bx; n[1] += e.by; n[2]++;
+  }
+  for (i = 0; i < g.edges.length; i++) {
+    e = g.edges[i];
+    var a = sum[e.a], b = sum[e.b], w = [a[0] / a[2] - e.ax, a[1] / a[2] - e.ay, b[0] / b[2] - e.bx, b[1] / b[2] - e.by];
+    e._w = Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) + Math.abs(w[3]) > 0.3 ? w : null;
+  }
+}
+/* a point on a rail as it is seen, `off` to its side */
+function seenPoint(e, s, off) {
+  var p = edgePoint(e, s), h = off ? edgeHeading(e, s) + DHALF_PI : 0, t = s / e.len, w = e._w || [0, 0, 0, 0];
+  t = t * t * (3 - 2 * t);
+  return { x: p.x + w[0] * (1 - t) + w[2] * t + (off ? Math.cos(h) * off : 0), y: p.y + w[1] * (1 - t) + w[3] * t + (off ? Math.sin(h) * off : 0) };
+}
+function routePt(g, tr, d) {
+  var lo = routeLo(tr), hi = routeHi(tr);
+  if (d < lo) d = lo;
+  if (d > hi) d = hi;
+  var seg = segAt(tr, d), e = g.edges[seg.edge];
+  var s = clamp((seg.dir > 0 ? 0 : e.len) + seg.dir * (d - seg.d0), 0, e.len);
+  seams(g);
+  var pt = e._w ? seenPoint(e, s, 0) : edgePoint(e, s);
+  return { x: pt.x, y: pt.y, h: edgeHeading(e, s) + (seg.dir > 0 ? 0 : DPI) };
+}
+/* where the engine is SEEN. The rules run its middle right up to the buffer; a toy has
+   a nose, so in the last two units before a dead end it eases up and stands with its
+   nose on the stop, and a tail behind it gets the same room. */
+function viewP(g, tr) {
+  if (!tr.route.length) return tr.p;
+  var k = toyK(), room = 1.9 * U, p = tr.p, last = tr.route[tr.route.length - 1], first = tr.route[0], x, need;
+  var hi = routeHi(tr), lo = routeLo(tr);
+  if (hi - tr.p < room && routeOut(g, segExitNode(g, last), last.edge) < 0) {
+    need = (tr.rake ? 0.28 * CAR_K : 0.47 * ENG_K) * k * U;
+    x = clamp((hi - tr.p) / room, 0, 1);
+    p -= need * (1 - x);
+  }
+  x = bodyLo(tr) - lo;
+  if (x < room && routeOut(g, segEntryNode(g, first), first.edge) < 0) {
+    need = clamp((bodyOff(tr, tr.cars, k) + (tr.cars || tr.rake ? 0.3 * CAR_K : 0.4 * ENG_K) * k) * U - tr.cars * SPACING_W, 0, 1.5 * U);
+    p += need * (1 - clamp(x / room, 0, 1));
+  }
+  return p;
+}
+/* every body as it is drawn: two bogies on the rail and the body lying between them */
+function viewBodies(g, tr) {
+  if (!TOY.ready) return trainBodies(g, tr);
+  var out = [], k = toyK(), i, p = viewP(g, tr) + (tr._hold || 0);
+  for (i = 0; i <= tr.cars; i++) {
+    var half = 0.19 * k * U * (i || tr.rake ? CAR_K : ENG_K), d = p - bodyOff(tr, i, k) * U + (REDUCED || !tr._e || !tr._e[i] ? 0 : tr._e[i].x);
+    var a = routePt(g, tr, d + half), b = routePt(g, tr, d - half);
+    var dx = a.x - b.x, dy = a.y - b.y;
+    out.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+      h: dx * dx + dy * dy > 4 ? datan2(dy, dx) : a.h, d: d });
+  }
+  return out;
+}
+/* ---- weight ---- */
+/* The rules start and stop a train in one step. The picture gives it mass: the engine
+   leans into the pull and gathers way, each car is drawn after it a moment later so the
+   couplings open one by one, and when it stops the cars run up behind it and settle. */
+function stepWeight(dt) {
+  if (!G.st || !TOY.ready) return;
+  var i, k, tk = toyK(), n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, q;
+  for (i = 0; i < G.st.trains.length; i++) {
+    var tr = G.st.trains[i], v = CONFIG.SPEEDS[tr.speedIx] * U * tr.dir;
+    if (!tr._e) { tr._e = []; tr._v = 0; tr._seen = 9; }
+    while (tr._e.length <= tr.cars) tr._e.push({ x: 0, v: 0, w: 8 });
+    if (tr._ix !== tr.speedIx) { tr._ix = tr.speedIx; tr._seen = 0; }
+    tr._seen += dt;
+    if (Math.abs(v - tr._v) > 1) {
+      var up = Math.abs(v) > Math.abs(tr._v), turned = v * tr._v < 0;
+      for (k = 0; k <= tr.cars; k++) {
+        var b = tr._e[k];
+        b.w = (up && !turned ? 3.4 : 11) / (1 + 0.16 * k);
+        b.v -= (v - tr._v) * (up && !turned ? 1 : 0.62);
+      }
+      if (up && !tr._v && !REDUCED) startPuff(tr);
+      tr._v = v;
+    }
+    for (k = 0; k < tr._e.length; k++) {
+      var s = tr._e[k];
+      for (q = 0; q < n; q++) { s.v += (-s.w * s.w * s.x - 2 * s.w * s.v) * h; s.x += s.v * h; }
+    }
+    var want = tr.collided && tr.speedIx === 0 ? -tr.dir * Math.max(0, (0.94 * ENG_K * tk - CONFIG.COLLIDE_D) / 2 + 0.05) * U : 0;
+    tr._hold = (tr._hold || 0) + (want - (tr._hold || 0)) * Math.min(1, dt * (want ? 14 : 5));
+    tr._shake = Math.max(0, (tr._shake || 0) - dt);
+  }
+}
+/* the first puffs are blown clear of the engine, up and downwind, so the train a child
+   has just set off is never behind its own steam */
+function startPuff(tr) {
+  var b = viewBodies(G.st.g, tr)[0], q, f = funnelAt(b), k = ENG_K * toyK() * U;
+  for (q = 0; q < 5 && PUFFS.length < 30; q++) {
+    PUFFS.push({ x: f.x + (0.1 + q * 0.1) * k, y: f.y - (0.12 + q * 0.13) * k, age: 0, r: (0.05 + q * 0.014) * k,
+      vx: 34 + q * 12, vy: -46 - q * 9 });
+  }
+}
+function funnelAt(b) {
+  var k = ENG_K * toyK();
+  return { x: b.x + dcos(b.h) * 0.26 * k * U, y: b.y + dsin(b.h) * 0.2 * k * U - 0.44 * k * U };
+}
+function drawToyTrains(c, g) {
+  var all = [], i, k, tk = toyK(), u = ss(U) * tk;
+  for (i = 0; i < G.st.trains.length; i++) {
+    var tr = G.st.trains[i], bs = viewBodies(g, tr);
+    tr._b = bs;
+    c.strokeStyle = PAL.ink;
+    c.lineCap = 'round';
+    c.lineWidth = Math.max(2, 0.07 * u);
+    c.beginPath();
+    for (k = 1; k < bs.length; k++) {
+      c.moveTo(sx(bs[k - 1].x), sy(bs[k - 1].y) - 0.06 * u);
+      c.lineTo(sx(bs[k].x), sy(bs[k].y) - 0.06 * u);
+    }
+    c.stroke();
+    for (k = 0; k < bs.length; k++) all.push({ b: bs[k], e: k === 0 && !tr.rake, tr: tr });
+  }
+  all.sort(function (a, b) { return a.b.y - b.b.y; });
+  for (i = 0; i < all.length; i++) {
+    var o = all[i], st = Math.PI / 8, n = Math.round(o.b.h / st), rest = o.b.h - n * st, col = ((n % 16) + 16) % 16, cell, ph, v = u * (o.e ? ENG_K : CAR_K), w = TOY_CELL * v;
+    if (o.e) {
+      ph = ((Math.floor(o.b.d / (0.69 * U) * 4) % 4) + 4) % 4;
+      cell = toyCell('trains', 256, col, ph, col, 6, PAL[o.tr.colour] || PAL.red, w * V.dpr);
+    } else {
+      ph = ((Math.floor(o.b.d / (0.69 * U) * 8) % 2) + 2) % 2;
+      cell = toyCell('trains', 256, col, 4 + ph, col, 7, CAR_PAINT[o.tr.colour] || PAL.red, w * V.dpr);
+    }
+    var x = sx(o.b.x), y = sy(o.b.y);
+    if (o.e && o.tr._shake > 0 && !REDUCED) x += Math.sin(o.tr._shake * 46) * 3.2 * o.tr._shake;
+    c.save();
+    c.translate(x, y);
+    c.rotate(rest * 0.7);
+    c.drawImage(cell, -w / 2, -w / 2 - 0.156 * v, w, w);
+    c.restore();
+    if (o.e) drawSign(c, o.tr.colour, x - Math.cos(o.b.h) * 0.13 * v, y - (0.42 + Math.sin(o.b.h) * 0.13) * v, 0.37 * v);
+  }
+}
+/* the name on a paper flag, only while it is any use: a train that is standing, one
+   whose speed was just changed, one that has bumped */
+function drawToyFlags(c) {
+  var i, k, u = ss(U) * toyK() * 1.2, boxes = [];
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '700 13px ' + FONT;
+  for (i = 0; i < G.st.trains.length; i++) {
+    var tr = G.st.trains[i];
+    if (tr.rake || !tr._b || G.demo) continue;
+    var on = (tr.speedIx === 0 && !tr.arrived) || tr.fault || (tr._seen < 1.3 && !tr.arrived && G.mode === 'build') ? 1 : 0;
+    tr._flag = tr._flag === undefined ? on : tr._flag + clamp(on - tr._flag, -0.08, 0.12);
+    if (tr._flag < 0.02) continue;
+    var b = tr._b[0], label = tr.fault ? tr.name + ' bumped' : tr.name, tw = c.measureText(label).width + 36;
+    /* over the engine, or beside it or under it when a train, a switch or a cottage is there */
+    var bx = sx(b.x), by = sy(b.y), spots = [[bx, by - 0.69 * u - 13, 0], [bx + 0.42 * u + tw / 2, by - 0.1 * u, 0.6], [bx - 0.42 * u - tw / 2, by - 0.1 * u, 0.7], [bx, by + 0.5 * u + 14, 1.4]], fx = 0, fy = 0, low = 1e9, m, o;
+    for (k = 0; k < 4; k++) {
+      var qx = clamp(spots[k][0], tw / 2 + 4, V.w - tw / 2 - 4), qy = clamp(spots[k][1], V.padT, V.h - 16), cost = spots[k][2] + Math.abs(qx - spots[k][0]) * 0.1;
+      for (m = 0; m < boxes.length; m++) if (Math.abs(boxes[m].x - qx) < (boxes[m].w + tw) / 2 + 4 && Math.abs(boxes[m].y - qy) < 25) cost += 9;
+      for (m = 0; m < G.st.trains.length; m++) for (o = 0; G.st.trains[m]._b && o < G.st.trains[m]._b.length; o++) {
+        var z = G.st.trains[m]._b[o];
+        if (Math.abs(sx(z.x) - qx) < tw / 2 + 0.26 * u && Math.abs(sy(z.y) - qy) < 11 + 0.26 * u) cost += 2;
+      }
+      for (m in G.st.g.junctions) { var lb = leverBase(G.st.g, G.st.g.junctions[m]); if (lb && Math.abs(sx(lb.x) - qx) < tw / 2 + 24 && Math.abs(sy(lb.y) - qy) < 34) cost += 5; }
+      var hs = standsOf(G.st.g);
+      for (m = 0; m < hs.length; m++) if (hs[m] && qx + tw / 2 > sx(hs[m].r[0]) && qx - tw / 2 < sx(hs[m].r[2]) && qy + 11 > sy(hs[m].r[1]) && qy - 11 < sy(hs[m].r[3])) cost += 3;
+      if (G.mode === 'build') for (m = 0; m < G.props.length; m++) {
+        var pr = G.props[m];
+        if (pr.kind === 'house' && !pr._hide && Math.abs(sx(pr.x) - qx) < tw / 2 + 0.7 * ss(U) && qy > sy(pr.y) - 1.2 * ss(U) && qy < sy(pr.y) + 0.4 * ss(U)) cost += 1.5;
+      }
+      if (cost < low) { low = cost; fx = qx; fy = qy; }
+    }
+    boxes.push({ x: fx, y: fy, w: tw });
+    c.save();
+    c.globalAlpha = tr._flag;
+    c.strokeStyle = '#6B4522'; c.lineWidth = 2;
+    if (fy < by - 0.5 * u) { c.beginPath(); c.moveTo(bx, by - 0.67 * u); c.lineTo(fx, fy + 10); c.stroke(); }
+    c.fillStyle = 'rgba(58,34,14,.3)';
+    roundRect(c, fx - tw / 2 + 1, fy - 9, tw, 22, 6); c.fill();
+    c.fillStyle = tr.fault ? '#F6CDBE' : PAL.cream;
+    roundRect(c, fx - tw / 2, fy - 11, tw, 22, 6); c.fill();
+    c.fillStyle = PAL[tr.colour] || PAL.ink;
+    drawSign(c, tr.colour, fx - tw / 2 + 13, fy, 19);
+    c.fillRect(fx - tw / 2 + 26, fy + 6, tw - 33, 2.5);
+    c.fillStyle = TRAIN_DARK[tr.colour] || PAL.ink;
+    c.fillText(label, fx + 9, fy - 1.5);
+    if (tr.speedIx > 0) for (k = 0; k < tr.speedIx; k++) {
+      c.beginPath(); c.arc(fx - (tr.speedIx - 1) * 4 + k * 8, fy + 17, 2.6, 0, 6.2832); c.fill();
+    }
+    c.restore();
+  }
+}
+
+/* ---- where the cottages and the yard stand ---- */
+/* Beside the end of their own line, on the first spot where the whole picture is clear
+   of every rail, every lever and every other cottage: nothing a player has to read may
+   be behind a roof. The camera and the scenery ask this too. */
+function standsOf(g) {
+  var tag = g.edges.length + g.stations.length * 1000 + (g.yards || []).length * 100000;
+  if (g._stands && g._stands.n === tag) return g._stands;
+  var out = { n: tag, by: {} }, pts = [], i, k, list = [];
+  for (i = 0; i < g.edges.length; i++) for (k = 0; k <= 8; k++) pts.push(edgePoint(g.edges[i], g.edges[i].len * k / 8));
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (i = 0; i < pts.length; i++) {
+    x0 = Math.min(x0, pts[i].x); x1 = Math.max(x1, pts[i].x); y0 = Math.min(y0, pts[i].y); y1 = Math.max(y1, pts[i].y);
+  }
+  var levers = [], nid;
+  for (nid in g.junctions) for (k = 0; k < 2; k++) {
+    levers.push(leverBase(g, { node: g.junctions[nid].node, lever: k, branch: g.junctions[nid].branch, through: g.junctions[nid].through }));
+  }
+  for (i = 0; i < g.stations.length; i++) list.push({ node: g.stations[i].node, kind: 'cot', colour: g.stations[i].colour });
+  for (i = 0; i < (g.yards || []).length; i++) list.push({ node: g.yards[i], kind: 'yard' });
+  for (i = 0; i < list.length; i++) {
+    var s = list[i], nd = g.nodes[s.node], best = null, a, d;
+    if (!nd) continue;
+    var bx = PROP_BOX[s.kind], outH = nd.h;
+    for (a = 0; a < 8; a++) for (d = 0.7; d < 2.3; d += 0.1) {
+      var th = outH + a * DPI / 4, x = nd.x + dcos(th) * d * U, y = nd.y + dsin(th) * d * U + (s.kind === 'cot' ? 0.3 * U : 0.1 * U);
+      var r = [x + bx[0] * U, y + bx[1] * U, x + bx[2] * U, y + bx[3] * U], cost = d, m = 0.27 * U;
+      for (k = 0; k < pts.length; k++) if (pts[k].x > r[0] - m && pts[k].x < r[2] + m && pts[k].y > r[1] - m && pts[k].y < r[3] + m) cost += 4;
+      for (k = 0; k < levers.length; k++) if (levers[k] && levers[k].x > r[0] - 0.4 * U && levers[k].x < r[2] + 0.4 * U
+        && levers[k].y > r[1] - 0.4 * U && levers[k].y < r[3] + 0.4 * U) cost += 6;
+      for (k = 0; k < i; k++) { var o = list[k].r; if (o && r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]) cost += 20; }
+      cost += 0.32 * (Math.max(0, x0 - r[0]) + Math.max(0, r[2] - x1) + Math.max(0, y0 - r[1]) + Math.max(0, r[3] - y1)) / U;
+      if (!best || cost < best.cost) best = { cost: cost, x: x, y: y, r: r, perp: th };
+    }
+    s.x = best.x; s.y = best.y; s.r = best.r; s.perp = best.perp; s.lit = 0; s.hop = 0;
+    out[i] = s; out.by[s.node + s.kind] = s;
+  }
+  out.length = list.length;
+  g._stands = out;
+  return out;
+}
+function stepStands(dt) {
+  var st = standsOf(G.st.g), i, k;
+  for (i = 0; i < st.length; i++) {
+    var s = st[i], home = 0;
+    if (!s || s.kind !== 'cot') continue;
+    for (k = 0; k < G.st.trains.length; k++) if (G.st.trains[k].arrived && !G.st.trains[k].rake && G.st.trains[k].home === s.colour) home = 1;
+    if (home && !s.was) s.hop = 1;
+    s.was = home;
+    s.lit += (home - s.lit) * Math.min(1, dt * 2.6);
+    s.hop = Math.max(0, s.hop - dt * 1.5);
+    s.call = Math.max(0, (s.call || 0) - dt);
+  }
+}
+var GLOW = null;
+function glowSprite() {
+  if (GLOW) return GLOW;
+  GLOW = mkCanvas(128, 128);
+  var c = GLOW.getContext('2d'), g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,214,128,.95)'); g.addColorStop(0.35, 'rgba(255,190,92,.5)'); g.addColorStop(1, 'rgba(255,170,70,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  return GLOW;
+}
+function drawCottage(c, s) {
+  var x = sx(s.x), y = sy(s.y), u = ss(U), lit = s.lit, call = s.call || 0;
+  if (call > 0) lit = Math.max(lit, 0.5 + 0.5 * Math.cos(call * 7));
+  if (!REDUCED) y -= (Math.abs(Math.sin(s.hop * 6.28)) * s.hop * 0.16 + (call > 0 ? Math.abs(Math.sin(call * 6)) * 0.07 : 0)) * u;
+  if (lit > 0.02) {
+    c.save(); c.globalAlpha = lit * 0.85; c.globalCompositeOperation = 'lighter';
+    c.drawImage(glowSprite(), x - 1.25 * u, y - 1.05 * u, 2.5 * u, 2.1 * u);
+    c.restore();
+  }
+  drawPropPic(c, 'cot', x, y, u, PAL[s.colour] || PAL.gold);
+  if (lit > 0.02) drawPropPic(c, 'cotlit', x, y, u, PAL[s.colour] || PAL.gold, 0, lit);
+  drawSign(c, s.colour, x + 0.56 * u, y - 0.5 * u, cotSignD() * (1 + 0.16 * Math.sin(Math.min(1, s.hop) * 3.14) + (call > 0 && !REDUCED ? 0.14 * Math.abs(Math.sin(call * 6)) : 0)));
+}
+var STEAM = null;
+function steamSprite() {
+  if (STEAM) return STEAM;
+  STEAM = mkCanvas(96, 96);
+  var c = STEAM.getContext('2d'), g = c.createRadialGradient(42, 38, 4, 48, 48, 47);
+  g.addColorStop(0, 'rgba(255,253,246,1)'); g.addColorStop(0.5, 'rgba(250,240,222,.8)'); g.addColorStop(1, 'rgba(226,206,178,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 96, 96);
+  return STEAM;
+}
+/* does a picture standing here cover a rail, a lever or a cottage */
+function boxCovers(name, x, y, q) {
+  var b = PROP_BOX[name] || PROP_BOX.bush, g = G.st.g, i, k, m = 0.24 * U;
+  var r = [x + b[0] * U * q, y + b[1] * U * q, x + b[2] * U * q, y + b[3] * U * q];
+  for (i = 0; i < g.edges.length; i++) for (k = 0; k <= 6; k++) {
+    var pt = edgePoint(g.edges[i], g.edges[i].len * k / 6);
+    if (pt.x > r[0] - m && pt.x < r[2] + m && pt.y > r[1] - m && pt.y < r[3] + m) return true;
+  }
+  var st = standsOf(g);
+  for (i = 0; i < st.length; i++) if (st[i] && r[0] < st[i].r[2] && r[2] > st[i].r[0] && r[1] < st[i].r[3] && r[3] > st[i].r[1]) return true;
+  for (k in g.junctions) {
+    var lb = leverBase(g, g.junctions[k]);
+    if (lb && lb.x > r[0] - 0.4 * U && lb.x < r[2] + 0.4 * U && lb.y > r[1] - 0.4 * U && lb.y < r[3] + 0.4 * U) return true;
+  }
+  return false;
+}
+function propPic(pr) {
+  if (pr.kind === 'tree') return pr.tint > 0.5 ? 'tree0' : 'tree1';
+  if (pr.kind === 'house') return G.mode === 'puzzle' ? 'tree1' : 'cot';     /* in a puzzle a cottage is somebody's station */
+  return pr.kind;
+}
+function propQ(pr) { return pr.size * (pr.kind === 'cow' ? 0.72 : pr.kind === 'house' ? 0.66 : 0.8); }
+function drawToyStanding(c) {
+  var all = [], st = standsOf(G.st.g), i, g = G.st.g;
+  for (i = 0; i < st.length; i++) if (st[i]) all.push({ y: st[i].y, s: st[i] });
+  for (i = 0; i < G.props.length; i++) {
+    var pr = G.props[i];
+    if (pr._g !== g || pr._n !== g.edges.length) { pr._g = g; pr._n = g.edges.length; pr._hide = boxCovers(propPic(pr), pr.x, pr.y, propQ(pr)); }
+    if (!pr._hide) all.push({ y: pr.y, p: pr });
+  }
+  all.sort(function (a, b) { return a.y - b.y; });
+  for (i = 0; i < all.length; i++) {
+    var o = all[i];
+    if (o.s) {
+      if (o.s.kind === 'cot') drawCottage(c, o.s);
+      else drawPropPic(c, 'yard', sx(o.s.x), sy(o.s.y), ss(U));
+      continue;
+    }
+    var p = o.p, name = propPic(p), u = ss(U) * propQ(p), x = sx(p.x), y = sy(p.y);
+    c.save();
+    if (p.flip === -1 && name === 'cow') { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
+    if (name === 'cot') {
+      c.drawImage(glowSprite(), x - 1.2 * u, y - u, 2.4 * u, 2 * u);
+      drawPropPic(c, 'cotlit', x, y, u, '#b98a63');   /* bare wood and no sign: nobody's station */
+    } else drawPropPic(c, name, x, y, u, '', name === 'cow' ? Math.round(clamp(p.look, 0, 1) * 3) : 0);
+    c.restore();
+  }
+}
+
+/* ---- why did it not stay ---- */
+/* A train that runs into the wrong station turns round and leaves, and until now only a
+   thud said so. A red cross stands on that cottage for three seconds and a small picture
+   beside it: this train, an arrow, its own cottage with the light on. No words, so nobody has to
+   be able to read. A train with cars still to leave is shown its cars and the dock. */
+var WHY = [];
+function wrongStation(tr) {
+  if (!tr.home || tr.rake || !tr.route.length) return;
+  var g = G.st.g, last = tr.route[tr.route.length - 1];
+  var node = tr.dir < 0 ? segExitNode(g, last) : segEntryNode(g, tr.route[0]);
+  var st = stationAt(g, node), i;
+  if (!st) return;
+  var own = st.colour === tr.home;
+  if (own && !(tr.mustDrop && tr.cars > 0)) return;
+  for (i = WHY.length - 1; i >= 0; i--) if (WHY[i].tr === tr || WHY[i].node === node) WHY.splice(i, 1);
+  WHY.push({ tr: tr, node: node, colour: st.colour, kind: own ? 'cars' : 'home', t: 0, box: null });
+  tr._shake = 0.7;
+  var s = standsOf(g);
+  for (i = 0; i < s.length; i++) if (s[i] && !own && s[i].kind === 'cot' && s[i].colour === tr.home) s[i].call = 3.2;
+}
+/* the clearest place near the cottage: never over a cottage, a lever or the train itself,
+   over bare rail only when there is nowhere else */
+function whyBox(w) {
+  var g = G.st.g, all = standsOf(g), s = all.by[w.node + (all.by[w.node + 'cot'] ? 'cot' : 'yard')], W = 142, H = 78, best = null, i, k, a, d;
+  var cx = sx(s.x), cy = sy((s.r[1] + s.r[3]) / 2), body = viewBodies(g, w.tr), pts = [];
+  for (k = 0; k < g.edges.length; k++) for (i = 0; i <= 4; i++) {
+    var p = edgePoint(g.edges[k], g.edges[k].len * i / 4);
+    pts.push([sx(p.x), sy(p.y), 1]);
+  }
+  for (i = 0; i < body.length; i++) pts.push([sx(body[i].x), sy(body[i].y), 7]);
+  if (body.length) pts.push([sx(body[0].x), sy(body[0].y) - 0.62 * ENG_K * toyK() * ss(U), 14]);   /* the sign on its roof */
+  for (k in g.junctions) { var lb = leverBase(g, g.junctions[k]); if (lb) pts.push([sx(lb.x), sy(lb.y), 12]); }
+  for (a = 0; a < 16; a++) for (d = 70; d <= 250; d += 30) {
+    var x = clamp(cx + Math.cos(a * Math.PI / 8) * d, W / 2 + 10, V.w - W / 2 - 10);
+    var y = clamp(cy + Math.sin(a * Math.PI / 8) * d, V.padT + H / 2 + 4, V.h - H / 2 - 14);
+    var cost = len2(x - cx, y - cy) * 0.03;
+    if (x + W / 2 > V.w - 96 && y + H / 2 > V.h - 96) cost += 60;
+    for (k = 0; k < all.length; k++) if (all[k]) {
+      var ox = Math.min(x + W / 2 + 6, sx(all[k].r[2])) - Math.max(x - W / 2 - 6, sx(all[k].r[0]));
+      var oy = Math.min(y + H / 2 + 10, sy(all[k].r[3])) - Math.max(y - H / 2 - 10, sy(all[k].r[1]));
+      if (ox > 0 && oy > 0) cost += 30 + ox * oy * 0.02;
+    }
+    for (k = 0; k < pts.length; k++) if (Math.abs(pts[k][0] - x) < W / 2 + 14 && Math.abs(pts[k][1] - y) < H / 2 + 14) cost += pts[k][2];
+    if (!best || cost < best.cost) best = { cost: cost, x: x, y: y };
+  }
+  best.w = W; best.h = H; best.tx = cx; best.ty = cy;
+  return best;
+}
+function drawWhy(c, dt) {
+  var i;
+  for (i = WHY.length - 1; i >= 0; i--) {
+    var w = WHY[i];
+    w.t += dt;
+    if (w.t > 3.4 || G.screen !== 'Play' || G.st.trains.indexOf(w.tr) < 0) { WHY.splice(i, 1); continue; }
+    if (!w.box || w.z !== V.zoom) { w.box = whyBox(w); w.z = V.zoom; }
+    var b = w.box, inn = Math.min(1, w.t / 0.22), out = clamp((3.4 - w.t) / 0.25, 0, 1);
+    var sc = REDUCED ? 1 : inn < 1 ? inn * (1.7 - 0.7 * inn) : 1;
+    c.save();
+    c.globalAlpha = out * inn;
+    c.translate(b.x, b.y); c.scale(sc, sc);
+    var ang = Math.atan2(b.ty - b.y, b.tx - b.x), hw = b.w / 2, hh = b.h / 2;
+    /* the card, a slip of cream painted wood with a tail pointing at the cottage */
+    var ex = clamp(Math.cos(ang) * 90, -hw + 20, hw - 20), ey = clamp(Math.sin(ang) * 90, -hh + 14, hh - 14);
+    var px = Math.abs(b.ty - b.y) > Math.abs(b.tx - b.x) || Math.abs(ex) < hw - 21, sg = px ? (b.ty > b.y ? 1 : -1) : (b.tx > b.x ? 1 : -1);
+    function card(off, col) {
+      c.fillStyle = col;
+      roundRect(c, -hw, -hh + off, b.w, b.h, 14); c.fill();
+      c.beginPath();
+      if (px) { c.moveTo(ex - 11, sg * (hh - 1) + off); c.lineTo(ex, sg * (hh + 12) + off); c.lineTo(ex + 11, sg * (hh - 1) + off); }
+      else { c.moveTo(sg * (hw - 1), ey - 11 + off); c.lineTo(sg * (hw + 12), ey + off); c.lineTo(sg * (hw - 1), ey + 11 + off); }
+      c.fill();
+    }
+    card(5, 'rgba(48,28,10,.35)'); card(3, '#B98D53'); card(0, PAL.cream);
+    /* this train, an arrow, its own cottage with the light on */
+    var eng = w.kind === 'cars' ? 4 : 0, cv = eng ? 54 : 66, cw = TOY_CELL * cv, ex0 = eng ? -42 : -45;
+    c.drawImage(toyCell('trains', 256, 0, eng, 0, eng ? 7 : 6, (eng ? CAR_PAINT : PAL)[w.tr.colour], cw * V.dpr), ex0 - cw / 2, 5 - cw / 2, cw, cw);
+    if (!eng) drawSign(c, w.tr.colour, ex0 - 0.13 * cv, 5 - 0.264 * cv, 0.37 * cv);
+    if (w.kind === 'cars') drawPropPic(c, 'yard', 41, 14, 38);
+    else {
+      c.save();
+      c.beginPath(); c.rect(8, -hh + 3, hw - 12, b.h - 6); c.clip();
+      c.drawImage(glowSprite(), 41 - 44, -38, 88, 76);
+      c.restore();
+      drawPropPic(c, 'cotlit', 34, 21, 36, PAL[w.tr.home]);
+      drawSign(c, w.tr.home, 54, 3, 24);
+    }
+    var nudge = REDUCED ? 0 : Math.sin(w.t * 7) * 2.5;
+    c.strokeStyle = '#6B4522'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-13 + nudge, 4); c.lineTo(5 + nudge, 4); c.moveTo(-1 + nudge, -3); c.lineTo(6 + nudge, 4); c.lineTo(-1 + nudge, 11); c.stroke();
+    c.restore();
+    /* and a red cross on the door it knocked at */
+    if (w.kind === 'home') {
+      var wr = clamp(ss(0.27 * U), 13, 24) * sc;
+      c.save(); c.globalAlpha = out * inn; c.translate(b.tx, b.ty);
+      c.fillStyle = 'rgba(48,28,10,.4)'; c.beginPath(); c.arc(1, 3, wr, 0, 6.2832); c.fill();
+      c.fillStyle = PAL.cream; c.beginPath(); c.arc(0, 0, wr, 0, 6.2832); c.fill();
+      c.fillStyle = '#BC3323'; c.beginPath(); c.arc(0, 0, wr * 0.84, 0, 6.2832); c.fill();
+      c.strokeStyle = PAL.cream; c.lineWidth = wr * 0.26; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-wr * 0.36, -wr * 0.36); c.lineTo(wr * 0.36, wr * 0.36); c.moveTo(wr * 0.36, -wr * 0.36); c.lineTo(-wr * 0.36, wr * 0.36); c.stroke();
+      c.restore();
+    }
+  }
+}
+
+/* ---- turning the board ---- */
+/* A puzzle is a railway on a rug and a rug has no top. The same pieces are laid at the
+   turn that shows them biggest on the screen in hand; joints, levers and answers keep
+   their numbers, so it is the same puzzle, only bigger. */
+function turnBoard() {
+  if (G.mode !== 'puzzle' || G.puzzleId < 0 || LOOK_CLASSIC) return;
+  var pz = PUZZLES[G.puzzleId], g = G.st.g, k, i, best = 0, bz = 0, z0 = 0, made = [], keepG = G.st, keepL = G.layout;
+  for (k = 0; k < 8; k++) {
+    made[k] = makePuzzle(turnedPuzzle(pz, k));
+    G.st = made[k]; G.layout = made[k].layout;
+    var z = Math.min(railFit().zoom, 1.35);
+    if (!k) z0 = z;
+    if (z > bz * 1.001) { bz = z; best = k; }
+  }
+  G.st = keepG; G.layout = keepL;
+  if (z0 * 1.05 >= bz) best = 0;
+  if (best !== (G.turn || 0)) {
+    var a = made[best];
+    g.nodes = a.g.nodes; g.edges = a.g.edges; g.pieces = a.g.pieces;
+    G.layout = G.st.layout = a.layout;
+    var old = g._stands; g._stands = null;
+    var now = standsOf(g);
+    if (old) for (i = 0; i < now.length; i++) { now[i].lit = old[i].lit; now[i].was = old[i].was; }
+    PUFFS.length = 0; WHY.length = 0;
+    G.turn = best;
+  }
+  G.turnUp = V.h > V.w;
+}
+
+/* the railway as it is seen: the planks, the levers, the cottages and the dock */
+function toyBounds() {
+  var g = G.st.g, i, k, b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, st = standsOf(g);
+  function put(x0, y0, x1, y1) {
+    if (x0 < b.x0) b.x0 = x0;
+    if (y0 < b.y0) b.y0 = y0;
+    if (x1 > b.x1) b.x1 = x1;
+    if (y1 > b.y1) b.y1 = y1;
+  }
+  for (i = 0; i < g.edges.length; i++) for (k = 0; k <= 4; k++) {
+    var p = edgePoint(g.edges[i], g.edges[i].len * k / 4);
+    put(p.x - 0.28 * U, p.y - 0.42 * U, p.x + 0.28 * U, p.y + 0.28 * U);
+  }
+  for (k in g.junctions) {
+    var lb = leverBase(g, g.junctions[k]);
+    if (lb) put(lb.x - 0.36 * U, lb.y - 0.36 * U, lb.x + 0.36 * U, lb.y + 0.36 * U);
+  }
+  /* a cottage's flag flies past its platform on the right */
+  for (i = 0; i < st.length; i++) if (st[i]) put(st[i].r[0], st[i].r[1], st[i].r[2] + (st[i].kind === 'cot' ? 0.22 * U : 0), st[i].r[3]);
+  return b;
+}
+/* THE BOARD MAY USE THE WHISTLE'S ROW. Keeping the whole bottom strip clear for one
+   round button cost a long puzzle a sixth of its size. The fit is tried with the row
+   given to the railway; if anything on the line would then stand under the whistle, the
+   row, or the column beside it, is kept clear after all, whichever leaves it bigger. */
+function puzzleFit() {
+  var rb = toyBounds(), wb = el('btnWhistle').getBoundingClientRect(), side = 14, best = null, i;
+  var won = el('winCard').classList.contains('on');
+  var big = Math.max(20, V.h - wb.top + 8), tries = won ? [[V.padB, 0, 0]] : [[18, 0, 1], [big, 0, 0], [18, V.w - wb.left + 4, 0]];
+  function test(padB, padR) {
+    var aw = Math.max(40, V.w - V.padL - padR), ah = Math.max(40, V.h - V.padT - padB);
+    var z = clamp(Math.min((aw - 2 * side) / Math.max(1, rb.x1 - rb.x0), (ah - 12) / Math.max(1, rb.y1 - rb.y0)), 0.1, 1.5);
+    return { zoom: z, padB: padB, padR: padR, cx: (rb.x0 + rb.x1) / 2, cy: (rb.y0 + rb.y1) / 2,
+      mx: V.padL + aw / 2, my: V.padT + ah / 2, aw: aw, ah: ah };
+  }
+  function under(f) {
+    var g = G.st.g, st = standsOf(g), k, j, l = wb.left - 8, t = wb.top - 8;
+    function at(x, y, m) { return (x + m - f.cx) * f.zoom + f.mx > l && (y + m - f.cy) * f.zoom + f.my > t; }
+    for (k = 0; k < g.edges.length; k++) for (j = 0; j <= 6; j++) {
+      var p = edgePoint(g.edges[k], g.edges[k].len * j / 6);
+      if (at(p.x, p.y, 0.3 * U)) return true;
+    }
+    for (k in g.junctions) { var lb = leverBase(g, g.junctions[k]); if (lb && at(lb.x, lb.y, 26 / f.zoom)) return true; }
+    for (k = 0; k < st.length; k++) if (st[k] && at(st[k].r[2], st[k].r[3], 0)) return true;
+    return false;
+  }
+  for (i = 0; i < tries.length; i++) {
+    var f = test(tries[i][0], tries[i][1]);
+    if (tries[i][2] && under(f)) continue;
+    if (!best || f.zoom > best.zoom * 1.001) best = f;
+  }
+  var hw = best.aw / best.zoom / 2, hh = best.ah / best.zoom / 2;
+  best.tb = [(wb.left - 6 - best.mx) / best.zoom + best.cx, (wb.top - 6 - best.my) / best.zoom + best.cy];
+  best.x0 = best.cx - hw; best.x1 = best.cx + hw; best.y0 = best.cy - hh; best.y1 = best.cy + hh;
+  return best;
+}
+
+/* ---- the floor, the wool and the wooden track, laid once into the still picture ---- */
+function tileFill(c, im, scale, ox, oy, alpha, x, y, w, h) {
+  var p = c.createPattern(im, 'repeat');
+  if (!p) return;
+  c.save();
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.translate(ox, oy); c.scale(scale, scale);
+  c.globalAlpha = alpha; c.fillStyle = p;
+  c.fillRect((x - ox) / scale, (y - oy) / scale, w / scale, h / scale);
+  c.restore();
+}
+function edgesPath(c, g, n, dx, dy) {
+  var i, k;
+  seams(g);
+  c.beginPath();
+  for (i = 0; i < n; i++) {
+    var e = g.edges[i];
+    if (e._w) {
+      for (k = 0; k <= 16; k++) { var q = seenPoint(e, e.len * k / 16, 0); if (k) c.lineTo(sx(q.x) + dx, sy(q.y) + dy); else c.moveTo(sx(q.x) + dx, sy(q.y) + dy); }
+      continue;
+    }
+    c.moveTo(sx(e.ax) + dx, sy(e.ay) + dy);
+    if (e.kind === 'line') c.lineTo(sx(e.bx) + dx, sy(e.by) + dy);
+    else c.arc(sx(e.cx) + dx, sy(e.cy) + dy, ss(e.r), e.a0, e.a0 + e.sgn * (e.len / e.r), e.sgn < 0);
+  }
+}
+/* beech track in a low sun from the top left: a long soft shadow on the wool, a dark
+   edge away from the window, a bright one toward it */
+function drawToyTrack(c, g, upto) {
+  var n = upto === undefined ? g.edges.length : upto, u = ss(U), i, k;
+  if (!n) return;
+  c.save();
+  c.lineCap = 'butt'; c.lineJoin = 'round';
+  function lay(w, col, dx, dy, a) {
+    c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w * u;
+    edgesPath(c, g, n, dx * u, dy * u); c.stroke();
+  }
+  lay(0.5, '#3A2210', 0.085, 0.12, 0.2);
+  lay(0.45, '#3A2210', 0.05, 0.075, 0.34);
+  lay(0.45, '#A67C46', 0.014, 0.026, 1);
+  lay(0.43, '#FFF0CB', -0.012, -0.018, 1);
+  lay(0.4, '#EBCF9A', 0.004, 0.006, 1);
+  lay(0.34, '#F0D8A8', 0, 0, 1);
+  /* the seam and the peg where two pieces lock */
+  for (i = 0; i < g.nodes.length; i++) {
+    var nd = g.nodes[i], seen = upto === undefined;
+    if (!seen) for (k = 0; k < n; k++) if (g.edges[k].a === i || g.edges[k].b === i) seen = true;
+    if (!seen || nd.att.length < 2) continue;
+    var px = -dsin(nd.h), py = dcos(nd.h), x = sx(nd.x), y = sy(nd.y);
+    c.globalAlpha = 0.5; c.strokeStyle = '#8A6230'; c.lineWidth = Math.max(1, 0.022 * u);
+    c.beginPath(); c.moveTo(x - px * 0.21 * u, y - py * 0.21 * u); c.lineTo(x + px * 0.21 * u, y + py * 0.21 * u); c.stroke();
+  }
+  c.globalAlpha = 1;
+  for (i = 0; i < n; i++) for (k = -1; k < 2; k += 2) {
+    edgeStroke(c, g.edges[i], 0.07 * U, '#FFF3D4', k * 0.118 * U, 0.016 * U, 0.75);
+    edgeStroke(c, g.edges[i], 0.062 * U, '#7C5429', k * 0.118 * U, 0, 1);
+    edgeStroke(c, g.edges[i], 0.026 * U, '#5B3A18', k * 0.118 * U, -0.012 * U, 0.8);
+  }
+  c.restore();
+}
+/* a buffer stop: a red and cream beam on two posts, across the end of the rail */
+function drawToyBuffers(c, g) {
+  var ends = openEnds(g), i, u = ss(U);
+  for (i = 0; i < ends.length; i++) {
+    var e = ends[i], w = 0.2 * u, h = 0.54 * u;
+    c.save();
+    c.translate(sx(e.x), sy(e.y));
+    c.save(); c.translate(0.05 * u, 0.08 * u); c.rotate(e.h); c.globalAlpha = 0.34; c.fillStyle = '#3A2210';
+    roundRect(c, -w / 2, -h / 2, w, h, w * 0.3); c.fill(); c.restore();
+    c.save(); c.translate(0.012 * u, 0.02 * u); c.rotate(e.h); c.fillStyle = '#7C2E22';
+    roundRect(c, -w / 2, -h / 2, w, h, w * 0.3); c.fill(); c.restore();
+    c.translate(0, -0.03 * u); c.rotate(e.h);
+    c.fillStyle = '#C8543F'; roundRect(c, -w / 2, -h / 2, w, h, w * 0.3); c.fill();
+    c.fillStyle = '#F6E7C8';
+    c.fillRect(-w / 2, -h * 0.3, w, h * 0.16); c.fillRect(-w / 2, h * 0.14, w, h * 0.16);
+    c.restore();
+  }
+}
+/* the lever: a turned wooden knob on a disc, brass handle lying along the road it has
+   chosen. It swings over; the rule changed the instant it was tapped. */
+function drawToyLevers(c, g) {
+  var nid, j, u;
+  for (nid in g.junctions) {
+    j = g.junctions[nid];
+    if (j.link !== undefined && +nid < j.link && g.junctions[j.link]) {
+      var pa = leverBase(g, j), pb = leverBase(g, g.junctions[j.link]);
+      if (pa && pb) {
+        c.save();
+        c.lineCap = 'round';
+        [['rgba(58,34,16,.4)', 0.13, 2.5], ['#8C5F1E', 0.11, 0], ['#E9BC5C', 0.055, -1]].forEach(function (q) {
+          c.strokeStyle = q[0]; c.lineWidth = Math.max(2.4, ss(q[1] * U));
+          c.beginPath(); c.moveTo(sx(pa.x), sy(pa.y) + q[2]); c.lineTo(sx(pb.x), sy(pb.y) + q[2]); c.stroke();
+        });
+        c.restore();
+      }
+    }
+  }
+  for (nid in g.junctions) {
+    j = g.junctions[nid];
+    var nd = g.nodes[j.node], b = leverBase(g, j);
+    if (!nd || !b) continue;
+    var edge = g.edges[j.lever ? j.branch : j.through];
+    var want = datan2((edge.a === j.node ? edge.by : edge.ay) - nd.y, (edge.a === j.node ? edge.bx : edge.ax) - nd.x);
+    if (j._a === undefined || REDUCED) { j._a = want; j._x = b.x; j._y = b.y; }
+    var da = Math.atan2(Math.sin(want - j._a), Math.cos(want - j._a));
+    j._a += da * 0.28; j._x += (b.x - j._x) * 0.28; j._y += (b.y - j._y) * 0.28;
+    u = Math.max(V.zoom, CONFIG.LEVER_MIN_PX * 1.25 / (0.52 * U)) * U;
+    /* a chevron on the chosen road */
+    var ax = nd.x + dcos(want) * 0.62 * U, ay = nd.y + dsin(want) * 0.62 * U, w = ss(0.12 * U), cx = dcos(want), cy = dsin(want);
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#B4552F'; c.lineWidth = Math.max(2, ss(0.06 * U));
+    c.beginPath();
+    c.moveTo(sx(ax) - cx * w - cy * w, sy(ay) - cy * w + cx * w); c.lineTo(sx(ax), sy(ay)); c.lineTo(sx(ax) - cx * w + cy * w, sy(ay) - cy * w - cx * w);
+    c.stroke();
+    var x = sx(j._x), y = sy(j._y), hx = x + Math.cos(j._a) * 0.42 * u, hy = y + Math.sin(j._a) * 0.42 * u;
+    c.fillStyle = 'rgba(52,30,12,.34)'; c.beginPath(); c.arc(x + 0.05 * u, y + 0.08 * u, 0.29 * u, 0, 6.2832); c.fill();
+    c.fillStyle = '#8A5F2C'; c.beginPath(); c.arc(x, y + 0.035 * u, 0.28 * u, 0, 6.2832); c.fill();
+    var gr = c.createLinearGradient(x - 0.2 * u, y - 0.2 * u, x + 0.2 * u, y + 0.2 * u);
+    gr.addColorStop(0, '#FFF1D0'); gr.addColorStop(1, '#D9B378');
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, 0.27 * u, 0, 6.2832); c.fill();
+    c.strokeStyle = 'rgba(52,30,12,.4)'; c.lineWidth = 0.17 * u;
+    c.beginPath(); c.moveTo(x + 0.03 * u, y + 0.06 * u); c.lineTo(hx + 0.03 * u, hy + 0.06 * u); c.stroke();
+    c.strokeStyle = '#8C5F1E'; c.lineWidth = Math.max(5, 0.17 * u);
+    c.beginPath(); c.moveTo(x, y); c.lineTo(hx, hy); c.stroke();
+    c.strokeStyle = PAL.gold; c.lineWidth = Math.max(3.4, 0.125 * u);
+    c.beginPath(); c.moveTo(x, y); c.lineTo(hx, hy); c.stroke();
+    c.fillStyle = '#8C5F1E'; c.beginPath(); c.arc(hx, hy + 0.015 * u, 0.175 * u, 0, 6.2832); c.fill();
+    c.fillStyle = PAL.gold; c.beginPath(); c.arc(hx, hy, 0.16 * u, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(255,246,214,.85)'; c.beginPath(); c.arc(hx - 0.05 * u, hy - 0.055 * u, 0.045 * u, 0, 6.2832); c.fill();
+    c.restore();
+  }
+}
+/* ---- the drawn icons ---- */
+var ICONS = {
+  undo: '<path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/>',
+  redo: '<path d="m15 5 5 5-5 5M19.500 10H10a5.500 5.500 0 0 0 0 11h3"/>',
+  again: '<path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 3.200v4.600h-4.600"/>',
+  menu: '<path d="M4.500 6.500h15M4.500 12h15M4.500 17.500h15"/>',
+  train: '<path d="M3 5.500h7v9H3zM10 8.500h8.500a2 2 0 0 1 2 2v4H10zM15.500 8.500v-4M13.800 4.500h3.400"/><circle cx="6.500" cy="17.500" r="2"/><circle cx="12.500" cy="17.500" r="2"/><circle cx="18" cy="17.500" r="2"/>',
+  turn: '<path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 3.200v4.600h4.600"/>',
+  flip: '<path d="M4 8.500h15l-3.500-3.500M20 15.500H5l3.500 3.500"/>',
+  cross: '<path d="m6 6 12 12M18 6 6 18"/>'
+};
+function icon(n) {
+  return '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
+}
+/* a painted wooden star, or the empty place one would sit in */
+function starSVG(on, px) {
+  var p = 'M12 2.600l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.500l-5.900 3.100 1.200-6.500L2.500 9.500l6.600-.900z';
+  return '<svg viewBox="0 0 24 25" width="' + px + '" height="' + px + '" aria-hidden="true">'
+    + (on ? '<path d="' + p + '" transform="translate(0 1.300)" fill="#8C5F1E" stroke="#8C5F1E" stroke-width="2.200" stroke-linejoin="round"/><path d="' + p + '" fill="#E6B24A" stroke="#E6B24A" stroke-width="2.200" stroke-linejoin="round"/><path d="M11.500 5 9.700 9.100l-4.500.700" fill="none" stroke="#FFEDB8" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<path d="' + p + '" fill="#CDB184" stroke="#CDB184" stroke-width="2.200" stroke-linejoin="round"/><path d="' + p + '" transform="translate(0 1)" fill="#E2CDA3" stroke="none"/>') + '</svg>';
+}
+function starRow(n, px) { return starSVG(n > 0, px) + starSVG(n > 1, px) + starSVG(n > 2, px); }
 function frame(ts) {
   RAF = requestAnimationFrame(frame);
   FRAMES++;
@@ -3811,13 +4694,34 @@ function frame(ts) {
   c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   paintTrackCache();
   c.clearRect(0, 0, V.w, V.h);
+  /* the last train home is seen where it happened; then the camera draws back for the card */
+  if (V.ease) {
+    V.ease.t += dt;
+    var et = clamp((V.ease.t - 0.75) / 0.6, 0, 1), eq = 1 - et * et * (3 - 2 * et), er = 1 + (V.ease.r - 1) * eq;
+    if (et >= 1 || V.userMoved || G.screen !== 'Play') V.ease = null;
+    else {
+      c.fillStyle = PAL.floor; c.fillRect(0, 0, V.w, V.h);
+      c.setTransform(V.dpr * er, 0, 0, V.dpr * er, V.dpr * clamp(V.ease.x * eq, V.w * (1 - er), 0), V.dpr * clamp(V.ease.y * eq, V.h * (1 - er), 0));
+    }
+  }
+  /* the card waits for the view, by the game's clock: on its own timer it could lie over the last train */
+  if (!V.ease && V.cardWaits) { V.cardWaits = false; el('winCard').classList.remove('wait'); }
   c.drawImage(TRACK.cv, 0, 0, V.w, V.h);
-  drawProps(c);
-  drawLevers(c, G.st.g);
-  drawPuffs(c);
-  drawTrains(c, G.st.g);
+  if (!toysOn()) {
+    drawProps(c); drawLevers(c, G.st.g); drawPuffs(c); drawTrains(c, G.st.g);
+  } else {
+    drawLevers(c, G.st.g);
+    if (TOY.ready) {
+      drawToyStanding(c);
+      drawToyTrains(c, G.st.g);
+      drawPuffs(c);
+      drawToyFlags(c);
+      drawWhy(c, dt);
+    }
+  }
   drawSelection(c);
   drawGhost(c);
+  if (FT) FT.tick(ts);
 }
 /* THE AFTERNOON (POLISH 20 Nov, STYLE.md): one light for the whole room. The sun comes
    through a four pane window off the top left and lies on the rug as a long warm patch
@@ -4033,6 +4937,7 @@ function tick(dt) {
   }
   stepPuffs(dt);
   stepProps(dt);
+  if (toysOn()) { stepWeight(dt); stepStands(dt); }
   if (!moving) { G.running = false; return; }
   for (i = 0; i < G.st.trains.length; i++) {
     if (G.st.trains[i].speedIx > 0) puffFrom(bodyPose(G.st.g, G.st.trains[i], 0), dt, G.st.trains[i]);
@@ -4060,7 +4965,7 @@ function consumeEvents(evs) {
   var k;
   for (k = 0; k < evs.length; k++) {
     var e = evs[k];
-    if (e.t === 'bump') AUDIO.play('bump');
+    if (e.t === 'bump') { AUDIO.play('bump'); if (toysOn()) wrongStation(e.train); }
     else if (e.t === 'uncouple') AUDIO.play('set');
     else if (e.t === 'clonk') {
       AUDIO.play('clonk'); AUDIO.play('huff');
@@ -4161,7 +5066,7 @@ function hitTrain(px, py) {
   var best = -1, bd = CONFIG.TAP_R, i;
   for (i = 0; i < G.st.trains.length; i++) {
     if (G.st.trains[i].rake) continue;       /* a rake has no engine to tap */
-    var b0 = bodyPose(G.st.g, G.st.trains[i], 0);
+    var b0 = viewBodies(G.st.g, G.st.trains[i])[0];      /* where it is SEEN */
     var d = len2(px - sx(b0.x), py - sy(b0.y));
     if (d < bd) { bd = d; best = i; }
   }
@@ -4329,7 +5234,7 @@ function tapAt(px, py) {
     var away = { x: edge.a === lv ? edge.bx : edge.ax, y: edge.a === lv ? edge.by : edge.ay };
     var ang = datan2(away.y - nd.y, away.x - nd.x);
     var lvd = len2(px - sx(nd.x - dsin(ang) * 0.44 * U), py - sy(nd.y + dcos(ang) * 0.44 * U));
-    var b0 = bodyPose(G.st.g, G.st.trains[ti0], 0);
+    var b0 = viewBodies(G.st.g, G.st.trains[ti0])[0];
     if (len2(px - sx(b0.x), py - sy(b0.y)) < lvd) lv = -1;
   }
   if (lv >= 0) {
@@ -4689,6 +5594,8 @@ function startPuzzle(id) {
   fitView();
   showScreen('Play');
   updateGoal();
+  G.turn = 0; WHY.length = 0; PUFFS.length = 0;
+  turnBoard();
   if (!V.userMoved) fitView();
   /* ⛔ THE SCENERY IS LAID AFTER THE SCREEN IS UP. Laid before it, makeProps
      read the PREVIOUS puzzle's layout for its ring and the select screen's
@@ -4697,7 +5604,7 @@ function startPuzzle(id) {
      The fit no longer depends on the props, so nothing has to be refitted. */
   G.props = makeProps(seedFromString(G.propSeed), null);
   el('winCard').classList.remove('on');
-  hint(id === 0 ? 'Get Red to the red station. Tap the switch, then TOOT.' : 'Look at where they must both go.');
+  hint(id === 0 ? 'Get Red to the red station. Tap the switch, then TOOT.' : G.st.trains.length > 1 ? 'Take each train to the home with its shape.' : PUZZLES[id].trains[0].drop ? PUZZLES[id].goal : 'Take the train to the home with its shape.');
 }
 function onWin() {
   var pz = PUZZLES[G.puzzleId];
@@ -4707,15 +5614,23 @@ function onWin() {
   G.result = { stars: stars };
   SAVE.stars[G.puzzleId] = Math.max(SAVE.stars[G.puzzleId] || 0, stars);
   saveNow();
-  var s = '', i;
-  for (i = 0; i < 3; i++) s += i < stars ? '★' : '☆';
-  el('winStars').textContent = s;
+  el('winStars').innerHTML = starRow(stars, 52);
+  el('winStars').setAttribute('aria-label', stars + (stars === 1 ? ' star of three' : ' stars of three'));
   el('winLine').textContent = 'Every train home in ' + G.st.wonAt.toFixed(1) + ' seconds, with '
-    + G.st.flips + (G.st.flips === 1 ? ' flip' : ' flips') + '. Par is ' + pz.par + '.';
+    + G.st.flips + (G.st.flips === 1 ? ' flip' : ' flips') + '. Par\u00a0is\u00a0' + pz.par + '.';
   el('btnNext').textContent = (G.puzzleId + 1 < PUZZLES.length) ? 'NEXT' : 'BACK TO THE PUZZLES';
   el('goalLine').hidden = true;
+  el('winCard').classList.remove('wait', 'eased'); V.cardWaits = false;
   el('winCard').classList.add('on');
-  if (!V.userMoved) fitView();
+  if (!V.userMoved) {
+    var was = [V.zoom, midX() - V.cx * V.zoom, midY() - V.cy * V.zoom];
+    fitView();
+    if (toysOn() && !REDUCED) {
+      var q0 = was[0] / V.zoom;
+      V.ease = { t: 0, r: q0, x: was[1] - (midX() - V.cx * V.zoom) * q0, y: was[2] - (midY() - V.cy * V.zoom) * q0 };
+      V.cardWaits = true; el('winCard').classList.add('wait', 'eased');
+    }
+  }
   AUDIO.play('chime');
   musicBreak(function () { return G.screen === 'Play' && el('winCard').classList.contains('on'); });
 }
@@ -4746,13 +5661,12 @@ function renderPuzzleList() {
     b.className = 'card' + (locked ? ' locked' : '') + (i === nextPuzzle() ? ' next' : '');
     b.type = 'button';
     b.setAttribute('data-puzzle', i);
-    var stars = SAVE.stars[i] || 0, s = '', k;
-    for (k = 0; k < 3; k++) s += k < stars ? '★' : '☆';
+    var stars = SAVE.stars[i] || 0;
     b.innerHTML = '<span><span class="nm"></span><span class="sub"></span></span><span class="stars"></span>';
     b.querySelector('.nm').textContent = PUZZLES[i].name;
     b.querySelector('.sub').textContent = locked ? 'Clear the one before it'
       : (i === nextPuzzle() ? 'Next up. ' : '') + PUZZLES[i].goal;
-    b.querySelector('.stars').textContent = s;
+    b.querySelector('.stars').innerHTML = starRow(stars, 21);
     if (!locked) b.addEventListener('click', (function (n) { return function () { startPuzzle(n); }; })(i));
     list.appendChild(b);
   }
@@ -4800,6 +5714,48 @@ function renderEngines() {
   }
 }
 
+/* ========================= 17B. THE SIGNAL BOX ========================= */
+/* every sound once, in order, each one named; and the frame time, off until asked for */
+/* reel-ft.js: the two things every finished look must leave for the owner's ear and phone, as one small drop-in for a single page game.
+   No frameworks, ES5, nothing saved, off until asked for.
+   1. SOUND REEL: plays every sound once, in order, each named on screen.
+        var reel=LWReel({ list:[["A gate",function(){SFX.gate();}], ["A crash",function(){SFX.crash();}]],   // [name, play]
+                          label:function(text){ el.textContent=text; },      // where the name is shown (a line in Settings)
+                          done:function(){ ... }, gap:1400, soundOn:function(){ return !!P.set.sound; } });
+        button.onclick=function(){ reel.on()?reel.stop():reel.play(); };
+      Call reel.stop() when the screen is left. Give a looping sound its own stop inside its play function (a setTimeout).
+   2. FRAME TIME: milliseconds a frame, the mean and the worst of the last second, in a small quiet line.
+        var ft=LWFrameTime({ parent:document.getElementById("app"), on:/[?&]ft=1/.test(location.search) });
+        // first line of the game's own requestAnimationFrame callback:  ft.tick(t);
+        switchEl.onclick=function(){ ft.set(!ft.on()); };
+      It only reads the clock the game already gets; it never says a game is fast. */
+function LWReel(o){ var on=false,i=0,tm=0;
+  function step(){ if(!on) return; var it=o.list[i]; if(!it){ stop(); if(o.done) o.done(); return; }
+    if(o.label) o.label((i+1)+" of "+o.list.length+": "+it[0]); try{ it[1](); }catch(e){} i++; tm=setTimeout(step,o.gap||1400); }
+  function stop(){ on=false; clearTimeout(tm); }
+  return { on:function(){ return on; }, stop:stop,
+    play:function(){ if(o.soundOn&&!o.soundOn()){ if(o.label) o.label("Sound is off. Switch it on first"); return false; } on=true; i=0; step(); return true; } }; }
+function LWFrameTime(o){ var on=!!o.on,el=null,n=0,sum=0,max=0,at=0,last=0;
+  function show(){ if(!el){ el=document.createElement("div"); el.setAttribute("aria-hidden","true");
+      el.style.cssText="position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);z-index:30;pointer-events:none;font:600 0.7rem system-ui,sans-serif;color:#fff6dc;background:rgba(20,30,10,.62);padding:3px 9px;border-radius:6px;white-space:nowrap;"+(o.css||"");
+      (o.parent||document.body).appendChild(el); } el.style.display=on?"block":"none"; n=0; sum=0; max=0; last=0; }
+  return { on:function(){ return on; }, set:function(v){ on=!!v; show(); },
+    tick:function(t){ if(!on) return; if(!el) show(); if(last){ var d=t-last; n++; sum+=d; if(d>max) max=d; } last=t;
+      if(t-at>1000&&n){ el.textContent=(sum/n).toFixed(1)+" ms a frame, worst "+max.toFixed(0); at=t; n=0; sum=0; max=0; } } }; }
+
+var FT = null, REEL = null;
+var REEL_LIST = [['The whistle', 'whistle'], ['A switch goes over', 'flip'], ['A tap', 'click'], ['A piece picked up', 'klk'],
+  ['A piece set down', 'set'], ['Cars couple', 'couple'], ['Wheels over a joint', 'clack'], ['Against the buffer', 'bump'],
+  ['Two trains meet', 'clonk'], ['A huff of steam', 'huff'], ['Home', 'bell'], ['Every train home', 'chime'], ['The cow', 'moo']];
+function playReel() {
+  AUDIO.resume();
+  if (!AUDIO.on) { el('reelName').textContent = 'Sound is off. Turn it on in the menu first.'; return; }
+  if (REEL) REEL.stop();
+  REEL = LWReel({ list: REEL_LIST.map(function (q) { return [q[0], function () { AUDIO.play(q[1]); }]; }),
+    label: function (t) { el('reelName').textContent = t || 'Ready'; }, done: function () { el('reelName').textContent = 'That is all of them'; }, gap: 1500, soundOn: function () { return AUDIO.on; } });
+  REEL.play();
+}
+
 /* ========================= 18. BOOT ========================= */
 function boot() {
   V.cv = el('board');
@@ -4813,17 +5769,19 @@ function boot() {
   G.st = newState(buildGraph(G.layout));
   fitCanvas();
 
+  loadToys();
+  [['btnUndo', 'undo'], ['btnRedo', 'redo'], ['btnReset', 'again'], ['btnMenu', 'menu'], ['btnTrains', 'train']].forEach(function (q) { el(q[0]).innerHTML = icon(q[1]); });
   /* the handle row, made once */
   var h = el('handles');
   h.innerHTML = '';
-  [['hTurn', '↻', 'Turn', turnSelected],
-   ['hFlip', '⇄', 'Flip', flipSelected],
-   ['hDel', '✕', 'Take away', deleteSelected]].forEach(function (spec) {
+  [['hTurn', 'turn', 'Turn', turnSelected],
+   ['hFlip', 'flip', 'Flip', flipSelected],
+   ['hDel', 'cross', 'Take away', deleteSelected]].forEach(function (spec) {
     var b = document.createElement('button');
     b.className = 'btn';
     b.id = spec[0];
     b.type = 'button';
-    b.textContent = spec[1];
+    b.innerHTML = icon(spec[1]);
     b.setAttribute('aria-label', spec[2]);
     b.addEventListener('click', spec[3]);
     h.appendChild(b);
@@ -4844,6 +5802,14 @@ function boot() {
   el('btnRedo').addEventListener('click', doRedo);
   el('btnReset').addEventListener('click', function () { if (G.puzzleId >= 0) startPuzzle(G.puzzleId); });
   el('btnMenu').addEventListener('click', function () { AUDIO.resume(); el('scrMenu').classList.add('on'); });
+  el('lnkShed').addEventListener('click', function () { el('scrMenu').classList.remove('on'); el('scrShed').classList.add('on'); });
+  el('btnShedClose').addEventListener('click', function () { if (REEL) REEL.stop(); el('scrShed').classList.remove('on'); });
+  el('btnReel').addEventListener('click', playReel);
+  el('btnFrames').addEventListener('click', function () {
+    if (!FT) FT = LWFrameTime({ parent: el('app'), on: false });
+    FT.set(!FT.on());
+    this.textContent = FT.on() ? 'FRAME TIMES ON' : 'FRAME TIMES OFF';
+  });
   el('btnMenuClose').addEventListener('click', function () { el('scrMenu').classList.remove('on'); });
   el('btnTrainClose').addEventListener('click', function () { el('scrTrainTray').classList.remove('on'); });
   el('btnTrains').addEventListener('click', function () {
@@ -5118,7 +6084,7 @@ window.WHISTLESTOP_TEST = {
     return { x: sx(pt.x), y: sy(pt.y) };
   },
   trainScreen: function (i) {
-    var b = bodyPose(G.st.g, G.st.trains[i], 0);
+    var b = viewBodies(G.st.g, G.st.trains[i])[0];
     return { x: sx(b.x), y: sy(b.y) };
   },
   /* the cursor language the puzzles are authored in, so a gate can lay a rug
