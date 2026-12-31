@@ -176,7 +176,7 @@ About 80 seconds. It sculpts `tools/clay/goose.mjs` on the bones in `clay/goose.
 4. A class in `clay/bodies.js` beside `Goose` and `Count`, and one entry in `BODY` in view.js. Keep `head`, `hand`, `HAT` and every borrowed field in contract 11, or the shows break.
 5. Look at it with stage.mjs against the Goose, then its film in clay/thirds.js.
 
-**Rules the clean clay run left behind.** The Goose's neck is one curve, `neckOf(P)` in clay/goose.js, read by the sculpt and by the game, and its top always enters the skull the way the skull stands (`NAPE`). Change it there and nowhere else, then run make.mjs. Walls inside the head are thrown away by the baker unless a part says `swings: true`, for a wing or jaw that turns far enough to show them. A pose may only bend what the weights in `tools/clay/<id>.mjs` allow, so a weight change needs a bake too. Dracula's cloak hangs from the shoulders and is kept behind his back only when he stands (`back` in clay/bodies.js). His low hand rests on the coat, not in it.
+**Rules the clean clay run left behind.** The Goose's neck is one curve, `neckOf(P)` in clay/goose.js, read by the sculpt and by the game, and its top always enters the skull the way the skull stands (`NAPE`). Change it there and nowhere else, then run make.mjs. Walls inside the head are thrown away by the baker unless a part says `swings: true`, for a wing or jaw that turns far enough to show them. A pose may only bend what the weights in `tools/clay/<id>.mjs` allow, so a weight change needs a bake too. Dracula's cloak hangs from the shoulders and is kept behind his back only when he stands (`back` in clay/bodies.js). His low hand rests on the coat, not in it. The sculpted two take a little warm light back from the lit floor (`lamp` in clay/skin.js), or whatever leans over it goes grey. It dims with the lamps, so the films keep their dark.
 
 What went wrong once, so it does not again: parts sculpted as separate lumps need a real overlap or light leaks between them. An eyelid is its own part, swapped, never stretched. A cloak is part of the skin and hangs on its own bones. Tiny islands in the layout cost more download than any picture (`lay.py` now melts them together).
 
@@ -208,7 +208,6 @@ Nothing here is on main and it is not wired to the portal. Still needed: the tes
 ## Known gaps
 - **Four of the six are not sculpted yet**, and beside the two that are it shows.
 - **Scan, 31 Dec:** pink pixels in eight poses, before and after: Goose 13,413 and 8,805, Dracula 8,752 and 681. What is left on the Goose is almost all one crease, the elbow of a wing folded hard in `block` and `down` (two tries, not mended). Dracula's is his coat slit when he lies down. Deepest presses: his forearm 13 cm through the cloak behind him in a jab, his nails 9 cm into the hip his hand rests on, her brow 5 cm into her bill.
-- Her near wing stands in the shade of the lamp and reads grey. That is the light in clay/set.js.
 - The crowd still steps eight times a second (`crowd()` in clay/set.js). Beside bodies that now move on every frame it may read as jitter.
 - A struck body's feet slide when a heavy throws it down.
 - The horn and the bats are still the old flat ones, and Bigfoot's trees are flat shaded.
