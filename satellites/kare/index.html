@@ -3,73 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#120d0a">
+<meta name="theme-color" content="#17191d">
 <meta name="description" content="A pocket dry garden. Rake the sand, set and turn stones, ring them with ripples, and change the light. The wind slowly takes it back, even while you are away.">
 <title>KARE</title>
 <link rel="manifest" href="./manifest.webmanifest?v=20261122b">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-:root{--bg:#120d0a;--wood:#2a1d14;--line:#4a3626;--ink:#efe6d6;--dim:#b3a28e;--acc:#d9a35a;
-  --serif:"Hiragino Mincho ProN","Yu Mincho","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+@font-face{font-family:"Kare Mincho";src:url("./fonts/kare-mincho-1.woff2") format("woff2");font-display:swap}
+:root{--ink:#f4ebd9;--soft:#d9cbb2;--sand:#ecdfc4;--dark:#231a14;--paper:#e8dec9;--pen:#2c2621;--dim:#5b5145;
+  --serif:"Kare Mincho","Hiragino Mincho ProN","Yu Mincho","Iowan Old Style",Palatino,Georgia,serif;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-right,0px);--sl:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-button{font:inherit;color:inherit;cursor:pointer}
-.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:calc(4px + var(--st)) 8px calc(8px + var(--sb))}
-header{display:flex;align-items:center;gap:6px;min-height:54px;padding:0 2px 4px}
-h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-height:1;padding-bottom:7px;
-  background:repeating-linear-gradient(0deg,transparent 0 2px,#b3a28e66 2px 3px) bottom/100% 7px no-repeat}
-.icon{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
-.icon svg,.t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.pill{height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--wood);font-size:15px;flex:none;min-width:72px;padding:0 10px}
-#tray{flex:1;min-height:0;position:relative;touch-action:none}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.widths{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0 0;height:48px}
-/* the row keeps its place when a tool has no width: taken out, the tray grew and the garden stretched under the finger */
-.widths.off{visibility:hidden}
-#done{color:var(--ink);font-size:15px;line-height:1.25}
-#done span{text-wrap:balance;flex:1 1 auto;min-width:0;text-align:left;padding-left:4px}
-#done .pill{border-color:var(--acc)}
-#done .w{border-color:var(--line)}
+html,body{margin:0;height:100%;background:#17191d;color:var(--ink);font-family:var(--serif);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* everything here lies on the wall or on the boards of the veranda; the garden behind takes every touch that is not a button */
+.app{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none}
+.app button{pointer-events:auto}
+#head{display:flex;align-items:center;gap:8px;padding:calc(5px + var(--st)) 10px 6px 16px;min-height:calc(60px + var(--st))}
+h1{margin:0 auto 0 0;font-weight:400;font-size:25px;letter-spacing:.34em;line-height:1;text-shadow:0 1px 3px #000c,0 0 14px #0009}
+#tray{flex:1;min-height:0}
+#panel{padding:13px 8px calc(8px + var(--sb));display:flex;flex-direction:column;gap:8px}
+/* river pebbles for the small things along the wall */
+.icon,.pill{height:48px;border-radius:25px 23px 26px 22px;background:radial-gradient(120% 90% at 32% 18%,#6d7580 0,#454b54 34%,#2a2e35 72%,#1c1f24 100%);box-shadow:0 3px 5px #000a,inset 0 1px 1px #cfd8e555,inset 0 -3px 5px #0007;flex:none}
+.icon{width:48px;display:grid;place-items:center}.icon:nth-of-type(odd){border-radius:23px 26px 22px 25px}
+.icon svg,.t svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pill{min-width:74px;padding:0 13px;font-size:16px}
 #album{position:relative}
-#album b{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--acc);color:#1c130c;font-size:13px;font-weight:400;line-height:20px;text-align:center;padding:0 4px}
+#album b{position:absolute;right:-3px;top:-4px;min-width:21px;height:21px;border-radius:11px;background:var(--sand);color:var(--pen);font-size:13px;font-weight:400;line-height:20px;text-align:center;padding:0 5px;box-shadow:0 1px 2px #0009}
 #album b:empty{display:none}
-#kept{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:46vh;overflow-y:auto;margin:0 0 12px}
-#kept button{padding:0;border:1px solid var(--line);border-radius:6px;background:none;overflow:hidden;min-height:48px}
-#kept img{display:block;width:100%;height:auto}
-.sheet .b+.b{margin-top:8px}
-.w{min-width:52px;height:48px;min-height:48px;border-radius:22px;border:1px solid var(--line);background:transparent;font-size:14px;padding:0 10px}
-.w.on{background:var(--ink);color:#1c130c;border-color:var(--ink)}
-.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
-.t{background:var(--wood);border:1px solid var(--line);border-radius:10px;min-height:56px;padding:4px 2px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.t.on{background:var(--ink);color:#1c130c;border-color:var(--ink)}
-.t:active,.pill:active{transform:translateY(1px)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* two lines are kept for the hint: a long one used to push the tray, and the garden stretched */
-#hint{text-align:center;color:var(--dim);font-size:14px;height:38px;margin-top:6px;line-height:1.3;text-wrap:balance;display:flex;align-items:center;justify-content:center}
-#hint.lead{color:var(--ink);font-size:15px;line-height:1.25}
+/* cut into the boards: a shallow groove round each, and the one in the hand is filled with pale sand */
+.w,.t{border-radius:7px;color:var(--ink);background:#150d0850;box-shadow:inset 0 2px 3px #0009,inset 0 0 0 1px #0004,0 1px 0 #ffdcae2b;text-shadow:0 1px 2px #000a}
+.w.on,.t.on{background:linear-gradient(#e2d3b4,#f1e6cf);color:var(--pen);text-shadow:none;box-shadow:inset 0 2px 3px #6a4a2a99,0 1px 0 #ffdcae40}
+/* with the garden's own light the things themselves lie there (GLV, F_TOOL): the button is only their name and the place to touch */
+.gl .t,.gl .t.on,.gl .w[data-n],.gl .w[data-n].on{background:none;box-shadow:none;color:#e6d9c2b8;text-shadow:0 1px 2px #000,0 0 6px #0009}
+.gl .t.on,.gl .w[data-n].on{color:#fff3d8}
+.gl .t{justify-content:flex-end;min-height:68px;padding:0 0 1px}.gl .t svg{display:none}
+.gl .w[data-n]{padding:29px 0 0;line-height:18px}.gl .w[data-n="1"]{min-width:64px}
+#stay{border-radius:25px 23px 26px 22px;background:radial-gradient(120% 90% at 32% 18%,#6d7580 0,#454b54 34%,#2a2e35 72%,#1c1f24 100%);box-shadow:0 3px 5px #000a,inset 0 1px 1px #cfd8e555,inset 0 -3px 5px #0007}
+.w:active,.t:active,.pill:active,.icon:active{filter:brightness(1.18)}
+.widths{display:flex;gap:8px;justify-content:center;align-items:center;height:48px}
+/* the row keeps its place when a tool has no width: taken out, the garden would move under the finger */
+.widths.off{visibility:hidden}
+.w{min-width:56px;height:48px;font-size:16px;padding:0 12px}
+#done{font-size:16px;line-height:1.25}
+#done span{flex:1 1 auto;min-width:0;padding-left:8px;text-wrap:balance;text-shadow:0 1px 3px #000}
+#next{background:radial-gradient(120% 90% at 32% 18%,#fbf3e0 0,#e6d8bb 40%,#c3b08c 80%,#a8946f 100%);color:var(--pen);border-radius:23px 26px 22px 25px;box-shadow:0 3px 5px #000a,inset 0 1px 1px #fff9,inset 0 -3px 5px #6a4a2a77;min-width:88px}
+.tools{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.t{min-height:60px;font-size:13.5px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}
+:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+#hint{text-align:center;color:var(--ink);font-size:15.5px;height:40px;line-height:1.28;text-wrap:balance;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 3px #000,0 0 10px #0009;padding:0 6px}
 .hide{display:none!important}
-.veil{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.sheet{width:100%;max-width:560px;background:#1d1510;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + var(--sb))}
-.sheet p{margin:0 0 10px;color:var(--dim);font-size:15px;line-height:1.4}
-#picImg{display:block;max-width:100%;max-height:62vh;margin:0 auto 10px;border-radius:6px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
-.b{min-height:52px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--wood);font-size:16px}
-@media (max-height:680px){header{min-height:50px}.t{min-height:52px}.widths{margin-top:4px}#hint{font-size:13px;margin-top:4px;height:34px}#hint.lead{font-size:14px}}
-@media (max-width:380px){h1{font-size:20px;letter-spacing:.2em}}
-@media (max-width:340px){h1{font-size:16px;letter-spacing:.08em}}
+/* the garden on its side: the boards are at the right hand and hold everything */
+.side .app{display:grid;grid-template-columns:1fr calc(238px + var(--sr));grid-template-rows:auto 1fr}
+.side #tray{grid-column:1;grid-row:1/3;margin-left:var(--sl)}
+.side #head{grid-column:2;grid-row:1;padding:8px calc(8px + var(--sr)) 0 14px;gap:8px;flex-wrap:wrap;min-height:0;justify-content:space-between}
+.side #head h1{font-size:21px;flex:1 1 auto;letter-spacing:.22em}
+.side #head .pill{min-width:84px}
+.side #head .icon{flex:0 0 auto;width:62px}
+.side #panel{grid-column:2;grid-row:2;padding:8px calc(8px + var(--sr)) 8px 14px;justify-content:flex-end}
+.side .widths{gap:8px}.side .widths .w[data-n]{flex:1;min-width:48px;padding:0}.side .widths .w[data-n="1"]{flex:1.5}.side.gl .widths .w[data-n]{padding:29px 0 0}
+.side #done{height:98px;flex-wrap:wrap;font-size:15px}.side #done span{flex:1 0 100%;padding:0}.side #done button{flex:1}
+.side .tools{grid-template-columns:repeat(3,1fr)}.side .t{min-height:54px;font-size:13px;gap:3px}.gl.side .t{min-height:62px}
+.side #hint{order:-1;text-align:left;justify-content:flex-start;height:auto;flex:1;min-height:38px;font-size:15px}
+/* paper: the album and a finished picture */
+.veil{position:fixed;inset:0;background:#0b0f18a8;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{width:100%;max-width:560px;max-height:96%;overflow-y:auto;background:linear-gradient(#efe6d3,#e2d6bd);color:var(--pen);border-radius:3px 3px 0 0;box-shadow:0 -8px 30px #000a;padding:18px 16px calc(14px + var(--sb))}
+.sheet p{margin:0 0 12px;font-size:17px;line-height:1.35}
+.sheet a{color:#4a4238}
+#kept{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:46vh;overflow-y:auto;margin:0 0 14px;padding:2px}
+#kept button{background:#fbf6ea;padding:4px 4px 12px;box-shadow:0 1px 4px #0006;min-height:48px}
+#kept img{display:block;width:100%;height:auto}
+#picImg{display:block;max-width:100%;max-height:62vh;margin:0 auto 12px;box-shadow:0 0 0 7px #fbf6ea,0 4px 14px #0007;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.sheet .b+.b{margin-top:8px}
+.b{min-height:52px;width:100%;border-radius:5px;background:#2c26210f;box-shadow:inset 0 0 0 1.5px #2c262166;font-size:17px}
+#albNew{background:var(--pen);color:var(--paper);box-shadow:none}
+.side .sheet{max-width:640px;border-radius:3px}.side .veil{align-items:center}.side #picV .sheet{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto;column-gap:24px;align-items:end}.side #picImg{grid-row:1/4;max-height:72vh;margin:8px}.side #picText{align-self:center}.side #kept{grid-template-columns:repeat(6,1fr);max-height:36vh}
+#speed{position:fixed;left:8px;bottom:8px;z-index:9;background:#000b;color:#fff;font:14px/1.3 var(--serif);padding:5px 9px;pointer-events:none;white-space:pre}
+#reel{position:fixed;inset:0;z-index:8;background:#1a1e27f2;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:1.5;padding:24px}
+@media (max-width:380px){h1{font-size:20px;letter-spacing:.14em}#head{gap:8px;padding-left:10px}.t{font-size:12px}.pill{min-width:66px;padding:0 9px}}
+@media (max-width:340px){h1{font-size:16px;letter-spacing:.04em}.icon{width:48px}}
+@media (max-height:640px) and (orientation:portrait){.t{min-height:50px;gap:2px}.gl .t{min-height:58px}#hint{height:36px;font-size:14px}#panel{gap:8px}#done{font-size:14px}}
+@media (max-height:375px) and (orientation:landscape){.side .t{min-height:48px;gap:1px}.gl.side .t{min-height:52px}.side #panel,.side #head{padding-top:4px}.side #hint{font-size:13px;min-height:32px}.side #hint:has(~#done:not(.hide)){display:none}}
 </style>
 </head>
 <body>
+<canvas id="cv" role="img" aria-label="A raked sand garden. Drag to rake."></canvas>
 <div class="app">
-  <header>
+  <header id="head">
     <h1>KARE</h1>
-    <button class="pill" id="light" aria-label="Change the light">Dusk</button>
+    <button class="pill" id="light" aria-label="Change the light">Dawn</button>
     <button class="icon" id="album" aria-label="Kept gardens, and a new bed"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="14" rx="1.5"/><path d="M8 7V4.5A1.5 1.5 0 0 1 9.5 3H19.5A1.5 1.5 0 0 1 21 4.5V15.5A1.5 1.5 0 0 1 19.5 17H15M6 17.5c2-2.5 4-2.5 6 0"/></svg><b id="keptN"></b></button>
     <button class="icon" id="pic" aria-label="Take a picture of the garden"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.6"/></svg></button>
     <button class="icon" id="mute" aria-label="Sound is on"></button>
   </header>
-  <div id="tray"><canvas id="cv" role="img" aria-label="A raked sand garden. Drag to rake."></canvas></div>
+  <div id="tray"></div>
+  <div id="panel">
+  <div id="hint"></div>
   <div class="widths" id="widths" role="group" aria-label="Rake width">
     <button class="w" data-n="1">1 tine</button><button class="w" data-n="3">3</button><button class="w" data-n="5">5</button><button class="w" data-n="7">7</button>
   </div>
@@ -80,8 +111,9 @@ h1{margin:0 auto 0 4px;font-weight:400;font-size:24px;letter-spacing:.42em;line-
     <button class="t" data-t="stone"><svg viewBox="0 0 24 24"><path d="M4 17c0-5 3-9 8-9s8 3 8 7c0 2-2 3-4 3H6c-1.2 0-2-.4-2-1z"/></svg>Stones</button>
     <button class="t" data-t="hand"><svg viewBox="0 0 24 24"><path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V12M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V15c0 4-3 6-6.5 6S7 19 5.5 16.5L4 14a1.6 1.6 0 0 1 2.6-1.8L7 13"/></svg>Smooth</button>
     <button class="t" data-t="wind" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/></svg><span id="windS">Wind</span></button>
+    <button class="t" data-t="listen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 11h16c0 5-3.2 8.5-8 8.5S4 16 4 11zM9 21.5h6M8 7.5c0-2 2-2 2-4M14 7.5c0-2 2-2 2-4"/></svg><span id="listenS">Listen</span></button>
   </div>
-  <div id="hint"></div>
+  </div>
 </div>
 <div class="veil hide" id="albV"><div class="sheet" role="dialog" aria-label="Kept gardens">
   <p id="albT"></p>
@@ -108,9 +140,32 @@ var KC = (function () {
   }
   /* one rake segment: the sand under the rake head is re-formed, the old pattern goes; a lip of
      sand is pushed up at both outer edges. Behind the start the head pivots, so joins have no gap. */
+  /* THE SAND FLOWS ROUND A STONE. The tines cannot go through it, so the lines part: a line that would run into the stone
+     is carried sideways, most of all right beside it, and closes again behind. How far a point's line was carried, in cells
+     along the head: strong when the head runs over the stone, faint when it only passes by, so ringing a stone by hand
+     still leaves the lines under the hand. */
+  function flowOf(st, hx, hy, ux, uy) {
+    var out = []; if (!st) return out;
+    for (var i = 0; i < st.length; i++) {
+      var s = st[i], Re = s.r * 0.95 + (s.moss ? 3 : 1), hv = Math.abs(-(hx - s.x) * uy + (hy - s.y) * ux) / Re;
+      var w = hv < 0.9 ? 1 : hv > 1.7 ? 0.08 : 1 - 0.92 * (hv - 0.9) / 0.8;
+      out.push(s.x, s.y, Re * Re, 0.62 * w);
+    }
+    return out;
+  }
+  function carried(fl, x, y, ux, uy) {
+    var off = 0;
+    for (var i = 0; i < fl.length; i += 4) {
+      var ex = x - fl[i], ey = y - fl[i + 1], r2 = ex * ex + ey * ey; if (r2 > fl[i + 2] * 9) continue;
+      var q = Math.min(1, fl[i + 2] / Math.max(1, r2)); off += (-ex * uy + ey * ux) * q * Math.sqrt(q) * fl[i + 3];
+    }
+    return off;
+  }
   function rake(F, ax, ay, bx, by, n) {
     var dx = bx - ax, dy = by - ay, len = Math.sqrt(dx * dx + dy * dy); if (len < 0.01) return 0;
     var ux = dx / len, uy = dy / len, half = (n - 1) / 2 * SP + SP / 2, lip = 2.2, R = half + lip;
+    var fl = flowOf(F.S, (ax + bx) / 2, (ay + by) / 2, ux, uy), pad = 0; for (var q = 0; q < fl.length; q += 4) if (Math.hypot(ax - fl[q], ay - fl[q + 1]) < Math.sqrt(fl[q + 2]) * 3 + R) pad = Math.max(pad, 0.62 * Math.sqrt(fl[q + 2]));
+    R += pad;
     var x0 = Math.max(0, Math.floor(Math.min(ax, bx) - R)), x1 = Math.min(GW - 1, Math.ceil(Math.max(ax, bx) + R));
     var y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(GH - 1, Math.ceil(Math.max(ay, by) + R));
     var H = F.H, M = F.M, touched = 0;
@@ -118,12 +173,13 @@ var KC = (function () {
       var i = y * GW + x; if (M[i]) continue;
       var px = x + 0.5 - ax, py = y + 0.5 - ay, t = px * ux + py * uy, u = -px * uy + py * ux;
       if (t > len || t < -1) continue;
+      if (pad) u -= carried(fl, x + 0.5, y + 0.5, ux, uy);
       var au = Math.abs(u);
       if (au <= half) {
         var ph = (u + (n - 1) / 2 * SP) / SP, d = Math.abs(ph - Math.round(ph)) * SP;
         if (n === 1) d = au;
         H[i] = H[i] * 0.12 + groove(d) * 0.88; touched++;
-      } else if (au <= R) {
+      } else if (au <= half + lip) {
         var l = 0.55 * (1 - (au - half) / lip); if (H[i] < l) H[i] += (l - H[i]) * 0.7;
       }
     }
@@ -169,6 +225,21 @@ var KC = (function () {
     }
     return touched;
   }
+  /* the sand a rake pushes along in front of it. While the stroke runs it travels with the head; when the rake comes up it
+     stays where it is: a low crescent across the end of the lines, scalloped by the tines. t = how far ahead, v = across. */
+  function heapAt(t, v, n) {
+    var half = (n - 1) / 2 * SP + SP / 2, w = Math.abs(v) / (half + 1); if (w > 1.25) return 0;
+    var c = t - 1.7 + 1.5 * w * w, side = w < 0.75 ? 1 : Math.max(0, 1 - (w - 0.75) / 0.5);
+    return Math.exp(-c * c / (c > 0 ? 3.4 : 1.8)) * side * side * (3 - 2 * side) * (0.84 + 0.16 * Math.cos(v / SP * 6.2832 + (n % 2 ? 0 : Math.PI)));
+  }
+  function heap(F, x, y, ux, uy, n, amt) {
+    var R = (n - 1) / 2 * SP + SP / 2 + 6, H = F.H, M = F.M;
+    for (var yy = Math.max(0, Math.floor(y - R)); yy <= Math.min(GH - 1, y + R); yy++) for (var xx = Math.max(0, Math.floor(x - R)); xx <= Math.min(GW - 1, x + R); xx++) {
+      var i = yy * GW + xx; if (M[i]) continue;
+      var px = xx + 0.5 - x, py = yy + 0.5 - y, a = heapAt(px * ux + py * uy, -px * uy + py * ux, n) * amt;
+      if (a > 0.02) H[i] = Math.min(1.25, Math.max(H[i], H[i] * (1 - a * 0.8) + a));
+    }
+  }
   function straight(F, n) {                   // the classic: lines raked across the whole garden
     for (var y = SP / 2; y < GH; y += SP) for (var x = 0; x < GW; x++) {
       var yy = y + Math.sin(x / GW * Math.PI * 2) * 0;
@@ -195,7 +266,7 @@ var KC = (function () {
     }
   }
   /* HOW MUCH OF THE SAND IS RAKED, read off the sand itself: the bed in tiles a tine and a bit wide, and a tile is raked
-     when its sand rises and falls by more than LINED. Smoothed sand, a bird's tracks (0.22) and what the wind has taken
+     when its sand rises and falls by more than LINED. Smoothed sand, a bird's tracks (0.38) and what the wind has taken
      are bare. Tiles mostly under a stone or its moss are not counted. */
   var TILE = 5, LINED = 0.42;
   /* how much makes a bed finished: bed 1 begins more than half raked, so it asks for more of the whole */
@@ -216,7 +287,7 @@ var KC = (function () {
       a += (R() - 0.5) * 0.5; x += Math.cos(a) * 10; y += Math.sin(a) * 10;
       var side = s % 2 ? 2.6 : -2.6, fx = x - Math.sin(a) * side, fy = y + Math.cos(a) * side;
       [[-0.55, 4.4], [0, 5.2], [0.55, 4.4], [3.14, 2.2]].forEach(function (t) {
-        for (var d = 0; d <= t[1]; d += 0.5) { var cx = Math.floor(fx + Math.cos(a + t[0]) * d), cy = Math.floor(fy + Math.sin(a + t[0]) * d), i = cy * GW + cx; if (cx > 0 && cy > 0 && cx < GW - 1 && cy < GH - 1 && !F.M[i]) F.H[i] = Math.min(F.H[i], -0.22); }
+        for (var d = 0; d <= t[1]; d += 0.5) { var cx = Math.floor(fx + Math.cos(a + t[0]) * d), cy = Math.floor(fy + Math.sin(a + t[0]) * d), i = cy * GW + cx; if (cx > 0 && cy > 0 && cx < GW - 1 && cy < GH - 1 && !F.M[i]) F.H[i] = Math.min(F.H[i], -0.38); }
       });
     }
   }
@@ -257,7 +328,7 @@ var KC = (function () {
   function inPoly(pts, x, y) { var c = false; for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) { var a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
   /* stones and the moss round them mask the sand; the sand under a stone is flattened */
   function remask(F, stones) {
-    F.M.fill(0);
+    F.M.fill(0); F.S = stones;
     stones.forEach(function (s) {
       var pts = stonePts(s), R = s.r * 1.15 + (s.moss ? 3.2 : 0.8);
       for (var y = Math.max(0, Math.floor(s.y - R)); y <= Math.min(GH - 1, s.y + R); y++) for (var x = Math.max(0, Math.floor(s.x - R)); x <= Math.min(GW - 1, s.x + R); x++) {
@@ -273,7 +344,34 @@ var KC = (function () {
     var rag = 2.2 + 1.2 * Math.sin(a * 3 + s.seed % 7) + 0.8 * Math.sin(a * 7 + s.seed % 5);
     return r < edge * 0.92 + rag;
   }
-  return { GW: GW, GH: GH, SP: SP, field: field, groove: groove, rake: rake, lift: lift, rings: rings, straight: straight, smooth: smooth, wind: wind, relief: relief, raked: raked, bed: bed, full: full,
+  /* THE GARDEN SOUNDS. A line of light goes down the garden and the sand is read under it in three places, left, middle and
+     right: that is the whole score, nothing is added that is not in the sand. The way the lines run sets the note (level lines
+     rest on the middle note, lines that climb go up the scale, lines that fall go down), their depth sets how loud it is, every few
+     ridges crossed is one soft pluck, bare sand is silent, and a stone is a low bowl, lower the bigger it is.
+     Read a few rows at a time, live, so what is raked ahead of the light is heard. st keeps the count between calls. */
+  var SCALE = [146.83, 164.81, 196, 220, 246.94, 293.66, 329.63, 392, 440, 493.88, 587.33, 659.26, 783.99, 880], HOME = [3, 5, 8], LANES = [0.2, 0.5, 0.8];
+  function keyOf(stones) { var k = 0; stones.forEach(function (s) { k += Math.round(s.r) * 3 + Math.round(s.x / 20) + Math.round(s.y / 30); }); return Math.pow(2, ((k % 6) - 3) / 12); }
+  function listen(F, stones, g0, g1, st) {
+    var out = { hum: [], hits: [] }, H = F.H, M = F.M; if (!st.n) { st.n = [0, 1, 2]; st.up = [0, 0, 0]; st.key = keyOf(stones); }
+    for (var k = 0; k < 3; k++) {
+      var cx = Math.round(GW * LANES[k]), xx = 0, yy = 0, xy = 0, sum = 0, sq = 0, c = 0;
+      for (var y = Math.max(1, Math.round(g0) - 4); y < Math.min(GH - 1, g1 + 4); y++) for (var x = cx - 14; x <= cx + 14; x++) {
+        var i = y * GW + x; if (M[i]) continue;
+        var a = H[i + 1] - H[i - 1], b = H[i + GW] - H[i - GW]; xx += a * a; yy += b * b; xy += a * b; sum += H[i]; sq += H[i] * H[i]; c++;
+      }
+      var dep = c > 60 ? Math.sqrt(Math.max(0, sq / c - sum / c * (sum / c))) / 0.5 : 0; dep = dep < 0.22 ? 0 : Math.min(1, dep);
+      /* the grooves lie across the slope of the sand; phi is how far they climb to the right, -90 to 90 */
+      var phi = -(0.5 * Math.atan2(2 * xy, xx - yy) + Math.PI / 2); while (phi > Math.PI / 2) phi -= Math.PI; while (phi <= -Math.PI / 2) phi += Math.PI;
+      var deg = Math.round(phi / 0.32), note = Math.max(0, Math.min(SCALE.length - 1, HOME[k] + (Math.abs(phi) > 1.45 ? 4 : deg)));
+      out.hum.push({ lane: k, f: SCALE[note] * st.key, v: dep });
+      if (dep) for (var r = Math.round(g0); r < g1 && r < GH; r++) {
+        var h = H[r * GW + cx]; if (st.up[k] && h < -0.3) st.up[k] = 0; else if (!st.up[k] && h > 0.1) { st.up[k] = 1; if (++st.n[k] % 4 === 0) out.hits.push({ g: r, lane: k, kind: 'pluck', f: SCALE[Math.min(SCALE.length - 1, note + ((st.n[k] >> 2) % 3 === 2 ? 1 : 0))] * st.key, v: dep }); }
+      }
+    }
+    stones.forEach(function (s) { if (s.y >= g0 && s.y < g1) out.hits.push({ g: s.y, lane: s.x / GW * 2, x: s.x, kind: 'bowl', f: SCALE[Math.max(0, Math.min(5, Math.round((18 - s.r) / 2.2)))] * st.key, v: Math.min(1, 0.45 + s.r / 34) }); });
+    return out;
+  }
+  return { flowOf: flowOf, heapAt: heapAt, heap: heap, listen: listen, GW: GW, GH: GH, SP: SP, field: field, groove: groove, rake: rake, lift: lift, rings: rings, straight: straight, smooth: smooth, wind: wind, relief: relief, raked: raked, bed: bed, full: full,
     pack: pack, unpack: unpack, b64: b64, unb64: unb64, rng: rng, stoneShape: stoneShape, stonePts: stonePts, inPoly: inPoly, remask: remask, mossAt: mossAt };
 })();
 if (typeof module !== 'undefined') module.exports = KC;
@@ -282,27 +380,29 @@ if (typeof module !== 'undefined') module.exports = KC;
 (function () {
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
-var cv = $('cv'), cx = cv.getContext('2d'), GW = KC.GW, GH = KC.GH, KEY = 'kare';
+var cv = $('cv'), cx = null, GW = KC.GW, GH = KC.GH, KEY = 'kare';
 var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-var F = KC.field(), stones = [], leaves = [], tool = 'rake', tines = 5, windOn = false, lightI = 0, muted = false;
+var F = KC.field(), stones = [], leaves = [], tool = 'rake', tines = 5, windOn = false, lightI = 2, muted = false;
 var sand = document.createElement('canvas'); sand.width = GW; sand.height = GH; var sx = sand.getContext('2d'), img = sx.createImageData(GW, GH);
 var grain = new Float32Array(GW * GH); (function () { var R = KC.rng(5); for (var i = 0; i < grain.length; i++) grain[i] = (R() - 0.5); })();
 var shadowA = new Float32Array(GW * GH), dirty = true, shadowDirty = true;
 
 /* the light: elevation, direction, colour of the sun and of the sky that fills the shade */
 var LIGHTS = [
-  { n: 'Dusk', el: 8, az: 200, sun: [255, 182, 108], sky: [104, 112, 156], amb: 0.42, sand: [224, 206, 172] },
-  { n: 'Night', el: 24, az: 140, sun: [150, 172, 220], sky: [36, 44, 72], amb: 0.3, sand: [186, 186, 190] },
-  { n: 'Dawn', el: 11, az: -20, sun: [255, 214, 186], sky: [120, 122, 150], amb: 0.42, sand: [222, 208, 184] },
-  { n: 'Noon', el: 62, az: 250, sun: [255, 248, 232], sky: [150, 160, 176], amb: 0.55, sand: [226, 214, 190] }
+  { n: 'Dusk', el: 9, az: 332, sun: [255, 182, 108], sky: [104, 112, 156], amb: 0.42, sand: [224, 206, 172], S: [0.90, 0.47, 0.13], A: [0.23, 0.27, 0.55], G: [0.30] },
+  { n: 'Night', el: 17, az: 304, sun: [150, 172, 220], sky: [36, 44, 72], amb: 0.3, sand: [186, 186, 190], S: [0.38, 0.50, 0.66], A: [0.036, 0.074, 0.200], G: [0.42] },
+  { n: 'Dawn', el: 14, az: 214, sun: [255, 214, 186], sky: [120, 122, 150], amb: 0.42, sand: [222, 208, 184], S: [0.66, 0.53, 0.24], A: [0.40, 0.50, 0.80], G: [0] },
+  { n: 'Noon', el: 38, az: 230, sun: [255, 248, 232], sky: [150, 160, 176], amb: 0.55, sand: [226, 214, 190], S: [0.70, 0.61, 0.38], A: [0.33, 0.41, 0.60], G: [0.10] }
 ];
 var Lc = null;                                   // the light now, easing toward LIGHTS[lightI]
 function lerpLight(a, b, t) {
   var o = {}; ['el', 'az', 'amb'].forEach(function (k) { o[k] = a[k] + (b[k] - a[k]) * t; });
-  ['sun', 'sky', 'sand'].forEach(function (k) { o[k] = a[k].map(function (v, i) { return v + (b[k][i] - v) * t; }); });
+  var da = b.az - a.az; o.az = a.az + (da > 180 ? da - 360 : da < -180 ? da + 360 : da) * t;     // the short way round the sky
+  ['sun', 'sky', 'sand', 'S', 'A', 'G'].forEach(function (k) { o[k] = a[k].map(function (v, i) { return v + (b[k][i] - v) * t; }); });
   return o;
 }
-function lvec(L) { var e = L.el * Math.PI / 180, a = L.az * Math.PI / 180; return [Math.cos(e) * Math.cos(a), Math.sin(e) > 0 ? Math.cos(e) * Math.sin(a) : 0, Math.sin(e)]; }
+/* the sun belongs to the place, not to the sand: its direction is given on the screen and turned with the garden */
+function lvec(L) { var e = L.el * Math.PI / 180, a = L.az * Math.PI / 180, x = Math.cos(e) * Math.cos(a), y = Math.cos(e) * Math.sin(a), z = Math.sin(e); return rot ? [-y, x, z] : [x, y, z]; }
 
 /* ---------------- render the sand ---------------- */
 var HS = 0.95;                                    // height of a groove in cells, for shading and shadows
@@ -444,15 +544,353 @@ function drawLeaf(c, lf, k, L) {
   c.restore();
 }
 
+/* ---------------- THE PLACE, LIT: WebGL ----------------
+   The sand is a height field and is lit as one: a low sun, a shadow marched along the grooves, blue sky in the shade. Stones are
+   meshes cut from a seed. Three layers: the ground (kept, redrawn only where the sand moved), the stones and leaves, and what
+   moves over them (the rake, the branch's shadow, the line in the curb, the light that reads the garden). */
+var GLV = (function () {
+  var gl = null, P = {}, T = {}, ok = false, quad = null, meshes = {}, TILT = 0.42, lost = false;
+  var NOISE = [
+    'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
+    'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}',
+    'float fb(vec2 p){return vn(p)*.55+vn(p*2.03+7.1)*.28+vn(p*4.1+3.7)*.17;}',
+    'vec3 tone(vec3 c){vec3 a=vec3(.78);return mix(c,a+(1.-a)*tanh((c-a)/(1.-a)),step(a,c));}'].join('\n');
+  var HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
+  var FULL = HEAD + 'in vec2 p;uniform vec2 uRes;out vec2 sc;void main(){sc=(p*.5+.5)*uRes;sc.y=uRes.y-sc.y;gl_Position=vec4(p,0,1);}';
+  var LIT = 'uniform vec3 uS;uniform vec3 uSun;uniform vec3 uAmb;';
+  var MAP = 'uniform vec2 uO,uU,uV;vec2 G(vec2 s){return uO+s.x*uU+s.y*uV;}';
+
+  /* long soft shadows of the stones, marched over their heights at twice the grid */
+  var F_SHADE = HEAD + 'in vec2 sc;out vec4 o;uniform sampler2D tK;uniform vec3 uS;\n' + NOISE + [
+    'void main(){vec2 g=vec2(sc.x,360.-sc.y);float te=uS.z/length(uS.xy);vec2 d=normalize(uS.xy);float v=1.;float j=h21(sc*7.3);',
+    'for(int i=0;i<96;i++){float t=.5+(float(i)+j*.8)*(.55+float(i)*.012);float z=t*te;if(z>27.)break;vec2 q=g+d*t;if(q.x<0.||q.y<0.||q.x>200.||q.y>360.)break;',
+    'float h=texture(tK,q/vec2(200.,360.)).b*32.;if(h>.05){float w=.25+t*.055;v=min(v,clamp(.5+(z-h)/w*.5,0.,1.));}}',
+    'o=vec4(v,1,0,1);}'].join('\n');
+
+  var F_GROUND = HEAD + 'in vec2 sc;out vec4 o;uniform sampler2D tH,tK,tS;uniform vec4 uBox;uniform float uK,uRot,uWall,uCurb,uSeed;uniform vec2 uVer;uniform vec4 uHead;uniform vec2 uLoad;uniform float uPool;\n' + LIT + MAP + NOISE + [
+    'const vec2 SZ=vec2(200.,360.);const float HS=.80;',
+    /* the height between the grid points, a smooth curve (four taps), so a groove is a curve and never a stair */
+    'float hs(vec2 g){vec2 p=g-.5,i=floor(p),f=p-i,f2=f*f,f3=f2*f,m=1.-f;vec2 w0=m*m*m/6.,w1=(4.-6.*f2+3.*f3)/6.,w2=(1.+3.*f+3.*f2-3.*f3)/6.,w3=f3/6.;vec2 a=w0+w1,b=w2+w3;vec2 u=(i-.5+w1/a)/SZ,v=(i+1.5+w3/b)/SZ;',
+    'return (texture(tH,u).r*a.x+texture(tH,vec2(v.x,u.y)).r*b.x)*a.y+(texture(tH,vec2(u.x,v.y)).r*a.x+texture(tH,v).r*b.x)*b.y;}',
+    'float bump(vec2 g){if(uLoad.y<=0.)return 0.;vec2 e=g-uHead.xy;float t=dot(e,uHead.zw),v=dot(e,vec2(-uHead.w,uHead.z)),half_=(uLoad.x-1.)*2.3+2.3,w=abs(v)/(half_+1.);if(w>1.25||t>12.||t<-8.)return 0.;',
+    'float c=t-1.7+1.5*w*w,s=w<.75?1.:max(0.,1.-(w-.75)/.5);return exp(-c*c/(c>0.?3.4:1.8))*s*s*(3.-2.*s)*(.86+.14*cos(v/4.6*6.2832))*uLoad.y;}',
+    'float sandB(vec2 g){float h=hs(g);if(uLoad.y>0.){float b=bump(g);h=mix(h,max(h,h*(1.-b*.8)+b),step(.01,b));}return h*HS;}',
+    'float sandH(vec2 g){return sandB(g)+(vn(g*.075+3.)-.5)*.75+(vn(g*.21)-.5)*.16;}',
+    'float mossH(vec2 g){return fb(g*.42)*1.5+vn(g*1.7)*.75+vn(g*4.3)*.3;}',
+    'float cover(vec2 g){float r=texture(tK,g/SZ).r;if(r<.02)return 0.;return smoothstep(.36,.6,r+(vn(g*.9)-.5)*.42+(vn(g*3.1)-.5)*.2);}',
+    'float Z(vec2 g,out float m){vec4 k=texture(tK,g/SZ);m=cover(g);if(m<=0.)return sandH(g)+k.g*k.g*.9;return mix(sandH(g)+k.g*k.g*.9,mossH(g)*(.45+.75*k.r)+.35,m);}',
+    'vec3 moss(vec2 g,float cav){vec3 c=mix(vec3(.125,.19,.075),vec3(.37,.44,.15),smoothstep(.5,2.1,cav));return mix(c,vec3(.42,.36,.15),smoothstep(.62,.8,vn(g*.13+9.))*.35);}',
+    'vec3 light(vec3 al,vec3 n,float vis,float ao){float x=max(dot(n,uS),0.)/uS.z,d=mix(1.61*x/(x+.9),.85*min(x,1.25),smoothstep(.35,.85,uS.z));return al*(uAmb*ao*(.72+.28*n.z)+uSun*d*vis);}',
+    'float inn(vec2 g){float te=uS.z/length(uS.xy);vec2 d=normalize(uS.xy);float tx=d.x<0.?g.x/-d.x:(200.-g.x)/max(d.x,1e-4),ty=d.y<0.?g.y/-d.y:(360.-g.y)/max(d.y,1e-4);float t=min(tx,ty);return smoothstep(-.35,.45,t*te-1.35);}',
+    'vec3 sand(vec2 g){float m,m1;float e=.34;float z=Z(g,m);vec2 q=vec2(Z(g+vec2(e,0),m1)-Z(g-vec2(e,0),m1),Z(g+vec2(0,e),m1)-Z(g-vec2(0,e),m1))/(2.*e);vec4 k=texture(tK,g/SZ);',
+    // the grains: each one a speck that leans its own way
+    'vec2 px=sc*uSeed;float g1=vn(px*.62),g2=vn(px*.62+31.),g3=h21(floor(px*.8));vec2 gn=(vec2(g1,g2)-.5)*(m>.5?.85:.115+.10*uS.z);',
+    'vec3 n=normalize(vec3(-q-gn,1.));',
+    'float te=uS.z/length(uS.xy);vec2 d=normalize(uS.xy);float vis=1.,mm;float jt=h21(px+.5)*.22;if(m<.5){float zb=sandB(g);for(int i=0;i<9;i++){float t=.55+(float(i)+jt)*(.5+float(i)*.06);float r=sandB(g+d*t)-zb-t*te;vis=min(vis,1.-smoothstep(-.05,.3,r));}}',
+    'vec2 sh=texture(tS,g/SZ).rg;float vv=vis*sh.x*sh.y*inn(g);',
+    'float cav=hs(g);vec3 al=vec3(.905,.835,.70)*(1.+(g3-.5)*.11+(g1-.5)*.07+(vn(g*.05)-.5)*.07);al=mix(al,vec3(.55,.47,.40),step(.975,g3)*.45);al=mix(al,vec3(1.,.97,.9),step(g3,.03)*.5);',
+    'float wet=k.g*(1.-m);al*=1.-.30*smoothstep(.2,.85,wet);',
+    'if(m>0.){vec3 am=moss(g,z)*(1.+(g3-.5)*.35);al=mix(al,am,m);}',
+    'float ao=mix(clamp(1.+cav*.2,.72,1.12),clamp(.35+z*.38,.3,1.15),m)*(1.-.55*k.g*k.g);float ed=min(min(g.x,200.-g.x),min(g.y,360.-g.y));ao*=.62+.38*smoothstep(0.,4.,ed);',
+    'vec3 c=light(al,n,vv,ao);',
+    // here and there a grain faces the sun
+    'c+=uSun*vv*step(.9925,h21(floor(px*.9)+3.))*.28*(1.-m);return c;}',
+    // the curb: long blocks of dark cut stone
+    'vec3 curb(vec2 s,float d,bool hor){float al=hor?s.x:s.y,off=hor?(s.y<uBox.y?0.:37.):(s.x<uBox.x?71.:19.);float L=74.,id=floor((al+off)/L),f=fract((al+off)/L)*L;float j=min(f,L-f);float y=d/uCurb;vec3 n=vec3(0,0,1);vec2 out_=hor?vec2(0.,s.y<uBox.y?-1.:1.):vec2(s.x<uBox.x?-1.:1.,0.);',
+    'float b=smoothstep(.2,0.,y)-smoothstep(.8,1.,y);n.xy+=-out_*b*.9;n.xy+=(vec2(vn(s*1.3),vn(s*1.3+9.))-.5)*.35;vec2 nn=n.x*uU+n.y*uV;n=normalize(vec3(nn*uK,n.z));float t=.255+.07*h21(vec2(id,off));vec3 a=vec3(t*.95,t*.98,t*1.06)*(1.+(h21(floor(s*1.7))-.5)*.4);vec3 c=light(a,n,1.,1.);return c*mix(.28,1.,smoothstep(0.,1.6,j));}',
+    'vec3 bank(vec2 s,float d){vec2 g=G(s);float z=mossH(g),e=.3;vec2 q=vec2(mossH(g+vec2(e,0))-z,mossH(g+vec2(0,e))-z)/e;vec2 r=(vec2(vn(s*uSeed*.62),vn(s*uSeed*.62+31.))-.5)*.9;vec3 n=normalize(vec3(-q-r,1.));vec3 a=moss(g,z)*(1.+(h21(floor(s*uSeed*.8))-.5)*.35);',
+    'vec2 dir=vec2(dot(uS.xy,uU),dot(uS.xy,uV));dir=normalize(dir);vec2 p=s+dir*9.;vec2 b0=uBox.xy-uCurb,b1=uBox.xy+uBox.zw+uCurb;float sh=(p.x>b0.x&&p.x<b1.x&&p.y>b0.y&&p.y<b1.y)?.25:1.;',
+    'float vis=sh*smoothstep(.0,.9,z-.5);return light(a,n,vis,clamp(.35+z*.38,.3,1.15)*(.55+.45*smoothstep(0.,7.,d-uCurb)));}',
+    // the boards of the veranda, where the player sits
+    'vec3 boards(float a,float b,vec2 out_){float w=a<13.?13.:41.,id=a<13.?-1.:floor((a-13.)/w),f=a<13.?a:mod(a-13.,w);float h=h21(vec2(id,3.));float gr=fb(vec2(b*.012+h*40.,(a+vn(vec2(b*.006,id))*9.)*.34));float ln=vn(vec2(b*.035+h*9.,a*1.9));',
+    'vec3 al=mix(vec3(.30,.195,.125),vec3(.60,.42,.275),gr*.95)*(.86+.28*h)*(.86+.2*ln);float j=min(f,w-f);float gap=smoothstep(.2,1.7,j);vec3 n=normalize(vec3(out_*(smoothstep(3.5,0.,f)-smoothstep(w-3.5,w,f))*.8,1.));vec2 nn=n.x*uU+n.y*uV;n=normalize(vec3(nn*uK,n.z));',
+    'float sun=1.-smoothstep(5.,24.,a+vn(vec2(b*.02,1.))*7.);vec3 c=light(al,n,sun,.62)+al*uSun*.20;c*=mix(.22,1.,gap);return c*(a<13.?1.12:1.)*(1.-.22*smoothstep(20.,190.,a));}',
+    // the wall at the far side, seen from above: its rows of dark tiles
+    'vec3 tiles(vec2 s){float P=31.,x=mod(s.x+4.,P)-P*.5,y=uWall-s.y;vec3 n=vec3(0,0,1);float r=x/8.5;float t=.30;float ao=1.;if(abs(r)<1.){n=normalize(vec3(r*.95,0.,sqrt(max(.02,1.-r*r*.9))));float jy=mod(y,38.);ao=smoothstep(0.,1.5,jy)*.4+.6;t=.38;}else{float rr=(abs(x)-8.5)/7.;float cy=mod(y+rr*5.,19.);n=normalize(vec3(-sign(x)*(1.-rr)*.6,-.28,1.));ao=(.45+.55*smoothstep(0.,.8,rr))*(smoothstep(0.,2.2,cy)*.5+.5);t=.25;}',
+    'if(y<11.&&abs(r)<1.15){float q=length(vec2(x,y-8.)/vec2(9.4,9.4));ao*=q<1.?(q>.62&&q<.74?.6:1.1):.5;}t*=1.+(vn(s*.09)-.5)*.35+(h21(floor(s*1.4))-.5)*.16;vec2 nn=n.x*uU+n.y*uV;n=normalize(vec3(nn*uK,n.z));return light(vec3(t*.92,t*.98,t*1.12),n,1.,ao)*.86;}',
+    'void main(){vec2 s=sc;vec2 q=max(uBox.xy-s,s-uBox.xy-uBox.zw);float d=max(q.x,q.y);vec3 c;float a=uRot>.5?s.x-uVer.x:s.y-uVer.x;',
+    'if(d<0.){vec2 sd=vec2(dot(uS.xy,uU),dot(uS.xy,uV)),e=(s-uBox.xy)/uBox.zw*2.-1.;c=sand(G(s))*(1.+uPool*dot(e,normalize(sd))*.72);}else if(a>0.){float b=uRot>.5?s.y:s.x;c=boards(a,b,uRot>.5?vec2(-1,0):vec2(0,-1));}else if(s.y<uWall)c=tiles(s);else if(d<uCurb)c=curb(s,d,q.y>q.x);else{c=bank(s,d);c*=.42+.58*smoothstep(0.,13.,-a)*1.;if(uWall>0.)c*=.35+.65*smoothstep(1.,16.,s.y-uWall);}',
+    'o=vec4(tone(c),1.);}'].join('\n');
+  var F_BLIT = HEAD + 'in vec2 sc;out vec4 o;uniform sampler2D tL;uniform vec2 uRes;uniform float uF;void main(){o=texture(tL,vec2(sc.x,uRes.y-sc.y)/uRes)*uF;}';
+
+  var V_STONE = HEAD + 'in vec3 a;in vec3 n;uniform vec2 uRes;uniform vec4 uP;uniform vec2 uX,uY,uB;uniform float uK,uTilt;out vec3 q,N;out float gz;void main(){q=a;float c=cos(uP.z),s=sin(uP.z);vec2 g=vec2(a.x*c-a.y*s,a.x*s+a.y*c);N=vec3(n.x*c-n.y*s,n.x*s+n.y*c,n.z);g+=uP.xy;vec2 p=uB+g.x*uX+g.y*uY;float dep=p.y/uK;p.y-=a.z*uK*uTilt;gz=a.z;gl_Position=vec4(p.x/uRes.x*2.-1.,1.-p.y/uRes.y*2.,-(dep*uTilt+a.z)/800.,1.);}';
+  var F_STONE = HEAD + 'in vec3 q,N;in float gz;out vec4 o;uniform float uSd,uMs,uH;uniform vec3 uTone,uV_;\n' + LIT + [
+    'float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}',
+    'float v3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}',
+    'float f3(vec3 p){return v3(p)*.5+v3(p*2.1+3.)*.27+v3(p*4.3+7.)*.15+v3(p*9.1)*.08;}',
+    'vec3 tone(vec3 c){vec3 a=vec3(.78);return mix(c,a+(1.-a)*tanh((c-a)/(1.-a)),step(a,c));}',
+    'void main(){vec3 p=q+uSd;vec3 n=normalize(N);float e=.12;',
+    // moss climbs the shady foot and sits in the hollows on top
+    'float up=n.z,mn=f3(p*.33);float ms=uMs*max(smoothstep(.0,1.6,(.5+mn*4.6)-gz-(1.-up)*.6),smoothstep(.60,.72,mn)*smoothstep(.55,.85,up)*.95);ms=smoothstep(.35,.65,ms+(v3(p*3.)-.5)*.5);',
+    'float fr=mix(.55,1.5,ms);float b0=f3(p*fr),amp=mix(1.5,1.7,ms);vec3 gr=(vec3(f3(p*fr+vec3(e,0,0)*fr),f3(p*fr+vec3(0,e,0)*fr),f3(p*fr+vec3(0,0,e)*fr))-b0)/e;n=normalize(n-gr*amp*.55+(vec3(h31(floor(p*9.)),h31(floor(p*9.)+3.),.5)-.5)*mix(.10,.35,ms));',
+    'float vein=smoothstep(.025,.0,abs(f3(p*.16+4.)-.5));vec3 al=uTone*1.28*(.62+.75*b0);al=mix(al,al*1.7+.03,vein*.5);al*=1.+(h31(floor(p*7.))-.5)*.3;',
+    'al=mix(al,vec3(.40,.42,.36),smoothstep(.66,.72,f3(p*.5+20.))*.45*smoothstep(.3,.8,up));',   // lichen
+    'vec3 am=mix(vec3(.12,.185,.07),vec3(.38,.45,.15),smoothstep(.3,.75,b0));al=mix(al,am,ms);',
+    'float ao=smoothstep(-1.6,5.,gz)*.8+.2;float d=max(dot(n,uS),0.);d=d/(d+.40)*2.5;vec3 c=al*(uAmb*ao*(.55+.45*n.z)+uSun*d*mix(1.,.8,ms)*smoothstep(-.6,1.2,gz));',
+    // wet rock: the sky lies on it, the sun slides along its edges
+    'vec3 hv=normalize(uS+uV_);float sp=pow(max(dot(n,hv),0.),26.),fz=pow(1.-max(dot(n,uV_),0.),3.);c+=(1.-ms)*(uSun*(sp*.95+.10*pow(max(dot(n,hv),0.),5.))+uAmb*(fz*.34+.07*smoothstep(.2,1.,n.z))*ao);',
+    'o=vec4(tone(c),1.);}'].join('\n');
+
+  var V_LEAF = HEAD + 'in vec2 p;uniform vec2 uRes,uX,uY,uB;uniform vec4 uL;uniform float uZ;out vec2 uv;out vec2 lp;void main(){float c=cos(uL.w),s=sin(uL.w);lp=p;vec2 g=uL.xy+vec2(p.x*c-p.y*s,p.x*s+p.y*c)*uL.z*1.15;vec2 q=uB+g.x*uX+g.y*uY;q.y-=uZ;uv=p*.5+.5;gl_Position=vec4(q.x/uRes.x*2.-1.,1.-q.y/uRes.y*2.,0,1);}';
+  var F_LEAF = HEAD + 'in vec2 uv,lp;out vec4 o;uniform sampler2D tA;uniform float uKd,uAn,uSh;' + LIT + 'void main(){vec4 t=texture(tA,vec2((uv.x+uKd)/4.,uv.y));if(t.a<.02)discard;if(uSh>0.){float q=t.a*.55;o=vec4(vec3(.13,.17,.30)*q,q);return;}float c=cos(uAn),s=sin(uAn);vec2 n=vec2(lp.x*c-lp.y*s,lp.x*s+lp.y*c)*.55;vec3 N=normalize(vec3(n,1.));float d=max(dot(N,uS),0.);d=d/(d+.35)*2.;vec3 al=pow(t.rgb/max(t.a,.01),vec3(1.25))*.95;vec3 col=al*(uAmb*.75+uSun*d);o=vec4(min(col,1.)*t.a,t.a);}';
+
+  /* what moves over the garden */
+  var F_OVER = HEAD + 'in vec2 sc;out vec4 o;uniform sampler2D tB;uniform vec4 uBox;uniform float uK,uRot,uCurb,uT,uProg,uGlow,uSweep,uWall,uBr,uGh;uniform vec4 uHead;uniform vec4 uRk;uniform vec4 uSel;uniform vec3 uVo;uniform vec4 uLine;uniform vec2 uHv;\n' + LIT + MAP + NOISE + [
+    'float seg(vec2 p,vec2 a,vec2 b){vec2 e=b-a,w=p-a;return length(w-e*clamp(dot(w,e)/dot(e,e),0.,1.));}',
+    'void ov(inout vec4 c,vec3 col,float a){c=vec4(col*a,a)+c*(1.-a);}',
+    'void main(){vec4 c=vec4(0);vec2 g=G(sc);float aa=1./uK;vec3 shade=vec3(.10,.15,.30)*(uAmb/ max(max(uAmb.r,uAmb.g),uAmb.b));vec2 q=max(uBox.xy-sc,sc-uBox.xy-uBox.zw);float d=max(q.x,q.y);',
+    // a maple branch outside the wall: only its shadow comes in, and it moves with the air
+    'if(uBr>0.){vec2 b=(sc-vec2(0.,uWall*.3))/uBr;b+=vec2(sin(uT*.55+b.y*2.),cos(uT*.43+b.x*2.6))*.010*(b.x+b.y);if(b.x<1.&&b.y<1.)ov(c,shade,texture(tB,b).r*.42*smoothstep(1.,.8,max(b.x,b.y))*step(d,uCurb+400.));}',
+    // the line in the curb, both ways from the foot
+    'float h=uCurb*.5;if(d>0.&&d<uCurb){float ln=abs(d-h);vec2 m=sc-uBox.xy-uBox.zw*.5;vec2 hw=uBox.zw*.5+h;float along;if(q.y>=q.x&&m.y>0.)along=abs(m.x);else if(q.x>q.y)along=hw.x+hw.y-m.y;else along=hw.x+2.*hw.y+hw.x-abs(m.x);float tot=2.*hw.x+2.*hw.y,u=along/tot;float w=1.25;float a=smoothstep(w+.9,w-.1,ln);ov(c,vec3(.05,.05,.07),a*.8);float on=smoothstep(uProg+.004,uProg-.004,u);float glw=exp(-abs(u-uProg)*60.);ov(c,mix(vec3(.93,.78,.50),vec3(1.,.93,.74),glw*.6+uGlow*.5)*(.80+.20*uSun/max(uSun.r,uSun.b)),smoothstep(w+.4,w-.5,ln)*on);c.rgb+=vec3(.55,.42,.2)*uGlow*exp(-ln*.45)*on;}',
+    'if(d<0.){',
+    // the light that reads the garden
+    'if(uSweep>-20.){float e=g.y-uSweep;float bnd=exp(-e*e/26.)+.35*exp(-max(e,-e*.16)*.09)*step(e,0.);float edge=smoothstep(0.,22.,g.x)*smoothstep(200.,178.,g.x);c.rgb+=(uSun*.30+.05)*bnd*edge;for(int i=0;i<3;i++){float v=i==0?uVo.x:i==1?uVo.y:uVo.z;vec2 z=vec2(g.x-40.-60.*float(i),e);float r=dot(z,z);c.rgb+=(uSun*.55+.1)*v*(exp(-r/30.)+.22*exp(-r/260.));}}',
+    // the ghost's lines
+    'if(uGh>0.){vec2 e=g-uLine.xy;float v=abs(fract(e.y/4.6+.5)-.5)*4.6;if(uRot<.5||true){float in_=step(0.,e.x)*step(e.x,uLine.z)*step(abs(e.y),11.5);ov(c,shade,.34*uGh*in_*smoothstep(1.25,.5,v));}}',
+    'if(uSel.z>0.){float r=length(g-uSel.xy)-uSel.z,an=atan(g.y-uSel.y,g.x-uSel.x);ov(c,vec3(1.,.93,.78),.85*smoothstep(.75,.25,abs(r))*smoothstep(.1,.2,abs(fract(an*3.8197+uT*.15)-.5)));}',
+    '}',
+    // the rake: a head of pale wood, a long handle, and the shadow they throw
+    'if(uRk.w>0.){vec2 f=uHead.zw,pv=vec2(-f.y,f.x),e=g-uHead.xy;float half_=(uRk.x-1.)*2.3+1.7;vec2 p=vec2(dot(e,f),dot(e,pv));float lift=uRk.y;vec2 so=-normalize(uS.xy)*min(9.,length(uS.xy)/uS.z);vec2 so2=vec2(dot(so,f),dot(so,pv));vec2 upg=vec2(uTU(0.),uTU(1.));vec2 up=vec2(dot(upg,f),dot(upg,pv))*.42;',
+    'float z0=2.3+lift*5.,z1=z0+uRk.z;vec2 hv=vec2(dot(uHv,f),dot(uHv,pv)),s0=so2*z0*.8,s1=hv+so2*z1*.5;float in_=smoothstep(aa,-aa,d/uK);',
+    'float w0=.7+lift*1.3;float sd=min(seg(p,vec2(-.2,-half_)+s0,vec2(-.2,half_)+s0)-1.1,seg(p,s0,s1)-.8);float far=clamp(dot(p-s0,s1-s0)/dot(s1-s0,s1-s0),0.,1.);float sw=w0+far*4.2;ov(c,shade,.62*uRk.w*smoothstep(sw,-sw*.6,sd)*(1.-smoothstep(.1,1.,far)*.92)*(d<uCurb?1.:0.));',
+    'vec3 wd=vec3(.83,.66,.43);vec2 r0=up*z0,r1=hv+up*z1;',
+    'for(int i=0;i<7;i++){if(float(i)>=uRk.x)break;float v=(float(i)-(uRk.x-1.)*.5)*4.6;float t=seg(p,vec2(-1.5,v),vec2(0.,v)+r0*.6)-.62;ov(c,wd*.52*(uAmb+uSun*.5),uRk.w*smoothstep(aa,-aa,t));}',
+    'float hd=seg(p,vec2(0.,-half_)+r0,vec2(0.,half_)+r0)-1.35;',
+    'float ft=clamp(dot(p-r0,r1-r0)/dot(r1-r0,r1-r0),0.,1.),hw=mix(.85,1.6,ft),hf=1.-smoothstep(.66,1.,ft);float hl=seg(p,r0,r1)-hw;float br=min(seg(p,r0+vec2(0.,half_*.62),r0+(r1-r0)*.2),seg(p,r0-vec2(0.,half_*.62),r0+(r1-r0)*.2))-.5;if(half_<3.)br=9.;',
+    'vec2 hx=normalize(r1-r0);float cr=dot(p-r0,vec2(-hx.y,hx.x));vec3 lp=vec3(dot(uS.xy,f),dot(uS.xy,pv),uS.z);',
+    'float gr=.82+.3*vn(vec2(dot(p-r0,hx)*.25,cr*3.));vec3 n1=normalize(vec3(vec2(-hx.y,hx.x)*cr/hw,.75));float l1=max(dot(n1,lp),0.);l1=l1/(l1+.35)*2.;ov(c,wd*.92*(uAmb*.8+uSun*l1),uRk.w*smoothstep(aa,-aa,br));ov(c,wd*gr*(uAmb*.85+uSun*l1),uRk.w*hf*smoothstep(aa*(1.+ft*3.),-aa,hl));',
+    'float hc=p.x-r0.x;vec3 n2=normalize(vec3(hc/1.35,0.,.75));float l2=max(dot(n2,lp),0.);l2=l2/(l2+.35)*2.;float g2_=.84+.3*vn(vec2(p.y*.3,hc*3.));ov(c,wd*g2_*(uAmb*.85+uSun*l2),uRk.w*smoothstep(aa,-aa,hd));}',
+    'o=vec4(min(c.rgb,1.),c.a);}'].join('\n').replace('uTU(0.)', '-uV.x*uK').replace('uTU(1.)', '-uV.y*uK');
+
+  /* THE THINGS ON THE BOARDS: every tool is a real small thing in its own tray of sand, and every width is a rake's head
+     with that many teeth. Drawn by the garden's own sun; what is in the hand stands in the light, the rest in the shade. */
+  var F_TOOL = HEAD + 'in vec2 sc;out vec4 o;uniform sampler2D tA;uniform vec4 uI;uniform vec2 uKd;uniform float uK,uSS;uniform vec2 uU,uV;\n' + LIT + NOISE + [
+    'vec2 H;int kd;float fN;const float T=.46;const vec2 RF=vec2(.832,-.555);const vec3 LC=vec3(.05,.10,.42);const vec3 LN=vec3(.33,.29,.898);',
+    'float cap(vec3 p,vec3 a,vec3 b,float r){vec3 e=b-a,w=p-a;return length(w-e*clamp(dot(w,e)/dot(e,e),0.,1.))-r;}',
+    'float c2(vec2 p,vec2 a,vec2 b,float r){vec2 e=b-a,w=p-a;return length(w-e*clamp(dot(w,e)/dot(e,e),0.,1.))-r;}',
+    'float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}',
+    // an open hand, pressed into the sand
+    'float palm(vec2 p){p=(p-vec2(.02,.06))/1.12;float d=length((p-vec2(.02,.34))/vec2(.29,.27))*.28-.28;d=sm(d,c2(p,vec2(-.17,.16),vec2(-.27,-.36),.076),.05);d=sm(d,c2(p,vec2(-.05,.10),vec2(-.085,-.54),.082),.05);d=sm(d,c2(p,vec2(.08,.11),vec2(.115,-.49),.079),.05);d=sm(d,c2(p,vec2(.19,.20),vec2(.29,-.28),.066),.05);return sm(d,c2(p,vec2(-.14,.40),vec2(-.53,.02),.085),.08);}',
+    'float bed(vec2 p){float h=.10+(vn(p*7.)-.5)*.022;if(kd==0){vec2 e=p-vec2(-.20,.18);float t=dot(e,RF),v=dot(e,vec2(-RF.y,RF.x));h+=.042*cos(v/.25*6.2832)*smoothstep(.02,-.10,t)*smoothstep(.70,.60,abs(v));}',
+    'else if(kd==1){float r=length(p-vec2(0.,.04));h+=.048*cos((r-.42)/.235*6.2832)*smoothstep(.22,.34,r)*smoothstep(1.7,1.2,r);}',
+    'else if(kd==2){float r=length((p-vec2(.0,.16))/vec2(1.12,1.));h+=.04*cos((r-.80)/.2*6.2832)*smoothstep(.6,.72,r)*smoothstep(1.35,1.1,r);}',
+    'else if(kd==3){float d=palm(p);h+=-.16*smoothstep(.05,-.075,d)+.04*exp(-pow((d-.075)/.05,2.));}',
+    'else if(kd==4)h+=.034*sin((p.y*1.+p.x*.32+sin(p.x*2.6+p.y)*.13)*17.);return h;}',
+    'float tray(vec2 p){vec2 q=abs(p)-H+.15;return length(max(q,0.))+min(max(q.x,q.y),0.)-.15;}',
+    'float rock(vec3 p){vec3 q=p-vec3(.0,.14,.12);q.xy=mat2(.95,.31,-.31,.95)*q.xy;float d=(length(q/vec3(.62,.50,.60))-1.)*.48;d=max(d,dot(q,vec3(-.52,-.28,.81))-.42);d=max(d,dot(q,vec3(.62,.25,.74))-.43);d=max(d,dot(q,vec3(.10,.86,.50))-.39);d=max(d,dot(q,vec3(-.86,.42,.28))-.47);return d*.9-(vn(q.xy*5.+q.z*4.)-.5)*.045;}',
+    'vec2 un(vec2 a,vec2 b){return a.x<b.x?a:b;}',
+    'vec2 map(vec3 p){vec2 r=vec2(9.,0.);if(kd<10){float t=tray(p.xy);r=vec2(max(p.z>.24?p.z-.17:(p.z-bed(p.xy))*.72,t+.05),0.);r=un(r,vec2(max(max(t,-t-.105),p.z-.235)-.012,1.));}',
+    'if(kd==0){vec2 c=vec2(-.20,.18),q=vec2(-RF.y,RF.x);vec3 h=vec3(c,.27);r=un(r,vec2(cap(p,h-vec3(q,0.)*.60,h+vec3(q,0.)*.60,.075),2.));for(int i=0;i<5;i++){float v=(float(i)-2.)*.25;vec3 a=h+vec3(q*v,0.);r=un(r,vec2(cap(p,a,a+vec3(-RF*.10,-.17),.045),2.));}',
+    'vec3 e=h+vec3(RF*1.32,.30);r=un(r,vec2(cap(p,h,e,.052),2.));vec3 m=mix(h,e,.34);r=un(r,vec2(min(cap(p,h-vec3(q,0.)*.36,m,.03),cap(p,h+vec3(q,0.)*.36,m,.03)),2.));}',
+    'else if(kd==1)r=un(r,vec2((length((p-vec3(0.,.04,.14))/vec3(.25,.21,.17))-1.)*.16,3.));',
+    'else if(kd==2)r=un(r,vec2(rock(p),3.));',
+    'else if(kd==5){vec3 q=p-vec3(-.17,.36,.12);float R=length(q.xy);float d=abs(length(vec2(R,q.z-.60))-.60)-.03;d=max(d,q.z-.56);d=min(d,length(vec2(R-.60,q.z-.56))-.05);r=un(r,vec2(d*.9,4.));r=un(r,vec2(length(vec2(max(R-.30,0.),q.z-.04))-.09,5.));',
+    'r=un(r,vec2(cap(p,vec3(.80,.62,.20),vec3(.98,-.55,.24),.055),2.));r=un(r,vec2(cap(p,vec3(.78,.74,.21),vec3(.81,.50,.21),.10),6.));}',
+    'else if(kd>=10){float hw=(fN-1.)*.25+.24;vec3 q=abs(p-vec3(0.,-.34,.20))-vec3(hw,.13,.11);r=vec2(length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-.05,2.);for(int i=0;i<7;i++){if(float(i)>=fN)break;float x=(float(i)-(fN-1.)*.5)*.5;r=un(r,vec2(cap(p,vec3(x,-.3,.19),vec3(x,.62,.10),.085),7.));}r=un(r,vec2(cap(p,vec3(0.,-.45,.24),vec3(0.,-1.02,.34),.10),2.));}',
+    'return r;}',
+    'vec4 leafAt(vec2 e){vec2 q=mat2(.80,.60,-.60,.80)*e/.74;if(max(abs(q.x),abs(q.y))>1.)return vec4(0);return textureLod(tA,vec2((96.+q.x*90.)/768.,(94.+q.y*92.)/192.),1.2);}',
+    'vec3 S3;float shadow(vec3 p){float v=1.,t=.03;for(int i=0;i<20;i++){vec3 q=p+S3*t;if(q.z>1.)break;float h=map(q).x;v=min(v,.5+.5*h/(.05*t+.012));if(v<=0.||t>2.6)break;t+=clamp(h,.04,.3);}v=clamp(v,0.,1.);if(kd==4){float k=dot(LC-p,LN)/dot(S3,LN);if(k>0.)v*=1.-.92*leafAt((p+S3*k-LC).xy).a;}return v*v*(3.-2.*v);}',
+    'vec4 one(vec2 s){vec2 u=(s-uI.xy-uI.zw*.5);float k=min(uI.w*.5,kd<10?99.:uI.z*.5/1.98);u/=k;H=vec2(uI.z*.5/k,1.)-vec2(.05,.09);u.y-=.05;vec3 sha=vec3(.02,.025,.05);',
+    'float zt=1.1;vec3 ro=vec3(u.x,u.y+T*zt,zt),rd=normalize(vec3(0.,-T,-1.));float t=0.;vec2 m=vec2(9.,-1.);vec3 p=ro;bool hit=false;for(int i=0;i<44;i++){p=ro+rd*t;if(p.z<0.)break;m=map(p);if(m.x<.004){hit=true;break;}t+=m.x;}',
+    'if(!hit){p=ro+rd*(ro.z/-rd.z);float v=shadow(vec3(p.xy,.004));float e=kd<10?exp(-max(tray(p.xy),0.)*9.)*.55:0.;return vec4(sha*0.,max((1.-v)*.62,e));}',
+    'vec2 e=vec2(.006,-.006);vec3 n=normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);',
+    'int id=int(m.y+.5);vec2 g=s*2.;float g1=vn(g*.62),g3=h21(floor(g*.8));vec3 al;float sp=0.,sh=1.;vec3 spc=vec3(1.);',
+    'if(id==0){al=vec3(.905,.835,.70)*(1.+(g3-.5)*.12+(g1-.5)*.08);n=normalize(n+vec3(g1-.5,vn(g*.62+31.)-.5,0.)*.16);}',
+    'else if(id==1){vec2 q=abs(p.xy)-H;bool hz=q.y>q.x;float b=hz?p.x:p.y,a=hz?p.y:p.x;al=mix(vec3(.40,.25,.15),vec3(.66,.45,.28),fb(vec2(b*2.2+a*3.,a*26.)));}',
+    'else if(id==2||id==7){vec2 q=kd==0?vec2(dot(p.xy,RF),dot(p.xy,vec2(-RF.y,RF.x))):p.xy;al=vec3(.84,.67,.43)*(.80+.36*vn(id==7?vec2(q.x*20.,q.y*2.):kd==0?vec2(q.x*4.,q.y*22.):vec2(q.x*2.5+3.,q.y*17.)));if(id==7)al*=.86;sp=.12;}',
+    'else if(id==3){float v=fb(p.xy*6.+p.z*5.);al=mix(vec3(.15,.16,.19),vec3(.34,.35,.38),v);al=mix(al,vec3(.62,.60,.56),step(.93,g3)*.5);sp=.55;if(kd==2){float w=smoothstep(.44,.60,fb(p.xy*4.2+9.)+.30*smoothstep(.42,.10,p.z)-.16*n.x*0.+.10*p.x);al=mix(al,mix(vec3(.17,.25,.08),vec3(.42,.50,.16),g1),w);sp*=1.-w;n=normalize(n+vec3(g1-.5,vn(g*.62+31.)-.5,0.)*.9*w);}}',
+    'else if(id==4){al=mix(vec3(.50,.30,.11),vec3(.74,.50,.20),vn(p.xy*9.+p.z*7.));sp=1.5;spc=vec3(1.,.80,.46);n=normalize(n+vec3(vn(p.xy*11.)-.5,vn(p.xy*11.+7.)-.5,0.)*.22);}',
+    'else if(id==5)al=vec3(.17,.22,.42)*(.8+.4*g1);else al=vec3(.50,.12,.09)*(.8+.4*g1);',
+    'float on=uKd.y,ao=1.;for(int i=1;i<4;i++){float q=float(i)*.07;ao-=(q-map(p+n*q).x)*(1.9/float(i));}ao=clamp(ao,.22,1.);sh=shadow(p+n*.014);float nl=max(dot(n,S3),0.);vec3 sun=uSun*mix(.30,1.16,on),amb=uAmb*mix(.60,.86,on)*mix(clamp(.80/max(max(uAmb.r,uAmb.g),uAmb.b),1.,1.9),1.,on)+vec3(.030,.026,.022)*on;',
+    'vec3 c=al*(amb*ao*(.66+.34*n.z)+sun*nl*1.75*sh);vec3 hv=normalize(S3-rd);float s0=max(dot(n,hv),0.);c+=spc*sun*sp*sh*(pow(s0,26.)*.75+pow(s0,6.)*.10);if(id==4)c+=spc*al*amb*pow(1.-max(dot(n,-rd),0.),2.)*1.4*ao;',
+    'if(kd==4){float k=dot(LC-ro,LN)/dot(rd,LN);if(k<t){vec3 q=ro+rd*k;vec4 l=leafAt((q-LC).xy);if(l.a>0.){vec3 lc=l.rgb/l.a;c=mix(c,lc*(amb*.9+sun*1.35),l.a);}}}',
+    'return vec4(tone(c),1.);}',
+    'void main(){fN=uKd.x-10.;kd=int(uKd.x+.5);S3=vec3(dot(uS.xy,uU)*uK,dot(uS.xy,uV)*uK,0.);float z=max(uS.z,.47);S3=vec3(normalize(S3.xy)*sqrt(1.-z*z),z);vec4 c=vec4(0);if(uSS<1.5)c=one(sc);else{float q=.25/uSS;c=(one(sc+vec2(-q,-q*.6))+one(sc+vec2(q*.6,-q))+one(sc+vec2(q,q*.6))+one(sc+vec2(-q*.6,q)))*.25;}o=c;}'].join('\n');
+
+  function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  function prog(vs, fs) {
+    var p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 0, 'a'); gl.bindAttribLocation(p, 1, 'n'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('shader: ' + (gl.getShaderInfoLog(a) || '') + (gl.getShaderInfoLog(b) || '') + gl.getProgramInfoLog(p));
+    var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var nm = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); }
+    return { p: p, u: u };
+  }
+  function tex(f) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f || gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; }
+  function target(t) { var f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
+  function bind(i, t) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }
+  function fullQuad() { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+
+  /* a stone: the outline the sand knows, raised to a boulder and cut by a handful of flat faces */
+  var NA = 112, NR = 30;
+  function buildMesh(s) {
+    var pts = KC.stoneShape(s), R = KC.rng(s.seed * 13 + 7), n = pts.length, i, j, k;
+    function rad(a) {                                      // the outline's radius, the corners eased a little
+      var tot = 0, w = 0, i, k; for (k = -2; k <= 2; k++) { var aa = a + k * 0.05, dx = Math.cos(aa), dy = Math.sin(aa), best = 0;
+        for (i = 0; i < n; i++) { var p = pts[i], q = pts[(i + 1) % n], ex = q[0] - p[0], ey = q[1] - p[1], det = ex * dy - ey * dx; if (Math.abs(det) < 1e-9) continue; var t = (ex * p[1] - ey * p[0]) / det * 1, u = (dx * p[1] - dy * p[0]) / det; if (t > 0 && u >= -0.001 && u <= 1.001) best = Math.max(best, t); }
+        tot += best || s.r * 0.8; w++; } return tot / w; }
+    var hh = s.h * 1.12, planes = [], np = 9 + Math.floor(R() * 4);
+    for (i = 0; i < np; i++) { var az = i / np * 6.283 + R() * 0.7, el = i % 3 === 0 ? 0.95 + R() * 0.45 : 0.25 + R() * 0.55, d0 = (i % 3 === 0 ? 0.80 : 0.86) + R() * 0.1; planes.push([Math.cos(az) * Math.cos(el) / s.r, Math.sin(az) * Math.cos(el) / s.r, Math.sin(el) / hh, d0]); }
+    planes.forEach(function (p) { var l = Math.hypot(p[0] * s.r, p[1] * s.r, p[2] * hh); p[3] *= l; });
+    var pos = new Float32Array((NA + 1) * (NR + 1) * 3), nor = new Float32Array(pos.length), lean = (R() - 0.5) * 0.35, leanY = (R() - 0.5) * 0.3, rr = []; for (i = 0; i <= NA; i++) rr.push(rad(i / NA * Math.PI * 2));
+    for (j = 0; j <= NR; j++) for (i = 0; i <= NA; i++) {
+      var a = (i % NA) / NA * Math.PI * 2, f = j / NR, ph = f * Math.PI / 2, rf = Math.pow(Math.cos(ph), 0.62), zf = Math.pow(Math.sin(ph), 0.86), ro = rr[i] * 1.02 * rf, x = Math.cos(a) * ro + lean * hh * zf * 0.5 * rf, y = Math.sin(a) * ro + leanY * hh * zf * 0.5 * rf, z = hh * zf - 0.6;
+      for (var pass = 0; pass < 2; pass++) for (k = 0; k < planes.length; k++) { var P0 = planes[k], ov = P0[0] * x + P0[1] * y + P0[2] * z - P0[3]; if (ov > 0) { var ll = P0[0] * P0[0] + P0[1] * P0[1] + P0[2] * P0[2], m = ov / ll * 0.93 * Math.min(1, f * 3.2 + 0.12); x -= P0[0] * m; y -= P0[1] * m; z -= P0[2] * m; } }
+      var o = (j * (NA + 1) + i) * 3; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+    }
+    function V(i, j) { var o = (j * (NA + 1) + (i + NA) % NA) * 3; return [pos[o], pos[o + 1], pos[o + 2]]; }
+    for (j = 0; j <= NR; j++) for (i = 0; i <= NA; i++) {
+      var A = V(i + 1, j), B = V(i - 1, j), C = V(i, Math.min(NR, j + 1)), D = V(i, Math.max(0, j - 1)), ux = A[0] - B[0], uy = A[1] - B[1], uz = A[2] - B[2], vx = C[0] - D[0], vy = C[1] - D[1], vz = C[2] - D[2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz); o = (j * (NA + 1) + i) * 3; if (l < 1e-6 || j === NR) { nx = 0; ny = 0; nz = 1; l = 1; } nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l;
+    }
+    return { pos: pos, nor: nor };
+  }
+  var idx = null, idxN = 0;
+  function meshOf(s) {
+    var key = s.seed + '/' + s.r + '/' + s.h, m = meshes[key]; if (m) return m;
+    m = buildMesh(s); if (gl) { m.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW); m.c = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.c); gl.bufferData(gl.ARRAY_BUFFER, m.nor, gl.STATIC_DRAW); }
+    meshes[key] = m; return m;
+  }
+  /* what stands on the sand, at twice the grid: r moss, g nearness of a stone's foot, b its height */
+  var KW = GW * 2, KH = GH * 2, cover = new Uint8Array(KW * KH * 4), used = [];
+  function buildCover() {
+    used.forEach(function (w) { for (var y = w[1]; y < w[3]; y++) cover.fill(0, (y * KW + w[0]) * 4, (y * KW + w[2]) * 4); }); used = [];
+    stones.forEach(function (s) {
+      var pts = KC.stonePts(s), R = s.r * 1.15 + 11, x0 = Math.max(0, Math.floor((s.x - R) * 2)), x1 = Math.min(KW, Math.ceil((s.x + R) * 2)), y0 = Math.max(0, Math.floor((s.y - R) * 2)), y1 = Math.min(KH, Math.ceil((s.y + R) * 2)), n = pts.length; used.push([x0, y0, x1, y1]);
+      var edge = 0; pts.forEach(function (p) { edge = Math.max(edge, Math.hypot(p[0] - s.x, p[1] - s.y)); });
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+        var gx = (x + 0.5) / 2, gy = (y + 0.5) / 2, best = 1e9;
+        for (var i = 0; i < n; i++) { var a = pts[i], b = pts[(i + 1) % n], ex = b[0] - a[0], ey = b[1] - a[1], wx = gx - a[0], wy = gy - a[1], t = (wx * ex + wy * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t; wx -= ex * t; wy -= ey * t; best = Math.min(best, wx * wx + wy * wy); }
+        best = Math.sqrt(best); var ins = KC.inPoly(pts, gx, gy), o = (y * KW + x) * 4, near = ins ? 1 : Math.exp(-best / 2.6);
+        cover[o + 1] = Math.max(cover[o + 1], near * 255);
+        if (s.moss) { var an = Math.atan2(gy - s.y, gx - s.x) - s.a, rag = 0.6 + 3.4 * Math.cos(an - s.seed % 6) + 1.1 * Math.sin(an * 3 + s.seed % 7) + 0.8 * Math.sin(an * 7 + s.seed % 5), dd = edge * 0.92 + rag - Math.hypot(gx - s.x, gy - s.y); var mv = ins ? 1 : Math.max(0, Math.min(1, 0.5 + dd / 4.4)); cover[o] = Math.max(cover[o], mv * 255); }
+      }
+      var m = meshOf(s), c = Math.cos(s.a), sn = Math.sin(s.a);
+      for (i = 0; i < m.pos.length; i += 3) { var px = Math.floor((s.x + m.pos[i] * c - m.pos[i + 1] * sn) * 2 - 0.5), py = Math.floor((s.y + m.pos[i] * sn + m.pos[i + 1] * c) * 2 - 0.5), v = Math.min(255, Math.max(0, m.pos[i + 2]) * 8);
+        for (var q = 0; q < 4; q++) { var X = px + (q & 1), Y = py + (q >> 1); if (X < 0 || Y < 0 || X >= KW || Y >= KH) continue; o = (Y * KW + X) * 4; if (cover[o + 2] < v) cover[o + 2] = v; } }
+    });
+  }
+  function leafAtlas() {
+    var c = document.createElement('canvas'); c.width = 768; c.height = 192; var x = c.getContext('2d');
+    for (var i = 0; i < 4; i++) { x.save(); x.translate(96 + i * 192, 92); var s = 82, col = LEAF_COL[i]; leafPath(x, s); x.fillStyle = 'rgb(' + col + ')'; x.fill(); x.save(); x.clip(); var R = KC.rng(i + 3); for (var q = 0; q < 60; q++) { x.fillStyle = q % 2 ? 'rgba(255,190,90,.16)' : 'rgba(60,0,10,.16)'; x.beginPath(); x.arc((R() - 0.5) * 170, (R() - 0.5) * 170, 4 + R() * 16, 0, 6.3); x.fill(); } x.restore();
+      x.strokeStyle = 'rgba(70,12,8,.55)'; x.lineWidth = 2; x.stroke(); x.strokeStyle = 'rgba(255,214,160,.55)'; x.lineWidth = 2.4; x.beginPath(); LEAF_PATH.tips.forEach(function (lb) { x.moveTo(0, 10); x.lineTo(Math.sin(lb[0]) * lb[1] * 70, -Math.cos(lb[0]) * lb[1] * 70); }); x.stroke();
+      x.strokeStyle = 'rgb(120,34,24)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 10); x.quadraticCurveTo(5, 50, 15, 88); x.stroke(); x.restore(); }
+    return c;
+  }
+  /* the branch outside the wall, as the shadow it throws: twigs and maple leaves, softened */
+  function branch() {
+    var c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d'), R = KC.rng(41); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = '#fff'; x.lineCap = 'round';
+    function twig(px, py, a, len, w) { var st = Math.ceil(len / 14); for (var i = 0; i < st; i++) { var nx = px + Math.cos(a) * 14, ny = py + Math.sin(a) * 14; x.lineWidth = Math.max(1.4, w * (1 - i / st)); x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; a += (R() - 0.5) * 0.34;
+        if (w > 3 && R() < 0.42) twig(px, py, a + (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.5), len * 0.42, w * 0.5);
+        if (w <= 6 && R() < 0.75) { x.save(); x.translate(px + (R() - 0.5) * 22, py + (R() - 0.5) * 22); x.rotate(R() * 6.28); leafPath(x, 11 + R() * 10); x.fill(); x.restore(); } } }
+    twig(-10, 60, 0.32, 430, 9); twig(-10, 190, 0.05, 250, 7); twig(120, -10, 1.0, 260, 6);
+    var d = document.createElement('canvas'); d.width = d.height = 512; var y = d.getContext('2d'); try { y.filter = 'blur(4px)'; } catch (e) {} y.drawImage(c, 0, 0); return d;
+  }
+  function init(canvas) {
+    try {
+      gl = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, powerPreference: 'low-power' }); if (!gl) return false;
+      quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      P.shade = prog(FULL, F_SHADE); P.ground = prog(FULL, F_GROUND); P.blit = prog(FULL, F_BLIT); P.stone = prog(V_STONE, F_STONE); P.leaf = prog(V_LEAF, F_LEAF); P.over = prog(FULL, F_OVER); P.tool = prog(FULL, F_TOOL);
+      var ix = []; for (var j = 0; j < NR; j++) for (var i = 0; i < NA; i++) { var a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; ix.push(a, b, d, a, d, c); }
+      idx = gl.createBuffer(); idxN = ix.length; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+      T.H = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, GW, GH, 0, gl.RED, gl.FLOAT, null);
+      T.K = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, KW, KH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      T.S = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, KW, KH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); T.Sf = target(T.S);
+      T.A = tex(gl.LINEAR_MIPMAP_LINEAR); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, leafAtlas()); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      T.B = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, branch());
+      T.L = null; T.lw = T.lh = 0; T.P = T.Q = null; T.pk = ''; T.pt = -1e9; meshes = {}; used = [[0, 0, KW, KH]]; ok = true; lost = false; return true;
+    } catch (e) { console.warn(String(e && e.message || e)); ok = false; return false; }
+  }
+  function sizeLayer(w, h) { if (T.L && T.lw === w && T.lh === h) return false; if (T.L) { gl.deleteTexture(T.L); gl.deleteFramebuffer(T.Lf); } T.L = tex(gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); T.Lf = target(T.L); T.lw = w; T.lh = h; return true; }
+  function lit(p, V) { var l = V.l, L = V.L; gl.uniform3f(p.u.uS, l[0], l[1], l[2]); gl.uniform3f(p.u.uSun, L.sun[0], L.sun[1], L.sun[2]); gl.uniform3f(p.u.uAmb, L.amb[0], L.amb[1], L.amb[2]); }
+  function map(p, V) { var b = V.box, k = b.k; if (V.rot) { gl.uniform2f(p.u.uO, GW + b.y / k, -b.x / k); gl.uniform2f(p.u.uU, 0, 1 / k); gl.uniform2f(p.u.uV, -1 / k, 0); } else { gl.uniform2f(p.u.uO, -b.x / k, -b.y / k); gl.uniform2f(p.u.uU, 1 / k, 0); gl.uniform2f(p.u.uV, 0, 1 / k); } }
+  function back(p, V) { var b = V.box, k = b.k; if (V.rot) { gl.uniform2f(p.u.uB, b.x, b.y + GW * k); gl.uniform2f(p.u.uX, 0, -k); gl.uniform2f(p.u.uY, k, 0); } else { gl.uniform2f(p.u.uB, b.x, b.y); gl.uniform2f(p.u.uX, k, 0); gl.uniform2f(p.u.uY, 0, k); } }
+  function frameU(p, V) { gl.uniform2f(p.u.uRes, V.W, V.H); gl.uniform4f(p.u.uBox, V.box.x, V.box.y, V.box.sw, V.box.sh); gl.uniform1f(p.u.uK, V.box.k); gl.uniform1f(p.u.uRot, V.rot ? 1 : 0); gl.uniform1f(p.u.uWall, V.wall); gl.uniform1f(p.u.uCurb, V.curb); }
+  /* the things on the boards, kept in a picture of their own and drawn again only when the hour, the place or the choice
+     changes; the new picture then fades in over the old one, as slowly as the light itself or as quickly as a hand */
+  function things(V) {
+    var a = V.spots; if (!a || !a.length) return null; var m = 8, x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0, d = V.dpr;
+    a.forEach(function (i) { x0 = Math.min(x0, i.x - m); y0 = Math.min(y0, i.y - m); x1 = Math.max(x1, i.x + i.w + m); y1 = Math.max(y1, i.y + i.h + m); });
+    x0 = Math.floor(Math.max(0, x0) * d); y0 = Math.floor(Math.max(0, y0) * d); x1 = Math.ceil(Math.min(V.W, x1) * d); y1 = Math.ceil(Math.min(V.H, y1) * d);
+    var w = x1 - x0, h = y1 - y0, W_ = Math.round(V.W * d), H_ = Math.round(V.H * d), B = [x0, H_ - y1, w, h], key = [a.map(function (i) { return [i.x, i.y, i.w, i.h, i.kind, i.on]; }), V.goal.l, V.goal.sun, V.goal.amb, d, w, h].join(); if (w < 1 || h < 1) return null;
+    if (T.P && key === T.pk) return B;
+    var hour = V.goal.l.join(), same = T.P && T.pw === w && T.ph === h; if (!same) [T.P, T.Q].forEach(function (o) { if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } });
+    if (!same) { T.P = T.Q = null; T.pw = w; T.ph = h; }
+    var old = T.P, nw = T.Q; if (!nw) { var t = tex(gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); nw = { t: t, f: target(t) }; }
+    T.P = nw; T.Q = old; T.pt = old ? V.now : -1e9; T.pd = hour !== T.hour ? 1400 : 160; T.hour = hour;
+    T.pk = key; var p = P.tool; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, T.P.f); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(-x0, -(H_ - y1), W_, H_);
+    bind(0, T.A); gl.uniform1i(p.u.tA, 0); gl.uniform2f(p.u.uRes, V.W, V.H); gl.uniform1f(p.u.uK, V.box.k); gl.uniform1f(p.u.uSS, d); lit(p, { l: V.goal.l, L: V.goal }); map(p, V); gl.enable(gl.SCISSOR_TEST);
+    a.forEach(function (i) { gl.scissor(Math.floor((i.x - 4) * d) - x0, y1 - Math.ceil((i.y + i.h + 6) * d), Math.ceil((i.w + 8) * d), Math.ceil((i.h + 10) * d)); gl.uniform4f(p.u.uI, i.x, i.y, i.w, i.h); gl.uniform2f(p.u.uKd, i.kind, i.on ? 1 : 0); fullQuad(); });
+    gl.disable(gl.SCISSOR_TEST); return B;
+  }
+  /* V: what to draw. sandDirty: null, 'all', or [x0,y0,x1,y1] in cells */
+  function render(V, D) {
+    if (!ok || lost) return; var w = Math.round(V.W * V.dpr), h = Math.round(V.H * V.dpr), p;
+    if (sizeLayer(w, h)) D.sand = 'all';
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    if (D.stones) { buildCover(); bind(1, T.K); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, KW, KH, gl.RGBA, gl.UNSIGNED_BYTE, cover); }
+    if (D.shade) {
+      p = P.shade; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, T.Sf); gl.viewport(0, 0, KW, KH); bind(1, T.K); gl.uniform1i(p.u.tK, 1); gl.uniform2f(p.u.uRes, GW, GH); gl.uniform3f(p.u.uS, V.l[0], V.l[1], V.l[2]);
+      fullQuad(); D.sand = 'all';
+    }
+    if (D.sand) {
+      var a = D.sand === 'all' ? [0, 0, GW, GH] : D.sand, y0 = Math.max(0, Math.floor(a[1])), y1 = Math.min(GH, Math.ceil(a[3]));
+      bind(0, T.H); if (y1 > y0) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, GW, y1 - y0, gl.RED, gl.FLOAT, F.H, y0 * GW);
+      sizeLayer(w, h); p = P.ground; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, T.Lf); gl.viewport(0, 0, w, h); bind(0, T.H); bind(1, T.K); bind(2, T.S); gl.uniform1i(p.u.tH, 0); gl.uniform1i(p.u.tK, 1); gl.uniform1i(p.u.tS, 2);
+      frameU(p, V); map(p, V); lit(p, V); gl.uniform2f(p.u.uVer, V.ver, 0); gl.uniform1f(p.u.uSeed, Math.min(2, V.dpr)); gl.uniform4f(p.u.uHead, V.head[0], V.head[1], V.head[2], V.head[3]); gl.uniform2f(p.u.uLoad, V.tines, V.load); gl.uniform1f(p.u.uPool, V.L.pool);
+      if (D.sand !== 'all') { var pd = 14, A = V.at(a[0] - pd, a[1] - pd), B = V.at(a[2] + pd, a[3] + pd), sx0 = Math.floor(Math.min(A[0], B[0]) * V.dpr), sx1 = Math.ceil(Math.max(A[0], B[0]) * V.dpr), sy0 = Math.floor(Math.min(A[1], B[1]) * V.dpr), sy1 = Math.ceil(Math.max(A[1], B[1]) * V.dpr); gl.enable(gl.SCISSOR_TEST); gl.scissor(sx0, h - sy1, sx1 - sx0, sy1 - sy0); }
+      fullQuad(); gl.disable(gl.SCISSOR_TEST);
+    }
+    var tb = things(V);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+    p = P.blit; gl.useProgram(p.p); bind(0, T.L); gl.uniform1i(p.u.tL, 0); gl.uniform1f(p.u.uF, 1); gl.uniform2f(p.u.uRes, V.W, V.H); fullQuad();
+    if (tb) { var fd = V.still ? 1 : Math.max(0, Math.min(1, (V.now - T.pt) / T.pd)); fd = fd * fd * (3 - 2 * fd); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.viewport(tb[0], tb[1], tb[2], tb[3]); if (fd < 1 && T.Q) { bind(0, T.Q.t); fullQuad(); } gl.uniform1f(p.u.uF, fd); bind(0, T.P.t); fullQuad(); gl.disable(gl.BLEND); gl.viewport(0, 0, w, h); }
+    // leaves lie on the sand, stones stand on it
+    p = P.leaf; gl.useProgram(p.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bind(0, T.A); gl.uniform1i(p.u.tA, 0); gl.uniform2f(p.u.uRes, V.W, V.H); back(p, V); lit(p, V);
+    leaves.forEach(function (l) { var q = 1.1 / Math.max(0.25, V.l[2] / Math.hypot(V.l[0], V.l[1])) * 0.55; gl.uniform4f(p.u.uL, l.x - V.l[0] * q, l.y - V.l[1] * q, l.s, l.a); gl.uniform1f(p.u.uZ, 0); gl.uniform1f(p.u.uSh, 1); gl.uniform1f(p.u.uKd, l.kind % 4); fullQuad();
+      gl.uniform1f(p.u.uSh, 0); gl.uniform4f(p.u.uL, l.x, l.y, l.s, l.a); gl.uniform1f(p.u.uZ, 0.6 * V.box.k); gl.uniform1f(p.u.uKd, l.kind % 4); gl.uniform1f(p.u.uAn, l.a); fullQuad(); });
+    gl.disable(gl.BLEND);
+    if (stones.length) {
+      gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); p = P.stone; gl.useProgram(p.p); gl.uniform2f(p.u.uRes, V.W, V.H); back(p, V); lit(p, V); gl.uniform1f(p.u.uK, V.box.k); gl.uniform1f(p.u.uTilt, TILT);
+      var dn = V.rot ? [-1, 0] : [0, 1], vl = Math.hypot(TILT, 1); gl.uniform3f(p.u.uV_, dn[0] * TILT / vl, dn[1] * TILT / vl, 1 / vl); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+      stones.forEach(function (s) { var m = meshOf(s); gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.c); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        gl.uniform4f(p.u.uP, s.x, s.y, s.a, 0); gl.uniform1f(p.u.uSd, (s.seed % 97) * 1.7); gl.uniform1f(p.u.uMs, s.moss ? 1 : 0); gl.uniform1f(p.u.uH, s.h); var t = (s.tone[0] - 118) / 54; gl.uniform3f(p.u.uTone, 0.215 + t * 0.07, 0.222 + t * 0.062, 0.245 + t * 0.045); gl.drawElements(gl.TRIANGLES, idxN, gl.UNSIGNED_SHORT, 0); });
+      gl.disable(gl.DEPTH_TEST); gl.disableVertexAttribArray(1);
+    }
+    p = P.over; gl.useProgram(p.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bind(0, T.B); gl.uniform1i(p.u.tB, 0); frameU(p, V); map(p, V); lit(p, V);
+    gl.uniform1f(p.u.uT, V.t); gl.uniform1f(p.u.uProg, V.prog); gl.uniform1f(p.u.uGlow, V.glow); gl.uniform1f(p.u.uSweep, V.sweep); gl.uniform1f(p.u.uBr, V.branch); gl.uniform4f(p.u.uHead, V.head[0], V.head[1], V.head[2], V.head[3]); gl.uniform4f(p.u.uRk, V.tines, V.lift, V.handle, V.rake);
+    gl.uniform4f(p.u.uSel, V.sel ? V.sel.x : 0, V.sel ? V.sel.y : 0, V.sel ? V.sel.r * 1.4 : 0, 0); gl.uniform3f(p.u.uVo, V.vo[0], V.vo[1], V.vo[2]); gl.uniform1f(p.u.uGh, V.gh); gl.uniform4f(p.u.uLine, V.line[0], V.line[1], V.line[2], 0); gl.uniform2f(p.u.uHv, V.hv[0], V.hv[1]); fullQuad(); gl.disable(gl.BLEND);
+  }
+  return { init: init, render: render, ok: function () { return ok && !lost; }, lose: function () { lost = true; }, forget: function () { T.L = null; } };
+})();
+var GL = GLV.init(cv); document.body.classList.toggle('gl', !!GL);
+if (!GL) { var plain = cv.cloneNode(false); cv.parentNode.replaceChild(plain, cv); cv = plain; cx = cv.getContext('2d'); }      // no WebGL: the older, flatter drawing
+cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLV.lose(); });
+cv.addEventListener('webglcontextrestored', function () { if (GLV.init(cv)) { shadowDirty = dirty = true; stoneKey = ''; } });
+
 /* ---------------- layout and the frame ---------------- */
-var W = 0, Hh = 0, dpr = 1, box = { x: 0, y: 0, w: 0, h: 0, k: 1 }, frameC = null;
+var W = 0, Hh = 0, dpr = 1, rot = false, box = { x: 0, y: 0, w: 0, h: 0, k: 1 }, frameC = null, wall = 0, ver = 1e5, curb = 9;
+/* The whole screen is the place. Upright: the tiled wall at the top, the garden, the veranda you sit on at the foot. On its
+   side: the garden lies the long way and the veranda is at the right hand. */
 function layout() {
-  var r = $('tray').getBoundingClientRect(); W = r.width; Hh = r.height; dpr = Math.min(2.5, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
-  var border = Math.max(12, Math.min(W, Hh) * 0.04), aw = W - 2 * border, ah = Hh - 2 * border, k = Math.min(aw / GW, ah / GH);
-  box = { k: k, w: GW * k, h: GH * k, border: border }; box.x = (W - box.w) / 2; box.y = (Hh - box.h) / 2;
-  frameC = null; dirty = true;
+  var was = rot; W = window.innerWidth; Hh = window.innerHeight; rot = document.documentElement.clientWidth > document.documentElement.clientHeight;
+  document.body.classList.toggle('side', rot); dpr = Math.min(2, window.devicePixelRatio || 1);
+  var r = $('tray').getBoundingClientRect(), p = $('panel').getBoundingClientRect(), hd = $('head').getBoundingClientRect();
+  var cw = Math.round(W * dpr), ch = Math.round(Hh * dpr), fresh = cv.width !== cw || cv.height !== ch; if (fresh) { cv.width = cw; cv.height = ch; }
+  curb = rot ? 9 : 10; var m = curb + (rot ? 3 : 2), gw = rot ? GH : GW, gh = rot ? GW : GH, k = Math.min((r.width - 2 * m) / gw, (r.height - 2 * m) / gh); k = Math.max(0.4, k);
+  box = { k: k, w: GW * k, h: GH * k, sw: gw * k, sh: gh * k, border: 14 }; box.x = r.left + (r.width - box.sw) / 2; box.y = r.top + (r.height - box.sh) / 2;
+  wall = rot ? 0 : hd.bottom - 2; ver = rot ? p.left : p.top;
+  frameC = null; dirty = true; if (was !== rot) shadowDirty = true; readSpots();
+  if (fresh && GL && ready) paint(view(lastT || 0));      // a canvas that changed size is empty: fill it before the screen is shown
 }
+/* where the things on the boards lie: read from the buttons, so what is seen is what is touched */
+var spots = [], spotsNew = true, KINDS = ['rake', 'ring', 'stone', 'hand', 'wind', 'listen'];
+function readSpots() {
+  if (!GL) return; spots = []; spotsNew = true;
+  document.querySelectorAll('.t').forEach(function (b) { var r = b.getBoundingClientRect(); spots.push({ x: r.left, y: r.top, w: r.width, h: r.height - 18, kind: KINDS.indexOf(b.dataset.t), on: b.classList.contains('on') }); });
+  if (!/hide|off/.test($('widths').className)) document.querySelectorAll('.w[data-n]').forEach(function (b) { var r = b.getBoundingClientRect(); spots.push({ x: r.left, y: r.top, w: r.width, h: 28, kind: 10 + +b.dataset.n, on: b.classList.contains('on') }); });
+}
+if (window.MutationObserver) new MutationObserver(readSpots).observe($('panel'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+function toScreen(x, y) { return rot ? [box.x + y * box.k, box.y + (GW - x) * box.k] : [box.x + x * box.k, box.y + y * box.k]; }
 function buildFrame() {
   // a low curb of dark cut stone round the gravel, and the earth wall beyond
   var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; var x = c.getContext('2d'); x.scale(dpr, dpr);
@@ -475,7 +913,7 @@ function buildFrame() {
     if (slx < 0) x.fillRect(x0 + w - 1.6, y0 + 1, 1.2, h - 2); else x.fillRect(x0 + 0.4, y0 + 1, 1.2, h - 2);
     x.fillStyle = 'rgba(8,5,4,.7)'; x.fillRect(x0 + w - 1, y0, 1.2, h); x.fillRect(x0, y0 + h - 1, w, 1.2);
   }
-  var cw = b * 0.62, X0 = box.x - cw, Y0 = box.y - cw, X1 = box.x + box.w, Y1 = box.y + box.h;
+  var cw = b * 0.62, X0 = box.x - cw, Y0 = box.y - cw, X1 = box.x + (box.sw || box.w), Y1 = box.y + (box.sh || box.h);
   for (var px = X0; px < X1 + cw; ) { var w = 28 + R() * 30; block(px, Y0, Math.min(w, X1 + cw - px), cw); block(px, Y1, Math.min(w, X1 + cw - px), cw); px += w; }
   for (var py = box.y; py < Y1; ) { var h = 28 + R() * 30; block(X0, py, cw, Math.min(h, Y1 - py)); block(X1, py, cw, Math.min(h, Y1 - py)); py += h; }
   frameC = c;
@@ -486,7 +924,7 @@ var ready = false, lastT = 0, lightT = 1, lightFrom = null, ghost = 1;
 function draw(c, w, h, scale, opts) {
   opts = opts || {};
   var b = opts.box || box, L = Lc, k = b.k;
-  c.save(); c.translate(b.x, b.y);
+  c.save(); c.translate(b.x, b.y); if (rot) { c.translate(0, b.w); c.rotate(-Math.PI / 2); }
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.drawImage(sand, 0, 0, b.w, b.h);
   // fine grain at screen resolution, so up close it is sand and not a blur
@@ -509,13 +947,62 @@ function makeGrain() {
   for (var i = 0; i < im.data.length; i += 4) { var v = 128 + (R() - 0.5) * 120; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
   x.putImageData(im, 0, 0); grainPat = cx.createPattern(g, 'repeat');
 }
+/* what the hand is doing to the sand: the rake's head, the way it is pulled, and the sand it is pushing ahead of it */
+var rk = { on: false, x: 0, y: 0, dx: 0, dy: 1, len: 0, load: 0, a: 0, up: 1, ha: 0 }, area = null, stoneKey = '', idleN = 0, clockT = 0;
+function reach() { return (tines - 1) / 2 * KC.SP + 9; }
+function mark(x0, y0, x1, y1, r) {
+  if (!GL) { dirty = true; return; }
+  var a = [Math.min(x0, x1) - r, Math.min(y0, y1) - r, Math.max(x0, x1) + r, Math.max(y0, y1) + r];
+  area = area ? [Math.min(a[0], area[0]), Math.min(a[1], area[1]), Math.max(a[2], area[2]), Math.max(a[3], area[3])] : a;
+}
+function rakeTo(x, y, ux, uy, d) {
+  var t = rk.len ? 1 - Math.pow(0.80, d) : 1, dx = rk.dx + (ux - rk.dx) * t, dy = rk.dy + (uy - rk.dy) * t, l = Math.hypot(dx, dy); if (l < 0.05) { dx = ux; dy = uy; l = 1; }
+  if (rk.len) mark(rk.x, rk.y, rk.x, rk.y, reach());
+  rk.x = x; rk.y = y; rk.dx = dx / l; rk.dy = dy / l; rk.len += d; rk.load = Math.min(1, rk.len / 45);
+}
+/* everything the renderer needs to know about this moment */
+/* The handle rises from the head to the hand that holds it, so on the screen it is short and leans up and away. It turns
+   in the hand to stay clear of the stones, and never points straight at the eye, where it would lie on its own head. */
+var RISE = 40, REACH_ = 20, HOLDS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2];
+function holdV(dx, dy, a) { var c = Math.cos(a), s = Math.sin(a); return [(dx * c - dy * s) * REACH_, (dx * s + dy * c) * REACH_]; }
+function hold(dt) {
+  if (!rk.a && !rk.on) return; var best = 0, low = 1e9, ux = rot ? 0.42 : 0, uy = rot ? 0 : -0.42;
+  HOLDS.forEach(function (a) {
+    var h = holdV(rk.dx, rk.dy, a), ex = h[0] + ux * RISE, ey = h[1] + uy * RISE, l2 = ex * ex + ey * ey, c = Math.abs(a) * 0.5 + Math.abs(a - rk.ha) * 0.35 + Math.max(0, 24 - Math.sqrt(l2)) * 0.3;
+    stones.forEach(function (s) { var px = s.x + ux * s.h * 0.5 - rk.x, py = s.y + uy * s.h * 0.5 - rk.y, t = Math.max(0.12, Math.min(1, (px * ex + py * ey) / l2)), d = Math.hypot(px - ex * t, py - ey * t) - s.r - 3; if (d < 0) c += 1 - d * 0.5; });
+    if (c < low) { low = c; best = a; }
+  });
+  rk.ha += (best - rk.ha) * (rk.len < 3 ? 1 : Math.min(1, dt * 8));
+}
+function view(now) {
+  var g = null; if (ghost && !ptr) { var p = (reduce ? 2100 : now) % 3600 / 3600, e = Math.min(1, p * 1.3); e = e * e * (3 - 2 * e); var gx = 14 + 132 * e, gy = (Math.floor(now / 3600) % 2 ? 0.9 : 0.68) * GH; g = { x: gx, y: gy, a: Math.min(1, (1 - p) * 5, p * 9) }; }
+  return { W: W, H: Hh, dpr: dpr, rot: rot, box: box, wall: wall, ver: ver, curb: curb, l: lvec(Lc), L: { sun: Lc.S, amb: Lc.A, pool: Lc.G[0] }, at: toScreen, t: reduce ? 3 : now / 1000,
+    head: g ? [g.x, g.y, 1, 0] : [rk.x, rk.y, rk.dx, rk.dy], load: g ? 0 : rk.load, tines: g ? 5 : tines, lift: g ? 0 : rk.up, rake: g ? g.a : rk.a, handle: RISE, hv: g ? holdV(1, 0, 0) : holdV(rk.dx, rk.dy, rk.ha),
+    prog: bed ? Math.max(0, curbU) : -1, glow: Math.sin(Math.PI * curbGlow), sweep: play ? play.g : -99, vo: play ? play.vo : [0, 0, 0], branch: rot ? 270 : W * 0.72, sel: tool === 'stone' ? sel : null,
+    gh: g ? g.a : 0, line: g ? [14, g.y, g.x - 14] : [0, 0, 0], spots: spots, goal: { l: lvec(LIGHTS[lightI]), sun: LIGHTS[lightI].S, amb: LIGHTS[lightI].A }, now: now, still: reduce };
+}
+function paint(V) {
+  var D = { sand: dirty ? 'all' : area, stones: false, shade: shadowDirty };
+  if (shadowDirty) { var key = stones.map(function (s) { return [s.x, s.y, s.a, s.r, s.seed].join(); }).join(';'); if (key !== stoneKey) { stoneKey = key; D.stones = true; } }
+  dirty = shadowDirty = spotsNew = false; area = null; GLV.render(V, D);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
   if (!W || !ready) return;
+  if (speedOn) speedStep(now);
   if (lightT < 1) { lightT = Math.min(1, lightT + dt / (reduce ? 0.01 : 1.4)); Lc = lerpLight(lightFrom, LIGHTS[lightI], lightT * lightT * (3 - 2 * lightT)); shadowDirty = true; dirty = true; frameC = null; }
   if (windOn) windStep(dt);
   if (ripples.length) rippleStep(now);
+  if (play) listenStep(now, dt);
+  rk.a += ((rk.on && rk.len ? 1 : 0) - rk.a) * Math.min(1, dt * (rk.on ? 16 : 5)); if (rk.a < 0.01) rk.a = 0; rk.up += ((rk.on ? 0 : 1) - rk.up) * Math.min(1, dt * 9);
+  dragSoundDecay(now); hold(dt);
+  if (GL) {
+    curbStep(dt); clockT += dt;
+    // when nothing is being done only the branch's shadow moves: every other frame is plenty
+    if (!dirty && !area && !ptr && !play && !rk.a && !ghost && !curbGlow && !windOn && !spotsNew && (reduce ? ++idleN % 30 : ++idleN % 2)) return;
+    paint(view(now)); return;
+  }
   if (dirty) { renderSand(Lc, null); dirty = false; }
   if (!frameC) buildFrame();
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(frameC, 0, 0);
@@ -523,14 +1010,14 @@ function frame(now) {
   draw(cx, W, Hh, dpr);
   if (bed) drawCurb(cx, box, dt);
   if (ghost) drawGhost(reduce ? 2100 : now);
-  if (sel && tool === 'stone') { var s = sel, k = box.k; cx.strokeStyle = 'rgba(240,200,140,.75)'; cx.setLineDash([3, 5]); cx.lineWidth = 1.5; cx.beginPath(); cx.arc(box.x + s.x * k, box.y + s.y * k, s.r * k * 1.35, 0, 6.3); cx.stroke(); cx.setLineDash([]); }
-  dragSoundDecay(now);
+  if (sel && tool === 'stone') { var s = sel, k = box.k, q = toScreen(s.x, s.y); cx.strokeStyle = 'rgba(240,200,140,.75)'; cx.setLineDash([3, 5]); cx.lineWidth = 1.5; cx.beginPath(); cx.arc(q[0], q[1], s.r * k * 1.35, 0, 6.3); cx.stroke(); cx.setLineDash([]); }
+  if (play) { var a0 = toScreen(0, play.g), a1 = toScreen(GW, play.g); cx.strokeStyle = 'rgba(255,236,190,.6)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(a0[0], a0[1]); cx.lineTo(a1[0], a1[1]); cx.stroke(); }
 }
 /* a small rake crosses the bare sand and leaves its lines: what to touch, how, and what it does */
 function drawGhost(now) {
   var t = (now % 3000) / 3000, row = Math.floor(now / 3000) % 2 ? 0.9 : 0.65, k = box.k, y = box.y + box.h * row, x0 = box.x + box.w * 0.06, x1 = box.x + box.w * 0.8;
   var e = Math.min(1, t * 1.25), x = x0 + (x1 - x0) * e * e * (3 - 2 * e), gap = KC.SP * k, i;
-  cx.save(); cx.globalAlpha = Math.min(1, (1 - t) * 4, t * 10); cx.lineCap = 'round';
+  cx.save(); if (rot) { cx.translate(box.x, box.y + box.w); cx.rotate(-Math.PI / 2); cx.translate(-box.x, -box.y); } cx.globalAlpha = Math.min(1, (1 - t) * 4, t * 10); cx.lineCap = 'round';
   cx.strokeStyle = 'rgba(255,240,214,.8)'; cx.lineWidth = 1.6;
   cx.beginPath(); for (i = -2; i <= 2; i++) { cx.moveTo(x0, y + i * gap); cx.lineTo(x, y + i * gap); } cx.stroke();
   function rakeLines() { cx.beginPath(); cx.moveTo(x + 3, y - gap * 2.5); cx.lineTo(x + 3, y + gap * 2.5); cx.moveTo(x + 3, y); cx.lineTo(x + 62, y - 34); cx.stroke(); }
@@ -541,11 +1028,15 @@ function drawGhost(now) {
    at the top when the garden is finished. Read when a stroke ends and a few times a second while one is drawn. */
 var bed = null, share = 0, curbU = -1, curbGlow = 0, shareT = 0;
 function readShare() { if (bed) share = KC.raked(F); }
-function drawCurb(c, b, dt) {
+function curbStep(dt) {
+  if (!bed) { curbU = -1; return; }
   var to = bed.done ? 1 : Math.min(0.97, share / KC.full(bed.n) * 0.97);
   curbU = curbU < 0 || reduce ? to : curbU + (to - curbU) * Math.min(1, dt * 3);
   curbGlow = Math.max(0, curbGlow - dt / 5);
-  var cw = b.border * 0.62, l = b.x - cw / 2, t = b.y - cw / 2, w = b.w + cw, h = b.h + cw, L = w + h, side;
+}
+function drawCurb(c, b, dt) {
+  curbStep(dt);
+  var cw = b.border * 0.62, l = b.x - cw / 2, t = b.y - cw / 2, w = b.sw + cw, h = b.sh + cw, L = w + h, side;
   c.save(); c.lineCap = 'butt';
   function half() { c.beginPath(); c.moveTo(l + w / 2, t + h); c.lineTo(side ? l + w : l, t + h); c.lineTo(side ? l + w : l, t); c.lineTo(l + w / 2, t); c.stroke(); }
   for (side = 0; side < 2; side++) {
@@ -584,20 +1075,82 @@ function clack(big) {
 /* a garden finished: one low bowl, let ring */
 function bowl() {
   if (!ac) return; var t = ac.currentTime;
-  [[196, 0.1, 4], [294, 0.05, 3], [523, 0.018, 2]].forEach(function (v) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = v[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v[1], t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + v[2]); o.connect(g); g.connect(master); o.start(t); o.stop(t + v[2] + 0.1); });
+  knock(t, 0.07, 0, master);
+  [[196, 0.075, 4], [294, 0.04, 3], [393, 0.07, 3.6], [589, 0.045, 2.8], [786, 0.016, 2]].forEach(function (v) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = v[0]; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v[1], t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + v[2]); o.connect(g); g.connect(master); o.start(t); o.stop(t + v[2] + 0.1); });
 }
 function swish(len) { if (!ac) return; var t = ac.currentTime; dragGain.gain.cancelScheduledValues(t); dragGain.gain.setTargetAtTime(0.18, t, 0.05); dragGain.gain.setTargetAtTime(0, t + len, 0.15); dragF.frequency.setTargetAtTime(1200, t, 0.1); }
 function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 var SPK = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
 function muteIcon() { $('mute').innerHTML = SPK + (muted ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' : '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>'); $('mute').setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
 
+/* ---------------- the garden sounds ----------------
+   A line of light goes from one end of the garden to the other and KC.listen reads the sand under it. Three soft voices hold the
+   notes the lines make, a pluck marks every few ridges, a stone is a bowl. All low and rounded: nothing much over 1000 Hz, one
+   gentle filter over everything, and a room to ring in. */
+var play = null, sounding = null, bus = null;
+function room() {
+  if (bus || !ac) return; bus = ac.createGain(); bus.gain.value = 1; var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; lp.Q.value = 0.3;
+  var n = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, n, ac.sampleRate); for (var c = 0; c < 2; c++) { var d = ir.getChannelData(c), q = 0; for (var i = 0; i < n; i++) { q += ((Math.random() * 2 - 1) - q) * 0.22; d[i] = q * Math.pow(1 - i / n, 2.6); } }
+  var cv_ = ac.createConvolver(); cv_.buffer = ir; var wet = ac.createGain(); wet.gain.value = 0.5; bus.connect(lp); lp.connect(master); lp.connect(cv_); cv_.connect(wet); wet.connect(master);
+}
+function panTo(x) { var p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = Math.max(-0.7, Math.min(0.7, x)); p.connect(bus); return p; }
+function tone(f, at, v, len, x, soft) {
+  var g = ac.createGain(), p = panTo(x); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + (soft ? 0.05 : 0.012)); g.gain.exponentialRampToValueAtTime(0.0001, at + len); g.connect(p);
+  // the octave above is a little stronger than the note, and the lowest notes carry their second octave too: a phone's own speaker plays those, the low note it can only hint at
+  [[1, 0.62], [2.01, soft ? 0.8 : 0.84], [soft ? 2.76 : 3.0, soft ? 0.09 : 0.08], [4.02, f < 260 ? 0.3 : 0.07]].forEach(function (h) { if (f * h[0] > 1800) return; var o = ac.createOscillator(), a = ac.createGain(); o.type = 'sine'; o.frequency.value = f * h[0]; a.gain.value = h[1]; o.connect(a); a.connect(g); o.start(at); o.stop(at + len + 0.05); });
+}
+/* the soft wooden touch at the start of a note: a padded stick on wood, over in a twentieth of a second */
+function knock(at, v, x, to) {
+  var g = ac.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.075); g.connect(to || panTo(x));
+  [[1, 1], [2.42, 0.22]].forEach(function (h) { var o = ac.createOscillator(), a = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(820 * h[0], at); o.frequency.exponentialRampToValueAtTime(610 * h[0], at + 0.05); a.gain.value = h[1]; o.connect(a); a.connect(g); o.start(at); o.stop(at + 0.09); });
+}
+function listenOn(asked) {
+  clearTimeout(sounding); if (play) return; audio();
+  if (muted) { if (asked) hint('The sound is off. Turn it on at the top.'); return; }
+  room(); play = { g: -6, read: 0, st: {}, vo: [0, 0, 0], to: [0, 0, 0], v: [], heard: 0 };
+  if (ac) for (var k = 0; k < 3; k++) { var o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), h = ac.createGain(), p = panTo((k - 1) * 0.6); o.type = 'sine'; o2.type = 'sine'; h.gain.value = 1.9;     // the octave above: a phone's small speaker carries it where the low note is faint
+      g.gain.value = 0; o.connect(g); o2.connect(h); h.connect(g); g.connect(p); o.start(); o2.start(); play.v.push({ o: o, o2: o2, g: g }); }
+  var b = document.querySelector('[data-t=listen]'); b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); $('listenS').textContent = 'Hush';
+  if (asked) hint('The light reads the lines you raked.');
+}
+function listenOff() {
+  clearTimeout(sounding); if (!play) return; var t = ac ? ac.currentTime : 0;
+  play.v.forEach(function (v) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.5); v.o.stop(t + 3); v.o2.stop(t + 3); }); play = null;
+  var b = document.querySelector('[data-t=listen]'); b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); $('listenS').textContent = 'Listen';
+}
+var PACE = 19;                                      // rows of sand a second: a whole garden is about nineteen seconds
+function listenStep(now, dt) {
+  play.g += dt * PACE; for (var k = 0; k < 3; k++) play.vo[k] += (play.to[k] - play.vo[k]) * Math.min(1, dt * 5);
+  if (play.g > GH + 8) { var none = !play.heard; listenOff(); hint(none ? 'Bare sand is silent. Rake it, then listen.' : bed && bed.done ? 'Stay as long as you like.' : HINTS[tool]); return; }
+  if (play.read >= GH || play.g < play.read) return;
+  var g0 = play.read, g1 = Math.min(GH, g0 + 9), out = KC.listen(F, stones, g0, g1, play.st), t = ac ? ac.currentTime + 0.05 : 0; play.read = g1;
+  out.hum.forEach(function (h) { play.to[h.lane] = h.v; if (h.v) play.heard++; var v = play.v[h.lane]; if (!v) return; v.o.frequency.setTargetAtTime(h.f / (h.lane === 2 ? 2 : 1), t, 0.12); v.o2.frequency.setTargetAtTime(h.f / (h.lane === 2 ? 1 : 0.5) * 1.002, t, 0.12); v.g.gain.setTargetAtTime(h.v * [0.041, 0.035, 0.032][h.lane], t, 0.35); });
+  out.hits.forEach(function (h) { play.heard++; if (!ac) return; var at = t + Math.max(0, (h.g - g0) / PACE), x = h.lane - 1; if (h.kind === 'bowl') tone(h.f, at, 0.115 * h.v, 4.5, x * 0.6, true); else tone(h.f, at, 0.075 * h.v, 1.5, x * 0.6, false); knock(at, (h.kind === 'bowl' ? 0.075 : 0.062) * h.v, x * 0.6); });
+}
+
+/* two things for the workshop, opened by the address only: ?reel plays every sound once with its name, ?speed=1 shows frame times */
+var speedOn = /[?&]speed=1/.test(location.search), spd = { n: 0, sum: 0, worst: 0, last: 0, at: 0 };
+function speedStep(now) {
+  var d = now - spd.last; spd.last = now; if (d > 0 && d < 1000) { spd.n++; spd.sum += d; spd.worst = Math.max(spd.worst, d); }
+  if (now - spd.at > 1000) { spd.at = now; var e = $('speed') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'speed' })); e.textContent = spd.n ? (spd.sum / spd.n).toFixed(1) + ' ms a frame, worst ' + spd.worst.toFixed(0) + (GL ? '' : ', plain drawing') : ''; spd.n = spd.sum = spd.worst = 0; }
+}
+if (/[?&]reel\b/.test(location.search)) (function () {
+  var e = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'reel', textContent: 'Tap to hear every sound once' }));
+  var held = null; function hold(kind, sp, ms) { var t0 = performance.now(); held = setInterval(function () { if (performance.now() - t0 > ms) clearInterval(held); else dragSound(sp, kind); }, 30); }
+  var L = [['The rake, slow', function () { hold('rake', 0.5, 1800); }], ['The rake, quick', function () { hold('rake', 1.6, 1800); }], ['The hand on the sand', function () { hold('hand', 0.8, 1800); }], ['A stone set down', function () { clack(true); }], ['A stone moved', function () { clack(false); }],
+    ['Ripples, and a breath of wind', function () { swish(1); }], ['One ridge', function () { room(); tone(293, ac.currentTime + 0.05, 0.075, 1.5, 0, false); }], ['One stone, heard', function () { room(); tone(165, ac.currentTime + 0.05, 0.13, 4.5, 0, true); }], ['A garden finished', bowl], ['This garden, all of it', function () { listenOn(); }]];
+  e.onclick = function () { audio(); if (!ac || held === 0) return; e.onclick = function () { listenOff(); e.remove(); }; var i = 0; (function next() { if (i >= L.length || !e.isConnected) return; e.textContent = (i + 1) + ' of ' + L.length + '. ' + L[i][0]; if (i === L.length - 1) e.style.background = '#1a1e2799'; L[i][1](); i++; setTimeout(next, 3200); })(); };
+})();
+
 /* ---------------- input ---------------- */
 var ptr = null, sel = null;
-function gpos(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left - box.x) / box.k, (e.clientY - r.top - box.y) / box.k]; }
+function gpos(e) { var r = cv.getBoundingClientRect(), x = (e.clientX - r.left - box.x) / box.k, y = (e.clientY - r.top - box.y) / box.k; return rot ? [GW - y, x] : [x, y]; }
 function stoneAt(x, y, pad) { for (var i = stones.length - 1; i >= 0; i--) { var s = stones[i]; if (Math.hypot(x - s.x, y - s.y) < s.r * 1.1 + (pad || 0)) return s; } return null; }
 cv.addEventListener('pointerdown', function (e) {
   audio(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-  var p = gpos(e), x = p[0], y = p[1]; ghost = 0;
+  var p = gpos(e), x = p[0], y = p[1];
+  if (x < -12 || y < -12 || x > GW + 12 || y > GH + 12) return;        // the wall, the moss and the boards are not sand
+  ghost = 0;
   if (tool === 'stone') {
     var s = stoneAt(x, y, 4);
     if (s) {
@@ -616,11 +1169,11 @@ cv.addEventListener('pointerdown', function (e) {
   }
   if (tool === 'ring') {
     var st = stoneAt(x, y, 14) || nearestStone(x, y);
-    if (st) startRipple(st); else hint('Set a stone first, then tap it to ring it with ripples.');
+    if (st) startRipple(st); else hint(stones.length ? 'Tap a stone to ring it with ripples.' : 'Set a stone first, then tap it to ring it with ripples.');
     return;
   }
   ptr = { mode: tool, x: x, y: y, rx: x, ry: y, t: performance.now(), id: e.pointerId, path: [x, y] };
-  if (tool === 'rake') vib(6);
+  if (tool === 'rake') { vib(6); rk.on = true; rk.x = x; rk.y = y; rk.len = 0; }
 });
 cv.addEventListener('pointermove', function (e) {
   if (!ptr || e.pointerId !== ptr.id) return;
@@ -640,12 +1193,13 @@ function moveTo(p) {
     var nx = ptr.rx + (x - ptr.rx) * 0.55, ny = ptr.ry + (y - ptr.ry) * 0.55, d = Math.hypot(nx - ptr.rx, ny - ptr.ry);
     if (d < 0.6) return;
     if (bed && ptr.path.length === 2) { var c0 = toCurb(ptr.rx, ptr.ry, (ptr.rx - nx) / d, (ptr.ry - ny) / d); if (c0) KC.rake(F, c0[0], c0[1], ptr.rx, ptr.ry, tines); }
-    KC.rake(F, ptr.rx, ptr.ry, nx, ny, tines); ptr.rx = nx; ptr.ry = ny; dirty = true; ptr.path.push(nx, ny);
+    KC.rake(F, ptr.rx, ptr.ry, nx, ny, tines); rakeTo(nx, ny, (nx - ptr.rx) / d, (ny - ptr.ry) / d, d); mark(ptr.rx, ptr.ry, nx, ny, reach()); ptr.rx = nx; ptr.ry = ny; ptr.path.push(nx, ny);
     var sp = d / Math.max(4, now - ptr.t) * 16; ptr.t = now; dragSound(sp, 'rake');
     pushLeaves(nx, ny, (tines - 1) / 2 * KC.SP + 3);
     if (now - shareT > 250) { shareT = now; readShare(); }
   } else if (ptr.mode === 'hand') {
-    var d2 = Math.hypot(x - ptr.x, y - ptr.y); KC.smooth(F, x, y, 11, 0.5); pushLeaves(x, y, 9, x - ptr.x, y - ptr.y); ptr.x = x; ptr.y = y; dirty = true;
+    var d2 = Math.hypot(x - ptr.x, y - ptr.y); for (var hs = Math.max(1, Math.ceil(d2 / 4)), hi = 1; hi <= hs; hi++) KC.smooth(F, ptr.x + (x - ptr.x) * hi / hs, ptr.y + (y - ptr.y) * hi / hs, 11, 0.5);      // the whole path, so a quick rub leaves no gaps
+    pushLeaves(x, y, 9, x - ptr.x, y - ptr.y); mark(ptr.x, ptr.y, x, y, 14); ptr.x = x; ptr.y = y;
     dragSound(d2 / Math.max(4, now - ptr.t) * 16, 'hand'); ptr.t = now;
   }
 }
@@ -662,11 +1216,16 @@ function runToCurb() {
   var c = toCurb(ptr.rx, ptr.ry, dx / d, dy / d); if (!c) return false;
   KC.rake(F, ptr.rx, ptr.ry, c[0], c[1], tines); p.push(c[0], c[1]); dirty = true; return true;
 }
-var liftTimer = null, LIFT = 16;      // the tines come up over the last 16 cells: about a finger's width on a phone
+var liftTimer = null, LIFT = 9;       // the tines come up over the last few cells, behind the sand they pushed
 function endPtr(e) {
   if (!ptr || (e && e.pointerId !== ptr.id)) return;
   clearTimeout(liftTimer);
-  if (ptr.mode === 'rake') { if (KC.lift(F, ptr.path, tines, runToCurb() ? 2 : LIFT)) dirty = true; hintAfterRake(); }
+  if (ptr.mode === 'rake') {
+    var toEdge = runToCurb(); if (KC.lift(F, ptr.path, tines, toEdge ? 2 : LIFT)) dirty = true;
+    // the sand the rake has pushed ahead of it stays where it stopped
+    if (!toEdge && rk.len > 6) { KC.heap(F, ptr.rx, ptr.ry, rk.dx, rk.dy, tines, rk.load); dirty = true; }
+    rk.on = false; rk.load = 0; hintAfterRake();
+  }
   if (ptr.mode === 'move' || ptr.mode === 'turn') { if (ptr.moved) clack(false); hint('Tap Ripple, then a stone, to ring it.'); }
   ptr = null; tend(); keep();
 }
@@ -697,7 +1256,7 @@ function rippleStep(now) {
   }
 }
 function pushLeaves(x, y, R, dx, dy) {
-  leaves.forEach(function (lf) { var d = Math.hypot(lf.x - x, lf.y - y); if (d < R + lf.s) { var a = Math.atan2(lf.y - y, lf.x - x); lf.x += Math.cos(a) * 1.2 + (dx || 0) * 0.5; lf.y += Math.sin(a) * 1.2 + (dy || 0) * 0.5; lf.a += 0.05; shadowDirty = true; } });
+  leaves.forEach(function (lf) { var d = Math.hypot(lf.x - x, lf.y - y); if (d < R + lf.s) { var a = Math.atan2(lf.y - y, lf.x - x); lf.x += Math.cos(a) * 1.2 + (dx || 0) * 0.5; lf.y += Math.sin(a) * 1.2 + (dy || 0) * 0.5; lf.a += 0.05; if (!GL) shadowDirty = true; } });
   leaves = leaves.filter(function (lf) { return lf.x > -10 && lf.y > -10 && lf.x < GW + 10 && lf.y < GH + 10; });
 }
 
@@ -707,9 +1266,9 @@ function windStep(dt) {
   windAcc += dt; leafAcc += dt;
   if (windAcc > 1) { windAcc = 0; KC.wind(F, 1, 0.013); dirty = true; readShare(); if (ac && !muted) swish(0.5); }
   if (leafAcc > 6 && leaves.length < 9) { leafAcc = 0; addLeaf(-4, Math.random() * GH); }
-  leaves.forEach(function (lf) { if (lf.vx) { lf.x += lf.vx * dt; lf.a += lf.vx * dt * 0.05; lf.vx *= Math.pow(0.4, dt); if (lf.vx < 0.5) lf.vx = 0; shadowDirty = true; } });
+  leaves.forEach(function (lf) { if (lf.vx) { lf.x += lf.vx * dt; lf.a += lf.vx * dt * 0.05; lf.vx *= Math.pow(0.4, dt); if (lf.vx < 0.5) lf.vx = 0; if (!GL) shadowDirty = true; } });
 }
-function addLeaf(x, y) { leaves.push({ x: x, y: y, a: Math.random() * 6.28, s: 5.5 + Math.random() * 2, kind: (Math.random() * 4) | 0, vx: 20 + Math.random() * 30 }); shadowDirty = true; }
+function addLeaf(x, y) { if (rot) { x = Math.random() * GW; y = -4; } leaves.push({ x: x, y: y, a: Math.random() * 6.28, s: 5.5 + Math.random() * 2, kind: (Math.random() * 4) | 0, vx: 20 + Math.random() * 30 }); if (!GL) shadowDirty = true; }
 
 /* ---------------- save: the height field at 8 bits, deflated where the browser can ---------------- */
 var keepTimer = null;
@@ -719,7 +1278,7 @@ function saveNow() { var q = ++saveSeq; snap(function (txt) { if (q === saveSeq)
 /* the whole garden as one line of text. `bed` is there only for a garden that began as a bed: one from before the beds
    has none, and is left alone */
 function snap(cb) {
-  var raw = KC.pack(F), meta = { v: 1, t: Date.now(), gw: GW, gh: GH, light: lightI, tines: tines, muted: muted, wind: windOn,
+  var raw = KC.pack(F), meta = { v: 1, t: Date.now(), gw: GW, gh: GH, light: lightI, tines: tines, muted: muted, wind: windOn, look: 2,
     stones: stones.map(function (s) { return [Math.round(s.x * 10) / 10, Math.round(s.y * 10) / 10, s.r, Math.round(s.a * 1000) / 1000, s.seed, s.moss ? 1 : 0, Math.round(s.h * 10) / 10]; }),
     leaves: leaves.map(function (l) { return [Math.round(l.x * 10) / 10, Math.round(l.y * 10) / 10, Math.round(l.a * 100) / 100, Math.round(l.s * 10) / 10, l.kind]; }) };
   if (bed) meta.bed = { n: bed.n, done: bed.done ? 1 : 0, stay: bed.stay ? 1 : 0, s: bed.s };
@@ -739,7 +1298,8 @@ function loadSaved(key, still) {
     var num = function (v, lo, hi) { return typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
     stones = (Array.isArray(m.stones) ? m.stones : []).slice(0, 7).map(function (a) { var s = { x: num(a[0], 0, GW), y: num(a[1], 0, GH), r: num(a[2], 5, 18), a: num(a[3], -100, 100), seed: num(a[4], 0, 2e9) | 0, moss: !!a[5], h: num(a[6], 3, 25) }; s.tone = stoneTone(s.seed); return s; });
     leaves = (Array.isArray(m.leaves) ? m.leaves : []).slice(0, 12).map(function (a) { return { x: num(a[0], -10, GW + 10), y: num(a[1], -10, GH + 10), a: num(a[2], -100, 100), s: num(a[3], 1, 8), kind: num(a[4], 0, 3) | 0, vx: 0 }; });
-    lightI = num(m.light, 0, LIGHTS.length - 1) | 0; tines = [1, 3, 5, 7].indexOf(m.tines) >= 0 ? m.tines : 5; muted = !!m.muted;
+    lightI = m.look ? num(m.light, 0, LIGHTS.length - 1) | 0 : 2;      // a garden from before the new light opens once in the low morning sun, where its lines show best
+    tines = [1, 3, 5, 7].indexOf(m.tines) >= 0 ? m.tines : 5; muted = !!m.muted;
     KC.remask(F, stones);
     // the wind worked while you were away: one slump per half hour, at most a day's worth
     bed = m.bed && m.bed.n >= 1 ? { n: num(m.bed.n, 1, 1e6) | 0, done: !!m.bed.done, stay: !!m.bed.stay, s: num(m.bed.s, 0, 1e6) | 0 } : null;
@@ -754,8 +1314,8 @@ var away = null;
 
 /* ---------------- a bed: stones, a leaf or two, and sand to rake ---------------- */
 function makeBed(n) {
-  F = KC.field(); ripples = []; sel = null;
-  stones = KC.bed(F, n); stones.forEach(function (s) { s.tone = stoneTone(s.seed); });
+  listenOff(); F = KC.field(); ripples = []; sel = null;
+  stones = KC.bed(F, n); KC.remask(F, stones); stones.forEach(function (s) { s.tone = stoneTone(s.seed); });
   var R = KC.rng(n * 31 + 2);
   leaves = n === 1 ? [{ x: GW * 0.62, y: GH * 0.2, a: 0.6, s: 6.5, kind: 0, vx: 0 }, { x: GW * 0.24, y: GH * 0.72, a: 2.1, s: 6.2, kind: 2, vx: 0 }]
     : [0, 1].map(function () { return { x: GW * (0.12 + R() * 0.76), y: GH * (0.08 + R() * 0.84), a: R() * 6.28, s: 5.5 + R() * 1.5, kind: (R() * 4) | 0, vx: 0 }; });
@@ -772,9 +1332,10 @@ function keepPicture() {
 function syncKept() { var n = keptList().length; $('keptN').textContent = n || ''; }
 function finish() {
   bed.done = true; curbGlow = 1; bowl();
-  if (dirty) { renderSand(Lc, null); dirty = false; }
+  if (!GL && dirty) { renderSand(Lc, null); dirty = false; }
   $('doneT').textContent = keepPicture() ? 'This garden is finished. Its picture is kept.' : 'This garden is finished.';
-  hint('Stay as long as you like.'); syncWidths();
+  hint(muted ? 'Stay as long as you like.' : 'Now listen. This is how it sounds.'); syncWidths();
+  if (!muted) sounding = setTimeout(function () { if (bed && bed.done && !ptr) listenOn(); }, 3000);
 }
 /* the garden on the table goes into one slot first, so a new bed can be taken back */
 function swapTo(build) {
@@ -808,8 +1369,21 @@ function bringBack() {
   });
 }
 
-/* ---------------- picture ---------------- */
+/* ---------------- picture ----------------
+   Always upright, whichever way the phone is held, with the curb and a little moss round it: drawn by the same renderer at the
+   picture's own size, copied out, and the screen put back before the next frame. */
+function gardenPicture(w) {
+  var big = w < 600 ? 2 : 1, pw = w * big, m = Math.round(pw * 0.06), k = (pw - 2 * m) / GW, ph = Math.round(GH * k + 2 * m), was = [cv.width, cv.height, rot];
+  rot = false; cv.width = pw; cv.height = ph; shadowDirty = dirty = true;
+  var b = { x: m, y: m, w: GW * k, h: GH * k, sw: GW * k, sh: GH * k, k: k };
+  paint({ W: pw, H: ph, dpr: 1, rot: false, box: b, wall: 0, ver: 1e5, curb: pw * 0.024, l: lvec(Lc), L: { sun: Lc.S, amb: Lc.A, pool: Lc.G[0] }, at: function (x, y) { return [m + x * k, m + y * k]; }, t: 3, head: [0, 0, 0, 1], load: 0, tines: 1, lift: 1, rake: 0, handle: 1, hv: [0, 0], prog: -1, glow: 0, sweep: -99, vo: [0, 0, 0], branch: pw * 0.95, sel: null, gh: 0, line: [0, 0, 0] });
+  var c = document.createElement('canvas'); c.width = w; c.height = Math.round(ph / big); var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, w, c.height);
+  if (w >= 600) { x.font = Math.round(w * 0.024) + 'px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = 'rgba(244,235,217,.8)'; x.textAlign = 'right'; x.shadowColor = '#000'; x.shadowBlur = 6; x.fillText('KARE, ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) + ', ' + LIGHTS[lightI].n.toLowerCase(), w - m, c.height - m * 0.18); }
+  cv.width = was[0]; cv.height = was[1]; rot = was[2]; shadowDirty = dirty = true; return c;
+}
+
 function gardenCanvas(w) {
+  if (GL) return gardenPicture(w);
   var k = w / GW * 0.9, h = Math.round(GH * k / 0.9), c = document.createElement('canvas'); c.width = w; c.height = h;
   var x = c.getContext('2d'), saved = { box: box, W: W, Hh: Hh, dpr: dpr, frameC: frameC, cw: cv.width, ch: cv.height };
   // reuse the frame drawing at the picture's size
@@ -866,7 +1440,7 @@ function iconCanvas(size, maskable) {
   x.imageSmoothingQuality = 'high'; x.drawImage(sand, st.x - span / 2 + 8, st.y - span / 2 + 4, span, span, 0, 0, size, size);
   x.save(); x.translate(-(st.x - span / 2 + 8) * k, -(st.y - span / 2 + 4) * k); drawMoss(x, st, k, Lc); drawStone(x, st, k, Lc); x.restore();
   var vg = x.createRadialGradient(size / 2, size / 2, size * 0.3, size / 2, size / 2, size * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)'); x.fillStyle = vg; x.fillRect(0, 0, size, size);
-  F = keepF; stones = keepS; leaves = keepL; Lc = keepLc; shadowDirty = dirty = true;
+  F = keepF; stones = keepS; leaves = keepL; stoneKey = ''; Lc = keepLc; shadowDirty = dirty = true;
   return c;
 }
 
@@ -885,24 +1459,26 @@ function hintAfterRake() {
   if (raked === 1) hint('Good. The light shows every groove. Try 1 or 7 tines.'); else if (raked === 3) hint('Stones: set one, then Ripple to ring it.'); }
 var HINTS = { rake: 'Drag across the sand to rake it.', ring: 'Tap a stone to ring it with ripples. Wider rakes, more rings.', stone: 'Tap the sand to set a stone. Drag it to move it, near its edge to turn it.', hand: 'Rub the sand flat, or brush a leaf aside.' };
 function syncWidths() { document.querySelectorAll('.w[data-n]').forEach(function (b) { b.classList.toggle('on', +b.dataset.n === tines); }); var d = !!(bed && bed.done && !bed.stay); $('done').classList.toggle('hide', !d); $('widths').classList.toggle('hide', d); $('widths').classList.toggle('off', tool !== 'rake' && tool !== 'ring'); }
-function pickTool(t) { tool = t; sel = null; document.querySelectorAll('.t').forEach(function (x) { if (x.dataset.t !== 'wind') x.classList.toggle('on', x.dataset.t === t); }); syncWidths(); }
+function pickTool(t) { tool = t; sel = null; document.querySelectorAll('.t').forEach(function (x) { if (x.dataset.t !== 'wind' && x.dataset.t !== 'listen') x.classList.toggle('on', x.dataset.t === t); }); syncWidths(); }
 document.querySelectorAll('.w[data-n]').forEach(function (b) { b.onclick = function () { audio(); tines = +b.dataset.n; syncWidths(); vib(5); keep(); }; });
 document.querySelectorAll('.t').forEach(function (b) {
   b.onclick = function () {
     audio(); var t = b.dataset.t;
+    if (t === 'listen') { if (play) { listenOff(); hint(HINTS[tool]); } else listenOn(true); return; }
     if (t === 'wind') { windOn = !windOn; b.classList.toggle('on', windOn); b.setAttribute('aria-pressed', windOn ? 'true' : 'false'); $('windS').textContent = windOn ? 'Blowing' : 'Wind'; hint(windOn ? 'The wind slowly takes it back, and brings leaves.' : HINTS[tool]); keep(); return; }
     pickTool(t); hint(HINTS[t]);
   };
 });
 $('light').onclick = function () { audio(); lightFrom = Lc; lightI = (lightI + 1) % LIGHTS.length; lightT = 0; $('light').textContent = LIGHTS[lightI].n; keep(); };
-$('mute').onclick = function () { audio(); muted = !muted; if (master) master.gain.value = muted ? 0 : 1; muteIcon(); keep(); };
+$('mute').onclick = function () { audio(); muted = !muted; if (master) master.gain.value = muted ? 0 : 1; if (muted) listenOff(); muteIcon(); keep(); };
 $('pic').onclick = picture;
 window.addEventListener('resize', function () { layout(); });
-if (window.ResizeObserver) new ResizeObserver(function () { var r = $('tray').getBoundingClientRect(); if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - Hh) > 0.5) layout(); }).observe($('tray'));
+if (window.ResizeObserver) new ResizeObserver(function () { layout(); }).observe($('tray'));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); });
 document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
 
 /* ---------------- start ---------------- */
-makeGrain(); layout();
+if (!GL) makeGrain(); layout();
 makeBed(1);
 loadSaved().then(function (ok) {
   Lc = lerpLight(LIGHTS[lightI], LIGHTS[lightI], 0); $('light').textContent = LIGHTS[lightI].n;
@@ -913,10 +1489,10 @@ loadSaved().then(function (ok) {
   else hint('Rake the bare sand. When it is all lined, the garden is finished.', true);
   if (windOn) { var wb = document.querySelector('[data-t=wind]'); wb.classList.add('on'); $('windS').textContent = 'Blowing'; }
 });
-Lc = lerpLight(LIGHTS[0], LIGHTS[0], 0);
+Lc = lerpLight(LIGHTS[2], LIGHTS[2], 0);
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261208a').catch(function () {}); });
-window.Kare = { share: function () { return share; }, bed: function () { return bed && { n: bed.n, done: bed.done, s: bed.s }; }, kept: function () { return keptList().length; }, relief: function () { return KC.relief(F); }, stones: function () { return stones.length; }, light: function () { return LIGHTS[lightI].n; }, at: function (x, y) { var r = cv.getBoundingClientRect(); return [r.left + box.x + x * box.k, r.top + box.y + y * box.k]; }, save: saveNow, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); } };
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js?v=20261228b').catch(function () {}); });
+window.Kare = { share: function () { return share; }, bed: function () { return bed && { n: bed.n, done: bed.done, s: bed.s }; }, kept: function () { return keptList().length; }, relief: function () { return KC.relief(F); }, stones: function () { return stones.length; }, light: function () { return LIGHTS[lightI].n; }, at: function (x, y) { var r = cv.getBoundingClientRect(); var p = toScreen(x, y); return [r.left + p[0], r.top + p[1]]; }, gl: function () { return GL; }, sounding: function () { return !!play; }, save: saveNow, icon: function (n, m) { return iconCanvas(n, m).toDataURL('image/png'); } };
 })();
 </script>
 </body>

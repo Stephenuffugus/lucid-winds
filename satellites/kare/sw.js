@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "kare-shell-20261208a";
+const SHELL_VERSION = "kare-shell-20261228b";
 const SFX_CACHE     = "kare-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   "./index.html",
   "./privacy.html",
   "./manifest.webmanifest",
+  "./fonts/kare-mincho-1.woff2",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png"
