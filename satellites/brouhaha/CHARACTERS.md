@@ -4,6 +4,11 @@
 
 **Next, in the owner's order, one at a time:** Frankenstein's Monster, then Mummy, Monkey King, Robin Hood, Big Bad Wolf. The rules for each are in `HANDOFF.md` under the owner's direction. None is started. The owner plays Dracula first.
 
+**Who brews power, and why it is them.** Nobody else does. A heavy, a shove or a fall ends it.
+- Horseman: his head is back on and he is pleased with himself. Knock it off again, or put him down.
+- Rasputin: each time he gets up from dying he is more alive than before. Once he is up, a heavy or a shove.
+- Medusa: every new statue feeds her. Come out of the stone with a heavy, not a tap.
+
 **Dracula, in one line each**
 - Wants: to be thought a gentleman with servants. He has none.
 - Rule: he heals off your Bleed and grows younger as he does. His age is his meter.

@@ -66,6 +66,7 @@ If a skill would make sense on another fighter, it is the wrong skill. The share
 | Left stick down, tap right | Down attack. Longer reach, and it catches a hop back | Block |
 | Swipe at them, either thumb | Dash in and hit. The opener | **A tap.** It reaches a charging fighter first (Caught, +35%) |
 | Hold right, let go | Heavy. Breaks a block and stuns | Any fast hit while it charges |
+| Hold right after a hit has landed | Shove. Ends your combo early with a heavy that puts them on the floor, 1.4 times a plain heavy | Block, or being out of reach |
 | Hold left | Block. It stops up, down and middle alike, his call. Takes 18% of a hit, 40% of a special | Heavy |
 | Press left just before the hit | Without the skill: a clean block, no damage. With it: your counter. Window 8 ticks (0.13 s) | Specials and heavies cannot be countered |
 | Swipe away from them, either thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
@@ -76,6 +77,13 @@ The stick appears under the left thumb wherever it lands. Holding it is blocking
 Two blows on the same tick clash and both slide back. Mashing block does not parry: letting go locks the parry for 22 ticks.
 
 **Power.** Three bars of 100. Each special button is a bar and fills from the bottom, and flashes when it is ready. Lights give 7, dashes 9, enders 11, heavies 13, half of that if blocked. Being hit gives 6.5, so the loser is always closer to a comeback.
+
+**Their power is yours to manage.** Built 31 Dec from his words above. A third cannot be stopped once it starts, so everything here happens before it.
+- *Feeding is a choice.* The first two hits of a combo feed the rival almost nothing. The third gives 20, the fourth 32 and every one after that 38 (`FEED` in sim.js), so a full combo is worth more damage and about a bar to them. Two hits and a shove is the lean way to play.
+- *You can bait it.* Stand off, or hop back, and a rival with a bar to spend may spend it at you. There is always a tell first. Easy bites most of the time, Fair often, Mean less. All six bite.
+- *A special that lands nothing is wasted.* Blocked or dodged all the way, a one or a two leaves them puffing for 36 more ticks and taking 30% more. That is your opening, and it is why three bars are worth baiting down to one.
+- *Brewing.* Three fighters gain power without touching you: the Horseman when his head goes back on, Rasputin each time he gets up from dying, Medusa when she turns somebody to stone. About a bar in six seconds. A heavy or a shove ends it, even on their block. So does any fall, Power lock, a thief, or their own special. Light hits do not.
+- *You see it coming.* An event at two and a half bars, a louder one at three, one coach line the first time in a fight, and a horn.
 
 **Damage.** `attack x move x kind x (1 + .14 Fury) x (1 - .20 Weak) x combo x armor x crit x caught x blocked x gear`
 - Combo adds 1.2% a hit up to 30 hits. Getting hit resets it.
@@ -93,6 +101,7 @@ Two blows on the same tick clash and both slide back. Mashing block does not par
 | Cracked | Armor down 130 a stack, to 3 | Armor cancels it out |
 | Heal block | No healing and no getting back up | |
 | Power lock | No power gained | |
+| Brewing | Gains power, about a bar in six seconds. One at a time | A heavy, a shove, any fall, Power lock, a thief, their own special |
 | Fury | 14% harder, stacks to 4 | Wipe or steal |
 | Armor | 110 a stack, to 5 | Cracked, wipe, steal |
 | Mend | Heals over time | Heal block |
