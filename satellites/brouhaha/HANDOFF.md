@@ -21,7 +21,7 @@ Serve this folder and open it. There is no build step.
 
     node tests/run.mjs 30       rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
     node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each. Add an id to be that fighter. SIZE=390x844 runs that one size
-    node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight. Then OPEN them
+    node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight (SIZE=412x915 for it upright. Its first picture can catch the clay bodies just swapped in, before their first frame: a test fault, look from the second one on). Then OPEN them
     node tests/power.mjs fight 24     two scripted players, one who ignores power and one who manages it. off 24 is the bait table, feed is hits until three bars
     node tests/look.mjs /tmp/look third goose dracula    a whole third special as pictures. menu also prints how much the first screen downloads
     node tools/clay/stage.mjs a.jpg 844x390 goose dracula near heavy:30 x8:4    lure:0 and brew:0 show those two. The real fight drawn to a file in a second or two, with no browser. Its words are at the top of the file, among them guard and drop, on:, and spot:x,y, a close view of one place on the floor that does not follow the fighters, which is how to see a foot slide
