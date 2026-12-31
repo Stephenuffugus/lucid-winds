@@ -93,7 +93,7 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
 #ink-more.wheel{background:conic-gradient(#6B2230,#5B3A22,#4A5B22,#2E6B5E,#2B3A67,#4A2B67,#6B2230)}
 #ink-more::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
   border-radius:50%;background:rgba(21,26,34,.72);box-shadow:inset 0 0 0 1px rgba(251,246,232,.5)}
-#hueRing{display:block;margin:2px auto;width:240px;height:240px;max-width:100%;touch-action:none}
+#hueRing{display:block;margin:2px auto;width:240px;height:240px;max-width:100%;touch-action:none;filter:drop-shadow(-7px 9px 0 rgba(8,38,50,.42))}
 #nibFine,#nibMed,#nibBroad{position:relative}
 .btn.picked{background:var(--brass);border-color:#5C4A1D;box-shadow:0 2px 0 #5C4A1D;color:#1B1408}
 /* ⛔ the actions are a BLOCK in the bottom right, not a column up the side. A
@@ -216,6 +216,237 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
   text-align:center}
 #toast.on{opacity:1}
 body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
+/* ============ THE STAND (27 Dec): brass plates, cut glass, printed card. The rules above are the old layout's
+   and these win by coming last. The layout itself is set in fitCanvas, which puts `tall` or `wide` on the body. ============ */
+html,body{background:#1E6470;font-family:Baskerville,'Baskerville Old Face','Hoefler Text','Libre Baskerville',Georgia,'Noto Serif',serif}
+.btn{border:solid transparent;border-width:9px 16px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;background:none;
+  box-shadow:none;border-radius:0;padding:2px 0;color:#1E1203;font-size:.8rem;font-weight:700;letter-spacing:.1em;white-space:nowrap;
+  text-transform:uppercase;text-shadow:0 1px 0 rgba(255,244,200,.7);filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5))}
+.btn.big{font-size:.84rem}
+.btn.go{background:none;color:#7A0A26;box-shadow:none;text-shadow:0 1px 0 rgba(255,236,190,.85)}
+.btn.go.kept{color:#3B2F12;opacity:.7}
+.btn.ghost{background:none;color:#3A2609;filter:brightness(.84) drop-shadow(-2px 3px 0 rgba(8,38,50,.5))}
+.btn.icon{width:48px;border-width:9px 12px;font-size:1rem;letter-spacing:0;padding:0}
+.btn.on,.btn.picked{background:none;color:#7A0A26;box-shadow:none;filter:brightness(1.1) drop-shadow(-2px 3px 0 rgba(8,38,50,.5))}
+#rigChip{white-space:nowrap}
+#btnRigHide{display:none}
+#chrome{align-items:flex-start}
+/* the mixing stopper: a jewel set in a plate, beside the menu */
+#ink-more,#ink-more.wheel{background:none;position:relative}
+#ink-more::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;
+  background:url(stand-stopper-a2.webp) 46% 60%/118% auto no-repeat,conic-gradient(from 20deg,#CF3058,#2E6B5E,#8A3FC0,#2B3A67,#CF3058,#5B3A22,#CF3058);box-shadow:none}
+#ink-more.on::after{background:var(--mix,#8A3FC0)}
+/* the rack: one cut glass bottle an ink */
+.chip{flex:0 0 48px;width:48px;height:72px;border:0;border-radius:0;padding:0;box-shadow:none;
+  background:url(stand-bottles-a4.webp) 0 0/800% 100% no-repeat;transition:transform .14s ease-out}
+.chip.on{border:0;transform:translateY(-8px)}
+body:not(.tall):not(.wide) .chip.on{transform:translateX(-8px)}
+body.tall #inkRail{left:0;right:0;top:auto;width:100%;transform:none;flex-direction:row;flex-wrap:wrap;justify-content:center}
+body:not(.tall):not(.wide) #inkRail{left:auto;right:calc(6px + var(--safeR));bottom:auto;transform:none;flex-direction:column;gap:4px}
+body:not(.tall):not(.wide) .chip{height:48px}
+/* the exhibit card: the hint, and the verdict */
+#hint,#hint.low{left:var(--hintL,auto);right:var(--hintR,8px);top:var(--hintTop,64px);bottom:auto;transform:none;width:auto;max-width:none;
+  background:#F1E6C8;color:#2B1B10;border:0;border-radius:2px;padding:8px 10px;font-size:.82rem;font-style:italic;line-height:1.3;
+  text-align:left;box-shadow:-3px 4px 0 rgba(8,38,50,.42)}
+#near{background:#F1E6C8;color:#2B1B10;border-radius:2px;font-style:italic;box-shadow:-3px 4px 0 rgba(8,38,50,.42)}
+#toast{background:#F1E6C8;color:#2B1B10;border-radius:2px;font-style:italic;box-shadow:-3px 4px 0 rgba(8,38,50,.42)}
+.tchip{border-radius:3px;border:2px solid #C9A24A;background:#F1E6C8;box-shadow:0 2px 0 rgba(20,60,70,.45)}
+.tchip.on{border-color:#CF3058;box-shadow:inset 0 0 0 2px #C9A24A,0 2px 0 rgba(20,60,70,.45)}
+.tchip .n{color:#5B2B20;text-shadow:none;font-style:italic}
+.tchip .d{background:var(--ink,#22252B);box-shadow:none}
+.otile{border-radius:2px;border:0;background:#EFE6CC url(stand-paper-a1.webp) center/cover;filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5))}
+.otile.on{outline:2px solid #C9A24A;outline-offset:-2px}
+.otile.got{background-color:#F6EFDD}
+/* a matched shape wears a small medal at its corner, so the row shows what is won */
+.otile.got{position:relative}
+.otile.got::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#F6E3A4,#C9A24A 55%,#86661F);box-shadow:0 1px 1.5px rgba(40,30,90,.5),0 0 0 1px rgba(138,12,46,.55)}
+/* the card is a thing to tap once it has something to say; its last line says what the tap does */
+#near.on{pointer-events:auto;cursor:pointer}
+#near .tap{font-style:normal;font-weight:700;letter-spacing:.01em;color:#8E2140;margin-top:2px}
+/* the second note: one step down, the two notes and what they make, one step up; and the tile that turns to the next rig */
+.otile.step{font:700 1.5rem/1 Baskerville,"Baskerville Old Face",Georgia,serif;color:#1E1203;text-shadow:0 1px 0 rgba(255,244,200,.7);background:none;
+  border:solid transparent;border-width:9px 12px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;display:flex;align-items:center;justify-content:center}
+.otile.step:active{filter:brightness(.88) drop-shadow(-1px 1px 0 rgba(8,38,50,.5))}
+.otile.turn{flex:0 0 auto;width:auto;min-width:48px;padding:0;background:none;border:solid transparent;border-width:9px 14px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;
+  color:#1E1203;text-shadow:0 1px 0 rgba(255,244,200,.7);font:700 .72rem/1.05 Baskerville,"Baskerville Old Face",Georgia,serif;font-variant:small-caps;letter-spacing:.05em}
+.otile.turn span{display:block;max-width:64px}
+.otile.turn span::after{content:" \203A";color:#8E2140}
+.onote{flex:1 1 auto;min-width:92px;height:48px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:none;
+  border:solid transparent;border-width:7px 14px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5));color:#1E1203;text-shadow:0 1px 0 rgba(255,244,200,.7);font:.8rem/1.15 Baskerville,"Baskerville Old Face",Georgia,serif;white-space:nowrap;padding:0 6px}
+.onote b{font-weight:700;letter-spacing:.03em}
+.onote span{font-style:italic;font-size:.74rem}
+#shelf.notes .otile:first-child{margin-left:0}
+#shelf.notes .otile:last-child{margin-right:0}
+/* the other screens: no navy anywhere. Plates on peacock, words on card (their own objects come in a later part) */
+.screen{background:#184F5B;color:#F6EFDD}
+.title{color:#E8CB78;letter-spacing:.28em;text-transform:uppercase}
+.lede{color:#F6EFDD;font-style:italic}
+.tiny,.cap,.dial .lbl{color:#C4D8D4}
+.dial .val{color:#F6EFDD}
+.card{border:0;border-radius:2px;background:#F1E6C8;color:#2B1B10;box-shadow:-3px 4px 0 rgba(8,38,50,.42)}
+.card.on{border:0;background:#FBF4DC;box-shadow:0 0 0 3px #C9A24A,-3px 4px 0 rgba(8,38,50,.42)}
+.card .sub{color:#5A4A36}
+.ftile{border:0;border-radius:2px;background:#F1E6C8;color:#2B1B10;box-shadow:-3px 4px 0 rgba(8,38,50,.42)}
+.ftile .sub{color:#5A4A36}
+.ftile canvas,#folioBig{border-radius:1px;background:#F6EFDD}
+/* UNDO is a card tag at the end of the throws' own row, not a plate: the rail holds two plates at most */
+.utag{position:absolute;z-index:5;width:64px;height:48px;padding:0;border-radius:3px;border:2px solid #C9A24A;background:#F1E6C8;box-shadow:0 2px 0 rgba(20,60,70,.45);
+  color:#5B2B20;font:italic .82rem/1 Baskerville,"Baskerville Old Face",Georgia,serif;letter-spacing:.02em}
+.utag[hidden]{display:none}
+.utag:active{background:#E6D9B6}
+/* SIDEWAYS: every control in the one tray the bake put on the right; nothing lies over the sheet */
+body.wide #chrome{left:var(--tl);top:var(--tt);right:auto;width:var(--tw)}
+/* one row of plates from edge to edge of the tray: the rig's plate takes what the stopper and the menu leave */
+body.wide #rigChip{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.05}
+body.wide #gap{display:none}
+/* the card is as big as its words and no bigger; it grows about the middle of its own row */
+body.wide #hint,body.wide #hint.low{left:var(--tl);right:auto;top:var(--tyc);transform:translateY(-50%);width:fit-content;max-width:var(--tw);box-sizing:border-box;min-height:0;padding:8px 12px;font-size:.9rem;line-height:1.3}
+body.wide #near{min-height:0;padding:8px 12px;transform:translateY(-50%);box-sizing:border-box;font-size:.88rem;line-height:1.3}
+body:not(.tall):not(.wide) #hint{padding:5px 8px;font-size:.78rem;line-height:1.25}
+#near{padding:5px 8px;font-size:.8rem;line-height:1.25}
+body.wide #inkRail{left:calc(14px + var(--safeL, 0px));right:auto;top:auto;bottom:calc(38px + var(--safeB));width:232px;transform:none;
+  flex-direction:row;flex-wrap:wrap;gap:10px 12px;justify-content:center}
+body.wide.rack2 #inkRail{left:calc(8px + var(--safeL, 0px));bottom:calc(8px + var(--safeB));width:104px;gap:8px}
+body.wide #act{left:var(--tl);right:auto;top:var(--tya);bottom:auto;width:var(--tw);grid-template-columns:1fr 1fr}
+#act > .btn{min-height:50px}
+body.wide #act .btn{min-height:48px;letter-spacing:.05em;border-width:9px 12px}
+/* ============ THE OTHER SCREENS ARE THINGS OF THE STAND (27 Dec, the second run). The cloth and the hall stay where
+   they are and one object lies where the board was: a catalogue, a row of models, a stopper, a wall of plates. ============ */
+.screen{background:#1E6470 url(stand-up-a3.webp) 50% 38%/cover no-repeat}
+body.wide .screen{background-size:100% auto;background-position:50% 34%;padding-left:132px;padding-right:20px;padding-bottom:calc(14px + var(--safeB));padding-top:calc(12px + var(--safeT))}
+#scrFolio,#scrFolioOne,#scrPoster,body.wide #scrFolio,body.wide #scrFolioOne,body.wide #scrPoster{background:#5B2B20 url(stand-wall-a3.webp) 50% 0/cover no-repeat}
+.screen .title{align-self:center;border:solid transparent;border-width:9px 22px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;color:#2A1A05;
+  font-size:.86rem!important;font-weight:700;letter-spacing:.24em;text-shadow:0 1px 0 rgba(255,244,200,.7);filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5));padding:3px 4px}
+.lede,.tiny{align-self:center;background:#F1E6C8;color:#2B1B10;font-style:italic;padding:6px 12px;border-radius:2px;box-shadow:-3px 4px 0 rgba(8,38,50,.42);max-width:100%}
+.tiny{font-size:.78rem}
+.cap{color:#F3E2B0;font-variant:small-caps;letter-spacing:.18em;text-shadow:-1px 2px 0 rgba(8,38,50,.6);font-size:.94rem;text-transform:none}
+/* the exhibition catalogue: the menu is its contents page */
+#scrMenu .col,#scrReel .col{position:relative;max-width:336px;gap:0;padding:26px 26px 20px;background:#F6EFDD url(stand-paper-a1.webp) center/cover;color:#2B1B10;
+  box-shadow:-11px 15px 0 rgba(8,38,50,.44);transform:rotate(-1.1deg);counter-reset:cat}
+#scrMenu .col::before,#scrReel .col::before{content:"";position:absolute;inset:9px;border:3px double rgba(91,43,32,.5);pointer-events:none}
+#scrMenu .title,#scrReel .title{border:0;border-image:none;filter:none;text-shadow:none;color:#3A2410;font-size:1.55rem!important;letter-spacing:.3em;padding:2px 0 0 .3em}
+#scrReel .title{font-size:1.1rem!important}
+#scrMenu .lede,#scrMenu .tiny,#scrReel .lede,#scrReel .tiny{background:none;box-shadow:none;color:#5B2B20;padding:2px 0 8px}
+#scrMenu .lede,#scrReel .lede{border-bottom:1px solid rgba(91,43,32,.5);align-self:stretch;margin-bottom:2px}
+#scrMenu .btn,#scrReel .btn{counter-increment:cat;border:0;border-bottom:1px dotted rgba(91,43,32,.5);border-image:none;filter:none;background:none;text-shadow:none;
+  display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;min-height:48px;padding:0 4px;text-align:left;color:#2B1B10;font-size:.78rem;letter-spacing:.15em;border-radius:0}
+#scrMenu .btn::before,#scrReel .btn::before{content:counter(cat) ".";font-style:italic;font-weight:400;letter-spacing:0;text-transform:none;color:#8E2140;flex:0 0 22px;font-size:.9rem}
+#scrMenu .btn::after,#scrReel .btn::after{content:"\203A";margin-left:auto;color:#8E2140;font-size:1.1rem;letter-spacing:0}
+/* the four lines that are switches wear a small brass slide: the knob to the right on red enamel when it is on */
+#scrMenu #btnSound::after,#scrMenu #btnMotion::after,#scrMenu #btnTilt::after,#scrMenu #btnFt::after{content:"";flex:0 0 40px;width:40px;height:18px;border-radius:9px;
+  background:radial-gradient(circle at 9px 9px,#F3DC98 0 5.5px,#7A5A1E 6px 7px,transparent 7.5px),linear-gradient(#5E4715,#9A7A30);box-shadow:inset 0 1px 2px rgba(40,20,0,.65),0 1px 0 rgba(255,244,210,.6)}
+#scrMenu #btnSound[aria-pressed="true"]::after,#scrMenu #btnMotion[aria-pressed="true"]::after,#scrMenu #btnTilt[aria-pressed="true"]::after,#scrMenu #btnFt[aria-pressed="true"]::after{
+  background:radial-gradient(circle at 31px 9px,#F3DC98 0 5.5px,#7A5A1E 6px 7px,transparent 7.5px),linear-gradient(#7A0A28,#B3204A)}
+#scrReel .btn.on{color:#9E1238}
+#scrReel .btn.on::after{content:"\266A"}
+#scrMenu #btnMenuClose,#scrReel #btnReelBack,#scrReel #btnReelAll{counter-increment:none;border:solid transparent;border-width:9px 16px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;
+  justify-content:center!important;margin-top:14px;color:#2A1A05;text-shadow:0 1px 0 rgba(255,244,200,.7);filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5));letter-spacing:.11em}
+#scrReel #btnReelAll{color:#9E1238}
+#scrMenu #btnMenuClose::before,#scrMenu #btnMenuClose::after,#scrReel #btnReelBack::before,#scrReel #btnReelBack::after,#scrReel #btnReelAll::before,#scrReel #btnReelAll::after{content:none}
+body.wide #scrMenu .col,body.wide #scrReel .col{max-width:620px;display:grid;grid-template-columns:1fr 1fr;column-gap:26px;padding:16px 26px 14px}
+body.wide #scrMenu .title,body.wide #scrMenu .lede,body.wide #scrMenu .tiny,body.wide #scrMenu #btnMenuClose,body.wide #scrReel .title,body.wide #scrReel .lede,body.wide #scrReel .tiny{grid-column:1/-1;justify-self:center}
+body.wide #scrMenu .title{font-size:1.2rem!important}
+body.wide #scrMenu #btnMenuClose{justify-self:stretch;margin-top:14px}
+body.wide #scrMenu .tiny{display:none}
+/* the rig: five brass models in a row on the cloth, as they were baked; a name on a card under each */
+#rigList{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 0;width:100%;max-width:420px;align-self:center}
+#rigList .card{position:relative;flex:0 0 33.33%;min-width:0;min-height:48px;background:none;box-shadow:none;border:0;padding:0 2px;display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:0}
+/* each model is its own cell of the one baked row; the cell's edges fade so a neighbour's shade never ends in a line */
+#rigList .card::before{content:"";display:block;width:100%;padding-top:139%;background:url(stand-rigs-a2.webp) 0 50.5%/500% auto no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
+#rigList .card:nth-child(2)::before{background-position-x:25%}
+#rigList .card:nth-child(3)::before{background-position-x:50%}
+#rigList .card:nth-child(4)::before{background-position-x:75%}
+#rigList .card:nth-child(5)::before{background-position-x:100%}
+#rigList .card.on::before{transform:translateY(-5px) scale(1.06)}
+#rigList .card::before{transition:transform .16s ease-out}
+#rigList .card .nm{font-size:.8rem;font-weight:400;font-style:italic;line-height:1.1;background:#F1E6C8;color:#2B1B10;padding:4px 4px;border-radius:2px;box-shadow:-2px 3px 0 rgba(8,38,50,.42);margin-top:-4px}
+#rigList .card.on,#rigList .card.on:focus{background:none;box-shadow:none}
+#rigList .card.on .nm{font-style:normal;font-weight:700;font-variant:small-caps;letter-spacing:.04em;color:#9E1238;background:linear-gradient(160deg,#EBCF86,#C39A44);box-shadow:inset 0 0 0 1px #7A5A1E,-2px 3px 0 rgba(8,38,50,.42)}
+#rigList .card .sub{display:none}
+#rigList .card[disabled] .nm{opacity:1;color:#6A5A44;background:#D9CCA8}
+#rigList .card[disabled]::after{content:"";position:absolute;left:0;right:0;top:0;padding-top:139%;pointer-events:none;
+  background:radial-gradient(ellipse 50% 46% at 50% 52%,rgba(16,74,86,.62) 0,rgba(16,74,86,.5) 55%,rgba(16,74,86,0) 100%)}
+#rigLine{margin-top:2px}
+/* the two lengths: engraved brass scales, a knurled weight slid along each */
+.dial{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+.dial .lbl{color:#F6EFDD;font-style:italic;font-size:.84rem;text-shadow:-1px 2px 0 rgba(8,38,50,.6)}
+.dial .val{min-width:44px;text-align:center;border:solid transparent;border-width:5px 12px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;color:#9E1238;font-size:.8rem;letter-spacing:.06em}
+.dial input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;height:48px;margin:0;min-width:0;width:100%;
+  border:solid transparent;border-width:9px 0;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;accent-color:auto;background:none;
+  filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5));--ticks:repeating-linear-gradient(90deg,rgba(42,26,5,.8) 0 1.5px,transparent 1.5px calc(100% / 24)) 14px 100%/calc(100% - 28px + 1.5px) 8px no-repeat,
+    repeating-linear-gradient(90deg,rgba(42,26,5,.8) 0 1.5px,transparent 1.5px calc(100% / 4)) 14px 100%/calc(100% - 28px + 1.5px) 15px no-repeat}
+.dial input[type=range]::-webkit-slider-runnable-track{height:30px;background:var(--ticks);border:0}
+.dial input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:44px;margin-top:-12px;border:0;border-radius:0;background:url(stand-weight-a2.webp) 50% 50%/contain no-repeat}
+.dial input[type=range]::-moz-range-track{height:30px;background:var(--ticks);border:0}
+.dial input[type=range]::-moz-range-thumb{width:28px;height:44px;border:0;border-radius:0;background:url(stand-weight-a2.webp) 50% 50%/contain no-repeat}
+#scrRig .col{gap:8px}
+#scrRig .row,#scrColour .row{gap:8px}
+/* the folio: kept sheets pinned to the mahogany, a brass plate under each */
+#folioList.tiles{gap:20px 16px;padding:4px 6px 0 12px}
+.ftile{background:none;box-shadow:none;padding:0;gap:0;align-items:center;text-align:center;color:#F4E6C6;position:relative}
+.ftile canvas,#folioBig{background:#F6EFDD;border-radius:0;box-shadow:-7px 9px 0 rgba(34,10,30,.5)}
+.ftile .nm{margin-top:-9px;position:relative;border:solid transparent;border-width:5px 14px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;color:#2A1A05;
+  font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 0 rgba(255,244,200,.7);filter:drop-shadow(-2px 3px 0 rgba(34,10,30,.55))}
+.ftile .sub{color:#F4E6C6;font-style:italic;font-size:.74rem;line-height:1.25;text-shadow:-1px 2px 0 rgba(34,10,30,.7)}
+.ftile .sub.what{margin-top:3px}
+#scrFolio .lede{margin-top:20px}
+#scrFolioOne .col{gap:12px}
+/* the poster: the sheet on three boards, the one to be sent named in enamel */
+#posterList{flex-direction:row;gap:10px;align-items:flex-start}
+#posterList .card,#posterList .card.on{flex:1 1 0;min-width:0;min-height:48px;padding:0;background:none;box-shadow:none;border:0;display:flex;flex-direction:column;align-items:center;gap:0;text-align:center}
+#posterList .card canvas{display:block;width:100%;aspect-ratio:4/5;height:auto;border-style:solid;border-color:transparent;border-width:4px 8px 15px 13px;
+  border-image:url(stand-board-a1.webp) 34 77 143 127 stretch;box-sizing:border-box}
+#posterBig{display:block;align-self:center;width:min(72%,calc((100vh - 470px) * .8));min-width:150px;aspect-ratio:4/5;height:auto;border-style:solid;border-color:transparent;border-width:8px 18px 34px 30px;
+  border-image:url(stand-board-a1.webp) 34 77 143 127 stretch;box-sizing:border-box;margin-left:12px}
+#posterList{max-width:300px;align-self:center;width:100%}
+body.wide #scrPoster .col{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:26px;align-items:center;align-content:center}
+body.wide #scrPoster .col > *{grid-column:2}
+body.wide #scrPoster .col > #posterBig{grid-column:1;grid-row:1 / span 4;width:auto;height:calc(100vh - 40px);min-width:0;margin:0}
+#posterList .card .nm{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;border:solid transparent;border-width:5px 12px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;
+  color:#2A1A05;filter:drop-shadow(-2px 3px 0 rgba(34,10,30,.55));margin-top:-6px}
+#posterList .card.on .nm{color:#9E1238}
+#posterList .card .sub{color:#F4E6C6;font-style:italic;font-size:.72rem;line-height:1.2;margin-top:4px;text-shadow:-1px 2px 0 rgba(34,10,30,.7)}
+#posterList .card:not(.on) canvas{filter:brightness(.82)}
+/* SIDEWAYS, each of these screens laid out on purpose: the object on the left, what is done to it on the right */
+body.wide #scrReel .col{display:flex;max-width:600px;padding:14px 26px 14px}
+body.wide #reelList{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+body.wide #scrReel #btnReelAll,body.wide #scrReel #btnReelBack{margin-top:8px}
+body.wide #scrRig .col,body.wide #scrColour .col{max-width:740px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;row-gap:6px;align-items:center}
+body.wide #scrRig .col > *,body.wide #scrColour .col > *{grid-column:2}
+body.wide #scrRig .col > .title,body.wide #scrColour .col > .title{grid-column:1;grid-row:1;justify-self:center}
+body.wide #scrRig .col > #rigList{grid-column:1;grid-row:2 / span 6;align-self:start;max-width:330px;justify-self:center}
+body.wide #scrRig .col > #rigLine{display:none}
+body.wide #scrRig .col > .title{display:none}
+body.wide #scrRig .col > #rigList{grid-row:1 / span 7;max-width:300px}
+body.wide #scrRig .tiny:not(#rigLine):not(#intervalLine){display:none}
+body.wide #scrRig .col > #btnRigBack{grid-column:1;grid-row:8 / span 2;align-self:start}
+body.wide #scrColour .col > #hueRing{grid-column:1;grid-row:2 / span 6;justify-self:center;margin:0}
+body.wide #scrFolio .col{max-width:720px}
+body.wide #folioList.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.wide #scrFolioOne .col{max-width:700px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-items:center;align-content:center}
+body.wide #scrFolioOne .col > *{grid-column:2}
+body.wide #scrFolioOne .col > #folioBig{grid-column:1;grid-row:1 / span 5;height:calc(100vh - 44px);width:auto}
+body.wide #scrFolioOne .col{row-gap:8px}
+body.wide #scrPoster .col{max-width:640px;row-gap:8px}
+/* the maker's plate: on the rail while the sheet is clean, where the plates of a drawn sheet come to stand */
+#maker{position:absolute;right:calc(6px + var(--safeR));bottom:calc(16px + var(--safeB));z-index:4;pointer-events:none;width:min(280px, calc(100% - 132px));
+  border:solid transparent;border-width:11px 20px;border-image:url(stand-plate-a3.webp) 18 34 fill stretch;text-align:center;color:#2A1A05;
+  text-shadow:0 1px 0 rgba(255,244,200,.7);filter:drop-shadow(-2px 3px 0 rgba(8,38,50,.5));line-height:1.1;transition:opacity .25s ease-out}
+#maker b{display:block;font-size:1.02rem;letter-spacing:.34em;padding-left:.34em}
+#maker i{display:block;font-size:.74rem;letter-spacing:.03em;margin-top:3px;color:#3A2206;text-shadow:none}
+#maker[hidden]{display:block;opacity:0}
+/* sideways the maker's plate is the tray's foot: it fills the two rows a drawn sheet's tiles and plates will take */
+body.wide #maker{left:var(--tl);right:auto;top:var(--tya);bottom:auto;width:var(--tw);box-sizing:border-box;border-width:9px 16px}
+body.wide #maker b{font-size:.96rem;letter-spacing:.3em;padding-left:.3em}
+body.wide #maker.two{top:calc(var(--tya) - 36px);height:84px;border-width:12px 18px;display:flex;flex-direction:column;justify-content:center}
+body.wide #maker.two[hidden]{display:flex}
+body.wide #maker.two b{font-size:1.16rem}
+body.wide #maker.two i{font-size:.8rem;margin-top:6px}
+body.listing #maker{display:none}
+/* the frame time, for the owner's phone: off until he asks for it in the catalogue */
+#ft{position:absolute;left:8px;top:calc(62px + var(--safeT));z-index:7;font:700 .72rem/1.2 ui-monospace,Menlo,monospace;color:#2B1B10;background:#F1E6C8;padding:3px 6px;border-radius:2px;pointer-events:none}
+#ft[hidden]{display:none}
 </style>
 <div id="wrap">
   <canvas id="stage"></canvas>
@@ -224,19 +455,22 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
     <button class="btn" id="rigChip">The Single</button>
     <div id="gap"></div>
     <button class="btn" id="btnRigHide">HIDE RIG</button>
-    <button class="btn icon" id="btnMenu" aria-label="Menu">&#9776;</button>
+    <button class="btn" id="btnMenu" aria-label="Menu">MENU</button>
   </div>
   <div id="hint"></div>
   <div id="inkRail"></div>
   <div id="strip" hidden></div>
   <div id="shelf" hidden role="group" aria-label="Shapes to match"></div>
+  <button class="utag" id="btnUndo" hidden>Undo</button>
   <div id="near" aria-live="polite"></div>
+  <div id="maker" hidden><b>INKSWING</b><i>A drawing machine. Set it swinging.</i></div>
+  <div id="ft" hidden></div>
   <div id="act">
     <button class="btn big go" id="btnFinish" hidden>FINISH</button>
-    <button class="btn" id="btnUndo">UNDO</button>
     <button class="btn" id="btnTear">TEAR OFF</button>
     <button class="btn" id="btnShare">SHARE</button>
     <button class="btn big go" id="btnKeep">KEEP</button>
+    <button class="btn big go" id="btnGo" hidden>AGAIN</button>
     <button class="btn" id="btnRemove" hidden>REMOVE</button>
     <button class="btn big go" id="btnPickDone" hidden>DONE</button>
   </div>
@@ -245,6 +479,7 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
     <div class="col">
       <div class="title" style="font-size:1.2rem">The rig</div>
       <div id="rigList"></div>
+      <p class="tiny" id="rigLine"></p>
       <p class="cap">The lengths</p>
       <div class="dial"><span class="lbl">Pendulum one</span><span class="val" id="valA">C4</span>
         <input type="range" id="lenA" min="0" max="24" step="1" value="12"></div>
@@ -293,9 +528,11 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
       <button class="btn" id="btnDaily">TODAY'S RATIO</button>
       <button class="btn" id="btnPoster">MAKE A POSTER</button>
       <button class="btn" id="btnSound">HUM ON</button>
+      <button class="btn" id="btnReel">THE SOUNDS</button>
       <button class="btn" id="btnMotion">MOTION ON</button>
       <button class="btn" id="btnTilt">TILT OFF</button>
       <button class="btn" id="btnName">YOUR NAME</button>
+      <button class="btn" id="btnFt">FRAME TIME OFF</button>
       <a class="btn" id="lnkPrivacy" href="privacy.html?v=20261208a" style="display:flex;align-items:center;justify-content:center;text-decoration:none">PRIVACY</a>
       <p class="tiny">Sky Wolf Studio</p>
       <button class="btn ghost" id="btnMenuClose">CLOSE</button>
@@ -315,6 +552,7 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
       <div class="title" style="font-size:1.2rem" id="folioOneTitle">Fig. 1</div>
       <canvas id="folioBig" width="800" height="1000" aria-label="A kept drawing"></canvas>
       <p class="tiny" id="folioOneLine"></p>
+      <button class="btn go" id="btnFolioBoard">PUT IT ON THE BOARD</button>
       <button class="btn" id="btnFolioOneBack">BACK TO THE FOLIO</button>
       <button class="btn ghost" id="btnFolioRemove">REMOVE FROM THE FOLIO</button>
     </div>
@@ -323,10 +561,11 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
   <div class="screen" id="scrPoster">
     <div class="col">
       <div class="title" style="font-size:1.2rem">A poster</div>
+      <canvas id="posterBig" width="410" height="512" aria-label="The poster as it will print"></canvas>
       <div id="posterList">
-        <button class="card on" data-poster="plate"><span class="nm">Plate</span><span class="sub">Ink on cream, with the caption</span></button>
-        <button class="card" data-poster="dark"><span class="nm">Dark</span><span class="sub">Pale lines on felt</span></button>
-        <button class="card" data-poster="bare"><span class="nm">Bare</span><span class="sub">The drawing and nothing else</span></button>
+        <button class="card on" data-poster="plate"><canvas width="184" height="230"></canvas><span class="nm">Plate</span><span class="sub">Ink on cream, with the caption</span></button>
+        <button class="card" data-poster="dark"><canvas width="184" height="230"></canvas><span class="nm">Dark</span><span class="sub">Pale lines on felt</span></button>
+        <button class="card" data-poster="bare"><canvas width="184" height="230"></canvas><span class="nm">Bare</span><span class="sub">The drawing and nothing else</span></button>
       </div>
       <button class="btn big go" id="btnPosterExport">EXPORT</button>
       <button class="btn ghost" id="btnPosterBack">BACK</button>
@@ -339,6 +578,16 @@ body.listing #toast,#toast.top{top:calc(72px + var(--safeT));bottom:auto}
       <p class="lede" id="keepLine"></p>
       <button class="btn big go" id="btnKeepMine">KEEP IN MY FOLIO</button>
       <button class="btn" id="btnKeepOwn">THROW MY OWN</button>
+    </div>
+  </div>
+
+  <div class="screen" id="scrReel">
+    <div class="col">
+      <div class="title">The sounds</div>
+      <p class="lede">Every sound the stand makes, one at a time.</p>
+      <div id="reelList"></div>
+      <button class="btn" id="btnReelAll">PLAY THEM ALL</button>
+      <button class="btn ghost" id="btnReelBack">BACK</button>
     </div>
   </div>
 
@@ -531,7 +780,9 @@ var INKS = Object.freeze([
   { id: 'sepia', name: 'Sepia', hex: '#5B3A22' },
   { id: 'oxblood', name: 'Oxblood', hex: '#6B2230' },
   { id: 'verdigris', name: 'Verdigris', hex: '#2E6B5E' },
-  { id: 'indigo', name: 'Indigo', hex: '#2B3A67' }
+  { id: 'indigo', name: 'Indigo', hex: '#2B3A67' },
+  { id: 'violet', name: 'Aniline violet', hex: '#8A3FC0' },
+  { id: 'carmine', name: 'Carmine', hex: '#CF3058' }
 ]);
 function inkHex(id) {
   var i;
@@ -1255,7 +1506,8 @@ function suiteRigs(T) {
   var crossedPaper = RIGS.crossed.axes.filter(function (a) { return a.of === 'paper'; });
   T.assert('the crossed pair moves the paper as well as the pen', crossedPaper.length === 1);
   T.assert('and the paper pulls the other way', crossedPaper[0].sign === -1);
-  T.eq('there are five inks', INKS.length, 5);
+  T.eq('there are seven inks, the first five where they always were', INKS.length, 7);
+  T.eq('indigo is still the fifth', INKS[4].id, 'indigo');
   T.assert('and every one of them has a colour',
     INKS.every(function (k) { return /^#[0-9A-F]{6}$/i.test(k.hex); }));
 }
@@ -1932,7 +2184,7 @@ function suitePurity(T, src) {
 }
 // ---- TEST_EXPORT_END ----
 /* ============================ 16. THE PAGE ============================ */
-var STAMP = '20261208a';
+var STAMP = '20261231r';
 function el(id) { return document.getElementById(id); }
 var V = { cv: null, ctx: null, W: 0, H: 0, dpr: 1, t: 0, ppu: 0.34, ox: 0, oy: 0 };
 /* the throw strip's row (call 60): a 48 px chip with 4 px of air above and below it */
@@ -1958,7 +2210,7 @@ function fitCanvas() {
   var cv = V.cv, r = cv.getBoundingClientRect();
   V.W = Math.max(1, Math.round(r.width));
   V.H = Math.max(1, Math.round(r.height));
-  V.dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  V.dpr = Math.min(GUARD.lvl > 2 ? 1 : 2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(V.W * V.dpr);
   cv.height = Math.round(V.H * V.dpr);
   /* ⛔ canvas.width CLEARS the context, so the transform is set after it */
@@ -1972,60 +2224,92 @@ function fitCanvas() {
      48 px chips pinned to the right edge, so a sheet centred in the full width
      runs UNDER it and the right hand third of every drawing was covered by the
      colours. The sheet is centred in what is LEFT after the rail. */
-  var pad = 14, top = 96, bottom = 152, rail = 58;
-  /* ⛔ ON A TALL PHONE THE RAIL LIES DOWN. The sheet is 1000 by 1250, so on a 412 by 915
-     screen the WIDTH binds: the drawing came out 322 by 400 with two hundred and eighty
-     pixels of dead ground under it and a column of colours eating the right edge. With
-     the rail as a row beneath the sheet the full width is the sheet's, which is a fifth
-     more drawing on the phone Stephen carries, and the ground it leaves is the row.
-     Under 800 tall the column stays: a short phone has no height to spend. */
-  var tall = V.H >= 800;
-  if (tall) { rail = 0; bottom = 152 + 62; }
-  var boxW = V.W - pad * 2 - rail, boxH = V.H - top - bottom;
-  V.ppu = Math.min(boxW / CONFIG.SHEET_W, boxH / CONFIG.SHEET_H);
-  V.ox = pad + boxW / 2;
-  /* ⛔ and the sheet is CENTRED in the band, not hung from the top of it. On a
-     412 by 915 phone the width binds, so hanging it from the top left three
-     hundred pixels of empty floor between the paper and the buttons and the
-     composition fell apart on exactly the phone Stephen carries. */
-  V.oy = top + boxH / 2;
-  /* ⛔ AND THE THROW STRIP HAS ITS ROW (call 60, 2026-09-15). A row of 48 px chips sits under the
-     paper with 4 px of air either side, above the actions (their top is 120 px up) or, on a tall
-     phone, above the lying rail (180 px up). Centred, 320 by 568 left 46 px there against the 56
-     the row needs; the paper moves up into the slack above it first and shrinks only when that is
-     not enough, so the drawing keeps its size on every phone measured (46, 57, 61, 72, 77, 97 px). */
-  /* ⛔ the floor is the actions' MEASURED top with a drawn sheet's four buttons up, not the 120 px
-     the #act comment counts: KEEP is a 56 px button and at 320 TEAR OFF wraps, so the block is taller
-     than two rows of 48, and the first strip row sat on UNDO and TEAR OFF at 320 (layout gate) */
-  var floor = V.H - Math.max(tall ? 180 : 0, actReserve()), need = STRIP_CHIP + STRIP_GAP * 2;
-  var short = V.oy + CONFIG.SHEET_H * V.ppu / 2 + need - floor;
-  /* ⛔ AND THE RIG STILL HANGS CLEAR OF THE CHROME. The pivot hangs RIG_DROP px above the paper's
-     top, so the paper's top may not rise past the chrome's MEASURED foot plus that drop plus the
-     pivot's own 8 px; at 320 the rig chip's label wraps and the chrome ends near 66, below the flat
-     96 px band that looked safe. */
-  var hang = Math.max(top, chromeBottom() + RIG_DROP + 8);
-  if (short > 0 && boxH > need * 2) {
-    var up = Math.min(short, Math.max(0, V.oy - CONFIG.SHEET_H * V.ppu / 2 - hang));
-    V.oy -= up; short -= up;
-    if (short > 0) {
-      /* ⛔ SHRINK INTO THE ROOM, never climb out of the top band. The first build shrank the BOX
-         height, but at 320 the width binds, so the paper kept its size and was pulled up to 82 px,
-         past the band the chrome and the rig's pivot live in: the pivot and the top of the arm sat
-         under HIDE RIG (seen in the b2-strip-320 shot, 2026-09-15). The paper now fits the room
-         between that band and the strip's row, hung from the band. */
-      var room = floor - need - hang;
-      V.ppu = Math.min(boxW / CONFIG.SHEET_W, room / CONFIG.SHEET_H);
-      V.oy = hang + CONFIG.SHEET_H * V.ppu / 2;
-    }
+  /* THE STAND'S LAYOUT (27 Dec). Upright: the hall along the top, the pillar over the sheet, the sheet on its
+     board, the throw strip, the rack of bottles, the plates on the near rail. Sideways is its own composition:
+     the sheet fills the height on the left, and every control sits in the one tray the bake put on the right.
+     The classes on the body are set from the same numbers the canvas uses, so the page and the picture agree. */
+  var wide = V.W > V.H, tall = !wide && V.H >= 800;
+  document.body.classList.toggle('wide', wide);
+  document.body.classList.toggle('tall', tall);
+  var bw = wide ? BAKE.side.w : BAKE.up.w, bh = wide ? BAKE.side.h : BAKE.up.h, s = Math.max(V.W / bw, V.H / bh);
+  STAND.bg = { s: s, x: wide ? V.W - bw * s : (V.W - bw * s) / 2, y: wide ? (V.H - bh * s) / 2 : V.H - bh * s, w: bw * s, h: bh * s };
+  var wrap = el('wrap'), rail = el('inkRail'), u;
+  if (wide) {
+    var T = BAKE.side.tray, tx0 = STAND.bg.x + T.x0 * s, tx1 = STAND.bg.x + T.x1 * s, ty0 = STAND.bg.y + T.y0 * s;
+    /* (28 Dec) THE SHEET IS THE MIDDLE OF THE SCREEN. The tray on the right is narrow and holds four rows (the plates
+       along its top, the card, the throws' tiles, two plates at its foot); what height is left is shared between them.
+       The bottles stand on the cloth at the sheet's left as they do upright: four and three where there is room, two
+       abreast up the edge on a short phone. The pillar stands above them, hard by the board. */
+    var trayH = (T.y1 - T.y0) * s - 16, cardH = Math.max(52, Math.min(104, trayH - 144 - 30));
+    /* even gaps round the card as it mostly is, two lines; the tallest card (a verdict) still keeps 8 px clear */
+    var free = trayH - 144, card2 = Math.min(cardH, Math.max(56, 6 * (8 + cardH / 2 - free / 3)));
+    var tg = Math.round(Math.max(6, (free - card2) / 3)), ty = Math.round(ty0 + 8);
+    STAND.tray = { x: Math.round(tx0 + 10), y: ty, w: Math.round(tx1 - tx0 - 20), g: tg, yc: Math.round(ty + 48 + tg + card2 / 2), ys: Math.round(ty + 48 + card2 + 2 * tg), ya: Math.round(ty + 96 + card2 + 3 * tg) };
+    wrap.style.setProperty('--tg', STAND.tray.g + 'px');
+    wrap.style.setProperty('--tl', STAND.tray.x + 'px');
+    wrap.style.setProperty('--tt', STAND.tray.y + 'px');
+    wrap.style.setProperty('--tw', STAND.tray.w + 'px');
+    wrap.style.setProperty('--tyc', STAND.tray.yc + 'px');
+    wrap.style.setProperty('--tys', STAND.tray.ys + 'px');
+    wrap.style.setProperty('--tya', STAND.tray.ya + 'px');
+    rail.style.bottom = ''; rail.style.gap = ''; rail.style.top = '';
+    var topY = STAND.bg.y + BAKE.side.hall * s + 2, availH = V.H - topY - 3;
+    var paperH = availH / BAKE.boardH, paperW = paperH * 0.8, boardW = paperW * BAKE.boardW;
+    /* never less at the left than the rack two abreast and the pillar beside it */
+    var room = tx0 - 6 - 174;
+    if (boardW > room) { paperW *= room / boardW; boardW = room; }
+    V.ppu = Math.max(0.05, paperW / CONFIG.SHEET_W);
+    V.ox = tx0 - 6 - boardW / 2;
+    V.oy = topY + availH / 2;
+    u = CONFIG.SHEET_W * V.ppu / 7.6;
+    STAND.ps = 1;
+    var leftW = V.ox - boardW / 2, two = leftW < 266;
+    document.body.classList.toggle('rack2', two);
+    STAND.pil = { x: V.ox - boardW / 2 - 1.05 * u, y: V.oy - (two ? 1.2 : 1.55) * u };
+    /* the medal lies at the end of the rack's lower row, under the pillar (out on the bare cloth it read as a stray
+       thing); a cloth too narrow for that keeps it beside the pillar */
+    STAND.medal = two ? { x: STAND.pil.x - 0.2 * u, y: V.H - 1.5 * u }
+      : leftW >= 290 ? { x: leftW - 1.2 * u, y: V.H - 58 } : { x: Math.max(1.15 * u, STAND.pil.x - 3.4 * u), y: V.oy - 1.7 * u };
+  } else {
+    STAND.tray = null;
+    var act = actReserve(), need = STRIP_CHIP + STRIP_GAP * 2;
+    var gap = Math.max(4, Math.min(8, Math.floor((V.W - 10 - 7 * 48) / 6)));
+    var rows = tall ? (V.W - 10 >= 7 * 48 + 6 * 4 ? 1 : 2) : 0;
+    var hall = STAND.bg.y + BAKE.up.hall * s;
+    var top = Math.max(chromeBottom() + (tall ? 74 : 72), hall + (tall ? 66 : 44));
+    var bottom = act + need + (rows ? 40 + rows * 80 : 8) + 12;
+    var padL = Math.max(18, V.W * 0.062), padR = rows ? padL : 64;
+    var boxW = V.W - padL - padR, boxH = V.H - top - bottom;
+    V.ppu = Math.max(0.05, Math.min(boxW / CONFIG.SHEET_W, boxH / CONFIG.SHEET_H));
+    V.ox = padL + boxW / 2;
+    /* a short phone keeps its spare room above the sheet, where the pillar and the card stand */
+    V.oy = rows ? top + boxH / 2 : top + boxH - CONFIG.SHEET_H * V.ppu / 2;
+    rail.style.bottom = rows ? (act + 12) + 'px' : '';
+    /* a short phone stands the rack up the right edge: 8 px between bottles wherever the room is there */
+    if (!rows) gap = Math.max(4, Math.min(8, Math.floor((V.H - act - 8 - chromeBottom() - 8 - 7 * 48) / 6)));
+    rail.style.gap = gap + 'px';
+    rail.style.top = rows ? '' : (chromeBottom() + 8) + 'px';
+    wrap.style.setProperty('--hintTop', (chromeBottom() + 8) + 'px');
+    u = CONFIG.SHEET_W * V.ppu / 7.6;
+    STAND.ps = 1;
+    STAND.pil = { x: V.ox, y: V.oy - CONFIG.SHEET_H * V.ppu / 2 - 0.98 * u };
+    /* the pillar never stands behind the top plates: a short phone gets a shorter pillar */
+    var hd = pillarTop(), lim = chromeBottom() + 14;
+    if (hd.y < lim) STAND.ps = clamp((STAND.pil.y - lim) / Math.max(1, STAND.pil.y - hd.y), 0.42, 1);
+    /* the exhibit card: right of the pillar on a tall phone, left of it on a short one */
+    STAND.card = tall ? { l: V.ox + 20, r: 8 } : { l: 8, r: V.W - V.ox + 20 };
+    wrap.style.setProperty('--hintL', Math.round(STAND.card.l) + 'px');
+    wrap.style.setProperty('--hintR', Math.round(STAND.card.r) + 'px');
   }
   placeStrip();
+  rackMeasure();
 }
 /* how far up the action block reaches with a drawn sheet's four buttons showing (UNDO, TEAR OFF,
    SHARE, KEEP), read off the page with the others hidden and every hidden flag put back as it was.
    Synchronous, so nothing is painted in between; never under the 120 the block was drawn for. */
 function actReserve() {
   var act = el('act'), ids = ['btnUndo', 'btnTear', 'btnShare', 'btnKeep', 'btnFinish', 'btnRemove', 'btnPickDone'];
-  var up = { btnUndo: 1, btnTear: 1, btnShare: 1, btnKeep: 1 }, was = [], i, h;
+  var up = { btnTear: 1, btnKeep: 1 }, was = [], i, h;
   if (!act) return 120;
   for (i = 0; i < ids.length; i++) { was.push(el(ids[i]).hidden); el(ids[i]).hidden = !up[ids[i]]; }
   h = V.H - act.getBoundingClientRect().top;
@@ -2046,41 +2330,102 @@ function chromeBottom() {
 function placeStrip() {
   var s = el('strip');
   if (!s) return;
-  var w = CONFIG.SHEET_W * V.ppu, foot = V.oy + CONFIG.SHEET_H * V.ppu / 2;
-  s.style.left = Math.round(V.ox - w / 2) + 'px';
-  s.style.width = Math.round(w) + 'px';
-  s.style.top = Math.round(foot + STRIP_GAP) + 'px';
+  var w = CONFIG.SHEET_W * V.ppu, foot = V.oy + CONFIG.SHEET_H * V.ppu / 2, edge = 0.36 * w / 7.6;
+  var sh = el('shelf'), nr = el('near'), T = STAND.tray;
+  if (T) {
+    /* sideways: the strip has its row in the tray, and the verdict is the exhibit card */
+    s.style.left = T.x + 'px'; s.style.width = T.w + 'px'; s.style.top = T.ys + 'px';
+    nr.style.left = T.x + 'px'; nr.style.width = 'auto'; nr.style.maxWidth = T.w + 'px'; nr.style.top = T.yc + 'px'; nr.style.bottom = 'auto';
+  } else {
+    s.style.left = Math.round(V.ox - w / 2) + 'px';
+    s.style.width = Math.round(w) + 'px';
+    s.style.top = Math.round(foot + edge + STRIP_GAP + 2) + 'px';
+    /* the verdict is written on the exhibit card, never on the sheet */
+    var cd = STAND.card || { l: V.ox + 20, r: 8 };
+    nr.style.left = Math.round(cd.l) + 'px';
+    nr.style.width = Math.round(V.W - cd.l - cd.r) + 'px'; nr.style.maxWidth = '';
+    nr.style.top = (chromeBottom() + 8) + 'px';
+    nr.style.bottom = 'auto';
+  }
   s.style.height = STRIP_CHIP + 'px';
-  var sh = el('shelf'), nr = el('near');
   sh.style.left = s.style.left; sh.style.width = s.style.width; sh.style.top = s.style.top; sh.style.height = s.style.height;
-  nr.style.left = Math.round(V.ox - w / 2 + 10) + 'px';
-  nr.style.width = Math.round(w - 20) + 'px';
-  nr.style.bottom = Math.round(V.H - foot + 10) + 'px';
+  /* the UNDO tag stands at the end of the throws' row, and the throws stop 8 px short of it */
+  var ub = el('btnUndo'), sl = parseFloat(s.style.left), sw0 = parseFloat(s.style.width);
+  ub.style.left = Math.round(sl + sw0 - 64) + 'px'; ub.style.top = s.style.top;
+  s.style.width = Math.round(sw0 - 72) + 'px';
 }
 function sx(u) { return V.ox + u * V.ppu; }
 function sy(u) { return V.oy + u * V.ppu; }
 function frame(ts) {
   RAF = 0;
   if (document.hidden) return;
-  var dt = LAST ? Math.min(120, ts - LAST) : 16;
+  var raw = LAST ? ts - LAST : 16, dt = Math.min(120, raw);
+  guardTick(raw);
   LAST = ts; V.t = ts; V.dt = dt; FRAMES++;
+  if (SETTINGS.ft) ftTick(dt);
   step(dt);
   drawScene(V.ctx);
   syncActions();
   RAF = requestAnimationFrame(frame);
 }
+/* THE GUARD (28 Dec). The pen must keep moving on any phone. While it draws, frames that come late are counted, and when
+   they keep coming late the things round the line are put away, one step at a time:
+     1  the table, its lights, the roof's shade and the visitors become one kept picture; the wet line loses its shine
+     2  the wet line goes, and the arm throws only its narrow shade
+     3  (only when frames still take a quarter of a second) the canvas is drawn at one pixel to a point
+   The figure itself is never touched: it is the throw list. A step taken stays taken until the page is opened again. */
+var GUARD = { lvl: 0, pts: 0, hold: false };
+function guardTick(raw) {
+  if (GUARD.hold || GUARD.lvl > 2 || !G.drawing || G.screen !== 'sheet') { GUARD.pts = 0; return; }
+  GUARD.pts = Math.max(0, GUARD.pts + (raw > 900 ? 6 : raw > 250 ? 3 : raw > 45 && GUARD.lvl < 2 ? 1 : -0.5));
+  if (GUARD.pts < 6) return;
+  GUARD.pts = 0; GUARD.lvl++;
+  if (GUARD.lvl === 3) { fitCanvas(); redrawAll(G.sheet); if (G.pick != null) buildHighlight(); }
+}
+/* THE FRAME TIME (27 Dec): the mean and the worst of the last sixty frames, in milliseconds, for a phone to show.
+   It is off until it is asked for in the catalogue, and the box never reads it. */
+var FT = { n: 0, sum: 0, worst: 0 };
+function ftTick(dt) {
+  FT.n++; FT.sum += dt; if (dt > FT.worst) FT.worst = dt;
+  if (FT.n >= 60) {
+    el('ft').textContent = (FT.sum / FT.n).toFixed(1) + ' ms, worst ' + FT.worst.toFixed(0);
+    FT.n = 0; FT.sum = 0; FT.worst = 0;
+  }
+}
+function ftSync() {
+  el('ft').hidden = !SETTINGS.ft;
+  if (SETTINGS.ft && !el('ft').textContent) el('ft').textContent = 'frame time';
+  el('btnFt').textContent = SETTINGS.ft ? 'FRAME TIME ON' : 'FRAME TIME OFF';
+}
 function syncActions() {
   var sh = G.sheet, n = sh ? sh.throws.length : 0;
+  /* the maker's plate stands on the rail while the sheet is clean and nothing else wants that place */
+  var mk = el('maker'), mkOff = !!(n || G.drawing || LOOK_CLASSIC || (V.H < 800 && V.W <= V.H));
+  if (mk.hidden !== mkOff) mk.hidden = mkOff;
+  /* sideways, with no shapes laid out under it, the maker's plate takes the tiles' row as well */
+  mk.classList.toggle('two', el('shelf').hidden && el('strip').hidden);
   /* ⛔ a pick lives only as long as the throw it names is still that throw on the sheet screen, with
      the pen still (call 60): a new throw, a torn or opened sheet, a rig switch or another screen drops it */
   if (G.pick != null && (G.drawing || G.screen !== 'sheet' || !sh || sh.throws[G.pick] !== G.pickThr)) dropPick();
   var picking = G.pick != null;
-  el('btnFinish').hidden = !G.drawing;
-  el('btnKeep').hidden = !n || G.drawing || picking;
+  /* TWO PLATES AT MOST, IN ONE ROW ON THE RAIL (28 Dec). A plate that cannot be pressed is not there. What each
+     state shows, left then right:  pen swinging: FINISH, TEAR OFF  |  swinging and matched: KEEP, NEXT SHAPE  |
+     swinging and missed: FINISH, AGAIN  |  still: TEAR OFF, KEEP (or KEEP with the card's AGAIN or NEXT SHAPE)  |
+     kept: TEAR OFF, SHARE (or SHARE, NEXT SHAPE).  One throw is taken back by its tile under the sheet. */
+  var keptNow = !!(sh && KEPT.ref === sh && KEPT.throws === n && n);
+  /* the card's one tap, as a plate under the thumb: AGAIN after a miss, NEXT SHAPE after a match */
+  var go = !!(OL.o && OL.said && OL.m && !picking && el('near').classList.contains('on') && (!OL.won || OL.next));
+  var wonNow = !!(OL.o && OL.said && OL.won);
+  el('btnGo').hidden = !go;
+  if (go) { var goWord = OL.won ? 'NEXT SHAPE' : 'AGAIN'; if (el('btnGo').textContent !== goWord) el('btnGo').textContent = goWord; }
+  el('btnFinish').hidden = !G.drawing || wonNow || picking;
+  /* the card of a matched shape names KEEP, so KEEP is there to press while the pen still swings */
+  el('btnKeep').hidden = !n || (G.drawing && !wonNow) || picking || keptNow;
   el('btnKeep').classList.toggle('nudge', TEACH.keepGlow && !el('btnKeep').hidden);
-  el('btnTear').hidden = !n || picking;
-  el('btnUndo').hidden = !n || G.drawing || picking;
-  el('btnShare').hidden = !n || G.drawing || picking;
+  if (el('btnKeep').textContent !== 'KEEP') { el('btnKeep').textContent = 'KEEP'; el('btnKeep').classList.remove('kept'); }
+  el('btnTear').hidden = !n || picking || go || (G.drawing && wonNow);
+  el('btnUndo').hidden = !n || G.drawing || picking || el('strip').hidden || el('strip').style.visibility === 'hidden';
+  el('btnShare').hidden = !keptNow || G.drawing || picking;
   el('btnRemove').hidden = !picking;
   el('btnPickDone').hidden = !picking;
   if (!picking && el('btnRemove').textContent !== 'REMOVE') el('btnRemove').textContent = 'REMOVE';
@@ -2089,6 +2434,8 @@ function syncActions() {
   if (hint.stay && (n || G.drawing)) { hint.stay = false; el('hint').classList.remove('on'); }
   renderStrip();
   olSync();
+  /* last: the card yields to the verdict and takes its place back the moment the verdict goes */
+  capSync(n);
 }
 function kick() { if (!RAF && !document.hidden) RAF = requestAnimationFrame(frame); }
 /* ============================ 17. THE SHEET ============================ */
@@ -2148,49 +2495,46 @@ function strokeSpan(sheet, fromT, toT) {
   return total;
 }
 function strokeSpanPen(sheet, fromT, toT, pen) {
-  /* ⛔ A PEN WITH NOTHING THROWN ON IT YET LAYS NO INK. On the Twin the second
-     pen is usually thrown a moment after the first, and in that moment it was
-     drawing a stationary dot in whatever `colourOf(null)` falls back to, which
-     opened a THIRD layer in a colour nobody had chosen. Layers are keyed by
-     colour and there are only so many, so a phantom one is a real cost. */
+  /* ⛔ A PEN WITH NOTHING THROWN ON IT YET LAYS NO INK (inkRun returns nought for it): on the Twin the second pen
+     is usually thrown a moment after the first, and a phantom layer in a colour nobody chose is a real cost. */
+  return inkRun(sheet, fromT, toT, pen, V.ppu * V.dpr, function (hex) { return layerFor(hex).ctx; }, lx, ly, false, 0.55 * V.dpr);
+}
+/* THE ONE LINE (27 Dec). Every place a figure is drawn asks this routine for its strokes: the sheet on the stand,
+   the folio small and large, a drawing opened from a link and the poster. So the law holds in the drawing too.
+   A pen that moves slowly leaves more ink and pools where it turns; one that is whipped across leaves a hair.
+   It is strong enough to read at arm's length: the old line was two thirds of a pixel at its widest on a phone.
+   `pick(hex)` hands back the canvas that ink goes on, or nothing to leave that ink out of this pass. */
+var LINE = { W_MIN: 1.6, W_MAX: 9.5, A_MIN: 0.30, A_MAX: 0.92, DIP_FULL: 11, DIP_RUN: 32, DIP_END: 0.08 };
+function inkRun(sheet, fromT, toT, pen, k, pick, mx, my, pale, minW) {
   if (!throwAt(sheet, toT, pen)) return 0;
-  var tr = traceOf(sheet, toT, fromT, pen), i;
+  var tr = traceOf(sheet, toT, fromT, pen), i, drawn = 0, c;
   if (tr.length < 2) return 0;
-  var drawn = 0;
   for (i = 1; i < tr.length; i++) {
-    var a = tr[i - 1], b = tr[i];
-    var dt = b.t - a.t;
+    var a = tr[i - 1], b = tr[i], dt = b.t - a.t;
     if (dt <= 0) continue;
-    var d = Math.hypot(b.x - a.x, b.y - a.y);
-    var speed = d / dt;
-    /* ⛔ THE FEEL TEST IS ABOUT THIS LINE. Linear in speed and at a flat alpha
-       of nine tenths, every loop came out the same weight and the middle of the
-       drawing, where the pen is slowest and the loops crowd, went solid black.
-       A pen leaves a pale hair when it is whipped across the paper and a dark
-       wet mark where it turns around, and the difference has to be big enough to
-       see at two thirds of a pixel to the unit. Width AND alpha, both on a curve,
-       and the dark end is capped so that crossings build tone instead of
-       saturating. */
+    var speed = Math.hypot(b.x - a.x, b.y - a.y) / dt;
     var f = Math.pow(clamp(1 - speed / CONFIG.V_MAX, 0, 1), 1.8);
-    var thr = throwAt(sheet, b.t, pen);
-    /* the nib scales the whole width band, so a broad nib is the same pen
-       pressed harder rather than a second kind of line */
-    var w = (CONFIG.INK_W_MIN + (CONFIG.INK_W_MAX - CONFIG.INK_W_MIN) * f) * nibScale(thr ? thr.w : 1);
-    var layer = layerFor(colourOf(thr));
-    var c = layer.ctx;
-    var px = V.ppu * V.dpr;
-    var wet = nibInk(thr ? thr.w : 1);
-    c.strokeStyle = layer.col;
-    c.globalAlpha = clamp((0.34 + 0.26 * f) * wet, 0, 0.95);
-    c.lineWidth = Math.max(0.6, w * px);
+    var thr = throwAt(sheet, b.t, pen), nw = thr ? thr.w : 1, hex = colourOf(thr);
+    c = pick(hex);
+    if (!c) continue;
+    /* the nib scales the whole width band, so a broad nib is the same pen pressed harder */
+    var w = (LINE.W_MIN + (LINE.W_MAX - LINE.W_MIN) * f) * nibScale(nw), wet = nibInk(nw);
+    /* one dip of the pen: the line thins and pales as the dip runs out, so a long swing leaves a faint trace
+       in the middle and never a clot. It is read off the throw's own start, so the same list draws the same sheet. */
+    var age = thr ? b.t - thr.t0 : 0;
+    var dip = age < LINE.DIP_FULL ? 1 : Math.max(LINE.DIP_END, 1 - (1 - LINE.DIP_END) * (age - LINE.DIP_FULL) / LINE.DIP_RUN);
+    w *= 0.5 + 0.5 * dip; wet *= dip;
+    c.strokeStyle = pale ? paleInk(hex) : hex;
+    c.globalAlpha = clamp((LINE.A_MIN + (LINE.A_MAX - LINE.A_MIN) * f) * wet, 0, 1);
+    c.lineWidth = Math.max(minW, w * k);
     c.beginPath();
-    c.moveTo(lx(a.x), ly(a.y));
-    c.lineTo(lx(b.x), ly(b.y));
+    c.moveTo(mx(a.x), my(a.y));
+    c.lineTo(mx(b.x), my(b.y));
     c.stroke();
-    /* the wet edge: where the pen dawdles, the ink spreads */
+    /* the pool: where the pen dawdles, the ink spreads */
     if (speed < CONFIG.V_MAX * 0.15) {
       c.globalAlpha = CONFIG.WET_EDGE * wet * clamp(1 - speed / (CONFIG.V_MAX * 0.15), 0, 1);
-      c.lineWidth = Math.max(1, (w + 0.9) * px);
+      c.lineWidth = Math.max(minW + 0.4, (w + 1.4) * k);
       c.stroke();
     }
     c.globalAlpha = 1;
@@ -2259,7 +2603,7 @@ function renderStrip() {
       b.className = 'tchip' + (G.pick === k ? ' on' : '') + ((t.pen | 0) === 1 ? ' p1' : '');
       b.setAttribute('data-i', String(k));
       b.setAttribute('aria-label', 'Throw ' + (k + 1));
-      b.style.background = sh.mode === 'sand' ? '#CDBB8C' : colourOf(t);
+      b.style.setProperty('--ink', sh.mode === 'sand' ? '#8E7A4E' : colourOf(t));
       var num = document.createElement('span');
       num.className = 'n';
       num.textContent = String(k + 1);
@@ -2321,6 +2665,7 @@ function tearOff() {
   G.drawing = false;
   resetLayers();
   soundStop();
+  VIS.away = 900; VIS.lean = 0;
 }
 
 /* ============================ 18. THE RIG, DRAWN ============================ */
@@ -2386,9 +2731,59 @@ function paperCache(w, h) {
   PAPER.cv = cv; PAPER.key = key; PAPER.m = m;
   return cv;
 }
+/* THE SAND TABLE IS A TRAY: a brass rim round a bed of wine baize, lit from the upper right like the rest of the stand,
+   so the rim throws a violet shade onto the bed along its top and right. Drawn once for a size and kept. */
+var TRAY = { cv: null, key: '', m: 0 };
+function trayCache(w, h) {
+  var key = Math.round(w) + 'x' + Math.round(h);
+  if (TRAY.cv && TRAY.key === key) return TRAY.cv;
+  var rw = Math.max(6, Math.round(w * 0.027)), m = rw + 2, cv = document.createElement('canvas');
+  cv.width = Math.ceil(w + 2 * m); cv.height = Math.ceil(h + 2 * m);
+  var c = cv.getContext('2d'), X = m, Y = m, i, g;
+  g = c.createLinearGradient(X, Y, X + w * 0.3, Y + h);
+  g.addColorStop(0, '#431A2B'); g.addColorStop(1, '#5A2739');
+  c.fillStyle = g; c.fillRect(X, Y, w, h);
+  /* the nap of the baize, seeded so it never crawls */
+  var n = Math.min(5200, Math.round(w * h / 60));
+  for (i = 0; i < n; i++) {
+    c.fillStyle = grainAt(i, 7) < 0.5 ? 'rgba(30,8,24,.24)' : 'rgba(214,150,160,.12)';
+    c.fillRect(X + grainAt(i, 5) * w, Y + grainAt(i, 6) * h, 1.3, 1.3);
+  }
+  /* the rim's shade on the bed: deep along the top and the right, where the sun is behind the rim */
+  g = c.createLinearGradient(0, Y, 0, Y + rw * 2.6);
+  g.addColorStop(0, 'rgba(34,30,84,.55)'); g.addColorStop(1, 'rgba(34,30,84,0)');
+  c.fillStyle = g; c.fillRect(X, Y, w, rw * 2.6);
+  g = c.createLinearGradient(X + w, 0, X + w - rw * 2.6, 0);
+  g.addColorStop(0, 'rgba(34,30,84,.55)'); g.addColorStop(1, 'rgba(34,30,84,0)');
+  c.fillStyle = g; c.fillRect(X + w - rw * 2.6, Y, rw * 2.6, h);
+  /* the brass: four mitred sides, each its own light */
+  var side = function (pts, a, b, gx0, gy0, gx1, gy1) {
+    var q = c.createLinearGradient(gx0, gy0, gx1, gy1);
+    q.addColorStop(0, a); q.addColorStop(0.5, b); q.addColorStop(1, a);
+    c.fillStyle = q; c.beginPath(); c.moveTo(pts[0], pts[1]);
+    for (var k = 2; k < pts.length; k += 2) c.lineTo(pts[k], pts[k + 1]);
+    c.closePath(); c.fill();
+  };
+  var x0 = X - rw, y0 = Y - rw, x1 = X + w + rw, y1 = Y + h + rw;
+  side([x0, y0, x1, y0, X + w, Y, X, Y], '#8E6F26', '#D9BC6A', 0, y0, 0, Y);
+  side([x1, y0, x1, y1, X + w, Y + h, X + w, Y], '#A98A38', '#F1DB93', X + w, 0, x1, 0);
+  side([x0, y1, x1, y1, X + w, Y + h, X, Y + h], '#6E5519', '#B4933F', 0, Y + h, 0, y1);
+  side([x0, y0, x0, y1, X, Y + h, X, Y], '#6A5118', '#A8873A', x0, 0, X, 0);
+  c.strokeStyle = 'rgba(60,40,10,.55)'; c.lineWidth = 1;
+  c.strokeRect(X - 0.5, Y - 0.5, w + 1, h + 1);
+  c.strokeStyle = 'rgba(255,244,200,.5)';
+  c.beginPath(); c.moveTo(x0 + 0.5, y0 + 0.5); c.lineTo(x1 - 0.5, y0 + 0.5); c.lineTo(x1 - 0.5, y1 - 0.5); c.stroke();
+  TRAY.cv = cv; TRAY.key = key; TRAY.m = m;
+  return cv;
+}
 function drawPaper(ctx) {
   var w = CONFIG.SHEET_W * V.ppu, h = CONFIG.SHEET_H * V.ppu;
   var x = V.ox - w / 2, y = V.oy - h / 2;
+  if (!LOOK_CLASSIC && G.sheet.mode === 'sand') {
+    var tc = trayCache(w, h), tm = TRAY.m;
+    ctx.drawImage(tc, x - tm, y - tm, w + 2 * tm, h + 2 * tm);
+    return;
+  }
   if (!LOOK_CLASSIC && G.sheet.mode !== 'sand') {
     var pc = paperCache(w, h), pm = PAPER.m;
     ctx.drawImage(pc, x - pm, y - pm, w + 2 * pm, h + 2 * pm);
@@ -2542,8 +2937,8 @@ function drawOneRig(ctx, penIdx) {
     ctx.stroke();
   }
 }
-function drawScene(ctx) {
-  ctx.fillStyle = '#151A22';
+function drawSceneClassic(ctx) {
+  ctx.fillStyle = LOOK_CLASSIC ? '#151A22' : '#1E6470';
   ctx.fillRect(0, 0, V.W, V.H);
   drawPaper(ctx);
   if (OL.o) drawOutline(ctx);
@@ -2555,9 +2950,427 @@ function drawScene(ctx) {
   if (G.sheet.mode === 'sand') drawLiveSand(ctx);
   /* call 60: a picked throw is lit over a veil on the rest of the drawing */
   if (HL) ctx.drawImage(HL.cv, x, y, CONFIG.SHEET_W * V.ppu, CONFIG.SHEET_H * V.ppu);
-  else if (OL.o && OL.m) drawFollowed(ctx);
+  else if (OL.o && (OL.ms[0] || OL.ms[1])) drawFollowed(ctx);
   drawRig(ctx);
   if (TEACH.on) drawTeach(ctx, V.dt || 16);
+}
+
+/* ============================ 18B. THE STAND (27 Dec 2026) ============================
+   The game became a place: an instrument maker's stand in a glass hall on a bright afternoon, seen from where the
+   visitor stands. Everything solid is a picture baked once (the cloth and the hall, the board and its sheet, the
+   pillar, the ring with its glass pen, the bottles, the plates); the page only lays them down and adds what moves:
+   the arm, the shadows, the wet line. One eye for all of it: the picture plane is parallel to the table, so the
+   sheet stays square and a pull maps as it always did, and anything that stands up leans up the screen.
+   ⛔ NOTHING LIES ON THE DRAWING. The thumb holds an open ring; the line is born inside it.
+   ?look=classic is the old sheet and rod, kept whole. */
+var BAKE = {
+  up: { w: 1080, h: 1920, hall: 262 },
+  side: { w: 1920, h: 864, hall: 62, tray: { x0: 1295, x1: 1905, y0: 87, y1: 847 } },
+  boardW: 1.092, boardH: 1.0737,
+  /* where the sheet lies inside the board's picture, and where each thing's foot and head are, in picture px */
+  paper: { x: 126.9, y: 34.3, w: 766.3, h: 957.8 }, board: { w: 970, h: 1135 },
+  pillar: { w: 680, h: 765, bx: 590, by: 365, tx: 600.7, ty: 87.1, z: 3.1, s: 0.85 },
+  ring: { w: 124, h: 180, tipx: 62, tipy: 119.2, colx: 62, coly: 63.9 }
+};
+/* the eye stands D units below the sheet's middle and H above the table; a shadow runs SX, SY units along the
+   table for every unit of height (the sun is low in the upper right). A unit is a seventh of the sheet's width. */
+var CAM = { H: 32, D: 20.3, SX: -1.275, SY: 1.07 };
+var STAND = { ok: false, n: 0, im: {}, bg: { s: 1, x: 0, y: 0, w: 1, h: 1 }, pil: { x: 0, y: 0 }, rack: [], tray: null };
+var STAND_SRC = { up: 'stand-up-a3.webp', side: 'stand-side-a5.webp', board: 'stand-board-a1.webp',
+  pillar: 'stand-pillar-a1.webp', ring: 'stand-ring-a1.webp', paper: 'stand-paper-a1.webp', medal: 'stand-medal-a3.webp' };
+var RINGV = [{ ox: 0, oy: 0, lift: 0, lx: null, ly: null }, { ox: 0, oy: 0, lift: 0, lx: null, ly: null }];
+function standLoad() {
+  var k, want = 0;
+  if (LOOK_CLASSIC) return;
+  for (k in STAND_SRC) (function (k) {
+    want++;
+    var im = new Image();
+    im.onload = function () { STAND.im[k] = im; if (++STAND.n === want) { STAND.ok = true; kick(); } };
+    im.src = STAND_SRC[k];
+  })(k);
+}
+function standK() { return CONFIG.SHEET_W * V.ppu / BAKE.paper.w; }
+function standUnit() { return CONFIG.SHEET_W * V.ppu / 7.6; }
+/* a point on the table raised z units: where the eye sees it */
+function lift3(x, y, z) {
+  var u = standUnit(), gx = V.ox, gy = V.oy + CAM.D * u, k = CAM.H / (CAM.H - z);
+  return { x: gx + (x - gx) * k, y: gy + (y - gy) * k };
+}
+function brightInk(hex, a) {
+  var n = parseInt(String(hex).slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  var m = Math.max(r, g, b, 1), k = Math.min(3.4, 235 / m);
+  return 'rgba(' + Math.round(Math.min(255, r * k)) + ',' + Math.round(Math.min(255, g * k)) + ',' + Math.round(Math.min(255, b * k)) + ',' + a + ')';
+}
+/* where the bottles stand, read off the page, so their shadows and their light lie under them */
+function rackMeasure() {
+  var host = el('inkRail'), chips, i, r;
+  STAND.rack = [];
+  if (!host) return;
+  chips = host.querySelectorAll('.chip');
+  for (i = 0; i < chips.length; i++) {
+    r = chips[i].getBoundingClientRect();
+    if (!r.width) continue;
+    STAND.rack.push({ x: r.left + r.width / 2, y: r.bottom - r.height * 0.16, h: r.height, hex: INKS[i] ? INKS[i].hex : '#FFFFFF' });
+  }
+}
+/* each bottle's long shadow, and inside it the patch of its own colour the sun throws through the glass */
+function drawRack(ctx) {
+  var i, b, len, ang = Math.atan2(CAM.SY, CAM.SX), g, light;
+  ctx.save();
+  for (light = 0; light < 2; light++) {
+    if (light) ctx.globalCompositeOperation = 'screen';
+    for (i = 0; i < STAND.rack.length; i++) {
+      b = STAND.rack[i]; len = Math.max(b.h, 64) * 1.35;
+      ctx.save();
+      ctx.translate(b.x, b.y); ctx.rotate(ang);
+      if (!light) {
+        g = ctx.createLinearGradient(0, 0, len, 0);
+        g.addColorStop(0, 'rgba(6,34,46,.5)'); g.addColorStop(0.6, 'rgba(6,34,46,.3)'); g.addColorStop(1, 'rgba(6,34,46,0)');
+      } else {
+        g = ctx.createRadialGradient(len * 0.4, 0, 0, len * 0.4, 0, len * 0.3);
+        g.addColorStop(0, brightInk(b.hex, 0.5)); g.addColorStop(0.5, brightInk(b.hex, 0.22)); g.addColorStop(1, brightInk(b.hex, 0));
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      if (light) ctx.ellipse(len * 0.4, 0, len * 0.34, b.h * 0.15, 0, 0, 6.2832); else ctx.ellipse(len / 2, 0, len / 2, b.h * 0.2, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+/* everything under the sheet that does not move */
+function drawTable(ctx, wide, x, y, K) {
+  var B = STAND.bg;
+  ctx.drawImage(wide ? STAND.im.side : STAND.im.up, B.x, B.y, B.w, B.h);
+  drawMedalRest(ctx);
+  drawRack(ctx);
+  ctx.drawImage(STAND.im.board, x - BAKE.paper.x * K, y - BAKE.paper.y * K, BAKE.board.w * K, BAKE.board.h * K);
+}
+/* the guard's kept picture of the table, the roof's shade and the visitors where they stand. Shade is multiplied, so
+   laid down before the ink or after it, it comes to the same colour. Made again only when the layout changes. */
+var STILL = { cv: null, key: '' };
+function stillTable(wide, x, y, K) {
+  var B = STAND.bg, i, key = [V.W, V.H, V.dpr, x, y, K, B.x, B.y, B.w].join(), c;
+  for (i = 0; i < STAND.rack.length; i++) key += '|' + STAND.rack[i].x + ',' + STAND.rack[i].y;
+  if (STILL.key === key) return STILL.cv;
+  if (!STILL.cv) STILL.cv = document.createElement('canvas');
+  STILL.cv.width = V.cv.width; STILL.cv.height = V.cv.height; STILL.key = key;
+  c = STILL.cv.getContext('2d');
+  c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  drawTable(c, wide, x, y, K);
+  drawBars(c);
+  drawVisitors(c, 0);
+  return STILL.cv;
+}
+/* THE RING HAS WEIGHT. What a throw is made of (the pen's place, the last sixty milliseconds of the thumb) is
+   untouched: only the picture of the ring trails the thumb a little while it is held, and catches up. While the
+   pen draws there is no trail at all, because the line is born exactly at the pen. */
+function ringStep(dt) {
+  var i, p, rv, held, d, m;
+  for (i = 0; i < 2; i++) {
+    rv = RINGV[i]; p = penPos(i); held = G.grabbed && G.grabPen === i;
+    if (rv.lx === null) { rv.lx = p.x; rv.ly = p.y; }
+    if (held && !REDUCED) { rv.ox -= (p.x - rv.lx) * V.ppu * 0.55; rv.oy -= (p.y - rv.ly) * V.ppu * 0.55; }
+    d = Math.exp(-dt / (held ? 60 : 26));
+    rv.ox *= d; rv.oy *= d;
+    m = Math.hypot(rv.ox, rv.oy);
+    if (m > 26) { rv.ox *= 26 / m; rv.oy *= 26 / m; }
+    rv.lift += ((held ? 1 : 0) - rv.lift) * (1 - Math.exp(-dt / 70));
+    rv.lx = p.x; rv.ly = p.y;
+  }
+}
+function pillarTop() {
+  var P = BAKE.pillar, ps = standK() * P.s * (STAND.ps || 1);
+  return { x: STAND.pil.x + (P.tx - P.bx) * ps, y: STAND.pil.y + (P.ty - P.by) * ps };
+}
+function drawPillar(ctx) {
+  var P = BAKE.pillar, ps = standK() * P.s * (STAND.ps || 1);
+  ctx.drawImage(STAND.im.pillar, STAND.pil.x - P.bx * ps, STAND.pil.y - P.by * ps, P.w * ps, P.h * ps);
+}
+/* one pen's arm, ring and glass pen, with the shadows they throw: shade is blue violet on paper, never grey */
+function drawArmRing(ctx, i) {
+  var K = standK(), u = standUnit(), rv = RINGV[i], p = penPos(i), R = BAKE.ring, P = BAKE.pillar;
+  var gx = sx(p.x) + rv.ox, gy = sy(p.y) + rv.oy;
+  /* the first lesson shows this ring pulled and let go (drawTeach); the pen has not moved */
+  if (!i && TEACH.demo && !G.grabbed && !G.drawing) { gx = TEACH.demo.x; gy = TEACH.demo.y; }
+  var zl = rv.lift * 0.45, hT = P.z * P.s * (STAND.ps || 1);
+  var top = pillarTop(), tip = lift3(gx, gy, zl);
+  var col = { x: tip.x + (R.colx - R.tipx) * K, y: tip.y + (R.coly - R.tipy) * K };
+  var s0 = { x: STAND.pil.x + CAM.SX * hT * u, y: STAND.pil.y + CAM.SY * hT * u };
+  var s1 = { x: gx + CAM.SX * (0.86 + zl) * u, y: gy + CAM.SY * (0.86 + zl) * u };
+  var rs = { x: gx + CAM.SX * (0.24 + zl) * u, y: gy + CAM.SY * (0.24 + zl) * u };
+  /* a bend in the arm while the ring trails, and at the knuckle of the Double Link */
+  var mx = (top.x + col.x) / 2 - rv.ox * 2.4, my = (top.y + col.y) / 2 - rv.oy * 2.4;
+  var rigNow = RIGS[G.sheet.rig] || RIGS.single, held = G.grabbed && G.grabPen === i, knuckle = false;
+  if (rigNow.numeric && G.sheet.throws.length && !held) {
+    var k1 = doubleLink1At(G.sheet, G.t, CONFIG.DOUBLE_LINK2);
+    mx = (top.x + col.x) / 2 + (sx(k1.x) - gx) * 0.8; knuckle = true;
+  }
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.globalCompositeOperation = 'multiply';
+  /* a slim rod far above the paper throws a soft shade, not a ruled line: a wide faint stroke under a narrow one */
+  var pass, sw = [[0.15, 0.11], [0.055, 0.17]];
+  for (pass = GUARD.lvl > 1 ? 1 : 0; pass < 2; pass++) {
+    ctx.strokeStyle = 'rgba(74,79,142,' + sw[pass][1] + ')';
+    ctx.lineWidth = Math.max(pass ? 1.8 : 4.6, sw[pass][0] * u);
+    ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.quadraticCurveTo((s0.x + s1.x) / 2 - rv.ox * 2.4, (s0.y + s1.y) / 2 - rv.oy * 2.4, s1.x, s1.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx + CAM.SX * zl * u, gy + CAM.SY * zl * u); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(74,79,142,' + (0.32 - 0.14 * rv.lift).toFixed(3) + ')';
+  ctx.lineWidth = (0.1 + 0.06 * rv.lift) * u;
+  ctx.beginPath(); ctx.arc(rs.x, rs.y, 0.42 * u, 0, 6.2832); ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+  /* the glass pen holds the ink this pen was last thrown in, or the one the next throw will lay */
+  var lastThr = throwAt(G.sheet, G.t, i);
+  var penHex = G.drawing && lastThr ? colourOf(lastThr) : currentHex();
+  var nibW = nibScale(lastThr && G.drawing ? lastThr.w : G.nib);
+  ctx.strokeStyle = penHex; ctx.globalAlpha = 0.8;
+  ctx.lineWidth = Math.max(1.4, 0.035 * u);
+  ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(col.x, col.y + 0.12 * u); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.drawImage(STAND.im.ring, tip.x - R.tipx * K, tip.y - R.tipy * K, R.w * K, R.h * K);
+  if (rv.lift < 0.5) { ctx.fillStyle = penHex; ctx.beginPath(); ctx.arc(tip.x, tip.y, 1.1 + 0.9 * nibW, 0, 6.2832); ctx.fill(); }
+  function arm() { ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.quadraticCurveTo(mx, my, col.x, col.y); }
+  ctx.strokeStyle = '#5E4517'; ctx.lineWidth = Math.max(2.8, 0.08 * u); arm(); ctx.stroke();
+  ctx.strokeStyle = '#C9A24A'; ctx.lineWidth = Math.max(1.7, 0.05 * u); arm(); ctx.stroke();
+  ctx.translate(0.7, -0.7);
+  ctx.strokeStyle = 'rgba(255,241,190,.92)'; ctx.lineWidth = Math.max(0.7, 0.016 * u); arm(); ctx.stroke();
+  ctx.translate(-0.7, 0.7);
+  var dots = [[col.x, col.y, 0.07]];
+  if (knuckle) dots.push([(top.x + 2 * mx + col.x) / 4, (top.y + 2 * my + col.y) / 4, 0.09]);
+  for (var q = 0; q < dots.length; q++) {
+    ctx.fillStyle = '#5E4517'; ctx.beginPath(); ctx.arc(dots[q][0], dots[q][1], Math.max(2.6, dots[q][2] * u), 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#D9B65C'; ctx.beginPath(); ctx.arc(dots[q][0], dots[q][1], Math.max(1.8, dots[q][2] * u * 0.72), 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,241,190,.95)'; ctx.beginPath(); ctx.arc(dots[q][0] + 0.8, dots[q][1] - 0.8, Math.max(0.7, dots[q][2] * u * 0.25), 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+/* THE LINE IS WET BEHIND THE PEN. For a second and a half the newest ink stands proud: darker where it pools,
+   with the sun on its upper right edge. Then it dries flat into the sheet. Nothing is kept: it is drawn fresh
+   from the throw list each frame, the newest stretch only.
+   ⛔ A FEW WHOLE STROKES AND NO SWITCH OF THE MIXING (28 Dec). It was one short stroke a piece, up to 320 of them, and
+   each switched the canvas to multiply and back: on a phone's graphics chip every switch can cost a copy of the whole
+   picture, and it began the moment the ring was let go. Now each stroke is one path that ends at the pen, and each is
+   shorter than the last, so they pile up to the darkest, widest ink at the pen and thin away behind it. */
+var WET_S = 1.5, WET_INK = 6, WET_SHINE = [[0.45, 0.1], [0.28, 0.15], [0.15, 0.2], [0.07, 0.25]];
+/* wet ink is deeper than the same ink dry: the colour glazed over itself, worked out here and not by the canvas */
+function wetHex(hex) {
+  var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.round(v * (0.3 + 0.7 * v / 255)); };
+  return 'rgb(' + f(n >> 16 & 255) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')';
+}
+function wetPath(ctx, pts, from, dx, dy) {
+  var i;
+  ctx.beginPath(); ctx.moveTo(pts[from].x + dx, pts[from].y + dy);
+  for (i = from + 1; i < pts.length; i++) ctx.lineTo(pts[i].x + dx, pts[i].y + dy);
+  ctx.stroke();
+}
+/* the first point no older than `age`, always leaving two to draw */
+function wetFrom(pts, age) {
+  var i = 0;
+  while (i < pts.length - 2 && pts[i].age > age) i++;
+  return i;
+}
+function drawWet(ctx) {
+  if (!G.drawing || G.sheet.mode === 'sand' || GUARD.lvl > 1) return;
+  var rig = RIGS[G.sheet.rig] || RIGS.single, pn, i, tr, thr, w, pts, p, q;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (pn = 0; pn < penCountOf(rig); pn++) {
+    thr = throwAt(G.sheet, G.t, pn);
+    if (!thr) continue;
+    tr = traceOf(G.sheet, G.t, Math.max(thr.t0, G.t - WET_S), pn);
+    if (tr.length < 2) continue;
+    /* points nearer than two pixels to the last one kept add nothing */
+    pts = [];
+    for (i = 0; i < tr.length; i++) {
+      p = { x: sx(tr[i].x), y: sy(tr[i].y), age: G.t - tr[i].t };
+      if (!q || !pts.length || i === tr.length - 1 || Math.abs(p.x - q.x) + Math.abs(p.y - q.y) >= 2) { pts.push(p); q = p; }
+    }
+    if (pts.length < 2) continue;
+    w = Math.max(0.9, LINE.W_MAX * 0.6 * nibScale(thr.w) * V.ppu);
+    ctx.strokeStyle = wetHex(colourOf(thr)); ctx.globalAlpha = 0.26;
+    for (i = 0; i < WET_INK; i++) {
+      ctx.lineWidth = w + 1.5 * (i + 0.5) / WET_INK;
+      wetPath(ctx, pts, wetFrom(pts, WET_S * (1 - i / WET_INK)), 0, 0);
+    }
+    if (GUARD.lvl) continue;
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(0.6, w * 0.3);
+    for (i = 0; i < WET_SHINE.length; i++) {
+      ctx.globalAlpha = WET_SHINE[i][1];
+      wetPath(ctx, pts, wetFrom(pts, WET_S * WET_SHINE[i][0]), 0.75, -0.75);
+    }
+  }
+  ctx.restore();
+}
+/* THE PENCIL GHOST. While the ring is held, the first swing this pull would draw, faint, worked out by the same
+   rules a real throw uses (so it cannot lie). On a laid shape only its first quarter shows: the match stays earned. */
+function drawGhost(ctx) {
+  if (!G.grabbed || !G.held) return;
+  var keep = G.samples, v, home = penRest(G.grabPen), thr, tmp = {}, k, tr, i, T;
+  G.samples = keep.concat([{ x: G.held.x, y: G.held.y, t: V.t }]);
+  v = releaseVelocity();
+  G.samples = keep;
+  if (Math.hypot(v.x, v.y) < 30 && Math.hypot(G.held.x - home.x, G.held.y - home.y) < 20) return;
+  try {
+    thr = flingToThrow(G.sheet, G.held, v, G.t, G.ink, G.sheet.bob, G.nib, G.rgb, G.grabPen);
+    for (k in G.sheet) tmp[k] = G.sheet[k];
+    tmp.throws = G.sheet.throws.concat([thr]);
+    T = 6.2832 / Math.max(0.2, Math.min(wForSemitone(G.sheet.lengths[0]), wForSemitone(G.sheet.lengths[1])));
+    if (OL.o) T *= 0.25;
+    tr = traceOf(tmp, G.t + T, G.t, G.grabPen);
+  } catch (e) { return; }
+  if (!tr || tr.length < 2) return;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(74,70,92,.42)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([1, 3.2]);
+  ctx.beginPath();
+  ctx.moveTo(sx(tr[0].x), sy(tr[0].y));
+  for (i = 1; i < tr.length; i++) ctx.lineTo(sx(tr[i].x), sy(tr[i].y));
+  ctx.stroke();
+  ctx.restore();
+}
+/* ---- THE VISITORS (27 Dec). Nobody is drawn; the hall's people are the shadows they throw across the cloth: a top
+   hat, a bonnet, a child on tiptoe. The sun is low in the upper right, so they lie long toward the lower left. They
+   lean in while a figure grows, stand back when the sheet is clean and are gone for a moment when it is torn off.
+   Each is drawn once, soft, onto its own small canvas; a frame lays three pictures down with multiply. */
+var VIS = { cv: [], lean: 0, show: 1, away: 0, ph: 0 };
+function visShape(kind) {
+  var cv = document.createElement('canvas'); cv.width = 150; cv.height = 300;
+  var c = cv.getContext('2d'), s = kind === 2 ? 0.74 : 1;
+  /* the figure stands at the top of its canvas and its shade runs down it: shoulders, neck, head, and what it wears */
+  c.translate(75, 0); c.scale(s, s);
+  c.fillStyle = '#7F86C2';
+  c.beginPath();
+  c.moveTo(-58, -4); c.lineTo(58, -4);
+  c.bezierCurveTo(60, 60, 44, 120, 20, 150);
+  c.lineTo(15, 172);
+  c.bezierCurveTo(40, 180, 42, 236, 0, 242);
+  c.bezierCurveTo(-42, 236, -40, 180, -15, 172);
+  c.lineTo(-20, 150);
+  c.bezierCurveTo(-44, 120, -60, 60, -58, -4);
+  c.closePath(); c.fill();
+  if (kind === 0) {            /* the top hat: a brim and a tall crown */
+    c.beginPath(); c.ellipse(0, 236, 52, 9, 0, 0, 6.2832); c.fill();
+    c.fillRect(-30, 232, 60, 62);
+  } else if (kind === 1) {     /* the bonnet: a deep brim round the head and a bow under the chin */
+    c.beginPath(); c.ellipse(0, 214, 50, 44, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(-26, 168, 16, 9, 0.5, 0, 6.2832); c.ellipse(26, 168, 16, 9, -0.5, 0, 6.2832); c.fill();
+  } else {                     /* the child: a round cap, and one hand up on the rail */
+    c.beginPath(); c.ellipse(0, 226, 36, 22, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(62, 96, 13, 30, -0.25, 0, 6.2832); c.fill();
+  }
+  /* a soft edge, made once: the canvas laid over itself nine times a pixel or two apart (no filter, so plain Node draws it too) */
+  var soft = document.createElement('canvas'); soft.width = 150; soft.height = 300;
+  var q = soft.getContext('2d'), i, j;
+  q.globalAlpha = 1 / 9;
+  for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) q.drawImage(cv, i * 2.2, j * 2.2);
+  return soft;
+}
+function drawVisitors(ctx, dt) {
+  if (!VIS.cv.length) VIS.cv = [visShape(0), visShape(1), visShape(2)];
+  var wide = V.W > V.H, n = G.sheet.throws.length, k = Math.min(1, dt / 1000);
+  var want = G.drawing ? 1 : (n ? 0.62 : 0.18);
+  VIS.lean += (want - VIS.lean) * Math.min(1, k * (want > VIS.lean ? 0.7 : 1.6));
+  if (VIS.away > 0) { VIS.away -= dt; VIS.show += (0 - VIS.show) * Math.min(1, k * 9); }
+  else VIS.show += (1 - VIS.show) * Math.min(1, k * 1.4);
+  if (!REDUCED) VIS.ph += dt / 1000;
+  if (VIS.show < 0.02) return;
+  var u = Math.min(V.W, V.H) / 412, ang = Math.atan2(-CAM.SX, CAM.SY), i;
+  /* where each stands (off the cloth, up and to the right) and how far its shade reaches when it leans right in */
+  var at = wide
+    ? [{ x: 0.235, y: -0.17, s: 0.7, r: 0.56 }, { x: 0.115, y: -0.2, s: 0.62, r: 0.56 }, { x: 0.3, y: -0.3, s: 0.5, r: 0.5 }]
+    : [{ x: 0.76, y: -0.046, s: 0.83, r: 0.56 }, { x: 1.25, y: 0.56, s: 0.83, r: 0.56 }, { x: 1.2, y: 0.66, s: 0.63, r: 0.52 }];
+  ctx.save();
+  /* never on the paper: their shade stops at the sheet's edge, as nothing but the arm and the ink may cross it */
+  var pw = CONFIG.SHEET_W * V.ppu, ph = CONFIG.SHEET_H * V.ppu;
+  ctx.beginPath(); ctx.rect(0, 0, V.W, V.H); ctx.rect(V.ox - pw / 2 - 2, V.oy - ph / 2 - 2, pw + 4, ph + 4); ctx.clip('evenodd');
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.72 * Math.min(1, VIS.show);
+  for (i = 0; i < 3; i++) {
+    var a = at[i], sway = Math.sin(VIS.ph * (0.5 + i * 0.17) + i * 2.1), reach = (0.25 + 0.75 * VIS.lean) * a.r + 0.012 * sway;
+    var len = 300 * a.s * u;
+    ctx.save();
+    ctx.translate(a.x * V.W, a.y * V.H);
+    ctx.rotate(ang + 0.03 * sway);
+    ctx.translate(0, (reach - 0.5) * len);
+    ctx.drawImage(VIS.cv[i], -75 * a.s * u, 0, 150 * a.s * u, len);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* ---- KEEPING LIFTS THE SHEET (27 Dec). For half a second after KEEP the sheet comes up off its board (a little
+   larger, its shade sliding out from under it to the lower left) and is set down again; the medal lands as it lands. */
+var LIFT_MS = 560;
+function liftAt() {
+  if (KEPT.id !== G.sheet.id || REDUCED) return 0;
+  var a = (V.t - KEPT.at) / LIFT_MS;
+  if (a <= 0 || a >= 1) return 0;
+  var sm = function (v) { return v * v * (3 - 2 * v); };
+  return a < 0.32 ? sm(a / 0.32) : (a < 0.62 ? 1 : 1 - sm((a - 0.62) / 0.38));
+}
+function drawLift(ctx, x, y, pw, ph, K) {
+  var L = liftAt(), i;
+  if (!L) return;
+  var g = 1 + 0.035 * L, w = pw * g, h = ph * g, lx = x - (w - pw) / 2 + 3 * L, ly = y - (h - ph) / 2 - 7 * L;
+  ctx.fillStyle = 'rgba(74,79,142,' + (0.5 * L).toFixed(3) + ')';
+  ctx.fillRect(lx - 15 * L, ly + 19 * L, w, h);
+  ctx.drawImage(STAND.im.board, BAKE.paper.x, BAKE.paper.y, BAKE.paper.w, BAKE.paper.h, lx, ly, w, h);
+  ctx.globalCompositeOperation = 'multiply';
+  for (i = 0; i < LAYERS.list.length; i++) ctx.drawImage(LAYERS.list[i].cv, lx, ly, w, h);
+  ctx.globalCompositeOperation = 'source-over';
+}
+/* the roof's glazing bars: two wide soft shades lying across the stand, the cloth and the sheet alike, blue violet
+   like every shade here. They keep to the sheet's corners so the middle of a figure stays in full sun. */
+function drawBars(ctx) {
+  var wide = V.W > V.H, u = Math.min(V.W, V.H) / 412, R = V.W + V.H, i, o, w, g;
+  var top = STAND.bg.y + (wide ? BAKE.side.hall : BAKE.up.hall) * STAND.bg.s;
+  var at = [[-132, 46, 0.34], [136, 52, 0.38], [203, 13, 0.30], [-196, 11, 0.26]];
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, top, V.W, V.H - top); ctx.clip();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.translate(V.ox, V.oy); ctx.rotate(28 * Math.PI / 180);
+  for (i = 0; i < at.length; i++) {
+    o = at[i][0] * u; w = at[i][1] * u;
+    g = ctx.createLinearGradient(0, o - w, 0, o + w);
+    g.addColorStop(0, 'rgba(150,156,222,0)'); g.addColorStop(0.32, 'rgba(150,156,222,' + at[i][2] + ')');
+    g.addColorStop(0.68, 'rgba(150,156,222,' + at[i][2] + ')'); g.addColorStop(1, 'rgba(150,156,222,0)');
+    ctx.fillStyle = g; ctx.fillRect(-R, o - w, 2 * R, 2 * w);
+  }
+  ctx.restore();
+}
+function drawScene(ctx) {
+  if (LOOK_CLASSIC || !STAND.ok) { drawSceneClassic(ctx); return; }
+  var wide = V.W > V.H, i, sand = G.sheet.mode === 'sand', still = GUARD.lvl > 0 && !sand;
+  var pw = CONFIG.SHEET_W * V.ppu, ph = CONFIG.SHEET_H * V.ppu, x = V.ox - pw / 2, y = V.oy - ph / 2, K = standK();
+  var rig = RIGS[G.sheet.rig] || RIGS.single;
+  if (still) ctx.drawImage(stillTable(wide, x, y, K), 0, 0, V.W, V.H);
+  else drawTable(ctx, wide, x, y, K);
+  if (sand) drawPaper(ctx);
+  drawTeachGhost(ctx, x, y, pw, ph);
+  if (OL.o) drawOutline(ctx);
+  /* inks glaze: each deepens what is under it and none covers, so two inks crossing make a third */
+  if (!sand) ctx.globalCompositeOperation = 'multiply';
+  for (i = 0; i < LAYERS.list.length; i++) ctx.drawImage(LAYERS.list[i].cv, x, y, pw, ph);
+  ctx.globalCompositeOperation = 'source-over';
+  if (sand) drawLiveSand(ctx);
+  if (HL) ctx.drawImage(HL.cv, x, y, pw, ph);
+  else if (OL.o && (OL.ms[0] || OL.ms[1])) drawFollowed(ctx);
+  if (!still) drawBars(ctx);
+  drawLift(ctx, x, y, pw, ph, K);
+  if (!still) drawVisitors(ctx, V.dt || 16);
+  drawKept(ctx, x, y, pw, ph);
+  ringStep(V.dt || 16);
+  drawWet(ctx);
+  drawPillar(ctx);
+  drawGhost(ctx);
+  /* ⛔ the ring is always there: an old save that had the rig put away opens the new look with nothing hidden,
+     because nothing lies on the drawing any more. The saved setting is kept as it was. */
+  if (TEACH.on) drawTeach(ctx, V.dt || 16); else TEACH.demo = null;
+  for (i = 0; i < penCountOf(rig); i++) drawArmRing(ctx, i);
 }
 
 /* ============================ 19B. THE FIRST THROW, SHOWN (2026-12-03, the ten second rule) ============================
@@ -2565,12 +3378,12 @@ function drawScene(ctx) {
    line: the model is a spherical pendulum, so a throw whose push points along its pull is a line, and only a pull
    out and a flick SIDEWAYS draws a round figure (measured through the sim: aspect 0.09 against 0.54). So, until a
    round one has been thrown (or three throws, whichever is first; key `inkswing_first_v1`, the save untouched):
-   the outline of the figure the right throw makes lies on the paper (the goal, 19C), and a drawn hand takes the
-   bob, pulls it out to the left and a little up and flicks it down, with a ghost bob and a dotted trail (what to touch, and how).
+   the outline of the figure the right throw makes lies on the paper (the goal, 19C), and the ring itself is shown
+   pulled out to the left and a little up and flicked down, along pencil marks (what to touch, and how).
    A flat first throw says, in the picture that comes back and in one line, what to do instead. The first time a
    drawing can be kept, KEEP glows until it is pressed. Nothing is drawn while a finger holds a bob. */
 var TEACH = { on: false, key: 'inkswing_first_v1', t: 0, throws: 0, keepGlow: false };
-var FIRST_HINT = 'Draw this egg. Pull the bob out, then flick it down.';
+var FIRST_HINT = 'Draw this egg. Pull the ring out, then flick it down.';
 function teachInit() {
   var seen = '1';
   try { seen = localStorage.getItem(TEACH.key); } catch (e) {}
@@ -2606,57 +3419,102 @@ function teachThrown(thr) {
   var round = throwRoundness(thr);
   TEACH.lastRound = round;
   if (round >= 0.25 || TEACH.throws >= 3) { teachEnd(); return; }
-  /* failure teaches: the flat line on the paper is what happened; the hand and the ghost come back over it */
+  /* failure teaches: the flat line on the paper is what happened; the ring's showing comes back over it */
   TEACH.t = 0;
-  setTimeout(function () { if (TEACH.on) hint('A straight flick draws a line. Pull it out, then flick it sideways.'); }, 900);
+  setTimeout(function () { if (TEACH.on) hint('A straight flick draws a line. Pull the ring out, then flick it sideways.'); }, 900);
 }
-function drawTeachHand(ctx, x, y, a) {
-  /* a hand holding something between finger and thumb, fingertip at (x, y): cream with an ink line */
+/* pencil on paper: graphite, multiplied into the sheet, each stroke gone over twice a hair apart as a hand does */
+function pencilStroke(ctx, pts, w, al) {
+  var k, i;
+  ctx.lineWidth = w;
+  for (k = 0; k < 2; k++) {
+    ctx.globalAlpha = al * (k ? 0.55 : 1);
+    ctx.beginPath();
+    for (i = 0; i < pts.length; i++) { if (i) ctx.lineTo(pts[i][0] + k * 0.7, pts[i][1] - k * 0.5); else ctx.moveTo(pts[i][0] + k * 0.7, pts[i][1] - k * 0.5); }
+    ctx.stroke();
+  }
+}
+/* where to let go (a small cross) and which way to flick (an arrow), pencilled; `A` (optional) is where the ring
+   rests, joined to the cross by a faint ruled line */
+function pencilMarks(ctx, A, B, C) {
+  var fa = Math.atan2(C.y - B.y, C.x - B.x), fd = Math.max(40, Math.hypot(C.x - B.x, C.y - B.y) + 18), ca = Math.cos(fa), sa = Math.sin(fa);
+  var Ex = B.x + ca * fd, Ey = B.y + sa * fd;
   ctx.save();
-  ctx.translate(x, y); ctx.globalAlpha = a;
-  ctx.fillStyle = '#F2E8D2'; ctx.strokeStyle = '#1E1A14'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-6, 4); ctx.arc(0, 4, 6, Math.PI, 0); ctx.lineTo(8, 26);
-  ctx.quadraticCurveTo(22, 22, 28, 30); ctx.lineTo(30, 52); ctx.quadraticCurveTo(28, 66, 12, 68);
-  ctx.lineTo(-2, 68); ctx.quadraticCurveTo(-14, 64, -16, 50); ctx.lineTo(-20, 34);
-  ctx.quadraticCurveTo(-20, 26, -12, 28); ctx.lineTo(-6, 36);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#5A5448';
+  if (A) pencilStroke(ctx, [[A.x, A.y], [B.x, B.y]], 1, 0.4);
+  pencilStroke(ctx, [[B.x - 5, B.y - 5], [B.x + 5, B.y + 5]], 1.3, 0.62);
+  pencilStroke(ctx, [[B.x + 5, B.y - 5], [B.x - 5, B.y + 5]], 1.3, 0.62);
+  /* the flick: a shallow arc, as a hand rules a quick curve, with a small open head */
+  var arc = [], i, t, bow = fd * 0.12, x0 = B.x + ca * 10, y0 = B.y + sa * 10;
+  for (i = 0; i <= 8; i++) { t = i / 8; arc.push([x0 + (Ex - x0) * t - sa * bow * 4 * t * (1 - t), y0 + (Ey - y0) * t + ca * bow * 4 * t * (1 - t)]); }
+  pencilStroke(ctx, arc, 1.4, 0.62);
+  var ha = Math.atan2(arc[8][1] - arc[7][1], arc[8][0] - arc[7][0]), hc = Math.cos(ha), hs = Math.sin(ha);
+  pencilStroke(ctx, [[Ex - hc * 9 - hs * 5.5, Ey - hs * 9 + hc * 5.5], [Ex, Ey], [Ex - hc * 9 + hs * 5.5, Ey - hs * 9 - hc * 5.5]], 1.4, 0.62);
   ctx.restore();
 }
+/* THE FIRST SHEET IS NOT EMPTY (28 Dec): the whole of the first figure, as the brass would draw it from the lesson's
+   own throw, lies on the paper in the faintest pencil, as if the maker had ruled it there the day before. It is the
+   rules' own line (flingToThrow, traceOf), drawn once into a picture the size of the sheet. */
+var TGHOST = { cv: null, key: '' };
+function drawTeachGhost(ctx, x, y, pw, ph) {
+  if (!TEACH.on || !OL.o || G.sheet.throws.length || G.sheet.mode !== 'ink') return;
+  var key = OL.o.id + '|' + Math.round(pw * V.dpr), o = OL.o, sh, tr, c, i, k = pw * V.dpr / CONFIG.SHEET_W;
+  if (TGHOST.key !== key) {
+    TGHOST.key = key; TGHOST.cv = null;
+    try {
+      sh = newSheet({ rig: o.rig, lengths: o.lengths.slice(), bob: 'brass', mode: 'ink' });
+      sh.throws.push(flingToThrow(sh, { x: o.pull[0], y: o.pull[1] }, { x: o.flick[0], y: o.flick[1] }, 0, 'irongall', 'brass', 1, null, 0));
+      tr = traceOf(sh, 70, 0, 0);
+      TGHOST.cv = document.createElement('canvas'); TGHOST.cv.width = Math.max(2, Math.round(pw * V.dpr)); TGHOST.cv.height = Math.max(2, Math.round(ph * V.dpr));
+      c = TGHOST.cv.getContext('2d');
+      /* one swing in three is ruled, so the rings stand apart as rings (the whole line, laid close, read as a grey smudge) */
+      var secs = (OL.shape && OL.shape.secs) || 2.3, pen = false, turn;
+      c.strokeStyle = '#5A5448'; c.lineWidth = Math.max(0.8, 0.5 * V.dpr); c.lineJoin = 'round'; c.globalAlpha = 0.42;
+      c.beginPath();
+      for (i = 0; i < tr.length; i++) {
+        var gx = (tr[i].x + CONFIG.SHEET_W / 2) * k, gy = (tr[i].y + CONFIG.SHEET_H / 2) * k;
+        turn = Math.floor(tr[i].t / secs);
+        if (turn % 3 !== 1) { pen = false; continue; }
+        if (pen) c.lineTo(gx, gy); else c.moveTo(gx, gy);
+        pen = true;
+      }
+      c.stroke();
+    } catch (e) { TGHOST.cv = null; }
+  }
+  if (!TGHOST.cv) return;
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(TGHOST.cv, x, y, pw, ph); ctx.restore();
+}
 function drawTeach(ctx, dt) {
-  if (!TEACH.on || G.screen !== 'sheet' || G.grabbed || rigHidden()) return;
+  if (!TEACH.on || G.screen !== 'sheet' || G.grabbed || rigHidden()) { TEACH.demo = null; return; }
   TEACH.t += dt / 1000;
   var still = !SETTINGS.motion;
   /* the goal is the first outline, laid by boot (19C); it was a ghost of the whole figure and read as a smudge */
-  /* the hand: to the bob, out to the left, a SHORT QUICK flick down (a twelfth of a second: a slow flick, or a
+  /* the ring: a rest at home, out to the left, a SHORT QUICK flick down (a twelfth of a second: a slow flick, or a
      long one that carries the bob down with it, pushes along the pull and draws a thin figure), let go, away.
      One loop every 3.6 s */
   var home = penRest(0), pull = teachPull(), fl = teachFlick();
   var A = { x: sx(home.x), y: sy(home.y) }, B = { x: sx(home.x + pull.x), y: sy(home.y + pull.y) };
   var C = { x: sx(home.x + pull.x + fl.x), y: sy(home.y + pull.y + fl.y) };
-  var u = still ? 1.5 : TEACH.t % 3.6, hx, hy, held = false, alpha = 1;
+  var u = still ? 1.5 : TEACH.t % 3.6, hx, hy, held = false;
   function ease(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
-  if (u < 0.6) { hx = A.x + 40 * (1 - ease(u / 0.6)); hy = A.y + 50 * (1 - ease(u / 0.6)); alpha = ease(u / 0.3); }
+  if (u < 0.6) { hx = A.x + 40 * (1 - ease(u / 0.6)); hy = A.y + 50 * (1 - ease(u / 0.6)); }
   else if (u < 1.7) { var e = ease((u - 0.6) / 1.1); hx = A.x + (B.x - A.x) * e; hy = A.y + (B.y - A.y) * e; held = true; }
   else if (u < 1.78) { var f = (u - 1.7) / 0.08; hx = B.x + (C.x - B.x) * f; hy = B.y + (C.y - B.y) * f; held = true; }
-  else { var w = ease((u - 1.78) / 1.0); hx = C.x + 30 * w; hy = C.y + 40 * w; alpha = 1 - w; }
-  /* the path, dotted: out, then the flick */
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.strokeStyle = '#B08A3E';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([3, 6]);
-  ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(C.x - 6, C.y - 10); ctx.moveTo(C.x, C.y); ctx.lineTo(C.x + 6, C.y - 10); ctx.stroke();
-  if (held) {
-    /* the ghost bob, where the hand has it */
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = '#C9A55A';
-    ctx.beginPath(); ctx.arc(hx, hy, 14, 0, 6.2832); ctx.fill();
-  }
-  ctx.restore();
-  drawTeachHand(ctx, hx + 4, hy + 6, alpha * 0.95);
+  else { var w = ease((u - 1.78) / 1.0); hx = C.x + 30 * w; hy = C.y + 40 * w; }
+  /* (28 Dec) NOTHING IS LAID OVER THE SCENE. The marks are a draughtsman's pencil on the paper (a faint ruled line out
+     from the rest, a small cross where to let go, an arrow for the flick), and what moves is the stand's own ring:
+     the brass ring goes out along the line, is flicked down the arc and swings home. No hand is shown: its shade read
+     as a smudge in four tries. The ring is only SHOWN there: the pen itself has not moved and draws nothing. */
+  pencilMarks(ctx, A, B, C);
+  if (!G.drawing) {
+    if (held) TEACH.demo = { x: hx, y: hy };
+    else if (u >= 1.78 && !still) {
+      var q = u - 1.78, dk = Math.exp(-3.4 * q) * Math.cos(7.2 * q);
+      TEACH.demo = { x: A.x + (C.x - A.x) * dk + (C.y - A.y) * 0.35 * Math.exp(-3.4 * q) * Math.sin(7.2 * q), y: A.y + (C.y - A.y) * dk };
+    } else TEACH.demo = null;
+  } else TEACH.demo = null;
   TEACH.hx = hx; TEACH.hy = hy;
 }
 /* ============================ 19C. THE OUTLINES (2026-12-08, what a drawing is for) ============================
@@ -2668,55 +3526,89 @@ function drawTeach(ctx, dt) {
    because a thumb put it there. It is never part of the drawing: not in the throw list, the link, the poster or the
    folio. What has been matched is in the save's own `seen`. No clock, no count of tries. */
 // ---- OUTLINE_START ----
-/* turns: how many swings each pendulum makes before the line closes; pull and flick are where the bob is let go and how fast, in sheet units;
-   tol is how near counts as beside it, about 18 px on a phone; need is how many parts in ten make a match. The egg is a
-   stranger's first throw, so it asks for four. (Its tol was 90 at first: a line plainly leaning away read 10 of 10.) */
+/* A ROW A RIG (2026-12-27). Every outline is the first swing of ONE real throw on its own rig, drawn by the rules
+   themselves (flingToThrow, posAt), never by a formula of its own: what the pencil shows is what the brass can do.
+   `turns` is how many swings the first pendulum makes before the line closes (`secs` where a rig never closes);
+   pull and flick are where the ring is let go and how fast, in sheet units; pull2 and flick2 are the second pen's.
+   tol is how near counts as beside it, about 18 px on a phone; need is how many parts in ten make a match.
+   The Single's row sets both notes for the player. From the second row on (`free`) the notes are the player's to
+   find: the tile lays the shape and leaves the lengths alone, and a throw is judged against the clock as well, so a
+   figure made by other notes cannot pass by crossing the same patch of paper. `any`: a shape no note can spoil.
+   The six ids of 2026-12-08 are kept as they were (a save names what it has matched by id). */
 var OUTLINES = [
-  { id: 'egg', name: 'The Egg', lengths: [12, 12], turns: [1, 1], pull: [-220, 0], flick: [0, 1400], tol: 55, need: 4 },
-  { id: 'smile', name: 'The Smile', lengths: [12, 24], turns: [1, 2], pull: [-330, -260], flick: [0, 0], tol: 50, need: 7 },
-  { id: 'fish', name: 'The Fish', lengths: [12, 19], turns: [2, 3], pull: [-330, 0], flick: [0, 1400], tol: 50, need: 7 },
-  { id: 'leaf', name: 'The Leaf', lengths: [12, 12], turns: [1, 1], pull: [-260, -300], flick: [500, 0], tol: 50, need: 7 },
-  { id: 'eight', name: 'The Eight', lengths: [24, 12], turns: [2, 1], pull: [0, -400], flick: [1400, 0], tol: 55, need: 7 },
-  { id: 'net', name: 'The Net', lengths: [12, 17], turns: [3, 4], pull: [-330, 0], flick: [0, 1400], tol: 45, need: 7 }
+  { id: 'egg', name: 'The Egg', rig: 'single', lengths: [12, 12], turns: 1, pull: [-220, 0], flick: [0, 1400], tol: 80, need: 4 },
+  { id: 'leaf', name: 'The Leaf', rig: 'single', lengths: [12, 12], turns: 1, pull: [-260, -300], flick: [500, 0], tol: 50, need: 6 },
+  { id: 'smile', name: 'The Smile', rig: 'single', lengths: [12, 24], turns: 1, pull: [-330, -260], flick: [0, 0], tol: 50, need: 6 },
+  { id: 'eight', name: 'The Eight', rig: 'single', lengths: [24, 12], turns: 2, pull: [0, -400], flick: [1400, 0], tol: 55, need: 6 },
+  { id: 'fish', name: 'The Fish', rig: 'crossed', free: 1, lengths: [12, 19], turns: 2, pull: [-330, 0], flick: [0, 1400], tol: 58, need: 6 },
+  { id: 'net', name: 'The Net', rig: 'crossed', free: 1, lengths: [12, 17], turns: 3, pull: [-330, 0], flick: [0, 1400], tol: 58, need: 6 },
+  { id: 'basket', name: 'The Basket', rig: 'crossed', free: 1, lengths: [12, 16], turns: 4, pull: [-330, 0], flick: [0, 1400], tol: 55, need: 6 },
+  { id: 'knot', name: 'The Knot', rig: 'gimbal', free: 1, lengths: [12, 19], turns: 2, pull: [0, -300], flick: [0, 0], tol: 48, need: 8 },
+  { id: 'drop', name: 'The Drop', rig: 'gimbal', free: 1, lengths: [12, 24], turns: 1, pull: [0, -300], flick: [0, 0], tol: 48, need: 8 },
+  { id: 'ring', name: 'The Ring', rig: 'gimbal', free: 1, any: 1, lengths: [12, 19], turns: 1, pull: [0, -280], flick: [-1344, 0], tol: 60, need: 7 },
+  { id: 'loop', name: 'The Loop', rig: 'double', free: 1, lengths: [12, 17], secs: 3.9, pull: [-300, 0], flick: [0, 1000], tol: 58, need: 7 },
+  { id: 'hoop', name: 'The Hoop', rig: 'double', free: 1, lengths: [12, 7], secs: 3.9, pull: [-300, 0], flick: [0, 1000], tol: 66, need: 7 },
+  { id: 'pretzels', name: 'The Pretzels', rig: 'twin', free: 1, lengths: [12, 17], turns: 3, pull: [-380, -250], flick: [0, 0], pull2: [380, -250], flick2: [0, 0], tol: 45, need: 7 },
+  { id: 'pair', name: 'The Pair', rig: 'twin', free: 1, lengths: [12, 12], turns: 1, pull: [-330, 0], flick: [0, 1000], pull2: [330, 0], flick2: [0, -1000], tol: 60, need: 7 }
 ];
-/* a flick carries the bob along for about this long before it is let go, so the ring is that far back from `pull` */
+/* the rows, in the order the rigs open */
+function outlineRow(rigId) { var i, out = []; for (i = 0; i < OUTLINES.length; i++) if (OUTLINES[i].rig === rigId) out.push(OUTLINES[i]); return out; }
+/* a flick carries the ring along for about this long before it is let go, so the mark is that far back from `pull` */
 var OUTLINE_CARRY_S = 0.09;
-function outlineRing(o) { return { x: o.pull[0] - o.flick[0] * OUTLINE_CARRY_S, y: o.pull[1] - o.flick[1] * OUTLINE_CARRY_S }; }
-var OUTLINE_PARTS = 10, OUTLINE_PTS = 160;
-/* the outline itself, and how long one full swing of it takes */
-function outlineShape(o) {
-  var w0 = wForSemitone(o.lengths[0]), w1 = wForSemitone(o.lengths[1]), pts = [], k, u;
-  for (k = 0; k <= OUTLINE_PTS; k++) {
-    u = 2 * Math.PI * k / OUTLINE_PTS;
-    pts.push({ x: o.pull[0] * Math.cos(o.turns[0] * u) + o.flick[0] / w0 * Math.sin(o.turns[0] * u),
-      y: o.pull[1] * Math.cos(o.turns[1] * u) + o.flick[1] / w1 * Math.sin(o.turns[1] * u) });
-  }
-  return { pts: pts, secs: 2 * Math.PI * o.turns[0] / w0 };
+function outlineRing(o, pen) {
+  var p = pen ? o.pull2 : o.pull, f = pen ? o.flick2 : o.flick;
+  return { x: p[0] - f[0] * OUTLINE_CARRY_S, y: p[1] - f[1] * OUTLINE_CARRY_S };
 }
-/* one throw's first full swing against the outline, up to the moment `upTo`: which points have the line beside them,
-   the parts in ten, and how wide and tall the swing came out against the outline's own */
+var OUTLINE_PARTS = 10, OUTLINE_PTS = 160, OUTLINE_WINDOW = 0.2;
+/* the outline itself (one line a pen), and how long its first swing takes */
+function outlineShape(o) {
+  var sh = newSheet({ rig: o.rig, lengths: o.lengths.slice(), bob: 'brass', mode: 'ink' }), lines = [], p, k, q, L;
+  var secs = o.secs || 2 * Math.PI * o.turns / wForSemitone(o.lengths[0]), pens = o.pull2 ? 2 : 1;
+  for (p = 0; p < pens; p++) {
+    sh.throws.push(flingToThrow(sh, { x: (p ? o.pull2 : o.pull)[0], y: (p ? o.pull2 : o.pull)[1] },
+      { x: (p ? o.flick2 : o.flick)[0], y: (p ? o.flick2 : o.flick)[1] }, 0, 'irongall', 'brass', 1, null, p));
+  }
+  for (p = 0; p < pens; p++) {
+    L = [];
+    for (k = 0; k <= OUTLINE_PTS; k++) { q = posAt(sh, secs * k / OUTLINE_PTS, p); L.push({ x: q.x, y: q.y }); }
+    lines.push(L);
+  }
+  return { pts: lines[0], lines: lines, secs: secs };
+}
+/* do the sheet's two notes stand as far apart as the shape's own (the same interval, the same way up) */
+function outlineNotes(o, lengths) { return !!o.any || !o.free || (lengths[1] - lengths[0]) === (o.lengths[1] - o.lengths[0]); }
+/* one throw's first swing against its pen's outline, up to the moment `upTo`: which points have the line beside
+   them, the parts in ten, how wide and tall the swing came out against the outline's own, and how much of the
+   throw's own line lies beside the outline (a dense figure cannot pass by covering the paper) */
 function outlineNear(o, shape, sheet, i, upTo) {
-  var from = sheet.throws[i].t0, end = from + shape.secs, k, j, q, d, hit = [], n = 0, line = [], N = 200;
-  for (k = 0; k < sheet.throws.length; k++) if (k !== i && sheet.throws[k].t0 > from) end = Math.min(end, sheet.throws[k].t0);
+  var thr = sheet.throws[i], pen = thr.pen | 0, P = shape.lines[pen] || shape.pts;
+  var from = thr.t0, end = from + shape.secs, k, j, q, d, hit = [], n = 0, line = [], N = 200, on = 0;
+  for (k = 0; k < sheet.throws.length; k++) if (k !== i && (sheet.throws[k].pen | 0) === pen && sheet.throws[k].t0 > from) end = Math.min(end, sheet.throws[k].t0);
   if (upTo !== undefined) end = Math.min(end, upTo);
-  for (k = 0; k <= N; k++) line.push(posAt(sheet, from + (end - from) * k / N));
-  var lim = o.tol * o.tol;
-  for (j = 0; j < shape.pts.length; j++) {
-    q = shape.pts[j]; hit[j] = 0;
+  var share = shape.secs > 0 ? clamp((end - from) / shape.secs, 0, 1) : 1;
+  for (k = 0; k <= N; k++) line.push(posAt(sheet, from + (end - from) * k / N, pen));
+  var lim = o.tol * o.tol, win = o.free ? OUTLINE_WINDOW : 2, lineHit = [];
+  for (k = 0; k <= N; k++) lineHit[k] = 0;
+  for (j = 0; j < P.length; j++) {
+    q = P[j]; hit[j] = 0;
     for (k = 0; k <= N; k++) {
+      if (Math.abs(k / N * share - j / (P.length - 1)) > win) continue;
       d = (line[k].x - q.x) * (line[k].x - q.x) + (line[k].y - q.y) * (line[k].y - q.y);
-      if (d <= lim) { hit[j] = 1; n++; break; }
+      if (d <= lim) { if (!hit[j]) { hit[j] = 1; n++; } lineHit[k] = 1; }
     }
   }
-  function span(P) {
+  for (k = 0; k <= N; k++) on += lineHit[k];
+  function span(Q) {
     var a = 1e9, b = -1e9, c = 1e9, e = -1e9, m;
-    for (m = 0; m < P.length; m++) { a = Math.min(a, P[m].x); b = Math.max(b, P[m].x); c = Math.min(c, P[m].y); e = Math.max(e, P[m].y); }
-    return { w: b - a, h: e - c };
+    for (m = 0; m < Q.length; m++) { a = Math.min(a, Q[m].x); b = Math.max(b, Q[m].x); c = Math.min(c, Q[m].y); e = Math.max(e, Q[m].y); }
+    return { w: Math.max(1, b - a), h: Math.max(1, e - c) };
   }
-  var A = span(line), B = span(shape.pts);
-  return { hit: hit, parts: Math.floor(n / shape.pts.length * OUTLINE_PARTS + 0.001), wide: A.w / B.w, tall: A.h / B.h };
+  var A = span(line), B = span(P), parts = Math.floor(n / P.length * OUTLINE_PARTS + 0.001), own = on / (N + 1);
+  /* a line that mostly lies off the outline is not that shape, however much of the outline it crossed */
+  if (o.free && share >= 0.999 && own < 0.6) parts = Math.min(parts, Math.floor(own * OUTLINE_PARTS));
+  return { hit: hit, parts: parts, wide: A.w / B.w, tall: A.h / B.h, own: own, pen: pen };
 }
-/* the one thing most wrong with it, in plain words */
+/* the one thing most wrong with the throw, in plain words */
 function outlineWhy(m) {
   var dw = m.wide - 1, dh = m.tall - 1;
   if (Math.max(Math.abs(dw), Math.abs(dh)) < 0.12) return 'Yours leans another way.';
@@ -2724,22 +3616,53 @@ function outlineWhy(m) {
   return dw < 0 ? 'Yours is too narrow.' : 'Yours is too wide.';
 }
 // ---- OUTLINE_END ----
-var OL = { o: null, shape: null, m: null, at: -1, n: -1, back: null, shelf: '', said: '', over: 0 };
-var OL_DRY_S = 12, OL_SAY_MS = 10000;
+var OL = { o: null, shape: null, m: null, ms: [null, null], at: -1, n: -1, back: null, shelf: '', said: '', over: 0, miss: 0, missId: '', next: null, fresh: null };
+/* the card comes when the first swing has closed and the pen has gone a little further (it used to wait twelve seconds) */
+var OL_REST_S = 0.5, OL_SAY_MS = 16000;
 function olFade() { return clamp(1 - (OL.over - OL_SAY_MS) / 1200, 0, 1); }
 function olGot(id) { return !!(SAVE.seen && SAVE.seen.outlines && SAVE.seen.outlines[id]); }
 function olLeft() { var i, n = 0; for (i = 0; i < OUTLINES.length; i++) if (!olGot(OUTLINES[i].id)) n++; return n; }
 function olFind(id) { var i; for (i = 0; i < OUTLINES.length; i++) if (OUTLINES[i].id === id) return OUTLINES[i]; return null; }
-/* laid on an empty sheet only; what the sheet was set to before is put back when the outline goes */
+/* ---- WHICH RIGS ARE OPEN (2026-12-27). A rig opens when two shapes of the row before it are matched, or by the
+   old count of kept sheets, read off the most that were ever kept: taking a sheet out of the folio never locks a
+   rig again, and a save from before today opens every rig it had. Once open, it is written down and stays open. */
+function keptMost() { return Math.max(SAVE.folio ? SAVE.folio.length : 0, (SAVE.seen && SAVE.seen.kept) | 0); }
+function rowGot(rigId) { var R = outlineRow(rigId), i, n = 0; for (i = 0; i < R.length; i++) if (olGot(R[i].id)) n++; return n; }
+function rigOpen(rigId) {
+  var ix = RIG_ORDER.indexOf(rigId);
+  if (ix <= 0) return true;
+  if (SAVE.seen && SAVE.seen.rigs && SAVE.seen.rigs[rigId]) return true;
+  if (keptMost() >= RIGS[rigId].unlockAt) return true;
+  return rigOpen(RIG_ORDER[ix - 1]) && rowGot(RIG_ORDER[ix - 1]) >= 2;
+}
+function rigsOpen() { var i, out = []; for (i = 0; i < RIG_ORDER.length; i++) if (rigOpen(RIG_ORDER[i])) out.push(RIG_ORDER[i]); return out; }
+/* an empty sheet on another rig, as its card in The rig sets it */
+function rigGo(rigId) {
+  var rig = RIGS[rigId];
+  if (!rig || !rigOpen(rigId) || G.grabbed) return false;
+  OL.o = null; OL.m = null; OL.back = null;
+  G.sheet = newSheet({ rig: rig.id, lengths: rig.lengths.slice(), bob: 'brass', mode: 'ink' });
+  G.sheet.id = ++SHEET_SEQ;
+  G.t = 0; G.drawing = false; G.grabbed = false; G.grabPen = 0;
+  G.pen = penRest(0); G.pen1 = penRest(1);
+  resetLayers();
+  renderRigScreen();
+  return true;
+}
+/* laid on an empty sheet only; what the sheet was set to before is put back when the outline goes.
+   A shape of the first row sets both notes. A later row's shape leaves the notes where the player has them. */
 function olLay(id) {
-  var o = olFind(id);
-  if (!o || (G.sheet && G.sheet.throws.length)) return false;
-  if (!OL.o) OL.back = { rig: G.sheet.rig, lengths: G.sheet.lengths.slice(), mode: G.sheet.mode };
-  G.sheet = newSheet({ rig: 'single', lengths: o.lengths.slice(), bob: 'brass', mode: 'ink' });
+  var o = olFind(id), sh = G.sheet;
+  if (!o || (sh && sh.throws.length)) return false;
+  if (!OL.o) OL.back = { rig: sh.rig, lengths: sh.lengths.slice(), mode: sh.mode };
+  var lengths = !o.free ? o.lengths.slice() : (sh.rig === o.rig ? sh.lengths.slice() : RIGS[o.rig].lengths.slice());
+  G.sheet = newSheet({ rig: o.rig, lengths: lengths, bob: 'brass', mode: 'ink' });
   G.sheet.id = ++SHEET_SEQ;
   G.t = 0; G.grabbed = false; G.grabPen = 0;
+  G.pen = penRest(0); G.pen1 = penRest(1);
   resetLayers();
-  OL.o = o; OL.shape = outlineShape(o); OL.m = null; OL.at = -1; OL.n = -1;
+  if (OL.missId !== o.id) { OL.miss = 0; OL.missId = o.id; }
+  OL.o = o; OL.shape = outlineShape(o); OL.m = null; OL.ms = [null, null]; OL.at = -1; OL.n = -1;
   renderRigScreen();
   return true;
 }
@@ -2747,120 +3670,261 @@ function olAway() {
   var b = OL.back;
   OL.o = null; OL.m = null; OL.back = null;
   if (b && G.sheet && !G.sheet.throws.length) {
-    G.sheet = newSheet({ rig: b.rig, lengths: b.lengths, bob: G.sheet.bob, mode: b.mode });
+    G.sheet = newSheet({ rig: G.sheet.rig, lengths: b.rig === G.sheet.rig ? b.lengths : G.sheet.lengths.slice(), bob: G.sheet.bob, mode: b.mode });
     G.sheet.id = ++SHEET_SEQ;
     G.pen = penRest(0); G.pen1 = penRest(1);
     resetLayers();
     renderRigScreen();
   }
 }
+function olHint(o) {
+  var flicked = o.flick[0] || o.flick[1], two = !!o.pull2;
+  if (two) return o.name + '. Two pens: take each ring to its mark' + (flicked ? ' and flick it along its arrow.' : ' and let it go.') + (o.free ? ' The second note is yours to set.' : '');
+  return o.name + '. Pull the ring to the mark' + (flicked ? ', then flick it along the arrow.' : ' and let it go.')
+    + (!o.free ? '' : (outlineNotes(o, G.sheet.lengths) ? ' The two notes below are right for this one.'
+      : (OL.off === o.id ? ' Try the second note ' + olWay(o) + '.' : ' The second note is yours: hold the ring and watch the pencil.')));
+}
+/* which way the second note is off for a laid shape */
+function olWay(o) { return (o.lengths[1] - o.lengths[0]) > (G.sheet.lengths[1] - G.sheet.lengths[0]) ? 'higher' : 'lower'; }
 function olTap(id) {
   if (G.grabbed) return;
   if (OL.o && OL.o.id === id) { olAway(); hint('Draw what you like.'); return; }
   if (!olLay(id)) return;
-  hint(OL.o.name + '. Pull the bob to the ring' + (OL.o.flick[0] || OL.o.flick[1] ? ', then flick it along the arrow.' : ' and let it go.'), true);
+  hint(olHint(OL.o), true);
+}
+/* which shape the card offers after a match: the rig that has just opened, else the next one of this row still to
+   match, else the first one still to match on any open rig */
+function olNextAfter(o, fresh) {
+  var R, i, k, open;
+  if (fresh) { R = outlineRow(fresh); if (R.length) return R[0]; }
+  R = outlineRow(o.rig); k = R.indexOf(o);
+  for (i = 1; i < R.length; i++) if (!olGot(R[(k + i) % R.length].id)) return R[(k + i) % R.length];
+  open = rigsOpen();
+  for (k = 0; k < open.length; k++) { R = outlineRow(open[k]); for (i = 0; i < R.length; i++) if (!olGot(R[i].id)) return R[i]; }
+  return null;
+}
+/* ONE TAP ON THE CARD: a miss lays the same shape again on a clean sheet; a match lays the next */
+function olAgain() {
+  var o = OL.o, won, target;
+  if (!o || !OL.m || !OL.said || G.grabbed) return false;
+  won = OL.won;
+  target = won ? OL.next : o;
+  tearOff();
+  OL.said = ''; OL.over = 0; el('near').classList.remove('on');
+  if (!target) { olAway(); hint('Every shape is matched. Draw what you like.'); return true; }
+  OL.o = null; OL.back = null;
+  if (target.rig !== G.sheet.rig) rigGo(target.rig);
+  olLay(target.id);
+  hint(olHint(target), true);
+  return true;
 }
 /* once a frame: is the outline still this sheet's, has the first swing moved on, is there anything to say */
 function olSync() {
-  var sh = G.sheet, n = sh ? sh.throws.length : 0, o = OL.o;
-  if (o && (sh.rig !== 'single' || sh.mode !== 'ink' || sh.lengths[0] !== o.lengths[0] || sh.lengths[1] !== o.lengths[1])) {
+  var sh = G.sheet, n = sh ? sh.throws.length : 0, o = OL.o, pens = o && o.pull2 ? 2 : 1, i, m, p;
+  if (o && (sh.rig !== o.rig || sh.mode !== 'ink' || (!o.free && (sh.lengths[0] !== o.lengths[0] || sh.lengths[1] !== o.lengths[1])))) {
     OL.o = o = null; OL.m = null; OL.back = null;
   }
-  if (o && !n) { OL.m = null; OL.n = 0; OL.at = -1; }
-  if (o && n && (n !== OL.n || OL.at < sh.throws[n - 1].t0 + OL.shape.secs)) {
-    var i, m, best = null;
-    for (i = 0; i < n; i++) { m = outlineNear(o, OL.shape, sh, i, Math.max(G.t, sh.throws[i].t0)); if (!best || m.parts >= best.parts) best = m; }
-    OL.m = best; OL.n = n; OL.at = G.t;
+  if (o && !n) { OL.m = null; OL.ms = [null, null]; OL.n = 0; OL.at = -1; }
+  if (o && n && (n !== OL.n || (OL.at < sh.throws[n - 1].t0 + OL.shape.secs
+    && (!GUARD.lvl || G.t - OL.at > 0.25 || G.t >= sh.throws[n - 1].t0 + OL.shape.secs)))) {
+    var best = [null, null];
+    for (i = 0; i < n; i++) {
+      m = outlineNear(o, OL.shape, sh, i, Math.max(G.t, sh.throws[i].t0)); p = m.pen;
+      if (!best[p] || m.parts >= best[p].parts) best[p] = m;
+    }
+    OL.ms = best;
+    /* two pens: the sheet is as near as its worse pen, and there is nothing to say until both have swung */
+    OL.m = pens < 2 ? best[0] : (best[0] && best[1] ? (best[0].parts <= best[1].parts ? best[0] : best[1]) : null);
+    OL.n = n; OL.at = G.t;
   }
-  var dry = o && n && OL.m && !G.grabbed && G.screen === 'sheet' && G.pick == null && (!G.drawing || G.t > sh.throws[n - 1].t0 + OL_DRY_S);
-  var say = dry ? o.id + OL.m.parts + (OL.m.parts >= o.need ? '' : outlineWhy(OL.m)) : '';
-  /* said for ten seconds, or until KEEP: after that nothing lies over the drawing */
+  var closed = o && n && G.t > sh.throws[n - 1].t0 + OL.shape.secs + OL_REST_S;
+  var dry = o && n && OL.m && !G.grabbed && G.screen === 'sheet' && G.pick == null && (!G.drawing || closed);
+  var notesOk = o ? outlineNotes(o, sh.lengths) : true;
+  var say = dry ? o.id + OL.m.parts + (notesOk ? 'n' : 'x') + (OL.m.parts >= o.need ? '' : outlineWhy(OL.m)) : '';
+  /* said for a while, or until KEEP: after that nothing but the drawing is left */
   if (say && say === OL.said) OL.over += V.dt || 16;
   if (OL.over > OL_SAY_MS) el('near').classList.remove('on');
   if (say !== OL.said) {
     OL.said = say; OL.over = 0;
     el('near').classList.toggle('on', !!say);
     if (say) {
-      var won = OL.m.parts >= o.need, dots = '', k;
+      var won = OL.m.parts >= o.need, dots = '', k, line, tap, fresh = null, before;
       for (k = 0; k < OUTLINE_PARTS; k++) dots += k < OL.m.parts ? '<i class="f"></i>' : '<i></i>';
-      el('near').innerHTML = dots + '<span>Your line followed ' + OL.m.parts + ' of 10 parts.</span><span>'
-        + (won ? (OL.m.parts < 7 ? 'A fair first egg.' : (OL.m.parts >= 9 ? 'That is ' : 'Near enough for ') + o.name.replace('The', 'the') + '.') : outlineWhy(OL.m) + ' Undo, and throw again.') + '</span>';
-      if (won && !olGot(o.id)) {
-        if (!SAVE.seen.outlines) SAVE.seen.outlines = {};
-        SAVE.seen.outlines[o.id] = 1;
-        saveNow();
+      if (won) {
+        before = rigsOpen();
+        if (!olGot(o.id)) {
+          if (!SAVE.seen.outlines) SAVE.seen.outlines = {};
+          SAVE.seen.outlines[o.id] = 1;
+          var after = rigsOpen();
+          if (after.length > before.length) {
+            fresh = after[after.length - 1];
+            if (!SAVE.seen.rigs) SAVE.seen.rigs = {};
+            for (k = 0; k < after.length; k++) SAVE.seen.rigs[after[k]] = 1;
+          }
+          saveNow();
+          renderRigScreen();
+        }
+        OL.miss = 0; OL.off = '';
+        soundMatch(!!fresh); haptic(fresh ? 22 : 10);
+        OL.next = olNextAfter(o, fresh); OL.fresh = fresh;
+        line = o.id === 'egg' && OL.m.parts < 7 ? 'A fair first egg.' : (OL.m.parts >= 9 ? 'That is ' : 'Near enough for ') + o.name.replace('The', 'the') + '.';
+        if (fresh) line += ' ' + RIGS[fresh].name + ' is open.';
+        tap = OL.next ? 'KEEP it, or NEXT SHAPE for ' + OL.next.name.replace('The', 'the') + '.' : 'Every shape is matched. KEEP it.';
+      } else {
+        OL.miss++;
+        if (!notesOk) {
+          line = 'The notes are off, not your hand. Try the second note ' + olWay(o) + '.';
+          OL.off = o.id;
+          tap = 'Step the note under the sheet. That lays a clean sheet too.';
+        } else { line = (o.free && !o.any ? 'The notes are right. ' : '') + outlineWhy(OL.m); tap = 'AGAIN lays a clean sheet.'; }
       }
+      OL.won = won;
+      el('near').innerHTML = dots + '<span>' + OL.m.parts + ' of 10 parts. ' + line + '</span><span class="tap">' + tap + '</span>';
     }
   }
   renderShelf(n);
 }
-/* a clean first screen: the shelf waits until the first lesson is over */
+/* THE SHELF: the row of the rig on the board, under an empty sheet, and a tile that turns to the next open rig.
+   With a later row's shape laid it is the second note instead: one step down, one step up, and what the two
+   notes make. A clean first screen: it waits until the first lesson is over. */
+var NOTE_REPEAT = { id: 0, held: false };
+function noteStep(d) {
+  var sh = G.sheet, was = sh.lengths[1];
+  if (sh.throws.length || G.grabbed) return;
+  setLength(1, was + d);
+  if (sh.lengths[1] !== was) { soundClick(); haptic(6); if (OL.o && OL.off === OL.o.id) hint(olHint(OL.o), true); }
+}
+function noteWords() {
+  var sh = G.sheet, nm = intervalName(wForSemitone(sh.lengths[0]), wForSemitone(sh.lengths[1]));
+  var sw = swingsWords(wForSemitone(sh.lengths[0]), wForSemitone(sh.lengths[1]));
+  return '<b>' + noteName(sh.lengths[0]) + ' with ' + noteName(sh.lengths[1]) + '</b><span>' + (nm ? nm : 'no named interval') + (sw ? ', ' + sw : '') + '</span>';
+}
+/* the two pendulums' swings in the same time: it is this pair of small numbers that decides the loops of a figure */
+function swingsWords(wa, wb) {
+  var P = [[1, 1], [2, 1], [3, 2], [4, 3], [5, 4], [6, 5], [5, 3], [8, 5], [3, 1], [5, 2]], r = wa > wb ? wa / wb : wb / wa, i;
+  if (!(wa > 0) || !(wb > 0)) return '';
+  for (i = 0; i < P.length; i++) if (Math.abs(r - P[i][0] / P[i][1]) / r <= 0.01) return P[i][0] === P[i][1] ? 'swing for swing' : P[i][0] + ' swings to ' + P[i][1];
+  return '';
+}
+function shelfTile(cls, label) {
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'otile' + (cls ? ' ' + cls : ''); b.setAttribute('aria-label', label);
+  return b;
+}
+function shelfDraw(b, o, got) {
+  var cv = b.firstChild, c = cv.getContext('2d'), L = outlineShape(o).lines, j, k, P;
+  c.clearRect(0, 0, 110, 110);
+  c.lineWidth = got ? 6 : 4.5; c.lineJoin = 'round';
+  for (j = 0; j < L.length; j++) {
+    P = L[j];
+    c.strokeStyle = got ? (j ? '#8E2140' : '#1E2A3A') : '#6B6455';
+    c.beginPath();
+    for (k = 0; k < P.length; k++) { if (k) c.lineTo(55 + P[k].x * 0.105, 55 + P[k].y * 0.105); else c.moveTo(55 + P[k].x * 0.105, 55 + P[k].y * 0.105); }
+    c.stroke();
+  }
+}
 function renderShelf(n) {
-  var host = el('shelf'), show = G.screen === 'sheet' && !n && !TEACH.on, i, sig = '';
+  /* after a miss that was the notes' fault the stepper comes back under the sheet, so the card's advice and the
+     thing it speaks of are on one screen; a step then lays the clean sheet itself */
+  var off = !!(n && OL.o && OL.off === OL.o.id && OL.said && !OL.won && !G.grabbed);
+  var host = el('shelf'), show = G.screen === 'sheet' && (!n || off) && !TEACH.on && G.sheet.mode === 'ink', i, sig, R, open, notes;
   if (host.hidden !== !show) host.hidden = !show;
+  if (el('strip')) el('strip').style.visibility = show && n ? 'hidden' : '';
   if (!show) return;
-  for (i = 0; i < OUTLINES.length; i++) sig += (olGot(OUTLINES[i].id) ? 'g' : '-') + (OL.o === OUTLINES[i] ? 'o' : '-');
+  R = outlineRow(G.sheet.rig); open = rigsOpen();
+  notes = !!(OL.o && OL.o.free && !OL.o.any);
+  sig = G.sheet.rig + (notes ? 'N' + OL.o.id + G.sheet.lengths.join('.') : '') + open.length + (off ? 'M' : '');
+  for (i = 0; i < R.length; i++) sig += (olGot(R[i].id) ? 'g' : '-') + (OL.o === R[i] ? 'o' : '-');
   if (sig === OL.shelf) return;
   OL.shelf = sig;
-  if (!host.children.length) for (i = 0; i < OUTLINES.length; i++) (function (o) {
-    var b = document.createElement('button'), cv = document.createElement('canvas');
-    b.className = 'otile'; b.setAttribute('data-outline', o.id);
+  host.innerHTML = '';
+  host.classList.toggle('notes', notes);
+  function tileFor(o) {
+    var got = olGot(o.id), b = shelfTile((got ? 'got' : '') + (OL.o === o ? ' on' : ''), o.name + (got ? ', matched' : ', not matched yet')), cv = document.createElement('canvas');
+    b.setAttribute('data-outline', o.id);
     cv.width = cv.height = 110;
     b.appendChild(cv);
     b.addEventListener('click', function () { olTap(o.id); });
     host.appendChild(b);
-  })(OUTLINES[i]);
-  for (i = 0; i < OUTLINES.length; i++) {
-    var o = OUTLINES[i], b = host.children[i], got = olGot(o.id), c = b.firstChild.getContext('2d'), P = outlineShape(o).pts, k;
-    b.classList.toggle('got', got);
-    b.classList.toggle('on', OL.o === o);
-    b.setAttribute('aria-label', o.name + (got ? ', matched' : ', not matched yet'));
-    c.clearRect(0, 0, 110, 110);
-    c.strokeStyle = got ? '#1E2A3A' : '#6B6455';
-    c.lineWidth = got ? 6 : 4.5; c.lineJoin = 'round';
-    c.beginPath();
-    for (k = 0; k < P.length; k++) { if (k) c.lineTo(55 + P[k].x * 0.115, 55 + P[k].y * 0.115); else c.moveTo(55 + P[k].x * 0.115, 55 + P[k].y * 0.115); }
-    c.stroke();
+    shelfDraw(b, o, got);
+  }
+  if (notes) {
+    tileFor(OL.o);
+    [-1, 1].forEach(function (d) {
+      if (d > 0) { var w = document.createElement('div'); w.className = 'onote'; w.id = 'noteWords'; w.innerHTML = noteWords(); host.appendChild(w); }
+      var b = shelfTile('step', d < 0 ? 'The second note, one step lower' : 'The second note, one step higher');
+      b.setAttribute('data-step', d);
+      b.textContent = d < 0 ? '\u2212' : '+';
+      b.addEventListener('click', function () {
+        if (NOTE_REPEAT.held) { NOTE_REPEAT.held = false; return; }
+        if (G.sheet.throws.length && !olAgain()) return;
+        noteStep(d);
+      });
+      /* held, it walks: ten steps are not ten taps */
+      b.addEventListener('pointerdown', function () {
+        clearInterval(NOTE_REPEAT.id); NOTE_REPEAT.held = false;
+        var t0 = Date.now();
+        NOTE_REPEAT.id = setInterval(function () { if (Date.now() - t0 > 380) { NOTE_REPEAT.held = true; noteStep(d); } }, 130);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, function () { clearInterval(NOTE_REPEAT.id); }); });
+      host.appendChild(b);
+    });
+    return;
+  }
+  for (i = 0; i < R.length; i++) tileFor(R[i]);
+  if (open.length > 1) {
+    var nx = open[(open.indexOf(G.sheet.rig) + 1) % open.length], t = shelfTile('turn', 'The next rig, ' + RIGS[nx].name);
+    t.setAttribute('data-rig-next', nx);
+    t.innerHTML = '<span>' + RIGS[nx].name.replace('The ', '') + '</span>';
+    t.addEventListener('click', function () { if (rigGo(nx)) hint(RIGS[nx].name + '. Pick a shape, or draw what you like.'); });
+    host.appendChild(t);
   }
 }
 function drawOutline(ctx) {
-  var P = OL.shape.pts, o = OL.o, i, empty = !G.sheet.throws.length, fade = empty ? 1 : olFade();
+  var o = OL.o, L = OL.shape.lines, i, j, P, empty = !G.sheet.throws.length, fade = empty ? 1 : olFade();
   if (!fade) return;
   ctx.save();
-  ctx.strokeStyle = '#6A6252';
-  ctx.globalAlpha = empty ? 0.8 : 0.45 * fade;
-  ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(sx(P[0].x), sy(P[0].y));
-  for (i = 1; i < P.length; i++) ctx.lineTo(sx(P[i].x), sy(P[i].y));
-  ctx.stroke();
-  /* where to let go, and which way to flick; the first lesson's hand shows it instead */
-  if (empty && !TEACH.on) {
-    var R = outlineRing(o), x = sx(R.x), y = sy(R.y), f = Math.hypot(o.flick[0], o.flick[1]);
-    ctx.globalAlpha = 0.95; ctx.strokeStyle = '#8A6A22'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(x, y, 17, 0, 6.2832); ctx.stroke();
-    if (f) {
-      var ux = o.flick[0] / f, uy = o.flick[1] / f, ex = x + ux * 58, ey = y + uy * 58;
-      ctx.beginPath(); ctx.moveTo(x + ux * 22, y + uy * 22); ctx.lineTo(ex, ey);
-      ctx.moveTo(ex - ux * 11 - uy * 8, ey - uy * 11 + ux * 8); ctx.lineTo(ex, ey);
-      ctx.lineTo(ex - ux * 11 + uy * 8, ey - uy * 11 - ux * 8); ctx.stroke();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (j = 0; j < L.length; j++) {
+    P = L[j];
+    ctx.strokeStyle = '#6A6252';
+    ctx.globalAlpha = empty ? 0.8 : 0.45 * fade;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(sx(P[0].x), sy(P[0].y));
+    for (i = 1; i < P.length; i++) ctx.lineTo(sx(P[i].x), sy(P[i].y));
+    ctx.stroke();
+    /* where to let go, and which way to flick; the first lesson's hand shows it instead. A pen that has been
+       thrown has no mark left. */
+    var thrown = false, k;
+    for (k = 0; k < G.sheet.throws.length; k++) if ((G.sheet.throws[k].pen | 0) === j) thrown = true;
+    if (!thrown && !TEACH.on) {
+      var R = outlineRing(o, j), fl = j ? o.flick2 : o.flick, x = sx(R.x), y = sy(R.y), f = Math.hypot(fl[0], fl[1]);
+      ctx.restore();
+      pencilMarks(ctx, null, { x: x, y: y }, f ? { x: x + fl[0] / f * 44, y: y + fl[1] / f * 44 } : { x: x, y: y + 44 });
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     }
   }
   ctx.restore();
 }
 /* the parts the line followed, in brass over the ink */
 function drawFollowed(ctx) {
-  var P = OL.shape.pts, h = OL.m.hit, i, pen = false, fade = olFade();
+  var j, P, h, i, pen, fade = olFade();
+  if (OL.won && OL.said) fade *= clamp(1 - (OL.over - 1400) / 1800, 0, 1);
   if (!fade) return;
   ctx.save();
-  ctx.strokeStyle = '#D9A93C'; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.9 * fade;
-  ctx.beginPath();
-  for (i = 0; i < P.length; i++) {
-    if (!h[i]) { pen = false; continue; }
-    if (pen) ctx.lineTo(sx(P[i].x), sy(P[i].y)); else ctx.moveTo(sx(P[i].x), sy(P[i].y));
-    pen = true;
+  ctx.strokeStyle = '#D9A93C'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.62 * fade;
+  for (j = 0; j < OL.shape.lines.length; j++) {
+    if (!OL.ms[j]) continue;
+    P = OL.shape.lines[j]; h = OL.ms[j].hit; pen = false;
+    ctx.beginPath();
+    for (i = 0; i < P.length; i++) {
+      if (!h[i]) { pen = false; continue; }
+      if (pen) ctx.lineTo(sx(P[i].x), sy(P[i].y)); else ctx.moveTo(sx(P[i].x), sy(P[i].y));
+      pen = true;
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
   ctx.restore();
 }
 /* ============================ 19. THE THROW ============================ */
@@ -2880,6 +3944,7 @@ function grabAt(x, y) {
   for (i = 0; i < n; i++) {
     var p = penPos(i);
     var d = Math.hypot(x - sx(p.x), y - sy(p.y));
+    if (!i && TEACH.demo && !G.drawing) d = Math.min(d, Math.hypot(x - TEACH.demo.x, y - TEACH.demo.y));
     if (d <= bestD) { bestD = d; best = i; }
   }
   if (best < 0) return false;
@@ -2943,8 +4008,13 @@ function release() {
   if (TEACH.on) teachThrown(thr);
   if (!SAVE.seen.thrown) { SAVE.seen.thrown = 1; saveNow(); }
   if (hint.stay) { hint.stay = false; el('hint').classList.remove('on'); }
+  /* a line said a moment before the throw makes way for the one that says what happens now */
+  hint.until = 0; clearTimeout(hint._h);
   soundStart();
+  soundClick();
   haptic(12);
+  /* the line starts as the ring is let go, not a frame later */
+  step(16);
   return thr;
 }
 /* every pen the rig carries, put where the model says it is. ⛔ A HELD PEN IS
@@ -3033,8 +4103,11 @@ function hum(A, thr) {
     var o = A.ctx.createOscillator();
     o.type = 'sine';
     o.frequency.value = hz;
-    var g = A.ctx.createGain();
-    g.gain.value = CONFIG.SOUND_GAIN;
+    var g = A.ctx.createGain(), t0 = A.ctx.currentTime;
+    /* the hum swells as the ring is let go: up past its level in a third of a second, then down onto it */
+    g.gain.setValueAtTime(CONFIG.SOUND_GAIN * 0.2, t0);
+    g.gain.linearRampToValueAtTime(CONFIG.SOUND_GAIN * 1.3, t0 + 0.32);
+    g.gain.linearRampToValueAtTime(CONFIG.SOUND_GAIN, t0 + 0.95);
     o.connect(g); g.connect(A.master);
     o.start();
     A.voices.push({ o: o, g: g });
@@ -3085,6 +4158,126 @@ function soundStop() {
   A.voices = [];
 }
 /* the rip, for a sheet torn off: a short burst of bright noise that falls */
+/* the brass tick as the ring is let go: three struck partials, short and quiet, just before the hum swells */
+function soundClick() {
+  var A = audio();
+  if (!A || !SETTINGS.sound) return;
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  /* round the hum's fader: the tick is struck before the hum has risen, and a note stepped on a still sheet ticks too */
+  var ctx = A.ctx, t = ctx.currentTime + 0.004, i, f = [2140, 3370, 5120];
+  for (i = 0; i < f.length; i++) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f[i];
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09 / (i + 1), t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09 + 0.05 * (2 - i));
+    o.connect(g); g.connect(A.lim);
+    o.start(t); o.stop(t + 0.3);
+  }
+}
+/* the medal set down on a kept sheet: a soft low knock and the brass over it */
+function soundSeal() {
+  var A = audio();
+  if (!A) return;
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  var ctx = A.ctx, t = ctx.currentTime + 0.004;
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(74, t + 0.14);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  o.connect(g); g.connect(A.master); o.start(t); o.stop(t + 0.3);
+  var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+  o2.type = 'sine'; o2.frequency.value = 1568;
+  g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.05, t + 0.006); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  o2.connect(g2); g2.connect(A.master); o2.start(t); o2.stop(t + 0.55);
+  A.master.gain.setTargetAtTime(1, t, 0.01);
+  SND.sealed = (SND.sealed | 0) + 1;
+}
+/* the fork struck when a shape is matched: the sheet's own two notes, an octave or two up, one after the other,
+   and a third above them when a rig comes open. It goes round the hum's fader, so a swing that has died does not mute it. */
+function soundMatch(fresh) {
+  var A = audio();
+  if (!A || !SETTINGS.sound) return;
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  var ctx = A.ctx, t = ctx.currentTime + 0.01, i, f = [], len = (G.sheet && G.sheet.lengths) || [12, 19];
+  for (i = 0; i < 2; i++) {
+    var hz = clamp(wForSemitone(len[i]) * CONFIG.SOUND_HZ_PER_W, 40, 2000);
+    while (hz < 520) hz *= 2;
+    f.push(hz);
+  }
+  f.sort(function (a, b) { return a - b; });
+  if (f[1] / f[0] < 1.04) f[1] = f[0] * 1.5;
+  if (fresh) f.push(f[0] * 2);
+  for (i = 0; i < f.length; i++) {
+    var at = t + i * 0.11, o = ctx.createOscillator(), g = ctx.createGain(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f[i];
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.11, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.05);
+    o.connect(g); g.connect(A.lim); o.start(at); o.stop(at + 1.1);
+    /* the fork's clang: a short high partial that dies at once */
+    o2.type = 'sine'; o2.frequency.value = f[i] * 6.27;
+    g2.gain.setValueAtTime(0.0001, at); g2.gain.exponentialRampToValueAtTime(0.02, at + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+    o2.connect(g2); g2.connect(A.lim); o2.start(at); o2.stop(at + 0.1);
+  }
+  SND.matched = (SND.matched | 0) + 1;
+}
+/* ---- THE SOUNDS, ONE AT A TIME (27 Dec): a page of the catalogue that plays each sound the stand makes, named,
+   so an ear can judge them one by one. Nothing here is a new sound: each line calls what the game calls. ---- */
+var REEL = [
+  { id: 'tick', nm: 'The ring let go', ms: 700, go: function () { soundClick(); } },
+  { id: 'hum', nm: 'The hum, a fifth', ms: 2600, go: function () { reelHum([12, 19], 2.2); } },
+  { id: 'hum2', nm: 'The hum, an octave', ms: 2600, go: function () { reelHum([12, 24], 2.2); } },
+  { id: 'paper', nm: 'The pen on paper', ms: 1500, go: function () { reelWhisper(1.2); } },
+  { id: 'match', nm: 'A shape matched', ms: 1300, go: function () { soundMatch(false); } },
+  { id: 'open', nm: 'A rig opened', ms: 1500, go: function () { soundMatch(true); } },
+  { id: 'seal', nm: 'The medal set down', ms: 900, go: function () { soundSeal(); } },
+  { id: 'rip', nm: 'A sheet torn off', ms: 800, go: function () { soundRip(); } }
+];
+var REELV = { job: 0, ix: -1 };
+function reelHum(len, secs) {
+  var A = audio(); if (!A) return;
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  var t = A.ctx.currentTime, i;
+  A.master.gain.cancelScheduledValues(t); A.master.gain.setTargetAtTime(1, t, 0.03);
+  for (i = 0; i < 2; i++) {
+    var o = A.ctx.createOscillator(), g = A.ctx.createGain();
+    o.type = 'sine'; o.frequency.value = clamp(wForSemitone(len[i]) * CONFIG.SOUND_HZ_PER_W, 40, 2000);
+    g.gain.setValueAtTime(CONFIG.SOUND_GAIN * 0.2, t);
+    g.gain.linearRampToValueAtTime(CONFIG.SOUND_GAIN * 1.3, t + 0.32);
+    g.gain.linearRampToValueAtTime(CONFIG.SOUND_GAIN, t + 0.95);
+    g.gain.setTargetAtTime(0, t + secs * 0.5, secs * 0.2);
+    o.connect(g); g.connect(A.master); o.start(t); o.stop(t + secs + 0.3);
+  }
+}
+function reelWhisper(secs) {
+  var A = audio(); if (!A) return;
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  var t = A.ctx.currentTime;
+  A.master.gain.cancelScheduledValues(t); A.master.gain.setTargetAtTime(1, t, 0.03);
+  A.whisper.gain.cancelScheduledValues(t);
+  A.whisper.gain.setTargetAtTime(0.05, t, 0.08);
+  A.wbp.frequency.setTargetAtTime(4000, t, 0.2);
+  A.wbp.frequency.setTargetAtTime(2000, t + secs * 0.5, 0.2);
+  A.whisper.gain.setTargetAtTime(0, t + secs, 0.08);
+}
+function reelPlay(ix, chain) {
+  var list = el('reelList').children, i, r = REEL[ix];
+  clearTimeout(REELV.job);
+  for (i = 0; i < list.length; i++) list[i].classList.toggle('on', i === ix);
+  REELV.ix = ix;
+  if (!r) return;
+  if (!SETTINGS.sound) { toast('The hum is off. Turn it on in the catalogue.'); return; }
+  r.go();
+  REELV.job = setTimeout(function () { reelPlay(chain && ix + 1 < REEL.length ? ix + 1 : -1, chain); }, r.ms);
+}
+function renderReel() {
+  var host = el('reelList'), i;
+  if (host.children.length) return;
+  for (i = 0; i < REEL.length; i++) (function (ix) {
+    var b = document.createElement('button');
+    b.className = 'btn'; b.type = 'button'; b.setAttribute('data-reel', REEL[ix].id); b.textContent = REEL[ix].nm;
+    b.addEventListener('click', function () { reelPlay(ix, false); });
+    host.appendChild(b);
+  })(i);
+}
 function soundRip() {
   var A = audio();
   if (!A) return;
@@ -3103,7 +4296,7 @@ function soundRip() {
   var bp = ctx.createBiquadFilter();
   bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.6;
   var g = ctx.createGain();
-  g.gain.setValueAtTime(0.22, t);
+  g.gain.setValueAtTime(0.34, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
   bp.frequency.setValueAtTime(4200, t);
   bp.frequency.exponentialRampToValueAtTime(900, t + 0.3);
@@ -3126,22 +4319,61 @@ function toast(msg, ms) {
 }
 /* ⛔ a new player's FIRST hint stays until they do the thing (`stay`, Play queue 20261114a): it showed for three
    seconds and a stranger looking at the board a moment later had no line telling them what to do (seen at 412 x 915) */
+/* THE EXHIBIT CARD IS NEVER BLANK WHILE A FIGURE IS ON THE SHEET: when nothing else is to be said it says what has
+   happened and which plate to press. (It carried the figure's notes and swings, and nobody could act on them; they
+   are written under a kept sheet.) */
+/* and while the pen swings it says, in one plain line, what is happening and what to press */
+function swingLine(sh) {
+  var rig = RIGS[sh.rig] || RIGS.single, k, a = 0, b = 0;
+  for (k = 0; k < sh.throws.length; k++) if (sh.throws[k].pen | 0) b = 1; else a = 1;
+  if (penCountOf(rig) > 1 && !(a && b)) return 'The pen draws by itself now. Pull the other ring too.';
+  return 'The pen draws by itself now. Press FINISH to see it all.';
+}
+function stillLine(sh, n) {
+  var ring = penCountOf(RIGS[sh.rig] || RIGS.single) > 1 ? 'a ring' : 'the ring', kept = KEPT.ref === sh && KEPT.throws === n;
+  /* a small phone held upright: the long line runs to a third row and lies on the paper */
+  var small = V.W < 380 && V.H > V.W;
+  if (G.pick != null) return small ? 'REMOVE takes this throw off. DONE leaves it.' : 'Press REMOVE to take this throw off the sheet, or DONE to leave it.';
+  if (TEACH.on && TEACH.throws) return small ? 'That is a line. Pull, then flick sideways.' : 'A straight flick draws a line. Pull the ring out, then flick it sideways.';
+  if (kept) return small ? 'Kept. TEAR OFF, or pull ' + ring + ' for more.' : 'Kept. Press TEAR OFF for a new sheet, or pull ' + ring + ' to add more.';
+  return small ? 'The pen has stopped. KEEP it, or pull again.' : 'The pen has stopped. Press KEEP to save this, or pull ' + ring + ' to add more.';
+}
+function capSync(n) {
+  var h = el('hint'), busy = Date.now() < (hint.until || 0), sh = G.sheet, cap;
+  /* one card at a time: a verdict ends a passing message that is still up */
+  if (busy && el('near').classList.contains('on')) { clearTimeout(hint._h); hint.until = 0; busy = false; h.classList.remove('on'); }
+  var want = G.screen === 'sheet' && n && !el('near').classList.contains('on') && !hint.stay;
+  if (want && !busy) {
+    cap = G.drawing ? swingLine(sh) : stillLine(sh, n);
+    if (h.textContent !== cap) h.textContent = cap;
+    if (!hint.cap) { h.classList.remove('low'); h.classList.add('on'); hint.cap = true; }
+  } else if (G.screen === 'sheet' && !n && !G.drawing && !G.grabbed && sh.mode === 'ink' && !TEACH.on && !OL.o && !el('near').classList.contains('on') && !hint.stay && !el('shelf').hidden) {
+    /* a clean sheet with the shapes laid out under it: the card says what they are for (it stood empty) */
+    if (!busy) {
+      cap = 'Pick a shape below, or draw what you like.';
+      if (h.textContent !== cap) h.textContent = cap;
+      if (!hint.cap) { h.classList.remove('low'); h.classList.add('on'); hint.cap = true; }
+    }
+  } else if (hint.cap) { hint.cap = false; if (!busy) h.classList.remove('on'); }
+}
 function hint(msg, stay) {
   var h = el('hint');
   if (stay && G.sheet && G.sheet.throws.length) return;
+  hint.cap = false; hint.until = stay ? 0 : Date.now() + 3400;
   h.textContent = msg;
   h.classList.add('on');
   clearTimeout(hint._h);
   hint.stay = !!stay;
   h.classList.toggle('low', !!stay);
-  if (!stay) hint._h = setTimeout(function () { h.classList.remove('on'); }, 3400);
+  /* a passing message gives the card back to the standing line; it used to leave the card blank on a still sheet */
+  if (!stay) hint._h = setTimeout(function () { h.classList.remove('on'); hint.until = 0; hint.cap = false; if (G.sheet) capSync(G.sheet.throws.length); }, 3400);
 }
 function haptic(ms) {
   if (!SETTINGS.motion) return;
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
 function showScreen(name) {
-  var all = ['scrRig', 'scrColour', 'scrMenu', 'scrFolio', 'scrFolioOne', 'scrPoster', 'scrKeep'], i;
+  var all = ['scrRig', 'scrColour', 'scrMenu', 'scrFolio', 'scrFolioOne', 'scrPoster', 'scrKeep', 'scrReel'], i;
   for (i = 0; i < all.length; i++) el(all[i]).classList.toggle('on', 'scr' + name === all[i]);
   G.screen = name.toLowerCase();
   document.body.classList.toggle('listing', name !== 'Sheet');
@@ -3150,6 +4382,8 @@ function showScreen(name) {
   if (name === 'Rig') renderRigScreen();
   if (name === 'Colour') renderColourScreen();
   if (name === 'Folio') renderFolio();
+  if (name === 'Poster') renderPosterScreen();
+  if (name === 'Reel') renderReel(); else if (REELV.ix >= 0) reelPlay(-1, false);
   fitCanvas();
   /* the soundtrack's manners (see #musicFirst): the Music button lives in the menu, and opening it is a break */
   if (window.SWS_MANNERS) {
@@ -3192,6 +4426,7 @@ function boot() {
   fitCanvas();
   resetLayers();
   buildInkRail();
+  standLoad();
   window.addEventListener('resize', function () {
     fitCanvas();
     /* ⛔ THE LAYERS ARE AT SCREEN RESOLUTION, so a rotate or a resize has to
@@ -3201,10 +4436,12 @@ function boot() {
     if (G.pick != null) buildHighlight();
     kick();
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { LAST = 0; kick(); } });
   el('btnMenu').addEventListener('click', function () { showScreen('Menu'); });
   el('btnMenuClose').addEventListener('click', function () { showScreen('Sheet'); });
   el('rigChip').addEventListener('click', function () { showScreen('Rig'); });
+  el('near').addEventListener('click', function () { olAgain(); });
+  el('btnGo').addEventListener('click', function () { olAgain(); });
   el('btnRigBack').addEventListener('click', function () { showScreen('Sheet'); });
   /* THE COLOUR SHEET */
   el('hueRing').addEventListener('pointerdown', function (e) {
@@ -3239,9 +4476,29 @@ function boot() {
   el('btnFolioBack').addEventListener('click', function () { showScreen('Menu'); });
   el('btnFolioOneBack').addEventListener('click', function () { showScreen('Folio'); });
   el('btnFolioRemove').addEventListener('click', function () { removeFolioOne(); });
+  /* a copy of the kept sheet on the board, dry: to throw on again, to send or to print. The kept one stays as it is. */
+  el('btnFolioBoard').addEventListener('click', function () {
+    var e = SAVE.folio[FOLIO.open]; if (!e) return;
+    var now = Date.now();
+    if (G.sheet.throws.length && !(G.boardArm && now - G.boardArm < RIG_ARM_MS)) { G.boardArm = now; toast('This clears the sheet on the board. Tap it again.', RIG_ARM_MS); return; }
+    G.boardArm = 0;
+    OL.o = null; OL.m = null; OL.back = null;
+    G.sheet = newSheet(e); G.sheet.id = ++SHEET_SEQ;
+    G.t = horizonOf(G.sheet); G.drawing = false; G.grabbed = false; G.grabPen = 0;
+    G.pen = penRest(0); G.pen1 = penRest(1);
+    resetLayers(); redrawAll(G.sheet, G.t);
+    renderRigScreen();
+    showScreen('Sheet');
+    hint('A copy of Fig. ' + (SAVE.folio.length - FOLIO.open) + ' is on the board. Throw on it, send it or print it.');
+  });
   el('btnPosterBack').addEventListener('click', function () { showScreen('Menu'); });
   el('btnFolio').addEventListener('click', function () { showScreen('Folio'); });
   el('btnPoster').addEventListener('click', function () { showScreen('Poster'); });
+  el('btnReel').addEventListener('click', function () { showScreen('Reel'); });
+  el('btnReelBack').addEventListener('click', function () { showScreen('Menu'); });
+  el('btnReelAll').addEventListener('click', function () { reelPlay(0, true); });
+  el('btnFt').addEventListener('click', function () { SETTINGS.ft = SETTINGS.ft ? 0 : 1; ftSync(); saveNow(); });
+  ftSync();
   el('posterList').addEventListener('click', function (e) {
     var t = e.target;
     while (t && t !== this && !t.getAttribute('data-poster')) t = t.parentNode;
@@ -3249,6 +4506,7 @@ function boot() {
     G.poster = t.getAttribute('data-poster');
     var kids = this.children, i;
     for (i = 0; i < kids.length; i++) kids[i].classList.toggle('on', kids[i] === t);
+    posterBig();
   });
   el('btnPosterExport').addEventListener('click', function () { exportPoster(); });
   el('btnDaily').addEventListener('click', function () {
@@ -3288,7 +4546,7 @@ function boot() {
     resetLayers();
     G.screen = 'sheet';
     if (TEACH.on) olLay('egg');
-    hint(TEACH.on ? FIRST_HINT : 'Pull the brass bob out, then flick it.', TEACH.on);
+    hint(TEACH.on ? FIRST_HINT : 'Pull the brass ring out, then flick it.', TEACH.on);
   });
   bindInput();
   /* a link opens as a drawing being made, not as a finished picture */
@@ -3296,7 +4554,7 @@ function boot() {
   syncActions();
   teachInit();
   if (TEACH.on && !G.given) olLay('egg');
-  if (!SAVE.seen.thrown) setTimeout(function () { hint(OL.o ? FIRST_HINT : 'Pull the brass bob out, then flick it.', true); }, 500);
+  if (!SAVE.seen.thrown) setTimeout(function () { hint(OL.o ? FIRST_HINT : 'Pull the brass ring out, then flick it.', true); }, 500);
   kick();
   try { parent.postMessage({ sws: 'ready' }, '*'); } catch (e) {}
   if ('serviceWorker' in navigator) {
@@ -3432,33 +4690,28 @@ var POSTER_KINDS = Object.freeze(['plate', 'dark', 'bare']);
 /* the ink of a sheet laid down on any canvas at any scale: the poster at print size, and the folio's
    thumbnails and its large view (Play queue round four), so a kept drawing looks the same in all three */
 function inkSheet(c, sheet, cx, cy, k, dark) {
-  var tr = traceOf(sheet, horizonOf(sheet)), i;
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  for (i = 1; i < tr.length; i++) {
-    var a = tr[i - 1], b = tr[i];
-    var dt = b.t - a.t;
-    if (dt <= 0) continue;
-    var d = Math.hypot(b.x - a.x, b.y - a.y);
-    var speed = d / dt;
-    var f = Math.pow(clamp(1 - speed / CONFIG.V_MAX, 0, 1), 1.8);
-    var thr = throwAt(sheet, b.t);
-    var w = (CONFIG.INK_W_MIN + (CONFIG.INK_W_MAX - CONFIG.INK_W_MIN) * f) * nibScale(thr ? thr.w : 1);
-    var hex = colourOf(thr);
-    c.strokeStyle = dark ? paleInk(hex) : hex;
-    c.globalAlpha = clamp((0.34 + 0.26 * f) * nibInk(thr ? thr.w : 1), 0, 0.95);
-    c.lineWidth = Math.max(1, w * k);
-    c.beginPath();
-    c.moveTo(cx + a.x * k, cy + a.y * k);
-    c.lineTo(cx + b.x * k, cy + b.y * k);
-    c.stroke();
+  /* one ink at a time on a scratch sheet, then glazed down: inks deepen each other and never cover, the same
+     way the layers on the stand do. Every pen the rig carries, which the old poster forgot. */
+  var rig = RIGS[sheet.rig] || RIGS.single, hz = horizonOf(sheet), cols = [], i, pn, h;
+  for (i = 0; i < sheet.throws.length; i++) { h = colourOf(sheet.throws[i]); if (cols.indexOf(h) < 0) cols.push(h); }
+  var W = c.canvas.width, H = c.canvas.height;
+  var sc = document.createElement('canvas'); sc.width = W; sc.height = H;
+  var q = sc.getContext('2d'); q.lineCap = 'round'; q.lineJoin = 'round';
+  var mx = function (v) { return cx + v * k; }, my = function (v) { return cy + v * k; };
+  function only(col) { return function (hex) { return hex === col ? q : null; }; }
+  for (i = 0; i < cols.length; i++) {
+    q.clearRect(0, 0, W, H);
+    for (pn = 0; pn < penCountOf(rig); pn++) inkRun(sheet, 0, hz, pn, k, only(cols[i]), mx, my, dark, Math.max(0.55, k * 1.2));
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+    c.globalCompositeOperation = dark ? 'source-over' : 'multiply';
+    c.drawImage(sc, 0, 0); c.restore();
   }
-  c.globalAlpha = 1;
 }
-function posterCanvas(sheet, kind, name) {
-  var cv = document.createElement('canvas');
-  cv.width = POSTER_W; cv.height = POSTER_H;
+function posterCanvas(sheet, kind, name, scale) {
+  var cv = document.createElement('canvas'), ps = scale || 1;
+  cv.width = Math.round(POSTER_W * ps); cv.height = Math.round(POSTER_H * ps);
   var c = cv.getContext('2d');
+  c.scale(ps, ps);
   var dark = kind === 'dark';
   var bare = kind === 'bare';
   /* the ground */
@@ -3480,7 +4733,7 @@ function posterCanvas(sheet, kind, name) {
     c.strokeRect(mx - 18, my - 18, aw + 36, ah + 36);
   }
   /* every throw, at print size, one segment at a time */
-  inkSheet(c, sheet, cx, cy, k, dark);
+  inkSheet(c, sheet, cx * ps, cy * ps, k * ps, dark);
   var i;
   c.globalAlpha = 1;
   if (!bare) {
@@ -3497,11 +4750,11 @@ function posterCanvas(sheet, kind, name) {
       + (interval ? ', ' + interval : '')
       + ', ' + n + (n === 1 ? ' ink' : ' inks');
     c.fillStyle = dark ? '#C9BE9A' : '#5A4A2E';
-    c.font = '600 46px ui-rounded, Georgia, serif';
+    c.font = 'italic 600 48px Baskerville, "Baskerville Old Face", Georgia, serif';
     c.textAlign = 'center';
     c.fillText(line, POSTER_W / 2, POSTER_H - capH * 0.55);
     c.fillStyle = dark ? 'rgba(201,190,154,.65)' : 'rgba(90,74,46,.65)';
-    c.font = '500 32px ui-rounded, Georgia, serif';
+    c.font = '500 30px Baskerville, "Baskerville Old Face", Georgia, serif';
     c.fillText('Inkswing, Sky Wolf Studio', POSTER_W / 2, POSTER_H - capH * 0.22);
     c.textAlign = 'left';
   }
@@ -3512,6 +4765,27 @@ function paleInk(hex) {
   var r = parseInt(hex.slice(1, 3), 16), g2 = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
   var mix = function (v) { return Math.round(v + (245 - v) * 0.62); };
   return 'rgb(' + mix(r) + ',' + mix(g2) + ',' + mix(b) + ')';
+}
+/* the three boards of the poster screen: the sheet as each would print it, small */
+function renderPosterScreen() {
+  var kids = el('posterList').children, i;
+  for (i = 0; i < kids.length; i++) {
+    var cv = kids[i].querySelector('canvas'), kind = kids[i].getAttribute('data-poster');
+    if (!cv) continue;
+    kids[i].classList.toggle('on', kind === G.poster);
+    try {
+      var p = posterCanvas(G.sheet, kind, SAVE.name, cv.width / POSTER_W), c = cv.getContext('2d');
+      c.clearRect(0, 0, cv.width, cv.height); c.drawImage(p, 0, 0, cv.width, cv.height);
+    } catch (e) {}
+  }
+  posterBig();
+}
+function posterBig() {
+  var cv = el('posterBig');
+  try {
+    var p = posterCanvas(G.sheet, G.poster, SAVE.name, cv.width / POSTER_W), c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height); c.drawImage(p, 0, 0, cv.width, cv.height);
+  } catch (e) {}
 }
 function exportPoster() {
   if (!G.sheet.throws.length) { toast('Throw the pendulum first'); return null; }
@@ -3604,13 +4878,13 @@ function buildInkRail() {
   var host = el('inkRail'), i;
   host.innerHTML = '';
   for (i = 0; i < INKS.length; i++) {
-    (function (ink) {
+    (function (ink, ix) {
       var b = document.createElement('button');
       b.className = 'chip' + (!G.rgb && ink.id === G.ink ? ' on' : '');
       b.id = 'ink-' + ink.id;
       b.setAttribute('data-ink', ink.id);
       b.setAttribute('aria-label', ink.name);
-      b.style.background = ink.hex;
+      b.style.backgroundPosition = (ix * 100 / 7) + '% 0';
       b.addEventListener('click', function () {
         G.ink = ink.id;
         /* picking a named ink puts the mixed one away, so the rail always shows
@@ -3620,19 +4894,25 @@ function buildInkRail() {
         toast(ink.name);
       });
       host.appendChild(b);
-    })(INKS[i]);
+    })(INKS[i], i);
   }
+  var old = el('ink-more');
+  if (old) old.parentNode.removeChild(old);
   var m = document.createElement('button');
-  m.className = 'chip' + (G.rgb ? ' on' : ' wheel');
+  m.className = 'btn icon' + (G.rgb ? ' on' : ' wheel');
   m.id = 'ink-more';
   m.setAttribute('aria-label', 'Mix an ink');
-  if (G.rgb) m.style.background = rgbHex(G.rgb);
+  if (G.rgb) m.style.setProperty('--mix', rgbHex(G.rgb));
   m.addEventListener('click', function () { showScreen('Colour'); });
-  host.appendChild(m);
+  el('chrome').insertBefore(m, el('btnMenu'));
+  rackMeasure();
 }
 /* THE HUE RING. Drawn at the depth the slider is on, so the ring shows the ink
    family rather than a rainbow the game cannot make. A tap picks the hue by
    angle; the middle is the swatch of what is chosen. */
+var STOPPER = { im: new Image(), ok: false };
+STOPPER.im.onload = function () { STOPPER.ok = true; if (G && G.screen === 'colour') drawHueRing(); };
+if (!LOOK_CLASSIC) STOPPER.im.src = 'stand-stopper-a2.webp';
 function drawHueRing() {
   var cv = el('hueRing'); if (!cv) return;
   var d = Math.min(2.5, window.devicePixelRatio || 1);
@@ -3640,15 +4920,13 @@ function drawHueRing() {
   var c = cv.getContext('2d');
   c.setTransform(d, 0, 0, d, 0, 0);
   c.clearRect(0, 0, 240, 240);
-  var cx = 120, cy = 120, rOut = 108, rIn = 66, a;
+  var cx = 120, cy = 120, rOut = 92, rIn = 56, a;
   /* ⛔ THE RING IS INK ON PAPER, NOT LIGHT ON BLACK. On the dark screen the bare
      hue ring read as a saturated colour wheel out of any design tool, which is
      the one thing docs/REFERENCE.md R1 says this is not. On a plate of the same
      paper the sheet is, every colour on it reads as an ink, which is what it is. */
   c.fillStyle = '#F0E8D5';
   c.beginPath(); c.arc(cx, cy, rOut + 6, 0, 6.2832); c.fill();
-  c.strokeStyle = 'rgba(30,20,4,.28)'; c.lineWidth = 1;
-  c.beginPath(); c.arc(cx, cy, rOut + 6, 0, 6.2832); c.stroke();
   for (a = 0; a < 360; a += 1.5) {
     var rgb = inkFromWheel(a, G.depth);
     c.fillStyle = rgbHex(rgb);
@@ -3662,9 +4940,9 @@ function drawHueRing() {
   var hx = cx + Math.cos(G.hue * Math.PI / 180) * (rOut + rIn) / 2;
   var hy = cy + Math.sin(G.hue * Math.PI / 180) * (rOut + rIn) / 2;
   c.strokeStyle = '#FBF6E8'; c.lineWidth = 3;
-  c.beginPath(); c.arc(hx, hy, 15, 0, 6.2832); c.stroke();
+  c.beginPath(); c.arc(hx, hy, 13, 0, 6.2832); c.stroke();
   c.strokeStyle = 'rgba(21,26,34,.75)'; c.lineWidth = 1.5;
-  c.beginPath(); c.arc(hx, hy, 17.5, 0, 6.2832); c.stroke();
+  c.beginPath(); c.arc(hx, hy, 15.5, 0, 6.2832); c.stroke();
   /* ⛔ AND THE SWATCH IS THE GAME'S OWN LINE, not three wavy strokes. The first
      draft drew three even beziers and they read as marker pen: uniform weight,
      no wet ends, and BROAD looked like MEDIUM. What a nib does here is what it
@@ -3673,12 +4951,22 @@ function drawHueRing() {
      nib scales on it. It thins where it whips and pools where it turns. */
   c.fillStyle = '#F0E8D5';
   c.beginPath(); c.arc(cx, cy, rIn - 6, 0, 6.2832); c.fill();
+  /* THE STOPPER (27 Dec): the ring of inks lies under a cut glass stopper in a brass collar, baked with the stand.
+     Its facets go over the ring and the collar round it; the swatch in the middle and the hand's mark stay on top. */
+  if (STOPPER.ok) {
+    var ks = (rOut + 6) / 80;
+    c.drawImage(STOPPER.im, cx - 140 * ks, cy - 176 * ks, 268 * ks, 304 * ks);
+    c.strokeStyle = '#FBF6E8'; c.lineWidth = 3;
+    c.beginPath(); c.arc(hx, hy, 13, 0, 6.2832); c.stroke();
+    c.strokeStyle = 'rgba(21,26,34,.75)'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(hx, hy, 15.5, 0, 6.2832); c.stroke();
+  }
   var cur = rgbHex(inkFromWheel(G.hue, G.depth));
   var nw = nibScale(G.nib), ni = nibInk(G.nib);
   c.lineCap = 'round'; c.strokeStyle = cur;
   var px = null, py = null, th;
   for (th = 0; th <= 9.2; th += 0.055) {
-    var rr = 44 * Math.exp(-th * 0.14);
+    var rr = 36 * Math.exp(-th * 0.14);
     var qx = cx + Math.cos(th * 1.62) * rr, qy = cy + Math.sin(th) * rr * 0.72;
     if (px !== null) {
       /* the speed along the curve is the thing the pen answers to */
@@ -3767,6 +5055,7 @@ function bindInput() {
     if (undoLast()) { toast('That throw is off'); } else { toast('Nothing to take off'); }
   });
   el('btnKeep').addEventListener('click', function () {
+    if (G.drawing) finishNow();
     keepSheet();
     /* a drawing kept is a break (see #musicFirst) */
     if (window.SWS_MANNERS) SWS_MANNERS.brk(function () { return G.screen === 'sheet' && !G.drawing; });
@@ -3819,10 +5108,17 @@ function bindInput() {
   });
   el('btnSound').textContent = SETTINGS.sound ? 'HUM ON' : 'HUM OFF';
   el('btnMotion').textContent = SETTINGS.motion ? 'MOTION ON' : 'MOTION OFF';
+  /* the catalogue's four switches show their state as a slide as well as a word: whatever sets the word moves the slide */
+  ['btnSound', 'btnMotion', 'btnTilt', 'btnFt'].forEach(function (id) {
+    var b = el(id), sync = function () { b.setAttribute('aria-pressed', / ON$/.test(b.textContent) ? 'true' : 'false'); };
+    sync();
+    if (window.MutationObserver) new MutationObserver(sync).observe(b, { childList: true, characterData: true, subtree: true });
+  });
   renderRigScreen();
 }
 function setLength(which, n) {
   G.sheet.lengths[which] = clamp(n | 0, 0, CONFIG.SEMITONES);
+  if (el('noteWords')) { el('noteWords').innerHTML = noteWords(); OL.shelf = OL.shelf.replace(/N[a-z]+[0-9.]+/, 'N' + (OL.o ? OL.o.id : '') + G.sheet.lengths.join('.')); }
   renderRigScreen();
   saveNow();
 }
@@ -3882,18 +5178,22 @@ function renderRigScreen() {
   el('modeInk').classList.toggle('on', sh.mode === 'ink');
   el('modeSand').classList.toggle('on', sh.mode === 'sand');
   el('rigChip').textContent = (RIGS[sh.rig] || RIGS.single).name;
-  var host = el('rigList'), i;
+  var host = el('rigList'), i, shut = null, rigNow = RIGS[sh.rig] || RIGS.single;
+  for (i = 0; i < RIG_ORDER.length && !shut; i++) if (!rigOpen(RIG_ORDER[i])) shut = RIG_ORDER[i];
+  /* one line under the models: what the one in use is, and what opens the next */
+  el('rigLine').textContent = rigNow.name + (penCountOf(rigNow) > 1 ? ', two pens at once.' : ', ' + rigNow.axes.length + ' axes.')
+    + (shut ? ' Match two shapes on ' + RIGS[RIG_ORDER[Math.max(0, RIG_ORDER.indexOf(shut) - 1)]].name + ' to open ' + RIGS[shut].name + '.' : '');
   host.innerHTML = '';
   for (i = 0; i < RIG_ORDER.length; i++) {
     (function (rig) {
-      var done = SAVE.folio.length;
-      var locked = done < rig.unlockAt;
+      var done = keptMost();
+      var locked = !rigOpen(rig.id), before = RIGS[RIG_ORDER[Math.max(0, RIG_ORDER.indexOf(rig.id) - 1)]];
       var b = document.createElement('button');
       b.className = 'card' + (sh.rig === rig.id ? ' on' : '');
       b.setAttribute('data-rig', rig.id);
       if (locked) b.setAttribute('disabled', 'disabled');
       b.innerHTML = '<span class="nm">' + rig.name + '</span><span class="sub">'
-        + (locked ? 'Keep ' + rig.unlockAt + ' drawings to open this one, you have ' + done
+        + (locked ? 'Match two shapes on ' + before.name + ' to open this one'
           : (penCountOf(rig) > 1 ? 'Two pens, two inks, both at once'
             : rig.axes.length + ' axes')) + '</span>';
       if (!locked) b.addEventListener('click', function () {
@@ -3931,14 +5231,68 @@ var FOLIO = { art: [], job: 0, open: -1, armAt: 0 };
 function folioArt(cv, entry) {
   var c = cv.getContext('2d'), W = cv.width, H = cv.height;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.fillStyle = '#F3ECDA';
+  c.fillStyle = '#F6EFDD';
   c.fillRect(0, 0, W, H);
+  /* the sheet as it lay on the board, its four pins and the sun's bands with it */
+  if (STAND.im.board) c.drawImage(STAND.im.board, BAKE.paper.x, BAKE.paper.y, BAKE.paper.w, BAKE.paper.h, 0, 0, W, H);
+  else if (STAND.im.paper) c.drawImage(STAND.im.paper, 0, 0, W, H);
   var k = Math.min(W / CONFIG.SHEET_W, H / CONFIG.SHEET_H) * 0.94;
   try { inkSheet(c, newSheet(entry), W / 2, H / 2, k, false); } catch (e) {}
+  drawSeal(c, W * 0.87, H - W * 0.12, W * 0.2 / 112, 1, 1);
+}
+/* ---- A KEPT SHEET LOOKS KEPT (2026-12-27). Its number and what it is, in the engraver's italic along the foot of
+   the paper, and the stand's medal pinned to its corner. The medal is cut out of the baked stand, so the sun that
+   lights the table lights it. Both go when the sheet changes: they mark the sheet as it was kept. */
+var KEPT = { id: -1, n: 0, words: '', at: 0, throws: -1 };
+function keptWords(entry) {
+  var l = entry.lengths || [12, 12], nm = intervalName(wForSemitone(l[0]), wForSemitone(l[1]));
+  return (nm ? nm.charAt(0).toUpperCase() + nm.slice(1) + ', ' : '') + noteName(l[0]) + ' with ' + noteName(l[1]);
+}
+/* the stand's medal, cut out of the baked stand: on a kept sheet's corner here, in the folio and on the wall */
+function drawSeal(ctx, cx, cy, s, a, pop) {
+  var up = STAND.im.medal;
+  if (!up || !up.width) return;
+  var k = up.width / 116;
+  s *= pop;
+  ctx.save();
+  ctx.fillStyle = 'rgba(74,79,142,' + (0.34 * a).toFixed(3) + ')';
+  ctx.beginPath(); ctx.ellipse(cx - 5 * pop, cy + 6 * pop, 48 * s, 45 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 47 * s, 0, 6.2832);
+  ctx.moveTo(cx + 8 * s, cy - 110 * s); ctx.lineTo(cx + 47 * s, cy - 100 * s); ctx.lineTo(cx + 34 * s, cy - 38 * s); ctx.lineTo(cx - 9 * s, cy - 45 * s); ctx.closePath();
+  ctx.clip();
+  ctx.globalAlpha = a;
+  ctx.drawImage(up, 0, 0, 116 * k, 168 * k, cx - 56 * s, cy - 116 * s, 116 * s, 168 * s);
+  ctx.restore();
+}
+/* THE ONE MEDAL: it lies on the stand until a sheet is kept, then it is on the sheet, and it is back when the sheet
+   changes. Its resting place is where the first bake had it (picture px). */
+function drawMedalRest(ctx) {
+  /* (28 Dec) it never leaves the stand: nothing rests on the drawing. When a sheet is kept it is struck where it lies
+     (one small start, as a thing on a table starts when the table is knocked) and the sheet carries its caption. */
+  var wide = V.W > V.H, B = STAND.bg, pop = 1, a;
+  if (KEPT.id === G.sheet.id && KEPT.throws === G.sheet.throws.length && !G.drawing && !REDUCED) {
+    a = clamp((V.t - KEPT.at - LIFT_MS * 0.7) / 320, 0, 1);
+    if (a > 0 && a < 1) pop = 1 + 0.16 * Math.sin(a * Math.PI);
+  }
+  if (wide && STAND.medal) drawSeal(ctx, STAND.medal.x, STAND.medal.y, B.s * 0.957, 1, pop);
+  else drawSeal(ctx, B.x + 206 * B.s, B.y + 1822 * B.s, B.s, 1, pop);
+}
+function drawKept(ctx, x, y, pw, ph) {
+  if (KEPT.id !== G.sheet.id || KEPT.throws !== G.sheet.throws.length || G.drawing) return;
+  var a = clamp((V.t - KEPT.at - (REDUCED ? 0 : LIFT_MS * 0.7)) / 240, 0, 1), pop = 1 + 0.9 * (1 - a) * (1 - a);
+  if (a > 0 && !KEPT.struck) { KEPT.struck = true; soundSeal(); haptic(18); }
+  ctx.save();
+  ctx.fillStyle = G.sheet.mode === 'sand' && !LOOK_CLASSIC ? '#F1E4C4' : '#3A2A1C'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.globalAlpha = a;
+  ctx.font = 'italic ' + Math.max(11.5, pw * 0.043).toFixed(1) + 'px Baskerville, "Baskerville Old Face", Georgia, serif';
+  ctx.fillText('Fig. ' + KEPT.n + '. ' + KEPT.words + (SAVE.name ? ', by ' + SAVE.name : ''), x + pw * 0.075, y + ph - Math.max(7, ph * 0.022), pw * 0.85);
+  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 function folioCaption(entry, ix) {
   var rig = RIGS[entry.rig] || RIGS.single, n = (entry.throws || []).length;
-  return { nm: 'Fig. ' + (SAVE.folio.length - ix), sub: rig.name + ', ' + n + (n === 1 ? ' throw' : ' throws') };
+  return { nm: 'Fig. ' + (SAVE.folio.length - ix), sub: rig.name + ', ' + n + (n === 1 ? ' throw' : ' throws'), what: keptWords(entry) };
 }
 function renderFolio() {
   var host = el('folioList'), i;
@@ -3955,9 +5309,11 @@ function renderFolio() {
     var b = document.createElement('button');
     b.className = 'ftile'; b.type = 'button'; b.setAttribute('data-ix', ix);
     var cv = document.createElement('canvas'); cv.width = 200; cv.height = 250;
+    if (STAND.im.board) cv.getContext('2d').drawImage(STAND.im.board, BAKE.paper.x, BAKE.paper.y, BAKE.paper.w, BAKE.paper.h, 0, 0, 200, 250);
     b.appendChild(cv);
     var t = document.createElement('span'); t.className = 'nm'; t.textContent = cap.nm; b.appendChild(t);
     var u = document.createElement('span'); u.className = 'sub'; u.textContent = cap.sub; b.appendChild(u);
+    var w = document.createElement('span'); w.className = 'sub what'; w.textContent = cap.what; b.appendChild(w);
     b.addEventListener('click', function () { openFolioOne(ix); });
     host.appendChild(b);
     todo.push({ cv: cv, e: e });
@@ -3974,7 +5330,7 @@ function openFolioOne(ix) {
   FOLIO.open = ix; FOLIO.armAt = 0;
   var cap = folioCaption(e, ix);
   el('folioOneTitle').textContent = cap.nm;
-  el('folioOneLine').textContent = cap.sub + (e.name ? ', thrown by ' + e.name : '');
+  el('folioOneLine').textContent = cap.what + '. ' + cap.sub + (e.name ? ', thrown by ' + e.name : '');
   el('btnFolioRemove').textContent = 'REMOVE FROM THE FOLIO';
   el('btnFolioRemove').classList.remove('arm');
   showScreen('FolioOne');
@@ -3999,6 +5355,7 @@ function removeFolioOne() {
 }
 function keepSheet() {
   if (!G.sheet.throws.length) return;
+  if (KEPT.ref === G.sheet && KEPT.throws === G.sheet.throws.length) { toast('It is in the folio as Fig. ' + KEPT.n); return; }
   TEACH.keepGlow = false;
   if (OL.said) OL.over = Math.max(OL.over, OL_SAY_MS);
   SAVE.folio.unshift({ rig: G.sheet.rig, lengths: G.sheet.lengths.slice(),
@@ -4007,18 +5364,29 @@ function keepSheet() {
     bob: G.sheet.bob, mode: G.sheet.mode, throws: G.sheet.throws.slice(),
     name: G.sheet.name || '', at: SAVE.folio.length + 1 });
   while (SAVE.folio.length > CONFIG.FOLIO_MAX) SAVE.folio.pop();
+  if (!SAVE.seen) SAVE.seen = {};
+  SAVE.seen.kept = Math.max((SAVE.seen.kept | 0) + 1, SAVE.folio.length);
   saveNow();
+  KEPT = { id: G.sheet.id, ref: G.sheet, n: SAVE.folio.length, words: keptWords(G.sheet), at: V.t, throws: G.sheet.throws.length, struck: false };
   renderRigScreen();
   /* ⛔ KEEP KEEPS A COPY AND THE SHEET STAYS (Play queue round four). The next throw lands on the same paper,
      which surprised a player who read KEEP as done; the behaviour is the game's (layering throws is the point of a
      sheet, and TEAR OFF is the new page), so the words say it instead of the rule changing. */
-  toast('Kept. Throw again to add to it, or tear off for a new sheet.', 3600);
-  /* three lines at the foot sat on SHARE and TEAR OFF, the two buttons it names; it says it over the paper's top */
-  el('toast').classList.add('top');
+  /* said on the exhibit card: nothing is laid over the sheet, and the sheet itself now carries its number */
+  hint('Kept as Fig. ' + SAVE.folio.length + '. Press TEAR OFF for a new sheet, or pull the ring to add more.');
   haptic(14);
 }
 
 window.INKSWING_TEST = {
+  /* the rows (2026-12-27): which rigs are open, the row on the shelf, lay a shape, tap the card, step the second note */
+  rows: function () {
+    return { open: rigsOpen(), rig: G.sheet.rig, lengths: G.sheet.lengths.slice(), row: outlineRow(G.sheet.rig).map(function (o) { return o.id; }),
+      notes: el('shelf').classList.contains('notes') && !el('shelf').hidden, won: !!OL.won, next: OL.next ? OL.next.id : null, kept: keptMost(),
+      rings: OL.o ? (OL.o.pull2 ? [0, 1] : [0]).map(function (p) { var R = outlineRing(OL.o, p), f = p ? OL.o.flick2 : OL.o.flick; return { x: sx(R.x), y: sy(R.y), flick: f }; }) : [] };
+  },
+  lay: function (id) { return olLay(id); },
+  again: function () { return olAgain(); },
+  step: function (d) { noteStep(d); return G.sheet.lengths.slice(); },
   /* the outlines (2026-12-08), read only: what is laid, how near, where the ring and the arrow are on the screen */
   outline: function () {
     var o = OL.o;
@@ -4036,6 +5404,13 @@ window.INKSWING_TEST = {
   },
   roundness: function (k) { var th = G.sheet.throws[k === undefined ? G.sheet.throws.length - 1 : k]; return th ? throwRoundness(th) : 0; },
   frames: function () { return FRAMES; },
+  /* the guard: which step it stands at; a hold keeps it still (a slow box taking pictures), a step can be set */
+  guard: function (o) {
+    if (o && o.hold !== undefined) GUARD.hold = !!o.hold;
+    if (o && o.lvl !== undefined) { GUARD.lvl = o.lvl | 0; GUARD.pts = 0; fitCanvas(); redrawAll(G.sheet); }
+    return { lvl: GUARD.lvl, pts: GUARD.pts, hold: GUARD.hold };
+  },
+  stand: function () { return { ok: STAND.ok, bg: STAND.bg, pil: STAND.pil, top: pillarTop(), tray: STAND.tray, rack: STAND.rack, ring: RINGV }; },
   screen: function () { return G.screen; },
   state: function () { return G; },
   sheet: function () { return G.sheet; },
@@ -4219,6 +5594,12 @@ window.INKSWING_TEST = {
       voices: A ? A.voices.length : 0 };
   },
   soundStart: function () { return soundStart(); },
+  /* the second run's things (2026-12-27): the sound reel's lines, the visitors' shadows, how far the kept sheet is lifted, the frame time */
+  reel: function () { return { ids: REEL.map(function (r) { return r.id; }), ix: REELV.ix, sealed: SND.sealed | 0, matched: SND.matched | 0 }; },
+  reelPlay: function (ix, chain) { reelPlay(ix, !!chain); },
+  visitors: function () { return { lean: VIS.lean, show: VIS.show, n: VIS.cv.length }; },
+  lift: function () { return liftAt(); },
+  frameTime: function () { return { on: !!SETTINGS.ft, text: el('ft').textContent }; },
   soundStop: soundStop,
   rip: soundRip
 };

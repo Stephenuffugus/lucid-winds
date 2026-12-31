@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "inkswing-shell-20261208a";
+const SHELL_VERSION = "inkswing-shell-20261231r";
 const SFX_CACHE     = "inkswing-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
@@ -23,7 +23,20 @@ const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-maskable-512.png"
+  "./icon-maskable-512.png",
+  "./stand-up-a3.webp",
+  "./stand-side-a5.webp",
+  "./stand-board-a1.webp",
+  "./stand-pillar-a1.webp",
+  "./stand-ring-a1.webp",
+  "./stand-paper-a1.webp",
+  "./stand-bottles-a4.webp",
+  "./stand-plate-a3.webp",
+  "./stand-rigs-a2.webp",
+  "./stand-wall-a3.webp",
+  "./stand-weight-a2.webp",
+  "./stand-stopper-a2.webp",
+  "./stand-medal-a3.webp"
 ];
 
 self.addEventListener("install", event => {
