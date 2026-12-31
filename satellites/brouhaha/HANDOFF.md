@@ -2,7 +2,7 @@
 
 Read `DESIGN.md` for what the game is and which calls are his. This file is how to build on it.
 
-**Where it stands, 31 Dec, after the clay run.** Take nine, on branch `brouhaha-dec29`. Six fighters in the menu: Goose, Medusa, Horseman, Bigfoot, Rasputin and Dracula. **The Goose and Dracula are sculpted clay**: one skin each, pressed with thumb marks, bent by bones. The ring, the lamp, the crowd, the loose clay and every third special are new for all six. **Medusa, the Horseman, Bigfoot and Rasputin still wear the old jointed bodies** and look plainly simpler beside the two. A new player opens on Goose against Dracula. An older save keeps its points, gear and skills but opens once on those two in the clay look (`made` in game.js). Seven others left the menu. Their rules, bodies and specials are all still in the files and still load.
+**Where it stands, 31 Dec, after the clean clay run (clay 18 to 30).** Take nine, on branch `brouhaha-dec29`. The owner said her neck showed in her beak, that details need cleaning, and that it is not smooth. The Goose's neck, throat, mouth and wings and Dracula's hands, eyes, brows, coat and cloak were resculpted, a blow now throws a burst of clay, and bodies in a fight move on every frame. Six fighters in the menu: Goose, Medusa, Horseman, Bigfoot, Rasputin and Dracula. **The Goose and Dracula are sculpted clay**: one skin each, pressed with thumb marks, bent by bones. The ring, the lamp, the crowd, the loose clay and every third special are new for all six. **Medusa, the Horseman, Bigfoot and Rasputin still wear the old jointed bodies** and look plainly simpler beside the two. A new player opens on Goose against Dracula. An older save keeps its points, gear and skills but opens once on those two in the clay look (`made` in game.js). Seven others left the menu. Their rules, bodies and specials are all still in the files and still load.
 
 **Local branch `look/brouhaha-rules`, 31 Dec: the rival's power is yours to manage.** Rules, AI, tests, one chip, one coach line and one horn. No fighter, mode or name was added. How it works is under Power in `DESIGN.md`. Merged here, and drawn: see contract 4 for what the body does and for the three still open.
 
@@ -126,7 +126,7 @@ Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 3
 ## How a body moves
 A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Every number chases its target on a spring, so any pose can interrupt any other and still flow. Two bone IK bends the elbows and knees. `Tube` wraps skin round the result. Ropes hang off that and trail behind.
 
-**Clay on top of that:** the pose is held 12 times a second (`frame` in view.js) while travel, camera and thumbs run at 60, and a new move is drawn on the very next frame. A held hit freezes both and shakes the struck one side to side.
+**Smooth in the fight, clay in the films.** Since 31 Dec a body in a fight is posed on every frame. Only a third special is still held at about twelve a second (`frame` in view.js). A held hit freezes both and shakes the struck one side to side, and during that freeze a struck body is still driven into its hit pose (`lands`): without the old hold a body met the freeze standing at ease. Script time on this box, no drawing, Goose against Dracula: 0.30 ms a frame before, about 0.4 after, and the worst frames fell from 1.2 to 0.4 to 0.7 ms. No phone has run it.
 
 **Tuning feel, in the order that pays:**
 1. `k` and `z` in `animOf`. Stiffness is snap, z under 1 is overshoot. Strikes are 1700 and .55, idle is 130 and .58.
@@ -146,7 +146,7 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 - **A counter** is `counter: { name, line, at, len, run }`, drawn with the poses `cw` (the catch) and `cs` (the answer).
 - **Camera shots** are `shoot(kind, who, seconds)` in view.js: orbit, over, face, low, wall. Add new ones there.
 - **A tall fighter** sets `tall` on the rig. The ordinary shot rises as he straightens, and his titles sit along the bottom edge (`card(t, s, low)` in game.js) so they never cover his face. `view.under` lowers both fighters in practice, below the row of buttons.
-- **Clay** on the old bodies is `clay()` in rigs.js, on the sculpted two it is `clayMat` in clay/skin.js. The twelve a second hold is in `frame`. If a hit ever feels late, look at `fresh` first.
+- **Clay** on the old bodies is `clay()` in rigs.js, on the sculpted two it is `clayMat` in clay/skin.js. The hold for films is in `frame`. If a hit ever feels late, look at `fresh` first, then `lands`. How far a head may reach towards the rival is clamped in clay/bodies.js (`gap`), with more room for a low head.
 - **A third special** opens the film frame (`Cinema` in clay/cinema.js) by itself for all six: bars of set timber, no buttons, its own lamps, three to five cuts, a clay name card, a curtain back to the fight. Cuts are data in that file. The page runs the rules slower while it plays (contract 6).
 
 ## Adding a fighter
@@ -164,6 +164,8 @@ About 80 seconds. It sculpts `tools/clay/goose.mjs` on the bones in `clay/goose.
 
     export RIG=<a folder whose node_modules hold gl and @napi-rs/canvas>
     node tools/clay/turn.mjs goose /tmp/a.jpg head      turntable, head or body, add hungry for a starved Dracula
+    node tools/clay/sheet.mjs goose /tmp/a.jpg head      the sheet to judge by: eight poses from three sides in four seconds. head, body or hand, then hungry, then pose keys if you want only some
+    node tools/clay/scan.mjs dracula /tmp/a.jpg          the numbers. The inside of every wall is painted pink and the body is drawn from 14 sides in eight poses, so a pink pixel is a hole a player could see. Then every part is tested against every other for points pressed deeper than at rest
     node tools/clay/set.mjs      the crowd, the kerb and the sawdust
     node tools/clay/props.mjs    the running geese and the box of earth
 
@@ -173,6 +175,8 @@ About 80 seconds. It sculpts `tools/clay/goose.mjs` on the bones in `clay/goose.
 3. Run make.mjs, open the turntable. Its silhouette has to read in flat black.
 4. A class in `clay/bodies.js` beside `Goose` and `Count`, and one entry in `BODY` in view.js. Keep `head`, `hand`, `HAT` and every borrowed field in contract 11, or the shows break.
 5. Look at it with stage.mjs against the Goose, then its film in clay/thirds.js.
+
+**Rules the clean clay run left behind.** The Goose's neck is one curve, `neckOf(P)` in clay/goose.js, read by the sculpt and by the game, and its top always enters the skull the way the skull stands (`NAPE`). Change it there and nowhere else, then run make.mjs. Walls inside the head are thrown away by the baker unless a part says `swings: true`, for a wing or jaw that turns far enough to show them. A pose may only bend what the weights in `tools/clay/<id>.mjs` allow, so a weight change needs a bake too. Dracula's cloak hangs from the shoulders and is kept behind his back only when he stands (`back` in clay/bodies.js). His low hand rests on the coat, not in it.
 
 What went wrong once, so it does not again: parts sculpted as separate lumps need a real overlap or light leaks between them. An eyelid is its own part, swapped, never stretched. A cloak is part of the skin and hangs on its own bones. Tiny islands in the layout cost more download than any picture (`lay.py` now melts them together).
 
@@ -203,8 +207,11 @@ Nothing here is on main and it is not wired to the portal. Still needed: the tes
 
 ## Known gaps
 - **Four of the six are not sculpted yet**, and beside the two that are it shows.
-- A gap shows at the root of her jaw when the beak is wide open, and the teeth in it are the same orange as the bill. His far hand is blocky up close.
-- The horn, the white rings and the bats are still the old flat ones, and Bigfoot's trees are flat shaded.
+- **Scan, 31 Dec:** pink pixels in eight poses, before and after: Goose 13,413 and 8,805, Dracula 8,752 and 681. What is left on the Goose is almost all one crease, the elbow of a wing folded hard in `block` and `down` (two tries, not mended). Dracula's is his coat slit when he lies down. Deepest presses: his forearm 13 cm through the cloak behind him in a jab, his nails 9 cm into the hip his hand rests on, her brow 5 cm into her bill.
+- Her near wing stands in the shade of the lamp and reads grey. That is the light in clay/set.js.
+- The crowd still steps eight times a second (`crowd()` in clay/set.js). Beside bodies that now move on every frame it may read as jitter.
+- A struck body's feet slide when a heavy throws it down.
+- The horn and the bats are still the old flat ones, and Bigfoot's trees are flat shaded.
 - In his film the hopping coffin is plain and the painted star has a hard edge in the moonlight.
 - Hats and stolen gear fly in an arc drawn by `fly` in view.js. They are not physics bodies yet.
 - The loose clay is written here by hand in bits.js, because the particle library that was looked at needs a newer three.js than the one in vendor.
