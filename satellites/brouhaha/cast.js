@@ -14,13 +14,14 @@ const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d
     else if (n && f.hp > 0) { m.youth += .022 * n; if (m.fed < cap) { const was = f.hp; heal(w, f, f.max * Math.min(.0024 * n, cap - m.fed)); m.fed += .0024 * n; emit(w, 'sip', f, { n, v: Math.round(f.hp - was), first: w.t - m.last > 90 ? 1 : 0 }); if (m.fed >= cap && !m.full) { m.full = 1; emit(w, 'full', f); } } m.last = w.t; }
     else m.youth -= f.own.a ? .005 : .01;
     m.youth = Math.max(0, Math.min(1, m.youth)); }
+  const y = m.youth, up = y >= .7 ? 2 : y >= .38 ? 1 : 0; if (up > m.age) emit(w, 'younger', f, { n: up - m.age }); m.age = up > m.age ? up : Math.min(m.age, y < .3 ? 0 : y < .6 ? 1 : 2);   // the moment it shows, once each way
   f.outm = .92 + .2 * m.youth; };
 
 export const CAST = {
   dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1010, atk: 16.8, armor: 10, wide: .8, spd: .96, color: '#7d8497',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed. The younger he looks, the harder he hits. Block the up, knock him down to stop the Bleed, or Burn him old again.',
     on: {
-      start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = 0; },
+      start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = f.mem.age = 0; },
       tick: thirst },
     counter: { name: 'Thin Air', line: 'They hit mist. He is behind them, seeing to a cuff.', len: 56, at: 32, run: (w, f, a, s) => { swap(w, f, a); strike(w, f, a, .7 * s); if (a.st === 'ko') return; a.st = 'hit'; a.t = 0; a.dur = 40 * s | 0; shove(a, .8); addFx(w, a, 'bleed', 360, f, f.own.c ? 2 : 1); } },
     own: [

@@ -73,12 +73,17 @@ export const POSES = {
     hit: { lean: -.55, sq: .92, eye: .15, mouth: .7, twist: .3 }, hit2: { sq: .7, fat: .22, lean: -.15, eye: .15, mouth: .5, twist: -.3 }, stun: { lean: .28, sq: .86, eye: .45, mouth: .35 }, down: { rot: 1.45, y: .42, sq: .86, eye: .12, mouth: .3 }, up: { sq: .7, fat: .2 }, win: { sq: 1.12, y: .1, mouth: 1.2, eye: .6 } }
 };
 /* The live fighter in, the pose name and spring settings out. The one place rules time becomes body time. */
+/* Where a joke needs its poses in a set order, the fighter says so here: t is the show's own tick */
+const BEATS = { dracula: {
+  s1: (t, m) => t < m.su - 1 ? { key: t % 12 < 6 ? 's1w' : 's1w2', k: 620, z: .7 } : t < m.su + 9 ? { key: 's1s', k: 1700, z: .5 } : t < m.su + 24 ? { key: 's1b', k: 260, z: .6 } : null,
+  s2: t => t < 14 ? { key: 's2w', k: 260, z: .7 } : t < 57 ? { key: 's2s', k: 300, z: .7 } : t < 73 ? { key: 's2b', k: 420, z: .6 } : t < 77 ? { key: 'hit', k: 1200, z: .5 } : t < 90 ? { key: 's2s', k: 260, z: .6 } : null,
+  s3: t => t < 22 ? { key: 's3w', k: 110, z: .8 } : t < 42 ? { key: 's3l', k: 200, z: .7 } : t < 60 ? { key: 's3m', k: 90, z: .9 } : t < 140 ? { key: 's3s', k: 80, z: .95 } : { key: 's3b', k: 420, z: .5 } } };
 export function animOf(w, f) {
   const o = w.f[1 - f.i], m = f.mv, t = f.t;
-  if (w.cine) { const c = w.cine; if (c.i === f.i) { const h = c.m.hits, n = h.filter(x => c.t >= x - 5).length; return n ? { key: n % 2 ? 's3s' : 's3b', k: 420, z: .55 } : { key: 's3w', k: 120, z: .7 }; } return c.t < c.m.hits[0] ? { key: 'stun', k: 90, z: .6 } : { key: f.st === 'down' ? 'down' : c.t % 16 < 8 ? 'hit' : 'hit2', k: 500, z: .4 }; }
+  if (w.cine) { const c = w.cine; if (c.i === f.i) { if (BEATS[f.id]) return BEATS[f.id].s3(c.t); const h = c.m.hits, n = h.filter(x => c.t >= x - 5).length; return n ? { key: n % 2 ? 's3s' : 's3b', k: 420, z: .55 } : { key: 's3w', k: 120, z: .7 }; } return c.t < c.m.hits[0] ? { key: 'stun', k: 90, z: .6 } : { key: f.st === 'down' ? 'down' : c.t % 16 < 8 ? 'hit' : 'hit2', k: 500, z: .4 }; }
   if (w.snap) { const c = w.snap, k = w.f[c.i].def.counter; if (c.i === f.i) return c.t < k.at - 3 ? { key: 'cw', k: 520, z: .6 } : c.t < k.at + 13 ? { key: 'cs', k: 1500, z: .5 } : { key: 'idle', k: 180, z: .6 }; if (c.t < k.at) return { key: 'Ms', k: 700, z: .8 }; }
   if (f.st === 'atk') {
-    let mk = f.mk; if (mk === 'L') mk = 'L' + (((f.chain - 1) % 4) + 1);
+    const bt = m.cost && BEATS[f.id] && BEATS[f.id][f.mk], q = bt && bt(t, m); if (q) return q; let mk = f.mk; if (mk === 'L') mk = 'L' + (((f.chain - 1) % 4) + 1);
     if (m.cost) { const h = m.hits, a = m.su + h[0], n = h.filter(x => t >= m.su + x - 3).length; if (!n) return f.id === 'tofu' && f.mk === 's1' && t > 9 ? { key: 's1air', k: 190, z: .7 } : { key: mk + 'w', k: 200, z: .75 };
       if (t > m.su + h[h.length - 1] + 11) return { key: 'idle', k: 130, z: .55 }; return { key: h.length > 1 && n % 2 === 0 ? mk + 'b' : mk + 's', k: 760, z: .5 }; }
     if (mk[0] === 'R') mk = m.pose;
