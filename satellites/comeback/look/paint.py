@@ -97,10 +97,10 @@ lay(-8, 8, 17, 34, 1.9, .55, .20, .12, sky_in, .07); lay(-8, 8, 17, 34, 1.5, .30
 lay(-8, 8, 1, 17, 1.7, .35, .16, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .07); lay(-8, 8, 1, 17, .55, .22, .26, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .10)
 lay(-48, 48, 20, 84, 3.0, .14, .14, .08, lambda x, v, z, t: (outline(x, v) < -5) & (z == 0), .07)
 lay(-15, 15, 18, 46, 1.15, 1.5, .04, .10, lambda x, v, z, t: (outline(x, v) < .2) & (outline(x, v) > -8) & (z == 0), .07); lay(-13, 13, 24, 42, .7, .30, .24, .10, lambda x, v, z, t: (outline(x, v) < .1) & (outline(x, v) > -6) & (z == 0), .08)
-lay(-8, 8, -5, 3, 1.1, 2.2, -.04, .10, lambda x, v, z, t: in_table(x, v, z, t) & (z == 5), .07)
-for v in np.arange(2.0, 19.2, .27):  # the lock and the stars lie broken on the water, as lamps do on a river
-    n = 1 + (rng.random() < .55); w = rwide(np.array(v)) * .34; q = np.clip(rng.normal(0, .5, n), -1, 1); far1 = (v - 2) / 17; cols = np.array([hexa(c) for c in (['#ffd24a', '#f6b634', '#ffe79a'] if rng.random() < .30 + .5 * far1 else ['#5fa8c8', '#8fc8c4', '#3f86b8'])])
-    if rng.random() < .82: c1 = jitter(cols[rng.integers(0, 3, n)], .05); add(river(np.array(v)) + q * w, np.full(n, v) + rng.normal(0, .05, n), rng.normal(0, .10, n), 0, rng.uniform(.35, .95, n) * (1.1 - .5 * far1), rng.uniform(.10, .17, n), rng.integers(12, 28, n), c1, c1 * .9, .085)
+lay(-16, 16, -9, 1, 1.5, 3.0, -.06, .08, None, .06, (5,)); lay(-8, 8, -5.5, 3, 1.1, 2.6, -.04, .10, lambda x, v, z, t: in_table(x, v, z, t) & (z == 5), .07)
+for v in np.arange(1.6, 19.6, .125):  # the lock and the stars lie broken on the water, as lamps do on a river
+    f = (v - 1.6) / 18; gold = rng.random() < .32 + .5 * f; w = rwide(np.array(v)); q = rng.normal(0, .13) if gold else rng.uniform(-.8, .8); c = hexa(rng.choice(['#ffcf3f', '#f3ae30', '#ffe38a'] if gold else ['#3f86c0', '#5fa3c4', '#2c66ac', '#7fbcc4'])) * (1 if gold else 1.0)
+    add(np.array([river(np.array(v)) + q * w]), np.array([v + rng.normal(0, .05)]), rng.normal(0, .16, 1), rng.normal(0, .5, 1), (rng.uniform(.30, .62, 1) if gold else rng.uniform(.45, 1.0, 1)) * (1.25 - .45 * f), rng.uniform(.09, .16, 1), rng.integers(12, 28, 1), jitter(c[None], .06), jitter(c[None] * .85, .06), .075)
 for i, (cx, cv, r) in enumerate(STARS): ring(cx, cv, r * .62, int(16 * r), .42 * r ** .5, .20 * r ** .5, ['#d9c25c', '#e8d98a', '#b8c39a'], .10, .10); ring(cx, cv, r * .34, int(10 * r), .40 * r ** .5, .22 * r ** .5, ['#f0c33e', '#f7e29a', '#e8a93a'], .11, .12); ring(cx, cv, r * .10, 5, .36 * r ** .5, .24 * r ** .5, ['#fbeeb8', '#f7d96a'], .12)
 # ---- the things that belong to the picture but lie flat: halos, wells, contact darks ----
 for b in bump:
@@ -112,7 +112,7 @@ for k, r in enumerate((.95, 1.35, 1.8, 2.3)): ring(vort['x'], vort['d'], r, int(
 for p in ports:
     for k, r in enumerate((.45, .8, 1.12)): ring(p['x'], p['d'], r, int(6 + r * 10), .45, .16, [['#061a26', '#0c3038'], ['#2fa08a', '#1f7f78', '#8fd0a8'], ['#14505a', '#1f6a6e']][k], .08, spiral=.2 * np.sign(p['x']))
 for s in dev('star'):
-    q = s['state']['on']; burst(s['x'], s['d'], 10, .06, .50, .13, ['#ffe08a', '#ffc531'] if q else ['#ffe9a0', '#f6d468', '#fff0b8'], .09); ring(s['x'], s['d'], .05, 3, .2, .15, ['#fff0b0'] if q else ['#efe2a0', '#e2d184'], .10)
+    q = s['state']['on']; ring(s['x'], s['d'], .20, 9, .34, .24, ['#1d3f8c', '#24509f', '#173274'], .05); ring(s['x'], s['d'], .46, 16, .34, .19, ['#2a5cad', '#3f7fc0', '#1f4391'], .06); burst(s['x'], s['d'], 10, .06, .50, .13, ['#ffe08a', '#ffc531'] if q else ['#ffcc3a', '#f2ae28', '#ffdf72'], .09); ring(s['x'], s['d'], .05, 3, .2, .15, ['#fff0b0'] if q else ['#ffe690', '#ffd860'], .10)
 base(); L = np.concatenate(S); L.tofile(W + '/list.f32'); print(len(L), 'strokes laid')
 WIN = dict(table=(-8, -4, 128, 2048, 4736), world=(-48, -12, 42.6667, 4096, 4096), lock=(-4, 22, 256, 2048, 2560), first=(-8, -4, 40, 640, 1480))
 for w in which:
