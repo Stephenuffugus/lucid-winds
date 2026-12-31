@@ -113,6 +113,7 @@ Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 3
 | zz.js | ZzFX, a tiny sound maker (MIT). So far only the horn when the rival reaches three bars |
 | smooth.js | Decides from frame times when the picture should be a step lighter. Also the figures behind the test line: set `window.BH_METER = true` before game.js in a copy of the page and a corner shows middle frame, slowest in twenty, frames over 25 ms, sharpness and shadows. Nobody else ever sees it |
 | tests/link.mjs, tests/bite.mjs, tests/smooth.mjs | Every landed blow into every special against a rival who blocks, dodges and mashes. How much of a life a combo and a special take. Made up frame times into smooth.js |
+| tests/touch.mjs at 640x360 | Fails eight lines (31 Dec), every one a gesture begun at the right hand test point (512, 198), just under the practice row. A probe the same day: a tap, a swipe and an up flick at (512, 270) all work, and the failing point is bare canvas, so the browser most likely hands a touch that close to the row's button. Practice only. 844x390 and 412x915 pass every line |
 | tests/says.mjs | The words that name the rival's special: every name with every answer, every 20 ms of the badge's leap, at three sizes. Clear at 844x390 and 412x915. **Still fails at 640x360:** the words for a ready third come 1.4 px under the pause button |
 | tests/power.mjs | The two scripted players, the bait table and the feeding table |
 | game.js, index.html | Menus, thumbs, HUD, the clock |
