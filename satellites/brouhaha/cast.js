@@ -7,6 +7,7 @@ export const both = (w, f, o, v) => { const p = Math.min(o.pw, v); power(w, o, -
 /* Dracula. f.mem.youth is his age, 0 a starved old man, 1 a well fed one. The body reads it, so the player can too.
    Bleed on the rival feeds him, a fight only holds so much, Burn puts the years back, and a fall lets go of the Bleed. */
 const FULL = .26;
+const DRY = .24;
 const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d ? 1.5 : 1);
   if (f.st !== 'down' && f.st !== 'ko') m.fell = 0; else if (!m.fell) { m.fell = 1; if (stacks(o, 'bleed')) { o.fx = o.fx.filter(e => e.k !== 'bleed'); emit(w, 'letgo', o); } }
   if (w.t % 20 === 0 && !w.over) { const n = Math.min(4, stacks(o, 'bleed')), b = stacks(f, 'burn');
@@ -18,10 +19,11 @@ const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d
   f.outm = .92 + .2 * m.youth; };
 
 export const CAST = {
-  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 990, atk: 16.53, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
+  dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 975, atk: 16.3, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.',
     on: {
       start: (w, f) => { f.mem.youth = .08; f.mem.fed = f.mem.full = 0; f.mem.last = -999; f.mem.fell = f.mem.age = 0; },
+      dry: (w, f, o, k) => { if (k !== 'bleed' || w.over || stacks(f, 'burn')) return; f.mem.youth = Math.min(1, f.mem.youth + DRY); emit(w, 'sip', f, { n: 2, v: 0, first: 0, dry: 1 }); },   // nobody in there to bleed: the bite takes years off him, but it heals nothing
       tick: thirst },
     counter: { name: 'Thin Air', line: 'They hit mist. He is behind them, seeing to a cuff.', len: 56, at: 32, run: (w, f, a, s) => { swap(w, f, a); strike(w, f, a, .7 * s); if (a.st === 'ko') return; a.st = 'hit'; a.t = 0; a.dur = 40 * s | 0; shove(a, .8); addFx(w, a, 'bleed', 360, f, f.own.c ? 2 : 1); } },
     own: [

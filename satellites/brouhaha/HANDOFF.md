@@ -26,18 +26,18 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
 
-Row beats column, percent, 120 fights each, no gear, both on the Mean AI with every skill:
+Row beats column, percent, 60 fights each, no gear, both on the Mean AI with every skill:
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 67 | 47 | 45 | 54 | 33 | 49 |
-| Medusa | 44 | . | 61 | 53 | 55 | 38 | 50 |
-| Horseman | 46 | 44 | . | 49 | 44 | 61 | 49 |
-| Bigfoot | 56 | 45 | 48 | . | 43 | 52 | 49 |
-| Rasputin | 38 | 53 | 58 | 68 | . | 52 | 54 |
-| Dracula | 64 | 67 | 32 | 46 | 43 | . | 50 |
+| Goose | . | 68 | 55 | 47 | 58 | 35 | 53 |
+| Medusa | 40 | . | 58 | 47 | 55 | 38 | 48 |
+| Horseman | 45 | 40 | . | 55 | 43 | 58 | 48 |
+| Bigfoot | 65 | 37 | 53 | . | 40 | 53 | 50 |
+| Rasputin | 42 | 48 | 58 | 63 | . | 45 | 51 |
+| Dracula | 62 | 65 | 32 | 57 | 32 | . | 49 |
 
-Middle fight length 35 seconds, shortest 12, longest 71. Dracula's fights last 34.8 seconds on average and the others run from 30.7 to 38.6, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
+Middle fight length 35 seconds, shortest 11, longest 62. Dracula's fights last 34.6 seconds on average and the others run from 30.5 to 38.4, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
@@ -78,6 +78,7 @@ Middle fight length 35 seconds, shortest 12, longest 71. Dracula's fights last 3
 ## Dracula, how he works
 - `f.mem.youth` in cast.js is his age, 0 starved to 1 fed. `thirst` moves it every 20 ticks: up while the rival bleeds, down slowly otherwise, down fast while he burns. The body reads it in `Count.extras`: hair white to iron grey, back bent to straight, cheeks hollow to full, eyes sunk to bright. His attack follows it, .92 to 1.12.
 - He heals only from Bleed on the rival, at most .26 of his health in a fight, half as much again with Seconds.
+- A rival who cannot bleed (Horseman, Bigfoot) still gives him .24 of his age each time a Bleed is refused, and no health. Hook `dry` in cast.js, called by `addFx`. Without it his age never moved in those two fights.
 - Two answers for whoever faces him: Burn, or end the Bleed (block the up, or put him on the floor and it lets go).
 - Book only: black without a speck of colour, long white moustache, beak, brows, pointed ears, long nails. **Never** a collar, a red lining, a medallion, a widow's peak or evening dress.
 - Near blacks are `dark()` clays with a cool rim. Check any change with `look.mjs <out> flat`: he has to be told from the Horseman and Rasputin as a plain black shape.

@@ -9,7 +9,7 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 | Headless Horseman | Spook | Loses his head | 915 | 15.66 |
 | Bigfoot | Beast | Out of focus | 1400 | 19.3 |
 | Rasputin | Spook | Not dead yet | 940 | 15.11 |
-| Dracula | Spook | Older than he looks | 990 | 16.53 |
+| Dracula | Spook | Older than he looks | 975 | 16.3 |
 
 ## Goose
 **Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.

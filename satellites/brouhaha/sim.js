@@ -93,7 +93,7 @@ const ask = (w, f, name, ...x) => f.def.on && f.def.on[name] ? f.def.on[name](w,
 
 export function addFx(w, f, k, ticks, by, n = 1) {
   const F = FX[k];
-  if ((f.def.immune && f.def.immune.includes(k)) || (k === 'stone' && f.mem.head)) return emit(w, 'immune', f, { fx: k });
+  if ((f.def.immune && f.def.immune.includes(k)) || (k === 'stone' && f.mem.head)) { if (by && by !== f) ask(w, by, 'dry', f, k); return emit(w, 'immune', f, { fx: k }); }
   if (F.bad && f.def.on && f.def.on.soak && f.def.on.soak(w, f, k)) return;
   for (let j = 0; j < n; j++) {
     const same = f.fx.filter(e => e.k === k);
