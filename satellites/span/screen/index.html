@@ -5,31 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Span screener</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../../math/core/core.css?v=20261208b">
-<link rel="manifest" href="../manifest.webmanifest?v=20261208b">
+<link rel="stylesheet" href="../../math/core/core.css?v=20261231a">
+<link rel="manifest" href="../manifest.webmanifest?v=20261231a">
 <style>
-  body { background: #efe6d2; color: #2b2620; overflow-x: hidden; }
-  main { max-width: 560px; margin: 0 auto; padding: 72px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
-  #equation { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--type-48); min-height: 96px; font-variant-numeric: tabular-nums lining-nums; }
+  @font-face { font-family: 'Besley'; src: url('../art/besley.woff2?v=20261231a') format('woff2'); font-weight: 400 900; font-display: block; }
+  @font-face { font-family: 'Patrick Hand'; src: url('../art/patrick.woff2?v=20261231a') format('woff2'); font-display: block; }
+  :root { --cut: 'Besley', serif; --hand: 'Patrick Hand', cursive; }
+  body { background: #d7a08c url('../art/day-up.webp?v=20261231a') center / cover no-repeat fixed; color: #4a2233; overflow-x: hidden; }
+  /* the last page's pictures come with the first ones, so nothing is asked for after the page is open */
+  body::before { content: '0'; font-family: var(--hand); position: fixed; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+  body::after { content: url('../art/src-one.webp?v=20261231a') url('../art/dusk-up.webp?v=20261231a') url('../art/dusk-side.webp?v=20261231a'); position: fixed; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+  main { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; margin: 0 auto; padding: 84px 10px 28px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 28px; }
+  #equation { display: flex; justify-content: center; align-items: center; gap: 10px; box-sizing: border-box; width: min(100%, 560px); min-height: 104px; padding: 8px 18px 12px; background: url('../art/lintel.webp?v=20261231a') center / 100% 100% no-repeat; filter: drop-shadow(0 8px 8px rgba(74, 34, 51, .38)); font: 800 42px/1 var(--cut); color: #6b2b32; text-shadow: -1px -1px 0 rgba(58, 14, 26, .5), 1px 1px 0 rgba(255, 236, 200, .85); font-variant-numeric: tabular-nums lining-nums; }
   #equation .side { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+  @media (max-width: 399px) { #equation { font-size: 33px; gap: 7px; } #equation .side { gap: 7px; } }
   #choices { display: flex; gap: 24px; }
-  .choice { min-width: 96px; min-height: 72px; }
-  .choice svg { display: block; margin: 0 auto; pointer-events: none; }
-  #first, #done { position: fixed; inset: 0; z-index: 30; background: #efe6d2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding-inline: 16px; }
+  .cut { appearance: none; border: 0; background: none; padding: 0; margin: 0; min-width: 56px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; filter: drop-shadow(3px 5px 4px rgba(62, 22, 36, .5)); transition: transform .09s ease-out, filter .09s ease-out; }
+  .cut img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+  .cut:active { transform: translateY(4px); filter: drop-shadow(1px 1px 1px rgba(62, 22, 36, .6)); }
+  .cut:focus-visible { outline: 3px solid #fbe9cd; outline-offset: 3px; border-radius: 16px; }
+  .choice { width: 126px; min-height: 72px; }
+  #first, #done { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding-inline: 16px; }
+  #first { background: url('../art/day-up.webp?v=20261231a') center / cover no-repeat; }
+  #done { background: url('../art/dusk-up.webp?v=20261231a') center / cover no-repeat; }
   #first[hidden], #done[hidden], #result[hidden], #play[hidden] { display: none; }
-  #start { min-width: 56px; min-height: 56px; }
-  #teacher { min-height: 56px; font-size: var(--type-16); touch-action: none; user-select: none; -webkit-user-select: none; }
-  #result { font-size: var(--type-20); line-height: 1.6; text-align: center; font-variant-numeric: tabular-nums lining-nums; }
-  .stone-mark { width: 96px; height: 64px; background: #8c8272; border: 3px solid #4f483e; border-radius: 10px; }
+  #start { width: 172px; }
+  #teacher { min-height: 56px; padding: 10px 26px; border: 0; border-radius: 14px; background: #fbe9cd; color: #4a2233; box-shadow: 0 5px 0 #b98a63, 0 9px 12px rgba(28, 8, 40, .5); font: 20px/1.2 var(--hand); touch-action: none; user-select: none; -webkit-user-select: none; }
+  #result { font: 23px/1.6 var(--hand); color: #ffe6bd; text-shadow: 0 1px 6px rgba(28, 8, 40, .95); text-align: center; font-variant-numeric: tabular-nums lining-nums; }
+  .stone-mark { width: 128px; height: 84px; background: url('../art/src-one.webp?v=20261231a') center / 100% 100% no-repeat; border-radius: 5px; box-shadow: 0 10px 14px rgba(28, 8, 40, .5); }
+  @media (orientation: landscape) {
+    body, #first { background-image: url('../art/day-side.webp?v=20261231a'); } #done { background-image: url('../art/dusk-side.webp?v=20261231a'); gap: 18px; }
+    main { padding: 62px 10px 14px; gap: 14px; } #equation { min-height: 92px; } #start { width: 150px; }
+  }
 </style>
 </head>
 <body>
-<div id="first"><button id="start" class="lw-btn" type="button">&#9654;</button></div>
+<div id="first"><button id="start" class="cut" type="button"><img src="../art/b-start.webp?v=20261231a" alt="" draggable="false"></button></div>
 <main id="play">
   <div id="equation" aria-live="polite"></div>
   <div id="choices">
-    <button id="same" class="lw-btn choice" type="button"><svg viewBox="0 0 40 28" width="44" height="31" aria-hidden="true"><rect x="2" y="6" width="36" height="5" rx="1.5" fill="currentColor"/><rect x="3" y="11" width="12" height="16" fill="currentColor"/><rect x="25" y="11" width="12" height="16" fill="currentColor"/></svg></button>
-    <button id="apart" class="lw-btn choice" type="button"><svg viewBox="0 0 40 28" width="44" height="31" aria-hidden="true"><rect x="2" y="5" width="36" height="5" rx="1.5" fill="currentColor" transform="rotate(-12 38 10)"/><rect x="3" y="18" width="12" height="9" fill="currentColor"/><rect x="25" y="10" width="12" height="17" fill="currentColor"/></svg></button>
+    <button id="same" class="cut choice" type="button"><img src="../art/b-same.webp?v=20261231a" alt="" draggable="false"></button>
+    <button id="apart" class="cut choice" type="button"><img src="../art/b-apart.webp?v=20261231a" alt="" draggable="false"></button>
   </div>
 </main>
 <section id="done" hidden>
@@ -37,6 +53,6 @@
   <button id="teacher" class="lw-btn" type="button"></button>
   <div id="result" hidden></div>
 </section>
-<script type="module" src="./screen.js?v=20261208b"></script>
+<script type="module" src="./screen.js?v=20261231a"></script>
 </body>
 </html>

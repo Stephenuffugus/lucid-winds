@@ -5,92 +5,148 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Span</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../math/core/core.css?v=20261208b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208b">
+<link rel="stylesheet" href="../math/core/core.css?v=20261231a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261231a">
 <style>
-  body { background: #efe6d2; color: #2b2620; overflow-x: hidden; }
-  main { max-width: 560px; margin: 0 auto; padding: 64px 12px 24px; display: flex; flex-direction: column; gap: 12px; }
-  #equation { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--type-34); min-height: 64px; font-variant-numeric: tabular-nums lining-nums; }
-  #equation .term[data-blank] { min-width: 56px; min-height: 56px; box-sizing: border-box; padding: 0 8px; border: 3px solid #2b2620; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
+  /* the lettering that ships with the game: a slab face for the numbers cut in stone, a warm hand for the words */
+  @font-face { font-family: 'Span Cut'; src: url('./art/besley.woff2?v=20261231a') format('woff2'); font-weight: 800; font-display: block; }
+  @font-face { font-family: 'Span Hand'; src: url('./art/patrick.woff2?v=20261231a') format('woff2'); font-weight: 400; font-display: block; }
+  :root { --plum: #4a2233; --cream: #fff0d4; --cut: 'Span Cut', Georgia, serif; --hand: 'Span Hand', 'Trebuchet MS', sans-serif; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #7c3f45; color: var(--plum); overflow: hidden; font-family: var(--hand); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* the place: two canvases behind the page, the far canyon and everything that stands and moves in front of it */
+  #sky, #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  #sky { z-index: 0; } #scene { z-index: 1; }
+  main { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; padding: calc(60px + env(safe-area-inset-top, 0px)) 0 calc(14px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+  body[data-at="first"] main, body[data-at="road"] main { visibility: hidden; }
+  /* the sum, cut into the stone over the canyon */
+  #equation { flex: none; align-self: center; position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; gap: 9px; box-sizing: border-box; width: min(calc(100% - 20px), 560px); min-height: 88px; padding: 6px 18px 10px; background: url('./art/lintel.webp?v=20261231a') center / 100% 100% no-repeat; font-family: var(--cut); font-weight: 800; font-size: 42px; line-height: 1; font-variant-numeric: tabular-nums lining-nums; color: #6b2b32; text-shadow: -1px -1.5px 0 rgba(58, 14, 26, .62), 1px 1.5px 0 rgba(255, 238, 206, .9); filter: drop-shadow(0 7px 7px rgba(74, 34, 51, .38)); }
+  #equation .term[data-blank] { min-width: 66px; min-height: 58px; box-sizing: border-box; padding: 0 8px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #6a2c36, #8f4640); color: var(--cream); text-shadow: 0 2px 2px rgba(46, 10, 24, .7); box-shadow: inset 4px 5px 7px rgba(44, 10, 26, .75), inset -1px -1px 0 rgba(255, 190, 140, .35), 1px 2px 0 rgba(255, 238, 206, .85); }
   /* a side never breaks across lines; RELATIONAL's five three digit numbers are set a size down to hold one line */
-  #equation .side { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #equation .side { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
   body[data-mode="relational"] #equation, body[data-mode="relational"] #equation .side { gap: 4px; }
-  body[data-mode="relational"] #equation { font-size: var(--type-26); }
-  body[data-mode="relational"] #equation .term[data-blank] { min-width: 44px; min-height: 44px; padding: 0 6px; }
-  @media (max-width: 399px) { body[data-mode="relational"] #equation { font-size: var(--type-20); } }
-  #canyon { position: relative; height: clamp(280px, 50vh, 420px); border-radius: 16px; background: linear-gradient(#cfdde3, #cfdde3 55%, #a38b6c 55%, #6f5c46); overflow: hidden; outline-offset: 4px; }
-  .pier { position: absolute; bottom: 0; width: 30%; background: #8c8272; border: 3px solid #4f483e; border-bottom: 0; box-sizing: border-box; border-radius: 6px 6px 0 0; }
-  #pier-left { left: 12%; }
-  #pier-right { right: 12%; }
+  body[data-mode="relational"] #equation { font-size: 25px; }
+  body[data-mode="relational"] #equation .term[data-blank] { min-width: 50px; min-height: 48px; padding: 0 5px; }
+  @media (max-width: 399px) { #equation { font-size: 35px; } body[data-mode="relational"] #equation { font-size: 20px; padding-inline: 12px; } }
+  /* the canyon: the elements in it measure the game (their heights, the tilt) and scene.js draws the stone on them */
+  #canyon { --px: 17%; --pw: 22%; position: relative; flex: 1 1 0; min-height: 0; margin-top: -8px; touch-action: none; }
+  #canyon:focus-visible { outline: 3px solid var(--cream); outline-offset: -7px; border-radius: 16px; }
+  .pier { position: absolute; bottom: 0; width: var(--pw); box-sizing: border-box; cursor: pointer; }
+  #pier-left { left: var(--px); }
+  #pier-right { right: var(--px); }
+  /* the numbers of its own side of the sum, on each pier: a column upright, a line sideways; laid, each on its own stones */
+  .under { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; box-sizing: border-box; padding: 5px 0; font: 800 24px/1 var(--cut); font-variant-numeric: tabular-nums lining-nums; color: #54202c; text-shadow: -1px -1px 0 rgba(58, 14, 26, .45), 1px 1.5px 0 rgba(255, 232, 196, .9); pointer-events: none; }
+  .under [data-under] { display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .under [data-under="blank"] { min-width: 1.5em; min-height: 1.16em; padding: 0 .16em; box-sizing: border-box; border-radius: 6px; background: linear-gradient(135deg, #6a2c36, #8f4640); color: var(--cream); text-shadow: 0 1px 2px rgba(46, 10, 24, .7); box-shadow: inset 2px 3px 4px rgba(44, 10, 26, .75), 1px 1.5px 0 rgba(255, 232, 196, .7); }
+  .under[data-laid="stones"] { padding: 0; justify-content: stretch; }
+  .under[data-laid="stones"] [data-under] { flex: 1 1 0; min-height: 0; width: 100%; background: none; box-shadow: none; padding: 0; border-radius: 0; color: #54202c; text-shadow: -1px -1px 0 rgba(58, 14, 26, .45), 1px 1.5px 0 rgba(255, 232, 196, .9); }
+  .under[data-laid="stones"], .under[data-laid="whole"] { animation: under-in 360ms ease-out both; }
+  @keyframes under-in { from { opacity: 0; } to { opacity: 1; } }
   /* the chosen pier is shown to a keyboard, which chose it; a thumb never did */
-  #canyon:focus-visible .pier.selected { outline: 3px dashed #2b2620; outline-offset: 3px; }
-  #stack { position: absolute; width: 30%; height: 36px; box-sizing: border-box; background: #8c8272; border: 3px solid #4f483e; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: var(--type-20); font-variant-numeric: tabular-nums lining-nums; color: #2b2620; }
-  #span { position: absolute; left: 12%; right: 12%; height: 10px; background: #4a3f33; border-radius: 4px; transform-origin: center; transition: none; }
+  #canyon:focus-visible .pier.selected { outline: 3px dashed var(--plum); outline-offset: 4px; }
+  #stack { position: absolute; width: var(--pw); box-sizing: border-box; cursor: pointer; }
+  /* the pile is a small thing with one stone in it: its number, its sides and a little air belong to it too */
+  #stack::before { content: ''; position: absolute; inset: -36px -10px 0; }
+  #stack b { position: absolute; left: 0; right: 0; top: -31px; text-align: center; font: 800 24px/28px var(--cut); font-variant-numeric: tabular-nums lining-nums; color: var(--plum); text-shadow: 0 0 5px #fff2d8, 0 0 9px #fff2d8, 0 1px 0 #fff2d8; pointer-events: none; }
+  #span { position: absolute; left: var(--px); right: var(--px); height: 10px; transform-origin: center; transition: none; pointer-events: none; }
   #span[hidden], #stack[hidden] { display: none; }
-  #shortfall { position: absolute; width: 30%; height: 0; background: rgba(43, 38, 32, 0.22); opacity: 0; box-sizing: border-box; }
-  #caption { position: absolute; left: 8px; right: 8px; top: 10px; text-align: center; font-size: var(--type-20); opacity: 0; text-wrap: balance; font-variant-numeric: tabular-nums lining-nums; }
-  .dust { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #d8ccb4; pointer-events: none; }
-  /* three fixed places, so nothing a thumb just used moves when next appears: the supply, the lay control or the two
-     choices in the middle, next on the right, its place kept while it is hidden */
-  #controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
-  #supply { grid-column: 1; justify-self: start; }
+  #shortfall { position: absolute; width: var(--pw); height: 0; opacity: 0; box-sizing: border-box; pointer-events: none; }
+  #caption { position: absolute; left: 12px; right: 12px; top: 12px; text-align: center; font-size: 22px; line-height: 1.12; opacity: 0; text-wrap: balance; font-variant-numeric: tabular-nums lining-nums; color: var(--plum); text-shadow: 0 0 6px rgba(255, 240, 214, .95), 0 0 12px rgba(255, 240, 214, .9), 0 1px 0 rgba(255, 240, 214, .9); pointer-events: none; }
+  .dust { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(rgba(255, 236, 206, .95), rgba(244, 200, 160, 0) 70%); pointer-events: none; }
+  /* fixed places on the near ledge, so nothing a thumb just used moves when next appears: the supply on the left, the lay
+     control or the two choices in the middle, next on the right, its place kept while it is hidden */
+  #controls { flex: none; position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 26px 14px 0; min-height: 128px; box-sizing: border-box; }
+  #supply { grid-column: 1; justify-self: start; display: flex; gap: 8px; }
   #lay, #choices { grid-column: 2; justify-self: center; }
   #next { grid-column: 3; justify-self: end; }
-  #supply .stone-source, #lay, #next, #start, #again { min-width: 56px; min-height: 56px; }
-  #supply .stone-source { width: 72px; height: 56px; border-radius: 12px; background: #8c8272; border: 3px solid #4f483e; touch-action: none; cursor: grab; }
+  .cut { appearance: none; border: 0; background: none; padding: 0; margin: 0; min-width: 56px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; filter: drop-shadow(3px 5px 4px rgba(62, 22, 36, .5)); transition: transform .09s ease-out, filter .09s ease-out; }
+  .cut img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+  .cut:active { transform: translateY(4px); filter: drop-shadow(1px 1px 1px rgba(62, 22, 36, .6)); }
+  .cut:focus-visible, .stone-source:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; border-radius: 16px; }
+  #lay { width: 100px; } #next { width: 88px; } #start { width: 172px; } #again { width: 130px; }
+  #supply .stone-source { position: relative; width: 112px; height: 88px; touch-action: none; cursor: grab; filter: drop-shadow(3px 5px 4px rgba(62, 22, 36, .45)); }
+  #supply .stone-source img { display: block; width: 100%; height: 100%; pointer-events: none; }
+  #supply .stone-source:active { transform: scale(.97); }
+  /* the piece in the hand stands a little proud of the others */
+  #supply .stone-source[data-held]:not(:active) { transform: translateY(-3px) rotate(-2deg); filter: drop-shadow(5px 10px 5px rgba(62, 22, 36, .5)) drop-shadow(0 0 3px #fff0d4); }
+  #supply .stone-source b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 20px/1 var(--cut); font-variant-numeric: tabular-nums lining-nums; color: #6b2b32; text-shadow: -1px -1px 0 rgba(58, 14, 26, .5), 1px 1px 0 rgba(255, 244, 220, .95); pointer-events: none; }
   /* RELATIONAL: a stone 1, a slab 10 and a block 100, the numeral on each; the other modes keep the one stone */
-  #supply { display: flex; gap: 8px; }
   body:not([data-mode="relational"]) #supply .stone-source:not([data-value="1"]) { display: none; }
-  body[data-mode="relational"] #supply .stone-source { width: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: var(--type-20); font-variant-numeric: tabular-nums lining-nums; color: #2b2620; }
+  .stone-source .plain { display: none !important; }
+  body[data-mode="relational"] .stone-source .plain { display: block !important; }
+  body[data-mode="relational"] .stone-source .heap { display: none !important; }
+  body[data-mode="relational"] #supply .stone-source { width: 58px; height: 58px; }
   body[data-mode="relational"] #controls { grid-template-columns: auto 1fr auto; }
+  body[data-mode="relational"] #lay { width: 78px; } body[data-mode="relational"] #next { width: 72px; }
+  @media (max-width: 379px) { body[data-mode="relational"] #controls { padding-inline: 8px; gap: 6px; } body[data-mode="relational"] #lay { width: 60px; } body[data-mode="relational"] #next { width: 58px; } }
   @media (max-width: 359px) {
+    #supply .stone-source { width: 90px; height: 71px; } #lay { width: 84px; } #next { width: 74px; }
     body[data-mode="relational"] #supply { grid-column: 1 / -1; justify-self: center; }
     body[data-mode="relational"] #lay, body[data-mode="relational"] #next { grid-row: 2; }
   }
-  @media (max-height: 600px) { main { padding-top: 56px; padding-bottom: 12px; } }
-  #lay svg, .choice svg { display: block; margin: 0 auto; pointer-events: none; }
+  @media (max-height: 640px) and (orientation: portrait) { #equation { min-height: 70px; } #controls { min-height: 104px; padding-top: 18px; } }
   #lay[aria-disabled="true"] { opacity: 0.5; }
   /* TRUE OR NOT: two choices in place of the supply and the lay control; the chosen one keeps its mark, one look on every path */
   #choices { display: none; gap: 12px; }
   body[data-mode="judge"] #choices { display: flex; }
   body[data-mode="judge"] #supply, body[data-mode="judge"] #lay { display: none; }
-  .choice { min-width: 72px; min-height: 56px; }
-  .choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #2b2620; }
+  .choice { width: 100px; }
+  .choice[aria-pressed="true"] { outline: 4px solid var(--cream); outline-offset: 2px; border-radius: 22px; }
   .choice[aria-disabled="true"]:not([aria-pressed="true"]) { opacity: 0.5; }
+  @media (max-width: 379px) { .choice { width: 78px; } #choices { gap: 8px; } }
   #first[hidden], #play[hidden] { display: none; }
   #next[hidden] { display: inline-flex; visibility: hidden; }
-  #first { position: fixed; inset: 0; z-index: 30; background: #efe6d2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-  /* the wordless loop: a span tilts on uneven piers and slides off, a stone drops onto the short pier, the pier takes
-     it, the span comes down flat */
-  .loop { position: relative; width: 240px; height: 140px; border-radius: 12px; overflow: hidden; background: linear-gradient(#cfdde3, #cfdde3 55%, #a38b6c 55%, #6f5c46); }
-  .loop i { position: absolute; bottom: 0; width: 64px; background: #8c8272; border: 3px solid #4f483e; border-bottom: 0; box-sizing: border-box; border-radius: 4px 4px 0 0; }
-  .loop i:nth-child(1) { left: 36px; height: 80px; }
-  .loop i:nth-child(2) { right: 36px; height: 56px; animation: grow 5s infinite; }
-  .loop s { position: absolute; right: 36px; bottom: 56px; width: 64px; height: 24px; box-sizing: border-box; background: #8c8272; border: 3px solid #4f483e; border-radius: 4px; opacity: 0; animation: drop 5s infinite; }
-  .loop b { position: absolute; left: 36px; right: 36px; bottom: 80px; height: 8px; background: #4a3f33; border-radius: 3px; transform-origin: left bottom; animation: settle 5s infinite; }
-  @keyframes grow { 0%, 50% { height: 56px; } 51%, 100% { height: 80px; } }
-  @keyframes drop { 0%, 34% { transform: translateY(-70px); opacity: 0; } 35% { transform: translateY(-70px); opacity: 1; } 44%, 50% { transform: translateY(0); opacity: 1; } 51%, 100% { transform: translateY(0); opacity: 0; } }
-  @keyframes settle { 0%, 16% { transform: rotate(8.2deg); opacity: 1; } 29% { transform: translate(70px, 70px) rotate(35deg); opacity: 0; } 30%, 57% { transform: translateY(-16px); opacity: 0; } 58% { transform: translateY(-16px); opacity: 1; } 64%, 100% { transform: translateY(0); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .loop i, .loop s, .loop b { animation: none; } .loop i:nth-child(2) { height: 80px; } }
-  /* the viaduct: the arches earned so far, receding into haze, and start for the next run */
-  #viaduct { position: fixed; inset: 0; z-index: 25; background: #efe6d2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-inline: 16px; }
+  /* the canyon turned on its side: the canyon takes the whole height, the hands' things stand on the two cliffs */
+  @media (orientation: landscape) {
+    main { padding-top: 4px; padding-bottom: 0; }
+    #equation { width: min(56%, 620px); min-height: 72px; font-size: 38px; padding-bottom: 8px; }
+    #equation .term[data-blank] { min-height: 50px; min-width: 62px; }
+    body[data-mode="relational"] #equation { font-size: 27px; }
+    #canyon { --px: 22%; --pw: 15%; margin-top: -6px; margin-bottom: 22px; }
+    .under { flex-direction: row; justify-content: center; gap: 6px; padding: 0 4px; }
+    .under[data-laid="stones"] { flex-direction: column; gap: 0; padding: 0; }
+    #caption { top: 4px; left: 20%; right: 20%; }
+    #controls { position: absolute; inset: auto 0 0 0; min-height: 0; padding: 0; display: block; }
+    #supply { position: absolute; left: 5%; bottom: 14px; }
+    #lay { position: absolute; right: 6%; bottom: 104px; } #next { position: absolute; right: 6.5%; bottom: 14px; }
+    #choices { position: absolute; right: 2%; bottom: 100px; gap: 10px; } .choice { width: 88px; }
+    body[data-mode="relational"] #supply { flex-direction: column-reverse; left: 7%; gap: 8px; }
+    body[data-mode="relational"] #lay { width: 92px; }
+  }
+  #first { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(64px + env(safe-area-inset-top, 0px)) 0 calc(26px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+  #first h1 { margin: 0; width: min(86%, 420px); filter: drop-shadow(0 10px 10px rgba(74, 34, 51, .42)); }
+  #first h1 img { display: block; width: 100%; height: auto; }
+  @media (orientation: landscape) { #first { padding: 8px 0 10px; } #first h1 { width: min(38%, 330px); } #start { width: 138px; } }
+  /* the road: every span laid so far in the canyon at dusk (drawn by scene.js on these boxes), and start for the next run */
+  #viaduct { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: calc(66px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; color: var(--cream); }
   #viaduct[hidden] { display: none; }
-  #viaduct .sky { position: relative; width: min(100%, 520px); height: 180px; border-radius: 16px; overflow: hidden; background: linear-gradient(#cfdde3, #dfe6e4 60%, #a38b6c 60%, #6f5c46); }
-  #viaduct .sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(239, 230, 210, 0) 45%, rgba(223, 230, 228, 0.85)); pointer-events: none; }
-  #arches { position: absolute; left: 16px; right: 0; bottom: 40%; display: flex; align-items: flex-end; }
-  .arch { position: relative; flex: none; margin-right: -4px; background: #8c8272; border: 2px solid #4f483e; border-bottom: 0; box-sizing: border-box; }
-  .arch::after { content: ''; position: absolute; left: 20%; right: 20%; bottom: 0; height: 60%; background: #cfdde3; border-radius: 50% 50% 0 0 / 70% 70% 0 0; }
-  .ghost { position: fixed; width: 56px; height: 40px; border-radius: 10px; background: #8c8272; border: 3px solid #4f483e; pointer-events: none; z-index: 40; transform: translate(-50%, -50%); }
+  #did { order: 1; margin: 0; max-width: 19em; text-align: center; text-wrap: balance; font-size: 27px; line-height: 1.12; text-shadow: 0 2px 6px rgba(28, 8, 40, .8); }
+  #viaduct .wl-why { order: 2; font-size: 19px; color: #ffdcae; opacity: 1; text-shadow: 0 1px 5px rgba(28, 8, 40, .9); }
+  #viaduct .sky { position: absolute; inset: 0; pointer-events: none; }
+  #arches { position: absolute; inset: 0; }
+  .arch { position: absolute; }
+  #again { order: 4; margin-top: auto; }
+  #viaduct .wl-arcade { order: 5; color: #ffe6bd; font: 22px/1 var(--hand); background: none; border: 0; box-shadow: none; text-decoration: underline; text-decoration-color: rgba(255, 214, 150, .55); text-underline-offset: 5px; text-shadow: 0 1px 6px rgba(28, 8, 40, .95); }
+  body[data-at="road"] .wl-count { color: #ffe6bd; text-shadow: 0 1px 6px rgba(28, 8, 40, .95); }
+  @media (orientation: landscape) { #viaduct { padding-top: 58px; padding-bottom: 12px; } #did { font-size: 24px; } #again { position: absolute; left: 4%; bottom: 14px; } #viaduct .wl-arcade { position: absolute; left: calc(4% + 146px); bottom: 26px; } }
+  .ghost { position: fixed; width: 84px; height: 58px; pointer-events: none; z-index: 40; transform: translate(-50%, -62%) rotate(-3deg); filter: drop-shadow(6px 14px 8px rgba(62, 22, 36, .45)); }
+  .ghost canvas { display: block; width: 100%; height: 100%; border-radius: 3px; }
+  #reel, #frames { position: fixed; z-index: 60; left: 8px; bottom: 8px; display: flex; gap: 8px; flex-wrap: wrap; font: 16px/1.2 var(--hand); color: var(--cream); background: #4a2233; border-radius: 12px; padding: 10px; }
+  #reel button { min-width: 72px; min-height: 48px; border: 0; border-radius: 10px; background: #2f7f86; color: inherit; font: inherit; }
+  #frames { bottom: auto; top: 60px; pointer-events: none; font-variant-numeric: tabular-nums lining-nums; }
 </style>
 </head>
-<body>
+<body data-at="first">
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="scene" aria-hidden="true"></canvas>
 <div id="first">
-  <div class="loop" aria-hidden="true"><i></i><i></i><s></s><b></b></div>
-  <button id="start" class="lw-btn" type="button">&#9654;</button>
+  <h1 aria-label="Span"><img src="./art/title.webp?v=20261231a" alt="" draggable="false"></h1>
+  <button id="start" class="cut" type="button"><img src="./art/b-start.webp?v=20261231a" alt="" draggable="false"></button>
 </div>
 <section id="viaduct" hidden>
   <div class="sky" aria-hidden="true"><div id="arches"></div></div>
-  <button id="again" class="lw-btn" type="button">&#9654;</button>
+  <p id="did"></p>
+  <button id="again" class="cut" type="button"><img src="./art/b-next.webp?v=20261231a" alt="" draggable="false"></button>
 </section>
 <main id="play">
   <div id="equation" aria-live="polite"></div>
@@ -104,18 +160,18 @@
   </div>
   <div id="controls">
     <div id="supply">
-      <div class="stone-source" data-value="1" role="button" tabindex="-1"></div>
-      <div class="stone-source" data-value="10" role="button" tabindex="-1"></div>
-      <div class="stone-source" data-value="100" role="button" tabindex="-1"></div>
+      <div class="stone-source" data-value="1" role="button" tabindex="-1"><img class="heap" src="./art/heap.webp?v=20261231a" alt="" draggable="false"><img class="plain" src="./art/src-one.webp?v=20261231a" alt="" draggable="false"><b></b></div>
+      <div class="stone-source" data-value="10" role="button" tabindex="-1"><img class="plain" src="./art/src-ten.webp?v=20261231a" alt="" draggable="false"><b></b></div>
+      <div class="stone-source" data-value="100" role="button" tabindex="-1"><img class="plain" src="./art/src-hundred.webp?v=20261231a" alt="" draggable="false"><b></b></div>
     </div>
-    <button id="lay" class="lw-btn" type="button"><svg viewBox="0 0 40 28" width="36" height="25" aria-hidden="true"><rect x="2" y="2" width="36" height="5" rx="1.5" fill="currentColor"/><rect x="2" y="15" width="12" height="12" rx="1.5" fill="currentColor"/><rect x="26" y="15" width="12" height="12" rx="1.5" fill="currentColor"/></svg></button>
+    <button id="lay" class="cut" type="button"><img src="./art/b-lay.webp?v=20261231a" alt="" draggable="false"></button>
     <div id="choices">
-      <button id="same" class="lw-btn choice" type="button" aria-pressed="false"><svg viewBox="0 0 40 28" width="36" height="25" aria-hidden="true"><rect x="2" y="6" width="36" height="5" rx="1.5" fill="currentColor"/><rect x="3" y="11" width="12" height="16" fill="currentColor"/><rect x="25" y="11" width="12" height="16" fill="currentColor"/></svg></button>
-      <button id="apart" class="lw-btn choice" type="button" aria-pressed="false"><svg viewBox="0 0 40 28" width="36" height="25" aria-hidden="true"><rect x="2" y="5" width="36" height="5" rx="1.5" fill="currentColor" transform="rotate(-12 38 10)"/><rect x="3" y="18" width="12" height="9" fill="currentColor"/><rect x="25" y="10" width="12" height="17" fill="currentColor"/></svg></button>
+      <button id="same" class="cut choice" type="button" aria-pressed="false"><img src="./art/b-same.webp?v=20261231a" alt="" draggable="false"></button>
+      <button id="apart" class="cut choice" type="button" aria-pressed="false"><img src="./art/b-apart.webp?v=20261231a" alt="" draggable="false"></button>
     </div>
-    <button id="next" class="lw-btn" type="button" hidden>&#10132;</button>
+    <button id="next" class="cut" type="button" hidden><img src="./art/b-next.webp?v=20261231a" alt="" draggable="false"></button>
   </div>
 </main>
-<script type="module" src="./main.js?v=20261208b"></script>
+<script type="module" src="./main.js?v=20261231a"></script>
 </body>
 </html>

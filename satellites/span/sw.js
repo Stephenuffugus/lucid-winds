@@ -9,7 +9,7 @@
    - SHELL_VERSION moves with SPAN's stamp, and so does the ?v= on the registration in main.js and screen.js. The
      precache list names CORE's own module by CORE's stamp, because that is the address core.js imports it from. */
 
-const SHELL_VERSION = 'span-shell-20261208b';
+const SHELL_VERSION = 'span-shell-20261231a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
@@ -18,18 +18,43 @@ const SHELL_ASSETS = [
   './privacy.html',
   './screen/',
   './screen/index.html',
-  './main.js?v=20261208b',
-  './tally.js?v=20261208b',
-  './engine.js?v=20261208b',
-  './content.js?v=20261208b',
-  './config.js?v=20261208b',
-  './screen/screen.js?v=20261208b',
-  './manifest.webmanifest?v=20261208b',
+  './main.js?v=20261231a',
+  './tally.js?v=20261231a',
+  './engine.js?v=20261231a',
+  './content.js?v=20261231a',
+  './config.js?v=20261231a',
+  './scene.js?v=20261231a',
+  './sounds.js?v=20261231a',
+  './screen/screen.js?v=20261231a',
+  './art/b-apart.webp?v=20261231a',
+  './art/b-lay.webp?v=20261231a',
+  './art/b-next.webp?v=20261231a',
+  './art/b-same.webp?v=20261231a',
+  './art/b-start.webp?v=20261231a',
+  './art/besley.woff2?v=20261231a',
+  './art/bits.webp?v=20261231a',
+  './art/cliffs.webp?v=20261231a',
+  './art/day-side.webp?v=20261231a',
+  './art/day-up.webp?v=20261231a',
+  './art/deck.webp?v=20261231a',
+  './art/donkey.webp?v=20261231a',
+  './art/dusk-side.webp?v=20261231a',
+  './art/dusk-up.webp?v=20261231a',
+  './art/heap.webp?v=20261231a',
+  './art/ledge.webp?v=20261231a',
+  './art/lintel.webp?v=20261231a',
+  './art/patrick.woff2?v=20261231a',
+  './art/src-hundred.webp?v=20261231a',
+  './art/src-one.webp?v=20261231a',
+  './art/src-ten.webp?v=20261231a',
+  './art/stones.webp?v=20261231a',
+  './art/title.webp?v=20261231a',
+  './manifest.webmanifest?v=20261231a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  '../math/core/core.css?v=20261208b',
-  '../math/core/core.js?v=20261208b',
+  '../math/core/core.css?v=20261231a',
+  '../math/core/core.js?v=20261231a',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];

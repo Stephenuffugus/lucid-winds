@@ -27,11 +27,17 @@ export const COPY = Object.freeze({
   /* the wordless nine (3 Dec): the finish's reason to come back and the way back to the arcade */
   whyArch: 'Play on for a new canyon and one more arch.',
   whyMore: 'Play on for a new canyon.',
-  arcade: 'Back to the arcade'
+  arcade: 'Back to the arcade',
+  /* the end of the road: one line that names what the child did, built from the count */
+  didFlat: 'You laid ', didFlatEnd: ' spans and every one lies flat.',
+  didMendOne: 'You found a crooked span and mended it.',
+  didMend: 'You mended ', didMendEnd: ' crooked spans with your own hands.',
+  didLay: 'You laid ', didLayEnd: ' spans over the river.',
+  didJudge: 'You looked at ', didJudgeEnd: ' spans and chose for each one.'
 });
 
 /* one palette for the whole canyon; nothing here means right or wrong (the reveal contract, rule 6) */
 export const PALETTE = Object.freeze({
-  paper: '#efe6d2', ink: '#2b2620', inkSoft: '#6b6154', sky: '#cfdde3', rock: '#a38b6c', rockDark: '#6f5c46',
-  stone: '#8c8272', stoneEdge: '#4f483e', span: '#4a3f33', shade: 'rgba(43, 38, 32, 0.22)'
+  paper: '#fbe9cd', ink: '#4a2233', inkSoft: '#6b6154', sky: '#cfdde3', rock: '#a38b6c', rockDark: '#6f5c46',
+  stone: '#8c8272', stoneEdge: '#4f483e', span: '#2f7f86', shade: 'rgba(43, 38, 32, 0.22)'
 });
