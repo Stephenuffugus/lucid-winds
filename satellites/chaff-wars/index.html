@@ -30,14 +30,21 @@
 <!-- Same-origin Sunbeam SDK (guarded; harmless 404 if absent) -->
 <script src="/sunbeam-sdk.js?v=7"></script>
 <script>window.Sunbeam&&Sunbeam.init({gameId:"chaffwars"}).catch(function(){});</script>
+<link rel="preload" href="fonts/pnl-burner-b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/pnl-marker-a.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* v1.14: the game's own letters, drawn by tools/make_letters.py. Every weight and slant is the one drawing: nothing is faked bold or faked italic */
+@font-face{font-family:"PnL Burner"; src:url(fonts/pnl-burner-b.woff2) format("woff2"); font-weight:100 900; font-style:normal; font-display:swap}
+@font-face{font-family:"PnL Burner"; src:url(fonts/pnl-burner-b.woff2) format("woff2"); font-weight:100 900; font-style:italic; font-display:swap}
+@font-face{font-family:"PnL Marker"; src:url(fonts/pnl-marker-a.woff2) format("woff2"); font-weight:100 900; font-style:normal; font-display:swap}
+@font-face{font-family:"PnL Marker"; src:url(fonts/pnl-marker-a.woff2) format("woff2"); font-weight:100 900; font-style:italic; font-display:swap}
 :root{ --bg:#12100c; --panel:#1c1a12; --line:#33301f; --ink:#f0e9d8; --muted:#9a9078;
   --gold:#e8c15a; --sprout:#7ec850; --crimson:#e0433f; --dew:#4f9ee8; --shade:#b06fe0;
   --sab:env(safe-area-inset-bottom,0px); --th:56px; }
 body.bigctrl{ --th:64px; }
 /* the title has one big button; everything under it is quieter */
 #s-title #b-campaign{min-height:84px; font-size:26px; flex-direction:column; gap:2px}
-#s-title #b-campaign #c-prog{font-size:13px}
+#s-title #b-campaign #c-prog{font-size:18px}
 #s-title .row .btn{background:#161309; color:var(--muted); font-size:13px; box-shadow:none}
 /* first match: the tray glows until the first pair is down */
 body.cwfirst #dropbtn,body.cwfirst #c-left,body.cwfirst #c-right{animation:cwglow .7s ease-in-out infinite alternate}
@@ -46,21 +53,18 @@ body.cwfirst #dropbtn,body.cwfirst #c-left,body.cwfirst #c-right{animation:cwglo
 #b-bgm.playing{border-color:#ff5db1; box-shadow:0 0 0 2px rgba(255,93,177,.3),0 0 16px rgba(255,93,177,.45)}
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0}
 html,body{height:100%; background:#000; overflow:hidden; overscroll-behavior:none;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif; color:var(--ink); user-select:none; -webkit-user-select:none}
+  font-family:"PnL Marker",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif; color:var(--ink); user-select:none; -webkit-user-select:none}
 /* Stephen 7/28: "there seems to be some open screen too that we can clean up".
    The stage is a fixed 540x960 scaled to fit, so a tall phone (412x915) letterboxes
    ~90px of dead black above and below it. The BOARD ITSELF is not touched — PF is
-   his own MBM tuning from 7/19 ("damn near perfect") and moving it would undo that.
+   his own board size tuning from 7/19 ("damn near perfect") and moving it would undo that.
    Instead the letterbox is filled with the alley the game is already set in, dimmed
    and blurred so it reads as the room continuing past the stage rather than a void,
    with a soft edge glow tying the stage into it. */
 #wrap{position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(90% 55% at 18% 0%, rgba(255,47,185,0.20), transparent 60%), radial-gradient(90% 55% at 82% 4%, rgba(47,240,224,0.15), transparent 60%), radial-gradient(120% 95% at 50% 100%, #16101e 0%, #06040a 82%, #000 100%)}
-#wrap::before{content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
-  background:url('assets/bg/battle-alley.jpg?v=pnl1') center/cover no-repeat;
-  filter:blur(14px) saturate(0.72) brightness(0.42); transform:scale(1.08); opacity:.55}
-#wrap::after{content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
-  background:radial-gradient(120% 70% at 50% 50%, transparent 46%, rgba(4,3,8,.82) 100%)}
+  background:linear-gradient(180deg, rgba(23,14,43,.46) 0%, rgba(23,14,43,.10) 34%, rgba(23,14,43,.30) 72%, rgba(23,14,43,.66) 100%), #170e2b url('assets/bg/menu-wall.jpg?v=pnl1') center/cover no-repeat}
+/* v1.14: every page is the wall itself, painted on the whole window: no stage edge, no bands above and below */
+body.scr-how #wrap, body.scr-set #wrap, body.scr-vs #wrap{background:linear-gradient(#4b3578,#33225a), #170e2b url('assets/bg/menu-wall.jpg?v=pnl1') center/cover no-repeat; background-blend-mode:multiply,normal}
 #stage{z-index:1}
 /* v1.11 (Part 3a): sizes in REAL px. fit() writes --k = 1/s (s = the stage's scale), so a stage size of N*k renders N CSS px
    at any scale. --fs: every line of copy, 12 CSS px at least (18 stage px is that at 360 wide, more on a short phone or a
@@ -73,19 +77,16 @@ body.bigtext #stage{--tx:1.25; --fs:22.5px}
   body.bigtext #stage{--fs:calc(max(18px, calc(12px * var(--k))) * var(--tx))}
 }
 body.bigtext .cbtn small{font-size:15px}
-#stage{position:relative; flex:none; width:540px; height:960px; transform-origin:center center; background:var(--bg); overflow:hidden; box-shadow:0 0 60px #000a}
+#stage{position:relative; flex:none; width:540px; height:960px; transform-origin:center center; overflow:hidden}
+body.playing #stage{background:var(--bg)}
+body.playing #wrap{touch-action:none}   /* v1.15: the walls beside the stage are touch area too */
+body:not(.playing) #game{visibility:hidden}
 canvas#game{position:absolute; inset:0; width:540px; height:960px; display:block; touch-action:none}
 /* menu screens sit on the "menu-wall" burner backdrop (assets/bg/menu-wall.jpg);
    the neon washes + a soft dark scrim keep text/buttons legible over its lit
    center. If the image is ever missing, the solid var(--bg) is the fallback.
    Keep the ?v= in sync with CW_ART_V in the script. */
-.screen{position:absolute; inset:0; display:none; flex-direction:column; z-index:20;
-  background:
-    radial-gradient(85% 40% at 15% 0%, rgba(255,47,185,0.12), transparent 60%),
-    radial-gradient(85% 40% at 85% 2%, rgba(47,240,224,0.10), transparent 60%),
-    linear-gradient(180deg, rgba(13,11,8,0.62) 0%, rgba(13,11,8,0.30) 44%, rgba(13,11,8,0.78) 100%),
-    url('assets/bg/menu-wall.jpg?v=pnl1') center/cover no-repeat,
-    var(--bg)}
+.screen{position:absolute; inset:0; display:none; flex-direction:column; z-index:20}
 .screen.on{display:flex}
 #s-play{background:transparent; pointer-events:none}
 #s-play .tbtn,#s-play .cbtn,#s-play #dropbtn{pointer-events:auto}
@@ -177,6 +178,58 @@ body.mirror #dropbtn{order:-1}
 #dropbtn.drop{border:1px solid #a6e07a; background:linear-gradient(180deg,#7ec850,#4c9a2e);
   color:#0f1a06; font-size:19px; font-weight:800; letter-spacing:2px; box-shadow:0 4px 0 #356b1e, 0 7px 16px #0006}
 #dropbtn.drop:active{transform:translateY(3px); box-shadow:0 1px 0 #356b1e; filter:brightness(1.05)}
+/* v1.14: the tray is the cassette deck: six square piano keys that sink under the thumb, DROP the red one. Same six
+   buttons, same places and sizes; skin and press motion only. */
+.tray{background:#1a1030; border-top:3px solid #0c0a06; box-shadow:inset 0 5px 0 #2c1c4e}
+.cbtn{background:#3d2f63; color:#f4ecd8; border:3px solid #0c0a06; border-radius:7px 7px 12px 12px; box-shadow:0 6px 0 #0c0a06, inset 0 -8px 0 #2a2048, inset 0 3px 0 #6753a0; text-shadow:none}   /* deck keys the colour of the night wall: only DROP is loud */
+.cbtn small{color:#f4ecd8; letter-spacing:1.5px}
+.cbtn svg{display:block; width:22px; height:22px; margin:0 auto 1px; fill:#f4ecd8}
+.cbtn svg .ln{fill:none; stroke:#f4ecd8; stroke-width:3.4; stroke-linecap:round}
+.cbtn:active{filter:none; transform:translateY(5px); box-shadow:0 1px 0 #0c0a06, inset 0 -3px 0 #2a2048, inset 0 2px 0 #6753a0}
+#dropbtn.drop{border:3px solid #0c0a06; background:#fb4239; color:#fff7ea; box-shadow:0 6px 0 #0c0a06, inset 0 -8px 0 #c2221c, inset 0 3px 0 #ff9a90; text-shadow:0 2px 0 #0c0a06; letter-spacing:2px}
+#dropbtn.drop:active{filter:none; transform:translateY(5px); box-shadow:0 1px 0 #0c0a06, inset 0 -3px 0 #c2221c}
+@keyframes cwglow{from{outline:0 solid rgba(255,47,185,0)}to{outline:4px solid #ff2fb9}}
+/* v1.14: the page screens in the wall's hand: flat colour, a thick ink edge, a hard ink shadow; night violet where the old brown black was */
+:root{ --bg:#1a1030; --panel:#241642; --line:#0c0a06; --muted:#cdbdea; }
+.btn{border:3px solid #0c0a06; border-radius:9px; background:#efe6d2; color:#0c0a06; box-shadow:0 5px 0 #0c0a06; text-shadow:none; font-weight:900}
+.btn:active{transform:translateY(4px); box-shadow:0 1px 0 #0c0a06; filter:none}
+.btn.primary{background:#ff2fb9; color:#0c0a06; border-color:#0c0a06; box-shadow:0 6px 0 #0c0a06}
+.btn.sm{border-color:#0c0a06}
+.btn.sm:active{box-shadow:0 1px 0 #0c0a06}
+.btn.ghost{background:#2ff0e0; color:#0c0a06}
+#s-title .row .btn{background:#efe6d2; color:#0c0a06; box-shadow:0 5px 0 #0c0a06}
+.settingline{border:3px solid #0c0a06; border-radius:8px; background:#241642}
+.toggle{border:3px solid #0c0a06}
+.pill{background:#ffd21a; color:#0c0a06; border:3px solid #0c0a06; border-radius:7px}
+.foe{border:3px solid #0c0a06; border-radius:8px; background:#241642}
+/* v1.14: SIDEWAYS is its own layout. The wall fills the height in the middle; the deck splits in two, three keys under
+   each thumb; both dancers stand large on the two halves of the deck. Upright is untouched by any rule here. */
+/* the town over the fence goes on up a tall phone: --sy is the stage's top, --sw its width (fit writes both) */
+body.playing #wrap{background:#170e2b url(art/pnl3/place/sky-up.webp?v=pnl3b) center calc(var(--sy,0px) - var(--sw,412px) * .4259)/var(--sw,412px) auto repeat-x}
+.sided,#mo-side{display:none}
+#mo-side{position:fixed; left:0; top:0; width:100vw; height:100vh; z-index:4; pointer-events:none}   /* v1.15: the chain moment's own sheet, sideways */
+body.land.playing #wrap{background:#170e2b url(art/pnl3/place/alley-side.webp?v=pnl3b) center top/cover no-repeat}
+body.land.playing #stage{box-shadow:0 0 0 3px #0c0a06}
+body.land.playing .tray{max-width:none; flex-direction:row; justify-content:space-between; align-items:flex-end; gap:0; padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px)); background:none; border:0; box-shadow:none; pointer-events:none}
+body.land.playing .trow{pointer-events:auto; width:calc(50vw - 138px); max-width:340px; padding:12px 10px calc(8px + var(--sab)); background:#241642; border:3px solid #0c0a06; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:inset 0 5px 0 #3a2a66}
+body.land.playing.mirror .tray{flex-direction:row-reverse}
+body.land.playing .cbtn small{white-space:nowrap; letter-spacing:0; font-size:11.5px}
+body.land.playing .tbtn{transform:scale(var(--k)); transform-origin:0 0}
+body.land.playing .sided{display:block; position:fixed; z-index:4; bottom:calc(var(--th) + 22px + var(--sab)); height:calc(100vh - var(--th) - 34px - var(--sab)); width:calc(50vw - 160px); max-width:330px; object-fit:contain; object-position:center bottom; pointer-events:none; transform-origin:50% 100%; animation:sidesway 1.09s ease-in-out infinite alternate; filter:drop-shadow(6px 7px 0 rgba(12,10,6,.45))}
+body.land.playing #side-me{left:max(8px,env(safe-area-inset-left,0px))}
+body.land.playing #side-rival{right:max(8px,env(safe-area-inset-right,0px))}
+body.land.playing .sided.lock{animation:sidelock .2s ease-out, sidesway 1.09s .2s ease-in-out infinite alternate}
+body.land.playing .sided.pop{animation:sidepop .28s ease-out, sidesway 1.09s .28s ease-in-out infinite alternate}
+body.land.playing .sided.brk{animation:sidebrk .26s ease-in-out infinite alternate}
+body.calm .sided{animation:none !important}
+@keyframes sidesway{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg) translateY(-3px)}}
+@keyframes sidelock{0%{transform:scale(1.07,.9)}100%{transform:none}}
+@keyframes sidepop{0%{transform:none}35%{transform:translateY(-16px) scale(1.06,1.1)}100%{transform:none}}
+@keyframes sidebrk{from{transform:rotate(-4deg) translateY(0)}to{transform:rotate(4deg) translateY(-12px)}}
+
+
+
+
 .go-score{font-size:56px; font-weight:800; color:var(--gold); line-height:1; font-variant-numeric:tabular-nums}
 .go-lab{font-size:var(--fs); letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-top:4px}
 #go-lab, #go-line, #go-reward{position:relative; z-index:1}   /* v1.12: above the banner art (positioned at z 0, it painted over them) */
@@ -231,6 +284,104 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
   background:linear-gradient(135deg, transparent 44%, rgba(150,150,140,0.75) 46%, rgba(150,150,140,0.75) 54%, transparent 56%)}
 .foe.beaten{border-color:#3f6a2e}
 .foe.beaten .fno::after{content:" ✓"; color:var(--sprout)}
+/* v1.14: the result happens on the wall, to the two dancers; then the word, the line, the reward and the buttons, one at a time. A tap skips the wait. */
+#go-duo{display:flex; align-items:flex-end; justify-content:center; gap:4px; margin:0 auto 26px; min-height:210px; width:100%; max-width:440px}
+#go-duo img{width:auto; max-width:58%; object-fit:contain; object-position:center bottom; filter:drop-shadow(6px 7px 0 rgba(12,10,6,.5)); transform-origin:50% 100%}
+#go-duo.won #go-me{height:250px} #go-duo.won #go-portrait{height:160px}
+#go-duo.lost #go-me{height:160px} #go-duo.lost #go-portrait{height:250px}
+#s-go.on #go-me{animation:goIn .5s .05s ease-out both, sidesway 1.09s .6s ease-in-out infinite alternate}
+#s-go.on #go-portrait{animation:goIn .5s .35s ease-out both}
+#s-go.on .go-plate{animation-delay:.9s} #s-go.on #go-lab{animation-delay:1.5s} #s-go.on #go-line{animation-delay:1.9s}
+#s-go.on #go-reward{animation-delay:2.5s} #s-go.on .stack{animation-delay:3s}
+#s-go.skip *{animation-delay:0s !important}
+body.calm #s-go.on #go-me{animation:goFade .3s both}
+#go-share.btn{color:#0c0a06}
+/* v1.14: the title: the burner, the crew under it, Campaign as the one big key; the rules are behind How to play */
+#s-title .ribbon{display:none}
+#title-crew{display:flex; justify-content:center; align-items:flex-end; gap:10px; height:200px; margin:10px auto 0; width:100%; max-width:440px}
+#title-crew img{height:100%; width:auto; max-width:50%; object-fit:contain; object-position:center bottom; filter:drop-shadow(6px 7px 0 rgba(12,10,6,.5)); transform-origin:50% 100%; animation:sidesway 1.09s ease-in-out infinite alternate}
+#title-crew img+img{height:82%; animation-delay:.5s}
+body.calm #title-crew img{animation:none}
+#s-title .foot{opacity:.6}
+/* v1.14: the keys are strips of tape on the wall, each a touch off square; the one big key is bigger */
+#s-title .btn, #s-go .btn, #s-select .btn{font-size:calc(var(--fs) * 1.1); letter-spacing:.04em; text-transform:uppercase; border-radius:3px 9px 4px 8px}
+#s-title .btn:nth-of-type(odd), #s-go .btn:nth-of-type(odd){transform:rotate(-.9deg)}
+#s-title .btn:nth-of-type(even), #s-go .btn:nth-of-type(even){transform:rotate(.7deg)}
+#s-title .btn.primary, #s-go .btn.primary{font-size:calc(var(--fs) * 1.5); min-height:calc(var(--hit) * 1.12)}
+#s-title .btn:active, #s-go .btn:active{transform:translateY(3px)}
+#b-music.playing{border-color:#0c0a06; box-shadow:0 5px 0 #0c0a06; background:#fbda09}
+#go-share, #go-share.btn{border-color:#0c0a06; text-shadow:none; box-shadow:0 5px 0 #0c0a06; background:#05f1ec; color:#0c0a06}
+#go-duo{margin-bottom:10px}
+body.on-go #wrap{background:#170e2b url(art/pnl3/place/floor-up.webp?v=pnl3b) center/cover no-repeat}
+body.scr-select #wrap{background:#170e2b url(art/pnl3/place/menu-up.webp?v=pnl3b) center/cover no-repeat}
+#s-title .btn.sm, #s-go .btn.sm, #s-select .btn.sm{font-size:var(--fs); letter-spacing:0; padding-left:4px; padding-right:4px}
+body.land.on-go #wrap, body.land.scr-select #wrap{background:#170e2b url(art/pnl3/place/menu-side.webp?v=pnl3b) center/cover no-repeat}
+#go-emoji{display:none !important}
+/* v1.14: the ladder is a wall of flyers: each rival a strip of paper with an ink edge, taped a touch off square; a beaten one is stamped, a locked one is bare wall */
+#s-select .sc-h{font-style:italic; font-weight:900; text-transform:uppercase; letter-spacing:.04em; color:#fbda09; -webkit-text-stroke:0; text-shadow:3px 3px 0 #0c0a06, -1px -1px 0 #0c0a06, 1px -1px 0 #0c0a06, -1px 1px 0 #0c0a06; font-size:calc(var(--fs) * 1.9); margin-bottom:6px}
+#s-select .sc-h + div{color:#f4ecd8 !important; text-shadow:0 2px 0 #0c0a06}
+#s-select .foe{background:#f4ecd8; border:3px solid #0c0a06; border-left-width:10px; border-radius:3px 9px 4px 8px; box-shadow:5px 6px 0 rgba(12,10,6,.55); margin-bottom:12px; filter:none; opacity:1}
+#s-select .foe:nth-child(odd){transform:rotate(-.6deg)} #s-select .foe:nth-child(even){transform:rotate(.5deg)}
+#s-select .foe .fnm{color:#0c0a06; font-weight:900; text-transform:uppercase; letter-spacing:.02em}
+#s-select .foe .fds{color:#3a2d5c}
+#s-select .foe .fno{color:#0c0a06; font-style:italic; font-weight:900; font-size:calc(var(--fs) * 1.5)}
+#s-select .foe .fem{background:#241642; border:2px solid #0c0a06; border-radius:6px; width:64px; height:64px}
+#s-select .foe.beaten{background:#d9cfb6}
+#s-select .foe.beaten .fno::after{content:""}
+#s-select .foe{position:relative}
+#s-select .foe.beaten::after{content:"BEATEN"; position:absolute; right:10px; bottom:7px; padding:1px 8px; border:3px solid #fb4239; color:#fb4239; font-weight:900; font-size:calc(var(--fs) * .9); letter-spacing:.08em; transform:rotate(-7deg); border-radius:4px; pointer-events:none}
+#s-select .foe.beaten .fem::after{display:none}
+#s-select .foe.locked{background:rgba(36,22,66,.78); border-color:#0c0a06; border-left-width:3px; box-shadow:none; cursor:default}
+#s-select .foe.locked .fnm, #s-select .foe.locked .fds, #s-select .foe.locked .fno{color:#cdbdea}
+#s-select .foe.locked .fem{background:transparent; border-color:transparent}
+button, input{font-family:inherit}
+.btn, .cbtn, .title-word, h2.sc-h, .go-score, .vs-code, .foe .fnm, .foe .fno, #dropbtn, .setval, #s-select .foe.beaten::after, #vs-join-code, .helprow .hi, .pill{font-family:"PnL Burner",system-ui,sans-serif; font-synthesis:none}
+   /* the two dancers are the picture; no glyph stands in for them */
+/* v1.14: the result upright: the burst over the wall, the two dancers on the cardboard under it, then what they say, then the keys */
+#s-go>.pad{padding:8px 26px 12px; justify-content:space-between}
+#s-go>.pad>div:not([id]):not([class]){display:none}
+#s-go .go-plate{order:0; height:270px; margin:0 auto !important; display:flex !important; align-items:center; justify-content:center; flex:none}
+#go-title{white-space:nowrap; font-size:50px; top:7px}
+#go-duo{order:1; min-height:0; height:262px; margin:-16px auto 0; gap:14px; flex:none}
+#go-lab{order:2; background:#f4ecd8; color:#0c0a06; text-shadow:none; border:3px solid #0c0a06; border-radius:3px 8px 4px 7px; transform:rotate(-1.2deg); letter-spacing:.06em; font-weight:900; margin:4px auto 0}
+#go-line{order:3; margin:4px auto 0 !important; text-shadow:0 2px 0 #0c0a06, 0 0 8px #170e2b, 0 0 8px #170e2b} #go-reward{order:4; margin-top:4px} #s-go .stack{order:5; margin-top:8px}
+/* the way home is a strip of dark tape */
+.swsback{min-height:calc(var(--hit) * .92); background:#241642; color:#f4ecd8; border:3px solid #0c0a06; border-radius:3px 9px 4px 8px; box-shadow:0 5px 0 #0c0a06; transform:rotate(-.8deg)}
+.screen h2.sc-h{align-self:flex-start; justify-self:start; margin:0 0 12px -6px; color:#fbda09; font-size:calc(var(--fs) * 1.9); text-shadow:none; background:#0c0a06; padding:5px 18px 3px 14px; border-radius:3px 9px 4px 8px; transform:rotate(-1.4deg)}
+#s-select .sc-h + div{background:#241642; border:3px solid #0c0a06; border-radius:3px 9px 4px 8px; box-shadow:4px 5px 0 rgba(12,10,6,.55); padding:8px 14px; margin-bottom:18px !important; transform:rotate(.4deg)}
+#s-select>.pad{padding-top:34px; padding-bottom:40px; -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%); mask-image:linear-gradient(180deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
+#s-select .foe.beaten::after{right:12px; bottom:9px}
+/* the lists run out softly at the bottom of the page, never a hard cut */
+#s-set>.pad, #s-how>.pad{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%); mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%); padding-bottom:40px}
+/* some of the rivals' own frames end at the picture's side: the last few points fade, the picture itself is untouched */
+#go-portrait{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%),linear-gradient(#000,#000); -webkit-mask-size:100% 100%,0 0; mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%); mask-size:100% 100%}
+/* a loss has two keys and no reward: the dancers and the keys take the room */
+#go-duo.lost{height:338px; margin-top:-6px} #go-duo.lost #go-portrait{height:326px} #go-duo.lost #go-me{height:206px}
+#go-duo.lost ~ #go-line{font-size:calc(var(--fs) * 1.15)} #go-duo.lost ~ .stack .btn{min-height:calc(var(--hit) * 1.15); font-size:calc(var(--fs) * 1.25)}
+/* the way out of a match is the same dark tape */
+.tbtn{background:#241642; color:#f4ecd8; border:3px solid #0c0a06; border-radius:3px 9px 4px 8px; box-shadow:0 4px 0 #0c0a06; font-family:"PnL Burner",system-ui,sans-serif; font-size:24px}
+/* v1.14: every page sideways is laid out wide (fit gives the stage the window's own shape), never an upright column in the middle */
+body.land #s-title>.pad, body.land #s-go>.pad{display:grid; grid-template-columns:46% 1fr; column-gap:26px; padding:14px 44px 14px 40px; overflow:hidden}
+body.land #s-title>.pad>div:not([id]):not([class]){display:none}
+body.land #s-title .pnl-logo, body.land #s-title .title-word{grid-column:2; grid-row:1; align-self:end; justify-self:center; width:auto; max-width:none; height:262px; margin:0}
+body.land #s-title .stack{grid-column:2; grid-row:2; align-self:start; margin-top:10px}
+body.land #title-crew{grid-column:1; grid-row:1/3; align-self:end; height:400px; max-width:none; margin:0 0 34px -14px; gap:0}
+body.land #title-crew img{max-width:none} body.land #title-crew img+img{height:57%; margin-left:-30px}
+body.land #s-title .title-sub{position:absolute; left:30px; bottom:12px; margin:0} body.land #s-title .foot{position:absolute; left:340px; bottom:12px; margin:0; padding:0}
+body.land #s-title .stack, body.land #s-go .stack{flex-flow:row wrap; max-width:none} body.land #s-title .row, body.land #s-go .row{display:contents}
+body.land #s-title .stack .btn, body.land #s-go .stack .btn{flex:1 1 28%; width:auto} body.land #s-title .btn.primary, body.land #s-go .btn.primary{flex:1 0 100%}
+body.land #s-go>.pad{grid-template-rows:1fr auto auto auto auto}
+body.land #go-duo{grid-column:1; grid-row:1/6; align-self:end; height:auto; max-width:none; margin:0 0 8px; gap:0}
+body.land #go-duo.lost{height:auto; margin:0 0 8px} body.land #go-duo.won #go-me, body.land #go-duo.lost #go-portrait{height:400px} body.land #go-duo.won #go-portrait, body.land #go-duo.lost #go-me{height:250px} body.land #go-duo{min-width:0; width:100%}
+/* a wide rival (a swarm, wings) shrinks into its own share and never pushes the other off the floor or under a key */
+#go-duo img{min-width:0; flex:0 1 auto} #go-duo.won #go-me, #go-duo.lost #go-portrait, body.land #go-duo.won #go-me, body.land #go-duo.lost #go-portrait{max-width:57%} #go-duo.won #go-portrait, #go-duo.lost #go-me, body.land #go-duo.won #go-portrait, body.land #go-duo.lost #go-me{max-width:41%}
+body.land #s-go .go-plate, body.land #go-lab, body.land #go-line, body.land #go-reward, body.land #s-go .stack{grid-column:2; justify-self:center}
+body.land #s-go .go-plate{height:100%; min-height:0} body.land #go-banner{width:260px !important} body.land #s-go .stack{width:100%}
+body.land #s-select>.pad, body.land #s-how>.pad, body.land #s-set>.pad{padding:22px 60px 26px}
+body.land #ladder{display:grid; grid-template-columns:1fr 1fr; gap:6px 26px; max-width:none}
+body.land #s-how>.pad{display:grid; grid-template-columns:1fr 1fr; column-gap:44px; align-content:start} body.land #s-how .sc-h, body.land #s-how .btn{grid-column:1/3}
+body.land #s-set>.pad{display:grid; grid-template-columns:1fr 1fr; gap:0 26px; align-content:start} body.land #s-set .sc-h{grid-column:1/3} body.land #s-set .settingline{max-width:none} body.land #s-set>.pad>div:not([id]):not([class]){display:none} body.land #s-set .btn{max-width:none !important}
+body.land #s-vs>.pad{width:100%; max-width:760px; margin:0 auto}
 </style>
 <meta name="description" content="A neon 80s puzzle battle where you bury rival breakdancing pests in worthless grey Chaff.">
 <link rel="canonical" href="https://lucidwinds.com/satellites/chaff-wars/">
@@ -241,19 +392,20 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
 <!-- v1.9 (Part 2a): the control tray, outside the scaled stage (CSS px); it shows in a match and fit() keeps the board above it -->
 <div class="tray" id="tray">
   <div class="trow">
-    <button class="cbtn" id="c-left" aria-label="Move left">◀<small>LEFT</small></button>
-    <button class="cbtn" id="c-down" aria-label="Soft drop">▼<small>SOFT</small></button>
-    <button class="cbtn" id="c-right" aria-label="Move right">▶<small>RIGHT</small></button>
+    <button class="cbtn" id="c-left" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3 5 12l12 9z"/></svg><small>LEFT</small></button>
+    <button class="cbtn" id="c-down" aria-label="Soft drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9 12 9-12z"/></svg><small>SOFT</small></button>
+    <button class="cbtn" id="c-right" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3l12 9-12 9z"/></svg><small>RIGHT</small></button>
   </div>
   <div class="trow">
-    <button class="cbtn" id="c-rotccw" aria-label="Rotate left">↺<small>ROTATE L</small></button>
-    <button class="cbtn" id="c-rot" aria-label="Rotate right">↻<small>ROTATE R</small></button>
+    <button class="cbtn" id="c-rotccw" aria-label="Rotate left"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M5 13a7 7 0 1 0 3-6"/><path d="M7 2v6.5h6.5z"/></svg><small>ROTATE L</small></button>
+    <button class="cbtn" id="c-rot" aria-label="Rotate right"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M19 13a7 7 0 1 1-3-6"/><path d="M17 2v6.5h-6.5z"/></svg><small>ROTATE R</small></button>
     <button class="cbtn drop" id="dropbtn" aria-label="Drop">DROP</button>
   </div>
 </div>
+<img id="side-me" class="sided" alt="" aria-hidden="true"><img id="side-rival" class="sided" alt="" aria-hidden="true">
 <div id="sat-probe" aria-hidden="true" style="position:fixed; top:0; left:0; width:0; height:0; padding-top:env(safe-area-inset-top,0px); visibility:hidden; pointer-events:none"></div>
 <div id="wrap"><div id="stage">
-  <canvas id="game" width="540" height="960"></canvas>
+  <canvas id="game" width="540" height="960" style="width:540px;height:960px"></canvas>
 
   <!-- TITLE -->
   <div class="screen center on" id="s-title">
@@ -263,21 +415,22 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
     <img class="pnl-logo" src="assets/logo/stacked.png?v=pnl1" alt="POP N LOCK" onload="var t=document.getElementById('pnl-title-txt');if(t)t.style.display='none';this.style.display='block';">
     <div class="title-word" id="pnl-title-txt">POP N<br><span class="w2">LOCK</span></div>
     <div class="title-sub">Sky Wolf Studio</div>
+    <div id="title-crew" aria-hidden="true"><img src="assets/char/keeper-idle.png?v=pnl2" alt=""><img src="art/pnl3/char/aphid-swarm-idle.webp?v=pnl2" alt=""></div>
     <div class="ribbon">Clear falling <b style="color:var(--sprout)">seedpods</b> in groups of four or more. Set off big <b style="color:var(--gold)">chains</b> and every pop buries your rival pest in worthless grey <b>Chaff</b>. Top out and you lose the plot.</div>
     <div style="flex:1"></div>
     <div class="stack">
       <button class="btn primary" id="b-campaign">Campaign <span id="c-prog" style="font-weight:600;opacity:.85"></span></button>
       <div class="row">
-        <button class="btn sm" id="b-versus">🕺 Versus</button>
+        <button class="btn sm" id="b-versus">Versus</button>
         <button class="btn sm" id="b-solo">Solo Endless</button>
       </div>
       <div class="row">
         <button class="btn sm" id="b-how">How to play</button>
       </div>
       <div class="row">
-        <button class="btn sm" id="b-set">⚙ Settings</button>
-        <button class="btn sm" id="b-music" title="Soundtrack" aria-label="Open studio soundtrack">&#9835;</button>
-        <button class="btn sm" id="b-bgm" title="80s beat" onclick="cwBgmToggle()">&#9835; 80s beat</button>
+        <button class="btn sm" id="b-set">Settings</button>
+        <button class="btn sm" id="b-music" title="Soundtrack" aria-label="Open studio soundtrack">Songs</button>
+        <button class="btn sm" id="b-bgm" title="80s beat" onclick="cwBgmToggle()">80s beat</button>
       </div>
     </div>
     <div class="foot" id="buildstamp"></div>
@@ -285,11 +438,11 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
 
   <!-- CAMPAIGN SELECT -->
   <div class="screen" id="s-select"><div class="pad">
-    <h2 class="sc-h">Keeper's Stand</h2>
-    <div style="font-size:var(--fs);color:var(--muted);line-height:1.45;margin-bottom:14px">Beat each garden pest to unlock the next. Match their color count and out chain them before your plot fills with Chaff.</div>
+    <h2 class="sc-h">The Ladder</h2>
+    <div style="font-size:var(--fs);color:var(--muted);line-height:1.45;margin-bottom:14px">Beat each rival to open the next. Out chain them before your wall fills up.</div>
     <div id="ladder"></div>
     <div style="height:14px"></div>
-    <button class="btn ghost sm" id="sel-back" style="max-width:420px;margin:0 auto">◄ Back</button>
+    <button class="btn ghost sm" id="sel-back" style="max-width:420px;margin:0 auto">Back</button>
   </div></div>
 
   <!-- PLAY chrome -->
@@ -325,12 +478,12 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
     <div style="height:14px"></div>
     <div id="vs-msg" style="color:#ff8a72; font-size:var(--fs); min-height:calc(var(--fs) * 1.4); text-align:center"></div>
     <div style="flex:1"></div>
-    <button class="btn ghost sm" id="vs-back" style="max-width:400px;margin:0 auto">◄ Back</button>
+    <button class="btn ghost sm" id="vs-back" style="max-width:400px;margin:0 auto">Back</button>
   </div></div>
 
   <div class="screen" id="s-how"><div class="pad">
     <h2 class="sc-h">How to play</h2>
-    <div class="helprow"><div class="hi">1</div><div>Seedpods fall two at a time. Move them with <span style="white-space:nowrap">◀ ▶</span> or by dragging across the board, spin either way with <span style="white-space:nowrap">↺ ↻</span> or a tap on the board, hold <b style="white-space:nowrap">▼ SOFT</b> or drag down to bring them down faster, and press <b style="color:var(--sprout)">DROP</b> to slam them down at once.</div></div>
+    <div class="helprow"><div class="hi">1</div><div>Seedpods fall two at a time. Move them with <span style="white-space:nowrap">◀ ▶</span> or by dragging. Tap left of the middle of your wall and the top one turns left, tap right of it and it turns right. The <span style="white-space:nowrap">ROTATE</span> keys do the same. Hold <b style="white-space:nowrap">▼ SOFT</b> or drag down to bring them down faster, and press <b style="color:var(--sprout)">DROP</b> to slam them down at once.</div></div>
     <div class="helprow"><div class="hi">2</div><div>Line up <b>four or more of the same color</b> touching side to side or top to bottom and they pop. Pods above fall into the gap, so one clear can trigger the next for a <b style="color:var(--gold)">chain</b>.</div></div>
     <div class="helprow"><div class="hi">3</div><div>Every chain drops grey <b>Chaff</b> on your rival. The bigger the chain, the more Chaff you send. Chaff never pops on its own, but it shatters when a colored group right next to it clears.</div></div>
     <div class="helprow"><div class="hi">4</div><div>Send Chaff while Chaff is falling toward you and the two cancel out, so a well timed chain is also a shield. Whoever gets stacked up to the top first loses.</div></div>
@@ -350,7 +503,9 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
     <div class="settingline"><span>Flick up to drop</span><div class="toggle" id="tg-flick"><b></b></div></div>
     <div class="settingline"><span>Drop button on the left</span><div class="toggle" id="tg-mirror"><b></b></div></div>
     <div class="settingline"><span>Fullscreen</span><div class="toggle" id="tg-full"><b></b></div></div>
-    <div class="settingline"><span>Tag shapes<span class="setnote">a color blind aid</span></span><div class="toggle on" id="tg-tags"><b></b></div></div>
+    <div class="settingline"><span>Tag shapes<span class="setnote">an extra mark on each piece</span></span><div class="toggle" id="tg-tags"><b></b></div></div>
+    <div class="settingline"><span>Sound reel<span class="setnote" id="reel-now">every sound once, in order</span></span><button class="btn sm" id="b-reel" type="button" style="min-width:86px;min-height:48px">Play</button></div>
+    <div class="settingline"><span>Frame time<span class="setnote">shown on the wall while you play</span></span><div class="toggle" id="tg-ft"><b></b></div></div>
     <div class="settingline" id="sl-motion"><span>Reduce motion<span class="setnote">Auto follows your phone</span></span><b class="setval" id="tg-motion">Auto</b></div>
     <div class="settingline"><span>Screen shake</span><div class="toggle on" id="tg-shake"><b></b></div></div>
     <div class="settingline"><span>Larger text</span><div class="toggle" id="tg-bigtext"><b></b></div></div>
@@ -358,16 +513,16 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
     <div style="height:8px"></div>
     <button class="btn sm" id="b-install" style="max-width:400px;margin:0 auto 8px">Add to Home Screen</button>
     <button class="btn ghost sm" id="set-reset" style="max-width:400px;margin:0 auto 8px">Reset campaign progress</button>
-    <button class="btn ghost sm" id="set-back" style="max-width:400px;margin:0 auto">◄ Back</button>
+    <button class="btn ghost sm" id="set-back" style="max-width:400px;margin:0 auto">Back</button>
   </div></div>
 
   <!-- RESULT -->
   <div class="screen center" id="s-go"><div class="pad center">
     <div style="flex:1"></div>
-    <img id="go-portrait" alt="" style="display:none; max-width:220px; max-height:240px; margin:0 auto; filter:drop-shadow(0 6px 22px rgba(0,0,0,0.6))">
+    <div id="go-duo"><img id="go-me" alt=""><img id="go-portrait" alt="" style="display:none"></div>
     <div style="font-size:46px" id="go-emoji">🌱</div>
     <div class="go-plate" style="position:relative; display:inline-block; margin:0 auto">
-      <img id="go-banner" alt="" style="display:none; position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); width:250px; max-width:92vw; z-index:0; pointer-events:none">
+      <img id="go-banner" alt="" style="display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:290px; z-index:0; pointer-events:none">
       <div class="go-score" id="go-title" style="position:relative; z-index:1; padding:0 14px">Win</div>
     </div>
     <div class="go-lab" id="go-lab">result</div>
@@ -375,12 +530,12 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
     <div class="pill" id="go-reward" style="display:none"></div>
     <div style="flex:1"></div>
     <div class="stack">
-      <button class="btn primary" id="go-next">Next ▶</button>
+      <button class="btn primary" id="go-next">Next</button>
       <div class="row">
-        <button class="btn sm" id="go-retry">↻ Again</button>
-        <button class="btn sm" id="go-home">◄ Menu</button>
+        <button class="btn sm" id="go-retry">Again</button>
+        <button class="btn sm" id="go-home">Menu</button>
       </div>
-      <button class="btn sm" id="go-share" style="display:none">⤴ Share your victory</button>
+      <button class="btn sm" id="go-share" style="display:none">Share your victory</button>
     </div>
   </div></div>
 </div></div>
@@ -388,19 +543,24 @@ body.playing #sws-music-card, body.playing #sws-music-pill, body.playing #sws-mu
 <script>
 (function(){
 "use strict";
-var BUILD="v1.13";
+var BUILD="v1.15";
 /* screen shake: shake(amp,ms) — decays in update(), applied as a canvas translate in render() */
 var SHAKE={t:0,dur:1,amp:0};
 function shake(a,ms){ if(CALM||!SET.shake)return; if(a>SHAKE.amp||SHAKE.t<=0){ SHAKE.amp=a; SHAKE.t=ms; SHAKE.dur=ms; } }   /* v1.11: Screen shake and Reduce motion */
 function $(id){ return document.getElementById(id); }
 function tap(id,fn){ var el=$(id); if(el)el.addEventListener('click',function(e){e.preventDefault();fn();}); }
 
+/* v1.14: the game's own letters (tools/make_letters.py draws them): FB the burner, FM the marker. The phone's face is only
+   the fallback while they load. */
+var FB="'PnL Burner',system-ui,sans-serif", FM="'PnL Marker',system-ui,sans-serif";
+try{ if(document.fonts&&document.fonts.load){ document.fonts.load('800 20px \'PnL Burner\''); document.fonts.load('600 20px \'PnL Marker\''); } }catch(e){}
+
 /* ---------- stage fit ---------- */
 var VW=540, VH=960;
 /* ⛔ MEASURE visualViewport, NEVER innerHeight (studio-wide sweep 2026-07-25).
    innerHeight includes the strip behind the collapsing URL bar, so a stage scaled
    off it is bigger than the area the player can actually see and the bottom walks
-   off screen. Jessie reported this as "off-screen" on Cipher Bloom and Petal
+   off screen. A tester reported this as "off-screen" on Cipher Bloom and Petal
    Alchemy; Stephen confirmed the fix on device before this swept the rest.
    ⛔ Headless browsers have no URL bar, so it CANNOT reproduce in automated
    testing. Do not "simplify" this back to innerHeight. */
@@ -422,20 +582,25 @@ function _vvH(){ var vv=window.visualViewport; return (vv&&vv.height)||window.in
    BOARD_FOOT (the painted frame's foot), above it. At 412 x 915, 375 x 812 and 360 x 780 that is the same scale and
    place as v1.8 (his board, untouched); a short phone shrinks the match as little as it must and lifts it toward the
    top. The menus are fitted whole, as before. */
-var BOARD_FOOT=840, STAGE_S=1;
+var BOARD_FOOT=840, STAGE_S=1, LAND=false, LAND_FOOT=846;   /* v1.14: LAND = a phone held sideways; the stage then shows the wall from its top to its foot (846) */
 /* v1.11: a phone's top safe area (a notch, a translucent status bar on the home screen) is kept OUT of the stage: the env()
    inset used to be applied inside the scaled stage, so it shrank with the scale and the back button sat under the notch */
 function safeTop(){ var p=$('sat-probe'); if(!p)return 0; try{ return parseFloat(getComputedStyle(p).paddingTop)||0; }catch(e){ return 0; } }
-function fit(){ var iw=_vvW(), ih=_vvH(), sat=safeTop(), s=Math.min(iw/VW, (ih-sat)/VH), top=Math.max(sat,(ih-VH*s)/2), tr=$('tray');
-  if(curScreen==='s-play'&&tr){ var th=tr.getBoundingClientRect().height; s=Math.min(iw/VW, (ih-th-sat)/BOARD_FOOT);
+function fit(){ var iw=_vvW(), ih=_vvH(), sat=safeTop(), s=Math.min(iw/VW, (ih-sat)/VH), top=Math.max(sat,(ih-VH*s)/2), tr=$('tray'), pw=0, ph=0;
+  LAND=(iw>ih&&ih<=560); try{ if(LAND)document.body.classList.add('land'); else document.body.classList.remove('land'); }catch(e){}
+  if(curScreen==='s-play'&&tr&&LAND){ s=Math.min((ih-sat)/LAND_FOOT, (iw-2*236)/VW); top=sat; }   /* v1.14: sideways: the whole wall, the keys beside it */
+  else if(LAND){ s=Math.min(0.763,(ih-sat)/560); pw=iw/s; ph=(ih-sat)/s; top=sat; }   /* a page held sideways: the stage takes the window's own shape, at the size an upright phone shows it */
+  else if(curScreen==='s-play'&&tr){ var th=tr.getBoundingClientRect().height; s=Math.min(iw/VW, (ih-th-sat)/BOARD_FOOT);
     top=Math.max(sat, Math.min((ih-VH*s)/2, ih-th-BOARD_FOOT*s)); }
   STAGE_S=s; $('stage').style.setProperty('--k',(1/s).toFixed(4));   /* v1.11: sizes in real px (the CSS above, lab() on the canvas) */
-  $('stage').style.transform='translateZ(0) translateY('+(top-(ih-VH*s)/2)+'px) scale('+s+')'; }
+  $('stage').style.width=pw?pw.toFixed(1)+'px':''; $('stage').style.height=ph?ph.toFixed(1)+'px':'';
+  $('wrap').style.setProperty('--sy',top.toFixed(2)+'px'); $('wrap').style.setProperty('--sw',(VW*s).toFixed(2)+'px');
+  $('stage').style.transform='translateZ(0) translateY('+(top-(ih-(ph||VH)*s)/2)+'px) scale('+s+')'; }
 window.addEventListener('resize',fit); window.addEventListener('orientationchange',function(){ setTimeout(fit,200); });
 
 /* ---------- storage ---------- */
 var LS={ g:function(k){try{return localStorage.getItem(k);}catch(e){return null;}}, s:function(k,v){try{localStorage.setItem(k,v);}catch(e){}} };
-var SET={ sound:true, ghost:true, bigTray:false, tags:true, relaxed:false, flick:false, mirror:false, guide:'outline', motion:'auto', shake:true, bigText:false, haptics:true };   /* v1.11: Reduce motion (Auto follows the phone), Screen shake, Larger text, Vibration */   /* v1.9: bigTray, a NEW key (v1.8 saved big:true for anyone who touched any setting); v1.10: the landing guide Outline, Solid or Off */   /* v1.9: Relaxed held moves, the hard drop flick (off), Drop on the left */
+var SET={ marks:false, ft:false, sound:true, ghost:true, bigTray:false, tags:true, relaxed:false, flick:false, mirror:false, guide:'outline', motion:'auto', shake:true, bigText:false, haptics:true };   /* v1.11: Reduce motion (Auto follows the phone), Screen shake, Larger text, Vibration */   /* v1.9: bigTray, a NEW key (v1.8 saved big:true for anyone who touched any setting); v1.10: the landing guide Outline, Solid or Off */   /* v1.9: Relaxed held moves, the hard drop flick (off), Drop on the left */
 (function(){ try{ var s=JSON.parse(LS.g('cw_set')||'{}'),k; for(k in SET)if(SET.hasOwnProperty(k)&&typeof s[k]===typeof SET[k])SET[k]=s[k];
   if(s.guide==null&&s.ghost===false)SET.guide='off'; if(SET.guide!=='outline'&&SET.guide!=='solid'&&SET.guide!=='off')SET.guide='outline';
   if(SET.motion!=='auto'&&SET.motion!=='on'&&SET.motion!=='off')SET.motion='auto'; }catch(e){} })();
@@ -474,20 +639,38 @@ function beep(f,d,t,g,slide){ var c=ac(); if(!c)return; try{ var o=c.createOscil
   o.type=t||'triangle'; o.frequency.value=f; if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+d);
   v.gain.value=g||0.07; v.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+d);
   o.connect(v); v.connect(c.destination); o.start(); o.stop(c.currentTime+d); }catch(e){} }
+/* v1.14: a small drum kit made here, by code. The lock is the kick, the pop is the snare with a hiss of paint and a note
+   that climbs a five note scale with each link, the buff landing is a dull roller thump, a cancel is a scratch of noise.
+   Every sound is short, pitched and soft at its edges, so it sits over the loop, over no loop, or over a song. */
+var KIT={ nz:null }, KIT_SCALE=[0,3,5,7,10];
+function kitNoise(c){ if(KIT.nz)return KIT.nz; var n=(c.sampleRate*0.7)|0, b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0), i; for(i=0;i<n;i++)d[i]=FXR()*2-1; KIT.nz=b; return b; }
+function kitTone(f0,f1,dur,type,g,at){ var c=ac(); if(!c)return; try{ var t=c.currentTime+(at||0), o=c.createOscillator(), v=c.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f0,t); if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  v.gain.setValueAtTime(0.0001,t); v.gain.linearRampToValueAtTime(g,t+0.005); v.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(v); v.connect(c.destination); o.start(t); o.stop(t+dur+0.03); }catch(e){} }
+function kitNz(dur,type,freq,q,g,at,f1){ var c=ac(); if(!c)return; try{ var t=c.currentTime+(at||0), src=c.createBufferSource(), fl=c.createBiquadFilter(), v=c.createGain(); src.buffer=kitNoise(c); fl.type=type; fl.frequency.setValueAtTime(freq,t); if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+dur); fl.Q.value=q||0.7;
+  v.gain.setValueAtTime(0.0001,t); v.gain.linearRampToValueAtTime(g,t+0.004); v.gain.exponentialRampToValueAtTime(0.0001,t+dur); src.connect(fl); fl.connect(v); v.connect(c.destination); src.start(t,FXR()*0.3); src.stop(t+dur+0.03); }catch(e){} }
+function kitNote(ch){ var n=Math.max(1,ch||1)-1; return 311.13*Math.pow(2,(KIT_SCALE[n%5]+12*Math.floor(n/5))/12); }
+/* THE BREAK: at a chain's second link the loop drops out and the pops are the drums; it comes back on its next bar line */
+var BRK={ on:false, end:false, duck:null, toBeat:null,
+  start:function(){ BRK.on=true; BRK.end=false; if(BRK.duck)BRK.duck(true); },
+  stop:function(now){ if(now){ BRK.on=false; BRK.end=false; if(BRK.duck)BRK.duck(false); } else if(BRK.on)BRK.end=true; } };
 var SFX={
   ui:function(){ beep(520,0.05,'triangle',0.05); },
   move:function(){ beep(300,0.03,'square',0.02); },
   rot:function(){ beep(440,0.05,'triangle',0.035); },
-  lock:function(){ beep(200,0.06,'triangle',0.05); },
-  drop:function(){ beep(150,0.12,'sawtooth',0.06,70); },
-  pop:function(ch){ var b=300*Math.pow(1.16,ch||0); beep(b,0.1,'triangle',0.09); setTimeout(function(){beep(b*1.5,0.1,'triangle',0.07);},60); },
+  lock:function(){ kitTone(150,44,0.17,'sine',0.5); kitNz(0.05,'lowpass',340,0.7,0.2); },   /* the kick, with a low thud */
+  lockRival:function(){ kitTone(110,50,0.09,'sine',0.1); },
+  drop:function(){ kitNz(0.07,'bandpass',1100,1.2,0.35,0,280); },
+  pop:function(ch){ var f=kitNote(ch); kitNz(0.13,'highpass',1700,0.7,0.26); kitTone(215,150,0.07,'triangle',0.18); kitNz(0.26,'bandpass',5200,0.9,0.09,0.02,7800); kitTone(f,0,0.24,'triangle',0.2); kitTone(f*2,0,0.12,'sine',0.06); },   /* the snare, the hiss of paint, and a note that climbs with each link */
   /* the RIVAL's pops: same ladder an octave down and muffled, so you can
      HEAR their combo building across the yard and counter before it lands */
-  popRival:function(ch){ var b=150*Math.pow(1.16,ch||0); beep(b,0.12,'square',0.05); setTimeout(function(){beep(b*1.5,0.1,'square',0.035);},70); },
+  popRival:function(ch){ var f=kitNote(ch)/2; kitNz(0.1,'lowpass',900,0.7,0.1); kitTone(f,0,0.2,'sine',0.09); },
+  /* v1.15: the chain moment's word hits the wall: kick, snare, the can, and the chain's own note with its fifth */
+  moment:function(n){ var f=kitNote(n); kitTone(170,42,0.26,'sine',0.55); kitNz(0.16,'highpass',1500,0.7,0.3); kitNz(0.4,'bandpass',5200,0.9,0.12,0.03,8200); kitTone(f,0,0.42,'triangle',0.2); kitTone(f*1.5,0,0.36,'triangle',0.12,0.02); if(n>=4)kitTone(f*2,0,0.4,'triangle',0.1,0.136); if(n>=5){ kitTone(f*3,0,0.45,'triangle',0.09,0.273); kitTone(96,38,0.5,'sine',0.4); } },
   hype:function(tier){ beep(330+tier*90,0.09,'sawtooth',0.05); setTimeout(function(){beep(430+tier*90,0.11,'sawtooth',0.05);},70); },
-  chaff:function(){ beep(120,0.14,'square',0.05); },
-  shatter:function(){ beep(90,0.16,'sawtooth',0.05,50); },
-  warn:function(){ beep(660,0.09,'sine',0.05); },
+  chaff:function(){ kitTone(96,50,0.24,'sine',0.42); kitNz(0.13,'lowpass',240,0.7,0.24); },   /* a dull roller thump */
+  shatter:function(){ kitNz(0.16,'bandpass',2400,2,0.6,0,900); },
+  warn:function(){ kitNz(0.2,'bandpass',500,1.5,0.6,0,1700); },   /* the roller swipe that carries the buff across */
+  cancel:function(){ kitNz(0.09,'bandpass',900,3,1.4,0,2600); kitNz(0.11,'bandpass',2600,3,1.3,0.09,700); },   /* a scratch, made of noise */
   allclear:function(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){beep(f,0.16,'triangle',0.08);},i*80); }); },
   win:function(){ [523,659,784,1046,1318].forEach(function(f,i){ setTimeout(function(){beep(f,0.14,'triangle',0.09);},i*110); }); },
   lose:function(){ beep(300,0.4,'sine',0.08,80); setTimeout(function(){beep(180,0.5,'sine',0.07,70);},180); },
@@ -499,7 +682,7 @@ var SFX={
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
 /* =====================================================================
-   ENGINE  — Puyo Puyo Tsu rules, reskinned as "Pop N Lock" (80s b-boy animals).
+   ENGINE  — the rules of "Pop N Lock": a falling pair game for two walls.
              The chaff-wars folder name is the old title and is load-bearing in
              URLs, so it stays; the GAME is Pop N Lock everywhere players look.
    Board: 6 columns x 13 rows. Row 0 is a hidden spawn buffer, rows 1..12
@@ -509,27 +692,28 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.im
    ===================================================================== */
 var COLS=6, ROWS=13, VISROWS=12, SPAWN_COL=2, CHAFF=6;
 
-/* --- RULESET (Director's design fork — verified against puyonexus.com) ------
-   Dr. Robotnik's Mean Bean Machine is Puyo Puyo 1 (1992): NO offsetting, NO
-   all-clear bonus, chain power doubles then caps at 999 from chain 9.
-   Puyo Puyo Tsu (1994, the modern competitive standard) adds offsetting,
-   all-clear, and a linear chain-power ramp. We DEFAULT to Tsu because the
-   Director wants live multiplayer (offsetting is what makes versus deep) and
-   described countering ("they get sent back"). Flip RULES.classic=true for a
-   faithful, nostalgic Mean Bean Machine feel with one boolean. ------------- */
+/* --- RULESET: two tables, one switch ---------------------------------------
+   The game in play (RULES.classic=false): Chaff you send first cancels the
+   Chaff waiting over your own wall, the rest goes to the rival; clearing your
+   whole wall loads a bonus onto your next send; chain power climbs by an even
+   step per link.
+   The older table (RULES.classic=true): no cancelling and no clear bonus, and
+   chain power doubles per link up to a ceiling at link nine.
+   The director chose the first for live play: cancelling is what makes a
+   match a contest ("they get sent back"). ------------------------------- */
 var RULES={ classic:false };
 /* Chain power indexed by chain number (index 1 = chain 1). */
-var CHAIN_POWER_TSU    =[0, 0, 8, 16, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512];
+var CHAIN_POWER_STEP    =[0, 0, 8, 16, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512];
 var CHAIN_POWER_CLASSIC=[0, 0, 8, 16, 32, 64, 128, 256, 512, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999];
-/* Color bonus indexed by number of distinct colors popped in one step (both games). */
+/* Color bonus indexed by number of distinct colors popped in one step (both tables). */
 var COLOR_BONUS=[0, 0, 3, 6, 12, 24];
-/* Group bonus by group size (4..), summed per group. Caps at 10 for 11+ (both games). */
+/* Group bonus by group size (4..), summed per group. Caps at 10 for 11+ (both tables). */
 function groupBonus(n){ if(n<=4)return 0; if(n===5)return 2; if(n===6)return 3; if(n===7)return 4; if(n===8)return 5; if(n===9)return 6; if(n===10)return 7; return 10; }
-var TARGET_POINTS=70;          /* garbage divisor (fixed, no margin time — both games) */
-var ALLCLEAR_NUIS=30;          /* Tsu: All Clear loads +30 Chaff onto the next attack */
+var TARGET_POINTS=70;          /* garbage divisor (fixed, never eased by match time; both tables) */
+var ALLCLEAR_NUIS=30;          /* a cleared wall loads +30 Chaff onto the next attack */
 var GARBAGE_CAP=30;            /* max Chaff dropped on a board in one turn (5 rows) */
 
-function chainPow(ch){ var t=RULES.classic?CHAIN_POWER_CLASSIC:CHAIN_POWER_TSU; return t[ch<t.length?ch:t.length-1]; }
+function chainPow(ch){ var t=RULES.classic?CHAIN_POWER_CLASSIC:CHAIN_POWER_STEP; return t[ch<t.length?ch:t.length-1]; }
 function colorBon(n){ return COLOR_BONUS[n<COLOR_BONUS.length?n:COLOR_BONUS.length-1]; }
 function stepMult(ch,colors,gb){ var m=chainPow(ch)+colorBon(colors)+gb; if(m<1)m=1; if(m>999)m=999; return m; }
 
@@ -570,7 +754,14 @@ function computeResolve(g){ var chain=0,score=0,cleared=0,chaff=0; applyGravity(
 /* ---------- piece geometry ---------- */
 function partnerOf(cur){ var r=cur.r,c=cur.c; if(cur.rot===0)return {r:r-1,c:c}; if(cur.rot===1)return {r:r,c:c+1}; if(cur.rot===2)return {r:r+1,c:c}; return {r:r,c:c-1}; }
 /* partner offset [dr,dc] from the pivot by rotation — used for the rotation tween */
-function _partnerOff(rot){ return rot===0?[-1,0]:rot===1?[0,1]:rot===2?[1,0]:[0,-1]; }
+/* THE TURN, SEEN (v1.15). The rules turn the pair at once, in the same tick as the tap. This only says where it is DRAWN:
+   a quarter circle around the first pod in 90 ms, quick at the start, then a small swing past and back. A tap in the
+   middle of a turn starts the next one from where the pair is drawn, so quick taps run on as one spin.
+   sw = {t: ms since the tap, a: angle still to go at the tap, kx, ky: the shove of a kick, in cells} */
+var TURN_MS=90, TURN_REST=55;
+function turnGo(t){ var u=t/TURN_MS; if(u<=0)return 1; if(u<1)return (1-u)*(1-0.5*u); return 0; }
+function turnAt(sw,t){ if(!sw)return 0; var a=sw.a*turnGo(t); if(t>TURN_MS&&t<TURN_MS+TURN_REST&&!CALM)a-=(sw.a<0?-1:1)*0.12*Math.sin(Math.PI*(t-TURN_MS)/TURN_REST); return a; }
+function turnStart(cur,dir,dc,dr){ var o=cur.sw, a=turnAt(o,o?o.t:0)-dir*Math.PI/2, k=o?turnGo(o.t):0; return {t:0,a:Math.max(-3.6,Math.min(3.6,a)),kx:(o?o.kx*k:0)-dc,ky:(o?o.ky*k:0)-dr}; }
 function pieceCells(cur){ var p=partnerOf(cur); return [{r:cur.r,c:cur.c,col:cur.c1},{r:p.r,c:p.c,col:cur.c2}]; }
 function cellFree(g,r,c){ if(c<0||c>=COLS||r>=ROWS)return false; if(r<0)return true; return g[r][c]===0; }
 function fits(g,cur){ var cs=pieceCells(cur),i; for(i=0;i<2;i++)if(!cellFree(g,cs[i].r,cs[i].c))return false; return true; }
@@ -740,13 +931,13 @@ var ROSTER=[
 
 /* seedpod palette: 0..4 map to color values 1..5 */
 var PAL=[
- {bs:'#ff3b3b',lt:'#ff8a72',dk:'#b01818'},  /* Redline (neon)  */
- {bs:'#3be04a',lt:'#9fff6a',dk:'#1e8e2e'},  /* Toxic (neon)    */
- {bs:'#2e8bff',lt:'#8fc8ff',dk:'#1550b0'},  /* Ice (neon)      */
- {bs:'#ffd21a',lt:'#ffe97a',dk:'#b88a00'},  /* Voltage (neon)  */
- {bs:'#c24bff',lt:'#e0a6ff',dk:'#7a1fc0'}   /* Ultra (neon)    */
+ {bs:'#fb4239',lt:'#ff8a72',dk:'#b01818'},  /* the high top   */
+ {bs:'#a6f608',lt:'#d6ff7a',dk:'#5c9a00'},  /* the rolled mat */
+ {bs:'#2a74ff',lt:'#8fc8ff',dk:'#0a3aa8'},  /* the spray can  */
+ {bs:'#fbda09',lt:'#ffe97a',dk:'#b88a00'},  /* the speaker    */
+ {bs:'#05f1ec',lt:'#a8fffb',dk:'#078f8c'}   /* the cassette   */
 ];
-var CHAFF_PAL={bs:'#7a7a70',lt:'#9a9a90',dk:'#4a4a42'};
+var CHAFF_PAL={bs:'#8e8a84',lt:'#b4b0aa',dk:'#55524e'};
 
 /* =====================================================================
    FIELD  — one player's board + state machine.
@@ -786,7 +977,8 @@ function spawnPiece(f){ if(!f.next)f.next=newPiece(f); var p=f.next; f.next=newP
   return true; }
 
 function lockPiece(f){ var cs=pieceCells(f.cur),i; for(i=0;i<2;i++){ if(cs[i].r<0){ f.dead=true; } else { f.grid[cs[i].r][cs[i].c]=cs[i].col; squashAt(f,cs[i].r,cs[i].c); } }   /* v1.10: the pair squashes as it lands */
-  f.cur=null; SFX.lock(); startResolve(f);
+  fxLock(f,cs);   /* v1.14: dust, a jolt, and the dancer locks */
+  f.cur=null; if(f===MATCH.pf)SFX.lock(); else SFX.lockRival(); startResolve(f);
   if(f===MATCH.pf&&MATCH.coach>0){ MATCH.coach--; document.body.classList.remove('cwfirst'); }
   if(f===MATCH.pf){ dragSt=null; softSet('drag',false); }   /* v1.7: a lock ends the drag that steered it and the soft drop it set; v1.9: a held SOFT button or down key carries on */
   if(MATCH.mode==='versus'&&f===MATCH.pf)_mpPub(true); }
@@ -817,10 +1009,11 @@ function resolveTick(f,dt){ var R=f.res; R.t+=dt;
   if(R.sub==='grav'){ var moves=applyGravityMoves(f.grid); if(moves.length){ R.wait=setFall(f,moves); R.sub='gravwait'; R.t=0; } else { R.sub='scan'; } }
   else if(R.sub==='gravwait'){ if(R.t>=(R.wait||FALL_MIN)){ R.sub='scan'; } }   /* v1.10: the settle waits for the longest fall, 110 to 180 ms */
   else if(R.sub==='scan'){ var groups=findGroups(f.grid); if(!groups.length){ finishResolve(f); return; }
-    R.chain++; if(f===MATCH.of)railChain(R.chain); if(f===MATCH.pf){ lessonSeen('pop'); if(R.chain>=2)lessonSeen('chain'); } var cset={},gb=0,cl=0,i,j; f.pop=newLayer(); var chf={};
+    R.chain++; if(f===MATCH.of)railChain(R.chain); else { dncChain(ME,R.chain); if(R.chain===2)BRK.start(); }
+    var _ds=(f===MATCH.pf)?ME:RAIL; _ds.popT=CW_T; _ds.pose=((_ds.pose||0)+1)%6; sideKick(f===MATCH.pf,'pop'); if(R.chain>=2)sideKick(f===MATCH.pf,'brk',true);   /* v1.14: the dancer hits the next move on every pop */ if(f===MATCH.pf){ lessonSeen('pop'); if(R.chain>=2)lessonSeen('chain'); } var cset={},gb=0,cl=0,i,j; f.pop=newLayer(); var chf={};
     for(i=0;i<groups.length;i++){ var gr=groups[i]; cset[gr.color]=1; gb+=groupBonus(gr.cells.length); cl+=gr.cells.length;
-      for(j=0;j<gr.cells.length;j++){ var cc=gr.cells[j]; f.pop[cc.r][cc.c]=1; markChaffAround(f.grid,cc.r,cc.c,chf); } }
-    var kk,nchf=0; for(kk in chf){ var pc=chf[kk]; f.pop[pc.r][pc.c]=2; nchf++; }
+      for(j=0;j<gr.cells.length;j++){ var cc=gr.cells[j]; f.pop[cc.r][cc.c]=1; fxPop(f,cc.r,cc.c,gr.color); markChaffAround(f.grid,cc.r,cc.c,chf); } }
+    var kk,nchf=0; for(kk in chf){ var pc=chf[kk]; f.pop[pc.r][pc.c]=2; fxPop(f,pc.r,pc.c,CHAFF); nchf++; }
     var colors=0; for(kk in cset)colors++;
     R.score+=10*cl*stepMult(R.chain,colors,gb); R.cleared+=cl; R.chaff+=nchf;
     if(f===MATCH.of){ SFX.popRival(R.chain); f.chainGlow=1; }
@@ -849,7 +1042,7 @@ function addHype(f,n){ if(f!==MATCH.pf)return; f.hype=Math.max(0,Math.min(100,(f
     f.floats.push({x:0,y:0,txt:'ALL CITY HYPE +500',life:1.4,big:true,fld:f});
     SFX.allclear(); shake(6,260);
   } }
-function finishResolve(f){ var R=f.res; f.score+=R.score; if(f===MATCH.of)railChainEnd();
+function finishResolve(f){ var R=f.res; f.score+=R.score; sideKick(f===MATCH.pf,'brk',false); if(f===MATCH.of)railChainEnd(); else { ME.chain=false; BRK.stop(); moGo(R.chain); }
   if(R.chain>0)addHype(f, R.chain*13 + R.cleared*1.1);
   if(MATCH.powers)addSap(f,R.cleared*SAP_PER_BEAN+R.chain*SAP_PER_CHAIN);
   /* outgoing Chaff from this chain */
@@ -857,12 +1050,12 @@ function finishResolve(f){ var R=f.res; f.score+=R.score; if(f===MATCH.of)railCh
   var out=Math.floor(pts/TARGET_POINTS); f.carry=pts-out*TARGET_POINTS;
   if(f.hcap&&f.hcap!==1)out=Math.round(out*f.hcap);
   if(!RULES.classic && R.chain>0 && boardEmpty(f.grid)){ f.allBonus=true; SFX.allclear(); f.floats.push({x:0,y:0,txt:'ALL CITY',life:1.4,big:true,fld:f}); }
-  /* counter: in Tsu, offset against own pending first, remainder to opponent.
-     in classic (MBM/Puyo-1) there is NO offsetting — garbage always lands. */
+  /* counter: cancel against own pending first, remainder to the opponent.
+     with RULES.classic there is NO cancelling: Chaff always lands. */
   var opp=(f===MATCH.pf)?MATCH.of:MATCH.pf;
-  if(out>0){ if(!RULES.classic && f.pending>0){ var off=Math.min(f.pending,out); f.pending-=off; out-=off; if(off>0){ f.cancelN=off; f.cancelT=1600; }   /* v1.10: shown beside the queue */
+  if(out>0){ if(!RULES.classic && f.pending>0){ var off=Math.min(f.pending,out); f.pending-=off; out-=off; if(off>0){ f.cancelN=off; f.cancelT=1600; fxSwipe(f,off,true); if(f===MATCH.pf)SFX.cancel(); }   /* v1.10: shown beside the queue */
       if(off>0){ f.floats.push({x:0,y:0,txt:'DENIED',life:1.0,big:true,fld:f}); addHype(f,10); if(f===MATCH.pf)lessonSeen('cancel'); } }
-    if(out>0){ if(MATCH.mode==='versus'&&f===MATCH.pf){ _mpGarbage(out); }
+    if(out>0){ fxSwipe(f,out,false); if(MATCH.mode==='versus'&&f===MATCH.pf){ _mpGarbage(out); SFX.warn(); }
       else if(opp){ opp.pending+=out; SFX.warn(); } } }
   f.res=null;
   /* drop this board's own pending Chaff, then continue */
@@ -870,7 +1063,7 @@ function finishResolve(f){ var R=f.res; f.score+=R.score; if(f===MATCH.of)railCh
 }
 
 function dropPending(f){ if(f.pending<=0){ afterTurn(f); return; }
-  var drop=Math.min(f.pending,GARBAGE_CAP); f.pending-=drop; if(f===MATCH.of&&drop>0)railHit();
+  var drop=Math.min(f.pending,GARBAGE_CAP); f.pending-=drop; if(f===MATCH.of&&drop>0)railHit(); if(f===MATCH.pf&&drop>0)ME.hitT=CW_T;
   var cols=[],i,c; var full=Math.floor(drop/COLS), rem=drop%COLS;
   for(i=0;i<full;i++)for(c=0;c<COLS;c++)cols.push(c);
   var pool=[0,1,2,3,4,5]; for(i=0;i<rem;i++){ var idx=(f.rng()*pool.length)|0; cols.push(pool[idx]); pool.splice(idx,1); }
@@ -913,8 +1106,8 @@ function moveP(f,dc){ if(f.state!=='play'||!f.cur)return false; var n={r:f.cur.r
    Never diagonal, never two cells, never a climb onto a neighbour (v1.8 tried seven shoves and could hop a pair up a
    wall): in a one column shaft a sideways turn fails. A quick 180 turn is a Standard rules idea, his call. */
 var KICKS=[ [[0,0]], [[0,0],[-1,0]], [[0,0],[0,-1]], [[0,0],[1,0]] ];   /* by the new rotation: [column, row] shoves */
-function tryRotate(f,dir){ if(f.state!=='play'||!f.cur)return false; var oldRot=f.cur.rot, nr=(f.cur.rot+(dir||1)+4)%4, kicks=KICKS[nr], i;
-  for(i=0;i<kicks.length;i++){ var t={r:f.cur.r+kicks[i][1],c:f.cur.c+kicks[i][0],rot:nr,c1:f.cur.c1,c2:f.cur.c2}; if(fits(f.grid,t)){ f.cur.rot=nr; f.cur.c=t.c; f.cur.r=t.r; f.cur.rotFrom=oldRot; f.cur.rotT=1; if(!f.ai)SFX.rot(); landReset(f); return true; } }
+function tryRotate(f,dir){ if(f.state!=='play'||!f.cur)return false; var nr=(f.cur.rot+(dir||1)+4)%4, kicks=KICKS[nr], i;
+  for(i=0;i<kicks.length;i++){ var t={r:f.cur.r+kicks[i][1],c:f.cur.c+kicks[i][0],rot:nr,c1:f.cur.c1,c2:f.cur.c2}; if(fits(f.grid,t)){ f.cur.sw=turnStart(f.cur,(dir||1)<0?-1:1,kicks[i][0],kicks[i][1]); f.cur.rot=nr; f.cur.c=t.c; f.cur.r=t.r; if(!f.ai)SFX.rot(); landReset(f); return true; } }
   return false; }
 /* THE LANDING WINDOW (v1.9, PNL-003). A pair that touches down waits 300 ms, then locks. A move or a turn that works
    while it is down starts the wait again, twice a pair at most, and however it is moved it locks 650 ms after it first
@@ -999,7 +1192,7 @@ function startMatch(stageIndex,mode){ MATCH.coach=0; document.body.classList.rem
    drain and jumps to the reveal (you never lose the banner), the second hands
    off to the summary screen.
    ===================================================================== */
-var OUT={ hit:460, drain:1300, stamp:560, hold:1600, step:95 };
+var OUT={ hit:520, drain:1500, stamp:640, hold:2600, step:105 };   /* v1.14: his word of 1 Aug: a much slower, longer celebration. Every beat can still be tapped past (outSkip) */
 function outTotal(){ return OUT.hit+OUT.drain+OUT.stamp+OUT.hold; }
 function outLoser(){ return MATCH.result==='win'?MATCH.of:MATCH.pf; }
 function outWinner(){ return MATCH.result==='win'?MATCH.pf:MATCH.of; }
@@ -1008,11 +1201,11 @@ function outWinner(){ return MATCH.result==='win'?MATCH.pf:MATCH.of; }
 function outStepDrain(){ var O=MATCH.out; if(!O)return false; var moved=false;
   var lo=outLoser(), wi=outWinner(), r, c, found=-1;
   if(lo){ for(r=ROWS-1;r>=0&&found<0;r--){ for(c=0;c<COLS;c++){ if(lo.grid[r][c]!==0){ found=r; break; } } }
-    if(found>=0){ for(c=0;c<COLS;c++)lo.grid[found][c]=0;
+    if(found>=0){ for(c=0;c<COLS;c++){ if(lo.grid[found][c]!==0)fxPop(lo,found,c,CHAFF); lo.grid[found][c]=0; }   /* v1.14: the beaten wall goes to grey dust, row by row */
       setFall(lo, applyGravityMoves(lo.grid)); moved=true;
       if(!O.quiet){ SFX.chaff(); if(lo===MATCH.pf)shake(3,110); } } }
   if(wi){ var top=-1; for(r=0;r<ROWS&&top<0;r++){ for(c=0;c<COLS;c++){ if(wi.grid[r][c]!==0){ top=r; break; } } }
-    if(top>=0){ for(c=0;c<COLS;c++)wi.grid[top][c]=0; moved=true;
+    if(top>=0){ for(c=0;c<COLS;c++){ if(wi.grid[top][c]!==0)fxPop(wi,top,c,wi.grid[top][c]); wi.grid[top][c]=0; } moved=true; var _ws=(wi===MATCH.pf)?ME:RAIL; _ws.popT=CW_T;   /* v1.14: the winner's wall bursts in its colours and the winner hits a move on each row */
       if(!O.quiet)SFX.pop(Math.min(9,O.burst++)); } }
   return moved; }
 function outUpdate(dt){ var O=MATCH.out; if(!O)return; O.t+=dt;
@@ -1057,9 +1250,9 @@ function endMatch(result){ if(MATCH.phase==='done')return; MATCH.phase='done'; M
   running=true;   /* the outro is ANIMATED, so the loop has to keep updating */
 }
 
-/* ---- share your victory (Jessie 7/26): navigator.share, clipboard fallback ---- */
+/* ---- share your victory (a tester asked, 7/26): navigator.share, clipboard fallback ---- */
 var SHARE_URL='https://lucidwinds.com/satellites/chaff-wars/';
-var SHARE_LABEL='⤴ Share your victory';
+var SHARE_LABEL='Share your victory';
 var _shareBrag='';
 function setShare(brag){ var b=$('go-share'); if(!b)return; _shareBrag=brag||'';
   b.textContent=SHARE_LABEL; b.style.display=brag?'flex':'none'; }
@@ -1085,12 +1278,12 @@ function matchResult(result){ if(_devSweep)return; var st=ROSTER[MATCH.stage];
       $('go-lab').textContent='Best of 3 · you '+SERIES.me+' · them '+SERIES.them;
       $('go-line').textContent=(result==='win')?('"'+st.lose+'"'):('"'+st.taunt+'"');
       var srw=$('go-reward'); if(srw)srw.style.display='none';
-      var snb=$('go-next'); snb.style.display='flex'; snb.textContent='Next Round ▶';
+      var snb=$('go-next'); snb.style.display='flex'; snb.textContent='Next Round';
       var sgr=$('go-retry'); if(sgr)sgr.style.display='none';
       setShare(null);
       show('s-go'); return; }
     result=(SERIES.me>=2)?'win':'lose'; SERIES=null; }
-  $('go-next').textContent='Next ▶'; var _gr0=$('go-retry'); if(_gr0)_gr0.style.display='';
+  $('go-next').textContent='Next'; var _gr0=$('go-retry'); if(_gr0)_gr0.style.display='';
   $('go-emoji').textContent = result==='win'? (st.em) : '🥀'; _goPortrait(st.id, result==='win'?'lose':'win'); _goBanner(result==='win'?'win':'lose');
   $('go-title').textContent = result==='win'? 'Victory' : (result==='draw'?'Draw':'Defeat');
   $('go-title').style.color = result==='win'? '#2ff0e0' : '#9a9078';
@@ -1098,6 +1291,8 @@ function matchResult(result){ if(_devSweep)return; var st=ROSTER[MATCH.stage];
   var gl=(result!=='win')?lessonFor(st):null;   /* v1.12: a loss while the lesson is still to learn: the lesson, not the taunt */
   $('go-line').textContent = result==='win'? ('"'+st.lose+'"') : gl? ('Try this: '+gl.t) : ('"'+st.taunt+'"');
   var rw=$('go-reward'); rw.style.display='none'; _sunToast='';
+  if(result!=='win'&&MATCH.of&&MATCH.of.grid){ var _nh=colHeights(MATCH.of.grid), _nm=0, _ni; for(_ni=0;_ni<COLS;_ni++)if(_nh[_ni]>_nm)_nm=_nh[_ni];   /* v1.14: a loss names what was just missed; Again is one tap under it */
+    var _nl=Math.max(0,VISROWS-_nm); if(_nl<=6){ rw.textContent=(_nl<=3?'So close. ':'')+'Their wall stood '+_nl+(_nl===1?' row':' rows')+' from the top'; rw.style.display=''; } }
   if(result==='win'){ var firstTime=!PROG.beaten[st.id];
     if(firstTime){ PROG.beaten[st.id]=true; (PROG.recs||(PROG.recs={}))[st.id]=recMeta(MATCH.pf?MATCH.pf.score:0);
       if(!st.secret && MATCH.stage>=PROG.unlocked)PROG.unlocked=Math.min(ROSTER.length-1,MATCH.stage+1);
@@ -1107,9 +1302,9 @@ function matchResult(result){ if(_devSweep)return; var st=ROSTER[MATCH.stage];
       if(justFinished){ PROG.done=true; sun+=2; PROG.secret=true; }
       if(st.id==='ronin-hare'){ /* cosmetic only, no sunbeams */ }
       saveProg();
-      if(sun>0){ var got=0; try{ if(window._sbCapEarn)got=window._sbCapEarn(sun,'chaffwars:'+st.id)||0; }catch(e){} if(got>0){ rw.style.display='inline-block'; rw.textContent='☀ +'+got+' Sunbeams'; } }
+      if(sun>0){ var got=0; try{ if(window._sbCapEarn)got=window._sbCapEarn(sun,'chaffwars:'+st.id)||0; }catch(e){} if(got>0){ rw.style.display='inline-block'; rw.textContent='+'+got+' Sunbeams'; } }
       if(justFinished){ $('go-line').textContent='"Impossible, my beautiful rot." The valley is green again, Keeper.'; }
-    } else { /* replay win: small daily-capped income */ var got2=0; try{ if(window._sbCapEarn)got2=window._sbCapEarn(1,'chaffwars:replay')||0; }catch(e){} if(got2>0){ rw.style.display='inline-block'; rw.textContent='☀ +'+got2+' Sunbeams'; } }
+    } else { /* replay win: small daily-capped income */ var got2=0; try{ if(window._sbCapEarn)got2=window._sbCapEarn(1,'chaffwars:replay')||0; }catch(e){} if(got2>0){ rw.style.display='inline-block'; rw.textContent='+'+got2+' Sunbeams'; } }
   }
   /* next button: show if there is an unlocked next stage */
   var nb=$('go-next'); var hasNext=(result==='win' && MATCH.stage+1<ROSTER.length && (MATCH.stage+1<=PROG.unlocked || (ROSTER[MATCH.stage+1].secret&&PROG.secret)));
@@ -1120,14 +1315,15 @@ function matchResult(result){ if(_devSweep)return; var st=ROSTER[MATCH.stage];
 function soloResult(){ if(_devSweep)return; $('go-title').style.color=''; $('go-emoji').textContent='🌱'; _goPortrait(null); _goBanner('allclear'); $('go-title').textContent=MATCH.pf.score.toLocaleString(); $('go-lab').textContent='solo score';
   $('go-line').textContent='Best '+PROG.soloBest.toLocaleString();
   var rw=$('go-reward'); var sun=Math.min(6,Math.floor(MATCH.pf.score/1200)); var got=0; if(sun>0){ try{ if(window._sbCapEarn)got=window._sbCapEarn(sun,'chaffwars:solo')||0; }catch(e){} }
-  if(got>0){ rw.style.display='inline-block'; rw.textContent='☀ +'+got+' Sunbeams'; } else rw.style.display='none';
+  if(got>0){ rw.style.display='inline-block'; rw.textContent='+'+got+' Sunbeams'; } else rw.style.display='none';
   $('go-next').style.display='none'; setShare(null); show('s-go'); }
 
 /* =====================================================================
    MAIN LOOP
    ===================================================================== */
 var cv=$('game'), ctx=cv.getContext('2d');
-/* MBM-scale layout (Stephen 7/19: "classic Mean Bean Machine board size was
+var CW_K=2; try{ cv.width=VW*CW_K; cv.height=VH*CW_K; }catch(e){ CW_K=1; }   /* v1.14: stage units stay 540 x 960; the picture has twice the points, so the stickers stay crisp on a phone */
+/* The big-board layout (Stephen 7/19: "classic Mean Bean Machine board size was
    damn near perfect"): the player board DOMINATES — 348x696 of the 540x960
    stage (72% of the height; the Genesis original ran ~86% with no touch
    controls). Rival board + NEXT live in a slim right rail. */
@@ -1135,6 +1331,7 @@ var PF={x:16,y:112,cell:58}, OF={x:398,y:352,cell:21};
 var running=false, lastT=0, _devLost=false;
 
 function update(dt){ if(SHAKE.t>0){ SHAKE.t-=dt; if(SHAKE.t<0)SHAKE.t=0; }
+  if(!MATCH.paused)fxUpdate(dt);
   if(MATCH.phase==='done'){ if(MATCH.out)outUpdate(dt); return; }
   if(MATCH.phase==='intro'){ MATCH.t+=dt; if(MATCH.t>=((MATCH.stage>=0&&lessonFor(ROSTER[MATCH.stage]))?4800:1700)){ MATCH.t=0; MATCH.phase='count'; SFX.count(); } return; }   /* v1.12: a lesson gets time to be read */
   if(MATCH.phase==='count'){ MATCH.t+=dt; if(MATCH.t>=700){ MATCH.t=0; MATCH.count--; if(MATCH.count>0)SFX.count(); else { SFX.go(); MATCH.phase='fight'; if(MATCH.pf)MATCH.pf.state='play'; if(MATCH.of)MATCH.of.state='play'; } } return; }
@@ -1156,7 +1353,7 @@ function tickField(f,dt,isAI){ if(!f)return; if(f.powerCd>0)f.powerCd-=dt;
   for(var i=f.floats.length-1;i>=0;i--){ f.floats[i].life-=dt/900; if(f.floats[i].life<=0)f.floats.splice(i,1); }
   if(f.flashDanger>0)f.flashDanger-=dt; if(f.cancelT>0)f.cancelT-=dt;
   if(f.chainGlow>0)f.chainGlow=Math.max(0,f.chainGlow-dt/1000*1.1);   /* v1.7: dt is ms (it read seconds and the glow lasted 1 ms) */
-  if(f.cur&&f.cur.rotT>0)f.cur.rotT=Math.max(0,f.cur.rotT-dt/90);   /* rotation tween (~90ms) */
+  if(f.cur&&f.cur.sw){ f.cur.sw.t+=dt; if(f.cur.sw.t>=TURN_MS+TURN_REST)f.cur.sw=null; }   /* the turn as it is drawn, about 90 ms */
   if(f===MATCH.pf && f.hype>0 && MATCH.phase==='fight'){ f.hype=Math.max(0,f.hype-dt/1000*1.3);   /* v1.7: 1.3 a second (it drained 80 HYPE in 61 ms, so the meter never showed) */ var htd=hypeTierOf(f.hype); if(htd<f.hypeTier)f.hypeTier=htd; }
   if(f.remote)return;   /* versus: the rival board is a remote display, driven by snapshots */
   if(f.state==='play'){
@@ -1174,7 +1371,7 @@ function tickField(f,dt,isAI){ if(!f)return; if(f.powerCd>0)f.powerCd-=dt;
 }
 
 var _rafWall=0;
-function loop(t){ if(!lastT)lastT=t; var dt=t-lastT; lastT=t; if(dt>60)dt=60; CW_T=t/1000;
+function loop(t){ if(!lastT)lastT=t; var dt=t-lastT; lastT=t; if(SET.ft){ FT.a.push(dt); if(FT.a.length>60)FT.a.shift(); } if(dt>60)dt=60; CW_T=t/1000;
   _rafWall=Date.now();
   if(running)update(dt);
   render();
@@ -1223,10 +1420,13 @@ function a2Base(){ var J=A2.j,k; if(!J)return; for(k in J.pods)if(J.pods.hasOwnP
 function a2Char(id){ A2.who=id; var J=A2.j; if(!J)return; var keep={},k,i;
   if(J.dance[id])for(i=0;i<J.dance[id].frames.length;i++)keep[J.dance[id].frames[i]]=1;
   if(J.react[id])for(k in J.react[id])if(J.react[id].hasOwnProperty(k))keep[J.react[id][k]]=1;
+  if(J.dance.keeper)for(i=0;i<J.dance.keeper.frames.length;i++)keep[J.dance.keeper.frames[i]]=1;   /* v1.14: and the player's own dancer */
+  if(J.react.keeper)for(k in J.react.keeper)if(J.react.keeper.hasOwnProperty(k))keep[J.react.keeper[k]]=1;
   for(k in A2.im)if(A2.im.hasOwnProperty(k)&&/^(dance|react)\//.test(k)&&!keep[k]){ A2.im[k].src=''; delete A2.im[k]; }
   for(k in keep)if(keep.hasOwnProperty(k))a2Im(k); }
 var RAIL={ id:null, hitT:-9, danceT:-9, beatT:-9, freezeT:-9, frozen:0, danger:false, chain:false };
-function railReset(id){ RAIL.id=id; RAIL.hitT=RAIL.danceT=RAIL.beatT=RAIL.freezeT=-9; RAIL.frozen=0; RAIL.danger=false; RAIL.chain=false; }
+function railReset(id){ moLoad(); RAIL.id=id; RAIL.hitT=RAIL.danceT=RAIL.beatT=RAIL.freezeT=-9; RAIL.frozen=0; RAIL.danger=false; RAIL.chain=false; RAIL.lockT=RAIL.popT=-9; RAIL.pose=0;
+  ME.hitT=ME.danceT=ME.lockT=ME.popT=-9; ME.chain=false; ME.danger=false; ME.pose=0; fxClear(); BRK.stop(true); }   /* v1.14: a new match: both dancers at rest, no paint in the air, the loop back in */
 /* PNL-046: the six frame signature plays ONCE at chain 2 and the dancer holds its last pose while the chain runs (no idle
    flash, no replay); a beat accent at 3 and 4; at 5 and up the dance clock stops for 240 ms with a flash (a freeze alone
    under reduced motion). Chain steps are 340 ms or more apart, so freezes never overlap. The chain's end lets go. */
@@ -1260,8 +1460,15 @@ var CW_T=0; /* animation clock (seconds), advanced every frame in loop() */
 var _cwCache={};
 function _cwLoad(src){ var im=new Image(); im._cwsrc=src; try{ im.src=src+'?v='+CW_ART_V; }catch(e){} return im; }
 function _cwReady(im){ return !!(im && im.complete && im.naturalWidth>0); }
+/* v1.14: the July pictures that were cut straight at their frame, finished in ink and spray (tools/bake_pnl3.py --edges; same
+   size, same drawing). Where a finished copy is missing the July file is drawn */
+var CW_FIN=(function(){ var o={},i,j,p=['idle','win','lose'], a=('aphid-swarm baron-greymould bindweed-lady cabbage-moth crow-cawlin cutworm deer-duchess garden-snail gnat-king-cole june-beetle powdery-mildew ronin-hare slug-slugmore').split(' '), b=('gopher-gustavo-idle gopher-gustavo-lose keeper-win').split(' '), u=('banner-allclear banner-lose banner-win burst-3 burst-go').split(' ');
+  for(i=0;i<a.length;i++)for(j=0;j<3;j++)o['char/'+a[i]+'-'+p[j]]=1; for(i=0;i<b.length;i++)o['char/'+b[i]]=1; for(i=0;i<u.length;i++)o['ui/'+u[i]]=1; return o; })();
+function cwPic(path){ return CW_FIN[path]?'art/pnl3/'+path+'.webp':'assets/'+path+'.png'; }
+function cwRaw(path){ return 'assets/'+path+'.png?v='+CW_ART_V; }
+function cwUrl(path){ return cwPic(path)+'?v='+CW_ART_V; }
 /* PNG sprite by 'category/slug' (char/ui/fx/logo). */
-function cwSpr(path){ if(!_cwCache[path])_cwCache[path]=_cwLoad('assets/'+path+'.png'); return _cwCache[path]; }
+function cwSpr(path){ if(!_cwCache[path]){ _cwCache[path]=_cwLoad(cwPic(path)); if(CW_FIN[path])_cwCache[path].onerror=function(){ this.onerror=null; this.src=cwRaw(path); }; } return _cwCache[path]; }
 /* opaque JPG background by slug (battle-alley / menu-wall). */
 function cwBg(slug){ var k='bg/'+slug; if(!_cwCache[k])_cwCache[k]=_cwLoad('assets/bg/'+slug+'.jpg'); return _cwCache[k]; }
 /* draw a sprite CONTAIN-fit inside (cx,cy) box wxh; returns false if not loaded. */
@@ -1299,16 +1506,17 @@ function cwRelease(keepId){ var k; for(k in _cwCache)if(_cwCache.hasOwnProperty(
 /* result-screen portrait (DOM <img>); id=null hides it and restores the emoji. */
 function _goPortrait(id,pose){ var img=$('go-portrait'), em=$('go-emoji');
   if(!img)return;
+  var me=$('go-me'), duo=$('go-duo'); if(me&&duo){ var won=(!id||pose==='lose'); me.src=cwUrl('char/keeper-'+(won?'win':'lose')); if(won){ duo.classList.add('won'); duo.classList.remove('lost'); } else { duo.classList.add('lost'); duo.classList.remove('won'); } }   /* v1.14: the player's own dancer is in the result, large when it won */
   if(!id){ img.style.display='none'; if(em)em.style.display=''; return; }
   function ok(){ if(img.complete&&img.naturalWidth>0){ img.style.display='block'; if(em)em.style.display='none'; } }
   img.onload=ok; img.onerror=function(){ img.style.display='none'; if(em)em.style.display=''; };
-  img.src='assets/char/'+id+'-'+pose+'.png?v='+CW_ART_V; ok();
+  img.src=cwUrl('char/'+id+'-'+pose); ok();
 }
 /* result-screen banner plate behind the verdict word ('win'|'lose'|'allclear'). */
 function _goBanner(kind){ var img=$('go-banner'); if(!img)return;
   if(!kind){ img.style.display='none'; return; }
   img.onload=function(){ img.style.display='block'; }; img.onerror=function(){ img.style.display='none'; };
-  img.src='assets/ui/banner-'+kind+'.png?v='+CW_ART_V; if(img.complete&&img.naturalWidth>0)img.style.display='block';
+  img.src=cwUrl('ui/banner-'+kind); if(img.complete&&img.naturalWidth>0)img.style.display='block';
 }
 
 /* =====================================================================
@@ -1326,10 +1534,11 @@ function drawNine(im,ins,x,y,w,h,k,sl){ var iw=im.naturalWidth, ih=im.naturalHei
 function lab(d){ return Math.round(Math.max(d, Math.ceil(12/STAGE_S))*(SET.bigText?1.25:1)); }
 /* the words of txt in lines no wider than maxW at the current font (no trailing space) */
 function wrapLines(txt,maxW){ var words=txt.split(' '), out=[], line='', i; for(i=0;i<words.length;i++){ var t=line?line+' '+words[i]:words[i]; if(line&&ctx.measureText(t).width>maxW){ out.push(line); line=words[i]; } else line=t; } if(line)out.push(line); return out; }
-var HUD={ w:0, rivalW:0, tier:'', pips:0, dangerX:0, rl:0, ry2:0, ofY:352, rTall:false, wmR:0, wmY:34, wmS:15 };   /* the header's left column width; what the HUD last drew (the gates read it) */
+var HUD={ w:0, rivalW:0, tier:'', pips:0, dangerX:0, rl:0, ry2:0, ofY:352, rTall:false, wmR:0, wmY:34, wmS:15, tapeB:0, qLim:532, hpT:-9 };   /* the header's left column width; what the HUD last drew (the gates read it) */
 function cellPx(F,r,c){ return {x:F.x+c*F.cell, y:F.y+(r-1)*F.cell}; }
 
 function drawBoardFrame(F,label,accent){ var w=COLS*F.cell,h=VISROWS*F.cell;
+  if(a3On()){ if(F===OF){ var rb=A3.j.place.rival; try{ ctx.drawImage(A3.im[rb.file], F.x-rb.well[0], F.y-rb.well[1], rb.size[0], rb.size[1]); }catch(e){} } return; }   /* v1.14: the well is a bay of the wall itself (baked); the rival's is the next bay along */
   ctx.fillStyle='#0c0a06'; rr(F.x-4,F.y-4,w+8,h+8,10); ctx.fill();
   ctx.fillStyle='#161207'; ctx.fillRect(F.x,F.y,w,h);
   /* grid lines */
@@ -1356,47 +1565,174 @@ function podGlyph(ci,gx,gy,gr,col){ ctx.save(); ctx.translate(gx,gy); ctx.fillSt
   else if(ci===3){ ctx.moveTo(gr*0.25,-gr); ctx.lineTo(-gr*0.5,gr*0.15); ctx.lineTo(-gr*0.02,gr*0.15); ctx.lineTo(-gr*0.25,gr); ctx.lineTo(gr*0.5,-gr*0.15); ctx.lineTo(gr*0.02,-gr*0.15); ctx.closePath(); }
   else { ctx.moveTo(0,-gr); ctx.lineTo(gr*0.8,0); ctx.lineTo(0,gr); ctx.lineTo(-gr*0.8,0); ctx.closePath(); }
   ctx.stroke(); ctx.fill(); ctx.restore(); }
-function drawPod(x,y,s,ci,gaze,scale,alpha){ var pal=PAL[ci]; var cx=x+s/2, cy=y+s/2, r=s*0.45*(scale||1); if(alpha!=null)ctx.globalAlpha=alpha;
-  /* idle life: gentle breathe/squash + occasional blink + eye drift (skip on tiny minis and mid-pop) */
-  var live = !CALM && s>=16 && (scale==null||scale===1);   /* v1.11: the pods' breathing, blinks and eye drift stop under Reduce motion */
-  var ph=x*0.11+y*0.15, br=live?Math.sin(CW_T*1.05+ph):0, blink=live?((((CW_T*0.3+ph*1.7)%6.0)<0.14)?1:0):0;
-  ctx.save();
-  if(live){ ctx.translate(cx,cy+br*r*0.03); ctx.scale(1+br*0.05,1-br*0.05); ctx.translate(-cx,-cy); }
-  var _spr=CW_POD_ART?cwSpr('pods/pod-'+ci):null, _ab=A2.j&&A2.j.pods[ci+1]?A2.j.pods[ci+1].body:null;
-  var _artB=a2Ok(_ab);
-  if(_artB){ var _ad=r*2.5; try{ ctx.drawImage(A2.im[_ab],cx-_ad/2,cy-_ad/2,_ad,_ad); }catch(e){} }   /* v1.8: the body fills 0.8 of its sprite, so 2.5 r draws a 2 r body; its shape mark is painted in */
-  else if(_spr&&_cwReady(_spr)){ var _d=r*CW_POD_BOX; try{ ctx.drawImage(_spr,cx-_d/2,cy-_d/2,_d,_d); }catch(e){} }
-  else {
-    var g=ctx.createRadialGradient(cx-r*0.32,cy-r*0.4,r*0.15,cx,cy,r*1.15); g.addColorStop(0,pal.lt); g.addColorStop(0.62,pal.bs); g.addColorStop(1,pal.dk);
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,0,6.2832); ctx.fill();
-    ctx.lineWidth=Math.max(1.5,r*0.13); ctx.strokeStyle='#0c0a06'; ctx.stroke();   /* chunky spray-throwie outline */
-    ctx.fillStyle='rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.ellipse(cx-r*0.3,cy-r*0.42,r*0.32,r*0.18,-0.5,0,6.2832); ctx.fill();
-    if(s>=16 && SET.tags) podGlyph(ci,cx,cy-r*0.46,r*0.3,pal.lt);   /* colorblind tag shape (top) */
-  }
-  if(s>=20){ var ex=r*0.34, ey=r*0.16, er=r*0.24, gx=(gaze?gaze.x:0)+(live?Math.sin(CW_T*0.38+ph)*0.14:0), gy=(gaze?gaze.y:0.35),k;
-    for(k=-1;k<=1;k+=2){ var eyx=cx+k*ex, eyy=cy+ey;
-      if(blink){ ctx.strokeStyle='#15170e'; ctx.lineWidth=Math.max(1.4,er*0.5); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(eyx-er*0.7,eyy); ctx.lineTo(eyx+er*0.7,eyy); ctx.stroke(); }
-      else { ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(eyx,eyy,er,0,6.2832); ctx.fill();
-        ctx.fillStyle='#15170e'; ctx.beginPath(); ctx.arc(eyx+gx*er*0.42,eyy+gy*er*0.42,er*0.5,0,6.2832); ctx.fill(); } }
-    var _my=_artB?0.36:0.5, _mr=_artB?0.16:0.22;   /* v1.8: over a painted body the mouth sits higher and smaller, so the shape mark below it shows (PNL-055) */
-    ctx.strokeStyle='rgba(18,20,12,0.65)'; ctx.lineWidth=Math.max(1,r*0.11); ctx.beginPath(); ctx.arc(cx,cy+r*_my,r*_mr,0.16*Math.PI,0.84*Math.PI); ctx.stroke();
-  }
-  ctx.restore();
-  if(alpha!=null)ctx.globalAlpha=1;
-}
-function drawChaff(x,y,s,scale,alpha){ var cx=x+s/2, cy=y+s/2, r=s*0.44*(scale||1); if(alpha!=null)ctx.globalAlpha=alpha;
-  var _cspr=CW_POD_ART?cwSpr('pods/chaff'):null, _ac=A2.j?A2.j.pods.chaff:null;
-  if(a2Ok(_ac)){ var _acd=r*2.5; try{ ctx.drawImage(A2.im[_ac],cx-_acd/2,cy-_acd/2,_acd,_acd); }catch(e){} if(alpha!=null)ctx.globalAlpha=1; return; }   /* the painted rock has a crater where a face would go and dark eyes vanish in it: a face on it is his and Astra's call */
-  if(_cspr&&_cwReady(_cspr)){ var _cd=r*CW_POD_BOX; try{ ctx.drawImage(_cspr,cx-_cd/2,cy-_cd/2,_cd,_cd); }catch(e){} if(alpha!=null)ctx.globalAlpha=1; return; }
-  var g=ctx.createRadialGradient(cx-r*0.3,cy-r*0.35,r*0.15,cx,cy,r*1.1); g.addColorStop(0,CHAFF_PAL.lt); g.addColorStop(0.7,CHAFF_PAL.bs); g.addColorStop(1,CHAFF_PAL.dk);
-  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,0,6.2832); ctx.fill();
-  ctx.strokeStyle='rgba(30,30,26,0.6)'; ctx.lineWidth=Math.max(1,r*0.1); ctx.beginPath(); ctx.moveTo(cx-r*0.5,cy-r*0.4); ctx.lineTo(cx-r*0.1,cy); ctx.lineTo(cx-r*0.4,cy+r*0.3); ctx.stroke();
-  if(s>=20){ var er=r*0.2,k; for(k=-1;k<=1;k+=2){ ctx.fillStyle='#2b2b26'; ctx.beginPath(); ctx.arc(cx+k*r*0.32,cy-r*0.02,er,0,6.2832); ctx.fill(); }
-    ctx.strokeStyle='rgba(30,30,26,0.6)'; ctx.lineWidth=Math.max(1,r*0.1); ctx.beginPath(); ctx.moveTo(cx-r*0.28,cy+r*0.36); ctx.lineTo(cx+r*0.28,cy+r*0.36); ctx.stroke(); }
-  if(alpha!=null)ctx.globalAlpha=1;
-}
+/* =====================================================================
+   v1.14: THE WALL (art/pnl3, baked once by tools/bake_pnl3.py). The match is played on the back wall of the block
+   at night. The pods are stickers of the block's own things (a high top, a rolled mat, a spray can, a speaker box,
+   a cassette), the Chaff is the buff (a grey bucket hat), and both dancers stand in the place. Every draw is behind
+   a loaded check: with no pnl3 files the match still draws. The effects only DRAW: they read the match, never write
+   to it, and roll their own dice (FXR), so the rules and the rival's own draws are untouched (tools/samegame.mjs).
+   ===================================================================== */
+var CW_A3_V='pnl3b';
+var A3={ dir:'art/pnl3/', j:null, req:0, im:{}, tint:{} };
+function a3Im(rel){ var im=A3.im[rel]; if(!im){ im=new Image(); im.src=A3.dir+rel+'?v='+CW_A3_V; A3.im[rel]=im; } return im; }
+function a3Ok(rel){ var im=rel&&A3.im[rel]; return !!(im&&im.complete&&im.naturalWidth>0); }
+function a3Base(){ var J=A3.j,k; if(!J)return; for(k in J.pods)if(J.pods.hasOwnProperty(k)){ a3Im(J.pods[k].body); if(J.pods[k].lit)a3Im(J.pods[k].lit); }
+  a3Im(J.place.up); a3Im(J.place.rival.file); a3Im(J.fx.splat[0]); a3Im(J.fx.splat[1]); a3Im(J.fx.mist); }
+function a3Json(){ if(A3.j||A3.req)return; A3.req=1; var x=new XMLHttpRequest(), tries=0;
+  function go(){ try{ x.open('GET',A3.dir+'art.json?v='+CW_A3_V); x.onload=function(){ try{ if(x.status===200){ A3.j=JSON.parse(x.responseText); a3Base(); return; } }catch(e){} again(); }; x.onerror=again; x.send(); }catch(e){ again(); } }
+  function again(){ if(++tries<3)setTimeout(function(){ x=new XMLHttpRequest(); go(); },3000*tries); else A3.req=0; }
+  go(); }
+function a3On(){ return !!(A3.j&&a3Ok(A3.j.place.up)&&a3Ok(A3.j.pods['1'].body)); }
+function a3Tint(rel,hex){ var key=rel+'|'+hex, c=A3.tint[key]; if(c)return c; if(!a3Ok(rel))return null; var im=A3.im[rel];
+  try{ c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; var g=c.getContext('2d');
+    g.drawImage(im,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=hex; g.fillRect(0,0,c.width,c.height); A3.tint[key]=c; }catch(e){ return null; } return c; }
 
-function drawJoins(f,F){ var J=A2.j; if(!J)return; var r,c,v,k; A2.joins=[];
+/* ---- the pieces: one sticker each, told apart by outline as well as colour; no faces (the faces are the dancers') ---- */
+function drawPod(x,y,s,ci,gaze,scale,alpha,lit){ var pal=PAL[ci], cx=x+s/2, cy=y+s/2, k=(scale||1); if(alpha!=null)ctx.globalAlpha=alpha;
+  var P3=A3.j&&A3.j.pods[ci+1], rel=P3?((lit&&P3.lit)?P3.lit:P3.body):null;
+  if(a3Ok(rel)){ var d=s*0.95*A3.j.box*k; try{ ctx.drawImage(A3.im[rel],cx-d/2,cy-d/2,d,d); }catch(e){} }
+  else { var r=s*0.45*k; ctx.fillStyle=pal.bs; ctx.beginPath(); ctx.arc(cx,cy,r,0,6.2832); ctx.fill();
+    ctx.lineWidth=Math.max(1.5,r*0.16); ctx.strokeStyle='#0c0a06'; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(cx-r*0.3,cy-r*0.42,r*0.3,r*0.12,-0.5,0,6.2832); ctx.fill(); }
+  if(s>=30&&SET.marks){ var br=s*0.15, bx=cx+s*0.27, by=cy+s*0.27; ctx.fillStyle='#0c0a06'; ctx.beginPath(); ctx.arc(bx,by,br*1.35,0,6.2832); ctx.fill(); podGlyph(ci,bx,by,br,'#fffaf0'); }   /* Tag shapes: an extra mark on each piece */
+  if(alpha!=null)ctx.globalAlpha=1; }
+function drawChaff(x,y,s,scale,alpha){ var cx=x+s/2, cy=y+s/2, k=(scale||1); if(alpha!=null)ctx.globalAlpha=alpha;
+  var rel=A3.j?A3.j.pods.chaff.body:null;
+  if(a3Ok(rel)){ var d=s*0.95*A3.j.box*k; try{ ctx.drawImage(A3.im[rel],cx-d/2,cy-d/2,d,d); }catch(e){} }
+  else { var r=s*0.42*k; ctx.fillStyle=CHAFF_PAL.bs; rr(cx-r,cy-r*0.8,r*2,r*1.6,r*0.3); ctx.fill(); ctx.lineWidth=Math.max(1.5,r*0.16); ctx.strokeStyle='#0c0a06'; ctx.stroke(); }
+  if(alpha!=null)ctx.globalAlpha=1; }
+/* neighbours of one colour are tied by a fat line of their paint, under the stickers */
+var DEEP={};
+function deepOf(hex){ var d=DEEP[hex], n; if(d)return d; n=parseInt(hex.slice(1),16); d='rgb('+Math.round(((n>>16)&255)*0.56)+','+Math.round(((n>>8)&255)*0.52)+','+Math.round((n&255)*0.62)+')'; DEEP[hex]=d; return d; }
+/* same colour neighbours stand in one patch of paint that has run together: the ink edge of the whole patch first, then its colour, a deep shade so the pieces stay the bright thing */
+function a3Joins(f,F){ var r,c,v,k,j,s=F.cell, L=[], a, b, q; A2.joins=[]; ctx.lineCap='round';
+  for(r=1;r<ROWS;r++)for(c=0;c<COLS;c++){ v=f.grid[r][c]; if(v<1||v>5)continue;
+    if((f.fall&&f.fall[r]&&f.fall[r][c])||(f.pop&&f.pop[r][c]))continue;
+    for(j=0;j<2;j++){ var r2=r+j, c2=c+(1-j); if(r2>=ROWS||c2>=COLS||f.grid[r2][c2]!==v)continue;
+      if((f.fall&&f.fall[r2]&&f.fall[r2][c2])||(f.pop&&f.pop[r2][c2]))continue;
+      a=cellPx(F,r,c); b=cellPx(F,r2,c2); L.push([a.x+s/2,a.y+s/2,b.x+s/2,b.y+s/2,deepOf(PAL[v-1].bs)]); A2.joins.push([r,c,r2,c2]); } }
+  for(k=0;k<2;k++)for(q=0;q<L.length;q++){ a=L[q]; ctx.strokeStyle=k?a[4]:'#0c0a06'; ctx.lineWidth=k?s*0.8:s*0.92; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(a[2],a[3]); ctx.stroke(); }
+  ctx.lineCap='butt'; }
+
+/* ---- the two dancers. One machine for both: a sway on the beat, a lock, a pop, the six frame loop on the break,
+   a hit, danger, win and lose. RAIL is the rival's state (as before), ME the player's. A character with no dance set
+   moves by code from the poses it has. ---- */
+var ME={ id:'keeper', hitT:-9, danceT:-9, beatT:-9, freezeT:-9, frozen:0, danger:false, chain:false, lockT:-9, popT:-9, pose:0 };
+function dncChain(S,n){ if(n<2)return; S.chain=true; if(n===2)S.danceT=CW_T; }
+function dncFrame(S,id){ var J=A2.j, t=CW_T; if(!J||!id)return null; var R=J.react[id], D=J.dance[id], i, acc=0, len=0, e;
+  if(R&&R.hit&&t-S.hitT<0.2)return R.hit;
+  if(D){ if(S.chain&&S.danceT>=0){ if(CALM)return D.frames[0]; for(i=0;i<6;i++)len+=D.ms[i]; e=((t-S.danceT)*1000)%len; for(i=0;i<6;i++){ acc+=D.ms[i]; if(e<acc)return D.frames[i]; } }
+    if(!CALM&&(t-S.popT<0.55||t-S.lockT<0.42))return D.frames[(S.pose||0)%6]; }
+  if(R&&R.danger&&S.danger)return R.danger;
+  return D?D.frames[0]:null; }
+function dncDraw(S,id,cx,footY,w,h,pose){ if(!id)return; var t=CW_T, J=A2.j, rel=pose?null:dncFrame(S,id), live=!CALM, e, q;
+  ctx.save(); ctx.globalAlpha=0.55; ctx.fillStyle='#1a1030'; ctx.beginPath(); ctx.ellipse(cx+5,footY+1,w*0.34,6,0,0,6.2832); ctx.fill(); ctx.restore();   /* the shadow it stands on */
+  var beat=t*5.76, sway=live?Math.sin(beat)*0.02:0, bob=live?-Math.abs(Math.sin(beat))*2.2:0, sx=1, sy=1, hop=0, turn=1;
+  e=t-S.lockT; if(live&&e>=0&&e<0.16){ q=1-e/0.16; sy*=1-0.1*q; sx*=1+0.07*q; sway=0; bob=0; }       /* the lock: snaps down and holds */
+  e=t-S.popT; if(live&&e>=0&&e<0.36){ q=1-e/0.36; q=q*q*(3-2*q); var pk=(S===ME)?0.45:1; sy*=1+0.2*q*pk; sx*=1+0.1*q; hop=-22*q*pk;   /* the keeper stands under a plate: a shorter hop, the same lean */ sway+=(((S.pose|0)%2)?-1:1)*0.17*q; }             /* the pop: hits the next move */
+  e=t-S.hitT; if(live&&e>=0&&e<0.36){ q=1-e/0.36; sway=0.2*q; sy*=1-0.14*q; sx*=1+0.08*q; }   /* buffed: knocked back on its heels */
+  if(S.chain&&live){ bob*=2.4; if(S!==ME){ sx*=1.16; sy*=1.16; }   /* the rival has the sky over it to grow into; the keeper stands under a plate and leans instead */ if(!(J&&J.dance[id])){ turn=(Math.floor(beat/3.1416)%2)?-1:1; sway*=2.5; } }   /* no dance set: bounce, lean and turn on the break */
+  var im=null, bx, k, dw, dh, ox, oy;
+  if(rel&&a2Ok(rel)){ im=A2.im[rel]; bx=(J.box&&J.box[id])||[0,0,512,512]; k=Math.min(w/(bx[2]-bx[0]),h/(bx[3]-bx[1])); dw=512*k; dh=512*k; ox=-(bx[0]+(bx[2]-bx[0])/2)*k; oy=-bx[3]*k; }
+  else { var sp=cwSpr('char/'+id+'-'+(pose||((S.danger&&!pose)?'lose':'idle'))); if(_cwReady(sp)){ im=sp; k=Math.min(w/sp.naturalWidth,h/sp.naturalHeight); dw=sp.naturalWidth*k; dh=sp.naturalHeight*k; ox=-dw/2; oy=-dh; } }
+  if(!im)return;
+  ctx.save(); ctx.translate(cx,footY+bob+hop); ctx.rotate(sway); ctx.scale(sx*turn,sy);
+  try{ ctx.drawImage(im,ox,oy,dw,dh);
+    e=t-S.popT; if(live&&e>=0&&e<0.24){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.42*(1-e/0.24); ctx.drawImage(im,ox,oy,dw,dh); }   /* the burst's light falls on the dancer */
+  }catch(e2){}
+  ctx.restore(); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+function rivalInPlace(st){ var NM=cardName(st.nm,156), x0=380, w=160, k;
+  var pose=(MATCH.phase==='done'&&MATCH.result)?(MATCH.result==='win'?'lose':'win'):null;
+  if(!LAND)dncDraw(RAIL, st.id, x0+w/2, 194, w-10, 170, pose);
+  var th=NM.L.length*NM.lh+8, ty=209;   /* the name on a strip of tape under the sill */
+  ctx.save(); ctx.translate(x0+w/2,ty+th/2); ctx.rotate(-0.014); ctx.fillStyle='#ece4d0'; ctx.fillRect(-w/2+4,-th/2,w-8,th); ctx.lineWidth=2.5; ctx.strokeStyle='#0c0a06'; ctx.strokeRect(-w/2+4,-th/2,w-8,th);
+  ctx.fillStyle=st.ac; ctx.fillRect(-w/2+4,-th/2,5,th); ctx.strokeRect(-w/2+4,-th/2,5,th);
+  ctx.font='800 '+NM.f+'px '+FB; ctx.textAlign='center'; ctx.fillStyle='#0c0a06'; var yy=-th/2+4+NM.lh*0.78; for(k=0;k<NM.L.length;k++){ ctx.fillText(NM.L[k],3,yy,w-22); yy+=NM.lh; }
+  ctx.restore(); ctx.textAlign='left'; HUD.tapeB=ty+th; }
+function meInPlace(top){ var foot=836, h=Math.min(250,foot-top-12); if(h<60)return; ME.danger=!!(MATCH.pf&&MATCH.pf.grid&&dangerNow(MATCH.pf));
+  var pose=(MATCH.phase==='done'&&MATCH.result)?(MATCH.result==='win'?'win':'lose'):null;
+  if(!LAND&&!MO.on)dncDraw(ME,'keeper',460,foot,150,h,pose); }   /* v1.15: while the moment runs he is in it */
+/* the HYPE readout on the bare bricks: the word, a gauge of five slanted bars (one a tier, each fills as it builds) and the tier's name
+   as a tag; it punches when the tier steps up. The keeper dances under it */
+function hypeOnWall(hm,ht){ var x=388, w=144, y=MATCH.of?OF.y+VISROWS*OF.cell+20:300, f1=lab(12), f2=Math.max(34,lab(16)+6), i, e=CW_T-HUD.hpT, k=(!CALM&&e>=0&&e<0.35)?1+0.28*(1-e/0.35):1, t0, t1, u, col='#'+('00000'+HYPE_TIERS[ht][2].toString(16)).slice(-6), nm=HYPE_TIERS[ht][1], gx, gw, gh=Math.round(f1*0.72), sl=gh*0.4;
+  var b1=y+Math.round(f1*0.8), b2=b1+Math.round(f2*0.92); if(ht===0)col='#cdbdea';
+  meInPlace(b2+2);
+  ctx.textAlign='left'; ctx.lineJoin='round'; ctx.font='800 '+f1+'px '+FB; ctx.lineWidth=4; ctx.strokeStyle='#0c0a06'; ctx.strokeText('HYPE',x,b1); ctx.fillStyle='#f4ecd8'; ctx.fillText('HYPE',x,b1);
+  gx=x+ctx.measureText('HYPE').width+10; gw=(x+w-gx)/5;
+  for(i=0;i<5;i++){ t0=HYPE_TIERS[i][0]; t1=HYPE_TIERS[i+1][0]; u=Math.max(0,Math.min(1,(hm-t0)/(t1-t0)));
+    var X=gx+i*gw, W=gw-3; ctx.beginPath(); ctx.moveTo(X+sl,b1-gh); ctx.lineTo(X+W+sl,b1-gh); ctx.lineTo(X+W,b1); ctx.lineTo(X,b1); ctx.closePath(); ctx.lineWidth=4; ctx.stroke(); ctx.fillStyle='#3a2a66'; ctx.fill();
+    if(u>0){ ctx.beginPath(); ctx.moveTo(X+sl,b1-gh); ctx.lineTo(X+W*u+sl,b1-gh); ctx.lineTo(X+W*u,b1); ctx.lineTo(X,b1); ctx.closePath(); ctx.fillStyle=ht===0?'#e0a03a':col; ctx.fill(); } }
+  ctx.save(); ctx.font='italic 800 '+f2+'px '+FB; u=Math.min(1,w/ctx.measureText(nm).width); ctx.translate(x+w/2,b2); ctx.rotate(-0.035); ctx.scale(k*u,k*u); ctx.textAlign='center'; ctx.lineWidth=f2*0.24; ctx.strokeText(nm,1,3); ctx.fillStyle=col; ctx.fillText(nm,0,0); ctx.restore(); ctx.textAlign='left'; }
+/* v1.14: until the first pop of a first match, the goal is chalked on the empty wall (the pieces fall in front of it) */
+function chalkGoal(){ var st0=ROSTER[MATCH.stage], L0=(MATCH.mode==='campaign'&&st0)?lessonFor(st0):null; if(!L0||L0.k!=='pop'||!a3On())return;
+  var g=MATCH.pf.grid, gr, gc; for(gr=VISROWS-4;gr>0;gr--)for(gc=0;gc<COLS;gc++)if(g[gr][gc])return;   /* a piece stands in front of the words: they go */
+  var cx=PF.x+COLS*PF.cell/2, cy=PF.y+PF.cell*5.2, fs=Math.max(lab(13),24), mw=COLS*PF.cell-20, w2;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(-0.045); ctx.textAlign='center'; ctx.globalAlpha=0.6; ctx.fillStyle='#f4ecd8'; ctx.strokeStyle='#f4ecd8';
+  ctx.font='italic 900 '+fs+'px '+FB; ctx.fillText('JOIN 4',0,0,mw); ctx.fillText('OF ONE COLOR',0,fs*1.12,mw);
+  ctx.font='italic 900 '+Math.round(fs*1.5)+'px '+FB; ctx.fillText('POP',0,fs*1.12+fs*1.62,mw); w2=Math.min(mw,ctx.measureText('POP').width);
+  ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(-w2/2,fs*1.12+fs*1.9); ctx.lineTo(w2/2,fs*1.12+fs*1.84); ctx.stroke();
+  ctx.restore(); ctx.textAlign='left'; ctx.globalAlpha=1; }
+/* the next pair waits on top of the wall, by the corner the pair drops from */
+function nextOnWall(){ var n=MATCH.pf.next, s=25, x=327, y1=69, fs=lab(10);
+  ctx.font='800 '+fs+'px '+FB; ctx.textAlign='center'; ctx.lineWidth=3.5; ctx.strokeStyle='#0c0a06'; ctx.strokeText('NEXT',x+s/2,y1-s-7,60); ctx.fillStyle='#ffd21a'; ctx.fillText('NEXT',x+s/2,y1-s-7,60); ctx.textAlign='left';
+  drawPod(x,y1-s+2,s,n.c2-1,null,1,1); drawPod(x,y1,s,n.c1-1,null,1,1); }
+
+/* the big dancers at the two ends of a sideways phone: page pictures (the same poses the rail uses), moved by three small classes */
+function sideSet(){ var a=$('side-me'), b=$('side-rival'); if(!a||!b)return; var done=(MATCH.phase==='done'&&MATCH.result), rid=RAIL.id;
+  var ms=cwUrl('char/keeper-'+(done?(MATCH.result==='win'?'win':'lose'):'idle')); if(a.getAttribute('data-s')!==ms){ a.setAttribute('data-s',ms); a.src=ms; }
+  if(rid){ var rs=cwUrl('char/'+rid+'-'+(done?(MATCH.result==='win'?'lose':'win'):'idle')); if(b.getAttribute('data-s')!==rs){ b.setAttribute('data-s',rs); b.src=rs; } b.style.visibility='visible'; } else b.style.visibility='hidden'; }
+function sideKick(me,cls,on){ if(!LAND)return; var el=$(me?'side-me':'side-rival'); if(!el)return; try{ if(cls==='brk'){ if(on)el.classList.add('brk'); else el.classList.remove('brk'); return; }
+  el.classList.remove('pop'); el.classList.remove('lock'); void el.offsetWidth; el.classList.add(cls); }catch(e){} }
+/* ---- the lock and the pop, seen ---- */
+var FXR=mulberry32(90210);
+var FX={ p:[], st:[], sw:[], gl:[] };
+function fxClear(){ moEnd(); MO.got.length=0; FX.p.length=0; FX.st.length=0; FX.sw.length=0; FX.gl.length=0; }
+function fxAt(f,r,c){ var F=(f===MATCH.pf)?PF:OF; return {x:F.x+c*F.cell+F.cell/2, y:F.y+(r-1)*F.cell+F.cell/2, s:F.cell}; }
+function fxLock(f,cs){ var S=(f===MATCH.pf)?ME:RAIL, i, k; S.lockT=CW_T; sideKick(f===MATCH.pf,'lock'); if(CALM)return; if(f===MATCH.pf)shake(2.6,120);
+  for(i=0;i<cs.length;i++){ if(cs[i].r<1)continue; var q=fxAt(f,cs[i].r,cs[i].c), n=(f===MATCH.pf)?4:0;
+    for(k=0;k<n;k++)FX.p.push({k:'d',x:q.x+(FXR()-0.5)*q.s,y:q.y+q.s*0.47,vx:(FXR()-0.5)*0.16*q.s/58,vy:-(0.015+FXR()*0.05)*q.s/58,r:q.s*(0.03+FXR()*0.035),life:1,dur:200+FXR()*160,hex:'#b98aa0',dl:0}); } }
+function fxPop(f,r,c,v){ if(r<1)return; var q=fxAt(f,r,c), hex=(v===CHAFF)?'#8e8a84':(PAL[v-1]?PAL[v-1].bs:'#ffffff'), me=(f===MATCH.pf), n=CALM?0:(me?7:2), k; if(me&&v!==CHAFF)moTake(q,hex);
+  if(me){ FX.st.push({x:q.x,y:q.y,s:q.s,hex:hex,t:0,rot:FXR()*6.2832,w:(FXR()<0.5)?0:1}); FX.gl.push({x:q.x,y:q.y,s:q.s,hex:hex,t:0}); }
+  for(k=0;k<n;k++){ var a=FXR()*6.2832, sp=(0.15+FXR()*0.3)*q.s/58; FX.p.push({k:'b',x:q.x,y:q.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.13*q.s/58,r:q.s*(0.055+FXR()*0.085),life:1,dur:360+FXR()*260,hex:hex,dl:85,g:q.s/58}); }
+  if(me&&!CALM)FX.p.push({k:'m',x:q.x,y:q.y,vx:(FXR()-0.5)*0.02,vy:-0.022,r:q.s*0.95,life:1,dur:950+FXR()*450,hex:hex,dl:150}); }
+function fxSwipe(f,n,deny){ if(CALM)return; var A=(f===MATCH.pf)?PF:OF, Bf=(f===MATCH.pf)?OF:PF; if(!MATCH.of)return;
+  var x0=A.x+COLS*A.cell/2, y0=A.y+A.cell*(A===PF?6:5);
+  FX.sw.push({x0:x0,y0:y0,x1:deny?x0:Bf.x+COLS*Bf.cell/2,y1:deny?A.y+A.cell:Bf.y+Bf.cell*1.5,t:0,dur:deny?240:430,n:n,deny:!!deny,w:(f===MATCH.pf)?1:0.6}); }
+function fxUpdate(dt){ var i,p; for(i=FX.p.length-1;i>=0;i--){ p=FX.p[i]; if(p.dl>0){ p.dl-=dt; continue; } p.life-=dt/p.dur; if(p.life<=0){ FX.p.splice(i,1); continue; } p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.k==='b')p.vy+=0.0012*dt*(p.g||1); }
+  for(i=FX.st.length-1;i>=0;i--){ FX.st[i].t+=dt; if(FX.st[i].t>1300)FX.st.splice(i,1); }
+  for(i=FX.gl.length-1;i>=0;i--){ FX.gl[i].t+=dt; if(FX.gl[i].t>340)FX.gl.splice(i,1); }
+  for(i=FX.sw.length-1;i>=0;i--){ FX.sw[i].t+=dt; if(!FX.sw[i].deny&&!FX.sw[i].hit&&FX.sw[i].t>=FX.sw[i].dur){ FX.sw[i].hit=1; if(FX.sw[i].w===1)RAIL.hitT=CW_T; else ME.hitT=CW_T; }   /* the buff lands: the dancer it was thrown at takes it */ if(FX.sw[i].t>FX.sw[i].dur+180)FX.sw.splice(i,1); }
+  if(FX.p.length>280)FX.p.splice(0,FX.p.length-280); }
+/* under the pieces: the burst's light on the bricks, and the stain it leaves for a second */
+function fxUnder(){ var i, o, J=A3.j; if(!J)return;
+  for(i=0;i<FX.st.length;i++){ o=FX.st[i]; if(o.t<140)continue; var c=a3Tint(J.fx.splat[o.w],o.hex); if(!c)continue; var d=o.s*1.5;
+    ctx.save(); ctx.globalAlpha=0.62*(1-(o.t-140)/1160); ctx.translate(o.x,o.y); ctx.rotate(o.rot); try{ ctx.drawImage(c,-d/2,-d/2,d,d); }catch(e){} ctx.restore(); }
+  ctx.globalCompositeOperation='lighter';
+  for(i=0;i<FX.gl.length;i++){ o=FX.gl[i]; var R=o.s*1.9, g=ctx.createRadialGradient(o.x,o.y,2,o.x,o.y,R); g.addColorStop(0,o.hex); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha=0.5*(1-o.t/340); ctx.fillStyle=g; ctx.fillRect(o.x-R,o.y-R,R*2,R*2); }
+  ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+function fxPairGlow(x,y,s,ci){ var R=s*1.15, g=ctx.createRadialGradient(x+s/2,y+s/2,s*0.2,x+s/2,y+s/2,R); g.addColorStop(0,PAL[ci]?PAL[ci].bs:'#fff'); g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.34; ctx.fillStyle=g; ctx.fillRect(x+s/2-R,y+s/2-R,R*2,R*2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+/* over the pieces: dust, flying paint, the overspray that hangs, and the grey roller swipe that carries the buff across */
+function fxOver(){ var i, p, J=A3.j;
+  for(i=0;i<FX.p.length;i++){ p=FX.p[i]; if(p.dl>0)continue;
+    if(p.k==='d'){ ctx.globalAlpha=0.5*p.life; ctx.fillStyle=p.hex; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(1.5-0.5*p.life),0,6.2832); ctx.fill(); }
+    else if(p.k==='b'){ ctx.globalAlpha=Math.min(1,p.life*3.2); var rr2=p.r*(0.55+0.45*p.life); ctx.fillStyle='#0c0a06'; ctx.beginPath(); ctx.arc(p.x,p.y,rr2+1.8,0,6.2832); ctx.fill();
+      ctx.fillStyle=p.hex; ctx.beginPath(); ctx.arc(p.x,p.y,rr2,0,6.2832); ctx.fill(); ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(p.x-rr2*0.3,p.y-rr2*0.35,rr2*0.26,0,6.2832); ctx.fill(); }
+    else if(p.k==='m'&&J){ var c=a3Tint(J.fx.mist,p.hex); if(c){ var d=p.r*2*(1.45-0.45*p.life); ctx.globalAlpha=0.42*p.life; try{ ctx.drawImage(c,p.x-d/2,p.y-d/2,d,d); }catch(e){} } } }
+  ctx.globalAlpha=1;
+  for(i=0;i<FX.sw.length;i++){ var o=FX.sw[i], u=Math.min(1,o.t/o.dur), ue=u*u*(3-2*u), k, fade=o.t>o.dur?Math.max(0,1-(o.t-o.dur)/180):1;
+    var mx=(o.x0+o.x1)/2, my=Math.min(o.y0,o.y1)-(o.deny?30:110), sz=(o.deny?30:38)*o.w;
+    for(k=4;k>=0;k--){ var v=Math.max(0,ue-k*0.07), a=1-v, X=a*a*o.x0+2*a*v*mx+v*v*o.x1, Y=a*a*o.y0+2*a*v*my+v*v*o.y1;
+      if(k){ ctx.globalAlpha=fade*(0.75-k*0.14); ctx.fillStyle='#0c0a06'; ctx.beginPath(); ctx.arc(X,Y,sz*(0.34-k*0.05)+2,0,6.2832); ctx.fill(); ctx.fillStyle=o.deny?'#2ff0e0':'#8e8a84'; ctx.beginPath(); ctx.arc(X,Y,sz*(0.34-k*0.05),0,6.2832); ctx.fill(); }
+      else { ctx.save(); ctx.translate(X,Y); ctx.rotate((ue*2.2-1.1)*(o.x1>o.x0?1:-1)); var gs=sz*(1+(o.t>o.dur?(o.t-o.dur)/180*0.5:0)); drawChaff(-gs/2,-gs/2,gs,1,fade); ctx.restore(); } }
+    ctx.globalAlpha=1; } }
+/* the frame time readout (Settings, off until asked for): the last second's average and its worst frame */
+var FT={ a:[], on:false };
+function ftDraw(){ if(!SET.ft||!FT.a.length)return; var i, s=0, w=0; for(i=0;i<FT.a.length;i++){ s+=FT.a[i]; if(FT.a[i]>w)w=FT.a[i]; }
+  var txt='frame '+(s/FT.a.length).toFixed(1)+' ms  worst '+w.toFixed(0), fs=lab(11); ctx.font='800 '+fs+'px '+FB; ctx.textAlign='left'; ctx.lineWidth=4; ctx.strokeStyle='#0c0a06'; ctx.strokeText(txt,22,130); ctx.fillStyle='#ffd21a'; ctx.fillText(txt,22,130); }
+
+function drawJoins(f,F){ if(a3On()){ a3Joins(f,F); return; } var J=A2.j; if(!J)return; var r,c,v,k; A2.joins=[];
   for(r=1;r<ROWS;r++)for(c=0;c<COLS;c++){ v=f.grid[r][c]; if(v<1||v>5)continue; var P=J.pods[v]; if(!P)continue;
     if((f.fall&&f.fall[r]&&f.fall[r][c])||(f.pop&&f.pop[r][c]))continue;
     for(k=0;k<2;k++){ var r2=r+k, c2=c+(1-k); if(r2>=ROWS||c2>=COLS||f.grid[r2][c2]!==v)continue;
@@ -1409,7 +1745,7 @@ function drawJoins(f,F){ var J=A2.j; if(!J)return; var r,c,v,k; A2.joins=[];
 /* v1.11: the rival card's name: as large as two lines allow and never wider than the card, never under 12 CSS px. At the
    floor a long name is set on two balanced lines (drawn narrowed to the card); the band under the dancer grows to hold it */
 function cardName(nm,ow){ var f=lab(12), flo=Math.ceil(12/STAGE_S), L, w, q;
-  function fit(){ ctx.font='700 '+f+'px system-ui'; L=wrapLines(nm, ow-10); w=0; for(q=0;q<L.length;q++)w=Math.max(w,ctx.measureText(L[q]).width); }
+  function fit(){ ctx.font='700 '+f+'px '+FM; L=wrapLines(nm, ow-10); w=0; for(q=0;q<L.length;q++)w=Math.max(w,ctx.measureText(L[q]).width); }
   fit(); while((L.length>2||w>ow-10)&&f>flo){ f--; fit(); }
   if(L.length>2){ var wd=nm.split(' '), bi=1, bw=1e9, a, b; for(q=1;q<wd.length;q++){ a=ctx.measureText(wd.slice(0,q).join(' ')).width; b=ctx.measureText(wd.slice(q).join(' ')).width; if(Math.max(a,b)<bw){ bw=Math.max(a,b); bi=q; } }
     L=[wd.slice(0,bi).join(' '), wd.slice(bi).join(' ')]; w=bw; }
@@ -1418,39 +1754,17 @@ function cardName(nm,ow){ var f=lab(12), flo=Math.ceil(12/STAGE_S), L, w, q;
 function dangerX(F,mini){ var dc=cellPx(F,1,SPAWN_COL), di=F.cell*0.22, dk;
   for(dk=0;dk<2;dk++){ ctx.lineCap='round'; ctx.strokeStyle=dk?'#f0e9d8':'#0c0a06'; ctx.lineWidth=dk?Math.max(2,F.cell*0.09):Math.max(3,F.cell*0.16);
     ctx.beginPath(); ctx.moveTo(dc.x+di,dc.y+di); ctx.lineTo(dc.x+F.cell-di,dc.y+F.cell-di); ctx.moveTo(dc.x+F.cell-di,dc.y+di); ctx.lineTo(dc.x+di,dc.y+F.cell-di); ctx.stroke(); }
-  ctx.lineCap='butt'; if(!mini)HUD.dangerX++; }
+  ctx.lineCap='butt'; if(!mini)HUD.dangerX++;
+  if(!mini&&a3On()){ var ds=lab(12), dtx=dc.x+F.cell/2, dty=LAND?dc.y+F.cell+ds:F.y-3; ctx.textAlign='center'; ctx.font='800 '+ds+'px '+FB; ctx.lineJoin='round'; ctx.lineWidth=5; ctx.strokeStyle='#0c0a06'; ctx.strokeText('TOO HIGH',dtx,dty); ctx.fillStyle='#ff6a5e'; ctx.fillText('TOO HIGH',dtx,dty); ctx.textAlign='left'; } }   /* the cross in words, on the coping over the lane the pair needs */
 function dangerNow(f){ return !!(f.grid&&colHeights(f.grid)[SPAWN_COL]>=VISROWS-2); }   /* the spawn column is two rows from the top */
-function drawField(f,F,mini){ if(!f)return; var r,c;
-  if(!mini)drawJoins(f,F);   /* v1.8: under the pods */
-  for(r=1;r<ROWS;r++)for(c=0;c<COLS;c++){ var v=f.grid[r][c]; if(v===0)continue; var p=cellPx(F,r,c); var off=(f.fall&&f.fall[r]?f.fall[r][c]:0)||0;
-    if(off>0){ ctx.save(); ctx.beginPath(); ctx.rect(F.x-6, F.y-1, COLS*F.cell+12, VISROWS*F.cell+12); ctx.clip(); }   /* v1.10 review: a FALLING cell stays inside the well (dropped Chaff starts a cell above it); pops and splats spill as before */
-    var scale=1, alpha=1; if(f.pop&&f.pop[r][c]){ var pr=Math.min(1,f.res? f.res.t/230:0); scale=CALM?1:1+pr*0.35; alpha=1-pr*0.7; }
-    var yy=p.y-off, sq=(!CALM&&f.fall&&f.squash&&f.squash[r][c]>0)?f.squash[r][c]/SQUASH_MS:0;   /* v1.10: the landing squash, on the cell's floor */
-    if(sq>0){ ctx.save(); ctx.translate(p.x+F.cell/2, yy+F.cell); ctx.scale(1+0.1*sq, 1-0.16*sq); ctx.translate(-(p.x+F.cell/2), -(yy+F.cell)); }
-    if(v===CHAFF)drawChaff(p.x,yy,F.cell,scale,alpha); else drawPod(p.x,yy,F.cell,v-1, mini?null:gazeFor(f,r,c),scale,alpha);
-    if(sq>0)ctx.restore();
-    /* splat FX over a popping cell: colored pops tint the neutral splat; chaff shatters grey */
-    if(!mini && f.pop && f.pop[r][c]){ var pr2=Math.min(1,f.res?f.res.t/230:0), fr=Math.min(4,1+((pr2*4)|0)), sc=F.cell/2;
-      if(f.pop[r][c]===2)cwFx('fx/chaff-splat-'+fr,null, p.x+sc, yy+sc, F.cell*1.7,F.cell*1.7, 0.9*(1-pr2*0.35));
-      else cwFx('fx/pop-splat-'+fr, PAL[v-1]?PAL[v-1].bs:'#ffffff', p.x+sc, yy+sc, F.cell*1.7,F.cell*1.7, 0.95*(1-pr2*0.25)); }
-    if(off>0)ctx.restore(); }
-  /* falling piece + ghost */
-  if(f.cur && (f.state==='play')){ var cs=pieceCells(f.cur),i;
-    /* Stephen 7/28: "its hard to see what piece your even working with". The ghost
-       was two identical white rings, so it told you WHERE the pair lands but not
-       WHICH pair it is — and the top pod spawns in the hidden row (see below), so
-       for the first row of fall there was nothing to read at all. The ghost now
-       carries each pod's own colour. */
-    if(!mini && SET.guide!=='off'){ var gcs=guideCells(f), gsol=SET.guide==='solid';   /* v1.10: each pod where it ENDS (split landings), Outline or Solid */
-      if(gcs[0].r>=1&&gcs[1].r>=1){ var ga=cellPx(F,gcs[0].r,gcs[0].c), gb=cellPx(F,gcs[1].r,gcs[1].c);   /* a faint connector: one pair */
-        ctx.strokeStyle='rgba(240,233,216,0.28)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ga.x+F.cell/2,ga.y+F.cell/2); ctx.lineTo(gb.x+F.cell/2,gb.y+F.cell/2); ctx.stroke(); }
-      for(i=0;i<2;i++){ if(gcs[i].r<1)continue; var gp=cellPx(F,gcs[i].r,gcs[i].c);
-        var gpal=PAL[gcs[i].col-1];
-        if(gsol){ drawPod(gp.x,gp.y,F.cell,gcs[i].col-1,null,0.9,0.42); }
-        else { ctx.strokeStyle=gpal?gpal.bs:'rgba(255,255,255,0.28)'; ctx.globalAlpha=0.55; ctx.lineWidth=2.5;
-          ctx.beginPath(); ctx.arc(gp.x+F.cell/2,gp.y+F.cell/2,F.cell*0.42,0,6.2832); ctx.stroke();
-          ctx.globalAlpha=0.16; ctx.fillStyle=gpal?gpal.bs:'#fff'; ctx.fill(); ctx.globalAlpha=1; }
-        if(gcs[i].pivot){ ctx.fillStyle='rgba(240,233,216,0.5)'; ctx.beginPath(); ctx.arc(gp.x+F.cell/2,gp.y+F.cell*0.88,2.5,0,6.2832); ctx.fill(); } } }   /* the pivot's dot */
+/* the paint a swing leaves behind: one pointed crescent in the swinging pod's colour, cut out in ink */
+function fxSwing(cx,cy,s,from,to,ci){ var d=to-from, n=14, k, a, w, q=Math.min(1,(Math.abs(d)-0.2)/0.6); if(q<=0)return; var pal=PAL[ci];
+  ctx.save(); ctx.beginPath();
+  for(k=0;k<=n;k++){ a=from+d*k/n; w=s*(1+0.42*q*Math.pow(Math.sin(Math.PI*Math.pow(k/n,1.5)),0.8)); ctx[k?'lineTo':'moveTo'](cx+Math.cos(a)*w,cy+Math.sin(a)*w); }
+  for(k=n;k>=0;k--){ a=from+d*k/n; w=s*(1-0.26*q*Math.pow(Math.sin(Math.PI*Math.pow(k/n,1.5)),0.8)); ctx.lineTo(cx+Math.cos(a)*w,cy+Math.sin(a)*w); }
+  ctx.closePath(); ctx.lineJoin='round'; ctx.lineWidth=5; ctx.strokeStyle='#0c0a06'; ctx.stroke(); ctx.fillStyle=pal?pal.bs:'#fff8e6'; ctx.fill(); ctx.restore(); }
+/* the pair in play (v1.15: on its own, so the chain moment can put it back on top) */
+function drawPair(f,F,mini){ var cs=pieceCells(f.cur), i;
     /* smooth glide: interpolate the active piece between grid rows using how far
        it is through the current gravity step (render-only; logic still steps rows).
        No offset when the cell below is blocked, so it never overlaps a resting pod. */
@@ -1462,14 +1776,56 @@ function drawField(f,F,mini){ if(!f)return; var r,c;
        piece fell a row. That is what read as "the second blob renders so slow".
        It is now drawn, clipped to the board, so it slides in from the top edge. */
     ctx.save(); ctx.beginPath(); ctx.rect(F.x,F.y,COLS*F.cell,VISROWS*F.cell); ctx.clip();
-    for(i=0;i<2;i++){ if(cs[i].r<0)continue; var pp=cellPx(F,cs[i].r,cs[i].c); var dx=pp.x, dy=pp.y+fallOff;
-      /* rotation tween: swing the partner pod from its old cell to the new one */
-      if(i===1 && (f.cur.rotT||0)>0){ var piv=cellPx(F,f.cur.r,f.cur.c);
-        var oF=_partnerOff(f.cur.rotFrom||0), oT=_partnerOff(f.cur.rot), pr=1-f.cur.rotT;
-        dx=piv.x+(oF[1]+(oT[1]-oF[1])*pr)*F.cell;
-        dy=piv.y+(oF[0]+(oT[0]-oF[0])*pr)*F.cell+fallOff; }
-      drawPod(dx,dy,F.cell,cs[i].col-1,{x:0,y:0.35},1,1); }
+    var sw=f.cur.sw, piv=cellPx(F,f.cur.r,f.cur.c), swA=0, swTo=(f.cur.rot-1)*Math.PI/2;   /* v1.15: the second pod swings on a true quarter circle around the first */
+    if(sw){ swA=turnAt(sw,sw.t); var swK=turnGo(sw.t); piv.x+=sw.kx*swK*F.cell; piv.y+=sw.ky*swK*F.cell; if(!mini&&!CALM)fxSwing(piv.x+F.cell/2,piv.y+F.cell/2+fallOff,F.cell,swTo+turnAt(sw,sw.t-48),swTo+swA,cs[1].col-1); }
+    for(i=0;i<2;i++){ if(cs[i].r<0&&!sw)continue; var pp=sw?piv:cellPx(F,cs[i].r,cs[i].c); var dx=pp.x, dy=pp.y+fallOff;
+      if(sw&&i===1){ dx+=Math.cos(swTo+swA)*F.cell; dy+=Math.sin(swTo+swA)*F.cell; }
+      if(!mini&&a3On())fxPairGlow(dx,dy,F.cell,cs[i].col-1);
+      if(sw&&!CALM){ ctx.save(); ctx.translate(dx+F.cell/2,dy+F.cell/2); ctx.rotate(swA*(i?0.3:0.14)); ctx.translate(-dx-F.cell/2,-dy-F.cell/2); }   /* both pods lean back while they swing */
+      drawPod(dx,dy,F.cell,cs[i].col-1,{x:0,y:0.35},1,1,!mini);
+      if(sw&&!CALM)ctx.restore(); }   /* v1.14: the falling pair is the clearest thing on the wall: a pale rim and its own glow */
     ctx.restore(); }
+
+function drawField(f,F,mini){ if(!f)return; var r,c;
+  if(!mini)drawJoins(f,F);   /* v1.8: under the pods */
+  for(r=1;r<ROWS;r++)for(c=0;c<COLS;c++){ var v=f.grid[r][c]; if(v===0)continue; var p=cellPx(F,r,c); var off=(f.fall&&f.fall[r]?f.fall[r][c]:0)||0;
+    if(off>0){ ctx.save(); ctx.beginPath(); ctx.rect(F.x-6, F.y-1, COLS*F.cell+12, VISROWS*F.cell+12); ctx.clip(); }   /* v1.10 review: a FALLING cell stays inside the well (dropped Chaff starts a cell above it); pops and splats spill as before */
+    var scale=1, alpha=1; if(f.pop&&f.pop[r][c]){ var pr=Math.min(1,f.res? f.res.t/230:0); scale=CALM?1:1+pr*0.35; alpha=1-pr*0.7;
+      if(a3On()&&!CALM){ if(pr<0.36){ scale=1+0.3*Math.sin(pr/0.36*1.5708); alpha=1; } else { scale=1.3+0.22*(pr-0.36)/0.64; alpha=Math.max(0,1-(pr-0.36)/0.64*1.8); } } }   /* v1.14: the paint swells, then splits */
+    var yy=p.y-off, sq=(!CALM&&f.fall&&f.squash&&f.squash[r][c]>0)?f.squash[r][c]/SQUASH_MS:0;   /* v1.10: the landing squash, on the cell's floor */
+    if(sq>0){ ctx.save(); ctx.translate(p.x+F.cell/2, yy+F.cell); ctx.scale(1+0.1*sq, 1-0.16*sq); ctx.translate(-(p.x+F.cell/2), -(yy+F.cell)); }
+    if(v===CHAFF)drawChaff(p.x,yy,F.cell,scale,alpha); else drawPod(p.x,yy,F.cell,v-1, mini?null:gazeFor(f,r,c),scale,alpha);
+    if(sq>0)ctx.restore();
+    /* splat FX over a popping cell: colored pops tint the neutral splat; chaff shatters grey */
+    if(!mini && f.pop && f.pop[r][c] && a3On()){ var pr3=Math.min(1,f.res?f.res.t/230:0), u3=(pr3-0.3)/0.7, sc3=F.cell/2;
+      if(u3>0){ var hx3=(f.pop[r][c]===2)?'#8e8a84':(PAL[v-1]?PAL[v-1].bs:'#ffffff'), wsp=A3.j.fx.splat[(r+c)%2], d3=F.cell*(0.95+0.85*u3), ink3=a3Tint(wsp,'#0c0a06'), col3=a3Tint(wsp,hx3);
+        ctx.globalAlpha=Math.max(0,1-u3*0.55); try{ if(ink3)ctx.drawImage(ink3,p.x+sc3-d3*0.56,yy+sc3-d3*0.56,d3*1.12,d3*1.12); if(col3)ctx.drawImage(col3,p.x+sc3-d3/2,yy+sc3-d3/2,d3,d3); }catch(e){} ctx.globalAlpha=1; } }
+    else if(!mini && f.pop && f.pop[r][c]){ var pr2=Math.min(1,f.res?f.res.t/230:0), fr=Math.min(4,1+((pr2*4)|0)), sc=F.cell/2;
+      if(f.pop[r][c]===2)cwFx('fx/chaff-splat-'+fr,null, p.x+sc, yy+sc, F.cell*1.7,F.cell*1.7, 0.9*(1-pr2*0.35));
+      else cwFx('fx/pop-splat-'+fr, PAL[v-1]?PAL[v-1].bs:'#ffffff', p.x+sc, yy+sc, F.cell*1.7,F.cell*1.7, 0.95*(1-pr2*0.25)); }
+    if(off>0)ctx.restore(); }
+  /* falling piece + ghost */
+  if(f.cur && (f.state==='play')){ var cs=pieceCells(f.cur),i;
+    /* The owner, 28 July: "its hard to see what piece your even working with". The ghost
+       was two identical white rings, so it told you WHERE the pair lands but not
+       WHICH pair it is — and the top pod spawns in the hidden row (see below), so
+       for the first row of fall there was nothing to read at all. The ghost now
+       carries each pod's own colour. */
+    if(!mini && SET.guide!=='off'){ var gcs=guideCells(f), gsol=SET.guide==='solid';   /* v1.10: each pod where it ENDS (split landings), Outline or Solid */
+      if(gcs[0].r>=1&&gcs[1].r>=1){ var ga=cellPx(F,gcs[0].r,gcs[0].c), gb=cellPx(F,gcs[1].r,gcs[1].c);   /* a faint connector: one pair */
+        ctx.strokeStyle='rgba(240,233,216,0.28)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ga.x+F.cell/2,ga.y+F.cell/2); ctx.lineTo(gb.x+F.cell/2,gb.y+F.cell/2); ctx.stroke(); }
+      for(i=0;i<2;i++){ if(gcs[i].r<1)continue; var gp=cellPx(F,gcs[i].r,gcs[i].c);
+        var gpal=PAL[gcs[i].col-1];
+        if(gsol){ drawPod(gp.x,gp.y,F.cell,gcs[i].col-1,null,0.9,0.42); }
+        else if(a3On()){ ctx.beginPath(); ctx.arc(gp.x+F.cell/2,gp.y+F.cell/2,F.cell*0.4,0,6.2832);   /* v1.14: a chalk ring with an ink edge and the piece's own shape faint inside */
+          ctx.globalAlpha=0.3; ctx.fillStyle='#0c0a06'; ctx.fill(); ctx.globalAlpha=0.8; ctx.lineWidth=6.5; ctx.strokeStyle='#0c0a06'; ctx.stroke();
+          ctx.globalAlpha=1; ctx.lineWidth=3; ctx.strokeStyle='#fff8e6'; ctx.setLineDash([7,5]); ctx.stroke(); ctx.setLineDash([]);
+          drawPod(gp.x,gp.y,F.cell,gcs[i].col-1,null,0.74,0.5); }
+        else { ctx.strokeStyle=gpal?gpal.bs:'rgba(255,255,255,0.28)'; ctx.globalAlpha=0.55; ctx.lineWidth=2.5;
+          ctx.beginPath(); ctx.arc(gp.x+F.cell/2,gp.y+F.cell/2,F.cell*0.42,0,6.2832); ctx.stroke();
+          ctx.globalAlpha=0.16; ctx.fillStyle=gpal?gpal.bs:'#fff'; ctx.fill(); ctx.globalAlpha=1; }
+        if(gcs[i].pivot){ ctx.fillStyle='rgba(240,233,216,0.5)'; ctx.beginPath(); ctx.arc(gp.x+F.cell/2,gp.y+F.cell*0.88,2.5,0,6.2832); ctx.fill(); } } }   /* the pivot's dot */
+    drawPair(f,F,mini); }
   /* pending Chaff warning row above the board */
   /* v1.8: the incoming row sat on the painted frame's top band and speaker; the player's moves into the header right of
      the score (x 206 to 375), the rival's beside its RIVAL label (x 440 to 540). Part 2b redraws it as a number */
@@ -1478,44 +1834,173 @@ function drawField(f,F,mini){ if(!f)return; var r,c;
      375), the rival's beside RIVAL (x 440 to 535). At most 30 land per turn; the rest stays queued. */
   /* v1.11: a falling triangle (it comes down on you), the number, then the rocks, all sized in real px. The player's sits
      after the header's widest label; the rival's on line 2 of its plate */
-  var fs=mini?(HUD.rl||lab(10)):lab(18), bx=mini?388:Math.max(206, 66+HUD.w+16), base=mini?(HUD.ry2||(280+Math.round(lab(10)*2.2))):82, pw=f.pending;   /* the rival's: line 2 of its plate */
-  if(pw>0){ var tw=Math.round(fs*0.6); ctx.fillStyle='#e0685f'; ctx.beginPath(); ctx.moveTo(bx,base-fs*0.62); ctx.lineTo(bx+tw,base-fs*0.62); ctx.lineTo(bx+tw/2,base); ctx.closePath(); ctx.fill();
-    ctx.font='800 '+fs+'px system-ui'; ctx.textAlign='left'; ctx.fillText(''+pw, bx+tw+4, base); var nx=bx+tw+4+ctx.measureText(''+pw).width+5;
-    var big=Math.floor(pw/COLS), sm=pw%COLS, bw=Math.round(fs*(mini?0.7:0.85)), sw2=Math.round(bw*0.62), lim=mini?532:375;
+  var fs=mini?(HUD.rl||lab(10)):lab(a3On()?(LAND?15:27):18), bx=mini?388:Math.max(206, (HUD.hx||66)+HUD.w+16), base=mini?(HUD.ry2||(280+Math.round(lab(10)*2.2))):82, pw=f.pending;   /* the rival's: line 2 of its plate */
+  if(pw>0){ var tw=Math.round(fs*0.6); ctx.fillStyle=a3On()?'#ff6a5c':'#e0685f'; ctx.beginPath(); ctx.moveTo(bx,base-fs*0.62); ctx.lineTo(bx+tw,base-fs*0.62); ctx.lineTo(bx+tw/2,base); ctx.closePath(); if(a3On()){ ctx.lineWidth=4; ctx.lineJoin='round'; ctx.strokeStyle='#0c0a06'; ctx.stroke(); } ctx.fill();
+    ctx.font='800 '+fs+'px '+FB; ctx.textAlign='left'; if(a3On())ctx.strokeText(''+pw, bx+tw+4, base); ctx.fillText(''+pw, bx+tw+4, base); var nx=bx+tw+4+ctx.measureText(''+pw).width+5;
+    var big=Math.floor(pw/COLS), sm=pw%COLS, bw=Math.round(fs*(mini?0.7:0.85)), sw2=Math.round(bw*0.62), lim=mini?HUD.qLim:(a3On()?(LAND?284:306):375);   /* sideways the labels are larger: the queue stops short of NEXT */
     for(i=0;i<big&&nx+bw<=lim;i++){ drawChaff(nx, base-bw, bw, 1, 0.95); nx+=bw+1; }
     for(i=0;i<sm&&nx+sw2<=lim;i++){ drawChaff(nx, base-sw2, sw2, 1, 0.9); nx+=sw2+1; } }
+  if(pw>0&&!mini&&!(f.cancelT>0)&&a3On()&&(ctx.font='700 '+lab(LAND?11:20)+'px '+FM,!LAND||bx+ctx.measureText('Chaff').width<304)){ var lfs=lab(LAND?11:20), lY=base-Math.round(fs*0.78)-5; ctx.lineWidth=4; ctx.lineJoin='round'; ctx.strokeStyle='#0c0a06'; ctx.strokeText('Chaff',bx,lY); ctx.fillStyle='#ffb0a6'; ctx.fillText('Chaff',bx,lY); }   /* says what the number counts */
   if(f.cancelT>0&&!mini){ var cTxt=f.cancelN+' cancelled', cfs=lab(18), cY=base-fs-6, cX=bx;   /* the line above the queue, left of the rival card (x 376) */
     if(cY-0.78*cfs<HUD.wmY+0.2*HUD.wmS+2)cX=Math.max(cX, HUD.wmR+12);   /* at the wordmark's height it starts after LOCK */
-    ctx.font='800 '+cfs+'px system-ui'; while(ctx.measureText(cTxt).width>376-cX&&cfs>Math.ceil(12/STAGE_S)){ cfs--; ctx.font='800 '+cfs+'px system-ui'; }
-    ctx.globalAlpha=Math.min(1,f.cancelT/300); ctx.fillStyle='#7ec850'; ctx.textAlign='left'; ctx.fillText(cTxt, cX, cY, 376-cX); ctx.globalAlpha=1; }   /* never under 12 CSS px; narrowed past that */
+    ctx.font='800 '+cfs+'px '+FB; while(ctx.measureText(cTxt).width>(a3On()?306:376)-cX&&cfs>Math.ceil(12/STAGE_S)){ cfs--; ctx.font='800 '+cfs+'px '+FB; }
+    ctx.globalAlpha=Math.min(1,f.cancelT/300); ctx.fillStyle='#7ec850'; ctx.textAlign='left'; ctx.fillText(cTxt, cX, cY, (a3On()?306:376)-cX); ctx.globalAlpha=1; }   /* never under 12 CSS px; narrowed past that */
   /* danger flash */
   var dz=f.flashDanger>0||((CALM||f.remote)&&dangerNow(f));   /* a remote rival is never ticked here: its grid says it, at any motion setting */
   if(dz){ ctx.globalAlpha=(CALM||!(f.flashDanger>0))?0.3:Math.min(0.4,f.flashDanger/1000);   /* v1.11: steady, not a 2.5 Hz pulse, under Reduce motion */ ctx.fillStyle='#e0433f'; ctx.fillRect(F.x,F.y,COLS*F.cell,F.cell*2); ctx.globalAlpha=1;
     dangerX(F,mini); }
 }
 
-function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame drew */ ctx.fillStyle='#12100c'; ctx.fillRect(0,0,VW,VH);
+/* =====================================================================
+   THE CHAIN MOMENT  (v1.15)
+   Your own chain of 3 or more ends in the dancer's own move: he comes forward and big, the colours you popped fly
+   into the move, the word lands on the beat, then he snaps back to his spot. Three chains, three moves:
+     3  DEF   the leap: jumps in, hits it wide, turns on his heel and hits it again     1.2 s
+     4  DOPE  the floor: dives onto his hand, spins twice, freezes with his arms folded  1.6 s
+     5  ILL   the flip: slides in low, backflips, lands with the can up                  2.0 s
+   DRAWN ONLY. It reads the match and never writes to it: the next pair falls under your thumbs all the while and is
+   drawn on top. Any tap or key ends it. Reduced motion gets one still. Upright it is drawn on the stage; sideways on
+   its own sheet over the wall beside the stage, where the big dancer stands.
+   ===================================================================== */
+var MV={ wide:{w:952,h:936,fx:476,fy:937,mx:476,my:540,k:1}, floor:{w:878,h:715,fx:439,fy:712,mx:450,my:390,k:1}, low:{w:738,h:904,fx:370,fy:904,mx:390,my:480,k:1},
+  fold:{w:516,h:947,fx:259,fy:946,mx:262,my:500,k:1.04}, win:{w:891,h:890,fx:431,fy:886,mx:370,my:520,k:1.24} };   /* size, the foot he stands on, the middle he turns about */
+var MO_T={ 3:[0.30,1.00,1.20], 4:[0.84,1.36,1.60], 5:[0.95,1.76,2.00] };   /* the word lands, he leaves, it is over */
+var MO={ on:false, n:0, m:3, t0:0, cut:-1, hit:0, sh:0, key:'', got:[], cells:[], cols:[], im:{}, cv:null, c2:null };
+function moLoad(){ var k; for(k in MV)if(MV.hasOwnProperty(k)&&!MO.im[k]){ MO.im[k]=new Image(); MO.im[k].src='art/pnl4/move/'+k+'.webp?v='+CW_A3_V; if(MO.im[k].decode)MO.im[k].decode()['catch'](function(){}); } }
+function moOk(){ var k; for(k in MV)if(MV.hasOwnProperty(k)&&!_cwReady(MO.im[k]))return false; return true; }
+function moTake(q,hex){ if(MO.got.length<60)MO.got.push({x:q.x,y:q.y,hex:hex}); }
+function moGo(n){ var got=MO.got, i, tally={}, k; MO.got=[]; if(n<3||MATCH.phase!=='fight'||!a3On()||!moOk())return;
+  MO.cells=[]; var step=Math.max(1,got.length/22); for(i=0;i<got.length;i+=step)MO.cells.push(got[i|0]);
+  for(i=0;i<got.length;i++)tally[got[i].hex]=(tally[got[i].hex]||0)+1; MO.cols=[]; for(k in tally)if(tally.hasOwnProperty(k))MO.cols.push(k);
+  MO.cols.sort(function(a,b){ return tally[b]-tally[a]; }); if(!MO.cols.length)MO.cols.push('#ff2fb9'); if(MO.cols.length<2)MO.cols.push(MO.cols[0]==='#ffd21a'?'#ff2fb9':'#ffd21a');
+  MO.on=true; MO.n=n; MO.m=Math.min(5,n); MO.t0=CW_T; MO.cut=-1; MO.hit=0; MO.key=''; MO.sh=(BRK.toBeat&&!CALM)?BRK.toBeat(MO_T[MO.m][0]):0; }
+/* the moment's own time: the way in is stretched or squeezed a little, so that the word lands on the loop's count (loop off: as it is) */
+function moT(at){ var r=at-MO.t0, L=MO_T[MO.m][0], e=L+MO.sh; return r<e?r*L/e:r-MO.sh; }
+function moEnd(){ if(!MO.on)return; MO.on=false; if(MO.cv)MO.cv.style.display='none'; var s=$('side-me'); if(s)s.style.visibility=''; ME.lockT=CW_T; sideKick(true,'lock'); }   /* back on his spot, with the lock's own little dip */
+function moCut(){ if(!MO.on||MO.cut>=0)return; if(CALM){ moEnd(); return; } MO.cut=CW_T; }
+document.addEventListener('pointerdown',moCut,true); document.addEventListener('keydown',moCut,true);
+function moCheck(){ if(!MO.on)return; var t=moT(CW_T), T=MO_T[MO.m], f=MATCH.pf, k=f&&f.cur?f.cur.c+'.'+f.cur.rot:'';
+  if(k){ if(MO.key&&k!==MO.key||f.softHold)moCut(); MO.key=k; }   /* he steers: the wall is his again at once */
+  if(!MO.on)return;
+  if(curScreen!=='s-play'||MATCH.phase!=='fight'||MATCH.paused||t<0||(CALM?t>0.9:MO.cut>=0?CW_T-MO.cut>0.15:t>T[2]))moEnd(); }
+/* ---- curves ---- */
+function moU(t,a,b){ return t<=a?0:t>=b?1:(t-a)/(b-a); }
+function moS(u){ return u*u*(3-2*u); }
+function moMix(a,b,u){ return a+(b-a)*u; }
+function moSq(d,a){ return d<0?0:a*Math.exp(-d*12)*Math.cos(d*30); }   /* a landing: down, up past it, still */
+function moDrop(s){ return s<0?0:s<0.07?1.75-0.75*(s/0.07)*(s/0.07):1-0.2*Math.exp(-(s-0.07)*10)*Math.sin((s-0.07)*21); }   /* thrown at the wall, sticks, shivers */
+function moPop(d){ return d<=0?0:d<0.09?1.18*moS(d/0.09):1+0.18*Math.exp(-(d-0.09)*13)*Math.cos((d-0.09)*24); }
+function moTone(hex,w){ var n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255, m=w<0?0:255, k=Math.abs(w); return 'rgb('+Math.round(r+(m-r)*k)+','+Math.round(g+(m-g)*k)+','+Math.round(b+(m-b)*k)+')'; }
+/* ---- where he is at time t: frame, foot (or middle), size, turn, stretch ---- */
+function moFig(n,t,P){ var S=1.2*P.u, up=(P.side?96:170)*P.u, F={k:'wide',x:P.cx,y:P.fy,s:S,r:0,sx:1,sy:1,m:false}, u, e, q=0;
+  if(t<0.07){ u=t/0.07; F.k='low'; F.x=P.hx; F.y=P.hy; F.s=P.hs; F.sy=1-0.22*u; F.sx=1+0.14*u; return F; }   /* the wind up, on his spot */
+  if(n===3){
+    if(t<0.30){ u=moU(t,0.07,0.30); e=moS(u); F.x=moMix(P.hx,P.cx,e); F.y=moMix(P.hy,P.fy,e)-up*4*u*(1-u); F.s=moMix(P.hs,S,u*u); F.r=-0.3*Math.sin(Math.PI*u); F.sy=1+0.16*Math.sin(Math.PI*u); F.sx=1-0.1*Math.sin(Math.PI*u); return F; }
+    if(t<0.50)q=moSq(t-0.30,0.24);
+    else if(t<0.575)q=0.16*moS(moU(t,0.50,0.575));
+    else if(t<0.70){ u=moU(t,0.575,0.70); F.y-=up*0.42*4*u*(1-u); F.sx=Math.cos(Math.PI*u); F.sy=1.08; return F; }
+    else { q=moSq(t-0.70,0.2); F.sx=-1; }
+  } else if(n===4){
+    if(t<0.27){ u=moU(t,0.07,0.27); e=moS(u); F.k='floor'; F.x=moMix(P.hx,P.cx,e); F.y=moMix(P.hy,P.fy,e)-up*1.1*4*u*(1-u); F.s=moMix(P.hs,S,u*u); F.r=0.75*(1-u)-0.3*Math.sin(Math.PI*u); F.sx=-1; return F; }
+    if(t<0.34){ F.k='floor'; q=moSq(t-0.27,0.26); F.sx=-1; }
+    else if(t<0.84){ u=moU(t,0.34,0.84); F.k='floor'; F.m=true; F.sx=-1; F.y=P.fy-moMix(145,250,moS(Math.min(1,u*3)))*P.u; F.r=-4*Math.PI*u; F.s=S*(1+0.06*Math.sin(Math.PI*u)); return F; }
+    else { F.k='fold'; q=moSq(t-0.84,0.26); u=moU(t,1.09,1.20); q+=0.09*Math.sin(Math.PI*u); }
+  } else {
+    if(t<0.28){ u=moU(t,0.07,0.28); e=1-(1-u)*(1-u); F.k='low'; F.x=moMix(P.hx,P.cx,e); F.y=moMix(P.hy,P.fy,e); F.s=moMix(P.hs,S,e); F.r=0.24*Math.sin(Math.PI*Math.min(1,u*1.2)); F.sx=1.06; return F; }
+    if(t<0.42){ F.k='low'; q=0.27*moS(moU(t,0.28,0.36)); }
+    else if(t<0.95){ u=moU(t,0.42,0.95); F.k=u<0.14?'low':u<0.74?'floor':'win'; F.m=true; F.y=P.fy-(232+(u<0.14?-40*(1-u/0.14):0))*P.u-up*1.25*4*u*(1-u)*(1-0.15*u); F.r=2*Math.PI*(1-moS(u)*0.35-u*0.65)*-1; F.s=S*(1+0.1*Math.sin(Math.PI*u)); F.sy=u<0.14?1.14:1; F.sx=F.k==='win'?1:u<0.14?0.9:1; return F; }
+    else { F.k='win'; q=moSq(t-0.95,0.26); q-=0.07*Math.sin(Math.PI*moU(t,1.22,1.36)); q-=0.07*Math.sin(Math.PI*moU(t,1.495,1.635)); }
+  }
+  F.sy*=1-q; F.sx*=1+q*0.6; return F; }
+/* he goes home from wherever he is: a dip, then off like a shot */
+function moHome(F0,v,P){ var F={k:F0.k,x:F0.x,y:F0.m?P.fy:F0.y,s:F0.s,r:0,sx:F0.sx<0?-1:1,sy:1,m:false}, u, e; if(v<0.3){ u=v/0.3; F.sy=1-0.16*u; F.sx*=1+0.1*u; return F; }
+  u=(v-0.3)/0.7; e=u*u; F.k='low'; F.x=moMix(F0.x,P.hx,e); F.y=moMix(F.y,P.hy,e)-60*P.u*4*u*(1-u); F.s=moMix(F0.s,P.hs,e); F.r=0.26*Math.sin(Math.PI*u); F.sx=1+0.22*Math.sin(Math.PI*u); F.sy=1-0.14*Math.sin(Math.PI*u); return F; }
+function moMan(F){ var M=MV[F.k], im=MO.im[F.k], k=F.s*M.k/2.25; ctx.save(); ctx.translate(F.x,F.y); if(F.r)ctx.rotate(F.r); ctx.scale(k*F.sx,k*F.sy); try{ ctx.drawImage(im,-(F.m?M.mx:M.fx),-(F.m?M.my:M.fy),M.w,M.h); }catch(e){} ctx.restore(); }
+/* ---- the paint: a thrown drop with its point behind it, a ribbon round the move, the burst he stands on ---- */
+function moBlob(x,y,a,r,len,hex){ ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-len,0); ctx.quadraticCurveTo(-r*0.9,-r*0.5,-r*0.2,-r*0.98); ctx.arc(0,0,r,-1.77,1.77); ctx.quadraticCurveTo(-r*0.9,r*0.5,-len,0); ctx.closePath();
+  ctx.lineJoin='round'; ctx.lineWidth=Math.max(3,r*0.42); ctx.strokeStyle='#0c0a06'; ctx.stroke(); ctx.fillStyle=hex; ctx.fill(); ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(r*0.25,-r*0.38,r*0.3,r*0.15,0.3,0,6.2832); ctx.fill(); ctx.restore(); }
+function moRib(x,y,rx,ry,tilt,a0,a1,w,hex,half){ var i, N=26, a, z, c, s, u; ctx.save(); ctx.translate(x,y); ctx.rotate(tilt);
+  if(half){ ctx.beginPath(); ctx.rect(-rx*2,half>0?0:-ry*2-w*2,rx*4,ry*2+w*2); ctx.clip(); }
+  ctx.beginPath(); for(i=0;i<=N;i++){ u=i/N; a=a0+(a1-a0)*u; z=w*0.5*Math.pow(u,0.8)*Math.min(1,(1-u)*9); c=Math.cos(a); s=Math.sin(a); if(i)ctx.lineTo(c*(rx+z),s*(ry+z)); else ctx.moveTo(c*(rx+z),s*(ry+z)); }
+  for(i=N;i>=0;i--){ u=i/N; a=a0+(a1-a0)*u; z=w*0.5*Math.pow(u,0.8)*Math.min(1,(1-u)*9); ctx.lineTo(Math.cos(a)*(rx-z),Math.sin(a)*(ry-z)); } ctx.closePath();
+  ctx.lineJoin='round'; ctx.lineWidth=9; ctx.strokeStyle='#0c0a06'; ctx.stroke(); ctx.fillStyle=hex; ctx.fill(); ctx.restore(); }
+function moStar(x,y,R,pts,rot,dip,hex,lw){ var i, a, r; ctx.beginPath(); for(i=0;i<pts*2;i++){ a=rot+i*Math.PI/pts; r=(i%2)?R*dip*(1+0.06*Math.sin(i*2.3)):R*(1+0.13*Math.sin(i*4.7+1)); if(i)ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); else ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } ctx.closePath();
+  ctx.lineJoin='miter'; ctx.miterLimit=3; ctx.lineWidth=lw*2; ctx.strokeStyle='#0c0a06'; ctx.stroke(); ctx.fillStyle=hex; ctx.fill(); }
+/* ---- the word, a sticker slapped on, and how many links on a scrap of paper ---- */
+var MO_WORD={ 3:['DEF','#ffd21a',156], 4:['DOPE','#c24bff',168], 5:['ILL','#ff2fb9',212] };
+function moWord(d,P,z){ var W=MO_WORD[MO.m], s=CALM?1:moDrop(d), fs=W[2]*P.u, w, g, tw, th=fs*0.40, s2=CALM?1:moDrop(d-0.10); if(s<=0||z<=0.24)return;   /* on its way out it is gone before it is a crumb */
+  ctx.save(); ctx.translate(P.wx,P.wy); ctx.rotate(-0.09); ctx.scale(s*z,s*z); ctx.textAlign='left'; ctx.lineJoin='round'; ctx.font='italic 800 '+Math.round(fs)+'px '+FB;
+  var i, X=[]; w=0; for(i=0;i<W[0].length;i++){ X.push(w); w+=ctx.measureText(W[0].charAt(i)).width+fs*0.075; } w-=fs*0.075;
+  function pass(lw,hex,dx,dy){ ctx.lineWidth=lw; ctx.strokeStyle=hex; for(i=0;i<X.length;i++)ctx.strokeText(W[0].charAt(i),X[i]-w/2+dx,dy); }   /* set letter by letter: a little air, so ILL reads as three */
+  pass(fs*0.26,'#0c0a06',fs*0.045,fs*0.065); pass(fs*0.26,'#0c0a06',0,0); pass(fs*0.15,'#f4ecd8',0,0); pass(fs*0.055,'#0c0a06',0,0);
+  g=ctx.createLinearGradient(0,-fs*0.72,0,0); g.addColorStop(0,moTone(W[1],0.5)); g.addColorStop(0.44,moTone(W[1],0.5)); g.addColorStop(0.45,W[1]); g.addColorStop(1,W[1]); ctx.fillStyle=g; for(i=0;i<X.length;i++)ctx.fillText(W[0].charAt(i),X[i]-w/2,0); ctx.textAlign='center';
+  if(s2>0){ ctx.translate(w*0.5-fs*0.04,fs*0.27); ctx.rotate(0.15);   /* hung under the last letter, never over it */  ctx.scale(s2,s2); ctx.font='800 '+Math.round(fs*0.42)+'px '+FB; tw=ctx.measureText('x'+MO.n).width+fs*0.2; ctx.fillStyle='#0c0a06'; ctx.fillRect(-tw/2-fs*0.03+fs*0.03,-th*0.5-fs*0.03+fs*0.045,tw+fs*0.06,th+fs*0.06); ctx.fillStyle='#0c0a06'; ctx.fillRect(-tw/2-fs*0.03,-th*0.5-fs*0.03,tw+fs*0.06,th+fs*0.06); ctx.fillStyle='#f4ecd8'; ctx.fillRect(-tw/2,-th*0.5,tw,th); ctx.fillStyle='#0c0a06'; ctx.fillText('x'+MO.n,0,th*0.34); }
+  ctx.restore(); }
+/* ---- one frame of it ---- */
+function moPaint(P){ var n=MO.m, T=MO_T[n], t=CALM?T[1]-0.02:moT(CW_T), L=T[0], c1=MO.cols[0], c2=MO.cols[1], c3=MO.cols[2]||'#f4ecd8', out=0, F, i, u, o, d, a, x, y, x2, y2, z=1, S=P.u, mid=P.fy-235*S, R=[0,0,0,252,282,330][n]*S, sp, A, e;
+  if(!CALM&&MO.cut>=0){ out=Math.min(1,(CW_T-MO.cut)/0.15); t=moT(MO.cut); F=moFig(n,t,P); } else if(!CALM&&t>T[1]){ out=moU(t,T[1],T[2]); F=moFig(n,T[1],P); } else F=moFig(n,t,P);
+  if(out>0){ z=out<0.25?1+0.08*Math.sin(Math.PI*out/0.25):Math.max(0,1-moS((out-0.25)/0.6)); if(CW_T-MO.t0<0.07){ F.x=P.hx; F.y=P.hy; F.s=P.hs; } F=moHome(F,out,P); }
+  d=t-L; if(!CALM&&!MO.hit&&d>=0&&!out){ MO.hit=1; SFX.moment(MO.n); hap(18); shake([0,0,0,5,6.5,10][n],n===5?340:240); }
+  /* the burst he lands on, in the two colours he popped most */
+  e=(CALM?1:moPop(d+0.045))*z; if(e>0.16){ a=0.12*d; ctx.save(); if(P.side){ ctx.beginPath(); ctx.rect(0,0,P.side,2000); ctx.clip(); }   /* sideways it bursts out from behind his wall, never over it */
+    if(n===5){ ctx.save(); ctx.translate(P.cx,mid); ctx.rotate(0.35*d); for(i=0;i<12;i++){ ctx.rotate(Math.PI/6); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(620*S*e,-62*S*e); ctx.lineTo(620*S*e,62*S*e); ctx.closePath(); ctx.fillStyle=(i%2)?c3:'#241642'; ctx.fill(); ctx.lineWidth=5; ctx.strokeStyle='#0c0a06'; ctx.stroke(); } ctx.restore(); }
+    moStar(P.cx,mid,R*e,13+n,a,0.7,c1,6*S+2); moStar(P.cx,mid,R*0.74*e,11+n,-a*1.4,0.72,c2,3*S+1.5); ctx.restore(); }
+  /* and burst out again when he hits it */
+  d=t-L; if(!CALM&&d>0&&d<0.62&&!out)for(i=0;i<14+n*3;i++){ a=i*2.399+0.4; sp=(560+((i*37)%5)*120)*S; e=d*(1-d*0.55); x=P.cx+Math.cos(a)*(R*0.5+sp*e); y=mid+Math.sin(a)*(R*0.5+sp*e)+520*S*d*d; x2=Math.cos(a)*sp*(1-1.1*d); y2=Math.sin(a)*sp*(1-1.1*d)+1040*S*d; u=1-moU(d,0.34,0.62); if(u>0.03)moBlob(x,y,Math.atan2(y2,x2),(8+(i%4)*4)*S*u,(18+Math.sqrt(x2*x2+y2*y2)*0.05)*u,MO.cols[i%MO.cols.length]); }
+  /* the colours fly in: each popped tile's paint, on a curve, into his hands */
+  if(!CALM&&!out){ for(i=0;i<MO.cells.length;i++){ o=MO.cells[i]; sp=n===4?0.12+0.017*i:n===5?0.16+0.021*i:0.02+0.004*i; u=moU(t,sp,sp+(n===3?0.24:0.34)); if(t<sp){ e=moU(t,sp-0.07,sp); if(e>0)moBlob(P.X(o.x),P.Y(o.y),-1.57,12*S*e,24*S*e,o.hex); continue; } if(u>=1)continue;
+      e=u*u; A=moFlight(o,e,i,P,mid); x=A[0]; y=A[1]; A=moFlight(o,Math.min(1,e+0.03),i,P,mid); x2=A[0]; y2=A[1]; moBlob(x,y,Math.atan2(y2-y,x2-x),(12+(i%3)*4)*S,(24+74*u)*S,o.hex); } }
+  if(!CALM&&!out&&n===4&&t>0.30&&t<0.92){ u=moU(t,0.30,0.90); a=-u*13; e=Math.min(1,u*5)*(1-moU(t,0.84,0.92)); for(i=0;i<3;i++)moRib(P.cx,mid+10*S,(205+i*24)*S,(74+i*16)*S,-0.12,a+i*2.1+2.5,a+i*2.1,30*S*e,MO.cols[i%MO.cols.length],-1); }
+  if(!CALM&&!out&&n===5&&t>0.44&&t<1.06){ u=moU(t,0.42,0.95); a=F.r-1.57; for(i=0;i<3;i++){ e=(1-moU(t,0.93,1.06)); if(e>0)moRib(P.cx,(t<0.95?F.y:mid),(176+i*32)*S,(176+i*32)*S,0,a-(2.3-0.4*i)*Math.min(1,u*2.4)-i*0.35,a-i*0.35,32*S*e,MO.cols[i%MO.cols.length],0); } }
+  if(!CALM&&!out&&t>0.08&&t<0.34){ e=1-moU(t,0.26,0.34); moTrail(moFig(n,Math.max(0.07,Math.min(t,0.27)-0.09),P),F,P,e); }
+  if(out>0.3&&out<1)moTrail(moHome(moFig(n,MO.cut>=0?t:T[1],P),Math.max(0.3,out-0.34),P),F,P,1);
+  moMan(F);
+  if(!CALM&&!out&&n===4&&t>0.30&&t<0.92){ u=moU(t,0.30,0.90); a=-u*13; e=Math.min(1,u*5)*(1-moU(t,0.84,0.92)); for(i=0;i<3;i++)moRib(P.cx,mid+10*S,(205+i*24)*S,(74+i*16)*S,-0.12,a+i*2.1+2.5,a+i*2.1,30*S*e,MO.cols[i%MO.cols.length],1); }
+  if(!CALM&&!out&&n===3){ d=t-0.70; if(d>-0.1&&d<0.2){ e=1-moU(d,0.06,0.2); u=moU(d,-0.1,0.06); for(i=0;i<2;i++)moRib(P.cx,mid-20*S,(222+i*26)*S,(62+i*14)*S,0.1,3.4-0.2*i,3.4-0.2*i-3.6*u,30*S*e,MO.cols[i%MO.cols.length],1); } }
+  moWord(t-L+0.05,P,z); }
+/* a popped tile's way in: up and round, then into the middle of the move */
+function moFlight(o,e,i,P,mid){ var x0=P.X(o.x), y0=P.Y(o.y), a=(i%2?1:-1), x1=P.cx+a*(250+(i%3)*30)*P.u, y1=mid-(60+(i%4)*70)*P.u, v=1-e; return [v*v*x0+2*v*e*x1+e*e*P.cx, v*v*y0+2*v*e*y1+e*e*mid]; }
+function moTrail(A,B,P,e){ var i, h=[90,190,300,390]; for(i=0;i<4;i++)moStreak(A.x,A.y-h[i]*A.s*0.9,B.x,B.y-h[i]*B.s*0.9,(15-i%2*5)*P.u*e,MO.cols[i%MO.cols.length]); }
+function moStreak(x0,y0,x1,y1,w,hex){ var a=Math.atan2(y1-y0,x1-x0), l=Math.sqrt((x1-x0)*(x1-x0)+(y1-y0)*(y1-y0)); if(w<1||l<20)return; ctx.save(); ctx.translate(x0,y0); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(l*0.6,-w,l,-w*0.8); ctx.lineTo(l,w*0.8); ctx.quadraticCurveTo(l*0.6,w,0,0); ctx.closePath(); ctx.lineJoin='round'; ctx.lineWidth=7; ctx.strokeStyle='#0c0a06'; ctx.stroke(); ctx.fillStyle=hex; ctx.fill(); ctx.restore(); }
+function moDraw(){ if(!MO.on)return; var B=(A2.j&&A2.j.box&&A2.j.box.keeper)||[106,60,406,470], P;
+  if(!LAND){ if(MO.cv)MO.cv.style.display='none'; P={u:1,cx:264,fy:806,hx:460,hy:836,hs:Math.min(150/(B[2]-B[0]),250/(B[3]-B[1])),wx:248,wy:764,X:function(x){return x;},Y:function(y){return y;}}; ctx.save(); moPaint(P); ctx.restore(); ctx.textAlign='left'; moPair(); return; }
+  var s=$('side-me'), q=s&&s.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight, dp=Math.min(2,window.devicePixelRatio||1), was=ctx, r=cv.getBoundingClientRect(), sc=r.width/VW, top=$('c-left').getBoundingClientRect().top;
+  if(!q||!q.width){ return; } if(!MO.cv){ MO.cv=document.createElement('canvas'); MO.cv.id='mo-side'; MO.cv.setAttribute('aria-hidden','true'); s.parentNode.insertBefore(MO.cv,$('side-rival').nextSibling); MO.c2=MO.cv.getContext('2d'); }
+  if(MO.cv.width!==Math.round(W*dp)||MO.cv.height!==Math.round(H*dp)){ MO.cv.width=Math.round(W*dp); MO.cv.height=Math.round(H*dp); } MO.cv.style.display='block'; s.style.visibility='hidden';
+  var u=Math.max(0.44,Math.min(0.9,(top-14)/515)), fy=top-14; P={side:r.left,u:u,cx:Math.max(q.left+q.width/2,Math.min(W*0.27,230*u+20)),fy:fy,hx:q.left+q.width/2,hy:q.bottom,hs:q.height/440,wx:0,wy:fy-[0,0,0,68,72,92][MO.m]*u,X:function(x){return r.left+x*sc;},Y:function(y){return r.top+y*sc;}}; P.wx=P.cx-14*u;
+  try{ ctx=MO.c2; ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,MO.cv.width,MO.cv.height); ctx.setTransform(dp,0,0,dp,0,0); ctx.save(); moPaint(P); ctx.restore(); ctx.textAlign='left'; ctx.setTransform(dp*sc,0,0,dp*sc,dp*r.left,dp*r.top); moPair(); } finally { ctx=was; } }
+function moPair(){ var f=MATCH.pf; if(f&&f.cur&&f.state==='play')drawPair(f,PF,false); }   /* the pair in your hands stays the clearest thing on the wall */
+function render(){ HUD.dangerX=0; moCheck(); if(LAND&&curScreen==='s-play')sideSet(); ctx.setTransform(CW_K,0,0,CW_K,0,0); ctx.clearRect(0,0,VW,VH);   /* what THIS frame drew */ ctx.fillStyle='#12100c'; ctx.fillRect(0,0,VW,VH);
   if(curScreen!=='s-play'){ return; }
   /* battle-alley backdrop under both boards (procedural flat fill is the fallback);
      drawn before the shake transform so the alley holds still while the boards shake */
-  cwCover(cwBg('battle-alley'),0,0,VW,VH);
+  if(a3On()){ try{ ctx.drawImage(A3.im[A3.j.place.up],0,0,VW,VH); }catch(e){} } else cwCover(cwBg('battle-alley'),0,0,VW,VH);   /* v1.14: the wall, baked once */
   var shx=0,shy=0; if(SHAKE.t>0){ var shk=SHAKE.amp*(SHAKE.t/SHAKE.dur); shx=(Math.random()*2-1)*shk; shy=(Math.random()*2-1)*shk; }
   ctx.save(); ctx.translate(shx,shy);
   /* v1.11: the header column: the wordmark, YOUR PLOT under it, the score on the frame's top (y 84) at its full size. When the
      three outgrow the band (Larger text, a small phone) the labels give way first, down to 12 CSS px, and climb; the score
      is never smaller than its label */
+  var HX=LAND?Math.max(120,Math.round(18+51/STAGE_S)):66; HUD.hx=HX;   /* v1.14: sideways the back button is drawn at its full 48 px, so the header starts after it */
   var hFlo=Math.ceil(12/STAGE_S), wmS=lab(15), ypS=lab(11), scS=Math.max(26,lab(16)+4), wmY=34, ypY=Math.round(34+0.2*wmS+0.78*ypS+2);
   if(ypY+0.2*ypS+2+0.78*scS>84){ for(;;){ ypY=Math.round(84-0.78*scS-2-0.2*ypS); wmY=Math.min(34,Math.round(ypY-0.78*ypS-2-0.2*wmS));
       if(wmY-0.78*wmS>=2)break; if(ypS>hFlo)ypS--; else if(wmS>hFlo)wmS--; else if(scS>Math.max(hFlo,ypS))scS--; else break; } }
+  /* v1.14: the score, the Chaff on its way and NEXT hang on a dark tarp tied to the fence, so the lit windows never sit behind a number */
+  if(a3On()){ var tx0=LAND?HX-12:58, tx1=367; ctx.beginPath(); var ty=LAND?3:11; ctx.moveTo(tx0,ty); ctx.quadraticCurveTo((tx0+tx1)/2,ty+5,tx1,ty-1); ctx.lineTo(tx1-2,91); ctx.lineTo(tx0+2,92); ctx.closePath();
+    ctx.fillStyle='rgba(24,13,48,0.9)'; ctx.fill(); ctx.lineWidth=3; ctx.lineJoin='round'; ctx.strokeStyle='#0c0a06'; ctx.stroke();
+    ctx.lineWidth=1.5; ctx.strokeStyle='rgba(205,189,234,0.28)'; ctx.beginPath(); ctx.moveTo(tx0+4,ty+4); ctx.quadraticCurveTo((tx0+tx1)/2,ty+9,tx1-4,ty+3); ctx.stroke(); }
   /* header band: two-tone neon wordmark */
-  ctx.font='italic 800 '+wmS+'px system-ui'; ctx.textAlign='left'; var lockX=66+ctx.measureText('POP N ').width;   /* v1.11: LOCK follows POP N at any size */
-  ctx.lineWidth=3; ctx.strokeStyle='#0c0a06'; ctx.strokeText('POP N', 66, wmY); ctx.strokeText('LOCK', lockX, wmY);
-  ctx.fillStyle='#ff2fb9'; ctx.fillText('POP N', 66, wmY); ctx.fillStyle='#2ff0e0'; ctx.fillText('LOCK', lockX, wmY);
+  if(LAND)ctx.globalAlpha=0; ctx.font='italic 800 '+wmS+'px '+FB; ctx.textAlign='left'; var lockX=HX+ctx.measureText('POP N ').width;   /* v1.11: LOCK follows POP N at any size */
+  ctx.lineWidth=4; ctx.strokeStyle='#0c0a06'; ctx.strokeText('POP N', HX, wmY); ctx.strokeText('LOCK', lockX, wmY);
+  if(a3On()){ ctx.shadowColor='#ff2fb9'; ctx.shadowBlur=12; }   /* v1.14: the wordmark is the neon sign the wall is lit by */
+  ctx.fillStyle='#ff2fb9'; ctx.fillText('POP N', HX, wmY); if(a3On())ctx.shadowColor='#2ff0e0'; ctx.fillStyle='#2ff0e0'; ctx.fillText('LOCK', lockX, wmY); ctx.shadowBlur=0; ctx.shadowColor='transparent';
   HUD.wmR=lockX+ctx.measureText('LOCK').width; HUD.wmY=wmY; HUD.wmS=wmS;   /* the cancel line keeps clear of it */
-  ctx.fillStyle='#9a9078'; ctx.font='600 '+ypS+'px system-ui'; ctx.textAlign='left'; ctx.fillText('YOUR PLOT', 66, ypY); HUD.w=ctx.measureText('YOUR PLOT').width;
-  var scTxt=(MATCH.pf?MATCH.pf.score:0).toLocaleString(); ctx.fillStyle='#f0e9d8'; ctx.font='800 '+scS+'px system-ui'; ctx.fillText(scTxt, 66, 84); HUD.w=Math.max(HUD.w, ctx.measureText(scTxt).width);
+  ctx.fillStyle='#cdbdea'; ctx.font='600 '+ypS+'px '+FM; ctx.textAlign='left'; ctx.fillText('YOUR WALL', HX, ypY); HUD.w=LAND?0:ctx.measureText('YOUR WALL').width; ctx.globalAlpha=1;   /* sideways only the score is drawn, so only the score sets where the queue starts */
+  var scTxt=(MATCH.pf?MATCH.pf.score+((MATCH.pf.state==='resolve'&&MATCH.pf.res&&MATCH.pf.res.score)|0):0).toLocaleString(); ctx.font='italic 900 '+scS+'px '+FB; if(LAND&&a3On())while(scS>lab(11.5)&&ctx.measureText(scTxt).width>306-HX-lab(15)*1.9-16){ scS--; ctx.font='italic 900 '+scS+'px '+FB; }   /* sideways a long score gives the Chaff number its room */
+  ctx.lineWidth=Math.max(4,scS*0.2); ctx.lineJoin='round'; ctx.strokeStyle='#0c0a06'; ctx.strokeText(scTxt, HX, 84); ctx.fillStyle='#ffd21a'; ctx.fillText(scTxt, HX, 84); HUD.w=Math.max(HUD.w, ctx.measureText(scTxt).width);
   /* right rail: opponent card, NEXT, rival board */
+  HUD.tapeB=0;
   if(MATCH.mode==='campaign' && MATCH.stage>=0){ var st=ROSTER[MATCH.stage];
+    if(a3On()){ rivalInPlace(st); } else {
     var ox=380, oy=MATCH.powers?60:54, ow=156, oh=MATCH.powers?134:140;   /* v1.11: the card ends at y 194; with Powers on its chip keeps v1.10's corner */
     var NM=cardName(st.nm, ow), ob=NM.ob;   /* the name band: 48 px, more when the name needs it */
     ctx.fillStyle='#120f07'; rr(ox,oy,ow,oh,12); ctx.fill();
@@ -1524,17 +2009,18 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
        'lose' when you won / 'win' when you lost. Emoji is the fallback. */
     var opose=(MATCH.phase==='done'&&MATCH.result)?(MATCH.result==='win'?'lose':'win'):'idle';
     if(!(opose==='idle'&&railDraw(ox+ow/2, oy+2+(oh-ob-2)/2, ow-8, oh-ob-2))&&!cwPortrait(st.id,opose, ox+ow/2, oy+2+(oh-ob-2)/2, ow-8, oh-ob-2, 1)){
-      ctx.textAlign='center'; ctx.font='34px system-ui'; ctx.fillStyle='#fff'; ctx.fillText(st.em, ox+ow/2, oy+46); }
+      ctx.textAlign='center'; ctx.font='34px '+FM; ctx.fillStyle='#fff'; ctx.fillText(st.em, ox+ow/2, oy+46); }
     ctx.fillStyle='rgba(10,8,4,0.82)'; ctx.fillRect(ox, oy+oh-ob, ow, ob);
     ctx.restore();
     ctx.strokeStyle=st.ac; ctx.lineWidth=2; rr(ox,oy,ow,oh,12); ctx.stroke();
     /* the name: its last line on the band's foot; a line still too wide at 12 CSS px is narrowed to the card, never cut */
-    ctx.font='700 '+NM.f+'px system-ui'; ctx.textAlign='center'; ctx.fillStyle='#f0e9d8'; var nmy=oy+oh-8, nk;
+    ctx.font='700 '+NM.f+'px '+FM; ctx.textAlign='center'; ctx.fillStyle='#f0e9d8'; var nmy=oy+oh-8, nk;
     for(nk=NM.L.length-1;nk>=0;nk--){ ctx.fillText(NM.L[nk], ox+ow/2, nmy, ow-10); nmy-=NM.lh; }
-    ctx.textAlign='left';
+    ctx.textAlign='left'; }
   }
   /* next piece preview in the rail */
-  if(MATCH.pf&&MATCH.pf.next){ var nx=398, ny=196, NW=NEXTWIN, ncx=nx+NW.w/2, ncy=ny+NW.h/2; var nxl=lab(10); ctx.font='600 '+nxl+'px system-ui'; var nxw=Math.min(ctx.measureText('NEXT').width, 66);   /* v1.11: beside the window on a dark plate (the card needs the space above it) */
+  if(MATCH.pf&&MATCH.pf.next&&a3On()){ nextOnWall(); }
+  else if(MATCH.pf&&MATCH.pf.next){ var nx=398, ny=196, NW=NEXTWIN, ncx=nx+NW.w/2, ncy=ny+NW.h/2; var nxl=lab(10); ctx.font='600 '+nxl+'px '+FM; var nxw=Math.min(ctx.measureText('NEXT').width, 66);   /* v1.11: beside the window on a dark plate (the card needs the space above it) */
     ctx.fillStyle='rgba(10,8,4,0.88)'; rr(456, 236-Math.round(nxl*0.95)-3, nxw+12, Math.round(nxl*1.25)+5, 6); ctx.fill(); ctx.textAlign='left'; ctx.fillStyle='#d8cfb8'; ctx.fillText('NEXT', 462, 236, 66);
     /* v1.7: ONE rectangle (NEXTWIN) places the painted window, its fallback and the pair, all on its centre */
     var nw=A2.j?A2.j.board.next:null, nws=nw?(NW.pod*2+NW.gap+12)/nw.aperture[3]:0;   /* v1.8: the opening holds the pair with 6 px to spare */
@@ -1543,11 +2029,11 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
     else if(!cwFit('ui/next-window', ncx, ncy, NW.aw, NW.ah, 1)){ ctx.fillStyle='#161207'; rr(nx,ny,NW.w,NW.h,8); ctx.fill(); ctx.strokeStyle='#33301f'; ctx.lineWidth=1.5; rr(nx,ny,NW.w,NW.h,8); ctx.stroke(); }
     drawPod(ncx-NW.pod/2,ncy-NW.pod-NW.gap/2,NW.pod,MATCH.pf.next.c2-1,{x:0,y:0.35},1,1); drawPod(ncx-NW.pod/2,ncy+NW.gap/2,NW.pod,MATCH.pf.next.c1-1,{x:0,y:0.35},1,1); }
 
-  drawBoardFrame(PF,'you','#4c9a2e'); drawField(MATCH.pf,PF,false);
+  drawBoardFrame(PF,'you','#4c9a2e'); fxUnder(); chalkGoal(); drawField(MATCH.pf,PF,false);
   /* THE HYPE METER: a slim neon bar hugging the board's right edge */
   if(MATCH.pf && MATCH.phase!=='none'){ var hm=MATCH.pf.hype||0, ht=MATCH.pf.hypeTier||0;
     var mx=374, mw=6, mh=VISROWS*PF.cell, my=PF.y;   /* v1.8: right of the painted frame's neon line (369.6 to 373.2), on its rim */
-    ctx.fillStyle='#12100a'; ctx.fillRect(mx,my,mw,mh);
+    if(!a3On()){ ctx.fillStyle='#12100a'; ctx.fillRect(mx,my,mw,mh);
     ctx.strokeStyle='#0c0a06'; ctx.lineWidth=1.5; ctx.strokeRect(mx,my,mw,mh);
     if(hm>0){ var fh=mh*hm/100;
       var hc=HYPE_TIERS[ht][2];
@@ -1556,29 +2042,35 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
       ctx.fillRect(mx+1, my+mh-fh, mw-2, fh);
       ctx.globalAlpha=1; }
     for(var htk=1;htk<HYPE_TIERS.length;htk++){ var ty=my+mh-mh*HYPE_TIERS[htk][0]/100;
-      ctx.fillStyle='rgba(12,10,6,0.8)'; ctx.fillRect(mx,ty,mw,2); }
+      ctx.fillStyle='rgba(12,10,6,0.8)'; ctx.fillRect(mx,ty,mw,2); } }
     /* v1.11 (PNL-059): the readout in the rail's foot says it in words and in shape, never colour alone: HYPE, the tier's
        name (WACK, WARM, FRESH, DEF, DOPE, ILL) and five diamond pips filled to the tier */
-    var hpY=748, hpH=84, hl=lab(16), htc='#'+('00000'+HYPE_TIERS[ht][2].toString(16)).slice(-6), hpi;
-    ctx.fillStyle='rgba(10,8,4,0.88)'; rr(382,hpY,154,hpH,8); ctx.fill();
-    ctx.textAlign='left'; ctx.fillStyle='#9a9078'; ctx.font='600 '+hl+'px system-ui'; ctx.fillText('HYPE', 390, hpY+4+hl*0.82);
-    ctx.font='italic 800 '+(hl+4)+'px system-ui'; ctx.lineWidth=4; ctx.strokeStyle='#0c0a06'; ctx.strokeText(HYPE_TIERS[ht][1], 390, hpY+hpH-22);
-    ctx.fillStyle=(ht===0?'#9a9078':htc); ctx.fillText(HYPE_TIERS[ht][1], 390, hpY+hpH-22);
-    for(hpi=0;hpi<5;hpi++){ var px0=390+hpi*16+6, py0=hpY+hpH-10; ctx.beginPath(); ctx.moveTo(px0,py0-6); ctx.lineTo(px0+6,py0); ctx.lineTo(px0,py0+6); ctx.lineTo(px0-6,py0); ctx.closePath();
-      if(hpi<ht){ ctx.fillStyle=htc; ctx.fill(); } ctx.strokeStyle='#9a9078'; ctx.lineWidth=1.5; ctx.stroke(); }
+    if(ht>HUD.pips)HUD.hpT=CW_T;
+    if(a3On())hypeOnWall(hm,ht); else {
+    var hl=lab(16), hpY=a3On()?(MATCH.of?OF.y+VISROWS*OF.cell+16:300):748, hpC=a3On(), hpH=hpC?(2*hl+18):84,   /* v1.14: on the wall the plate is two tight rows (HYPE and the pips, then the tier), so the dancer under it stands taller */ htc='#'+('00000'+HYPE_TIERS[ht][2].toString(16)).slice(-6), hpi;
+    if(hpC)meInPlace(hpY+hpH+8);   /* v1.14: the player's own dancer, on the cardboard at the wall's foot; drawn before the plate, so a hop tucks the hat behind it and the word is never covered */
+    ctx.fillStyle='rgba(26,16,48,0.94)'; rr(382,hpY,154,hpH,6); ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle='#0c0a06'; ctx.stroke();
+    ctx.textAlign='left'; ctx.fillStyle='#cdbdea'; ctx.font='600 '+hl+'px '+FM; ctx.fillText('HYPE', 390, hpY+4+hl*0.82); var hpS=hpC?Math.max(8,Math.min(16,Math.floor((530-(398+ctx.measureText('HYPE').width))/5))):16, hpR=hpS*0.375;   /* the pips shrink to stay clear of the label on a sideways phone */
+    ctx.font='italic 800 '+(hl+4)+'px '+FB; ctx.lineWidth=4; ctx.strokeStyle='#0c0a06'; ctx.strokeText(HYPE_TIERS[ht][1], 390, hpY+hpH-(hpC?9:22));
+    ctx.fillStyle=(ht===0?'#cdbdea':htc); ctx.fillText(HYPE_TIERS[ht][1], 390, hpY+hpH-(hpC?9:22));
+    for(hpi=0;hpi<5;hpi++){ var px0=(hpC?(532-5*hpS):390)+hpi*hpS+hpR, py0=hpC?(hpY+4+hl*0.5):(hpY+hpH-10); ctx.beginPath(); ctx.moveTo(px0,py0-hpR); ctx.lineTo(px0+hpR,py0); ctx.lineTo(px0,py0+hpR); ctx.lineTo(px0-hpR,py0); ctx.closePath();
+      if(hpi<ht){ ctx.fillStyle=htc; ctx.fill(); } ctx.strokeStyle='#cdbdea'; ctx.lineWidth=1.5; ctx.stroke(); } }
     HUD.tier=HYPE_TIERS[ht][1]; HUD.pips=ht; }
   if(MATCH.of){   /* v1.11: RIVAL and the score on line 1, the incoming queue under them, on a dark plate. Where a six digit score
        cannot sit beside RIVAL at this size the score takes a line of its own, and the rival's board steps down for the room */
-    var rmin=Math.ceil(12/STAGE_S), rl0=Math.max(rmin,Math.min(lab(10),28)), rl=rl0, rsc=(MATCH.of.score).toLocaleString(), rwL, rwS, rShow=true;
-    var rFit=function(t){ ctx.font='600 '+rl+'px system-ui'; rwL=ctx.measureText('RIVAL').width; ctx.font='700 '+rl+'px system-ui'; rwS=ctx.measureText(t).width; };
+    var rmin=Math.ceil(12/STAGE_S), rl0=Math.max(rmin,Math.min(lab(a3On()&&!LAND?24:10),28)), rl=rl0, rsc=(MATCH.of.score).toLocaleString(), rwL, rwS, rShow=true;
+    var rFit=function(t){ ctx.font='600 '+rl+'px '+FM; rwL=ctx.measureText('RIVAL').width; ctx.font='700 '+rl+'px '+(a3On()?FB:FM); rwS=ctx.measureText(t).width; };
     rFit((888888).toLocaleString()); var rTall=388+rwL+8>530-rwS;   /* decided by the size, never by the live score: the board never jumps as it grows */
-    var rlh=Math.round(rl0*1.25), ry1=280+Math.round(rl0*0.95), rys=rTall?ry1+rlh:ry1, ry2=rys+rlh;
-    OF.y=Math.max(352, Math.ceil(ry2+rl0*0.2+18)); HUD.ofY=OF.y; HUD.rTall=rTall;   /* its frame's top band starts 15.5 above the well */
-    rFit(rsc); if(!rTall&&388+rwL+8>530-rwS)rShow=false;   /* beside RIVAL it is already at 12 CSS px: a seven digit score has RIVAL step aside */
+    var onW=a3On(), named=onW&&HUD.tapeB>0;   /* on the wall the tape already says who it is: the score sits under it with no plate and no second label (Versus has no tape, so RIVAL stays) */
+    if(named)rTall=388+rl0*2.7>530-rwS;
+    var rlh=Math.round(rl0*1.25), ry1=(onW?(HUD.tapeB||206)+6:280)+Math.round(rl0*0.95), rys=(rTall&&!named)?ry1+rlh:ry1, ry2=named&&!rTall?ry1:rys+rlh;
+    OF.y=Math.max(onW?0:352, Math.ceil(ry2+rl0*0.2+20)); HUD.ofY=OF.y; HUD.rTall=rTall;   /* its frame's top band starts 15.5 above the well */
+    rFit(rsc); if(named||(!rTall&&388+rwL+8>530-rwS))rShow=false; HUD.qLim=(named&&!rTall)?530-rwS-8:532;   /* beside RIVAL it is already at 12 CSS px: a seven digit score has RIVAL step aside */
     HUD.rl=rl0; HUD.ry2=ry2; HUD.rivalW=rShow?rwL:0;
-    ctx.fillStyle='rgba(10,8,4,0.88)'; rr(382,280,154,Math.max(58,OF.y-14-280),8); ctx.fill();
-    if(rShow){ ctx.textAlign='left'; ctx.fillStyle='#9a9078'; ctx.font='600 '+rl+'px system-ui'; ctx.fillText('RIVAL',388,ry1); }
-    ctx.textAlign=rTall?'left':'right'; ctx.fillStyle='#f0e9d8'; ctx.font='700 '+rl+'px system-ui'; ctx.fillText(rsc,rTall?388:530,rys,142); ctx.textAlign='left';
+    if(!onW){ ctx.fillStyle='rgba(26,16,48,0.94)'; rr(382,280,154,Math.max(58,OF.y-14-280),6); ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle='#0c0a06'; ctx.stroke(); }
+    ctx.lineJoin='round'; ctx.lineWidth=onW?4:0.01; ctx.strokeStyle='#0c0a06';
+    if(rShow){ ctx.textAlign='left'; ctx.fillStyle='#cdbdea'; ctx.font='600 '+rl+'px '+FM; if(onW)ctx.strokeText('RIVAL',388,ry1); ctx.fillText('RIVAL',388,ry1); }
+    ctx.textAlign=(rTall&&!named)?'left':'right'; ctx.fillStyle='#f0e9d8'; ctx.font='700 '+rl+'px '+(onW?FB:FM); if(onW)ctx.strokeText(rsc,(rTall&&!named)?388:530,rys,142); ctx.fillText(rsc,(rTall&&!named)?388:530,rys,142); ctx.textAlign='left';
     var rivAc=MATCH.stage>=0?ROSTER[MATCH.stage].ac:(MATCH.mode==='versus'?'#2ff0e0':'#33301f');
     drawBoardFrame(OF,'rival', rivAc); drawField(MATCH.of,OF,true);
     /* rival combo telegraph: their frame flares while their chain is popping */
@@ -1588,21 +2080,21 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
       ctx.restore(); } }
 
   /* chain floats */
-  drawFloats(MATCH.pf,PF); if(MATCH.of)drawFloats(MATCH.of,OF);
+  fxOver(); if(!MO.on)drawFloats(MATCH.pf,PF); if(MATCH.of)drawFloats(MATCH.of,OF); moDraw(); if(MO.on)drawFloats(MATCH.pf,PF); ftDraw();
 
   /* countdown overlay (and the three count back from a pause) */
   if(MATCH.phase==='fight'&&MATCH.paused){ ctx.fillStyle='rgba(10,8,4,0.62)'; ctx.fillRect(0,0,VW,VH); ctx.textAlign='center';
-    ctx.font='italic 800 '+(MATCH.resumeT<0?'48':'104')+'px system-ui'; var pTxt=MATCH.resumeT<0?'PAUSED':(''+Math.max(1,MATCH.count));
+    ctx.font='italic 800 '+(MATCH.resumeT<0?'48':'104')+'px '+FB; var pTxt=MATCH.resumeT<0?'PAUSED':(''+Math.max(1,MATCH.count));
     ctx.lineWidth=10; ctx.strokeStyle='#0c0a06'; ctx.strokeText(pTxt, VW/2, VH/2+30); ctx.fillStyle='#2ff0e0'; ctx.fillText(pTxt, VW/2, VH/2+30); ctx.textAlign='left'; }
   if(MATCH.phase==='count'){ ctx.fillStyle='rgba(10,8,4,0.55)'; ctx.fillRect(0,0,VW,VH); ctx.textAlign='center';
     var cTxt=MATCH.count>0?(''+MATCH.count):'GO';
     /* escalating spray-burst behind the numeral (3->burst-1 ... GO->burst-go) */
     cwFit(MATCH.count>0?('ui/burst-'+(4-MATCH.count)):'ui/burst-go', VW/2, VH/2-4, 340, 340, 1);
-    ctx.font='italic 800 104px system-ui';
+    ctx.font='italic 800 104px '+FB;
     ctx.lineWidth=10; ctx.strokeStyle='#0c0a06'; ctx.strokeText(cTxt, VW/2, VH/2+30);
     ctx.fillStyle=MATCH.count>0?'#ff2fb9':'#39ff14'; ctx.fillText(cTxt, VW/2, VH/2+30);
     if(MATCH.mode==='campaign'&&MATCH.stage>=0){ var cles=lessonFor(ROSTER[MATCH.stage]), ctTxt=cles?cles.t:('"'+ROSTER[MATCH.stage].taunt+'"'), ctf=lab(16), ctMin=Math.ceil(12/STAGE_S);   /* v1.12: the lesson while it is still to learn, above the tray */
-      for(;;){ ctx.font=(cles?'600 ':'italic ')+ctf+'px system-ui'; if(wrapLines(ctTxt,380).length*Math.round(ctf*1.3)<=270||ctf<=ctMin)break; ctf--; }
+      for(;;){ ctx.font=(cles?'600 ':'italic ')+ctf+'px '+FM; if(wrapLines(ctTxt,380).length*Math.round(ctf*1.3)<=270||ctf<=ctMin)break; ctf--; }
       ctx.fillStyle='#f0e9d8'; wrapText(ctTxt, VW/2, VH/2+80, 380, Math.round(ctf*1.3), 5); }
     ctx.textAlign='left'; }
   /* stage-intro card (campaign): the pest gets an entrance */
@@ -1612,19 +2104,19 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
     ctx.textAlign='center';
     var tag=ist.boss?'FINAL BOSS':ist.secret?'SECRET DUEL':'STAGE '+(MATCH.stage+1), iles=lessonFor(ist); if(iles)tag+=' · LESSON';
     if(SERIES&&(SERIES.me+SERIES.them+(SERIES.draws||0))>0)tag+=' · ROUND '+(SERIES.me+SERIES.them+(SERIES.draws||0)+1);
-    ctx.font='800 '+lab(15)+'px system-ui'; ctx.fillStyle='#9a9078'; ctx.fillText(tag, VW/2, VH/2-176);
+    ctx.font='800 '+lab(15)+'px '+FB; ctx.fillStyle='#cdbdea'; ctx.fillText(tag, VW/2, VH/2-176);
     /* the pest gets a big entrance portrait (b-boy, parachute pants and all) */
-    if(!cwPortrait(ist.id,'idle', VW/2, VH/2-36, 300, 238, 1)){ ctx.font='72px system-ui'; ctx.fillStyle='#fff'; ctx.fillText(ist.em, VW/2, VH/2-24); }
-    ctx.font='italic 800 30px system-ui'; ctx.lineWidth=6; ctx.strokeStyle='#0c0a06'; ctx.strokeText(ist.nm, VW/2, VH/2+108);
+    if(!cwPortrait(ist.id,'idle', VW/2, VH/2-36, 300, 238, 1)){ ctx.font='72px '+FM; ctx.fillStyle='#fff'; ctx.fillText(ist.em, VW/2, VH/2-24); }
+    ctx.font='italic 800 30px '+FB; ctx.lineWidth=6; ctx.strokeStyle='#0c0a06'; ctx.strokeText(ist.nm, VW/2, VH/2+108);
     ctx.fillStyle=ist.ac; ctx.fillText(ist.nm, VW/2, VH/2+108);
     var itTxt=iles?iles.t:('"'+ist.taunt+'"'), itf=lab(16), itl, itMin=Math.ceil(12/STAGE_S);   /* v1.12: the hint stays at y 832 or above */
-    for(;;){ ctx.font=(iles?'600 ':'italic ')+itf+'px system-ui'; itl=Math.round(itf*1.3); if(wrapLines(itTxt,400).length<=Math.max(1,Math.floor(208/itl-0.2))||itf<=itMin)break; itf--; }
+    for(;;){ ctx.font=(iles?'600 ':'italic ')+itf+'px '+FM; itl=Math.round(itf*1.3); if(wrapLines(itTxt,400).length<=Math.max(1,Math.floor(208/itl-0.2))||itf<=itMin)break; itf--; }
     ctx.fillStyle='#f0e9d8'; var itn=wrapText(itTxt, VW/2, VH/2+144, 400, itl);
-    ctx.fillStyle='#9a9078'; ctx.font='600 '+lab(12)+'px system-ui'; ctx.fillText('tap to start', VW/2, Math.max(VH/2+210, VH/2+144+(itn-1)*itl+Math.round(itl*1.2)));   /* v1.11: a line below the taunt */
+    ctx.fillStyle='#cdbdea'; ctx.font='600 '+lab(12)+'px '+FM; ctx.fillText('tap to start', VW/2, Math.max(VH/2+210, VH/2+144+(itn-1)*itl+Math.round(itl*1.2)));   /* v1.11: a line below the taunt */
     ctx.textAlign='left'; }
   /* first match: what to do, on the player's own board, for the first three pairs */
   if(MATCH.phase==='fight' && MATCH.coach>0 && !MATCH.paused){ var cx=PF.x+COLS*PF.cell/2, cy=PF.y+VISROWS*PF.cell*0.64, ci, cl=MATCH.coach===3?['Move it, then','press DROP']:['4 of one color','touching: POP!'];
-    ctx.textAlign='center'; ctx.font='800 '+lab(18)+'px system-ui'; ctx.lineWidth=6; ctx.strokeStyle='#0c0a06'; ctx.fillStyle='#ffd75e';
+    ctx.textAlign='center'; ctx.font='800 '+lab(18)+'px '+FB; ctx.lineWidth=6; ctx.strokeStyle='#0c0a06'; ctx.fillStyle='#ffd75e';
     for(ci=0;ci<cl.length;ci++){ ctx.strokeText(cl[ci],cx,cy+ci*lab(18)*1.35); ctx.fillText(cl[ci],cx,cy+ci*lab(18)*1.35); }
     ctx.textAlign='left'; }
   /* ---- outro overlay: the reveal you are meant to sit in (see THE OUTRO).
@@ -1639,45 +2131,50 @@ function render(){ HUD.dangerX=0; ctx.clearRect(0,0,VW,VH);   /* what THIS frame
     /* the yard only dims at the END of the collapse - dim it any earlier and
        you cannot see the boards drain, which is the part worth watching */
     var dim=Math.min(1,Math.max(0,(O.t-(stampAt-260))/500));
-    if(dim>0){ ctx.fillStyle='rgba(8,6,4,'+(0.78*dim).toFixed(3)+')'; ctx.fillRect(0,0,VW,VH); }
+    var side2=LAND&&a3On();   /* sideways both dancers already stand beside the board, full size */
+    if(dim>0&&a3On()){ var dg, da=(0.84*dim).toFixed(3); if(side2){ dg=ctx.createLinearGradient(0,0,VW,0); dg.addColorStop(0,'rgba(18,9,38,0)'); dg.addColorStop(0.2,'rgba(18,9,38,'+da+')'); dg.addColorStop(0.8,'rgba(18,9,38,'+da+')'); dg.addColorStop(1,'rgba(18,9,38,0)'); }
+      else { dg=ctx.createLinearGradient(0,60,0,VH); dg.addColorStop(0,'rgba(18,9,38,0)'); dg.addColorStop(0.14,'rgba(18,9,38,'+da+')'); dg.addColorStop(0.8,'rgba(18,9,38,'+da+')'); dg.addColorStop(1,'rgba(18,9,38,'+(0.4*dim).toFixed(3)+')'); }
+      ctx.fillStyle=dg; ctx.fillRect(0,side2?96:60,VW,VH); }   /* v1.14: the light goes down softly, no box round the board */
+    else if(dim>0){ ctx.fillStyle='rgba(8,6,4,'+(0.78*dim).toFixed(3)+')'; ctx.fillRect(0,0,VW,VH); }
     for(oi=0;oi<O.conf.length;oi++){ op=O.conf[oi]; drawPod(op.x,op.y,op.s,op.ci,{x:0,y:0.3},1,0.92); }
     if(O.t>=stampAt){
       var sp=Math.min(1,(O.t-stampAt)/OUT.stamp);          /* 0..1 punch-in     */
       var sc=CALM?1:1+0.7*(1-sp)*(1-sp);                   /* 1.7x settling to 1 (none under Reduce motion) */
       var al=Math.min(1,sp*2.2);
       var br=CALM?1:1+Math.sin((O.t-stampAt)/300)*0.018;   /* it never sits still (it does under Reduce motion) */
-      ctx.save(); ctx.translate(VW/2,326); ctx.scale(sc*br,sc*br);
-      cwFit('ui/banner-'+(gwin?'win':'lose'), 0, 0, 430, 210, al);
+      ctx.save(); ctx.translate(VW/2,side2?380:300); ctx.scale(sc*br,sc*br);
+      cwFit('ui/banner-'+(gwin?'win':'lose'), 0, 0, 430, 300, al);
       ctx.textAlign='center'; ctx.globalAlpha=al;
-      ctx.font='italic 800 62px system-ui'; ctx.lineWidth=11; ctx.strokeStyle='#0c0a06';
       var gst=gwin?'VICTORY':(MATCH.result==='draw'?'DRAW':'DEFEAT');   /* v1.10: a mutual top out */
-      ctx.strokeText(gst, 0, 22);
-      ctx.fillStyle=gwin?'#39ff14':'#9a9078'; ctx.fillText(gst, 0, 22);
+      ctx.font='italic 800 62px '+FB; var gfs=Math.min(62,Math.floor(62*214/Math.max(1,ctx.measureText(gst).width))); ctx.font='italic 800 '+gfs+'px '+FB; ctx.lineJoin='round'; ctx.lineWidth=9; ctx.strokeStyle='#0c0a06';
+      ctx.strokeText(gst, 0, gfs*0.36);
+      ctx.fillStyle=gwin?'#2ff0e0':'#9a9078'; ctx.fillText(gst, 0, gfs*0.36);
       ctx.globalAlpha=1; ctx.restore();
       /* the pest reacts and says its piece once the banner has settled */
       if(MATCH.mode==='campaign' && MATCH.stage>=0){ var gst=ROSTER[MATCH.stage];
         var ga=Math.min(1,Math.max(0,(O.t-stampAt-OUT.stamp*0.6)/420));
         if(ga>0){ ctx.textAlign='center';
-          if(!cwPortrait(gst.id, gwin?'lose':'win', VW/2, 566, 250, 210, ga)){
-            ctx.globalAlpha=ga; ctx.font='84px system-ui'; ctx.fillStyle='#fff'; ctx.fillText(gst.em, VW/2, 590); ctx.globalAlpha=1; }
-          ctx.globalAlpha=ga; ctx.fillStyle='#f0e9d8'; ctx.font='italic '+lab(17)+'px system-ui';
-          var otl=Math.round(lab(17)*1.3), otn=wrapText('"'+(gwin?gst.lose:gst.taunt)+'"', VW/2, 706, 400, otl); O.hintY=Math.min(832, Math.max(800, 706+(otn-1)*otl+Math.round(otl*1.2))); ctx.globalAlpha=1; } }
+          if(!side2&&!cwPortrait(gst.id, gwin?'lose':'win', VW/2, 566, 250, 210, ga)){
+            ctx.globalAlpha=ga; ctx.font='84px '+FM; ctx.fillStyle='#fff'; ctx.fillText(gst.em, VW/2, 590); ctx.globalAlpha=1; }
+          ctx.globalAlpha=ga; ctx.fillStyle='#f0e9d8'; ctx.font='italic '+lab(17)+'px '+FM;
+          var otl=Math.round(lab(17)*1.3), otn=wrapText('"'+(gwin?gst.lose:gst.taunt)+'"', VW/2, side2?610:706, 400, otl); O.hintY=side2?Math.max(780,610+otn*otl+16):Math.min(832, Math.max(800, 706+(otn-1)*otl+Math.round(otl*1.2))); ctx.globalAlpha=1; } }
       /* skip hint, but only after you have had the moment */
-      if(O.t>stampAt+OUT.stamp+500){ ctx.textAlign='center'; ctx.fillStyle='#9a9078';
-        ctx.font='600 '+lab(12)+'px system-ui'; ctx.fillText('tap to continue', VW/2, O.hintY||800); }   /* v1.11: a line below the taunt, above the tray */
+      if(O.t>stampAt+OUT.stamp+500){ ctx.textAlign='center'; ctx.fillStyle='#cdbdea';
+        ctx.font='600 '+lab(12)+'px '+FM; ctx.fillText('tap to continue', VW/2, O.hintY||800); }   /* v1.11: a line below the taunt, above the tray */
       ctx.textAlign='left'; } }
   ctx.restore();
 }
 function floatColor(t){ if(t.indexOf('ALL')>=0)return '#ffd21a'; if(t.indexOf('DENIED')>=0)return '#2ff0e0';
   if(t.indexOf('ILL')===0)return '#ff2fb9'; if(t.indexOf('DOPE')===0)return '#c24bff'; if(t.indexOf('DEF')===0)return '#ffd21a';
   if(t.indexOf('FRESH')===0)return '#39ff14'; if(t.indexOf('SOLVENT')>=0)return '#7ec850'; return '#fff8dc'; }
-function drawFloats(f,F){ if(!f)return; var i; ctx.textAlign='center'; for(i=0;i<f.floats.length;i++){ var fl=f.floats[i]; var a=Math.min(1,fl.life); ctx.globalAlpha=a;
-  var fs=(F===PF?Math.max(28,lab(16)+8):lab(14)); var punch=CALM?0:Math.min(1,Math.max(0,fl.life-0.82)/0.18); fs=Math.round(fs*(1+punch*0.5));   /* v1.7: a long lived float (ALL CITY HYPE, life 1.4) no longer pops to 73 px */
-  ctx.font='italic 800 '+fs+'px system-ui';
-  var mw=ctx.measureText(fl.txt).width, lim=COLS*F.cell+20; if(mw>lim){ fs=Math.max(lab(10),Math.floor(fs*lim/mw)); ctx.font='italic 800 '+fs+'px system-ui'; }   /* fits the board (never under 12 CSS px) */
-  var yy=F.y+ (F===PF?300:90) - (CALM?0:(1-fl.life)*30) + i*Math.round(fs*1.1); var xx=F.x+COLS*F.cell/2;   /* floats alive together stack, never overprint */
-  ctx.lineWidth=Math.max(2,fs*0.18); ctx.strokeStyle='#0c0a06'; ctx.strokeText(fl.txt, xx, yy);
-  ctx.fillStyle=floatColor(fl.txt); ctx.fillText(fl.txt, xx, yy); }
+/* one callout at a time, the newest; the HYPE step shows on the HYPE readout. It clears out early once the next pair is falling */
+function drawFloats(f,F){ if(!f)return; var i, fl=null; for(i=f.floats.length-1;i>=0;i--)if(f.floats[i].txt.indexOf('HYPE:')!==0&&!(MO.on&&F===PF&&/^(FRESH|DEF|DOPE|ILL) x/.test(f.floats[i].txt))){ fl=f.floats[i]; break; } if(!fl)return;   /* v1.15: the moment has the chain's word */
+  var a=Math.min(1,fl.life*2); if(f.state==='play')a=Math.min(a,Math.max(0,(fl.life-0.4)*2.5)); if(a<=0)return; ctx.textAlign='center'; ctx.globalAlpha=a;
+  var fs=(F===PF?Math.max(46,lab(16)+14):lab(14)), punch=CALM?0:Math.min(1,Math.max(0,fl.life-0.82)/0.18), lim=COLS*F.cell+(F===PF?-24:20), mw;   /* v1.7: a long lived float (ALL CITY HYPE, life 1.4) no longer pops to 73 px */
+  ctx.font='italic 800 '+fs+'px '+FB; mw=ctx.measureText(fl.txt).width; if(mw>lim){ fs=Math.max(lab(10),Math.floor(fs*lim/mw)); ctx.font='italic 800 '+fs+'px '+FB; }   /* fits the board (never under 12 CSS px) */
+  ctx.save(); ctx.translate(F.x+COLS*F.cell/2, F.y+(F===PF?(MO.on?120:270):90)-(CALM?0:(1-fl.life)*30)); ctx.rotate(-0.06); ctx.scale(1+punch*0.4,1+punch*0.4); ctx.lineJoin='round';
+  ctx.lineWidth=Math.max(2,fs*0.24); ctx.strokeStyle='#0c0a06'; if(F===PF)ctx.strokeText(fl.txt,3,5); ctx.strokeText(fl.txt,0,0);
+  ctx.fillStyle=floatColor(fl.txt); ctx.fillText(fl.txt,0,0); ctx.restore();
   ctx.globalAlpha=1; ctx.textAlign='left'; }
 function wrapText(txt,x,y,maxW,lh,stroke){ var L=wrapLines(txt,maxW),i; for(i=0;i<L.length;i++){ if(stroke){ ctx.lineWidth=stroke; ctx.strokeStyle='#0c0a06'; ctx.strokeText(L[i],x,y+i*lh); } ctx.fillText(L[i],x,y+i*lh); } return L.length; }   /* v1.11: the number of lines drawn; an optional dark stroke for text over art */
 function rr(x,y,w,h,rad){ ctx.beginPath(); ctx.moveTo(x+rad,y); ctx.arcTo(x+w,y,x+w,y+h,rad); ctx.arcTo(x+w,y+h,x,y+h,rad); ctx.arcTo(x,y+h,x,y,rad); ctx.arcTo(x,y,x+w,y,rad); ctx.closePath(); }
@@ -1743,25 +2240,34 @@ holdBtn('c-rot',function(){ rotPress(1); },function(){});
   el.addEventListener('pointerup',function(e){ if(pid===null||e.pointerId!==pid)return; pid=null; var b=el.getBoundingClientRect(), near=e.clientX>=b.left-16&&e.clientX<=b.right+16&&e.clientY>=b.top-16&&e.clientY<=b.bottom+16;
     if(near&&pair&&playable()&&pf().cur===pair){ hap(16); hardDrop(pf()); } pair=null; });
   el.addEventListener('pointercancel',function(e){ if(pid===null||e.pointerId!==pid)return; pid=null; pair=null; }); })();
-/* ---- Board touch: Block Drop's scheme, Stephen's ask 2026-07-27, with an INTENT (v1.9, PNL-006) ----
+/* ---- Board touch: Block Drop's scheme, the owner's ask of 27 July, with an INTENT (v1.9, PNL-006) ----
    A touch on your board commits to an axis once it has moved 12 CSS px with one axis 1.5 times the other (a diagonal
    that never settles takes its larger axis at 36 px). SIDEWAYS: the pair follows your finger column by column. DOWN: a
    soft drop while held, up again lets go. A tap that never commits (under 400 ms) turns the pair, or the next pair
-   within 120 ms. A quick flick up hard drops only with the setting on (off by default: a slipped thumb dropped pairs).
+   within 120 ms, and WHERE it lands says which way (v1.15): left of the middle of your own wall the top piece goes left,
+   right of it, all the way to the screen's edge, it goes right. A quick flick up hard drops only with the setting on (off by default: a slipped thumb dropped pairs).
    A touch that began with no pair in play can only tap: it never steers the pair that spawns under it. */
 var dragSt=null, DRAG_COMMIT=12, DRAG_RATIO=1.5;
+function tapSide(cx){ var rect=cv.getBoundingClientRect(); return (cx-rect.left)/(rect.width/VW)<PF.x+COLS*PF.cell/2?-1:1; }
+/* a touch goes down, on the canvas or beside it. Two thumbs overlap in quick play: a tap still held when the next one
+   lands counts at once, and a second finger while the first is steering is a turn */
+function wallDown(e,el){ if(!pf()||pf().dead)return; e.preventDefault(); ac(); var d=dragSt, side=tapSide(e.clientX);
+  if(d&&d.pid!==e.pointerId){ if(d.axis){ rotPress(side); return; } if(Date.now()-d.t0<400)rotPress(d.side); }
+  dragSt={x0:e.clientX,y0:e.clientY,t0:Date.now(),cells:0,soft:false,pid:e.pointerId,axis:null,side:side,pre:!playable(),
+          cw:Math.max(14, PF.cell*(cv.getBoundingClientRect().width/VW))};
+  try{ el.setPointerCapture(e.pointerId); }catch(err){} }
+/* the walls beside the stage (a phone held sideways) take the same touches, down to the
+   top edge of the keys: a slip between two keys is not a turn */
+var wrapEl=$('wrap');
+wrapEl.addEventListener('pointerdown',function(e){ if(curScreen!=='s-play'||MATCH.phase!=='fight'||MATCH.paused)return;
+  if(e.target!==wrapEl||e.clientY>$('c-left').getBoundingClientRect().top)return; wallDown(e,wrapEl); },{passive:false});
 cv.addEventListener('pointerdown',function(e){ if(curScreen!=='s-play')return;
   if(MATCH.phase==='intro'){ e.preventDefault(); MATCH.t=0; MATCH.phase='count'; SFX.count(); return; }
   /* outro: first tap finishes the collapse and jumps to the reveal, second tap
      hands off to the summary. Nobody gets held hostage by the celebration. */
   if(MATCH.phase==='done'){ if(MATCH.out){ e.preventDefault(); outSkip(); } return; }
-  if(MATCH.phase!=='fight'||MATCH.paused)return; var rect=cv.getBoundingClientRect(); var x=(e.clientX-rect.left)/(rect.width/VW);
-  if(x<PF.x+COLS*PF.cell+8 && pf() && !pf().dead){ e.preventDefault(); ac();
-    dragSt={x0:e.clientX,y0:e.clientY,t0:Date.now(),cells:0,soft:false,pid:e.pointerId,axis:null,pre:!playable(),
-            cw:Math.max(14, PF.cell*(rect.width/VW))};
-    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
-  } },{passive:false});
-cv.addEventListener('pointermove',function(e){ if(!dragSt||e.pointerId!==dragSt.pid)return;
+  if(MATCH.phase!=='fight'||MATCH.paused)return; wallDown(e,cv); },{passive:false});
+wrapEl.addEventListener('pointermove',function(e){ if(!dragSt||e.pointerId!==dragSt.pid)return;
   e.preventDefault(); if(dragSt.pre||!playable())return;
   var d=dragSt, dx=e.clientX-d.x0, dy=e.clientY-d.y0, ax=Math.abs(dx), ay=Math.abs(dy);
   if(!d.axis){ if(ax<DRAG_COMMIT&&ay<DRAG_COMMIT)return;
@@ -1775,12 +2281,12 @@ cv.addEventListener('pointermove',function(e){ if(!dragSt||e.pointerId!==dragSt.
 function dragEnd(e){ if(!dragSt || (e.pointerId!==undefined && e.pointerId!==dragSt.pid))return;
   var d=dragSt, dx=e.clientX-d.x0, dy=e.clientY-d.y0, dur=Date.now()-d.t0; dragSt=null;
   if(d.soft)softSet('drag',false);
-  if(!d.axis && Math.abs(dx)<DRAG_COMMIT && Math.abs(dy)<DRAG_COMMIT && dur<400){ rotPress(1); return; }
+  if(!d.axis && Math.abs(dx)<DRAG_COMMIT && Math.abs(dy)<DRAG_COMMIT && dur<400){ rotPress(d.side); return; }
   if(SET.flick && d.axis==='v' && dy<-40 && dur<280 && playable()){ hap(16); hardDrop(pf()); } }
-cv.addEventListener('pointerup',dragEnd,{passive:false});
+wrapEl.addEventListener('pointerup',dragEnd,{passive:false});
 /* v1.7: a cancelled pointer (a system gesture, a palm, the browser taking it) only lets go: never a rotate or a hard drop */
 function dragCancel(e){ if(!dragSt || (e.pointerId!==undefined && e.pointerId!==dragSt.pid))return; if(dragSt.soft)softSet('drag',false); dragSt=null; }
-cv.addEventListener('pointercancel',dragCancel,{passive:false});
+wrapEl.addEventListener('pointercancel',dragCancel,{passive:false});
 /* v1.9: the arrows go through the one repeat scheduler (the system's key repeat is ignored), down is a held soft drop,
    and a held turn or drop key acts once */
 document.addEventListener('keydown',function(e){ if(curScreen!=='s-play')return; var k=e.key;
@@ -1800,10 +2306,13 @@ function playable(){ return MATCH.phase==='fight' && !MATCH.paused && pf() && pf
    SCREENS + WIRING
    ===================================================================== */
 var curScreen='s-title';
-function show(id){ var s=document.querySelectorAll('.screen'),i; for(i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id;
-  if(id!=='s-play'){ running=false; } applyBig(); paintTitle(); clearHolds();
+function show(id){ if(id==='s-go'){ try{ $('s-go').classList.remove('skip'); }catch(e){} } try{ if(id==='s-go')document.body.classList.add('on-go'); else document.body.classList.remove('on-go'); }catch(e){}   /* v1.14: the result's wall runs on past the stage, sky above and street below */
+  document.body.className=(document.body.className.replace(/(^|\s)scr-\S+/g,'')+' scr-'+id.slice(2)).replace(/^\s+/,''); var s=document.querySelectorAll('.screen'),i; for(i=0;i<s.length;i++)s[i].classList.remove('on'); var el=$(id); if(el)el.classList.add('on'); curScreen=id;
+  if(id!=='s-play'){ running=false; } applyBig(); paintTitle(); clearHolds(); if(id==='s-go'){ fitWord(); setTimeout(fitWord,60); }
   if(id==='s-play')document.body.classList.add('playing'); else document.body.classList.remove('playing'); fit();   /* v1.9: the tray shows in a match */
   var bp=$('b-power'); if(bp)bp.style.display=(id==='s-play'&&MATCH.powers)?'flex':'none'; }
+/* the result's word always sits inside the burst's black plate, whatever the word */
+function fitWord(){ var t=$('go-title'), b=$('go-banner'); if(!t||!b)return; t.style.fontSize=''; var w=t.scrollWidth-28, m=(b.style.display==='none'?460:b.offsetWidth*0.72); if(w>m&&w>0)t.style.fontSize=Math.floor(50*m/w)+'px'; }
 function applyBig(){ CALM=calmNow(); try{ var B=document.body.classList; if(SET.bigTray)B.add('bigctrl'); else B.remove('bigctrl'); if(SET.mirror)B.add('mirror'); else B.remove('mirror');
   if(SET.bigText)B.add('bigtext'); else B.remove('bigtext'); if(CALM)B.add('calm'); else B.remove('calm'); }catch(e){} }
 function paintTitle(){ var cp=$('c-prog'); if(cp){ var n=0,k; for(k in PROG.beaten)n++; cp.textContent=n+'/'+ROSTER.length+' beaten'; } }
@@ -1812,7 +2321,7 @@ function buildLadder(){ var lad=$('ladder'); if(!lad)return; lad.innerHTML=''; v
   for(i=0;i<ROSTER.length;i++){ var st=ROSTER[i]; var unlocked=(i<=PROG.unlocked)|| (st.secret&&PROG.secret); var beaten=!!PROG.beaten[st.id];
     var row=document.createElement('div'); row.className='foe'+(unlocked?'':' locked')+(beaten?' beaten':'');
     var lock = unlocked? '' : '🔒';
-    row.innerHTML='<div class="fno">'+(st.secret?'★':(i+1))+'</div><div class="fem"'+(unlocked?' style="box-shadow:inset 0 0 0 2px '+st.ac+'"':'')+'>'+(unlocked?('<img src="assets/char/'+st.id+'-idle.png?v='+CW_ART_V+'" alt="" onload="this.className=\'ok\'">'+st.em):'🔒')+'</div><div class="fmid"><div class="fnm">'+(unlocked?st.nm:'??? Locked')+'</div><div class="fds">'+(unlocked?(st.colors+' colors · '+(st.boss?'Final boss · Best of 3':st.secret?'Secret duel · Best of 3':'Pest '+(i+1))+(st.scatter?' · Cluttered yard':''))+(beaten?' · cleared':'') :'Beat the pest before to unlock.')+'</div></div>';
+    row.innerHTML='<div class="fno">'+(st.secret?'★':(i+1))+'</div><div class="fem"'+(unlocked?' style="box-shadow:inset 0 0 0 2px '+st.ac+'"':'')+'>'+(unlocked?('<img src="'+cwUrl('char/'+st.id+'-idle')+'" alt="" onload="this.className=\'ok\'">'):'<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill-rule="evenodd" fill="#cdbdea" d="M6.5 10V7.5a5.5 5.5 0 0 1 11 0V10H19v11H5V10zM9.5 10h5V7.5a2.5 2.5 0 0 0-5 0z"/></svg>')+'</div><div class="fmid"><div class="fnm">'+(unlocked?st.nm:'Locked')+'</div><div class="fds">'+(unlocked?(st.colors+' colors'+(beaten&&!st.boss&&!st.secret?'':' · ')+(st.boss?'Final boss · Best of 3':st.secret?'Secret duel · Best of 3':(beaten?'':'Rival '+(i+1)))+(st.scatter?' · Cluttered yard':''))+'' :'Beat the rival before this one.')+'</div></div>';
     if(unlocked)row.style.borderLeftColor=st.ac;
     (function(idx,unl){ row.addEventListener('click',function(){ if(!unl)return; SFX.ui(); startMatch(idx,'campaign'); }); })(i,unlocked);
     lad.appendChild(row); }
@@ -1846,7 +2355,7 @@ function rowKeys(row){ row.setAttribute('tabindex','0'); row.addEventListener('k
 function wireToggle(id,key,after){ var el=$(id); if(!el)return; var row=el.parentNode; row.setAttribute('role','switch'); rowKeys(row);
   function paint(){ if(SET[key])el.classList.add('on'); else el.classList.remove('on'); row.setAttribute('aria-checked',SET[key]?'true':'false'); } paint();
   row.addEventListener('click',function(e){ e.preventDefault(); SET[key]=!SET[key]; paint(); saveSet(); SFX.ui(); if(after)after(); }); }
-wireToggle('tg-sound','sound'); wireToggle('tg-big','bigTray',applyBig); wireToggle('tg-tags','tags');
+wireToggle('tg-sound','sound'); wireToggle('tg-big','bigTray',applyBig); wireToggle('tg-tags','marks'); wireToggle('tg-ft','ft');
 wireToggle('tg-shake','shake'); wireToggle('tg-bigtext','bigText',function(){ applyBig(); fit(); });
 wireToggle('tg-haptics','haptics',function(){ if(SET.haptics)hap(20); });   /* switching it on buzzes once, so it is felt */
 (function(){ var r=$('sl-vibe'); if(r&&!navigator.vibrate)r.style.display='none'; })();   /* a phone with no vibration (an iPhone) has no row */
@@ -1945,14 +2454,17 @@ window._sbCapEarn=function(n,tag){ var grant=0; try{ var k='sw_sb_chaffwars'; va
   function schedule(){ var ctx=ac(); if(!ctx||!B.on)return;  /* ac()=null when Sound is off -> obeys master toggle */
     if(!B.master){B.master=ctx.createGain();B.master.gain.value=0.15;B.master.connect(ctx.destination);}
     if(B.next<ctx.currentTime)B.next=ctx.currentTime+0.06;
+    if(!BRK.duck)BRK.duck=function(on){ var c=ac(); if(!c||!B.master)return; try{ B.master.gain.cancelScheduledValues(c.currentTime); B.master.gain.setTargetAtTime(on?0.0001:0.15,c.currentTime,0.012); }catch(e){} };
+    if(!BRK.toBeat)BRK.toBeat=function(L){ var c=ac(), d; if(!c||!B.on||!B.next)return 0; d=(B.next-c.currentTime-L)%SPB; if(d<0)d+=SPB; return d>0.2?d-SPB:d; };   /* v1.15: how much later (or a hair sooner) something L seconds away must land to land on the loop's count */
     while(B.next<ctx.currentTime+0.25){ var i=B.step%8;
+      if(BRK.on){ if(BRK.end&&i===0){ BRK.on=false; BRK.end=false; try{ B.master.gain.cancelScheduledValues(B.next); B.master.gain.setValueAtTime(0.15,B.next); }catch(e){} } else { B.next+=SPB; B.step++; continue; } }   /* v1.14: the break: silent until the bar line after the chain */
       tone(ctx,B.next,BASS[i],SPB*0.95,'sawtooth',0.55,B.master);
       if(i%2===0)tone(ctx,B.next,LEAD[i],SPB*0.7,'square',0.15,B.master);
       if(i%4===0)kick(ctx,B.next,B.master);                    /* kick on beats 1 & 3 */
       if(i===4)noiseHit(ctx,B.next,0.16,1200,0.45,B.master);   /* snare backbeat */
       noiseHit(ctx,B.next,0.03,7000,i%2?0.09:0.15,B.master);   /* hi-hats */
       B.next+=SPB;B.step++; } }
-  function paint(){ var b=$('b-bgm'); if(b){ b.classList.toggle('playing',B.on); b.textContent=B.on?'\u266B Stop beat':'\u266B 80s beat'; } }   /* v1.11: what a tap does, in words (its name for a screen reader too), not a border colour */
+  function paint(){ var b=$('b-bgm'); if(b){ b.classList.toggle('playing',B.on); b.textContent=B.on?'Stop beat':'80s beat'; } }   /* v1.11: what a tap does, in words (its name for a screen reader too), not a border colour */
   function start(){ B.on=true; try{localStorage.setItem('cw_bgm','1');}catch(e){}
     B.step=0;B.next=0; if(B.timer)clearInterval(B.timer); B.timer=setInterval(schedule,60); schedule(); paint(); }
   function stop(){ B.on=false; try{localStorage.setItem('cw_bgm','0');}catch(e){}
@@ -1966,7 +2478,7 @@ window._sbCapEarn=function(n,tag){ var grant=0; try{ var k='sw_sb_chaffwars'; va
 
 /* =====================================================================
    VERSUS — online multiplayer v1 (room-code relay).
-   Both players get the SAME piece sequence (shared seed, authentic Puyo).
+   Both players get the SAME piece sequence (shared seed, so the match is even).
    Each client is authoritative over its OWN board; it publishes compact
    board snapshots + garbage EVENTS; the rival board is display-only.
    Transports: 'fs' = Firestore relay via cwRooms/{code} (production; rides
@@ -2083,8 +2595,17 @@ tap('b-versus',function(){ SFX.ui(); _vsOpen(); });
 tap('vs-back',function(){ SFX.ui(); _mpLeave(); show('s-title'); });
 tap('b-vs-create',function(){ SFX.ui(); _vsCreate(); });
 tap('b-vs-join',function(){ SFX.ui(); _vsJoin(); });
+/* v1.14: the sound reel: every sound of the match once, in order, each named (Settings) */
+var REEL=[['Move',function(){SFX.move();}],['Turn',function(){SFX.rot();}],['Drop',function(){SFX.drop();}],['Lock, the kick',function(){SFX.lock();}],
+  ['Pop, link 1',function(){SFX.pop(1);}],['Pop, link 2',function(){SFX.pop(2);}],['Pop, link 3',function(){SFX.pop(3);}],['Pop, link 4',function(){SFX.pop(4);}],['Pop, link 5',function(){SFX.pop(5);}],
+  ['Rival lock',function(){SFX.lockRival();}],['Rival pop',function(){SFX.popRival(2);}],['Buff sent across',function(){SFX.warn();}],['Buff lands, the thump',function(){SFX.chaff();}],['Buff cleared',function(){SFX.shatter();}],
+  ['Cancel, the scratch',function(){SFX.cancel();}],['Hype',function(){SFX.hype(3);}],['All clear',function(){SFX.allclear();}],['Count',function(){SFX.count();}],['Go',function(){SFX.go();}],['Win',function(){SFX.win();}],['Lose',function(){SFX.lose();}]];
+var _reelOn=false;
+(function(){ var g=$('s-go'); if(g&&g.addEventListener)g.addEventListener('pointerdown',function(){ g.classList.add('skip'); }); })();
+tap('b-reel',function(){ if(_reelOn)return; _reelOn=true; ac(); var i=0, el=$('reel-now');
+  (function next(){ if(i>=REEL.length){ _reelOn=false; if(el)el.textContent='every sound once, in order'; return; } if(el)el.textContent=(i+1)+' of '+REEL.length+': '+REEL[i][0]; try{ REEL[i][1](); }catch(e){} i++; setTimeout(next, i>=REEL.length-1?1300:850); })(); });
 
-applyBig(); fit(); paintTitle(); requestAnimationFrame(loop);   /* v1.11: the stored Larger text, Reduce motion and tray settings apply from the first frame, not the first screen change */ a2Json();   /* v1.8: Astra's art (art/pnl2) */
+applyBig(); fit(); paintTitle(); a3Json(); requestAnimationFrame(loop);   /* v1.11: the stored Larger text, Reduce motion and tray settings apply from the first frame, not the first screen change */ a2Json();   /* v1.8: Astra's art (art/pnl2) */
 
 /* =====================================================================
    HEADLESS DEV HOOK + BOT  (only with ?cwdev=1)
@@ -2098,6 +2619,7 @@ if(/[?&]cwdev=1/.test(location.search)){
     hardDrop(f); return true; }
   function pump(f,ms){ /* advance a field through resolve/drop synchronously */ var guard=0; while(f.state==='resolve'&&f.res&&guard++<400){ resolveTick(f,240); } judgeTick(); }   /* v1.10: a top out is judged at the end of a tick */
   var _devSweep=false;
+  var _refGreedy=false;                  /* v1.14: the greedy thumb for the play proof: always takes the biggest pop on offer */
   var _refBlunder=0;                     /* yardstick imperfection: 0=flawless, ~0.15=competent human */
   /* refMove = the reference "competent player" for winnability sweeps. It shares
      REF_K (defined in main code) with the pest AI, so a q=1 pest ~ this player. */
@@ -2106,7 +2628,7 @@ if(/[?&]cwdev=1/.test(location.search)){
     var h=colHeights(f.grid), maxH=0, i; for(i=0;i<COLS;i++){ if(h[i]>maxH)maxH=h[i]; }
     var danger=(h[SPAWN_COL]>=9)||(maxH>=11), scored=[];
     for(i=0;i<cands.length;i++){ var sp=simPlace(f.grid,cands[i].col,cands[i].rot,pair.c1,pair.c2); if(!sp)continue; var sc;
-      if(danger){ var rh=colHeights(sp.grid), mh=0, th=0, j; for(j=0;j<COLS;j++){ th+=rh[j]; if(rh[j]>mh)mh=rh[j]; }
+      if(danger||_refGreedy){ var rh=colHeights(sp.grid), mh=0, th=0, j; for(j=0;j<COLS;j++){ th+=rh[j]; if(rh[j]>mh)mh=rh[j]; }
         sc=sp.res.score*1000 + sp.res.cleared*20 - th*3 - mh*6; }
       else sc=evalBoard(sp.grid,REF_K,f.colors,sp.res,f.pending);
       scored.push({col:cands[i].col,rot:cands[i].rot,score:sc}); }
@@ -2123,7 +2645,7 @@ if(/[?&]cwdev=1/.test(location.search)){
      reaction actually pressure the player (the basis of the difficulty ramp). ---- */
   function playMatch(stage,seed,opts){ opts=opts||{};
     var cadence=opts.cadence||380, maxMs=opts.maxMs||150000, dt=16;
-    _refBlunder=opts.pBlunder||0;
+    _refBlunder=opts.pBlunder||0; _refGreedy=!!opts.greedy;
     window.CW_DEV.start(stage,seed);
     MATCH.pf.gravMs=1e9;                 /* player never gravity-locks; it acts by cadence hardDrop */
     var t=0, pAcc=cadence, guard=0, pMaxH=0, oMaxH=0, i, mh, hh;
@@ -2179,7 +2701,8 @@ if(/[?&]cwdev=1/.test(location.search)){
       pf:{score:MATCH.pf.score,pending:MATCH.pf.pending,state:MATCH.pf.state,dead:MATCH.pf.dead,carry:MATCH.pf.carry},
       of:MATCH.of?{score:MATCH.of.score,pending:MATCH.of.pending,state:MATCH.of.state,dead:MATCH.of.dead}:null }; },
     grid:function(who){ var f=(who==='of')?MATCH.of:MATCH.pf; return f.grid.map(function(r){ return r.slice(); }); },
-    match:function(){ return MATCH; },   /* v1.7 gates: the live match (the falling piece, softHold, hype) */
+    match:function(){ return MATCH; },
+    step:function(ms){ CW_T+=ms/1000; update(ms); return MATCH.phase; }, run:function(on){ running=!!on; return running; }, clock:function(t){ if(t!=null)CW_T=t; return CW_T; },   /* v1.14 tools: the real update on a clock the tool holds (tools/samegame.mjs, picture tools) */   /* v1.7 gates: the live match (the falling piece, softHold, hype) */
     art2:function(){ return { j:!!A2.j, asked:A2.asked, live:a2Live(), who:A2.who, joins:A2.joins||[], rail:RAIL, frame:railFrame() }; },   /* v1.8 gates */
     inp:function(){ return INP; }, setting:function(k,v){ SET[k]=v; applyBig(); fit(); return SET[k]; },   /* v1.9 gates */
     comfort:function(){ return { calm:CALM, s:STAGE_S, shakeT:SHAKE.t, set:SET }; },   /* v1.11 gates */
@@ -2199,7 +2722,7 @@ if(/[?&]cwdev=1/.test(location.search)){
         if(MATCH.of&&MATCH.of.state==='resolve')pump(MATCH.of,0);
       }
       return { turns:turns, phase:MATCH.phase, result:MATCH.result, pf:this.state().pf, of:this.state().of }; },
-    /* pure-engine chain proof on a hand-built board */
+    /* pure-engine chain proof on a laid out board */
     proofCheck:function(){
       var out={};
       /* 1: a vertical 4 of color 1 pops as chain 1 */
@@ -2243,7 +2766,7 @@ if(/[?&]cwdev=1/.test(location.search)){
       of:MATCH.of?{score:MATCH.of.score,pending:MATCH.of.pending,dead:MATCH.of.dead,remote:!!MATCH.of.remote}:null }; },
     mpBot:function(q){ if(MATCH.mode==='versus'&&MATCH.pf&&MATCH.pf.state==='play'&&MATCH.pf.cur){ botMove(MATCH.pf,q==null?0.75:q); } return MATCH.phase; },
     hypeSet:function(h){ MATCH.pf.hype=h; MATCH.pf.hypeTier=hypeTierOf(h); if(MATCH.of)MATCH.of.chainGlow=1; running=false; render();
-      var c2=document.getElementById('game').getContext('2d'); var px=c2.getImageData(372,760,1,1).data;
+      var c2=document.getElementById('game').getContext('2d'); var px=c2.getImageData(372*CW_K,760*CW_K,1,1).data;
       return {hype:MATCH.pf.hype, tier:MATCH.pf.hypeTier, meterPx:[px[0],px[1],px[2]]}; },
     beginStage:function(n){ startMatch(n,'campaign'); return {phase:MATCH.phase, scatterOnBoard:(function(){var k=0,r,c;for(r=0;r<ROWS;r++)for(c=0;c<COLS;c++)if(isColor(MATCH.pf.grid[r][c]))k++;return k;})()}; },
     intro:function(n){ startMatch(n==null?9:n,'campaign'); running=false; MATCH.phase='intro'; MATCH.t=0; render(); return MATCH.phase; },
@@ -2256,7 +2779,14 @@ if(/[?&]cwdev=1/.test(location.search)){
       if(f.res)f.res.t=120; render();
       var k=0,r,c; if(f.pop)for(r=0;r<ROWS;r++)for(c=0;c<COLS;c++)if(f.pop[r][c])k++;
       return {sub:f.res?f.res.sub:null, popCells:k}; },
-    titleScreen:function(){ show('s-title'); running=false; return curScreen; },
+    breakShot:function(stage){ startMatch(stage==null?0:stage,'campaign'); running=false; MATCH.phase='fight'; MATCH.coach=0; var f=MATCH.pf, o=MATCH.of, g=newGrid(), r;   /* v1.14 tools: one fixed wall where one pair sets off a chain of three */
+      g[12][0]=3; g[11][0]=3; g[10][0]=1; g[9][0]=1; g[8][0]=1; g[7][0]=3; g[6][0]=3; g[5][0]=2;
+      g[12][1]=2; g[11][1]=2; g[12][2]=2; g[12][3]=4; g[11][3]=5; g[12][4]=5; g[12][5]=CHAFF; g[11][5]=4; g[11][4]=CHAFF;
+      f.grid=g; f.state='play'; f.pending=0; f.cur={r:3,c:1,rot:0,c1:1,c2:4,rotT:0}; f.next={c1:3,c2:5}; f.gravAcc=0;
+      if(o){ o.state='play'; var og=newGrid(); og[12][0]=1; og[12][1]=4; og[11][0]=4; og[12][2]=2; og[12][3]=2; og[11][3]=5; og[12][5]=3; o.grid=og; }
+      return {phase:MATCH.phase}; },
+    moment:function(n,cells){ var i; MO.got=cells||[]; if(!cells)for(i=0;i<4*n;i++)MO.got.push({x:PF.x+(0.5+(i*5)%6)*PF.cell, y:PF.y+(11.5-((i*7)%8))*PF.cell, hex:PAL[(i%4<2?i%n:n)%5].bs}); moGo(n); return MO.on; }, momentOn:function(){ return MO.on; }, momentReady:function(){ return moOk(); },   /* v1.15 tools: the chain moment on its own */
+    titleScreen:function(){ show('s-title'); running=false; return curScreen; }, brk:function(on){ if(on)BRK.start(); else BRK.stop(); return BRK.on; }, sfx:function(n,x){ if(!SFX[n])return false; SFX[n](x); return true; },
     lobby:function(code){ show('s-vs'); _vsShowWait(code||'AB7K'); running=false; return curScreen; },
     result:function(n,r){ startMatch(n==null?12:n,'campaign'); running=false; MATCH.phase='done'; matchResult(r||'win'); return {title:$('go-title').textContent, portrait:$('go-portrait').style.display}; },
     vsResult:function(r){ running=false; MATCH.mode='versus'; MATCH.phase='done'; MP.forfeit=false; versusResult(r||'win'); return {title:$('go-title').textContent, share:$('go-share').style.display}; },

@@ -13,7 +13,7 @@
    3. ACTIVATE RACE. skipWaiting + clients.claim takes over a LIVE page mid-boot,
       and activate deleted every cache immediately, so a page still pulling
       assets lost its cache underneath it and hit bug 2. Fired on every deploy. */
-var CACHE = "chaff-wars-v20";   /* 2026-12-06: Campaign goes straight to a first match */
+var CACHE = "chaff-wars-v22";   /* 2026-12-31: v1.15, a tap turns by side and the big chain moves */
 var NET_TIMEOUT = 4000;
 
 self.addEventListener("install", function (e) { e.waitUntil(self.skipWaiting()); });

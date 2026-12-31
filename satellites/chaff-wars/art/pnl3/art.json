@@ -1,0 +1,177 @@
+{
+ "v": "pnl3",
+ "box": 1.5,
+ "pods": {
+  "1": {
+   "name": "shoe",
+   "body": "pods/shoe.webp",
+   "lit": "pods/shoe_lit.webp",
+   "hex": "#fb4239"
+  },
+  "2": {
+   "name": "mat",
+   "body": "pods/mat.webp",
+   "lit": "pods/mat_lit.webp",
+   "hex": "#a6f608"
+  },
+  "3": {
+   "name": "can",
+   "body": "pods/can.webp",
+   "lit": "pods/can_lit.webp",
+   "hex": "#045dfc"
+  },
+  "4": {
+   "name": "speaker",
+   "body": "pods/speaker.webp",
+   "lit": "pods/speaker_lit.webp",
+   "hex": "#fbda09"
+  },
+  "5": {
+   "name": "cassette",
+   "body": "pods/cassette.webp",
+   "lit": "pods/cassette_lit.webp",
+   "hex": "#05f1ec"
+  },
+  "chaff": {
+   "name": "buff",
+   "body": "pods/buff.webp",
+   "hex": "#8e8a84"
+  }
+ },
+ "place": {
+  "up": "place/alley-up.webp",
+  "side": "place/alley-side.webp",
+  "rival": {
+   "file": "place/bay-rival.webp",
+   "size": [
+    150,
+    282
+   ],
+   "well": [
+    12,
+    18,
+    126,
+    252
+   ]
+  },
+  "sky": "place/sky-up.webp",
+  "menu": "place/menu-up.webp",
+  "menuSide": "place/menu-side.webp",
+  "floor": "place/floor-up.webp"
+ },
+ "fx": {
+  "splat": [
+   "fx/splat-a.webp",
+   "fx/splat-b.webp"
+  ],
+  "mist": "fx/mist.webp"
+ },
+ "files": {
+  "pods/shoe.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 7420
+  },
+  "pods/shoe_lit.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 7322
+  },
+  "pods/mat.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 7716
+  },
+  "pods/mat_lit.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 7504
+  },
+  "pods/can.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 5852
+  },
+  "pods/can_lit.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 5786
+  },
+  "pods/speaker.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 8618
+  },
+  "pods/speaker_lit.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 8208
+  },
+  "pods/cassette.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 7942
+  },
+  "pods/cassette_lit.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 7568
+  },
+  "pods/buff.webp": {
+   "w": 192,
+   "h": 192,
+   "bytes": 5878
+  },
+  "place/alley-up.webp": {
+   "w": 1080,
+   "h": 1920,
+   "bytes": 98980
+  },
+  "place/bay-rival.webp": {
+   "w": 450,
+   "h": 846,
+   "bytes": 18406
+  },
+  "place/alley-side.webp": {
+   "w": 1830,
+   "h": 824,
+   "bytes": 210040
+  },
+  "fx/splat-a.webp": {
+   "w": 160,
+   "h": 160,
+   "bytes": 1512
+  },
+  "fx/splat-b.webp": {
+   "w": 160,
+   "h": 160,
+   "bytes": 1522
+  },
+  "fx/mist.webp": {
+   "w": 160,
+   "h": 160,
+   "bytes": 10518
+  },
+  "place/sky-up.webp": {
+   "w": 1080,
+   "h": 460,
+   "bytes": 7740
+  },
+  "place/menu-up.webp": {
+   "w": 1080,
+   "h": 2400,
+   "bytes": 148876
+  },
+  "place/menu-side.webp": {
+   "w": 2560,
+   "h": 1152,
+   "bytes": 187686
+  },
+  "place/floor-up.webp": {
+   "w": 1080,
+   "h": 2400,
+   "bytes": 127770
+  }
+ },
+ "bytes": 892864
+}
