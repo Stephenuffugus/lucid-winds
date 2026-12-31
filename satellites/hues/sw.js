@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in index.html
    in lockstep: this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION  = "hues-shell-v20261210a";
+const SHELL_VERSION  = "hues-shell-v20261231a";
 const ASSET_CACHE    = "hues-assets-v1";
 const FLEET_CACHE    = "hues-fleet-v1";
 const NAV_TIMEOUT_MS = 8000;
@@ -21,11 +21,27 @@ const SCOPE = self.registration.scope;   /* .../satellites/hues/ on lucidwinds.c
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.webmanifest",
+  "./manifest.webmanifest?v=20261228a",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
-  "./icon.svg"
+  "./icon.svg",
+  /* the bench (28 Dec 2026): small greyscale pictures baked once, and the label font. New names, so no phone holds an older copy. */
+  "./bench-far-b.webp",
+  "./bench-far-wide-b.webp",
+  "./bench-card-mask-2.webp",
+  "./bench-card-light-2.webp",
+  "./bench-card-light.webp",
+  "./bench-card-pale-2.webp",
+  "./bench-label-2.webp",
+  "./bench-key-2.webp",
+  "./bench-key-dark-2.webp",
+  "./bench-well-2.webp",
+  "./bench-well-light-2.webp",
+  "./bench-rule.webp",
+  "./bench-ring.webp",
+  "./bench-name.webp",
+  "./label-dejavu-sans-bold.woff2"
 ];
 
 /* Same-origin fleet files Hues loads from outside its folder. They change with fleet deploys
