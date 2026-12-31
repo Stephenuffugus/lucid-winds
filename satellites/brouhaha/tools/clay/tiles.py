@@ -13,7 +13,7 @@ def thumb(depth, ridge):
     def f(h, u, v):
         d = np.hypot(u, v); m = np.clip(1.15 - d, 0, 1); m = m * m * (3 - 2 * m); rim = np.exp(-((d - 1.05) / .13) ** 2) * .3; arch = np.hypot(u * .8, v + .55); return h - depth * m + depth * rim + ridge * np.sin(arch * 46) * np.clip(1 - d * 1.15, 0, 1)
     return f
-def save(a, name, q): Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f'{out}/{name}.webp', quality=q, method=6)
+def save(a, name, q, w=0): i = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)); (i.resize((w, w), Image.LANCZOS) if w else i).save(f'{out}/{name}.webp', quality=q, method=6)
 hexc = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 # clay, for everything small on the set
 n = 512; h = soft(n, 5, 1) * 1.6 + soft(n, 16, 2) * .5
@@ -32,7 +32,7 @@ for i in range(2300):
     hs = lambda q, u, v, k=1.0: np.where(np.hypot(u, v + bow * (u * u - .4)) < 1, 1, 0)
     R = int(l + 6); ys, xs = np.mgrid[-R:R + 1, -R:R + 1]; c, s = np.cos(a), np.sin(a); u = (xs * c + ys * s) / l; v = (-xs * s + ys * c) / w + bow * (((xs * c + ys * s) / l) ** 2 - .4); d = np.hypot(u * .9, v); m = np.clip((1 - d) * 3, 0, 1); iy = (ys + y) % n; ix = (xs + x) % n
     sh = np.clip((1 - np.hypot(((xs - 2.5) * c + (ys - 2.5) * s) / l * .9, (-(xs - 2.5) * s + (ys - 2.5) * c) / w * .85 + bow * (u * u - .4))) * 2, 0, 1) * (1 - m); col[iy, ix] *= (1 - .36 * sh)[..., None]; col[iy, ix] = col[iy, ix] * (1 - m[..., None]) + t * (.9 + .16 * rng.random()) * m[..., None]; h[iy, ix] += m * (2.4 + 1.6 * big)
-save(col, 'saw-c', 80); save(normal(h, .3), 'saw-n', 78)
+save(col, 'saw-c', 78, 768); save(normal(h, .3), 'saw-n', 78, 768)
 # the table under it all
 n = 512; col = np.zeros((n, n, 3)); y, x = np.mgrid[0:n, 0:n]
 for k in range(4):
