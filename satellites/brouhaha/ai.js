@@ -1,14 +1,15 @@
 /* The rival. It sees what a player sees, later than a player would, and forgets on purpose.
    level 0 easy, 1 fair, 2 mean, 3 perfect-ish (for balance sims).
    bait: how easily it falls for a player who stands off, guards or has just hopped back. It then spends a smaller special out of
-   nothing, after a tell a thumb can read. Easy rivals fall often, mean ones seldom, nobody never. */
+   nothing, after a tell a thumb can read. Easy rivals fall often, mean ones seldom, nobody never.
+   link: how often its last blow, the one that knocks you down, runs straight into a special. */
 import { rng, gap, foe, canSpecial, free, reeling, cap, emit } from './sim.js';
 const PRESS = { L: 'light', U: 'up' };
 const LV = [
-  { react: 26, guard: .30, parry: .04, dodge: .10, chain: .80, idle: [50, 120], punish: .30, spec: .30, bait: .42, tell: 18 },
-  { react: 17, guard: .46, parry: .14, dodge: .16, chain: .92, idle: [26, 80],  punish: .60, spec: .55, bait: .24, tell: 14 },
-  { react: 10, guard: .52, parry: .28, dodge: .20, chain: .97, idle: [12, 48],  punish: .85, spec: .80, bait: .06, tell: 10 },
-  { react: 6,  guard: .50, parry: .36, dodge: .14, chain: .99, idle: [6, 30],   punish: .95, spec: .95, bait: .04, tell: 8 }
+  { react: 26, guard: .30, parry: .04, dodge: .10, chain: .80, idle: [50, 120], punish: .30, spec: .30, bait: .42, tell: 18, link: .16 },
+  { react: 17, guard: .46, parry: .14, dodge: .16, chain: .92, idle: [26, 80],  punish: .60, spec: .55, bait: .24, tell: 14, link: .38 },
+  { react: 10, guard: .52, parry: .28, dodge: .20, chain: .97, idle: [12, 48],  punish: .85, spec: .80, bait: .06, tell: 10, link: .66 },
+  { react: 6,  guard: .50, parry: .36, dodge: .14, chain: .99, idle: [6, 30],   punish: .95, spec: .95, bait: .04, tell: 8, link: .85 }
 ];
 export function makeAI(level, seed) {
   const L = LV[level], r = rng(seed ^ 0x9e37), s = { seen: -1, guard: 0, plan: null, at: 0, wait: 40, last: -1, hold: 0, calm: 0, lure: null, tell: 0 };
@@ -39,7 +40,8 @@ export function makeAI(level, seed) {
       return out;
     }
     if (f.st === 'atk' && f.canc && f.t - f.canc >= 2 && s.last !== f.seq) {
-      s.last = f.seq; const landed = reeling(o);
+      s.last = f.seq; const landed = reeling(o) || f.link > 0, floored = f.link > 0 && !reeling(o);
+      if (floored) { const n = canSpecial(f, 3) ? 3 : canSpecial(f, 2) && r() < .75 ? 2 : canSpecial(f, 1) ? 1 : 0; if (n && r() < L.link) out.press = 's' + n; return out; }
       if (f.hist.length <= 1) s.goal = r() < .55; const go = s.goal && landed && next(f);
       if (go && !(canSpecial(f, 3) && f.chain >= 2) && r() < L.chain) { out.press = go; return out; }
       const n = canSpecial(f, 3) ? 3 : canSpecial(f, 2) && r() < .75 ? 2 : canSpecial(f, 1) && r() < .5 ? 1 : 0;

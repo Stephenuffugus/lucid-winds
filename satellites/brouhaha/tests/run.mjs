@@ -7,6 +7,7 @@ import { GEAR } from '../gear.js';
 import { makeAI } from '../ai.js';
 import { ALL } from '../skills.js';
 import { standOff } from './power.mjs';
+import { go } from './link.mjs';
 const OWN = { a: 1, b: 1, c: 1, d: 1 };
 const ids = Object.keys(FIGHTERS), SIX = ORDER;   // the rules are checked on all thirteen, the table is the six on the menu
 const W = (a, b, g = [], h = [], sk = {}, own = {}) => { const w = makeWorld({ id: a, gear: g, skills: sk, own }, { id: b, gear: h, skills: sk, own }, 5); while (w.intro) step(w); w.ev = []; return w; };
@@ -14,6 +15,10 @@ const run = (w, n, a = {}, b = {}) => { for (let i = 0; i < n; i++) { step(w, a,
 const near = w => { w.f[0].x = -.7; w.f[1].x = .7; };
 const saw = (w, k) => w.ev.some(e => e.k === k);
 const T1 = {
+  'THE LINK: a special after any landed blow is sure, the knockdown and the shove included'() { for (const id of ids) for (const s of ['s1', 's2']) for (const late of [0, 9, 20]) { const seq = FIGHTERS[id].routes[0].seq.split(''); for (const [keys, sh] of [[['L'], 0], [seq, 0], [['L'], 1]]) for (const how of ['block', 'dodge']) { const r = go(id, 'goose', keys, sh, s, late, how, 0, 1, 0); assert(r.whole, [id, s, late, how, keys.join(''), sh, JSON.stringify(r)].join(' ')); } } },
+  'THE LINK: a special after a blocked blow is not sure'() { for (const id of ids) if (id !== 'medusa') { const r = go(id, 'rasputin', ['L'], 0, 's1', 4, 'block', 0, 1, 0, 1); assert(r.came && !r.linked, id); assert(r.blk > 0 || r.hits === 0, id + JSON.stringify(r)); } },
+  'THE LINK: no blow, no link. A press during the stop is kept, and one who gets back up shuts the window'() { let w = W('goose', 'dracula'); near(w); w.f[0].pw = 200; step(w, { press: 's1' }); assert(!saw(w, 'linked'));
+    w = W('dracula', 'rasputin'); near(w); w.f[0].pw = 200; w.f[1].hp = 1; step(w, { press: 'light' }); run(w, 9); assert(saw(w, 'revive')); assert.equal(w.f[0].link, 0); },
   'a light in range hits, out of range whiffs'() { let w = W('goose', 'rasputin'); near(w); step(w, { press: 'light' }); run(w, 20); assert(saw(w, 'hit')); w = W('goose', 'rasputin'); w.f[0].x = -3; step(w, { press: 'light' }); run(w, 40); assert(!saw(w, 'hit')); },
   'a medium closes the starting gap and hits'() { const w = W('tofu', 'rasputin'); step(w, { press: 'medium' }); run(w, 50); assert(saw(w, 'hit')); },
   'taps end in a knockdown at the length of that fighter'() { for (const id of ids) { const w = W(id, 'rasputin'); near(w); let n = 0; for (let i = 0; i < 200 && w.f[1].st !== 'down'; i++) step(w, { press: 'light' }); n = w.ev.filter(e => e.k === 'hit').length; assert.equal(n, FIGHTERS[id].chain, id); assert.equal(w.f[1].st, 'down'); } },
