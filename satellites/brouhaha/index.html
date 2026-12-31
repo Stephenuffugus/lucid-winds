@@ -21,6 +21,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{tra
 <div id="app"><canvas id="gl"></canvas>
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
+/* a level three is a film: the furniture leaves. In a lesser special only the buttons step back, so no thumb covers a face */
+#hud>*{transition:opacity .16s}#hud.cine>*{opacity:0;pointer-events:none}#hud.cine button{pointer-events:none}#hud.busy #specials,#hud.busy #trail{opacity:.16}
+
 .side{position:absolute;top:calc(var(--t) + 7px);width:calc(50% - 38px - var(--l));max-width:400px}.side.a{left:calc(var(--l) + 10px)}.side.b{right:calc(var(--r) + 10px);text-align:right}
 .name{color:var(--cream);font:400 15px/1 Slab,serif;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);white-space:nowrap}
 .hp{height:19px;border:3px solid var(--ink);border-radius:7px;background:#5a2f36;position:relative;overflow:hidden;margin:3px 0 3px}

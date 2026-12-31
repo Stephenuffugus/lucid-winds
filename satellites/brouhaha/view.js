@@ -10,6 +10,7 @@ import { ready, load as bring } from './clay/skin.js';
 import { Bits, CLAY, physics } from './clay/bits.js';
 import { Goose, Count } from './clay/bodies.js';
 import { build, crowd, pool, feet } from './clay/set.js';
+import { Cinema, loadProps } from './clay/cinema.js';
 const BODY = { goose: Goose, dracula: Count }, bodyOf = (id, def) => ready[id] && BODY[id] || RIGS[def.rig];   // the clay body once it is here, the jointed one until then
 const lerp = (a, b, t) => a + (b - a) * t, R = Math.random, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const PIP = { goose: 0xfbf7ee, medusa: 0x6fae5a, horseman: 0xf47a1f, bigfoot: 0x8a5a34, rasputin: 0x7a4fb0, dracula: 0x3a3b42 };   // the clay he drinks is the colour of whoever it came from
@@ -19,9 +20,9 @@ export const fxColor = k => '#' + FXC[k].toString(16).padStart(6, '0');
 export class View {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.s = new THREE.Scene(); this.s.background = new THREE.Color(0x6d2a35); this.cam = new THREE.PerspectiveCamera(40, 1, .1, 60); this.c = { x: 0, y: 1.7, z: 11, tx: 0, ty: 1.3, tz: 0, shake: 0, punch: 0 };
-    this.s.add(new THREE.HemisphereLight(0xffeedd, 0x7d4a44, 1.35)); const back = new THREE.DirectionalLight(0xbfd2ff, 1.25); back.position.set(4.5, 5, -6); this.s.add(back); const d = this.sun = new THREE.DirectionalLight(0xffecc8, 2.9); d.position.set(-4.2, 7, 5.6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -7, right: 7, top: 6, bottom: -4, near: 1, far: 22 }); d.shadow.bias = -.002; d.shadow.normalBias = .03; this.s.add(d);
-    this.bits = []; this.rigs = []; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.seats = []; build(this); this.heap = new Bits(this.s); this.shots = []; this.cheer = 0; this.clock = 0;
+    this.s = new THREE.Scene(); this.s.background = new THREE.Color(0x6d2a35); this.cam = new THREE.PerspectiveCamera(40, 1, .1, 60); this.c = { x: 0, y: 1.7, z: 11, tx: 0, ty: 1.3, tz: 0, roll: 0, shake: 0, punch: 0 };
+    this.s.add(this.sky = new THREE.HemisphereLight(0xffeedd, 0x7d4a44, 1.35)); const back = this.back = new THREE.DirectionalLight(0xbfd2ff, 1.25); back.position.set(4.5, 5, -6); this.s.add(back); const d = this.sun = new THREE.DirectionalLight(0xffecc8, 2.9); d.position.set(-4.2, 7, 5.6); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -7, right: 7, top: 6, bottom: -4, near: 1, far: 22 }); d.shadow.bias = -.002; d.shadow.normalBias = .03; this.s.add(d);
+    this.bits = []; this.rigs = []; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; this.seats = []; build(this); this.film = new Cinema(this); this.heap = new Bits(this.s); this.shots = []; this.cheer = 0; this.clock = 0;
   }
   /* Camera moves for the moments worth it. k: orbit swings round them, over looks past the winner's shoulder,
      face goes in close, low drops to the floor, wall slides along the boards. They cut in and ease back out. */
@@ -32,7 +33,7 @@ export class View {
   load(w) { this.rigs.forEach(r => r.dispose()); this.bits.forEach(b => this.s.remove(b.m)); this.shots.forEach(q => this.s.remove(q.m)); this.bits = []; this.shots = []; this.heap.clear(); (this.sets || []).forEach(S => S && this.s.remove(S.g)); this.sets = [null, null]; this.world = w; this.jump = 1; this.shotNow = null;
     this.rigs = w.f.map(f => { f.vx = f.px = f.x; f.vy2 = f.py = 0; return this.dress(f); }); }
   /* the sculpted bodies come in behind the first screen. Whoever is already standing there changes on the spot, but never in the middle of a scene */
-  async clays(done) { for (const id in BODY) { try { await bring(id); } catch (e) { continue; } const w = this.world; if (w && !w.cine && !w.snap) w.f.forEach((f, i) => { if (f.id !== id || this.rigs[i].skin) return; this.rigs[i].dispose(); this.rigs[i] = this.dress(f); }); done && done(id); } }
+  async clays(done) { loadProps(); for (const id in BODY) { try { await bring(id); } catch (e) { continue; } const w = this.world; if (w && !w.cine && !w.snap) w.f.forEach((f, i) => { if (f.id !== id || this.rigs[i].skin) return; this.rigs[i].dispose(); this.rigs[i] = this.dress(f); }); done && done(id); } }
   dress(f) { const r = new (bodyOf(f.id, f.def))(this.s, f); r.gear = f.gear.map(g => ({ g, m: wear(r, g.id, g.g.slot) })); r.lootM = {}; r.seen = -1; return r; }
   bit(m, o) { this.s.add(m); this.bits.push(Object.assign({ m, age: 0, life: .5, v: V(0, 0, 0), g: 0, spin: 0, s0: 1, s1: 1 }, o)); if (this.bits.length > 130) { const b = this.bits.shift(); this.s.remove(b.m); } return m; }
   geo(k) { const G = this._g || (this._g = {}); if (G[k]) return G[k]; const star = (n, a, b) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const t = i / n * Math.PI, r = i % 2 ? b : a * (i % 4 ? .8 : 1); s[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } return new THREE.ShapeGeometry(s); };
@@ -71,7 +72,7 @@ export class View {
       const f = r.f, n = f.fx.reduce((q, e) => q + (e.k === 'stone' ? 1 : 0), 0); if (r.stoned && f.st !== 'stun') r.stoned = 0; r.grey = r.stoned ? 1 : n * .24; r.hold = r.stoned; r.foggy = f.blur > 0; });
     w.f.forEach((f, i) => { const cs = w.snap && w.snap.i === i && SHOWS[f.id] && SHOWS[f.id].c, on = cs || (w.cine ? w.cine.i === i : f.st === 'atk' && f.mv && f.mv.cost), key = on ? (cs ? 'c' : f.seq + f.mk) : null; let S = this.sets[i]; if (S && S.key !== key) { this.s.remove(S.g); S = this.sets[i] = null; } if (!on) return; const show = cs || (SHOWS[f.id] && SHOWS[f.id][f.mk]); if (!show) return;
       if (!S) { S = this.sets[i] = { key, g: new THREE.Group(), d: {}, did: new Set() }; this.s.add(S.g); if (i === 0 && !cs && f.mk === 's2') this.shoot('face', 0, Math.max(.1, (f.def.moves.s2.su - 11) / 60)); }
-      const m = cs ? { su: f.def.counter.at, hits: [0], len: f.def.counter.len } : w.cine ? w.cine.m : f.mv, t = cs ? w.snap.t : w.cine ? w.cine.t : f.t, o = w.f[1 - i]; S.at = (n, fn) => { const k = typeof n === 'number' ? 't' + n : n; if ((typeof n === 'number' && t < n) || S.did.has(k)) return; S.did.add(k); fn(); };
+      const m = cs ? { su: f.def.counter.at, hits: [0], len: f.def.counter.len } : w.cine ? w.cine.m : f.mv, t = cs ? w.snap.t : w.cine ? twos(w.cine) : f.t, o = w.f[1 - i]; S.at = (n, fn) => { const k = typeof n === 'number' ? 't' + n : n; if ((typeof n === 'number' && t < n) || S.did.has(k)) return; S.did.add(k); fn(); };
       show(this, S, { f, o, me: this.rigs[i], foe: this.rigs[1 - i], t, m, hits: m.hits, H: (w.cine ? 0 : m.su) + m.hits[0], d: f.dir, X: o.vx, Y: f.vx }); });
     if (this.silent !== this.was) { this.was = this.silent; this.r.domElement.style.filter = this.silent ? 'grayscale(1) contrast(1.15)' : ''; }
   }
@@ -85,7 +86,7 @@ export class View {
       if (f.st === 'air') ov = { rot: Math.min(5.2, ('poke' in r.p ? .5 : .7) + f.t * .075) };
       if (ov) for (const k in ov) if (!(k in r.p)) delete ov[k];
       // clay moves twelve poses a second, except that a new pose never waits its turn. Impacts stay sharp
-      r.wait = (r.wait || 0) + rdt; const fresh = r.key !== a.key || r.hitN !== f.seqHit; r.foeX = w.f[1 - i].vx; r.gap = cn || w.snap ? 0 : (r.foeX - f.vx) * f.dir; if (f.def.rig === 'flock' && (f.st === 'dash' || f.st === 'back' || (w.snap && w.snap.i === i && w.snap.t < f.def.counter.at) || f.st === 'splat')) r.burst = Math.max(r.burst, f.st === 'splat' ? .9 : w.snap ? .8 : .28); if (r.hold) r.key = a.key; if (r.hold && r.wait < 9) r.slide(); else if (look.clay && !cn && !fresh && r.wait < 1 / 13) r.slide(); else { r.update(fresh ? Math.max(r.wait, .022) : r.wait, a.key, a.k, a.z, ov); r.wait = 0; r.key = a.key; r.hitN = f.seqHit; } r.glow(dt);
+      r.wait = (r.wait || 0) + rdt; const fresh = r.key !== a.key || r.hitN !== f.seqHit; r.foeX = w.f[1 - i].vx; r.gap = cn || w.snap ? 0 : (r.foeX - f.vx) * f.dir; if (f.def.rig === 'flock' && (f.st === 'dash' || f.st === 'back' || (w.snap && w.snap.i === i && w.snap.t < f.def.counter.at) || f.st === 'splat')) r.burst = Math.max(r.burst, f.st === 'splat' ? .9 : w.snap ? .8 : .28); if (r.hold) r.key = a.key; if (r.hold && r.wait < 9) r.slide(); else if (look.clay && !fresh && r.wait < (cn ? .046 : 1 / 13)) r.slide(); else { r.update(fresh ? Math.max(r.wait, .022) : r.wait, a.key, a.k, a.z, ov); r.wait = 0; r.key = a.key; r.hitN = f.seqHit; } r.glow(dt);
       if (r.lift || r.tip || r.tip2 || r.jolt || r.squeeze !== 1 || r.fat !== 1 || r.away || r.fly || r.shrink !== 1 || r.mirror || r.bent) { r.bent = 1; const D = r.mirror || f.dir; r.root.scale.set(D * r.squeeze * r.fat * r.shrink, r.shrink, r.squeeze * r.fat * r.shrink); r.root.rotation.z = -f.dir * (r.tip2 || 0) + f.dir * ((r.tip || 0) + (r.jolt || 0) - (r.spin2 || 0)); r.root.position.x = f.vx + r.away; r.root.position.y = (f.vy2 || 0) + r.fly; if (!r.lift && !r.fly && !r.tip && !r.tip2 && !r.jolt && r.squeeze === 1 && r.fat === 1 && !r.away && r.shrink === 1 && !r.mirror) { r.bent = 0; r.root.rotation.z = 0; } }
       r.gear.forEach(q => { if (q.m) { q.m.visible = !q.g.gone; if (r.hat && q.g.g.slot === 'head') r.hat.visible = !!q.g.gone; } }); f.loot.forEach(l => { if (!r.lootM[l.id] && GEAR[l.id].slot !== 'pocket') r.lootM[l.id] = wear(r, l.id, GEAR[l.id].slot); }); for (const k in r.lootM) r.lootM[k].visible = f.loot.some(l => l.id === k);
       if (f.st === 'dash' && moving && f.t % 6 === 0 && r.seen !== f.t) { r.seen = f.t; this.puff(f.vx - f.dir * .3, 1, .5); } if (stunned(f) && moving && (this.clock * 8 | 0) !== r.sk) { r.sk = this.clock * 8 | 0; const a2 = this.clock * 5; const m = this.flat('star2', 0xffd23f); m.position.set(f.vx + Math.cos(a2) * .42, 2.25 + Math.sin(a2 * 2) * .05, Math.sin(a2) * .3 + .3); this.bit(m, { life: .3, s0: .4, s1: .1 }); } });
@@ -93,15 +94,15 @@ export class View {
     for (let i = this.bits.length - 1; i >= 0; i--) { const b = this.bits[i], d = b.slow ? dt : rdt; b.age += d; const k = b.age / b.life; if (k >= 1) { this.s.remove(b.m); this.bits.splice(i, 1); continue; } if (b.drag) b.v.multiplyScalar(1 - b.drag * d); b.v.y -= b.g * d; b.m.position.addScaledVector(b.v, d); if (b.m.position.y < .04 && b.g) { b.m.position.y = .04; b.v.y *= -.3; b.v.x *= .7; } if (b.spin) { b.m.rotation.x += b.spin * d; b.m.rotation.z += b.spin * .7 * d; } const e = b.pop ? 1 - (1 - k) ** 4 : k; b.m.scale.setScalar(Math.max(.001, lerp(b.s0, b.s1, e) * (b.pop && k > .6 ? (1 - k) / .4 : 1))); }
     if (w.t > 60) physics(); this.heap.update(dt, rdt, w.f.map(f => ({ x: f.vx, y: f.vy2 || 0 })));
     this.cheer = Math.max(0, this.cheer - dt * .8); crowd(this, dt); pool(this, w, dt); feet(this);
-    this.fly(dt, w); this.camera(dt, w, menu); this.r.render(this.s, this.cam);
+    this.fly(dt, w); this.camera(dt, w, menu); this.film.frame(dt, w); this.r.render(this.s, this.cam);
   }
   camera(dt, w, menu) {
     const C = this.c, [a, b] = w.f, mid = (a.vx + b.vx) / 2, asp = this.w / this.h, tan = Math.tan(this.cam.fov * Math.PI / 360), port = asp < 1; let span = Math.max(port ? 3.5 : 4.6, Math.abs(a.vx - b.vx) + (port ? 2.6 : 2.7)), G, k = 7; if (menu) span = Math.max(3.8, menu.span); const z = Math.max(span / 2 / (tan * asp), port ? 0 : 4.7 / 2 / tan * .74);
-    if (w.cine && w.cine.t < w.cine.m.hits[0] - 26 && w.cine.t > 2) { const f = w.f[w.cine.i], n = port ? 1.5 : 1; G = { x: f.vx + f.dir * 1.5 * n, y: 1.45, z: 3.5 * n, tx: f.vx + f.dir * .1, ty: 1.35, tz: 0 }; k = 11; }
-    else if (w.cine) { const o = w.f[1 - w.cine.i]; const q = lerp(w.f[w.cine.i].vx, o.x, port ? .62 : .75), zz = port ? z * 1.16 : z * .98; G = { x: q * .85, y: 1.2, z: zz, tx: q, ty: port ? 2.1 : 1.6, tz: 0 }; k = 12; }
+    if (w.cine) { const o = w.f[1 - w.cine.i]; const q = lerp(w.f[w.cine.i].vx, o.x, port ? .62 : .75), zz = port ? z * 1.16 : z * .98; G = { x: q * .85, y: 1.2, z: zz, tx: q, ty: port ? 2.1 : 1.6, tz: 0 }; k = 12; }
     else { const p = this.calm ? 0 : C.punch * .06, up = menu ? 0 : Math.max(...this.rigs.map(r => (r.tall || 0) * (r.y || 0))) + (this.under || 0); G = { x: mid * .86, y: 1.75 + z * .02 + up * .4, z: z * (1 - p + up * .16), tx: mid, ty: menu ? menu.ty : (port ? 1.85 : 1.38) + up * .42, tz: 0 };   // he stands up straighter as he feeds, so the shot rises with him
       if (menu && menu.dx) { G.x += menu.dx; G.tx += menu.dx; } if (w.over && w.t - w.over.t > 40 && !menu) { const f = w.f[w.over.win]; G.x = f.vx + f.dir * .8; G.tx = f.vx; G.z = z * .72; k = 3; } }
-    if (this.want) { const q = this.want, zz = Math.max(q.span / 2 / (tan * asp), 4.2 / 2 / tan * .74); G = { x: q.x * .9, y: q.y, z: zz, tx: q.x, ty: q.ty, tz: 0 }; k = q.k || 7; }   // a show may ask for its own framing
+    let W = null; if (this.want) { const q = this.want, zz = Math.max(q.span / 2 / (tan * asp), 4.2 / 2 / tan * .74); G = W = { x: q.x * .9, y: q.y, z: zz, tx: q.x, ty: q.ty, tz: 0 }; k = q.k || 7; }   // a show may ask for its own framing
+    const film = menu ? null : this.film.shot(w, W, G); if (film) { const far = Math.max(1, 1.85 / asp); G = { x: film.x, y: film.y, z: film.tz + (film.z - film.tz) * far, tx: film.tx, ty: film.ty, tz: film.tz, roll: this.calm ? 0 : film.roll || 0 }; k = 30; if (film.cut) this.jump = 1; } else if (w.cine && this.film.back()) this.jump = 1;
     const sh = this.shotNow; if (sh) { sh.t += dt; if (sh.t > sh.len || menu || w.cine) this.shotNow = null; else {
       const f = w.f[sh.i], o = w.f[1 - sh.i], u = sh.t / sh.len, e = u * u * (3 - 2 * u), P = port ? 1.45 : 1, up = this.rigs[sh.i].tall || 0;
       if (sh.k === 'orbit') { const h = sh.s * (-.95 + e * 1.5); G = { x: mid + Math.sin(h) * 4.4 * P, y: 1.15 + e * .7, z: Math.cos(h) * 4.4 * P, tx: mid, ty: 1.25, tz: 0 }; }
@@ -110,8 +111,8 @@ export class View {
       if (sh.k === 'low') G = { x: mid + sh.s * .8, y: .5, z: z * (port ? 1.02 : .85), tx: mid, ty: 1.35 + (f.vy2 || 0) * .45 + (port ? .5 : 0), tz: 0 };
       if (sh.k === 'wall') G = { x: f.vx + f.dir * (2 + e) * P, y: 1.3, z: (4.6 + e * .6) * P, tx: f.vx + f.dir * .1, ty: 1.35, tz: 0 };
       k = 14; if (sh.cut && sh.k !== 'low') Object.assign(C, G); sh.cut = 0; } }
-    const q = this.jump ? 1 : 1 - Math.exp(-k * dt); this.jump = 0; for (const i in G) C[i] = lerp(C[i], G[i], q); C.shake = Math.max(0, C.shake - dt * 1.5); C.punch = Math.max(0, C.punch - dt * 4); const s = this.calm ? 0 : C.shake * C.shake * 1.6, t = this.clock * 55;
-    this.cam.position.set(C.x + Math.sin(t) * s, C.y + Math.sin(t * 1.3) * s, C.z); this.cam.lookAt(C.tx + Math.sin(t * .9) * s, C.ty, C.tz);
+    const q = this.jump ? 1 : 1 - Math.exp(-k * dt); this.jump = 0; G.roll = G.roll || 0; for (const i in G) C[i] = lerp(C[i], G[i], q); C.shake = Math.max(0, C.shake - dt * 1.5); C.punch = Math.max(0, C.punch - dt * 4); const s = this.calm ? 0 : C.shake * C.shake * 1.6, t = this.clock * 55;
+    this.cam.position.set(C.x + Math.sin(t) * s, C.y + Math.sin(t * 1.3) * s, C.z); this.cam.lookAt(C.tx + Math.sin(t * .9) * s, C.ty, C.tz); if (C.roll) this.cam.rotateZ(C.roll);
   }
   portrait(id, def, n = 176) { const s = new THREE.Scene(), f = { x: 0, vx: 0, dir: 1, def, id, mem: { n: 3, items: [], wall: 0, stand: 3 }, fx: [], blur: 0 }, r = new (bodyOf(id, def))(s, f), c = new THREE.PerspectiveCamera(24, 1, .1, 20); s.background = new THREE.Color(def.color).lerp(new THREE.Color(0xfff4dc), .45); s.add(new THREE.HemisphereLight(0xfff2dc, 0xb07a5a, 1.9)); const d = new THREE.DirectionalLight(0xfff0d0, 2.4); d.position.set(3, 5, 6); s.add(d); for (let i = 0; i < 40; i++) r.update(.016, 'idle', 300, 1); const h = r.head.getWorldPosition(V(0, 0, 0)), b = { block: 1.45, machine: 2, flock: 1.75, squatch: 1.35, flamingo: 1.15 }[def.rig] || 1, low = { machine: -.62, flock: -.3, block: -.04, count: -.2 }[def.rig] || -.05; c.position.set(h.x + 1.3, h.y + .1 + low * .5, 3.4 * b); c.lookAt(h.x - (b > 1.2 ? .15 : 0), h.y + low, 0); const pr = this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(n, n, false); this.r.render(s, c); const u = this.r.domElement.toDataURL('image/jpeg', .85); this.r.setPixelRatio(pr); r.dispose(); return u; }
   /* for the look tests: fighter i as a flat black shape on white, one still */
@@ -119,3 +120,5 @@ export class View {
   toScreen(x, y, z = 0) { const v = V(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
 }
 const stunned = f => f.st === 'stun';
+/* a scene moves twelve times a second like all clay, but a blow always lands on its own tick */
+const twos = c => { let t = Math.floor(c.t / 3) * 3; for (const h of c.m.hits) if (c.t >= h && t < h) t = h; return t; };
