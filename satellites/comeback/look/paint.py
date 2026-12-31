@@ -44,7 +44,7 @@ def tone(x, v, z):
         dx, dv = x - cx, v - cv; q = np.hypot(dx, dv); ph = q / r * 9.5 + np.arctan2(dv, dx) * np.sign(a) * 1.0; big = np.exp(-(q / r) ** 2 * 1.5); t = np.where(z == 0, t + big * (.20 * np.sin(ph) + .16), t)
     for (cx, cv, r) in STARS: q = np.hypot(x - cx, v - cv) / r; t = np.where(z == 0, t + .62 * np.exp(-(q / .55) ** 2) - .20 * np.exp(-((q - .95) / .16) ** 2) + .14 * np.exp(-((q - 1.25) / .16) ** 2), t)
     t = np.where((z == 0) & (ins > 0), t * .96, t); t = np.where((z == 0) & (ins < 0), t + .10 * sm(26, 50, v), t)
-    t = np.where(z == 3, .47 + .22 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .22 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
+    t = np.where(z == 3, .43 + .20 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .17 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
     t = np.where(z == 2, .40 + .5 * (noise(x, v, .7, 15) - .5) + .16 * (v - ridge(x)) / 2 + .10 * np.sin((ridge(x) - v) * 4), t); t = np.where(z == 1, .36 + .35 * (noise(x, v, .5, 16) - .5), t); t = np.where(z == 5, .30 + .34 * (noise(x, v, .9, 17) - .5) - .16 * np.exp(-((np.minimum(np.abs(x), np.abs(np.abs(x) - 3.9)) / 1.5) ** 2 + ((v + .3) / 1.3) ** 2)), t); return np.clip(t, .02, .98)
 def colour(z, t, x, v):
     out = np.zeros(x.shape + (3,)); f = np.clip(t, 0, .999) * 5; i = f.astype(int); u = (f - i)[..., None]
@@ -91,7 +91,7 @@ def base():
     y, x = np.mgrid[0:1024, 0:1024]; X = (x + .5) / 1024 * 96 - 48; V = (y + .5) / 1024 * 96 - 12; b = np.ones(X.shape + (3,)) * hexa('#d2ba8e'); b *= (.95 + .08 * noise(X, V, .12, 31) + .03 * noise(X, V, .5, 32))[..., None]; b.astype(np.float32).tofile(W + '/base.f32')
 drawing(); in_table = lambda x, v, z, t: outline(x, v) > -.9; out_table = lambda x, v, z, t: outline(x, v) < .3
 lay(-48, 48, -12, 84, 2.6, 2.6, -.10, .05, out_table, .05); lay(-48, 48, -12, 84, 1.9, 1.9, 0, .09, out_table, .06); lay(-48, 48, -12, 84, 1.5, .55, .16, .10, out_table, .08)
-lay(-8, 8, -5, 34, 1.5, 3.0, -.12, .05, in_table, .05); lay(-8, 8, -5, 34, 1.05, 2.6, 0, .08, in_table); lay(-8, 8, -5, 34, .85, .55, .15, .10, lambda x, v, z, t: in_table(x, v, z, t) & (np.hypot(x - lock['x'], v - lock['d']) > 2.4), .085)
+lay(-8, 8, -5, 8, 1.8, 4.5, -.16, .05, in_table, .04); lay(-8, 8, -5, 34, 1.5, 3.0, -.12, .05, in_table, .05); lay(-8, 8, -5, 34, 1.05, 2.6, 0, .08, in_table); lay(-8, 8, -5, 34, .85, .55, .15, .10, lambda x, v, z, t: in_table(x, v, z, t) & (np.hypot(x - lock['x'], v - lock['d']) > 2.4), .085)
 sky_in = lambda x, v, z, t: in_table(x, v, z, t) & (z == 0) & (np.hypot(x - lock['x'], v - lock['d']) > 3.2)
 lay(-8, 8, 17, 34, 1.9, .55, .20, .12, sky_in, .07); lay(-8, 8, 17, 34, 1.5, .30, -.16, .06, sky_in, .07); lay(-8, 8, 17, 34, .55, .22, .30, .10, sky_in, .10)
 lay(-8, 8, 1, 17, 1.7, .35, .16, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .07); lay(-8, 8, 1, 17, .55, .22, .26, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .10)
