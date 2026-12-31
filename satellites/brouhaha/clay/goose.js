@@ -1,7 +1,7 @@
 /* The Goose as a skeleton. Both the sculpting tool and the game read this file, so the clay always fits the bones.
    bones(P) turns a pose in points into one frame per bone: 12 numbers, three axes and a place. */
 const V = (a, b, c) => [a, b, c], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const NAMES = ['trunk', 'tail', 'n0', 'n1', 'n2', 'n3', 'n4', 'head', 'bill', 'jaw', 'eyeF', 'eyeN', 'lidF', 'lidN', 'brow', 'armF', 'foreF', 'handF', 'armN', 'foreN', 'handN', 'thighF', 'shinF', 'footF', 'thighN', 'shinN', 'footN', 'tuft'];
+export const NAMES = ['trunk', 'tail', 'n0', 'n1', 'n2', 'n3', 'n4', 'head', 'bill', 'jaw', 'eyeF', 'eyeN', 'lidF', 'lidN', 'brow', 'armF', 'bendF', 'foreF', 'wristF', 'handF', 'armN', 'bendN', 'foreN', 'wristN', 'handN', 'thighF', 'shinF', 'footF', 'thighN', 'shinN', 'footN', 'tuft'];
 export const HEAD = { bill: [.04, .03, 0], jaw: [.05, -.045, 0], eye: [.135, .075, .135], brow: [.0, .185, 0], tuft: [-.14, .13, 0] };
 /* in front of x and above y nothing smears, so her eyes stay readable */
 export const FACE = [.3, 1.76];
@@ -26,6 +26,14 @@ export function neckOf(P) {
   let long = 0, was = R; for (let i = 1; i <= 8; i++) { const p = q(i / 8); long += len(sub(p, was)); was = p; }
   return { R, q, d, long, rot, on, K }; }
 const LONG = neckOf(REST).long;
+/* A wing is a fat strip of clay: one curve from the shoulder to the wrist, round where the elbow would be, with five frames spaced evenly along it.
+   Two straight bones and a corner tore it open: on the inside of a sharp fold there is no room for the feathers. */
+export const WAYS = [0, .25, .5, .75, 1];
+export function wingOf(w) { const a = w.S, e = w.tip, B = add(a, sub(w.m, a), .76), C = add(e, sub(w.m, e), .76), N = 16, S = [0], q = t => { const u = 1 - t, k0 = u * u * u, k1 = 3 * u * u * t, k2 = 3 * u * t * t, k3 = t * t * t; return [a[0] * k0 + B[0] * k1 + C[0] * k2 + e[0] * k3, a[1] * k0 + B[1] * k1 + C[1] * k2 + e[1] * k3, a[2] * k0 + B[2] * k1 + C[2] * k2 + e[2] * k3]; };
+  let long = 0, was = a; for (let i = 1; i <= N; i++) { const p = q(i / N); S.push(long += len(sub(p, was))); was = p; }
+  const p = [], d = []; for (const f of WAYS) { let i = 1; while (i < N && S[i] < f * long) i++; const t = f && f < 1 ? (i - 1 + (f * long - S[i - 1]) / (S[i] - S[i - 1] || 1)) / N : f; p.push(q(t)); d.push(unit(sub(q(Math.min(1, t + .03)), q(Math.max(0, t - .03))))); }
+  return { p, d, long }; }
+const WING = REST.wings.map(w => wingOf(w).long);
 export function bones(P, o = new Float32Array(NAMES.length * 12)) {
   const c = Math.cos(P.lean), s = Math.sin(P.lean), X = [c, -s, 0], Y = [s, c, 0], Z = [0, 0, 1], at = (x, y) => [P.B[0] + x * c + y * s, P.B[1] - x * s + y * c, 0], b = P.puff;
   set(o, 0, sc(X, .5 + b * .5), sc(Y, b), sc(Z, b), at(0, 0)); { const a = P.tail, u = Math.cos(a), v = Math.sin(a); set(o, 1, [X[0] * u + Y[0] * v, X[1] * u + Y[1] * v, 0], [Y[0] * u - X[0] * v, Y[1] * u - X[1] * v, 0], [0, 0, 1], at(-.52, .18)); }
@@ -36,7 +44,10 @@ export function bones(P, o = new Float32Array(NAMES.length * 12)) {
   hinge(8, HEAD.bill, gape * .26); hinge(9, HEAD.jaw, -gape * .6);
   for (let i = 0; i < 2; i++) { const e = [HEAD.eye[0], HEAD.eye[1], HEAD.eye[2] * (i ? 1 : -1)], big = 1 + Math.max(0, P.lid - 1) * .5; hinge(10 + i, e, P.look, big); 
     /* a lid tips over the eye the way the eye looks, never round the side of it */ const t = 1.5 * (1 - Math.min(1.25, P.lid)), n = i ? 1 : -1, l = [.717, 0, .697 * n], f = [.697 * n, 0, -.717], u = Math.cos(t), w = Math.sin(t), tip = v => { const y = v[1], z = l[0] * v[0] + l[2] * v[2], x = f[0] * v[0] + f[2] * v[2]; return sc(rot([f[0] * x + l[0] * (z * u + y * w), y * u - z * w, f[2] * x + l[2] * (z * u + y * w)]), big * K); }; set(o, 12 + i, tip([1, 0, 0]), tip([0, 1, 0]), tip([0, 0, 1]), on(e)); }
-  hinge(14, HEAD.brow, Math.max(-.14, Math.min(.3, P.brow * .5))); hinge(27, HEAD.tuft, P.tuft);
-  P.wings.forEach((w, i) => { const j = 15 + i * 3, a = sub(w.m, w.S), b2 = sub(w.tip, w.m), n = w.n || [0, 0, i ? 1 : -1], f = v => Math.min(1.5, Math.max(.7, v)); limb(o, j, w.S, a, n, f(len(a) / .4)); limb(o, j + 1, w.m, b2, n, f(len(b2) / .4)); limb(o, j + 2, w.tip, add(unit(b2), unit(a), w.curl || 0), n); });
-  P.legs.forEach((g, i) => { const j = 21 + i * 3, a = sub(g.h, g.k), b2 = sub(g.k, g.t); limb(o, j, g.h, a, Z, len(a) / .262); limb(o, j + 1, g.k, b2, Z, len(b2) / .238); const r = (i ? -1 : 1) * .3 + g.turn, u = Math.cos(r), w = Math.sin(r), e = -g.y * .8, ce = Math.cos(e), se = Math.sin(e); set(o, j + 2, [u * ce, u * se, -w], [-se, ce, 0], unit([w, 0, u]), g.t); });
+  hinge(14, HEAD.brow, Math.max(-.14, Math.min(.3, P.brow * .5))); hinge(31, HEAD.tuft, P.tuft);
+  P.wings.forEach((w, i) => { const q = wingOf(w), pull = q.long / WING[i], z = []; const n = w.n || [0, 0, i ? 1 : -1];
+    /* the flat of the wing is set at the elbow and carried along the curve both ways without a twist, so shoulder and hand can never face opposite ways */
+    const y = q.d[2], u = sub(n, sc(y, dot(n, y))); z[2] = unit(len(u) > .02 ? u : cross(y, [y[1], y[2], y[0]])); for (const [f, t] of [[2, 1], [1, 0], [2, 3], [3, 4]]) { const g = add(q.d[f], q.d[t]); z[t] = unit(sub(z[f], sc(g, dot(z[f], q.d[t]) / Math.max(.05, 1 + dot(q.d[f], q.d[t]))))); }
+    const along = Math.min(1.5, Math.max(.62, pull)), fat = Math.min(1.16, Math.max(1, 1 / Math.sqrt(pull))); for (let k = 0; k < 5; k++) limb(o, 15 + i * 5 + k, q.p[k], q.d[k], z[k], k < 4 ? along : 1, k < 4 ? fat : 1); });
+  P.legs.forEach((g, i) => { const j = 25 + i * 3, a = sub(g.h, g.k), b2 = sub(g.k, g.t); limb(o, j, g.h, a, Z, len(a) / .262); limb(o, j + 1, g.k, b2, Z, len(b2) / .238); const r = (i ? -1 : 1) * .3 + g.turn, u = Math.cos(r), w = Math.sin(r), e = -g.y * .8, ce = Math.cos(e), se = Math.sin(e); set(o, j + 2, [u * ce, u * se, -w], [-se, ce, 0], unit([w, 0, u]), g.t); });
   return o; }

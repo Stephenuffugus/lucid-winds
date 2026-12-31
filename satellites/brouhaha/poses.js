@@ -47,7 +47,7 @@ export const POSES = {
     s2w: { lean: .5, fx: -.2, bx: -.3, hy: .82 }, s2s: { lean: .5, bx: 1.1, by: 1.3, fx: .3, fy: 1.1, twist: -.8, hx: .12 }, s2b: { lean: .5, fx: 1.1, fy: 1.05, bx: .3, by: 1.4, twist: .8, hx: .12 },
     s3w: { bx: .4, by: 2.4, fx: .3, fy: 1.2, head: -.4, lean: -.1 }, s3s: { fx: .1, fy: 1.9, bx: .1, by: 1.9, lean: -.3, eye: .1, hy: .78 }, s3b: { fx: .5, fy: 1.5, bx: .5, by: 1.6, hy: .84 } }),
   bird: {
-    idle: {}, block: { nx: .12, ny: 1.32, head: .5, wx: .34, wy: 1.2, wo: .02, lean: -.3, eye: .5, kink: .1 }, dash: { lean: .22, nx: .95, ny: 1.02, head: .1, wx: -.75, wy: 1.05, wo: .25, beak: .5 }, back: { nx: .3, ny: 1.8, wx: -.1, wy: 1.7, wo: .4, y: .22, ffy: .12, fby: .16, eye: 1.3, beak: .4 },
+    idle: {}, block: { nx: .12, ny: 1.32, head: .5, wx: .74, wy: 1.2, wo: .04, lean: -.3, eye: .5, kink: .1 }, dash: { lean: .22, nx: .95, ny: 1.02, head: .1, wx: -.75, wy: 1.05, wo: .25, beak: .5 }, back: { nx: .3, ny: 1.8, wx: -.1, wy: 1.7, wo: .4, y: .22, ffy: .12, fby: .16, eye: 1.3, beak: .4 },
     charge: { nx: -.35, ny: 1.55, head: -.2, wx: -.5, wy: 1.75, wo: .45, lean: -.4, hy: .66, sq: .93, eye: .6 }, Hs: { nx: 1.2, ny: .62, head: .7, wx: .55, wy: .45, wo: .15, lean: .4, hx: .1, beak: .3 },
     L1w: { nx: .1, ny: 1.75, head: -.1 }, L1s: { nx: 1.38, ny: 1.42, head: .15, beak: .7, lean: .1 }, L2w: { wx: -.4, wy: 1.5, wo: .25, nx: .25 }, L2s: { wx: 1.0, wy: 1.2, wo: -.12, nx: .3, ny: 1.55, lean: .1, hx: .05 },
     L3w: { nx: .05, ny: 1.85, head: -.3 }, L3s: { nx: 1.32, ny: 1.05, head: .5, beak: .8, lean: .2 }, L4w: { wx: -.3, wy: .5, wo: .3 }, L4s: { wx: .8, wy: 1.75, wo: -.05, nx: .3, ny: 1.8, lean: -.25, sq: 1.08 },
@@ -59,7 +59,7 @@ export const POSES = {
     air: { rot: 1.1, nx: .1, ny: 1.75, head: -.6, wx: .2, wy: 1.5, wo: .6, ffx: .5, ffy: .3, fbx: .3, fby: .2, eye: .12, beak: 1 }, splat: { rot: .35, hx: -.3, nx: .1, ny: 1.8, head: -.9, wx: -.1, wy: 1.6, wo: .7, ffx: .4, ffy: .3, fbx: .2, fby: .2, eye: .1, beak: 1.2, sq: .85 },
     cw: { hy: .46, lean: .3, nx: .85, ny: .42, head: .1, eye: 1.4, wx: -.7, wy: .5, wo: .15, sq: .9 }, cs: { nx: 1.4, ny: .9, head: .3, beak: 1.3, lean: .25, hx: .15, wx: -.6, wy: 1.5, wo: .4 },
     hit: { nx: -.35, ny: 1.55, head: -.9, eye: .15, beak: .9, wx: .5, wy: 1.15, wo: .7, lean: -.4, hx: -.2 }, hit2: { nx: .3, ny: .95, head: 1, eye: .15, beak: .7, wx: -.3, wy: 1.2, wo: .35, hx: -.2, kink: .2 }, stun: { nx: .62, ny: .98, head: .8, eye: .5, wx: -.35, wy: .4, wo: .1, beak: .4 },
-    down: { rot: 2.78, y: 1.17, nx: .72, ny: 1.24, head: .1, wx: .1, wy: 1.0, wo: .4, ffx: .35, ffy: .12, fbx: .2, fby: .05, eye: .12, beak: .6 }, up: { hy: .5, nx: .5, ny: 1, wx: -.2, wy: .3, wo: .3 }, win: { nx: .25, ny: 1.95, head: -.6, beak: 1, wx: -.2, wy: 1.85, wo: .5 } },
+    down: { rot: 2.78, y: 1.17, nx: .72, ny: 1.24, head: .1, wx: .2, wy: 1.14, wo: .7, ffx: .35, ffy: .12, fbx: .2, fby: .05, eye: .12, beak: .6 }, up: { hy: .5, nx: .5, ny: 1, wx: -.2, wy: .3, wo: .3 }, win: { nx: .25, ny: 1.95, head: -.6, beak: 1, wx: -.2, wy: 1.85, wo: .5 } },
   block: {
     idle: {}, block: { sq: .84, fat: .16, lean: -.08, eye: .3, mouth: 0 }, dash: { lean: .42, shear: .18, sq: .92, y: .06, mouth: .5 }, back: { lean: -.3, y: .28, sq: 1.12, eye: 1.3, mouth: .5, ffy: .05, fby: .1 },
     charge: { sq: .68, fat: .24, lean: -.28, eye: .5, mouth: 0 }, Hs: { lean: .75, sq: 1.12, shear: .3, y: .02, hx: .12, mouth: 1.2 },
