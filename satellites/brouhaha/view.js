@@ -7,7 +7,7 @@ import './rigs2.js';
 import './poses2.js';
 import { SHOWS } from './shows.js';
 import { ready, load as bring } from './clay/skin.js';
-import { Bits, CLAY, physics } from './clay/bits.js';
+import { Bits, CLAY, coil, physics } from './clay/bits.js';
 import { Goose, Count } from './clay/bodies.js';
 import { build, crowd, pool, feet } from './clay/set.js';
 import { Cinema, loadProps } from './clay/cinema.js'; import { THIRDS } from './clay/thirds.js';
@@ -40,8 +40,8 @@ export class View {
   dress(f) { const r = new (bodyOf(f.id, f.def))(this.s, f); r.gear = f.gear.map(g => ({ g, m: wear(r, g.id, g.g.slot) })); r.lootM = {}; r.seen = -1; return r; }
   bit(m, o) { this.s.add(m); this.bits.push(Object.assign({ m, age: 0, life: .5, v: V(0, 0, 0), g: 0, spin: 0, s0: 1, s1: 1 }, o)); if (this.bits.length > 130) { const b = this.bits.shift(); this.s.remove(b.m); } return m; }
   geo(k) { const G = this._g || (this._g = {}); if (G[k]) return G[k]; const star = (n, a, b) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const t = i / n * Math.PI, r = i % 2 ? b : a * (i % 4 ? .8 : 1); s[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } return new THREE.ShapeGeometry(s); };
-    return G[k] = k === 'star' ? star(8, .62, .27) : k === 'star2' ? star(8, .42, .17) : k === 'puff' ? new THREE.SphereGeometry(.16, 8, 6) : k === 'ring' ? new THREE.TorusGeometry(.5, .028, 7, 36) : k === 'feather' ? new THREE.SphereGeometry(.09, 6, 5).scale(1.7, .25, .7) : new THREE.ConeGeometry(.12, .5, 5); }
-  flat(k, c, top) { const M = this._m || (this._m = {}), i = c + (top ? 't' : '') + (k === 'ring' ? 'r' : ''); return new THREE.Mesh(this.geo(k), M[i] || (M[i] = k === 'ring' ? new THREE.MeshStandardMaterial({ color: c, roughness: .6, emissive: c, emissiveIntensity: .3 }) : new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthTest: !top, transparent: !!top }))); }
+    return G[k] = k === 'star' ? star(8, .62, .27) : k === 'star2' ? star(8, .42, .17) : k === 'puff' ? new THREE.SphereGeometry(.16, 8, 6) : k === 'ring' ? coil() : k === 'feather' ? new THREE.SphereGeometry(.09, 6, 5).scale(1.7, .25, .7) : new THREE.ConeGeometry(.12, .5, 5); }
+  flat(k, c, top) { const M = this._m || (this._m = {}), i = c + (top ? 't' : '') + (k === 'ring' ? 'r' : ''); return new THREE.Mesh(this.geo(k), M[i] || (M[i] = k === 'ring' ? new THREE.MeshStandardMaterial({ color: c, roughness: .7, emissive: c, emissiveIntensity: .1, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthTest: !top, transparent: !!top }))); }
   star(x, y, big, c = 0xffd23f, front = 1, dir = 0) { this.heap.star(x, y, big, c, front, dir); }
   /* a scuff: sawdust off the floor and a wisp of pulled cotton that is gone in half a second */
   puff(x, n = 5, pow = 1, c = null, y = .1) { if (y < .6) this.heap.sawdust(x, n * 3, pow, y); this.heap.cotton(x, y, Math.ceil(n / 3), pow, c); }
