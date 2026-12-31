@@ -3,6 +3,8 @@ import { T, DEV, shared, canvasMat, strokeMat } from './oil.js';
 import { Heap, C, mix, sm, star, post, sheaf, wall, fence, mill, boat, gate, cottage, moon, wind, lampStar, whirl, flower, core, LONG, MID, DRY, reseed } from './paint.js';
 import { land, outline, rim, country, rang, loot, key, bird, block, bomb, halo, wanted, RANGS } from './things.js';
 import { Flow, pack, geoOf } from './flow.js';
+import { createRide } from './ride.js';
+import { Pace } from './pace.js';
 
 const ART = new URL('./art/', import.meta.url).href, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hex = new Map(), col = c => { let v = hex.get(c); if (!v) hex.set(c, v = C(c)); return v; };
 const GOLD = col('#ffd24a'), LAMP2 = col('#ffb52c'), CREAM = col('#fff3cf'), RED = col('#ff5426'), DARK = col('#0a1440'), BONE = col('#efe0b8');
@@ -53,7 +55,7 @@ export async function createRoom({ canvas, CB, fail }) {
   mesh(sheet(), canvasMat(U, { c: X['world-c'], n: X['world-n'], t: X['world-t'], d: X['world-d'] }, { back: 1, dim: .8 }));
 
   let W = 1, H = 1, cam = null, clk = 0, share = -1, sharedAt = -9, wetF = 0, lastFloor = null, lastRun = null, calls = 0, tris = 0; const trail = new Map(), Q = new Float32Array(60), pool = { a: 0, x: 0, d: 0 };
-  const R = { gl, U, seam, patch, eye, ride: null, trauma: 0, fine: () => 1, uPaint: () => share, want: null, stats: () => ({ calls, tris }) };
+  const R = { gl, U, seam, patch, eye, ride: null, trauma: 0, fine: () => Math.pow(.92, R.pace.q), pace: new Pace(), uPaint: () => share, want: null, stats: () => ({ calls, tris }) };
   R.size = (w, h, ratio, c) => { W = w; H = h; cam = c; gl.setPixelRatio(ratio); gl.setSize(w, h, false); };
   R.aim = (px, py, pz, q, f, cy) => { const n = .5; eye.position.set(px, py, pz); eye.quaternion.copy(q); eye.updateMatrixWorld(true); eye.projectionMatrix.makePerspective(-W / 2 / f * n, W / 2 / f * n, cy / f * n, (cy - H) / f * n, n, 260); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); U.uEye.value.set(px, py, pz); };
   const E0 = new T.Euler(), Q0 = new T.Quaternion(), Q1 = new T.Quaternion();
@@ -63,7 +65,7 @@ export async function createRoom({ canvas, CB, fail }) {
     const f = build(devs), sim = v.sim, S = sim.S; o.geometry = o.dark.geometry = f.geo; o.SH.value = SH;
     for (const D of devs) {
       const i = f.id.get(D.id); if (!i) continue; const s = was ? null : S.dev[D.id], hit = s && t >= s.at ? Math.exp(-(t - s.at) * 7) : 0; let x = D.x, d = D.d, a = 0, k = 1, st = 0, y = 0, want = !was && sim.wants(D) ? 1 : 0;
-      if (D.kind === 'mill') { const e = CB.ends(D, t); a = Math.atan2(e[3] - e[1], e[2] - e[0]); } else if (D.kind === 'mover') x = sim.devX(D, t); else if (D.kind === 'lock') st = was ? 0 : S.locks.length; else if (D.kind === 'star') { st = s && s.on ? 1 : 0; a = clk * .8; } else if (D.kind === 'target') { st = s && s.down ? 1 : 0; } else if (D.kind === 'door') { const G = was ? { done: 1 } : S.doors[D.n] || {}; st = G.done ? 1 : 0; want = 0; } else if (D.kind === 'vortex' || D.kind === 'portal') { f.spin[i] += dt * (hit > .08 ? 14 : 4) * (D.kind === 'portal' ? 1.4 : 1); a = f.spin[i]; } else if (D.kind === 'bumper') { f.spin[i] += dt * (.5 + 9 * hit); a = f.spin[i]; k = 1 + .30 * hit; }
+      if (D.kind === 'mill') { const e = CB.ends(D, t); a = Math.atan2(e[3] - e[1], e[2] - e[0]); } else if (D.kind === 'mover') x = sim.devX(D, t); else if (D.kind === 'lock') st = was ? 0 : v.moment ? R.ride.sockets(v.moment) : S.locks.length; else if (D.kind === 'star') { st = s && s.on ? 1 : 0; a = clk * .8; } else if (D.kind === 'target') { st = s && s.down ? 1 : 0; } else if (D.kind === 'door') { const G = was ? { done: 1 } : S.doors[D.n] || {}; st = G.done ? 1 : 0; want = 0; } else if (D.kind === 'vortex' || D.kind === 'portal') { f.spin[i] += dt * (hit > .08 ? 14 : 4) * (D.kind === 'portal' ? 1.4 : 1); a = f.spin[i]; } else if (D.kind === 'bumper') { f.spin[i] += dt * (.5 + 9 * hit); a = f.spin[i]; k = 1 + .30 * hit; }
       const e = d + SH; if (SH) { k *= Math.min(sm(32.6, 31.2, e), sm(-1.4, -.4, e)); if (Math.abs(x) > 2.2 && e > 27.7) k *= sm(-.2, .6, 4.4 - Math.hypot(Math.abs(x) - 2.2, e - 27.7)); }
       o.A[i].set(x, d, a, k); o.B[i].set(hit, want, st, y);
     }
@@ -79,13 +81,14 @@ export async function createRoom({ canvas, CB, fail }) {
   }
   function flying(v, t, dt) {
     const sim = v.sim, S = sim.S; flow.reset(); const ups = [];
-    for (const r of S.rangs) { if (v.hide && v.hide(r)) continue; const kind = v.hue(r.id), p = at(r, sim, t), inAir = r.state === 'air'; ups.push([r, kind, p, inAir]); const spin = t * (inAir ? 16 : 2) + r.id, s = Math.max(1.12, 15.5 / (cam.f / Math.max(4, (p.d + cam.z0) * cam.cp + (cam.h - p.y) * cam.sp))) * .95; flow.stamp(M.rang[kind], p.x, p.y + (inAir ? 0 : .55), p.d, spin, s, 0, inAir ? .22 : .05, null, 0, inAir ? .22 : .30); if (r.key) flow.stamp(M.key, p.x, p.y + .5, p.d, 0, .7); }
+    for (const r of S.rangs) { if (v.moment && v.moment.t < v.moment.K.back && R.ride.hide.has(r.id)) continue; const kind = v.hue(r.id), p = at(r, sim, t), inAir = r.state === 'air'; ups.push([r, kind, p, inAir]); const spin = t * (inAir ? 16 : 2) + r.id, s = Math.max(1.12, 15.5 / (cam.f / Math.max(4, (p.d + cam.z0) * cam.cp + (cam.h - p.y) * cam.sp))) * .95; flow.stamp(M.rang[kind], p.x, p.y + (inAir ? 0 : .55), p.d, spin, s, 0, inAir ? .22 : .05, null, 0, inAir ? .22 : .30); if (r.key) flow.stamp(M.key, p.x, p.y + .5, p.d, 0, .7); }
     if (S.blocks) for (const b of S.blocks) { const h = t >= b.at ? Math.exp(-(t - b.at) * 9) : 0, hot = b.d < 5 ? .45 + .25 * Math.sin(clk * 9) : 0; flow.stamp(M.block[b.hp > 1 ? 1 : 0], b.x, 0, b.d, 0, 1 + .18 * h, 0, 0, h > .1 ? CREAM : RED, Math.max(h * .8, hot), h * .7 + hot * .3); }
     if (S.bugs) for (const b of S.bugs) { if (b.d > S.table.length + .6) continue; const h = t >= b.at ? Math.exp(-(t - b.at) * 9) : 0, hot = b.d < 5 && b.kind !== 'bird' ? .4 + .2 * Math.sin(clk * 9) : 0; flow.stamp(M.bird[b.kind] || M.bird.drone, b.x, .5 + .12 * Math.sin(clk * 5 + b.d), b.d, .12 * Math.sin(clk * 3 + b.x), 1.15 + .3 * h, 0, .1 * Math.sin(clk * 4 + b.x * 3), h > .1 ? CREAM : RED, Math.max(h * .8, hot), h * .6, .55 + .75 * Math.sin(clk * 17 + b.x * 5)); }
     if (S.loot) for (const L of S.loot) { const u = clamp((t - L.t) / .35), left = K.lootLife ? L.t + K.lootLife - t : 9; if (left < 2.5 && Math.sin(t * 16) < -.2) continue; flow.stamp(M.loot, L.fx + (L.x - L.fx) * u, .4 + Math.sin(u * 3.1) * 1.5, L.fd + (L.d - L.fd) * u, clk * 1.5 + L.x, 1.1, 0, 0, null, 0, .3); }
     if (S.key) flow.stamp(M.key, S.key.x, .5, S.key.d, .3 * Math.sin(clk * 2), 1.3, 0, 0, null, 0, .4);
     if (S.shots) for (const o of S.shots) flow.stamp(M.bird.dart, o.x, .7, o.d, 0, 1.1, 0, 0, RED, .5, .3);
     for (const r of S.rangs) if (r.bomb && r.state === 'air' && r.f) { const p = at(r, sim, t); flow.stamp(M.bomb, p.x, p.y + .5, p.d, clk * 3, .8); }
+    if (v.moment) R.ride.solid(v.moment, (kind, p, u) => flow.stamp(M.rang[kind], p.x, p.y, p.d, u * 15, 1.03, 0, .22, null, 0, .3));
     flow.split();
     // from here on it lies flat
     for (const [r, kind, p, inAir] of ups) { const c = RANGS[kind].map(col); if (!inAir) { trail.delete(r.id); continue; } const h = trailOf(r, p, t); wake(h, kind, t);
@@ -99,7 +102,7 @@ export async function createRoom({ canvas, CB, fail }) {
     if (S.mode === 'climb' && !S.rise) for (let k = 0; k < 9; k++) flow.dab(-5.7 + k * 1.42, .1, 1.6, 0, .9, .14, dryT(k), RED, RED, .15);
     if (S.boss && !S.rise) { const b = S.boss, n = 18, q = Math.ceil(clamp(b.hp / b.max) * n); for (let e = 0; e < q; e++) flow.arc(b.x, .25, b.d, b.r + .85, 1.57 + e / n * 6.283, .27, .26, midT(e), RED, LAMP2, .4, 3); }
     if (S.key) { const q = 1 + .15 * Math.sin(clk * 8); for (let e = 0; e < 5; e++) flow.arc(S.key.x, .12, S.key.d, q, e / 5 * 6.283 + clk, 1, .2, midT(e), GOLD, LAMP2, .5); }
-    if (v.extra) v.extra(flow, clk); flow.done();
+    if (v.moment) R.ride.flat(v.moment, flow, S.hands); flow.done();
   }
   R.draw = (t, dt, v) => {
     const sim = v.sim, S = sim.S, D = S.table, len = D.length; clk += dt || v.rt || 0; U.uTime.value = clk % 1000; gl.info.reset();
@@ -109,13 +112,14 @@ export async function createRoom({ canvas, CB, fail }) {
     S.hands.forEach((h, i) => { const f = v.flash[i] || 0; pads.A[i + 1].set(h.x, 0, .12 * Math.sin(clk * .7 + i), 1 + .14 * f + (h.on ? .05 : 0)); pads.B[i + 1].set(f * .25, 0, h.on || h.held ? 1 : 0, 0); }); for (let i = S.hands.length; i < 3; i++) pads.A[i + 1].set(0, 0, 0, 0);
     if (S.boss) { const b = S.boss, h = t >= b.at ? Math.exp(-(t - b.at) * 8) : 0; pads.A[4].set(b.x, b.d + (S.rise ? len * (1 - ez) : 0), clk * 1.1, b.r / 1.3 * (1 + .12 * h)); pads.B[4].set(h, 0, 0, 0); } else pads.A[4].set(0, 0, 0, 0);
     flying(v, t, dt);
+    const glow = v.moment ? R.ride.moon(v.moment) : 0;
     // the lamps: the moon, a flower under a thumb, the last thing struck
-    const L = D.devices.find(q => q.kind === 'lock'), pt = U.uPt.value, w = L && sim.wants(L); if (L) pt[0].set(L.x, -(L.d + now.SH.value), (w ? .85 + .25 * Math.sin(clk * 6) : .42) + .22 * S.locks.length + (v.moon || 0), 6.5 + (v.moon || 0) * 5); else pt[0].z = 0; S.hands.forEach((h, i) => pt[i + 1].set(h.x, 0, (h.on ? .42 : 0) + (v.flash[i] || 0) * .8, 4.6)); let best = null, bt = -9; for (const q of D.devices) { const s = S.dev[q.id]; if (s && s.at > bt && s.at <= t && q.kind !== 'post' && q.kind !== 'wall') { bt = s.at; best = q; } } if (best) pt[4].set(best.x, -best.d, .9 * Math.exp(-(t - bt) * 6), 4); else pt[4].z = 0;
+    const L = D.devices.find(q => q.kind === 'lock'), pt = U.uPt.value, w = L && sim.wants(L); if (L) pt[0].set(L.x, -(L.d + now.SH.value), (w ? .85 + .25 * Math.sin(clk * 6) : .42) + .22 * S.locks.length + glow, 6.5 + glow * 5); else pt[0].z = 0; S.hands.forEach((h, i) => pt[i + 1].set(h.x, 0, (h.on ? .42 : 0) + (v.flash[i] || 0) * .8, 4.6)); let best = null, bt = -9; for (const q of D.devices) { const s = S.dev[q.id]; if (s && s.at > bt && s.at <= t && q.kind !== 'post' && q.kind !== 'wall') { bt = s.at; best = q; } } if (best) pt[4].set(best.x, -best.d, .9 * Math.exp(-(t - bt) * 6), 4); else pt[4].z = 0;
     U.uMood.value.set(1, 1, clamp(Math.min(1, (S.heat || 0) / 12) * .22 + Math.max(0, v.boomT || 0) * .6 + (v.hurtT > 0 ? .18 : 0)), 1);
     // the camera: exactly the one the thumb learned, plus a short shiver
-    const a = Math.atan2(cam.sp, cam.cp); E0.set(-a, 0, 0); Q0.setFromEuler(E0); let px = 0, py = cam.h, pz = cam.z0, f = cam.f, cy = cam.cy; R.trauma = Math.max(0, R.trauma - (dt || v.rt || 0) * 1.4); if (R.trauma > 0) { const s = R.trauma * R.trauma * .5, q = clk * 30; px += s * Math.sin(q * 1.7); pz += s * .7 * Math.sin(q * 2.3); } if (v.lens) v.lens(R, px, py, pz, Q0, f, cy); else { patch.visible = false; R.aim(px, py, pz, Q0, f, cy); }
+    const a = Math.atan2(cam.sp, cam.cp); E0.set(-a, 0, 0); Q0.setFromEuler(E0); let px = 0, py = cam.h, pz = cam.z0, f = cam.f, cy = cam.cy; R.trauma = Math.max(0, R.trauma - (dt || v.rt || 0) * 1.4); if (R.trauma > 0) { const s = R.trauma * R.trauma * .5, q = clk * 30; px += s * Math.sin(q * 1.7); pz += s * .7 * Math.sin(q * 2.3); } if (v.moment) R.ride.lens(v.moment, H)(R, px, py, pz, Q0, f, cy); else { patch.visible = false; R.aim(px, py, pz, Q0, f, cy); }
     if (Math.abs(share - sharedAt) > .006 || (share === goal && sharedAt !== goal)) { sharedAt = share; gl.setRenderTarget(shW); gl.setClearColor('#ffffff', 1); gl.clear(); gl.render(far, flat); } gl.setRenderTarget(shT); gl.setClearColor('#ffffff', 1); gl.render(dark, flat); gl.setRenderTarget(null); gl.setClearColor('#0b1230', 1); gl.render(S3, eye); calls = gl.info.render.calls; tris = gl.info.render.triangles;
   };
   // Everything the first minute needs is made and warmed now, so nothing stops for breath in play.
-  R.warm = list => { for (const D of list) build(D.devices); }; R.M = M; R.trail = trail; R.at = at; R.flow = flow; return R;
+  R.warm = list => { for (const D of list) build(D.devices); }; R.M = M; R.trail = trail; R.at = at; R.flow = flow; R.ride = createRide(R); return R;
 }
