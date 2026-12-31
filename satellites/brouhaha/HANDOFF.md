@@ -8,6 +8,8 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 
 **Same branch, later on 31 Dec: the owner's three asks after playing it.** *A combo runs straight into a special they cannot block* (the link, contract 12, `tests/link.mjs`). *The rival's special can be seen:* their three are badges with the numbers in, on their side of the top row, and the name of what they throw comes up there with the answer beside it the moment the wind up starts. *The ring is wider*, 8 each way instead of 4.6, with a door, tubs and a gong to tell its ends apart. The page also makes its picture lighter half a second after a phone falls behind, not two (`smooth.js`).
 
+**Same branch, 31 Dec, 08:00 to 08:45: smoothness and writing.** Physics, the film's cloth, sill and name cards, the loose clay and every shader are made ready before the first blow, so the opening of a fight and of a third no longer stalls (see Getting ready). Numbers, words and names each keep to one place (see Writing over a fight). The crowd moves in every picture.
+
 **Next: the owner plays Goose against Dracula on a phone and says whether that is the look. Stop there.** After a yes, sculpt the other four one at a time (see The clay pipeline). Do not start Frankenstein's Monster before the owner answers.
 
 **The owner has seen takes one to seven**, said "This is getting really good", then on 30 Dec gave the direction lower down. That section wins over everything older here.
@@ -41,7 +43,7 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
   The rival links his specials too, so Mean is a little harder than it was (8 wins in a hundred before the link, 3 now). On Mean managing saves thirds but not fights: the scripted thumbs hardly win there at all, so a person has to say.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
 - **Measured, Goose against Dracula, sculpted:** 18 to 22 draw calls and 102,000 to 137,000 triangles in the picture tool, loose clay included, and up to 21 calls and 129,000 triangles in their third specials. One reading in the real page gave 65 calls and 95,000 triangles. In the old bodies the same moment took 126 draw calls and 53,728 triangles. One of the two against an old body: 75 to 81 calls. Two old bodies in the new ring: 83 to 122 calls. Dracula's bats peak at 85 to 89.
-- **Measured, the first screen's download:** 1,364 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 786 KB together (Goose 393,091 bytes and 14,726 triangles, Dracula 392,618 and 15,334), are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) only once a fight has begun. The old bodies stand in until the clay arrives.
+- **Measured, the first screen's download:** 1,364 KB in 36 files, against 1,062 KB for the files the page loaded before the clay. The two sculpted bodies, 786 KB together (Goose 393,091 bytes and 14,726 triangles, Dracula 392,618 and 15,334), are asked for straight after it, and the running geese and the box of earth (324 KB) and the physics (2.9 MB, 1.1 MB if the host packs it) once the menu has stood still for a moment, or when a fight begins if that is sooner. The old bodies stand in until the clay arrives.
 - **Measured on the old bodies:** their thirds peak higher, 286 calls for Whole Front Lawn. The ink look costs about 70% more calls and always uses the old bodies.
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long for half a second the page lowers its own sharpness, then drops shadows (`ease` in view.js, asked for by smooth.js), and stays there for the visit.
 - **Not proven: balance between people.** The table below is bots against bots.
@@ -82,7 +84,7 @@ Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 3
 | clay/set.js | Ring, table, sawdust, lamp, clay crowd |
 | clay/bits.js | Clay lumps, sawdust, cotton wool, feathers, the pressed star. One draw call a kind |
 | clay/cinema.js, clay/thirds.js | The film frame every third plays in, and the two films staged for the Goose and Dracula |
-| vendor/rapier.js | Physics for the lumps. Asked for after the first second of a fight, never needed: without it lumps fall by plain sums. The same file as in `satellites/keepsies/lib` |
+| vendor/rapier.js | Physics for the lumps. Carried to the phone once the menu stands, unpacked before the first blow, never needed: without it lumps fall by plain sums (tried on 31 Dec with the file blocked: two fights and four thirds, no page errors; no test in the repo checks it). The same file as in `satellites/keepsies/lib` |
 | tools/clay/ | Everything offline: the sculpts, the baker, the picture tools. The game never loads it |
 | mat.webp | Grey surface picture (thumb marks, cloth, leather) that `dark()` in rigs.js uses to keep near blacks apart |
 | rigs.js | The first four bodies, the base classes, the skin (Tube), dangling parts (Rope), hats and hand items |
@@ -138,6 +140,16 @@ Middle fight length 32 seconds, shortest 11, longest 52. Dracula's fights last 3
 A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Every number chases its target on a spring, so any pose can interrupt any other and still flow. Two bone IK bends the elbows and knees. `Tube` wraps skin round the result. Ropes hang off that and trail behind.
 
 **Smooth in the fight, clay in the films.** Since 31 Dec a body in a fight is posed on every frame. Only a third special is still held at about twelve a second (`frame` in view.js). A held hit freezes both and shakes the struck one side to side, and during that freeze a struck body is still driven into its hit pose (`lands`): without the old hold a body met the freeze standing at ease. Script time on this box, no drawing, Goose against Dracula: 0.30 ms a frame before, about 0.4 after, and the worst frames fell from 1.2 to 0.4 to 0.7 ms. No phone has run it.
+
+**Getting ready.** `warm(w)` in view.js does one small job a picture and remembers it in `did`: ask for every shader at once, build the physics world, then draw one of each loose clay kind, the ring, the stars, the two name cards, the cloth, the sill and the props of the two thirds, all at a hundred thousandth of their size. That is the only sure way to get a program, a shape and its pictures onto the graphics chip without showing them. It runs while the menu stands still (every fifth picture), under the Ready card, in the first 14 ticks of a fight and after a knock out. It skips anybody who is not in this fight.
+- **Physics comes in two steps** (clay/bits.js). `bringPhysics()` only carries the file, `physics()` unpacks it, because unpacking 2.9 MB holds the page for a moment. Asking for both at once in the first second of a fight was the first hitch.
+- **Name cards are kept for the pair** (`cardOf` and `only` in clay/cinema.js), about 7 MB of picture each on the graphics chip, and thrown away when the fighter leaves. A rematch cuts nothing again.
+- `view.warmed` marks a picture that did such a job. smooth.js is not shown it, so a phone is not judged slow by it.
+- **The name card was the big cost**, not the shaders: its relief was blurred again for every stroke. Now everything is drawn first and blurred once.
+- **A new effect in a fight or a film needs a line in `warm`** or its first showing will stall.
+- **Measured 31 Dec on the box, one visit each with the same seed, slowest picture as times the middle one (the box draws in software, so only the ratio means anything):** opening of the Goose's third 16.6 before, 1.3 after; Dracula's 9.4 and 1.2; the same in a rematch 13.4 and 1.3, 10.0 and 1.4; first five seconds of the first fight 2.8 and 2.1, of the second 1.3 and 2.7 (no picture over 3 in either). The menu's own worst is 4.9, once, while a card is cut. The menu answers a tap no later than before.
+
+**Writing over a fight.** One place for each kind, all in game.js. *Numbers* (`number`): one a fighter, over the head, moved to the nearest spot that is clear of both faces (`faces()` in view.js) and of the other number, and pushed aside if a head swings into it (`makeWay`). *Words* such as Counter or a stolen hat (`word`): one line at the feet of the fighter it is about, one row higher while a name is down there. *Names* of specials, counters and links (`card`): low in the middle. *The rival's* special: at their badges, as before. Do not add a fourth place.
 
 **Tuning feel, in the order that pays:**
 1. `k` and `z` in `animOf`. Stiffness is snap, z under 1 is overshoot. Strikes are 1700 and .55, idle is 130 and .58.
@@ -219,7 +231,9 @@ Nothing here is on main and it is not wired to the portal. Still needed: the tes
 ## Known gaps
 - **Four of the six are not sculpted yet**, and beside the two that are it shows.
 - **Scan, 31 Dec:** pink pixels in eight poses, before and after: Goose 13,413 and 8,805, Dracula 8,752 and 681. What is left on the Goose is almost all one crease, the elbow of a wing folded hard in `block` and `down` (two tries, not mended). Dracula's is his coat slit when he lies down. Deepest presses: his forearm 13 cm through the cloak behind him in a jab, his nails 9 cm into the hip his hand rests on, her brow 5 cm into her bill.
-- The crowd still steps eight times a second (`crowd()` in clay/set.js). Beside bodies that now move on every frame it may read as jitter.
+- Somebody who taps Fight before the menu has stood still for a few seconds gets the getting ready under the Ready card, where there is nothing to control yet. No phone has shown how that feels.
+- The hit burst still covers a face for a few pictures, and a low name can touch a fighter who is lying down.
+- `crowd()` costs 0.01 ms of script a picture on the box (0.04 a step before).
 - A struck body's feet slide when a heavy throws it down.
 - The horn and the bats are still the old flat ones, and Bigfoot's trees are flat shaded.
 - In his film the hopping coffin is plain and the painted star has a hard edge in the moonlight.
