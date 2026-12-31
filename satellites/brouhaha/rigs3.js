@@ -8,7 +8,7 @@ import { Doll } from './rigs2.js'; import { BASE_POSE, POSES, up, upright } from
 const Cap = THREE.CapsuleGeometry, lerp = (a, b, t) => a + (b - a) * t;
 
 /* A cloak: seven strings of clay hung from shoulder to shoulder with one thick sheet laid over them. fan opens it like wings. */
-class Cloak {
+export class Cloak {
   constructor(mat, len = 1.25, cols = 7, rows = 7) { this.C = cols; this.R = rows; this.l = len / (rows - 1); this.P = Array.from({ length: cols }, () => Array.from({ length: rows }, () => V())); this.O = this.P.map(c => c.map(() => V())); this.live = 0;
     const W = this.W = (cols - 1) * 2 + 1, H = this.H = (rows - 1) * 2 + 1, g = this.g = new THREE.BufferGeometry(), n = W * H * 2, idx = []; g.setAttribute('position', new THREE.BufferAttribute(this.p = new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     const at = (s, i, j) => s * W * H + i * W + j; for (let i = 0; i < H - 1; i++) for (let j = 0; j < W - 1; j++) { const a = at(0, i, j), b = at(0, i + 1, j), c = at(0, i, j + 1), d = at(0, i + 1, j + 1); idx.push(a, b, c, b, d, c); const e = at(1, i, j), f = at(1, i + 1, j), h = at(1, i, j + 1), k = at(1, i + 1, j + 1); idx.push(e, h, f, f, h, k); }

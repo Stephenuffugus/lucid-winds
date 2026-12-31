@@ -3,6 +3,8 @@
 const V = (a, b, c) => [a, b, c], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const NAMES = ['trunk', 'tail', 'n0', 'n1', 'n2', 'n3', 'n4', 'head', 'bill', 'jaw', 'eyeF', 'eyeN', 'lidF', 'lidN', 'brow', 'armF', 'foreF', 'handF', 'armN', 'foreN', 'handN', 'thighF', 'shinF', 'footF', 'thighN', 'shinN', 'footN', 'tuft'];
 export const HEAD = { bill: [.17, .0, 0], jaw: [.13, -.06, 0], eye: [.135, .075, .135], brow: [.13, .17, 0], tuft: [-.14, .13, 0] };
+/* in front of x and above y nothing smears, so her eyes stay readable */
+export const FACE = [.3, 1.76];
 export const REST = { B: [0, .8], lean: 0, puff: 1, H: [.4, 1.92, 0], yaw: 0, pitch: 0, beak: 0, lid: 1, brow: 0, tail: 0, look: 0, tuft: 0,
   legs: [{ h: [-.04, .56, -.16], k: [-.06, .3, -.19], t: [0, .07, -.2], y: 0, turn: 0 }, { h: [-.04, .56, .16], k: [-.06, .3, .19], t: [0, .07, .2], y: 0, turn: 0 }],
   wings: [{ S: [.14, .93, -.27], m: [.02, 1.06, -.63], tip: [-.1, 1.14, -1.0], n: [0, 1, 0] }, { S: [.14, .93, .27], m: [.02, 1.06, .63], tip: [-.1, 1.14, 1.0], n: [0, 1, 0] }] };
