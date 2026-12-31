@@ -50,7 +50,7 @@ def colour(z, t, x, v):
     out = np.zeros(x.shape + (3,)); f = np.clip(t, 0, .999) * 5; i = f.astype(int); u = (f - i)[..., None]
     for q, n in enumerate(NAMES): m = z == q; rr = R[n]; out[m] = (rr[i] * (1 - u) + rr[np.minimum(i + 1, 5)] * u)[m]
     return out
-bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26.5) * .42 - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
+bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26.5) * .42 - .95 * np.maximum(0, 16.5 - v) - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
 S = []
 def add(x, v, a, k, L, Wd, atlas, c1, c2, h, op=1.0): n = len(x); f = lambda q: np.broadcast_to(np.asarray(q, float), (n,)); S.append(np.column_stack([x, v, f(a), f(k), f(L), f(Wd), f(atlas), np.clip(c1, 0, 1), np.clip(c2, 0, 1), f(h), f(op)]).astype(np.float32))
 def jitter(c, amt): n = len(c); return np.clip(c * (1 + rng.normal(0, amt, (n, 1))) + rng.normal(0, amt * .45, (n, 3)), 0, 1)
