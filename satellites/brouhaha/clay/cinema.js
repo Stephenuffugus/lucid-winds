@@ -36,7 +36,7 @@ const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side,
 const GONE = { goose: 17, dracula: 26 };                                                                          // the tick a name card starts to leave
 const CUTS = {
   goose: q => [
-    [0, () => ({ x: q.Y + q.d * 1.98, y: 1.3 + q.u * .08, z: 4.15 - q.u * .4, tx: q.Y + q.d * 1.16, ty: 1.62, tz: 0, roll: q.d * .03 })],
+    [0, () => { const e = cl(Math.abs(q.X0 - q.Y) - 1.5, 0, 1.6); /* the further off the rival stands the further back the lens: his face stays between her and the card */ return { x: q.Y + q.d * (1.98 + e * .95), y: 1.3 + q.u * .08, z: 4.15 - q.u * .4 + e * 1.5, tx: q.Y + q.d * (1.16 + e * .95), ty: 1.62 + e * .1, tz: 0, roll: q.d * .03 }; }],
     [22, () => ({ x: q.X0 + q.d * (.3 - q.u * .15), y: .95 + q.u * .12, z: 3.6 - q.u * .35, tx: q.X0 + q.d * .22, ty: 1.3, tz: -.6, roll: -q.d * .035 })],
     [44, () => ({ x: q.X0 + q.d * (1.9 - q.u * .1), y: .5, z: 2.9, tx: q.X0 - q.d * .55, ty: 1.12, tz: 0, roll: q.d * .05 })],
     [q.H + 5, () => ({ x: q.X0 + q.d * (-.1 + q.u * 1.1), y: 1.15, z: 5.7, tx: q.X0 + q.d * (-.05 + q.u * 1.1), ty: 1.5, tz: 0 })],
@@ -77,7 +77,7 @@ export class Cinema {
     else { this.key = null; if (this.card) this.card.visible = false; this.p = Math.max(0, this.p - dt * 5); this.drop = Math.max(0, this.drop - dt * 6); }
     g.visible = this.p > .001; if (g.visible) { const top = .3057, e = out(this.p); this.cloth.position.set(0, top - .066 * e + this.hang + (1 - e) * .02 - this.drop * .62, .01); this.sill.position.set(0, -top + .03 - (1 - e) * .12, .02); }
     const k = this.k = n && n.len - n.t > 8 ? 1 : 0; if (k !== this.was) { this.was = k; this.light(k ? this.mood : null); } }
-  light(m) { const v = this.v, K = this.keep; if (m) { v.sun.color.set(m.sun[0]); v.sun.intensity = m.sun[1]; v.sun.position.set(...m.at); v.sky.color.set(m.sky[0]); v.sky.intensity = m.sky[1]; v.back.color.set(m.back[0]); v.back.intensity = m.back[1]; } else { v.sun.color.copy(K.sunC); v.sun.intensity = K.sun; v.sun.position.copy(K.at); v.sky.color.copy(K.skyC); v.sky.intensity = K.sky; v.back.color.copy(K.backC); v.back.intensity = K.back; } lamp.dim.value = m ? m.dim : 1; for (const q of v.paint) { if (!q.was) q.was = q.m.color.clone(); q.m.color.copy(q.was); if (m) { q.m.color.r *= m.tent[0]; q.m.color.g *= m.tent[1]; q.m.color.b *= m.tent[2]; } } }
+  light(m) { const v = this.v, K = this.keep; if (m) { v.sun.color.set(m.sun[0]); v.sun.intensity = m.sun[1]; v.sun.position.set(...m.at); v.sky.color.set(m.sky[0]); v.sky.intensity = m.sky[1]; v.back.color.set(m.back[0]); v.back.intensity = m.back[1]; } else { v.sun.color.copy(K.sunC); v.sun.intensity = K.sun; v.sun.position.copy(K.at); v.sky.color.copy(K.skyC); v.sky.intensity = K.sky; v.back.color.copy(K.backC); v.back.intensity = K.back; } lamp.dim.value = m ? m.dim : 1; if (v.kerb) v.kerb.m.count = m ? v.kerb.far : v.kerb.all; for (const q of v.paint) { if (!q.was) q.was = q.m.color.clone(); q.m.color.copy(q.was); if (m) { q.m.color.r *= m.tent[0]; q.m.color.g *= m.tent[1]; q.m.color.b *= m.tent[2]; } } }
 }
 
 /* small sculpted pieces that come in numbers: the running geese, the box and its lid */
