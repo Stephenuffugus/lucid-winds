@@ -4,12 +4,12 @@ Written from the game data by `node tests/roster.mjs`. Change the data, then run
 
 | Fighter | Kind | Rule | Health | Attack |
 | --- | --- | --- | --- | --- |
-| Goose | Beast | Finders keepers | 1110 | 17.77 |
-| Medusa | Brain | Don't look | 1115 | 17.56 |
-| Headless Horseman | Spook | Loses his head | 930 | 15.94 |
-| Bigfoot | Beast | Out of focus | 1185 | 17.26 |
-| Rasputin | Brain | Not dead yet | 895 | 14.67 |
-| Dracula | Spook | Older than he looks | 1145 | 18.33 |
+| Goose | Beast | Finders keepers | 1060 | 17.26 |
+| Medusa | Brain | Don't look | 1160 | 18.14 |
+| Headless Horseman | Spook | Loses his head | 970 | 16.39 |
+| Bigfoot | Beast | Out of focus | 1180 | 17.3 |
+| Rasputin | Brain | Not dead yet | 805 | 13.66 |
+| Dracula | Spook | Older than he looks | 1185 | 18.82 |
 
 ## Goose
 **Beast. Finders keepers.** Every ender steals something: a buff, then a piece of gear, then power.

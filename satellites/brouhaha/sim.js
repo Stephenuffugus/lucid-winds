@@ -8,7 +8,7 @@
 import { FIGHTERS } from './fighters.js';
 import { GEAR } from './gear.js';
 
-export const BAR = 100, MAXP = 300, HALF = 4.6, CHAIN = 5;
+export const BAR = 100, MAXP = 300, HALF = 8, APART = 8, CHAIN = 5;
 export const T = { winded: 36, shove: 1.4, parry: 8, parryCd: 22, parryStun: 78, evade: 13, back: 19, backDist: 1.85,
   dashV: .17, dashMax: 22, chargeMin: 16, chargeMax: 58, down: 46, up: 16, guardBreak: 52, buffer: 9, intro: 70,
   grav: .0115, slide: .8, splat: 46, air: 2,
@@ -336,11 +336,13 @@ function dots(w, f) {
   const r = stacks(f, 'regen'); if (r) heal(w, f, f.max * .0045 * r);
   if (stacks(f, 'brew')) power(w, f, FX.brew.feed);
 }
-function solid(w) {                             // walls, and two bodies never share the same floor
+function solid(w) {                             // walls, two bodies never share the same floor, and nobody backs out of the picture
   const [a, b] = w.f; const lim = f => { f.x = Math.max(-HALF, Math.min(HALF, f.x)); }; lim(a); lim(b);
+  const over = Math.abs(a.x - b.x) - APART; if (over > 0) { const q = a.x < b.x ? 1 : -1, ma = Math.max(0, q * (a.was - a.x)) || 0, mb = Math.max(0, q * (b.x - b.was)) || 0, k = ma + mb > 0 ? ma / (ma + mb) : .5; a.x += q * over * k; b.x -= q * over * (1 - k); }
   const s = a.x <= b.x ? 1 : -1, need = (a.def.wide + b.def.wide) / 2 + .3, d = need - Math.abs(a.x - b.x);
   if (d > 0) { a.x -= s * d / 2; b.x += s * d / 2; lim(a); lim(b); const e = need - Math.abs(a.x - b.x);
     if (e > 0) { if (Math.abs(a.x) >= HALF) b.x += s * e; else a.x -= s * e; } }
+  a.was = a.x; b.was = b.x;
 }
 /* A counter. Both fighters hold still, the counter lands on its beat, then the opening is yours. */
 function snap(w) {
