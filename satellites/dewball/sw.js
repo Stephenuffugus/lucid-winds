@@ -22,7 +22,7 @@
    players to a stale build and we would be debugging ghosts. The cache here is a
    pure offline fallback: we always try the network, and only reach for the cache
    when the network fails. Bump CACHE on any shipped change to evict the old shell. */
-var CACHE = "dewball-v38";
+var CACHE = "dewball-v39";   /* 31 Dec 2026: the new look, the face that rolls, the sticking haul */
 
 /* Never let a hung request hang the page. fetch() only rejects on a hard
    failure; a half-connected phone leaves it pending forever, and a pending
@@ -74,7 +74,11 @@ function offlineResponse() {
    play offline too. Precaching the loader charged every install 128 KB for a library
    with nothing to load (the forge gate caught it). */
 var SHELL = ["./", "./index.html", "./three.min.js", "./manifest.webmanifest",
-             "./icons/icon-192.png", "./icons/icon-512.png"];
+             "./icons/icon-192.png", "./icons/icon-512.png",
+             /* the look's own files: the title pictures, the world cards and the lettering */
+             "./assets/look/title.webp", "./assets/look/title-wide.webp", "./assets/look/lilita-one.woff2",
+             "./assets/look/w1.webp", "./assets/look/w2.webp", "./assets/look/w3.webp", "./assets/look/w4.webp",
+             "./assets/look/w5.webp", "./assets/look/w7.webp", "./assets/look/zen.webp"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
