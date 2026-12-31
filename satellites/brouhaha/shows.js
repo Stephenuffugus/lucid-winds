@@ -29,7 +29,7 @@ const bed = (S, me) => { const g = grp(S), w = 0x9a6238, dk = 0x6b4226, s = { g 
 export const SHOWS = {
   dracula: {
     s1(v, S, { me, t, H, d, X, Y }) {              // head first along the ground like a lizard, then straight up inside your guard
-      if (t < H + 26) v.want = { x: (X + Y) / 2, y: 1.7, ty: t < H - 4 ? 1.35 : 1.62, span: 5.8, k: 9 };
+      if (t < H + 26) v.want = { x: (X + Y) / 2, y: 1.7, ty: t < H - 4 ? 1.4 : 1.84, span: 7.2, k: 9 };
       if (t < H) { me.spin = sin(t * .55) * .3; if (t % 6 === 0) S.at('p' + t, () => v.puff(Y + d * (t % 12 ? .7 : .35), 3, .7)); }
       else { const k = cl((t - H) / 7); me.squeeze = lerp(.9, 1, out(k)); S.at(H, () => { v.puff(Y, 10, 1.3); v.c.shake = .32; }); }
       [H + 12, H + 17].forEach((n, i) => S.at(n, () => v.chip('puff', Y + d * (i ? .12 : -.1), 1.35 - i * .2, 0xe7d3ac, 3))); },
