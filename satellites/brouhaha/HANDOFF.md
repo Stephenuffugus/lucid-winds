@@ -12,7 +12,7 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 Serve this folder and open it. There is no build step.
 
     node tests/run.mjs 30       rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
-    node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each
+    node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each. Add an id to be that fighter. SIZE=412, 640 or 844 runs one size
     node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight. Then OPEN them
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
@@ -22,7 +22,8 @@ The two browser tests need Playwright and Chrome. Set `PW` and `CHROME` if yours
 ## Proven, and not
 - **Proven by test:** each fighter's own chain length, never hit forever, no two fighters share a string, up blocked by any block, immunities hold and fears double, counter and dodge windows, block mashing never counters, every counter with its own result, a repeated counter is worth less, a tap beats a dash across a fair window for every fighter, every named combo comes out and only with its skill, juggles end, the crowd tires, heavies break blocks, a third cannot be stopped, each fighter's rule, all 48 own skills run a full fight, gear theft and return, nobody leaves the ring, same seed gives the same fight.
 - **Proven in a browser:** every gesture by scripted touch, no page errors, every button 48 px or more, nothing wider than the screen.
-- **Measured:** 85 to 103 draw calls and about 45,000 triangles in an ordinary fight in clay. The thirds peak higher: 286 calls and 81,000 triangles for Whole Front Lawn, about 200 for the rest measured. The ink look costs about 70% more calls.
+- **Measured, Dracula against the Horseman:** 138 to 151 draw calls and about 58,000 triangles.
+- **Measured before Dracula:** 85 to 103 draw calls and about 45,000 triangles in an ordinary fight in clay. The thirds peak higher: 286 calls and 81,000 triangles for Whole Front Lawn, about 200 for the rest measured. The ink look costs about 70% more calls.
 - **Not proven: that it feels good in a human hand, or its frame rate on a real phone.** It has only run on a software renderer. **Clay does more work per pixel than ink, so check it first.** If frames run long the page lowers its own sharpness, then drops shadows (`ease` in view.js).
 - **Not proven: balance between people.** The table below is bots against bots.
 
@@ -102,6 +103,7 @@ A pose is about 20 numbers: hips, lean, twist, where each hand and foot is. Ever
 - **In the air** the attacker leaps to meet the victim. That is only looks: reach ignores height.
 - **A counter** is `counter: { name, line, at, len, run }`, drawn with the poses `cw` (the catch) and `cs` (the answer).
 - **Camera shots** are `shoot(kind, who, seconds)` in view.js: orbit, over, face, low, wall. Add new ones there.
+- **A tall fighter** sets `tall` on the rig. The ordinary shot rises as he straightens, and his titles sit along the bottom edge (`card(t, s, low)` in game.js) so they never cover his face. `view.under` lowers both fighters in practice, below the row of buttons.
 - **Clay** is `clay()` in rigs.js, one shader on every body. The twelve a second hold is in `frame`. If a hit ever feels late, look at `fresh` first.
 
 ## Adding a fighter
