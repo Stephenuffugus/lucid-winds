@@ -12,7 +12,7 @@ Read `DESIGN.md` for what the game is and which calls are his. This file is how 
 Serve this folder and open it. There is no build step.
 
     node tests/run.mjs 30       rules checks, then the win table. The number is fights per pairing and side. Add a bigger one for a truer table
-    node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each. Add an id to be that fighter. SIZE=412, 640 or 844 runs one size
+    node tests/touch.mjs /tmp/look    real touches sideways, held upright, and small, the skill board, a full fight at each. Add an id to be that fighter. SIZE=390x844 runs that one size
     node tests/look.mjs /tmp/look     pictures. Add menu <ids>, fight, new, rig, combos, shows, age, flat, each with <ids> and a <foe>, or bout <id> <foe> for a whole real fight. Then OPEN them
     node tests/tune.mjs 12 10         nudges health and attack until everyone wins about half, and WRITES the numbers back
     node tests/roster.mjs             writes ROSTER.md from the game data
