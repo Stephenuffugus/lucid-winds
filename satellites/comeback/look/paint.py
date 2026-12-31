@@ -44,13 +44,13 @@ def tone(x, v, z):
         dx, dv = x - cx, v - cv; q = np.hypot(dx, dv); ph = q / r * 9.5 + np.arctan2(dv, dx) * np.sign(a) * 1.0; big = np.exp(-(q / r) ** 2 * 1.5); t = np.where(z == 0, t + big * (.20 * np.sin(ph) + .16), t)
     for (cx, cv, r) in STARS: q = np.hypot(x - cx, v - cv) / r; t = np.where(z == 0, t + .62 * np.exp(-(q / .55) ** 2) - .20 * np.exp(-((q - .95) / .16) ** 2) + .14 * np.exp(-((q - 1.25) / .16) ** 2), t)
     t = np.where((z == 0) & (ins > 0), t * .96, t); t = np.where((z == 0) & (ins < 0), t + .10 * sm(26, 50, v), t)
-    t = np.where(z == 3, .40 + .22 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .22 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
+    t = np.where(z == 3, .47 + .22 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .22 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
     t = np.where(z == 2, .40 + .5 * (noise(x, v, .7, 15) - .5) + .16 * (v - ridge(x)) / 2 + .10 * np.sin((ridge(x) - v) * 4), t); t = np.where(z == 1, .36 + .35 * (noise(x, v, .5, 16) - .5), t); t = np.where(z == 5, .30 + .34 * (noise(x, v, .9, 17) - .5) - .16 * np.exp(-((np.minimum(np.abs(x), np.abs(np.abs(x) - 3.9)) / 1.5) ** 2 + ((v + .3) / 1.3) ** 2)), t); return np.clip(t, .02, .98)
 def colour(z, t, x, v):
     out = np.zeros(x.shape + (3,)); f = np.clip(t, 0, .999) * 5; i = f.astype(int); u = (f - i)[..., None]
     for q, n in enumerate(NAMES): m = z == q; rr = R[n]; out[m] = (rr[i] * (1 - u) + rr[np.minimum(i + 1, 5)] * u)[m]
     return out
-bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26) * .30 - 6.7 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
+bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26) * .30 - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
 S = []
 def add(x, v, a, k, L, Wd, atlas, c1, c2, h, op=1.0): n = len(x); f = lambda q: np.broadcast_to(np.asarray(q, float), (n,)); S.append(np.column_stack([x, v, f(a), f(k), f(L), f(Wd), f(atlas), np.clip(c1, 0, 1), np.clip(c2, 0, 1), f(h), f(op)]).astype(np.float32))
 def jitter(c, amt): n = len(c); return np.clip(c * (1 + rng.normal(0, amt, (n, 1))) + rng.normal(0, amt * .45, (n, 3)), 0, 1)
@@ -95,19 +95,24 @@ lay(-8, 8, -5, 34, 1.5, 3.0, -.12, .05, in_table, .05); lay(-8, 8, -5, 34, 1.05,
 sky_in = lambda x, v, z, t: in_table(x, v, z, t) & (z == 0) & (np.hypot(x - lock['x'], v - lock['d']) > 3.2)
 lay(-8, 8, 17, 34, 1.9, .55, .20, .12, sky_in, .07); lay(-8, 8, 17, 34, 1.5, .30, -.16, .06, sky_in, .07); lay(-8, 8, 17, 34, .55, .22, .30, .10, sky_in, .10)
 lay(-8, 8, 1, 17, 1.7, .35, .16, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .07); lay(-8, 8, 1, 17, .55, .22, .26, .08, lambda x, v, z, t: in_table(x, v, z, t) & (z == 3), .10)
-lay(-48, 48, 20, 84, 3.0, .30, .20, .10, lambda x, v, z, t: out_table(x, v, z, t) & (z == 0), .07)
+lay(-48, 48, 20, 84, 3.0, .14, .14, .08, lambda x, v, z, t: (outline(x, v) < -5) & (z == 0), .07)
+lay(-15, 15, 18, 46, 1.15, 1.5, .04, .10, lambda x, v, z, t: (outline(x, v) < .2) & (outline(x, v) > -8) & (z == 0), .07); lay(-13, 13, 24, 42, .7, .30, .24, .10, lambda x, v, z, t: (outline(x, v) < .1) & (outline(x, v) > -6) & (z == 0), .08)
+lay(-8, 8, -5, 3, 1.1, 2.2, -.04, .10, lambda x, v, z, t: in_table(x, v, z, t) & (z == 5), .07)
+for v in np.arange(2.0, 19.2, .27):  # the lock and the stars lie broken on the water, as lamps do on a river
+    n = 1 + (rng.random() < .55); w = rwide(np.array(v)) * .34; q = np.clip(rng.normal(0, .5, n), -1, 1); far1 = (v - 2) / 17; cols = np.array([hexa(c) for c in (['#ffd24a', '#f6b634', '#ffe79a'] if rng.random() < .30 + .5 * far1 else ['#5fa8c8', '#8fc8c4', '#3f86b8'])])
+    if rng.random() < .82: c1 = jitter(cols[rng.integers(0, 3, n)], .05); add(river(np.array(v)) + q * w, np.full(n, v) + rng.normal(0, .05, n), rng.normal(0, .10, n), 0, rng.uniform(.35, .95, n) * (1.1 - .5 * far1), rng.uniform(.10, .17, n), rng.integers(12, 28, n), c1, c1 * .9, .085)
 for i, (cx, cv, r) in enumerate(STARS): ring(cx, cv, r * .62, int(16 * r), .42 * r ** .5, .20 * r ** .5, ['#d9c25c', '#e8d98a', '#b8c39a'], .10, .10); ring(cx, cv, r * .34, int(10 * r), .40 * r ** .5, .22 * r ** .5, ['#f0c33e', '#f7e29a', '#e8a93a'], .11, .12); ring(cx, cv, r * .10, 5, .36 * r ** .5, .24 * r ** .5, ['#fbeeb8', '#f7d96a'], .12)
 # ---- the things that belong to the picture but lie flat: halos, wells, contact darks ----
 for b in bump:
     q = b['id'] == json.load(open(W + '/moment.json'))['hit']
     if q: ring(b['x'], b['d'], 1.30, 26, .55, .24, ['#d8481f', '#f0642a', '#ff9b3a'], .09, .12); burst(b['x'], b['d'], 22, .55, 1.75, .19, ['#ffd166', '#fff0c0', '#ff8a3a', '#ff9b3a'], .11)
-    else: ring(b['x'], b['d'], 1.32, 26, .52, .22, ['#2c61a4', '#3f7fb0', '#244f92'], .075, .10); ring(b['x'], b['d'], 1.02, 22, .48, .22, ['#5f97ad', '#86b0a8', '#4a86ab'], .085, .07); ring(b['x'], b['d'], .74, 16, .4, .2, ['#122a60', '#1b3a78'], .06, .05)
+    else: ring(b['x'], b['d'], 1.52, 28, .50, .20, ['#5a9cc4', '#86bcc4', '#3f7fb8'], .080, .09); ring(b['x'], b['d'], 1.22, 24, .46, .22, ['#b9cfa8', '#d9d694', '#8fc0b8'], .085, .07); ring(b['x'], b['d'], .86, 18, .4, .22, ['#1b3a78', '#24508f'], .06, .05)
 for r, n, cols in ((3.0, 44, ['#2c61a4', '#3f7fb0', '#244f92']), (2.6, 44, ['#5d93ad', '#86b0a0', '#4a86ab']), (2.2, 40, ['#a8a75c', '#d0a63f', '#7f9f84']), (1.80, 36, ['#f0a92c', '#e58a22', '#ffc53a']), (1.35, 26, ['#ffd24a', '#fff0b0', '#ffbd2c'])): ring(lock['x'], lock['d'], r, n, .62, .23, cols, .10)
 for k, r in enumerate((.95, 1.35, 1.8, 2.3)): ring(vort['x'], vort['d'], r, int(9 + r * 9), .62 + r * .1, .17 + .02 * k, [['#081236', '#0f2460'], ['#9cc7c4', '#5fa0bd', '#d5ddb0'], ['#1a3f8a', '#2a5cad'], ['#6fa9bf', '#3f7fb5', '#b5cfb8']][k], .09, spiral=.28)
 for p in ports:
     for k, r in enumerate((.45, .8, 1.12)): ring(p['x'], p['d'], r, int(6 + r * 10), .45, .16, [['#061a26', '#0c3038'], ['#2fa08a', '#1f7f78', '#8fd0a8'], ['#14505a', '#1f6a6e']][k], .08, spiral=.2 * np.sign(p['x']))
 for s in dev('star'):
-    q = s['state']['on']; burst(s['x'], s['d'], 10, .06, .50, .13, ['#ffe08a', '#ffc531'] if q else ['#e9e0b0', '#cfd6b0', '#f2e6b4'], .08); ring(s['x'], s['d'], .05, 3, .2, .15, ['#fff0b0'] if q else ['#efe2a0', '#e2d184'], .10)
+    q = s['state']['on']; burst(s['x'], s['d'], 10, .06, .50, .13, ['#ffe08a', '#ffc531'] if q else ['#ffe9a0', '#f6d468', '#fff0b8'], .09); ring(s['x'], s['d'], .05, 3, .2, .15, ['#fff0b0'] if q else ['#efe2a0', '#e2d184'], .10)
 base(); L = np.concatenate(S); L.tofile(W + '/list.f32'); print(len(L), 'strokes laid')
 WIN = dict(table=(-8, -4, 128, 2048, 4736), world=(-48, -12, 42.6667, 4096, 4096), lock=(-4, 22, 256, 2048, 2560), first=(-8, -4, 40, 640, 1480))
 for w in which:
