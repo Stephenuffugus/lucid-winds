@@ -32,7 +32,7 @@ for i in range(2300):
     hs = lambda q, u, v, k=1.0: np.where(np.hypot(u, v + bow * (u * u - .4)) < 1, 1, 0)
     R = int(l + 6); ys, xs = np.mgrid[-R:R + 1, -R:R + 1]; c, s = np.cos(a), np.sin(a); u = (xs * c + ys * s) / l; v = (-xs * s + ys * c) / w + bow * (((xs * c + ys * s) / l) ** 2 - .4); d = np.hypot(u * .9, v); m = np.clip((1 - d) * 3, 0, 1); iy = (ys + y) % n; ix = (xs + x) % n
     sh = np.clip((1 - np.hypot(((xs - 2.5) * c + (ys - 2.5) * s) / l * .9, (-(xs - 2.5) * s + (ys - 2.5) * c) / w * .85 + bow * (u * u - .4))) * 2, 0, 1) * (1 - m); col[iy, ix] *= (1 - .36 * sh)[..., None]; col[iy, ix] = col[iy, ix] * (1 - m[..., None]) + t * (.9 + .16 * rng.random()) * m[..., None]; h[iy, ix] += m * (2.4 + 1.6 * big)
-save(col, 'saw-c', 78, 768); save(normal(h, .3), 'saw-n', 78, 768)
+save(col, 'saw-c', 58, 768); save(normal(h, .3), 'saw-n', 55, 768)
 # the table under it all
 n = 512; col = np.zeros((n, n, 3)); y, x = np.mgrid[0:n, 0:n]
 for k in range(4):

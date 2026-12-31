@@ -1,8 +1,8 @@
 /* Pieces for the big scenes: node tools/clay/props.mjs   ->  clay/props.bin
    Three geese caught at three moments of a run (they are swapped, never bent, the way replacement animation works), and the box of earth with its lid.
    Same small format as clay/set.bin: points with a colour and a cavity shade on them, no picture of their own. */
-import { writeFileSync, statSync } from 'node:fs';
-import { Volume, skinOf } from './implicit.js'; import { blob, roll, unit, noise } from './knead.mjs';
+import { statSync } from 'node:fs';
+import { Volume, skinOf } from './implicit.js'; import { blob, roll, unit, noise, ship } from './knead.mjs';
 const here = new URL('../../clay/', import.meta.url).pathname, hex = c => [c >> 16 & 255, c >> 8 & 255, c & 255].map(v => (v / 255) ** 2.2);
 const ORANGE = hex(0xe97a1c), INK = hex(0x1d1218), WHITE = hex(0xfffaf0), MOUTH = hex(0x9c2f3a), WOOD = hex(0x9a6238), DARK = hex(0x5f3a22), EARTH = hex(0x4c3324), IRON = hex(0xe9d7ae), OWN = null;
 /* a goose that means it. fore: how far the neck is thrown out; up: wings; gape: bill; leg: which foot is in front */
@@ -35,4 +35,4 @@ const out = [], heads = {}; let at = 0; const put = a => { const b = Buffer.from
 for (const [name, parts] of [['g0', goose({ fore: .75, up: 0, gape: .5, leg: 1 })], ['g1', goose({ fore: .45, up: 0, gape: 0, leg: -1 })], ['g2', goose({ fore: 1, up: 1, gape: 1, leg: 1 })], ['box', box()], ['lid', lid()], ['cap', cap()], ['zed', zed()]]) { const P = [], N = [], T = [], I = [], all = (x, y, z) => Math.min(...parts.map(q => q[0].at(x, y, z)));
   for (const [v, tone, cell] of parts) { const s = skinOf(v, { min: [-1.45, -.3, -.95], max: [1.55, 1.8, 1.2], cell, relax: 2 }), base = P.length / 3; for (let i = 0; i < s.position.length / 3; i++) { const p = s.position.slice(i * 3, i * 3 + 3), n = s.normal.slice(i * 3, i * 3 + 3); let c = 0; for (const d of [.04, .1, .2]) c += .5 * Math.max(0, 1 - all(p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d) / d); const g = tone === WOOD || tone === DARK || tone && name !== 'g0' && name[0] !== 'g' ? .82 + .3 * noise(p[0] * 2.2, p[1] * 17, p[2] * 17) : 1, k = Math.max(tone ? 0 : .8, Math.exp(-c * (tone ? .95 : .6))) * g; P.push(...p); N.push(...n); T.push(...(tone || [1, 1, 1]).map(q => Math.min(255, Math.round(255 * q * k))), tone ? 0 : 255); } for (const i of s.index) I.push(i + base); }
   heads[name] = { p: put(new Float32Array(P)), n: put(new Int8Array(N.map(v => Math.max(-127, Math.min(127, Math.round(v * 127)))))), t: put(new Uint8Array(T)), i: put(new Uint16Array(I)) }; console.log(name, I.length / 3, 'triangles', P.length / 3, 'points'); }
-let h = Buffer.from(JSON.stringify(heads)); h = Buffer.concat([h, Buffer.alloc((4 - h.length % 4) % 4, 32)]); const n = Buffer.alloc(4); n.writeUInt32LE(h.length); writeFileSync(here + 'props.bin', Buffer.concat([n, h, ...out])); console.log('props.bin', Math.round(statSync(here + 'props.bin').size / 1024), 'KB');
+let h = Buffer.from(JSON.stringify(heads)); h = Buffer.concat([h, Buffer.alloc((4 - h.length % 4) % 4, 32)]); const n = Buffer.alloc(4); n.writeUInt32LE(h.length); ship(here + 'props', Buffer.concat([n, h, ...out])); console.log('props.bin', Math.round(statSync(here + 'props.bin').size / 1024), 'KB');

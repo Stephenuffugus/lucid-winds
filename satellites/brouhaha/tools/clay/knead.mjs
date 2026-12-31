@@ -1,5 +1,7 @@
 /* Small words for sculpting: everything here pushes soft shapes into a Volume from implicit.js. Offline only, never loaded by the game. */
-import { frame, Volume } from './implicit.js';
+import { frame, Volume } from './implicit.js'; import { gzipSync } from 'node:zlib'; import { writeFileSync } from 'node:fs';
+/* every small file goes out twice: plain, and packed for the way to the phone */
+export const ship = (path, b) => { writeFileSync(path + '.bin', b); writeFileSync(path + '.z.bin', gzipSync(b, { level: 9 })); };
 export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), mul = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), unit = a => mul(a, 1 / (len(a) || 1)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function rng(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

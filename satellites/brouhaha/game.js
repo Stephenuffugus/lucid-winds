@@ -8,8 +8,9 @@ import { makeAI } from './ai.js';
 import { View, fxColor } from './view.js';
 import { wake, play, forEvents, S } from './sound.js';
 const $ = q => document.querySelector(q), ids = ORDER, LEVELS = ['Easy', 'Fair', 'Mean'], el = (t, o = {}) => Object.assign(document.createElement(t), o);
-let set = { you: 'medusa', them: 'horseman', gear: { hand: null, head: null, pocket: null }, v: 2, lv: 0, sound: true, skills: {}, pts: 1, clay: true, own: {}, opts: {} };
-try { const s = JSON.parse(localStorage.getItem('brouhaha') || '{}'); if (s.v === 2) { const was = [set.you, set.them]; set = Object.assign(set, s); if (!ORDER.includes(set.you)) set.you = was[0]; if (!ORDER.includes(set.them)) set.them = was[1]; } } catch (e) { /* private mode */ }
+/* made: an older save keeps its points, gear and skills, but opens once on the two sculpted fighters in the clay look */
+let set = { made: 1, you: 'goose', them: 'dracula', gear: { hand: null, head: null, pocket: null }, v: 2, lv: 0, sound: true, skills: {}, pts: 1, clay: true, own: {}, opts: {} };
+try { const s = JSON.parse(localStorage.getItem('brouhaha') || '{}'); if (s.v === 2) { const was = [set.you, set.them]; set = Object.assign(set, s); if (!s.made || !ORDER.includes(set.you)) set.you = was[0]; if (!s.made || !ORDER.includes(set.them)) set.them = was[1]; if (!s.made) set.clay = true; } } catch (e) { /* private mode */ }
 const save = () => { try { localStorage.setItem('brouhaha', JSON.stringify(set)); } catch (e) { /* fine */ } };
 look.clay = set.clay; const view = new View($('#gl')); let w, ai, mode = 'menu', acc = 0, last = 0, slow = 1, slowT = 0, seed = Date.now() % 1e6, paused = false, comboT = 0, cardT = 0;
 const lab = { foe: 'stand', full: false, slow: false, all: true, n: 0 }; S.on = set.sound;

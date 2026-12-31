@@ -1,7 +1,7 @@
 /* The set in clay: node tools/clay/set.mjs   ->  clay/set.bin (four people for the crowd, one kerb brick) and the three repeating surfaces (tools/clay/tiles.py).
    Each piece is small: a few hundred triangles with its colour and its cavity shade on the points, no picture of its own. */
-import { writeFileSync, statSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { Volume, skinOf } from './implicit.js'; import { blob, roll, unit, dot, mix } from './knead.mjs';
+import { statSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
+import { Volume, skinOf } from './implicit.js'; import { blob, roll, unit, dot, mix, ship } from './knead.mjs';
 const here = new URL('../../clay/', import.meta.url).pathname, hex = c => [c >> 16 & 255, c >> 8 & 255, c & 255].map(v => (v / 255) ** 2.2);
 const SKIN = hex(0xd9a58a), HAIR = hex(0x4a3036), DARK = hex(0x1d1218), HAT = hex(0x3a2a3c), CLOTH = null;
 /* a watcher is one lump for the coat, one for the head, and one thing you can tell them by */
@@ -16,4 +16,4 @@ const out = [], heads = {}; let at = 0; const put = a => { const b = Buffer.from
 for (const [name, parts] of [['p0', person(0)], ['p1', person(1)], ['p2', person(2)], ['p3', person(3)], ['brick', brick()]]) { const P = [], N = [], T = [], I = [], all = (x, y, z) => Math.min(...parts.map(q => q[0].at(x, y, z)));
   for (const [v, tone, cell] of parts) { const s = skinOf(v, { min: [-.75, -.4, -.5], max: [.75, 1.95, .6], cell, relax: 2 }), base = P.length / 3; for (let i = 0; i < s.position.length / 3; i++) { const p = s.position.slice(i * 3, i * 3 + 3), n = s.normal.slice(i * 3, i * 3 + 3); let c = 0; for (const d of [.05, .13, .25]) c += .5 * Math.max(0, 1 - all(p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d) / d); const k = Math.exp(-c * .9) * (name === 'brick' ? 1 : .62 + .38 * Math.min(1, Math.max(0, p[1] / 1.1))); P.push(...p); N.push(...n); const t = tone || [1, 1, 1]; T.push(...t.map(q => Math.round(255 * q * k)), tone ? 0 : 255); } for (const i of s.index) I.push(i + base); }
   heads[name] = { p: put(new Float32Array(P)), n: put(new Int8Array(N.map(v => Math.max(-127, Math.min(127, Math.round(v * 127)))))), t: put(new Uint8Array(T)), i: put(new Uint16Array(I)) }; console.log(name, I.length / 3, 'triangles'); }
-let h = Buffer.from(JSON.stringify(heads)); h = Buffer.concat([h, Buffer.alloc((4 - h.length % 4) % 4, 32)]); const n = Buffer.alloc(4); n.writeUInt32LE(h.length); writeFileSync(here + 'set.bin', Buffer.concat([n, h, ...out])); execFileSync('python3', [new URL('tiles.py', import.meta.url).pathname, here]); console.log('set.bin', Math.round(statSync(here + 'set.bin').size / 1024), 'KB');
+let h = Buffer.from(JSON.stringify(heads)); h = Buffer.concat([h, Buffer.alloc((4 - h.length % 4) % 4, 32)]); const n = Buffer.alloc(4); n.writeUInt32LE(h.length); ship(here + 'set', Buffer.concat([n, h, ...out])); execFileSync('python3', [new URL('tiles.py', import.meta.url).pathname, here]); console.log('set.bin', Math.round(statSync(here + 'set.bin').size / 1024), 'KB');
