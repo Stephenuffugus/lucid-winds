@@ -40,43 +40,60 @@
 
 <a class="back" href="./">‹ Back to Sixfold</a>
 <h1>SIX<span class="dot">·</span>FOLD</h1>
-<div class="sub">Privacy Policy · last updated 13 November 2026 · Sky Wolf Studio</div>
+<div class="sub">Privacy Policy · last updated 22 November 2026 · Sky Wolf Studio</div>
 
 <div class="big"><p>Duels against the game's own foes stay on your phone. The game sends something only when you tap
-<strong>Find a rival</strong> or <strong>Play a friend</strong>, and then only what the other player needs to see.
-There is no account, no ads and no analytics.</p></div>
+<strong>Find a rival</strong> or <strong>Play a friend</strong>, and then only what the other player needs to see,
+plus your rating, which the studio's server keeps so that nobody can fake one. There is no account to make, no ads
+and no analytics.</p></div>
+
+<h2>Signing in without an account</h2>
+<p>The first time you tap Find a rival or Play a friend, the game signs this phone in to the studio's Firebase
+project <strong>anonymously</strong>: Firebase makes up a random player id for this app on this phone. There is no
+email, no password and no name in it. It is not your device id or an advertising id. The phone keeps it, so you are
+the same player next time; uninstalling the app or clearing its storage makes a new one. The database uses this id to
+let only you write your own moves, seat and rating.</p>
 
 <h2>What is sent, and when</h2>
 <p>Nothing leaves your phone until you tap Find a rival or Play a friend. After that tap, the game sends:</p>
 <ul>
-  <li>The display name you typed. It is optional: with no name you show as "Player" (or "Rival" in Find a rival).
-    Use a nickname if you like.</li>
-  <li>Your picks in each round (sealed first, then shown once both players have picked), your ready taps, and in a
-    friend room the emotes and stance calls you tap and the room's score.</li>
-  <li>In Find a rival, the rating number from this phone and the time you started looking, so two players near the
-    same level can meet.</li>
+  <li>In <strong>Find a rival</strong>: no name. The other player sees you as "Rival". Your picks in each round
+    (sealed first, then shown once both players have picked), your rating, and the time you started looking, so two
+    players near the same level can meet.</li>
+  <li>In <strong>Play a friend</strong>: the display name you typed (optional: with no name you show as "Player"; use a
+    nickname if you like), your picks, your ready taps, the emotes and stance calls you tap, and the room's score.</li>
 </ul>
-<p>Each open tab of the game uses a random id it makes up itself. It is not your device id or an advertising id, and
-it is not tied to you.</p>
+
+<h2>Your rating on the server</h2>
+<p>From this version, your rating and your Find a rival record (wins, losses, streak, best rating) are kept by the
+studio's server under your anonymous id, and only the server can change them: after each Find a rival duel it
+checks both players' sealed picks and works out the result itself. The first time you go online, the rating this
+phone kept before is carried over once. A duel against a Sentinel (the practice bot) is practice and does not move
+your rating.</p>
 
 <h2>Where it goes</h2>
-<p>To the studio's Firebase Realtime Database, a Google service that stores it for the studio. It travels only over
-secure connections (HTTPS and secure web sockets). It is shown to the other player in your duel or room and is not
-shared with anyone else.</p>
+<p>To the studio's Firebase Realtime Database and Cloud Functions, Google services that store and process it for the
+studio. It travels only over secure connections (HTTPS and secure web sockets). It is shown to the other player in
+your duel or room and is not shared with anyone else.</p>
 
 <h2>How long it is kept</h2>
 <ul>
   <li>Find a rival: your place in the queue is removed when you stop looking, find a duel or close the game. A duel's
-    record is removed a few seconds after its result.</li>
+    record (the picks) is removed by the server as soon as it has worked out the result. A duel nobody finished is
+    removed by the server once it is half an hour old (it clears them whenever a player goes online or a duel is
+    rated). The result itself is cleared the same way after a day.</li>
+  <li>Your rating and record stay on the server while you play, so your rank is still there next time. You can delete
+    them yourself at any time: Ranked Duel, then <strong>Delete my online record</strong>. This phone keeps its own
+    copy; your next online duel starts a new online record from it.</li>
   <li>Play a friend: each duel's picks are removed a few seconds after its result. The room, with the names in it and
     its score, is removed when the last player taps Leave. If the last player just closes the game, the room stays
     until someone opens that code again, and is removed then.</li>
 </ul>
 
 <h2>What stays on your phone</h2>
-<p>Your progress, unlocks, sunbeams and settings are kept in this phone's browser storage and never sent. The name
-you typed is kept there too, and is sent only as described above. Clearing the app's storage deletes all of it; there
-is no copy anywhere else.</p>
+<p>Your progress, unlocks, sunbeams and settings, and a copy of your rating, are kept in this phone's browser storage.
+The name you typed is kept there too, and is sent only to a friend in Play a friend. Clearing the app's storage
+deletes all of that from the phone (your online record stays until you delete it, or ask us to).</p>
 
 <h2>Other requests the game makes</h2>
 <p>The game's own files, its type faces among them, come from <code>lucidwinds.com</code>. These are ordinary file
@@ -88,8 +105,9 @@ in to Lucid Winds on lucidwinds.com in the same browser, a win also adds to that
 <p>No analytics, no ads, no crash reports, no location, no contacts, no photos.</p>
 
 <h2>Removal and questions</h2>
-<p>Data sent during a duel or a room is removed on its own as described above. To ask for anything to be removed
-sooner, or with any question about this policy, write with your room code or the name you used:</p>
+<p>Data sent during a duel or a room is removed on its own as described above, and you can delete your online record
+in the game. To ask for anything to be removed another way, or with any question about this policy, write with your
+room code, or the rating and the day you last played:</p>
 <!--email_off-->
 <!-- The email_off fence keeps Cloudflare's email obfuscation from rewriting the mailto into a script decoded link
      that a reviewer without scripts cannot read. Check the SERVED page after any edit. -->

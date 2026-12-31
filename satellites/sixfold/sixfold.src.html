@@ -133,6 +133,25 @@
   .modetag{font-size:9.5px;letter-spacing:.1em;color:var(--jade);text-transform:uppercase}
   .modetag.comp{color:var(--seal)}
 
+/* the clean cuts each has landed, kept at the outer side under the name: one brush stroke a cut. Nothing is left on a body */
+.cuts{display:none}
+body.ink .cuts.on{display:flex;flex-direction:column;align-items:flex-start;gap:2px;position:absolute;left:0;top:64px;z-index:2;pointer-events:none;transition:opacity .28s ease}
+body.ink #af .cuts.on{left:auto;right:0;align-items:flex-end}
+body.ink .cuts .row{display:flex;gap:1px}
+body.ink #af .cuts .row{flex-direction:row-reverse}
+body.ink .cuts svg{width:15px;height:26px;display:block;overflow:visible;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 3px #000c)}
+body.ink .cuts path{fill:#F3EAD6}
+  /* no red square stands on a body: a pick that cut is a pale slip, and sideways the lives hang on the dark eave above the heads */
+  body.ink .ribbon-cell.tint-seal{background:#E8DFC8;color:#14161C;border-color:#0006}
+  @media (orientation:landscape) and (max-height:520px){
+    body.ink .fighter :is(.nm,.hp,.ftell){transform:translateY(-36px)}
+    body.ink .cuts.on{top:16px}
+  }
+body.ink .cuts svg.new{animation:cutin .34s cubic-bezier(.2,.8,.3,1)}
+body.ink .cuts .lbl{font:600 .74rem/1.1 var(--ui);letter-spacing:.03em;color:#F3EAD6;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 12px #000c}
+@keyframes cutin{0%{opacity:0;transform:translate(5px,-12px) scale(1.7)}55%{opacity:1;transform:translate(-1px,1px) scale(.94)}100%{transform:none}}
+body.reduce .cuts svg.new{animation:none!important}
+body.ink.clash .cuts,body.ink.moor .cuts{opacity:0}
   .arena{width:100%;max-width:460px;display:flex;justify-content:space-between;gap:10px}
   .fighter{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px}
   .fighter .nm{font-family:var(--disp);font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -347,6 +366,7 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   /* while the duel's Talk panel is open (it sits low in the page), messages show at the top instead */
   body.talkopen .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
+  body.ink .toast{bottom:auto;top:calc(8px + env(safe-area-inset-top))}   /* over the title strip: clear of the wheel, the assists and the page buttons */
 
   .shake{animation:shake .35s}
   @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,-1px)}80%{transform:translate(3px,2px)}}
@@ -386,6 +406,7 @@
   /* ===== HOW TO DUEL — first-run guide (reuses .overlay) ===== */
   /* a plain link to the privacy page, a full touch target */
   .plink{display:inline-flex;align-items:center;min-height:48px;padding:0 4px;color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .linkbtn{background:none;border:0;font:inherit;font-weight:700;cursor:pointer}
   .pnote{font-size:12px;color:var(--washi-dim);line-height:1.4;margin:2px 0 0;text-align:center}
   .howto{text-align:center}
   /* a first visit sees only the first two rules; the rest come as one time hints in play */
@@ -786,11 +807,15 @@
     <div class="wash w1"></div><div class="wash w2"></div>
     <div class="ridge"></div><div class="floor"></div>
     <div class="grain"></div><div class="vignette"></div>
+    <div id="hall"></div>
   </div>
+  <canvas id="film" aria-hidden="true"></canvas>
   <header>
     <h1>SIX<span class="dot">·</span>FOLD</h1>
     <span class="tag">stance duel</span>
-    <span class="beambal" id="beambal" title="Sunbeams — cosmetic currency">☀ 0</span>
+    <button class="hhome" id="hhome" hidden>Home</button>
+    <button class="hfoe" id="hfoe" onclick="var b=document.getElementById('foebtn'); if(b) b.click();">Choose foe</button>
+    <span class="beambal" id="beambal" title="Sunbeams, cosmetic currency">☀ 0</span>
   </header>
 
   <div class="foebar">
@@ -814,8 +839,9 @@
       <div class="duelbub" id="pbub"></div>
       <div class="stage" id="pstage"></div>
       <div class="hp" id="php"></div>
+      <div class="cuts" id="pcuts"></div>
       <div class="ribbon" id="pribbon"></div>
-      <div class="barwrap"><span class="barlbl" id="pbarlbl">unreadable</span>
+      <div class="barwrap"><span class="barlbl" id="pbarlbl">well hidden</span>
         <div class="bar" id="pbar"><div class="bar-fill"></div><span class="bar-num">—</span></div></div>
     </div>
     <div class="fighter" id="af">
@@ -823,8 +849,10 @@
       <div class="duelbub" id="abub"></div>
       <div class="stage" id="astage"></div>
       <div class="hp" id="ahp"></div>
+      <div class="cuts" id="acuts"></div>
+      <div class="ftell" id="aftell"></div>
       <div class="ribbon" id="aribbon"></div>
-      <div class="barwrap"><span class="barlbl">unreadable</span>
+      <div class="barwrap"><span class="barlbl">well hidden</span>
         <div class="bar" id="abar"><div class="bar-fill"></div><span class="bar-num">—</span></div></div>
     </div>
   </div>
@@ -1064,6 +1092,25 @@
   const rid=a=>a[Math.floor(Math.random()*a.length)];
   const getCss=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const $=id=>document.getElementById(id);
+  /* the ink film: one canvas over the hall draws both fighters. INK is false where
+     there is no canvas (the headless checks), and everything falls back to the old stage. */
+  const INK=(function(){ try{
+    if(typeof Film==="undefined"||!Film.attach) return false;
+    const ok=Film.attach($("film"),{ place:$("hall"), sfx:(n)=>{ try{Sfx.play(n);}catch(e){} },
+      rects:()=>{ const p=$("pstage"),a=$("astage"); return (p&&a&&p.getBoundingClientRect)?{p:p.getBoundingClientRect(),a:a.getBoundingClientRect()}:null; } });
+    if(ok){ document.body.classList.add("ink");
+      // the ink look sets its words without picture signs
+      [["homebtn","Home"],["duelbtn","Ranked Duel"],["dailybtn","Daily Duel"],["ascentbtn","Ascent"],["collbtn","Roster"],["profbtn","Profile"]].forEach((q)=>{ const e=$(q[0]); if(e) e.textContent=q[1]; });
+      { const li=document.querySelectorAll("#howto ol li"); li.forEach((l,i)=>{ const ic=l.querySelector(".ic"); if(ic) ic.textContent=String(i+1); });
+        if(li[1]&&li[1].lastElementChild) li[1].lastElementChild.innerHTML='Aim, and the wheel names every answer. <span class="k">You cut</span> the next stance clockwise for 2 lives and <span class="k">graze</span> the one after for 1.';
+        const hs=document.querySelector("#howto .howsoon"); if(hs) hs.innerHTML='Take the foe\'s <span class="k">4 lives</span> first. The other rules come up as you duel.'; }
+      document.querySelectorAll(".barlbl").forEach((l)=>{ l.textContent="hard to read"; });
+      { const hh=$("hhome"); if(hh){ hh.hidden=false; hh.onclick=()=>{ const h=$("homebtn"); if(h) h.click(); }; } }   // the way home rides in the title strip, so it is there both ways round
+      window.addEventListener("scroll",()=>Film.relayout(),{passive:true});
+      try{ if(/[?&]ft=1\b/.test(location.search)&&Film.meter) Film.meter(); }catch(e){}   // the frame time readout, asked for in the address
+      // a tap anywhere while the film plays skips to the result
+      document.addEventListener("pointerdown",()=>{ if(Film.playing())Film.skip(); },true); }
+    return !!ok; }catch(e){ return false; } })();
 
   // persistent cosmetic + selection state
   let player={name:"You",face:"🦊",pal:"#cf4130",crest:"家",skin:"ronin"};
@@ -1141,7 +1188,8 @@
     const f=side==="P"?player:ai, stage=$(side==="P"?"pstage":"astage"), dir=side==="P"?"left":"right";
     const skin=Skins.get(f.skin||"placeholder");
     let inner, artStyle="", atlas=false;
-    if(skin.kind==="atlas"){
+    if(INK){ Film.setFighter(side,f.skin||"ronin"); inner=""; artStyle="position:relative;width:100%;height:100%"; }
+    else if(skin.kind==="atlas"){
       const src=Skins.src(skin,f.pal);
       atlas=true;
       artStyle=`position:relative;width:128px;height:128px`;
@@ -1176,6 +1224,17 @@
       if(lost && i<prev && !reduced()) p.classList.add("justlost");   // newly lost this update -> flash
       box.appendChild(p);
     }
+    renderCuts(side);
+  }
+  // the count of clean cuts this side has landed: a brush stroke for each, at its own edge of the screen
+  const prevCuts={P:0,A:0};
+  function renderCuts(side){
+    const box=$(side==="P"?"pcuts":"acuts"); if(!box) return;
+    const os=(game&&game.state().outcomes)||[], n=os.filter(o=>o.kind==="clean"&&o.winner===side).length, prev=prevCuts[side];
+    prevCuts[side]=n;
+    if(!n){ box.className="cuts"; box.innerHTML=""; return; }
+    let row=""; for(let i=0;i<Math.min(n,6);i++) row+='<svg viewBox="0 0 15 26" aria-hidden="true"'+(i===n-1&&n>prev?' class="new"':'')+'><path d="M13.4 .8C9.6 7.4 5.6 14.6 1.2 25.2c4.6-5 9.6-13 12.9-20.6.5-1.5.2-3.3-.7-3.8Z"/></svg>';
+    box.innerHTML='<div class="row">'+row+'</div><div class="lbl">'+n+(n===1?" clean cut":" clean cuts")+'</div>'; box.className="cuts on";
   }
   function artEl(side){ return $(side==="P"?"pstage":"astage").querySelector(".fighter-art"); }
 
@@ -1232,6 +1291,7 @@
     $("roundlbl").textContent="Round 1"; $("verdict").textContent="Choose"; $("sub").textContent="tap a stance";
     busy=false;
     syncTalk();
+    softHint();
   }
   function aim(i){
     aimed=i; Sfx.play("tap");
@@ -1239,18 +1299,18 @@
     nodeEls.forEach((el,j)=>el.classList.toggle("aiming",j===i));
     if(Stage.toStance)Stage.toStance("P",i);      // pre-pivot for anticipation
     $("verdict").textContent="Strike?";
-    $("sub").textContent=STANCES[i].n+" — tap again";
+    $("sub").textContent=STANCES[i].n+(INK?": tap again":" — tap again");
   }
   function preview(i){
     if(busy||over)return;
     nodeEls.forEach((el,j)=>{
-      el.classList.remove("r-clean","r-glance","r-safe");
+      el.classList.remove("r-clean","r-glance","r-safe","r-hurt1","r-hurt2");
       const d=((j-i)%N+N)%N;
-      if(d===1)el.classList.add("r-clean");else if(d===2)el.classList.add("r-glance");else if(d===3)el.classList.add("r-safe");
+      if(d===1)el.classList.add("r-clean");else if(d===2)el.classList.add("r-glance");else if(d===3)el.classList.add("r-safe");else if(d===4)el.classList.add("r-hurt1");else if(d===5)el.classList.add("r-hurt2");   // the wheel says what each place of the foe would mean for the place you aim
     });
   }
   // restore the aimed stance's rings when a hover ends (desktop), else clear
-  function clearPreview(){ if(compassOn)return; if(aimed!=null){preview(aimed);return;} nodeEls.forEach(el=>el.classList.remove("r-clean","r-glance","r-safe")); }
+  function clearPreview(){ if(compassOn)return; if(aimed!=null){preview(aimed);return;} nodeEls.forEach(el=>el.classList.remove("r-clean","r-glance","r-safe","r-hurt1","r-hurt2")); }
   function drawLink(p,a,color){
     const links=$("links");
     if(p===a){const c=nodeCenter(p);links.innerHTML=`<circle cx="${c.x}" cy="${c.y}" r="42" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>`;return;}
@@ -1259,7 +1319,7 @@
   }
 
   /* ---- round flow (engine-driven) ---- */
-  const VERDICT={clean:"CLEAN!",glance:"Glance",whiff:"Whiff",clash:"Clash"};
+  const VERDICT={clean:INK?"CLEAN":"CLEAN!",glance:"Glance",whiff:"Whiff",clash:"Clash"};
   function subText(o){
     if(o.bind) return o.winner? (o.winner==="P"?"bind won — a cut":"bind lost — grazed") : "blades spark — locked";
     return {clean:o.winner==="P"?"you struck deep":"you got opened up",
@@ -1322,7 +1382,7 @@
   }
   function addTag(i,txt,cls){ const el=nodeEls[i]; if(!el)return; const s=document.createElement("span"); s.className="ptag"+(cls?" "+cls:""); s.textContent=txt; el.appendChild(s); }
   function clearTags(){ nodeEls.forEach(el=>{ if(el.querySelectorAll) el.querySelectorAll(".ptag").forEach(x=>{ if(x.remove) x.remove(); }); }); }
-  // the verdict line names both stances: "Your Crane cuts Jessie's Tiger"
+  // the verdict line names both stances: "Your Crane cuts a friend's Tiger"
   const VERB={clean:"cuts",glance:"grazes"};
   function sayRound(p,a,o){
     const mine="Your "+STANCES[p].n, theirs=rivalName()+"'s "+STANCES[a].n;
@@ -1366,6 +1426,7 @@
       else if(side==="A" && aiResolveVisible && action==="FORESIGHT") showToast("foe spends Foresight — reading you 👁");
     });
     g.bus.on("round-revealed",({pPick,aPick,outcome})=>{
+      if(softLeft>0) softLeft--; nodeEls.forEach(el=>el.classList.remove("beats","beats2"));
       revealing=true; syncTalk();
       showAiPick(aPick,pPick);
       // a READ: Foresight was up, the foe walked into the predicted stance, AND
@@ -1376,27 +1437,34 @@
       const misread = !!(cf && aPick===cf.node && !read); // foe did as foreseen but you didn't land the clean
       const colors={clean:getCss("--seal"),glance:getCss("--jade"),whiff:getCss("--steel"),clash:"#fff"};
       drawLink(pPick,aPick,outcome.bind?"#fff":colors[outcome.kind]);
+      // the words of the result: in the ink look they wait for the film's contact, so the film tells it first
+      const say=()=>{
+      if(INK&&over)return;
       const vEl=$("verdict"); vEl.classList.toggle("read",read);
-      vEl.textContent= read ? "READ!" : (outcome.bind && outcome.winner ? "BIND!" : VERDICT[outcome.kind]);
-      const early=game.state().playerHist.length<=3;   // coach the clockwise rule early
+      vEl.textContent= read ? (INK?"READ":"READ!") : (outcome.bind && outcome.winner ? (INK?"BIND":"BIND!") : VERDICT[outcome.kind]);
       $("sub").textContent= read ? "you read it, clean!" : (misread ? "you had the read: strike one BEFORE their stance" : sayRound(pPick,aPick,outcome));
       const hub=$("hub"); hub.classList.remove("flash-clean","flash-glance","flash-read","flash-whiff"); void hub.offsetWidth;
       if(read)hub.classList.add("flash-read");
       else if(outcome.winner&&outcome.kind==="clean")hub.classList.add("flash-clean");
       else if(outcome.winner&&outcome.kind==="glance")hub.classList.add("flash-glance");
       else if(outcome.kind==="whiff")hub.classList.add("flash-whiff");
+      };
+      if(!INK) say();
       if(read){ matchReads++; addLifetimeReads(1); onReadLanded(); }
       if(outcome.kind==="whiff" && !outcome.bind) hintWhiffOnce();
       if(outcome.bind && outcome.winner==="P") matchBindWon=true;   // for Trials
-      setTimeout(()=>outcomeJuice(outcome,read), reduced()?0:330); // sync cue to the strike
-      if(outcome.winner && (outcome.dmg||0)>0)                      // floating −N over the struck fighter
-        setTimeout(()=>floatDamage(outcome.winner==="P"?"A":"P", outcome, read), reduced()?0:330);
+      // everything that marks the blow hangs on the stage's frame of contact
+      const onImpact=()=>{
+        if(INK) say();
+        outcomeJuice(outcome,read);                                  // sync cue to the strike
+        if(outcome.winner && (outcome.dmg||0)>0) floatDamage(outcome.winner==="P"?"A":"P", outcome, read);   // floating −N over the struck fighter
+        if(read){ flashRead(); showReadStamp();                      // the apex: gold wash + big stamp at impact, dedicated sting just after
+          setTimeout(()=>{ Sfx.play("read"); buzz([0,30,40,30]); }, reduced()?0:100); }
+        if(INK){ renderHP("P");renderHP("A"); }                      // the life seals crack as the cut lands
+      };
       updateCombo(outcome.winner==="P"&&(outcome.dmg||0)>0, outcome.winner==="A"&&(outcome.dmg||0)>0);
-      if(read){ // the apex: gold wash + big stamp at impact, dedicated sting just after
-        setTimeout(()=>{ flashRead(); showReadStamp(); }, reduced()?0:330);
-        setTimeout(()=>{ Sfx.play("read"); buzz([0,30,40,30]); }, reduced()?0:430);
-      }
-      Stage.playReveal(pPick,aPick,outcome).then(()=>{
+      let lastBlow=null; try{ const gs=game&&game.state&&game.state(); if(gs&&gs.over) lastBlow=gs.hpP>0?"P":"A"; }catch(e){}   // the film of the last blow ends on the fall and the flourish
+      Stage.playReveal(pPick,aPick,outcome,{onImpact:onImpact,short:(outcome.round||0)>=7,last:lastBlow}).then(()=>{
         renderHP("P");renderHP("A");
         Readout.render(game.state().playerHist,game.state().aiHist,game.state().outcomes,ribbonOpts());
         predictNudge();
@@ -1461,21 +1529,28 @@
     saveStats();
   }
   function showResult(win,summary,beams,ascentInfo){
-    const tell=summary.tell||"well hidden — no clear tell";
+    const ic=(e)=>INK?"":e+" ";
+    const tell=INK?String(!summary.tell||/^unreadable$/i.test(summary.tell)?"none the foe could read":summary.tell).replace(/\s[—–-]\s/g,": "):(summary.tell||"well hidden — no clear tell");
+    // a loss names the one place that would have cut them most often, and the first button plays again
+    let missed="";
+    if(INK&&!win){ try{ const st=game.state(), ph=st.playerHist, ah=st.aiHist, n=[0,0,0,0,0,0];
+      for(let i=0;i<ah.length;i++){ const d=((ah[i]-ph[i])%6+6)%6; if(d!==1) n[(ah[i]+5)%6]++; }
+      let b=0; for(let i=1;i<6;i++) if(n[i]>n[b]) b=i;
+      if(n[b]>0) missed=`<div class="result-tell missed">the place you missed: <b>${STANCES[b].n}</b> would have cut ${ai.name} ${n[b]===1?"once":n[b]+" times"}</div>`; }catch(e){} }
     const streakChip=streak>1?`<div class="chip streak"><b>×${streak}</b><span>win streak</span></div>`:"";
-    const readsChip=matchReads>0?`<div class="chip reads"><b>🎯 ${matchReads}</b><span>${matchReads===1?"read":"reads"} landed</span></div>`:"";
-    const comboChip=bestCombo>=3?`<div class="chip"><b>🔥 ×${bestCombo}</b><span>best combo</span></div>`:"";
-    const extra=win?`<div class="sunbeams">+${beams} ☀ sunbeams</div>`
-                   :`<div class="result-tell">best streak <b>${bestStreak}</b> · they read you this time</div>`;
+    const readsChip=matchReads>0?`<div class="chip reads"><b>${ic("🎯")}${matchReads}</b><span>${matchReads===1?"read":"reads"} landed</span></div>`:"";
+    const comboChip=bestCombo>=3?`<div class="chip"><b>${ic("🔥")}×${bestCombo}</b><span>best combo</span></div>`:"";
+    const extra=win?`<div class="sunbeams">+${beams} ${INK?"":"☀ "}sunbeams</div>`
+                   :(INK?missed:`<div class="result-tell">best streak <b>${bestStreak}</b> · they read you this time</div>`);
     const reward=ascentInfo&&ascentInfo.reward;
-    const rewardBanner=reward?`<div class="reward-banner">⭐ ${reward.type==="title"?"Title earned: ":"Unlocked: "}${reward.name}</div>`:"";
+    const rewardBanner=reward?`<div class="reward-banner">${ic("⭐")}${reward.type==="title"?"Title earned: ":"Unlocked: "}${reward.name}</div>`:"";
     // actions differ for Ascent vs Casual
     let actions;
     if(ascentInfo){
       if(win){
         actions = ascentInfo.hasNext
-          ? `<button class="primary" id="resNext">Next climb ⟶</button><button id="resMap">Ascent map</button>`
-          : `<div class="reward-banner">🏔 The Ascent is conquered.</div><button class="primary" id="resMap">Ascent map</button>`;
+          ? `<button class="primary" id="resNext">Next climb${INK?"":" ⟶"}</button><button id="resMap">Ascent map</button>`
+          : `<div class="reward-banner">${ic("🏔")}The Ascent is conquered.</div><button class="primary" id="resMap">Ascent map</button>`;
       }else{
         actions = `<button class="primary" id="resRetry">Retry climb</button><button id="resMap">Ascent map</button>`;
       }
@@ -1484,23 +1559,23 @@
     }
     $("resultscreen").innerHTML=
       `<div class="hero result ${win?"win":"lose"}">`+
-        `<div class="result-word">${win?"VICTORY":"DEFEAT"}</div>`+
+        (INK?`<img class="result-word-img" src="art/ink/word-${win?"win":"loss"}.webp?v=1" alt="${win?"VICTORY":"DEFEAT"}" width="760" height="200">`:`<div class="result-word">${win?"VICTORY":"DEFEAT"}</div>`)+
         `<div class="result-flavor">${win?(ai.name+" falls."):(ai.name+" stands over you.")}</div>`+
         rewardBanner+
         `<div class="stat-chips">`+
-          `<div class="chip"><b>${summary.rounds}</b><span>rounds</span></div>`+
-          `<div class="chip"><b>${summary.unpredictabilityPct}%</b><span>unreadable</span></div>`+
+          `<div class="chip"><b>${summary.rounds}</b><span>${summary.rounds===1?"round":"rounds"}</span></div>`+
+          `<div class="chip"><b>${summary.unpredictabilityPct}%</b><span>${INK?"hard to read":"unreadable"}</span></div>`+
           readsChip+
           comboChip+
           streakChip+
         `</div>`+extra+
-        `<div class="result-tell">your tell: <b>${tell}</b></div>`+
+        `<div class="result-tell">${INK?"your habit":"your tell"}: <b>${tell}</b></div>`+
         `<div class="result-actions">`+actions+`</div>`+
       `</div>`;
     const rs=$("resultscreen"); rs.setAttribute("aria-hidden","false");
     if(rs.offsetWidth!==undefined) void rs.offsetWidth;
     rs.classList.add("show");
-    if(win)victoryBurst();
+    if(win&&!INK)victoryBurst();
     const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
     on("resAgain",()=>{ hideResult(); newGame(); });
     on("resFoe",()=>{ ascentRun=-1; hideResult(); $("foedrawer").classList.add("open"); $("foedrawer").scrollIntoView({behavior:"smooth",block:"nearest"}); });
@@ -1511,6 +1586,28 @@
   function hideResult(){ const rs=$("resultscreen"); if(!rs)return; rs.classList.remove("show"); rs.setAttribute("aria-hidden","true"); setTimeout(()=>{rs.innerHTML="";}, reduced()?0:280); }
   function rollingAvg(){ if(!lastUnpred.length)return null; return Math.round(lastUnpred.reduce((a,b)=>a+b,0)/lastUnpred.length); }
 
+  /* ---- the softer first duel: on a first visit, against the first foe, for two rounds the foe settles
+     into its stance before the pick and the wheel lights the two places that beat it. A twin game with
+     the same options and the same picks so far tells the stance (the engine is left alone). Never in a
+     rated, daily, friend or rival duel. ---- */
+  let softLeft=0, gameOpts=null;
+  function peekFoe(){
+    try{
+      const t=Engine.createGame(gameOpts), st=game.state(), ph=st.playerHist, bp=st.bindHistP||[]; let bi=0;
+      for(let i=0;i<ph.length;i++){ const r=t.chooseStance(ph[i]); if(r&&r.clash) t.submitBind(bp[bi++]); }
+      const ah0=t.state().aiHist, real=st.aiHist;
+      for(let i=0;i<real.length;i++) if(ah0[i]!==real[i]) return null;      // the twin has drifted: no hint
+      t.chooseStance(0); const ah=t.state().aiHist; return ah[ah.length-1];
+    }catch(e){ return null; }
+  }
+  function softHint(){
+    nodeEls.forEach(el=>el.classList.remove("beats","beats2"));
+    if(softLeft<=0||over||isPvP||!gameOpts) return;
+    const a=peekFoe(); if(a==null) return;
+    Stage.toStance("A",a);
+    nodeEls[(a+5)%6].classList.add("beats","beats2"); nodeEls[(a+4)%6].classList.add("beats");
+    $("sub").textContent="lit places beat its stance";
+  }
   function endRoundUI(){
     const s=game.state();
     aimed=null;
@@ -1523,6 +1620,7 @@
     busy=false; revealing=false;
     setSpendEnabled(true);
     syncTalk();
+    softHint();
   }
 
   /* ---- resolve meter UI ---- */
@@ -1592,7 +1690,7 @@
     }
   }
   // the bar turns red when you are readable: say so in three words
-  function setReadableLabel(on){ const l=$("pbarlbl"); if(!l)return; l.textContent=on?"they read you":"unreadable"; l.classList.toggle("danger",!!on); }
+  function setReadableLabel(on){ const l=$("pbarlbl"); if(!l)return; l.textContent=INK?(on?"they read you":"hard to read"):(on?"they read you":"well hidden"); l.classList.toggle("danger",!!on); }
   function clearForesight(){
     if(foresightNode!=null){nodeEls[foresightNode]&&nodeEls[foresightNode].classList.remove("foresight");foresightNode=null;}
     if(foresightStrike!=null){nodeEls[foresightStrike]&&nodeEls[foresightStrike].classList.remove("calledshot");foresightStrike=null;}
@@ -1629,12 +1727,14 @@
     const mode=Engine.MODES[modeId];
     const seed = mode.seeded ? dailySeed() : (Math.floor(Math.random()*1e9)>>>0);
     game=Engine.createGame({archetype:foeId,difficulty,mode,seed});
+    gameOpts={archetype:foeId,difficulty,mode,seed}; if(!(ascentRun===0&&modeId==="casual"&&!isPvP)) softLeft=0;
     matchWinner=null;
     // fresh foe cosmetics + skin; the NAME is the character it wears (matches the art)
     const foeSkin=pickFoeSkin();
     ai={name:skinName(foeSkin),face:rid(FACES),pal:rid(PALS),crest:rid(CRESTS),skin:foeSkin};
     // Ascent duels: the foe wears the rung's themed character; name it that character.
     if(ascentRun>=0){ ai.skin=ASCENT[ascentRun].foeSkin; ai.name=skinName(ASCENT[ascentRun].foeSkin); }
+    if(INK && window.Film && Film.setPlace) Film.setPlace(ai.skin==="shisa" ? "court" : (ARENA_NIGHT[arenaId]||"court"));   // the lion dog is met on its own ground, the courtyard
     // Ranked duels: the foe is the matched rival / Sentinel (name from matchmaking).
     if(isPvP && pvpOpp){ ai.name=pvpOpp.name; }
     // render BEFORE Stage.init so it captures the live art elements (renderFighter
@@ -1656,6 +1756,7 @@
     mirrorTeachOnce(); refreshDailyPrompt();
     faceOff();   // brief pre-duel stare-down before round 1 (skippable; off under reduced motion)
     syncTalk();
+    if(!introPlaying) softHint();
   }
   // Mirror copies your LAST stance — a hard wall if you don't know the trick.
   // Teach it the first time you ever face one (Ascent or casual).
@@ -1674,22 +1775,27 @@
       $("foename").textContent=pvpOpp.name;
       const t=Rank.tierFor(pvpOpp.rating);
       $("foestars").textContent=t.glyph+" "+t.name;
+      { const ft=$("aftell"); if(ft) ft.textContent=""; }
       $("foetell").textContent= pvpOpp.friend
         ? "Friend · friendly duel, unranked · charms rest, pure wheel"
         : pvpOpp.kind==="sentinel"
-        ? "Sentinel · practice bot at your "+t.name+" rank · reduced rank stakes"
+        ? "Sentinel · practice bot at your "+t.name+" rank · "+(ladder.server?"practice, rank stays":"reduced rank stakes")
         : "Live rival · "+t.name+" tier · charms rest, pure wheel";
       mt.textContent=pvpOpp.friend?"Friendly":"Ranked"; mt.classList.add("comp","ranked");   /* "ranked" is only the gold tag style */
       $("compbanner").classList.toggle("show",false);
+      // no foe to choose in an online duel: picking one would walk out of it (a loss)
+      $("foebtn").style.display="none";
       return;
     }
+    $("foebtn").style.display="";
     mt.classList.remove("ranked");
     // Ascent: name the specific CHARACTER you're climbing to beat. Casual: show the
     // archetype you selected (the style) — the character's own name still floats over them.
     // one foe, one name: the character it wears (the label over the fighter), then its style
     $("foename").textContent = (ai && ai.name && ai.name!==a.name) ? ai.name+", the "+a.name : a.name;
     $("foestars").textContent="★".repeat(a.stars)+"☆".repeat(5-a.stars);
-    $("foetell").textContent=a.tell;
+    $("foetell").textContent=INK ? (SHORT_TELL[a.name]||String(a.tell||"").split(/\s[\u2014\u2013]\s/)[0]) : String(a.tell||"").replace(/\s[\u2014\u2013]\s/g,": ");
+    { const ft=$("aftell"); if(ft) ft.textContent=INK ? $("foetell").textContent : ""; }
     const mode=Engine.MODES[modeId];
     mt.textContent= ascentRun>=0 ? "Ascent" : mode.id[0].toUpperCase()+mode.id.slice(1);
     mt.classList.toggle("comp",!mode.honorsAssists);
@@ -1766,6 +1872,13 @@
     bamboo:TINT_DAY, cherry:TINT_DAY,
   };
   // per-biome ambient particle type (same mood groups as the tint)
+  // which night the ink hall shows for each arena (none named: the clear moonlit night)
+  // what a foe is like, said once, in six words or fewer
+  const SHORT_TELL={Berserker:"Repeats the stance that just hit",Stone:"Picks bunch in one arc",Drunkard:"Never repeats its last pick",Mirror:"Plays your last stance back",
+    Metronome:"Marches a fixed step",Trickster:"Beats your counter",Ghost:"Near random, with a sharp read",Echo:"Learns you as you fight"};
+  const ARENA_NIGHT={frozen:"snow",coast:"snow",cloudsea:"snow",palace:"snow",
+    sunset:"ember",maple:"ember",market:"ember",village:"ember",ash:"ember",bloodmtn:"ember",
+    graveyard:"mist",bamboo:"mist",torii:"mist",cherry:"mist"};
   const ARENA_PARTICLE={
     sunset:"ember", maple:"ember", market:"ember", village:"ember", ash:"ember", bloodmtn:"ember",
     frozen:"snow", coast:"snow", cloudsea:"snow", palace:"snow",
@@ -1796,6 +1909,7 @@
     s.style.setProperty("--floor1",t.floor1); s.style.setProperty("--floor2",t.floor2);
     // set on body so it inherits into .arena/.fighter-art (#scene is a separate subtree)
     document.body.style.setProperty("--fighter-tint", ARENA_TINT[id]||"none");
+    if(INK && window.Film && Film.setPlace) Film.setPlace(ARENA_NIGHT[id]||"court");   // one hall, four nights beyond its screens
     setParticles(ARENA_PARTICLE[id]||"none");
     const ridge=s.querySelector(".ridge"); if(ridge) ridge.style.backgroundImage='url("'+t.ridge+'")';
     // optional painted backdrop (THEME.bg): drop-in image takes over the scene
@@ -1810,9 +1924,9 @@
       const open=unlocked.has(id);
       const o=document.createElement("div");o.className="opt sml"+(id===arenaId?" sel":"")+(open?"":" lock");
       o._arena=id;
-      o.textContent=THEMES[id].glyph+" "+THEMES[id].name+(open?"":" 🔒");
+      o.textContent=INK ? THEMES[id].name+(open?"":", locked") : THEMES[id].glyph+" "+THEMES[id].name+(open?"":" 🔒");   // the ink look sets no picture letters
       o.style.fontSize="11px";o.style.width="auto";o.style.padding="0 9px";
-      o.onclick=open?(()=>setArena(id)):(()=>showToast(THEMES[id].name+" — unlock in the Ascent ⛰"));
+      o.onclick=open?(()=>setArena(id)):(()=>showToast(INK ? THEMES[id].name+": unlock it in the Ascent" : THEMES[id].name+" — unlock in the Ascent ⛰"));
       box.appendChild(o);
     });
   }
@@ -2096,7 +2210,7 @@
     const played=dailyState.date===utcKey(0);
     const result=played
       ? `<div class="reward-banner">${dailyState.win?"⚔ Cleared today":"☠ Fell today"}</div>`+
-        `<div class="stat-chips"><div class="chip"><b>${dailyState.rounds}</b><span>rounds</span></div>`+
+        `<div class="stat-chips"><div class="chip"><b>${dailyState.rounds}</b><span>${dailyState.rounds===1?"round":"rounds"}</span></div>`+
         `<div class="chip"><b>${dailyState.unpred}%</b><span>unread</span></div>`+
         `<div class="chip streak"><b>${dailyState.streak}🔥</b><span>day streak</span></div></div>`+
         (dailyState.reward?`<div class="sunbeams">+${dailyState.reward} ☀ earned today</div>`:"")+
@@ -2109,7 +2223,7 @@
       `<div class="hero daily"><h2>DAILY DUEL</h2><div class="prog">${utcKey(0)} · UTC</div>`+
       `<div class="daily-foe"><div class="df-name">${a.name}</div>`+
       `<div class="df-stars">${ascentStars(c.diff)}</div>`+
-      `<div class="df-tell">${a.tell}</div>`+
+      `<div class="df-tell">${INK?inkWords(a.tell||""):a.tell}</div>`+
       `<div class="df-arena">${th.glyph} ${th.name}</div></div>`+
       result+`<div class="result-actions">${actions}</div>`+
       trialsHTML()+
@@ -2148,6 +2262,42 @@
   function goOnline(){
     if(typeof FirebaseNet==="undefined" || !FirebaseNet.connect){ const e=new Error("not-configured"); e.reason="not-configured"; return Promise.reject(e); }
     return FirebaseNet.connect();
+  }
+  // the signed in player (anonymous, kept by this browser): the id every online write
+  // is checked against. null if sign in was not possible (then the page id is used).
+  function onlineId(){ const u=(typeof FirebaseNet!=="undefined" && FirebaseNet.uid)?FirebaseNet.uid():null; return u||netId; }
+  // L1: the rating strangers see is kept by the server (the sixfoldLadder function);
+  // the first time, this phone's own ladder is carried over (capped, once). If the
+  // server cannot be reached the duel screen works as it always did, on this phone.
+  let ladderSync=null;
+  function syncLadder(){
+    if(ladderSync) return ladderSync;
+    if(typeof FirebaseNet==="undefined" || !FirebaseNet.callLadder || !FirebaseNet.uid()) return Promise.resolve(false);
+    ladderSync=FirebaseNet.callLadder({op:"claim", ladder:ladder.toJSON()}).then((r)=>{
+      if(r && r.record && ladder.adopt(r.record, FirebaseNet.uid())){ savePvp(); return true; }
+      return false;
+    },()=>{ ladderSync=null; return false; });
+    return ladderSync;
+  }
+  // rate a finished (or abandoned) public duel on the server. Resolves the server's
+  // answer {status:"rated", won, before, after, delta, record, ...}, or null if the
+  // server cannot rate it (then the caller falls back to this phone's own ladder).
+  function rateOnServer(duelId, extra, tries){
+    tries=tries|0;
+    if(!ladder.server || !duelId || typeof FirebaseNet==="undefined") return Promise.resolve(null);
+    return FirebaseNet.callLadder(Object.assign({op:"rate", duelId}, extra||{})).then((r)=>{
+      if(r && r.status==="rated"){ if(r.record) { ladder.adopt(r.record); savePvp(); } return r; }
+      // the other phone is rating it, or the rival's grace is still running: ask again
+      if(r && (r.status==="busy" || r.status==="waiting" || r.status==="live") && tries<8)
+        return new Promise((res)=>setTimeout(res, Math.min(15000, Math.max(800, r.retryMs||1500)))).then(()=>rateOnServer(duelId, extra, tries+1));
+      return r && r.status ? r : null;
+    },()=>null);
+  }
+  // the server's answer in the shape the result card reads
+  function serverRes(r){
+    const tB=Rank.tierFor(r.before), tA=Rank.tierFor(r.after);
+    return { before:r.before, after:r.after, delta:r.delta, tierBefore:tB, tierAfter:tA, promoted:tA.index>tB.index, demoted:tA.index<tB.index,
+      protected:!!r.protected, inPlacements:!!r.inPlacements, kind:"live", server:true, why:r.why };
   }
   // online play failed: say why in plain words and put the duel menu back.
   // A ranked search can still fall back to a Sentinel, which needs no network.
@@ -2189,7 +2339,7 @@
     $("duelscreen").setAttribute("aria-label","Ranked Duel");
     $("duelscreen").innerHTML=
       `<div class="hero duel"><h2>RANKED DUEL</h2>`+
-      `<div class="ll-note" style="margin:-2px 0 4px">Find a rival searches for live players near your rank. Nobody around? A Sentinel, a practice bot at your rank, steps in. Play a friend is unranked.</div>`+
+      `<div class="ll-note" style="margin:-2px 0 4px">Find a rival searches for live players near your rank. Nobody around? A Sentinel, a practice bot at your rank, steps in${ladder.server?" (practice: it does not move your rank)":""}. Play a friend is unranked.</div>`+
       `<div class="tiercard">`+
         `<div class="tierbadge"><span class="tg">${t.glyph}</span><span class="tn">${t.name}<small>${ladder.rating} rating · ${next}</small></span></div>`+
         `<div class="rankbar"><i style="width:${Math.round(t.progress*100)}%"></i></div>`+
@@ -2199,11 +2349,22 @@
       `<div class="duelstatus" id="duelstatus"></div>`+
       `<div class="duel-actions" id="duelactions"></div>`+
       `<div class="ladderlist"><div class="ll-h">Your standing</div>${standingRows()}`+
-        `<div class="ll-note">A global leaderboard comes later. No fake opponents here.</div></div>`+
-      `<div class="pnote">Find a rival sends your name and picks to the other player only. <a class="plink" href="privacy.html">Privacy</a></div>`+
+        `<div class="ll-note">${ladder.server?"Your rating is kept on the server, so a rival sees the real one.":"Your rank on this phone. It moves to the server the first time you go online."}</div></div>`+
+      `<div class="pnote">Online play signs this phone in without an account. Find a rival shows you to the other player as Rival: your picks and rating go, never your name. <a class="plink" href="privacy.html">Privacy</a>`+
+        (ladder.server?` · <button class="plink linkbtn" id="forgetme">Delete my online record</button>`:"")+`</div>`+
       `<button class="close" id="duelclose">Close</button></div>`;
     $("duelclose").onclick=closeDuel;
+    const fm=$("forgetme"); if(fm) fm.onclick=forgetOnline;
     setDuelControls("idle");
+  }
+  // the server's copy of this player's rating and record goes; this phone keeps its own.
+  // (Play's data safety: a player can delete what the game keeps about them, in the game.)
+  function forgetOnline(){
+    if(!confirm("Delete your rating and record from the online server? This phone keeps its own copy, and your next online duel starts a new online record from it.")) return;
+    goOnline().then(()=>FirebaseNet.callLadder({op:"forget"})).then(()=>{
+      ladder.leaveServer(); ladderSync=null; savePvp(); renderDuel();
+      showToast("Your online record is deleted");
+    },()=>{ showToast("Could not reach the server. Try again with a connection."); });
   }
   function setDuelStatus(html){ const el=$("duelstatus"); if(el) el.innerHTML=html||""; }
   function setDuelControls(state){
@@ -2237,11 +2398,12 @@
     const gen=++onlineGen;
     setDuelControls("searching");
     setDuelStatus(connectingLine());
-    goOnline().then(()=>{
+    goOnline().then(syncLadder).then(()=>{
       if(gen!==onlineGen)return;
       const t=ladder.tier();
       setDuelStatus(`<div class="searchline"><span class="spinner"></span><span>Searching for a ${t.name} rival…</span></div>`);
-      pvpSearch=Net.findMatch({rating:ladder.rating, name:netName(), selfId:netId, tier:t.name});
+      // a stranger is always "Rival": the typed name never goes to the public lobby
+      pvpSearch=Net.findMatch({rating:ladder.rating, name:"Rival", selfId:onlineId(), tier:t.name});
       pvpSearch.onState((s)=>{ if(gen===onlineGen) onSearchState(s); });
     },(e)=>{ if(gen===onlineGen) onlineFailed(e,true); });
   }
@@ -2325,6 +2487,8 @@
   // the id this tab uses in friend rooms: kept for the tab's life (sessionStorage),
   // so a reload comes back to the same seat instead of arriving as a stranger
   function roomUid(){
+    // signed in: the player's own id (the database rules check every seat against it)
+    const u=(typeof FirebaseNet!=="undefined" && FirebaseNet.uid)?FirebaseNet.uid():null; if(u) return u;
     let id=null;
     try{ id=sessionStorage.getItem("sixfold_room_uid"); }catch(e){}
     if(!id || !/^[A-Za-z0-9_-]{6,40}$/.test(id)){ id=netId; try{ sessionStorage.setItem("sixfold_room_uid",id); }catch(e){} }
@@ -2566,7 +2730,7 @@
     // on from the start of a round until its reveal (also while waiting on the
     // friend's pick: the bluff works best then); off during the reveal and the bind
     const on=!!(room && roomInDuel && isPvP && pvpOpp && pvpOpp.room && !over && !revealing && !introPlaying);
-    const db=$("duelbtn"); if(db) db.textContent=room?"⚔ Friend room":"⚔ Ranked Duel";
+    const db=$("duelbtn"); if(db) db.textContent=(INK?"":"⚔ ")+(room?"Friend room":"Ranked Duel");
     dock.classList.toggle("on",on);
     if(!on) setTalkOpen(false);
   }
@@ -2583,9 +2747,10 @@
     }else if(s.state==="sentinel-offer"){
       setDuelControls("searching");
       offerCount++;
+      const stakes = ladder.server ? `It is practice: your rank does not move.` : null;
       const honest = offerCount>1
-        ? `No other players are searching right now. A <b>Sentinel</b> (a practice bot at your ${ladder.tier().name} rank) is your opponent for now. You still climb, with less rank at risk.`
-        : `Face a <b>Sentinel</b>, a practice bot tuned to your ${s.opponent.tierName||ladder.tier().name} rank. You still climb, but you risk less rank than against a human.`;
+        ? `No other players are searching right now. A <b>Sentinel</b> (a practice bot at your ${ladder.tier().name} rank) is your opponent for now. ${stakes||"You still climb, with less rank at risk."}`
+        : `Face a <b>Sentinel</b>, a practice bot tuned to your ${s.opponent.tierName||ladder.tier().name} rank. ${stakes||"You still climb, but you risk less rank than against a human."}`;
       setDuelStatus(`<div class="sentineloffer"><div class="so-t">No live rivals searching right now</div>`+
         `<div class="so-s">${honest}</div>`+
         `<div class="so-btns"><button class="primary" id="sokeep">Face Sentinel</button>`+
@@ -2599,6 +2764,8 @@
     startPvpMatch(opponent, session);
   }
   function startPvpMatch(opponent, session){
+    // a stranger shows as "Rival" whatever an older phone sent as its name
+    if(opponent && !opponent.friend && opponent.kind!=="sentinel") opponent.name="Rival";
     pvpOpp=opponent; pvpSession=session; pvpResolved=false;
     if(session && session.onDisconnect) session.onDisconnect(()=>handlePvpDisconnect());
     showRoundClock(null);
@@ -2607,9 +2774,32 @@
       session.onClock((c)=>{ if(pvpSession===session) showRoundClock(c); });
       session.onMissed((m)=>{ if(pvpSession===session) onPvpMissed(m); });
       session.onIdle((x)=>{
-        if(pvpSession!==session || over || pvpResolved || !(pvpOpp && pvpOpp.room && room)) return;
-        room.endDuel(pvpOpp.duelN,"idle");
-        roomCallOff(x.mine ? "You stopped picking, so the duel was called off." : friendLabel()+" stopped picking, so the duel was called off.");
+        if(pvpSession!==session || over || pvpResolved) return;
+        if(pvpOpp && pvpOpp.room && room){
+          room.endDuel(pvpOpp.duelN,"idle");
+          roomCallOff(x.mine ? "You stopped picking, so the duel was called off." : friendLabel()+" stopped picking, so the duel was called off.");
+          return;
+        }
+        // a public duel: two missed rounds in a row lose it (the server checks the misses)
+        if(!pvpOpp.friend) pvpForfeitEnd(!x.mine, x.mine ? "You stopped picking" : "Rival stopped picking");
+      });
+    }
+    // a public duel: the rival's presence going starts the 15 s grace (the server's
+    // mark starts too), and coming back inside it carries on the same round
+    if(session && session.onPresence && opponent && !opponent.friend){
+      let waitT=null;
+      const stopWait=()=>{ if(waitT){ clearInterval(waitT); waitT=null; } rivalWaiting=false; };
+      session.onPresence((here)=>{
+        stopWait();
+        if(pvpSession!==session || over || pvpResolved){ return; }
+        if(!here){
+          showToast("Rival lost the connection. Waiting 15 s for them to come back");
+          if(session.duelId) rateOnServer(session.duelId,null,99);
+          const until=nowMs()+15000, el=$("rclock");
+          const tick=()=>{ if(pvpSession!==session || over || pvpResolved){ stopWait(); if(el) el.textContent=""; return; }
+            const left=Math.max(0,Math.ceil((until-nowMs())/1000)); if(el) el.textContent=left>0?("Rival lost the connection: waiting "+left+" s"):"Rival did not come back"; };
+          rivalWaiting=true; tick(); waitT=setInterval(tick,500);
+        }else{ const el=$("rclock"); if(el) el.textContent=""; showToast("Rival is back"); }
       });
     }
     ascentRun=-1; modeId="pvp"; foeId=opponent.archetype||"ghost"; difficulty=opponent.difficulty==null?0.5:opponent.difficulty;
@@ -2629,13 +2819,14 @@
       setTimeout(()=>showToast(opponent.friend
         ? "⚔ Friendly duel with "+opponent.name+" · unranked"
         : opponent.kind==="sentinel"
-        ? "👻 Sentinel engaged: "+opponent.name+" · reduced stakes"
+        ? "👻 Sentinel engaged: "+opponent.name+(ladder.server?" · practice":" · reduced stakes")
         : "⚔ Rival found: "+opponent.name), reduced()?0:500);
     }
   }
   // a quiet countdown in the hub for the last 10 s of a round's clock
+  let rivalWaiting=false;   // the "waiting for the rival" line owns the clock spot while it runs
   function showRoundClock(c){
-    const el=$("rclock"); if(!el) return;
+    const el=$("rclock"); if(!el || rivalWaiting) return;
     let txt="";
     if(c && isPvP && !over && c.remainingMs<=10000){
       const s=Math.ceil(c.remainingMs/1000);
@@ -2694,9 +2885,21 @@
       return;
     }
     const opp=pvpOpp||{rating:ladder.rating,kind:"live",id:null};
-    ladder.applyResult(false,{rating:opp.rating,kind:opp.kind,id:opp.id},nowMs());
-    savePvp();
-    if(pvpSession){ try{pvpSession.close();}catch(e){} }
+    const sess=pvpSession;
+    if(opp.kind==="sentinel" && ladder.server){
+      // a Sentinel is practice once the server keeps the rating: leaving costs nothing
+      if(sess){ try{sess.close();}catch(e){} }
+      showToast("Practice duel left");
+      return;
+    }
+    if(ladder.server && sess && sess.duelId){
+      // the server records the loss (and the win for the one left); nothing local to fake
+      rateOnServer(sess.duelId,{forfeit:true}).then((r)=>{ if(!r) { ladder.applyResult(false,{rating:opp.rating,kind:opp.kind,id:opp.id},nowMs()); savePvp(); } });
+    }else{
+      ladder.applyResult(false,{rating:opp.rating,kind:opp.kind,id:opp.id},nowMs());
+      savePvp();
+    }
+    if(sess){ try{sess.close();}catch(e){} }
     showToast("Ranked duel abandoned: counted as a loss");
   }
   function leavePvp(){
@@ -2727,44 +2930,80 @@
     const opp = pvpOpp || {rating:ladder.rating, kind:"live", id:null};
     // stakesKind lets a disconnect-award resolve at REDUCED stakes (can't be farmed)
     const stakesKind = opts.stakesKind || opp.kind;
-    const res = ladder.applyResult(win, {rating:opp.rating, kind:stakesKind, id:opp.id}, nowMs());
-    savePvp();
+    const sess = pvpSession;
+    // L1: a live duel is rated by the server from the picks both phones committed;
+    // a Sentinel is practice (nothing a phone says about a bot can be checked)
+    let resP;
+    if(ladder.server && opp.kind==="sentinel"){
+      const t=ladder.tier();
+      resP=Promise.resolve({before:ladder.rating, after:ladder.rating, delta:0, tierBefore:t, tierAfter:t, promoted:false, demoted:false, protected:false, practice:true, kind:"sentinel"});
+    }else if(ladder.server && sess && sess.duelId){
+      resP=(opts.server || rateOnServer(sess.duelId)).then((r)=>{
+        if(r && r.status==="rated") return serverRes(r);
+        const local=ladder.applyResult(win, {rating:opp.rating, kind:stakesKind, id:opp.id}, nowMs()); savePvp(); return local;
+      });
+    }else{
+      resP=Promise.resolve(ladder.applyResult(win, {rating:opp.rating, kind:stakesKind, id:opp.id}, nowMs()));
+      savePvp();
+    }
     // modest cosmetic sunbeams on a ranked win (off the combat path). Sentinel wins
     // pay reduced beams (×stakes) so the bot can't be farmed for the Forge either.
     const beamBase = 6+Math.round((opp.difficulty||0.5)*6);
-    const beams = win ? Math.max(1,Math.round(beamBase*(stakesKind==="sentinel"?Rank.SENTINEL_STAKES:1))) : 0;
+    const reducedBeams = stakesKind==="sentinel" || !!opts.server;   // opts.server: a win by the rival's leave or stop
+    const beams = win ? Math.max(1,Math.round(beamBase*(reducedBeams?Rank.SENTINEL_STAKES:1))) : 0;
     if(beams)addSunbeams(beams);
     lucidEarn(win,matchReads);     // mint cross-game Lucid Winds sunbeams (optional, off-combat)
     if(pvpSession){ try{pvpSession.close();}catch(e){} }
     setTimeout(()=>{ Sfx.play(win?"victory":"defeat"); buzz(win?[0,45,45,45]:130); }, reduced()?0:950);
-    setTimeout(()=>{ showPvpResult(win,summary,res,beams); }, reduced()?0:2000);
+    const shownAt=nowMs()+(reduced()?0:2000);
+    resP.then((res)=>{ setTimeout(()=>{ showPvpResult(win,summary,res,beams); }, Math.max(0, shownAt-nowMs())); });
+  }
+  // a public duel ended by a leave or by two missed rounds: the server decides it
+  // (it checks the presence and the misses); this phone only shows what it said
+  function pvpForfeitEnd(iWin, why){
+    if(over||pvpResolved||!isPvP) return;
+    over=true; busy=true; matchWinner=iWin?"P":"A";
+    $("roundlbl").textContent="Match over"; $("verdict").textContent=iWin?"VICTORY":"DEFEAT"; $("verdict").style.color=iWin?getCss("--gold"):getCss("--seal"); $("sub").textContent=why;
+    const st=game?game.state():{round:1,playerHist:[]};
+    const summary={winner:iWin?"P":"A",rounds:st.round,unpredictabilityPct:Readout.unpredictabilityPct(st.playerHist||[]),difficulty,worstRound:0,tell:""};
+    const sess=pvpSession;
+    const srv=(ladder.server && sess && sess.duelId) ? rateOnServer(sess.duelId) : null;
+    if(!srv){ pvpMatchOver(iWin,summary,{stakesKind:iWin?"sentinel":"live"}); return; }
+    srv.then((r)=>{
+      // the server is the judge: show its result (it may differ, for example the rival came back)
+      if(r && r.status==="rated"){ matchWinner=r.won?"P":"A"; pvpMatchOver(!!r.won,summary,{server:Promise.resolve(r)}); return; }
+      pvpResolved=true; showRoundClock(null); if(pvpSession){ try{pvpSession.close();}catch(e){} }
+      showToast("The duel could not be decided, so it does not count"); setTimeout(()=>{ leavePvp(); openDuel(); }, reduced()?0:1600);
+    });
   }
   function showPvpResult(win,summary,res,beams){
     const tA=res.tierAfter, span=(tA.ceil-tA.floor)||1;
     const startPct=Math.max(0,Math.min(100,(res.before-tA.floor)/span*100));
     const endPct=Math.round(tA.progress*100);
-    const deltaTxt=(res.delta>=0?"+":"")+res.delta;
-    const banner = res.protected ? `<div class="promo-banner">🛡 Placement — rank protected (you can't fall below ${Rank.tierFor(Rank.START_RATING).name} yet)</div>`
+    const deltaTxt=res.practice ? "Practice" : (res.delta>=0?"+":"")+res.delta;
+    const why = (res.server && win && res.why && res.why!=="ko") ? `<div class="result-flavor">${res.why==="idle"?"Your rival stopped picking":"Your rival left the duel"}: a win by leave counts for less</div>` : "";
+    const banner = res.practice ? `<div class="promo-banner">A Sentinel is practice: your rank stays as it is</div>`
+      : res.protected ? `<div class="promo-banner">🛡 Placement — rank protected (you can't fall below ${Rank.tierFor(Rank.START_RATING).name} yet)</div>`
       : res.promoted ? `<div class="promo-banner">▲ PROMOTED to ${tA.name}</div>`
       : res.demoted ? `<div class="promo-banner" style="color:var(--seal);border-color:#cf413055;background:#cf413018">▼ Demoted to ${tA.name}</div>` : "";
     const oppRating = pvpOpp?pvpOpp.rating:res.before;
-    const oppLabel = (pvpOpp&&pvpOpp.kind==="sentinel") ? `Sentinel · practice bot · ${oppRating} (reduced stakes)` : `${(pvpOpp?pvpOpp.name:"Rival")} · ${oppRating}`;
+    const oppLabel = (pvpOpp&&pvpOpp.kind==="sentinel") ? (res.practice ? `Sentinel · practice bot · ${oppRating}` : `Sentinel · practice bot · ${oppRating} (reduced stakes)`) : `${(pvpOpp?pvpOpp.name:"Rival")} · ${oppRating}`;
     const beamLine = (win&&beams)?`<div class="sunbeams">+${beams} ☀ sunbeams</div>`:"";
     $("resultscreen").innerHTML=
       `<div class="hero result ${win?"win":"lose"}">`+
-        `<div class="result-word">${win?"VICTORY":"DEFEAT"}</div>`+
-        `<div class="result-flavor">vs ${oppLabel}</div>`+
+        (INK?`<img class="result-word-img" src="art/ink/word-${win?"win":"loss"}.webp?v=1" alt="${win?"VICTORY":"DEFEAT"}" width="760" height="200">`:`<div class="result-word">${win?"VICTORY":"DEFEAT"}</div>`)+
+        `<div class="result-flavor">vs ${oppLabel}</div>`+why+
         banner+
         `<div class="pvp-rank">`+
-          `<div class="pvp-delta ${res.delta>=0?"up":"down"}">${deltaTxt}</div>`+
+          `<div class="pvp-delta ${res.practice?"":(res.delta>=0?"up":"down")}">${deltaTxt}</div>`+
           `<div class="tierbadge"><span class="tg">${tA.glyph}</span><span class="tn">${tA.name}<small>${res.after} rating</small></span></div>`+
           `<div class="rankbar"><i id="pvpbar" style="width:${Math.round(startPct)}%"></i></div>`+
         `</div>`+
         `<div class="stat-chips">`+
-          `<div class="chip"><b>${summary.rounds}</b><span>rounds</span></div>`+
+          `<div class="chip"><b>${summary.rounds}</b><span>${summary.rounds===1?"round":"rounds"}</span></div>`+
           `<div class="chip"><b>${summary.unpredictabilityPct}%</b><span>unreadable</span></div>`+
-          `<div class="chip"><b>${ladder.wins}–${ladder.losses}</b><span>record</span></div>`+
-          `<div class="chip streak"><b>×${ladder.streak}</b><span>streak</span></div>`+
+          (res.practice?"":`<div class="chip"><b>${ladder.wins}–${ladder.losses}</b><span>record</span></div>`+
+          `<div class="chip streak"><b>×${ladder.streak}</b><span>streak</span></div>`)+
         `</div>`+beamLine+
         `<div class="result-actions"><button class="primary" id="pvpNext">Find next rival ⚔</button><button id="pvpDone">Done</button></div>`+
       `</div>`;
@@ -2783,6 +3022,11 @@
     if(pvpOpp && pvpOpp.room && room){
       room.endDuel(pvpOpp.duelN,"lost");
       roomCallOff(friendLabel()+" lost the connection, so the duel was called off.");
+      return;
+    }
+    if(ladder.server && pvpSession && pvpSession.duelId && pvpOpp && pvpOpp.kind!=="sentinel"){
+      showToast("Rival did not come back: the duel is yours");
+      pvpForfeitEnd(true,"rival left the duel");
       return;
     }
     showToast("⚠ Rival disconnected: duel awarded to you");
@@ -2908,7 +3152,23 @@
   }
   function syncSel(box,sel){[...box.children].forEach(c=>c.classList.remove("sel"));sel.classList.add("sel");}
 
-  function showToast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.remove("show"),2600);}
+  // the sound reel (the page opened with ?reel=1): every sound the game makes, one button each, for listening on a real phone
+  function soundReel(){
+    const names=[["tap","a tap on the wheel"],["rise","a fighter loads"],["spring","a fighter springs"],["swish","a blade passes"],["clean","a clean cut"],["glance","a graze"],["whiff","both miss"],["bind","blades lock"],["slide","the screens open"],["bindwin","the lock is won"],["bindlose","the lock is lost"],["land","a thrown fighter lands"],["read","a called read"],["victory","the duel is won"],["defeat","the duel is lost"]];
+    const box=document.createElement("div"); box.id="reel";
+    box.style.cssText="position:fixed;inset:0;z-index:200;background:#0b0c11f5;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start";
+    const cur=document.createElement("div"); cur.style.cssText="grid-column:1/-1;color:#CFA349;font-size:.85rem;min-height:1.5em"; cur.textContent="The sound reel. Tap a sound, or play them all.";
+    const mk=(label,fn,gold)=>{ const b=document.createElement("button"); b.textContent=label; b.style.cssText="min-height:48px;border-radius:8px;border:1px solid "+(gold?"#CFA349":"#CFA34966")+";background:#15171f;color:"+(gold?"#CFA349":"#E8E0CC")+";font:inherit;font-size:.8rem;padding:6px 8px"; b.onclick=fn; box.appendChild(b); return b; };
+    const one=(n)=>{ try{ if(Sfx.setEnabled)Sfx.setEnabled(true); if(Sfx.unlock)Sfx.unlock(); Sfx.play(n); }catch(e){} };
+    box.appendChild(cur);
+    mk("Play all in order",()=>names.forEach((q,i)=>setTimeout(()=>{ one(q[0]); cur.textContent=(i+1)+" of "+names.length+": "+q[1]; },i*1100)),true);
+    names.forEach((q)=>mk(q[1],()=>{ one(q[0]); cur.textContent=q[1]; }));
+    mk("Close",()=>box.remove(),true);
+    document.body.appendChild(box);
+  }
+  // the ink look says its passing words plainly: no dashes, no exclamation marks, no picture signs
+  function inkWords(t){ t=String(t); return t.replace(/\s*[\u2014\u2013]\s*/g,(m,i)=>t.lastIndexOf(":",i)>=0?", ":": ").replace(/!+/g,".").replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u8CC7]\uFE0F?\s*/gu,"").replace(/\s{2,}/g," ").trim(); }
+  function showToast(t){const el=$("toast");if(INK)t=inkWords(t);el.textContent=t;el.classList.add("show");clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.remove("show"),2600);}
 
   /* ---- TITLE / HOME screen: the cinematic front door + mode hub ---- */
   // Menu track. The owner's standout/hero track drops in HERE when provided —
@@ -2929,30 +3189,34 @@
       heroHTML=`<div class="sprite" style="background-image:url('${src}');background-size:${skin.cols*100}% ${skin.rows*100}%;background-position:${pos}"></div>`;
     }
     const bg=(THEMES[arenaId]&&THEMES[arenaId].bg)||"backgrounds/dojo.jpg";
+    const ic=(e)=>INK?"":e+" ";                       // the ink look sets its words without picture signs
+    if(INK){ const wide=window.innerWidth>window.innerHeight; heroHTML=`<canvas class="tstill" id="tstill" aria-hidden="true"></canvas>`;
+      $("title").classList.add("inkt"); $("title").classList.toggle("wide",wide); }
     $("title").innerHTML=
-      `<div class="tbg" style="background-image:url('${bg}')"></div><div class="tscrim"></div><div class="tvig"></div>`+
+      (INK?`<div class="tbg tink"></div><div class="tscrim"></div>`:`<div class="tbg" style="background-image:url('${bg}')"></div><div class="tscrim"></div><div class="tvig"></div>`)+
       `<div class="tinner">`+
         `<div class="ttop"><span class="trank"><span class="tg">${t.glyph}</span>${t.name}</span><span class="tbeam">☀ ${sunbeams}</span></div>`+
-        `<div class="tmark">SIX<span class="dot">·</span>FOLD</div>`+
+        (INK?`<img class="tname" src="art/ink/title.webp?v=1" alt="SIXFOLD" width="800" height="230">`:`<div class="tmark">SIX<span class="dot">·</span>FOLD</div>`)+
         `<div class="ttag">read · strike · ascend</div>`+
         `<div class="thero">${heroHTML}</div>`+
         `<div class="tmenu">`+
           ((firstVisit && !room)
-            ? `<button class="tbtn primary" id="tFirst">▶ First duel: an easy foe</button>`+
-              `<button class="tbtn gold" id="tDuel">⚔ Ranked Duel</button>`
-            : `<button class="tbtn primary" id="tDuel">${room?"⚔ Friend room":"⚔ Ranked Duel"}</button>`+
-              `<button class="tbtn gold" id="tFree">▶ Free Duel</button>`)+
+            ? `<button class="tbtn primary" id="tFirst">${ic("▶")}First duel: an easy foe</button>`+
+              `<button class="tbtn gold" id="tDuel">${ic("⚔")}Ranked Duel</button>`
+            : `<button class="tbtn primary" id="tDuel">${ic("⚔")}${room?"Friend room":"Ranked Duel"}</button>`+
+              `<button class="tbtn gold" id="tFree">${ic("▶")}Free Duel</button>`)+
         `</div>`+
         `<div class="tgrid">`+
-          `<button class="tchip" id="tDaily">🗓 Daily</button>`+
-          `<button class="tchip" id="tAscent">⛰ Ascent</button>`+
-          `<button class="tchip" id="tRoster">🎴 Roster</button>`+
-          `<button class="tchip" id="tProfile">📊 Profile</button>`+
+          `<button class="tchip" id="tDaily">${INK?`<i class="tcr c0" aria-hidden="true"></i>`:ic("🗓")}Daily</button>`+
+          `<button class="tchip" id="tAscent">${INK?`<i class="tcr c1" aria-hidden="true"></i>`:ic("⛰")}Ascent</button>`+
+          `<button class="tchip" id="tRoster">${INK?`<i class="tcr c2" aria-hidden="true"></i>`:ic("🎴")}Roster</button>`+
+          `<button class="tchip" id="tProfile">${INK?`<i class="tcr c3" aria-hidden="true"></i>`:ic("📊")}Profile</button>`+
         `</div>`+
-        `<div class="tfoot"><button id="tSettings">⚙ Settings</button><button id="tHow">How to play</button>${window.SWS_IN_TWA?"":`<button id="tExit">← All Sky Wolf games</button>`}</div>`+
+        `<div class="tfoot"><button id="tSettings">${INK?"":"⚙ "}Settings</button><button id="tHow">How to play</button>${window.SWS_IN_TWA?"":`<button id="tExit">${INK?"More games":"← All Sky Wolf games"}</button>`}</div>`+
       `</div>`;
+    if(INK&&window.Film&&Film.still){ const cv=$("tstill"); if(cv) setTimeout(()=>Film.still(cv,player.skin||"ronin","r0",{tall:window.innerWidth>window.innerHeight?0.8:0.86,x:window.innerWidth>window.innerHeight?0.62:0.4,ground:window.innerWidth>window.innerHeight?0.94:0.9,live:true}),0); }
     const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
-    on("tFirst",()=>{ firstVisit=false; closeTitle(); startAscentRung(0); });
+    on("tFirst",()=>{ firstVisit=false; closeTitle(); softLeft=2; startAscentRung(0); });
     on("tDuel",()=>{ firstVisit=false; closeTitle(); openDuel(); });
     on("tFree",quickDuel);
     on("tDaily",()=>{ firstVisit=false; closeTitle(); openDaily(); });
@@ -2997,7 +3261,7 @@
     if(titlePending){ titlePending=false; openTitle(); }   // first-run: guide -> title
   }
   $("howbtn").onclick=openHowto;
-  $("howtoclose").onclick=closeHowto;
+  $("howtoclose").onclick=()=>{ Sfx.unlock(); Sfx.play("tap"); closeHowto(); };   // the first touch of a visit answers too
   // the wordmark is a HOME button back to the title hub
   { const h=(document.querySelector?document.querySelector("header h1"):null); if(h) h.onclick=openTitle; }
   $("duelbtn").onclick=openDuel;
@@ -3011,6 +3275,7 @@
 
   buildWheel();buildSelectors();buildArenaPicker();buildSettings();buildCustomizer();
   applyA11y();setArena("dojo",true);renderFighter("P");renderFighter("A");
+  try{ if(/[?&]reel=1\b/.test(location.search)) soundReel(); }catch(e){}
   updateSunbeamUI();
   newGame();
 

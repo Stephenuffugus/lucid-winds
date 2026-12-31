@@ -10,11 +10,12 @@
  * no matter how big the roster grows; each skin is cached the first time it's
  * shown and then available offline. Bump CACHE on every deploy.
  */
-const CACHE = "sixfold-v66";
+const CACHE = "sixfold-v67";
 /* Only ever delete caches that belong to THIS app. `caches` is shared by the
    whole origin, so an unfiltered sweep deletes every sibling app's cache too. */
 const OWNED = /^sixfold\-/;
-const ASSETS = ["./", "./index.html", "./sixfold.html", "./manifest.webmanifest", "./privacy.html", "./icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./skins/ronin.png", "./backgrounds/dojo.jpg",
+const ASSETS = ["./", "./index.html", "./sixfold.html", "./manifest.webmanifest", "./privacy.html", "./icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./art/ink/cards/ronin.webp", "./backgrounds/dojo.jpg",
+  "./art/ink/bodies.json?v=1", "./art/ink/liondog.webp?v=1", "./art/ink/court-up.webp?v=1", "./art/ink/court-side.webp?v=1", "./art/ink/cast.json?v=1", "./art/ink/poses.json?v=1", "./art/ink/title.webp?v=1", "./art/ink/word-win.webp?v=1", "./art/ink/word-loss.webp?v=1", "./art/ink/crests.webp?v=1", "./art/ink/hall.json?v=1", "./art/ink/hall-up.webp?v=1", "./art/ink/hall-side.webp?v=1", "./art/ink/hall-up-snow.webp?v=1", "./art/ink/hall-side-snow.webp?v=1", "./art/ink/hall-up-ember.webp?v=1", "./art/ink/hall-side-ember.webp?v=1", "./art/ink/hall-up-mist.webp?v=1", "./art/ink/hall-side-mist.webp?v=1", "./art/ink/ronin.webp?v=1", "./art/ink/crimson.webp?v=1", "./art/ink/moor-up.webp?v=1", "./art/ink/moor-side.webp?v=1", "./art/ink/komainu.webp?v=1", "./art/ink/fx.webp?v=1",
   "./fonts/shippori-mincho-600.woff2", "./fonts/shippori-mincho-800.woff2", "./fonts/zen-maru-gothic-500.woff2", "./fonts/zen-maru-gothic-700.woff2"];
 
 self.addEventListener("install", (e) => {
