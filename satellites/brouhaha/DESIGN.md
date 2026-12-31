@@ -70,7 +70,7 @@ If a skill would make sense on another fighter, it is the wrong skill. The share
 | Hold left | Block. It stops up, down and middle alike, his call. Takes 18% of a hit, 40% of a special | Heavy |
 | Press left just before the hit | Without the skill: a clean block, no damage. With it: your counter. Window 8 ticks (0.13 s) | Specials and heavies cannot be countered |
 | Swipe away from them, either thumb | Hop back. A clean dodge makes you Sharp for 3 seconds. Window 13 ticks | Waiting for the landing |
-| 1, 2, 3, stacked by the left thumb | Spend one, two or three bars. 1 and 2 cancel out of any landed hit | 1 and 2: block or dodge. **3: nothing** |
+| 1, 2, 3, stacked by the left thumb | Spend one, two or three bars. Pressed out of a hit that landed it is **linked** | 1 and 2 on their own: block or dodge. **Linked, or a 3: nothing** |
 
 The stick appears under the left thumb wherever it lands. Holding it is blocking, sliding it up or down aims, and it keeps blocking while you aim. The right thumb can also flick up or down. Holding block through your own combo never counts as a well timed block.
 
@@ -78,12 +78,14 @@ Two blows on the same tick clash and both slide back. Mashing block does not par
 
 **Power.** Three bars of 100. Each special button is a bar and fills from the bottom, and flashes when it is ready. Lights give 7, dashes 9, enders 11, heavies 13, half of that if blocked. Being hit gives 6.5, so the loser is always closer to a comeback.
 
+**A combo ends in the special you choose.** Built 31 Dec from his words: "I need to be able to go from my combo directly into my special attacks so they can't block." If the blow landed, the special is part of the combo and they cannot block it, hop it or counter it. If they blocked the blow, they can block the special too. So the question is getting the first hit in, and then what to spend. The buttons light while it is open. The same is true of the rival.
+
 **Their power is yours to manage.** Built 31 Dec from his words above. A third cannot be stopped once it starts, so everything here happens before it.
 - *Feeding is a choice.* The first two hits of a combo feed the rival almost nothing. The third gives 20, the fourth 32 and every one after that 38 (`FEED` in sim.js), so a full combo is worth more damage and about a bar to them. Two hits and a shove is the lean way to play.
 - *You can bait it.* Stand off, or hop back, and a rival with a bar to spend may spend it at you. There is always a tell first. Easy bites most of the time, Fair often, Mean less. All six bite.
 - *A special that lands nothing is wasted.* Blocked or dodged all the way, a one or a two leaves them puffing for 36 more ticks and taking 30% more. That is your opening, and it is why three bars are worth baiting down to one.
 - *Brewing.* Three fighters gain power without touching you: the Horseman when his head goes back on, Rasputin each time he gets up from dying, Medusa when she turns somebody to stone. About a bar in six seconds. A heavy or a shove ends it, even on their block. So does any fall, Power lock, a thief, or their own special. Light hits do not.
-- *You see it coming.* An event at two and a half bars, a louder one at three, one coach line the first time in a fight, and a horn.
+- *You see it coming.* Their three bars are three badges with the numbers in. The third fills orange from two and a half bars and turns into a beating star at three, with a horn and the name of what is coming. When they throw one, its name and your answer to it stand on their side from the first moment of the wind up.
 
 **Damage.** `attack x move x kind x (1 + .14 Fury) x (1 - .20 Weak) x combo x armor x crit x caught x blocked x gear`
 - Combo adds 1.2% a hit up to 30 hits. Getting hit resets it.
@@ -160,7 +162,7 @@ Later: one signature item per fighter that only they can use, earned from their 
 - **Twelve poses a second, sixty steps of travel.** The pose holds like stop motion but the body keeps moving and **a new move never waits for its turn**. Guilty Gear Xrd held poses the same way to look hand made. This is what keeps it feeling fast.
 - **Bodies:** plasticine pressed by thumbs over a skeleton, one skin each, so nothing comes apart at a joint. The Goose and Dracula are done. The other four are still soft tubes with noodle limbs.
 - **The hold and the boil:** a body keeps its shape for a twelfth of a second, then takes a slightly different one, the way clay does when an animator lets go of it. Mouths and eyelids are swapped, never stretched. A hard hit leaves a dent that fills back over a second.
-- **The set:** a small ring of clay blocks under loose sawdust, standing on a table, one warm lamp over it. Tent brick and faded cream, and the crowd behind is clay too but darker and simpler than the fighters, moving on twos, so the eye stays on the two who fight. **Sawdust** #DBA65A is the lightest large thing in the picture.
+- **The set:** a long ring of clay blocks under loose sawdust, nearly twice as wide as it is deep, the players' door at its left end, the tubs in the middle and the gong at its right end,, standing on a table, one warm lamp over it. Tent brick and faded cream, and the crowd behind is clay too but darker and simpler than the fighters, moving on twos, so the eye stays on the two who fight. **Sawdust** #DBA65A is the lightest large thing in the picture.
 - **What flies is real stuff:** lumps in the struck body's own colour, sawdust, cotton wool for dust and smoke, feathers that drift. Never a glow, never a flat spark.
 - **The hit** is a thick star cut out of clay, two held pictures long. It stands behind the two, so it never covers a face. A blow to the middle throws his hips back, and a lunge stops where the other one is.
 - **Power you can see:** the breath before a special, the beads of a brew and the puffing after a miss are all in the body, because the player has to read them without a word (see Power). The brew is the one thing allowed to glow.
