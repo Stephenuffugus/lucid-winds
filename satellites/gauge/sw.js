@@ -10,28 +10,65 @@
    - ⛔ a module imported at two addresses must be precached at both: core.js imports pure.js and STAMP.js at CORE's stamp;
      GAUGE's engine.js ALSO imports pure.js at GAUGE's stamp, so pure.js is precached at both addresses (CREASE's scar). */
 
-const SHELL_VERSION = 'gauge-shell-20261208b';
+const SHELL_VERSION = 'gauge-shell-20261229a';
 const NET_TIMEOUT_MS = 4000;
 
 const SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './main.js?v=20261208b',
-  './tally.js?v=20261208b',
-  './engine.js?v=20261208b',
-  './decimal.js?v=20261208b',
-  './content.js?v=20261208b',
-  './config.js?v=20261208b',
-  './case.js?v=20261208b',
-  './sprites.js?v=20261208b',
-  './manifest.webmanifest?v=20261208b',
+  './main.js?v=20261229a',
+  './tally.js?v=20261229a',
+  './engine.js?v=20261229a',
+  './decimal.js?v=20261229a',
+  './content.js?v=20261229a',
+  './config.js?v=20261229a',
+  './case.js?v=20261229a',
+  './rule.js?v=20261229a',
+  './world.js?v=20261229a',
+  './pair.js?v=20261229a',
+  './zz.js?v=20261229a',
+  './art.js?v=20261229a',
+  './art/gauge-600.woff2?v=20261229a',
+  './art/w0u.webp?v=20261229a',
+  './art/w1u.webp?v=20261229a',
+  './art/w2u.webp?v=20261229a',
+  './art/w3u.webp?v=20261229a',
+  './art/w0s.webp?v=20261229a',
+  './art/w1s.webp?v=20261229a',
+  './art/w2s.webp?v=20261229a',
+  './art/w3s.webp?v=20261229a',
+  './art/f0u.webp?v=20261229a',
+  './art/f1u.webp?v=20261229a',
+  './art/f2u.webp?v=20261229a',
+  './art/f3u.webp?v=20261229a',
+  './art/f0s.webp?v=20261229a',
+  './art/f1s.webp?v=20261229a',
+  './art/f2s.webp?v=20261229a',
+  './art/f3s.webp?v=20261229a',
+  './art/snail.webp?v=20261229a',
+  './art/mite.webp?v=20261229a',
+  './art/rotifer.webp?v=20261229a',
+  './art/diatom.webp?v=20261229a',
+  './art/pollen.webp?v=20261229a',
+  './art/ring.webp?v=20261229a',
+  './art/wheel.webp?v=20261229a',
+  './art/cap.webp?v=20261229a',
+  './art/plate.webp?v=20261229a',
+  './art/dust.webp?v=20261229a',
+  './art/k1.webp?v=20261229a',
+  './art/k2.webp?v=20261229a',
+  './art/k3.webp?v=20261229a',
+  './art/instruments.webp?v=20261229a',
+  './art/case-u.webp?v=20261229a',
+  './art/case-s.webp?v=20261229a',
+  './manifest.webmanifest?v=20261229a',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  '../math/core/core.css?v=20261208b',
-  '../math/core/core.js?v=20261208b',
-  '../math/core/pure.js?v=20261208b',
+  '../math/core/core.css?v=20261229a',
+  '../math/core/core.js?v=20261229a',
+  '../math/core/pure.js?v=20261229a',
   '../math/core/pure.js?v=20260915e',
   '../math/core/STAMP.js?v=20260915e'
 ];
@@ -64,8 +101,8 @@ self.addEventListener('activate', event => {
 function offlinePage() {
   return new Response(
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#efe8da;'
-    + 'color:#26282b;font-family:system-ui,sans-serif;text-align:center"><p>Gauge needs one visit with the internet first.</p></body>',
+    + '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1a2b;'
+    + 'color:#fff6da;font-family:system-ui,sans-serif;text-align:center"><p>Gauge needs one visit with the internet first.</p></body>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }

@@ -15,13 +15,18 @@
  *
  * SAME VALUE: a decimal and its partner with zeros added or moved; the child says the same value or not; the true answer is lit.
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261208b';
-import { generateComparisonSet, classifyRun, predict, dealZoom, zoomPath, scoreZoom, subdivide, dealSame, scoreSame } from './engine.js?v=20261208b';
-import { parse } from './decimal.js?v=20261208b';
-import { COPY, PALETTE_TOKENS } from './content.js?v=20261208b';
-import { GAUGE_SCHEMA } from './config.js?v=20261208b';
-import { mountCase, CASE_SIZE } from './case.js?v=20261208b';
-import { mountTally, showHand } from './tally.js?v=20261208b';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, parseConfig } from '../math/core/core.js?v=20261229a';
+import { generateComparisonSet, classifyRun, predict, dealZoom, zoomPath, scoreZoom, subdivide, dealSame, scoreSame } from './engine.js?v=20261229a';
+import { parse } from './decimal.js?v=20261229a';
+import { COPY, PALETTE_TOKENS } from './content.js?v=20261229a';
+import { GAUGE_SCHEMA } from './config.js?v=20261229a';
+import { mountCase, CASE_SIZE } from './case.js?v=20261229a';
+import { mountTally, showHand } from './tally.js?v=20261229a';
+import { mountRule } from './rule.js?v=20261229a';
+import { mountWorld, FEEL } from './world.js?v=20261229a';
+import { mountPair, pairStart } from './pair.js?v=20261229a';
+import { mountSounds } from './zz.js?v=20261229a';
+import { ready as artReady } from './art.js?v=20261229a';
 
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { code: null }, settings: Object.assign({}, SETTINGS_DEFAULTS) }) };
 const CONFIG = parseConfig(location.search, GAUGE_SCHEMA);
@@ -68,6 +73,10 @@ const leftBtn = el('left'), rightBtn = el('right'), sameBtn = el('same'), nextBt
 el('pair').setAttribute('aria-label', COPY.bench);
 sameBtn.textContent = COPY.same;
 nextBtn.setAttribute('aria-label', COPY.go);
+el('name').textContent = COPY.title;
+el('ask-compare').textContent = COPY.startCompare;
+el('ask-zoom').textContent = COPY.find;
+el('ask-same').textContent = COPY.startSame;
 el('start').textContent = COPY.startCompare;
 el('start-zoom').textContent = COPY.startZoom;
 el('start-same').textContent = COPY.startSame;
@@ -94,8 +103,29 @@ let set = [], index = -1, current = null, phase = 'idle', reveal = null, byKey =
 const tally = mountTally({ gameId: 'gauge', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: 20, scope: MODE });
 let hand = null;
 
+/* ---- the lit place: the four worlds, the ring that flies past the eye, the bare rule a pair is weighed on ---- */
+const sfx = mountSounds({ muted: () => panel.get().muted });
+const world = mountWorld({ host: el('world'), ring: el('flyring'), ghost: el('ghost'), still: reduced });
+const rulePair = mountRule(el('rule-pair'));
+const needles = ['first', 'second'].map(k => { const n = document.createElement('div'); n.className = 'needle ' + k; n.append(document.createElement('b')); el('rule-pair').append(n); return n; });
+const pair = mountPair({ rule: rulePair, needles, world, sfx, still: reduced });
+const setPhase = p => { phase = p; document.body.dataset.phase = p; };
+/* a new pair on the bench: its two numbers wait on the slides, the rule under the lens is bare */
+function layPair(a, b) {
+  pair.bare(a, b);
+  needles[0].firstElementChild.textContent = a;
+  needles[1].firstElementChild.textContent = b;
+  backTo(pairStart(a, b));
+}
+/* from wherever the last round fell to, up again to the level this one starts on */
+function backTo(level) {
+  if (world.level() === level) { world.skip(); return; }
+  world.fall({ to: level, inward: world.level() < level, x: innerWidth / 2, y: innerHeight * 0.42 });
+}
+
 function showView(mode) {
   document.body.dataset.mode = mode;
+  el('pair-bench').hidden = mode === 'zoom';
   el('compare-view').hidden = mode !== 'compare';
   el('zoom-view').hidden = mode !== 'zoom';
   el('same-view').hidden = mode !== 'same';
@@ -118,8 +148,9 @@ function startCompare() {
   leftBtn.setAttribute('aria-label', COPY.thisOne + ' ' + current.left);
   rightBtn.setAttribute('aria-label', COPY.thisOne + ' ' + current.right);
   for (const b of [leftBtn, rightBtn, sameBtn]) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-more'); b.disabled = false; }
+  layPair(current.left, current.right);
   nextBtn.hidden = true;
-  phase = 'answer';
+  setPhase('answer');
   if (byKey) leftBtn.focus();
 }
 
@@ -135,62 +166,62 @@ function chooseCompare(answer) {
   if (code) store.update('gauge', SCHEMA, rec => { rec.adapt = Object.assign({}, rec.adapt || {}, { code }); });
   ({ left: leftBtn, right: rightBtn, same: sameBtn })[answer].setAttribute('aria-pressed', 'true');
   for (const b of [leftBtn, rightBtn, sameBtn]) b.disabled = true;
-  phase = 'reveal';
+  setPhase('reveal');
   sound('detent');
   const state = { done: false };
   reveal = state;
   later(reduced() ? 0 : HOLD_MS, () => {
     if (truth === 'same') { leftBtn.classList.add('is-more'); rightBtn.classList.add('is-more'); sameBtn.classList.add('is-more'); }
     else ({ left: leftBtn, right: rightBtn })[truth].classList.add('is-more');
+    pair.reveal(result.correct);
+    if (result.correct) sfx.play('land');
     state.done = true;
-    phase = 'revealed';
+    setPhase('revealed');
     nextBtn.hidden = false;
     if (byKey) nextBtn.focus();
   });
 }
 
 /* ---- ZOOM ---- */
-/* a rule: a fixed pool of eleven ticks and labels and one marker, built once; show() only moves and relabels them */
-function mountRule(host) {
-  const line = document.createElement('div'); line.className = 'line';
-  host.append(line);
-  const ticks = [], labels = [];
-  for (let i = 0; i <= 10; i++) {
-    const t = document.createElement('div'); t.className = 'tick';
-    const l = document.createElement('div'); l.className = 'label';
-    host.append(t, l);
-    ticks.push(t); labels.push(l);
-  }
-  const marker = document.createElement('div'); marker.className = 'marker';
-  host.append(marker);
-  return {
-    show(from, places, at, labelled) {
-      const values = subdivide(from, places);
-      for (let i = 0; i <= 10; i++) {
-        const x = 4 + i * 9.2;
-        ticks[i].style.left = x + '%';
-        labels[i].style.left = x + '%';
-        labels[i].textContent = values[i];
-        labels[i].classList.toggle('faint', !(i === 0 || i === 10 || (labelled && (i === at || i === at + 1))));
-      }
-      marker.style.left = (4 + at * 9.2) + '%';
-      marker.style.width = '9.2%';
-      return values;
-    },
-    marker,
-    nodes: () => host.childElementCount
-  };
-}
 const ruleMine = mountRule(el('rule-mine')), ruleTruth = mountRule(el('rule-truth'));
 ruleTruth.marker.classList.add('truth');
 
 let zoomValues = [], zoomIndex = -1, target = null, levels = [], at = 0, zoomReveal = null;
 const startLevel = v => (parse(v).whole > 0n ? { from: '0', places: 0 } : { from: '0', places: 1 });
 
+/* the divisions this round has opened: each keeps its light, so the way back is seen */
+const opened = new Set();
 function drawZoom() {
   const lvl = levels[levels.length - 1];
   ruleMine.show(lvl.from, lvl.places, at, false);
+  ruleMine.been(opened, lvl.from, lvl.places);
   el('zoom-out').disabled = levels.length <= 1;
+  el('zoom-in').disabled = lvl.places >= 3;
+  el('rule-mine').classList.toggle('deepest', lvl.places >= 3);
+  el('level-name').textContent = COPY.levels[lvl.places];
+  world.slide(at);
+  lightDigits(lvl.places);
+}
+/* the number to find, a digit at a time: those whose place has been passed burn, the one this level reads is ringed. It says how
+   deep the glass is, never whether the ring stands right */
+function writeTarget(v) {
+  const host = el('target');
+  host.textContent = '';
+  let place = 0, past = false;
+  for (const ch of v) {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    if (ch === '.') { past = true; s.className = 'dot'; } else { if (past) place++; s.dataset.place = String(place); }
+    host.append(s);
+  }
+}
+function lightDigits(level) {
+  for (const s of el('target').children) {
+    if (!s.dataset.place) continue;
+    const p = s.dataset.place.charCodeAt(0) - 48;
+    s.classList.toggle('lit', p < level);
+    s.classList.toggle('now', p === level);
+  }
 }
 
 function startZoom() {
@@ -200,18 +231,21 @@ function startZoom() {
   zoomReveal = null;
   levels = [startLevel(target)];
   at = 0;
-  el('target').textContent = target;
+  writeTarget(target);
+  opened.clear();
+  el('zoom-view').classList.remove('found');
   el('rule-truth').hidden = true;
   for (const id of ['zoom-left', 'zoom-right', 'zoom-in', 'zoom-out', 'zoom-commit']) el(id).disabled = false;
   drawZoom();
+  backTo(levels[0].places);
   nextBtn.hidden = true;
-  phase = 'answer';
+  setPhase('answer');
   if (byKey) el('zoom-right').focus();
 }
 
 function moveZoom(kind) {
   if (MODE !== 'zoom' || phase !== 'answer') return;
-  const lvl = levels[levels.length - 1];
+  const lvl = levels[levels.length - 1], was = at;
   if (kind === 'left' && at > 0) at--;
   else if (kind === 'right' && at < 9) at++;
   else if (kind === 'in' && lvl.places < 3) {
@@ -224,7 +258,17 @@ function moveZoom(kind) {
   } else return;
   /* one detent a move, a step higher each place finer */
   sound('detent' + Math.max(0, Math.min(3, levels[levels.length - 1].places)));
-  drawZoom();
+  const now = levels[levels.length - 1];
+  if (kind === 'in' || kind === 'out') {
+    const gap = kind === 'in' ? was : at, m = ruleMine.middle(gap);
+    if (kind === 'in') opened.add(lvl.from + '/' + lvl.places + '/' + was);
+    drawZoom();
+    sfx.play(kind === 'in' ? 'fall' : 'rise');
+    world.fall({ to: now.places, inward: kind === 'in', x: m.x, y: m.y, box: m, at: gap, end: () => { if (phase === 'answer' && !reduced()) ruleMine.ends(); } });
+  } else {
+    drawZoom();
+    ruleMine.pass(Math.min(was, at), Math.max(was, at) - 1);
+  }
 }
 
 function commitZoom() {
@@ -233,9 +277,10 @@ function commitZoom() {
   const s = scoreZoom(target, path);
   const truth = zoomPath(target);
   tally.solve();
+  world.skip();
   results.push({ mode: 'zoom', run: runIndex, index: zoomIndex, target, path, truth: truth.map(t => t.index), correct: s.correct, byKey });
   for (const id of ['zoom-left', 'zoom-right', 'zoom-in', 'zoom-out', 'zoom-commit']) el(id).disabled = true;
-  phase = 'reveal';
+  setPhase('reveal');
   sound('detent');
   const state = { done: false };
   zoomReveal = state;
@@ -245,8 +290,9 @@ function commitZoom() {
     el('rule-truth').hidden = false;
     el('rule-truth').dataset.value = target;
     el('rule-truth').dataset.between = values[last.index] + ' ' + values[last.index + 1];
+    if (s.correct) { el('zoom-view').classList.add('found'); lightDigits(9); sfx.play('land'); } else sfx.play('pin');
     state.done = true;
-    phase = 'revealed';
+    setPhase('revealed');
     nextBtn.hidden = false;
     if (byKey) nextBtn.focus();
   });
@@ -262,8 +308,9 @@ function startSame() {
   el('same-left').textContent = sameItem.left;
   el('same-right').textContent = sameItem.right;
   for (const id of ['same-yes', 'same-no']) { const b = el(id); b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-more'); b.disabled = false; }
+  layPair(sameItem.left, sameItem.right);
   nextBtn.hidden = true;
-  phase = 'answer';
+  setPhase('answer');
   if (byKey) el('same-yes').focus();
 }
 function chooseSame(choice) {
@@ -273,14 +320,16 @@ function chooseSame(choice) {
   results.push({ mode: 'same', run: runIndex, index: sameIndex, left: sameItem.left, right: sameItem.right, kind: sameItem.kind, answer: sameItem.answer, choice, correct: s.correct, byKey });
   el(choice === 'same' ? 'same-yes' : 'same-no').setAttribute('aria-pressed', 'true');
   el('same-yes').disabled = true; el('same-no').disabled = true;
-  phase = 'reveal';
+  setPhase('reveal');
   sound('detent');
   const state = { done: false };
   sameReveal = state;
   later(reduced() ? 0 : HOLD_MS, () => {
     el(sameItem.answer === 'same' ? 'same-yes' : 'same-no').classList.add('is-more');
+    pair.reveal(s.correct);
+    if (s.correct) sfx.play('land');
     state.done = true;
-    phase = 'revealed';
+    setPhase('revealed');
     nextBtn.hidden = false;
     if (byKey) nextBtn.focus();
   });
@@ -300,7 +349,7 @@ function next() {
     tally.finish(el('case'), { why: store.load('gauge', SCHEMA).collect.length < CASE_SIZE ? COPY.whyCase : COPY.whyMore, before: el('case-go') });
   }
 }
-const instruments = mountCase({ host: document.body, copy: { again: COPY.go }, store, gameId: 'gauge', schema: SCHEMA,
+const instruments = mountCase({ host: document.body, copy: { again: COPY.go }, store, gameId: 'gauge', schema: SCHEMA, sfx, still: reduced,
   onGo: () => {
     tally.clear(el('case'));
     tally.show(true);
@@ -311,7 +360,10 @@ function begin(mode) {
   MODE = mode;
   r = rng(SEED >>> 0);
   set = []; index = -1; zoomValues = []; zoomIndex = -1; sameItems = []; sameIndex = -1; runIndex = -1;
+  clearInterval(titleTimer);
+  world.skip();
   el('first').hidden = true;
+  document.body.classList.remove('at-title');
   showView(mode);
   if (mode === 'compare') startCompare(); else if (mode === 'zoom') startZoom(); else startSame();
   /* puzzle one teaches its one move to a hand that never played here: a tap on the one that is more (SAME VALUE: the true
@@ -335,6 +387,34 @@ window.addEventListener('pointerdown', () => { byKey = false; }, true);
 leftBtn.addEventListener('click', () => chooseCompare('left'));
 rightBtn.addEventListener('click', () => chooseCompare('right'));
 sameBtn.addEventListener('click', () => chooseCompare('same'));
+/* the ring under a thumb: drag it along the rule, tap a division to send it there, tap the ring itself to fall in */
+let held = null;
+const goTo = to => { let n = 10; while (at !== to && n-- > 0) moveZoom(to > at ? 'right' : 'left'); };
+el('rule-mine').addEventListener('pointerdown', e => {
+  if (MODE !== 'zoom' || phase !== 'answer') return;
+  const to = ruleMine.under(e.clientX);
+  held = { id: e.pointerId, on: to === at, moved: false };
+  try { el('rule-mine').setPointerCapture(e.pointerId); } catch (err) { /* a made up touch has no capture */ }
+  el('rule-mine').classList.add('held');
+  goTo(to);
+});
+el('rule-mine').addEventListener('pointermove', e => {
+  if (!held || held.id !== e.pointerId) return;
+  const to = ruleMine.under(e.clientX);
+  if (to !== at) { held.moved = true; goTo(to); }
+});
+const letGo = open => e => {
+  if (!held || held.id !== e.pointerId) return;
+  const h = held; held = null;
+  el('rule-mine').classList.remove('held');
+  if (open && h.on && !h.moved) moveZoom('in');
+};
+el('rule-mine').addEventListener('pointerup', letGo(true));
+el('rule-mine').addEventListener('pointercancel', letGo(false));
+/* any touch ends a fall where it was going: a quick hand is never kept waiting */
+window.addEventListener('pointerdown', () => world.skip(), true);
+/* a pressed brass control answers the thumb at once */
+window.addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('.lw-btn'); if (b && !b.disabled) sfx.play('press'); }, true);
 el('zoom-left').addEventListener('click', () => moveZoom('left'));
 el('zoom-right').addEventListener('click', () => moveZoom('right'));
 el('zoom-in').addEventListener('click', () => moveZoom('in'));
@@ -346,12 +426,23 @@ nextBtn.addEventListener('click', next);
 el('start').addEventListener('click', () => begin('compare'));
 el('start-zoom').addEventListener('click', () => begin('zoom'));
 el('start-same').addEventListener('click', () => begin('same'));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208b').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261229a').catch(() => {});
+/* the title: the eyepiece, and the glass going down through the four worlds and up again by itself */
+let titleTimer = 0, titleStep = 0;
+document.body.dataset.phase = 'idle';
+document.body.classList.add('at-title');
+world.set(0);
+if (!reduced()) titleTimer = setInterval(() => {
+  if (document.hidden) return;
+  titleStep = (titleStep + 1) % 6;
+  const to = titleStep <= 3 ? titleStep : 6 - titleStep, b = el('eyepiece').getBoundingClientRect();
+  world.fall({ to, inward: to > world.level(), x: b.left + b.width / 2, y: b.top + b.height / 2, ms: 1100 });
+}, 3000);
 /* a link that names a mode shows its one door */
 if (NAMED_MODE) for (const [id, m] of [['start', 'compare'], ['start-zoom', 'zoom'], ['start-same', 'same']]) if (m !== CONFIG.mode) el(id).hidden = true;
 
 window.GAUGE = {
-  ready: true,
+  ready: false,
   mode: () => MODE,
   phase: () => phase,
   item: () => (current ? Object.assign({}, current) : null),
@@ -375,3 +466,7 @@ window.GAUGE = {
     }
   }
 };
+/* every picture and the letters are in hand before the page says it is ready, so nothing is fetched in the middle of a round */
+artReady().then(() => { window.GAUGE.ready = true; document.body.classList.add('ready'); });
+/* the maker's bench, behind an address only: ?bench=1 shows how long each frame took, ?bench=sounds plays every sound by name */
+if (/[?&]bench=/.test(location.search)) import('./bench.js?v=20261229a').then(b => b.open({ sfx, sound, voices: Object.keys(VOICES) }));

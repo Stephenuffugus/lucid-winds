@@ -18,6 +18,8 @@ export const COPY = Object.freeze({
   moveRight: 'Move right one division',
   openIn: 'Open this division, ten finer',
   backOut: 'Back out, ten wider',
+  /* the four levels of the rule, by name */
+  levels: Object.freeze(['Ones', 'Tenths', 'Hundredths', 'Thousandths']),
   putHere: 'Put it here',
   sameValue: 'The same value',
   notSame: 'Not the same value',
@@ -29,5 +31,5 @@ export const COPY = Object.freeze({
   arcade: 'Back to the arcade'
 });
 
-/* CORE's colour tokens for GAUGE's page: the bench's pale wood, the ink, brass */
-export const PALETTE_TOKENS = Object.freeze({ paper: '#efe8da', ink: '#26282b', accent: '#b08a3e' });
+/* CORE's colour tokens for GAUGE's page: the deep field under the glass, the ivory of the scratched scale, brass */
+export const PALETTE_TOKENS = Object.freeze({ paper: '#0b1a2b', ink: '#fff6da', accent: '#d9a441' });
