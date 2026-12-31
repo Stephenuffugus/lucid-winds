@@ -1,6 +1,7 @@
 /* The two staged films. Same contract as shows.js: a show runs on every drawn frame, only draws, and gets its bodies handed back clean.
    Every number that places something is measured from the two fighters, so it plays the same at any spot in the ring and facing either way.
    Until the sculpted pieces have arrived a show answers false and the plainer staging in shows.js plays instead. */
+import { Group } from '../vendor/three.module.min.js';
 import { piece, props, flock, grave } from './cinema.js';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, out = k => 1 - (1 - cl(k)) ** 3, inn = k => cl(k) ** 2, soft = k => { k = cl(k); return k * k * (3 - 2 * k); }, sin = Math.sin, PI = Math.PI;
 const over = k => { k = cl(k); return 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; };                                  // arrives a little too far and settles
@@ -38,4 +39,7 @@ function dracula(v, S, { t, H, d, X, Y, m, f, o, me, foe }) { if (!props()) retu
   /* three letters, over and over, the way it is written down */
   S.d.z.forEach((z, i) => { const age = t - H - 14 - i * 5, k = (age % 22) / 16; z.visible = age > 0 && k < 1 && t < L - 3; if (z.visible) { z.position.set(cx + d * (.75 + k * .16 + i * .1), .78 + out(k) * (.62 + i * .16), .3); z.rotation.z = (i % 2 ? -.2 : .14) + sin(t * .5 + i) * .08; z.scale.setScalar(over(k * 2.4) * (k > .8 ? (1 - k) * 5 : 1) * (.55 + i * .24)); } });
   cap.visible = (t < 32 && t > 14 || t >= L - 1) && !end; me.head.updateWorldMatrix(true, false); cap.matrix.copy(me.head.matrixWorld); return true; }
+/* what each of them needs, one of each, for the warm up in view.js */
+goose.taste = () => { const F = flock(1); F.start(); for (const k of [0, 1, 2]) F.set(k, 0, 0, 0, 1); F.done(); return F.g; };
+dracula.taste = () => { const g = new Group(); g.add(...['box', 'lid', 'cap', 'zed'].map(piece)); return g; };
 export const THIRDS = { goose, dracula };
