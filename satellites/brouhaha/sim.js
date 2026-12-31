@@ -262,7 +262,7 @@ function act(w, f, inp) {
 
 export function step(w, a = {}, b = {}) {
   w.t++; const F = w.f, I = [a, b];
-  F.forEach((f, i) => { const p = I[i].press; if (p) { f.buf = p; f.bufT = p[0] === 's' && f.st === 'atk' ? T.linkBuf : T.buffer; } else if (f.bufT > 0 && !w.stop && --f.bufT === 0) f.buf = null; });   // a press waits while the fight is stopped
+  F.forEach((f, i) => { const p = I[i].press; if (p && (p[0] === 's' || !f.buf || f.buf[0] !== 's' || !canSpecial(f, +f.buf[1]))) { f.buf = p; f.bufT = p[0] === 's' && f.st === 'atk' ? T.linkBuf : T.buffer; } else if (f.bufT > 0 && !w.stop && --f.bufT === 0) f.buf = null; });   // a press waits while the fight is stopped, and no stray tap wipes out a special already asked for
   if (w.intro > 0) { w.intro--; F.forEach(f => { f.t++; f.buf = null; }); if (!w.intro) emit(w, 'bell'); return; }
   if (w.cine) return cine(w);
   if (w.snap && !w.stop) return snap(w);
