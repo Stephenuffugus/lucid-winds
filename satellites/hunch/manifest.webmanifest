@@ -1,14 +1,14 @@
 {
-  "name": "HUNCH — draw it, the machine guesses",
+  "name": "HUNCH",
   "short_name": "HUNCH",
-  "description": "You draw. A real AI guesses blind. Score by how close it gets.",
+  "description": "You draw, it guesses out loud. A drawing game that plays with no network.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0d0e1a",
-  "theme_color": "#0d0e1a",
+  "orientation": "any",
+  "background_color": "#C9B48F",
+  "theme_color": "#C9B48F",
   "icons": [
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icons/face.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

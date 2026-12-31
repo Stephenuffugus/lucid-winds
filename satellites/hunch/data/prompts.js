@@ -16,7 +16,7 @@
    Selection is fully randomized with no-repeat-until-exhausted in the engine.
    =================================================================== */
 /* ===================================================================
-   HUNCH KIDS BANK (Jessie's request, Jul 2026)
+   HUNCH KIDS BANK (a tester asked for it, Jul 2026)
    Original prompts written in the spirit of classic Pictionary
    categories: PERSON, PLACE, ANIMAL, OBJECT, ACTION, plus a DIFFICULT
    section in the standard tier. No card list was copied; every entry

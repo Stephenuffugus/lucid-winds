@@ -1,16 +1,13 @@
-// HUNCH service worker — offline shell. The game still needs the network for
-// /api/claude (the AI calls), but the app frame loads instantly and works offline
-// up to the point of submitting a drawing.
+// HUNCH service worker: the whole game, guesser and all, is kept on the phone, so it plays with no network.
 //
 // Strategy: network-FIRST for the HTML/navigation (so a fresh deploy shows up
 // immediately and we never get stuck on a stale UI), cache-first for other
-// static assets, with a cache fallback when offline. Bump CACHE on each deploy
-// you want to force-refresh.
-const CACHE = 'hunch-v7';
+// static assets, with a cache fallback when offline. Bump CACHE on each deploy.
+const CACHE = 'hunch-v9';
 /* Only ever delete caches that belong to THIS app. `caches` is shared by the
    whole origin, so an unfiltered sweep deletes every sibling app's cache too. */
 const OWNED = /^hunch\-/;
-const ASSETS = ['./', './index.html', './data/prompts.js', './manifest.webmanifest', './icons/icon.svg'];
+const ASSETS = ['./', './index.html', './zz.js', './hand.js', './faces.js', './voices.js', './teases.js', './words.js', './brain.js?v=9', './reel-ft.js', './guess.js', './guess.bin', './marker.woff2', './manifest.webmanifest', './icons/face.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -20,7 +17,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.pathname.includes('/api/')) return; // never cache API calls
+  if (e.request.method !== 'GET') return;
 
   // Network-first for page navigations / HTML so the latest UI always wins.
   const isHTML = e.request.mode === 'navigate'
@@ -48,6 +45,6 @@ self.addEventListener('fetch', e => {
         caches.open(CACHE).then(c => c.put(e.request, clone));
       }
       return resp;
-    }).catch(() => caches.match('./index.html')))
+    }))
   );
 });
