@@ -16,7 +16,7 @@
 | Hill and cypress | `#27503a` |
 | Outline under everything thrown | `#0a1440` |
 | Bare canvas | `#d2ba8e`, drawn on in `#3b2a1e` |
-| LOUD 1, lamp gold: only what the thumb wants now | `#ffc531` |
+| LOUD 1, lamp gold, at full strength only on what the thumb wants now (stars and sunflowers use duller golds; in the still they are still too close to it) | `#ffc531` |
 | LOUD 2, the boomerang on its way home, its trail and its ring | vermilion `#ff5426` |
 
 **Boomerangs are the brightest things.** Each has its own colour AND its own shape: vermilion V, mint hook, ivory three blade. Each has a navy outline, a light and a dark edge, and trails wet paint of its own colour that dries out at the end. The game can have seven at once: these three shapes are drawn, pink and lime are chosen, and the other shapes are still to design.

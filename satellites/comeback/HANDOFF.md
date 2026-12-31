@@ -107,7 +107,7 @@ Every door layout needs exactly three doors. Jobs live in `JOBS` and count a dev
 
 ## Build order. Do not skip gate 1
 1. **Feel on his phone.** Defaults to settle: `speed0`, `launch`, `homeSpeed`, `follow`, `late`, `reach`, the power numbers, and V0 / V1 / VS in index.html, which map thumb speed to power and decide what counts as a swing. Gate: he says it feels like juggling.
-2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table.
+2. **Paint, Van Gogh room,** to the full studio bar. Write `LOOK.md` first, one card per table. (Written, with three stills made by the code in `look/`. The game itself is not changed; nothing is built until the owner says yes to the pictures.)
 3. **Table kit proof:** First Contact from data, art and one twist.
 4. Rest of Paint, then the other tables in DESIGN.md. Daily challenge. VR.
 
