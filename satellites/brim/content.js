@@ -40,7 +40,7 @@ export function brimCaption(f) {
 
 /* deep teal and muted plum, apart in lightness as well as hue (B5); nothing here means right or wrong */
 export const PALETTE = Object.freeze({
-  paper: '#efe9dd', ink: '#26282b', inkSoft: '#5f625f', bench: '#c9b89a', benchDark: '#8f7c5c',
-  glass: '#f7f6f1', glassEdge: '#7d8a8c', etch: '#9aa6a8', half: '#4e5b5d',
-  teal: '#1f6f73', plum: '#b89ab0', empty: '#fff4c4'
+  paper: '#fff1dc', ink: '#1d3a44', inkSoft: '#4a6470', bench: '#efe6da', benchDark: '#1c6470',
+  glass: '#f7fbf8', glassEdge: '#9fc4c6', etch: '#fffef6', half: '#fffef6',
+  teal: '#0f6e73', plum: '#c58fbe', empty: '#fff3c0'
 });

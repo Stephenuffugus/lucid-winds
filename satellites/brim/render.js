@@ -1,5 +1,6 @@
-/* BRIM's bench, drawn (plans/brim/HANDOFF-BRIM.md section 4): the glasses, their water, the meniscus and the shine. DOM only;
- * nothing here knows a rule, main.js hands in every number.
+/* BRIM's bench as the page holds it: the glasses, their water, the lines and the fractions. DOM only; nothing here knows a
+ * rule, main.js hands in every number. These boxes are the truth and are not seen: stage.js draws the glass a child sees
+ * from the same numbers, to the pixel (test/look.mjs).
  *
  * ⛔ B1: the water has no height and is not drawn until fillTo, which main.js calls only from the reveal's frames; at a level
  * of zero it is hidden outright, so not even the meniscus shows before a commit.
@@ -80,17 +81,31 @@ export function lightEmpty(v, value, q) {
   v.water.classList.toggle('dim', q > 0);
 }
 
-/* the level at progress p toward a value: a quick rise that passes the value by a hair, then settles onto it exactly */
-export function levelAt(value, p) {
+/* THE POUR. Both glasses rise together, at one speed, from one height: each stops when the juice reaches its own line, so
+   the child watches one stop and the other go on. It is quick when the two are far apart and slower when they are close, and
+   never longer than POUR_MAX. The first LEAD ms are the jugs tipping: nothing is in a glass until the stream has fallen. */
+export const POUR_MAX = 1600, POUR_MIN = 950, LEAD = 300;
+export function pourPlan(a, b) {
+  const top = Math.max(a, b), gap = Math.abs(a - b);
+  const ms = Math.round(POUR_MIN + (POUR_MAX - POUR_MIN) * (1 - Math.min(1, gap / 0.5)));
+  return { top, ms, lead: LEAD / ms };
+}
+/* the height the juice has reached at progress p, the same in both glasses: fast at first and slow at the end, so a close
+   pair is told apart where it is slowest. It never passes a line and never comes back */
+export function heightAt(plan, p) {
+  const t = Math.max(0, Math.min(1, (p - plan.lead) / (1 - plan.lead)));
+  return p >= 1 ? plan.top : plan.top * (1 - Math.pow(1 - t, 1.9));
+}
+export function levelAt(value, p, plan) {
   if (p <= 0) return 0;
   if (p >= 1) return value;
-  const over = Math.min(1, value * 1.04);
-  return p < 0.8 ? over * (1 - Math.pow(1 - p / 0.8, 3)) : over + (value - over) * ((p - 0.8) / 0.2);
+  return Math.min(value, heightAt(plan, p));
 }
 
-export function fillTo(v, value, p) {
-  const level = levelAt(value, p), h = level * v.glass.clientHeight;
+export function fillTo(v, value, p, plan) {
+  const level = levelAt(value, p, plan), h = level * v.glass.clientHeight;
   v.water.style.height = h + 'px';
   v.water.style.visibility = h > 0 ? 'visible' : 'hidden';
   v.water.dataset.level = String(level);
+  return level;
 }

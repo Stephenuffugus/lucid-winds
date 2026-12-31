@@ -3,95 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2604a">
 <title>Brim</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../math/core/core.css?v=20261208b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208b">
+<link rel="stylesheet" href="../math/core/core.css?v=20261229a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261229a">
 <style>
-  body { background: #efe9dd; color: #26282b; overflow-x: hidden; }
-  main { max-width: 640px; margin: 0 auto; padding: 64px 12px 24px; display: flex; flex-direction: column; gap: 16px; }
-  /* the bench and the two glasses on it, the same size to the pixel (B7) */
-  #bench { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 24px; padding: 20px 8px 12px; border-radius: 10px; background: #c9b89a; border-bottom: 6px solid #8f7c5c; }
-  .vessel.lw-btn { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 112px; min-height: 56px; padding: 8px; background: transparent; border: 0; box-shadow: none; }
-  .glass { position: relative; width: 96px; height: 168px; box-sizing: border-box; border: 4px solid #7d8a8c; border-top: 0; border-radius: 0 0 14px 14px; background: #f7f6f1; overflow: hidden; }
-  /* ⛔ B1: the water is nothing until the reveal gives it a level, not even its meniscus (render.js hides it at zero) */
+  @font-face { font-family: 'Kiosk'; src: url('./font/baloo2-800-29a.woff2?v=20261229a') format('woff2'); font-weight: 100 900; font-display: block; }
+  :root { --game-font: 'Kiosk', ui-rounded, system-ui, sans-serif; --u: 1px; --cream: #fff1dc; --ink: #1d3a44; --coral: #f2604a; --coral-deep: #b93a2a; --sea: #1fa6b8; --sea-deep: #0f6e73; }
+  html, body { height: 100%; overflow: hidden; }
+  html { background: #cfe9ea; }
+  body { background: transparent; color: var(--ink); font-family: var(--game-font); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* the kiosk: the place on one canvas, the glasses, the keeper and the juice on the other. The page's own boxes lie over them,
+     where main.js arrange() puts them, and hold the truth of every level */
+  #ground, #stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+  #play { position: fixed; inset: 0; display: block; }
+  #bench { position: static; }
+  .vessel.lw-btn { position: absolute; display: block; padding: 0; min-width: 0; background: transparent; border: 0; border-radius: 22px; box-shadow: none; }
+  .glass { position: absolute; box-sizing: border-box; border: 0; opacity: 0; overflow: hidden; }
+  /* ⛔ B1: the juice is nothing until the reveal gives it a level, not even its meniscus (render.js hides it at zero) */
   .water { position: absolute; left: 0; right: 0; bottom: 0; height: 0; visibility: hidden; }
-  #left .water { background: #1f6f73; }
-  #right .water { background: #b89ab0; }
+  #left .water { background: #0f6e73; }
+  #right .water { background: #c58fbe; }
   .meniscus { position: absolute; left: 0; right: 0; top: -4px; height: 8px; border-radius: 50%; background: inherit; }
   /* HALF: an etched line at half of every glass, always there in that mode, bright once the glasses have filled */
   /* ⛔ a zero height box with a top border at bottom 50% draws its stroke above the half; each stroke is pulled down by half
      its own thickness so its centre is the half (test/half.mjs measured 84 of 164 before) */
-  .half-line { position: absolute; left: 0; right: 0; bottom: 50%; height: 0; border-top: 2px dashed #9aa6a8; margin-bottom: -1px; display: none; pointer-events: none; z-index: 2; }
+  .half-line { position: absolute; left: 0; right: 0; bottom: 50%; height: 0; border-top: 2px dashed #fffef6; margin-bottom: -1px; display: none; pointer-events: none; z-index: 2; }
   body[data-mode="half"] .half-line { display: block; }
-  .half-line.bright { border-top: 3px solid #26282b; margin-bottom: -1.5px; }
-  /* BRIM (B10): the empty band above the water glows and the water dims; before the reveal the band has no height */
-  .empty-band { position: absolute; left: 0; right: 0; top: 0; height: 0; background: #ffe98a; opacity: 0; pointer-events: none; }
+  .half-line.bright { border-top: 3px solid #fffef6; margin-bottom: -1.5px; }
+  /* BRIM (B10): the empty band above the juice is lit and the juice goes into shade; before the reveal the band has no height */
+  .empty-band { position: absolute; left: 0; right: 0; top: 0; height: 0; background: #fff3c0; opacity: 0; pointer-events: none; }
   .water.dim { opacity: 0.4; }
-  /* LEVEL: one glass holding its water, etched into its parts; the goal above; the splits in the controls' left place */
+  /* LEVEL: one glass holding its juice, etched into its parts; the goal on the other slate; the cuts under the counter */
   body[data-mode="level"] #right { display: none; }
   /* ⛔ the half line's scar again: each etch's stroke pulled down by half its thickness so its centre is its place
      (test/level.mjs found every etch a pixel or two high) */
   .etch { position: absolute; left: 0; width: 40%; height: 0; border-top: 2px solid #4e5b5d; margin-bottom: -1px; pointer-events: none; z-index: 2; }
   .etch.truth { left: auto; right: 0; border-top-color: #26282b; border-top-width: 3px; margin-bottom: -1.5px; }
-  #goal { display: none; justify-content: center; align-items: center; gap: 12px; font-variant-numeric: tabular-nums lining-nums; }
+  /* the fractions are chalked on the slates by stage.js; these are the same numbers for a reader, clear and in the same place */
+  .label, #goal { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; font-variant-numeric: tabular-nums lining-nums; font-size: calc(var(--u) * 44); line-height: 1; color: transparent; }
+  .label .bar, #goal .bar { width: 44px; height: 4px; margin: 2px 0; }
+  #goal { display: none; }
   body[data-mode="level"] #goal { display: flex; }
-  #goal .num, #goal .den { font-size: var(--type-34); line-height: 1; }
   #goal .frac { display: flex; flex-direction: column; align-items: center; }
-  #goal .bar { width: 44px; height: 4px; background: #26282b; margin: 4px 0; }
-  #splits { display: none; flex-wrap: wrap; gap: 8px; margin-right: auto; }
-  body[data-mode="level"] #splits { display: flex; }
-  #splits .lw-btn { min-width: 56px; min-height: 56px; padding: 0 6px; }
-  .cut { display: flex; gap: 2px; }
-  .cut i { width: 6px; height: 22px; background: #1f6f73; }
-  #splits .lw-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #26282b; }
-  .shine { position: absolute; left: 12px; width: 10px; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.35); pointer-events: none; }
-  .label { display: flex; flex-direction: column; align-items: center; font-variant-numeric: tabular-nums lining-nums; font-size: var(--type-34); line-height: 1; color: #26282b; }
-  .label .bar { width: 44px; height: 4px; background: #26282b; margin: 4px 0; }
-  .vessel[aria-pressed="true"] .glass { outline: 4px solid #26282b; outline-offset: 4px; }
-  #caption { min-height: 2.4em; text-align: center; font-size: var(--type-20); font-variant-numeric: tabular-nums lining-nums; }
-  #controls { display: flex; justify-content: flex-end; min-height: 56px; }
-  #next { min-width: 64px; min-height: 56px; }
+  .shine { display: none; }
+  #caption { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(17px, calc(var(--u) * 25), 40px); line-height: 1.05; letter-spacing: 0.01em; font-variant-numeric: tabular-nums lining-nums; color: #fff6e4; text-shadow: 0 2px 0 rgba(8, 52, 60, 0.85), 0 0 10px rgba(8, 52, 60, 0.7); }
+  body[data-way="side"] #caption { font-size: clamp(15px, calc(var(--u) * 24), 38px); }
+  body[data-at="first"] .wl-count { visibility: hidden; }
+  /* the lower part of the kiosk: next, and in LEVEL the five cuts, in one row */
+  #controls { position: absolute; display: grid; place-items: center; }
+  #controls > * { grid-area: 1 / 1; }
+  #next { width: 148px; min-height: 60px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: #fff8ea; border: 0; border-radius: 30px; background: linear-gradient(#ff8068, #f2604a 46%, #dd4c38); box-shadow: 0 5px 0 var(--coral-deep), 0 11px 14px rgba(8, 40, 48, 0.42), inset 0 2px 0 rgba(255, 236, 214, 0.75), inset 0 -3px 5px rgba(140, 30, 20, 0.3); }
+  #next svg, #shelf-go svg { width: 34px; height: 30px; display: block; filter: drop-shadow(0 2px 0 rgba(150, 40, 28, 0.6)); }
+  #next:active, #shelf-go:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--coral-deep), 0 4px 6px rgba(8, 40, 48, 0.4), inset 0 2px 0 rgba(255, 236, 214, 0.6); }
   #next[hidden] { display: inline-flex; visibility: hidden; }
+  #next:not([hidden]) { animation: come 260ms cubic-bezier(0.2, 1.5, 0.4, 1); }
+  @keyframes come { from { transform: translateY(14px) scale(0.92); } to { transform: none; } }
+  body[data-way="side"] #next { width: 112px; }
+  #splits { display: none; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; }
+  body[data-mode="level"] #splits { display: flex; }
+  /* once the parts are cut, next stands in the cuts' place */
+  body[data-mode="level"] #controls:has(#next:not([hidden])) #splits { visibility: hidden; }
+  #splits .lw-btn { min-width: 56px; min-height: 60px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 15px; background: linear-gradient(#fffaf0, #ffeed4); box-shadow: 0 4px 0 #d9b98e, 0 8px 10px rgba(8, 40, 48, 0.35), inset 0 2px 0 #fff; }
+  #splits .lw-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9b98e, inset 0 2px 0 #fff; }
+  .cut { display: flex; flex-direction: column-reverse; gap: 2px; width: 24px; height: 40px; padding: 3px; box-sizing: border-box; border-radius: 4px 4px 8px 8px; background: #bfe3e2; box-shadow: inset 0 0 0 1.5px #0f6e73; }
+  .cut i { flex: 1; border-radius: 1.5px; background: linear-gradient(#25a3a5, #0f6e73); }
+  .cut i:first-child { border-radius: 1.5px 1.5px 5px 5px; }
+  #splits .lw-btn[aria-pressed="true"] { background: linear-gradient(#ffd9a8, #ffb98a); box-shadow: 0 1px 0 #d9b98e, inset 0 0 0 3px var(--coral); }
+  :focus-visible { outline: 4px solid #fff8ea; outline-offset: 2px; box-shadow: 0 0 0 9px #12525c !important; }
+  .vessel:focus-visible { outline-offset: -6px; box-shadow: inset 0 0 0 9px rgba(18, 82, 92, 0.8) !important; }
   #first[hidden], #play[hidden] { display: none; }
-  #first { position: fixed; inset: 0; z-index: 30; background: #efe9dd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-  /* the wordless loop: two empty glasses, one is tapped, both fill, the tapped one fuller */
-  .loop { position: relative; width: 220px; height: 120px; border-radius: 10px; background: #c9b89a; }
-  .loop em, .loop q { position: absolute; bottom: 12px; width: 44px; height: 84px; box-sizing: border-box; border: 3px solid #7d8a8c; border-top: 0; border-radius: 0 0 8px 8px; background: #f7f6f1; overflow: hidden; }
-  .loop em { left: 48px; }
-  .loop q { left: 128px; }
-  .loop q::before, .loop q::after { content: none; }
-  .loop em i, .loop q i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
-  .loop em i { background: #1f6f73; animation: fillA 5s infinite; }
-  .loop q i { background: #9c7d95; animation: fillB 5s infinite; }
-  .loop b { position: absolute; left: 60px; top: 4px; width: 18px; height: 18px; background: #26282b; border-radius: 3px; animation: tapIt 5s infinite; }
-  @keyframes tapIt { 0%, 20% { opacity: 0; transform: translateY(-8px); } 30%, 40% { opacity: 1; transform: translateY(0); } 50%, 100% { opacity: 0; } }
-  @keyframes fillA { 0%, 42% { height: 0; } 60%, 92% { height: 62px; } 100% { height: 0; } }
-  @keyframes fillB { 0%, 58% { height: 0; } 76%, 92% { height: 40px; } 100% { height: 0; } }
-  @media (prefers-reduced-motion: reduce) { .loop em i, .loop q i, .loop b { animation: none; } .loop em i { height: 62px; } .loop q i { height: 40px; } }
-  /* the four doors, a picture each; a link that names a mode shows its one door */
-  .doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-inline: 16px; }
-  .door { min-width: 72px; min-height: 64px; padding: 0 8px; }
+  /* the first screen: the same kiosk, playing one round to itself, and the four doors along its foot */
+  #first { position: fixed; inset: 0; z-index: 30; }
+  body[data-at="first"] #play { visibility: hidden; }
+  .doors { position: absolute; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .door.lw-btn { width: 84px; min-width: 0; height: 88px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 20px; background: linear-gradient(#fffaf0, #ffe9cb); box-shadow: 0 5px 0 #d6ad7c, 0 11px 14px rgba(8, 40, 48, 0.42), inset 0 2px 0 #fff, inset 0 0 0 3px rgba(242, 96, 74, 0.9); }
+  .door:active { transform: translateY(4px); box-shadow: 0 1px 0 #d6ad7c, inset 0 2px 0 #fff, inset 0 0 0 3px var(--coral); }
   .door canvas { display: block; }
+  @media (max-width: 380px) { .doors { gap: 8px; } .door.lw-btn { width: calc((100vw - 40px) / 4); } }
+  @media (max-height: 600px) { .door.lw-btn { height: 78px; } }
+  /* sideways the doors stop short of the glasses' feet */
+  @media (max-height: 460px) { .door.lw-btn { height: 66px; border-radius: 17px; } .door canvas { width: 53px !important; height: 60px !important; } }
   body[data-fixed] #start-half, body[data-fixed] #start-brim, body[data-fixed] #start-level { display: none; }
-  /* the shelf of bottles, after a run */
-  #shelf { position: fixed; inset: 0; z-index: 25; background: #efe9dd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-inline: 16px; }
+  #demo-hand { position: fixed; left: -4px; top: -4px; width: 54px; height: 64px; z-index: 31; opacity: 0; transition: opacity 220ms; pointer-events: none; }
+  #demo-hand path { fill: #fff3e2; stroke: #1d3a44; stroke-width: 2.4; stroke-linejoin: round; }
+  /* the wall of bottles behind the counter, after a run */
+  #shelf { position: fixed; inset: 0; z-index: 25; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 16px 10px; background: #f4dfc4; }
   #shelf[hidden] { display: none; }
-  .shelf-frame { max-width: 100%; padding: 8px; border: 3px solid #8f7c5c; background: #c9b89a; box-sizing: border-box; }
-  #shelf-canvas { display: block; max-width: 100%; image-rendering: pixelated; }
-  #shelf-go { min-width: 64px; min-height: 64px; font-size: var(--type-26); }
-  @media (max-height: 600px) { main { padding-top: 56px; gap: 8px; } .glass { height: 132px; } .label { font-size: var(--type-26); } }
-  /* ⛔ BRIM's first full check: LEVEL's goal and its splits ran 5 px under the fold at 375x667 and a row under at 320x568; its one
-     glass stands shorter and the column closes up on a narrow phone */
-  @media (max-width: 420px) { body[data-mode="level"] .glass { height: 128px; } body[data-mode="level"] main { gap: 10px; } }
-  /* ⛔ the second full check: at 320 the five splits wrap to two rows and the second still ended 22 px under the fold */
-  @media (max-width: 360px) { body[data-mode="level"] .glass { height: 100px; } body[data-mode="level"] main { padding-top: 56px; } }
+  #shelf-wall { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .shelf-frame { position: absolute; }
+  #shelf-canvas { display: block; width: 100%; height: 100%; }
+  #shelf > .wl-done, #shelf > .wl-why, #shelf > .wl-arcade { position: relative; }
+  #shelf .wl-why { font-size: 16px; line-height: 1.15; opacity: 1; color: #1d3a44; max-width: 34ch; }
+  #shelf-go { position: relative; width: 148px; min-height: 62px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff8ea; border: 0; border-radius: 31px; background: linear-gradient(#ff8068, #f2604a 46%, #dd4c38); box-shadow: 0 5px 0 var(--coral-deep), 0 10px 14px rgba(70, 40, 20, 0.35), inset 0 2px 0 rgba(255, 236, 214, 0.75); }
+  /* the shared parts, in the kiosk's own enamel */
+  .wl-home.wl-home, .lw-settings-open.lw-settings-open { box-sizing: border-box; border: 0; border-radius: 50%; color: #1d4a54; background: linear-gradient(#fffaf0, #ffe9cb); box-shadow: 0 3px 0 #d6ad7c, 0 6px 9px rgba(20, 60, 70, 0.3), inset 0 2px 0 #fff; opacity: 1; }
+  .wl-count.wl-count:not(.wl-big) { box-sizing: border-box; padding: 0 14px; border-radius: 24px; color: #1d4a54; background: linear-gradient(#fffaf0, #ffe9cb); box-shadow: 0 3px 0 #d6ad7c, 0 6px 9px rgba(20, 60, 70, 0.3), inset 0 2px 0 #fff; opacity: 1; font-size: 20px; }
+  #shelf .wl-arcade { border: 0; border-radius: 28px; color: #1d4a54; background: linear-gradient(#fffaf0, #ffe9cb); box-shadow: 0 4px 0 #d6ad7c, 0 8px 10px rgba(70, 40, 20, 0.25), inset 0 2px 0 #fff; }
+  .lw-settings { border: 0 !important; background: #fff4e2 !important; box-shadow: 0 14px 34px rgba(8, 40, 48, 0.45), inset 0 0 0 3px var(--coral) !important; }
+  @media (prefers-reduced-motion: reduce) { #next:not([hidden]) { animation: none; } #demo-hand { transition: none; } }
 </style>
 </head>
 <body>
+<canvas id="ground" aria-hidden="true"></canvas>
+<canvas id="stage" aria-hidden="true"></canvas>
 <div id="first">
-  <div class="loop" aria-hidden="true"><em><i></i></em><q><i></i></q><b></b></div>
-  <div class="doors">
+  <svg id="demo-hand" viewBox="0 0 40 48" aria-hidden="true"><path d="M15 6a4 4 0 0 1 8 0v15.5l1.6-.7a4 4 0 0 1 4.9 1.8l.4.9 1-.4a4 4 0 0 1 4.9 2.3l.3.9a4 4 0 0 1 2.4 3.7V37c0 5.5-4.5 9.5-10 9.5h-5.5c-3.2 0-5.6-1.4-7.3-3.9L4.5 31.5a3.6 3.6 0 0 1 5.6-4.5l4.9 5z"/></svg>
+  <div class="doors" id="doors">
     <button id="start" class="lw-btn door" type="button"></button>
     <button id="start-half" class="lw-btn door" type="button"></button>
     <button id="start-brim" class="lw-btn door" type="button"></button>
@@ -113,9 +132,9 @@
       <button class="lw-btn split" type="button" data-k="5" aria-pressed="false"><span class="cut" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
       <button class="lw-btn split" type="button" data-k="6" aria-pressed="false"><span class="cut" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
     </div>
-    <button id="next" class="lw-btn" type="button" hidden>&#10132;</button>
+    <button id="next" class="lw-btn" type="button" hidden><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M4 15h22M17 5l11 10-11 10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </main>
-<script type="module" src="./main.js?v=20261208b"></script>
+<script type="module" src="./main.js?v=20261229a"></script>
 </body>
 </html>
