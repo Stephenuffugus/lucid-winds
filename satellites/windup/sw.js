@@ -12,11 +12,24 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "windup-shell-20261209a";
+const SHELL_VERSION = "windup-shell-20261228a";
 const SFX_CACHE     = "windup-unused-v1"; // no recorded audio: every sound is synthesised
 const NAV_TIMEOUT_MS = 8000;
 
 const SHELL_ASSETS = [
+  "./art/windup-scene-up.webp?v=20261228a",
+  "./art/windup-scene-side.webp?v=20261228a",
+  "./art/windup-desk.webp?v=20261228a",
+  "./art/windup-bird.webp?v=20261228a",
+  "./art/windup-crank.webp?v=20261228a",
+  "./art/windup-tines.webp?v=20261228a",
+  "./art/windup-over.webp?v=20261228a",
+  "./art/windup-lid-up.webp?v=20261228a",
+  "./art/windup-lid-side.webp?v=20261228a",
+  "./art/windup-gift-up.webp?v=20261228a",
+  "./art/windup-gift-side.webp?v=20261228a",
+  "./art/windup-text.woff2?v=20261228a",
+  "./art/windup-name.woff2?v=20261228a",
   "./",
   "./index.html",
   "./privacy.html",
