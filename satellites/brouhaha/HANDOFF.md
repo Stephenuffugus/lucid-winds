@@ -31,14 +31,14 @@ Row beats column, percent, 200 fights each, no gear, both on the Mean AI with ev
 
 | | Goose | Medusa | Horseman | Bigfoot | Rasputin | Dracula | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goose | . | 68 | 43 | 43 | 57 | 31 | 48 |
-| Medusa | 34 | . | 66 | 46 | 58 | 43 | 49 |
-| Horseman | 53 | 38 | . | 54 | 42 | 62 | 50 |
-| Bigfoot | 58 | 54 | 45 | . | 54 | 46 | 51 |
-| Rasputin | 36 | 48 | 59 | 54 | . | 60 | 51 |
-| Dracula | 72 | 57 | 34 | 54 | 42 | . | 52 |
+| Goose | . | 67 | 46 | 45 | 67 | 29 | 51 |
+| Medusa | 30 | . | 64 | 43 | 50 | 43 | 46 |
+| Horseman | 51 | 33 | . | 56 | 42 | 56 | 48 |
+| Bigfoot | 51 | 62 | 41 | . | 47 | 45 | 49 |
+| Rasputin | 40 | 49 | 61 | 53 | . | 65 | 53 |
+| Dracula | 71 | 47 | 42 | 54 | 36 | . | 50 |
 
-Middle fight length 34 seconds, shortest 11, longest 72. Dracula's fights last 33.9 seconds on average and the others run from 29.9 to 38.3, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
+Middle fight length 33 seconds, shortest 12, longest 57. Dracula's fights last 33.7 seconds on average and the others run from 28.8 to 35.5, so his healing does not stall. Gear and Easy or Fair levels have not been measured.
 
 **Keep every fighter between 45 and 55 overall, and no single matchup above 75.**
 
