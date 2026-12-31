@@ -3,92 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5fb4e6">
 <title>Crease</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../math/core/core.css?v=20261208b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208b">
+<link rel="stylesheet" href="../math/core/core.css?v=20261229a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261229a">
 <style>
-  body { background: #f3ecdc; color: #2b2721; overflow-x: hidden; }
-  main { max-width: 640px; margin: 0 auto; padding: 64px 12px 24px; display: flex; flex-direction: column; gap: 16px; }
-  /* the fraction, numerator over denominator, large and tabular */
-  #target { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 128px; font-variant-numeric: tabular-nums lining-nums; }
-  #target .num, #target .den { font-size: var(--type-48); line-height: 1; }
-  #target .bar { width: 64px; height: 5px; background: #2b2721; }
-  @media (max-height: 600px) { main { padding-top: 56px; gap: 8px; } #target { min-height: 104px; } #target .num, #target .den { font-size: var(--type-34); } }
-  /* the board and, inside it, the lane the number line measures, inset so the clip at 0, the pins and the end numerals are
-     never cut by the board's edge */
-  #scene { position: relative; height: 230px; border-radius: 10px; overflow: hidden; background: #8a6f4d; border: 3px solid #5e4a33; box-sizing: border-box; }
-  #strip { position: absolute; left: 40px; right: 40px; top: 0; width: auto; height: 224px; }
-  /* the paper strip itself: CORE's line, drawn as paper; no tick, crease or label on it until the reveal (C2, C8) */
-  #strip .lw-line { top: 110px; height: 34px; background: #fbf7ee; border: 2px solid #b9ab91; border-radius: 0; box-sizing: border-box; }
+  @font-face { font-family: "Crease Tissue"; src: url("./art/crease-tissue-a.woff2?v=20261229a") format("woff2"); font-display: block; }
+  :root { --u: 1; --s: 1; --table: 660px; --sea: 600px; --rib-top: 416px; --rib-h: 92px; --peg: 78px; --lane-l: 30px; --lane-r: 30px; --fs: 92px; --deep: 247px; --navy: #17375e; --glow: rgba(255, 252, 238, 0.9); }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; color: var(--navy); background: linear-gradient(#5fb4e6, #ddf1f7 62%, #2e7fa8 62%, #2e7fa8 70%, #e7dcc8 70%); font-family: "Crease Tissue", sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* the place, two pictures of one loft (art/): the sky and the sea outside, the window and the table before them */
+  #sky, #loft { position: fixed; inset: 0; pointer-events: none; background-repeat: no-repeat; }
+  #sky { background-image: url("./art/sky-up-a.webp?v=20261229a"); background-size: calc(412px * var(--s)) calc(1000px * var(--s)); background-position: 50% calc(var(--sea) - 760px * var(--s)); }
+  #loft { background-image: url("./art/loft-up-a.webp?v=20261229a"); background-size: calc(412px * var(--s)) calc(915px * var(--s)); background-position: 50% 100%; }
+  body.side #sky { background-image: url("./art/sky-wide-a.webp?v=20261229a"); background-size: calc(915px * var(--s)) calc(620px * var(--s)); background-position: 50% calc(var(--sea) - 430px * var(--s)); }
+  body.side #loft { background-image: url("./art/loft-wide-a.webp?v=20261229a"); background-size: calc(915px * var(--s)) calc(515px * var(--s)); }
+  #air { position: fixed; left: 0; top: 0; pointer-events: none; }
+  #play, #scene { position: fixed; inset: 0; margin: 0; }
+  #scene { overflow: hidden; }
+  #ribbon { position: absolute; left: 0; pointer-events: none; }
+  /* the fraction, numerator over denominator, cut from navy tissue */
+  #target { position: absolute; z-index: 2; left: calc(24px * var(--u)); top: calc(60px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--fs) * 0.09); font-variant-numeric: tabular-nums lining-nums; pointer-events: none; filter: drop-shadow(0 0 10px var(--glow)) drop-shadow(0 2px 0 rgba(255, 255, 255, 0.75)); }
+  #target .num, #target .den { font-size: var(--fs); line-height: 0.92; }
+  #target .bar { width: calc(var(--fs) * 0.86); height: max(5px, calc(var(--fs) * 0.075)); border-radius: 3px; background: var(--navy); }
+  body.side #target { left: calc(42px * var(--u)); top: calc(66px * max(1, var(--u) * 0.9)); }
+  /* the lane the number line measures; every upright place in it is counted down from the lane's own top */
+  #strip { --foot: calc(52px + var(--peg)); width: auto; margin: 0; position: absolute; left: var(--lane-l); right: var(--lane-r); top: calc(var(--rib-top) - 52px - var(--peg)); height: calc(var(--foot) + var(--rib-h) + 72px); outline: none; }
+  /* CORE's line, the size of the ribbon and as clear as air: the tissue itself is drawn behind (ribbon.js); no tick, crease or
+     label on it until the reveal (C2, C8) */
+  #strip .lw-line { top: var(--foot); height: var(--rib-h); background: transparent; border-radius: 0; touch-action: none; }
   #strip .lw-line::before, #strip .lw-line::after { display: none; }
-  #strip .lw-end { top: 44px; font-size: var(--type-20); color: #fbf7ee; font-variant-numeric: tabular-nums lining-nums; }
-  /* the clip is CORE's stone: a 56 px target with a paper clip standing on the strip */
-  #strip .lw-stone { top: 46px; background: transparent; border: 0; border-radius: 0; }
+  #strip .lw-end { top: calc(var(--rib-h) + 13px); font-size: calc(24px * max(0.84, var(--u))); line-height: 1; color: var(--navy); font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 0 6px #fffdf0, 0 0 6px #fffdf0, 0 0 3px #fffdf0; }
+  /* the peg is CORE's stone: a target taller than a thumb, with a wooden peg gripping the ribbon's top edge */
+  #strip .lw-stone { top: 52px; width: 64px; height: calc(var(--peg) + 28px); margin-left: -32px; background: transparent; border: 0; border-radius: 0; z-index: 3; }
   #strip .lw-stone::after { display: none; }
-  #strip .lw-stone canvas { position: absolute; left: 50%; bottom: -8px; margin-left: -10.5px; display: block; pointer-events: none; }
-  #strip .lw-loupe { border-radius: 3px; }
-  #strip .lw-lens-dot { background: #3d5a78; }
-  .pin { position: absolute; top: 100px; width: 12px; height: 54px; margin-left: -6px; pointer-events: none; }
-  .pin canvas, #truth-clip canvas, .door canvas, #folds canvas { display: block; }
-  /* the reveal: the truth's clip in its one colour, the gap hatched, the creases with the true place's fraction under it */
-  #truth-clip { position: absolute; top: 90px; width: 21px; height: 48px; margin-left: -10.5px; pointer-events: none; z-index: 2; }
-  #gap { position: absolute; top: 110px; height: 34px; background-image: repeating-linear-gradient(45deg, rgba(43, 39, 33, 0.28) 0 4px, transparent 4px 10px); pointer-events: none; z-index: 1; }
-  .crease { position: absolute; top: 110px; width: 2px; height: 34px; margin-left: -1px; background: #8f826c; pointer-events: none; }
-  /* a whole's end on a strip longer than one: a taller, darker crease, so a child sees where 1 and 2 are (no number on it) */
-  .crease.unit { top: 102px; height: 50px; width: 4px; margin-left: -2px; background: #2b2721; }
-  /* ⛔ the first label sat in the end numerals' row and at 320 read "03/8"; it now sits a row below them */
-  .crease-label { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--type-20); color: #fbf7ee; font-variant-numeric: tabular-nums lining-nums; }
-  .crease.unit .crease-label { top: 84px; }
-  /* C4: a chain's three equal fractions, one column over their one point, in the truth's colour, above the clip's reach */
-  #stack { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; z-index: 3; }
-  .stack-label { font-size: 1rem; line-height: 1; padding: 1px 5px; background: #b0572f; color: #fbf7ee; border-radius: 3px; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
-  #controls { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 56px; }
-  #next { grid-column: 2; min-width: 64px; min-height: 56px; }
-  /* CREASE mode's two folds, in the controls' left place so next keeps its own (only shown in that mode) */
-  #folds { grid-column: 1; justify-self: start; display: none; gap: 12px; }
-  body[data-mode="crease"] #folds { display: flex; }
-  #folds .lw-btn { min-width: 64px; min-height: 56px; padding: 0 10px; }
-  #folds .lw-btn[aria-disabled="true"] { opacity: 0.5; }
-  /* HALFWAY: the choices, the middle fold, and no clip to drag */
-  #choices { grid-column: 1; justify-self: start; display: none; gap: 10px; }
-  body[data-mode="halfway"] #choices { display: flex; }
+  #strip .lw-stone canvas { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: block; pointer-events: none; transform-origin: 50% 100%; }
+  #strip .lw-stone canvas { animation: sway 2.6s ease-in-out infinite alternate; }
+  #strip .lw-stone:active canvas, #strip .lw-stone.lw-locked canvas { animation: grip 0.32s ease-out 1; }
+  #strip .lw-stone:focus-visible { outline: 3px solid #fffdf0; outline-offset: -4px; box-shadow: inset 0 0 0 4px var(--navy); border-radius: 16px; }
+  @keyframes sway { from { transform: translateX(-50%) rotate(-1.6deg); } to { transform: translateX(-50%) rotate(1.9deg); } }
+  @keyframes grip { 0% { transform: translateX(-50%) rotate(5deg) scale(1.06); } 45% { transform: translateX(-50%) rotate(-3deg); } 100% { transform: translateX(-50%) rotate(0deg); } }
+  #strip .lw-loupe { border: 3px solid #c9a45a; border-radius: 12px; background: #fffdf0; }
+  #strip .lw-lens-line { background: #e8452c; } #strip .lw-lens-dot { background: var(--navy); }
+  .pin { position: absolute; top: calc(var(--foot) - 15px); pointer-events: none; transform: translateX(-50%); z-index: 1; }
+  .pin canvas, #truth-clip canvas, .door canvas, #folds canvas, .choice canvas, #next canvas, #shelf-go canvas { display: block; }
+  /* the reveal: the truth's peg in navy, plain light between the two pegs, the creases with the true place's fraction */
+  #truth-clip { position: absolute; top: calc(52px + 12px); pointer-events: none; z-index: 4; margin-left: calc(-22px * var(--u)); }
+  #gap { position: absolute; top: var(--foot); height: var(--rib-h); background-image: linear-gradient(rgba(255, 254, 240, 0.86), rgba(255, 252, 226, 0.5) 60%, rgba(255, 254, 240, 0.78)); box-shadow: 0 0 14px 3px rgba(255, 252, 226, 0.6); pointer-events: none; z-index: 1; }
+  .crease { position: absolute; top: var(--foot); width: 2px; height: calc(var(--rib-h) + 5px); margin-left: -1px; background: linear-gradient(90deg, rgba(255, 255, 244, 0.95) 0 50%, rgba(18, 26, 96, 0.6) 50%); pointer-events: none; z-index: 2; }
+  /* a whole's end on a ribbon longer than one: a longer crease, so a child sees where 1 and 2 are (no number on it) */
+  .crease.unit { top: calc(var(--foot) - 8px); height: calc(var(--rib-h) + 22px); width: 4px; margin-left: -2px; background: linear-gradient(90deg, #fffdf0 0 40%, var(--navy) 40%); }
+  .folding .crease { opacity: 0.05; }
+  #strip:not(.folding) .crease { transition: opacity 0.12s; }
+  #strip .crease[data-at] { transition: none; }
+  #strip .crease[data-at], #truth-clip, #gap, #stack { will-change: opacity; }
+  #air, #ribbon { will-change: transform; }
+  /* ⛔ the first label sat in the end numerals' row and at 320 read "03/8"; it sits a row below them */
+  .crease-label { position: absolute; top: calc(var(--rib-h) + 38px * max(0.9, var(--u))); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: calc(25px * max(0.84, var(--u))); line-height: 1; padding: 3px 8px 2px; background: #fffbea; border-radius: 5px; box-shadow: 0 2px 5px rgba(28, 63, 115, 0.45); color: var(--navy); font-variant-numeric: tabular-nums lining-nums; }
+  .crease.unit .crease-label { top: calc(var(--rib-h) + 8px + 38px * max(0.9, var(--u))); }
+  /* C4: a chain's three equal fractions, tags on one thread under their one point */
+  #stack { position: absolute; top: calc(var(--foot) + var(--rib-h) + 10px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; z-index: 5; }
+  .stack-label { font-size: calc(21px * max(0.84, var(--u))); line-height: 1; padding: 3px 9px 2px; background: #fffbea; color: var(--navy); border-radius: 4px; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; box-shadow: 0 2px 5px rgba(28, 63, 115, 0.45); }
+  .stacked .crease-label { visibility: hidden; }
+  /* wood blocks: every button is one, lying on the table */
+  .lw-btn { font-family: inherit; color: var(--navy); }
+  #controls .lw-btn, .door, #shelf-go, .wl-arcade { box-sizing: border-box; border: 1px solid transparent; border-image: url("./art/block-a.webp?v=20261229a") 56 fill / 18px stretch; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  #controls .lw-btn, .door, #shelf-go, .wl-arcade { filter: drop-shadow(0 5px 4px rgba(62, 88, 134, 0.5)); }
+  #controls .lw-btn:active, .door:active, #shelf-go:active, .wl-arcade:active { transform: translateY(2px) scale(0.98); }
+  #controls { position: absolute; z-index: 2; left: calc(22px * var(--u)); right: calc(22px * var(--u)); top: calc(var(--table) + var(--deep) * 0.46); transform: translateY(-50%); height: calc(86px * var(--u)); display: flex; align-items: center; gap: calc(12px * var(--u)); }
+  body.side #controls { left: var(--lane-l); right: var(--lane-r); top: calc(var(--table) + var(--deep) * 0.55); height: calc(66px * max(0.9, var(--u))); }
+  #controls .lw-btn { width: calc(102px * var(--u)); height: calc(84px * var(--u)); min-width: 64px; min-height: 56px; }
+  body.side #controls .lw-btn { height: calc(64px * var(--u)); }
+  #controls canvas { width: calc(64px * var(--u)) !important; height: calc(48px * var(--u)) !important; }
+  #next { margin-left: auto; }
+  #folds, #choices { display: none; gap: calc(12px * var(--u)); }
+  body[data-mode="crease"] #folds, body[data-mode="halfway"] #choices { display: flex; }
+  #folds .lw-btn[aria-disabled="true"] canvas { opacity: 0.32; }
+  /* HALFWAY: the choices, the middle fold, and no peg to drag */
   body[data-mode="halfway"] #strip .lw-stone { display: none; }
-  #choices .choice { min-width: 64px; min-height: 56px; padding: 0 8px; }
   #choices .choice[hidden] { display: none; }
-  #choices .choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #2b2721; }
-  #choices .choice[aria-disabled="true"]:not([aria-pressed="true"]) { opacity: 0.5; }
-  .side-pic { display: flex; }
-  .side-pic i { width: 18px; height: 18px; border: 2px solid #b9ab91; box-sizing: border-box; background: #fbf7ee; }
-  .side-pic.less i:first-child, .side-pic.more i:last-child { background: #3d5a78; }
-  .side-pic.half i:first-child { border-right: 3px solid #2b2721; }
-  .middle-fold { position: absolute; top: 100px; width: 4px; height: 54px; margin-left: -2px; background: #5e4a33; pointer-events: none; }
+  #choices .choice[aria-pressed="true"] { box-shadow: 0 0 0 3px #fffdf0, 0 0 0 6px #2756c5; border-radius: 13px; transform: translateY(2px); }
+  #choices .choice[aria-disabled="true"]:not([aria-pressed="true"]) canvas { opacity: 0.4; }
+  body[data-mode="halfway"] #controls .lw-btn { width: calc(80px * var(--u)); }
+  .middle-fold { position: absolute; top: calc(var(--foot) - 12px); width: 4px; height: calc(var(--rib-h) + 26px); margin-left: -2px; background: linear-gradient(90deg, #fffdf0 0 40%, var(--navy) 40%); pointer-events: none; z-index: 2; }
   #next[hidden] { display: inline-flex; visibility: hidden; }
-  /* the three doors, a picture each; a link that names a mode shows its one door */
-  .doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-inline: 16px; }
-  .door { min-width: 72px; min-height: 64px; padding: 0 8px; }
+  /* the first screen: the name in the window, the ribbon folding by itself, three doors on the table */
+  #first { position: fixed; inset: 0; z-index: 30; }
+  #first[hidden], #play[hidden], #shelf[hidden] { display: none; }
+  .titled #target, .titled #controls, .titled #strip, .titled .wl-count { visibility: hidden; }
+  #name { position: absolute; margin: 0; left: calc(22px * var(--u)); top: calc(66px + 10px * var(--u)); font-weight: 400; font-size: calc(136px * var(--u)); line-height: 0.84; letter-spacing: -0.01em; color: #e8452c; filter: drop-shadow(0 0 14px var(--glow)) drop-shadow(0 3px 0 rgba(255, 255, 255, 0.7)); }
+  body.side #name { left: calc(42px * var(--u)); top: calc(22px * var(--u)); font-size: calc(112px * var(--u)); }
+  .doors { position: absolute; left: calc(16px * var(--u)); right: calc(16px * var(--u)); top: calc(var(--table) + var(--deep) * 0.46); transform: translateY(-50%); display: flex; justify-content: center; gap: calc(10px * var(--u)); }
+  body.side .doors { top: calc(var(--table) + var(--deep) * 0.5); }
+  .door { flex: 1 1 0; max-width: calc(150px * var(--u)); min-width: 72px; min-height: 64px; height: calc(118px * var(--u)); flex-direction: column; gap: calc(3px * var(--u)); }
+  body.side .door { height: calc(94px * var(--u)); max-width: calc(200px * var(--u)); }
+  .door canvas { width: calc(96px * var(--u)) !important; height: calc(64.6px * var(--u)) !important; max-width: 88%; }
+  body.side .door canvas { width: calc(82px * var(--u)) !important; height: calc(55.2px * var(--u)) !important; }
+  .door .word { font-size: calc(22px * max(0.8, var(--u))); line-height: 1; }
   body[data-fixed] #start-crease, body[data-fixed] #start-halfway { display: none; }
-  /* the shelf of folded specimens, after a run */
-  #shelf { position: fixed; inset: 0; z-index: 25; background: #f3ecdc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-inline: 16px; }
-  #shelf[hidden] { display: none; }
-  .shelf-frame { max-width: 100%; padding: 8px; border: 3px solid #5e4a33; background: #8a6f4d; box-sizing: border-box; }
-  #shelf-canvas { display: block; max-width: 100%; image-rendering: pixelated; }
-  #shelf-go { min-width: 64px; min-height: 64px; font-size: var(--type-26); }
-  #first[hidden], #play[hidden] { display: none; }
-  #first { position: fixed; inset: 0; z-index: 30; background: #f3ecdc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-  /* the wordless loop: a strip folds in half and in half again, a clip goes to a fold, the strip opens flat, the clip stays */
-  .loop { position: relative; width: 260px; height: 110px; border-radius: 10px; overflow: hidden; background: #8a6f4d; }
-  .loop em { position: absolute; left: 30px; top: 52px; width: 200px; height: 22px; background: #fbf7ee; border: 2px solid #b9ab91; box-sizing: border-box; transform-origin: left center; animation: fold 6s infinite; }
-  .loop q { position: absolute; left: 127px; top: 28px; width: 8px; height: 34px; background: #3d5a78; border: 2px solid #1f2f40; box-sizing: border-box; animation: clipin 6s infinite; }
-  .loop q::before, .loop q::after { content: none; }
-  @keyframes fold { 0%, 10% { transform: scaleX(1); } 25%, 35% { transform: scaleX(0.5); } 50%, 60% { transform: scaleX(0.25); } 75%, 100% { transform: scaleX(1); } }
-  @keyframes clipin { 0%, 60% { opacity: 0; transform: translateY(-20px); } 70%, 100% { opacity: 1; transform: translateY(0); } }
-  @media (prefers-reduced-motion: reduce) { .loop em, .loop q { animation: none; } }
+  /* the sky after a run: every kite this place has earned, and the new one in front */
+  #shelf { position: fixed; inset: 0; z-index: 25; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; align-items: center; gap: 12px 18px; padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px)); background: #5fb4e6 url("./art/sky-up-a.webp?v=20261229a") no-repeat; background-size: calc(412px * var(--s) * 1.1) calc(1000px * var(--s) * 1.1); background-position: 50% calc(80vh - 836px * var(--s)); }
+  body.side #shelf { background-image: url("./art/sky-wide-a.webp?v=20261229a"); background-size: calc(1006px * var(--s)) calc(682px * var(--s)); background-position: 50% calc(76vh - 473px * var(--s)); }
+  .shelf-frame { position: absolute; inset: 0; pointer-events: none; }
+  #shelf-canvas { display: block; }
+  #shelf .wl-why { position: absolute; left: 0; right: 0; top: calc(58px + env(safe-area-inset-top, 0px)); max-width: none; opacity: 1; font-size: calc(21px * max(0.9, var(--u))); color: var(--navy); text-shadow: 0 0 6px #fffdf0, 0 0 6px #fffdf0; }
+  #shelf-go { position: relative; order: 3; width: calc(112px * max(0.8, var(--u))); height: calc(80px * max(0.8, var(--u))); min-width: 64px; min-height: 64px; }
+  #shelf .wl-arcade { position: relative; order: 2; min-height: 56px; height: calc(62px * max(0.9, var(--u))); padding: 0 22px; font-size: 19px; }
+  /* the top row, the same paper tags in every room */
+  .lw-settings-open, .wl-home { background: rgba(255, 251, 234, 0.82) !important; border: 2px solid rgba(28, 63, 115, 0.55) !important; }
+  .wl-count { font-size: 24px !important; opacity: 1 !important; left: calc(24px * var(--u)) !important; text-shadow: 0 0 6px #fffdf0, 0 0 6px #fffdf0; }
+  .wl-count.wl-big { left: 50% !important; font-size: 34px !important; }
+  .wl-ring { border-radius: 50% !important; border-color: #fffdf0 !important; }
+  .lw-settings, .wl-ask { font-family: inherit; }
+  .lw-settings .lw-btn { font-size: 20px; }
+  .lw-state { font-size: 18px !important; }
+  #reel { position: fixed; inset: 0; z-index: 70; background: #ddf1f7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; font-size: 28px; }
+  #frames { position: fixed; left: 8px; bottom: 4px; z-index: 80; margin: 0; font-size: 16px; pointer-events: none; text-shadow: 0 0 4px #fff; }
+  .lw-reduced-motion .lw-stone canvas { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { #strip .lw-stone canvas { animation: none !important; } }
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
+<div id="loft" aria-hidden="true"></div>
+<canvas id="air" aria-hidden="true"></canvas>
 <div id="first">
-  <div class="loop" aria-hidden="true"><em></em><q></q></div>
+  <h1 id="name"></h1>
   <div class="doors">
     <button id="start" class="lw-btn door" type="button"></button>
     <button id="start-crease" class="lw-btn door" type="button"></button>
@@ -96,23 +137,24 @@
   </div>
 </div>
 <main id="play">
-  <div id="target" aria-live="polite"><span class="num"></span><span class="bar"></span><span class="den"></span></div>
   <div id="scene">
+    <canvas id="ribbon" aria-hidden="true"></canvas>
     <div id="strip" tabindex="-1"></div>
   </div>
+  <div id="target" aria-live="polite"><span class="num"></span><span class="bar"></span><span class="den"></span></div>
   <div id="controls">
     <div id="choices">
-      <button id="less" class="lw-btn choice" type="button" aria-pressed="false"><span class="side-pic less" aria-hidden="true"><i></i><i></i></span></button>
-      <button id="half" class="lw-btn choice" type="button" aria-pressed="false" hidden><span class="side-pic half" aria-hidden="true"><i></i><i></i></span></button>
-      <button id="more" class="lw-btn choice" type="button" aria-pressed="false"><span class="side-pic more" aria-hidden="true"><i></i><i></i></span></button>
+      <button id="less" class="lw-btn choice" type="button" aria-pressed="false"></button>
+      <button id="half" class="lw-btn choice" type="button" aria-pressed="false" hidden></button>
+      <button id="more" class="lw-btn choice" type="button" aria-pressed="false"></button>
     </div>
     <div id="folds">
       <button id="fold-less" class="lw-btn" type="button"></button>
       <button id="fold-more" class="lw-btn" type="button"></button>
     </div>
-    <button id="next" class="lw-btn" type="button" hidden>&#10132;</button>
+    <button id="next" class="lw-btn" type="button" hidden></button>
   </div>
 </main>
-<script type="module" src="./main.js?v=20261208b"></script>
+<script type="module" src="./main.js?v=20261229a"></script>
 </body>
 </html>

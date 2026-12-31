@@ -4,13 +4,16 @@
    reader speaks. */
 export const COPY = Object.freeze({
   start: 'Start',
-  startFreehand: 'Place the clip',
-  startCrease: 'Fold the strip',
+  /* the first screen: the game's name and a short word on each door */
+  title: 'Crease',
+  doors: Object.freeze({ freehand: 'Place it', crease: 'Fold it', halfway: 'Half' }),
+  startFreehand: 'Place the peg',
+  startCrease: 'Fold the ribbon',
   startHalfway: 'Less or more than a half',
   next: 'Next',
   again: 'Play on',
-  strip: 'Paper strip',
-  clip: 'Clip',
+  strip: 'Ribbon',
+  clip: 'Peg',
   foldMore: 'Fold again',
   foldLess: 'Unfold once',
   less: 'Less than a half',
@@ -19,13 +22,14 @@ export const COPY = Object.freeze({
   over: 'over',
   /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
   of: ' of ',
-  whyShelf: 'Play on for a new strip and one more fold for the shelf.',
-  whyMore: 'Play on for a new strip.',
-  arcade: 'Back to the arcade'
+  whyShelf: 'Play on for one more kite in your sky.',
+  whyMore: 'Play on and fly another kite.',
+  arcade: 'Back to the arcade',
+  /* the sound sheet (?reel=1) */
+  reel: 'Every sound, one by one', play: 'Play'
 });
 
-/* one palette for the strip; nothing here means right or wrong (the reveal contract, rule 6) */
+/* one palette for the page's words and panels; nothing here means right or wrong (the reveal contract, rule 6) */
 export const PALETTE = Object.freeze({
-  paper: '#f3ecdc', ink: '#2b2721', inkSoft: '#6a6154', board: '#8a6f4d', boardDark: '#5e4a33', strip: '#fbf7ee',
-  stripEdge: '#b9ab91', crease: '#8f826c', clip: '#3d5a78', truth: '#b0572f', hatch: 'rgba(43, 39, 33, 0.16)'
+  paper: '#fbf6ea', ink: '#17375e', truth: '#1c3f73'
 });
