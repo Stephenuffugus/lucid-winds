@@ -36,6 +36,10 @@ export const COPY = Object.freeze({
   simonGo: 'Begin',
   again: 'Again',
   home: 'Back to the clearing',
+  /* the two switches in the address for the studio's own ear and phone (docs/DECISIONS.md) */
+  reel: 'Every sound',
+  reelNames: Object.freeze({ step: 'A step on frost', snap: 'A dry twig', breath: 'It settles', air: 'The wood' }),
+  frameTime: ' ms a frame, longest ',
   living: 'The creatures who settled in your clearing',
   /* the wordless nine (3 Dec): the count, the finish's reason to come back and the way back to the arcade */
   of: ' of ',
@@ -43,5 +47,5 @@ export const COPY = Object.freeze({
   arcade: 'Back to the arcade'
 });
 
-/* CORE's colour tokens for HUSH's page: the dawn paper, the ink, the low sun */
-export const PALETTE_TOKENS = Object.freeze({ paper: '#f3e3c6', ink: '#2b2a26', accent: '#f6c979' });
+/* CORE's colour tokens for HUSH's page: birch white, the dark of its bark, the low sun */
+export const PALETTE_TOKENS = Object.freeze({ paper: '#f4f0ea', ink: '#43384a', accent: '#ffe3b8' });

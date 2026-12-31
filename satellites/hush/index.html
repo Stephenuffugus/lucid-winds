@@ -3,70 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e3d3dc">
 <title>Hush</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../math/core/core.css?v=20261208b">
-<link rel="manifest" href="./manifest.webmanifest?v=20261208b">
+<link rel="stylesheet" href="../math/core/core.css?v=20261229a">
+<link rel="stylesheet" href="./look.css?v=20261229a">
+<link rel="manifest" href="./manifest.webmanifest?v=20261229a">
 <style>
-  body { background: #f3e3c6; color: #2b2a26; overflow-x: hidden; }
-  main { max-width: 520px; margin: 0 auto; padding: 64px 12px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  /* the clearing: four by three, never wider than the screen or 480 px */
-  /* ⛔ the shots showed the clearing's dawn sky in exactly the page's colour, so the board had no edge and the sky read as page,
-     not as sky: the clearing carries a mist coloured edge of its own */
-  #clearing { display: block; width: min(100%, 480px); aspect-ratio: 4 / 3; border: 2px solid #9bb08a; border-radius: 6px; box-sizing: border-box; image-rendering: pixelated; background: #f3e3c6; }
-  /* the stone: the whole lower band is the step target (3.14), far over 56 px */
-  #stone.lw-btn { width: min(100%, 480px); min-height: 104px; display: flex; align-items: center; justify-content: center; background: #86a45f; border: 3px solid #5f7d4a; touch-action: manipulation; }
-  #stone canvas { display: block; image-rendering: pixelated; pointer-events: none; }
-  #controls { width: min(100%, 480px); display: flex; justify-content: flex-end; min-height: 56px; }
-  #next { min-width: 64px; min-height: 56px; }
+  /* one wood, the whole screen; the lower third is the ground a foot comes down on (3.14) */
+  #play { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; }
+  #air { pointer-events: none; }
+  #stone.lw-btn { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34%; border: 0; border-radius: 0; background: none; touch-action: manipulation; }
+  #stone.lw-btn:focus-visible { outline-offset: -8px; }
+  #next.lw-btn { position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 3; }
   #next[hidden] { display: inline-flex; visibility: hidden; }
-  #first[hidden], #play[hidden] { display: none; }
-  #first { position: fixed; inset: 0; z-index: 30; background: #f3e3c6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-  /* the wordless loop: the deer grazes, a finger presses, it comes nearer; its head comes up, the finger waits */
-  .loop { position: relative; width: 220px; height: 120px; border-radius: 8px; background: #f3e3c6; border: 3px solid #9bb08a; overflow: hidden; }
-  .loop i { position: absolute; left: 96px; bottom: 16px; width: 24px; height: 16px; background: #8a5c36; animation: near 4s infinite; }
-  .loop b { position: absolute; left: 86px; bottom: 30px; width: 10px; height: 10px; background: #8a5c36; animation: head 4s infinite; }
-  .loop u { position: absolute; left: 100px; bottom: -12px; width: 20px; height: 20px; background: #7d8084; border-radius: 4px; animation: press 4s infinite; }
-  @keyframes near { 0%, 20% { transform: scale(0.7); } 40%, 100% { transform: scale(1); } }
-  @keyframes head { 0%, 50% { transform: translateY(12px); background: #8a5c36; } 60%, 90% { transform: translateY(-8px); background: #f0cf86; } 100% { transform: translateY(12px); } }
-  @keyframes press { 0%, 10% { transform: translateY(0); } 15%, 25% { transform: translateY(-10px); } 30%, 100% { transform: translateY(0); } }
-  @media (prefers-reduced-motion: reduce) { .loop i, .loop b, .loop u { animation: none; } }
-  .doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-inline: 16px; }
-  .door.lw-btn { min-width: 72px; min-height: 72px; padding: 8px; background: #e7dcc6; border: 2px solid #9bb08a; }
-  .door canvas { display: block; image-rendering: pixelated; }
-  /* the picture fork (3.4): two pictures, no words, no ages */
-  .fork { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding-inline: 16px; }
-  .fork .lw-btn { min-width: 112px; min-height: 112px; padding: 10px; background: #e7dcc6; border: 2px solid #9bb08a; }
-  .fork canvas { display: block; image-rendering: pixelated; }
-  .fork[hidden], .doors[hidden] { display: none; }
-  @media (max-height: 600px) { main { padding-top: 56px; gap: 8px; } #clearing { width: min(100%, 300px); } #stone.lw-btn { min-height: 72px; } }
-  /* the living clearing, after a settle (3.10) */
-  #living { position: fixed; inset: 0; z-index: 25; background: #f3e3c6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-inline: 16px; }
+  /* the mitten of the first trials: treads while the creature grazes, stops by itself at the first look up */
+  #mitten { position: absolute; left: 50%; bottom: -34px; width: 118px; margin-left: 26px; z-index: 2; pointer-events: none; opacity: 0; transform: translateY(150px) rotate(-9deg); filter: drop-shadow(0 8px 8px rgba(74, 56, 88, .45)); transition: transform .5s cubic-bezier(.3, .9, .4, 1), opacity .3s; }
+  #mitten.rests, #mitten.waits { opacity: 1; transform: translateY(18px) rotate(-9deg); }
+  #mitten.treads { opacity: 1; transform: translateY(18px) rotate(-9deg); animation: tread .62s .12s cubic-bezier(.4, 0, .4, 1) both; }
+  #mitten.waits { transition: none; animation: none; }
+  @keyframes tread { 0% { transform: translateY(18px) rotate(-9deg); } 45% { transform: translateY(-34px) rotate(-3deg); } 68%, 78% { transform: translateY(8px) rotate(-9deg) scale(.95); } 100% { transform: translateY(18px) rotate(-9deg); } }
+  :root.lw-reduced-motion #mitten { transition: none; animation: none; }
+  @media (prefers-reduced-motion: reduce) { #mitten { transition: none; animation: none; } }
+  /* the first screen: the wood, its name, the signs */
+  #first { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #e3d3dc; transition: opacity .42s, visibility 0s; }
+  #first[hidden] { display: block; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .42s, visibility 0s .42s; }
+  :root.lw-reduced-motion #first { transition: none; }
+  @media (prefers-reduced-motion: reduce) { #first { transition: none; } }
+  #name { position: absolute; left: 0; right: 0; top: 9%; margin: 0; text-align: center; font-weight: 400; font-size: clamp(5.2rem, 32vw, 9rem); line-height: 1; color: #43384a; text-shadow: 0 0 18px #ffe9cd, 0 0 40px #ffe9cd, 0 2px 0 #fff4e2; pointer-events: none; }
+  #doors { position: absolute; left: 0; right: 0; bottom: calc(5% + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  #doors[hidden], #fork[hidden] { display: none; }
+  #start.lw-btn { width: min(300px, 84vw); min-height: 88px; font-size: clamp(2rem, 9vw, 2.6rem); }
+  #start-simon.lw-btn { width: min(224px, 70vw); min-height: 64px; font-size: 1.6rem; }
+  /* the two paths are the hare and the heron themselves, standing in the frost */
+  #fork { position: absolute; inset: 0; pointer-events: none; }
+  #fork .lw-btn { pointer-events: auto; position: absolute; border: 0; border-radius: 24px; background: none; padding: 0; min-width: 112px; min-height: 112px; display: flex; align-items: flex-end; justify-content: center; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #name { top: 7%; right: 50%; font-size: clamp(5rem, 34vh, 9rem); }
+    #doors { right: 50%; bottom: 7%; gap: 10px; }
+    #start.lw-btn { min-height: 72px; width: 260px; font-size: 2rem; }
+    #start-simon.lw-btn { min-height: 56px; width: 200px; font-size: 1.4rem; }
+    #first.paths #name { right: 0; left: 0; top: 3%; font-size: 26vh; }
+    #mitten { width: 92px; }
+  }
+  /* those who stayed: the same wood at sunrise, the whole screen */
+  #living { position: fixed; inset: 0; z-index: 25; background: #e3d3dc; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; animation: dawn .9s; }
+  @keyframes dawn { from { opacity: 0; } }
+  :root.lw-reduced-motion #living { animation: none; }
+  @media (prefers-reduced-motion: reduce) { #living { animation: none; } }
   #living[hidden] { display: none; }
-  .living-frame { max-width: 100%; padding: 6px; border: 3px solid #5f7d4a; background: #9bb08a; box-sizing: border-box; }
-  #living-canvas { display: block; max-width: 100%; image-rendering: pixelated; }
-  #living-go { min-width: 64px; min-height: 64px; font-size: var(--type-26); }
+  #living-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1; }
+  #living .wl-why { position: absolute; left: 50%; top: 82px; transform: translateX(-50%); width: min(92vw, 30ch); opacity: 1; font-size: 1.35rem; line-height: 1.2; color: #43384a; text-shadow: 0 0 10px #ffedd6, 0 0 22px #ffedd6; }
+  #living .wl-arcade { order: 3; min-height: 56px; font-size: 1.2rem; padding: 0 26px; }
+  @media (orientation: landscape) and (max-height: 600px) { #living { flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: 16px; } #living-go.lw-btn { order: 4; } #living .wl-arcade { position: absolute; left: 14px; top: 14px; font-size: 1.05rem; min-height: 48px; } }
 </style>
 </head>
 <body>
+<div id="pictures" hidden>
+<img id="art-deer-chew" src="./art/deer-chew.webp?v=20261229a" alt="">
+<img id="art-deer-ear" src="./art/deer-ear.webp?v=20261229a" alt="">
+<img id="art-deer-graze" src="./art/deer-graze.webp?v=20261229a" alt="">
+<img id="art-deer-half" src="./art/deer-half.webp?v=20261229a" alt="">
+<img id="art-deer-leg" src="./art/deer-leg.webp?v=20261229a" alt="">
+<img id="art-deer-lie" src="./art/deer-lie.webp?v=20261229a" alt="">
+<img id="art-deer-lieup" src="./art/deer-lieup.webp?v=20261229a" alt="">
+<img id="art-deer-tail" src="./art/deer-tail.webp?v=20261229a" alt="">
+<img id="art-deer-up" src="./art/deer-up.webp?v=20261229a" alt="">
+<img id="art-fern" src="./art/fern.webp?v=20261229a" alt="">
+<img id="art-fox-chew" src="./art/fox-chew.webp?v=20261229a" alt="">
+<img id="art-fox-ear" src="./art/fox-ear.webp?v=20261229a" alt="">
+<img id="art-fox-graze" src="./art/fox-graze.webp?v=20261229a" alt="">
+<img id="art-fox-half" src="./art/fox-half.webp?v=20261229a" alt="">
+<img id="art-fox-leg" src="./art/fox-leg.webp?v=20261229a" alt="">
+<img id="art-fox-lie" src="./art/fox-lie.webp?v=20261229a" alt="">
+<img id="art-fox-lieup" src="./art/fox-lieup.webp?v=20261229a" alt="">
+<img id="art-fox-tail" src="./art/fox-tail.webp?v=20261229a" alt="">
+<img id="art-fox-up" src="./art/fox-up.webp?v=20261229a" alt="">
+<img id="art-g-far" src="./art/g-far.webp?v=20261229a" alt="">
+<img id="art-g-mid" src="./art/g-mid.webp?v=20261229a" alt="">
+<img id="art-g-mid2" src="./art/g-mid2.webp?v=20261229a" alt="">
+<img id="art-g-near" src="./art/g-near.webp?v=20261229a" alt="">
+<img id="art-g-tall" src="./art/g-tall.webp?v=20261229a" alt="">
+<img id="art-ground" src="./art/ground.webp?v=20261229a" alt="">
+<img id="art-hare-chew" src="./art/hare-chew.webp?v=20261229a" alt="">
+<img id="art-hare-ear" src="./art/hare-ear.webp?v=20261229a" alt="">
+<img id="art-hare-graze" src="./art/hare-graze.webp?v=20261229a" alt="">
+<img id="art-hare-half" src="./art/hare-half.webp?v=20261229a" alt="">
+<img id="art-hare-leg" src="./art/hare-leg.webp?v=20261229a" alt="">
+<img id="art-hare-lie" src="./art/hare-lie.webp?v=20261229a" alt="">
+<img id="art-hare-lieup" src="./art/hare-lieup.webp?v=20261229a" alt="">
+<img id="art-hare-tail" src="./art/hare-tail.webp?v=20261229a" alt="">
+<img id="art-hare-up" src="./art/hare-up.webp?v=20261229a" alt="">
+<img id="art-heron" src="./art/heron.webp?v=20261229a" alt="">
+<img id="art-t0" src="./art/t0.webp?v=20261229a" alt="">
+<img id="art-t1" src="./art/t1.webp?v=20261229a" alt="">
+<img id="art-t2" src="./art/t2.webp?v=20261229a" alt="">
+<img id="art-t3" src="./art/t3.webp?v=20261229a" alt="">
+<img id="art-t4" src="./art/t4.webp?v=20261229a" alt="">
+<img id="art-t5" src="./art/t5.webp?v=20261229a" alt="">
+</div>
 <div id="first">
-  <div class="loop" aria-hidden="true"><i></i><b></b><u></u></div>
-  <div id="fork" class="fork" hidden>
+  <canvas id="first-wood" class="wood" aria-hidden="true"></canvas>
+  <h1 id="name"></h1>
+  <div id="fork" hidden>
     <button id="fork-quick" class="lw-btn" type="button"></button>
     <button id="fork-careful" class="lw-btn" type="button"></button>
   </div>
-  <div id="doors" class="doors">
-    <button id="start" class="lw-btn door" type="button"></button>
-    <button id="start-simon" class="lw-btn door" type="button"></button>
+  <div id="doors">
+    <button id="start" class="lw-btn sign" type="button"></button>
+    <button id="start-simon" class="lw-btn sign" type="button"></button>
   </div>
 </div>
 <main id="play">
-  <canvas id="clearing"></canvas>
+  <canvas id="clearing" class="wood"></canvas>
+  <canvas id="air" class="wood" aria-hidden="true"></canvas>
   <button id="stone" class="lw-btn" type="button"></button>
+  <img id="mitten" src="./art/mitten.webp?v=20261229a" alt="" aria-hidden="true">
   <div id="controls">
-    <button id="next" class="lw-btn" type="button" hidden>&#10132;</button>
+    <button id="next" class="lw-btn slice" type="button" hidden></button>
   </div>
 </main>
-<script type="module" src="./main.js?v=20261208b"></script>
+<script type="module" src="./main.js?v=20261229a"></script>
 </body>
 </html>

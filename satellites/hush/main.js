@@ -1,24 +1,30 @@
-/* HUSH, the page (plans/hush/HANDOFF-HUSH.md P1 and P2): the fork, STEP, the approach and the settle, and the door to SIMON.
+/* HUSH, the page (plans/hush/HANDOFF-HUSH.md P1 and P2; docs/DECISIONS.md, the lit wood and the held breath): the two paths, STEP,
+ * the approach and the settle, and the door to SIMON.
  *
- * The rules are engine.js's; this file draws them and takes a child's hands. A trial: the creature half hidden in the grass for
- * the gap; a pose (grazing, or its head raised) shown for the duration CORE's schedule times on animation frames (S1); on the
- * hide frame the grass settles back over it (S3). A step is a press on the stone or Space, timed from the pose's paint (S2),
- * counted from paint to hide and 150 ms after; a step in the gap is ignored. A hit or Careful's freeze brings the creature a
- * step nearer (a soft step); a false alarm is one step back and a dry snap, nothing else (H4); a miss is nothing at all (H9).
- * At eighteen steps the creature lifts its head, looks out, holds two seconds and settles.
+ * The rules are engine.js's; render.js draws the wood; this file takes a child's feet. A trial: the creature half hidden in tall
+ * frosted grass for the gap; a pose (grazing, or its head raised) shown for the duration CORE's schedule times on animation frames
+ * (S1); on the hide frame the grass stands before it again (S3). A step is a press anywhere on the ground near the child, or Space,
+ * timed from the pose's paint (S2), counted from paint to hide and 150 ms after; a step in the gap is ignored. A counted step is
+ * answered under the thumb on the press itself. A hit or Careful's freeze brings the child one step nearer (a soft step); a false
+ * alarm is one step back and a dry snap, nothing else (H4); a miss is nothing at all (H9). At eighteen steps the creature lifts its
+ * head, looks out, holds two seconds, lies down and stays.
  *
- * The fork (3.4): a teacher's link that names one wins; otherwise the child's first choice between two pictures, kept, and
- * switchable in settings. The three staircases read the last twenty runs kept on this device (3.3), and the steps a run ends on
- * carry to the next (3.5).
+ * The walk itself is in the gap, never in a pose, and the wood is drawn ahead in small slices only while nothing is timed.
+ *
+ * The fork (3.4): a teacher's link that names one wins; otherwise the child's first choice between the hare and the heron, kept,
+ * and switchable in settings. The three staircases read the last twenty runs kept on this device (3.3), and the steps a run ends
+ * on carry to the next (3.5).
  */
-import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, schedule, parseConfig } from '../math/core/core.js?v=20261208b';
-import { dealRun, scoreTrial, stepsDelta, approach, tierOf, settled, adaptAxes, GRACE_MS, SETTLE } from './engine.js?v=20261208b';
-import { mountTally, showHand } from './tally.js?v=20261208b';
-import { COPY, PALETTE_TOKENS } from './content.js?v=20261208b';
-import { HUSH_SCHEMA } from './config.js?v=20261208b';
-import { SPECIES } from './sprites.js?v=20261208b';
-import { buildCreatures, creaturesBuilt, fitClearing, drawClearing, drawCreature, stonePicture, doorPicture, spritePicture } from './render.js?v=20261208b';
-import { mountLiving } from './clearing.js?v=20261208b';
+import { settings, tokens, audio, store, SETTINGS_DEFAULTS, rng, schedule, parseConfig } from '../math/core/core.js?v=20261229a';
+import { dealRun, scoreTrial, stepsDelta, approach, tierOf, settled, adaptAxes, GRACE_MS, SETTLE } from './engine.js?v=20261229a';
+import { mountTally } from './tally.js?v=20261229a';
+import { COPY, PALETTE_TOKENS } from './content.js?v=20261229a';
+import { HUSH_SCHEMA } from './config.js?v=20261229a';
+import { SPECIES } from './art.js?v=20261229a';
+import { artReady, buildCreatures, creaturesBuilt, createWood, createGlade } from './render.js?v=20261229a';
+import { mountLiving } from './clearing.js?v=20261229a';
+import { VOICES, freshGround, woodAir } from './sounds.js?v=20261229a';
+import { mountStudio } from './studio.js?v=20261229a';
 
 const KEEP_RUNS = 20;
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { runs: [], steps: 0, forked: false, settles: 0 }, settings: Object.assign({ quick: false }, SETTINGS_DEFAULTS) }) };
@@ -27,52 +33,11 @@ const CONFIG = parseConfig(location.search, HUSH_SCHEMA);
 const SEED = CONFIG.seed;
 const RUN = Number(CONFIG.count);
 const LINK_FORK = CONFIG.fork === 'quick' || CONFIG.fork === 'careful' ? CONFIG.fork : null;
-const SETTLE_HOLD = 2000, AFTER_SETTLE = 600;
+const SETTLE_HOLD = 2000, AFTER_SETTLE = 2600, WALK_MS = 560;
+/* a twig for an arrow, the same on every sign */
+const ARROW = '<svg class="twig" viewBox="0 0 64 48" aria-hidden="true"><path d="M7 26C18 22 30 27 52 23M52 23C46 20 40 13 37 8M52 23C46 27 42 33 38 41M20 24C17 19 15 17 11 15M29 25C27 30 25 33 21 36"/></svg>';
 
-audio.define({
-  /* a soft step on the grass */
-  step: {
-    build(ac, out, t) {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(190, t);
-      o.frequency.exponentialRampToValueAtTime(110, t + 0.12);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.09, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g); g.connect(out);
-      o.start(t); o.stop(t + 0.18);
-    }
-  },
-  /* a dry leaf snap on a false alarm: short, soft, not an alarm (H4) */
-  snap: {
-    /* ⛔ the noise was Math.random: two renders of the same sound differed, and the ear gate caught it on the master law
-       (the rms halved exactly, the peak did not). CORE hands every voice a seeded rand; both noises use it now. */
-    build(ac, out, t, rand) {
-      const len = Math.floor(ac.sampleRate * 0.05), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (rand() * 2 - 1) * (1 - i / len);
-      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      s.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t);
-      g.gain.setValueAtTime(0.12, t);
-      s.connect(f); f.connect(g); g.connect(out);
-      s.start(t); s.stop(t + 0.06);
-    }
-  },
-  /* the settle's breath */
-  breath: {
-    build(ac, out, t, rand) {
-      const len = Math.floor(ac.sampleRate * 1.2), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = rand() * 2 - 1;
-      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      s.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(600, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.05, t + 0.5);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-      s.connect(f); f.connect(g); g.connect(out);
-      s.start(t); s.stop(t + 1.2);
-    }
-  }
-});
+audio.define(VOICES);
 /* ⛔ YONDER's scar: a sound from inside a frame must never end the trial */
 function sound(name) {
   try { audio.play(name); } catch (e) { /* no sound on this device; the trial goes on */ }
@@ -84,21 +49,22 @@ audio.setMuted(panel.get().muted);
 
 const el = id => document.getElementById(id);
 const canvas = el('clearing'), stone = el('stone'), nextBtn = el('next');
+const reduced = () => document.documentElement.classList.contains('lw-reduced-motion')
+  || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 canvas.setAttribute('role', 'img');
 canvas.setAttribute('aria-label', COPY.clearing);
 stone.setAttribute('aria-label', COPY.step);
-stone.append(stonePicture());
 nextBtn.setAttribute('aria-label', COPY.go);
-el('start').setAttribute('aria-label', COPY.startStep);
-el('start').append(doorPicture());
+nextBtn.innerHTML = ARROW;
+el('name').textContent = COPY.title;
+el('start').textContent = COPY.startStep;
 el('start-simon').setAttribute('aria-label', COPY.startSimon);
-el('start-simon').append(spritePicture('figure', 48));
+el('start-simon').textContent = COPY.simon;
 el('fork-quick').setAttribute('aria-label', COPY.forkQuick);
-el('fork-quick').append(spritePicture('hare', 88));
 el('fork-careful').setAttribute('aria-label', COPY.forkCareful);
-el('fork-careful').append(spritePicture('heron', 88));
-/* every tier and pose drawn before anything can start (the decode stall law) */
-buildCreatures();
+/* every picture in hand and every pose put together before anything can start (the decode stall law) */
+await artReady();
+for (const s of SPECIES) buildCreatures(s);
 
 /* the fork: the link's, or the child's kept choice */
 const saved = () => store.load('hush', SCHEMA);
@@ -111,6 +77,7 @@ function chooseFork(quick) {
   store.update('hush', SCHEMA, rec => { rec.settings.quick = quick; rec.adapt = Object.assign(adaptOf(rec), { forked: true }); });
   el('fork').hidden = true;
   el('doors').hidden = false;
+  drawFirst();
   if (byKey) el('start').focus();
 }
 
@@ -126,33 +93,86 @@ let steps = kept.steps, settles = kept.settles || 0, phase = 'idle', run = [], r
 /* one species an approach, in turn after each settle (docs/DECISIONS.md) */
 const species = () => SPECIES[settles % SPECIES.length];
 
-const reduced = () => document.documentElement.classList.contains('lw-reduced-motion')
-  || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* the living clearing (3.10), over the round that follows a settle; go returns to it */
-const living = mountLiving({ host: document.body, copy: { again: COPY.go }, store, gameId: 'hush', schema: SCHEMA, reduced,
-  onGo: () => { tally.clear(el('living')); tally.reset(SETTLE); el('play').inert = false; if (byKey) nextBtn.focus(); } });
+const living = mountLiving({ host: document.body, copy: { again: COPY.go }, arrow: ARROW, store, gameId: 'hush', schema: SCHEMA, reduced,
+  onGo: () => { tally.clear(el('living')); tally.reset(SETTLE); el('play').inert = false; wood.stand(wood.reachOf(0)); if (byKey) nextBtn.focus(); } });
 /* the wordless nine (3 Dec): the count is the approach, steps of eighteen to the settle; the game already keeps the steps, so an
    old save opens with its own count */
 const tally = mountTally({ gameId: 'hush', store, copy: { of: COPY.of, arcade: COPY.arcade }, total: SETTLE, scope: 'approach' });
 tally.set(steps);
-let hand = null;
 
-function paint(pose, hidden) {
-  const { ctx, W, H } = fitClearing(canvas);
-  drawClearing(ctx, W, H);
-  drawCreature(ctx, W, H, tierOf(steps), pose, hidden, species());
+/* the wood that is walked in, and the one on the first screen */
+const wood = createWood({ canvas, air: el('air'), reduced });
+const glade = createGlade({ canvas: el('first-wood'), reduced });
+const studio = mountStudio({ copy: COPY, unmute: () => audio.setMuted(false), play: name => (name === 'air' ? air.one() : sound(name)) });
+const air = woodAir(audio);
+let gapEnd = 0, turned = false, left = false;
+/* where the child stands after so many steps, and the places it may stand next */
+const planAt = n => wood.plan([n, Math.min(SETTLE, n + 1), Math.max(0, n - 1)].map(wood.reachOf));
+function drawFirst() {
+  const tall = innerHeight >= innerWidth, paths = !el('fork').hidden;
+  el('first').classList.toggle('paths', paths);
+  if (paths) {
+    glade.build(20261229, [{ species: 'hare', pose: 'up', u: tall ? -0.42 : -0.36, d: tall ? 2.5 : 2.2 }, { species: 'heron', pose: 'heron', u: tall ? 0.5 : 0.4, d: tall ? 2.7 : 2.4, fit: 2.1 }], 0, { cam: 1.1, scale: 1 });
+    for (const [id, b] of [['fork-quick', glade.boxes().find(q => q.species === 'hare')], ['fork-careful', glade.boxes().find(q => q.species === 'heron')]]) {
+      const s = el(id).style, w = Math.max(140, Math.min(Math.max(b.w, 180), innerWidth / 2 - 16)), x = Math.max(8, Math.min(innerWidth - w - 8, b.x + b.w / 2 - w / 2)), h = Math.min(b.h + 76, innerHeight - b.y - 12);
+      s.left = x + 'px'; s.width = w + 'px'; s.top = b.y + 'px'; s.height = h + 'px';
+    }
+  } else glade.build(20261229 + settles * 31, [{ species: species(), pose: 'graze', u: tall ? 0.1 : 0.3, d: tall ? 2.75 : 2.5 }], 0, { cam: 1.12, scale: 1 });
 }
+function paint(pose, hidden) { wood.paint(pose, hidden, performance.now()); }
+wood.fit();
+wood.meet(species(), settles);
+wood.stand(wood.reachOf(steps));
+planAt(steps);
+paint('graze', true);
+drawFirst();
+window.addEventListener('resize', () => { turned = true; });
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { turned = true; });
+/* the wood's one loop. The drawing ahead, the walk and a turned phone all wait while a pose is up */
+requestAnimationFrame(function life(now) {
+  requestAnimationFrame(life);
+  studio.tick(now);
+  air.tick(now);
+  const timed = phase === 'pose' || phase === 'grace';
+  if (turned && !timed) { turned = false; if (wood.fit()) { wood.stand(phase === 'settled' ? wood.reach || wood.reachOf(steps) : wood.reachOf(steps)); planAt(steps); } if (!el('first').hidden) drawFirst(); }
+  if (!el('first').hidden) { glade.frame(now); wood.pump(3); return; }
+  if (living.shown()) { wood.pump(3); return; }
+  if (!timed) {
+    const to = wood.reachOf(steps), room = phase === 'gap' ? gapEnd - now - 40 : WALK_MS;
+    if (phase !== 'settled' && phase !== 'idle' && !wood.walking && wood.reach !== to && room > 260) wood.go(to, now, Math.min(WALK_MS, room));
+    if (!wood.walking) wood.pump(phase === 'gap' && gapEnd - now < 20 ? 0.5 : 6);
+  }
+  wood.life(now);
+});
+
+/* the first trials teach by themselves: a mitten at the picture's lower edge treads while the creature grazes, and at the first
+   look up it stops, that once, and is gone. It moves only after a pose is painted, so it never tells one */
+const mitten = el('mitten');
+let lesson = false;
+function teach(pose) {
+  if (!lesson) return;
+  if (pose === 'graze') mitten.className = 'treads'; else mitten.className = 'waits';
+}
+function teachEnd(pose) { if (!lesson) return; if (pose === 'graze') { mitten.className = 'rests'; return; } lesson = false; mitten.className = 'gone'; }
 
 /* a step from the stone or Space: only the first inside a live trial's window counts; any other is ignored */
-function step(at) {
+function step(at, x, y) {
   if (!live || live.stepAt !== null) return;
   if (live.paintedAt === null || at < live.paintedAt) return;
   if (live.hiddenAt !== null && at > live.hiddenAt + GRACE_MS) return;
   live.stepAt = at;
+  /* the foot is heard and seen on the press itself; the step or the snap is the trial's own one sound */
+  left = !left;
+  wood.tread(x === undefined ? innerWidth * (left ? 0.44 : 0.56) : x, y === undefined ? innerHeight * 0.86 : y, left, at);
+  voiced = true;
+  sound(live.type === 'go' ? 'step' : 'snap');
 }
 
 /* one trial, one sound: a soft step when the creature came nearer, a dry snap on a false alarm, nothing on a miss (H4, H9) */
+let voiced = false;
 function voice(outcome, before) {
+  if (voiced) { voiced = false; return; }
   if (steps > before) sound('step');
   else if (outcome === 'falseAlarm') sound('snap');
 }
@@ -166,6 +186,7 @@ async function playRun() {
   for (trialIndex = 0; trialIndex < run.length; trialIndex++) {
     const t = run[trialIndex], pose = t.type === 'go' ? 'graze' : noGoPose(axes.cueSimilarity);
     phase = 'gap';
+    gapEnd = performance.now() + t.gapMs;
     paint('graze', true);
     await waitMs(t.gapMs);
     live = { run: runIndex, i: trialIndex, type: t.type, pose, fork: F, durationMs: axes.durationMs, gapMs: t.gapMs, paintedAt: null, hiddenAt: null, stepAt: null, tier: tierOf(steps) };
@@ -173,7 +194,7 @@ async function playRun() {
     const res = await schedule.flash({
       durationMs: axes.durationMs,
       onShow: () => paint(pose, false),
-      onPainted: at => { live.paintedAt = at; },
+      onPainted: at => { live.paintedAt = at; teach(pose); },
       onHide: () => paint('graze', true),
       onMasked: () => { phase = 'grace'; }
     });
@@ -183,6 +204,8 @@ async function playRun() {
     const before = steps;
     steps = approach(steps, stepsDelta(s.outcome, F));
     tally.set(steps);
+    planAt(steps);
+    teachEnd(pose);
     voice(s.outcome, before);
     const record = Object.assign({}, live, { outcome: s.outcome, rtMs: s.rtMs, stepsAfter: steps, shownMs: res.hiddenAt - res.shownAt, requestedAt: res.requestedAt });
     trials.push(record);
@@ -203,6 +226,9 @@ async function playRun() {
     settles++;
     store.update('hush', SCHEMA, rec => { rec.adapt = Object.assign(adaptOf(rec), { settles }); });
     living.earn(byKey);
+    /* the next wood and its creature are made ready behind this one */
+    wood.meet(species(), settles);
+    wood.plan([wood.reachOf(0), wood.reachOf(1)]);
     el('play').inert = true;
     tally.finish(el('living'), { why: COPY.whyNext, before: el('living-go') });
     return;
@@ -210,13 +236,14 @@ async function playRun() {
   if (byKey) nextBtn.focus();
 }
 
-/* the settle (section 6): the head lifts, the creature looks out and holds two seconds, then settles and stays */
+/* the settle (section 6): the head lifts, the creature looks out and holds two seconds, then lies down and stays */
 async function settle() {
   phase = 'settle';
   paint('up', false);
   sound('breath');
   await waitMs(SETTLE_HOLD);
-  paint('graze', false);
+  /* its legs fold and it lies down in the frost */
+  wood.lieDown(performance.now(), 1100);
   await waitMs(AFTER_SETTLE);
   phase = 'settled';
 }
@@ -229,9 +256,8 @@ function next() {
 
 function begin() {
   el('first').hidden = true;
+  lesson = tally.fresh && !runs.length;
   playRun();
-  /* the first trial teaches its one move to a hand that never played here: a press on the stone while the creature grazes */
-  if (tally.fresh && !runs.length && !hand) hand = showHand({ at: stone });
 }
 
 window.addEventListener('keydown', e => {
@@ -240,7 +266,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && el('first').hidden && !living.shown() && document.activeElement !== nextBtn) { e.preventDefault(); step(performance.now()); }
 }, true);
 window.addEventListener('pointerdown', () => { byKey = false; }, true);
-stone.addEventListener('pointerdown', e => { e.preventDefault(); step(performance.now()); });
+stone.addEventListener('pointerdown', e => { e.preventDefault(); step(performance.now(), e.clientX, e.clientY); });
 nextBtn.addEventListener('click', next);
 el('start').addEventListener('click', begin);
 el('start-simon').addEventListener('click', () => { location.href = './simon/index.html' + location.search; });
@@ -259,6 +285,8 @@ window.HUSH = {
   living: { shown: () => living.shown(), spots: () => living.spots(), held: () => living.held(), frame: () => living.frame() },
   runLength: () => RUN,
   creaturesBuilt,
+  /* the last walk is over and the child stands where the steps say */
+  stands: () => !wood.walking && wood.reach === wood.reachOf(steps),
   trials: () => trials.map(t => Object.assign({}, t)),
   run: () => run.map(t => Object.assign({}, t)),
   runs: () => runs.map(x => x.slice()),
@@ -270,6 +298,7 @@ window.HUSH = {
     clear: () => { audio.log.length = 0; },
     /* the loudest a child can make: a step or a snap every 1100 ms, the shortest trial a run allows, and a breath */
     renderLoud: (seconds, master) => {
+      freshGround();
       const pattern = [[0, 'breath']];
       for (let t = 0.2, k = 0; t < seconds; t += 1.1, k++) pattern.push([t, k % 4 === 3 ? 'snap' : 'step']);
       return audio.renderLoud(pattern, seconds, master);
@@ -280,4 +309,4 @@ window.HUSH = {
   poseOnce: durationMs => schedule.flash({ durationMs, onShow: () => paint('up', false), onHide: () => paint('graze', true), onMasked: () => {} })
 };
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261208b').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261229a').catch(() => {});

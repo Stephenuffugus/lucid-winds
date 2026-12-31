@@ -3,32 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e3d3dc">
 <title>Hush says</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../../math/core/core.css?v=20261208b">
+<link rel="stylesheet" href="../../math/core/core.css?v=20261229a">
+<link rel="stylesheet" href="../look.css?v=20261229a">
 <style>
-  body { background: #f3e3c6; color: #2b2a26; overflow-x: hidden; }
-  main { max-width: 720px; margin: 0 auto; padding: 72px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
-  /* one command, as large as the room needs to read it */
-  #say { font-size: var(--type-26); min-height: 1.4em; color: #5f7d4a; }
-  #command { font-size: clamp(2.2rem, 11vw, 5rem); line-height: 1.1; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
-  #how { font-size: var(--type-20); }
+  main { position: fixed; inset: 0; z-index: 1; box-sizing: border-box; padding: 68px 4vw calc(4vh + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
+  #wood { position: fixed; }
+  /* one command, as large as the screen can hold: read from the back of a class */
+  #words { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; color: #43384a; text-shadow: 0 0 .12em #fff1dd, 0 0 .3em #fff1dd, 0 0 .6em #ffe9cd; }
+  #say { margin: 0; font-size: clamp(2.6rem, min(13vw, 17vh), 7rem); line-height: 1.05; min-height: 1.05em; color: #7a3f8c; }
+  #command { font-size: clamp(3.4rem, min(17vw, 26vh), 13rem); line-height: .98; min-height: 1.96em; display: flex; align-items: center; justify-content: center; text-wrap: balance; }
+  #how { margin: 0; font-size: clamp(1.45rem, min(6.2vw, 7vh), 2.6rem); line-height: 1.2; max-width: 24ch; }
+  #how[hidden] { display: none; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  .row .lw-btn { min-width: 112px; min-height: 64px; padding: 8px 18px; font-size: var(--type-20); }
+  .row .lw-btn { min-width: 130px; min-height: 68px; }
   .row .lw-btn[hidden] { display: none; }
+  @media (max-height: 520px) { main { padding-top: 6px; padding-bottom: 10px; } #how { font-size: 1.5rem; } #say { font-size: 14vh; } #command { font-size: min(13vw, 21vh); min-height: 1.9em; } #words { gap: 0; } }
 </style>
 </head>
 <body>
+<div id="pictures" hidden>
+<img id="art-deer-graze" src="../art/deer-graze.webp?v=20261229a" alt="">
+<img id="art-deer-lie" src="../art/deer-lie.webp?v=20261229a" alt="">
+<img id="art-deer-lieup" src="../art/deer-lieup.webp?v=20261229a" alt="">
+<img id="art-deer-up" src="../art/deer-up.webp?v=20261229a" alt="">
+<img id="art-fern" src="../art/fern.webp?v=20261229a" alt="">
+<img id="art-fox-graze" src="../art/fox-graze.webp?v=20261229a" alt="">
+<img id="art-fox-lie" src="../art/fox-lie.webp?v=20261229a" alt="">
+<img id="art-fox-lieup" src="../art/fox-lieup.webp?v=20261229a" alt="">
+<img id="art-fox-up" src="../art/fox-up.webp?v=20261229a" alt="">
+<img id="art-g-far" src="../art/g-far.webp?v=20261229a" alt="">
+<img id="art-g-mid" src="../art/g-mid.webp?v=20261229a" alt="">
+<img id="art-g-mid2" src="../art/g-mid2.webp?v=20261229a" alt="">
+<img id="art-g-near" src="../art/g-near.webp?v=20261229a" alt="">
+<img id="art-g-tall" src="../art/g-tall.webp?v=20261229a" alt="">
+<img id="art-ground" src="../art/ground.webp?v=20261229a" alt="">
+<img id="art-hare-graze" src="../art/hare-graze.webp?v=20261229a" alt="">
+<img id="art-hare-up" src="../art/hare-up.webp?v=20261229a" alt="">
+<img id="art-heron" src="../art/heron.webp?v=20261229a" alt="">
+<img id="art-t0" src="../art/t0.webp?v=20261229a" alt="">
+<img id="art-t1" src="../art/t1.webp?v=20261229a" alt="">
+<img id="art-t2" src="../art/t2.webp?v=20261229a" alt="">
+<img id="art-t3" src="../art/t3.webp?v=20261229a" alt="">
+<img id="art-t4" src="../art/t4.webp?v=20261229a" alt="">
+<img id="art-t5" src="../art/t5.webp?v=20261229a" alt="">
+</div>
+<canvas id="wood" class="wood" aria-hidden="true"></canvas>
 <main>
-  <p id="how"></p>
-  <p id="say" aria-live="polite"></p>
-  <div id="command" aria-live="polite"></div>
+  <div id="words">
+    <p id="how"></p>
+    <p id="say" aria-live="polite"></p>
+    <div id="command" aria-live="polite"></div>
+  </div>
   <div class="row">
-    <button id="simon-go" class="lw-btn" type="button"></button>
-    <button id="again" class="lw-btn" type="button" hidden></button>
-    <button id="home" class="lw-btn" type="button"></button>
+    <button id="simon-go" class="lw-btn sign" type="button"></button>
+    <button id="again" class="lw-btn sign" type="button" hidden></button>
+    <button id="home" class="lw-btn sign" type="button"></button>
   </div>
 </main>
-<script type="module" src="./main.js?v=20261208b"></script>
+<script type="module" src="./main.js?v=20261229a"></script>
 </body>
 </html>

@@ -4,10 +4,11 @@
  * camera, no microphone, no motion sensor (H5). The order is dealSimon's, H1's share of "Hush says" with three before every
  * other.
  */
-import { settings, tokens, SETTINGS_DEFAULTS, rng } from '../../math/core/core.js?v=20261208b';
-import { dealSimon } from '../engine.js?v=20261208b';
-import { wayBack } from '../tally.js?v=20261208b';
-import { COPY, SIGNAL_WORD, PALETTE_TOKENS } from '../content.js?v=20261208b';
+import { settings, tokens, SETTINGS_DEFAULTS, rng } from '../../math/core/core.js?v=20261229a';
+import { dealSimon } from '../engine.js?v=20261229a';
+import { wayBack } from '../tally.js?v=20261229a';
+import { artReady, createGlade } from '../render.js?v=20261229a';
+import { COPY, SIGNAL_WORD, PALETTE_TOKENS } from '../content.js?v=20261229a';
 
 const HOLD_MS = 3000;
 const SCHEMA = { v: 1, fresh: () => ({ v: 1, collect: [], adapt: { runs: [], steps: 0, forked: false }, settings: Object.assign({ quick: false }, SETTINGS_DEFAULTS) }) };
@@ -25,6 +26,18 @@ el('how').textContent = COPY.simonHow;
 el('simon-go').textContent = COPY.simonGo;
 el('again').textContent = COPY.again;
 el('home').textContent = COPY.home;
+
+/* the same birch wood behind the words, with two who stayed in it. It knows nothing of the commands */
+await artReady();
+const still = () => document.documentElement.classList.contains('lw-reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wood = createGlade({ canvas: el('wood'), reduced: still });
+function plantWood() {
+  const tall = innerHeight >= innerWidth;
+  wood.build(20261229, [{ species: 'deer', pose: 'lie', u: tall ? -0.3 : -0.7, d: 3.6, fit: 1 }, { species: 'hare', pose: 'up', u: tall ? 0.6 : 0.8, d: 2.8, fit: 1.2 }], 0, { cam: 1.3 });
+}
+plantWood();
+window.addEventListener('resize', plantWood);
+requestAnimationFrame(function air(now) { requestAnimationFrame(air); if (!still()) wood.frame(now); });
 
 /* a wait on animation frames against a measured deadline, never a timer */
 const waitMs = ms => new Promise(resolve => { const t0 = performance.now(); const tick = t => (t - t0 >= ms ? resolve(t) : requestAnimationFrame(tick)); requestAnimationFrame(tick); });
@@ -48,6 +61,7 @@ async function play() {
   session++;
   phase = 'playing';
   el('simon-go').hidden = true;
+  el('how').hidden = true;
   el('again').hidden = true;
   const commands = dealSimon(r);
   for (let i = 0; i < commands.length; i++) {
