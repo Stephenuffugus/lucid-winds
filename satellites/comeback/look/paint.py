@@ -44,13 +44,13 @@ def tone(x, v, z):
         dx, dv = x - cx, v - cv; q = np.hypot(dx, dv); ph = q / r * 9.5 + np.arctan2(dv, dx) * np.sign(a) * 1.0; big = np.exp(-(q / r) ** 2 * 1.5); t = np.where(z == 0, t + big * (.20 * np.sin(ph) + .16), t)
     for (cx, cv, r) in STARS: q = np.hypot(x - cx, v - cv) / r; t = np.where(z == 0, t + .62 * np.exp(-(q / .55) ** 2) - .20 * np.exp(-((q - .95) / .16) ** 2) + .14 * np.exp(-((q - 1.25) / .16) ** 2), t)
     t = np.where((z == 0) & (ins > 0), t * .96, t); t = np.where((z == 0) & (ins < 0), t + .10 * sm(26, 50, v), t)
-    t = np.where(z == 3, .43 + .20 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .17 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
+    t = np.where(z == 3, .45 + .20 * np.sin(x * 2.6 + .5 * np.sin(v * .6) + v * .1) * .6 + .17 * (noise(x, v, .5, 13) - .5) + .10 * sm(3, 12, np.abs(x)), t); t = np.where(z == 4, .20 + .34 * (noise(x * 2.2, v * .35, .9, 14) - .42), t)
     t = np.where(z == 2, .40 + .5 * (noise(x, v, .7, 15) - .5) + .16 * (v - ridge(x)) / 2 + .10 * np.sin((ridge(x) - v) * 4), t); t = np.where(z == 1, .36 + .35 * (noise(x, v, .5, 16) - .5), t); t = np.where(z == 5, .30 + .34 * (noise(x, v, .9, 17) - .5) - .16 * np.exp(-((np.minimum(np.abs(x), np.abs(np.abs(x) - 3.9)) / 1.5) ** 2 + ((v + .3) / 1.3) ** 2)), t); return np.clip(t, .02, .98)
 def colour(z, t, x, v):
     out = np.zeros(x.shape + (3,)); f = np.clip(t, 0, .999) * 5; i = f.astype(int); u = (f - i)[..., None]
     for q, n in enumerate(NAMES): m = z == q; rr = R[n]; out[m] = (rr[i] * (1 - u) + rr[np.minimum(i + 1, 5)] * u)[m]
     return out
-bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26) * .30 - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
+bare = lambda x, v: sm(-1.6, 1.6, x + (v - 26.5) * .42 - 5.4 + 3.4 * (noise(x, v, .35, 21) - .5) - 9 * (outline(x, v) > -.2))  # 1 where nobody has painted yet
 S = []
 def add(x, v, a, k, L, Wd, atlas, c1, c2, h, op=1.0): n = len(x); f = lambda q: np.broadcast_to(np.asarray(q, float), (n,)); S.append(np.column_stack([x, v, f(a), f(k), f(L), f(Wd), f(atlas), np.clip(c1, 0, 1), np.clip(c2, 0, 1), f(h), f(op)]).astype(np.float32))
 def jitter(c, amt): n = len(c); return np.clip(c * (1 + rng.normal(0, amt, (n, 1))) + rng.normal(0, amt * .45, (n, 3)), 0, 1)
