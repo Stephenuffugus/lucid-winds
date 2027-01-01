@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#5a1522" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" />
-    <link rel="stylesheet" href="style.css?v=20261231zp" />
+    <link rel="stylesheet" href="style.css?v=20270101d" />
     <script>
       /* Sky Wolf Studio embed protocol, from NEW_SATELLITE_BRIEF.md */
       (function () {
@@ -49,8 +49,9 @@
       <button class="btn go" id="begin">Start weaving</button>
       <div id="recd" hidden></div>
       <details class="fold" id="opt">
-        <summary>Change hero or rules</summary>
+        <summary id="optS">Change hero or rules</summary>
         <div class="pick" id="picks"></div>
+        <div class="row" id="deal"><button class="btn" id="deal3">Deal three more</button></div>
         <div class="row">
           <span>Rivals</span>
           <div class="seg" id="nr"></div>
@@ -66,7 +67,7 @@
       </details>
       <div class="row"><button class="btn line" id="rules0">How to play</button><button class="btn line" id="exit">All Sky Wolf games</button></div>
       <p class="fine">
-        Test build, 31 December.
+        Test build, 1 January.
         Icons from <a href="credits.html" class="lk">game-icons.net</a> (CC BY 3.0). <a href="privacy.html" class="lk">Privacy</a>
       </p>
       </div>
@@ -121,16 +122,16 @@
     </div>
     <div id="peek" hidden></div>
     <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
-    <script src="icons.js?v=20261231zp"></script>
-    <script src="engine.js?v=20261231zp"></script>
-    <script src="look/art.js?v=20261231zp"></script>
-    <script src="fx.js?v=20261231zp"></script>
-    <script src="sound.js?v=20261231zp"></script>
-    <script src="ui.js?v=20261231zp"></script>
+    <script src="icons.js?v=20270101d"></script>
+    <script src="engine.js?v=20270101d"></script>
+    <script src="look/art.js?v=20270101d"></script>
+    <script src="fx.js?v=20270101d"></script>
+    <script src="sound.js?v=20270101d"></script>
+    <script src="ui.js?v=20270101d"></script>
     <script>
       if ("serviceWorker" in navigator && window.parent === window)
         addEventListener("load", function () {
-          navigator.serviceWorker.register("./sw.js?v=20261231zp").catch(function () {});
+          navigator.serviceWorker.register("./sw.js?v=20270101d").catch(function () {});
         });
     </script>
   </body>

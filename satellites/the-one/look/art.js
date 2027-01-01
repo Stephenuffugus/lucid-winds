@@ -24,7 +24,7 @@ window.ART = {
   14
  ],
  "Lblackk2": [
-  "f9586183",
+  "eec5dd73",
   "Lblackk2",
   14
  ],
@@ -186,7 +186,7 @@ window.ART = {
   "Ldragon2"
  ],
  "Ldragon3": [
-  "eb1d71bf",
+  "19471ef9",
   "Ldragon3",
   44
  ],
@@ -195,7 +195,7 @@ window.ART = {
   "Lemperb0"
  ],
  "Lemperb1": [
-  "d5834593",
+  "f8ae783f",
   "Lemperb1"
  ],
  "Lemperb2": [
@@ -216,7 +216,7 @@ window.ART = {
   "Lerlq0"
  ],
  "Lerlq1": [
-  "9955eb45",
+  "222278a8",
   "Lerlq1"
  ],
  "Lerlq2": [
@@ -293,7 +293,7 @@ window.ART = {
   "Lgale1"
  ],
  "Lgale2": [
-  "07ffff81",
+  "f9631f05",
   "Lgale2",
   14
  ],
@@ -331,7 +331,7 @@ window.ART = {
   44
  ],
  "Lhandq0": [
-  "bcb27660",
+  "31980bbb",
   "Lhandq0"
  ],
  "Lhandq1": [
@@ -423,7 +423,7 @@ window.ART = {
   "Lkraken1"
  ],
  "Lkraken2": [
-  "1e636815",
+  "1d96f203",
   "Lkraken2"
  ],
  "Lkraken3": [
@@ -437,7 +437,7 @@ window.ART = {
   34
  ],
  "Llocustq0": [
-  "107a0835",
+  "f3f31e81",
   "Llocustq0"
  ],
  "Llocustq1": [
@@ -504,7 +504,7 @@ window.ART = {
   34
  ],
  "Lplagueq1": [
-  "4ac4fb80",
+  "188e9bc6",
   "Lplagueq1",
   45
  ],
@@ -707,7 +707,7 @@ window.ART = {
   44
  ],
  "Lspidq2": [
-  "e58e750b",
+  "9d93eb39",
   "Lspidq2"
  ],
  "Lspidq3": [
@@ -758,7 +758,7 @@ window.ART = {
   44
  ],
  "Lwhaleb3": [
-  "c0d16496",
+  "3d31cc35",
   "Lwhaleb3",
   28
  ],
@@ -819,6 +819,10 @@ window.ART = {
   "df120822",
   "acopy"
  ],
+ "acoukit": [
+  "05997b2e",
+  "acoukit"
+ ],
  "ada": [
   "bfcdf20b",
   "ada"
@@ -831,15 +835,19 @@ window.ART = {
   "6f80925d",
   "aegisz"
  ],
+ "ahableg": [
+  "a8ded142",
+  "ahableg"
+ ],
  "aiover": [
   "90c76223",
   "aiover",
   44
  ],
  "aiow": [
-  "140293cf",
+  "2bd5996c",
   "aiow",
-  28
+  14
  ],
  "airguit": [
   "49d122bd",
@@ -850,20 +858,21 @@ window.ART = {
   "airport"
  ],
  "alexl": [
-  "7b328322",
+  "8b8e19b6",
   "alexl",
-  34
+  44
  ],
  "algo": [
   "0d732e6c",
   "algo"
  ],
  "alice": [
-  "c9c54a38",
-  "alice"
+  "31d9be1e",
+  "alice",
+  26
  ],
  "alienq": [
-  "eee2fd0d",
+  "ba85150b",
   "alienq"
  ],
  "almost": [
@@ -897,13 +906,18 @@ window.ART = {
   "amelia"
  ],
  "anansi": [
-  "10fc7428",
-  "anansi"
+  "a9fa2b0f",
+  "anansi",
+  34
  ],
  "angelmv": [
   "bdc749f1",
   "angelmv",
   34
+ ],
+ "ans42": [
+  "84a85f2b",
+  "ans42"
  ],
  "ansc": [
   "58fc9931",
@@ -913,9 +927,14 @@ window.ART = {
   "515e11e6",
   "antlers"
  ],
+ "antsjar": [
+  "b1503db1",
+  "antsjar"
+ ],
  "anubisa": [
-  "09d6d971",
-  "anubisa"
+  "4e48c60f",
+  "anubisa",
+  48
  ],
  "anubish": [
   "8f4312a3",
@@ -948,10 +967,18 @@ window.ART = {
   "7b9ea76b",
   "archim"
  ],
+ "area19": [
+  "0b4b395d",
+  "area19"
+ ],
  "aresw": [
-  "7dcbc2ce",
+  "1a558f68",
   "aresw",
-  14
+  40
+ ],
+ "arethu": [
+  "45e551ca",
+  "arethu"
  ],
  "ark": [
   "40b9aa66",
@@ -968,32 +995,35 @@ window.ART = {
   "arthur"
  ],
  "asandal": [
-  "1e78ca9a",
+  "94e56271",
   "asandal",
-  56
+  18
  ],
  "assembl": [
   "5701a7b1",
   "assembl"
  ],
  "athena": [
-  "d7f9d53b",
-  "athena",
-  44
+  "1dc8a2f9",
+  "athena"
  ],
  "athenah": [
   "ecd3693b",
   "athenah"
  ],
  "atlantis": [
-  "a21e2971",
+  "d0e9fe4a",
   "atlantis",
-  44
+  26
  ],
  "atlast": [
   "556b977b",
   "atlast",
   34
+ ],
+ "atticgame": [
+  "4923ce16",
+  "atticgame"
  ],
  "avalan": [
   "8d672f63",
@@ -1001,16 +1031,18 @@ window.ART = {
   56
  ],
  "avalon": [
-  "e346218c",
-  "avalon"
+  "d3f2716a",
+  "avalon",
+  56
  ],
  "baba": [
   "4ed33621",
   "baba"
  ],
  "babr": [
-  "be8ac9ef",
-  "babr"
+  "b083b799",
+  "babr",
+  28
  ],
  "bad": [
   "a34270c8",
@@ -1056,7 +1088,7 @@ window.ART = {
   44
  ],
  "balloon": [
-  "82de7a45",
+  "779ab623",
   "balloon"
  ],
  "banpeel": [
@@ -1064,7 +1096,7 @@ window.ART = {
   "banpeel"
  ],
  "banshee": [
-  "f6607cb2",
+  "6cdf1950",
   "banshee"
  ],
  "bark": [
@@ -1078,8 +1110,9 @@ window.ART = {
   44
  ],
  "basil": [
-  "3eb4a8ad",
-  "basil"
+  "1bb85fa3",
+  "basil",
+  26
  ],
  "bastet": [
   "c11ee82a",
@@ -1095,9 +1128,14 @@ window.ART = {
   "battery",
   34
  ],
+ "bayeux": [
+  "0161d618",
+  "bayeux"
+ ],
  "bbeard": [
-  "a8e63c7e",
-  "bbeard"
+  "15077714",
+  "bbeard",
+  30
  ],
  "beacon": [
   "ea21ec54",
@@ -1109,8 +1147,9 @@ window.ART = {
   "beans"
  ],
  "bear": [
-  "074cd0ae",
-  "bear"
+  "da136512",
+  "bear",
+  30
  ],
  "beasth": [
   "b9cea84e",
@@ -1118,13 +1157,18 @@ window.ART = {
   44
  ],
  "beastm": [
-  "84150c32",
-  "beastm"
+  "cd4f806b",
+  "beastm",
+  36
  ],
  "beaver": [
   "2d895580",
   "beaver",
   72
+ ],
+ "beeball": [
+  "2fc5e322",
+  "beeball"
  ],
  "bees": [
   "319eff40",
@@ -1146,9 +1190,9 @@ window.ART = {
   34
  ],
  "bella": [
-  "5a3a966d",
+  "ac6acca5",
   "bella",
-  34
+  30
  ],
  "ben": [
   "cd150585",
@@ -1169,9 +1213,9 @@ window.ART = {
   "bfgun"
  ],
  "bholes": [
-  "e54bc399",
+  "a0cd09d0",
   "bholes",
-  56
+  44
  ],
  "bigbrot": [
   "002904f2",
@@ -1197,10 +1241,18 @@ window.ART = {
   "91dc6090",
   "binoc"
  ],
+ "birbal": [
+  "1ff8a83f",
+  "birbal"
+ ],
+ "biscuit": [
+  "8ee114cb",
+  "biscuit"
+ ],
  "bishop": [
-  "d5d9c957",
+  "6ea893a1",
   "bishop",
-  34
+  40
  ],
  "blackk": [
   "4ffa77c3",
@@ -1220,9 +1272,12 @@ window.ART = {
   35
  ],
  "bluebeard": [
-  "9d30fe2b",
-  "bluebeard",
-  14
+  "8acf6bc4",
+  "bluebeard"
+ ],
+ "bluebox": [
+  "8d89a669",
+  "bluebox"
  ],
  "blueprint": [
   "9fb95e9b",
@@ -1235,7 +1290,7 @@ window.ART = {
   44
  ],
  "bn_band2": [
-  "8e17ec73",
+  "eb65e76f",
   "bn_band2",
   44
  ],
@@ -1343,6 +1398,10 @@ window.ART = {
   "boar",
   35
  ],
+ "boaty": [
+  "756ebcd0",
+  "boaty"
+ ],
  "bodhi": [
   "913474ae",
   "bodhi"
@@ -1352,31 +1411,41 @@ window.ART = {
   "bog",
   44
  ],
+ "boilr": [
+  "1aefb7b7",
+  "boilr"
+ ],
  "bolt": [
   "45768811",
   "bolt",
   56
  ],
  "bombard": [
-  "4e912a2f",
-  "bombard"
+  "4b610b84",
+  "bombard",
+  50
+ ],
+ "bomberq": [
+  "aeb772bd",
+  "bomberq"
  ],
  "bonnet": [
   "105b2548",
   "bonnet"
  ],
  "bonsai": [
-  "43aeb2b7",
-  "bonsai"
+  "e2daf24d",
+  "bonsai",
+  30
  ],
  "boogb": [
   "67a9a413",
   "boogb"
  ],
  "boom": [
-  "2ad629c8",
+  "d09d607d",
   "boom",
-  44
+  30
  ],
  "bootone": [
   "913c2b95",
@@ -1413,6 +1482,10 @@ window.ART = {
   "bowl4k",
   35
  ],
+ "boxhooks": [
+  "e19378dc",
+  "boxhooks"
+ ],
  "brazenh": [
   "d4607b70",
   "brazenh",
@@ -1431,6 +1504,10 @@ window.ART = {
   "acffe0ef",
   "broth",
   34
+ ],
+ "bucket": [
+  "81239076",
+  "bucket"
  ],
  "buddha": [
   "68729ac1",
@@ -1454,12 +1531,12 @@ window.ART = {
   "bush"
  ],
  "butler": [
-  "ca8db89a",
+  "69e0c1d4",
   "butler",
-  34
+  26
  ],
  "cabcart": [
-  "5501c1eb",
+  "8568df95",
   "cabcart",
   34
  ],
@@ -1496,7 +1573,7 @@ window.ART = {
   "capy"
  ],
  "carpet": [
-  "0540a327",
+  "fefc21e0",
   "carpet"
  ],
  "casino": [
@@ -1506,6 +1583,14 @@ window.ART = {
  "cat": [
   "d2ba1ae9",
   "cat"
+ ],
+ "catatum": [
+  "ae367684",
+  "catatum"
+ ],
+ "catbox": [
+  "7a4919b2",
+  "catbox"
  ],
  "cater": [
   "ca805950",
@@ -1517,12 +1602,14 @@ window.ART = {
   56
  ],
  "catnip": [
-  "b3088f75",
-  "catnip"
+  "8bd61544",
+  "catnip",
+  30
  ],
  "cauldron": [
-  "a2f1fc0d",
-  "cauldron"
+  "2f3a8051",
+  "cauldron",
+  34
  ],
  "celest": [
   "963b843e",
@@ -1538,7 +1625,7 @@ window.ART = {
   35
  ],
  "chaing": [
-  "5900742b",
+  "1a2964b5",
   "chaing",
   44
  ],
@@ -1547,18 +1634,31 @@ window.ART = {
   "chame",
   44
  ],
+ "champaw": [
+  "d65dec66",
+  "champaw"
+ ],
  "cheat": [
   "b69f981c",
   "cheat",
   44
  ],
+ "cheese": [
+  "326fe5cd",
+  "cheese"
+ ],
  "chef": [
   "13d8c979",
   "chef"
  ],
+ "chelm": [
+  "cf47dcb1",
+  "chelm"
+ ],
  "chesh": [
-  "98ff5b9f",
-  "chesh"
+  "e81f9f9b",
+  "chesh",
+  36
  ],
  "chick14": [
   "7f45fe3f",
@@ -1571,8 +1671,9 @@ window.ART = {
   56
  ],
  "chupa": [
-  "9cf9083f",
-  "chupa"
+  "b4b7392c",
+  "chupa",
+  48
  ],
  "cicada": [
   "d4b2ec8b",
@@ -1582,6 +1683,10 @@ window.ART = {
  "cicada17": [
   "58d08f61",
   "cicada17"
+ ],
+ "cigsnail": [
+  "14896856",
+  "cigsnail"
  ],
  "clawgl": [
   "3a9b0eba",
@@ -1606,16 +1711,17 @@ window.ART = {
   "cloudarm"
  ],
  "clover": [
-  "b6ed1ad1",
+  "f5ea6588",
   "clover",
   34
  ],
  "clowng": [
-  "1222d26f",
-  "clowng"
+  "d1b6b5ba",
+  "clowng",
+  30
  ],
  "coach": [
-  "79b883c3",
+  "b2eedab3",
   "coach",
   44
  ],
@@ -1624,8 +1730,12 @@ window.ART = {
   "cobbler",
   44
  ],
+ "cocoocto": [
+  "076c8aa9",
+  "cocoocto"
+ ],
  "coffee": [
-  "f2a694cd",
+  "20825d41",
   "coffee",
   56
  ],
@@ -1633,6 +1743,10 @@ window.ART = {
   "af4e386d",
   "coins1",
   34
+ ],
+ "collq": [
+  "85278876",
+  "collq"
  ],
  "colors": [
   "c4d37560",
@@ -1664,9 +1778,17 @@ window.ART = {
   "d34fa138",
   "cooker"
  ],
+ "corerope": [
+  "91bf673c",
+  "corerope"
+ ],
  "cork": [
   "34add25c",
   "cork"
+ ],
+ "cottin": [
+  "d8cb6521",
+  "cottin"
  ],
  "cowboy": [
   "b553bc87",
@@ -1674,13 +1796,13 @@ window.ART = {
   44
  ],
  "coyote": [
-  "b07fa034",
+  "ca6cd1be",
   "coyote"
  ],
  "crab": [
-  "3db8c217",
+  "c24d541d",
   "crab",
-  34
+  36
  ],
  "crafting": [
   "fa81e9d4",
@@ -1688,8 +1810,9 @@ window.ART = {
   34
  ],
  "criedw": [
-  "bca1f23c",
-  "criedw"
+  "bc8c540d",
+  "criedw",
+  44
  ],
  "criticq": [
   "b01f4af6",
@@ -1714,10 +1837,17 @@ window.ART = {
   "5deaab95",
   "crowb"
  ],
+ "crownno": [
+  "7d92f923",
+  "crownno"
+ ],
  "crows": [
-  "6c7bc0a9",
-  "crows",
-  56
+  "ed5acc1e",
+  "crows"
+ ],
+ "crowx": [
+  "cd26a2a9",
+  "crowx"
  ],
  "cshadow": [
   "5dc08b57",
@@ -1725,8 +1855,9 @@ window.ART = {
   34
  ],
  "cthul": [
-  "1249816b",
-  "cthul"
+  "22568316",
+  "cthul",
+  14
  ],
  "cuch": [
   "72fd750f",
@@ -1750,6 +1881,10 @@ window.ART = {
   "fef7212a",
   "cushion"
  ],
+ "customer": [
+  "a55960e7",
+  "customer"
+ ],
  "cyberz": [
   "3c28aff8",
   "cyberz"
@@ -1760,12 +1895,11 @@ window.ART = {
   4
  ],
  "dachs": [
-  "7b1f28cd",
-  "dachs",
-  14
+  "27b62896",
+  "dachs"
  ],
  "daed": [
-  "0dc52371",
+  "c77768cf",
   "daed"
  ],
  "damocl": [
@@ -1801,18 +1935,18 @@ window.ART = {
   34
  ],
  "delphi": [
-  "b26384f2",
+  "7357fc63",
   "delphi",
-  14
+  26
  ],
  "demo": [
   "86ec10b2",
   "demo"
  ],
  "detect": [
-  "b4d99d91",
+  "91ab80e0",
   "detect",
-  34
+  16
  ],
  "devour": [
   "a7ec26c5",
@@ -1826,6 +1960,10 @@ window.ART = {
  "dharma": [
   "493b8d1a",
   "dharma"
+ ],
+ "dialup": [
+  "3508f3b8",
+  "dialup"
  ],
  "digdown": [
   "d6692a2f",
@@ -1848,8 +1986,9 @@ window.ART = {
   72
  ],
  "diog": [
-  "a7f23b47",
-  "diog"
+  "7214e7ff",
+  "diog",
+  36
  ],
  "dive": [
   "09fec8fc",
@@ -1861,13 +2000,13 @@ window.ART = {
   "diwali"
  ],
  "djemb": [
-  "b4feb277",
+  "a1dadc47",
   "djemb"
  ],
  "djinn": [
-  "3ef33b79",
+  "50be1831",
   "djinn",
-  14
+  12
  ],
  "djinnq": [
   "540b865d",
@@ -1883,13 +2022,14 @@ window.ART = {
   "dolphin"
  ],
  "donq": [
-  "e5a6fc7b",
-  "donq"
+  "8391411a",
+  "donq",
+  44
  ],
  "door97": [
-  "aea368f0",
+  "3191d78d",
   "door97",
-  34
+  44
  ],
  "doormat": [
   "d26e5b9c",
@@ -1897,30 +2037,39 @@ window.ART = {
   34
  ],
  "douglas": [
-  "5f2295a2",
+  "fa899f47",
   "douglas",
-  34
+  26
  ],
  "drac": [
-  "00d4145d",
-  "drac"
+  "11268957",
+  "drac",
+  40
  ],
  "drach": [
   "d72bafa2",
   "drach"
  ],
  "dragk": [
-  "488aed41",
+  "388fc8be",
   "dragk",
-  34
+  30
  ],
  "dragon": [
   "c515414e",
   "dragon"
  ],
+ "dress15": [
+  "1b3f87e7",
+  "dress15"
+ ],
  "drones": [
   "805f5020",
   "drones"
+ ],
+ "dropbear": [
+  "d8b874a6",
+  "dropbear"
  ],
  "drought8": [
   "477bfaa8",
@@ -1967,6 +2116,10 @@ window.ART = {
   "65a19f16",
   "echidna"
  ],
+ "echon": [
+  "840773a7",
+  "echon"
+ ],
  "eclipse": [
   "ed4f3999",
   "eclipse",
@@ -1991,6 +2144,10 @@ window.ART = {
   "egghunt",
   44
  ],
+ "elclock": [
+  "286b1bcc",
+  "elclock"
+ ],
  "elevend": [
   "2cf3218b",
   "elevend",
@@ -2004,10 +2161,18 @@ window.ART = {
   "03f7e35c",
   "elvesn"
  ],
+ "emperb": [
+  "7d73af05",
+  "emperb"
+ ],
  "emperor": [
-  "837425ba",
+  "5fc7a912",
   "emperor",
-  34
+  10
+ ],
+ "emptyf": [
+  "23cf9d89",
+  "emptyf"
  ],
  "emuwar": [
   "0220fe2c",
@@ -2015,8 +2180,9 @@ window.ART = {
   4
  ],
  "enkidu": [
-  "306fbf71",
-  "enkidu"
+  "eab735d8",
+  "enkidu",
+  46
  ],
  "erlq": [
   "38fb177e",
@@ -2046,6 +2212,10 @@ window.ART = {
   "excalib",
   34
  ],
+ "exitsign": [
+  "ec5d1fb1",
+  "exitsign"
+ ],
  "exorc": [
   "593b7565",
   "exorc"
@@ -2074,9 +2244,8 @@ window.ART = {
   34
  ],
  "facecrow": [
-  "a3cce652",
-  "facecrow",
-  14
+  "a23a5b10",
+  "facecrow"
  ],
  "factory": [
   "a25792de",
@@ -2092,27 +2261,41 @@ window.ART = {
   "fasting",
   56
  ],
+ "fatbear": [
+  "62ac1442",
+  "fatbear"
+ ],
  "fates": [
   "1f22e0f6",
   "fates",
   44
  ],
  "feast": [
-  "22c5605b",
-  "feast"
+  "8f14aff1",
+  "feast",
+  28
  ],
  "feb2": [
-  "882ccf3a",
+  "4dc1d003",
   "feb2"
  ],
  "fenrir": [
-  "391b3e0d",
-  "fenrir"
+  "9ab3bcf5",
+  "fenrir",
+  36
  ],
  "ferrym": [
   "3f425cef",
   "ferrym",
   34
+ ],
+ "finalg": [
+  "35f8cdb8",
+  "finalg"
+ ],
+ "finedog": [
+  "3326a802",
+  "finedog"
  ],
  "fineprint": [
   "af00f93e",
@@ -2157,17 +2340,26 @@ window.ART = {
   14
  ],
  "fleece": [
-  "d7d548bb",
+  "4181094e",
   "fleece",
-  44
+  30
  ],
  "flood": [
   "bd68422f",
   "flood"
  ],
+ "flound": [
+  "b496a720",
+  "flound",
+  14
+ ],
  "flower": [
   "3466341d",
   "flower"
+ ],
+ "flym": [
+  "3eb19168",
+  "flym"
  ],
  "flytrap": [
   "db9e0b8c",
@@ -2185,13 +2377,14 @@ window.ART = {
   34
  ],
  "forger": [
-  "0e40c32d",
-  "forger"
+  "fac14e58",
+  "forger",
+  20
  ],
  "forkp": [
-  "2e159fbc",
+  "b9317f9f",
   "forkp",
-  44
+  50
  ],
  "fortuna": [
   "7c31d225",
@@ -2203,14 +2396,14 @@ window.ART = {
   34
  ],
  "fox": [
-  "4fda8ee0",
+  "5eb68075",
   "fox",
-  34
+  32
  ],
  "frankd": [
-  "3881e6e2",
+  "2bd80e5e",
   "frankd",
-  34
+  40
  ],
  "frankh": [
   "168e6f0f",
@@ -2218,16 +2411,26 @@ window.ART = {
   44
  ],
  "freya": [
-  "e863521e",
+  "5f66687b",
   "freya"
  ],
  "friday": [
   "19a000d7",
   "friday"
  ],
+ "fridgez": [
+  "6d23cfbf",
+  "fridgez"
+ ],
+ "frimiss": [
+  "379e1bc1",
+  "frimiss",
+  30
+ ],
  "frog1": [
-  "90f553a1",
-  "frog1"
+  "5c611e71",
+  "frog1",
+  18
  ],
  "frogs3": [
   "b610b9cb",
@@ -2235,8 +2438,9 @@ window.ART = {
   44
  ],
  "frogw": [
-  "c27e3f21",
-  "frogw"
+  "d5497afb",
+  "frogw",
+  46
  ],
  "fwd10": [
   "c0628c56",
@@ -2252,13 +2456,18 @@ window.ART = {
   "gale"
  ],
  "galileo": [
-  "e220dbe5",
-  "galileo"
+  "8bcb2259",
+  "galileo",
+  34
  ],
  "gamegrv": [
   "478cd340",
   "gamegrv",
   44
+ ],
+ "gamer": [
+  "52af48e7",
+  "gamer"
  ],
  "ganesha": [
   "10c134dd",
@@ -2278,9 +2487,9 @@ window.ART = {
   34
  ],
  "gates7": [
-  "e4bca7d5",
+  "74457c2b",
   "gates7",
-  45
+  30
  ],
  "gator": [
   "dddcd48a",
@@ -2297,20 +2506,24 @@ window.ART = {
   "gearbug",
   35
  ],
+ "gef": [
+  "8eb33f8b",
+  "gef"
+ ],
  "genghis": [
   "39af75cc",
   "genghis",
   44
  ],
  "genie": [
-  "eb8077d9",
+  "7a64e458",
   "genie",
-  34
+  6
  ],
  "getaway": [
-  "43abe8c9",
+  "346e48a3",
   "getaway",
-  56
+  44
  ],
  "ggarg": [
   "8503fed1",
@@ -2318,27 +2531,39 @@ window.ART = {
   8
  ],
  "ghost": [
-  "971d1065",
-  "ghost",
-  34
+  "cf6245f7",
+  "ghost"
+ ],
+ "ghost43": [
+  "b38d5dbc",
+  "ghost43"
+ ],
+ "ghosthire": [
+  "8b5869ee",
+  "ghosthire"
  ],
  "ghosttr": [
   "23b6f47d",
   "ghosttr"
  ],
  "gilga": [
-  "1502214f",
+  "13054e24",
   "gilga",
   34
  ],
  "ginger": [
-  "c68d72fe",
-  "ginger"
+  "aa76851a",
+  "ginger",
+  14
  ],
  "gladiat": [
   "37a299c4",
   "gladiat",
   44
+ ],
+ "gleip": [
+  "57b570e9",
+  "gleip"
  ],
  "glitchm": [
   "ac8f8637",
@@ -2349,9 +2574,14 @@ window.ART = {
   "b902ad8f",
   "globe"
  ],
+ "gmasterq": [
+  "2af64234",
+  "gmasterq"
+ ],
  "goat": [
-  "52eef2b9",
-  "goat"
+  "0c2308a0",
+  "goat",
+  36
  ],
  "goblin": [
   "5d425f83",
@@ -2359,31 +2589,31 @@ window.ART = {
   14
  ],
  "gobtax": [
-  "0179cb08",
+  "004559ae",
   "gobtax",
-  34
+  20
  ],
  "god": [
   "a514d16b",
   "god"
  ],
  "goggles": [
-  "d0dfcbbf",
-  "goggles"
+  "d8814683",
+  "goggles",
+  50
  ],
  "goldcalf": [
   "dcc604a8",
   "goldcalf"
  ],
  "goldgoose": [
-  "26e22b27",
-  "goldgoose",
-  4
+  "1c5ad32d",
+  "goldgoose"
  ],
  "goldil": [
-  "cde0b4ec",
+  "e0247b8d",
   "goldil",
-  35
+  54
  ],
  "goldrec": [
   "c3c85264",
@@ -2391,38 +2621,43 @@ window.ART = {
   34
  ],
  "golem": [
-  "db0bc10c",
+  "c4dff101",
   "golem"
  ],
  "golemk": [
-  "6ceebe94",
+  "e4ff5ee2",
   "golemk",
-  34
+  26
  ],
  "goliath": [
-  "2605c407",
+  "85f23be7",
   "goliath",
-  34
+  14
  ],
  "goose": [
   "f4b69008",
   "goose"
+ ],
+ "goosetree": [
+  "ce6ce6b9",
+  "goosetree"
  ],
  "gorilla": [
   "5635828a",
   "gorilla"
  ],
  "gplace": [
-  "e9fac6ce",
-  "gplace"
+  "68b92996",
+  "gplace",
+  18
  ],
  "gpyram": [
-  "e149da75",
+  "815d584f",
   "gpyram",
-  34
+  44
  ],
  "grail": [
-  "f4617148",
+  "82c0e22c",
   "grail"
  ],
  "grapple": [
@@ -2459,8 +2694,9 @@ window.ART = {
   34
  ],
  "grendel": [
-  "b33e9d1c",
-  "grendel"
+  "d452d87a",
+  "grendel",
+  34
  ],
  "greysnk": [
   "cd225cb0",
@@ -2468,7 +2704,7 @@ window.ART = {
   56
  ],
  "griffin": [
-  "8ba83dcd",
+  "946762b7",
   "griffin"
  ],
  "grindt": [
@@ -2490,18 +2726,22 @@ window.ART = {
   "guard"
  ],
  "gulliver": [
-  "29018445",
+  "8be31158",
   "gulliver",
   44
+ ],
+ "gum3": [
+  "b4076aa0",
+  "gum3"
  ],
  "gungnir": [
   "7ace34bd",
   "gungnir"
  ],
  "gyog": [
-  "d519b7a7",
+  "d7f1e8ec",
   "gyog",
-  34
+  30
  ],
  "hachil": [
   "bc508749",
@@ -2513,8 +2753,9 @@ window.ART = {
   "hacker"
  ],
  "hades": [
-  "85292f0d",
-  "hades"
+  "b1c43b91",
+  "hades",
+  34
  ],
  "hadesg": [
   "806e35f5",
@@ -2524,6 +2765,11 @@ window.ART = {
  "hailmaj": [
   "5748eac4",
   "hailmaj",
+  34
+ ],
+ "halffig": [
+  "b2dc857f",
+  "halffig",
   34
  ],
  "halo": [
@@ -2577,10 +2823,18 @@ window.ART = {
   "57b1fd5d",
   "haunt"
  ],
+ "haycart": [
+  "f9587d8f",
+  "haycart"
+ ],
  "hazmat": [
   "204ab937",
   "hazmat",
   14
+ ],
+ "hbarb": [
+  "748ae562",
+  "hbarb"
  ],
  "hbeow": [
   "693c6aa6",
@@ -2590,6 +2844,10 @@ window.ART = {
   "8e031c40",
   "hboud",
   34
+ ],
+ "hbount": [
+  "50c147fd",
+  "hbount"
  ],
  "hcrus": [
   "68d2164e",
@@ -2602,7 +2860,7 @@ window.ART = {
   34
  ],
  "healh": [
-  "ec38de54",
+  "4706d7bf",
   "healh"
  ],
  "hedgesl": [
@@ -2616,6 +2874,10 @@ window.ART = {
  "heistd": [
   "eb30799c",
   "heistd"
+ ],
+ "helpclip": [
+  "e8710772",
+  "helpclip"
  ],
  "hemn": [
   "d66389b0",
@@ -2632,8 +2894,9 @@ window.ART = {
   34
  ],
  "hermes": [
-  "ad944ac6",
-  "hermes"
+  "11a7e4c1",
+  "hermes",
+  48
  ],
  "hermit": [
   "48615314",
@@ -2650,13 +2913,14 @@ window.ART = {
   "hesper"
  ],
  "hiber": [
-  "5bfab381",
+  "b87c876e",
   "hiber",
-  44
+  46
  ],
  "hide": [
-  "178f477f",
-  "hide"
+  "c9ed03aa",
+  "hide",
+  16
  ],
  "hideout": [
   "8dbbda12",
@@ -2664,13 +2928,14 @@ window.ART = {
   56
  ],
  "hippo": [
-  "6600e462",
-  "hippo"
+  "4af77faf",
+  "hippo",
+  34
  ],
  "hiss": [
-  "7be31a0d",
+  "1b4687cd",
   "hiss",
-  44
+  28
  ],
  "hive": [
   "2fcb47b2",
@@ -2682,6 +2947,10 @@ window.ART = {
   "hleon",
   34
  ],
+ "hmowg": [
+  "419a8ab4",
+  "hmowg"
+ ],
  "hmul": [
   "9e7c7d5b",
   "hmul"
@@ -2691,18 +2960,31 @@ window.ART = {
   "hoard",
   44
  ],
+ "hoichi": [
+  "8ef0af29",
+  "hoichi"
+ ],
+ "holle": [
+  "0a41cfa2",
+  "holle"
+ ],
  "hollowt": [
   "9e78ef0f",
   "hollowt",
   14
  ],
  "honey": [
-  "14b301d4",
-  "honey"
+  "973b4863",
+  "honey",
+  46
  ],
  "honeyb": [
   "ad7ba2d4",
   "honeyb"
+ ],
+ "honeyg": [
+  "41fab3bd",
+  "honeyg"
  ],
  "honk": [
   "77fd1e0d",
@@ -2714,13 +2996,18 @@ window.ART = {
   34
  ],
  "hope": [
-  "747e848e",
-  "hope"
+  "92e2fb11",
+  "hope",
+  36
  ],
  "hopper": [
   "cf9620f7",
   "hopper",
   34
+ ],
+ "horn": [
+  "5e563858",
+  "horn"
  ],
  "hornbrg": [
   "7c6178ef",
@@ -2733,7 +3020,7 @@ window.ART = {
   34
  ],
  "horseman": [
-  "3f3a8dc7",
+  "d7e45735",
   "horseman",
   14
  ],
@@ -2752,6 +3039,14 @@ window.ART = {
   "houyi",
   14
  ],
+ "hplumb": [
+  "cc679108",
+  "hplumb"
+ ],
+ "hthief": [
+  "524af45f",
+  "hthief"
+ ],
  "huldra": [
   "5298c264",
   "huldra"
@@ -2766,35 +3061,43 @@ window.ART = {
   28
  ],
  "hutleg": [
-  "af467429",
-  "hutleg"
+  "7e5bfeda",
+  "hutleg",
+  30
+ ],
+ "hvigil": [
+  "f9e698bf",
+  "hvigil"
  ],
  "hydeg": [
-  "faaf0f44",
+  "29d16372",
   "hydeg",
-  44
+  20
  ],
  "hydrab": [
   "4a4afb5f",
   "hydrab"
  ],
  "hydraf": [
-  "0dc2325d",
+  "656790eb",
   "hydraf",
-  34
+  20
  ],
  "hydral": [
   "06e6b06b",
   "hydral"
  ],
  "hyena": [
-  "6ad244f1",
-  "hyena",
-  44
+  "08fc712e",
+  "hyena"
  ],
  "hypatia": [
   "d403578f",
   "hypatia"
+ ],
+ "hyperi": [
+  "e2c9358f",
+  "hyperi"
  ],
  "icarus": [
   "e1311528",
@@ -2832,40 +3135,52 @@ window.ART = {
   "interpol"
  ],
  "invade": [
-  "accc2b56",
+  "4f1bead2",
   "invade"
  ],
  "invis": [
-  "a5c087b7",
+  "8120719d",
   "invis"
  ],
  "invoice": [
-  "c5129462",
+  "e8d8c782",
   "invoice",
   28
  ],
+ "jackal": [
+  "314c7872",
+  "jackal",
+  30
+ ],
+ "jacqloom": [
+  "8e2ef827",
+  "jacqloom"
+ ],
  "jade": [
-  "9b708cb5",
-  "jade",
-  34
+  "c24f531b",
+  "jade"
  ],
  "janitor": [
-  "db62ab4c",
+  "51377f1a",
   "janitor",
-  44
+  34
  ],
  "jaw": [
-  "47af301f",
-  "jaw"
+  "7c7bc04a",
+  "jaw",
+  42
+ ],
+ "jellyold": [
+  "adf5b490",
+  "jellyold"
  ],
  "jerseyq": [
   "bf8b20d6",
   "jerseyq"
  ],
  "jesse": [
-  "998c821b",
-  "jesse",
-  34
+  "9a98041f",
+  "jesse"
  ],
  "jester": [
   "fb06de6e",
@@ -2873,21 +3188,25 @@ window.ART = {
   14
  ],
  "jetp": [
-  "69c7bbc7",
+  "ced25add",
   "jetp"
  ],
  "jezebel": [
-  "903179a5",
+  "ff57aad6",
   "jezebel",
-  44
+  34
  ],
  "jhenry": [
   "29c4c6c5",
   "jhenry",
   34
  ],
+ "jiang": [
+  "abdf4ab4",
+  "jiang"
+ ],
  "joan": [
-  "4e79dc79",
+  "5c1977bc",
   ""
  ],
  "juke": [
@@ -2911,22 +3230,36 @@ window.ART = {
   "fc1c5d21",
   "kaiju"
  ],
+ "kaldi": [
+  "81d60ad1",
+  "kaldi"
+ ],
  "kali2": [
-  "0c0c8b65",
-  "kali2"
+  "fdc93b80",
+  "kali2",
+  18
  ],
  "kami": [
   "47aa5164",
   "kami",
   34
  ],
+ "kantele": [
+  "1a5f1027",
+  "kantele"
+ ],
  "kappash": [
-  "4c65673d",
-  "kappash"
+  "dc677ecd",
+  "kappash",
+  36
  ],
  "karaoke": [
-  "3f42b528",
+  "0272bb30",
   "karaoke"
+ ],
+ "kasa": [
+  "80fe3295",
+  "kasa"
  ],
  "kavacha": [
   "92e40205",
@@ -2943,8 +3276,9 @@ window.ART = {
   14
  ],
  "kelpie": [
-  "571dd866",
-  "kelpie"
+  "2ed7ff3d",
+  "kelpie",
+  12
  ],
  "kettle84": [
   "0ceac2e4",
@@ -2961,14 +3295,23 @@ window.ART = {
   "kidking"
  ],
  "kilnf": [
-  "c4695fcf",
+  "1a5fe66f",
   "kilnf",
-  72
+  50
+ ],
+ "kingcake": [
+  "ad6d8443",
+  "kingcake"
+ ],
+ "kinghorse": [
+  "0b3c189c",
+  "kinghorse",
+  30
  ],
  "kitsune": [
-  "dd02dcee",
+  "629dfec4",
   "kitsune",
-  44
+  40
  ],
  "kitsv": [
   "43580944",
@@ -2976,8 +3319,9 @@ window.ART = {
   34
  ],
  "koschei": [
-  "edcf7bce",
-  "koschei"
+  "b6555796",
+  "koschei",
+  42
  ],
  "krakatoa": [
   "fd60bebb",
@@ -2988,9 +3332,9 @@ window.ART = {
   "kraken"
  ],
  "krampus": [
-  "78bd5ae6",
+  "a1ada9ab",
   "krampus",
-  34
+  30
  ],
  "kuafu": [
   "0e1f817a",
@@ -3000,6 +3344,10 @@ window.ART = {
  "kudzu": [
   "040f883d",
   "kudzu"
+ ],
+ "kungfu": [
+  "d4cf8548",
+  "kungfu"
  ],
  "kusan": [
   "e3adf534",
@@ -3014,19 +3362,32 @@ window.ART = {
   "189e582f",
   "lagsp"
  ],
+ "laika": [
+  "b71db543",
+  "laika"
+ ],
  "lamia": [
-  "d5a544a8",
+  "c8dc1815",
   "lamia",
-  34
+  30
  ],
  "lamp": [
-  "90aaf92c",
+  "52ffe8e6",
   "lamp",
-  34
+  50
  ],
  "landlord": [
   "ce9924f3",
   "landlord"
+ ],
+ "landsh": [
+  "ca1a265d",
+  "landsh",
+  32
+ ],
+ "landthf": [
+  "a163d157",
+  "landthf"
  ],
  "lasersw": [
   "d74ee7a8",
@@ -3058,15 +3419,19 @@ window.ART = {
   "e2eefb6c",
   "leatherj"
  ],
+ "lemm": [
+  "8f076832",
+  "lemm"
+ ],
  "leo": [
   "3ef24e72",
   "leo",
   34
  ],
  "lhouse": [
-  "b9f77577",
+  "7b0c90df",
   "lhouse",
-  44
+  10
  ],
  "library": [
   "76fbf384",
@@ -3100,13 +3465,17 @@ window.ART = {
   "lincoln"
  ],
  "loan": [
-  "d8de213b",
+  "5edcd983",
   "loan",
-  34
+  30
  ],
  "loaves": [
   "2f2cf33b",
   "loaves"
+ ],
+ "lochfoto": [
+  "2e819bab",
+  "lochfoto"
  ],
  "locust": [
   "767eaaa7",
@@ -3119,9 +3488,9 @@ window.ART = {
   14
  ],
  "loki": [
-  "231f6fdb",
+  "ef648370",
   "loki",
-  34
+  20
  ],
  "lokis": [
   "a4e1610f",
@@ -3133,9 +3502,9 @@ window.ART = {
   "loot"
  ],
  "losthat": [
-  "9905095c",
+  "1fdf36e6",
   "losthat",
-  44
+  56
  ],
  "loudest": [
   "59c0e6e3",
@@ -3155,6 +3524,10 @@ window.ART = {
   "f458c40e",
   "lungbus",
   44
+ ],
+ "lyreb": [
+  "5c5ca7d9",
+  "lyreb"
  ],
  "madinv": [
   "84d9d16c",
@@ -3182,8 +3555,9 @@ window.ART = {
   "mammothw"
  ],
  "manekin": [
-  "d0c993f6",
-  "manekin"
+  "4a887cd0",
+  "manekin",
+  46
  ],
  "manna": [
   "7e661678",
@@ -3191,9 +3565,9 @@ window.ART = {
   44
  ],
  "manta": [
-  "e252a7a1",
+  "6a3314ba",
   "manta",
-  34
+  46
  ],
  "manticl": [
   "e526b5e2",
@@ -3209,10 +3583,18 @@ window.ART = {
   "mapd",
   44
  ],
+ "marilw": [
+  "812096d7",
+  "marilw"
+ ],
+ "marine": [
+  "bb49c886",
+  "marine"
+ ],
  "markhor": [
-  "1a11084a",
+  "11963ef9",
   "markhor",
-  34
+  50
  ],
  "maryq": [
   "ae506838",
@@ -3231,27 +3613,38 @@ window.ART = {
   "b13060cf",
   "mauisun"
  ],
+ "maupin": [
+  "014e5f6a",
+  "maupin"
+ ],
  "mayor": [
   "1c9685fb",
   "mayor"
  ],
  "mead": [
-  "74891325",
+  "bfd8270a",
   "mead",
-  56
+  44
  ],
  "meadow": [
   "a62c88d0",
   "meadow"
+ ],
+ "meat76": [
+  "aa2306e0",
+  "meat76"
  ],
  "mechp": [
   "0d5610d3",
   "mechp"
  ],
  "medusa": [
-  "b6943560",
-  "medusa",
-  44
+  "264129bd",
+  "medusa"
+ ],
+ "mendel": [
+  "af4990b4",
+  "mendel"
  ],
  "merlin": [
   "35a9d538",
@@ -3281,12 +3674,14 @@ window.ART = {
   35
  ],
  "michael": [
-  "2e4a084a",
-  "michael"
+  "dc23c299",
+  "michael",
+  26
  ],
  "midas": [
-  "ab951ecc",
-  "midas"
+  "319ecdb0",
+  "midas",
+  34
  ],
  "midcross": [
   "6582c0fa",
@@ -3306,12 +3701,12 @@ window.ART = {
   "minibs"
  ],
  "mino": [
-  "28527514",
+  "4a9a46dc",
   "mino",
-  34
+  20
  ],
  "minog": [
-  "66d7e172",
+  "273fbbd9",
   "minog"
  ],
  "miracle": [
@@ -3319,9 +3714,9 @@ window.ART = {
   "miracle"
  ],
  "missrok": [
-  "bea8f6af",
+  "f6e03ad5",
   "missrok",
-  14
+  30
  ],
  "mistle": [
   "f7c94b97",
@@ -3333,19 +3728,33 @@ window.ART = {
   "mitts",
   44
  ],
+ "mjolfang": [
+  "8c4bb920",
+  "mjolfang",
+  50
+ ],
  "moaiq": [
   "6baaef73",
   "moaiq",
   14
  ],
  "mob": [
-  "f5823a2b",
+  "bc21347a",
   "mob",
-  44
+  36
  ],
  "molass": [
   "1fa3903a",
   "molass"
+ ],
+ "momot": [
+  "d591df9b",
+  "momot",
+  30
+ ],
+ "mona11": [
+  "fdc6a1ee",
+  "mona11"
  ],
  "monarch": [
   "fc9228d1",
@@ -3355,6 +3764,11 @@ window.ART = {
   "84e7e8b6",
   "monk62",
   8
+ ],
+ "monkeyb": [
+  "e7485b86",
+  "monkeyb",
+  12
  ],
  "montage2": [
   "7e92bbe0",
@@ -3366,21 +3780,27 @@ window.ART = {
   14
  ],
  "moond": [
-  "9ba4fd2a",
+  "036ba1c4",
   "moond",
-  34
+  14
+ ],
+ "moonhoax": [
+  "268b446a",
+  "moonhoax"
  ],
  "moreau": [
   "94401fa9",
   "moreau"
  ],
  "moria": [
-  "33588ceb",
-  "moria"
+  "c263f53b",
+  "moria",
+  6
  ],
  "morri": [
-  "f0b1f39d",
-  "morri"
+  "ae2b86d6",
+  "morri",
+  34
  ],
  "moses": [
   "31aed70e",
@@ -3395,9 +3815,13 @@ window.ART = {
   "moss"
  ],
  "mothm": [
-  "df0c43be",
+  "1de9deb8",
   "mothm",
-  14
+  6
+ ],
+ "motion": [
+  "3104da36",
+  "motion"
  ],
  "mtevr": [
   "11256292",
@@ -3418,12 +3842,13 @@ window.ART = {
   14
  ],
  "mummym": [
-  "ba466ddb",
+  "6ccc60cc",
   "mummym"
  ],
  "munch": [
-  "f7fde77a",
-  "munch"
+  "d01e51da",
+  "munch",
+  26
  ],
  "musa24": [
   "7bfc4da7",
@@ -3446,6 +3871,10 @@ window.ART = {
   "92d811dd",
   "mycel",
   14
+ ],
+ "naglf": [
+  "966d1ffd",
+  "naglf"
  ],
  "nail": [
   "79734cdd",
@@ -3475,6 +3904,14 @@ window.ART = {
   "necron",
   56
  ],
+ "necrop": [
+  "ec143104",
+  "necrop"
+ ],
+ "neith": [
+  "7e766140",
+  "neith"
+ ],
  "nemean": [
   "9bad729d",
   "nemean",
@@ -3485,9 +3922,9 @@ window.ART = {
   "nemeanb"
  ],
  "nemo": [
-  "36762789",
+  "cf202fdc",
   "nemo",
-  34
+  50
  ],
  "nemoh": [
   "5dd1f0a3",
@@ -3504,7 +3941,7 @@ window.ART = {
   "nephew"
  ],
  "nessus": [
-  "5213d03a",
+  "4cb42a8f",
   "nessus",
   44
  ],
@@ -3514,22 +3951,34 @@ window.ART = {
   34
  ],
  "newton": [
-  "33be9d8c",
+  "019e85b1",
   "newton",
-  34
+  44
  ],
  "nianb": [
-  "23fbb528",
+  "7acbc541",
   "nianb",
-  34
+  30
+ ],
+ "nickn": [
+  "d55aa6e1",
+  "nickn"
  ],
  "nmare": [
   "2d8bcc2d",
   "nmare"
  ],
+ "norton": [
+  "734729f8",
+  "norton"
+ ],
  "nosf": [
   "987c33e1",
   "nosf"
+ ],
+ "nosummer": [
+  "c1557f16",
+  "nosummer"
  ],
  "notship": [
   "3b64abf2",
@@ -3537,13 +3986,21 @@ window.ART = {
   28
  ],
  "npc": [
-  "cb7a0728",
+  "50321251",
   "npc"
+ ],
+ "nuckel": [
+  "a5d27166",
+  "nuckel"
  ],
  "numone": [
   "07a6e75f",
   "numone",
   14
+ ],
+ "numst": [
+  "3b8bd4b9",
+  "numst"
  ],
  "oak": [
   "70a16b6c",
@@ -3551,8 +4008,9 @@ window.ART = {
   34
  ],
  "oakp": [
-  "01d0882c",
-  "oakp"
+  "89c85916",
+  "oakp",
+  30
  ],
  "oathsw": [
   "dd535ec7",
@@ -3564,13 +4022,14 @@ window.ART = {
   "ochick"
  ],
  "octo": [
-  "4442378a",
+  "2dfaba0b",
   "octo",
-  34
+  18
  ],
  "odin": [
-  "befda0b6",
-  "odin"
+  "1ff40e38",
+  "odin",
+  30
  ],
  "ogun": [
   "7a5c7737",
@@ -3590,6 +4049,10 @@ window.ART = {
   "84264c8c",
   "oldment",
   34
+ ],
+ "oldtree": [
+  "97f588f8",
+  "oldtree"
  ],
  "olymp": [
   "1087de7e",
@@ -3625,14 +4088,22 @@ window.ART = {
   "b5533923",
   "owl"
  ],
+ "owltoy": [
+  "76d2fe7e",
+  "owltoy"
+ ],
  "ozyman": [
-  "7477500e",
+  "78b0a0ee",
   "ozyman",
-  56
+  34
  ],
  "paler": [
   "f47b65ac",
   "paler"
+ ],
+ "pando": [
+  "45697306",
+  "pando"
  ],
  "pandora": [
   "d2ec0d4b",
@@ -3653,6 +4124,10 @@ window.ART = {
   "66b47154",
   "parachute",
   44
+ ],
+ "parment": [
+  "3f2d6a0d",
+  "parment"
  ],
  "parrot": [
   "299cde47",
@@ -3677,6 +4152,10 @@ window.ART = {
   "pchick",
   14
  ],
+ "pea20": [
+  "d4a777f9",
+  "pea20"
+ ],
  "peacockp": [
   "da522330",
   "peacockp"
@@ -3686,6 +4165,10 @@ window.ART = {
   "pebble",
   14
  ],
+ "pecos": [
+  "4d95904d",
+  "pecos"
+ ],
  "pele": [
   "90078e57",
   "pele"
@@ -3694,6 +4177,10 @@ window.ART = {
   "fd7d1f6f",
   "pelehh",
   43
+ ],
+ "penel": [
+  "f72ff023",
+  "penel"
  ],
  "penicil": [
   "91cef9fd",
@@ -3710,9 +4197,9 @@ window.ART = {
   "perseph"
  ],
  "persh": [
-  "dbeae3de",
+  "4c96bb78",
   "persh",
-  14
+  36
  ],
  "persim": [
   "68ee8150",
@@ -3724,15 +4211,23 @@ window.ART = {
   "pet97",
   35
  ],
+ "petplague": [
+  "97095031",
+  "petplague"
+ ],
+ "phaet": [
+  "04f05750",
+  "phaet"
+ ],
  "phantom": [
-  "6286f3f4",
+  "f84c97c4",
   "phantom",
-  14
+  32
  ],
  "phoenix": [
-  "ee1eaf42",
+  "c8346ec1",
   "phoenix",
-  4
+  30
  ],
  "phoenixd": [
   "6eb11e0d",
@@ -3753,8 +4248,16 @@ window.ART = {
   "pigcam",
   35
  ],
+ "piglet": [
+  "68721ce8",
+  "piglet"
+ ],
+ "pigmiss": [
+  "88fdb228",
+  "pigmiss"
+ ],
  "pigs": [
-  "164d5395",
+  "3b7d2359",
   "pigs"
  ],
  "pin": [
@@ -3762,9 +4265,9 @@ window.ART = {
   "pin"
  ],
  "piper": [
-  "99528979",
+  "8a3bfdf3",
   "piper",
-  34
+  30
  ],
  "pistol": [
   "25f66d3d",
@@ -3772,9 +4275,9 @@ window.ART = {
   56
  ],
  "pitchdk": [
-  "e64ea173",
+  "d02fd56e",
   "pitchdk",
-  28
+  40
  ],
  "plague4": [
   "645a852e",
@@ -3793,10 +4296,14 @@ window.ART = {
   "c6a3e64a",
   "plate"
  ],
+ "playpos": [
+  "639769de",
+  "playpos"
+ ],
  "plotarm": [
-  "0c434803",
+  "6bf9842e",
   "plotarm",
-  14
+  28
  ],
  "pmvamp": [
   "c004c029",
@@ -3830,17 +4337,21 @@ window.ART = {
   "poolnood"
  ],
  "pooplog": [
-  "3a187cd1",
-  "pooplog",
-  44
+  "853e11d7",
+  "pooplog"
  ],
  "porc": [
   "14fd9c2e",
   "porc"
  ],
  "portal": [
-  "5906217d",
-  "portal"
+  "d2f1e0a4",
+  "portal",
+  34
+ ],
+ "potbat": [
+  "3596b1c5",
+  "potbat"
  ],
  "pothole": [
   "3b79be02",
@@ -3871,8 +4382,9 @@ window.ART = {
   "press"
  ],
  "prometh": [
-  "8d2f8526",
-  "prometh"
+  "790eb935",
+  "prometh",
+  20
  ],
  "proph": [
   "c01ad13b",
@@ -3940,28 +4452,30 @@ window.ART = {
   "qargos"
  ],
  "qattic": [
-  "a21ea929",
-  "qattic"
+  "a85c369e",
+  "qattic",
+  40
  ],
  "qavenger": [
   "9405c100",
   "qavenger"
  ],
  "qbagh": [
-  "68cfa764",
-  "qbagh"
+  "b6db4007",
+  "qbagh",
+  44
  ],
  "qbaloo": [
-  "7986f424",
+  "83f6580a",
   "qbaloo",
-  14
+  32
  ],
  "qbananas": [
   "f299c68c",
   "qbananas"
  ],
  "qbander": [
-  "d66cc0f5",
+  "8b5d3dc9",
   "qbander"
  ],
  "qbarkarm": [
@@ -4032,7 +4546,7 @@ window.ART = {
   14
  ],
  "qbounty": [
-  "c67d9c7c",
+  "bc9057ab",
   "qbounty"
  ],
  "qboxarm": [
@@ -4046,43 +4560,44 @@ window.ART = {
   44
  ],
  "qboxer": [
-  "ebe39742",
-  "qboxer"
+  "e038a85e",
+  "qboxer",
+  26
  ],
  "qboywiz": [
   "8e43cc15",
   "qboywiz"
  ],
  "qbrick": [
-  "bfa215fb",
-  "qbrick"
+  "b74614d4",
+  "qbrick",
+  34
  ],
  "qbridge": [
   "1e090b27",
   "qbridge"
  ],
  "qbuck": [
-  "7204ac26",
-  "qbuck",
-  14
+  "5f419706",
+  "qbuck"
  ],
  "qbutl": [
   "53aaf1b5",
   "qbutl"
  ],
  "qcalib": [
-  "ef9cd06e",
+  "17e8786c",
   "qcalib",
-  44
+  30
  ],
  "qcaligari": [
   "cc5459b5",
   "qcaligari"
  ],
  "qcarm": [
-  "b73094e2",
+  "9a8639a6",
   "qcarm",
-  44
+  20
  ],
  "qcassan": [
   "7251b794",
@@ -4110,9 +4625,13 @@ window.ART = {
   "qchick"
  ],
  "qcirce": [
-  "2ade373c",
-  "qcirce",
-  56
+  "bce76da5",
+  "qcirce"
+ ],
+ "qclawh": [
+  "1ce3ca03",
+  "qclawh",
+  50
  ],
  "qclockh": [
   "ed932984",
@@ -4120,12 +4639,14 @@ window.ART = {
   34
  ],
  "qcocka": [
-  "d90eddf6",
-  "qcocka"
+  "609e125c",
+  "qcocka",
+  32
  ],
  "qcoconut": [
-  "72e5102b",
-  "qcoconut"
+  "6b1a13eb",
+  "qcoconut",
+  70
  ],
  "qcolos": [
   "714f2669",
@@ -4138,7 +4659,7 @@ window.ART = {
   44
  ],
  "qcopilot": [
-  "8900b04a",
+  "ef81d2e2",
   "qcopilot",
   35
  ],
@@ -4148,14 +4669,14 @@ window.ART = {
   14
  ],
  "qcrusoe": [
-  "54db8041",
+  "d7c495a0",
   "qcrusoe",
-  34
+  44
  ],
  "qdante": [
-  "43700791",
+  "b5484e1f",
   "qdante",
-  34
+  46
  ],
  "qdarcy": [
   "3aabf060",
@@ -4170,7 +4691,7 @@ window.ART = {
   "qdodge"
  ],
  "qdodger": [
-  "c9940ffc",
+  "1d11fdbb",
   "qdodger",
   34
  ],
@@ -4180,7 +4701,7 @@ window.ART = {
   34
  ],
  "qdorothy": [
-  "12fe0605",
+  "98da2ac8",
   "qdorothy"
  ],
  "qdouble": [
@@ -4214,8 +4735,9 @@ window.ART = {
   "qeditor"
  ],
  "qeggdino": [
-  "09908043",
-  "qeggdino"
+  "c4512aae",
+  "qeggdino",
+  36
  ],
  "qeightb": [
   "72d3f1af",
@@ -4230,9 +4752,9 @@ window.ART = {
   "qencoun"
  ],
  "qevildoc": [
-  "ac6685ca",
+  "8b07f1b8",
   "qevildoc",
-  44
+  30
  ],
  "qeviltw": [
   "e5f09dbb",
@@ -4258,8 +4780,9 @@ window.ART = {
   44
  ],
  "qfarmboy": [
-  "0b868912",
-  "qfarmboy"
+  "f5ccd60f",
+  "qfarmboy",
+  30
  ],
  "qfastship": [
   "0cf6f253",
@@ -4267,8 +4790,9 @@ window.ART = {
   44
  ],
  "qfaust": [
-  "f6864842",
-  "qfaust"
+  "49fb03d9",
+  "qfaust",
+  30
  ],
  "qfeather": [
   "ddd10676",
@@ -4287,9 +4811,9 @@ window.ART = {
   "qfishman"
  ],
  "qfluffy": [
-  "152c3339",
+  "0e577235",
   "qfluffy",
-  14
+  34
  ],
  "qfogg": [
   "afdd6910",
@@ -4301,8 +4825,9 @@ window.ART = {
   "qford"
  ],
  "qfurry": [
-  "ade1582e",
-  "qfurry"
+  "737d7864",
+  "qfurry",
+  26
  ],
  "qgalahad": [
   "50fb10ce",
@@ -4318,7 +4843,7 @@ window.ART = {
   "qgardener"
  ],
  "qgatsby": [
-  "582c8a77",
+  "6fdce79e",
   "qgatsby"
  ],
  "qgemglove": [
@@ -4340,9 +4865,9 @@ window.ART = {
   "qgiver"
  ],
  "qglasses": [
-  "dcfcf10c",
+  "883e0264",
   "qglasses",
-  34
+  46
  ],
  "qglassf": [
   "a1f4533f",
@@ -4354,8 +4879,9 @@ window.ART = {
   "qglinda"
  ],
  "qgmoth": [
-  "ff7bc742",
-  "qgmoth"
+  "21383997",
+  "qgmoth",
+  36
  ],
  "qgoblet": [
   "2d373ac3",
@@ -4394,9 +4920,9 @@ window.ART = {
   "qhallway"
  ],
  "qhamlet": [
-  "cfde79b3",
+  "f001c872",
   "qhamlet",
-  34
+  32
  ],
  "qhare": [
   "75b9e747",
@@ -4413,9 +4939,9 @@ window.ART = {
   44
  ],
  "qhearts": [
-  "c9bcf0be",
+  "bf28d9c9",
   "qhearts",
-  44
+  20
  ],
  "qhector": [
   "2be97472",
@@ -4427,26 +4953,28 @@ window.ART = {
   56
  ],
  "qhivejar": [
-  "b3b51449",
-  "qhivejar"
+  "e0fdd526",
+  "qhivejar",
+  34
  ],
  "qhook2": [
-  "958bd481",
+  "06b1b431",
   "qhook2",
   34
  ],
  "qhound": [
-  "c10bcb2c",
-  "qhound"
+  "76595d3c",
+  "qhound",
+  26
  ],
  "qhover": [
   "8d3e7a38",
   "qhover"
  ],
  "qhuck": [
-  "a3f6d651",
+  "5a227e85",
   "qhuck",
-  34
+  50
  ],
  "qhugesw": [
   "85e315cb",
@@ -4463,37 +4991,42 @@ window.ART = {
   4
  ],
  "qidol": [
-  "108e467e",
-  "qidol"
+  "09923e77",
+  "qidol",
+  32
  ],
  "qinferno": [
-  "afcd51c9",
-  "qinferno"
+  "4c8a7394",
+  "qinferno",
+  44
  ],
  "qironm": [
   "3fa814a4",
   "qironm"
  ],
  "qironsuit": [
-  "019295d7",
-  "qironsuit"
+  "b0e2db72",
+  "qironsuit",
+  48
  ],
  "qirreg": [
-  "84caa163",
+  "eaf766fb",
   "qirreg",
-  44
+  40
  ],
  "qjabber": [
   "f9983c78",
   "qjabber"
  ],
  "qjavert": [
-  "a23657f9",
-  "qjavert"
+  "f050958d",
+  "qjavert",
+  10
  ],
  "qjelly": [
-  "6d6dcce6",
-  "qjelly"
+  "7cd80796",
+  "qjelly",
+  36
  ],
  "qjorm": [
   "ca82db97",
@@ -4505,9 +5038,8 @@ window.ART = {
   "qjumps"
  ],
  "qkaa": [
-  "1f20efd6",
-  "qkaa",
-  14
+  "d763b1ef",
+  "qkaa"
  ],
  "qlagoon": [
   "10f9560c",
@@ -4519,12 +5051,12 @@ window.ART = {
   34
  ],
  "qlancel": [
-  "a3bf8926",
+  "cd2e68c2",
   "qlancel",
-  4
+  28
  ],
  "qleg": [
-  "775fb7c4",
+  "ffd72903",
   "qleg",
   14
  ],
@@ -4533,9 +5065,8 @@ window.ART = {
   "qleon"
  ],
  "qlion": [
-  "c04eddd7",
-  "qlion",
-  28
+  "72474233",
+  "qlion"
  ],
  "qliquid": [
   "1f3e05fe",
@@ -4559,13 +5090,14 @@ window.ART = {
   44
  ],
  "qmacb": [
-  "0069d110",
+  "0d2f9c15",
   "qmacb",
   44
  ],
  "qmachu": [
-  "50ab51b6",
-  "qmachu"
+  "f63f6b80",
+  "qmachu",
+  50
  ],
  "qmagics": [
   "e2643f87",
@@ -4580,13 +5112,14 @@ window.ART = {
   "qmaria"
  ],
  "qmarsh": [
-  "dcf43bd0",
-  "qmarsh"
+  "f812b2ce",
+  "qmarsh",
+  34
  ],
  "qmephi": [
-  "06e76c5a",
+  "5319e0a5",
   "qmephi",
-  34
+  46
  ],
  "qmine": [
   "9956fadd",
@@ -4605,18 +5138,19 @@ window.ART = {
   "qmirror"
  ],
  "qmiska": [
-  "b9b0ce16",
+  "874d9ed3",
   "qmiska",
-  34
+  44
  ],
  "qmonkeys": [
-  "3394d3a9",
+  "c3965513",
   "qmonkeys",
-  8
+  16
  ],
  "qmonte": [
-  "5118a355",
-  "qmonte"
+  "61988b59",
+  "qmonte",
+  34
  ],
  "qmooncan": [
   "e5139191",
@@ -4642,26 +5176,26 @@ window.ART = {
   "qmordred"
  ],
  "qmorgan": [
-  "947a0535",
-  "qmorgan",
-  14
+  "8642d3e9",
+  "qmorgan"
  ],
  "qmori": [
   "903cea20",
   "qmori"
  ],
  "qmouse": [
-  "1919a3fe",
-  "qmouse"
+  "9e498559",
+  "qmouse",
+  44
  ],
  "qmowgli": [
   "34d41109",
   "qmowgli"
  ],
  "qmulan": [
-  "6bbc90bf",
+  "f4be7258",
   "qmulan",
-  44
+  30
  ],
  "qmutant": [
   "b7547899",
@@ -4674,11 +5208,12 @@ window.ART = {
   34
  ],
  "qnonose": [
-  "3b2079f4",
-  "qnonose"
+  "fd81974d",
+  "qnonose",
+  26
  ],
  "qnook": [
-  "5281985d",
+  "662eaa43",
   "qnook"
  ],
  "qnut": [
@@ -4700,14 +5235,13 @@ window.ART = {
   "qonewing"
  ],
  "qorigin": [
-  "3c2b249e",
+  "d3016f18",
   "qorigin",
-  34
+  32
  ],
  "qorph": [
-  "fdded261",
-  "qorph",
-  34
+  "e9a36fc8",
+  "qorph"
  ],
  "qotherp": [
   "205deb54",
@@ -4720,17 +5254,17 @@ window.ART = {
   44
  ],
  "qpan": [
-  "b186b899",
+  "b5cc0fab",
   "qpan",
   44
  ],
  "qpassep": [
-  "6107ddb2",
+  "28150f7b",
   "qpassep",
-  34
+  28
  ],
  "qpegasus": [
-  "95f852b1",
+  "8c318778",
   "qpegasus"
  ],
  "qpellet": [
@@ -4742,31 +5276,43 @@ window.ART = {
   "906ca53e",
   "qpencil"
  ],
+ "qpipep": [
+  "9cc81bd2",
+  "qpipep",
+  35
+ ],
+ "qpit": [
+  "cf7cebcb",
+  "qpit",
+  50
+ ],
  "qpolite": [
-  "6b0a9a5b",
+  "60c38a84",
   "qpolite",
-  56
+  50
  ],
  "qpots": [
   "145e306d",
   "qpots"
  ],
  "qpress2": [
-  "885fd34f",
+  "1b1b2392",
   "qpress2",
-  44
+  20
  ],
  "qprincess": [
-  "8a0772a2",
-  "qprincess"
+  "15b8cfb3",
+  "qprincess",
+  42
  ],
  "qpuck": [
   "3234ef88",
   "qpuck"
  ],
  "qqueeq": [
-  "dccce8bb",
-  "qqueeq"
+  "08598e0f",
+  "qqueeq",
+  30
  ],
  "qrainbow": [
   "3f5286f5",
@@ -4781,7 +5327,7 @@ window.ART = {
   "qredwire"
  ],
  "qrepel": [
-  "a0838720",
+  "ca222850",
   "qrepel"
  ],
  "qretcon": [
@@ -4803,13 +5349,13 @@ window.ART = {
   "qring"
  ],
  "qrip": [
-  "a947322b",
-  "qrip",
-  34
+  "21ff68e9",
+  "qrip"
  ],
  "qrobokid": [
-  "27cdbb72",
-  "qrobokid"
+  "41944c7a",
+  "qrobokid",
+  34
  ],
  "qromeo": [
   "f8672c72",
@@ -4829,38 +5375,40 @@ window.ART = {
   56
  ],
  "qsamsa": [
-  "3b686c9a",
+  "cb8a770a",
   "qsamsa",
-  14
+  50
  ],
  "qsavanna": [
-  "9790a69e",
-  "qsavanna"
+  "bf3170fc",
+  "qsavanna",
+  34
  ],
  "qsaver": [
   "80197013",
   "qsaver"
  ],
  "qscare": [
-  "4328c0f4",
-  "qscare"
+  "9f5298ca",
+  "qscare",
+  20
  ],
  "qscylla": [
-  "351b71fe",
+  "8c8f21d8",
   "qscylla",
-  44
+  40
  ],
  "qselfd": [
-  "dbf17c34",
+  "983d0aea",
   "qselfd",
-  44
+  52
  ],
  "qserum": [
   "0f3b8871",
   "qserum"
  ],
  "qsesame": [
-  "5243a479",
+  "4783bc0f",
   "qsesame",
   45
  ],
@@ -4869,9 +5417,9 @@ window.ART = {
   "qsignal"
  ],
  "qsinbad": [
-  "3c7c80a6",
+  "de98db4a",
   "qsinbad",
-  34
+  40
  ],
  "qsmug": [
   "738421b9",
@@ -4891,12 +5439,12 @@ window.ART = {
   34
  ],
  "qsnoww": [
-  "893974e1",
+  "15451ae1",
   "qsnoww",
-  44
+  56
  ],
  "qspacerk": [
-  "356a0f00",
+  "6441cee2",
   "qspacerk"
  ],
  "qspoon": [
@@ -4916,9 +5464,9 @@ window.ART = {
   "qswampm"
  ],
  "qtalksw": [
-  "1f1535f2",
+  "4d1f52c1",
   "qtalksw",
-  44
+  34
  ],
  "qtape": [
   "c446f019",
@@ -4933,8 +5481,9 @@ window.ART = {
   "qthrown"
  ],
  "qtiamat": [
-  "cb6fc843",
-  "qtiamat"
+  "9dea6e64",
+  "qtiamat",
+  18
  ],
  "qtimecar": [
   "e1bcb4d9",
@@ -4971,9 +5520,9 @@ window.ART = {
   "qtrap"
  ],
  "qtrapkid": [
-  "6c9df318",
+  "b14a0c3c",
   "qtrapkid",
-  34
+  48
  ],
  "qtreeguy": [
   "a83d9883",
@@ -5002,9 +5551,9 @@ window.ART = {
   "qturkey"
  ],
  "qtweed": [
-  "2df363fe",
+  "d2fe67c0",
   "qtweed",
-  34
+  30
  ],
  "quack": [
   "5b3f772e",
@@ -5030,17 +5579,18 @@ window.ART = {
   44
  ],
  "quetz": [
-  "b50e4071",
-  "quetz"
+  "99ed8dd6",
+  "quetz",
+  50
  ],
  "quetzh": [
   "83a5383c",
   "quetzh"
  ],
  "quick": [
-  "8490048d",
+  "5dd6174f",
   "quick",
-  72
+  26
  ],
  "qvaljean": [
   "31967a7b",
@@ -5048,30 +5598,32 @@ window.ART = {
   44
  ],
  "qvampc": [
-  "a5245c34",
-  "qvampc"
+  "e763dba0",
+  "qvampc",
+  20
  ],
  "qvolley": [
   "c16761bb",
   "qvolley"
  ],
  "qwarhorn": [
-  "12fb4348",
+  "47cc64a9",
   "qwarhorn",
-  44
+  26
  ],
  "qwatson": [
-  "8a59d943",
+  "b31e587f",
   "qwatson",
-  34
+  30
  ],
  "qwebs": [
   "7f0d951d",
   "qwebs"
  ],
  "qweird": [
-  "5564f17b",
-  "qweird"
+  "65c2446a",
+  "qweird",
+  46
  ],
  "qwheel": [
   "21b7f991",
@@ -5086,9 +5638,9 @@ window.ART = {
   "qyellow"
  ],
  "qyellowk": [
-  "4534f89f",
+  "8676b375",
   "qyellowk",
-  34
+  20
  ],
  "raa": [
   "4f76da2a",
@@ -5102,6 +5654,10 @@ window.ART = {
  "racepig": [
   "e3bd498d",
   "racepig"
+ ],
+ "radwater": [
+  "999a7d41",
+  "radwater"
  ],
  "ragna": [
   "c075a49e",
@@ -5122,13 +5678,18 @@ window.ART = {
   34
  ],
  "rainb": [
-  "2b7c1c71",
-  "rainb"
+  "b3811406",
+  "rainb",
+  44
  ],
  "raincoat": [
   "5af0f02d",
   "raincoat",
   34
+ ],
+ "rainroof": [
+  "6b31a71b",
+  "rainroof"
  ],
  "raptorq": [
   "260488db",
@@ -5139,9 +5700,8 @@ window.ART = {
   "raptors"
  ],
  "rapun": [
-  "32a15f78",
-  "rapun",
-  34
+  "e4a94b8c",
+  "rapun"
  ],
  "rasp": [
   "1114d372",
@@ -5171,9 +5731,9 @@ window.ART = {
   34
  ],
  "red": [
-  "79c31b74",
+  "6b6afb4a",
   "red",
-  34
+  44
  ],
  "redb": [
   "4e9ffcd2",
@@ -5185,13 +5745,22 @@ window.ART = {
   35
  ],
  "redhen": [
-  "557627b7",
-  "redhen"
+  "bc8defbe",
+  "redhen",
+  40
  ],
  "redq": [
   "e527f9e4",
   "redq",
   14
+ ],
+ "redshirt": [
+  "845a9746",
+  "redshirt"
+ ],
+ "redshoes": [
+  "ac896095",
+  "redshoes"
  ],
  "redwd": [
   "a63780ce",
@@ -5223,9 +5792,9 @@ window.ART = {
   44
  ],
  "rex": [
-  "57ccc2cd",
+  "1d5093d4",
   "rex",
-  34
+  26
  ],
  "rgoose": [
   "8a9f9c2a",
@@ -5257,7 +5826,7 @@ window.ART = {
   34
  ],
  "riptide": [
-  "26e4e4de",
+  "468a80f6",
   "riptide",
   44
  ],
@@ -5266,7 +5835,7 @@ window.ART = {
   "rivalr"
  ],
  "robin": [
-  "936694f2",
+  "9f8e7fcd",
   "robin",
   34
  ],
@@ -5275,14 +5844,30 @@ window.ART = {
   "robotb",
   56
  ],
+ "robotman": [
+  "f1848a55",
+  "robotman"
+ ],
+ "rocegg": [
+  "2857bf35",
+  "rocegg"
+ ],
  "rocket": [
   "8c8ab86f",
   "rocket",
   34
  ],
+ "rockfeet": [
+  "04f11f0c",
+  "rockfeet"
+ ],
  "rockham": [
   "958642c9",
   "rockham"
+ ],
+ "rockpet": [
+  "039642fb",
+  "rockpet"
  ],
  "rodent": [
   "221f441d",
@@ -5303,6 +5888,14 @@ window.ART = {
   "e32f1d6d",
   "rooster"
  ],
+ "rootpw": [
+  "626272cb",
+  "rootpw"
+ ],
+ "rosetta": [
+  "dd69143a",
+  "rosetta"
+ ],
  "round12": [
   "95468daa",
   "round12"
@@ -5316,6 +5909,10 @@ window.ART = {
   "da3f3136",
   "rubys",
   44
+ ],
+ "rug91": [
+  "d783da46",
+  "rug91"
  ],
  "rumpel": [
   "d030384a",
@@ -5342,9 +5939,8 @@ window.ART = {
   34
  ],
  "saber": [
-  "d94aa9fd",
-  "saber",
-  34
+  "30b1e4cf",
+  "saber"
  ],
  "safari": [
   "f01433ca",
@@ -5352,14 +5948,18 @@ window.ART = {
   8
  ],
  "saharae": [
-  "4b968698",
+  "30168126",
   "saharae",
-  44
+  56
  ],
  "salam": [
   "e5dca2f7",
   "salam",
   34
+ ],
+ "sale": [
+  "e5658ab0",
+  "sale"
  ],
  "salmon": [
   "2d6c6355",
@@ -5381,11 +5981,12 @@ window.ART = {
   34
  ],
  "samson": [
-  "07d9871b",
-  "samson"
+  "53d224e4",
+  "samson",
+  44
  ],
  "sandals": [
-  "a1fcfde9",
+  "964bc783",
   "sandals",
   44
  ],
@@ -5402,9 +6003,9 @@ window.ART = {
   "sasquatch"
  ],
  "sauronn": [
-  "3de51105",
+  "477281bc",
   "sauronn",
-  4
+  10
  ],
  "savep": [
   "7563063d",
@@ -5420,9 +6021,9 @@ window.ART = {
   "scabb"
  ],
  "scale": [
-  "b4e46264",
+  "940bfcdc",
   "scale",
-  34
+  36
  ],
  "scarabam": [
   "4dce4722",
@@ -5456,13 +6057,18 @@ window.ART = {
   "seagull"
  ],
  "seal7": [
-  "d550bc9c",
-  "seal7"
+  "c013aa15",
+  "seal7",
+  50
+ ],
+ "sealand": [
+  "2532eee3",
+  "sealand"
  ],
  "selkie": [
-  "57d8b444",
+  "4b83cfbe",
   "selkie",
-  14
+  34
  ],
  "sequoia": [
   "7d8aa4a5",
@@ -5470,9 +6076,9 @@ window.ART = {
   56
  ],
  "seraph": [
-  "ded3b1ac",
+  "3d60f439",
   "seraph",
-  34
+  42
  ],
  "sewing": [
   "0d8309c8",
@@ -5483,9 +6089,14 @@ window.ART = {
   "152daa94",
   "shadowb"
  ],
+ "shahma": [
+  "19851cfd",
+  "shahma"
+ ],
  "shango": [
-  "53e442fb",
-  "shango"
+  "b7a3980d",
+  "shango",
+  26
  ],
  "shark": [
   "3101536c",
@@ -5501,13 +6112,17 @@ window.ART = {
   "shell",
   34
  ],
+ "shellq": [
+  "45599ce0",
+  "shellq"
+ ],
  "sherlock": [
   "ef51aba7",
   "sherlock",
   34
  ],
  "shiva": [
-  "3e44812e",
+  "d4f65799",
   "shiva"
  ],
  "shock": [
@@ -5527,14 +6142,22 @@ window.ART = {
   "c26dcc71",
   "shroomg"
  ],
+ "shuck": [
+  "7ff9462f",
+  "shuck"
+ ],
  "sidek": [
   "ee3aea03",
   "sidek"
  ],
+ "signal87": [
+  "73796792",
+  "signal87"
+ ],
  "simurgh": [
-  "d94fdbdf",
+  "9a928e89",
   "simurgh",
-  34
+  36
  ],
  "sink": [
   "aad6efbf",
@@ -5558,6 +6181,10 @@ window.ART = {
   "3a688952",
   "sirenqq"
  ],
+ "sisyp": [
+  "737a4794",
+  "sisyp"
+ ],
  "skel": [
   "df381460",
   "skel",
@@ -5577,6 +6204,10 @@ window.ART = {
   "6dd2edfd",
   "skunk",
   44
+ ],
+ "skydoor": [
+  "9cb0109c",
+  "skydoor"
  ],
  "skyfox": [
   "d2a8728c",
@@ -5601,8 +6232,9 @@ window.ART = {
   "sleeve1"
  ],
  "sleip": [
-  "332868cd",
-  "sleip"
+  "f5023dc1",
+  "sleip",
+  30
  ],
  "slime": [
   "6f185ff3",
@@ -5614,9 +6246,9 @@ window.ART = {
   35
  ],
  "sling": [
-  "cd98a550",
+  "61f2ab10",
   "sling",
-  44
+  18
  ],
  "smashat": [
   "ad1da89f",
@@ -5633,14 +6265,18 @@ window.ART = {
   "snowmon"
  ],
  "snowq": [
-  "c608b957",
+  "b48953b1",
   "snowq",
-  44
+  30
+ ],
+ "solit": [
+  "1bb6baad",
+  "solit"
  ],
  "solomon": [
-  "36b9166d",
+  "c9c223fd",
   "solomon",
-  56
+  48
  ],
  "sorcapp": [
   "675e676b",
@@ -5651,9 +6287,14 @@ window.ART = {
   "e497a180",
   "spacest"
  ],
+ "spagh": [
+  "da7f32e0",
+  "spagh"
+ ],
  "spareh": [
-  "ba1b9ed2",
-  "spareh"
+  "bfabb548",
+  "spareh",
+  44
  ],
  "speedr": [
   "d7d7bf5f",
@@ -5663,10 +6304,14 @@ window.ART = {
   "89c0268d",
   "sphinx"
  ],
+ "spidcape": [
+  "8c5660e9",
+  "spidcape"
+ ],
  "spider": [
-  "d8e477e8",
+  "5535ef49",
   "spider",
-  44
+  28
  ],
  "spidq": [
   "5e098f2f",
@@ -5677,29 +6322,37 @@ window.ART = {
   "spindle",
   34
  ],
+ "spintop": [
+  "6e4eea32",
+  "spintop"
+ ],
  "spiritt": [
   "13d0d99c",
   "spiritt",
   34
  ],
  "spoonl": [
-  "bd5e03b8",
+  "e25cdba1",
   "spoonl",
-  34
+  30
  ],
  "spring": [
-  "bb28bcb0",
+  "8b614a90",
   "spring",
   44
  ],
+ "springh": [
+  "89c4c466",
+  "springh"
+ ],
  "squash": [
-  "65ad1a05",
+  "62d921e7",
   "squash"
  ],
  "squirrel": [
-  "d298cdd3",
+  "9edf47b9",
   "squirrel",
-  44
+  50
  ],
  "ssoup": [
   "68216e64",
@@ -5726,7 +6379,7 @@ window.ART = {
   44
  ],
  "steamfist": [
-  "dbba1a13",
+  "f694145c",
   "steamfist"
  ],
  "stepmom": [
@@ -5738,6 +6391,10 @@ window.ART = {
   "2a579a48",
   "stick"
  ],
+ "stingyj": [
+  "2c083f72",
+  "stingyj"
+ ],
  "stonebt": [
   "e6c6d229",
   "stonebt"
@@ -5748,9 +6405,9 @@ window.ART = {
   56
  ],
  "stormch": [
-  "ac59fe6f",
+  "ce021ae3",
   "stormch",
-  34
+  44
  ],
  "stormcr": [
   "af8650c1",
@@ -5776,9 +6433,9 @@ window.ART = {
   "strig"
  ],
  "stunt": [
-  "f515d985",
+  "f474b44b",
   "stunt",
-  34
+  14
  ],
  "sub": [
   "7612d2a2",
@@ -5803,8 +6460,9 @@ window.ART = {
   "sunst"
  ],
  "susan": [
-  "61f0a4d7",
-  "susan"
+  "e90c058a",
+  "susan",
+  50
  ],
  "swampq": [
   "51b275ca",
@@ -5840,41 +6498,66 @@ window.ART = {
   35
  ],
  "talos": [
-  "a5a4697d",
+  "b43c5e81",
   "talos",
-  34
+  40
+ ],
+ "tama": [
+  "3c3721ce",
+  "tama"
+ ],
+ "tamlin": [
+  "8e28c78e",
+  "tamlin"
  ],
  "tape": [
   "e2491945",
   "tape",
   34
  ],
+ "tarasq": [
+  "c61b4325",
+  "tarasq"
+ ],
+ "tardig": [
+  "08568382",
+  "tardig"
+ ],
+ "tarrare": [
+  "0dc33a20",
+  "tarrare"
+ ],
  "tax": [
-  "e3276c5c",
+  "2c385650",
   "tax",
-  44
+  40
  ],
  "tea": [
-  "b2e3fb03",
-  "tea"
+  "938a11ae",
+  "tea",
+  60
  ],
  "telegraph": [
   "89a13333",
   "telegraph"
  ],
  "tengu": [
-  "c4ca89b6",
+  "6ac6b81a",
   "tengu",
-  34
+  8
+ ],
+ "tepeyo": [
+  "e27f9601",
+  "tepeyo"
  ],
  "tesla": [
   "f9428572",
   "tesla"
  ],
  "tester": [
-  "a8df0c91",
+  "da55ca99",
   "tester",
-  56
+  30
  ],
  "tgoat": [
   "96168f32",
@@ -5885,6 +6568,10 @@ window.ART = {
   "0fcc2f6f",
   "theggs",
   44
+ ],
+ "theremin": [
+  "b54bdb72",
+  "theremin"
  ],
  "thermo": [
   "99663baa",
@@ -5917,11 +6604,12 @@ window.ART = {
   "thousand"
  ],
  "thunder": [
-  "8674bf1a",
-  "thunder"
+  "cde0f04e",
+  "thunder",
+  14
  ],
  "thunderc": [
-  "92dc6e25",
+  "d1d292e7",
   "thunderc"
  ],
  "thunderlz": [
@@ -5933,6 +6621,10 @@ window.ART = {
   "df860c2a",
   "tidepool",
   34
+ ],
+ "till": [
+  "dd2ab26d",
+  "till"
  ],
  "time": [
   "2d3e67bc",
@@ -5952,9 +6644,8 @@ window.ART = {
   "tinker"
  ],
  "tinw": [
-  "97d49b2e",
-  "tinw",
-  56
+  "5253e0aa",
+  "tinw"
  ],
  "toadp": [
   "72cf8eab",
@@ -5964,6 +6655,10 @@ window.ART = {
   "24043556",
   "toaster",
   44
+ ],
+ "togo": [
+  "b1d0d1b3",
+  "togo"
  ],
  "tools": [
   "d29f15b6",
@@ -5989,8 +6684,9 @@ window.ART = {
   34
  ],
  "tort": [
-  "ad348a7b",
-  "tort"
+  "94961e84",
+  "tort",
+  26
  ],
  "townbal": [
   "91d24fac",
@@ -6011,9 +6707,9 @@ window.ART = {
   "trainm"
  ],
  "treant": [
-  "1a273a09",
+  "906ca22b",
   "treant",
-  14
+  40
  ],
  "treehrt": [
   "27d07af2",
@@ -6024,9 +6720,9 @@ window.ART = {
   "treeq"
  ],
  "trench": [
-  "b4afb06d",
+  "ba77224a",
   "trench",
-  34
+  42
  ],
  "tribble": [
   "2bf590b7",
@@ -6057,9 +6753,8 @@ window.ART = {
   44
  ],
  "troll": [
-  "4aed1855",
-  "troll",
-  44
+  "96f86757",
+  "troll"
  ],
  "trouse": [
   "9485c280",
@@ -6114,31 +6809,44 @@ window.ART = {
   34
  ],
  "turtsw": [
-  "db64d569",
+  "1620b69c",
   "turtsw",
-  44
+  30
  ],
  "tutor": [
   "75c89af8",
   "tutor"
+ ],
+ "twelved": [
+  "e19f9fa6",
+  "twelved"
+ ],
+ "tycmoose": [
+  "0cbe1380",
+  "tycmoose"
  ],
  "type": [
   "2181dd0a",
   "type",
   34
  ],
+ "typo": [
+  "4240ae0a",
+  "typo"
+ ],
  "umbr": [
   "6dfe97d1",
   "umbr"
  ],
  "umice": [
-  "d9fed3f1",
+  "d0f55eb5",
   "umice",
-  44
+  20
  ],
  "uni": [
-  "b43556f7",
-  "uni"
+  "bbabee11",
+  "uni",
+  36
  ],
  "update": [
   "be1e2a81",
@@ -6147,6 +6855,10 @@ window.ART = {
  "upgradeb": [
   "435f6804",
   "upgradeb"
+ ],
+ "urashb": [
+  "dded3b83",
+  "urashb"
  ],
  "usb": [
   "0a9b8cb8",
@@ -6172,9 +6884,9 @@ window.ART = {
   44
  ],
  "valkc": [
-  "5f66e12b",
+  "d3e8df17",
   "valkc",
-  44
+  60
  ],
  "vamp": [
   "9c9a9918",
@@ -6186,20 +6898,41 @@ window.ART = {
   "vanh",
   14
  ],
+ "vasdoll": [
+  "42de81b8",
+  "vasdoll"
+ ],
  "vending": [
   "a6a7c186",
   "vending",
   34
+ ],
+ "venus2": [
+  "190da0a4",
+  "venus2",
+  35
+ ],
+ "vetala": [
+  "b5d19a75",
+  "vetala"
  ],
  "vinew": [
   "e08a648b",
   "vinew",
   34
  ],
+ "vlamb": [
+  "1c1129a2",
+  "vlamb"
+ ],
  "volcano": [
   "e2bf94b0",
   "volcano",
   44
+ ],
+ "voyn": [
+  "0ea20cf5",
+  "voyn"
  ],
  "vulture": [
   "c8f6b2d6",
@@ -6226,8 +6959,9 @@ window.ART = {
   44
  ],
  "warpp": [
-  "8a5bd3b3",
-  "warpp"
+  "0039950a",
+  "warpp",
+  44
  ],
  "wasps": [
   "47eff34d",
@@ -6257,9 +6991,9 @@ window.ART = {
   "wereh"
  ],
  "wglass": [
-  "e12d9f76",
+  "a3ed86d4",
   "wglass",
-  34
+  44
  ],
  "whale": [
   "743dcaf7",
@@ -6280,9 +7014,13 @@ window.ART = {
   "whipf"
  ],
  "whitewh": [
-  "86cf3351",
+  "26c62ef6",
   "whitewh",
-  44
+  34
+ ],
+ "whiteye": [
+  "497000d9",
+  "whiteye"
  ],
  "wildfire": [
   "219a2077",
@@ -6299,9 +7037,9 @@ window.ART = {
   34
  ],
  "windbag": [
-  "bcc0d376",
+  "1127e47b",
   "windbag",
-  34
+  36
  ],
  "window18": [
   "8c2423ab",
@@ -6323,22 +7061,23 @@ window.ART = {
   34
  ],
  "wisp": [
-  "e4d724a5",
+  "69120196",
   "wisp",
-  34
+  30
  ],
  "wizardpc": [
   "135e9cfb",
   "wizardpc"
  ],
  "wizoz": [
-  "3275aa1c",
-  "wizoz"
+  "e4041e88",
+  "wizoz",
+  40
  ],
  "wolf": [
-  "85663206",
+  "b79f06e9",
   "wolf",
-  34
+  36
  ],
  "wolfm": [
   "0cdff90e",
@@ -6351,6 +7090,10 @@ window.ART = {
  "wool": [
   "9e72c662",
   "wool"
+ ],
+ "wormq": [
+  "c2a3e149",
+  "wormq"
  ],
  "wreckb": [
   "62935d93",
@@ -6372,7 +7115,7 @@ window.ART = {
   "wukong"
  ],
  "wwitch": [
-  "84f98208",
+  "738a1a78",
   "wwitch",
   44
  ],
@@ -6381,14 +7124,27 @@ window.ART = {
   "xbow",
   34
  ],
+ "xolotl": [
+  "361df76d",
+  "xolotl"
+ ],
+ "y2kpan": [
+  "a0959a00",
+  "y2kpan"
+ ],
  "yarn": [
   "23981210",
   "yarn",
   34
  ],
+ "yasuke": [
+  "37dce08c",
+  "yasuke"
+ ],
  "yawnh": [
-  "dcc4ccd4",
-  "yawnh"
+  "11238dff",
+  "yawnh",
+  44
  ],
  "yellowr": [
   "94570a9a",
@@ -6396,18 +7152,22 @@ window.ART = {
   44
  ],
  "yeti": [
-  "25551403",
+  "04ee5299",
   "yeti",
   14
  ],
  "yggd": [
-  "9148203d",
+  "fc69c877",
   "yggd",
-  14
+  36
  ],
  "zarqa": [
   "9b590af1",
   "zarqa"
+ ],
+ "zbolt": [
+  "54170e5b",
+  "zbolt"
  ],
  "zepdock": [
   "26bb63b7",
@@ -6423,19 +7183,23 @@ window.ART = {
   "zeus"
  ],
  "zip": [
-  "8c1f5230",
+  "5f6d35d3",
   "zip",
-  56
+  44
  ],
  "zodiac": [
   "e429876b",
   "zodiac",
   14
  ],
+ "zolt": [
+  "0f13968c",
+  "zolt"
+ ],
  "zombie": [
-  "a7f3c282",
+  "4bf2b793",
   "zombie",
-  34
+  40
  ],
  "zombieh": [
   "885dc2c2",
@@ -6445,5 +7209,9 @@ window.ART = {
  "zorro": [
   "14b0622b",
   "zorro"
+ ],
+ "zorroh": [
+  "3feaf64b",
+  "zorroh"
  ]
 };

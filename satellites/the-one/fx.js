@@ -8,10 +8,10 @@ const FX = (() => {
   const FEEL = {
     maxBeads: 1500, // beads in one figure on an upright phone; a bigger chart is made coarser first
     slot: { fall: [232, 318], plate: [64, 80] }, // upright; on its side each is 0.8 of this
-    fall: { hit: 0.2, spread: 0.34, rain: 0.42, g: 3300, bounce: 0.4, roll: 210, runners: 3, fallEnd: 1.38, lift: 0.16, row: 0.0155, rise: 0.2, home: 0.2, stay: 0.24,
+    fall: { first: 0.34, hit: 0.86, spread: 0.62, rain: 0.9, g: 2500, bounce: 0.47, roll: 210, runners: 7, fallEnd: 3.1, lift: 0.16, row: 0.0155, rise: 0.2, home: 0.28, stay: 0.6,
       draw: { grow: 0.15, pull: [[0.15, 0], [0.33, 0.54, (t) => t * (2 - t)], [0.45, 0.47], [0.8, 1, (t) => t * t * (2.2 - 1.2 * t)]] } }, // the next hero: a thread goes out for him, one pull, a breath, one more
-    fight: { coil: 0.21, swing: 0.1, freeze: 0.08, thrown: 0.2, settle: 0.29, shed: 0.34 }, // 0.88 in all
-    fightBig: { coil: 0.36, swing: 0.12, freeze: 0.17, thrown: 0.4, settle: 0.55, shed: 0.75 }, // a boss may take its time
+    fight: { coil: 0.46, swing: 0.13, freeze: 0.15, thrown: 0.36, settle: 0.42, shed: 0.5, kill: 0.75 }, // 1.5 in all, and `kill` more for one that comes undone
+    fightBig: { coil: 0.7, swing: 0.15, freeze: 0.26, thrown: 0.55, settle: 0.7, shed: 0.8, kill: 1.05 }, // a boss may take its time
     fullForAll: false, // true: every fight fills the screen. false: only the first against the final boss and against each kind that gets worse every round
     near: { fig: [128, 164], arms: 104, apart: 172, z: 0.62 }, // every other fight, upright; on its side 0.8 of this. z tames the throw to its size
     cloth: { tension: 26000, drag: 7 },
@@ -27,7 +27,7 @@ const FX = (() => {
       dear: { pull: [[0.1, 0], [0.14, -3], [0.27, 18], [0.35, 8], [0.55, 32, (t) => t * t]], give: 0.4, snap: 0.55, fly: 0.45 },
       dark: { pull: [[0.1, 0], [0.15, -3], [0.27, 22], [0.37, -9], [0.58, 34, (t) => t * t]], give: 0.42, snap: 0.58, fly: 0.45 },
     },
-    link: { ms: 230, min: 95, faster: 0.86, stay: 0.34 },
+    link: { ms: 360, min: 170, faster: 0.9, stay: 0.7 },
   };
   let cv = null,
     cx,
@@ -594,7 +594,7 @@ const FX = (() => {
       wr = A ? round(A.rows * (o.at ? o.at[1] : 0.42)) : 0,
       wc = A ? round(A.cols * (o.at ? o.at[0] : 0.6)) : 0,
       snaps = [],
-      T1 = A ? F.fallEnd + (keep ? 0.9 : 0) : 0,
+      T1 = A ? F.fallEnd + (keep ? 0.5 : 0) : 0,
       BT = T1 + (A ? 0 : keep ? 0.3 : 0.12),
       rows = B ? B.rows : 0,
       each = B ? (keep ? 1.35 / rows : min(F.row, 0.52 / rows)) : 0,
@@ -620,7 +620,7 @@ const FX = (() => {
     if (A) {
       for (let q = 0; q < A.cols; q++) {
         const far = abs(q - wc) / A.cols,
-          at = F.hit * (keep ? 2 : 1) + far * F.spread * (keep ? 3.4 : 1.5) + random() * 0.05,
+          at = q == wc ? F.first : F.hit + far * F.spread * (keep ? 2 : 1.5) + random() * 0.05,
           br = clamp(round(wr + (random() - 0.5) * A.rows * (0.16 + far * 0.8)), 2, A.rows - 2);
         snaps.push({ at, br, amp: 0, done: 0, side: q < wc ? -1 : 1 });
         for (let r = 0; r < A.rows; r++) {
@@ -647,9 +647,9 @@ const FX = (() => {
       for (let k = 0; k < F.runners; k++) {
         const i = floor(random() * P.n);
         P.drag[i] = 70 + k * 22;
-        P.fl[i] = flo + deep * (0.45 + 0.25 * k);
+        P.fl[i] = flo + deep * (0.4 + 0.14 * k);
         P.vx[i] = (k % 2 ? -1 : 1) * (150 + random() * 60);
-        P.t[i] = F.hit + 0.12 * k;
+        P.t[i] = F.hit + 0.16 * k;
         P.end[i] = 0;
       }
     }
@@ -677,13 +677,14 @@ const FX = (() => {
             snd('hurt', { pan: panOf(X) });
             blow(A, wr, 700);
           }
+          if (passed(F.hit) && !keep) blow(A, wr, 900);
           if (t < T1) swing(A, 0, dt);
           let cut = 0;
           for (const k of snaps) {
             if (!k.done && t >= k.at) {
               k.done = 1;
               k.amp = 16 + random() * 16;
-              if (snaps.indexOf(k) % 3 == 0) snd('snap', { vol: 0.5 + random() * 0.5, rate: 0.8 + random() * 0.5, pan: panOf(X) });
+              if (k.at == F.first || snaps.indexOf(k) % 3 == 0) snd('snap', { vol: 0.5 + random() * 0.5, rate: 0.8 + random() * 0.5, pan: panOf(X) });
             }
             cut += k.done;
           }
@@ -1071,13 +1072,18 @@ const FX = (() => {
     const t1 = K.coil,
       t2 = t1 + K.swing,
       t3 = t2 + K.freeze,
-      t4 = t3 + K.thrown,
+      t4 = t3 + K.thrown + (o.kill ? K.kill : 0),
       end = t4 + K.settle,
       gap = 11,
       rc = (r, k, C, y) => (r ? { x: r.x + r.w / 2, y: r.y, s: clamp(r.h / (C.h + 9), 0.14, 1) } : { x: k < 0 ? -80 : W + 80, y, s: 1 }),
       hero = { C: A, x: L.ax, y: L.ay, p: rc(o.from, -1, A, L.ay) },
       foe = { C: E, x: L.ex, y: L.ey, p: rc(o.to, 1, E, L.ey) },
       by = o.flip ? foe : hero,
+      loud = by.C.pal
+        .map((c, i) => [(max(...c) - min(...c)) * 1.3 + max(...c), i])
+        .sort((x, y) => y[0] - x[0])
+        .slice(0, 4)
+        .map((e) => e[1]),
       on = o.flip ? hero : foe,
       d = (o.flip ? -1 : 1) * (L.d || 1),
       B = on.C,
@@ -1091,7 +1097,7 @@ const FX = (() => {
       vx = hitX - by.x,
       vy = hitY - (by.y + by.C.h * 0.42),
       reach = L.near ? (w ? 0.3 : 0.6) : w ? (up ? 0.44 : 0.42) : up ? 0.7 : 0.66,
-      P = pool(o.kill ? 640 : 150),
+      P = pool(o.kill ? 800 : 220),
       off1 = []; // beads that will leave the cloth, soonest first
     let t = 0,
       hx = 0,
@@ -1110,14 +1116,16 @@ const FX = (() => {
       // a blow opens a hole; a killing one runs on from there until the threads hang bare
       open = () => {
         const far = o.kill ? 0.86 : clamp(0.13 + (o.dmg || 1) * 0.012, 0.15, 0.3),
-          D = sqrt(B.w * B.w + B.h * B.h);
+          D = sqrt(B.w * B.w + B.h * B.h),
+          slack = [...Array(B.cols)].map(() => random());
         for (let r = 0; r < B.rows; r++)
           for (let q = 0; q < B.cols; q++) {
             const c = B.g[r][q];
             if (!(c >= 0)) continue;
             const k = sqrt(((q - hc) * B.pw) ** 2 + ((r - hr) * B.ph) ** 2) / D,
               e = k * (0.8 + random() * 0.45);
-            if (e < far) off1.push({ r, q, c, k, t: k < 0.09 ? t2 : t3 + e * K.shed });
+            // the hole first. Then, if it dies of it, the threads let go from the hem up, each at its own pace, and the cloth pours out
+            if (e < far) off1.push({ r, q, c, k, t: k < 0.09 ? t2 : !o.kill || e < 0.24 ? t3 + e * K.shed : t3 + 0.3 + (0.3 * e + 0.62 * ((B.rows - r) / B.rows) + 0.16 * slack[q]) * (K.shed + K.kill) });
           }
         off1.sort((a, b) => a.t - b.t);
       },
@@ -1148,7 +1156,7 @@ const FX = (() => {
           once('h', t2, () => {
             snd('hit', { vol: o.big ? 1.1 : 0.9, rate: o.big ? 0.82 : 1 });
             open();
-            s.thin = max(0, 1 - 600 / (off1.length + 1));
+            s.thin = max(0, 1 - 760 / (off1.length + 1));
           });
           once('b', t3, () => {
             blow(B, hr, d * z * (big ? 1900 : 1500));
@@ -1159,14 +1167,14 @@ const FX = (() => {
           const ice = t >= t2 && t < t3;
           if (!ice) {
             // the one who strikes: the rod leads and the cloth follows it
-            const pos = key(t, [[0, 0], [t1, -0.12, out3], [t2, reach, in2], [t3, reach], [t4, reach * 0.35, out3], [end, 0]]),
+            const pos = key(t, [[0, 0], [t1 * 0.62, -0.15, out3], [t1, -0.19], [t2, reach, in2], [t3, reach], [t3 + K.thrown, reach * 0.35, out3], [end - (o.kill ? K.kill * 0.6 : 0), 0]]),
               v = (pos * vx - hx) / max(dt, 0.001),
               acc = clamp((v - hv) / max(dt, 0.001), -9000, 9000);
             hx = pos * vx;
             s.pos = pos;
             hv = v;
             swing(by.C, acc * 0.6, dt);
-            const f = z * key(t, [[t3, 0], [t3 + 0.09, big ? 20 : 30, out3], [t4, 12], [end, 0]]),
+            const f = z * key(t, [[t3, 0], [t3 + 0.12, big ? 26 : 34, out3], [t3 + K.thrown, 10], [end, 0]]),
               u = (f * d - fx) / max(dt, 0.001);
             fx = f * d;
             s.f = f;
@@ -1202,9 +1210,9 @@ const FX = (() => {
           glow(foe.x, foe.y + E.h * 0.5, E.h * 0.95, 0.75 * here);
           glow(hero.x, hero.y + A.h * 0.5, A.h * 0.8, 0.4 * here);
           const pos = s.pos || 0,
-            lean = d * key(t, [[0, 0], [t1, w ? -0.16 : -0.24, out3], [t2, w ? 0.2 : 0.34, in2], [t3, w ? 0.2 : 0.34], [t4, 0.08, out3], [end, 0]]),
+            lean = d * key(t, [[0, 0], [t1 * 0.62, w ? -0.15 : -0.22, out3], [t1, w ? -0.2 : -0.29], [t2, w ? 0.2 : 0.34, in2], [t3, w ? 0.2 : 0.34], [t3 + K.thrown, 0.08, out3], [end, 0]]),
             tight = key(t, [[0, 1], [t1, 0.95, out3], [t2, 1.08, in2], [t3, 1.08], [end, 1, out3]]),
-            eLean = d * key(t, [[t2, 0], [t2 + 0.02, 0.05], [t3, 0.05], [t3 + 0.09, 0.15, out3], [t4, 0.06], [end, 0]]),
+            eLean = d * key(t, [[t2, 0], [t2 + 0.02, 0.05], [t3, 0.05], [t3 + 0.12, 0.17, out3], [t3 + K.thrown, -0.05], [t3 + K.thrown + K.settle * 0.6, 0.02], [end, 0]]),
             at = (F, dx, dy, gone) => [lerp(F.p.x, F.x, gone ? inn : here) + dx * here, lerp(F.p.y, F.y, gone ? inn : here) + dy * here - (gone ? off * 50 : 0), lerp(F.p.s, 1, gone ? inn : here)],
             put = (F, dx, dy, ro, e, gone) => {
               const [X, Y, S] = at(F, dx, dy, gone);
@@ -1230,7 +1238,7 @@ const FX = (() => {
               aim = atan2(hitY - fullY, abs(hitX - fullX)) + PI / 4,
               way = up ? 1 : -1,
               a0 = aim + way * (up ? 2.3 : 1.75),
-              a = key(t, [[0, aim + way * 1.3], [t1, a0, out3], [t2, aim, in2], [t3, aim], [t3 + 0.14, aim - way * 0.4, out3], [end, aim + way * 0.5]]),
+              a = key(t, [[0, aim + way * 1.3], [t1 * 0.62, a0, out3], [t1, a0 + way * 0.1], [t2, aim, in2], [t3, aim], [t3 + 0.14, aim - way * 0.4, out3], [end, aim + way * 0.5]]),
               tip = w.w * 1.12;
             // the sweep it leaves, from one side of the picture to the other
             if (t > t1 && t < t3 + 0.12) {
@@ -1277,17 +1285,32 @@ const FX = (() => {
               cx.stroke();
             }
           }
+          if (t < t2) {
+            const hx0 = w ? M.x + d * by.C.w * 0.4 * M.s : M.x + d * by.C.w * 0.3,
+              hy0 = M.y + (gap + by.C.h * 0.4) * M.s;
+            // drawn in while the arm goes back: short strings of his own loudest beads run to where the blow starts
+            for (let i = 0; i < (big ? 15 : 11); i++)
+              for (let j = 4; j >= 0; j--) {
+                const k = clamp((t - 0.02 - (i % 6) * t1 * 0.07 - j * 0.022) / (t1 * 0.6), 0, 1);
+                if (!k || k == 1) continue;
+                const a = i * 2.4 + k * 1.5,
+                  far = (1 - k * k) * (big ? 215 : 185) * z;
+                cx.globalAlpha = here * min(1, k * 6) * (1 - j * 0.13);
+                bead(by.C, hx0 + cos(a) * far, hy0 + sin(a) * far, loud[i % loud.length], (i + j) % 4);
+              }
+            cx.globalAlpha = 1;
+          }
           if (u >= 0) {
             shedDraw(P, B, 1);
-            // where it lands: short bright threads fly apart, once, and are gone in a tenth of a second
-            if (u < 0.2) {
+            // where it lands: short bright threads fly apart, once, and are gone in a third of a second
+            if (u < 0.34) {
               cx.strokeStyle = '#ffe9b4';
               cx.lineCap = 'round';
-              cx.lineWidth = 6 * z * (1 - u / 0.2);
+              cx.lineWidth = 6 * z * (1 - u / 0.34);
               cx.beginPath();
               for (let i = 0; i < 13; i++) {
                 const a = i * 0.4833 + 0.3,
-                  r0 = (20 + u * 520) * z,
+                  r0 = (20 + 150 * out3(u / 0.34)) * z,
                   r1 = r0 + (34 + (i % 3) * 22) * z;
                 cx.moveTo(hitX + cos(a) * r0, hitY + sin(a) * r0);
                 cx.lineTo(hitX + cos(a) * r1, hitY + sin(a) * r1);
@@ -1315,7 +1338,7 @@ const FX = (() => {
   function shedDraw(P, C, dim) {
     for (let i = 0; i < P.n; i++) {
       if (P.st[i] == 0) {
-        P.a[i] = max(0, P.a[i] - 0.05);
+        P.a[i] = max(0, P.a[i] - 0.022);
         if (!P.a[i]) continue;
       }
       cx.globalAlpha = P.a[i] * dim;
@@ -1331,12 +1354,12 @@ const FX = (() => {
       tick(dt) {
         t += dt;
         loose(P, C, t, dt, {});
-        if ((!P.live && t > 0.3) || t > 1.5) s.over = 1;
+        if ((!P.live && t > 0.9) || t > 2.4) s.over = 1;
       },
       draw() {
-        shedDraw(P, C, clamp((1.5 - t) / 0.4, 0, 1));
+        shedDraw(P, C, clamp((2.4 - t) / 0.5, 0, 1));
       },
-      sweep: () => (t = max(t, 1.22)),
+      sweep: () => (t = max(t, 2.1)),
       skip: () => (s.over = 1),
     };
     play(s);
@@ -1436,7 +1459,10 @@ const FX = (() => {
     webMoves = false;
   const boxes = (l) => {
       // the little tags never lie on each other: push them apart, the later one moves more
-      const T = l.filter((i) => i.tag && !i.go);
+      const T = l.filter((i) => i.tag && !i.go),
+        // beside an open card a tag stays on its own side and never lies on the text you read
+        side = (i) => (i.tag.x = max((i.lo || 0) + i.tag.w / 2 + 4, min((i.hi || W) - i.tag.w / 2 - 4, i.tag.x)));
+      T.forEach(side);
       for (let n = 0; n < 14; n++) {
         let hit = 0;
         for (let i = 0; i < T.length; i++) {
@@ -1458,7 +1484,7 @@ const FX = (() => {
             }
           }
           // nor on a name or a number, where a small step clears it
-          if (n < 11)
+          if (n < 11 && !T[i].snug)
             for (const k of keep) {
               const l = p.x + p.w / 2 + 2 - k[0],
                 r = k[2] - p.x + p.w / 2 + 2,
@@ -1471,7 +1497,7 @@ const FX = (() => {
               else if (m == d) p.y += d;
               else p.x += m == l ? -l : r;
             }
-          p.x = clamp(p.x, p.w / 2 + 4, W - p.w / 2 - 4);
+          side(T[i]);
           p.y = clamp(p.y, p.h / 2 + 4, H - p.h / 2 - 4);
         }
         if (!hit) break;
@@ -1485,8 +1511,8 @@ const FX = (() => {
     const w = cx.measureText(i.say).width;
     cx.font = `600 13px ${FACE}`;
     const w2 = i.sub ? cx.measureText(i.sub).width : 0,
-      h = i.sub ? 38 : 24;
-    i.tag = { w: max(w, w2) + 14, h, x: i.b.x, y: i.b.y + (i.up ? -1 : 1) * (h / 2 + 5) };
+      h = i.sub ? (i.snug ? 34 : 38) : 24;
+    i.tag = { w: max(w, w2) + 14, h, x: i.b.x, y: i.foot ? i.foot - h / 2 : i.b.y + (i.up ? -1 : 1) * (h / 2 + 5) };
   }
   // list: {k, a, b, c, w, say, sub, up, pic}. The same k keeps its thread, so it follows your finger and never starts again
   function weave(list, o = {}) {
@@ -1628,6 +1654,29 @@ const FX = (() => {
   }
   const along = (i, q) => [(1 - q) * (1 - q) * i.a.x + 2 * q * (1 - q) * i.mx + q * q * i.b.x, (1 - q) * (1 - q) * i.a.y + 2 * q * (1 - q) * i.my + q * q * i.b.y],
     grown = (i) => (calm ? 1 : out3(clamp(i.t / FEEL.web.grow, 0, 1)));
+  // from here to the next restore nothing is drawn over these words: whatever is on the move passes behind them
+  function behind(l, box) {
+    for (const b of l) {
+      if (box && (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1])) continue;
+      cx.beginPath();
+      cx.rect(0, 0, W, H);
+      cx.roundRect(b[0], b[1], b[2] - b[0], b[3] - b[1], b[4]);
+      cx.clip('evenodd');
+    }
+  }
+  // the words around a flight, asked for again while it lasts. Where it starts and where it ends it lies on top
+  function around(f, ...own) {
+    let l = [],
+      left = 0;
+    const its = (b) => own.some((o) => (b[0] + b[2]) / 2 > o.x && (b[0] + b[2]) / 2 < o.x + o.w && (b[1] + b[3]) / 2 > o.y && (b[1] + b[3]) / 2 < o.y + o.h);
+    return (dt) => {
+      if (f && (left -= dt) <= 0) {
+        left = 0.12;
+        l = f().filter((b) => !its(b));
+      }
+      return l;
+    };
+  }
   function strand(i) {
     const k = i.upto == null ? grown(i) : i.upto,
       f = i.from || 0,
@@ -1640,13 +1689,7 @@ const FX = (() => {
       Y = P.map((p) => p[1]),
       box = [min(...X) - i.w, min(...Y) - i.w, max(...X) + i.w, max(...Y) + i.w * 2 + 4];
     cx.save();
-    for (const b of keep) {
-      if (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]) continue;
-      cx.beginPath();
-      cx.rect(0, 0, W, H);
-      cx.roundRect(b[0], b[1], b[2] - b[0], b[3] - b[1], b[4]);
-      cx.clip('evenodd');
-    }
+    behind(i.keep || keep, box);
     const line = (dx, dy) => {
       cx.beginPath();
       P.forEach((p, n) => (n ? cx.lineTo(p[0] + dx, p[1] + dy) : cx.moveTo(p[0] + dx, p[1] + dy)));
@@ -1735,9 +1778,15 @@ const FX = (() => {
   const landing = (i) => (calm ? 1 : clamp((i.t - FEEL.web.grow * 0.8) / 0.13, 0, 1));
   function sewn(i) {
     if (i.go == 'drop') return;
-    if (i.t > 0 && !(i.from > 0)) stitch(i, i.a.x, i.a.y, 0.8);
-    const z = landing(i);
-    if (z > 0) stitch(i, i.b.x, i.b.y, z);
+    const z = landing(i),
+      at = (q) => [q.x - 16, q.y - 16, q.x + 16, q.y + 16];
+    for (const [q, m] of [[i.a, i.t > 0 && !(i.from > 0) ? 0.8 : 0], [i.b, z]]) {
+      if (m <= 0) continue;
+      cx.save();
+      behind(keep, at(q));
+      stitch(i, q.x, q.y, m);
+      cx.restore();
+    }
   }
   function label(i) {
     const z = landing(i),
@@ -1843,8 +1892,10 @@ const FX = (() => {
       dy = b.y - a.y,
       L = sqrt(dx * dx + dy * dy) || 1,
       bow = min(70, 18 + L * 0.28) * ((o.i || 0) % 2 ? -1 : 1);
+    const near = around(o.keep);
     let t = 0,
       hit = 0,
+      words = [],
       free;
     const landed = new Promise((r) => (free = r)),
       stay = o.stay || FEEL.link.stay,
@@ -1852,6 +1903,7 @@ const FX = (() => {
         name: 'link',
         tick(dt) {
           t += dt;
+          words = near(dt);
           if (!hit && t >= T) {
             hit = 1;
             free();
@@ -1867,12 +1919,15 @@ const FX = (() => {
             mx = (a.x + b.x) / 2 - (dy / L) * bend,
             my = (a.y + b.y) / 2 + (dx / L) * bend,
             at = (q) => [(1 - q) * (1 - q) * a.x + 2 * q * (1 - q) * mx + q * q * b.x, (1 - q) * (1 - q) * a.y + 2 * q * (1 - q) * my + q * q * b.y];
-          strand({ a, b, mx, my, c: o.color || '#ffbe48', w: 8, t: calm ? 9 : 1, go: fade < 1 ? 'drop' : '', p: (1 - fade) * 0.2, from: 0, upto: k });
+          strand({ a, b, mx, my, c: o.color || '#ffbe48', w: 8, keep: words, t: calm ? 9 : 1, go: fade < 1 ? 'drop' : '', p: (1 - fade) * 0.2, from: 0, upto: k });
           const [hx, hy] = at(k);
+          cx.save();
+          behind(words, [hx - 14, hy - 14, hx + 14, hy + 14]);
           cx.fillStyle = 'rgba(255,246,214,1)';
           cx.beginPath();
           cx.arc(hx, hy, hit ? 4.5 + 9 * exp(-u * 14) : 5, 0, 7);
           cx.fill();
+          cx.restore();
         },
         skip: () => {
           free();
@@ -1953,9 +2008,11 @@ const FX = (() => {
       lean = clamp(atan2(-ux, max(0.25, uy)), -0.8, 0.8) || 0.3, // its foot goes first
       out = px >= hx ? 1 : -1,
       warp = [...Array(floor(a.w / 8))].map((_, i) => ({ x: a.x + 5 + i * 8, l: 10 + random() * 16, p: random() * 7, c: YARN[i % 4] })),
-      told = {};
+      told = {},
+      near = around(o.keep, a, o.to);
     let t = 0,
       vx = 0,
+      words = [],
       was = hx;
     const tell = (n) => told[n] || ((told[n] = 1), o.on && o.on(n)),
       // how far the thread has drawn it down out of its place
@@ -1964,6 +2021,7 @@ const FX = (() => {
         name: 'take',
         tick(dt) {
           t += dt / k;
+          words = near(dt);
           if (t > F.grow * 0.6) tell('tight');
           if (t > T.give) tell('give');
           if (t >= T.snap) tell('snap');
@@ -1991,6 +2049,12 @@ const FX = (() => {
           return [lerp(x0, px, e) + uy * arc * out, lerp(y0, py, e) - abs(ux) * arc - sin(PI * clamp(q / 0.6, 0, 1)) * 6, q];
         },
         draw() {
+          cx.save();
+          behind(words);
+          s.put();
+          cx.restore();
+        },
+        put() {
           const u = t - T.snap,
             held = u < 0,
             p = held ? drawn(t) : 0,
@@ -2037,7 +2101,7 @@ const FX = (() => {
             A = { x: fx - sn * ex * sc, y: fy + cs * ex * sc },
             slack = held ? (1 - g) * 26 + (p < 1 ? 9 * (1 - g) : 0) : 20 * sin(PI * q) * (1 - q),
             hum = held && g >= 1 ? sin(t * 150) * 1.1 * clamp(p / 8, 0, 1) : 0,
-            line = { a: { x: px, y: py }, b: A, mx: (px + A.x) / 2 - uy * (slack + hum), my: (py + A.y) / 2 + ux * (slack + hum) + slack * 0.6, c: o.color || (o.dark ? F.dusk : F.thread), w: o.dark ? 6 : 5 };
+            line = { a: { x: px, y: py }, b: A, mx: (px + A.x) / 2 - uy * (slack + hum), my: (py + A.y) / 2 + ux * (slack + hum) + slack * 0.6, c: o.color || (o.dark ? F.dusk : F.thread), w: o.dark ? 6 : 5, keep: [] };
           const body = () => {
             cx.save();
             cx.translate(fx, fy);
@@ -2069,7 +2133,7 @@ const FX = (() => {
             strand({ ...line, upto: 1 });
             // sewn through: one cross stitch where it holds
             const m = 6 * sc,
-              cr = { c: line.c, w: 4, upto: 1 };
+              cr = { c: line.c, w: 4, upto: 1, keep: [] };
             for (const d of [1, -1]) strand({ ...cr, a: { x: A.x - m, y: A.y - m * d }, b: { x: A.x + m, y: A.y + m * d }, mx: A.x, my: A.y });
           }
         },
@@ -2083,18 +2147,21 @@ const FX = (() => {
   function weft(o) {
     if (calm) return Promise.resolve();
     size();
-    const T = (o.ms || 240) / 1000;
-    let t = 0;
+    const T = (o.ms || 240) / 1000,
+      near = around(o.keep, o.own || { x: 0, y: 0, w: 0, h: 0 });
+    let t = 0,
+      words = [];
     const s = {
       name: 'weft',
       tick(dt) {
         t += dt;
+        words = near(dt);
         if (t > T * 1.35) s.over = 1;
       },
       draw() {
         const u = io(clamp(t / T, 0, 1)),
           f = clamp((t - T * 0.45) / (T * 0.9), 0, 1);
-        strand({ a: o.a, b: o.b, mx: (o.a.x + o.b.x) / 2, my: (o.a.y + o.b.y) / 2 + 10 * (1 - u), c: o.color || YARN[1], w: 4, upto: u, from: f * f });
+        strand({ a: o.a, b: o.b, mx: (o.a.x + o.b.x) / 2, my: (o.a.y + o.b.y) / 2 + 10 * (1 - u), c: o.color || YARN[1], w: 4, keep: words, upto: u, from: f * f });
       },
       skip: () => (s.over = 1),
     };

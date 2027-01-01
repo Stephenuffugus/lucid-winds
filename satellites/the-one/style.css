@@ -238,6 +238,9 @@ body:not(.play) {
 #start .row > .btn {
   flex: 1;
 }
+#deal3 {
+  flex: 1;
+}
 #start p.fine {
   font-size: 13px;
   max-width: none;
@@ -4269,7 +4272,7 @@ body.fold #peek.leaf {
   }
 }
 
-/* ---------- a card taken out of its row: the bare weave where it hung, its own words, and the next card woven in ---------- */
+/* ---------- a card taken out of its row: the bare weave where it hung, and the next card woven in ---------- */
 .card > .hole {
   position: absolute;
   inset: 0;
@@ -4331,35 +4334,354 @@ body.fold #peek.leaf {
 @keyframes off {
   to { opacity: 0; }
 }
-/* the words stand on the picture's place only, never on a name */
-.art > .tkl {
+
+/* ---------- names read whole ---------- */
+/* sideways beside an open card the boss's bar is narrow: its picture and its prize give the room to its name, on two lines */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 721px) {
+  body.play.rd .bbar {
+    grid-template-columns: 46px minmax(0, 1fr) 28px;
+    gap: 6px;
+    padding-right: 4px;
+  }
+  body.play.rd .bbar .ba {
+    width: 46px;
+  }
+  body.play.rd .bbar .pz {
+    gap: 0;
+    font-size: 0;
+  }
+  body.play.rd .bbar .pz span {
+    width: 28px;
+    height: 28px;
+  }
+  body.play.rd .bbar :is(b.t, .l) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.05;
+  }
+  body.play.rd .bbar .l {
+    font-size: 12px;
+    letter-spacing: -0.2px;
+  }
+  /* it steps back like the rest, but its name stays easy to read */
+  body.play.rd .bbar.dull {
+    opacity: 1;
+  }
+  body.play.rd .bbar.dull :is(.ba, .pz, .l) {
+    opacity: 0.45;
+  }
+}
+/* narrower still the open card lies over the rows, but under the boss: his name and what he will do stay in sight */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) and (max-width: 720px) {
+  body.play #peek.leaf {
+    top: 58px;
+    bottom: 3px;
+    gap: 5px;
+  }
+  #peek.leaf .lp {
+    min-height: 40px;
+  }
+  #peek.leaf .lx {
+    font-size: 16px;
+    line-height: 1.12;
+  }
+  #hand .card.card.card .nm.lw {
+    letter-spacing: -0.7px;
+  }
+  #hand .card .tgs {
+    gap: 1px;
+  }
+  #hand .card .ti {
+    width: 15px;
+    height: 15px;
+  }
+  body.play.rd .bbar.dull {
+    opacity: 1;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  /* and the rows' names, whichever way they break */
+  body.rd #lanes .lc .card.card .nm {
+    -webkit-line-clamp: 5 !important;
+    font-size: 11.2px;
+    letter-spacing: -0.4px;
+    line-height: 1.02;
+    padding: 2px 1px 1px 2px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  body.rd #lanes .lc.n5 .card.card .nm {
+    -webkit-line-clamp: 6 !important;
+    letter-spacing: -0.5px;
+  }
+  /* a villain's name takes a second line as well, and a narrow card's a third */
+  body.play #lanes .foe.card .nm {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    white-space: normal;
+    font-size: 12.5px;
+    line-height: 1.02;
+    letter-spacing: -0.2px;
+  }
+  body.play:not(.rd) #lanes .lc:is(.n4, .n5) .card.card:not(.foe) .nm {
+    -webkit-line-clamp: 3 !important;
+    font-size: 12px;
+    line-height: 1.02;
+    letter-spacing: -0.3px;
+  }
+  body.play:not(.rd) #lanes .lc.n5 .card.card:not(.foe) .nm {
+    -webkit-line-clamp: 4 !important;
+    font-size: 11.5px;
+    letter-spacing: -0.5px;
+    padding: 2px 1px 1px 2px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  body.play:not(.rd) #lanes .lc.n3 .card.card:not(.foe) .nm {
+    -webkit-line-clamp: 3 !important;
+  }
+  /* five cards stand whole side by side, on the narrowest phone too. A sixth slides */
+  #hand .card {
+    flex: 1 1 0 !important;
+    min-width: 52px;
+  }
+  #hand .card.card .nm {
+    letter-spacing: -0.35px;
+    padding: 2px 1px 2px 2px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  #hand .card.card .nm.lw {
+    letter-spacing: -0.55px;
+  }
+}
+/* sideways beside an open card: a number stays on one line on its narrow card, and a long word gives a little */
+@media (orientation: landscape) and (max-height: 540px) {
+  body.rd #lanes .card.card .q {
+    white-space: nowrap;
+    font-size: 12px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  /* the thread's tag lies on the little signs at the foot: the picture gives the name room above it */
+  body.play.rd #hand .card .art {
+    flex: 0 1 46px;
+    max-height: 46px;
+  }
+}
+/* upright: the tag of a thread lies where the little signs were, so they keep their room and are not seen */
+@media (orientation: portrait) {
+  body.play.rd #hand .card.tied .tgs {
+    visibility: hidden;
+  }
+}
+/* the picture in the hand keeps a strip as high as its number, so the number never lies on the name */
+@media (orientation: portrait) {
+  body.play #hand .card .art {
+    flex: 1 0 24px;
+    min-height: 24px !important;
+  }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  body.play #hand .card :is(.q, .c) {
+    top: 1px;
+    font-size: 12px;
+    line-height: 20px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body.play #hand .card .nm {
+    line-height: 12px;
+    padding-top: 1px;
+    padding-bottom: 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  body.play #hand .card .art {
+    flex-basis: 22px;
+    min-height: 22px !important;
+  }
+  body.play #hand .card :is(.q, .c) {
+    line-height: 18px;
+  }
+  body.play #hand .card .nm {
+    font-size: 11.2px;
+    line-height: 11.6px;
+    letter-spacing: -0.4px;
+  }
+  body.play #hand .card .tgs {
+    margin: 0;
+    padding-top: 0;
+    padding-bottom: 1px;
+  }
+  body.play #hand .card .tgs > * {
+    width: 14px;
+    height: 14px;
+  }
+}
+/* upright, every name is read whole: a second line, then a third and a fourth in a full row, before any smaller letter */
+@media (orientation: portrait) {
+  body.play #lanes .lc .card.card:not(.foe) .nm {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3 !important;
+    white-space: normal;
+    flex: none;
+    line-height: 1.04;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  body.play #lanes .lc:is(.n4, .n5) .card.card:not(.foe) .nm {
+    -webkit-line-clamp: 4 !important;
+    font-size: 11.5px;
+    line-height: 1.02;
+    letter-spacing: -0.35px;
+    padding: 2px 1px 1px 2px;
+  }
+  body.play #lanes .lc.n5 .card.card:not(.foe) .nm {
+    -webkit-line-clamp: 5 !important;
+    font-size: 11.2px;
+    letter-spacing: -0.45px;
+  }
+  body.play #lanes .lc .card.card:not(.foe) .art {
+    flex: 1 1 20px;
+    min-height: 0 !important;
+  }
+}
+/* beside an open card the rows stand low: the letters stand closer and the picture gives them its room */
+@media (orientation: portrait) and (min-height: 701px) and (max-height: 900px) {
+  body.play.rd #lanes .lc .card.card:not(.foe) .nm {
+    font-size: 11.2px;
+    line-height: 1.02;
+    letter-spacing: -0.4px;
+    padding: 1px 1px 1px 2px;
+  }
+  body.play.rd #lanes .lc .card.card:not(.foe) .tgs {
+    display: none;
+  }
+  body.play.rd #lanes .lc .foe.card .nm {
+    -webkit-line-clamp: 2 !important;
+    font-size: 11.2px;
+    line-height: 1.02;
+    letter-spacing: -0.4px;
+  }
+}
+
+/* a short phone upright: the tails of g, p and y in a name are not cut off */
+@media (orientation: portrait) and (max-height: 760px) {
+  body.play #lanes .lc .card .nm {
+    padding-bottom: 3px;
+    margin-bottom: -1px;
+  }
+}
+
+/* the card you read keeps the shape of its neighbours: its name starts right under the picture */
+#hand .card.pick {
+  display: flex;
+  gap: 0;
+}
+
+/* a short phone upright: a low ribbon, so the name above it keeps its last pixels */
+@media (orientation: portrait) and (max-height: 700px) {
+  body.play #hand .card .rib {
+    font-size: 11.2px;
+    line-height: 13px;
+  }
+}
+
+/* sideways beside an open card, a row of four: a long word stays in one piece */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 721px) {
+  body.rd #lanes .lc:is(.n4, .n5) .card.card .nm {
+    letter-spacing: -0.65px;
+    padding-left: 1px;
+    padding-right: 0;
+  }
+}
+/* ---------- the same pictures in the small places ---------- */
+/* until a picture is in, its place is plain cloth. The old sign shows only when the picture cannot be had */
+svg[data-pict]:not(.late) {
+  visibility: hidden;
+}
+.who > .pict {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+#game .who > .pict {
+  width: 28px;
+  height: 28px;
+}
+@media (max-width: 350px) {
+  #game .who > .pict {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+}
+.places .pict {
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  flex: none;
+}
+#kit span:has(> .pict),
+#sets .w:has(> .pict),
+.pile span:has(> .pict),
+.pl .a:has(> .pict),
+.win .a:has(> .pict),
+.bbar .pz span:has(> .pict) {
+  padding: 0;
+  overflow: hidden;
+}
+#kit .pict,
+#sets .w > .pict,
+.pl .a > .pict,
+.win .a > .pict,
+.bbar .pz .pict {
+  border-radius: inherit;
+  transform: scale(1.18); /* the frame of the cloth stays outside a box this small */
+}
+.pile span > .pict {
   position: absolute;
   inset: 0;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  padding: 2px;
-  color: var(--cream);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-style: normal;
-  line-height: 1.12;
-  text-align: center;
-  text-wrap: balance;
+  border-radius: inherit;
+}
+.pl .a:has(> .pict),
+.win .a:has(> .pict) {
+  aspect-ratio: 1;
+  align-self: start;
+}
+#threat .ta > .pict {
+  position: absolute;
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+  border-radius: inherit;
+}
+/* on your hero's page the picture keeps to its box, and the name stays readable under it */
+.g .ic {
   overflow: hidden;
-  pointer-events: none;
-  animation:
-    tkin 0.14s ease-out var(--from) backwards,
-    off 0.26s linear var(--till) forwards;
 }
-#lanes .card:not(:has(.hole)):has(.tkl) :is(.c, .q) {
-  z-index: 5;
+.g .ic > .pict {
+  position: absolute;
+  inset: 0;
 }
-.tkl span {
-  padding: 3px 7px 4px;
-  border-radius: 5px;
-  background: #1c0c16e6;
+/* sideways the buttons fill only the right half, so your hero's page goes right down to the edge */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #heroP {
+    bottom: 0 !important;
+    /* and its words stay left of them */
+    padding-right: 42%;
+    padding-left: 12px;
+  }
 }
-@keyframes tkin {
-  from { opacity: 0; }
+/* animations turned off in the menu */
+.calm *,
+.calm *::before,
+.calm *::after {
+  animation: none !important;
+  transition: none !important;
 }

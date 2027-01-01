@@ -5,6 +5,17 @@ const BEATS = { W: 'L', L: 'F', F: 'W' },
 const TN = { W: 'Wild', F: 'Forge', L: 'Lore', N: 'Plain' },
   CN = { W: 'blood', F: 'sweat', L: 'tears', N: 'grit' };
 const RULE = {
+  bossPts: 2,
+  bossPtsForm: 1,
+  leadPull: 0,
+  bossX2: 0.045,
+  bossX1: 0.75,
+  bossHitX: 0.09090909090909091,
+  finHitX: 0,
+  finHpX: 0,
+  finFrom: 14,
+  foeX2: 0.06,
+  foeX1: 0.5,
   hand: 5,
   trinityDraw: 1,
   pureAt: 4,
@@ -4385,6 +4396,101 @@ hoichi;Everything but the Ears;R;GI;0;2;x:de:B1;prayer
 kasa;The Umbrella Turns 100;A;GST;0;1;x:it:Y1;umbrella
 emptyf;The Empty Fort;D;TI;0;0;z:B2,z:d2;open-gate
 rosetta;Rosetta, Three Times;I;IR;0;0;y:Y1;stone-block`;
+PACK.W += `
+meat76;The Meat Shower, 1876;D;ES;0;0;h1,f:S:Y1,f:E:d1;hot-meal
+spagh;Spaghetti Harvest, 1957;P;PET;0;0;f:T:h2,f:P:d1;noodle-ball
+vlamb;The Vegetable Lamb;A;BP;0;1;f:P:Y1,f:B:h2;sheep
+hyperi;Hyperion, Address Unknown;P;PT;0;0;f:P:B1,f:T:p2;pine-tree
+kaldi;Kaldi's Dancing Goats;A;BPE;0;2;n:E:Z1;goat
+fatbear;Fat Bear Week;D;BER;0;0;h2,x:he:m1,i:E:v1;bear-head
+beeball;Bees Cook a Hornet;D;BFE;0;0;a2,n:B:Z1;bee
+moonhoax;The Moon Bats, 1835;A;BIT;0;2;w:T:j1;bat-wing
+antsjar;The Ants Kept as Jars;P;BE;0;0;V:p3,f:E:h1;ant
+pecos;Pecos Bill's Rattlesnake;W;BS;0;2;f:S:m3;snake-spiral
+tepeyo;Tepeyollotl;A;BGR;0;3;a2,x:bg:m2;tiger-head
+cigsnail;The Cigarette Snail;W;BT;0;2;x:st:m2;spiral-shell
+oldtree;The Oldest Tree, Cut 1964;I;PI;0;0;H:p1,D:d2;tree-growth`;
+PACK.F += `
+mendel;Mendel's 28,000 Peas;I;PI;0;0;e:P:d1;peas
+numst;The Numbers Station;P;IS;0;0;w:I:j1,f:I:p2;radio-tower
+spintop;The Top Still Spinning;I;IGT;0;1;n:I:Z1;tornado-discs
+dress15;White and Gold, 2015;R;TI;0;1;f:T:j1,f:I:h2;large-dress
+potbat;The Potato Clock;I;PMS;0;0;n:M:d1,n:P:d1;plug
+owltoy;The Toy That Listened;A;MBT;0;1;x:dr:t1;owl
+acoukit;Acoustic Kitty;A;BMT;0;1;t1,f:B:t1;feline
+tycmoose;Tycho's Drunk Moose;A;BEI;0;2;i:E:a4,i:I:d1;deer
+elclock;The Elephant Clock, 1206;P;MB;0;0;f:B:X1,f:M:d1;elephant
+fridgez;Something in the Fridge;P;GEM;0;0;f:G:Y1,f:E:p1;locked-door
+theremin;Music From Thin Air, 1920;I;SGM;0;2;w:G:j1;sonic-lightning
+y2kpan;Ready for Y2K;P;EM;0;0;x:it:B1,f:E:p2;cellar-barrels
+catbox;Both Cats in the Box;I;BIG;0;1;K,z:o1;schrodingers-cat-alive
+norton;Emperor Norton I;A;RT;0;2;w:R:$1;top-hat
+finedog;Coffee While It Burns;A;BFE;0;2;a1,w:F:h1,x:hu:h1;sitting-dog`;
+PACK.L += `
+ghosthire;Ghost for Hire;A;GT;0;2;w:T:Y1;happy-skull
+kantele;The Pike-Bone Harp;I;BG;0;1;w:B:Y1;lyre
+momot;Momotaro's Dumplings;A;PBE;0;2;w:B:$1;fruit-tree
+birbal;Birbal's Slow Rice;I;EIF;0;0;h1,n:F:d1,n:I:d1;camp-cooking-pot
+chelm;Chelm Catches the Moon;D;TI;0;0;S1,?:d2;barrel
+stingyj;Stingy Jack's Turnip;I;PFG;0;2;w:F:j1;pumpkin-lantern
+gef;Gef, Extra Extra Clever;A;BTG;0;1;S1,f:T:t1;ermine
+parment;Potatoes Under Guard;D;PET;0;1;h1,f:P:t1;farmer
+kingcake;The Bean in the King Cake;I;ER;0;0;h1,?:v2;pie-slice
+marilw;Mari Lwyd at the Door;A;BGE;0;2;?:t1,f:E:d1;horse-head
+voyn;The Herbal Nobody Can Read;I;PI;0;0;n:P:d1,n:I:Y1;secret-book
+tarrare;Tarrare, Still Hungry;A;BE;0;2;X,w:E:X1;brute
+till;Till Eulenspiegel;A;TI;0;1;t1,x:st:X1;jester-hat`;
+PACK.W += `
+tardig;Moss Bears on the Moon;I;BS;0;1;G2,x:hu:h2;bubble-field
+boilr;The Boiling River;P;SF;0;0;f:F:h2,f:S:a2;river
+togo;Togo, Not the Famous One;A;BS;0;3;L:p2,n:S:d1;hound
+cheese;Down After the Cheese;D;ET;0;0;a3,o1,o1;cheese-wedge
+pando;Pando Is One Tree;P;P;0;0;w:P:p1,x:di:h2;birch-trees
+playpos;Playing Possum;D;BT;0;0;B1,S1,x:sh:h2;sleepy
+lochfoto;The Surgeon's Photograph;V;BST;0;5/2/2/2/fog;?:d2;sea-serpent
+dropbear;The Drop Bear;V;BP;0;5/5/2/2/shark;a4;bear-face
+champaw;The Tiger of Champawat;V;B;0;9/6/3/3/hippo;a3,x:at:a2;tiger`;
+PACK.F += `
+boxhooks;Do Not Solve This Box;I;MG;0;2;o1,o1,o1,d1;box-trap
+gum3;Three-Course Gum;I;EPM;0;0;h1,h1,h1,a2;fork-knife-spoon
+radwater;Radium Water, Daily;I;EFM;0;2;h1,o1,h1,o1;radioactive
+rockfeet;Rocket at Your Feet;D;FM;0;0;o1,j2,Z1;rocket-flight
+rockpet;Rock, Already Trained;I;BT;0;0;B1,G1;stone-sphere
+redshirt;New Man in the Red Shirt;A;MS;0;1;G1,D:d2;space-suit
+zolt;The Unplugged Wish;I;MGI;0;0;U:d1;crystal-ball
+ans42;Forty-Two;I;MI;0;0;H:d1;computing
+rainroof;Rooftop, Last Minute;D;MSG;0;0;z:Z1,z:d2;rolled-cloth
+rug91;The Wrong Man's Rug;I;TR;0;0;y:d1;rolled-cloth
+boaty;The Boat They Voted For;A;MST;0;2;x:al:B1;speed-boat
+area19;They Can't Stop All of Us;D;TS;0;0;A:a2;run
+bluebox;Bigger on the Inside;P;MIG;0;0;s:Y1;police-badge
+skydoor;The Door in the Sky;P;SIT;0;0;j1,x:fl:S1;exit-door
+atticgame;Drums From the Attic;I;BP;0;0;j2,x:fl:Z1;treehouse
+petplague;The Pet Plague, 2005;V;BG;0;6/3/2/2/vamp;o1,x:hu:d1;virus
+signal87;The Mask on Channel 11;V;TMS;0;6/3/2/3/siren;t1,x:de:t1;tv
+whiteye;White Eyes in the Fog;V;G;0;7/4/3/3/boggart;K;android-mask
+springh;Spring-Heeled Jack, 1837;V;TF;0;5/4/2/2/quick;j2,a2;jump-across
+mona11;The Empty Hook, 1911;D;TR;0;0;t1,x:st:Y1;wood-frame
+cottin;The Hatpin Fairies, 1917;I;TG;0;1;n:G:t1;fairy
+pigmiss;Three Pigeons in a Missile;W;BMI;0;3;x:fl:m2;missile-swarm
+solit;The Cards Start Bouncing;D;MR;0;0;C:d1,C:p2;poker-hand`;
+PACK.L += `
+sisyp;Sisyphus, Nearly There;A;RI;0;1;+:p2;stone-sphere
+phaet;Phaethon Takes the Keys;D;FRB;0;0;a6,o1,w:F:o1;fire-tail
+tamlin;Hold On, Tam Lin;A;BFG;0;2;f:B:B1,f:F:B1;snake
+naglf;Naglfar, Made of Nails;I;GS;0;0;J:d1;drakkar
+bucket;War Over a Bucket, 1325;D;TR;0;0;t1,x:st:Z1;well
+maupin;La Maupin, Three Duels;A;RTF;0;3;a2,x:at:Y1;sword-spin
+yasuke;Yasuke, 1581;A;R;0;3;a2,x:ge:Z1;samurai-helmet
+bayeux;The Bayeux Comet;P;RS;0;0;x:ca:B1,f:S:p2;fire-tail
+shahma;Shahmaran's Secret;A;BRE;0;3;D:d3;snake-bite
+xolotl;Xolotl, Who Knows the Way;A;BGF;0;2;Y1,x:di:B1;direwolf
+rocegg;Sinbad's White Dome;I;BS;0;2;x:bg:j1,D:p4;big-egg
+urashb;Urashima's Box, Shut;I;SG;0;0;S1,D:d3,D:o2;chest
+shuck;Black Shuck, 1577;V;BGS;0;6/5/3/2/scream;i:S:a4;hound
+tarasq;The Tarasque, Since Tamed;V;BP;0;8/5/3/3/locust;G2,A:p1;turtle
+jiang;The Jiangshi, Hopping;V;G;0;5/4/2/2/quick;Y1,h1;shambling-zombie
+nuckel;The Nuckelavee;V;BS;0;8/6/3/3/stepmom;x:he:a3;horned-reptile`;
 for (const t in PACK)
   for (const line of PACK[t].split('\n')) {
     const [id, n, k, tg, c, st, fx, i] = line.split(';'),
@@ -5396,9 +5502,95 @@ for (const [i, c] of Object.entries({
   rosetta: 7,
 }))
   if (D[i]) D[i].c = c;
+for (const [i, c] of Object.entries({
+  meat76: 5,
+  spagh: 4,
+  vlamb: 4,
+  hyperi: 2,
+  kaldi: 3,
+  fatbear: 3,
+  beeball: 3,
+  moonhoax: 2,
+  antsjar: 2,
+  pecos: 4,
+  tepeyo: 5,
+  cigsnail: 4,
+  oldtree: 4,
+  mendel: 5,
+  numst: 3,
+  spintop: 3,
+  dress15: 3,
+  potbat: 4,
+  owltoy: 4,
+  acoukit: 4,
+  tycmoose: 5,
+  elclock: 6,
+  fridgez: 6,
+  theremin: 2,
+  y2kpan: 3,
+  catbox: 2,
+  norton: 2,
+  finedog: 2,
+  ghosthire: 7,
+  kantele: 7,
+  momot: 2,
+  birbal: 4,
+  chelm: 3,
+  stingyj: 2,
+  gef: 2,
+  parment: 2,
+  kingcake: 3,
+  marilw: 4,
+  voyn: 5,
+  tarrare: 7,
+  till: 6,
+}))
+  if (D[i]) D[i].c = c;
+for (const [i, c] of Object.entries({
+  tardig: 2,
+  boilr: 3,
+  togo: 5,
+  cheese: 1,
+  pando: 3,
+  playpos: 2,
+  boxhooks: 3,
+  gum3: 1,
+  radwater: 1,
+  rockfeet: 3,
+  rockpet: 1,
+  redshirt: 3,
+  zolt: 5,
+  ans42: 8,
+  rainroof: 4,
+  rug91: 6,
+  boaty: 3,
+  area19: 3,
+  bluebox: 7,
+  skydoor: 2,
+  atticgame: 4,
+  mona11: 6,
+  cottin: 2,
+  pigmiss: 5,
+  solit: 5,
+  sisyp: 4,
+  phaet: 3,
+  tamlin: 2,
+  naglf: 4,
+  bucket: 4,
+  maupin: 8,
+  yasuke: 5,
+  bayeux: 3,
+  shahma: 6,
+  xolotl: 6,
+  rocegg: 3,
+  urashb: 4,
+}))
+  if (D[i]) D[i].c = c;
 const tier = (c) => (c >= 7 ? 'Legendary' : c >= 5 ? 'Rare' : c >= 3 ? 'Uncommon' : 'Common');
 // cards that came later than a save: a game saved before them is dealt without them, or its moves would not fit its cards
 const SINCE = {};
+for (const i of 'tardig boilr togo cheese pando playpos lochfoto dropbear champaw boxhooks gum3 radwater rockfeet rockpet redshirt zolt ans42 rainroof rug91 boaty area19 bluebox skydoor atticgame petplague signal87 whiteye springh mona11 cottin pigmiss solit sisyp phaet tamlin naglf bucket maupin yasuke bayeux shahma xolotl rocegg urashb shuck tarasq jiang nuckel'.split(' ')) SINCE[i] = 36;
+for (const i of 'meat76 spagh vlamb hyperi kaldi fatbear beeball moonhoax antsjar pecos tepeyo cigsnail oldtree mendel numst spintop dress15 potbat owltoy acoukit tycmoose elclock fridgez theremin y2kpan catbox norton finedog ghosthire kantele momot birbal chelm stingyj gef parment kingcake marilw voyn tarrare till'.split(' ')) SINCE[i] = 35;
 for (const i of 'echon arethu lyreb jellyold cocoocto shellq crowx honeyg goosetree spidcape catatum jackal nosummer corerope jacqloom dialup necrop ghost43 haycart landthf lemm helpclip laika tama flym sealand penel neith vasdoll holle redshoes pea20 twelved flound gleip vetala hoichi kasa emptyf rosetta'.split(' ')) SINCE[i] = 34;
 for (const [v, ids] of [
   [
@@ -5588,7 +5780,7 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
         .flatMap((t) => g.rows[t])
         .filter((m) => D[m.id].h);
   g.hp = (m) =>
-    D[m.id].fin ? Math.round((g.players.length > 3 ? 120 : RULE.timeHp) * g.players.length * D[m.id].hx) - (m.dmg || 0) : D[m.id].h + (m.up || 0);
+    D[m.id].fin ? Math.round((g.players.length > 3 ? 120 : RULE.timeHp) * g.players.length * D[m.id].hx) + (m.up || 0) - (m.dmg || 0) : D[m.id].h + (m.up || 0);
   g.hits = (m, p) => (m.id == 'shadowb' ? (p && p.hero && !p.dead ? Math.min(16, attackBase(p)) : 10) : D[m.id].s + (m.us || 0));
   // a deck that runs out is rebuilt from the scrap pile
   const top = (t) => {
@@ -5650,7 +5842,12 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
   const played = (p) => [...p.play, ...(p.T.also || [])];
   g.grudge = () => (g.round < RULE.leadFrom ? 0 : RULE.grudge + Math.floor(g.threat() / RULE.grudgeUp));
   g.level = level || 1;
-  g.threat = () => Math.max(g.round * 0.6, g.players.reduce((a, p) => a + p.captured.length, 0) / g.players.length) * g.level * RULE.threat;
+  g.threat = () => {
+    const l = g.players.map((p) => p.captured.length),
+      avg = l.reduce((a, b) => a + b, 0) / l.length;
+    // the table keeps an eye on whoever is ahead, not only on the average
+    return Math.max(g.round * 0.6, avg + (Math.max(...l) - avg) * RULE.leadPull) * g.level * RULE.threat;
+  };
   g.rolls = [];
   g.trig = [];
   g.roll = (d = 6) => 1 + ((rnd() * d) | 0);
@@ -6676,10 +6873,10 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
     m.held = null;
     m.hoard = 0;
     const aim =
-      (RULE.bossBase + (d.h - 14) * 0.5 + RULE.bossForm * f + x * x * 0.045 + x * 0.75) * (m.id == 'colossus' || m.id == 'nemeanb' ? 0.68 : 1);
+      (RULE.bossBase + (d.h - 14) * 0.5 + RULE.bossForm * f + x * x * RULE.bossX2 + x * RULE.bossX1) * (m.id == 'colossus' || m.id == 'nemeanb' ? 0.68 : 1);
     m.up = Math.round(aim) - d.h;
-    m.us = Math.round(x / RULE.hitDiv) - 1;
-    m.act = 2 + f - d.v;
+    m.us = Math.round(x * RULE.bossHitX) - 1;
+    m.act = Math.round(RULE.bossPts + RULE.bossPtsForm * f) - d.v;
     m.mk = null;
   };
   const nextBoss = () => {
@@ -6742,7 +6939,7 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
       const x = g.threat();
       m.up =
         (m.up || 0) +
-        Math.round(x * x * 0.06 + x * 0.5) +
+        Math.round(x * x * RULE.foeX2 + x * RULE.foeX1) +
         (kindOf(m) == 'rumpel' ? 6 + Math.round(x * 1.2) : ['vamp', 'meter', 'locust', 'tax'].includes(kindOf(m)) ? 2 : 0);
       m.us = (m.us || 0) + Math.round(x / RULE.hitDiv);
       m.b = (m.b || 0) + Math.floor(x / RULE.bDiv);
@@ -7389,6 +7586,9 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
       }
     } else if (g.round >= RULE.finalRound) {
       g.final = mk(g.finId);
+      // the ending is as strong as the table made it
+      g.final.us = Math.round(g.threat() * RULE.finHitX);
+      g.final.up = Math.round(Math.max(0, g.threat() - RULE.finFrom) * RULE.finHpX * g.players.length);
       if (g.boss && g.boss.bank) spill(g.boss);
       if (g.boss && g.boss.held) g.grave.push(...g.boss.held);
       g.boss = null;
@@ -9150,6 +9350,95 @@ D.cerb.x = 'Put 3 marks on an enemy, twice (each mark adds 1 when you attack it)
 H.zorroh.n = 'The Masked Rider';
 // what really happened, behind the Story button: only cards whose story is written here rather than in ui.js
 const STORY = {
+  tardig: "In April 2019 a small Israeli ship crashed on the Moon with a few thousand tardigrades on board, all dried up. That is how they wait. They can do it for years, without air, in the cold. Add water and they walk away. There is no water there.",
+  boilr: "A boy in Peru heard from his grandfather that there was a river in the jungle that boils. He became a geologist and everybody told him that there was no such thing. Then he went to look. It runs hot for almost four miles, and small animals that fall in are cooked.",
+  togo: "In the winter of 1925 dog teams carried medicine across Alaska to save the children of Nome. A dog called Balto ran the last stretch into town and got the statue. Togo was twelve. He ran the longest and worst part, over sea ice that was breaking up in a storm.",
+  cheese: "Every spring at Cooper's Hill in England somebody rolls a round cheese down a slope so steep that you cannot walk it. Everybody runs after it. They do not run for long. The first one at the bottom keeps the cheese, and there are ambulances.",
+  pando: "In Utah there is a wood of about 47,000 aspens, and it is one tree. They are all the same root, coming up again and again. It covers more than a hundred acres and weighs as much as forty blue whales. It is thousands of years old and deer are eating its children.",
+  playpos: "An opossum does not decide to play dead. It faints. The tongue comes out, it goes stiff, and it smells as if it had been dead for days. It can stay like that for hours. Then one ear moves.",
+  lochfoto: "In 1934 a respected doctor from London gave a newspaper a photo of something with a long neck in Loch Ness. For sixty years it was the best picture there was. Then a very old man said that they had made it out of a toy submarine and some putty.",
+  dropbear: "Australians warn every visitor about it. It looks like a koala, but it is as big as a dog, and it drops onto your head out of a tree. Put some black yeast spread behind your ears, they say. They are very serious about it. A museum in Sydney has a page on it.",
+  champaw: "She is said to have killed 436 people in Nepal and India, more than any other animal we know of. An army had been sent and had not caught her. In 1907 one man followed the trail of the last one. Her teeth on one side had been shot away years before. She could not hunt anything faster.",
+  boxhooks: "A small gold puzzle box, bought from a man who did not haggle. You slide one side, and something clicks. The bell starts. The walls open, and they come in, very polite, with pins and hooks. They say that they have such things to show you.",
+  gum3: "Tomato soup, then roast beef, then blueberry pie, all in one stick of gum. He said that it was not quite ready. She chewed it anyway. The soup was fine. The beef was fine. Then she began to turn blue.",
+  radwater: "In the twenties you could buy small bottles of water with radium in it. It was certified: it really was radioactive. It was good for everything, said the label. Some people drank it every day and told all their friends. The newspapers wrote about how that ended.",
+  rockfeet: "In the first games with big guns somebody noticed something. If you jump, look down, and shoot the floor, it costs you half of your life and you land on the roof. Nobody had planned it. The people who made the games put more roofs in.",
+  rockpet: "For Christmas 1975 you could buy a stone in a box with air holes and a bed of straw. The booklet explained how to train it. Stay went well at once. For roll over you needed a hill. The man sold more than a million of them.",
+  redshirt: "The captain goes down to the planet with his two best friends and a young man in red whom you have not seen before. He looks at a strange flower. The captain says to spread out.",
+  zolt: "At the end of the fair there is an old machine with a wizard in a glass box. A boy puts in a coin and wishes that he was big. The eyes light up and a card comes out. Then he sees that it is not plugged in.",
+  ans42: "They built the greatest computer ever and asked it for the answer to life and everything. It said that it would have to think about it. Seven and a half million years later it told them. They were not pleased. You never really knew what the question was, it said.",
+  rainroof: "It is raining on the roof. He was built to last four years, and that is up tonight. He could let the policeman fall, and he pulls him up. He tells him what he has seen, out past the stars, that nobody else will ever know about. Then he sits down in the rain.",
+  rug91: "Two men came for money from somebody with the same name. They had the wrong house. One of them ruined his rug. He is not an angry person, but that rug held the whole room together, so he went to see the other man about it.",
+  boaty: "In 2016 a British science office let the public name its new polar ship. The public found a very silly name and voted for it, 124,000 times. The Minister said that the ship would get a proper name. The small yellow submarine on board got the silly one.",
+  area19: "In 2019 somebody wrote a joke online: let us all run into the secret air base in the desert at three in the morning. Two million people said that they would come. About a hundred and fifty stood at the gate. They took pictures. It was a nice party.",
+  bluebox: "A blue police box stands on the corner. It was not there yesterday. The door is open a little, and behind it there is a room as big as a church, with a light going up and down. Somebody in a long scarf asks if you would like to see something.",
+  skydoor: "He has lived in the same nice town for thirty years. One day he takes a boat and sails to the end of the sea, and the front of the boat goes through the sky. It is painted. He puts his hand on it, walks along it, and there are some steps and a door.",
+  atticgame: "Two children find a board game in an old house. They roll. A wasp as big as a cat comes in, then monkeys, then a lion, and a man with a beard who has been inside the game since he was twelve. The only way to stop it is to finish.",
+  petplague: "In September 2005 a boss in an online game gave a blood disease to the people who fought him. It was supposed to stay in the cave. Somebody called his pet away at the wrong moment, and it carried the disease to town. Whole cities were full of bones. Doctors wrote papers about how people behaved.",
+  signal87: "On 22 November 1987 two television stations in Chicago were taken over in one night. For about ninety seconds a man in a rubber mask rocked in front of a turning sheet of metal and talked nonsense. Then the programme came back. They never found out who he was.",
+  whiteye: "You are alone in the game. You are sure of that. But there is a tunnel that you did not dig, and the leaves are gone from some trees, and far away in the fog somebody who looks like you is standing still. The makers say that he was never there. They write it in every update: removed him.",
+  springh: "London, 1837. A tall man in a cloak rings at a door and asks for a light. When she brings a candle he spits blue fire and is gone over the rooftops in one jump. The Lord Mayor read out the letters about him. People saw him for the next sixty years.",
+  mona11: "On a Monday in August 1911 a man who had worked at the Louvre put the Mona Lisa under his coat and walked out. It took a day before anybody noticed. Then people stood in long lines to look at the empty space on the wall. She was in a trunk in his room for two years.",
+  cottin: "Two girls in Yorkshire took photographs of fairies by the stream. The man who invented the greatest detective in the world wrote a book to say that they were real. The girls had cut them out of paper and stood them up with hatpins. They only said so when they were old. One of them still said that the last picture was true.",
+  pigmiss: "In the war an American scientist taught pigeons to steer a bomb. Three of them sat in the nose, each in front of a small screen, and pecked at the picture of the target. Two out of three decided. It worked in tests. The generals laughed, and that was the end of it.",
+  solit: "Every computer in every office had it. Red nine on black ten. When you got all four kings home, the cards jumped off the piles one by one and bounced across the screen and left trails. No game has ever thanked you better, and nobody was working.",
+  sisyp: "King Sisyphus cheated death twice, so the gods found something for him to do. He pushes a rock up a hill. Just before the top it gets away from him and rolls all the way down. He walks after it. A French writer said that we must imagine him happy on the way.",
+  phaet: "The Sun promised his son anything he liked. The boy wanted to drive. The horses knew at once that it was not the usual hand. They went too high and the earth froze, they went too low and it burned, and Zeus had to stop it with a thunderbolt.",
+  tamlin: "He belongs to the queen of the fairies, and tonight he will be her payment to hell. Pull me off the white horse, he tells the girl, and hold me. They will turn me into a snake, and a bear, and a burning coal. Hold me and do not be afraid. She held him.",
+  naglf: "The Norse said that at the end of the world a ship will come loose, and it is built out of the fingernails and toenails of the dead. So cut them before you bury somebody. Every nail you leave on makes the ship a little bigger.",
+  bucket: "The men of Modena beat the men of Bologna in 1325. Legend says the whole war was about a wooden bucket that somebody had stolen from a well. They still have it, in the town hall. A copy hangs in the tower, so that nobody steals the real one.",
+  maupin: "Julie d'Aubigny sang at the opera in Paris and could fight better than any man there. At a ball around 1695 she came dressed as a man and kissed a young lady on the dance floor. Three noblemen asked her to step outside. She did, beat all three, and came back in.",
+  yasuke: "He came to Japan from Africa with a priest from Italy. The warlord Nobunaga had never seen anybody like him, liked him at once, and talked with him for hours. He gave him a house, a servant and a short sword. When Nobunaga was betrayed, Yasuke fought on that same night.",
+  bayeux: "It is seventy metres long, and it is not a tapestry. It is wool sewn on linen, and nobody knows for certain who did it. When the comet comes over the roof, six men point at it, and the words above them say: they wonder at the star. Then there is a war.",
+  shahma: "Under the ground lives the queen of the snakes, half woman, wise and kind. A young man fell into her garden and she let him go, if he would never say where she was. The king was ill, and only her flesh could heal him. The young man told. She knew he would, and told him which part to eat.",
+  xolotl: "The Aztec god with the head of a dog went down into the land of the dead with his brother and came back with the bones that people are made of. Every night he walks the Sun through the dark. A dog was buried with the dead, so that somebody would know the river.",
+  rocegg: "Sinbad woke up alone on an island and saw a huge white dome with no door. He walked around it: fifty steps. Then the sky went dark. It was not a building. The mother was coming home, and she fed elephants to her children.",
+  urashb: "A fisherman saved a turtle, and it took him to the palace under the sea. He stayed three days and was given a box that he must never open. When he got home everybody he knew had been dead for three hundred years. He opened it. It had his years in it.",
+  shuck: "On 4 August 1577, in a terrible storm, a black dog as big as a calf is said to have run through two churches in the east of England. People died where they knelt. In one of them it left burned marks on the north door. You can put your fingers in them.",
+  tarasq: "It had a lion's head, six legs, a turtle's shell and a snake's tail, and it ate the people along the Rhone. Martha walked up with a cross and holy water. It lay down, and she led it into town on her belt. The people were still afraid and killed it. Later they were sorry, and named the town after it.",
+  jiang: "In China they used to say that the dead who fall far from home cannot rest, so a priest makes them hop back at night in a row, with a bell. If one gets loose it hunts by listening to your breath. A line of sticky rice will stop it, and so will a paper with the right words on its forehead.",
+  nuckel: "On the Orkney islands they did not like to say its name. A horse comes out of the sea, and the rider has grown into its back. It has no skin. You can see the black blood going round. Its breath makes the crops die. It cannot stand rain or a stream, so run for the stream.",
+  meat76: "On a clear day in March 1876 meat fell out of the sky over a farm in Kentucky. The farmer's wife was making soap in the yard. Two men tasted it and thought it was mutton or venison. The best guess is that some vultures had eaten too much.",
+  spagh: "On 1 April 1957 a serious British news programme showed a family in Switzerland picking spaghetti off the trees. Hundreds of people rang up. Some wanted to know how to grow it. Put a sprig in a tin of tomato sauce, they were told, and hope for the best.",
+  vlamb: "Travellers told of a plant in the far east with a lamb growing on top of it. It ate the grass around it as far as the stalk would bend, and then it died. People were trying to explain cotton. They knew that wool comes from sheep, so they put a sheep in.",
+  hyperi: "The tallest tree we know of is a redwood in California, about 380 feet high. It was found in 2006. The park does not say where it is. People went looking anyway, so now the ground around it is closed, and there is a fine of up to 5,000 dollars.",
+  kaldi: "Legend says a goatherd in Ethiopia saw his goats dancing on their back legs after eating some red berries. He tried one. Then he danced too. He took the berries to a monastery, where a monk threw them into the fire, and everybody came to see what smelled so good.",
+  fatbear: "Every autumn the brown bears of Katmai in Alaska eat salmon until they can hardly walk, because they will not eat again until spring. Every autumn the public votes for the fattest one. There is a bracket. The bears are not told.",
+  beeball: "One giant hornet can kill a whole hive. Japanese honeybees let the scout come in. Then hundreds of them close around it in a ball and shiver until the middle is as hot as 46 degrees. The bees can take a little more heat than the hornet can.",
+  moonhoax: "In August 1835 a newspaper in New York reported that a famous astronomer had seen life on the Moon: goats with one horn, beavers on two legs, and people with the wings of bats. The story ran for a week. The astronomer was in South Africa and had not been told.",
+  antsjar: "In dry places some ants never go outside. The others feed them until they are as round as a grape. Then they hang from the ceiling, deep underground, full of sweet juice. In a bad season the nest comes and drinks them.",
+  pecos: "He fell out of a wagon as a baby and was raised by coyotes. He used a live rattlesnake for a rope. When there was no horse that could keep up with him, he put the rope around a tornado and rode that.",
+  tepeyo: "The Aztecs knew a god who was a jaguar, and his spotted skin was the night sky. His name means heart of the mountain. When you shout into a valley and something shouts back, that is him. When the ground shakes, that is also him.",
+  cigsnail: "A pretty shell on a reef, with a harpoon inside. The poison of a cone snail has no cure. Divers call it the cigarette snail, because they say that is how much time you have. It is not quite true. It is not quite a joke.",
+  oldtree: "A student in Nevada wanted to know how old a pine was. The forest service let him cut it down. One story says that his tool had got stuck in it. When the rings were counted there were more than 4,800. It was the oldest tree that anybody had ever known.",
+  mendel: "A monk in Brno grew about 28,000 pea plants behind his monastery and wrote down round, wrinkled, yellow, green. He found the rules of how things are passed on. He sent it to forty people. Hardly anybody answered. They found it again sixteen years after he died.",
+  numst: "Late at night on the short wave a woman's voice reads out numbers. Some stations play a bit of music first, so that you know who it is. Hardly anybody ever says who she works for. Somebody with a pencil is writing them down.",
+  spintop: "He carries a small metal top. If it falls over, he is awake. If it goes on spinning, he is not. At the very end he spins it on the table, sees his children, and does not stay to look.",
+  dress15: "One evening in February 2015 a mother sent a photo of a dress for a wedding. Half of the world saw blue and black. The other half saw white and gold, and neither half could be talked out of it. It has to do with what kind of light your brain thinks it is in.",
+  potbat: "Push a copper coin and a zinc nail into a potato and you get about one volt. Two of them will run a clock. The power comes from the zinc, not from the potato, but nobody has ever put that on the poster at the science fair.",
+  owltoy: "For Christmas 1998 everybody wanted the small furry thing with big eyes that slept, snored and slowly learned to talk. In January the people who guard America's secrets banned it from the building. They thought that it was recording. It was not. It only seemed that way.",
+  acoukit: "In the sixties the CIA put a microphone in a cat's ear and an aerial along her tail, to sit near two men on a bench and listen. The papers are public. Cats do not go where you send them. One old story says that a taxi ended the first test, and somebody else who was there says that it did not.",
+  tycmoose: "Tycho Brahe measured the sky better than anybody before the telescope. He had a metal nose, because of a duel about mathematics. He also had a tame moose. It went to a nobleman's dinner, drank a lot of beer, fell down the stairs, and that was that.",
+  elclock: "Al-Jazari built machines for a palace in what is now Turkey and wrote down exactly how. His elephant had an Indian water clock in its belly, a Greek serpent, an Egyptian phoenix and a Persian carpet. Every half hour a ball dropped, a bird sang and the driver hit the elephant on the head.",
+  fridgez: "She opened her fridge in New York and there was a temple in it, with stairs and fire, and something that said one word. Three men came with a machine and looked. By then there was only lunch meat.",
+  theremin: "A wooden box with a metal rod and a metal loop. You never touch it. One hand in the air makes it higher, the other makes it louder. Films about flying saucers loved it afterwards, because it sounds like somebody who has died and is not unhappy about it.",
+  y2kpan: "Many computers only kept the last two digits of the year. At midnight they would think it was 1900, and people were afraid that banks and power stations would stop. Some people filled the cellar. Programmers worked for years, quietly, and then hardly anything happened, and everybody said that it had been silly.",
+  catbox: "Put a cat in a closed box with something that may or may not go off, said a physicist in 1935. Until you look, your sums say that the cat is alive and dead. He did not mean that it was true. He meant that something was wrong with the sums.",
+  norton: "In 1859 a man in San Francisco who had lost all his money told the newspaper that he was Emperor of the United States. The city went along with it. Restaurants took his home made banknotes, policemen saluted, and he ordered a bridge to be built that is there today.",
+  finedog: "He sits at the table with his cup. The wall is on fire, and the ceiling, and the chair next to his. He looks at it. He decides that he is all right with how things are going. Everybody has had that week.",
+  ghosthire: "A nice dead couple cannot get the new owners out of their house. There is a man in the model of the town in the attic, with a striped suit and a business card. He will do it. You only have to say his name three times. Do not.",
+  kantele: "In the Finnish songs an old wise man kills a giant pike and makes a harp out of its jaw, with hair for strings. When he plays, the bear climbs onto the fence, the eagle leaves her young, and everybody weeps. In the end he weeps too, and his tears roll into the lake and turn into pearls.",
+  momot: "An old woman found a giant peach in the river, and there was a boy in it. When he was big he went to fight the ogres with a bag of millet dumplings. A dog, a monkey and a pheasant each asked for one, and each of them came along for it.",
+  birbal: "A poor man stood in a freezing lake all night for a prize. The emperor would not pay, because the man had looked at a lamp far away, so he had been warm. The next day his minister Birbal cooked rice, with the pot hanging as high as a roof over a small fire. It will get hot, he said. The man was paid.",
+  chelm: "The wise men of Chelm wanted some light on dark nights. So when the Moon was full they put out a barrel of water, waited until it had climbed in, and quickly nailed down the lid. Two weeks later they opened it. Somebody had stolen the Moon.",
+  stingyj: "Jack tricked the Devil twice, so when he died hell would not have him. Heaven would not either. The Devil threw him one hot coal for the road. Jack put it in a turnip that he had been eating, and has walked around with it ever since. In America they found that a pumpkin is easier to cut.",
+  gef: "In 1931 a family on a lonely farm on the Isle of Man said that something lived behind their walls. It talked. It told them it was a mongoose, born in India, and extra extra clever. Reporters came. They heard a voice, saw some hairs from the family dog, and never saw Gef.",
+  parment: "In France nobody would eat potatoes. People said they gave you leprosy. So a chemist called Parmentier planted a field of them near Paris and put soldiers around it by day, as if it held a treasure. At night he sent the soldiers home. By morning the potatoes had been stolen and planted.",
+  kingcake: "For hundreds of years people have baked one dry bean into a cake in January. Whoever finds it in their slice is king for the day and may give orders. The Romans did something like it in December. Then the servants gave the orders.",
+  marilw: "In Wales around New Year a horse's skull on a pole, with ribbons and a white sheet, comes to your door at night and sings. You have to answer in rhyme. It sings back. When you cannot think of another verse it comes in, and you have to give it beer.",
+  voyn: "There is a book in a library at Yale full of plants that do not exist, naked ladies in green pipes, and neat writing in no known language. The skin of its pages comes from the early 1400s. Code breakers who won wars have tried it. It may say something. It may not.",
+  tarrare: "A Frenchman in the 1790s could eat a quarter of a cow in a day and stay thin. He did it in the street for money: corks, stones, a basket of apples. The army had him swallow a wooden box with a letter in it. He was caught on his first trip.",
+  till: "Till was a rascal in old Germany who did just what he was told. Bake whatever you like, said the baker, what else, owls and monkeys? In the morning there were owls and monkeys, all made of bread. He sold them at the church and made more than the baker did.",
   echon: "A Greek mountain nymph talked so much to cover for Zeus that Hera took her words away. After that she could only repeat the last thing somebody else had said. In the end only the voice was left, and it still answers in the hills.",
   arethu: "A river god chased a nymph across Greece. Artemis turned her into a spring, and she ran under the sea bed and came up again in Sicily. The spring is still there, right beside the harbour of Syracuse.",
   lyreb: "The lyrebird of Australia sings by copying what it hears. One famous wildlife film has a camera shutter, a car alarm and a chainsaw, and all of them are the bird. Two of the three birds in that film had grown used to people. They lived in captivity.",
@@ -9432,13 +9721,464 @@ hoard RT   34`.split('\n')) {
   }
   SHIFT[id] = { v: +ver || 28, was, now: snap() };
 }
+// balance pass, 31 Dec 2026: measured numbers. id, then what changes: c cost, p power, a attack, d defense, fx the rules code
+const BAL = {},
+  BALV = 37,
+  RWAS = {"bossPts":2,"bossPtsForm":1,"leadPull":0,"bossX2":0.045,"bossX1":0.75,"bossHitX":0.09090909090909091,"finHitX":0,"finHpX":0,"finFrom":14,"knowsYou":3,"foeX2":0.06,"foeX1":0.5,"hitDiv":11,"lvl":[0,5,14]},
+  RNOW = {"bossPts":5,"bossPtsForm":1.5,"leadPull":0.5,"bossX2":0.11,"bossX1":1.4,"bossHitX":0.5,"finHitX":0.55,"finHpX":3,"finFrom":14,"knowsYou":5,"foeX2":0.07,"foeX1":0.45,"hitDiv":8,"lvl":[0,4,11]};
+Object.assign(RULE, RNOW);
+for (const line of `Lblackk0 fx=s:p2
+Lblackk2 fx=s:p3,k:v1
+Lbomberq2 fx=s:p2
+Lcollq0 fx=s:B1,s:p2
+Lcollq2 fx=s:p3,k:d1
+Lcolossus1 fx=s:p2
+Lcustomer0 fx=s:B1,s:p2
+Lcustomer3 fx=s:p3,j1
+Ldavy0 fx=f:G:p4,s:p2
+Ldragon1 fx=s:p2
+Lfafnir2 fx=f:B:p4
+Lfisherq2 fx=s:h3,s:p3
+Lgale2 fx=w:S:p2
+Lghosttr0 fx=f:M:p4,f:G:p3
+Lhandq3 fx=s:p3,f:I:p3
+Ljerseyq2 fx=s:p2,f:G:d1
+Lkrakatoa2 fx=s:p2,w:F:a3
+Llocustq0 fx=s:p2
+Lplagueq1 p=4
+Lragna1 fx=s:p3,s:h3
+Lraptorq3 fx=s:h3
+Lredb0 fx=k:p3
+Lredq0 fx=f:G:p4,f:F:p3
+Lredq1 fx=f:G:h3
+Lringmq0 fx=f:T:d1,f:B:p3
+Lsharkq2 fx=s:h3,f:S:p4
+Lsirenqq0 fx=s:B1,s:p2
+Lsirenqq2 fx=f:S:p4,k:p4
+Lspidq1 p=4
+Lspidq3 fx=s:m2,f:T:p4
+Lswampq2 fx=s:p2,w:P:a2
+Ltreeq2 fx=s:p2
+Lwhaleb1 fx=s:h3
+Lwhaleb3 fx=s:p3,f:B:p4
+Lwintr0 fx=s:h3
+Lzeus1 fx=s:p3,f:R:p3
+ada c=5 p=2
+aegis c=7
+aegisz c=6
+aiow c=7
+alice c=5
+alpaca c=7
+ansc c=7
+arcade fx=x:it:p2
+archim c=3 p=3
+arrowst c=6
+assembl c=4 fx=f:M:p4,k:p3
+athena c=9
+atlantis c=3
+avalan c=1 p=1
+avalon c=4 fx=s:h3,f:R:p4
+badbarg c=5
+baku c=6 p=0
+banpeel c=2 p=1
+bastet c=8
+batcave fx=x:it:p2
+battery c=3 p=2
+bees c=1 p=2
+bella c=3 a=2 fx=f:R:m4
+ben c=4 p=3
+benkei c=6
+bfgun c=9
+bholes c=6
+bigdam c=1
+bigfootb c=7
+biscuit p=4
+blaster c=3 a=3 fx=s:a2
+bolt c=5
+bombard c=3 a=3
+bonsai c=3 p=2
+boom a=2 fx=s:a2
+bootone c=7
+boss2 c=7
+bottle p=4
+bullrun c=3 p=1
+busboy c=6
+bush c=6
+cactus c=2 a=2 fx=x:hu:a3
+cake c=2 p=2
+casino c=8
+cater c=3
+catnip c=1 p=1
+cauldron c=6
+censer c=4 a=3 fx=f:F:m4
+chef c=4
+chesh c=6
+claws c=3
+cleo c=4 p=3
+coffee c=6
+colors c=8
+compost c=6
+cooker c=3 p=2
+crafting c=5
+crowb c=3
+dachs c=8
+damocl c=7
+defib c=8 p=0
+demo c=8
+dgong c=3
+diner c=2 fx=f:E:p3,s:h3
+diwali c=3 p=2
+djemb c=4
+dlc c=5 fx=Z,%:p
+dolphin c=4 p=3
+door97 c=1 p=1
+duck c=2 p=2
+eden2 c=3 fx=w:P:p2,s:h3
+egghunt c=5
+elevend c=5
+emperor c=1 d=1 fx=x:bu:p2
+enkidu c=3
+exorc c=6 p=0
+exosk c=6 fx=w:M:p2
+extcords c=4 a=3 fx=f:M:m4
+extral c=2
+factory fx=w:M:p2
+fasting c=5
+feast c=3 p=2
+feb2 c=7
+fenrir c=6
+ferrym c=6
+firehwk c=5
+fireworks c=3 p=2
+flamesw c=3
+flaregun c=6
+flood c=4 p=2
+frankd c=9
+gamegrv c=4
+ganesha c=9 p=0
+gearbug c=7
+getaway c=3
+gladiat fx=Z,x:at:p2
+gpyram c=8
+gravb c=7
+gravel c=6
+greysnk c=2 p=1
+gtruck c=6
+gungnir c=8
+hacker c=7
+hades c=9 p=1
+hadesg c=2
+haunt c=2 fx=x:ba:p3
+hazmat c=2 d=3 fx=s:h3
+hedgesl c=3 a=3
+heistc c=3
+heistd c=4 p=2
+hermes c=7
+hesper fx=w:P:p2
+hideout fx=w:T:p2
+hive c=2
+horn p=6
+houyi c=2 a=3 fx=e:F:a1,s:Z
+huldra c=7
+hutleg c=2
+hydral fx=f:G:p3,k:p4
+inari c=7
+incense c=2 p=2
+jester a=2 fx=w:T:a2
+juke c=3 p=2
+junk c=1
+kavacha c=5 fx=s:h3
+kaveh c=6
+kazoo c=3 a=2 fx=w:B:p2
+kelpie c=5 p=3
+kettle84 c=1 p=1
+kilnf c=5
+koschei c=2 p=1
+kusan c=8
+lab c=7
+leaftail c=5
+lhouse c=6
+loot c=2 p=1
+luddite c=6 p=0
+lunchb c=2 d=3
+madinv c=4
+mammothw c=3 p=3
+manna c=7
+mead fx=w:E:p2
+mermaid c=4
+midas c=3
+migrate c=7
+minibs c=6
+missrok c=5
+mistle c=3 a=2 fx=x:sm:a2,b2
+mitts c=2 d=3 fx=f:M:h3
+monk62 c=2 p=2
+moon c=3
+moreau c=3
+moria c=1
+mtevr c=4
+musket fx=Z,i:R:p2
+nail a=3 fx=k:p3
+nasred c=9 p=0
+naturef c=8
+nemean c=5 fx=f:B:p3
+nest c=3
+notship c=3 d=3 fx=f:P:h3,V:p2
+oak c=2
+oathsw c=7
+odin p=3
+ogun c=5
+oldbulb c=2 p=2
+oldforest c=4 fx=s:p2,f:G:p3
+oldment c=7
+olymp fx=w:R:p2
+orchard fx=w:P:p2
+ozyman c=8
+pandora2 c=5 p=4
+pango c=5 d=4 fx=f:R:p3
+paul c=4 fx=Z,w:P:a2
+pebble c=6 p=0
+pele c=6
+persh c=4 d=3
+pet97 c=3 p=1
+pickle c=3
+pin c=2 p=2
+pistol c=2 a=3 fx=f:E:m3
+plotarm c=5 d=4 fx=f:T:B1,s:h3
+pointy c=2 a=2 fx=s:a2
+poolnood a=2 fx=w:S:a2,f:S:h3
+powder c=1 p=1
+press c=3 p=2
+prometh c=3 p=2
+pscythe a=3 fx=x:ba:a3
+pumpkin c=2 fx=x:he:p2
+qantler c=3 p=2
+qargos c=2 p=2
+qavenger c=6
+qbagh c=7
+qbananas c=3 p=3
+qbarkarm c=4 fx=f:P:h3
+qbeow c=7
+qbluep c=5
+qbonfire c=2 fx=s:h3,f:F:p3
+qbooth c=7
+qboxbud c=2 p=2
+qbrick c=2 fx=j1,s:p2
+qcirce c=6 p=2
+qclockh c=2 p=2
+qcoconut c=2 p=2
+qcopilot c=6 p=4
+qdouble c=4 p=2
+qeagles c=8
+qeggdino c=6 p=2
+qeldor c=4 fx=s:p3
+qexhaust c=3 p=2
+qfairyb c=2
+qfarm c=3 fx=s:p2,f:E:p3
+qfluffy c=8
+qfurry c=3 fx=Z,x:sm:p1
+qgarden c=2 fx=s:h3,f:P:p3
+qgardener c=3
+qgemglove c=9
+qghostkid c=2 p=2
+qgrass c=2 fx=x:fl:p3
+qgreenr c=3 p=1
+qgreywiz c=9 p=3
+qhamlet c=7
+qhare c=3
+qhaunta c=4 fx=x:ba:a2
+qhivejar c=3 p=2
+qhook2 c=7
+qhover c=6 p=3
+qhugesw c=9 fx=x:bg:a2
+qironsuit c=5 fx=x:it:p2
+qmagics c=8
+qmiska c=7
+qmonte c=5 p=4
+qmooncan c=6
+qmorgan c=9
+qmulan c=9
+qneverl c=2 fx=x:st:p3
+qoldsw c=3 a=2 fx=f:R:a3
+qorph c=8
+qpaintcan c=4 a=3 fx=f:T:p3
+qpan c=5 p=3
+qpellet c=3
+qpots c=2
+qqueeq c=5
+qratat c=7
+qredwire c=4 p=2
+qrepel c=4 p=2
+qretcon c=9 p=0 fx=X,Y
+qrikki c=4
+qrobokid c=5
+qsamsa c=6 p=1
+qsaver c=2 fx=s:h3,f:M:p3
+qsignal c=7
+qtalksw c=9
+qtotem c=4
+qtoto c=2 p=2
+qtrap c=6
+qtreeguy c=2
+qtreeh c=3 fx=s:p2,f:P:p3
+qturkey c=2 p=2
+quack c=6
+quake138 c=8
+qvaljean p=1
+qvampc c=2 fx=x:hu:a3
+qwebs fx=f:M:p3,f:B:p3
+rain c=4 p=2
+rainb c=9
+raven c=5
+recycle c=6
+red c=1 p=2
+redhen c=2 p=2
+reef c=2 fx=x:bu:h3
+regrow c=6
+resur c=7
+riddle c=5
+robin c=5 p=3
+rocket c=5
+rodent c=3 p=3
+runway c=2 p=1
+rusty c=2 a=4
+saharae c=2
+salmon c=3
+saloon c=5
+sampo c=4 fx=s:h3,s:p3
+saw c=3
+scale c=4 d=4 fx=f:F:p3
+scarabam d=3 fx=s:h3,f:G:p3
+scrollr c=5
+seal7 c=6
+sewing c=2 p=2
+shiva c=7
+shock c=4 a=3 fx=w:S:a3
+shroomg c=2 p=2
+skillet c=4 a=3 fx=f:E:p4
+skylin c=6
+sled41 c=2 p=1
+sleeve1 c=6
+slime c=2 p=2
+slimemp c=5
+sling c=6
+solomon c=9 p=2
+sorcapp c=5
+speedr c=4 p=2
+sphinx c=4 p=3
+spindle c=3 a=3
+spring c=2 fx=s:h3,f:S:p3
+squash c=8
+stakemr c=3 a=3 fx=f:F:a3
+steam c=3
+steamfist c=5 fx=s:Z,x:at:a2
+stonehen c=2
+street1 c=9
+suit c=5 d=3 fx=f:F:p4
+sundiat c=4
+swordfish a=3 fx=w:E:a2
+tape c=7
+telegraph c=5
+tidepool c=2 fx=s:a2,f:B:a3
+timet c=8
+tools c=3
+tooth c=6
+tophat fx=f:T:p3,f:R:p3
+townbal a=2 fx=x:bu:a2
+trainerb c=2 p=2
+trident c=4
+trojan c=6
+trojanh c=5
+trout c=2 a=3 fx=f:E:h3
+truck c=3 p=3
+turnst fx=s:Z,x:at:p2
+turtleisl c=9
+turtlew c=2
+turtsw c=9
+type c=5
+valhalla c=7 fx=s:p3,f:G:d1
+valk c=8
+vinew a=3 fx=f:P:p4
+warmrk c=3 a=3
+warpp c=6
+wasps c=4 a=3
+watch c=2 p=2
+waterlv c=4
+whale c=9
+whip c=2
+whipf a=3 fx=x:fl:p3
+willow c=9
+window18 c=6
+wizardpc c=8
+wizoz c=7
+wolfpack c=1 p=2
+wreckb c=3 a=3
+xbow c=2 a=3
+yarn c=8
+yeti c=5
+yggd c=7 fx=s:p3,f:P:d1,s:h3
+zepdock c=8
+echon c=7
+crowx c=8
+ghost43 c=2
+lemm c=7
+laika c=9
+penel c=8
+holle c=4
+redshoes c=4
+kasa c=7
+emptyf c=5
+rosetta c=9
+moonhoax c=4
+pecos c=3
+cigsnail c=2
+mendel c=3
+elclock c=8
+fridgez c=8
+theremin c=4
+tarrare c=9
+pando c=2
+boxhooks c=5
+rainroof c=6
+bluebox c=9
+solit c=3
+maupin c=9
+yasuke c=3
+shahma c=4
+xolotl c=8`.split('\n')) {
+  const [id, ...ch] = line.split(' '),
+    d = D[id];
+  if (!d) throw Error('no card ' + id);
+  const snap = () => ({ d: { ...d }, l: LIKES[id], e: EARS[id], m: MAKES[id] }),
+    was = snap();
+  for (const q of ch) {
+    const i = q.indexOf('='),
+      k = q.slice(0, i),
+      z = q.slice(i + 1);
+    if (k != 'fx') {
+      d[k] = +z;
+      continue;
+    }
+    for (const f of ['f', 'w', 'start', 'kill', 'gone', 'vs', 'g', 'twice', 'flips', 'ear', 'store', 'x']) delete d[f];
+    const { likes, ...r } = compile(z, d.k);
+    Object.assign(d, r);
+    if (likes.length) LIKES[id] = likes;
+    else delete LIKES[id];
+    if (d.ear) EARS[id] = Object.keys(d.ear);
+    else delete EARS[id];
+  }
+  MAKES[id] = makesOf(d);
+  BAL[id] = { was, now: snap() };
+}
 let dressed = 99;
 function dress(v) {
   if (!v || v > 99) v = 99;
   if (v == dressed) return;
   dressed = v;
-  for (const id in SHIFT) {
-    const o = SHIFT[id][v < SHIFT[id].v ? 'was' : 'now'],
+  Object.assign(RULE, v < BALV ? RWAS : RNOW);
+  for (const id of [...Object.keys(SHIFT), ...Object.keys(BAL)]) {
+    // the balance pass is the newest layer. Below its version a card is whatever SHIFT says, or what it was
+    const o = v >= BALV && BAL[id] ? BAL[id].now : SHIFT[id] ? SHIFT[id][v < SHIFT[id].v ? 'was' : 'now'] : BAL[id].was,
       n = D[id].n;
     for (const f in D[id]) delete D[id][f];
     Object.assign(D[id], o.d, { n });
@@ -9453,6 +10193,95 @@ function dress(v) {
 }
 // one dry line under the rules in the read view: what was taken, or what is missing there now. At most 12 words; any line can go alone
 const TAKEN = {
+  tardig: "Still dry. You have not told them it is wet here.",
+  boilr: "You dipped one finger. You counted afterwards.",
+  togo: "He ran the long part. You knew his name.",
+  cheese: "You did not win. Nobody has ever caught it.",
+  pando: "You took one leaf. All of them noticed.",
+  playpos: "You checked for a pulse. It was very convincing.",
+  lochfoto: "You have the head. The rest was a toy submarine.",
+  dropbear: "You were told about the ears. You laughed.",
+  champaw: "The hunter found her teeth broken. You looked first.",
+  boxhooks: "You solved it. They seemed pleased to see a colleague.",
+  gum3: "You stopped at the roast beef. She did not.",
+  radwater: "They all felt wonderful. They wrote to say so.",
+  rockfeet: "It hurts every time. You still look up first.",
+  rockpet: "It stayed. It is very good at that one.",
+  redshirt: "He had a name. Somebody in the crew knew it.",
+  zolt: "The plug was in your hand the whole time.",
+  ans42: "You have the answer. The question was in the other room.",
+  rainroof: "He let go of the bird. You were holding your breath.",
+  rug91: "The room does not work at all without it.",
+  boaty: "The people had spoken. You took it before the Minister did.",
+  area19: "You all arrived. The gate was not ready for that.",
+  bluebox: "It landed by itself. Nobody inside looked surprised to see you.",
+  skydoor: "He bowed on his way out. You clapped.",
+  atticgame: "It is your turn. It has been your turn for years.",
+  petplague: "It was only meant for one room.",
+  signal87: "The case is still open. So was the back door.",
+  whiteye: "He was in every world you made. He is in this one.",
+  springh: "He was already over the wall. You had a ladder.",
+  mona11: "More people came to see the hook. You kept the smile.",
+  cottin: "You can see the pin. They very nearly told somebody.",
+  pigmiss: "They had voted to turn left. You were on the left.",
+  solit: "It is ten past five. You could have gone home.",
+  sisyp: "He was one step from the top. He is always.",
+  phaet: "Africa was fine until about noon.",
+  tamlin: "He was a snake when you got there. You held on.",
+  naglf: "It was nearly finished. You had brought clippers.",
+  bucket: "They want it back. It is not even a good bucket.",
+  maupin: "The fourth gentleman is still waiting outside.",
+  yasuke: "The crowd in Kyoto broke down a door to see him.",
+  bayeux: "You found a loose end in the king. You left it.",
+  shahma: "She told you whom to trust. It was not you.",
+  xolotl: "He knows the road down. He has asked about the road back.",
+  rocegg: "It moved while you were carrying it. Keep it warm.",
+  urashb: "She asked him not to open it. She did not ask you.",
+  shuck: "The church door is still scorched. He is sitting very nicely.",
+  tarasq: "She led it out on her belt. You are holding the belt.",
+  jiang: "Hold your breath. He is nearly past.",
+  nuckel: "It will not cross fresh water. You brought a cup.",
+  meat76: "It fell for a few minutes. You had brought a plate.",
+  spagh: "Picked by hand on the first of April. Very fresh.",
+  vlamb: "Still on the stem. It had eaten everything it could reach.",
+  hyperi: "You found it. You did not tell anyone either.",
+  kaldi: "They have not slept since Tuesday. Neither have you.",
+  fatbear: "She won by a landslide. You took her before the speech.",
+  beeball: "They only do this together. You brought one of them.",
+  moonhoax: "The paper sold out twice. The Moon is quiet now.",
+  antsjar: "They hang where you left them. One is asking for a refill.",
+  pecos: "It does not mind being thrown. It minds being put down.",
+  tepeyo: "The mountain still growls at night. It means it now.",
+  cigsnail: "You picked it up by the wrong end. Both are.",
+  oldtree: "He is still counting. You left before he reached the end.",
+  mendel: "He had written wrinkled next to all of them.",
+  numst: "Seven. Three. Nine. Three. Zero. That one was for you.",
+  spintop: "You looked away first. It may have fallen.",
+  dress15: "It is blue. You have had this conversation already.",
+  potbat: "It runs a little slow. It is a potato.",
+  owltoy: "It said your name last night. You had not told it.",
+  acoukit: "She heard everything. She will not discuss it.",
+  tycmoose: "Taken before the stairs. He is a little better now.",
+  elclock: "It rang the half hour. Then it was somewhere else.",
+  fridgez: "You got the milk. It got the door.",
+  theremin: "It hums when you walk past. It knows you by now.",
+  y2kpan: "Four hundred cans of beans. You are still working on it.",
+  catbox: "You did not open it. Now you own two problems.",
+  norton: "He charged you a tax of fifty cents. You paid.",
+  finedog: "The room is gone. He asked for a refill.",
+  ghosthire: "You said it twice. You thought about it.",
+  kantele: "Everything in the forest came to listen. Then you coughed.",
+  momot: "The dog came for one dumpling. You offered two.",
+  birbal: "It was nearly warm. You could not wait either.",
+  chelm: "The barrel is empty. They are blaming each other.",
+  stingyj: "He is still walking. It is only darker now.",
+  gef: "He says you were followed. He may only be saying it.",
+  parment: "The guards looked away on time. They always do.",
+  kingcake: "You found the bean. You had been told where to bite.",
+  marilw: "You ran out of rhymes. That is how this happened.",
+  voyn: "You turned to page nine. It turned back.",
+  tarrare: "He ate the invitation. He ate the envelope.",
+  till: "You told him to get lost. He did exactly that.",
   echon: "She says the end of your sentence back. It sounds worse.",
   arethu: "You drank from the spring in Sicily. It was only water.",
   lyreb: "The forest is quiet now. There is still one car alarm.",
@@ -9976,6 +10805,13 @@ const TAKEN = {
 };
 // one flat fact about the place it was taken from. Only on the story side of a card, and only where there is a good one
 const WITHOUT = {
+  togo: "The medicine came late.",
+  mona11: "Few people have heard of her.",
+  sisyp: "The rock is at the top. It was only a rock.",
+  kaldi: "Everybody is asleep by nine.",
+  mendel: "Nobody knows why you have your grandmother's nose.",
+  norton: "There is no bridge. People take the boat.",
+  parment: "France eats turnips.",
   corerope: "The ship forgot where the Moon was.",
   jacqloom: "Nobody thought of cards with holes. Offices are very quiet.",
   laika: "The ship went round the earth 2,570 times with nobody in it.",
