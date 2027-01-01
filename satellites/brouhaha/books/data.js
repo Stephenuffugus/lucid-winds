@@ -53,11 +53,18 @@ export const WHO = {
     down: ['The Kicking Dance', 'Drops into the dance and sweeps their legs. Weakens them.'], fwd: ['Off You Go', 'Dances them to the boards.'], back: ['Not Today, Thank You', 'A pat on the cheek and a bow, from far away.'], more: 'He does the second verse.',
     dares: ['Win without getting back up', 'Win after getting back up twice', 'Win with Bad Toast'] },
   tooth: { home: 'dark', name: 'Tooth Fairy', body: false }, death: { home: 'dark', name: 'Death', body: false },
-  queen: { home: 'grudge', name: 'Queen of Hearts', short: 'The Queen', body: false }, holmes: { home: 'grudge', name: 'Sherlock Holmes', short: 'Sherlock', body: false }, wolf: { home: 'grudge', name: 'Big Bad Wolf', short: 'The Wolf', body: false }, monkey: { home: 'grudge', name: 'Monkey King', body: false },
-  monster: { home: 'dark', name: 'The Creature', glow: '#a9dcff', out: 'Opens it politely, from the inside',
+  queen: { home: 'grudge', name: 'Queen of Hearts', short: 'The Queen', body: false }, holmes: { home: 'grudge', name: 'Sherlock Holmes', short: 'Sherlock', body: false }, wolf: { home: 'grudge', name: 'Big Bad Wolf', short: 'The Wolf', body: false }, monkey: { home: 'grudge', name: 'The Monkey King', short: 'Monkey King', glow: '#ffd25a', out: 'Comes out signing, and dedicates it to you',
+    wish: 'Wants a second book. He has notes on the first one.',
+    down: ['Autograph', 'Signs them, with flourishes. A hair comes loose while he does it.'], fwd: ['Out Of My Orchard', 'Walks them to the boards on the end of his staff.'], back: ['Peach Break', 'Both feet, a flip, and lunch on a cloud far away.'], more: 'He forgot a dot. He adds it with the staff.',
+    dares: ['Send out four copies in one fight', 'Win without the band tightening once', 'Win with The End Of The World'] },
+  monster: { home: 'dark', name: 'Frankenstein\'s Monster', glow: '#a9dcff', out: 'Opens it politely, from the inside',
     wish: 'Wants an ending with somebody else in it.',
     down: ['Story Time', 'Sits down at their feet and reads to them. One more spark for him.'], fwd: ['To The Rescue', 'Carries them to safety in both arms. The boards are in the way.'], back: ['Further North', 'One push, and he walks off in his own snow. Then he looks back.'], more: 'He gets to the sad part. The book shuts very loudly.',
     dares: ['Fill all three sparks in one fight', 'Win with The Ice', 'Shake hands three times in one fight'] },
+  mummy: { home: 'dark', name: 'The Mummy', glow: '#9fe8dc', out: 'Apologises for being three thousand years late',
+    wish: 'Wants an ending that adds up.',
+    down: ['Itemised', 'Sits down on them and writes it all up. He winds one layer back on.'], fwd: ['Return To Sender', 'Rolls them up as a parcel and sends them to the boards.'], back: ['Out Of Office', 'One flick of the linen, and he has gone to lunch.'], more: 'He finds a mistake on the first page, and stamps it.',
+    dares: ['Win with all three layers on', 'Win with no linen left', 'Win with Sign Here'] },
   cleo: { home: 'true', name: 'Cleopatra', body: false }
 };
 export const STARTER = 'goose';

@@ -13,7 +13,7 @@ import { horses } from './clay/horse.js';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = q => (q = cl(q), q * q * (3 - 2 * q)), lerp = (a, b, t) => a + (b - a) * t, span = (t, a, b) => cl((t - a) / (b - a)), hump = (t, a, b) => Math.sin(PI * span(t, a, b));
 const REC = () => ({ x: 0, z: 0, y: 0, turn: 0, tip: 0, flip: 0, fat: 1 });
 /* where the middle of somebody lying on his back is, seen from his feet, and how high the top of it */
-const LIES = { bird: [.3, .78], squatch: [.82, .62], rider: [.85, .5], puppet: [.85, .42], count: [.85, .46], gorgon: [.64, .44], patch: [.85, .5] }, lies = f => LIES[f.def.rig] || LIES.puppet;
+const LIES = { bird: [.3, .78], squatch: [.82, .62], rider: [.85, .5], puppet: [.85, .42], count: [.85, .46], gorgon: [.64, .44], patch: [.85, .5], wrap: [.85, .44], king: [.72, .48] }, lies = f => LIES[f.def.rig] || LIES.puppet;
 const run = (k, s = 1) => ({ ffx: .05 - Math.cos(k) * .34 * s, ffy: .04 + Math.max(0, Math.sin(k)) * .2 * s, fbx: .05 + Math.cos(k) * .34 * s, fby: .04 + Math.max(0, -Math.sin(k)) * .2 * s });
 export const SCENES = {};
 

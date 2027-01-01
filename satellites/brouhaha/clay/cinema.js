@@ -14,7 +14,9 @@ const MOOD = {
   horseman: { sun: [0xffb877, 2.9], sky: [0x8d78b8, .85], back: [0xff8a3a, 2.4], at: [-3.8, 5.8, 5.2], tent: [.36, .27, .42], dim: .68 },
   bigfoot: { sun: [0xffe6b8, 3.1], sky: [0xb8c9a0, .9], back: [0xbfe0ff, 1.6], at: [-3.8, 6.8, 5.2], tent: [.42, .4, .34], dim: .8 },
   rasputin: { sun: [0xe4ccff, 2.7], sky: [0x9a80c8, .85], back: [0xc08aff, 2.3], at: [-3, 6.6, 5], tent: [.34, .25, .46], dim: .66 },
-  monster: { sun: [0xdcefff, 3.1], sky: [0x8fb4dc, .95], back: [0xffc08a, 2.2], at: [-4.2, 4.6, 4.6], tent: [.2, .3, .44], dim: .5 } };
+  mummy: { sun: [0xffe2a8, 3.5], sky: [0xe0b98a, .7], back: [0x5fd0c4, 2.3], at: [-2.6, 7, 4.2], tent: [.4, .29, .2], dim: .6 },
+  monster: { sun: [0xdcefff, 3.1], sky: [0x8fb4dc, .95], back: [0xffc08a, 2.2], at: [-4.2, 4.6, 4.6], tent: [.2, .3, .44], dim: .5 },
+  monkey: { sun: [0xffe0a0, 3.3], sky: [0xffc6b0, .85], back: [0xff9a5a, 2.1], at: [-3.6, 6.4, 5.2], tent: [.5, .32, .34], dim: .78 } };
 
 /* the drawing on the card, pressed in with the edge of a tool. u is one hundredth of the card */
 const DOODLE = {
@@ -34,7 +36,7 @@ function card(who, name, color) { const cv = (fn, srgb) => { const c = document.
 
 /* where the camera stands. Each entry is [the tick it starts, a function of what is going on]. Everything is measured from the two fighters, so it holds at any distance and facing either way */
 const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side, y: y + lift, z: near, tx: x + d * .86 * side, ty: y - .04, tz: 0 });
-const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20 };                                                                          // the tick a name card starts to leave
+const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20, mummy: 21, monkey: 20 };                                                                          // the tick a name card starts to leave
 const CUTS = {
   goose: q => [
     [0, () => { const e = cl(Math.abs(q.X0 - q.Y) - 1.5, 0, 1.6); /* the further off the rival stands the further back the lens: his face stays between her and the card */ return { x: q.Y + q.d * (1.98 + e * .95), y: 1.3 + q.u * .08, z: 4.15 - q.u * .4 + e * 1.5, tx: q.Y + q.d * (1.16 + e * .95), ty: 1.62 + e * .1, tz: 0, roll: q.d * .03 }; }],
@@ -51,11 +53,11 @@ const CUTS = {
     [q.L - 4, () => { const c = grave(q.X0, q.d); return { x: c - q.d * 1.25, y: .72, z: 5.2 - q.u * .4, tx: c - q.d * 1.05, ty: 1.22, tz: 0, roll: q.d * .025 }; }]],
   bigfoot: q => { const [a, b] = clearing(q.X0, q.Y, q.d), d = q.d, u = q.u; return [
     [0, () => ({ x: q.Y + d * (.9 - u * .1), y: 1.2, z: 5 - u * .5, tx: q.Y + d * .75, ty: 1.72, tz: 0, roll: d * .02 })],
-    [27, () => ({ x: a + d * (1.05 - u * .1), y: 1.55, z: 3.15 - u * .35, tx: a + d * .5, ty: 1.52, tz: 0, roll: -d * .035 })],
+    [27, () => ({ x: a + d * (1.05 - u * .1), y: 1.55, z: 3.9 - u * .35, tx: a + d * .8, ty: 1.5, tz: 0, roll: -d * .035 })],
     [48, () => ({ x: a + d * .75, y: .5, z: 5.5 + u * .3, tx: a + d * .55, ty: 1.62 + u * .25, tz: 0, roll: d * .03 })],
     [66, () => ({ x: b + d * (1.75 - u * .15), y: 1.25, z: 2.5, tx: a + d * .5, ty: 1.55, tz: 0, roll: d * .04 })],
     [q.H - 7, () => ({ x: (a + b) / 2 + d * .1, y: 1.5, z: 6.9, tx: (a + b) / 2 + d * .1, ty: 1.6, tz: 0 })],
-    [q.H + 15, () => ({ x: b - d * .25, y: 1.25 - u * .15, z: 3.7 - u * .3, tx: b - d * .1, ty: .55, tz: 0, roll: -d * .03 })],
+    [q.H + 15, () => ({ x: lerp(a, b, .6), y: 1.5 - u * .1, z: 5.9 - u * .5, tx: lerp(a, b, .56), ty: 1.14, tz: 0, roll: -d * .025 })],
     [q.H + 30, () => ({ x: a + d * 1.75, y: 1.1, z: 5.6 - u * .4, tx: a + d * 1.3, ty: 1.25, tz: 0, roll: d * .015 })]]; },
   medusa: q => { const d = q.d, u = q.u, near = q.X0 - d * 1.5; return [
     [0, () => ({ ...face(q.Y, d, 1, 3.9 - u * .4, 1.54, -.1 + u * .06), roll: d * .03 })],
@@ -67,16 +69,16 @@ const CUTS = {
   rasputin: q => { const d = q.d, u = q.u, big = q.X0 - d * 1.95, mid = (big + q.X0) / 2; return [
     [0, () => ({ ...face(q.Y, d, 1, 3.95 - u * .35, 1.46, -.12), roll: -d * .03 })],
     [18, () => ({ x: q.Y + d * .9, y: 1.5, z: 5.2 - u * .3, tx: q.Y + d * .35, ty: 1.3 - u * .6, tz: 0, roll: d * .03 })],
-    [30, () => ({ x: q.X0 - d * .7, y: 1.55 - u * .2, z: 4.3 - u * .5, tx: q.X0 - d * .35, ty: .85, tz: 0, roll: -d * (.02 + u * .04) })],
-    [45, () => ({ x: mid + d * (1 - u * .15), y: 1.05, z: 9.7 - u * .4, tx: mid - d * .05, ty: 2.5, tz: 0, roll: d * .04 })],
-    [q.H + 20, () => ({ x: mid + d * (.9 - u * .5), y: 1, z: 9.8 - u * .3, tx: mid - d * .15, ty: 2.55 + u * .3, tz: 0, roll: -d * .04 })],
+    [30, () => ({ x: q.X0 - d * .7, y: 1.7 - u * .2, z: 5.2 - u * .4, tx: q.X0 - d * .35, ty: 1.16, tz: 0, roll: -d * (.02 + u * .04) })],
+    [45, () => ({ x: mid + d * (1 - u * .15), y: 1.05, z: 10.5 - u * .4, tx: mid - d * .05, ty: 2.72, tz: 0, roll: d * .04 })],
+    [q.H + 20, () => ({ x: mid + d * (.9 - u * .5), y: 1, z: 11.1 - u * .3, tx: mid - d * .15, ty: 2.95 + u * .2, tz: 0, roll: -d * .04 })],
     [q.L - 5, () => ({ x: mid + d * .15, y: 1.8, z: 8.2, tx: mid + d * .1, ty: 2, tz: 0 })],
     [q.L + 17, () => ({ x: mid + d * .35, y: 1.1, z: 5.6 - u * .5, tx: mid + d * .2, ty: 1.3, tz: 0, roll: d * .02 })]]; },
-  horseman: q => { const d = q.d, u = q.u, e = cl(Math.abs(q.X0 - q.Y) - 2, 0, 3); return [
+  horseman: q => { const d = q.d, u = q.u, e = cl(Math.abs(q.X0 - q.Y) - 2, 0, 3), r = 1.5 * soft((q.t - q.H) / 9) /* along with the two as the horse goes through him */; return [
     [0, () => ({ ...face(q.Y, d, 1, 3.5 - u * .4, 1.36, -.2), roll: d * .03 })],
-    [18, () => ({ x: q.Y + d * (1.5 - u * .2), y: .9, z: 6.2 + e * .5, tx: q.Y + d * (.1 + e * .2), ty: 1.6 + u * .2, tz: 0, roll: -d * .03 })],
-    [54, () => ({ x: lerp(q.Y, q.X0, .35 + u * .6) + d * .9, y: .95, z: 6.5 - u * .4 + e * .8 * (1 - u * .6), tx: lerp(q.Y, q.X0, .25 + u * .72), ty: 1.7 + e * .1, tz: 0, roll: d * .05 })],
-    [q.H + 10, () => ({ x: q.X0 - d * (.9 - u * .4), y: .95, z: 6.4 - u * .5, tx: q.X0 + d * .75, ty: 1.75, tz: 0, roll: -d * .05 })],
+    [18, () => ({ x: q.Y + d * (1.5 - u * .2), y: .9, z: 7.1 + e * .5, tx: q.Y + d * (.1 + e * .2), ty: 1.8 + u * .22, tz: 0, roll: -d * .03 })],
+    [54, () => ({ x: lerp(q.Y, q.X0, .35 + u * .6) + d * (.9 + r), y: .95, z: 6.9 - u * .4 + e * .8 * (1 - u * .6), tx: lerp(q.Y, q.X0, .25 + u * .72) + d * r, ty: 1.84 + e * .1, tz: 0, roll: d * .05 })],
+    [q.H + 10, () => ({ x: q.X0 - d * (.9 - u * .4 - 1.9 * (1 - u)), y: .95, z: 6.6 - u * .7, tx: q.X0 + d * (.75 + 1.9 * (1 - u)), ty: 1.75, tz: 0, roll: -d * .05 })],
     [q.L - 3, () => ({ x: q.X0 - d * (.3 + u * .35), y: 1, z: 7 - u * .5, tx: q.X0 - d * (.1 + u * .35), ty: 1.85, tz: 0, roll: d * .025 })]]; },
   /* his face into the wind; the whole of the ice; low along the crack; up with the one who flies; down with the splash; the bow */
   monster: q => { const d = q.d, u = q.u, [a, b, c] = q.hits; return [
@@ -86,6 +88,23 @@ const CUTS = {
     [b - 9, () => ({ x: (q.Y + q.X0) / 2, y: 1.3 + u * .4, z: 7.9, tx: (q.Y + q.X0) / 2 + d * .25, ty: 1.75 + Math.sin(u * Math.PI) * .9, tz: 0 })],
     [c - 7, () => ({ x: (q.Y + q.X0) / 2 + d * .9, y: 1.6, z: 7.2 - u * .35, tx: (q.Y + q.X0) / 2 + d * .45, ty: 1.5, tz: 0, roll: d * .02 })],
     [c + 12, () => ({ x: (q.Y + q.X0) / 2 + d * .6, y: 1.5, z: 7.1 - u * .5, tx: (q.Y + q.X0) / 2 + d * .6, ty: 1.3, tz: 0, roll: -d * .015 })]]; },
+  /* his eye over the card; the heart out; the whole of the scales; under the pan; the pen; the sum */
+  mummy: q => { const d = q.d, u = q.u, [a, b, c] = q.hits, mid = (q.Y + q.X0) / 2; return [
+    [0, () => ({ ...face(q.Y, d, 1, 3.95 - u * .35, 1.84, -.24 + u * .1), roll: d * .025 })],
+    [24, () => ({ x: q.X0 - d * (.9 - u * .2), y: 1.25 + u * .3, z: 4.9 + u * .4, tx: q.X0 - d * .5, ty: 1.5 + u * .6, tz: 0, roll: -d * .03 })],
+    [46, () => ({ x: mid + d * (.3 - u * .3), y: 1.5, z: 7.5 - u * .5, tx: mid, ty: 1.95, tz: 0, roll: d * .015 })],
+    [a - 7, () => ({ x: q.X0 - d * (1.5 - u * .2), y: .75, z: 6.6, tx: q.X0 - d * .55, ty: 1.95, tz: 0, roll: -d * .04 })],
+    [b + 11, () => ({ ...face(q.Y, d, 1, 3.3 - u * .3, 1.6, .1), roll: d * .03 })],
+    [c - 9, () => ({ x: mid + d * .2, y: 1.5, z: 7.4 - u * .4, tx: mid + d * .1, ty: 1.9, tz: 0, roll: d * .02 })],
+    [c + 16, () => ({ x: mid + d * .5, y: 1.4, z: 7.4 - u * .6, tx: mid + d * .4, ty: 1.45, tz: 0, roll: -d * .015 })]]; },
+  /* his face, pleased; the ride, all of it; the stones come up; each of the three a step closer; then back, for the signature */
+  monkey: q => { const d = q.d, u = q.u, [a, b, c] = q.hits, M = (q.Y + q.X0) / 2; return [
+    [0, () => ({ ...face(q.Y, d, 1, 3.5 - u * .5, 1.5, -.3 + u * .1), roll: d * .03 })],
+    [27, () => ({ x: M - d * (.5 - u * .6), y: 1.5, z: 7.3 - u * .4, tx: M, ty: 1.5, tz: 0, roll: -d * .03 })],
+    [a - 22, () => ({ x: M + d * .3, y: .8, z: 7.6 - u * .5, tx: M, ty: 1.95 + u * .1, tz: 0, roll: d * .03 })],
+    [b - 11, () => ({ x: M + d * .9, y: .75, z: 6.3 - u * .3, tx: M + d * .1, ty: 1.7, tz: 0, roll: -d * .04 })],
+    [c - 10, () => ({ x: M - d * .2, y: 1.2, z: 7.4 - u * .4, tx: M + d * .3, ty: 1.65, tz: 0, roll: d * .02 })],
+    [c + 14, () => ({ x: M + d * .3, y: 1.5, z: 7.2 - u * .9, tx: M + d * .25, ty: 2.1 + u * .1, tz: -.5 })]]; },
   other: q => [
     [0, () => ({ ...face(q.Y, q.d, 1, (3.5 - q.u * .45) * q.big, 1.32 * q.big, -.2), roll: q.d * .025 })],
     [Math.min(38, q.H * .45), () => ({ x: q.Y - q.d * (1.75 - q.u * .3) * q.big, y: 1.75 * q.big, z: (3.1 - q.u * .2) * q.big, tx: q.X - q.d * .3, ty: 1.15, tz: 0 })],
@@ -113,7 +132,7 @@ export class Cinema {
   /* the camera for this frame, or nothing. cut tells it to jump rather than glide */
   shot(w, want, wide) { const n = w.cine; if (!n) { this.cut = -1; this.home = 0; return null; } if (n.t > n.len - 8) return null; const m = n.m, a = w.f[n.i], b = w.f[1 - n.i], q = { Y: a.vx, X: b.vx, d: a.dir, t: n.t - 1 + (this.v.glide ?? 1), H: m.hits[0], hits: m.hits, L: m.hits[m.hits.length - 1], len: n.len, want, wide, big: ({ squatch: 1.22, machine: 1.12 })[a.def.rig] || 1, u: 0 };
     if (this.cut < 0) { this.Y = q.Y; this.X = this.X0 = q.X; } q.X0 = this.X0; q.Y = this.Y; if (n.t < q.H - 5) q.X = this.X; else this.X = q.X;
-    const list = (CUTS[a.id] || CUTS.other)(q); let i = 0; while (i + 1 < list.length && n.t >= list[i + 1][0]) i++; const end = i + 1 < list.length ? list[i + 1][0] : n.len - 8; q.u = soft((q.t - list[i][0]) / (end - list[i][0])); const g = list[i][1](); g.cut = i !== this.cut; this.cut = i; return g; }
+    const cuts = CUTS[a.id] || CUTS.other, list = cuts(q); let i = 0; while (i + 1 < list.length && n.t >= list[i + 1][0]) i++; const end = i + 1 < list.length ? list[i + 1][0] : n.len - 8; q.u = soft((q.t - list[i][0]) / (end - list[i][0])); const g = cuts(q)[i][1](); /* asked again now that it is known how far the shot has come: most of them read u at the top, and stood dead still */ g.cut = i !== this.cut; this.cut = i; return g; }
   /* true once, on the frame the closed curtain lets the camera go home */
   back() { const k = this.cut >= 0; this.cut = -1; this.home = 1; return k; }
   frame(dt, w) { const n = w.cine, g = this.g, v = this.v; let p = 0, drop = 0;

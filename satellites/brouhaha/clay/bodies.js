@@ -12,7 +12,7 @@ export class Clay extends Rig {
   tips(p, C) { const T = super.tips(p, C); if (this.f.id === 'medusa' && /^(L[24]|M)/.test(this.held)) for (const t of T) t[1] += .08; return T; }
   constructor(s, f, name) { super(s, f); this.skin = new Skin(ready[name]); this.body.add(this.skin.group); this.mats.push(this.skin.mat); this.held = null; this.sore = 0; this.lag = {}; const set = this.skin.set.bind(this.skin); this.skin.set = P => { mug(this, P); set(P); }; }
   /* called on every drawn frame of a fight and on every held pose of a film. A blow leaves a smear that closes behind it */
-  update(dt, key, k, z, over) { const fresh = key !== this.held, blow = fresh && /s$|Ms|Hs/.test(key) && key.length < 4 && key !== 'cs' || /^cs$|^shoves$/.test(key) && fresh; if (fresh) this.skin.turn(blow ? 1 : 0); else this.skin.work(dt); this.fresh = fresh; this.held = key; this.sore = Math.max(0, this.sore - dt * 1.6); const m = this.skin.mat; m.shake.value = .45 + this.sore * 2.4; m.grey.value = this.grey || 0; if (blow && this.free) dt = Math.max(dt, .05); /* a film is shot on held poses, so there a blow is thrown whole. In a fight the spring carries it */ super.update(dt, key, k, z, over); }
+  update(dt, key, k, z, over) { const fresh = key !== this.held, blow = fresh && /s$|Ms|Hs/.test(key) && key.length < 4 && key !== 'cs' || /^cs$|^shoves$/.test(key) && fresh; if (fresh) this.skin.turn(blow ? 1 : 0); else this.skin.work(dt); this.fresh = fresh; this.held = key; this.sore = Math.max(0, this.sore - dt * 1.6); const m = this.skin.mat; m.shake.value = .45 + this.sore * 2.4; if (blow && this.free) dt = Math.max(dt, .05); /* a film is shot on held poses, so there a blow is thrown whole. In a fight the spring carries it */ super.update(dt, key, k, z, over); }
   /* ease one number of a face toward where it should be: r is how much of the way it goes in a second */
   ease(n, to, dt, r) { const v = this.lag[n] ?? to; return this.lag[n] = v + (to - v) * (1 - Math.exp(-r * dt)); }
   /* a part that follows late and settles: hair, tails, whiskers */
@@ -21,6 +21,13 @@ export class Clay extends Rig {
   dispose() { this.body.remove(this.skin.group); this.skin.free(); super.dispose(); }
   /* how tall this body stands now, for the camera on the winner */
   stature() { return skyline(this) + .1; }
+  glow(dt) { super.glow(dt); this.stone(dt); }
+  /* STONE. grey says how much of him ought to be stone; here it gets there. It runs out from where he was looked at with a bright edge, and it never fades: what has to go splits and falls off him from the top down.
+     crack (0 to 1) shows the splits before that. rockFrom is the spot it starts at, in his own measure. What falls is counted in shed, and the heap throws it */
+  stone(dt) { const m = this.skin.mat, want = this.grey || 0, S = this.rock || (this.rock = { g: 0, off: 0, edge: 0, owe: 0 }); if (!want && !S.g) { this.rockFrom = null; return; }
+    if (S.off || want < S.g - .03) { S.off = Math.min(1, S.off + dt * 2.9); S.keep = Math.min(want, S.g); S.owe += dt * 2.9 * (5 + 24 * (S.g - S.keep)); S.edge = 0; m.split.value.set(Math.min(1, Math.max(m.split.value.x, .5) + dt * 6), S.off, S.keep); if (S.owe >= 1) { this.shed = { n: S.owe | 0, k: S.off, low: S.g < .8 ? .9 : .1 }; S.owe %= 1; } if (S.off >= 1) { S.g = S.keep; S.off = S.owe = 0; m.split.value.set(0, 0, 0); } }
+    else { const was = S.g; S.g = Math.min(want, S.g + dt * (1.1 + want * 2.6)); S.edge += ((S.g > was + 1e-4 ? 1 : 0) - S.edge) * Math.min(1, dt * 22); m.split.value.set(this.crack || 0, 0, 0); }
+    const A = this.rockFrom || (this.f.def.rig === 'bird' ? [.34, 1.2, .1] : [.26, 1.34, .12]); m.rock.value.set(A[0], A[1], A[2], S.edge); m.grey.value = S.g; this.greyed(cl((S.g - .35) / .5 - S.off, 0, 1)); }
   struck(mk, big) { this.sore = big ? 1 : .55; const L = this.spots, a = mk === 'U' ? L.high : mk === 'D' ? L.low : L.mid, q = a[R() * a.length | 0]; this.skin.dent(q[0], q[1], q[2], big ? .05 : .03); }
 }
 /* how tall a clay body stands this moment: some of its skin, carried by the bones it is drawn with */

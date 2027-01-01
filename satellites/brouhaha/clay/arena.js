@@ -10,7 +10,9 @@ export const TEAM = {
   bigfoot: { hue: '#8d5a2b', dark: '#4a2c14', spark: 0xffb55a, hot: 0xfff0c8, puff: 0xcfa070, said: ['I BELIEVE', 'NICE FEET'] },
   rasputin: { hue: '#7a3fc0', dark: '#3b1a68', spark: 0xc07aff, hot: 0xf3dcff, puff: 0xcbb0e8, said: ['STILL HERE', 'NOPE, ALIVE'] },
   dracula: { hue: '#b3202f', dark: '#5a0e1c', spark: 0xff4a5e, hot: 0xffd9d0, puff: 0xd8a8b0, said: ['BITE ME', 'UP ALL NIGHT'] },
-  monster: { hue: '#2b6f9e', dark: '#12304f', spark: 0x63ccff, hot: 0xe8fbff, puff: 0xbcd9e8, said: ['NOT THE DOCTOR', 'WELL READ'] } };
+  monster: { hue: '#2b6f9e', dark: '#12304f', spark: 0x63ccff, hot: 0xe8fbff, puff: 0xbcd9e8, said: ['NOT THE DOCTOR', 'WELL READ'] },
+  mummy: { hue: '#b0522c', dark: '#4a1d10', spark: 0x3fe0d2, hot: 0xfff2cf, puff: 0xeadfc2, said: ['IN TRIPLICATE', 'HE KEPT IT ALL'] },
+  monkey: { hue: '#d3321f', dark: '#7a1410', spark: 0xffc23a, hot: 0xfff2c0, puff: 0xf0cf9a, said: ['LONG LIVE ME', 'HE SIGNED MY HAT'] } };
 const OTHER = { hue: '#2c7f86', dark: '#143f4a', spark: 0xffd76a, hot: 0xffffff, puff: 0xf6ead6, said: ['FIGHT', 'AGAIN'] }; export const team = id => TEAM[id] || OTHER;
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false };
 
@@ -25,6 +27,10 @@ const MARK = {
   dracula: (g, a, b) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -.1); g.quadraticCurveTo(s * .5, -.75, s * 1.1, -.5); g.quadraticCurveTo(s * .88, -.1, s * .98, .3); g.quadraticCurveTo(s * .72, .02, s * .6, .42); g.quadraticCurveTo(s * .36, .12, 0, .5); g.closePath(); g.fill(); poly(g, [[s * .04, -.3], [s * .24, -.62], [s * .26, -.2]]); } blob(g, 0, -.12, .27, .3); g.fillStyle = b; blob(g, -.1, -.15, .05); blob(g, .1, -.15, .05); poly(g, [[-.1, .02], [-.03, .02], [-.065, .14]]); poly(g, [[.1, .02], [.03, .02], [.065, .14]]); } };
 /* a heart, and the bolt that started it */
 MARK.monster = (g, a, b) => { g.beginPath(); g.moveTo(0, .92); g.bezierCurveTo(-1.5, -.08, -.86, -1.18, 0, -.5); g.bezierCurveTo(.86, -1.18, 1.5, -.08, 0, .92); g.fill(); g.fillStyle = b; poly(g, [[.2, -.64], [-.36, .1], [-.05, .1], [-.2, .68], [.38, -.12], [.06, -.12]]); };
+/* an eye wrapped up, all but the eye */
+MARK.mummy = (g, a, b) => { blob(g, 0, 0, .68, .96); g.fillStyle = b; for (const [y, t] of [[-.62, .2], [-.34, -.16], [.3, .2], [.6, -.18]]) line(g, [[-.66, y - t], [0, y + t * .3, .66, y + t]], .07); blob(g, .1, -.02, .36, .25); g.fillStyle = a; blob(g, .14, -.02, .15); };
+/* the face everybody knows, he says, and the two plumes */
+MARK.monkey = (g, a, b) => { for (const s of [-1, 1]) { line(g, [[s * .14, -.5], [s * .2, -1.05, s * .62, -1.02], [s * 1.02, -.98, s * 1.0, -.5]], .15); blob(g, s * .66, .16, .24, .27); } blob(g, 0, .2, .64, .68); poly(g, [[-.5, -.3], [-.44, -.66], [0, -.84], [.44, -.66], [.5, -.3]]); g.fillStyle = b; line(g, [[-.52, -.24], [0, -.36, .52, -.24]], .07); g.beginPath(); g.moveTo(0, .84); g.bezierCurveTo(-.66, .7, -.62, -.16, -.24, -.1); g.quadraticCurveTo(-.06, -.08, 0, .06); g.quadraticCurveTo(.06, -.08, .24, -.1); g.bezierCurveTo(.62, -.16, .66, .7, 0, .84); g.fill(); g.fillStyle = a; blob(g, -.2, .14, .09, .12); blob(g, .2, .14, .09, .12); blob(g, 0, .56, .22, .07); };
 const star = (g) => poly(g, Array.from({ length: 10 }, (_, i) => { const a = i * PI / 5 - PI / 2, r = i % 2 ? .42 : 1; return [cos(a) * r, sin(a) * r]; }));
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 /* a long cloth: hem, thumbed folds, the emblem on a disc */

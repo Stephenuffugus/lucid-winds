@@ -10,8 +10,8 @@ const tune = f => { const n = f.mem.spark; f.spd = SLOW + QUICK * n; f.outm = 1 
 export function spark(w, f, n = 1) { const was = f.mem.spark; f.mem.spark = Math.min(3, was + n); f.mem.calm = 0; tune(f); if (f.mem.spark > was) emit(w, 'spark', f, { n: f.mem.spark }); }
 function out(w, f, why) { if (!f.mem.spark) return; f.mem.spark--; f.mem.calm = f.mem.wet = 0; tune(f); emit(w, 'sparkout', f, { n: f.mem.spark, why }); }
 
-export const monster = { name: 'The Creature', kind: 'Brute', rig: 'patch', hp: 1100, atk: 17.4, armor: 30, wide: .9, spd: SLOW, color: '#2b8fa3',
-  rule: 'It was only weather', ruleLine: 'Shock fills him with sparks instead of hurting him, and each spark makes his slow hands quicker. Burn puts them out, and so does leaving him alone. He minds being stared at: Stone builds twice as fast on him, and every blow hurts more while it is there.',
+export const monster = { name: 'Frankenstein\'s Monster', kind: 'Brute', rig: 'patch', hp: 1100, atk: 17.4, armor: 30, wide: .9, spd: SLOW, color: '#2b8fa3',
+  rule: 'It was only weather', ruleLine: 'Shock fills him with sparks instead of hurting him, and each spark makes his slow hands quicker. Burn puts them out, and so does leaving him alone. He minds being stared at: Stone builds twice as fast on him, and every blow hurts more with it.',
   on: {
     start: (w, f) => { f.mem.spark = f.mem.calm = f.mem.wet = f.mem.grip = 0; tune(f); },
     soak: (w, f, k) => {

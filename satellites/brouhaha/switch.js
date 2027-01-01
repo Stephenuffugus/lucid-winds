@@ -33,7 +33,7 @@ const round = (r, from, k) => { k = cl(k); r.mirror = k < .5 ? from : -from; r.t
 /* which one is me. A gold ring lies on the floor under your own fighter from the first tick to well after, so the way across can be followed with no head or bar in the way.
    The gold arrow comes over the head as well, but only while there is room for it between the top of the head and the bars; the taller the head, the sooner it bows out */
 const halo = () => { const g = new THREE.Group(); [[.46, .66, 0x3a1d3e], [.505, .615, 0xffcf3f]].forEach(([a, b, c], i) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - i, polygonOffsetUnits: -20 - 20 * i })); m.renderOrder = 1 + i; g.add(m); }); return g; };   // gold with a dark edge, or it is lost on the sawdust
-const TOP = { bigfoot: .64, monster: .5 };   // how far the top of a head stands over the middle of it, .44 for the rest
+const TOP = { bigfoot: .64, monster: .5, mummy: .5, monkey: .6 };   // how far the top of a head stands over the middle of it, .44 for the rest
 function pointer(v, w, dt) {
   const m = v.arrow || (v.arrow = new THREE.Mesh(new THREE.ConeGeometry(.21, .4, 9, 1).rotateX(PI), toon(0xf2b632, { emissive: 0xf2a020, emissiveIntensity: .35, depthTest: false }))), g = v.halo || (v.halo = halo()), r = v.rigs[0], on = v.mine > 0 && !w.cine && !w.over, q = [v.pass, v.past].find(q => q && q.i === 0 && !q.done);
   if (!m.parent) { v.s.add(m); m.renderOrder = 9; } if (!g.parent) v.s.add(g); v.mine = Math.max(0, (v.mine || 0) - dt);
@@ -73,7 +73,7 @@ export function duck(v, w, alpha, dt) {
   const was = v.pass, old = v.past; pass(v, w, alpha); past(v, w, alpha); const q = was || old; if (q && !v.pass && !v.past) { /* cut short, by the bell or a last bite: nobody jumps, both are eased to where the rules have them */ if (!w.cine && q.w === w && q.k < 1) v.ends = { q, k: 0, t0: v.rigs[1 - q.i].turn, o: [0, 1].map(i => q.vx ? q.vx[i] - w.f[i].x : 0) }; }
   else if (v.pass || v.past) { (v.pass || v.past).vx = w.f.map(f => f.vx); }
   const E = v.ends; if (E) { E.k += dt * 6; if (E.k >= 1 || w.cine || E.q.w !== w) v.ends = null; else { const s = 1 - ease(E.k); w.f.forEach((f, i) => { f.vx += E.o[i] * s; }); round(v.rigs[1 - E.q.i], -E.q.d, Math.max(E.q.k, E.k)); } }
-  if (!v.past) { for (const m of [v.tossed, v.capeM]) if (m) m.visible = false; for (const r of v.rigs) r.bald = r.shut = 0; }   // a slip cut short leaves nothing in the air or on the floor
+  if (!v.past) { for (const m of [v.tossed, v.capeM, v.husk]) if (m) m.visible = false; for (const r of v.rigs) r.bald = r.shut = 0; }   // a slip cut short leaves nothing in the air or on the floor
   pointer(v, w, dt); house(v, w, dt); sweep(v, w, dt);
 }
 function pass(v, w, alpha) {
@@ -118,11 +118,19 @@ export function duckPose(v, w, f) {
    Each fighter with a slip has a PATH below: who is where at T. Bigfoot has one hand on the head from T 9 to 21 and lands at 28. The Horseman's head leaves his hands at 7 and is back in them at 29. The rules swap the two at 24 and hand control back at 39. */
 const HELD = SLIP.stop, LAND = 28, TOSS = 7, CATCH = 29, HAND = [9, 21], WRAP = 3, GONE = 10.5, DROP = 12, RISE = 24, BACK = 28, OUT = 34;   // Dracula: the cloth comes up behind him, closes with him in it, is empty, falls, stands up again, he is in it, and it opens
 const BRUSH = [29, 34];   // Rasputin: the two strokes at his shoulder, each of them five ticks
-const SURE = { bigfoot: 14, horseman: CATCH + 1, medusa: 28, rasputin: 22, dracula: 31, monster: 15 };   // when the gold pointer comes up over your own fighter
-const MOMENT = { bigfoot: LAND, horseman: CATCH, medusa: 29, rasputin: 29, dracula: 32, monster: 27 };   // when it is plain that he is across
-const ROOM = { bigfoot: [5.2, 5.2, .15], medusa: [5.6, 5.5, .15], dracula: [5.6, 5.6, .3], monster: [5.6, 5.4, .15] };     // held upright: how wide the picture is before and after, and how far it leans to the new side, where the cape or the tail is
+const SURE = { bigfoot: 14, horseman: CATCH + 1, medusa: 28, rasputin: 22, dracula: 31, monster: 15, mummy: 15, monkey: 23 };   // when the gold pointer comes up over your own fighter
+const MOMENT = { bigfoot: LAND, horseman: CATCH, medusa: 29, rasputin: 29, dracula: 32, monster: 27, mummy: 28, monkey: 24 };   // when it is plain that he is across
+const ROOM = { bigfoot: [5.2, 5.2, .15], medusa: [5.6, 5.5, .15], dracula: [5.6, 5.6, .3], monster: [5.6, 5.4, .15], mummy: [5.6, 5.4, .15], monkey: [5.6, 5.4, .1] };     // held upright: how wide the picture is before and after, and how far it leans to the new side, where the cape or the tail is
 const PATH = {
+  /* down, up, and once round over their heads on a cloud that comes to meet him half way. All the going about is his */
+  monkey(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = cl((T - 3) / 20); f.vx = lerp(lerp(q.a0 - d * .12 * hump(T, 0, 7), mb, a * a * (3 - 2 * a)), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 17) / 13)), ha, home); me.fly = 1.72 * Math.sin(PI * a) ** .8; me.z = .46 * hump(T, 2, 30); foe.z = -.12 * hump(T, 4, 28); at(3, () => v.puff(q.a0, 6, 1)); at(23, () => { me.v.sq = -5; v.puff(f.vx, 4, .7); }); },
   /* he walks up to them, takes them under the arms, lifts them over his head and sets them down where he was. All the going about is theirs: he takes two steps. His hands stay on them from the first to the last */
+  /* out through the near side of his own wrappings in two whole turns. What stands there keeps his shape just long enough to be hit, and then it remembers that it is empty */
+  mummy(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) {
+    f.vx = lerp(lerp(q.a0, mb, ease((T - 12) / 17)), hb, home); o.vx = lerp(lerp(lerp(q.b0, q.a0 + d * .9, ease((T - 5) / 8)), ma, ease((T - 20) / 9)), ha, home); me.z = .74 * hump(T, 9, 32); foe.z = -.2 * hump(T, 10, 30); q.spin = T > 9 && T < 30 ? d * PI * 4 * ease((T - 9) / 20) : 0;
+    const m = v.husk || (v.husk = husk()), on = T >= 11; if (!m.parent) v.s.add(m); m.visible = on; if (on) m.pose(q.a0, me.size || 1, d, T, q.end);
+    at(11, () => { me.v.sq = 6; v.puff(q.a0, 3, .7); }); at(15, () => { foe.jolt = .08; v.chip('cone', q.a0 + d * .1, 1.5, 0xe9dcbb, 5, -d); }); at(27, () => v.puff(q.a0, 6, 1.1)); at(29, () => { me.v.sq = -7; v.puff(f.vx, 4, .8); if (!v.calm) v.c.shake = Math.max(v.c.shake, .12); }); at(40, () => { me.v.sq = 4; });
+  },
   monster(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) {
     const S = me.size || 1, to = q.b0 - d * .9, step = ease((T - 1) / 7), walk = ease((T - 10) / 17), a = cl((T - 8) / 19), A = PI * a * a * (3 - 2 * a), y = Math.sin(A) ** .7; foe.head.getWorldPosition(P); if (T < 8) q.tall = P.y; const top = Math.min(1.16, Math.max(.7, 3.32 - (q.tall || 2)));
     f.vx = lerp(lerp(lerp(q.a0, to, step), mb, walk), hb, home); const held = f.vx + d * .78 * Math.cos(A); o.vx = lerp(lerp(T < 8 ? q.b0 : lerp(q.b0, held, ease((T - 8) / 4)), ma, ease((T - 24) / 8)), ha, home);
@@ -162,6 +170,13 @@ const PATH = {
     if (T >= GONE && T < BACK) me.show(false); cape(v, q, f, me, T); at(DROP + 4, () => { v.puff(f.vx - .5, 3, .8); v.puff(f.vx + .5, 3, .8); }); at(BACK, () => { me.v.sq = 6; }); at(OUT - 3, () => v.puff(f.vx, 3, .7));
   }
 };
+/* the wrappings with nobody in them: bands stacked in the shape of a man. [height, width, how much it tips] */
+const BANDS = [[0.08, 0.17, 0.3], [0.24, 0.16, -0.26], [0.4, 0.17, 0.2], [0.56, 0.19, -0.34], [0.72, 0.21, 0.24], [0.88, 0.23, -0.2], [1.02, 0.22, 0.3], [1.16, 0.22, -0.26], [1.3, 0.26, 0.2], [1.44, 0.31, -0.34], [1.57, 0.31, 0.24], [1.69, 0.24, -0.2], [1.79, 0.14, 0.21], [1.9, 0.2, -0.182], [2.02, 0.245, 0.14], [2.14, 0.235, -0.238], [2.25, 0.17, 0.168]];
+function husk() {
+  const g = new THREE.Group(), C = [0xcfbb8c, 0xb89d69, 0xdccb9f].map(c => toon(c, { side: THREE.DoubleSide })); g.b = BANDS.map(([y, r, tip], i) => { const m = solid(new THREE.CylinderGeometry(r * (i % 2 ? 1 : .94), r * (i % 2 ? .95 : 1.02), .215, 18, 1, true, i * 2.1, 5.9), C[i % 3], .012); m.scale.z = .84; m.rotation.z = tip; g.add(m); return m; });
+  g.pose = (x, S, d, T, end) => { g.position.set(x, 0, -.05); g.scale.setScalar(S); const hit = cl((T - 15) / 4) * (1 - cl((T - 22) / 8)); g.b.forEach((m, i) => { const [y, r, tip] = BANDS[i], k = i / (BANDS.length - 1), t = T - 22 - (1 - k) * 2.5, fall = t > 0 ? t * t * .014 : 0, low = .07 + i * .026, Y = Math.max(low, y - fall), down = 1 - cl((Y - low) / .3), swell = 1 + .5 * (1 - cl((T - 10) / 5)) ** 2, gone = 1 - ease((T - end + 5) / 5); m.position.set(-d * k * k * .34 * hit + Math.sin(i * 2.4) * .16 * down, Y, Math.cos(i * 2.4) * .12 * down); m.rotation.z = tip * (1 + down * .6) - d * hit * k * .3; m.scale.set(swell * (1 + down * .35) * gone + .001, 1 - .45 * down, .84 * swell * (1 + down * .35) * gone + .001); }); };
+  return g;
+}
 function past(v, w, alpha) {
   let q = v.past; if (q && q.w !== w) q = v.past = null; const c = w.slip;
   if (c && (!q || q.done)) { const f = w.f[c.i], o = w.f[1 - c.i]; q = v.past = { w, i: c.i, id: f.id, end: HELD + SLIP[f.id].len, open: Math.max(6, Math.round(SLIP.open * SLIP.wear ** f.slips)), d: o.x > f.x ? 1 : -1, a: f.x, b: o.x, a0: f.vx, b0: o.vx, did: new Set(), k: 0, T: 0 }; }
@@ -173,7 +188,7 @@ function past(v, w, alpha) {
     let mb = q.b + d * ex, ma = q.a - d * ex; if (mb * d > EDGE) { ma -= mb - d * EDGE; mb = d * EDGE; } if (ma * -d > EDGE) { mb -= ma + d * EDGE; ma = -d * EDGE; }
     const home = ease((T - 33) / (q.end - 33)), mid = (q.a + q.b) / 2;
     PATH[q.id](v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at });
-    if (q.id !== 'dracula' || T > DROP + 3) mark(v, q, f.vx, me.z || 0, me.fly || 0, T, 32); if (T > 30) v.apart = [side, side]; round(me, d, q.id === 'rasputin' ? ease((T - 9) / 21) : q.id === 'dracula' ? T > 20 : ease((T - 30) / 8)); q.k = turned(q, q.end + q.open - T); round(foe, -d, q.k);
+    if (q.id !== 'dracula' || T > DROP + 3) mark(v, q, f.vx, me.z || 0, me.fly || 0, T, 32); if (T > 30) v.apart = [side, side]; round(me, d, q.id === 'rasputin' ? ease((T - 9) / 21) : q.id === 'dracula' ? T > 20 : ease((T - 30) / 8)); me.turn += q.spin || 0; q.k = turned(q, q.end + q.open - T); round(foe, -d, q.k);
     if (!w.over) { const M = MOMENT[q.id], low = cl((v.cam.aspect - 1.8) / .4), up = ROOM[q.id] || [4.7, 4.9, 0]; v.shotNow = null; v.want = settle(v, w, { x: mid + (wide ? 0 : d * up[2] * hump(T, 22, 44)), y: wide ? 1.7 : 2.7, ty: wide ? 1.84 - low * .1 : 1.5, span: lerp(wide ? 8.7 + low * .65 : up[0], wide ? 8.2 + low * (q.id === 'medusa' ? 1 : .4) : up[1], ease((T - 24) / 14)), k: 14 }, ease((T - M) / (q.end - 1 - M)), wide ? 0 : up[2] && up[1]); }   /* wide enough that a head thrown up, or his own, stays under the bars at the top */
     at(MOMENT[q.id] + .01, () => beat(v, me, f, d));
     at(SURE[q.id] + .02, () => { v.mine = 1.9; }); q.seq = o.seqHit || 0; head(v, q, me, f, T); return;
