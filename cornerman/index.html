@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cornerman</title>
+<meta name="description" content="Fast counters for Marvel Contest of Champions. Type a defender, see who to bring.">
+<!-- Link preview for Discord. Needs full addresses: change these two if the page moves. -->
+<meta property="og:title" content="Cornerman"><meta property="og:description" content="Type two or three letters of a defender. See who to bring, what not to do, and who fits from your own deck. All 340 champions.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://lucidwinds.com/cornerman/"><meta property="og:image" content="https://lucidwinds.com/cornerman/preview.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c1c1f">
+<!-- Put the Android file's address here (e.g. cornerman.apk) to show the download link. --><meta name="apk" content="">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:BC;font-weight:600;src:url(fonts/bc600.woff2)}
+@font-face{font-family:BC;font-weight:700;src:url(fonts/bc700.woff2)}
+@font-face{font-family:B;font-weight:500;src:url(fonts/b500.woff2)}
+:root{color-scheme:dark;--bg:#1c1c1f;--up:#2b2b30;--up2:#3b3b42;--ink:#f5f1e8;--dim:#b9b4aa;--towel:#f5f1e8;
+--Cosmic:#35c9da;--Tech:#5a98ff;--Mutant:#f6c720;--Skill:#f0614a;--Science:#5cc45c;--Mystic:#bb7cf0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 B,Roboto,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}button{border:0;background:var(--up);border-radius:6px;cursor:pointer;touch-action:manipulation}
+h1,h2,.t,.key{font-family:BC,"sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700}
+h1,h2,p,ul{margin:0}a{color:inherit}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{margin:0 -10px 4px;padding:10px 10px 12px;background:#26262b}
+.hero h1{font-size:42px;line-height:.95}.hero p{color:var(--dim);font-size:15px;margin:4px 0 10px}
+.wheel{display:flex;margin:0 -2px}.wheel button{flex:1;height:48px;background:var(--k);color:#16161a;border-radius:0;padding:0 0 0 9px;margin-right:-5px;font:700 18px BC,"sans-serif-condensed",sans-serif;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%)}
+.wheel button:first-child{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);padding-left:2px}.wheel button:last-child{margin-right:0}
+.wheel button[aria-pressed=false]{opacity:.4}.hero .cap{font-size:13px;margin:8px 0 0}
+.over .hero h1,.over .hero p:not(.cap){display:none}.over .hero{padding-top:8px}
+.plan{border-radius:6px;background:var(--up);padding:10px 12px}.plan b{color:var(--k)}.plan p{margin-top:3px;font-size:17px;line-height:1.3}
+.paper{opacity:1}.paper .c{background:none;box-shadow:inset 0 0 0 2px var(--up2)}.paper .c.on{background:none;color:var(--k);box-shadow:inset 0 0 0 2px var(--k)}.paper .c.on small{color:var(--ink)}
+.fb{display:grid;gap:8px;background:var(--up);border-radius:6px;padding:12px}.fb .row{margin:0}.fb .row button{background:var(--up2)}.fb .row button[aria-pressed=true]{background:var(--ink)}.fb textarea{background:var(--bg);height:84px}
+.kit{display:grid;gap:6px;padding:0 12px 12px}.kit p{padding:0}.kit b{font-weight:500;color:var(--dim)}
+@media (max-height:480px){.hero h1{font-size:30px}.wheel button{height:48px}}
+</style>
+<style>
+#app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;gap:8px;padding:8px 10px;align-items:center}
+#q{flex:1;height:48px;border:0;border-radius:6px;background:var(--towel);color:#16161a;padding:0 14px;font:700 24px BC,"sans-serif-condensed",sans-serif}
+#q::placeholder{color:#6b675f;opacity:1}
+header button{height:48px;padding:0 14px;font:600 19px BC,"sans-serif-condensed",sans-serif;white-space:nowrap}
+header button[aria-pressed=true]{background:var(--ink);color:#16161a}
+#list{overflow-y:auto;padding:2px 10px 12px;overscroll-behavior:contain}
+#list h2{font-size:20px;margin:10px 0 6px}#list h2:first-child{margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.p{min-height:48px;padding:7px 10px;text-align:left;font:600 19px/1.05 BC,"sans-serif-condensed",sans-serif;color:var(--k)}
+.p.on{background:var(--k);color:#16161a}.p small{display:block;font:500 13px/1.2 B,sans-serif;opacity:.85;margin-top:2px}
+.hit .p:first-child{background:var(--k);color:#16161a}
+.note{color:var(--dim);font-size:14px;margin:12px 0 0;max-width:62ch}#msg:not(:empty){margin:8px 0 12px!important}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row button{min-height:48px;padding:0 12px;font-weight:500}
+.row button[aria-pressed=true]{background:var(--k,var(--ink));color:#16161a}
+textarea{width:100%;height:110px;background:var(--up);border:0;border-radius:6px;padding:10px}
+#pad{padding:4px 6px 8px;display:grid;gap:5px}#pad div{display:flex;gap:4px;justify-content:center}
+.key{flex:1;max-width:60px;height:48px;font-size:22px;padding:0}.key.w{flex:1.6;max-width:96px;background:var(--up2);font-size:18px}
+#card{overflow-y:auto;overscroll-behavior:contain;background:var(--bg);grid-area:1/1/4/2;z-index:2}
+#empty{display:none}header{grid-area:1/1}#list{grid-area:2/1}#pad{grid-area:3/1}
+.band{background:var(--k);color:#16161a;padding:10px 12px 12px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:1}
+.band h1{font-size:34px;line-height:.95;text-wrap:balance}.band p{font-size:14px;line-height:1.25;margin-top:3px}
+.band div{flex:1}.band button{background:#16161a;color:var(--ink);height:48px;padding:0 16px;font:600 19px BC,"sans-serif-condensed",sans-serif}
+.in{padding:10px 12px 24px;display:grid;gap:12px}.in h2{font-size:21px;line-height:1.1;margin-bottom:6px}
+.trust{font-size:14px;color:var(--dim);line-height:1.3}
+.ctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.c{padding:8px 10px;min-height:48px;text-align:left;background:var(--up);color:var(--k);display:flex;flex-direction:column;justify-content:flex-start}
+.c .t{display:block;font-size:23px;line-height:1}.c small{display:block;font-size:14px;line-height:1.25;margin-top:4px;color:var(--ink)}
+.c.on{background:var(--k);color:#16161a}.c.on small{color:#16161a}
+.dont{background:var(--towel);color:#16161a;border-radius:6px;padding:10px 12px}
+.dont li,.do li{font-size:17px;line-height:1.28;margin-top:5px}.dont ul,.do ul{padding-left:18px}.dont h2,.do h2{margin:0}
+details{background:var(--up);border-radius:6px}summary{padding:12px;font:600 19px BC,"sans-serif-condensed",sans-serif;cursor:pointer}
+details p{padding:0 12px 12px;max-width:68ch}
+@media (max-height:480px){#pad .key{height:38px}header{padding:6px 8px}#q,header button{height:44px}.band{padding:7px 12px 8px}.band h1{font-size:28px}}
+@media (hover:hover) and (pointer:fine){#pad{display:none}button:hover{filter:brightness(1.12)}}
+@media (min-width:720px){#app{grid-template-columns:minmax(300px,40%) minmax(0,1fr)}#card{grid-area:1/2/4/3}#empty{display:grid;grid-area:1/2/4/3;place-content:center;padding:24px;background:#232327;text-align:center;color:var(--dim)}#empty h1{font-size:44px;color:var(--ink)}#empty p{max-width:34ch;margin-top:6px}#back{display:none}.in{max-width:860px}}
+</style>
+<div id="app">
+<header><input id="q" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Who are you facing?" aria-label="Search champions"><button id="tab" aria-pressed="false">My deck</button><button id="x" hidden>Close</button></header>
+<main id="list" tabindex="-1"></main>
+<div id="pad" aria-label="Letter pad"></div>
+<section id="empty"><h1>Cornerman</h1><p>Type two or three letters, or tap a defender. Your own champions come up first once your deck is set.</p></section>
+<section id="card" hidden tabindex="-1"></section>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),CL=['Cosmic','Tech','Mutant','Skill','Science','Mystic'],BEATS={Cosmic:'Tech',Tech:'Mutant',Mutant:'Skill',Skill:'Science',Science:'Mystic',Mystic:'Cosmic'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const norm=s=>s.normalize('NFKD').replace(/Æ/g,'Ae').replace(/[\u0300-\u036f.'’]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let D=[],by={},good={},meta={},deck=new Set(get('cm.deck',[])),recent=get('cm.recent',[]),notes=get('cm.notes',[]),mode='find',cls='',paste=false,fb=null;
+const k=c=>`style="--k:var(--${c.c})"`,rank={'S+':0,S:1};
+const ready=()=>deck.size>0;
+
+// ---------- search: word starts beat nicknames beat anything-inside
+function find(q){q=norm(q);if(!q)return[];const sq=q.replace(/ /g,'');
+  return D.map(c=>{let s=99;if(c.N===q||c.A.includes(q))s=0;else if(c.N.startsWith(q))s=1;else if(c.A.some(a=>a.startsWith(q)))s=2;
+    else if(c.W.some(w=>w.startsWith(q)))s=3;else if(c.N.replace(/ /g,'').includes(sq))s=5;
+    else if(q.split(' ').every(p=>c.W.some(w=>w.startsWith(p))))s=4;
+    return[s-(c.def==='S'?.5:c.pri?.3:0)+c.N.length/200,c,s]}).filter(r=>r[2]<99).sort((a,b)=>a[0]-b[0]).map(r=>r[1])}
+
+// ---------- matcher: class, immunities, attack rank, and what the defender punishes. Honest label on the card: these are on paper.
+const DOT=['Bleed','Poison','Incinerate','Shock','Coldsnap'];
+function fit(a,d){if(a.id===d.id||(d.bad||[]).includes(a.id)||(d.ac||[]).includes(a.c))return null;let s=0,w=[];const m=a.m||[];
+  if(BEATS[a.c]===d.c){s+=3;w.push('Class advantage')}else if(BEATS[d.c]===a.c)s-=2.5;
+  if(a.atk==='S+')s+=2;else if(a.atk==='S')s+=1;
+  const safe=(d.th||[]).filter(t=>(a.im||[]).includes(t)).slice(0,2);if(safe.length){s+=1.3*safe.length;w.push('immune to '+safe.join(' and '))}
+  if(DOT.some(t=>m.includes(t)&&(d.im||[]).includes(t)))s-=1.2;
+  if((d.av||[]).some(t=>m.includes(t)))s-=2.5;
+  if(a.atk)w.push(a.atk+' attacker');
+  const t=w.join(', ');return{a,s,t:t?t[0].toUpperCase()+t.slice(1):'Neutral matchup'}}
+const fits=(pool,d,skip,min,n)=>pool.filter(a=>!skip.has(a.id)).map(a=>fit(a,d)).filter(f=>f&&f.s>=min).sort((x,y)=>y.s-x.s||x.a.n.localeCompare(y.a.n)).slice(0,n);
+
+const tile=(c,sub)=>`<button class="p" data-go="${c.id}" ${k(c)}>${esc(c.n)}${sub?`<small>${sub}</small>`:''}</button>`;
+const wheel=on=>`<div class="wheel" role="group" aria-label="Browse a class">${CL.map(c=>`<button data-cls="${c}" aria-pressed="${on?on===c:true}" style="--k:var(--${c})">${c}</button>`).join('')}</div>`;
+const noteBar=()=>notes.length?`<div class="row">${noteBtns()}<button data-act="notesclear">Clear notes</button></div><p class="note" id="msg" role="status" style="margin-top:0"></p>`:'';
+function home(){if(cls)return `<div class="hero"><h1>${cls}</h1><p>Strong against ${BEATS[cls]}, weak to ${CL.find(x=>BEATS[x]===cls)}.</p>${wheel(cls)}</div><div class="grid">${D.filter(c=>c.c===cls).map(c=>tile(c)).join('')}</div>`;
+  const top=D.filter(c=>c.def==='S'||(c.pri&&c.q>1)).sort((a,b)=>(b.def==='S')-(a.def==='S')||a.n.localeCompare(b.n));
+  return `<div class="hero"><h1>Cornerman</h1><p>Type two or three letters of the defender. ${deck.size?'':'Set up My deck and your own champs come first.'}</p>${wheel()}<p class="cap">Each class beats the next one. Mystic loops back to Cosmic. Tap one to browse it.</p></div>`+noteBar()+(recent.length?`<h2>Just looked at</h2><div class="grid">${recent.map(i=>by[i]).filter(Boolean).map(c=>tile(c)).join('')}</div>`:'')+
+  `<h2>Toughest defenders</h2><div class="grid top">${top.map(c=>tile(c)).join('')}</div>
+  ${apk&&!window.Corner&&!location.hostname.endsWith('.invalid')?`<p class="note"><a href="${esc(apk)}">Get the Android version with the floating button</a></p>`:''}<p class="note">${D.length} champions, updated ${esc(meta.updated)}. Counters come from public guides and player reports, mostly via MCOC Vault and Summoner Index. Ranks: ${esc(meta.tiers)}. Spot a bad matchup? Open the champion and tap “Something wrong?”. Unofficial fan tool, not made or approved by Kabam or Marvel. It only shows notes and never touches the game.</p>`}
+function deckView(){const q=$('q').value,rows=(q?find(q):D).filter(c=>!cls||c.c===cls);
+  return `<h2>${deck.size?deck.size+' in your deck':'Tap the champions you have'}</h2>
+  <div class="row">${CL.map(c=>`<button data-cls="${c}" aria-pressed="${cls===c}" style="--k:var(--${c})">${c}</button>`).join('')}</div>
+  <div class="row"><button data-act="paste" aria-pressed="${paste}">Paste a list</button>${deck.size?'<button data-act="copy">Copy my deck</button><button data-act="clear">Empty deck</button>':''}</div>
+  ${paste?`<label for="pl" class="note">One name per line, or separated by commas. Nicknames work.</label><textarea id="pl"></textarea><div class="row"><button data-act="add">Add these</button></div>`:''}<p class="note" id="msg" role="status"></p>
+  <div class="grid">${rows.map(c=>`<button class="p ${deck.has(c.id)?'on':''}" data-own="${c.id}" aria-pressed="${deck.has(c.id)}" ${k(c)}>${esc(c.n)}</button>`).join('')}</div>`}
+function draw(keep){const y=$('list').scrollTop,q=$('q').value.trim(),pl=$('pl')?.value;$('pad').hidden=mode==='deck'&&paste;$('tab').setAttribute('aria-pressed',mode==='deck');$('q').placeholder=mode==='deck'?'Find a champion':'Who are you facing?';
+  if(mode==='deck')$('list').innerHTML=deckView();
+  else if(q){const r=find(q).slice(0,24);$('list').innerHTML=r.length?`<div class="grid hit">${r.map(c=>tile(c,c.c)).join('')}</div>`:`<p class="note">No champion matches “${esc(q)}”. Try fewer letters.</p>`}
+  else $('list').innerHTML=home();
+  if(pl&&$('pl'))$('pl').value=pl;$('list').scrollTop=keep?y:0}
+
+// ---------- the matchup card
+const TRUST=['No confirmed counters yet.','Light evidence so far: a suggestion or a report or two.','Backed by a counter guide or several player reports.','Checked against a full counter guide.'];
+function counter(c,why){const on=!ready()||deck.has(c.id);return `<button class="c ${on?'on':''}" data-go="${c.id}" ${k(c)}><span class="t">${esc(c.n)}</span>${why?`<small>${esc(why)}</small>`:''}</button>`}
+function show(c){const q=c.q||0,list=(c.k||[]).map(i=>by[i]).filter(Boolean),mine=list.filter(x=>deck.has(x.id)),rest=list.filter(x=>!deck.has(x.id)),skip=new Set(list.map(x=>x.id));
+  const own=[...deck].map(i=>by[i]).filter(Boolean),next=ready()&&mine.length<4?fits(own,c,skip,mine.length?2:-9,mine.length?4-mine.length:4):[];next.forEach(f=>skip.add(f.a.id));
+  const more=list.length<6?fits(D.filter(a=>a.atk),c,skip,3.5,6-list.length):[];
+  const li=a=>a.map(s=>`<li>${esc(s)}</li>`).join(''),y=c.y||{},grid=(h,a)=>a.length?`<div><h2>${h}</h2><div class="ctr">${a.map(x=>counter(x,y[x.id])).join('')}</div></div>`:'';
+  const paper=(h,a)=>a.length?`<div class="paper"><h2>${h}</h2><div class="ctr">${a.map(f=>counter(f.a,f.t)).join('')}</div></div>`:'';
+  const g=(good[c.id]||[]).slice(0,18),url=/^https:\/\//.test(c.src||'')&&q===3?c.src:'',pl=c.pl&&by[c.pl[0]]&&skip.has(c.pl[0])?c.pl:null;
+  const trust=c.ez?'Easy defender. You rarely need a special counter here.':TRUST[q];
+  $('card').innerHTML=`<div class="band" ${k(c)}><div><h1>${esc(c.n)}</h1><p>${c.c}${c.def==='S'?', top-tier defender':c.ez?', easy defender':''}${c.atk?`, ${c.atk} attacker`:''}</p></div><button id="back">Back</button></div>
+  <div class="in">${ready()?grid('From your deck',mine)+paper(mine.length?'Next best in your deck':'Best fit from your deck',next)+grid(mine.length?'Also good':'Counters you don’t have set',rest):grid('Bring',list)}
+  ${paper('Also fits on paper',more)}
+  <p class="trust">${trust}${next.length||more.length?' Outlined picks are matched by class, immunities and attack rank, not confirmed matchups.':''}</p>
+  ${pl?`<div class="plan" ${k(by[pl[0]])}><h2>Plan with <b>${esc(by[pl[0]].n)}</b></h2><p>${esc(pl[1])}</p></div>`:''}
+  ${c.im?`<p><b>Immune to:</b> ${esc(c.im.join(', '))}</p>`:''}
+  ${c.x?`<div class="dont"><h2>Don’t</h2><ul>${li(c.x)}</ul></div>`:''}${c.d?`<div class="do"><h2>Do</h2><ul>${li(c.d)}</ul></div>`:''}
+  ${c.why?`<div><h2>Why it works</h2><p>${esc(c.why)}</p></div>`:''}
+  <details open><summary>What they do</summary><div class="kit"><p>${esc(c.kit)}</p>${Object.entries(c.sp||{}).map(([s,v])=>`<p><b>${esc(s)} involves</b> ${esc(v.join(', '))}</p>`).join('')}${c.tag?`<p><b>Tags</b> ${esc(c.tag)}</p>`:''}${url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">Read the full guide on MCOC Vault</a></p>`:''}</div></details>
+  ${g.length?`<div><h2>Bring ${esc(c.n)} against</h2><div class="grid">${g.map(x=>tile(x)).join('')}</div></div>`:''}
+  <div class="row"><button data-own="${c.id}" aria-pressed="${deck.has(c.id)}" ${k(c)}>${deck.has(c.id)?'In my deck':'Add to my deck'}</button><button data-act="fb">Something wrong?</button></div><div id="fbox"></div></div>`;
+  $('card').hidden=false;$('card').scrollTop=0;fb=null}
+// ---------- tester notes: saved on this phone, copied out as plain text for Discord
+const copy=(t,ok,b)=>{const say=x=>{const m=b.closest('#card')?$('fmsg'):$('msg');if(m){m.style.whiteSpace='pre-wrap';m.textContent=x}};if(window.Corner?.copy){window.Corner.copy(t);return say(ok)}try{navigator.clipboard.writeText(t).then(()=>say(ok),()=>say(t))}catch{say(t)}};
+const KIND=['Bad pick','Missing a pick','Wrong tip','Something else'];
+const fbox=c=>{const t=$('ft')?.value||'';$('fbox').innerHTML=`<div class="fb"><h2>What’s wrong with ${esc(c.n)}?</h2><div class="row">${KIND.map(x=>`<button data-kind="${x}" aria-pressed="${fb.kind===x}">${x}</button>`).join('')}</div>${fb.kind==='Bad pick'?`<div class="row">${(c.k||[]).map(i=>`<button data-pick="${i}" aria-pressed="${fb.pick===i}">${esc(by[i].n)}</button>`).join('')}</div>`:''}<label for="ft" class="note" style="margin:0">What should it say?</label><textarea id="ft"></textarea><div class="row"><button data-act="fbsave">Save note</button></div></div>`;$('ft').value=t;$('fbox').scrollIntoView({block:'nearest'})};
+const noteMsg=()=>'Cornerman notes\n'+notes.map(n=>`${n.c}: ${n.t}`).join('\n');
+// the phone's own share sheet lists Discord: two taps, no pasting. Shown only where the browser has one
+const noteBtns=()=>`<button data-act="notes">Copy my ${notes.length} note${notes.length>1?'s':''}</button>${navigator.share?'<button data-act="share">Share</button>':''}`;
+function route(){const c=by[decodeURIComponent(location.hash.slice(1))];if(c){recent=[c.id,...recent.filter(i=>i!==c.id)].slice(0,6);put('cm.recent',recent);show(c)}else{$('card').hidden=true;draw()}}
+const go=i=>{if(location.hash.slice(1)===i)route();else location.hash=i};
+const close=()=>{history.replaceState(null,'',location.pathname+location.search);$('q').value='';route()};
+
+// ---------- input
+const type=ch=>{$('q').value=ch==='⌫'?$('q').value.slice(0,-1):ch==='Clear'?'':$('q').value+ch;draw()};
+$('pad').innerHTML=['qwertyuiop','asdfghjkl','zxcvbnm'].map((r,i)=>`<div>${i===2?'<button class="key w" data-key="Clear">Clear</button>':''}${[...r].map(c=>`<button class="key" data-key="${c}">${c.toUpperCase()}</button>`).join('')}${i===2?'<button class="key w" data-key="⌫" aria-label="Delete letter">⌫</button>':''}</div>`).join('');
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-key]');if(b){e.preventDefault();type(b.dataset.key)}});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b&&e.detail===0)type(b.dataset.key)});
+$('q').addEventListener('input',()=>draw());
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape')close();else if(e.key==='Enter'&&(e.target===$('q')||e.target===document.body)&&mode==='find'){const r=find($('q').value)[0];if(r)go(r.id)}
+  else if(e.target!==$('q')&&/^[a-z0-9]$/i.test(e.key)){if(innerWidth<720&&!$('card').hidden)close();$('q').focus()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+  if(s.go)go(s.go);
+  else if(s.own){deck.has(s.own)?deck.delete(s.own):deck.add(s.own);put('cm.deck',[...deck]);if(b.closest('#card'))show(by[s.own]);draw(true)}
+  else if('cls'in s){cls=cls===s.cls?'':s.cls;draw(mode==='deck')}
+  else if(s.act==='fb'){fb=fb?null:{kind:KIND[0],pick:''};const c=by[location.hash.slice(1)];if(fb&&c){fbox(c);window.Corner?.keyboard?.(true)}else $('fbox').innerHTML=''}
+  else if(s.kind){fb.kind=s.kind;fb.pick='';fbox(by[location.hash.slice(1)])}
+  else if(s.pick){fb.pick=fb.pick===s.pick?'':s.pick;fbox(by[location.hash.slice(1)])}
+  else if(s.act==='fbsave'){const c=by[location.hash.slice(1)],t=$('ft').value.trim();if(!t&&!fb.pick){$('ft').focus();return}
+    notes=get('cm.notes',[]);notes.push({c:c.n,t:fb.kind+(fb.pick?' ('+by[fb.pick].n+')':'')+(t?': '+t:'')});put('cm.notes',notes);fb=null;window.Corner?.keyboard?.(false);$('fbox').innerHTML=`<p class="note">Saved. You have ${notes.length} note${notes.length>1?'s':''}. Copy now, or later from the home screen, then paste in the Discord.</p><div class="row">${noteBtns()}</div><p class="note" id="fmsg" role="status" style="margin:0"></p>`;$('fbox').scrollIntoView({block:'nearest'});if(mode==='find')draw(true)}
+  else if(s.act==='notes'){copy(noteMsg(),'Copied. Paste it in the Discord.',b)}
+  else if(s.act==='share')navigator.share({text:noteMsg()}).catch(()=>{});
+  else if(s.act==='notesclear'){if(s.sure){notes=[];put('cm.notes',[]);draw()}else{s.sure=1;b.textContent='Tap again to clear'}}
+  else if(s.act==='paste'){paste=!paste;draw(true);if(paste){window.Corner?.keyboard?.(true);$('pl').focus()}}
+  else if(s.act==='add'){const miss=[];let n=0;$('pl').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const q=norm(x),h=D.find(c=>c.N===q||c.A.includes(q))||(q.length>3&&find(x).length===1?find(x)[0]:null);if(h){if(!deck.has(h.id)){deck.add(h.id);n++}}else miss.push(x)});
+    put('cm.deck',[...deck]);paste=false;window.Corner?.keyboard?.(false);draw();$('msg').textContent=`Added ${n}.`+(miss.length?` Couldn’t place: ${miss.join(', ')}. Tap those below.`:'')}
+  else if(s.act==='copy'){const t=[...deck].map(i=>by[i]?.n).filter(Boolean).join(', ');copy(t,'Copied.',b)}
+  else if(s.act==='clear'){if(s.sure){deck.clear();put('cm.deck',[]);draw()}else{s.sure=1;b.textContent='Tap again to empty it'}}
+  else if(b.id==='back')close();
+  else if(b.id==='tab'){mode=mode==='deck'?'find':'deck';cls='';$('q').value='';paste=false;if(innerWidth<720&&!$('card').hidden)close();draw()}
+  else if(b.id==='x')window.Corner?.close()});
+addEventListener('hashchange',route);
+addEventListener('storage',e=>{if(e.key==='cm.deck'){deck=new Set(get('cm.deck',[]));draw(true)}else if(e.key==='cm.notes'){notes=get('cm.notes',[]);draw(true)}});
+const apk=document.querySelector('meta[name=apk]').content;
+if(window.Corner){$('x').hidden=false;window.cornerOpened=()=>{deck=new Set(get('cm.deck',[]));notes=get('cm.notes',[]);mode='find';cls='';close()};document.body.classList.add('over')}
+
+fetch('champs.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{D=j.champs;meta=j.meta;
+  for(const c of D){by[c.id]=c;c.N=norm(c.n);c.W=c.N.split(' ');c.A=(c.a||[]).map(norm)}
+  for(const c of D)if(c.q>1)(c.k||[]).forEach(i=>(good[i]??=[]).push(c));
+  for(const i in good)good[i].sort((a,b)=>(b.def==='S')-(a.def==='S')||b.q-a.q);
+  draw();route();if(matchMedia('(pointer:fine)').matches)$('q').focus()}).catch(()=>{$('list').innerHTML='<p class="note">The champion list didn’t load. Check your connection and reopen.</p>'});
+if('serviceWorker'in navigator&&!window.Corner&&location.protocol==='https:'&&!location.hostname.endsWith('.invalid'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
