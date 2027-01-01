@@ -28,6 +28,26 @@ const FX = (() => {
       dark: { pull: [[0.1, 0], [0.15, -3], [0.27, 22], [0.37, -9], [0.58, 34, (t) => t * t]], give: 0.42, snap: 0.58, fly: 0.45 },
     },
     link: { ms: 360, min: 170, faster: 0.9, stay: 0.7 },
+    // everything that moves between two states of the table, in ms. What you see a hundred times a game stays under a third of a second and never holds a tap up
+    move: {
+      count: [170, 420], // a number runs to its new worth: the least, and the most however far it goes
+      slide: 190, // the cards that stay draw together
+      draw: [280, 55], // a card from the pile to your hand, and how long the next one waits
+      gather: [300, 20], // what was on the table goes to its pile, and how long the next one waits
+      riffle: [250, 40], // the discard pile goes back under the deck
+      arrive: 340, // a card comes off its deck into the row
+      peek: [180, 170], // a card opens from its seat, and goes back to it
+      sheet: [230, 170], // a sheet comes, and goes
+      hero: [210, 170],
+      dice: [260, 200], // the room for the dice is let down over the table, and drawn up
+      toast: 150,
+      dock: 180,
+      word: 260, // the round and the event
+      threat: 240, // a villain's close-up is drawn up again
+      curtain: [330, 520], // title and table, once a game: the cloth comes down, and goes up
+      table: [320, 34], // the first table is let down, card after card
+      picks: [260, 60],
+    },
   };
   let cv = null,
     cx,

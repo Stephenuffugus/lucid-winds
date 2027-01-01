@@ -2,8 +2,8 @@
   const $ = (i) => document.getElementById(i),
     lack = new Set(), // icons asked for before their file was in
     ic = (k) => (IC[k] || lack.add(k), `<svg viewBox="0 0 512 512" aria-hidden="true">${IC[k] || ''}</svg>`),
-    V = 'v37', // v24 had batch two, v25 batch three as well, v26 batch four, v27 batch five, v28 the new names, tags and six new rules, v29 batch six, v30 batch seven and the open deal, v31 batch eight and two rules, v32 batch nine, v33 batch ten, v34 the link cards, 49 tags and the leaning deal, v35 the second forty one
-    SAME = ['v21', 'v22', 'v23', 'v24', 'v25', 'v26', 'v27', 'v28', 'v29', 'v30', 'v31', 'v32', 'v33', 'v34', 'v35', 'v36', V], // saves the rules still play back move for move. The engine deals each one the cards, tags and rules of its own version
+    V = 'v38', // v24 had batch two, v25 batch three as well, v26 batch four, v27 batch five, v28 the new names, tags and six new rules, v29 batch six, v30 batch seven and the open deal, v31 batch eight and two rules, v32 batch nine, v33 batch ten, v34 the link cards, 49 tags and the leaning deal, v35 the second forty one
+    SAME = ['v21', 'v22', 'v23', 'v24', 'v25', 'v26', 'v27', 'v28', 'v29', 'v30', 'v31', 'v32', 'v33', 'v34', 'v35', 'v36', 'v37', V], // saves the rules still play back move for move. The engine deals each one the cards, tags and rules of its own version
     ver = (document.currentScript?.src || '').split('?')[1] || '',
     ls = {
       get(k) {
@@ -171,7 +171,7 @@
   const worth = (c) => (D[c.id].fin ? RULE.blow : D[c.id].v + (c.b || 0) + (c.hoard || 0) + (c.act || 0));
   const shown = new Set();
   // a very long word may break where a reader would break it
-  const BREAK = 'Rumpel-stiltskin Flame-thrower Tutan-khamun Victor-ville Wide-combe Bronto-saurus Bander-snatch Warden-clyffe Charle-magne Franken-stein Sledge-hammer Schehera-zade Quasi-modo Shoe-maker Necro-nomicon Mephis-topheles Tumble-weeds Humming-bird Passe-partout Philo-sopher Execu-tioner Remem-bered'.split(' ').map((w) => [w.replace('-', ''), w.replace('-', '\u00ad')]),
+  const BREAK = 'Rumpel-stiltskin Flame-thrower Tutan-khamun Victor-ville Wide-combe Bronto-saurus Bander-snatch Warden-clyffe Charle-magne Franken-stein Sledge-hammer Schehera-zade Quasi-modo Shoe-maker Necro-nomicon Mephis-topheles Tumble-weeds Humming-bird Passe-partout Philo-sopher Execu-tioner Remem-bered Station-master Shah-maran'.split(' ').map((w) => [w.replace('-', ''), w.replace('-', '\u00ad')]),
     soft = (n) => BREAK.reduce((s, [a, b]) => s.replace(a, b), n);
   function card(c, o = {}) {
     const fresh = o.z == 'm' && !shown.has(c.u) && !(bare && bare.u == c.u);
@@ -179,7 +179,7 @@
     const ov = o.z == 'm' ? empty(c) : '';
     const d = D[c.id],
       foe = !!d.h && !o.own;
-    return `<button class="card ${fresh ? 'new ' : ''}${foe ? 'foe ' : ''}${d.k == 'boss' ? 'boss ' : ''}${!foe && d.c >= 7 ? 'leg ' : ''}${o.can ? 'can ' : ''}${o.glow || ''}" data-u="${c.u}" data-z="${o.z || ''}"><div class="art b${d.t}">${pic(c.id)}</div>${ov}${(o.z == 'm' || o.z == 'h') && g && g.players[0].ch < 3 && taleFit(g.players[0].tale, c.id) ? '<span class="bk" title="Fits your tale"></span>' : ''}<div class="nm${/\w{10}/.test(d.n) ? ' lw' : ''}${d.n.length > 19 ? ' ln' : ''}${d.n.length > 25 ? ' xl' : ''}">${soft((o.z == 'm' || (o.z == 'h' && innerHeight <= 700)) && d.n.length > 13 && (innerHeight <= 700 || (g && ['W', 'F', 'L'].some((t) => g.rows[t].length > 3 && g.rows[t].includes(c)))) ? d.n.replace(/^The /, '') : d.n)}</div><div class="sub">${foe ? `<span class="ht">Hits ${g.hits(c, me())} · ${worth(c)}pt</span><br>` : ''}${foe && !d.mn && angry(c) ? '<b class="mn ang">Angry</b>' : ''}${foe && d.mn ? `<b class="mn ${angry(c) ? 'ang' : ''}">${g && g.grows(c) ? g.grows(c).join(' ') + ' next' : (angry(c) ? 'Angry. ' : '') + d.mn}${c.fuse ? ' ' + c.fuse : ''}${c.tag ? ' ' + c.tag : ''}${c.held && c.held.length ? ' ' + c.held.length : ''}${c.bank ? ' ' + Object.values(c.bank).reduce((a, b) => a + b, 0) : ''}</b>` : ''}${d.tags.length ? `<span class="tgs">${d.tags.map((t) => (o.z || o.sm ? ti(t) : chip(t))).join('')}</span>` : ''}</div>${o.rib ? `<div class="rib ${o.dimrib ? 'sec' : ''}" ${o.ribc ? `style="background:${o.ribc};color:#fff"` : ''}>${o.rib}</div>` : foe && c.mk && c.mk[0] ? `<div class="rib" style="background:#fff">Your marks +${c.mk[0]}</div>` : ''}<span class="c ${!foe && d.c >= 7 ? 't7' : !foe && d.c >= 5 ? 't5' : ''}">${foe ? g.hp(c) : (o.cost ?? '')}</span>${foe ? '' : `<span class="q">${d.a ? 'Atk ' + d.a : d.d ? 'Def ' + d.d : d.k == 'place' ? 'Stays' : '+' + (d.p || 0)}</span>`}</button>`.replace(
+    return `<button class="card ${fresh ? 'new ' : ''}${foe ? 'foe ' : ''}${d.k == 'boss' ? 'boss ' : ''}${!foe && d.c >= 7 ? 'leg ' : ''}${o.can ? 'can ' : ''}${o.glow || ''}" data-u="${c.u}" data-z="${o.z || ''}"><div class="art b${d.t}">${pic(c.id)}</div>${ov}${(o.z == 'm' || o.z == 'h') && g && g.players[0].ch < 3 && taleFit(g.players[0].tale, c.id) ? '<span class="bk" title="Fits your tale"></span>' : ''}<div class="nm${/\w{10}/.test(d.n) ? ' lw' : ''}${d.n.length > 19 ? ' ln' : ''}${d.n.length > 25 ? ' xl' : ''}">${soft((o.z == 'm' || (o.z == 'h' && innerHeight <= 700)) && d.n.length > 13 && (innerHeight <= 700 || (g && ['W', 'F', 'L'].some((t) => g.rows[t].length > 3 && g.rows[t].includes(c)))) ? d.n.replace(/^The /, '') : d.n)}</div><div class="sub">${foe ? `<span class="ht">Hits ${g.hits(c, me())} · ${worth(c)}pt</span><br>` : ''}${foe && !d.mn && angry(c) ? '<b class="mn ang">Angry</b>' : ''}${foe && d.mn ? `<b class="mn ${angry(c) ? 'ang' : ''}">${g && g.grows(c) ? g.grows(c).join(' ') + ' next' : (angry(c) && innerHeight > 700 ? 'Angry. ' : '') + d.mn}${c.fuse ? ' ' + c.fuse : ''}${c.tag ? ' ' + c.tag : ''}${c.held && c.held.length ? ' ' + c.held.length : ''}${c.bank ? ' ' + Object.values(c.bank).reduce((a, b) => a + b, 0) : ''}</b>` : ''}${d.tags.length ? `<span class="tgs">${d.tags.map((t) => (o.z || o.sm ? ti(t) : chip(t))).join('')}</span>` : ''}</div>${o.rib ? `<div class="rib ${o.dimrib ? 'sec' : ''}" ${o.ribc ? `style="background:${o.ribc};color:#fff"` : ''}>${o.rib}</div>` : foe && c.mk && c.mk[0] ? `<div class="rib" style="background:#fff">Your marks +${c.mk[0]}</div>` : ''}<span class="c ${!foe && d.c >= 7 ? 't7' : !foe && d.c >= 5 ? 't5' : ''}">${foe ? g.hp(c) : (o.cost ?? '')}</span>${foe ? '' : `<span class="q">${d.a ? 'Atk ' + d.a : d.d ? 'Def ' + d.d : d.k == 'place' ? 'Stays' : '+' + (d.p || 0)}</span>`}</button>`.replace(
       /<span class="c[^"]*"><\/span>/,
       '',
     );
@@ -303,6 +303,8 @@
     });
   }
   function draw() {
+    const s0 = before();
+    if (s0) for (const k of ['pow', 'str']) s0[k] = +$(k).textContent;
     fetchAll();
     // the card you are reading was played, or taken from you
     if (reading() && (watch || !me().hand.includes(pickd.c))) unpick();
@@ -455,6 +457,7 @@
     if (left) glide();
     if (!opening) knit();
     if (coach || !cueE.hidden) cue();
+    after(s0);
     if (modal || watch || diceOn || stage || flow) return;
     if (g.over) return ending();
     if (g.ask.length && !g.ask[0].p.bot) askSheet();
@@ -802,7 +805,7 @@
   // each hero lost gets fewer words than the one before
   const fell = (p) => `${H[p.hero.id].n}.`,
     lasted = (p) => ((n) => `${COUNT[n] || n} round${n == 1 ? '' : 's'}.`)((p.hero.age || 0) + 1),
-    fallHead = (p) => (p.fallen > 2 ? '' : `<h2 class="fell">${fell(p)}${p.fallen < 2 ? ` <span>${lasted(p)}</span>` : ''}</h2>`);
+    fallHead = (p) => `<h2 class="fell">${fell(p)}${p.fallen < 2 ? ` <span>${lasted(p)}</span>` : ''}</h2>`;
   let pend = null;
   function taleAsk(r) {
     pend = r;
@@ -816,7 +819,9 @@
     );
   }
   function open(html, m = 'x') {
+    unpick(); // a card left open would lie on top of the sheet
     modal = m;
+    const neu = $('veil').hidden;
     $('veil').className = '';
     if ($('last')) $('last').remove();
     $('sheet').innerHTML = html;
@@ -824,10 +829,19 @@
     $('sheet').scrollTop = 0;
     const b = $('sheet').querySelector('button');
     b && b.focus({ preventScroll: true });
+    if (coach) cue(); // the teaching bubble keeps quiet over a sheet
+    // it comes up like a cloth drawn over the table, or is let down from above on a wide screen. Some sheets have a way of their own
+    if (neu && !still())
+      queueMicrotask(() => {
+        if ($('veil').hidden || $('veil').className) return;
+        move($('veil'), [{ backgroundColor: '#1a050900' }, {}], MV.sheet[0], { easing: 'linear' });
+        move($('sheet'), narrow() ? [{ transform: 'translateY(101%)' }, { transform: 'none' }] : [{ transform: UP }, { transform: 'none' }], MV.sheet[0]);
+        snd('lift', { vol: 0.3 });
+      });
   }
   function close() {
     modal = null;
-    $('veil').hidden = true;
+    shutVeil();
     if (g) draw();
     greet();
   }
@@ -887,7 +901,7 @@
   }
   function nextHead() {
     const e = heads.shift();
-    $('toast').innerHTML = '';
+    offHead();
     head = 0;
     if (!e) return;
     const d = document.createElement('div');
@@ -915,7 +929,18 @@
     heads.length = 0;
     clearTimeout(head);
     head = 0;
-    $('toast').innerHTML = '';
+    offHead();
+  }
+  // the line that was there is drawn up out of its bar, under the next one
+  function offHead() {
+    for (const d of $('toast').querySelectorAll('div:not(.gone)')) {
+      if (still() || !d.isConnected || !d.offsetWidth) {
+        d.remove();
+        continue;
+      }
+      d.classList.add('gone');
+      move(d, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-90%)', opacity: 0 }], MV.toast, { easing: 'ease-in' }).then(() => d.remove());
+    }
   }
   addEventListener(
     'pointerdown',
@@ -1174,12 +1199,404 @@
       });
   }
   const num = (q, v) => {
-    const e = $(q);
-    if (e.textContent != v) {
+    const e = $(q),
+      was = +e.textContent;
+    if (was != v) {
       e.textContent = v;
+      roll(e.firstChild, was, v);
       kick(e, 1.3);
     }
   };
+  // ---- between two states of the table. draw() writes the new table whole, at once: that is the truth, and it is there when the
+  // animations are off. What stands below looks at the table just before and just after, and lets things travel from where they were
+  const MV = FX.FEEL.move;
+  // a page, a sheet, a line of words: it moves whatever the show is doing. A tap ends it like all the rest
+  function move(e, k, ms, o = {}) {
+    if (calm || quiet || !e || !e.animate) return Promise.resolve();
+    ms *= fast ? 0.7 : 1;
+    const a = e.animate(k, { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both', ...o });
+    live.add(a);
+    return Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms + (o.delay || 0) + 250))]).then(() => {
+      live.delete(a);
+      a.cancel();
+    });
+  }
+  // a number runs to what it is worth now. The new one is already written: it is put back for a moment, and counted up
+  let counted = {};
+  const due = {}; // when a number may start: a second look at the same table does not start it sooner
+  function roll(n, a, b, o = {}) {
+    if (!n || a == b || !isFinite(a) || !isFinite(b) || quiet || hush || hurry || calm) return;
+    const f = o.f || ((v) => v),
+      ms = tempo(Math.min(MV.count[1], MV.count[0] + Math.abs(b - a) * 14));
+    let t0 = 0,
+      last;
+    const put = (v) => {
+        if (o.key) counted[o.key] = v;
+        const s = f(v) + '';
+        if (s != last) n.data = last = s;
+      },
+      step = (t) => {
+        if (!n.isConnected || n.data != last) return; // the table was written again: that one goes on from here
+        if (hurry || hush || calm) return put(b);
+        t0 = t0 || t + tempo(o.wait || 0);
+        const u = Math.max(0, Math.min(1, (t - t0) / ms));
+        put(Math.round(a + (b - a) * u * (2 - u)));
+        if (u < 1) requestAnimationFrame(step);
+      };
+    put(a);
+    requestAnimationFrame(step);
+  }
+  const tally = (key, n, v, o = {}) => {
+    const was = counted[key];
+    counted[key] = v;
+    const d = due[key],
+      now = performance.now(),
+      wait = d && d.v == v ? Math.max(o.wait || 0, d.t - now) : o.wait || 0;
+    due[key] = { v, t: now + wait };
+    if (was != null && was != v) roll(n, was, v, { key, ...o, wait });
+    return was != null && was != v;
+  };
+  // a card that leaves the table goes as its own small beadwork, in an arc, onto the pile it belongs to
+  function send(id, r, q, o = {}) {
+    const to = at(q);
+    if (!r || !to || !r.width || hush || hurry || calm) return Promise.resolve();
+    const w = Math.round(Math.max(26, Math.min(r.width, r.height || r.width, 74))),
+      e = plate(id, w),
+      a = mid(r),
+      b = mid(to),
+      x = b.x - a.x,
+      y = b.y - a.y,
+      s = Math.min(1, 30 / w);
+    e.classList.add('fly2', 'sweep');
+    e.style.left = a.x - w / 2 + 'px';
+    e.style.top = a.y - w / 2 + 'px';
+    document.body.append(e);
+    return go1(
+      e,
+      [
+        { transform: 'none', easing: 'cubic-bezier(.4,0,.7,.6)' },
+        { transform: `translate(${x * 0.45}px,${y * 0.45 - 16}px) scale(${(1 + s) / 2}) rotate(${x > 0 ? 7 : -7}deg)`, offset: 0.5, easing: 'cubic-bezier(.3,.3,.5,1)' },
+        { transform: `translate(${x}px,${y}px) scale(${s})`, opacity: 1, offset: 0.94 },
+        { transform: `translate(${x}px,${y}px) scale(${s})`, opacity: 0 },
+      ],
+      o.ms || MV.gather[0],
+      { delay: o.delay, keep: 1 },
+    ).then(() => e.remove());
+  }
+  // the discard pile goes back under the deck, backs up
+  function riffle(wait) {
+    const a = at('#pdis span'),
+      b = at('#pdeck span');
+    if (!a || !b || hush || hurry || calm) return;
+    for (let i = 0; i < 4; i++) {
+      const e = document.createElement('i');
+      e.className = 'sent gbk';
+      Object.assign(e.style, { left: mid(a).x - 13 + 'px', top: mid(a).y - 18 + 'px', width: '26px', height: '36px' });
+      document.body.append(e);
+      const x = mid(b).x - mid(a).x,
+        y = mid(b).y - mid(a).y;
+      go1(
+        e,
+        [{ transform: 'rotate(-6deg)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${x * 0.5}px,${y * 0.5 - 22 + i * 4}px) rotate(${i * 5 - 8}deg)`, offset: 0.5 }, { transform: `translate(${x}px,${y}px)`, opacity: 1, offset: 0.95 }, { transform: `translate(${x}px,${y}px)`, opacity: 0 }],
+        MV.riffle[0],
+        { delay: wait + i * MV.riffle[1], keep: 1 },
+      ).then(() => e.remove());
+    }
+    setTimeout(() => g && snd('turn', { vol: 0.35, soft: 1 }), tempo(wait));
+  }
+  let prev = null, // what the last table showed, and where its cards lay
+    given = null; // what the show of this very move brings in itself
+  const ids = (l) => l.map((c) => ({ u: c.u, id: c.id })),
+    gearOf = (p) => [p.weapons, p.armor, p.places];
+  function before() {
+    if (!prev || prev.g !== g || quiet || hush || hurry || calm || $('game').hidden) return null;
+    const s = { hand: new Map(), play: [], gear: new Map() },
+      on = (r) => r.width && r.right > 4 && r.left < innerWidth - 4;
+    if (!left && !bare && !opening) left = { l: spots(), t: performance.now() };
+    [...$('hand').children].forEach((e, i) => {
+      const c = prev.hand[i],
+        r = c && e.getBoundingClientRect();
+      if (r && on(r)) s.hand.set(c.u, { id: c.id, r, a: e.firstElementChild ? e.firstElementChild.getBoundingClientRect() : r });
+    });
+    if (!prev.watch && watch) s.play = [...document.querySelectorAll('#sets .w')].map((e) => e.getBoundingClientRect());
+    if (!watch)
+      for (const e of document.querySelectorAll('#kit [data-i]')) {
+        const c = prev.gear.find((c) => c.id == e.dataset.i && !s.gear.has(c.u));
+        if (c) s.gear.set(c.u, { id: c.id, r: e.getBoundingClientRect() });
+      }
+    return s;
+  }
+  function after(s) {
+    const me0 = me(),
+      was = prev && prev.g === g ? prev : null,
+      o = given || {},
+      dis = new Set(me0.discard.map((c) => c.u)),
+      mk = new Set(Object.values(g.rows).flat().map((c) => c.u)),
+      held0 = watch ? me0.hand.length : 0;
+    prev = {
+      g,
+      watch,
+      turn: g.turn,
+      round: g.round,
+      ev: g.ev && g.ev.n,
+      hand: ids(watch ? g.me().play : me0.hand),
+      play: ids(me0.play),
+      gear: ids(gearOf(me0).flat()),
+      dis,
+      mk,
+      deck: me0.deck.length + held0,
+    };
+    // the numbers run, each in its own place
+    let wait = 0;
+    if (s && was && !was.watch && watch) wait = MV.gather[0] * 0.7;
+    const pile = o.buy ? 700 : wait;
+    for (const q of g.players) {
+      const b = document.querySelector(`#w${q.i} b`);
+      if (!b) continue;
+      if (tally('pt' + q.i, b.firstChild, q.points, { f: (v) => v + ' ' }) && s) kick(b, 1.2);
+      if (!q.dead) tally('li' + q.i, b.lastElementChild && b.lastElementChild.firstChild, q.life, { f: (v) => '♥' + v });
+      else delete counted['li' + q.i];
+    }
+    {
+      const e = document.querySelector('#strip .hpn');
+      if (e && !me0.dead) tally('hp', e.firstChild, me0.life);
+      else delete counted.hp;
+      const up = was && prev.deck > was.deck && me0.discard.length < was.dis.size + (was.watch != watch ? was.play.length : 0);
+      tally('deck', document.querySelector('#pdeck b').firstChild, prev.deck, { wait: up ? pile + 120 : 0 });
+      tally('dis', document.querySelector('#pdis b').firstChild, me0.discard.length, { wait: pile });
+      if (s && up) riffle(wait);
+    }
+    {
+      const e = document.querySelector('#tl .n'),
+        m = e && e.textContent.match(/^(-?\d+)\/(.+)$/),
+        p = watch ? g.me() : me0;
+      if (m) tally('tl' + p.i + '.' + p.ch, e.firstChild, +m[1], { f: (v) => v + '/' + m[2] });
+    }
+    if (!s || !was) return;
+    if (was.watch == watch && !watch && s.pow != null) for (const k of ['pow', 'str']) roll($(k).firstChild, s[k], +$(k).textContent);
+    const late = [...$('hand').children];
+    if (was.watch && (was.turn != g.turn || !watch)) {
+      // a rival sweeps up what he laid down
+      [...s.hand.values()].slice(0, 8).forEach((c, i) => send(c.id, c.a, '#w' + was.turn, { ms: 250, delay: i * 14 }));
+      if (s.hand.size) snd('lift', { vol: 0.2, soft: 1 });
+    } else if (!was.watch && watch) {
+      // your turn is over: what you played, and what you still held, goes to your pile
+      const stay = new Set(prev.gear.map((c) => c.u)),
+        l = [...was.play.map((c, i) => ({ u: c.u, id: c.id, a: s.play[i] })), ...[...s.hand].map(([u, c]) => ({ u, id: c.id, a: c.a }))].filter((c) => c.a && !stay.has(c.u));
+      l.slice(0, 16).forEach((c, i) => send(c.id, c.a, '#pdis span', { delay: i * MV.gather[1] }));
+      if (l.length) {
+        snd('lift', { vol: 0.4, soft: 1 });
+        setTimeout(() => {
+          if (!g || hush || hurry) return;
+          kick('#pdis', 1.12);
+          snd('drop', { vol: 0.4, soft: 1 });
+        }, tempo(MV.gather[0]));
+      }
+    } else if (!watch && was.round == g.round) {
+      const now = new Map(me0.hand.map((c, i) => [c.u, late[i]])),
+        mine1 = new Set([...me0.play, ...gearOf(me0).flat()].map((c) => c.u)),
+        neu = [];
+      for (const [u, e] of now) {
+        const w = s.hand.get(u);
+        if (!w) {
+          if (!was.hand.some((c) => c.u == u)) neu.push([u, e]);
+          continue;
+        }
+        const r = e.getBoundingClientRect(),
+          x = w.r.left - r.left,
+          y = w.r.top - r.top;
+        if (r.width && Math.abs(x) + Math.abs(y) > 2) go1(e, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], MV.slide);
+      }
+      // what you draw comes off your deck. What you take back comes off the other pile
+      if (neu.length && !o.spoil) {
+        neu[neu.length - 1][1].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        neu.forEach(([u, e], i) => dealt(e, was.dis.has(u) ? '#pdis' : '#pdeck', i * MV.draw[1]));
+      }
+      // what you did not play yourself: thrown away it goes to the pile, and banished it comes apart
+      let n = 0;
+      const out1 = (u, c, r) => {
+        if (u == o.play || mine1.has(u) || now.has(u)) return;
+        if (dis.has(u)) send(c.id, r, '#pdis span', { delay: n++ * 60 });
+        else if (!me0.deck.some((c) => c.u == u)) {
+          loose(c.id, r, 26, { floor: r.bottom + 70 });
+          snd('snap', { vol: 0.4, soft: 1 });
+        }
+      };
+      for (const [u, c] of s.hand) out1(u, c, c.a);
+      for (const [u, c] of s.gear) out1(u, c, c.r);
+      if (n) snd('drop', { vol: 0.35, soft: 1 });
+    }
+    // what is new in the rows comes off its deck and is turned over on the way
+    let k = 0;
+    for (const t in g.rows)
+      for (const c of g.rows[t]) if (!was.mk.has(c.u) && !(bare && bare.u == c.u)) arrive(c.u, t, k++ * 70);
+    if (was.round != g.round && g.doom == null) move($('rd'), [{ transform: 'translateY(110%)', opacity: 0 }, { transform: 'none', opacity: 1 }], MV.word);
+    if (g.ev && was.ev != prev.ev) {
+      $('ev').style.transformOrigin = '0 50%';
+      move($('ev'), [{ transform: 'scaleX(.05)', opacity: 0.4 }, { transform: 'scaleX(1.04)', opacity: 1, offset: 0.7 }, { transform: 'none' }], MV.word * 1.3);
+      snd('thread', { vol: 0.35, soft: 1 });
+    }
+    if (was.watch != watch) move($(watch ? 'watch' : 'turn'), [{ transform: `translateY(${watch ? 14 : -14}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], MV.dock);
+  }
+  // one card, off its pile and into your hand
+  function dealt(e, q, delay) {
+    const d = at(q + ' span') || at(q),
+      r = e.getBoundingClientRect();
+    if (!d || !r.width) return Promise.resolve();
+    const a = mid(d),
+      b = mid(r),
+      x = a.x - b.x,
+      y = a.y - b.y;
+    setTimeout(() => !hurry && g && snd('lift', { vol: 0.3, soft: 1 }), tempo(delay));
+    return go1(
+      e,
+      [
+        { transform: `translate(${x}px,${y}px) scale(.35) rotate(8deg)`, opacity: 0 },
+        { transform: `translate(${x * 0.9}px,${y * 0.9 - 6}px) scale(.42) rotate(7deg)`, opacity: 1, offset: 0.12 },
+        { transform: 'translateY(-5px) scale(1.02)', opacity: 1, offset: 0.8 },
+        { transform: 'none' },
+      ],
+      MV.draw[0],
+      { delay, a: { fill: 'backwards' } },
+    );
+  }
+  function arrive(u, t, delay) {
+    const e = document.querySelector(`#lanes [data-u="${u}"]`),
+      d = at(`#lanes [data-flip="${t}"]`),
+      r = e && e.getBoundingClientRect();
+    if (!r || !d || !r.width) return;
+    const x = mid(d).x - mid(r).x,
+      y = mid(d).y - mid(r).y;
+    go1(
+      e,
+      [
+        { transform: `perspective(700px) translate(${x}px,${y}px) scale(.3) rotateY(-100deg)`, opacity: 0 },
+        { transform: `perspective(700px) translate(${x * 0.55}px,${y * 0.55 - 14}px) scale(.8) rotateY(-70deg)`, opacity: 1, offset: 0.35 },
+        { transform: 'perspective(700px) translateY(-5px) scale(1.04) rotateY(0deg)', offset: 0.78 },
+        { transform: 'none' },
+      ],
+      MV.arrive,
+      { delay, a: { fill: 'backwards' } },
+    );
+  }
+  // the first table: the rows are let down on their threads, then your hand is dealt
+  function setOut() {
+    if (calm || hush || quiet) return;
+    [...document.querySelectorAll('#lanes .card, #final .bbar')].forEach((e, i) =>
+      go1(e, [{ transform: 'translateY(-46px) rotate(-3deg)', opacity: 0 }, { transform: 'translateY(4px) rotate(.6deg)', opacity: 1, offset: 0.65 }, { transform: 'none' }], MV.table[0], { delay: 190 + i * MV.table[1], a: { fill: 'backwards' } }),
+    );
+    for (let i = 0; i < 4; i++) setTimeout(() => g && snd('thread', { vol: 0.25, soft: 1 }), tempo(210 + i * 100));
+    if (!watch) deal(360);
+  }
+  // what goes away leaves a copy that takes no taps: the real one is gone at once, so nothing waits for it
+  function copy(el) {
+    const many = el.getElementsByTagName('*').length > 900, // a very long list goes as its empty cloth
+      c = el.cloneNode(!many);
+    if (many) c.style.minHeight = el.offsetHeight + 'px';
+    const a = el.matches('canvas') ? [el] : el.querySelectorAll('canvas');
+    (el.matches('canvas') ? [c] : c.querySelectorAll('canvas')).forEach((v, i) => {
+      const r = a[i].getBoundingClientRect(); // only what is on the screen is worth painting twice
+      if (el.offsetWidth ? !a[i].offsetWidth || r.bottom < 0 || r.top > innerHeight : a[i].id != 'hang') v.width = v.height = 1; // a title still out of sight brings its one big picture
+      else if (v.width && v.height) v.getContext('2d').drawImage(a[i], 0, 0);
+    });
+    for (const e of [c, ...c.querySelectorAll('*')]) {
+      e.classList.add('gone');
+      for (const k of ['data-u', 'data-i', 'data-do']) e.removeAttribute(k);
+    }
+    c.inert = true;
+    c.setAttribute('aria-hidden', 'true');
+    return c;
+  }
+  // it lies exactly where the real one lay
+  function lift(el) {
+    const r = el.getBoundingClientRect(),
+      c = copy(el);
+    Object.assign(c.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', right: 'auto', bottom: 'auto', width: r.width + 'px', height: r.height + 'px', maxWidth: 'none', maxHeight: 'none', margin: 0, transform: 'none', transformOrigin: '0 0' });
+    document.body.append(c);
+    c.scrollTop = el.scrollTop;
+    return [c, r];
+  }
+  const UP = 'translateY(calc(-52vh - 52%)) rotate(-.6deg)', // sideways a sheet hangs in the middle: it is let down from above
+    still = () => calm || quiet,
+    narrow = () => innerWidth < 700;
+  function shutVeil() {
+    const v = $('veil');
+    if (v.hidden) return;
+    const was = !still() && copy(v),
+      up = $('sheet').scrollTop,
+      plain = !v.className,
+      tall = plain && narrow();
+    v.hidden = true;
+    if (!was) return;
+    document.body.append(was);
+    const s = was.lastElementChild;
+    if (s) s.scrollTop = up;
+    if (s && plain) move(s, [{ transform: 'none' }, { transform: tall ? 'translateY(102%)' : UP }], MV.sheet[1], { easing: 'cubic-bezier(.4,0,.9,.7)' });
+    move(was, plain ? [{}, { backgroundColor: '#1a050900' }] : [{ opacity: 1 }, { opacity: 0 }], MV.sheet[1], { easing: plain ? 'linear' : 'ease-in' }).then(() => was.remove());
+    if (plain) snd('lift', { vol: 0.2 });
+  }
+  function showHero(on) {
+    const e = $('heroP');
+    if (e.hidden == !on) return;
+    if (on) {
+      e.hidden = false;
+      move(e, [{ transform: 'translateY(-101%)' }, { transform: 'none' }], MV.hero[0]); // let down from above, and the dock stays yours
+      return snd('lift', { vol: 0.25 });
+    }
+    const c = !still() && lift(e)[0];
+    e.hidden = true;
+    if (c) move(c, [{ transform: 'none' }, { transform: 'translateY(-101%)' }], MV.hero[1], { easing: 'cubic-bezier(.4,0,.9,.7)' }).then(() => c.remove());
+  }
+  // title and table: one is a cloth hung before the other
+  function curtain(el) {
+    const e = document.createElement('div');
+    e.className = 'curtain gone';
+    if (el) {
+      const c = copy(el);
+      c.hidden = false;
+      if (!el.hidden) c.style.marginTop = -scrollY + 'px';
+      e.append(c);
+    }
+    document.body.append(e);
+    return e;
+  }
+  const upIt = (e) => move(e, [{ transform: 'none', easing: 'cubic-bezier(.5,0,.5,1)' }, { transform: 'translateY(-103%)' }], MV.curtain[1]).then(() => e.remove());
+  // the title comes down over the table, already woven on its cloth
+  let hungFor; // the game whose next title picture hangs ready already
+  function hangNext() {
+    if (still() || hungFor == g) return;
+    hungFor = g;
+    front();
+    hang(1);
+  }
+  function toTitle() {
+    if (still() || !g) return home();
+    const G = g;
+    shutVeil();
+    modal = 'leaving';
+    front(hungFor == g);
+    hungFor = null;
+    const hasArt = () => $('hang').dataset.h == sel.h;
+    return Promise.race([hang(1), new Promise((r) => setTimeout(r, 200))]).then(() => {
+      if (g !== G) return;
+      let t = 0;
+      const ok = hasArt();
+      if (!ok) $('hang').width = $('hang').width; // a picture that is late is let down when it comes: nobody else's face stands over the name
+      const e = curtain($('start'));
+      e.onpointerdown = () => live.forEach((a) => a.finish());
+      snd('wind', { vol: 0.25 });
+      return move(e, [{ transform: 'translateY(-103%)', easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: 'translateY(0)' }], MV.curtain[0]).then(() => {
+        if (t++ || g !== G) return e.remove();
+        home(1);
+        e.remove();
+        if (!ok) {
+          delete $('hang').dataset.h;
+          hang();
+        }
+        snd('tick', { vol: 0.3 });
+      });
+    });
+  }
   // where a card of yours sits right now: on the line of cards you played, in a gear slot, or it is your hero
   function seats(id) {
     const l = [...document.querySelectorAll(`#sets [data-i="${id}"], #kit [data-i="${id}"]`)];
@@ -1462,7 +1879,9 @@
       // a beaten villain is pulled out as well, on a dark thread, and he does not come easily
       const dark = o.fight && o.fight.kill && !o.fight.big && !neu && o.gone;
       if (dark) wove = leaves(dark, { free: 420, from: 800, ms: 260 });
+      given = { play: o.play && o.play.u, buy: !!o.buy, spoil: !!o.spoil };
       draw();
+      given = null;
       if (dark && !hush && !hurry) {
         stage = !!g.ask[0]; // his choice is coming anyway. With none to come, the next tap is yours at once
         await pull(dark, '#strip .hi', { dark: 1 });
@@ -1526,6 +1945,7 @@
       await meet();
     } finally {
       flow--;
+      if (!flow && !watch && !running) hurry = false; // the tap that cut this show short does not cut the next thing you do
       if (o.play) {
         pulling = false;
         FX.loosen();
@@ -1696,7 +2116,8 @@
           snd('cord');
           await nap(300);
         }
-      } else if (e.k == 'die') {
+      } else if (e.k == 'die' && e.p >= 0) {
+        // time running out is nobody's own: it is only said, below
         const q = g.players[e.p];
         says(w);
         snd('snap');
@@ -1756,6 +2177,7 @@
       snd('wind', { vol: 0.35, soft: 1 });
     }
   }
+  let lifting = 0; // ms until the table shows from under the title
   async function rivals() {
     if (quiet || sumOnly) {
       let n = 0;
@@ -1779,7 +2201,11 @@
     };
     pace = fast ? 0.5 : 1;
     draw();
-    await tell(grab());
+    // the title is still on its way up: the table has just been laid under it, so nothing is told, and the first rival begins as the title clears him
+    const first = grab();
+    if (lifting && first.every((e) => /^BOSS: /.test(e.s))) await nap(lifting);
+    else await tell(first);
+    lifting = 0;
     if (g !== G) return;
     grown();
     await meet();
@@ -1896,17 +2322,9 @@
     hush = false;
   }
   // your new hand slides up from the deck
-  function deal() {
+  function deal(wait = 0) {
     if (calm || hush) return;
-    const d = at('#pdeck');
-    [...$('hand').children].forEach((e, i) => {
-      const r = e.getBoundingClientRect();
-      go1(e, [{ transform: `translate(${d ? d.left - r.left : 0}px,${d ? d.top - r.top : 60}px) scale(.35) rotate(8deg)`, opacity: 0 }, { transform: 'translateY(-5px)', opacity: 1, offset: 0.8 }, { transform: 'none' }], 260, {
-        delay: i * 45,
-        a: { fill: 'backwards' },
-      });
-    });
-    for (let i = 0; i < Math.min(5, $('hand').children.length); i++) setTimeout(() => snd('lift', { vol: 0.3 }), i * 45);
+    [...$('hand').children].forEach((e, i) => dealt(e, '#pdeck', wait + i * MV.draw[1]));
   }
   function recap(given) {
     noHeads();
@@ -2369,11 +2787,22 @@
     $('cannot').textContent = no || (dr ? (dr > 1 ? 'Let go to play it' : 'Drag it up to play it') : '');
   }
   function info(c, z) {
+    const was = !$('peek').hidden,
+      r = z == 'h' ? null : at(`#game [data-u="${c.u}"]`);
     pickd = { c, z };
     opening = true;
     draw();
     opening = false;
     peek();
+    if (r && r.width && !still()) {
+      // like a card of your hand: it opens out of the seat it hangs in
+      const e = $('peek'),
+        q = e.getBoundingClientRect();
+      e.style.transformOrigin = '0 0';
+      move(e, was ? [{ transform: 'translateY(-10px)', opacity: 0.3 }, { transform: 'none', opacity: 1 }] : [{ transform: `translate(${r.left - q.left}px,${r.top - q.top}px) scale(${r.width / q.width},${r.height / q.height})`, opacity: 0.5 }, { transform: 'none', opacity: 1 }], MV.peek[0]);
+      follow(MV.peek[0] + 60);
+      snd('lift', { vol: 0.3, soft: 1 });
+    }
     document.querySelector(`[data-u="${c.u}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     follow(60);
     // on a slow phone the panel may still be settling: measure once more when it has
@@ -2580,7 +3009,9 @@
   }
   function unpick() {
     if (!pickd) return;
-    const r = reading();
+    const r = reading(),
+      c = pickd.c,
+      shut1 = !$('peek').hidden && !pulling && !still() && !hush && g ? lift($('peek')) : null;
     pickd = null;
     room(() => {
       $('peek').hidden = true;
@@ -2589,6 +3020,13 @@
     });
     if (r && g) dockRead();
     knit();
+    if (!shut1) return;
+    // it goes back to the seat it came from
+    const [e, q] = shut1,
+      w = at(r ? `#hand [data-u="${c.u}"]` : `#game [data-u="${c.u}"]`),
+      to = w && w.width && w.right > 0 && w.left < innerWidth ? `translate(${w.left - q.left}px,${w.top - q.top}px) scale(${w.width / q.width},${w.height / q.height})` : 'translateY(40px)';
+    move(e, [{ transform: 'none', opacity: 1 }, { opacity: 0.85, offset: 0.6 }, { transform: to, opacity: 0 }], MV.peek[1], { easing: 'cubic-bezier(.4,0,.5,1)' }).then(() => e.remove());
+    snd('lift', { vol: 0.25, soft: 1 });
   }
   // the always-visible line about your hero, with a warning of what is about to land
   function mineRow() {
@@ -2602,7 +3040,7 @@
       df = p.dead ? 0 : g.defense(p),
       low = !p.dead && p.life <= 5;
     el.className = p.dead ? '' : fat ? 'fatal' : inc.n || low ? 'warn' : '';
-    el.innerHTML = `<span class="hi b${h.t}">${pic(p.hero.id)}</span><span class="nmx"><span class="hpn">${p.dead ? 0 : p.life}<small>/${hs.l} life</small></span><span class="ad">${at} atk, ${df} def</span><span class="cm">${p.dead ? 'Fallen' : fat ? `${inc.n} will kill you` : inc.n ? `${inc.n} coming` : low ? 'Low life' : p.shield ? `${p.shield} shield${p.shield > 1 ? 's' : ''}` : h.n}</span></span>`;
+    el.innerHTML = `<span class="hi b${h.t}">${pic(p.hero.id)}</span><span class="nmx"><span class="hpn">${p.dead ? 0 : p.life}<small>/${hs.l} life</small></span><span class="ad">${at} atk, ${df} def</span><span class="cm">${p.dead ? 'Fallen' : fat ? `${inc.n} will kill you` : inc.n ? `${inc.n} coming` : low ? 'Low life' : p.shield ? `${p.shield} shield${p.shield > 1 ? 's' : ''}` : h.n.replace(/^The /, '')}</span></span>`;
     const c = (o, i) => (o ? `<span class="b${D[o.id].t}" data-i="${o.id}" title="${D[o.id].n}">${pic(o.id)}</span>` : `<span class="e">${ic(i)}</span>`),
       n = Math.max(2, p.weapons.length, p.armor.length, p.places.length);
     let k = '';
@@ -2611,7 +3049,7 @@
     $('kit').setAttribute('aria-label', `Weapons ${p.weapons.length} of 2, armor ${p.armor.length} of 2, places ${p.places.length} of 2`);
     const t = p.discard[p.discard.length - 1],
       hot = mine() && p.hand.some((c) => /from your discard/.test(D[c.id].x || ''));
-    $('pdeck').innerHTML = `<span>${ic('card-draw')}<b>${p.deck.length}</b></span>Deck`;
+    $('pdeck').innerHTML = `<span>${ic('card-draw')}<b>${p.deck.length + (watch ? p.hand.length : 0)}</b></span>Deck`;
     $('pdis').className = 'pile' + (hot ? ' hot' : '');
     $('pdis').innerHTML = `<span ${t ? `class="b${D[t.id].t}"` : ''}>${t ? pic(t.id) : ic('card-discard')}<b>${p.discard.length}</b></span>Discard`;
     $('hp1').innerHTML = tx(h.x) + (inc.l.length && !p.dead ? `<br><b>Coming next round:</b> ${inc.l.map((e) => `${e[0]} ${e[1]}`).join(', ')}` : '');
@@ -2631,7 +3069,7 @@
           .join('');
       },
       dis = k == 'dis',
-      l = dis ? p.discard : p.deck;
+      l = dis ? p.discard : watch ? p.deck.concat(p.hand) : p.deck; // your next hand is not dealt yet
     open(
       `<h2>${dis ? 'Your discard pile' : 'Your deck'}: ${l.length}</h2><p>${dis ? 'Cards you buy land here. When your deck runs out, this pile gets shuffled and becomes your new deck.' : 'These are still to come. You draw 5 each turn. The order is a secret.'}</p>${row(l) || '<p><b>Empty right now.</b></p>'}<div class="acts"><button class="btn" data-pile="${dis ? 'deck' : 'dis'}">See ${dis ? 'deck' : 'discard'} (${dis ? p.deck.length : p.discard.length})</button><button class="btn go" data-do="close">Back</button></div>`,
     );
@@ -2702,8 +3140,14 @@
         if (over) return;
         over = true;
         showing = null;
-        e.remove();
         done();
+        if (calm || !t.animate) return e.remove();
+        // it is drawn up again on its cords. The table is yours at once
+        e.classList.add('gone');
+        t.getAnimations().forEach((a) => a.cancel());
+        move(t, [{ transform: 'none', easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: 'translateY(10px)', offset: 0.22, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'translateY(-105vh) rotate(-2deg)' }], MV.threat * 1.3);
+        move(e, [{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], MV.threat * 1.3, { easing: 'linear' }).then(() => e.remove());
+        snd('wind', { vol: 0.2, soft: 1 });
       };
       showing = end;
       if (!calm && t.animate) {
@@ -2855,6 +3299,8 @@
       e.id = 'dice';
       e.innerHTML = `<canvas></canvas><div class="dt"><h2>${title}</h2><p id="dp">Swipe the ${list.length > 1 ? 'dice' : 'die'} around to charge up, then fling it at the wall</p></div><button id="dq">Quick roll</button>`;
       document.body.append(e);
+      move(e, [{ transform: 'translateY(-101%)' }, { transform: 'none' }], MV.dice[0]);
+      snd('wind', { vol: 0.2, soft: 1 });
       const cv = e.querySelector('canvas'),
         x = cv.getContext('2d'),
         R = Math.min(devicePixelRatio || 1, 2),
@@ -3076,8 +3522,9 @@
         if (over) return;
         over = true;
         cancelAnimationFrame(raf);
-        e.remove();
         diceOn = false;
+        e.classList.add('gone'); // the room is drawn up, and the table is already yours
+        move(e, [{ transform: 'none' }, { transform: 'translateY(-101%)' }], MV.dice[1], { easing: 'cubic-bezier(.4,0,.9,.7)' }).then(() => e.remove());
         done();
       }
       function step(now) {
@@ -3374,7 +3821,7 @@
       why = on && c.rest // no sum for a boss that nobody can hit again this round
         ? `<p><b>${bl}</b></p>`
         : on
-        ? `<p>${bl ? `<b>${bl}</b><br>` : ''}<b>${D[c.id].fin ? `You would hit for ${h}. ${q.hp} left:` : `You have ${h} of ${q.hp}:`}</b> ${p.T.str} attack, ${p.T.pow} power${q.wheel ? (D[c.id].fin ? `, ${q.wheel} from ${TN[g.weak]} cards you played` : `, ${q.wheel} from ${TN[g.weakTo(d.t)]} beating ${TN[d.t]}`) : ''}${q.marks ? `, ${q.marks} from your marks` : ''}${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks ? `, ${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks} from ${c.id == 'kidking' ? 'other bonuses' : 'your weapons'}` : ''}${q.wary ? `, minus ${q.wary} because you've beaten bosses before and they know your tricks` : ''}${q.pen ? `, minus ${q.pen} from its power` : ''}</p>`
+        ? `<p>${bl ? `<b>${bl}</b><br>` : ''}<b>${D[c.id].fin ? `You would hit for ${h}. ${q.hp} left:` : `You have ${h} of ${q.hp}:`}</b> ${p.T.str} attack, ${p.T.pow} power${q.wheel ? (D[c.id].fin ? `, ${q.wheel} from ${TN[g.weak]} cards you played` : `, ${q.wheel} from ${TN[g.weakTo(d.t)]} beating ${TN[d.t]}`) : ''}${q.marks ? `, ${q.marks} from your marks` : ''}${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks ? `, ${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks} from ${c.id == 'kidking' ? 'other bonuses' : 'your weapons and cards'}` : ''}${q.wary ? `, minus ${q.wary} because you've beaten bosses before and they know your tricks` : ''}${q.pen ? `, minus ${q.pen} from its power` : ''}</p>`
         : '';
       if (on && g.canFight(p, c)) {
         const w = p.weapons.slice().sort((x, y) => D[y.id].a - D[x.id].a)[0];
@@ -3444,7 +3891,7 @@
     unpick();
     if (q.want == 'hero')
       return open(
-        `${fallHead(q.p)}<div class="pick pull">${l.map((c, i) => hp(c.id, `data-ans="${i}"`, q.p.fallen < 2 ? 'Pull another' : 'Another')).join('')}</div>`,
+        `${fallHead(q.p)}<div class="pick pull">${l.map((c, i) => hp(c.id, `data-ans="${i}"`, `Pull ${H[c.id].n.replace(/^The /, 'the ')}`)).join('')}</div>`,
         'ask',
       );
     if (q.want == 'swap') {
@@ -3582,7 +4029,7 @@
   }
   function rules() {
     open(
-      `<h2>How to play</h2><p style="font-size:18px"><b>1.</b> Play your cards. They make power.<br><b>2.</b> Spend power to buy better cards.<br><b>3.</b> Attack an enemy when your attack plus power is at least its health. That number is in the red circle.<br><b>4.</b> End your turn. Your rivals go, then the enemies strike.</p><p><b>Most points wins, but only if somebody beats the final boss.</b> If nobody does, everybody loses.</p><p>That's enough to start. Tap a topic when you want more.</p><details class="fold"><summary>Reading and playing a card</summary><p>Tap a card in your hand to open it. Opening a card never plays it, so you can read them all first and pick the best order. Swipe the open card sideways, or tap another one, to move on.</p><p>Press Play it, or drag the card up, to play it. Tap anywhere else to put it back.</p></details><details class="fold"><summary>Buying</summary><p>Cards you buy go to your discard pile. When your deck runs out, that pile gets shuffled and becomes your deck, so everything you buy comes back around. A new card replaces the one you bought. If it's an enemy, it strikes everyone.</p><p>Once a turn, tap a deck's name to flip an extra card. If that's an enemy it hits only you, but it's worth 1 more point.</p></details><details class="fold"><summary>What stays out</summary><p>Two weapons, two pieces of armor and two places. They work every turn. The six little boxes next to your hero show what you have.</p><p>If your weapon or armor slots are full, you pick which piece comes off, or trade the new one in for 2 power. A third place pushes out your oldest. Anything that comes off goes to your discard pile.</p><p>Everything else is used once, then goes to your discard pile.</p></details><details class="fold"><summary>Attacking</summary><p>You get one swing a turn. Level 2 heroes get two, and some cards give more. Enemies you beat are worth points, and you can recruit them into your deck or scrap them for 2 cards or 2 power.</p><p>Wild beats Lore, Lore beats Forge, Forge beats Wild. Each card, weapon or hero of yours that beats the target adds 1, up to ${RULE.wheelMax}.</p></details><details class="fold"><summary>Building an engine</summary><p>Lots of cards react to things you do. One might say “whenever you play a Beast: draw a card.” Another says “whenever you draw a card: +1 power.” Put both to work and every Beast draws you a card and pays you a power.</p><p>There's no list of these to learn. Read what a card does, look for cards that react to it, and stack them up. Weapons, armor, places and heroes react every turn. Other cards react for the rest of the turn you play them, so play those first. Play all does that for you.</p><p>Open a card and threads run from it to everything it works with. The label on each thread says what you get. One card can go off up to ${RULE.earMax} times a turn. The cards you start your turn with don't count as drawing. Healing counts even at full life.</p></details><details class="fold"><summary>Sets</summary><p>Play 3 cards with the same tag in one turn and you get a bonus. Play 5 and you get a bigger one on top. The row under your hero counts them as you play. Tap that row to see what each tag gives, and everything that's working for you right now.</p></details><details class="fold"><summary>Enemies</summary><p>A villain strikes everyone when it turns up, except in round one. Leave it for two rounds and it gets angry and strikes every round. The orange words say what trouble it causes while it's out.</p><p>Some do more harm every round. One kind takes 1 point from everyone, then 2, then 3, and never stops. Get those first.</p><p>Villains gain a bounty of 1 point a round, up to ${RULE.bountyMax}. New ones arrive tougher as the game goes on.</p></details><details class="fold"><summary>Bosses</summary><p>One boss is always out. It bends the rules while it's there and strikes every other round. Beat it to win the card shown beside it. It rests a round, then comes back tougher with a new card, until its stack of 2 to 5 is gone. If nobody beats it for ${RULE.bored} rounds, it leaves.</p><p>So nobody can grab them all, every boss card you own makes bosses ${RULE.knowsYou} harder for you, and whoever beats a boss goes last next round.</p></details><details class="fold"><summary>Getting hit and falling</summary><p>Defense soaks up each hit. The line by your hero says what's coming. A shield blocks one whole hit, and you can hold ${RULE.shieldMax}.</p><p>If your hero falls you lose ${RULE.deathCost} points, your gear goes to your discard pile, and you send in a new hero with 2 extra cards. Nobody ever sits out.</p></details><details class="fold"><summary>Last Stand</summary><p>Add your hero and weapon attack a second time and swing once more. Your hero falls when the turn ends, but you lose no points. A hero has to live through two turns first, except against the final boss. Tap your hero to find it.</p></details><details class="fold"><summary>Leveling up</summary><p>Beating enemies gives your hero XP. Level 2 adds 1 attack, 1 defense and a second swing. Level 3 adds more and lets you choose a power. A new hero starts at level 1.</p></details><details class="fold"><summary>Your tale</summary><p>Your hero brings a story with three chapters, worth 2, 3 and 6 points. The cream button at the top shows the one you're on. The first draws you 2 cards, and the other two help you for the rest of the game. Cards with a gold bookmark fit it. You can ignore it and just play.</p></details><details class="fold"><summary>Events</summary><p>From round 3, something odd happens every round. It's in the yellow button. Tap it to read it.</p></details><details class="fold"><summary>The end</summary><p>The final boss arrives in round ${RULE.finalRound}. Every hit on it counts and scores 1 point per ${RULE.hitPer} damage, up to ${RULE.maxHit} a hit. The last hit scores ${RULE.blow} more. You have ${RULE.doom} rounds. A tie goes to whoever hurt it most.</p></details><details class="fold"><summary>Keeping it close</summary><p>From round ${RULE.catchFrom}, you start with 1 extra power for every ${RULE.behind} points you're behind, up to ${RULE.behindMax}. Enemies hit whoever is alone in first a little harder. Nobody can steal more than ${RULE.maxSteal} points in a turn, or draw more than ${RULE.maxDraw} extra cards.</p></details><details class="fold"><summary>Words on cards</summary><p><b>Mark:</b> adds 1 every time you attack that enemy.<br><b>Bet:</b> call Wild, Forge or Lore, then check your top card.<br><b>Chain:</b> works if the card you played just before shares a tag.<br><b>Save:</b> keep a card on top of your next hand.<br><b>Banish:</b> the card leaves the game.<br><b>Story:</b> tap a card, then Story, for the true story behind it.</p></details><div class="acts"><button class="btn go" data-do="close">Got it</button></div>`,
+      `<h2>How to play</h2><p style="font-size:18px"><b>1.</b> Play your cards. They make power.<br><b>2.</b> Spend power to buy better cards.<br><b>3.</b> Attack an enemy when your attack plus power is at least its health. That number is in the red circle.<br><b>4.</b> End your turn. Your rivals go, then the enemies strike.</p><p><b>Most points wins, but only if somebody beats the final boss.</b> If nobody does, everybody loses.</p><p>That's enough to start. Tap a topic when you want more.</p><details class="fold"><summary>Reading and playing a card</summary><p>Tap a card in your hand to open it. Opening a card never plays it, so you can read them all first and pick the best order. Swipe the open card sideways, or tap another one, to move on.</p><p>Press Play it, or drag the card up, to play it. Tap anywhere else to put it back.</p></details><details class="fold"><summary>Buying</summary><p>Cards you buy go to your discard pile. When your deck runs out, that pile gets shuffled and becomes your deck, so everything you buy comes back around. A new card replaces the one you bought. If it's an enemy, it strikes everyone.</p><p>Once a turn, tap a deck's name to flip an extra card. If that's an enemy it hits only you, but it's worth 1 more point.</p></details><details class="fold"><summary>What stays out</summary><p>Two weapons, two pieces of armor and two places. They work every turn. The six little boxes next to your hero show what you have.</p><p>If your weapon or armor slots are full, you pick which piece comes off, or trade the new one in for 2 power. A third place pushes out your oldest. Anything that comes off goes to your discard pile.</p><p>Everything else is used once, then goes to your discard pile.</p></details><details class="fold"><summary>Attacking</summary><p>You get one swing a turn. Level 2 heroes get two, and some cards give more. Enemies you beat are worth points, and you can recruit them into your deck or scrap them for 2 cards or 2 power.</p><p>Wild beats Lore, Lore beats Forge, Forge beats Wild. Each card, weapon or hero of yours that beats the target adds 1, up to ${RULE.wheelMax}.</p></details><details class="fold"><summary>Building an engine</summary><p>Lots of cards react to things you do. One might say “whenever you play a Beast: draw a card.” Another says “whenever you draw a card: +1 power.” Put both to work and every Beast draws you a card and pays you a power.</p><p>There's no list of these to learn. Read what a card does, look for cards that react to it, and stack them up. Weapons, armor, places and heroes react every turn. Other cards react for the rest of the turn you play them, so play those first. Play all does that for you.</p><p>Open a card and threads run from it to everything it works with. The label on each thread says what you get. One card can go off up to ${RULE.earMax} times a turn. In one turn cards can draw you ${RULE.maxDraw} more at most, and steal ${RULE.maxSteal} points at most. The cards you start your turn with don't count as drawing. Healing counts even at full life.</p></details><details class="fold"><summary>Sets</summary><p>Play 3 cards with the same tag in one turn and you get a bonus. Play 5 and you get a bigger one on top. The row under your hero counts them as you play. Tap that row to see what each tag gives, and everything that's working for you right now.</p></details><details class="fold"><summary>Enemies</summary><p>A villain strikes everyone when it turns up, except in round one. Leave it for two rounds and it gets angry and strikes every round. The orange words say what trouble it causes while it's out.</p><p>Some do more harm every round. One kind takes 1 point from everyone, then 2, then 3, and never stops. Get those first.</p><p>Villains gain a bounty of 1 point a round, up to ${RULE.bountyMax}. New ones arrive tougher as the game goes on.</p></details><details class="fold"><summary>Bosses</summary><p>One boss is always out. It bends the rules while it's there and strikes every other round. Beat it to win the card shown beside it. It rests a round, then comes back tougher with a new card, until its stack of 2 to 5 is gone. If nobody beats it for ${RULE.bored} rounds, it leaves.</p><p>So nobody can grab them all, every boss card you own makes bosses ${RULE.knowsYou} harder for you, and whoever beats a boss goes last next round.</p></details><details class="fold"><summary>Getting hit and falling</summary><p>Defense soaks up each hit. The line by your hero says what's coming. A shield blocks one whole hit, and you can hold ${RULE.shieldMax}.</p><p>If your hero falls you lose ${RULE.deathCost} points, your gear goes to your discard pile, and you send in a new hero with 2 extra cards. Nobody ever sits out.</p></details><details class="fold"><summary>Last Stand</summary><p>Add your hero and weapon attack a second time and swing once more. Your hero falls when the turn ends, but you lose no points. A hero has to live through two turns first, except against the final boss. Tap your hero to find it.</p></details><details class="fold"><summary>Leveling up</summary><p>Beating enemies gives your hero XP. Level 2 adds 1 attack, 1 defense and a second swing. Level 3 adds more and lets you choose a power. A new hero starts at level 1.</p></details><details class="fold"><summary>Your tale</summary><p>Your hero brings a story with three chapters, worth 2, 3 and 6 points. The cream button at the top shows the one you're on. The first draws you 2 cards, and the other two help you for the rest of the game. Cards with a gold bookmark fit it. You can ignore it and just play.</p></details><details class="fold"><summary>Events</summary><p>From round 3, something odd happens every round. It's in the yellow button. Tap it to read it.</p></details><details class="fold"><summary>The end</summary><p>The final boss arrives in round ${RULE.finalRound}. Every hit on it counts and scores 1 point per ${RULE.hitPer} damage, up to ${RULE.maxHit} a hit. The last hit scores ${RULE.blow} more. You have ${RULE.doom} rounds. A tie goes to whoever hurt it most.</p></details><details class="fold"><summary>Keeping it close</summary><p>From round ${RULE.catchFrom}, you start with 1 extra power for every ${RULE.behind} points you're behind, up to ${RULE.behindMax}. Enemies hit whoever is alone in first a little harder. Nobody can steal more than ${RULE.maxSteal} points in a turn, or draw more than ${RULE.maxDraw} extra cards.</p></details><details class="fold"><summary>Words on cards</summary><p><b>Mark:</b> adds 1 every time you attack that enemy.<br><b>Bet:</b> call Wild, Forge or Lore, then check your top card.<br><b>Chain:</b> works if the card you played just before shares a tag.<br><b>Save:</b> keep a card on top of your next hand.<br><b>Banish:</b> the card leaves the game.<br><b>Story:</b> tap a card, then Story, for the true story behind it.</p></details><div class="acts"><button class="btn go" data-do="close">Got it</button></div>`,
     );
   }
   function overTip(o) {
@@ -3636,6 +4083,10 @@
       }.</p></details>`,
       'over',
     );
+    if (!kept && !still())
+      $('sheet')
+        .querySelectorAll('.three b')
+        .forEach((b, i) => roll(b.firstChild, 0, +b.textContent, { wait: 260 + i * 130 }));
     // behind it hangs what the game came to: the cloth that was finished, or bare threads and beads
     const pic = ended && ended.G == g && ended.pic;
     if (pic) {
@@ -3643,6 +4094,7 @@
       $('veil').prepend(pic);
       $('veil').classList.add('end');
     }
+    hangNext();
   }
   // ---- the first game teaches by playing. It reads the table and not a script, so whatever you do, the next line catches up
   let coach = false,
@@ -3736,7 +4188,27 @@
     sayE.className = up ? 'above' : 'below';
     sayE.style.left = x + 'px';
     sayE.style.top = y + 'px';
-    sayE.style.setProperty('--x', Math.max(18, Math.min(sayE.offsetWidth - 18, r.left + r.width / 2 - x)) + 'px');
+    // its own button covers as little as it can of anything else you can tap: it changes sides, or the bubble moves along
+    const B = sayE.lastElementChild,
+      W = sayE.offsetWidth,
+      near = ['strip', 'kit', 'pdeck', 'pdis', 'bm', 'ev', 'end', 'all', 'basic'].map((i) => $(i).getBoundingClientRect()).filter((b) => b.width),
+      on = () => {
+        const a = B.getBoundingClientRect();
+        return near.reduce((n, b) => n + Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / (b.width * b.height), 0);
+      };
+    let least = 1 / 0,
+      to;
+    for (const left of [x, 8, innerWidth - W - 8])
+      for (const turn of [false, true]) {
+        sayE.style.left = left + 'px';
+        sayE.classList.toggle('turned', turn);
+        const n = on();
+        if (n < least - 0.02 && r.left + r.width / 2 > left + 8 && r.left + r.width / 2 < left + W - 8) [least, to] = [n, [left, turn]];
+      }
+    if (!to) to = [x, false];
+    sayE.style.left = to[0] + 'px';
+    sayE.classList.toggle('turned', to[1]);
+    sayE.style.setProperty('--x', Math.max(18, Math.min(W - 18, r.left + r.width / 2 - to[0])) + 'px');
     if (was != q[0]) go1(sayE, [{ transform: `translateY(${up ? 10 : -10}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
   }
   addEventListener('resize', () => cue());
@@ -3751,7 +4223,10 @@
       mineWon = won && o[0].i == 0;
     stage = true;
     const now = quiet || hush,
-      cloth = won ? { neu: src(o[0].hero.id) } : { old: src(me().hero.id) };
+      of = (won ? o[0] : me()).hero.id;
+    if (!BEADS[of]) await inHand(of); // a game taken up again in its last turn has not fetched this picture yet
+    if (g !== G) return;
+    const cloth = won ? { neu: src(of) } : { old: src(of) };
     E.wide = innerWidth;
     E.show = (now) => FX.fall({ ...cloth, keep: 1, now });
     hurry = false;
@@ -3804,6 +4279,10 @@
     g = Game(r.s, NAMES.slice(0, r.h.length), r.h, r.l || 1, rec.f, rec.t, +rec.v.slice(1));
     if (r.k) firstHand();
     seen = 0;
+    prev = given = null;
+    counted = {};
+    const cloth = $('start').hidden || calm ? null : curtain($('start'));
+    lifting = cloth ? MV.curtain[1] * 0.73 : 0;
     $('start').hidden = true;
     $('game').hidden = $('dock').hidden = false;
     document.body.classList.add('play');
@@ -3822,7 +4301,8 @@
       draw();
     } else {
       save();
-      draw();
+      watch = g.turn != 0 && !sumOnly; // a rival goes first: his show writes the table itself, and your hand stays where it is
+      if (!watch) draw();
       start = r.h[0];
       if (g.turn != 0)
         rivals().then(() => {
@@ -3833,10 +4313,15 @@
       else meet().then(greet);
     }
     scrollTo(0, 0);
+    setOut();
+    if (cloth) {
+      upIt(cloth);
+      snd('wind', { vol: 0.25 });
+    }
     beadsIn(r.h[0]).then(() => g && setTimeout(() => g && FX.warm(src(me().hero.id)), 600));
   }
   $('exit').onclick = () => window.SWS_EXIT();
-  function home() {
+  function home(hung) {
     auto = null;
     watch = false;
     hush = true;
@@ -3846,22 +4331,28 @@
     g = null;
     FX.skip();
     FX.clear();
-    document.querySelectorAll('#chain, .link, .gain, .fly2, .pop').forEach((e) => e.remove());
+    document.querySelectorAll('#chain, .link, .gain, .fly2, .pop, .sent, #threat').forEach((e) => e.remove());
     modal = null;
     $('veil').hidden = true;
     $('game').hidden = $('dock').hidden = $('heroP').hidden = true;
     document.body.classList.remove('play');
     $('start').hidden = false;
-    const k = Object.keys(H).sort(() => Math.random() - 0.5);
-    // Joan is the one who steps in first. The other two are whoever time throws up
-    sel.opts = ['joan', ...k.filter((i) => i != 'joan').slice(0, 2)];
-    if (ls.get('rec')) sel.opts = k.slice(0, 3);
-    sel.h = sel.opts[0];
-    sel.left = k.filter((i) => !sel.opts.includes(i));
     sayE.hidden = cueE.hidden = true;
     coach = false;
-    pickDraw();
+    if (hung === 1) return; // the cloth that came down has shown it
+    front();
     hang();
+  }
+  function front(same) {
+    if (!same) {
+      const k = Object.keys(H).sort(() => Math.random() - 0.5);
+      // Joan is the one who steps in first. The other two are whoever time throws up
+      sel.opts = ['joan', ...k.filter((i) => i != 'joan').slice(0, 2)];
+      if (ls.get('rec')) sel.opts = k.slice(0, 3);
+      sel.h = sel.opts[0];
+      sel.left = k.filter((i) => !sel.opts.includes(i));
+    }
+    pickDraw();
     const s = ls.get('game');
     $('resume').hidden = !(s && SAME.includes(s.v) && s.a);
     $('begin').textContent = $('resume').hidden ? 'Start weaving' : 'Weave a new fate';
@@ -3939,6 +4430,8 @@
     sel.h = sel.opts[0];
     hang();
     pickDraw();
+    [...$('picks').children].forEach((e, i) => move(e, [{ transform: 'translateY(-22px) rotate(-1.5deg)', opacity: 0 }, { transform: 'translateY(3px)', opacity: 1, offset: 0.65 }, { transform: 'none' }], MV.picks[0], { delay: i * MV.picks[1] }));
+    snd('thread', { vol: 0.3 });
   };
   function pickDraw() {
     recDraw();
@@ -3953,18 +4446,25 @@
       .join('');
   }
   // your hero hangs on the loom behind the title, in beads
-  function hang() {
+  function hang(still1) {
     const id = sel.h;
     $('whoH').textContent = H[id].n;
-    Promise.all([artIn(id), IC[H[id].i] || id == 'joan' || ART[id] ? beadsIn(id) : rest]).then(([a]) => {
-      if (g || sel.h != id) return;
+    return Promise.all([artIn(id), IC[H[id].i] || id == 'joan' || ART[id] ? beadsIn(id) : rest]).then(([a]) => {
+      if ((g && !still1) || sel.h != id || (still1 && document.querySelector('.curtain'))) return;
       const c = a || FX.cloth(src(id), 'fall', src(id).name).base,
-        e = $('hang');
+        e = $('hang'),
+        old = !still1 && !still() && e.dataset.h && e.dataset.h != id && e.offsetWidth && !document.querySelector('.hung') ? lift(e)[0] : null;
+      e.dataset.h = id;
+      if (old) {
+        // the one that hung there is drawn up as the next comes down
+        old.classList.add('hung');
+        move(old, [{ transform: 'none' }, { transform: 'translateY(-112%) rotate(-1.2deg)' }], MV.picks[0], { easing: 'cubic-bezier(.4,0,.9,.7)' }).then(() => old.remove());
+      }
       e.width = a ? a.naturalWidth : c.width;
       e.height = a ? a.naturalHeight : c.height;
       e.style.aspectRatio = `${e.width} / ${e.height}`;
       e.getContext('2d').drawImage(c, 0, 0);
-      if (!calm && e.animate) e.animate([{ transform: 'translateY(-40px)', opacity: 0.2 }, { transform: 'translateY(6px)', opacity: 1, offset: 0.55 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+      if (!calm && !still1 && !old && e.animate) e.animate([{ transform: 'translateY(-40px)', opacity: 0.2 }, { transform: 'translateY(6px)', opacity: 1, offset: 0.55 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
     });
   }
   // a touch while something is being told ends the telling. It never costs you a turn or a card
@@ -4013,7 +4513,7 @@
       pend = null;
       q.t = s.t;
       modal = null;
-      $('veil').hidden = true;
+      shutVeil();
       return begin(q);
     }
     if (s.h) {
@@ -4036,7 +4536,7 @@
         sent(s.ans);
       }
       modal = null;
-      $('veil').hidden = true;
+      shutVeil();
       act(['a', +s.ans]);
       return run();
     }
@@ -4096,22 +4596,22 @@
     }
     if (s.act) {
       modal = null;
-      $('veil').hidden = true;
+      shutVeil();
       return act([s.act, +s.u]);
     }
-    if (s.do == 'close') return g ? close() : (($('veil').hidden = true), (modal = null));
-    if (s.do == 'again') return home();
+    if (s.do == 'close') return g ? close() : (shutVeil(), (modal = null));
+    if (s.do == 'again') return toTitle();
     if (s.do == 'ls') {
       modal = null;
-      $('veil').hidden = true;
+      shutVeil();
       return act(['l']);
     }
-    if (s.do == 'quit') return home();
+    if (s.do == 'quit') return toTitle();
     if (s.do == 'lsask') return lsAsk();
     if (s.do == 'endnow') {
       modal = null;
-      $('veil').hidden = true;
-      $('heroP').hidden = true;
+      shutVeil();
+      showHero(false);
       return act(['e']);
     }
     if (s.do == 'sum0' || s.do == 'sum1') {
@@ -4187,6 +4687,7 @@
       case 'bj':
         return journal();
       case 'bq':
+        hangNext();
         return open(
           '<h2>Leave this game?</h2><p>It stays saved, so you can continue it from the front page.</p><div class="acts"><button class="btn go" data-do="quit">Leave</button><button class="btn" data-do="close">Keep playing</button></div>',
         );
@@ -4200,7 +4701,7 @@
       }
       case 'strip':
       case 'kit':
-        $('heroP').hidden = false;
+        showHero(true);
         cue();
         return;
       case 'pdeck':
@@ -4208,7 +4709,7 @@
       case 'pdis':
         return pileSheet('dis');
       case 'hx':
-        $('heroP').hidden = true;
+        showHero(false);
         cue();
         return;
       case 'end': {
@@ -4218,7 +4719,7 @@
           return open(
             `<h2>${H[p.hero.id].n} may not survive</h2><p>${inc.n} damage is coming and you have ${p.life} life.</p>${inc.l.map((e) => `<div class="ln hit">${e[0]} hits you for ${e[1]}</div>`).join('')}<p>Capture one of them, put on armor or heal first. If you can't, a Last Stand costs no points.</p><div class="acts"><button class="btn go" data-do="close">Keep playing</button><button class="btn" data-do="endnow">End turn anyway</button></div>`,
           );
-        $('heroP').hidden = true;
+        showHero(false);
         return act(['e']);
       }
       case 'all':
@@ -4253,7 +4754,7 @@
     if (e.key == 'Escape' && pickd) {
       unpick();
       draw();
-    } else if (e.key == 'Escape' && modal && !['ask', 'over'].includes(modal)) g ? close() : (($('veil').hidden = true), (modal = null));
+    } else if (e.key == 'Escape' && modal && !['ask', 'over'].includes(modal)) g ? close() : (shutVeil(), (modal = null));
   });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ game: g && !g.over ? rec : null }));

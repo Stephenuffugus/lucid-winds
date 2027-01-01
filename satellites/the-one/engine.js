@@ -3835,9 +3835,12 @@ function compile(code, kind) {
         o.x.push(`If you've played another ${T}: ${say}.`);
       }
       if (op == 'n') {
+        // two of these on one card each wait for their own tag (before v38 the first one that came used up both)
+        const nth = 'n' + o.ws.length;
         o.ws.push((a, c) => {
-          if (!a.me.used && a.has(c, T)) {
-            a.me.used = 1;
+          const k = (a.me.once = a.me.once || {});
+          if (!(dressed < 38 ? a.me.used : k[nth]) && a.has(c, T)) {
+            a.me.used = k[nth] = 1;
             run(a, n);
           }
         });
@@ -3875,7 +3878,8 @@ function compile(code, kind) {
       }
       if (op == 'z') {
         o.fs.push((a) => {
-          if (!a.p.hand.length) run(a, n);
+          // the last card is the last card before it draws any of its own (v38)
+          if (dressed < 38 ? !a.p.hand.length : a.me.bare) run(a, n);
         });
         o.x.push(`If this is the last card in your hand: ${say}.`);
       }
@@ -4196,7 +4200,7 @@ wardrum;War Drums;I;RB;0;1;x:at:d1;drum
 gladiat;The Gladiator;A;R;0;2;x:at:p2;gladius
 ozyman;Ozymandias;A;RG;0;2;x:bg:v1;pharoah`;
 PACK.W += `
-bombard;Bombardier Beetle;W;BF;0;2;x:at:B1;beetle-shell
+bombard;Boiling Beetle Spray;W;BF;0;2;x:at:B1;beetle-shell
 markhor;Markhor;A;BR;0;2;a2,x:ca:h3;ram-profile
 saharae;Eye of the Sahara;P;SI;0;0;s:m2;beast-eye
 bholes;Black Hole;D;SI;0;0;$6,X;portal`;
@@ -6156,6 +6160,8 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
         setHero(p, o.id);
         p.dead = 0;
         g.heroPool.push(...two.filter((x) => x != o.id));
+        // armor that outlives a hero still needs a place to hang: a new hero with fewer slots lets the rest go (v38)
+        if (!(v && v < 38)) while (p.armor.length > slots(p, 'armor')) p.discard.push(p.armor.shift());
         say(`sent in ${H[o.id].n}`, p, 'hero');
         p.saga.push(`${H[o.id].n} picked up the thread.`);
         p.shield = 0;
@@ -6217,7 +6223,8 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
   g.need = (p, m) => {
     const d = D[m.id];
     let b = wheel(p, m);
-    for (const w of [...p.weapons, p.hero]) {
+    // a played card that is strong against bosses counts as well (before v38 only weapons and the hero did)
+    for (const w of [...p.weapons, p.hero, ...(v && v < 38 ? [] : p.play)]) {
       const e = E(w);
       if (e.vs) b += e.vs(api(p, w), m);
     }
@@ -6226,7 +6233,7 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
     if (D[m.id].fin) b += w;
     const pen =
       m.id == 'echidna'
-        ? 2 * foesOut().length
+        ? Math.min(RULE.brood, 2 * foesOut().length)
         : m.id == 'raptorq'
           ? 2 * foesOut().filter((o) => D[o.id].k == 'villain').length
           : m.id == 'collq'
@@ -6490,6 +6497,7 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
     c.gone = 0;
     c.fz = 0;
     c.busy = 1;
+    c.bare = p.hand.length ? 0 : 1;
     p.play.push(c);
     const d = D[c.id];
     let tw = 0;
@@ -7497,7 +7505,7 @@ function Game(seed, names, heroIds, level, fin, tale, v) {
       if (!l.length) return;
       g.rows[t] = g.rows[t].filter((c) => D[c.id].h);
       g.grave.push(...l);
-      const h = Math.min(m.dmg || 0, 8 * l.length);
+      const h = Math.min(m.dmg || 0, RULE.eats * l.length);
       m.dmg = (m.dmg || 0) - h;
       say(`The World Eater ate ${l.length} ${TN[t]} card${l.length > 1 ? 's' : ''} and healed ${h}`, null, 'flip');
     },
@@ -10146,6 +10154,9 @@ maupin c=9
 yasuke c=3
 shahma c=4
 xolotl c=8`.split('\n')) {
+  relay(BAL, line);
+}
+function relay(into, line) {
   const [id, ...ch] = line.split(' '),
     d = D[id];
   if (!d) throw Error('no card ' + id);
@@ -10168,17 +10179,59 @@ xolotl c=8`.split('\n')) {
     else delete EARS[id];
   }
   MAKES[id] = makesOf(d);
-  BAL[id] = { was, now: snap() };
+  into[id] = { was, now: snap() };
 }
+// balance by effect, 1 Jan 2027, from 2196 whole games: no cost, power or starting deck is touched. Same words as above
+const BAL2 = {},
+  BALV2 = 38;
+for (const line of `sealand fx=f:R:B1,x:sh:h1
+god fx=d1,h1
+horsearm d=2
+wool d=2
+sipmorn fx=o1,x:hu:B2,i:P:d1
+cigsnail a=3
+wreckb a=4
+pickle a=3
+qtriffid a=4
+sunst a=4
+clawgl a=3
+hydraf a=4
+sword a=4
+qwebs a=3
+colors d=4
+haycart p=1
+dress15 d=2`.split('\n'))
+  relay(BAL2, line);
+// heroes and final bosses the same way: attack, defense, life, then how much health, what the World Eater heals for each card,
+// and how far the Mother of Monsters' brood can shield her: without an end to it a full table took 30 off every hit, and Hard was lost by then
+const HERO2 = { hercules: [5, 2, 11], jhenry: [5, 2, 13], musashi: [5, 2, 13], thorh: [4, 2, 11], amelia: [4, 2, 14], hcrus: [4, 2, 14], houdini: [4, 2, 13], hmowg: [5, 2, 13], joan: [4, 2, 13], hachil: [6, 2, 10], raccoon: [3, 2, 15], finalg: [4, 3, 14], drach: [4, 2, 14], curie: [2, 2, 17], candlew: [4, 2, 14] },
+  HEROWAS = {};
+for (const id in HERO2) HEROWAS[id] = [H[id].a, H[id].d, H[id].l];
+const FIN2 = { echidna: 0.68, devour: 0.94 },
+  FINWAS = {};
+for (const id in FIN2) FINWAS[id] = D[id].hx;
+const EATS = { was: 8, now: 6, mt: D.devour.mt },
+  BROOD = { was: 99, now: 10, mt: D.echidna.mt };
+function late(v) {
+  const n = v >= BALV2;
+  for (const id in HERO2) [H[id].a, H[id].d, H[id].l] = (n ? HERO2 : HEROWAS)[id];
+  for (const id in FIN2) D[id].hx = (n ? FIN2 : FINWAS)[id];
+  RULE.eats = n ? EATS.now : EATS.was;
+  D.devour.mt = EATS.mt.replace('heals 8', 'heals ' + RULE.eats);
+  RULE.brood = n ? BROOD.now : BROOD.was;
+  D.echidna.mt = n ? BROOD.mt.replace('2 less for each one', '2 less for each one, 10 at most') : BROOD.mt;
+}
+late(99);
 let dressed = 99;
 function dress(v) {
   if (!v || v > 99) v = 99;
   if (v == dressed) return;
   dressed = v;
   Object.assign(RULE, v < BALV ? RWAS : RNOW);
-  for (const id of [...Object.keys(SHIFT), ...Object.keys(BAL)]) {
+  late(v);
+  for (const id of new Set([...Object.keys(SHIFT), ...Object.keys(BAL), ...Object.keys(BAL2)])) {
     // the balance pass is the newest layer. Below its version a card is whatever SHIFT says, or what it was
-    const o = v >= BALV && BAL[id] ? BAL[id].now : SHIFT[id] ? SHIFT[id][v < SHIFT[id].v ? 'was' : 'now'] : BAL[id].was,
+    const o = v >= BALV2 && BAL2[id] ? BAL2[id].now : v >= BALV && BAL[id] ? BAL[id].now : SHIFT[id] ? SHIFT[id][v < SHIFT[id].v ? 'was' : 'now'] : (BAL[id] || BAL2[id]).was,
       n = D[id].n;
     for (const f in D[id]) delete D[id][f];
     Object.assign(D[id], o.d, { n });

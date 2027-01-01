@@ -1513,10 +1513,14 @@ body.fin #ev.rd {
   bottom: -18px;
   margin-bottom: -18px;
   padding-bottom: 18px;
+  /* the cards that roll away under it do not peep out beside or below it */
+  box-shadow:
+    0 4px 0 4px var(--cream),
+    0 24px 0 4px var(--cream);
 }
 @media (max-height: 700px) {
   body.fin #lanes .lb {
-    font-size: 11px;
+    font-size: 11.2px;
   }
   body.fin #lanes .nm {
     -webkit-line-clamp: 1;
@@ -1682,7 +1686,7 @@ body.fin #ev.rd {
     font-size: 13px;
   }
   #lanes .lb {
-    font-size: 11px;
+    font-size: 11.2px;
   }
 }
 .win {
@@ -3154,6 +3158,10 @@ body:has(#veil:not([hidden])) :is(.fly, .fly2, .link, .gain, .pop, #chain, #feed
   transform: rotate(45deg);
   z-index: -1;
 }
+#coach.turned {
+  flex-direction: row-reverse;
+  padding: 4px 14px 4px 4px;
+}
 #coach.above::after {
   bottom: -7px;
 }
@@ -3631,10 +3639,67 @@ body:has(#veil:not([hidden])) :is(.fly, .fly2, .link, .gain, .pop, #chain, #feed
 }
 /* a foe's one line of trouble is never cut in a full lane: it takes a second line */
 @media (orientation: portrait) and (min-height: 780px) {
-  #game #lanes .lc:is(.n4, .n5) .foe .mn {
+  #game #lanes .lc .foe .mn {
     white-space: normal;
     overflow: visible;
     line-height: 1.05;
+  }
+}
+/* short phones too, where the picture gives up the room */
+@media (orientation: portrait) and (max-height: 779px) {
+  /* a row never grows taller than its third of the table */
+  #game #lanes .lane {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #game #lanes .lc:is(.n4, .n5) .foe .mn {
+    white-space: normal;
+    overflow: visible;
+    line-height: 1;
+    letter-spacing: -0.5px;
+  }
+  #game #lanes .lc.n5 .card .art {
+    flex: 1 1 14px !important;
+    min-height: 14px !important;
+  }
+  #game #lanes .lc.n5 .card .nm {
+    line-height: 1;
+  }
+  #game #lanes .lc.n5 .card .nm:is(.ln, .lw) {
+    font-size: 11.2px;
+    letter-spacing: -0.5px;
+    padding-left: 2px;
+    padding-right: 1px;
+  }
+  #game #lanes .lc.n5 .foe .sub {
+    padding-left: 3px;
+    padding-right: 0;
+  }
+  #game #lanes .lc.n5 .card .tgs {
+    flex: none;
+    margin-top: 1px;
+  }
+  #game #lanes .lc.n5 .foe .nm {
+    flex: none;
+    line-height: 1;
+  }
+  #game #lanes .lc.n5 .foe .ht {
+    line-height: 1;
+  }
+  /* five in a row on a narrow phone: what a card costs and what it gives stand side by side */
+  #game #lanes .lc.n5 .card .q {
+    font-size: 11.2px;
+    letter-spacing: -0.4px;
+    padding-left: 3px;
+    padding-right: 3px;
+    right: 1px;
+  }
+  #game #lanes .lc.n5 .card:not(.foe) .c {
+    left: 1px;
+  }
+  /* three in a row: a long name keeps to two lines, under the number, never behind it */
+  #game #lanes .lc:not(.n4, .n5) .card .nm.ln {
+    font-size: 12.4px;
+    letter-spacing: -0.25px;
   }
 }
 /* a rival who has played nothing yet keeps the room their cards will take, so the lanes stand still */
@@ -4038,6 +4103,13 @@ body.play #tray.loose {
 /* the ribbon lies on the picture, never over the set marks: they say why two cards belong together */
 @media (min-height: 700px), (orientation: landscape) {
   #lanes .card:not(.foe) .rib {
+    top: 24px;
+    bottom: auto;
+  }
+}
+/* sideways a monster's strip goes over its picture too, or it hides what the monster hits for */
+@media (orientation: landscape) and (max-height: 540px) {
+  #game #lanes .foe .rib {
     top: 24px;
     bottom: auto;
   }
@@ -4673,10 +4745,95 @@ svg[data-pict]:not(.late) {
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
   #heroP {
     bottom: 0 !important;
-    /* and its words stay left of them */
-    padding-right: 42%;
-    padding-left: 12px;
+    padding: 8px 12px 12px;
   }
+  /* your hero on the left, what it all means on the right, above the buttons */
+  #heroP:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 18px;
+    align-content: start;
+  }
+  #heroP > * {
+    grid-column: 1;
+  }
+  #heroP h2 {
+    grid-column: 1 / -1;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  #heroP .stay {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: start;
+    margin-top: 0;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  #heroP > .row {
+    grid-column: 2;
+    grid-row: 4 / span 2;
+    align-self: start;
+    margin-top: 8px;
+  }
+  #heroP :is(#board, #sum) {
+    width: 100%;
+  }
+  #heroP :is(#sum, #hp1, #places) {
+    margin-top: 4px;
+    margin-bottom: 0;
+  }
+}
+/* ---- what moves between two states of the table (ui.js, "between two states") */
+.card.new {
+  animation: none; /* it comes off its deck instead */
+}
+.sweep {
+  filter: none;
+}
+/* the last sheet of a game rises whole, as every other sheet does */
+@keyframes rise {
+  from {
+    transform: translateY(102%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #veil.end #sheet {
+    animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+/* a copy on its way out: it takes no taps, and plays nothing over again */
+.gone {
+  pointer-events: none !important;
+}
+.gone,
+.gone * {
+  animation: none !important;
+  transition: none !important;
+}
+#toast .gone {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+#toast div.arr.gone {
+  top: -3px;
+  margin: 0;
+}
+.curtain {
+  position: fixed;
+  inset: 0 0 -14px;
+  z-index: 60;
+  overflow: hidden;
+  will-change: transform;
+  background:
+    radial-gradient(circle at 50% 42%, #ffe9a8 0 2px, #d99a2b 3px 5px, #0000 5.5px) 50% 100% / 13px 14px repeat-x,
+    linear-gradient(#0d1330, #0d1330) 50% 100% / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, #0000 0 10px, #8fa3d422 10px 11px, #0004 11px 12px),
+    radial-gradient(120% 70% at 50% 22%, #24356b, #111a38 62%, #0a1024);
+}
+.curtain:not(:has(#start)) {
+  pointer-events: auto !important;
 }
 /* animations turned off in the menu */
 .calm *,
@@ -4684,4 +4841,189 @@ svg[data-pict]:not(.late) {
 .calm *::after {
   animation: none !important;
   transition: none !important;
+}
+/* the line under your life: its letters hang below the line, and nothing may cut them */
+#strip .cm {
+  line-height: 1.3;
+  margin-bottom: -2px;
+}
+
+/* a narrow phone: the tale and the event of the round take two short lines and are never cut */
+@media (max-width: 399px) {
+  #ev,
+  #tl .gt {
+    white-space: normal;
+    font-size: 12.5px;
+    line-height: 1.02;
+  }
+  #ev {
+    text-align: center;
+    padding: 2px 6px !important;
+  }
+}
+/* sideways too, where the event shares its line with the round and the tale */
+@media (orientation: landscape) and (max-height: 540px) {
+  #ev {
+    white-space: normal;
+    font-size: 13.5px;
+    line-height: 1;
+    text-align: center;
+  }
+}
+/* sideways a choice lies side by side, so every answer is in sight without a scroll */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #sheet:has(> .opts) {
+    max-width: min(880px, calc(100vw - 24px));
+    max-height: 96vh;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  #sheet > .opts {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  #sheet:has(> .opts) > .big {
+    grid-template-columns: 70px 1fr;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  #sheet:has(> .opts) > .big .a:has(> .pict) {
+    height: 90px;
+  }
+  #sheet:has(> .opts) > .opts + p {
+    margin: 8px 0 0;
+  }
+}
+/* a played card's small cloth stays on the table, under the room for the dice */
+body:has(#dice) #fx {
+  z-index: 13 !important;
+}
+/* sideways a long list of answers or cards stands whole on the sheet: smaller pieces, side by side */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #sheet:has(> .opts > :nth-child(7)) {
+    padding: 8px 14px 10px;
+    max-height: 97vh;
+  }
+  #sheet:has(> .opts > :nth-child(7)) h2 {
+    font-size: 22px;
+    margin-bottom: 2px;
+  }
+  /* ten answers leave half a row free: the way back stands in it */
+  #sheet > .opts:has(> :nth-child(10):last-child) + .acts {
+    margin: -58px 0 0 calc(50% + 4px);
+    padding: 0;
+    bottom: 0;
+    background: none;
+  }
+  #sheet > .opts:has(> :nth-child(10):last-child) + .acts .btn {
+    min-height: 58px;
+  }
+  #sheet > .opts:has(> :nth-child(10):last-child) > button {
+    min-height: 58px;
+  }
+  #sheet:has(> .opts > :nth-child(7)) > p {
+    display: inline-block;
+    margin: 0 14px 6px 0;
+    font-size: 15px;
+  }
+  #sheet > .opts:has(> :nth-child(7)) {
+    grid-template-columns: repeat(auto-fit, minmax(max(164px, 23%), 1fr));
+    gap: 8px;
+  }
+  #sheet > .opts:has(> :nth-child(7)) > button {
+    min-height: 48px;
+    padding: 5px 10px;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  #sheet > .opts:has(> :nth-child(7)) b {
+    font-size: 16px;
+  }
+  #sheet:has(> .choose > :nth-child(6)) {
+    max-width: min(880px, calc(100vw - 24px));
+    max-height: 97vh;
+    padding: 10px 14px;
+  }
+  #sheet:has(> .choose > :nth-child(6)) h2 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  #sheet > .choose:has(> :nth-child(6)) {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+  #sheet > .choose:has(> :nth-child(6)) .card {
+    height: 126px;
+  }
+  #sheet:has(> .choose > :nth-child(6)) .acts {
+    bottom: -10px;
+    margin-bottom: -10px;
+    padding-bottom: 10px;
+  }
+}
+/* your hero's page: the picture fills the head of the card, its two numbers stand on it */
+#board .hero {
+  height: var(--hh, 192px);
+}
+#board .slot .g {
+  height: calc(var(--hh, 192px) / 2 - 2px);
+}
+@media (orientation: portrait) and (min-height: 780px) {
+  #board {
+    --hh: 256px;
+  }
+}
+#board .hero .ic {
+  inset: 0 0 58px;
+  grid-template: 100% / 100%;
+  overflow: hidden;
+}
+#board .hero .t {
+  height: 56px;
+}
+#board .hero b:is(.A, .B) {
+  top: auto;
+  bottom: 62px;
+  width: 36px;
+  border-radius: 8px;
+  background: var(--cream);
+  z-index: 1;
+}
+#board .hero b.A {
+  left: 4px;
+}
+#board .hero b.B {
+  right: 4px;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #board {
+    --hh: clamp(192px, calc(100vh - 196px), 230px);
+  }
+  #sheet .acts .btn {
+    min-height: 48px;
+  }
+}
+/* a name of four lines on the smallest phones keeps clear of the price above it */
+@media (orientation: portrait) and (max-height: 779px) {
+  #game #lanes .lc.n5 .card .nm.xl {
+    line-height: 0.93;
+  }
+}
+/* sideways on the narrower phones two figures of attack and of defense still fit beside the gear */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 880px) {
+  #strip .ad {
+    font-size: 13px;
+    letter-spacing: -0.4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 760px) {
+  #strip,
+  #strip.warn,
+  #strip.fatal {
+    gap: 5px;
+  }
+  #strip .ad {
+    font-size: 12px;
+  }
 }

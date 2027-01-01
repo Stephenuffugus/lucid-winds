@@ -12,7 +12,7 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "theone-shell-20270101d";
+const SHELL_VERSION = "theone-shell-20270101e";
 const SFX_CACHE     = "theone-unused-v1"; // no recorded audio: every sound is synthesised
 // finished pictures and their bead files: kept once seen, never fetched ahead. Their address carries a mark of what is in
 // them, so a picture that changes has a new address and this store outlives a release
@@ -22,15 +22,15 @@ const NAV_TIMEOUT_MS = 8000;
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20270101d",
-  "./icons.js?v=20270101d",
-  "./icons-more.js?v=20270101d",
-  "./engine.js?v=20270101d",
-  "./look/art.js?v=20270101d",
-  "./fx.js?v=20270101d",
-  "./sound.js?v=20270101d",
-  "./beads/joan-fall.json?v=20270101d",
-  "./ui.js?v=20270101d",
+  "./style.css?v=20270101e",
+  "./icons.js?v=20270101e",
+  "./icons-more.js?v=20270101e",
+  "./engine.js?v=20270101e",
+  "./look/art.js?v=20270101e",
+  "./fx.js?v=20270101e",
+  "./sound.js?v=20270101e",
+  "./beads/joan-fall.json?v=20270101e",
+  "./ui.js?v=20270101e",
   "./fonts/alfa-slab-one.woff2",
   "./fonts/barlow-500.woff2",
   "./fonts/barlow-600.woff2",
