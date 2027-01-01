@@ -163,8 +163,9 @@ const close=()=>{history.replaceState(null,'',location.pathname+location.search)
 // ---------- input
 const type=ch=>{$('q').value=ch==='⌫'?$('q').value.slice(0,-1):ch==='Clear'?'':$('q').value+ch;draw()};
 $('pad').innerHTML=['qwertyuiop','asdfghjkl','zxcvbnm'].map((r,i)=>`<div>${i===2?'<button class="key w" data-key="Clear">Clear</button>':''}${[...r].map(c=>`<button class="key" data-key="${c}">${c.toUpperCase()}</button>`).join('')}${i===2?'<button class="key w" data-key="⌫" aria-label="Delete letter">⌫</button>':''}</div>`).join('');
+let touched=0;for(const n of ['pointerdown','pointerup'])addEventListener(n,()=>{touched=Date.now()},true);
 $('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-key]');if(b){e.preventDefault();type(b.dataset.key)}});
-$('pad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b&&e.detail===0)type(b.dataset.key)});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b&&Date.now()-touched>700)type(b.dataset.key)});
 $('q').addEventListener('input',()=>draw());
 document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Escape')close();else if(e.key==='Enter'&&(e.target===$('q')||e.target===document.body)&&mode==='find'){const r=find($('q').value)[0];if(r)go(r.id)}
