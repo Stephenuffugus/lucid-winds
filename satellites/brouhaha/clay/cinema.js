@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { from, V } from './skin.js';
 import { lamp } from './set.js';
-const at = n => new URL('./' + n, import.meta.url).href, lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = k => { k = cl(k); return k * k * (3 - 2 * k); }, out = k => 1 - (1 - cl(k)) ** 3, two = t => Math.floor(t / 5) * 5;
+const at = n => new URL('./' + n, import.meta.url).href, lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = k => { k = cl(k); return k * k * (3 - 2 * k); }, out = k => 1 - (1 - cl(k)) ** 3;
 
 /* what the lamps do. sun, sky and back are [colour, strength], tent is what the walls and the crowd are painted down to */
 const MOOD = {
@@ -33,7 +33,7 @@ function card(who, name, color) { const cv = (fn, srgb) => { const c = document.
 
 /* where the camera stands. Each entry is [the tick it starts, a function of what is going on]. Everything is measured from the two fighters, so it holds at any distance and facing either way */
 const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side, y: y + lift, z: near, tx: x + d * .86 * side, ty: y - .04, tz: 0 });
-const GONE = { goose: 17, dracula: 26, bigfoot: 19 };                                                                          // the tick a name card starts to leave
+const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17 };                                                                          // the tick a name card starts to leave
 const CUTS = {
   goose: q => [
     [0, () => { const e = cl(Math.abs(q.X0 - q.Y) - 1.5, 0, 1.6); /* the further off the rival stands the further back the lens: his face stays between her and the card */ return { x: q.Y + q.d * (1.98 + e * .95), y: 1.3 + q.u * .08, z: 4.15 - q.u * .4 + e * 1.5, tx: q.Y + q.d * (1.16 + e * .95), ty: 1.62 + e * .1, tz: 0, roll: q.d * .03 }; }],
@@ -56,6 +56,27 @@ const CUTS = {
     [q.H - 7, () => ({ x: (a + b) / 2 + d * .1, y: 1.5, z: 6.9, tx: (a + b) / 2 + d * .1, ty: 1.6, tz: 0 })],
     [q.H + 15, () => ({ x: b - d * .25, y: 1.25 - u * .15, z: 3.7 - u * .3, tx: b - d * .1, ty: .55, tz: 0, roll: -d * .03 })],
     [q.H + 30, () => ({ x: a + d * 1.75, y: 1.1, z: 5.6 - u * .4, tx: a + d * 1.3, ty: 1.25, tz: 0, roll: d * .015 })]]; },
+  medusa: q => { const d = q.d, u = q.u, near = q.X0 - d * 1.5; return [
+    [0, () => ({ ...face(q.Y, d, 1, 3.3 - u * .55, 1.34, -.1 + u * .06), roll: d * .03 })],
+    [25, () => ({ x: q.Y + d * (1.7 - u * .1), y: .8 + u * .1, z: 4.8 + u * .6, tx: q.Y + d * .6, ty: 1.5 + u * .42, tz: 0, roll: -d * .045 })],
+    [48, () => { const c = (q.Y + q.X0) / 2; return { x: c - d * (.2 - u * .3), y: 1.25, z: 6.3 - u * .5, tx: c + d * u * .15, ty: 1.62, tz: 0, roll: d * .03 }; }],
+    [q.H - 2, () => ({ x: q.X0 - d * (.5 - u * .1), y: 1, z: 5.6, tx: q.X0 - d * .5, ty: 1.75, tz: 0, roll: -d * .03 })],
+    [q.H + 24, () => ({ x: q.X0 - d * (.95 - u * .1), y: 1.5, z: 6.1 - u * .5, tx: q.X0 - d * .62, ty: 1.86, tz: 0 })],
+    [q.L - 1, () => ({ x: q.X0 + d * (.1 + u * .3), y: 1, z: 6.3 - u * .4, tx: q.X0 + d * (.05 + u * .25), ty: 1.3, tz: 0, roll: d * .02 })]]; },
+  rasputin: q => { const d = q.d, u = q.u, big = q.X0 - d * 1.95, mid = (big + q.X0) / 2; return [
+    [0, () => ({ ...face(q.Y, d, 1, 3.5 - u * .35, 1.36, -.12), roll: -d * .03 })],
+    [18, () => ({ x: q.Y + d * .9, y: 1.5, z: 5 - u * .3, tx: q.Y + d * .35, ty: .95 - u * .25, tz: 0, roll: d * .03 })],
+    [30, () => ({ x: q.X0 - d * .7, y: 1.55 - u * .2, z: 4.3 - u * .5, tx: q.X0 - d * .35, ty: .85, tz: 0, roll: -d * (.02 + u * .04) })],
+    [45, () => ({ x: mid + d * (1 - u * .15), y: 1.05, z: 8.3 - u * .4, tx: mid - d * .05, ty: 2.25, tz: 0, roll: d * .04 })],
+    [q.H + 20, () => ({ x: mid + d * (.9 - u * .5), y: 1, z: 8.7 - u * .3, tx: mid - d * .15, ty: 2.45 + u * .35, tz: 0, roll: -d * .04 })],
+    [q.L - 5, () => ({ x: mid + d * .15, y: 1.8, z: 8.2, tx: mid + d * .1, ty: 2, tz: 0 })],
+    [q.L + 17, () => ({ x: mid + d * .35, y: 1.1, z: 5.6 - u * .5, tx: mid + d * .2, ty: 1.3, tz: 0, roll: d * .02 })]]; },
+  horseman: q => { const d = q.d, u = q.u, e = cl(Math.abs(q.X0 - q.Y) - 2, 0, 3); return [
+    [0, () => ({ ...face(q.Y, d, 1, 3.5 - u * .4, 1.36, -.2), roll: d * .03 })],
+    [18, () => ({ x: q.Y + d * (1.5 - u * .2), y: .9, z: 6.2 + e * .5, tx: q.Y + d * (.1 + e * .2), ty: 1.6 + u * .2, tz: 0, roll: -d * .03 })],
+    [54, () => ({ x: lerp(q.Y, q.X0, .35 + u * .6) + d * .9, y: .95, z: 6.5 - u * .4 + e * .8 * (1 - u * .6), tx: lerp(q.Y, q.X0, .25 + u * .72), ty: 1.7 + e * .1, tz: 0, roll: d * .05 })],
+    [q.H + 10, () => ({ x: q.X0 - d * (.9 - u * .4), y: .95, z: 6.4 - u * .5, tx: q.X0 + d * .75, ty: 1.75, tz: 0, roll: -d * .05 })],
+    [q.L - 3, () => ({ x: q.X0 - d * (.3 + u * .35), y: 1, z: 7 - u * .5, tx: q.X0 - d * (.1 + u * .35), ty: 1.85, tz: 0, roll: d * .025 })]]; },
   other: q => [
     [0, () => ({ ...face(q.Y, q.d, 1, (3.5 - q.u * .45) * q.big, 1.32 * q.big, -.2), roll: q.d * .025 })],
     [Math.min(38, q.H * .45), () => ({ x: q.Y - q.d * (1.75 - q.u * .3) * q.big, y: 1.75 * q.big, z: (3.1 - q.u * .2) * q.big, tx: q.X - q.d * .3, ty: 1.15, tz: 0 })],
@@ -81,14 +102,14 @@ export class Cinema {
   /* piece k of the film (cloth, sill, then the cards) in one picture, too small to see (see taste() in bits.js) */
   taste(k) { const g = this.g, all = [this.cloth, this.sill, ...this.cards.values()], it = all[k]; if (!it || g.visible) return null; const was = all.map(o => o.visible); all.forEach(o => { o.visible = o === it; }); g.visible = true; g.scale.setScalar(1e-5); return () => { g.visible = false; g.scale.setScalar(1); all.forEach((o, i) => { o.visible = was[i]; }); }; }
   /* the camera for this frame, or nothing. cut tells it to jump rather than glide */
-  shot(w, want, wide) { const n = w.cine; if (!n) { this.cut = -1; this.home = 0; return null; } if (n.t > n.len - 8) return null; const m = n.m, a = w.f[n.i], b = w.f[1 - n.i], q = { Y: a.vx, X: b.vx, d: a.dir, t: n.t, H: m.hits[0], L: m.hits[m.hits.length - 1], len: n.len, want, wide, big: ({ squatch: 1.22, machine: 1.12 })[a.def.rig] || 1, u: 0 };
+  shot(w, want, wide) { const n = w.cine; if (!n) { this.cut = -1; this.home = 0; return null; } if (n.t > n.len - 8) return null; const m = n.m, a = w.f[n.i], b = w.f[1 - n.i], q = { Y: a.vx, X: b.vx, d: a.dir, t: n.t - 1 + (this.v.glide ?? 1), H: m.hits[0], L: m.hits[m.hits.length - 1], len: n.len, want, wide, big: ({ squatch: 1.22, machine: 1.12 })[a.def.rig] || 1, u: 0 };
     if (this.cut < 0) { this.Y = q.Y; this.X = this.X0 = q.X; } q.X0 = this.X0; q.Y = this.Y; if (n.t < q.H - 5) q.X = this.X; else this.X = q.X;
-    const list = (CUTS[a.id] || CUTS.other)(q); let i = 0; while (i + 1 < list.length && n.t >= list[i + 1][0]) i++; const end = i + 1 < list.length ? list[i + 1][0] : n.len - 8; q.u = soft((n.t - list[i][0]) / (end - list[i][0])); const g = list[i][1](); g.cut = i !== this.cut; this.cut = i; return g; }
+    const list = (CUTS[a.id] || CUTS.other)(q); let i = 0; while (i + 1 < list.length && n.t >= list[i + 1][0]) i++; const end = i + 1 < list.length ? list[i + 1][0] : n.len - 8; q.u = soft((q.t - list[i][0]) / (end - list[i][0])); const g = list[i][1](); g.cut = i !== this.cut; this.cut = i; return g; }
   /* true once, on the frame the closed curtain lets the camera go home */
   back() { const k = this.cut >= 0; this.cut = -1; this.home = 1; return k; }
   frame(dt, w) { const n = w.cine, g = this.g, v = this.v; let p = 0, drop = 0;
     if (n) { const key = n.i + '|' + n.m.name; if (this.key !== key) { this.key = key; if (this.card) this.card.visible = false; const f = w.f[n.i]; this.card = this.cardOf(f, n.m); this.side = f.dir; this.mood = MOOD[f.id] || MOOD.goose; }
-      p = 1; const e = n.len - n.t; drop = e < 14 ? (e > 8 ? soft((14 - e) / 5) : 1 - out((8 - e) / 9)) : 0; this.p = Math.max(this.p, cl(n.t / 5)); this.drop = drop; const T = two(n.t), up = out(T / 11) * (1 - soft((n.t - (GONE[w.f[n.i].id] || 30)) / 6)), asp = v.cam.aspect; if (this.card) { this.card.visible = up > .01; const room = Math.min(.5, asp * .3057 - .27); this.card.position.set(this.side * room * .92, -.02 - (1 - up) * .5, .02); this.card.rotation.set(-.08, -this.side * .16, this.side * -.045 + Math.sin(T * .9) * .06 * (1 - cl(T / 26))); this.card.scale.setScalar(1.04); } }
+      p = 1; const e = n.len - n.t; drop = e < 14 ? (e > 8 ? soft((14 - e) / 5) : 1 - out((8 - e) / 9)) : 0; this.p = Math.max(this.p, cl(n.t / 5)); this.drop = drop; const T = n.t - 1 + (v.glide ?? 1), up = out(T / 11) * (1 - soft((n.t - (GONE[w.f[n.i].id] || 30)) / 6)), asp = v.cam.aspect; if (this.card) { this.card.visible = up > .01; const room = Math.min(.5, asp * .3057 - .27); this.card.position.set(this.side * room * .92, -.02 - (1 - up) * .5, .02); this.card.rotation.set(-.08, -this.side * .16, this.side * -.045 + Math.sin(T * .55) * .05 * (1 - cl(T / 22))); this.card.scale.setScalar(1.04); } }
     else { this.key = null; if (this.card) this.card.visible = false; this.p = Math.max(0, this.p - dt * 5); this.drop = Math.max(0, this.drop - dt * 6); }
     g.visible = this.p > .001; if (g.visible) { const top = .3057, e = out(this.p); this.cloth.position.set(0, top - .066 * e + this.hang + (1 - e) * .02 - this.drop * .62, .01); this.sill.position.set(0, -top + .03 - (1 - e) * .12, .02); }
     const k = this.k = n && n.len - n.t > 8 ? 1 : 0; if (k !== this.was) { this.was = k; this.light(k ? this.mood : null); } }

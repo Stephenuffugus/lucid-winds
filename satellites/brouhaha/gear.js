@@ -2,6 +2,10 @@
    start, tick, took, taken (me the thief, foe the victim), ender, medium, evade, parry, each (world, me, foe, extra).
    stat keys the rules read: armor, crit, block, parry, heavy, special, tough. */
 import { addFx, power } from './sim.js';
+/* ITEMS, one switch. Off: nobody carries anything, and the pick screen has no row for it. On: the game as it was, for you and for the fair and mean rivals.
+   Off since Jan 1 2027. He found a thing in the hand distracting, and wants items back only once each one means something special on each fighter. Nothing below was removed.
+   A page can also try them without a change here: window.BROUHAHA_ITEMS = true before game.js. */
+export const ITEMS = typeof window !== 'undefined' && window.BROUHAHA_ITEMS === true || false;
 export const SLOTS = ['hand', 'head', 'pocket'];
 export const GEAR = {
   chicken: { slot: 'hand', name: 'Rubber Chicken', line: 'Enders leave them Weak', on: { ender: (w, f, o) => addFx(w, o, 'weak', 300, f) } },

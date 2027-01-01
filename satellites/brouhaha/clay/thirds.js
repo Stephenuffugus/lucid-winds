@@ -4,19 +4,20 @@
 import { Group } from '../vendor/three.module.min.js';
 import { piece, props, flock, grave } from './cinema.js';
 import { bigfoot } from './third-bigfoot.js';
+import { medusa, rasputin, horseman } from './thirds-more.js';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, out = k => 1 - (1 - cl(k)) ** 3, inn = k => cl(k) ** 2, soft = k => { k = cl(k); return k * k * (3 - 2 * k); }, sin = Math.sin, PI = Math.PI;
 const over = k => { k = cl(k); return 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; };                                  // arrives a little too far and settles
 const noise = i => { const q = sin(i * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
 
 /* The Plan. She never moves a feather. Heads come up behind him, then all of them go through him */
-function goose(v, S, { t, H, d, X, Y, m, f, o, foe }) { const F = S.d.F || (S.d.F = flock(26)); if (!F) return false; if (!F.g.parent) S.g.add(F.g); const L = m.hits[m.hits.length - 1]; if (S.d.X === undefined) { S.d.X = X; S.d.Y = Y; } X = S.d.X; Y = S.d.Y; const face = (a, b) => Math.atan2(-b, a);
+function goose(v, S, { t, tk, H, d, X, Y, m, f, o, foe }) { const F = S.d.F || (S.d.F = flock(26)); if (!F) return false; if (!F.g.parent) S.g.add(F.g); const L = m.hits[m.hits.length - 1]; if (S.d.X === undefined) { S.d.X = X; S.d.Y = Y; } X = S.d.X; Y = S.d.Y; const face = (a, b) => Math.atan2(-b, a);
   F.start();
   /* she takes three steps back out of the way before it starts. Nobody notices */
   if (t >= 22 && t < m.len - 8) f.vx = d * Math.min(d * Y, d * X - 2.5);
   /* faces rise behind him, one after the other, and all look the same way */
   if (t >= 22 && t < H + 5) for (let i = 0; i < 6; i++) { const x = X + d * [-1.15, .95, -.3, 1.75, -2.05, .35][i], z = [-1.15, -1.3, -1.75, -1.55, -1.7, -2.1][i], a = t - 23 - i * 2.6, k = over(a / 6); if (a > 0) F.set(t > 40 ? 2 : 1, x, lerp(-1.7, [.02, -.1, .3, .16, .24, .5][i], k), z, 1.02 + noise(i) * .16, face(X + d * .2 - x, 1.2 - z) + (i % 2 ? .12 : -.12) * d, (1 - k) * .3, .92 + noise(i + 9) * .1, 1 + .16 * sin(cl(a / 8) * PI)); }
   /* the charge. Those in her lane go round her; the last of them has run out from under him when he comes down */
-  const sp = .245, N = 18, gap = .53; if (t >= 44 && t < L + 14) for (let i = 0; i < N; i++) { const late = i * gap + noise(i + 3) * .3, raw = (t - H + 1) * sp - late, j = Math.max(0, Math.floor((raw + 4.8) / (N * gap))), rel = raw - j * N * gap; if (rel < -4.8 || rel > 5.2 || H + (1.2 + late + j * N * gap) / sp > L - 5) continue; const lane = ((i * .618) % 1 - .5) * 2.4, x = X + d * rel, by = Math.exp(-(((x - f.vx) / .8) ** 2)), z = lane + (lane < 0 ? -1 : 1) * by * Math.max(0, .75 - Math.abs(lane)), step = Math.floor(t / 3) + i, up = Math.abs(sin((t + i * 5) * .33)); F.set(i % 3 === 0 || step % 5 === 0 ? 2 : step % 2, x, up * .17, z, .7 + noise(i + 20) * .3, d > 0 ? (noise(i) - .5) * .3 : PI + (noise(i) - .5) * .3, -.05 - up * .08, .9 + noise(i + 40) * .12, 1 + (up - .5) * .16); if (t % 6 < 3 && i % 5 === 0) S.at('d' + i + '-' + t, () => v.heap.sawdust(x, 2, .7)); }
+  const sp = .245, N = 18, gap = .53; if (t >= 44 && t < L + 14) for (let i = 0; i < N; i++) { const late = i * gap + noise(i + 3) * .3, raw = (t - H + 1) * sp - late, j = Math.max(0, Math.floor((raw + 4.8) / (N * gap))), rel = raw - j * N * gap; if (rel < -4.8 || rel > 5.2 || H + (1.2 + late + j * N * gap) / sp > L - 5) continue; const lane = ((i * .618) % 1 - .5) * 2.4, x = X + d * rel, by = Math.exp(-(((x - f.vx) / .8) ** 2)), z = lane + (lane < 0 ? -1 : 1) * by * Math.max(0, .75 - Math.abs(lane)), step = Math.floor(t / 4) + i, up = Math.abs(sin((t + i * 5) * .33)); F.set(i % 3 === 0 || step % 5 === 0 ? 2 : step % 2, x, up * .17, z, .7 + noise(i + 20) * .3, d > 0 ? (noise(i) - .5) * .3 : PI + (noise(i) - .5) * .3, -.05 - up * .08, .9 + noise(i + 40) * .12, 1 + (up - .5) * .16); if (tk % 6 === 0 && i % 5 === 0) S.at('d' + i + '-' + tk, () => v.heap.sawdust(x, 2, .7)); }
   /* he is carried off on their backs, feet first, and put down flat */
   const cx = cl(X + d * 1.6, -3.9, 3.9), c = cl((t - H) / (L - H)); if (t >= H && t < L) { const up = Math.min(1, (t - H + 1) / 5), top = inn((t - L + 6) / 6); o.vx = lerp(X, cx, c) + d * .6 * up * (1 - top); foe.fly = .86 * up + sin(t * .6) * .08 + sin(cl((t - 98) / 26) * PI) * .7 * (t > 98); foe.tip2 = 1.42 * up * (1 - top * .9) + sin(t * .7) * .1 + (t > 98 ? sin(cl((t - 98) / 26) * PI) * .3 : 0); } else if (t >= L) { o.vx = cx; foe.flat = 1; }
   if (t >= m.len - 8) { o.vx = X; f.vx = Y; }
@@ -43,4 +44,4 @@ function dracula(v, S, { t, H, d, X, Y, m, f, o, me, foe }) { if (!props()) retu
 /* what each of them needs, one of each, for the warm up in view.js */
 goose.taste = () => { const F = flock(1); F.start(); for (const k of [0, 1, 2]) F.set(k, 0, 0, 0, 1); F.done(); return F.g; };
 dracula.taste = () => { const g = new Group(); g.add(...['box', 'lid', 'cap', 'zed'].map(piece)); return g; };
-export const THIRDS = { goose, dracula, bigfoot };
+export const THIRDS = { goose, dracula, bigfoot, medusa, rasputin, horseman };

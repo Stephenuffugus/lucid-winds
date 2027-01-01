@@ -87,7 +87,7 @@ export const POSES = {
 /* The live fighter in, the pose name and spring settings out. The one place rules time becomes body time. */
 /* Where a joke needs its poses in a set order, the fighter says so here: t is the show's own tick */
 const BEATS = { dracula: {
-  s1: (t, m) => t < m.su - 1 ? { key: t % 12 < 6 ? 's1w' : 's1w2', k: 620, z: .7 } : t < m.su + 9 ? { key: 's1s', k: 1700, z: .5 } : t < m.su + 24 ? { key: 's1b', k: 260, z: .6 } : null,
+  s1: (t, m) => t < m.su - 1 ? { key: t % 12 < 6 ? 's1w' : 's1w2', k: 620, z: .7 } : t < m.su + 9 ? { key: 's1s', k: 1500, z: .72 } : t < m.su + 24 ? { key: 's1b', k: 260, z: .6 } : null,
   s2: t => t < 14 ? { key: 's2w', k: 260, z: .7 } : t < 57 ? { key: 's2s', k: 300, z: .7 } : t < 73 ? { key: 's2b', k: 420, z: .6 } : t < 77 ? { key: 'hit', k: 1200, z: .5 } : t < 90 ? { key: 's2s', k: 260, z: .6 } : null,
   s3: t => t < 22 ? { key: 's3w', k: 110, z: .8 } : t < 34 ? { key: 's3l', k: 200, z: .7 } : t < 58 ? { key: 's3s', k: 900, z: 1 } : t < 69 ? { key: 's3r', k: 210, z: .8 } : t < 77 ? { key: 'bitew', k: 700, z: .55 } : t < 80 ? { key: 'bites', k: 900, z: .6 } : t < 140 ? { key: 's3s', k: 300, z: .9 } : { key: 's3b', k: 420, z: .5 } } };
 /* How a blow is carried, all in one table. lead is how many ticks before it can land the body starts to go, k and z are the spring (stiffness, below 1 it swings past and comes back).
@@ -108,8 +108,8 @@ export function animOf(w, f) {
     if (m.cost) { const h = m.hits, a = m.su + h[0], n = h.filter(x => t >= m.su + x - 3).length; if (!n) return f.id === 'tofu' && f.mk === 's1' && t > 9 ? { key: 's1air', k: 190, z: .7 } : { key: mk + 'w', k: 200, z: .75 };
       if (t > m.su + h[h.length - 1] + 11) return { key: 'idle', k: 130, z: .55 }; return { key: h.length > 1 && n % 2 === 0 ? mk + 'b' : mk + 's', k: 760, z: .5 }; }
     if (f.done === 9) return { key: part(f, 'hit', CARRY.thrown.share), k: CARRY.thrown.k, z: CARRY.thrown.z };   // it met a clean block: the blow is thrown back, and he is open for as long as it looks
-    if (mk[0] === 'R' || mk === 'D') mk = m.pose || 'E';
-    const C = CARRY, su = m.su, end = su + m.ac + (m.knock ? C.holdBig : C.hold), lead = Math.min(su - 1, Math.max(C.lead[f.mk[0]] || 3, (m.early || 0) + 3) /* the arm is out by the first tick that counts */); if (t < su - lead) return { key: (mk === 'H' ? 'charge' : mk + 'w'), k: C.wind.k, z: C.wind.z };
+    if (mk[0] === 'R' || mk === 'D') mk = m.pose || 'E'; if (mk[0] === 'F') mk = POSES[f.def.rig][m.pose + 's'] ? m.pose : 'E';
+    const C = CARRY, su = m.su, end = su + m.ac + (m.knock ? C.holdBig : C.hold), lead = Math.min(su - 1, Math.max(C.lead[m.fin ? 'E' : f.mk[0]] || 3, (m.early || 0) + 3) /* the arm is out by the first tick that counts */); if (t < su - lead) return { key: (mk === 'H' ? 'charge' : mk + 'w'), k: C.wind.k, z: C.wind.z };
     if (t < end) { const q = m.knock || f.mk[0] === 'R' ? C.big : C.blow; return { key: mk + 's', k: q.k, z: q.z }; }
     if (t < end + m.rc * .4) return { key: part(f, mk + 's', C.through.share), k: C.through.k, z: C.through.z }; return { key: 'idle', k: C.home.k, z: C.home.z };
   }

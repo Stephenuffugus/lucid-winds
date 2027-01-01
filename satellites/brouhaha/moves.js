@@ -120,7 +120,7 @@ export function makeMoves(g) {
     const title = t => h('h3', { textContent: t }), word = t => h('span', { className: 'w', textContent: t }), name = t => h('b', { textContent: t });
     sheet.replaceChildren(h('header', {}, tab(0), tab(1), x),
       title('Hands'), h('div', { className: 'g4' + ({ 7: ' odd', 9: ' odd nine' }[l.basics.length] || '') }, ...l.basics.map(it => press(h('button', { className: 'mv' }, ph(f, it.poses[0], sg(it.sign || it.k, it.side)), name(it.name), word(it.word)), it))),
-      title('In a row'), row(f, l.combo), row(f, l.taps),
+      title('In a row'), row(f, l.combo), row(f, l.classic), row(f, l.taps),
       title('Specials'), h('div', { className: 'g3' }, ...l.specials.map(it => press(h('button', { className: 'mv sp' }, ph(f, it.poses[0], h('span', { className: 'nb n' + it.n }, h('em', { textContent: it.n }))), name(it.name), word(it.word), chips(it.fx, it.words)), it))),
       ...(l.earned.length ? [title('Earned moves'), ...l.earned.map(it => row(f, it))] : []),
       title(d.rule), h('p', { textContent: d.ruleLine }), title('Tough and tender'),

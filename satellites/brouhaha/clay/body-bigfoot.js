@@ -1,10 +1,16 @@
 import { GAIT, Upright, vec as V, bend, cl } from '../rigs.js';
-import { Clay } from './bodies.js'; import { loadTree } from './third-bigfoot.js';
+import { Clay } from './bodies.js'; import { clayMat, ready } from './skin.js'; import { Blur } from './blur.js'; import { loadTree } from './third-bigfoot.js';
 const mix = (a, b, t) => a + (b - a) * t, R = Math.random, hurtful = key => /hit|snap|reel|fell|stun|air|splat|down/.test(key), SIZE = 1.16, LEGS = { leg: .46, hip: .06 };
 /* Bigfoot. Slow and heavy: his fur arrives after he does, his chest swells when he breathes, and he looks at you as if you woke him */
 export class Bigfoot extends Clay {
   constructor(s, f) { super(s, f, 'bigfoot'); loadTree(); this.act = null; /* what a film asks of him for one picture, in place of the pose */ this.gait = GAIT.squatch; this.size = SIZE; this.crown = .62; this.dart = { t: 1, yaw: 0, up: 0 }; this.pose3 = { H0: [0, 0, 0], C: [0, 0, 0], H: [0, 0, 0], brow: [0, 0], crown: [0, 0], beard: [0, 0, 0], pad: [0, 0], ruff: 0, arms: [{}, {}], legs: [{}, {}], big: 1, mouth: 0 }; this.P = this.pose3;
-    this.spots = { high: [[.36, 1.72, .1], [.33, 1.86, .06], [.34, 1.66, .14]], mid: [[.34, 1.34, .1], [.3, 1.42, .18], [.36, 1.22, .12]], low: [[.38, 1.04, .1], [.34, .94, .18]] }; }
+    this.spots = { high: [[.36, 1.72, .1], [.33, 1.86, .06], [.34, 1.66, .14]], mid: [[.34, 1.34, .1], [.3, 1.42, .18], [.36, 1.22, .12]], low: [[.38, 1.04, .1], [.34, .94, .18]] };
+    this.blur = new Blur(this.skin, () => clayMat(ready.bigfoot)); this.film = 0; /* how far out of focus a film wants him for this picture */ }
+  /* seen on every drawn picture, held or not */
+  glow(dt) { super.glow(dt); this.blur.work(dt, this.f.blur || 0, this.film); this.film = 0; }
+  dispose() { this.blur.free(); super.dispose(); }
+  /* nothing stops a fist in a man who is not quite there: it goes on through the middle of him */
+  marks() { const M = super.marks(); return this.f.blur > 0 || this.blur.part < .5 ? M.map(m => [m[0] - this.f.dir * .6, m[1], m[2]]) : M; }
   rounds() { const { H, C, H0 } = this.P; return [[H[0], H[1], .28], [C[0], C[1] - .06, .36], [(C[0] + H0[0]) / 2 + .02, (C[1] + H0[1]) / 2, .38], [H0[0], H0[1] - .02, .34]]; }
   chest(q) { return [q.hx + Math.sin(q.lean) * .5, q.hy + Math.cos(q.lean) * .5]; }
   pose(p, dt) { const A = this.act; this.act = null; if (A) p = { ...p, ...A }; const key = A ? A.as : this.held, calm = key === 'idle', D = this.dart, w = calm ? 1 : 0, late = (n, to, k, z) => this.late(n, to, dt, k, z);

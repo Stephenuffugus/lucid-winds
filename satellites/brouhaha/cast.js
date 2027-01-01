@@ -34,7 +34,7 @@ export const CAST = {
     moves: {
       M: { reach: 1.05 },
       s1: { cost: 1, name: 'Do Not Get Up', su: 30, hits: [0], rc: 26, reach: 1.7, step: 3.4, dmg: 3.5, push: .5, stop: 11, hs: 36, fx: [{ k: 'bleed', t: 360 }] },
-      s2: { cost: 2, name: 'One Is Late', su: 20, hits: [0, 6, 12, 18, 24, 46], rc: 24, reach: 4, dmg: 1.35, push: .12, stop: 3, hs: 30, knock: 1, fx: [{ k: 'bleed', t: 300, p: .3 }] },
+      s2: { cost: 2, name: 'One Is Late', thrown: 1, su: 20, hits: [0, 6, 12, 18, 24, 46], rc: 24, reach: 4, dmg: 1.35, push: .12, stop: 3, hs: 30, knock: 1, fx: [{ k: 'bleed', t: 300, p: .3 }] },
       s3: { cost: 3, name: 'An Early Night', len: 186, hits: [84, 142], dmg: 6.4, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480 }], hit: (w, a, d, last) => { if (last) a.mem.youth = 1; } } } },
 
   pigeons: { name: 'The Pigeons', kind: 'Brain', rig: 'flock', hp: 695, atk: 12.17, armor: 0, wide: .8, spd: 1.06, dash: 1.1, color: '#7c8fa6',
@@ -67,9 +67,9 @@ export const CAST = {
       { k: 'd', name: 'Collector', cost: 3, line: 'Anyone who freezes also cracks twice.' }],
     moves: {
       M: { reach: 1.1 },
-      s1: { cost: 1, name: 'Side Eye', su: 18, hits: [0], rc: 24, reach: 3.6, dmg: 3.4, push: .2, stop: 9, hs: 34, hit: (w, a, d) => petrify(w, a, d, a.own.b ? 2 : 1) },
-      s2: { cost: 2, name: 'Bad Hair Day', su: 18, hits: [0, 6, 12, 18, 24, 34], rc: 22, reach: 2.6, step: 1.2, dmg: 1.2, push: .08, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .5 }] },
-      s3: { cost: 3, name: 'Garden Statue', len: 172, hits: [70, 128], dmg: 6.4, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }] } } },
+      s1: { cost: 1, name: 'Side Eye', thrown: 1, su: 18, hits: [0], rc: 24, reach: 3.6, dmg: 3.4, push: .2, stop: 9, hs: 34, hit: (w, a, d) => petrify(w, a, d, a.own.b ? 2 : 1) },
+      s2: { cost: 2, name: 'Bad Hair Day', thrown: 1, su: 18, hits: [0, 6, 12, 18, 24, 34], rc: 22, reach: 2.6, step: 1.2, dmg: 1.2, push: .08, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .5 }] },
+      s3: { cost: 3, name: 'Garden Statue', len: 166, hits: [70, 128], dmg: 6.4, knock: 1, stop: 0, fx: [{ k: 'crack', t: 480, n: 2 }] } } },
 
   grandma: { name: 'Grandma', kind: 'Brain', rig: 'granny', hp: 1245, atk: 17.9, armor: 10, wide: .8, spd: .95, dash: .95, color: '#c96f9b',
     rule: 'Guilt', ruleLine: 'Hitting her fills the guilt meter. When it is full she takes a whole bar of your power and you feel Weak about it.',
@@ -88,11 +88,11 @@ export const CAST = {
       s2: { cost: 2, name: 'Knitting', su: 22, hits: [0, 10, 20, 34], rc: 22, reach: 3.4, dmg: 1.7, push: -.25, stop: 5, hs: 32, fx: [{ k: 'powerlock', t: 300 }], hit: (w, a, d, last) => { if (last) stun(w, d, 70); } },
       s3: { cost: 3, name: 'Sunday Dinner', len: 176, hits: [74, 92, 134], dmg: 4.5, knock: 1, stop: 0, fx: [{ k: 'weak', t: 480, n: 2 }], hit: (w, a) => heal(w, a, a.max * .025) } } },
 
-  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 970, atk: 16.39, armor: 20, wide: .8, spd: .98, color: '#e0782a',
+  horseman: { name: 'Headless Horseman', kind: 'Spook', rig: 'rider', hp: 940, atk: 15.7, armor: 20, wide: .8, spd: .98, color: '#e0782a',
     rule: 'Loses his head', ruleLine: 'His ender throws it. On the floor it bites your ankles, he hits harder, and he cannot see what is coming. Fight away from it.',
     on: {
       start: (w, f) => { f.mem.head = null; f.mem.bite = 0; },
-      ender: (w, f, o) => { if (!f.mem.head) { f.mem.head = { x: Math.max(-4.3, Math.min(4.3, o.x + f.dir * .7)), t: 0 }; f.mem.bite = 60; emit(w, 'behead', f); } },
+      ender: (w, f, o) => { if (!f.mem.head && !(f.mv && f.mv.fin === 'B')) { /* the head he hands over comes back when he whistles */ f.mem.head = { x: Math.max(-4.3, Math.min(4.3, o.x + f.dir * .7)), t: 0 }; f.mem.bite = 60; emit(w, 'behead', f); } },
       tick: (w, f) => { const h = f.mem.head, o = foe(w, f); f.outm = h ? 1.15 : 1; f.inm = h && !f.own.a ? 1.12 : 1; if (!h || w.over) return; h.t++;
         if (--f.mem.bite <= 0 && Math.abs(o.x - h.x) < 1 && o.st !== 'down' && o.st !== 'up' && o.y < .5) { f.mem.bite = f.own.d ? 48 : 80; nip(w, f, o, .42); }
         if (h.t > 90 && Math.abs(f.x - h.x) < .8 && (f.st === 'idle' || f.st === 'dash' || f.st === 'back')) { f.mem.head = null; addFx(w, f, 'brew', 360); emit(w, 'rehead', f); } } },
@@ -104,11 +104,11 @@ export const CAST = {
       { k: 'd', name: 'Gnasher', cost: 3, line: 'The loose head bites almost twice as often.' }],
     moves: {
       L: { reach: .95 },
-      s1: { cost: 1, name: 'Pumpkin Toss', su: 20, hits: [0], rc: 24, reach: 4.6, dmg: 3.9, push: 1, stop: 11, hs: 34, knock: 1, fx: [{ k: 'burn', t: 300 }] },
-      s2: { cost: 2, name: 'Hoofbeats', su: 24, hits: [0, 8, 16, 28], rc: 22, reach: 5, dmg: 1.8, push: .5, stop: 5, hs: 28, knock: 1, fx: [{ k: 'crack', t: 300, p: .6 }] },
-      s3: { cost: 3, name: 'Midnight Ride', len: 168, hits: [76, 122], dmg: 7, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
+      s1: { cost: 1, name: 'Pumpkin Toss', thrown: 1, su: 20, hits: [0], rc: 24, reach: 4.6, dmg: 3.9, push: 1, stop: 11, hs: 34, knock: 1, fx: [{ k: 'burn', t: 300 }] },
+      s2: { cost: 2, name: 'Hoofbeats', thrown: 1, su: 24, hits: [0, 8, 16, 28], rc: 22, reach: 5, dmg: 1.8, push: .5, stop: 5, hs: 28, knock: 1, fx: [{ k: 'crack', t: 300, p: .6 }] },
+      s3: { cost: 3, name: 'Midnight Ride', len: 166, hits: [76, 122], dmg: 7, knock: 1, stop: 0, fx: [{ k: 'healblock', t: 480 }] } } },
 
-  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1180, atk: 17.3, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
+  bigfoot: { name: 'Bigfoot', kind: 'Beast', rig: 'squatch', hp: 1130, atk: 16.3, armor: 25, wide: 1, spd: .9, dash: .95, color: '#8a5a34',
     rule: 'Out of focus', ruleLine: 'Every hop back leaves him blurry. The next hit goes straight through him, and nobody can counter what they cannot see. Heavies are always in focus.',
     on: {
       dodge: (w, f, a, m) => { if (!(f.blur > 0) || m.breaks || (a.done && m.cost)) return false; f.blur = f.own.d ? Math.min(f.blur, 70) : 0; if (f.own.d && !f.mem.twice) f.mem.twice = 1; else { f.mem.twice = 0; f.blur = 0; } return true; },
@@ -121,7 +121,7 @@ export const CAST = {
       { k: 'd', name: 'Never Proven', cost: 3, line: 'Blurry lasts through two hits.' }],
     moves: {
       L: { reach: 1, dmg: .9 }, H: { reach: 1.45 },
-      s1: { cost: 1, name: 'Rock Throw', su: 24, hits: [0], rc: 26, reach: 5, dmg: 4.1, push: 1.2, stop: 13, hs: 36, knock: 1 },
+      s1: { cost: 1, name: 'Rock Throw', thrown: 1, su: 24, hits: [0], rc: 26, reach: 5, dmg: 4.1, push: 1.2, stop: 13, hs: 36, knock: 1 },
       s2: { cost: 2, name: 'Right Through Camp', su: 18, hits: [0, 9, 18, 28], rc: 22, reach: 1.7, step: 2.8, drive: .1, dmg: 1.9, push: 1.1, stop: 5, hs: 28, knock: 1 },
       s3: { cost: 3, name: 'Tree Hugger', len: 166, hits: [96], dmg: 14, knock: 1, stop: 0, push: 5, fx: [{ k: 'crack', t: 480, n: 2 }] } } },
 

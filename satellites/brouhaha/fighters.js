@@ -28,7 +28,7 @@ export const SLIP = { win: 7, open: 18, wear: .6, fresh: 480, stop: 5,
   dracula: { name: 'Empty Cape', line: 'His cape drops flat with nobody in it, and he stands up out of it behind them.', pose: 'slflare', at: 19, len: 34 } };
 
 export const FIGHTERS = Object.assign({
-  rasputin: { name: 'Rasputin', kind: 'Brain', rig: 'puppet', hp: 805, atk: 13.66, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
+  rasputin: { name: 'Rasputin', kind: 'Brain', rig: 'puppet', hp: 850, atk: 15, armor: 30, wide: .8, spd: .96, color: '#7d4bd1',
     rule: 'Not dead yet', ruleLine: 'Drop him and he gets back up, angrier, twice. Heal block or a third special keeps him down.',
     on: {
       start: (w, f) => { f.mem.lives = 2; f.mem.rose = 0; },
@@ -42,11 +42,11 @@ export const FIGHTERS = Object.assign({
       { k: 'c', name: 'Look At Me', cost: 2, line: 'Not Today holds them for longer.' },
       { k: 'd', name: 'Last Rites', cost: 3, line: 'Getting back up throws them off and fills him with power.' }],
     moves: {
-      s1: { cost: 1, name: 'The Stare', su: 20, hits: [0], rc: 26, reach: 3.4, dmg: 3.6, push: .1, stop: 8, hs: 30,
+      s1: { cost: 1, name: 'The Stare', thrown: 1, su: 20, hits: [0], rc: 26, reach: 3.4, dmg: 3.6, push: .1, stop: 8, hs: 30,
         hit: (w, a, d) => { addFx(w, d, 'weak', 420, a); stun(w, d, 62); } },
-      s2: { cost: 2, name: 'Bad Wine', su: 24, hits: [0, 12], rc: 26, reach: 3.8, dmg: 3.6, push: .5, stop: 8, knock: 1, hs: 30,
+      s2: { cost: 2, name: 'Bad Wine', thrown: 1, su: 24, hits: [0, 12], rc: 26, reach: 3.8, dmg: 3.6, push: .5, stop: 8, knock: 1, hs: 30,
         fx: [{ k: 'burn', t: 300 }], start: (w, f) => addFx(w, f, 'regen', 300) },
-      s3: { cost: 3, name: 'Back From The River', len: 150, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
+      s3: { cost: 3, name: 'Back From The River', len: 158, hits: [72, 86, 118], dmg: 4.9, knock: 1, stop: 0,
         fx: [{ k: 'healblock', t: 480 }], hit: (w, a) => heal(w, a, a.max * .03) } } },
 
   goose: { name: 'Goose', kind: 'Beast', rig: 'bird', hp: 1060, atk: 17.26, armor: 0, wide: .8, spd: 1.1, dash: 1.15, color: '#e8552d',
@@ -64,7 +64,7 @@ export const FIGHTERS = Object.assign({
       { k: 'd', name: 'Hoarder', cost: 3, line: 'Everything she steals puts her in a Fury.' }],
     moves: {
       L: { reach: 1.05, dmg: .76 }, M: { reach: 1.15 },
-      s1: { cost: 1, name: 'HONK', su: 15, hits: [0], rc: 22, reach: 3.2, dmg: 3.4, push: 1.4, stop: 10, hs: 34, knock: 1,
+      s1: { cost: 1, name: 'HONK', thrown: 1, su: 15, hits: [0], rc: 22, reach: 3.2, dmg: 3.4, push: 1.4, stop: 10, hs: 34, knock: 1,
         hit: (w, a, d) => { power(w, d, -45); addFx(w, d, 'powerlock', 360, a); } },
       s2: { cost: 2, name: 'Wing Business', su: 18, hits: [0, 7, 14, 21, 28, 38], rc: 22, reach: 1.6, step: 1.9, dmg: 1.22, push: .06, stop: 3, hs: 26, knock: 1, fx: [{ k: 'bleed', t: 330, p: .6 }] },
       s3: { cost: 3, name: 'The Whole Gaggle', len: 160, hits: [58, 66, 74, 82, 90, 98, 124], dmg: 1.95, knock: 1, stop: 0, fx: [{ k: 'bleed', t: 420, p: .5 }] } } },

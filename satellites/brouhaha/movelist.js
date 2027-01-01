@@ -1,6 +1,7 @@
 /* The move list, without a page: what a fighter can do, read from the same data the rules read, and a small ring that shows any of it.
    Nothing about a fighter is written down here a second time. moves.js draws it. */
 import { makeWorld, step, FX } from './sim.js';
+import { awake, nameOf, lineOf, moreOf } from './finishes.js';
 import { FIGHTERS, SLIP, SLIPS } from './fighters.js';
 
 /* Moves a rank will open, for later. Empty means the row is not on the page at all.
@@ -11,10 +12,10 @@ export const EARNED = [];
 const L = f => 'L' + ((f - 1) % 4 + 1) + 's';
 const BASICS = [
   { k: 'L', name: 'Quick hit', word: 'tap', side: 'r', pose: 'L1s', line: 'Quick. Keep tapping to keep hitting.', seq: 'L' },
-  { k: 'U', name: d => d.moves.U.name, word: 'flick up', side: 'r', pose: 'Us', line: 'The up hit. Mix it in with taps for a combo.', seq: 'U' },
+  { k: 'U', name: d => d.moves.U.name, word: 'flick up', side: '', pose: 'Us', line: 'A hit of its own, no tap needed. Mix it in with taps for a combo.', seq: 'U' },
   { k: 'M', name: 'Dash in', word: 'swipe at them', side: '', pose: 'Ms', line: 'From far away, with a hit at the end.', seq: 'M', x: 1.75 },
-  { k: 'H', name: 'Heavy', word: 'hold', side: 'r', pose: 'Hs', line: 'Slow. Breaks a block.', seq: 'H', foe: 'guard' },
-  { k: 'S', name: 'Shove', word: 'hit, then hold', side: 'r', pose: 'shoves', line: 'Off their feet, right after a hit lands.', seq: 'LS' },
+  { k: 'H', name: 'Heavy', word: 'hold', side: 'r', pose: 'Hs', line: 'Slow. Breaks a block, so use it on anyone who hides.', seq: 'H', foe: 'guard' },
+  { k: 'S', name: 'Shove', word: 'hit, then hold', side: 'r', pose: 'shoves', line: 'Any time they still reel from your hit: off their feet.', seq: 'LS' },
   { k: 'G', name: 'Block', word: 'hold', side: 'l', pose: 'block', line: 'Hold it and most of the hurt stays out.', act: 'guard', foe: 'swing' },
   { k: 'C', name: d => d.counter.name, word: 'block just before a hit', side: 'l', pose: 'cs', line: d => d.counter.line, act: 'counter', foe: 'once', need: 'counter' },
   { k: 'B', name: 'Hop back', word: 'swipe away', side: '', pose: 'back', line: 'Out of reach. Time it and the hit goes past.', act: 'hop', foe: 'once' },
@@ -43,16 +44,19 @@ export function listOf(f) {
   const d = f.def, q = d.routes[0], fxOf = m => (m.fx || []).map(e => e.k), told = effects(f.id);
   const basics = BASICS.filter(b => (!b.need || f.skills[b.need]) && (!b.only || SLIPS.includes(f.id))).map(b => Object.assign({}, b, { name: said(b.name, d, f.id), line: said(b.line, d, f.id), poses: [said(b.pose, d, f.id)], fx: b.k === 'U' ? fxOf(d.moves.U) : [] }));
   const combo = { k: 'R', name: q.name, line: q.line, seq: q.seq, poses: posesOf(d, q.seq, q.pose + 's'), fx: told.route };
-  const n = d.chain, taps = { k: 'E', name: 'Ender', line: 'Hit ' + n + ' in a row lands them on their back.', seq: 'L'.repeat(n), poses: posesOf(d, 'L'.repeat(n), 'Es'), fx: [] };
+  const n = d.chain, taps = { k: 'E', name: 'Ender', line: n + ' taps in a row put them on their back. Tap as fast as you like.', seq: 'L'.repeat(n), poses: posesOf(d, 'L'.repeat(n), 'Es'), fx: [] };
+  const cs = 'M' + 'L'.repeat(n - 2) + 'M', classic = { k: 'K', name: 'Bread And Butter', line: 'Swipe in, ' + (n - 2 > 1 ? n - 2 + ' taps' : 'one tap') + ', swipe again. Works for everybody.', seq: cs, poses: posesOf(d, cs, 'Es'), fx: [], x: 1.75 };
   const specials = [1, 2, 3].map(n => { const m = d.moves['s' + n], r = told[n], w = words(r); return { k: 's' + n, n, name: m.name, word: ['One bar', 'Two bars', 'Three bars'][n - 1], fx: r.fx, words: w, line: (w.length ? w : r.fx.map(k => FX[k].name)).join('. '), seq: String(n), poses: ['s' + n], x: n < 3 && m.reach > 3 ? 1.35 : .75 }; });
   const earned = EARNED.filter(e => !e.who || e.who === f.id).map((e, i) => ({ k: 'X' + i, name: e.name, line: e.line || '', seq: e.seq, poses: posesOf(d, e.seq, e.pose && e.pose + 's'), fx: e.fx || [], locked: !!e.locked, rank: e.rank || '' }));
-  return { basics, combo, taps, specials, earned, immune: d.immune, fears: d.fears, why: d.why, rule: d.rule, ruleLine: d.ruleLine };
+  /* the other endings this fighter has woken: each is shown at the end of a plain combo, the way it is thrown */
+  [['D', 'D'], ['M', 'M'], ['B', 'B']].forEach(([k, s]) => { if (!awake(f, k)) return; const seq = 'L'.repeat(n - 1) + s; earned.push({ k: 'F' + k, name: nameOf(f.id, k), line: lineOf(f.id, k) + (k === 'D' && f.books.finish.D > 1 ? ' ' + moreOf(f.id) : ''), seq, poses: posesOf(d, seq, 'F' + k + 's'), fx: [], locked: false, rank: '' }); });
+  return { basics, combo, classic, taps, specials, earned, immune: d.immune, fears: d.fears, why: d.why, rule: d.rule, ruleLine: d.ruleLine };
 }
 
 /* A ring of its own. It never touches the fight: two new fighters, one move, over and over */
 const PRESS = { L: 'light', U: 'up', D: 'down', M: 'medium', H: 'heavy', S: 'heavy', B: 'back', 1: 's1', 2: 's2', 3: 's3' };
 export function makeDemo(f, foeId) {
-  const fresh = (it) => { const w = makeWorld({ id: f.id, gear: f.gear.map(g => g.id), skills: f.skills, own: f.own }, { id: foeId }, 9), x = it && it.x || .75; w.intro = 0; w.t = 20; w.f[0].x = -x; w.f[1].x = x; w.f[0].pw = 300; return w; };
+  const fresh = (it) => { const w = makeWorld({ id: f.id, gear: f.gear.map(g => g.id), skills: f.skills, own: f.own }, { id: foeId }, 9), x = it && it.x || .75; w.intro = 0; w.t = 20; if (f.books) w.f[0].books = f.books; w.f[0].x = -x; w.f[1].x = x; w.f[0].pw = 300; return w; };
   const w = fresh(), D = { w, it: null, T: 0, n: 0, runs: 0, rest: 0, on: 0 };
   /* the bodies on the stage hold on to these two fighters, so a new go writes over them and keeps the objects */
   const over = (a, b) => { for (const k in a) if (!(k in b)) delete a[k]; return Object.assign(a, b); };

@@ -15,7 +15,7 @@ export class Medusa extends Clay {
   stand(p) { return G().stand.call(this, p); }
   /* her up is thrown with the brow, and her tail reaches further than a foot */
   weapon(q, key) { return key === 'Us' || key === 's2s' ? G().weapon.call(this, q, key) : super.weapon(q, key); }
-  pose(p, dt) { const P = this.form, key = this.held, D = this.dart, w = key === 'idle' ? 1 : 0;
+  pose(p, dt) { const A = this.act; this.act = null; /* what a film asks of her for one picture */ if (A) p = { ...p, ...A }; const P = this.form, key = A ? A.as : this.held, D = this.dart, w = key === 'idle' ? 1 : 0;
     /* she sways without stopping, and her head stays level over it and looks from one thing to the next */
     D.t -= dt; if (D.t < 0) { D.t = .7 + R() * 1.6; const q = R(); D.yaw = q < .4 ? 0 : (R() - .5) * .6; D.up = (R() - .55) * .24; } const breath = Math.sin(this.t * 2) * w, sway = Math.sin(this.t * 1.3) * w, dy = this.late('dy', D.yaw * w, dt, 260, .75), du = this.late('du', D.up * w, dt, 260, .75);
     this.dt = dt; const T = this.stand(p), H0 = P.H0, lean = p.lean + sway * .035; H0[0] = p.hx + T.lag + sway * .015; H0[1] = p.hy - T.drop + breath * .006; H0[2] = sway * .02;

@@ -7,6 +7,7 @@
    Fighters and gear are DATA with hooks: see fighters.js and gear.js. */
 import { FIGHTERS, SLIPS, SLIP } from './fighters.js';
 import { GEAR } from './gear.js';
+import { PRESS_OF, awake, finishMove, begin, fin } from './finishes.js';
 
 export const BAR = 100, MAXP = 300, HALF = 8, APART = 8, CHAIN = 5;
 export const T = { winded: 36, shove: 1.4, parry: 8, parryCd: 22, parryStun: 78, evade: 13, back: 19, backDist: 1.85,
@@ -202,20 +203,21 @@ function land(w, a, d, m, last) {               // a's move m touches d
     if (m.fx) for (const e of m.fx) if (w.rand() < (e.p || 1) || (last && !a.took)) { a.took = 1; addFx(w, e.self ? a : d, e.k, e.t, a, e.n || 1); }   // a chance that has not come up by the last blow comes up then: the list promises it
     if (m.hit) m.hit(w, a, d, last);
     if (m.selfPush && last) shove(a, m.selfPush); if (m.swap && last) swap(w, a, d);
-    if (a.mk === 'E' || (m.knock && a.mk[0] === 'R')) hook(w, a, 'ender'); else if (a.mk === 'M') hook(w, a, 'medium'); else if ('LU'.includes(a.mk)) hook(w, a, 'light');
+    if (a.mk === 'E' || m.fin || (m.knock && a.mk[0] === 'R')) hook(w, a, 'ender'); else if (a.mk === 'M') hook(w, a, 'medium'); else if ('LU'.includes(a.mk)) hook(w, a, 'light');
   }
   if (tied && w.link) { if (last) untie(w); else if (d.st !== 'ko') set(d, 'hit', 999); }
   hurt(w, d, v, third && !tied ? 'third' : 'hit');
+  if (m.fin && !blocked && (d.st === 'down' || d.st === 'ko')) begin(w, a, d, m.fin);
   return blocked ? 'blocked' : 'hit';
 }
 
-export function moveOf(f, k) { const m = baseMove(f, k); let r = m; for (const p of f.def.own || []) if (f.own[p.k] && p.mod && p.mod[k]) r = Object.assign({}, r, p.mod[k]); return r; }
-function baseMove(f, k) { if (k === 'D') return Object.assign({}, BASE.E, f.def.ender); if (k[0] === 'R') return Object.assign({}, BASE.R, f.def.routes[+k[1]]); return f.def.moves && f.def.moves[k] ? Object.assign({}, BASE[k], f.def.moves[k]) : BASE[k]; }
+export function moveOf(f, k) { if (k[0] === 'F') return finishMove(f.id, k[1], moveOf(f, 'E')); const m = baseMove(f, k); let r = m; for (const p of f.def.own || []) if (f.own[p.k] && p.mod && p.mod[k]) r = Object.assign({}, r, p.mod[k]); return r; }
+function baseMove(f, k) { if (k[0] === 'R') return Object.assign({}, BASE.R, f.def.routes[+k[1]]); return f.def.moves && f.def.moves[k] ? Object.assign({}, BASE[k], f.def.moves[k]) : BASE[k]; }
 function attack(w, f, k) {
   const m = moveOf(f, k); set(f, 'atk'); f.seq++; f.mk = k; f.done = 0; f.canc = 0; f.clean = f.wasted = f.took = 0; const sure = m.cost && linkOpen(w, f);
-  const early = m.cost ? 0 : (f.def.early || {})[k === 'L' ? k + ((f.chain - 1) % 4 + 1) : k] || 0;   // some blows meet the body on the way up, before the arm is out: they count that many ticks before su, and take exactly as long as before
+  const early = m.cost ? 0 : (f.def.early || {})[k === 'L' ? k + ((f.chain - 1) % 4 + 1) : m.fin ? 'E' : k] || 0;   // some blows meet the body on the way up, before the arm is out: they count that many ticks before su, and take exactly as long as before
   f.mv = m.cost ? m : Object.assign({}, m, { su: fr(f, m.su) + early, rc: fr(f, m.rc) - early, early });
-  if (m.cost) { power(w, f, -m.cost * BAR); spill(w, f, 'spent'); f.chain = 0; if (m.start) m.start(w, f, foe(w, f)); }
+  if (m.cost) { const o = foe(w, f); if (o.st !== 'ko') f.dir = o.x >= f.x ? 1 : -1; if (w.fin) w.fin = null; power(w, f, -m.cost * BAR); spill(w, f, 'spent'); f.chain = 0; if (m.start) m.start(w, f, foe(w, f)); }
   if (sure) { tie(w, f, m.cost); if (m.cost < 3) f.t = m.su * T.linkSkip | 0; }   // it starts part of the way into its wind-up, so blow and special are one move
   if (m.cost === 3) { w.cine = { i: f.i, t: 0, len: m.len, m }; foe(w, f).fxHold = 1; set(foe(w, f), 'hit', 999); }
   emit(w, m.cost ? 'special' : 'swing', f, { mk: k, n: m.cost || 0, name: m.name });
@@ -231,9 +233,10 @@ function normal(w, f, k) {
   attack(w, f, 'R0'); f.chain = cap(f); if (f.skills.route3) power(w, f, 25);
   emit(w, 'route', f, { name: f.def.routes[0].name });
 }
-/* Room for an earned ender: a down press where the last blow of the chain would be. Off for everybody until f.skills.ender is set and the
-   fighter has a `def.ender` (any fields of a move, and `pose`); it is then blow 'D', built on E, and closes the chain like E does. */
-const ends = f => !!f.skills.ender && !!f.def.ender && f.chain === cap(f) - 1;
+/* THE FINISHES (finishes.js). Where the last blow of the chain would be, and only when the blow before it landed, a flick down, a swipe at them or a swipe away
+   gives the chain another ending, if this fighter's card has it. A trick that ends on the same press keeps its place. */
+export const lastBlow = f => f.chain === cap(f) - 1;
+const ending = (w, f, b, chain) => { const k = PRESS_OF[b]; return k && chain && lastBlow(f) && f.clean && reeling(foe(w, f)) && awake(f, k) && !spells(f, f.hist + k) ? k : ''; };
 export const canSpecial = (f, n) => f.pw >= n * BAR;
 
 /* A thumb that is down has already begun a light: the body gathers for it (f.ready, in ticks), and the time spent gathering is time the blow no longer needs when the thumb lifts.
@@ -253,11 +256,12 @@ function pass(w) { const c = w.slip, f = w.f[c.i], o = foe(w, f), s = SLIP[f.id]
   if (c.t >= s.len) { w.slip = null; set(f, 'idle'); set(o, 'hit', Math.max(6, Math.round(SLIP.open * SLIP.wear ** f.slips))); o.turned = 1; emit(w, 'slipped', f, { name: s.name }); } solid(w); }
 const KEYOF = { light: 'L', up: 'U' };
 function act(w, f, inp) {
-  const o = foe(w, f), b = f.buf, chain = (f.st === 'atk' && f.canc && f.t - f.canc >= 3 && f.chain < cap(f) && !f.mv.cost && !f.mv.breaks)
+  const o = foe(w, f); let b = f.buf; const chain = (f.st === 'atk' && f.canc && f.t - f.canc >= 3 && f.chain < cap(f) && !f.mv.cost && !f.mv.breaks)
     || (f.st === 'idle' && f.hist && f.chain < cap(f) && reeling(o));
   if (b === 'medium' && f.st === 'back' && f.skills.soles && f.t >= 8) { f.buf = null; f.seq++; f.kx = 0; set(f, 'dash'); emit(w, 'dash', f); return; }
-  // a blow of yours has landed and you hold: the heavy comes out at once as a shove. It knocks them down, and it feeds them next to nothing
-  if (inp.heavy && chain && f.st === 'atk' && reeling(o)) { f.buf = null; f.charge = 0; emit(w, 'shove', f); attack(w, f, 'H'); f.mv.dmg *= T.shove; f.chain = cap(f); return; }
+  // a blow of yours has landed and you hold: the heavy comes out at once as a shove, for as long as they still reel from it, whether your own blow is over or not. It knocks them down, and it feeds them next to nothing
+  const late = f.clean && f.hist && f.chain > 0 && f.chain < cap(f) && (f.st === 'idle' || f.st === 'charge' && f.t < T.chargeMin);
+  if (inp.heavy && reeling(o) && o.st !== 'splat' && !(b && !late) && (chain && f.st === 'atk' || late)) { f.buf = null; f.charge = 0; emit(w, 'shove', f); attack(w, f, 'H'); f.mv.dmg *= T.shove; f.chain = cap(f); return; }
   const chainS = f.st === 'atk' && f.canc && f.t - f.canc >= 2 && !f.mv.cost;
   if (f.st === 'charge') {
     f.charge = Math.min(1, Math.max(0, f.t - T.chargeMin) / (T.chargeMax - T.chargeMin));
@@ -265,42 +269,49 @@ function act(w, f, inp) {
     return;
   }
   if (b && (free(f) || chain || chainS)) {
+    let end = ''; if (b === 'down' && !ending(w, f, b, chain)) b = 'light';   // a flick down anywhere else, or before it is earned, is a tap: no press is ever dead
     const go = () => { f.buf = null; if (f.st === 'block') f.parryCd = T.parryCd; };
     if (b[0] === 's') { const n = +b[1]; if (canSpecial(f, n) && (free(f) || chainS)) { go(); attack(w, f, b); return; } f.buf = null; }
+    else if (end = ending(w, f, b, chain)) { go(); f.hist += end; f.chain = cap(f); attack(w, f, 'F' + end); emit(w, 'finish', f, { name: f.mv.name, n: end }); return; }
     else if (b === 'back' && free(f)) { go(); f.dodged = f.link = 0; f.seq++; set(f, 'back'); emit(w, 'back', f); return; }
     else if (KEYOF[b] && (free(f) || chain)) { const had = b === 'light' ? f.ready || 0 : 0; go(); normal(w, f, KEYOF[b]); if (had && !f.mv.knock) f.t = Math.max(0, Math.min(had, f.mv.su - 2)); return; }
-    else if (b === 'down') { if (chain && ends(f)) { go(); f.hist += 'D'; f.chain = cap(f); attack(w, f, 'D'); return; } f.buf = null; }
     else if (b === 'medium' && (free(f) || chain)) { go(); if (free(f) && slipOf(f) && inTime(w, f)) { if (!caughtBy(o)) return slide(w, f); f.seq++; set(f, 'dash'); f.fooled = o.mv.su - o.t + 2; emit(w, 'dash', f); emit(w, 'fooled', f); return; }
       if (chain || gap(w) < .7) normal(w, f, 'M'); else { f.seq++; set(f, 'dash'); emit(w, 'dash', f); } return; }
   }
   if (free(f)) {
-    if (inp.block) { if (f.st !== 'block') { set(f, 'block'); if (f.parryCd > 0 || f.held > 9) f.t = 99; } }
+    if (inp.block) { if (f.st !== 'block') { set(f, 'block'); if (f.parryCd > 0 || f.held > 9 || inp.dull) f.t = 99; } }
     else if (f.st === 'block') { set(f, 'idle'); f.parryCd = T.parryCd; }
     if (inp.heavy && f.st === 'idle') { f.seq++; f.charge = 0; set(f, 'charge'); emit(w, 'charge', f); }
     if (o.st !== 'ko') f.dir = o.x >= f.x ? 1 : -1;
   }
 }
 
-/* A thumb's presses. They stand in a line of two, so the next one never wipes out the last, and one made during your own blow, dash or slip waits for that to end
-   (keep ticks at most). Made while you reel, or after the last blow of a chain, it is forgotten as soon as ever, so nothing you no longer want comes out late. */
-function ask2(f, inp) {
-  const p = inp.press, own = f.st === 'back' || f.st === 'dash' || f.st === 'slip' || f.st === 'atk' && f.chain < cap(f), life = own ? inp.keep : T.buffer, sure = f.buf && f.buf[0] === 's' && canSpecial(f, +f.buf[1]);
-  if (!inp.still) { if (f.bufT > 0 && --f.bufT === 0) f.buf = null; if (f.nextT > 0 && --f.nextT === 0) f.next = null; }
-  if (p) { if (p[0] === 's') { f.buf = p; f.bufT = f.st === 'atk' ? Math.max(T.linkBuf, T.buffer) : T.buffer; f.next = null; } else if (!f.buf || p === 'back' && !sure) { f.buf = p; f.bufT = life; f.next = null; } else { f.next = p; f.nextT = life; } }
-  if (!f.buf && f.next) { f.buf = f.next; f.bufT = f.nextT; f.next = null; }
+/* A thumb's presses. They stand in line, as many as the combo still has room for, so a whole combo can be tapped faster than it plays and nothing is lost:
+   tap, tap, tap, flick up is four presses in order, however quick the thumb. The first in line waits `keep` ticks at most, and only for a blow, a dash or a slip of your own.
+   A hop back or a block throws the line away: you want to be safe now. So does being hit. After a blow they blocked only one press stays, so a string into a guard is a choice. */
+const room = f => f.hist && f.chain < cap(f) ? Math.max(2, cap(f) - f.chain) : 2;
+function ask2(w, f, inp) {
+  const p = inp.press, L = f.line || (f.line = []), own = f.st === 'back' || f.st === 'dash' || f.st === 'slip' || f.st === 'atk' && f.chain < cap(f) || f.st === 'idle' && L.length && reeling(foe(w, f)), sure = f.buf && f.buf[0] === 's' && canSpecial(f, +f.buf[1]);
+  if (!inp.still && f.bufT > 0 && --f.bufT === 0) f.buf = null; if (inp.block && !f.blk || reeling(f) || f.st === 'down' || f.st === 'ko') { L.length = 0; if (f.buf && f.buf[0] !== 's' && inp.block) f.buf = null; } f.blk = inp.block;
+  const life = own ? inp.keep : T.buffer, last = k => awake(f, k) && f.chain + L.length + (f.buf ? 1 : 0) === cap(f) - 1;   // a swipe away is an ending only as the last press of a combo
+  if (p) { if (p[0] === 's') { f.buf = p; f.bufT = f.st === 'atk' ? Math.max(T.linkBuf, T.buffer) : T.buffer; L.length = 0; }
+    else if (sure) { /* nothing wipes out a special already asked for */ } else if (p === 'back' && !last('B')) { L.length = 0; f.buf = p; f.bufT = life; }
+    else if (!f.buf) { f.buf = p; f.bufT = life; } else if (L.length < room(f) - 1) L.push(p); else if (p !== 'light' && L.length) L[L.length - 1] = p; else if (p !== 'light') { f.buf = p; f.bufT = life; } }
+  if (f.st === 'atk' && f.canc && !f.clean && L.length > 1) L.length = 1;
+  if (!f.buf && L.length) { f.buf = L.shift(); f.bufT = life; }
 }
 export function step(w, a = {}, b = {}) {
   w.t++; const F = w.f, I = [a, b];
-  F.forEach((f, i) => { if (I[i].keep) return ask2(f, I[i]); const p = I[i].press; if (p && (p[0] === 's' || !f.buf || f.buf[0] !== 's' || !canSpecial(f, +f.buf[1]))) { f.buf = p; f.bufT = p[0] === 's' && f.st === 'atk' ? T.linkBuf : T.buffer; } else if (f.bufT > 0 && !w.stop && --f.bufT === 0) f.buf = null; });   // a press waits while the fight is stopped, and no stray tap wipes out a special already asked for
-  if (w.intro > 0) { w.intro--; F.forEach(f => { f.t++; f.buf = f.next = null; }); if (!w.intro) emit(w, 'bell'); return; }
+  F.forEach((f, i) => { if (I[i].keep) return ask2(w, f, I[i]); const p = I[i].press; if (p && (p[0] === 's' || !f.buf || f.buf[0] !== 's' || !canSpecial(f, +f.buf[1]))) { f.buf = p; f.bufT = p[0] === 's' && f.st === 'atk' ? T.linkBuf : T.buffer; } else if (f.bufT > 0 && !w.stop && --f.bufT === 0) f.buf = null; });   // a press waits while the fight is stopped, and no stray tap wipes out a special already asked for
+  if (w.intro > 0) { w.intro--; F.forEach(f => { f.t++; f.buf = null; f.line = []; }); if (!w.intro) emit(w, 'bell'); return; }
   if (w.cine) return cine(w);
   if (w.snap && !w.stop) return snap(w);
   if (w.slip && !w.stop) return pass(w);
   if (w.stop > 0) { w.stop--; return; }
-  if (w.over) { F.forEach(f => { f.t++; if (f.st !== 'ko' && f.st !== 'win' && f.t > 40) set(f, 'win'); }); return; }
+  if (w.over) { F.forEach(f => { f.t++; if (f.st !== 'ko' && f.st !== 'win' && f.t > 40) set(f, 'win'); }); if (w.fin) { fin(w); solid(w); } return; }
 
   F.forEach((f, i) => { f.t++; f.held = I[i].block ? f.held + 1 : 0; if (f.parryCd > 0) f.parryCd--; if (f.link > 0) f.link--; act(w, f, I[i]); gather(w, f, I[i]); });
-  F.forEach(f => tick(w, f)); if (w.link && !(F[w.link.i].st === 'atk' && F[w.link.i].mv.cost)) untie(w);
+  F.forEach(f => tick(w, f)); if (w.link && !(F[w.link.i].st === 'atk' && F[w.link.i].mv.cost)) untie(w); if (w.fin) fin(w);
   if (w.over) return solid(w);
   // contacts are collected first, so two blows on the same tick are a clash and not a coin toss
   const g = gap(w), hits = F.map(f => touch(w, f, g));

@@ -31,7 +31,7 @@ export function bones(P, o = new Float32Array(NAMES.length * 12)) {
   /* a piece on the head: first turned about z, then about x, then scaled */
   const piece = (n, v, rz = 0, rx = 0, k = 1, ky = 1) => { const c = Math.cos(rz), s = Math.sin(rz), C = Math.cos(rx), Q = Math.sin(rx), q = K * Math.max(.002, k); set(o, at[n], sc(rot([c, s * C, s * Q]), q), sc(rot([-s, c * C, c * Q]), q * ky), sc(rot([0, -Q, C]), q), on(v)); };
   piece('jaw', [HEAD.jaw[0], HEAD.jaw[1] - P.jaw * .062, 0], -P.jaw * .12);
-  S.forEach((n, i) => { const s = i ? 1 : -1, b = HEAD.brow; piece('brow' + n, [b[0], b[1] - P.squint * .066, b[2] * s], 0, s * lim(P.brow[i], -.6, .6), 1); });
+  S.forEach((n, i) => { const s = i ? 1 : -1, b = HEAD.brow; piece('brow' + n, [b[0], b[1] - P.squint * .044, b[2] * s], 0, s * lim(P.brow[i], -.6, .6), 1); });
   { const a = P.stem[0], b = HEAD.stem, d = [HEAD.stem1[0] - b[0], HEAD.stem1[1] - b[1]], c = Math.cos(a), s = Math.sin(a); piece('stem0', b, a, P.stem[1]); piece('stem1', [b[0] + d[0] * c - d[1] * s, b[1] + d[0] * s + d[1] * c, HEAD.stem1[2]], a * 1.9, P.stem[1] * 1.6); }
   /* the neck fire: three tongues that stand on the stump, lick up and lean away from where he is going */
   FLAME.forEach((q, i) => { const n = at.neck * 12, p = [0, 1, 2].map(j => P.N[j] + o[n + j] * q[0] + o[n + 3 + j] * q[1] + o[n + 6 + j] * q[2]), k = Math.max(.002, P.flame); limb(o, at['fl' + i], p, [P.blow * (1 + i * .2), 1, 0], [0, 0, 1], k * P.lick[i], k); });
