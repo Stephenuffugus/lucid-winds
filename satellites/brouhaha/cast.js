@@ -1,6 +1,7 @@
 /* The second wave. Same shape as fighters.js: one rule, three combos, a counter, three specials, four skills of its own.
    Every rule is made of the same few hooks: dodge(a, m) returns true to not be hit, rooted returns true to refuse a
    knockdown, guard runs when you block, guarded runs when they block you. */
+import { monster } from './monster.js';
 import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike, nip, BAR } from './sim.js';
 export const both = (w, f, o, v) => { const p = Math.min(o.pw, v); power(w, o, -p); power(w, f, p); };
 
@@ -19,6 +20,7 @@ const thirst = (w, f) => { const o = foe(w, f), m = f.mem, cap = FULL * (f.own.d
   f.outm = .92 + .2 * m.youth; };
 
 export const CAST = {
+  monster,
   dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1185, atk: 18.82, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.',
     on: {

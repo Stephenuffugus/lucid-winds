@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 const R = Math.random, mix = (a, b, t) => a + (b - a) * t, D = new THREE.Object3D(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color();
 export const LUMPS = 90, DUST = 150, WOOL = 26, QUILLS = 26;
 /* the clay each fighter is made of: mostly the first, sometimes the others */
-export const CLAY = { goose: [0xe9dfcb, 0xe9dfcb, 0xe9dfcb, 0xe07b2c], dracula: [0x3b3e56, 0x3b3e56, 0x9a2f38, 0xe9dfc9], medusa: [0x6f9c5b, 0x6f9c5b, 0xb99a52], horseman: [0x3b3a4a, 0x57412f, 0xd9762b], bigfoot: [0x7a4c2c, 0x7a4c2c, 0x9c6a42], rasputin: [0x2f2b33, 0x4a3a34, 0xc39a7c] };
+export const CLAY = { goose: [0xe9dfcb, 0xe9dfcb, 0xe9dfcb, 0xe07b2c], dracula: [0x3b3e56, 0x3b3e56, 0x9a2f38, 0xe9dfc9], medusa: [0x6f9c5b, 0x6f9c5b, 0xb99a52], horseman: [0x3b3a4a, 0x57412f, 0xd9762b], bigfoot: [0x7a4c2c, 0x7a4c2c, 0x9c6a42], rasputin: [0x2f2b33, 0x4a3a34, 0xc39a7c], monster: [0x3d4a5c, 0x3d4a5c, 0xcdb98a, 0x1f1c24] };
 const SAW = [0xe0b678, 0xc8935a, 0xf0d3a0, 0xa97243].map(c => new THREE.Color(c));
 let RAPIER = null, asked = 0, here = 0;
 /* two steps, because it is a big file and unpacking it holds the page still for a moment. bringPhysics() only carries it to the phone, once the menu stands; physics() unpacks it,

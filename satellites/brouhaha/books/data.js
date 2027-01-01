@@ -54,6 +54,10 @@ export const WHO = {
     dares: ['Win without getting back up', 'Win after getting back up twice', 'Win with Bad Toast'] },
   tooth: { home: 'dark', name: 'Tooth Fairy', body: false }, death: { home: 'dark', name: 'Death', body: false },
   queen: { home: 'grudge', name: 'Queen of Hearts', short: 'The Queen', body: false }, holmes: { home: 'grudge', name: 'Sherlock Holmes', short: 'Sherlock', body: false }, wolf: { home: 'grudge', name: 'Big Bad Wolf', short: 'The Wolf', body: false }, monkey: { home: 'grudge', name: 'Monkey King', body: false },
+  monster: { home: 'dark', name: 'The Creature', glow: '#a9dcff', out: 'Opens it politely, from the inside',
+    wish: 'Wants an ending with somebody else in it.',
+    down: ['Story Time', 'Sits down at their feet and reads to them. One more spark for him.'], fwd: ['To The Rescue', 'Carries them to safety in both arms. The boards are in the way.'], back: ['Further North', 'One push, and he walks off in his own snow. Then he looks back.'], more: 'He gets to the sad part. The book shuts very loudly.',
+    dares: ['Fill all three sparks in one fight', 'Win with The Ice', 'Shake hands three times in one fight'] },
   cleo: { home: 'true', name: 'Cleopatra', body: false }
 };
 export const STARTER = 'goose';

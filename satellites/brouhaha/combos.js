@@ -8,10 +8,12 @@
    a long step with a short reach arrives at the body, a short step with a long reach hits across empty air (tests/contact.mjs). */
 import { power } from './sim.js';
 import { petrify, build } from './cast.js';
+import * as M from './monster.js';
 const fx = (k, t, n = 1) => ({ k, t, n });
 const t = (seq, name, pose, line, o) => Object.assign({ seq, name, pose, line, knock: 1, stop: 13, dmg: 1.7, push: 1 }, o);
 
 export const COMBOS = {
+  monster: M.combo,
   dracula: { chain: 5, style: 'Slow, long hands. Two taps, two ups, and he has your neck.', L: { su: 6, reach: .95, dmg: .82 }, U: { name: 'Allow Me', step: 1, reach: .6, dmg: .9 }, early: { U: 3, L3: 2, L4: 1 },
     trick: t('LLUU', 'Only A Sip', 'bite', 'Two Bleeds, he drinks, they go down', { su: 9, dmg: 1.6, push: .8, stop: 15, fx: [fx('bleed', 420, 2)] }) },
   goose: { chain: 5, style: 'Quick and close. In, bite, gone.', U: { name: 'Wing Slap', step: .9, reach: .6 }, early: { L3: 2 },
@@ -43,6 +45,7 @@ export const COMBOS = {
 /* What each fighter shrugs off and what gets to them. Every line has to be guessable from who they are.
    fears: that effect hurts double. */
 export const NATURE = {
+  monster: M.nature,
   dracula: { immune: ['bleed'], fears: ['burn'], why: 'Immune to Bleed, being empty. Burn hurts double and ages him.' },
   rasputin: { immune: ['poison'], why: 'Immune to Poison. They tried that already.' },
   medusa: { immune: ['poison', 'stone'], why: 'Immune to Poison and Stone. Her hair is venomous and she has seen her own face.' },

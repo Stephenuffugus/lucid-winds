@@ -9,7 +9,8 @@ export const TEAM = {
   horseman: { hue: '#e0661c', dark: '#7a2c10', spark: 0xff8a2a, hot: 0xffe08a, puff: 0xffb27a, said: ['HEADS UP', 'NO HEAD START'] },
   bigfoot: { hue: '#8d5a2b', dark: '#4a2c14', spark: 0xffb55a, hot: 0xfff0c8, puff: 0xcfa070, said: ['I BELIEVE', 'NICE FEET'] },
   rasputin: { hue: '#7a3fc0', dark: '#3b1a68', spark: 0xc07aff, hot: 0xf3dcff, puff: 0xcbb0e8, said: ['STILL HERE', 'NOPE, ALIVE'] },
-  dracula: { hue: '#b3202f', dark: '#5a0e1c', spark: 0xff4a5e, hot: 0xffd9d0, puff: 0xd8a8b0, said: ['BITE ME', 'UP ALL NIGHT'] } };
+  dracula: { hue: '#b3202f', dark: '#5a0e1c', spark: 0xff4a5e, hot: 0xffd9d0, puff: 0xd8a8b0, said: ['BITE ME', 'UP ALL NIGHT'] },
+  monster: { hue: '#2b6f9e', dark: '#12304f', spark: 0x63ccff, hot: 0xe8fbff, puff: 0xbcd9e8, said: ['NOT THE DOCTOR', 'WELL READ'] } };
 const OTHER = { hue: '#2c7f86', dark: '#143f4a', spark: 0xffd76a, hot: 0xffffff, puff: 0xf6ead6, said: ['FIGHT', 'AGAIN'] }; export const team = id => TEAM[id] || OTHER;
 const ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false };
 
@@ -22,6 +23,8 @@ const MARK = {
   bigfoot: g => { g.beginPath(); g.moveTo(-.42, -.25); g.bezierCurveTo(-.7, .1, -.3, .4, -.34, .78); g.bezierCurveTo(-.3, 1.1, .34, 1.1, .32, .74); g.bezierCurveTo(.3, .3, .62, .1, .46, -.3); g.closePath(); g.fill(); [[-.44, -.56, .2], [-.12, -.7, .17], [.14, -.68, .15], [.36, -.58, .13], [.54, -.42, .11]].forEach(q => blob(g, q[0], q[1], q[2], q[2] * 1.15)); },
   rasputin: (g, a, b) => { for (let i = 0; i < 12; i++) { const t = i / 12 * TAU, s = i % 2 ? .86 : 1.06; poly(g, [[cos(t) * s, sin(t) * s], [cos(t + .16) * .6, sin(t + .16) * .6], [cos(t - .16) * .6, sin(t - .16) * .6]]); } blob(g, 0, 0, .68, .5); g.fillStyle = b; blob(g, 0, 0, .34); g.fillStyle = a; blob(g, 0, 0, .13); },
   dracula: (g, a, b) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -.1); g.quadraticCurveTo(s * .5, -.75, s * 1.1, -.5); g.quadraticCurveTo(s * .88, -.1, s * .98, .3); g.quadraticCurveTo(s * .72, .02, s * .6, .42); g.quadraticCurveTo(s * .36, .12, 0, .5); g.closePath(); g.fill(); poly(g, [[s * .04, -.3], [s * .24, -.62], [s * .26, -.2]]); } blob(g, 0, -.12, .27, .3); g.fillStyle = b; blob(g, -.1, -.15, .05); blob(g, .1, -.15, .05); poly(g, [[-.1, .02], [-.03, .02], [-.065, .14]]); poly(g, [[.1, .02], [.03, .02], [.065, .14]]); } };
+/* a heart, and the bolt that started it */
+MARK.monster = (g, a, b) => { g.beginPath(); g.moveTo(0, .92); g.bezierCurveTo(-1.5, -.08, -.86, -1.18, 0, -.5); g.bezierCurveTo(.86, -1.18, 1.5, -.08, 0, .92); g.fill(); g.fillStyle = b; poly(g, [[.2, -.64], [-.36, .1], [-.05, .1], [-.2, .68], [.38, -.12], [.06, -.12]]); };
 const star = (g) => poly(g, Array.from({ length: 10 }, (_, i) => { const a = i * PI / 5 - PI / 2, r = i % 2 ? .42 : 1; return [cos(a) * r, sin(a) * r]; }));
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 /* a long cloth: hem, thumbed folds, the emblem on a disc */

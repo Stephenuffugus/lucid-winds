@@ -4,8 +4,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clayLook } from './look.js';
 import * as GOOSE from './goose.js'; import * as DRACULA from './dracula.js';
 import * as RASPUTIN from './rasputin.js'; import * as MEDUSA from './medusa.js'; import * as BIGFOOT from './bigfoot.js'; import * as HORSEMAN from './horseman.js';
-export const BODIES = { goose: GOOSE, dracula: DRACULA, rasputin: RASPUTIN, medusa: MEDUSA, bigfoot: BIGFOOT, horseman: HORSEMAN }, ready = {};
-export const V = '?v=7';
+import * as MONSTER from './monster.js';
+export const BODIES = { monster: MONSTER, goose: GOOSE, dracula: DRACULA, rasputin: RASPUTIN, medusa: MEDUSA, bigfoot: BIGFOOT, horseman: HORSEMAN }, ready = {};
+export const V = '?v=9';
 /* the page fetches; the look tool, which has no page, hands in its own two readers. x.z.bin is x.bin packed small (about half); a phone that cannot unpack takes the plain one */
 const grab = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r; }, packed = async u => new Response((await grab(u.replace('.bin', '.z.bin'))).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), plain = async u => (await grab(u)).arrayBuffer();
 export const from = { bytes: u => window.DecompressionStream ? packed(u).catch(() => plain(u)) : plain(u), picture: u => new Promise((ok, no) => new THREE.TextureLoader().load(u, ok, undefined, no)) };
