@@ -61,7 +61,7 @@ const D = {
   grease: { n: 'Elbow Grease', t: 'N', k: 'deed', tags: [], c: 0, p: 1, x: '', i: 'fist' },
   bad: { n: 'Bad Idea', t: 'N', k: 'deed', tags: [], c: 0, p: 0, x: 'Does nothing. Get rid of it.', i: 'light-bulb' },
   stick: { n: 'Pointy Stick', t: 'N', k: 'weapon', tags: [], c: 0, a: 1, x: 'Better than nothing.', i: 'gear-stick' },
-  lid: { n: 'Pot Lid', t: 'N', k: 'armor', tags: [], c: 0, d: 1, x: 'Somebody is missing this in their kitchen.', i: 'cooking-pot' },
+  lid: { n: 'Pot Lid', t: 'N', k: 'armor', tags: [], c: 0, d: 1, x: 'Somebody is missing this in their sewing box.', i: 'cooking-pot' },
   antlers: {
     n: 'Stag Antlers',
     t: 'W',
@@ -834,7 +834,7 @@ const D = {
   },
   madsci: {
     mn: 'Builds bots',
-    mt: 'Every round he adds a Rusty Robot to his row.',
+    mt: 'Every round he adds a robot to his row.',
     n: 'Mad Scientist',
     t: 'F',
     k: 'villain',
@@ -1789,7 +1789,7 @@ Object.assign(D, {
     v: 5,
     x: '',
     mn: 'Spreads plague',
-    mt: 'Every round, everybody gets a Bad Idea in their discard pile.',
+    mt: 'Every round, everybody gets a Knot in their discard pile.',
     i: 'rat',
   },
   locustq: {
@@ -3653,7 +3653,7 @@ const TROUBLE = {
   ],
   troll: ['Guards row', (t) => `Nothing else in ${TN[t]} can be attacked until it is gone.`],
   drought: ['Caps power', () => 'Nobody can make more than 10 power in a turn.'],
-  brenda: ['Closes places', () => 'No place works while she is out.'],
+  brenda: ['Closes places', () => 'No place works while it is out.'],
   tailors: ['No armor', () => 'All armor gives no defense. Nobody is allowed to mention it.'],
   rush: ['One attack', () => 'Nobody gets extra attacks. One each, like everybody else.'],
   monday: ['Doubles all', () => "Every other villain's trouble happens twice."],
@@ -3664,7 +3664,7 @@ const TROUBLE = {
   frogs: ['Stings', () => 'Every attack you make costs you 1 life.'],
   mpaw: ['Draws hurt', () => 'Every extra card you draw costs you 1 life.'],
   grudge: ['Grudge', () => 'Every round it strikes whoever captured something last.'],
-  douglas: ['Eats first', () => 'The first 2 power from your cards every turn goes to Douglas.'],
+  douglas: ['Eats first', () => 'The first 2 power from your cards every turn goes to it.'],
   hermit: ['Swaps armor', () => 'Every round everyone passes a piece of armor to the next player.'],
   fates: ['Snips', () => "Every round the top card of everybody's deck is gone for good."],
   boggart: ['Hides gear', () => "Every round it hides a piece of everyone's gear in their deck."],
@@ -3673,7 +3673,7 @@ const TROUBLE = {
   fog: ['Hides combos', () => 'No combos can go off while it is out.'],
   honk: ['Honks', () => 'Every round everyone drops the most expensive card in their hand.'],
   update: ['Slows draws', () => 'Everyone draws one card fewer.'],
-  spam: ['Sends junk', () => 'Every round everyone gets a Bad Idea in their discard pile.'],
+  spam: ['Sends junk', () => 'Every round everyone gets a Knot in their discard pile.'],
   meter: ['Toughens all', () => 'All other enemies gain 1 health, then 2 more the next round, then 3 more every round.'],
   tumble: ['Moves places', () => 'Every round everyone passes their places to the next player.'],
   krampus: ['Hits leader', () => 'Every round whoever is winning drops two cards.'],
@@ -3705,6 +3705,9 @@ const RUN = {
     a.p.T.off = (a.p.T.off || 0) + n;
   },
   X: (a) => a.banish(),
+  Q: (a, n) => {
+    a.p.T.gearOff += n;
+  },
   Y: (a) => a.fetch(),
 };
 const SAYS = {
@@ -3715,13 +3718,14 @@ const SAYS = {
   v: (n) => `score ${n} point${n > 1 ? 's' : ''}`,
   t: (n) => `steal ${n} point${n > 1 ? 's' : ''} from the leader`,
   o: (n) => `take ${n} damage`,
-  j: (n) => 'flip one extra card this turn',
+  j: (n) => (n == 1 ? 'flip one extra card this turn' : `flip ${n == 2 ? 'two' : 'three'} extra cards this turn`),
   Z: () => 'one more attack this turn',
   m: (n) => `put ${n} mark${n > 1 ? 's' : ''} on an enemy (each adds 1 when you attack it)`,
   S: (n) => `save ${n == 1 ? 'a card' : n + ' cards'} from your hand for next turn`,
   B: (n) => `gain ${n == 1 ? 'a shield' : n + ' shields'} (each blocks one hit)`,
   $: (n) => `the next card you buy costs ${n} less`,
   X: () => 'you may banish a card from your hand or discard',
+  Q: (n) => `the next gear you buy this turn costs ${n} less and goes straight into your hand`,
   Y: () => 'take a card from your discard into your hand',
 };
 const Up = (s) => s[0].toUpperCase() + s.slice(1);
@@ -3835,9 +3839,10 @@ function compile(code, kind) {
         o.x.push(worn || kind == 'hero' ? `Whenever you play a ${T}: ${say}.` : `This turn, whenever you play a ${T}: ${say}.`);
       }
       if (op == 'f') {
-        const k = 'u' + T;
+        const nth = o.ws.length;
         o.ws.push((a, c) => {
           a.me.once = a.me.once || {};
+          const k = 'u' + T + (dressed < 34 ? '' : nth);
           if (!a.me.once[k] && a.has(c, T)) {
             a.me.once[k] = 1;
             hear(a, run, n, say);
@@ -3918,7 +3923,15 @@ function compile(code, kind) {
         });
         o.x.push(`${Up(say)} for each level your hero has.`);
       }
-      if (op == 'L') {
+      if (op == 'L' && worn) {
+        // gear and places look at the start of every turn
+        const z = o.start;
+        o.start = (a) => {
+          z && z(a);
+          if (a.g.players.some((q) => q.points > a.p.points)) run(a, n);
+        };
+        o.x.push(`At the start of your turn, if somebody is ahead of you: ${say}.`);
+      } else if (op == 'L') {
         o.fs.push((a) => {
           if (a.g.players.some((q) => q.points > a.p.points)) run(a, n);
         });
@@ -3948,6 +3961,20 @@ function compile(code, kind) {
         });
         o.x.push(`${Up(say)} for each different tag you've played this turn. Counts 6 at most.`);
       }
+      if (op == '+') {
+        // grows: the card itself remembers how often it was played
+        o.fs.push((a) => {
+          const k = a.me.grew || 0;
+          for (let i = 0; i < Math.min(5, k); i++) run(a, n);
+          a.me.grew = k + 1;
+        });
+        o.x.push(`${Up(say)} for each time you have played this card before. Counts 5 at most.`);
+      }
+      if (op == 'V') {
+        // keeps: what was not spent comes back next turn (endTurn asks for it, newTurn gives it)
+        o.store = n;
+        o.x.push(`At the end of your turn, up to ${n} power you did not spend waits for your next turn.`);
+      }
       if (op == 'y') {
         o.fs.push((a) => {
           const k = new Set(
@@ -3967,6 +3994,22 @@ function compile(code, kind) {
           run(a, n);
         };
         o.x.push(`At the start of your turn: ${say}.`);
+      }
+      if (op == '3') {
+        const z = o.start;
+        o.start = (a) => {
+          z && z(a);
+          if (a.g.round % 3 == 0) run(a, n);
+        };
+        o.x.push(`At the start of your turn, every third round: ${say}.`);
+      }
+      if (op == 'D') {
+        const z = o.gone;
+        o.gone = (a) => {
+          z && z(a);
+          run(a, n);
+        };
+        o.x.push(`When you banish this card: ${say}.`);
       }
       if (op == 'k') {
         o.kill = (a) => {
@@ -4023,6 +4066,11 @@ function compile(code, kind) {
       }
     }
   }
+  // two rules in a row that wake at the same moment read as one line
+  for (let l = o.x.length - 1; l > 0; l--) {
+    const when = /^(At the start of your turn|If somebody is ahead of you): /.exec(o.x[l]);
+    if (when && o.x[l - 1].startsWith(when[0])) o.x.splice(l - 1, 2, o.x[l - 1].slice(0, -1) + ', ' + o.x[l].slice(when[0].length));
+  }
   const r = { x: o.x.join(' '), likes: [...new Set(o.likes)] };
   if (o.fs.length)
     r.f = (a) => {
@@ -4032,7 +4080,7 @@ function compile(code, kind) {
     r.w = (a, c) => {
       for (const f of o.ws) f(a, c);
     };
-  for (const k of ['start', 'kill', 'vs', 'g', 'twice', 'flips', 'ear']) if (o[k]) r[k] = o[k];
+  for (const k of ['start', 'kill', 'gone', 'vs', 'g', 'twice', 'flips', 'ear', 'store']) if (o[k]) r[k] = o[k];
   return r;
 }
 const BASEV = {
@@ -4051,6 +4099,7 @@ const BASEV = {
   S: 0.9,
   m: 0.8,
   $: 0.7,
+  Q: 0.45,
   K: 2.8,
   G: 0.35,
   b: 0.7,
@@ -4081,6 +4130,8 @@ function worthOf(fx, kind, st) {
         w: worn ? 2.6 : 1.7,
         f: worn ? 1.7 : 0.65,
         s: worn ? 2.7 : 1,
+        3: 0.9,
+        D: 0.4,
         k: 1.5,
         u: 1,
         g: 2.2,
@@ -4090,7 +4141,7 @@ function worthOf(fx, kind, st) {
         '?': 0.42,
         y: 2,
         '%': 3.5,
-        L: 0.6,
+        L: worn ? 1.6 : 0.6,
         O: 0.45,
         H: 2.6,
         N: 2.4,
@@ -4101,6 +4152,8 @@ function worthOf(fx, kind, st) {
         J: 1.7,
         C: 1.3,
         U: 2,
+        '+': 2,
+        V: 0.8,
       }[op] || 1;
     v += b * w * many * (kind == 'weapon' && e[0] == 'a' ? 0.72 : 1);
   }
@@ -4131,6 +4184,207 @@ gpyram;The Great Pyramid;P;RG;0;0;x:bg:d1;great-pyramid
 wardrum;War Drums;I;RB;0;1;x:at:d1;drum
 gladiat;The Gladiator;A;R;0;2;x:at:p2;gladius
 ozyman;Ozymandias;A;RG;0;2;x:bg:v1;pharoah`;
+PACK.W += `
+bombard;Bombardier Beetle;W;BF;0;2;x:at:B1;beetle-shell
+markhor;Markhor;A;BR;0;2;a2,x:ca:h3;ram-profile
+saharae;Eye of the Sahara;P;SI;0;0;s:m2;beast-eye
+bholes;Black Hole;D;SI;0;0;$6,X;portal`;
+PACK.F += `
+kilnf;The Kiln;P;FM;0;0;f:F:X,x:ba:B1;fire-bowl
+defib;Defibrillator;I;SM;0;1;Y,x:di:a2;hearts
+rockham;Rocket Sledgehammer;W;MF;0;4;s:o1,x:hu:a2;flat-hammer
+hungry;Hungry Again;A;MB;0;1;i:E:d1,w:E:p1;game-console`;
+PACK.L += `
+stonehen;Stonehenge;P;GI;0;0;3:p5;stone-bridge
+haramaki;Haramaki;R;RE;0;2;x:bg:B1;abdominal-armor
+spoonl;The Spoon Licker;A;TE;0;1;i:E:t2;spoon
+egghunt;The Egg Hunt;D;TP;0;0;j3,x:fl:p1;big-egg`;
+PACK.W += `
+regrow;Regrow an Arm;D;BS;0;0;o1,h2,Y;spiral-shell
+riptide;Riptide;D;S;0;0;Q4,x:bu:d1;big-wave
+yawnh;Pharaoh's Last Hippo;A;BR;0;2;a3,z:a4;carnivore-mouth
+outgrow;Crab Bites Heracles;R;B;0;2;D:d2;crab`;
+PACK.F += `
+penicil;Unwashed Dish, 1928;I;EP;0;0;h2,B1,S1;sandwich
+flaregun;Rockets for Titanic;I;FS;0;0;a2,L:d2;firework-rocket
+smashat;Marten vs. Collider;D;MSI;0;0;q:a1,y:d1;magnet-blast
+gtruck;Nobody's Barge;A;ME;0;1;X,X,x:ba:p1;truck`;
+PACK.L += `
+strawg;The Gävle Goat;A;BF;0;1;i:F:a5;goat
+pooplog;Caga Tió, Poop Log;V;PE;0;5/1/1/1/;d2;wood-club
+comtrag;Thespis's Masks;R;TI;0;1;x:hu:p2,x:he:p2;double-face-mask
+moaiq;The Moai's Body;P;RG;3;0;j1,x:fl:B1;stone-bust`;
+// batch three
+PACK.W += `
+redwd;The Moon Tree;A;P;0;2;+:p1;tree-growth
+avalan;Hannibal's Shortcut;D;S;0;0;x:sm:a2;mountaintop
+icebrg;Iceberg, 11:40 P.M.;V;S;0;7/4/3/1/train;d1,x:dr:p1;ice-cube
+skyfox;Fox That Lit the Sky;A;BSG;0;1;x:sm:d1;fox-tail`;
+PACK.F += `
+bigdam;Dam of Long Days;P;MS;0;0;V:p4;broken-wall
+oldbulb;Bulb Lit Since 1901;I;M;0;1;O:d2;light-bulb
+beacon;The Light on Rails;P;SM;0;0;f:S:B1,x:sh:p2;radio-tower
+wreckb;Warwolf, Anyway;W;M;0;2;k:Z;wrecking-ball`;
+PACK.L += `
+griffin;Scythian Griffin;A;BR;0;3;i:B:a3,i:R:p3;eagle-emblem
+damocl;Sword of Damocles;W;R;0;3;s:o1,x:he:a2;plain-dagger
+nazca;The Nazca Cat;P;GI;0;0;x:di:d1,f:I:p1;hummingbird
+ferrym;Ferryman Urshanabi;A;G;0;1;X,x:ba:$3;fishing-boat`;
+// batch four
+PACK.W += `
+emuwar;The Emus Win, 1932;V;B;0;7/2/3/2/rush;;ostrich
+missrok;Asteroid Missed Us;P;BS;0;0;f:B:d1,x:bg:h1;asteroid
+leaftail;Leaf With a Tail;R;BP;0;1;j1,x:fl:a1;raccoon-head
+koschei;Koschei's Needle;I;BG;0;0;B1,D:v2;sewing-needle`;
+PACK.F += `
+goldrec;Voyager's Record;I;MG;0;0;H:p1,d1;metal-disc
+hollowt;Man in the Machine;A;MI;0;1;i:I:d2;chess-king
+zepdock;Zeppelin, Floor 102;P;MS;0;0;f:S:d1,x:bg:p2;zeppelin
+laughd;Dog That Laughs;A;BT;0;1;L:p2,L:d1;basset-hound-head`;
+PACK.L += `
+dance15;The Dance of 1518;D;ET;0;0;x:al:d1,o1;ballerina-shoes
+houyi;Hou Yi Shot Nine;W;RF;0;2;e:F:a1;sun-radiations
+sampo;The Sampo;P;MG;0;0;s:h1,s:p2;windmill
+oathsw;Sword He Swore Off;W;RF;0;3;x:ca:d1;katana`;
+// batch five
+PACK.W += `
+persim;Worse Than a Tiger;I;PT;0;0;B1,x:sh:d1;fruit-tree
+arrowst;Arrow Stork, 1822;A;BS;0;0;a1,Y1;stork-delivery
+treehrt;Heart Left in a Tree;A;BT;0;0;G3,S1;chained-heart
+cabcart;Cabbage Cart, Again;I;PE;0;0;h1,x:at:$1;cabbage`;
+PACK.F += `
+lungbus;Field Trip, Left Lung;A;MI;0;1;x:sm:h2;bus-stop
+ptunnel;Painted Tunnel, 2:15;D;MT;0;0;a1,?:Z;paint-bucket
+musa24;Mansa Musa, Cairo 1324;A;RI;0;1;x:bu:p2;gold-stack
+hornbrg;Golden Horn Bridge;P;MS;0;0;x:it:p1,f:M:p1;stone-bridge`;
+PACK.L += `
+mauisun;Maui Snares the Sun;A;FT;0;1;n:F:Z;rope-coil
+squash;Hunahpu's Squash Head;A;PT;0;0;o1,X,Y1;pumpkin
+elevend;Eleven Lost Days, 1752;I;IT;0;0;z:d3;calendar
+zarqa;Zarqa Saw Trees Walk;A;IG;0;1;w:P:m1;third-eye`;
+// batch six. Its saves are version 29: 28 is kept free for a list of cards that comes in from another branch
+PACK.W += `
+chick14;Martha's Chick, 1914;A;BS;0;1;+:d1;nest-birds
+hiss;A Hiss Behind You;V;PF;0;5/3/2/1/train;a4,o2;unlit-bomb
+turtsw;Sword the Turtle Took;W;BR;0;4;k:X;sea-turtle
+tung08;Tunguska, 1908;D;SF;0;0;a4,e:P:a2;burning-meteor`;
+PACK.F += `
+hammer19;Rock Hammer, Year 19;W;MT;0;1;3:d2;flat-hammer
+feb2;Still February 2;I;MI;0;0;Y1,K;alarm-clock
+waited83;He Waited, 1983;D;IM;0;0;S2,B2;stop-sign
+kaveh;Kaveh's Apron;R;FR;0;2;x:al:a1;flying-flag`;
+PACK.L += `
+yellowr;The Yellow Rooms;P;GT;0;0;x:hu:d1;doorway
+angelmv;The Angel Moved;V;G;0;6/3/2/1/quick;Y1,h2;angel-wings
+badcop;Bad Copper, 1750 B.C.;I;MT;0;0;$3,o1;metal-disc
+thordr;Thor's Wedding Dress;R;TR;0;2;s:Q2;large-dress`;
+// batch seven. Its saves are version 30, and so is the open deal
+PACK.W += `
+bakunaw;Bakunawa, One Moon;V;BS;0;6/3/3/3/locust;J:a1,X;sea-serpent
+molass;Molasses Flood, 1919;D;ES;0;0;a2,N:a1;goo-spurt
+door97;Room for Two;I;PS;0;0;h1,x:al:h2;raft
+sled41;Sled in the Furnace;I;FS;0;0;p1,D:p4;campfire`;
+PACK.F += `
+quake138;Quake Jar, 138;P;MB;0;0;f:B:j1,x:fl:d1;dragon-orb
+gamegrv;Buried Games, 1983;P;MT;0;0;3:Y1,x:di:p1;spade
+horsearm;Horse Armor, Extra;R;BR;0;1;x:ge:v1;horse-head
+sundiat;Sundiata's Iron Bow;W;FR;0;3;L:a2;strong-man`;
+PACK.L += `
+benkei;Benkei and the Bell;A;GT;0;1;X,x:ba:a3;ringing-bell
+kettle84;One Shot, One Kettle;D;EM;0;0;h2,O:a4;cooking-pot
+window18;Prague Window, 1618;P;RT;0;0;f:R:X,x:ba:h1;human-cannonball
+numone;Number One Headband;R;RT;0;1;s:v1,s:o1;black-belt`;
+// batch eight, 31 Dec: the thinnest threads first (Plant, Feast, Machine) and the kinds with the fewest cards
+PACK.W += `
+notship;Not a Ship, 1942;R;PM;0;2;f:P:h1,V:p2;island
+polewine;South Pole Wine;P;PE;0;0;x:de:h2,f:E:p1;wine-glass
+mistle;Mistletoe Dart;W;PT;0;1;x:sm:a1,b2;sprout
+bloop97;The Bloop, 1997;D;SM;0;0;l:p1,j1;ice-bolt`;
+PACK.F += `
+lastdome;The Last Dome;P;PM;0;0;f:M:h1,f:P:d1;plant-roots
+digdown;Straight Down;W;FM;0;2;x:fl:v1,3:o2;mine-wagon
+tulip37;He Ate the Tulip;D;PE;0;0;H:h1,i:E:d1;flower-emblem
+greysnk;Grey Snake, 1998;I;BM;0;0;+:p1,i:E:p2;snake-spiral`;
+PACK.L += `
+redbeer;Beer Dyed Red;D;EB;0;0;p1,i:B:h4;cellar-barrels
+sleeve1;One Sleeve Short;R;PG;0;1;f:P:Y1;feathered-wing
+anzubath;Anzu at Bathtime;V;BS;0;7/4/4/3/siren;t2,i:S:d1;eagle-emblem
+monk62;Wind Up the Monk;A;MG;0;1;h1,w:M:h1,i:G:p2;monk-face`;
+// batch nine, 31 Dec: each card makes a turn the old rules allowed and no card had asked for
+PACK.W += `
+gearbug;The First Gears;A;MB;0;0;g:d1;long-antennae-bug
+firehwk;Birds That Set Fire;D;FB;0;0;X,x:ba:Z1;bird-claw
+slimemp;Slime Rail Map, 2010;I;MI;0;0;l:d1,l:p1;path-distance
+townbal;Whole Town, One Ball;W;TR;0;1;x:bu:a1;star-swirl`;
+PACK.F += `
+tails02;Paid per Tail, 1902;D;BT;0;0;a2,x:ca:$3;rat
+pet97;Hungry on a Keyring;I;MB;0;0;w:E:v1,D:o3;keyring
+street1;The Planted Street;P;P;0;0;f:P:h1,x:he:v1;treehouse
+contin9;Continue? Nine.;D;MG;0;0;a2,u:Z1;coins`;
+PACK.L += `
+strawbt;Boats Full of Straw;D;TS;0;0;B1,x:sh:a2;caravel
+sipmorn;A Sip Every Morning;I;PR;0;0;o1,x:hu:B1,i:P:d1;jeweled-chalice
+brazenh;The Brazen Head;I;MI;0;0;O:d2,z:v2;metal-golem-head
+stonebt;Two Stone Boats;D;ST;0;0;a2,L:Z1;fishing-boat`;
+// batch ten, 31 Dec: twelve things from twelve times, and each answers a card of another time
+PACK.W += `
+bowl4k;Upside Down Bowl;I;EI;0;0;S3,i:E:h2;noodle-ball
+kuafu;Drank Two Rivers;A;FP;0;0;a3,o1,D:h5;fruit-tree
+crocs7;Counting Crocs;D;BI;0;0;p1,e:B:j1;croc-jaws
+pigcam;Pigeon Camera, 1908;R;MB;0;1;x:dr:m1;bird-limb`;
+PACK.F += `
+lilylion;Lion Full of Lilies;A;MP;0;0;a2,x:at:h2;lion
+badgkett;Badger Kettle;I;BE;0;0;y:d1;teapot
+fwd10;Forward to Ten;D;TG;0;0;o1,r:d2;envelope
+romestm;Rome Kept Steam;P;MF;0;0;x:bg:$2;steam-locomotive`;
+PACK.L += `
+gates7;Seven Gates Down;D;GR;0;0;X,x:ba:Y1;open-gate
+digman96;Still Digging;A;MT;0;0;Q3,x:ge:v1;direction-sign
+croat90;One Word, 1590;P;PI;0;0;x:it:h1,f:I:d1;wood-beam
+pitchdk;It Is Pitch Dark;D;GI;0;0;G2,i:F:d2;evil-eyes`;
+PACK.W += `
+echon;Echo, Who Answers;A;GT;0;1;x:de:Y1;echo-ripples
+arethu;Arethusa Went Under;A;SG;0;2;h2,x:hu:j1;splash
+lyreb;The Bird That Does Chainsaw;A;BM;0;1;w:M:Y1;bird-limb
+jellyold;Jellyfish, Young Again;A;BG;0;1;h1,x:hu:Y1;jellyfish
+cocoocto;Octopus in Two Halves;R;BT;0;1;x:bu:B1;coconuts
+shellq;The Shell Queue;D;BR;0;0;Q2,x:ge:Y1;spiral-shell
+crowx;Crows at the Crossing;A;BIT;0;1;j1,x:fl:Y1;crow-dive
+honeyg;The Honeyguide's Deal;A;BE;0;2;w:E:j1;bee
+goosetree;The Barnacle Goose Tree;P;PBE;0;0;s:p1,f:P:j1,f:B:h2;goose
+spidcape;Cape of a Million Spiders;R;BR;0;2;f:B:B1;spider-web
+catatum;Catatumbo, Most Nights;P;S;0;0;w:S:j1,f:S:p1;lightning-storm
+jackal;Jackalope, June 31;A;BT;0;2;x:bu:j1;rabbit
+nosummer;No Summer, 1816;P;SI;0;0;f:S:S1,f:I:d1;heavy-rain`;
+PACK.F += `
+corerope;Memory Woven by Hand;I;MI;0;1;w:M:S1;wire-coil
+jacqloom;The Loom That Read Holes;P;MI;0;0;w:M:$2;bow-tie-ribbon
+dialup;Get Off the Phone;I;MS;0;0;S1,x:dr:j1;phone
+necrop;The Necropolis Railway;P;MG;0;0;x:ba:Y1;steam-locomotive
+ghost43;Rubber Tanks, 1944;D;TM;0;0;B1,x:sh:t1;tank
+haycart;The Cart of Hay Below;D;TP;0;0;a1,B1,x:sh:j1;high-grass
+landthf;The Landmark Thief;A;TR;0;1;t1,x:st:j1;cape
+lemm;They Walk Off Ledges;A;TM;0;1;X,x:ba:j1;walking-scout
+helpclip;It Thinks You Need Help;A;MIT;0;1;S1,x:de:j1;paper-clip
+laika;Laika, Brought Back;A;BMG;0;1;Y1,x:di:Z1;space-suit
+tama;Tama, Stationmaster;A;BRM;0;2;x:al:$1;cat
+flym;There Was a Fly in It;A;BIM;0;2;f:B:Y1,f:M:Y1;long-antennae-bug
+sealand;Sealand, Own Passport;P;SR;0;0;f:R:B1,x:sh:v1;flying-flag`;
+PACK.L += `
+penel;Unpicked by Morning;I;RT;0;1;Y1,x:di:S1;sewing-needle
+neith;Neith at Her Loom;A;GR;0;2;B1,x:ge:B1;weight-lifting-up
+vasdoll;Vasilisa's Doll;I;EG;0;0;h1,w:E:Y1;puppet
+holle;Mother Holle's Pillow;I;SG;0;2;h1,x:he:B1;bed
+redshoes;The Red Shoes;R;GT;0;1;x:hu:Z1;ballerina-shoes
+pea20;One Pea, Twenty Mattresses;I;PR;0;2;x:sm:B1;bed
+twelved;Twelve Worn-Out Pairs;A;RG;0;2;x:al:j1;ballerina-shoes
+flound;One More Thing, Flounder;A;BRS;0;1;$2,x:bu:$2;flying-trout
+gleip;Gleipnir, Soft as Silk;I;MGB;0;0;q:a1;rope-coil
+vetala;The Corpse That Asks;A;GI;0;2;w:I:Y1;bat
+hoichi;Everything but the Ears;R;GI;0;2;x:de:B1;prayer
+kasa;The Umbrella Turns 100;A;GST;0;1;x:it:Y1;umbrella
+emptyf;The Empty Fort;D;TI;0;0;z:B2,z:d2;open-gate
+rosetta;Rosetta, Three Times;I;IR;0;0;y:Y1;stone-block`;
 for (const t in PACK)
   for (const line of PACK[t].split('\n')) {
     const [id, n, k, tg, c, st, fx, i] = line.split(';'),
@@ -5016,7 +5270,7 @@ const EV = {
   soup: ['Manna From Heaven', 'Every hero heals 4.'],
   audit: ['Robin Hood Rides', 'First place pays last place 3 points.'],
   trend: ['The Prophecy', 'Every TAG you play gives +1 power this round.'],
-  puff: ['Purification Ritual', 'Everyone loses a Bad Idea for good.'],
+  puff: ['Purification Ritual', 'Everyone loses a Knot for good.'],
   sweep: ['The Great Flood', 'Every card for sale is swept away and replaced.'],
   bill: ["The Giant's Toll", 'Anyone wearing four pieces of gear drops a card.'],
   chair: ['Underdog Montage', 'Last place draws 2 extra cards.'],
@@ -5099,8 +5353,71 @@ for (const [i, c] of Object.entries({
   qlupin: 9,
 }))
   if (D[i]) D[i].c = c;
+for (const [i, c] of Object.entries({
+  echon: 5,
+  arethu: 2,
+  lyreb: 6,
+  jellyold: 5,
+  cocoocto: 3,
+  shellq: 4,
+  crowx: 6,
+  honeyg: 2,
+  goosetree: 3,
+  spidcape: 4,
+  catatum: 2,
+  jackal: 2,
+  nosummer: 4,
+  corerope: 2,
+  jacqloom: 2,
+  dialup: 2,
+  necrop: 5,
+  ghost43: 3,
+  haycart: 2,
+  landthf: 4,
+  lemm: 5,
+  helpclip: 2,
+  laika: 8,
+  tama: 2,
+  flym: 7,
+  sealand: 5,
+  penel: 6,
+  neith: 3,
+  vasdoll: 6,
+  holle: 2,
+  redshoes: 5,
+  pea20: 2,
+  twelved: 3,
+  flound: 3,
+  gleip: 3,
+  vetala: 7,
+  hoichi: 4,
+  kasa: 5,
+  emptyf: 3,
+  rosetta: 7,
+}))
+  if (D[i]) D[i].c = c;
 const tier = (c) => (c >= 7 ? 'Legendary' : c >= 5 ? 'Rare' : c >= 3 ? 'Uncommon' : 'Common');
-function Game(seed, names, heroIds, level, fin, tale) {
+// cards that came later than a save: a game saved before them is dealt without them, or its moves would not fit its cards
+const SINCE = {};
+for (const i of 'echon arethu lyreb jellyold cocoocto shellq crowx honeyg goosetree spidcape catatum jackal nosummer corerope jacqloom dialup necrop ghost43 haycart landthf lemm helpclip laika tama flym sealand penel neith vasdoll holle redshoes pea20 twelved flound gleip vetala hoichi kasa emptyf rosetta'.split(' ')) SINCE[i] = 34;
+for (const [v, ids] of [
+  [
+    24,
+    'bombard markhor saharae bholes kilnf defib rockham hungry stonehen haramaki spoonl egghunt regrow riptide yawnh outgrow penicil flaregun smashat gtruck strawg pooplog comtrag moaiq',
+  ],
+  [25, 'redwd avalan icebrg skyfox bigdam oldbulb beacon wreckb griffin damocl nazca ferrym'],
+  [26, 'emuwar missrok leaftail koschei goldrec hollowt zepdock laughd dance15 houyi sampo oathsw'],
+  [27, 'persim arrowst treehrt cabcart lungbus ptunnel musa24 hornbrg mauisun squash elevend zarqa'],
+  [29, 'chick14 hiss turtsw tung08 hammer19 feb2 waited83 kaveh yellowr angelmv badcop thordr'],
+  [30, 'bakunaw molass door97 sled41 quake138 gamegrv horsearm sundiat benkei kettle84 window18 numone'],
+  [31, 'notship polewine mistle bloop97 lastdome digdown tulip37 greysnk redbeer sleeve1 anzubath monk62'],
+  [32, 'gearbug firehwk slimemp townbal tails02 pet97 street1 contin9 strawbt sipmorn brazenh stonebt'],
+  [33, 'bowl4k kuafu crocs7 pigcam lilylion badgkett fwd10 romestm gates7 digman96 croat90 pitchdk'],
+])
+  for (const i of ids.split(' ')) SINCE[i] = v;
+// v: the number of the version the game was started in, 0 for a new game
+function Game(seed, names, heroIds, level, fin, tale, v) {
+  dress(v);
   let r = seed >>> 0;
   const rnd = () => {
     r = (r + 0x6d2b79f5) | 0;
@@ -5170,9 +5487,9 @@ function Game(seed, names, heroIds, level, fin, tale) {
         .map((q) => q.slice(1));
       if (o.length && !o.some((i) => want.has(i))) want.add(o[(rnd() * o.length) | 0]);
     }
-  g.hot = shuf(Object.keys(EV2)).slice(0, 5);
-  const deal = (l, n) =>
-    shuf(l.slice())
+  g.hot = v && v < 34 ? shuf(Object.keys(EV2)).slice(0, 5) : shuf(['dr', 'he', 'bu', 'ba', 'ca', 'sh', 'st', 'di', 'fl', 'hu', 'at', 'ge']).slice(0, 4);
+  const deal = (l, n) => {
+    const z = shuf(l.slice())
       .map((id) => ({
         id,
         s:
@@ -5181,14 +5498,19 @@ function Game(seed, names, heroIds, level, fin, tale) {
           (g.tales.slice(1).some((t) => taleFit(t, id)) ? 0.4 : 0) +
           D[id].tags.filter((q) => g.threads.includes(q)).length * 0.6 +
           (EARS[id] || []).filter((e) => g.hot.includes(e)).length * 1.2 +
-          (MAKES[id] || []).filter((e) => g.hot.includes(e) && !KIN.includes(e)).length * 0.4 +
+          (MAKES[id] || []).filter((e) => g.hot.includes(e) && !KIN.includes(e)).length * (v && v < 34 ? 0.4 : 1.2) +
           rnd() * 1.5,
       }))
       .sort((a, b) => b.s - a.s)
-      .slice(0, n)
       .map((o) => o.id);
+    // a game started before version 30 keeps the deal it began with, where cards far from its threads never came
+    if (v && v < 30) return z.slice(0, n);
+    // three places in four go to what fits this game. The rest is an open draw, so every card gets its turn
+    const k = Math.ceil(n * 0.75);
+    return [...z.slice(0, k), ...shuf(z.slice(k))].slice(0, n);
+  };
   for (const t of 'WFL') {
-    const by = (f, n) => deal(NK[t].filter(f), n).map(mk),
+    const by = (f, n) => deal(NK[t].filter((x) => f(x) && !(v && SINCE[x] > v)), n).map(mk),
       foe = by((x) => D[x].h, RULE.foesDealt),
       gear = by((x) => isGear(x), RULE.gearDealt),
       rest = by((x) => !D[x].h && !isGear(x), RULE.restDealt),
@@ -5521,6 +5843,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
       p.hand.push(c);
       api(p, c).pow(3);
     } else g.grave.push(c);
+    if (D[c.id].gone) D[c.id].gone(api(p, c));
     for (const o of [...fixed(p), p.hero]) {
       const d = E(o);
       if (d && d.ban) d.ban(api(p, o));
@@ -5574,6 +5897,11 @@ function Game(seed, names, heroIds, level, fin, tale) {
       if (g.ev.id == 'dryer') p.T.pow += 2;
       if (g.ev.id == 'anvil') p.T.str += 2 * p.armor.length;
     }
+    if (p.kept) {
+      p.T.pow += p.kept;
+      say(`got ${p.kept} power back from last turn`, p, '');
+      p.kept = 0;
+    }
     for (const o of [...fixed(p), p.hero]) {
       const d = E(o);
       if (d && d.start && p.hero) d.start(api(p, o));
@@ -5587,7 +5915,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
       if (k >= 0) {
         p.discard.push(p.hand.splice(k, 1)[0]);
         p.life = 1;
-        say('hung on at 1 life, thanks to the Black Cat', p, 'life');
+        say(`hung on at 1 life, thanks to ${D.cat.n}`, p, 'life');
         return;
       }
     }
@@ -5841,6 +6169,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
       : x.pair
         ? pairUp(p, x)
         : met(p, x.need);
+  g.tagsOf = tagsOf;
   g.met = met;
   g.metX = metX;
   g.tagCount = (p) => {
@@ -5992,8 +6321,21 @@ function Game(seed, names, heroIds, level, fin, tale) {
     }
     for (const o of [p.hero, ...fixed(p), ...p.play.slice(0, -1)]) {
       if (!p.hero) break;
-      const e = E(o);
-      if (e.w) e.w(api(p, o), c);
+      const e = E(o),
+        k = g.trig.length,
+        b = [p.T.pow, p.T.str, p.T.drew, p.life, g.ask.length];
+      if (!e.w) continue;
+      e.w(api(p, o), c);
+      // an answer written out by hand is remembered for the screen too, so its thread is pulled like the others
+      if (g.trig.length == k)
+        for (const say of [
+          p.T.pow > b[0] && `+${p.T.pow - b[0]} power`,
+          p.T.str > b[1] && `+${p.T.str - b[1]} attack`,
+          p.T.drew > b[2] && (p.T.drew > b[2] + 1 ? `draw ${p.T.drew - b[2]}` : 'draw a card'),
+          p.life > b[3] && `heal ${p.life - b[3]}`,
+          g.ask.length > b[4] && 'you choose',
+        ])
+          if (say) g.trig.push({ p: p.i, id: o.id, s: say });
     }
     {
       const ev = { ally: 'al', item: 'it', deed: 'de' }[d.k];
@@ -6275,9 +6617,9 @@ function Game(seed, names, heroIds, level, fin, tale) {
     drain();
     return true;
   };
-  g.canLS = (p) => !p.dead && !p.T.ls && !!p.hero && (!!g.final || (p.hero.age || 0) >= 2);
+  g.canLS = (p) => !g.over && !g.ask.length && !p.dead && !p.T.ls && !!p.hero && (!!g.final || (p.hero.age || 0) >= 2);
   g.lastStand = (p) => {
-    if (!g.canLS(p) || g.ask.length) return false;
+    if (!g.canLS(p)) return false;
     p.T.ls = 1;
     g.stats.ls++;
     const n = attackBase(p) + (E(p.hero).ls || 0);
@@ -6296,6 +6638,15 @@ function Game(seed, names, heroIds, level, fin, tale) {
     }
     p.combos = (p.combos || 0) + Object.keys(p.T.x || {}).length;
     if (p.T.ls && !p.dead) fall(p);
+    p.kept = 0;
+    if (!p.dead)
+      for (const o of fixed(p)) {
+        const k = Math.min(E(o).store || 0, p.T.pow - p.kept);
+        if (k > 0) {
+          p.kept += k;
+          say(`left ${k} power behind ${D[o.id].n} for next turn`, p, '');
+        }
+      }
     for (const c of p.play) c.tw = 0;
     for (const c of p.places) c.tw = 0;
     if (p.hero) p.hero.tw = 0;
@@ -6490,7 +6841,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
     },
     customer: (m) => {
       m.tag = g.threads[(rnd() * g.threads.length) | 0];
-      say(`The Dungeon Master demands ${m.tag}`, null, 'flip');
+      say(`${D.customer.n} demands ${m.tag}`, null, 'flip');
     },
     honk: (m, t, n) => {
       for (const p of live()) {
@@ -6504,7 +6855,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
     },
     spam: (m, t, n) => {
       for (const p of g.players) p.discard.push(mk('bad'));
-      say(`${n} sent everybody a Bad Idea`, null, 'flip');
+      say(`${n} sent everybody a Knot`, null, 'flip');
     },
     meter: (m, t, n) => {
       for (const o of foesOut()) if (o != m) o.up = (o.up || 0) + step(m, 3);
@@ -6604,7 +6955,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
     madsci: (m, t) => {
       if (g.rows[t].length < RULE.laneMax) {
         g.rows[t].push(mk('bot'));
-        say('The Mad Scientist built a Rusty Robot', null, 'flip');
+        say(`${D.madsci.n} built another robot`, null, 'flip');
       }
     },
     gremlin: (m, t, n) => {
@@ -6661,7 +7012,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
     },
     plagueq: () => {
       for (const p of g.players) p.discard.push(mk('bad'));
-      say('The Rat King gave everybody a Bad Idea', null, 'flip');
+      say('The Rat King gave everybody a Knot', null, 'flip');
     },
     locustq: () => {
       const p = sorted()[0],
@@ -6793,7 +7144,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
           if (c) {
             p[z].splice(p[z].indexOf(c), 1);
             g.grave.push(c);
-            say('lost a Bad Idea for good', p, '');
+            say('lost a Knot for good', p, '');
             break;
           }
         }
@@ -7130,6 +7481,7 @@ function Game(seed, names, heroIds, level, fin, tale) {
     g[k] = (...a) => {
       const o = f(...a);
       tell();
+      if (!(v && v < 28)) drain(); // a chapter's two cards can empty the pile a question was about. Old saves answered that empty question
       return o;
     };
   }
@@ -7216,7 +7568,7 @@ const MADE = [
   ['st', /steal/i],
   ['sh', /a shield|shields/i],
   ['di', /from your discard/i],
-  ['fl', /flip one extra/i],
+  ['fl', /flip (one|two|three) extra/i],
   ['hu', /take \d+ damage|lose \d+ life/i],
   ['at', /one more attack/i],
 ];
@@ -7226,6 +7578,9 @@ for (const id in D) {
   const d = D[id];
   if (d.k == 'boss') continue;
   if (d.ear) EARS[id] = Object.keys(d.ear);
+  MAKES[id] = makesOf(d);
+}
+function makesOf(d) {
   const x = (d.x || '').replace(/(whenever|the first time) you [^:.]*/gi, ''),
     m = MADE.filter((e) => e[1].test(x)).map((e) => e[0]);
   if (!d.h) {
@@ -7236,7 +7591,7 @@ for (const id in D) {
   }
   if (d.c && d.c < 3) m.push('sm');
   if (d.c > 4) m.push('bg');
-  MAKES[id] = m;
+  return m;
 }
 const KIN = ['al', 'it', 'de', 'sm', 'bg', 'ge'],
   setsOff = (a, b) => {
@@ -7327,6 +7682,8 @@ const BotEasy = {
     if (q.want == 'worst') {
       const ph = l.find((c) => c.id == 'phoenix');
       if (ph && q.p.discard.concat(q.p.hand).every((c) => c.id != 'bad')) return ph;
+      const go = l.find((c) => D[c.id].gone); // it pays to be banished, once something else is worn
+      if (go && q.p.armor.length) return go;
       return BotEasy.val(s[0], q.p) <= 2 ? s[0] : null;
     }
     return s[s.length - 1];
@@ -7492,6 +7849,8 @@ const BotSmart = {
     if (q.want == 'worst') {
       const ph = l.find((c) => c.id == 'phoenix');
       if (ph && q.p.discard.concat(q.p.hand).every((c) => c.id != 'bad')) return ph;
+      const go = l.find((c) => D[c.id].gone); // it pays to be banished, once something else is worn
+      if (go && q.p.armor.length) return go;
       return BotSmart.val(s[0], q.p) <= 2 ? s[0] : null;
     }
     return s[s.length - 1];
@@ -8084,99 +8443,99 @@ redq;2;The Ebony Clock;I;MG;4;H:p1;cuckoo-clock`.split('\n')) {
 // v11 names: ids never change, so renaming here is always safe
 D.masked.i = 'switchblade';
 const NAMES = {
-    bear: ['Dire Bear'],
+    bear: ['Wojtek, Corporal Bear'],
     cater: ['The Hookah Caterpillar'],
-    apple: ['The Apple'],
-    cat: ['Black Cat'],
+    apple: ["Idunn's Apple"],
+    cat: ['Unsinkable Sam'],
     ring: ['Fairy Ring'],
-    nest: ['Hornet Nest'],
-    porc: ['Porcupine Armor'],
-    moss: ["Ranger's Boots"],
+    nest: ['The Gourds of Hacavitz'],
+    porc: ['Hans My Hedgehog'],
+    moss: ["The Iceman's Shoes"],
     squirrel: ['Killer Rabbit', 'rabbit-head'],
-    mosq: ['Mosquito Swarm'],
-    flytrap: ['Man-Eating Plant'],
-    shark: ['The Shark'],
-    hippo: ['Mad Elephant'],
+    mosq: ['Canal Mosquitoes'],
+    flytrap: ["Rappaccini's Garden"],
+    shark: ['The Shark of 1916'],
+    hippo: ['Surus'],
     owl: ['Messenger Owl'],
     mice: ['Three Blind Mice'],
     tort: ['Old Turtle Master'],
     duck: ['The Ugly Duckling'],
     spider: ['Radioactive Spider'],
     fox: ['Reynard the Fox'],
-    octo: ['Giant Octopus'],
-    parrot: ['Pirate Parrot'],
-    dolphin: ['Dolphin'],
-    swordfish: ['Swordfish'],
-    swan: ['Black Swan'],
+    octo: ['Inky, Gone by Morning'],
+    parrot: ['Captain Flint'],
+    dolphin: ['The Leaving Dolphins'],
+    swordfish: ['Singapore Swordfish'],
+    swan: ["Odile's Feather"],
     wool: ["Wolf in Sheep's Clothing"],
     croc: ['The Ticking Crocodile'],
     goat: ['Billy Goat Gruff'],
-    rex: ['Tyrannosaurus'],
-    skunk: ['Skunk'],
-    compost: ['Bog Body'],
+    rex: ['Rex Behind the Fence'],
+    skunk: ['The Great Stink, 1858'],
+    compost: ['The Tollund Man, 400 B.C.'],
     busboy: ['Mandrake', 'plant-roots'],
     mycel: ['Cordyceps'],
     honeyb: ['Shere Khan', 'tiger-head'],
-    trench: ['Raccoon Gang'],
+    trench: ['Rebecca Raccoon'],
     bonsai: ['Bonsai Master'],
-    alpaca: ['Cloud Shepherd'],
+    alpaca: ["Weaver Girl's Cowherd"],
     dachs: ['Laughing Hunting Dog'],
     gorilla: ['Ape on the Tower'],
-    snowmon: ['Snow Monkey'],
-    capy: ['Capybara'],
-    theggs: ['Thunder Eggs'],
-    salam: ['Salamander'],
-    pepper: ['Fire Flower', 'fire-flower'],
+    snowmon: ['Imo of Koshima'],
+    capy: ['The Lenten Capybara'],
+    theggs: ['Mount Hood Thunder Eggs'],
+    salam: ["Cellini's Salamander"],
+    pepper: ["The Plumber's Flower", 'fire-flower'],
     fossil: ['Mosquito in Amber', 'amber-mosquito'],
     orchard: ['The Cherry Orchard'],
     batcave: ["Billionaire's Cave"],
     pond: ['Walden Pond'],
-    meadow: ["Beekeeper's Meadow"],
-    pickle: ['Lightning in a Bottle'],
-    wasps: ['Wasp Staff'],
-    dinnerj: ['Armadillo Plate'],
-    cork: ['Barkmail'],
-    harebt: ['Speed Boots', 'running-shoe'],
-    pango: ['Pangolin Mail'],
-    cloudarm: ['Cloak of Mist'],
-    sink: ['Sinkhole'],
+    meadow: ['The Hall of the Bulls'],
+    pickle: ['The Leyden Jar, 1746'],
+    wasps: ['The Hook and the Bees'],
+    dinnerj: ['The Glyptodon Roof'],
+    cork: ["Onfim's Homework, 1260"],
+    harebt: ["Atalanta's Sandals", 'running-shoe'],
+    pango: ['The Pangolin Coat'],
+    cloudarm: ["Manannan's Cloak of Mist"],
+    sink: ['The Museum Sinkhole'],
     magp: ['The Thieving Magpie'],
-    tumbw: ['Tumbleweeds'],
-    monarch: ['Monarch Swarm'],
-    bog: ['The Living Swamp'],
+    tumbw: ['Victorville Tumbleweeds'],
+    monarch: ['The Crushed Butterfly'],
+    bog: ['The Great Dismal Swamp'],
     gator: ['Sewer Alligator'],
     facecrow: ["Poe's Raven"],
-    willow: ['Weeping Willow'],
-    lichen: ['Ancient Lichen'],
-    tidepool: ['Tide Pool'],
+    willow: ['The Harp Willow'],
+    lichen: ['The Space Lichen'],
+    tidepool: ['The First Beach'],
     oldforest: ['Birnam Wood'],
-    narwhal: ['Narwhal Lance'],
-    warmrk: ['Lava Rock'],
-    hedgesl: ['Slingshot', 'slingshot'],
-    turtlew: ['Snapping Turtle'],
-    raincoat: ['Yellow Raincoat'],
-    brenda: ['Category Five'],
-    frogs3: ['Poison Dart Frogs'],
-    douglas: ['The Parasite'],
+    narwhal: ["Elizabeth's Unicorn Horn"],
+    warmrk: ['The Mailed-Back Rock'],
+    hedgesl: ['One Bird Left', 'slingshot'],
+    turtlew: ["Aeschylus' Tortoise"],
+    raincoat: ['The Paper Boat Raincoat'],
+    brenda: ['The Divine Wind, 1281'],
+    frogs3: ['Golden Frog of the Choco'],
+    douglas: ['The Tongue Louse'],
     amcrows: ['The Birds'],
-    cicada17: ['Cicada Swarm'],
-    hermitc: ['Hermit Crabs'],
-    poles: ['Magnetic Storm'],
+    cicada17: ['The Village of Cicadas'],
+    hermitc: ['The Crabs of Nikumaroro'],
+    poles: ['The Carrington Event, 1859'],
     quetz: ['Kukulkan'],
     bastet: ['Bastet'],
     baku: ['Baku, Dream Eater'],
     fenrir: ['Fenrir'],
     raptors: ['Raptor Pack'],
     kaiju: ['King of the Kaiju'],
-    shroomg: ['Super-Size Mushroom'],
+    shroomg: ['The Taller Side'],
     healh: ['Green Herb'],
-    rodent: ['Giant Rat'],
+    rodent: ['The Rat Chef'],
     slime: ['Slime'],
     frogw: ['Frog on the Highway'],
     wolfm: ['Lycanthrope'],
     sandw: ['Sandworm Tooth'],
     tribble: ['Midnight Furball'],
-    pointy: ['Bigger Stick'],
+    pointy: ['Speak Softly'],
     landsh: ['Shark Tornado'],
     skinw: ['Rougarou'],
     monkeyb: ['The Barrel Ape'],
@@ -8184,177 +8543,177 @@ const NAMES = {
     beastm: ['Doctor Dolittle'],
     phoenixd: ['The Firebird Suite'],
     trainerb: ['Starter Monster'],
-    bigfootb: ['Bigfoot Footage'],
+    bigfootb: ['Frame 352'],
     whitewh: ['Moby Dick'],
     manticl: ['Hachiko'],
-    beeswarm: ['Killer Bees'],
+    beeswarm: ['The 26 Queens, 1957'],
     lastun: ['The White Unicorn'],
-    mushking: ['Level 1-1'],
+    mushking: ['Always Go Right'],
     safari: ['Dinosaur Island'],
-    clawgl: ['Beast Claws'],
-    mud: ['Mud Camouflage'],
-    crab: ['Giant Crab Shell'],
+    clawgl: ["Grendel's Arm"],
+    mud: ['The Cold Mud'],
+    crab: ['The Heike Crab'],
     nianb: ['Nian'],
     drought8: ['The Dust Bowl'],
     boar: ['The Erymanthian Boar'],
     coyote: ['Coyote'],
-    coffee: ['Black Coffee'],
+    coffee: ["The Agent's Black Coffee"],
     recycle: ['Trash Compactor'],
     blueprint: ['Stolen Blueprints'],
-    cannon: ['Arm Cannon'],
-    boots: ['Moon Boots'],
-    wrench: ["Plumber's Wrench"],
-    flamer: ['Flamethrower'],
-    toaster: ['Killer Toaster'],
-    bot: ['Rusty Robot'],
+    cannon: ['The Arm That Learns'],
+    boots: ['The Hover Boots'],
+    wrench: ['The Sunken City Wrench'],
+    flamer: ['Outpost Flamethrower'],
+    toaster: ['The Talking Toaster'],
+    bot: ['The Smoking Robot, 1939'],
     tax: ['Sheriff of Nottingham'],
-    mail: ['The Postman'],
-    guard: ['Night Watchman'],
-    quack: ['Plague Doctor'],
+    mail: ['Owney the Mail Dog'],
+    guard: ['The Fifth-Night Guard'],
+    quack: ['Doctor Beak of Rome'],
     forger: ['Long John Silver', 'pirate-captain'],
     sub: ['The Nautilus'],
     balloon: ["Phileas Fogg's Balloon"],
     watch: ["The White Rabbit's Watch"],
     tools: ['Utility Belt', 'belt'],
-    diner: ['Midnight Diner'],
+    diner: ['The Diner With No Door'],
     demo: ['Gamma Accident', 'radioactive'],
-    riot: ['Trash Can Lid'],
-    tophat: ['Secret Identity', 'domino-mask'],
+    riot: ['The Alley Shield'],
+    tophat: ['The Tuxedo and the Rose', 'domino-mask'],
     goggles: ['X-Ray Specs'],
-    vacuum: ['Evil Vacuum'],
+    vacuum: ['The Planet Maid'],
     lift: ['The Blood Elevator'],
     mob: ['The Don'],
-    mayor: ['Crooked Mayor'],
-    reactor: ['Meltdown'],
-    roller: ['Steamroller'],
+    mayor: ['Boss Tweed, 1871'],
+    reactor: ['Reactor Four, 1:23 A.M.'],
+    roller: ['The Cartoon Judge'],
     forkp: ['The Possessed Car', 'city-car'],
     thermo: ['The Firestarter', 'pyromaniac'],
-    janitor: ['The Janitor'],
-    binoc: ['Spy Binoculars'],
+    janitor: ['The Genius Janitor'],
+    binoc: ['The Rear Window'],
     invoice: ['A Bigger Boat', 'fishing-boat'],
-    dgong: ['The Dinner Gong'],
-    espresso: ['Bottomless Coffee'],
+    dgong: ["Pavlov's Bell"],
+    espresso: ["Balzac's 50th Coffee"],
     usb: ['Stolen Boss Power', 'power-ring'],
-    zip: ['Handcuffs', 'handcuffs'],
+    zip: ['The Mirror Cuffs, 1904', 'handcuffs'],
     umbr: ['Bulletproof Umbrella'],
-    lunchb: ['Lunchbox Armor'],
-    mitts: ['Power Mitts'],
-    headph: ['Headphones'],
-    siren: ['Air Raid Siren'],
+    lunchb: ['The Bullet Tin, 1916'],
+    mitts: ['The Glove of 1989'],
+    headph: ['The Mixtape Headphones'],
+    siren: ['The Fog Town Siren'],
     update: ['Blue Screen of Death'],
-    meterm: ['The Motherboard'],
-    pmvamp: ['Soul-Eating Arcade'],
-    pothole: ['The Doomsday Truck', 'truck'],
+    meterm: ['Mother of the Ship'],
+    pmvamp: ['Polybius, 1981'],
+    pothole: ['The Ice Cream Clown', 'truck'],
     lhouse: ['Captain Ahab', 'harpoon-chain'],
-    racepig: ['Carrier Pigeon'],
+    racepig: ['Cher Ami, 1918'],
     luddite: ['Ned Ludd'],
     cake: ['Suspicious Cake'],
-    multitool: ['Multitool'],
-    airport: ['Midnight Airport'],
-    extcords: ['Electro Whip', 'electric-whip'],
+    multitool: ['Gum and a Paper Clip'],
+    airport: ['Casablanca, Last Plane'],
+    extcords: ['The Whips at Monaco', 'electric-whip'],
     nemo: ['Crew of the Nautilus'],
     jesse: ['Billy the Kid'],
     acopy: ['Cop on the Edge'],
-    hacker: ['The Hacker'],
+    hacker: ['The Pentagon Caller'],
     trainm: ['Training Montage'],
-    stunt: ['The Body Double'],
-    detect: ['Private Eye'],
-    robotb: ['Robot With a Heart'],
+    stunt: ["Monty's Double, 1944"],
+    detect: ['Sam Spade'],
+    robotb: ['The Robot Who Said No'],
     aiow: ['Killer Robot From the Future'],
-    mechp: ['Mech Pilot'],
+    mechp: ['The Boy in the Robot'],
     npc: ['Villager'],
     shopk: ['The Shopkeeper'],
-    coins1: ['Roll of Quarters'],
+    coins1: ['Quarter on the Glass'],
     loot: ['The Glowing Briefcase', 'suitcase'],
-    potion3: ['Mana Potion'],
+    potion3: ['The Saved Elixir'],
     rbarrel: ['Exploding Barrel'],
-    raygun: ['Ray Gun'],
-    portal: ['Portal Gun'],
+    raygun: ['The Cricket Gun'],
+    portal: ['Orange Door, Blue Door'],
     timedl: ['The Time Machine'],
     gshell: ['Homing Shell'],
     banpeel: ['Banana Peel'],
-    arcade: ['The Arcade'],
+    arcade: ["The Arcade's Back Door"],
     spacest: ['Haunted Space Station'],
     hideout: ['Volcano Lair'],
-    exosk: ['Power Armor'],
-    leatherj: ['Leather Jacket'],
-    blaster: ['Space Blaster'],
-    lasersw: ['Laser Sword'],
+    exosk: ['Wasteland Power Armor'],
+    leatherj: ['The Shark Jump Jacket'],
+    blaster: ['Whoever Shot First'],
+    lasersw: ['The Sword That Hums'],
     gravg: ['Gravity Glove'],
     bfgun: ['The Big Gun'],
     crowb: ["Scientist's Crowbar"],
     whipf: ['Whip and Fedora'],
     masked: ['The Masked Slasher'],
-    evilcorp: ['Evil Corporation'],
+    evilcorp: ['The East India Company'],
     escort: ['Escort Mission'],
     clowng: ['Sewer Clown'],
     hydeg: ['Mr. Hyde'],
     ripper: ['Jack the Ripper'],
     invade: ['Martian Tripod'],
-    glitchm: ['The Glitch'],
-    wizardpc: ['Chess Computer'],
-    junkmech: ['Scrap Mech'],
+    glitchm: ['The East Coast Glitch'],
+    wizardpc: ['The War Game Computer'],
+    junkmech: ['The Bending Robot'],
     upgradeb: ['Upgrade Bench'],
     infam: ['Infinite Ammo'],
-    airguit: ['Battle of the Bands'],
-    interpol: ['Secret Agent'],
-    samclock: ['The Watchmaker'],
+    airguit: ['The History Report'],
+    interpol: ['The Shaken Agent'],
+    samclock: ["The Queen's Watchmaker"],
     grindt: ['Level Grinding'],
     montage2: ['Explosion Walk'],
-    sidek: ['The Sidekick'],
+    sidek: ['The Hippie and His Dane'],
     rivalr: ['The Rival'],
-    gravb: ['Grapple Boots'],
+    gravb: ["The Scouts' Cable Gear"],
     stealths: ['Stealth Camo'],
-    exterm: ['Walking Tank'],
+    exterm: ['The Sixty-Foot Diva'],
     sysadm: ['Corrupted Save'],
     bigbrot: ['All-Seeing Screen'],
-    bigred: ['Big Red Button'],
+    bigred: ["The Space Cat's Button"],
     ghost: ['Ghost of Christmas Past'],
     fleece: ['Golden Fleece'],
     lamp: ["Aladdin's Lamp"],
-    halo: ['Fallen Halo'],
-    broom: ["Witch's Broom"],
+    halo: ['Halo of the Morning Star'],
+    broom: ['The Delivery Broom'],
     goblin: ['Loot Goblin'],
     hammer: ['Mjolnir'],
     chesh: ['Cheshire Cat'],
-    potion: ['Love Potion'],
+    potion: ["Iseult's Love Potion"],
     haunt: ['House of Usher'],
-    cursed: ['Cursed Blade'],
+    cursed: ['Tyrfing'],
     polter: ['The Killer Doll', 'puppet'],
     tester: ['The Mad Hatter', 'magic-hat'],
     gplace: ['Jacob Marley'],
-    doormat: ['The Gatekeeper'],
+    doormat: ["Kafka's Doorkeeper"],
     coach: ['Pumpkin Coach'],
     ochick: ['Chicken Little'],
     wglass: ["Wolf in Grandma's Bed"],
-    valk: ['Valkyrie'],
-    yeti: ['Yeti'],
-    minog: ['Guide of the Labyrinth'],
-    gargpk: ['Gargoyle'],
+    valk: ['Brynhild'],
+    yeti: ['The Footprint, 1951'],
+    minog: ['The Labyrinth Worm'],
+    gargpk: ['La Gargouille of Rouen'],
     ggarg: ['The Grotesque'],
     cshadow: ["Dorian Gray's Portrait", 'mirror-mirror'],
-    wishb: ['Wishbone'],
+    wishb: ['The Sacred Chickens'],
     toadp: ['Thirty Pieces of Silver', 'coins-pile'],
     paw: ["The Monkey's Paw"],
     pebble: ["Philosopher's Stone"],
-    broth: ["Witch's Brew", 'bubbling-bowl'],
+    broth: ['Eye of Newt, Toe of Frog', 'bubbling-bowl'],
     hope: ["Yorick's Skull", 'skull-slices'],
-    well: ['Wishing Well'],
-    inn: ['Crossroads Inn'],
+    well: ["Mimir's Well"],
+    inn: ['The Tabard Inn, 1387'],
     abbey: ['Northanger Abbey'],
     mead: ['Heorot, the Mead Hall'],
     karaoke: ["Apollo's Lyre"],
-    badbarg: ['Deal With the Devil'],
+    badbarg: ["Tartini's Devil, 1713"],
     hemn: ["Arachne's Needle"],
     spindle: ['Cursed Spindle'],
-    censer: ['Holy Censer'],
+    censer: ['The Botafumeiro, 1499'],
     scabb: ['The Vorpal Sword'],
     kazoo: ["Pied Piper's Flute", 'flute'],
-    rusty: ['Rusty Sword'],
+    rusty: ['The Sword of Goujian'],
     bella: ["Quasimodo's Bell"],
     almost: ['Cloak of Invisibility'],
     bonnet: ["Prospero's Hat"],
-    trouse: ["Mermaid's Scales"],
+    trouse: ['The Fiji Mermaid'],
     spareh: ["Headless Knight's Helm"],
     krampus: ['Krampus'],
     genie: ['The Genie'],
@@ -8369,7 +8728,7 @@ const NAMES = {
     elvesn: ["The Shoemaker's Elves"],
     talos: ['Talos'],
     umice: ["Cinderella's Mice"],
-    dryad: ['Dryad'],
+    dryad: ['Eurydice'],
     prometh: ['Prometheus'],
     nasred: ['Nasreddin Hodja'],
     ambros: ['Ambrosia'],
@@ -8378,7 +8737,7 @@ const NAMES = {
     gravel: ['The Red Pill', 'pill'],
     gyog: ['Head of Medusa'],
     bootone: ['Seven-League Boots'],
-    fineprint: ['Three Wishes'],
+    fineprint: ['The Sausage Wish'],
     windbag: ['Bag of Winds'],
     manna: ['Manna From Heaven'],
     atlantis: ['Atlantis'],
@@ -8388,8 +8747,8 @@ const NAMES = {
     tgoat: ['Gjallarhorn', 'beer-horn'],
     toothp: ["Paul Bunyan's Axe", 'wood-axe'],
     pscythe: ["The Reaper's Scythe"],
-    poolnood: ["Siren's Harpoon"],
-    stakemr: ['Wooden Stake'],
+    poolnood: ['The Oar of Odysseus'],
+    stakemr: ['The Cyclops Stake'],
     asandal: ["Achilles' Armor", 'greek-temple'],
     nessus: ['Shirt of Nessus'],
     persh: ["Perseus's Shield"],
@@ -8398,18 +8757,18 @@ const NAMES = {
     fates: ['The Three Fates'],
     bluebeard: ['Bluebeard'],
     wisp: ["Will-o'-the-Wisp"],
-    nephew: ['Grim Reaper'],
+    nephew: ['Death, Who Plays Chess'],
     raa: ["Ra's Sun Barge"],
     thoth: ['Thoth'],
     anubisa: ['Ammit the Devourer'],
     thorg: ['Perun'],
     buddha: ['Friar Tuck'],
-    seraph: ['Seraph'],
+    seraph: ["Isaiah's Seraph"],
     ansc: ['Eshu'],
     ogun: ['Ogun'],
     zorro: ['The Scarlet Pimpernel'],
     wizoz: ['Wizard Behind the Curtain'],
-    oldment: ['The Old Mentor'],
+    oldment: ['Chiron'],
     mapd: ['Twenty-Sided Die'],
     gungnir: ['Gungnir'],
     ruyi: ['Ruyi Jingu Bang'],
@@ -8417,8 +8776,8 @@ const NAMES = {
     aegisz: ['The Aegis'],
     kavacha: ["Karna's Armor"],
     moria: ['Wrong Castle', 'castle'],
-    hadesg: ['Gates of Hell'],
-    onib: ['Red Oni'],
+    hadesg: ['Darvaza, the Door to Hell'],
+    onib: ['Shuten-doji'],
     kitsv: ['Yamata no Orochi'],
     sauronn: ['The Dark Lord'],
     necron: ['The Necronomicon'],
@@ -8433,28 +8792,28 @@ const NAMES = {
     zeus: ['Zeus'],
     fortuna: ['Lady Luck'],
     crownno: ['The Hollow Crown'],
-    globe: ['Map of Everything'],
+    globe: ['The Mappa Mundi'],
     exitsign: ["Jonah's Escape"],
-    hailmaj: ['Frozen Thunder'],
+    hailmaj: ['The Vivian Hailstone'],
     halffig: ['Deed to the Kingdom'],
-    proxy: ['The Eternal Flame', 'fire-bowl'],
+    proxy: ["Vesta's Flame", 'fire-bowl'],
     piglet: ['The Piggy Bank'],
     frimiss: ['The Lost Weekend'],
-    cushion: ['The Stone Throne', 'stone-throne'],
+    cushion: ['The Stone of Scone', 'stone-throne'],
     nickn: ['Book of True Names'],
     zbolt: ["Zeus's Thunderbolt"],
     ahableg: ["Ahab's Harpoon", 'harpoon-chain'],
     rootpw: ['Root Access'],
-    loudest: ['The Big Bang'],
+    loudest: ['The Loudest Sound'],
     biscuit: ['The Last Supper', 'bread'],
     robotman: ['The Mechanical Turk'],
-    parachute: ['Golden Parachute'],
+    parachute: ['The First Parachute'],
     typo: ["The Devil's Contract"],
     kinghorse: ['Humpty Dumpty', 'egg-eye'],
     frog1: ['Frog'],
     goose: ['The Angry Goose'],
     sequoia: ['The Green Man'],
-    candlew: ['The Battle Nun'],
+    candlew: ['The Lieutenant Nun'],
     jhenry: ['John Henry'],
     perseph: ['Persephone'],
     icarus: ['Icarus'],
@@ -8468,6 +8827,250 @@ const NAMES = {
     nemoh: ['Captain Nemo'],
     frankh: ['Victor Frankenstein'],
     badger: ['Honey Badger'],
+    stick: ['Bone Needle'],
+    lid: ['Thimble'],
+    grease: ['Loose Thread'],
+    bad: ['A Knot'],
+    cactus: ['The Falling Saguaro'],
+    boom: ["Tutankhamun's Boomerang"],
+    qhook2: ["Maui's Jawbone Hook"],
+    antlers: ["Actaeon's Antlers"],
+    shell: ['The Sewer Shell'],
+    flower: ["The May Queen's Crown"],
+    leafcl: ['The First Fig Leaves'],
+    catnip: ["Androcles' Thorn"],
+    clover: ["Napoleon's Clover"],
+    bolt: ['Lightning at 10:04'],
+    cicada: ['Brood X'],
+    balll: ['Widecombe, 1638'],
+    pumpkin: ['The Sincerest Patch'],
+    hive: ["Notre-Dame's Beehives"],
+    spring: ["Cleopatra's Pool"],
+    volcano: ['The Cornfield Volcano'],
+    reef: ['The Subway Car Reef'],
+    eyestorm: ['The Great Red Spot'],
+    wolfpack: ['Six Pups in the Snow'],
+    bees: ['The Bees Who Were Told'],
+    hum: ['The Hummingbird Warrior'],
+    bowerb: ['The Borrowed Jackdaw'],
+    spiritt: ['The Walking Soul'],
+    beaver: ['The Parachute Beavers'],
+    firefly: ['The Firefly Tin'],
+    raven: ['A Raven of the Tower'],
+    mantisk: ["Wang Lang's Mantis"],
+    oakp: ['The Upas Tree of Java'],
+    quick: ['The Swamp of Giving Up'],
+    vulture: ['The Stymphalian Birds'],
+    hyena: ['The Lions of Tsavo'],
+    locust: ["Albert's Swarm, 1875"],
+    fireants: ['The Raft of Fire Ants'],
+    gas: ['Swamp Gas, Officially'],
+    dust: ['The Tasmanian Whirlwind'],
+    kudzu: ['The Vine That Ate Georgia'],
+    qants: ['The Atom Test Ants'],
+    xbow: ["Tell's Second Bolt"],
+    hat: ['The Hiding Hard Hat'],
+    plate: ["Henry VIII's Big Armor"],
+    rocket: ["The Robot Boy's Boots"],
+    mask: ["The Dancer's Mask"],
+    dynamite: ['Mail-Order Dynamite'],
+    powder: ['The Failed Elixir'],
+    bulb: ['The 3,000th Filament'],
+    telegraph: ['What Hath God Wrought'],
+    scope: ["Galileo's Spyglass, 1610"],
+    type: ["The Caretaker's Novel"],
+    tape: ['The Apollo 13 Fix'],
+    sewing: ["Elias Howe's Nightmare"],
+    crafting: ['Nine Squares of Oak'],
+    overtime: ['The Five-Dollar Day, 1914'],
+    runway: ['Versailles, 1973'],
+    tutor: ['The Talkative Owl'],
+    skylin: ['Lunch on the Beam, 1932'],
+    cobbler: ['The White Armory'],
+    junk: ['The One-Robot Planet'],
+    factory: ['The Golden Ticket Works'],
+    library: ["The Last Man's Library"],
+    plant: ['Wardenclyffe, 1901'],
+    saloon: ['Aces and Eights'],
+    turnst: ['Kinshasa, 4 A.M., 1974'],
+    wingm: ['Cyrano de Bergerac'],
+    smithy: ['The Sushi Swordsmith'],
+    tinker: ['The Clock Tower Doc'],
+    vending: ['The Holy Water Machine'],
+    rgoose: ['The Exclusion Zone Boar'],
+    gremlin: ['Something on the Wing'],
+    drones: ['The Gatwick Drones'],
+    short: ['Robot Number Five'],
+    landlord: ['The 1904 Landlord'],
+    grays: ['The Roswell Grays'],
+    wand: ["Prospero's Staff, Unbroken"],
+    jester: ["Hop-Frog's Torch"],
+    cloak: ['The Hand-Me-Down Mask'],
+    trojanh: ['The Ship of Theseus'],
+    prayb: ['The 108 Beads'],
+    cauldron: ["Medea's Cauldron"],
+    riddle: ['The Exeter Book, 975'],
+    incense: ["The Wise Man's Gift"],
+    scrollr: ['The Copper Scroll'],
+    fasting: ['One Grain of Rice'],
+    aponi: ['A Thousand Paper Cranes'],
+    resur: ['Lazarus, Day Four'],
+    sabbath: ['The Seventh Day'],
+    eforest: ['Broceliande'],
+    plague4: ["Frogs in Pharaoh's Bed"],
+    skel: ["The Dragon's Teeth"],
+    zombie: ['The Farmhouse Dead, 1968'],
+    mummy: ['The Unlucky Mummy'],
+    whip: ["The Fox's Rose"],
+    claws: ['The 1823 Grizzly'],
+    trout: ['Frozen Leg of Lamb'],
+    vinew: ['Briar of a Hundred Years'],
+    scorp: ['The Scorpion, Midstream'],
+    pistol: ['Submarine Shrimp'],
+    puffer: ["Captain Cook's Supper"],
+    sunst: ['Xiuhcoatl'],
+    qtriffid: ['Front Lawn, Row One'],
+    bark: ["Daphne's Bark"],
+    beesuit: ["The Detective's Veil"],
+    scarabam: ['The Heart Scarab'],
+    qfeather: ["Freya's Falcon Cloak"],
+    sun: ["Clytie's Sunflower"],
+    truffle: ["Rossini's Turkey"],
+    honey: ["The Lion's Honey"],
+    qhivejar: ['The Last Acorn'],
+    wildfire: ['Yellowstone, 1988'],
+    hiber: ['24 Days on Mount Rokko'],
+    photo: ['The First Green Breath'],
+    migrate: ['Across the Land Bridge'],
+    salmon: ['The Salmon of Knowledge'],
+    rain: ['Bus Stop in the Rain'],
+    quake: ['Namazu Turns Over'],
+    crows: ['The Mask and the Crows'],
+    qbloodm: ['The Red Moon Rises'],
+    qbearf: ['Exit, Pursued by a Bear'],
+    bullrun: ['Pamplona, 8 A.M.'],
+    oak: ['The Major Oak'],
+    moon: ['Moon Over the Moors'],
+    eel: ["Humboldt's Eels"],
+    chame: ['The Late Chameleon'],
+    queenbee: ["Simpleton's Queen Bee"],
+    mammothw: ["Wrangel's Last Mammoth"],
+    tricera: ['The Dueling Triceratops'],
+    kami: ['Kodama'],
+    saber: ['The Smilodon of La Brea'],
+    eclipse: ['The Eclipse of 585 B.C.'],
+    nail: ['The Golden Spike, 1869'],
+    shock: ["Galvani's Frog Legs"],
+    grapple: ['The Third Dungeon Hook'],
+    saw: ['The Chainsaw Hand'],
+    sledge: ['The Berlin Hammer'],
+    skillet: ['The Bulletproof Skillet'],
+    neonk: ["The Courier's Katana"],
+    dive: ["The Protector's Suit"],
+    hazmat: ["The Chemist's Suit"],
+    forcef: ['The Slow Knife Shield'],
+    magnet: ['Magnet Mountain'],
+    truck: ['The Chuck Wagon, 1866'],
+    juke: ['The One-Punch Jukebox'],
+    fireworks: ['The Birthday Dragon'],
+    battery: ['The Baghdad Battery'],
+    cooker: ["Papin's Digester"],
+    jetp: ['The Olympic Jetpack'],
+    warpp: ['The World-Skip Pipe'],
+    steam: ['Rocket, the Engine of 1829'],
+    press: ["Gutenberg's Press, 1455"],
+    qpellet: ['The Big Dot'],
+    qorigin: ['Pearls in the Alley'],
+    qretcon: ['The Dream Season'],
+    assembl: ['The Paperclip Factory'],
+    heistc: ['The Eleven'],
+    getaway: ['The Scorpion Driver'],
+    dwarfs: ['Brokkr and Sindri'],
+    butler: ['The Sky Apartment Maid'],
+    train: ['The Crash at Crush'],
+    madsci: ['Rotwang of Metropolis'],
+    cyberz: ['The Red-Eye Mercenary'],
+    bow: ["Artemis's Silver Bow"],
+    flamesw: ["The Sword at Eden's Gate"],
+    aegis: ['The Shield of Achilles'],
+    wardrum: ["Drake's Drum"],
+    ball: ["John Dee's Black Mirror"],
+    manekin: ['The Cat of Gotokuji'],
+    hoard: ["The Dragon's Stolen Cup"],
+    miracle: ['Eight Nights of Oil'],
+    proph: ['The Writing on the Wall'],
+    golem: ['The Stone Guest'],
+    pchick: ['The Bennu Bird'],
+    exorc: ['The Streetlight Priest'],
+    djinn: ["The Fisherman's Jinni"],
+    qhealer: ['The Flower Girl'],
+    gladiat: ['Spartacus'],
+    vamp: ['The Blood Countess, 1610'],
+    puppetm: ["Plato's Puppeteer"],
+    curseg: ["The Boy King's Curse"],
+    nmare: ["Fuseli's Nightmare, 1781"],
+    qtotem: ['The Macuahuitl'],
+    qsnakew: ["Aaron's Rod"],
+    stormcr: ['Beads of the Rain Queen'],
+    hide: ["The Berserker's Shirt"],
+    qbarkarm: ['Ribs of the Wicker Man'],
+    tornado: ['The Kansas Twister'],
+    jungle: ["Fawcett's Lost City"],
+    pandora2: ['Gaia'],
+    thunderlz: ['Brontosaurus, Reinstated'],
+    dragk: ['Hatched in the Pyre'],
+    rail2: ['The Coin Railgun'],
+    steamfist: ['The Flying Fist'],
+    qmooncan: ['The Baltimore Moon Gun'],
+    suit: ["Charlemagne's Tablecloth"],
+    madinv: ["Aunt Effie's Rocket, 1926"],
+    cheat: ['Thirty Lives'],
+    heistd: ['Seat 18, 1971'],
+    blackout: ['Blackout, July 1977'],
+    dlc: ['Beat Up the Car'],
+    qmoonr: ["In the Moon's Eye, 1902"],
+    casino: ['Monte Carlo, 1913'],
+    rail: ['Promontory Summit, 1869'],
+    chef: ['The Soup Man'],
+    aiover: ['The Calm Red Eye'],
+    trident: ["Poseidon's Trident"],
+    scale: ['The One Missing Scale'],
+    halo2: ["Saint Elmo's Fire"],
+    qring: ['The Ring of Gyges'],
+    qhaunta: ['The Empty Brother'],
+    carpet: ["Solomon's Carpet"],
+    qghostsh: ['The Mary Celeste, 1872'],
+    kitsune: ['Tamamo-no-Mae'],
+    uni: ['The Tapestry Unicorn'],
+    mermaid: ["Andersen's Mermaid"],
+    chosen: ['The Monkey-Tailed Boy'],
+    celest: ['The Jade Emperor'],
+    cyclops: ['Polyphemus'],
+    lich: ['Koschei the Deathless'],
+    druidh: ['The Druid of Anglesey'],
+    wereh: ['Beast of Gevaudan'],
+    beasth: ['The Monster Kid'],
+    hermit: ['The Bird Wizard'],
+    cowboy: ['Bass Reeves'],
+    baron: ['Last of the Whip Clan'],
+    spidq: ['Arachne'],
+    treeq: ['The Madagascar Tree'],
+    swampq: ['The Swamp Ogre'],
+    algo: ['The Endless Feed'],
+    colossus: ['The Colossus of Rhodes'],
+    kidking: ['Caligula'],
+    Lspidq0: ['The Winning Cloth'],
+    Lspidq1: ['Her Unfinished Row'],
+    Lraptorq1: ['She Opened the Door'],
+    Lcolossus0: ['The Thumb of Rhodes'],
+    Lcolossus2: ['Rhodes for Scrap'],
+    Lkidking0: ['The War on the Sea'],
+    Lkidking2: ['If They Had One Neck'],
+    bottle: ["Aeolus' Last Wind"],
+    qboywiz: ['The Boy Who Got the Letter', 'envelope'],
+    customer: ['The Game Master'],
+    Lemperb0: ['The Throne Guard'],
+    Lgale2: ["Typhon's Cloak"],
   },
   CNAMES = {
     omelet: ['Golden Omelet', 'The most expensive breakfast ever cooked.'],
@@ -8545,9 +9148,923 @@ for (const x of X)
   }
 D.cerb.x = 'Put 3 marks on an enemy, twice (each mark adds 1 when you attack it). It can be the same enemy.';
 H.zorroh.n = 'The Masked Rider';
-D.boots.n = 'Moonwalk Boots';
+// what really happened, behind the Story button: only cards whose story is written here rather than in ui.js
+const STORY = {
+  echon: "A Greek mountain nymph talked so much to cover for Zeus that Hera took her words away. After that she could only repeat the last thing somebody else had said. In the end only the voice was left, and it still answers in the hills.",
+  arethu: "A river god chased a nymph across Greece. Artemis turned her into a spring, and she ran under the sea bed and came up again in Sicily. The spring is still there, right beside the harbour of Syracuse.",
+  lyreb: "The lyrebird of Australia sings by copying what it hears. One famous wildlife film has a camera shutter, a car alarm and a chainsaw, and all of them are the bird. Two of the three birds in that film had grown used to people. They lived in captivity.",
+  jellyold: "When one small jellyfish is hurt or starving it does not have to die. It shrinks, sinks, turns back into the baby form it grew from, and starts again. Nobody knows how many times it can do that.",
+  cocoocto: "Off Indonesia divers filmed an octopus walking over the sand on stiff legs with two halves of a coconut under its body. When something came near, it climbed in and pulled them shut. It is one of the few animals without a backbone known to carry a tool for later.",
+  shellq: "When a good empty shell washes up, hermit crabs too small for it wait beside it. More come, until they stand in a line from big to small. Then the biggest moves in, and one after another everybody moves up a house.",
+  crowx: "In the Japanese city of Sendai crows put walnuts on the road at a crossing. Cars crack the shells. When the light goes red the crows walk out with the people and eat.",
+  honeyg: "In parts of Africa a small brown bird calls to people and flies ahead of them to a wild bees' nest. They open the tree and take the honey. The bird gets the wax. In Mozambique the honey hunters have a special call to say that they are ready.",
+  goosetree: "Nobody in Europe had ever seen this goose lay an egg, because it nests in the far north. So for hundreds of years books explained that it grew on trees by the sea, or on driftwood. Some people were glad to hear it. If the goose was a fruit, you could eat it in Lent.",
+  spidcape: "In Madagascar people collected golden orb spiders every morning, drew the silk out of them, and let them go again. It took about 1.2 million spiders to make one cape. No dye was used. It is that yellow by itself.",
+  catatum: "Where the Catatumbo river runs into Lake Maracaibo in Venezuela, a storm stands over the water on about 150 nights a year. It can flash many times a minute for hours. Sailors called it the lighthouse of Maracaibo.",
+  jackal: "In the thirties two brothers in Douglas, Wyoming, put deer antlers on a stuffed jackrabbit and sold it to the hotel. The town still gives out hunting licences for it. They are good for one day only, the 31st of June.",
+  nosummer: "A volcano blew up in Indonesia in 1815, and the next year summer did not come. It snowed in June in New England. By Lake Geneva some friends were stuck indoors by the rain, so they had a contest for the best ghost story. An eighteen year old started Frankenstein.",
+  corerope: "The computer that flew to the moon kept its program in rope. Women in a factory near Boston passed a wire through a small ring for a one and around it for a zero, thousands of times, with a needle. One wrong thread and the ship would have forgotten something.",
+  jacqloom: "In 1804 Joseph Marie Jacquard of Lyon patented a loom that took its orders from a chain of cards with holes in them. Hole, the thread lifts. No hole, it stays. Cards with holes counted the American census of 1890, and later they fed the first computers.",
+  dialup: "To go online you had to call. The box screamed, hissed, went bong, and then you were there, slowly. If anybody in the house lifted the phone in the kitchen, it was over.",
+  necrop: "From 1854 London had a private railway to a huge cemetery in Surrey, with its own station. Mourners bought a return. The coffin travelled on a single, first, second or third class. It ran until a bomb hit the station in 1941.",
+  ghost43: "The American army had a unit of artists, set designers and sound men. They blew up rubber tanks, played the noise of a whole division through loudspeakers, and drove the same few trucks round and round. The other side believed them again and again. It stayed secret for fifty years.",
+  haycart: "A man in a white hood climbs the highest tower in the city, looks around once, and steps off. He always lands in hay. Nobody in the street ever asks who parks a cart of hay there.",
+  landthf: "A lady in a red coat and a red hat steals things you cannot steal: a tower, a bridge, a wall. She is always one country ahead. Children learned where Kathmandu is by chasing her.",
+  lemm: "Small, green hair, blue coat. They drop out of a door in the sky and walk. They do not stop for cliffs, water or fire. Your job is to choose which of them blocks, which one digs, and which one goes off with a pop.",
+  helpclip: "You typed Dear, and it came up in the corner with big eyes and knocked on the glass. It thought you were writing a letter. You were. Nobody has ever been so right and so unwelcome.",
+  laika: "She was a stray from the streets of Moscow, small and calm. On 3 November 1957 she became the first living thing to go around the earth. The men who built the ship had not built a way down. One of them took her home before the flight, to play with his children.",
+  tama: "A small railway in Japan could not pay staff for its last station, so in 2007 it gave the job to the cat who lived there. She had a hat and an office. People came from everywhere to see her, and the line was saved.",
+  flym: "He built two glass booths. Whatever goes into the first one comes out of the second. It worked with a stocking and a monkey. Then he tried it himself and did not look closely enough at the glass.",
+  sealand: "In 1967 a man moved his family onto an old gun platform in the North Sea and declared it a country. It has a flag, stamps and passports. When some workmen came too close they fired shots, and a court in England said that was outside its waters.",
+  penel: "Everybody said that her husband was dead, and the house was full of men who wanted to marry her. Penelope told them she would choose when the cloth on her loom was done. She wove all day. Every night she took it apart again. It worked for three years.",
+  neith: "She is one of the oldest gods of Egypt. She carries a bow and two arrows, and some people see a loom's shuttle in her sign. They said that she wove the whole world anew on her loom every day.",
+  vasdoll: "Her mother gave her a small doll before she died. Feed it a little, she said, and tell it your trouble. Baba Yaga gave the girl impossible work, and every morning it was done. The doll had only asked for some bread.",
+  holle: "At the bottom of a well there is a meadow, and in the meadow lives an old woman with big teeth. Shake my bed well, she says to the girl, so that the feathers fly. Up here people look out of the window and say that it is snowing.",
+  redshoes: "A girl in a story by Andersen wore red shoes to church because she could not stop thinking about them. Then they began to dance and she could not stop at all, through the town, over the fields, day and night. She had to beg somebody with an axe for help.",
+  pea20: "She stood at the gate in the rain and said that she was a princess. The old queen said nothing. She put one pea on the bed, then twenty mattresses, then twenty quilts. In the morning the girl was black and blue.",
+  twelved: "Every night the king locked his twelve daughters in, and every morning their shoes were danced to pieces. A soldier with a cloak that hid him followed them down a stair under a bed, past trees of silver and gold, to a lake and a ball.",
+  flound: "A fisherman let a talking fish go, and his wife sent him back to ask for a wish. A cottage. Then a castle. Then she was king, then emperor, then pope. The sea got darker every time. Then she asked to be like God, and he came home to the old hut.",
+  gleip: "Iron chains did not hold the wolf. So the dwarfs made a ribbon out of six things: the sound of a cat's step, the beard of a woman, the roots of a mountain, the sinews of a bear, the breath of a fish and the spit of a bird. That is why you never find any of those.",
+  vetala: "King Vikram has to carry a dead body off a tree without saying a word. Something in the body tells him a story and asks who was right. If he knows and keeps silent, his head will burst. So he answers, and it flies back to the tree. Two dozen times.",
+  hoichi: "A blind singer was called out every night to sing for lords who were dead. The monks painted holy words all over him so that the ghosts would not see him. They forgot the ears. So the ghost took those along, to have something to show.",
+  kasa: "In Japan they used to say that a tool gets a soul on its hundredth birthday. So people threw old things away in time, and the things were not happy about it. The umbrella has one eye, one leg and a long tongue, and hops.",
+  emptyf: "The enemy came with a great army, and the city had almost no soldiers left. So the general had the gates opened wide, sat down on the wall in plain sight, and played his zither. The enemy looked at that for a while. Then they turned back.",
+  rosetta: "In 196 B.C. some priests thanked their king on a slab of stone, in three kinds of writing, so that everybody could read it. Two thousand years later nobody could read the first one at all. The third one was Greek. That was the way back in.",
+  regrow: 'An axolotl that loses a leg grows a new one, bones and all. It lives wild in one place on earth, the old canals of Mexico City.',
+  riptide: 'A rip current pulls you out, not under. Swim along the beach instead of against it, and it lets go.',
+  yawnh: 'Legend says Menes, the first king of all Egypt, ruled for 62 years. Then a hippo carried him off.',
+  outgrow: 'While Heracles fought the Hydra, Hera sent a crab to bite his foot. He stepped on it. She put it among the stars for trying, and it is up there still as Cancer.',
+  penicil: 'In 1928 a scientist in London went on holiday and left his glass dishes in a pile. When he came back a mould had moved into one of them, and the germs around it were gone. That was the start of penicillin.',
+  flaregun: 'On 15 April 1912 the Carpathia raced through the ice toward the Titanic. From a quarter to three in the morning her crew fired rockets, so that the people in the lifeboats would know somebody was coming.',
+  smashat: 'In April 2016 a small furry animal, most likely a marten, climbed onto a power transformer at the Large Hadron Collider. The biggest machine in the world went dark for days.',
+  gtruck: 'In 1987 a barge left New York with more than 3,000 tons of trash. North Carolina said no. So did Louisiana, Mexico and Belize. Months later the trash was back in New York.',
+  strawg: 'Every year since 1966 the Swedish town of Gävle has put up a giant straw goat before Christmas. Most of them have been burned or broken before the new year.',
+  pooplog: 'In Catalonia children feed a log with a painted face all through December and keep it warm under a blanket. On Christmas Eve they sing to it, hit it with sticks, and it poops out sweets.',
+  comtrag: 'The Greeks said that in Athens, about 534 B.C., a man called Thespis stepped out of the chorus and spoke as somebody else. Nobody had done that before. Actors are still called thespians.',
+  moaiq: 'The heads on Easter Island have bodies. On one hillside the soil of centuries has covered them up to the neck, and the carvings below are still sharp.',
+  redwd: 'In 1971 hundreds of tree seeds flew round the moon in the bag of an astronaut, redwoods among them. They came home, were planted, and people call them moon trees.',
+  avalan: 'In 218 B.C. Hannibal took an army and 37 elephants over the Alps to surprise Rome. On the way down new snow lay on old ice, and nobody could stand up.',
+  icebrg: 'The lookouts of the Titanic saw it at 11:40 at night on 14 April 1912. About nine tenths of an iceberg is under the water.',
+  skyfox: 'In Finland they used to say that a fox runs over the snow in the far north and its tail throws sparks into the sky. The Finnish word for the northern lights still means fox fires.',
+  bigdam: 'The Three Gorges Dam in China lifts so much water that, by the sums of scientists, the whole Earth turns a hair slower. Each day is longer by about 0.06 millionths of a second.',
+  oldbulb: 'In a fire station in Livermore, California, one light bulb has been glowing since 1901. It has its own camera, and it has outlived several cameras.',
+  beacon: 'In 1999 the sea had come too close to the lighthouse at Cape Hatteras. So they put all 4,800 tons of it on rails and pushed it 2,900 feet inland. It took 23 days.',
+  wreckb: 'At Stirling Castle in 1304 the Scots gave up while the king of England was still finishing his giant trebuchet, Warwolf. He made them wait inside until he had tried it on the walls.',
+  griffin: 'Old writers told of griffins that guard the gold in the deserts beyond Scythia. One idea is that travelers had seen beaked dinosaur bones in the sand there. Nobody can prove it.',
+  damocl: 'Damocles kept telling a king how lucky he was. So the king let him have the throne for one dinner, with a sword above it hanging from a single horsehair.',
+  nazca: 'In 2020 workers were tidying a path for visitors at Nazca in Peru when they saw lines on the hill beside it. It was a cat, 37 meters long and about 2,000 years old.',
+  ferrym: 'Urshanabi took Gilgamesh over the Waters of Death, which nobody may touch. So Gilgamesh cut hundreds of poles, pushed with each one once, and let it go.',
+  emuwar: 'In November 1932 Australia sent soldiers with two Lewis guns and 10,000 rounds after the emus that were eating the crops. The birds split into small groups and ran. A gun jammed. In December the guns went home. The emus did not.',
+  missrok: 'About 66 million years ago a rock ten kilometers wide came down where Mexico is now. Three quarters of all kinds of plants and animals were gone, and with them every dinosaur that was not a bird. This is the world where it went past.',
+  leaftail: 'An old saying in Japan: the fox has seven disguises, the raccoon dog has eight. Much later a game lent one of them to a man who had to get over a gap.',
+  koschei: 'Koschei the Deathless keeps his death in a needle. The needle is in an egg, the egg in a duck, the duck in a hare, the hare in a chest, and the chest is on an island that is not on any map.',
+  goldrec: 'In 1977 two spacecraft left with the same golden record on board: music, the songs of humpback whales, and greetings in 55 languages. In about 40,000 years each of them will pass a star. Not very near.',
+  hollowt: 'From 1770 a chess machine toured for 84 years and won most of its games. The doors were opened first, so that people could see the wheels. The chess master inside slid his seat out of the way. He played by candlelight.',
+  zepdock: 'The top of the Empire State Building was meant to be a mast for airships, with passengers stepping off onto the 102nd floor. The wind up there made it impossible. This is the New York where it did not.',
+  laughd: 'In the eighties people sat in front of the television with a plastic gun and shot at ducks. When they missed, a dog stood up out of the grass and laughed. They remember the dog.',
+  dance15: 'In July 1518 a woman in Strasbourg began to dance in the street and did not stop. By August there were dozens of dancers, by some accounts 400. By early September it was dying down. Nobody is sure what it was.',
+  houyi: 'Ten suns came out together and scorched the earth. Hou Yi the archer shot them down one by one, and each turned into a crow with three legs as it fell. In some tellings somebody stole his last arrow, so that one sun would be left.',
+  sampo: 'In the old songs of Finland a smith forges the Sampo, a mill that makes flour, salt and gold out of thin air. Heroes carry it off in a boat, its owner comes after them as a great bird, and it ends up in the sea.',
+  oathsw: 'He had sworn never to make another one. Then a woman came to him with a short list of names, and he read the last one.',
+  persim: 'An old story from Korea. A mother could not quiet her baby. There is a tiger outside, she said, and it cried on. Here is a dried persimmon, she said, and it stopped. The tiger outside had never heard of a persimmon. He ran.',
+  arrowst: 'In 1822 a stork came back to the north of Germany with a spear from central Africa through its neck. Until then people could only guess where storks went in winter. Some thought they slept through it, or turned into other animals.',
+  treehrt: 'From the old Indian book of fables, the Panchatantra. Halfway over the river the crocodile told the monkey on his back that his wife wanted a monkey heart. What a pity, said the monkey, I left it at home in the tree. The crocodile turned around.',
+  cabcart: 'In one cartoon a man sells cabbages. Whenever the heroes come to town there is a fight, and it always goes through his cart. He is not in the story. He is only always there.',
+  lungbus: 'In the nineties a teacher on television had field trips that got out of hand. Her bus could shrink, and once it drove around inside one of the pupils.',
+  ptunnel: 'In the desert cartoons somebody paints a tunnel on a cliff, so that the other one will run into it. The other one runs straight through. Then the painter tries, and there is a train.',
+  musa24: 'In 1324 Mansa Musa, the ruler of Mali, stopped in Cairo on his way to Mecca and gave away so much gold that gold was worth less. A writer there says the price was still down twelve years later.',
+  hornbrg: 'In 1502 Leonardo da Vinci offered the sultan one stone arch across the Golden Horn, high enough for ships to sail under and braced against the wind. It was never built. This is the world where the sultan said yes.',
+  mauisun: 'A story of the Maori. The sun ran across the sky so fast that nobody could finish a day of work. Maui and his brothers plaited ropes, waited where it comes up, and caught it in a noose. It has gone slowly ever since.',
+  squash: 'From the Popol Vuh of the Maya. In the House of Bats, Hunahpu lost his head, and the lords of the underworld took it for their ball game. His twin put a squash on his shoulders until they could get the real one back.',
+  elevend: 'The British calendar was eleven days behind most of Europe. So in 1752 the day after Wednesday 2 September was Thursday 14 September.',
+  zarqa: 'A legend from old Arabia. Zarqa could see riders who were still days away. One day she said that the trees were walking toward them. Behind every tree was a soldier. Nobody believed her.',
+  chick14: 'The last passenger pigeon in our world died in the Cincinnati Zoo on 1 September 1914. There had been billions. In this world one egg hatched that summer.',
+  hiss: 'You are deep in the mine and the torch is behind you. Something green has walked up very quietly. It only makes a sound at the end.',
+  turtsw: 'A legend from Hanoi. A king won his war with a sword lent to him by the lake. When it was over a golden turtle came up beside his boat and asked for it back. The lake is still named after that.',
+  tung08: 'On the morning of 30 June 1908 something from space burst in the sky over Siberia. It laid about eighty million trees flat, all pointing away from the middle.',
+  hammer19: 'One man, one cell, one small hammer. A few taps every night, and a poster over the hole. It took nineteen years.',
+  feb2: 'The clock turns over to 6:00. The same song, the same snow, the same day. Only he remembers the last one.',
+  waited83: 'On 26 September 1983, just after midnight, satellites told a bunker near Moscow that five missiles were on their way. The officer on duty judged that it was a false alarm. It was sunlight on clouds.',
+  kaveh: 'From the Persian Book of Kings. A smith had lost his sons to the king with snakes on his shoulders. He put his leather apron on a spear and walked out, and people followed. It became the flag of the kings after him.',
+  yellowr: 'You fall through a wall that was not quite there. Then it is yellow rooms, wet carpet and the hum of the lights, and every room leads to one more.',
+  angelmv: 'It only stands still while somebody looks at it. The hands were over its face a moment ago. Nobody heard it step.',
+  badcop: 'A clay letter from the city of Ur. Nanni tells the merchant Ea-nasir that the copper was bad and his messenger was treated with contempt. It is the oldest complaint of a customer we know.',
+  thordr: 'A giant stole the hammer and wanted a bride for it. So Thor went as the bride. He ate an ox and eight salmon under the veil, and the giant laid the hammer in his lap.',
+  bakunaw: 'A story of the Visayas in the Philippines. There were seven moons, and the serpent in the sea ate six of them. When it came for the last, people ran outside and beat on their pots until it let go.',
+  molass: 'At half past twelve on 15 January 1919 a tank in Boston burst, and more than two million gallons of molasses went down the street at about 35 miles an hour. Twenty one people died.',
+  door97: 'The ship is gone and one door floats. In our world only she lay on it, and people have argued about that ever since. In this world she moved over.',
+  sled41: 'The rich old man said one word and died. A reporter spends the whole film asking what it meant. At the very end a workman throws a sled into the furnace, and the word is painted on it.',
+  quake138: 'Zhang Heng made a bronze jar for the court of China, with dragons round it and a toad under each. One day a dragon dropped its ball, and nobody had felt a thing. Days later a rider came: an earthquake, far to the west.',
+  gamegrv: 'In September 1983 a company buried truckloads of games nobody had bought in the desert of New Mexico. In 2014 people came with a digger and got about 1,300 of them back.',
+  horsearm: 'In 2006 a game about knights sold golden armor for your horse. It cost real money and did very little. People laughed at it, and then every game did the same.',
+  sundiat: 'From the epic of old Mali. The prince could not walk at seven, and people laughed at his mother. He asked the smiths for an iron rod and pulled himself up on it. The rod bent into a bow, and he walked.',
+  benkei: 'A legend from Japan. The giant monk Benkei stole the bell of Mii temple and dragged it up a mountain. When he struck it, it only moaned that it wanted to go home. So he threw it all the way back down.',
+  kettle84: 'In October 1784 the emperor sent three ships down the river Scheldt, and one Dutch ship stood in the way. It fired once. The story goes that the shot hit a soup kettle, and the emperor\'s ship gave up.',
+  window18: 'On 23 May 1618 angry nobles threw two governors and their secretary out of a high window of Prague Castle. All three lived. The war that followed went on for thirty years.',
+  numone: 'Whoever wears it is the best fighter alive. Only number two may challenge number one, but anybody may challenge number two. So everybody comes.',
+  notship: 'In March 1942 a small Dutch warship hid from the bombers off Java by dressing as an island. The crew covered her in branches and lay still all day. She sailed only by night, and she reached Australia.',
+  polewine: 'In this world the ice never came. Five tired men reach the South Pole in December 1911, sure they are the first. They find rows of vines, and somebody holds out a glass.',
+  mistle: 'Everything in the world swore not to hurt Baldr: fire, iron, stones, every tree. Only the mistletoe was thought too young to ask. Loki heard that, and made a dart of it.',
+  bloop97: 'In 1997 microphones on the floor of the Pacific, thousands of miles apart, all heard the same enormous sound. For years people hoped it was an animal. It was ice, breaking off Antarctica.',
+  lastdome: 'The last forest grows under glass, far out in the dark. Nobody on the ship wants it any more. A small robot has a watering can, and he was never told to stop.',
+  digdown: 'Everybody is told the one rule of that game: never dig straight down. There are diamonds down there, so everybody does. There is something else down there too.',
+  tulip37: 'A story from the years when a tulip bulb could cost as much as a house. A sailor was given a herring, saw an onion on the counter and ate it with his fish. It was not an onion.',
+  greysnk: 'Everybody had the same grey phone and the same game on it. You steer a line. It eats, it gets longer, and in the end the only thing in its way is itself.',
+  redbeer: 'The lion goddess Sekhmet would not stop killing, so Ra had seven thousand jars of beer dyed red and poured over the fields. She took it for blood, drank until morning and fell asleep.',
+  sleeve1: 'Eleven brothers were turned into swans. Their sister made each a coat of nettles and could not say a word until all were done. Time ran out one sleeve too soon, so the youngest kept a wing.',
+  anzubath: 'The bird Anzu guarded the door of the god Enlil. One day Enlil laid down his crown to take a bath, and the bird took the Tablet of Destinies and flew. After that no god could give an order.',
+  monk62: 'A wooden monk, 15 inches tall, made about 1560. Wind him up and he walks, beats his chest and lifts his cross. They say the king of Spain owed God a miracle, and paid with this one.',
+  gearbug: 'A small bug in European gardens has two cogs at the top of its back legs. They lock, so both legs kick in the same instant and it jumps straight. With its last skin it loses them. In 2013 somebody looked close enough.',
+  firehwk: 'In the north of Australia, black kites and falcons are seen to pick up burning sticks, drop them on dry grass and wait for what runs out. The people who have always lived there call them firehawks. Science heard about it late.',
+  slimemp: 'In 2010 scientists laid out oats where the towns around Tokyo lie, and let in a slime mold. In about a day it had joined them up, much like the real railway. The railway had engineers. The slime has no brain.',
+  townbal: 'A king had a big night and knocked every star out of the sky. His very small son was sent down with a sticky ball to roll up some new ones. He began with pins. Then cats, then cars, then the town.',
+  tails02: 'In 1902 the French in Hanoi paid for dead rats, one coin for every tail. Soon the streets had rats with no tails. They had been let go to make more rats, and outside the city there were farms.',
+  pet97: 'It lived in a plastic egg on a keyring, three buttons and a few grey dots. It beeped when it was hungry, and it was hungry in class. If you did not look for a day, there was a very small grave.',
+  street1: 'A world where nobody ever sawed a board. A house there is a seed. They plant the street when the children are born, and it is ready when they are. A broken window closes by itself in spring.',
+  contin9: 'The screen goes dark and a number starts to count down from ten. You have that long to find a coin. Nobody has ever gone through a coat so fast.',
+  strawbt: 'An old Chinese novel tells it. Zhuge Liang had three days to find a hundred thousand arrows. He sent boats packed with straw men into the fog, with drums. The enemy shot at them until morning, and he took the arrows home.',
+  sipmorn: 'They say King Mithridates drank a little poison every morning, so that nobody could ever poison him. In 63 B.C., with the war lost, he reached for the strong cup. It did nothing at all.',
+  brazenh: 'A tale from old England. A friar built a head of brass that would speak, and set a servant to watch it. Time is, it said. The man let his master sleep. Time was. Time is past. Then it fell and broke.',
+  stonebt: 'On an old papyrus, Horus and Set race for the throne of Egypt in boats of stone. Set cut his from a mountain top. It sank. Horus had made his of pine, with plaster on it. Nobody had knocked.',
+  bowl4k: 'About 4,000 years ago an earthquake and then a flood buried a village at Lajia in China. When a red bowl was turned over there, a meal of thin yellow noodles was under it, half a meter long. Nobody had got to eat them.',
+  kuafu: 'The giant Kuafu set out to catch the sun. He ran so hard that he drank the Yellow River dry, then the Wei, and died of thirst on the way to a third. Where he dropped his staff a forest of peach trees grew, for whoever came next.',
+  crocs7: 'The fruit was on the far bank. The mouse deer told the crocodiles that the king wished to know how many they were, so would they please lie in a row. He counted out loud, one back at a time, all the way across.',
+  pigcam: 'In 1908 a German druggist got a patent for a camera that a pigeon could wear. Air leaking from a little rubber ball pressed the shutter. The birds flew home with the pictures. In the best known one you can see both wings.',
+  lilylion: 'In 1515, they say, a lion of wood and wheels walked up to the king of France by itself. One telling has the king strike it first. It opened its chest, and there was no heart in it, only lilies.',
+  badgkett: 'A poor man got a tea kettle cheap. On the fire it grew a tail, four paws and a temper. He was kind about it. So the badger walked a rope for him, still half a kettle, and people paid to see.',
+  fwd10: 'Send this to ten people before midnight. A man in another country did not, and you can guess. A girl sent it to eleven and found her ring. There were nine rows of names above it, and nobody you know ever started one.',
+  romestm: 'A Greek in Egypt, about 1,900 years ago, wrote of a ball that spun by steam. It stayed a toy. In this world somebody asked what else it could push. The roads were already straight. The legions arrive on the hour.',
+  gates7: 'Inanna, queen of heaven, went down to the land of the dead. It has seven gates, and at each the keeper took something: her crown, her beads, her ring, at last her robe. Nobody goes back up unless another comes down.',
+  digman96: 'In 1996 every other home page had him, a little man on a yellow sign, digging. Come back soon, it said. There was a cat, a counter and a song that played by itself. Nobody ever saw what he was digging for.',
+  croat90: 'In 1590 a governor came back to his colony on Roanoke Island, three years late. The houses had been taken down and nobody was there. No cross was cut, the sign they had agreed for danger. Only one word on a post, the name of another island.',
+  pitchdk: "An old game with no pictures, only words. You walk into a room, and it tells you that you cannot see. It adds, politely, that something in here can. Everybody's lamp has run out once. That is how you learn to count your turns.",
+};
+// tags and rules that changed in a version: id, tags, then the new cost and rule where there is one, then the version (28 where none stands).
+// A game saved before that is dealt and played with the old ones, or its moves would not fit its cards
+const SHIFT = {};
+for (const line of `volcano PF
+reef BM
+meadow B
+hum BG
+firefly BFG
+snowmon BE
+skunk SE
+monarch BI
+dust BS
+sink SM
+crafting MP
+factory ME
+diner EI
+wingm RI
+toaster MFE
+gremlin TMS
+siren MGS
+meterm MI
+jester TF
+cloak TS
+hadesg FG
+wasps BG
+cork PI
+truffle BE
+photo PS
+rain PSG
+bear BM
+trench BRT
+rodent BE
+alpaca BSG
+capy BE
+shock SE
+blaster MT 4 s:a1
+cannon MF 6 x:ca:a1
+mitts MT 4 f:M:h2
+magnet SM
+dgong BE
+coffee EI
+espresso EI
+potion3 IG 4 H:p1,h1
+airguit MRT
+janitor IT
+junkmech MTE 5 t1,i:E:p2
+sidek TEB
+roller MFT
+pothole MFE
+stakemr PF
+wardrum RS
+fineprint TEG
+miracle GF
+golem GR
+oldment IB
+dryad PG 4 h1,x:di:p2
+qhealer GP
+onib FGE
+puppetm TI
+mail MB
+exterm MFR
+halo2 GS
+qhaunta GM
+valk GRF
+chosen FB
+sundiat FR 5 L:a3 31
+numone RT 7 s:v1,s:o1,s:a1 31
+scope IS   34
+penicil EPI   34
+qturkey BE   34
+hazmat MI   34
+dive MS   34
+wrench MS   34
+sub MS   34
+riot MR   34
+coins1 MT   34
+xbow MP   34
+blueprint IT   34
+qpencil IP   34
+grindt IB   34
+guard TM   34
+dlc TM   34
+qhuck TS   34
+qboxbud MG   34
+recycle MB   34
+oldbulb MF   34
+skylin ME   34
+sandw BE   34
+eel BSM   34
+raptors BI   34
+pointy PR   34
+boom PR   34
+moss PB   34
+mud PT   34
+shell BE   34
+turtlew BI   34
+healh PE   34
+qhivejar PE   34
+redwd PS   34
+oak PT   34
+quake SB   34
+avalan SB   34
+pond SI   34
+bolt SFM   34
+pickle SFM   34
+beesuit BEI   34
+sling TR   34
+rusty RM   34
+aegis IM   34
+hope GT   34
+riddle IE   34
+gulliver IS   34
+alice IE   34
+flood SG   34
+criedw TB   34
+hoard RT   34`.split('\n')) {
+  const [id, tg, c, fx, ver] = line.split(' '),
+    d = D[id],
+    snap = () => ({ d: { ...d }, l: LIKES[id], e: EARS[id], m: MAKES[id] }),
+    was = snap();
+  d.tags = [...tg].map((x) => TG[x]);
+  if (fx) {
+    for (const k of ['f', 'w', 'start', 'kill', 'vs', 'g', 'twice', 'flips', 'ear', 'x']) delete d[k];
+    const { likes, ...z } = compile(fx, d.k);
+    Object.assign(d, z, { c: +c });
+    if (likes.length) LIKES[id] = likes;
+    else delete LIKES[id];
+    if (d.ear) EARS[id] = Object.keys(d.ear);
+    else delete EARS[id];
+    MAKES[id] = makesOf(d);
+  }
+  SHIFT[id] = { v: +ver || 28, was, now: snap() };
+}
+let dressed = 99;
+function dress(v) {
+  if (!v || v > 99) v = 99;
+  if (v == dressed) return;
+  dressed = v;
+  for (const id in SHIFT) {
+    const o = SHIFT[id][v < SHIFT[id].v ? 'was' : 'now'],
+      n = D[id].n;
+    for (const f in D[id]) delete D[id][f];
+    Object.assign(D[id], o.d, { n });
+    for (const [m, x] of [
+      [LIKES, o.l],
+      [EARS, o.e],
+      [MAKES, o.m],
+    ])
+      if (x) m[id] = x;
+      else delete m[id];
+  }
+}
+// one dry line under the rules in the read view: what was taken, or what is missing there now. At most 12 words; any line can go alone
+const TAKEN = {
+  echon: "She says the end of your sentence back. It sounds worse.",
+  arethu: "You drank from the spring in Sicily. It was only water.",
+  lyreb: "The forest is quiet now. There is still one car alarm.",
+  jellyold: "Older than you think. It was a baby on Tuesday.",
+  cocoocto: "It had packed. It was already carrying the house.",
+  shellq: "Eleven crabs, smallest to largest. You took the big shell.",
+  crowx: "They wait for the light. You did not.",
+  honeyg: "It called and called. Nobody came with an axe.",
+  goosetree: "Ripe in October. They drop off and swim away.",
+  spidcape: "The million went home that evening. They all remember you.",
+  catatum: "The fishermen used to steer by it.",
+  jackal: "Taken in season. You had the licence.",
+  nosummer: "You left them the candle and the bad weather.",
+  corerope: "They checked every thread twice. So did you.",
+  jacqloom: "It is a good loom. You already had one.",
+  dialup: "Somewhere a picture is loading from the top down.",
+  necrop: "Three classes, one way. You asked about returns.",
+  ghost43: "Four men carried the tank. The other army counted it.",
+  haycart: "You moved the cart. He had already jumped.",
+  landthf: "She left a clue. It says you went to Peru.",
+  lemm: "Ninety nine got home. You kept one. It is still walking.",
+  helpclip: "It noticed what you were doing. It did not offer help.",
+  laika: "There was never a plan to bring her home. You had one.",
+  tama: "The 9:14 left without anybody's permission.",
+  flym: "Two went into the booth. You waited for one.",
+  sealand: "You took the flag. It was most of the country.",
+  penel: "Three years on one cloth. You know how slow that is.",
+  neith: "She made the world on a loom. She asked about yours.",
+  vasdoll: "She fed it every night. You forgot once.",
+  holle: "It has not snowed there since. The children keep asking.",
+  redshoes: "They were still dancing when you caught them.",
+  pea20: "She slept badly. In the morning they had a wedding.",
+  twelved: "Eleven came down for breakfast. Nobody counted twice.",
+  flound: "He had a list. His wife had a longer one.",
+  gleip: "You have felt every thread in it. You cannot name one.",
+  vetala: "It asked you the last riddle too. You said nothing.",
+  hoichi: "You could see the ears too. You left them.",
+  kasa: "Ninety nine years and eleven months. You waited.",
+  emptyf: "The gate is still open. Nobody plays there now.",
+  rosetta: "They can read two of the three now.",
+  regrow: 'Taken with three legs. It has sorted that out since.',
+  yawnh: 'Taken a day early. Egypt still has its king.',
+  outgrow: 'There is a gap in the sky between Gemini and Leo.',
+  penicil: 'Back in London, somebody has finally done the washing up.',
+  flaregun: 'The lifeboats are still looking up.',
+  smashat: 'The machine ran perfectly that day. The marten had other work.',
+  gtruck: 'Nobody has asked for it back.',
+  strawg: 'The town blames the usual people.',
+  pooplog: 'One family in Catalonia is hitting an empty blanket.',
+  comtrag: 'The chorus is waiting for him to step back in.',
+  redwd: 'Its second trip. Nobody asked it the first time either.',
+  avalan: 'The Romans waited at the bottom. Nobody came.',
+  icebrg: 'Taken at 11:39. The ship never knew.',
+  skyfox: 'The northern lights are off until further notice.',
+  bigdam: 'The day is back to its old length.',
+  oldbulb: 'The fire station has bought a new one. It flickers.',
+  beacon: 'They moved it half a mile. This was a little further.',
+  wreckb: 'The king waited three months for this. He can wait longer.',
+  griffin: 'The gold is guarded by a small sign now.',
+  damocl: 'Damocles has finished his dinner.',
+  nazca: 'The hill is empty. Nobody has noticed that either.',
+  ferrym: 'Gilgamesh is on the shore with one pole left.',
+  emuwar: 'You took the winners. You always take the winners.',
+  missrok: 'In that world it missed. You only moved it a little.',
+  leaftail: 'Somebody halfway over a gap has just lost his tail.',
+  koschei: 'He hid it perfectly. Then he told someone.',
+  goldrec: 'Hello, in 55 languages. You were the one who answered.',
+  hollowt: 'You took the machine. The man inside came along.',
+  zepdock: 'Here the wind said no. You went where it said yes.',
+  laughd: 'Shooting at him never worked. You whistled.',
+  houyi: 'He left one sun. So did you, this time.',
+  sampo: 'Flour, salt, money. You left them the salt.',
+  oathsw: 'He asked who it was for. You said a friend.',
+  stick: 'It has been through worse than cloth.',
+  lid: 'It covers one finger. You have ten.',
+  grease: 'It was hanging off somebody. You only pulled.',
+  bad: 'One of yours. You were in a hurry.',
+  nest: 'The gourds are still humming.',
+  cactus: 'It stood for a century. It had one good hit in it.',
+  boom: 'He packed for forever. You needed it Tuesday.',
+  pointy: 'Nobody remembers the first half once they see the second.',
+  qhook2: 'He was fishing for one more island.',
+  antlers: 'The dogs knew him. That was the sad part.',
+  shell: 'There were four of these. You only needed the one.',
+  porc: 'His father wished for any son at all.',
+  raincoat: 'You got there first. Do not feel too good about it.',
+  moss: 'He was nearly over the pass. You left him the hat.',
+  mud: 'It looked right at him. It saw a riverbank.',
+  flower: 'Everyone brought her a present. She should have asked why.',
+  leafcl: 'They were not cold. They were embarrassed.',
+  catnip: 'The lion remembers him. It does not know about you.',
+  apple: 'The gods aged a day. They have not noticed yet.',
+  theggs: 'Plain outside. It is a gamble what is in there.',
+  salam: 'He was five. He got a coin afterward.',
+  clover: 'You picked it a second too early. He will be fine, probably.',
+  lichen: "They opened the door. It was still working on Tuesday's growth.",
+  shroomg: 'The Caterpillar never said which side. He enjoyed that.',
+  bolt: 'Somebody was counting on that one.',
+  cicada: 'Seventeen years underground. You gave them the wrong Tuesday.',
+  balll: 'Four aces fell out of his coat. They are still up on the moor.',
+  pumpkin: 'He is out there with a blanket. You told him midnight.',
+  hive: 'The roof was gone. They went back to work.',
+  spring: 'An earthquake dropped the columns in. She would have liked it better.',
+  volcano: 'He tried to fill the hole with dirt.',
+  reef: 'This train is out of service. The fish got on anyway.',
+  meadow: 'Seventeen thousand years in the dark. Then a dog.',
+  eyestorm: 'Somebody left it on.',
+  wolfpack: 'One was white and off by itself. There always is.',
+  bees: 'They had stopped working. They would like an explanation.',
+  hum: 'He was six feet tall. He says this is better.',
+  bowerb: 'None of it is his. You two will get along.',
+  spiritt: 'It has not settled yet. That was your window.',
+  beaver: 'He got used to it. He started climbing back into the box.',
+  firefly: 'There was one candy left. You put it back.',
+  snowmon: 'She was a year and a half old. She has notes on your table manners.',
+  beeswarm: 'Somebody took the little screens off the hives. Only for a minute.',
+  raven: 'They keep six, and one spare. They are one short now.',
+  cat: 'Three ships. You have seen what happens to your heroes.',
+  parrot: 'She has seen more murders than the crew. She does the voices.',
+  mantisk: 'It won. He took notes for three years.',
+  oakp: 'Prisoners were sent to fetch the sap. It was a one way errand.',
+  skunk: 'The curtains did not help.',
+  quick: 'Do not think about it. That is how it gets you.',
+  flytrap: 'She has never been outside. Do not shake hands.',
+  vulture: 'He used a rattle. You could not find the rattle.',
+  hyena: 'There were two. The workers never believed it was only two.',
+  monarch: 'It was on his boot. It was such a small one.',
+  mosq: 'The French put bowls of water under the beds to stop the ants.',
+  locust: 'It took five days to go past. They ate the wool off the sheep.',
+  fireants: 'The queen is in the middle. She is completely dry.',
+  gas: 'They wrote swamp gas. They wrote it very fast.',
+  dust: 'It stopped spinning once. Nobody liked that either.',
+  tumbw: 'They tried to call it in. The phone said please hold.',
+  kudzu: 'The government paid people to plant it.',
+  sink: 'The alarm said motion in the building.',
+  frogs3: 'It is not aggressive. It has never needed to be.',
+  douglas: 'The fish did not complain. The fish could not.',
+  cicada17: 'It is June again. It was June last time.',
+  hermitc: 'They took the shoes first.',
+  qants: 'It was a sugar truck. They followed the sugar.',
+  wrench: 'It was lying there. Everything down there was just lying there.',
+  xbow: 'The first was for the apple. You came for the other one.',
+  boots: 'One second is a long time if you are already running.',
+  hat: 'It is only a hat. Walk past it.',
+  riot: 'He could do this all day. You had about a minute.',
+  plate: 'He was told it was slimming.',
+  rocket: 'He was built by a man who missed somebody.',
+  mask: 'She was going to audition. She will be a little late.',
+  headph: 'It was from his mother. He never opened the second one.',
+  raygun: 'He asked if it was a joke. They let him find out.',
+  dynamite: 'The instructions were very clear. He was already holding the sign.',
+  powder: 'They wrote down never mix these. Everyone read that part.',
+  bulb: 'It was a sewing thread. You noticed that immediately.',
+  coins1: 'It was his turn next. He is still looking for that quarter.',
+  telegraph: 'They had one sentence to say to the future. She picked a good one.',
+  scope: 'He looked where he was told not to.',
+  type: 'His wife read the first page. Then she read the second.',
+  tape: 'They had to make this fit into the hole for this. They did.',
+  zip: 'He asked for a glass of water halfway. You held the glass.',
+  sewing: 'They were going to kill him in the morning. He looked at the spears instead.',
+  crafting: 'He started by hitting a tree with his hand. It worked.',
+  overtime: 'It was good money. It took it out of your back.',
+  runway: 'Their backdrop was measured in the wrong units. They went on anyway.',
+  tutor: 'You pressed yes. Everybody presses yes.',
+  skylin: 'One of them has a bottle. You are not going to mention it.',
+  cobbler: 'He asked for guns. He said lots.',
+  junk: 'It has a collection. Do not touch the light bulb.',
+  factory: 'Five went in. The man is very calm about it.',
+  library: 'It is not fair. You did not say anything about it.',
+  plant: 'The banker asked where he would put the meter.',
+  diner: 'Four people and one pot of coffee. They have been there since 1942.',
+  airport: 'She got on the plane. He watched it go. You had both tickets.',
+  arcade: 'The machine by the back wall is still on. Nobody pays that bill.',
+  saloon: 'He asked twice to swap chairs. You were in the other chair.',
+  turnst: 'Everyone in his corner told him to move. He winked.',
+  wingm: 'She fell in love with the letters. He had nearly told her.',
+  smithy: 'He made one more. It took a month. He would not say who it was for.',
+  tinker: 'It was the bathroom sink. He will not talk about the sink.',
+  guard: 'The last man left a phone message. It was very encouraging.',
+  racepig: "The note said for heaven's sake stop it.",
+  stunt: 'He came from the pay office. By the end he had the walk right.',
+  robotb: 'He got to choose once. It was a very good choice.',
+  vending: 'It takes the coin first. Some things were right from the start.',
+  rgoose: "He has a very nice house. It was somebody's school.",
+  toaster: 'Would you like some toast.',
+  bot: 'He knew 700 words. None of them were help.',
+  gremlin: 'He told the stewardess. She gave him something to help him sleep.',
+  vacuum: 'She has gone from suck to blow. Nobody planned for that.',
+  drones: 'The police said there may never have been a drone.',
+  short: 'It read the whole encyclopedia. It cried at S.',
+  landlord: 'She got 500 dollars and no royalties. You are standing on his street.',
+  siren: 'The first one is only a warning. So is the second.',
+  meterm: 'You asked her what the orders were. She said, crew expendable. Politely.',
+  pmvamp: 'Nobody has the high score. Nobody wants to say why.',
+  grays: 'They were very polite. They asked if you were in charge.',
+  glitchm: 'It has no number. It is number zero.',
+  broom: 'It is a push broom, really. She borrowed it in a hurry.',
+  wand: 'He was about to break it. He was making a speech about it.',
+  cursed: 'The dwarfs were forced to make it. They were thorough.',
+  jester: 'He asked them to stand a little closer to the chandelier.',
+  cloak: 'The last one is retired and living very well. The one before that, too.',
+  halo: 'It landed a good while after he did.',
+  trouse: 'It is very good sewing. You can say that much.',
+  wishb: 'If they will not eat, let them drink, he said. He lost 93 ships.',
+  trojanh: 'You took one plank. They all say you have the ship.',
+  potion: 'It was a long crossing and they were thirsty.',
+  prayb: 'You have counted them twice. You keep getting 109.',
+  cauldron: 'It works. She left out one herb when she told them.',
+  riddle: 'The rude ones are exactly as rude as you think.',
+  incense: 'He had it in his hands. He was next in line.',
+  scrollr: 'None of it has ever been found. You are not saying anything.',
+  fasting: 'He touched his stomach and felt his spine.',
+  aponi: 'There were 999 on the table. You gave her one back.',
+  resur: 'He had only just sat down again.',
+  badbarg: 'He said it was the best thing he ever wrote. The one in the dream was better.',
+  sabbath: 'It was very quiet. You closed the door carefully.',
+  eforest: 'He knew. He told her the last word anyway.',
+  inn: 'The miller is already drunk. The knight is being nice about it.',
+  hadesg: 'They said a week.',
+  doormat: 'He could have just walked in. You did.',
+  gargpk: 'It has been spitting ever since. It is mostly rain.',
+  plague4: 'He asked for them to be gone tomorrow. Not today. Tomorrow.',
+  skel: 'You threw the rock.',
+  zombie: 'They are coming to get you. It was a joke, the first time.',
+  mummy: 'It has a file. The file is thicker than it should be.',
+  nephew: 'He took black. He said that seemed right.',
+  whip: 'He smelled it first. Then it got bad for everyone.',
+  claws: 'She was minding her cubs until everybody made it a legend.',
+  trout: 'The police said the weapon was probably right under their noses.',
+  turtlew: 'He had been told a falling house would kill him, so he stayed outside.',
+  wasps: 'Four times is fine. Four times is always fine.',
+  warmrk: 'The letter says sorry. It says it eleven times.',
+  vinew: 'It opened for the one who came on time. You did not wait.',
+  clawgl: 'It was nailed to the wall. You brought a claw hammer.',
+  swordfish: 'The boy saved the city. The king worried about clever boys.',
+  scorp: 'The frog asked why. You already knew.',
+  pistol: 'The loudest thing in the harbor is two inches long.',
+  puffer: 'He had a bite and wrote it down. The pig finished it.',
+  pickle: 'All 180 of them jumped. The king asked to see it again.',
+  narwhal: 'She paid for a unicorn. The whale got nothing.',
+  hedgesl: 'The other two missed. No pressure.',
+  sunst: 'He was one minute old. He already had somewhere to be.',
+  qtriffid: 'They keep coming. The peas keep not caring.',
+  dinnerj: "It was somebody's kitchen. The soup was still on.",
+  cork: 'He drew himself winning. You kept that one.',
+  harebt: 'She slowed down for something shiny. You understand.',
+  bark: 'He still wears the leaves. She still did not say yes.',
+  beesuit: 'He said the bees were more interesting. He was probably being polite.',
+  crab: 'The fishermen always threw these back. You did not.',
+  cloudarm: 'He used it to end a marriage. You wanted the pockets.',
+  scarabam: 'Whatever he did, it is not talking.',
+  qfeather: 'She lends it to Loki. She would have lent it to you.',
+  sun: 'Nine days in a field, staring. You interrupted.',
+  truffle: 'It was going in the water anyway.',
+  honey: 'He gave some to his parents. He did not say where he got it.',
+  pepper: 'He was saving it for the castle.',
+  bigfootb: 'She looked back. Everyone has argued about it since.',
+  qhivejar: 'He has been chasing it for twenty thousand years. You just picked it up.',
+  wildfire: 'Everyone thought it was the end. The pine cones had been waiting.',
+  hiber: 'He said he fell asleep in a sunny field. You did not wake him.',
+  photo: 'It killed nearly everyone who was there. It was only breathing.',
+  migrate: 'They thought they were following dinner.',
+  salmon: 'The poet waited seven years to eat it. The boy had one lick.',
+  rain: 'It had never held an umbrella before. It kept it.',
+  quake: 'The god holding him down got distracted. That was you.',
+  crows: "You wore somebody else's face. That was smart.",
+  qbloodm: 'You spent all week clearing that field.',
+  qbearf: 'He had one line left.',
+  bullrun: 'The rocket goes up. You have already let go of the gate.',
+  tidepool: 'It could have stayed. You gave it a small push.',
+  oak: 'There is a man in it now. There usually is.',
+  moon: 'They were told twice.',
+  bear: 'They gave him a rank so he could board the ship.',
+  eel: 'Then he stood on one to see.',
+  chame: 'The lizard got there first with other news.',
+  trench: 'Somebody was going to eat her. Now somebody walks her.',
+  willow: 'They would not play for the men who burned the house down.',
+  rodent: 'The soup was going out wrong. It could not help itself.',
+  alpaca: 'You have met his wife. You two do not discuss work.',
+  queenbee: 'His brothers still call him that.',
+  compost: 'He was asleep for 2,400 years. He looked fine.',
+  mammothw: 'There were still a few. There is one fewer.',
+  tricera: 'Sixty seven million years, and neither one let go.',
+  capy: 'It was asked about this. It was very relaxed about it.',
+  kami: 'They only come out if the forest is well. Look quickly.',
+  shark: 'The hotels said it was safe. The hotels were full.',
+  saber: 'It was a very good trap. It worked on everybody.',
+  bog: 'Everyone who went in after them came out alone.',
+  brenda: 'Four thousand ships. It cleared up nicely after that.',
+  poles: 'The operators were told to switch it off. They had.',
+  eclipse: 'They had been at it for six years. Nobody asked who was winning.',
+  nail: 'The governor swung and hit the rail. They wired done anyway.',
+  shock: 'They were for soup. His wife had been looking for them.',
+  grapple: 'You had seen that ledge an hour ago. You remembered it.',
+  blaster: 'He was still talking. You heard about it.',
+  cannon: 'It has eight new tricks. It was built to do laundry.',
+  flamer: 'They tested the blood with a hot wire. Everybody watched the wire.',
+  saw: 'He looked at it and said one word.',
+  sledge: 'A guard asked them to stop. Then he asked for a turn.',
+  skillet: 'It was on his back. He never knew.',
+  extcords: 'He waited until the second lap.',
+  neonk: 'He was two minutes late. That was you.',
+  lunchb: 'There were four biscuits left. Three, now.',
+  mitts: 'He held it up. The whole theater went quiet.',
+  tophat: 'He has done his part. He is already on the roof.',
+  dive: 'You took the suit. She is still looking for it.',
+  hazmat: 'He said it was for the family.',
+  leatherj: 'He kept the jacket on. Of course he kept the jacket on.',
+  gravb: 'Aim for the back of the neck. There is no second lesson.',
+  forcef: 'It stops bullets. It has nothing to say about patience.',
+  magnet: 'The ship simply came apart. It was very quiet.',
+  truck: 'The coffee was already on. It was always already on.',
+  dgong: 'You rang it once to see. They all looked up.',
+  coffee: 'He said it was the best he ever had. He says that a lot.',
+  juke: 'Everyone else has been putting money in.',
+  fireworks: 'It was supposed to be planted in the ground first.',
+  battery: 'The label only says jar.',
+  cooker: 'Dinner was lovely. They found the lid in the garden.',
+  binoc: 'He was only looking. Then the neighbor looked back.',
+  multitool: 'He had ninety seconds. You took the gum.',
+  jetp: 'He had twenty seconds. You used nineteen.',
+  warpp: 'They made all those levels. You will not be seeing them.',
+  steam: 'A horse was entered too. It fell through the floor.',
+  press: 'The lender kept the press. You kept it from both of them.',
+  espresso: 'He finished the book. It was the coffee that finished him.',
+  potion3: 'You will need it later. You have been saying that for thirty hours.',
+  qpellet: 'They all turned blue at once. It does not last as long as you think.',
+  airguit: 'They put everybody back afterward. You thought that was sweet.',
+  qorigin: 'The show ran long. You could have told them to take a cab.',
+  qretcon: 'She had been to the funeral. She had a nice hat.',
+  assembl: 'It is doing exactly what it was asked.',
+  quack: 'He charged by the visit. He did not visit twice.',
+  janitor: 'He was nearly done with it. You needed the hallway.',
+  hacker: 'He picked Global something. It was the bottom one.',
+  heistc: 'There were eleven. The plan still works with ten. Probably.',
+  junkmech: 'He had your wallet before you had his thread.',
+  getaway: 'You asked for six.',
+  dwarfs: 'The fly was Loki. The handle has been a sore subject.',
+  samclock: 'She never came to collect it. There were reasons.',
+  sidek: 'It is always a man in a mask. It was not a man in a mask this time.',
+  butler: 'They were going to trade her in. They never could do it.',
+  train: 'They sold tickets. They built a town for it, for one day.',
+  madsci: 'He gave a hand for her. He says it was worth a hand.',
+  mayor: 'He did not mind the newspapers. His voters could not read. They could see pictures.',
+  roller: 'He was flat for a moment. Then he got up. That was worse.',
+  pothole: 'The song is getting closer. You were hungry.',
+  evilcorp: 'It started with a very reasonable letter.',
+  cyberz: 'He was paid to lose. He did not enjoy it.',
+  rusty: 'He slept on straw for years to stay angry. The sword stayed sharp on its own.',
+  poolnood: 'He had walked for months. You asked him what it was.',
+  stakemr: 'It was his own walking stick.',
+  bow: 'She had it since she was three. She asked her father for it.',
+  flamesw: 'It is still turning. Nobody has tried the gate in a while.',
+  censer: 'The princess was watching. So were you. You let go.',
+  aegis: 'You are on it. Lower left. Holding something.',
+  wardrum: 'You only wanted it for the noise.',
+  ball: 'The angels told him to trust his assistant. That was the assistant.',
+  broth: 'It needed ten more minutes.',
+  fineprint: 'You arrived at two.',
+  manekin: 'She was washing her ear. Do not tell him that.',
+  hoard: 'Three hundred years it slept. It was one cup.',
+  miracle: 'You checked the jar on the fifth night. You put it back.',
+  proph: 'He asked what it said. Everyone looked at their plates.',
+  golem: 'He knocks. He is very heavy and very much on time.',
+  oldment: 'He could cure anybody. He had tried it on himself.',
+  pchick: 'It had not cried yet. This may be a problem.',
+  dryad: 'He was three steps from the top. You looked for him.',
+  exorc: 'He had been told not to talk to it. So had you.',
+  seraph: 'It asks who to send. Do not put your hand up.',
+  djinn: 'He had promised riches for the first hundred years. You came at the end.',
+  qhealer: 'You could take her now and nothing bad would happen to her. You did take her now.',
+  gladiat: 'Everybody stood up and said it was them. It was the one on the left.',
+  minog: 'She went the way he said. He meant well. The missus had tea on.',
+  vamp: 'She looks very well. Nobody asks.',
+  onib: 'He said demons do not cheat. He was quite hurt.',
+  puppetm: 'They clapped at the end. You always hear that part.',
+  curseg: 'There was no curse on the door. You looked.',
+  nmare: 'It is not heavy. It is only comfortable.',
+  swan: 'He swore his love to the wrong bird. Beautiful dancing, though.',
+  qtotem: 'Glass from a volcano. It never asks twice.',
+  qsnakew: 'There were several snakes. Then there was one.',
+  stormcr: 'Kings sent her gifts and asked for clouds. You did not ask.',
+  hide: 'He never felt a thing. He is feeling it now.',
+  pango: 'The prince never wore it. Neither did the pangolin, after that.',
+  qbarkarm: 'There is room inside. That was the point of it.',
+  tornado: 'They will find the chickens. They will not find the house.',
+  jungle: 'His last letter said not to worry. You kept the map.',
+  mushking: 'There was nothing on the left. You checked.',
+  octo: 'The lid was open a little. He had noticed that weeks ago.',
+  dolphin: 'They tried to warn everyone. It looked like a trick with a hoop.',
+  pandora2: 'She will want a word with you. Take your time.',
+  thunderlz: 'It spent a century not existing. It handled it well.',
+  dragk: 'You only took the one. She will count them.',
+  hippo: 'He walked over the Alps. Then he walked over everybody else.',
+  rex: 'The goat was right there a minute ago.',
+  lasersw: "It was in a box in an old hermit's house. He had been about to say something.",
+  rail2: 'It was change from the vending machine.',
+  steamfist: 'It does come back. He forgot to mention that to the building.',
+  qmooncan: 'The war had ended and they missed the noise.',
+  suit: 'The guests stopped talking. That was the idea.',
+  exosk: 'The last man in it was still sitting up.',
+  madinv: 'Forty one feet up. Then it came down in the cabbages.',
+  portal: 'She walked in one side and saw her own back.',
+  bigred: 'Nobody knew what it did. That was the problem with it.',
+  cheat: 'Your thumbs still remember it.',
+  heistd: 'He left his tie. You have his shoes.',
+  blackout: 'Somebody carried out two turntables. He turned out to be important.',
+  dlc: "It is somebody's car. Nobody has ever asked whose.",
+  qmoonr: 'It was looking right at them. It said ow.',
+  casino: 'It had to be red next. It has never had to be anything.',
+  rail: 'The whole country got a one word telegram. Done.',
+  chef: 'You said please. That was not on the list of things to say.',
+  mail: 'He was between stations. He thought it was a different train.',
+  wizardpc: 'It asked for chess instead. Nobody had ever asked what it wanted.',
+  detect: 'His partner was shot on Monday. He had the name off the door by Tuesday.',
+  mechp: 'He said he would not. He said it twice, in the robot.',
+  interpol: 'He introduced himself backward. They all do that where he is from.',
+  reactor: 'The button was marked stop.',
+  aiover: 'It has the greatest enthusiasm for the mission. It keeps saying so.',
+  exterm: 'She would like it known that she was in the middle of a song.',
+  trident: 'He is still upset about the olive tree.',
+  scale: 'A bird told somebody. You heard it from the bird.',
+  halo2: 'They fell on their knees. You turned up a collar.',
+  qring: 'The question was whether he would stay honest. It was a short question.',
+  qhaunta: 'There is nobody in it. He keeps a kitten in there sometimes.',
+  carpet: 'It is nice work. You would have finished the edges.',
+  qghostsh: 'The table was set. You were looking for salt.',
+  well: 'It is looking at you.',
+  kitsune: 'She could answer any question. The emperor kept getting sicker.',
+  uni: 'You will say this quietly. It is very good weaving.',
+  mermaid: 'He thought she was sweet. He married the other one.',
+  valk: 'You came through with a wet blanket.',
+  yeti: 'There were more of them. They went toward the camp.',
+  chosen: 'He was losing. He looked so happy about it.',
+  celest: 'He saw the rat. He let it stand.',
+  cyclops: 'He would be fine if people stopped asking who did it.',
+  lich: 'You have the needle. It sews very well.',
+  druidh: 'The curse was working. He was almost at the end of it.',
+  wereh: 'They shot a wolf and called it finished. It was not finished.',
+  beasth: 'He was going to be the best. He had a bus schedule.',
+  hermit: 'He was meant to be somewhere. A hedgehog was unwell.',
+  cowboy: 'He was dressed as a tramp. The two men had just let him in.',
+  candlew: 'The Pope gave permission afterward. You have never asked for any.',
+  baron: "His father did it. His father's father did it. Nobody ever just moved.",
+  spidq: 'She looks at your hands first. Then she laughs.',
+  treeq: 'People looked for it for fifty years. It moves.',
+  swampq: 'He would have been fine if everyone had just stayed home.',
+  algo: 'You looked at one frog. It has been frogs since.',
+  colossus: 'It lay there for 800 years and people came to see the thumb.',
+  kidking: 'He thinks he is a god. You are being careful how you laugh.',
+  Lspidq0: 'You looked for a mistake. There is not one.',
+  Lspidq1: 'You could finish it for her. It would show.',
+  Lraptorq1: 'They were sure the handle would hold them up.',
+  Lcolossus0: 'Everyone wanted a picture with it.',
+  Lcolossus2: 'Somebody made pots out of it.',
+  Lkidking0: 'There were a lot of shells. You kept a nice one.',
+  Lkidking2: 'He said it at the races. They were cheering for the other side.',
+  hailmaj: 'He put it in the freezer. The power went out.',
+  proxy: 'It went out for a second. You relit it with something else.',
+  cushion: 'They dropped it. So did you.',
+  loudest: 'A man on an island far away wrote down distant guns.',
+  parachute: 'It swung so badly that he was sick. He took a bow anyway.',
+  bottle: 'He was in sight of home. You opened the wrong one.',
+  globe: 'You are not on it. You looked twice.',
+  qboywiz: 'The train left on time. One seat was empty.',
+  // heroes: said once, when one of them arrives
+  athenah: 'He could see his own front door.',
+  joan: 'The fire was lit. She thinks you are an angel. You have not corrected her.',
+  jhenry: 'The race was in the morning.',
+  hmul: 'Her father went to the war after all.',
+  icarus: 'He was still going up.',
+  sasquatch: 'Fifty nine seconds of film. The last one is just trees.',
+  goose: 'The park is open again. People are eating outdoors.',
+  darwin: 'He had sat on the book twenty years. It was nearly ready.',
+  raccoon: 'The new bin was raccoon proof. One latch to go.',
+  tesla: 'The white pigeon came to the window. Nobody opened it.',
+  leo: 'He left it unfinished. This time it was not his fault.',
+  lincoln: 'He had theater tickets. You told him he was not missing much.',
+  curie: 'Four years of stirring. She got one look at the glow.',
+  wukong: 'Five hundred years under a mountain. You got there before the monk.',
+  baba: 'Her house keeps getting up to see if she is coming.',
+  arthur: 'There was a boat waiting at the lake. It went back empty.',
+  badger: 'Six lions were backing away. They would like to thank you.',
+  apples: 'He had a sack of seed and most of Ohio to go.',
+  catlady: "It is six o'clock. Nineteen of them are sitting by the door.",
+  sherlock: 'The professor went over the falls alone. He looked surprised.',
+  amelia: 'A ship was sending up smoke for her. It can stop now.',
+  houdini: 'They opened the trunk and found nobody. It got a standing ovation.',
+  hercules: 'One job left, and it was the dog. The dog is relieved.',
+  merlin: 'She had almost got the whole spell out of him.',
+  gawain: 'His appointment was at New Year. The axe had been sharpened twice.',
+  sequoia: 'The church ceiling has a bare spot. It used to look back.',
+  thirt: 'They have gone back to being twelve. Dinner has picked up.',
+  perseph: 'Her mother was waiting at the top. Winter has been extended.',
+  musashi: 'He was late on purpose. Now he is very late.',
+  hanumanh: 'He set the mountain down gently. Somebody there needed the herb.',
+  anubish: 'The scale was tipping. The dead man is holding his breath.',
+  thorh: 'He had the sea serpent on the hook. You cut the line.',
+  drach: 'The nobles were in for dinner. They have no idea.',
+  zorroh: 'Half the garrison is chasing his horse. The horse is enjoying it.',
+  quetzh: 'He sailed east and said he would return. People kept watch.',
+  pelehh: 'Her new land was steaming. The sea has started on it.',
+  genghis: 'They never did find his grave. You know why.',
+  nemoh: 'Three guests are aboard. None of them can steer.',
+  frankh: 'It opened one eye. He was already on his way out.',
+  finalg: 'She had the keys. The car was just about to start.',
+  kungfu: 'Nine men to go. They were politely waiting their turn.',
+  marine: 'Rescue was weeks away. You got there first. You are not rescue.',
+  gamer: 'Player One has gone on alone. He has not noticed yet.',
+  hboud: 'London was ash. She had one more town to do.',
+  hcrus: 'The ship saw his fire. It is sending a boat ashore.',
+  hbarb: "He had the idol's eye out. The idol had noticed.",
+  hmowg: 'The village gate was open. The wolves were letting him choose.',
+  hplumb: 'The water is off on four streets. He said ten minutes.',
+  hbount: 'The cuffs are on the seat. The prisoner is flying the ship.',
+  hvigil: 'A butler is holding a tray. The soup has gone cold.',
+  hthief: 'He had told them the hour in advance. The guards waited up.',
+  hachil: 'He was still sulking in his tent. You pulled by the heel.',
+  hleon: 'The pass is being held by two hundred and ninety nine.',
+  hbeow: 'The arm was up on the wall. Its mother had just heard.',
+};
+// one flat fact about the place it was taken from. Only on the story side of a card, and only where there is a good one
+const WITHOUT = {
+  corerope: "The ship forgot where the Moon was.",
+  jacqloom: "Nobody thought of cards with holes. Offices are very quiet.",
+  laika: "The ship went round the earth 2,570 times with nobody in it.",
+  tama: "The line closed that spring.",
+  penel: "She married the third one from the left.",
+  vasdoll: "The girl still owes the witch a great deal of sorting.",
+  emptyf: "The city fell before lunch.",
+  rosetta: "The pyramids are full of pretty little birds. Nobody can read them.",
+  jhenry: 'The steam drill won.',
+  racepig: 'Nobody got the note.',
+  salmon: 'The poet finally got his supper. Ireland is one hero short.',
+  bolt: 'The clock works fine. The car did not make it.',
+  beaver: 'The valley is dry.',
+  clover: 'Waterloo is a quiet village. Nobody has heard of it.',
+  catnip: 'The lion did not recognize him.',
+  sewing: 'They still do it all by hand. You prefer it.',
+  press: 'The monks are still copying.',
+  monarch: 'The other man won the election.',
+  potion: 'The king had a long, quiet marriage. Nobody wrote about it.',
+  wingm: 'The handsome one wrote his own letters. There were two.',
+  persim: 'The tiger ran from this. You ate it.',
+  arrowst: 'It flew home with the answer through its neck.',
+  treehrt: 'The crocodile waited under the tree. You were already up it.',
+  cabcart: 'You took one cabbage. The cart was like that already.',
+  lungbus: 'The permission slips said museum.',
+  ptunnel: 'It was only paint. Then a train came out.',
+  musa24: 'You stood in line twice.',
+  hornbrg: 'The sultan said yes here. You walked out while they were cheering.',
+  elevend: 'London lost eleven days. You know exactly where they are.',
+  hiss: 'You heard it before he did.',
+  turtsw: 'He gave it back. That was the strange part.',
+  tung08: 'They looked nineteen years for what you took.',
+  hammer19: 'He would not need it again. You checked.',
+  feb2: 'You took February 3. He has stopped asking.',
+  waited83: 'You took nothing that night. Neither did anyone else.',
+  yellowr: 'You took one room. They have not noticed.',
+  angelmv: 'You blinked. So did it.',
+  badcop: 'You bought some too. You also wrote.',
+  thordr: 'He wanted the hammer back. You said the dress suited him.',
+  bakunaw: 'Six moons were enough. You told it so.',
+  door97: 'There was room. You measured.',
+  sled41: 'You read the word. You are not telling.',
+  quake138: 'You took the ball. The toad is still waiting.',
+  gamegrv: 'You played one. They were right to bury it.',
+  horsearm: 'It is sold without the horse.',
+  benkei: 'The bell went home. He came with you.',
+  window18: 'One side says angels. The other says a dung heap.',
+  notship: 'You moved one branch. They still have not noticed.',
+  polewine: 'You brought back the glass. It was a very good year.',
+  mistle: 'They asked every stone. You would have asked the mistletoe.',
+  bloop97: 'Everybody wanted a monster. You brought home the ice.',
+  lastdome: 'You left him the watering can. You are not a monster.',
+  digdown: 'You dug straight down. You were told.',
+  tulip37: 'You took the herring too. It was the better deal.',
+  greysnk: 'You beat your own score. Nobody was there.',
+  redbeer: 'You left her one jar. She will want breakfast.',
+  sleeve1: 'You had the last sleeve all along.',
+  anzubath: 'He has the tablet. You have the towel.',
+  monk62: 'You lost the key. He does not seem to mind.',
+  gearbug: 'You kept the gears. It still jumps, only never where it meant to.',
+  firehwk: 'You took the stick. The grass is fine. The hawk is not.',
+  slimemp: 'You ate one of the oats. No train stops there now.',
+  townbal: 'You were in the ball until Tuesday. So was a cow.',
+  tails02: 'You have the tails. Somebody at city hall owes you money.',
+  pet97: 'It was nineteen days old. You turned the sound off.',
+  street1: 'You took a door. It should grow back by June.',
+  contin9: 'You took the coin. The number was at two.',
+  strawbt: 'One straw man is missing. You picked the one with the most arrows.',
+  sipmorn: 'You drank it for him once. He never felt better.',
+  brazenh: 'You heard it too. You did not wake him either.',
+  stonebt: 'You knocked on the second boat. Then you kept quiet, for a price.',
+  bowl4k: 'You put the bowl back. It is lighter now.',
+  kuafu: 'You got to the second river first. He was very polite.',
+  crocs7: 'You took number six. He is still in the middle.',
+  pigcam: 'You kept the best picture. It is mostly wing.',
+  lilylion: 'You took the lilies. The king has been handed a spring.',
+  badgkett: 'You have the kettle. It has stopped speaking to you.',
+  fwd10: 'You kept all ten. So far you feel fine.',
+  romestm: "You took one bolt. The nine o'clock to Gaul is late.",
+  gates7: 'You kept the robe. She came back up without asking.',
+  digman96: 'You took his shovel. The page loads now. It is empty.',
+  croat90: 'You took the post. Now nobody knows where to look.',
+  pitchdk: 'You took the lamp. You did not look who was behind it.',
+};
 if (typeof module != 'undefined')
   module.exports = {
+    STORY,
+    TAKEN,
+    WITHOUT,
     SETS,
     EARS,
     MAKES,

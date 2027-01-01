@@ -12,17 +12,25 @@
    Bump SHELL_VERSION on every deploy, AND the ?v= on the registration in
    index.html in lockstep — this host edge-pins bare sw.js URLs for 7 days. */
 
-const SHELL_VERSION = "theone-shell-20261231a";
+const SHELL_VERSION = "theone-shell-20261231zp";
 const SFX_CACHE     = "theone-unused-v1"; // no recorded audio: every sound is synthesised
+// finished pictures and their bead files: kept once seen, never fetched ahead. Their address carries a mark of what is in
+// them, so a picture that changes has a new address and this store outlives a release
+const ART_CACHE     = "theone-art-v1";
 const NAV_TIMEOUT_MS = 8000;
 
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261231a",
-  "./icons.js?v=20261231a",
-  "./engine.js?v=20261231a",
-  "./ui.js?v=20261231a",
+  "./style.css?v=20261231zp",
+  "./icons.js?v=20261231zp",
+  "./icons-more.js?v=20261231zp",
+  "./engine.js?v=20261231zp",
+  "./look/art.js?v=20261231zp",
+  "./fx.js?v=20261231zp",
+  "./sound.js?v=20261231zp",
+  "./beads/joan-fall.json?v=20261231zp",
+  "./ui.js?v=20261231zp",
   "./fonts/alfa-slab-one.woff2",
   "./fonts/barlow-500.woff2",
   "./fonts/barlow-600.woff2",
@@ -55,7 +63,7 @@ self.addEventListener("activate", event => {
       .then(keys => Promise.all(
         keys.filter(k =>
           // ONLY our own caches — other workers on this origin own the rest
-          k.indexOf("theone-") === 0 && k !== SHELL_VERSION && k !== SFX_CACHE
+          k.indexOf("theone-") === 0 && k !== SHELL_VERSION && k !== SFX_CACHE && k !== ART_CACHE
         ).map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -114,6 +122,22 @@ self.addEventListener("fetch", event => {
               hit || caches.match("./").then(h2 => h2 || offlineFallback()))
           : caches.match(key).then(hit => hit || offlineFallback()))
       )
+    );
+    return;
+  }
+
+  // A finished picture: the one this phone has seen, or the network, and then it is kept. The one it replaces goes
+  if (url.origin === self.location.origin && /\/look\/(art|beads)\/[^/]+\.(webp|json)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(ART_CACHE).then(c =>
+        c.match(req).then(hit => hit || fetch(req).then(res => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            c.delete(req, { ignoreSearch: true }).then(() => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        }))
+      ).catch(() => fetch(req)).catch(() => new Response("", { status: 504 }))
     );
     return;
   }

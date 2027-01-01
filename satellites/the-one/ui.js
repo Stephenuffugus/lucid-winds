@@ -1,7 +1,10 @@
 {
   const $ = (i) => document.getElementById(i),
-    ic = (k) => `<svg viewBox="0 0 512 512" aria-hidden="true">${IC[k] || ''}</svg>`,
-    V = 'v21',
+    lack = new Set(), // icons asked for before their file was in
+    ic = (k) => (IC[k] || lack.add(k), `<svg viewBox="0 0 512 512" aria-hidden="true">${IC[k] || ''}</svg>`),
+    V = 'v34', // v24 had batch two, v25 batch three as well, v26 batch four, v27 batch five, v28 the new names, tags and six new rules, v29 batch six, v30 batch seven and the open deal, v31 batch eight and two rules, v32 batch nine, v33 batch ten, v34 the link cards, 49 tags and the leaning deal
+    SAME = ['v21', 'v22', 'v23', 'v24', 'v25', 'v26', 'v27', 'v28', 'v29', 'v30', 'v31', 'v32', 'v33', V], // saves the rules still play back move for move. The engine deals each one the cards, tags and rules of its own version
+    ver = (document.currentScript?.src || '').split('?')[1] || '',
     ls = {
       get(k) {
         try {
@@ -23,6 +26,43 @@
     modal = null,
     known = ls.get('found') || {},
     sel = { f: ls.get('fin') || 'any', h: null, n: 2, l: ls.get('lvl') || ((ls.get('rec') || {}).w ? 1 : 0.6), opts: [] };
+  // icons-more.js comes after the first screen is up. A game that could need it waits for it, the taught first game does not
+  let whole = false,
+    next = null;
+  const rest = new Promise((ok) => {
+    const load = (again) => {
+      const e = document.createElement('script');
+      e.src = `icons-more.js?${ver}`;
+      e.onload = () => ok((whole = true));
+      e.onerror = () => (again ? setTimeout(load, 2500) : ok((whole = true)));
+      document.body.append(e);
+    };
+    setTimeout(load, 60, true);
+  });
+  rest.then(() => {
+    const some = lack.size;
+    lack.clear();
+    if (!some) return;
+    if (!g) pickDraw();
+    else if (!stage && !flow && !watch && !diceOn) draw();
+  });
+  // the very first game is dealt by hand: three beasts that wake each other, in place of three plain cards
+  function firstHand() {
+    const p = g.players[0],
+      a = p.hand.filter((c) => c.id == 'grease');
+    ['beeswarm', 'spider', 'frog1'].forEach((id, i) => a[i] && (a[i].id = id));
+    const b = p.deck.find((c) => c.id == 'grease'),
+      c = p.deck.find((c) => c.id == 'bad');
+    if (b) b.id = 'duck';
+    if (c) c.id = 'wolfpack';
+  }
+  const FIRST = { k: 1, t: 'boat', s: 26, l: 0.6, f: 'time', h: ['joan', 'sasquatch', 'baba'] };
+  // and while its title is read, the pictures of the table it will open on come in, so the first thing you see is beads
+  rest.then(() => {
+    if (g || !firstEver()) return;
+    const w = Game(FIRST.s, NAMES.slice(0, 3), FIRST.h, FIRST.l, FIRST.f, FIRST.t);
+    new Set([...'WFL'].flatMap((t) => w.rows[t].map((c) => c.id)).concat(w.boss ? w.boss.id : [], 'beeswarm', 'spider', 'frog1', 'grease')).forEach(artIn);
+  });
   const NAMES = ['You', 'Mags', 'Otis', 'Pickle'],
     me = () => g.players[0],
     mine = () => g && !g.over && g.turn == 0;
@@ -36,6 +76,56 @@
       .split('|')
       .map((q) => (q[0] == '#' ? D[q.slice(1)].n : q == '=villain' ? 'captured villain' : 'any ' + q))
       .join(' or ');
+  }
+  // finished pictures: look/art.js names the ids that have one. A picture is fetched the first time its card or hero is seen and
+  // takes the icon's place when it is in. Everything that has none keeps its icon
+  const ART = window.ART || {},
+    pics = {}; // id to its picture, once that is in
+  function pic(id) {
+    const o = H[id] || D[id],
+      e = pics[id];
+    if (e) return `<img class="pict${e.naturalWidth > 1.6 * e.naturalHeight ? ' wide' : ''}" alt="" decoding="sync" draggable="false"${ART[id][2] ? ` style="--eye:${ART[id][2]}%"` : ''} src="${e.src}">`;
+    if (!ART[id]) return ic(o.i);
+    artIn(id);
+    return ic(o.i).replace('<svg', `<svg data-pict="${id}"`);
+  }
+  const asked = {};
+  function artIn(id) {
+    if (quiet || !ART[id]) return Promise.resolve();
+    beadsIn(id);
+    return (asked[id] =
+      asked[id] ||
+      new Promise((done) => {
+        const e = new Image();
+        e.src = `look/art/${id}.webp?v=${ART[id][0]}`;
+        e.decode().then(
+          () => {
+            pics[id] = e;
+            for (const q of document.querySelectorAll(`svg[data-pict="${id}"]`)) q.outerHTML = pic(id);
+            done(e);
+          },
+          // no way through just now: the icon stays, and it is asked for again later
+          () => {
+            setTimeout(() => delete asked[id], 2e4);
+            done();
+          },
+        );
+      }));
+  }
+  // the picture small, on a cloth of its own that can fly
+  function woven(e, w) {
+    const c = document.createElement('canvas'),
+      k = Math.min(3, devicePixelRatio || 1),
+      f = w / Math.max(e.naturalWidth, e.naturalHeight),
+      x = e.naturalWidth * f,
+      y = e.naturalHeight * f;
+    c.width = c.height = w * k;
+    const g2 = c.getContext('2d');
+    g2.imageSmoothingQuality = 'high';
+    g2.drawImage(e, ((w - x) / 2) * k, ((w - y) / 2) * k, x * k, y * k);
+    c.className = 'plate';
+    c.style.width = c.style.height = w + 'px';
+    return c;
   }
   const angry = (c) => D[c.id].k == 'villain' && !['hippo', 'train', 'shark', 'grudge'].includes(kindOf(c)) && (c.age || 0) >= RULE.angryAt;
   const TC = {
@@ -67,17 +157,158 @@
   const tx = (x) => x.replace(/\b(Beast|Plant|Storm|Fire|Machine|Mind|Royal|Trickster|Spirit|Feast)(s?)\b/g, (m, t) => chip(t, m));
   const worth = (c) => (D[c.id].fin ? RULE.blow : D[c.id].v + (c.b || 0) + (c.hoard || 0) + (c.act || 0));
   const shown = new Set();
+  // a very long word may break where a reader would break it
+  const BREAK = 'Rumpel-stiltskin Flame-thrower Tutan-khamun Victor-ville Wide-combe Bronto-saurus Bander-snatch Warden-clyffe Charle-magne Franken-stein Sledge-hammer Schehera-zade Quasi-modo Shoe-maker Necro-nomicon Mephis-topheles Tumble-weeds Humming-bird Passe-partout Philo-sopher Execu-tioner Remem-bered'.split(' ').map((w) => [w.replace('-', ''), w.replace('-', '\u00ad')]),
+    soft = (n) => BREAK.reduce((s, [a, b]) => s.replace(a, b), n);
   function card(c, o = {}) {
-    const fresh = o.z == 'm' && !shown.has(c.u);
+    const fresh = o.z == 'm' && !shown.has(c.u) && !(bare && bare.u == c.u);
     if (o.z == 'm') shown.add(c.u);
+    const ov = o.z == 'm' ? empty(c) : ['', ''];
     const d = D[c.id],
       foe = !!d.h && !o.own;
-    return `<button class="card ${fresh ? 'new ' : ''}${foe ? 'foe ' : ''}${d.k == 'boss' ? 'boss ' : ''}${!foe && d.c >= 7 ? 'leg ' : ''}${o.can ? 'can ' : ''}${o.glow || ''}" data-u="${c.u}" data-z="${o.z || ''}"><div class="art b${d.t}">${ic(d.i)}</div>${(o.z == 'm' || o.z == 'h') && g && g.players[0].ch < 3 && taleFit(g.players[0].tale, c.id) ? '<span class="bk" title="Fits your tale"></span>' : ''}<div class="nm">${o.z == 'm' && d.n.length > 13 && innerHeight <= 700 ? d.n.replace(/^The /, '') : d.n}</div><div class="sub">${foe ? `<span class="ht">Hits ${g.hits(c, me())} · ${worth(c)}pt</span><br>` : ''}${foe && !d.mn && angry(c) ? '<b class="mn ang">Angry!</b>' : ''}${foe && d.mn ? `<b class="mn ${angry(c) ? 'ang' : ''}">${g && g.grows(c) ? g.grows(c).join(' ') + ' next' : (angry(c) ? 'Angry! ' : '') + d.mn}${c.fuse ? ' ' + c.fuse : ''}${c.tag ? ' ' + c.tag : ''}${c.held && c.held.length ? ' ' + c.held.length : ''}${c.bank ? ' ' + Object.values(c.bank).reduce((a, b) => a + b, 0) : ''}</b>` : ''}${d.tags.length ? `<span class="tgs">${d.tags.map((t) => (o.z ? ti(t) : chip(t))).join('')}</span>` : ''}</div>${o.rib ? `<div class="rib ${o.dimrib ? 'sec' : ''}" ${o.ribc ? `style="background:${o.ribc};color:#fff"` : ''}>${o.rib}</div>` : foe && c.mk && c.mk[0] ? `<div class="rib" style="background:#fff">Your marks +${c.mk[0]}</div>` : ''}<span class="c ${!foe && d.c >= 7 ? 't7' : !foe && d.c >= 5 ? 't5' : ''}">${foe ? g.hp(c) : (o.cost ?? '')}</span>${foe ? '' : `<span class="q">${d.a ? 'Atk ' + d.a : d.d ? 'Def ' + d.d : d.k == 'place' ? 'Stays' : '+' + (d.p || 0)}</span>`}</button>`.replace(
+    return `<button class="card ${fresh ? 'new ' : ''}${foe ? 'foe ' : ''}${d.k == 'boss' ? 'boss ' : ''}${!foe && d.c >= 7 ? 'leg ' : ''}${o.can ? 'can ' : ''}${o.glow || ''}" data-u="${c.u}" data-z="${o.z || ''}"><div class="art b${d.t}">${pic(c.id)}${ov[1]}</div>${ov[0]}${(o.z == 'm' || o.z == 'h') && g && g.players[0].ch < 3 && taleFit(g.players[0].tale, c.id) ? '<span class="bk" title="Fits your tale"></span>' : ''}<div class="nm${/\w{10}/.test(d.n) ? ' lw' : ''}${d.n.length > 19 ? ' ln' : ''}${d.n.length > 25 ? ' xl' : ''}">${soft((o.z == 'm' || (o.z == 'h' && innerHeight <= 700)) && d.n.length > 13 && (innerHeight <= 700 || (g && ['W', 'F', 'L'].some((t) => g.rows[t].length > 3 && g.rows[t].includes(c)))) ? d.n.replace(/^The /, '') : d.n)}</div><div class="sub">${foe ? `<span class="ht">Hits ${g.hits(c, me())} · ${worth(c)}pt</span><br>` : ''}${foe && !d.mn && angry(c) ? '<b class="mn ang">Angry</b>' : ''}${foe && d.mn ? `<b class="mn ${angry(c) ? 'ang' : ''}">${g && g.grows(c) ? g.grows(c).join(' ') + ' next' : (angry(c) ? 'Angry. ' : '') + d.mn}${c.fuse ? ' ' + c.fuse : ''}${c.tag ? ' ' + c.tag : ''}${c.held && c.held.length ? ' ' + c.held.length : ''}${c.bank ? ' ' + Object.values(c.bank).reduce((a, b) => a + b, 0) : ''}</b>` : ''}${d.tags.length ? `<span class="tgs">${d.tags.map((t) => (o.z || o.sm ? ti(t) : chip(t))).join('')}</span>` : ''}</div>${o.rib ? `<div class="rib ${o.dimrib ? 'sec' : ''}" ${o.ribc ? `style="background:${o.ribc};color:#fff"` : ''}>${o.rib}</div>` : foe && c.mk && c.mk[0] ? `<div class="rib" style="background:#fff">Your marks +${c.mk[0]}</div>` : ''}<span class="c ${!foe && d.c >= 7 ? 't7' : !foe && d.c >= 5 ? 't5' : ''}">${foe ? g.hp(c) : (o.cost ?? '')}</span>${foe ? '' : `<span class="q">${d.a ? 'Atk ' + d.a : d.d ? 'Def ' + d.d : d.k == 'place' ? 'Stays' : '+' + (d.p || 0)}</span>`}</button>`.replace(
       /<span class="c[^"]*"><\/span>/,
       '',
     );
   }
+  // ---- taking. What is taken leaves its seat empty and the next card is woven into that same seat, so nothing else in the row moves
+  let seat = {}, // lane: the numbers of its cards, by where they hang
+    bare = null, // the empty seat: who is woven in, since when, when that starts and how long it takes
+    said = null, // the taken one's own words, standing where it hung
+    bought = { T: null, n: 0 };
+  const since = (q) => performance.now() - q.t;
+  function seated(t) {
+    const row = g.rows[t],
+      has = new Set(row.map((c) => c.u)),
+      was = seat[t] || [],
+      neu = row.filter((c) => !was.includes(c.u)).map((c) => c.u);
+    seat[t] = was.map((u) => (has.has(u) ? u : neu.shift())).filter((u) => u != null).concat(neu);
+    return seat[t].map((u) => row.find((c) => c.u == u));
+  }
+  // what stands over a card that is not all there yet
+  function empty(c) {
+    const h = bare && bare.u == c.u && since(bare) < bare.from + bare.ms + 160 ? bare : null,
+      l = said && said.u == c.u && since(said) < said.till && !(pickd && pickd.c == c) ? said : null;
+    const s = ['', ''];
+    if (h) {
+      const curl = [...Array(9)].map((_, i) => {
+        const x = 6 + i * 11 + ((c.u * 7 + i * 5) % 5),
+          l1 = 9 + ((c.u + i * 13) % 11),
+          b = i % 2 ? 5 : -4;
+        return `<path d="M${x} 0q${b * 0.2} ${l1 * 0.6} ${b} ${l1}M${x + 3} 100q${-b * 0.2} ${-l1 * 0.5} ${-b} ${-l1 * 0.8}"/>`;
+      });
+      s[0] = `<i class="hole" style="--from:${(h.from - since(h)) | 0}ms;--ms:${h.ms | 0}ms">${'<b></b>'.repeat(6)}<svg viewBox="0 0 104 100" preserveAspectRatio="none">${curl.join('')}</svg></i>`;
+    }
+    if (l) s[1] = `<i class="tkl" style="--from:${(l.from - since(l)) | 0}ms;--till:${(l.till - 260 - since(l)) | 0}ms"><span>${l.s}</span></i>`;
+    return s;
+  }
+  // a row of four closes up instead: the empty seat stays while the taken one is on its way, then its neighbours draw together
+  const gap = (t) => bare && bare.t0 == t && since(bare) < bare.from + bare.ms;
+  function with0(t, l) {
+    if (gap(t)) l.splice(bare.i, 0, `<i class="card none" style="--shut:${(bare.from - since(bare)) | 0}ms;--ms:${bare.ms | 0}ms"><div class="art">${empty(bare)[1]}</div>${empty(bare)[0]}</i>`);
+    return l;
+  }
+  // the seat a card has just left: who comes next, and what was said of the one that is gone
+  function leaves(q, o) {
+    const u = (seated(q.t), seat[q.t][q.i]);
+    bare = null;
+    const none = u == null || u == q.u || q.row.includes(u),
+      t = performance.now(),
+      k = 1 / FX.rate,
+      s = o.say && TAKEN[q.id],
+      from = (o.from + (none && s ? 500 + s.length * 24 : 0)) * k;
+    if (none) {
+      if (o.say) said = null;
+      if (hush || hurry) return Promise.resolve();
+      const h = (bare = { u: -1, t0: q.t, i: q.i, t, from, ms: 200 * k });
+      if (s) said = { u: -1, s, t, from: calm ? 0 : o.free * k, till: from };
+      setTimeout(() => {
+        if (bare != h) return;
+        bare = null;
+        shut();
+      }, from + h.ms);
+      return Promise.resolve();
+    }
+    if (o.say) said = null;
+    if (s) said = { u, s, t, from: o.free * k, till: (from + 700 + s.length * 34) * (fast ? 0.8 : 1) };
+    if (s) {
+      // with no movement on, nothing else would take the words down again
+      const l = said;
+      setTimeout(() => said == l && document.querySelectorAll('.tkl').forEach((e) => e.remove()), l.till);
+    }
+    if (calm || hush || hurry) {
+      if (said) said.from = 0;
+      return Promise.resolve();
+    }
+    const h = (bare = { u, t, from, ms: o.ms * k });
+    return FX.wait(o.from).then(() => {
+      if (bare != h || !g) return;
+      const a = at(`#lanes [data-flip="${q.t}"]`),
+        b = at(`#lanes [data-u="${u}"] .art`);
+      if (!a || !b) return;
+      if (o.say) snd('loom', { pan: side(mid(b).x), vol: o.vol || 1, soft: 1 });
+      // the bare weave is off, so the numbers may stand over the words
+      return FX.weft({ a: { x: a.right - 6, y: a.top + a.height / 2 }, b: { x: b.right - 5, y: b.bottom - 4 }, ms: o.ms, color: TB[q.t] == TB.W ? '#8fbf5a' : q.t == 'F' ? '#e58a3c' : '#7fa0e0' }).then(() => {
+        if (bare != h) return;
+        bare = null;
+        shut();
+      });
+    });
+  }
+  function shut() {
+    for (const e of document.querySelectorAll('.card.none')) {
+      const l = e.parentNode;
+      e.remove();
+      l.className = 'lc n' + l.children.length;
+    }
+    for (const e of document.querySelectorAll('.hole')) e.remove();
+  }
+  // the thread finds it, tugs, and it comes away
+  function pull(q, to, o = {}) {
+    const w = at(to);
+    if (!q.a || !w || hush || hurry) return Promise.resolve();
+    // a card open to be read stands wider than its seat: the cloth is cut to the seat, so it covers no neighbour's name
+    const e = bare && (at('#lanes .card.none .art') || at(`#lanes [data-u="${bare.u}"] .art`)),
+      p = pics[q.id],
+      a = box(e && e.height > 20 && e.width < q.a.width && Math.abs(mid(e).x - mid(q.a).x) < q.a.width && Math.abs(mid(e).y - mid(q.a).y) < 40 ? e : q.a),
+      C = p && p.naturalWidth ? FX.sheet(p, a.w, a.h, ART[q.id][2] || undefined, o.dark) : FX.cloth(src(q.id), [a.w, a.h], q.id + ' taken'),
+      pan = side(mid(q.a).x);
+    if (calm) {
+      // no movement: it fades where it hung while it comes up on the pile
+      const put = (r, k, ms) => {
+        const e = document.createElement('canvas');
+        e.width = C.pic.width;
+        e.height = C.pic.height;
+        e.getContext('2d').drawImage(C.pic, 0, 0);
+        e.className = 'fly2';
+        Object.assign(e.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', opacity: 0 });
+        document.body.append(e);
+        e.animate(k.map((opacity) => ({ opacity })), { duration: ms }).finished.catch(() => {}).then(() => e.remove());
+      };
+      put(q.a, [1, 0], 260);
+      put(w, [0, 1, 1, 0], 620);
+      return Promise.resolve();
+    }
+    return FX.take({
+      C,
+      at: a,
+      to: box(w),
+      ...o,
+      on(n) {
+        if (n == 'tight') snd('tight', { pan, vol: o.vol || 1, soft: 1 });
+        if (n == 'give' && !o.quick) snd('give', { pan, vol: (o.vol || 1) * (o.dear || o.dark ? 1 : 0.6), soft: 1 });
+        if (n == 'give' && o.dear) for (const e of document.querySelectorAll(`#lanes [data-flip="${q.t}"] ~ .lc > .card`)) +e.dataset.u != (bare && bare.u) && go1(e, [0, 2, -2, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })), 180);
+        if (n == 'snap') snd('snap', { pan, vol: (o.vol || 1) * (o.dear || o.dark ? 0.9 : 0.6), soft: 1 });
+        if (n == 'in' && g) {
+          kick(to, 1.12);
+          snd('drop', { vol: 0.6 * (o.vol || 1), soft: 1 });
+        }
+      },
+    });
+  }
   function draw() {
+    // the card you are reading was played, or taken from you
+    if (reading() && (watch || !me().hand.includes(pickd.c))) unpick();
     const p = watch ? g.me() : me(),
       on = !watch && mine() && !p.dead;
     const mx = Math.max(...g.players.map((q) => q.points)),
@@ -85,6 +316,7 @@
         if (!pickd)
           return on && D[c.id].h && g.canFight(p, c) && !D[c.id].fin && g.boss != c ? { rib: 'Can beat', ribc: '#d3202f', glow: '' } : { glow: '' };
         if (c == pickd.c) return { glow: 'pick' };
+        if (reading()) return { glow: '' }; // the threads say it
         const l = rel(pickd.c, c);
         return l ? { rib: l.t, ribc: l.c, dimrib: l.q, glow: '' } : { glow: 'dim' };
       },
@@ -125,7 +357,7 @@
     $('lanes').innerHTML = ['W', 'F', 'L']
       .map(
         (t) =>
-          `<div class="lane"><button class="lb b${t} ${on && g.canFlip(p, t) ? 'can' : ''}" data-flip="${t}" aria-label="Flip a ${TN[t]} card">${on && g.canFlip(p, t) ? `Flip ${TN[t]}` : TN[t]} ${g.decks[t].length}</button><div class="lc">${g.rows[t].map((c) => card(c, { ...R(c), z: 'm', cost: g.price(p, c), can: on && (D[c.id].h ? g.canFight(p, c) : !g.cantBuy(p) && g.price(p, c) <= p.T.pow) })).join('')}</div></div>`,
+          `<div class="lane"><button class="lb b${t} ${on && g.canFlip(p, t) ? 'can' : ''}" data-flip="${t}" aria-label="Flip a ${TN[t]} card">${on && g.canFlip(p, t) ? `Flip ${TN[t]}` : TN[t]} ${g.decks[t].length}</button><div class="lc n${g.rows[t].length + (gap(t) ? 1 : 0)}">${with0(t, seated(t).map((c) => card(c, { ...R(c), z: 'm', cost: g.price(p, c), can: on && (D[c.id].h ? g.canFight(p, c) : !g.cantBuy(p) && g.price(p, c) <= p.T.pow) }))).join('')}</div></div>`,
       )
       .join('');
     document.body.classList.toggle('fin', !!g.final);
@@ -142,7 +374,7 @@
           can = on && g.canFight(p, B),
           q = R(B),
           hot = !fin && !B.rest && g.bossHits(g.round + 1);
-        e.innerHTML = `<button class="bbar ${can ? 'can' : ''} ${B.rest ? 'rest' : ''} ${q.glow || ''}" data-u="${B.u}" data-z="m"><span class="ba b${d.t}">${ic(d.i)}<span class="hpb">${g.hp(B)}</span></span><span><b class="t">${d.n}</b><span class="l ${hot ? 'hot' : ''} ${fin ? 'two' : ''}">${fin ? `Beat it in ${g.doom} round${g.doom == 1 ? '' : 's'} or everybody loses. Weak to ${TN[g.weak]} now.` : B.rest ? 'Beaten. Back next round.' : hot ? `Hits for ${g.hits(B, me())} next round` : `${d.mn}${B.tag ? ' ' + B.tag : ''}`}</span></span>${fin ? '' : `<span class="pz">Win<span class="b${w.t}" style="color:var(--cream)">${ic(w.i)}</span></span>`}</button>`;
+        e.innerHTML = `<button class="bbar ${can ? 'can' : ''} ${B.rest ? 'rest' : ''} ${q.glow || ''}" data-u="${B.u}" data-z="m"><span class="ba b${d.t}">${pic(B.id)}<span class="hpb">${g.hp(B)}</span></span><span><b class="t">${d.n}</b><span class="l ${hot ? 'hot' : ''} ${fin ? 'two' : ''}">${fin ? `Beat it in ${g.doom} round${g.doom == 1 ? '' : 's'} or everybody loses. Weak to ${TN[g.weak]} now.` : B.rest ? 'Beaten. Back next round.' : hot ? `Hits for ${g.hits(B, me())} next round` : `${d.mn}${B.tag ? ' ' + B.tag : ''}`}</span></span>${fin ? '' : `<span class="pz">Win<span class="b${w.t}" style="color:var(--cream)">${ic(w.i)}</span></span>`}</button>`;
       }
     }
     $('hb').textContent = 'Your hero';
@@ -150,27 +382,22 @@
     if (!watch) {
       const m = Object.entries(g.tagCount(p))
           .sort((a, b) => b[1] - a[1])
-          .slice(0, innerWidth < 370 ? 3 : 4),
-        W = p.play.filter((c) => D[c.id].ear || (D[c.id].w && /whenever/i.test(D[c.id].x || '')));
+          .slice(0, innerWidth < 370 ? 2 : 3),
+        ears = (c) => D[c.id].ear || (D[c.id].w && /whenever/i.test(D[c.id].x || ''));
+      // every card you played, like beads on a thread. A ring marks the ones that still listen
       $('sets').innerHTML =
-        '<i>Sets</i>' +
+        `<span class="ln1">${p.play.map((c) => `<span class="w b${D[c.id].t} ${ears(c) ? 'ear' : ''}" data-i="${c.id}">${ic(D[c.id].i)}</span>`).join('')}</span>` +
         m
           .map(
             ([t, n]) =>
               `<span class="s ${n > 4 ? 'big' : n > 2 ? 'on' : ''}">${ic(TI[t]).replace('<svg', `<svg style="background:${TC[t]}"`)}${n}/${n > 2 ? 5 : 3}</span>`,
           )
-          .join('') +
-        (W.length
-          ? '<span class="bar"></span>' +
-            W.slice(-6)
-              .map((c) => `<span class="w b${D[c.id].t}">${ic(D[c.id].i)}</span>`)
-              .join('')
-          : '');
+          .join('');
     }
     $('tray').classList.toggle('min', !watch && !p.hand.length);
     mineRow();
     $('hand').innerHTML = watch
-      ? p.play.map((c) => card(c, { own: 1 })).join('') || '<span style="grid-column:1/-1">Nothing yet.</span>'
+      ? p.play.map((c) => card(c, { own: 1, sm: 1 })).join('') || '<div class="card ghost"></div>'
       : p.hand.map((c) => card(c, { z: 'h', own: 1, ...hr(c) })).join('') || '<span style="grid-column:1/-1">Nothing left in your hand.</span>';
     {
       const nb = p.hand.filter((c) => BASIC.includes(c.id)).length,
@@ -188,7 +415,7 @@
       $('end').className = 'btn ' + (q || more ? 'quiet' : 'go');
       requestAnimationFrame(() => {
         const h = $('dock').offsetHeight;
-        $('peek').style.bottom = h - 1 + 'px';
+        if (!reading()) $('peek').style.bottom = h - 1 + 'px';
         $('heroP').style.bottom = h + 'px';
       });
     }
@@ -200,7 +427,7 @@
         },
         G = (c, w, i) =>
           c
-            ? `<button class="g ${w ? 'w' : 'd'} ${R(c).glow == 'dim' ? 'dimd' : R(c).glow}" data-u="${c.u}" data-z="g"><span class="ic b${D[c.id].t}">${ic(D[c.id].i)}</span><b class="hi ${i == 0 ? 'dim' : ''}">${w ? D[c.id].a : D[c.id].d}</b><b class="lo ${i == 0 ? '' : 'dim'}">${w ? D[c.id].a : D[c.id].d}</b><span class="t">${D[c.id].n}</span>${rb(c)}</button>`
+            ? `<button class="g ${w ? 'w' : 'd'} ${R(c).glow == 'dim' ? 'dimd' : R(c).glow}" data-u="${c.u}" data-z="g"><span class="ic b${D[c.id].t}">${pic(c.id)}</span><b class="hi ${i == 0 ? 'dim' : ''}">${w ? D[c.id].a : D[c.id].d}</b><b class="lo ${i == 0 ? '' : 'dim'}">${w ? D[c.id].a : D[c.id].d}</b><span class="t">${D[c.id].n}</span>${rb(c)}</button>`
             : `<div class="g e">${w ? 'Weapon' : 'Armor'}</div>`;
       const h = H[p.hero.id],
         hs = g.hero(p),
@@ -208,7 +435,7 @@
         na = Math.max(g.slots(p, 'armor'), p.armor.length),
         nx = RULE.lvl[p.lvl];
       $('board').innerHTML =
-        `<div class="slot">${[...Array(nw)].map((_, i) => G(p.weapons[i], 1, i)).join('')}</div><button class="hero" data-z="hero"><span class="ic b${h.t}">${ic(h.i)}</span><b class="A">${hs.a}</b><b class="B">${hs.d}</b><span class="t">${h.n}<span style="font-weight:500">${p.dead ? 'Fallen' : `${p.life} of ${hs.l} life`}</span><span class="lvl">${p.lvl < 3 ? `Level ${p.lvl} · ${nx - p.xp} XP to go` : 'Level 3'}</span></span></button><div class="slot">${[...Array(na)].map((_, i) => G(p.armor[i], 0, i)).join('')}</div>`;
+        `<div class="slot">${[...Array(nw)].map((_, i) => G(p.weapons[i], 1, i)).join('')}</div><button class="hero" data-z="hero"><span class="ic b${h.t}">${pic(p.hero.id)}</span><b class="A">${hs.a}</b><b class="B">${hs.d}</b><span class="t">${h.n}<span style="font-weight:500">${p.dead ? 'Fallen' : `${p.life} of ${hs.l} life`}</span><span class="lvl">${p.lvl < 3 ? `Level ${p.lvl} · ${nx - p.xp} XP to go` : 'Level 3'}</span></span></button><div class="slot">${[...Array(na)].map((_, i) => G(p.armor[i], 0, i)).join('')}</div>`;
       $('sum').innerHTML = `<span>Attack ${p.dead ? 0 : g.attackBase(p)}</span><span>Defense ${p.dead ? 0 : g.defense(p)}</span>`;
       $('places').innerHTML =
         p.places.map((c) => `<button class="b${D[c.id].t}" data-u="${c.u}" data-z="g">${ic(D[c.id].i)}${D[c.id].n}${rb(c)}</button>`).join('') ||
@@ -223,43 +450,77 @@
     $('turn').hidden = watch;
     $('watch').hidden = !watch;
     $('end').textContent = p.T && p.T.ls ? 'End turn and fall' : 'End turn';
-    if (modal || watch || diceOn) return;
-    if (g.over) return overSheet();
+    dockRead();
+    wove = null;
+    if (reading() && !$('peek').hidden && !opening) peek();
+    // a hand that fits needs no scrolling, so a card can be dragged out of it any way you like
+    $('hand').classList.toggle('fits', $('hand').scrollWidth <= $('hand').clientWidth + 2);
+    if (left) glide();
+    if (!opening) knit();
+    if (coach || !cueE.hidden) cue();
+    if (modal || watch || diceOn || stage || flow) return;
+    if (g.over) return ending();
     if (g.ask.length && !g.ask[0].p.bot) askSheet();
   }
   let pickd = null,
     auto = null;
   const BASIC = ['grease', 'bad', 'stick', 'lid'];
+  let show = null, // the last move being told, as a promise
+    running = false;
   // plays cards one by one: gear and set-up cards first. Pauses for a question, then carries on.
-  function run() {
+  async function run() {
+    if (running) return;
+    const G = g;
+    running = true;
+    hurry = false;
     let n = 0;
-    while (auto && !diceOn && n++ < 60) {
-      const p = me();
-      if (!mine() || p.dead) {
-        auto = null;
-        break;
-      }
-      if (g.ask.length) {
-        if (auto == 'basic' && g.ask[0].want == 'swap') {
-          act(['a', -1]);
-          continue;
+    try {
+      await show;
+      while (auto && g && g === G && n++ < 60) {
+        const p = me();
+        if (!mine() || p.dead) {
+          auto = null;
+          break;
         }
-        return;
+        if (g.ask.length) {
+          if (auto == 'basic' && g.ask[0].want == 'swap') {
+            act(['a', -1]);
+            await show;
+            continue;
+          }
+          break;
+        }
+        const l = p.hand
+          .filter((c) => auto == 'all' || BASIC.includes(c.id))
+          .sort((a, b) => isGear(b.id) - isGear(a.id) || Bot.order(a) - Bot.order(b));
+        if (!l.length || !act(['p', l[0].u])) {
+          if (l.length && g.cantPlay(p)) toast([{ s: g.cantPlay(p) }]);
+          auto = null;
+          break;
+        }
+        await show;
       }
-      const l = p.hand
-        .filter((c) => auto == 'all' || BASIC.includes(c.id))
-        .sort((a, b) => isGear(b.id) - isGear(a.id) || Bot.order(a) - Bot.order(b));
-      if (!l.length || !act(['p', l[0].u])) {
-        if (l.length && g.cantPlay(p)) toast([{ s: g.cantPlay(p) }]);
-        auto = null;
-        break;
-      }
+    } finally {
+      running = false;
+      if (g === G) settle();
     }
+  }
+  // the show is over: take the thread off the table and ask whatever is waiting
+  function settle() {
+    if (flow || running || !g) return;
+    if (linked >= SHOW.long && !hurry && !hush) {
+      SND.play('stop');
+      kick('#pow', 1.35);
+    }
+    linked = 0;
+    unband();
+    if (!modal && !watch && !diceOn && !stage && (g.over || (g.ask.length && !g.ask[0].p.bot))) draw();
+    else if (coach) cue();
   }
 
   // what playing this card would set off right now
   function wouldCombo(p, c) {
-    const n = g.stir(p, c).length;
+    const n = wakes(p, c).length;
     if (n) return { t: n + (n > 1 ? ' react' : ' reacts') };
     if (g.out('fog')) return null;
     p.play.push(c);
@@ -366,7 +627,7 @@
     arthur: "In many versions, the sword he pulled from the stone isn't Excalibur. That one came later, from the Lady of the Lake.",
     badger: 'Its skin is so thick and loose that when something grabs it, it can twist around inside its own skin and bite back.',
     apples: 'He was real, and his name was John Chapman. The apples he planted were mostly too sour to eat. People wanted them for hard cider.',
-    hermit: 'One of the largest living things on Earth is a fungus in Oregon. It covers more than three square miles, almost all of it underground.',
+    hermit: "In old Rome, priests called augurs read the will of the gods in the flight of birds. No war could start until the birds agreed.",
     catlady: 'The Greek writer Herodotus said that when a cat died in Egypt, the whole household shaved off their eyebrows.',
     sherlock: 'He never says "Elementary, my dear Watson" in any of the original stories.',
     amelia: "When money was tight she designed her own clothing line. She made the shirts extra long so they'd stay tucked in.",
@@ -378,7 +639,7 @@
     baron: 'In the 1730s, army doctors were sent to a Serbian village to look into vampires. They dug up graves and filed an official report.',
     sequoia: 'Leafy stone faces hide in old churches all over Europe, and nobody is sure why. The name "Green Man" is from 1939.',
     candlew:
-      'The oldest known European sword-fighting manual, from around 1300, shows a priest training students. One of them is a woman named Walpurgis.',
+      "Catalina de Erauso ran away from a Spanish convent, dressed as a man and fought as a soldier in Chile. The Pope himself is said to have given leave to go on wearing men's clothes.",
     thirt:
       'In the 1880s, a New York club met in groups of 13, walked under a ladder and spilled salt on purpose, just to prove nothing would happen.',
     jhenry:
@@ -396,14 +657,14 @@
     zorroh: 'He first appeared in a magazine in 1919. His name is Spanish for "fox."',
     quetzh: 'His name means "feathered serpent." One of the largest flying animals that ever lived, nearly as tall as a giraffe, is named after him.',
     pelehh: "Visitors who take rocks from Hawaii's volcanoes sometimes mail them back with a letter, sure that the rocks brought them bad luck.",
-    wereh: 'The word "lycanthrope" goes back to Lycaon, a king who served Zeus human flesh to test him. Zeus turned him into a wolf.',
+    wereh: "Between 1764 and 1767 something killed about a hundred people in the hills of Gévaudan in France. The king sent his own gunman after it. Nobody ever proved what it was.",
     druidh: 'Training could take 20 years, and they refused to write any of it down. Most of what we know was written by the Romans who fought them.',
     beasth: 'In 1252, the King of England kept a polar bear at the Tower of London. It wore a long rope so it could fish in the Thames.',
     genghis: 'He ran a pony express across Asia, with fresh horses waiting at every station. A message could cover more than 100 miles in a day.',
     nemoh: '"Nemo" is Latin for "nobody." Readers had to wait for a second book to find out who he really was.',
     frankh: 'The author was 18 when she started writing him, on a rainy vacation, during a contest to see who could tell the best ghost story.',
     cowboy:
-      'Many towns in the Old West made you hand over your guns when you arrived. The shootout at the O.K. Corral started over exactly that rule.',
+      "Bass Reeves was born a slave and became one of the first Black deputy marshals west of the Mississippi. By his own count he arrested more than 3,000 people.",
     finalg: 'A film professor came up with the name in the 1980s for the one person who is still alive when the credits roll.',
     kungfu: 'The words originally meant any skill you earn through hard work and time. A great cook has kung fu, too.',
     marine: 'The suits worn on the Moon were sewn by a company best known for bras and girdles. The seams had to be nearly perfect.',
@@ -442,7 +703,7 @@
     colossus:
       'The giant statue at Rhodes stood for only about 54 years before an earthquake knocked it over. People came to look at the pieces for centuries.',
     friday: 'Scientists started this clock in 1947. The artist set it at seven minutes to midnight mostly because it looked good.',
-    algo: "A 1966 program just repeated people's words back as questions. The inventor's own secretary asked him to leave the room so she could talk to it in private.",
+    algo: "The page that never ends was thought up in 2006 so that nobody would have to click for the next one. The man who made it has since said he is sorry.",
     customer:
       'The hobby grew out of war games with toy soldiers. The first big rule set came out in 1974, and the first copies were put together by hand.',
     redb: 'The most famous one was a real German pilot credited with 80 victories. When he was shot down, his enemies buried him with full honors.',
@@ -461,7 +722,7 @@
     dragon:
       'Old maps almost never said "Here be dragons." The phrase shows up on a tiny copper globe from the early 1500s, and hardly anywhere else.',
     zeus: 'He once had such a terrible headache that he asked for his skull to be split open. A full-grown goddess climbed out in armor.',
-    kidking: "King Charles VI of France sometimes believed he was made of glass. He had iron rods sewn into his clothes so he wouldn't break.",
+    kidking: "Roman writers say he marched an army to the edge of the sea and ordered the men to fill their helmets with shells, as treasure taken from the ocean.",
     ragna: 'The Norse knew exactly how their gods would die. A few survive, along with two humans who hide in a tree and start over.',
     davy: 'Sailors have talked about his locker at the bottom of the sea since the 1700s. Nobody knows who Jones was.',
     fortuna: 'The Romans pictured her turning a wheel that lifts some people up and drops others. It never stops for long.',
@@ -535,6 +796,16 @@
     qsamsa: "The author didn't want the bug drawn on the cover, not even from far away.",
     qromeo: 'The whole romance, from first meeting to the end, takes less than a week.',
   };
+  Object.assign(FACT, STORY); // engine.js
+  const taken = (id) => (TAKEN[id] ? `<p class="tk">${TAKEN[id]}</p>` : ''); // the read view's last quiet line
+  const without = (id) => (WITHOUT[id] ? `<p class="wo"><b>Without them</b>${WITHOUT[id]}</p>` : ''), // the story side's last line
+    told = (id) => FACT[id] || WITHOUT[id],
+    story = (id) => (FACT[id] ? `<p class="lx">${FACT[id]}</p>` : '') + without(id),
+    COUNT = 'No One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve'.split(' ');
+  // each hero lost gets fewer words than the one before
+  const fell = (p) => `${H[p.hero.id].n}.`,
+    lasted = (p) => ((n) => `${COUNT[n] || n} round${n == 1 ? '' : 's'}.`)((p.hero.age || 0) + 1),
+    fallHead = (p) => (p.fallen > 2 ? '' : `<h2 class="fell">${fell(p)}${p.fallen < 2 ? ` <span>${lasted(p)}</span>` : ''}</h2>`);
   let pend = null;
   function taleAsk(r) {
     pend = r;
@@ -549,6 +820,8 @@
   }
   function open(html, m = 'x') {
     modal = m;
+    $('veil').className = '';
+    if ($('last')) $('last').remove();
     $('sheet').innerHTML = html;
     $('veil').hidden = false;
     $('sheet').scrollTop = 0;
@@ -559,17 +832,99 @@
     modal = null;
     $('veil').hidden = true;
     if (g) draw();
+    greet();
   }
+  // what a chain or a deed came to, in one line that has one place: the story bar under the scores. Never over a card, a boss or a button
+  function line(e) {
+    const s = e.s,
+      ch = s.match(/^finished chapter (\d+), .*?for (\d+) points/i),
+      lv = s.match(/^reached level (\d+) with [^,]+(, and gets (.+))?/i),
+      lost = s.match(/^lost (.+?) \(.*?\)(?: and (\d+) points?)?/i),
+      bits = s.replace(/! /, ': ').split(/(?<=\.) /);
+    if (ch) return `Chapter ${ch[1]} finished: +${ch[2]} points`;
+    if (lv) return `Level ${lv[1]}` + (lv[3] ? `: ${lv[3]}` : '');
+    if (lost) return `${lost[1]} has fallen` + (lost[2] ? `: ${lost[2]} point${lost[2] > 1 ? 's' : ''} lost` : '');
+    let o = bits.shift();
+    while (bits.length && (o + bits[0]).length < 46) o += ' ' + bits.shift();
+    return cap(o.replace(/\.$/, ''));
+  }
+  // a rival's deed in at most six words. The picture tells the rest
+  function brief(e, who) {
+    const s = e.s,
+      hit = s.match(/^took (\d+) from/),
+      ch = s.match(/^finished chapter (\d+)/),
+      lv = s.match(/^reached level (\d+)/),
+      co = s.match(/^(.+?)! /),
+      you = who == 'You',
+      v = (a, b) => `${who} ${you ? a : b}`.trim();
+    let o;
+    if (hit) o = v('lose', 'loses') + ` ${hit[1]} life`;
+    else if (e.k == 'block') o = v('block', 'blocks') + ' it';
+    else if (e.k == 'die' && /blaze of glory/.test(s)) o = v('make', 'makes') + ' a last stand';
+    else if (e.k == 'die') o = who ? v('lose', 'loses') + ' a hero' : cap(s);
+    else if (/^BOSS: /.test(s)) o = 'New boss: ' + s.slice(6).split(/[.,:(]/)[0];
+    else if (ch) o = v('finish', 'finishes') + ' chapter ' + ch[1];
+    else if (lv) o = v('reach', 'reaches') + ' level ' + lv[1];
+    else if (co && who) o = `${who}: ${co[1]}`;
+    else o = cap(`${who} ${s}`.trim()).split(/[.,:(]/)[0];
+    return o.split(' ').length > 6 ? '' : o;
+  }
+  const says = (s) => {
+    if (!s) return;
+    const e = $('cap');
+    e.textContent = s;
+    e.classList.toggle('lng', s.length > 24);
+  };
+  // one headline at a time: the next waits until this one could be read, and all of them are gone at your next tap
+  const heads = [];
+  let head = 0,
+    headAt = 0;
   function toast(l) {
-    for (const e of l) {
-      const d = document.createElement('div');
-      d.textContent = e.s;
-      if (['hit', 'die'].includes(e.k)) d.className = 'bad';
-      $('toast').append(d);
-      while ($('toast').children.length > 3) $('toast').firstChild.remove();
-      setTimeout(() => d.remove(), 2600 + e.s.length * 22);
-    }
+    heads.push(...l);
+    while (heads.length > 2) heads.shift();
+    if (!l.length) return;
+    if (!head) return nextHead();
+    clearTimeout(head);
+    head = setTimeout(nextHead, Math.max(0, headAt + 900 - performance.now()));
   }
+  function nextHead() {
+    const e = heads.shift();
+    $('toast').innerHTML = '';
+    head = 0;
+    if (!e) return;
+    const d = document.createElement('div');
+    d.textContent = e.k == 'arr' ? e.s : line(e);
+    if (['hit', 'die'].includes(e.k)) d.className = 'bad';
+    if (e.k == 'arr') d.className = 'arr';
+    $('toast').style.left = $('rd').offsetWidth + 6 + 'px';
+    $('toast').append(d);
+    headAt = performance.now();
+    head = setTimeout(nextHead, heads.length ? 900 : e.k == 'arr' ? 4200 : 2600);
+  }
+  // what a hero was in the middle of. Said once, in the story bar, gone at your next tap
+  const arrives = (id) => (TAKEN[id] ? [{ s: TAKEN[id], k: 'arr' }] : []);
+  // a new game says it when the table is yours: after the rivals who go first, and after a card that tells of a threat is put away
+  let start = null;
+  function greet() {
+    const id = start;
+    if (!id || !g || modal) return;
+    start = null;
+    if (!coach && !g.over && g.round == 1 && me().hero.id == id && !me().dead) toast(arrives(id));
+  }
+  function noHeads() {
+    heads.length = 0;
+    clearTimeout(head);
+    head = 0;
+    $('toast').innerHTML = '';
+  }
+  addEventListener(
+    'pointerdown',
+    () => {
+      if (head || heads.length) noHeads();
+      window.FX && FX.sweep();
+    },
+    true,
+  );
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   function news() {
     const l = g.log.slice(seen);
@@ -578,37 +933,32 @@
   }
   function learn() {}
   function act(a) {
-    if (watch) return false;
-    const tgt = a[0] == 'f' && !quiet && [g.final, g.boss, ...Object.values(g.rows).flat()].filter(Boolean).find((c) => c.u == a[1]);
-    const bc =
-        a[0] == 'b' &&
-        !quiet &&
-        Object.values(g.rows)
-          .flat()
-          .find((c) => c.u == a[1]),
-      buyAt = bc ? { c: bc, r: at(`[data-u="${bc.u}"]`) } : null;
-    if (diceOn) return false;
-    if (tgt) {
-      const p = me();
-      attackFx(p, tgt);
-    }
+    if (watch || stage || diceOn) return false;
+    const p = me(),
+      by = (l, u) => l.find((c) => c.u == u),
+      mk = () => [g.final, g.boss, ...Object.values(g.rows).flat()].filter(Boolean),
+      c = a[0] == 'p' ? by(p.hand, a[1]) : 'bf'.includes(a[0]) ? by(mk(), a[1]) : null,
+      o = quiet
+        ? null
+        : { was: { pow: p.T ? p.T.pow : 0, str: p.T ? p.T.str : 0 }, n: p.play.length, r: c && at(a[0] == 'p' && reading() && pickd.c == c && !(held && !held.leaf) ? '#peek .lp' : `[data-u="${c.u}"]`), dmg: a[0] == 'f' && c ? Math.min(g.need(p, c).total, D[c.id].fin ? 1e9 : g.hp(c)) : 0 };
+    // where it hangs, before the move takes it away
+    if (o && c && a[0] != 'p')
+      for (const t in g.rows)
+        if (g.rows[t].includes(c)) {
+          seated(t);
+          o.gone = { id: c.id, u: c.u, t, i: seat[t].indexOf(c.u), row: seat[t].slice(), a: at(`#lanes [data-u="${c.u}"] .art`) };
+        }
+    const prize = o && a[0] == 'f' && c && c == g.boss && LOOT[c.id] ? LOOT[c.id][c.form] : null;
+    if (o && a[0] == 'f' && c) o.fight = { hero: p.hero.id, weapon: (p.weapons.slice().sort((x, y) => D[y.id].a - D[x.id].a)[0] || {}).id, foe: c.id, at: o.r, dmg: o.dmg, full: wide(c) };
+    pulling = !!o && a[0] == 'p';
+    if (pulling) FX.heed(words);
     unpick(); // every move goes through here so a saved game can be replayed
-    const p = me();
+    const kind = c && kindOf(c);
     let ok = false;
-    const by = (l, u) => l.find((c) => c.u == u),
-      mk = () => [g.final, g.boss, ...Object.values(g.rows).flat()].filter(Boolean);
-    if (a[0] == 'p') {
-      const c = by(p.hand, a[1]);
-      ok = c && g.play(p, c);
-    }
-    if (a[0] == 'b') {
-      const c = by(mk(), a[1]);
-      ok = c && g.buy(p, c);
-    }
-    if (a[0] == 'f') {
-      const c = by(mk(), a[1]);
-      ok = c && g.fight(p, c);
-    }
+    if (a[0] == 'p') ok = c && g.play(p, c);
+    if (a[0] == 'b') ok = c && g.buy(p, c);
+    if (a[0] == 'f') ok = c && g.fight(p, c);
+    if (a[0] == 'f' && ok) fought.add(kind);
     if (a[0] == 'l') ok = g.lastStand(p);
     if (a[0] == 'x') ok = g.flip(p, a[1]);
     if (a[0] == 'a') {
@@ -624,44 +974,46 @@
         rec.a.push(a);
         learn();
         save();
+        snd('drop');
         rivals().then(() => {
           if (g && !g.over) save();
         });
         return true;
       }
     }
-    if (!ok) return false;
+    if (!ok) {
+      if (pulling) {
+        pulling = false;
+        knit();
+      }
+      return false;
+    }
+    did[a[0]] = 1;
+    if (c && a[0] == 'p') did[isGear(c.id) ? 'g' : g.round > 1 ? 'w' : 'p'] = 1;
     rec.a.push(a);
     learn();
     save();
     const rolls = g.rolls.splice(0),
       trig = g.trig.splice(0).filter((t) => t.p == 0);
     if (quiet) return true;
-    feed(trig);
-    if (buyAt) fly(D[buyAt.c.id].i, D[buyAt.c.id].t, buyAt.r, at('#pdis'), 0, 520);
-    if (rolls.length && a[0] != 'e' && optOn('dice')) {
-      const G = g,
-        t = [...g.players[0].play].pop();
-      diceOn = true;
-      throwDice(rolls, t ? D[t.id].n : 'Roll').then(() => {
-        if (g !== G) return;
-        const l = news()
-          .filter((e) => e.p == 0 && ['combo', 'die', 'life', 'kill', 'hit', 'block'].includes(e.k))
-          .map((e) => ({ s: cap(e.s), k: e.k }));
-        toast(l);
-        draw();
-        run();
-      });
+    if (a[0] == 'e') {
+      recap();
       return true;
     }
-    if (a[0] != 'e') {
-      const l = news()
-        .filter((e) => e.p == 0 && ['combo', 'die', 'life', 'kill', 'hit', 'block'].includes(e.k))
-        .map((e) => ({ s: cap(e.s), k: e.k }));
-      toast(l);
-      draw();
-      meet();
-    } else recap();
+    o.news = news().filter((e) => e.p == 0 || e.k == 'flip');
+    o.trig = trig;
+    if (rolls.length && optOn('dice')) o.rolls = rolls;
+    if (a[0] == 'p') o.play = { id: c.id, r: o.r, u: c.u };
+    if (a[0] == 'b') o.buy = { id: c.id, r: o.r, dear: D[c.id].c >= 5 };
+    if (a[0] == 'x') o.flip = 1;
+    if (a[0] == 'a') o.spoil = spoil;
+    spoil = null;
+    if (o.fight) {
+      o.fight.kill = o.news.some((e) => e.k == 'kill');
+      o.fight.big = D[c.id].k == 'boss' || !!D[c.id].fin;
+      o.fight.prize = o.fight.kill && prize;
+    }
+    show = out(o);
     return true;
   }
   let trayMin = false;
@@ -670,137 +1022,718 @@
     sumOnly = ls.get('sum') || false,
     hush = false,
     lastNews = [];
-  const nap = (t) => new Promise((k) => setTimeout(k, hush ? 0 : fast ? t * 0.45 : t)),
-    calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
     at = (q) => document.querySelector(q)?.getBoundingClientRect();
-  // simple motion for now: a token flies from one place to another, and numbers pop
-  function fly(icon, col, from, to, back, ms = 420) {
-    if (!from || !to || hush || calm || !document.body.animate) return;
-    const e = document.createElement('div'),
-      z = 46;
-    e.className = 'fly b' + col;
-    e.innerHTML = ic(icon);
-    e.style.cssText = `width:${z}px;height:${z}px;left:${from.left + from.width / 2 - z / 2}px;top:${from.top + from.height / 2 - z / 2}px`;
-    document.body.append(e);
-    const x = to.left + to.width / 2 - from.left - from.width / 2,
-      y = to.top + to.height / 2 - from.top - from.height / 2,
-      k = [{ transform: 'none' }, { transform: `translate(${x}px,${y}px) scale(1.35)`, offset: back ? 0.5 : 0.85 }];
-    k.push(back ? { transform: 'none' } : { transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0.2 });
-    e.animate(k, { duration: fast ? ms * 0.6 : ms, easing: 'ease-in' }).onfinish = () => e.remove();
-    setTimeout(() => e.remove(), 1200);
+  // ---- the show. Every move is made and saved first. This only tells what happened, so a tap can always cut it short
+  const SHOW = {
+    plate: 56, // px, a card or hero as a small beaded cloth
+    toLine: 150, // ms, a card from your hand to its place
+    kick: 170,
+    num: 260, // a number on its way to your pool
+    long: 3, // links before a chain gets its full stop
+    rival: 2700, // ms, the most one rival's turn may take
+    rivalFast: 1000,
+  };
+  const TB = { W: '#2f7d43', F: '#c4661a', L: '#3558ad', N: '#75655b' },
+    BEADS = {}, // hero or card id to its own bead chart, once that is loaded
+    own1 = (id) => {
+      const o = H[id] || D[id];
+      return { icon: IC[o.i], bg: TB[o.t] || TB.N, name: IC[o.i] ? id : id + ' bare' };
+    },
+    src = (id) => BEADS[id] || own1(id);
+  let stage = false, // a fight or a fall is on: the table waits
+    flow = 0, // a chain is running over the table
+    hurry = false,
+    linked = 0,
+    eat = false,
+    pace = 1;
+  FX.calm = calm;
+  FX.rate = fast ? 1.7 : 1;
+  const snd = (n, o) => quiet || hush || (hurry && o && o.soft) || SND.play(n, o),
+    tempo = (ms) => (hush || hurry ? 0 : ms * (fast ? 0.55 : 1)),
+    nap = (t) => (hush ? Promise.resolve() : FX.wait(hurry ? 0 : t * pace)),
+    box = (r) => r && { x: r.left, y: r.top, w: r.width, h: r.height },
+    mid = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }),
+    side = (x) => Math.max(-0.8, Math.min(0.8, (x / innerWidth) * 1.6 - 0.8)),
+    live = new Set();
+  // one element, one movement. It ends early on a tap and always cleans up after itself
+  function go1(e, k, ms, o = {}) {
+    ms = tempo(ms);
+    if (!ms || !e.animate || calm) return Promise.resolve();
+    const a = e.animate(k, { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1)', fill: o.keep ? 'both' : 'none', delay: tempo(o.delay || 0), ...o.a });
+    live.add(a);
+    const end = () => live.delete(a);
+    return Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms + tempo(o.delay || 0) + 250))]).then(end);
   }
-  function pop(t, r) {
-    if (!r || hush || calm) return;
+  function cut() {
+    hurry = true;
+    for (const a of live) {
+      try {
+        a.finish();
+      } catch (e) {}
+    }
+    FX.skip();
+    // the seat fills at once. The words stay their time
+    bare = null;
+    shut();
+  }
+  const plates = {};
+  function plate(id, w = SHOW.plate) {
+    if (pics[id]) return woven(pics[id], w);
+    const o = own1(id),
+      k = o.name + w,
+      C = plates[k] || (plates[k] = FX.cloth(o, [w, w], o.name)),
+      c = document.createElement('canvas');
+    c.width = C.pic.width;
+    c.height = C.pic.height;
+    c.getContext('2d').drawImage(C.pic, 0, 0);
+    c.className = 'plate';
+    c.style.width = c.style.height = w + 'px';
+    return c;
+  }
+  // a beaded plate goes from one place to another. back: it strikes there and comes home
+  function fly(id, from, to, o = {}) {
+    if (!from || !to || hush || hurry || calm) {
+      o.hit && o.hit();
+      return Promise.resolve();
+    }
+    const w = SHOW.plate,
+      e = plate(id),
+      a = mid(from),
+      b = mid(to),
+      x = b.x - a.x,
+      y = b.y - a.y,
+      s0 = Math.min(1.15, Math.max(0.6, from.width / w)),
+      s1 = o.end || Math.min(1, Math.max(0.5, to.width / w)),
+      T = (s, u = 1, r = 0) => `translate(${x * u}px,${y * u}px) scale(${s}) rotate(${r}deg)`,
+      tilt = x > 0 ? 9 : -9;
+    e.classList.add('fly2');
+    e.style.left = a.x - w / 2 + 'px';
+    e.style.top = a.y - w / 2 + 'px';
+    document.body.append(e);
+    const ms = o.ms || 340;
+    if (o.hit) setTimeout(o.hit, tempo(o.back ? ms * 0.52 : ms * 0.92));
+    const k = o.back
+      ? [
+          { transform: T(s0, 0), easing: 'ease-out' },
+          { transform: T(1.12, -0.1, -tilt), offset: 0.26, easing: 'cubic-bezier(.6,0,.9,.4)' },
+          { transform: T(1.2, 0.94, tilt), offset: 0.52 },
+          { transform: T(1.16, 0.97, tilt), offset: 0.64, easing: 'ease-in-out' },
+          { transform: T(s0, 0), opacity: 0.4 },
+        ]
+      : [
+          { transform: T(s0, 0), easing: 'cubic-bezier(.45,.05,.6,.95)' },
+          { transform: T(1.1, 0.5, tilt * 0.6).replace(/translate\([^)]*\)/, `translate(${x * 0.5}px,${y * 0.5 - Math.min(40, 12 + Math.abs(x) * 0.12)}px)`), offset: 0.5, easing: 'cubic-bezier(.4,.05,.7,.95)' },
+          { transform: T(s1, 1) },
+        ];
+    return go1(e, k, ms).then(() => e.remove());
+  }
+  function pop(t, r, cls = '') {
+    if (!r || hush) return;
     const e = document.createElement('div');
-    e.className = 'pop';
+    e.className = `pop ${cls} ${/[a-z]/i.test(t) ? 'say' : ''}`; // words stand on a strip of felt, numbers stand alone
     e.textContent = t;
-    e.style.left = r.left + r.width / 2 - 14 + 'px';
-    e.style.top = r.top + r.height / 2 - 14 + 'px';
     document.body.append(e);
-    e.animate([{ transform: 'scale(.5)' }, { transform: 'scale(1.3)', offset: 0.3 }, { transform: 'translateY(-26px)', opacity: 0 }], {
-      duration: 900,
-    }).onfinish = () => e.remove();
-    setTimeout(() => e.remove(), 1400);
-  }
-  function shake(q) {
-    const e = document.querySelector(q);
-    if (e && !hush && !calm)
+    e.style.left = Math.max(4, Math.min(innerWidth - e.offsetWidth - 4, r.left + r.width / 2 - e.offsetWidth / 2)) + 'px';
+    e.style.top = Math.max(4, r.top + r.height / 2 - 18) + 'px';
+    if (!calm)
       e.animate(
-        [0, -7, 7, -5, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-        { duration: 320 },
+        [{ transform: 'scale(.5)' }, { transform: 'scale(1.18)', offset: 0.14 }, { transform: 'none', offset: 0.26 }, { transform: 'translateY(-6px)', offset: 0.7 }, { transform: 'translateY(-26px)', opacity: 0 }],
+        { duration: 900 },
+      );
+    setTimeout(() => e.remove(), 880);
+  }
+  const el1 = (q) => (typeof q == 'string' ? document.querySelector(q) : q);
+  function shake(q, n = 7) {
+    const e = el1(q);
+    if (e && !hush && !calm && !hurry)
+      e.animate(
+        [0, -n, n, -n * 0.7, n * 0.5, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 300 },
       );
   }
-  // hero and weapons hit the target together
-  function attackFx(p, c) {
-    const to = at(`[data-u="${c.u}"]`),
-      from = at('#w' + p.i),
-      h = H[p.hero.id];
-    fly(h.i, h.t, from, to, 1, 520);
-    p.weapons.forEach((w, i) => setTimeout(() => fly(D[w.id].i, D[w.id].t, from, to, 1, 460), 90 * (i + 1)));
-    setTimeout(() => shake(`[data-u="${c.u}"]`), 260);
+  function kick(q, s = 1.16) {
+    const e = el1(q);
+    if (e && !hush && !calm && e.animate)
+      e.animate([{ transform: 'scale(.93)' }, { transform: `scale(${s})`, offset: 0.35 }, { transform: 'scale(.98)', offset: 0.7 }, { transform: 'none' }], {
+        duration: SHOW.kick + 60,
+      });
   }
-  let feedN = 0,
-    feedT = 0; // every reaction pops up beside your hand, one after another, and never stops you
-  function feed(l) {
-    if (!l.length || hush || g.over) return;
-    let e = $('feed');
-    if (!e) {
-      e = document.createElement('div');
-      e.id = 'feed';
-      document.body.append(e);
+  const num = (q, v) => {
+    const e = $(q);
+    if (e.textContent != v) {
+      e.textContent = v;
+      kick(e, 1.3);
     }
-    const h = at('#hrow');
-    e.style.bottom = innerHeight - (h ? h.top : 400) + 8 + 'px';
-    feedN += l.length;
-    const sum = {};
-    for (const t of l) {
-      const k = t.id + t.s;
-      (sum[k] = sum[k] || { ...t, n: 0 }).n++;
+  };
+  // where a card of yours sits right now: on the line of cards you played, in a gear slot, or it is your hero
+  function seats(id) {
+    const l = [...document.querySelectorAll(`#sets [data-i="${id}"], #kit [data-i="${id}"]`)];
+    return l.length ? l : [document.querySelector('#strip .hi')];
+  }
+  const NUM = /([+-]\d+) (power|attack)/;
+  // the chain: a bright thread runs from the card you played to each card it wakes. Every link comes sooner and sounds a step higher
+  async function chain(id, from, trig) {
+    const hr = at('#hrow'),
+      G = g;
+    if (!hr) return;
+    FX.cut();
+    let bd = $('chain');
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'chain';
+      document.body.append(bd);
+      go1(bd, [{ opacity: 0 }, { opacity: 1 }], 90);
     }
-    Object.values(sum)
-      .sort((a, b) => b.n - a.n)
-      .slice(0, 3)
-      .forEach((t, i) =>
-        setTimeout(() => {
-          const o = D[t.id] || H[t.id];
-          if (!o) return;
-          const d = document.createElement('div');
-          d.innerHTML = `<span class="b${o.t}">${ic(o.i)}</span>${cap(t.s)}${t.n > 1 ? ' ×' + t.n : ''}`;
-          e.append(d);
-          while (e.children.length > 3) e.firstChild.remove();
-          if (!calm && d.animate)
-            d.animate(
-              [
-                { transform: 'translateX(60px) scale(.8)', opacity: 0 },
-                { transform: 'translateX(-6px) scale(1.05)', opacity: 1, offset: 0.7 },
-                { transform: 'none' },
-              ],
-              { duration: 240 },
-            );
-          setTimeout(() => d.remove(), 1700);
-        }, i * 130),
-      );
-    clearTimeout(feedT);
-    feedT = setTimeout(
-      () => {
-        if (feedN > 4) {
-          const d = document.createElement('div');
-          d.className = 'n';
-          d.textContent = `${feedN} reactions!`;
-          e.append(d);
-          if (!calm && d.animate)
-            d.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none' }], {
-              duration: 320,
-            });
-          setTimeout(() => d.remove(), 1800);
+    bd.style.cssText = `left:${hr.left}px;width:${hr.width}px;top:${hr.top - 2}px;height:${hr.height + 28}px`;
+    const w = SHOW.plate,
+      n = trig.length + (id ? 1 : 0),
+      step = n > 1 ? Math.min(78, (hr.width - w - 14) / (n - 1)) : 0,
+      x0 = hr.left + (hr.width - step * (n - 1)) / 2,
+      cy = hr.top + hr.height / 2 + 8,
+      pos = (i) => ({ x: x0 + step * i, y: cy + (n > 1 ? (i % 2 ? -7 : 5) : 0) }),
+      made = [],
+      used = {},
+      node = (i, id, seat) => {
+        const e = plate(id),
+          p = pos(i),
+          a = seat ? mid(seat) : p;
+        e.classList.add('link');
+        e.style.left = p.x - w / 2 + 'px';
+        e.style.top = p.y - w / 2 + 'px';
+        e.style.zIndex = 20 + i;
+        document.body.append(e);
+        made.push({ e, a, p });
+        const s = seat ? Math.max(0.4, Math.min(1.2, seat.width / w)) : 0.6;
+        go1(e, [{ transform: `translate(${a.x - p.x}px,${a.y - p.y}px) scale(${s})` }, { transform: 'scale(1.1)', offset: 0.75 }, { transform: 'none' }], 170);
+        return p;
+      };
+    let last = null,
+      k = 0;
+    if (id) {
+      last = node(k++, id, from);
+      await nap(150);
+    }
+    const seen1 = {};
+    for (const t of trig) {
+      if (g !== G || hush) break;
+      const l = seats(t.id),
+        j = (seen1[t.id] = (seen1[t.id] || 0) + 1),
+        s = l[(j - 1) % l.length],
+        i = linked++,
+        ms = FX.linkMs(i),
+        p = node(k++, t.id, s && s.getBoundingClientRect()),
+        e = made[made.length - 1].e;
+      if (last) {
+        if (!hurry) SND.play('thread', { vol: 0.5, pan: side(p.x) });
+        await (hurry ? 0 : FX.link(last, p, { i, color: '#ffbe48' }));
+      }
+      if (!hurry) SND.note(Math.min(i, 4), { pan: side(p.x) });
+      kick(e, 1.22);
+      kick(s);
+      last = p;
+      // its number lands in the pool
+      const m = t.s.match(NUM),
+        c = document.createElement('div');
+      c.className = 'gain';
+      c.textContent = cap(t.s);
+      document.body.append(c);
+      const cw = c.offsetWidth,
+        cx = Math.max(4, Math.min(innerWidth - cw - 4, p.x - cw / 2)),
+        cyy = p.y + w / 2 - 17;
+      c.style.left = cx + 'px';
+      c.style.top = cyy + 'px';
+      const to = m && at(m[2] == 'power' ? '#pow' : '#str');
+      const land = () => {
+        c.remove();
+        if (m && g === G && flow) num(m[2] == 'power' ? 'pow' : 'str', +$(m[2] == 'power' ? 'pow' : 'str').textContent + +m[1]);
+      };
+      if (hurry || calm) setTimeout(land, hurry ? 0 : 500);
+      else {
+        go1(c, [{ transform: 'scale(.5)', easing: 'ease-out' }, { transform: 'scale(1.12)', offset: 0.3 }, { transform: 'none' }], SHOW.num);
+        // the words stay in the band. What flies over the hand to the pool is one bright bead
+        nap(SHOW.num * 0.6).then(() => {
+          if (!to || !c.isConnected) return setTimeout(land, tempo(320));
+          const b = document.createElement('i');
+          b.className = 'mote';
+          Object.assign(b.style, { left: p.x - 8 + 'px', top: cyy + 'px' });
+          document.body.append(b);
+          const X = to.left + to.width / 2 - p.x,
+            Y = to.top + to.height / 2 - cyy - 8;
+          go1(b, [{ transform: 'none', easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `translate(${X}px,${Y}px)` }], 260).then(() => {
+            b.remove();
+            land();
+          });
+        });
+      }
+      if (calm) await nap(320);
+    }
+    if (linked >= SHOW.long && !auto) {
+      await nap(90);
+      made.forEach((o) => kick(o.e, 1.14));
+      kick('#pow', 1.35);
+      await nap(260);
+    } else await nap(170);
+    // everyone goes back where they sit
+    made.forEach((o, i) => {
+      const x = o.a.x - o.p.x,
+        y = o.a.y - o.p.y;
+      go1(o.e, [{ transform: 'none' }, { transform: `translate(${x}px,${y}px) scale(.45)`, opacity: 0.3 }], 150).then(() => o.e.remove());
+    });
+    if (!auto) unband();
+  }
+  // you played it with its threads up: they are pulled tight one after another, and each bonus lands as its thread goes taut
+  async function tighten(o, trig) {
+    const G = g,
+      hr = at('#hrow'),
+      w = 84;
+    if (!hr) return;
+    const f = o.r ? mid(o.r) : { x: innerWidth / 2, y: hr.top - 150 },
+      L = lying.matches,
+      P = L ? { x: Math.min(f.x, hr.left - 110), y: Math.max(90, Math.min(innerHeight - 90, f.y)) } : { x: Math.max(60, Math.min(innerWidth - 60, f.x)), y: Math.max(120, Math.min(f.y, hr.top - 118)) },
+      e = plate(o.id, w),
+      nth = {},
+      T = trig.map((t) => {
+        const j = (nth[t.id] = (nth[t.id] || 0) + 1),
+          l = seats(t.id),
+          s = l[(j - 1) % l.length],
+          b = s ? mid(s.getBoundingClientRect()) : mid(hr),
+          m = t.s.match(NUM),
+          c = (LIKES[t.id] || []).find((q) => matchCard(o.id, q));
+        return { k: `${o.u} ${t.id} ${j}`, s, m, a: { x: P.x + Math.max(-30, Math.min(30, (b.x - P.x) * 0.25)), y: P.y + (L ? 0 : w / 2 - 8) }, b, up: true, c: TC[c] || '#e8a21c', w: 8.5, say: m ? m[0] : cap(t.s), sub: '' };
+      });
+    e.classList.add('link');
+    Object.assign(e.style, { left: P.x - w / 2 + 'px', top: P.y - w / 2 + 'px' });
+    document.body.append(e);
+    go1(e, [{ transform: `translate(${f.x - P.x}px,${f.y - P.y}px) scale(${o.r ? Math.max(0.7, Math.min(2.4, o.r.width / w)) : 1})` }, { transform: 'none' }], 150);
+    FX.web(T, { drop: 1, keep: words });
+    await nap(calm ? 60 : 170);
+    for (const t of T) {
+      if (g !== G || hush) break;
+      const i = linked++,
+        z = side(t.b.x);
+      if (!hurry) {
+        SND.play('thread', { vol: 0.5, pan: z });
+        await FX.pull(t.k, tempo(FX.linkMs(i)), { say: t.say });
+        SND.note(Math.min(i, 4), { pan: z });
+      }
+      kick(e, 1.12);
+      kick(t.s);
+      const d = $(t.m && t.m[2] == 'power' ? 'pow' : 'str'),
+        land = () => t.m && g === G && flow && num(d.id, +d.textContent + +t.m[1]),
+        tag = FX.tagAt(t.k) || t.b;
+      if (hurry || calm || !t.m) setTimeout(land, hurry ? 0 : 400);
+      else {
+        const b = document.createElement('i'),
+          q = mid(d.getBoundingClientRect());
+        b.className = 'mote';
+        Object.assign(b.style, { left: tag.x - 8 + 'px', top: tag.y - 8 + 'px' });
+        nap(130)
+          .then(() => {
+            document.body.append(b);
+            return go1(b, [{ transform: 'none', easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `translate(${q.x - tag.x}px,${q.y - tag.y}px)` }], 260);
+          })
+          .then(() => {
+            b.remove();
+            land();
+          });
+      }
+      if (calm) await nap(320);
+    }
+    if (linked >= SHOW.long) {
+      await nap(90);
+      kick(e, 1.2);
+      kick('#pow', 1.35);
+    }
+    await nap(300);
+    // then the card itself goes to its place on your table
+    const q = seats(o.id).pop(),
+      v = q && mid(q.getBoundingClientRect());
+    if (v && g === G && !hush && !hurry) {
+      await go1(e, [{ transform: 'none', easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `translate(${v.x - P.x}px,${v.y - P.y}px) scale(.3)` }], 190);
+      kick(q);
+      snd('drop', { vol: 0.5, soft: 1 });
+    }
+    e.remove();
+  }
+  function unband() {
+    const b = $('chain');
+    if (!b) return;
+    b.id = '';
+    b.className = 'chainoff';
+    go1(b, [{ opacity: 1 }, { opacity: 0 }], 140).then(() => b.remove());
+  }
+  // your hero falls: the beads run off the threads. The loom waits, bare, for the next one
+  async function falls() {
+    const G = g;
+    const h = hush;
+    stage = true;
+    hush = hurry = false;
+    document.querySelectorAll('.pop').forEach((e) => e.remove());
+    await FX.fall({ old: src(me().hero.id), home: box(at('#strip .hi')) });
+    if (g !== G) return;
+    stage = false;
+    hush = h;
+  }
+  async function strung() {
+    const G = g;
+    stage = true;
+    draw();
+    await FX.fall({ neu: src(me().hero.id), home: box(at('#strip .hi')) });
+    FX.clear();
+    if (g !== G) return;
+    stage = false;
+    kick('#strip .hi', 1.2);
+  }
+  const loose = (id, r, n, o) => {
+    if (!r || hush || hurry || calm) return;
+    const t = (H[id] || D[id]).t,
+      m = mid(r);
+    FX.spill(m.x, m.y, [TB[t], '#e8d9b4', t == 'F' ? '#7c2f16' : t == 'W' ? '#7f8f3d' : '#6d93b8', '#d99a2b'], n, o);
+  };
+  // what a move of yours looks like, from first to last
+  async function out(o) {
+    const G = g;
+    flow++;
+    if (coach) cue();
+    if (!running) hurry = false;
+    FX.rate = fast ? 1.7 : 1;
+    // the threads that will be pulled stay up. If nothing answers, or the dice come first, they all fall off
+    if (o.play && (!o.trig.length || o.rolls || auto)) FX.loosen();
+    try {
+      if (o.fight) {
+        const f = o.fight;
+        stage = true;
+        await FX.fight({
+          hero: src(f.hero),
+          weapon: f.weapon && src(f.weapon),
+          foe: src(f.foe),
+          dmg: f.dmg,
+          kill: f.kill,
+          big: f.big,
+          full: f.full,
+          from: box(at('#strip .hi')),
+          to: box(f.at),
+        });
+        if (g !== G) return;
+        stage = false;
+      }
+      if (o.rolls) {
+        const t = [...me().play].pop();
+        await throwDice(o.rolls, t ? D[t.id].n : 'Roll');
+        if (g !== G) return;
+        diceOn = false;
+      }
+      const l = o.news,
+        die = l.some((e) => e.k == 'die'),
+        neu = l.some((e) => e.k == 'hero');
+      if (die) await falls();
+      if (g !== G) return;
+      if (neu) await strung();
+      if (g !== G) return;
+      let wove = null;
+      if (o.buy && o.gone) {
+        const T = me().T;
+        if (bought.T != T) bought = { T, n: 0 };
+        const quick = ++bought.n > 2,
+          s = TAKEN[o.gone.id];
+        o.buy.quick = quick;
+        wove = leaves(o.gone, { say: 1, free: quick ? 90 : o.buy.dear ? 420 : 220, from: (s ? 1150 : 760) * (quick ? 0.7 : 1), ms: 250, vol: quick ? 0.6 : 1 });
+      }
+      // a beaten villain is pulled out as well, on a dark thread, and he does not come easily
+      const dark = o.fight && o.fight.kill && !o.fight.big && !neu && o.gone;
+      if (dark) wove = leaves(dark, { free: 420, from: 800, ms: 220 });
+      draw();
+      if (dark && !hush && !hurry) {
+        stage = !!g.ask[0]; // his choice is coming anyway. With none to come, the next tap is yours at once
+        await pull(dark, '#strip .hi', { dark: 1 });
+        if (g !== G) return;
+        stage = false;
+      }
+      if (o.fight && o.fight.prize) await prizeTurn(o.fight.prize, o.fight.at);
+      if (g !== G) return;
+      if (o.spoil) await spoils(o.spoil, o.was);
+      if (g !== G) return;
+      const T = me().T,
+        now = { pow: T ? T.pow : 0, str: T ? T.str : 0 },
+        sum = { power: 0, attack: 0 };
+      for (const t of o.trig) {
+        const m = t.s.match(NUM);
+        if (m) sum[m[2]] += +m[1];
+      }
+      if (o.trig.length && !calm) {
+        // the pool starts from what the card itself gave, and the chain fills it up
+        $('pow').textContent = Math.max(0, now.pow - sum.power);
+        $('str').textContent = Math.max(0, now.str - sum.attack);
+      }
+      if (o.play) {
+        const q = seats(o.play.id).pop();
+        snd('play', { pan: side(o.play.r ? mid(o.play.r).x : innerWidth / 2) });
+        if (!o.trig.length) {
+          const f = fly(o.play.id, o.play.r, q && q.getBoundingClientRect(), { ms: SHOW.toLine + 60 }).then(() => {
+            if (g !== G) return;
+            kick(q);
+            snd('drop', { vol: 0.5, soft: 1 });
+          });
+          if (now.pow != o.was.pow) kick('#pow', 1.3);
+          if (now.str != o.was.str) kick('#str', 1.3);
+          await (auto ? nap(Math.max(45, 105 - o.n * 9)) : f);
         }
-        feedN = 0;
+      }
+      if (o.buy) {
+        snd('coin', { pan: side(mid(o.buy.r).x), vol: 0.7 });
+        pull(o.gone, '#pdis', { dear: o.buy.dear, quick: o.buy.quick });
+        await nap(o.trig.length ? 260 : 120);
+      }
+      if (o.flip) snd('turn');
+      for (const e of l) {
+        const m = e.k == 'hit' && e.s.match(/^took (\d+)/);
+        if (m) hurtMe(+m[1]);
+      }
+      if (o.trig.length) {
+        const s = o.play || o.buy || o.fight;
+        if (o.play && !auto && !hurry && !hush) await tighten(o.play, o.trig);
+        else await chain(s ? s.id || s.foe : null, s ? s.r || s.at : null, o.trig);
+      }
+      if (g !== G) return;
+      toast(l.filter((e) => ['combo', 'die', 'life'].includes(e.k)).map((e) => ({ s: cap(e.s), k: e.k })).concat(neu ? arrives(me().hero.id) : []));
+      if (T && me().T == T) {
+        num('pow', T.pow);
+        num('str', me().dead ? 0 : T.str);
+      }
+      if (wove) await wove;
+      if (g !== G) return;
+      await meet();
+    } finally {
+      flow--;
+      if (o.play) {
+        pulling = false;
+        FX.loosen();
+      }
+      if (g === G) {
+        stage = false;
+        settle();
+      }
+    }
+  }
+  // what you chose really goes where it goes: the recruit onto your pile, the loot into your hand and your life, the ransom into your power
+  async function spoils(s, was) {
+    if (hush || hurry || calm) return;
+    const bit = (cls, html, r) => {
+        const e = document.createElement('div');
+        e.className = 'sent ' + cls;
+        e.innerHTML = html;
+        Object.assign(e.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        document.body.append(e);
+        return e;
       },
-      Math.min(900, l.length * 130 + 200),
-    );
+      // it lifts a little first, so the eye has it before it goes
+      go = (e, to, ms, end = 0.6, wait = 0) => {
+        const r = e.getBoundingClientRect(),
+          x = to.left + to.width / 2 - r.left - r.width / 2,
+          y = to.top + to.height / 2 - r.top - r.height / 2;
+        return go1(e, [{ transform: 'none', easing: 'ease-out' }, { transform: `translate(${x * 0.06}px,${y * 0.06 - 16}px) scale(1.14)`, offset: 0.3, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: `translate(${x}px,${y}px) scale(${end})` }], ms, { delay: wait, a: { fill: 'both' } }).then(() => e.remove());
+      };
+    if (s.i == 0) {
+      const q = s.now ? '#hand .card:last-child' : '#pdis',
+        el = document.querySelector(q),
+        html = el && el.innerHTML;
+      if (!el) return;
+      if (s.now) el.style.opacity = 0;
+      else el.innerHTML = s.dis;
+      const e = bit('', '', s.foe);
+      e.append(plate(s.id, s.foe.width));
+      snd('lift');
+      await go(e, at(q + (s.now ? '' : ' span')), 520, 0.8);
+      if (!el.isConnected) return;
+      if (s.now) el.style.opacity = '';
+      else el.innerHTML = html;
+      kick(q, 1.24);
+      snd('drop');
+      return;
+    }
+    // the beaten one is gone from the table for now
+    const f = bit('', '', s.foe);
+    f.append(plate(s.id, s.foe.width));
+    go1(f, [{ transform: 'none', opacity: 0.9 }, { transform: 'translateY(26px) scale(.6) rotate(10deg)', opacity: 0 }], 240, { a: { fill: 'both' } }).then(() => f.remove());
+    if (s.i == 2) {
+      const now = $('pow').textContent;
+      $('pow').textContent = was.pow;
+      snd('coin');
+      await go(bit('gpw', '+2', s.pow), at('#pow'), 520, 0.7);
+      $('pow').textContent = was.pow;
+      num('pow', now);
+      snd('drop', { vol: 0.6, soft: 1 });
+      return;
+    }
+    const neu = [...document.querySelectorAll('#hand [data-u]')].filter((e) => !s.had.has(+e.dataset.u)),
+      all = [];
+    // a long hand moves along first, so the new cards land where the eye can see them
+    if (neu.length) $('hand').scrollLeft = 1e4;
+    neu.forEach((e, i) => {
+      const r = s.cards[i] || s.cards[0];
+      if (!r) return;
+      e.style.opacity = 0;
+      const b = bit('gbk', '', r);
+      setTimeout(() => snd('lift', { vol: 0.5 }), tempo(i * 90));
+      all.push(
+        go(b, e.getBoundingClientRect(), 480, 1.3, i * 90).then(() => {
+          e.style.opacity = '';
+          snd('drop', { vol: 0.4, soft: 1 });
+          return go1(e, [{ transform: 'scale(.6)', opacity: 0.4 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.6 }, { transform: 'none' }], 170);
+        }),
+      );
+    });
+    const hp = document.querySelector('#strip .hpn');
+    if (s.heart && hp) {
+      const v = hp.innerHTML,
+        t = hp.firstChild;
+      if (t && t.nodeType == 3) t.textContent = s.life;
+      all.push(
+        go(bit('ght', ic('hearts'), s.heart), hp.getBoundingClientRect(), 520, 0.7, 60).then(() => {
+          if (!hp.isConnected) return;
+          hp.innerHTML = v;
+          kick(hp, 1.3);
+        }),
+      );
+    }
+    await Promise.all(all);
+  }
+  // a boss is beaten: its treasure is turned over where it stood, and goes to your pile
+  async function prizeTurn(id, r) {
+    if (hush || hurry || calm || !D[id]) return;
+    const e = document.createElement('div'),
+      w = 104,
+      to = at('#pdis'),
+      x = innerWidth / 2 - w / 2,
+      y = Math.min(innerHeight * 0.3, 250),
+      f = r ? mid(r) : { x: innerWidth / 2, y: 100 };
+    e.className = 'prize';
+    e.innerHTML = `<div class="pf"></div><div class="pbk"></div><b>${D[id].n}</b>`;
+    e.firstChild.append(plate(id, w));
+    Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: w + 'px' });
+    document.body.append(e);
+    const c = [...e.children],
+      dx = f.x - x - w / 2,
+      dy = f.y - y - w / 2;
+    snd('lift');
+    setTimeout(() => e.isConnected && snd('turn'), tempo(200));
+    setTimeout(() => e.isConnected && snd('taut', { vol: 0.7 }), tempo(470));
+    go1(e, [{ transform: `translate(${dx}px,${dy}px) scale(.4)` }, { transform: 'translateY(-12px) scale(1.05)', offset: 0.6 }, { transform: 'none' }], 380);
+    const turn = (a, b, q) => go1(q, [{ transform: `perspective(500px) rotateY(${a}deg)` }, { transform: `perspective(500px) rotateY(${a}deg)`, offset: 0.36 }, { transform: `perspective(500px) rotateY(${b + (b > a ? 14 : -14)}deg)`, offset: 0.8 }, { transform: `perspective(500px) rotateY(${b}deg)` }], 560, { a: { fill: 'both' } });
+    turn(180, 0, c[0]);
+    turn(0, -180, c[1]);
+    go1(c[2], [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], 640, { a: { fill: 'both' } });
+    await nap(1150);
+    if (to) await go1(e, [{ transform: 'none' }, { transform: `translate(${to.left + to.width / 2 - x - w / 2}px,${to.top + to.height / 2 - y - w / 2}px) scale(.35)`, opacity: 0.6 }], 260);
+    e.remove();
+    kick('#pdis', 1.12);
+    snd('drop', { vol: 0.5, soft: 1 });
+  }
+  function hurtMe(n) {
+    const r = at('#strip .hi');
+    pop('-' + n, r, 'bad');
+    snd('hurt');
+    shake('#strip', 5);
+    loose(me().hero.id, r, Math.min(18, 5 + n * 2), { floor: r && r.bottom + 60 });
   }
   const foeCard = (n) => [g.final, g.boss, ...Object.values(g.rows).flat()].filter(Boolean).find((c) => D[c.id].n == n);
+  // what the others' turn changed, one movement each. Only what touches you, or the whole table, takes any time
   async function tell(l) {
     for (const e of l) {
-      if (hush || !g) return;
-      if (['play', 'flipped', 'gear'].includes(e.k) && e.p == 0) continue;
-      const w = e.p < 0 ? '' : e.p == 0 ? 'You ' : g.players[e.p].n + ' ';
-      $('cap').textContent = w ? w + e.s : e.s;
+      if (!g) return;
+      if (e.k == 'die' && e.p == 0) {
+        draw();
+        says(brief(e, 'You'));
+        await falls();
+        continue;
+      }
+      if (hush) continue;
+      if (['play', 'flipped', 'gear', 'buy', 'kill', 'pt'].includes(e.k)) continue;
+      const w = brief(e, e.p < 0 ? '' : e.p == 0 ? 'You' : g.players[e.p].n);
       const m = e.k == 'hit' && e.s.match(/^took (\d+) from (.+?)(\.|$)/);
       if (m) {
         const c = foeCard(m[2]),
           a = c && at(`[data-u="${c.u}"]`),
-          b = at('#w' + e.p);
-        if (c) fly(D[c.id].i, D[c.id].t, a, b, 1, 380);
-        setTimeout(() => {
-          pop('-' + m[1], b);
-          shake('#w' + e.p);
-        }, 200);
-        await nap(620);
+          me0 = e.p == 0,
+          q = me0 ? '#strip .hi' : '#w' + e.p;
+        says(w);
+        const hit = () => {
+          if (me0) hurtMe(+m[1]);
+          else {
+            pop('-' + m[1], at(q), 'bad');
+            shake(q, 4);
+            snd('hit', { vol: 0.35, soft: 1 });
+          }
+        };
+        if (c && !calm) fly(c.id, a, at(q), { back: 1, ms: me0 ? 520 : 380, hit });
+        else hit();
+        await nap(me0 ? 560 : 260);
       } else if (e.k == 'block') {
-        pop('Block', at('#w' + e.p));
-        await nap(420);
-      } else await nap(e.k == 'combo' || e.k == 'kill' || e.k == 'die' || e.p < 0 ? 1050 : e.s.startsWith('played') ? 0 : 560);
+        if (e.p == 0) {
+          says(w);
+          kick('#strip .hi', 1.2);
+          snd('cord');
+          await nap(300);
+        }
+      } else if (e.k == 'die') {
+        const q = g.players[e.p];
+        says(w);
+        snd('snap');
+        loose(q.hero.id, at('#w' + e.p), 60, { vx: 300, vy: 260, floor: innerHeight * 0.42 });
+        for (let i = 0; i < 6; i++) setTimeout(() => !hush && SND.bead(0.5 - i * 0.06, side(mid(at('#w' + e.p) || { left: 0, width: 0, top: 0, height: 0 }).x)), 260 + i * 70);
+        await nap(620);
+      } else if (/^BOSS: /.test(e.s)) {
+        says(w);
+        drop('#final .bbar');
+        snd('beam');
+        await nap(620);
+      } else if (e.p <= 0 && e.k != 'hero') {
+        says(w);
+        await nap(e.p == 0 ? 420 : 130);
+      } else if (e.k == 'combo') says(w);
+    }
+  }
+  // something heavy is let down onto the table on its threads
+  function drop(q) {
+    const e = el1(q);
+    if (!e || hush || calm || !e.animate) return;
+    go1(
+      e,
+      [
+        { transform: 'translateY(-90px) rotate(-2deg)', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.5)' },
+        { transform: 'translateY(9px)', opacity: 1, offset: 0.5 },
+        { transform: 'translateY(-4px) rotate(.6deg)', offset: 0.7 },
+        { transform: 'none' },
+      ],
+      460,
+    );
+  }
+  // numbers that got worse since the last look are kicked, so a growing enemy is seen growing
+  let sizes = {},
+    doomWas = null;
+  function grown() {
+    if (!g) return;
+    if (g.doom != doomWas && g.doom != null && !quiet && !hush) {
+      // the last rounds close in: the count is struck, a little harder each time
+      kick('#rd', 1.35);
+      if (doomWas != null) pop(g.doom == 1 ? 'Last round' : `${g.doom} rounds left`, at('#rd'), 'bad');
+      snd('beam', { vol: g.doom < 3 ? 0.9 : 0.55 });
+    }
+    doomWas = g.doom;
+    const was = sizes;
+    sizes = {};
+    for (const c of foesUp()) {
+      const n = [g.hp(c), g.hits(c, me())],
+        o = was[c.u];
+      sizes[c.u] = n;
+      if (!o || quiet || hush || (n[0] <= o[0] && n[1] <= o[1])) continue;
+      const e = document.querySelector(`[data-u="${c.u}"]`);
+      if (!e) continue;
+      const q = e.querySelector(n[1] > o[1] ? '.ht' : '.c') || e.querySelector('.hpb, .l');
+      if (q) kick(q, 1.4);
+      pop('+' + (n[1] > o[1] ? n[1] - o[1] : n[0] - o[0]), (q || e).getBoundingClientRect(), 'bad');
+      snd('wind', { vol: 0.35, soft: 1 });
     }
   }
   async function rivals() {
@@ -814,9 +1747,9 @@
     }
     const G = g;
     watch = true;
-    $('toast').innerHTML = '';
-    hush = false;
-    let start = g.log.length;
+    noHeads();
+    hush = hurry = false;
+    FX.rate = fast ? 1.7 : 1;
     scrollTo(0, 0);
     const all = [];
     const grab = () => {
@@ -824,72 +1757,139 @@
       all.push(...l);
       return l;
     };
+    pace = fast ? 0.5 : 0.8;
     draw();
     await tell(grab());
+    if (g !== G) return;
+    grown();
     await meet();
     while (g === G && !g.over && g.turn != 0) {
-      const p = g.me();
-      let n = 0;
+      const p = g.me(),
+        t0 = performance.now(),
+        most = fast ? SHOW.rivalFast : SHOW.rival,
+        // the longer a turn runs, the faster it is told, so the whole of it fits
+        beat = () => (pace = Math.max(0.12, Math.min(1, (most - (performance.now() - t0)) / most)) * (fast ? 0.5 : 1)),
+        W = '#w' + p.i;
+      let n = 0,
+        row = [];
+      hurry = false;
       draw();
-      $('cap').textContent = `${p.n}'s turn`;
-      await nap(500);
+      says(`${p.n}'s turn`);
+      kick(W, 1.08);
+      snd('cord', { vol: 0.35 });
+      await nap(220);
+      // cards in a row are laid out in one sweep
+      const lay = async () => {
+        if (!row.length || hush) return (row = []);
+        const k = row.length;
+        beat();
+        draw();
+        says(`${p.n} plays ${k > 1 ? k + ' cards' : D[row[0]].n}`);
+        const h = [...$('hand').children].slice(-k),
+          s = Math.min(55, 330 / k) * pace;
+        h.forEach((e, i) => {
+          go1(e, [{ transform: 'translateY(-46px) scale(.8) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 170, { delay: i * s, a: { fill: 'backwards' } });
+          if (i < 6) setTimeout(() => !hurry && snd('play', { vol: 0.28, soft: 1 }), tempo(i * s));
+        });
+        row = [];
+        await nap(k * s + 200);
+      };
       while (g === G && !g.over && !p.dead && n++ < 200) {
         const o = Bot.choose(g, p);
         if (!o) break;
-        const q = o.c && `[data-u="${o.c.u}"]`;
-        if (!hush) {
+        const q = o.c && `[data-u="${o.c.u}"]`,
+          id = o.c && o.c.id;
+        if (o.a != 'p') await lay();
+        if (g !== G) return;
+        beat();
+        let r = null,
+          gone = null;
+        if (!hush && (o.a == 'f' || o.a == 'b')) {
+          const e = document.querySelector(q);
+          e && e.classList.add('next');
+          r = at(q);
+          gone = { id, t: D[id].t, a: at(q + ' .art') };
+          says(`${p.n} ${o.a == 'f' ? 'attacks' : 'buys'} ${D[id].n}`);
+          await nap(o.a == 'f' ? 170 : 110);
           if (o.a == 'f') {
-            const e = document.querySelector(q);
-            e && e.classList.add('next');
-            $('cap').textContent = `${p.n} attacks ${D[o.c.id].n}`;
-            await nap(520);
-            attackFx(p, o.c);
-            await nap(620);
-          } else if (o.a == 'b') {
-            const e = document.querySelector(q);
-            e && e.classList.add('next');
-            await nap(330);
-            fly(D[o.c.id].i, D[o.c.id].t, at(q), at('#w' + p.i), 0);
+            await fly(p.hero.id, at(W), r, {
+              back: 1,
+              ms: 480 * Math.max(0.55, pace),
+              hit: () => {
+                shake(q);
+                snd('hit', { vol: 0.5, soft: 1 });
+              },
+            });
           }
         }
         if (g !== G) return;
+        const pt = p.points;
         if (!Bot.do(g, p, o)) break;
         const l = grab();
+        g.rolls.length = 0;
+        if (o.a == 'p') row.push(id);
         if (!hush) {
-          draw();
-          if (o.a == 'p') {
-            $('cap').textContent = `${p.n} played ${D[o.c.id].n}`;
-            await nap(300);
-          }
-          await tell(l.filter((e) => e.k != 'play'));
+          const won = o.a == 'f' && l.find((e) => e.k == 'kill' && e.p == p.i);
+          if (o.a == 'b' || won) {
+            draw();
+            if (o.a == 'b') snd('coin', { vol: 0.4, soft: 1 });
+            // they pull it out as you do, only smaller and shorter
+            await pull(gone, W, { quick: 1, dark: !!won, vol: 0.35, ms: 380 * Math.max(0.5, pace) });
+            if (g !== G) return;
+            if (won) pop('+' + (p.points - pt), at(W));
+            await nap(60);
+          } else if (o.a != 'p') draw();
+          const big = l.filter((e) => e.k != 'play');
+          if (big.some((e) => ['hit', 'die', 'flip'].includes(e.k) || e.p == 0)) await lay();
+          await tell(big);
+          if (g !== G) return;
           await meet();
-        }
+        } else if (l.some((e) => e.k == 'die' && e.p == 0)) await falls();
       }
+      await lay();
       if (g !== G) return;
       if (!g.over) {
         g.endTurn();
         const l = grab();
+        beat();
         if (!hush) {
           draw();
           await tell(l);
+          if (g !== G) return;
+          grown();
           await meet();
-        }
+        } else if (l.some((e) => e.k == 'die' && e.p == 0)) await falls();
       }
     }
     if (g !== G) return;
-    watch = false;
+    watch = hurry = false;
+    pace = 1;
     lastNews = all;
-    $('toast').innerHTML = '';
+    noHeads();
     draw();
     g.rolls.length = g.trig.length = 0;
     if (!g.over) {
       if (hush) recap(all);
-      meet(2);
+      else deal();
+      meet(2).then(greet);
     }
     hush = false;
   }
+  // your new hand slides up from the deck
+  function deal() {
+    if (calm || hush) return;
+    const d = at('#pdeck');
+    [...$('hand').children].forEach((e, i) => {
+      const r = e.getBoundingClientRect();
+      go1(e, [{ transform: `translate(${d ? d.left - r.left : 0}px,${d ? d.top - r.top : 60}px) scale(.35) rotate(8deg)`, opacity: 0 }, { transform: 'translateY(-5px)', opacity: 1, offset: 0.8 }, { transform: 'none' }], 260, {
+        delay: i * 45,
+        a: { fill: 'backwards' },
+      });
+    });
+    for (let i = 0; i < Math.min(5, $('hand').children.length); i++) setTimeout(() => snd('lift', { vol: 0.3 }), i * 45);
+  }
   function recap(given) {
-    $('toast').innerHTML = '';
+    noHeads();
     const raw = given || news();
     if (raw.length) lastNews = raw;
     const l = raw.filter((e) => !['play', 'block', 'gear', 'flipped'].includes(e.k) || (e.k == 'block' && e.p == 0));
@@ -906,17 +1906,645 @@
       'recap',
     );
   }
+  // ---- reading a card from your hand. It opens over the hand, the table makes room for it, and nothing is played
+  // until you press the button in the dock or drag the card up
+  let opening = false,
+    readAt = 0;
+  const reading = () => !!(pickd && pickd.z == 'h'),
+    lying = matchMedia('(orientation: landscape) and (max-height: 540px) and (min-width: 600px)');
+  // the table gives up room, or takes it back, in one short movement: every card slides to its new place, none is ever stretched
+  let left = null; // where everything lay when the movement began, kept until it ends: a card you play redraws the table halfway
+  const spots = () => new Map([...$('mk').querySelectorAll('.lane, .lane .card, #final .bbar')].map((e, i) => [e.dataset.u || 'lane' + i, [e, e.getBoundingClientRect()]]));
+  function room(f) {
+    const l = calm || quiet ? null : spots();
+    f();
+    if (!l) return;
+    left = { l, t: performance.now() };
+    glide();
+  }
+  function glide() {
+    const gone = left ? performance.now() - left.t : 999;
+    if (gone > tempo(190)) return (left = null);
+    for (const a of $('mk').getAnimations({ subtree: true })) if (a.id == 'glide') a.cancel();
+    const rows = new Map();
+    for (const [k, [e, q]] of spots()) {
+      const w = left.l.get(k);
+      if (!w || !q.height || !w[1].height) continue;
+      const row = e.closest('.lane'),
+        dy = w[1].top - q.top;
+      if (e == row) rows.set(e, dy);
+      const x = e == row ? 0 : w[1].left - q.left,
+        y = e == row || !row ? dy : dy - (rows.get(row) || 0);
+      if (Math.abs(x) + Math.abs(y) > 1.5) go1(e, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], 190, { a: { id: 'glide', delay: -gone } });
+    }
+  }
+  function read(c) {
+    if (reading() && pickd.c == c) {
+      if (performance.now() - readAt < 420) return; // the second half of a double tap
+      unpick();
+      return draw();
+    }
+    const l = me().hand,
+      was = reading() ? l.indexOf(pickd.c) : -1,
+      r = at(`#hand [data-u="${c.u}"]`);
+    readAt = performance.now();
+    room(() => info(c, 'h'));
+    const el = $('peek'),
+      q = el.getBoundingClientRect();
+    if (was >= 0) go1(el, [{ transform: `translateX(${l.indexOf(c) > was ? 46 : -46}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], 130);
+    else if (r && q.width) {
+      el.style.transformOrigin = '0 0';
+      go1(el, [{ transform: `translate(${r.left - q.left}px,${r.top - q.top}px) scale(${r.width / q.width},${r.height / q.height})`, opacity: 0.5 }, { transform: 'none', opacity: 1 }], 170);
+    }
+    follow(220);
+  }
+  // ---- the threads. From the card you read, or hold up, a real thread runs to everything it goes with
+  let wove = null, // the card and its ties, worked out once until the table changes
+    pulling = false; // the card was played: its threads belong to the chain now
+  const LATE = /whenever|\bnext\b|\bfirst\b/i, // it listens to what comes after it
+    EARLY = /if you've|just before|played this turn/i, // it looks back at what came before it
+    GIVES = [
+      [/([+-]\d+) (power|attack|defense)/, (m) => m[0]],
+      [/draws? (?:you )?(?:a card|(\d+))/i, (m) => `Draw ${m[1] || 1}`],
+      [/heals? (\d+)/i, (m) => `Heal ${m[1]}`],
+      [/steals? (\d+)/i, (m) => `Steal ${m[1]}`],
+      [/(\d+) points?/, (m) => `+${m[1]} point${m[1] > 1 ? 's' : ''}`],
+      [/shield/i, () => 'A shield'],
+      [/twice/i, () => 'Plays twice'],
+      [/costs? (\d+) less/i, (m) => `${m[1]} cheaper`],
+      [/from your discard/i, () => 'Take one back'],
+      [/banish/i, () => 'Banish one'],
+      [/put (\d+) marks?/i, (m) => `${m[1]} mark${m[1] > 1 ? 's' : ''}`],
+      [/one more attack/i, () => '1 more attack'],
+      [/save a card/i, () => 'Save a card'],
+    ];
+  // what it listens for, as its text says it
+  const HEAR = { dr: 'draw a card', al: 'ally', sh: 'shield', ca: 'capture', st: 'steal', he: 'you heal', bu: 'buy', fl: 'flip', hu: 'lose life', de: 'deed', ba: 'banish', at: 'attack', sm: '2 or less', di: 'back from', it: 'an item', ge: 'put on gear', bg: '5 or more' },
+    // playing the card only lets you do these. The label says what is still up to you
+    STILL = { fl: 'when you flip', at: 'when you attack', ba: 'if you banish', di: 'if you take one', ge: 'if you put it on' },
+    IFFY = /whenever|\bnext\b|^if\b|just before|\bfirst\b|\bbet\b|choose|each other|when you|at the start|any turn/i;
+  // the sentences of a card that answer to something, cut in two: what each waits for, and what it gives
+  const heard = {};
+  function answers(a) {
+    return (heard[a] =
+      heard[a] ||
+      ((H[a] || D[a]).x || '')
+        .replace(/\([^)]*\)/g, '')
+        .split(/(?<=\.)\s+/)
+        .map((s) => {
+          let i = s.search(/whenever|when you|\bnext\b|\bfirst\b|if you've|just before|for each|any turn you/i);
+          if (i < 0) i = s.search(/\b(every|each) \w+ you play/i);
+          if (i < 0) return null;
+          const back = /if you've|just before|played this turn|for each other/i.test(s),
+            n = s.slice(i).search(/[:,]/);
+          return /for each|any turn you/i.test(s) && n < 0 ? { on: s, get: s, back } : n < 0 ? { on: s.slice(i), get: s.slice(i), back } : { on: s.slice(i, i + n), get: s.slice(i + n), back };
+        })
+        .filter(Boolean));
+  }
+  // what a sentence gives, in two or three words
+  function inShort(s) {
+    const hit =
+      s &&
+      GIVES.map(([re, f]) => [s.get.match(re), f])
+        .filter((e) => e[0])
+        .sort((a, b) => a[0].index - b[0].index)[0];
+    return hit ? hit[1](hit[0]) : '';
+  }
+  const word = (q) => (q == '=ally' ? 'ally' : q == '=item' ? 'an item' : q);
+  // does b really do what others listen for, or only if something else happened first?
+  function does(b, e) {
+    const m = MADE.find((q) => q[0] == e),
+      t = (D[b].x || '')
+        .split(/(?<=\.)\s+/)
+        .filter((s) => !IFFY.test(s))
+        .join(' ');
+    return (MAKES[b] || []).includes(e) && (!m || m[1].test(t));
+  }
+  const hasRoom = (p, id) => (D[id].k == 'weapon' ? p.weapons : p.armor).length < g.slots(p, D[id].k),
+    canDraw = (p) => p.T.drew < RULE.maxDraw && p.deck.length + p.discard.length > 0,
+    canSteal = (p) => {
+      const q = g.players.filter((z) => z != p).sort((x, y) => y.points - x.points)[0];
+      return !!q && q.points > 0 && (p.T.stole || 0) < RULE.maxSteal;
+    },
+    // what it would give can't come any more this turn: nothing left to draw, or to steal
+    dry = (say, p) => !!p && ((/^Draw/.test(say) && !canDraw(p)) || (/^Steal/.test(say) && !canSteal(p)));
+  // what card a gives when b is played, and nothing that will not happen. p: a lies on your table now, so what it has
+  // already used up counts too. Without p the two are still in your hand or for sale. w: whose limits this turn count.
+  // {say, sub}, or null: no promise
+  function gives(a, b, p, w = p) {
+    const o = p && a,
+      c = p && b,
+      A = p ? a.id : a,
+      B = p ? b.id : b,
+      l = answers(A),
+      now = (H[A] || D[A]).x.match(/^(\w+)s give .* on odd rounds\. (\w+)s do/),
+      out = [];
+    if (now) {
+      // one card likes Plants in odd rounds and Spirits in even ones
+      const m = (H[A] || D[A]).x.match(GIVES[0][0]);
+      return matchCard(B, now[g && !(g.round % 2) ? 2 : 1]) ? { say: m[0], sub: '' } : null;
+    }
+    for (const q of LIKES[A] || []) {
+      if (!(p && /^\w/.test(q) ? g.tagsOf(c).includes(q) : matchCard(B, q))) continue;
+      const s = l.find((s) => !s.back && s.on.includes(word(q))) || (l.length ? null : { on: '', get: '' });
+      if (!s) continue;
+      if (p) {
+        // "your first Fire each turn" is spent once a Fire has been played, and "the next" once it came
+        const m = s.on.match(/first two|first|second|any turn/i),
+          n = m && g.played(p).filter((z) => (z != o || m[0] == 'second') && g.tagsOf(z).some((t) => s.on.includes(t))).length;
+        if ((o.once && o.once['u' + q]) || (/\b(next|first|second)\b/i.test(s.on) && o.used)) continue;
+        if (m && (m[0] == 'second' ? n < 1 : n >= (m[0].length > 8 ? 2 : 1))) continue;
+      }
+      out.push({ say: inShort(s), sub: '' });
+    }
+    for (const e of EARS[A] || []) {
+      if (!does(B, e) || (e == 'ge' && !isGear(B))) continue;
+      const s = l.find((s) => !s.back && s.on.includes(HEAR[e]));
+      let sub = STILL[e] || '';
+      if (e == 'ge' && (!w || hasRoom(w, B))) sub = '';
+      if (w) {
+        if ((e == 'dr' && !canDraw(w)) || (e == 'st' && !canSteal(w)) || (e == 'he' && g.out('stepmom'))) continue;
+        if ((e == 'di' && !w.discard.length) || (e == 'ba' && w.hand.length + w.discard.length < 2)) continue;
+      }
+      out.push({ say: inShort(s), sub });
+    }
+    const can = out.filter((r) => !dry(r.say, w)),
+      swap = !p && w && isGear(A) && !hasRoom(w, A);
+    // gear with no room on you only answers once you have traded something in for it
+    if (swap) for (const r of can) r.sub = STILL.ge;
+    return can.find((r) => r.say && !r.sub) || can.find((r) => r.say) || can[0] || null;
+  }
+  // the cards on your table that will certainly answer this one
+  function wakes(p, c) {
+    return g.stir(p, c).filter((o) => {
+      const v = gives(o, c, p);
+      return v && !v.sub;
+    });
+  }
+  // what card a gives because b was played before it
+  function backs(a, b, p, w = p) {
+    const q = (LIKES[a] || []).filter((q) => matchCard(b.id, q)).map(word),
+      s = answers(a).find((s) => s.back && (q.some((w) => s.on.includes(w)) || /just before/i.test(s.on))),
+      v = inShort(s);
+    return !s || (p && /just before/i.test(s.on) && p.T.lastC != b) || dry(v, w) ? '' : v;
+  }
+  function ties(c) {
+    const p = me(),
+      L = [],
+      nth = {},
+      x = (id) => (H[id] || D[id]).x,
+      on = mine() && !p.dead && !g.cantPlay(p),
+      // a seat is a small icon on your table. The same card twice has two seats
+      seat = (id, o) => {
+        const j = (nth[id] = (nth[id] || 0) + 1);
+        if (!L.some((e) => e.k == `${c.u} ${id} ${j}`)) L.push({ k: `${c.u} ${id} ${j}`, id, j, ...o });
+      },
+      own = (id) => (H[id] ? 'Your hero' : nm(id).length > 17 ? '' : nm(id));
+    if (on) {
+      // what answers the moment you play it
+      for (const o of g.stir(p, c)) {
+        const v = gives(o, c, p);
+        if (!v) continue;
+        const t = (LIKES[o.id] || []).find((w) => matchCard(c.id, w));
+        seat(o.id, { say: v.say || 'Answers', sub: v.sub || own(o.id), c: TC[t] || '#e8a21c', w: v.sub ? 6 : 8.5 });
+      }
+      // what it finds already played
+      if (EARLY.test(x(c.id) || ''))
+        for (const o of p.play) {
+          const l = rel(c, o),
+            v = backs(c.id, o, p);
+          if (!l || !v || L.length > 3) continue;
+          const t = (LIKES[c.id] || []).find((w) => matchCard(o.id, w));
+          seat(o.id, { say: v, sub: own(o.id), c: l.c || '#e8a21c', w: 8.5 });
+        }
+      // a set it completes
+      if (!g.out('fog')) {
+        p.play.push(c);
+        const z = X.filter((q) => !p.T.x[q.id] && g.metX(p, q)).sort((a, b) => b.set - a.set)[0];
+        p.play.pop();
+        if (z)
+          p.play
+            .filter((o) => (z.tag == 'villain' ? D[o.id].k == 'villain' : z.tag && D[o.id].tags.includes(z.tag)))
+            .slice(-2)
+            .forEach((o, i) => seat(o.id, { say: i ? '' : (z.r.match(NUM) || [cap(z.n)])[0], sub: i ? '' : `${z.set} ${z.tag}${z.tag == 'villain' ? 's' : ''}`, c: TC[z.tag] || '#e8a21c', w: 7 }));
+      }
+    }
+    // in your hand: what it gives, and which of the two goes first
+    const hand = [];
+    for (const o of p.hand) {
+      const l = o != c && rel(c, o);
+      if (!l) continue;
+      const mineX = l.t == 'Sets this off' || l.t == 'Helps this',
+        a = mineX ? c : o,
+        b = mineX ? o : c,
+        q = x(a.id) || '',
+        aFirst = isGear(a.id) || D[a.id].k == 'place' || (LATE.test(q) && !EARLY.test(q)),
+        first = EARLY.test(q) || aFirst ? (aFirst ? a : b) : null,
+        turn = first ? (first == o ? 'Play it first' : 'Play it next') : 'Goes with it',
+        v = first == b ? { say: backs(a.id, b, null, on ? p : null) } : gives(a.id, b.id, null, on ? p : null) || {};
+      hand.push({ k: `${c.u} ${o.u}`, u: o.u, id: o.id, say: v.say || (first ? turn : 'Goes with it'), sub: v.say ? v.sub || turn : '', c: l.c || '#e8a21c', w: l.n > 3 ? 8.5 : 7, n: l.n });
+    }
+    L.push(...hand.sort((a, b) => b.n - a.n));
+    // your hero likes it, though nothing happens yet
+    const hw = !p.dead && (LIKES[p.hero.id] || []).find((w) => matchCard(c.id, w));
+    if (hw && !nth[p.hero.id]) L.push({ k: c.u + ' hero', id: p.hero.id, j: 1, say: 'Likes it', sub: 'Your hero', c: TC[hw] || '#e8a21c', w: 4.5 });
+    const far = Object.values(g.rows)
+      .flat()
+      .map((o) => ({ o, l: rel(c, o) }))
+      .filter((e) => e.l)
+      .sort((a, b) => b.l.n - a.l.n);
+    for (const { o, l } of far.slice(0, Math.max(0, Math.min(2, 6 - L.length)))) L.push({ k: `${c.u} ${o.u}`, u: o.u, id: o.id, say: D[o.id].h ? 'If you beat it' : 'If you buy it', sub: '', c: l.c || '#e8a21c', w: 4.5 });
+    return L.slice(0, 6);
+  }
+  // a card on the table that you could buy: what you own that it would join. Thinner, for it isn't yours yet
+  function joins(c) {
+    const p = me(),
+      L = [],
+      put = (o, t) => {
+        const l = rel(c, o);
+        if (l && !L.some((e) => e.id == o.id)) L.push({ ...t(l), id: o.id, c: l.c || '#e8a21c', w: l.n > 3 ? 5 : 4, n: l.n });
+      };
+    for (const o of [...p.weapons, ...p.armor, ...p.places]) put(o, (l) => ({ k: `${c.u} ${o.id}`, j: 1, say: (gives(o.id, c.id) || {}).say || l.t, sub: nm(o.id).length > 17 ? '' : nm(o.id) }));
+    for (const o of p.hand) put(o, (l) => ({ k: `${c.u} ${o.u}`, u: o.u, say: ((a, b) => (gives(a.id, b.id) || {}).say || backs(a.id, b) || l.t)(...(l.t == 'Sets this off' || l.t == 'Helps this' ? [c, o] : [o, c])), sub: '' }));
+    L.sort((a, b) => b.n - a.n).splice(4);
+    const hw = !p.dead && (LIKES[p.hero.id] || []).find((w) => matchCard(c.id, w)),
+      n = [...p.deck, ...p.discard].filter((o) => rel(c, o)).length;
+    if (hw) L.push({ k: c.u + ' hero', id: p.hero.id, j: 1, say: (gives(p.hero.id, c.id) || {}).say || 'Likes it', sub: 'Your hero', c: TC[hw] || '#e8a21c', w: 5 });
+    if (n) L.push({ k: c.u + ' deck', at: '#pdeck', id: c.id, say: `${n} more here`, sub: '', c: '#e8a21c', w: 5 });
+    return L;
+  }
+  // where the thread of one tie ends, on the glass
+  const small = {};
+  // the words and numbers on the table. A thread always runs behind them, never over them: [left, top, right, bottom, corner]
+  function words(lift) {
+    const l = [],
+      put = (q, c, v) => {
+        const a = v ? [Math.max(q.left, v.left), Math.max(q.top, v.top), Math.min(q.right, v.right), Math.min(q.bottom, v.bottom), c] : [q.left, q.top, q.right, q.bottom, c];
+        if (a[2] - a[0] > 3 && a[3] - a[1] > 3) l.push(a);
+      };
+    for (const e of document.querySelectorAll('#hand .card[data-u], #lanes .card[data-u]')) {
+      const v = e == lift ? null : e.parentElement.getBoundingClientRect(),
+        q = e.getBoundingClientRect(),
+        a = e.querySelector('.art');
+      if (v && (q.right < v.left || q.left > v.right)) continue;
+      // the plate with the name on it, the two numbers on the picture, and its ribbon
+      if (e == lift) put(e.querySelector('.nm').getBoundingClientRect(), 4);
+      else put({ left: q.left, right: q.right, top: a.getBoundingClientRect().bottom, bottom: q.bottom }, 4, v);
+      for (const b of e.querySelectorAll('.c, .q, .rib')) put(b.getBoundingClientRect(), 11, v);
+    }
+    for (const e of document.querySelectorAll('#pdeck, #pdis, #lanes .lb, #final .bbar, #sets .s, #dock, .hd > *, .bar2 > *')) {
+      const q = e.getBoundingClientRect();
+      if (q.width) put({ left: q.left - 2, top: q.top, right: q.right + 2, bottom: q.bottom }, 4);
+    }
+    // these lines are wider than their words: only the words count
+    for (const e of document.querySelectorAll('#strip .hpn, #strip .ad, #strip .cm')) {
+      const o = document.createRange();
+      o.selectNodeContents(e);
+      const q = o.getBoundingClientRect();
+      if (q.width) put({ left: q.left - 4, top: q.top, right: q.right + 4, bottom: q.bottom }, 4);
+    }
+    return l;
+  }
+  function endOf(t, dr) {
+    const e = t.at ? document.querySelector(t.at) : t.u ? document.querySelector(`#hand [data-u="${t.u}"], #lanes [data-u="${t.u}"]`) : seats(t.id)[(t.j - 1) % seats(t.id).length];
+    if (!e) return null;
+    const q = e.getBoundingClientRect(),
+      box = e.closest('#hand') || e.closest('#lanes');
+    if (!q.width) return null;
+    let x = q.left + q.width / 2,
+      y = q.top + q.height / 2,
+      up = true,
+      pic = null,
+      r = null;
+    if (t.at) y = q.top - 4; // the tag sits over the deck, its number stays clear
+    else if (e.closest('#hand')) {
+      // sideways there is room under your hand, so the tag hangs there and covers nothing
+      // on a short phone the picture is a sliver, so there it stands on the card's top edge, clear of the name
+      up = !lying.matches && q.height < 100;
+      y = lying.matches && !dr ? q.bottom + 4 : up ? q.top + 7 : q.top + 26;
+      // a tag of two lines never hangs over the button that plays the card
+      if (lying.matches && !dr && t.sub) y = Math.min(y, at('#dock').top - 44);
+    } else if (box) y = (r = e.querySelector('.art').getBoundingClientRect()).bottom - 11; // on the picture, clear of the name
+    if (box) {
+      // off the edge of the row: the thread runs to the edge, and a small picture of the card waits there
+      const v = box.getBoundingClientRect(),
+        l = Math.max(0, v.left),
+        z = Math.min(innerWidth, v.right);
+      if (x < l + 8 || x > z - 8) {
+        x = x < l + 8 ? l + 20 : z - 20;
+        r = null;
+        y = q.top + q.height / 2;
+        pic = small[t.id] || (small[t.id] = plate(t.id, 34));
+      }
+    }
+    return { b: { x, y }, up, pic, r };
+  }
+  function light(c, T) {
+    const on = new Set((T || []).map((t) => String(t.u)));
+    document.querySelectorAll('#hand .card[data-u], #lanes .card[data-u], #final .bbar').forEach((e) => {
+      const u = e.dataset.u;
+      e.classList.toggle('tied', on.has(u));
+      e.classList.toggle('dull', !!c && u != c.u && !on.has(u));
+    });
+  }
+  function knit() {
+    if (pulling) return;
+    const dr = held && held.z == 'h' && held.drag,
+      shop = !dr && !!pickd && pickd.z == 'm' && !D[pickd.c.id].h,
+      c = dr ? held.c : (reading() || shop) && !$('peek').hidden ? pickd.c : null;
+    if (!c || !g || stage || diceOn || modal || flow) {
+      if (FX.threads.length || wove) {
+        wove = null;
+        light(null);
+        FX.web(null);
+      }
+      return;
+    }
+    if (!wove || wove.c != c) wove = { c, T: shop ? joins(c) : ties(c) };
+    light(shop ? null : c, wove.T); // for a table card the old dimming stays, only the tied hand cards lift
+    const e = dr && !held.leaf ? held.b : $('peek'),
+      q = e.getBoundingClientRect(),
+      pad = dr ? 14 : 0,
+      under = (b) => b.y > q.top - pad && b.y < q.bottom + pad && b.x > q.left - pad && b.x < q.right + pad,
+      l = [];
+    for (const t of wove.T) {
+      const o = endOf(t, dr);
+      if (dr && o && o.r && under(o.b)) {
+        // your card lies on this end: sew it to a part of the picture that shows
+        const { left: x0, right: x1, top: y0, bottom: y1 } = o.r,
+          l = [[x0 + 24, y1 - 11], [x1 - 24, y1 - 11], [(x0 + x1) / 2, y0 + 30], [x0 + 24, y0 + 34], [x1 - 24, y0 + 34]].map(([x, y]) => ({ x, y })).filter((b) => !under(b));
+        if (l[0]) o.b = l[0];
+      }
+      if (!o || under(o.b)) continue; // the open card lies on it
+      const cx = q.left + q.width / 2,
+        cy = q.top + q.height / 2,
+        a = { x: Math.max(q.left + 22, Math.min(q.right - 22, o.b.x * 0.86 + cx * 0.14)), y: o.b.y < cy ? q.top - 3 : q.bottom + 2 };
+      if (o.b.x < q.left || o.b.x > q.right) {
+        // beside the card, not over or under it
+        const over = o.b.y < q.top - 30 || o.b.y > q.bottom + 30;
+        if (!over) {
+          a.x = o.b.x < q.left ? q.left - 2 : q.right + 2;
+          a.y = Math.max(q.top + 22, Math.min(q.bottom - 22, o.b.y * 0.8 + cy * 0.2));
+        }
+      }
+      l.push({ ...t, ...o, a });
+    }
+    // two threads never share a hole
+    for (const d of ['x', 'y']) {
+      const z = d == 'x' ? 'y' : 'x',
+        w = l.filter((t) => (d == 'x' ? t.a.x > q.left && t.a.x < q.right : t.a.x <= q.left || t.a.x >= q.right)).sort((a, b) => a.a[z] - b.a[z] || a.a[d] - b.a[d] || a.b[d] - b.b[d]);
+      w.forEach((t, i) => {
+        const v = w[i - 1];
+        if (v && v.a[z] == t.a[z] && t.a[d] - v.a[d] < 20) t.a = { ...t.a, [d]: v.a[d] + 20 };
+      });
+    }
+    FX.web(l, { keep: words(dr && !held.leaf ? held.b : null) });
+  }
+  // while the panel opens and the table makes room, the threads keep to their cards
+  let till = 0,
+    trail = 0;
+  function follow(ms) {
+    till = Math.max(till, performance.now() + ms);
+    if (trail) return;
+    const f = () => {
+      if (hold(held)) till = Math.max(till, performance.now() + 90);
+      knit();
+      trail = g && performance.now() < till ? requestAnimationFrame(f) : 0;
+    };
+    f();
+  }
+  addEventListener('scroll', () => (reading() || (held && held.drag)) && knit(), { capture: true, passive: true });
+  // the dock says what happens next: the button that plays the card, or why it can't be played
+  function dockRead() {
+    const p = me(),
+      r = reading(),
+      dr = held && held.drag,
+      no = !r && !dr ? '' : p.dead ? 'Your hero has fallen' : !mine() || watch ? 'Wait for your turn' : g.cantPlay(p);
+    $('turn').classList.toggle('rd', !!(r || dr));
+    $('back').hidden = !r || !!dr;
+    $('put').hidden = !r || !!dr || !!no;
+    $('cannot').hidden = !(dr || (r && no));
+    if (r) $('put').textContent = isGear(pickd.c.id) ? 'Equip it' : 'Play it';
+    $('cannot').textContent = no || (dr ? (dr > 1 ? 'Let go to play it' : 'Drag it up to play it') : '');
+  }
   function info(c, z) {
     pickd = { c, z };
+    opening = true;
     draw();
+    opening = false;
     peek();
     document.querySelector(`[data-u="${c.u}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    follow(60);
+  }
+  // ---- under your thumb. A card lifts the moment you touch it. Let go and it opens to be read. Drag it up to play it
+  let held = null;
+  const nm = (id) => (D[id] || H[id]).n,
+    onTable = () => [g.final, g.boss, ...Object.values(g.rows).flat()].filter(Boolean);
+  function will(p, c) {
+    const d = D[c.id],
+      l = [],
+      no = g.cantPlay(p);
+    if (no) return no;
+    if (d.p) l.push(`+${d.p} power`);
+    if (d.a) l.push(`+${d.a} attack`);
+    if (d.d) l.push(`+${d.d} defense`);
+    const w = wakes(p, c),
+      x = w.length ? null : wouldCombo(p, c);
+    if (w.length) l.push(`wakes ${nm(w[0].id)}${w.length > 1 ? ` and ${w.length - 1} more` : ''}`);
+    else if (x) l.push(`makes ${x.t}`);
+    return l.join(', ');
+  }
+  // why you cannot have it, in three words
+  function lacks(p, c) {
+    if (D[c.id].h) {
+      if (g.canFight(p, c)) return '';
+      const q = g.need(p, c);
+      return c.rest ? 'Beaten. Back next round' : g.attacks(p) < 1 ? 'No swings left' : q.total < q.hp ? `${q.hp - q.total} more attack` : 'Not right now';
+    }
+    const n = g.price(p, c) - p.T.pow;
+    return g.cantBuy(p) ? 'No buying now' : n > 0 ? `${n} more power` : '';
+  }
+  // while you hold a card up, the row of your hand lets it out. The other cards stay where they were
+  function letOut(on) {
+    const e = $('hand');
+    if (e.classList.contains('loose') == on) return;
+    if (on) {
+      e.sl = e.scrollLeft;
+      e.style.setProperty('--sl', -e.sl + 'px');
+    }
+    e.classList.toggle('loose', on);
+    $('tray').classList.toggle('loose', on);
+    if (!on) e.scrollLeft = e.sl;
+  }
+  function lets() {
+    const h = held;
+    if (!h) return;
+    held = null;
+    letOut(false);
+    h.b.classList.remove('up');
+    if (h.leaf && h.drag && !calm) go1(h.b, [{ transform: h.b.style.transform }, { transform: 'none' }], 140);
+    h.b.style.transform = '';
+    if (h.drag && g) {
+      dockRead();
+      if (h.leaf) follow(180);
+      else knit();
+    }
+  }
+  // the card under your thumb steps aside, and gets a little smaller, when it would lie on a card it is tied to.
+  // One step of that movement; true while there is more to come
+  function hold(h) {
+    if (!h || h.leaf || !h.drag) return false;
+    const x = h.px,
+      y = h.py,
+      w = h.r.width,
+      t = h.r.height,
+      cx = h.r.left + w / 2 + x,
+      cy = h.r.top + t / 2 + y - 14,
+      T = (wove && wove.c == h.c ? wove.T : []).map((i) => i.u && document.querySelector(`#lanes [data-u="${i.u}"]`)).filter(Boolean).map((e) => e.getBoundingClientRect());
+    let best = 1e9,
+      to = [0, 0, 1.08];
+    if (T.some((q) => Math.abs(q.left + q.width / 2 - cx) < (q.width + w * 1.1) / 2 && Math.abs(q.top + q.height / 2 - cy) < (q.height + t * 1.1) / 2))
+      for (const k of [1.08, 0.86])
+        for (const a of [0, -0.3, 0.3, -0.55, 0.55])
+          for (const b of [0, -0.3, 0.3, -0.55, -0.8, -1.05]) {
+            const l = cx + a * w - (w * k) / 2,
+              u = cy + b * t - (t * k) / 2;
+            let n = Math.abs(a) + Math.abs(b) * (b < 0 ? 0.6 : 1) + (k < 1 ? 0.35 : 0) + (h.to && h.to[0] == a && h.to[1] == b && h.to[2] == k ? -0.5 : 0);
+            if (l < 2 || l + w * k > innerWidth - 2 || u < 2) n += 3;
+            for (const q of T) n += (12 * Math.max(0, Math.min(l + w * k, q.right) - Math.max(l, q.left)) * Math.max(0, Math.min(u + t * k, q.bottom) - Math.max(u, q.top))) / (q.width * q.height);
+            if (n < best) {
+              best = n;
+              to = [a, b, k];
+            }
+          }
+    h.to = to;
+    const f = calm ? 1 : 0.24,
+      d = [to[0] * w - h.ox, to[1] * t - h.oy, to[2] - h.k];
+    h.ox += d[0] * f;
+    h.oy += d[1] * f;
+    h.k += d[2] * f;
+    h.b.style.transform = `translate(${x + h.ox}px,${y - 14 + h.oy}px) scale(${h.k}) rotate(${Math.max(-9, Math.min(9, x * 0.08))}deg)`;
+    return Math.abs(d[0]) + Math.abs(d[1]) > 1;
+  }
+  // every button gives under the thumb, for long enough to be seen
+  function down(b) {
+    if (!b || b.disabled || b.matches('.card, .bbar')) return;
+    const t = performance.now(),
+      up = () => {
+        removeEventListener('pointerup', up);
+        removeEventListener('pointercancel', up);
+        setTimeout(() => b.classList.remove('dn'), Math.max(0, 90 - performance.now() + t));
+      };
+    b.classList.add('dn');
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+  }
+  function press(e) {
+    lets();
+    const leaf = reading() && !e.target.closest('button, summary, #cx') && e.target.closest('#peek'),
+      b = leaf || e.target.closest('#hand .card[data-z="h"], #lanes .card, #final .bbar');
+    if (!b || e.button || !mine() || watch || stage || diceOn || modal || me().dead) return;
+    const z = leaf ? 'h' : b.dataset.z,
+      p = me(),
+      c = leaf ? pickd.c : (z == 'h' ? p.hand : onTable()).find((c) => c.u == b.dataset.u);
+    if (!c) return;
+    const r = b.getBoundingClientRect();
+    held = { b, c, z, leaf, r, x: e.clientX, y: e.clientY, far: 0, ox: 0, oy: 0, k: 1.08, t: performance.now() };
+    if (leaf) return;
+    b.style.setProperty('--r', ((r.left + r.width / 2 - e.clientX) / r.width) * 8 + 'deg');
+    b.classList.add('up');
+    snd('lift', { vol: 0.5, pan: side(e.clientX) });
+  }
+  addEventListener(
+    'pointermove',
+    (e) => {
+      const h = held;
+      if (!h || h.z != 'h') return;
+      const x = e.clientX - h.x,
+        y = e.clientY - h.y;
+      h.far = Math.max(h.far, Math.hypot(x, y));
+      if (h.far <= 12) return;
+      if (!h.b.isConnected) {
+        // the table was redrawn under your thumb: take hold of the same card again
+        h.b = document.querySelector(h.leaf ? '#peek' : `#hand [data-u="${h.c.u}"]`);
+        if (!h.b) return (held = null);
+        h.b.classList.add('up');
+      }
+      if (!h.leaf) letOut(true); // the row would cut the card off where it ends
+      const was = h.drag;
+      // up plays it. Sideways the table lies beside your hand, so out onto the table plays it as well
+      h.drag = (y < (h.leaf ? -56 : -30) && (!h.leaf || -y > Math.abs(x))) || (!h.leaf && lying.matches && e.clientX < $('hand').getBoundingClientRect().left - 20) ? 2 : 1;
+      h.px = x;
+      h.py = y;
+      if (h.leaf) h.b.style.transform = `translate(${x * 0.8}px,${Math.min(y, 0) * 0.8}px)`;
+      else hold(h);
+      if (was != h.drag) dockRead();
+      follow(180); // the card trails your finger a little, and its threads with it
+    },
+    { passive: true },
+  );
+  addEventListener('pointerup', (e) => {
+    const h = held;
+    if (!h) return;
+    const x = e.clientX - h.x,
+      l = me().hand;
+    if (h.z == 'h' && h.far > 12) {
+      eat = true;
+      if (h.drag > 1) {
+        const no = g.cantPlay(me());
+        if (no) nope(no, h.c);
+        else if (act(['p', h.c.u])) ls.set('howp', 1);
+      } else if (h.leaf && Math.abs(x) > 36) {
+        // the next card of your hand, in the order you hold them
+        const c = l[l.indexOf(h.c) + (x < 0 ? 1 : -1)];
+        lets();
+        if (c) read(c);
+        return;
+      } else snd('drop', { vol: 0.3 });
+    } else if (h.z == 'h' && !h.leaf) {
+      // a tap opens the card, also when the table was redrawn under your thumb. It never plays it
+      eat = true;
+      lets();
+      if (l.includes(h.c)) read(h.c);
+      return;
+    }
+    lets();
+  });
+  addEventListener('pointercancel', lets);
+  document.addEventListener('contextmenu', (e) => e.target.closest?.('.card, .bbar') && e.preventDefault());
+  // the bead file of one hero or card, for its falls and its fights. Joan's was there first and lies by itself
+  const beading = {};
+  function beadsIn(id) {
+    const a = ART[id],
+      from = id == 'joan' ? `beads/joan-fall.json?${ver}` : a && a[1] ? `look/beads/${a[1]}.json?v=${a[0]}` : '';
+    if (BEADS[id] || !from) return Promise.resolve();
+    return (beading[id] =
+      beading[id] ||
+      fetch(from)
+        .then((r) => r.json())
+        .then((c) => {
+          BEADS[id] = { ...c, name: id + ' beads' };
+          if (H[id]) FX.warm(BEADS[id]);
+        })
+        .catch(() => delete beading[id]));
+  }
+  function nope(t, c) {
+    const q = `[data-u="${c.u}"]`;
+    snd('no', { vol: 0.6 });
+    shake(q, 4);
+    toast([{ s: t, k: 'hit' }]); // in the one place for words, never over the card itself
   }
   function unpick() {
     if (!pickd) return;
+    const r = reading();
     pickd = null;
-    $('peek').hidden = true;
-    document.body.classList.remove('pk');
+    room(() => {
+      $('peek').hidden = true;
+      $('peek').classList.remove('leaf');
+      document.body.classList.remove('pk', 'rd');
+    });
+    if (r && g) dockRead();
+    knit();
   }
   // the always-visible line about your hero, with a warning of what is about to land
   function mineRow() {
@@ -930,8 +2558,8 @@
       df = p.dead ? 0 : g.defense(p),
       low = !p.dead && p.life <= 5;
     el.className = p.dead ? '' : fat ? 'fatal' : inc.n || low ? 'warn' : '';
-    el.innerHTML = `<span class="hi b${h.t}">${ic(h.i)}</span><span class="nmx"><span class="hpn">${p.dead ? 0 : p.life}<small>/${hs.l} life</small></span><span class="ad">${at} atk, ${df} def</span><span class="cm">${p.dead ? 'Fallen' : fat ? `${inc.n} will kill you` : inc.n ? `${inc.n} coming` : low ? 'Low life' : p.shield ? `${p.shield} shield${p.shield > 1 ? 's' : ''}` : h.n}</span></span>`;
-    const c = (o, i) => (o ? `<span class="b${D[o.id].t}" title="${D[o.id].n}">${ic(D[o.id].i)}</span>` : `<span class="e">${ic(i)}</span>`),
+    el.innerHTML = `<span class="hi b${h.t}">${pic(p.hero.id)}</span><span class="nmx"><span class="hpn">${p.dead ? 0 : p.life}<small>/${hs.l} life</small></span><span class="ad">${at} atk, ${df} def</span><span class="cm">${p.dead ? 'Fallen' : fat ? `${inc.n} will kill you` : inc.n ? `${inc.n} coming` : low ? 'Low life' : p.shield ? `${p.shield} shield${p.shield > 1 ? 's' : ''}` : h.n}</span></span>`;
+    const c = (o, i) => (o ? `<span class="b${D[o.id].t}" data-i="${o.id}" title="${D[o.id].n}">${ic(D[o.id].i)}</span>` : `<span class="e">${ic(i)}</span>`),
       n = Math.max(2, p.weapons.length, p.armor.length, p.places.length);
     let k = '';
     for (let i = 0; i < Math.min(n, 3); i++) k += c(p.weapons[i], 'broadsword') + c(p.armor[i], 'shield') + c(p.places[i], 'castle');
@@ -967,6 +2595,7 @@
   // ---- close-ups. Anything with a power gets shown big once, so nobody is surprised by it later
   let met = new Set(),
     metK = new Set(),
+    fought = new Set(), // kinds you have struck in this game. A saved game plays its moves again, so this comes back with it
     showing = null;
   const foesUp = () =>
       [
@@ -977,7 +2606,9 @@
           .filter((c) => D[c.id].h),
       ].filter(Boolean),
     nasty = (c) => D[c.id].fin || D[c.id].k == 'boss' || D[c.id].mn;
-  const optOn = (k) => ls.get(k) !== false;
+  const optOn = (k) => ls.get(k) !== false,
+    // a fight fills the screen only for the final boss and for what gets worse every round, once per kind per game
+    wide = (c) => optOn('zoom') && (!!D[c.id].fin || !!g.grows(c)) && !fought.has(kindOf(c));
   function metAll() {
     for (const c of foesUp()) met.add(c.u);
   }
@@ -986,7 +2617,7 @@
     const G = g,
       l = foesUp().filter((c) => !met.has(c.u));
     metAll();
-    if (!optOn('zoom')) return;
+    if (!optOn('zoom') || (coach && g.round == 1)) return;
     const c = l.find((c) => D[c.id].fin) || l.find((c) => g.grows(c) && !metK.has(kindOf(c)));
     if (c && g === G) await reveal(c);
   }
@@ -1003,8 +2634,18 @@
         e = document.createElement('button');
       e.id = 'threat';
       e.setAttribute('aria-label', 'Close');
-      e.innerHTML = `<span class="tc"><span class="ta b${d.t}">${ic(d.i)}<span class="kd">${d.fin ? 'Final boss' : 'Gets worse every round'}</span></span><h2>${d.n}</h2><span class="sr"><span class="r"><b>${g.hp(c)}</b>health</span><span class="r"><b>${h}</b>hits for</span><span><b>${worth(c)}</b>points</span></span><p>${d.mn ? `<b>${d.mn}.</b> ${d.mt}` : ''}</p><p style="font-size:15px;opacity:.85">${p.dead ? '' : h > df ? `After your armor, each hit costs you ${h - df} life.` : 'Your armor stops its hits, for now.'}</p><span class="ok">Got it</span></span>`;
+      e.innerHTML = `<span class="tc"><span class="ta b${d.t}"><span class="kd">${d.fin ? 'Final boss' : 'Gets worse every round'}</span></span><h2>${d.n}</h2><span class="sr"><span class="r"><b>${g.hp(c)}</b>health</span><span class="r"><b>${h}</b>hits for</span><span><b>${worth(c)}</b>points</span></span><p>${d.mn ? `<b>${d.mn}.</b> ${d.mt}` : ''}</p><p style="font-size:15px;opacity:.85">${p.dead ? '' : h > df ? `After your armor, each hit costs you ${h - df} life.` : 'Your armor stops its hits, for now.'}</p><span class="ok">Got it</span></span>`;
       document.body.append(e);
+      // its cloth fills the whole head of the card, hem to hem
+      const ta = e.querySelector('.ta'),
+        W = ta.offsetWidth,
+        H = ta.offsetHeight,
+        C = FX.cloth({ ...own1(c.id), cols: Math.round(W / 6.6), rows: Math.round(H / 7.9), cap: 1300 }, [W, H], c.id),
+        v = document.createElement('canvas');
+      v.width = C.base.width;
+      v.height = C.base.height;
+      v.getContext('2d').drawImage(C.base, 0, 0);
+      ta.prepend(v);
       const t = e.firstChild;
       let over = false;
       const end = () => {
@@ -1016,17 +2657,20 @@
       };
       showing = end;
       if (!calm && t.animate) {
-        const r = t.getBoundingClientRect(),
-          x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0,
-          y = from ? from.top + from.height / 2 - r.top - r.height / 2 : 0;
+        // let down on its two cords: it drops, the cords pull tight, it swings and hangs still
+        const k = d.fin ? 1.25 : 1;
         t.animate(
           [
-            { transform: `translate(${x}px,${y}px) scale(.22)`, opacity: 0.3 },
-            { transform: 'scale(1.07)', opacity: 1, offset: 0.7 },
+            { transform: 'translateY(-105vh) rotate(-3deg)', easing: 'cubic-bezier(.45,0,.9,.55)' },
+            { transform: `translateY(${26 * k}px) rotate(${2 * k}deg)`, offset: 0.42, easing: 'cubic-bezier(.2,.7,.4,1)' },
+            { transform: `translateY(${-11 * k}px) rotate(${-1.5 * k}deg)`, offset: 0.62, easing: 'ease-in-out' },
+            { transform: `translateY(3px) rotate(${0.7 * k}deg)`, offset: 0.82, easing: 'ease-in-out' },
             { transform: 'none' },
           ],
-          { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' },
+          { duration: 760 },
         );
+        setTimeout(() => !over && snd('beam', { vol: d.fin ? 1 : 0.7 }), 300);
+        setTimeout(() => !over && snd('taut', { vol: 0.6 }), 420);
         if (first) navigator.vibrate?.(35);
       }
       e.onclick = (v) => {
@@ -1570,7 +3214,7 @@
   document.addEventListener(
     'toggle',
     (e) => {
-      if (e.target.id == 'cx') {
+      if (e.target.id == 'cx' && !reading()) {
         cxOpen = e.target.open;
         ls.set('cx', cxOpen);
       }
@@ -1581,60 +3225,12 @@
     const { c } = pickd,
       d = D[c.id];
     $('peek').innerHTML =
-      `<div class="back b${d.t}"><div class="bi">${ic(d.i)}</div><h2><span>${d.n}</span></h2><p>${FACT[c.id]}</p><div class="bb"><button data-do="flip" class="fl">Back to the card</button><button data-do="unpick" class="fl">Close</button></div></div>`;
+      `<div class="back b${d.t}"><div class="bi">${pic(c.id)}</div><h2><span>${d.n}</span></h2>${story(c.id)}<div class="bb"><button data-do="flip" class="fl">Back to the card</button><button data-do="unpick" class="fl">Close</button></div></div>`;
   }
-  function peek() {
-    if (pickd.back) return peekBack();
-    const { c, z } = pickd,
-      d = D[c.id],
-      p = me(),
-      on = mine() && !p.dead && !g.ask.length,
-      foe = !!d.h;
-    let b = '',
-      why = '';
-    if (z == 'h' && on && g.cantPlay(p)) why = `<p><b>${g.cantPlay(p)}</b></p>`;
-    else if (z == 'h' && on) b = `<button class="btn go" data-act="p" data-u="${c.u}">${d.a || d.d ? 'Equip it' : 'Play it'}</button>`;
-    if (z == 'm' && foe) {
-      const q = g.need(p, c),
-        h = on ? q.total : 0;
-      const bl = on ? g.blocked(p, c) : '';
-      why = on
-        ? `<p>${bl ? `<b>${bl}</b><br>` : ''}<b>${D[c.id].fin ? `You would hit for ${h}. ${q.hp} left:` : `You have ${h} of ${q.hp}:`}</b> ${p.T.str} attack, ${p.T.pow} power${q.wheel ? (D[c.id].fin ? `, ${q.wheel} from ${TN[g.weak]} cards you played` : `, ${q.wheel} from ${TN[g.weakTo(d.t)]} beating ${TN[d.t]}`) : ''}${q.marks ? `, ${q.marks} from your marks` : ''}${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks ? `, ${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks} from ${c.id == 'kidking' ? 'other bonuses' : 'your weapons'}` : ''}${q.wary ? `, minus ${q.wary} because you've beaten bosses before and they know your tricks` : ''}${q.pen ? `, minus ${q.pen} from its power` : ''}</p>`
-        : '';
-      if (on && g.canFight(p, c))
-        b = `<button class="btn go" data-act="f" data-u="${c.u}">${
-          D[c.id].fin
-            ? 'Attack (uses all your attack and power)'
-            : (() => {
-                const nd = Math.max(0, q.hp - q.bonus),
-                  at = c.id == 'nemeanb' ? 0 : Math.min(nd, p.T.str),
-                  pw = nd - at;
-                return `Attack (uses ${[at ? `${at} attack` : '', pw ? `${pw} power` : ''].filter(Boolean).join(' and ') || 'nothing'})`;
-              })()
-        }</button>`;
-      else if (on && g.canLS(p) && c.id != 'nemeanb' && !g.blocked(p, c) && h + g.attackBase(p) + (H[p.hero.id].ls || 0) >= q.hp) {
-        why += '<p>A Last Stand would do it, but your hero dies after.</p>';
-        b = '<button class="btn" data-do="lsask">Last Stand</button>';
-      }
-    }
-    if (c == g.boss && foe) {
-      const L = LOOT[c.id],
-        w = D[L[c.form]],
-        aw = w.a ? w.a + ' attack. ' : w.d ? w.d + ' defense. ' : w.p ? '+' + w.p + ' power. ' : '';
-      why =
-        `<div class="win"><span class="a b${w.t}">${ic(w.i)}</span><span><b>Win ${w.n}</b><br>${aw}${tx(w.x || '')}</span></div><p>Card ${c.form + 1} of ${L.length} in this stack. ${g.bossHits(g.round + 1) ? 'It strikes next round.' : 'It strikes every other round.'}</p>` +
-        why;
-    }
-    if (z == 'm' && !foe && on) {
-      const k = g.price(p, c);
-      if (g.cantBuy(p)) why = `<p><b>${g.cantBuy(p)}</b></p>`;
-      else if (k <= p.T.pow) b = `<button class="btn go" data-act="b" data-u="${c.u}">Buy for ${k}</button>`;
-      else why = `<p>Costs ${k}. You have ${p.T.pow} power.</p>`;
-    }
-    if (!foe && d.k == 'place' && z != 'g')
-      why += `<p><b>Places stay out. You have ${p.places.length} of 2.</b>${p.places.length > 1 ? ` A new one sends ${D[p.places[0].id].n} to your discard pile.` : ''}</p>`;
-    if (z == 'h' && /from your discard/.test(d.x || ''))
-      why += `<p><b>In your discard pile now:</b> ${[...new Set(p.discard.map((o) => D[o.id].n))].join(', ') || 'nothing. Buy something first and you could take it right back'}.</p>`;
+  // everything of yours that goes with a card, and why
+  function works(c) {
+    const p = me(),
+      d = D[c.id];
     const own = [...p.deck, ...p.discard, ...p.hand, ...p.play, ...p.weapons, ...p.armor, ...p.places, ...p.stash].filter(
         (o) => o != c && o.id != c.id,
       ),
@@ -1660,16 +3256,123 @@
         ? `<div class="why">${nice.length - 3} more of your cards connect with this too. They're lit up if they're on screen.</div>`
         : '',
     ].join('');
+    return { w, nice, hw };
+  }
+  // the page you read a card from your hand on: its picture, its whole text, what it does right now and what it goes with
+  function leaf() {
+    const { c } = pickd,
+      d = D[c.id],
+      p = me(),
+      el = $('peek'),
+      on = mine() && !watch && !p.dead,
+      no = !on || !!g.cantPlay(p),
+      now = no ? '' : will(p, c),
+      { w, nice, hw } = works(c),
+      open = !!(el.classList.contains('leaf') && el.dataset.u == c.u && $('cx') && $('cx').open);
+    if (el.hidden) noHeads();
+    el.hidden = false;
+    el.dataset.u = c.u;
+    el.classList.remove('up');
+    el.classList.add('leaf');
+    document.body.classList.add('pk', 'rd');
+    let more = '';
+    if (d.k == 'place') more += `<p><b>Places stay out. You have ${p.places.length} of 2.</b>${p.places.length > 1 ? ` A new one sends ${D[p.places[0].id].n} to your discard pile.` : ''}</p>`;
+    if (/from your discard/.test(d.x || '')) more += `<p><b>In your discard pile now:</b> ${[...new Set(p.discard.map((o) => D[o.id].n))].join(', ') || 'nothing yet'}.</p>`;
+    el.innerHTML = pickd.back
+      ? `<div class="lp b${d.t}">${pic(c.id)}</div><div class="lt"><h2><span>${d.n}</span><button data-do="flip" class="fl">Back</button></h2>${story(c.id)}</div>`
+      : `<div class="lp b${d.t}">${pic(c.id)}</div><div class="lt"><h2><span>${d.n}</span>${told(c.id) ? '<button data-do="flip" class="fl">Story</button>' : ''}</h2><div class="tags"><span class="b${d.t}">${TN[d.t]} ${KN[d.k].toLowerCase()}${d.c ? `, cost ${d.c}` : ''}</span>${d.tags.map((t) => `<span style="background:${TC[t]}">${t}</span>`).join('')}</div><p class="lx">${d.a ? `<b>${d.a} attack.</b> ` : ''}${d.d ? `<b>${d.d} defense.</b> ` : ''}${d.p ? `<b>+${d.p} power.</b> ` : ''}${tx(d.x || '')}</p>${more}${now ? `<p class="ln0"><b>Right now:</b> ${now}</p>` : ''}${taken(c.id)}${!ls.get('howp') && !(coach && g.round < 3) && !no ? `<p class="how">Press ${isGear(c.id) ? 'Equip' : 'Play'} it, or drag it up.</p>` : w ? `<details id="cx" ${open ? 'open' : ''}><summary>Goes with ${nice.length + (hw ? 1 : 0)} of yours</summary><div class="cxb">${w}</div></details>` : ''}</div>`;
+    seatLeaf();
+  }
+  // upright it stands on your hero's row, sideways between the table and your hand
+  function seatLeaf() {
+    const el = $('peek'),
+      h = at('#hrow');
+    if (lying.matches) {
+      el.style.bottom = '';
+      document.body.classList.remove('fold');
+      document.body.style.setProperty('--rx', innerWidth - h.left + 8 + 'px');
+    } else {
+      el.style.bottom = innerHeight - h.top + 5 + 'px';
+      // too little room left for the rows: it covers them whole, from under the boss down
+      const room = h.top - at('#lanes').top - 1,
+        tight = document.body.classList;
+      tight.remove('fold');
+      el.style.setProperty('--fold', room + 'px');
+      tight.toggle('fold', room - el.offsetHeight < 140);
+      document.body.style.setProperty('--rd', el.offsetHeight + 8 + 'px');
+    }
+  }
+  addEventListener('resize', () => {
+    if (!g || !reading()) return;
+    peek();
+    knit();
+  });
+  function peek() {
+    if (reading()) return leaf();
+    if (pickd.back) return peekBack();
+    const { c, z } = pickd,
+      d = D[c.id],
+      p = me(),
+      on = mine() && !p.dead && !g.ask.length,
+      foe = !!d.h;
+    let b = '',
+      why = '';
+    if (z == 'm' && foe) {
+      const q = g.need(p, c),
+        h = on ? q.total : 0;
+      const bl = on ? g.blocked(p, c) : '';
+      why = on && c.rest // no sum for a boss that nobody can hit again this round
+        ? `<p><b>${bl}</b></p>`
+        : on
+        ? `<p>${bl ? `<b>${bl}</b><br>` : ''}<b>${D[c.id].fin ? `You would hit for ${h}. ${q.hp} left:` : `You have ${h} of ${q.hp}:`}</b> ${p.T.str} attack, ${p.T.pow} power${q.wheel ? (D[c.id].fin ? `, ${q.wheel} from ${TN[g.weak]} cards you played` : `, ${q.wheel} from ${TN[g.weakTo(d.t)]} beating ${TN[d.t]}`) : ''}${q.marks ? `, ${q.marks} from your marks` : ''}${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks ? `, ${q.bonus + (q.wary || 0) + (q.pen || 0) - q.wheel - q.marks} from ${c.id == 'kidking' ? 'other bonuses' : 'your weapons'}` : ''}${q.wary ? `, minus ${q.wary} because you've beaten bosses before and they know your tricks` : ''}${q.pen ? `, minus ${q.pen} from its power` : ''}</p>`
+        : '';
+      if (on && g.canFight(p, c)) {
+        const w = p.weapons.slice().sort((x, y) => D[y.id].a - D[x.id].a)[0];
+        if (!quiet) setTimeout(() => g && pickd && pickd.c == c && FX.ready({ hero: src(p.hero.id), weapon: w && own1(w.id), foe: own1(c.id), big: d.k == 'boss' || !!d.fin, full: wide(c) }), 260);
+        b = `<button class="btn go" data-act="f" data-u="${c.u}">${
+          D[c.id].fin
+            ? 'Attack (uses all your attack and power)'
+            : (() => {
+                const nd = Math.max(0, q.hp - q.bonus),
+                  at = c.id == 'nemeanb' ? 0 : Math.min(nd, p.T.str),
+                  pw = nd - at;
+                return `Attack (uses ${[at ? `${at} attack` : '', pw ? `${pw} power` : ''].filter(Boolean).join(' and ') || 'nothing'})`;
+              })()
+        }</button>`;
+      } else if (on && g.canLS(p) && c.id != 'nemeanb' && !g.blocked(p, c) && h + g.attackBase(p) + (H[p.hero.id].ls || 0) >= q.hp) {
+        why += '<p>A Last Stand would do it, but your hero dies after.</p>';
+        b = '<button class="btn" data-do="lsask">Last Stand</button>';
+      }
+    }
+    if (c == g.boss && foe) {
+      const L = LOOT[c.id],
+        w = D[L[c.form]],
+        aw = w.a ? w.a + ' attack. ' : w.d ? w.d + ' defense. ' : w.p ? '+' + w.p + ' power. ' : '';
+      why =
+        `<div class="win"><span class="a b${w.t}">${ic(w.i)}</span><span><b>Win ${w.n}</b><br>${aw}${tx(w.x || '')}</span></div><p>Card ${c.form + 1} of ${L.length} in this stack. ${g.bossHits(g.round + 1) ? 'It strikes next round.' : 'It strikes every other round.'}</p>` +
+        why;
+    }
+    if (z == 'm' && !foe && on) {
+      const k = g.price(p, c);
+      if (g.cantBuy(p)) why = `<p><b>${g.cantBuy(p)}</b></p>`;
+      else if (k <= p.T.pow) b = `<button class="btn go" data-act="b" data-u="${c.u}">Buy for ${k}</button>`;
+      else why = `<p>Costs ${k}. You have ${p.T.pow} power.</p>`;
+    }
+    if (!foe && d.k == 'place' && z != 'g')
+      why += `<p><b>Places stay out. You have ${p.places.length} of 2.</b>${p.places.length > 1 ? ` A new one sends ${D[p.places[0].id].n} to your discard pile.` : ''}</p>`;
+    const { w, nice, hw } = works(c);
+    if ($('peek').hidden) noHeads(); // never over an open card
     $('peek').hidden = false;
-    $('peek').classList.toggle('up', z == 'h' || (z == 'm' && g.rows.L.includes(c)));
+    $('peek').classList.toggle('up', z == 'm' && (g.rows.L.includes(c) || (!foe && on))); // your hand stays in sight, for the threads
     document.body.classList.add('pk');
     $('peek').innerHTML =
-      `<h2><span>${d.n}</span><span class="pb">${FACT[c.id] ? `<button data-do="flip" class="fl">Story</button>` : ''}<button data-do="unpick">Close</button></span></h2><div class="tags"><span class="b${d.t}">${d.c ? tier(d.c) + ' ' : ''}${d.fin ? 'Final' : TN[d.t]} ${KN[d.k].toLowerCase()}</span>${d.tags.map((t) => `<span style="background:${TC[t]}">${t}</span>`).join('')}</div><p style="font-size:17px">${foe && z == 'm' ? `<b>${g.hp(c)} health, hits for ${g.hits(c, me())}, worth ${worth(c)}${c.b ? ` with +${c.b} bounty` : ''}.</b> ${d.mn ? `<br><b>${d.mn}:</b> ${d.mt}${c.tag ? ` Right now he wants ${chip(c.tag)}.` : ''}${c.fuse ? ` ${c.fuse} round${c.fuse > 1 ? 's' : ''} left.` : ''}${c.held && c.held.length ? ` Holding: ${c.held.map((k) => D[k.id].n).join(', ')}.` : ''}<br>` : ''}${d.k == 'villain' && !CALM.includes(kindOf(c)) ? (angry(c) ? '<b>Angry:</b> strikes everyone every round.<br>' : `Turns angry ${RULE.angryAt - (c.age || 0) == 1 ? 'next round' : 'in 2 rounds'} if nobody captures it.<br>`) : ''}${d.k == 'villain' ? 'If you recruit it: ' : ''}` : ''}${d.a ? `${d.a} attack. ` : ''}${d.d ? `${d.d} defense. ` : ''}${d.p && d.k != 'boss' ? `+${d.p} power. ` : ''}${tx(d.x || '')}</p>${why}${b ? `<div class="acts" style="bottom:-12px;padding-bottom:12px;margin-bottom:-12px">${b}</div>` : ''}${w ? `<details id="cx" ${cxOpen ? 'open' : ''}><summary>Works with (${nice.length + (hw ? 1 : 0)})</summary>${w}</details>` : d.k == 'boss' ? '' : `<div class="why">None of your cards work with this yet.${d.tags.length ? ` Look for cards that mention ${d.tags.map((t) => chip(t)).join(' or ')}.` : ''}</div>`}`;
+      `<h2><span>${d.n}</span><span class="pb">${told(c.id) ? `<button data-do="flip" class="fl">Story</button>` : ''}<button data-do="unpick">Close</button></span></h2><div class="tags"><span class="b${d.t}">${d.c ? tier(d.c) + ' ' : ''}${d.fin ? 'Final' : TN[d.t]} ${KN[d.k].toLowerCase()}</span>${d.tags.map((t) => `<span style="background:${TC[t]}">${t}</span>`).join('')}</div><p style="font-size:17px">${foe && z == 'm' ? `<b>${g.hp(c)} health, hits for ${g.hits(c, me())}, worth ${worth(c)}${c.b ? ` with +${c.b} bounty` : ''}.</b> ${d.mn ? `<br><b>${d.mn}:</b> ${d.mt}${c.tag ? ` Right now he wants ${chip(c.tag)}.` : ''}${c.fuse ? ` ${c.fuse} round${c.fuse > 1 ? 's' : ''} left.` : ''}${c.held && c.held.length ? ` Holding: ${c.held.map((k) => D[k.id].n).join(', ')}.` : ''}<br>` : ''}${d.k == 'villain' && !CALM.includes(kindOf(c)) ? (angry(c) ? '<b>Angry:</b> strikes everyone every round.<br>' : `Turns angry ${RULE.angryAt - (c.age || 0) == 1 ? 'next round' : 'in 2 rounds'} if nobody captures it.<br>`) : ''}${d.k == 'villain' ? 'If you recruit it: ' : ''}` : ''}${d.a ? `${d.a} attack. ` : ''}${d.d ? `${d.d} defense. ` : ''}${d.p && d.k != 'boss' ? `+${d.p} power. ` : ''}${tx(d.x || '')}</p>${why}${taken(c.id)}${b ? `<div class="acts" style="bottom:-12px;padding-bottom:12px;margin-bottom:-12px">${b}</div>` : ''}${w ? `<details id="cx" ${cxOpen ? 'open' : ''}><summary>Works with (${nice.length + (hw ? 1 : 0)})</summary>${w}</details>` : d.k == 'boss' ? '' : `<div class="why">None of your cards work with this yet.${d.tags.length ? ` Look for cards that mention ${d.tags.map((t) => chip(t)).join(' or ')}.` : ''}</div>`}`;
+    if (coach) cue();
   }
   function heroInfo(id, q) {
     const h = H[id];
     open(
-      `<div class="big"><div class="a b${h.t}">${ic(h.i)}</div><div><h2>${h.n}</h2><p>${TN[h.t]} hero. ${h.a} attack, ${h.d} defense, ${h.l} life</p></div></div><p style="font-size:18px">${tx(h.x)}</p>${FACT[id] ? `<div class="hist"><b>The story behind it</b><br>${FACT[id]}</div>` : ''}${q && !q.dead ? `<h3>Level ${q.lvl}</h3><p>${q.lvl < 3 ? `${q.xp} of ${RULE.lvl[q.lvl]} XP. Capturing gives 1 XP for a small villain, 2 for one with a power and 3 for a boss.` : 'As high as it goes.'} Level 2: +1 attack, +1 defense and a second attack every turn. Level 3: +1 and +1 again, and you choose a power.</p>` : ''}${
+      `<div class="big"><div class="a b${h.t}">${pic(id)}</div><div><h2>${h.n}</h2><p>${TN[h.t]} hero. ${h.a} attack, ${h.d} defense, ${h.l} life</p></div></div><p style="font-size:18px">${tx(h.x)}</p>${FACT[id] ? `<div class="hist"><b>The story behind it</b><br>${FACT[id]}${without(id)}</div>` : ''}${q && !q.dead ? `<h3>Level ${q.lvl}</h3><p>${q.lvl < 3 ? `${q.xp} of ${RULE.lvl[q.lvl]} XP. Capturing gives 1 XP for a small villain, 2 for one with a power and 3 for a boss.` : 'As high as it goes.'} Level 2: +1 attack, +1 defense and a second attack every turn. Level 3: +1 and +1 again, and you choose a power.</p>` : ''}${
         q
           ? `<h3>${q == me() ? 'Your' : q.n + "'s"} tale: ${TALES[q.tale].n}</h3>${q.ch > 2 ? '<p>All three chapters told.</p>' : ((x) => `<p>Chapter ${q.ch + 1}, <b>${x.n}.</b> ${x.text} (${x.have} of ${x.need}). Worth ${x.pts} points.</p>`)(g.goal(q))}${boonLine(q)}<h3>${q.n}</h3><p>${q.points} points, ${q.fallen} fallen hero${q.fallen == 1 ? '' : 'es'}</p><p>Gear: ${
               g
@@ -1682,9 +3385,18 @@
     );
   }
   function askSheet() {
+    putAsk();
+    if (coach) cue();
+  }
+  function putAsk() {
     const q = g.ask[0],
       l = q.list();
     unpick();
+    if (q.want == 'hero')
+      return open(
+        `${fallHead(q.p)}<div class="pick pull">${l.map((c, i) => hp(c.id, `data-ans="${i}"`, q.p.fallen < 2 ? 'Pull another' : 'Another')).join('')}</div>`,
+        'ask',
+      );
     if (q.want == 'swap') {
       const n = D[q.gear.id],
         p = q.p,
@@ -1694,7 +3406,7 @@
         wd = wp ? 'attack' : 'defense',
         line = (o) => `${v(o)} ${wd}. ${tx(D[o.id].x)}`;
       return open(
-        `<h2>You drew ${n.n}</h2><div class="big"><div class="a b${n.t}">${ic(n.i)}</div><div><p style="font-size:18px"><b>${v(q.gear)} ${wd}.</b> ${tx(n.x)}</p><p>Your ${n.k} slots are taken. Tap the piece you want to take off.</p></div></div><div class="opts">${l.map((o, i) => `<button data-ans="${i}" style="display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center"><span class="b${D[o.id].t}" style="color:var(--cream);border-radius:8px;padding:8px">${ic(D[o.id].i)}</span><span><b>Take off ${D[o.id].n}</b>${line(o)}<br>Your ${wd} goes from ${now} to <b style="display:inline;font-size:17px">${now - v(o) + v(q.gear)}</b>.</span></button>`).join('')}<button data-ans="-1"><b>Keep what I have</b>Trade ${n.n} in for +2 power this turn.</button></div><p>Whatever you take off goes to your discard pile, so you can draw it again.</p>`,
+        `<h2>You drew ${n.n}</h2><div class="big"><div class="a b${n.t}">${pic(q.gear.id)}</div><div><p style="font-size:18px"><b>${v(q.gear)} ${wd}.</b> ${tx(n.x)}</p><p>Your ${n.k} slots are taken. Tap the piece you want to take off.</p></div></div><div class="opts">${l.map((o, i) => `<button data-ans="${i}" style="display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center"><span class="b52 b${D[o.id].t}" style="color:var(--cream);border-radius:8px;padding:8px">${pic(o.id)}</span><span><b>Take off ${D[o.id].n}</b>${line(o)}<br>Your ${wd} goes from ${now} to <b style="display:inline;font-size:17px">${now - v(o) + v(q.gear)}</b>.</span></button>`).join('')}<button data-ans="-1"><b>Keep what I have</b>Trade ${n.n} in for +2 power this turn.</button></div><p>Whatever you take off goes to your discard pile, so you can draw it again.</p>`,
         'ask',
       );
     }
@@ -1703,21 +3415,20 @@
         `<h2>${q.title}</h2><p>Marks stay until it's captured, but the final boss shakes them off after one hit. Only yours help you.</p><div class="opts">${l
           .map((c, i) => {
             const n = g.need(q.p, c);
-            return `<button data-ans="${i}" style="display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center"><span class="b${D[c.id].t}" style="color:var(--cream);border-radius:8px;padding:8px">${ic(D[c.id].i)}</span><span><b>${D[c.id].n}</b>You have ${n.total} of ${n.hp}. Worth ${worth(c)}${c.mk && c.mk[0] ? `. Marked +${c.mk[0]}` : ''}.</span></button>`;
+            return `<button data-ans="${i}" style="display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center"><span class="b52 b${D[c.id].t}" style="color:var(--cream);border-radius:8px;padding:8px">${pic(c.id)}</span><span><b>${D[c.id].n}</b>You have ${n.total} of ${n.hp}. Worth ${worth(c)}${c.mk && c.mk[0] ? `. Marked +${c.mk[0]}` : ''}.</span></button>`;
           })
           .join('')}</div>`,
         'ask',
       );
+    if (q.want == 'spoils') return places(q, l);
     if (l[0].t)
       return open(
         `<h2>${q.title}</h2>${q.want == 'bet' ? '<p>A plain card is always a miss, and goes to your discard pile. Anything else stays on top, so you know what is coming.</p>' : ''}<div class="opts">${l.map((o, i) => `<button data-ans="${i}"><b>${o.t}</b>${tx(o.x)}</button>`).join('')}</div>`,
         'ask',
       );
     open(
-      `<h2>${q.title}</h2>${q.title.startsWith('Send') ? '<p>Your old gear is in your discard pile. Your points and places are still yours.' + (q.p.nob ? '' : ' You draw 2 extra cards this turn.') + '</p>' : ''}<div class="${l[0].hero ? 'pick' : 'choose'}">${l.map((c, i) => (c.hero ? hp(c.id, `data-ans="${i}"`) : card(c, { own: 1 }).replace('data-u', `data-ans="${i}" data-u`))).join('')}</div>${
-        l[0].hero
-          ? ''
-          : `<div style="margin-top:8px">${
+      `<h2>${q.title}</h2><div class="choose">${l.map((c, i) => card(c, { own: 1 }).replace('data-u', `data-ans="${i}" data-u`)).join('')}</div>${
+        `<div style="margin-top:8px">${
               l.length < 9
                 ? l
                     .filter((c, i) => l.findIndex((o) => o.id == c.id) == i)
@@ -1729,8 +3440,64 @@
       'ask',
     );
   }
-  const hp = (id, a) =>
-    `<button class="hpick" ${a}><div class="a b${H[id].t}">${ic(H[id].i)}</div><div><b>${H[id].n}</b>${TN[H[id].t]} · ${H[id].a} atk · ${H[id].d} def · ${H[id].l} life<br>${tx(H[id].x)}</div></button>`;
+  // a foe is yours: what each choice gives is shown before you tap, as a picture with its number. Nothing here is typed in by
+  // hand: cards and life are counted the way the rules will count them, and a choice that gives nothing is left out
+  function gains(p) {
+    const n = Math.max(0, Math.min(2, RULE.maxDraw - p.T.drew, p.deck.length + p.discard.length)),
+      // with Monkey's Paw about, every card you draw costs a life
+      paid = n && g.out('mpaw') && p.T.cards ? Math.max(1, p.life - n) : p.life,
+      life = (g.out('stepmom') ? paid : Math.min(g.hero(p).l, paid + 1)) - p.life;
+    return { n, life, pow: 2 };
+  }
+  function places(q, l) {
+    const d = D[q.foe.id],
+      p = q.p,
+      h = $('hrow').getBoundingClientRect(),
+      side = innerWidth > innerHeight,
+      w = gains(p),
+      now = p.hero.id == 'fungusc',
+      does = `${d.p ? `+${d.p} power. ` : ''}${tx(d.x)}`,
+      n = `${w.n} card${w.n == 1 ? '' : 's'}`,
+      loot = [w.n && n, w.life > 0 && `${w.life} life`].filter(Boolean).join(' and ') + ' now' + (w.life < 0 ? `, costs ${-w.life} life` : ''),
+      face = [
+        `<span class="gpc"><i class="gpl"></i><i class="gpl"></i></span><span class="gtt"><b>Recruit</b><em>${now ? 'yours, in your hand now' : 'yours, comes back later'}</em><small>${does}</small></span>`,
+        `<span class="gpc">${`<i class="gbk"></i>`.repeat(w.n)}${w.life ? `<i class="ght">${ic('hearts')}<b>${w.life > 0 ? '+' : ''}${w.life}</b></i>` : ''}</span><span class="gtt"><b>Loot</b><em>${loot}</em></span>`,
+        `<span class="gpc"><i class="gpw">+${w.pow}</i></span><span class="gtt"><b>Ransom</b><em>${w.pow} power this turn</em></span>`,
+      ],
+      say = [`Recruit. ${d.n} is yours and ${now ? 'goes to your hand now' : 'comes back later'}. ${does.replace(/<[^>]*>/g, '')}`, `Loot. ${loot}`, `Ransom. ${w.pow} power this turn`],
+      show = [0, 1, 2].filter((i) => i != 1 || w.n || w.life);
+    open(
+      `<div class="got" style="left:${h.left}px;width:${h.width}px;${side ? `top:${h.bottom + 8}px` : `bottom:${innerHeight - h.top + 8}px`}"><h2>${d.n} beaten. Choose one</h2>${show.map((i) => `<button data-ans="${i}" class="spot s${i}${i && show.length < 3 ? ' lone' : ''}" aria-label="${say[i]}">${face[i]}</button>`).join('')}</div>`,
+      'ask',
+    );
+    $('sheet').querySelector('.s0 .gpc').append(plate(q.foe.id, 52));
+    $('veil').classList.add('spoil');
+    // the tap that hurried the fight along is not an answer
+    born = performance.now();
+  }
+  let born = 0,
+    spoil = null;
+  // what you tapped, and how the table looked before it: the show starts from there
+  function sent(i) {
+    if (quiet || !g.ask[0] || !g.ask[0].foe) return;
+    const p = me(),
+      r = (q) => [...$('sheet').querySelectorAll(`.s${i} ${q}`)].map((e) => e.getBoundingClientRect());
+    spoil = {
+      i: +i,
+      id: g.ask[0].foe.id,
+      foe: r('.plate')[0] || $('sheet').querySelector('.s0 .plate').getBoundingClientRect(),
+      cards: r('.gbk'),
+      heart: r('.ght')[0],
+      pow: r('.gpw')[0],
+      had: new Set(p.hand.map((c) => c.u)),
+      life: p.life,
+      now: p.hero.id == 'fungusc',
+      deck: $('pdeck').innerHTML,
+      dis: $('pdis').innerHTML,
+    };
+  }
+  const hp = (id, a, go) =>
+    `<button class="hpick" ${a}><div class="a b${H[id].t}">${pic(id)}</div><div><b>${H[id].n}</b>${TN[H[id].t]} · ${H[id].a}&nbsp;atk · ${H[id].d}&nbsp;def · ${H[id].l}&nbsp;life<br>${tx(H[id].x)}</div>${go ? `<span class="go2">${go}</span>` : ''}</button>`;
   function journal() {
     const p = g && me(),
       L = p
@@ -1765,7 +3532,7 @@
   }
   function rules() {
     open(
-      `<h2>How to play</h2><p style="font-size:18px"><b>1.</b> Play your cards. They make power.<br><b>2.</b> Spend power to buy better cards.<br><b>3.</b> Attack an enemy when your attack plus power is at least its health. That number is in the red circle.<br><b>4.</b> End your turn. Your rivals go, then the enemies strike.</p><p><b>Most points wins, but only if somebody beats the final boss.</b> If nobody does, everybody loses.</p><p>That's enough to start. Tap a topic when you want more.</p><details class="fold"><summary>Buying</summary><p>Cards you buy go to your discard pile. When your deck runs out, that pile gets shuffled and becomes your deck, so everything you buy comes back around. A new card replaces the one you bought. If it's an enemy, it strikes everyone.</p><p>Once a turn, tap a deck's name to flip an extra card. If that's an enemy it hits only you, but it's worth 1 more point.</p></details><details class="fold"><summary>What stays out</summary><p>Two weapons, two pieces of armor and two places. They work every turn. The six little boxes next to your hero show what you have.</p><p>If your weapon or armor slots are full, you pick which piece comes off, or trade the new one in for 2 power. A third place pushes out your oldest. Anything that comes off goes to your discard pile.</p><p>Everything else is used once, then goes to your discard pile.</p></details><details class="fold"><summary>Attacking</summary><p>You get one swing a turn. Level 2 heroes get two, and some cards give more. Enemies you beat are worth points, and you can recruit them into your deck or scrap them for 2 cards or 2 power.</p><p>Wild beats Lore, Lore beats Forge, Forge beats Wild. Each card, weapon or hero of yours that beats the target adds 1, up to ${RULE.wheelMax}.</p></details><details class="fold"><summary>Building an engine</summary><p>Lots of cards react to things you do. One might say “whenever you play a Beast: draw a card.” Another says “whenever you draw a card: +1 power.” Put both to work and every Beast draws you a card and pays you a power.</p><p>There's no list of these to learn. Read what a card does, look for cards that react to it, and stack them up. Weapons, armor, places and heroes react every turn. Other cards react for the rest of the turn you play them, so play those first. Play all does that for you.</p><p>Tap a card and everything that works with it lights up. One card can go off up to ${RULE.earMax} times a turn. The cards you start your turn with don't count as drawing. Healing counts even at full life.</p></details><details class="fold"><summary>Sets</summary><p>Play 3 cards with the same tag in one turn and you get a bonus. Play 5 and you get a bigger one on top. The row under your hero counts them as you play. Tap that row to see what each tag gives, and everything that's working for you right now.</p></details><details class="fold"><summary>Enemies</summary><p>A villain strikes everyone when it turns up, except in round one. Leave it for two rounds and it gets angry and strikes every round. The orange words say what trouble it causes while it's out.</p><p>Some do more harm every round. A Loan Shark takes 1 point from everyone, then 2, then 3, and never stops. Get those first.</p><p>Villains gain a bounty of 1 point a round, up to ${RULE.bountyMax}. New ones arrive tougher as the game goes on.</p></details><details class="fold"><summary>Bosses</summary><p>One boss is always out. It bends the rules while it's there and strikes every other round. Beat it to win the card shown beside it. It rests a round, then comes back tougher with a new card, until its stack of 2 to 5 is gone. If nobody beats it for ${RULE.bored} rounds, it leaves.</p><p>So nobody can grab them all, every boss card you own makes bosses ${RULE.knowsYou} harder for you, and whoever beats a boss goes last next round.</p></details><details class="fold"><summary>Getting hit and falling</summary><p>Defense soaks up each hit. The line by your hero says what's coming. A shield blocks one whole hit, and you can hold ${RULE.shieldMax}.</p><p>If your hero falls you lose ${RULE.deathCost} points, your gear goes to your discard pile, and you send in a new hero with 2 extra cards. Nobody ever sits out.</p></details><details class="fold"><summary>Last Stand</summary><p>Add your hero and weapon attack a second time and swing once more. Your hero falls when the turn ends, but you lose no points. A hero has to live through two turns first, except against the final boss. Tap your hero to find it.</p></details><details class="fold"><summary>Leveling up</summary><p>Beating enemies gives your hero XP. Level 2 adds 1 attack, 1 defense and a second swing. Level 3 adds more and lets you choose a power. A new hero starts at level 1.</p></details><details class="fold"><summary>Your tale</summary><p>Your hero brings a story with three chapters, worth 2, 3 and 6 points. The cream button at the top shows the one you're on. The first draws you 2 cards, and the other two help you for the rest of the game. Cards with a gold bookmark fit it. You can ignore it and just play.</p></details><details class="fold"><summary>Events</summary><p>From round 3, something odd happens every round. It's in the yellow button. Tap it to read it.</p></details><details class="fold"><summary>The end</summary><p>The final boss arrives in round ${RULE.finalRound}. Every hit on it counts and scores 1 point per ${RULE.hitPer} damage, up to ${RULE.maxHit} a hit. The last hit scores ${RULE.blow} more. You have ${RULE.doom} rounds. A tie goes to whoever hurt it most.</p></details><details class="fold"><summary>Keeping it close</summary><p>From round ${RULE.catchFrom}, you start with 1 extra power for every ${RULE.behind} points you're behind, up to ${RULE.behindMax}. Enemies hit whoever is alone in first a little harder. Nobody can steal more than ${RULE.maxSteal} points in a turn, or draw more than ${RULE.maxDraw} extra cards.</p></details><details class="fold"><summary>Words on cards</summary><p><b>Mark:</b> adds 1 every time you attack that enemy.<br><b>Bet:</b> call Wild, Forge or Lore, then check your top card.<br><b>Chain:</b> works if the card you played just before shares a tag.<br><b>Save:</b> keep a card on top of your next hand.<br><b>Banish:</b> the card leaves the game.<br><b>Story:</b> tap a card, then Story, for the true story behind it.</p></details><div class="acts"><button class="btn go" data-do="close">Got it</button></div>`,
+      `<h2>How to play</h2><p style="font-size:18px"><b>1.</b> Play your cards. They make power.<br><b>2.</b> Spend power to buy better cards.<br><b>3.</b> Attack an enemy when your attack plus power is at least its health. That number is in the red circle.<br><b>4.</b> End your turn. Your rivals go, then the enemies strike.</p><p><b>Most points wins, but only if somebody beats the final boss.</b> If nobody does, everybody loses.</p><p>That's enough to start. Tap a topic when you want more.</p><details class="fold"><summary>Reading and playing a card</summary><p>Tap a card in your hand to open it. Opening a card never plays it, so you can read them all first and pick the best order. Swipe the open card sideways, or tap another one, to move on.</p><p>Press Play it, or drag the card up, to play it. Tap anywhere else to put it back.</p></details><details class="fold"><summary>Buying</summary><p>Cards you buy go to your discard pile. When your deck runs out, that pile gets shuffled and becomes your deck, so everything you buy comes back around. A new card replaces the one you bought. If it's an enemy, it strikes everyone.</p><p>Once a turn, tap a deck's name to flip an extra card. If that's an enemy it hits only you, but it's worth 1 more point.</p></details><details class="fold"><summary>What stays out</summary><p>Two weapons, two pieces of armor and two places. They work every turn. The six little boxes next to your hero show what you have.</p><p>If your weapon or armor slots are full, you pick which piece comes off, or trade the new one in for 2 power. A third place pushes out your oldest. Anything that comes off goes to your discard pile.</p><p>Everything else is used once, then goes to your discard pile.</p></details><details class="fold"><summary>Attacking</summary><p>You get one swing a turn. Level 2 heroes get two, and some cards give more. Enemies you beat are worth points, and you can recruit them into your deck or scrap them for 2 cards or 2 power.</p><p>Wild beats Lore, Lore beats Forge, Forge beats Wild. Each card, weapon or hero of yours that beats the target adds 1, up to ${RULE.wheelMax}.</p></details><details class="fold"><summary>Building an engine</summary><p>Lots of cards react to things you do. One might say “whenever you play a Beast: draw a card.” Another says “whenever you draw a card: +1 power.” Put both to work and every Beast draws you a card and pays you a power.</p><p>There's no list of these to learn. Read what a card does, look for cards that react to it, and stack them up. Weapons, armor, places and heroes react every turn. Other cards react for the rest of the turn you play them, so play those first. Play all does that for you.</p><p>Open a card and threads run from it to everything it works with. The label on each thread says what you get. One card can go off up to ${RULE.earMax} times a turn. The cards you start your turn with don't count as drawing. Healing counts even at full life.</p></details><details class="fold"><summary>Sets</summary><p>Play 3 cards with the same tag in one turn and you get a bonus. Play 5 and you get a bigger one on top. The row under your hero counts them as you play. Tap that row to see what each tag gives, and everything that's working for you right now.</p></details><details class="fold"><summary>Enemies</summary><p>A villain strikes everyone when it turns up, except in round one. Leave it for two rounds and it gets angry and strikes every round. The orange words say what trouble it causes while it's out.</p><p>Some do more harm every round. One kind takes 1 point from everyone, then 2, then 3, and never stops. Get those first.</p><p>Villains gain a bounty of 1 point a round, up to ${RULE.bountyMax}. New ones arrive tougher as the game goes on.</p></details><details class="fold"><summary>Bosses</summary><p>One boss is always out. It bends the rules while it's there and strikes every other round. Beat it to win the card shown beside it. It rests a round, then comes back tougher with a new card, until its stack of 2 to 5 is gone. If nobody beats it for ${RULE.bored} rounds, it leaves.</p><p>So nobody can grab them all, every boss card you own makes bosses ${RULE.knowsYou} harder for you, and whoever beats a boss goes last next round.</p></details><details class="fold"><summary>Getting hit and falling</summary><p>Defense soaks up each hit. The line by your hero says what's coming. A shield blocks one whole hit, and you can hold ${RULE.shieldMax}.</p><p>If your hero falls you lose ${RULE.deathCost} points, your gear goes to your discard pile, and you send in a new hero with 2 extra cards. Nobody ever sits out.</p></details><details class="fold"><summary>Last Stand</summary><p>Add your hero and weapon attack a second time and swing once more. Your hero falls when the turn ends, but you lose no points. A hero has to live through two turns first, except against the final boss. Tap your hero to find it.</p></details><details class="fold"><summary>Leveling up</summary><p>Beating enemies gives your hero XP. Level 2 adds 1 attack, 1 defense and a second swing. Level 3 adds more and lets you choose a power. A new hero starts at level 1.</p></details><details class="fold"><summary>Your tale</summary><p>Your hero brings a story with three chapters, worth 2, 3 and 6 points. The cream button at the top shows the one you're on. The first draws you 2 cards, and the other two help you for the rest of the game. Cards with a gold bookmark fit it. You can ignore it and just play.</p></details><details class="fold"><summary>Events</summary><p>From round 3, something odd happens every round. It's in the yellow button. Tap it to read it.</p></details><details class="fold"><summary>The end</summary><p>The final boss arrives in round ${RULE.finalRound}. Every hit on it counts and scores 1 point per ${RULE.hitPer} damage, up to ${RULE.maxHit} a hit. The last hit scores ${RULE.blow} more. You have ${RULE.doom} rounds. A tie goes to whoever hurt it most.</p></details><details class="fold"><summary>Keeping it close</summary><p>From round ${RULE.catchFrom}, you start with 1 extra power for every ${RULE.behind} points you're behind, up to ${RULE.behindMax}. Enemies hit whoever is alone in first a little harder. Nobody can steal more than ${RULE.maxSteal} points in a turn, or draw more than ${RULE.maxDraw} extra cards.</p></details><details class="fold"><summary>Words on cards</summary><p><b>Mark:</b> adds 1 every time you attack that enemy.<br><b>Bet:</b> call Wild, Forge or Lore, then check your top card.<br><b>Chain:</b> works if the card you played just before shares a tag.<br><b>Save:</b> keep a card on top of your next hand.<br><b>Banish:</b> the card leaves the game.<br><b>Story:</b> tap a card, then Story, for the true story behind it.</p></details><div class="acts"><button class="btn go" data-do="close">Got it</button></div>`,
     );
   }
   function overTip(o) {
@@ -1800,29 +3567,192 @@
       nx = ['', 'first', 'second', 'third', 'last'],
       tie = o[0].points == o[1].points,
       w = g.over.win && o[0].i == 0;
+    const won = !!g.over.win,
+      F = D[g.finId],
+      left = g.final && g.hp ? Math.max(0, g.hp(g.final)) : 0,
+      kept = !!$('sheet').querySelector('#whole[open]'),
+      three = [
+        won ? [['', '1st', '2nd', '3rd', '4th'][L.pl], `of ${o.length}`] : [left, 'life it had left'],
+        [mep.points, mep.points == 1 ? 'point' : 'points'],
+        [mep.best || 0, 'power, best turn'],
+      ];
     open(
-      `<h2>${!g.over.win ? 'It all came unraveled. Everybody loses.' : w ? 'You win!' : o[0].n + ' wins'}</h2>${g.over.win ? `<p>Only one fate holds, and it's ${w ? 'yours' : o[0].n + "'s"}.</p>` : ''}${tie && g.over.win ? `<p>It was a tie on points, so it goes to whoever did the most damage to ${D[g.finId].n}.</p>` : ''}${o.map((p) => `<div class="x"><b>${p.n}: ${p.points}</b>${p.dealt ? ` (${p.dealt} damage to ${D[g.finId].n})` : ''}<br>${p.captured.length} captured, ${p.fallen} hero${p.fallen == 1 ? '' : 'es'} lost<br>Points: ${p.capP || 0} from captures, ${p.finP || 0} from the final boss, ${p.taleP || 0} from the tale, ${((n) => (n < 0 ? `${-n} lost to thieves, falls and enemies` : `${n} from cards and thefts`))(p.points - (p.capP || 0) - (p.finP || 0) - (p.taleP || 0))}</div>`).join('')}${overTip(o)}<h3>The fate you wove</h3><p class="saga"><b>${TALES[mep.tale].n}.</b> ${mep.saga.join(' ')} ${!g.over.win ? `Nobody stopped ${low(D[g.finId].n)}. Every thread came loose, and none of this ever hap` : w ? `${D[g.finId].n} was beaten, and yours is the fate that held.` : `${D[g.finId].n} was beaten, but ${o[0].n}'s is the fate that held.`}</p><h3>Your game</h3><p>You finished ${nx[L.pl]}. Your biggest turn made ${mep.best || 0} power${mep.bestR ? ` in round ${mep.bestR}` : ''}${L.nt ? ', your best ever' : ''}.${L.nb ? ' That score is a new personal best.' : ''} You set off ${mep.combos || 0} combo${mep.combos == 1 ? '' : 's'}${big ? `, and the biggest card you owned was ${D[big.id].n}` : ''}.</p><p>${L.k.w} win${L.k.w == 1 ? '' : 's'} in ${L.k.g} game${L.k.g == 1 ? '' : 's'}${
+      `<h2>${!won ? 'Everybody loses' : w ? 'You win' : o[0].n + ' wins'}</h2><p>${won ? `${F.n} is beaten in round ${g.round}` : `It all came unraveled. ${F.n} was still standing`}</p><div class="three">${three.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div><p class="used">Heroes used: ${me().fallen + (me().dead ? 0 : 1)}. Returned: 0.</p><button class="btn go" data-do="again">Play again</button><details class="fold" id="whole"${kept ? ' open' : ''}><summary>The whole game</summary>${!won ? '<p>Nobody beat the final boss in time.</p>' : `<p>Only one fate holds, and it's ${w ? 'yours' : o[0].n + "'s"}.</p>`}${tie && won ? `<p>It was a tie on points, so it goes to whoever did the most damage to ${F.n}.</p>` : ''}${o.map((p) => `<div class="x"><b>${p.n}: ${p.points}</b>${p.dealt ? ` (${p.dealt} damage to ${F.n})` : ''}<br>${p.captured.length} captured, ${p.fallen} hero${p.fallen == 1 ? '' : 'es'} lost<br>Points: ${p.capP || 0} from captures, ${p.finP || 0} from the final boss, ${p.taleP || 0} from the tale, ${((n) => (n < 0 ? `${-n} lost to thieves, falls and enemies` : `${n} from cards and thefts`))(p.points - (p.capP || 0) - (p.finP || 0) - (p.taleP || 0))}</div>`).join('')}${overTip(o)}<h3>The fate you wove</h3><p class="saga"><b>${TALES[mep.tale].n}.</b> ${mep.saga.join(' ')} ${!won ? `Nobody stopped ${low(F.n)}. Every thread came loose, and none of this ever hap` : w ? `${F.n} was beaten, and yours is the fate that held.` : `${F.n} was beaten, but ${o[0].n}'s is the fate that held.`}</p><h3>Your game</h3><p>You finished ${nx[L.pl]}. Your biggest turn made ${mep.best || 0} power${mep.bestR ? ` in round ${mep.bestR}` : ''}${L.nt ? ', your best ever' : ''}.${L.nb ? ' That score is a new personal best.' : ''} You set off ${mep.combos || 0} combo${mep.combos == 1 ? '' : 's'}${big ? `, and the biggest card you owned was ${D[big.id].n}` : ''}.</p><p>${L.k.w} win${L.k.w == 1 ? '' : 's'} in ${L.k.g} game${L.k.g == 1 ? '' : 's'}${
         Object.keys(L.k.l).length
           ? ` (${Object.entries(L.k.l)
               .map(([a, b]) => `${b} on ${a}`)
               .join(', ')})`
           : ''
-      }.</p><div class="acts"><button class="btn go" data-do="again">Play again</button></div>`,
+      }.</p></details>`,
       'over',
     );
+    // behind it hangs what the game came to: the cloth that was finished, or bare threads and beads
+    const pic = ended && ended.G == g && ended.pic;
+    if (pic) {
+      pic.id = 'last';
+      $('veil').prepend(pic);
+      $('veil').classList.add('end');
+    }
   }
+  // ---- the first game teaches by playing. It reads the table and not a script, so whatever you do, the next line catches up
+  let coach = false,
+    did = {};
+  const firstEver = () => {
+    const s = ls.get('game');
+    return !ls.get('taught') && !ls.get('rec') && (!s || !!s.k);
+  };
+  const sayE = document.createElement('div'),
+    cueE = document.createElement('div');
+  sayE.id = 'coach';
+  cueE.id = 'cue';
+  sayE.hidden = cueE.hidden = true;
+  document.body.append(cueE, sayE);
+  function taught() {
+    coach = false;
+    ls.set('taught', 1);
+    cue();
+  }
+  function guide() {
+    if (coach && mine() && modal == 'ask' && g.round == 1 && g.ask[0] && (g.ask[0].list()[0] || {}).t == 'Recruit') return ['#sheet [data-ans="0"]', 'Recruit it. It comes back in your hand, to fight for you'];
+    if (!coach || !mine() || watch || stage || diceOn || modal || flow || running || g.ask.length || me().dead) return null;
+    const p = me(),
+      l = p.hand,
+      u = (c) => `[data-u="${c.u}"]`,
+      go = '#peek .btn.go',
+      real = l.filter((c) => !BASIC.includes(c.id));
+    if (g.round == 1) {
+      const open = reading() && pickd.c;
+      if (!p.T.cards && l.length) return open ? ['#put', 'Read it, then play it here. Dragging it up plays it too'] : [u(real[0] || l[0]), 'Tap this card to read it'];
+      const next = real.find((c) => wakes(p, c).length);
+      if (next) {
+        const w = wakes(p, next);
+        if (open == next) return ['#put', w.length > 1 ? `Play it. ${w.length} cards will answer` : `Play it. ${nm(w[0].id)} will answer`];
+        return [u(next), w.length > 1 ? `Now this one. ${w.length} cards wait for it` : `Now this one. ${nm(w[0].id)} waits for it`];
+      }
+      if (l.length) return [$('all').hidden ? u(l[0]) : '#all', 'Play the rest'];
+      const buys = onTable()
+          .filter((c) => !D[c.id].h && !lacks(p, c))
+          .sort((a, b) => (b.id == 'kazoo') - (a.id == 'kazoo') || g.price(p, b) - g.price(p, a)),
+        foes = onTable()
+          .filter((c) => D[c.id].h && !D[c.id].fin && g.canFight(p, c))
+          .sort((a, b) => g.hp(a) - g.hp(b));
+      if (!did.b && buys[0]) return pickd && pickd.c == buys[0] ? [go, 'Buy it. It joins your deck'] : [u(buys[0]), `You have ${p.T.pow} power. Buy this one`];
+      if (!did.f && foes[0]) return pickd && pickd.c == foes[0] ? [go, 'Hit it, and it is yours'] : [u(foes[0]), 'You can beat this one'];
+      return ['#end', 'End your turn'];
+    }
+    if (g.round == 2) {
+      const gear = l.find((c) => isGear(c.id));
+      if (gear && !did.g) return reading() && pickd.c == gear ? ['#put', 'Put it on'] : [u(gear), 'Weapons and armor stay out. Tap it, then put it on'];
+      if (!did.w) return ['#w0', 'Most points wins, but only if somebody beats the final boss', 1];
+    }
+    if (g.round > 1) taught();
+    return null;
+  }
+  function cue() {
+    const q = coach && guide(),
+      e = q && document.querySelector(q[0]),
+      r = e && e.getBoundingClientRect();
+    // they went their own way and opened something else: say nothing over it, and pick up the thread after
+    const other = r && e.id != 'put' && ['peek', 'veil'].some((i) => !$(i).hidden && !$(i).contains(e));
+    document.body.classList.toggle('led', !!(r && r.width && !other));
+    if (!r || !r.width || other) {
+      sayE.hidden = cueE.hidden = true;
+      return;
+    }
+    // the panel with the three choices is still coming up: speak when it stands, and over it
+    const got = e.closest('.got'),
+      comes = got && got.getAnimations()[0];
+    if (comes && comes.playState == 'running') {
+      sayE.hidden = cueE.hidden = true;
+      comes.finished.then(cue, () => {});
+      return;
+    }
+    sayE.style.zIndex = cueE.style.zIndex = got ? 43 : '';
+    if (sayE.dataset.t != q[1]) {
+      sayE.dataset.t = q[1];
+      sayE.innerHTML = `<span>${q[1]}</span><button data-do="taught">Skip</button>`;
+    }
+    const was = sayE.hidden ? '' : sayE.dataset.q;
+    sayE.hidden = cueE.hidden = false;
+    sayE.dataset.q = q[0];
+    Object.assign(cueE.style, { left: r.left - 5 + 'px', top: r.top - 5 + 'px', width: r.width + 10 + 'px', height: r.height + 10 + 'px' });
+    // beside the whole open card or sheet, never over its own words; with no room for that, just under the button
+    const h = sayE.offsetHeight,
+      box = (got || ['sheet', 'peek'].map($).find((i) => i.contains(e)) || e).getBoundingClientRect(),
+      under = [box, r].find((b) => b.bottom + 26 + h < innerHeight),
+      up = box.top - h - 18 > 60 || !under,
+      y = !up ? under.bottom + 18 : (box.top - h - 18 > 60 ? box : r).top - h - 18,
+      x = Math.max(8, Math.min(innerWidth - sayE.offsetWidth - 8, r.left + r.width / 2 - sayE.offsetWidth / 2));
+    sayE.className = up ? 'above' : 'below';
+    sayE.style.left = x + 'px';
+    sayE.style.top = y + 'px';
+    sayE.style.setProperty('--x', Math.max(18, Math.min(sayE.offsetWidth - 18, r.left + r.width / 2 - x)) + 'px');
+    if (was != q[0]) go1(sayE, [{ transform: `translateY(${up ? 10 : -10}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
+  }
+  addEventListener('resize', () => cue());
+  // the end of it all: the fate that holds is strung bead by bead, or everything comes off the threads
+  let ended = null;
+  async function ending() {
+    const G = g;
+    if (ended && ended.G == G) return ended.done && overSheet();
+    const E = (ended = { G }),
+      o = g.rank(),
+      won = !!g.over.win,
+      mineWon = won && o[0].i == 0;
+    stage = true;
+    const now = quiet || hush,
+      cloth = won ? { neu: src(o[0].hero.id) } : { old: src(me().hero.id) };
+    E.wide = innerWidth;
+    E.show = (now) => FX.fall({ ...cloth, keep: 1, now });
+    hurry = false;
+    if (!now) SND.tune(mineWon ? 'win' : 'lose');
+    E.pic = await E.show(now);
+    if (g !== G) return;
+    FX.clear();
+    stage = false;
+    E.done = 1;
+    overSheet();
+  }
+  // turned round: the last picture is made again for the new shape
+  addEventListener('resize', async () => {
+    const E = ended;
+    if (modal == 'ask' && $('veil').classList.contains('spoil')) return putAsk();
+    if (modal != 'over' || !E || E.G != g || !E.done || E.wide == innerWidth) return;
+    E.wide = innerWidth;
+    E.pic = await E.show(1);
+    if (modal == 'over' && E.G == g) overSheet();
+  });
   function begin(r) {
+    if (!r.k && !whole) {
+      $('begin').textContent = 'Threading the loom';
+      next = r;
+      return rest.then(() => next == r && begin(r));
+    }
     logged = null;
+    ended = start = null;
+    coach = firstEver();
+    did = {};
     watch = false;
     hush = false;
     met = new Set();
     metK = new Set();
-    diceOn = false;
-    rec = { v: V, s: r.s, h: r.h, l: r.l || 1, a: [] };
+    fought = new Set();
+    diceOn = stage = hurry = running = false;
+    flow = linked = 0;
+    auto = show = null;
+    sizes = {};
+    seat = {};
+    bare = said = null;
+    doomWas = null;
+    pace = 1;
+    FX.clear();
+    rec = { v: SAME.includes(r.v) ? r.v : V, s: r.s, h: r.h, l: r.l || 1, a: [] };
     rec.f = r.f || 'time';
     rec.t = r.t;
+    if (r.k) rec.k = 1;
     tlast = '';
-    g = Game(r.s, NAMES.slice(0, r.h.length), r.h, r.l || 1, rec.f, rec.t);
+    g = Game(r.s, NAMES.slice(0, r.h.length), r.h, r.l || 1, rec.f, rec.t, +rec.v.slice(1));
+    if (r.k) firstHand();
     seen = 0;
     $('start').hidden = true;
     $('game').hidden = $('dock').hidden = false;
@@ -1843,34 +3773,48 @@
     } else {
       save();
       draw();
-      toast([{ s: `${H[me().hero.id].n} is yours. Play your cards and see what happens.` }]);
+      start = r.h[0];
       if (g.turn != 0)
         rivals().then(() => {
-          if (sumOnly) recap();
+          if (!sumOnly) return;
+          recap();
+          greet();
         });
-      else meet();
+      else meet().then(greet);
     }
     scrollTo(0, 0);
+    beadsIn(r.h[0]).then(() => g && setTimeout(() => g && FX.warm(src(me().hero.id)), 600));
   }
   $('exit').onclick = () => window.SWS_EXIT();
   function home() {
     auto = null;
     watch = false;
     hush = true;
+    pulling = false;
     unpick();
+    FX.web(null);
     g = null;
+    FX.skip();
+    FX.clear();
+    document.querySelectorAll('#chain, .link, .gain, .fly2, .pop').forEach((e) => e.remove());
     modal = null;
     $('veil').hidden = true;
     $('game').hidden = $('dock').hidden = $('heroP').hidden = true;
     document.body.classList.remove('play');
     $('start').hidden = false;
     const k = Object.keys(H).sort(() => Math.random() - 0.5);
-    sel.opts = k.slice(0, 3);
+    // Joan is the one who steps in first. The other two are whoever time throws up
+    sel.opts = ['joan', ...k.filter((i) => i != 'joan').slice(0, 2)];
+    if (ls.get('rec')) sel.opts = k.slice(0, 3);
     sel.h = sel.opts[0];
+    sayE.hidden = cueE.hidden = true;
+    coach = false;
     pickDraw();
+    hang();
     const s = ls.get('game');
-    $('resume').hidden = !(s && s.v == V && s.a);
+    $('resume').hidden = !(s && SAME.includes(s.v) && s.a);
     $('begin').textContent = $('resume').hidden ? 'Start weaving' : 'Weave a new fate';
+    $('begin').className = $('resume').hidden ? 'btn go' : 'btn line';
   }
   // your record across games, kept on this device
   const LN = { 0.6: 'Easy', 1: 'Normal', 1.5: 'Hard' };
@@ -1948,19 +3892,59 @@
       .map(([v, n]) => `<button data-l="${v}" style="padding:0 10px" aria-pressed="${sel.l == v}">${n}</button>`)
       .join('');
   }
-  $('cast').innerHTML = [
-    ['kraken-tentacle', 150, 'right:-20px;bottom:-26px', '#2f7d43'],
-    ['sasquatch', 150, 'left:-14px;bottom:-22px', '#5a1522'],
-    ['top-hat', 86, 'left:38%;bottom:58px', '#23130f'],
-    ['tesla-coil', 120, 'left:33%;bottom:-34px', '#c4661a'],
-    ['dragon-head', 120, 'right:21%;bottom:-10px', '#3558ad'],
-  ]
-    .map(([k, s, p, c]) => ic(k).replace('<svg', `<svg style="width:${s}px;height:${s}px;${p};color:${c}"`))
-    .join('');
+  // your hero hangs on the loom behind the title, in beads
+  function hang() {
+    const id = sel.h;
+    $('whoH').textContent = H[id].n;
+    Promise.all([artIn(id), IC[H[id].i] || id == 'joan' || ART[id] ? beadsIn(id) : rest]).then(([a]) => {
+      if (g || sel.h != id) return;
+      const c = a || FX.cloth(src(id), 'fall', src(id).name).base,
+        e = $('hang');
+      e.width = a ? a.naturalWidth : c.width;
+      e.height = a ? a.naturalHeight : c.height;
+      e.style.aspectRatio = `${e.width} / ${e.height}`;
+      e.getContext('2d').drawImage(c, 0, 0);
+      if (!calm && e.animate) e.animate([{ transform: 'translateY(-40px)', opacity: 0.2 }, { transform: 'translateY(6px)', opacity: 1, offset: 0.55 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+    });
+  }
+  // a touch while something is being told ends the telling. It never costs you a turn or a card
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      eat = false;
+      SND.unlock();
+      down(e.target.closest('button'));
+      if (!g || e.target.closest('#dice, #threat, #veil')) return lets();
+      if (stage || (flow && auto)) {
+        cut();
+        eat = true;
+      } else {
+        if (flow || (watch && !e.target.closest('#dock, .hd, .bar2, #hrow'))) cut();
+        press(e);
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!eat) return;
+      eat = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) {
       if (e.target.id == 'veil' && !['ask', 'over'].includes(modal)) close();
+      // a tap beside an open card closes it
+      if (g && pickd && !modal && !e.target.closest('#peek, #veil, #heroP, #dice, #threat')) {
+        unpick();
+        draw();
+      }
+      if (modal == 'ask' && $('veil').classList.contains('spoil')) for (const b of document.querySelectorAll('.spot')) go1(b, [{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'none' }], 220);
       return;
     }
     const s = b.dataset;
@@ -1974,6 +3958,7 @@
     }
     if (s.h) {
       sel.h = s.h;
+      hang();
       return pickDraw();
     }
     if (s.n) {
@@ -1986,6 +3971,10 @@
       return pickDraw();
     }
     if (s.ans != null) {
+      if (b.classList.contains('spot')) {
+        if (performance.now() - born < 220) return;
+        sent(s.ans);
+      }
       modal = null;
       $('veil').hidden = true;
       act(['a', +s.ans]);
@@ -2010,6 +3999,12 @@
     }
     if (s.tog) {
       ls.set(s.tog, !optOn(s.tog));
+      return $('bm').click();
+    }
+    if (s.do == 'taught') return taught();
+    if (s.do == 'mute') {
+      SND.mute(!SND.muted);
+      snd('coin');
       return $('bm').click();
     }
     if (s.do == 'unpick') {
@@ -2083,15 +4078,34 @@
           .filter(Boolean)
           .find((c) => c.u == s.u);
       if (!c) return;
+      const on = mine() && !watch && !p.dead && !g.ask.length;
+      if (s.z == 'h') return read(c);
+      // a second tap on the card you are looking at buys it, or hits it
       if (pickd && pickd.c == c) {
+        if (s.z == 'm' && on && !lacks(p, c)) return act([D[c.id].h ? 'f' : 'b', c.u]);
         unpick();
         return draw();
       }
-      return info(c, s.z);
+      info(c, s.z);
+      const no = s.z == 'm' && on && lacks(p, c);
+      if (no) nope(no, c);
+      return;
     }
-    unpick();
+    if (b.id == 'put') {
+      // never the tail of the tap that opened the card
+      if (!reading() || performance.now() - readAt < 250) return;
+      if (act(['p', pickd.c.u])) ls.set('howp', 1);
+      return;
+    }
+    if (pickd) {
+      unpick();
+      draw();
+    }
     switch (b.id) {
       case 'begin': {
+        // nobody has played on this phone yet, and nothing was changed: the dealt first game
+        if (firstEver() && sel.h == 'joan' && sel.n == 2 && sel.l == 0.6 && sel.f == 'any')
+          return begin({ ...FIRST });
         const o = Object.keys(H)
           .filter((h) => h != sel.h)
           .sort(() => Math.random() - 0.5);
@@ -2152,15 +4166,17 @@
         return lsAsk();
       case 'bm':
         return open(
-          `<h2>Menu</h2><p>This game leans on ${g.threads.map((t) => chip(t)).join(' ')}</p><p>Round ${g.round}. The final boss comes by round ${RULE.finalRound}. Threat is ${Math.round(g.threat())}, and enemies toughen as it climbs.</p><div class="opts"><button id="bj"><b>What's working</b>Cards that react to each other, and your sets.</button><button id="bl"><b>What happened last round</b></button><button data-tog="zoom"><b>Enemy close-ups: ${optOn('zoom') ? 'on' : 'off'}</b>Only the final boss and enemies that get worse every round.</button><button data-tog="dice"><b>Throw the dice yourself: ${optOn('dice') ? 'on' : 'off'}</b></button><button id="br"><b>How to play</b>The rules, in short.</button><button data-do="sum0"><b>Watch rival turns${sumOnly ? '' : ' (on)'}</b>See each card and attack happen.</button><button data-do="sum1"><b>Summary only${sumOnly ? ' (on)' : ''}</b>Jump straight to a short list.</button><button id="bq"><b>Leave this game</b>It stays saved.</button></div><div class="acts"><button class="btn" data-do="close">Back</button></div>`,
+          `<h2>Menu</h2><p>This game leans on ${g.threads.map((t) => chip(t)).join(' ')}</p><p>Round ${g.round}. The final boss comes by round ${RULE.finalRound}. Threat is ${Math.round(g.threat())}, and enemies toughen as it climbs.</p><div class="opts"><button id="bj"><b>What's working</b>Cards that react to each other, and your sets.</button><button id="bl"><b>What happened last round</b></button><button data-do="mute"><b>Sound: ${SND.muted ? 'off' : 'on'}</b></button><button data-tog="zoom"><b>Enemy close-ups: ${optOn('zoom') ? 'on' : 'off'}</b>Only the final boss and enemies that get worse every round.</button><button data-tog="dice"><b>Throw the dice yourself: ${optOn('dice') ? 'on' : 'off'}</b></button><button id="br"><b>How to play</b>The rules, in short.</button><button data-do="sum0"><b>Watch rival turns${sumOnly ? '' : ' (on)'}</b>See each card and attack happen.</button><button data-do="sum1"><b>Summary only${sumOnly ? ' (on)' : ''}</b>Jump straight to a short list.</button><button id="bq"><b>Leave this game</b>It stays saved.</button></div><div class="acts"><button class="btn" data-do="close">Back</button></div>`,
         );
       case 'skip':
         hush = true;
+        cut();
         showing && showing();
         return;
       case 'fast':
         fast = !fast;
         ls.set('fast', fast);
+        FX.rate = fast ? 1.7 : 1;
         return draw();
       case 'bl': {
         const l = lastNews.filter((e) => e.k != 'block' || e.p == 0);
@@ -2180,12 +4196,17 @@
   hot?.snapshot?.(() => ({ game: g && !g.over ? rec : null }));
   const go = (d) => {
     home();
-    if (d && d.game && d.game.v == V) begin(d.game);
+    if (d && d.game && SAME.includes(d.game.v)) begin(d.game);
   };
   hot?.ready ? hot.ready(go) : go(hot?.data);
   window.__t = {
     get g() {
       return g;
+    },
+    draw,
+    reveal,
+    get busy() {
+      return !!(stage || flow || watch);
     },
   };
 }

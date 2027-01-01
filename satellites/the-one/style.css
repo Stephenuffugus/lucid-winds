@@ -24,6 +24,7 @@
 }
 
 :root {
+  -webkit-tap-highlight-color: transparent;
   --table: #5a1522;
   --deep: #3b0c16;
   --cream: #fbf0d9;
@@ -70,6 +71,11 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
+button.dn {
+  translate: 0 2px;
+  scale: 0.96;
+  filter: brightness(0.9);
+}
 button:focus-visible,
 input:focus-visible {
   outline: 3px solid var(--sun);
@@ -110,25 +116,106 @@ svg {
   }
 }
 
-#start {
-  max-width: 760px;
+/* the start: your hero hangs on the loom, one button under it */
+body:not(.play) {
+  background:
+    repeating-linear-gradient(90deg, #0000 0 10px, #8fa3d422 10px 11px, #0004 11px 12px),
+    radial-gradient(120% 70% at 50% 22%, #24356b, #111a38 62%, #0a1024);
+  background-attachment: fixed;
+  padding-bottom: 0;
+}
+#start:not([hidden]) {
+  max-width: 560px;
+  min-height: 100vh;
+  min-height: 100svh;
   margin: auto;
-  padding: 10px 12px 84px;
+  padding: 0 14px max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
 }
-#start .poster svg {
-  transform: scale(0.5);
-  transform-origin: bottom right;
+#loom {
+  position: relative;
+  flex: 1 1 250px;
+  min-height: 215px;
+  max-height: 520px;
 }
-#start p {
+#loom .cloth {
+  position: absolute;
+  inset: 12px 0 24px;
+  display: flex;
+  justify-content: center;
+  transform-origin: 50% 0;
+  animation: sway 6.4s ease-in-out infinite alternate;
+}
+#hang {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 14px #0009);
+}
+@keyframes sway {
+  from {
+    transform: rotate(-0.7deg);
+  }
+  to {
+    transform: rotate(0.7deg);
+  }
+}
+#whoH {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 16px;
+  border-radius: 6px;
+  background: #c3b283;
+  color: #23130f;
+  outline: 2px dashed #8c7c4f;
+  outline-offset: -4px;
+  font-weight: 700;
+  font-size: 17px;
   line-height: 1.3;
 }
-#begin {
-  position: fixed;
-  left: max(12px, calc(50vw - 368px));
-  right: max(12px, calc(50vw - 368px));
-  bottom: max(10px, env(safe-area-inset-bottom));
-  z-index: 3;
-  box-shadow: 0 0 0 8px var(--table);
+#start h1 {
+  text-align: center;
+  font-size: clamp(50px, 17vw, 82px);
+  line-height: 1;
+  margin: 8px 0 4px;
+  text-shadow: 0 4px 0 #0a1024;
+}
+#start p {
+  margin: 0 auto 12px;
+  max-width: 24em;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.3;
+}
+#start .bench > .btn.go,
+#start .bench > .btn.line {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+}
+#start .bench > .btn.go {
+  min-height: 62px;
+  font-size: 23px;
+  background: #f0681c;
+  color: #fff6e2;
+  box-shadow:
+    inset 0 -5px 0 #a8420b,
+    0 6px 14px #0007;
+}
+#start .bench > [hidden] {
+  display: none !important;
+}
+#start .fold {
+  border-top: 2px dashed #8fa3d455;
+}
+#start .fold summary {
+  min-height: 48px;
+  justify-content: center;
 }
 #start .hpick {
   grid-template-columns: 58px 1fr;
@@ -146,32 +233,42 @@ svg {
   gap: 7px;
 }
 #start .row {
-  margin-top: 9px;
+  margin: 9px 0;
 }
-.poster {
-  position: relative;
-  height: 118px;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--sun);
-  color: var(--deep);
+#start .row > .btn {
+  flex: 1;
 }
-.poster .ray {
-  position: absolute;
-  inset: -60%;
-  background: repeating-conic-gradient(from 4deg at 50% 62%, #ffd23f 0 9deg, #f6b52e 9deg 18deg);
+#start p.fine {
+  font-size: 13px;
+  max-width: none;
+  margin: 4px 0 0;
+  opacity: 0.8;
 }
-.poster svg {
-  position: absolute;
-}
-.poster h1 {
-  position: absolute;
-  left: 18px;
-  top: 16px;
-  font-size: clamp(44px, 13vw, 76px);
-}
-#start p {
-  margin: 8px 0;
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #start:not([hidden]) {
+    max-width: 900px;
+    flex-direction: row;
+    gap: 22px;
+    align-items: stretch;
+  }
+  #loom {
+    flex: 0 0 44%;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+  }
+  #start .bench {
+    flex: 1;
+    align-self: center;
+    padding: 10px 0;
+  }
+  #start h1 {
+    font-size: 60px;
+  }
+  #start p {
+    margin-bottom: 9px;
+  }
 }
 #recd {
   display: flex;
@@ -770,10 +867,16 @@ h2.s button {
 #cap {
   flex: 1;
   font-size: 17px;
-  line-height: 1.15;
+  line-height: 1.12;
   min-height: 46px;
   display: grid;
   align-items: center;
+  overflow: hidden;
+}
+#cap.lng {
+  font-size: 15px;
+  line-height: 1.1;
+  white-space: normal;
 }
 #watch .btn {
   flex: none;
@@ -1403,9 +1506,6 @@ body.fin #ev.rd {
 #lanes .lb {
   white-space: nowrap;
 }
-#start .poster svg:nth-of-type(3) {
-  display: none;
-}
 #sheet .acts {
   bottom: -18px;
   margin-bottom: -18px;
@@ -1669,6 +1769,7 @@ body.fin #ev.rd {
 }
 .pb {
   display: flex;
+  flex: none;
   gap: 14px;
   align-items: center;
 }
@@ -1717,33 +1818,83 @@ body.fin #ev.rd {
   line-height: 1.4;
   margin: 10px 0;
 }
+/* what just happened is said in the story bar, and nowhere else */
 #toast {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  top: 8px;
-  z-index: 20;
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
   pointer-events: none;
-  display: grid;
-  gap: 6px;
-  justify-items: center;
 }
 #toast div {
+  height: 100%;
+  display: flex;
+  align-items: center;
   background: var(--sun);
   color: var(--ink);
   font-weight: 700;
-  border-radius: 8px;
-  padding: 9px 14px;
-  max-width: 460px;
-  animation: in 0.25s;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  border-radius: 7px;
+  padding: 0 10px;
+  animation: in 0.16s;
 }
 #toast div.bad {
   background: #d3202f;
   color: #fff;
 }
+#toast div.arr {
+  background: #140b12;
+  color: var(--cream);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
+  height: calc(100% + 6px); /* two lines with air above and below */
+  margin-top: -3px;
+  animation: slide 0.16s; /* solid from the first frame: the goal lies right behind it */
+}
+@keyframes slide {
+  from {
+    transform: translateY(5px);
+  }
+}
+/* a hero is gone: a name, less each time, and two to pull in its place */
+#sheet h2.fell span {
+  display: inline-block;
+  opacity: 0.72;
+}
+.pull .hpick {
+  grid-template-rows: 1fr auto;
+}
+.hpick .go2 {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  background: var(--sun);
+  font-weight: 700;
+  font-size: 17px;
+}
+.wo {
+  font-style: italic;
+}
+.wo b {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+}
+#sheet .used {
+  text-align: center;
+  font-size: 15px;
+  margin: 8px 0;
+}
 @keyframes in {
   from {
-    transform: translateY(-20px);
+    transform: scaleX(0.94);
     opacity: 0;
   }
 }
@@ -1783,6 +1934,7 @@ body.fin #ev.rd {
   font-size: 18px;
 }
 #game .bar2 {
+  position: relative;
   display: flex;
   gap: 6px;
   flex: none;
@@ -2056,6 +2208,7 @@ body.fin #hand .art {
   font-size: 14px;
 }
 #strip .hpn {
+  transform-origin: 0 50%;
   font:
     400 20px/1.05 'Alfa Slab One',
     serif;
@@ -2692,6 +2845,12 @@ body.fin #hand .art {
 #peek p {
   margin: 4px 0;
 }
+#peek .tk {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  opacity: 0.72;
+}
 #peek .acts {
   margin-top: 8px;
   padding-top: 0;
@@ -2784,11 +2943,36 @@ body.fin #hand .art {
   body.play #peek {
     left: auto;
     right: max(8px, env(safe-area-inset-right));
-    width: clamp(300px, 40vw, 380px);
+    width: clamp(340px, 52vw, 460px);
     max-width: none;
     margin: 0 0 10px;
     border-radius: 14px;
     max-height: calc(100vh - 84px);
+  }
+  /* on its side an open page has no room to scroll: wider, smaller words, closer lines */
+  body.play #peek:not(.leaf) {
+    padding: 6px 12px;
+  }
+  body.play #peek:not(.leaf) > p {
+    font-size: 15px !important;
+    line-height: 1.22;
+    margin: 2px 0;
+  }
+  body.play #peek:not(.leaf) > .tk {
+    font-size: 13px !important;
+  }
+  body.play #peek:not(.leaf) > .tags {
+    margin: -5px 0 3px;
+  }
+  body.play #peek:not(.leaf) > .acts {
+    margin-top: 4px;
+    padding-bottom: 0;
+  }
+  body.play #peek:not(.leaf) > .why {
+    margin: 4px 0 0;
+    padding: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.2;
   }
   #threat .tc {
     width: min(620px, 92vw);
@@ -2811,6 +2995,1371 @@ body.fin #hand .art {
 }
 
 /* an open sheet is the thing to read: tokens, numbers and the news still in the air pass under it */
-body:has(#veil:not([hidden])) :is(.fly, .pop, #feed) {
+body:has(#veil:not([hidden])) :is(.fly, .fly2, .link, .gain, .pop, #chain, #feed) {
   z-index: 9;
+}
+/* ---- the show: beads and threads that move over the table. All of it is lifted off when it is done */
+.plate {
+  display: block;
+  border-radius: 6px;
+}
+.fly2,
+.link {
+  position: fixed;
+  z-index: 18;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 5px 5px #0009);
+}
+.link {
+  z-index: 20;
+}
+#chain,
+.chainoff {
+  position: fixed;
+  z-index: 17;
+  pointer-events: none;
+  background: #140b12f2;
+  border-radius: 12px;
+  box-shadow:
+    0 8px 22px #000b,
+    inset 0 0 0 2px #140b12,
+    inset 0 0 0 3px #c3b28366;
+  outline: 2px dashed #c3b28355;
+  outline-offset: -7px;
+}
+.gain {
+  position: fixed;
+  z-index: 46;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #ffbe48;
+  color: #23130f;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mote {
+  position: fixed;
+  z-index: 46;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff6d8 0 12%, #ffcf5e 34%, #e8912a 72%, #8a4312);
+  box-shadow: 0 0 12px 3px #ffbe4899;
+}
+.pop {
+  z-index: 45;
+  white-space: nowrap;
+}
+.pop.bad {
+  color: #ffd0c4;
+  -webkit-text-stroke-color: #7a1414;
+}
+.pop.say {
+  font: 700 18px/1 'Barlow Semi Condensed', sans-serif;
+  -webkit-text-stroke: 0;
+  background: #1d0a12;
+  padding: 9px 13px;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #0008;
+}
+#sets .ln1 {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-left: 2px;
+  background: linear-gradient(#ffbe48, #ffbe48) 0 50% / 100% 2px no-repeat;
+}
+#sets .ln1 .w {
+  flex: 0 1 28px;
+  min-width: 9px;
+  box-shadow: 0 0 0 1px #140b12;
+}
+#sets .ln1 .w svg {
+  min-width: 20px;
+}
+#sets .ln1 .ear {
+  box-shadow:
+    0 0 0 1px #140b12,
+    0 0 0 3px #ffbe48;
+  z-index: 1;
+}
+#sets .s {
+  flex: none;
+}
+/* under your thumb: the card is up at once, and a tag above it says what it will do */
+#hand .card,
+#lanes .card,
+#final .bbar {
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+/* a long hand slides sideways, a card goes up to be played */
+#hand.fits .card {
+  touch-action: none !important;
+}
+#hand .card {
+  touch-action: pan-x;
+}
+#hand .card.up,
+#lanes .card.up {
+  z-index: 19;
+  transform: translateY(-14px) scale(1.07) rotate(var(--r, 0deg));
+  box-shadow: 0 14px 18px #000a;
+  transition-duration: 0.05s;
+}
+#final .bbar.up {
+  transform: scale(1.02);
+  transition-duration: 0.05s;
+}
+/* the first game: one short line beside the thing it is about, and a ring round it */
+#coach {
+  position: fixed;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(330px, calc(100vw - 16px));
+  padding: 4px 4px 4px 14px;
+  border-radius: 9px;
+  background: #ffbe48;
+  color: #23130f;
+  box-shadow: 0 8px 18px #000b;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.15;
+  pointer-events: none;
+}
+#coach[hidden],
+#cue[hidden] {
+  display: none;
+}
+#coach::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--x, 50%) - 9px);
+  width: 18px;
+  height: 18px;
+  background: #ffbe48;
+  transform: rotate(45deg);
+  z-index: -1;
+}
+#coach.above::after {
+  bottom: -7px;
+}
+#coach.below::after {
+  top: -7px;
+}
+#coach button {
+  flex: none;
+  pointer-events: auto;
+  min-width: 56px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 7px;
+  background: #23130f1c;
+  color: #23130f;
+  font: 600 15px/1 'Barlow Semi Condensed', sans-serif;
+}
+#cue {
+  position: fixed;
+  z-index: 20;
+  border-radius: 12px;
+  border: 4px solid #ffbe48;
+  box-shadow:
+    0 0 0 2px #23130f,
+    0 0 26px #ffbe48;
+  pointer-events: none;
+  animation: cue 0.8s ease-in-out infinite alternate;
+}
+@keyframes cue {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.035);
+    opacity: 0.75;
+  }
+}
+/* a boss is let down on its two cords */
+#threat .tc {
+  overflow: visible;
+  position: relative;
+}
+#threat .tc::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 100%;
+  height: 120vh;
+  border: solid #c3b283;
+  border-width: 0 3px;
+}
+#threat .ta {
+  border-radius: 16px 16px 0 0;
+}
+#threat .ta canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #threat .ta {
+    border-radius: 16px 0 0 16px;
+  }
+  /* sideways the hand fills the room it has: the heights for short upright screens do not count here */
+  body.play #hand .card {
+    height: auto !important;
+    max-height: 160px;
+  }
+  body.play #hand .art {
+    flex: 1 1 26px;
+    height: auto !important;
+    max-height: 84px;
+  }
+  body.play #hand .art svg {
+    height: min(80%, 60px) !important;
+    width: auto;
+    aspect-ratio: 1;
+  }
+}
+/* the treasure is turned over where the boss stood */
+.prize {
+  position: fixed;
+  z-index: 44;
+  pointer-events: none;
+}
+.prize > div {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow:
+    0 0 0 4px #ffbe48,
+    0 12px 24px #000a;
+}
+.prize canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.prize .pbk {
+  background: repeating-linear-gradient(45deg, #7a1f14 0 7px, #a32412 7px 14px);
+}
+.prize b {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #ffbe48;
+  color: #23130f;
+  font-size: 18px;
+}
+
+/* while the first game points at something, only that is lit */
+.led .card.can,
+.led .lane > .lb.can,
+.led .bbar.can {
+  box-shadow: none;
+}
+.led #all,
+.led .card .rib {
+  filter: saturate(0.45) brightness(0.8);
+}
+
+/* ---------- the end of a game: what it came to hangs behind, three facts and one button in front ---------- */
+#last {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+#veil.end {
+  background: #0b1030;
+  align-items: end;
+}
+#veil.end #sheet {
+  position: relative;
+  text-align: center;
+  max-width: 560px;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 30px #0009;
+  animation: up 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+@keyframes up {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+#veil.end h2 {
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 2px 0 4px;
+}
+#veil.end #sheet > p {
+  font-size: 17px;
+  margin: 0;
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.three div {
+  background: #23130f12;
+  border-radius: 10px;
+  padding: 10px 4px 9px;
+}
+.three b {
+  display: block;
+  font: 400 28px/1 'Alfa Slab One', Georgia, serif;
+}
+.three span {
+  font-size: 14px;
+}
+#veil.end .btn.go {
+  width: 100%;
+  min-height: 54px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+#whole {
+  margin-top: 8px;
+}
+#whole > :not(summary) {
+  text-align: left;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #veil.end {
+    justify-items: end;
+    align-items: center;
+  }
+  #veil.end #sheet {
+    width: 46%;
+    margin-right: 3%;
+    border-radius: 16px;
+    max-height: 94vh;
+  }
+}
+
+/* ---------- a foe is beaten: three things to choose from, each shown as what it gives ---------- */
+#veil.spoil {
+  background: #1a05094d;
+}
+#veil.spoil #sheet {
+  all: unset;
+}
+.got {
+  position: fixed;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 14px;
+  background: #3a0a14;
+  color: var(--cream);
+  box-shadow: 0 6px 22px #000c;
+  animation: up 0.2s ease-out;
+}
+#veil.spoil .got h2 {
+  grid-column: 1/-1;
+  font-size: 17px;
+  line-height: 1.1;
+  margin: 0 2px;
+  color: var(--cream);
+}
+.spot {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  min-width: 0;
+  border: 0;
+  border-radius: 11px;
+  padding: 7px 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  /* edged by a string of beads */
+  outline: 3px dotted #b3261e;
+  outline-offset: -4px;
+  animation: lit 0.24s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.spot.s0,
+.spot.lone {
+  grid-column: 1/-1;
+}
+.spot.s1 {
+  animation-delay: 0.05s;
+}
+.spot.s2 {
+  animation-delay: 0.1s;
+}
+.spot .gtt {
+  min-width: 0;
+  display: block;
+}
+.spot b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.05;
+}
+.spot em,
+.spot small {
+  display: block;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1.12;
+}
+.spot small {
+  font-weight: 700;
+  margin-top: 2px;
+}
+.spot .gpc {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 52px;
+}
+.spot.s0 .gpc {
+  width: 74px;
+}
+/* your pile, as it lies by your hero */
+.gpl {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  width: 38px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: #5d1722;
+  border: 2px solid var(--ink);
+}
+.gpl + .gpl {
+  right: 4px;
+  top: 5px;
+}
+.spot .plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px #0008;
+  animation: slip 1.5s ease-in-out infinite alternate;
+}
+@keyframes slip {
+  0%,
+  30% {
+    transform: rotate(-6deg);
+  }
+  80%,
+  100% {
+    transform: translateX(16px) rotate(2deg) scale(0.86);
+  }
+}
+/* a card seen from the back */
+.gbk {
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 32px;
+  height: 44px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  border: 2px solid var(--cream);
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 2px 5px #0007;
+  background:
+    radial-gradient(circle at 50% 50%, #f2c14e 0 1.6px, #0000 2px) 0 0/7px 7px,
+    #8e1f2b;
+}
+.spot .gbk {
+  transform: rotate(-9deg);
+}
+.spot .gbk + .gbk {
+  left: 18px;
+  transform: rotate(7deg);
+}
+.ght,
+.gpw {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.ght svg {
+  width: 100%;
+  height: 100%;
+  color: #c3202f;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px #0008);
+}
+.spot .ght {
+  right: -4px;
+  bottom: -4px;
+  width: 32px;
+  height: 32px;
+}
+.spot .ght b {
+  position: absolute;
+  font-size: 14px;
+  color: #fff;
+}
+/* power is a gold bead */
+.gpw {
+  left: 4px;
+  top: 1px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  color: #3a1a05;
+  font:
+    400 22px/1 'Alfa Slab One',
+    serif;
+  background: radial-gradient(circle at 34% 28%, #fff3bf 0 9%, #ffd23f 30%, #e59a12 78%, #a65c05);
+  box-shadow: 0 2px 6px #0008;
+}
+.sent {
+  position: fixed;
+  z-index: 42;
+  pointer-events: none;
+  margin: 0;
+}
+.sent .plate {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 7px;
+}
+.spot:active {
+  transform: scale(0.96);
+}
+@keyframes lit {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot,
+  .got,
+  .spot .plate,
+  #veil.end #sheet {
+    animation: none;
+  }
+}
+
+/* ---------- four or five in a lane: all of them in sight, none under the edge ---------- */
+#lanes .lc:is(.n4, .n5) {
+  gap: 4px;
+  overflow: visible;
+}
+/* the one you tap comes up to the size it has in a lane of three */
+#lanes .lc:is(.n4, .n5) .card.pick {
+  z-index: 4;
+  transform: scale(1.3);
+  box-shadow: 0 10px 22px #0009;
+  transition: transform 0.14s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+#lanes .lc.n5 .card.pick {
+  transform: scale(1.5);
+}
+#lanes .lane:first-child .card.pick {
+  transform-origin: 50% 0;
+}
+#lanes .lane:first-child .card.pick:first-child {
+  transform-origin: 0 0;
+}
+#lanes .lane:first-child .card.pick:last-child {
+  transform-origin: 100% 0;
+}
+#lanes .card.pick:first-child {
+  transform-origin: 0 60%;
+}
+#lanes .card.pick:last-child {
+  transform-origin: 100% 60%;
+}
+#lanes .lc:is(.n4, .n5) .card {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#lanes .lc:is(.n4, .n5) :is(.nm, .sub) {
+  padding-left: 3px;
+  padding-right: 2px;
+  letter-spacing: -0.1px;
+}
+@media (orientation: portrait) {
+  #lanes .lc.n5 :is(.nm, .sub) {
+    font-size: 12px;
+    line-height: 1.12;
+  }
+  #lanes .lc.n5 .art svg {
+    max-width: 88%;
+  }
+  #lanes .lc.n5 .tgs {
+    max-height: 17px;
+  }
+}
+
+/* the choice stands in front of the beads that are still falling */
+#veil.spoil {
+  z-index: 41;
+}
+/* a foe's one line of trouble is never cut in a full lane: it takes a second line */
+@media (orientation: portrait) and (min-height: 780px) {
+  #game #lanes .lc:is(.n4, .n5) .foe .mn {
+    white-space: normal;
+    overflow: visible;
+    line-height: 1.05;
+  }
+}
+/* a rival who has played nothing yet keeps the room their cards will take, so the lanes stand still */
+#hand .ghost {
+  visibility: hidden;
+}
+/* a word of ten letters and more fits a crowded hand or a full lane */
+#hand:has(.card:nth-child(6)) .nm.lw,
+#lanes .lc.n5 .nm.lw {
+  font-size: 11.5px;
+  letter-spacing: -0.2px;
+}
+@media (orientation: portrait) {
+  #lanes .lc.n4 .nm.ln {
+    font-size: 11.8px;
+    letter-spacing: -0.25px;
+  }
+}
+/* narrow phones: three buttons beside three numbers, each on one line, 8 px apart */
+@media (orientation: portrait) and (max-width: 376px) {
+  #turn {
+    gap: 4px;
+  }
+  #turn .n {
+    min-width: 37px;
+  }
+  #turn .btn {
+    margin-left: 4px;
+    padding: 4px 3px;
+    font-size: 15px;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+  }
+  #lanes .lc.n4 .nm.lw {
+    font-size: 11.5px;
+    letter-spacing: -0.3px;
+  }
+}
+@media (orientation: portrait) and (max-width: 350px) {
+  #turn .btn {
+    font-size: 14px;
+    letter-spacing: -0.3px;
+  }
+}
+
+/* ---------- a finished picture in the icon's place ---------- */
+/* the cloth fills its box to the edges; its fringe and its clear rim hang over them */
+.pict {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% var(--eye, 24%);
+  pointer-events: none;
+}
+.card .art > .pict {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+}
+.card .art:has(> .pict)::before {
+  display: none;
+}
+/* in the hand the picture takes all the room the words leave, as on the table */
+#hand .card .art,
+body.play #hand .card .art {
+  flex: 1 1 26px;
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+}
+#hand .card > :not(.art, .rib) {
+  flex: none;
+}
+/* a tall box: the cloth itself reaches the foot of it, the fringe hangs out below */
+#hand .card .art > .pict {
+  inset: -3% auto auto -3%;
+  height: 128%;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.play #hand .card:has(.pict) {
+    max-height: 134px;
+  }
+}
+.bbar:has(> .ba > .pict) {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+}
+.bbar .ba:has(> .pict) {
+  width: 84px;
+}
+/* a boss's cloth is torn: the loom's threads show through the holes */
+.bbar .ba:has(> .pict),
+#sheet .big .a:has(> .pict.wide),
+.back .bi:has(> .pict.wide) {
+  background: repeating-linear-gradient(90deg, #8d6a44 0 1px, #2a1512 1px 4px);
+}
+.bbar .ba > .pict {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  object-position: 50% 50%;
+}
+#strip .hi:has(> .pict) {
+  padding: 0;
+  overflow: hidden;
+}
+#strip .hi > .pict {
+  object-position: 50% 24%;
+  transform: scale(1.3);
+}
+.hpick .a:has(> .pict) {
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.hpick .a > .pict {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.4);
+  transform-origin: 50% 36%; /* close to the face: the frame stays outside a box this small */
+}
+#sheet .big .a:has(> .pict) {
+  height: 133px;
+  position: relative;
+  overflow: hidden;
+}
+#sheet .big .a > .pict {
+  position: absolute;
+  inset: 0;
+}
+#sheet .big:has(.a > .pict.wide) {
+  grid-template-columns: 1fr;
+}
+.back .bi > .pict {
+  width: auto;
+  height: 190px;
+  max-width: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.b52:has(> .pict) {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+/* ---------- reading a card from your hand ----------
+   The card opens over your hand and the table makes room, so the hand stays in sight and in order.
+   The button that plays it is in the dock, never where the opening tap landed. */
+#peek.leaf {
+  display: flex;
+  gap: 12px;
+  left: 8px;
+  right: 8px;
+  z-index: 17;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 10px;
+  overflow: visible;
+  border-radius: 12px;
+  outline: 2px dashed #8c7c4f;
+  outline-offset: -5px;
+  box-shadow: 0 10px 22px #000a;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#peek.leaf[hidden] {
+  display: none;
+}
+#peek.leaf .lp {
+  flex: 0 0 38%;
+  align-self: stretch;
+  position: relative;
+  min-height: 190px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+#peek.leaf .lp > .pict {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#peek.leaf .lp svg {
+  width: 62%;
+  height: auto;
+}
+#peek.leaf .lt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#peek.leaf h2 {
+  font-size: 21px;
+  line-height: 1.05;
+  align-items: center;
+  margin: 0;
+}
+#peek.leaf h2 span {
+  min-width: 0;
+}
+#peek.leaf button.fl {
+  min-height: 48px;
+  min-width: 56px;
+  flex: none;
+  margin: -2px -2px -2px 0;
+  padding: 4px 10px;
+}
+#peek.leaf .tags {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#peek.leaf .tags span {
+  font-size: 14px;
+  margin: 0;
+}
+#peek.leaf p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+#peek.leaf .lx {
+  font-size: 18px;
+  line-height: 1.2;
+}
+#peek.leaf .how {
+  margin-top: auto;
+  font-weight: 700;
+  color: #8a1420;
+}
+#peek.leaf #cx {
+  margin-top: auto;
+}
+#peek.leaf #cx summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+}
+#peek.leaf .cxb {
+  max-height: 132px;
+  overflow: auto;
+  font-size: 15px;
+  touch-action: pan-y;
+}
+#turn.rd :is(#basic, #all, #end) {
+  display: none;
+}
+#turn.rd #back {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--cream);
+}
+#turn.rd :is(#put, #back) {
+  min-height: 48px;
+}
+#turn.rd #put {
+  flex: 1 1 132px;
+  font-size: 20px;
+}
+#turn :is(#put, #back, #cannot)[hidden] {
+  display: none;
+}
+#cannot {
+  flex: 1 1 100px;
+  margin: 0;
+  min-height: 48px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--cream);
+}
+/* the rows give the open card its room: pictures, numbers and names stay, the small print waits */
+body.rd #lanes :is(.sub, .rib) {
+  display: none;
+}
+body.rd #lanes .card .nm {
+  -webkit-line-clamp: 1 !important;
+  font-size: 13px;
+  padding: 2px 4px 1px;
+  min-height: 0;
+}
+body.rd #lanes .lb {
+  font-size: 12px;
+}
+@media (max-width: 376px) {
+  #peek.leaf .lp {
+    flex-basis: 33%;
+    min-height: 150px;
+  }
+  #peek.leaf {
+    gap: 9px;
+    padding: 9px;
+  }
+  #peek.leaf h2 {
+    font-size: 18px;
+  }
+  #peek.leaf .lx {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  #peek.leaf .tags span {
+    font-size: 13px;
+    padding: 2px 6px;
+  }
+  #turn.rd #put {
+    flex: 1 1 90px;
+    font-size: 18px;
+  }
+  #turn.rd #back {
+    font-size: 15px;
+    padding: 0 8px;
+  }
+  body.rd #lanes .lb {
+    font-size: 11.2px;
+    letter-spacing: -0.2px;
+  }
+}
+@media not all and (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.rd #mk {
+    margin-bottom: var(--rd, 250px);
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.play.rd #mk {
+    margin-right: 252px;
+  }
+  body.rd #lanes .lane {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  body.rd #lanes .lc {
+    gap: 3px;
+  }
+  body.rd #lanes .card {
+    flex: 1 1 40px;
+    min-width: 0;
+    max-width: none;
+  }
+  body.play #peek.leaf {
+    top: 6px;
+    bottom: 6px;
+    left: auto;
+    right: var(--rx, 390px);
+    width: 250px;
+    max-height: none;
+    margin: 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #peek.leaf .lp {
+    flex: 1 1 60px;
+    min-height: 60px;
+  }
+  #peek.leaf .lt {
+    flex: 0 0 auto;
+  }
+  #peek.leaf .cxb {
+    max-height: 96px;
+  }
+}
+
+/* the threads run on the canvas over the table. What they hold lifts a little, the rest steps back */
+.card.dull,
+.bbar.dull {
+  opacity: 0.4;
+}
+#hand .card.tied {
+  transform: translateY(-7px);
+}
+#lanes .card.tied {
+  transform: translateY(-3px);
+}
+/* the thread's tag says it already */
+#hand .card.tied .rib {
+  display: none;
+}
+#hand.loose {
+  overflow: visible;
+}
+/* sideways the box around the hand cuts at its edge, and the table beside it lies over it */
+body.play #tray.loose {
+  overflow: visible;
+  position: relative;
+  z-index: 4;
+}
+#hand.loose .card {
+  translate: var(--sl, 0) 0;
+}
+/* the ribbon lies on the picture, never over the set marks: they say why two cards belong together */
+@media (min-height: 700px), (orientation: landscape) {
+  #lanes .card:not(.foe) .rib {
+    top: 24px;
+    bottom: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 660px) {
+  #hand .rib {
+    top: 26px !important;
+    bottom: auto !important;
+  }
+}
+
+/* names are read whole: more lines in the hand, up to three beside an open card sideways. The picture gives up the room */
+#hand .card .nm {
+  -webkit-line-clamp: 4;
+  font-size: 12px;
+  line-height: 1.04;
+  letter-spacing: -0.25px;
+  padding: 2px 2px 2px 3px;
+  margin-bottom: 0;
+}
+#hand .card.card .nm.lw {
+  font-size: 11.2px;
+  letter-spacing: -0.45px;
+}
+#lanes .card .nm.xl {
+  font-size: 12px;
+  letter-spacing: -0.2px;
+}
+body.rd #lanes .card .nm {
+  font-size: 12px;
+  letter-spacing: -0.2px;
+}
+/* upright too: two short lines beside an open card */
+@media not all and (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.rd #lanes .card .nm {
+    -webkit-line-clamp: 2 !important;
+    line-height: 1.02;
+    padding: 2px 2px 1px 3px;
+  }
+}
+/* a full lane's cards are narrow: a third line, and a fourth in the narrowest */
+@media (min-height: 780px) {
+  #lanes .lc:is(.n4, .n5) .card .nm {
+    -webkit-line-clamp: 3 !important;
+  }
+  #lanes .lc.n5 .card .nm {
+    font-size: 11.5px;
+    line-height: 1.04;
+    letter-spacing: -0.25px;
+  }
+  body.rd #lanes .lc.n5 .card .nm {
+    font-size: 11.2px;
+    letter-spacing: -0.35px;
+    padding: 2px 1px 1px 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #lanes .lc.n5 .card .nm.ln {
+    font-size: 12px;
+    letter-spacing: -0.2px;
+    -webkit-line-clamp: 3 !important;
+  }
+  body.rd #lanes .lc:is(.n4, .n5) .card .nm {
+    -webkit-line-clamp: 4 !important;
+    font-size: 11.2px;
+    letter-spacing: -0.35px;
+    padding: 2px 1px 1px 2px;
+  }
+  body.rd #lanes .lc.n5 .card .nm {
+    -webkit-line-clamp: 5 !important;
+    letter-spacing: -0.5px;
+    overflow-wrap: anywhere;
+  }
+}
+/* a short upright phone: a villain's long name takes a second line, and a full lane's names are as narrow as they may be */
+@media (max-height: 700px) and (orientation: portrait) {
+  #lanes .foe.card .nm {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: -0.25px;
+    padding: 2px 2px 0 3px;
+  }
+  #lanes .card .nm.xl,
+  #lanes .foe.card .nm.ln {
+    font-size: 11.2px;
+    letter-spacing: -0.35px;
+  }
+  #lanes .lc:is(.n4, .n5) .card.card .nm {
+    font-size: 11.2px;
+    line-height: 1.02;
+    letter-spacing: -0.4px;
+    -webkit-line-clamp: 3 !important;
+    padding: 2px 1px 0 2px;
+  }
+  body.rd #lanes .card.card .nm {
+    font-size: 11.2px;
+    letter-spacing: -0.4px;
+    padding: 1px 1px 0 2px;
+  }
+}
+/* the turn's buttons: a thumb high and a thumb's width apart, both ways round */
+#turn {
+  gap: 8px;
+}
+#dock #turn .btn {
+  min-height: 48px;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.rd #lanes .card .nm {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3 !important;
+    white-space: normal;
+    line-height: 1.04;
+    padding: 2px 2px 2px 3px;
+  }
+}
+#veil.end #sheet > p.used {
+  margin: 8px 0 14px;
+}
+
+/* ---------- a small phone ---------- */
+/* upright: where the open card would squeeze the three rows to slivers, it lies over all of them instead, down to your hero.
+   Nothing moves behind it, so the rows are whole the moment you lift the card or put it back. seatLeaf() measures and says .fold */
+body.rd.fold #mk {
+  margin-bottom: 0;
+}
+body.fold #peek.leaf {
+  left: 4px;
+  right: 4px;
+  margin-bottom: -4px;
+  min-height: calc(var(--fold, 0px) + 4px);
+}
+@media (max-height: 760px) and (orientation: portrait) {
+  #peek.leaf .lp {
+    flex-basis: 41%;
+  }
+  /* its numbers are on the open card */
+  body.rd #hand .card.pick :is(.q, .c) {
+    display: none;
+  }
+}
+/* a picture whose cloth ends early stands on dark, never on a grey strip */
+#peek.leaf .lp:has(> .pict) {
+  background: #23131a;
+}
+#turn.rd #back {
+  font-size: 16px;
+  padding: 0 7px;
+}
+/* sideways: your life, attack and defense are read whole. The six small seats give the room */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) and (max-width: 840px) {
+  #hrow {
+    gap: 5px;
+  }
+  #kit {
+    grid-template-columns: repeat(3, 22px);
+    gap: 3px 2px;
+  }
+  #strip,
+  #strip.warn,
+  #strip.fatal {
+    gap: 7px;
+  }
+  #strip .hi {
+    width: 46px;
+    height: 46px;
+  }
+}
+/* sideways: a card without a picture stands as high as its neighbours */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  body.play #hand .card {
+    max-height: 134px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) and (max-width: 720px) {
+  .pile {
+    width: 40px;
+  }
+  #strip .hi {
+    width: 42px;
+    height: 42px;
+  }
+  /* no room for the rows beside the open card: it lies over them */
+  body.play.rd #mk {
+    margin-right: 0;
+  }
+  body.play #peek.leaf {
+    left: 4px;
+    width: auto;
+  }
+}
+/* a middling phone, upright: the rows stand low beside an open card, so a name keeps one whole line and a tab only its colour's name */
+@media (min-height: 761px) and (max-height: 900px) and (orientation: portrait) {
+  body.rd #lanes .card.card .nm {
+    -webkit-line-clamp: 1 !important;
+    flex: none;
+    line-height: 15px;
+    padding: 0 2px 1px 3px;
+  }
+  body.rd #lanes .card.card .art {
+    flex: 1 1 20px;
+    min-height: 20px !important;
+  }
+}
+@media (min-height: 761px) and (orientation: portrait) {
+  body.rd #lanes .lb {
+    font-size: 0;
+  }
+  body.rd #lanes .lb::after {
+    font-size: 12px;
+    content: 'Wild';
+  }
+  body.rd #lanes .lb.bF::after {
+    content: 'Forge';
+  }
+  body.rd #lanes .lb.bL::after {
+    content: 'Lore';
+  }
+}
+/* sideways with three buttons in the row, each word keeps clear of its button's edge */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  #dock #turn:not(.rd) .btn {
+    min-width: 48px;
+    padding: 4px 6px;
+  }
+  #dock #turn:not(.rd) #basic {
+    min-width: min-content;
+    padding: 4px 5px;
+  }
+}
+
+/* ---------- a card taken out of its row: the bare weave where it hung, its own words, and the next card woven in ---------- */
+.card > .hole {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.hole b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(16.67% + 1px);
+  background:
+    repeating-linear-gradient(0deg, #0000 0 4px, #1a0a1366 4px 6px),
+    repeating-linear-gradient(90deg, #9a7360 0 1px, #6a4640 1px 2px, #2b1420 2px 4px, #351a28 4px 7px);
+  animation: woven var(--ms) cubic-bezier(0.5, 0, 0.4, 1) both;
+}
+.hole b:nth-child(1) { top: 0; animation-delay: calc(var(--from) + 0ms); }
+.hole b:nth-child(2) { top: 16.67%; animation-delay: calc(var(--from) + 28ms); }
+.hole b:nth-child(3) { top: 33.33%; animation-delay: calc(var(--from) + 56ms); }
+.hole b:nth-child(4) { top: 50%; animation-delay: calc(var(--from) + 84ms); }
+.hole b:nth-child(5) { top: 66.67%; animation-delay: calc(var(--from) + 112ms); }
+.hole b:nth-child(6) { top: 83.33%; animation-delay: calc(var(--from) + 140ms); }
+.hole svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #f0d6a6;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: 0.8;
+  animation: off 0.12s linear var(--from) both;
+}
+.hole path {
+  vector-effect: non-scaling-stroke;
+}
+#lanes .card.none {
+  pointer-events: none;
+  background: none;
+  border-color: #0000;
+  box-shadow: none;
+  min-width: 0;
+  overflow: hidden;
+  animation: shut var(--ms) ease-in var(--shut) forwards;
+}
+.none .hole :is(b, svg) {
+  animation: none;
+}
+@keyframes shut {
+  to { flex-grow: 0; flex-basis: 0; width: 0; padding: 0; border-width: 0; margin-left: -4px; opacity: 0; }
+}
+@keyframes woven {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 0 0 100%); }
+}
+@keyframes off {
+  to { opacity: 0; }
+}
+/* the words stand on the picture's place only, never on a name */
+.art > .tkl {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  color: var(--cream);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  overflow: hidden;
+  pointer-events: none;
+  animation:
+    tkin 0.14s ease-out var(--from) backwards,
+    off 0.26s linear var(--till) forwards;
+}
+#lanes .card:not(:has(.hole)):has(.tkl) :is(.c, .q) {
+  z-index: 5;
+}
+.tkl span {
+  padding: 3px 7px 4px;
+  border-radius: 5px;
+  background: #1c0c16e6;
+}
+@keyframes tkin {
+  from { opacity: 0; }
 }

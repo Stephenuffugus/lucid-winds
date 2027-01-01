@@ -12,9 +12,7 @@
     <meta name="theme-color" content="#5a1522" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" />
-    <link rel="stylesheet" href="style.css?v=20261231a" />
-    <script src="/dev-gate.js"></script>
-    <!-- workbench gate: take out when it graduates -->
+    <link rel="stylesheet" href="style.css?v=20261231zp" />
     <script>
       /* Sky Wolf Studio embed protocol, from NEW_SATELLITE_BRIEF.md */
       (function () {
@@ -40,18 +38,19 @@
   </head>
   <body>
     <main id="start">
-      <div class="poster">
-        <div class="ray"></div>
-        <div id="cast"></div>
-        <h1>The One</h1>
+      <div id="loom">
+        <div class="cloth"><canvas id="hang" aria-hidden="true"></canvas></div>
+        <span id="whoH"></span>
       </div>
-      <p>You stand outside of time, where every life is a thread. Pull the ones you want and weave the fate you want to see.</p>
-      <button class="btn go" id="resume" style="width: 100%; margin: 6px 0 2px" hidden>Pick up where you left off</button>
-      <h2 style="font-size: 22px; margin: 8px 0 6px">Pull your first hero out of time</h2>
-      <div class="pick" id="picks"></div>
+      <div class="bench">
+      <h1>The One</h1>
+      <p>Build a deck of legends, beat the bosses, and score more than your rivals.</p>
+      <button class="btn go" id="resume" hidden>Pick up where you left off</button>
+      <button class="btn go" id="begin">Start weaving</button>
       <div id="recd" hidden></div>
       <details class="fold" id="opt">
-        <summary>Game options</summary>
+        <summary>Change hero or rules</summary>
+        <div class="pick" id="picks"></div>
         <div class="row">
           <span>Rivals</span>
           <div class="seg" id="nr"></div>
@@ -65,18 +64,19 @@
           ><select id="fb"></select
         ></label>
       </details>
-      <div class="row"><button class="btn go" id="begin" style="flex: 1">Start weaving</button></div>
       <div class="row"><button class="btn line" id="rules0">How to play</button><button class="btn line" id="exit">All Sky Wolf games</button></div>
-      <p style="font-size: 14px">
-        Playtest build with stand-in art. Icons from <a href="credits.html" class="lk">game-icons.net</a> (CC BY 3.0). <a href="privacy.html" class="lk">Privacy</a>
+      <p class="fine">
+        Test build, 31 December.
+        Icons from <a href="credits.html" class="lk">game-icons.net</a> (CC BY 3.0). <a href="privacy.html" class="lk">Privacy</a>
       </p>
+      </div>
     </main>
     <main id="game" hidden>
       <div class="hd">
         <div class="top" id="top"></div>
         <button id="bm" aria-label="Menu"></button>
       </div>
-      <div class="bar2"><span id="rd"></span><button id="tl"></button><button id="ev" hidden></button></div>
+      <div class="bar2"><span id="rd"></span><button id="tl"></button><button id="ev" hidden></button><div id="toast" aria-live="polite"></div></div>
       <div id="mk">
         <div id="final" hidden></div>
         <div id="lanes"></div>
@@ -112,6 +112,7 @@
         <div class="n"><b id="str"></b><span>attack</span></div>
         <div class="n"><b id="atk"></b><span id="atl">attacks</span></div>
         <button class="btn sm" id="basic"></button><button class="btn go" id="all"></button><button class="btn go" id="end">End turn</button>
+        <button class="btn line" id="back" data-do="unpick" hidden>Put back</button><button class="btn go" id="put" hidden>Play it</button><p id="cannot" hidden></p>
       </div>
       <div id="watch" hidden>
         <div id="cap" aria-live="polite"></div>
@@ -120,14 +121,16 @@
     </div>
     <div id="peek" hidden></div>
     <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
-    <div id="toast" aria-live="polite"></div>
-    <script src="icons.js?v=20261231a"></script>
-    <script src="engine.js?v=20261231a"></script>
-    <script src="ui.js?v=20261231a"></script>
+    <script src="icons.js?v=20261231zp"></script>
+    <script src="engine.js?v=20261231zp"></script>
+    <script src="look/art.js?v=20261231zp"></script>
+    <script src="fx.js?v=20261231zp"></script>
+    <script src="sound.js?v=20261231zp"></script>
+    <script src="ui.js?v=20261231zp"></script>
     <script>
       if ("serviceWorker" in navigator && window.parent === window)
         addEventListener("load", function () {
-          navigator.serviceWorker.register("./sw.js?v=20261231a").catch(function () {});
+          navigator.serviceWorker.register("./sw.js?v=20261231zp").catch(function () {});
         });
     </script>
   </body>
