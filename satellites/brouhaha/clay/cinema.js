@@ -48,6 +48,8 @@ const meet = (x, d, off, near, y = 1.42, lift = 0) => ({ x: x + d * (off + .35),
 MOOD.alien = { sun: [0xffe8c4, 3.1], sky: [0xa6e0c8, .95], back: [0xff9a5a, 2.1], at: [-3.6, 6.2, 5.2], tent: [.3, .42, .46], dim: .76 };
 MOOD.piper = { sun: [0xfff0d0, 3.4], sky: [0xb8a4e8, .9], back: [0xb8ff5a, 2], at: [-3.4, 6.4, 5], tent: [.36, .28, .46], dim: .76 };
 MOOD.minotaur = { sun: [0xffe2b4, 3.3], sky: [0xe8b49a, .8], back: [0xff6a3c, 2.2], at: [-3.4, 6.6, 5], tent: [.46, .26, .2], dim: .74 };
+MOOD.cyclops = { sun: [0xd9e4ff, 2.6], sky: [0x8fb6c8, .8], back: [0x3fd0c0, 2.2], at: [-3.2, 7, 4.6], tent: [.16, .3, .36], dim: .62 };
+MOOD.phoenix = { sun: [0xffd0a8, 3.1], sky: [0xb07ad0, .7], back: [0xff4f86, 2.8], at: [2.6, 7, 4.6], tent: [.4, .14, .34], dim: .8 };
 const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20, mummy: 21, monkey: 20, wolf: 20 };                                                                          // the tick a name card starts to leave
 GONE.alien = 20;
 MOOD.ghost = { sun: [0xdcf0ff, 3.0], sky: [0x8fb0c4, .85], back: [0x9cff8a, 2.3], at: [-3.4, 6.1, 5.1], tent: [.2, .3, .34], dim: .7 };
@@ -55,6 +57,10 @@ GONE.ghost = 20;
 GONE.robin = 20;
 GONE.minotaur = 20;
 GONE.piper = 20;
+GONE.cyclops = 20;
+GONE.rumpel = 18;
+MOOD.rumpel = { sun: [0xffe6b0, 3.3], sky: [0xd8a8c0, .85], back: [0xffb44a, 2.3], at: [-3.3, 6.3, 5.2], tent: [.44, .24, .34], dim: .73 };
+GONE.phoenix = 20;
 GONE.baba = 20;
 GONE.bunyan = 20;
 GONE.henry = 20;
@@ -155,6 +161,13 @@ CUTS.humpty = q => { const d = q.d, u = q.u, M = (q.X + q.Y) / 2; return [
   [q.hits[0] - 16, () => q.want || q.wide],
   [118, () => ({ x: q.X - d * (1.1 - u * .3), y: 1.3, z: 5.4 - u * .4, tx: q.X - d * .6, ty: 1.05, tz: 0, roll: d * .02 })]]; };
 /* him and his map; the walls coming down, all of them, and the one he wants to get to on the far side; the first two from low down; the last from beside whoever is waiting; and what is left */
+CUTS.cyclops = q => { const d = q.d, u = q.u, F = q.X0 - d * 3, [a, b] = q.hits; return [
+  [0, () => ({ ...face(F, d, 1, 3.7 - u * .5, 1.45, -.3 + u * .1), roll: -d * .02 })],
+  [26, () => ({ x: q.X0 - d * (.5 - u * .3), y: 1.35, z: 8.0 - u * .5, tx: q.X0 - d * .1, ty: 1.75, tz: 0, roll: d * .01 })],
+  [80, () => ({ ...face(q.X0, d, -1, 3.9 - u * .5, 1.6, .25 - u * .1), roll: d * .04 })],
+  [108, () => ({ x: F + d * (1.9 - u * .2), y: .8, z: 5.6 - u * .4, tx: F + d * .5, ty: 1.05, tz: 0, roll: -d * .025 })],
+  [a - 10, () => ({ x: q.X0 + d * (.2 + u * .3), y: 1.1, z: 7.6 - u * .4, tx: q.X0 + d * .1, ty: 1.15, tz: 0, roll: d * .025 })],
+  [b + 12, () => ({ x: q.X0 - d * (1.2 + u * .2), y: 1.5, z: 7.6 + u * .5, tx: q.X0 - d * 1.1, ty: 1.35, tz: 0, roll: 0 })]]; };
 CUTS.minotaur = q => { const d = q.d, u = q.u, F = q.X0 - d * 4.7, M = q.X0 - d * 2.15, [a, b, c] = q.hits; return [
   [0, () => ({ ...face(F, d, 1, 3.9 - u * .6, 1.4, -.25 + u * .1), roll: d * .025 })],
   [36, () => ({ x: M - d * (.4 - u * .3), y: 1.5, z: 9.4 - u * .5, tx: M, ty: 1.66, tz: 0, roll: -d * .015 })],
@@ -178,6 +191,23 @@ CUTS.piper = q => { const d = q.d, u = q.u, Y = q.X0 - d * 2.3, M = q.X0 - d * .
   [b + 2, () => ({ x: M - d * u * .4, y: 2.5, z: 6.6 - u * .3, tx: M, ty: 1.05, tz: -.9, roll: d * .02 })],
   [c - 22, () => ({ x: M + d * .3, y: 1.15, z: 7.3 - u * .4, tx: M + d * .1, ty: 1.55, tz: 0, roll: -d * .02 })],
   [c + 13, () => ({ x: Y + d * (1.5 - u * .2), y: 1.5, z: 5.3 - u * .5, tx: Y + d * .8, ty: 1.34, tz: 0, roll: d * .02 })]]; };
+/* somebody very small asking a question; the three guesses, both of them in it; him dancing because nobody knows; the seats, where somebody does; his face; and the board, from the side, with room over it */
+CUTS.rumpel = q => { const d = q.d, u = q.u, N = q.X0 - d * 3.02, M = q.X0 - d * 1.5, [a, b] = q.hits; return [
+  [0, () => ({ ...face(N, d, 1, 3.3 - u * .5, .98, -.2 + u * .1), roll: d * .03 })],
+  [19, () => ({ x: M + d * (.1 + u * .2), y: 1.35, z: 6.3 - u * .5, tx: M + d * .05, ty: 1.3, tz: 0, roll: -d * .012 })],
+  [78, () => ({ x: N + d * (.9 - u * .5), y: .55, z: 4.5 - u * .6, tx: N + d * .1, ty: .95, tz: 0, roll: d * .035 })],
+  [106, () => ({ x: M - d * .2, y: 1.15, z: 6.4 - u * .5, tx: M, ty: 1.95, tz: -1, roll: -d * .02 })],
+  [127, () => ({ ...face(N, d, 1, 2.9 - u * .7, .95, -.1), roll: d * .04 })],
+  [a - 8, () => ({ x: M - d * (.3 - u * .4), y: .8, z: 7.6 + u * .5, tx: M, ty: 1.3, tz: 0, roll: -d * .02 })],
+  [b + 1, () => ({ x: M + d * (.2 + u * .3), y: .9, z: 9 - u * .6, tx: M + d * .3, ty: 1.95, tz: 0, roll: d * .025 })]]; };
+/* close, for the bow; back, because a fire like that wants room; down low with the one the ash is settling on; and right back for the big finish and the roses */
+CUTS.phoenix = q => { const d = q.d, u = q.u, F = q.X0 - d * 2.7, X = q.X0, [a, b, c] = q.hits; return [
+  [0, () => ({ ...face(F, d, 1, 4.1 - u * .6, 1.5, -.3 + u * .1), roll: d * .02 })],
+  [40, () => ({ x: F + d * (.9 - u * .5), y: .8 + u * .3, z: 6.1 - u * .5, tx: F + d * .25, ty: 1.55, tz: 0, roll: -d * .025 })],
+  [86, () => ({ x: X - d * (1.5 - u * .5), y: 1.7, z: 6.6 - u * .4, tx: X - d * (1.1 - u * .5), ty: 1.45, tz: 0, roll: d * .01 })],
+  [a + 14, () => ({ x: X + d * (.9 - u * .3), y: 1.1, z: 4.9 - u * .4, tx: X, ty: 1.15, tz: 0, roll: -d * .03 })],
+  [b - 4, () => ({ x: X - d * (.9 - u * .4), y: .8, z: 9.3 - u * .3, tx: X - d * .2, ty: 2.25, tz: 0, roll: d * .03 })],
+  [c + 8, () => ({ x: X - d * (1.2 + u * .2), y: 1.3, z: 6.6 - u * .5, tx: X - d * .8, ty: 1.4, tz: 0, roll: -d * .015 })]]; };
 
 /* where the box stands: behind the rival, and never outside the ring */
 export const grave = (X, d) => cl(X + d * 1.72, -3.2, 3.2);

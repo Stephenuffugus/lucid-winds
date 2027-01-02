@@ -20,6 +20,9 @@ READY.mothman = 'DMB';
 READY.minotaur = 'DMB';
 READY.piper = 'DMB';
 READY.henry = 'DMB';
+READY.cyclops = 'DMB';
+READY.rumpel = 'DMB';
+READY.phoenix = 'DMB';
 export const PRESS_OF = { down: 'D', medium: 'M', back: 'B' }, WORD = { D: 'down', M: 'fwd', B: 'back' };
 export const SHARE = { D: .9, M: .8, B: .7 };   // of the plain ender
 export const AWAY = 4.9;                        // how far apart the two are left by B, middle to middle
@@ -57,6 +60,9 @@ DOWN.mothman = { do: (w, f, o) => f.def.on.wick(w, f, o) };
 DOWN.minotaur = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // tied up in string: whatever they swing is softer for a while
 DOWN.piper = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // tucked in under the bill: whatever they swing is softer for a while
 DOWN.henry = { do: (w, f) => f.def.on.warm(w, f) };
+DOWN.cyclops = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // patted flat, and then used as a step: whatever they swing is softer for a while
+DOWN.rumpel = { do: (w, f, o) => { addFx(w, o, 'weak', 240, f); f.def.on.spool(w, f); }, more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // wound in thread: softer for a while, and one length stays on the spindle
+DOWN.phoenix = { do: (w, f, o) => addFx(w, o, 'burn', 240, f), more: (w, f, o) => addFx(w, o, 'burn', 300, f) };   // sat on by something that is still warm
 /* the third Stone sets them hard, and somebody lying down cannot be: so a finish never spends it, it only brings them up to two */
 function stone(w, f, o, upto) { const had = stacks(o, 'stone'); if (had >= 2) { for (const e of o.fx) if (e.k === 'stone') e.t = Math.max(e.t, 380); } else if (had < upto || upto === 1) addFx(w, o, 'stone', f.own.a ? 720 : 380, f); }
 

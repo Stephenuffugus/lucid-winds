@@ -9,6 +9,9 @@ import { alien } from './alien.js';
 import { humpty } from './humpty.js';
 import { minotaur } from './minotaur.js';
 import { piper } from './piper.js';
+import { cyclops } from './cyclops.js';
+import { rumpel } from './rumpel.js';
+import { phoenix } from './phoenix.js';
 import { robin } from './robin.js';
 import { baba } from './baba.js';
 import { bunyan } from './bunyan.js';
@@ -40,6 +43,7 @@ export const CAST = {
   wolf,
   alien,
   minotaur,
+  phoenix,
   robin,
   baba,
   bunyan,
@@ -212,6 +216,8 @@ export const CAST = {
 CAST.humpty = humpty;
 CAST.piper = piper;
 CAST.henry = henry;
+CAST.rumpel = rumpel;
 export function petrify(w, f, o, n) { if (o.st === 'ko') return; addFx(w, o, 'stone', f.own.a ? 720 : 380, f, n); if (stacks(o, 'stone') >= 3) { o.fx = o.fx.filter(e => e.k !== 'stone'); if (f.own.d) addFx(w, o, 'crack', 420, f, 2); emit(w, 'petrify', o); stun(w, o, 96); addFx(w, f, 'brew', 360); } }
 export function build(w, f) { f.mem.wall = 260; emit(w, 'wall', f); }
 export function vend(w, f, x, kind) { if (f.mem.items && f.mem.items.length < 3) { f.mem.items.push({ x: Math.max(-4.3, Math.min(4.3, x)), k: kind || ['soda', 'crisps', 'candy'][w.rand() * 3 | 0], t: 0 }); emit(w, 'vend', f); } }
+CAST.cyclops = cyclops;

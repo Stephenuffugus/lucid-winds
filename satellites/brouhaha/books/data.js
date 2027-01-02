@@ -114,6 +114,18 @@ WHO.piper = { home: 'grudge', name: 'The Pied Piper', glow: '#c9a2ff', out: 'Com
   wish: 'Wants the page where the town pays him.',
   down: ['Under The Bill', 'Two rats pull the bill up over them like a blanket, and he tucks them in. They hit softer for four seconds.'], fwd: ['Special Delivery', 'Six rats get under them and run them to the boards. The boards are stamped Unpaid.'], back: ['Any Spare Change', 'The smallest rat goes up to them with a tin cup and a sign. He steps back to watch.'], more: 'He tucks them in twice, one rat jumps on the bed, and they stay soft for longer.',
   dares: ['Have three rats out at once', 'Win without one wrong note', 'Win with Once Round The Town'] };
+WHO.cyclops = { home: 'true', name: 'The Cyclops', glow: '#9fe3da', out: 'Climbs out and counts his sheep. There is only one, and it is on his head',
+  wish: 'Wants to know who has been in his cave.',
+  down: ['Where Did You Go', 'Both hands flat on top of them, and then he cannot find them. The sheep shows him where. They hit softer for four seconds.'], fwd: ['One Finger', 'He takes very careful aim, and one finger sends them to the boards.'], back: ['Night Night', 'A fleece over the top of them, and he goes away on the tips of his toes.'], more: 'The sheep has one more jump on them, and they hit softer for longer.',
+  dares: ['Land a heavy with full aim', 'Win without losing sight of them', 'Win with Counting Sheep'] };
+WHO.rumpel = { home: 'grudge', name: 'Rumpelstiltskin', short: 'Rumpel', glow: '#ffe08a', out: 'Comes out backwards, so that nobody can read his coat',
+  wish: 'Wants to be asked his name by somebody who does not already know it.',
+  down: ['Spun Up', 'Turns them on the floor like a bobbin until they are wound in thread. They hit softer for four seconds, and one length stays on the spindle.'], fwd: ['Downhill', 'Sits down on them and rides them to the boards, with his beard for a whip.'], back: ['Nobody In', 'A small front door comes down between you. The card on it says he is out.'], more: 'He sits on top and has a rest.',
+  dares: ['Let three lengths go in one heavy', 'Win without spending any thread', 'Win with Guess My Name'] };
+WHO.phoenix = { home: 'true', name: 'The Phoenix', glow: '#ffb27a', out: 'A little ash runs out of the spine, and then, after a pause, he does',
+  wish: 'Wants somebody to clap. Anybody.',
+  down: ['Keep It Warm', 'Sits on them, the way one sits on an egg. They come up scorched, and lose a little health for four seconds.'], fwd: ['Get The Hook', 'Off to the boards, and a long crook comes out of the wings.'], back: ['Leave Them Wanting More', 'A ring of fire goes up round them. He backs away from it, bowing.'], more: 'He gets up, and there is an egg. They go on smoking for longer.',
+  dares: ['Win after coming back from the egg', 'Win without needing the egg', 'Win with The Encore'] };
 export const STARTER = 'goose';
 
 /* what the ranks teach, in the order they come. key: the thumb. The box builds the moves; this is what the player is shown */

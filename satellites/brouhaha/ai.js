@@ -11,6 +11,7 @@
    wake: how often it gets up behind its guard. answer: how often it hits back in the gap of a string it is blocking, and after: how many blocked blows it waits for.
    read: how often it has its reply ready when you open the same way a third time in a row. A heavy still breaks any guard, so the way through is to stop, look and mix. */
 import { rng, gap, foe, canSpecial, free, reeling, cap, emit, slipOf } from './sim.js';
+import { atEgg } from './phoenix.js';
 /* how much health and hurt a rival has beside the same fighter in your hands: easy, fair, mean */
 export const HPX = [.85, 1, 1.05], ATKX = [.75, 1, .95];
 const PRESS = { L: 'light', U: 'up' };
@@ -35,6 +36,7 @@ export function makeAI(level, seed) {
   return think;
   function think(w, f) {
     const o = foe(w, f), g = gap(w), out = {}; if (f.cue && (!free(f) || s.guard > 0 || s.hold > 0)) f.cue = null;
+    if (o.mem.egg > 0) { const e = atEgg(w, f, o, s, r, L); if (e) return e; }
     /* how busy they are, and how they open. A point for every blow, dash or charge they begin, half of it gone in two seconds */
     s.heat *= .9943; if (o.seq !== s.hot) { s.hot = o.seq; if (o.st === 'atk' || o.st === 'dash' || o.st === 'charge') { s.heat = Math.min(12, s.heat + 1); if (!o.canc && o.chain <= 1 || o.st !== 'atk') { const k = o.st === 'atk' ? o.mk : o.st; if (!(k === 'M' && s.opens.at(-1) === 'dash')) { s.opens.push(k); if (s.opens.length > 4) s.opens.shift(); } } } }
     const n3 = s.opens.slice(-2), same = n3.length === 2 && n3.every(k => k === n3[0]) ? n3[0] : '';

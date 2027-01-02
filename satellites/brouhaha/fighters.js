@@ -11,6 +11,9 @@ import { slip as HDSLIP } from './humpty.js';
 import { slip as MISLIP } from './minotaur.js';
 import { slip as PPSLIP } from './piper.js';
 import { slip as HNSLIP } from './henry.js';
+import { slip as CYSLIP } from './cyclops.js';
+import { slip as RPSLIP } from './rumpel.js';
+import { slip as PHSLIP } from './phoenix.js';
 import { slip as RBSLIP } from './robin.js';
 import { slip as BSLIP } from './baba.js';
 import { slip as BUSLIP } from './bunyan.js';
@@ -142,6 +145,9 @@ ORDER.push('alien'); SLIPS.push('alien'); SLIP.alien = ALSLIP;
 SLIPS.push('mothman'); SLIP.mothman = MOSLIP;
 SLIPS.push('minotaur'); SLIP.minotaur = MISLIP;
 SLIPS.push('piper'); SLIP.piper = PPSLIP;
+SLIPS.push('cyclops'); SLIP.cyclops = CYSLIP;
+SLIPS.push('rumpel'); SLIP.rumpel = RPSLIP;
+SLIPS.push('phoenix'); SLIP.phoenix = PHSLIP;
 ORDER.push('robin');
 ORDER.push('baba');
 ORDER.push('bunyan');   // Paul Bunyan
@@ -155,3 +161,6 @@ ORDER.push('minotaur');
 ORDER.push('piper');
 ORDER.push('henry');   // John Henry
 SLIPS.push('henry'); SLIP.henry = HNSLIP;
+ORDER.push('cyclops');
+ORDER.push('rumpel');
+ORDER.push('phoenix');

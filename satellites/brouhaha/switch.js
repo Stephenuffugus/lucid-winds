@@ -38,6 +38,8 @@ TOP.baba = .5;
 TOP.humpty = .62;
 TOP.minotaur = .6;
 TOP.piper = .6;
+TOP.cyclops = .62;
+TOP.phoenix = .7;
 function pointer(v, w, dt) {
   const m = v.arrow || (v.arrow = new THREE.Mesh(new THREE.ConeGeometry(.21, .4, 9, 1).rotateX(PI), toon(0xf2b632, { emissive: 0xf2a020, emissiveIntensity: .35, depthTest: false }))), g = v.halo || (v.halo = halo()), r = v.rigs[0], on = v.mine > 0 && !w.cine && !w.over, q = [v.pass, v.past].find(q => q && q.i === 0 && !q.done);
   if (!m.parent) { v.s.add(m); m.renderOrder = 9; } if (!g.parent) v.s.add(g); v.mine = Math.max(0, (v.mine || 0) - dt);
@@ -133,6 +135,7 @@ MOMENT.humpty = 24;
 const ROOM = { bigfoot: [5.2, 5.2, .15], medusa: [5.6, 5.5, .15], dracula: [5.6, 5.6, .3], monster: [5.6, 5.4, .15], mummy: [5.6, 5.4, .15], monkey: [5.6, 5.4, .1], wolf: [5.6, 5.5, .15] };     // held upright: how wide the picture is before and after, and how far it leans to the new side, where the cape or the tail is
 TOP.alien = .62; SURE.alien = 18; MOMENT.alien = 26; ROOM.alien = [5.6, 5.5, .1];
 TOP.gingerbread = .3; SURE.gingerbread = 20; MOMENT.gingerbread = 24; ROOM.gingerbread = [5.2, 5, .1];
+TOP.rumpel = .6; SURE.rumpel = 20; MOMENT.rumpel = 24; ROOM.rumpel = [5.6, 5.4, .15];
 TOP.ghost = .62; SURE.ghost = 18; MOMENT.ghost = 26; ROOM.ghost = [5.6, 5.5, .1];
 ROOM.robin = [5.6, 5.5, .15];
 ROOM.baba = [5.6, 5.5, .15];
@@ -140,6 +143,8 @@ ROOM.humpty = [5.6, 5.5, .15];
 TOP.mothman = .62; SURE.mothman = 18; MOMENT.mothman = 26; ROOM.mothman = [5.8, 5.6, .15];
 ROOM.minotaur = [5.6, 5.4, .15];
 ROOM.piper = [5.6, 5.4, .15];
+ROOM.cyclops = [5.6, 5.2, .15];
+ROOM.phoenix = [5.7, 5.5, .15];
 const PATH = {
   /* the mortar bowls past on the near side of them, rocking, with her sitting in it. The pestle pushes off twice, and it stops with a bump */
   baba(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = ease((T - 7) / 19); f.vx = lerp(lerp(q.a0 - d * .16 * hump(T, 0, 9), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.z = 1.02 * hump(T, 4, 29); foe.z = -.3 * hump(T, 5, 30); me.fly = .2 * Math.abs(Math.sin(PI * cl((T - 7) / 20) * 3)) * (1 - cl((T - 24) / 4)); me.tip += T > 5 && T < 30 ? -d * (.2 * Math.sin((T - 5) * .5)) * hump(T, 5, 30) : 0; for (const n of [7, 13.5, 20]) at(n, () => { v.puff(f.vx - d * .4, 4, .8); me.v.sq = -5; }); at(27, () => { me.v.sq = -7; v.puff(f.vx, 7, 1.1); if (!v.calm) v.c.shake = Math.max(v.c.shake, .16); }); },
@@ -206,10 +211,23 @@ PATH.bunyan = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { f.v
 TOP.henry = .5; SURE.henry = 15; MOMENT.henry = 25; ROOM.henry = [5.7, 5.5, .15];
 PATH.henry = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { f.vx = lerp(lerp(q.a0 - d * .07 * hump(T, 0, 7), mb, ease((T - 5) / 17)), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 11) / 15)), ha, home); me.z = .62 * hump(T, 3, 27); foe.z = -.24 * hump(T, 4, 29); me.fly = .1 * hump(T, 6, 21); at(5, () => v.puff(f.vx, 4, .7)); at(21, () => { me.v.sq = -4; v.puff(f.vx, 6, .9); v.ring(f.vx, .06, 0, 0xffa24a, .25, 1.1, .3, 0, 0, 1); }); };
 PATH.gingerbread = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 14); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 12) / 14)), ha, home); me.fly = .03 * hump(T, 4, 20); me.z = .1 * hump(T, 4, 22); foe.fly = .5 * hump(T, 6, 20); foe.tip = .14 * d * hump(T, 6, 22); for (let n = 5; n < 20; n += 3) at(n, () => v.puff(f.vx - d * .5, 1, .5, 0xfff6e6, .08)); at(20, () => { foe.v && (foe.v.sq = -5); v.puff(o.vx, 4, .8); v.ring(f.vx, .06, 0, 0xff9cc6, .2, 1, .25, 0, 0, 1); }); };
+PATH.rumpel = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 15); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 12) / 14)), ha, home); me.fly = .02 * hump(T, 4, 20); me.z = .1 * hump(T, 4, 22); foe.fly = .55 * hump(T, 6, 20); foe.tip = .14 * d * hump(T, 6, 22); [7, 11, 15].forEach(n => at(n, () => v.puff(f.vx, 3, .6))); at(20, () => { v.puff(o.vx, 6, .9); v.puff(f.vx, 4, .7); }); };
 /* stairs nobody else can see: down through the boards on this side, a light going along under the floor, up the other flight behind them */
 PATH.ghost = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 9) / 11); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.fly = -2.5 * ease((T - 3) / 9) * (1 - ease((T - 17) / 9)); me.z = -.35 * hump(T, 2, 28); foe.z = .2 * hump(T, 3, 29); at(4, () => v.ring(q.a0, .05, 0, 0x9fe0a4, .25, .9, .3, 0, 0, 1)); for (let n = 8; n < 20; n += 2) at(n, () => v.chip('spark', f.vx, .08, 0x9fe0a4, 2)); at(18, () => v.ring(f.vx, .05, 0, 0x9fe0a4, .25, 1.0, .3, 0, 0, 1)); at(27, () => { v.puff(f.vx, 3, .6); }); };
 /* up, once round the light, and down behind them. The lamp comes for the occasion and goes again */
 PATH.mothman = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 18); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.fly = (1.05 + .12 * Math.sin(T * .9)) * ease((T - 2) / 8) * (1 - ease((T - 19) / 7)); me.z = -.75 * hump(T, 3, 27); foe.z = .26 * hump(T, 3, 29); me.tip += d * .3 * Math.sin((T - 4) / 22 * PI * 2) * hump(T, 4, 26); for (const n of [6, 12, 18]) at(n, () => { v.puff(f.vx, 3, .7, 0xe0b98a); v.chip('feather', f.vx, me.fly + .9, 0xf6dfba, 2); }); at(26, () => { me.v.sq = -6; v.puff(f.vx, 6, .9); }); };
+/* down he goes with both hands on the sheep, three flat little steps under their arm on the near side, and up again behind them like a cork. The sheep leaves his head for a moment and comes down where it was */
+/* the Minotaur goes round behind them, a trot and a half, and pulls up short: he is as surprised as they are */
+SURE.minotaur = 19; MOMENT.minotaur = 25;
+PATH.minotaur = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 18); f.vx = lerp(lerp(q.a0 - d * .07 * hump(T, 0, 7), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 12) / 15)), ha, home); me.z = -1.05 * hump(T, 3, 27); foe.z = .34 * hump(T, 4, 29); me.fly = .08 * Math.abs(Math.sin(PI * cl((T - 5) / 18) * 3)); for (const n of [6, 11, 16, 21]) at(n, () => v.puff(f.vx - d * .3, 3, .8)); at(24, () => { me.v.sq = -5; v.puff(f.vx, 6, 1); }); };
+/* the Piper skips round behind them on his toes, two little hops, one to a note */
+SURE.piper = 18; MOMENT.piper = 24;
+PATH.piper = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 17); f.vx = lerp(lerp(q.a0 - d * .05 * hump(T, 0, 7), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 13) / 15)), ha, home); me.z = -.8 * hump(T, 3, 27); foe.z = .28 * hump(T, 4, 29); me.fly = .26 * Math.abs(Math.sin(PI * cl((T - 5) / 17) * 2)); for (const n of [5, 13, 22]) at(n, () => v.puff(f.vx, 2, .5)); at(23, () => { me.v.sq = 5; }); };
+/* the Phoenix bows himself out in front of them, low and sweeping, and is back on from the other side before they have looked */
+SURE.phoenix = 18; MOMENT.phoenix = 24;
+PATH.phoenix = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 17); f.vx = lerp(lerp(q.a0 - d * .09 * hump(T, 0, 7), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 12) / 15)), ha, home); me.z = .85 * hump(T, 3, 27); foe.z = -.3 * hump(T, 4, 29); me.fly = .12 * hump(T, 7, 22); at(5, () => v.puff(f.vx, 3, .6)); at(14, () => v.ring(f.vx, .06, 0, 0xffa24a, .2, .9, .3, 0, 0, 1)); at(22, () => { me.v.sq = -3; v.puff(f.vx, 4, .7); }); };
+SURE.cyclops = 18; MOMENT.cyclops = 25;
+PATH.cyclops = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 18); f.vx = lerp(lerp(q.a0 - d * .06 * hump(T, 0, 7), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 12) / 15)), ha, home); me.z = .78 * hump(T, 2, 27); foe.z = -.34 * hump(T, 3, 29); me.fly = .05 * Math.abs(Math.sin(PI * cl((T - 5) / 18) * 3)); for (const n of [7, 13, 19]) at(n, () => v.puff(f.vx - d * .3, 3, .7)); at(13, () => v.chip('feather', f.vx, .9, 0xf6ead0, 3)); at(24, () => { me.v.sq = 6; me.v.y = 1.1; v.puff(f.vx, 6, .9); if (!v.calm) v.c.shake = Math.max(v.c.shake, .1); }); };
 /* the wrappings with nobody in them: bands stacked in the shape of a man. [height, width, how much it tips] */
 const BANDS = [[0.08, 0.17, 0.3], [0.24, 0.16, -0.26], [0.4, 0.17, 0.2], [0.56, 0.19, -0.34], [0.72, 0.21, 0.24], [0.88, 0.23, -0.2], [1.02, 0.22, 0.3], [1.16, 0.22, -0.26], [1.3, 0.26, 0.2], [1.44, 0.31, -0.34], [1.57, 0.31, 0.24], [1.69, 0.24, -0.2], [1.79, 0.14, 0.21], [1.9, 0.2, -0.182], [2.02, 0.245, 0.14], [2.14, 0.235, -0.238], [2.25, 0.17, 0.168]];
 function husk() {
