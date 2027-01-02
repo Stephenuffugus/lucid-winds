@@ -90,6 +90,10 @@ WHO.bunyan = { home: 'true', name: 'Paul Bunyan', short: 'Paul', glow: '#ffc08a'
   wish: 'Wants an ending with room for Babe.',
   down: ['Ask The Beaver', 'Whistles for a colleague. That is one notch.'], fwd: ['Log Drive', 'Stands them on a log and walks it to the mill. The mill is the boards.'], back: ['Plant Another One', 'Takes one down, puts one back. Water twice a week.'], more: 'The beaver has brought his wife. She has the tail.',
   dares: ['Fell somebody twice in one fight', 'Win without the axe getting stuck', 'Win with Babe, Whoa'] };
+WHO.henry = { home: 'true', name: 'John Henry', short: 'John', glow: '#ffb27a', out: 'Steps out, and holds the page open for whoever is next',
+  wish: 'Wants an ending where the whole crew sits down to supper.',
+  down: ['Keep The Beat', 'Taps the boards beside them, and they bounce in time. His hammers glow one step brighter.'], fwd: ['End Of The Line', 'Lays a track to the boards and sends them down it. There is a buffer, because he is kind.'], back: ['Wait For The Signal', 'Stands a signal beside them and walks well back. The arm says stop.'], more: 'One more tap, for Paul Bunyan, who is out there clapping along.',
+  dares: ['Get both hammers as hot as they go', 'Win without blocking once', 'Win with Flush With The Rail'] };
 WHO.gingerbread = { home: 'true', name: 'The Gingerbread Man', glow: '#ffc2dc', out: 'Runs off the page, and three people run after him',
   wish: 'Wants an ending where nobody is hungry.',
   down: ['The Whole Bag', 'Empties the icing bag over their shoes. All three coats at once.'], fwd: ['Through The Letter Box', 'Posts them to the boards, flat, with a stamp on.'], back: ['Rolled Thin', 'One trip with the pin, and he signs the edge with a fork.'], more: 'There were forty on the tray. He has gone back for the others.',

@@ -10,6 +10,7 @@ import { slip as ALSLIP } from './alien.js';
 import { slip as HDSLIP } from './humpty.js';
 import { slip as MISLIP } from './minotaur.js';
 import { slip as PPSLIP } from './piper.js';
+import { slip as HNSLIP } from './henry.js';
 import { slip as RBSLIP } from './robin.js';
 import { slip as BSLIP } from './baba.js';
 import { slip as BUSLIP } from './bunyan.js';
@@ -152,3 +153,5 @@ SLIPS.push('ghost'); SLIP.ghost = GSLIP;
 ORDER.push('mothman');
 ORDER.push('minotaur');
 ORDER.push('piper');
+ORDER.push('henry');   // John Henry
+SLIPS.push('henry'); SLIP.henry = HNSLIP;

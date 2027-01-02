@@ -55,6 +55,9 @@ LIST.minotaur = ['minotaur', 1, 2];
 LIST.piper = ['piper', 1, 2];
 LIST.baba = ['baba', 1, 2];
 LIST.bunyan = ['bunyan', 1, 2];
+/* a hammer that has found the spike: a short hard knock, a clear note that hangs, and the weight arriving under it */
+KINDS.henry = (rate, w, seed) => { const R = dice(seed), n = .5 * rate | 0, o = new Float32Array(n); add(o, band(rate, .03 * rate | 0, R, () => 2300, u => Math.exp(-u / .005), 3), .9); for (const [f, a, d] of [[1188, .34, .13], [1874, .2, .08], [2960, .1, .04]]) for (let i = 0; i < n; i++) { const u = i / rate; o[i] += Math.sin(TAU * f * u) * a * Math.min(1, u * 700) * Math.exp(-u / d); } let p = 0; for (let i = 0; i < n; i++) { const u = i / rate; p += TAU * (48 + 70 * Math.exp(-u / .04)) / rate; o[i] += Math.sin(p) * .8 * Math.min(1, u * 90) * Math.exp(-u / .1); } return done(o, .46); };
+LIST.henry = ['henry', 1, 2];
 LIST.gingerbread = ['gingerbread', 1, 2];
 /* a thick shell knocked on: two dull notes, and then a run of very small cracks */
 KINDS.humpty = (rate, w, seed) => { const R = dice(seed), n = .36 * rate | 0, o = new Float32Array(n); for (const [f, a, d] of [[318, .9, .05], [505, .5, .034], [1240, .22, .016]]) for (let i = 0; i < n; i++) { const u = i / rate; o[i] += Math.sin(TAU * f * u * (1 - .2 * u)) * a * Math.min(1, u * 500) * Math.exp(-u / d); } for (let c = 0; c < 9; c++) add(o, band(rate, .008 * rate | 0, R, () => 3000 + R() * 1900, u => Math.exp(-u / .002), 2.4), .6, (.045 + c * .021 + R() * .01) * rate | 0); return done(o, .46); };

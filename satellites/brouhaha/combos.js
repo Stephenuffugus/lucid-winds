@@ -22,6 +22,7 @@ import * as BU from './bunyan.js';
 import * as GB from './gingerbread.js';
 import * as GH from './ghost.js';
 import * as MO from './mothman.js';
+import * as HN from './henry.js';
 const fx = (k, t, n = 1) => ({ k, t, n });
 const t = (seq, name, pose, line, o) => Object.assign({ seq, name, pose, line, knock: 1, stop: 13, dmg: 1.7, push: 1 }, o);
 
@@ -67,6 +68,7 @@ export const COMBOS = {
 };
 COMBOS.humpty = HD.combo;
 COMBOS.piper = PP.combo;
+COMBOS.henry = HN.combo;
 
 /* What each fighter shrugs off and what gets to them. Every line has to be guessable from who they are.
    fears: that effect hurts double. */
@@ -99,3 +101,4 @@ export const NATURE = {
 };
 NATURE.humpty = HD.nature;
 NATURE.piper = PP.nature;
+NATURE.henry = HN.nature;

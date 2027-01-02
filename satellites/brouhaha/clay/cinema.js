@@ -20,6 +20,7 @@ const MOOD = {
   wolf: { sun: [0xffe6c0, 3.2], sky: [0xa8b8e0, .9], back: [0xffa05a, 2.2], at: [-3.6, 6.2, 5.2], tent: [.36, .36, .5], dim: .78 } };
 MOOD.robin = { sun: [0xfff0c4, 3.3], sky: [0xa8d8b0, .85], back: [0xffb64a, 2.2], at: [-3.4, 6.4, 5], tent: [.28, .42, .3], dim: .72 };
 MOOD.baba = { sun: [0xffdca0, 3.2], sky: [0xa8c8d8, .9], back: [0xffa84a, 2.3], at: [-3.4, 6.3, 5.2], tent: [.34, .44, .4], dim: .78 };
+MOOD.henry = { sun: [0xffdcae, 3.2], sky: [0xa8b4d8, .85], back: [0xff8a3c, 2.3], at: [-3.5, 6.3, 5.1], tent: [.36, .33, .46], dim: .74 };
 MOOD.bunyan = { sun: [0xffedc8, 3.1], sky: [0xa9c8e8, .95], back: [0xffb46a, 2.1], at: [-3.6, 6.2, 5.2], tent: [.32, .44, .42], dim: .78 };
 MOOD.gingerbread = { sun: [0xffd6a0, 3.2], sky: [0xf0b8cc, .9], back: [0xff7a3a, 2.3], at: [-3.4, 6.2, 5.2], tent: [.44, .3, .34], dim: .78 };
 MOOD.humpty = { sun: [0xfff0cc, 3.2], sky: [0xa6d4e6, .95], back: [0xffb04a, 2.2], at: [-3.5, 6.3, 5.2], tent: [.28, .42, .5], dim: .78 };
@@ -56,6 +57,7 @@ GONE.minotaur = 20;
 GONE.piper = 20;
 GONE.baba = 20;
 GONE.bunyan = 20;
+GONE.henry = 20;
 GONE.gingerbread = 20;
 GONE.humpty = 20;
 MOOD.mothman = { sun: [0xffcf96, 3.3], sky: [0xb49ab4, .85], back: [0xff7a4a, 2.2], at: [-3.2, 6.4, 5], tent: [.4, .3, .4], dim: .72 };
@@ -159,6 +161,14 @@ CUTS.minotaur = q => { const d = q.d, u = q.u, F = q.X0 - d * 4.7, M = q.X0 - d 
   [a - 12, () => ({ x: M + d * (1.3 - u * .4), y: .75, z: 8.2 - u * .5, tx: M + d * .2, ty: 1.55, tz: 0, roll: d * .03 })],
   [b + 9, () => ({ x: q.X0 + d * (1.5 - u * .4), y: 1.1, z: 6.3 - u * .5, tx: q.X0 - d * .45, ty: 1.45, tz: 0, roll: -d * .03 })],
   [c + 10, () => ({ x: q.X0 + d * (.3 + u * .3), y: 1.4, z: 7 + u * .7, tx: q.X0 + d * .45, ty: 1.55, tz: 0, roll: d * .02 })]]; };
+CUTS.henry = q => { const d = q.d, u = q.u, C = cl(q.X0, -1.1, 1.1), [a, b, c] = q.hits; return [
+  [0, () => ({ ...face(q.Y, d, 1, 3.9 - u * .5, 1.5, -.3 + u * .1), roll: d * .025 })],
+  [31, () => ({ x: C + d * (1.3 - u * .5), y: 1.5 + u * .2, z: 9.9 - u * .7, tx: C + d * (.9 - u * .4), ty: 1.72, tz: 0, roll: -d * .015 })],
+  [67, () => ({ x: C - d * (3.0 - u * .5), y: 1.15, z: 5.5 - u * .4, tx: C - d * (1.75 - u * .2), ty: 1.45, tz: 0, roll: d * .03 })],
+  [91, () => ({ x: C + d * (2.9 - u * .3), y: 1.2, z: 5.6 - u * .4, tx: C + d * (2.35 - u * .2), ty: 1.5, tz: 0, roll: -d * .03 })],
+  [b - 5, () => ({ x: C - d * (1.2 - u * .4), y: 1.3, z: 7.2 - u * .9, tx: C - d * (.8 - u * .2), ty: 1.5, tz: 0, roll: d * .02 })],
+  [c + 12, () => ({ x: C - d * (1.1 + u * .2), y: 1.55, z: 3.9 - u * .5, tx: C - d * 1.66, ty: 1.66, tz: 0, roll: -d * .02 })],
+  [c + 38, () => ({ x: C + d * (.5 + u * .3), y: 1.5, z: 8.2 + u * .4, tx: C + d * (.95), ty: 1.55, tz: 0, roll: d * .01 })]]; };
 
 /* he plays; they come past the glass; up; the far side of the ring, and a throw; home; the hand */
 CUTS.piper = q => { const d = q.d, u = q.u, Y = q.X0 - d * 2.3, M = q.X0 - d * .9, [a, b, c] = q.hits; return [

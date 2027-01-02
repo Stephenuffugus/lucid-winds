@@ -115,6 +115,7 @@ CHIP.minotaur = m => m.lost ? 'Lost, hit him now' : ['No room, only a bump', 'Ro
 CHIP.piper = m => ['No rats yet', 'One rat', 'Two rats', 'Three rats, big one ready'][Math.min(3, m.rats || 0)];
 CHIP.baba = m => (m.own > 0 ? 'Eating it herself' : m.pot ? 'Soup is on' : m.stir > 16 ? 'Stirring' : 'Pot is empty') + ['', ', one helping', ', two helpings', ', three helpings'][Math.max(0, Math.min(3, m.fed | 0))];
 CHIP.bunyan = m => m.stuck > 0 ? 'Axe is stuck' : m.notch ? 'Notch ' + m.notch + ' of 3' : '';
+CHIP.henry = m => ['Listening for the beat', 'Warm', 'Glowing', 'White hot'][Math.max(0, Math.min(3, m.glow | 0))];
 CHIP.gingerbread = m => (m.crisp ? 'Twice baked' : m.bits ? (m.bits === 1 ? 'One corner gone' : m.bits + ' corners gone') : 'All in one piece');
 CHIP.humpty = m => m.open ? 'Wide open and furious' : ['Perfectly fine', 'One crack, still fine', 'Two cracks, leaking', 'Three cracks, one left'][Math.max(0, Math.min(3, m.cracks | 0))];
 CHIP.mothman = m => m.stare && m.gaze > 0 ? 'Looking at the lamp' : m.lamp > 0 ? 'A lamp is lit' : m.glow > 0 ? 'Full of light' : 'Dark';
@@ -159,6 +160,7 @@ Object.assign(BEAT, { piperDtake: 'squish', piperDmore: 'big', piperMboards: 'bi
 Object.assign(BEAT, { babaDtake: 'sip', babaDmore: 'potclunk', babaMboards: 'big', babaBgone: 'mortslip' });
 Object.assign(BEAT, { humptyDtake: 'hutsit', humptyDmore: 'hutsit', humptyMboards: 'big', humptyBgone: 'potclunk' });
 Object.assign(BEAT, { mothmanDtake: 'dink', mothmanDmore: 'lampfall', mothmanMboards: 'big', mothmanBgone: 'coathook' });
+Object.assign(BEAT, { henryDtake: 'dink', henryDmore: 'big', henryMboards: 'big', henryBgone: 'dink' });
 function events() { for (const e of w.ev) { const f = e.i >= 0 ? w.f[e.i] : null;
     if (mode === 'practice' && e.i === 0 && e.k === 'swing' && e.mk !== 'H') { const k = e.mk[0] === 'R' ? f.def.routes[+e.mk[1]].seq.slice(-1) : e.mk === 'E' ? 'L' : e.mk[0] === 'F' ? e.mk[1] : e.mk; if (f.hist.length <= 1 && f.hist !== '*') trail = []; trail.push(k); trail = trail.slice(-7); trailT = 75; drawTrail(); }
     if (e.i === 0 && e.k === 'route' && mode === 'practice') { drawTrail(e.name); play('revive'); }
