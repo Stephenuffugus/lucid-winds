@@ -45,6 +45,7 @@ const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side,
 /* a first cut with the name card in it: the lens goes along, and back, by as much as the rival stands off, so he stands between the one whose turn it is and the card, never behind it */
 const meet = (x, d, off, near, y = 1.42, lift = 0) => ({ x: x + d * (off + .35), y: y + lift, z: Math.max(near, 1.25 * (off + .6)), tx: x + d * (off - .05), ty: y - .04, tz: 0 });
 MOOD.alien = { sun: [0xffe8c4, 3.1], sky: [0xa6e0c8, .95], back: [0xff9a5a, 2.1], at: [-3.6, 6.2, 5.2], tent: [.3, .42, .46], dim: .76 };
+MOOD.piper = { sun: [0xfff0d0, 3.4], sky: [0xb8a4e8, .9], back: [0xb8ff5a, 2], at: [-3.4, 6.4, 5], tent: [.36, .28, .46], dim: .76 };
 MOOD.minotaur = { sun: [0xffe2b4, 3.3], sky: [0xe8b49a, .8], back: [0xff6a3c, 2.2], at: [-3.4, 6.6, 5], tent: [.46, .26, .2], dim: .74 };
 const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20, mummy: 21, monkey: 20, wolf: 20 };                                                                          // the tick a name card starts to leave
 GONE.alien = 20;
@@ -52,6 +53,7 @@ MOOD.ghost = { sun: [0xdcf0ff, 3.0], sky: [0x8fb0c4, .85], back: [0x9cff8a, 2.3]
 GONE.ghost = 20;
 GONE.robin = 20;
 GONE.minotaur = 20;
+GONE.piper = 20;
 GONE.baba = 20;
 GONE.bunyan = 20;
 GONE.gingerbread = 20;
@@ -157,6 +159,15 @@ CUTS.minotaur = q => { const d = q.d, u = q.u, F = q.X0 - d * 4.7, M = q.X0 - d 
   [a - 12, () => ({ x: M + d * (1.3 - u * .4), y: .75, z: 8.2 - u * .5, tx: M + d * .2, ty: 1.55, tz: 0, roll: d * .03 })],
   [b + 9, () => ({ x: q.X0 + d * (1.5 - u * .4), y: 1.1, z: 6.3 - u * .5, tx: q.X0 - d * .45, ty: 1.45, tz: 0, roll: -d * .03 })],
   [c + 10, () => ({ x: q.X0 + d * (.3 + u * .3), y: 1.4, z: 7 + u * .7, tx: q.X0 + d * .45, ty: 1.55, tz: 0, roll: d * .02 })]]; };
+
+/* he plays; they come past the glass; up; the far side of the ring, and a throw; home; the hand */
+CUTS.piper = q => { const d = q.d, u = q.u, Y = q.X0 - d * 2.3, M = q.X0 - d * .9, [a, b, c] = q.hits; return [
+  [0, () => ({ ...face(Y, d, 1, 3.9 - u * .5, 1.62, -.1 + u * .15), roll: -d * .025 })],
+  [30, () => ({ x: M + d * (1.9 - u * .5), y: .62, z: 5.9 - u * .3, tx: M - d * .25, ty: 1.14, tz: 0, roll: d * .03 })],
+  [a + 9, () => ({ x: q.X0 - d * (.2 - u * .8), y: 2.1, z: 5.2, tx: q.X0 + d * .2, ty: .95, tz: -1.3, roll: -d * .02 })],
+  [b + 2, () => ({ x: M - d * u * .4, y: 2.5, z: 6.6 - u * .3, tx: M, ty: 1.05, tz: -.9, roll: d * .02 })],
+  [c - 22, () => ({ x: M + d * .3, y: 1.15, z: 7.3 - u * .4, tx: M + d * .1, ty: 1.55, tz: 0, roll: -d * .02 })],
+  [c + 13, () => ({ x: Y + d * (1.5 - u * .2), y: 1.5, z: 5.3 - u * .5, tx: Y + d * .8, ty: 1.34, tz: 0, roll: d * .02 })]]; };
 
 /* where the box stands: behind the rival, and never outside the ring */
 export const grave = (X, d) => cl(X + d * 1.72, -3.2, 3.2);

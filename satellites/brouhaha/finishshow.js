@@ -19,6 +19,7 @@ LIES.gingerbread = [.66, .42];
 LIES.ghost = [.66, .42];
 LIES.mothman = [.9, .5];
 LIES.minotaur = [.84, .52];
+LIES.piper = [.88, .46];
 LIES.hood = [.85, .46];
 LIES.yaga = [.72, .5];
 LIES.jack = [.84, .6];

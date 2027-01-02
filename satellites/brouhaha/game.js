@@ -112,6 +112,7 @@ CHIP.alien = m => { if (m.known) return 'Understood: ' + { L: 'light', U: 'up', 
 CHIP.ghost = m => m.drift <= 0 ? 'Worn solid' : m.solid ? 'Solid' : 'Drifting';
 CHIP.robin = (m, f) => m.purse >= 3 ? 'Purse full, heavy next' : m.purse === 2 ? 'Two coins' : m.purse === 1 ? 'One coin' : 'Empty purse';
 CHIP.minotaur = m => m.lost ? 'Lost, hit him now' : ['No room, only a bump', 'Room for a trot', 'Room for a gallop', 'Room for a stampede'][m.room || 0];
+CHIP.piper = m => ['No rats yet', 'One rat', 'Two rats', 'Three rats, big one ready'][Math.min(3, m.rats || 0)];
 CHIP.baba = m => (m.own > 0 ? 'Eating it herself' : m.pot ? 'Soup is on' : m.stir > 16 ? 'Stirring' : 'Pot is empty') + ['', ', one helping', ', two helpings', ', three helpings'][Math.max(0, Math.min(3, m.fed | 0))];
 CHIP.bunyan = m => m.stuck > 0 ? 'Axe is stuck' : m.notch ? 'Notch ' + m.notch + ' of 3' : '';
 CHIP.gingerbread = m => (m.crisp ? 'Twice baked' : m.bits ? (m.bits === 1 ? 'One corner gone' : m.bits + ' corners gone') : 'All in one piece');
@@ -154,6 +155,7 @@ const answer = m => m.breaks ? 'Hop back, a guard will not hold' : m.reach < 2 ?
 const BEAT = { take: 'steal', more: 'big', boards: 'big', gone: 'dash', gooseDmore: 'big', gooseBgone: 'honk', gooseDtake: 'steal', medusaDtake: 'squish', medusaBgone: 'swing', draculaDtake: 'sip', draculaDmore: 'sip', draculaBgone: 'letgo', horsemanBgone: 'bell' };   // the noises of the endings are noises the game already has
 BEAT.robinDtake = 'coinin'; BEAT.robinBgone = 'bowlet';
 Object.assign(BEAT, { minotaurDtake: 'squish', minotaurDmore: 'big', minotaurMboards: 'big', minotaurBgone: 'bricks' });
+Object.assign(BEAT, { piperDtake: 'squish', piperDmore: 'big', piperMboards: 'big', piperBgone: 'sip' });
 Object.assign(BEAT, { babaDtake: 'sip', babaDmore: 'potclunk', babaMboards: 'big', babaBgone: 'mortslip' });
 Object.assign(BEAT, { humptyDtake: 'hutsit', humptyDmore: 'hutsit', humptyMboards: 'big', humptyBgone: 'potclunk' });
 Object.assign(BEAT, { mothmanDtake: 'dink', mothmanDmore: 'lampfall', mothmanMboards: 'big', mothmanBgone: 'coathook' });

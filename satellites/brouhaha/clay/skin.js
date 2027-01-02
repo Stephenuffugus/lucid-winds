@@ -17,6 +17,7 @@ import * as HUMPTY from './humpty.js';
 import * as GHOST from './ghost.js';
 import * as MOTHMAN from './mothman.js';
 import * as MINOTAUR from './minotaur.js';
+import * as PIPER from './piper.js';
 export const BODIES = { mummy: MUMMY, wolf: WOLF, monkey: MONKEY, monster: MONSTER, goose: GOOSE, dracula: DRACULA, rasputin: RASPUTIN, medusa: MEDUSA, bigfoot: BIGFOOT, horseman: HORSEMAN }, ready = {};
 BODIES.alien = ALIEN;
 BODIES.robin = ROBIN;
@@ -27,6 +28,7 @@ BODIES.humpty = HUMPTY;
 BODIES.ghost = GHOST;
 BODIES.mothman = MOTHMAN;
 BODIES.minotaur = MINOTAUR;
+BODIES.piper = PIPER;
 export const V = '?v=23';
 /* the page fetches; the look tool, which has no page, hands in its own two readers. x.z.bin is x.bin packed small (about half); a phone that cannot unpack takes the plain one */
 const grab = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r; }, packed = async u => new Response((await grab(u.replace('.bin', '.z.bin'))).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), plain = async u => (await grab(u)).arrayBuffer();

@@ -46,11 +46,13 @@ export const KINDS = {
 const RATE = 24000;   // enough for a thump, and half the work for the phone
 /* his own word for it: a great deal of air through two small holes, and a low grumble under it that goes up at the end, like a question */
 KINDS.minotaur = (rate, w, seed) => { const R = dice(seed), n = .62 * rate | 0, o = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { const u = i / rate, f = 92 + 26 * Math.sin(Math.min(1, u / .5) * Math.PI) + 60 * Math.max(0, u - .4); p += TAU * f / rate; o[i] += (Math.sin(p) + .5 * Math.sin(2 * p + .4) + .3 * Math.sin(3 * p)) * .36 * Math.min(1, u * 18) * Math.exp(-u / .26) * (.75 + .25 * Math.sin(TAU * 23 * u)); } for (const at of [0, .17]) add(o, band(rate, .2 * rate | 0, R, u => 1250 - 2600 * u, u => Math.min(1, u * 60) * Math.exp(-u / .06), 1.1), .8, at * rate | 0); return done(o, .6); };
+KINDS.piper = (rate, w, seed) => { const R = dice(seed), n = .5 * rate | 0, o = new Float32Array(n); let p = 0; const up = R() * 60; for (let i = 0; i < n; i++) { const u = i / rate, f = (u < .09 ? 620 : 466) + up + 14 * Math.sin(TAU * 11 * u) * Math.min(1, u * 6); p += TAU * f / rate; o[i] += (Math.sin(p) + .42 * Math.sin(2 * p) + .3 * Math.sin(3.02 * p) + .12 * Math.sin(5 * p)) * .3 * Math.min(1, u * 40) * Math.exp(-u / .2); } add(o, band(rate, .3 * rate | 0, R, u => 2400 - 1800 * u, u => Math.min(1, u * 40) * Math.exp(-u / .1), .9), .4, 0); return done(o, .5); };   // one short sour note, and the air that made it
 export const LIST = { light: ['hit', .12, 3], medium: ['hit', .5, 3], heavy: ['hit', 1, 3], block: ['block', 0, 2], land: ['land', 1, 2], swing: ['swing', .2, 2], swoosh: ['swing', 1, 2], crowd: ['crowd', 1, 1], goose: ['goose', 1, 2], medusa: ['medusa', 1, 1], bigfoot: ['bigfoot', 1, 1], dracula: ['dracula', 1, 1], rasputin: ['rasputin', 1, 1], horseman: ['horseman', 1, 1], monster: ['monster', 1, 2], mummy: ['mummy', 1, 2], monkey: ['monkey', 1, 2], wolf: ['wolf', 1, 2] };
 LIST.alien = ['alien', 1, 2];
 LIST.ghost = ['ghost', 1, 2];
 LIST.robin = ['robin', 1, 2];
 LIST.minotaur = ['minotaur', 1, 2];
+LIST.piper = ['piper', 1, 2];
 LIST.baba = ['baba', 1, 2];
 LIST.bunyan = ['bunyan', 1, 2];
 LIST.gingerbread = ['gingerbread', 1, 2];

@@ -9,6 +9,7 @@ import { slip as XSLIP } from './wolf.js';
 import { slip as ALSLIP } from './alien.js';
 import { slip as HDSLIP } from './humpty.js';
 import { slip as MISLIP } from './minotaur.js';
+import { slip as PPSLIP } from './piper.js';
 import { slip as RBSLIP } from './robin.js';
 import { slip as BSLIP } from './baba.js';
 import { slip as BUSLIP } from './bunyan.js';
@@ -139,6 +140,7 @@ export const ORDER = ['goose', 'medusa', 'horseman', 'bigfoot', 'rasputin', 'dra
 ORDER.push('alien'); SLIPS.push('alien'); SLIP.alien = ALSLIP;
 SLIPS.push('mothman'); SLIP.mothman = MOSLIP;
 SLIPS.push('minotaur'); SLIP.minotaur = MISLIP;
+SLIPS.push('piper'); SLIP.piper = PPSLIP;
 ORDER.push('robin');
 ORDER.push('baba');
 ORDER.push('bunyan');   // Paul Bunyan
@@ -149,3 +151,4 @@ ORDER.push('ghost');
 SLIPS.push('ghost'); SLIP.ghost = GSLIP;
 ORDER.push('mothman');
 ORDER.push('minotaur');
+ORDER.push('piper');

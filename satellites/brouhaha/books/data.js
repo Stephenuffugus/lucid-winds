@@ -106,6 +106,10 @@ WHO.minotaur = { home: 'true', name: 'The Minotaur', glow: '#ffc49a', out: 'Come
   wish: 'Wants an ending with a way out.',
   down: ['Follow The String', 'Winds his own string round and round them. Tied up like that, they hit softer for four seconds.'], fwd: ['This Must Be The Way', 'Horns first to the boards. There is a sign there, and it is no help.'], back: ['Mind The Walls', 'A corner of the maze comes down about them. He backs off to read the map.'], more: 'One good tug, a bigger bow, and the string holds for longer.',
   dares: ['Land two full runs in one fight', 'Win without getting lost', 'Win with Dead End'] };
+WHO.piper = { home: 'grudge', name: 'The Pied Piper', glow: '#c9a2ff', out: 'Comes out backwards, playing, and leaves the book a bill',
+  wish: 'Wants the page where the town pays him.',
+  down: ['Under The Bill', 'Two rats pull the bill up over them like a blanket, and he tucks them in. They hit softer for four seconds.'], fwd: ['Special Delivery', 'Six rats get under them and run them to the boards. The boards are stamped Unpaid.'], back: ['Any Spare Change', 'The smallest rat goes up to them with a tin cup and a sign. He steps back to watch.'], more: 'He tucks them in twice, one rat jumps on the bed, and they stay soft for longer.',
+  dares: ['Have three rats out at once', 'Win without one wrong note', 'Win with Once Round The Town'] };
 export const STARTER = 'goose';
 
 /* what the ranks teach, in the order they come. key: the thumb. The box builds the moves; this is what the player is shown */

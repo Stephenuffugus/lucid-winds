@@ -37,6 +37,7 @@ const TOP = { bigfoot: .64, monster: .5, mummy: .5, monkey: .6, wolf: .6 };   //
 TOP.baba = .5;
 TOP.humpty = .62;
 TOP.minotaur = .6;
+TOP.piper = .6;
 function pointer(v, w, dt) {
   const m = v.arrow || (v.arrow = new THREE.Mesh(new THREE.ConeGeometry(.21, .4, 9, 1).rotateX(PI), toon(0xf2b632, { emissive: 0xf2a020, emissiveIntensity: .35, depthTest: false }))), g = v.halo || (v.halo = halo()), r = v.rigs[0], on = v.mine > 0 && !w.cine && !w.over, q = [v.pass, v.past].find(q => q && q.i === 0 && !q.done);
   if (!m.parent) { v.s.add(m); m.renderOrder = 9; } if (!g.parent) v.s.add(g); v.mine = Math.max(0, (v.mine || 0) - dt);
@@ -138,6 +139,7 @@ ROOM.baba = [5.6, 5.5, .15];
 ROOM.humpty = [5.6, 5.5, .15];
 TOP.mothman = .62; SURE.mothman = 18; MOMENT.mothman = 26; ROOM.mothman = [5.8, 5.6, .15];
 ROOM.minotaur = [5.6, 5.4, .15];
+ROOM.piper = [5.6, 5.4, .15];
 const PATH = {
   /* the mortar bowls past on the near side of them, rocking, with her sitting in it. The pestle pushes off twice, and it stops with a bump */
   baba(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = ease((T - 7) / 19); f.vx = lerp(lerp(q.a0 - d * .16 * hump(T, 0, 9), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.z = 1.02 * hump(T, 4, 29); foe.z = -.3 * hump(T, 5, 30); me.fly = .2 * Math.abs(Math.sin(PI * cl((T - 7) / 20) * 3)) * (1 - cl((T - 24) / 4)); me.tip += T > 5 && T < 30 ? -d * (.2 * Math.sin((T - 5) * .5)) * hump(T, 5, 30) : 0; for (const n of [7, 13.5, 20]) at(n, () => { v.puff(f.vx - d * .4, 4, .8); me.v.sq = -5; }); at(27, () => { me.v.sq = -7; v.puff(f.vx, 7, 1.1); if (!v.calm) v.c.shake = Math.max(v.c.shake, .16); }); },

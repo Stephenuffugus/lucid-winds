@@ -158,6 +158,7 @@ STUFF.baba = { head: 1.05, trunk: .9, arms: 1.1, k: 1, z: .85 };
 STUFF.bunyan = { head: .8, trunk: .6, arms: .8, k: .75, z: 1.15, rise: 'own' };
 STUFF.gingerbread = { head: 1.2, trunk: .75, arms: 1, k: 1.15, z: .9 };   // a baked slab: the trunk hardly folds, the head rocks on it
 STUFF.humpty = { head: 1.3, trunk: 1.5, arms: 1.1, k: .95, z: .8 };
+STUFF.piper = { head: 1.1, trunk: .8, arms: .8, k: 1.05, z: .8 };   // he is a coat on a stick: light, quick and every bit of him arrives late
 const PLAIN = { head: 1, trunk: 1, arms: 1, k: 1, z: 1 }, HARD = [.72, 1.12, 1.4], ease01 = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 /* one pose of his, worked out the first time it is asked for: where, which part of the story, how hard, which shoulder */
 const made = (f, where, step, w, side) => { const rig = f.def.rig, P = POSES[rig], n = where + step + w + side + (f.id || ''); const C = P.made || (Object.defineProperty(P, 'made', { value: {} }), P.made); if (C[n]) return C[n];

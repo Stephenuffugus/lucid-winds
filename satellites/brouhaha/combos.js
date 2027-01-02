@@ -15,6 +15,7 @@ import * as X from './wolf.js';
 import * as AL from './alien.js';
 import * as HD from './humpty.js';
 import * as MI from './minotaur.js';
+import * as PP from './piper.js';
 import * as RB from './robin.js';
 import * as BY from './baba.js';
 import * as BU from './bunyan.js';
@@ -65,6 +66,7 @@ export const COMBOS = {
     trick: t('LLLLLU', 'Skewer', 'thrust', 'Breaks their armor and bleeds', { fx: [fx('crack', 300), fx('bleed', 300)] }) }
 };
 COMBOS.humpty = HD.combo;
+COMBOS.piper = PP.combo;
 
 /* What each fighter shrugs off and what gets to them. Every line has to be guessable from who they are.
    fears: that effect hurts double. */
@@ -96,3 +98,4 @@ export const NATURE = {
   flamingo: { immune: ['bleed', 'poison', 'shock'], fears: ['burn'], why: 'Immune to Bleed, Poison and Shock. It is plastic, so Burn hurts double.' }
 };
 NATURE.humpty = HD.nature;
+NATURE.piper = PP.nature;
