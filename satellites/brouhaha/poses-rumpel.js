@@ -97,12 +97,14 @@ export const Temper = B => class extends B {
     /* the tap: a boot that has somewhere to be */
     this.tap = (this.tap || 0) + dt; if (key === 'idle') { const u = this.tap % 1.5, n = u < .9 ? Math.max(0, Math.sin(u / .3 * A * 2)) : 0; over = { ...over, ffy: BASE_POSE.rumpel.ffy + .04 * n }; this.tapping = n; } else this.tapping = 0;
     /* the rising beard has the furthest to go in the least time: it goes ahead of him */
-    if (key === 'Us') this.pace = { ...this.pace, tx: 4.5, ty: 4.5, hx: 1.9, hy: 1.9 };
+    if (key === 'Us') this.pace = { ...this.pace, tx: 8, ty: 6, hx: 2.6, hy: 2.2 };
     this.want = key; super.update(dt, key, k, z, over); }
   /* where his nose is when he throws himself */
   nose(q) { const C = this.chest(q), a = q.lean * 1.15, b = q.lean + q.head; return [C[0] + Math.sin(a) * .08 + Math.sin(b) * .27 + Math.cos(b) * .44, C[1] + Math.cos(a) * .08 + Math.cos(b) * .27 - Math.sin(b) * .44]; }
   weapon(q, key) { const C = this.chest(q); if (TIPS.test(key)) return ['t', C[0] + q.tx, q.ty, .08, C]; if (BOOT.test(key)) return ['foot', q.ffx + .12, q.ffy, .1, [q.hx, q.hy]]; if (key === 'Ms') { const n = this.nose(q); return ['head', n[0], n[1], .08, [q.hx, q.hy]]; } if (key === 'L2s' || key === 'thrusts') return ['b', C[0] + q.bx + SPIN, q.by, .03, C]; return super.weapon(q, key); }
   /* the beard goes to the face or the chest, however high those are. The boots go to the boots. Everything else the ordinary way */
+  /* the rising beard stays on them while they go back, it does not fall short of a head that is already leaving */
+  push(foe, q, k) { return super.push(foe, q, this.held === 'Us' ? 1 : k); }
   aim(foe, q, key) { if (/^s[123]/.test(key)) return null; const t = TIPS.test(key), b = BOOT.test(key); if (!t && !b) return super.aim(foe, q, key);
     const f = this.f, sq = cl(q.sq || 1, .35, 1.9), kx = SIZE / Math.sqrt(sq), ky = SIZE * sq, x0 = f.vx ?? f.x, W = this.weapon(q, key), M = foe.marks().map(m => [(m[0] - x0) * f.dir / kx, (m[1] - (q.y || 0)) / ky, m[2] / kx]); let i, x, y;
     if (t) { i = key === 'Us' ? 0 : key[0] === 'H' ? 1 : Math.min(2, M.length - 1); const m = M[i]; if (i) { x = m[0] - m[2] * .98; y = m[1]; } else { x = m[0] - m[2] * .35; y = m[1] - m[2] * .8; } }
@@ -114,7 +116,7 @@ export const Temper = B => class extends B {
     if (name === 'head') { A.hx = dx; A.hy = dy; A.ffx = A.fbx = dx; A.ffy = A.fby = dy * .8; A.fy = A.by = dy; return A; }
     A.hx = dx * .78; A.hy = dy > 0 ? dy * .8 : dy * .3; A.lean = dy < 0 ? cl(-dy * .3, 0, .3) : 0; if (fly || dy > .1) { A.ffy = A.fby = Math.max(0, dy) * .8; } if (fly || dx > .3) { A.ffx = A.fbx = dx * .7; }
     const c = this.chest(q), e = this.chest({ ...q, hx: q.hx + A.hx, hy: q.hy + A.hy, lean: q.lean + A.lean }); A[name + 'x'] = dx - (e[0] - c[0]); A[name + 'y'] = dy; return A; }
-  tips(p, C) { const k = this.held || ''; if (TIPS.test(k)) return [['tx', C[0] + p.tx, p.ty, C[0] + .2]]; if (BOOT.test(k)) return [['ffx', p.ffx + .16, p.ffy, p.hx + .1]]; if (k === 'Ms') { const n = this.nose(p); return [['hx', n[0], n[1], .1]]; } if (k === 'L2s' || k === 'thrusts') return [['bx', C[0] + p.bx + SPIN, p.by, C[0] + .2], ['fx', C[0] + p.fx, p.fy, C[0] + .2]]; return super.tips(p, C); }
+  tips(p, C) { const k = this.held || ''; if (TIPS.test(k)) return [['tx', C[0] + p.tx - (k === 'Us' ? .34 : k === 'Es' ? .12 : 0), p.ty, C[0] + .2]]; if (BOOT.test(k)) return [['ffx', p.ffx + .16, p.ffy, p.hx + .1]]; if (k === 'Ms') { const n = this.nose(p); return [['hx', n[0], n[1], .1]]; } if (k === 'L2s' || k === 'thrusts') return [['bx', C[0] + p.bx + SPIN, p.by, C[0] + .2], ['fx', C[0] + p.fx, p.fy, C[0] + .2]]; return super.tips(p, C); }
   /* THE BEARD: LINKS points from the chin at `at` to its end, in his own body's measure. Hung, it falls, drags on the boards and is late for everything; driven, it goes where the pose wants it. front(y): how far forward he himself is at that height */
   beard(dt, at, out, front) { const p = this.p, n = LINKS, l = BEARD / (n - 1), d = Math.min(dt, .05), q = this.hair || (this.hair = Array.from({ length: n }, (_, i) => ({ x: at[0] + .1, y: Math.max(.08, at[1] - i * l), z: 0, a: at[0] + .1, b: Math.max(.08, at[1] - i * l), c: 0 })));
     const dir = this.mirror || this.f.dir, X = this.sx * dir / SIZE, moved = this.hairX === undefined || this.hairD !== dir || Math.abs(X - this.hairX) > 1.2 ? 0 : X - this.hairX; this.hairX = X; this.hairD = dir; const s = Math.sin(p.rot), c = Math.cos(p.rot), lie = (this.lift || 0) + p.y + this.sy, g = 15 * d * d, w = cl(p.wh, 0, 1), steps = 2;

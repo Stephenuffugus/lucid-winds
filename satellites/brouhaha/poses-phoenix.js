@@ -84,10 +84,12 @@ export const Grand = B => class extends B {
   crown(q) { const C = this.chest(q), a = q.lean * .7 + (q.nk || 0), L = NECK * (q.nl || 1); return [C[0] + .02 + Math.sin(a) * L, C[1] + .03 + Math.cos(a) * L]; }
   nib(q) { const h = this.crown(q), a = q.lean * .3 + q.head, c = Math.cos(a), s = Math.sin(a); return [h[0] + BEAK[0] * c + BEAK[1] * s, h[1] - BEAK[0] * s + BEAK[1] * c]; }
   plume(q) { const a = q.tl, c = Math.cos(q.lean * .5), t = -Math.cos(q.trn || 0); return [q.hx + t * (.16 + Math.cos(a) * TRAIN * .92), q.hy + .06 * c + Math.sin(a) * TRAIN * .92]; }
-  weapon(q, key) { const C = this.chest(q); if (key === 'L3s' || key === 'thrusts') { const e = this.nib(q); return ['head', e[0], e[1], .05, this.crown(q)]; } if (TAIL.test(key)) { const e = this.plume(q); return ['head', e[0], e[1], .09, [q.hx, q.hy]]; } if (KICK.test(key)) return ['foot', q.ffx + .14, q.ffy, .1, [q.hx, q.hy]];
+  weapon(q, key) { const C = this.chest(q); if (key === 'L3s' || key === 'thrusts') { const e = this.nib(q); return ['head', e[0], e[1], .05, this.crown(q)]; } if (TAIL.test(key)) { const e = this.plume(q); return ['head', e[0], e[1], .09, [q.hx, q.hy]]; } if (KICK.test(key)) return ['foot', q.ffx + .03, q.ffy, .1, [q.hx, q.hy]];
     const b = q.bx > q.fx, n = b ? 'b' : 'f'; return [n, C[0] + q[n + 'x'] + FAN, q[n + 'y'], .07, C]; }
+  /* his toes hang down, so the foot goes as far in as the ankle, and a leg that has arrived stays there while they go back: it does not go on up like a fist */
+  push(foe, q, k) { return super.push(foe, q, this.on.name === 'foot' ? 1 : k); }
   aim(foe, q, key) { return /^s[123]/.test(key) ? null : super.aim(foe, q, key); }
-  tips(p, C) { const k = this.held; if (k === 'L3s' || k === 'thrusts') { const e = this.nib(p); return [['hx', e[0], e[1], this.crown(p)[0] - .1]]; } if (TAIL.test(k)) { const e = this.plume(p); return [['hx', e[0], [e[1], e[1] + .08], p.hx + .2]]; } if (KICK.test(k)) return [['ffx', p.ffx + .14, p.ffy, p.hx + .1]];
+  tips(p, C) { const k = this.held; if (k === 'L3s' || k === 'thrusts') { const e = this.nib(p); return [['hx', e[0], e[1], this.crown(p)[0] - .1]]; } if (TAIL.test(k)) { const e = this.plume(p); return [['hx', e[0], [e[1], e[1] + .08], p.hx + .2]]; } if (KICK.test(k)) return [['ffx', p.ffx - .04, p.ffy, p.hx + .1]];
     return [['fx', C[0] + p.fx + FAN * .9, p.fy, C[0] + .2], ['bx', C[0] + p.bx + FAN * .9, p.by, C[0] + .2]]; }
 };
 

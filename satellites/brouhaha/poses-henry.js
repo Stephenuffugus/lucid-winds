@@ -81,6 +81,7 @@ export const SEAT = p => [p.hx - .44, .17, .02];   // where the near one lies wh
 export const LAID = [[.66, -.3], [-.62, .34]];   // where a hammer stands when he has set it down: the far one, the near one
 /* What the jointed body and the clay one share: the beat, the hafts that go the short way round, which end of which hammer arrives, and how bright they are */
 export const Steely = B => class extends B {
+  get after() { return .05; } /* a hammer has weight behind it: the head keeps to the skin as a struck face goes back from it, 5 cm a picture */
   update(dt, key, k, z, over) { const g = this.f;
     /* the fight is over and it was not his: once whatever ended it is done with him, he sits up */
     if (g.st !== 'ko' || this.mirror) this.lost = 0; else if (this.lost || key === 'down' && over && g.t > 84) { const s = this.lost = (this.lost || 0) + dt, q = s < .3 ? ['lost1', 130, .85] : s > .85 && s < 1.2 ? ['lost3', 120, .8] : ['lost2', 110, .8]; [key, k, z] = q; over = undefined; }

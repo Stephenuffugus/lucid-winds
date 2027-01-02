@@ -93,7 +93,7 @@ export const Hooded = B => class extends B {
   weapon(q, key) { const C = this.chest(q); if (/^(Hs|paids)$/.test(key)) return ['g', C[0] + q.gx, q.gy, .15, [C[0], C[1] + .1]]; if (key === 'L4s') return ['foot', q.ffx + .1, q.ffy, .12, [q.hx, q.hy]]; if (q.bw > .5 && /s$/.test(key)) { const T = this.tipOf(q, C); return ['b', T[0], T[1], .05, [C[0], C[1]]]; } return super.weapon(q, key); }
   stretch(name, dx, dy, q) { return name === 'g' ? { hx: dx * .15, gx: dx * .85, gy: dy } : super.stretch(name, dx, dy, q); }
   aim(foe, q, key) { return /^(s[123][a-z]|charge|paidw)$/.test(key) ? null : super.aim(foe, q, key); }
-  tips(p, C) { const k = this.held; if (/^(Hs|paids)$/.test(k)) return [['gx', C[0] + p.gx, p.gy, .2]]; if (p.bw > .5 && /s$/.test(k) && !/^s\d/.test(k)) { const T = this.tipOf(p, C); return [['rod', T[0], T[1], C[0] + p.bx + .04, .2]]; } return super.tips(p, C); }
+  tips(p, C) { const k = this.held; if (/^(Hs|paids)$/.test(k)) return [['gx', C[0] + p.gx, p.gy, .2]]; if (p.bw > .5 && /s$/.test(k) && !/^s\d/.test(k)) { const T = this.tipOf(p, C); return [['bx', T[0], T[1], C[0] + .2, .2]]; /* the near hand carries the staff, so the hand is what stops */ } return super.tips(p, C); }
 };
 
 /* the bow, the arrow with the glove on it, the spare hat and the rope: the same four things on either body. make(geometry, colour) gives a mesh */
