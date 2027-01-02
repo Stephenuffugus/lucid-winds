@@ -125,7 +125,7 @@ export const GAIT = {
   puppet: { near: .1, late: .3, high: .045, lift: .12, top: .05, len: .08, slow: .08, lead: .02, toe: .25, land: .35, sink: .01, trip: .05, run: 1 },        // small quick shuffles under a robe
   rider: { near: .17, late: .4, high: .07, lift: .3, top: .12, len: .12, slow: .1, lead: .04, toe: .7, land: .55, sink: .025, trip: .04, run: 1 },          // a long stride out of the hip, heel first
   squatch: { near: .2, late: .42, high: .12, lift: .35, top: .16, len: .16, slow: .14, lead: .05, toe: .35, land: 1, sink: .06, trip: .034, run: 1 },   // slow, high, and the floor knows about it
-  goose: { near: .13, late: .42, high: .05, lift: .22, top: .09, len: .09, slow: .1, lead: .02, trip: .04, run: 1 },
+  goose: { near: .13, late: .42, high: .07, lift: .26, top: .11, len: .1, slow: .1, lead: .02, land: 1, trip: .04, run: 1 },
   count: { near: .13, late: .42, high: .05, lift: .22, top: .09, len: .09, slow: .1, lead: .03, trip: .04, run: 1 },   // clay, but his feet hold the floor in a run too
   gorgon: { near: .13, late: .24, high: .045, lift: .12, top: .06, len: .1, slow: .06, lead: .04, land: .9, sink: .015, trip: .04, run: 1 }          // no feet: three folds of the tail are picked up and laid down again, front to back
 };
@@ -288,14 +288,15 @@ export class Bird extends Rig {                          // Goose
     this.wings = [0, 1].map(() => this.tube(gr, 12, 10)); this.wings[1].m.add(this.hand);
     const h = this.head, k = ball(.17, w); k.scale.set(1.15, 1, .95); h.add(k); const bk = () => { const b = solid(new THREE.ConeGeometry(.085, .3, 10), or, .02); b.scale.z = .8; b.rotation.z = -1.57; b.position.x = .15; return b; };
     this.jaw = [new THREE.Group(), new THREE.Group()]; this.jaw.forEach((g, i) => { const b = bk(); b.scale.x = i ? .5 : .75; g.add(b); g.position.set(.13, i ? -.05 : 0, 0); h.add(g); }); const mouth = ball(.05, 0xc2394b, .17, -.03, 0, 0); h.add(mouth); this.eye = eyes(h, .075, .06, 0, .045, .135, { pupil: .75 });
-    this.brow = [-1, 1].map(q => { const b = solid(new THREE.CapsuleGeometry(.016, .1, 2, 6), this.mat(INK), 0); b.position.set(.1, .125, q * .15); b.rotation.z = 1.2; h.add(b); return b; }); }
+    this.brow = [-1, 1].map(q => { const b = solid(new THREE.CapsuleGeometry(.022, .07, 2, 6), this.mat(0xa89c8c), 0); b.position.set(.1, .16 + (q > 0 ? .02 : 0), q * .13); b.rotation.z = 1.75; h.add(b); return b; });
+    const cap = ball(.15, this.mat(0x2f8fd8), -.05, .11, 0, 0); cap.scale.set(1.05, .8, 1); h.add(cap); this.prop = new THREE.Group(); this.prop.position.set(-.07, .26, 0); [0xe23a34, 0xf5bd2c].forEach((col, i) => { const b = ball(.07, this.mat(col), i ? .08 : -.08, 0, 0, 0); b.scale.set(1.2, .22, .5); this.prop.add(b); }); h.add(this.prop); }
   pose(p) {
     const B = V(p.hx, p.hy, 0), c = Math.cos(p.lean), s = Math.sin(p.lean), at = (x, y) => V(B.x + x * c + y * s, B.y - x * s + y * c, 0), breast = at(.27, .03), root = at(.38, .2), H = V(p.nx, p.ny, 0), d = H.clone().sub(root), L = d.length();
     const mid = root.clone().addScaledVector(d, .5); const slack = Math.max(0, 1.02 - L) * .55 + p.kink; mid.x += (-d.y / (L || 1)) * -slack * .7 + slack * .3; mid.y += (d.x / (L || 1)) * slack * .4;
     const k9 = this.c.neck || 1, b9 = (this.c.fat || 1) * p.puff; this.trunk.set([at(-.62, .24), at(-.36, .06), at(0, -.03), breast, root.lerp(mid, .12), mid, H], [[.05, .1], [.24 * b9, .24 * b9], [.36 * b9, .34 * b9], [.31 * b9, .3 * b9], [.16 * k9, .16 * k9], [.1 * k9, .1 * k9], [.105 * k9, .105 * k9]]);
     [[p.ffx, p.ffy, -.17], [p.fbx, p.fby, .17]].forEach((q, i) => { const h = at(-.04, -.24); h.z = q[2] * .8; const t = V(q[0], q[1] + .04, q[2]), k = bend(h, t, .3, -1, .1); this.legs[i].set([h, k, t], [[.075, .075], [.045, .045], [.045, .045]]); this.feet[i].position.set(t.x, q[1] + .01, q[2]); this.feet[i].rotation.y = q[1] > .05 ? .5 : 0; this.feet[i].rotation.z = -q[1] * .8; });
     this.wings.forEach((w, i) => { const z = i ? 1 : -1, S = at(.17, .13); S.z = z * .27; const tip = V(B.x + p.wx, p.wy + (i ? 0 : p.wd), z * (.33 + p.wo)), m = bend(S, tip, .4, -.2, .8, z * .5); w.set([S, m, tip], [[.13, .05], [.21, .055], [.05, .03]]); if (i) { this.hand.position.copy(tip); this.hand.rotation.z = Math.atan2(tip.y - m.y, tip.x - m.x); } });
-    this.head.position.copy(H); this.head.rotation.set(0, -.42 + p.yaw, -p.head, 'ZYX'); this.jaw[0].rotation.z = p.beak * .55; this.jaw[1].rotation.z = -p.beak * .75; this.eye.blink(this.lid * p.eye);
+    this.head.position.copy(H); this.head.rotation.set(0, -.42 + p.yaw, -p.head, 'ZYX'); this.jaw[0].rotation.z = p.beak * .55; this.jaw[1].rotation.z = -p.beak * .75; this.eye.blink(this.lid * p.eye); this.prop.rotation.y = this.t * 3;
   }
 }
 class Block extends Rig {                         // The Tofu

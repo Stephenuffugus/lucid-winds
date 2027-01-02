@@ -12,18 +12,62 @@ import { Goose, Count } from './clay/bodies.js'; import { Monk } from './clay/bo
 import { Medusa } from './clay/body-medusa.js'; import { Bigfoot } from './clay/body-bigfoot.js'; import { Rider as Horseman, clayHead } from './clay/body-horseman.js'; import { hasHorse, horses, loadHorse } from './clay/horse.js';
 import { build, crowd, pool, feet, lamp } from './clay/set.js'; import { duck, duckPose } from './switch.js'; import { finish, finishPose } from './finishshow.js';
 import './poses-monster.js'; import './poses-mummy.js';
-import './poses-monkey.js'; import './shows-monkey.js'; import './shows-wolf.js'; import './finish-monkey.js'; import './finish-wolf.js';
+import './poses-monkey.js'; import './shows-monkey.js'; import './shows-wolf.js'; import './finish-monkey.js'; import './finish-wolf.js'; import './finish-bunyan.js';
+import './finish-alien.js';
+import './finish-robin.js';
 import './poses-wolf.js';
+import './poses-alien.js'; import './shows-alien.js';
+import './poses-ghost.js';
+import './poses-mothman.js';
+import './shows-mothman.js';
+import './finish-mothman.js';
+import './poses-robin.js';
+import './shows-robin.js';
+import './shows-gingerbread.js';
+import './finish-gingerbread.js';
+import './poses-baba.js'; import './shows-baba.js'; import './finish-baba.js';
+import './poses-bunyan.js'; import './shows-bunyan.js';
+import './poses-gingerbread.js';
+import './poses-humpty.js'; import './shows-humpty.js'; import './finish-humpty.js';
+import './poses-minotaur.js'; import './shows-minotaur.js'; import './finish-minotaur.js';
 import { Cinema, loadProps, props } from './clay/cinema.js'; import { THIRDS } from './clay/thirds.js'; import { Air, setLook, react, strikeBody, lookOn, LOOK } from './clay/look.js';
 import { Creature } from './clay/body-monster.js'; import { Clerk } from './clay/body-mummy.js';
 import { Wukong } from './clay/body-monkey.js';
 import { Wolfskin } from './clay/body-wolf.js';
+import { Alienskin } from './clay/body-alien.js';
+import { Bullskin } from './clay/body-minotaur.js';
+import { Robin } from './clay/body-robin.js';
+import { Yagaskin } from './clay/body-baba.js';
+import { Woodsman } from './clay/body-bunyan.js';
+import { Gingerskin } from './clay/body-gingerbread.js';
+import { Mothskin } from './clay/body-mothman.js';
 const BODY = { mummy: Clerk, wolf: Wolfskin, monkey: Wukong, monster: Creature, goose: Goose, dracula: Count, rasputin: Monk, medusa: Medusa, bigfoot: Bigfoot, horseman: Horseman }, bodyOf = (id, def) => ready[id] && BODY[id] || RIGS[def.rig];   // the clay body once it is here, the jointed one until then
+BODY.alien = Alienskin;
+import { Ghostskin } from './clay/body-ghost.js';
+BODY.ghost = Ghostskin;
+import './shows-ghost.js'; import './finish-ghost.js';
+BODY.minotaur = Bullskin;
+BODY.robin = Robin;
+BODY.baba = Yagaskin;
+BODY.bunyan = Woodsman;
+BODY.gingerbread = Gingerskin;
+import { Eggskin } from './clay/body-humpty.js';
+BODY.humpty = Eggskin;
+BODY.mothman = Mothskin;
 const got = new Set(), coming = {}, lost = new Set(), files = id => Promise.all([bring(id), id === 'horseman' && loadHorse()]) /* he is only here once his horses are */, get = id => coming[id] ||= files(id).then(() => { lost.delete(id); got.add(id); }, e => { lost.add(id); delete coming[id]; throw e; });   // one trip for each body, however often it is asked for
 const OLD_BODY = []; OLD_BODY.forEach(id => delete BODY[id]);   // an id in this list goes back to its jointed body
 const lerp = (a, b, t) => a + (b - a) * t, R = Math.random, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STOP = { carry: .055, creep: .1 };   // a landed blow: seconds both bodies are still carried on at full speed, then how fast they creep until the stop lets go
 const PIP = { goose: 0xfbf7ee, medusa: 0x6fae5a, horseman: 0xf47a1f, bigfoot: 0x8a5a34, rasputin: 0x7a4fb0, dracula: 0x3a3b42, monster: 0xe0c67c, mummy: 0xe9dcbb, monkey: 0xc98f3c, wolf: 0x6f87a6 };   // the clay he drinks is the colour of whoever it came from
+PIP.alien = 0xf07a2a;
+PIP.ghost = 0x9fe0a4;
+PIP.mothman = 0xd9542f;
+PIP.robin = 0x3f8f3a;
+PIP.baba = 0xe3a51f;
+PIP.bunyan = 0xc9372c;
+PIP.gingerbread = 0xff5aa6;
+PIP.humpty = 0x8fd6dc;
+PIP.minotaur = 0xb5522f;
 const FXC = { bleed: 0xd8362f, burn: 0xf47a1f, shock: 0x4fd0ff, poison: 0x7ac74f, weak: 0x9a7bd0, crack: 0xa58a6a, healblock: 0x7fae3a, powerlock: 0x4f94c9, fury: 0xe8437a, armor: 0xb9c2c9, regen: 0x5fbf6a, sharp: 0xffd23f, steady: 0xffffff, stone: 0xb5b5ad, brew: 0xffb03a };
 const WARM = [0xffb03a, 0xffd27a, 0xc9761b], SWEAT = [0xbfe6ff, 0x9fd4f5], M4 = new THREE.Matrix4(), P3 = V(), Q4 = new THREE.Quaternion(), E3 = new THREE.Euler(), S3 = V();
 const beads = s => { const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.1, 1), toon(0xffa62e, { emissive: 0xff7a12, emissiveIntensity: .5 }), 40); m.frustumCulled = false; s.add(m); return m; };
@@ -103,6 +147,7 @@ export class View {
     if (e.k === 'lob' && this.rigs[e.i].loose.length) { const g = this.rigs[e.i].loose[w.t % (3 - f.mem.n)] || this.rigs[e.i].loose[0]; g.throwT = 0; this.throwAt(R() < .5 ? 'can' : 'bone', f, o, 30, V(g.position.x, .9, -.6)); } if (e.k === 'lobhit') { this.star(f.x, 1.5, 0); rig.flash = .6; }
     if (e.k === 'petrify') { rig.stoned = f.rocked = 1; this.cheer = 1.2; } if (e.k === 'learned' && rig.burst !== undefined) rig.burst = 1; if (e.k === 'miss') { this.puff(f.x, 5, 1); if (rig.blur) { rig.blur.part = 0; rig.blur.by = this.rigs[1 - e.i]; } } if (e.k === 'blur' && !rig.blur) this.ring(f.x, 1.1, .3, 0xffffff, .5, 1.8, .4);
     if (e.k === 'shatter') { this.chip('cone', f.x + f.dir * .75, 1.2, 0xdff4fa, e.by ? 22 : 9); C.shake = Math.max(C.shake, .22); } if (e.k === 'wall') this.ring(f.x + f.dir * .7, 1.1, .2, 0xffffff, .3, 1.3, .3, 0, 1); if (e.k === 'guilt') { this.ring(f.x, 1.4, .3, 0xe8437a, .4, 3, .5); this.chip('puff', o.x, 1.8, 0x9a7bd0, 9); } if (e.k === 'nip') this.star(f.x, o.id === 'monkey' && f.st !== 'down' ? 1.4 : .45, 0); if (e.k === 'snack') this.chip('puff', f.x, 1.2, { soda: 0x7ee0d0, crisps: 0x5fbf6a, candy: 0xe8437a }[e.what], 8); if (e.k === 'wobble') { rig.v.lean = -9; this.ring(f.x, .4, .3, 0xf7a8c6, .3, 1.6, .3); } if (e.k === 'behead' || e.k === 'rehead') this.puff(f.x, 7, 1.2, 0xcdb4f0, 1.6);
+    if (e.k === 'fed') this.chip('puff', w.f[1 - e.i].x, 1.45, 0xe8772e, 5); if (e.k === 'spilt') { this.chip('puff', f.x + f.dir * .4, .6, 0xe8772e, 11); this.puff(f.x + f.dir * .3, 5, .9); }
     if (e.k === 'soak') this.chip('puff', f.x, 1.3, FXC[e.fx], 7); if (e.k === 'fx' && FXC[e.fx]) this.chip('puff', f.x, 1.5, e.fx === 'bleed' && o.def.rig === 'count' ? PIP[f.id] || 0xf4e6cc : FXC[e.fx], 3); if (e.k === 'sip') for (let i = 0; i < Math.min(3, e.n); i++) this.throwAt('pip', o, f, 20 + i * 6, V(o.x + (R() - .5) * .3, 1.2 + R() * .5, .35)); if (e.k === 'younger') { this.cheer = 1; } if (e.k === 'letgo') this.chip('puff', f.x, 1.4, FXC.bleed, 9);
     if (e.k === 'lured') { rig.lure = w.t; this.heap.sawdust(f.x, 8, .7); } if (e.k === 'shove') rig.shoved = f.seq;
     if (e.k === 'spill') { rig.brew = 0; if (e.why !== 'spent') { this.heap.lumps(f.x, 1.25, .3, WARM, 20, -f.dir * .5, 1.3); this.puff(f.x, 6, 1.1); C.shake = Math.max(C.shake, .22); this.cheer = Math.max(this.cheer, 1); } }

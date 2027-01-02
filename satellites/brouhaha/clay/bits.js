@@ -5,6 +5,15 @@ const R = Math.random, mix = (a, b, t) => a + (b - a) * t, D = new THREE.Object3
 export const LUMPS = 90, DUST = 150, WOOL = 26, QUILLS = 26;
 /* the clay each fighter is made of: mostly the first, sometimes the others */
 export const CLAY = { mummy: [0xe9dcbb, 0xd8c296, 0xc4a473, 0xe9dcbb], goose: [0xe9dfcb, 0xe9dfcb, 0xe9dfcb, 0xe07b2c], dracula: [0x3b3e56, 0x3b3e56, 0x9a2f38, 0xe9dfc9], medusa: [0x6f9c5b, 0x6f9c5b, 0xb99a52], horseman: [0x3b3a4a, 0x57412f, 0xd9762b], bigfoot: [0x7a4c2c, 0x7a4c2c, 0x9c6a42], rasputin: [0x2f2b33, 0x4a3a34, 0xc39a7c], monster: [0x3d4a5c, 0x3d4a5c, 0xcdb98a, 0x1f1c24], monkey: [0x9c5f2e, 0x9c5f2e, 0xe0a832, 0xc23a26], wolf: [0x66788f, 0x66788f, 0x46546a, 0xe4ddcb] };
+CLAY.alien = [0xaee6c8, 0xaee6c8, 0xf0752a, 0xc9a46a];
+CLAY.ghost = [0xb4c8d6, 0xe4f0f4, 0x7fd46a, 0x56636e];
+CLAY.robin = [0x3f8f3a, 0x3f8f3a, 0x8a3f86, 0xe8b489];
+CLAY.minotaur = [0xb5482c, 0xb5482c, 0x5a2a1e, 0xe0263c];
+CLAY.baba = [0xc8322b, 0x2f6a5c, 0xe3a51f, 0xf3ead8];
+CLAY.bunyan = [0xc9372c, 0xc9372c, 0x2b2430, 0xe8b48c];
+CLAY.gingerbread = [0xd6924c, 0xecb671, 0xff4f9a, 0x8d4a1f];
+CLAY.humpty = [0x8fd6dc, 0xf7efdc, 0xe0a62a, 0xd6453a];
+CLAY.mothman = [0x6d4a44, 0xc8281f, 0xff3d1c, 0xf6dfba];
 const SAW = [0xe0b678, 0xc8935a, 0xf0d3a0, 0xa97243].map(c => new THREE.Color(c));
 let RAPIER = null, asked = 0, here = 0;
 /* two steps, because it is a big file and unpacking it holds the page still for a moment. bringPhysics() only carries it to the phone, once the menu stands; physics() unpacks it,

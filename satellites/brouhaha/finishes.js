@@ -9,6 +9,15 @@ import { HALF, nip, heal, stacks, addFx, emit } from './sim.js';
 
 /* which endings are built and looked at, one letter each. A fighter who is not here sleeps, whatever the card says */
 export const READY = { goose: 'DMB', dracula: 'DMB', medusa: 'DMB', bigfoot: 'DMB', rasputin: 'DMB', horseman: 'DMB', monster: 'DMB', mummy: 'DMB', monkey: 'DMB', wolf: 'DMB' };
+READY.alien = 'DMB';
+READY.robin = 'DMB';
+READY.baba = 'DMB';
+READY.bunyan = 'DMB';
+READY.gingerbread = 'DMB';
+READY.humpty = 'DMB';
+READY.ghost = 'DMB';
+READY.mothman = 'DMB';
+READY.minotaur = 'DMB';
 export const PRESS_OF = { down: 'D', medium: 'M', back: 'B' }, WORD = { D: 'down', M: 'fwd', B: 'back' };
 export const SHARE = { D: .9, M: .8, B: .7 };   // of the plain ender
 export const AWAY = 4.9;                        // how far apart the two are left by B, middle to middle
@@ -33,8 +42,17 @@ const DOWN = {
   mummy: { do: (w, f, o) => f.def.on.read(w, f, o) },
   monkey: { do: (w, f, o) => f.def.on.vain(w, f, o) },
   wolf: { do: (w, f, o) => f.def.on.excuse(w, f, o) },
+  robin: { do: (w, f, o) => f.def.on.offer(w, f, o) },
+  baba: { do: (w, f, o) => f.def.on.seconds(w, f, o) },
   rasputin: { do: (w, f, o) => addFx(w, o, 'weak', 240, f) }
 };
+DOWN.ghost = { do: (w, f, o) => f.def.on.chill(w, f, o) };
+DOWN.alien = { do: (w, f, o) => f.def.on.exam(w, f, o) };
+DOWN.bunyan = { do: (w, f, o) => f.def.on.beaver(w, f, o) };
+DOWN.gingerbread = { do: (w, f, o) => f.def.on.tray(w, f) };
+DOWN.humpty = { do: (w, f, o) => addFx(w, o, 'crack', 300, f) };
+DOWN.mothman = { do: (w, f, o) => f.def.on.wick(w, f, o) };
+DOWN.minotaur = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // tied up in string: whatever they swing is softer for a while
 /* the third Stone sets them hard, and somebody lying down cannot be: so a finish never spends it, it only brings them up to two */
 function stone(w, f, o, upto) { const had = stacks(o, 'stone'); if (had >= 2) { for (const e of o.fx) if (e.k === 'stone') e.t = Math.max(e.t, 380); } else if (had < upto || upto === 1) addFx(w, o, 'stone', f.own.a ? 720 : 380, f); }
 

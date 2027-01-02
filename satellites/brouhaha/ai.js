@@ -46,6 +46,7 @@ export function makeAI(level, seed) {
     if (s.guard > 0 && free(f) && o.st === 'atk' && !o.mv.cost && o.t > o.mv.su + o.mv.ac && (o.chain >= cap(o) || !o.done) && g < 2.6 && s.open !== o.seq && r() < L.punish) { s.open = o.seq; s.guard = 0; return { press: g < .8 ? opener(f) : 'medium' }; }
     if (s.guard > 0) { s.guard--; out.block = true; if (!s.keen) out.dull = true; } else s.keen = 0;   // a guard that is only a guard never counters by luck: a counter is something it set out to do
     if (s.hold > 0) { s.hold--; out.heavy = true; }
+    else if (f.def.runs && f.st === 'idle' && !s.guard && !s.lure && !s.plan && g >= f.def.runs && o.st !== 'atk' && o.st !== 'dash' && r() < L.chain * .05) { s.hold = 17 + r() * 14 | 0; out.heavy = true; }   // somebody whose heavy needs room uses it when there is some
     const threat = o.st === 'dash' || o.st === 'charge' || (o.st === 'atk' && o.t < o.mv.su + 2 && (!o.canc));
     if (threat && o.seq !== s.seen && g < 4.2) {
       s.seen = o.seq; const slip = slipOf(f) && o.st !== 'charge' && r() < L.slip, x = r();
@@ -55,6 +56,7 @@ export function makeAI(level, seed) {
       if (slip) { s.plan = 'slip'; s.at = Math.min(s.at, w.t + Math.round(L.react * .3)); }
       else if (same && (same === o.st || same === o.mk) && o.st !== 'charge' && r() < L.read) { s.plan = r() < .55 ? 'parry' : r() < .6 ? 'block' : 'back'; s.at = w.t + Math.round(L.react * .4); if (w.t - (s.said || -999) > 420) { s.said = w.t; emit(w, 'read', f); } }   // the same way in a third time: it was waiting for that
     }
+    if (s.plan === 'slip' && o.st === 'atk' && o.mk === 'H' && o.mem.run > 1 && o.mv.su - o.t > 4) return out;   // a long run is slipped late or not at all
     if (s.plan && w.t >= s.at) {
       if (free(f)) {
         if (s.plan === 'block') { s.guard = 26 + r() * 26 | 0; s.plan = null; }

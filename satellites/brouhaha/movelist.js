@@ -62,6 +62,8 @@ export function makeDemo(f, foeId) {
   const over = (a, b) => { for (const k in a) if (!(k in b)) delete a[k]; return Object.assign(a, b); };
   D.again = () => { const q = fresh(D.it), two = w.f; two.forEach((o, i) => { over(o, q.f[i]); o.px = o.vx = o.x; o.py = 0; }); delete q.f; over(w, Object.assign(q, { f: two })); D.T = D.n = D.rest = D.on = 0; };
   D.show = it => { D.it = it; D.runs = 0; D.again(); };
+  /* the Ghost is shown worn solid: a list of blows that go through a sheet teaches nobody */
+  if (foeId === 'ghost' || f.id === 'ghost') { const go = D.again; D.again = () => { go(); w.f.forEach((o, i) => { if (o.id === 'ghost' && (i || D.it && D.it.act === 'guard')) Object.assign(o.mem, { drift: 0, solid: 1 }); }); }; }
   D.step = () => { const it = D.it; if (!it) return; const [a, o] = w.f, me = { press: null, block: false, heavy: false }, they = { press: null, block: false }, T = ++D.T, swung = o.st === 'atk' && o.mv, near = swung ? o.mv.su - o.t : 99;
     if (it.foe === 'guard') they.block = true; if (it.foe === 'once' && T === 30) they.press = 'light'; if (it.foe === 'swing' && T >= 34 && T < 120 && o.st === 'idle') they.press = 'light';
     if (it.act === 'guard') me.block = T > 14 && T < 175; else if (it.act === 'counter') me.block = near <= 4 && near > -2; else if (it.act === 'hop') { if (near === 3) me.press = 'back'; } else if (it.act === 'slip') { if (near === 3) me.press = 'medium'; }

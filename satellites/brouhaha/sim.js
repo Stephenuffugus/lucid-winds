@@ -119,7 +119,7 @@ export function wipe(w, f, n = 9) {            // take buffs away, newest first
 export function heal(w, f, v) { if (stacks(f, 'healblock') || f.hp <= 0) return; f.hp = Math.min(f.max, f.hp + v * (stacks(f, 'poison') ? .5 : 1)); }
 /* only counters wear out: the same one again and again opens them for less time, see snap() */
 export function show(w, f, key) { f.recent.push(key); if (f.recent.length > 6) f.recent.shift(); }
-export function power(w, f, v) { if (v > 0 && stacks(f, 'powerlock')) return; if (v > 0) v *= (f.skills.showman ? 1.12 : 1) * (stacks(f, 'shock') ? .6 : 1); const b = f.pw / BAR | 0;
+export function power(w, f, v) { if (v > 0 && stacks(f, 'powerlock')) return; if (v > 0) v *= (f.skills.showman ? 1.12 : 1) * (stacks(f, 'shock') ? .6 : 1) * (f.fed || 1); const b = f.pw / BAR | 0;
   const was = f.pw; f.pw = Math.max(0, Math.min(MAXP, f.pw + v)); if ((f.pw / BAR | 0) > b) emit(w, 'bar', f, { n: f.pw / BAR | 0 }); brink(w, f, was); }
 /* The two lines that matter in a bar of power, for whoever draws it: half a bar short of a third (nearing), a third in hand (reached),
    and back under either (spent, from says which). */

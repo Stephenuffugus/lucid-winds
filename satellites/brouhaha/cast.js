@@ -5,6 +5,15 @@ import { monster } from './monster.js';
 import { mummy } from './mummy.js';
 import { monkey } from './monkey.js';
 import { wolf } from './wolf.js';
+import { alien } from './alien.js';
+import { humpty } from './humpty.js';
+import { minotaur } from './minotaur.js';
+import { robin } from './robin.js';
+import { baba } from './baba.js';
+import { bunyan } from './bunyan.js';
+import { gingerbread } from './gingerbread.js';
+import { ghost } from './ghost.js';
+import { mothman } from './mothman.js';
 import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike, nip, BAR } from './sim.js';
 export const both = (w, f, o, v) => { const p = Math.min(o.pw, v); power(w, o, -p); power(w, f, p); };
 
@@ -27,6 +36,14 @@ export const CAST = {
   mummy,
   monkey,
   wolf,
+  alien,
+  minotaur,
+  robin,
+  baba,
+  bunyan,
+  gingerbread,
+  ghost,
+  mothman,
   dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1185, atk: 18.82, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.',
     on: {
@@ -190,6 +207,7 @@ export const CAST = {
       s2: { cost: 2, name: 'Garden Tornado', su: 16, hits: [0, 6, 12, 18, 24, 30, 40], rc: 22, reach: 1.7, step: 2, dmg: 1.08, push: .08, stop: 2, hs: 26, knock: 1 },
       s3: { cost: 3, name: 'Whole Front Lawn', len: 170, hits: [64, 74, 84, 94, 104, 132], dmg: 2.35, knock: 1, stop: 0, fx: [{ k: 'crack', t: 420, p: .5 }] } } }
 };
+CAST.humpty = humpty;
 export function petrify(w, f, o, n) { if (o.st === 'ko') return; addFx(w, o, 'stone', f.own.a ? 720 : 380, f, n); if (stacks(o, 'stone') >= 3) { o.fx = o.fx.filter(e => e.k !== 'stone'); if (f.own.d) addFx(w, o, 'crack', 420, f, 2); emit(w, 'petrify', o); stun(w, o, 96); addFx(w, f, 'brew', 360); } }
 export function build(w, f) { f.mem.wall = 260; emit(w, 'wall', f); }
 export function vend(w, f, x, kind) { if (f.mem.items && f.mem.items.length < 3) { f.mem.items.push({ x: Math.max(-4.3, Math.min(4.3, x)), k: kind || ['soda', 'crisps', 'candy'][w.rand() * 3 | 0], t: 0 }); emit(w, 'vend', f); } }

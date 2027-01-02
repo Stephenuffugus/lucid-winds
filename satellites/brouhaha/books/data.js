@@ -53,6 +53,10 @@ export const WHO = {
     down: ['The Kicking Dance', 'Drops into the dance and sweeps their legs. Weakens them.'], fwd: ['Off You Go', 'Dances them to the boards.'], back: ['Not Today, Thank You', 'A pat on the cheek and a bow, from far away.'], more: 'He does the second verse.',
     dares: ['Win without getting back up', 'Win after getting back up twice', 'Win with Bad Toast'] },
   tooth: { home: 'dark', name: 'Tooth Fairy', body: false }, death: { home: 'dark', name: 'Death', body: false },
+  baba: { home: 'dark', name: 'Baba Yaga', glow: '#ffb7a0', out: 'The hut lets her out, and then sits down to wait',
+    wish: 'Wants one guest who knocks, wipes their feet and came on purpose.',
+    down: ['Seconds', 'They are lying down anyway, so they get another helping. One more portion, and the pot is full.'], fwd: ['Out You Go', 'Sweeps them to the boards like last week.'], back: ['Close The Door', 'One push, and she is off in the mortar before they look up.'], more: 'Then the bowl goes on their head.',
+    dares: ['Leave them with three helpings', 'Win without spilling the soup once', 'Win with A Packed Lunch'] },
   queen: { home: 'grudge', name: 'Queen of Hearts', short: 'The Queen', body: false }, holmes: { home: 'grudge', name: 'Sherlock Holmes', short: 'Sherlock', body: false }, wolf: { home: 'grudge', name: 'Big Bad Wolf', short: 'The Wolf', glow: '#ffe08a', out: 'Comes out backwards, saying it was like that when he got here',
     wish: 'Wants one story where the door was open.',
     down: ['It Was Like This', 'Crouches beside them and explains. By the end he has his breath back.'], fwd: ['Mind The Door', 'Gets his shoulder down and takes them through a door that was not there.'], back: ['Grandmother Mode', 'Tucks them in up to the chin, tiptoes off, and the bed folds up.'], more: 'He has remembered another bit. He tells it with both paws.',
@@ -60,6 +64,10 @@ export const WHO = {
     wish: 'Wants a second book. He has notes on the first one.',
     down: ['Autograph', 'Signs them, with flourishes. A hair comes loose while he does it.'], fwd: ['Out Of My Orchard', 'Walks them to the boards on the end of his staff.'], back: ['Peach Break', 'Both feet, a flip, and lunch on a cloud far away.'], more: 'He forgot a dot. He adds it with the staff.',
     dares: ['Send out four copies in one fight', 'Win without the band tightening once', 'Win with The End Of The World'] },
+  robin: { home: 'grudge', name: 'Robin Hood', glow: '#ffcf6a', out: 'Comes out with your bookmark, and offers to sell it back',
+    wish: 'Wants to win one fight without having to hire anybody.',
+    down: ['A Job Offer', 'Crouches down and shows them the contract. One hand holds it up. The other is in their pocket.'], fwd: ['Free Ride', 'One glove arrow, all the way to the boards. He comes along for the trip.'], back: ['What Goes Up', 'Shoots one straight up and strolls off. It comes down where they are lying.'], more: 'They sign. He rolls it up and seals it on their head.',
+    dares: ['Spend a full purse twice in one fight', 'Win without the purse bursting once', 'Win with The Golden Arrow'] },
   monster: { home: 'dark', name: 'Frankenstein\'s Monster', glow: '#a9dcff', out: 'Opens it politely, from the inside',
     wish: 'Wants an ending with somebody else in it.',
     down: ['Story Time', 'Sits down at their feet and reads to them. One more spark for him.'], fwd: ['To The Rescue', 'Carries them to safety in both arms. The boards are in the way.'], back: ['Further North', 'One push, and he walks off in his own snow. Then he looks back.'], more: 'He gets to the sad part. The book shuts very loudly.',
@@ -70,6 +78,34 @@ export const WHO = {
     dares: ['Win with all three layers on', 'Win with no linen left', 'Win with Sign Here'] },
   cleo: { home: 'true', name: 'Cleopatra', body: false }
 };
+WHO.mothman = { home: 'true', name: 'Mothman', glow: '#ffb15a', out: 'Flutters up, goes once round the light and comes down with his coat shut',
+  wish: 'Wants somebody to leave a light on.',
+  down: ['Left The Light On', 'Hangs a lamp over the two of you and cannot keep his hands off it. The lamp stays lit.'], fwd: ['Excuse My Wings', 'He only wanted to turn round. You go along with the wings, to the boards.'], back: ['Only A Coat', 'Dusts you, backs away, hangs himself on a peg and hopes that nobody looks.'], more: 'He gives the cord a pull. It was holding the lamp up.',
+  dares: ['Eat the light three times in one fight', 'Win without once being caught staring', 'Win with The Last Lamp'] };
+WHO.alien = { home: 'true', name: 'The Alien', glow: '#c6ffe0', out: 'Knocks from the inside, waits, and knocks again',
+  wish: 'Wants an ending to put in the report.',
+  down: ['Parts Of A Local', 'Plants a flag by each end of them and learns something. One more tick, or his free answer back.'], fwd: ['This Way Please', 'Floats them to the boards on a tray. The tray knows where to stop.'], back: ['Do Not Tap The Glass', 'Puts a glass lid on them, stands well back and writes it all down.'], more: 'He has brought one more flag. It has a question on it.',
+  dares: ['Understand two kinds in one fight', 'Win with a full page', 'Win with Visitor'] };
+WHO.bunyan = { home: 'true', name: 'Paul Bunyan', short: 'Paul', glow: '#ffc08a', out: 'Lifts the page off its hinges, and says sorry',
+  wish: 'Wants an ending with room for Babe.',
+  down: ['Ask The Beaver', 'Whistles for a colleague. That is one notch.'], fwd: ['Log Drive', 'Stands them on a log and walks it to the mill. The mill is the boards.'], back: ['Plant Another One', 'Takes one down, puts one back. Water twice a week.'], more: 'The beaver has brought his wife. She has the tail.',
+  dares: ['Fell somebody twice in one fight', 'Win without the axe getting stuck', 'Win with Babe, Whoa'] };
+WHO.gingerbread = { home: 'true', name: 'The Gingerbread Man', glow: '#ffc2dc', out: 'Runs off the page, and three people run after him',
+  wish: 'Wants an ending where nobody is hungry.',
+  down: ['The Whole Bag', 'Empties the icing bag over their shoes. All three coats at once.'], fwd: ['Through The Letter Box', 'Posts them to the boards, flat, with a stamp on.'], back: ['Rolled Thin', 'One trip with the pin, and he signs the edge with a fork.'], more: 'There were forty on the tray. He has gone back for the others.',
+  dares: ['Win with every corner on', 'Land three coats in one fight', 'Win with A Batch Of Forty'] };
+WHO.humpty = { home: 'grudge', name: 'Humpty Dumpty', short: 'Humpty', glow: '#a8ecf2', out: 'Comes out sideways, and says he meant to',
+  wish: 'Wants one version where he just sits there.',
+  down: ['Now Keep Warm', 'The Goose sat on him once. He remembers how it goes. Cracks their armor.'], fwd: ['All Downhill', 'Tucks his feet in and rolls them to the boards.'], back: ['Good Neighbours', 'A low wall comes up between you. He pats the top of it and steps away.'], more: 'He gets comfortable.',
+  dares: ['Win with the shell wide open', 'Win without one crack', 'Win with The Great Fall'] };
+WHO.ghost = { home: 'dark', name: 'The Ghost', glow: '#b9ffcf', out: 'Comes straight through the door, and then goes back to knock',
+  wish: 'Wants to hear one person scream. A gasp would do.',
+  down: ['Lights Out', 'Tucks them in up to the chin and pinches out the candle. All of his drift comes back.'], fwd: ['Shaken Out', 'Gathers them up in the hem and shakes them out at the boards.'], back: ['Not At Home', 'Draws an old curtain between you and is not behind it.'], more: 'He reads them a bedtime story. It is about him.',
+  dares: ['Win without ever being worn solid', 'Let ten blows go through you in one fight', 'Win with Boo'] };
+WHO.minotaur = { home: 'true', name: 'The Minotaur', glow: '#ffc49a', out: 'Comes out of the back cover, and asks if this is the front',
+  wish: 'Wants an ending with a way out.',
+  down: ['Follow The String', 'Winds his own string round and round them. Tied up like that, they hit softer for four seconds.'], fwd: ['This Must Be The Way', 'Horns first to the boards. There is a sign there, and it is no help.'], back: ['Mind The Walls', 'A corner of the maze comes down about them. He backs off to read the map.'], more: 'One good tug, a bigger bow, and the string holds for longer.',
+  dares: ['Land two full runs in one fight', 'Win without getting lost', 'Win with Dead End'] };
 export const STARTER = 'goose';
 
 /* what the ranks teach, in the order they come. key: the thumb. The box builds the moves; this is what the player is shown */
@@ -95,6 +131,7 @@ export const CHAPTERS = [
   { who: 'horseman', book: 'dark', name: 'Lost Property', open: 'The Horseman is sure he left his head on the last page. Now there is no last page.', stop: ['dracula', 'bigfoot', 'dracula', 'rasputin', 'dracula', 'horseman', 'horseman'], end: 'He did not take the page. He is starting to think it was a bird.' },
   { who: 'rasputin', book: 'true', name: 'Spoilers', open: 'Rasputin does not want his ending back. He wants to read it first, and then be somewhere else.', stop: ['medusa', 'bigfoot', 'horseman', 'medusa', 'dracula', 'rasputin', 'rasputin'], end: 'He did not take the page. He says the feathers in his beard are his own.' },
   { who: 'goose', book: 'grudge', name: 'The Nest', open: 'Only one of them has never asked where the pages went. She is sitting on something, and she is not getting up.', stop: ['dracula', 'horseman', 'medusa', 'bigfoot', 'rasputin', 'goose', 'goose'], end: 'It was the Goose. She used every last page to line her nest. There is an egg in it.' },
+  { who: 'baba', book: 'dark', name: 'Wipe Your Feet' },
   { who: 'tooth', book: 'dark', name: 'Night Shift' }, { who: 'queen', book: 'grudge', name: 'Order In Court' }, { who: 'cleo', book: 'true', name: 'Special Delivery' }, { who: 'death', book: 'dark', name: 'Overdue' }, { who: 'holmes', book: 'grudge', name: 'As I Expected' }, { who: 'wolf', book: 'grudge', name: 'Knock Knock' }
 ];
 export const CHAPTER_LEVEL = [2, 5, 9, 13, 17, 22, 27, 32, 37, 42, 47, 52];

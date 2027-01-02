@@ -34,6 +34,9 @@ const round = (r, from, k) => { k = cl(k); r.mirror = k < .5 ? from : -from; r.t
    The gold arrow comes over the head as well, but only while there is room for it between the top of the head and the bars; the taller the head, the sooner it bows out */
 const halo = () => { const g = new THREE.Group(); [[.46, .66, 0x3a1d3e], [.505, .615, 0xffcf3f]].forEach(([a, b, c], i) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - i, polygonOffsetUnits: -20 - 20 * i })); m.renderOrder = 1 + i; g.add(m); }); return g; };   // gold with a dark edge, or it is lost on the sawdust
 const TOP = { bigfoot: .64, monster: .5, mummy: .5, monkey: .6, wolf: .6 };   // how far the top of a head stands over the middle of it, .44 for the rest
+TOP.baba = .5;
+TOP.humpty = .62;
+TOP.minotaur = .6;
 function pointer(v, w, dt) {
   const m = v.arrow || (v.arrow = new THREE.Mesh(new THREE.ConeGeometry(.21, .4, 9, 1).rotateX(PI), toon(0xf2b632, { emissive: 0xf2a020, emissiveIntensity: .35, depthTest: false }))), g = v.halo || (v.halo = halo()), r = v.rigs[0], on = v.mine > 0 && !w.cine && !w.over, q = [v.pass, v.past].find(q => q && q.i === 0 && !q.done);
   if (!m.parent) { v.s.add(m); m.renderOrder = 9; } if (!g.parent) v.s.add(g); v.mine = Math.max(0, (v.mine || 0) - dt);
@@ -119,13 +122,31 @@ export function duckPose(v, w, f) {
 const HELD = SLIP.stop, LAND = 28, TOSS = 7, CATCH = 29, HAND = [9, 21], WRAP = 3, GONE = 10.5, DROP = 12, RISE = 24, BACK = 28, OUT = 34;   // Dracula: the cloth comes up behind him, closes with him in it, is empty, falls, stands up again, he is in it, and it opens
 const BRUSH = [29, 34];   // Rasputin: the two strokes at his shoulder, each of them five ticks
 const SURE = { bigfoot: 14, horseman: CATCH + 1, medusa: 28, rasputin: 22, dracula: 31, monster: 15, mummy: 15, monkey: 23, wolf: 21 };   // when the gold pointer comes up over your own fighter
+SURE.robin = 20;
+SURE.baba = 21;
+SURE.humpty = 20;
 const MOMENT = { bigfoot: LAND, horseman: CATCH, medusa: 29, rasputin: 29, dracula: 32, monster: 27, mummy: 28, monkey: 24, wolf: 23 };   // when it is plain that he is across
+MOMENT.robin = 24;
+MOMENT.baba = 25;
+MOMENT.humpty = 24;
 const ROOM = { bigfoot: [5.2, 5.2, .15], medusa: [5.6, 5.5, .15], dracula: [5.6, 5.6, .3], monster: [5.6, 5.4, .15], mummy: [5.6, 5.4, .15], monkey: [5.6, 5.4, .1], wolf: [5.6, 5.5, .15] };     // held upright: how wide the picture is before and after, and how far it leans to the new side, where the cape or the tail is
+TOP.alien = .62; SURE.alien = 18; MOMENT.alien = 26; ROOM.alien = [5.6, 5.5, .1];
+TOP.gingerbread = .3; SURE.gingerbread = 20; MOMENT.gingerbread = 24; ROOM.gingerbread = [5.2, 5, .1];
+TOP.ghost = .62; SURE.ghost = 18; MOMENT.ghost = 26; ROOM.ghost = [5.6, 5.5, .1];
+ROOM.robin = [5.6, 5.5, .15];
+ROOM.baba = [5.6, 5.5, .15];
+ROOM.humpty = [5.6, 5.5, .15];
+TOP.mothman = .62; SURE.mothman = 18; MOMENT.mothman = 26; ROOM.mothman = [5.8, 5.6, .15];
+ROOM.minotaur = [5.6, 5.4, .15];
 const PATH = {
+  /* the mortar bowls past on the near side of them, rocking, with her sitting in it. The pestle pushes off twice, and it stops with a bump */
+  baba(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = ease((T - 7) / 19); f.vx = lerp(lerp(q.a0 - d * .16 * hump(T, 0, 9), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.z = 1.02 * hump(T, 4, 29); foe.z = -.3 * hump(T, 5, 30); me.fly = .2 * Math.abs(Math.sin(PI * cl((T - 7) / 20) * 3)) * (1 - cl((T - 24) / 4)); me.tip += T > 5 && T < 30 ? -d * (.2 * Math.sin((T - 5) * .5)) * hump(T, 5, 30) : 0; for (const n of [7, 13.5, 20]) at(n, () => { v.puff(f.vx - d * .4, 4, .8); me.v.sq = -5; }); at(27, () => { me.v.sq = -7; v.puff(f.vx, 7, 1.1); if (!v.calm) v.c.shake = Math.max(v.c.shake, .16); }); },
   /* round the far side of them on tiptoe, bent low, and they never see him go. Then the cap put straight, and a bow */
   wolf(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = ease((T - 3) / 19); f.vx = lerp(lerp(q.a0 - d * .1 * hump(T, 0, 6), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 11) / 16)), ha, home); me.z = -.9 * hump(T, 2, 25); foe.z = .34 * hump(T, 3, 29); for (let n = 6; n < 22; n += 4) at(n + .5, () => v.puff(f.vx - d * .3, 1, .5)); at(23, () => { me.v.sq = 4; }); },
   /* down, up, and once round over their heads on a cloud that comes to meet him half way. All the going about is his */
   monkey(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = cl((T - 3) / 20); f.vx = lerp(lerp(q.a0 - d * .12 * hump(T, 0, 7), mb, a * a * (3 - 2 * a)), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 17) / 13)), ha, home); me.fly = 1.72 * Math.sin(PI * a) ** .8; me.z = .46 * hump(T, 2, 30); foe.z = -.12 * hump(T, 4, 28); at(3, () => v.puff(q.a0, 6, 1)); at(23, () => { me.v.sq = -5; v.puff(f.vx, 4, .7); }); },
+  /* a rope comes down out of nowhere, he goes over them on it, and bows. Nobody has found the other end */
+  robin(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) { const a = cl((T - 5) / 19), s = a * a * (3 - 2 * a); f.vx = lerp(lerp(q.a0 - d * .3 * hump(T, 0, 9), mb, s), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 16) / 13)), ha, home); me.fly = 1.3 * Math.sin(PI * a) ** .8; me.z = .5 * hump(T, 2, 28); foe.z = -.14 * hump(T, 4, 28); at(4, () => v.puff(f.vx, 3, .6)); at(24, () => { me.v.sq = 5; v.puff(f.vx, 5, .8); }); },
   /* he walks up to them, takes them under the arms, lifts them over his head and sets them down where he was. All the going about is theirs: he takes two steps. His hands stay on them from the first to the last */
   /* out through the near side of his own wrappings in two whole turns. What stands there keeps his shape just long enough to be hit, and then it remembers that it is empty */
   mummy(v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) {
@@ -172,6 +193,18 @@ const PATH = {
     if (T >= GONE && T < BACK) me.show(false); cape(v, q, f, me, T); at(DROP + 4, () => { v.puff(f.vx - .5, 3, .8); v.puff(f.vx + .5, 3, .8); }); at(BACK, () => { me.v.sq = 6; }); at(OUT - 3, () => v.puff(f.vx, 3, .7));
   }
 };
+/* feet in, round behind them like a ball that knows the way, and then the tie put straight */
+PATH.humpty = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 18); f.vx = lerp(lerp(q.a0 - d * .14 * hump(T, 0, 8), mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 13) / 15)), ha, home); me.z = -1.05 * hump(T, 3, 27); foe.z = .32 * hump(T, 4, 29); me.fly = .12 * Math.abs(Math.sin(PI * cl((T - 5) / 19) * 3)); for (const n of [8, 14, 20]) at(n, () => v.puff(f.vx - d * .3, 3, .7)); at(24, () => { me.v.sq = -6; v.puff(f.vx, 6, 1); if (!v.calm) v.c.shake = Math.max(v.c.shake, .14); }); };
+/* a beam takes him up, carries him over and puts him down behind them, facing the wrong way. He turns round and ticks a box */
+PATH.alien = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 6) / 15); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.fly = 1.22 * ease((T - 3) / 7) * (1 - ease((T - 18) / 6) ** 2); me.z = -.5 * hump(T, 2, 27); foe.z = .2 * hump(T, 3, 29); for (let n = 3; n < 24; n += 3) at(n, () => v.chip('spark', f.vx, me.fly + .1, 0xaee6c8, 2)); at(3, () => v.ring(q.a0, .06, 0, 0xaee6c8, .3, 1.1, .3, 0, 0, 1)); at(24, () => { me.v.sq = -6; v.puff(f.vx, 4, .7); v.ring(f.vx, .06, 0, 0xaee6c8, .3, 1.2, .3, 0, 0, 1); }); };
+/* Paul Bunyan: one enormous step, right over the top of them. His boot finds something soft half way (their head) and he looks about for who said ouch */
+TOP.bunyan = .6; SURE.bunyan = 15; MOMENT.bunyan = 26; ROOM.bunyan = [5.6, 5.5, .15];
+PATH.bunyan = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { f.vx = lerp(lerp(q.a0 - d * .08 * hump(T, 0, 7), mb, ease((T - 5) / 20)), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 10) / 15)), ha, home); foe.head.getWorldPosition(P); q.top = Math.max(q.top || 0, T < 8 ? P.y : 0); me.fly = cl(q.top - 1, .25, .75) * Math.sqrt(Math.max(0, hump(T, 5, 26))); foe.z = .1 * hump(T, 8, 24); at(5.5, () => v.puff(f.vx, 3, .7)); at(15, () => { foe.v.sq = -7; foe.v.hy = -2.5; }); at(26, () => { me.v.sq = -5; me.fly = 0; v.puff(f.vx, 8, 1.1); }); };
+PATH.gingerbread = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 14); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 12) / 14)), ha, home); me.fly = .03 * hump(T, 4, 20); me.z = .1 * hump(T, 4, 22); foe.fly = .5 * hump(T, 6, 20); foe.tip = .14 * d * hump(T, 6, 22); for (let n = 5; n < 20; n += 3) at(n, () => v.puff(f.vx - d * .5, 1, .5, 0xfff6e6, .08)); at(20, () => { foe.v && (foe.v.sq = -5); v.puff(o.vx, 4, .8); v.ring(f.vx, .06, 0, 0xff9cc6, .2, 1, .25, 0, 0, 1); }); };
+/* stairs nobody else can see: down through the boards on this side, a light going along under the floor, up the other flight behind them */
+PATH.ghost = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 9) / 11); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.fly = -2.5 * ease((T - 3) / 9) * (1 - ease((T - 17) / 9)); me.z = -.35 * hump(T, 2, 28); foe.z = .2 * hump(T, 3, 29); at(4, () => v.ring(q.a0, .05, 0, 0x9fe0a4, .25, .9, .3, 0, 0, 1)); for (let n = 8; n < 20; n += 2) at(n, () => v.chip('spark', f.vx, .08, 0x9fe0a4, 2)); at(18, () => v.ring(f.vx, .05, 0, 0x9fe0a4, .25, 1.0, .3, 0, 0, 1)); at(27, () => { v.puff(f.vx, 3, .6); }); };
+/* up, once round the light, and down behind them. The lamp comes for the occasion and goes again */
+PATH.mothman = (v, { q, T, f, o, me, foe, d, ma, mb, ha, hb, home, at }) => { const a = ease((T - 5) / 18); f.vx = lerp(lerp(q.a0, mb, a), hb, home); o.vx = lerp(lerp(q.b0, ma, ease((T - 14) / 14)), ha, home); me.fly = (1.05 + .12 * Math.sin(T * .9)) * ease((T - 2) / 8) * (1 - ease((T - 19) / 7)); me.z = -.75 * hump(T, 3, 27); foe.z = .26 * hump(T, 3, 29); me.tip += d * .3 * Math.sin((T - 4) / 22 * PI * 2) * hump(T, 4, 26); for (const n of [6, 12, 18]) at(n, () => { v.puff(f.vx, 3, .7, 0xe0b98a); v.chip('feather', f.vx, me.fly + .9, 0xf6dfba, 2); }); at(26, () => { me.v.sq = -6; v.puff(f.vx, 6, .9); }); };
 /* the wrappings with nobody in them: bands stacked in the shape of a man. [height, width, how much it tips] */
 const BANDS = [[0.08, 0.17, 0.3], [0.24, 0.16, -0.26], [0.4, 0.17, 0.2], [0.56, 0.19, -0.34], [0.72, 0.21, 0.24], [0.88, 0.23, -0.2], [1.02, 0.22, 0.3], [1.16, 0.22, -0.26], [1.3, 0.26, 0.2], [1.44, 0.31, -0.34], [1.57, 0.31, 0.24], [1.69, 0.24, -0.2], [1.79, 0.14, 0.21], [1.9, 0.2, -0.182], [2.02, 0.245, 0.14], [2.14, 0.235, -0.238], [2.25, 0.17, 0.168]];
 function husk() {

@@ -18,6 +18,11 @@ const MOOD = {
   monster: { sun: [0xdcefff, 3.1], sky: [0x8fb4dc, .95], back: [0xffc08a, 2.2], at: [-4.2, 4.6, 4.6], tent: [.2, .3, .44], dim: .5 },
   monkey: { sun: [0xffe0a0, 3.3], sky: [0xffc6b0, .85], back: [0xff9a5a, 2.1], at: [-3.6, 6.4, 5.2], tent: [.5, .32, .34], dim: .78 },
   wolf: { sun: [0xffe6c0, 3.2], sky: [0xa8b8e0, .9], back: [0xffa05a, 2.2], at: [-3.6, 6.2, 5.2], tent: [.36, .36, .5], dim: .78 } };
+MOOD.robin = { sun: [0xfff0c4, 3.3], sky: [0xa8d8b0, .85], back: [0xffb64a, 2.2], at: [-3.4, 6.4, 5], tent: [.28, .42, .3], dim: .72 };
+MOOD.baba = { sun: [0xffdca0, 3.2], sky: [0xa8c8d8, .9], back: [0xffa84a, 2.3], at: [-3.4, 6.3, 5.2], tent: [.34, .44, .4], dim: .78 };
+MOOD.bunyan = { sun: [0xffedc8, 3.1], sky: [0xa9c8e8, .95], back: [0xffb46a, 2.1], at: [-3.6, 6.2, 5.2], tent: [.32, .44, .42], dim: .78 };
+MOOD.gingerbread = { sun: [0xffd6a0, 3.2], sky: [0xf0b8cc, .9], back: [0xff7a3a, 2.3], at: [-3.4, 6.2, 5.2], tent: [.44, .3, .34], dim: .78 };
+MOOD.humpty = { sun: [0xfff0cc, 3.2], sky: [0xa6d4e6, .95], back: [0xffb04a, 2.2], at: [-3.5, 6.3, 5.2], tent: [.28, .42, .5], dim: .78 };
 
 /* the drawing on the card, pressed in with the edge of a tool. u is one hundredth of the card */
 const DOODLE = {
@@ -39,7 +44,20 @@ function card(who, name, color) { const cv = (fn, srgb) => { const c = document.
 const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side, y: y + lift, z: near, tx: x + d * .86 * side, ty: y - .04, tz: 0 });
 /* a first cut with the name card in it: the lens goes along, and back, by as much as the rival stands off, so he stands between the one whose turn it is and the card, never behind it */
 const meet = (x, d, off, near, y = 1.42, lift = 0) => ({ x: x + d * (off + .35), y: y + lift, z: Math.max(near, 1.25 * (off + .6)), tx: x + d * (off - .05), ty: y - .04, tz: 0 });
+MOOD.alien = { sun: [0xffe8c4, 3.1], sky: [0xa6e0c8, .95], back: [0xff9a5a, 2.1], at: [-3.6, 6.2, 5.2], tent: [.3, .42, .46], dim: .76 };
+MOOD.minotaur = { sun: [0xffe2b4, 3.3], sky: [0xe8b49a, .8], back: [0xff6a3c, 2.2], at: [-3.4, 6.6, 5], tent: [.46, .26, .2], dim: .74 };
 const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20, mummy: 21, monkey: 20, wolf: 20 };                                                                          // the tick a name card starts to leave
+GONE.alien = 20;
+MOOD.ghost = { sun: [0xdcf0ff, 3.0], sky: [0x8fb0c4, .85], back: [0x9cff8a, 2.3], at: [-3.4, 6.1, 5.1], tent: [.2, .3, .34], dim: .7 };
+GONE.ghost = 20;
+GONE.robin = 20;
+GONE.minotaur = 20;
+GONE.baba = 20;
+GONE.bunyan = 20;
+GONE.gingerbread = 20;
+GONE.humpty = 20;
+MOOD.mothman = { sun: [0xffcf96, 3.3], sky: [0xb49ab4, .85], back: [0xff7a4a, 2.2], at: [-3.2, 6.4, 5], tent: [.4, .3, .4], dim: .72 };
+GONE.mothman = 20;
 const CUTS = {
   goose: q => [
     [0, () => { const e = cl(Math.abs(q.X0 - q.Y) - 1.5, 0, 1.6); /* the further off the rival stands the further back the lens: his face stays between her and the card */ return { x: q.Y + q.d * (1.98 + e * .95), y: 1.3 + q.u * .08, z: 4.15 - q.u * .4 + e * 1.5, tx: q.Y + q.d * (1.16 + e * .95), ty: 1.62 + e * .1, tz: 0, roll: q.d * .03 }; }],
@@ -110,6 +128,10 @@ const CUTS = {
     [c + 14, () => ({ x: M + d * .3, y: 1.5, z: 7.2 - u * .9, tx: M + d * .25, ty: 2.1 + u * .1, tz: -.5 })]]; },
   /* his face as it fills; the whole of the straw; the sticks, from where they will land; his cheeks against a wall that stays; the wall; and who comes down the chimney.
      A and B are where the two of them stand once the house has its room: the same sum as in his show */
+  /* her, not impressed; then the two of them small, because something has to come in behind her; the rest is the hut's own, out of shows-baba.js */
+  baba: q => { const d = q.d, u = q.u; return [
+    [0, () => ({ ...face(q.Y, d, 1, 3.6 - u * .5, 1.24, -.3 + u * .1), roll: d * .025 })],
+    [30, () => q.want || q.wide]]; },
   wolf: q => { const d = q.d, u = q.u, [a, b, c] = q.hits, n = Math.max(0, 3.02 - Math.abs(q.X0 - q.Y)), m = Math.min(n, Math.max(0, 8.2 + d * q.Y)), A = q.Y - d * m, B = q.X0 + d * (n - m), M = (A + B) / 2; return [
     [0, () => ({ ...meet(A, d, Math.abs(B - A), 3.9 - u * .6, 1.5, -.25 + u * .1), roll: d * .03 })],
     [24, () => ({ x: M - d * (.5 - u * .5), y: 1.15, z: 7.3 - u * .6, tx: M + d * .1, ty: 1.72, tz: 0, roll: -d * .025 })],
@@ -122,6 +144,19 @@ const CUTS = {
     [Math.min(38, q.H * .45), () => ({ x: q.Y - q.d * (1.75 - q.u * .3) * q.big, y: 1.75 * q.big, z: (3.1 - q.u * .2) * q.big, tx: q.X - q.d * .3, ty: 1.15, tz: 0 })],
     [q.H - 26, () => q.want || q.wide],
     [Math.min(q.L + 10, q.len - 34), () => { const a = q.want || q.wide; return { x: a.tx + q.d * .5, y: .7, z: a.z * .92, tx: a.tx + q.d * .1, ty: a.ty + .06, tz: 0, roll: -q.d * .02 }; }]] };
+/* him, telling you about it; then from low down, because it is a high wall; then the two of them small, and the king's men at their work */
+CUTS.humpty = q => { const d = q.d, u = q.u, M = (q.X + q.Y) / 2; return [
+  [0, () => ({ ...face(q.Y, d, 1, 3.5 - u * .5, 1.15, -.25 + u * .1), roll: d * .025 })],
+  [24, () => ({ x: M + d * (1.3 - u * .4), y: .9, z: 9 - u * .5, tx: M, ty: 2.45, tz: 0, roll: -d * .03 })],
+  [q.hits[0] - 16, () => q.want || q.wide],
+  [118, () => ({ x: q.X - d * (1.1 - u * .3), y: 1.3, z: 5.4 - u * .4, tx: q.X - d * .6, ty: 1.05, tz: 0, roll: d * .02 })]]; };
+/* him and his map; the walls coming down, all of them, and the one he wants to get to on the far side; the first two from low down; the last from beside whoever is waiting; and what is left */
+CUTS.minotaur = q => { const d = q.d, u = q.u, F = q.X0 - d * 4.7, M = q.X0 - d * 2.15, [a, b, c] = q.hits; return [
+  [0, () => ({ ...face(F, d, 1, 3.9 - u * .6, 1.4, -.25 + u * .1), roll: d * .025 })],
+  [36, () => ({ x: M - d * (.4 - u * .3), y: 1.5, z: 9.4 - u * .5, tx: M, ty: 1.66, tz: 0, roll: -d * .015 })],
+  [a - 12, () => ({ x: M + d * (1.3 - u * .4), y: .75, z: 8.2 - u * .5, tx: M + d * .2, ty: 1.55, tz: 0, roll: d * .03 })],
+  [b + 9, () => ({ x: q.X0 + d * (1.5 - u * .4), y: 1.1, z: 6.3 - u * .5, tx: q.X0 - d * .45, ty: 1.45, tz: 0, roll: -d * .03 })],
+  [c + 10, () => ({ x: q.X0 + d * (.3 + u * .3), y: 1.4, z: 7 + u * .7, tx: q.X0 + d * .45, ty: 1.55, tz: 0, roll: d * .02 })]]; };
 
 /* where the box stands: behind the rival, and never outside the ring */
 export const grave = (X, d) => cl(X + d * 1.72, -3.2, 3.2);
