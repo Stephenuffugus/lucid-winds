@@ -114,6 +114,7 @@ CHIP.robin = (m, f) => m.purse >= 3 ? 'Purse full, heavy next' : m.purse === 2 ?
 CHIP.minotaur = m => m.lost ? 'Lost, hit him now' : ['No room, only a bump', 'Room for a trot', 'Room for a gallop', 'Room for a stampede'][m.room || 0];
 CHIP.piper = m => ['No rats yet', 'One rat', 'Two rats', 'Three rats, big one ready'][Math.min(3, m.rats || 0)];
 CHIP.cyclops = m => m.lost > 0 ? 'Lost you, hit him now' : ['Not looking yet', 'He is squinting', 'He is taking aim', 'He sees you very well'][m.aim || 0];
+CHIP.kraken = m => ['Tub is empty, he is quick', 'Water is low', 'Half a bath', 'Water is high', 'Tub is full, he hits hard'][m.tide || 0];
 CHIP.rumpel = m => ['No thread on the spindle', 'One length of gold', 'Two lengths, and his steps drag', 'Three lengths, here comes the lash'][m.gold || 0];
 CHIP.phoenix = m => m.egg ? (m.half ? 'Cracked, he comes back with half' : 'Heavy on the egg') : m.again ? 'One more time' : 'That was the encore';
 CHIP.baba = m => (m.own > 0 ? 'Eating it herself' : m.pot ? 'Soup is on' : m.stir > 16 ? 'Stirring' : 'Pot is empty') + ['', ', one helping', ', two helpings', ', three helpings'][Math.max(0, Math.min(3, m.fed | 0))];
@@ -162,6 +163,7 @@ Object.assign(BEAT, { minotaurDtake: 'squish', minotaurDmore: 'big', minotaurMbo
 Object.assign(BEAT, { piperDtake: 'squish', piperDmore: 'big', piperMboards: 'big', piperBgone: 'sip' });
 Object.assign(BEAT, { cyclopsDtake: 'squish', cyclopsDmore: 'big', cyclopsMboards: 'big', cyclopsBgone: 'squish' });
 Object.assign(BEAT, { rumpelDtake: 'swing', rumpelDmore: 'squish', rumpelMboards: 'big', rumpelBgone: 'bricks' });
+Object.assign(BEAT, { krakenDtake: 'squish', krakenDmore: 'squish', krakenMboards: 'big', krakenBgone: 'bricks' });
 Object.assign(BEAT, { phoenixDtake: 'hutsit', phoenixDmore: 'dink', phoenixMboards: 'big', phoenixBgone: 'flume' });
 Object.assign(BEAT, { babaDtake: 'sip', babaDmore: 'potclunk', babaMboards: 'big', babaBgone: 'mortslip' });
 Object.assign(BEAT, { humptyDtake: 'hutsit', humptyDmore: 'hutsit', humptyMboards: 'big', humptyBgone: 'potclunk' });

@@ -163,6 +163,7 @@ STUFF.rumpel = { head: 1.25, trunk: .8, arms: 1.1, k: 1.1, z: .8 };   // small a
 STUFF.humpty = { head: 1.3, trunk: 1.5, arms: 1.1, k: .95, z: .8 };
 STUFF.piper = { head: 1.1, trunk: .8, arms: .8, k: 1.05, z: .8 };   // he is a coat on a stick: light, quick and every bit of him arrives late
 STUFF.henry = { head: .8, trunk: .7, arms: .85, k: .85, z: 1.05 };   // he takes it standing: the shoulders give a little, and then they are back where they were
+STUFF.kraken = { head: 1.2, trunk: .55, arms: 1.35, k: .75, z: .7 };   // a wet bag of a head and loose arms on a stiff wooden tub
 const PLAIN = { head: 1, trunk: 1, arms: 1, k: 1, z: 1 }, HARD = [.72, 1.12, 1.4], ease01 = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 /* one pose of his, worked out the first time it is asked for: where, which part of the story, how hard, which shoulder */
 const made = (f, where, step, w, side) => { const rig = f.def.rig, P = POSES[rig], n = where + step + w + side + (f.id || ''); const C = P.made || (Object.defineProperty(P, 'made', { value: {} }), P.made); if (C[n]) return C[n];

@@ -111,6 +111,7 @@ Object.assign(lib, { heel: () => { tone('sine', 128, 66, .07, .2); noise(700, 32
 SLIDES.henry = 'railslip'; Object.assign(NOTED, { beat: 'heel', glow: 'emberup', cold: 'emberout' });
 FILMS.henry = [[14, 'drillin'], [44, 'drillwork'], [57, 'spike'], [66, 'drillwork'], [73, 'spike'], [84, 'spike'], [92, 'drillwork'], [100, 'spike'], [112, 'spike'], [120, 'drillwork'], [129, 'spike'], [150, 'spike'], [151, 'shatterbig'], [172, 'drillsigh']];
 FILMS.cyclops = [[120, 'bricks'], [138, 'bricks'], [145, 'bricks'], [152, 'shatterbig'], [158, 'bricks'], [168, 'bricks'], [176, 'shatterbig'], [184, 'bricks']];
+FILMS.kraken = [[22, 'gather'], [60, 'squish'], [84, 'squish'], [108, 'squish'], [134, 'squish'], [150, 'shatterbig'], [186, 'squish']];
 FILMS.rumpel = [[34, 'poke'], [54, 'poke'], [73, 'poke'], [112, 'aha'], [129, 'gather'], [150, 'bricks'], [168, 'shatterbig'], [195, 'bricks']];
 FILMS.phoenix = [[8, 'sip'], [28, 'quill'], [46, 'flume'], [60, 'flume'], [74, 'flume'], [84, 'splash'], [104, 'floury'], [124, 'patter'], [138, 'patter'], [152, 'shatterbig'], [180, 'hutsit'], [192, 'coinin']];
 const scene = w => { const c = w.cine; if (!c) { reel = -1; return; } if (c.t < reel) reel = -1; const L = FILMS[w.f[c.i].id]; if (L) for (const [t, k] of L) if (t > reel && t <= c.t) play(k); reel = c.t; };

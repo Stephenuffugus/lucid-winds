@@ -126,6 +126,10 @@ WHO.phoenix = { home: 'true', name: 'The Phoenix', glow: '#ffb27a', out: 'A litt
   wish: 'Wants somebody to clap. Anybody.',
   down: ['Keep It Warm', 'Sits on them, the way one sits on an egg. They come up scorched, and lose a little health for four seconds.'], fwd: ['Get The Hook', 'Off to the boards, and a long crook comes out of the wings.'], back: ['Leave Them Wanting More', 'A ring of fire goes up round them. He backs away from it, bowing.'], more: 'He gets up, and there is an egg. They go on smoking for longer.',
   dares: ['Win after coming back from the egg', 'Win without needing the egg', 'Win with The Encore'] };
+WHO.kraken = { home: 'grudge', name: 'The Kraken', glow: '#7fd6e0', out: 'The book is wet, and then there is a tub, and then he asks you not to look',
+  wish: 'Wants somebody to change the water.',
+  down: ['Behind The Ears', 'Scrubs them where they lie, and nobody asked him to. They hit softer for four seconds.'], fwd: ['Man Overboard', 'One wave, and it carries them all the way to the boards.'], back: ['Drop Anchor', 'An anchor comes down on them, and he drifts off in the other direction.'], more: 'He rinses, and they hit softer for longer. The anchor is in no hurry either.',
+  dares: ['Land a heavy with a full tub', 'Win with an empty tub', 'Win with The Seven Seas'] };
 export const STARTER = 'goose';
 
 /* what the ranks teach, in the order they come. key: the thumb. The box builds the moves; this is what the player is shown */

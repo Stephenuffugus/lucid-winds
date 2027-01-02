@@ -21,6 +21,7 @@ READY.minotaur = 'DMB';
 READY.piper = 'DMB';
 READY.henry = 'DMB';
 READY.cyclops = 'DMB';
+READY.kraken = 'DMB';
 READY.rumpel = 'DMB';
 READY.phoenix = 'DMB';
 export const PRESS_OF = { down: 'D', medium: 'M', back: 'B' }, WORD = { D: 'down', M: 'fwd', B: 'back' };
@@ -61,6 +62,7 @@ DOWN.minotaur = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) 
 DOWN.piper = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // tucked in under the bill: whatever they swing is softer for a while
 DOWN.henry = { do: (w, f) => f.def.on.warm(w, f) };
 DOWN.cyclops = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // patted flat, and then used as a step: whatever they swing is softer for a while
+DOWN.kraken = { do: (w, f, o) => addFx(w, o, 'weak', 240, f), more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // very clean, and very soft
 DOWN.rumpel = { do: (w, f, o) => { addFx(w, o, 'weak', 240, f); f.def.on.spool(w, f); }, more: (w, f, o) => addFx(w, o, 'weak', 360, f) };   // wound in thread: softer for a while, and one length stays on the spindle
 DOWN.phoenix = { do: (w, f, o) => addFx(w, o, 'burn', 240, f), more: (w, f, o) => addFx(w, o, 'burn', 300, f) };   // sat on by something that is still warm
 /* the third Stone sets them hard, and somebody lying down cannot be: so a finish never spends it, it only brings them up to two */

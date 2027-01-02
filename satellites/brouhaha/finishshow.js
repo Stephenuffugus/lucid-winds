@@ -28,6 +28,7 @@ LIES.yaga = [.72, .5];
 LIES.jack = [.84, .6];
 LIES.humpty = [.62, .96];
 LIES.steel = [.85, .5];
+LIES.kraken = [.9, .5];
 const run = (k, s = 1) => ({ ffx: .05 - Math.cos(k) * .34 * s, ffy: .04 + Math.max(0, Math.sin(k)) * .2 * s, fbx: .05 + Math.cos(k) * .34 * s, fby: .04 + Math.max(0, -Math.sin(k)) * .2 * s });
 export const SCENES = {};
 

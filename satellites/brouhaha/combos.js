@@ -17,6 +17,7 @@ import * as HD from './humpty.js';
 import * as MI from './minotaur.js';
 import * as PP from './piper.js';
 import * as CY from './cyclops.js';
+import * as KR from './kraken.js';
 import * as RP from './rumpel.js';
 import * as PH from './phoenix.js';
 import * as RB from './robin.js';
@@ -74,6 +75,7 @@ COMBOS.humpty = HD.combo;
 COMBOS.piper = PP.combo;
 COMBOS.henry = HN.combo;
 COMBOS.cyclops = CY.combo;
+COMBOS.kraken = KR.combo;
 COMBOS.rumpel = RP.combo;
 
 /* What each fighter shrugs off and what gets to them. Every line has to be guessable from who they are.
@@ -110,4 +112,5 @@ NATURE.humpty = HD.nature;
 NATURE.piper = PP.nature;
 NATURE.henry = HN.nature;
 NATURE.cyclops = CY.nature;
+NATURE.kraken = KR.nature;
 NATURE.rumpel = RP.nature;
