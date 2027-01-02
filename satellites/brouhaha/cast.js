@@ -4,6 +4,7 @@
 import { monster } from './monster.js';
 import { mummy } from './mummy.js';
 import { monkey } from './monkey.js';
+import { wolf } from './wolf.js';
 import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike, nip, BAR } from './sim.js';
 export const both = (w, f, o, v) => { const p = Math.min(o.pw, v); power(w, o, -p); power(w, f, p); };
 
@@ -25,6 +26,7 @@ export const CAST = {
   monster,
   mummy,
   monkey,
+  wolf,
   dracula: { name: 'Dracula', kind: 'Spook', rig: 'count', hp: 1185, atk: 18.82, armor: 10, wide: .8, spd: .96, color: '#1f3fa8',
     rule: 'Older than he looks', ruleLine: 'He heals while you bleed, and hits harder the younger he looks. Block the up, put him on the floor, or Burn him old.',
     on: {

@@ -44,7 +44,7 @@ export function listOf(f) {
   const d = f.def, q = d.routes[0], fxOf = m => (m.fx || []).map(e => e.k), told = effects(f.id);
   const basics = BASICS.filter(b => (!b.need || f.skills[b.need]) && (!b.only || SLIPS.includes(f.id))).map(b => Object.assign({}, b, { name: said(b.name, d, f.id), line: said(b.line, d, f.id), poses: [said(b.pose, d, f.id)], fx: b.k === 'U' ? fxOf(d.moves.U) : [] }));
   const combo = { k: 'R', name: q.name, line: q.line, seq: q.seq, poses: posesOf(d, q.seq, q.pose + 's'), fx: told.route };
-  const n = d.chain, taps = { k: 'E', name: 'Ender', line: n + ' taps in a row put them on their back. Tap as fast as you like.', seq: 'L'.repeat(n), poses: posesOf(d, 'L'.repeat(n), 'Es'), fx: [] };
+  const n = d.chain, taps = { k: 'E', name: 'Ender', line: n + ' taps in a row put them on their back. Tap as fast as you like.', seq: 'L'.repeat(n), poses: posesOf(d, 'L'.repeat(n), 'Es'), fx: d.tapfx || [] };
   const cs = 'M' + 'L'.repeat(n - 2) + 'M', classic = { k: 'K', name: 'Bread And Butter', line: 'Swipe in, ' + (n - 2 > 1 ? n - 2 + ' taps' : 'one tap') + ', swipe again. Works for everybody.', seq: cs, poses: posesOf(d, cs, 'Es'), fx: [], x: 1.75 };
   const specials = [1, 2, 3].map(n => { const m = d.moves['s' + n], r = told[n], w = words(r); return { k: 's' + n, n, name: m.name, word: ['One bar', 'Two bars', 'Three bars'][n - 1], fx: r.fx, words: w, line: (w.length ? w : r.fx.map(k => FX[k].name)).join('. '), seq: String(n), poses: ['s' + n], x: n < 3 && m.reach > 3 ? 1.35 : .75 }; });
   const earned = EARNED.filter(e => !e.who || e.who === f.id).map((e, i) => ({ k: 'X' + i, name: e.name, line: e.line || '', seq: e.seq, poses: posesOf(d, e.seq, e.pose && e.pose + 's'), fx: e.fx || [], locked: !!e.locked, rank: e.rank || '' }));

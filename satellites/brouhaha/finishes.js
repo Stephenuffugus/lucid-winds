@@ -8,7 +8,7 @@ import { WHO } from './books/data.js';
 import { HALF, nip, heal, stacks, addFx, emit } from './sim.js';
 
 /* which endings are built and looked at, one letter each. A fighter who is not here sleeps, whatever the card says */
-export const READY = { goose: 'DMB', dracula: 'DMB', medusa: 'DMB', bigfoot: 'DMB', rasputin: 'DMB', horseman: 'DMB', monster: 'DMB', mummy: 'DMB', monkey: 'DMB' };
+export const READY = { goose: 'DMB', dracula: 'DMB', medusa: 'DMB', bigfoot: 'DMB', rasputin: 'DMB', horseman: 'DMB', monster: 'DMB', mummy: 'DMB', monkey: 'DMB', wolf: 'DMB' };
 export const PRESS_OF = { down: 'D', medium: 'M', back: 'B' }, WORD = { D: 'down', M: 'fwd', B: 'back' };
 export const SHARE = { D: .9, M: .8, B: .7 };   // of the plain ender
 export const AWAY = 4.9;                        // how far apart the two are left by B, middle to middle
@@ -32,6 +32,7 @@ const DOWN = {
   monster: { do: (w, f, o) => f.def.on.read(w, f, o) },
   mummy: { do: (w, f, o) => f.def.on.read(w, f, o) },
   monkey: { do: (w, f, o) => f.def.on.vain(w, f, o) },
+  wolf: { do: (w, f, o) => f.def.on.excuse(w, f, o) },
   rasputin: { do: (w, f, o) => addFx(w, o, 'weak', 240, f) }
 };
 /* the third Stone sets them hard, and somebody lying down cannot be: so a finish never spends it, it only brings them up to two */

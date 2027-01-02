@@ -5,6 +5,7 @@ import { CAST } from './cast.js';
 import { slip as MSLIP } from './monster.js';
 import { slip as MUSLIP } from './mummy.js';
 import { slip as KSLIP } from './monkey.js';
+import { slip as XSLIP } from './wolf.js';
 import { COMBOS, NATURE } from './combos.js';
 import { addFx, wipe, heal, power, stun, emit, stacks, foe, launch, swap, shove, strike } from './sim.js';
 /* Combos, chain length and the up and down attacks live in combos.js.
@@ -22,8 +23,8 @@ const STEAL = 28, EMPTY = ['dracula', 'mummy'];
    It hurts nobody. It gives their back for `open` ticks and one quick blow, always less than the Goose's Duck (46 ticks and a bite).
    An up hit or a held heavy knocks him out of it, a special does not let it start, and again within `fresh` ticks it opens them for `wear` as long.
    at: the tick the two change places. len: control is back. The Horseman needs his head for it. */
-export const SLIPS = ['bigfoot', 'horseman', 'medusa', 'rasputin', 'dracula', 'monster', 'mummy', 'monkey'];
-export const SLIP = { monster: MSLIP, mummy: MUSLIP, monkey: KSLIP, win: 7, open: 18, wear: .6, fresh: 480, stop: 5,
+export const SLIPS = ['bigfoot', 'horseman', 'medusa', 'rasputin', 'dracula', 'monster', 'mummy', 'monkey', 'wolf'];
+export const SLIP = { monster: MSLIP, mummy: MUSLIP, monkey: KSLIP, wolf: XSLIP, win: 7, open: 18, wear: .6, fresh: 480, stop: 5,
   bigfoot: { name: 'Up And Over', line: 'One hand on their head, and he climbs across like a fence.', pose: 'slgrab', at: 19, len: 34 },
   horseman: { name: 'Heads Up', line: 'He throws his head over them, walks past while they look up, and catches it. No head on, no slip.', pose: 'slthrow', at: 19, len: 34 },
   medusa: { name: 'Slither By', line: 'She pours past them low, and draws her tail in after her.', pose: 'slround', at: 19, len: 34 },
@@ -117,4 +118,4 @@ export const FIGHTERS = Object.assign({
 }, CAST);
 for (const id in FIGHTERS) { const f = FIGHTERS[id], q = COMBOS[id]; f.chain = q.chain; f.style = q.style; f.routes = [q.trick]; f.early = q.early; const N = NATURE[id] || {}; f.immune = N.immune || []; f.fears = N.fears || []; f.why = N.why || ''; for (const k of 'LU') f.moves[k] = Object.assign({}, f.moves[k], q[k]); }
 /* ORDER is the menu and every rival. The seven who left it still load, so their tricks can be lent to somebody new. */
-export const ORDER = ['goose', 'medusa', 'horseman', 'bigfoot', 'rasputin', 'dracula', 'monster', 'mummy', 'monkey'];
+export const ORDER = ['goose', 'medusa', 'horseman', 'bigfoot', 'rasputin', 'dracula', 'monster', 'mummy', 'monkey', 'wolf'];

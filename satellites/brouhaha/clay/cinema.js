@@ -16,7 +16,8 @@ const MOOD = {
   rasputin: { sun: [0xe4ccff, 2.7], sky: [0x9a80c8, .85], back: [0xc08aff, 2.3], at: [-3, 6.6, 5], tent: [.34, .25, .46], dim: .66 },
   mummy: { sun: [0xffe2a8, 3.5], sky: [0xe0b98a, .7], back: [0x5fd0c4, 2.3], at: [-2.6, 7, 4.2], tent: [.4, .29, .2], dim: .6 },
   monster: { sun: [0xdcefff, 3.1], sky: [0x8fb4dc, .95], back: [0xffc08a, 2.2], at: [-4.2, 4.6, 4.6], tent: [.2, .3, .44], dim: .5 },
-  monkey: { sun: [0xffe0a0, 3.3], sky: [0xffc6b0, .85], back: [0xff9a5a, 2.1], at: [-3.6, 6.4, 5.2], tent: [.5, .32, .34], dim: .78 } };
+  monkey: { sun: [0xffe0a0, 3.3], sky: [0xffc6b0, .85], back: [0xff9a5a, 2.1], at: [-3.6, 6.4, 5.2], tent: [.5, .32, .34], dim: .78 },
+  wolf: { sun: [0xffe6c0, 3.2], sky: [0xa8b8e0, .9], back: [0xffa05a, 2.2], at: [-3.6, 6.2, 5.2], tent: [.36, .36, .5], dim: .78 } };
 
 /* the drawing on the card, pressed in with the edge of a tool. u is one hundredth of the card */
 const DOODLE = {
@@ -36,7 +37,9 @@ function card(who, name, color) { const cv = (fn, srgb) => { const c = document.
 
 /* where the camera stands. Each entry is [the tick it starts, a function of what is going on]. Everything is measured from the two fighters, so it holds at any distance and facing either way */
 const face = (x, d, side, near, y = 1.42, lift = 0) => ({ x: x + d * 1.5 * side, y: y + lift, z: near, tx: x + d * .86 * side, ty: y - .04, tz: 0 });
-const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20, mummy: 21, monkey: 20 };                                                                          // the tick a name card starts to leave
+/* a first cut with the name card in it: the lens goes along, and back, by as much as the rival stands off, so he stands between the one whose turn it is and the card, never behind it */
+const meet = (x, d, off, near, y = 1.42, lift = 0) => ({ x: x + d * (off + .35), y: y + lift, z: Math.max(near, 1.25 * (off + .6)), tx: x + d * (off - .05), ty: y - .04, tz: 0 });
+const GONE = { goose: 17, dracula: 26, bigfoot: 19, medusa: 22, rasputin: 18, horseman: 17, monster: 20, mummy: 21, monkey: 20, wolf: 20 };                                                                          // the tick a name card starts to leave
 const CUTS = {
   goose: q => [
     [0, () => { const e = cl(Math.abs(q.X0 - q.Y) - 1.5, 0, 1.6); /* the further off the rival stands the further back the lens: his face stays between her and the card */ return { x: q.Y + q.d * (1.98 + e * .95), y: 1.3 + q.u * .08, z: 4.15 - q.u * .4 + e * 1.5, tx: q.Y + q.d * (1.16 + e * .95), ty: 1.62 + e * .1, tz: 0, roll: q.d * .03 }; }],
@@ -60,7 +63,7 @@ const CUTS = {
     [q.H + 15, () => ({ x: lerp(a, b, .6), y: 1.5 - u * .1, z: 5.9 - u * .5, tx: lerp(a, b, .56), ty: 1.14, tz: 0, roll: -d * .025 })],
     [q.H + 30, () => ({ x: a + d * 1.75, y: 1.1, z: 5.6 - u * .4, tx: a + d * 1.3, ty: 1.25, tz: 0, roll: d * .015 })]]; },
   medusa: q => { const d = q.d, u = q.u, near = q.X0 - d * 1.5; return [
-    [0, () => ({ ...face(q.Y, d, 1, 3.9 - u * .4, 1.54, -.1 + u * .06), roll: d * .03 })],
+    [0, () => ({ ...meet(q.Y, d, Math.abs(q.X0 - q.Y), 3.9 - u * .4, 1.54, -.1 + u * .06), roll: d * .03 })],
     [25, () => ({ x: q.Y + d * (1.7 - u * .1), y: .8 + u * .1, z: 5.3 + u * .8, tx: q.Y + d * .6, ty: 1.6 + u * .6, tz: 0, roll: -d * .045 })],
     [48, () => { const c = (q.Y + q.X0) / 2; return { x: c - d * (.2 - u * .3), y: 1.25, z: 7 - u * .4, tx: c + d * u * .15, ty: 1.85, tz: 0, roll: d * .03 }; }],
     [q.H - 2, () => ({ x: q.X0 - d * (.5 - u * .1), y: 1, z: 6.2, tx: q.X0 - d * .5, ty: 1.9, tz: 0, roll: -d * .03 })],
@@ -105,6 +108,15 @@ const CUTS = {
     [b - 11, () => ({ x: M + d * .9, y: .75, z: 6.3 - u * .3, tx: M + d * .1, ty: 1.7, tz: 0, roll: -d * .04 })],
     [c - 10, () => ({ x: M - d * .2, y: 1.2, z: 7.4 - u * .4, tx: M + d * .3, ty: 1.65, tz: 0, roll: d * .02 })],
     [c + 14, () => ({ x: M + d * .3, y: 1.5, z: 7.2 - u * .9, tx: M + d * .25, ty: 2.1 + u * .1, tz: -.5 })]]; },
+  /* his face as it fills; the whole of the straw; the sticks, from where they will land; his cheeks against a wall that stays; the wall; and who comes down the chimney.
+     A and B are where the two of them stand once the house has its room: the same sum as in his show */
+  wolf: q => { const d = q.d, u = q.u, [a, b, c] = q.hits, n = Math.max(0, 3.02 - Math.abs(q.X0 - q.Y)), m = Math.min(n, Math.max(0, 8.2 + d * q.Y)), A = q.Y - d * m, B = q.X0 + d * (n - m), M = (A + B) / 2; return [
+    [0, () => ({ ...meet(A, d, Math.abs(B - A), 3.9 - u * .6, 1.5, -.25 + u * .1), roll: d * .03 })],
+    [24, () => ({ x: M - d * (.5 - u * .5), y: 1.15, z: 7.3 - u * .6, tx: M + d * .1, ty: 1.72, tz: 0, roll: -d * .025 })],
+    [a + 9, () => ({ x: B + d * (1.5 - u * .3), y: .6, z: 6.4 - u * .3, tx: M + d * .35, ty: 1.66, tz: 0, roll: d * .045 })],
+    [b + 9, () => ({ x: A + d * (1.9 - u * .25), y: 1.35, z: 5.1 - u * .7, tx: A + d * 1.15, ty: 1.55, tz: 0, roll: -d * .03 })],
+    [c - 11, () => ({ x: M - d * .1, y: 1.2, z: 8.1 - u * .3, tx: M + d * .1, ty: 2.15, tz: 0, roll: d * .02 })],
+    [c + 16, () => ({ x: A + d * (1.2 + u * .5), y: 1.5, z: 7 + u * .9, tx: A + d * (.9 + u * .6), ty: 2.1, tz: 0, roll: -d * .02 })]]; },
   other: q => [
     [0, () => ({ ...face(q.Y, q.d, 1, (3.5 - q.u * .45) * q.big, 1.32 * q.big, -.2), roll: q.d * .025 })],
     [Math.min(38, q.H * .45), () => ({ x: q.Y - q.d * (1.75 - q.u * .3) * q.big, y: 1.75 * q.big, z: (3.1 - q.u * .2) * q.big, tx: q.X - q.d * .3, ty: 1.15, tz: 0 })],

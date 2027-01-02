@@ -12,16 +12,18 @@ import { Goose, Count } from './clay/bodies.js'; import { Monk } from './clay/bo
 import { Medusa } from './clay/body-medusa.js'; import { Bigfoot } from './clay/body-bigfoot.js'; import { Rider as Horseman, clayHead } from './clay/body-horseman.js'; import { hasHorse, horses, loadHorse } from './clay/horse.js';
 import { build, crowd, pool, feet, lamp } from './clay/set.js'; import { duck, duckPose } from './switch.js'; import { finish, finishPose } from './finishshow.js';
 import './poses-monster.js'; import './poses-mummy.js';
-import './poses-monkey.js'; import './shows-monkey.js'; import './finish-monkey.js';
+import './poses-monkey.js'; import './shows-monkey.js'; import './shows-wolf.js'; import './finish-monkey.js'; import './finish-wolf.js';
+import './poses-wolf.js';
 import { Cinema, loadProps, props } from './clay/cinema.js'; import { THIRDS } from './clay/thirds.js'; import { Air, setLook, react, strikeBody, lookOn, LOOK } from './clay/look.js';
 import { Creature } from './clay/body-monster.js'; import { Clerk } from './clay/body-mummy.js';
 import { Wukong } from './clay/body-monkey.js';
-const BODY = { mummy: Clerk, monkey: Wukong, monster: Creature, goose: Goose, dracula: Count, rasputin: Monk, medusa: Medusa, bigfoot: Bigfoot, horseman: Horseman }, bodyOf = (id, def) => ready[id] && BODY[id] || RIGS[def.rig];   // the clay body once it is here, the jointed one until then
+import { Wolfskin } from './clay/body-wolf.js';
+const BODY = { mummy: Clerk, wolf: Wolfskin, monkey: Wukong, monster: Creature, goose: Goose, dracula: Count, rasputin: Monk, medusa: Medusa, bigfoot: Bigfoot, horseman: Horseman }, bodyOf = (id, def) => ready[id] && BODY[id] || RIGS[def.rig];   // the clay body once it is here, the jointed one until then
 const got = new Set(), coming = {}, lost = new Set(), files = id => Promise.all([bring(id), id === 'horseman' && loadHorse()]) /* he is only here once his horses are */, get = id => coming[id] ||= files(id).then(() => { lost.delete(id); got.add(id); }, e => { lost.add(id); delete coming[id]; throw e; });   // one trip for each body, however often it is asked for
 const OLD_BODY = []; OLD_BODY.forEach(id => delete BODY[id]);   // an id in this list goes back to its jointed body
 const lerp = (a, b, t) => a + (b - a) * t, R = Math.random, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STOP = { carry: .055, creep: .1 };   // a landed blow: seconds both bodies are still carried on at full speed, then how fast they creep until the stop lets go
-const PIP = { goose: 0xfbf7ee, medusa: 0x6fae5a, horseman: 0xf47a1f, bigfoot: 0x8a5a34, rasputin: 0x7a4fb0, dracula: 0x3a3b42, monster: 0xe0c67c, mummy: 0xe9dcbb, monkey: 0xc98f3c };   // the clay he drinks is the colour of whoever it came from
+const PIP = { goose: 0xfbf7ee, medusa: 0x6fae5a, horseman: 0xf47a1f, bigfoot: 0x8a5a34, rasputin: 0x7a4fb0, dracula: 0x3a3b42, monster: 0xe0c67c, mummy: 0xe9dcbb, monkey: 0xc98f3c, wolf: 0x6f87a6 };   // the clay he drinks is the colour of whoever it came from
 const FXC = { bleed: 0xd8362f, burn: 0xf47a1f, shock: 0x4fd0ff, poison: 0x7ac74f, weak: 0x9a7bd0, crack: 0xa58a6a, healblock: 0x7fae3a, powerlock: 0x4f94c9, fury: 0xe8437a, armor: 0xb9c2c9, regen: 0x5fbf6a, sharp: 0xffd23f, steady: 0xffffff, stone: 0xb5b5ad, brew: 0xffb03a };
 const WARM = [0xffb03a, 0xffd27a, 0xc9761b], SWEAT = [0xbfe6ff, 0x9fd4f5], M4 = new THREE.Matrix4(), P3 = V(), Q4 = new THREE.Quaternion(), E3 = new THREE.Euler(), S3 = V();
 const beads = s => { const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.1, 1), toon(0xffa62e, { emissive: 0xff7a12, emissiveIntensity: .5 }), 40); m.frustumCulled = false; s.add(m); return m; };
